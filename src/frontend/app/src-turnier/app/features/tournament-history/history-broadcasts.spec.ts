@@ -40,6 +40,34 @@ describe('Lichess-Übertragungen im Turnierverlauf (1.068.0)', () => {
     expect(mergeBroadcasts([entry({ name: 'Tiroler Meisterschaft 2026' })], [b]).extra.length).toBe(1);
   });
 
+  it('die Nummer geht vor dem Namen, gleich in welcher Reihenfolge die Übertragungen kommen', () => {
+    const london = { startDate: '2026-11-28', endDate: '2026-12-06' };
+    const byName = bc({ tourId: 'name', tourName: 'London Chess Classic 2026: Swiss', ...london });
+    const byId = bc({ tourId: 'nummer', tourName: 'London Swiss', chessResultsIds: ['1549254'], ...london });
+    for (const list of [[byName, byId], [byId, byName]]) {
+      const r = mergeBroadcasts([entry()], list);
+      expect(r.linked['1549254']).toBe(byId);
+      expect(r.extra).toEqual([byName]);
+    }
+  });
+
+  it('nennt die Übertragung eine andere Nummer, entscheidet der Name nicht', () => {
+    const b = bc({ tourName: 'London Chess Classic 2026: Swiss', startDate: '2026-11-28', endDate: '2026-12-06', chessResultsIds: ['999'] });
+    const r = mergeBroadcasts([entry()], [b]);
+    expect(r.linked).toEqual({});
+    expect(r.extra).toEqual([b]);
+  });
+
+  it('nicht eindeutig (zwei passende Einträge bzw. zwei passende Übertragungen): keine Zuordnung', () => {
+    const b = bc({ tourName: 'London Chess Classic 2026', startDate: '2026-11-28', endDate: '2026-12-06' });
+    const blitz = entry({ chessResultsId: '2', name: 'London Chess Classic 2026 Blitz', speed: 'blitz' });
+    expect(mergeBroadcasts([entry(), blitz], [b]).extra).toEqual([b]);
+    const second = { ...b, tourId: 'zwei' };
+    const r = mergeBroadcasts([entry()], [b, second]);
+    expect(r.linked).toEqual({});
+    expect(r.extra.length).toBe(2);
+  });
+
   it('laufende zuerst, dann neueste', () => {
     const r = mergeBroadcasts([], [bc({ tourId: 'a', live: false, startDate: '2026-01-01' }), bc({ tourId: 'b', live: false, startDate: '2026-06-01' }), bc({ tourId: 'c' })]);
     expect(r.extra.map(b => b.tourId)).toEqual(['c', 'b', 'a']);

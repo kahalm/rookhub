@@ -109,7 +109,7 @@ export const LANDING: Readonly<Record<LandingLang, LandingTexts>> = {
           + 'andere ein, eine Stellung gemeinsam zu analysieren.' },
       { title: 'Punktepartie und Meisterpartien',
         text: 'Errate Meisterpartien Zug für Zug und bekomm Punkte je nach Güte deines Zugs, oder durchsuche über '
-          + '130 000 kommentierte Meisterpartien nach Spieler, Turnier, Jahr und Eröffnung.' },
+          + '130.000 kommentierte Meisterpartien nach Spieler, Turnier, Jahr und Eröffnung.' },
       { title: 'Aufgabenblätter',
         text: 'Sammle Stellungen aus Kursen und Puzzles, drucke sie als Blatt mit Diagrammen oder teile das Blatt '
           + 'über Link und QR-Code zum Durchspielen am Brett.',

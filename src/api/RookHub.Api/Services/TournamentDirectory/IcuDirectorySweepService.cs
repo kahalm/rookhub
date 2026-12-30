@@ -90,6 +90,9 @@ public class IcuDirectorySweepService : IDirectorySourceAdapter<IcuDirectorySwee
         public CrawlerIcuEvent Row { get; } = row;
         public ParsedIcuDetail? Detail { get; set; }
 
+        /// <summary>Die Detailseite war in diesem Lauf nicht zu holen.</summary>
+        public bool DetailMissed { get; set; }
+
         /// <summary>
         /// Die chess-results-Nummer des Eintrags, an dem der Herkunftsvermerk dieser Zeile schon
         /// haengt — die Erinnerung an einen frueheren exakten Treffer (siehe
@@ -139,10 +142,15 @@ public class IcuDirectorySweepService : IDirectorySourceAdapter<IcuDirectorySwee
     {
         var note = await FindNoteAsync(row.Row.EventId, ct);
         row.KnownChessResultsId = note?.ChessResultsId;
-        if (_detailBudget <= 0 || note is { HasDetail: true }) return false;
+        // Schon gelesen — ausser die Liste sagt inzwischen etwas anderes als damals (Termin, Ort). War die Seite beim
+        // letzten Mal nicht zu holen, kommt der naechste Versuch mit wachsendem Abstand.
+        var list = row.Row.Start is { } start ? ListStateOf(note?.ChangeHash, row.Row, start) : default;
+        if (_detailBudget <= 0 || !list.Due(DateTime.UtcNow)
+            || (note is { HasDetail: true } && !list.Changed && list.Misses == 0)) return false;
 
         _detailBudget--;
         row.Detail = await FetchDetailAsync(row.Row.EventId, ct);
+        row.DetailMissed = row.Detail is null;
         if (_detailDelay > TimeSpan.Zero) await Task.Delay(_detailDelay, ct);
         return row.Detail is not null;
     }
@@ -166,6 +174,10 @@ public class IcuDirectorySweepService : IDirectorySourceAdapter<IcuDirectorySwee
         ApplyAudienceMarks(own, row);
 
         if (detail?.PlayerCount is > 0) own.PlayerCount = detail.PlayerCount;
+        // Zu welchem Listenstand die Detailseite gelesen wurde; nach einer Aenderung erst, wenn sie wieder da war.
+        var list = ListStateOf(own.ChangeHash, row, start);
+        if (sweepRow.DetailMissed) own.ChangeHash = list.Missed(now);
+        else if (detail is not null || list.Unknown) own.ChangeHash = list.Hash;
 
         await ExternalDirectorySource.NoteSourceAsync(_db, own, DirectorySourceKind.IrishChessUnion,
             row.EventId, DetailUrl(row, detail), now, ct);
@@ -200,10 +212,13 @@ public class IcuDirectorySweepService : IDirectorySourceAdapter<IcuDirectorySwee
     private Task<IcuNote?> FindNoteAsync(string eventId, CancellationToken ct) =>
         _db.TournamentDirectorySources
             .Where(s => s.Kind == DirectorySourceKind.IrishChessUnion && s.ExternalId == eventId)
-            .Select(s => new IcuNote(s.Url != null, s.Entry.ChessResultsId))
+            .Select(s => new IcuNote(s.Url != null, s.Entry.ChessResultsId, s.Entry.ChangeHash))
             .FirstOrDefaultAsync(ct);
 
-    private sealed record IcuNote(bool HasDetail, string? ChessResultsId);
+    private sealed record IcuNote(bool HasDetail, string? ChessResultsId, string? ChangeHash);
+
+    private static DirectoryListState ListStateOf(string? stored, CrawlerIcuEvent row, DateOnly start) =>
+        DirectoryListState.Of(stored, start, DirectoryKeys.FormatRange(start, row.End), row.Place);
 
     /// <summary>
     /// Die Adresse kommt in den Vermerk erst, wenn die Detailseite wirklich gelesen wurde — sie

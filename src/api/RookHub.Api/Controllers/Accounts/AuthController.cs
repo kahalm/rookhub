@@ -63,12 +63,7 @@ public class AuthController : BaseApiController
             await WriteSharedSessionAsync(result);
             return Ok(result);
         }
-        catch (LoginThrottledException ex)
-        {
-            // Konto-Bremse (nicht der IP-Limiter): für dieses Konto läuft schon eine gebremste Prüfung.
-            Response.Headers.RetryAfter = "5";
-            return StatusCode(StatusCodes.Status429TooManyRequests, new { message = ex.Message, code = ApiErrorCodes.LoginThrottled });
-        }
+        catch (LoginThrottledException ex) { return PasswordThrottled(ex); }
         catch (AccountLockedException ex)
         {
             // Nur mit richtigem Passwort erreichbar (siehe AuthService.LoginAsync) — kein Konto-Orakel.
@@ -377,6 +372,7 @@ public class AuthController : BaseApiController
             await WriteSharedSessionAsync(res);
             return Ok(res);
         }
+        catch (LoginThrottledException ex) { return PasswordThrottled(ex); }
         catch (UnauthorizedAccessException)
         {
             return Unauthorized(new { message = "Current password is incorrect." });

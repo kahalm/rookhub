@@ -115,6 +115,13 @@ describe('SharedReconstructionComponent', () => {
     expect(c.boardFen()).not.toBe(MIDDLE);
     c.go('start');
     expect(c.stepIndex).toBe(0);
+
+    const tap = (side: string) => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.board-wrap .board-tap-' + side)!.click();
+    tap('next');
+    expect(c.stepIndex).toBe(1);
+    tap('prev');
+    tap('prev');
+    expect(c.stepIndex).toBe(0);
   });
 
   // z2-rk-shared-recon-blaettern: die Brettgröße rechnet Kopf UND Blätter-Leiste ab (330 px), sonst lag die Leiste am
@@ -225,6 +232,12 @@ describe('SharedReconstructionComponent Layout-Stufen', () => {
     // Rand-/Polster-Regeln fürs Handy bleiben bei 768 px.
     expect(block('max-width:768px')).toContain('.shared-page:has(>.viewer){padding:0;}');
     expect(css).not.toContain('.shared-page{padding:0;}');
+  });
+  it('d14: Tastaturhinweis eigener Schlüssel, bei grobem Zeiger ausgeblendet', async () => {
+    expect(css).toContain('@media(pointer:coarse){.keys-hint{display:none;}}');
+    const t = (await (await fetch('/i18n/de.json')).json()).reconstruct;
+    expect(t.shared.intro + t.gap.walkHint).not.toContain('←');
+    expect(t.shared.introKeys).toContain('← →');
   });
   it('ab 2400 px wächst das Brett bis zur Fensterhöhe (höchstens 1080 px), darunter höchstens 680 px', () => {
     expect(block('min-width:2400px')).toContain('--board-size:clamp(360px,calc(100svh - 330px),1080px)'.replace(/\s/g, ''));

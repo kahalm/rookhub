@@ -196,4 +196,54 @@ public class HintGenerationServiceTests : IDisposable
         Assert.Equal(3 * HintGenerationService.MaxAttempts, fake.Calls);
         Assert.Null((await _db.BookPuzzles.FindAsync(bp.Id))!.HintsJson);
     }
+
+    // ---- unvollständige Sprachen ----
+
+    private static List<string> LangsOf(BookPuzzle p) =>
+        JsonSerializer.Deserialize<Dictionary<string, List<string>>>(p.HintsJson!)!.Keys.Order().ToList();
+
+    /// <summary>Fehlt eine Sprache, bleibt das Puzzle offen und der nächste Lauf holt nur sie nach.</summary>
+    [Fact]
+    public async Task Generate_MissingLanguage_IsFetchedByTheNextRun()
+    {
+        var bp = await SeedPuzzleAsync();
+        var claude = new FakeClaude();
+        claude.Responses.Enqueue(claude.Json);                       // de
+        for (var i = 0; i < HintGenerationService.MaxAttempts; i++) claude.Responses.Enqueue(null);   // en fällt aus
+
+        Assert.True(await Build(claude).GenerateForPuzzleAsync(bp.Id));
+        var row = await _db.BookPuzzles.AsNoTracking().SingleAsync();
+        Assert.Equal(["de", "hr"], LangsOf(row));
+        Assert.True(row.HintsVersion < HintGenerationService.CurrentHintsVersion);
+
+        var before = claude.Calls;
+        Assert.True(await Build(claude).GenerateForPuzzleAsync(bp.Id));
+        Assert.Equal(before + 1, claude.Calls);                      // nur Englisch
+        row = await _db.BookPuzzles.AsNoTracking().SingleAsync();
+        Assert.Equal(["de", "en", "hr"], LangsOf(row));
+        Assert.Equal(HintGenerationService.CurrentHintsVersion, row.HintsVersion);
+    }
+
+    /// <summary>Bleibt die Sprache aus, ist nach einigen Läufen Schluss; Neu-Erzeugen verliert keine vorhandene Sprache.</summary>
+    [Fact]
+    public async Task Generate_LanguageKeepsFailing_StopsAfterAFewRuns_ForceKeepsExistingLanguages()
+    {
+        var bp = await SeedPuzzleAsync();
+        var claude = new FakeClaude();
+        claude.Responses.Enqueue(claude.Json);
+        claude.Json = null;
+        for (var run = 0; run < HintGenerationService.MaxRuns; run++) await Build(claude).GenerateForPuzzleAsync(bp.Id);
+
+        var row = await _db.BookPuzzles.AsNoTracking().SingleAsync();
+        Assert.Equal(["de"], LangsOf(row));
+        Assert.Equal(HintGenerationService.CurrentHintsVersion, row.HintsVersion);
+        var before = claude.Calls;
+        Assert.False(await Build(claude).GenerateForPuzzleAsync(bp.Id));
+        Assert.Equal(before, claude.Calls);
+
+        claude.Json = new FakeClaude().Json;
+        for (var i = 0; i < HintGenerationService.MaxAttempts; i++) claude.Responses.Enqueue(null);   // de scheitert beim Neu-Erzeugen
+        Assert.True(await Build(claude).GenerateForPuzzleAsync(bp.Id, force: true));
+        Assert.Equal(["de", "en", "hr"], LangsOf(await _db.BookPuzzles.AsNoTracking().SingleAsync()));
+    }
 }

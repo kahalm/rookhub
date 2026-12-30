@@ -2,6 +2,7 @@ import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Chess } from 'chess.js';
 import { MoveListCommentSegment, MoveListComponent } from './move-list.component';
 import { parseGameVariations, parsePgnTextWithSource } from './pgn-parser';
+import { setSanNotation } from '../chess/san-notation';
 
 function build(component: MoveListComponent, fen: string, sans: string[]) {
   const chess = new Chess(fen);
@@ -454,5 +455,32 @@ describe('MoveListComponent Varianten als Baum (1.051.1)', () => {
     const block = el.querySelector<HTMLElement>('.var-block')!;
     expect(block.scrollWidth).toBeLessThanOrEqual(block.clientWidth);
     expect(el.querySelector<HTMLElement>('.move-list')!.scrollWidth).toBeLessThanOrEqual(320);
+  });
+});
+
+describe('MoveListComponent Vorleser bei Figurensymbolen', () => {
+  afterEach(() => setSanNotation('language'));
+
+  function render() {
+    TestBed.configureTestingModule({ imports: [MoveListComponent] });
+    const fixture = TestBed.createComponent(MoveListComponent);
+    const chess = new Chess();
+    ['e4', 'e6', 'Nf3'].forEach(s => chess.move(s));
+    fixture.componentRef.setInput('moves', chess.history({ verbose: true }));
+    fixture.componentRef.setInput('marks', { 2: { symbol: '!', color: '#00ff00' } });
+    fixture.detectChanges();
+    return () => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.move[data-index="2"]')!;
+  }
+
+  it('Vorgabe: kein aria-label am Zugknopf', () => {
+    const knight = render();
+    expect(knight().hasAttribute('aria-label')).toBeFalse();
+  });
+
+  it('Figurensymbole: sichtbar das Symbol, vorgelesen der Buchstabe samt Zeichen', () => {
+    setSanNotation('figurine');
+    const knight = render();
+    expect(knight().textContent).toContain('♘f3');
+    expect(knight().getAttribute('aria-label')).toBe('Nf3!');
   });
 });

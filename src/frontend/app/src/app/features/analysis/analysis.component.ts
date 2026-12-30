@@ -60,9 +60,11 @@ import { MaiaSparring } from './maia/maia-sparring';
 import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
 import { TablebasePanelComponent, TablebaseVerdict } from './tablebase-panel.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
 import { fullscreenSupported } from '../../shared/fullscreen/fullscreen.util';
 import { NextMoveChoice } from './next-move-choice';
 import { analysisHotkey } from './analysis-hotkeys';
+import { siblingLine } from './next-move-choice';
 import { GamesService } from '../games/games.service';
 import { AnalyzeGameService } from '../games/analyze-game.service';
 import { AnalysisGameActionsComponent } from './analysis-game-actions.component';
@@ -73,6 +75,8 @@ import { EvalPeekComponent } from './eval-peek.component';
 import { StartRoomButtonComponent } from './room/start-room-button.component';
 import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -81,13 +85,12 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   selector: 'app-analysis',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
+    SpokenMovesDirective, CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
     MatTooltipModule, TranslatePipe, SanPipe, AnalysisBoardComponent, AnalysisEngineCardComponent, PositionSetupComponent,
     PositionLookupTabsComponent, OpeningExplorerComponent, PositionMenuComponent, MarkPositionButtonComponent, AnalysisMoveTreeComponent,
     IconLabelDirective, MaiaSparringCardComponent, TablebasePanelComponent, LineStudyCardComponent,
     CalcAnnotateCardComponent, AnalysisGameActionsComponent, LoadErrorComponent, HelpHintComponent, EvalPeekComponent,
-    StartRoomButtonComponent, BoardPhotoButtonComponent
-  ],
+    StartRoomButtonComponent, BoardPhotoButtonComponent, MoveNavComponent],
   templateUrl: './analysis.component.html',
   styleUrl: './analysis.component.scss',
 })
@@ -299,9 +302,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     const p = readAnalysisParams(map, fen => this.isValidFen(fen));
     this.historySaver.flush();
     this.historySaver.newSession();
-    this.study?.destroy();
-    this.study = null;
-    if (this.studyEngineHidden) { this.studyEngineHidden = false; this.engineOn = this.engineOnBeforeBlind; }
+    this.endStudy();
     this.setNoEngine(false);
     this.pgnInput = '';
     this.heading = null;
@@ -432,6 +433,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
    * Partie am letzten Zug zählt nicht als gemerkt). Mit Engine bleibt es beim Partieende bzw. der gespeicherten Stellung.
    */
   private startStudy(blind: boolean): void {
+    this.endStudy();
     this.studyEngineHidden = blind;
     if (blind) { this.engineOnBeforeBlind = this.engineOn; this.engineOn = false; }
     const parsed = parsePgnTree(this.pgnInput.trim());
@@ -450,6 +452,14 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.loadPgn(true, blind);
     this.study.open();
     if (!blind) this.study.revealWhenReady();
+  }
+
+  /** Linien-Sitzung beenden: ihr letzter Stand geht noch hinaus, danach wird wieder im Analyse-Verlauf gespeichert. */
+  private endStudy(): void {
+    if (!this.study) return;
+    this.study.destroy();
+    this.study = null;
+    if (this.studyEngineHidden) { this.studyEngineHidden = false; this.engineOn = this.engineOnBeforeBlind; }
   }
 
   /** „Engine einschalten" (Karte bzw. Kopf-Knopf): sofort mit Live-Engine, beim ersten Mal den Baum aufdecken. */
@@ -506,9 +516,9 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   setEvaluation(evaluation: string): void { this.annotate(n => { n.evaluation = n.evaluation === evaluation ? undefined : evaluation; }); }
   clearAnnotations(): void { this.annotate(n => { n.glyph = undefined; n.evaluation = undefined; }); }
   saveComment(): void {
-    const text = this.commentText.trim();
+    const text = this.commentText.trim() || undefined;
     this.commentDraft = null;
-    this.annotate(n => { n.comment = text || undefined; });
+    if (text !== this.currentNode.comment) this.annotate(n => { n.comment = text; }, true);
     this.drawShapes();
   }
 
@@ -518,9 +528,10 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.shapes = [...parseCalCsl(this.currentNode.comment ?? ''), ...this.engineShapes];
   }
 
-  private annotate(change: (node: AnalysisNode) => void): void {
+  /** `atRoot`: auch an der Ausgangsstellung (Kommentar, K28) — Symbole gehören zu einem Zug. */
+  private annotate(change: (node: AnalysisNode) => void, atRoot = false): void {
     const node = this.currentNode;
-    if (node === this.root) return;
+    if (node === this.root && !atRoot) return;
     change(node);
     this.treeVersion++;
     this.scheduleSave();
@@ -567,8 +578,14 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     this.refresh();
   }
 
-  /** Einen neuen Baum aufs Brett (Laden, Zurücksetzen) und dort auf `current` stehen. */
+  /** Einen neuen Baum aufs Brett (Laden, Zurücksetzen) und dort auf `current` stehen. Der EINE Weg dafür: gehört der Baum
+   *  nicht zur offenen Linien-Sitzung, endet sie hier — solange ihr eigener noch auf dem Brett steht. */
   private setTree(root: AnalysisNode, current: AnalysisNode = root): void {
+    if (this.study && !this.study.takes(root)) {
+      this.endStudy();
+      this.gamePage = null;   // die Partieseite gehörte zur Partie davor
+      this.startPly = null;
+    }
     this.spar.onNewTree();   // beendet ein Sparring (Maia-Regel 9), „Partie analysieren" verfällt
     this.pgnHeaders = null;
     this.model.setRoot(root);
@@ -587,6 +604,11 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   pickNext(node: AnalysisNode): void {
     this.nextChoice = null;
     this.goToNode(node);
+  }
+
+  shortcuts(): ShortcutId[] {
+    const n = this.currentNode;
+    return available([!!n.parent, 'previous', 'first'], [n.children.length > 0, 'next', 'last'], [!!siblingLine(n, 1), 'variantDown'], [!!siblingLine(n, -1), 'variantUp'], [!this.study, 'star']);
   }
 
   @HostListener('window:keydown', ['$event'])

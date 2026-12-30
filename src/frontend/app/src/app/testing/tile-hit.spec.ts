@@ -38,6 +38,18 @@ describe('rh-tile: ganze Kachel klickbar', () => {
     expectWholeTileClickable(el.querySelector('.card')!, el.querySelector('.open')!);
   });
 
+  it('Kachel unterhalb des body-Kastens (langer Bericht roter Specs davor): dessen overflow schneidet nichts ab', () => {
+    const spacer = document.createElement('div');
+    spacer.style.height = '3000px';
+    document.body.appendChild(spacer);
+    const old = document.body.style.overflowY;
+    document.body.style.overflowY = 'scroll';
+    try {
+      const el = mount(CARD('rh-tile'));
+      expectWholeTileClickable(el.querySelector('.card')!, el.querySelector('.open')!);
+    } finally { document.body.style.overflowY = old; spacer.remove(); }
+  });
+
   it('Klick auf die leere Fläche löst das Hauptziel aus, Klick auf ein Nebenelement nur dieses', () => {
     const el = mount(CARD('rh-tile'));
     const clicks: string[] = [];
@@ -138,8 +150,9 @@ describe('rh-tile: ganze Kachel klickbar', () => {
 
     it('die Eckpunkte liegen im Eckbogen, nicht daneben — und ohne den Baustein melden sie die Karte weiter', () => {
       const el = mount(ROUND(''));
-      const card = el.querySelector('.card')!, box = card.getBoundingClientRect();
+      const card = el.querySelector('.card')!;
       const problems = tileHitProblems(card, el.querySelector('.open')!);
+      const box = card.getBoundingClientRect();   // erst danach: der Treffertest scrollt die Karte ins Fenster
       const corner = problems.find(p => p.startsWith('Ecke oben links'))!;
       expect(corner).withContext(problems.join('\n')).toContain('trifft <div.card>');   // die Karte selbst, nicht das Raster dahinter
       const [x, y] = /\((\d+)\/(\d+)\)/.exec(corner)!.slice(1).map(Number);

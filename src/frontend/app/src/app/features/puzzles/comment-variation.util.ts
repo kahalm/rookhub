@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import { tryLoadFen } from './puzzle-move.util';
-import { nullMoveFen, playPrefix, VariationStep } from './comment-play.util';
+import { nullMoveFen, playPrefix, standsAfter, VariationStep } from './comment-play.util';
+import { branches, CommentBranch, scanTokens } from './comment-branches.util';
 import { whiteToMove } from '../../shared/chess/fen-side';
 
 /**
@@ -31,8 +32,10 @@ import { whiteToMove } from '../../shared/chess/fen-side';
  * 2026-11-18). Solche Prosa mit einer Feld-Aufzählung ist dafür (c) eine MÖGLICHE Trennstelle vor dem
  * nächsten nummerierten Zug — entschieden wird sie erst beim Auflösen ({@link resolveWithSoftSplits}).
  *
- * EIGENE ZUGZÄHLUNG DES BUCHS: Liegt eine Zugnummer AUSSERHALB der Linie (die Aufgaben-FEN beginnt bei Zug 1,
- * der Kommentar zitiert die Partie mit Zug 36), wird der Zweig per Suche gefunden. Die gefundene Stellung ist
+ * EIGENE ZUGZÄHLUNG DES BUCHS: Ist der Ort des Kommentars bekannt, gibt seine erste Zugnummer den Versatz zur FEN, und
+ * der ganze Kommentar wird in der Zählung des Buchs aufgelöst ({@link bookCountAhead}, {@link bookCountShift}). Sonst gilt: Liegt eine Zugnummer AUSSERHALB der Linie (die Aufgaben-FEN beginnt bei Zug 1,
+ * der Kommentar zitiert die Partie mit Zug 36), wird der Zweig per Suche gefunden — nicht, wenn die FEN eine echte Zugzahl
+ * trägt ({@link onlyAtNumber}). Die gefundene Stellung ist
  * dann sein Ort — auch für den numerlosen Zweig danach ({@link BranchContext}, `searched`; Buch-Aufgabe 34900,
  * gemeldet 2026-11-18).
  *
@@ -40,6 +43,18 @@ import { whiteToMove } from '../../shared/chess/fen-side';
  * Fortsetzung hinausspringt („… nach 2.Sf3 … 4.c3 Sc6" — dazwischen fehlen Züge), wird der Rest als
  * eigener Zweig aufgelöst, und zwar NUR an der Hauptlinien-Stellung seiner Zugnummer (kein Raten
  * anderer Stellungen). So bleiben absichtlich zusammenhängende Folgen mit Nummernlücke unverändert.
+ *
+ * DIE ZUGNUMMER BINDET (Bestandsvergleich 2026-12-27): ein nummerierter Zug, der in der Folge an einem anderen Halbzug
+ * landet, als seine Nummer sagt, beginnt einen eigenen Zweig an seiner Nummer ({@link resolveInto},
+ * {@link resolveMisplaced}) — hinter einer nur erwähnten Idee („idea Rc7 … 21...Kg8") wie hinter einem Sprung („9.Nxc4 …
+ * 10...Bh3"). Zählt er genau weiter, geht hinter der letzten Alternative aber nicht („2.exd5 … 2.e5 … 2...Qxd5"),
+ * antwortet er auf einen früheren Zug ({@link stuckAt}). Züge VOR der Aufgabenstellung bleiben Text; was danach zur Partie
+ * gehört, steht an der Start-FEN ({@link resolveFromBefore}). Eröffnet ein Partiezug mit seiner Nummer einen Satz („3 Bc4 is
+ * the Italian. 3...Nf6"), geht es in der Partie weiter statt in der Nebenvariante davor ({@link backToGame}).
+ *
+ * ZUGNUMMERN IN BUCHSCHREIBWEISE: „41…Kg7", „30 ... g4", „28. . .Rc5" und „7 Nc3" ohne Punkt zählen als Nummer, wenn sie
+ * zur Linie passen können (`PlyRange`), „7 Nc3" nur in einem Text, der Weiß nirgends mit Punkt zählt. Weil die Zahl
+ * auch etwas anderes sein kann, gilt ein solcher Zug nur an genau seinem Halbzug (`loose`), sonst bleibt er Text.
  *
  * NOTATION: Neben englischem SAN (KQRBN) werden deutsche Figurenbuchstaben (D/T/L/S → Q/R/B/N, inkl.
  * Umwandlung =D usw.) erkannt (übersetzte Kurse). Da D/T/L/S weder englische Figuren- noch Feldbuchstaben
@@ -74,6 +89,7 @@ import { whiteToMove } from '../../shared/chess/fen-side';
 
 export { nullMoveFen } from './comment-play.util';
 export type { VariationStep } from './comment-play.util';
+export { extractSanTokens, splitBranches } from './comment-branches.util';
 
 export interface CommentSegment {
   /** Reiner Text (nicht klickbar). */
@@ -113,344 +129,21 @@ export interface CommentSegmentOptions {
 const HIDDEN_UCI = '?';
 const HIDDEN_FEN = 'hidden';
 
-/** Ein Zweig: SAN-Folge + optionale absolute Ply des ERSTEN Zugs (aus seiner Zugnummer).
- *  `plies` = absolute Ply je Zug, soweit er eine Zugnummer trägt (parallel zu `sans`). */
-export interface CommentBranch {
-  sans: string[]; startPly?: number; plies?: (number | undefined)[];
-  /** MÖGLICHE Trennstellen (Index in `sans`): nummerierter Zug hinter Prosa mit einer Feld-Aufzählung, siehe
-   *  {@link branches} Regel (c). `exact`: seine Zugnummer ist genau die Fortsetzung der Züge davor. */
-  soft?: { at: number; exact: boolean }[];
-  /** Der erste Zug ist die ausdrückliche Alternative zum LETZTEN Zug des Zweigs davor („… Ke8 or 2...Nd5 …"):
-   *  er steht an der Stellung, aus der jener gespielt wurde — siehe {@link resolveInSubline}, `first`. */
-  altOfPrev?: boolean;
-  /** Je Zug (parallel zu `sans`): steht zwischen ihm und dem Zug davor nur Leerraum, Satzzeichen oder ein
-   *  Bewertungszeichen — keine Prosa („3.Qd1 3...Ref8", „Rf8-+ 20...f3+"). Siehe {@link resumeOuterVariation}. */
-  tight?: boolean[];
-  /** Vor dem ersten Zug steht (im selben Satz) ein Drohungs-Signalwort ({@link THREAT_BEFORE}). */
-  threatSignal?: boolean;
-  /** Je Zug (parallel zu `sans`): „...Ne7" ohne Zugnummer — ein Zug von Schwarz ({@link resolveAtComment}). */
-  black?: boolean[];
-}
-
-// SAN-Kern: Rochade (O oder 0) | Figurenzug (engl. KQRBN + dt. DTLS) | Bauernzug (+ Umwandlung / Schach-Matt).
-// Ein „+“ direkt vor „-“, „=“ oder „/“ ist eine Bewertung („5.Rxc1+-“, „+=“, „+/-“), kein Schach — bleibt Text (0.825.1).
-const SAN =
-  '(?:O-O-O|O-O|0-0-0|0-0|[KQRBNDTLS][a-h]?[1-8]?x?[a-h][1-8]|[a-h](?:x[a-h])?[1-8](?:=[QRBNDTLS])?)(?:#|\\+(?![-=/]))?';
-// Optionale Zugnummer davor („2." = Weiß / „2…"/„2..." = Schwarz) + der SAN-Zug. `g` für globales Scannen.
-// Gruppen: 1=Zugnummer, 2=Punkte (>1 → Schwarzzug), 3=SAN.
-const TOKEN_RE = new RegExp(`(?:(\\d+)\\.(\\.\\.|\\u2026)?\\s?)?(${SAN})`, 'g');
-
-// „Alternativ"-Signale zwischen zwei Zug-Token → neuer Zweig (kein Fortsetzungszug).
-const ALT_WORD = /\b(?:or|oder|bzw\.?|beziehungsweise|resp\.?|respectively)\b|\//i;
-
-// Verneinung und Gegenüberstellung UNMITTELBAR vor dem nächsten Zug („3.fxg6 Qxe7! not 3...Bxg6", „Dxe7! spielen,
-// nicht 3...Lxg6", „statt", „instead of", „rather than"): der Zug dahinter ist der ANDERE an derselben Stelle, keine
-// Fortsetzung (Buch-Aufgabe 35105, Woodpecker Exercise 246). Nur als ganzes Wort („cannot", „nothing", „Nichte"
-// bleiben Prosa) und nur direkt vor dem Zug — „5.Qxh7! Not the only winning move, but … 5...Nxh7" ist Prosa über
-// den Zug davor, die Folge läuft weiter (Buch-Aufgabe 35167).
-const NEG_WORD = '(?<![\\p{L}\\d])(?:not|nicht|statt|anstatt|instead\\s+of|rather\\s+than)(?![\\p{L}\\d])';
-const NEG_BEFORE = new RegExp(`${NEG_WORD}[\\s(:,]*$`, 'iu');
-
-// Drohungs-Signalwörter (siehe Datei-Kopf, „DROHUNG ALS NULLZUG"): „threatens 1...Bxe1", „droht 1...Lxe1", „with the
-// idea 1...Rd4", „Schwarz will 1...Td4" bewusst NICHT („will" ist im Englischen Futur). Ganze Wörter, im selben Satz vor
-// dem Zug ({@link hasThreatSignal}).
-const THREAT_BEFORE = new RegExp('(?<![\\p{L}])(?:threat(?:s|en|ens|ening|ened)?|menac(?:e|es|ing)|ideas?|wants?|wanting'
-  + '|intends?|intending|intention|droh(?:t|en|te|ten|end|ende|ender|endes|enden)?|drohung(?:en)?|idee|absicht'
-  + '|beabsichtigt|m[öo]chte)(?![\\p{L}])', 'iu');
-const THREAT_WINDOW = 100;
-
-/** Steht vor `start` im selben Satz (höchstens {@link THREAT_WINDOW} Zeichen) ein Drohungs-Signalwort? */
-function hasThreatSignal(text: string, start: number): boolean {
-  let before = text.slice(Math.max(0, start - THREAT_WINDOW), start);
-  const ends = [...before.matchAll(/[.!?]\s/g)];
-  if (ends.length) { const e = ends[ends.length - 1]; before = before.slice(e.index! + e[0].length); }
-  return THREAT_BEFORE.test(before);
-}
-
-/** Zwischenraum ohne Prosa: Leerraum, Satzzeichen, Bewertungs- und Kommentarzeichen. */
-const TIGHT_GAP = /^[\s.,;:()[\]+\-=/±∓!?□∞#⩲⩱]*$/u;
-
-/** Steht im Zwischenraum vor einem Zug ein Alternativ-Signal (Alternativ-Wort irgendwo oder Verneinung direkt davor)? */
-function isAltSignal(gap: string): boolean {
-  return ALT_WORD.test(gap) || NEG_BEFORE.test(gap);
-}
-
-/** `altOfPrev`: ausdrückliche Alternative zum numerlosen Zug unmittelbar davor („Ke8 or 2...Nd5"), siehe
- *  {@link dropMentionedMoves}. */
-interface Tok { san: string; ply?: number; start: number; end: number; altOfPrev?: boolean; black?: boolean; }
-
-/** „...Ne7"/„…Ne7" ohne Zugnummer: die Auslassungspunkte stehen direkt vor dem Zug (höchstens ein Leerzeichen). */
-const BLACK_DOTS_BEFORE = /(?:\.\.\.|\u2026)\s?$/;
-
-// Alle Alternativ-Signale eines Zwischenraums (zum Herausnehmen, siehe isAlternativeGap).
-const ALT_WORD_ALL = new RegExp(`${ALT_WORD.source}|${NEG_WORD}`, 'giu');
-
-/** Steht zwischen zwei Zügen NUR ein Alternativ-Signal („ or ", „, oder ", „! (or ", „+- / ") — keine weiteren
- *  Wörter oder Ziffern? Satzzeichen, Klammern und Bewertungszeichen zählen nicht. */
-function isAlternativeGap(gap: string): boolean {
-  return isAltSignal(gap) && !/[\p{L}\d]/u.test(gap.replace(ALT_WORD_ALL, ' '));
-}
-
-// Ein nacktes Feld („d6") ist in Prosa oft eine ORTSANGABE, kein Bauernzug: „keine Angst vor dem Springer
-// auf d6", „the knight on d6", „das e5-Feld". Solche Token zählen nicht als Zug. Bewusst eng: nur ohne
-// Zugnummer, und nur direkt nach einer Präposition bzw. direkt vor „Feld"/„square"/„Bauer"/„pawn".
-// „nach" fehlt absichtlich — „nach d4" heißt meist „nach dem Zug d4".
-const BARE_SQUARE = /^[a-h][1-8]$/;
-const SQUARE_BEFORE = /(?:^|[^\p{L}])(?:auf|von|vom|über|ueber|zum|zur|feld|felder|on|onto|square|squares|from|via|to)\s+$/iu;
-// Nach dem Feld folgt oft die FIGUR darauf („the e7 bishop", „der e7-Läufer") — auch das ist eine
-// Ortsangabe. Ohne die Figurennamen las der Parser „the e7 bishop" als Bauernzug e7; der stand dann
-// als erster, unspielbarer Zug der Variante davor und riss sie mit (gemeldet 2026-09-18).
-const SQUARE_AFTER =
-  /^(?:\s|-)(?:feld|felder|felds|square|squares|bauer|bauern|pawn|pawns|bishop|bishops|knight|knights|rook|rooks|queen|queens|king|kings|l[äa]ufer|springer|turm|t[üu]rme|dame|k[öo]nig)(?![\p{L}])/iu;
-
-// „Qd5/g4" ist Kurzschrift für „Dd5 oder Dg4": das Feld hinter dem Schrägstrich hängt an der FIGUR
-// davor und ist kein Bauernzug g4. Als Zug gelesen eröffnete es einen numerlosen Zweig, an dem die
-// folgende Variante („B 1...Qa5 2.Ng5") hängen blieb (Buch-Aufgabe 35965, gemeldet 2026-11-12).
-// „c5/a5" (zwei Bauernzüge) bleibt: dort steht vor dem Schrägstrich kein Figurenzug.
-const PIECE_MOVE_SLASH = /[KQRBNDTLS][a-h]?[1-8]?x?[a-h][1-8][+#!?]*\/$/;
-
-function isSquareMention(text: string, san: string, hasNumber: boolean, start: number, end: number): boolean {
-  if (hasNumber || !BARE_SQUARE.test(san)) return false;
-  if (PIECE_MOVE_SLASH.test(text.slice(Math.max(0, start - 12), start))) return true;
-  return SQUARE_BEFORE.test(text.slice(Math.max(0, start - 20), start)) || SQUARE_AFTER.test(text.slice(end, end + 12));
-}
-
-// FELD-AUFZÄHLUNG hinter einer Präposition: „can't take on g5 or e4", „capturing on a8, e7 or e4", „auf g5
-// oder e4", „auf a8, e7 und e4" — JEDES Feld der Liste ist Ortsangabe, nicht nur das erste direkt hinter der
-// Präposition. Als Bauernzug gelesen eröffnete „e4" einen numerlosen Zweig, an dem die folgende Variante
-// („3...dxe4 …") hängen blieb; ihre Fortsetzung landete hinter der falschen Nebenvariante und brach dort ab
-// (Buch-Aufgabe 35167, gemeldet 2026-11-18). Bewusst eng:
-//   (i)  direkt hinter „PRÄP Feld[, Feld …] KONJUNKTION" (or/and/oder/und/bzw./sowie) → Ortsangabe;
-//   (ii) hinter „PRÄP Feld[, Feld …]," (nur Komma) → Ortsangabe NUR, wenn die Liste danach bis zu
-//        „KONJUNKTION Feld" weiterläuft. „With the pawn on e5, e4 is a strong move" bleibt also ein Zug.
-const LIST_PREP = 'auf|von|vom|über|ueber|zum|zur|feld|felder|on|onto|square|squares|from|via|to';
-const LIST_SQ = '[a-h][1-8]';
-const LIST_CONJ = '(?:or|and|oder|und|bzw\\.?|sowie)';
-const LIST_SEP_CONJ = `(?:\\s*,\\s*|\\s+)${LIST_CONJ}\\s+`;
-const LIST_SEP_COMMA = '\\s*,\\s*';
-const LIST_HEAD = `(?:^|[^\\p{L}])(?:${LIST_PREP})\\s+(?:${LIST_SQ}(?:${LIST_SEP_CONJ}|${LIST_SEP_COMMA}))*${LIST_SQ}`;
-const LIST_BEFORE_CONJ = new RegExp(`${LIST_HEAD}(${LIST_SEP_CONJ})$`, 'iu');
-const LIST_BEFORE_COMMA = new RegExp(`${LIST_HEAD}(${LIST_SEP_COMMA})$`, 'iu');
-const LIST_AFTER_TO_CONJ = new RegExp(`^(?:${LIST_SEP_COMMA}${LIST_SQ})*${LIST_SEP_CONJ}${LIST_SQ}(?![\\p{L}\\d])`, 'iu');
-const LIST_WINDOW = 60;
-
-/** Länge des Trenners VOR dem Feld, wenn es in einer Feld-Aufzählung hinter einer Präposition steht
- *  (siehe oben); sonst `undefined`. Der Trenner („ or ", „, ") gehört zur Ortsangabe. */
-function squareListSeparator(text: string, start: number, end: number): number | undefined {
-  const before = text.slice(Math.max(0, start - LIST_WINDOW), start);
-  const conj = LIST_BEFORE_CONJ.exec(before);
-  if (conj) return conj[1].length;
-  const comma = LIST_BEFORE_COMMA.exec(before);
-  if (comma && LIST_AFTER_TO_CONJ.test(text.slice(end, end + LIST_WINDOW))) return comma[1].length;
-  return undefined;
-}
-
-/** Ergebnis von {@link scanTokens}: die Zug-Token und der Text für die ZWISCHENRAUM-Tests. In `gaps` sind
- *  die Trenner einer Feld-Aufzählung durch Leerzeichen ersetzt (gleiche Länge, Positionen bleiben): das
- *  „or" aus „on g5 or e4" verbindet zwei Felder und ist kein Alternativ-Signal zwischen zwei Zügen.
- *  `listSquares` = Textpositionen der Felder solcher Aufzählungen (siehe {@link branches}, Regel (c)). */
-interface Scan { toks: Tok[]; gaps: string; listSquares: number[]; }
-
-/** Scannt die Token samt Position + implizierter (absoluter) Ply aus Zugnummer + Farbe.
- *  Feldangaben (siehe {@link isSquareMention}, {@link squareListSeparator}) fehlen — sie bleiben Text und
- *  trennen keine Zweige. */
-function scanTokens(text: string): Scan {
-  const re = new RegExp(TOKEN_RE.source, 'g');
-  const out: Tok[] = [];
-  const listSquares: number[] = [];
-  let gaps = text;
-  let m: RegExpExecArray | null;
-  while ((m = re.exec(text)) !== null) {
-    const start = m.index;
-    const end = m.index + m[0].length;
-    if (!m[1] && BARE_SQUARE.test(m[3])) {
-      const sep = squareListSeparator(text, start, end);
-      if (sep !== undefined) {
-        gaps = gaps.slice(0, start - sep) + ' '.repeat(sep) + gaps.slice(start);
-        listSquares.push(start);
-        continue;
-      }
-    }
-    if (isSquareMention(text, m[3], !!m[1], start, end)) continue;
-    const num = m[1] ? parseInt(m[1], 10) : undefined;
-    const isBlack = !!m[2];
-    // 0-basierte Ply: Weiß N → 2N-2, Schwarz N → 2N-1.
-    const ply = num !== undefined ? (num * 2 - (isBlack ? 1 : 2)) : undefined;
-    const black = num === undefined && BLACK_DOTS_BEFORE.test(text.slice(Math.max(0, start - 4), start));
-    out.push({ san: m[3], ply, start, end, ...(black ? { black: true } : {}) });
-  }
-  return { toks: dropMentionedMoves(gaps, out), gaps, listSquares };
-}
-
-/**
- * Wirft Züge OHNE Zugnummer weg, die eine SPÄTERE Zugnummer widerlegt — sie sind im Text erwähnt,
- * nicht gespielt. Beispiel (gemeldet 2026-09-18): „70…c6 Preventing Rd5+ runs into mate! 71.Rc3+ Kb5
- * …". Nach 70…c6 wäre `Rd5+` der Halbzug 140 — den beansprucht aber `71.Rc3+` selbst. Beide können
- * nicht derselbe Zug sein, also ist `Rd5+` eine Erwähnung. Ohne diese Regel hängte der Parser `Rd5+`
- * an die Variante, danach war Schwarz am Zug, `71.Rc3+` wurde illegal — die eigentliche Mattführung
- * blieb unklickbar und die Vorschau endete im falschen Zug.
- *
- * <p>Bewusst eng: Es entscheidet die NUMMERIERUNG, nicht die umgebende Prosa. Ein „besser war Sc3"
- * ohne widersprechende Nummer bleibt also klickbar, ebenso jede nummerierte Folge. Nach einem
- * Alternativ-Signal („oder", „/", „not 3...", „nicht 3..." …) zählt die Nummerierung nicht weiter — dort beginnt ein
- * eigener Zweig, dessen erster Zug keine Fortsetzung ist. Und umgekehrt: eine Zugnummer direkt hinter einer
- * VERNEINUNG ist kein Beleg gegen den numerlosen Zug davor ({@link laterNumbered}): „3.fxg6 Qxe7! is forced, not
- * 3...Bxg6" — „3...Bxg6" ist die andere Antwort, „Qxe7" bleibt ein Zug (Buch-Aufgabe 35105). Ein „or" in der Prosa
- * davor („would allow Ke8, or so it seems. 2...Nd5") reicht dafür NICHT: dort ist „Ke8" wirklich nur erwähnt.</p>
- *
- * <p>AUSNAHME — die ausdrückliche Alternative (Buch-Aufgabe 35205, Woodpecker Exercise 346, gemeldet
- * 2026-11-18): „1...Kxf7 2.Qb3+ Ke8 or 2...Nd5 3.exd5 … 6.Nxe5+- with two pawns more 3.Qe6+ Qe7 4.Qxe7#" ist
- * die flachgeklopfte Schachtelung 2…Ke8 (2…Nd5 …) 3.Qe6+. „2...Nd5" beansprucht den Halbzug von „Ke8", weil
- * es die ANDERE Antwort ist — das „or" sagt es. Bis 0.994.1 flog „Ke8" trotzdem als Erwähnung raus, und
- * „3.Qe6+ Qe7 4.Qxe7#" fand danach kein Zweig-Ende, an dem es weitergeht. Bewusst eng: der nummerierte Zug
- * folgt UNMITTELBAR, und im Zwischenraum steht außer dem Alternativ-Signal kein Wort ({@link isAlternativeGap}).
- * Bestandsprüfung: mit Prosa dazwischen („he can either allow g4, or prevent it. … 32...Ra8") ist der
- * numerlose Zug wirklich nur erwähnt — dort riss die weitere Fassung 19 richtige Züge einer Variante mit
- * (Aufgabe 32429); ein Alternativ-Signal irgendwo vor der Nummer („Threatening Rc3+ … or so you may
- * think. … Rc2+ and Nd2+ … 47.a4", Aufgabe 12383) kostete im Bestand 160 vorher klickbare Züge. Beansprucht
- * die Alternative genau den Halbzug des numerlosen Zugs, merkt sie sich das (`altOfPrev`): sie steht an der
- * Stellung, aus der er gespielt wurde ({@link resolveInSubline}, `first`).</p>
- */
-/** Der nächste nummerierte Zug hinter `toks[i]` — aber nur innerhalb DIESES Zweigs: steht auf dem Weg dorthin eine
- *  Verneinung direkt vor einem Zug („Qxe7! is best, not 3...Bxg6"), beginnt dort ein neuer Zweig, und seine Nummer
- *  sagt nichts über den numerlosen Zug davor. Ausnahme: der UNMITTELBAR folgende Zug hinter einem reinen
- *  Alternativ-Signal ({@link isAlternativeGap}) — das ist die ausdrückliche Alternative, siehe unten. „or"/„oder"
- *  beenden die Suche bewusst nicht (Buch-Aufgabe 35205, „would allow Ke8, or so it seems. 2...Nd5"). */
-function laterNumbered(text: string, toks: Tok[], i: number): Tok | undefined {
-  for (let j = i + 1; j < toks.length; j++) {
-    const gap = text.slice(toks[j - 1].end, toks[j].start);
-    if (NEG_BEFORE.test(gap) && !(j === i + 1 && isAlternativeGap(gap))) return undefined;
-    if (toks[j].ply !== undefined) return toks[j];
-  }
-  return undefined;
-}
-
-function dropMentionedMoves(text: string, toks: Tok[]): Tok[] {
-  const out: Tok[] = [];
-  let nextPly: number | undefined;    // Ply, die der nächste Fortsetzungszug hätte
-  let lastNumbered: number | undefined;
-  for (let i = 0; i < toks.length; i++) {
-    const t = toks[i];
-    const gap = i > 0 ? text.slice(toks[i - 1].end, t.start) : '';
-    if (i > 0 && isAltSignal(gap)) { nextPly = undefined; lastNumbered = undefined; }   // neuer Zweig
-
-    if (t.ply === undefined && nextPly !== undefined) {
-      const later = laterNumbered(text, toks, i);
-      // Beweiskräftig ist die spätere Nummer nur, wenn sie überhaupt eine FORTSETZUNG sein kann:
-      // springt sie hinter die letzte Nummer zurück, beginnt dort ein eigener Zweig („… 43.h4 a4.
-      // Weiß gewinnt nach 40.b5") und sagt nichts über diesen Zug. Beansprucht sie dagegen die Ply,
-      // die dieser numerlose Zug hätte, können nicht beide derselbe Halbzug sein → Erwähnung.
-      if (later && later.ply! >= lastNumbered! && later.ply! <= nextPly) {
-        // Es sei denn, der nummerierte Zug ist die AUSDRÜCKLICHE ALTERNATIVE: „2.Qb3+ Ke8 or 2...Nd5 …" — er
-        // folgt unmittelbar, und dazwischen steht nichts als das Alternativ-Signal (siehe isAlternativeGap).
-        // Dann beansprucht er den Halbzug nicht als derselbe Zug, sondern als der andere (Buch-Aufgabe 35205).
-        if (later !== toks[i + 1] || !isAlternativeGap(text.slice(t.end, later.start))) continue;
-        if (later.ply === nextPly) later.altOfPrev = true;
-      }
-    }
-    out.push(t);
-    if (t.ply !== undefined) { lastNumbered = t.ply; nextPly = t.ply + 1; }
-    else if (nextPly !== undefined) nextPly++;
-  }
-  return out;
-}
-
-/** Alle SAN-Token (nur der reine Zug, ohne Nummer) in Textreihenfolge. */
-export function extractSanTokens(text: string): string[] {
-  return scanTokens(text).toks.map(t => t.san);
-}
-
-/**
- * Zerlegt die Tokenfolge in Zweige (siehe Datei-Kopf: Zugnummer-Rücksprung ODER Alternativ-Signal).
- * Ein Komma trennt nur, wenn der Folgezug KEINE eigene Nummer hat (Aufzählung „c5, a5, Kd4"); ein
- * Komma vor einem nummerierten Zug („… a3, 41.b6 …") gilt als Fortsetzung, nicht als Alternative.
- *
- * <p>(c) PROSA mit einer Feld-Aufzählung vor einem NUMMERIERTEN Zug („… preparing ...Nf6-g4 … Black's pawns
- * on d5 and e4 are the key … 14...Qh4 15.g3", „the double attack on b7 and f7 with Qf3 on the next move.
- * For example, 17...Be5 18.Qf3"): stand im Text DIESES Zweigs seit seiner letzten Zugnummer eine solche
- * Aufzählung, ist der nummerierte Zug eine MÖGLICHE Trennstelle (`soft`) — die Züge davor können erwähnte
- * Pläne oder eine andere Variante sein. Entschieden wird beim Auflösen ({@link resolveWithSoftSplits}) an der
- * Spielbarkeit, nicht an der bloßen Nummernfolge. Solange das zweite Feld der Aufzählung als (unspielbarer)
- * Bauernzug gelesen wurde, riss es die Folge an dieser Stelle zufällig ab; ohne die Regel hingen jetzt z. B.
- * „...Nf6-g4" und „14...Qh4" an einer gemeinsamen, zur Zugnummer unpassenden Stellung. Eine Aufzählung VOR
- * dem Trenner, der den Zweig eröffnet („… pieces on a4 and g7, … Nge7 11.d4"), gehört zum Zweig davor.</p>
- */
-export function branches(text: string): CommentBranch[] {
-  const { toks, gaps, listSquares } = scanTokens(text);
-  const out: CommentBranch[] = [];
-  let cur: string[] = [];
-  let curPlies: (number | undefined)[] = [];
-  let curSoft: { at: number; exact: boolean }[] = [];
-  let curTight: boolean[] = [];
-  let curBlack: boolean[] = [];
-  let curStartPly: number | undefined;
-  let curAltOfPrev = false;          // der Zweig beginnt als ausdrückliche Alternative zum Zug davor
-  let lastPly = -Infinity;
-  let nextPly: number | undefined;   // Ply, die der nächste Zug als direkte Fortsetzung hätte
-  let listSince = false;             // Feld-Aufzählung im Text dieses Zweigs seit der letzten Zugnummer, siehe (c)
-  let prevEnd = 0;
-  let curThreat = false;             // Drohungs-Signalwort vor dem ersten Zug
-  const push = () => out.push({
-    sans: cur, startPly: curStartPly, plies: curPlies, tight: curTight,
-    ...(curSoft.length ? { soft: curSoft } : {}), ...(curAltOfPrev ? { altOfPrev: true } : {}),
-    ...(curThreat ? { threatSignal: true } : {}), ...(curBlack.some(x => x) ? { black: curBlack } : {}),
-  });
-
-  for (const t of toks) {
-    let boundary = false;
-    // Letztes Aufzählungs-Feld im Zwischenraum vor diesem Zug (-1: keines).
-    const listAt = listSquares.reduce((last, p) => (p >= prevEnd && p < t.start ? p : last), -1);
-    if (listAt >= 0) listSince = true;
-    if (cur.length) {
-      const gap = gaps.slice(prevEnd, t.start);
-      if (t.ply !== undefined && t.ply <= lastPly) boundary = true;          // (a) Zugnummer-Rücksprung
-      else if (isAltSignal(gap)) boundary = true;                          // (b) „oder"/„or"/„/" …
-      else if (gap.includes(',') && t.ply === undefined) boundary = true;    // Komma + numerloser Zug = Aufzählung
-      else if (t.ply !== undefined && listSince) curSoft.push({ at: cur.length, exact: t.ply === nextPly });   // (c)
-      // Die Aufzählung zählt für den NEUEN Zweig nur, wenn sie hinter dem Trenner steht, der ihn eröffnet.
-      if (boundary && listSince) {
-        const tail = listAt >= 0 ? gaps.slice(listAt, t.start) : null;
-        if (tail === null || isAltSignal(tail) || tail.includes(',')) listSince = false;
-      }
-    }
-    if (boundary) {
-      push();
-      cur = [];
-      curPlies = [];
-      curSoft = [];
-      curTight = [];
-      curBlack = [];
-      curStartPly = undefined;
-      curAltOfPrev = !!t.altOfPrev;
-      lastPly = -Infinity;
-      nextPly = undefined;
-    }
-    if (t.ply !== undefined) {
-      lastPly = t.ply;
-      nextPly = t.ply + 1;
-      listSince = false;
-      if (!cur.length) curStartPly = t.ply;
-    } else if (nextPly !== undefined) nextPly++;
-    curTight.push(cur.length > 0 && TIGHT_GAP.test(gaps.slice(prevEnd, t.start)));
-    if (!cur.length) curThreat = hasThreatSignal(text, t.start);
-    cur.push(t.san);
-    curPlies.push(t.ply);
-    curBlack.push(!!t.black);
-    prevEnd = t.end;
-  }
-  if (cur.length) push();
-  return out;
-}
-
-/** Nur die SAN-Listen der Zweige (Test-/Debug-Hilfe). */
-export function splitBranches(text: string): string[][] {
-  return branches(text).map(b => b.sans);
-}
 
 /** FEN-Liste der Hauptlinie: Start-FEN, dann nach jedem (UCI-)Zug. Ungültige Züge brechen die Kette ab.
  *  Leer, wenn chess.js schon die Start-FEN ablehnt (Chessable-Muster-Diagramme ohne König o. Ä.) — dann
  *  gibt es keine Basis-Stellung, gegen die ein Kommentar-Zug validiert werden könnte. */
 function mainlineFens(startFen: string, ucis: string[]): string[] {
+  // Je Zweig mehrfach mit derselben Linie gefragt: die zuletzt gespielte merken (dieselbe Liste = derselbe Aufruf).
+  if (lastLine && lastLine.startFen === startFen && lastLine.ucis === ucis) return lastLine.fens;
+  const fens = playMainline(startFen, ucis);
+  lastLine = { startFen, ucis, fens };
+  return fens;
+}
+
+let lastLine: { startFen: string; ucis: string[]; fens: string[] } | undefined;
+
+function playMainline(startFen: string, ucis: string[]): string[] {
   const c = tryLoadFen(startFen);
   if (!c) return [];
   const fens = [c.fen()];
@@ -501,7 +194,7 @@ export function resolveVariation(startFen: string, ucis: string[], sans: string[
 /** Wie {@link resolveVariation}, dazu die Basis-Stellung, aus der der Präfix gespielt wurde (`undefined`,
  *  wenn kein Zug aufging) — der ORT des Zweigs für den Rahmen des nächsten ({@link nextContext}). */
 function resolveVariationFrom(
-  startFen: string, ucis: string[], sans: string[], startPly?: number,
+  startFen: string, ucis: string[], sans: string[], startPly?: number, numberOnly = false,
 ): { steps: VariationStep[]; baseFen?: string; threat?: boolean } {
   if (!sans.length) return { steps: [] };
   const bases = mainlineFens(startFen, ucis);
@@ -524,6 +217,7 @@ function resolveVariationFrom(
       const steps = passed ? playPrefix(passed, sans) : [];
       return steps.length ? { steps, baseFen: passed, threat: true } : { steps };
     }
+    if (numberOnly) return { steps: [] };
   }
   for (let i = 0; i < bases.length; i++) {
     // Außerhalb der Linie (Kommentar zählt anders als die Start-FEN) bleibt die Suche — aber nur in
@@ -540,6 +234,15 @@ function resolveVariationFrom(
     if (best.length === sans.length) break;
   }
   return { steps: best, baseFen };
+}
+
+/** Numerlos beginnender Zweig ohne Rahmen: die erste Zugnummer weiter hinten sagt, wo er in der Partie steht — wenn er
+ *  bis zu ihr dort aufgeht. */
+function resolveByLaterNumber(startFen: string, ucis: string[], b: CommentBranch): { steps: VariationStep[]; baseFen: string } | undefined {
+  const k = firstNumbered(b);
+  const base = k > 0 ? anchorFen(startFen, ucis, b.plies![k]! - k) : undefined;
+  const steps = base ? playPrefix(base, b.sans) : [];
+  return base && steps.length > k ? { steps, baseFen: base } : undefined;
 }
 
 /** Ply, die der Zug an Position `k` als FORTSETZUNG der Züge davor hätte (ab dem ersten nummerierten
@@ -622,9 +325,11 @@ interface PriorFen { fen: string; end: boolean; }
 
 function resolveInSubline(
   b: CommentBranch, mainSteps: VariationStep[], mainFen: string | undefined, prior: PriorFen[], first?: string,
+  ownCount = false, game = false,
 ): { steps: VariationStep[]; fen: string } | undefined {
   let best: { steps: VariationStep[]; fen: string } | undefined;
-  if (first !== undefined && baseStartPly(first) === b.startPly) {
+  // `ownCount`: das Buch zählt anders als die FENs (Zweig davor per Suche gefunden) — die Ply sagt dann nichts.
+  if (first !== undefined && (ownCount || baseStartPly(first) === b.startPly)) {
     if (first === mainFen) { if (mainSteps.length) return undefined; }   // die Alternative steht in der Partie selbst
     else {
       const steps = playPrefix(first, b.sans);
@@ -639,7 +344,7 @@ function resolveInSubline(
       if (steps.length > (best?.steps.length ?? 0)) best = { steps, fen };
     }
   }
-  return best && best.steps.length >= mainSteps.length ? best : undefined;
+  return best && best.steps.length >= mainSteps.length + (game ? 1 : 0) ? best : undefined;
 }
 
 /**
@@ -652,7 +357,8 @@ function resolveAtComment(commentFen: string, b: CommentBranch): { steps: Variat
   const direct = playPrefix(commentFen, b.sans, b.black);
   const passed = nullMoveFen(commentFen);
   const viaNull = passed ? playPrefix(passed, b.sans, b.black) : [];
-  const useNull = viaNull.length > direct.length;
+  const nullFits = fitsNumbering(viaNull, b), directFits = fitsNumbering(direct, b);
+  const useNull = nullFits === directFits ? viaNull.length > direct.length : nullFits;
   let steps = useNull ? viaNull : direct;
   if (!steps.length) return { steps };
   const commentSide = commentFen.split(' ')[1];
@@ -665,12 +371,13 @@ function resolveAtComment(commentFen: string, b: CommentBranch): { steps: Variat
 /** Löst einen Zweig auf (siehe Datei-Kopf, „VORWÄRTS-SPRUNG"): ein aufgelöster Schritt je Zug oder null. */
 function resolveBranch(
   startFen: string, ucis: string[], b: CommentBranch, ctx?: BranchContext, priorFens: PriorFen[] = [], altBase?: string,
-  threat: { atStart?: boolean; fens?: Set<string>; commentFen?: string } = {},
+  threat: { atStart?: boolean; fens?: Set<string>; commentFen?: string; told?: (fen?: string) => boolean } = {},
 ): { out: (VariationStep | null)[]; ctx?: BranchContext; guessed: number } {
   let steps: VariationStep[];
   let usedFen: string | undefined;
   let searchedFen: string | undefined;
   let unframed = false;   // Rahmen aus einer Suche ausgeschlagen: die freie Suche fand mehr
+  let altSearched = false;           // ausdrückliche Alternative zu einem per Suche gefundenen Zweig
   let basePly: number | undefined;   // Ply des Zweig-Anfangs in der Zählung des Kommentars (nur `searched`)
   if (b.startPly === undefined && ctx) {
     // „...X"-Planzüge nur, wenn der Ort des Kommentars bekannt ist (siehe Datei-Kopf, „ORT DES KOMMENTARS").
@@ -678,7 +385,9 @@ function resolveBranch(
     const alt = playPrefix(ctx.altFen, ctx.searched ? numberedPrefix(b, ctx.altPly) : b.sans, black);
     const cont = ctx.contFen ? playPrefix(ctx.contFen, ctx.searched ? numberedPrefix(b, ctx.contPly) : b.sans, black) : [];
     // Gleichstand → Alternative: dafür trennt das Komma überhaupt („c5, a5, Kd4" = Aufzählung).
-    [steps, usedFen, basePly] = cont.length > alt.length ? [cont, ctx.contFen, ctx.contPly] : [alt, ctx.altFen, ctx.altPly];
+    // Außer eine Zugnummer weiter hinten sagt, wo die Folge steht (nur eine der beiden passt zu ihr).
+    const contFits = fitsNumbering(cont, b), altFits = fitsNumbering(alt, b);
+    [steps, usedFen, basePly] = (contFits === altFits ? cont.length > alt.length : contFits) ? [cont, ctx.contFen, ctx.contPly] : [alt, ctx.altFen, ctx.altPly];
     if (ctx.searched) {
       const free = resolveVariation(startFen, ucis, b.sans);
       if (free.length > steps.length) { steps = free; usedFen = undefined; unframed = true; }
@@ -687,9 +396,10 @@ function resolveBranch(
     ({ steps, fen: usedFen } = resolveAtComment(threat.commentFen, b));
   } else {
     // Drohung vor allem anderen (siehe Datei-Kopf): Signalwort davor oder Kommentar an der Start-FEN.
-    const t = b.threatSignal || threat.atStart ? threatSteps(startFen, b) : { steps: [] };
+    const t = b.threatSignal || (threat.atStart && !answersPrior(b, priorFens)) ? threatSteps(startFen, b) : { steps: [] };
     const found: { steps: VariationStep[]; baseFen?: string; threat?: boolean } =
-      t.fen ? { steps: t.steps, baseFen: t.fen } : resolveVariationFrom(startFen, ucis, b.sans, b.startPly);
+      t.fen ? { steps: t.steps, baseFen: t.fen }
+        : resolveByLaterNumber(startFen, ucis, b) ?? resolveVariationFrom(startFen, ucis, b.sans, b.startPly, onlyAtNumber(startFen, b.startPly));
     steps = found.steps;
     if (t.fen) {
       usedFen = t.fen;
@@ -697,8 +407,12 @@ function resolveBranch(
     } else if (b.startPly !== undefined) {
       const main = anchorFen(startFen, ucis, b.startPly);
       if (priorFens.length) {
-        const sub = resolveInSubline(b, steps, main, priorFens, altBase);
+        const ownCount = !!ctx?.searched && main === undefined;
+        const game = !!b.opens?.[0] && threat.told!(main) && playsLine(startFen, ucis, b.startPly, b.sans[0]);
+        const sub = resolveInSubline(b, steps, main, priorFens, altBase, ownCount, game);
         if (sub) [steps, usedFen] = [sub.steps, sub.fen];
+        // Alternative in der Zählung des Buchs: der Rahmen für den nächsten Zweig zählt weiter wie das Buch.
+        if (sub && ownCount && sub.fen === altBase) { altSearched = true; basePly = b.startPly; }
       }
       // Zug hinter dem Ende der Linie, nach Nullzug gespielt: eine Drohung, und die Nullzug-Stellung ist sein Ort.
       if (!usedFen && found.threat && found.baseFen) { usedFen = found.baseFen; threat.fens?.add(found.baseFen); }
@@ -735,7 +449,7 @@ function resolveBranch(
   resumeOuterVariation(b, out, priorFens);
   // Ausgeschlagener Rahmen bleibt für den nächsten Zweig stehen, wie er war (auf erratene Züge baut keiner auf).
   if (unframed) return { out, ctx, guessed };
-  const searched = b.startPly !== undefined ? !usedFen && searchedFen !== undefined : !!ctx?.searched;
+  const searched = b.startPly !== undefined ? altSearched || (!usedFen && searchedFen !== undefined) : !!ctx?.searched;
   const next = nextContext(startFen, ucis, b, out, usedFen ?? ctx?.altFen, usedFen ?? searchedFen);
   if (next && searched) {
     next.searched = true;
@@ -787,6 +501,18 @@ function anchorFen(startFen: string, ucis: string[], ply: number): string | unde
   return anchor >= 0 && anchor < bases.length ? bases[anchor] : undefined;
 }
 
+/** So viele Züge von `sans` sind ab dem Halbzug `ply` nacheinander die Züge der Linie (verdeckte zählen nicht). */
+function lineRun(startFen: string, ucis: string[], ply: number, sans: string[]): number {
+  const from = anchorFen(startFen, ucis, ply);
+  const steps = from ? playPrefix(from, sans) : [];
+  const other = steps.findIndex((st, k) => st.fen !== anchorFen(startFen, ucis, ply + k + 1));
+  return other < 0 ? steps.length : other;
+}
+
+function playsLine(startFen: string, ucis: string[], ply: number, san: string): boolean {
+  return lineRun(startFen, ucis, ply, [san]) > 0;
+}
+
 /** Der Rahmen für den NÄCHSTEN Zweig (siehe {@link BranchContext}). */
 function nextContext(
   startFen: string, ucis: string[], b: CommentBranch, out: (VariationStep | null)[], inheritedAlt?: string,
@@ -815,6 +541,8 @@ interface ResolveState {
   lastBase?: string;
   /** Kommentar steht an der Start-FEN ({@link CommentSegmentOptions}). */
   atStart?: boolean;
+  /** Einleitung: sie erzählt oft die ganze Partie nach ({@link tellsGame}). Bleibt anders als `atStart` immer gesetzt. */
+  intro?: boolean;
   /** Stellung, an der der Kommentar steht ({@link CommentSegmentOptions}, `anchor`); `undefined` = unbekannt. */
   commentFen?: string;
   /** Stellungen aus Drohungen (Nullzug-Stellung + Stellungen nach Drohungs-Zügen): wer dort weiterspielt, zeigt
@@ -822,10 +550,195 @@ interface ResolveState {
   threatFens: Set<string>;
 }
 
-/** Löst einen Zweig auf und schreibt Rahmen + Stellungen in `state` fort. */
+/** Index des ersten nummerierten Zugs eines numerlos beginnenden Zweigs; -1, wenn keiner. */
+function firstNumbered(b: CommentBranch): number {
+  return b.startPly === undefined ? (b.plies ?? []).findIndex(p => p !== undefined) : -1;
+}
+
+/** Antwortet der Zweig auf einen Zug, der im Kommentar schon steht („23.Nf5 gxf5 23...Nxf5 …")? Dann ist er in der
+ *  Einleitung keine Drohung aus der Ausgangsstellung. */
+function answersPrior(b: CommentBranch, prior: PriorFen[]): boolean {
+  return prior.some(({ fen }) => baseStartPly(fen) === b.startPly && playPrefix(fen, b.sans.slice(0, 1)).length > 0);
+}
+
+/** Steht der erste nummerierte Zug eines numerlos beginnenden Zweigs in `steps` bei seiner Zugnummer? */
+function fitsNumbering(steps: (VariationStep | null)[], b: CommentBranch): boolean {
+  const k = firstNumbered(b);
+  const step = k > 0 ? steps[k] : undefined;
+  return !!step && baseStartPly(step.fen) === b.plies![k]! + 1;
+}
+
+/**
+ * Löst einen Zweig auf und schreibt Rahmen + Stellungen in `state` fort. DIE ZUGNUMMER BINDET auch hinter numerlosen
+ * Zügen: „…, idea Rc7. Black should run with 21...Kg8" — die erwähnte Idee und „21...Kg8" stehen im selben Zweig, als
+ * Folge gespielt wäre es 22…Kg8 in der Drohungs-Stellung. Liegt die Nummer in der Linie und landet der Zug woanders
+ * (oder nirgends), beginnt bei ihm ein eigener Zweig an seiner Zugnummer.
+ */
 function resolveInto(startFen: string, ucis: string[], b: CommentBranch, state: ResolveState): (VariationStep | null)[] {
+  const early = resolveFromBefore(startFen, ucis, b, state);
+  if (early) return early;
+  const k = firstNumbered(b);
+  if (k <= 0 || state.ctx?.searched || !anchorFen(startFen, ucis, b.plies![k]!)) return resolveOne(startFen, ucis, b, state);
+  const joint = copyState(state);
+  const whole = resolveOne(startFen, ucis, b, joint);
+  if (fitsNumbering(whole, b) && whole[k - 1]) { Object.assign(state, joint); return whole; }
+  const head = resolveOne(startFen, ucis, sliceBranch(b, 0, k), state);
+  // Hinter Zügen steht er nicht mehr am Anfang der Einleitung: ohne Signalwort keine Drohung.
+  const behind = { ...state, atStart: false };
+  const tail = resolveOne(startFen, ucis, sliceBranch(b, k, b.sans.length), behind);
+  Object.assign(state, behind, { atStart: state.atStart });
+  return [...head, ...tail];
+}
+
+/** Ab diesem Halbzug gilt die Zugzahl der Start-FEN als echt: bei „… 0 1" oder „… 0 2" zählt das Buch meist die Partie
+ *  oder die Lösung ab 1. */
+const REAL_COUNT = 4;
+
+/** Trägt die Start-FEN eine echte Zugzahl, gehört eine Nummer außerhalb der Linie nicht in die Aufgabe: „16.Bb1" bei einer
+ *  Linie bis Zug 14 per Suche als 13.Bb1 zu zeigen, war fast immer falsch — der Zug bleibt Text. Nur „1.Rh8 … 1...Rxh8"
+ *  darf gesucht werden (die Lösung zählt ab 1). */
+function onlyAtNumber(startFen: string, startPly = 0): boolean {
+  return baseStartPly(startFen) >= REAL_COUNT && startPly >= 2;
+}
+
+/** Beginnt der Zweig mit den Zügen unmittelbar VOR der Aufgabenstellung (höchstens ein ganzer Zug)? */
+function startsBeforeLine(startFen: string, b: CommentBranch): boolean {
+  const base = baseStartPly(startFen);
+  const p = b.startPly;
+  if (p === undefined || p >= base) return false;
+  // „b … 0 1": „1.Bxd5" kann nur der Zug davor sein — die Lösung beginnt mit Schwarz.
+  return p === base - 1 && base % 2 === 1 || base >= REAL_COUNT && p >= base - 2;
+}
+
+/**
+ * Wo ein Zweig, dessen erste Zugnummer VOR der Start-FEN liegt, in die Partie eintritt (Index des Zugs):
+ * (a) er zählt bis zur Start-FEN weiter, und sein letzter Zug davor kann dorthin geführt haben (seine Figur steht auf dem
+ *     Zielfeld) — „2 Nf3 Nc6 3 Bb5 a6 4 Ba4 … 4...Nf6 5 0-0", die ganze Vorgeschichte darf davor stehen;
+ * (b) ein Zug der Partie steht mit seiner Nummer da: hinter Prosa („Position after 37…d5-d4. White is worse. 38.Nf4")
+ *     oder von mindestens zwei weiteren Partiezügen gefolgt.
+ * -1, wenn nirgends.
+ */
+function entersGame(startFen: string, ucis: string[], b: CommentBranch): number {
+  const base = baseStartPly(startFen);
+  const plies = b.plies ?? [];
+  let next: number | undefined;
+  for (let k = 0; k < b.sans.length; k++) {
+    const own = plies[k];
+    if (own !== undefined && own >= base && lineRun(startFen, ucis, own, b.sans.slice(k)) >= (b.tight?.[k] ? 3 : 1)) return k;
+    if (next === base && (own ?? next) === base && standsAfter(startFen, b.sans[k - 1])) return k;
+    if (own !== undefined) next = own + 1;
+    else if (next !== undefined) next++;
+  }
+  return -1;
+}
+
+/**
+ * „16.g4 … 16...e5 17.Nf5", und die Aufgabe beginnt mit 16...e5: der erste Zug ist schon geschehen, seine Stellung kennt
+ * niemand. Als „Nummer außerhalb der Linie" gesucht, landete er in einer späteren Stellung und riss die Fortsetzung mit.
+ * Jetzt bleibt er Text; was dahinter steht, gilt an der Start-FEN bzw. an seiner Nummer, wenn es wirklich dorthin gehört
+ * ({@link entersGame}). Sonst war der Zug eine Alternative („26...Re8 27.Rd1" bei 26...Qxb4 in der Partie), und auch der
+ * Rest bleibt Text. Zweige, die weiter vorn beginnen, gelten nur so, wenn sie die Partie sicher erreichen.
+ */
+function resolveFromBefore(startFen: string, ucis: string[], b: CommentBranch, state: ResolveState): (VariationStep | null)[] | undefined {
+  const base = baseStartPly(startFen);
+  const plies = b.plies ?? [];
+  const first = plies.findIndex(p => p !== undefined);
+  if (first < 0 || plies[first]! >= base) return undefined;
+  const near = startsBeforeLine(startFen, b);
+  let from = entersGame(startFen, ucis, b);
+  if (near) {
+    // Erster Zug, dessen Nummer nicht einfach weiterzählt (dazwischen fehlt etwas): ab dort gilt seine eigene Nummer.
+    const jump = plies.findIndex((p, i) => p !== undefined && p !== b.startPly! + i);
+    if (jump >= 0 && (from < 0 || jump < from)) from = jump;
+  }
+  if (from < 0 && !near) return undefined;
+  const fresh = { ...copyState(state), ctx: undefined, lastBase: undefined };
+  const head = b.sans.slice(0, from < 0 ? undefined : from).map(() => null);
+  if (from < 0) { Object.assign(state, fresh); return head; }
+  const tail = sliceBranch(b, from, b.sans.length);
+  tail.startPly = tail.plies![0] ??= base;
+  const steps = resolveInto(startFen, ucis, tail, fresh);
+  if (!near && !steps[0]) return undefined;
+  Object.assign(state, fresh);
+  return [...head, ...steps];
+}
+
+function copyState(st: ResolveState): ResolveState {
+  return { ...st, prior: [...st.prior], threatFens: new Set(st.threatFens) };
+}
+
+/** Erster Zug mit Zugnummer in Buchschreibweise, der nicht an seinem Halbzug steht; -1, wenn keiner. */
+function misplacedAt(out: (VariationStep | null)[], b: CommentBranch, inLine: (ply: number) => boolean): number {
+  const plies = b.plies ?? [];
+  return out.findIndex((step, k) => !!step && plies[k] !== undefined && baseStartPly(step.fen) !== plies[k]! + 1
+    && (!!b.loose?.[k] || inLine(plies[k]!)));
+}
+
+/**
+ * „12 Ne5 … 12 Rad1, increasing the pressure. 12 … dxe5": der nummerierte Zug zählt genau weiter, geht hinter dem Zug
+ * davor aber nicht — er antwortet auf einen früheren. Index dieses Zugs; -1, wenn keiner.
+ */
+function stuckAt(out: (VariationStep | null)[], b: CommentBranch): number {
+  const plies = b.plies ?? [];
+  return out.findIndex((step, k) => k > 0 && !step && !!out[k - 1] && plies[k] !== undefined && plies[k] === continuationPly(plies, k));
+}
+
+/** Erzählt der Kommentar die Partie bis `fen` nach (Einleitung, oder der Partiezug davor steht schon im Text)? „6...Kf8
+ *  doesn't change much. 7.Ne6+" zum Partiezug 6...Ke8 tut es nicht: dort gehört der Satz zur genannten Alternative. */
+function tellsGame(state: ResolveState, fen?: string): boolean {
+  return fen !== undefined && (!!state.intro || state.prior.some(p => p.fen === fen));
+}
+
+/**
+ * „3 Bb5 3 Bc4 is the Italian. 3...Nf6 4 0-0": „3...Nf6" zählt hinter der Alternative genau weiter, eröffnet aber einen
+ * neuen Satz und ist der Zug der Partie — dort geht es weiter. Index dieses Zugs; -1, wenn keiner. Nur, wenn in der
+ * Partie mindestens so viele Züge aufgehen wie hinter der Alternative.
+ */
+function backToGame(startFen: string, ucis: string[], out: (VariationStep | null)[], b: CommentBranch, state: ResolveState): number {
+  const plies = b.plies ?? [];
+  return out.findIndex((step, k) => {
+    const ply = plies[k];
+    if (k === 0 || !step || !b.opens?.[k] || ply === undefined || ply !== continuationPly(plies, k)) return false;
+    const game = anchorFen(startFen, ucis, ply);
+    return !!game && out[k - 1]?.fen !== game && tellsGame(state, game) && playsLine(startFen, ucis, ply, b.sans[k])
+      && playPrefix(game, b.sans.slice(k)).length >= out.slice(k).filter(x => x).length;
+  });
+}
+
+/** Der Zug `off` steht nicht bei seiner Zugnummer („13 Qd3" in der Stellung vor dem 8. Zug, „47 g3!. 48 ... Qf1+" als
+ *  47…Qf1+): dort beginnt ein eigener Zweig. Ist es schon der erste Zug, bleibt er samt seiner Fortsetzung Text. */
+function resolveMisplaced(startFen: string, ucis: string[], b: CommentBranch, off: number, state: ResolveState): (VariationStep | null)[] {
+  const n = b.sans.length;
+  let from = off;
+  let head: (VariationStep | null)[];
+  if (off > 0) head = resolveOne(startFen, ucis, sliceBranch(b, 0, off), state);
+  else {
+    const next = (b.plies ?? []).findIndex((p, k) => k > 0 && p !== undefined);
+    from = next < 0 ? n : next;
+    head = b.sans.slice(0, from).map(() => null);
+    state.ctx = undefined;
+    state.lastBase = undefined;
+  }
+  return from < n ? [...head, ...resolveInto(startFen, ucis, sliceBranch(b, from, n), state)] : head;
+}
+
+function resolveOne(startFen: string, ucis: string[], b: CommentBranch, state: ResolveState): (VariationStep | null)[] {
   const r = resolveBranch(startFen, ucis, b, state.ctx, state.prior, b.altOfPrev ? state.lastBase : undefined,
-    { atStart: state.atStart, fens: state.threatFens, commentFen: state.commentFen });
+    { atStart: state.atStart, fens: state.threatFens, commentFen: state.commentFen, told: fen => tellsGame(state, fen) });
+  const off = misplacedAt(r.out, b, p => anchorFen(startFen, ucis, p) !== undefined);
+  if (off >= 0) return resolveMisplaced(startFen, ucis, b, off, state);
+  const back = backToGame(startFen, ucis, r.out, b, state);
+  if (back > 0) {
+    return [...resolveOne(startFen, ucis, sliceBranch(b, 0, back), state),
+      ...resolveInto(startFen, ucis, sliceBranch(b, back, b.sans.length), state)];
+  }
+  const stuck = stuckAt(r.out, b);
+  if (stuck > 0) {
+    const other = copyState(state);
+    const head = resolveOne(startFen, ucis, sliceBranch(b, 0, stuck), other);
+    const tail = resolveInto(startFen, ucis, sliceBranch(b, stuck, b.sans.length), Object.assign(other, { atStart: false }));
+    if (tail[0] && !tail[0].threat && baseStartPly(tail[0].fen) === b.plies![stuck]! + 1) { Object.assign(state, other, { atStart: state.atStart }); return [...head, ...tail]; }
+  }
   // Auf per Suche gefundene Züge (`guessed`, erwähnte Pläne wie „with Rfe1 and Qd5") baut kein späterer
   // Zweig auf; was dahinter an seiner Zugnummer verankert wurde, zählt.
   // Zweig-Ende nur, wenn der Zweig bis zum letzten Zug aufging — sonst weiß niemand, wo er endet.
@@ -846,7 +759,8 @@ function sliceBranch(b: CommentBranch, from: number, to: number): CommentBranch 
   const plies = (b.plies ?? []).slice(from, to);
   return { sans: b.sans.slice(from, to), startPly: plies[0], plies, tight: b.tight?.slice(from, to).map((x, k) => k > 0 && x),
     ...(from === 0 && b.altOfPrev ? { altOfPrev: true } : {}), ...(from === 0 && b.threatSignal ? { threatSignal: true } : {}),
-    ...(b.black ? { black: b.black.slice(from, to) } : {}) };
+    ...(b.opens ? { opens: b.opens.slice(from, to) } : {}),
+    ...(b.black ? { black: b.black.slice(from, to) } : {}), ...(b.loose ? { loose: b.loose.slice(from, to) } : {}) };
 }
 
 /**
@@ -871,9 +785,6 @@ function resolveWithSoftSplits(startFen: string, ucis: string[], b: CommentBranc
   const soft = b.soft ?? [];
   const plies = b.plies ?? [];
   const out: (VariationStep | null)[] = [];
-  const copy = (st: ResolveState): ResolveState =>
-    ({ ctx: st.ctx, prior: [...st.prior], lastBase: st.lastBase, atStart: st.atStart, commentFen: st.commentFen,
-      threatFens: new Set(st.threatFens) });
   /** Aufgelöste NUMMERIERTE Züge des Abschnitts, der bei `offset` beginnt. */
   const numbered = (steps: (VariationStep | null)[], offset: number) =>
     steps.filter((x, k) => x && plies[offset + k] !== undefined).length;
@@ -882,14 +793,14 @@ function resolveWithSoftSplits(startFen: string, ucis: string[], b: CommentBranc
     const to = i + 1 < soft.length ? soft[i + 1].at : b.sans.length;
     const ply = plies[at];
     const inLine = ply !== undefined && anchorFen(startFen, ucis, ply) !== undefined;
-    const headState = copy(state);
+    const headState = copyState(state);
     const head = resolveInto(startFen, ucis, sliceBranch(b, from, at), headState);
     let own: boolean;
     if (!exact && inLine) own = true;
     else if (exact && !inLine) own = false;
     else {
-      const joint = resolveInto(startFen, ucis, sliceBranch(b, from, to), copy(state));
-      const alone = resolveInto(startFen, ucis, sliceBranch(b, at, to), copy(headState));
+      const joint = resolveInto(startFen, ucis, sliceBranch(b, from, to), copyState(state));
+      const alone = resolveInto(startFen, ucis, sliceBranch(b, at, to), copyState(headState));
       own = numbered(alone, at) > numbered(joint.slice(at - from), at);
     }
     if (own) {
@@ -913,6 +824,9 @@ function commentFenAt(startFen: string, ucis: string[], anchor: number | undefin
   return fen === HIDDEN_FEN ? undefined : fen;
 }
 
+/** So viele Halbzüge über das Ende der Linie hinaus kann eine Variante im Kommentar noch zählen. */
+const BEYOND_LINE = 24;
+
 /**
  * Zerlegt einen Kommentar in Segmente (Text + klickbare Züge). Jeder Zweig wird eigenständig gegen die
  * Puzzle-Hauptlinie (`startFen`/`ucis`) aufgelöst; ein Zug ist NUR klickbar, wenn er Teil des legalen
@@ -921,17 +835,79 @@ function commentFenAt(startFen: string, ucis: string[], anchor: number | undefin
 export function buildCommentSegments(
   text: string, startFen: string, ucis: string[], opts: CommentSegmentOptions = {},
 ): CommentSegment[] {
+  const plain = buildSegments(text, startFen, ucis, opts);
+  const ahead = bookCountAhead(text, startFen, ucis, opts) || bookCountShift(text, startFen, ucis);
+  if (!ahead) return plain;
+  const counted = buildSegments(text, addFullMoves(startFen, ahead), ucis, opts);
+  const clicks = (segs: CommentSegment[], threat = false) => segs.filter(s => s.move && (!threat || s.threat)).length;
+  // Eine Drohung ist aus der verschobenen Zählung nicht zu belegen.
+  if (clicks(counted) < clicks(plain) || clicks(counted, true) > clicks(plain, true)) return plain;
+  return counted.map(s => (s.fen ? { ...s, fen: addFullMoves(s.fen, -ahead) } : s));
+}
+
+/** So viele ganze Züge muss das Buch mindestens weiter zählen als die Aufgaben-FEN ({@link bookCountAhead}). */
+const MIN_AHEAD = 4;
+
+/**
+ * EIGENE ZUGZÄHLUNG DES BUCHS als Versatz: die Aufgaben-FEN beginnt bei Zug 1, der Kommentar zählt die Partiezüge
+ * („46.Rc7"). Ist der Ort des Kommentars bekannt, nennt seine erste Zugnummer den Zug an dieser Stellung oder (andere
+ * Seite) den davor. Liefert die Zahl der ganzen Züge, um die das Buch weiter ist; 0 = zählt wie die FEN oder unbekannt.
+ */
+function bookCountAhead(text: string, startFen: string, ucis: string[], opts: CommentSegmentOptions): number {
+  const at = opts.anchor ?? (opts.atStart ? 0 : undefined);
+  const base = baseStartPly(startFen);
+  if (at === undefined || base > 1) return 0;
+  const first = scanTokens(text, { from: 0, to: 300 }).toks.find(t => t.ply !== undefined)?.ply;
+  if (first === undefined || first <= base + ucis.length) return 0;
+  const ahead = first - base - at;
+  const plies = ahead % 2 === 0 ? ahead : at > 0 ? ahead + 1 : 0;
+  return plies >= 2 * MIN_AHEAD ? plies / 2 : 0;
+}
+
+/** So viele Partiezüge hintereinander belegen eine andere Zählung ({@link bookCountShift}). */
+const SHIFT_RUN = 4;
+
+/**
+ * „31 Rga1 Ra8 32 Ra5 Rc6 …", und die Aufgaben-FEN nennt für 31 Rga1 den Zug 32: Buch und FEN zählen versetzt. Belegt ist
+ * das nur, wenn ab einer Zugnummer mindestens {@link SHIFT_RUN} Züge genau die ersten der Linie sind und nirgends im
+ * Kommentar Partiezüge bei ihrer eigenen Nummer stehen. Versatz in ganzen Zügen, sonst 0.
+ */
+function bookCountShift(text: string, startFen: string, ucis: string[]): number {
+  const base = baseStartPly(startFen);
+  if (base < REAL_COUNT || ucis.length < SHIFT_RUN) return 0;
+  const toks = scanTokens(text, { from: 0, to: 600 }).toks;
+  let shift = 0;
+  for (let i = 0; i < toks.length; i++) {
+    const ply = toks[i].ply;
+    if (ply === undefined) continue;
+    const run = toks.slice(i, i + SHIFT_RUN).filter((t, k) => t.ply === undefined || t.ply === ply + k).map(t => t.san);
+    if (lineRun(startFen, ucis, ply, run) > 1) return 0;
+    if (!shift && ply !== base && (ply - base) % 2 === 0 && lineRun(startFen, ucis, base, run) === SHIFT_RUN) shift = (ply - base) / 2;
+  }
+  return shift;
+}
+
+function addFullMoves(fen: string, n: number): string {
+  const f = fen.split(' ');
+  f[5] = String((parseInt(f[5] ?? '1', 10) || 1) + n);
+  return f.join(' ');
+}
+
+function buildSegments(text: string, startFen: string, ucis: string[], opts: CommentSegmentOptions): CommentSegment[] {
   // Pro Token in Original-Reihenfolge den aufgelösten Schritt (oder null) bestimmen.
   const perToken: (VariationStep | null)[] = [];
   const played = opts.played;
+  lastLine = undefined;   // die Liste des Aufrufers könnte sich seit dem letzten Kommentar geändert haben
   if (played !== undefined) ucis = ucis.map((u, i) => (i < played ? u : HIDDEN_UCI));
-  const state: ResolveState = { prior: [], atStart: !!opts.atStart, threatFens: new Set(), commentFen: commentFenAt(startFen, ucis, opts.anchor) };
-  for (const b of branches(text)) perToken.push(...resolveWithSoftSplits(startFen, ucis, b, state));
+  const state: ResolveState = { prior: [], atStart: !!opts.atStart, intro: !!opts.atStart, threatFens: new Set(), commentFen: commentFenAt(startFen, ucis, opts.anchor) };
+  const base = baseStartPly(startFen);
+  const range = { from: base - 2, to: base + ucis.length + BEYOND_LINE };
+  for (const b of branches(text, range)) perToken.push(...resolveWithSoftSplits(startFen, ucis, b, state));
 
   const segments: CommentSegment[] = [];
   let last = 0;
   // Dieselbe Tokenfolge wie in branches() — sonst verrutscht die Zuordnung Token ↔ Schritt.
-  scanTokens(text).toks.forEach((t, tokenIdx) => {
+  scanTokens(text, range).toks.forEach((t, tokenIdx) => {
     if (t.start > last) segments.push({ text: text.slice(last, t.start) });
     const raw = text.slice(t.start, t.end);
     const step = tokenIdx < perToken.length ? perToken[tokenIdx] : null;

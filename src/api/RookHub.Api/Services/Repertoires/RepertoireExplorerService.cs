@@ -92,6 +92,9 @@ public class RepertoireExplorerService
         _time = time ?? TimeProvider.System;
     }
 
+    /// <summary>Schranke für den Aufbau der Stellungsgraphen — Tests setzen eine eigene.</summary>
+    internal RepertoireGraphGate GraphGate { get; init; } = RepertoireGraphGate.Shared;
+
     /// <exception cref="NotFoundException">Repertoire fehlt oder ist für den Nutzer nicht lesbar.</exception>
     /// <exception cref="DomainValidationException">Ungültige Auswahl (Datenbank, Elo, Bedenkzeit, Schwelle, Farbe).</exception>
     public async Task<ExplorerAnalysisResultDto> AnalyzeAsync(
@@ -109,15 +112,7 @@ public class RepertoireExplorerService
             _ => throw new DomainValidationException("Farbe muss \"w\" oder \"b\" sein."),
         };
 
-        var pgn = await _repertoires.GetCombinedPgnAsync(repertoireId, userId);
-        var colors = req.ChapterColors ?? new Dictionary<string, string>();
-        var graphs = PgnMoveTree.ParseSections(pgn)
-            .Where(s => s.Moves.Count > 0)
-            .GroupBy(s => colors.TryGetValue((s.Black ?? "").Trim(), out var c) && c == "b" ? 'b' : 'w')
-            .Where(grp => onlyColor is null || grp.Key == onlyColor)
-            .OrderBy(grp => grp.Key == 'w' ? 0 : 1)
-            .Select(grp => RepertoireReach.Build(grp, grp.Key))
-            .ToList();
+        var graphs = await BuildGraphsAsync(userId, repertoireId, req, onlyColor, ct);
 
         var dto = new ExplorerAnalysisResultDto();
         var clock = Stopwatch.StartNew();
@@ -167,6 +162,26 @@ public class RepertoireExplorerService
         await CollectAsync(graphs, Stats, null, threshold, req, dto, ct);
         if (dto.RateLimited && _gate.BlockedFor is { } left) dto.RetryAfterSeconds = (int)Math.Ceiling(left.TotalSeconds);
         return dto;
+    }
+
+    /// <summary>Die Stellungsgraphen je Farbe — je Konto nur wenige Aufbauten zugleich (<see cref="RepertoireGraphGate"/>).</summary>
+    private async Task<List<RepertoireReach.Graph>> BuildGraphsAsync(int userId, int repertoireId, ExplorerAnalysisRequestDto req,
+        char? onlyColor, CancellationToken ct)
+    {
+        using var slot = await GraphGate.EnterAsync(userId, ct);
+        var pgn = await _repertoires.GetCombinedPgnAsync(repertoireId, userId);
+        var colors = req.ChapterColors ?? new Dictionary<string, string>();
+        var replay = new ReplayBudget(ct: ct);
+        var graphs = PgnMoveTree.ParseSections(pgn)
+            .Where(s => s.Moves.Count > 0)
+            .GroupBy(s => colors.TryGetValue((s.Black ?? "").Trim(), out var c) && c == "b" ? 'b' : 'w')
+            .Where(grp => onlyColor is null || grp.Key == onlyColor)
+            .OrderBy(grp => grp.Key == 'w' ? 0 : 1)
+            .Select(grp => RepertoireReach.Build(grp, grp.Key, replay))
+            .ToList();
+        // Ohne die fehlenden Stellungen gälten vorhandene Antworten als Löcher — dann lieber gar keine Auswertung.
+        if (replay.Exhausted) throw new DomainValidationException("Das Repertoire ist für diese Auswertung zu groß.");
+        return graphs;
     }
 
     /// <summary><c>online</c> (Vorgabe) oder <c>local</c> — letzteres nur, wenn eingerichtet.</summary>

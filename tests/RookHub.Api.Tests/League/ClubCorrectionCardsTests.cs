@@ -11,7 +11,12 @@ namespace RookHub.Api.Tests.League;
 /// die Lichess-Übertragung in <see cref="LeaguePlayerProfile.Pgn"/> beider Spieler behielt die alte Zugfolge).</summary>
 public class ClubCorrectionCardsTests : IDisposable
 {
-    private readonly AppDbContext _db = new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+    private readonly DbContextOptions<AppDbContext> _options =
+        new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+    private readonly AppDbContext _db;
+
+    public ClubCorrectionCardsTests() => _db = new AppDbContext(_options);
+
     private static readonly DateTime Now = new(2026, 11, 29, 12, 0, 0, DateTimeKind.Utc);
     public void Dispose() => _db.Dispose();
 
@@ -77,6 +82,55 @@ public class ClubCorrectionCardsTests : IDisposable
         var after = await CardAsync("990222");
         Assert.Equal(NewSans, Sans(after.Pgn));
         Assert.Equal(1, after.GameCount);
+    }
+
+    private static string Extra(string opponent, string date) =>
+        $"[Event \"Open\"]\n[Date \"{date}\"]\n[White \"Hengl, Philip\"]\n[Black \"{opponent}\"]\n[Result \"1-0\"]\n[WhiteFideId \"990222\"]\n\n{OldMoves}\n";
+
+    /// <summary>Ein Schreiber hält kurz vor dem Speichern, der zweite kommt dazwischen: auf der Karte stehen danach beide Ergebnisse.</summary>
+    private async Task OverlapAsync(Func<AppDbContext, Task> first, Func<AppDbContext, Task> second)
+    {
+        Task? other = null;
+        async Task Second()
+        {
+            await using var db = new AppDbContext(_options);
+            await second(db);
+        }
+        var overlap = new BeforeSaveInterceptor(c => c.ChangeTracker.Entries<LeaguePlayerProfile>().Any(e => e.State == EntityState.Modified), async () =>
+        {
+            other = Second();
+            await Task.WhenAny(other, Task.Delay(300));
+        });
+        await using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>(_options).AddInterceptors(overlap).Options))
+            await first(db);
+        await other!;
+    }
+
+    [Fact]
+    public async Task TwoImports_AtTheSameTime_KeepBothGames()
+    {
+        await SeedAsync();
+        await OverlapAsync(db => new LeagueProfileStore(db).ImportGamesAsync(Extra("Eins, Anna", "2026.05.01"), "Mega", default),
+            db => new LeagueRefresh(db, null!, null!, NullLogger<LeagueRefresh>.Instance).MergeGamesAsync("990222", Extra("Zwei, Berta", "2026.06.01"), default));
+        var card = await CardAsync("990222");
+        Assert.Contains("Eins, Anna", card.Pgn);
+        Assert.Contains("Zwei, Berta", card.Pgn);
+        Assert.Contains(Url, card.Pgn);
+        Assert.Equal(3, card.GameCount);
+    }
+
+    [Fact]
+    public async Task ImportDuringMoveCorrection_KeepsTheGameAndTheCorrection()
+    {
+        var (user, g) = await SeedAsync();
+        await OverlapAsync(db => new LeagueClubService(db, NullLogger<LeagueClubService>.Instance, () => Now)
+                .CorrectMovesAsync(TestClubs.Home, user, true, g.Id, NewSans),
+            db => new LeagueProfileStore(db).ImportGamesAsync(Extra("Eins, Anna", "2026.05.01"), "Mega", default));
+        var card = await CardAsync("990222");
+        Assert.Contains("Eins, Anna", card.Pgn);
+        var broadcast = PgnParser.SplitGameBlocks(card.Pgn).Single(b => b.Headers.GetValueOrDefault("GameURL") == Url);
+        Assert.Equal(NewSans, Sans(broadcast.Raw));
+        Assert.Equal(2, card.GameCount);
     }
 
     /// <summary>Vor 1.051.0 korrigiert (Karte noch alt, Vereinspartie schon neu): dieselben Züge noch einmal speichern zieht die Karte nach.</summary>

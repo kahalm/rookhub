@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -16,19 +17,22 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { CreateRepertoireDialogComponent } from './create-repertoire-dialog.component';
 import { ShareRepertoireDialogComponent, ShareRepertoireDialogData } from './share-repertoire-dialog.component';
-import { forkJoin, of, catchError } from 'rxjs';
+import { mergeChapterColorsFromServer, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
+import { EMPTY, Subscription, forkJoin, of, catchError, takeUntil } from 'rxjs';
 import { Repertoire } from '../../core/models';
 import { RepertoireService } from '../../core/repertoire.service';
 import { RepertoireKind, REPERTOIRE_KIND_LABELS, toRepertoireKind } from '../../core/repertoire.types';
 import { ReprocessBannerComponent } from '../../shared/reprocess-banner/reprocess-banner.component';
 import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.component';
 import { RepertoireTrainingService } from './repertoire-training.service';
-import { saveRepertoireOffline, hasRepertoireOffline, removeRepertoireOffline, cachedRepertoires } from './repertoire-offline.util';
+import { saveRepertoireOffline, hasRepertoireOffline, removeRepertoireOffline, cachedRepertoires, tidyRepertoireOffline } from './repertoire-offline.util';
+import { isOfflineMode, setOfflineMode } from '../../core/offline-mode';
 import { downloadBlob } from '../../shared/download.util';
 import { repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { openTrainOrderDialog } from './train-order-dialog.component';
+import { writesColor } from './merged-tree/merged-tree.util';
 import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-scope-dialog.component';
 
 export const RECENT_DAYS = 7;
@@ -52,7 +56,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-list',
   standalone: true,
-  imports: [IconLabelDirective, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, ReprocessBannerComponent, StaleBadgeComponent, HelpHintComponent],
+  imports: [IconLabelDirective, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule, MatTooltipModule, MatSlideToggleModule, TranslatePipe, LoadingSpinnerComponent, ReprocessBannerComponent, StaleBadgeComponent, HelpHintComponent],
   template: `
     <div class="repertoire-container">
       <!-- UI-Sweep 2026-10-11 (d2-rk-rep-list-lead): RepCheck-Tipp und Abschnittserklärung liegen hinter EINEM ⓘ
@@ -79,11 +83,22 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
           </mat-form-field>
         }
         <div class="header-actions">
-          <button mat-flat-button color="primary" (click)="openCreateDialog()" [attr.aria-label]="'repertoire.list.new' | translate">
-            <mat-icon>add</mat-icon>
-            <span class="new-long">{{ 'repertoire.list.new' | translate }}</span>
-            <span class="new-short">{{ 'repertoire.list.newShort' | translate }}</span>
-          </button>
+          @if (!loading && !offlineList && repertoires.length > 0) {
+            <!-- Am Handy nur das Symbol, damit Titel und beide Knöpfe in einer Zeile bleiben (DESIGN 5.4). -->
+            <a mat-stroked-button class="merged-tree-link" [routerLink]="['/repertoires/tree']"
+               [attr.aria-label]="'repertoire.mergedTree.title' | translate" [attr.title]="'repertoire.mergedTree.title' | translate">
+              <mat-icon>account_tree</mat-icon><span class="new-long">{{ 'repertoire.mergedTree.title' | translate }}</span>
+            </a>
+          }
+          <!-- Offline-Liste: nur, was ohne Server geht (DESIGN 8.1). -->
+          @if (!offlineList) {
+            <button mat-flat-button color="primary" class="new-btn" (click)="openCreateDialog()"
+                    [attr.aria-label]="'repertoire.list.new' | translate" [attr.title]="'repertoire.list.new' | translate">
+              <mat-icon>add</mat-icon>
+              <span class="new-long">{{ 'repertoire.list.new' | translate }}</span>
+              <span class="new-short overview-short">{{ 'repertoire.list.newShort' | translate }}</span>
+            </button>
+          }
         </div>
       </div>
       @if (!loading && extensionRepertoires.length === 0 && infoOpen) { <ng-container [ngTemplateOutlet]="infoPanel" /> }
@@ -102,12 +117,18 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
         </div>
       </ng-template>
 
-      <app-reprocess-banner section="repertoires" (done)="loadRepertoires()" />
+      @if (!offlineList) { <app-reprocess-banner section="repertoires" (done)="loadRepertoires()" /> }
 
+      <!-- Schalter für schlechtes Netz (8.1): erst sichtbar, wenn es eine Kopie gibt. Auch beim Laden, dann hilft er am meisten. -->
+      @if (offlineMode || hasCopies) {
+        <mat-slide-toggle class="offline-mode" [checked]="offlineMode" (change)="switchOfflineMode($event.checked)">
+          {{ 'repertoire.offline.mode' | translate }}
+        </mat-slide-toggle>
+      }
       @if (offlineList) {
         <div class="offline-banner">
           <mat-icon>cloud_off</mat-icon>
-          <span>{{ 'repertoire.list.offlineListHint' | translate }}</span>
+          <span>{{ (offlineMode ? 'repertoire.offline.listMode' : 'repertoire.offline.listFallback') | translate }}</span>
         </div>
       }
 
@@ -187,7 +208,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     <ng-template #repCard let-rep>
       <!-- UI-Sweep 2026-10-11 (r2-rg-rep-cards): Titel einzeilig mit Ellipse, die Art als kleine Marke in der
            Unterzeile (bei „keine" gar nicht) und die Aktionszeile unten bündig — sonst sprang „Öffnen" je Karte. -->
-      <!-- Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört „Öffnen" (offline: „Trainieren"); Offline-Schalter, ⋮ und
+      <!-- Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört „Öffnen"; „Trainieren" (nur offline), Offline-Schalter, ⋮ und
            die Marken mit Tooltip bleiben eigene Ziele. -->
       <mat-card class="rep-card rh-tile">
         <mat-card-header>
@@ -202,11 +223,15 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
                    (DESIGN 8, „Gleichartige Übersichten“). -->
               <app-stale-badge section="repertoires" />
             }
+            @if (rep.ownEditsLocked && !rep.isShared) {
+              <mat-icon class="lock-badge" aria-hidden="false" [attr.aria-label]="'repertoire.lock.badge' | translate"
+                        [matTooltip]="('repertoire.lock.badge' | translate) + (rep.chessableCourseId ? '. ' + ('repertoire.lock.chessableHint' | translate) : '')">lock</mat-icon>
+            }
           </mat-card-title>
           <mat-card-subtitle class="overview-card-meta">
             @let kind = kindOf(rep);
             @if (kind !== Kind.None) {
-              <span class="kind-chip" [class.kind-opening]="kind === Kind.Opening" [class.kind-middlegame]="kind === Kind.Middlegame" [class.kind-endgame]="kind === Kind.Endgame">{{ kindLabel(kind) | translate }}</span>
+              <span class="kind-chip overview-card-chip">{{ kindLabel(kind) | translate }}</span>
             }
             {{ (rep.fileCount === 1 ? 'repertoire.list.fileCountOne' : 'repertoire.list.fileCount') | translate: { count: rep.fileCount } }} · {{ (rep.isPublic ? 'repertoire.list.public' : 'repertoire.list.private') | translate }}
             @if (rep.isShared && rep.sharedByUsername) {
@@ -217,13 +242,14 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
         <!-- b1-rk-keine-beschreibung: ohne Beschreibung keine Füllzeile „Keine Beschreibung“. -->
         @if (rep.description) {
           <mat-card-content>
-            <p>{{ rep.description }}</p>
+            <p class="rep-desc overview-card-meta" [title]="rep.description">{{ rep.description }}</p>
           </mat-card-content>
         }
         <mat-card-actions class="rep-actions">
           @if (offlineList) {
-            <!-- Offline-Fallback: nur das Training funktioniert (aus dem Offline-Cache). -->
-            <a mat-flat-button color="primary" class="overview-card-primary rh-tile-target" [routerLink]="['/repertoires', rep.id, 'train']">
+            <!-- Aus der Kopie: ansehen und trainieren, alles andere braucht den Server. -->
+            <a mat-flat-button color="primary" class="rep-open overview-card-primary rh-tile-target" [routerLink]="['/repertoires', rep.id]">{{ 'repertoire.list.open' | translate }}</a>
+            <a mat-button class="rep-train" [routerLink]="['/repertoires', rep.id, 'train']">
               <mat-icon>fitness_center</mat-icon> {{ 'repertoireTrainer.train' | translate }}
             </a>
           } @else {
@@ -265,6 +291,11 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
                   <mat-icon>edit</mat-icon>
                   <span>{{ 'common.edit' | translate }}</span>
                 </button>
+                <button mat-menu-item class="lock-item" role="menuitemcheckbox" [attr.aria-checked]="!!rep.ownEditsLocked"
+                        (click)="toggleLock(rep)">
+                  <mat-icon>{{ rep.ownEditsLocked ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+                  <span>{{ 'repertoire.lock.toggle' | translate }}</span>
+                </button>
                 <button mat-menu-item class="delete-item" (click)="deleteRepertoire(rep.id)">
                   <mat-icon>delete</mat-icon>
                   <span>{{ 'common.delete' | translate }}</span>
@@ -287,7 +318,10 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     @media (max-width: 599.98px) {
       .new-long { display: none; }
       .new-short { display: inline; }
+      .header-actions .mdc-button { min-width: 48px; }
     }
+    /* Neben „Gesamtbaum“ passt der Kurztext bei Handybreite nicht mehr in die Titelzeile: nur „+“ (DESIGN 5.4). */
+    @media (max-width: 420px) { .new-short { display: none; } }
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): oben 8 px wie bei den Kursen. */
     @media (max-width: 768px) and (max-height: 720px) {
       .repertoire-container { padding-top: 8px; }
@@ -305,6 +339,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     .info-panel p { margin: 0 0 6px; }
     .info-panel p:last-child { margin-bottom: 0; }
     .info-panel a { color: inherit; text-decoration: underline; cursor: pointer; }
+    .offline-mode { display: block; margin: 0 0 12px; }
     .offline-banner { display: flex; align-items: center; gap: 8px; margin: 0 0 1rem;
                       padding: 10px 12px; border-radius: 8px; font-size: 0.9rem;
                       background: color-mix(in srgb, currentColor 7%, transparent);
@@ -332,14 +367,12 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     @media (min-width: 2400px) {
       .rep-name { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
     }
-    .kind-chip { display: inline-block; font-size: 0.72rem; line-height: 18px; padding: 0 8px; margin-right: 6px;
-                 border-radius: 9px; vertical-align: middle; font-weight: 500;
-                 background: color-mix(in srgb, currentColor 14%, transparent); }
-    .kind-chip.kind-opening { background-color: #1976d2; color: #fff; }
-    .kind-chip.kind-middlegame { background-color: #7b1fa2; color: #fff; }
-    .kind-chip.kind-endgame { background-color: #c62828; color: #fff; }
+    .kind-chip { margin-right: 6px; vertical-align: middle; }
+    /* Leise Unterzeile (.overview-card-meta), höchstens zwei Zeilen; der volle Text steht auf der Detailseite. */
+    .rep-desc { margin: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
     /* Kleiner „RepCheck ok"-Marker im Karten-Titel, in Primärfarbe. */
     .ext-badge { color: var(--mat-sys-primary); font-size: 18px; width: 18px; height: 18px; margin-left: 8px; vertical-align: middle; opacity: 0.9; }
+    .lock-badge { font-size: 18px; width: 18px; height: 18px; margin-left: 8px; opacity: 0.7; }
     .shared-badge-icon { font-size: 14px; width: 14px; height: 14px; vertical-align: middle; opacity: 0.7; }
   `]
 })
@@ -377,14 +410,19 @@ export class RepertoireListComponent implements OnInit {
   get sharedRepertoires(): Repertoire[] {
     return this.filteredRepertoires.filter(r => r.isShared);
   }
-  /** Enum im Template referenzierbar (statt Magic-Numbers 1/2/3 für die Kind-Chip-Klassen). */
+  /** Enum im Template referenzierbar („keine Art“ zeigt kein Abzeichen). */
   readonly Kind = RepertoireKind;
   /** id des Repertoires, das gerade in einen Kurs umgewandelt wird (Button-Sperre). */
   converting: number | null = null;
   /** id des Repertoires, das gerade offline gespeichert wird (Button-Sperre). */
   savingOffline: number | null = null;
-  /** true = Server nicht erreichbar; Anzeige aus dem Offline-Cache (nur heruntergeladene). */
+  /** true = Anzeige aus dem Offline-Cache (nur heruntergeladene): Schalter an oder Server nicht erreichbar. */
   offlineList = false;
+  /** Schalter „Offline-Modus“ (je Gerät). */
+  offlineMode = isOfflineMode();
+  /** Liegt mindestens eine Kopie auf dem Gerät? Einmal gelesen, nicht je Prüflauf. */
+  hasCopies = false;
+  private listSub?: Subscription;
   /** RepCheck-Tipp + Abschnittserklärung aufgeklappt (ⓘ)? */
   infoOpen = false;
 
@@ -405,14 +443,26 @@ export class RepertoireListComponent implements OnInit {
     const cached = this.repertoireService.cachedList();
     if (cached) { this.repertoires = cached; this.loading = false; }
     this.loadRepertoires();
+    void tidyRepertoireOffline();
   }
 
   /** Lädt die Übersicht. Steht schon eine Liste da (Zwischenstand oder Nachladen nach einer Aktion), bleibt sie
    *  sichtbar, bis die frische Antwort sie ersetzt — der Ladekreis kommt nur beim allerersten Laden. */
-  loadRepertoires(): void {
+  loadRepertoires(loaded?: (list: Repertoire[]) => void): void {
+    this.listSub?.unsubscribe();
+    const copies = cachedRepertoires();
+    this.hasCopies = copies.length > 0;
+    if (this.offlineMode) {
+      this.repertoires = copies;
+      this.offlineList = true;
+      this.loading = false;
+      return;
+    }
     this.loading = this.repertoires.length === 0;
-    this.repertoireService.list().subscribe({
-      next: (r) => { this.repertoires = r; this.offlineList = false; this.loading = false; },
+    this.listSub = this.repertoireService.list().subscribe({
+      next: (r) => {
+        for (const x of r) storeRepertoireColor(x.id, x.color);   // gilt auch offline im Trainer
+        this.repertoires = r; this.offlineList = false; this.loading = false; loaded?.(r); },
       error: () => {
         // Offline/Server weg → heruntergeladene Repertoires aus dem Offline-Cache zeigen
         // (nur Trainieren möglich). Ohne Cache bleibt es beim bisherigen Fehlerhinweis.
@@ -428,15 +478,23 @@ export class RepertoireListComponent implements OnInit {
     });
   }
 
+  /** An: sofort nur die gespeicherten, eine laufende Anfrage zählt nicht mehr. Aus: wieder vom Server. */
+  switchOfflineMode(on: boolean): void {
+    setOfflineMode(on);
+    this.offlineMode = on;
+    this.loadRepertoires();
+  }
+
   isOffline(rep: Repertoire): boolean {
     return hasRepertoireOffline(rep.id);
   }
 
-  /** Repertoire fürs Offline-Training herunterladen (PGN + SR-Zustände + Intervalle) bzw. die
+  /** Repertoire für unterwegs (ansehen, trainieren) herunterladen (PGN + SR-Zustände + Intervalle) bzw. die
    * Offline-Kopie wieder entfernen. */
   toggleOffline(rep: Repertoire): void {
     if (hasRepertoireOffline(rep.id)) {
       removeRepertoireOffline(rep.id);
+      this.hasCopies = cachedRepertoires().length > 0;
       this.snackbar.info(this.translate.instant('repertoire.list.offlineRemoved', { name: rep.name }), { action: 'common.ok', duration: 2000 });
       return;
     }
@@ -447,9 +505,11 @@ export class RepertoireListComponent implements OnInit {
       // Config ist fürs Offline-Fälligkeits-Rechnen nice-to-have — ohne sie greifen die Defaults.
       config: this.training.getConfig(rep.id).pipe(catchError(() => of(null))),
     }).subscribe({
-      next: ({ pgn, states, config }) => {
+      next: async ({ pgn, states, config }) => {
+        if (config) { storeRepertoireColor(rep.id, config.repertoireColor); mergeChapterColorsFromServer(rep.id, config.chapterColors); }
+        const ok = await saveRepertoireOffline({ meta: rep, pgn, states, config: config?.effective ?? null, lineOrder: config?.lineOrder ?? null, savedAt: new Date().toISOString() });
         this.savingOffline = null;
-        const ok = saveRepertoireOffline({ meta: rep, pgn, states, config: config?.effective ?? null, lineOrder: config?.lineOrder ?? null, savedAt: new Date().toISOString() });
+        if (ok) this.hasCopies = true;
         const key = ok ? 'repertoire.list.offlineSaved' : 'repertoire.list.offlineFailed';
         this.snackbar.info(this.translate.instant(key, { name: rep.name }), { action: 'common.ok', duration: 2500 });
       },
@@ -488,14 +548,40 @@ export class RepertoireListComponent implements OnInit {
 
   openEditDialog(rep: Repertoire): void {
     const dialogRef = this.dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '95vw', data: rep });
+    // Nur für den Hinweis zur Farbe; ohne Antwort fehlt er.
+    // `?.`: Test-Doubles ohne die Methode.
+    this.repertoireService.detectedColors?.(rep.id).pipe(takeUntil(dialogRef.afterClosed()), catchError(() => EMPTY))
+      .subscribe(d => dialogRef.componentInstance.detected.set(d));
     dialogRef.afterClosed().subscribe(result => {
-      if (result) {
-        this.repertoireService.update(rep.id, result).subscribe({
-          next: () => this.loadRepertoires(),
-          error: () => this.snackbar.info(this.translate.instant('repertoire.list.updateFailed'))
-        });
-      }
+      if (result) this.saveRepertoire(rep, result);
     });
+  }
+
+  toggleLock(rep: Repertoire): void {
+    this.saveRepertoire(rep, { ownEditsLocked: !rep.ownEditsLocked });
+  }
+
+  private saveRepertoire(before: Repertoire, dto: unknown): void {
+    this.repertoireService.update(before.id, dto).subscribe({
+      next: () => this.loadRepertoires(list => this.reportSideEffects(before, list.find(r => r.id === before.id))),
+      error: () => this.snackbar.info(this.translate.instant('repertoire.list.updateFailed'))
+    });
+  }
+
+  /** Nach dem Speichern sagen, was sich nebenbei geändert hat: Schreibziel weg (Sperre, oder die Farbe des Repertoires schließt
+   *  die andere aus), beim Sperren auch, dass Chessable weiterläuft. */
+  private reportSideEffects(before: Repertoire, after: Repertoire | undefined): void {
+    if (!after) return;
+    const lost = (['w', 'b'] as const).filter(c => writesColor(before.writeTarget, c) && !writesColor(after.writeTarget, c));
+    const parts: string[] = [];
+    if (after.ownEditsLocked && !before.ownEditsLocked) {
+      if (lost.length) parts.push(this.translate.instant('repertoire.lock.lostTarget', { name: after.name }));
+      if (after.chessableCourseId) parts.push(this.translate.instant('repertoire.lock.chessableHint'));
+    } else if (after.color && after.color !== before.color && lost.some(c => c !== after.color)) {
+      parts.push(this.translate.instant(after.color === 'w' ? 'repertoire.dialog.colorLostTargetBlack' : 'repertoire.dialog.colorLostTargetWhite',
+        { name: after.name }));
+    }
+    if (parts.length) this.snackbar.info(parts.join(' '), { action: 'common.ok', duration: 5000 });
   }
 
   deleteRepertoire(id: number): void {
@@ -510,7 +596,7 @@ export class RepertoireListComponent implements OnInit {
 
   /** Repertoire in einen persönlichen Kurs umwandeln (nur bei Puzzle-PGN im Chessable-Stil). Der Server
    *  verschiebt: das Repertoire wird danach samt Trainingsstand und Freigaben ALLER Nutzer gelöscht —
-   *  deshalb vorher die Rückfrage wie beim Löschen. */
+   *  deshalb vorher die Rückfrage wie beim Löschen. Nur mit eigenen Zügen aus dem Gesamtbaum bleibt es erhalten. */
   convertToCourse(rep: Repertoire): void {
     this.confirm.ask('repertoire.list.convertMoveConfirm', { name: rep.name }).subscribe(ok => {
       if (!ok) return;
@@ -518,6 +604,10 @@ export class RepertoireListComponent implements OnInit {
       this.repertoireService.convertToCourse(rep.id).subscribe({
         next: course => {
           this.converting = null;
+          if (course.repertoireKept) {
+            this.snackbar.info(this.translate.instant('repertoire.list.convertedToCourseKept', { name: course.displayName }), { action: 'common.ok', duration: 8000 });
+            return;
+          }
           // Verschieben: das Original-Repertoire wurde serverseitig entfernt → aus der Liste nehmen.
           this.repertoires = this.repertoires.filter(r => r.id !== rep.id);
           this.snackbar.info(this.translate.instant('repertoire.list.convertedToCourse', { name: course.displayName }), { action: 'common.ok', duration: 3000 });

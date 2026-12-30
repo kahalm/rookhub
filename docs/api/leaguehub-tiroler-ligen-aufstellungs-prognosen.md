@@ -104,6 +104,13 @@ Rollenverwaltung an).
   Stapel, anonym 1 GB je IP und 3 GB gesamt je Tag. Admin: `GET/DELETE /api/admin/league-uploads[/{id}]`,
   `GET …/{id}/zip` (über Zwischendatei, DeleteOnClose), Tab „Uploads" (`admin-league-uploads.component.ts`, Key `uploads`).
   Oberfläche: `shared/batch-upload.component.ts` im Bereich „Partieformular" der Upload-Seite.
+  **Grenzen und Fristen** (24.12.2026): Die Tagessummen zählen die BILDER der letzten 24 h (`Size`/`CreatedAt` der Dateien).
+  Alle Stapel zusammen höchstens 8 GB, davon ohne Konto 5 GB (`storageFull`). Ohne Konto nimmt
+  ein Stapel 24 h lang Bilder an (`expired`); offen sein dürfen 20 je Adresse und 50 je Link (`tooManyOpen` beim Anlegen).
+  Zähler des Stapels und Bild werden in einer Transaktion gespeichert, gleichzeitige Uploads zählen alle. Gelöscht wird im
+  täglichen Lauf (`LeagueBatchRetention`): nicht abgeschlossen nach 3 Tagen, ohne Konto nach 14, erledigt mit Konto nach 90
+  (alle Bilder unverändert im Formular-Archiv) bzw. 365 Tagen; abgeschlossen und noch nicht erledigt bleibt. Übersicht
+  [speicherdauer.md](speicherdauer.md).
   **Lesen ohne Modell** (0.684.0, Wunsch 2026-10-06, Skill `/formulare` in `~/.claude/skills/formulare/`): `POST
   /api/admin/league-uploads/manual-scan` `{ userId, fileIds[] (Seitenreihenfolge), transcription (Form der Modell-Antwort,
   Kästen in Pixeln des aufrechten, auf 2000 px verkleinerten Fotos), clubGameId? }` → `ScoresheetScanService.CreateManualAsync`:
@@ -130,7 +137,7 @@ Rollenverwaltung an).
   **Erledigt** (0.903.0, Wunsch 2026-11-08): `PUT /api/admin/league-uploads/{id}/done` `{ done }` → `{ doneAt }` setzt bzw.
   leert `LeagueBatchUpload.DoneAt` (Migration `LeagueBatchDone`; ein zweites „erledigt“ behält die erste Zeit), in der Liste
   als `doneAt`. Der Watcher liest Stapel mit `DoneAt` nicht mehr ein (filtert erst, wenn die Spalte auf Prod existiert).
-  Gelöscht wird nichts — die Einlesungen tragen eigene Kopien der Bilder, „Löschen" bleibt Handarbeit. Gelesen wird wie jede
+  Der Haken startet die Löschfrist (90 bzw. 365 Tage, siehe „Grenzen und Fristen") — die Einlesungen tragen eigene Kopien der Bilder. Gelesen wird wie jede
   wartende Einlesung: bei `Scoresheet:Reader=external` holt der Watcher (`~/claude/formulare-bot/watch.sh`, Teil 2
   „einzelne Einlesungen", `Status IN (0,1)` der letzten 7 Tage) sie von selbst ab — ohne Bot-Änderung. Achtung: Teil 1 des
   Watchers liest einen noch nicht bearbeiteten Stapel zusätzlich als Ganzes; „Einlesen" ist für Stapel gedacht, die der
@@ -296,10 +303,24 @@ Rollenverwaltung an).
   `SameGamePrefixPlies` (16) Halbzüge. Die Analyse der alten geht. **Globaler Query-Filter** `ArchivedAt == null` auf `LeagueClubGame`:
   archivierte sind überall unsichtbar; `IgnoreQueryFilters()` nur in Konto löschen (`ProfileService`), Rückbau eines Teilen-Links
   (`DeleteByShareAsync`) und Zuordnen nach dem Anmelden (Claims). Antwort von `POST …/club/games`: `replaced` = Zahl archivierter.
+  **Wer ersetzt** (`ClubGameWriter.MayReplace`):
+
+  | Wer lädt hoch | Was geschieht mit der vorhandenen Fassung |
+  |---|---|
+  | darf sie bearbeiten (eigene Partie, `league.manage`) | wird archiviert |
+  | anderes Konto | wird nur archiviert, wenn Jahr, beide Spieler und der Zuganfang übereinstimmen |
+  | ohne Konto (Teilen-Link) | bleibt immer stehen |
+
+  Eine deutlich kürzere Lesung (mehr als 6 Halbzüge und mehr als ein Zehntel weniger) ersetzt eine längere nie von selbst. Was nicht
+  ersetzt wird, bleibt als **mögliche Dublette** neben der neuen Partie stehen: die Antwort nennt ihre Zahl in `possibleDuplicates`,
+  die Scan-Seite weist darauf hin, die Vereinsliste zeigt sie an beiden Fassungen (`duplicateIds`), und ein Verwalter bestätigt mit
+  „ältere archivieren“ (`POST …/club/games/{id}/archive-older`). Wird die neue Fassung gelöscht (einzeln oder beim Rückbau eines
+  Teilen-Links), kommen die von ihr ersetzten Fassungen zurück (`RestoreReplacedAsync`, `ArchivedAt`/`ReplacedById` leer).
 - **Endpunkte** (`Controllers/League/LeagueController.cs`): `GET /api/league/index`, `GET /api/league/sources`, `GET /api/league/{tnr}`,
   `GET /api/league/player/{fide}` (+`/pgn`), `POST/DELETE /api/league/share`, `GET /api/league/share/{token}` (0.846.4, `league.view`:
   Ziel eines Links AUCH nach Ablauf → `{ tnr, round, team, expires, expired }`, 404 nie vergeben/widerrufen — die Teilen-Seite leitet
-  Angemeldete damit bei einem abgelaufenen Link zur Prognose `/?liga=&runde=&verein=` statt „Link ungültig"; Wunsch 2026-10-26), `POST /api/league/update`
+  Angemeldete damit bei einem abgelaufenen Link zur Prognose `/?liga=&runde=&verein=` statt „Link ungültig"; Wunsch 2026-10-26; dieselbe Abfrage entscheidet nach
+  einem 404 des Widerrufs, ob der Link weg ist oder einem anderen Verein gehört, `core/share-revoke-failures.ts`), `POST /api/league/update`
   (+`/status`; Knopf, KEIN Zeitplan — ein Lauf auf einmal, neuer Start frühestens nach 2 min),
   `POST /api/league/admin/rebuild`, `POST /api/league/admin/chessresults/import` (eine chess-results-Liga je Saison über den Crawler,
   Bundesliga, siehe „Österreichische Bundesliga"), `POST /api/league/admin/ligamanager/import` (Bayern, siehe unten),

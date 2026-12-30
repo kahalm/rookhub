@@ -2,7 +2,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using UglyToad.PdfPig;
 using UglyToad.PdfPig.Content;
+using UglyToad.PdfPig.Exceptions;
 using UglyToad.PdfPig.Outline;
+using RookHub.Api.Exceptions;
 
 namespace RookHub.Api.Services.Ebooks;
 
@@ -18,17 +20,49 @@ public static class EbookReflowPdfReader
     private static readonly Regex BoldName = new(@"bold|black|heavy|demi|semibold|-bd\b|bd$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex ItalicName = new(@"italic|oblique|-it\b|it$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    public sealed record Document(IReadOnlyList<ReflowPage> Pages, IReadOnlyList<ReflowOutline> Outline, string? Title, string? Author);
+    public sealed record Document(IReadOnlyList<ReflowPage> Pages, IReadOnlyList<ReflowOutline> Outline, string? Title, string? Author)
+    {
+        /// <summary>Seiten, die PdfPig nicht lesen konnte: sie stehen leer in <see cref="Pages"/>.</summary>
+        public IReadOnlyList<int> SkippedPages { get; init; } = [];
+    }
 
+    /// <summary>Scheitern mehr Seiten als dieser Anteil, gilt das PDF als unlesbar (eine einzelne geht immer).</summary>
+    public const double MaxSkippedShare = 0.1;
+
+    /// <summary>Liest das PDF. Eine einzelne kaputte Seite bleibt leer (<see cref="Document.SkippedPages"/>); lässt sich die Datei
+    /// nicht öffnen oder scheitern zu viele Seiten → <see cref="EbookPdfUnreadableException"/> mit dem technischen Grund innen.</summary>
     public static Document Read(string pdfPath, CancellationToken ct)
+    {
+        try { return ReadCore(pdfPath, ct); }
+        catch (Exception ex) when (IsPdfDefect(ex)) { throw new EbookPdfUnreadableException(ex); }
+    }
+
+    /// <summary>PdfPig wirft bei kaputten Dateien neben <c>PdfDocumentFormatException</c> auch BCL-Ausnahmen
+    /// (<c>ArgumentOutOfRangeException</c> …). Abbruch, Platten-/Rechtefehler und Passwortschutz sind kein Schaden der Datei.</summary>
+    private static bool IsPdfDefect(Exception ex) => ex is not (OperationCanceledException or IOException or UnauthorizedAccessException
+        or OutOfMemoryException or PdfDocumentEncryptedException or EbookPdfUnreadableException);
+
+    private static Document ReadCore(string pdfPath, CancellationToken ct)
     {
         using var doc = PdfDocument.Open(pdfPath, new ParsingOptions { UseLenientParsing = true, SkipMissingFonts = true });
         var pages = new List<ReflowPage>();
-        foreach (var page in doc.GetPages())
+        var skipped = new List<int>();
+        Exception? firstDefect = null;
+        for (var number = 1; number <= doc.NumberOfPages; number++)
         {
             ct.ThrowIfCancellationRequested();
-            pages.Add(ReadPage(page));
+            try { pages.Add(ReadPage(doc.GetPage(number))); }
+            catch (Exception ex) when (IsPdfDefect(ex))
+            {
+                // Leere Seite statt Lücke: Seitenzahlen, Lesezeichen und Diagramme (Lage in Anteilen) passen weiter.
+                firstDefect ??= ex;
+                skipped.Add(number);
+                var size = pages.Count > 0 ? pages[^1] : null;
+                pages.Add(new ReflowPage(number, size?.Width ?? 595, size?.Height ?? 842, []));
+            }
         }
+        if (skipped.Count == pages.Count && skipped.Count > 0 || skipped.Count > Math.Max(1, pages.Count * MaxSkippedShare))
+            throw new EbookPdfUnreadableException(firstDefect);
         // Gedeckelt und auf eigenem Stapel gelesen (G2-005); kaputte Lesezeichen: ohne Gliederung weiter.
         var outline = new List<ReflowOutline>();
         foreach (var (node, _) in EbookPdfOutline.Read(doc))
@@ -36,7 +70,7 @@ public static class EbookReflowPdfReader
                 outline.Add(new ReflowOutline(Clean(node.Title), d.PageNumber, node.Level));
         string? title = null, author = null;
         try { title = doc.Information?.Title; author = doc.Information?.Author; } catch (Exception) { /* egal */ }
-        return new Document(pages, outline, title, author);
+        return new Document(pages, outline, title, author) { SkippedPages = skipped };
     }
 
     private static string Clean(string s) => Regex.Replace(s.Replace('\0', ' '), @"\s+", " ").Trim();
@@ -121,3 +155,8 @@ public static class EbookReflowPdfReader
         _ => c.ToString(),
     };
 }
+
+/// <summary>Das PDF ist beschädigt (PdfPig bricht ab). Die Meldung sieht der Nutzer, der technische Grund steht in
+/// <see cref="Exception.InnerException"/> und gehört ins Log.</summary>
+public sealed class EbookPdfUnreadableException(Exception? inner)
+    : DomainValidationException("Das PDF ist beschädigt und lässt sich nicht lesen.", inner);

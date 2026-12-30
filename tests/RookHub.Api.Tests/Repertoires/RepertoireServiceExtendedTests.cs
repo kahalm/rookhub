@@ -128,6 +128,26 @@ public class RepertoireServiceExtendedTests : IDisposable
         Assert.Empty(_db.ChangeTracker.Entries<RepertoireFile>());
     }
 
+    [Theory]
+    [InlineData(false)]   // Datei kommt dazu: die alte bleibt veraltet, also auch das Repertoire
+    [InlineData(true)]    // Datei ersetzt die alte: ganz aktuell
+    public async Task UploadFile_IntoStaleRepertoire_IsOnlyCurrentWhenTheOldFileIsReplaced(bool replace)
+    {
+        var (userId, repId) = await CreateRepertoireWithFileAsync();
+        var rep = await _db.Repertoires.Include(r => r.Files).SingleAsync(r => r.Id == repId);
+        Assert.Equal(RookHub.Api.Services.Courses.ImportPipeline.CurrentVersion, rep.ImportVersion);   // erste Datei
+        rep.ImportVersion = 19;
+        await _db.SaveChangesAsync();
+        int[] old = [rep.Files.Single().Id];
+        _db.ChangeTracker.Clear();
+
+        using var second = new MemoryStream(System.Text.Encoding.UTF8.GetBytes("[Event \"Zwei\"]\n1. d4 d5 *"));
+        await _service.UploadFileAsync(repId, userId, "second.pgn", second, replacedFileIds: replace ? old : null);
+
+        Assert.Equal(replace ? RookHub.Api.Services.Courses.ImportPipeline.CurrentVersion : 19,
+            (await _db.Repertoires.AsNoTracking().SingleAsync(r => r.Id == repId)).ImportVersion);
+    }
+
     [Fact]
     public async Task GetCombinedPgn_KeepsTheFileOrder_OfTheLineSource()
     {

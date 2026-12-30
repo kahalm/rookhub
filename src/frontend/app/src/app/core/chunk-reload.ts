@@ -1,7 +1,8 @@
 import {
   EnvironmentProviders, ErrorHandler, Injectable, InjectionToken, inject, makeEnvironmentProviders, provideAppInitializer,
 } from '@angular/core';
-import { NavigationError, Router } from '@angular/router';
+import { Location } from '@angular/common';
+import { NavigationEnd, NavigationError, Router } from '@angular/router';
 import { SwUpdate } from '@angular/service-worker';
 
 /**
@@ -73,6 +74,23 @@ export function chunkNameOf(error: unknown): string {
   return 'unbekannt';
 }
 
+/** Wohin nach dem Neuladen: Router-Adresse mit Query und Fragment, ohne base href. */
+export interface ChunkReloadTarget {
+  url: string;
+  /** Aktuellen Verlaufseintrag ersetzen (erstes Laden, Zurück/Vor, `replaceUrl`) statt einen neuen anzulegen. */
+  replace: boolean;
+  /** Erstes Laden: es steht noch keine Seite da, zu der die alte Adresse gehört. */
+  first?: boolean;
+}
+
+/** Ziel einer gescheiterten Navigation; `null`, wenn sie die Adresse gar nicht ändern sollte. */
+function targetOf(e: NavigationError, router: Router): ChunkReloadTarget | null {
+  const nav = router.currentNavigation();
+  if (nav?.extras.skipLocationChange) return null;
+  const first = !router.navigated;
+  return { url: e.url, replace: first || nav?.trigger === 'popstate' || !!nav?.extras.replaceUrl, first };
+}
+
 /**
  * Alter Tab nach einem Deploy: Das geladene Hauptbündel verweist auf Lazy-Chunks mit Hashes, die es auf dem Server
  * nicht mehr gibt (nginx antwortet darauf seit 2026-11-09 mit 404). Statt einer kaputten Seite wird EINMAL neu geladen
@@ -85,25 +103,56 @@ export function chunkNameOf(error: unknown): string {
  * <p><b>Service Worker</b> (RookHub, Turnierseite, KidHub): Er kann die alte Fassung weiter ausliefern — vor dem
  * Neuladen wird er höchstens {@link CHUNK_RELOAD_SW_TIMEOUT_MS} lang auf die neue umgestellt (`activateUpdate`
  * entscheidet, siehe `StaleRouteReloadService`). LeagueHub und ClubHub haben keinen, dort sofort neu laden.</p>
+ *
+ * <p><b>Ziel:</b> Scheitert eine Navigation, steht in der Adresszeile noch die Seite davor (beim ersten Laden „/“).
+ * Vor dem Neuladen kommt deshalb die Zieladresse hinein, sonst landet ein Teilen-Link auf der Startseite — beim ersten
+ * Laden auch dann, wenn die Sperre das Neuladen verhindert.</p>
  */
 @Injectable({ providedIn: 'root' })
 export class ChunkReloadService {
   private readonly swUpdate = inject(SwUpdate, { optional: true });
   private readonly reloadPage = inject(PAGE_RELOADER);
+  private readonly location = inject(Location);
   private reloading = false;
+  private target: ChunkReloadTarget | null = null;
 
   /**
+   * @param target Ziel der gescheiterten Navigation; ohne Angabe wird die aktuelle Adresse neu geladen.
    * @returns `true`, wenn der Fehler ein Chunk-Ladefehler ist und neu geladen wird (oder schon wird) — der Aufrufer
    *          meldet ihn dann nicht weiter. `false`: anderer Fehler oder Sperre aktiv, normal behandeln.
    */
-  handle(error: unknown): boolean {
+  handle(error: unknown, target: ChunkReloadTarget | null = null): boolean {
     if (!isChunkLoadError(error)) return false;
+    // Vor den Sperren: das Ziel zählt auch, wenn das Neuladen schon läuft (Fehler kam zuerst über den ErrorHandler).
+    if (target) this.target = target;
     // Router-Fehler und unbehandelte Ablehnung desselben import() kommen oft beide an: nur einmal handeln.
     if (this.reloading) return true;
-    if (!this.lock(chunkNameOf(error))) return false;
+    if (!this.lock(chunkNameOf(error))) {
+      // Erstes Laden: Adresse trotzdem zurückholen (der Router hat sie vor dem NavigationError schon auf „/“ gesetzt),
+      // damit F5 den Link öffnet. Sonst bleibt die Adresse der sichtbaren Seite, und das Ziel ist hinfällig.
+      if (target?.first) this.showTarget();
+      this.target = null;
+      return false;
+    }
     this.reloading = true;
-    void this.prepareServiceWorker().finally(() => this.reloadPage());
+    void this.prepareServiceWorker().finally(() => {
+      this.showTarget();
+      this.reloadPage();
+    });
     return true;
+  }
+
+  /** Eine spätere Navigation ist angekommen: das gescheiterte Ziel gilt nicht mehr. */
+  forgetTarget(): void { this.target = null; }
+
+  /** Zieladresse in die Adresszeile (`Location` setzt den base href davor); Neuladen allein bliebe auf der alten. */
+  private showTarget(): void {
+    const target = this.target;
+    if (!target || this.location.path(true) === target.url) return;
+    try {
+      if (target.replace) this.location.replaceState(target.url);
+      else this.location.go(target.url);
+    } catch { /* Adresse nicht setzbar: neu geladen wird trotzdem */ }
   }
 
   private async prepareServiceWorker(): Promise<void> {
@@ -171,7 +220,8 @@ export function provideChunkReload(): EnvironmentProviders {
       const router = inject(Router);
       const chunkReload = inject(ChunkReloadService);
       router.events.subscribe(e => {
-        if (e instanceof NavigationError) chunkReload.handle(e.error);
+        if (e instanceof NavigationError) chunkReload.handle(e.error, targetOf(e, router));
+        else if (e instanceof NavigationEnd) chunkReload.forgetTarget();
       });
     }),
   ]);

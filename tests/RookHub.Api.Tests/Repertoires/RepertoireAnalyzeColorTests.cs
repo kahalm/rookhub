@@ -18,10 +18,8 @@ public class RepertoireAnalyzeColorTests : IDisposable
     private readonly AppDbContext _db;
     private readonly RepertoireAnalyzeService _analyze;
 
-    /// <summary>1.e4 e5 2.Sf3 — endet mit einem weißen Zug, also Weiß.</summary>
-    private const string White = "[Event \"w\"]\n[Black \"Offen\"]\n\n1. e4 e5 2. Nf3 *";
-    /// <summary>1.e4 e5 2.Sc3 Sf6 — endet mit einem schwarzen Zug, also Schwarz.</summary>
-    private const string Black = "[Event \"b\"]\n[Black \"Offen\"]\n\n1. e4 e5 2. Nc3 Nf6 *";
+    private const string White = "[Event \"w\"]\n[Black \"Offen\"]\n[ChessableColor \"white\"]\n\n1. e4 e5 2. Nf3 *";
+    private const string Black = "[Event \"b\"]\n[Black \"Offen\"]\n[ChessableColor \"black\"]\n\n1. e4 e5 2. Nc3 Nf6 *";
 
     public RepertoireAnalyzeColorTests()
     {
@@ -185,7 +183,7 @@ public class RepertoireAnalyzeColorTests : IDisposable
         await AddRepertoireAsync(user,
             (White, fileSize),
             (Black, fileSize),
-            ("[Event \"c\"]\n[Black \"Offen\"]\n\n1. e4 e5 2. Bc4 Nf6 *", fileSize));
+            ("[Event \"c\"]\n[Black \"Offen\"]\n[ChessableColor \"black\"]\n\n1. e4 e5 2. Bc4 Nf6 *", fileSize));
 
         Assert.Equal(-1, (await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nf3")).Deviation);
         Assert.Equal("no_repertoire_for_color", (await GameAsync(user, "MeinName", "Gegner", "lichess", "e4", "e5", "Nf3")).Code);
@@ -236,13 +234,13 @@ public class RepertoireAnalyzeColorTests : IDisposable
         Assert.Equal("no_repertoire_for_color", (await GameAsync(user, "MeinName", "Gegner", "lichess", "e4")).Code);
     }
 
-    /// <summary>Zwei Info-Linien enden mit Schwarz, die einzige echte Linie mit Weiß: das Kapitel ist Weiß. (Gleich benannte Kapitel
+    /// <summary>Zwei Info-Linien tragen Schwarz, die einzige echte Linie Weiß: das Kapitel ist Weiß. (Gleich benannte Kapitel
     /// verschiedener Repertoires, je mit eigener Farbe, prüft schon das Beispiel aus dem Issue.)</summary>
     [Fact]
     public async Task Analyze_InfoLines_DoNotDecideTheColor_ButStillCount()
     {
         var user = await CreateUserAsync();
-        const string info = "[Event \"i\"]\n[White \"Info | Einleitung\"]\n[Black \"Offen\"]\n\n1. d4 d5 *\n\n";
+        const string info = "[Event \"i\"]\n[White \"Info | Einleitung\"]\n[Black \"Offen\"]\n[ChessableColor \"black\"]\n\n1. d4 d5 *\n\n";
         await AddRepertoireAsync(user, info + info + White);
 
         var asWhite = await GameAsync(user, "MeinName", "Gegner", "lichess", "d4", "d5");
@@ -250,6 +248,62 @@ public class RepertoireAnalyzeColorTests : IDisposable
         Assert.Null(asWhite.Code);
         Assert.Equal(-1, asWhite.Deviation);
         Assert.Equal("no_repertoire_for_color", (await GameAsync(user, "Gegner", "MeinName", "lichess", "d4", "d5")).Code);
+    }
+
+    /// <summary>Ohne eigene Festlegung und ohne <c>[ChessableColor]</c> wäre die Farbe aus dem letzten Halbzug geraten: ein
+    /// Weiß-Repertoire, dessen Linien mit Schwarz enden, fehlte in Weißpartien. Geraten zählt deshalb für beide Farben.</summary>
+    [Theory]
+    [InlineData("")]                                                    // kein Kopf: Schwarz macht den letzten Zug
+    [InlineData("\n\n[Event \"2\"]\n[Black \"Offen\"]\n\n1. d4 *")]    // Gleichstand der letzten Züge
+    public async Task Analyze_GuessedColor_CountsForBoth(string more)
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user, "[Event \"1\"]\n[Black \"Offen\"]\n\n1. e4 c5 2. Nf3 d6 *" + more);
+
+        foreach (var (white, black) in new[] { ("MeinName", "Gegner"), ("Gegner", "MeinName") })
+        {
+            var r = await GameAsync(user, white, black, "lichess", "e4", "c5", "Nf3", "d6");
+            Assert.Null(r.Code);
+            Assert.Equal(-1, r.Deviation);
+            Assert.Equal(2, (await GameAsync(user, white, black, "lichess", "e4", "c5", "Nc3")).Deviation);
+        }
+    }
+
+    /// <summary>Widersprechen sich die Köpfe eines Kapitels gleich oft, steht seine Farbe nicht fest.</summary>
+    [Fact]
+    public async Task Analyze_TiedChessableColor_CountsForBoth()
+    {
+        var user = await CreateUserAsync();
+        await AddRepertoireAsync(user, White + "\n\n" + Black);
+
+        // Code mitprüfen: Deviation -1 käme auch bei no_repertoire_for_color heraus.
+        var asWhite = await GameAsync(user, "MeinName", "Gegner", "lichess", "e4", "e5", "Nc3");
+        Assert.Null(asWhite.Code);
+        Assert.Equal(-1, asWhite.Deviation);
+        var asBlack = await GameAsync(user, "Gegner", "MeinName", "lichess", "e4", "e5", "Nf3");
+        Assert.Null(asBlack.Code);
+        Assert.Equal(-1, asBlack.Deviation);
+    }
+
+    /// <summary>Musterpartien und Übungen: ihre Stellungen zählen für beide Farben, ein Repertoire einer Farbe sind sie nicht —
+    /// auch nicht mit <c>[ChessableColor]</c>. Eine eigene Festlegung geht vor.</summary>
+    [Theory]
+    [InlineData("Model Games", "")]
+    [InlineData("Tactical Exercises", "[ChessableColor \"black\"]\n")]
+    public async Task Analyze_GamesOrExercisesChapter_IsNoRepertoireOfAColor(string chapter, string header)
+    {
+        var user = await CreateUserAsync();
+        var rep = await AddRepertoireAsync(user, White + $"\n\n[Event \"m\"]\n[Black \"{chapter}\"]\n{header}\n1. d4 d5 2. c4 e6 *");
+
+        Assert.Equal("no_repertoire_for_color", (await GameAsync(user, "Gegner", "MeinName", "lichess", "d4", "d5")).Code);
+        var asWhite = await GameAsync(user, "MeinName", "Gegner", "lichess", "d4", "d5", "c4", "e6");
+        Assert.Null(asWhite.Code);
+        Assert.Equal(-1, asWhite.Deviation);
+
+        Assert.True(await new RepertoireTrainingService(_db, _analyze)
+            .SetChapterColorsAsync(user, rep, new Dictionary<string, string> { [chapter] = "b" }));
+        Assert.Null((await GameAsync(user, "Gegner", "MeinName", "lichess", "d4", "d5")).Code);
+        Assert.Equal(0, (await GameAsync(user, "MeinName", "Gegner", "lichess", "d4", "d5")).Deviation);
     }
 
     [Fact]

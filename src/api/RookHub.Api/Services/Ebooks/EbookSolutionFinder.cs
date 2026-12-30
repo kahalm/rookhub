@@ -222,33 +222,30 @@ public static class EbookSolutionFinder
         var byPage = lines.GroupBy(l => l.Page).ToDictionary(g => g.Key, g => g.ToList());
         var result = new Dictionary<int, FoundSolution>();
         foreach (var d in diagrams)
-        {
-            FoundSolution? found = null;
-            // Weg 1: nummerierter Absatz HINTER der Diagrammseite (der Lösungsteil), sonst irgendwo.
-            if (d.Label != null && int.TryParse(d.Label, out var n) && entries.TryGetValue(n, out var cands))
-                foreach (var (page, text) in cands.OrderBy(c => c.Page > d.Page ? 0 : 1).ThenBy(c => c.Page))
-                {
-                    if (page == d.Page) continue;   // die Aufgabe selbst steht auf der Diagrammseite
-                    found = TryParse(d.Fen, d.SideKnown, text, page);
-                    if (found != null) break;
-                }
-            // Weg 2: Text direkt unter dem Brett (gleiche Spalte), dann die nächste Seite — nur die ersten Zeilen.
-            if (found == null)
-            {
-                var after = new List<PageLine>();
-                if (byPage.TryGetValue(d.Page, out var same))
-                    after.AddRange(same.Where(l => l.Column == d.Column && l.Y0 >= d.Bottom - 2).OrderBy(l => l.Y0).Take(12));
-                if (after.Count < 6 && byPage.TryGetValue(d.Page + 1, out var next))
-                    after.AddRange(next.OrderBy(l => l.Column).ThenBy(l => l.Y0).Take(6));
-                // Nur bis zum nächsten Diagramm-Abschnitt: eine Zeile „X to move" oder eine neue Aufgabennummer beendet.
-                var text = string.Join(' ', after.Select(l => l.Text));
-                var cut = Regex.Match(text, @"\b(White|Black|Weiß|Schwarz) (to move|to play|am Zug)\b.*", RegexOptions.IgnoreCase);
-                if (cut.Success && cut.Index > 0) text = text[..cut.Index];
-                found = TryParse(d.Fen, d.SideKnown, text, d.Page);
-            }
-            if (found != null) result[d.Index] = found;
-        }
+            foreach (var (page, text) in SolutionTexts(d.Page, d.Column, d.Bottom, d.Label, entries, byPage))
+                if (TryParse(d.Fen, d.SideKnown, text, page) is { } found) { result[d.Index] = found; break; }
         return result;
+    }
+
+    /// <summary>Textstellen, in denen die Lösung eines Diagramms stehen kann, die wahrscheinlichste zuerst.</summary>
+    internal static IEnumerable<(int Page, string Text)> SolutionTexts(int page, int column, double bottom, string? label,
+        Dictionary<int, List<(int Page, string Text)>> entries, Dictionary<int, List<PageLine>> byPage)
+    {
+        // Weg 1: nummerierter Absatz HINTER der Diagrammseite (der Lösungsteil), sonst irgendwo.
+        if (label != null && int.TryParse(label, out var n) && entries.TryGetValue(n, out var cands))
+            foreach (var c in cands.OrderBy(c => c.Page > page ? 0 : 1).ThenBy(c => c.Page))
+                if (c.Page != page) yield return c;   // die Aufgabe selbst steht auf der Diagrammseite
+        // Weg 2: Text direkt unter dem Brett (gleiche Spalte), dann die nächste Seite — nur die ersten Zeilen.
+        var after = new List<PageLine>();
+        if (byPage.TryGetValue(page, out var same))
+            after.AddRange(same.Where(l => l.Column == column && l.Y0 >= bottom - 2).OrderBy(l => l.Y0).Take(12));
+        if (after.Count < 6 && byPage.TryGetValue(page + 1, out var next))
+            after.AddRange(next.OrderBy(l => l.Column).ThenBy(l => l.Y0).Take(6));
+        // Nur bis zum nächsten Diagramm-Abschnitt: eine Zeile „X to move" oder eine neue Aufgabennummer beendet.
+        var text = string.Join(' ', after.Select(l => l.Text));
+        var cut = Regex.Match(text, @"\b(White|Black|Weiß|Schwarz) (to move|to play|am Zug)\b.*", RegexOptions.IgnoreCase);
+        if (cut.Success && cut.Index > 0) text = text[..cut.Index];
+        yield return (page, text);
     }
 
     private static string Clip(string s, int max) => s.Length <= max ? s : s[..max];

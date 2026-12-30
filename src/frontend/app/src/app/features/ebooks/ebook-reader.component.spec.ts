@@ -276,6 +276,26 @@ describe('EbookReaderComponent', () => {
     expect(c.fileUrl).toContain('fileId=5');
   });
 
+  it('verlassen oder verdecken: der wartende Lesestand geht sofort hinaus, genau einmal', fakeAsync(async () => {
+    const fixture = await make(book());
+    const c = fixture.componentInstance;
+    c.onPageChange(43);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(service.setProgress).toHaveBeenCalledOnceWith(9, 43, 120);
+    tick(2000);
+    expect(service.setProgress).toHaveBeenCalledTimes(1);
+    c.onPageChange(44);
+    fixture.destroy();
+    expect(service.setProgress).toHaveBeenCalledTimes(2);
+    expect(service.setProgress.calls.mostRecent().args).toEqual([9, 44, 120]);
+  }));
+
+  it('verlassen ohne Umblättern speichert nichts', async () => {
+    const fixture = await make(book());
+    fixture.destroy();
+    expect(service.setProgress).not.toHaveBeenCalled();
+  });
+
   it('öffnet ein PDF an der gemerkten Seite und speichert den Lesestand verzögert', fakeAsync(async () => {
     const fixture = await make(book());
     const c = fixture.componentInstance;
@@ -884,6 +904,14 @@ describe('EbookReaderComponent', () => {
     const mobile = css.slice(css.lastIndexOf('@media(max-width:599.98px)'));
     expect(mobile).toMatch(/body\.nav-docked[^{]*\.rd-title(\[[^\]]*\])?\{flex-basis:calc\(100%-96px-var\(--rh-nav-w,96px\)\)/);
     expect(CSS.supports('flex-basis', 'calc(100% - 96px - var(--rh-nav-w, 96px))')).toBeTrue();
+  });
+
+  it('d14: das Seitenfeld macht die Leiste nicht höher als 48 px', async () => {
+    const fixture = await make(book());
+    const field = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.rd-page-input')!;
+    expect(field.getBoundingClientRect().height).toBeLessThanOrEqual(40);
+    expect(field.closest('.rd-toolbar')!.getBoundingClientRect().height).toBeLessThanOrEqual(49);
+    fixture.destroy();
   });
 
   it('Brett-Kopf: Zugrecht + Bewertung + Herkunft als zweite Kopfzeile, Melden im ⋮ des Bretts, „fraglich“ bleibt sichtbar', async () => {

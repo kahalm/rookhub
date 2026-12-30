@@ -1,7 +1,9 @@
-import { Injectable, NgZone, OnDestroy } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { inject, Injectable, InjectionToken, NgZone, OnDestroy } from '@angular/core';
+import { HttpClient, HttpContext } from '@angular/common/http';
+import { finalize } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from './snackbar.service';
+import { SEND_AS_USER } from './send-as-user';
 import { localStore, readJson, removeKey, sessionStore, writeJson } from './local-json-store';
 
 /** Ein aufgeschobener (offline fehlgeschlagener) schreibender Request. */
@@ -16,6 +18,24 @@ interface PendingRequest {
    *  gesendet werden, wenn auf einem geteilten Gerät der Nutzer wechselt. */
   userId?: number | null;
 }
+
+/** Führt `run` aus, sobald kein anderer Tab mehr sendet; `run` gibt mit `release` wieder frei. */
+export type OfflineSendLock = (run: (release: () => void) => void) => void;
+
+/**
+ * Sperre über alle Tabs hinweg (Web Locks): die Warteschlange liegt im gemeinsamen Speicher, gesendet wird je Eintrag nur in
+ * einem Tab. Ohne Web Locks (kein sicherer Kontext) gleich ausführen.
+ */
+export const OFFLINE_SEND_LOCK = new InjectionToken<OfflineSendLock>('OFFLINE_SEND_LOCK', {
+  providedIn: 'root',
+  factory: () => run => {
+    const locks = typeof navigator === 'undefined' ? undefined : (navigator as { locks?: LockManager }).locks;
+    if (!locks) { run(() => undefined); return; }
+    let started = false;
+    locks.request('offline-queue-send', () => new Promise<void>(release => { started = true; run(release); }))
+      .catch(() => { if (!started) run(() => undefined); });
+  },
+});
 
 export const OFFLINE_QUEUE_KEY = 'rookhub_offline_queue';
 
@@ -64,11 +84,15 @@ export const OFFLINE_QUEUE_RETRY_BACKOFF_MS: readonly number[] = [5000, 15000, 6
  * wird erst nach erfolgreicher Antwort entfernt; 4xx (dauerhaft fehlerhaft) wird verworfen,
  * Netzwerk-/5xx-Fehler lassen die Queue stehen (nächster Reconnect versucht es erneut).
  *
- * Replays laufen über den normalen authInterceptor → der aktuelle Bearer-Token wird angehängt.
+ * Replays laufen über den normalen authInterceptor → der aktuelle Bearer-Token wird angehängt; er sendet einen Eintrag nur,
+ * wenn dessen Konto angemeldet ist ({@link SEND_AS_USER}). Mehrere Tabs teilen sich die Liste: gesendet wird unter
+ * {@link OFFLINE_SEND_LOCK}, und jeder Eintrag wird unmittelbar davor neu gelesen.
  */
 @Injectable({ providedIn: 'root' })
 export class OfflineQueueService implements OnDestroy {
+  private readonly sendLock = inject(OFFLINE_SEND_LOCK);
   private flushing = false;
+  private destroyed = false;
   private seq = 0;
   private readonly onOnline = () => this.zone.run(() => this.flush());
   private startTimer?: ReturnType<typeof setTimeout>;
@@ -84,6 +108,7 @@ export class OfflineQueueService implements OnDestroy {
 
   /** Root-Dienst: räumt Listener und geplante Nachläufe ab (App-Ende, TestBed-Abbau) — sonst feuerten sie danach. */
   ngOnDestroy(): void {
+    this.destroyed = true;
     window.removeEventListener('online', this.onOnline);
     if (this.startTimer !== undefined) clearTimeout(this.startTimer);
     this.cancelRetry();
@@ -297,14 +322,28 @@ export class OfflineQueueService implements OnDestroy {
   }
 
   private sendNext(q: PendingRequest[], i: number, currentUserId: number | null): void {
-    if (i >= q.length) { this.flushDone(); return; }
+    if (i >= q.length || this.destroyed) { this.flushDone(); return; }
+    // Konto seit dem Start des Durchlaufs gewechselt: mit dessen Einträgen neu beginnen.
+    if (this.currentUserId() !== currentUserId) { this.flushDone(); this.flush(); return; }
     const r = q[i];
     // Fremd-User-Eintrag: NICHT senden und NICHT entfernen — zum nächsten weitergehen.
     if (!this.eligible(r, currentUserId)) { this.sendNext(q, i + 1, currentUserId); return; }
-    // Seit dem Schnappschuss verworfen/ersetzt (ein jüngerer Stand kam direkt an, GF-R3): nicht mehr senden — sonst
-    // landete der ältere Stand NACH dem jüngeren beim Server.
-    if (!this.read().some(x => x.id === r.id)) { this.sendNext(q, i + 1, currentUserId); return; }
-    this.http.request(r.method, r.url, { body: r.body }).subscribe({
+    this.sendLock(release => this.zone.run(() => this.sendLocked(q, i, currentUserId, release)));
+  }
+
+  /** Eintrag `i` senden, solange die Sperre über die Tabs gehalten wird; `release` gibt sie nach der Antwort frei. */
+  private sendLocked(q: PendingRequest[], i: number, currentUserId: number | null, release: () => void): void {
+    // Seit dem Schnappschuss gesendet (anderer Tab), verworfen oder ersetzt (ein jüngerer Stand kam direkt an, GF-R3):
+    // nicht mehr senden. Während des Wartens kann auch das Konto gewechselt haben — das prüft sendNext erneut.
+    const r = this.read().find(x => x.id === q[i].id);
+    if (this.destroyed || !r || this.currentUserId() !== currentUserId) {
+      release();
+      this.sendNext(q, r ? i : i + 1, currentUserId);
+      return;
+    }
+    this.http.request(r.method, r.url, { body: r.body, context: new HttpContext().set(SEND_AS_USER, r.userId ?? null) }).pipe(
+      finalize(release),
+    ).subscribe({
       next: () => { this.retryStep = 0; this.remove(r.id); this.sendThrottled(q, i + 1, currentUserId); },
       error: (e: { status?: number; headers?: { get(name: string): string | null } }) => {
         const status = e?.status ?? 0;

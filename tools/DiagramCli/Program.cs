@@ -9,7 +9,7 @@ using RookHub.Api.Services.Ebooks;
 // rookhub-diagrams — Diagramm-Erkennung eines Buchs auf einem fremden Rechner (0.870.0, externe Diagramm-Worker).
 //
 //   rookhub-diagrams --ebook-id 123 --primary buch.pdf [--reading lesefassung.pdf] [--epub buch.epub]
-//                    [--format pdf|epub] [--supplement] [--threads 6] [--poppler C:\poppler\bin] [--out ergebnis.json]
+//                    [--format pdf|epub] [--language es] [--supplement] [--threads 6] [--poppler C:\poppler\bin] [--out ergebnis.json]
 //   rookhub-diagrams --version
 //
 // Die Dateien und ihre Rollen kommen aus dem Auftrag (POST /api/diagram-worker/claim → files[].role). Ausgabe: genau der
@@ -61,7 +61,7 @@ try
     log.LogInformation("rookhub-diagrams {Version}: E-Book {EbookId}, {Format}, {Threads} Threads{Supplement}",
         version, opts.EbookId, format, threads, opts.Supplement ? ", ergänzen" : "");
     var result = await EbookDiagramRecognizer.RecognizeAsync(opts.Primary!, format, opts.Reading, opts.Epub, opts.EbookId,
-        opts.Supplement, pdf, () => epub, log, cts.Token);
+        opts.Supplement, pdf, () => epub, log, cts.Token, opts.Language);
     var dto = EbookDiagramWorkerService.ToDto(opts.EbookId, result, version);
     var json = JsonSerializer.Serialize(dto, new JsonSerializerOptions(JsonSerializerDefaults.Web));
     if (opts.Out != null)
@@ -89,17 +89,17 @@ catch (Exception ex)
 }
 
 internal sealed record Args(int EbookId, string? Primary, string? Reading, string? Epub, string? Format, bool Supplement, int? Threads,
-    string? Poppler, string? Out, bool Verbose, bool ShowVersion)
+    string? Poppler, string? Out, bool Verbose, bool ShowVersion, string? Language = null)
 {
     public const string Usage = """
         rookhub-diagrams --ebook-id <id> --primary <datei> [--reading <pdf>] [--epub <epub>] [--format pdf|epub]
-                         [--supplement] [--threads <n>] [--poppler <bin-ordner>] [--out <ergebnis.json>] [--verbose]
+                         [--language <es|de|…>] [--supplement] [--threads <n>] [--poppler <bin-ordner>] [--out <ergebnis.json>] [--verbose]
         rookhub-diagrams --version
         """;
 
     public static Args? Parse(string[] argv)
     {
-        int id = 0; string? primary = null, reading = null, epub = null, format = null, poppler = null, output = null;
+        int id = 0; string? primary = null, reading = null, epub = null, format = null, poppler = null, output = null, language = null;
         int? threads = null; bool supplement = false, verbose = false, version = false;
         for (var i = 0; i < argv.Length; i++)
         {
@@ -112,6 +112,7 @@ internal sealed record Args(int EbookId, string? Primary, string? Reading, strin
                 case "--reading": reading = Next(); break;
                 case "--epub": epub = Next(); break;
                 case "--format": format = Next()?.ToLowerInvariant(); if (format is not ("pdf" or "epub")) return null; break;
+                case "--language": language = EbookLanguageDetector.NormalizeHint(Next()); break;
                 case "--supplement": supplement = true; break;
                 case "--threads": if (!int.TryParse(Next(), out var t) || t < 1) return null; threads = t; break;
                 case "--poppler": poppler = Next(); break;
@@ -122,7 +123,7 @@ internal sealed record Args(int EbookId, string? Primary, string? Reading, strin
         }
         if (version) return new Args(0, null, null, null, null, false, null, null, null, false, true);
         if (id <= 0 || string.IsNullOrEmpty(primary)) return null;
-        return new Args(id, primary, reading, epub, format, supplement, threads, poppler, output, verbose, false);
+        return new Args(id, primary, reading, epub, format, supplement, threads, poppler, output, verbose, false, language);
     }
 }
 

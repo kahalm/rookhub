@@ -98,7 +98,7 @@ public class AnalysisRoomListTests : IDisposable
         Assert.Equal(["e2e4"], mine.Pos);
         var other = list.Single(r => r.Token == joined);
         Assert.False(other.IsOwner);
-        Assert.Equal(2, other.Participants);   // Ersteller + Beigetretener
+        Assert.Equal(1, other.Participants);   // Ersteller; wer nur zusieht, zählt nicht dauerhaft
     }
 
     [Fact]
@@ -109,7 +109,7 @@ public class AnalysisRoomListTests : IDisposable
         Assert.Equal(AnalysisRoomService.OwnerResult.Forbidden, await Service().RenameAsync(token, OtherId, "x", default));
 
         var (_, proof) = await Service().ClaimAsync(token, A, AnalysisRoomServiceTests.Sec(A), default);
-        var join = await Service().JoinAsync(token, A, "Anna", false, null, default, proof);
+        var join = await Service().JoinAsync(token, A, "Anna", null, default, proof);
         while (join.Subscriber!.Frames.TryRead(out _)) { }
         Assert.IsType<NoContentResult>(await Controller(OwnerId).Rename(token, new RenameAnalysisRoomRequest { Title = " Neu " }));
         var row = (await Service().GetAsync(token, default))!;
@@ -119,6 +119,22 @@ public class AnalysisRoomListTests : IDisposable
         while (join.Subscriber.Frames.TryRead(out var f)) frames.Add(f);
         Assert.Contains(frames, f => f.Contains("\"kind\":\"title\"") && f.Contains("\"title\":\"Neu\""));
         AnalysisRoomService.Leave(join, A);
+    }
+
+    [Fact]
+    public async Task Delete_TellsOpenStreamsAndEndsThem()
+    {
+        var token = await CreateAsync(OwnerId, "Weg");
+        var (_, proof) = await Service().ClaimAsync(token, B, AnalysisRoomServiceTests.Sec(B), default);
+        var join = await Service().JoinAsync(token, B, "Ben", null, default, proof);
+        Assert.IsType<NoContentResult>(await Controller(OwnerId).Delete(token));
+
+        using var body = new MemoryStream();
+        await AnalysisRoomsController.PumpAsync(body, join.Subscriber!, default, TimeSpan.FromMilliseconds(50))
+            .WaitAsync(TimeSpan.FromSeconds(5));   // endet von selbst
+        Assert.EndsWith("event: gone\ndata: {}\n\n", System.Text.Encoding.UTF8.GetString(body.ToArray()));
+        AnalysisRoomService.Leave(join, B);
+        Assert.Equal(0, _hub.RoomCount);
     }
 
     [Fact]

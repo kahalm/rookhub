@@ -13,8 +13,8 @@ namespace RookHub.Api.Services.Ebooks;
 /// ≥ 52) zählen. Hintergrund je BRETT statt je Buch: die Schraffur der dunklen Felder liegt in jedem Scan etwas anders.
 /// Figuren erkennt das Scan-Modell (<see cref="EbookBoardClassifier.Scan"/>, trainiert auf „gescannten“ Font-Diagrammen:
 /// verkleinert, weichgezeichnet, verrauscht, binarisiert). Lage als Seitenanteil wie bei den Font-Diagrammen — der PDF-Leser
-/// legt seine Zonen darüber. Zugrecht: Marker „W“/„B“ links vom Brett (Gambit/Batsford, <see cref="EbookBoardImage.SideMarker"/>), sonst Text aus
-/// einer OCR-Ebene.
+/// legt seine Zonen darüber. Zugrecht: Zeichen neben dem Brett (<see cref="EbookSideMarkReader"/>), gedeutet für das ganze Buch
+/// (<see cref="EbookSideMarks"/>), sonst Text aus einer OCR-Ebene.
 /// </summary>
 public class EbookScanDiagramExtractor
 {
@@ -26,6 +26,10 @@ public class EbookScanDiagramExtractor
     public const int MinGridScore = 52;
     private const int Batch = 20;
 
+    /// <summary>So viele Seiten dürfen ohne Bild bleiben (bzw. dieser Anteil des Buchs), dann gilt der Lauf als gescheitert.</summary>
+    private const int MaxMissingPages = 3;
+    private const double MaxMissingShare = 0.1;
+
     private readonly EbookOptions _options;
     private readonly ILogger<EbookScanDiagramExtractor> _logger;
 
@@ -35,49 +39,94 @@ public class EbookScanDiagramExtractor
         _logger = logger;
     }
 
-    /// <summary>Ein gefundenes Brett: Seite, Lage als Seitenanteil, Brettteil der FEN, Zugrecht-Marker (oder null).</summary>
-    public sealed record ScanBoard(int Page, double X, double Y, double W, double H, string Board, char? Side, float? Confidence = null,
+    /// <summary>Ein gefundenes Brett: Seite, Lage als Seitenanteil, Brettteil der FEN, Zeichen neben dem Brett (gedeutet
+    /// erst für das ganze Buch: <see cref="EbookSideMarks"/>).</summary>
+    public sealed record ScanBoard(int Page, double X, double Y, double W, double H, string Board, IReadOnlyList<SideMark> Marks, float? Confidence = null,
         bool Unread = false);
 
     /// <summary>Ein Brett mit den Lesungen beider Scan-Modelle (<c>null</c> = nicht plausibel).</summary>
     /// <param name="RawBoard">Ergänzen-Modus (0.811.0): die rohe (unplausible) Lesung, wenn beide Modelle versagen.</param>
-    public sealed record ScanCandidate(int Page, double X, double Y, double W, double H, string? Board, string? AltBoard, char? Side, float? Confidence = null,
+    public sealed record ScanCandidate(int Page, double X, double Y, double W, double H, string? Board, string? AltBoard, IReadOnlyList<SideMark> Marks,
+        float? Confidence = null,
         string? RawBoard = null);
 
     /// <remarks>Bretter mit unplausibler Lesung bleiben IMMER als <see cref="ScanBoard.Unread"/> erhalten (0.947.0, vorher nur im
     /// Ergänzen-Modus): die Box ist geometrisch sauber gefunden, nur das Netz kennt den Figurensatz nicht (Chess Review 1941,
     /// vertauschte Könige) — so landet das Brett in der Unread-/Opus-Nachlese statt spurlos zu verschwinden. Nutzer sehen es nicht
     /// (<see cref="EbookDiagramVisibility.Readable"/>). Messung 10.11.2026: 29 von 29 solcher Bretter, 0 Fehltreffer.</remarks>
-    public List<ScanBoard> Scan(string pdfPath, int pageCount, CancellationToken ct)
+    /// <param name="unreadPages">Bekommt die Seiten, die sich nicht lesen ließen (einzelne sind erlaubt).</param>
+    /// <exception cref="IOException">Ein Seitenstapel scheitert (Werkzeug fehlt, Zeitgrenze, kein einziges Bild) oder zu viele Seiten
+    /// fehlen — ein Teil der Diagramme gilt nie als das ganze Buch.</exception>
+    public List<ScanBoard> Scan(string pdfPath, int pageCount, CancellationToken ct, ICollection<int>? unreadPages = null)
     {
         var model = EbookBoardClassifier.Scan; var alt = EbookBoardClassifier.ScanAlt;
         // Stapel zu je 20 Seiten parallel rendern und lesen (0.797.0) — vorher lief ein Buch strikt Seite für Seite auf einem Kern.
         var found = new System.Collections.Concurrent.ConcurrentBag<ScanCandidate>();
-        var root = Path.Combine(Path.GetTempPath(), "rh-scan-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(root);
+        var root = EbookTempFiles.CreateDirectory("scan");
         try
         {
             var batches = Enumerable.Range(0, (pageCount + Batch - 1) / Batch).Select(i => 1 + i * Batch).ToList();
-            var failed = 0;
+            string? failed = null;
+            var unread = new System.Collections.Concurrent.ConcurrentBag<int>();
+            var beyondEnd = 0;
             Parallel.ForEach(batches, new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, _options.ScanParallelism), CancellationToken = ct }, first =>
             {
-                if (Volatile.Read(ref failed) != 0) return;
+                if (Volatile.Read(ref failed) != null) return;
                 var last = Math.Min(pageCount, first + Batch - 1);
                 var dir = Path.Combine(root, first.ToString());
                 Directory.CreateDirectory(dir);
-                if (!Render(pdfPath, first, last, dir, ct)) { Interlocked.Exchange(ref failed, 1); return; }
-                foreach (var file in Directory.GetFiles(dir, "*.pgm").OrderBy(f => f, StringComparer.Ordinal))
+                // Ein Stapel ist EIN Aufruf, außer er hat übergroße Seiten: dann in Portionen, deren Bilder sofort wieder weg sind.
+                var read = new HashSet<int>();
+                bool Read(RenderRun run, out bool pastEnd)
                 {
-                    ct.ThrowIfCancellationRequested();
-                    var page = PageOf(file);
-                    try
+                    var tool = RunPdftoppm(pdfPath, run, dir, ct);
+                    pastEnd = tool.StdErr.Contains("Wrong page range", StringComparison.Ordinal);
+                    if (tool.NotFound || tool.TimedOut)
                     {
-                        var g = ReadPgm(File.ReadAllBytes(file));
-                        if (g != null && page > 0) foreach (var c in ScanRenderedPage(g, page, model, alt, EbookBoardCnn.Instance)) found.Add(c);
+                        Interlocked.CompareExchange(ref failed, $"pages {run.First}–{run.Last}: {(tool.NotFound ? "pdftoppm not available" : "timeout")}", null);
+                        return false;
                     }
-                    finally { File.Delete(file); }
+                    foreach (var file in Directory.GetFiles(dir, "*.pgm").OrderBy(f => f, StringComparer.Ordinal))
+                    {
+                        ct.ThrowIfCancellationRequested();
+                        var page = PageOf(file);
+                        try
+                        {
+                            var g = ReadPage(file);
+                            if (g == null || page <= 0) continue;
+                            foreach (var c in ScanRenderedPage(g, page, model, alt, EbookBoardCnn.Instance)) found.Add(c);
+                            read.Add(page);
+                        }
+                        finally { File.Delete(file); }
+                    }
+                    return true;
                 }
+                var runs = RenderRuns(pdfPath, first, last, ct);
+                foreach (var run in runs)
+                    if (!Read(run, out _)) return;
+                // Seiten ohne Bild einzeln nachholen: eine kaputte Seite oder ein beendetes Werkzeug nimmt sonst die übrigen des Aufrufs mit.
+                var missing = new List<int>();
+                foreach (var run in runs)
+                    for (var page = run.First; page <= run.Last; page++)
+                    {
+                        if (read.Contains(page)) continue;
+                        if (run.First < run.Last)
+                        {
+                            if (!Read(run with { First = page, Last = page }, out var pastEnd)) return;
+                            if (pastEnd) { unread.Add(page); Interlocked.Increment(ref beyondEnd); continue; }   // so viele Seiten hat die Datei nicht
+                            if (read.Contains(page)) continue;
+                        }
+                        missing.Add(page);
+                    }
+                if (missing.Count > 1 && read.Count == 0)
+                    Interlocked.CompareExchange(ref failed, $"pages {first}–{last}: no page image", null);
+                foreach (var page in missing) unread.Add(page);
             });
+            if (failed == null && unread.Count - beyondEnd > Math.Max(MaxMissingPages, pageCount * MaxMissingShare))
+                failed = $"{unread.Count - beyondEnd} of {pageCount} pages without a page image";
+            if (failed != null) throw new IOException($"Page rendering failed ({failed}).");
+            if (!unread.IsEmpty) _logger.LogWarning("Scan {Path}: Seiten ohne Bild: {Pages}", Path.GetFileName(pdfPath), string.Join(", ", unread.Order()));
+            foreach (var page in unread.Order()) unreadPages?.Add(page);
         }
         catch (AggregateException ex) when (ex.InnerExceptions.All(e => e is OperationCanceledException)) { throw new OperationCanceledException(ct); }
         finally
@@ -108,8 +157,8 @@ public class EbookScanDiagramExtractor
             .Select(c => (c, board: alt ? c.AltBoard ?? c.Board : c.Board ?? c.AltBoard))
             .Where(x => x.board != null || (keepUnread && x.c.RawBoard != null))
             .Select(x => x.board != null
-                ? new ScanBoard(x.c.Page, x.c.X, x.c.Y, x.c.W, x.c.H, x.board, x.c.Side, x.board == x.c.Board ? x.c.Confidence : null)
-                : new ScanBoard(x.c.Page, x.c.X, x.c.Y, x.c.W, x.c.H, x.c.RawBoard!, x.c.Side, 0, Unread: true))
+                ? new ScanBoard(x.c.Page, x.c.X, x.c.Y, x.c.W, x.c.H, x.board, x.c.Marks, x.board == x.c.Board ? x.c.Confidence : null)
+                : new ScanBoard(x.c.Page, x.c.X, x.c.Y, x.c.W, x.c.H, x.c.RawBoard!, x.c.Marks, 0, Unread: true))
             .ToList();
     }
 
@@ -279,7 +328,7 @@ public class EbookScanDiagramExtractor
     }
 
     /// <summary>Bretter einer vorbereiteten Seite (<see cref="PreparePage"/>) erkennen.</summary>
-    /// <param name="full">Die Seite in voller Auflösung (doppelt so groß) für den Zugrecht-Marker; <c>null</c> = keiner.</param>
+    /// <param name="full">Die Seite in voller Auflösung (doppelt so groß) für die Zeichen neben dem Brett; <c>null</c> = keine.</param>
     /// <param name="cnn">Faltungsnetz (0.794.0): liest das Brett aus der vollen Auflösung; ist seine Lesung plausibel, gilt sie
     /// (mit Sicherheit), sonst die der alten Modelle.</param>
     /// <param name="keepUnread">Ergänzen-Modus (0.811.0): ein Brett, das kein Modell plausibel liest, kommt mit der rohen Lesung
@@ -303,8 +352,8 @@ public class EbookScanDiagramExtractor
                 var sc = EbookBoardImage.GridScore(c);
                 if (sc > score) { score = sc; box = inner; cells = c; }
             }
-            // Brett im grauen Passepartout mit Koordinaten (0.876.3, Polgar): bis an die hellen Felder nehmen. Der Zugrecht-Marker
-            // liegt dann außerhalb des Passepartouts — gesucht wird er am äußeren Rechteck (innen stehen nur Koordinaten).
+            // Brett im grauen Passepartout mit Koordinaten (0.876.3, Polgar): bis an die hellen Felder nehmen. Die Zugrecht-Marke
+            // liegt dann außerhalb des Passepartouts — gesucht wird sie am äußeren Rechteck (innen stehen nur Koordinaten).
             var markerBox = (X0: 0, Y0: 0, X1: 0, Y1: 0);
             if (score < MinGridScore && EbookBoardImage.LightExtent(g, found) is { } lit)
             {
@@ -340,24 +389,32 @@ public class EbookScanDiagramExtractor
             }
             var mb = markerBox.X1 > 0 ? markerBox : box;
             list.Add(new ScanCandidate(page, (double)box.X0 / W, (double)box.Y0 / H, (double)(box.X1 - box.X0) / W, (double)(box.Y1 - box.Y0) / H,
-                board, altBoard, full == null ? null : EbookBoardImage.SideMarker(full, (mb.X0 * 2, mb.Y0 * 2, mb.X1 * 2, mb.Y1 * 2), belowRight: markerBox.X1 > 0), conf, raw));
+                board, altBoard, full == null ? [] : EbookSideMarkReader.Read(full, (mb.X0 * 2, mb.Y0 * 2, mb.X1 * 2, mb.Y1 * 2)), conf, raw));
         }
         return list;
     }
 
-    /// <summary>Längste Seite einer gerenderten Seite in Pixeln; größere Seiten werden mit weniger dpi gerendert (0.802.3).
-    /// Ein Buch mit Scans, die als 61 × 45 Zoll ausgewiesen waren (Troitzky), schrieb 250 MB je Seite und füllte /tmp.</summary>
-    internal const int MaxPagePixels = 6000;
+    /// <summary>Siehe <see cref="EbookPdfRender.MaxPagePixels"/>.</summary>
+    internal const int MaxPagePixels = EbookPdfRender.MaxPagePixels;
 
-    private bool Render(string pdf, int first, int last, string dir, CancellationToken ct)
+    /// <summary>Die Aufrufe, in denen die Seiten <paramref name="first"/> … <paramref name="last"/> gerendert werden.</summary>
+    private List<RenderRun> RenderRuns(string pdf, int first, int last, CancellationToken ct)
     {
-        var sizes = PageSizes(pdf, first, last, ct);
-        var dpis = Enumerable.Range(first, last - first + 1).Select(p => RenderDpi(sizes.GetValueOrDefault(p))).ToList();
-        if (dpis.All(d => d == Dpi * 2)) return RunPdftoppm(pdf, first, last, Dpi * 2, dir, ct);
-        // Übergroße Seiten im Stapel: Seite für Seite, jede mit ihrer Auflösung.
-        var ok = true;
-        for (var i = 0; i < dpis.Count; i++) ok &= RunPdftoppm(pdf, first + i, first + i, dpis[i], dir, ct);
-        return ok;
+        var sizes = EbookPdfRender.PageSizes(_options.PdfinfoPath, pdf, first, last, ct);
+        return EbookPdfRender.Runs(first, last, p => PlanPage(sizes.TryGetValue(p, out var size) ? size : null));
+    }
+
+    /// <summary>Auflösung einer Seite für die Brettsuche (<see cref="RenderDpi"/>), mit der festen Obergrenze aus
+    /// <see cref="EbookPdfRender.Plan"/>.</summary>
+    internal static PageRender PlanPage(PdfPageSize? size) =>
+        EbookPdfRender.Plan(size, size is { } s ? RenderDpi((s.Width, s.Height)) : Dpi * 2);
+
+    /// <summary>Gerendertes Graubild einlesen; <c>null</c>, wenn es keins ist oder größer, als eine Seite sein darf.</summary>
+    private float[,]? ReadPage(string file)
+    {
+        if (new FileInfo(file).Length <= EbookPdfRender.MaxGrayPageBytes) return ReadPgm(File.ReadAllBytes(file));
+        _logger.LogWarning("Gerenderte Seite {File} ist zu groß — übersprungen", Path.GetFileName(file));
+        return null;
     }
 
     /// <summary>Kürzeste lange Seite in Pixeln (0.813.0): physisch winzige Seiten (Google-Vorschau-Auszüge, 2 × 3 Zoll mit einem
@@ -365,7 +422,8 @@ public class EbookScanDiagramExtractor
     internal const int MinPagePixels = 2400;
 
     /// <summary>dpi für eine Seite (Größe in Punkten): normal 300; kleine Seiten so fein, dass die lange Seite <see cref="MinPagePixels"/>
-    /// erreicht; höchstens so viel, dass sie <see cref="MaxPagePixels"/> nicht übersteigt.</summary>
+    /// erreicht; höchstens so viel, dass sie <see cref="MaxPagePixels"/> nicht übersteigt, aber nie unter 36. Die feste Grenze setzt
+    /// <see cref="PlanPage"/> durch.</summary>
     internal static int RenderDpi((double W, double H) size)
     {
         var longest = Math.Max(size.W, size.H);
@@ -374,40 +432,19 @@ public class EbookScanDiagramExtractor
         return Math.Max(36, Math.Min(dpi, (int)(MaxPagePixels * 72.0 / longest)));
     }
 
-    /// <summary>Seitengrößen (Punkte) aus <c>pdfinfo -f … -l …</c> („Page    3 size: 772.4 x 1210.35 pts“).</summary>
-    private Dictionary<int, (double W, double H)> PageSizes(string pdf, int first, int last, CancellationToken ct)
-    {
-        // Gemeinsamer Starter (R3-006); fehlt pdfinfo, läuft es zu lange oder scheitert es → keine Größen (300 dpi wie bisher).
-        var run = ExternalProcess.Run(_options.PdfinfoPath, ["-f", first.ToString(), "-l", last.ToString(), pdf], TimeSpan.FromSeconds(60), ct);
-        if (run.NotFound || run.TimedOut)
-        {
-            _logger.LogDebug("pdfinfo Seitengrößen nicht lesbar: {Err}", run.StdErr);
-            return [];
-        }
-        return ParsePageSizes(run.StdOut);
-    }
-
-    internal static Dictionary<int, (double W, double H)> ParsePageSizes(string pdfinfo)
-    {
-        var result = new Dictionary<int, (double W, double H)>();
-        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(pdfinfo,
-                     @"^Page\s+(\d+)\s+size:\s+([\d.]+)\s+x\s+([\d.]+)", System.Text.RegularExpressions.RegexOptions.Multiline))
-            result[int.Parse(m.Groups[1].Value)] = (double.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture),
-                double.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture));
-        return result;
-    }
-
-    /// <summary>Eine Seite als Graubild (0–1) in <paramref name="dpi"/> — für den Fließtext-Umwandler (Figurenzeichen, 0.818.0).
+    /// <summary>Eine Seite als Graubild (0–1) in <paramref name="dpi"/> — für den Fließtext-Umwandler (Figurenzeichen, 0.818.0),
+    /// der den Maßstab aus der Bildbreite nimmt (übergroße Seiten kommen kleiner, <see cref="EbookPdfRender.Plan"/>).
     /// <c>null</c>, wenn pdftoppm fehlt oder scheitert.</summary>
     public float[,]? RenderPage(string pdf, int page, int dpi, CancellationToken ct)
     {
-        var dir = Path.Combine(Path.GetTempPath(), "rh-page-" + Guid.NewGuid().ToString("N"));
-        Directory.CreateDirectory(dir);
+        var dir = EbookTempFiles.CreateDirectory("page");
         try
         {
-            if (!RunPdftoppm(pdf, page, page, dpi, dir, ct)) return null;
+            var sizes = EbookPdfRender.PageSizes(_options.PdfinfoPath, pdf, page, page, ct);
+            var render = EbookPdfRender.Plan(sizes.TryGetValue(page, out var size) ? size : null, dpi);
+            if (RunPdftoppm(pdf, new RenderRun(page, page, render), dir, ct) is { NotFound: true } or { TimedOut: true }) return null;
             var file = Directory.GetFiles(dir, "*.pgm").FirstOrDefault();
-            return file == null ? null : ReadPgm(File.ReadAllBytes(file));
+            return file == null ? null : ReadPage(file);
         }
         finally
         {
@@ -415,26 +452,18 @@ public class EbookScanDiagramExtractor
         }
     }
 
-    private bool RunPdftoppm(string pdf, int first, int last, int dpi, string dir, CancellationToken ct)
+    private ExternalProcessResult RunPdftoppm(string pdf, RenderRun pages, string dir, CancellationToken ct)
     {
+        var (first, last, render) = pages;
         // Gemeinsamer Starter (R3-006): Kill bei Zeitüberschreitung UND beim Abbruch von außen.
         var run = ExternalProcess.Run(_options.PdftoppmPath,
-            ["-r", dpi.ToString(), "-gray", "-f", first.ToString(), "-l", last.ToString(), pdf, Path.Combine(dir, "p")],
-            TimeSpan.FromSeconds(Math.Max(60, _options.CoverTimeoutSeconds * 4)), ct);
-        if (run.NotFound)
-        {
-            _logger.LogWarning("pdftoppm nicht verfügbar: {Message}", run.StdErr);
-            return false;
-        }
-        if (run.TimedOut)
-        {
-            _logger.LogWarning("pdftoppm Zeitüberschreitung bei Seiten {First}–{Last}", first, last);
-            return false;
-        }
-        // Bewusst weiter „true“ bei Exit ≠ 0: scheitert in einem Stapel EINE Seite, liegen die übrigen gerendert im Ordner
-        // und werden gelesen (fehlende Seiten fallen beim Einlesen auf).
-        if (run.ExitCode != 0) _logger.LogWarning("pdftoppm exit {Code} bei Seiten {First}–{Last}: {Err}", run.ExitCode, first, last, run.StdErr);
-        return true;
+            [.. render.Args, "-gray", "-f", first.ToString(), "-l", last.ToString(), pdf, Path.Combine(dir, "p")],
+            TimeSpan.FromSeconds(Math.Max(60, _options.CoverTimeoutSeconds * 4)), ct, EbookToolLimits.For(EbookPdfRender.MaxGrayPageBytes));
+        // Exit ≠ 0 ist noch kein Scheitern: bei EINER kaputten Seite liegen die übrigen gerendert im Ordner. Der Aufrufer zählt.
+        if (run.NotFound) _logger.LogWarning("pdftoppm nicht verfügbar: {Message}", run.StdErr);
+        else if (run.TimedOut) _logger.LogWarning("pdftoppm Zeitüberschreitung bei Seiten {First}–{Last}", first, last);
+        else if (run.ExitCode != 0) _logger.LogWarning("pdftoppm exit {Code} bei Seiten {First}–{Last}: {Err}", run.ExitCode, first, last, run.StdErr);
+        return run;
     }
 
     /// <summary>

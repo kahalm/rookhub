@@ -302,23 +302,32 @@ internal sealed class GameAnalysisQueries
     /// <summary>
     /// Alle eigenen Analysen DESSELBEN Spiels (0.682.0, gewünscht 2026-10-06: Lc0 neben Stockfish auf der Partieseite).
     /// Erkannt an der Zugfolge: gleiche Länge, gleiche UCI-Züge in derselben Reihenfolge. Eine Spalte mit fertigem
-    /// Zug-Schlüssel gibt es nur für Liga-Partien; deshalb hier zuerst billig nach Länge vorgefiltert und erst für die
-    /// wenigen Kandidaten die Züge verglichen. Gescheiterte bleiben draußen, neueste zuerst.
+    /// Zug-Schlüssel gibt es nur für Liga-Partien; deshalb wird zuerst nach Länge vorgefiltert, dann nach drei einzelnen
+    /// Zügen (<see cref="MovesAt"/>), und erst für die übrigen Kandidaten die ganze Zugfolge gelesen und verglichen. Die Züge
+    /// allein nach der Länge zu lesen, holte bei einem großen Bestand hunderttausende Zeilen für einen Treffer. Gescheiterte
+    /// bleiben draußen, neueste zuerst.
     /// </summary>
+    /// <param name="besides">Nur Analysen mit ausdrücklich gewählter Engine, ohne diese hier (Teilen-Link).</param>
     internal async Task<List<GameAnalysisAlternativeDto>> SameGameAsync(int userId, IReadOnlyList<string>? ucis, CancellationToken ct = default,
-        bool clubReader = false)
+        bool clubReader = false, int? besides = null)
     {
         if (ucis is null || ucis.Count == 0 || ucis.Count > GameAnalysisService.MaxSameGamePlies) return [];
         var wanted = ucis.Select(u => (u ?? string.Empty).Trim().ToLowerInvariant()).ToList();
         // Dazu die zweite Engine der Vereinspartien (0.684.0) für alle, die Vereinspartien sehen — sie gehört dem
         // Engine-Konto, gezeigt wird sie wie die Stockfish-Analyse der Partie allen im Verein (nur DEINER Vereine, R4-017).
         var candidates = await (await ReadableAsync(userId, clubReader, ct))
-            .Where(a => a.PlyCount == wanted.Count && a.Status != GameAnalysisStatus.Failed)
+            .Where(a => a.PlyCount == wanted.Count && a.Status != GameAnalysisStatus.Failed
+                && (besides == null || (a.EngineId != null && a.Id != besides)))
             .Select(a => new { a.Id, a.UserId, a.Title, a.EngineId, a.TargetNodes, a.TargetDepth, a.MultiPv, a.Status, a.PlyCount, a.CreatedAt })
             .ToListAsync(ct);
         if (candidates.Count == 0) return [];
 
-        var ids = candidates.Select(c => c.Id).ToList();
+        // Mitte, Ende und Anfang der eigentlichen Partie: gleich lange Partien unterscheiden sich fast immer an einer dieser Stellen.
+        int[] probes = new[] { wanted.Count / 4, wanted.Count / 2, wanted.Count - 1 }.Distinct().ToArray();
+        var ids = (await MovesAt(_db.GameAnalysisPositions.AsNoTracking(), candidates.Select(c => c.Id).ToList(), probes).ToListAsync(ct))
+            .Where(p => string.Equals(p.GameMoveUci, wanted[p.Ply], StringComparison.OrdinalIgnoreCase))
+            .GroupBy(p => p.GameAnalysisId).Where(g => g.Count() == probes.Length).Select(g => g.Key).ToList();
+        if (ids.Count == 0) return [];
         var positions = await _db.GameAnalysisPositions.AsNoTracking()
             .Where(p => ids.Contains(p.GameAnalysisId))
             .Select(p => new { p.GameAnalysisId, p.Ply, p.GameMoveUci, Done = p.CandidatesJson != null })
@@ -350,6 +359,15 @@ internal sealed class GameAnalysisQueries
             .ToList();
     }
 
+    internal sealed record MoveAt(int GameAnalysisId, int Ply, string GameMoveUci);
+
+    /// <summary>Die Züge an wenigen Stellen vieler Analysen — über den Index (GameAnalysisId, Ply), je Analyse nur diese Zeilen.
+    /// Bewusst keine EXISTS-Bedingung an der Analysen-Abfrage: MariaDB darf sie materialisieren und liest dafür die ganze
+    /// Tabelle (siehe <see cref="PublicReady"/>).</summary>
+    internal static IQueryable<MoveAt> MovesAt(IQueryable<GameAnalysisPosition> positions, List<int> analysisIds, int[] plies) =>
+        positions.Where(p => analysisIds.Contains(p.GameAnalysisId) && plies.Contains(p.Ply))
+            .Select(p => new MoveAt(p.GameAnalysisId, p.Ply, p.GameMoveUci));
+
     /// <summary>
     /// Die zweite Analyse (Lc0 o. Ä.) am Teilen-Link (0.819.0, Wunsch 2026-10-21: „sollte gleich sein wie bei /games/117 —
     /// Standard beim Teilen"): die Analysen des BESITZERS mit ausdrücklich gewählter Engine und genau den Zügen der geteilten
@@ -375,7 +393,7 @@ internal sealed class GameAnalysisQueries
         var ucis = await _db.GameAnalysisPositions.AsNoTracking()
             .Where(p => p.GameAnalysisId == linked && p.GameMoveUci != "")
             .OrderBy(p => p.Ply).Select(p => p.GameMoveUci).ToListAsync(ct);
-        var list = (await SameGameAsync(game.UserId, ucis, ct)).Where(a => a.EngineId != null && a.Id != linked)
+        var list = (await SameGameAsync(game.UserId, ucis, ct, besides: linked))
             .Select(a => a with { Mine = false }).ToList();
         return (game.UserId, list);
     }

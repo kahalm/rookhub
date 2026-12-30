@@ -16,7 +16,7 @@
               @if (role.isSystem) {
                 <span class="badge system">{{ 'admin.roles.systemBadge' | translate }}</span>
               }
-              <span class="member-count">{{ 'admin.roles.members' | translate: { count: role.memberCount } }}</span>
+              <span class="member-count">{{ (role.memberCount === 1 ? 'admin.roles.membersOne' : 'admin.roles.members') | translate: { count: role.memberCount } }}</span>
               @if (role.groups?.length) {
                 <span class="member-count role-groups">{{ 'admin.roles.groups' | translate: { names: role.groups!.join(', ') } }}</span>
               }
@@ -62,11 +62,11 @@
             @if (isAdminRole(role)) {
               <p class="all-perms">{{ 'admin.roles.allPermissions' | translate }}</p>
             } @else if (role.permissions.length) {
-              <mat-chip-set>
+              <ul class="perm-list">
                 @for (p of role.permissions; track p) {
-                  <mat-chip>{{ permKey(p) | translate }}</mat-chip>
+                  <li class="perm-chip">{{ permKey(p) | translate }}</li>
                 }
-              </mat-chip-set>
+              </ul>
             } @else {
               <p class="no-perms">{{ 'admin.roles.noPermissions' | translate }}</p>
             }

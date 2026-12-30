@@ -60,7 +60,7 @@ public class OgClubGameTests : IDisposable
 
         Assert.NotNull(page);
         Assert.Equal("Testdorf (Elo 1800) – Brunner, Bert (Elo 1750)", page!.Title);   // Elo auch der ersetzten Seite (1.051.0)
-        Assert.Equal("1-0 · Partie auf RookHub nachspielen", page.Description);  // kein Event (Runde!) bei anonymisierten
+        Assert.Equal("1-0 · replay the game on RookHub", page.Description);  // kein Event (Runde!) bei anonymisierten
         Assert.Equal($"{Base}/api/og/img/cgame/{token}.png?c={OgMetaService.CardVersion}", page.ImageUrl);
         Assert.Equal($"{Base}/cg/{token}", page.CanonicalUrl);
         AssertNoRealName(OgController.Inject("<html><head></head></html>", page));
@@ -104,8 +104,14 @@ public class OgClubGameTests : IDisposable
         var token = await ShareAsync(anon: false);
         var page = await Meta().ResolvePageAsync($"/cg/{token}", Base);
         Assert.Equal("Hess, Max (Elo 1800) – Brunner, Bert (Elo 1750)", page!.Title);
-        Assert.Equal("1-0 · Landesliga Runde 2 · Partie auf RookHub nachspielen", page.Description);
+        Assert.Equal("1-0 · Landesliga Runde 2 · replay the game on RookHub", page.Description);
     }
+
+    [Theory]
+    [InlineData("white", "Mistakes by White")]
+    [InlineData("black", "Mistakes by Black")]
+    public void TrainBoard_WithoutName_FallsBackToEnglishColor(string side, string note)
+        => Assert.Equal(note, OgMetaService.TrainBoard("1. e4 e5 *", null, " ", null, side).Train!.Note);
 
     [Fact]
     public async Task InvalidOrRevokedLink_NoPageNoImage()

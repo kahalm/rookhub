@@ -79,7 +79,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
                     <span class="count">{{ 'trainingVideos.notebook.themeLessons' | translate: { count: t.lessons } }}</span>
                     <span class="chip">{{ catKey(t.category) | translate }}</span>
                   </div>
-                  <p class="theme-text">{{ t.note.text }}</p>
+                  <p class="theme-text">{{ t.note.text | san: 'text' }}</p>
                   <button mat-button type="button" class="nb-theme-toggle" [attr.aria-expanded]="openTheme() === t.noteId"
                           (click)="toggleTheme(t.noteId)">
                     <mat-icon>{{ openTheme() === t.noteId ? 'expand_less' : 'expand_more' }}</mat-icon>
@@ -180,7 +180,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
             </mat-form-field>
             <mat-form-field appearance="outline" class="sel game-sel" subscriptSizing="dynamic">
               <mat-label>{{ 'trainingVideos.notebook.gameLabel' | translate }}</mat-label>
-              <mat-select [value]="game()" (selectionChange)="game.set($event.value)">
+              <mat-select canSelectNullableOptions [value]="game()" (selectionChange)="game.set($event.value)">
                 <mat-option [value]="null">{{ 'trainingVideos.notebook.gameAll' | translate }}</mat-option>
                 @for (g of games(); track g.key) { <mat-option [value]="g.key">{{ g.label }}</mat-option> }
               </mat-select>
@@ -231,7 +231,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
     </div>
 
     <ng-template #noteTpl let-n let-withDate="withDate">
-      <p class="note-text">{{ n.text }}</p>
+      <p class="note-text">{{ n.text | san: 'text' }}</p>
       <div class="rh-dots note-meta">
         @if (withDate) { <span>{{ n.date | date: 'mediumDate' }}</span> }
         @if (n.gameKey) {
@@ -304,6 +304,11 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
     .tabs { display: block; margin: 4px 0 12px; }
     .lesson-group h3 { font-size: 1rem; margin: 12px 0 0; }
     .lesson-group h3 a { color: inherit; }
+    /* Handy: Suchfeld + „Suchen“ in einer Zeile (wie in der Liste), die beiden Auswahlfelder gleich breit darunter. */
+    @media (max-width: 599.98px) {
+      .q-field { flex-basis: 8rem; }
+      .sel, .game-sel { flex: 1 1 140px; }
+    }
   `],
 })
 export class TrainingNotebookComponent implements OnInit {
@@ -333,7 +338,7 @@ export class TrainingNotebookComponent implements OnInit {
   readonly allThemes = signal(false);
   readonly busy = signal<number | null>(null);
 
-  private readonly searches = new Subject<string>();
+  private readonly searches = new Subject<string | null>();
 
   private readonly byId = computed(() => new Map((this.data()?.notes ?? []).map(n => [n.id, n] as const)));
 
@@ -395,6 +400,7 @@ export class TrainingNotebookComponent implements OnInit {
     this.load();
     this.searches.pipe(
       switchMap(q => {
+        if (q === null) return of(null);
         this.searching.set(true);
         return this.svc.searchText(q).pipe(
           map(r => ({
@@ -429,7 +435,7 @@ export class TrainingNotebookComponent implements OnInit {
   clearSearch(): void {
     this.query.set('');
     this.hint.set(null);
-    this.search.set(null);
+    this.searches.next(null);   // auch eine noch laufende Suche
   }
 
   toggleNote(id: number): void { this.openNote.set(this.openNote() === id ? null : id); }

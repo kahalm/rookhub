@@ -1993,4 +1993,63 @@ public class GameAnalysisServiceTests : IDisposable
         Assert.Equal(GameAnalysisStatus.Done, analysis.Status);
         Assert.Empty(_db.AnalysisJobs);
     }
+
+    /// <summary>Viele gleich lange Analysen: gelesen werden je Analyse nur einzelne Züge, die ganze Zugfolge erst bei den Übrigen.</summary>
+    [Fact]
+    public void MovesAt_fragtNurEinzelneHalbzuegeAb()
+    {
+        using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySql("Server=localhost;Database=x;User=x;Password=x", DbServerVersion.Current).Options);
+
+        var sql = GameAnalysisQueries.MovesAt(db.GameAnalysisPositions, [1, 2], [3, 7]).ToQueryString();
+
+        Assert.Contains("`GameAnalysisId`", sql);
+        Assert.Contains("`Ply` IN", sql);
+        Assert.DoesNotContain("CandidatesJson", sql);
+        Assert.DoesNotContain("EXISTS", sql, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(1)]     // keine der abgefragten Stellen: erst der Vergleich der ganzen Zugfolge entscheidet
+    [InlineData(3)]
+    [InlineData(7)]
+    [InlineData(13)]
+    public async Task SameGame_einAndererZugAnBeliebigerStelle_istNichtDieselbePartie(int ply)
+    {
+        var user = await CreateUserWithEngineAsync();
+        await _svc.CreateAsync(user.Id, new CreateGameAnalysisRequest { Pgn = Game });
+        var other = (string[])GameUcis.Clone();
+        other[ply] = "a7a6";
+        Assert.Empty(await _svc.SameGameAsync(user.Id, other));
+        Assert.Single(await _svc.SameGameAsync(user.Id, GameUcis));
+    }
+
+    /// <summary>Wieder geöffnete Stellungen durchlaufen auch die Vertiefung neu.</summary>
+    [Fact]
+    public async Task Restart_vertieftWiederGeoeffneteStellungenErneut()
+    {
+        var user = await CreateUserWithEngineAsync();
+        var dto = await _svc.CreateAsync(user.Id, new CreateGameAnalysisRequest { Pgn = Game });
+        var analysis = await _db.GameAnalyses.Include(a => a.Positions).SingleAsync(a => a.Id == dto.Id);
+        analysis.RefineDepth = 30;
+        analysis.RefinedAt = DateTime.UtcNow;
+        foreach (var p in analysis.Positions)
+        {
+            p.CandidatesJson = p.Ply == 0 ? "[]" : "[{\"uci\":\"e2e4\"}]";
+            p.AnalysisJobId = null;
+            p.Refined = true;
+            p.NodeStepsJson = "[]";
+        }
+        await _db.SaveChangesAsync();
+
+        await _svc.RestartAsync(user.Id, dto.Id);
+
+        _db.ChangeTracker.Clear();
+        var after = await _db.GameAnalyses.AsNoTracking().Include(a => a.Positions).SingleAsync(a => a.Id == dto.Id);
+        Assert.Null(after.RefinedAt);
+        var reopened = after.Positions.Single(p => p.Ply == after.Positions.Min(q => q.Ply));
+        Assert.False(reopened.Refined);
+        Assert.Null(reopened.NodeStepsJson);
+        Assert.All(after.Positions.Where(p => p != reopened), p => Assert.True(p.Refined));   // Gerechnetes bleibt
+    }
 }

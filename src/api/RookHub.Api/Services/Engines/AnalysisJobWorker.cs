@@ -24,7 +24,19 @@ namespace RookHub.Api.Services.Engines;
 /// </summary>
 public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgroundJobInfo
 {
-    private sealed record Running(int JobId, string EngineId, CancellationTokenSource Cts, bool Background = false);
+    private sealed record Running(int JobId, string EngineId, CancellationTokenSource Cts, bool Background = false)
+    {
+        /// <summary>Der laufende Auftrag — das Beenden wartet darauf (<see cref="AwaitRunsAsync"/>).</summary>
+        public Task Work { get; set; } = Task.CompletedTask;
+    }
+
+    /// <summary>So lange wartet das Beenden auf die abgebrochenen Läufe: sie schreiben noch ihren Stand (Paused, Durchsatz).
+    /// Wer länger braucht, wird beim nächsten Start aufgeräumt (<see cref="AnalysisJobService.ResetInterruptedAsync"/>).</summary>
+    internal TimeSpan ShutdownWait { get; set; } = DefaultShutdownWait;
+
+    /// <summary>Knapp, weil vorher zwei Warteschlangen je bis zu 3 s abarbeiten (<see cref="ShutdownDrain"/>) und Docker nach
+    /// 10 s hart abschießt: zusammen 8 s, der Rest bleibt den übrigen Diensten und dem Log-Flush (docs/ops-haertung.md).</summary>
+    internal static readonly TimeSpan DefaultShutdownWait = TimeSpan.FromSeconds(2);
 
     /// <summary>Was ein Lauf für die Durchsatz-Zählung hinterlässt (<see cref="EngineThroughputRecorder"/>): gesetzt von
     /// dem Schritt, der den Lauf beendet; gezählt wird erst, wenn der Auftrag als laufend markiert war.</summary>
@@ -167,7 +179,26 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
             try { await _wake.WaitAsync(_settings.Tick, stoppingToken); }
             catch (OperationCanceledException) { break; }
         }
-        foreach (var r in _running.Values) TryCancel(r.Cts);
+        InterruptAll();
+        await AwaitRunsAsync();
+    }
+
+    /// <summary>Beim Beenden auf die abgebrochenen Läufe warten, höchstens <see cref="ShutdownWait"/>. Ohne das baute der Host
+    /// Dienste und Datenbankverbindungen ab, während ein Lauf noch „pausiert“ schrieb — der Auftrag stand dann bis zum
+    /// nächsten Start auf „läuft“.</summary>
+    private async Task AwaitRunsAsync()
+    {
+        var runs = _running.Values.Select(r => r.Work).Where(t => !t.IsCompleted).ToArray();
+        if (runs.Length == 0) return;
+        var all = Task.WhenAll(runs);
+        if (await Task.WhenAny(all, Task.Delay(ShutdownWait, CancellationToken.None)) != all)
+        {
+            _logger.LogWarning("AnalysisJobWorker: {Count} Läufe endeten beim Beenden nicht binnen {Wait}",
+                runs.Count(t => !t.IsCompleted), ShutdownWait);
+            return;
+        }
+        // Ein Lauf darf hier als abgebrochen oder gescheitert enden — das Beenden hält das nicht auf.
+        if (all.Exception is { } ex) _logger.LogWarning(ex, "AnalysisJobWorker: Lauf beim Beenden gescheitert");
     }
 
     private async Task TickAsync(CancellationToken ct)
@@ -207,7 +238,7 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
             var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
             var run = new Running(job.Id, engineId, cts, job.Background);
             if (!_running.TryAdd(engineId, run)) { cts.Dispose(); continue; }
-            _ = Task.Run(() => RunJobAsync(run, job.Id, ct), CancellationToken.None);
+            run.Work = Task.Run(() => RunJobAsync(run, job.Id, ct), CancellationToken.None);
         }
     }
 
@@ -224,9 +255,9 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var job = await db.AnalysisJobs.FirstOrDefaultAsync(j => j.Id == jobId, CancellationToken.None);
-            if (job is null) return;
+            if (job is null || job.EngineId != run.EngineId) return;   // zwischen Auswahl und Start umgehängt
             if (await AnalysisJobEngineResolver.ResolveAsync(_tracker, scope, db, job, run.EngineId, ct) is not { } engine) return;
-            await MarkRunningAsync(db, job);
+            if (!await AnalysisJobClaim.TryStartAsync(db, job, run.EngineId, CancellationToken.None)) return;
             ledger.Started = true;
 
             // Frist NUR für die Antwort-KOPFZEILEN: der HttpClient des Brokers ist bewusst timeout-los
@@ -254,7 +285,7 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             ledger.Outcome ??= EngineRunOutcome.Error;
-            await RecoverAfterErrorAsync(jobId, ex);
+            await RecoverAfterErrorAsync(jobId, run.EngineId, ex);
         }
         finally
         {
@@ -262,21 +293,12 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
                 _throughput?.Record(run.EngineId, ledger.Outcome ?? (ct.IsCancellationRequested ? EngineRunOutcome.Interrupted : EngineRunOutcome.Error),
                     (DateTime.UtcNow - startedAt).TotalSeconds, ledger.Nodes, ledger.DoneJobSeconds, DateTime.UtcNow,
                     ledger.Nps > 0 && ledger.Nodes > 0 ? (double)ledger.Nodes / ledger.Nps : null);
-            _live.Stop(jobId);
+            if (ledger.Started) _live.Stop(jobId);   // sonst träfe es den Lauf auf der Engine, auf die er umgehängt wurde
             _running.TryRemove(new KeyValuePair<string, Running>(run.EngineId, run));
             run.Cts.Dispose();
             _lane?.NotifyJobEnded();   // Live-Bretter zuerst fragen (sie beanspruchen die Engine, wenn etwas wartet)
             _wake.Wake();   // die Engine ist frei — nächsten Auftrag sofort holen, nicht erst beim nächsten Tick
         }
-    }
-
-    private static async Task MarkRunningAsync(AppDbContext db, AnalysisJob job)
-    {
-        job.Status = AnalysisJobStatus.Running;
-        job.LastRunAt = DateTime.UtcNow;
-        job.LastError = null;
-        job.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync(CancellationToken.None);
     }
 
     /// <summary>Den Broker anfragen, bis die Kopfzeilen da sind. <c>null</c> = kein Stream, der Auftrag ist eingestellt.</summary>
@@ -511,7 +533,7 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
     /// <summary>Unerwarteter Fehler im Lauf: der Auftrag steht jetzt auf „Running", ohne dass etwas läuft — und Running
     /// wird nirgends wieder aufgegriffen (nur ResetInterruptedAsync beim Start). Also hier zurückstellen, mit eigenem
     /// Scope: der DbContext des Laufs kann genau der sein, der eben geworfen hat.</summary>
-    private async Task RecoverAfterErrorAsync(int jobId, Exception ex)
+    private async Task RecoverAfterErrorAsync(int jobId, string engineId, Exception ex)
     {
         _logger.LogError(ex, "AnalysisJob {JobId}: Lauf fehlgeschlagen", jobId);
         try
@@ -519,7 +541,7 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
             using var scope = _scopeFactory.CreateScope();
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var job = await db.AnalysisJobs.FirstOrDefaultAsync(j => j.Id == jobId, CancellationToken.None);
-            if (job is { Status: AnalysisJobStatus.Running })
+            if (job is { Status: AnalysisJobStatus.Running } && job.EngineId == engineId)   // nicht, wenn er umgehängt woanders rechnet
                 await AnalysisJobTransitions.PauseAsync(db, job, "Unerwarteter Fehler im Lauf", TimeSpan.FromMinutes(1));
         }
         catch (Exception cleanupEx)

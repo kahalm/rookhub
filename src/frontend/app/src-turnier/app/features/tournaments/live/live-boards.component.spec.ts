@@ -532,6 +532,46 @@ describe('LiveBoardsComponent', () => {
     flush();
   }));
 
+  it('/live/<token> Besitzer: Runde hin und zurück innerhalb der Entprellung → neuer Vollstand statt Ladekreis', fakeAsync(() => {
+    writeViewKey(TOKEN, KEY);
+    void openView(viewOf(), true);
+    flush();
+    const c = fixture.componentInstance;
+    FakeEventSource.last().emit('view', { token: TOKEN, tournamentId: '1404438', view: viewOf() });
+    FakeEventSource.last().emit('snapshot', TWO_MATCHES);
+    c.setRound(2);
+    c.setRound(1);
+    tick(LIVE_VIEW_SAVE_MS);
+    http.expectOne(`/api/live-boards/views/${TOKEN}`)
+      .flush({ token: TOKEN, tournamentId: '1404438', view: viewOf(), canEdit: true });
+    expect(FakeEventSource.all.length).toBe(2);                                  // der Server schickt von selbst nichts
+    FakeEventSource.last().emit('snapshot', TWO_MATCHES);
+    expect(c.layout()).not.toBeNull();
+    expect(c.round()).toBe(1);
+    fixture.destroy();
+    discardPeriodicTasks();
+    flush();
+  }));
+
+  it('/live/<token> Besitzer: scheitert das Speichern eines Rundenwechsels, gilt wieder die gespeicherte Ansicht', fakeAsync(() => {
+    writeViewKey(TOKEN, KEY);
+    void openView(viewOf(), true);
+    flush();
+    const c = fixture.componentInstance;
+    FakeEventSource.last().emit('snapshot', TWO_MATCHES);
+    c.setRound(2);
+    tick(LIVE_VIEW_SAVE_MS);
+    http.expectOne(`/api/live-boards/views/${TOKEN}`).flush({}, { status: 500, statusText: 'Error' });
+    expect(FakeEventSource.all.length).toBe(2);
+    FakeEventSource.last().emit('view', { token: TOKEN, tournamentId: '1404438', view: viewOf() });
+    FakeEventSource.last().emit('snapshot', TWO_MATCHES);
+    expect(c.round()).toBe(1);
+    expect(c.layout()).not.toBeNull();
+    fixture.destroy();
+    discardPeriodicTasks();
+    flush();
+  }));
+
   it('/live/<token> unbekannt: leiser Hinweis statt Ladefehler', async () => {
     await setup({}, { token: TOKEN });
     http.expectOne(`/api/live-boards/views/${TOKEN}`).flush({}, { status: 404, statusText: 'Not Found' });
@@ -544,6 +584,18 @@ describe('LiveBoardsComponent', () => {
     const back = el().querySelector('a.live-back')!;
     expect(back.getAttribute('href')).toBe('/tournaments/calendar');
     expect(back.getAttribute('aria-label')).toBe('tournamentDirectory.title');
+  });
+
+  it('/live/<token> unbekannt: Seitenkopf und Karte beginnen links gleich (d14-t-live-sperrkarte-kopf-flucht)', async () => {
+    await setup({}, { token: TOKEN });
+    el().style.cssText = 'display: block; width: 1920px';
+    document.body.appendChild(el());
+    try {
+      http.expectOne(`/api/live-boards/views/${TOKEN}`).flush({}, { status: 404, statusText: 'Not Found' });
+      await fixture.whenStable();
+      const left = (s: string) => el().querySelector(s)!.getBoundingClientRect().left;
+      expect(Math.abs(left('.live-head') - left('app-share-unavailable'))).toBeLessThan(1);
+    } finally { el().remove(); }
   });
 
   it('Link teilen am Handy: Teilen-Blatt des Systems', async () => {
@@ -696,6 +748,11 @@ describe('LiveBoardsComponent', () => {
     FakeEventSource.last().emit('ext-error', { round: 'Unknown1', code: 'live_ext_not_found' });
     await fixture.whenStable();
     expect(fixture.componentInstance.extRounds()[0].error).toBe('tournaments.live.extError.notFound');
+    // Quelle gestört ist nicht „unbekannt“; kommt der Stand nach, ist der Hinweis weg.
+    FakeEventSource.last().emit('ext-error', { round: 'Unknown1', code: 'live_chesscom_unavailable' });
+    expect(fixture.componentInstance.extRounds()[0].error).toBe('apiErrors.live_chesscom_unavailable');
+    FakeEventSource.last().emit('ext-snapshot', { round: 'Unknown1', tourName: 'T', roundName: 'R', url: '', state: 'live', games: [] });
+    expect(fixture.componentInstance.extRounds()[0].error).toBeNull();
   });
 
   it('Elo-Schnitt im Kopf der Begegnung, Tooltip mit Bretterzahl', async () => {
@@ -734,6 +791,94 @@ describe('LiveBoardsComponent', () => {
     discardPeriodicTasks();
     flush();
   }));
+
+  // d14-t-live-ladekreis-ohne-ende
+  it('Strom scheitert vor dem ersten Stand: Ladefehler statt Ladekreis; „Erneut versuchen“ holt Status und Strom neu', async () => {
+    await setup({ round: '1' });
+    http.expectOne('/api/live-boards/1404438').flush(STATUS);
+    await fixture.whenStable();
+    expect(el().querySelector('app-loading-spinner')).not.toBeNull();
+    const first = FakeEventSource.last();
+    first.fail(true);
+    await fixture.whenStable();
+    expect(el().querySelector('app-loading-spinner')).toBeNull();
+    (el().querySelector('app-load-error button') as HTMLButtonElement).click();
+    http.expectOne('/api/live-boards/1404438').flush(STATUS);
+    await fixture.whenStable();
+    expect(FakeEventSource.last()).not.toBe(first);
+    FakeEventSource.last().emit('snapshot', SNAPSHOT);
+    await fixture.whenStable();
+    expect(el().querySelector('app-load-error')).toBeNull();
+    expect(el().querySelectorAll('app-live-board-card').length).toBe(2);
+    http.verify();
+  });
+
+  it('leere Rundenliste ohne Runde in der Adresse: Ladefehler ohne Verbindungszustand', async () => {
+    await setup();
+    http.expectOne('/api/live-boards/1404438').flush({ ...STATUS, rounds: [], currentRound: null });
+    await fixture.whenStable();
+    expect(FakeEventSource.all.length).toBe(0);
+    expect(el().querySelector('app-load-error')).not.toBeNull();
+    expect(el().querySelector('app-loading-spinner')).toBeNull();
+    expect(el().querySelector('.live-state')).toBeNull();
+  });
+
+  it('leere Rundenliste, der Strom kommt aber: die Rundenwahl wird still nachgeholt', async () => {
+    await setup({ round: '1' });
+    http.expectOne('/api/live-boards/1404438').flush({ ...STATUS, rounds: [], currentRound: null });
+    await fixture.whenStable();
+    expect(el().querySelector('.round-field')).toBeNull();
+    FakeEventSource.last().emit('snapshot', SNAPSHOT);
+    http.expectOne('/api/live-boards/1404438').flush(STATUS);
+    await fixture.whenStable();
+    expect(el().querySelector('.round-field')).not.toBeNull();
+    expect(el().querySelectorAll('app-live-board-card').length).toBe(2);
+    expect(FakeEventSource.all.length).toBe(1);
+  });
+
+  // d14-t-live-karte-ohne-wert-kuerzer (DESIGN 5.2)
+  it('Karten einer Reihe enden gleich, auch eine fertige Partie ohne Bewertung', async () => {
+    await setup({ eval: '1' });
+    const host = el();
+    host.style.cssText = 'display: block; width: 1000px';
+    document.body.appendChild(host);
+    try {
+      http.expectOne('/api/live-boards/1404438').flush(STATUS);
+      await fixture.whenStable();
+      FakeEventSource.last().emit('snapshot', { ...SNAPSHOT,
+        games: [SNAPSHOT.games[0], { ...SNAPSHOT.games[1], eval: { cp: 20, mate: null, source: 'engine', depth: 20 } }] });
+      await fixture.whenStable();
+      const bottoms = [...host.querySelectorAll('.lb-card')].map(c => c.getBoundingClientRect().bottom);
+      expect(bottoms.length).toBe(2);
+      expect(Math.abs(bottoms[0] - bottoms[1])).toBeLessThan(1);
+    } finally { host.remove(); }
+  });
+
+  // d14-t-live-grosses-brett-symbol-rand
+  it('Handy: Symbol im Knopf „Großes Brett“ hält links mindestens 10 px Abstand', async () => {
+    const frame = window.frameElement as HTMLElement | null;
+    if (!frame) pending('Karma läuft nicht im iframe — der Viewport lässt sich nicht verstellen');
+    const prev = frame!.style.width;
+    frame!.style.width = '390px';
+    await new Promise<void>(r => requestAnimationFrame(() => r()));
+    try {
+      await setup();
+      document.body.appendChild(el());
+      http.expectOne('/api/live-boards/1404438').flush(STATUS);
+      await fixture.whenStable();
+      await useRealTranslations('de');
+      FakeEventSource.last().emit('snapshot', SNAPSHOT);
+      await fixture.whenStable();
+      const btn = el().querySelector('.live-main')!.getBoundingClientRect();
+      const icon = el().querySelector('.live-main mat-icon')!.getBoundingClientRect();
+      expect(icon.left - btn.left).toBeGreaterThanOrEqual(10);
+      const mid = (s: string) => { const r = el().querySelector(s)!.getBoundingClientRect(); return r.top + r.height / 2; };
+      expect(Math.abs(mid('.live-state') - mid('.live-main'))).withContext('eine Zeile').toBeLessThan(8);
+    } finally {
+      el().remove();
+      frame!.style.width = prev;
+    }
+  });
 
   // Wunsch 2026-11-26: „die Bretter in einer Wurscht, damit ich 8 auf einmal gut sehe“
   it('EIN Raster: Begegnungen, hinzugefügte und fremde Bretter ohne Abschnittsgrenze, Herkunft an der Karte', async () => {

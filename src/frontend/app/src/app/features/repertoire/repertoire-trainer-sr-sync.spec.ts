@@ -50,6 +50,20 @@ describe('TrainerSrSync', () => {
     expect(enqueue).not.toHaveBeenCalled();
   });
 
+  it('Offline-Modus: Ergebnis sofort lokal und vorgemerkt, ohne auf den Server zu warten', () => {
+    localStorage.setItem('rookhub_offline_mode', '1');
+    const reviewLine = jasmine.createSpy('reviewLine');
+    const enqueue = jasmine.createSpy('enqueue');
+    const sync = new TrainerSrSync({ repertoireId: () => 5, training: () => ({ reviewLine }) as any, queue: () => ({ enqueue }), now: () => NOW });
+    sync.setStates([st()]);
+    const req = { lineKey: KEY, label: 'L', correct: true };
+    sync.review(req, () => {});
+    localStorage.removeItem('rookhub_offline_mode');
+    expect(reviewLine).not.toHaveBeenCalled();
+    expect(cachedStates()[0].level).toBe(2);
+    expect(enqueue).toHaveBeenCalledOnceWith('POST', '/api/repertoires/5/training/line-review', req);
+  });
+
   it('review scheitert: lokal rechnen (Stufe 1 → 2), Kopie, Offline-Queue, Fälligkeit', () => {
     const { sync, enqueue } = make({ reviewLine: () => throwError(() => new Error('504')) });
     sync.setStates([st()]);
@@ -80,6 +94,26 @@ describe('TrainerSrSync', () => {
     expect(sync.stateOf(KEY)!.inPool).toBeTrue();
     expect(cachedStates().length).toBe(1);
     expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it('promoteLearned: eine Linie, die schon im Pool ist, bleibt unverändert (kein Aufruf, keine Queue)', () => {
+    const promote = jasmine.createSpy('promote');
+    const { sync, enqueue } = make({ promote });
+    const card = st({ level: 5, dueAt: '2026-12-01T00:00:00.000Z' });
+    sync.setStates([card]);
+    sync.promoteLearned(KEY);
+    expect(sync.stateOf(KEY)).toEqual(card);
+    expect(promote).not.toHaveBeenCalled();
+    expect(enqueue).not.toHaveBeenCalled();
+  });
+
+  it('promoteLearned: eine pausierte Linie im Pool läuft weiter und wird fällig', () => {
+    const promote = jasmine.createSpy('promote').and.returnValue(of({}));
+    const { sync } = make({ promote });
+    sync.setStates([st({ level: 5, paused: true, dueAt: '2026-12-01T00:00:00.000Z' })]);
+    sync.promoteLearned(KEY);
+    expect(sync.stateOf(KEY)).toEqual(jasmine.objectContaining({ level: 5, paused: false, dueAt: new Date(NOW).toISOString() }));
+    expect(promote).toHaveBeenCalledOnceWith(5, [KEY]);
   });
 
   it('promoteLearned: Fehler oder offline → Offline-Queue', () => {

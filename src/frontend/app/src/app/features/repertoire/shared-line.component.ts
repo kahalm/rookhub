@@ -6,9 +6,11 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
+import { SanPipe } from '../../shared/chess/san.pipe';
 import { MoveListComponent } from '../../shared/pgn-viewer/move-list.component';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { RepertoireService, SharedLine } from '../../core/repertoire.service';
@@ -18,6 +20,8 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { AuthService } from '../../core/auth.service';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../shared/chess/san-notation';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 /**
  * Öffentliche Nur-Ansehen-Seite einer geteilten Repertoire-Linie (Route <c>/l/:token</c>, kein
@@ -28,9 +32,9 @@ import { localizeSan } from '../../shared/chess/keyboard-move.util';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-shared-line',
   standalone: true,
-  imports: [IconLabelDirective,
+  imports: [
     CommonModule, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule,
-    TranslatePipe, ChessBoardComponent, MoveListComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent,
+    TranslatePipe, SanPipe, ChessBoardComponent, MoveListComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent, MoveNavComponent, BoardTapComponent,
   ],
   providers: [PgnViewerService],
   template: `
@@ -49,7 +53,7 @@ import { localizeSan } from '../../shared/chess/keyboard-move.util';
       } @else if (line) {
         <mat-card class="viewer">
           <div class="header">
-            <span class="title">{{ line.title || ('repertoire.shareLine.defaultTitle' | translate) }}</span>
+            <span class="title">{{ (line.title | san:'text') || ('repertoire.shareLine.defaultTitle' | translate) }}</span>
             <span class="meta">
               @if (line.repertoireName) { <span class="rep" [attr.title]="line.repertoireName">{{ line.repertoireName }}</span> }
               <span class="date">{{ line.createdAt | date:'mediumDate' }}</span>
@@ -77,16 +81,12 @@ import { localizeSan } from '../../shared/chess/keyboard-move.util';
           <div class="body">
             <div class="board-section">
               <div class="board-wrap">
-                <app-chess-board [flipTool]="false" [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped" />
-                <div class="board-tap board-tap-prev" (click)="service.goBack()"></div>
-                <div class="board-tap board-tap-next" (click)="service.goForward()"></div>
+                <app-chess-board [fen]="service.currentFen" [lastMove]="service.lastMove" />
+                <app-board-tap (previous)="service.goBack()" (next)="service.goForward()" />
               </div>
               <div class="nav">
-                <button mat-icon-button (click)="service.goToStart()" [disabled]="service.currentMoveIndex < 0" [appIconLabel]="'pgnViewer.nav.first' | translate"><mat-icon>skip_previous</mat-icon></button>
-                <button mat-icon-button (click)="service.goBack()" [disabled]="service.currentMoveIndex < 0" [appIconLabel]="'pgnViewer.nav.previous' | translate"><mat-icon>navigate_before</mat-icon></button>
-                <button mat-icon-button (click)="service.goForward()" [disabled]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1" [appIconLabel]="'pgnViewer.nav.next' | translate"><mat-icon>navigate_next</mat-icon></button>
-                <button mat-icon-button (click)="service.goToEnd()" [disabled]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1" [appIconLabel]="'pgnViewer.nav.last' | translate"><mat-icon>skip_next</mat-icon></button>
-                <button mat-icon-button (click)="flipped = !flipped" [appIconLabel]="'pgnViewer.nav.flip' | translate"><mat-icon>swap_vert</mat-icon></button>
+                <app-move-nav [atStart]="service.currentMoveIndex < 0" [atEnd]="!service.currentGame || service.currentMoveIndex >= service.currentGame.moves.length - 1"
+                              (first)="service.goToStart()" (previous)="service.goBack()" (next)="service.goForward()" (last)="service.goToEnd()" />
               </div>
             </div>
             <div class="moves-section">
@@ -123,9 +123,6 @@ import { localizeSan } from '../../shared/chess/keyboard-move.util';
     .board-section { width: var(--board-size); display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
     .board-wrap { position: relative; width: var(--board-size); }
     .board-wrap app-chess-board { display: block; width: var(--board-size); }
-    .board-tap { display: none; position: absolute; top: 0; bottom: 0; width: 40%; z-index: 10; cursor: pointer; }
-    .board-tap-prev { left: 0; }
-    .board-tap-next { right: 0; }
     .nav { display: flex; gap: 4px; }
     .moves-section { flex: 1; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 4px; min-width: 180px; overflow: auto; max-height: 60vh; }
     /* a1-rk-geteilt-recon-tablet: zweispaltig erst ab 900 px (DESIGN 4.2). Tablet hochkant (769–899 px) stapelt Brett
@@ -152,7 +149,6 @@ import { localizeSan } from '../../shared/chess/keyboard-move.util';
       .rep { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .date { flex: none; }
       .board-wrap { width: 100%; }
-      .board-tap { display: block; }
       .moves-section { border-left: none; border-right: none; border-radius: 0; border-bottom: none; }
     }
     @media (max-width: 299.98px) { .meta, .nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
@@ -169,7 +165,6 @@ export class SharedLineComponent implements OnInit {
   notFound = false;
   /** Netz/5xx: „Erneut versuchen“ statt „gibt es nicht“ (loadErrorKind). */
   loadFailed = false;
-  flipped = false;
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
   get loggedIn(): boolean { return this.auth.isLoggedIn; }
@@ -203,10 +198,20 @@ export class SharedLineComponent implements OnInit {
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event)) return;
-    if (event.key === 'ArrowLeft') { event.preventDefault(); this.service.goBack(); }
-    else if (event.key === 'ArrowRight') { event.preventDefault(); this.service.goForward(); }
-    else if (event.key === 'ArrowUp' && this.service.games.length > 1) { event.preventDefault(); this.pickLine(this.service.currentGameIndex - 1); }
-    else if (event.key === 'ArrowDown' && this.service.games.length > 1) { event.preventDefault(); this.pickLine(this.service.currentGameIndex + 1); }
+    const several = this.service.games.length > 1, line = (by: number) => () => this.pickLine(this.service.currentGameIndex + by);
+    const act: Partial<Record<ShortcutId, () => void>> = {
+      previous: () => this.service.goBack(), next: () => this.service.goForward(), first: () => this.service.goToStart(), last: () => this.service.goToEnd(),
+      ...(several ? { variantUp: line(-1), previousLine: line(-1), variantDown: line(1), nextLine: line(1) } : {}),
+    };
+    const id = shortcutOf(event), run = id && act[id];
+    if (!run) return;
+    event.preventDefault();
+    run();
+  }
+
+  shortcuts(): ShortcutId[] {
+    const at = this.service.currentGameIndex, count = this.service.games.length;
+    return available([!!this.line, 'previous', 'next', 'first', 'last'], [at < count - 1, 'nextLine'], [count > 1 && at > 0, 'previousLine']);
   }
 
   /** Linie eines geteilten Kapitels wählen (außerhalb des Bereichs: nichts). */
@@ -226,7 +231,7 @@ export class SharedLineComponent implements OnInit {
       const parts = fen.split(' ');
       const fullmove = Number(parts[5]) || 0;
       // fens[i] = Stellung VOR Halbzug i → Zugnummer + wer zieht; Schwarz ⇒ „N…Sf6“.
-      const san = localizeSan(last.san, this.translate.currentLang());
+      const san = localizeSan(last.san, this.translate.currentLang(), spokenNotation());   // Eintrag der Auswahl: wird vorgelesen
       lastText = parts[1] === 'b' ? `${fullmove}…${san}` : `${fullmove}. ${san}`;
     }
     return [`${index + 1}.`, title, lastText ? `— ${lastText}` : ''].filter(Boolean).join(' ');

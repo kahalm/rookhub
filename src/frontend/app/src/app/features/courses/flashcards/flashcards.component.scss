@@ -89,6 +89,17 @@ $fc-study-size: min(92vw, max(480px, calc(100vh - 320px)), 720px);
 /* Vollbild-Knopf: schmale Zeile genau in Kartenbreite, Knopf rechtsbündig über der Kartenecke
    (b1-rk-flashcards-vollbild-knopf-verrutscht — fest 480 px endete er bis 240 px vor der Kante der breiteren Karte). */
 .fc-fs-btn { width: $fc-study-size; margin-bottom: -0.5rem; }
+/* „Brett drehen“ gibt es nur auf der Brettseite: ohne Vollbild-Knopf (iOS) fiele die Zeile beim Umdrehen der Karte sonst
+   zusammen. Im Vollbild ist die Zeile leer. */
+.fc-fs-btn { min-height: 24px; }
+:host-context(.app-fullscreen) .fc-fs-btn { min-height: 0; }
+
+/* Grober Zeiger: die Trefferflächen der Zeile ragen 11 px nach oben — Abstand, damit sie nicht über dem Mischen-Knopf der
+   Werkzeugleiste (48 px Trefferfläche bei 40 px Größe) liegen. Im App-Vollbild ist die Zeile leer. */
+@media (pointer: coarse) {
+  .fc-study { margin-top: 16px; }
+  :host-context(.app-fullscreen) .fc-study { margin-top: 0; }
+}
 
 /* ===== Vollbild-Lernmodus: nur Karte + Flip + vor/zurück auf dunklem Grund. =====
    Die Größe der Hülle erzwingt der Browser (100 % × 100 %); die Karte wächst auf das, was
@@ -101,6 +112,7 @@ $fc-study-size: min(92vw, max(480px, calc(100vh - 320px)), 720px);
   overflow: hidden;
 
   .fc-study-card, .fc-fs-btn { width: min(94vw, calc(100vh - 6.5rem)); }
+  .fc-fs-btn { min-height: 0; }
   .fc-flip-face {
     min-height: min(94vw, calc(100vh - 6.5rem));
     background: #1d1d1d;
@@ -192,4 +204,9 @@ $fc-study-size-wide: min(calc(100vh - 320px), 1100px);
 @media (max-width: 768px) and (max-height: 720px) {
   .fc-study-card, .fc-fs-btn { width: min(92vw, calc(100vh - 230px)); }
   .fc-flip-face { min-height: min(92vw, calc(100vh - 230px)); }
+}
+/* Grober Zeiger: dazu die 16 px Abstand über der Knopfzeile. */
+@media (max-width: 768px) and (max-height: 720px) and (pointer: coarse) {
+  .fc-study-card, .fc-fs-btn { width: min(92vw, calc(100vh - 246px)); }
+  .fc-flip-face { min-height: min(92vw, calc(100vh - 246px)); }
 }

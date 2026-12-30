@@ -96,6 +96,17 @@ public class ChessScotlandDirectorySweepServiceTests : IDisposable
         Assert.NotNull(Assert.Single(_db.TournamentDirectorySources.ToList()).Url);
     }
 
+    [Fact]
+    public async Task RunAsync_DateInTheListChanges_FetchesTheDetailPageAgain()
+    {
+        await CreateService($"[{Row("Ayr Congress 2026")}]", Detail("Alt")).RunAsync();
+        await CreateService($"[{Row("Ayr Congress 2026")}]", Detail("Neu")).RunAsync();
+        Assert.Equal(0, _routes.DetailCalls);
+        await CreateService($"[{Row("Ayr Congress 2026", end: Soon.AddDays(1))}]", Detail("Neu")).RunAsync();
+        Assert.Equal(1, _routes.DetailCalls);
+        Assert.Equal("Neu", Assert.Single(_db.TournamentDirectoryEntries.ToList()).LocationText);
+    }
+
     /// <summary>Die Liste allein traegt Name, Termin, Kategorien und Bedenkzeit — faellt die Detailseite ganz aus, bleibt das erhalten.</summary>
     [Fact]
     public async Task RunAsync_DetailPageUnreachable_StillKeepsTheDateAndTimeControl()

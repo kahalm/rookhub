@@ -30,6 +30,9 @@ public sealed class GuestMergeException(string code, string message) : Exception
 public partial class GuestAccountService
 {
     public const string UsernamePrefix = "gast-";
+    /// <summary>Nur für Tests: läuft, sobald eine Übernahme ihren Gast geprüft hat.</summary>
+    internal Func<Task>? MergeEntered { get; set; }
+
     public const string ErrGuestTokenInvalid = "guest_token_invalid";
     public const string ErrCallerIsGuest = "guest_account";
     /// <summary>Anhang an einen umgezogenen Repertoire-Namen, der im Konto schon vergeben ist.</summary>
@@ -124,6 +127,15 @@ public partial class GuestAccountService
     /// </summary>
     public async Task<GuestMergeResultDto> MergeAsync(int targetUserId, string? guestRawToken, CancellationToken ct = default)
     {
+        // Je Gast eine Übernahme zur Zeit: die zweite findet den Token danach widerrufen vor.
+        var guestId = (await _tokens.FindValidAsync(guestRawToken ?? string.Empty, ct))?.UserId
+            ?? throw new GuestMergeException(ErrGuestTokenInvalid, "Unknown, expired or already merged guest token.");
+        return await Chessable.ChessableLiveAppend.WithAppendLockAsync($"guest-merge:{guestId}",
+            () => MergeCoreAsync(targetUserId, guestRawToken, ct), ct);
+    }
+
+    private async Task<GuestMergeResultDto> MergeCoreAsync(int targetUserId, string? guestRawToken, CancellationToken ct)
+    {
         var target = await _db.AppUsers.FirstOrDefaultAsync(u => u.Id == targetUserId, ct)
             ?? throw new GuestMergeException(ErrGuestTokenInvalid, "Account not found.");
         if (target.IsGuest)
@@ -135,6 +147,7 @@ public partial class GuestAccountService
             || guest.DeletedAt is not null || guest.GuestMergedIntoUserId is not null || guest.Id == target.Id)
             throw new GuestMergeException(ErrGuestTokenInvalid, "Unknown, expired or already merged guest token.");
 
+        if (MergeEntered is not null) await MergeEntered();
         var result = new GuestMergeResultDto { GuestUsername = guest.Username };
         await MergeRepertoiresAsync(guest.Id, target.Id, result, ct);
         await MergeChessableBooksAsync(guest.Id, target.Id, result, ct);
@@ -180,7 +193,10 @@ public partial class GuestAccountService
         var guestReps = await _db.Repertoires.Include(r => r.Files).Where(r => r.UserId == guestId).OrderBy(r => r.Id).ToListAsync(ct);
         foreach (var rep in guestReps)
         {
-            if (await TryMergeExternalCourseAsync(rep, targetId, ct) || await TryMergeChessableRepertoireAsync(rep, targetId, ct))
+            // Mit eigenen Zügen zieht das Repertoire als Ganzes um: das Zusammenführen in einen Kurs ließe sie zurück
+            // bzw. mischte sie in die Kursdatei.
+            if (!rep.Files.Any(f => f.IsOwnLines)
+                && (await TryMergeExternalCourseAsync(rep, targetId, ct) || await TryMergeChessableRepertoireAsync(rep, targetId, ct)))
             {
                 result.RepertoiresMerged++;
                 continue;
@@ -188,6 +204,7 @@ public partial class GuestAccountService
             var names = await _db.Repertoires.Where(r => r.UserId == targetId).Select(r => r.Name).ToListAsync(ct);
             rep.Name = FreeName(rep.Name, names);
             rep.UserId = targetId;
+            rep.WriteTarget = RepertoireWriteTarget.None;   // das Konto hat je Farbe schon sein eigenes Ziel
             rep.UpdatedAt = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
             result.RepertoiresMoved++;
@@ -303,6 +320,8 @@ public partial class GuestAccountService
             var book = await _db.Books.AsNoTracking().Include(b => b.Source).FirstAsync(b => b.Id == c.Id, ct);
             var pgn = book.Source?.SourcePgn;
             if (string.IsNullOrWhiteSpace(pgn)) continue;
+            // Vor der Grenze gespeichert und zu tief geschachtelt: der Import lehnte ihn ab — dieser Kurs bleibt liegen, der Rest zieht um.
+            if (PgnMoveTree.VariationDepthOf(pgn) > PgnMoveTree.MaxVariationDepth) continue;
             await _externalCourses.ImportAsync(targetId, new ExternalCourseImportInputDto
             {
                 Source = course.Source, CourseId = course.CourseId, CourseName = c.DisplayName, Kind = c.Themes,
@@ -382,6 +401,18 @@ public partial class GuestAccountService
                     UserVideoId = target, PositionSec = p.PositionSec, DurationSec = p.DurationSec, WatchedAt = p.WatchedAt, UpdatedAt = p.UpdatedAt,
                 });
             }
+        }
+        // Stand in Videos aus geteilten Kursen: ans Konto, wo es dort noch keinen hat.
+        var targetShared = (await _db.UserVideoSharedProgress.Where(p => p.UserId == targetId).Select(p => p.UserVideoId).ToListAsync(ct)).ToHashSet();
+        foreach (var p in await _db.UserVideoSharedProgress.Where(p => p.UserId == guestId && p.UserVideo!.UserId != targetId).ToListAsync(ct))
+        {
+            _db.UserVideoSharedProgress.Remove(p);
+            if (!targetShared.Add(p.UserVideoId)) continue;
+            _db.UserVideoSharedProgress.Add(new UserVideoSharedProgress
+            {
+                UserId = targetId, UserVideoId = p.UserVideoId, PositionSec = p.PositionSec, DurationSec = p.DurationSec,
+                WatchedAt = p.WatchedAt, UpdatedAt = p.UpdatedAt,
+            });
         }
         return moved;
     }

@@ -12,7 +12,9 @@ export type SolveMode = 'easy' | 'training';
 export async function seedSolveMode(page: Page, mode: SolveMode): Promise<void> {
   await page.addInitScript((m: SolveMode) => {
     const at = Date.now();
-    localStorage.setItem('rookhub_solve_modes', JSON.stringify({ puzzles: { mode: m, at }, endless: { mode: m, at } }));
+    localStorage.setItem('rookhub_solve_modes', JSON.stringify({
+      '*': { mode: m, at }, 'course:*': { mode: m, at }, puzzles: { mode: m, at }, endless: { mode: m, at },
+    }));
   }, mode);
 }
 

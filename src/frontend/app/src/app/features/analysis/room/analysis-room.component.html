@@ -86,9 +86,9 @@
           <div class="local-bar" role="status">
             <mat-icon aria-hidden="true">visibility_off</mat-icon>
             <span class="local-text">{{ (onLocal ? 'analysisRoom.local.onlyYou' : 'analysisRoom.local.detached') | translate }}</span>
-            @if (state.detached) {
+            @if (canRejoin) {
               <button mat-stroked-button type="button" class="rejoin-btn" (click)="rejoin()">
-                <mat-icon>undo</mat-icon> {{ (state.shared ? 'analysisRoom.local.backShared' : 'analysisRoom.local.backLeader') | translate }}
+                <mat-icon>undo</mat-icon> {{ rejoinLabel | translate }}
               </button>
             }
           </div>
@@ -96,7 +96,7 @@
         @if (needsName) {
           <mat-card class="name-card"><mat-card-content>
             <form class="name-form" (ngSubmit)="submitName()">
-              <mat-form-field appearance="outline" class="name-field">
+              <mat-form-field appearance="outline" subscriptSizing="dynamic" class="name-field">
                 <mat-label>{{ 'analysisRoom.name.label' | translate }}</mat-label>
                 <input matInput name="guestName" [(ngModel)]="nameInput" maxlength="32" autocomplete="nickname" required>
               </mat-form-field>
@@ -161,10 +161,7 @@
 
         <mat-card class="moves-card"><mat-card-content>
           <div class="controls">
-            <button mat-icon-button (click)="goTo(0)" [disabled]="ply === 0" [appIconLabel]="'analysis.start' | translate"><mat-icon>first_page</mat-icon></button>
-            <button mat-icon-button (click)="prev()" [disabled]="ply === 0" [appIconLabel]="'pgnViewer.nav.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
-            <button mat-icon-button (click)="next()" [disabled]="ply >= lineLength" [appIconLabel]="'pgnViewer.nav.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-            <button mat-icon-button (click)="goTo(lineLength)" [disabled]="ply >= lineLength" [appIconLabel]="'pgnViewer.nav.last' | translate"><mat-icon>last_page</mat-icon></button>
+            <app-move-nav [atStart]="ply === 0" [atEnd]="ply >= lineLength" (first)="goTo(0)" (previous)="prev()" (next)="next()" (last)="goTo(lineLength)" />
             <span class="spacer"></span>
             <button mat-icon-button (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
           </div>
@@ -210,6 +207,7 @@
           [sharingElsewhere]="sharedElsewhere" (levelChange)="setEngineLevel($event)" (shareChange)="setSharing($event)" />
 
         @if (state.ownEngineAllowed) {
+        @if (engineFailed) { <app-load-error messageKey="analysis.engineCrashed" [error]="engineFailed" (retry)="retryEngine()" /> }
         <app-analysis-engine-card
           [engineOn]="engineOn" [depth]="depth" [depthSetting]="depthSetting" [depthOptions]="depthOptions" [linesCount]="linesCount"
           [displayLines]="displayLines" [terminal]="terminal" mainEngineName="Stockfish"

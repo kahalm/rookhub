@@ -22,7 +22,8 @@ import { OwnYearReview, RatingSource } from './year-review.models';
 import { YearReviewService, defaultReviewYear } from './year-review.service';
 import { publicOrigin } from '../../core/partner-site';
 
-const POLL_MS = 4000, POLL_TRIES = 30;
+export const POLL_MS = 4000;
+const POLL_TRIES = 30;
 
 /** Eigener Jahresrückblick: Folien, Bilder, eigene Angaben und der öffentliche Link. */
 @Component({
@@ -169,6 +170,13 @@ export class YearReviewComponent {
     if (again) this.timer = setTimeout(() => this.request.run(this.service.own(own.review.year), { next: o => this.show(o), error: () => this.polling.set(false) }), POLL_MS);
   }
 
+  /** Gespeicherter Stand: eine noch offene Nachfrage kennt ihn nicht. Gehört er zu einem anderen Jahr, bleibt die Ansicht. */
+  private accept(saved: OwnYearReview): void {
+    if (saved.review.year !== this.year()) return;
+    this.stop();
+    this.show(saved);
+  }
+
   private stop(): void {
     clearTimeout(this.timer);
     this.request.cancel();
@@ -183,7 +191,7 @@ export class YearReviewComponent {
   edit(own: OwnYearReview): void {
     this.dialog.open<YearReviewOwnDialogComponent, OwnYearReview, OwnYearReview>(YearReviewOwnDialogComponent, {
       data: own, width: '640px', maxWidth: '94vw', autoFocus: 'dialog',
-    }).afterClosed().subscribe(saved => { if (saved) this.own.set(saved); });
+    }).afterClosed().subscribe(saved => { if (saved) this.accept(saved); });
   }
 
   link(own: OwnYearReview): string { return `${publicOrigin()}/year/${own.shareToken}`; }
@@ -205,7 +213,11 @@ export class YearReviewComponent {
   private setLink(enabled: boolean, own: OwnYearReview, e: MatSlideToggleChange): void {
     this.busy.set(true);
     this.service.share(own.review.year, enabled).subscribe({
-      next: r => { this.busy.set(false); this.own.update(o => o && { ...o, shareToken: r.token }); },
+      next: r => {
+        this.busy.set(false);
+        const shown = this.own();
+        this.accept({ ...(shown?.review.year === own.review.year ? shown : own), shareToken: r.token });
+      },
       error: () => { e.source.checked = !enabled; this.saveFailed(); },
     });
   }
@@ -213,7 +225,7 @@ export class YearReviewComponent {
   toggleName(e: MatSlideToggleChange, own: OwnYearReview): void {
     this.busy.set(true);
     this.service.saveSettings(own.review.year, { ...own.settings, hideOpponent: !e.checked }).subscribe({
-      next: saved => { this.busy.set(false); this.own.set(saved); },
+      next: saved => { this.busy.set(false); this.accept(saved); },
       error: () => { e.source.checked = !e.checked; this.saveFailed(); },
     });
   }

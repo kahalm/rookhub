@@ -3,14 +3,19 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { uiZoomFactor } from '../../../core/ui-scale';
 import { EinkService } from '../../../core/eink.service';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
 import { C, SLIDE_SIZE, SlideFormat } from './slide-draw';
 import { Slide } from './slides';
 
-/** Höhe von Kopfleiste, Segmenten und Knöpfen auf der eigenen Seite; der Rest des Fensters gehört der Folie. */
+/** Handy, eigene Seite: Höhe von Kopfleiste, Segmenten und Knöpfen; der Rest des Fensters gehört der Folie. */
 const AROUND = 140;
+/** Schmalere Folienspalte = Handy (Fenster unter 600 px abzüglich Seitenrand). */
+const NARROW = 540;
+/** Sonst zählt, was wirklich über der Folie steht (Titel, Hinweise); diese Höhe bleibt für die Blätterzeile. */
+const CONTROLS = 56;
 const MIN_HEIGHT = 320;
 /** So viel mehr Fläche muss ein anderes Format füllen, bevor umgeschaltet wird: kein Flackern beim Ziehen am Fenster. */
 const MARGIN = 1.08;
@@ -156,19 +161,26 @@ export class SlideDeckComponent {
         const t = this.track().nativeElement, w = t.clientWidth;
         if (!w) return;
         // clientHeight des Dokuments statt innerHeight: die ein- und ausfahrende Adressleiste am Handy ändert es nicht.
-        const room = this.stage() ? t.clientHeight : Math.max(MIN_HEIGHT, document.documentElement.clientHeight - AROUND);
+        // Beides zählt unter der UI-Größe (zoom) ungezoomt, die Folie dagegen in px der Seite.
+        const zoom = uiZoomFactor();
+        const around = w < NARROW ? AROUND : (t.getBoundingClientRect().top + window.scrollY) / zoom + CONTROLS;
+        const room = this.stage() ? t.clientHeight : Math.max(MIN_HEIGHT, document.documentElement.clientHeight / zoom - around);
         const format = bestFormat(w, room, this.fitted ? this.format() : undefined), [sw, sh] = SLIDE_SIZE[format];
         this.format.set(format);
         this.height.set(this.stage() ? null : Math.round(Math.min(room, w * sh / sw)));
         const tall = Math.min(t.clientHeight, t.clientWidth * 16 / 9);
         this.endBottom.set(this.format() === 'story' ? Math.round((t.clientHeight - tall) / 2 + tall * 0.04) : 8);
-        // Beim Drehen des Geräts oder Ziehen am Fenster auf derselben Folie bleiben.
+        // Beim Drehen des Geräts oder Ziehen am Fenster auf derselben Folie bleiben. Ändert sich nur die Höhe der Seite
+        // (Bilder zum Teilen laden), nicht anfassen: sonst spränge die Folie mitten im Wischen zurück.
+        if (w === this.fitted) return;
         this.fitted = w;
-        t.scrollLeft = this.index() * t.clientWidth;
+        t.scrollLeft = this.index() * w;
       };
       fit();
       const observer = new ResizeObserver(fit);
       observer.observe(host);
+      // Kommt über den Folien eine Hinweiszeile dazu, ändert sich nur die Höhe der Seite darum herum.
+      if (!this.stage()) for (let p = host.parentElement; p && p !== document.body; p = p.parentElement) observer.observe(p);
       // Auf der eigenen Seite ändert eine andere Fensterhöhe die Maße des Elements nicht.
       window.addEventListener('resize', fit);
       destroy.onDestroy(() => { observer.disconnect(); window.removeEventListener('resize', fit); });

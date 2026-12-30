@@ -1,10 +1,11 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using SkiaSharp;
 
 namespace RookHub.Api.Services.Og;
 
 /// <summary>Welche Seite das Bild trägt: Farben und Wortmarke (docs/DESIGN.md 3.1 bzw. 8.4, jeweils dunkel).</summary>
-public enum OgBrand { RookHub, LeagueHub }
+public enum OgBrand { RookHub, LeagueHub, Tournaments }
 
 /// <summary>Ein Diagramm einer Karte. <paramref name="LastMove"/> (UCI) färbt Von- und Nach-Feld wie das Brett der App.</summary>
 public sealed record OgDiagram(string Fen, bool Flip = false, string? LastMove = null);
@@ -39,6 +40,13 @@ public sealed record OgCard
     public IReadOnlyList<string> Lines { get; init; } = [];
     public IReadOnlyList<double?>? Curve { get; init; }
     public OgTable? Table { get; init; }
+    /// <summary>Marke neben dem Kicker der Turnierkarte („Nicht mehr ausgeschrieben“).</summary>
+    public string? Badge { get; init; }
+    /// <summary>Angaben der Turnierkarte; nur <see cref="OgBrand.Tournaments"/> zeichnet sie.</summary>
+    public IReadOnlyList<OgFact> Facts { get; init; } = [];
+
+    /// <summary>Kennung des Inhalts für die Bildadresse: andere Angaben = andere Adresse.</summary>
+    public string Fingerprint() => Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(this)))[..10];
 }
 
 public partial class OgImageService
@@ -83,11 +91,21 @@ public partial class OgImageService
 
     private byte[] DrawCard(OgCard card)
     {
-        var pal = card.Brand == OgBrand.LeagueHub ? LeagueHubPalette : RookHubPalette;
+        var pal = card.Brand switch
+        {
+            OgBrand.LeagueHub => LeagueHubPalette,
+            OgBrand.Tournaments => TournamentPalette,
+            _ => RookHubPalette,
+        };
         var info = new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul);
         using var surface = SKSurface.Create(info);
         var canvas = surface.Canvas;
         canvas.Clear(pal.Background);
+        if (card.Brand == OgBrand.Tournaments)
+        {
+            DrawTournament(canvas, card, pal);
+            return Png(surface);
+        }
 
         // Text rechts vom Diagramm-Bereich; ohne Diagramm über die volle Breite.
         float textLeft;
@@ -151,12 +169,17 @@ public partial class OgImageService
             DrawCurve(canvas, curve, SKRect.Create(textLeft, y + 24, width, bottom - (y + 24) - 8));
 
         // Wortmarke unten rechts — die Marke der Seite, auf der der Link landet.
-        using (var mark = new SKPaint { Color = pal.Muted, IsAntialias = true, Typeface = FontBold.Value ?? SKTypeface.Default, TextSize = 26 })
+        using (var mark = new TextPen { Color = pal.Muted, IsAntialias = true, Typeface = FontBold.Value ?? SKTypeface.Default, TextSize = 26 })
         {
             var w = mark.MeasureText(pal.Wordmark);
-            canvas.DrawText(pal.Wordmark, right - w, Height - Margin + 2, mark);
+            mark.Draw(canvas, pal.Wordmark, right - w, Height - Margin + 2);
         }
 
+        return Png(surface);
+    }
+
+    private static byte[] Png(SKSurface surface)
+    {
         using var image = surface.Snapshot();
         using var data = image.Encode(SKEncodedImageFormat.Png, 90);
         return data.ToArray();
@@ -244,23 +267,24 @@ public partial class OgImageService
         var offX = x + (sq - bounds.Width * scale) / 2f - bounds.Left * scale;
         var offY = y + (sq - bounds.Height * scale) / 2f - bounds.Top * scale;
         var matrix = SKMatrix.CreateScaleTranslation(scale, scale, offX, offY);
-        canvas.DrawPicture(picture, ref matrix);
+        canvas.DrawPicture(picture, in matrix);
     }
 
     /// <summary>Eine Zeile, die höchstens <paramref name="maxWidth"/> breit wird: erst schrumpft die Schrift bis
     /// <paramref name="minSize"/>, dann wird mit „…" gekürzt.</summary>
     private static void DrawLine(SKCanvas canvas, string text, float x, float y, float size, float minSize, float maxWidth, SKTypeface? face, SKColor color)
     {
-        using var paint = new SKPaint { Color = color, IsAntialias = true, Typeface = face ?? SKTypeface.Default, TextSize = size };
+        using var paint = new TextPen { Color = color, IsAntialias = true, Typeface = face ?? SKTypeface.Default, TextSize = size };
         while (paint.MeasureText(text) > maxWidth && paint.TextSize > minSize) paint.TextSize -= 1;
-        canvas.DrawText(Ellipsize(text, paint, maxWidth), x, y, paint);
+        paint.Draw(canvas, Ellipsize(text, paint, maxWidth), x, y);
     }
 
-    private static string Ellipsize(string text, SKPaint paint, float maxWidth)
+    private static string Ellipsize(string text, TextPen paint, float maxWidth)
     {
         if (paint.MeasureText(text) <= maxWidth) return text;
         var s = text;
         while (s.Length > 1 && paint.MeasureText(s + "…") > maxWidth) s = s[..^1];
+        if (char.IsHighSurrogate(s[^1])) s = s[..^1];
         return s.TrimEnd() + "…";
     }
 
@@ -268,7 +292,7 @@ public partial class OgImageService
     /// zu lange Wörter lassen die Schrift bis 60 % schrumpfen. Gibt die Grundlinie der letzten Zeile zurück.</summary>
     private static float DrawWrapped(SKCanvas canvas, string text, float x, float y, float size, float maxWidth, int maxLines, SKTypeface? face, SKColor color)
     {
-        using var paint = new SKPaint { Color = color, IsAntialias = true, Typeface = face ?? SKTypeface.Default, TextSize = size };
+        using var paint = new TextPen { Color = color, IsAntialias = true, Typeface = face ?? SKTypeface.Default, TextSize = size };
         var lines = Wrap(text, paint, maxWidth, maxLines);
         // Passt der Text (auch die letzte, ggf. mit Rest gefüllte Zeile) nicht, schrumpft die Schrift.
         while (lines.Any(l => paint.MeasureText(l) > maxWidth) && paint.TextSize > size * 0.6f)
@@ -280,12 +304,12 @@ public partial class OgImageService
         foreach (var line in lines)
         {
             y += lineHeight;
-            canvas.DrawText(Ellipsize(line, paint, maxWidth), x, y, paint);
+            paint.Draw(canvas, Ellipsize(line, paint, maxWidth), x, y);
         }
         return y;
     }
 
-    internal static List<string> Wrap(string text, SKPaint paint, float maxWidth, int maxLines)
+    internal static List<string> Wrap(string text, TextPen paint, float maxWidth, int maxLines)
     {
         var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (maxLines <= 1) return [string.Join(' ', words)];
@@ -325,19 +349,19 @@ public partial class OgImageService
         var nameLeft = x + 40;
         var elo = p.Elo is int e ? e.ToString(System.Globalization.CultureInfo.InvariantCulture) : null;
         float eloWidth = 0;
-        using var eloPaint = new SKPaint { Color = pal.Muted, IsAntialias = true, Typeface = FontRegular.Value ?? SKTypeface.Default, TextSize = 30 };
+        using var eloPaint = new TextPen { Color = pal.Muted, IsAntialias = true, Typeface = FontRegular.Value ?? SKTypeface.Default, TextSize = 30 };
         if (elo != null) eloWidth = eloPaint.MeasureText(elo) + 16;
-        using var namePaint = new SKPaint { Color = pal.Ink, IsAntialias = true, Typeface = FontBold.Value ?? SKTypeface.Default, TextSize = 38 };
+        using var namePaint = new TextPen { Color = pal.Ink, IsAntialias = true, Typeface = FontBold.Value ?? SKTypeface.Default, TextSize = 38 };
         var name = string.IsNullOrWhiteSpace(p.Name) ? "?" : p.Name;
         while (namePaint.MeasureText(name) > width - 40 - eloWidth && namePaint.TextSize > 22) namePaint.TextSize -= 1;
         var shown = Ellipsize(name, namePaint, width - 40 - eloWidth);
-        canvas.DrawText(shown, nameLeft, y, namePaint);
-        if (elo != null) canvas.DrawText(elo, nameLeft + namePaint.MeasureText(shown) + 16, y, eloPaint);
+        namePaint.Draw(canvas, shown, nameLeft, y);
+        if (elo != null) eloPaint.Draw(canvas, elo, nameLeft + namePaint.MeasureText(shown) + 16, y);
     }
 
     private static void DrawToMove(SKCanvas canvas, bool white, string text, float x, float y, float width, Palette pal)
     {
-        using var paint = new SKPaint { Color = pal.Ink, IsAntialias = true, Typeface = FontBold.Value ?? SKTypeface.Default, TextSize = 34 };
+        using var paint = new TextPen { Color = pal.Ink, IsAntialias = true, Typeface = FontBold.Value ?? SKTypeface.Default, TextSize = 34 };
         while (paint.MeasureText(text) > width - 90 && paint.TextSize > 20) paint.TextSize -= 1;
         var pillW = Math.Min(width, paint.MeasureText(text) + 92);
         using (var pill = new SKPaint { Color = pal.Panel, Style = SKPaintStyle.Fill, IsAntialias = true })
@@ -345,7 +369,7 @@ public partial class OgImageService
         using (var ring = new SKPaint { Color = pal.Line, Style = SKPaintStyle.Stroke, StrokeWidth = 2, IsAntialias = true })
             canvas.DrawRoundRect(x, y, pillW, 60, 30, 30, ring);
         DrawDisc(canvas, white, x + 34, y + 30, 15, pal);
-        canvas.DrawText(text, x + 62, y + 42, paint);
+        paint.Draw(canvas, text, x + 62, y + 42);
     }
 
     /// <summary>„1/2-1/2" → „½–½", „1-0" → „1–0".</summary>
@@ -393,8 +417,8 @@ public partial class OgImageService
 
     private static void DrawRow(SKCanvas canvas, OgTableRow row, float x, float y, float width, float size, Palette pal)
     {
-        using var boardPaint = new SKPaint { Color = pal.Muted, IsAntialias = true, Typeface = FontBold.Value ?? SKTypeface.Default, TextSize = size * 0.9f };
-        canvas.DrawText(row.Board, x, y, boardPaint);
+        using var boardPaint = new TextPen { Color = pal.Muted, IsAntialias = true, Typeface = FontBold.Value ?? SKTypeface.Default, TextSize = size * 0.9f };
+        boardPaint.Draw(canvas, row.Board, x, y);
         var cursor = x + size * 1.5f;
         if (row.White is bool white)
         {
@@ -406,16 +430,16 @@ public partial class OgImageService
             canvas.DrawRoundRect(rect, 3, 3, ring);
             cursor += s + 14;
         }
-        using var valuePaint = new SKPaint { Color = pal.Accent, IsAntialias = true, Typeface = FontBold.Value ?? SKTypeface.Default, TextSize = size };
+        using var valuePaint = new TextPen { Color = pal.Accent, IsAntialias = true, Typeface = FontBold.Value ?? SKTypeface.Default, TextSize = size };
         var valueW = string.IsNullOrEmpty(row.Value) ? 0 : valuePaint.MeasureText(row.Value) + 12;
-        if (!string.IsNullOrEmpty(row.Value)) canvas.DrawText(row.Value, x + width - valueW + 12, y, valuePaint);
+        if (!string.IsNullOrEmpty(row.Value)) valuePaint.Draw(canvas, row.Value, x + width - valueW + 12, y);
 
-        using var metaPaint = new SKPaint { Color = pal.Muted, IsAntialias = true, Typeface = FontRegular.Value ?? SKTypeface.Default, TextSize = size * 0.8f };
+        using var metaPaint = new TextPen { Color = pal.Muted, IsAntialias = true, Typeface = FontRegular.Value ?? SKTypeface.Default, TextSize = size * 0.8f };
         var metaW = string.IsNullOrEmpty(row.Meta) ? 0 : metaPaint.MeasureText(row.Meta) + 12;
-        using var namePaint = new SKPaint { Color = pal.Ink, IsAntialias = true, Typeface = FontRegular.Value ?? SKTypeface.Default, TextSize = size };
+        using var namePaint = new TextPen { Color = pal.Ink, IsAntialias = true, Typeface = FontRegular.Value ?? SKTypeface.Default, TextSize = size };
         var room = x + width - valueW - metaW - cursor - 8;
         var name = Ellipsize(string.IsNullOrWhiteSpace(row.Name) ? "?" : row.Name, namePaint, Math.Max(40, room));
-        canvas.DrawText(name, cursor, y, namePaint);
-        if (!string.IsNullOrEmpty(row.Meta)) canvas.DrawText(row.Meta, cursor + namePaint.MeasureText(name) + 12, y, metaPaint);
+        namePaint.Draw(canvas, name, cursor, y);
+        if (!string.IsNullOrEmpty(row.Meta)) metaPaint.Draw(canvas, row.Meta, cursor + namePaint.MeasureText(name) + 12, y);
     }
 }

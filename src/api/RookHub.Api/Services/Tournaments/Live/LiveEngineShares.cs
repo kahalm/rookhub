@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using System.Threading.Channels;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Caching.Memory;
@@ -222,7 +223,7 @@ public sealed class LiveEngineShareHub
                         foreach (var s in search.Subscribers) s.Writer.TryWrite(line);
                     }
                 }
-                finished = !ct.IsCancellationRequested;
+                finished = !ct.IsCancellationRequested && search.Last is { } end && IsComplete(end, lc0);
             }
             else
             {
@@ -251,6 +252,19 @@ public sealed class LiveEngineShareHub
             }
             search.Cts.Dispose();
         }
+    }
+
+    /// <summary>Fertige Suche: von der Engine beendet (<c>bestmove</c>) oder das Ziel (Tiefe, bei Lc0 Knoten) erreicht. Endet der
+    /// Strom vorher (Anbieter weg), sehen die Zuschauer den Zwischenstand, gemerkt wird er nicht.</summary>
+    private static bool IsComplete(string line, bool lc0)
+    {
+        if (AnalysisJobStream.HasBestMove(line)) return true;
+        try
+        {
+            using var doc = JsonDocument.Parse(line);
+            return doc.RootElement.TryGetProperty(lc0 ? "nodes" : "depth", out var v) && v.TryGetInt64(out var n) && n >= (lc0 ? Lc0Nodes : Depth);
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException) { return false; }
     }
 
     private static string CacheKey(string key) => "live-engine-share:" + key;

@@ -17,6 +17,9 @@ Auftragsseite (`analysis-jobs.component.ts`) benutzen diese drei — keine eigen
   Liste wird IMMER geladen, auch ohne Lichess-Token — sonst sähe man direkt angemeldete Engines nie. Hintergrund-
   Auswahl und Haus-Engine gelten für beide Quellen; `lichessUnreachable` blendet einen Hinweis ein, die direkten
   Engines bleiben benutzbar.
+- **Startverzögerung**: `AnalysisEngineService` schickt den Auftrag für eine neue Stellung erst nach 250 ms
+  (`remoteStartDelayMs`); folgt vorher die nächste Stellung, geht nur deren Auftrag hinaus. Fortsetzungen nach einem
+  Abriss starten sofort. Kommt 12 s lang keine Zeile, rechnet die Browser-Engine (Hinweis `analysis.remoteFallback`).
 - **API-Tokens** (`features/profile/api-tokens.component.ts`): der Anlege-Dialog fragt den BEREICH (`extension` =
   Browser-Erweiterung, Vorgabe; `engine` = Engine-Provider), die Liste zeigt ihn als Spalte. Ein Engine-Token erreicht
   serverseitig NUR `/api/external-engine/*`.

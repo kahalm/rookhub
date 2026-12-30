@@ -118,12 +118,33 @@ public static class EbookFingerprint
 
     private static readonly Regex Hyphenation = new(@"(\p{L})[\-­‐]\s+(\p{Ll})", RegexOptions.Compiled);
 
+    /// <summary>Zerlegt ZEICHENWEISE (FormD). Dem ganzen Text gegenüber fehlt nur das Umsortieren aufeinanderfolgender
+    /// kombinierender Zeichen; das wäre bei langen Folgen quadratisch und ändert die Wörter nicht, weil sie ohnehin
+    /// wegfallen. Ein halbes Ersatzpaar gilt als Trenner.</summary>
+    private static IEnumerable<char> Decomposed(string text)
+    {
+        for (var i = 0; i < text.Length; i++)
+        {
+            var ch = text[i];
+            if (ch < 0x80) { yield return ch; continue; }
+            if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark) continue;
+            if (char.IsSurrogate(ch))
+            {
+                if (i + 1 >= text.Length || !char.IsSurrogatePair(ch, text[i + 1])) { yield return ' '; continue; }
+                foreach (var d in text.Substring(i++, 2).Normalize(NormalizationForm.FormD)) yield return d;
+                continue;
+            }
+            if (ch >= 0xFFFE) { yield return ' '; continue; }   // kein Zeichen, Normalize lehnt es ab
+            foreach (var d in ch.ToString().Normalize(NormalizationForm.FormD)) yield return d;
+        }
+    }
+
     /// <summary>Text → normalisierte Wörter (klein, ohne Akzente, nur Buchstaben/Ziffern, ohne reine Zahlen).</summary>
     public static IEnumerable<string> Words(string text)
     {
         text = Hyphenation.Replace(text.Replace("­", ""), "$1$2");
         var sb = new StringBuilder();
-        foreach (var ch in text.Normalize(NormalizationForm.FormD))
+        foreach (var ch in Decomposed(text))
         {
             if (CharUnicodeInfo.GetUnicodeCategory(ch) == UnicodeCategory.NonSpacingMark) continue;
             if (char.IsLetterOrDigit(ch)) { sb.Append(char.ToLowerInvariant(ch)); continue; }
@@ -275,21 +296,22 @@ public static class EbookFingerprint
     /// <summary>Höchstens so viel entpacktes Kapitel-HTML liest der EPUB-Fingerabdruck (läuft synchron im Upload).</summary>
     internal const long FingerprintEpubBytes = 16L * 1024 * 1024;
 
+    /// <summary>Höchstens so viele Zeichen Text (~300 000 Wörter) — weit mehr als das Fenster braucht.</summary>
+    private const int MaxFingerprintChars = 2_000_000;
+
     private static EbookFileFingerprint FromEpub(string path, CancellationToken ct)
     {
         using var zip = ZipFile.OpenRead(path);
         string? opf = null;
         var opfPath = zip.Entries.FirstOrDefault(e => e.FullName.EndsWith(".opf", StringComparison.OrdinalIgnoreCase));
-        if (opfPath != null && opfPath.Length < 2_000_000)
-            using (var r = new StreamReader(opfPath.Open(), Encoding.UTF8)) opf = r.ReadToEnd();
+        if (opfPath != null && EbookEpubContent.ReadCapped(opfPath, 2_000_000) is { } bytes) opf = EbookEpubContent.DecodeUtf8(bytes);
         ct.ThrowIfCancellationRequested();
         var text = new StringBuilder();
         // Das Fenster braucht ~61 000 Wörter (≤ 2 MB Text): 16 MB Kapitel-HTML reichen weit (R3-009, Upload-Request).
-        foreach (var block in EbookEpubContent.Read(zip, FingerprintEpubBytes))
+        foreach (var block in EbookEpubContent.Stream(zip, FingerprintEpubBytes, images: false))
         {
-            if (block.Text == null) continue;
-            text.Append(block.Text).Append('\n');
-            if (text.Length > 2_000_000) break;   // ~ 300 000 Wörter — weit mehr als das Fenster braucht
+            text.Append(block.Text, 0, Math.Min(block.Text!.Length, MaxFingerprintChars - text.Length)).Append('\n');
+            if (text.Length >= MaxFingerprintChars) break;
         }
         ct.ThrowIfCancellationRequested();
         return FromText(opf, text.ToString());

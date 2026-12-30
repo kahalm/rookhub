@@ -65,16 +65,18 @@ public static class JwtTokenGate
     /// Ein Einstiegs-Token trägt Identität und Stempel des ZIELS; der Einsteigende steht nur im <c>imp</c>-Claim (R1-005).
     /// Ohne diese Prüfung liefen vorher geholte Einstiege bis zu 2 h weiter, wenn der Einsteigende gesperrt, gelöscht oder
     /// seines Rechts beraubt wurde. Gültig bleibt das Token nur, solange er aktiv ist und <c>users.manage</c> (oder Admin)
-    /// live hat — derselbe 60-s-Speicher wie die übrigen Prüfungen. Fail-open bei Datenbankfehlern wie oben.
+    /// live hat; in ein Admin-Konto nur, solange er selbst Admin ist (wie beim Einstieg) — derselbe 60-s-Speicher wie die übrigen Prüfungen. Fail-open bei Datenbankfehlern wie oben.
     /// </summary>
     public static async Task<string?> ImpersonatorRejectionAsync(
-        AppDbContext db, IMemoryCache cache, int impersonatorId, ILogger logger, CancellationToken ct)
+        AppDbContext db, IMemoryCache cache, int impersonatorId, int targetId, ILogger logger, CancellationToken ct)
     {
         try
         {
             if (!await AuthUserValidation.IsActiveUserAsync(db, cache, impersonatorId, ct)) return "impersonator-inactive";
-            var rights = await new PermissionResolver(db, cache).GetAsync(impersonatorId, ct);
-            return rights.Has(Models.Permissions.UsersManage) ? null : "impersonator-revoked";
+            var resolver = new PermissionResolver(db, cache);
+            var rights = await resolver.GetAsync(impersonatorId, ct);
+            if (!rights.Has(Models.Permissions.UsersManage)) return "impersonator-revoked";
+            return rights.IsAdmin || !(await resolver.GetAsync(targetId, ct)).IsAdmin ? null : "impersonator-revoked";
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -105,7 +107,7 @@ public static class JwtTokenGate
         var reason = await RejectionReasonAsync(db, cache, uid, stamp, logger, ctx.HttpContext.RequestAborted);
         // Einstiegs-Token („Als Nutzer einsteigen") hängen zusätzlich am Zustand des Einsteigenden (R1-005).
         if (reason is null && int.TryParse(ctx.Principal?.FindFirstValue("imp"), out var impersonatorId))
-            reason = await ImpersonatorRejectionAsync(db, cache, impersonatorId, logger, ctx.HttpContext.RequestAborted);
+            reason = await ImpersonatorRejectionAsync(db, cache, impersonatorId, uid, logger, ctx.HttpContext.RequestAborted);
         if (reason is null) return;
 
         logger.LogWarning("JwtAuth: Token von User {UserId} abgelehnt ({Reason}) auf {Path}",

@@ -5,7 +5,7 @@ namespace RookHub.Api.Services.Accounts.Erasure;
 /// <summary>Kontolöschung, Bereich E-Books: Lesestand, eigene Kalkulationen und Meldungen; die Bücher bleiben besitzerlos.</summary>
 internal static class EbookDataEraser
 {
-    /// <summary>Lesestand und Diagramm-Meldungen löschen, Stellungskorrekturen anonymisieren; Besitz der Bücher lösen.</summary>
+    /// <summary>Lesestand und Diagramm-Meldungen löschen, Stellungskorrekturen anonymisieren, Lösungskorrekturen behalten; Besitz der Bücher lösen.</summary>
     internal static async Task ReadingAsync(UserErasureContext ctx)
     {
         var (db, userId) = (ctx.Db, ctx.UserId);
@@ -22,7 +22,7 @@ internal static class EbookDataEraser
             if (c.UserId == userId) c.UserId = null;
             if (c.ReviewedByUserId == userId) c.ReviewedByUserId = null;
         }
-        db.EbookSolutionCorrections.RemoveRange(await db.EbookSolutionCorrections.Where(c => c.UserId == userId).ToListAsync());
+        // Ebenso die Lösungskorrekturen (EbookSolutionCorrections): sie bleiben stehen, die Zeile trägt nur die Konto-Id.
         foreach (var ebook in await db.Ebooks.Where(b => b.OwnerUserId == userId).ToListAsync())
             ebook.OwnerUserId = null;
     }

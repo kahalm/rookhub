@@ -262,12 +262,13 @@ public class TournamentDirectoryService
         }
         sweep.LastAttemptedAt = DateTime.UtcNow;
 
-        List<DirectorySearchRows.CrawlerDirectoryRow> rows;
+        DirectorySearchWindows.Result found;
         try
         {
-            var path = $"/api/tournament-search?fed={Uri.EscapeDataString(federation)}" +
-                       $"&from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&maxRows={MaxRows}";
-            rows = DirectorySearchRows.ParseRows(await FetchAsync(path, ct));
+            // Laeuft die Liste in das Zeilenlimit, wird das Fenster geteilt (Indien, Russland).
+            found = await DirectorySearchWindows.FetchAsync((windowFrom, windowTo) => FetchAsync(
+                $"/api/tournament-search?fed={Uri.EscapeDataString(federation)}" +
+                $"&from={windowFrom:yyyy-MM-dd}&to={windowTo:yyyy-MM-dd}&maxRows={MaxRows}", ct), from, to, MaxRows);
         }
         // Ein HttpClient-TIMEOUT kommt als TaskCanceledException — also als
         // OperationCanceledException, obwohl der Aufrufer gar nichts abgebrochen hat. Ein Filter
@@ -295,13 +296,20 @@ public class TournamentDirectoryService
             return (new DirectorySweepResult(federation, 0, 0, 0, 0, 0, ex.Message), [], false);
         }
 
+        var rows = found.Rows;
+        if (found.Fetches > 1)
+        {
+            _log.LogInformation("Verzeichnis-Sweep {Federation}: Trefferliste in {Fetches} Abrufen geholt, {Rows} Zeilen",
+                federation, found.Fetches, rows.Count);
+        }
+
         var artMap = await DirectoryArtPasses.FetchMapAsync(FetchAsync, _log, federation, from, to, MaxRows, ct, RetryPause);
 
         var (existing, byId) = await _merge.LoadKnownAsync(federation, from, rows, ct);
 
         var now = DateTime.UtcNow;
         var (added, changed, updated) = await _merge.ApplyRowsAsync(rows, byId, now, artMap, ct);
-        var removed = MarkVanished(federation, rows, existing, now);
+        var removed = MarkVanished(federation, rows, existing, now, found.Truncated);
 
         sweep.LastSweptAt = now;
         sweep.LastRowCount = rows.Count;
@@ -326,16 +334,17 @@ public class TournamentDirectoryService
     /// als abgesagt markieren. Gibt die abgesagten Eintraege zurueck.
     /// </summary>
     private List<TournamentDirectoryEntry> MarkVanished(string federation,
-        List<DirectorySearchRows.CrawlerDirectoryRow> rows, List<TournamentDirectoryEntry> existing, DateTime now)
+        List<DirectorySearchRows.CrawlerDirectoryRow> rows, List<TournamentDirectoryEntry> existing, DateTime now,
+        bool truncated)
     {
         // Nicht mehr geliefert: erst zaehlen, dann (ab MissedSweepsUntilRemoved) als abgesagt melden.
         //
         // ABER NUR bei einer VOLLSTAENDIGEN Trefferliste. chess-results kappt bei MaxRows Zeilen,
-        // und ueber 18 Monate liegen grosse Foederationen darueber. Der Schwanz der Liste fehlt
+        // und ueber 18 Monate liegen grosse Foederationen darueber. Das Fenster wird dann geteilt
+        // (DirectorySearchWindows); `truncated` heisst, dass auch das nicht gereicht hat. Der Schwanz der Liste fehlt
         // dann JEDE Nacht an derselben Stelle — die Karenz von zwei Laeufen faengt einen
         // einzelnen Ausfall ab, nicht eine systematische Luecke. Ohne diese Bremse meldet der
         // zweite Lauf reihenweise Absagen fuer Turniere, die stattfinden.
-        var truncated = rows.Count >= MaxRows;
         if (truncated)
         {
             _log.LogWarning(

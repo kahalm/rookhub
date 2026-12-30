@@ -14,7 +14,8 @@ namespace RookHub.Api.Services.Club;
 ///
 /// <list type="bullet">
 /// <item>Die Engine heißt per Konfiguration (<c>ClubSecondEngine:EngineName</c>, z. B. „RookHub Spark Lc0") — nicht per Kennung,
-/// die wechselt beim Neuanmelden. Besitzer = das Konto, unter dem genau EINE Registrierung so heißt.</item>
+/// die wechselt beim Neuanmelden. Besitzer = das Admin-Konto, unter dem genau EINE Registrierung so heißt
+/// (<see cref="EngineOwnerResolver.HouseByNameAsync"/>).</item>
 /// <item>Die Analyse ist <see cref="GameAnalysisOrigin.Club"/> MIT <c>EngineId</c> und Knotenziel — daran erkennt jeder Leser,
 /// dass sie die ZWEITE ist (Leser fragen <c>EngineId == null</c> für die Stockfish-Analyse); die Stockfish-Analyse bleibt die der Partie.</item>
 /// <item>Neueste Vereinspartien zuerst (neu Hochgeladenes wartet nicht hinter dem Altbestand), höchstens
@@ -48,14 +49,7 @@ public sealed class ClubSecondEngineScheduler(IServiceScopeFactory scopes, IConf
     internal async Task<int?> TickOnceAsync(AppDbContext db, GameAnalysisService analyses, CancellationToken ct)
     {
         if (_engineName is null) return null;
-        var regs = await db.ExternalEngineRegistrations.AsNoTracking()
-            .Where(r => r.Name == _engineName).Select(r => new { r.Id, r.UserId }).ToListAsync(ct);
-        if (regs.Count != 1)
-        {
-            if (regs.Count > 1) logger.LogWarning("Zweite Engine für Vereinspartien: {Count} Registrierungen heißen {Engine}", regs.Count, _engineName);
-            return null;
-        }
-        var reg = regs[0];
+        if (await EngineOwnerResolver.HouseByNameAsync(db, _engineName, ct, logger) is not { } reg) return null;
         var name = _engineName;
 
         // „Diese Engine" = gleicher NAME (R4-001, E6): nach dem Aufräumen und Neuanmelden hat die Registrierung eine neue

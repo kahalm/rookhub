@@ -11,14 +11,15 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { EbookPositionDialogComponent, EbookPositionDialogData } from './ebook-position-dialog.component';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Subject, debounceTime, distinctUntilChanged, takeUntil } from 'rxjs';
+import { Subject, debounce, distinctUntilChanged, race, takeUntil, timer } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
 import { layoutViewport, uiZoomFactor } from '../../core/ui-scale';
 import { AuthService } from '../../core/auth.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
-import { EBOOK_READ_LANG_KEY, READER_TOKEN_MIN_MS, Ebook, EbookDiagram, EbookFile, EbookService, EpubMissedSpot, READABLE_FORMATS, coarseCfi, ebookAuthorNames, ebookDisplayTitle, formatBytes } from './ebook.service';
+import { EBOOK_READ_LANG_KEY, READER_TOKEN_MIN_MS, Ebook, EbookDiagram, EbookFile, EbookService, EpubMissedSpot, READABLE_FORMATS, coarseCfi, ebookAuthorNames, ebookDisplayTitle } from './ebook.service';
+import { formatBytes } from '../../shared/format/bytes';
 import { PdfViewerComponent, PdfZone } from './pdf-viewer.component';
 import { EpubDiagramImage, EpubLayout, EpubLocation, EpubTocEntry, EpubViewerComponent } from './epub-viewer.component';
 import { readRaw, localStore, writeRaw } from '../../core/local-json-store';
@@ -144,6 +145,16 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   readonly eink = inject(EinkService).enabled;
   private progress$ = new Subject<number>();
   private destroy$ = new Subject<void>();
+  /** Seite wird verlassen oder verdeckt: den wartenden Lesestand sofort speichern. */
+  private readonly saveNow$ = new Subject<void>();
+
+  @HostListener('window:pagehide')
+  onPageLeave(): void { this.saveNow$.next(); }
+
+  @HostListener('document:visibilitychange')
+  onPageHidden(): void {
+    if (document.visibilityState === 'hidden') this.saveNow$.next();
+  }
 
   /**
    * Body-Klasse des Lesers: blendet die App-Fußzeile aus (styles.scss), damit die Seite genau fensterhoch ist und nur
@@ -153,8 +164,8 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
 
   ngOnInit(): void {
     document.body.classList.add(EbookReaderComponent.BODY_CLASS);
-    this.progress$.pipe(debounceTime(1500), distinctUntilChanged(), takeUntil(this.destroy$)).subscribe(p => this.saveProgress(p));
-    this.epubSave$.pipe(debounceTime(1500), takeUntil(this.destroy$)).subscribe(l => this.saveEpubProgress(l));
+    this.progress$.pipe(debounce(() => race(timer(1500), this.saveNow$)), distinctUntilChanged(), takeUntil(this.destroy$)).subscribe(p => this.saveProgress(p));
+    this.epubSave$.pipe(debounce(() => race(timer(1500), this.saveNow$)), takeUntil(this.destroy$)).subscribe(l => this.saveEpubProgress(l));
     this.load();
   }
 
@@ -176,6 +187,9 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
     if (this.gameLinksTimer) clearTimeout(this.gameLinksTimer);
     document.body.classList.remove(EbookReaderComponent.BODY_CLASS);
     document.body.classList.remove(NAV_DOCKED_CLASS);
+    // Abschließen, nicht abbrechen: ein noch wartender Lesestand geht dabei hinaus.
+    this.progress$.complete();
+    this.epubSave$.complete();
     this.destroy$.next();
     this.destroy$.complete();
   }

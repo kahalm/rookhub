@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideTranslateService } from '@ngx-translate/core';
 import { HttpTestingController, TestRequest, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -491,4 +491,95 @@ describe('EndlessStorageService auf Zeit (1.049.0)', () => {
     expect(svc.loadConfig({ startElo: 700, themes: '', stockfishDepth: 16 }).timeIncrementSeconds).toBe(0);
     localStorage.removeItem('rookhub_endless_config');
   });
+});
+
+describe('EndlessStorageService: entprellter Spielstand', () => {
+  let svc: EndlessStorageService;
+  let http: HttpTestingController;
+  let queue: OfflineQueueService;
+  const auth: { isLoggedIn: boolean; isImpersonating?: boolean } = { isLoggedIn: true };
+  const PUT = (r: { method: string; url: string }) => r.method === 'PUT' && r.url.endsWith('/progress');
+  const chain = (body: { activeGameState: string }) => JSON.parse(body.activeGameState).chainIndex;
+
+  beforeEach(() => {
+    auth.isImpersonating = false;
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: AuthService, useValue: auth }],
+    });
+    svc = TestBed.inject(EndlessStorageService);
+    http = TestBed.inject(HttpTestingController);
+    queue = TestBed.inject(OfflineQueueService);
+    queue.clear();
+  });
+  afterEach(() => { http.verify(); queue.clear(); });
+
+  it('der zuletzt gesendete Stand ist der jüngste (Speichern nach 0 / 2,9 / 3,1 s)', fakeAsync(() => {
+    svc.saveProgressToServer(CONFIG, 0, { chainIndex: 1 });
+    tick(2900);
+    svc.saveProgressToServer(CONFIG, 0, { chainIndex: 2 });
+    tick(200);
+    svc.saveProgressToServer(CONFIG, 0, { chainIndex: 3 });
+    tick(10_000);
+    const sent = http.match(PUT);
+    expect(chain(sent.at(-1)!.request.body)).toBe(3);
+    sent.forEach(r => r.flush({}));
+    discardPeriodicTasks();
+  }));
+
+  it('beim Verlassen der Seite wird der wartende Stand vorgemerkt', fakeAsync(() => {
+    svc.saveProgressToServer(CONFIG, 0, { chainIndex: 1 });
+    http.expectOne(PUT).flush({});
+    tick(1000);
+    svc.saveProgressToServer(CONFIG, 0, { chainIndex: 2 });
+    window.dispatchEvent(new Event('pagehide'));
+    expect(svc.hasPendingProgress()).toBeTrue();
+    expect(chain(JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY)!)[0].body)).toBe(2);
+
+    // Kommt der Nutzer zurück, geht der Stand wie geplant hinaus und die Vormerkung fällt weg.
+    tick(3000);
+    const put = http.expectOne(PUT);
+    expect(chain(put.request.body)).toBe(2);
+    put.flush({});
+    expect(svc.hasPendingProgress()).toBeFalse();
+    window.dispatchEvent(new Event('pagehide'));
+    expect(svc.hasPendingProgress()).toBeFalse();
+    queue.ngOnDestroy();
+  }));
+
+  it('beim Verlassen der Seite wird auch ein Stand ohne Antwort vorgemerkt; seine Antwort räumt ihn weg', fakeAsync(() => {
+    svc.saveProgressToServer(CONFIG, 0, { chainIndex: 1 });
+    const put = http.expectOne(PUT);
+    tick(500);
+    window.dispatchEvent(new Event('pagehide'));
+    expect(svc.hasPendingProgress()).toBeTrue();
+    expect(chain(JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY)!)[0].body)).toBe(1);
+
+    put.flush({});
+    expect(svc.hasPendingProgress()).toBeFalse();
+    window.dispatchEvent(new Event('pagehide'));
+    expect(svc.hasPendingProgress()).toBeFalse();
+    queue.ngOnDestroy();
+  }));
+
+  it('der Stand von vor dem Abmelden wird nicht für den Gast vorgemerkt', () => {
+    svc.saveProgressToServer(CONFIG, 0, { chainIndex: 1 });
+    const put = http.expectOne(PUT);
+    auth.isLoggedIn = false;
+    window.dispatchEvent(new Event('pagehide'));
+    expect(queue.pendingCount()).toBe(0);
+    auth.isLoggedIn = true;
+    put.flush({});
+  });
+
+  it('unter Impersonation wird nichts vorgemerkt', fakeAsync(() => {
+    svc.saveProgressToServer(CONFIG, 0, { chainIndex: 1 });
+    http.expectOne(PUT).flush({});
+    svc.saveProgressToServer(CONFIG, 0, { chainIndex: 2 });
+    auth.isImpersonating = true;
+    window.dispatchEvent(new Event('pagehide'));
+    expect(queue.pendingCount()).toBe(0);
+    tick(5000);
+    http.expectNone(PUT);
+  }));
 });

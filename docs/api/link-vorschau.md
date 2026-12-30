@@ -18,7 +18,7 @@ passende info-vorschaubilder, glaub da fehlt noch einiges."
 | Shell | `Services/Og/OgIndexHtmlProvider.cs` | holt je Site die index.html des RICHTIGEN Containers (60 s Cache); LeagueHub: `Frontend:LeagueHubInternalUrl` → `http://leaguehub:8080` → `rookhub-leaguehub` → `rookhub-leaguehub-dev` |
 | Pfad → (kind, id) | `OgMetaService.ParsePath(path, site)` | LeagueHub kennt nur `/s/…`, `/partie/…`; RookHub/Turnier nur die übrigen |
 | Meta | `OgMetaService*.cs` (je Typgruppe eine Teildatei) | Titel, Beschreibung, Bild-Adresse, `og:site_name` |
-| Bild | `OgImageService.RenderCard` (`OgImageService.Cards.cs`) | Karte mit Diagramm(en) + Text; alt: `RenderBoard` (textfrei, Turnier/Kalender, Trainingskarte) |
+| Bild | `OgImageService.RenderCard` (`OgImageService.Cards.cs`) | Karte mit Diagramm(en) + Text; alt: `RenderBoard` (textfrei, Trainingskarte) |
 | Controller | `Controllers/Og/OgController.cs` | Anreichern (`Inject`, entfernt feste og-/twitter-Tags der Shell), Bild + `Cache-Control` je Typ |
 
 Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBaseUrl`; LeagueHub `App:LeagueHubBaseUrl`
@@ -47,12 +47,13 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 | `/w/{token}` | Aufgabenblatt zum Lösen (Link liefert auch Lösungen!) | keine | Raster aus ≤ 6 Mini-Diagrammen, Name, Anzahl — ohne Text/Lösung (`worksheet`) |
 | `/year/{token}` | Jahresrückblick, solange der Nutzer den Link eingeschaltet hat (1.158.0) | — | Eigene Karte im Stil der Folien (`year`, ohne Brett, 1.163.0, unten „Rückblick-Karte“); Gegnername nur, wenn er nicht abgeschaltet ist |
 | `/puzzles/{id}` | Lichess-Puzzle (auch Puzzle-Challenges verlinken hierher) | Titel „Schachpuzzle #id", Bild = Stellung VOR dem Setup-Zug aus Sicht des GEGNERS | Löser-Sicht nach dem Setup-Zug mit Zugmarke, „White/Black to move", Rating, Themen (`puzzle`) |
-| `/puzzles/book/{id}` (`?single=1`) | Buch-/Kurs-Puzzle | Buchtitel, Bild wie oben (falsch bei `startPly ≥ 0`) | Löser-Sicht (`startPly` wie `setupSolver`), Buchtitel, Buch-Rating (`book`) |
+| `/puzzles/book/{id}` bzw. `{id}-{token}` (`?single=1`) | Buch-/Kurs-Puzzle; Aufgaben aus eigenen Partien nur mit gültigem Token, dann ohne Buchtitel (sonst keine Tags, Bild 404) | Buchtitel, Bild wie oben (falsch bei `startPly ≥ 0`) | Löser-Sicht (`startPly` wie `setupSolver`), Buchtitel, Buch-Rating (`book`) |
 | `/puzzles/daily/{yyyyMMdd\|today}` | Tagespuzzle | Bild unter `daily/today.png` eine Woche „immutable" → am nächsten Tag falsch | Adresse trägt das Datum; `today` 1 h (`daily`) |
 | `/puzzles/endless`, `/puzzles` | wechselnde Puzzles | keine | keine (keine feste Stellung) |
 | `/weekly/{id}` | Wochenpost (öffentlich lesbar) | keine | Karte: erstes Puzzle (Löser-Sicht), Titel, Anzahl, Datum; nur veröffentlichte (`weekly`) |
 | `/analysis?fen=…&orientation=black` | Analysebrett mit Stellung (⋮ → „Stellung teilen") | keine | Diagramm + Zugrecht (`position`, Kennung `w-`/`b-` + FEN base64url) |
 | `/maxims` | Merksätze | keine | keine (offen: allgemeine Karte) |
+| `/endgames`, `/endgames/{thema}`, `/endgames/duel/{endspiel}` | Endspieltrainer (zufällige Stellung) | keine | keine (offen: allgemeine Karte) |
 | `/ebooks`, `/ebooks/{id}` | Bibliothek (Datei nur mit Freigabe/Ausweis) | keine | keine (offen: Titelbild öffentlicher Bücher) |
 | `/{slug}`, `/{slug}/{kapitel}` | öffentlicher Kurs (Kurz-URL) | keine | seit 2026-11-22 Karte „Chess course“/„Course chapter“: erste Aufgabe in Löser-Sicht, Name, Kapitel, Anzahl Stellungen (`course`, Kennung `{slug}` bzw. `{slug}~{kapitel base64url}`). Nur `IsPublic` + `PublicSlug`; die Weiche schickt nur Vorschau-Abrufer (siehe „Kurs-Kurz-URLs“) |
 | `/guess/{id}` | Punktepartie | keine | keine (offen) |
@@ -62,10 +63,10 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 
 | Route | vorher | nachher |
 |---|---|---|
-| `/t/{id}` | Name, Bild = Grundstellung textfrei | unverändert; feste og-Tags der Shell werden jetzt entfernt (vorher standen sie VOR den eingefügten) |
-| `/tournaments/calendar/{id}` | Eckdaten, Grundstellung | unverändert (dito) |
+| `/t/{id}` | Name, Bild = Grundstellung textfrei | seit 1.226.0 Turnierkarte (`tournament`): Name, Termin, Ort, Bedenkzeit, bei Bedarf „Nicht mehr ausgeschrieben“ (unten „Turnierkarte“); dieselben Angaben als Beschreibung |
+| `/tournaments/calendar/{id}` | Eckdaten, Grundstellung | seit 1.226.0 dieselbe Turnierkarte (`calendar`); Beschreibung weiter mit Runden, Teilnehmern, Veranstalter |
 | `/live/{token}` (geteilte, lebende Ansicht, 1.029.0) | keine | `liveview`: dieselbe Karte wie die lange Adresse, gebaut aus dem AKTUELLEN Stand der Ansicht (`SharedLiveViews`, `OgMetaService.LongPath`), ohne „zuletzt gesehen“ nachzuführen; unbekannte Kennung → keine Vorschau. Nur Turnierseite; Weiche `^/live/[A-Za-z0-9]+$` |
-| `/tournaments/{id}/live?round=&team=&player=` | keine (allgemeine Karte „Turniere“) | seit 1.024.0 (`live`): Titel „Live: Heim – Gast · Übertragung, Runde n“ (mit `team`), „Live: Spieler · …“ (mit `player`), sonst „Live-Bretter · Übertragung, Runde n“; Beschreibung deutsch: Stand, Zahl der übertragenen Bretter, Begegnungen, „Runde läuft gerade“/„beendet“/„Beginn …“ (Wiener Zeit). Ohne `round` die laufende Runde. Bild = Turnier-Motiv wie `/t/` (eine Live-Stellung wäre im Messenger gleich veraltet). Gelesen nur verknüpfte Turniere (`TournamentLiveService.GetLinkedStatusAsync`, KEINE Lichess-Suche) und Partien nur, wenn der Server sie gerade im Speicher hat (`BroadcastLiveHub.Peek`: offener Feed oder gemerkte Endstellungen) — ein Vorschau-Abrufer öffnet nie einen Strom. Seit 1.025.0 nennt der Titel hinzugefügte Bretter („… + 3 weitere Bretter“ aus `add=`/`ext=`, nur gezählt, ohne Lichess-Abruf). Nur auf der Turnierseite (`X-Og-Site: turnier`); Weiche `^/tournaments/[A-Za-z0-9]+/live$` |
+| `/tournaments/{id}/live?round=&team=&player=` | keine (allgemeine Karte „Turniere“) | seit 1.024.0 (`live`): Titel „Live: Heim – Gast · Übertragung, Runde n“ (mit `team`), „Live: Spieler · …“ (mit `player`), sonst „Live-Bretter · Übertragung, Runde n“; Beschreibung deutsch: Stand, Zahl der übertragenen Bretter, Begegnungen, „Runde läuft gerade“/„beendet“/„Beginn …“ (Wiener Zeit). Ohne `round` die laufende Runde. Bild = Turnierkarte wie `/t/` (eine Live-Stellung wäre im Messenger gleich veraltet). Gelesen nur verknüpfte Turniere (`TournamentLiveService.GetLinkedStatusAsync`, KEINE Lichess-Suche) und Partien nur, wenn der Server sie gerade im Speicher hat (`BroadcastLiveHub.Peek`: offener Feed oder gemerkte Endstellungen) — ein Vorschau-Abrufer öffnet nie einen Strom. Seit 1.025.0 nennt der Titel hinzugefügte Bretter („… + 3 weitere Bretter“ aus `add=`/`ext=`, nur gezählt, ohne Lichess-Abruf). Nur auf der Turnierseite (`X-Og-Site: turnier`); Weiche `^/tournaments/[A-Za-z0-9]+/live$` |
 
 ### LeagueHub (vorher: `X-Og-Site: none` → keinerlei Vorschau)
 
@@ -77,6 +78,18 @@ Basis-URL für `og:url`/`og:image`: `App:BaseUrl`; Turnierseite `App:TurnierBase
 | `/verein/uebersicht` | angemeldet, kein öffentlicher Link | keine |
 
 KidHub (`/stars/{n}/unlock` u. a.) und ClubHub (alles angemeldet) teilen nichts Öffentliches mit Inhalt — bleiben `none`.
+
+**Feste og-Tags in der Shell**: LeagueHub und ClubHub tragen in ihrer `index.html` Name, einen Satz und seit 1.220.2
+ein eigenes Bild (`public-leaguehub/og-image.png`, `public-clubhub/og-image.png`, 1200×630). Das gilt überall dort, wo die
+API keine eigene Vorschau baut. ClubHub nennt nur Name und einen neutralen Satz, auch im Bild: dort liegen Daten von
+Kindern. Vorlagen `design/og-leaguehub.html` und `design/og-clubhub.html`, neu erzeugen mit
+`node tools/ui-sweep/og-hubs.mjs`. Test: `OgHubShellTests`.
+
+**Vollständige Bildadresse**: In allen fünf `index.html` steht `og:image` relativ (`/og-image.png`), weil dieselbe Datei auf Dev und Prod
+liegt. Open Graph verlangt eine vollständige Adresse; der nginx setzt sie beim Ausliefern ein (`map $rookhub_og_shell_image` +
+`sub_filter`), auch in Seiten, die der Renderer unverändert durchreicht. Nur für Vorschau-Abrufer (`$rookhub_og_bot`), denn der Service
+Worker prüft die `index.html` gegen ihren Hash, und nur für die eigenen Hosts, denn der Host-Kopf kommt vom Client. Auf anderen Hosts
+bleibt die Adresse relativ; eine neue Domain gehört in die `map`. Tests: `DeploymentConfigTests.Nginx_MakesShellImageAbsolute…`.
 
 ## Roter Faden als Beschreibung (1.021.0)
 
@@ -137,9 +150,20 @@ und nur für Angemeldete. Der Vorschau-Abrufer bekommt vom nginx bzw. `/api/og/r
   Zähler `YearCardVersion`, und andere Werte ergeben eine andere Adresse. Einzige Seite mit `og:image:alt` (`OgPage.ImageAlt`).
   Der Neon-Springer steht klein zwischen Jahr und Wortmarke, wenn dort ≥ 190 px frei sind, sonst gar nicht; groß nur auf einer Karte ganz ohne
   Werte (1.164.0). Zeichen, die Barlow fehlen (Kyrillisch), zeichnet DejaVu.
+- **Turnierkarte** (`OgImageService.Tournaments.cs`, `OgBrand.Tournaments`, 1.226.0): ohne Brett, Farben des Vorschaubilds der
+  Turnierseite (Grund `#14213f`, Akzent `#f9a51a` als Balken links und Kicker), Wortmarke „Turniere“ mit Turm. Name 46–72 px in bis zu drei
+  Zeilen, dann „…“; darunter fest am unteren Rand Termin, Ort und Bedenkzeit (32–42 px). Eine unbekannte Angabe entfällt samt Bezeichnung,
+  auch Platzhalter wie „-“ oder „?“. Ein langer Wortlaut der Bedenkzeit steht ohne „Turnierschach ·“, damit gerade er lesbar bleibt.
+  „Nicht mehr ausgeschrieben“ als rote Marke, derselbe Wortlaut wie in der Beschreibung (Regel unter „Turnierkarte: Quelle und Crawler“).
+  Texte deutsch wie die übrigen Vorschauen der Turnierseite.
+- **Schriften** (`OgText`): DejaVu deckt Latein mit allen Akzenten, Kyrillisch, Griechisch, Armenisch, Georgisch, Hebräisch und Arabisch.
+  Skia verbindet arabische Buchstaben nicht und kennt keine Schreibrichtung; beides macht `OgText.Shape`/`Visual` (einfach gehalten, nur für
+  die Turnierkarte). Zeichen, die der Schrift fehlen (Chinesisch, manche Emojis), entfallen; bleibt vom Namen weniger als die Hälfte übrig,
+  steht „Schachturnier“. Der volle Name steht immer in `og:title`.
 - Sprache: RookHub-Karten **englisch** (wie die Trainingskarte, Wunsch 2026-10-21 „mach das default englisch": die Vorschau
-  sieht jeder, gleich welche Sprache); die neuen Titel/Beschreibungen ebenfalls. Bestehende deutsche Beschreibung der
-  Partie (`… · Partie auf RookHub nachspielen`) unverändert. LeagueHub deutsch (Seite ist deutsch).
+  sieht jeder, gleich welche Sprache); Titel und Beschreibungen ebenfalls, seit Dezember 2026 auch die
+  der Partie (`… · replay the game on RookHub`, vorher deutsch) und die Ersatznamen „White“/„Black“ der Trainingskarte. Auch die
+  Vereinspartie an einem Liga-Teilen-Link (`/s/…/club-games/{id}`) ist englisch wie `/cg/`. LeagueHub selbst deutsch (Seite ist deutsch).
 
 ## Rechte
 
@@ -154,13 +178,36 @@ umgehängt → null; anonymisierte Vereinspartie ohne Brett und Mannschaften, Na
 keine Tags, Bild 404. Puzzles zeigen nie die Lösung; Aufgabenblätter nur die Stellungen (Überschrift, Begleittext und Lösung
 liefert der Link mit, sie kommen trotzdem nicht aufs Bild).
 
+## Turnierkarte: Quelle und Crawler (1.226.0)
+
+`OgMetaService.Tournaments.cs`. Zuerst das eigene Turnierverzeichnis (`TournamentDirectoryEntries`), das genügt fast immer. Den Crawler fragt
+die Vorschau nur, wenn `/t/{id}` dort fehlt oder der Name auf 50 Zeichen gekappt ist, und nur mit `GET /api/tournaments/{id}`: das liest
+dessen Datenbank und stößt **nie** einen Abruf bei chess-results an. Ein Treffer gilt 10 Minuten für Seite und Bild (`CrawledFactsTtl`), ein
+„kenne ich nicht“ oder ein Fehler nur 30 s (`CrawlerMissTtl`): sonst hieße ein eben geholtes und gleich geteiltes Turnier „Schachturnier“.
+Frist 5 s. Wer die Vorschau in Schleife aufruft, erreicht den Crawler also höchstens alle 30 s je Turnier.
+Kurze Kennungen (unter 6 Zeichen) sind Zeilennummern des Crawlers und werden nicht direkt im Verzeichnis gesucht; dessen chess-results-Nummer
+führt danach zum Eintrag. Ein unbekanntes Turnier bekommt unter `/t/` die allgemeine Karte „Schachturnier“, unter
+`/tournaments/calendar/` keine Vorschau.
+
+**„Nicht mehr ausgeschrieben“** (`CurrentEntryAsync`, gilt für Marke und Beschreibung): `RemovedAt` allein genügt nicht. Es steht auch an
+Einträgen, die in einem anderen aufgingen, weil dasselbe Turnier jetzt unter einer zweiten Kennung geführt wird. Deshalb:
+1. Gibt es genau einen aktiven Eintrag mit gleichem Namen, Starttag und Verband (Ort und Tempo ohne Widerspruch), zeigt die Vorschau dessen
+   Angaben ohne Marke. Bei mehreren (Gruppen) bleiben die eigenen Angaben, ebenfalls ohne Marke.
+2. Trägt der Eintrag keinen Herkunftsvermerk mehr, ging er in einem Eintrag mit anderem Namen auf (der Vermerk wandert mit): keine Marke.
+   Prod am 27.12.2026: 676 von 2 206 zurückgezogenen Einträgen.
+3. Sonst steht die Marke da. „Abgesagt“ wäre zu viel gesagt: bekannt ist nur, dass keine Quelle das Turnier mehr führt.
+Die Detailseite selbst schreibt bei `RemovedAt` weiterhin „Abgesagt“, auch bei zusammengeführten Einträgen (`Cancelled` im DTO).
+
+Adresse `?c=<CardVersion>&v=<Kennung des Inhalts>` (`OgCard.Fingerprint`): ändern sich Name, Termin, Ort, Bedenkzeit oder die Marke, ändert
+sich die Adresse, sonst zeigten Messenger das alte Bild. Die Live-Bretter benutzen dieselbe Adresse.
+
 ## Caching
 
 | Bild | `Cache-Control` | Grund |
 |---|---|---|
 | Partie, markierte Stellung, Puzzle, Buch-Puzzle, Tagespuzzle mit Datum, Stellung | `public, max-age=604800, immutable` | Inhalt fest je Adresse; neue Kurve → `?v=`, neue Gestaltung → `?c=` (`OgMetaService.CardVersion`) |
 | Repertoire-Linie, Ligapartie, Vereinspartie `/cg/` (Partie- und Trainingskarte), anonyme Zusammenfassung `/ga/`, öffentlicher Kurs, Wochenpost, Tagespuzzle `today` | `public, max-age=3600` | Link läuft ab/wird widerrufen bzw. Inhalt wechselt |
-| Rekonstruktion, Aufgabenblatt, Liga-Begegnung, Vereinspartie über den Liga-Link, Trainerstunde `/tl/`, Jahresrückblick `/year/` | `public, max-age=600` | bearbeitbar/neu gerechnet, widerrufbar |
+| Rekonstruktion, Aufgabenblatt, Liga-Begegnung, Vereinspartie über den Liga-Link, Trainerstunde `/tl/`, Jahresrückblick `/year/`, Turnierkarte `/t/` und `/tournaments/calendar/` | `public, max-age=600` | bearbeitbar/neu gerechnet, widerrufbar |
 | Meisterpartie | `public, max-age=604800, immutable` | veröffentlichte Partie, fest je Kennung |
 
 Die angereicherte `index.html` selbst: `no-cache, must-revalidate` aus der nginx-map (Pfade `r|w|s|partie`, seit 2026-11-22 `cg`, `tl`, `ga`, `explorer` und `/__og_course` dort ergänzt).
@@ -179,7 +226,7 @@ Die angereicherte `index.html` selbst: `no-cache, must-revalidate` aus der nginx
 `tests/RookHub.Api.Tests/Og/`: `OgTests` (Bestand), `OgCardTests` (Rendering 1200×630, leere/kaputte Daten, Partie/Stellung
 nach ply, Linie/Rekonstruktion inkl. abgelaufen/unbekannt, Cache-Header), `OgPuzzleCardTests` (Löser-Sicht, Themen,
 `/analysis?fen=`, Wochenpost nur veröffentlicht), `OgWorksheetCardTests` (Raster, kein Text/Lösung, Widerruf),
-`OgYearCardTests` (Rückblick-Karte: Inhalt, Weglassen, Rand, Adresse folgt den Werten, Farben = Folien), `OgRedThreadTests` (roter Faden als Beschreibung), `OgClubGameTests` (`/cg/` Partie/Training, Anonymisierung: kein Klarname/FIDE/Event, Widerruf), `OgShareLinkTests` (`/tl/` + drill gültig/abgelaufen/widerrufen,
+`OgTournamentCardTests` (Turnierkarte: nur bekannte Angaben, Adresse folgt ihnen, Crawler nur lesend und gemerkt, alle Schriften), `OgYearCardTests` (Rückblick-Karte: Inhalt, Weglassen, Rand, Adresse folgt den Werten, Farben = Folien), `OgRedThreadTests` (roter Faden als Beschreibung), `OgClubGameTests` (`/cg/` Partie/Training, Anonymisierung: kein Klarname/FIDE/Event, Widerruf), `OgShareLinkTests` (`/tl/` + drill gültig/abgelaufen/widerrufen,
 `/s/…/club-games/{id}` anonymisiert/abgelaufen/fremde Partie, `/ga/` ohne Namen + Widerruf, Meisterpartie, Kurs nur mit Markierung + nicht öffentlich), `OgLiveBoardsTests` (Live-Bretter: Titel je team/player/ohne, Stand nur aus dem Speicher, keine Suche/kein Strom, Escaping), `OgLeagueCardTests` (Pfade je Site, Begegnung offen/gespielt/leer, anonymisierte Partie, abgelaufene Links, Basis-URL,
 Escaping, Entfernen der Shell-Tags). nginx-Map und -Location: `DeploymentConfigTests.OgPreview_*` (Kurs-Weiche: `OgPreview_CourseSlugs_OnlyForPreviewBotsOnRookHub`).
 Bilder ansehen: `OG_DUMP_DIR=/tmp/og dotnet test --filter "FullyQualifiedName~Og"` schreibt einige PNGs.

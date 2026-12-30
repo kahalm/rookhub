@@ -1,10 +1,14 @@
 using System.ComponentModel.DataAnnotations;
+using System.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
+using RookHub.Api.Exceptions;
 using RookHub.Api.DTOs;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Accounts.Erasure;
 using RookHub.Api.Services.Courses;
+using RookHub.Api.Services.Engines.AnalysisRooms;
 using RookHub.Api.Services.Tournaments;
 using RookHub.Api.Services.Social;
 using RookHub.Api.DTOs.Accounts;
@@ -19,12 +23,18 @@ public class ProfileService
     private readonly BookAdminService _bookAdmin;
     private readonly IEmailSender _email;
     private readonly DiscordLinkService _discordLink;
+    private readonly IMemoryCache? _cache;
+    private readonly IConfiguration? _config;
+    private readonly AnalysisRoomHub _rooms;
 
     // bookAdmin verpflichtend (siehe CourseService): sonst baut der Dienst an der DI vorbei.
     // email: Hinweis an die BISHERIGE Adresse, wenn der Reset-Anker wechselt.
     // discordLink: vermerkt eine frei gewordene Discord-ID samt bisherigem Konto (A1-011, Tabelle DiscordLinkReleases).
+    // rooms: offene Analyseräume (Singleton) — die Kontolöschung hält sie an, solange sie Namen daraus entfernt.
+    // cache: Bremse der Passwortabfragen je Konto (AuthService.VerifyOwnPasswordAsync) und Auth-Zustand der Tokens (AuthUserValidation); config: eingetragenes Haus-Konto.
     public ProfileService(AppDbContext db, IBackgroundTaskQueue taskQueue, ILogger<ProfileService> logger, BookAdminService bookAdmin,
-        IEmailSender email, DiscordLinkService discordLink)
+        IEmailSender email, DiscordLinkService discordLink, IMemoryCache? cache = null, IConfiguration? config = null,
+        AnalysisRoomHub? rooms = null)
     {
         _db = db;
         _taskQueue = taskQueue;
@@ -32,6 +42,9 @@ public class ProfileService
         _bookAdmin = bookAdmin;
         _email = email;
         _discordLink = discordLink;
+        _cache = cache;
+        _config = config;
+        _rooms = rooms ?? new AnalysisRoomHub();
     }
 
     public async Task<ProfileDto> GetProfileAsync(int userId)
@@ -99,7 +112,7 @@ public class ProfileService
             {
                 if (string.IsNullOrEmpty(dto.CurrentPassword))
                     throw new UnauthorizedAccessException("Current password is required to change the email address.");
-                if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
+                if (!await AuthService.VerifyOwnPasswordAsync(_cache, user, dto.CurrentPassword))
                     throw new UnauthorizedAccessException("Current password is incorrect.");
             }
 
@@ -132,6 +145,14 @@ public class ProfileService
         if (dto.SummaryLanguage != null)
             profile.SummaryLanguage = dto.SummaryLanguage.Trim().Length == 0 ? null
                 : SummaryLanguages.Normalize(dto.SummaryLanguage) ?? throw new ArgumentException("Unsupported summary language.");
+        if (dto.MoveNotation != null)
+            profile.MoveNotation = dto.MoveNotation.Trim().ToLowerInvariant() switch
+            {
+                "" or "language" => null,
+                "figurine" => "figurine",
+                "english" => "english",
+                _ => throw new ArgumentException("Unsupported move notation."),
+            };
         // Spielweise / Kurs-Sprache: je Schlüssel zusammenführen statt ersetzen (wirft ArgumentException → 400).
         var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
         if (dto.SolveModes != null)
@@ -340,6 +361,7 @@ public class ProfileService
     /// </summary>
     /// <exception cref="KeyNotFoundException">User existiert nicht.</exception>
     /// <exception cref="UnauthorizedAccessException">Passwort falsch.</exception>
+    /// <exception cref="ConflictException">Das Konto ist als Haus-Konto eingetragen.</exception>
     public async Task DeleteAccountAsync(int userId, string password)
     {
         var user = await _db.AppUsers
@@ -350,10 +372,24 @@ public class ProfileService
         if (user.DeletedAt != null)
             return; // bereits gelöscht -> idempotent
 
-        if (string.IsNullOrEmpty(password) || !BCrypt.Net.BCrypt.Verify(password, user.PasswordHash))
+        if (!await AuthService.VerifyOwnPasswordAsync(_cache, user, password))
             throw new UnauthorizedAccessException("Password is incorrect.");
 
+        await EnsureNotHouseAccountAsync(userId);
         await EraseAsync(user);
+    }
+
+    /// <summary>
+    /// Das Haus-Konto (Freigabe der Haus-Engine oder <c>MasterAnalysis:OwnerUserId</c>/<c>TacticHarvest:OwnerUserId</c>) lässt sich
+    /// nicht löschen, solange es eingetragen ist: an ihm hängen die gemeinsamen Hintergrundanalysen.
+    /// </summary>
+    /// <exception cref="ConflictException"><see cref="ApiErrorCodes.HouseAccountDelete"/>.</exception>
+    private async Task EnsureNotHouseAccountAsync(int userId)
+    {
+        if (_config?.GetValue<int?>("MasterAnalysis:OwnerUserId") == userId || _config?.GetValue<int?>("TacticHarvest:OwnerUserId") == userId
+            || await Engines.EngineOwnerResolver.IsHouseEngineSharedAsync(_db, userId, CancellationToken.None))
+            throw new ConflictException("This account runs the shared background analyses. Choose another house account first, then delete it.")
+                { Code = ApiErrorCodes.HouseAccountDelete };
     }
 
     /// <summary>
@@ -374,15 +410,83 @@ public class ProfileService
         if (user.DeletedAt != null)
             return; // bereits gelöscht -> idempotent
 
+        await EnsureNotHouseAccountAsync(userId);
         await EraseAsync(user);
     }
 
-    /// <summary>Der eigentliche Löschkern (Aufrufer haben Existenz, Idempotenz und ggf. das Passwort geprüft).</summary>
+    /// <summary>Der eigentliche Löschkern (Aufrufer haben Existenz, Idempotenz und ggf. das Passwort geprüft): das Konto und
+    /// die Gastprofile, die es übernommen hat — in EINER Transaktion, ein Fehler lässt alles, wie es war.</summary>
     private async Task EraseAsync(AppUser user)
     {
-        // Die Löschpflicht je Bereich in fester Reihenfolge, dann die Anonymisierung (Zerlegung Z15).
-        await new UserDataEraser(_db, _bookAdmin, _discordLink).EraseAsync(user);
-        _logger.LogInformation("AccountDeleted: user {UserId} anonymized (stats retained).", user.Id);
+        var userId = user.Id;
+        List<int> erased;
+        // VOR der Transaktion: eine Raum-Operation hält erst die Schleuse und schreibt dann — andersherum warteten beide aufeinander.
+        using var rooms = await AnalysisRoomErasure.HoldAsync(_db, _rooms, await FamilyAsync(userId));
+        if (_db.Database.IsRelational())
+        {
+            try
+            {
+                erased = await _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+                {
+                    // Ein Wiederholungslauf beginnt von vorn: nichts aus dem gescheiterten Versuch mitnehmen.
+                    _db.ChangeTracker.Clear();
+                    // READ COMMITTED: die Löschung liest über viele Bereiche und schreibt erst am Ende. Unter REPEATABLE READ wiese
+                    // MariaDB (innodb_snapshot_isolation) jede Zeile ab, die inzwischen jemand geändert hat — ein laufender
+                    // Analyse-Auftrag schreibt alle paar Sekunden.
+                    await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+                    var done = await EraseWithGuestsAsync(userId, rooms);
+                    await tx.CommitAsync();
+                    return done;
+                });
+            }
+            catch
+            {
+                _db.ChangeTracker.Clear();   // ein späterer Save derselben Anfrage darf nichts Halbes nachreichen
+                throw;
+            }
+        }
+        else erased = await EraseWithGuestsAsync(userId, rooms);
+        // Schon ausgegebene Tokens gelten sofort nicht mehr: ein zweites Gerät schriebe dem gelöschten Konto sonst noch bis zu 60 s Daten.
+        if (_cache is not null) foreach (var id in erased) AuthUserValidation.Invalidate(_cache, id);
+        try { await rooms.FinishAsync(_db, erased); }
+        catch (Exception ex)
+        {
+            // Das Konto ist gelöscht, und die angehaltenen Räume sind gespeichert wie im Speicher bereinigt. Offen ist höchstens ein
+            // Raum, der erst während der Löschung dazukam; wer einen neuen Vollstand bräuchte, verbindet neu.
+            _logger.LogWarning(ex, "AccountDeleted: analysis rooms not fully refreshed for user {UserId}", userId);
+        }
+        foreach (var id in erased)
+            _logger.LogInformation("AccountDeleted: user {UserId} anonymized (stats retained).", id);
+    }
+
+    /// <summary>Erst die übernommenen Gastprofile (<see cref="AppUser.GuestMergedIntoUserId"/>, auch über mehrere Stufen), dann
+    /// das Konto. Die Übernahme lässt am Gast Kopien liegen — auch sie gehören der Person.</summary>
+    private async Task<List<int>> EraseWithGuestsAsync(int userId, AnalysisRoomErasure rooms)
+    {
+        var erased = new List<int>();
+        foreach (var id in await FamilyAsync(userId))
+        {
+            var user = await _db.AppUsers.Include(u => u.Profile).FirstAsync(u => u.Id == id);
+            if (user.DeletedAt != null) continue;
+            // Die Löschpflicht je Bereich in fester Reihenfolge, dann die Anonymisierung (Zerlegung Z15).
+            await new UserDataEraser(_db, _bookAdmin, _discordLink, rooms).EraseAsync(user);
+            erased.Add(id);
+        }
+        return erased;
+    }
+
+    /// <summary>Das Konto und die Gastprofile, die es übernommen hat — Gäste zuerst.</summary>
+    private async Task<List<int>> FamilyAsync(int userId)
+    {
+        var ids = new List<int> { userId };
+        for (var level = ids; level.Count > 0;)
+        {
+            level = await _db.AppUsers.Where(u => u.GuestMergedIntoUserId != null && level.Contains(u.GuestMergedIntoUserId.Value)
+                && !ids.Contains(u.Id)).Select(u => u.Id).ToListAsync();
+            ids.AddRange(level);
+        }
+        ids.Reverse();
+        return ids;
     }
 
     private static ProfileDto MapToDto(AppUser user) => new()
@@ -405,6 +509,7 @@ public class ProfileService
         PuzzleDifficulty = user.Profile?.PuzzleDifficulty,
         BookStockfishDepth = user.Profile?.BookStockfishDepth,
         SummaryLanguage = user.Profile?.SummaryLanguage,
+        MoveNotation = user.Profile?.MoveNotation,
         SolveModes = ProfileChoiceMaps.Read<SolveModeEntryDto>(user.Profile?.SolveModesJson),
         CourseLanguages = ProfileChoiceMaps.Read<CourseLanguageEntryDto>(user.Profile?.CourseLanguagesJson),
         UiPrefs = ProfileChoiceMaps.Read<UiPrefEntryDto>(user.Profile?.UiPrefsJson)

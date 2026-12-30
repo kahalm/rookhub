@@ -1,5 +1,6 @@
 using RookHub.Api.DTOs.Engines;
 using RookHub.Api.Services.Engines.AnalysisRooms;
+using RookHub.Api.Services.Games;
 
 namespace RookHub.Api.Tests.Engines.AnalysisRooms;
 
@@ -73,13 +74,56 @@ public class RoomTreeTests
     }
 
     [Fact]
-    public void FenAt_ReplaysAndCaches()
+    public void FenAt_GivesThePositionAfterThePath()
     {
-        var cache = new Dictionary<string, string>();
-        var fen = RoomChess.FenAt(RoomChess.StartFen, ["e2e4", "e7e5"], cache);
+        var fen = RoomChess.FenAt(RoomChess.StartFen, ["e2e4", "e7e5"]);
         Assert.StartsWith("rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w", fen);
-        Assert.True(cache.ContainsKey("e2e4 e7e5"));
-        Assert.Null(RoomChess.FenAt(RoomChess.StartFen, ["e2e4", "e2e4"], cache));
+        Assert.Equal(RoomChess.StartFen, RoomChess.FenAt(RoomChess.StartFen, []));
+        Assert.Null(RoomChess.FenAt(RoomChess.StartFen, ["e2e4", "e2e4"]));
+    }
+
+    /// <summary>Die schnelle Fassung liefert dieselbe FEN wie das Nachspielen mit Zugprüfung — Rochaderechte, en passant,
+    /// Umwandlung und Zähler eingeschlossen.</summary>
+    [Theory]
+    [InlineData(RoomChess.StartFen)]
+    [InlineData("r3k2r/pppppppp/8/8/8/8/PPPPPPPP/R3K2R w KQkq - 0 1")]
+    [InlineData("r3k2r/p6P/8/2pP4/8/8/p6P/R3K2R w KQkq c6 0 10")]
+    [InlineData("r3k2r/8/8/8/8/8/8/R3K2R b KQkq - 5 1")]
+    [InlineData("4k3/PPPP4/8/8/8/8/pppp4/4K3 b - - 12 40")]
+    public void FenAt_MatchesPlay_OnRandomGames(string start)
+    {
+        var random = new Random(7);
+        for (var game = 0; game < 6; game++)
+        {
+            var fen = start;
+            var path = new List<string>();
+            for (var ply = 0; ply < 80; ply++)
+            {
+                var moves = Chess.ChessBoard.LoadFromFen(fen).Moves();
+                if (moves.Length == 0) break;
+                var special = moves.Where(m => m.Parameter is not null).ToArray();
+                var move = special.Length > 0 && random.Next(2) == 0 ? special[random.Next(special.Length)] : moves[random.Next(moves.Length)];
+                var played = RoomChess.Play(fen, GamePlies.ToUci(move));
+                Assert.NotNull(played);
+                path.Add(played.Value.Uci);
+                fen = played.Value.Fen;
+                Assert.Equal(fen, RoomChess.FenAt(start, path));
+            }
+        }
+    }
+
+    /// <summary>Eine lange Linie wird nicht mit Zugerzeugung nachgespielt (die belegte bei 600 Halbzügen rund 27 MB, das
+    /// Versetzen der Figuren rund 250 KB) — am Speicher gemessen statt an der Uhr.</summary>
+    [Fact]
+    public void FenAt_LongLine_StaysCheap()
+    {
+        string[] cycle = ["g1f3", "g8f6", "f3g1", "f6g8"];
+        var path = Enumerable.Range(0, RoomTree.MaxPly).Select(i => cycle[i % 4]).ToList();
+        RoomChess.FenAt(RoomChess.StartFen, path);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var fen = RoomChess.FenAt(RoomChess.StartFen, path);
+        Assert.True(GC.GetAllocatedBytesForCurrentThread() - before < 2_000_000);
+        Assert.Equal("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 600 301", fen);
     }
 
     [Theory]

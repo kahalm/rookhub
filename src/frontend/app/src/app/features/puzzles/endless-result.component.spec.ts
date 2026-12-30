@@ -35,7 +35,7 @@ describe('EndlessResultComponent', () => {
       kind: 'gameover', maxRating: 1650, solved: 4, level: 6, sessionSeconds: 45, mistakes: [1500, 1600],
       puzzles: [{ puzzleNumber: 1, puzzleId: 9, rating: 1500, solved: false }],
     });
-    expect(values(el)).toEqual(['1650', '4', '6', '45s']);
+    expect(values(el)).toEqual(['1650', '4', '7', '45\u00a0s']);
     expect(el.querySelector('.mistake-ratings')).not.toBeNull();
     const replayed: number[] = [], analyzed: number[] = [];
     cmp.replayPuzzle.subscribe(id => replayed.push(id));

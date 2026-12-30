@@ -18,9 +18,10 @@ import { MarkPositionButtonComponent } from '../../../shared/mark-position/mark-
 import { MarkOrigin } from '../../../shared/mark-position/marked-positions.service';
 import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
 import { SummaryEvalIndex, evalAt } from './summary-evals.util';
+import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
 
 /** Sprung, mit dem ein Brett startet (Blatt am Handy): Halbzug der Partie oder Zugfolge ab Partieanfang wie `showLine`. */
-export type SummaryJump = { ply: number; flipped?: boolean } | { line: LiveMove[]; at: number };
+export type SummaryJump = { ply: number; flipped?: boolean } | { line: LiveMove[]; at: number; flipped?: boolean };
 
 /** Erzeugt die Engine-Sitzung des Bretts — in Specs durch eine Attrappe ersetzbar. */
 export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession>('SUMMARY_ENGINE_SESSION', {
@@ -50,8 +51,8 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
   selector: 'app-summary-game-board',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [EngineLineComponent, ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, OpenRoomButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
-  host: { '[class.in-sheet]': 'inSheet()' },
+  imports: [SpokenMovesDirective, EngineLineComponent, ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, OpenRoomButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
+  host: { '[class.in-sheet]': 'inSheet()', '[class.flow]': 'flow()' },
   template: `
     <mat-card class="side-card" [attr.aria-label]="'playerCard.replayGame' | translate">
       <div class="board-box">
@@ -102,12 +103,12 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
         <div class="variation" role="group" [attr.aria-label]="'games.summary.variation' | translate">
           <span class="var-label">{{ 'games.summary.variation' | translate }}</span>
           @for (m of variationMoves(); track $index) {
-            <button type="button" class="var-move" [class.active]="$index + 1 === v.at" (click)="goToVariation($index + 1)">{{ m.number }}{{ m.san | san }}</button>
+            <button type="button" class="var-move" appSpokenMoves [class.active]="$index + 1 === v.at" (click)="goToVariation($index + 1)">{{ m.number }}{{ m.san | san }}</button>
           }
           <button mat-button type="button" class="var-exit" (click)="exitVariation()"><mat-icon>undo</mat-icon> {{ 'games.summary.backToGame' | translate }}</button>
         </div>
       }
-      <div class="moves">
+      <div class="moves" [class.rh-scroll-hint-y]="!flow()">
         <app-move-list [moves]="moves()" [currentMoveIndex]="ply() - 1" (moveClicked)="goTo($event + 1)" />
       </div>
     </mat-card>
@@ -139,7 +140,7 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
     .var-move:hover, .var-move:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent); }
     .var-move.active { font-weight: 700; color: var(--rh-accent); }
     .var-exit { margin-left: auto; }
-    .moves { max-height: 40vh; overflow-y: auto; }
+    .moves { max-height: 40vh; overflow-y: auto; --rh-scroll-bg: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
     app-move-list { display: block; }
     /* Ab 900 px wie Analysebrett und Löser (DESIGN 5.12): neben dem Text, klebt, nie höher als das Fenster —
        das Brett gibt der Höhe nach, die Zugliste scrollt in ihrem Kasten. */
@@ -154,7 +155,11 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
     :host(.in-sheet) { margin-top: 0; }
     :host(.in-sheet) .side-card { padding: 0; box-shadow: none; background: transparent; }
     :host(.in-sheet) .board-box { width: min(100%, 440px, max(220px, calc(100dvh - 340px))); }
-    :host(.in-sheet) .moves { max-height: 28dvh; }
+    :host(.in-sheet) .moves { max-height: 28dvh; --rh-scroll-bg: var(--mat-dialog-container-color, var(--mat-sys-surface)); }
+    /* Einspaltige Seite (Meister-/Lichess-Partie): nichts klebt, die Zugliste läuft mit der Seite (DESIGN 5.3). */
+    :host(.flow) { position: static; }
+    :host(.flow) .side-card { max-height: none; }
+    :host(.flow) .moves { max-height: none; min-height: 0; overflow: visible; }
   `],
 })
 export class SummaryGameBoardComponent implements OnInit {
@@ -177,6 +182,8 @@ export class SummaryGameBoardComponent implements OnInit {
   readonly flipped = input(false);
   /** Im Blatt am Handy: nicht kleben, nicht scrollen, Tasten im eigenen Dialog. */
   readonly inSheet = input(false);
+  /** Einspaltige Seite: nicht kleben, Zugliste ohne eigenen Rollkasten. */
+  readonly flow = input(false);
   /** Startstellung (Blatt am Handy), wie `showPly` bzw. `showLine`. */
   readonly jump = input<SummaryJump | null>(null);
   /** Engine schon beim Start an (Blatt am Handy). */
@@ -255,7 +262,7 @@ export class SummaryGameBoardComponent implements OnInit {
   ngOnInit(): void {
     const j = this.jump();
     if (j) {
-      if ('line' in j) this.showLine(j.line, j.at); else this.showPly(j.ply, j.flipped);
+      if ('line' in j) this.showLine(j.line, j.at, j.flipped); else this.showPly(j.ply, j.flipped);
     }
     if (this.engineAtStart()) this.toggleEngine();
   }
@@ -318,12 +325,19 @@ export class SummaryGameBoardComponent implements OnInit {
   /** Sprung von einem Diagramm. Steht das Brett unter dem Text, holt er es ins Bild. */
   showPly(ply: number, flipped?: boolean): void {
     this.goTo(ply);
-    if (flipped !== undefined) this.flipOverride.set(flipped);
+    this.view(flipped);
     this.reveal();
   }
 
+  /** Blickrichtung eines Sprungs: genau die gezeigte — eine frühere Drehung am Seitenbrett zählt dann nicht mehr. */
+  private view(flipped?: boolean): void {
+    if (flipped === undefined) return;
+    this.flipOverride.set(flipped);
+    this.turned.set(false);
+  }
+
   /** Sprung von einem Zug im Text: `line` läuft ab Partieanfang; solange sie der Partie folgt, ist es ein Partiezug, sonst Variante ab dem Abzweig. */
-  showLine(line: LiveMove[], at: number): void {
+  showLine(line: LiveMove[], at: number, flipped?: boolean): void {
     const { sans } = this.positions();
     let base = 0;
     while (base < line.length && base < sans.length && line[base].san === sans[base]) base++;
@@ -333,6 +347,7 @@ export class SummaryGameBoardComponent implements OnInit {
       this.ply.set(base);
       this.variation.set({ base, line: line.slice(base), at: at - base });
     }
+    this.view(flipped);
     this.reveal();
   }
 

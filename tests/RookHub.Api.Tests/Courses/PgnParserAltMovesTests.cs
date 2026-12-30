@@ -114,7 +114,7 @@ public class PgnParserAltMovesTests
     [Fact]
     public void ExtractAltMoves_AltOnEveryPly_CostsAboutOneReplayNotOnePerPly()
     {
-        const int plies = 1200;
+        const int plies = PgnMoveTree.MaxLinePlies;
         var text = PendulumWithAlts(plies);
         // Aufwärmen (JIT), damit die erste Messung nicht die Übersetzung mitzählt.
         PgnParser.TryExtractUciMainline(Start, PendulumWithAlts(8));

@@ -299,6 +299,7 @@ internal sealed class RepertoireIndexLineConfiguration : IEntityTypeConfiguratio
         e.HasKey(l => new { l.RepertoireId, l.GameIndex });
         e.Property(l => l.Chapter).HasMaxLength(300);
         e.Property(l => l.LineName).HasMaxLength(300);
+        e.Property(l => l.Color).HasMaxLength(1);
     }
 }
 

@@ -6,6 +6,7 @@ import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../../shared/
 import { EvalGraphComponent } from '../../../shared/pgn-viewer/eval-graph.component';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { ShortcutId } from '../../../shared/shortcuts/shortcuts';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { GameEvals } from '../game-review.util';
 import { SheetEditSession } from '../sheet-edit-session';
@@ -16,6 +17,8 @@ import { SheetEngineComponent } from './sheet-engine.component';
 import { cropView, CropView } from '../game-edit.util';
 import { frameView, roughBox, viewBoxFor } from './view-boxes';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../../shared/chess/san-notation';
+import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
 
 /** Der Ausschnitt im Prüfteil: aus welchem Foto, und woher die Markierung stammt (1.146.0). */
 export interface CheckCrop {
@@ -47,7 +50,7 @@ export interface CheckCrop {
   selector: 'app-sheet-workbench',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgClass, TranslatePipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent],
+  imports: [SpokenMovesDirective, NgClass, TranslatePipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent],
   templateUrl: './sheet-workbench.component.html',
   styleUrl: './sheet-workbench.component.scss',
 })
@@ -186,7 +189,7 @@ export class SheetWorkbenchComponent {
     const info = s.truncateInfo();
     if (!info || s.busy()) return;
     const key = info.count === 1 ? 'sheetEdit.truncateConfirmOne' : 'sheetEdit.truncateConfirm';
-    this.confirm.ask(key, { ply: info.ply, san: localizeSan(info.san, this.translate.currentLang()), count: info.count },
+    this.confirm.ask(key, { ply: info.ply, san: localizeSan(info.san, this.translate.currentLang(), spokenNotation()), count: info.count },
       { confirm: this.translate.instant(info.count === 1 ? 'sheetEdit.truncateConfirmBtnOne' : 'sheetEdit.truncateConfirmBtn') })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(ok => {
@@ -204,6 +207,8 @@ export class SheetWorkbenchComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(ok => { if (ok) s.endHere(); });
   }
+
+  shortcuts(): ShortcutId[] { return ['previous', 'next', 'photo']; }
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {

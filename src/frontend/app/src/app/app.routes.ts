@@ -42,6 +42,10 @@ export const routes: Routes = [
   // Abweichungs-Trainer (0.892.0): gehört zu keinem einzelnen Repertoire — VOR 'repertoires/:id'; Rechte prüft die API
   // (prep.view bzw. league.view je Gegner-Quelle), daher nur Anmeldung + Menüpunkt wie die Repertoires.
   { path: 'repertoires/deviations', loadComponent: () => import('./features/repertoire/deviations/deviation-trainer.component').then(m => m.DeviationTrainerComponent), canActivate: [authGuard, menuGuard('repertoires')] },
+  // Gesamtbaum über alle Repertoires: VOR 'repertoires/:id'
+  { path: 'repertoires/tree', loadComponent: () => import('./features/repertoire/merged-tree/merged-tree.component').then(m => m.MergedTreeComponent), canActivate: [authGuard, menuGuard('repertoires')], canDeactivate: [unsavedChangesGuard] },
+  // „Stellungen üben“ im Gesamtbaum: VOR 'repertoires/:id/train', sonst wäre „tree“ eine Id.
+  { path: 'repertoires/tree/train', loadComponent: () => import('./features/repertoire/merged-tree/merged-train.component').then(m => m.MergedTrainComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id/train', loadComponent: () => import('./features/repertoire/repertoire-trainer.component').then(m => m.RepertoireTrainerComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id/flashcards', loadComponent: () => import('./features/courses/flashcards/flashcards.component').then(m => m.FlashcardsComponent), canActivate: [authGuard, menuGuard('repertoires')] },
   { path: 'repertoires/:id', loadComponent: () => import('./features/repertoire/repertoire-detail.component').then(m => m.RepertoireDetailComponent), canActivate: [authGuard, menuGuard('repertoires')] },
@@ -73,6 +77,9 @@ export const routes: Routes = [
   // an einer anonymen Sitzung am Server) — wie die Puzzles. Das Gate ist allein die
   // Menue-Sichtbarkeit, die dafuer auf „All" steht (MenuRegistry).
   { path: 'master-games', loadComponent: () => import('./features/master-games/master-games.component').then(m => m.MasterGamesComponent), canActivate: [menuGuard('master-games')] },
+  { path: 'endgames', loadComponent: () => import('./features/endgames/endgames.component').then(m => m.EndgamesComponent), canActivate: [menuGuard('endgames')] },
+  { path: 'endgames/duel/:duel', loadComponent: () => import('./features/endgames/endgame-duel.component').then(m => m.EndgameDuelComponent), canActivate: [menuGuard('endgames')] },
+  { path: 'endgames/:theme', loadComponent: () => import('./features/endgames/endgame-play.component').then(m => m.EndgamePlayComponent), canActivate: [menuGuard('endgames')] },
   { path: 'guess/:id', loadComponent: () => import('./features/guess/guess-board.component').then(m => m.GuessBoardComponent), canActivate: [menuGuard('guess')] },
   { path: 'guess', loadComponent: () => import('./features/guess/guess-list.component').then(m => m.GuessListComponent), canActivate: [menuGuard('guess')] },
   // Literal vor Parameter: /analysis/games/:id darf nicht als Auftrags-Id verstanden werden.
@@ -125,7 +132,7 @@ export const routes: Routes = [
   { path: 'woodpecker/:planId/recap/:recapId', loadComponent: () => import('./features/puzzles/book-puzzle.component').then(m => m.BookPuzzleComponent), canActivate: [authGuard, menuGuard('woodpecker'), courseLanguageReadyGuard] },
   { path: 'woodpecker/:planId/solve', loadComponent: () => import('./features/puzzles/book-puzzle.component').then(m => m.BookPuzzleComponent), canActivate: [authGuard, menuGuard('woodpecker'), courseLanguageReadyGuard] },
   // Trainerstunden (privat je Konto, docs/frontend/trainerstunden.md): literale Wege vor :id.
-  // Video-Archiv „Meine Videos“ (1.180.0): privat je Konto, kein MenuRegistry-Eintrag (Menü nur, wenn es Videos gibt).
+  // Video-Archiv „Meine Videos“ (1.180.0): eigene und mit dem Konto geteilte, kein MenuRegistry-Eintrag (Menü nur, wenn es Videos gibt).
   { path: 'my-videos', loadComponent: () => import('./features/user-videos/user-videos-page.component').then(m => m.UserVideosPageComponent), canActivate: [authGuard] },
   // Deep-Link /my-videos/:id → ?v= (gleiche Route, die Seite bleibt beim Wechsel des Videos stehen).
   { path: 'my-videos/:id', redirectTo: ({ params }) => `/my-videos?v=${encodeURIComponent(params['id'] ?? '')}` },

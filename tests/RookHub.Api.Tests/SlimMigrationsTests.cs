@@ -55,7 +55,13 @@ public class SlimMigrationsTests
         Assert.Contains("Project=\"SlimMigrations.targets\" Condition=\"'$(SlimMigrations)' == 'true'\"",
             File.ReadAllText(ApiFile("RookHub.Api.csproj")));
         Assert.DoesNotContain("SlimMigrations", File.ReadAllText(ApiFile("Dockerfile")));
+        // Erlaubt nur in test.yml und nur an den Schritten, die testen oder ein Werkzeug probeweise bauen (Issue #49).
+        // Alles andere (Images, Migrationen) übersetzt die Migrationen vollständig.
         foreach (var workflow in Directory.GetFiles(Path.Combine(RepoRoot(), ".github", "workflows"), "*.yml"))
-            Assert.DoesNotContain("SlimMigrations", File.ReadAllText(workflow));
+            foreach (var line in File.ReadAllLines(workflow).Where(l => l.Contains("SlimMigrations")))
+            {
+                Assert.Equal("test.yml", Path.GetFileName(workflow));
+                Assert.Matches(@"^      - run: dotnet (test tests/|build tools/)\S+ .*-p:SlimMigrations=true$", line);
+            }
     }
 }

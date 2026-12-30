@@ -195,12 +195,12 @@ describe('AppUpdateService.checkServer / checkServiceWorker / activateAndReload 
     expect(check).not.toHaveBeenCalled();
   });
 
-  it('activateAndReload: erst aktivieren, dann dieselbe Adresse frisch laden; ohne Service Worker harter Reload', async () => {
+  it('activateAndReload: erst aktivieren, dann neu laden (auch auf einer Adresse mit Sprungmarke); ohne Service Worker nur neu laden', async () => {
     const { s, activateUpdate } = make({}, '0.936.0');
     await s.activateAndReload();
     expect(activateUpdate).toHaveBeenCalledTimes(1);
-    expect(s.replaceLocation).toHaveBeenCalledOnceWith(document.location.href);
-    expect(s.reloadApp).not.toHaveBeenCalled();
+    expect(s.reloadApp).toHaveBeenCalledTimes(1);
+    expect(s.replaceLocation).not.toHaveBeenCalled();   // `replace` auf dieselbe Adresse mit # lädt nicht neu
     TestBed.resetTestingModule();
     const { s: without } = make(null, '0.936.0');
     await without.activateAndReload();

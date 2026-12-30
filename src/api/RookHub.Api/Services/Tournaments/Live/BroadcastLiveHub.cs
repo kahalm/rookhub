@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using RookHub.Api.Services.Games;
 
 namespace RookHub.Api.Services.Tournaments.Live;
 
@@ -19,8 +20,10 @@ public sealed record LiveStateChanged(string State) : LiveEvent;
 ///   dem Verbinden alle Partien noch einmal — Unverändertes (gleicher <see cref="LiveGame.Hash"/>) geht nicht hinaus.</item>
 /// <item>Strom zu / Netzfehler → neu verbinden mit wachsender Pause (<see cref="HubOptions.ReconnectMin"/> …
 ///   <see cref="HubOptions.ReconnectMax"/>), 429 → <see cref="HubOptions.RateLimitPause"/>.</item>
-/// <item>Fertige Runde (Lichess meldet sie fertig oder alle Partien haben ein Ergebnis) → kein Strom; die Endstellungen
-///   bleiben <see cref="HubOptions.FinishedKeep"/> im Speicher, weitere Zuschauer laden nichts nach.</item>
+/// <item>Fertige Runde (Lichess meldet sie fertig) → kein Strom; die Endstellungen bleiben <see cref="HubOptions.FinishedKeep"/> im
+///   Speicher, weitere Zuschauer laden nichts nach. Haben nur alle bekannten Partien ein Ergebnis, steht ebenfalls „finished“ da,
+///   der Hub sieht aber beim Öffnen und alle <see cref="HubOptions.FinishedRecheck"/> nach, ob Partien dazugekommen sind.</item>
+/// <item>Unerwarteter Fehler → Warnung im Log, „reconnecting“, und nach einer wachsenden Pause von vorn, solange jemand zuschaut.</item>
 /// <item>Der Bestand SPIEGELT den Runden-Export (1.035.1): jeder Vollabzug ERSETZT ihn — Partien, die Lichess nicht mehr führt,
 ///   fallen raus, und alle Zuschauer bekommen einen neuen Vollstand. Während der Strom läuft, gleicht der Hub alle
 ///   <see cref="HubOptions.ResyncEvery"/> und nach jeder Neuverbindung (frühestens <see cref="HubOptions.ResyncMinGap"/> nach dem
@@ -42,6 +45,9 @@ public sealed class BroadcastLiveHub : IAsyncDisposable
         public TimeSpan ReconnectMax { get; init; } = TimeSpan.FromSeconds(60);
         public TimeSpan RateLimitPause { get; init; } = HttpLichessLiveSource.RateLimitPause;
         public TimeSpan FinishedKeep { get; init; } = TimeSpan.FromMinutes(30);
+        /// <summary>Haben alle bekannten Partien ein Ergebnis, die Quelle meldet die Runde aber noch als offen, sieht der Hub in
+        /// diesem Abstand nach (nachträglich angelegte Partien, z. B. Stichkämpfe). Ein Abruf je Runde, solange jemand zuschaut.</summary>
+        public TimeSpan FinishedRecheck { get; init; } = TimeSpan.FromMinutes(10);
         /// <summary>Kommt so lange gar nichts vom Lichess-Strom (auch kein Verbindungszeichen beim Aufbau), gilt er als hängend
         /// und wird neu aufgebaut — Lichess schickt beim Verbinden den ganzen Stand, verpasste Züge kommen so nach. Prod
         /// 26.11.2026: der Strom stand nach einer 429-Pause still, Brett 2 blieb bei Zug 32 stehen und die Uhr lief bei uns ab.</summary>
@@ -145,10 +151,11 @@ public sealed class BroadcastLiveHub : IAsyncDisposable
         {
             if (!_feeds.TryGetValue(roundId, out var feed) || feed.IsClosed)
             {
-                feed = new Feed(this, roundId, finished);
+                feed = new Feed(this, roundId);
                 if (_finished.TryGetValue(roundId, out var kept) && kept.Until > DateTime.UtcNow) feed.Preload(kept.Games, kept.Pgn);
                 _feeds[roundId] = feed;
             }
+            if (finished) feed.MarkFinished();
             sub = feed.Add(wantsEval, only);
             sub.InitVisible(visible);
         }
@@ -277,12 +284,20 @@ public sealed class BroadcastLiveHub : IAsyncDisposable
         private readonly SemaphoreSlim _resyncNow = new(0, 1);
         private DateTime _lastResync = DateTime.MinValue;
 
-        public Feed(BroadcastLiveHub hub, string roundId, bool finished)
+        public Feed(BroadcastLiveHub hub, string roundId)
         {
             _hub = hub;
             RoundId = roundId;
-            _lichessFinished = finished;
         }
+
+        /// <summary>Die Quelle meldet die Runde fertig: es kommt nichts mehr nach.</summary>
+        public void MarkFinished()
+        {
+            lock (_lock) _lichessFinished = true;
+        }
+
+        /// <summary>Endstand da UND von der Quelle bestätigt — kein Abruf, kein Strom mehr.</summary>
+        private bool IsClosedBySource { get { lock (_lock) return _lichessFinished && _state == "finished"; } }
 
         public string RoundId { get; }
         public bool IsFinished { get { lock (_lock) return _state == "finished"; } }
@@ -326,7 +341,11 @@ public sealed class BroadcastLiveHub : IAsyncDisposable
         {
             lock (_lock)
             {
-                foreach (var g in games) _games[g.Id] = g;
+                foreach (var g in games)
+                {
+                    _games[g.Id] = g;
+                    _seq = Math.Max(_seq, g.Seen);                         // der nächste Vollabzug zählt weiter und ersetzt Fehlendes
+                }
                 foreach (var (id, text) in pgn) _pgn[id] = text;
                 _loaded = true;
                 _state = "finished";
@@ -343,7 +362,7 @@ public sealed class BroadcastLiveHub : IAsyncDisposable
                 _idle?.Cancel();
                 _idle = null;
                 sub.Deliver(_loaded ? new LiveSnapshot(_games.Values.ToList(), _state) : new LiveStateChanged(_state));
-                if (_run is null && _state != "finished")
+                if (_run is null && !IsClosedBySource)
                 {
                     _run = CancellationTokenSource.CreateLinkedTokenSource(_hub._shutdown.Token);
                     var token = _run.Token;
@@ -525,70 +544,100 @@ public sealed class BroadcastLiveHub : IAsyncDisposable
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
                 catch (LichessRateLimitedException) { lock (_lock) _lastResync = DateTime.UtcNow; }
-                catch (Exception e) when (e is HttpRequestException or IOException or TaskCanceledException)
+                catch (Exception e)
                 {
                     lock (_lock) _lastResync = DateTime.UtcNow;
-                    _hub._logger.LogInformation("Live-Bretter: Abgleich der Runde {Round} fehlgeschlagen ({Error})", RoundId, e.Message);
+                    var expected = e is HttpRequestException or IOException or TaskCanceledException;
+                    _hub._logger.Log(expected ? LogLevel.Information : LogLevel.Warning, expected ? null : e,
+                        "Live-Bretter: Abgleich der Runde {Round} fehlgeschlagen ({Error})", RoundId, e.Message);
                 }
             }
         }
 
+        /// <summary>Laden → Strom, bis der letzte Zuschauer weg ist oder die Quelle die Runde fertig meldet. Ein unerwarteter Fehler
+        /// beendet den Lauf nicht: wachsende Pause, dann von vorn (die Zuschauer behalten ihre Verbindung).</summary>
         private async Task RunAsync(CancellationToken ct)
         {
             var o = _hub._options;
             var backoff = o.ReconnectMin;
-            try
+            var looked = false;                                            // Vorgeladenes gleich einmal nachsehen
+            while (!ct.IsCancellationRequested)
             {
-                // 1) Vollstand
-                while (!ct.IsCancellationRequested)
-                {
-                    try
-                    {
-                        var mark = Mark();
-                        var pgn = await _hub._source.GetRoundPgnAsync(RoundId, ct) ?? "";
-                        Replace(pgn, mark);
-                        List<LiveGame> games;
-                        lock (_lock) { _loaded = true; _lastResync = DateTime.UtcNow; games = _games.Values.ToList(); }
-                        if (_lichessFinished || AllFinished()) { lock (_lock) _state = "finished"; }
-                        else lock (_lock) _state = "live";
-                        string state;
-                        lock (_lock) state = _state;
-                        Broadcast(new LiveSnapshot(games, state));
-                        QueueAllEvals();
-                        break;
-                    }
-                    catch (LichessRateLimitedException) { await Task.Delay(o.RateLimitPause, ct); }
-                    catch (Exception e) when (e is HttpRequestException or IOException or TaskCanceledException && !ct.IsCancellationRequested)
-                    {
-                        _hub._logger.LogInformation("Live-Bretter: Runde {Round} nicht geladen ({Error}) — neuer Versuch", RoundId, e.Message);
-                        await Task.Delay(backoff, ct);
-                        backoff = Next(backoff);
-                    }
-                }
-                if (IsFinished) return;
-
-                // 2) Strom — daneben der Abgleich mit dem Export (endet mit dem Strom)
-                using var resyncStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
-                var resync = ResyncLoopAsync(resyncStop.Token);
+                var started = DateTime.UtcNow;
                 try
                 {
-                    await StreamLoopAsync(ct);
+                    if (looked && IsClosedBySource) return;
+                    if (looked && IsFinished) await Task.Delay(o.FinishedRecheck, ct);
+                    await LoadAsync(ct);
+                    looked = true;
+                    if (IsClosedBySource) return;
+                    if (!IsFinished) await StreamWithResyncAsync(ct);
                 }
-                finally
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }   // letzter Zuschauer weg / Herunterfahren
+                catch (Exception e)
                 {
-                    await resyncStop.CancelAsync();
-                    try { await resync; } catch (OperationCanceledException) { }
+                    _hub._logger.LogWarning(e, "Live-Bretter: Runde {Round} abgebrochen — neuer Versuch", RoundId);
+                    if (!IsFinished) SetState("reconnecting");
+                    if (DateTime.UtcNow - started > o.ReconnectMax) backoff = o.ReconnectMin;
+                    try { await Task.Delay(backoff, ct); }
+                    catch (OperationCanceledException) { return; }
+                    backoff = Next(backoff);
                 }
             }
-            catch (OperationCanceledException) when (ct.IsCancellationRequested) { /* letzter Zuschauer weg / Herunterfahren */ }
-            catch (Exception e)
+        }
+
+        /// <summary>Vollstand laden (Netzfehler: neue Versuche) und als Vollstand an alle geben — nach dem ersten Mal nur, wenn sich
+        /// etwas geändert hat.</summary>
+        private async Task LoadAsync(CancellationToken ct)
+        {
+            var o = _hub._options;
+            var backoff = o.ReconnectMin;
+            while (true)
             {
-                _hub._logger.LogWarning(e, "Live-Bretter: Runde {Round} abgebrochen", RoundId);
-                SetState("reconnecting");
+                try
+                {
+                    var mark = Mark();
+                    var pgn = await _hub._source.GetRoundPgnAsync(RoundId, ct) ?? "";
+                    var (changed, removed) = Replace(pgn, mark);
+                    List<LiveGame> games;
+                    string state;
+                    lock (_lock)
+                    {
+                        state = _lichessFinished || AllFinished() ? "finished" : "live";
+                        var same = _loaded && _state == state && changed.Count == 0 && removed.Count == 0;
+                        _loaded = true;
+                        _lastResync = DateTime.UtcNow;
+                        _state = state;
+                        if (same) return;
+                        games = _games.Values.ToList();
+                    }
+                    Broadcast(new LiveSnapshot(games, state));
+                    QueueAllEvals();
+                    return;
+                }
+                catch (LichessRateLimitedException) { await Task.Delay(o.RateLimitPause, ct); }
+                catch (Exception e) when (e is HttpRequestException or IOException or TaskCanceledException && !ct.IsCancellationRequested)
+                {
+                    _hub._logger.LogInformation("Live-Bretter: Runde {Round} nicht geladen ({Error}) — neuer Versuch", RoundId, e.Message);
+                    await Task.Delay(backoff, ct);
+                    backoff = Next(backoff);
+                }
+            }
+        }
+
+        /// <summary>Strom — daneben der Abgleich mit dem Export (endet mit dem Strom).</summary>
+        private async Task StreamWithResyncAsync(CancellationToken ct)
+        {
+            using var resyncStop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            var resync = ResyncLoopAsync(resyncStop.Token);
+            try
+            {
+                await StreamLoopAsync(ct);
             }
             finally
             {
-                lock (_lock) if (_state != "finished") _run = null;
+                await resyncStop.CancelAsync();
+                try { await resync; } catch (OperationCanceledException) { }
             }
         }
 
@@ -691,6 +740,9 @@ public sealed class BroadcastLiveHub : IAsyncDisposable
             _evalQueue.Writer.TryWrite(id);
         }
 
+        /// <summary>Matt oder Patt: kein Zug mehr, also auch keine Bewertung (Cloud und Engine liefern dafür keine Linie).</summary>
+        private static bool IsFinalPosition(string fen) => TacticsBoard.TryParse(fen) is { } b && b.LegalMoves().Count == 0;
+
         private bool CanEval => _hub._cloud is not null || _hub._engine is not null;
 
         /// <summary>Wird diese Stellung noch gebraucht? Zuschauer mit Balken da, Feed offen, Partie steht noch dort, ohne Bewertung.</summary>
@@ -728,7 +780,7 @@ public sealed class BroadcastLiveHub : IAsyncDisposable
                     if (!AnyWantsEval(id) || ViewerCount == 0) continue;
                     LiveGame? g;
                     lock (_lock) _games.TryGetValue(id, out g);
-                    if (g is null || !NeedsEval(g)) continue;
+                    if (g is null || !NeedsEval(g) || IsFinalPosition(g.Fen)) continue;
                     var ev = g.Eval is null && _hub._cloud is not null ? await _hub._cloud.GetAsync(g.Fen, ct) : null;
                     if (ev is not null) ApplyEval(id, g.Fen, ev);
                     // Cloud mindestens so tief wie die Zieltiefe genügt; sonst (bei Mittelspielstellungen der Normalfall) die

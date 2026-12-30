@@ -766,10 +766,25 @@ public class ClubService
     /// nach einem gescheiterten Laden des Tages, überschrieb sonst Anwesenheit, Thema und Bericht). Mit: genau diese ändern,
     /// auch ihr Datum — 409, wenn an dem Tag schon eine andere steht.
     /// Anwesenheit zählt für die Kinder der Gruppe und alle Trainer; ein leerer Status nimmt den Eintrag zurück.
+    /// Schickt der Aufrufer den Stand mit, von dem er ausging (<see cref="ClubSessionInputDto.Base"/>), gelten nur seine
+    /// Änderungen; widersprechen sie einer gleichzeitigen, 409 (<see cref="ClubSessionMerge"/>).
     /// </summary>
-    public Task<ClubSessionDetailDto> SaveSessionAsync(ClubActor actor, int groupId, ClubSessionInputDto input,
-        int? sessionId = null, CancellationToken ct = default) =>
-        SaveSessionCoreAsync(actor, groupId, input, sessionId, retryRace: true, ct);
+    public async Task<ClubSessionDetailDto> SaveSessionAsync(ClubActor actor, int groupId, ClubSessionInputDto input,
+        int? sessionId = null, CancellationToken ct = default)
+    {
+        if (sessionId is not { } sid || input.Base == null || !_db.Database.IsRelational())
+            return await SaveSessionCoreAsync(actor, groupId, input, sessionId, retryRace: true, ct);
+        // Zwei Speichernde nacheinander: der Abgleich muss den Stand sehen, den der andere gerade geschrieben hat.
+        return await _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            _db.ChangeTracker.Clear();
+            await using var tx = await _db.Database.BeginTransactionAsync(ct);
+            await _db.Database.ExecuteSqlInterpolatedAsync($"SELECT Id FROM ClubSessions WHERE Id = {sid} FOR UPDATE", ct);
+            var saved = await SaveSessionCoreAsync(actor, groupId, input, sid, retryRace: false, ct);
+            await tx.CommitAsync(ct);
+            return saved;
+        });
+    }
 
     private async Task<ClubSessionDetailDto> SaveSessionCoreAsync(ClubActor actor, int groupId, ClubSessionInputDto input,
         int? sessionId, bool retryRace, CancellationToken ct)
@@ -782,12 +797,14 @@ public class ClubService
             .FirstOrDefaultAsync(s => s.GroupId == groupId && s.Date == date, ct);
         ClubSession session;
         var creating = false;
+        var merge = new ClubSessionMerge(sessionId == null ? null : input.Base);
         if (sessionId is { } sid)
         {
             session = sameDay?.Id == sid ? sameDay
                 : await _db.ClubSessions.Include(s => s.Attendance).FirstOrDefaultAsync(s => s.Id == sid && s.GroupId == groupId, ct)
                   ?? throw new NotFoundException("Diese Einheit gibt es nicht.");
-            if (sameDay != null && sameDay.Id != sid)
+            date = merge.Date(date, session.Date);
+            if (sameDay != null && sameDay.Id != sid && date != session.Date)
                 throw new ConflictException("An diesem Tag gibt es schon eine Einheit der Gruppe.");
             session.Date = date;
         }
@@ -801,16 +818,16 @@ public class ClubService
             _db.ClubSessions.Add(session);
             creating = true;
         }
-        session.Topic = Clean(input.Topic);
-        session.Notes = Clean(input.Notes);
+        session.Topic = merge.Topic(Clean(input.Topic), session.Topic, Clean);
+        session.Notes = merge.Notes(Clean(input.Notes), session.Notes, Clean);
 
         // Erfasst wird, wer auf der Liste steht: die Kinder der Gruppe und alle Trainer (außer den archivierten).
         var inGroup = (await _db.ClubGroupMembers.Where(gm => gm.GroupId == groupId).Select(gm => gm.MemberId).ToListAsync(ct)).ToHashSet();
         inGroup.UnionWith(await _db.ClubMembers.Where(m => m.IsTrainer && !m.Archived).Select(m => m.Id).ToListAsync(ct));
         foreach (var entry in (input.Attendance ?? []).Where(e => inGroup.Contains(e.MemberId)).GroupBy(e => e.MemberId).Select(g => g.Last()))
         {
-            var status = ParseStatus(entry.Status);
             var row = session.Attendance.FirstOrDefault(a => a.MemberId == entry.MemberId);
+            var status = merge.Attendance(entry.MemberId, ParseStatus(entry.Status), row?.Status);
             if (status == null)
             {
                 if (row == null) continue;
@@ -825,6 +842,16 @@ public class ClubService
             {
                 row.Status = status.Value;
             }
+        }
+        try
+        {
+            merge.ThrowIfConflicts(merge.MemberConflicts.Count == 0 ? [] : (await _db.ClubMembers.AsNoTracking()
+                .Where(m => merge.MemberConflicts.Contains(m.Id)).OrderBy(m => m.Id).ToListAsync(ct)).Select(m => $"{m.FirstName} {m.LastName}".Trim()));
+        }
+        catch (ConflictException)
+        {
+            _db.ChangeTracker.Clear();
+            throw;
         }
         try
         {

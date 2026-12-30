@@ -29,6 +29,7 @@
             </div>
             <div class="wp-meta rh-dots wp-progress">
               <span>@if (woodpeckerRecap(); as r) { <strong class="wp-recap">R{{ r.number }}</strong> } @else { {{ 'woodpecker.cycleOf' | translate: { n: p.currentCycle, max: p.maxCycles } }} }</span>
+              @if (woodpeckerSwapped()) { <span class="wp-swapped">{{ 'woodpecker.swap.badge' | translate }}</span> }
               @if (p.currentCycle === 1 && !woodpeckerOpenEnded()) {
                 <span>{{ (p.setSize === 1 ? 'woodpecker.setGrowingOne' : 'woodpecker.setGrowing') | translate: { n: p.setSize, total: p.availableCount } }}</span>
               } @else {
@@ -202,7 +203,7 @@
         @if (courseFullyDone()) {
           <p class="ctx-done"><mat-icon>emoji_events</mat-icon> {{ 'book.course.completed' | translate }}</p>
         } @else {
-          <p class="ctx-done"><mat-icon>replay</mat-icon> {{ 'book.course.roundFinished' | translate:{remaining: courseRemaining()} }}</p>
+          <p class="ctx-done"><mat-icon>replay</mat-icon> {{ (courseRemaining() === 1 ? 'book.course.roundFinishedOne' : 'book.course.roundFinished') | translate:{remaining: courseRemaining()} }}</p>
         }
         <div class="ctx-nav">
           @if (!courseFullyDone()) {

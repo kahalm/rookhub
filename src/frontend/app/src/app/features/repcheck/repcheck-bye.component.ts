@@ -80,6 +80,7 @@ export function readUninstallParams(q: { get(name: string): string | null }): Un
               <mat-label>{{ 'repcheckBye.textLabel' | translate }}</mat-label>
               <textarea matInput rows="4" [attr.maxlength]="max" [value]="text()" data-testid="bye-text"
                         (input)="onText($any($event.target).value)"></textarea>
+              <mat-hint>{{ 'common.optional' | translate }}</mat-hint>
               <mat-hint align="end" data-testid="bye-count">{{ text().length }} / {{ max }}</mat-hint>
             </mat-form-field>
 

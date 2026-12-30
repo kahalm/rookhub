@@ -58,7 +58,9 @@ Specs `line-study.util`, `line-study-session`, `analyze-choice`.
   ?, ??), Stellungsbewertung (=, ⩲, ±, +−, ∞ …) und Kommentar (≤ 500 Zeichen). Sie hängen am Knoten (`glyph`, `evaluation`,
   `comment`; flach `g`/`v`/`c`), der Server behält bekannte Symbole und kürzt den Kommentar (`AnalysisHistoryService.CheckTree`,
   gilt damit auch für den Analyse-Verlauf). Die Zugliste zeigt Symbol und Bewertung am Zug, den Kommentar in Varianten kursiv,
-  in der Hauptlinie als Sprechblasen-Symbol mit Tooltip.
+  in der Hauptlinie als Sprechblasen-Symbol mit Tooltip. An der Ausgangsstellung (K28) zeigt die Karte nur das
+  Kommentarfeld (`commentOnly`, ein Symbol gehört zu einem Zug); der Kommentar steht als eigene Zeile über der Zugliste und
+  liegt im Feld `c` des Baums.
 
 
 ## Nachtrag 0.860.1 — Bewertung am Zug statt Liste oben
@@ -122,6 +124,10 @@ Engine* auf `analysis?blind=1` — vermutlich besser `games/236?blind=1`“. Als
 - Gescheitertes Speichern bleibt offen (dirty) und meldet sich per Snackbar (`analysis.lineStudy.saveFailed`); der nächste
   Zug bzw. das Verlassen versucht es erneut.
 - „Engine einschalten“ während eines laufenden Speicherns wird vorgemerkt und nach dem Speichern ausgeführt.
+- **Eine Sitzung gehört zu genau einem Baum** (`LineStudySession.takes`): legt irgendein Weg einen anderen aufs Brett
+  (Verlauf-Eintrag, PGN, FEN, aufgebaute Stellung, Bild, Zurücksetzen — alle über `AnalysisComponent.setTree`), endet sie vorher:
+  ihr letzter Stand geht noch hinaus, danach speichert das Brett wieder im Analyse-Verlauf. Unter `gameKey` wird nur der Baum
+  dieser Sitzung gespeichert. Der Server weist einen Baum mit anderer Ausgangsstellung als der gespeicherten ab (400).
 
 
 ## Nachtrag 0.991.1 — Start in der Ausgangsstellung

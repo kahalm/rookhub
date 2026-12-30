@@ -579,6 +579,19 @@ describe('HandoffService', () => {
       drainPreferences();
     });
 
+    it('ClubHub: derselbe Weg über die Domaingrenze', async () => {
+      auth.adoptSession(session);
+      at('https://rookhub.org');
+      const go = spyOn(svc as unknown as { go: (url: string) => void }, 'go');
+      spyOnProperty(svc, 'clubHubUrl', 'get').and.returnValue('https://clubhub.oberschmid.homes');
+
+      await svc.jumpToClubHub();
+
+      expect(go).toHaveBeenCalledOnceWith('https://clubhub.oberschmid.homes/?hs=org');
+      http.expectNone('/api/auth/handoff');
+      drainPreferences();
+    });
+
     it('das Ziel fragt die Quelle mit einem Hash, merkt sich Prüfwert und Adresse', async () => {
       at('https://leaguehub.oberschmid.homes');
       history.replaceState({}, '', '/verein?club=3&hs=org');

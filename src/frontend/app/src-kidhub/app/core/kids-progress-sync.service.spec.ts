@@ -3,14 +3,18 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { BehaviorSubject } from 'rxjs';
 import { AuthResponse, AuthService } from '@rh/core/auth.service';
-import { KidsProgressSync, SYNC_DEBOUNCE_MS } from './kids-progress-sync.service';
+import { KidsProgressSync, SYNC_DEBOUNCE_MS, UNSYNCED_KEY } from './kids-progress-sync.service';
 import { KidsProgressDto, KidsProgressStore } from './kids-progress.store';
 import { KidsEndlessStore } from './kids-endless.store';
 import { KidsStarsStore } from './kids-stars.store';
 import { EndlessRun } from './kids-endless';
+import { flushBeforeLogout } from '@rh/core/logout-flush';
 
 describe('KidsProgressSync', () => {
   const KEY = 'rh-kids-progress-v1';
+  const clearStorage = () => {
+    for (const k of [KEY, 'rh-kids-endless-v1', 'rh-kids-stars-v1', UNSYNCED_KEY]) localStorage.removeItem(k);
+  };
   const lena: AuthResponse = { token: 'e30.e30.x', username: 'lena', userId: 7, isAdmin: false };
   const tom: AuthResponse = { token: 'e30.e30.y', username: 'tom', userId: 8, isAdmin: false };
   const empty: KidsProgressDto = { levels: [], courses: [] };
@@ -20,13 +24,13 @@ describe('KidsProgressSync', () => {
   let user: BehaviorSubject<AuthResponse | null>;
 
   beforeEach(() => {
-    for (const k of [KEY, 'rh-kids-endless-v1', 'rh-kids-stars-v1']) localStorage.removeItem(k);
+    clearStorage();
     user = new BehaviorSubject<AuthResponse | null>(null);
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), { provide: AuthService, useValue: { currentUser$: user } }],
     });
   });
-  afterEach(() => { for (const k of [KEY, 'rh-kids-endless-v1', 'rh-kids-stars-v1']) localStorage.removeItem(k); });
+  afterEach(clearStorage);
 
   const http = () => TestBed.inject(HttpTestingController);
   const progressCalls = () => http().match(r => r.url === '/api/kids/progress');
@@ -180,5 +184,132 @@ describe('KidsProgressSync', () => {
     progressCalls()[0].flush('weg', { status: 503, statusText: 'Service Unavailable' });
     expect(sync.state()).toBe('offline');
     expect(store.level(1).stars).toBe(3);
+  }));
+
+  // Ungesicherter Stand beim Abmelden: er wartet am Geraet auf SEIN Konto.
+  function playOfflineAndLeave() {
+    const store = TestBed.inject(KidsProgressStore);
+    start();
+    user.next(lena);
+    progressCalls()[0].flush(empty);
+    store.completeRun(1);
+    TestBed.inject(KidsEndlessStore).record({ at: 5, solved: 12, maxRating: 1000, firstMistakeRating: null });
+    TestBed.inject(KidsStarsStore).complete(1);
+    TestBed.tick();
+    tick(SYNC_DEBOUNCE_MS);
+    progressCalls().forEach(r => r.flush('weg', { status: 503, statusText: 'Service Unavailable' }));
+    user.next(null);
+    return store;
+  }
+  const offline = { status: 0, statusText: 'Unknown Error' };
+
+  it('Abmelden ohne Netz: der Stand wartet am Gerät und geht beim nächsten Anmelden desselben Kontos hinauf', fakeAsync(() => {
+    const store = playOfflineAndLeave();
+    expect(store.totalStars()).toBe(0);                   // fuer das naechste Kind leer
+    expect(TestBed.inject(KidsEndlessStore).best()).toBe(0);
+    expect(TestBed.inject(KidsStarsStore).done()).toBe(0);
+
+    user.next(lena);
+    const [req] = progressCalls();
+    expect(req.request.body.levels).toEqual([jasmine.objectContaining({ level: 1, stars: 3 })]);
+    expect(req.request.body.endless.best).toBe(12);
+    expect(req.request.body.stars.done).toEqual([1]);
+    expect(localStorage.getItem(UNSYNCED_KEY)).not.toBeNull();   // erst weg, wenn das Konto ihn hat
+    req.flush(req.request.body);
+    expect(localStorage.getItem(UNSYNCED_KEY)).toBeNull();
+    expect(store.totalStars()).toBe(3);
+    tick(SYNC_DEBOUNCE_MS);
+    progressCalls().forEach(r => r.flush(r.request.body));
+  }));
+
+  it('ein anderes Konto bekommt den wartenden Stand nie, er bleibt für seines liegen', fakeAsync(() => {
+    playOfflineAndLeave();
+    user.next(tom);
+    const [req] = progressCalls();
+    expect(req.request.body).toEqual({ ...empty, endless: { runs: [], best: 0 }, stars: { done: [], unlocked: [] } });
+    req.flush(empty);
+    user.next(null);
+    user.next(lena);
+    expect(progressCalls()[0].request.body.stars.done).toEqual([1]);
+  }));
+
+  it('direkter Kontowechsel: Ungesichertes des vorigen Kontos wartet ebenfalls', fakeAsync(() => {
+    start();
+    user.next(lena);
+    progressCalls()[0].flush(empty);
+    TestBed.inject(KidsProgressStore).completeRun(1);
+    user.next(tom);                                       // vor dem gebuendelten Abgleich
+    const [toms] = progressCalls();
+    expect(toms.request.body.levels).toEqual([]);
+    toms.flush(empty);
+    user.next(lena);
+    expect(progressCalls()[0].request.body.levels[0]).toEqual(jasmine.objectContaining({ level: 1, stars: 3 }));
+  }));
+
+  it('Start mit dem Stand eines anderen Kontos: auch Endlos und Sternenjagd bleiben bei diesem', fakeAsync(() => {
+    localStorage.setItem(KEY, JSON.stringify({ levels: { 1: { stars: 3, runIndex: 0, runMistakes: 0, runAt: 1 } }, courses: {}, owner: 7 }));
+    localStorage.setItem('rh-kids-endless-v1', JSON.stringify({ runs: [{ at: 1, solved: 25, maxRating: 1600, firstMistakeRating: null }], best: 25 }));
+    localStorage.setItem('rh-kids-stars-v1', JSON.stringify({ done: [1] }));
+    start();
+    user.next(tom);
+    const [toms] = progressCalls();
+    expect(toms.request.body).toEqual({ ...empty, endless: { runs: [], best: 0 }, stars: { done: [], unlocked: [] } });
+    toms.flush(empty);
+    user.next(null);
+    user.next(lena);
+    const [lenas] = progressCalls();
+    expect(lenas.request.body.levels[0].stars).toBe(3);
+    expect(lenas.request.body.endless.best).toBe(25);
+    expect(lenas.request.body.stars.done).toEqual([1]);
+  }));
+
+  it('alles im Konto: beim Abmelden bleibt nichts am Gerät zurück', fakeAsync(() => {
+    start();
+    user.next(lena);
+    TestBed.inject(KidsProgressStore).completeRun(1);
+    progressCalls()[0].flush(empty);                      // Antwort kennt die neue Aenderung noch nicht
+    TestBed.tick();
+    tick(SYNC_DEBOUNCE_MS);
+    const [req] = progressCalls();
+    expect(req.request.body.levels[0].stars).toBe(3);
+    req.flush(req.request.body);
+    user.next(null);
+    expect(localStorage.getItem(UNSYNCED_KEY)).toBeNull();
+  }));
+
+  it('Abmelden mit Netz: Ungesichertes geht noch mit dem Token der endenden Sitzung hinauf', fakeAsync(() => {
+    start();
+    user.next(lena);
+    progressCalls()[0].flush(empty);
+    flushBeforeLogout('tok');
+    expect(progressCalls().length).toBe(0);               // nichts offen, nichts zu schicken
+    TestBed.inject(KidsProgressStore).completeRun(1);
+    flushBeforeLogout('tok');
+    user.next(null);
+    const [req] = progressCalls();
+    expect(req.request.headers.get('Authorization')).toBe('Bearer tok');
+    expect(req.request.body.levels[0].stars).toBe(3);
+    expect(localStorage.getItem(UNSYNCED_KEY)).not.toBeNull();
+    req.flush(req.request.body);
+    expect(localStorage.getItem(UNSYNCED_KEY)).toBeNull();
+    expect(TestBed.inject(KidsProgressStore).totalStars()).toBe(0);   // die Antwort gehoert nicht mehr hierher
+  }));
+
+  it('ein nur teilweise gesicherter Stand wartet ganz: der Rest fehlt nach dem Abmelden nicht', fakeAsync(() => {
+    start();
+    user.next(lena);
+    const store = TestBed.inject(KidsProgressStore);
+    store.completeRun(1);
+    const [first] = progressCalls();                      // unterwegs, ohne Stufe 1
+    first.flush(empty);
+    user.next(null);                                      // vor dem naechsten Abgleich
+    expect(progressCalls().length).toBe(0);
+    user.next(lena);
+    const [req] = progressCalls();
+    expect(req.request.body.levels[0].stars).toBe(3);
+    req.error(new ProgressEvent('error'), offline);
+    user.next(null);                                      // wieder ohne Netz
+    user.next(lena);
+    expect(progressCalls()[0].request.body.levels[0].stars).toBe(3);
   }));
 });

@@ -198,7 +198,7 @@ describe('BookPuzzleComponent letztes Puzzle (analysieren/teilen)', () => {
     (c as any).lastSolved.moves = 'e2e4 e7e5';
     (c as any).lastSolved.orientation = 'white';
 
-    c.reviewLastPuzzle();
+    c.jump.last();
 
     const [path, extras] = c.router.navigate.calls.mostRecent().args;
     expect(path).toEqual(['/analysis']);
@@ -212,12 +212,12 @@ describe('BookPuzzleComponent letztes Puzzle (analysieren/teilen)', () => {
     const c = makeComponent();
     c.puzzle = { id: 4, lineId: 'l', bookFileName: 'mein_buch.pgn', bookTitle: 'Mein Buch', round: '1', fen: FEN, moves: 'e2e4 e7e5',
       chapter: 'Kapitel 2', title: 'Aufgabe 17' } as never;
-    c.analyze();
+    c.jump.current();
     let q = c.router.navigate.calls.mostRecent().args[1].queryParams;
     expect(q.title).toBe('Mein Buch');
     expect(q.sub).toBe('Kapitel 2 · Aufgabe 17');
     (c as any).daily.date = '20261129';
-    c.analyze();
+    c.jump.current();
     q = c.router.navigate.calls.mostRecent().args[1].queryParams;
     expect(q.title).toBe('book.dailyChip 2026-11-29');
     expect(q.sub).toBe('Mein Buch · Kapitel 2 · Aufgabe 17');
@@ -226,7 +226,7 @@ describe('BookPuzzleComponent letztes Puzzle (analysieren/teilen)', () => {
   it('reviewLastPuzzle ohne gelöstes Puzzle navigiert nicht', () => {
     const c = makeComponent();
     spyOn(c as any, 'stopCountdown');
-    c.reviewLastPuzzle();
+    c.jump.last();
     expect(c.router.navigate).not.toHaveBeenCalled();
   });
 
@@ -1410,6 +1410,17 @@ describe('BookPuzzleComponent Wochenpost-Spielweise', () => {
     expect(c.visualizationMode).toBe(0);
   });
 
+  it('ohne Wahl geschlossen: Training für jetzt, aber nichts gemerkt (K13)', () => {
+    const c = makeWeekly();
+    c.solveMode.openDialog = jasmine.createSpy('openDialog').and.returnValue(of(undefined));
+    const setup = spyOn(c, 'setupPuzzle');
+    c.weekly.askMode();
+    expect(c.weekly.mode).toBe('training');
+    expect(c.visualizationMode).toBe(1);
+    expect(setup).toHaveBeenCalledWith(c.puzzle);
+    expect(sessionStorage.getItem(KEY)).toBeNull();
+  });
+
   it('anonyme Besucher werden nicht gefragt (für sie wird nichts gewertet)', () => {
     const c = makeWeekly();
     c.auth.isLoggedIn = false;
@@ -2577,6 +2588,18 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ (abseits, aber noch auf 
     discardPeriodicTasks();
   }));
 
+  it('d14: Matt steht im Satz ausgeschrieben, bei einem Matt gegen den Löser ohne Klammer', () => {
+    const c = woodpeckerSolver([''], ['-']);
+    let ev = { now: '#4', book: '#1' };
+    spyOnProperty(c, 'returnToLineKind').and.returnValue('close');
+    spyOnProperty(c, 'backOfferEvals').and.callFake(() => ev);
+    expect(c.returnToLineNote).toContain('puzzles.offPath.alsoGood ');
+    expect(c.returnToLineNote).not.toContain('#');
+    ev = { now: '#-2', book: '#1' };
+    expect(c.returnToLineNote).toBe('puzzles.offPath.alsoGoodPlain');
+    c.ngOnDestroy();
+  });
+
   it('deutlich schlechter als die Buchlinie und nicht auf Gewinn: Fehlversuch wie bisher', fakeAsync(() => {
     const c = woodpeckerSolver(['+1.3', '+0.6', '+1.3'], ['-', 'd7d5']);
     c.onMoveMade({ orig: 'd2', dest: 'd4' });
@@ -2840,4 +2863,86 @@ describe('BookPuzzleComponent Quiz (Chessly, 1.176.0)', () => {
     expect(setup).toHaveBeenCalled();
     expect(c.state).not.toBe('QUIZ');
   });
+});
+
+// K13: /weekly → „Durchspielen“ → Browser-Zurück, bevor die Antwort da ist: der Dialog lag über der Wochenpost-Liste.
+describe('BookPuzzleComponent verlassen, bevor nach der Spielweise gefragt wurde (K13)', () => {
+  const PUZZLE = { id: 1, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b' };
+
+  it('Wochenpost: kommt die Antwort erst nach dem Verlassen, fragt niemand mehr', () => {
+    const play = new Subject<any>();
+    const c = makeComponent();
+    c.auth = { isLoggedIn: true };
+    c.route.snapshot.paramMap = { get: (k: string) => (k === 'weeklyId' ? '777013' : null), has: () => false };
+    c.weeklyService.getPlay = () => play;
+    c.weeklyService.getProgress = () => new Subject();
+    c.solveMode.openDialog = jasmine.createSpy('openDialog').and.returnValue(new Subject());
+    c.ngOnInit();
+    c.ngOnDestroy();
+    play.next({ title: '3', puzzles: [PUZZLE] });
+    expect(c.solveMode.openDialog).not.toHaveBeenCalled();
+  });
+
+  it('Wochenpost: ein durch „Zurück“ geschlossener Dialog merkt sich keine Wahl und setzt nichts mehr auf', () => {
+    const closed = new Subject<any>();
+    const c = makeComponent();
+    c.auth = { isLoggedIn: true };
+    c.inWeekly = true;
+    c.weekly.id = 777014;
+    c.solveMode.openDialog = () => closed;
+    c.weekly.askMode();
+    c.puzzle = PUZZLE;
+    const setup = spyOn(c, 'setupPuzzle');
+    c.ngOnDestroy();
+    closed.next(undefined);
+    expect(sessionStorage.getItem('rookhub_weekly_mode_777014')).toBeNull();
+    expect(setup).not.toHaveBeenCalled();
+  });
+
+  it('Kurs/Buch: das Warten auf das Profil (solveMode.ensure) endet mit der Seite', () => {
+    const ask = new Subject<any>();
+    const c = makeComponent();
+    c.solveMode.ensure = () => ask;
+    c.setupPuzzle(PUZZLE);
+    expect(ask.observed).toBeTrue();
+    c.ngOnDestroy();
+    expect(ask.observed).withContext('abgemeldet: der Dialog geht nicht mehr auf').toBeFalse();
+  });
+});
+
+describe('BookPuzzleComponent: Aufgabenwechsel, während ein Alternativzug gezeigt wird', () => {
+  const ALT = { id: 80, fen: FEN, moves: 'e2e4 e7e5 g1f3', bookFileName: 'b', altMoves: '{"1":["d7d5"]}' };
+  function duringHold(): any {
+    const c = makeComponent();
+    c.prefs.offPathWarnMoves = 0;
+    c.book.mode = 'explore';
+    c.solveMode.set('book:b', 'easy');
+    c.puzzle = ALT;
+    c.setupPuzzle(ALT);
+    tick(600);
+    c.altMovesByPly = { 1: ['d7d5'] };
+    c.onMoveMade({ orig: 'd7', dest: 'd5' });
+    expect(c.state).toBe('THINKING');
+    return c;
+  }
+
+  it('Erklärlinie: bleibt in der Durchsicht', fakeAsync(() => {
+    const c = duringHold();
+    const info = { id: 81, fen: FEN, moves: 'e2e4 e7e5 g1f3', bookFileName: 'b', isInfoOnly: true };
+    c.puzzle = info;
+    c.setupPuzzle(info);
+    const state = c.state;
+    tick(1500);
+    expect(c.state).toBe(state);
+    expect(c.state).not.toBe('AWAITING_USER_MOVE');
+    discardPeriodicTasks();
+  }));
+
+  it('Rückfrage zur Spielweise: das Brett bleibt bis zur Antwort zu', fakeAsync(() => {
+    const c = duringHold();
+    c.holdForSolveMode({ id: 82, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b' });
+    tick(1500);
+    expect(c.state).toBe('LOADING');
+    discardPeriodicTasks();
+  }));
 });

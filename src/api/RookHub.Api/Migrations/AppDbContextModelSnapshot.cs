@@ -17,7 +17,7 @@ namespace RookHub.Api.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.10")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
             MySqlModelBuilderExtensions.AutoIncrementColumns(modelBuilder);
@@ -199,6 +199,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("CurrentNps")
                         .HasColumnType("int");
 
+                    b.Property<bool>("EngineChosen")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("EngineId")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -338,6 +341,9 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("SizeBytes")
+                        .HasColumnType("int");
+
                     b.Property<string>("StartFen")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -363,10 +369,10 @@ namespace RookHub.Api.Migrations
 
                     b.HasIndex("LastActivityAt");
 
-                    b.HasIndex("OwnerUserId");
-
                     b.HasIndex("Token")
                         .IsUnique();
+
+                    b.HasIndex("OwnerUserId", "SizeBytes");
 
                     b.ToTable("AnalysisRooms");
                 });
@@ -1156,6 +1162,10 @@ namespace RookHub.Api.Migrations
                     b.Property<string>("TreeJson")
                         .IsRequired()
                         .HasColumnType("LONGTEXT");
+
+                    b.Property<string>("TreeWriteId")
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");
@@ -2913,6 +2923,8 @@ namespace RookHub.Api.Migrations
 
                     b.HasKey("EbookId", "SessionId");
 
+                    b.HasIndex("UpdatedAt");
+
                     b.HasIndex("SessionId", "UpdatedAt");
 
                     b.ToTable("EbookAnonymousProgresses");
@@ -3727,6 +3739,113 @@ namespace RookHub.Api.Migrations
                     b.HasKey("EbookId");
 
                     b.ToTable("EbookTrees");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.EndgameDevice", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<int>("Seq")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "DeviceId")
+                        .IsUnique();
+
+                    b.ToTable("EndgameDevices");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.EndgameProgress", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int?>("Best")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<string>("DeviceId")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("varchar(36)")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<int>("Solved")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "DeviceId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("EndgameProgresses");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.EndgameSetting", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Key")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)")
+                        .UseCollation("utf8mb4_bin");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("varchar(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId", "Key")
+                        .IsUnique();
+
+                    b.ToTable("EndgameSettings");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.EndlessProgress", b =>
@@ -5448,6 +5567,8 @@ namespace RookHub.Api.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("BatchId");
+
+                    b.HasIndex("CreatedAt", "BatchId", "Size");
 
                     b.ToTable("LeagueBatchUploadFiles");
                 });
@@ -8262,6 +8383,10 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(32)
                         .HasColumnType("varchar(32)");
 
+                    b.Property<string>("Color")
+                        .HasMaxLength(1)
+                        .HasColumnType("varchar(1)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime(6)");
 
@@ -8287,6 +8412,9 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("varchar(1000)");
 
+                    b.Property<bool>("OwnEditsLocked")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("SrIntervalsJson")
                         .HasColumnType("longtext");
 
@@ -8297,6 +8425,9 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("tinyint(1)");
 
                     b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WriteTarget")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -8400,6 +8531,9 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("HasChessableOid")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("IsOwnLines")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("PgnContent")
                         .IsRequired()
                         .HasColumnType("LONGTEXT");
@@ -8461,6 +8595,13 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("varchar(300)");
+
+                    b.Property<string>("Color")
+                        .HasMaxLength(1)
+                        .HasColumnType("varchar(1)");
+
+                    b.Property<bool>("IsOwn")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("LineName")
                         .IsRequired()
@@ -10623,6 +10764,10 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<string>("MoveNotation")
+                        .HasMaxLength(12)
+                        .HasColumnType("varchar(12)");
+
                     b.Property<string>("PieceSet")
                         .HasMaxLength(20)
                         .HasColumnType("varchar(20)");
@@ -10843,6 +10988,33 @@ namespace RookHub.Api.Migrations
                     b.HasKey("UserVideoId");
 
                     b.ToTable("UserVideoProgress");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.UserVideoSharedProgress", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UserVideoId")
+                        .HasColumnType("int");
+
+                    b.Property<double>("DurationSec")
+                        .HasColumnType("double");
+
+                    b.Property<double>("PositionSec")
+                        .HasColumnType("double");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("WatchedAt")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("UserId", "UserVideoId");
+
+                    b.HasIndex("UserVideoId");
+
+                    b.ToTable("UserVideoSharedProgress");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.UserViewState", b =>
@@ -11270,6 +11442,9 @@ namespace RookHub.Api.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("ColorsSwapped")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<DateTime?>("ExtendedUntil")
                         .HasColumnType("datetime(6)");
 
@@ -11326,6 +11501,9 @@ namespace RookHub.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("varchar(200)");
+
+                    b.Property<bool>("SwapEverySecond")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<int>("UserId")
                         .HasColumnType("int");
@@ -11559,6 +11737,7 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("int");
 
                     b.Property<int>("Version")
+                        .IsConcurrencyToken()
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -12806,6 +12985,39 @@ namespace RookHub.Api.Migrations
                         .IsRequired();
 
                     b.Navigation("Ebook");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.EndgameDevice", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.EndgameProgress", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.EndgameSetting", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("RookHub.Api.Models.EndlessProgress", b =>
@@ -14159,6 +14371,25 @@ namespace RookHub.Api.Migrations
                         .HasForeignKey("RookHub.Api.Models.UserVideoProgress", "UserVideoId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("UserVideo");
+                });
+
+            modelBuilder.Entity("RookHub.Api.Models.UserVideoSharedProgress", b =>
+                {
+                    b.HasOne("RookHub.Api.Models.AppUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("RookHub.Api.Models.UserVideo", "UserVideo")
+                        .WithMany()
+                        .HasForeignKey("UserVideoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
 
                     b.Navigation("UserVideo");
                 });

@@ -78,6 +78,17 @@ public sealed partial class LeagueTeamScout
     /// <summary>Wartezeit nach einer Drossel (Lichess empfiehlt eine Minute); im Test ~0.</summary>
     public TimeSpan RateLimitCooldown { get; init; } = TimeSpan.FromSeconds(60);
 
+    /// <summary>
+    /// So lange wartet EIN Bestands-Aufbau insgesamt auf Drosseln, über alle Abrufe zusammen. Das Tor verlängert die Pause bei
+    /// Drosseln in Folge bis 20 min (<see cref="LeagueRateGate.MaxPause"/>); ohne diese Grenze stünde der Takt, der auf den
+    /// Aufbau wartet, stundenlang (kein Konten-Abruf, kein Weckruf, kein „Hintergrundjobs pausieren"). Passt die nächste Pause
+    /// nicht mehr hinein, endet der Durchgang, und der Takt versucht es nach der Pause neu.
+    /// </summary>
+    public TimeSpan RateLimitBudget { get; init; } = TimeSpan.FromMinutes(15);
+
+    /// <summary>Was der laufende Bestands-Aufbau davon schon gewartet hat.</summary>
+    private TimeSpan _rateLimitWaited;
+
     /// <summary>Nach so vielen abgearbeiteten Teams bzw. Team-Battles wird zwischengespeichert.</summary>
     private const int SaveEvery = 25;
 
@@ -243,23 +254,27 @@ public sealed partial class LeagueTeamScout
                     url, (int?)e.StatusCode);
                 if (RetryPause > TimeSpan.Zero) await Task.Delay(RetryPause, ct);
             }
-            catch (LeagueOnlineSync.RateLimitedException e) when (bulk && waits < RateLimitWaits)
+            catch (LeagueOnlineSync.RateLimitedException e) when (bulk && waits < RateLimitWaits && _rateLimitWaited + WaitFor(e) <= RateLimitBudget)
             {
                 // Der BESTANDS-Aufbau sitzt eine Drossel aus, statt den ganzen Durchgang zu beenden: er macht hunderte
                 // Abrufe in Folge und traf die Drossel am 01.10.2026 zweimal nach rund einer Minute — jedes Mal ohne
-                // einen einzigen gespeicherten Treffer. Der Aufbau laeuft nur alle PoolEvery (30 Tage), die Minute
-                // Warten ist also billig. Die Konto-Pruefung bleibt unberuehrt: dort beendet ein 429 den Durchgang.
+                // einen einzigen gespeicherten Treffer. Der Aufbau laeuft nur alle PoolEvery (30 Tage), ein paar
+                // Minuten Warten sind also billig — insgesamt hoechstens RateLimitBudget, der Takt wartet mit. Die Konto-Pruefung bleibt unberuehrt: dort beendet ein 429 den Durchgang.
                 waits++;
                 tries = 0;
-                // Seit 2026-11-17 mindestens die Restpause des gemeinsamen Tors (LeagueRateGate) — sonst ginge die nächste
-                // Anfrage nicht hinaus, und die Wartezüge wären vor Ende der Pause verbraucht. Die Warnung schreibt das Tor.
-                var wait = e.Remaining is { } left && left > RateLimitCooldown ? left : RateLimitCooldown;
+                var wait = WaitFor(e);
+                _rateLimitWaited += wait;
                 _logger.LogInformation("LeagueHub: Team-Suche — Lichess drosselt, warte {Seconds} s und mache weiter ({Wait}/{Max})",
                     (int)Math.Ceiling(wait.TotalSeconds), waits, RateLimitWaits);
                 if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
             }
         }
     }
+
+    /// <summary>Seit 2026-11-17 mindestens die Restpause des gemeinsamen Tors (<see cref="LeagueRateGate"/>) — sonst ginge die
+    /// nächste Anfrage nicht hinaus, und die Wartezüge wären vor Ende der Pause verbraucht. Die Warnung schreibt das Tor.</summary>
+    private TimeSpan WaitFor(LeagueOnlineSync.RateLimitedException e) =>
+        e.Remaining is { } left && left > RateLimitCooldown ? left : RateLimitCooldown;
 
     /// <summary>5xx und „keine Verbindung" (<see cref="HttpRequestException.StatusCode"/> ist dann <c>null</c>) sind vorübergehend.</summary>
     private static bool IsTransient(HttpRequestException e) => e.StatusCode is null || (int)e.StatusCode >= 500;
@@ -328,6 +343,7 @@ public sealed partial class LeagueTeamScout
     /// </summary>
     public async Task<int> RefreshPoolAsync(CancellationToken ct, string? region = null)
     {
+        _rateLimitWaited = TimeSpan.Zero;
         var teams = new Dictionary<string, string>(StringComparer.Ordinal);
         var battles = new HashSet<string>(StringComparer.Ordinal);
         var added = 0;

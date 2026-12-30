@@ -148,7 +148,7 @@ internal static class ExternalSweepGolden
             Eintrag ro2009 cr=- name=Serienturnier Nummer9 fed=ROU state=- start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk RomanianChessFederation 2009 url=https://frsah.ro/event/2009/ erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle RomanianChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=ROU state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk RomanianChessFederation 1001 url=https://frsah.ro/event/1001/ erst=ja zuletzt=ja
             Eintrag ro1001 cr=- name=Danubius Kronstadt Memorial fed=ROU state=- start=S+0 ende=S+0 we=True ort=Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
@@ -406,7 +406,7 @@ internal static class ExternalSweepGolden
               Vermerk WelshChessUnion wlf37f3f2b0dc5 url=https://www.welshchessunion.uk/calendar/ erst=ja zuletzt=ja
             Eintrag wlfe675fe7aaee cr=- name=Danubius Kronstadt Memorial fed=WLS state=- start=S+0 ende=S+0 we=True ort=Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle WelshChessUnion lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=WLS state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk WelshChessUnion wlfe675fe7aaee url=https://www.welshchessunion.uk/calendar/ erst=ja zuletzt=ja
             Eintrag wl483029d52621 cr=- name=Serienturnier Nummer4 fed=WLS state=- start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
@@ -664,7 +664,7 @@ internal static class ExternalSweepGolden
               Vermerk CanadianChessFederation caf37f3f2b0dc5 url=https://www.chess.ca/en/events/ erst=ja zuletzt=ja
             Eintrag cafe675fe7aaee cr=- name=Danubius Kronstadt Memorial fed=CAN state=ON start=S+0 ende=S+0 we=True ort=Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle CanadianChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=CAN state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk CanadianChessFederation cafe675fe7aaee url=https://www.chess.ca/en/events/ erst=ja zuletzt=ja
             Eintrag ca483029d52621 cr=- name=Serienturnier Nummer4 fed=CAN state=ON start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
@@ -922,7 +922,7 @@ internal static class ExternalSweepGolden
             Eintrag sl2009 cr=- name=Serienturnier Nummer9 fed=SLO state=- start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk SlovenianChessFederation 2009 url=- erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle SlovenianChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=SLO state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk SlovenianChessFederation 1001 url=- erst=ja zuletzt=ja
             Eintrag sl1001 cr=- name=Danubius Kronstadt Memorial fed=SLO state=- start=S+0 ende=S+0 we=True ort=Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
@@ -1182,7 +1182,7 @@ internal static class ExternalSweepGolden
             Eintrag en2009 cr=- name=Serienturnier Nummer9 fed=ENG state=- start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk EnglishChessFederation 2009 url=https://www.englishchess.org.uk/event/2009/ erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle EnglishChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=ENG state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk EnglishChessFederation 1001 url=https://www.englishchess.org.uk/event/1001/ erst=ja zuletzt=ja
             Eintrag en1001 cr=- name=Danubius Kronstadt Memorial fed=ENG state=- start=S+0 ende=S+0 we=True ort=Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
@@ -1440,7 +1440,7 @@ internal static class ExternalSweepGolden
             Eintrag hu2009 cr=- name=Serienturnier Nummer9 fed=HUN state=- start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk HungarianChessFederation 2009 url=- erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle HungarianChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=HUN state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk HungarianChessFederation 1001 url=- erst=ja zuletzt=ja
             Eintrag hu1001 cr=- name=Danubius Kronstadt Memorial fed=HUN state=- start=S+0 ende=S+0 we=True ort=Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
@@ -1700,7 +1700,7 @@ internal static class ExternalSweepGolden
             Eintrag nlea3da42d0a32 cr=- name=Serienturnier Nummer2 fed=NED state=- start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk DutchChessFederation ea3da42d0a32 url=https://schaakbond.nl/event/toernooi-2002/ erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle DutchChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=NED state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk DutchChessFederation c52806197c2d url=https://schaakbond.nl/event/toernooi-1001/ erst=ja zuletzt=ja
             Eintrag nl1f53671d33a7 cr=- name=Serienturnier Nummer1 fed=NED state=- start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
@@ -1958,7 +1958,7 @@ internal static class ExternalSweepGolden
             Eintrag it2009 cr=- name=Serienturnier Nummer9 fed=ITA state=Lazio start=S+1 ende=S+1 we=True ort=Roma geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk ItalianChessFederation 2009 url=- erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle ItalianChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=ITA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk ItalianChessFederation 1001 url=- erst=ja zuletzt=ja
             Eintrag it1001 cr=- name=Danubius Kronstadt Memorial fed=ITA state=Lazio start=S+0 ende=S+0 we=True ort=Nirgendwo, Roma geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
@@ -2218,7 +2218,7 @@ internal static class ExternalSweepGolden
               Vermerk GermanChessFederation def37f3f2b0dc5 url=https://www.schachbund.de/turnierdetails/2009.html erst=ja zuletzt=ja
             Eintrag defe675fe7aaee cr=- name=Danubius Kronstadt Memorial fed=GER state=- start=S+0 ende=S+0 we=True ort=Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle GermanChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=GER state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk GermanChessFederation defe675fe7aaee url=https://www.schachbund.de/turnierdetails/1001.html erst=ja zuletzt=ja
             Eintrag de483029d52621 cr=- name=Serienturnier Nummer4 fed=GER state=- start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
@@ -2476,7 +2476,7 @@ internal static class ExternalSweepGolden
               Vermerk NorwegianChessFederation 2009 url=https://www.sjakk.no/aktiviteter/2009 erst=ja zuletzt=ja
             Eintrag nofe675fe7aaee cr=- name=Danubius Kronstadt Memorial fed=NOR state=- start=S+0 ende=S+0 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle NorwegianChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=NOR state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk NorwegianChessFederation 1001 url=https://www.sjakk.no/aktiviteter/1001 erst=ja zuletzt=ja
             Eintrag no483029d52621 cr=- name=Serienturnier Nummer4 fed=NOR state=- start=S+1 ende=S+1 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
@@ -2734,7 +2734,7 @@ internal static class ExternalSweepGolden
             Eintrag scc804b4cdc621 cr=- name=Serienturnier Nummer5 fed=SCO state=- start=S+1 ende=S+1 we=True ort=Community Hall, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk ScottishChessFederation scc804b4cdc621 url=https://www.chessscotland.com/calendar/slug-2005 erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle ScottishChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=SCO state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk ScottishChessFederation sc42c58c843294 url=https://www.chessscotland.com/calendar/slug-1001 erst=ja zuletzt=ja
             Eintrag sc2b03ef8e3803 cr=- name=Cup Beta Rapid fed=SCO state=- start=S+7 ende=S+7 we=True ort=Community Hall, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
@@ -2997,7 +2997,7 @@ internal static class ExternalSweepGolden
             Eintrag ie2009 cr=- name=Serienturnier Nummer9 fed=IRL state=- start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk IrishChessUnion 2009 url=https://www.icu.ie/events/2009 erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle IrishChessUnion lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Detailabrufe: 
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=IRL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk IrishChessUnion 1001 url=https://www.icu.ie/events/1001 erst=ja zuletzt=ja
@@ -3399,7 +3399,7 @@ internal static class ExternalSweepGolden
             Eintrag sk2009 cr=- name=Serienturnier Nummer9 fed=SVK state=- start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk SlovakChessFederation 2009 url=https://chess.sk/turnaj/2009 erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle SlovakChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=SVK state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk SlovakChessFederation 1001 url=https://chess.sk/turnaj/1001 erst=ja zuletzt=ja
             Eintrag sk1001 cr=- name=Danubius Kronstadt Memorial fed=SVK state=- start=S+0 ende=S+0 we=True ort=Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
@@ -3800,13 +3800,13 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
             Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
@@ -3829,23 +3829,23 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
-            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2004 url=https://www.chessarbiter.com/turnieje/2026/ti_2004/ erst=ja zuletzt=ja
-            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2005 url=https://www.chessarbiter.com/turnieje/2026/ti_2005/ erst=ja zuletzt=ja
-            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2006 url=https://www.chessarbiter.com/turnieje/2026/ti_2006/ erst=ja zuletzt=ja
-            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2007 url=https://www.chessarbiter.com/turnieje/2026/ti_2007/ erst=ja zuletzt=ja
             Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2008 url=https://www.chessarbiter.com/turnieje/2026/ti_2008/ erst=ja zuletzt=ja
@@ -3858,27 +3858,27 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
-            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2004 url=https://www.chessarbiter.com/turnieje/2026/ti_2004/ erst=ja zuletzt=ja
-            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2005 url=https://www.chessarbiter.com/turnieje/2026/ti_2005/ erst=ja zuletzt=ja
-            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2006 url=https://www.chessarbiter.com/turnieje/2026/ti_2006/ erst=ja zuletzt=ja
-            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2007 url=https://www.chessarbiter.com/turnieje/2026/ti_2007/ erst=ja zuletzt=ja
-            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2008 url=https://www.chessarbiter.com/turnieje/2026/ti_2008/ erst=ja zuletzt=ja
-            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2009 url=https://www.chessarbiter.com/turnieje/2026/ti_2009/ erst=ja zuletzt=ja
             == 5 nur B (Bremse)
             Ergebnis: ExternalSweepResult { Read = 1, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
@@ -3888,55 +3888,55 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
-            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2004 url=https://www.chessarbiter.com/turnieje/2026/ti_2004/ erst=ja zuletzt=ja
-            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2005 url=https://www.chessarbiter.com/turnieje/2026/ti_2005/ erst=ja zuletzt=ja
-            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2006 url=https://www.chessarbiter.com/turnieje/2026/ti_2006/ erst=ja zuletzt=ja
-            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2007 url=https://www.chessarbiter.com/turnieje/2026/ti_2007/ erst=ja zuletzt=ja
-            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2008 url=https://www.chessarbiter.com/turnieje/2026/ti_2008/ erst=ja zuletzt=ja
-            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2009 url=https://www.chessarbiter.com/turnieje/2026/ti_2009/ erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle PolishChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Detailabrufe: 
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
-            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2004 url=https://www.chessarbiter.com/turnieje/2026/ti_2004/ erst=ja zuletzt=ja
-            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2005 url=https://www.chessarbiter.com/turnieje/2026/ti_2005/ erst=ja zuletzt=ja
-            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2006 url=https://www.chessarbiter.com/turnieje/2026/ti_2006/ erst=ja zuletzt=ja
-            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2007 url=https://www.chessarbiter.com/turnieje/2026/ti_2007/ erst=ja zuletzt=ja
-            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2008 url=https://www.chessarbiter.com/turnieje/2026/ti_2008/ erst=ja zuletzt=ja
-            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2009 url=https://www.chessarbiter.com/turnieje/2026/ti_2009/ erst=ja zuletzt=ja
             == 7 Speichern scheitert
             Ergebnis: ExternalSweepResult { Read = 2, Added = 1, Updated = 1, Matched = 1, Retired = 0 }
@@ -3947,27 +3947,27 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
-            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2004 url=https://www.chessarbiter.com/turnieje/2026/ti_2004/ erst=ja zuletzt=ja
-            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2005 url=https://www.chessarbiter.com/turnieje/2026/ti_2005/ erst=ja zuletzt=ja
-            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2006 url=https://www.chessarbiter.com/turnieje/2026/ti_2006/ erst=ja zuletzt=ja
-            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2007 url=https://www.chessarbiter.com/turnieje/2026/ti_2007/ erst=ja zuletzt=ja
-            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2008 url=https://www.chessarbiter.com/turnieje/2026/ti_2008/ erst=ja zuletzt=ja
-            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2009 url=https://www.chessarbiter.com/turnieje/2026/ti_2009/ erst=ja zuletzt=ja
             == 8 Speichern scheitert mitten im Lauf
             Ergebnis: WIRFT DbUpdateException: Duplicate entry 'poison' for key 'PublicId'
@@ -3976,57 +3976,57 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
-            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2004 url=https://www.chessarbiter.com/turnieje/2026/ti_2004/ erst=ja zuletzt=ja
-            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2005 url=https://www.chessarbiter.com/turnieje/2026/ti_2005/ erst=ja zuletzt=ja
-            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2006 url=https://www.chessarbiter.com/turnieje/2026/ti_2006/ erst=ja zuletzt=ja
-            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2007 url=https://www.chessarbiter.com/turnieje/2026/ti_2007/ erst=ja zuletzt=ja
-            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2008 url=https://www.chessarbiter.com/turnieje/2026/ti_2008/ erst=ja zuletzt=ja
-            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2009 url=https://www.chessarbiter.com/turnieje/2026/ti_2009/ erst=ja zuletzt=ja
             == 9 Detailseite leer, nicht erreichbar, Altbestand
-            Ergebnis: ExternalSweepResult { Read = 4, Added = 2, Updated = 1, Matched = 0, Retired = 0 }
-            Detailabrufe: year=2026&id=6001 year=2026&id=6002 year=2026&id=6004
-            Log Information: chessarbiter-Kalender: 4 gelesen, 2 neu, 1 mit Detailseite, 0 zugeordnet, 0 zurueckgezogen
+            Ergebnis: ExternalSweepResult { Read = 4, Added = 2, Updated = 2, Matched = 0, Retired = 0 }
+            Detailabrufe: year=2026&id=6001 year=2026&id=6002 year=2026&id=6003 year=2026&id=6004
+            Log Information: chessarbiter-Kalender: 4 gelesen, 2 neu, 2 mit Detailseite, 0 zugeordnet, 0 zurueckgezogen
             Log Warning: Verschwunden-Erkennung PolishChessFederation uebersprungen: nur 4 von 15 eigenen Eintraegen wiedergesehen (26 %, verlangt sind 90 %) — der Lauf ist unvollstaendig. Bleibt das so, zieht diese Quelle NIE etwas zurueck
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
-            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2004 url=https://www.chessarbiter.com/turnieje/2026/ti_2004/ erst=ja zuletzt=ja
-            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2005 url=https://www.chessarbiter.com/turnieje/2026/ti_2005/ erst=ja zuletzt=ja
-            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2006 url=https://www.chessarbiter.com/turnieje/2026/ti_2006/ erst=ja zuletzt=ja
-            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2007 url=https://www.chessarbiter.com/turnieje/2026/ti_2007/ erst=ja zuletzt=ja
-            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2008 url=https://www.chessarbiter.com/turnieje/2026/ti_2008/ erst=ja zuletzt=ja
-            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2009 url=https://www.chessarbiter.com/turnieje/2026/ti_2009/ erst=ja zuletzt=ja
             Eintrag pl2026-6001 cr=- name=Leere Seite Turniej fed=POL state=mazowieckie start=S+3 ende=S+3 we=False ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_6001 url=- erst=ja zuletzt=ja
@@ -4038,7 +4038,7 @@ internal static class ExternalSweepGolden
               Vermerk PolishChessFederation 2026/ti_6004 url=https://www.chessarbiter.com/turnieje/2026/ti_6004/ erst=ja zuletzt=ja
             Fassung pl2026-6001=1
             Fassung pl2026-6002=0
-            Fassung pl2026-6003=0
+            Fassung pl2026-6003=1
             Fassung pl2026-6004=1
             == 10 nochmal: nur die nicht erreichbare wird wiederholt
             Ergebnis: ExternalSweepResult { Read = 4, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
@@ -4048,27 +4048,27 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
-            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2004 url=https://www.chessarbiter.com/turnieje/2026/ti_2004/ erst=ja zuletzt=ja
-            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2005 url=https://www.chessarbiter.com/turnieje/2026/ti_2005/ erst=ja zuletzt=ja
-            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2006 url=https://www.chessarbiter.com/turnieje/2026/ti_2006/ erst=ja zuletzt=ja
-            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2007 url=https://www.chessarbiter.com/turnieje/2026/ti_2007/ erst=ja zuletzt=ja
-            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2008 url=https://www.chessarbiter.com/turnieje/2026/ti_2008/ erst=ja zuletzt=ja
-            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2009 url=https://www.chessarbiter.com/turnieje/2026/ti_2009/ erst=ja zuletzt=ja
             Eintrag pl2026-6001 cr=- name=Leere Seite Turniej fed=POL state=mazowieckie start=S+3 ende=S+3 we=False ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_6001 url=- erst=ja zuletzt=ja
@@ -4080,7 +4080,7 @@ internal static class ExternalSweepGolden
               Vermerk PolishChessFederation 2026/ti_6004 url=https://www.chessarbiter.com/turnieje/2026/ti_6004/ erst=ja zuletzt=ja
             Fassung pl2026-6001=1
             Fassung pl2026-6002=0
-            Fassung pl2026-6003=0
+            Fassung pl2026-6003=1
             Fassung pl2026-6004=1
             == 11 Detailseite wieder erreichbar
             Ergebnis: ExternalSweepResult { Read = 4, Added = 0, Updated = 1, Matched = 0, Retired = 0 }
@@ -4090,27 +4090,27 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
-            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2004 url=https://www.chessarbiter.com/turnieje/2026/ti_2004/ erst=ja zuletzt=ja
-            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2005 url=https://www.chessarbiter.com/turnieje/2026/ti_2005/ erst=ja zuletzt=ja
-            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2006 url=https://www.chessarbiter.com/turnieje/2026/ti_2006/ erst=ja zuletzt=ja
-            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2007 url=https://www.chessarbiter.com/turnieje/2026/ti_2007/ erst=ja zuletzt=ja
-            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2008 url=https://www.chessarbiter.com/turnieje/2026/ti_2008/ erst=ja zuletzt=ja
-            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2009 url=https://www.chessarbiter.com/turnieje/2026/ti_2009/ erst=ja zuletzt=ja
             Eintrag pl2026-6001 cr=- name=Leere Seite Turniej fed=POL state=mazowieckie start=S+3 ende=S+3 we=False ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_6001 url=- erst=ja zuletzt=ja
@@ -4122,7 +4122,7 @@ internal static class ExternalSweepGolden
               Vermerk PolishChessFederation 2026/ti_6004 url=https://www.chessarbiter.com/turnieje/2026/ti_6004/ erst=ja zuletzt=ja
             Fassung pl2026-6001=1
             Fassung pl2026-6002=1
-            Fassung pl2026-6003=0
+            Fassung pl2026-6003=1
             Fassung pl2026-6004=1
             == M Standort von Hand, Quelle liefert B mit anderem Ort
             Ergebnis: ExternalSweepResult { Read = 1, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
@@ -4132,27 +4132,27 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=POL state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk PolishChessFederation 2026/ti_1001 url=https://www.chessarbiter.com/turnieje/2026/ti_1001/ erst=ja zuletzt=ja
             Eintrag pl2026-1001 cr=- name=Danubius Kronstadt Memorial fed=POL state=mazowieckie start=S+0 ende=S+0 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Testhausen geo=Manual lat=47.25 platz=Von Hand gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-1002 cr=- name=Cup Beta Rapid fed=POL state=mazowieckie start=S+7 ende=S+7 we=True ort=Alter Ort geo=Manual lat=47.25 platz=Von Hand gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1002 url=https://www.chessarbiter.com/turnieje/2026/ti_1002/ erst=ja zuletzt=ja
-            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag pl2026-1003 cr=- name=Verschwindibus Pokal fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_1003 url=https://www.chessarbiter.com/turnieje/2026/ti_1003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2001 cr=- name=Serienturnier Nummer1 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2001 url=https://www.chessarbiter.com/turnieje/2026/ti_2001/ erst=ja zuletzt=ja
-            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2002 cr=- name=Serienturnier Nummer2 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2002 url=https://www.chessarbiter.com/turnieje/2026/ti_2002/ erst=ja zuletzt=ja
-            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2003 cr=- name=Serienturnier Nummer3 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2003 url=https://www.chessarbiter.com/turnieje/2026/ti_2003/ erst=ja zuletzt=ja
-            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2004 cr=- name=Serienturnier Nummer4 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2004 url=https://www.chessarbiter.com/turnieje/2026/ti_2004/ erst=ja zuletzt=ja
-            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2005 cr=- name=Serienturnier Nummer5 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2005 url=https://www.chessarbiter.com/turnieje/2026/ti_2005/ erst=ja zuletzt=ja
-            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2006 cr=- name=Serienturnier Nummer6 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2006 url=https://www.chessarbiter.com/turnieje/2026/ti_2006/ erst=ja zuletzt=ja
-            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2007 cr=- name=Serienturnier Nummer7 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2007 url=https://www.chessarbiter.com/turnieje/2026/ti_2007/ erst=ja zuletzt=ja
-            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2008 cr=- name=Serienturnier Nummer8 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2008 url=https://www.chessarbiter.com/turnieje/2026/ti_2008/ erst=ja zuletzt=ja
-            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=- geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag pl2026-2009 cr=- name=Serienturnier Nummer9 fed=POL state=mazowieckie start=S+1 ende=S+1 we=True ort=ul. Testowa 1, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_2009 url=https://www.chessarbiter.com/turnieje/2026/ti_2009/ erst=ja zuletzt=ja
             Eintrag pl2026-6001 cr=- name=Leere Seite Turniej fed=POL state=mazowieckie start=S+3 ende=S+3 we=False ort=Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_6001 url=- erst=ja zuletzt=ja
@@ -4162,7 +4162,7 @@ internal static class ExternalSweepGolden
               Vermerk PolishChessFederation 2026/ti_6003 url=https://www.chessarbiter.com/turnieje/2026/ti_6003/ erst=ja zuletzt=ja
             Eintrag pl2026-6004 cr=- name=Altbestand Ohne Adresse fed=POL state=mazowieckie start=S+9 ende=S+9 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk PolishChessFederation 2026/ti_6004 url=https://www.chessarbiter.com/turnieje/2026/ti_6004/ erst=ja zuletzt=ja
-            
+
             """,
         ["Ffe"] = """
             == 1 Erstlauf
@@ -4201,13 +4201,13 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
             Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
@@ -4230,23 +4230,23 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
-            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
-            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2004 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2004 erst=ja zuletzt=ja
-            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2005 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2005 erst=ja zuletzt=ja
-            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2006 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2006 erst=ja zuletzt=ja
-            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2007 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2007 erst=ja zuletzt=ja
             Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2008 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2008 erst=ja zuletzt=ja
@@ -4259,27 +4259,27 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
-            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
-            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2004 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2004 erst=ja zuletzt=ja
-            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2005 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2005 erst=ja zuletzt=ja
-            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2006 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2006 erst=ja zuletzt=ja
-            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2007 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2007 erst=ja zuletzt=ja
-            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2008 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2008 erst=ja zuletzt=ja
-            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2009 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2009 erst=ja zuletzt=ja
             == 5 nur B (Bremse)
             Ergebnis: ExternalSweepResult { Read = 1, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
@@ -4289,55 +4289,55 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
-            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
-            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2004 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2004 erst=ja zuletzt=ja
-            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2005 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2005 erst=ja zuletzt=ja
-            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2006 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2006 erst=ja zuletzt=ja
-            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2007 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2007 erst=ja zuletzt=ja
-            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2008 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2008 erst=ja zuletzt=ja
-            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2009 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2009 erst=ja zuletzt=ja
             == 6 leer
-            Ergebnis: ExternalSweepResult { Read = 0, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
+            Ergebnis: WIRFT CrawlerRequestException: Crawler returned 502: Quelle FrenchChessFederation lieferte keine einzige Zeile, fuehrt hier aber 12 kuenftige Turniere — umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.
             Detailabrufe: 
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
-            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
-            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2004 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2004 erst=ja zuletzt=ja
-            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2005 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2005 erst=ja zuletzt=ja
-            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2006 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2006 erst=ja zuletzt=ja
-            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2007 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2007 erst=ja zuletzt=ja
-            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2008 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2008 erst=ja zuletzt=ja
-            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2009 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2009 erst=ja zuletzt=ja
             == 7 Speichern scheitert
             Ergebnis: ExternalSweepResult { Read = 2, Added = 1, Updated = 1, Matched = 1, Retired = 0 }
@@ -4348,27 +4348,27 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
-            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
-            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2004 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2004 erst=ja zuletzt=ja
-            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2005 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2005 erst=ja zuletzt=ja
-            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2006 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2006 erst=ja zuletzt=ja
-            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2007 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2007 erst=ja zuletzt=ja
-            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2008 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2008 erst=ja zuletzt=ja
-            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2009 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2009 erst=ja zuletzt=ja
             == 8 Speichern scheitert mitten im Lauf
             Ergebnis: WIRFT DbUpdateException: Duplicate entry 'poison' for key 'PublicId'
@@ -4377,27 +4377,27 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
-            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
-            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2004 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2004 erst=ja zuletzt=ja
-            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2005 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2005 erst=ja zuletzt=ja
-            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2006 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2006 erst=ja zuletzt=ja
-            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2007 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2007 erst=ja zuletzt=ja
-            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2008 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2008 erst=ja zuletzt=ja
-            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2009 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2009 erst=ja zuletzt=ja
             == 9 Turnierseite fehlt bei einer
             Ergebnis: ExternalSweepResult { Read = 2, Added = 2, Updated = 1, Matched = 0, Retired = 0 }
@@ -4407,27 +4407,27 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
-            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
-            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2004 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2004 erst=ja zuletzt=ja
-            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2005 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2005 erst=ja zuletzt=ja
-            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2006 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2006 erst=ja zuletzt=ja
-            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2007 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2007 erst=ja zuletzt=ja
-            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2008 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2008 erst=ja zuletzt=ja
-            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2009 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2009 erst=ja zuletzt=ja
             Eintrag fr7001 cr=- name=Tournoi Sans Fiche fed=FRA state=Dept. 58 start=S+3 ende=S+3 we=False ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 7001 url=- erst=ja zuletzt=ja
@@ -4441,31 +4441,31 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
-            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
-            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2004 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2004 erst=ja zuletzt=ja
-            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2005 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2005 erst=ja zuletzt=ja
-            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2006 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2006 erst=ja zuletzt=ja
-            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2007 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2007 erst=ja zuletzt=ja
-            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2008 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2008 erst=ja zuletzt=ja
-            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2009 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2009 erst=ja zuletzt=ja
             Eintrag fr7001 cr=- name=Tournoi Sans Fiche fed=FRA state=Dept. 58 start=S+3 ende=S+3 we=False ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 7001 url=- erst=ja zuletzt=ja
-            Eintrag fr7002 cr=- name=Tournoi Avec Fiche fed=FRA state=Dept. 58 start=S+4 ende=S+4 we=False ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr7002 cr=- name=Tournoi Avec Fiche fed=FRA state=Dept. 58 start=S+4 ende=S+4 we=False ort=2 place du Marche, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 7002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=7002 erst=ja zuletzt=ja
             == 11 Turnierseite wieder da
             Ergebnis: ExternalSweepResult { Read = 2, Added = 0, Updated = 1, Matched = 0, Retired = 0 }
@@ -4475,31 +4475,31 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
-            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
-            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2004 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2004 erst=ja zuletzt=ja
-            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2005 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2005 erst=ja zuletzt=ja
-            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2006 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2006 erst=ja zuletzt=ja
-            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2007 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2007 erst=ja zuletzt=ja
-            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2008 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2008 erst=ja zuletzt=ja
-            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2009 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2009 erst=ja zuletzt=ja
             Eintrag fr7001 cr=- name=Tournoi Sans Fiche fed=FRA state=Dept. 58 start=S+3 ende=S+3 we=False ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 7001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=7001 erst=ja zuletzt=ja
-            Eintrag fr7002 cr=- name=Tournoi Avec Fiche fed=FRA state=Dept. 58 start=S+4 ende=S+4 we=False ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr7002 cr=- name=Tournoi Avec Fiche fed=FRA state=Dept. 58 start=S+4 ende=S+4 we=False ort=2 place du Marche, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 7002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=7002 erst=ja zuletzt=ja
             == M Standort von Hand, Quelle liefert B mit anderem Ort
             Ergebnis: ExternalSweepResult { Read = 1, Added = 0, Updated = 0, Matched = 0, Retired = 0 }
@@ -4509,33 +4509,33 @@ internal static class ExternalSweepGolden
             Eintrag 9000001 cr=9000001 name=Danubius Kronstadt Memorial fed=FRA state=- start=S+0 ende=S+0 we=False ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=-
               Vermerk FrenchChessFederation 1001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1001 erst=ja zuletzt=ja
             Eintrag fr1001 cr=- name=Danubius Kronstadt Memorial fed=FRA state=Dept. 58 start=S+0 ende=S+0 we=True ort=1 rue de la Paix, Nirgendwo geo=None lat=- platz=- gesehen=ja weg=ja fehl=0 fehlAm=- alter=None gruppe=ja
-            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Testhausen (58) geo=Manual lat=47.25 platz=Von Hand gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr1002 cr=- name=Cup Beta Rapid fed=FRA state=Dept. 58 start=S+7 ende=S+7 we=True ort=Alter Ort geo=Manual lat=47.25 platz=Von Hand gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 1002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1002 erst=ja zuletzt=ja
-            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
+            Eintrag fr1003 cr=- name=Verschwindibus Pokal fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=1 fehlAm=ja alter=None gruppe=ja
               Vermerk FrenchChessFederation 1003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=1003 erst=ja zuletzt=ja
-            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2001 cr=- name=Serienturnier Nummer1 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2001 erst=ja zuletzt=ja
-            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2002 cr=- name=Serienturnier Nummer2 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2002 erst=ja zuletzt=ja
-            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2003 cr=- name=Serienturnier Nummer3 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2003 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2003 erst=ja zuletzt=ja
-            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2004 cr=- name=Serienturnier Nummer4 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2004 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2004 erst=ja zuletzt=ja
-            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2005 cr=- name=Serienturnier Nummer5 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2005 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2005 erst=ja zuletzt=ja
-            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2006 cr=- name=Serienturnier Nummer6 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2006 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2006 erst=ja zuletzt=ja
-            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2007 cr=- name=Serienturnier Nummer7 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2007 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2007 erst=ja zuletzt=ja
-            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2008 cr=- name=Serienturnier Nummer8 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2008 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2008 erst=ja zuletzt=ja
-            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=- geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr2009 cr=- name=Serienturnier Nummer9 fed=FRA state=Dept. 58 start=S+1 ende=S+1 we=True ort=1 rue de la Paix geo=None lat=- platz=- gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 2009 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=2009 erst=ja zuletzt=ja
             Eintrag fr7001 cr=- name=Tournoi Sans Fiche fed=FRA state=Dept. 58 start=S+3 ende=S+3 we=False ort=1 rue de la Paix, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 7001 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=7001 erst=ja zuletzt=ja
-            Eintrag fr7002 cr=- name=Tournoi Avec Fiche fed=FRA state=Dept. 58 start=S+4 ende=S+4 we=False ort=Testhausen (58) geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
+            Eintrag fr7002 cr=- name=Tournoi Avec Fiche fed=FRA state=Dept. 58 start=S+4 ende=S+4 we=False ort=2 place du Marche, Testhausen geo=City lat=10.5 platz=Testhausen gesehen=ja weg=- fehl=0 fehlAm=- alter=None gruppe=ja
               Vermerk FrenchChessFederation 7002 url=https://www.echecs.asso.fr/FicheTournoi.aspx?Ref=7002 erst=ja zuletzt=ja
-            
+
             """,
     };
 }

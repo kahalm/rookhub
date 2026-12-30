@@ -13,9 +13,10 @@ function under(key: string, top: string): boolean {
   return key === top || (key.startsWith(top) && key[top.length] === ' ');
 }
 
-/** Die Kommentare eines Knotens als EIN Text („Anna: … | Ben: …“) — so landen sie im Zugbaum, im PGN und im Verlauf. */
-export function joinComments(comments: readonly RoomComment[]): string | undefined {
-  const t = comments.map(c => `${c.name}: ${c.text}`).join(' | ');
+/** Die Kommentare eines Knotens als EIN Text („Anna: … | Ben: …“) — so landen sie im Zugbaum, im PGN und im Verlauf.
+ *  `deleted` = Angabe für einen Kommentar ohne Namen (Konto gelöscht). */
+export function joinComments(comments: readonly RoomComment[], deleted: string): string | undefined {
+  const t = comments.map(c => `${c.name || deleted}: ${c.text}`).join(' | ');
   return t || undefined;
 }
 
@@ -98,6 +99,9 @@ export class AnalysisRoomState {
   /** Eigene, noch unbestätigte Operationen (clientOpId) bzw. angekündigte Sprünge. */
   private readonly pendingIds = new Set<string>();
 
+  /** Angabe für jemanden ohne Namen (Konto gelöscht); der Aufrufer setzt den Text in der Sprache der Oberfläche. */
+  deletedName: () => string = () => '?';
+
   constructor(readonly me: string, startFen = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1') {
     this.model = new AnalysisLineModel(startFen);
   }
@@ -112,6 +116,9 @@ export class AnalysisRoomState {
   get broadcasts(): boolean { return this.drives && !this.privateTry; }
   /** Folgt die eigene Stelle der gemeinsamen? */
   get follows(): boolean { return !this.detached && !this.privateTry && (this.shared || (this.follow && !this.isLeader)); }
+  /** Probiert man gerade für sich (privat, oder vom Leiter gelöst, ohne selbst zu fahren)? Dann ändert von hier aus nichts den
+   *  gemeinsamen Baum, bis man zur geteilten Stellung zurückgeht. */
+  get apart(): boolean { return this.privateTry || (this.detached && !this.drives); }
   /** Folgt man grundsätzlich (gemeinsames Brett bzw. „Folgen“) — auch wenn man sich gerade gelöst hat? */
   get followsByMode(): boolean { return this.shared || (this.follow && !this.isLeader); }
 
@@ -138,6 +145,39 @@ export class AnalysisRoomState {
     if (!existed) { this.localNodes.add(node); this.model.treeVersion++; }
     this.model.goToNode(node);
     return node;
+  }
+
+  /** Einen eigenen, nur hier stehenden Zug samt Folgezügen löschen. */
+  removeLocal(node: AnalysisNode): void {
+    const parent = node.parent;
+    if (!parent || !this.isLocal(node)) return;
+    const cur = this.current;
+    removeNode(node);
+    this.forgetLocal(node);
+    this.model.treeVersion++;
+    if (isWithin(cur, node)) this.model.goToNode(parent);
+    else this.model.relineThrough(cur);
+  }
+
+  /**
+   * Einen eigenen Zug hochstufen bzw. zur Hauptlinie machen — nur hier, und nur an Verzweigungen, an denen ein eigener Zug
+   * nach vorn rückt: die gemeinsamen Züge behalten untereinander ihre Reihenfolge. `false` = dafür müsste (auch) ein
+   * gemeinsamer Zug rücken.
+   */
+  arrangeLocal(node: AnalysisNode, kind: 'promote' | 'mainline'): boolean {
+    for (let n = node; n.parent; n = n.parent) {
+      if (n.parent.children[0] === n) continue;
+      if (!this.isLocal(n)) return false;
+      promote(n);
+      this.model.treeVersion++;
+      this.model.relineThrough(this.current);
+      if (kind === 'promote') return true;
+    }
+    return true;
+  }
+
+  private forgetLocal(top: AnalysisNode): void {
+    for (const n of [...this.localNodes]) if (isWithin(n, top)) this.localNodes.delete(n);
   }
 
   /** Eigene Erkundung beenden: lokale Züge weg, wieder der gemeinsamen Stellung folgen. */
@@ -252,10 +292,7 @@ export class AnalysisRoomState {
     this.localNodes.clear();
     for (const { path, node } of graft) {
       const parent = nodeAtUciPath(root, path);
-      if (!parent || parent.children.some(c => c.uci === node.uci)) continue;
-      node.parent = parent;
-      parent.children.push(node);
-      this.localNodes.add(node);
+      if (parent) this.graftLocal(parent, node);
     }
     if ('canEdit' in s) { this.canEdit = s.canEdit; this.isOwner = s.isOwner; }
     this.loadNotes(s.notes ?? null);
@@ -264,6 +301,23 @@ export class AnalysisRoomState {
     this.settlePrivate();
     const target = keep && !this.follows ? deepestOnPath(root, keep) : deepestOnPath(root, this.roomPos);
     this.model.goToNode(target);
+  }
+
+  /** Eigenen Zug samt Folgezügen unter `parent` einhängen. Kennt der neue Stand ihn schon, ist er gemeinsam und nur seine
+   *  Folgezüge wandern hinüber. */
+  private graftLocal(parent: AnalysisNode, node: AnalysisNode): void {
+    const known = parent.children.find(c => c.uci === node.uci);
+    if (known) {
+      for (const child of [...node.children]) this.graftLocal(known, child);
+      return;
+    }
+    node.parent = parent;
+    parent.children.push(node);
+    const stack = [node];
+    for (let n = stack.pop(); n; n = stack.pop()) {
+      this.localNodes.add(n);
+      stack.push(...n.children);
+    }
   }
 
   /** Ein `op`-Ereignis (SSE oder Antwort des eigenen POST). */
@@ -275,7 +329,14 @@ export class AnalysisRoomState {
     switch (op.kind) {
       case 'addMove':
         // Hatte man denselben Zug schon nur bei sich gezogen, ist er ab jetzt gemeinsam.
-        if (node && op.uci) { const child = playUci(node, op.uci); if (child) this.localNodes.delete(child); }
+        if (node && op.uci) {
+          const child = playUci(node, op.uci);
+          // Beim Server steht er hinter den schon gemeinsamen — hier also auch, selbst wenn man ihn für sich nach vorn geholt hatte.
+          if (child && this.localNodes.delete(child)) {
+            node.children = [...node.children.filter(c => c !== child), child];
+            this.model.relineThrough(this.current);
+          }
+        }
         this.model.treeVersion++;
         break;
       case 'remove':
@@ -283,6 +344,7 @@ export class AnalysisRoomState {
           const cur = this.current;
           const parent = node.parent;
           removeNode(node);
+          this.forgetLocal(node);
           if (isWithin(cur, node)) this.model.goToNode(parent);
           else this.model.relineThrough(cur);
           this.model.treeVersion++;
@@ -374,7 +436,7 @@ export class AnalysisRoomState {
     const node = nodeAtUciPath(this.root, path);
     if (!node) return;
     const k = pathKey(path);
-    node.comment = joinComments(this.comments.filter(c => pathKey(c.path) === k));
+    node.comment = joinComments(this.comments.filter(c => pathKey(c.path) === k), this.deletedName());
     this.model.treeVersion++;
   }
 
@@ -411,9 +473,10 @@ export class AnalysisRoomState {
     return this.shapeSets.filter(x => pathKey(x.path) === k);
   }
 
-  /** Darf man diesen Kommentar ändern/löschen? Autor (diese Kennung), Leitung oder Besitzer — der Server prüft genauer. */
+  /** Darf man diesen Kommentar ändern/löschen? Autor (diese Kennung), Leitung oder Besitzer — der Server prüft genauer.
+   *  Ohne Namen (Konto des Autors gelöscht) nur noch Leitung und Besitzer. */
   mayEditComment(c: RoomComment): boolean {
-    return this.canEdit && (c.by === this.me || this.isLeader || this.isOwner);
+    return this.canEdit && ((c.by === this.me && !!c.name) || this.isLeader || this.isOwner);
   }
 
   /** Alle Formen an einem Knoten löschen: nur Leitung oder Besitzer. */

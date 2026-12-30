@@ -80,6 +80,7 @@ export class CourseLanguageService {
     this.loadLocal();
     // Optional: Specs bauen den Dienst mit `new` bzw. ersetzen den PreferencesService durch ein schlichtes Objekt.
     this.prefs?.profileLoaded$?.subscribe(p => this.mergeProfile(p));
+    this.prefs?.accountChanged$?.subscribe(() => { this.merged = null; this.loadLocal(); });
   }
 
   private loadLocal(): void {

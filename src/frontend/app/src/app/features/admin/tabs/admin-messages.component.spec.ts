@@ -85,6 +85,39 @@ describe('AdminMessagesComponent', () => {
     expect(c.threadLoading).toBeFalse();
   });
 
+  it('Thread gewechselt und das Laden scheitert: kein fremder Verlauf, Fehler sichtbar, Entwurf bleibt bei seinem Empfänger', () => {
+    const getAdminThread = jasmine.createSpy('getAdminThread').and.callFake((id: number) =>
+      id === 1 ? of([{ id: 10, fromAdmin: true, body: 'an a' }]) : throwError(() => ({ status: 500 })));
+    const c = make({ getAdminThread });
+    c.openThread(1, 'a');
+    c.adminDraft = 'Antwort an a';
+    c.openThread(2, 'b');
+    expect(c.threadMessages).toEqual([]);
+    expect(c.threadLoadError).toBeTrue();
+    expect(c.adminDraft).toBe('');
+    c.startConversation({ id: 9, username: 'neu' } as any);
+    expect(c.threadLoadError).toBeFalse();
+    c.openThread(1, 'a');
+    expect(c.threadLoadError).toBeFalse();
+    expect(c.adminDraft).toBe('Antwort an a');
+  });
+
+  it('gesendete Nachricht erscheint nur in dem Thread, an den sie ging', () => {
+    const sent$ = new Subject<any>();
+    const c = make({ sendToUser: jasmine.createSpy('sendToUser').and.returnValue(sent$) });
+    c.openThread(1, 'a');
+    c.adminDraft = 'Antwort an a';
+    c.sendAdminMessage();
+    c.openThread(2, 'b');
+    c.adminDraft = 'Entwurf an b';
+    sent$.next({ id: 11, fromAdmin: true, body: 'Antwort an a' });
+    expect(c.threadMessages).toEqual([]);
+    expect(c.adminDraft).toBe('Entwurf an b');
+    expect(c.adminSending).toBeFalse();
+    c.openThread(1, 'a');
+    expect(c.adminDraft).toBe('');
+  });
+
   it('closeThread und neue Konversation brechen das Laden ab und raeumen den Ladezustand', () => {
     const a$ = new Subject<any[]>();
     const c = make({ getAdminThread: jasmine.createSpy('getAdminThread').and.returnValue(a$) });

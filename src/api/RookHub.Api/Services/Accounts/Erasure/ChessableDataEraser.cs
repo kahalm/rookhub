@@ -21,7 +21,7 @@ internal static class ChessableDataEraser
         // fremder Kursinhalt, an die Person gebunden — keine Statistik, die anonym weiterleben könnte.
         // Ohne sie zu laden: LONGTEXT-JSON bis zum Kontingent je Konto (Altbestand auch weit mehr), das
         // RemoveRange(ToListAsync()) holte alles in die API, nur um es zu löschen. Relational ein DELETE je
-        // Tabelle — läuft sofort wie DeleteBookAsync oben, ein Wiederholungslauf findet danach nichts mehr;
+        // Tabelle — läuft sofort wie DeleteBookAsync oben, aber in der Transaktion der Kontolöschung;
         // InMemory (Tests) kennt kein ExecuteDelete.
         if (db.Database.IsRelational())
         {

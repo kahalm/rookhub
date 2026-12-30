@@ -319,8 +319,8 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
 
   protected setupSolver(fen: string, movesStr: string, startPly = 0): void {
     if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
-    if (this.altHoldTimer) clearTimeout(this.altHoldTimer);
-    this.altHolding = false;
+    this.clearAltHold();
+    this.dropEval();
     this.altMovesByPly = {};    // wird von der Komponente nach setupSolver neu gesetzt (nur Buch/Kurs)
     this.solveEnd = null;       // ebenso („✔“-Lösungsende, nur Buch/Kurs)
     this.restPhase = false;
@@ -527,6 +527,17 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     }, ALT_HOLD_MS);
   }
 
+  /** Gezeigten Alternativzug abbrechen: sein Zeitgeber stellt sonst nach dem Wechsel der Aufgabe das Brett um. */
+  protected clearAltHold(): void {
+    if (this.altHoldTimer) clearTimeout(this.altHoldTimer);
+    this.altHolding = false;
+  }
+
+  protected override abortSolver(): void {
+    this.clearAltHold();
+    super.abortSolver();
+  }
+
   /** Setzt der Zug (vom aktuellen Brett aus) matt? Probe auf einer Kopie, `this.chess` bleibt unangetastet. */
   private matesAfter(event: { orig: Key; dest: Key; promotion?: string }): boolean {
     const probe = new Chess(this.chess.fen());
@@ -593,8 +604,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
 
   private endRest(played: boolean): void {
     if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
-    if (this.altHoldTimer) clearTimeout(this.altHoldTimer);
-    this.altHolding = false;
+    this.clearAltHold();
     this.restPhase = false;
     this.onRestEnd(played);
   }
@@ -709,9 +719,8 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
       if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
       // Läuft ein Alternativzug-Hold, ihn abbrechen: sein Timer würde sonst nach Ablauf den
       // zurückgenommenen Stand mit `AWAITING_USER_MOVE` überschreiben.
-      if (this.altHoldTimer) clearTimeout(this.altHoldTimer);
       const wasAltHold = this.altHolding;
-      this.altHolding = false;
+      this.clearAltHold();
       this.aborted = false;
       this.solverEpoch++;
       // Im THINKING-State hat der Solver noch nicht geantwortet → nur 1 Zug zurück;

@@ -131,7 +131,11 @@ internal static class ExternalSweepRunner
         IReadOnlyCollection<string>? unreadable = null)
     {
         unreadable ??= [];
-        if (rows.Count == 0 && unreadable.Count == 0) return new ExternalSweepResult(0, 0, 0, 0, 0);
+        if (rows.Count == 0 && unreadable.Count == 0)
+        {
+            await ExternalDirectorySource.EnsureNotSilentlyEmptyAsync(db, source.Kind, ct);
+            return new ExternalSweepResult(0, 0, 0, 0, 0);
+        }
 
         var now = DateTime.UtcNow;
         int added = 0, updated = 0, matched = 0, retired = 0, processed = 0;

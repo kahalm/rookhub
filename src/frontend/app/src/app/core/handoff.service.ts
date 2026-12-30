@@ -4,7 +4,7 @@ import { Router, UrlTree } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService, AuthResponse } from './auth.service';
 import { HandoffReady } from './handoff-ready';
-import { accountHomeUrl, crossSiteKey, crossSiteUrl, leagueHubUrl, partnerSiteUrl, rememberRookHubHome, rookHubUrlForLeagueHub } from './partner-site';
+import { accountHomeUrl, clubHubUrl, crossSiteKey, crossSiteUrl, leagueHubUrl, partnerSiteUrl, rememberRookHubHome, rookHubUrlForLeagueHub } from './partner-site';
 import { sanitizeReturnUrl } from './return-url.util';
 
 /**
@@ -124,6 +124,15 @@ export class HandoffService {
   /** Springt nach LeagueHub (derselbe Weg wie zur Schwesterseite: Einmal-Code, drüben eingelöst). */
   async jumpToLeagueHub(path = ''): Promise<void> {
     const base = this.leagueHubUrl;
+    if (base) await this.jumpTo(base, path);
+  }
+
+  /** Adresse von ClubHub zu diesem RookHub, oder `null`. */
+  get clubHubUrl(): string | null { return clubHubUrl(); }
+
+  /** Springt nach ClubHub (Einmal-Code wie bei LeagueHub; ClubHub löst ihn beim Start ein). */
+  async jumpToClubHub(path = ''): Promise<void> {
+    const base = this.clubHubUrl;
     if (base) await this.jumpTo(base, path);
   }
 

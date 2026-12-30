@@ -285,6 +285,7 @@ public class ResultsDiscordAccessTests : IDisposable
         {
             Date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(-3)), BookPuzzleId = formerDaily.Id, CreatedAt = DateTime.UtcNow.AddDays(-3),
         });
+        _db.BookPuzzleAttempts.Single(a => a.BookPuzzleId == formerDaily.Id).AttemptedAt = DateTime.UtcNow.AddDays(-3);   // am Tag selbst gelöst
         await _db.SaveChangesAsync();
         Assert.Single(Ok(await BookController(Context($"/api/book-puzzles/{formerDaily.Id}/results")).GetResults(formerDaily.Id)).Solvers);
     }

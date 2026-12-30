@@ -54,7 +54,7 @@ public class AdminScoresheetController(ScoresheetScanService scans, ScoresheetSc
             var reason => BadRequest(new { reason }),
         };
 
-    /// <summary>Als gescheitert abschließen (<c>reason</c> ∈ unreadable/noMoves/failed) — der Hochladende bekommt die
+    /// <summary>Als gescheitert abschließen (<c>reason</c> ∈ unreadable/noMoves/failed, readerFailed = der Leser ist ausgefallen) — der Hochladende bekommt die
     /// übliche Glocke „konnte nicht gelesen werden".</summary>
     [HttpPost("{id:int}/fail")]
     public async Task<IActionResult> Fail(int id, [FromBody] ExternalFailRequest req, CancellationToken ct) =>

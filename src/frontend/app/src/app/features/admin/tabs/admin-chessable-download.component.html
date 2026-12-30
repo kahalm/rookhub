@@ -3,7 +3,7 @@
   <p class="hint">{{ 'admin.courseDl.intro' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.courseDl.introHelp' | translate" /></span></p>
 
   <div class="dl-controls">
-    <mat-form-field appearance="outline" class="dl-user">
+    <mat-form-field appearance="outline" class="dl-user" subscriptSizing="dynamic">
       <mat-label>{{ 'admin.courseDl.selectUser' | translate }}</mat-label>
       <mat-select [(ngModel)]="dlSelectedUserId" (selectionChange)="onDlUserChange()">
         @for (u of dlVisibleUsers(); track u.userId) {

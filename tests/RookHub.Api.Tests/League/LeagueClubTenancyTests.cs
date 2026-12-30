@@ -220,7 +220,7 @@ public class LeagueClubTenancyTests : IDisposable
 
         var notifications = new NotificationService(_db);
         var batches = new LeagueBatchUploadService(_db, new AdminMessageService(_db, notifications), notifications);
-        var b = await batches.StartAsync(Uploader.User(OtherMember, TestClubs.OtherId), null, default);
+        var b = (await batches.StartAsync(Uploader.User(OtherMember, TestClubs.OtherId), null, default)).State!;
         // derselbe Schlüssel, aber im anderen Verein: „nicht gefunden"
         Assert.Equal("notFound", (await batches.AddFileAsync(Uploader.User(OtherMember, TestClubs.HomeId), b.Key, new byte[] { 1 }, "image/jpeg", "x.jpg", default)).Reason);
         Assert.NotNull((await batches.AddFileAsync(Uploader.User(OtherMember, TestClubs.OtherId), b.Key, new byte[] { 1 }, "image/jpeg", "x.jpg", default)).State);

@@ -57,7 +57,7 @@ import { KidsErrorComponent } from '../../shared/kids-error.component';
         <section class="complete">
           <div class="confetti" aria-hidden="true">🎉</div>
           <h2>{{ 'kids.levels.completed' | translate }}</h2>
-          <p class="big-stars" [attr.aria-label]="'kids.levels.stars' | translate: { stars: finished() }">
+          <p class="big-stars" [attr.aria-label]="(finished() === 1 ? 'kids.levels.starsOne' : 'kids.levels.stars') | translate: { stars: finished() }">
             @for (s of [1, 2, 3]; track s) { <span [class.on]="s <= finished()!">★</span> }
           </p>
           <div class="buttons">

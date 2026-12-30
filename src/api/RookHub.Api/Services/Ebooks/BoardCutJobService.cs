@@ -247,13 +247,21 @@ public sealed partial class BoardCutJobService
             {
                 if (entry.FullName.EndsWith('/')) continue;
                 if (!CropName().IsMatch(entry.FullName)) throw new DomainValidationException($"Unexpected file in crops: {Clip(entry.FullName, 80)}");
-                unpacked += entry.Length;
-                if (unpacked > MaxCropBytes) throw new DomainValidationException("Crops too large.");
                 var target = Path.Combine(cropDir, entry.FullName);
-                await using (var src = entry.Open())
-                await using (var dst = File.Create(target + ".part"))
-                    await src.CopyToAsync(dst, ct);
-                File.Move(target + ".part", target, overwrite: true);
+                var part = target + ".part";
+                try
+                {
+                    // Beim Lesen gezählt, der Längenangabe im ZIP wird nicht vertraut.
+                    await using (var src = new LimitedReadStream(entry.Open(), MaxCropBytes - unpacked))
+                    await using (var dst = File.Create(part))
+                    {
+                        await src.CopyToAsync(dst, ct);
+                        unpacked += src.Position;
+                    }
+                    File.Move(part, target, overwrite: true);
+                }
+                catch (LimitedReadStream.LimitExceededException) { throw new DomainValidationException("Crops too large."); }
+                finally { File.Delete(part); }
                 crops++;
             }
         }

@@ -248,6 +248,21 @@ public static class RateLimitPartitions
             RepertoireScanPermitPerMinute * scale, TimeSpan.FromMinutes(1),
             RepertoireScanConcurrentPerAccount * scale, RepertoireScanQueuePerAccount));
 
+    /// <summary>Eine Partie aus dem Explorer (<c>GET /api/explorer-games/{source}/{id}</c>): je Konto bzw. Adresse. Ohne Konto sind die
+    /// Abrufe bei Lichess enger gefasst — sie laufen für alle nacheinander über einen Anschluss.</summary>
+    public const string ExplorerGamePolicy = "explorer-game";
+    public const int ExplorerGamePermitPerMinute = 60;
+    public const int ExplorerGameAnonymousLichessPermitPerMinute = 15;
+
+    public static RateLimitPartition<string> ExplorerGame(HttpContext ctx, int scale)
+    {
+        var anonymousLichess = UserKey(ctx) is null
+            && string.Equals(ctx.Request.RouteValues["source"] as string, Library.ExplorerGameLibrary.Lichess, StringComparison.OrdinalIgnoreCase);
+        return anonymousLichess
+            ? FixedWindow("lichess:" + UserOrIp(ctx), ExplorerGameAnonymousLichessPermitPerMinute * scale)
+            : FixedWindow(UserOrIp(ctx), ExplorerGamePermitPerMinute * scale);
+    }
+
     /// <summary>Policy-Name der Zugfolgen-Suche (<c>GET /api/explorer/paths</c>, LeagueHub-Zugeditor).</summary>
     public const string ExplorerPathsPolicy = "explorer-paths";
     /// <summary>Suchen je Konto und Minute. Jede fragt bis zu 400 Stellungen beim lokalen Explorer ab und rechnet bis zu

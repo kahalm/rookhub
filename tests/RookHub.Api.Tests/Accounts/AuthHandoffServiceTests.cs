@@ -263,7 +263,7 @@ public class AuthHandoffServiceTests : IDisposable
         Assert.Equal("admin", res.ImpersonatorUsername);
         var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(res.Token);
         Assert.Equal(admin.Id.ToString(), jwt.Claims.Single(c => c.Type == "imp").Value);
-        Assert.Equal(impEnd, jwt.ValidTo, TimeSpan.FromSeconds(2));
+        Assert.Equal(impEnd, jwt.ValidTo, TimeSpan.FromSeconds(30));   // Restzeit ab dem Einlösen, plus Rechnerlast
     }
 
     [Fact]

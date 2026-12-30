@@ -135,6 +135,9 @@ import { PRIVACY_PERIODS, privacyPeriodKey } from './privacy-periods';
             <li>{{ 'legal.privacy.dataProfile' | translate }}</li>
             <li>{{ 'legal.privacy.dataUsage' | translate }}</li>
             <li>{{ 'legal.privacy.dataRct' | translate }}</li>
+            <li>{{ 'legal.privacy.dataRepcheck' | translate }}</li>
+            <li>{{ 'legal.privacy.dataCourseVideos' | translate }}</li>
+            <li>{{ 'legal.privacy.dataAnalysisRooms' | translate }}</li>
             <li>{{ 'legal.privacy.dataTechnical' | translate }}</li>
             <li>{{ 'legal.privacy.dataIpCountry' | translate }}</li>
             <li>{{ 'legal.privacy.dataVisitorCountry' | translate }}</li>
@@ -400,10 +403,10 @@ export class PrivacyComponent implements AfterViewInit {
   /** Wird gerade nach oben gescrollt? Nur dann zeigt sich „↑ Inhalt" ueber dem Text (z2-rk-privacy-knopf-handy). */
   readonly scrollingUp = signal(false);
 
-  /** Erst auf grossen Bildschirmen (ab 1440 × 900) bleiben alle Abschnitte offen; darunter — Handy, Tablet, Laptop,
+  /** Erst auf grossen Bildschirmen (ab 1440 × 1300) bleiben alle Abschnitte offen; darunter — Handy, Tablet, Laptop,
    *  Boox — klappt {@link foldSections} sie zu (d7-l-datenschutz-laptop-zu-lang: am Laptop 1366 × 768 waren es offen
-   *  12,8 Bildschirme, bei 1920 × 1080 rund 9). Vorher nur unter 600 px. */
-  static readonly SECTIONS_OPEN_QUERY = '(min-width: 1440px) and (min-height: 900px)';
+   *  12,8 Bildschirme; d14-l-datenschutz-gross-zu-lang: bei 1920 × 1080 inzwischen 12). */
+  static readonly SECTIONS_OPEN_QUERY = '(min-width: 1440px) and (min-height: 1300px)';
   /** Wie viele Abschnitte (h2) offen bleiben: Verantwortlicher und der zweite Abschnitt (bei LeagueHub/ClubHub der der
    *  Oberflaeche: Liga bzw. Kartei; Einleitung hat keine h2). */
   static readonly OPEN_SECTIONS = 2;

@@ -70,6 +70,9 @@ public static class RepertoireReach
         public List<Node> Starts { get; } = new();
         /// <summary>Je Linie die Stellungen ihrer Hauptvariante, Startstellung zuerst.</summary>
         public List<List<Node>> Mainlines { get; } = new();
+        /// <summary>Am Arbeitsdeckel abgebrochen: es fehlen Stellungen (jede Linie hat trotzdem ihren Eintrag in
+        /// <see cref="Mainlines"/>, mindestens mit der Startstellung).</summary>
+        public bool Truncated { get; internal set; }
 
         /// <summary>Stellungen mit Gegner am Zug UND Repertoire-Antwort — nur für die braucht es Explorer-Daten.</summary>
         public IEnumerable<Node> OpponentBranches => Nodes.Values.Where(n => !n.UserToMove && n.Children.Count > 0);
@@ -89,9 +92,13 @@ public static class RepertoireReach
     /// <summary>Baut den Stellungsgraphen aus den Linien EINER Farbe (<c>'w'</c>/<c>'b'</c>).
     /// Linien mit unbrauchbarer <c>[FEN]</c> fallen weg; ein illegaler Zug beendet die Linie dort
     /// (wie in <see cref="RepertoireAnalyzeService"/>).</summary>
-    public static Graph Build(IEnumerable<ParsedSection> sections, char color)
+    /// <param name="budget">Arbeitsdeckel und Abbruch-Token; <c>null</c> = der übliche Deckel ohne Token.</param>
+    /// <exception cref="OperationCanceledException">Der Token des Budgets wurde ausgelöst.</exception>
+    public static Graph Build(IEnumerable<ParsedSection> sections, char color, ReplayBudget? budget = null)
     {
+        budget ??= new ReplayBudget();
         var g = new Graph { Color = color };
+        var starts = new HashSet<Node>(ReferenceEqualityComparer.Instance);
         foreach (var section in sections)
         {
             ChessBoard board;
@@ -99,18 +106,20 @@ public static class RepertoireReach
             else { try { board = ChessBoard.LoadFromFen(section.StartFen); } catch { continue; } }
 
             var start = GetOrAdd(g, board);
-            if (!g.Starts.Contains(start)) g.Starts.Add(start);
+            if (starts.Add(start)) g.Starts.Add(start);
             var mainline = new List<Node> { start };
-            Walk(g, board, section.Moves, start, mainline, withVariations: !section.IsChessableLine);
+            Walk(g, board, section.Moves, start, mainline, budget, ply: 0, withVariations: !section.IsChessableLine);
             g.Mainlines.Add(mainline);
         }
+        g.Truncated = budget.Exhausted;
         return g;
     }
 
     /// <param name="withVariations">Klammer-Varianten mitnehmen. Bei Chessable-Linien NICHT (Wunsch 2026-11-07): dort sind sie
     /// Erklärungen des Autors, trainiert wird nur die Hauptlinie. Sonst stand z. B. im Abweichungs-Trainer „5…Db6 kommt hier“,
     /// obwohl der Kurs 5…Ld7 trainiert und Db6 nur im Kommentar „der andere Hauptzug wäre …“ nennt.</param>
-    private static void Walk(Graph g, ChessBoard board, List<PgnMove> moves, Node from, List<Node>? mainline, bool withVariations = true)
+    private static void Walk(Graph g, ChessBoard board, List<PgnMove> moves, Node from, List<Node>? mainline,
+        ReplayBudget budget, int ply, bool withVariations = true)
     {
         int made = 0;
         var cur = from;
@@ -119,8 +128,9 @@ public static class RepertoireReach
             // Varianten sind Alternativen zu DIESEM Zug — sie zweigen in der Stellung davor ab.
             if (withVariations)
                 foreach (var variation in move.Variations)
-                    Walk(g, board, variation, cur, null);
+                    Walk(g, board, variation, cur, null, budget, ply + made);
 
+            if (!budget.Take(ply + made)) break;
             bool ok;
             try { ok = board.Move(move.San); }
             catch { ok = false; }

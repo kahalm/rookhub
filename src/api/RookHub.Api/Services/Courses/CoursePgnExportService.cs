@@ -65,12 +65,9 @@ public class CoursePgnExportService
         // Roh-PGN vorhanden → verbatim ausliefern (Varianten + Kommentare bleiben erhalten). Linien OHNE
         // Gegenstück darin (von Hand hinzugefügte Stellungen, CourseAuthoringService.AddLinesAsync) werden
         // rekonstruiert angehängt — sonst gingen sie beim Download und bei „Kurs → Repertoire" verloren,
-        // samt ihrer Info-Kennung. Zuordnung über Round wie in BuildLinesPgn.
-        var rawRounds = PgnParser.SplitGameBlocks(sourcePgn)
-            .Select(g => PgnParser.Truncate(g.Headers.GetValueOrDefault("Round", "").Trim(), 20))
-            .Where(r => r.Length > 0)
-            .ToHashSet(StringComparer.Ordinal);
-        var missing = puzzles.Where(p => !rawRounds.Contains(p.Round)).ToList();
+        // samt ihrer Info-Kennung. Zuordnung wie bei Kapitel und Linie (RawGames).
+        var rawGame = RawGames(book, puzzles);
+        var missing = puzzles.Where(p => rawGame(p) is null).ToList();
         if (missing.Count == 0)
             return (sourcePgn, fileName);
         var appended = CoursePgnExporter.ToPgn(book.DisplayName, missing).Trim();
@@ -87,15 +84,11 @@ public class CoursePgnExportService
         await EnsureExportAllowedAsync(userId, bookId, isAdmin);
         var book = await _db.Books.Include(b => b.Source).FirstAsync(b => b.Id == bookId);   // BuildLinesPgn liest das Roh-PGN
         var wanted = ChapterOrder.NormalizeChapter(chapter);
-        var puzzles = (await _db.BookPuzzles
-                .Where(bp => bp.BookId == bookId)
-                .InReadingOrder()
-                .ToListAsync())
-            .Where(bp => ChapterOrder.NormalizeChapter(bp.Chapter) == wanted)
-            .ToList();
+        var all = await _db.BookPuzzles.Where(bp => bp.BookId == bookId).InReadingOrder().ToListAsync();
+        var puzzles = all.Where(bp => ChapterOrder.NormalizeChapter(bp.Chapter) == wanted).ToList();
         if (puzzles.Count == 0) throw new NotFoundException("Chapter not found.");
         var fileName = PgnFileName(book.DisplayName, wanted ?? "no_chapter");
-        return (BuildLinesPgn(book, puzzles), fileName);
+        return (BuildLinesPgn(book, puzzles, all), fileName);
     }
 
     /// <summary>PGN EINER Linie (<paramref name="lineId"/> = <see cref="BookPuzzle.Id"/>), bevorzugt
@@ -108,34 +101,27 @@ public class CoursePgnExportService
         var puzzle = await _db.BookPuzzles.FirstOrDefaultAsync(bp => bp.Id == lineId && bp.BookId == bookId)
             ?? throw new NotFoundException("Line not found.");
         var fileName = PgnFileName(book.DisplayName, $"{puzzle.Round} {puzzle.Title}");
-        return (BuildLinesPgn(book, [puzzle]), fileName);
+        // Entscheiden Lektion und Inhalt über die Partie, braucht die Zuordnung den ganzen Kurs.
+        List<BookPuzzle> all = CourseLineIdentity.AppliesTo(book.FileName, book.Source.SourcePgn)
+            ? await _db.BookPuzzles.Where(bp => bp.BookId == bookId).ToListAsync() : [puzzle];
+        return (BuildLinesPgn(book, [puzzle], all), fileName);
     }
 
     /// <summary>
-    /// Setzt das PGN der übergebenen Linien zusammen. Gegenstück im Roh-PGN ist das Spiel mit derselben
-    /// <c>Round</c> — genau daraus hat der Import die <see cref="BookPuzzle.LineId"/> gebildet (bei doppelter
-    /// Round zählt wie dort das erste Spiel). Linien ohne Gegenstück (Altbestand ohne Quelle, von Hand
-    /// eingefügte Stellungen, aus getReview ergänzte Lücken) werden aus der gespeicherten Linie rekonstruiert.
+    /// Setzt das PGN der übergebenen Linien zusammen: die Partie aus dem Roh-PGN (<see cref="RawGames"/>); Linien ohne
+    /// Gegenstück (Altbestand ohne Quelle, von Hand eingefügte Stellungen, aus getReview ergänzte Lücken) werden aus der
+    /// gespeicherten Linie rekonstruiert.
     /// <para>Erwartet das Buch MIT geladenem <see cref="Book.Source"/> (<c>.Include(b =&gt; b.Source)</c>).</para>
     /// </summary>
-    internal static string BuildLinesPgn(Book book, IReadOnlyList<BookPuzzle> puzzles)
+    /// <param name="all">Alle Linien des Buchs (dieselben Objekte), siehe <see cref="CourseLineIdentity.SourceGamesOf"/>.</param>
+    private static string BuildLinesPgn(Book book, IReadOnlyList<BookPuzzle> puzzles, IReadOnlyList<BookPuzzle> all)
     {
-        var rawByRound = new Dictionary<string, string>(StringComparer.Ordinal);
-        var sourcePgn = book.Source.SourcePgn;
-        if (!string.IsNullOrWhiteSpace(sourcePgn))
-        {
-            foreach (var (headers, raw) in PgnParser.SplitGameBlocks(sourcePgn))
-            {
-                var round = PgnParser.Truncate(headers.GetValueOrDefault("Round", "").Trim(), 20);
-                if (round.Length > 0) rawByRound.TryAdd(round, raw);
-            }
-        }
-
+        var rawGame = RawGames(book, all);
         var bookName = book.DisplayName ?? "course";
         var games = new List<string>();
         foreach (var p in puzzles)
         {
-            if (rawByRound.TryGetValue(p.Round, out var raw))
+            if (rawGame(p) is { } raw)
             {
                 games.Add(raw);
                 continue;
@@ -144,6 +130,29 @@ public class CoursePgnExportService
             if (rebuilt.Length > 0) games.Add(rebuilt);
         }
         return string.Join("\n\n", games) + "\n";
+    }
+
+    /// <summary>
+    /// Zeile → ihre Partie im Roh-PGN (<c>null</c> = keine). Zugeordnet wird wie beim Import: über die <c>Round</c>, aus der er
+    /// die <see cref="BookPuzzle.LineId"/> gebildet hat (bei doppelter Round zählt wie dort das erste Spiel) — bei Kursen anderer
+    /// Lernseiten über Lektion und Inhalt (<see cref="CourseLineIdentity"/>), denn dort nennt die Nummer nur die Stelle im Kurs.
+    /// </summary>
+    private static Func<BookPuzzle, string?> RawGames(Book book, IReadOnlyList<BookPuzzle> all)
+    {
+        var sourcePgn = book.Source.SourcePgn;
+        if (string.IsNullOrWhiteSpace(sourcePgn)) return _ => null;
+        if (CourseLineIdentity.AppliesTo(book.FileName, sourcePgn))
+        {
+            var games = CourseLineIdentity.SourceGamesOf(book.FileName, all, sourcePgn);
+            return p => games.GetValueOrDefault(p);
+        }
+        var rawByRound = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (headers, raw) in PgnParser.SplitGameBlocks(sourcePgn))
+        {
+            var round = PgnParser.Truncate(headers.GetValueOrDefault("Round", "").Trim(), 20);
+            if (round.Length > 0) rawByRound.TryAdd(round, raw);
+        }
+        return p => rawByRound.GetValueOrDefault(p.Round);
     }
 
     /// <summary>Dateiname „Kurs_Zusatz.pgn": nur Buchstaben/Ziffern, alles andere als ein „_".</summary>

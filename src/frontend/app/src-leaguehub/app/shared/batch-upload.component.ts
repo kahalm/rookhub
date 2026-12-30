@@ -3,6 +3,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ClubClient } from '../core/club-api.service';
 import { FilePickDirective } from './file-pick.directive';
 
+/** Bei diesen Gründen hat auch das nächste Bild keine Aussicht. */
+const STOP_REASONS: ReadonlySet<string> = new Set(['dailyLimit', 'tooMany', 'finished', 'expired', 'storageFull', 'notFound']);
+
 /** Gründe des Servers beim Stapel-Upload → Text. */
 export function batchErrorText(reason: string | undefined): string {
   switch (reason) {
@@ -11,6 +14,9 @@ export function batchErrorText(reason: string | undefined): string {
     case 'tooMany': return 'mehr als 1000 Bilder in einem Stapel gehen nicht';
     case 'dailyLimit': return 'für heute ist über diesen Link genug hochgeladen — morgen geht es weiter';
     case 'finished': return 'der Stapel ist schon abgeschlossen';
+    case 'expired': return 'der Stapel ist zu alt für weitere Bilder — bitte neu beginnen';
+    case 'tooManyOpen': return 'geht gerade nicht, zu viele Stapel sind noch offen — bitte später noch einmal';
+    case 'storageFull': return 'geht gerade nicht, der Speicher für Stapel ist voll — bitte einem Admin Bescheid geben';
     default: return 'hat nicht geklappt';
   }
 }
@@ -94,7 +100,7 @@ export class BatchUploadComponent {
         } catch (err) {
           const reason = err instanceof HttpErrorResponse ? err.error?.reason : undefined;
           failed.push(`${f.name} (${batchErrorText(reason)})`);
-          if (reason === 'dailyLimit' || reason === 'tooMany' || reason === 'finished') break;
+          if (reason && STOP_REASONS.has(reason)) break;
         }
         this.sent.update(n => n + 1);
       }

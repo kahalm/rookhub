@@ -609,6 +609,22 @@ public class EbookServiceTests : IDisposable
         d.DiagramState = EbookDiagramState.Pending; d.DiagramCount = 500;
         await _kit.Db.SaveChangesAsync();
         var r = await _kit.Service.ListAsync(owner.Id, false, new EbookQuery { WithDiagrams = true });
-        Assert.Equal(["A"], r.Items.Select(i => i.Title));
+        Assert.Equal(["A", "D"], r.Items.Select(i => i.Title).Order());   // D wird neu erkannt: bis dahin gelten die vorhandenen
+        Assert.Equal(("done", 500, true), r.Items.Where(i => i.Title == "D").Select(i => (i.DiagramState, i.DiagramCount, i.Processing)).Single());
+    }
+
+    [Fact]
+    public async Task GetDiagrams_BookBeingReadAgain_ShowsExistingOnes_FirstRunShowsPending()
+    {
+        var owner = await _kit.UserAsync("owner");
+        var again = await _kit.BookAsync("Neu", owner.Id);
+        var first = await _kit.BookAsync("Erstmals", owner.Id);
+        again.DiagramState = first.DiagramState = EbookDiagramState.Pending;
+        again.DiagramCount = 1;
+        _kit.Db.EbookDiagrams.Add(new EbookDiagram { EbookId = again.Id, Page = 1, W = 0.1, H = 0.1, Fen = "8/8/8/8/8/8/8/K6k w - - 0 1" });
+        await _kit.Db.SaveChangesAsync();
+        var shown = await _kit.Service.GetDiagramsAsync(owner.Id, false, again.Id);
+        Assert.Equal(("done", 1), (shown.State, shown.Items.Count));
+        Assert.Equal("pending", (await _kit.Service.GetDiagramsAsync(owner.Id, false, first.Id)).State);
     }
 }

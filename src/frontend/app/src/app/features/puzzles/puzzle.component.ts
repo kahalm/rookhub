@@ -45,6 +45,7 @@ import { epForcedHintTexts, offPathHintTexts, offPathWarningText } from './solve
 import { LongSolveService } from './long-solve.service';
 import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId } from '../../shared/shortcuts/shortcuts';
 import { PctPipe } from '../../shared/format/pct';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
@@ -417,6 +418,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   ngOnDestroy(): void {
     this.longSolve.leave();   // offene Zeit-Nachfrage: Versuch jetzt melden
     this.destroyed = true;
+    this.view.leave();
     this.stopTimer();
     this.releaseSolver();   // bricht auch Countdown und Lösungs-Wiedergabe ab
   }
@@ -576,6 +578,8 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
     // byte-identisch. Standard-Puzzles haben immer eine legale FEN; der Guard schadet nicht.
     this.reviewGoToCore(this.puzzle.fen, this.puzzle.moves.split(' ').filter(m => m), index);
   }
+
+  shortcuts(): ShortcutId[] { return this.state === 'SOLVED' || this.state === 'FAILED' ? this.reviewShortcuts() : []; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {

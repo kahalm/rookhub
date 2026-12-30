@@ -64,11 +64,11 @@ public class EndpointAuthInventoryTests
         "PUT /api/ebooks/{id:int}/progress",                         // EbooksController.SetProgress
         "GET /api/ebooks/{id:int}/cover",                            // EbooksController.GetCover
         "GET /api/ebooks/{id:int}/file",                             // EbooksController.GetFile
-        "GET /api/user-videos/{id:int}/subtitles",                   // UserVideosController.Subtitles (<track src> ohne Header: Ausweis ?t=, Besitz je Anfrage)
-        "GET /api/user-videos/{id:int}/transcript",                  // UserVideosController.Transcript (Download-Link ohne Header: Ausweis ?t=, Besitz je Anfrage)
-        "GET /api/user-videos/{id:int}/video",                       // UserVideosController.Video (<video src> ohne Header: Ausweis ?t=, Besitz je Anfrage)
-        "POST /api/user-videos/{id:int}/progress",                   // UserVideosController.SaveProgress (keepalive beim Verlassen/Erweiterung: Ausweis ?t=, Besitz je Anfrage, 1.187.0)
-        "GET /api/training-videos/{id:int}/video",                   // TrainingVideosController.Video (<video src> ohne Header: Ausweis ?t=, Besitz je Anfrage)
+        "GET /api/user-videos/{id:int}/subtitles",                   // UserVideosController.Subtitles (<track src> ohne Header: Ausweis ?t=, Zugriff je Anfrage)
+        "GET /api/user-videos/{id:int}/transcript",                  // UserVideosController.Transcript (Download-Link ohne Header: Ausweis ?t=, Zugriff je Anfrage)
+        "GET /api/user-videos/{id:int}/video",                       // UserVideosController.Video (<video src> ohne Header: Ausweis ?t=, Zugriff je Anfrage)
+        "POST /api/user-videos/{id:int}/progress",                   // UserVideosController.SaveProgress (keepalive beim Verlassen/Erweiterung: Ausweis ?t=, Zugriff je Anfrage, 1.187.0)
+        "GET /api/training-videos/{id:int}/video",                   // TrainingVideosController.Video (<video src> ohne Header: Ausweis ?t=, Zugriff je Anfrage)
         "GET /api/training-videos/shared/{token}",                   // TrainingVideosController.Shared (Teilen-Link eines Eintrags, nur lesend, ohne Notizen)
         "GET /api/year-review/shared/{token}",                       // YearReviewController.Shared (Jahresrückblick, nur solange der Nutzer den Link eingeschaltet hat)
         "GET /api/training-videos/shared/{token}/video",             // TrainingVideosController.SharedVideo (Token je Bereichsanfrage)

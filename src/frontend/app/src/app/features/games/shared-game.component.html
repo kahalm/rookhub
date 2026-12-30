@@ -7,17 +7,9 @@
     @if (errorKind === 'failed') {
       <mat-card class="load-card"><app-load-error [messageKey]="'games.loadError'" (retry)="reload()" /></mat-card>
     } @else {
-      <mat-card class="empty-state" [class.gate]="errorKind === 'locked'">
-        <mat-icon>{{ errorKind === 'locked' ? 'lock' : 'link_off' }}</mat-icon>
-        <p>{{ notFoundKey | translate }}</p>
-        <div class="gate-actions">
-          @if (own) {
-            <a mat-stroked-button routerLink="/games" class="to-games">{{ 'games.toMyGames' | translate }}</a>
-          } @else {
-            <a mat-stroked-button routerLink="/" class="to-home">{{ 'app.notFound.home' | translate }}</a>
-          }
-        </div>
-      </mat-card>
+      <app-share-unavailable [icon]="errorKind === 'locked' ? 'lock' : 'link_off'" [textKey]="notFoundKey" [showHome]="!own">
+        @if (own) { <a mat-stroked-button routerLink="/games" class="to-games">{{ 'games.toMyGames' | translate }}</a> }
+      </app-share-unavailable>
     }
   } @else if (game) {
     <mat-card class="viewer">
@@ -36,7 +28,7 @@
             <span class="pl"><strong>@if (game.blackTitle) {<span class="ptitle">{{ game.blackTitle }}</span> }{{ game.black || '?' }}</strong>@if (game.blackElo) { <span class="elo"> (Elo {{ game.blackElo }})</span> }</span>
           </span>
           <span class="meta">
-            @if (game.result && game.result !== '*') { <span class="result">{{ game.result }}</span> }
+            @if (formatResult(game.result); as r) { <span class="result">{{ r }}</span> }
             <span class="source">{{ sourceLabel() }}</span>
             @if (club) {
               @if (game.year) { <span class="date">{{ game.year }}</span> }
@@ -179,11 +171,10 @@
               } @else if (lc0Waiting(); as lc0) {
                 <!-- Wartende Lc0-Analyse (0.833.0): Stand statt fehlendem Eintrag — offline sieht man so sofort. -->
                 <button mat-menu-item class="lc0-waiting" disabled>
+                  <mat-icon>{{ lc0.engineOnline === false ? 'cloud_off' : 'hourglass_top' }}</mat-icon>
                   @if (lc0.engineOnline === false) {
-                    <mat-icon>cloud_off</mat-icon>
                     <span>{{ (lc0.engineLastSeenAt ? 'games.lc0.waitingOfflineSince' : 'games.lc0.waitingOffline') | translate:{ since: (lc0.engineLastSeenAt | date:'short') } }}</span>
                   } @else {
-                    <mat-icon>hourglass_top</mat-icon>
                     <span>{{ 'games.lc0.running' | translate:lc0Progress(lc0) }}</span>
                   }
                 </button>
@@ -298,7 +289,7 @@
                                  [arrows]="a.session.arrows()" />
               } @else {
                 <!-- Dasselbe Brett wie beim Nachspielen, nur mit der Stellung der Aufgabe und spielbar. -->
-                <app-chess-board [fen]="t.boardFen()" [lastMove]="t.lastMove()" [flipped]="t.flipped()"
+                <app-chess-board [taskKey]="t.current()" [fen]="t.boardFen()" [lastMove]="t.lastMove()" [flipped]="t.flipped()"
                                  [playable]="t.playable()" (userMove)="onTrainingMove($event)" />
               }
             } @else if (live(); as l) {
@@ -331,7 +322,7 @@
               <div class="engine-line-bar" role="group" [attr.aria-label]="'games.engineLine.label' | translate">
                 <span class="el-label"><mat-icon aria-hidden="true">alt_route</mat-icon>{{ 'games.engineLine.label' | translate }}</span>
                 @for (m of engineLineMoves(el); track $index) {
-                  <button type="button" class="el-move" [class.on]="$index + 1 === el.at()" [attr.aria-current]="$index + 1 === el.at() ? 'step' : null"
+                  <button type="button" class="el-move" appSpokenMoves [class.on]="$index + 1 === el.at()" [attr.aria-current]="$index + 1 === el.at() ? 'step' : null"
                           (click)="el.goTo($index + 1, service.currentFen)">{{ m.number }}{{ m.san | san }}</button>
                 }
                 <button mat-button type="button" class="el-back" (click)="backToGame()" [attr.title]="'Esc'">
@@ -353,7 +344,8 @@
                     [attr.aria-label]="'pgnViewer.nav.next' | translate"><mat-icon>navigate_next</mat-icon></button>
             <button mat-icon-button class="nav-end" (click)="navEnd()" [disabled]="!canNavForward()"
                     [attr.aria-label]="'pgnViewer.nav.last' | translate"><mat-icon>skip_next</mat-icon></button>
-            <button mat-icon-button class="nav-flip" (click)="flipped = !flipped"><mat-icon>swap_vert</mat-icon></button>
+            <button mat-icon-button class="nav-flip" (click)="flipped = !flipped"
+                    [appIconLabel]="'ebooks.reader.flip' | translate"><mat-icon>swap_vert</mat-icon></button>
             <button mat-icon-button class="live-toggle" [class.on]="liveOn()" (click)="toggleLive()"
                     [attr.aria-pressed]="liveOn()"
                     [appIconLabel]="'games.live.toggle' | translate">

@@ -496,6 +496,17 @@ describe('EndlessPuzzleComponent gauntlet (Kette)', () => {
     c.ngOnDestroy();
   });
 
+  it('Verlassen, bevor die Kette da ist: kein Puzzle und keine Uhr mehr (K39)', () => {
+    const c = makeComponent();
+    let answer!: (chain: unknown[]) => void;
+    c['puzzleService'].getRandomBatch = () => ({ subscribe: (h: any) => { answer = p => h.next(p); return { unsubscribe() {} }; } });
+    c.startGame();
+    c.ngOnDestroy();
+    answer([{ ...PUZZLE, id: 100 }]);
+    expect(c.puzzle).toBeNull();
+    expect(c.run.timer.running).toBeFalse();
+  });
+
   it('Lösen rückt eine Stelle in der Kette weiter', () => {
     const c = makeComponent();
     c.startGame();
@@ -1482,8 +1493,17 @@ describe('EndlessPuzzleComponent d4 (Kennzahlen-Leiste, Tiefen-Regler)', () => {
     expect(el.textContent!.split('endless.game.levelRange').length - 1).toBe(1);
   });
 
+  // d14-rk-endlos-level-0-statt-stufe-1
+  it('die Stufe zählt ab 1 wie auf der Startkarte (gespeichert ab 0)', () => {
+    const el = renderEndless(c => {
+      TestBed.inject(TranslateService).setTranslation('en', { endless: { game: { levelRange: 'Stufe {{level}}' } } }, true);
+      running(c);
+    });
+    expect(el.querySelector('.qs-level')!.textContent).toContain('Stufe 1');
+  });
+
   // d4-rk-endless-regler-ohne-beschriftung
-  it('der Tiefen-Regler hat den sichtbaren Namen „Stockfish-Tiefe“ (Label umschließt das Feld)', () => {
+  it('der Tiefen-Regler hat den sichtbaren Namen „Rechentiefe des Computers“ (Label umschließt das Feld)', () => {
     const el = renderEndless(running);
     const input = el.querySelector('.stats-card input[type="range"]') as HTMLInputElement;
     const label = input.closest('label')!;
@@ -1536,7 +1556,7 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
     const card = el.querySelector('.gameover-card')!;
     expect(card.querySelector('.stockfish-fish')).toBeNull();   // kein Pokal
     expect(card.querySelector('mat-card-title')!.textContent!.trim()).toBe('endless.gameOver.title');
-    expect(texts(card, '.go-value')).toEqual(['1650', '4', '6', c.formatTime(125)]);
+    expect(texts(card, '.go-value')).toEqual(['1650', '4', '7', c.formatTime(125)]);
     expect(texts(card, '.go-label')).toEqual(['endless.gameOver.maxRating', 'endless.gameOver.puzzlesSolved',
       'endless.gameOver.levelReached', 'endless.gameOver.time']);
     expect(card.querySelector('.mistake-ratings')!.textContent).toContain('endless.gameOver.livesLostAt');
@@ -2223,5 +2243,50 @@ describe('EndlessPuzzleComponent offene Zeit-Nachfrage', () => {
     record(900);
     c.ngOnDestroy();
     expect(sent).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('EndlessPuzzleComponent: verlassen, während die Spielweise noch auf das Profil wartet — kein Dialog mehr (K13)', () => {
+  const ask = new Subject<any>();
+  const c = makeComponent({}, { ...makeSolveMode(), ensure: () => ask });
+  c.view.askSuppressed = false;
+  c.view.askSolveMode();
+  expect(ask.observed).toBeTrue();
+  c.ngOnDestroy();
+  expect(ask.observed).withContext('abgemeldet').toBeFalse();
+});
+
+/** K13: Der Start hängt an einer Antwort (Rating-Spanne bei ?start=1, Archivieren des offenen Laufs); kommt sie erst nach
+ *  dem Verlassen der Seite, beginnt kein Lauf mehr — keine Frage nach der Spielweise, keine Kette, keine Uhr. */
+describe('EndlessPuzzleComponent: Seite verlassen, bevor der Lauf beginnt (K13)', () => {
+  function expectNoRun(c: any, solveMode: any): void {
+    expect(solveMode.ensure).not.toHaveBeenCalled();
+    expect(c.puzzleService.getRandomBatch).not.toHaveBeenCalled();
+    expect(c.state).toBe('CONFIG');
+  }
+
+  it('?start=1: späte Rating-Spanne startet nichts mehr', () => {
+    const solveMode = makeSolveMode();
+    const c = makeComponent({ start: '1' }, solveMode);
+    const range = new Subject<any>();
+    c.puzzleService.getRatingRange = () => range;
+    c.run.offlinePool = CHAIN.map(p => ({ ...p }));   // kein Vorabladen der Kette, das hier mitzählte
+    c.run.loadRatingRange(() => c.maybeAutoStart());  // wie im Konstruktor
+    c.ngOnInit();
+    c.ngOnDestroy();
+    range.next({ min: 400, max: 3000 });
+    expectNoRun(c, solveMode);
+  });
+
+  it('„Archivieren und neu starten“: der offene Lauf wird abgelegt, ein neuer beginnt nicht mehr', () => {
+    const solveMode = makeSolveMode();
+    const recorded = new Subject<any>();
+    const c = makeComponent({}, solveMode, { recordSessionToServer: () => recorded });
+    c.run.activeGameState.set({ lives: 2, solved: 2, chainIndex: 2, seed: 'seed-xyz', maxRatingReached: 1100 });
+    c.archiveAndStartNew();
+    c.ngOnDestroy();
+    recorded.next(null);
+    expect(c.run.activeGameState()).withContext('offener Lauf abgelegt').toBeNull();
+    expectNoRun(c, solveMode);
   });
 });

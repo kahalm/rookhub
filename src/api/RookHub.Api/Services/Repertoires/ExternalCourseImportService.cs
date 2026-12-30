@@ -57,6 +57,13 @@ public partial class ExternalCourseImportService
     /// <summary>Interner Dateiname des KURSES (Ziel <c>course</c>) — je Nutzer eindeutig, zugleich seine Identität beim erneuten Holen.</summary>
     public static string CourseFileNameFor(string source, int userId, string courseId) => $"{source}-u{userId}-{courseId}.pgn";
 
+    /// <summary>Interner Dateiname eines Kurses aus <c>course-import</c> (<see cref="CourseFileNameFor"/>)?</summary>
+    public static bool IsCourseFileName(string? fileName)
+        => fileName is not null && CourseFileName().Match(fileName) is { Success: true } m && Sources.Contains(m.Groups[1].Value);
+
+    [GeneratedRegex(@"^([a-z]+)-u\d+-.+\.pgn$")]
+    private static partial Regex CourseFileName();
+
     /// <summary>Ziel prüfen: leer/<c>repertoire</c> → Repertoire, <c>course</c> → Kurs, sonst DomainValidationException.</summary>
     public static string NormalizeTarget(string? target)
     {
@@ -86,8 +93,12 @@ public partial class ExternalCourseImportService
     [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9_-]{0,99}$")]
     private static partial Regex CourseIdPattern();
 
-    [GeneratedRegex(@"^\s*\[Event\s+""", RegexOptions.Multiline)]
+    // Leerraum nur innerhalb der Zeile (alles außer \n): so wird jede Zeile einmal gelesen, auch bei vielen leeren Zeilen.
+    [GeneratedRegex(@"^[^\S\n]*\[Event\s+""", RegexOptions.Multiline)]
     private static partial Regex EventTag();
+
+    /// <summary>Zahl der Partien eines Kurses: <c>[Event "</c> am Zeilenanfang, Leerraum davor erlaubt.</summary>
+    internal static int CountEventHeaders(string pgn) => EventTag().Count(pgn);
 
     /// <summary>Dateiname, unter dem der Kurs im Repertoire liegt — zugleich seine Identität beim erneuten Holen.</summary>
     public static string FileNameFor(string source, string courseId) => $"{source}-{courseId}.pgn";
@@ -126,7 +137,7 @@ public partial class ExternalCourseImportService
         var (source, courseId) = Validate(sourceIn, courseIdIn);
         var fileName = UploadFileName.Sanitize(FileNameFor(source, courseId));
         var row = await _db.RepertoireFiles
-            .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId)
+            .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId && !f.IsOwnLines)
             .OrderByDescending(f => f.Id)
             .Select(f => new { f.RepertoireId, f.PgnContent, f.UploadedAt, RepName = f.Repertoire.Name })
             .FirstOrDefaultAsync();
@@ -144,14 +155,14 @@ public partial class ExternalCourseImportService
                 return new ExternalCourseStoredDto
                 {
                     Found = true, Target = TargetCourse, CourseId = course.Id, Name = course.DisplayName, Pgn = text,
-                    Games = Math.Max(1, EventTag().Matches(text).Count),
+                    Games = Math.Max(1, CountEventHeaders(text)),
                 };
         }
         if (row is null) return new ExternalCourseStoredDto();
         return new ExternalCourseStoredDto
         {
             Found = true, Target = TargetRepertoire, RepertoireId = row.RepertoireId, Name = row.RepName, Pgn = row.PgnContent,
-            Games = Math.Max(1, EventTag().Matches(row.PgnContent ?? string.Empty).Count),
+            Games = Math.Max(1, CountEventHeaders(row.PgnContent ?? string.Empty)),
         };
     }
 
@@ -170,7 +181,7 @@ public partial class ExternalCourseImportService
     /// <summary>
     /// Ganzer Kurs in einer Anfrage ODER ein Teil eines Teil-Uploads (<see cref="ExternalCourseImportInputDto.UploadId"/>,
     /// 1.177.0): Teile sammelt <see cref="ExternalCourseUploadStore"/>; erst mit dem letzten läuft derselbe Import wie für eine
-    /// ganze Anfrage. Bis dahin <c>Pending</c>. Ein wiederholter Teil eines schon abgeschlossenen Uploads bekommt dessen Ergebnis.
+    /// ganze Anfrage. Bis dahin <c>Pending</c>. Ein wiederholter Teil eines schon abgeschlossenen oder gerade laufenden Uploads bekommt dessen Ergebnis.
     /// </summary>
     public async Task<ExternalCourseImportResultDto> ImportAsync(int userId, ExternalCourseImportInputDto dto, CancellationToken ct = default)
     {
@@ -188,6 +199,7 @@ public partial class ExternalCourseImportService
             throw new DomainValidationException("pgnPart is empty.");
         var added = _uploads.Add(userId, source, courseId, uploadId, part, parts, dto.PgnPart);
         if (added.Finished is not null) return added.Finished;
+        if (added.Running is not null) return await added.Running.WaitAsync(ct);
         if (added.Pgn is null)
             return new ExternalCourseImportResultDto
             {
@@ -195,15 +207,22 @@ public partial class ExternalCourseImportService
             };
         try
         {
-            var res = await ImportWholeAsync(userId, source, courseId, target, dto, added.Pgn, ct);
+            // Alle Teile sind da: ab hier ohne das Token der Anfrage — bricht der Client ab und schickt den Teil noch einmal,
+            // bekommt er das Ergebnis dieses Imports.
+            var res = await ImportWholeAsync(userId, source, courseId, target, dto, added.Pgn, CancellationToken.None);
             res.Parts = parts;
             res.Received = parts;
             _uploads.Complete(userId, source, courseId, uploadId, res);
             return res;
         }
-        catch
+        catch (Exception ex) when (ex is IApiErrorCode and not ServerBusyException)
         {
-            _uploads.Abort(userId, source, courseId, uploadId);
+            _uploads.Abort(userId, source, courseId, uploadId, ex);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _uploads.Release(userId, source, courseId, uploadId, ex);
             throw;
         }
     }
@@ -216,14 +235,15 @@ public partial class ExternalCourseImportService
         if (pgn.Length > MaxCourseChars)
             throw new DomainValidationException($"The course exceeds the maximum of {MaxCourseChars / 1024 / 1024} MB.")
                 { Code = ApiErrorCodes.CourseTooLarge };
+        RepertoireService.EnsureVariationDepth(pgn);   // für beide Ziele, bevor etwas angelegt ist
 
-        var games = Math.Max(1, EventTag().Matches(pgn).Count);
+        var games = Math.Max(1, CountEventHeaders(pgn));
         if (target == TargetCourse)
             return await ImportAsCourseAsync(userId, source, courseId, dto, pgn, games, ct);
 
         var fileName = UploadFileName.Sanitize(FileNameFor(source, courseId));
         var existing = await _db.RepertoireFiles
-            .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId)
+            .Where(f => f.FileName == fileName && f.Repertoire.UserId == userId && !f.IsOwnLines)
             .OrderByDescending(f => f.Id)
             .Select(f => new { f.Id, f.RepertoireId, f.PgnContent, RepName = f.Repertoire.Name })
             .FirstOrDefaultAsync();
@@ -243,18 +263,19 @@ public partial class ExternalCourseImportService
 
         // Erst die neue Datei (prüft Inhalt, Größe, Verschachtelung), dann die alte weg — scheitert das Hochladen, bleibt der alte Stand.
         using (var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn)))
-            await _repertoires.UploadFileAsync(existing.RepertoireId, userId, fileName, stream, maxSize: MaxCourseChars);
+            await _repertoires.UploadFileAsync(existing.RepertoireId, userId, fileName, stream, maxSize: MaxCourseChars,
+                replacedFileIds: [existing.Id]);
         await _repertoires.DeleteFileAsync(existing.RepertoireId, existing.Id, userId);
         return new ExternalCourseImportResultDto { RepertoireId = existing.RepertoireId, Name = existing.RepName, Games = games };
     }
 
     /// <summary>
     /// Ziel <c>course</c>: persönlicher Kurs des Nutzers, angelegt bzw. aktualisiert über <see cref="PgnImportService.ImportFileAsync"/>
-    /// (derselbe Weg wie Chessable-Kursbuch und PGN-Upload). Linien werden über ihre Rundennummer wiedererkannt (LineId
-    /// <c>&lt;datei&gt;:&lt;round&gt;</c>): neue kommen dazu, vorhandene behalten Zeile und Fortschritt; Linien fehlen im neuen PGN → sie
-    /// bleiben (RepCheck schickt immer den zusammengeführten Stand). Gleicher Hash wie zuletzt → <c>Unchanged</c>, nichts geschrieben.
-    /// Ein geänderter Stand aktualisiert vorhandene Linien IN-PLACE (<c>updateExisting</c>, 1.176.0): sonst bliebe z. B. die
-    /// alte Zugfolge eines Chessly-Drills oder ein Quiz ohne Auswahl für immer stehen, nur neue Linien kämen dazu.
+    /// (derselbe Weg wie Chessable-Kursbuch und PGN-Upload). Linien werden über Lektion und Inhalt wiedererkannt
+    /// (<see cref="CourseLineIdentity"/>), nicht über die Rundennummer: neue kommen dazu, vorhandene behalten Zeile und
+    /// Fortschritt; fehlt eine im neuen PGN, bleibt sie samt ihrer Partie in der Quelle (<c>Kept</c>). Gleicher Hash wie zuletzt →
+    /// <c>Unchanged</c>, nichts geschrieben. Eine überarbeitete Linie wird IN-PLACE aktualisiert (<c>updateExisting</c>, 1.176.0),
+    /// eine andere Zugfolge unter derselben Nummer ist eine neue Linie.
     /// </summary>
     private async Task<ExternalCourseImportResultDto> ImportAsCourseAsync(int userId, string source, string courseId,
         ExternalCourseImportInputDto dto, string pgn, int games, CancellationToken ct)
@@ -313,7 +334,7 @@ public partial class ExternalCourseImportService
         return new ExternalCourseImportResultDto
         {
             Target = TargetCourse, CourseId = book.Id, Name = book.DisplayName, Created = created, Games = games,
-            Lines = lines, Invalid = res.Invalid,
+            Lines = lines, Invalid = res.Invalid, Added = created ? null : res.Imported, Kept = created ? null : res.Kept,
         };
     }
 }

@@ -251,4 +251,53 @@ public class WoodpeckerChallengeTests : IDisposable
         await _service.DeleteCollectionAsync(Anna, c.Id);
         Assert.DoesNotContain(_db.WoodpeckerChallengeMembers, m => m.Status == WoodpeckerMemberStatus.Pending);
     }
+
+    /// <summary>Aufgaben aus Partien des Absenders: der Empfänger spielt sie, sieht aber weder Spieler noch Partie.</summary>
+    [Fact]
+    public async Task Accepted_OwnGamePuzzles_ComeWithoutTheirOrigin()
+    {
+        foreach (var p in await _db.BookPuzzles.Where(p => p.BookId == _secret).ToListAsync())
+            (p.Source, p.SourceGame, p.Title, p.Chapter, p.Comment) = ("tactic-harvest", "own:7:18", "Anna – Bert", "Anna – Bert (2026)", "gespielt wurde Ke2");
+        await _db.SaveChangesAsync();
+        var c = await SaveAsync(_secret);
+        await InviteAsync(c.Id, Ben);
+        var plan = await _challenges.AcceptAsync(Ben, Assert.Single((await _challenges.OverviewAsync(Ben)).Invites).Id, false);
+
+        var got = (await _service.GetNextAsync(Ben, plan.Id)).Puzzle!;
+        Assert.Equal("a1a2", got.Moves);
+        Assert.Equal((null, null, null, null, ""), (got.Title, got.Chapter, got.Comment, got.SourceGame, got.LineId));
+        // Einzeln nur für ihn, nicht für andere.
+        var lines = new BookPuzzleService(_db, Microsoft.Extensions.Logging.Abstractions.NullLogger<BookPuzzleService>.Instance, new NoOpTaskQueue());
+        Assert.Null((await lines.GetByIdAsync(got.Id, Ben))!.Title);
+        Assert.Null(await lines.GetByIdAsync(got.Id, Stranger));
+
+        var own = await _service.CreateAsync(Anna, false, new CreateWoodpeckerPlanDto { CollectionId = c.Id });
+        Assert.Equal("Anna – Bert", (await _service.GetNextAsync(Anna, own.Id)).Puzzle!.Title);
+
+        // Auch die Statistik nennt dem Empfänger keine Bezeichnung; mit Zugang zum Kurs steht sie da.
+        foreach (var (user, id, label) in new[] { (Ben, plan.Id, ""), (Anna, own.Id, "Anna – Bert") })
+        {
+            await SolveAsync(user, id, 1, false, 9);
+            await _service.FinishSetAsync(user, id);
+            _clock.Now = _clock.Now.AddDays(3);
+            await _service.StartNextCycleAsync(user, id);
+            await SolveAsync(user, id, 1, false, 9);
+            var stats = await _service.GetStatsAsync(user, id);
+            Assert.Equal(label, Assert.Single(stats.Slowest).Label);
+            Assert.Equal(label, Assert.Single(stats.AlwaysMissed).Label);
+        }
+    }
+
+    /// <summary>Gewöhnliche Aufgaben eines geteilten Satzes behalten in der Statistik ihre Bezeichnung.</summary>
+    [Fact]
+    public async Task Accepted_OrdinaryPuzzles_KeepTheirLabelInStats()
+    {
+        foreach (var p in await _db.BookPuzzles.Where(p => p.BookId == _secret).ToListAsync()) p.Title = "Matt in zwei";
+        await _db.SaveChangesAsync();
+        var c = await SaveAsync(_secret);
+        await InviteAsync(c.Id, Ben);
+        var plan = await _challenges.AcceptAsync(Ben, Assert.Single((await _challenges.OverviewAsync(Ben)).Invites).Id, false);
+        await SolveAsync(Ben, plan.Id, 1, false, 9);
+        Assert.Equal("Matt in zwei", Assert.Single((await _service.GetStatsAsync(Ben, plan.Id)).Slowest).Label);
+    }
 }

@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { SimilarMoveInput, SimilarMovePromotion } from '../../core/repertoire.service';
+import { pieceLettersFor } from '../../shared/chess/keyboard-move.util';
 
 /**
  * Reine Helfer für den optionalen Zug der Ähnlichkeitssuche („ich erwäge hier 12.Nd5 — wo geht der
@@ -26,8 +27,10 @@ const EMPTY: ParsedMoveInput = { move: null, san: '', invalid: false };
  * Rochade mit Nullen/Kleinbuchstaben (`0-0`, `o-o-o`, `OO`) und ein klein geschriebener
  * Figurenbuchstabe (`nd5`). `b` bleibt bewusst unangetastet-mehrdeutig: es ist Läufer UND
  * b-Linie — dafür werden beide Lesarten als Kandidaten probiert.
+ * Mit `lang` gelten zuerst die Figurenbuchstaben der Oberflächensprache (de/hr „Sd5", hu „Hd5"), danach die
+ * englischen: das ungarische `B` ist der Turm und nur dann der Läufer, wenn kein Turmzug passt.
  */
-function candidates(raw: string): string[] {
+function candidates(raw: string, lang?: string | null): string[] {
   const t = raw.trim().replace(/\s+/g, '');
   if (!t) return [];
   const out: string[] = [];
@@ -36,9 +39,15 @@ function candidates(raw: string): string[] {
     const zeros = (t.match(/[0oO]/g) ?? []).length;
     out.push(zeros >= 3 ? 'O-O-O' : 'O-O');
   }
-  out.push(t);
+  const letters = pieceLettersFor(lang);
+  const en = (l: string): string => letters[l.toUpperCase()] ?? l;
+  // Umwandlung am Ende („a8=D", „a8D"); Figur am Anfang nur, wenn dahinter noch ein Zug folgt.
+  const local = t.replace(/([a-h][18]=?)([A-Z])(?=[+#!?]*$)/, (_m, sq: string, l: string) => sq + en(l));
+  const localPiece = /^[A-Za-z][a-h1-8x]/.test(local) ? en(local[0]) + local.slice(1) : local;
+  if (/^[A-Z]/.test(t)) out.push(localPiece, local, t);
+  else out.push(local, t, localPiece);
   if (/^[nbrqk]/.test(t)) out.push(t[0].toUpperCase() + t.slice(1));
-  return out;
+  return [...new Set(out)];
 }
 
 /**
@@ -48,8 +57,8 @@ function candidates(raw: string): string[] {
  * Eine FEN, die chess.js nicht lädt (z. B. Muster-Diagramm ohne König), gilt ebenfalls als
  * „hier nicht legal" — auf so einem Brett gibt es keine Züge zu prüfen.
  */
-export function parseMoveInput(fen: string, text: string): ParsedMoveInput {
-  const tries = candidates(text ?? '');
+export function parseMoveInput(fen: string, text: string, lang?: string | null): ParsedMoveInput {
+  const tries = candidates(text ?? '', lang);
   if (tries.length === 0) return EMPTY;
   for (const san of tries) {
     try {

@@ -29,7 +29,7 @@ import { PrepLeagueApi } from './prep-league-api';
       <div class="actions">
         <button type="button" class="btn-sec" [disabled]="scanning() || remaining() === 0" (click)="scan()">
           {{ (scanning() ? 'prep.accounts.scanning' : 'prep.accounts.scan') | translate }}</button>
-        @if (remaining() !== null) { <span class="muted small">{{ 'prep.accounts.remaining' | translate: { n: remaining() } }}</span> }
+        @if (remaining() !== null) { <span class="muted small">{{ (remaining() === 1 ? 'prep.accounts.remainingOne' : 'prep.accounts.remaining') | translate: { n: remaining() } }}</span> }
       </div>
       @if (note(); as n) { <p class="small" [class.err]="n.err" role="status">{{ n.key | translate: { n: n.n } }}</p> }
       @if (league.checkNote(); as k) { <p class="small err check-note" role="status">{{ k | translate }}</p> }
@@ -155,7 +155,7 @@ export class PrepAccountsComponent {
       if (id !== this.playerId()) return;
       this.apply(r);
       const n = r.found ?? 0;
-      this.note.set({ key: n === 0 ? 'prep.accounts.foundNone' : 'prep.accounts.found', n, err: false });
+      this.note.set({ key: n === 0 ? 'prep.accounts.foundNone' : n === 1 ? 'prep.accounts.foundOne' : 'prep.accounts.found', n, err: false });
     } catch (err) {
       const e = err instanceof HttpErrorResponse ? err : null;
       const reason = e?.error?.reason as string | undefined;

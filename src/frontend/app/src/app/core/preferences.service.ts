@@ -1,16 +1,20 @@
 import { DestroyRef, Injectable, Signal, inject, signal } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './auth.service';
-import { Observable, Subject, catchError, of, shareReplay, tap } from 'rxjs';
+import { Observable, Subject, catchError, distinctUntilChanged, map, of, shareReplay, skip, tap } from 'rxjs';
 
 import { ThemeMode } from './theme-mode';
 import {
   UiPrefEntry, collectUiPrefChanges, commitUiPrefChanges, mergeUiPrefsFromProfile,
 } from './ui-prefs-sync';
+import { localStore, readRaw, writeRaw } from './local-json-store';
 import { registerLogoutFlush } from './logout-flush';
+import { MoveNotation, isMoveNotation, sanNotation, setSanNotation } from '../shared/chess/san-notation';
 
 const BOARD_THEME_KEY = 'rookhub_board_theme';
 const PIECE_SET_KEY = 'rookhub_piece_set';
+const MOVE_NOTATION_KEY = 'rookhub_move_notation';
 const PUZZLE_CONFIG_KEY = 'rookhub_puzzle_config';
 const BOOK_PUZZLE_CONFIG_KEY = 'rookhub_book_puzzle_config';
 const THEME_MODE_KEY = 'rookhub_theme_mode';
@@ -37,6 +41,8 @@ export interface ProfilePreferences {
   uiPrefs?: Record<string, UiPrefEntry> | null;
   /** Sprache der Partie-Zusammenfassungen (1.150.0, `SummaryLanguageService`): `null` = wie die Oberfläche; beim PUT `''` = zurücksetzen. */
   summaryLanguage?: string | null;
+  /** Zugschreibweise: `figurine`, `english`; `null` = wie die Sprache (beim PUT `language` = zurücksetzen). */
+  moveNotation?: string | null;
 }
 
 /** Aussehen des Bretts (Brett-Design + Figurensatz), gilt für jedes Brett der Oberfläche. */
@@ -56,6 +62,8 @@ export class PreferencesService {
   set boardTheme(v: string) { this.lookState.update(l => ({ ...l, boardTheme: v })); }
   get pieceSet(): string { return this.lookState().pieceSet; }
   set pieceSet(v: string) { this.lookState.update(l => ({ ...l, pieceSet: v })); }
+  /** Zugschreibweise: der Zustand ist das Modul-Signal `sanNotation`; geschrieben wird es nur hier. */
+  get moveNotation(): MoveNotation { return sanNotation(); }
   stockfishDepth = 16;
   puzzleDifficulty = 'normal';
   bookStockfishDepth = 16;
@@ -81,11 +89,17 @@ export class PreferencesService {
    */
   readonly profileLoaded$ = new Subject<LoadedProfile>();
 
+  /** Es gilt ein anderes Konto (oder keins): im Speicher Gehaltenes neu vom Gerät lesen. */
+  readonly accountChanged$ = new Subject<void>();
+
   /** Eine Anfrage je Konto, geteilt — auch die gerade laufende (siehe {@link serverProfile}). */
   private profileCache: { userId: number; profile$: Observable<ProfilePreferences | null> } | null = null;
 
   constructor(private http: HttpClient, private authService: AuthService) {
     this.loadFromLocalStorage();
+    // Optional: Specs ersetzen den AuthService oft durch ein schlichtes Objekt.
+    this.authService.currentUser$?.pipe(map(u => u?.userId ?? null), distinctUntilChanged(), skip(1),
+      takeUntilDestroyed()).subscribe(() => { this.loadFromLocalStorage(); this.accountChanged$.next(); });
     // Anzeige-Vorlieben: geänderte hochladen, wenn der Tab in den Hintergrund geht (Gerätewechsel, App zu) und beim
     // Abmelden (mit dem Token der endenden Sitzung, vor dem Räumen).
     if (typeof document !== 'undefined') {
@@ -97,14 +111,17 @@ export class PreferencesService {
     inject(DestroyRef).onDestroy(unregister);
   }
 
-  /** Geänderte Anzeige-Vorlieben ins Profil (nur angemeldet bzw. mit dem übergebenen Token). */
+  /** Geänderte Anzeige-Vorlieben ins Profil (nur angemeldet bzw. mit dem übergebenen Token; nie beim Ansehen eines
+   *  anderen Kontos). */
   flushUiPrefs(token?: string): void {
+    if (this.authService.isImpersonating) return;
     if (!token && !this.authService.isLoggedIn) return;
     const changes = collectUiPrefChanges();
     if (!Object.keys(changes).length) return;
     const options = token ? { headers: new HttpHeaders({ Authorization: `Bearer ${token}` }) } : {};
+    const userId = this.accountId();
     this.http.put('/api/profile', { uiPrefs: changes }, options).pipe(catchError(() => of(null)))
-      .subscribe(r => { if (r !== null) commitUiPrefChanges(changes); });
+      .subscribe(r => { if (r !== null && this.accountId() === userId) commitUiPrefChanges(changes); });
   }
 
   /** Anzeige-Vorlieben aus dem Profil einarbeiten (Profil gewinnt, jüngerer gewinnt), Fehlendes hochladen. */
@@ -116,8 +133,21 @@ export class PreferencesService {
 
   /** Read all preferences from localStorage (synchronous, instant). */
   private loadFromLocalStorage(): void {
+    // Erst die Vorgaben: was am Gerät nicht (mehr) steht, darf nicht vom vorigen Konto stehen bleiben.
+    this.themeMode = 'fixed';
+    this.stockfishDepth = 16;
+    this.puzzleDifficulty = 'normal';
+    this.puzzleWorstTags = false;
+    this.puzzleExcludeSolved = false;
+    this.bookStockfishDepth = 16;
+    this.visualization = 1;
+    this.vizArrow = true;
+    this.offPathWarnMoves = 3;
+    this.enPassantForced = true;
     try { this.boardTheme = localStorage.getItem(BOARD_THEME_KEY) || 'brown'; } catch {}
     try { this.pieceSet = localStorage.getItem(PIECE_SET_KEY) || 'cburnett'; } catch {}
+    const n = readRaw(localStore(), MOVE_NOTATION_KEY);
+    setSanNotation(isMoveNotation(n) ? n : 'language');
     try {
       const tm = localStorage.getItem(THEME_MODE_KEY);
       if (tm === 'fixed' || tm === 'random' || tm === 'crazy') this.themeMode = tm;
@@ -195,11 +225,19 @@ export class PreferencesService {
     if (!this.authService.isLoggedIn) return of(null);
     const userId = this.accountId() ?? 0;
     if (!force && this.profileCache?.userId === userId) return this.profileCache.profile$;
+    const notation = this.moveNotation;
     const profile$ = this.http.get<ProfilePreferences>('/api/profile').pipe(
       catchError(() => of(null)),
+      // Kam die Antwort erst nach einem Kontowechsel, gehört sie zu niemandem mehr.
+      map(profile => (this.accountId() ?? 0) === userId ? profile : null),
       tap(profile => {
         if (profile) {
           this.mergeUiPrefs(profile);
+          // `null` heißt „wie die Sprache" und überschreibt auch einen alten Gerätewert; wer während der Anfrage
+          // umgestellt hat, behält seine Wahl.
+          if (profile.moveNotation !== undefined && this.moveNotation === notation) {
+            this.storeMoveNotation(isMoveNotation(profile.moveNotation) ? profile.moveNotation : 'language');
+          }
           this.profileLoaded$.next({ userId, profile });
         }
         else if (this.profileCache?.profile$ === profile$) this.profileCache = null;
@@ -248,6 +286,16 @@ export class PreferencesService {
     this.pieceSet = set;
     try { localStorage.setItem(PIECE_SET_KEY, set); } catch {}
     this.saveToServer({ pieceSet: set });
+  }
+
+  setMoveNotation(notation: MoveNotation): void {
+    this.storeMoveNotation(notation);
+    this.saveToServer({ moveNotation: notation });
+  }
+
+  private storeMoveNotation(notation: MoveNotation): void {
+    setSanNotation(notation);
+    writeRaw(localStore(), MOVE_NOTATION_KEY, notation);
   }
 
   setThemeMode(mode: ThemeMode): void {
@@ -302,10 +350,10 @@ export class PreferencesService {
     } catch {}
   }
 
-  /** Fire-and-forget PUT to server (only when logged in). Auch für die Dienste mit Wahl im Profil (Spielweise,
+  /** Fire-and-forget PUT to server (only when logged in, never while viewing another account). Auch für die Dienste mit Wahl im Profil (Spielweise,
    *  Kurs-Sprache) — der Server führt deren Einträge je Schlüssel zusammen. */
   saveToServer(partial: Partial<ProfilePreferences>): void {
-    if (!this.authService.isLoggedIn) return;
+    if (!this.authService.isLoggedIn || this.authService.isImpersonating) return;
     this.http.put('/api/profile', partial).pipe(
       catchError(() => of(null))
     ).subscribe();

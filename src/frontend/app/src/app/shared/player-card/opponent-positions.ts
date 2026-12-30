@@ -1,3 +1,4 @@
+import { spokenNotation } from '../chess/san-notation';
 import { plyLabel } from './training-lines';
 
 /**
@@ -24,7 +25,8 @@ export type OpponentNote =
 /**
  * Anzeige für die Stellung nach `ply` Halbzügen einer Linie (`fens[0]` = Ausgangsstellung, `fens[i]` = nach Halbzug i): ist eine
  * Stellung auf dem Weg dorthin NICHT in seinen Partien, gilt der erste solche Halbzug („Ab 7.Le3 keine Partien mehr"). Seine Züge
- * höchstens `maxMoves`, häufigste zuerst. `lang` für die Zugangabe (Figurenbuchstaben).
+ * höchstens `maxMoves`, häufigste zuerst. `lang` für die Zugangabe — immer Figurenbuchstaben, der Hinweis steht in einem
+ * `role="status"`-Bereich.
  */
 export function opponentNote(fens: readonly string[], sans: readonly string[], ply: number, positions: OpponentPositions | null | undefined,
                              lang = 'de', maxMoves = 3): OpponentNote | null {
@@ -33,7 +35,7 @@ export function opponentNote(fens: readonly string[], sans: readonly string[], p
   for (let i = 0; i <= upto; i++) {
     if (positions[positionKey(fens[i])]) continue;
     if (i === 0) return { kind: 'never' };
-    return { kind: 'left', leftPly: i - 1, move: plyLabel([...sans], fens[0], i - 1, lang) };
+    return { kind: 'left', leftPly: i - 1, move: plyLabel([...sans], fens[0], i - 1, lang, spokenNotation()) };
   }
   const st = positions[positionKey(fens[upto])];
   const moves = Object.entries(st.m ?? {}).map(([san, n]) => ({ san, n })).sort((a, b) => b.n - a.n).slice(0, maxMoves);
@@ -45,6 +47,6 @@ export function opponentMovesText(moves: { san: string; n: number }[], fens: rea
                                   lang = 'de'): string {
   return moves.map(m => {
     const line = [...sans.slice(0, ply), m.san];
-    return `${plyLabel(line, fens[0], ply, lang)} ${m.n}×`;
+    return `${plyLabel(line, fens[0], ply, lang, spokenNotation())} ${m.n}×`;
   }).join(', ');
 }

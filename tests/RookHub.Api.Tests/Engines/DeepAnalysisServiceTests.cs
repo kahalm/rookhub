@@ -124,4 +124,32 @@ public class DeepAnalysisServiceTests : IDisposable
         Assert.Equal(first.Id, again.Id);
         Assert.Single(_db.GameAnalyses);
     }
+
+    /// <summary>Die Haus-Lc0 ist nur die Registrierung eines Admin-Kontos; gleichnamige Registrierungen anderer Konten zählen nicht.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GleichnamigeRegistrierungOhneAdmin_ZaehltNicht(bool houseEnginePresent)
+    {
+        if (!houseEnginePresent) _db.ExternalEngineRegistrations.Remove(await _db.ExternalEngineRegistrations.SingleAsync(r => r.Id == Lc0));
+        _db.ExternalEngineRegistrations.Add(new ExternalEngineRegistration
+        {
+            Id = "rhe_lc0member1", UserId = Member, Name = ClubSecondEngineScheduler.DefaultEngineName, ClientSecret = "s",
+            ProviderSelector = "sel3", MaxThreads = 1, MaxHash = 16, Variants = "chess",
+        });
+        await _db.SaveChangesAsync();
+        const string pgn = "[White \"A\"]\n[Black \"B\"]\n\n1. e4 e5 2. Nf3 Nc6 *";
+
+        if (houseEnginePresent)
+        {
+            Assert.Equal(Lc0, (await Service().StartAsync(Member, Fen1)).Lc0!.EngineId);
+            await Service().StartLc0GameAsync(Member, pgn);
+            Assert.Equal((Lc0, (int?)House), _db.GameAnalyses.Select(a => new ValueTuple<string?, int?>(a.EngineId, a.EngineOwnerUserId)).Single());
+        }
+        else
+        {
+            Assert.Null((await Service().StartAsync(Member, Fen1)).Lc0);
+            await Assert.ThrowsAsync<InvalidOperationException>(() => Service().StartLc0GameAsync(Member, pgn));
+        }
+    }
 }

@@ -165,4 +165,89 @@ public class DirectorySweepMergeTests
         Assert.Null(await DirectoryArtPasses.FetchMapAsync((_, _) => Task.FromResult(Rows("1", "2")),
             NullLogger.Instance, "AUT", default, default, 2, default));
     }
+
+    /// <summary>Stellt die Suche nach: je Kennung ihr Enddatum, gefiltert auf das Fenster der Abfrage (beide Tage
+    /// eingeschlossen) und bei <paramref name="cap"/> Zeilen abgeschnitten — wie chess-results.</summary>
+    private static JsonElement Search(DateOnly from, DateOnly to, int cap, params (string Id, DateOnly End)[] all) =>
+        Rows(all.Where(t => t.End >= from && t.End <= to).Select(t => t.Id).Take(cap).ToArray());
+
+    private static readonly DateOnly Day = new(2026, 9, 1);
+
+    [Fact]
+    public async Task Windows_BelowTheLimit_FetchesOnce()
+    {
+        var result = await DirectorySearchWindows.FetchAsync(
+            (f, t) => Task.FromResult(Search(f, t, 3, ("1", Day), ("2", Day))), Day, Day.AddDays(500), 3);
+
+        Assert.Equal((1, false, 2), (result.Fetches, result.Truncated, result.Rows.Count));
+    }
+
+    [Fact]
+    public async Task Windows_AtTheLimit_SplitsTheDates_AndFindsEveryTournamentOnce()
+    {
+        var all = Enumerable.Range(0, 10).Select(i => ($"t{i}", Day.AddDays(i * 11))).ToArray();
+        var windows = new List<(DateOnly From, DateOnly To)>();
+        var result = await DirectorySearchWindows.FetchAsync((f, t) =>
+        {
+            windows.Add((f, t));
+            return Task.FromResult(Search(f, t, 4, all));
+        }, Day, Day.AddDays(99), 4);
+
+        Assert.False(result.Truncated);
+        Assert.Equal(windows.Count, result.Fetches);
+        Assert.Equal(all.Select(t => t.Item1).Order(), result.Rows.Select(r => r.ChessResultsId).Order());
+        Assert.Equal((Day, Day.AddDays(49)), windows[1]);
+        Assert.Equal((Day.AddDays(49), Day.AddDays(99)), windows[2]);
+    }
+
+    [Fact]
+    public async Task Windows_OneDayOverTheLimit_StaysTruncated()
+    {
+        var windows = new List<(DateOnly, DateOnly)>();
+        var result = await DirectorySearchWindows.FetchAsync((f, t) =>
+        {
+            windows.Add((f, t));
+            return Task.FromResult(Search(f, t, 2, ("1", Day), ("2", Day), ("3", Day), ("4", Day.AddDays(1))));
+        }, Day, Day.AddDays(1), 2);
+
+        Assert.True(result.Truncated);
+        Assert.Equal([(Day, Day.AddDays(1)), (Day, Day), (Day.AddDays(1), Day.AddDays(1))], windows);
+        Assert.Equal(["1", "2", "4"], result.Rows.Select(r => r.ChessResultsId));
+    }
+
+    [Fact]
+    public async Task Windows_SourceIgnoresTheDates_StopsAtTheFetchLimit()
+    {
+        var result = await DirectorySearchWindows.FetchAsync((_, _) => Task.FromResult(Rows("1", "2")), Day, Day.AddDays(570), 2);
+
+        Assert.True(result.Truncated);
+        Assert.InRange(result.Fetches, 2, DirectorySearchWindows.MaxFetches);
+    }
+
+    [Fact]
+    public async Task Windows_UnreadableRowAtTheLimit_StillCountsAsDelivered()
+    {
+        // Zwei Zeilen geliefert, eine ohne Namen: die Liste IST abgeschnitten.
+        var json = JsonDocument.Parse("""[{"chessResultsId":"1","name":"A"},{"chessResultsId":"2"}]""").RootElement;
+        var result = await DirectorySearchWindows.FetchAsync((_, _) => Task.FromResult(json), Day, Day, 2);
+
+        Assert.True(result.Truncated);
+        Assert.Single(result.Rows);
+    }
+
+    [Fact]
+    public async Task ArtPasses_AtTheLimit_SplitsAndMapsEverything()
+    {
+        var all = Enumerable.Range(0, 6).Select(i => ($"t{i}", Day.AddDays(i * 10))).ToArray();
+        var map = await DirectoryArtPasses.FetchMapAsync((path, _) =>
+        {
+            var query = System.Web.HttpUtility.ParseQueryString(path[path.IndexOf('?')..]);
+            return Task.FromResult(query["art"] == "3"
+                ? Search(DateOnly.Parse(query["from"]!), DateOnly.Parse(query["to"]!), 3, all) : Rows());
+        }, NullLogger.Instance, "IND", Day, Day.AddDays(60), 3, default);
+
+        Assert.NotNull(map);
+        Assert.Equal(6, map!.Count);
+        Assert.All(map.Values, v => Assert.Equal((TournamentKind.Team, TournamentSystem.Swiss), v));
+    }
 }

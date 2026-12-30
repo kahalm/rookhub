@@ -8,6 +8,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { formatCount } from '../../shared/format/count';
+import { pctLocale } from '../../shared/format/pct';
 import { Observable, Subject, Subscription, debounceTime, of, switchMap, tap, timer, catchError, map } from 'rxjs';
 import { Chess } from 'chess.js';
 import {
@@ -17,6 +19,7 @@ import {
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { GuessPositionLinkComponent } from '../guess/guess-position-link.component';
 import { plyOfFen } from '../explorer/explorer-game.util';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 const OPEN_KEY = 'rookhub_analysis_explorer_open';
 /** So lange ruht die Abfrage nach einem Zug — wer mit den Pfeiltasten durch eine Partie läuft,
@@ -52,7 +55,7 @@ function readOpen(): boolean {
   selector: 'app-opening-explorer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective,
+  imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule,
     MatTooltipModule, TranslatePipe, SanPipe, GuessPositionLinkComponent,
   ],
@@ -142,7 +145,7 @@ function readOpen(): boolean {
                 <tbody>
                   @for (row of rows(); track row.move.uci) {
                     <tr (click)="play(row.move)" [matTooltip]="row.move.opening ? (row.move.eco + ' ' + row.move.opening) : ''">
-                      <td class="san"><button type="button" class="san-btn" (click)="$event.stopPropagation(); play(row.move)">{{ row.move.san | san }}</button></td>
+                      <td class="san"><button type="button" class="san-btn" appSpokenMoves (click)="$event.stopPropagation(); play(row.move)">{{ row.move.san | san }}</button></td>
                       <td class="num share-col">{{ pct(row.share) }}</td>
                       <td class="num count-col count">{{ compact(row.move.games) }}</td>
                       <td>
@@ -222,6 +225,7 @@ function readOpen(): boolean {
     }
   `,
   styles: [`
+    .note a { color: var(--mat-sys-primary); }
     :host { display: block; }
     .head { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .title { display: inline-flex; align-items: center; gap: 2px; font: inherit; font-weight: 600; color: inherit;
@@ -250,9 +254,9 @@ function readOpen(): boolean {
     .wdl { display: flex; height: 16px; border-radius: 3px; overflow: hidden; font-size: 10px; line-height: 16px;
       border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
     .wdl span { text-align: center; overflow: hidden; white-space: nowrap; }
-    .wdl .w { background: #f2f2f2; color: #222; }
-    .wdl .d { background: #9e9e9e; color: #111; }
-    .wdl .b { background: #303030; color: #eee; }
+    .wdl .w { background: var(--rh-result-white); color: var(--rh-on-result-white); }
+    .wdl .d { background: var(--rh-result-draw); color: var(--rh-on-result-draw); }
+    .wdl .b { background: var(--rh-result-black); color: var(--rh-on-result-black); }
     .info-head, .info { width: 1%; padding: 0; }
     .info-btn { width: 28px; height: 28px; padding: 2px; --mdc-icon-button-state-layer-size: 28px; }
     .info-btn mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
@@ -392,7 +396,7 @@ export class OpeningExplorerComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   gameResult(g: ExplorerGame): string {
-    return g.winner === 'white' ? '1-0' : g.winner === 'black' ? '0-1' : '½-½';
+    return g.winner === 'white' ? '1–0' : g.winner === 'black' ? '0–1' : '½–½';
   }
 
   private closeGames(): void {
@@ -456,12 +460,13 @@ export class OpeningExplorerComponent implements OnInit, OnChanges, OnDestroy {
    * im Deutschen keine Tausender und schrieb „369.974", das die Spalte sprengte.
    */
   compact(n: number): string {
-    if (n >= 1_000_000) return n.toLocaleString(undefined, { notation: 'compact', maximumFractionDigits: 1 });
+    const lang = this.translate?.currentLang();   // App-Sprache, nicht die des Browsers (DESIGN 5.13)
+    if (n >= 1_000_000) return n.toLocaleString(pctLocale(lang), { notation: 'compact', maximumFractionDigits: 1 });
     if (n >= 10_000) {
-      const k = Math.round(n / 1000).toLocaleString();
+      const k = formatCount(Math.round(n / 1000), lang);
       return this.translate ? this.translate.instant('analysis.explorer.thousands', { n: k }) : `${k}K`;
     }
-    return n.toLocaleString();
+    return formatCount(n, lang);
   }
 
   ratingLabel(r: number): string {

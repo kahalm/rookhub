@@ -1,4 +1,5 @@
 import { fakeAsync, TestBed, tick } from '@angular/core/testing';
+import { SYNC_SEND_LOCK } from '../../testing/sync-send-lock';
 import { HttpClientTestingModule, HttpTestingController } from '@angular/common/http/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
@@ -31,6 +32,7 @@ describe('LongSolveService', () => {
     TestBed.configureTestingModule({
       imports: [HttpClientTestingModule],
       providers: [
+        SYNC_SEND_LOCK,
         { provide: MatDialog, useValue: { open } },
         { provide: SnackbarService, useValue: { warn: () => {} } },
         { provide: TranslateService, useValue: { instant: (k: string) => k } },

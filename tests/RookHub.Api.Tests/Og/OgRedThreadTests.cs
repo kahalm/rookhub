@@ -77,7 +77,7 @@ public class OgRedThreadTests : IDisposable
         // ClubGameLinks.SummaryAsync gibt bei einem internen Namen IRGENDWO im Text keinen Text her — dann auch keinen roten Faden.
         var g = await ClubGameAsync(anon: true, Summary("Der rote Faden ist das Läuferpaar von Ackermann. Schwarz bekam es früh."));
         var page = await Meta().ResolvePageAsync($"/cg/{g.ShareToken}/summary", Base);
-        Assert.Equal("1-0 · Partie auf RookHub nachspielen", page!.Description);
+        Assert.Equal("1-0 · replay the game on RookHub", page!.Description);
         Assert.DoesNotContain("Ackermann", OgController.Inject("<html><head></head></html>", page));
     }
 
@@ -94,7 +94,7 @@ public class OgRedThreadTests : IDisposable
     {
         var g = await ClubGameAsync(anon: false, Summary("Soweit die Notation trägt, fiel die Entscheidung im achten Zug."));
         var page = await Meta().ResolvePageAsync($"/cg/{g.ShareToken}/summary", Base);
-        Assert.Equal("1-0 · Landesliga Runde 2 · Partie auf RookHub nachspielen", page!.Description);
+        Assert.Equal("1-0 · Landesliga Runde 2 · replay the game on RookHub", page!.Description);
     }
 
     private async Task<int> LeagueLinkGameAsync(bool anon, string markdown)
@@ -126,13 +126,24 @@ public class OgRedThreadTests : IDisposable
     {
         var id = await LeagueLinkGameAsync(anon: true, Summary("Der rote Faden in Runde 2 ist der Läufer von Anna. Er stand lange passiv."));
         var page = await Meta().ResolvePageAsync($"/s/LINK1/club-games/{id}/summary", Base);
-        Assert.Equal("1-0 · Partie auf RookHub nachspielen", page!.Description);
+        Assert.Equal("1-0 · replay the game on RookHub", page!.Description);
 
         _db.ClubGameSummaries.Single().Markdown = Summary("Der rote Faden am Brett 1 ist der Läufer. Er stand lange passiv.");
         await _db.SaveChangesAsync();
         var cleaned = (await Meta().ResolvePageAsync($"/s/LINK1/club-games/{id}/summary", Base))!.Description;
         Assert.StartsWith("Der rote Faden am", cleaned);
         Assert.DoesNotContain("Brett", cleaned);
+    }
+
+    /// <summary>Gewöhnliche geteilte Partie ohne Nacherzählung und Zusammenfassung: Ergebnis, Quelle und der englische Satz (K27).</summary>
+    [Theory]
+    [InlineData("1-0", "Landesliga", "1-0 · Landesliga · replay the game on RookHub")]
+    [InlineData(null, "", "replay the game on RookHub")]
+    public async Task SharedGame_WithoutTexts_EnglishFallbackDescription(string? result, string source, string expected)
+    {
+        _db.SavedGames.Add(new SavedGame { UserId = 10, Source = source, Pgn = Pgn, White = RealName, Black = "Brunner, Bert", Result = result, ShareToken = "plainTokenAAAAAAAAAAA" });
+        await _db.SaveChangesAsync();
+        Assert.Equal(expected, (await Meta().ResolvePageAsync("/g/plainTokenAAAAAAAAAAA", Base))!.Description);
     }
 
     [Fact]

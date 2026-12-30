@@ -11,7 +11,8 @@ namespace RookHub.Api.Services.Puzzles;
 /// (inkl. gelöster Wochenpost-Puzzles und Woodpecker-Aufgaben), abgeschlossene Endlos-Läufe, gelöste Kurs-Linien
 /// und einzigartige Tagespuzzles — je Periode
 /// (weekly/monthly/alltime, UTC-Grenzen). Nur eingeloggte Nutzer; anonyme
-/// Versuche (UserId == null) zählen nicht, weil sie keine Identität für die Liste haben.
+/// Versuche (UserId == null) zählen nicht, weil sie keine Identität für die Liste haben — ebenso Gastprofile
+/// (<see cref="AppUser.IsGuest"/>), die nur eine technische Kennung tragen und sich nie anmelden.
 /// </summary>
 public class LeaderboardService
 {
@@ -122,7 +123,7 @@ public class LeaderboardService
         // drücken hieße DateOnly-gegen-DateTime-Joins bzw. COUNT(DISTINCT)-Konstrukte — genau die
         // Sorte Ausdruck, die der MySQL-Provider gern NICHT übersetzt und die die InMemory-Tests
         // nicht abfangen würden. Wächst mit #Dailies × Löser (heute ~2k Zeilen); Revisit-Marke
-        // liegt bei ~100× Nutzerwachstum (siehe TODO.md).
+        // liegt bei ~100× Nutzerwachstum (siehe docs/todo-archiv.md).
         var dailies = await _db.DailyPuzzles
             .Select(d => new { d.Date, d.BookPuzzleId })
             .ToListAsync();
@@ -148,6 +149,17 @@ public class LeaderboardService
             .Concat(dailyPerUser.Keys)
             .Distinct()
             .ToList();
+
+        // Gastprofile (RepCheck ohne Konto) VOR dem Ranking heraus, damit die Ränge lückenlos bleiben.
+        var guestIds = await _db.AppUsers.Where(u => u.IsGuest && allIds.Contains(u.Id)).Select(u => u.Id).ToListAsync();
+        foreach (var id in guestIds)
+        {
+            puzzlePerUser.Remove(id);
+            endlessPerUser.Remove(id);
+            linesPerUser.Remove(id);
+            dailyPerUser.Remove(id);
+        }
+
         var (names, profiles) = await ResolveUsersAsync(allIds);
 
         return new LeaderboardsDto

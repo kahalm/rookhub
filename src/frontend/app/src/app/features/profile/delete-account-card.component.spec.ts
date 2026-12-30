@@ -1,4 +1,9 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
+import { SnackbarService } from '../../core/snackbar.service';
 import { DeleteAccountCardComponent } from './delete-account-card.component';
 
 function make(authOverride?: any) {
@@ -12,6 +17,19 @@ function make(authOverride?: any) {
 }
 
 describe('DeleteAccountCardComponent', () => {
+  it('d14-rk-profil-konto-loeschen-nicht-rot: der Einstieg ist der gefüllte Gefahrknopf', () => {
+    TestBed.configureTestingModule({
+      imports: [DeleteAccountCardComponent],
+      providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: AuthService, useValue: {} }, { provide: SnackbarService, useValue: {} }],
+    });
+    const fixture = TestBed.createComponent(DeleteAccountCardComponent);
+    fixture.detectChanges();
+    const classes = (fixture.nativeElement as HTMLElement).querySelector('button')!.classList;
+    expect(classes).toContain('mat-mdc-unelevated-button');
+    expect(classes).toContain('mat-warn');
+  });
+
   it('is a no-op without a password, and calls auth.deleteAccount otherwise', () => {
     const { c, auth } = make();
     c.deletePassword = '';
@@ -30,6 +48,18 @@ describe('DeleteAccountCardComponent', () => {
     c.deleteAccount();
     expect(snackbar.info).toHaveBeenCalledWith('profile.delete.wrongPassword');
     expect(c.deleting).toBeFalse();
+  });
+
+  it('nennt bei 409/429 den Grund aus dem Fehlercode', () => {
+    for (const [status, code] of [[409, 'house_account_delete'], [429, 'login_throttled']] as const) {
+      const auth = { deleteAccount: () => throwError(() => ({ status, error: { code } })) };
+      const snackbar = { success: jasmine.createSpy('success'), info: jasmine.createSpy('info') };
+      const translate = { instant: (k: string) => k === `apiErrors.${code}` ? `Text ${code}` : k };
+      const c = new DeleteAccountCardComponent(auth as any, snackbar as any, translate as any);
+      c.deletePassword = 'pw';
+      c.deleteAccount();
+      expect(snackbar.info).toHaveBeenCalledOnceWith(`Text ${code}`);
+    }
   });
 
   it('cancelDelete resets the confirm state', () => {

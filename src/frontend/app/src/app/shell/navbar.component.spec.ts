@@ -166,7 +166,7 @@ describe('NavbarComponent', () => {
 
 describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
   let themeMock: { preference: string; isDark: boolean; toggle: () => void; setPreference: jasmine.Spy };
-  function render(opts: { loggedIn?: boolean; keys?: string[]; perms?: string[]; eink?: boolean; theme?: string; leagueHub?: string | null } = {}) {
+  function render(opts: { loggedIn?: boolean; keys?: string[]; perms?: string[]; eink?: boolean; theme?: string; leagueHub?: string | null; clubHub?: string | null } = {}) {
     themeMock = { preference: opts.theme ?? 'system', isDark: false, toggle: () => {}, setPreference: jasmine.createSpy('setPreference') };
     TestBed.configureTestingModule({
       imports: [NavbarComponent],
@@ -188,9 +188,10 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
         { provide: ThemeService, useValue: themeMock },
         { provide: EinkService, useValue: { enabled: signal(!!opts.eink) } },
         // Nur wo ein Test die LeagueHub-Adresse vorgibt: sonst der echte Dienst (im Testlauf localhost → keine Adresse).
-        ...(opts.leagueHub === undefined ? [] : [{ provide: HandoffService, useValue: {
-          partnerUrl: null, leagueHubUrl: opts.leagueHub, jump: () => Promise.resolve(),
+        ...(opts.leagueHub === undefined && opts.clubHub === undefined ? [] : [{ provide: HandoffService, useValue: {
+          partnerUrl: null, leagueHubUrl: opts.leagueHub ?? null, clubHubUrl: opts.clubHub ?? null, jump: () => Promise.resolve(),
           jumpToLeagueHub: jasmine.createSpy('jumpToLeagueHub').and.resolveTo(),
+          jumpToClubHub: jasmine.createSpy('jumpToClubHub').and.resolveTo(),
         } }]),
         provideRouter([]),
       ],
@@ -225,16 +226,61 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     });
   }
 
-  /** Öffnet ☰ und darin „Community“ und liefert den LeagueHub-Eintrag (oder null). */
-  function leagueHubItem(fixture: ReturnType<typeof render>): HTMLElement | null {
+  /** Maus oder Touchpad vortäuschen: der CI-Rechner hat keine, dort fehlt das Tastatur-Symbol. */
+  function fakeMouse(): { present: boolean } {
+    const real = window.matchMedia.bind(window), mouse = { present: true };
+    spyOn(window, 'matchMedia').and.callFake((q: string) =>
+      q.includes('any-hover') ? { matches: mouse.present, addEventListener: () => {}, removeEventListener: () => {} } as unknown as MediaQueryList : real(q));
+    return mouse;
+  }
+
+  for (const loggedIn of [true, false]) {
+    it(`Tastenkürzel, ${loggedIn ? 'angemeldet' : 'Gast'}: Symbol in der Leiste öffnet die Übersicht, bis 768 px und ohne Maus fehlt es`, () => {
+      const mouse = fakeMouse();
+      const fixture = render({ loggedIn }), open = jasmine.createSpy('open');
+      fixture.componentInstance.shortcutsClick.subscribe(open);
+      const icon = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-toolbar .shortcuts-icon')!;
+      expect(icon.getAttribute('aria-label')).toBe('shortcuts.title (?)');
+      icon.click();
+      expect(open).toHaveBeenCalledTimes(1);
+      atWindowWidth(1024, () => expect(getComputedStyle(icon).display).not.toBe('none'));
+      atWindowWidth(768, () => expect(getComputedStyle(icon).display).toBe('none'));
+      mouse.present = false;
+      const touch = TestBed.createComponent(NavbarComponent);
+      touch.detectChanges();
+      expect((touch.nativeElement as HTMLElement).querySelector('.shortcuts-icon')).toBeNull();
+    });
+  }
+
+  /** Öffnet ☰ und darin „Community“ und liefert den LeagueHub-Eintrag bzw. den zu `selector` (oder null). */
+  function leagueHubItem(fixture: ReturnType<typeof render>, selector = '.nav-leaguehub'): HTMLElement | null {
     (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-toolbar .msg-mail')!.click();
     fixture.detectChanges();
     const community = Array.from(document.querySelectorAll<HTMLElement>('.nav-main-menu [mat-menu-item]'))
       .find(b => b.textContent!.includes('nav.groupCommunity'))!;
     community.click();
     fixture.detectChanges();
-    return document.querySelector<HTMLElement>('.nav-submenu .nav-leaguehub');
+    return document.querySelector<HTMLElement>('.nav-submenu ' + selector);
   }
+
+  // K10: Eintrag „ClubHub“ — dieselbe Bedingung wie ClubHub selbst (club.manage oder club.trainer), nur mit Adresse.
+  for (const perm of ['club.manage', 'club.trainer']) {
+    it(`„ClubHub" steht mit ${perm} im Menü „Community" und springt mit Anmelde-Übergabe`, () => {
+      const fixture = render({ loggedIn: true, keys: ['puzzles'], perms: [perm], clubHub: 'https://clubhub.oberschmid.homes' });
+      const item = leagueHubItem(fixture, '.nav-clubhub');
+      expect(item).not.toBeNull();
+      expect(item!.textContent).toContain('nav.clubHub');
+      item!.click();
+      expect(TestBed.inject(HandoffService).jumpToClubHub).toHaveBeenCalledWith();
+    });
+  }
+
+  it('„ClubHub" fehlt ohne Vereinsrecht und ohne Adresse', () => {
+    const fixture = render({ loggedIn: true, keys: ['puzzles'], perms: ['league.view'], clubHub: 'https://clubhub.oberschmid.homes' });
+    expect(leagueHubItem(fixture, '.nav-clubhub')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(render({ loggedIn: true, keys: ['puzzles'], perms: ['club.manage'], clubHub: null }).componentInstance.showClubHub).toBeFalse();
+  });
 
   // 0.983.0: Eintrag „LeagueHub“ — dieselbe Bedingung wie LeagueHubs eigene Seiten (league.view), nur mit Adresse.
   it('„LeagueHub" steht mit dem Recht league.view im Menü „Community" und springt mit Anmelde-Übergabe', () => {
@@ -259,12 +305,13 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     expect(leagueHubItem(fixture)).toBeNull();
   });
 
-  it('eingeloggt zeigt die Leiste genau 3 Icon-Buttons (Vollbild, Glocke, Menü)', () => {
+  it('eingeloggt zeigt die Leiste genau 4 Icon-Buttons (Tastenkürzel, Vollbild, Glocke, Menü)', () => {
+    fakeMouse();
     const fixture = render({ loggedIn: true, keys: ['dashboard', 'puzzles', 'analysis'] });
     const icons = (fixture.nativeElement as HTMLElement)
       .querySelectorAll('mat-toolbar button[mat-icon-button], mat-toolbar a[mat-icon-button]');
     // Headless-Chrome unterstützt Element-Vollbild → Vollbild-Icon zählt mit.
-    expect(icons.length).toBe(3);   // Nachrichten + Konto liegen im EINEN ☰-Menü
+    expect(icons.length).toBe(4);   // Tastenkürzel, Vollbild, Glocke, ☰ — Nachrichten + Konto liegen im EINEN ☰-Menü
     expect((fixture.nativeElement as HTMLElement).querySelector('mat-toolbar .msg-mail mat-icon')?.textContent)
       .toContain('menu');           // Mail-Badge hängt jetzt am ☰-Knopf
   });
@@ -298,10 +345,11 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
   });
 
   it('ausgeloggt: nur Puzzles/Analyse + ☰ + Login/Registrieren in der Leiste', () => {
+    fakeMouse();
     const fixture = render({ loggedIn: false, keys: ['puzzles', 'analysis', 'help'] });
     const el: HTMLElement = fixture.nativeElement;
     const iconBtns = el.querySelectorAll('mat-toolbar button[mat-icon-button], mat-toolbar a[mat-icon-button]');
-    expect(iconBtns.length).toBe(2);      // Vollbild + ☰ — keine Icon-Reihe mehr
+    expect(iconBtns.length).toBe(3);      // Tastenkürzel + Vollbild + ☰ — keine Icon-Reihe mehr
   });
 
   // Das Logo führt auf die Startadresse, nicht hart aufs Dashboard: „/“ entscheidet selbst — Gäste in einen
@@ -339,6 +387,38 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     fixture.detectChanges();
     return () => { trigger.click(); fixture.detectChanges(); };
   };
+
+  it('Training: „Gesamtbaum“ steht gleich nach „Repertoires“ und hängt am selben Recht', () => {
+    const entries = (keys: string[]) => {
+      const fixture = render({ loggedIn: true, keys });
+      const close = openMenu(fixture);
+      const training = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container .nav-main-menu button'))
+        .find(b => b.textContent?.includes('nav.groupTraining'))!;
+      training.click();
+      fixture.detectChanges();
+      const items = Array.from(document.querySelectorAll('.cdk-overlay-container .nav-submenu button')).map(b => b.textContent?.trim());
+      close();
+      return items;
+    };
+    expect(entries(['puzzles', 'repertoires', 'guess'])).toEqual(['nav.puzzles', 'nav.repertoires', 'repertoire.mergedTree.title', 'nav.guess']);
+    TestBed.resetTestingModule();
+    expect(entries(['puzzles', 'guess'])).toEqual(['nav.puzzles', 'nav.guess']);
+  });
+
+  it('Endspieltrainer: auch allein im Trainings-Menü; Gäste finden ihn direkt im ☰', () => {
+    const fixture = render({ loggedIn: true, keys: ['endgames'] });
+    openMenu(fixture);
+    const training = Array.from(document.querySelectorAll<HTMLButtonElement>('.cdk-overlay-container .nav-main-menu button'))
+      .find(b => b.textContent?.includes('nav.groupTraining'))!;
+    training.click();
+    fixture.detectChanges();
+    expect(Array.from(document.querySelectorAll('.cdk-overlay-container .nav-submenu button')).map(b => b.textContent?.trim())).toEqual(['nav.endgames']);
+    TestBed.resetTestingModule();
+    const guest = render({ loggedIn: false, keys: ['endgames'] });
+    const close = openMenu(guest);
+    expect(document.querySelector('.cdk-overlay-container .nav-main-menu [routerLink="/endgames"]')).not.toBeNull();
+    close();
+  });
 
   // d3-rk-theme-menu-label-zustand: der Eintrag nannte den IST-Zustand („Dunkles Design“) und schaltete beim Tippen weiter
   // (dunkel → System). Jetzt ein Untermenü „Design“ wie „Sprache“: drei Wahlen, die aktive mit Häkchen.
@@ -523,6 +603,36 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     expect(hidden().some(h => h.contains(panels[1]))).withContext('Sprache sichtbar').toBeFalse();
     trigger.click();
     fixture.detectChanges();
+  });
+});
+
+describe('NavbarComponent Hauptmenü ohne Symbole (d14)', () => {
+  it('angemeldeter Admin: interne Ziele im ☰ tragen kein Symbol, der Konto-Eintrag ist markiert', () => {
+    TestBed.configureTestingModule({
+      imports: [NavbarComponent],
+      providers: [
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), provideRouter([]),
+        { provide: AuthService, useValue: { currentUser$: of({ username: 'u' }), isLoggedIn: true, isAdmin: true, isAdminLive: true, logout: () => {}, has: () => true } },
+        { provide: CourseService, useValue: { checkAccess: () => of({ hasAccess: true }), accessChanged$: of(undefined) } },
+        USER_VIDEOS_STUB,
+        { provide: CatalogService, useValue: { access: () => of({ hasAccess: true }) } },
+        { provide: MenuService, useValue: { visible$: of(new Set<string>(['puzzles', 'courses', 'friends'])) } },
+        { provide: InAppNotificationService, useValue: { unseenCount$: of(0), refreshCount: () => {}, reset: () => {}, list: () => of([]), markAllSeen: () => of(null) } },
+        { provide: MessageService, useValue: { userUnread$: of(0), refreshUserUnread: () => {}, reset: () => {} } },
+        { provide: LocaleService, useValue: { languages: [], current: 'en', use: () => {} } },
+        { provide: ThemeService, useValue: { preference: 'system', isDark: false, toggle: () => {}, setPreference: () => {} } },
+        { provide: EinkService, useValue: { enabled: signal(false) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(NavbarComponent);
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('mat-toolbar button[aria-label="nav.menu"]') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const items = Array.from(document.querySelectorAll<HTMLElement>('.cdk-overlay-container .nav-main-menu [mat-menu-item]'));
+    expect(items.length).toBeGreaterThan(4);
+    const withIcon = items.filter(i => i.querySelector('mat-icon:not(.mat-mdc-menu-submenu-icon)'));
+    expect(withIcon.map(i => i.textContent!.trim())).toEqual([]);
+    expect(items.filter(i => i.classList.contains('nav-account-item')).length).toBe(1);
   });
 });
 

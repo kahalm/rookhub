@@ -54,6 +54,24 @@ describe('similar-move.util', () => {
     expect(parseMoveInput(italian, 'N').invalid).toBeTrue();       // Tippen unterwegs
   });
 
+  it('reads the piece letters of the UI language, English stays valid', () => {
+    for (const lang of ['de', 'hr']) {
+      expect(parseMoveInput(italian, 'Sd5', lang).move).withContext(lang).toEqual({ from: 'c3', to: 'd5' });
+      expect(parseMoveInput(italian, 'sd5', lang).san).withContext(lang).toBe('Nd5');
+      expect(parseMoveInput(italian, 'Nd5', lang).san).withContext(lang).toBe('Nd5');
+      expect(parseMoveInput(italian, 'Le2', lang).san).withContext(lang).toBe('Be2');
+      expect(parseMoveInput(italian, 'd3', lang).move).withContext(lang).toEqual({ from: 'd2', to: 'd3' });
+    }
+    expect(parseMoveInput(italian, 'Hd5', 'hu').san).toBe('Nd5');
+    // Ungarisch: B ist der Turm; passt kein Turmzug, gilt die englische Lesart (Läufer).
+    expect(parseMoveInput(italian, 'Bg1', 'hu').san).toBe('Rg1');
+    expect(parseMoveInput(italian, 'Be2', 'hu').san).toBe('Be2');
+    const promo = '8/P7/8/8/8/8/8/K6k w - - 0 1';
+    expect(parseMoveInput(promo, 'a8=D', 'de').move).toEqual({ from: 'a7', to: 'a8', promotion: 'q' });
+    expect(parseMoveInput(promo, 'a8S', 'de').move).toEqual({ from: 'a7', to: 'a8', promotion: 'n' });
+    expect(parseMoveInput(italian, 'Sd5', 'en').invalid).toBeTrue();
+  });
+
   it('an empty field is not an error', () => {
     for (const t of ['', '   ']) {
       const r = parseMoveInput(italian, t);

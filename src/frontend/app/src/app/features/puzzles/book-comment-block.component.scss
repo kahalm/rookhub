@@ -46,9 +46,9 @@
 }
 /* d13-rk-buchkommentar-ohne-weiterscroll-schatten: Weiterscroll-Schatten wie .rh-scroll-hint (styles.scss) — die
    Deckfläche (local) liegt HINTER dem Text und verdeckt den Schatten (scroll) erst am Textende; ohne Überlauf zeigt sich
-   nichts. Deckfarbe = Fläche des Kastens (.ctx-comment, 6 % über der Seite). */
-.ctx-comment-long .ctx-comment-text,
-.ctx-comment-fit .ctx-comment-text {
+   nichts. Deckfarbe = Fläche des Kastens (.ctx-comment, 6 % über der Seite). Auch zweispaltig nur mit `long` (= Text
+   läuft über): am kurzen Kommentar blieb durch Rundung eine helle Pixelzeile unter der Deckfläche stehen. */
+.ctx-comment-long .ctx-comment-text {
   --rh-scroll-bg: color-mix(in srgb, currentColor 6%, var(--mat-sys-surface));
   background:
     linear-gradient(to bottom, transparent, var(--rh-scroll-bg) 70%) center bottom / 100% 32px no-repeat local,
@@ -77,7 +77,8 @@
   border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
   border-radius: 4px; padding: 0 4px; margin: 0 1px; white-space: nowrap;
 }
-.ctx-comment .cmt-move:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+.ctx-comment .cmt-move.active { scroll-margin: 16px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+.ctx-comment .cmt-move:not(.active):hover { background: color-mix(in srgb, currentColor 22%, transparent); }
 .cmt-variation-bar {
   display: flex; align-items: center; gap: 8px; margin-top: 6px;
   font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent);

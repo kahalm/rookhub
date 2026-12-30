@@ -90,6 +90,21 @@ describe('RepertoireShareService', () => {
     expect(snackbar.offerCopy).toHaveBeenCalledWith(jasmine.stringMatching(/\/analysis\?/), jasmine.any(String));
   });
 
+  it('zu groß für den Nur-Ansehen-Link (400): der Hinweis sagt, dass der Link nur die Stellung zeigt', () => {
+    reps.shareLine.and.returnValue(throwError(() => new HttpErrorResponse({ status: 400 })));
+    svc.shareLink(target());
+    expect(snackbar.offerCopy).toHaveBeenCalledWith(jasmine.stringMatching(/\/analysis\?/), jasmine.any(String), 'repertoire.shareMenu.linkTooLarge');
+  });
+
+  it('nicht alle Linien im Baum: der Raum sagt, wie viele fehlen; das PGN enthält alle', () => {
+    const t = target({ lineName: null, chapterPgn: '[Event "a"]\n\n1. e4 *\n', missingLines: 3 });
+    svc.openRoom(t);
+    expect(launcher.open).toHaveBeenCalledTimes(1);
+    expect(snackbar.info).toHaveBeenCalledOnceWith('repertoire.shareMenu.missingInRoom', jasmine.anything());
+    svc.copyPgn(t);
+    expect(clip).toHaveBeenCalledWith(t.chapterPgn);
+  });
+
   it('Baum mit mehreren Linien: Link als Kapitel', () => {
     svc.shareLink(target({ lineName: null, chapterPgn: '[Event "a"]\n\n1. e4 *\n' }));
     expect(reps.shareLine).toHaveBeenCalledWith(5, { pgn: '[Event "a"]\n\n1. e4 *\n', title: '1.e4', chapter: true });

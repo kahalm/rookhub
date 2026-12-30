@@ -2,13 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Accounts;
 
 namespace RookHub.Api.Services.Courses;
 
 /// <summary>
 /// Kapitel-Uhr des Kalkulations-Modus im Konto (1.020.1, <see cref="CalcChapterTime"/>). Gespeichert wird der
 /// aufsummierte Wert; der höhere gewinnt (zwei Geräte zählen nicht gegeneinander zurück, ein altes Gerät setzt nichts
-/// herab). Zugriff wie bei den Stellungen (<see cref="CourseAccess"/>).
+/// herab). Zugriff wie bei den Stellungen (<see cref="CourseAccess"/>). Namen, die für die Datenbank derselbe Schlüssel sind
+/// (Groß-/Kleinschreibung, Akzente, Leerzeichen am Ende), teilen sich eine Uhr.
 /// </summary>
 public class CalcChapterTimeService
 {
@@ -42,32 +44,70 @@ public class CalcChapterTimeService
             if (seconds < 0) throw new DomainValidationException("Seconds must not be negative.");
         }
         await EnsureAccessAsync(userId, bookId, isAdmin, ct);
-        var rows = await _db.CalcChapterTimes.Where(t => t.UserId == userId && t.BookId == bookId)
-            .ToDictionaryAsync(t => t.Chapter, StringComparer.Ordinal, ct);
-        var now = DateTime.UtcNow;
-        foreach (var (chapter, raw) in times)
+        var capped = times.ToDictionary(kv => kv.Key, kv => Math.Min(kv.Value, MaxSeconds), StringComparer.Ordinal);
+        Dictionary<string, CalcChapterTime> rows;
+        try { rows = await SaveTogetherAsync(userId, bookId, capped, ct); }
+        catch (DbUpdateException ex) when (AuthService.IsUniqueViolation(ex))
         {
-            var seconds = Math.Min(raw, MaxSeconds);
-            if (!rows.TryGetValue(chapter, out var row))
-            {
-                row = new CalcChapterTime { UserId = userId, BookId = bookId, Chapter = chapter, Seconds = seconds, UpdatedAt = now };
-                _db.CalcChapterTimes.Add(row);
-                rows[chapter] = row;
-            }
-            else if (seconds > row.Seconds)
-            {
-                row.Seconds = seconds;
-                row.UpdatedAt = now;
-            }
-        }
-        try { await _db.SaveChangesAsync(ct); }
-        catch (DbUpdateException) when (_db.ChangeTracker.Entries<CalcChapterTime>().Any(e => e.State == EntityState.Added))
-        {
-            // Zwei Geräte legen dasselbe Kapitel gleichzeitig an: neu laden und den höheren Wert noch einmal setzen.
+            // Dieselbe Zeile gibt es schon: ein zweites Gerät war schneller, oder zwei Namen der Anfrage sind für die Datenbank
+            // derselbe Schlüssel. Genau EIN zweiter Anlauf, Kapitel für Kapitel; scheitert auch der, geht der Fehler hinaus.
             _db.ChangeTracker.Clear();
-            return await SetAsync(userId, bookId, isAdmin, times, ct);
+            rows = await SaveOneByOneAsync(userId, bookId, capped, ct);
         }
         return rows.ToDictionary(kv => kv.Key, kv => kv.Value.Seconds, StringComparer.Ordinal);
+    }
+
+    /// <summary>Der Regelfall: alle Kapitel in einem Speichern.</summary>
+    private async Task<Dictionary<string, CalcChapterTime>> SaveTogetherAsync(int userId, int bookId, Dictionary<string, int> times,
+        CancellationToken ct)
+    {
+        var rows = await RowsAsync(userId, bookId, ct);
+        var missing = times.Keys.Where(k => !rows.ContainsKey(k)).ToList();
+        // Ein Name ohne eigene Zeile kann für die Datenbank trotzdem ein vorhandener sein (Groß-/Kleinschreibung, Akzente,
+        // Leerzeichen am Ende): dann teilen sich die Schreibweisen eine Zeile. Was gleich ist, entscheidet nur die Datenbank.
+        if (missing.Count > 0 && rows.Count > 0
+            && await _db.CalcChapterTimes.AnyAsync(t => t.UserId == userId && t.BookId == bookId && missing.Contains(t.Chapter), ct))
+            foreach (var chapter in missing)
+                if (await FindAsync(userId, bookId, chapter, ct) is { } same) rows[chapter] = same;
+        foreach (var (chapter, seconds) in times) Raise(userId, bookId, chapter, seconds, rows);
+        await _db.SaveChangesAsync(ct);
+        return rows;
+    }
+
+    private async Task<Dictionary<string, CalcChapterTime>> SaveOneByOneAsync(int userId, int bookId, Dictionary<string, int> times,
+        CancellationToken ct)
+    {
+        var rows = await RowsAsync(userId, bookId, ct);
+        foreach (var (chapter, seconds) in times)
+        {
+            if (!rows.ContainsKey(chapter) && await FindAsync(userId, bookId, chapter, ct) is { } same) rows[chapter] = same;
+            Raise(userId, bookId, chapter, seconds, rows);
+            await _db.SaveChangesAsync(ct);
+        }
+        return rows;
+    }
+
+    private Task<Dictionary<string, CalcChapterTime>> RowsAsync(int userId, int bookId, CancellationToken ct)
+        => _db.CalcChapterTimes.Where(t => t.UserId == userId && t.BookId == bookId)
+            .ToDictionaryAsync(t => t.Chapter, StringComparer.Ordinal, ct);
+
+    private Task<CalcChapterTime?> FindAsync(int userId, int bookId, string chapter, CancellationToken ct)
+        => _db.CalcChapterTimes.FirstOrDefaultAsync(t => t.UserId == userId && t.BookId == bookId && t.Chapter == chapter, ct);
+
+    /// <summary>Die Zeile des Kapitels auf den höheren Wert setzen bzw. anlegen.</summary>
+    private void Raise(int userId, int bookId, string chapter, int seconds, Dictionary<string, CalcChapterTime> rows)
+    {
+        if (!rows.TryGetValue(chapter, out var row))
+        {
+            row = new CalcChapterTime { UserId = userId, BookId = bookId, Chapter = chapter, Seconds = seconds, UpdatedAt = DateTime.UtcNow };
+            _db.CalcChapterTimes.Add(row);
+            rows[chapter] = row;
+        }
+        else if (seconds > row.Seconds)
+        {
+            row.Seconds = seconds;
+            row.UpdatedAt = DateTime.UtcNow;
+        }
     }
 
     private async Task EnsureAccessAsync(int userId, int bookId, bool isAdmin, CancellationToken ct)

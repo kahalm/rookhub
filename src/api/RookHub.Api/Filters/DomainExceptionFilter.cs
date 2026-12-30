@@ -7,8 +7,8 @@ namespace RookHub.Api.Filters;
 
 /// <summary>
 /// Übersetzt die Domänen-Ausnahmen (<see cref="NotFoundException"/>, <see cref="DomainValidationException"/>,
-/// <see cref="ConflictException"/>, <see cref="ForbiddenException"/>) in dieselbe Antwort, die die Controller
-/// bisher von Hand bauten: <c>{ message }</c> mit 404/400/409/403. Global registriert (Program.cs).
+/// <see cref="ConflictException"/>, <see cref="ForbiddenException"/>, <see cref="ServerBusyException"/>) in dieselbe Antwort,
+/// die die Controller bisher von Hand bauten: <c>{ message }</c> mit 404/400/409/403/429. Global registriert (Program.cs).
 ///
 /// <para>Alles andere — auch die BCL-Basistypen selbst — bleibt unbehandelt und läuft in den globalen
 /// Handler (500 + Error-Log mit Stacktrace). Genau das ist der Zweck: ein echter Fehler darf nicht mehr
@@ -32,6 +32,7 @@ public sealed class DomainExceptionFilter : IExceptionFilter
             DomainValidationException => StatusCodes.Status400BadRequest,
             ConflictException => StatusCodes.Status409Conflict,
             ForbiddenException => StatusCodes.Status403Forbidden,
+            ServerBusyException => StatusCodes.Status429TooManyRequests,
             _ => null,
         };
         if (status is null) return;

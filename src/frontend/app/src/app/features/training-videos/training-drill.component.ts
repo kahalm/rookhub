@@ -14,6 +14,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../shared/chess/san-notation';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { TrainingClipPlayerComponent } from './training-clip-player.component';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
@@ -105,13 +106,13 @@ const WRONG_MOVE_SHOW_MS = 700;
         }
         <div class="layout">
           <div class="board-col">
-            <app-chess-board [fen]="boardFen()" [flipped]="flipped()" [playable]="taskActive()" [lastMove]="lastMove()"
+            <app-chess-board [taskKey]="it" [fen]="boardFen()" [flipped]="flipped()" [playable]="taskActive()" [lastMove]="lastMove()"
                              [arrows]="arrows()" (userMove)="onMove($event)" />
             <p class="board-hint">{{ (whiteMoves() ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</p>
           </div>
           <div class="side">
             @if (it.target) {
-              <p class="task">{{ it.segment.question?.prompt || ('trainingVideos.drill.findMove' | translate) }}</p>
+              <p class="task">{{ (it.segment.question?.prompt | san: 'text') || ('trainingVideos.drill.findMove' | translate) }}</p>
             }
             @if (message(); as m) {
               <p class="msg" [class.ok]="status() === 'solved'" [class.bad]="status() === 'wrong'" role="status">{{ m }}</p>
@@ -131,7 +132,7 @@ const WRONG_MOVE_SHOW_MS = 700;
               @if (seg.comment) {
                 <section class="block">
                   <h3>{{ 'trainingVideos.trainerComment' | translate }}</h3>
-                  <p>{{ seg.comment }}</p>
+                  <p>{{ seg.comment | san: 'text' }}</p>
                   @if (seg.quote) { <p class="quote">{{ 'trainingVideos.quote' | translate: { text: seg.quote } }}</p> }
                 </section>
               }
@@ -139,7 +140,7 @@ const WRONG_MOVE_SHOW_MS = 700;
                 <p><span class="lbl">{{ 'trainingVideos.drill.answerLine' | translate }}:</span> {{ line | san: 'text' }}</p>
               }
               @if (seg.question?.explanation; as ex) {
-                <section class="block"><h3>{{ 'trainingVideos.drill.explanation' | translate }}</h3><p>{{ ex }}</p></section>
+                <section class="block"><h3>{{ 'trainingVideos.drill.explanation' | translate }}</h3><p>{{ ex | san: 'text' }}</p></section>
               }
               @if (seg.variations) {
                 <section class="block"><h3>{{ 'trainingVideos.drill.variations' | translate }}</h3><p class="variations">{{ seg.variations | san: 'text' }}</p></section>
@@ -393,7 +394,8 @@ export class TrainingDrillComponent implements OnInit {
   }
 
   private sanText(san: string): string {
-    return localizeSan(san, this.translate.currentLang() ?? null);
+    // Landet in der Meldung unter `role="status"`: Buchstaben statt Figurensymbole.
+    return localizeSan(san, this.translate.currentLang() ?? null, spokenNotation());
   }
 
   private clearTimer(): void {

@@ -185,6 +185,8 @@ public class TournamentDirectoryEntry
     /// <summary>
     /// Hash ueber die Felder, deren Aenderung eine Benachrichtigung wert ist (Start, Ende, Ort).
     /// Bewusst NICHT ueber alle Felder: eine wachsende Meldeliste ist keine Terminaenderung.
+    /// An Eintraegen der Verbandsquellen mit Listen- und Detailseite steht hier stattdessen, zu welchem Listenstand die
+    /// Detailseite gelesen wurde bzw. wie oft sie nicht zu holen war (<c>DirectoryListState</c>, Vorsatz „list:").
     /// </summary>
     [MaxLength(64)]
     public string? ChangeHash { get; set; }

@@ -82,4 +82,18 @@ public class GamePliesTests
         Assert.Null(GamePlies.Parse(""));
         Assert.Null(GamePlies.Parse(null));
     }
+
+    /// <summary>Der Deckel gilt beim Nachspielen, nicht erst danach: die Zeit hängt an <c>maxPlies</c>, nicht an der Länge des Textes.</summary>
+    [Fact]
+    public void LangePartie_wirdNurBisZumDeckelNachgespielt()
+    {
+        var pgn = "[Event \"x\"]\n\n" + TestLines.Shuffle(20_000);
+        GamePlies.Parse(pgn, 10);
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var plies = GamePlies.Parse(pgn, 300)!.Value.Plies;
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Equal(300, plies.Count);
+        Assert.InRange(allocated, 0, 500_000_000);
+    }
 }

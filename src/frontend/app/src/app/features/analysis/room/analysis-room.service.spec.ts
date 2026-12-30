@@ -71,11 +71,36 @@ describe('AnalysisRoomService', () => {
     version = 9;
     FakeEventSource.last().fail(true);
     expect(got.at(-1)).toEqual({ type: 'state', state: 'offline' });
+    http.expectOne('/api/analysis-rooms/AbCdEfGhIj').flush(null, { status: 503, statusText: 'x' });
     tick(ROOM_RETRY_MS[0]);
     expect(FakeEventSource.all.length).toBe(2);
     expect(FakeEventSource.last().url).toContain('since=9');
     FakeEventSource.last().fail(false);
     expect(got.at(-1)).toEqual({ type: 'state', state: 'reconnecting' });
+    sub.unsubscribe();
+  }));
+
+  it('gibt der Browser auf und es gibt den Raum nicht mehr: gone, kein weiterer Versuch', fakeAsync(() => {
+    const got: RoomStreamEvent[] = [];
+    const sub = service.stream('AbCdEfGhIj', null, () => 3).subscribe(e => got.push(e));
+    FakeEventSource.last().fail(true);
+    http.expectOne('/api/analysis-rooms/AbCdEfGhIj').flush({ code: 'room_not_found' }, { status: 404, statusText: 'Not Found' });
+    expect(got.at(-1)).toEqual({ type: 'state', state: 'gone' });
+    tick(ROOM_RETRY_MS[0]);
+    expect(FakeEventSource.all.length).toBe(1);
+    sub.unsubscribe();
+  }));
+
+  it('meldet der Server das Ende des Raums: gone, der Strom wird geschlossen', fakeAsync(() => {
+    const got: RoomStreamEvent[] = [];
+    const sub = service.stream('AbCdEfGhIj', null, () => 3).subscribe(e => got.push(e));
+    const es = FakeEventSource.last();
+    es.emit('gone', {});
+    expect(got).toEqual([{ type: 'state', state: 'gone' }]);
+    expect(es.closed).toBeTrue();
+    es.fail(true);
+    tick(ROOM_RETRY_MS[2]);
+    expect(FakeEventSource.all.length).toBe(1);
     sub.unsubscribe();
   }));
 
@@ -99,8 +124,9 @@ describe('AnalysisRoomService', () => {
 
   it('claim meldet das Token an und liefert den Nachweis; der Strom trägt ihn in der Adresse', () => {
     let proof = '';
-    service.claim('AbCdEfGhIj').subscribe(p => proof = p);
+    service.claim('AbCdEfGhIj', 'edit-key').subscribe(p => proof = p);
     const req = http.expectOne('/api/analysis-rooms/AbCdEfGhIj/ops');
+    expect(req.request.headers.get('X-Analysis-Room-Key')).toBe('edit-key');
     expect(req.request.body).toEqual({ op: 'join', participantId: service.participantId() });
     expect(req.request.headers.get('X-Analysis-Room-Participant')).toBe(service.participantSecret());
     req.flush({ proof: 'p'.repeat(32) });

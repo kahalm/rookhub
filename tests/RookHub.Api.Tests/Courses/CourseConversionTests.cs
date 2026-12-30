@@ -188,6 +188,66 @@ public class CourseConversionTests : IDisposable
         Assert.False(await _db.Books.AnyAsync(b => b.OwnerUserId == 2));
     }
 
+    // ===== Eigene Linien (eigene-zuege.pgn) =================================================
+
+    private async Task<int> WithOwnLinesAsync(string? coursePgn, string ownPgn)
+    {
+        var rep = coursePgn == null
+            ? await _repertoires.CreateAsync(userId: 1, new DTOs.Repertoires.CreateRepertoireDto { Name = "Puzzles" })
+            : await _repertoires.CreateFromPgnAsync(userId: 1, name: "Puzzles", fileName: "p.pgn", pgn: coursePgn);
+        _db.RepertoireFiles.Add(new RepertoireFile
+        {
+            RepertoireId = rep.Id, FileName = "eigene-zuege.pgn", PgnContent = ownPgn, FileSize = ownPgn.Length, IsOwnLines = true,
+        });
+        await _db.SaveChangesAsync();
+        return rep.Id;
+    }
+
+    /// <summary>Eigene Linien passen nicht in den Kurs: sie bleiben draußen, und das Repertoire bleibt ganz. Auch ein zweites
+    /// Umwandeln verliert nichts, es legt nur einen weiteren Kurs an.</summary>
+    [Fact]
+    public async Task ConvertRepertoireToCourse_WithOwnLines_LeavesThemOut_AndKeepsTheWholeRepertoire()
+    {
+        var plain = await _courses.UploadPersonalCourseAsync(userId: 1, "p.pgn", PuzzlePgn, "Vergleich");
+        var rep = await WithOwnLinesAsync(PuzzlePgn, PlainPgn);
+
+        var first = await _conversion.ConvertRepertoireToCourseAsync(userId: 1, repertoireId: rep);
+        var second = await _conversion.ConvertRepertoireToCourseAsync(userId: 1, repertoireId: rep);
+
+        Assert.All(new[] { first, second }, c => Assert.Equal((plain.PuzzleCount, true), (c.PuzzleCount, c.RepertoireKept)));
+        Assert.NotEqual(first.BookId, second.BookId);
+        var source = await _db.Books.Where(b => b.Id == first.BookId).Select(b => b.Source.SourcePgn).SingleAsync();
+        Assert.DoesNotContain("Opening", source);
+        Assert.True(await _db.Repertoires.AnyAsync(r => r.Id == rep));
+        Assert.Equal(new[] { PuzzlePgn, PlainPgn },
+            await _db.RepertoireFiles.Where(f => f.RepertoireId == rep).OrderBy(f => f.Id).Select(f => f.PgnContent).ToListAsync());
+    }
+
+    [Fact]
+    public async Task ConvertRepertoireToCourse_EmptyOwnFile_StillMoves()
+    {
+        var rep = await WithOwnLinesAsync(PuzzlePgn, "");
+
+        var course = await _conversion.ConvertRepertoireToCourseAsync(userId: 1, repertoireId: rep);
+
+        Assert.False(course.RepertoireKept);
+        Assert.False(await _db.Repertoires.AnyAsync(r => r.Id == rep));
+    }
+
+    /// <summary>Nur eigene Linien: nicht „leer“ (da steht ja etwas), aber nichts, was in einen Kurs gehört.</summary>
+    [Fact]
+    public async Task ConvertRepertoireToCourse_OnlyOwnLines_HasNothingToConvert()
+    {
+        var rep = await WithOwnLinesAsync(null, PlainPgn);
+
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(
+            () => _conversion.ConvertRepertoireToCourseAsync(userId: 1, repertoireId: rep));
+
+        Assert.Equal("course_no_lines", ex.Code);
+        Assert.True(await _db.Repertoires.AnyAsync(r => r.Id == rep));
+        Assert.Empty(_db.Books);
+    }
+
     // ===== Info-Linien überleben die Rundreise Kurs → Repertoire → Kurs =====================
 
     // Eine Quiz-Linie + eine Info-Linie MIT Zügen ([%info]) + ein zugloses Kapitel-Intro.

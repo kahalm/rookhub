@@ -112,6 +112,15 @@ public class VisitorOriginTests : IDisposable
     }
 
     [Fact]
+    public void Record_CloudDataCenters_AreNotCounted()
+    {
+        var r = NetworkRecorder(ip => ip.Equals(Vienna) ? VisitorNetwork.Normal : VisitorNetwork.Cloud);
+        Assert.False(r.Record("a:0123456789abcdef", NordVpn, "/api/puzzles/next", Browser, "rookhub.example.org"));
+        Assert.True(r.Record("u:anna", Vienna, "/api/puzzles/next", Browser, "rookhub.example.org"));
+        Assert.Equal("AT", Assert.Single(r.Drain()).Country);
+    }
+
+    [Fact]
     public void Record_VpnExit_CountsAsXv_NotAsTheServerCountry()
     {
         var r = NetworkRecorder();

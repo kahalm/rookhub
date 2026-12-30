@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Observable, catchError, of, shareReplay } from 'rxjs';
 
 /** Ergebnis aus Sicht der Seite am Zug (bzw. bei `moves` der ziehenden Seite) — siehe `TablebaseService` in der API. */
@@ -42,7 +42,11 @@ export class TablebaseService {
     const hit = this.cache.get(key);
     if (hit) return hit;
     const req = this.http.get<TablebaseResult>('/api/tablebase', { params: { fen } }).pipe(
-      catchError(() => { this.cache.delete(key); return of(UNAVAILABLE); }),
+      catchError((e: HttpErrorResponse) => {
+        this.cache.delete(key);
+        // 429 = das Limit der eigenen API; für den Nutzer dasselbe wie eine Bremse bei Lichess: kurz warten.
+        return of<TablebaseResult>(e.status === 429 ? { ...UNAVAILABLE, status: 'rateLimited' } : UNAVAILABLE);
+      }),
       shareReplay(1),
     );
     this.cache.set(key, req);

@@ -257,7 +257,15 @@ internal sealed class ChessableFetchLane
         await _db.SaveChangesAsync(ct);
 
         if (import.Target == "repertoire")
-            await _writer.ImportAsRepertoireAsync(import, pgn, courseName, ct);
+            // Unter dem Schloss des Live-Append: klickt der Nutzer denselben Kurs gerade im Browser durch, läse der Append
+            // sonst den Stand mitten im Anlegen/Ersetzen der Datei und schriebe ihn zurück. Der Writer ruft den Append nicht
+            // auf (das Schloss ist nicht wiedereintrittsfähig). Ein Server-Import ohne Ziel legt weiterhin bewusst immer ein
+            // eigenes Repertoire an, auch wenn der Kurs schon als eines vorliegt.
+            await ChessableLiveAppend.WithAppendLockAsync($"{import.UserId}:{import.Bid}", async () =>
+            {
+                await _writer.ImportAsRepertoireAsync(import, pgn, courseName, ct);
+                return true;
+            }, ct);
         else
             await _writer.ImportAsBookAsync(import, pgn, courseName, ct);
 

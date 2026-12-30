@@ -168,6 +168,9 @@ public partial class AppDbContext : DbContext
     public DbSet<PlayTimeSync> PlayTimeSyncs => Set<PlayTimeSync>();
     public DbSet<YearReview> YearReviews => Set<YearReview>();
     public DbSet<RctTrainingDay> RctTrainingDays => Set<RctTrainingDay>();
+    public DbSet<EndgameProgress> EndgameProgresses => Set<EndgameProgress>();
+    public DbSet<EndgameDevice> EndgameDevices => Set<EndgameDevice>();
+    public DbSet<EndgameSetting> EndgameSettings => Set<EndgameSetting>();
     public DbSet<ChessableCredential> ChessableCredentials => Set<ChessableCredential>();
     public DbSet<LichessEngineCredential> LichessEngineCredentials => Set<LichessEngineCredential>();
     public DbSet<ExternalEngineRegistration> ExternalEngineRegistrations => Set<ExternalEngineRegistration>();
@@ -273,6 +276,7 @@ public partial class AppDbContext : DbContext
     public DbSet<UserVideo> UserVideos => Set<UserVideo>();
     public DbSet<VideoFile> VideoFiles => Set<VideoFile>();
     public DbSet<UserVideoProgress> UserVideoProgress => Set<UserVideoProgress>();
+    public DbSet<UserVideoSharedProgress> UserVideoSharedProgress => Set<UserVideoSharedProgress>();
     public DbSet<UserCourseVideoList> UserCourseVideoLists => Set<UserCourseVideoList>();
     public DbSet<UserCourseVideoReport> UserCourseVideoReports => Set<UserCourseVideoReport>();
     public DbSet<CourseVideoNumber> CourseVideoNumbers => Set<CourseVideoNumber>();

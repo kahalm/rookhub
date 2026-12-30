@@ -175,4 +175,39 @@ describe('LineStudySession (ohne Engine, 0.855.0)', () => {
     expect(reveal).toHaveBeenCalledOnceWith(7);
     s.destroy();
   });
+
+  it('gehört zu IHREM Baum: liegt ein anderer auf dem Brett, wird er nicht unter dieser Partie gespeichert', fakeAsync(() => {
+    const s = new LineStudySession(api, host(), 'g:k', ['e2e4', 'e7e5'], null);
+    s.open();
+    const own = root;
+    current = playUci(current, 'g1f3')!;
+    s.schedule();
+    root = createRoot(START);                               // etwas anderes kommt aufs Brett
+    current = playUci(root, 'd2d4')!;
+    s.schedule();
+    tick(LineStudySession.SaveDelayMs);
+    s.destroy();
+    expect(saved.length).toBe(2);
+    expect(saved[1].tree.n!.map(d => d.u)).toEqual(['e2e4', 'e7e5', 'g1f3']);
+  }));
+
+  it('verlassen, während noch gespeichert wird: der letzte eigene Stand geht hinterher', () => {
+    const s = new LineStudySession(api, host(), 'g:k', ['e2e4', 'e7e5'], null);
+    s.open();
+    const answers: Subject<LineStudy>[] = [];
+    api.save = ((req: { tree: { n?: { p: number; u: string }[] | null } }) => {
+      saved.push(req); const a = new Subject<LineStudy>(); answers.push(a); return a;
+    }) as unknown as LineStudyService['save'];
+    current = playUci(current, 'g1f3')!;
+    s.schedule();
+    s.flush();                                              // läuft
+    current = playUci(current, 'b8c6')!;
+    s.schedule();
+    s.destroy();                                            // der zweite Zug ist noch offen
+    root = createRoot(START);
+    current = playUci(root, 'd2d4')!;
+    answers[0].next(study); answers[0].complete();
+    expect(saved.length).toBe(3);
+    expect(saved[2].tree.n!.map(d => d.u)).toEqual(['e2e4', 'e7e5', 'g1f3', 'b8c6']);
+  });
 });

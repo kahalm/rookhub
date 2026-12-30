@@ -46,7 +46,11 @@ export class AdminMessagesComponent implements OnInit {
   selectedThreadName = '';
   threadMessages: ChatMessage[] = [];
   threadLoading = false;
+  /** Der Verlauf des geöffneten Threads ließ sich nicht laden. */
+  threadLoadError = false;
   adminDraft = '';
+  /** Angefangene Antworten der anderen Threads, je Empfänger. */
+  private readonly drafts = new Map<number, string>();
   adminSending = false;
   msgUserSearch = '';
   msgUserResults: AdminUser[] = [];
@@ -119,8 +123,7 @@ export class AdminMessagesComponent implements OnInit {
 
   /** Bestehenden Thread öffnen + User-Antworten als gelesen markieren. */
   openThread(userId: number, username: string): void {
-    this.selectedThreadUserId = userId;
-    this.selectedThreadName = username;
+    this.showThread(userId, username);
     this.msgUserResults = [];
     this.msgUserSearch = '';
     this.threadLoading = true;
@@ -137,19 +140,34 @@ export class AdminMessagesComponent implements OnInit {
           });
         }
       },
-      error: () => { this.threadLoading = false; this.cdr.markForCheck(); },
+      error: () => { this.threadLoading = false; this.threadLoadError = true; this.cdr.markForCheck(); },
     });
+  }
+
+  /** Kopf, Verlauf und Entwurf auf diesen Empfänger umstellen: nichts vom vorigen bleibt stehen. */
+  private showThread(userId: number, username: string): void {
+    this.threadLoadError = false;
+    this.selectedThreadName = username;
+    if (userId === this.selectedThreadUserId) return;
+    if (this.selectedThreadUserId != null) this.drafts.set(this.selectedThreadUserId, this.adminDraft);
+    this.selectedThreadUserId = userId;
+    this.threadMessages = [];
+    this.adminDraft = this.drafts.get(userId) ?? '';
   }
 
   /** Nachricht des Admins absenden (startet den Thread, falls neu). */
   sendAdminMessage(): void {
     const body = this.adminDraft.trim();
     if (!body || this.adminSending || this.selectedThreadUserId == null) return;
+    const userId = this.selectedThreadUserId;
     this.adminSending = true;
-    this.messageService.sendToUser(this.selectedThreadUserId, body).subscribe({
+    this.messageService.sendToUser(userId, body).subscribe({
       next: m => {
-        this.threadMessages = [...this.threadMessages, m];
-        this.adminDraft = '';
+        this.drafts.delete(userId);
+        if (userId === this.selectedThreadUserId) {
+          if (!this.threadMessages.some(x => x.id === m.id)) this.threadMessages = [...this.threadMessages, m];
+          this.adminDraft = '';
+        }
         this.adminSending = false;
         this.cdr.markForCheck();
         this.loadThreads();
@@ -175,9 +193,7 @@ export class AdminMessagesComponent implements OnInit {
     if (existing) { this.openThread(user.id, user.username); return; }
     this.threadRequest.cancel();
     this.threadLoading = false;
-    this.selectedThreadUserId = user.id;
-    this.selectedThreadName = user.username;
-    this.threadMessages = [];
+    this.showThread(user.id, user.username);
     this.msgUserResults = [];
     this.msgUserSearch = '';
   }
@@ -185,6 +201,8 @@ export class AdminMessagesComponent implements OnInit {
   closeThread(): void {
     this.threadRequest.cancel();
     this.threadLoading = false;
+    this.threadLoadError = false;
+    if (this.selectedThreadUserId != null) this.drafts.delete(this.selectedThreadUserId);
     this.selectedThreadUserId = null;
     this.threadMessages = [];
     this.adminDraft = '';

@@ -1,5 +1,4 @@
 using RookHub.Api.Controllers.UserVideos;
-using System.Security.Cryptography;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -19,8 +18,8 @@ namespace RookHub.Api.Tests.UserVideos;
 /// </summary>
 public sealed class UserVideoSharingTests : IDisposable
 {
-    private const string Init = "INITSEGMENT";          // erster Teil der Spur (#EXT-X-MAP)
-    private const string Track = Init + "-segment1-segment2";
+    private static readonly byte[] Init = UserVideoTestTracks.Init("anna");     // erster Teil der Spur (#EXT-X-MAP)
+    private static readonly byte[] Track = UserVideoTestTracks.Fmp4("anna");    // Init-Segment + Mediensegmente
 
     private readonly AppDbContext _db;
     private readonly string _root;
@@ -65,7 +64,8 @@ public sealed class UserVideoSharingTests : IDisposable
         return u;
     }
 
-    private static string Sha(string s) => Convert.ToHexStringLower(SHA256.HashData(Encoding.ASCII.GetBytes(s)));
+    private static string Sha(string s) => Sha(Encoding.ASCII.GetBytes(s));
+    private static string Sha(byte[] b) => UserVideoTestTracks.Sha(b);
     private static MemoryStream Bytes(string s) => new(Encoding.ASCII.GetBytes(s));
 
     private static UserVideoUploadCreateDto Meta(string course) => new()
@@ -85,12 +85,12 @@ public sealed class UserVideoSharingTests : IDisposable
     }
 
     /// <summary>Konto lädt hoch, Upload wird fertig; liefert die Video-Id.</summary>
-    private async Task<int> UploadAsync(AppUser u, string course, string track = Track, Action<UserVideoUploadCreateDto>? tweak = null)
+    private async Task<int> UploadAsync(AppUser u, string course, byte[]? track = null, Action<UserVideoUploadCreateDto>? tweak = null)
     {
         var req = Meta(course);
         tweak?.Invoke(req);
         var up = await Uploads().CreateAsync(u.Id, req, default);
-        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, Bytes(track), default);
+        await Uploads().AppendAsync(u.Id, up.UploadId, "video", 0, new MemoryStream(track ?? Track), default);
         await Uploads().PutSubtitlesAsync(u.Id, up.UploadId, "en", Bytes("WEBVTT\n\n00:00:01.000 --> 00:00:02.000\nHallo.\n"), default);
         await Uploads().CompleteAsync(u.Id, up.UploadId, default);
         await Finalizer().RunAsync(u.Id, up.UploadId, default);
@@ -246,7 +246,7 @@ public sealed class UserVideoSharingTests : IDisposable
         Assert.Equal(1, _muxCalls);
         Assert.Equal(1, await _db.VideoFiles.CountAsync());
 
-        await UploadAsync(cleo, "C", track: "OTHERINIT-720p-segments");   // andere Qualität → eigene Datei
+        await UploadAsync(cleo, "C", track: UserVideoTestTracks.Fmp4("720p"));   // andere Qualität → eigene Datei
         Assert.Equal(2, _muxCalls);
         Assert.Equal(2, await _db.VideoFiles.CountAsync());
     }
@@ -257,9 +257,10 @@ public sealed class UserVideoSharingTests : IDisposable
         var admin = await UserAsync("admin", admin: true);
         var eve = await UserAsync("eve");
         var bert = await UserAsync("bert");
-        const string vimeoInit = "VIMEO-INIT";
+        var vimeoInit = UserVideoTestTracks.Init("vimeo");
+        var mp4 = UserVideoTestTracks.Fmp4("fertige-mp4");
         // Import: Spur ist eine fertige mp4, den Anfang der Vimeo-Spur bringt das Werkzeug als Hash mit.
-        await UploadAsync(admin, "A", track: "MP4FILE", tweak: r => { r.FirstSegmentSha256 = Sha(vimeoInit); r.FirstSegmentBytes = vimeoInit.Length; });
+        await UploadAsync(admin, "A", track: mp4, tweak: r => { r.FirstSegmentSha256 = Sha(vimeoInit); r.FirstSegmentBytes = vimeoInit.Length; });
         var r = await Sharing().ClaimAsync(bert.Id, Claim("B", Sha(vimeoInit), vimeoInit.Length), default);
         Assert.Equal("done", r.State);
 
@@ -268,9 +269,135 @@ public sealed class UserVideoSharingTests : IDisposable
         _db.UserVideos.RemoveRange(_db.UserVideos);
         _db.VideoFiles.Remove(file);
         await _db.SaveChangesAsync();
-        await UploadAsync(eve, "E", track: "MP4FILE", tweak: x => { x.FirstSegmentSha256 = Sha(vimeoInit); x.FirstSegmentBytes = vimeoInit.Length; });
+        await UploadAsync(eve, "E", track: mp4, tweak: x => { x.FirstSegmentSha256 = Sha(vimeoInit); x.FirstSegmentBytes = vimeoInit.Length; });
         Assert.Null((await _db.VideoFiles.SingleAsync()).ProofSha256);
         await Assert.ThrowsAsync<ForbiddenException>(() => Sharing().ClaimAsync(bert.Id, Claim("B", Sha(vimeoInit), vimeoInit.Length), default));
+    }
+
+    // ───────────── Nachweis: ganzer Dateikopf (ftyp + moov bzw. Mindestlänge bei MPEG-TS) ─────────────
+
+    private async Task AssertDeniedAsync(AppUser u, byte[] proof)
+    {
+        var ex = await Assert.ThrowsAsync<ForbiddenException>(() => Sharing().ClaimAsync(u.Id, Claim("B", Sha(proof), proof.Length), default));
+        Assert.Equal("video_proof_mismatch", ex.Code);
+    }
+
+    [Fact]
+    public async Task Claim_ProofMustCoverWholeHeader()
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        await UploadAsync(anna, "A");
+
+        foreach (var n in new[] { Init.Length / 2, Init.Length - 1 })
+            await AssertDeniedAsync(bert, Track[..n]);
+
+        var r = await Sharing().ClaimAsync(bert.Id, Claim("B", Sha(Track[..(Init.Length + 50)]), Init.Length + 50), default);   // länger als der Kopf ist gut
+        Assert.Equal("done", r.State);
+    }
+
+    [Fact]
+    public async Task Claim_TrackWithoutReadableHeader_Denied()
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        // moov fehlt: der Kopf lässt sich nicht bestimmen, also zählt kein Anfang als Nachweis.
+        var noMoov = UserVideoTestTracks.Concat(UserVideoTestTracks.Ftyp(), UserVideoTestTracks.Box("mdat", UserVideoTestTracks.Fill("x", 2000)));
+        await UploadAsync(anna, "A", track: noMoov);
+        await AssertDeniedAsync(bert, noMoov[..200]);
+        await AssertDeniedAsync(bert, noMoov);
+    }
+
+    [Fact]
+    public async Task Claim_MpegTs_NeedsMinimumLength()
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        var cleo = await UserAsync("cleo");
+        var ts = UserVideoTestTracks.Ts("ts", 1000);
+        await UploadAsync(anna, "A", track: ts);
+
+        await AssertDeniedAsync(bert, ts[..188]);
+        await AssertDeniedAsync(bert, ts[..(64 * 1024 - 1)]);
+        Assert.Equal("done", (await Sharing().ClaimAsync(bert.Id, Claim("B", Sha(ts[..(188 * 400)]), 188 * 400), default)).State);   // erstes Segment
+        Assert.Equal("done", (await Sharing().ClaimAsync(cleo.Id, Claim("C", Sha(ts), ts.Length), default)).State);
+    }
+
+    [Fact]
+    public async Task FixedProof_TooShortForAHeader_NotStored_NotAccepted()
+    {
+        var admin = await UserAsync("admin", admin: true);
+        var bert = await UserAsync("bert");
+        var part = UserVideoTestTracks.Init("vimeo")[..100];
+        await UploadAsync(admin, "A", tweak: r => { r.FirstSegmentSha256 = Sha(part); r.FirstSegmentBytes = part.Length; });
+        Assert.Null((await _db.VideoFiles.SingleAsync()).ProofSha256);
+        await AssertDeniedAsync(bert, part);
+
+        // Auch ein bereits gespeicherter kurzer Nachweis zählt nicht.
+        var file = await _db.VideoFiles.SingleAsync();
+        (file.ProofSha256, file.ProofBytes) = (Sha(part), part.Length);
+        await _db.SaveChangesAsync();
+        await AssertDeniedAsync(bert, part);
+    }
+
+    [Fact]
+    public async Task FixedProof_OnlyWithExactLength_AndUploadMatchesByHeader()
+    {
+        var admin = await UserAsync("admin", admin: true);
+        var bert = await UserAsync("bert");
+        var cleo = await UserAsync("cleo");
+        var vimeo = UserVideoTestTracks.Fmp4("vimeo");
+        var init = UserVideoTestTracks.Init("vimeo");
+        await UploadAsync(admin, "A", track: UserVideoTestTracks.Fmp4("fertige-mp4"),
+            tweak: r => { r.FirstSegmentSha256 = Sha(init); r.FirstSegmentBytes = init.Length; });
+
+        await AssertDeniedAsync(bert, vimeo[..(init.Length - 1)]);
+        await AssertDeniedAsync(bert, vimeo[..(init.Length + 1)]);
+        await UploadAsync(cleo, "C", track: vimeo);   // Upload der Vimeo-Spur: Kopf = fester Nachweis → verknüpft
+        Assert.Equal(1, await _db.VideoFiles.CountAsync());
+    }
+
+    [Theory]
+    [InlineData(400)]
+    [InlineData(816)]
+    public async Task Upload_ShorterThanStoredStart_IsNotTheSameVideo(int length)
+    {
+        var anna = await UserAsync("anna");
+        var bert = await UserAsync("bert");
+        var a = await UploadAsync(anna, "A");
+        var up = await Uploads().CreateAsync(bert.Id, Meta("B"), default);
+        await Uploads().AppendAsync(bert.Id, up.UploadId, "video", 0, new MemoryStream(Track[..length]), default);
+        await Uploads().CompleteAsync(bert.Id, up.UploadId, default);
+        await Finalizer().RunAsync(bert.Id, up.UploadId, default);
+
+        var annasFile = (await _db.UserVideos.SingleAsync(v => v.Id == a)).VideoFileId;
+        Assert.DoesNotContain(await _db.UserVideos.Where(v => v.UserId == bert.Id).ToListAsync(), v => v.VideoFileId == annasFile);
+    }
+
+    // ───────────── Mehrere Dateien zum selben Video: die älteste gilt ─────────────
+
+    [Fact]
+    public async Task SeveralFiles_OldestIsPreferred_InLookupAndClaim_AndStaysUntouched()
+    {
+        var anna = await UserAsync("anna");
+        var eve = await UserAsync("eve");
+        var bert = await UserAsync("bert");
+        var a = await UploadAsync(anna, "A");
+        var first = await _db.VideoFiles.AsNoTracking().SingleAsync();
+        // Zweite Datei mit gleichem Kopf, anderem Inhalt und größerer Bildhöhe.
+        await UploadAsync(eve, "E", track: UserVideoTestTracks.Fmp4("anna", "anderes"));
+        var second = await _db.VideoFiles.SingleAsync(f => f.Id != first.Id);
+        (second.Height, second.DurationSec) = (2160, 537);
+        await _db.SaveChangesAsync();
+
+        var lookup = await Sharing().LookupAsync(bert.Id, "chessly", "1037656602", default);
+        Assert.Equal((536.6, 1080), (lookup.DurationSec, lookup.Height));
+        var b = (await Sharing().ClaimAsync(bert.Id, Claim("B", Sha(Init), Init.Length), default)).VideoId!.Value;
+
+        Assert.Equal(await Videos().ResolveVideoAsync(anna.Id, a, default), await Videos().ResolveVideoAsync(bert.Id, b, default));
+        var again = await _db.VideoFiles.AsNoTracking().SingleAsync(f => f.Id == first.Id);
+        Assert.Equal((first.FileName, first.Transcript, first.SubtitleLangs, first.HeadBytes),
+            (again.FileName, again.Transcript, again.SubtitleLangs, again.HeadBytes));
     }
 
     [Fact]

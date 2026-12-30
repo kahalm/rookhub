@@ -88,14 +88,16 @@ class WorkerTests(unittest.TestCase):
         return rh
 
     def test_command_carries_every_role_and_supplement(self):
-        job = dict(JOB, supplement=True)
+        job = dict(JOB, supplement=True, language='es')
         paths = {'primary': ('/w/primary.pdf', 'pdf'), 'reading': ('/w/reading.pdf', 'pdf'), 'epub': ('/w/epub.epub', 'epub')}
         cmd = w.build_command(job, paths, '/w/result.json')
         self.assertEqual(cmd[:5], [w.CLI, '--ebook-id', '42', '--primary', '/w/primary.pdf'])
-        for flag, value in [('--format', 'pdf'), ('--reading', '/w/reading.pdf'), ('--epub', '/w/epub.epub'), ('--out', '/w/result.json'), ('--threads', str(w.THREADS))]:
+        for flag, value in [('--format', 'pdf'), ('--reading', '/w/reading.pdf'), ('--epub', '/w/epub.epub'), ('--out', '/w/result.json'), ('--language', 'es'), ('--threads', str(w.THREADS))]:
             self.assertEqual(cmd[cmd.index(flag) + 1], value)
         self.assertIn('--supplement', cmd)
-        self.assertNotIn('--supplement', w.build_command(JOB, {'primary': ('/p.pdf', 'pdf')}, '/r'))
+        plain = w.build_command(JOB, {'primary': ('/p.pdf', 'pdf')}, '/r')
+        self.assertNotIn('--supplement', plain)
+        self.assertNotIn('--language', plain)
 
     def test_pauses_after_claim(self):
         self.assertIsNone(w.pause_for(200))

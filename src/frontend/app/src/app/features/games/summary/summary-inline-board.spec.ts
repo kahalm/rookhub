@@ -4,13 +4,15 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BreakpointObserver } from '@angular/cdk/layout';
-import { provideTranslateService } from '@ngx-translate/core';
-import { EMPTY, of } from 'rxjs';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { of } from 'rxjs';
 import { ClubGameSummaryComponent } from './club-game-summary.component';
 import { ClubGameSummaryService } from './club-game-summary.service';
 import { GamesService } from '../games.service';
+import { GameEvals } from '../game-review.util';
 import { AuthService } from '../../../core/auth.service';
 import { PreferencesService } from '../../../core/preferences.service';
+import { SummaryInlineBoardComponent } from './summary-inline-board.component';
 import { inlineBoardLayout, inlineBoardPlan } from './summary-inline-board.util';
 import { MD_3121, PGN_3121 } from './summary-inline-board.fixture';
 import { gamePositions, linkSummaryMoves, parseSummary, positionsOf } from './summary-markdown.util';
@@ -118,6 +120,9 @@ describe('inlineBoardLayout — Brett dort, wo der Text die Stellung bespricht (
 });
 
 describe('ClubGameSummaryComponent — Bretter im Fließtext (schmal)', () => {
+  // Bewertung je Stellung, damit die Leiste neben jedem Brett steht.
+  const evals = of({ total: 8, plies: Array.from({ length: 8 }, (_, ply) => ({ ply, cp: 20 })), final: { cp: 30 } } as unknown as GameEvals);
+
   function render(narrow: boolean) {
     TestBed.configureTestingModule({
       imports: [ClubGameSummaryComponent],
@@ -126,7 +131,7 @@ describe('ClubGameSummaryComponent — Bretter im Fließtext (schmal)', () => {
         provideHttpClient(), provideHttpClientTesting(),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '285' }), data: {} } } },
         { provide: GamesService, useValue: { clubGame: () => of({ pgn: PGN, ownerSide: 'white' }) } },
-        { provide: ClubGameSummaryService, useValue: { evals: () => EMPTY, get: () => of({ markdown: MD }), suggestions: () => of([]), exercises: () => of([]) } },
+        { provide: ClubGameSummaryService, useValue: { evals: () => evals, get: () => of({ markdown: MD }), suggestions: () => of([]), exercises: () => of([]) } },
         { provide: AuthService, useValue: { isLoggedIn: false, currentUser$: of(null) } },
         { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
         { provide: BreakpointObserver, useValue: { isMatched: () => narrow, observe: () => of({ matches: narrow, breakpoints: {} }) } },
@@ -179,6 +184,73 @@ describe('ClubGameSummaryComponent — Bretter im Fließtext (schmal)', () => {
     expect(calls).toEqual([]);
     (board.querySelector('.ib-open') as HTMLButtonElement).click();
     expect(calls).toEqual([{ ply: 1 }]);
+  });
+
+  it('„Brett drehen“ dreht nur dieses Brett samt Bewertungsleiste, bleibt beim Blättern und geht ins große Brett mit', () => {
+    const fixture = render(true);
+    const el = fixture.nativeElement as HTMLElement;
+    const calls: unknown[] = [];
+    spyOn(fixture.componentInstance, 'showOnBoard').and.callFake(j => { calls.push(j); });
+    const [board, other] = Array.from(el.querySelectorAll('app-summary-inline-board'));
+    const black = (b: Element) => [b.querySelector('.cg-wrap')!.classList.contains('orientation-black'),
+      b.querySelector('.ef-bar')!.classList.contains('ef-flipped')];
+    expect(board.querySelectorAll('[data-testid="board-flip"]').length).toBe(1);
+    expect(black(board)).toEqual([false, false]);
+    (board.querySelector('.ib-flip') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(black(board)).toEqual([true, true]);
+    expect(black(other)).toEqual([false, false]);
+    (board.querySelector('.ib-back') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(black(board)).toEqual([true, true]);
+    (board.querySelector('.ib-open') as HTMLButtonElement).click();
+    expect(calls).toEqual([{ ply: 3, flipped: true }]);
+  });
+
+  it('Leiste unter dem Brett passt in 280 px, der Zug bleibt lesbar', async () => {
+    const fixture = render(true);
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    try {
+      const nav = el.querySelector('.ib-nav') as HTMLElement;
+      expect(nav.scrollWidth).toBeLessThanOrEqual(nav.clientWidth);
+      expect(nav.clientWidth).toBeLessThanOrEqual(280);
+      const move = nav.querySelector('.ib-move') as HTMLElement;
+      expect(move.scrollWidth).toBeLessThanOrEqual(move.clientWidth);
+      expect((nav.querySelector('.ib-flip') as HTMLElement).offsetWidth).toBe(36);
+      expect((nav.querySelector('.ib-back') as HTMLElement).offsetWidth).toBe(40);   // Material-Größe, Trefferfläche 48 px
+    } finally { el.remove(); }
+  });
+
+  it('Variante: der Zug bleibt neben vier Knöpfen ganz lesbar, die Leiste gleich hoch', () => {
+    const fen = (turn: string, n: number) => `4k3/8/8/8/8/8/8/4K3 ${turn} - - 0 ${n}`;
+    for (const [n, san] of [[10, 'Ndxe5'], [37, 'Qxg1#'], [41, 'exd8=Q+']] as const) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        imports: [SummaryInlineBoardComponent],
+        providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService({ lang: 'de' }),
+          { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } }],
+      });
+      TestBed.inject(TranslateService).setTranslation('de', { games: { summary: { variation: 'Variante' } }, gameAnalysis: { startPosition: 'Ausgangsstellung' } });
+      const fixture = TestBed.createComponent(SummaryInlineBoardComponent);
+      fixture.componentRef.setInput('rootFen', fen('b', n));
+      fixture.componentRef.setInput('jump', { line: [{ san, uci: 'e8e7', from: 'e8', to: 'e7', fen: fen('w', n + 1) }], at: 1 });
+      const el = fixture.nativeElement as HTMLElement;
+      el.style.width = '280px';
+      document.body.appendChild(el);
+      try {
+        fixture.detectChanges();
+        const nav = el.querySelector<HTMLElement>('.ib-nav')!, move = el.querySelector<HTMLElement>('.ib-move')!;
+        expect(move.textContent).toContain('Variante');
+        expect(move.scrollWidth).withContext(move.textContent!).toBeLessThanOrEqual(move.clientWidth);
+        const height = nav.offsetHeight;
+        el.querySelector<HTMLButtonElement>('.ib-back')!.click();
+        fixture.detectChanges();
+        expect(move.textContent).toContain('Ausgangsstellung');
+        expect(move.scrollWidth).withContext('Ausgangsstellung').toBeLessThanOrEqual(move.clientWidth);
+        expect(nav.offsetHeight).toBe(height);
+      } finally { el.remove(); }
+    }
   });
 
   it('Variantenzug ohne eigenes Brett im Absatz öffnet wie bisher das Blatt', () => {

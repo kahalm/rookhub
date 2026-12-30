@@ -58,6 +58,9 @@ public class PuzzleStatsService
             .ToList();
     }
 
+    /// <summary>Gemerkte Themenliste; der Puzzle-Import verwirft sie (<see cref="PuzzleService.ImportFromCsvAsync"/>).</summary>
+    internal const string AllThemesCacheKey = "puzzle:all-themes";
+
     /// <summary>
     /// Alle vorkommenden Puzzle-Themen, alphabetisch sortiert — Optionen für die Themen-Auswahl.
     /// Quelle ist die normalisierte <c>Tags</c>-Tabelle; ist die (noch) leer (kein Tag-Backfill),
@@ -65,8 +68,7 @@ public class PuzzleStatsService
     /// </summary>
     public async Task<List<string>> GetAllThemesAsync()
     {
-        const string cacheKey = "puzzle:all-themes";
-        if (_cache.TryGetValue(cacheKey, out List<string>? cached) && cached != null)
+        if (_cache.TryGetValue(AllThemesCacheKey, out List<string>? cached) && cached != null)
             return cached;
 
         var themes = await _db.Tags
@@ -88,7 +90,7 @@ public class PuzzleStatsService
                 .ToList();
         }
 
-        _cache.Set(cacheKey, themes, TimeSpan.FromHours(1));
+        _cache.Set(AllThemesCacheKey, themes, TimeSpan.FromHours(1));
         return themes;
     }
 

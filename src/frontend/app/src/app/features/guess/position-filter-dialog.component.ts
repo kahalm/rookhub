@@ -15,12 +15,14 @@ import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.compone
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 import { GameAnalysis } from '../analysis/game-analysis.service';
+import { personName } from '../master-games/master-games.util';
 import { LibraryGame, LibraryService } from './library.service';
 import { OpeningMove, OpeningTreeService } from './opening-tree.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { normalizeFen } from '../repertoire/position-filter.util';
 import { completeFen } from './fen-input.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Was der Aufrufer mitgeben kann (1.136.0): eine Ausgangsstellung — vom Analysebrett über `/guess?fen=` — und die
  *  Quelle, mit der der Dialog startet. */
@@ -46,7 +48,7 @@ export interface PositionFilterDialogData {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-position-filter-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatButtonToggleModule,
+  imports: [SpokenMovesDirective, CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatFormFieldModule, MatInputModule, RouterLink, TranslatePipe, SanPipe,
     ChessBoardComponent, IconLabelDirective],
   template: `
@@ -118,7 +120,7 @@ export interface PositionFilterDialogData {
             }
             <div class="mlist">
               @for (m of moves; track m.san) {
-                <button type="button" class="mv" (click)="play(m)" [disabled]="loadingTree">
+                <button type="button" class="mv" appSpokenMoves (click)="play(m)" [disabled]="loadingTree">
                   <span class="san">{{ m.san | san }}</span>
                   <span class="cnt">{{ m.games | number }}</span>
                   <span class="bar"><i [style.width.%]="share(m)"></i></span>
@@ -466,7 +468,7 @@ export class PositionFilterDialogComponent implements OnInit {
   choose(id: number): void { this.ref.close(id); }
 
   names(g: LibraryGame): string {
-    const beide = [g.white, g.black].filter(Boolean).join(' – ');
+    const beide = [personName(g.white), personName(g.black)].filter(Boolean).join(' – ');
     return beide || g.event || this.translate.instant('guess.untitled');
   }
 
@@ -474,7 +476,8 @@ export class PositionFilterDialogComponent implements OnInit {
     const teile: string[] = [];
     if (g.event) teile.push(g.event);
     if (g.playedOn) teile.push(g.playedOn.slice(0, 4));
-    if (g.annotator) teile.push(g.annotator);
+    const annotator = personName(g.annotator);
+    if (annotator) teile.push(annotator);
     return teile.join(' · ');
   }
 }

@@ -788,6 +788,20 @@ public class GamesControllerTests : IDisposable
            + "[White \"anna\"]\n[Black \"Maia 1600\"]\n[Result \"*\"]\n"
            + (setUp ? "[SetUp \"1\"]\n" : "") + $"[FEN \"{fen}\"]\n\n{moveText}\n";
 
+    /// <summary>Die Länge entscheidet vor dem Nachspielen — sonst fiele zuerst der unspielbare Zug am Ende auf (<c>illegal</c>). Die
+    /// übrigen Partien der Datei kommen trotzdem an.</summary>
+    [Fact]
+    public async Task ImportPgn_OverlongGame_IsRejectedByItsLength_OthersAreImported()
+    {
+        var user = await CreateUserAsync();
+        var pgn = "[White \"a\"]\n\n" + TestLines.Shuffle(1000).Replace("*", "Qh5 *") + "\n\n[White \"b\"]\n\n1. e4 e5 *\n";
+
+        var res = await _service.ImportPgnAsync(user.Id, pgn);
+
+        Assert.Equal("tooLong", Assert.Single(res.Failed).Reason);
+        Assert.Equal(1, res.Imported);
+    }
+
     /// <summary>chess.js schreibt eine Partie, die mit Schwarz am Zug beginnt, als „4. ... Bc5" (Nummer, Leerzeichen,
     /// drei Punkte als eigenes Token). Vorher blieben die drei Punkte als „Zug" übrig, und der Import meldete die
     /// Partie als illegal — gegen die Dev-API gemessen (2026-10-02). Die kompakte Form und die ohne Nummer gingen schon vorher,

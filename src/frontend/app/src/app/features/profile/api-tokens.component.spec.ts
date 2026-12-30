@@ -11,6 +11,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { Subject, of } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 
 describe('ApiTokensComponent', () => {
   it('creates (template AOT-compiles + DI resolves)', async () => {
@@ -55,6 +56,29 @@ describe('ApiTokensComponent', () => {
     expect(dialog.scope).toBe('extension');   // Vorgabe wie bisher
   });
 
+  it('die Rückfrage zum Widerrufen nennt bei einem Engine-Token die laufende Engine', async () => {
+    const ask = jasmine.createSpy('ask').and.returnValue(of(false));
+    await TestBed.configureTestingModule({
+      imports: [ApiTokensComponent],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        provideRouter([]),
+        provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ConfirmService, useValue: { ask } },
+      ],
+    }).compileComponents();
+    const c = TestBed.createComponent(ApiTokensComponent).componentInstance;
+    const token = { id: 1, name: 'PC', prefix: 'x', createdAt: '', lastUsedAt: null, expiresAt: null };
+    c.revoke({ ...token, scope: 'engine' });
+    c.revoke({ ...token, scope: 'extension' });
+    expect(ask.calls.allArgs()).toEqual([
+      ['profile.tokens.revokeConfirmEngine', { name: 'PC' }],
+      ['profile.tokens.revokeConfirm', { name: 'PC' }],
+    ]);
+  });
+
   it('sends the chosen scope when creating a token', async () => {
     await TestBed.configureTestingModule({
       imports: [ApiTokensComponent],
@@ -90,7 +114,7 @@ describe('ApiTokensComponent', () => {
   // UI-Sweep 2026-10-11 (r2-rk-tokens-loading): nach der HTTP-Antwort stand dauerhaft „Wird geladen…“ —
   // Angular 22 zeichnet ohne Signal/Markierung nach einer fetch-Antwort nicht neu. Hier OHNE händisches
   // detectChanges nach dem flush: nur der Scheduler darf die Liste bzw. den Leerhinweis zeichnen.
-  it('renders the empty hint and the token table after the response without a manual detectChanges', async () => {
+  it('renders the empty hint and the token list after the response without a manual detectChanges', async () => {
     await TestBed.configureTestingModule({
       imports: [ApiTokensComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
@@ -115,11 +139,39 @@ describe('ApiTokensComponent', () => {
       { id: 7, name: 'Laptop', prefix: 'rkh_a1b2', scope: 'extension', createdAt: '2026-10-01T10:00:00Z', lastUsedAt: null, expiresAt: null },
     ]);
     await fixture.whenStable();
-    const rows = el.querySelectorAll('.tokens-table tbody tr');
+    const rows = el.querySelectorAll('.tokens-list > li');
     expect(rows.length).toBe(1);
     expect(rows[0].textContent).toContain('Laptop');
     expect(el.querySelector('.tokens-empty')).toBeNull();
     http.verify();
+  });
+
+  // d14-rk-profil-token-tabelle-widerrufen-unsichtbar: der Papierkorb lag bei jeder Kartenbreite außerhalb des Bildes.
+  it('Widerrufen liegt in jeder Kartenbreite ganz in der Liste und trägt einen Namen', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ApiTokensComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(ApiTokensComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/profile/tokens').flush([
+      { id: 7, name: 'Laptop im Arbeitszimmer mit langem Namen', prefix: 'rkh_a1b2c3d4', scope: 'extension',
+        createdAt: '2026-10-01T10:00:00Z', lastUsedAt: '2026-10-02T10:00:00Z', expiresAt: '2027-10-01T10:00:00Z' },
+    ]);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    el.style.display = 'block';
+    for (const width of [338, 568]) {
+      el.style.width = `${width}px`;
+      const list = el.querySelector('.tokens-list')!;
+      const btn = list.querySelector('button.revoke')!;
+      expect(btn.getBoundingClientRect().right).withContext(`${width}`).toBeLessThanOrEqual(list.getBoundingClientRect().right);
+      expect(btn.getBoundingClientRect().right).withContext(`${width}`).toBeLessThanOrEqual(el.getBoundingClientRect().right);
+      expect(list.scrollWidth).withContext(`${width}`).toBeLessThanOrEqual(list.clientWidth);
+      expect(btn.getAttribute('aria-label')).toBe('profile.tokens.revoke');
+    }
   });
 
   // Abschnitt im Muster der übrigen Profil-Abschnitte: Überschrift + Erklärsatz, keine eigene Karte.

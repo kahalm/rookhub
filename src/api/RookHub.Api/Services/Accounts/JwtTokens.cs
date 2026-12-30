@@ -1,5 +1,6 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text;
 using Microsoft.IdentityModel.Tokens;
 
@@ -21,6 +22,11 @@ public static class JwtTokens
     /// <summary>Signierschluessel aus <c>Jwt:Key</c> (HMAC-SHA256).</summary>
     public static SymmetricSecurityKey SigningKey(IConfiguration config) => new(Encoding.UTF8.GetBytes(
         config["Jwt:Key"] ?? throw new InvalidOperationException("JWT key not configured")));
+
+    /// <summary>Eigener Schluessel fuer einen anderen Zweck, aus <c>Jwt:Key</c> abgeleitet (HMAC-SHA256 ueber den Namen des Zwecks):
+    /// damit Erzeugtes gilt nie als Anmeldung und der Signierschluessel selbst bleibt in dieser Klasse.</summary>
+    public static byte[] DerivedKey(IConfiguration config, string purpose) =>
+        HMACSHA256.HashData(SigningKey(config).Key, Encoding.UTF8.GetBytes(purpose));
 
     /// <summary>Signiertes Token an <paramref name="audience"/>, Aussteller aus <c>Jwt:Issuer</c>.</summary>
     public static string Issue(IConfiguration config, string? audience, IEnumerable<Claim> claims, DateTime expiresUtc)

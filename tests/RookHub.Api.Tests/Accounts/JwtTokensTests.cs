@@ -125,6 +125,17 @@ public class JwtTokensTests : IDisposable
         Assert.DoesNotMatch(new Regex(@"new\s+TokenValidationParameters\b"), program);
     }
 
+    [Fact]
+    public void DerivedKey_JeZweckEigen_NieDerSignierschluessel()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+            { ["Jwt:Key"] = "TestSecretKeyThatIsAtLeast32Characters!" }).Build();
+        var a = JwtTokens.DerivedKey(config, "a");
+        Assert.Equal(a, JwtTokens.DerivedKey(config, "a"));
+        Assert.NotEqual(a, JwtTokens.DerivedKey(config, "b"));
+        Assert.NotEqual(a, JwtTokens.SigningKey(config).Key);
+    }
+
     /// <summary>Wachhund: der Signierschluessel wird nur in JwtTokens gelesen. Die beiden anderen Treffer haben einen
     /// anderen Zweck: ScoresheetScanService nimmt den Wert als Geheimnis fuer IP-Hashes, VisitorOriginRecorder leitet daraus
     /// den Schluessel der Besucher-Pseudonyme ab (wenn kein VisitorStats:Salt gesetzt ist), SecretConfigCheck nennt nur

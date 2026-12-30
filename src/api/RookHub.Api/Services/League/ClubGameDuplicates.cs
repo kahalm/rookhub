@@ -52,6 +52,22 @@ internal static class ClubGameDuplicates
     public static bool Better(LeagueClubGame stored, LeagueClubGame g) =>
         g.Plies > stored.Plies || (stored.Result == "*" && g.Result != "*");
 
+    /// <summary>
+    /// Kann <paramref name="c"/> eine andere Fassung von <paramref name="g"/> sein? Die Regel für „möglicherweise doppelt“ in der
+    /// Verwalter-Liste UND für „ältere archivieren“ (beide müssen dieselben Partien meinen): <see cref="ClubSideResolver.SameVersion"/>
+    /// (gleiche feste Paarung bzw. gleiche Spieler und gleicher Anfang) oder dieselben Züge bis auf das Ende (<see cref="Same"/>).
+    /// </summary>
+    public static bool MayBeSame(LeagueClubGame c, int? cLive, IReadOnlyList<string> cSans, LeagueClubGame g, int? gLive, IReadOnlyList<string> sans) =>
+        ClubSideResolver.SameVersion(c, cLive, g, gLive, cSans, sans) || Same(c, cSans, g, sans);
+
+    /// <summary>So viele Halbzüge darf eine neue Lesung kürzer sein und die ältere trotzdem noch von selbst ersetzen (Schluss
+    /// anders gelesen, doppelte Zeile gestrichen); bei langen Partien ein Zehntel der älteren.</summary>
+    public const int ShorterSlackPlies = 6;
+
+    /// <summary>Ist <paramref name="g"/> deutlich kürzer als <paramref name="stored"/>? Dann ersetzt sie sie nicht von selbst.</summary>
+    public static bool MuchShorter(LeagueClubGame stored, LeagueClubGame g) =>
+        stored.Plies - g.Plies > Math.Max(ShorterSlackPlies, stored.Plies / 10);
+
     /// <summary>Regel 2, nur die Züge.</summary>
     internal static bool SameMovesButEnd(IReadOnlyList<string> a, IReadOnlyList<string> b)
     {

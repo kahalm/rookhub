@@ -163,6 +163,12 @@ internal static class Cb2Reader
         private readonly long _block;
         private readonly long[] _start = new long[6];
         private readonly long[] _count = new long[6];
+        // Eine Datenbank hat viele Partien je Spieler und Turnier: jeder Satz wird einmal gelesen.
+        private readonly Dictionary<long, (string Last, string First, long Fide)> _players = new();
+        private readonly Dictionary<long, (string Place, string Title)> _tournaments = new();
+
+        /// <summary>Längster Text (Name, Ort, Turniertitel) in Zeichen; gespeichert werden höchstens 120 bzw. 200.</summary>
+        private const int MaxTextChars = 200;
 
         public Entities(byte[] b)
         {
@@ -202,12 +208,22 @@ internal static class Cb2Reader
             var n = BitConverter.ToInt32(_b, at);
             at += 4;
             if (n < 0 || n > end - at) { at = end; return string.Empty; }   // nicht at + n: läuft bei n ≈ int.MaxValue über
-            var s = Encoding.UTF8.GetString(_b, at, n).TrimEnd('\0').Trim();
+            // Vor dem Umwandeln kürzen (ein Zeichen hat höchstens vier Byte), nie mitten in einem Zeichen.
+            var take = Math.Min(n, MaxTextChars * 4);
+            while (take < n && take > 0 && (_b[at + take] & 0xC0) == 0x80) take--;
+            var s = Encoding.UTF8.GetString(_b, at, take).TrimEnd('\0').Trim();
             at += n;
-            return s;
+            if (s.Length <= MaxTextChars) return s;
+            return s[..(char.IsHighSurrogate(s[MaxTextChars - 1]) ? MaxTextChars - 1 : MaxTextChars)].TrimEnd();
         }
 
         public (string Last, string First, long Fide) Player(long id)
+        {
+            if (!_players.TryGetValue(id, out var player)) _players[id] = player = ReadPlayer(id);
+            return player;
+        }
+
+        private (string Last, string First, long Fide) ReadPlayer(long id)
         {
             var at = Record(0, id);
             if (at < 0) return (string.Empty, string.Empty, 0);
@@ -221,6 +237,12 @@ internal static class Cb2Reader
 
         /// <summary>Ort VOR dem Titel — so steht es in der Datei.</summary>
         public (string Place, string Title) Tournament(long id)
+        {
+            if (!_tournaments.TryGetValue(id, out var tournament)) _tournaments[id] = tournament = ReadTournament(id);
+            return tournament;
+        }
+
+        private (string Place, string Title) ReadTournament(long id)
         {
             var at = Record(1, id);
             if (at < 0) return (string.Empty, string.Empty);

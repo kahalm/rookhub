@@ -1,78 +1,187 @@
-import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, output } from '@angular/core';
+import { Component, Input, OnChanges, Output, EventEmitter, SimpleChanges, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe } from '@ngx-translate/core';
-import { TreeChild, Breadcrumb } from './move-tree.service';
-import { ExplorerPosition, formatPercent } from './repertoire-explorer.service';
+import { ExplorerPosition, ExplorerPositionMove, formatPercent } from './repertoire-explorer.service';
 import { canonSan } from './repertoire-tree-arrows.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { figurineNotation } from '../../shared/chess/san-notation';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+
+/** Ein Zug der Liste. Nur `san` und `count` sind Pflicht; der Rest kommt vom Gesamtbaum über mehrere Repertoires. */
+export interface TreeMove {
+  san: string;
+  /** Linien hinter diesem Zug. */
+  count: number;
+  /** Keine Linie enthält Stellung und Folgestellung zusammen: der Zug ist nur über eine Zugumstellung bekannt. */
+  transposition?: boolean;
+  /** Die Folgestellung steht nur in Varianten, in keiner Hauptlinie. */
+  variationOnly?: boolean;
+  /** Nur aus der Zugstatistik: kein gewähltes Repertoire kennt den Zug. */
+  databaseOnly?: boolean;
+  /** Gesamtbaum: ein eigener Zug steht daneben, dieser ist nur Alternative — leiser, mit „Auch spielen“. */
+  displaced?: boolean;
+  /** Herkunft, die meisten Linien zuerst. */
+  sources?: TreeMoveSource[];
+}
+
+export interface TreeMoveSource { id: number; name: string; count: number; transposition: boolean; }
+
+export interface TreeCrumb {
+  san: string;
+  depth: number;
+  /** Noch nicht gespeicherter Zug (Gesamtbaum): heller. */
+  draft?: boolean;
+}
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-tree',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, MatTooltipModule, MatProgressBarModule, TranslatePipe, SanPipe],
+  imports: [CommonModule, MatIconModule, MatButtonModule, MatTooltipModule, MatProgressBarModule, TranslatePipe, SanPipe, IconLabelDirective],
   template: `
     <div class="tree-container">
+      @if (navigation()) {
       <div class="breadcrumbs">
         <span class="crumb" role="button" tabindex="0" (click)="goToRoot.emit()"
               (keydown.enter)="goToRoot.emit()" (keydown.space)="$event.preventDefault(); goToRoot.emit()">{{ 'repertoire.tree.start' | translate }}</span>
         @for (crumb of breadcrumbs; track crumb.depth) {
           <mat-icon class="crumb-sep">chevron_right</mat-icon>
-          <span class="crumb" role="button" tabindex="0" (click)="goToDepth.emit(crumb.depth)"
+          <span class="crumb" role="button" tabindex="0" [class.draft]="crumb.draft" (click)="goToDepth.emit(crumb.depth)"
+                [attr.aria-label]="figurine() ? (crumb.san | san:'spoken') : null"
                 (keydown.enter)="goToDepth.emit(crumb.depth)" (keydown.space)="$event.preventDefault(); goToDepth.emit(crumb.depth)">{{ crumb.san | san }}</span>
         }
       </div>
+      }
 
       <div class="pop-bar">@if (popularityLoading) { <mat-progress-bar mode="indeterminate" /> }</div>
-      @if (popularityNote) {
-        <div class="pop-source note">{{ popularityNote | translate }}</div>
-      } @else if (popularity) {
-        <div class="pop-source">
-          @if (popularity.total > 0) {
-            {{ 'repertoire.tree.popFrom' | translate: { source: sourceLabel | translate, db: databaseLabel | translate, count: compact(popularity.total) } }}
-          } @else {
-            {{ 'repertoire.tree.popNone' | translate }}
+      @if (popularityNote || popularity || statsButton()) {
+        <div class="pop-source" [class.note]="popularityNote" [class.with-button]="statsButton()" [class.opens]="popularityOpens() && popularityText()">
+          <span class="pop-text">
+            @if (popularityNote) {
+              {{ popularityNote | translate }}
+            } @else if (popularity) {
+              @if (popularityText(); as text) {
+                @if (popularityOpens()) {
+                  <button type="button" class="pop-open" (click)="popularityOpen.emit()">{{ text }}<mat-icon>chevron_right</mat-icon></button>
+                } @else {
+                  {{ text }}
+                }
+              } @else if (popularity.total > 0) {
+                {{ 'repertoire.tree.popFrom' | translate: { source: sourceLabel | translate, db: databaseLabel | translate, count: compact(popularity.total) } }}
+              } @else {
+                {{ 'repertoire.tree.popNone' | translate }}
+              }
+              @if (statsFilter(); as filter) { <span class="pop-filter">{{ filter }}</span> }
+            }
+          </span>
+          @if (statsButton()) {
+            <button mat-icon-button type="button" class="pop-settings" (click)="statsSettings.emit()"
+                    [appIconLabel]="'repertoire.holes.settings.title' | translate">
+              <mat-icon>settings</mat-icon>
+            </button>
           }
         </div>
       }
 
-      @if (breadcrumbs.length > 0) {
+      @if (navigation() && backButton() && breadcrumbs.length > 0) {
         <!-- Wunsch 03.12.: aus der Baum-Stellung in die Linienliste — nur die Linien, die diese Stellung enthalten
              (Vergleich per FEN, Zugumstellungen zählen; Filter dort sichtbar und mit ✕ entfernbar). -->
         <div class="tree-actions">
           <button mat-button (click)="goUp.emit()" class="back-btn">
             <mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}
           </button>
-          <button mat-stroked-button type="button" class="filter-lines-btn" (click)="filterLines.emit()"
-                  [matTooltip]="'repertoire.tree.filterLinesTip' | translate">
-            <mat-icon>filter_list</mat-icon> {{ 'repertoire.tree.filterLines' | translate }}
-          </button>
+          @if (linesButton()) {
+            <button mat-stroked-button type="button" class="filter-lines-btn" (click)="filterLines.emit()"
+                    [matTooltip]="'repertoire.tree.filterLinesTip' | translate">
+              <mat-icon>filter_list</mat-icon> {{ 'repertoire.tree.filterLines' | translate }}
+            </button>
+          }
         </div>
       }
 
+      <!-- Zustände der Seite (Ladefehler, nichts ausgewählt …) stehen dort, wo sonst die Züge stehen. -->
+      <ng-content />
+
       <div class="children-list">
         @for (child of children; track child.san) {
-          <div class="child-item" role="button" tabindex="0" (click)="nodeSelected.emit(child.san)"
+          <div class="child-item" role="button" tabindex="0" [class.variation-only]="child.variationOnly" [class.database-only]="child.databaseOnly"
+               [class.displaced]="child.displaced"
+               [class.has-origin]="child.sources?.length" (click)="nodeSelected.emit(child.san)"
+               [attr.aria-label]="figurine() ? (child.san | san:'spoken') + ' ' + (resultsOf(child) ? ('repertoire.tree.resultsLabel' | translate: resultsOf(child)!) + ', ' : '') + (shareOf(child) ?? '') + ' ' + ((child.databaseOnly ? 'repertoire.tree.databaseOnly' : child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count }) : null"
                (keydown.enter)="nodeSelected.emit(child.san)" (keydown.space)="$event.preventDefault(); nodeSelected.emit(child.san)">
             <span class="child-san">{{ child.san | san }}</span>
-            @if (shareOf(child); as share) {
-              <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}</span>
+            @if (resultsOf(child); as r) {
+              <span class="child-results" role="img" [attr.aria-label]="'repertoire.tree.resultsLabel' | translate: r">
+                <span class="w" [style.width.%]="r.w">{{ r.w >= 22 ? r.white : '' }}</span>
+                <span class="d" [style.width.%]="r.d">{{ r.d >= 22 ? r.draws : '' }}</span>
+                <span class="b" [style.width.%]="r.b">{{ r.b >= 22 ? r.black : '' }}</span>
+              </span>
             }
-            <span class="child-count">{{ (child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count } }}</span>
+            @if (shareOf(child); as share) {
+              <span class="child-pop" [matTooltip]="'repertoire.tree.popTip' | translate">{{ share }}
+                @if (gamesOf(child); as g) {
+                  <span class="child-games">{{ (g.games === 1 ? 'repertoire.tree.gamesOne' : 'repertoire.tree.games') | translate: { count: compact(g.games) } }}@if (g.lastYear) { · {{ 'repertoire.tree.lastPlayed' | translate: { year: g.lastYear } }}}</span>
+                }
+              </span>
+            }
+            <span class="child-count">{{ child.databaseOnly ? ('repertoire.tree.databaseOnly' | translate) : (child.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: child.count } }}</span>
           </div>
+          @if (child.sources; as sources) {
+            <!-- Herkunft: eigene Zeile unter dem Zug, nicht darin — ein Knopf im Knopf wäre per Tastatur nicht erreichbar. -->
+            <div class="child-origin">
+              @if (child.transposition) {
+                <span class="mark" [matTooltip]="'repertoire.tree.transpositionTip' | translate">
+                  <mat-icon>shuffle</mat-icon>{{ 'repertoire.tree.transposition' | translate }}
+                </span>
+              }
+              @if (child.variationOnly) {
+                <span class="mark" [matTooltip]="'repertoire.tree.variationOnlyTip' | translate">
+                  <mat-icon>call_split</mat-icon>{{ 'repertoire.tree.variationOnly' | translate }}
+                </span>
+              }
+              @if (sources.length === 1) {
+                <span class="origin-name">{{ child.transposition ? ('repertoire.tree.continuesIn' | translate: { name: sources[0].name }) : sources[0].name }}</span>
+              } @else if (sources.length > 1) {
+                <button type="button" class="origin-toggle" [attr.aria-expanded]="openOrigin === child.san"
+                        (click)="openOrigin = openOrigin === child.san ? null : child.san">
+                  {{ 'positionInReps.repsCount' | translate: { count: sources.length } }}
+                  <mat-icon>{{ openOrigin === child.san ? 'expand_less' : 'expand_more' }}</mat-icon>
+                </button>
+              }
+              @if (sources.length > 1 && openOrigin === child.san) {
+                <ul class="origin-list">
+                  @for (s of sources; track s.id) {
+                    <li>
+                      <span class="origin-name">{{ s.name }}</span>
+                      @if (s.transposition && !child.transposition) {
+                        <span class="mark"><mat-icon>shuffle</mat-icon>{{ 'repertoire.tree.transposition' | translate }}</span>
+                      }
+                      <span class="origin-count">{{ (s.count === 1 ? 'repertoire.tree.lineCount' : 'repertoire.tree.lineCountPlural') | translate: { count: s.count } }}</span>
+                    </li>
+                  }
+                </ul>
+              }
+              @if (child.displaced) {
+                <button mat-button type="button" class="play-also" [disabled]="playAlsoBusy()" (click)="playAlso.emit(child.san)"
+                        [matTooltip]="'repertoire.mergedTree.playAlsoTip' | translate">
+                  <mat-icon>add</mat-icon>{{ 'repertoire.mergedTree.playAlso' | translate }}
+                </button>
+              }
+            </div>
+          }
         } @empty {
-          <div class="empty-state">{{ 'repertoire.tree.empty' | translate }}</div>
+          @if (emptyKey(); as key) { <div class="empty-state">{{ key | translate }}</div> }
         }
       </div>
     </div>
   `,
   styles: [`
     :host { display: block; height: 100%; }
-    .tree-container { display: flex; flex-direction: column; height: 100%; }
+    .tree-container { display: flex; flex-direction: column; height: 100%; min-height: 0; max-height: inherit; }
     .breadcrumbs {
       display: flex;
       align-items: center;
@@ -90,6 +199,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
       border-radius: 4px;
       font-weight: 500;
     }
+    .crumb.draft { font-weight: 400; font-style: italic; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .crumb:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
     .crumb-sep { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .tree-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px; }
@@ -111,23 +221,99 @@ import { SanPipe } from '../../shared/chess/san.pipe';
       font-size: 15px;
     }
     .child-pop { margin-left: auto; margin-right: 12px; font-size: 13px; font-variant-numeric: tabular-nums;
-      color: var(--mat-sys-primary); }
+      color: var(--mat-sys-primary); text-align: right; }
+    .child-games { display: block; font-size: 11px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    /* Farben wie der Balken im Eröffnungs-Explorer. */
+    .child-results { flex: 1 1 60px; min-width: 60px; max-width: 220px; height: 16px; margin: 0 12px; display: flex; overflow: hidden;
+      box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 3px;
+      font-size: 10px; line-height: 14px; text-align: center; font-variant-numeric: tabular-nums; }
+    .child-results span { overflow: hidden; white-space: nowrap; }
+    .child-results .w { background: var(--rh-result-white); color: var(--rh-on-result-white); }
+    .child-results .d { background: var(--rh-result-draw); color: var(--rh-on-result-draw); }
+    .child-results .b { background: var(--rh-result-black); color: var(--rh-on-result-black); }
     .pop-bar { height: 3px; }
     .pop-source { padding: 4px 12px; font-size: 11px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
       border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
+    .pop-source.with-button { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px 0 12px; }
+    .pop-filter { display: block; }
+    .pop-source.opens { padding: 0; }
+    .pop-source.opens .pop-text { display: block; }
+    .pop-open { box-sizing: border-box; display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 44px;
+      padding: 4px 12px; border: 0; background: none; color: var(--mat-sys-primary); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
+    .pop-open:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    .pop-open:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
+    .pop-open mat-icon { flex: none; }
+    .pop-settings { flex: none; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .pop-source.note { color: var(--mat-sys-error, #b00020); }
     .child-count { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 13px; }
+    /* Gesamtbaum: Zug und Herkunft bilden eine Zeile, die Trennlinie steht darunter. */
+    .child-item.has-origin { border-bottom: 0; padding-bottom: 2px; }
+    .child-item.variation-only .child-san { font-weight: 400; font-style: italic; }
+    /* Datenbankzug: leiser als die eigenen, der Text rechts sagt warum. */
+    .child-item.database-only .child-san { font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+    .child-item.database-only .child-count { font-style: italic; }
+    .child-item.displaced .child-san { font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+    .play-also { min-height: 44px; margin-left: auto; }
+    .child-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 0 16px 8px; font-size: 13px;
+      color: color-mix(in srgb, var(--rh-ink) 65%, transparent);
+      border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+    .origin-name { min-width: 0; overflow-wrap: anywhere; }
+    .mark { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 5px; border-radius: 999px; font-size: 0.72rem;
+      white-space: nowrap; background: color-mix(in srgb, currentColor 10%, transparent); }
+    .mark mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    .origin-toggle { position: relative; display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; margin-left: -4px;
+      border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+    .origin-toggle:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+    .origin-toggle mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    /* Tippziel 44 px hoch, ohne die Zeile zu strecken (DESIGN 7). */
+    @media (pointer: coarse) { .origin-toggle::after { content: ''; position: absolute; inset: -4px -8px -14px; } }
+    .origin-list { flex: 1 0 100%; list-style: none; margin: 0; padding: 0; }
+    .origin-list li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+    .origin-count { margin-left: auto; white-space: nowrap; }
     .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
   `]
 })
-export class RepertoireTreeComponent {
-  @Input() children: TreeChild[] = [];
-  @Input() breadcrumbs: Breadcrumb[] = [];
+export class RepertoireTreeComponent implements OnChanges {
+  readonly figurine = figurineNotation;
+  @Input() children: readonly TreeMove[] = [];
+  @Input() breadcrumbs: readonly TreeCrumb[] = [];
   /** Zugstatistik der aktuellen Stellung (Explorer); null = keine. */
   @Input() popularity: ExplorerPosition | null = null;
   @Input() popularityLoading = false;
   /** i18n-Key eines Hinweises (Token fehlt, Lichess bremst, Fehler). */
   @Input() popularityNote: string | null = null;
+
+  /** Zugzeile und „Zurück“. Aus, wo die Seite beides selbst zeigt (Gesamtbaum am Handy). */
+  readonly navigation = input(true);
+  /** „Zurück“ unter der Statistikzeile; aus, wo der Inhalt der Seite selbst eins hat. */
+  readonly backButton = input(true);
+  /** Knopf „Linien dieser Stellung“ neben „Zurück“. */
+  readonly linesButton = input(true);
+  /** Satz ohne Fortsetzung; `null` = keiner (die Seite sagt es selbst). */
+  readonly emptyKey = input<string | null>('repertoire.tree.empty');
+
+  /** Fertiger Satz statt Quelle und Datenbank (Gesamtbaum: Partien eines Spielers). */
+  readonly popularityText = input<string | null>(null);
+  /** Dieser Satz ist ein Knopf (Gesamtbaum: zu den Partien des Spielers). */
+  readonly popularityOpens = input(false);
+  readonly popularityOpen = output<void>();
+
+  /** ⚙ an der Statistikzeile (Quelle, Elo, Tempo …). */
+  readonly statsButton = input(false);
+  /** Geltende Elo-/Tempo-Auswahl als Text, eigene Zeile unter der Quelle. */
+  readonly statsFilter = input<string | null>(null);
+
+  /** Balken Weiß/Remis/Schwarz neben jedem Zug mit Statistik. */
+  readonly resultBars = input(false);
+
+  /** Unter dem Anteil: Zahl der Partien und, wo bekannt, das Jahr der letzten. */
+  readonly gameCounts = input(false);
+
+  /** Solange gespeichert wird, ist „Auch spielen“ gesperrt. */
+  readonly playAlsoBusy = input(false);
+
+  /** Zug, dessen Herkunft aufgeklappt ist. */
+  openOrigin: string | null = null;
 
   @Output() nodeSelected = new EventEmitter<string>();
   @Output() goUp = new EventEmitter<void>();
@@ -135,14 +321,39 @@ export class RepertoireTreeComponent {
   @Output() goToDepth = new EventEmitter<number>();
   /** „Linien dieser Stellung“: Linienliste auf die aktuelle Baum-Stellung filtern. */
   readonly filterLines = output<void>();
+  readonly statsSettings = output<void>();
+  /** „Auch spielen“ an einem verdrängten Zug. */
+  readonly playAlso = output<string>();
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['breadcrumbs']) this.openOrigin = null;   // derselbe Zug an einer anderen Stellung hat andere Herkunft
+  }
 
   /** Wie oft dieser Zug in der aktuellen Stellung gespielt wird — „—", wenn der Explorer ihn nicht
    *  führt (kaum gespielt), null ohne Statistik. */
-  shareOf(child: TreeChild): string | null {
+  shareOf(child: TreeMove): string | null {
     const p = this.popularity;
     if (!p || p.total <= 0) return null;
-    const move = p.moves.find(m => canonSan(m.san) === canonSan(child.san));
+    const move = this.statOf(child);
     return move ? formatPercent(move.games / p.total) : '—';
+  }
+
+  gamesOf(child: TreeMove): ExplorerPositionMove | null {
+    return (this.gameCounts() && this.statOf(child)) || null;
+  }
+
+  /** Ergebnisse nach diesem Zug in Prozent (`w`/`d`/`b` genau, der Rest gerundet für die Anzeige); null = keine Zahlen. */
+  resultsOf(child: TreeMove): { w: number; d: number; b: number; white: string; draws: string; black: string } | null {
+    if (!this.resultBars()) return null;
+    const move = this.statOf(child);
+    const games = move ? move.white + move.draws + move.black : 0;
+    if (!move || !(games > 0)) return null;
+    const [w, d, b] = [move.white, move.draws, move.black].map(n => 100 * n / games);
+    return { w, d, b, white: w.toFixed(0), draws: d.toFixed(0), black: b.toFixed(0) };
+  }
+
+  private statOf(child: TreeMove): ExplorerPositionMove | undefined {
+    return this.popularity?.moves.find(m => canonSan(m.san) === canonSan(child.san));
   }
 
   get sourceLabel(): string {

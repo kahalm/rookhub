@@ -125,6 +125,36 @@ describe('SeasonReportPageComponent', () => {
     expect(area.querySelectorAll('.sr-pick select').length).toBe(2);   // Liga, Stand nach
   });
 
+  it('„Stand nach“ bleibt auch bei Runde 1 da und bietet jede Runde mit Ergebnis an', async () => {
+    const r = report({ played: 1, upTo: 1 });
+    r.matches = [r.matches[0], { ...r.matches[0], round: 2, opponent: 'Seewinkel' }];
+    const el = await create(r);
+    const selects = el.querySelectorAll<HTMLSelectElement>('.sr-pick select');
+    expect(selects.length).toBe(2);   // Liga, Stand nach
+    expect(Array.from(selects[1].options).map(o => o.textContent?.trim())).toEqual(['Runde 1', 'Runde 2']);
+    expect(selects[1].value).toBe('1');
+  });
+
+  it('schneller Ligawechsel: nur die Antwort zur letzten Wahl zählt, auch wenn die frühere später kommt oder scheitert', async () => {
+    const leagues = [4711, 4712, 4713].map(tnr => ({ ...OPTIONS.leagues[0], tnr, name: `Liga ${tnr}` }));
+    await create(report(), { ...OPTIONS, leagues });
+    const c = fixture.componentInstance;
+    const open: { tnr: number; resolve: (r: SeasonReport) => void; reject: (e: unknown) => void }[] = [];
+    api.report.and.callFake(tnr => new Promise<SeasonReport>((resolve, reject) => open.push({ tnr, resolve, reject })));
+    c.pickLeague('4712');
+    c.pickLeague('4713');
+    c.pickLeague('4711');
+    await Promise.resolve();
+    expect(open.map(o => o.tnr)).toEqual([4712, 4713, 4711]);
+    open[2].resolve(report({ tnr: 4711 }));
+    open[0].resolve(report({ tnr: 4712 }));
+    open[1].reject(new Error('weg'));
+    await fixture.whenStable();
+    expect(c.tnr()).toBe(4711);
+    expect(c.report()?.tnr).toBe(4711);
+    expect(c.error()).toBeNull();
+  });
+
   it('Auswahlzeile mit Mannschaft, wenn der Verein mehrere hat', async () => {
     const el = await create(report(), { ...OPTIONS, leagues: [{ ...OPTIONS.leagues[0], teams: ['SK Testdorf', 'SK Testdorf 2'] }] });
     expect(el.querySelector('.pick-sum')?.textContent).toContain('SK Testdorf');
@@ -145,6 +175,9 @@ describe('SeasonReportPageComponent', () => {
       doc.close();
       await loaded;
       const main = doc.querySelector('main')!;
+      // Der Rahmen lädt seine Schrift selbst; mit der breiteren Ersatzschrift bricht eine Zeile um (CI 25.12.2026: 224 statt 200 px).
+      void main.offsetHeight;
+      await doc.fonts.ready;
       const top = main.getBoundingClientRect().top;
       const h = main.querySelector('section.panel')!.getBoundingClientRect().top - top;
       frame.remove();
@@ -196,6 +229,18 @@ describe('SeasonReportPageComponent', () => {
     expect(el.querySelector('.sr-moment lh-report-text')!.textContent).toContain('Der Bauer fiel nach 12...Dxd5+.');
   });
 
+  it('Schlüsselmoment: „Brett drehen“ über dem Brett dreht es, sonst kein Knopf in der Zeile', async () => {
+    const el = await create();
+    const board = el.querySelector('.sr-mboard')!;
+    const buttons = board.querySelectorAll('button');
+    expect(Array.from(buttons).map(b => b.dataset['testid'])).toEqual(['board-flip']);
+    const black = () => board.querySelector('.cg-wrap')!.classList.contains('orientation-black');
+    expect(black()).toBeTrue();   // Schwarz ist der eigene Spieler
+    buttons[0].click();
+    await fixture.whenStable();
+    expect(black()).toBeFalse();
+  });
+
   it('ohne Liga mit eigener Mannschaft: Hinweis statt Bericht', async () => {
     const el = await create(report(), { leagues: [], defaultTnr: null, defaultTeam: null });
     expect(el.textContent).toContain('Noch keine Liga mit einer Mannschaft des Vereins.');
@@ -213,7 +258,7 @@ describe('SeasonReportPageComponent', () => {
 
 describe('ReportTaskComponent', () => {
   async function create(): Promise<{ el: HTMLElement; c: ReportTaskComponent; fx: ComponentFixture<ReportTaskComponent> }> {
-    TestBed.configureTestingModule({ imports: [ReportTaskComponent] });
+    TestBed.configureTestingModule({ imports: [ReportTaskComponent], providers: [provideTranslateService({ fallbackLang: 'de' })] });
     const fx = TestBed.createComponent(ReportTaskComponent);
     fx.componentRef.setInput('task', TASK);
     fx.componentRef.setInput('text', { hint: 'Entwickeln!', explanation: 'Nach **d6** fehlt …' });
@@ -244,6 +289,27 @@ describe('ReportTaskComponent', () => {
     await fx.whenStable();
     expect(el.textContent).toContain('Finde den besseren Zug.');
   });
+
+  it('„Brett drehen“ bleibt nach falschem Zug (Brett wird neu gebaut) und nach „Nochmal“', async () => {
+    const { el, c, fx } = await create();
+    const wrap = () => el.querySelector('.rtask-board .cg-wrap')!;
+    expect(wrap().classList).toContain('orientation-black');
+    (el.querySelector('[data-testid="board-flip"]') as HTMLButtonElement).click();
+    await fx.whenStable();
+    const first = wrap();
+    expect(first.classList).toContain('orientation-white');
+    c.onMove({ from: 'a7', to: 'a6', san: 'a6', fen: '' });
+    await fx.whenStable();
+    expect(wrap()).not.toBe(first);
+    expect(wrap().classList).toContain('orientation-white');
+    c.reveal();
+    c.retry();
+    await fx.whenStable();
+    expect(wrap().classList).toContain('orientation-white');
+    (el.querySelector('[data-testid="board-flip"]') as HTMLButtonElement).click();
+    await fx.whenStable();
+    expect(wrap().classList).toContain('orientation-black');
+  });
 });
 
 // 2026-11-29: hochgeladene Texte gingen Wort für Wort durch die Zugfolgen-Umstellung („Bauer" → „Lauer", „R4" → „T4").
@@ -266,7 +332,7 @@ describe('Saisonbericht-Texte: nur Zug-Token werden deutsch', () => {
   });
 
   it('Hinweis der Aufgabe: nur Zug-Token', async () => {
-    TestBed.configureTestingModule({ imports: [ReportTaskComponent] });
+    TestBed.configureTestingModule({ imports: [ReportTaskComponent], providers: [provideTranslateService({ fallbackLang: 'de' })] });
     const fx = TestBed.createComponent(ReportTaskComponent);
     fx.componentRef.setInput('task', TASK);
     fx.componentRef.setInput('text', { hint: PROSE });

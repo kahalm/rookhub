@@ -248,9 +248,9 @@ public class OpponentTrainingLinesTests
 
     // ── Dienst: Repertoire-Auswahl, Farben, Grenze ───────────────────────────────────────────────
 
-    private sealed class Db : IDisposable
+    private sealed class Db(DbContextOptions<AppDbContext>? options = null) : IDisposable
     {
-        public readonly AppDbContext Ctx = new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        public readonly AppDbContext Ctx = new(options ?? new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         public TrainingLinesService Service(Dictionary<string, string?>? cfg = null)
         {
             var notifications = new NotificationService(Ctx);
@@ -449,6 +449,50 @@ public class OpponentTrainingLinesTests
         Assert.True(again.Replaced);
         Assert.Equal(1, db.Ctx.Repertoires.Count(r => r.UserId == 1 && r.Name == created.Name));
         Assert.Equal(1, db.Ctx.RepertoireFiles.Count(f => f.RepertoireId == created.Id));
+    }
+
+    [Fact]
+    public async Task CreateRepertoire_Replace_KeepsTheOwnLinesFile()
+    {
+        using var db = new Db();
+        var source = await db.RepertoireAsync(1, "Weiß-Repertoire", Section("Offen", "1. e4 e5 2. Nf3 Nc6 3. Bb5"));
+        var svc = db.Service();
+        var created = (await svc.CreateRepertoireAsync(1, "Huber, Franz", Q(source), NoGames, default))!;
+        const string own = "[Event \"Eigene\"]\n\n1. d4 d5 *\n";
+        var file = new RepertoireFile { RepertoireId = created.Id, FileName = "eigene-zuege.pgn", PgnContent = own, IsOwnLines = true };
+        db.Ctx.RepertoireFiles.Add(file);
+        await db.Ctx.SaveChangesAsync();
+
+        await svc.CreateRepertoireAsync(1, "Huber, Franz", Q(source), NoGames, default, replace: true);
+
+        Assert.Equal(own, db.Ctx.RepertoireFiles.AsNoTracking().Single(f => f.Id == file.Id).PgnContent);
+        Assert.Equal(2, db.Ctx.RepertoireFiles.Count(f => f.RepertoireId == created.Id));
+    }
+
+    [Fact]
+    public async Task CreateRepertoire_SetsTheColor_ReplaceSwitchesIt_AndReleasesOwnChapterColors()
+    {
+        using var db = new Db();
+        await db.RepertoireAsync(1, "Repertoire", Section("Spanisch", "1. e4 e5 2. Nf3 Nc6 3. Bb5") + Section("Damengambit", "1. d4 d5 2. c4 e6"));
+        var svc = db.Service();
+        TrainingLinesService.Query Mine(string color) => new(null, color, TrainingLinesService.ChapterOverrides.None, null);
+        string? Color(int id) => db.Ctx.Repertoires.AsNoTracking().Single(r => r.Id == id).Color;
+
+        var created = (await svc.CreateRepertoireAsync(1, "Huber, Franz", Mine("w"), NoGames, default))!;
+        Assert.Equal("w", Color(created.Id));
+
+        // Kapitelfarben im Konto, wie ?trainColor=w sie bisher für jedes Kapitel festschrieb; ein anderer Leser hat eigene
+        db.Ctx.RepertoireTrainingPrefs.AddRange(
+            new RepertoireTrainingPref { UserId = 1, RepertoireId = created.Id, ChapterColorsJson = "{\"Damengambit\":\"w\",\"Alt\":\"b\",\"Frei\":\"auto\"}" },
+            new RepertoireTrainingPref { UserId = 2, RepertoireId = created.Id, ChapterColorsJson = "{\"Damengambit\":\"w\"}" });
+        await db.Ctx.SaveChangesAsync();
+
+        var again = (await svc.CreateRepertoireAsync(1, "Huber, Franz", Mine("b"), NoGames, default, replace: true))!;
+        Assert.Equal(created.Id, again.Id);
+        Assert.Equal("b", Color(again.Id));
+        var prefs = db.Ctx.RepertoireTrainingPrefs.AsNoTracking().ToDictionary(p => p.UserId, p => p.ChapterColorsJson);
+        Assert.Equal("{\"Damengambit\":\"auto\",\"Alt\":\"auto\",\"Frei\":\"auto\"}", prefs[1]);
+        Assert.Equal("{\"Damengambit\":\"w\"}", prefs[2]);
     }
 
     [Fact]
@@ -791,5 +835,29 @@ public class OpponentTrainingLinesTests
         Assert.Equal('b', both.For(7, single: false)["A"]);
         Assert.Equal('w', both.For(9, single: true)["A"]);
         Assert.Empty(both.For(9, single: false));
+    }
+
+    /// <summary>Scheitert das Speichern der neuen Linien, bleibt beim Ersetzen das alte Repertoire ganz — und beim Anlegen kein leeres zurück.</summary>
+    [Fact]
+    public async Task CreateRepertoire_WhenTheUploadFails_KeepsTheOldOne_AndLeavesNoEmptyOne()
+    {
+        var fail = true;
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => fail && e is RepertoireFile { FileName: "prep-training.pgn" })).Options;
+        using var db = new Db(options);
+        var source = await db.RepertoireAsync(1, "Quelle", Section("Sizilianisch", "1. e4 c5 2. Nf3 d6"));
+
+        await Assert.ThrowsAnyAsync<Exception>(() => db.Service().CreateRepertoireAsync(1, "Huber, Franz", Q(source), NoGames, default));
+        db.Ctx.ChangeTracker.Clear();
+        Assert.Equal([source], await db.Ctx.Repertoires.Select(r => r.Id).ToListAsync());
+
+        fail = false;
+        var created = (await db.Service().CreateRepertoireAsync(1, "Huber, Franz", Q(source), NoGames, default))!;
+        var old = await db.Ctx.RepertoireFiles.AsNoTracking().SingleAsync(f => f.RepertoireId == created.Id);
+        db.Ctx.ChangeTracker.Clear();
+        fail = true;
+        await Assert.ThrowsAnyAsync<Exception>(() => db.Service().CreateRepertoireAsync(1, "Huber, Franz", Q(source), NoGames, default, replace: true));
+        db.Ctx.ChangeTracker.Clear();
+        Assert.Equal(old.Id, (await db.Ctx.RepertoireFiles.AsNoTracking().SingleAsync(f => f.RepertoireId == created.Id)).Id);
     }
 }

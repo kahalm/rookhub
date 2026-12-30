@@ -1,6 +1,8 @@
+using System.Net;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using RookHub.Api.Data;
+using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Tournaments;
 
@@ -384,8 +386,8 @@ public static class ExternalDirectorySource
     /// <item><b>Nur Eintraege, deren EINZIGER Herkunftsvermerk diese Quelle ist.</b> Steht ein
     /// Turnier auf zwei Kalendern, ist sein Fehlen auf einem keine Absage.</item>
     /// <item><b>Bremse gegen halbe Laeufe.</b> Bringt ein Lauf nicht mindestens
-    /// <see cref="MinSeenPercent"/> Prozent der eigenen Kandidaten wieder, wird gar nichts
-    /// geprueft. Genau dafuer gibt es bei der Turniersuche die MaxRows-Bremse: eine systematische
+    /// <see cref="MinSeenPercent"/> Prozent der eigenen Kandidaten wieder, zieht er nichts zurueck; ab
+    /// <see cref="MinSeenPercentSlow"/> Prozent zaehlt er aber mit (<see cref="MissesUntilRetiredSlow"/>). Genau dafuer gibt es bei der Turniersuche die MaxRows-Bremse: eine systematische
     /// Luecke (eine von 25 Regionen faellt aus, eine von 12 Monatsseiten) faengt die Karenz von
     /// zwei Laeufen NICHT ab, sie wiederholt sich jede Nacht.</item>
     /// <item><b>Nur bis zum HORIZONT des Laufs.</b> Weiter als der spaeteste wiedergesehene Termin
@@ -418,6 +420,38 @@ public static class ExternalDirectorySource
     /// nicht Laeufe. Siehe <see cref="TournamentDirectoryEntry.LastMissAt"/>.</para>
     /// </summary>
     public static readonly TimeSpan MissCooldown = TimeSpan.FromHours(20);
+
+    /// <summary>
+    /// Bringt ein Lauf nur <see cref="MinSeenPercentSlow"/> bis <see cref="MinSeenPercent"/> Prozent wieder,
+    /// wird GEZAEHLT, aber erst nach so vielen Naechten in Folge zurueckgezogen.
+    ///
+    /// <para>Die Bremse allein war eine Falle: verliert eine kleine Quelle auf einmal mehr als jeden zehnten
+    /// Eintrag (23 von 30 wiedergesehen, 76 %), bleiben die sieben Verschwundenen im Nenner, der Anteil
+    /// erholt sich nie, und die Quelle zieht nie wieder etwas zurueck. Eine Region, die zwei Wochen lang
+    /// jede Nacht fehlt, ist dagegen kein Aussetzer mehr — und kommt sie wieder, leben die Eintraege auf.</para>
+    /// </summary>
+    public const int MissesUntilRetiredSlow = 14;
+
+    /// <summary>Unter diesem Anteil sagt ein Lauf gar nichts, auch nicht auf Dauer (Prozent).</summary>
+    public const int MinSeenPercentSlow = 50;
+
+    /// <summary>
+    /// Bricht einen Lauf ab, der KEINE einzige Zeile brachte, obwohl die Quelle bei uns kuenftige Turniere fuehrt.
+    /// Zurueckgezogen wurde bei einem leeren Lauf nie etwas — aber er galt als gelungen: der niederlaendische
+    /// Kalender zog im Dezember 2026 um, die alte Adresse antwortete weiter mit einer leeren Liste, und
+    /// niemand merkte es. Eine Quelle ohne kuenftige Eintraege darf leer sein.
+    /// </summary>
+    /// <exception cref="CrawlerRequestException">Die Quelle ist verdaechtig leer.</exception>
+    public static async Task EnsureNotSilentlyEmptyAsync(AppDbContext db, DirectorySourceKind kind, CancellationToken ct)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var known = await db.TournamentDirectoryEntries.CountAsync(
+            e => e.RemovedAt == null && e.StartDate > today && e.Sources.Any(s => s.Kind == kind), ct);
+        if (known > 0)
+            throw new CrawlerRequestException(HttpStatusCode.BadGateway,
+                $"Quelle {kind} lieferte keine einzige Zeile, fuehrt hier aber {known} kuenftige Turniere — "
+                + "umgezogen, umgebaut oder gesperrt? Es wurde nichts zurueckgezogen.");
+    }
 
     /// <param name="log">
     /// Fuer den Fall, dass die Bremse anspricht. Ohne diesen Eintrag ist eine Quelle, die
@@ -464,7 +498,8 @@ public static class ExternalDirectorySource
         var relevant = candidates.Where(c => (c.EndDate ?? c.StartDate) <= horizon).ToList();
 
         // Die Bremse gegen halbe Laeufe — jetzt am Anteil der wiedergesehenen KANDIDATEN gemessen.
-        if (seen.Count * 100 < relevant.Count * MinSeenPercent)
+        var incomplete = seen.Count * 100 < relevant.Count * MinSeenPercent;
+        if (seen.Count * 100 < relevant.Count * MinSeenPercentSlow)
         {
             log?.LogWarning(
                 "Verschwunden-Erkennung {Kind} uebersprungen: nur {Seen} von {Relevant} eigenen "
@@ -474,6 +509,7 @@ public static class ExternalDirectorySource
                 MinSeenPercent);
             return 0;
         }
+        var missesNeeded = incomplete ? MissesUntilRetiredSlow : MissesUntilRetired;
 
         var retired = 0;
         foreach (var entry in relevant)
@@ -496,10 +532,18 @@ public static class ExternalDirectorySource
             entry.MissedSweeps++;
             entry.LastMissAt = now;
             entry.UpdatedAt = now;
-            if (entry.MissedSweeps < MissesUntilRetired) continue;
+            if (entry.MissedSweeps < missesNeeded) continue;
             entry.RemovedAt = now;
             retired++;
         }
+
+        if (incomplete)
+            log?.LogWarning(
+                "Verschwunden-Erkennung {Kind}: nur {Seen} von {Relevant} eigenen Eintraegen wiedergesehen "
+                + "({Percent} %, verlangt sind {Required} %). Zurueckgezogen wird erst nach {Nights} Naechten in "
+                + "Folge; am laengsten fehlt ein Eintrag seit {Longest}, heute zurueckgezogen: {Retired}",
+                kind, seen.Count, relevant.Count, seen.Count * 100 / relevant.Count, MinSeenPercent,
+                MissesUntilRetiredSlow, relevant.Max(e => e.MissedSweeps), retired);
 
         if (db.ChangeTracker.HasChanges()) await db.SaveChangesAsync(ct);
         return retired;
@@ -548,7 +592,7 @@ public static class ExternalDirectorySource
         if (existing is not null)
         {
             existing.LastSeenAt = now;
-            if (url is { Length: > 0 } && existing.Url is null) existing.Url = Truncate(url, 500);
+            RefreshUrl(existing, url);
             return;
         }
 
@@ -571,7 +615,7 @@ public static class ExternalDirectorySource
         if (elsewhere is not null)
         {
             elsewhere.LastSeenAt = now;
-            if (url is { Length: > 0 } && elsewhere.Url is null) elsewhere.Url = Truncate(url, 500);
+            RefreshUrl(elsewhere, url);
             entry.Sources.Add(elsewhere);
             return;
         }
@@ -584,6 +628,18 @@ public static class ExternalDirectorySource
             FirstSeenAt = now,
             LastSeenAt = now,
         });
+    }
+
+    /// <summary>
+    /// Die Adresse nachtragen, wenn keine da ist — und die toten Seiten des umgezogenen niederlaendischen
+    /// Kalenders ersetzen (schaakbond.nl/event/… antwortet seit Dezember 2026 mit 404). Sonst bleibt die
+    /// vorhandene: Quellen legen dort eigene Detailadressen ab.
+    /// </summary>
+    private static void RefreshUrl(TournamentDirectorySource note, string? url)
+    {
+        if (url is not { Length: > 0 }) return;
+        if (note.Url is null || note.Url.StartsWith("https://schaakbond.nl/event/", StringComparison.OrdinalIgnoreCase))
+            note.Url = Truncate(url, 500);
     }
 
     /// <summary>

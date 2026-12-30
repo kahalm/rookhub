@@ -307,7 +307,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
                 }
               </div>
               <!-- Am Handy fehlt die Spaltenüberschrift — dort steht die Zahl mit „Züge" dahinter. -->
-              <div class="moves mid"><span class="moves-num">{{ g.moveCount }}</span><span class="moves-label">{{ 'games.movesCount' | translate:{ count: g.moveCount } }}</span></div>
+              <div class="moves mid"><span class="moves-num">{{ g.moveCount }}</span><span class="moves-label">{{ (g.moveCount === 1 ? 'games.movesCountOne' : 'games.movesCount') | translate:{ count: g.moveCount } }}</span></div>
               <div class="date">{{ (g.playedAt || g.createdAt) | date:'mediumDate' }}</div>
               <div class="actions">
                 <!-- Zusammenfassung (0.954.0): fertig = Link dorthin, angefordert/beim Schreiben = Sanduhr (kein Knopf). Eigene

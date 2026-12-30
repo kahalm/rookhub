@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Chess;
@@ -40,6 +41,7 @@ public sealed class RoomTree
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,   // nur Ablage: Umlaute bleiben zwei Bytes statt sechs
     };
 
     public RoomNode Root { get; } = new();
@@ -57,16 +59,19 @@ public sealed class RoomTree
     /// <summary>
     /// Baum aus der flachen Form. Mit <paramref name="startFen"/> wird jeder Zug geprüft (Eingang von außen): ein Zug, der
     /// in seiner Stellung nicht geht, fällt samt Teilbaum weg, ebenso doppelte Züge unter demselben Elternknoten und alles
-    /// über <see cref="MaxNodes"/>/<see cref="MaxPly"/>. Ohne FEN (gespeicherter Stand) wird nur die Form geprüft.
+    /// über <see cref="MaxNodes"/>/<see cref="MaxPly"/>. Angesehen werden höchstens die ersten <see cref="MaxNodes"/> Einträge
+    /// (jede Prüfung baut eine Stellung auf); was dahinter steht, fiele ohnehin über den Deckel. Ohne FEN (gespeicherter Stand)
+    /// wird nur die Form geprüft.
     /// </summary>
-    public static RoomTree FromDto(AnalysisTreeDto? dto, string? startFen, Dictionary<string, string>? fens = null)
+    public static RoomTree FromDto(AnalysisTreeDto? dto, string? startFen, CancellationToken ct = default)
     {
         var tree = new RoomTree();
         tree.Root.S = dto?.S == true ? true : null;
         tree.Root.C = dto?.C;   // Kommentar der Ausgangsstellung (1.085.0) — beim Anlegen wird er Raumkommentar
         var nodes = new List<(RoomNode Node, string? Fen, int Ply)?>();
-        foreach (var d in dto?.N ?? [])
+        foreach (var d in (dto?.N ?? []).Take(MaxNodes))
         {
+            ct.ThrowIfCancellationRequested();
             (RoomNode Node, string? Fen, int Ply)? entry = null;
             var parent = d.P == -1 ? (tree.Root, startFen, 0) : d.P >= 0 && d.P < nodes.Count ? nodes[d.P] : null;
             if (parent is { } p && tree.Count < MaxNodes && p.Item3 < MaxPly && RoomChess.IsUciShape(d.U))
@@ -89,7 +94,6 @@ public sealed class RoomTree
                     p.Item1.Children.Add(node);
                     tree.Count++;
                     entry = (node, fen, p.Item3 + 1);
-                    if (fens is not null && fen is not null) fens[Key(PathOf(node))] = fen;
                 }
             }
             nodes.Add(entry);
@@ -250,23 +254,37 @@ public static partial class RoomChess
         catch { return null; }
     }
 
-    /// <summary>Stellung am Ende eines Wegs — aus dem Zwischenspeicher bzw. ab dem nächsten bekannten Vorgänger nachgespielt.
-    /// <c>null</c>, wenn ein Zug des Wegs nicht geht.</summary>
-    public static string? FenAt(string startFen, IReadOnlyList<string> path, Dictionary<string, string> cache)
+    /// <summary>
+    /// Stellung am Ende eines Wegs, den es im Baum schon gibt: jeder Zug darin wurde beim Aufnehmen geprüft
+    /// (<see cref="RoomTree.FromDto"/>, <c>addMove</c>), hier werden nur noch die Figuren versetzt. Alle legalen Züge je
+    /// Stellung zu erzeugen (<see cref="Play"/>) kostet bei einer langen Linie das Mehrhundertfache. <c>null</c>, wenn ein Zug
+    /// auf einem leeren Feld beginnt. Das Ergebnis ist Zeichen für Zeichen die FEN von <see cref="Play"/>.
+    /// </summary>
+    public static string? FenAt(string startFen, IReadOnlyList<string> path)
     {
-        var known = 0;
-        var fen = startFen;
-        for (var i = path.Count; i > 0; i--)
+        if (path.Count == 0) return startFen;
+        var fields = startFen.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        if (fields.Length < 6 || !int.TryParse(fields[4], out var quiet) || !int.TryParse(fields[5], out var moveNo)) return null;
+        var castling = fields[2];
+        var board = TacticsBoard.TryParse(startFen);
+        foreach (var uci in path)
         {
-            if (cache.TryGetValue(RoomTree.Key(path.Take(i)), out var f)) { known = i; fen = f; break; }
+            if (board is null || !IsUciShape(uci) || board.At(TacticsBoard.SquareIndex(uci[..2])!.Value) is not { } piece) return null;
+            var captures = board.At(TacticsBoard.SquareIndex(uci[2..4])!.Value) is not null;
+            quiet = captures || piece is 'P' or 'p' ? 0 : quiet + 1;
+            if (!board.WhiteToMove) moveNo++;
+            // Königs- oder Turmfeld verlassen oder darauf geschlagen: das Rochaderecht ist weg.
+            castling = Without(Without(castling, uci[..2]), uci[2..4]);
+            board = board.Apply(uci);
         }
-        for (var i = known; i < path.Count; i++)
-        {
-            var played = Play(fen, path[i]);
-            if (played is null) return null;
-            fen = played.Value.Fen;
-            if (cache.Count < 20_000) cache[RoomTree.Key(path.Take(i + 1))] = fen;
-        }
-        return fen;
+        if (board is null) return null;
+        var end = board.ToFen().Split(' ');
+        return $"{end[0]} {end[1]} {(castling.Length == 0 ? "-" : castling)} {end[3]} {quiet} {moveNo}";
+    }
+
+    private static string Without(string castling, string square)
+    {
+        var lost = square switch { "e1" => "KQ", "h1" => "K", "a1" => "Q", "e8" => "kq", "h8" => "k", "a8" => "q", _ => "" };
+        return lost.Length == 0 ? castling : string.Concat(castling.Where(c => !lost.Contains(c)));
     }
 }

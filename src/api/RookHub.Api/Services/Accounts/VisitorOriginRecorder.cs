@@ -17,7 +17,7 @@ public sealed record VisitorDayDelta(DateOnly Day, string VisitorHash, string Su
 /// <para><b>Nicht gezählt</b> werden: Anfragen ohne Besucher-Kennung, System-/Maschinen-Anfragen
 /// (<see cref="SystemCallClassifier"/>: Health, Heartbeats, Zähler-Polls, Engine-Provider), erkennbare Bots und
 /// Anfragen ohne User-Agent (<see cref="DeviceClassifier"/>), private/interne Adressen
-/// (<see cref="IpCountryService.IsPublic"/>), Google-Server (Linkvorschau/Vorabladen, <see cref="VisitorNetworkClassifier"/>),
+/// (<see cref="IpCountryService.IsPublic"/>), Google-Server (Linkvorschau/Vorabladen) und Cloud-Rechenzentren (Bots; <see cref="VisitorNetworkClassifier"/>),
 /// alles außerhalb von <c>/api</c> und abgelehnte Anfragen (Status ≥ 400). Bekannte VPN-Netze zählen mit dem Land
 /// <see cref="VisitorNetworkClassifier.VpnCountry"/> („VPN“) statt dem Land des Servers.</para>
 ///
@@ -114,7 +114,7 @@ public sealed class VisitorOriginRecorder
         if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
         if (!IpCountryService.IsPublic(ip)) return false;
         var network = _networkOf(ip);
-        if (network == VisitorNetwork.Google) return false;
+        if (network is VisitorNetwork.Google or VisitorNetwork.Cloud) return false;
 
         var day = DateOnly.FromDateTime(_utcNow());
         var hash = Pseudonym(visitorId);

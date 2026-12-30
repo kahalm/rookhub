@@ -32,6 +32,12 @@ public sealed class ExternalCourseUploadStore
         public long Chars;
         public DateTime Touched;
         public bool Completing;
+        /// <summary>Ein Import scheiterte an der Technik; die Teile warten auf einen neuen Anlauf.</summary>
+        public bool Failed;
+        /// <summary>Ergebnis des laufenden Imports für wiederholte Teile.</summary>
+        public TaskCompletionSource<ExternalCourseImportResultDto> Outcome = NewOutcome();
+
+        public static TaskCompletionSource<ExternalCourseImportResultDto> NewOutcome() => new(TaskCreationOptions.RunContinuationsAsynchronously);
     }
 
     private sealed record Done(ExternalCourseImportResultDto Result, DateTime At);
@@ -48,9 +54,10 @@ public sealed class ExternalCourseUploadStore
     private static string Key(int userId, string source, string courseId, string uploadId) => $"{userId}|{source}|{courseId}|{uploadId}";
 
     /// <summary>Ergebnis eines Teils: entweder noch offen (<see cref="Received"/> von <see cref="Parts"/>) oder vollständig
-    /// (<see cref="Pgn"/> gesetzt — der Aufrufer importiert und meldet mit <see cref="Complete"/> bzw. <see cref="Abort"/>),
-    /// oder schon erledigt (<see cref="Finished"/>).</summary>
-    public sealed record AddResult(int Received, int Parts, string? Pgn, ExternalCourseImportResultDto? Finished);
+    /// (<see cref="Pgn"/> gesetzt — der Aufrufer importiert und meldet mit <see cref="Complete"/>, <see cref="Abort"/> oder <see cref="Release"/>),
+    /// oder schon erledigt (<see cref="Finished"/>), oder der Import läuft gerade (<see cref="Running"/> — sein Ergebnis).</summary>
+    public sealed record AddResult(int Received, int Parts, string? Pgn, ExternalCourseImportResultDto? Finished,
+        Task<ExternalCourseImportResultDto>? Running = null);
 
     public AddResult Add(int userId, string source, string courseId, string uploadId, int part, int parts, string text)
     {
@@ -67,7 +74,14 @@ public sealed class ExternalCourseUploadStore
             if (!_open.TryGetValue(key, out var up))
             {
                 var prefix = $"{userId}|";
-                if (_open.Keys.Count(k => k.StartsWith(prefix, StringComparison.Ordinal)) >= MaxOpenPerUser)
+                var mine = _open.Where(o => o.Key.StartsWith(prefix, StringComparison.Ordinal)).ToList();
+                // Ein gescheiterter Upload hält keinen Platz frei.
+                if (mine.Count >= MaxOpenPerUser && mine.FirstOrDefault(o => o.Value.Failed) is { Value: not null } stale)
+                {
+                    Drop(stale.Key, stale.Value);
+                    mine.Remove(stale);
+                }
+                if (mine.Count >= MaxOpenPerUser)
                     throw new DomainValidationException("Too many unfinished course uploads — wait a moment and try again.")
                         { Code = ApiErrorCodes.CourseUploadBusy };
                 up = new Upload { Parts = new string[parts] };
@@ -76,7 +90,7 @@ public sealed class ExternalCourseUploadStore
             if (up.Parts.Length != parts)
                 throw new DomainValidationException("parts differs from the first part of this upload.");
             if (up.Completing)
-                return new AddResult(parts, parts, null, null);
+                return new AddResult(parts, parts, null, null, up.Outcome.Task);
             var old = up.Parts[part]?.Length ?? 0;
             var delta = (long)text.Length - old;
             if (up.Chars + delta > MaxTotalChars)
@@ -95,6 +109,7 @@ public sealed class ExternalCourseUploadStore
             var received = up.Parts.Count(p => p is not null);
             if (received < parts) return new AddResult(received, parts, null, null);
             up.Completing = true;
+            up.Failed = false;
             return new AddResult(parts, parts, string.Concat(up.Parts), null);
         }
     }
@@ -105,19 +120,47 @@ public sealed class ExternalCourseUploadStore
         var key = Key(userId, source, courseId, uploadId);
         lock (_lock)
         {
-            if (_open.TryGetValue(key, out var up)) Drop(key, up);
+            if (_open.TryGetValue(key, out var up))
+            {
+                Drop(key, up);
+                up.Outcome.TrySetResult(result);
+            }
             _done[key] = new Done(result, _now());
         }
     }
 
-    /// <summary>Import gescheitert: Upload verwerfen (der nächste Versuch fängt mit neuer uploadId an).</summary>
-    public void Abort(int userId, string source, string courseId, string uploadId)
+    /// <summary>Der Kurs selbst ist unbrauchbar: Upload verwerfen (der nächste Versuch fängt mit neuer uploadId an).</summary>
+    public void Abort(int userId, string source, string courseId, string uploadId, Exception error)
     {
         var key = Key(userId, source, courseId, uploadId);
         lock (_lock)
         {
-            if (_open.TryGetValue(key, out var up)) Drop(key, up);
+            if (!_open.TryGetValue(key, out var up)) return;
+            Drop(key, up);
+            Fail(up.Outcome, error);
         }
+    }
+
+    /// <summary>Der Import scheiterte an der Technik: die Teile bleiben, ein wiederholter Teil startet ihn neu.</summary>
+    public void Release(int userId, string source, string courseId, string uploadId, Exception error)
+    {
+        var key = Key(userId, source, courseId, uploadId);
+        lock (_lock)
+        {
+            if (!_open.TryGetValue(key, out var up)) return;
+            var outcome = up.Outcome;
+            up.Outcome = Upload.NewOutcome();
+            up.Completing = false;
+            up.Failed = true;
+            up.Touched = _now();
+            Fail(outcome, error);
+        }
+    }
+
+    private static void Fail(TaskCompletionSource<ExternalCourseImportResultDto> outcome, Exception error)
+    {
+        outcome.TrySetException(error);
+        _ = outcome.Task.Exception;   // gelesen: ohne Wartende ist es kein unbeobachteter Fehler
     }
 
     internal long BufferedChars { get { lock (_lock) return _buffered; } }

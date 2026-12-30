@@ -87,7 +87,8 @@ public sealed class LeagueFixtureGames(AppDbContext db, ILogger<LeagueFixtureGam
             .Where(c => c.ClubId == club.Id && (c.Year == year && year != null
                 || c.LeagueGameId != null && gameIds.Contains(c.LeagueGameId.Value)
                 || c.LeagueTnr == tnr && c.LeagueRound == round))
-            .OrderByDescending(c => c.Id).ToListAsync(ct);
+            // Mehrere Fassungen an einem Brett (mögliche Dublette): die mit Konto gespeicherte vor der über einen Teilen-Link, sonst die jüngste.
+            .OrderBy(c => c.UploadShareHash != null && c.UploadedByUserId == null).ThenByDescending(c => c.Id).ToListAsync(ct);
         var resolved = await LeagueGameLinks.ResolveAsync(db, pool, ct, log);
         var linked = pool.Where(c => resolved.TryGetValue(c.Id, out var lg) && gameIds.Contains(lg.Id))
             .GroupBy(c => resolved[c.Id].Id).ToDictionary(x => x.Key, x => x.First());

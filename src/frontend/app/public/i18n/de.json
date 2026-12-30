@@ -63,6 +63,12 @@
     "opponentPrepTies": "Gegen diesen Gegner: nur die Kapitel deiner Farbe gegen ihn. Bei gleichem Trainingsstand kommt zuerst, was er am wahrscheinlichsten spielt.",
     "opponentPrep": "Gegen diesen Gegner: nur die Kapitel deiner Farbe gegen ihn.",
     "opponentDueDone": "Alle {{n}} fälligen und neuen Linien gegen diesen Gegner durch.",
+    "positionLines": "Linien mit dieser Stellung · {{n}}",
+    "positionClear": "Stellungsfilter aufheben",
+    "positionDueOnly": "nur fällige",
+    "positionNone": "Keine Linie zum Üben enthält diese Stellung.",
+    "positionNext": "Weiter mit „{{name}}“",
+    "positionBackToTree": "Zurück zum Gesamtbaum",
     "practiceAll": "Alle Linien üben",
     "freqLineTip": "Wie oft du diese Linie in echten Partien erreichst (Lichess-Explorer, Auswahl wie im Lochfinder)",
     "whiteToMoveLearn": "Weiß am Zug — das ist dein Repertoirezug.",
@@ -76,6 +82,7 @@
     "hintPlay": "Zug ausspielen",
     "hintTip": "Tipp (Taste H): zuerst die Figur, dann der Pfeil, dann der Zug. Ein Tipp ist kein Fehler, aber die Linie steigt keine Stufe auf.",
     "hintsCount": "{{n}} Tipps benutzt",
+    "hintsCountOne": "1 Tipp benutzt",
     "skipLine": "Linie überspringen",
     "skipLineTip": "Linie überspringen (Taste S): ohne Bewertung zur nächsten Linie — ein schon gemachter Fehler zählt trotzdem.",
     "pauseLine": "Linie pausieren",
@@ -85,8 +92,6 @@
     "linePaused": "Linie pausiert — in der Linienliste wieder fortsetzen",
     "pausedNote": "Diese Linie ist pausiert — sie erscheint nur, weil du sie ausgewählt hast.",
     "reviewNav": "Durch die Linie klicken",
-    "reviewStart": "Zum Anfang",
-    "reviewEnd": "Zur Schlussstellung",
     "reviewEngine": "Engine",
     "reviewEngineTip": "Engine an/aus (wie im Analysebrett) — merkt sich dieses Gerät",
     "reviewEngineOffline": "Offline keine Engine — Durchklicken geht trotzdem",
@@ -112,17 +117,25 @@
     }
   },
   "apiErrors": {
+    "write_target_prep": "Vorbereitungen auf Gegner können kein Schreibziel sein.",
+    "repertoire_color": "Dieses Repertoire ist auf die andere Farbe festgelegt und kann hier nicht Schreibziel sein.",
+    "not_write_target": "Dieses Repertoire ist nicht (mehr) das Schreibziel für diese Farbe. Bitte das Ziel neu wählen.",
+    "invalid_moves": "Diese Zugfolge lässt sich nicht speichern (ungültig oder länger als 200 Halbzüge).",
+    "not_own_line": "Dieser Zug lässt sich nicht entfernen: In deiner eigenen Datei beginnt keine Linie mit dieser Zugfolge. Er stammt aus einer hochgeladenen Datei oder wurde über eine andere Zugfolge gespeichert.",
+    "changed_since": "Das Repertoire wurde inzwischen geändert. Rückgängig ist nicht mehr möglich.",
+    "own_edits_locked": "Eigene Änderungen an diesem Repertoire sind gesperrt.",
     "rate_limited": "Zu viele Anfragen. Bitte kurz warten und erneut versuchen.",
     "login_invalid": "Benutzername oder Passwort ist falsch.",
     "login_throttled": "Zu viele Anmeldeversuche für dieses Konto. Bitte ein paar Sekunden warten und erneut versuchen.",
     "account_locked": "Dieses Konto wurde von einem Administrator gesperrt.",
-    "user_not_found": "Benutzer nicht gefunden.",
+    "user_not_found": "Nutzer nicht gefunden.",
     "friend_request_self": "Du kannst dir nicht selbst eine Freundschaftsanfrage schicken.",
     "friendship_exists": "Ihr seid bereits befreundet, oder eine Anfrage ist schon offen.",
     "token_limit_reached": "Du hast die Höchstzahl an API-Tokens erreicht. Widerrufe einen, den du nicht mehr brauchst.",
     "admin_self_delete": "Du kannst dein eigenes Konto hier nicht löschen.",
+    "house_account_delete": "Dieses Konto ist als Haus-Konto eingetragen, ihm gehören die Hintergrundanalysen. Löschen geht erst, wenn in der Konfiguration ein anderes Konto steht.",
     "admin_self_change": "Du kannst deinen eigenen Admin-Status nicht ändern.",
-    "user_delete_references": "Der Benutzer konnte nicht gelöscht werden: es bestehen noch abhängige Verweise.",
+    "user_delete_references": "Der Nutzer konnte nicht gelöscht werden: es bestehen noch abhängige Verweise.",
     "role_key_taken": "Eine Rolle mit diesem Key existiert bereits.",
     "role_system_protected": "System-Rollen können nicht gelöscht werden.",
     "permission_not_held": "Du kannst nur Rechte vergeben, die du selbst hast.",
@@ -132,9 +145,10 @@
     "book_alias_reserved": "Dieser Alias ist reserviert.",
     "book_alias_taken": "Dieser Alias ist bereits vergeben.",
     "course_pgn_is_repertoire": "Diese Datei ist ein Eröffnungsrepertoire (Partien ab der Grundstellung), kein Kurs mit Aufgaben. Lade sie unter „Repertoires“ hoch.",
-    "course_no_lines": "In dieser PGN steckt keine spielbare Kurs-Linie. Ein Kurs braucht Aufgaben im Chessable-Stil (Stellung + Lösung).",
+    "course_no_lines": "In diesem PGN steckt keine spielbare Kurs-Linie. Ein Kurs braucht Aufgaben im Chessable-Stil (Stellung + Lösung).",
     "course_too_large": "Der Kurs ist zu groß. Bitte RepCheck auf 1.84.0 oder neuer aktualisieren — es schickt große Kurse in Teilen.",
     "course_upload_busy": "Gerade laufen zu viele Kurs-Uploads — bitte in ein paar Minuten erneut versuchen.",
+    "pgn_conversion_busy": "Gerade werden andere große PGN-Dateien umgewandelt — bitte gleich noch einmal versuchen.",
     "woodpecker_active_exists": "Du hast schon ein Woodpecker-Training. Archiviere es, um ein neues zu beginnen.",
     "woodpecker_archived": "Dieses Training ist archiviert und kann nur noch angesehen werden.",
     "ebooks_not_configured": "Die E-Book-Bibliothek ist auf diesem Server noch nicht eingerichtet.",
@@ -164,7 +178,11 @@
     "room_not_leader": "Das darf nur die Leitung.",
     "room_illegal_move": "Dieser Zug ist hier nicht erlaubt.",
     "room_node_not_found": "Dieser Zug wurde gerade gelöscht.",
-    "room_too_large": "Der Zugbaum ist voll.",
+    "room_too_large": "Der Raum ist voll — keine weiteren Züge und Kommentare möglich.",
+    "room_daily_limit": "Heute wurden schon zu viele Räume angelegt. Morgen geht es weiter.",
+    "room_daily_growth": "Aus diesem Netz ist in Räumen ohne Konto heute schon sehr viel dazugekommen. Morgen geht es weiter.",
+    "room_storage_full": "Für neue Räume ohne Konto ist gerade kein Platz. Melde dich an oder versuche es morgen wieder.",
+    "room_account_full": "Du hast die Höchstmenge an Räumen erreicht. Lösche unter „Meine Analyseräume“ einen alten.",
     "room_too_many_streams": "Zu viele Verbindungen aus diesem Netz.",
     "room_invalid_fen": "Diese Stellung lässt sich nicht teilen.",
     "room_bad_request": "Ungültige Anfrage.",
@@ -258,7 +276,7 @@
       "admin_message_received": "Das Admin-Team hat dir eine Nachricht geschickt",
       "user_message_received": "{{username}} hat dem Admin-Team eine Nachricht geschickt",
       "tournament_new_round": "Neue Runde in {{tournamentName}} (Runde {{round}})",
-      "new_user_registered": "Neuer Benutzer {{username}} hat sich registriert",
+      "new_user_registered": "Neuer Nutzer {{username}} hat sich registriert",
       "chessable_token_added": "{{username}} hat einen Chessable-Token hinterlegt",
       "chessable_new_course": "Neuer Chessable-Kurs „{{courseName}}“ bei {{username}}",
       "course_shared": "{{username}} hat den Kurs „{{courseName}}“ mit dir geteilt",
@@ -326,20 +344,25 @@
     "requestFailed": "Anfrage fehlgeschlagen.",
     "pending": "Angefragt",
     "open": "Öffnen",
+    "videoMin": "{{m}} min",
+    "videoH": "{{h}} h",
+    "videoHm": "{{h}} h {{m}} min",
+    "videos": "{{count}} Videos",
+    "videosOne": "1 Video",
     "type": {
       "course": "Kurs",
       "repertoire": "Repertoire"
     },
     "admin": {
       "manageTitle": "Freigaben verwalten",
-      "summaryUsers": "{{count}} User",
-      "summaryUsersOne": "1 User",
+      "summaryUsers": "{{count}} Nutzer",
+      "summaryUsersOne": "1 Nutzer",
       "summaryOpen": "{{count}} offen",
       "grantsTitle": "Wer darf meinen Katalog sehen?",
-      "grantsHint": "Ausgewählte User und Gruppenmitglieder sehen die Liste deiner Kurse & Repertoires und können einzelne anfordern.",
-      "grantedUsers": "Freigegebene User",
-      "searchUsers": "User suchen (Name, chess.com, lichess, FIDE …)",
-      "noGrantedUsers": "Noch keine einzelnen User freigegeben.",
+      "grantsHint": "Ausgewählte Nutzer und Gruppenmitglieder sehen die Liste deiner Kurse & Repertoires und können einzelne anfordern.",
+      "grantedUsers": "Freigegebene Nutzer",
+      "searchUsers": "Nutzer suchen (Name, chess.com, lichess, FIDE …)",
+      "noGrantedUsers": "Noch keine einzelnen Nutzer freigegeben.",
       "noResults": "Keine Treffer.",
       "add": "Freigeben",
       "groups": "Gruppen",
@@ -396,6 +419,7 @@
     "groupLibrary": "Analyse & Sammlung",
     "groupCommunity": "Community",
     "guess": "Punktepartie",
+    "endgames": "Endspieltrainer",
     "tournamentCalendar": "Turnierkalender",
     "tournamentHistory": "Meine Turniere",
     "tournamentBookmarks": "Gemerkt",
@@ -407,6 +431,7 @@
     "maxims": "Merksätze",
     "visitors": "RookHub weltweit",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Trainerstunden",
     "analysisRooms": "Meine Analyseräume",
     "myVideos": "Meine Videos"
@@ -477,9 +502,9 @@
       "usernameLabel": "Benutzername oder E-Mail",
       "passwordLabel": "Passwort",
       "fieldRequired": "Bitte ausfüllen",
-      "rememberMe": "Eingeloggt bleiben",
+      "rememberMe": "Angemeldet bleiben",
       "submit": "Anmelden",
-      "submitting": "Anmeldung läuft...",
+      "submitting": "Anmeldung läuft…",
       "registerLink": "Neu hier? Konto anlegen",
       "failed": "Anmeldung fehlgeschlagen",
       "rateLimited": "Zu viele Anmeldeversuche. Bitte warte etwa {{seconds}} Sekunden und versuch es dann noch einmal.",
@@ -621,8 +646,8 @@
     },
     "favorites": {
       "title": "Favoriten",
-      "count": "{{count}} geliebte Puzzles",
-      "countOne": "{{count}} geliebtes Puzzle",
+      "count": "{{count}} Puzzles",
+      "countOne": "{{count}} Puzzle",
       "open": "Favoriten öffnen"
     },
     "weekly": {
@@ -673,6 +698,7 @@
     "rateLimited": "Zu viele Suchen in kurzer Zeit. Bitte kurz warten und erneut versuchen.",
     "timeout": "Die Suche hat zu lange gedauert und wurde abgebrochen. Bitte gleich noch einmal versuchen.",
     "pending": "{{count}} Repertoires werden gerade noch indiziert und sind noch nicht durchsucht — die Liste aktualisiert sich von selbst.",
+    "pendingOne": "1 Repertoire wird gerade noch indiziert und ist noch nicht durchsucht — die Liste aktualisiert sich von selbst.",
     "truncated": "Die Suche hat ihr Zeitlimit erreicht: nicht alle Linien wurden durchsucht, das Ergebnis ist unvollständig.",
     "none": "Diese Stellung kommt in keinem deiner Repertoires vor.",
     "repsCount": "{{count}} Repertoires",
@@ -718,7 +744,7 @@
         "stellungsbild": "Wo die Figuren stehen, zählt am meisten (45 %), das Bauerngerüst 30 %."
       },
       "move": "Zug",
-      "movePlaceholder": "z. B. Nd5",
+      "movePlaceholder": "z. B. Sd5",
       "moveHint": "Optional: ein Zug, den du hier erwägst. Stellungen, in denen dein Repertoire ihn wirklich spielt, stehen weiter oben.",
       "moveIllegal": "In dieser Stellung kein legaler Zug.",
       "repertoires": "Repertoires",
@@ -773,7 +799,7 @@
       "masters": "Lichess-Meister"
     },
     "minElo": "Elo ab",
-    "fromYear": "ab Jahr",
+    "fromYear": "Ab Jahr",
     "any": "alle",
     "hint": {
       "library": "Meister- und Rohbestand der Punktepartie, Stellungen bis zum 30. Halbzug, auch über andere Zugfolgen.",
@@ -786,9 +812,9 @@
     "error": "Die Partien ließen sich nicht laden.",
     "retry": "Erneut versuchen",
     "none": "Keine Partie mit dieser Stellung gefunden.",
-    "count": "{{count}} Partien",
+    "count": "{{count}} Partien",
     "countOne": "{{count}} Partie",
-    "countCapped": "Mehr als {{count}} Partien",
+    "countCapped": "Mehr als {{count}} Partien",
     "more": "Weitere Partien zeigen",
     "request": "Ungerechnete Partien in der Punktepartie anfordern"
   },
@@ -811,17 +837,25 @@
     "games": "{{count}} Partien",
     "gamesOne": "{{count}} Partie",
     "moreGames": "und {{count}} weitere Partien",
+    "moreGamesOne": "und 1 weitere Partie",
     "gameOpensBook": "Seite unbekannt: öffnet das Buch",
     "pending": "{{count}} Buchpartien werden noch eingelesen, die Liste kann unvollständig sein."
   },
   "pgnViewer": {
+    "tabsLabel": "Ansicht unter dem Brett",
+    "tabs": {
+      "comment": "Kommentar",
+      "moves": "Züge",
+      "more": "Extras"
+    },
+    "commentStart": "Blättere durch die Partie: Der Kommentar zum Zug auf dem Brett steht hier.",
+    "commentNone": "Kein Kommentar zu diesem Zug.",
     "gameLabel": "Partie",
     "nav": {
       "first": "Erster Zug",
       "previous": "Vorheriger Zug",
       "next": "Nächster Zug",
-      "last": "Letzter Zug",
-      "flip": "Brett drehen"
+      "last": "Letzter Zug"
     },
     "clockChart": {
       "title": "Zeitverbrauch",
@@ -850,7 +884,7 @@
     "chessResultsId": "ChessResults-ID",
     "chessComUsername": "Chess.com-Benutzername",
     "lichessUsername": "Lichess-Benutzername",
-    "saving": "Wird gespeichert...",
+    "saving": "Wird gespeichert…",
     "saved": "Profil gespeichert",
     "loadFailed": "Dein Profil konnte nicht geladen werden. Die Geräte-Einstellungen unten funktionieren auch ohne Verbindung.",
     "saveFailed": "Profil konnte nicht gespeichert werden",
@@ -863,7 +897,7 @@
       "unlink": "Verknüpfung trennen",
       "unlinked": "Discord-Verknüpfung getrennt",
       "linked": "Discord-Konto verknüpft",
-      "linkConflict": "Dieses Discord-Konto ist bereits mit einem anderen RookHub-Benutzer verknüpft.",
+      "linkConflict": "Dieses Discord-Konto ist bereits mit einem anderen RookHub-Nutzer verknüpft.",
       "linkFailed": "Discord-Konto konnte nicht verknüpft werden",
       "confirmLink": "Discord-Konto „{{discord}}“ mit deinem RookHub-Konto verknüpfen? Bestätige nur, wenn das dein eigenes Discord-Konto ist und du den Link selbst vom RookHub-Bot bekommen hast — der Bot schickt diesem Konto dann deine Trainingsübersicht.",
       "confirmLinkReplace": "Dein RookHub-Konto ist derzeit mit dem Discord-Konto „{{current}}“ verknüpft. Diese Verknüpfung durch das Discord-Konto „{{discord}}“ ersetzen? Bestätige nur, wenn das dein eigenes Discord-Konto ist und du den Link selbst vom RookHub-Bot bekommen hast — der Bot schickt deine Trainingsübersicht dann an das neue Konto.",
@@ -871,47 +905,45 @@
     },
     "tokens": {
       "title": "API-Tokens",
-      "subtitle": "Für die chess.com-Erweiterung oder deinen eigenen Engine-Rechner.",
-      "subtitleHelp": "Jeder Token gilt nur für seinen Bereich: „Extension“ für die Browser-Erweiterung (chess.com, lichess.org, Chessable), „Engine“ für den Engine-Provider auf deinem Rechner.",
+      "subtitle": "Für die RepCheck-Erweiterung (chess.com, lichess.org, Chessable) oder deinen eigenen Engine-Rechner.",
+      "subtitleHelp": "Jeder Token gilt nur für seinen Bereich: „RepCheck“ für die RepCheck-Erweiterung im Browser (chess.com, lichess.org, Chessable), „Engine“ für den Engine-Provider auf deinem Rechner.",
       "empty": "Noch keine Tokens.",
       "create": "Token erstellen",
       "revoke": "Token widerrufen",
       "revokeConfirm": "Token „{{name}}“ widerrufen? Damit kann der Client sich nicht mehr verbinden.",
+      "revokeConfirmEngine": "Token „{{name}}“ widerrufen? Eine Engine, die sich damit angemeldet hat, bekommt ab sofort keine Arbeit mehr; was sie gerade rechnet, wird abgebrochen und an eine andere Engine weitergegeben, falls eine da ist. Ihr Eintrag unter „Externe Engine“ bleibt stehen. Meldet sich der Rechner mit einem neuen Token an, arbeitet sie wieder.",
       "revokeFailed": "Widerrufen fehlgeschlagen",
       "loadFailed": "Tokens konnten nicht geladen werden",
       "createFailed": "Token konnte nicht erstellt werden",
       "never": "—",
       "col": {
-        "name": "Name",
-        "prefix": "Präfix",
         "created": "Erstellt",
         "lastUsed": "Zuletzt benutzt",
-        "expires": "Ablauf",
-        "scope": "Bereich"
+        "expires": "Ablauf"
       },
       "dialog": {
         "title": "Neuer API-Token",
         "name": "Name",
-        "nameHint": "z. B. „Chess.com-Extension (Laptop)“",
+        "nameHint": "z. B. „RepCheck (Laptop)“",
         "needName": "Erst einen Namen eingeben.",
         "expires": "Ablauf",
         "create": "Erstellen",
         "scope": "Bereich",
-        "scopeExtension": "Extension (chess.com, lichess.org, Chessable)",
-        "scopeExtensionShort": "Extension",
+        "scopeExtension": "RepCheck (chess.com, lichess.org, Chessable)",
+        "scopeExtensionShort": "RepCheck",
         "scopeEngine": "Engine (Engine-Provider auf deinem Rechner)",
         "scopeEngineShort": "Engine",
         "scopeDiagrams": "Diagramm-Worker (Buchdiagramme auf einem anderen Rechner erkennen, nur Bibliotheksverwaltung)",
         "scopeDiagramsShort": "Diagramm-Worker",
-        "scopeHint": "Ein Token gilt nur für seinen Bereich: ein Extension-Token kann keine Engines anmelden, ein Engine-Token deine Repertoires nicht lesen."
+        "scopeHint": "Ein Token gilt nur für seinen Bereich: ein RepCheck-Token kann keine Engines anmelden, ein Engine-Token deine Repertoires nicht lesen."
       },
       "show": {
         "title": "Token erstellt",
-        "warning": "Dieser Token wird NUR jetzt einmalig angezeigt. Kopiere ihn in deine Extension — danach ist er nicht mehr abrufbar.",
+        "warning": "Dieser Token wird NUR jetzt einmalig angezeigt. Kopiere ihn in deine RepCheck-Erweiterung bzw. deinen Engine-Provider — danach ist er nicht mehr abrufbar.",
         "copied": "In die Zwischenablage kopiert"
       },
       "scope": {
-        "extension": "Extension",
+        "extension": "RepCheck",
         "engine": "Engine",
         "diagrams": "Diagramm-Worker"
       }
@@ -977,13 +1009,16 @@
       "title": "Offline",
       "hint": "Puzzles auf diesem Gerät speichern, um ohne Internet weiterzuspielen (pro Gerät).",
       "puzzleCount": "Puzzles offline",
-      "endlessRuns": "Endless-Runs offline",
+      "endlessRuns": "Endlos-Läufe offline",
       "cacheSize": "Cache-Größe",
       "books": "{{count}} Bücher",
+      "booksOne": "1 Buch",
       "clear": "Cache leeren",
       "cleared": "Offline-Cache geleert",
       "pending": "{{count}} Lösungen warten auf Synchronisierung — sie werden automatisch hochgeladen, sobald du wieder online bist.",
-      "repertoires": "{{count}} Repertoires"
+      "pendingOne": "1 Lösung wartet auf Synchronisierung — sie wird automatisch hochgeladen, sobald du wieder online bist.",
+      "repertoires": "{{count}} Repertoires",
+      "repertoiresOne": "1 Repertoire"
     },
     "delete": {
       "title": "Konto löschen",
@@ -992,7 +1027,7 @@
       "warn": "Achtung: Das Konto wird sofort und unwiderruflich gelöscht – mit deinen Kursen (auch für alle, mit denen du sie geteilt hast), Repertoires, Partien samt Formular-Fotos, Aufgabenblättern, Teilen-Links und dem KidHub-Fortschritt. Sichere vorher, was du behalten willst (PGN-Download im Kurs, in der Repertoire-Liste und in jeder Partie). Bitte gib zur Bestätigung dein Passwort ein.",
       "password": "Passwort",
       "confirm": "Endgültig löschen",
-      "deleting": "Wird gelöscht...",
+      "deleting": "Wird gelöscht…",
       "done": "Dein Konto wurde gelöscht.",
       "wrongPassword": "Passwort ist falsch.",
       "failed": "Konto konnte nicht gelöscht werden.",
@@ -1005,7 +1040,7 @@
       "new": "Neues Passwort",
       "confirm": "Neues Passwort bestätigen",
       "save": "Passwort ändern",
-      "saving": "Wird gespeichert...",
+      "saving": "Wird gespeichert…",
       "done": "Passwort erfolgreich geändert.",
       "wrongPassword": "Aktuelles Passwort ist falsch.",
       "mismatch": "Passwörter stimmen nicht überein.",
@@ -1054,8 +1089,8 @@
       "removedTitle": "Was entfernt wird",
       "removed1": "Deine Identität und persönlichen Daten (Benutzername, E-Mail, Anzeige-⁠/Klarname, FIDE-⁠/ChessResults-ID, Chess.com-⁠/Lichess-Name, Discord-Verknüpfung) sowie der Login-Zugang.",
       "removedCourses": "Deine eigenen Kurse (importiert oder selbst angelegt) – auch für alle, mit denen du sie geteilt hast: Freigaben, Gruppenzugriffe und der Lernfortschritt anderer in diesen Kursen gehen mit.",
-      "removed2": "Persönliche Inhalte und Verknüpfungen: Repertoires, Turnier-Abos/-Favoriten, Freundschaften und Gruppen-Mitgliedschaften.",
-      "removedGames": "Gespeicherte Partien samt Formular-Fotos und Rekonstruktionen, Partie-Analysen, Punktepartie-Läufe, Analyseaufträge, Kalkulationsbäume und gemerkte Stellungen.",
+      "removed2": "Persönliche Inhalte und Verknüpfungen: Repertoires, Turnier-Abos/-⁠Favoriten, Freundschaften und Gruppen-Mitgliedschaften.",
+      "removedGames": "Gespeicherte Partien samt Formular-Fotos und Rekonstruktionen, Partie-Analysen, Punktepartie-Läufe, Analyse-Aufträge, Kalkulationsbäume und gemerkte Stellungen.",
       "removedShared": "Aufgabenblätter und deine Teilen-Links: Links zu geteilten Partien, Linien, Rekonstruktionen und Aufgabenblättern (auch der QR-Code auf dem Ausdruck) öffnen danach nicht mehr.",
       "removedKids": "Dein KidHub-Fortschritt (Stufen, Sterne, Kurse) – KidHub nutzt dasselbe Konto.",
       "removedConnections": "Verbindungen und Einstellungen: API-Tokens (RepCheck bzw. die Browser-Erweiterung verliert sofort die Verbindung), Chessable-Zugang, Lichess- und eigene Engines, Push-Benachrichtigungen, Nachrichten mit den Admins und Benachrichtigungen.",
@@ -1074,7 +1109,7 @@
     "privacy": {
       "title": "Datenschutzerklärung",
       "link": "Datenschutzerklärung",
-      "updated": "Stand: 16. Dezember 2026",
+      "updated": "Stand: 25. Dezember 2026",
       "tocTitle": "Inhalt",
       "intro": "RookHub ist eine Schach-Trainingsplattform (Puzzles, Endlosmodus, Kurse, Repertoires). Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
       "introLeagueHub": "LeagueHub (Teil von RookHub) erstellt Aufstellungs-Prognosen für Mannschaftskämpfe und führt die Partiedatenbank teilnehmender Vereine. Das Konto ist dasselbe wie bei RookHub. Diese Erklärung informiert über die Verarbeitung personenbezogener Daten gemäß DSGVO.",
@@ -1117,7 +1152,7 @@
       "dataIntro": "Je nach Nutzung verarbeiten wir:",
       "dataAccount": "Kontodaten: Benutzername, E-Mail-Adresse, Passwort (nur als Hash gespeichert).",
       "dataProfile": "Profildaten (freiwillig): Anzeige-⁠/Klarname, FIDE-ID, ChessResults-ID, Chess.com-⁠/Lichess-Benutzername, optionale Discord-Verknüpfung.",
-      "dataUsage": "Nutzungsdaten: gelöste Puzzles, Endless-⁠/Kurs-Fortschritt und -⁠Statistiken, Spiel-Elo, Login-Zeitpunkte.",
+      "dataUsage": "Nutzungsdaten: gelöste Puzzles, Endlos-⁠/Kurs-Fortschritt und -⁠Statistiken, Spiel-Elo, Login-Zeitpunkte.",
       "dataTechnical": "Technische Daten: IP-Adresse, Browser und Gerät, abgerufene Adressen mit Zeitpunkt und eine Besucher-Kennung in den Protokollen des Servers — angemeldet mit deinem Benutzernamen (Einzelheiten unter „Server-Protokolle“).",
       "dataIpCountry": "KidHub (Kinderseite): Ist die Sprache des Browsers keine der Sprachen der Seite, wird aus der IP-Adresse das Land bestimmt, um eine passende zu wählen — lokal auf unserem Server mit der Länderliste von DB-IP (IP Geolocation by DB-IP, CC BY 4.0). Die Adresse wird dafür weder weitergegeben noch gespeichert.",
       "dataScoresheet": "Fotos von Partieformularen, wenn du eine Partie einlesen lässt — mit allem, was darauf steht, etwa den Namen beider Spieler, Turnier, Datum und Unterschriften.",
@@ -1134,7 +1169,7 @@
       "push": "Schaltest du Push-Benachrichtigungen ein, vergibt der Push-Dienst deines Browsers eine Empfangsadresse (bei Chrome Google, bei Edge Microsoft, bei Firefox Mozilla, bei Safari Apple), die wir mit deinem Konto speichern. Jede Benachrichtigung schickt unser Server über diesen Dienst; ihr Inhalt ist verschlüsselt, der Dienst sieht nur Empfangsadresse, Zeitpunkt und Größe. Die Anbieter sitzen teils in den USA (Übermittlung in ein Drittland). Schaltest du Push ab, löschst du dein Konto oder meldet der Dienst die Adresse als ungültig, löschen wir sie.",
       "thirdTitle": "Empfänger / Drittdienste",
       "thirdIntro": "Daten werden nicht verkauft. Je nach Nutzung sind folgende Dienste eingebunden:",
-      "thirdDiscord": "Discord: nur bei freiwilliger Konto-Verknüpfung (Discord-ID/-Name) zur Anzeige im RookHub-Discord-Bot.",
+      "thirdDiscord": "Discord: nur bei freiwilliger Konto-Verknüpfung (Discord-ID/-⁠Name) zur Anzeige im RookHub-Discord-Bot.",
       "thirdChessresults": "chess-results.com: serverseitiger Abruf von Turnierdaten, wenn du eine ChessResults-ID hinterlegst oder Turniere abrufst.",
       "thirdChesstools": "api.chesstools.org: Suchst du einen Spieler in der FIDE-Wertungsliste (etwa im Profil oder für den Turnierverlauf), schickt unser Server den eingegebenen Namen (Nachname, Vorname) an diesen Dienst und bekommt passende Einträge der FIDE-Liste zurück. Deine IP-Adresse und dein Konto werden dabei nicht übertragen.",
       "thirdChesssites": "Chess.com / Lichess: Hinterlegst du im Profil einen dortigen Benutzernamen, ruft unser Server die öffentlichen Partie-Schnittstellen dieser Plattformen automatisch ab — im Hintergrund standardmäßig alle 6 Stunden sowie bei manuellem Synchronisieren in den Trainingszielen. Dabei wird dein dortiger Benutzername an die jeweilige Plattform übertragen; chess.com wird von einem US-Anbieter betrieben (Übermittlung in ein Drittland). Gespeichert werden je Tag nur die Anzahl deiner Partien und die Spielzeit in Blitz, Schnellschach und Klassisch, für die Spielzeit ab 1. Jänner des laufenden Jahres, sowie der Zeitpunkt der zuletzt abgerufenen Partie — keine Partiezüge. Ob die Spielzeit als Trainingszeit zählt, stellst du in den Trainingszielen ein. Entfernst du den Benutzernamen im Profil, unterbleibt der Abruf.",
@@ -1147,7 +1182,7 @@
       "aiScoresheet": "Partieformular einlesen (in RookHub über „Partieformular einlesen“, in LeagueHub bei den Vereinspartien — dort auch ohne Anmeldung über einen Teilen-Link): Das Foto wird zum Lesen an Anthropic PBC in den USA übertragen, dessen KI-Modell Claude die Züge und Kopfdaten abschreibt. Das ist eine Übermittlung in ein Drittland. Gelesen wird über ein Claude-Konto des Betreibers; ob und wie lange Anthropic die Daten speichert und ob es sie zum Verbessern seiner Modelle verwendet, richtet sich nach den Bedingungen und Datenschutz-Einstellungen dieses Kontos. Mit Anthropic besteht kein Vertrag zur Auftragsverarbeitung. Rechtsgrundlage ist für dich die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO), für andere Personen auf dem Formular das berechtigte Interesse, gespielte Partien zu erfassen (Art. 6 Abs. 1 lit. f DSGVO). Bei uns bleibt das Foto in RookHub bei der Partie, bis du sie löschst (ist das Einlesen gescheitert, 30 Tage). In LeagueHub verschwindet es aus der Einlesung, sobald sie übernommen oder verworfen wird; bis dahin sehen auch die Verwalter des Vereins die Einlesung samt Foto. Danach bewahren wir das Foto zusammen mit dem, was die Erkennung gelesen hat, und der übernommenen Partie 365 Tage auf, um das Einlesen zu verbessern (berechtigtes Interesse, Art. 6 Abs. 1 lit. f DSGVO) — sehen können es die Betreiber und, zum Nachkorrigieren der Partie, wer sie hochgeladen hat und die Verwalter des Vereins; danach wird es automatisch gelöscht, mit deinem Konto sofort. Eine liegengelassene Einlesung mit Konto behält das Foto, bis du sie oder dein Konto löschst; eine nie übernommene Einlesung ohne Konto (Teilen-Link) leeren wir nach 14 Tagen. Ohne Foto wird beim Einlesen nichts an Anthropic übertragen.",
       "aiBoardPhoto": "Stellung aus Bild (Analysebrett, nur angemeldet): Du markierst auf deinem Foto die vier Ecken des Bretts; dein Gerät schneidet das Brett samt Rand für die Figuren aus, übermalt alles rundherum grau und sendet nur diesen Ausschnitt. Unser Server gibt ihn an Anthropic PBC in den USA weiter, dessen KI-Modell Claude die Stellung liest (Übermittlung in ein Drittland; dasselbe Claude-Konto und dieselben Bedingungen wie bei den Partieformularen, kein Vertrag zur Auftragsverarbeitung). Teilst du ein Bild aus einer anderen App mit RookHub, liegt zunächst das ganze Bild im Arbeitsspeicher unseres Servers, höchstens 15 Minuten; es wird entfernt, sobald du es als Stellung oder Partieformular öffnest. Als Stellung geht auch dann nur der Ausschnitt an Anthropic. Bei uns liegt der Ausschnitt nur während des Lesens im Arbeitsspeicher und wird nicht gespeichert; wir halten nur fest, dass dein Konto ein Bild lesen ließ, wann und was es gekostet hat (Tagesgrenze und Monatsbudget). Achte bitte darauf, dass im Ausschnitt keine Personen zu sehen sind. Rechtsgrundlage ist die Vertragserfüllung (Art. 6 Abs. 1 lit. b DSGVO).",
       "aiClubGames": "Vereinspartien in LeagueHub: Ein Admin kann für eine Partie der Vereins-Datenbank eine Zusammenfassung anfordern. Sie schreibt Claude (Anthropic PBC, USA); dafür liest es die Partie mit den Namen der Spieler und ihren Elo-Zahlen, die Bewertungen und die Fehler-Vergleiche. Außerdem schreibt Claude für Vereinspartien, die ab dem 6. November 2026 gespielt wurden, die Begründungen der automatischen Fehler-Vergleiche; dafür gehen nur Stellung, Züge und Bewertungen der jeweiligen Stelle an Anthropic, keine Namen. Das ist eine Übermittlung in ein Drittland. Beides läuft über ein Konto des Betreibers bei Anthropic; ob und wie lange Anthropic die Daten speichert und ob es sie zum Verbessern seiner Modelle verwendet, richtet sich nach den Bedingungen und Datenschutz-Einstellungen dieses Kontos. Mit Anthropic besteht kein Vertrag zur Auftragsverarbeitung. Rechtsgrundlage ist das berechtigte Interesse, die Partien des Vereins für das Training auszuwerten (Art. 6 Abs. 1 lit. f DSGVO). Zusammenfassung und Begründungen bleiben bei der Partie und werden mit ihr gelöscht.",
-      "aiLocal": "Abgesehen von den eben genannten Vereinspartien laufen Partie-Nacherzählungen, Erklärungen zu Fehlern und „Roast my game“ nicht über Anthropic, sondern auf einem gesonderten Sprachmodell-Server (NVIDIA DGX Spark) in Österreich, den der Betreiber dieser Website selbst betreibt. Dafür werden die Angaben zur Partie verschlüsselt dorthin übertragen, bei Nacherzählung und Roast auch die Namen der Spieler mit ihren Elo-Zahlen. Die Daten gehen dabei an keinen Dritten. Über denselben Server laufen „Frag die Kommentare“ (der Text deiner Frage) und Kurs-Übersetzungen; Übersetzungen betreffen nur Kurstexte (Kommentare, Linien-Titel, Kapitelnamen), keine Angaben zu deiner Person.",
+      "aiLocal": "Abgesehen von den eben genannten Vereinspartien laufen Partie-Nacherzählungen, Erklärungen zu Fehlern und „Partie roasten“ nicht über Anthropic, sondern auf einem gesonderten Sprachmodell-Server (NVIDIA DGX Spark) in Österreich, den der Betreiber dieser Website selbst betreibt. Dafür werden die Angaben zur Partie verschlüsselt dorthin übertragen, bei Nacherzählung und Roast auch die Namen der Spieler mit ihren Elo-Zahlen. Die Daten gehen dabei an keinen Dritten. Über denselben Server laufen „Frag die Kommentare“ (der Text deiner Frage) und Kurs-Übersetzungen; Übersetzungen betreffen nur Kurstexte (Kommentare, Linien-Titel, Kapitelnamen), keine Angaben zu deiner Person.",
       "botTitle": "Discord-Bot",
       "botIntro": "Nutzt du unseren Discord-Bot, verarbeitet er zusätzlich:",
       "botDmLog": "Direktnachrichten: Was du dem Bot schreibst und was er dir schickt, wird mit Zeitpunkt gespeichert, je Nachricht auf 300 Zeichen gekürzt; persönliche Links zur Konto-Verknüpfung werden dabei unkenntlich gemacht. Einträge, die älter als 30 Tage sind, löscht der Bot beim nächsten Speichern. Einsehen können sie nur Admins und Moderatoren des Bots (zur Fehlersuche).",
@@ -1200,6 +1235,10 @@
           "data": "Formular-Archiv der Liga-Einlesungen",
           "period": "365 Tage"
         },
+        "scoresheetBatch": {
+          "data": "Stapel-Uploads von Formular-Fotos mit Konto",
+          "period": "bis zur Erledigung, dann 90 Tage (365 Tage, wenn die Fotos nicht im Formular-Archiv liegen); nicht abgeschlossene 3 Tage"
+        },
         "sharedLogin": {
           "data": "Gemeinsame Anmeldung für alle RookHub-Seiten",
           "period": "30 Tage"
@@ -1228,6 +1267,10 @@
           "data": "Formular-Fotos über einen Teilen-Link, nie übernommen",
           "period": "14 Tage"
         },
+        "scoresheetBatchAnon": {
+          "data": "Stapel-Uploads von Formular-Fotos über einen Teilen-Link",
+          "period": "14 Tage; nicht abgeschlossene 3 Tage"
+        },
         "ipHash": {
           "data": "Prüfwert der IP-Adresse beim Hochladen von Formularen",
           "period": "2 Tage"
@@ -1251,6 +1294,38 @@
         "visitorCountry": {
           "data": "Tageszähler der Besucher-Herkunft (pseudonyme Kennung, Land, Aufrufe)",
           "period": "400 Tage"
+        },
+        "repcheckUsage": {
+          "data": "RepCheck: Installations-Kennung und erste Verwendung je Funktion",
+          "period": "bis du das Konto löschst; die Kennung danach ohne Kontobezug noch 400 Tage"
+        },
+        "repcheckDays": {
+          "data": "RepCheck: Tage, an denen du es benutzt hast",
+          "period": "400 Tage"
+        },
+        "courseVideos": {
+          "data": "Video-Listen deiner Kurse",
+          "period": "bis du das Konto löschst"
+        },
+        "analysisRooms": {
+          "data": "Analyseräume eines Kontos",
+          "period": "bis der Besitzer den Raum oder sein Konto löscht"
+        },
+        "marksAnon": {
+          "data": "Markierte Stellungen samt Notizen",
+          "period": "90 Tage"
+        },
+        "analysisRoomsAnon": {
+          "data": "Analyseräume samt Gastnamen",
+          "period": "7 Tage ohne Aktivität"
+        },
+        "liveViews": {
+          "data": "Geteilte Live-Ansichten (auch mit Konto)",
+          "period": "30 Tage ohne Aufruf"
+        },
+        "repcheckBye": {
+          "data": "Abschiedsseite von RepCheck und Installations-Kennungen",
+          "period": "400 Tage"
         }
       },
       "rightsTitle": "Deine Rechte",
@@ -1261,7 +1336,10 @@
       "introTurnier": "Die Turnierseite von RookHub zeigt öffentliche Turnierdaten aus chess-results.com und deine gemerkten Turniere. Sie nutzt dasselbe Konto wie RookHub.",
       "dataVisitorCountry": "Besucher-Herkunft: Für die Karte „RookHub weltweit“ bestimmen wir aus der IP-Adresse das Land, lokal auf unserem Server mit der Länderliste von DB-IP (IP Geolocation by DB-IP, CC BY 4.0). Gespeichert wird je Tag nur ein Zähler mit einer pseudonymen Kennung, dem Land und der Zahl der Aufrufe; die IP-Adresse wird nicht gespeichert. Angemeldete Konten sehen daraus nur, wie viele Benutzer aus welchem Land kamen.",
       "kidVisitorCountry": "Wir zählen, aus welchen Ländern die Besucher kommen. Deine Internet-Adresse speichern wir dabei nicht.",
-      "dataRct": "Real Chess Training: Hast du dein RookHub-Konto dort verbunden, meldet uns Real Chess Training (vom selben Betreiber) je Tag, wie viele Sekunden du gerechnet hast, zusammen mit der Nummer deines Kontos. Daraus entsteht deine Trainingszeit. Stellungen, Züge und Bewertungen werden nicht übertragen. Trennst du die Konten, kommt nichts mehr dazu."
+      "dataRct": "Real Chess Training: Hast du dein RookHub-Konto dort verbunden, meldet uns Real Chess Training (vom selben Betreiber) je Tag, wie viele Sekunden du gerechnet hast, zusammen mit der Nummer deines Kontos. Daraus entsteht deine Trainingszeit. Stellungen, Züge und Bewertungen werden nicht übertragen. Trennst du die Konten, kommt nichts mehr dazu.",
+      "dataRepcheck": "RepCheck (Browser-Erweiterung): Ist RepCheck mit deinem Konto oder einem Gastprofil verbunden, speichern wir eine Installations-Kennung mit Browser und Version, die Tage, an denen du RepCheck benutzt, und wann du eine Funktion zum ersten Mal verwendet hast (etwa eine Partie geprüft oder einen Kurs geholt). Administratoren sehen das je Benutzername. Nach dem Deinstallieren öffnet sich eine Abschiedsseite; dabei speichern wir Kennung, Version, Browser und Sprache und, wenn du etwas angibst, Grund und Text. War RepCheck verbunden, lässt sich diese Angabe über die Kennung deinem Konto zuordnen.",
+      "dataAnalysisRooms": "Analyseräume und geteilte Live-Ansichten: Zu einem Analyseraum speichern wir die Stellung, die Züge und den Namen beim letzten Zug, Kommentare mit Name und Zeitpunkt (angemeldet auch mit der Nummer deines Kontos), Zeichnungen und je Teilnehmer mit Schreibrecht eine zufällige Geräte-Kennung mit Prüfwert und Farbe, auch wenn du als Gast dabei bist; gehört der Raum zu einem Konto, auch seinen Titel und seine Mitglieder. Löschst du dein Konto, bleibt, was du in einem fremden Raum geschrieben oder gezeichnet hast, dort stehen, bis es oder der Raum gelöscht wird; dein Name und die Nummer deines Kontos werden dabei aber aus diesem Raum entfernt – an ihrer Stelle steht „Gelöschtes Konto“. Kommentare, die du ohne Anmeldung geschrieben hast, können wir deinem Konto nur zuordnen, wenn du im selben Raum mit demselben Browser und unter demselben Namen auch angemeldet kommentiert hast; sonst bleibt der dort eingegebene Name stehen. Beim letzten Zug zählt nur der Name. Deine eigenen Räume werden mit dem Konto gelöscht. Wer gerade im Raum ist, steht nur im Arbeitsspeicher. Zu einer geteilten Live-Ansicht speichern wir Turnier und Auswahl, mit Konto auch die Nummer deines Kontos.",
+      "dataCourseVideos": "Kursvideos: Überträgt RepCheck die Video-Liste eines Kurses, speichern wir zu deinem Konto Vimeo-Kennungen, Titel und Kapitel. Vimeo-Kennungen, Dauer und Zahl der Meldungen kommen außerdem ohne Bezug zu deinem Konto in eine gemeinsame Liste, die auch nach dem Löschen des Kontos bleibt."
     },
     "impressum": {
       "title": "Impressum",
@@ -1273,14 +1351,14 @@
   },
   "friends": {
     "title": "Freunde",
-    "searchUsers": "Benutzer suchen",
+    "searchUsers": "Nutzer suchen",
     "searchResults": "Suchergebnisse",
     "tabs": {
       "friends": "Freunde",
       "requests": "Anfragen"
     },
     "empty": {
-      "friends": "Noch keine Freunde. Suche nach Benutzern, um Freunde hinzuzufügen!",
+      "friends": "Noch keine Freunde. Suche nach Nutzern, um Freunde hinzuzufügen!",
       "requests": "Keine offenen Anfragen."
     },
     "sentOn": "Gesendet am {{date}}",
@@ -1321,13 +1399,13 @@
       "solve": "Lösen",
       "emptyInbox": "Keine offenen Duelle.",
       "emptySent": "Noch keine Duelle verschickt.",
-      "statusSolved": "gelöst in {{time}}s",
+      "statusSolved": "gelöst in {{time}} s",
       "statusFailed": "gescheitert",
       "statusPending": "offen"
     },
     "revengeNotifications": {
       "title": "Revanche an deinen Puzzles",
-      "solved": "{{name}} hat dein gescheitertes Puzzle (Wertung {{rating}}) gelöst 😈",
+      "solved": "{{name}} hat das Puzzle gelöst, an dem du gescheitert bist (Wertung {{rating}}) 😈",
       "failed": "{{name}} ist an deinem Puzzle (Wertung {{rating}}) ebenfalls gescheitert 😅",
       "openPuzzle": "Puzzle öffnen",
       "empty": "Noch keine Revanche-Versuche an deinen Puzzles."
@@ -1359,9 +1437,27 @@
     }
   },
   "repertoire": {
+    "offline": {
+      "mode": "Offline-Modus",
+      "listMode": "Nur gespeicherte Repertoires, ohne auf den Server zu warten. Ergebnisse werden übertragen, sobald das Netz es zulässt.",
+      "listFallback": "Der Server ist nicht erreichbar. Du siehst deine gespeicherten Repertoires. Ergebnisse werden übertragen, sobald du wieder online bist.",
+      "openCopy": "Im Offline-Modus öffnen",
+      "leave": "Offline-Modus beenden",
+      "copyFrom": "Gespeicherte Kopie vom {{date}}.",
+      "noServer": "Der Server ist nicht erreichbar."
+    },
+    "lock": {
+      "toggle": "Eigene Änderungen sperren",
+      "badge": "Eigene Änderungen gesperrt",
+      "chessableHint": "Chessable-Aktualisierungen kommen weiter an.",
+      "dialogHint": "Kein Hochladen oder Löschen einzelner Dateien, nicht als Schreibziel wählbar.",
+      "filesLocked": "Eigene Änderungen sind gesperrt: Dateien lassen sich weder hochladen noch löschen. Aufheben im ⋮-Menü der Karte in der Repertoire-Übersicht.",
+      "lostTarget": "„{{name}}“ ist gesperrt und deshalb nicht mehr dein Schreibziel."
+    },
     "positionFilter": {
       "hint": "Züge auf dem Brett ausführen, um die Linien nach Stellung zu filtern.",
       "matches": "{{count}} Linien enthalten diese Stellung",
+      "matchesOne": "1 Linie enthält diese Stellung",
       "undo": "Letzten Zug zurücknehmen",
       "reset": "Filter zurücksetzen"
     },
@@ -1382,9 +1478,10 @@
       "deleteFailed": "Repertoire konnte nicht gelöscht werden",
       "convertToCourse": "In Kurs",
       "convertedToCourse": "Repertoire in einen Kurs verschoben: {{name}}",
-      "convertMoveConfirm": "Repertoire „{{name}}“ in einen Kurs umwandeln? Das Repertoire wird verschoben, nicht kopiert: Es wird danach gelöscht, samt Trainingsstand und Freigaben ALLER Nutzer.",
+      "convertedToCourseKept": "Kurs angelegt: {{name}}. Das Repertoire bleibt wegen deiner eigenen Züge erhalten, sie stehen nicht im Kurs.",
+      "convertMoveConfirm": "Repertoire „{{name}}“ in einen Kurs umwandeln? Das Repertoire wird verschoben, nicht kopiert: Es wird danach gelöscht, samt Trainingsstand und Freigaben ALLER Nutzer. Hat es eigene Züge aus dem Gesamtbaum, bleibt es erhalten.",
       "convertToCourseNoPuzzles": "Dieses Repertoire enthält keine Puzzle-Linien (Chessable-Stil: FEN + Trainingsmarker) und kann daher nicht in einen Kurs umgewandelt werden.",
-      "convertToCourseEmpty": "Dieses Repertoire ist noch leer - es wurde noch keine PGN importiert. Lade eine PGN-Datei hoch oder hole den Chessable-Kurs mit der RepCheck-Erweiterung, dann kannst du es in einen Kurs umwandeln.",
+      "convertToCourseEmpty": "Dieses Repertoire ist noch leer – es wurde noch kein PGN importiert. Lade eine PGN-Datei hoch oder hole den Chessable-Kurs mit der RepCheck-Erweiterung, dann kannst du es in einen Kurs umwandeln.",
       "convertToCourseFailed": "Repertoire konnte nicht in einen Kurs umgewandelt werden",
       "updateFailed": "Repertoire konnte nicht aktualisiert werden",
       "extHint": "Tipp: Mit der Browser-Erweiterung RepCheck (für Chrome und Firefox) siehst du Abweichungen von deinem Repertoire direkt auf chess.com und lichess.org — allerdings nur im Analysemodus (Analysebrett).",
@@ -1392,14 +1489,13 @@
       "infoLabel": "Hinweise zu RepCheck und den Abschnitten",
       "extHintLink": "Mehr dazu in der Hilfe",
       "sectionExtension": "Für RepCheck und Vorbereitung",
-      "sectionExtensionHint": "Repertoires, die die RepCheck-Extension auf chess.com / lichess abgleicht und die die Spielervorbereitung als Trainingslinien gegen einen Gegner anbietet.",
+      "sectionExtensionHint": "Repertoires, die die RepCheck-Erweiterung auf chess.com / lichess abgleicht und die die Spielervorbereitung als Trainingslinien gegen einen Gegner anbietet.",
       "sectionOther": "Weitere Repertoires",
-      "sectionOtherHint": "Weder von RepCheck noch von der Spielervorbereitung genutzt. Über „Für Extension und Vorbereitung verwenden“ im Bearbeiten-Dialog kannst du ein Repertoire nach oben schieben.",
-      "extensionBadge": "Wird von der RepCheck-Extension und der Spielervorbereitung genutzt",
+      "sectionOtherHint": "Weder von RepCheck noch von der Spielervorbereitung genutzt. Über „Für RepCheck und Vorbereitung verwenden“ im Bearbeiten-Dialog kannst du ein Repertoire nach oben schieben.",
+      "extensionBadge": "Wird von der RepCheck-Erweiterung und der Spielervorbereitung genutzt",
       "sectionSharedWithMe": "Mit mir geteilt",
       "sectionSharedWithMeHint": "Repertoires, die andere Mitglieder mit dir geteilt haben.",
-      "offlineListHint": "Du bist offline — angezeigt werden deine heruntergeladenen Repertoires; nur das Training ist verfügbar. Ergebnisse werden synchronisiert, sobald du wieder online bist.",
-      "offlineSaveTooltip": "Repertoire offline speichern (ohne Internet trainieren)",
+      "offlineSaveTooltip": "Repertoire offline speichern (ohne Internet ansehen und trainieren)",
       "offlineRemoveTooltip": "Offline-Kopie entfernen",
       "offlineSaved": "„{{name}}“ offline gespeichert",
       "offlineRemoved": "„{{name}}“ aus dem Offline-Cache entfernt",
@@ -1423,8 +1519,14 @@
       "kind": "Kategorie",
       "create": "Erstellen",
       "editTitle": "Repertoire bearbeiten",
-      "useForExtension": "Für Extension und Vorbereitung verwenden",
-      "useForExtensionHint": "Wenn aktiviert, nutzt die Browser-Erweiterung dieses Repertoire zur Abweichungserkennung, und die Spielervorbereitung bietet seine Linien als Trainingslinien gegen einen Gegner an.",
+      "useForExtension": "Für RepCheck und Vorbereitung verwenden",
+      "color": "Farbe",
+      "colorAuto": "Automatisch (je Kapitel erkannt)",
+      "colorOtherBlack": "Als Schwarz erkannte Kapitel: {{count}}. Sie gelten dann als Weiß.",
+      "colorOtherWhite": "Als Weiß erkannte Kapitel: {{count}}. Sie gelten dann als Schwarz.",
+      "colorLostTargetBlack": "„{{name}}“ ist jetzt auf Weiß festgelegt und deshalb nicht mehr dein Schreibziel für Schwarz.",
+      "colorLostTargetWhite": "„{{name}}“ ist jetzt auf Schwarz festgelegt und deshalb nicht mehr dein Schreibziel für Weiß.",
+      "useForExtensionHint": "Wenn aktiviert, nutzt die RepCheck-Erweiterung dieses Repertoire zur Abweichungserkennung, und die Spielervorbereitung bietet seine Linien als Trainingslinien gegen einen Gegner an.",
       "chessableCourseId": "Chessable-Kurs-ID",
       "chessableCourseIdHint": "Numerische Kurs-ID aus der Chessable-URL (z. B. 12345). Verknüpft dieses Repertoire mit einem Chessable-Kurs.",
       "needName": "Erst einen Namen eingeben."
@@ -1447,9 +1549,13 @@
       "showMoreOne": "Eine weitere Linie anzeigen",
       "color": {
         "title": "Trainingsfarbe",
+        "auto": "Automatisch",
         "white": "Weiß",
         "black": "Schwarz",
-        "tooltip": "Mit welcher Farbe du dieses Kapitel trainierst (automatisch erkannt — hier korrigieren, falls falsch)"
+        "tooltip": "Mit welcher Farbe du dieses Kapitel trainierst (automatisch erkannt — hier korrigieren, falls falsch)",
+        "tooltipOwn": "Mit welcher Farbe du dieses Kapitel trainierst (von dir gewählt — im ⋮-Menü änderbar)",
+        "tooltipRepertoire": "Mit welcher Farbe du dieses Kapitel trainierst (vom Repertoire vorgegeben — im ⋮-Menü für dieses Kapitel änderbar)",
+        "saveFailed": "Die Trainingsfarbe konnte nicht in deinem Konto gespeichert werden – bitte erneut versuchen."
       },
       "sr": {
         "reviewAll": "Fällige Linien abfragen",
@@ -1457,7 +1563,7 @@
         "learnShort": "Lernen",
         "flashcardsShort": "Flashcards",
         "learnAll": "Neue Linien lernen",
-        "courseActions": "Kurs-Aktionen",
+        "courseActions": "Repertoire-Aktionen",
         "chapterActions": "Kapitel-Aktionen",
         "lineActions": "Linien-Aktionen",
         "learn": "Lernen",
@@ -1470,6 +1576,9 @@
         "resume": "Fortsetzen",
         "pauseAll": "Alle pausieren",
         "resumeAll": "Alle fortsetzen",
+        "resetChapter": "Fortschritt zurücksetzen",
+        "resetChapterConfirm": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten von {{count}} Linien werden gelöscht, sie gelten danach wieder als neu.",
+        "resetChapterConfirmOne": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten der Linie werden gelöscht, sie gilt danach wieder als neu.",
         "status": {
           "new": "Noch nicht im Pool",
           "due": "Jetzt fällig",
@@ -1486,22 +1595,35 @@
       "empty": "Ende der Linie — keine weiteren Züge.",
       "popFrom": "Beliebtheit: {{source}} · {{db}} · {{count}} Partien",
       "popNone": "Zu dieser Stellung gibt es keine Partien.",
+      "resultsLabel": "Weiß gewinnt {{white}} %, Remis {{draws}} %, Schwarz gewinnt {{black}} %",
       "popTip": "Wie oft dieser Zug in dieser Stellung gespielt wird",
-      "popToken": "Für lichess.org fehlt ein Lichess-Token (Profil) – oder im Lochfinder die Quelle „Lokal“ wählen.",
+      "games": "{{count}} Partien",
+      "gamesOne": "{{count}} Partie",
+      "lastPlayed": "zuletzt {{year}}",
+      "popToken": "Für lichess.org fehlt ein Lichess-Token (Profil) – oder im Lochfinder die Quelle „RookHub-Server“ wählen.",
       "popRateLimited": "Lichess bremst gerade – beim nächsten Klick geht es weiter.",
       "popFailed": "Die Beliebtheit der Züge konnte gerade nicht geholt werden.",
+      "databaseOnly": "nicht in deiner Auswahl",
       "lichess": "Lichess",
       "arrows": "Pfeile",
       "dragHint": "Figuren ziehen, um den Linien zu folgen",
       "notInRepertoire": "{{san}} steht hier nicht im Repertoire.",
       "back": "Einen Zug zurück",
       "filterLines": "Linien dieser Stellung",
-      "filterLinesTip": "Linienliste auf die Linien einschränken, die diese Stellung enthalten – auch über Zugumstellung"
+      "filterLinesTip": "Linienliste auf die Linien einschränken, die diese Stellung enthalten – auch über Zugumstellung",
+      "transposition": "Zugumstellung",
+      "transpositionTip": "Keine deiner Linien spielt diesen Zug hier, aber die Stellung danach kommt über eine andere Zugfolge vor.",
+      "continuesIn": "weiter in {{name}}",
+      "variationOnly": "nur Variante",
+      "variationOnlyTip": "Der Zug steht nur in Varianten, in keiner Hauptlinie."
     },
     "edit": {
       "uploadHint": "PGN-Dateien hierher ziehen oder zum Hochladen klicken",
       "files": "Dateien ({{count}})",
       "empty": "Noch keine Dateien. Lade PGN-Dateien hoch, um loszulegen!",
+      "chessableEmpty": "Dieses Repertoire ist mit einem Chessable-Kurs verknüpft, hat aber noch keine Züge. Es gibt zwei Wege:",
+      "chessableUpload": "Oder lade eine PGN-Datei des Kurses hoch.",
+      "choosePgn": "PGN hochladen",
       "filesSkipped": "{{count}} Dateien übersprungen (nur .pgn bis 10 MB)",
       "filesSkippedOne": "{{count}} Datei übersprungen (nur .pgn bis 10 MB)",
       "uploadSuccess": "{{count}} Dateien hochgeladen",
@@ -1518,7 +1640,7 @@
     "share": {
       "action": "Teilen",
       "title": "„{{name}}“ teilen",
-      "hint": "Wähle Freunde, mit denen du dieses Repertoire teilst. Sie können es ansehen, herunterladen und mit eigenem Fortschritt trainieren, aber nicht bearbeiten oder weiterteilen.",
+      "hint": "Wähle Freunde, mit denen du dieses Repertoire teilst. Sie können es ansehen, herunterladen und mit eigenem Fortschritt trainieren, aber nicht bearbeiten oder weiterteilen. Sie sehen auch die Videos, die du dazu gesichert hast.",
       "sharedWith": "Geteilt mit",
       "pickFriends": "Freunde hinzufügen",
       "noFriends": "Du hast noch keine Freunde zum Teilen.",
@@ -1576,18 +1698,20 @@
       "search": "Löcher suchen",
       "progress": "{{done}} Stellungen ausgewertet, {{open}} offen",
       "rateLimited": "Lichess bremst gerade – es geht in {{seconds}} s weiter.",
-      "tokenMissing": "Für den Lichess-Explorer braucht es einen Lichess-Token. Hinterlege ihn im Profil unter „Externe Engine (Lichess)“.",
+      "tokenMissing": "Für den Lichess-Explorer braucht es einen Lichess-Token. Hinterlege ihn im Profil unter „Externe Engine“.",
       "tokenInvalid": "Lichess hat den hinterlegten Token abgelehnt.",
       "toProfile": "Zum Profil",
       "fetchFailed": "Der Lichess-Explorer ist gerade nicht erreichbar. Versuch es später noch einmal.",
       "incomplete": "Noch nicht alle Stellungen ausgewertet. „Löcher suchen“ macht dort weiter, wo es aufgehört hat.",
       "count": "{{count}} Löcher",
+      "countOne": "1 Loch",
       "none": "Keine Löcher über dem Grenzwert gefunden.",
       "shareTip": "Anteil dieses Zugs an allen Partien in der Stellung",
       "frequencyTip": "Wie oft du mit deinem Repertoire in diese Stellung kommst und der Gegner dann diesen Zug spielt",
       "frequency": "≈ {{value}} deiner Partien",
       "startPosition": "Ausgangsstellung",
       "games": "{{count}} Partien",
+      "gamesOne": "1 Partie",
       "intro": "Wähle Elo und Tempo deiner Gegner und starte die Suche.",
       "introLocal": "Wähle Elo und Tempo deiner Gegner – die lokale Datenbank antwortet sofort.",
       "introMasters": "Starte die Suche in den Meisterpartien.",
@@ -1655,7 +1779,115 @@
       "pgn": "PGN kopieren",
       "pgnCopied": "PGN kopiert",
       "offline": "Braucht eine Verbindung",
-      "unreadable": "Hier gibt es noch nichts zu teilen."
+      "unreadable": "Hier gibt es noch nichts zu teilen.",
+      "missingInRoom": "Linien, die nicht mehr in den Raum passen: {{n}}",
+      "linkTooLarge": "Zu groß für einen Nur-Ansehen-Link. Dieser Link öffnet das Analysebrett mit der Stellung."
+    },
+    "mergedTree": {
+      "writeIn": "Schreiben in: {{name}}",
+      "writeNone": "Schreiben in: noch nichts",
+      "writeTitle": "Wohin neue Züge speichern?",
+      "writeHint": "Neue Züge stehen in einer eigenen Datei. Hochgeladene Dateien und Kurse bleiben unverändert.",
+      "writeEmpty": "Du hast noch kein Repertoire, in das du schreiben kannst.",
+      "writeNew": "Neues anlegen",
+      "writeStop": "Nicht mehr schreiben",
+      "writeBadge": "Schreibziel",
+      "draftOne": "1 neuer Zug",
+      "draftMany": "{{count}} neue Züge",
+      "replyMissing": "Deine Antwort fehlt noch",
+      "saveTo": "In „{{name}}“ speichern",
+      "saveChoose": "Ziel wählen und speichern",
+      "discard": "Verwerfen",
+      "saved": "Gespeichert in „{{name}}“.",
+      "alreadyThere": "Steht schon in „{{name}}“.",
+      "savedWaiting": "Gespeichert, der Baum wird aktualisiert …",
+      "savedStale": "Gespeichert. Der Baum zeigt die Züge noch nicht.",
+      "savedNotShown": "In „{{name}}“ gespeichert, der Baum kann den Zug aber nicht anzeigen.",
+      "saveFailed": "Die Züge konnten nicht gespeichert werden.",
+      "remove": "Aus meinem Repertoire entfernen",
+      "playAlso": "Auch spielen",
+      "playAlsoTip": "Diesen Zug zusätzlich in dein Schreibziel übernehmen",
+      "uploadedOnly": "Dieser Zug stammt aus einer hochgeladenen Datei oder dem Kurs und lässt sich hier nicht entfernen.",
+      "otherOrderOnly": "Dein Schreibziel erreicht diesen Zug nur über eine andere Zugfolge, deshalb lässt er sich hier nicht entfernen.",
+      "removeAskOne": "{{san}} aus „{{name}}“ entfernen? Das betrifft 1 Linie.",
+      "removeAsk": "{{san}} aus „{{name}}“ entfernen? Das betrifft {{count}} Linien.",
+      "removed": "Aus „{{name}}“ entfernt.",
+      "restored": "Wiederhergestellt.",
+      "removeFailed": "Der Zug konnte nicht entfernt werden.",
+      "restoreFailed": "Das Entfernen konnte nicht rückgängig gemacht werden.",
+      "leaveAsk": "Die neuen Züge sind nicht gespeichert. Seite trotzdem verlassen?",
+      "targetFailed": "Das Schreibziel konnte nicht geändert werden.",
+      "title": "Gesamtbaum",
+      "help": "Alle gewählten Repertoires einer Farbe als ein Baum. Es zählt die Stellung, nicht die Zugfolge: Gleiche Stellungen aus verschiedenen Repertoires fallen zusammen, und an jedem Zug steht, woher er kommt.",
+      "button": "Repertoires ({{selected}} von {{total}})",
+      "buttonShort": "{{selected}} von {{total}}",
+      "choose": "Repertoires wählen",
+      "chooseHint": "Neue eigene Repertoires sind von selbst dabei. Geteilte und Vorbereitungen wählst du einzeln dazu.",
+      "groupOwn": "Eigene",
+      "groupPrep": "Vorbereitungen",
+      "prepBadge": "Prep",
+      "apply": "{{selected}} von {{total}} übernehmen",
+      "pending": "{{count}} Repertoires fehlen noch, sie werden gerade eingelesen. Der Baum ergänzt sich von selbst.",
+      "pendingOne": "{{count}} Repertoire fehlt noch, es wird gerade eingelesen. Der Baum ergänzt sich von selbst.",
+      "notSaved": "Farbe und Auswahl lassen sich gerade nicht speichern. Deine Änderungen gelten nur, bis du die Seite neu lädst.",
+      "loadFailed": "Der Gesamtbaum konnte nicht geladen werden.",
+      "noRepertoires": "Du hast noch keine Repertoires.",
+      "noneSelected": "Es ist kein Repertoire ausgewählt.",
+      "noLinesWhite": "In deiner Auswahl beginnt keine Linie für Weiß in der Grundstellung.",
+      "noLinesBlack": "In deiner Auswahl beginnt keine Linie für Schwarz in der Grundstellung.",
+      "unknown": "Diese Stellung kommt in deiner Auswahl nicht vor.",
+      "unknownWithMoves": "Diese Stellung kommt in deiner Auswahl nicht vor. Die Züge führen in Stellungen, die du kennst.",
+      "end": "Hier endet dein Repertoire.",
+      "notHere": "{{san}} steht in deiner Auswahl hier nicht.",
+      "databaseMoves": "Datenbankzüge",
+      "results": "Siege und Remis",
+      "sortBy": "Sortieren nach",
+      "sortLines": "Linien",
+      "sortPopularity": "Beliebtheit",
+      "tabsLabel": "Bereiche des Gesamtbaums",
+      "tabs": {"moves": "Züge", "lines": "Linien", "train": "Trainieren", "options": "Optionen"},
+      "boardRow": "Brett",
+      "repertoiresRow": "Repertoires",
+      "writeRow": "Schreiben in",
+      "writeNothing": "noch nichts",
+      "player": {"row": "Statistik von", "everyone": "allen", "button": "Statistik von: {{name}}", "title": "Statistik von einem Spieler", "hint": "Prozent, Balken und Datenbankzüge kommen dann aus den Partien dieses Spielers, mit der anderen Farbe als deiner. Als Vorbild hat er deine Farbe.", "hintModel": "Prozent, Balken und Datenbankzüge kommen gerade aus seinen Partien mit deiner Farbe. Ein anderer Spieler beginnt wieder als Gegner, mit der anderen Farbe.", "useEveryone": "Statistik von allen", "lastYears": "Letzte {{years}} Jahre", "allYears": "Alle Jahre", "by": "Züge von {{name}} · {{count}} Partien ansehen", "byOne": "Züge von {{name}} · {{count}} Partie ansehen", "against": "Züge gegen {{name}} · {{count}} Partien ansehen", "againstOne": "Züge gegen {{name}} · {{count}} Partie ansehen", "none": "Keine Partie von {{name}} erreicht diese Stellung.", "tooDeep": "Partien einzelner Spieler werden nur bis Zug 15 ausgewertet.", "limited": "Nur die jüngsten {{loaded}} von {{total}} Partien im Bestand sind gezählt (seit {{since}}), ältere fehlen.", "gone": "Diesen Spieler gibt es im Partiebestand nicht mehr.", "roleRow": "Spieler als", "opponent": "Gegner", "model": "Vorbild", "periodRow": "Zeitraum", "asOpponent": "als Gegner", "asModel": "als Vorbild", "statusLastYears": "letzte {{years}} Jahre", "statusAllYears": "alle Jahre", "games": {"toMoves": "Züge", "count": "{{count}} Partien, neueste zuerst", "more": "{{count}} weitere", "online": "Online-Partie", "partial": "nur die ersten Züge", "none": "Keine Partie erreicht diese Stellung.", "failed": "Die Partien konnten nicht geladen werden.", "limited": "Partien im Bestand vor {{since}} sind nicht geladen und fehlen hier.", "moreFailed": "Weitere Partien konnten nicht geladen werden."}},
+      "statsRow": "Elo und Bedenkzeit",
+      "noLinesHere": "Linien siehst du nach dem ersten Zug und mit mindestens einem gewählten Repertoire.",
+      "noTraining": "An dieser Stellung gibt es nichts zu trainieren.",
+      "repeatExplain": "Die Linien durch diese Stellung, zählt für den Lernstand.",
+      "practiseExplain": "Ab hier quer durch deine Auswahl, ohne Lernstand.",
+      "repeat": "Linien wiederholen",
+      "repeatChoose": "Welches Repertoire zuerst?",
+      "repeatCount": "bis zu {{count}} Linien",
+      "repeatCountOne": "bis zu {{count}} Linie",
+      "repeatHint": "Danach geht es auf Wunsch mit den übrigen weiter.",
+      "trainHere": "Ab hier trainieren",
+      "practise": "Stellungen üben",
+      "train": {
+        "noProgress": "Hier wird kein Lernstand gespeichert.",
+        "pending": "{{count}} Repertoires werden noch eingelesen. Geübt wird gegen den unvollständigen Baum.",
+        "pendingOne": "{{count}} Repertoire wird noch eingelesen. Geübt wird gegen den unvollständigen Baum.",
+        "back": "Zurück zum Gesamtbaum",
+        "opponent": "Der Gegner zieht …",
+        "yourTurn": "Du bist am Zug.",
+        "good": "Richtig.",
+        "transposition": "Richtig. Der Zug führt in eine bekannte Stellung.",
+        "wrong": "Dieser Zug steht nicht in deiner Auswahl.",
+        "variationOnly": "Dieser Zug steht nur in einer Variante. Spiele einen anderen.",
+        "displaced": "Kurszug, du spielst hier {{moves}}.",
+        "solution": "Richtig ist: {{moves}}",
+        "retry": "Nochmal",
+        "showSolution": "Lösung zeigen",
+        "next": "Weiter",
+        "finish": "Beenden",
+        "pathEnd": "Hier endet der Weg.",
+        "done": "Sitzung beendet",
+        "questions": "Fragen: {{count}}",
+        "mistakes": "Fehler: {{count}}",
+        "wrongPositions": "Falsche Stellungen",
+        "view": "Ansehen",
+        "again": "Nochmal üben"
+      }
     }
   },
   "tournaments": {
@@ -1669,7 +1901,7 @@
     },
     "tabs": {
       "players": "Spieler ({{count}})",
-      "teams": "Teams ({{count}})",
+      "teams": "Mannschaften ({{count}})",
       "pairings": "Paarungen"
     },
     "favoritesOnly": "Nur Favoriten",
@@ -1691,7 +1923,7 @@
       "fideId": "FIDE-ID",
       "elo": "Elo",
       "country": "Land",
-      "team": "Team",
+      "team": "Mannschaft",
       "club": "Verein",
       "boardShort": "Br.",
       "none": "chess-results führt für dieses Turnier noch keine Teilnehmer. Steht die Startliste dort, holt „Aktualisieren“ sie ab.",
@@ -1714,7 +1946,7 @@
     },
     "teams": {
       "rank": "Rang",
-      "team": "Team",
+      "team": "Mannschaft",
       "points": "Punkte"
     },
     "pairings": {
@@ -1761,9 +1993,9 @@
       "dataRefreshed": "Daten aktualisiert!",
       "refreshFailed": "Aktualisierung fehlgeschlagen",
       "loadPlayersFailed": "Spieler konnten nicht geladen werden",
-      "loadTeamsFailed": "Teams konnten nicht geladen werden",
+      "loadTeamsFailed": "Mannschaften konnten nicht geladen werden",
       "loadPairingsFailed": "Paarungen konnten nicht geladen werden",
-      "loadTeamDetailsFailed": "Team-Details konnten nicht geladen werden",
+      "loadTeamDetailsFailed": "Details der Mannschaft konnten nicht geladen werden",
       "groups": "Gruppen dieser Veranstaltung"
     },
     "public": {
@@ -1778,6 +2010,7 @@
     "encounters": {
       "points": "{{points}} aus {{games}} Partien",
       "none": "Für diesen Spieler gibt es noch keine Begegnungen.",
+      "sameName": "In diesem Turnier heißen mehrere Teilnehmer „{{name}}“. Die Paarungen nennen nur den Namen, deshalb lassen sich die Partien keinem sicher zuordnen.",
       "roundShort": "R{{round}}",
       "homeVs": "Heim gegen",
       "awayAt": "Auswärts bei",
@@ -1839,7 +2072,7 @@
       "addSearch": "Spieler oder Mannschaft suchen",
       "addNoMatch": "Keine Partie gefunden.",
       "addOther": "Aus einer anderen Übertragung (Lichess oder chess.com)",
-      "addLinkLabel": "Link zu einer Partie oder Runde",
+      "addLinkLabel": "Link",
       "addLinkHint": "z. B. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 oder chess.com/events/…/03/…",
       "addLoad": "Laden",
       "addLoadFailed": "Die Übertragung konnte nicht geladen werden.",
@@ -1869,6 +2102,7 @@
       },
       "resultOverlay": "Partie beendet: {{result}}",
       "extLoading": "Übertragung wird geladen …",
+      "extUnnamed": "Übertragung",
       "extPending": "Warte auf {{count}} Partien …",
       "extPendingOne": "Warte auf {{count}} Partie …",
       "eloAvgTip": "Schnitt über {{count}} Bretter",
@@ -2001,7 +2235,8 @@
       "stillWinning": "Du hast den Lösungsweg verlassen – du stehst aber noch auf Gewinn.",
       "backToLine": "Zurück zur Lösung",
       "alsoGood": "Auch gut ({{now}} statt {{book}}) — zurück zur Buchlösung?",
-      "alsoGoodPlain": "Auch gut — zurück zur Buchlösung?"
+      "alsoGoodPlain": "Auch gut — zurück zur Buchlösung?",
+      "mateIn": "Matt in {{n}}"
     },
     "anarchyHint1": "Holy hell! 🇫🇷 En passant ist Pflicht — liegt ein En-passant-Schlag auf dem Brett, MUSST du ihn spielen. Keine Ausnahmen.",
     "anarchyHint2": "Google en passant. 📖 Dein Bauer kann en passant schlagen, und nach der heiligen Anarchy-Regel ist das der einzige legale Zug.",
@@ -2102,7 +2337,7 @@
   },
   "courses": {
     "title": "Kurse",
-    "intro": "Arbeite ein importiertes Buch puzzleweise durch — sequenziell oder zufällig. Dein Fortschritt wird gespeichert.",
+    "intro": "Arbeite ein importiertes Buch puzzleweise durch — der Reihe nach oder zufällig. Dein Fortschritt wird gespeichert.",
     "emptyHint": "Noch keine Kurse. Lege oben einen eigenen Kurs an — mit oder ohne PGN.",
     "importHint": {
       "title": "So kommen deine Kurse hierher",
@@ -2129,6 +2364,7 @@
       "creating": "Wird erstellt…",
       "short": "Neu",
       "success": "„{{name}}“ angelegt ({{count}} Puzzles)",
+      "successOne": "„{{name}}“ angelegt (1 Puzzle)",
       "failed": "Kurs konnte nicht erstellt werden.",
       "toRepertoires": "Zu Repertoires",
       "needName": "Erst einen Kursnamen eingeben."
@@ -2152,6 +2388,7 @@
     "completed": "Kurs abgeschlossen",
     "detail": {
       "addChapter": "Kapitel hinzufügen",
+      "addChapterShort": "Kapitel",
       "addChapterTitle": "Kapitel hinzufügen",
       "addLines": "Stellungen hinzufügen",
       "addLinesHint": "Die Stellungen werden an das Kapitel „{{chapter}}“ angehängt.",
@@ -2206,6 +2443,7 @@
       "positionLines": "Stellungen ohne Lösung",
       "positionOnly": "nur Stellung",
       "positions": "Stellungen (eine je Zeile)",
+      "positionsRequired": "Erst eine Stellung eintragen.",
       "progressCalc": "Fortschritt = bearbeitete Stellungen (eigener Analysebaum gespeichert).",
       "progressSolve": "Fortschritt = gelöste Linien.",
       "public": "Öffentlich",
@@ -2237,12 +2475,13 @@
       "source": "Quelle",
       "addLinesFailed": "Die Zeilen konnten nicht hinzugefügt werden.",
       "selectLines": "Linien auswählen",
+      "selectLinesShort": "Auswählen",
       "selectedCount": "{{n}} ausgewählt",
       "selectHint": "Kapitel aufklappen und Linien ankreuzen.",
       "selectChapter": "Alle Linien dieses Kapitels",
       "clearSelection": "Auswahl aufheben"
     },
-    "sequential": "Sequenziell",
+    "sequential": "Der Reihe nach",
     "random": "Zufällig",
     "resetTooltip": "Fortschritt zurücksetzen",
     "pinTooltip": "Ans Dashboard anpinnen",
@@ -2251,8 +2490,8 @@
     "linkEbookDone": "{{linked}} von {{lines}} Linien in „{{title}}“ gefunden",
     "linkEbookNone": "Kein E-Book enthält genug Stellungen dieses Kurses",
     "linkEbookFailed": "Verknüpfen mit dem E-Book fehlgeschlagen",
-    "skipInfoLines": "Infolinien überspringen",
-    "showInfoLines": "Infolinien wieder zeigen",
+    "skipInfoLines": "Info-Linien überspringen",
+    "showInfoLines": "Info-Linien wieder zeigen",
     "skipInfoLinesFailed": "Einstellung konnte nicht gespeichert werden",
     "pinned": "„{{name}}“ ans Dashboard angepinnt",
     "unpinned": "„{{name}}“ vom Dashboard gelöst",
@@ -2279,7 +2518,7 @@
     "share": {
       "title": "„{{name}}“ teilen",
       "tooltip": "Kurs teilen",
-      "hint": "Wähle Freunde, mit denen du diesen Kurs teilst. Sie können ihn mit eigenem Fortschritt durcharbeiten, aber nicht bearbeiten oder weiterteilen.",
+      "hint": "Wähle Freunde, mit denen du diesen Kurs teilst. Sie können ihn mit eigenem Fortschritt durcharbeiten, aber nicht bearbeiten oder weiterteilen. Sie sehen auch die Videos, die du dazu gesichert hast.",
       "sharedWith": "Geteilt mit",
       "pickFriends": "Freunde hinzufügen",
       "noFriends": "Du hast noch keine Freunde zum Teilen.",
@@ -2316,6 +2555,7 @@
       "button": "Flashcards",
       "print": "Drucken",
       "count": "{{count}} Karten",
+      "countOne": "1 Karte",
       "empty": "Nichts zu drucken — keine Linien ausgewählt.",
       "duplexHint": "Beidseitig drucken (an der langen Kante wenden): jedes Rückseiten-Blatt ist gespiegelt, Vorder- und Rückseiten liegen dann deckungsgleich. „Hintergründe drucken“ ist NICHT nötig.",
       "fromWhite": "aus Weiß-Sicht",
@@ -2347,10 +2587,8 @@
       "lineCountOne": "{{count}} Linie",
       "empty": "Dieser Kurs hat keine Linien.",
       "line": "Linie",
-      "infoLine": "Erklärlinie (kein Quiz)",
+      "infoLine": "Info-Linie (kein Quiz)",
       "selectHint": "Wähle links eine Linie, um sie anzusehen.",
-      "first": "Erster Zug",
-      "last": "Letzter Zug",
       "play": "Automatisch abspielen",
       "pause": "Pause",
       "prevLine": "Vorige Linie",
@@ -2358,8 +2596,8 @@
       "loadFailed": "Kurs konnte nicht geladen werden.",
       "solved": "Geschafft",
       "failed": "Nicht geschafft",
-      "favorite": "Linie lieben",
-      "unfavorite": "Nicht mehr lieben",
+      "favorite": "Linie zu Favoriten hinzufügen",
+      "unfavorite": "Aus Favoriten entfernen",
       "share": "Linie teilen",
       "lines": "Linien"
     },
@@ -2590,6 +2828,7 @@
       "members": "Serien-Verteiler",
       "membersHint": "Mitglieder per Benutzername hinzufügen.",
       "membersHelp": "Sobald du das Buch von öffentlich auf privat stellst, können nur noch gelistete Mitglieder es öffnen. Außerdem sehen Tester eine Woche schon ab deren Tester-Vorschau.",
+      "usernameRequired": "Erst einen Benutzernamen eingeben.",
       "membersLoadFailed": "Mitglieder konnten nicht geladen werden.",
       "username": "Benutzername",
       "tester": "Tester",
@@ -2712,11 +2951,11 @@
       "title": "Endlos-Modus",
       "open": "Hilfe zum Endlos-Modus",
       "gameplayHeading": "Spielablauf",
-      "gameplayP1": "Du löst Schachpuzzles mit steigender Schwierigkeit. Du startest bei einem konfigurierbaren Rating und arbeitest dich nach oben. Das Rating steigt automatisch entlang der Fasttrack-Phasen (siehe unten).",
+      "gameplayP1": "Du löst Schachpuzzles mit steigender Schwierigkeit. Du startest bei einem konfigurierbaren Rating und arbeitest dich nach oben. Das Rating steigt dabei von selbst, erst schnell, später langsamer (siehe „Schwierigkeits-Anstieg“).",
       "gameplayP2": "Du hast <strong>3 Leben</strong>. Bei 0 Leben ist das Spiel vorbei.",
       "movesHeading": "Züge & Stockfish",
       "movesP1": "Jedes Puzzle hat eine <strong>beabsichtigte Lösung</strong> (eine Zugfolge). Solange du die richtigen Züge spielst, folgst du diesem Lösungsweg.",
-      "movesP2": "Spielst du einen <strong>falschen Zug</strong>, übernimmt <strong>Stockfish</strong> (eine Schach-Engine) die Gegenseite. Du spielst dann frei gegen Stockfish weiter. Die Stärke ist über die Stockfish-Tiefe einstellbar.",
+      "movesP2": "Spielst du einen <strong>falschen Zug</strong>, übernimmt <strong>Stockfish</strong> (eine Schach-Engine) die Gegenseite. Du spielst dann frei gegen Stockfish weiter. Die Stärke stellst du über die „Rechentiefe des Computers“ ein.",
       "movesItem1": "<strong>Schachmatt gegen Stockfish</strong> zählt als alternative Lösung — kein Lebensverlust!",
       "movesItem2": "<strong>Stockfish setzt dich matt</strong> — du verlierst ein Leben",
       "movesItem3": "Das Spiel gegen Stockfish geht endlos weiter bis Matt oder Aufgeben",
@@ -2727,9 +2966,9 @@
       "buttonsGiveUp": "<strong>Aufgeben</strong> — Gibt das Puzzle auf, kostet ein Leben",
       "settingsHeading": "Einstellungen",
       "settingsStartRating": "<strong>Start-Rating</strong> — Ab welchem Puzzle-Rating du beginnst",
-      "settingsStockfishDepth": "<strong>Stockfish-Tiefe</strong> — Stärke der Engine (1 = sehr schwach, 24 = maximale Stärke)",
-      "settingsThemes": "<strong>Themen</strong> — Optional: nur bestimmte Taktik-Themen (z.B. „fork pin“)",
-      "fasttrackHeading": "Schwierigkeits-Anstieg (Fasttrack)",
+      "settingsStockfishDepth": "<strong>Rechentiefe des Computers</strong> — Stärke der Engine (1 = sehr schwach, 24 = maximale Stärke)",
+      "settingsThemes": "<strong>Themen</strong> — Optional: nur bestimmte Taktik-Themen (z. B. „fork pin“)",
+      "fasttrackHeading": "Schwierigkeits-Anstieg",
       "fasttrackP1": "Der Anstieg passt sich deiner bisherigen Performance an: er analysiert deine letzten Läufe und berechnet, bei welchem Rating du typischerweise Leben verlierst.",
       "fasttrackPhase1": "<strong>Phase 1 (Puzzle 1–{{p1End}})</strong> — Schneller Anstieg bis zu deinem 1. Schwellenwert",
       "fasttrackPhase2": "<strong>Phase 2 (Puzzle {{p2Start}}–{{p2End}})</strong> — Anstieg vom 1. zum 2. Schwellenwert",
@@ -2747,10 +2986,10 @@
       "livesHint": "3 Leben – drei Fehler, dann ist der Lauf vorbei",
       "subtitle": "Progressive Schwierigkeit — wie weit kommst du?",
       "startRating": "Start-Rating",
-      "stockfishDepth": "Stockfish-Tiefe",
+      "stockfishDepth": "Rechentiefe des Computers",
       "stockfishDepthHint": "1 (schwach) – 24 (stark)",
       "themes": "Themen",
-      "themesPlaceholder": "z.B. fork pin (eines genügt)",
+      "themesPlaceholder": "z. B. fork pin (eines genügt)",
       "themesHint": "Optional — ein Puzzle braucht nur eines der Themen.",
       "clearThemes": "Alle löschen",
       "thresholdExplain": "Ratings, bei denen du typischerweise Leben verlierst. Anpassen, um leichtere Puzzles schneller oder langsamer zu überspringen.",
@@ -2776,11 +3015,11 @@
       "advanced": "Feineinstellungen"
     },
     "game": {
-      "yourMove": "Dein Zug...",
-      "opponentThinking": "Gegner denkt nach...",
+      "yourMove": "Dein Zug…",
+      "opponentThinking": "Gegner denkt nach…",
       "gaveUp": "Aufgegeben",
       "continue": "Fortsetzen",
-      "levelRange": "Level {{level}} ({{min}}–{{max}})",
+      "levelRange": "Stufe {{level}} ({{min}}–{{max}})",
       "showTags": "Tags anzeigen",
       "hideTags": "Tags ausblenden",
       "statSolved": "Gelöst",
@@ -2796,13 +3035,13 @@
       "maxRating": "Höchstes Rating",
       "puzzlesSolved": "Gelöste Puzzles",
       "livesLeft": "Verbleibende Leben",
-      "levelReached": "Erreichtes Level",
+      "levelReached": "Erreichte Stufe",
       "time": "Zeit",
       "livesLostAt": "Leben verloren bei: {{ratings}}",
       "puzzleReview": "Puzzle-Rückblick",
       "replayMistakes": "Fehler nachspielen ({{count}})",
       "newHighscore": "Neuer Highscore!",
-      "archiving": "Wird archiviert...",
+      "archiving": "Wird archiviert…",
       "archiveRun": "Diesen Lauf archivieren",
       "archived": "Archiviert",
       "playAgain": "Nochmal spielen",
@@ -2844,13 +3083,13 @@
       "minutes": "{{n}} min",
       "custom": "Eigene Zeit",
       "customLabel": "Minuten",
-      "rules": "Jedes Puzzle ist um {{step}} Punkte schwerer als das vorige – ohne Anpassung an dich. Ende nach drei Fehlern oder wenn die Zeit um ist; gewertet werden die gelösten Puzzles.",
+      "rules": "Jedes Puzzle ist um {{step}} Punkte schwerer als das vorige; Schluss ist nach drei Fehlern oder wenn die Zeit um ist.",
       "best": "Bestwert ({{time}}): {{solved}} gelöst · bis Rating {{rating}}",
       "bestShort": "Bestwert ({{time}}): {{solved}} gelöst",
       "newBest": "Neuer Bestwert für {{time}}!",
       "startHint": "zum Aufwärmen eher niedrig",
       "curveHint": "Rating-Verlauf auf Zeit (+{{step}} je Puzzle):",
-      "livesHint": "3 Leben – drei Fehler oder die Zeit ist um, dann ist der Lauf vorbei",
+      "livesHint": "3 Leben",
       "resumeLeft": "auf Zeit, noch {{time}}",
       "timeLeftAria": "Restzeit {{time}}",
       "timeUpTitle": "Zeit abgelaufen",
@@ -2895,7 +3134,7 @@
     "difficulty": "Schwierigkeit",
     "offlineUnavailable": "Dieses Buch ist nicht offline verfügbar.",
     "status": {
-      "yourMoveVsStockfish": "Dein Zug gegen Stockfish...",
+      "yourMoveVsStockfish": "Dein Zug gegen Stockfish…",
       "gaveUpSolution": "Aufgegeben — hier ist die Lösung",
       "fullGame": "Ganze Partie",
       "loadError": "Laden fehlgeschlagen. Bitte Verbindung prüfen."
@@ -2914,6 +3153,7 @@
       "backToCourse": "Zum Kurs",
       "completed": "Kurs abgeschlossen!",
       "roundFinished": "Zufalls-Runde durch — noch {{remaining}} Aufgaben zu lösen",
+      "roundFinishedOne": "Zufalls-Runde durch — noch {{remaining}} Aufgabe zu lösen",
       "inBook": "Im Buch · S. {{page}}",
       "inBookTooltip": "Diese Stellung in „{{title}}“ öffnen (Seite {{page}})",
       "split": {
@@ -2956,7 +3196,7 @@
       "failed": "Fehlversuch"
     },
     "info": {
-      "title": "Erklärlinie",
+      "title": "Info-Linie",
       "subtitle": "Nur zur Erklärung — durchklicken, nichts zu lösen."
     },
     "quiz": {
@@ -3026,7 +3266,7 @@
     "title": "Admin",
     "kibanaLink": "Kibana-Dashboard",
     "tabs": {
-      "users": "User",
+      "users": "Nutzer",
       "books": "Bücher",
       "groups": "Gruppen",
       "daily": "Tagespuzzle",
@@ -3067,18 +3307,18 @@
       "etaOverdue": "dauert länger als üblich"
     },
     "users": {
-      "searchLabel": "User suchen",
+      "searchLabel": "Nutzer suchen",
       "toggleAdmin": "Admin umschalten",
-      "confirmPromote": "Benutzer „{{username}}“ zum Admin machen? Das Konto bekommt sofort alle Rechte.",
-      "confirmDemote": "Benutzer „{{username}}“ das Admin-Recht entziehen? Alle Sitzungen dieses Kontos enden sofort.",
-      "deleteUser": "User löschen",
-      "deleteConfirm": "User „{{username}}“ löschen? Das kann nicht rückgängig gemacht werden.",
-      "deleted": "User „{{username}}“ gelöscht",
+      "confirmPromote": "Nutzer „{{username}}“ zum Admin machen? Das Konto bekommt sofort alle Rechte.",
+      "confirmDemote": "Nutzer „{{username}}“ das Admin-Recht entziehen? Alle Sitzungen dieses Kontos enden sofort.",
+      "deleteUser": "Nutzer löschen",
+      "deleteConfirm": "Nutzer „{{username}}“ löschen? Das kann nicht rückgängig gemacht werden.",
+      "deleted": "Nutzer „{{username}}“ gelöscht",
       "nowAdmin": "{{username}} ist jetzt Admin",
       "noLongerAdmin": "{{username}} ist kein Admin mehr",
       "columns": {
         "id": "ID",
-        "username": "Username",
+        "username": "Benutzername",
         "email": "E-Mail",
         "admin": "Admin",
         "groups": "Gruppen",
@@ -3086,9 +3326,9 @@
         "actions": "Aktionen"
       },
       "errors": {
-        "load": "User konnten nicht geladen werden",
+        "load": "Nutzer konnten nicht geladen werden",
         "toggleAdmin": "Admin-Status konnte nicht geändert werden",
-        "delete": "User konnte nicht gelöscht werden"
+        "delete": "Nutzer konnte nicht gelöscht werden"
       },
       "impersonate": "Als dieser Nutzer einsteigen",
       "impersonateStarted": "Du bist jetzt als {{name}} eingestiegen.",
@@ -3112,8 +3352,8 @@
         "modeUntil": "Bis zu einem Tag",
         "modeIndefinite": "Unbefristet",
         "dateLabel": "Gesperrt bis einschließlich",
-        "reasonLabel": "Grund (optional)",
-        "reasonHint": "Steht nur im Protokoll des Servers; die Person sieht ihn nicht.",
+        "reasonLabel": "Grund",
+        "reasonHint": "Optional. Steht nur im Protokoll des Servers; die Person sieht ihn nicht.",
         "invalidDate": "Bitte einen Tag ab heute wählen.",
         "confirm": "Sperren",
         "statusUntil": "Gesperrt bis {{date}}",
@@ -3181,8 +3421,11 @@
         "study": "Studienbuch"
       },
       "filters": {
-        "title": "Filter",
         "reset": "Filter zurücksetzen",
+        "puzzlesFrom": "Puzzles von",
+        "puzzlesTo": "Puzzles bis",
+        "eloFrom": "Elo von",
+        "eloTo": "Elo bis",
         "all": "Alle",
         "yes": "Ja",
         "no": "Nein"
@@ -3191,15 +3434,15 @@
     "groups": {
       "newGroup": "Neue Gruppe",
       "namePlaceholder": "Name",
-      "descriptionOptional": "Beschreibung (optional)",
+      "descriptionOptional": "Beschreibung",
       "create": "Anlegen",
       "empty": "Noch keine Gruppen angelegt.",
       "manageMembers": "Mitglieder verwalten",
-      "everyoneBadge": "Alle",
       "everyoneHint": "Jeder Nutzer ist automatisch Mitglied dieser Gruppe. Die Mitgliedschaft lässt sich nicht ändern. Gib ein Buch/einen Kurs für diese Gruppe frei, um es/ihn für alle sichtbar zu machen.",
+      "everyoneDescription": "Jeder Nutzer ist automatisch Mitglied. Was für diese Gruppe freigegeben ist, sehen alle.",
       "deleteGroup": "Gruppe löschen",
       "membersOf": "Mitglieder · {{name}}",
-      "addUser": "User hinzufügen",
+      "addUser": "Nutzer hinzufügen",
       "noMembers": "Keine Mitglieder.",
       "created": "Gruppe „{{name}}“ angelegt",
       "deleteConfirm": "Gruppe „{{name}}“ löschen?",
@@ -3263,11 +3506,11 @@
       "title": "Puzzles",
       "backfillHint": "Baut den Themen-Filter für „Schwächste Themen trainieren“ neu auf – nur nötig, wenn er leer oder veraltet ist.",
       "backfillHelp": "Neue Puzzles bekommen ihre Themen beim Import automatisch. Der Aufbau läuft im Hintergrund weiter, auch wenn du die Seite verlässt.",
-      "backfillBtn": "Tag-Tabelle aufbauen",
+      "backfillBtn": "Themen-Filter neu aufbauen",
       "backfillRunning": "Wird gestartet…",
-      "backfillConfirm": "Tag-Tabelle jetzt aufbauen/auffrischen? Läuft als Hintergrund-Job.",
-      "backfillStarted": "Tag-Backfill gestartet (läuft im Hintergrund).",
-      "backfillError": "Backfill konnte nicht gestartet werden."
+      "backfillConfirm": "Themen-Filter jetzt neu aufbauen? Das läuft im Hintergrund.",
+      "backfillStarted": "Themen-Filter wird im Hintergrund neu aufgebaut.",
+      "backfillError": "Aufbau konnte nicht gestartet werden."
     },
     "menu": {
       "title": "Menü-Sichtbarkeit",
@@ -3278,7 +3521,7 @@
       "saveError": "Menü-Sichtbarkeit konnte nicht gespeichert werden.",
       "loadError": "Menü-Sichtbarkeit konnte nicht geladen werden.",
       "levels": {
-        "All": "Alle (auch ausgeloggt)",
+        "All": "Alle (auch abgemeldet)",
         "Registered": "Registrierte Nutzer",
         "Groups": "Bestimmte Gruppen",
         "Admin": "Nur Admins"
@@ -3308,6 +3551,7 @@
         "training-videos": "Trainerstunden",
         "favorites": "Favoriten",
         "guess": "Punktepartie",
+        "endgames": "Endspieltrainer",
         "games": "Partien",
         "master-games": "Meisterpartien",
         "reconstruct": "Partie rekonstruieren",
@@ -3317,8 +3561,8 @@
     },
     "messages": {
       "title": "Direktnachrichten",
-      "intro": "Schreibe einem User; er kann hier antworten. Die Konversation läuft als Thread weiter.",
-      "searchUser": "User finden…",
+      "intro": "Schreibe einem Nutzer; er kann hier antworten. Die Konversation läuft als Thread weiter.",
+      "searchUser": "Nutzer finden…",
       "noThreads": "Noch keine Konversationen.",
       "selectThread": "Wähle eine Konversation oder starte eine neue.",
       "emptyThread": "Noch keine Nachrichten — schreib die erste.",
@@ -3331,16 +3575,16 @@
       "release": "Freigeben"
     },
     "courseDl": {
-      "title": "Kurse von Usern herunterladen",
-      "intro": "Übernimm einen Chessable-Kurs eines Users als Repertoire oder Buch in dein Konto.",
-      "introHelp": "Der Kurs wird über den Chessable-Zugang dieses Users geladen. In der Liste stehen nur User, die einen Zugang hinterlegt haben.",
-      "selectUser": "User",
+      "title": "Kurse von Nutzern holen",
+      "intro": "Übernimm einen Chessable-Kurs eines Nutzers als Repertoire oder Buch in dein Konto.",
+      "introHelp": "Der Kurs wird über den Chessable-Zugang dieses Nutzers geladen. In der Liste stehen nur Nutzer, die einen Zugang hinterlegt haben.",
+      "selectUser": "Nutzer",
       "showExpired": "Auch abgelaufene anzeigen",
       "refresh": "Liste aktualisieren",
-      "noUsers": "Noch kein User hat einen Chessable-Zugang hinterlegt.",
-      "noCourses": "Keine Kurse für diesen User gefunden.",
+      "noUsers": "Noch kein Nutzer hat einen Chessable-Zugang hinterlegt.",
+      "noCourses": "Keine Kurse für diesen Nutzer gefunden.",
       "loadError": "Kursliste konnte nicht geladen werden.",
-      "importError": "Download konnte nicht gestartet werden.",
+      "importError": "Kurs konnte nicht geholt werden.",
       "done": "In deinen Repertoires",
       "failed": "Fehlgeschlagen",
       "queued": "Position {{n}} in der Warteschlange",
@@ -3356,8 +3600,9 @@
     "roles": {
       "title": "Rollen & Berechtigungen",
       "systemBadge": "System",
-      "intro": "Rollen aus dem festen Berechtigungssatz definieren und Nutzern zuweisen. Die Rolle „admin“ ist der Superuser (alle Rechte) und folgt dem Admin-Schalter im User-Tab.",
+      "intro": "Rollen aus dem festen Berechtigungssatz definieren und Nutzern zuweisen. Die Rolle „admin“ ist der Superuser (alle Rechte) und folgt dem Admin-Schalter im Reiter „Nutzer“.",
       "members": "{{count}} Mitglieder",
+      "membersOne": "1 Mitglied",
       "loadError": "Rollen konnten nicht geladen werden.",
       "saveError": "Konnte nicht gespeichert werden.",
       "created": "Rolle angelegt.",
@@ -3395,7 +3640,7 @@
         "roles_manage": "Rollen & Berechtigungen verwalten",
         "tournaments_manage": "Turnierverzeichnis verwalten",
         "league_view": "LeagueHub: Prognosen und Vereinspartien ansehen",
-        "league_manage": "LeagueHub: Daten aktualisieren, Links teilen, Import",
+        "league_manage": "LeagueHub: Daten aktualisieren, Teilen-Links, Import",
         "league_contribute": "LeagueHub: Vereinspartien hinzufügen (PGN, Partieformular)",
         "club_manage": "ClubHub: ganze Kartei der Kinder und Jugendlichen (alle Kinder, Gruppen, Trainer, Löschen)",
         "club_trainer": "ClubHub: Trainer — Kinder der eigenen Gruppen (Kontakte, Anwesenheit, Lernstand)",
@@ -3405,7 +3650,7 @@
         "rct_access": "Real Chess Training: dort mit dem RookHub-Konto anmelden und die Kurskapitel öffnen"
       },
       "groupTitle": "Rollen einer Gruppe zuweisen",
-      "groupHint": "Jedes Mitglied der Gruppe hat diese Rollen — wer dazukommt, hat die Rechte sofort, wer geht, verliert sie. Die Admin-Rolle und „Everyone“ gibt es hier nicht.",
+      "groupHint": "Jedes Mitglied der Gruppe hat diese Rollen — wer dazukommt, hat die Rechte sofort, wer geht, verliert sie. Die Admin-Rolle und „Alle Angemeldeten“ gibt es hier nicht.",
       "rolesForGroup": "Rollen der Gruppe {{name}}",
       "groups": "Gruppen: {{names}}",
       "groupRolesSaved": "Gruppenrollen gespeichert — sie gelten sofort."
@@ -3446,11 +3691,11 @@
         "notFinished": "Der Upload dieses Stapels ist noch nicht abgeschlossen"
       },
       "title": "Formular-Uploads aus LeagueHub",
-      "introHelp": "Die Bilder kommen aus LeagueHub-Stapel-Uploads, die nur abgelegt wurden. „Einlesen“ macht daraus normale wartende Einlesungen; der Formular-Leser holt sie automatisch ab."
+      "introHelp": "Die Bilder kommen aus LeagueHub-Stapel-Uploads, die nur abgelegt wurden. „Einlesen“ macht daraus normale wartende Einlesungen; der Formular-Leser holt sie automatisch ab. Nicht abgeschlossene Stapel werden nach 3 Tagen gelöscht, Stapel ohne Konto nach 14 Tagen, erledigte nach 90 Tagen (365, wenn die Bilder nicht im Formular-Archiv liegen)."
     },
     "jobs": {
       "title": "Hintergrundjobs",
-      "help": "Hält alle pausierbaren Hintergrunddienste auf einmal an: Analyseaufträge, Partie- und Meisterpartien-Analysen, Kurs-Übersetzungen, Importe, Abrufe und Nachtläufe. Wirkt sofort, ohne Neustart, und bleibt über Neustarts bestehen. Laufende Analyseaufträge und Übersetzungen werden angehalten und kommen zurück in die Warteschlange; das Erreichte bleibt. Lebenszeichen, Aufräum- und Aufbewahrungsdienste laufen weiter.",
+      "help": "Hält alle pausierbaren Hintergrunddienste auf einmal an: Analyse-Aufträge, Partie- und Meisterpartien-Analysen, Kurs-Übersetzungen, Importe, Abrufe und Nachtläufe. Wirkt sofort, ohne Neustart, und bleibt über Neustarts bestehen. Laufende Analyse-Aufträge und Übersetzungen werden angehalten und kommen zurück in die Warteschlange; das Erreichte bleibt. Lebenszeichen, Aufräum- und Aufbewahrungsdienste laufen weiter.",
       "toggle": "Hintergrundjobs pausieren",
       "statusPaused": "Pausiert",
       "statusRunning": "Läuft",
@@ -3522,7 +3767,7 @@
     },
     "engines": {
       "title": "Engines",
-      "help": "Alle registrierten Engines aller Konten: wer sie im Hintergrund nutzt, was wartet, was jede Engine gerade rechnet und wie viel erledigt wurde. Auf jeder Karte nimmst du die Engine in die Hintergrund-Liste ihres Besitzers auf oder aus einer Liste heraus; schon wartende Aufträge bleiben auf der Engine. Frischt sich alle 15 Sekunden auf, solange der Tab sichtbar ist. Lichess-Engines erscheinen nur mit ihrer Kennung.",
+      "help": "Alle registrierten Engines aller Konten: wer sie im Hintergrund nutzt, was wartet, was jede Engine gerade rechnet und wie viel erledigt wurde. Auf jeder Karte nimmst du die Engine in die Hintergrund-Liste ihres Besitzers auf oder aus einer Liste heraus; fällt sie aus der Liste, gehen ihre wartenden Aufträge auf die übrigen Engines, außer du hast sie für diese Engine gewählt. Frischt sich alle 15 Sekunden auf, solange der Tab sichtbar ist. Lichess-Engines erscheinen nur mit ihrer Kennung.",
       "state": {
         "working": "Rechnet",
         "live": "Live-Analyse",
@@ -3753,7 +3998,7 @@
     }
   },
   "favorites": {
-    "title": "Geliebte Puzzles",
+    "title": "Favoriten",
     "hint": "Puzzles, die du nach dem Lösen oder Aufgeben mit dem Herz markiert hast, landen hier — jederzeit nachspielen oder analysieren.",
     "empty": "Noch keine Favoriten.",
     "rating": "Wertung",
@@ -3764,8 +4009,8 @@
     "removeError": "Favorit konnte nicht entfernt werden.",
     "sourceStandard": "Standard-Puzzle",
     "sourceBook": "Kurs-⁠/Buch-Puzzle",
-    "love": "Merken",
-    "loved": "Gemerkt",
+    "love": "Zu Favoriten",
+    "loved": "In Favoriten",
     "loveLast": "Letztes Puzzle",
     "emptyHint": "Tippe nach einem Puzzle aufs Herz, um es hier zu sammeln.",
     "solvePuzzles": "Puzzles lösen"
@@ -3776,6 +4021,7 @@
     "clipboard": "Zwischenablage",
     "clipboardEmpty": "Noch nichts gesammelt. Wähle in einem Kurs, an einem Kapitel oder nach einem gelösten Puzzle „An Aufgabenblatt senden“ — hier landet es.",
     "count": "{{n}} Stellungen",
+    "countOne": "1 Stellung",
     "print": "Drucken / als PDF speichern",
     "printHint": "{{n}} Diagramme je Seite, mit Platz für die Lösung. Im Druckdialog als Ziel „Als PDF speichern“ wählen.",
     "footer": "Lösungen in RookHub",
@@ -3862,6 +4108,7 @@
       "open": "Öffnen",
       "clear": "Alle Stellungen entfernen",
       "clearConfirm": "{{n}} Stellungen vom Blatt nehmen?",
+      "clearConfirmOne": "1 Stellung vom Blatt nehmen?",
       "deleteConfirm": "Aufgabenblatt „{{name}}“ mit allen Stellungen löschen?",
       "nameLabel": "Name des Aufgabenblatts",
       "saveClipboard": "Als Aufgabenblatt speichern",
@@ -3885,6 +4132,12 @@
       "addFenHint": "FEN einfügen, dann hinzufügen",
       "addRejected": "Nicht übernommen: Die Stellung steht schon auf dem Blatt, oder die FEN ist unbrauchbar.",
       "saveError": "Die Änderung konnte nicht gespeichert werden.",
+      "conflictKept": "Jemand anderes hat das Blatt geändert. Dein Text bleibt stehen – bitte wähle unten die Fassung.",
+      "otherVersion": "Jemand anderes hat diese Aufgabe gleichzeitig geändert. Die andere Fassung:",
+      "otherValue": "Das wurde inzwischen auch an anderer Stelle geändert. Die andere Fassung:",
+      "takeOther": "Andere Fassung nehmen",
+      "keepMine": "Meine behalten",
+      "itemRemoved": "Diese Aufgabe steht nicht mehr auf dem Blatt. Dein Text ist noch nicht gespeichert.",
       "rename": "Umbenennen"
     },
     "send": {
@@ -3896,6 +4149,7 @@
       "position": "Stellung ans Aufgabenblatt",
       "lastPuzzle": "Letztes Puzzle ans Aufgabenblatt",
       "done": "{{n}} Stellungen → {{target}}",
+      "doneOne": "1 Stellung → {{target}}",
       "allKnown": "Steht schon alles auf {{target}}.",
       "full": "{{target}} ist voll — mehr als {{n}} Stellungen passen nicht drauf.",
       "nothing": "In dieser Auswahl wird keine Stellung abgefragt.",
@@ -4040,10 +4294,11 @@
       "storedDepth": "Hinterlegt · Tiefe {{depth}} — neue Linien erscheinen, sobald tiefer",
       "storedNodes": "Hinterlegt · {{nodes}} Knoten — neue Linien erscheinen, sobald weiter",
       "live": "Live",
+      "result": "Ergebnis",
       "noLines": "Noch keine Linien",
       "noLc0": "Keine Lc0-Engine angemeldet.",
       "pruned": "Lc0 hat bei {{nodes}} Knoten von selbst aufgehört — sein Zug steht fest.",
-      "keeps": "Läuft weiter, wenn du das Fenster schließt (Liste der Analyseaufträge).",
+      "keeps": "Läuft weiter, wenn du das Fenster schließt (Liste der Analyse-Aufträge).",
       "reviewDepth": "Tiefe Analyse · Tiefe {{depth}}",
       "reviewNodes": "Tiefe Analyse · {{nodes}} Knoten",
       "reviewRunning": "läuft",
@@ -4067,6 +4322,7 @@
       "title": "Auswertung",
       "engineBoth": "Beide",
       "disagree": "Uneinig bei {{n}} Zügen",
+      "disagreeOne": "Uneinig bei 1 Zug",
       "disagreePrev": "Voriger uneiniger Zug",
       "disagreeNext": "Nächster uneiniger Zug",
       "engineView": "Engine",
@@ -4104,7 +4360,7 @@
       "master": "Mit einem Meisterkommentar zu dieser Stellung: {{game}}",
       "masterBy": "kommentiert von {{name}}",
       "explaining": "Erklärungen werden geschrieben …",
-      "bookHint": "In deinem Repertoire (für Extension und Vorbereitung markiert)",
+      "bookHint": "In deinem Repertoire (für RepCheck und Vorbereitung markiert)",
       "masterBookHint": "Eröffnungstheorie (in Meisterpartien etabliert)",
       "lines": "Computer-Linien",
       "arrow": "Pfeil für den besten Zug",
@@ -4117,6 +4373,7 @@
     "analyzing": "Analyse läuft: {{pct}} % ({{analyzed}} von {{total}} Stellungen) – die Kurve steht auf der Partie-Seite",
     "accuracyHint": "Genauigkeit Weiß · Schwarz (aus der Partie-Analyse)",
     "movesCount": "{{count}} Züge",
+    "movesCountOne": "1 Zug",
     "mistakes": {
       "button": "Eigene Fehler nachspielen ({{count}})",
       "buttonSide": "Fehler von {{player}} nachspielen ({{count}})",
@@ -4124,7 +4381,7 @@
       "titleSide": "Fehler von {{player}} nachspielen",
       "none": "Auf dieser Seite gibt es nichts nachzuspielen.",
       "progress": "Fehler {{current}} von {{total}}",
-      "prompt": "Du spieltest {{san}}. Finde den besseren Zug.",
+      "prompt": "Gespielt wurde {{san}}. Finde den besseren Zug.",
       "wrong": "{{san}} ist es nicht.",
       "checking": "{{san}} steht nicht unter den Kandidaten der Analyse — die Browser-Engine rechnet nach …",
       "checkedByEngine": "Von der Browser-Engine bestätigt: die Analyse führte diesen Zug nicht.",
@@ -4181,7 +4438,8 @@
         "best": "Bester Zug",
         "open": "Ganzen Vergleich öffnen"
       },
-      "dismissFailed": "Ausblenden fehlgeschlagen — der Fehler kommt beim nächsten Durchgang wieder."
+      "dismissFailed": "Ausblenden fehlgeschlagen — der Fehler kommt beim nächsten Durchgang wieder.",
+      "restoreFailed": "Wieder einblenden fehlgeschlagen – bitte erneut versuchen."
     },
     "engineLine": {
       "label": "Variante: Engine-Linie",
@@ -4253,6 +4511,7 @@
       "comment": "Kommentar zu diesem Zug",
       "resolveFailed": "Der Rest konnte nicht neu aufbereitet werden — er bleibt, soweit er noch legal ist.",
       "dropIllegal": "{{count}} Züge sind nicht legal und fallen weg. Trotzdem speichern?",
+      "dropIllegalOne": "1 Zug ist nicht legal und fällt weg. Trotzdem speichern?",
       "discardChanges": "Du hast ungespeicherte Korrekturen. Seite verlassen und sie verwerfen?",
       "saved": "Partie gespeichert.",
       "saveFailed": "Speichern fehlgeschlagen.",
@@ -4409,7 +4668,6 @@
     "lines": "Linien",
     "calculating": "Berechne…",
     "engineOff": "Engine aus",
-    "start": "Start",
     "flip": "Brett drehen",
     "reset": "Zurücksetzen",
     "noMoves": "Noch keine Züge — zieh auf dem Brett.",
@@ -4423,17 +4681,17 @@
     "gameActions": {
       "downloadConfirm": "Herunterladen",
       "downloadFailed": "Der Download ließ sich nicht starten.",
-      "save": "In Meine Partien",
-      "saveTitle": "In Meine Partien speichern",
-      "saved": "In Meine Partien gespeichert.",
-      "duplicate": "Diese Partie ist schon in Meine Partien.",
+      "save": "In „Meine Partien“",
+      "saveTitle": "In „Meine Partien“ speichern",
+      "saved": "In „Meine Partien“ gespeichert.",
+      "duplicate": "Diese Partie ist schon in „Meine Partien“.",
       "saveFailed": "Die Partie ließ sich nicht speichern.",
       "openGame": "Öffnen",
-      "club": "In die Vereinsdatenbank",
-      "clubTitle": "In die Vereinsdatenbank übernehmen",
+      "club": "In die Vereins-Datenbank",
+      "clubTitle": "In die Vereins-Datenbank übernehmen",
       "clubConfirm": "Weiter zum Prüfen",
-      "clubFailed": "Die Partie ließ sich nicht an die Vereinsdatenbank übergeben.",
-      "clubNeedsStart": "Die Vereinsdatenbank nimmt nur Partien aus der Grundstellung.",
+      "clubFailed": "Die Partie ließ sich nicht an die Vereins-Datenbank übergeben.",
+      "clubNeedsStart": "Die Vereins-Datenbank nimmt nur Partien aus der Grundstellung.",
       "noClub": "Dein Konto gehört zu keinem Verein.",
       "tooManyDrafts": "Du hast zu viele offene Listen in LeagueHub. Stelle zuerst welche fertig oder verwirf sie.",
       "needMoves": "Erst mindestens einen Zug spielen.",
@@ -4445,10 +4703,10 @@
       "result": "Ergebnis",
       "resultOpen": "Unbekannt (*)",
       "date": "Datum",
-      "event": "Ereignis (optional)",
-      "round": "Runde (optional)",
-      "entryHint": "Gib die Partie am Brett ein und übernimm sie dann in die Vereinsdatenbank. Die Spieler prüfst du auf der nächsten Seite.",
-      "entryNoRight": "Dein Konto darf keine Partien in die Vereinsdatenbank übernehmen. Herunterladen geht hier trotzdem."
+      "event": "Ereignis",
+      "round": "Runde",
+      "entryHint": "Gib die Partie am Brett ein und übernimm sie dann in die Vereins-Datenbank. Die Spieler prüfst du auf der nächsten Seite.",
+      "entryNoRight": "Dein Konto darf keine Partien in die Vereins-Datenbank übernehmen. Herunterladen geht hier trotzdem."
     },
     "engineCrashed": "Die Analyse-Engine ist abgestürzt und konnte nicht wiederhergestellt werden.",
     "engineCrashedReload": "Seite neu laden",
@@ -4483,7 +4741,7 @@
     "explorer": {
       "title": "Eröffnungs-Explorer",
       "filters": "Elo und Tempo",
-      "orLocal": "Oder oben die Quelle „Lokal“ wählen.",
+      "orLocal": "Oder oben die Quelle „RookHub-Server“ wählen.",
       "failed": "Der Explorer hat gerade nicht geantwortet.",
       "retry": "Erneut versuchen",
       "noGames": "Keine Partien in dieser Stellung.",
@@ -4519,8 +4777,8 @@
       "deleteFailed": "Der Eintrag konnte nicht gelöscht werden."
     },
     "star": {
-      "add": "Stellung mit Stern markieren (S)",
-      "remove": "Stern entfernen (S)",
+      "add": "Stellung mit Stern markieren (*)",
+      "remove": "Stern entfernen (*)",
       "start": "Start",
       "jumps": "Markierte Stellungen"
     },
@@ -4702,8 +4960,8 @@
     "time": "Zeit",
     "byTheme": "Nach Thema",
     "worstThemes": "Schwächste Themen",
-    "byRating": "Nach Rating (gelöst)",
-    "byRatingHint": "Gelöste Puzzles je Rating-Band — Genauigkeit beim Überfahren.",
+    "byRating": "Nach Wertung (gelöst)",
+    "byRatingHint": "Gelöste Puzzles je Wertungsbereich, darunter die Genauigkeit.",
     "activity": "Aktivität",
     "levelEmpty": "Level {{level}} hat noch keine Versuche",
     "levelOther": "Level {{level}}: {{count}} Versuche",
@@ -4726,14 +4984,14 @@
       "title": "Offline-Aktivität eintragen",
       "intro": "Abseits des Bildschirms trainiert? Trage OTB-Partien, Studium am Brett, Puzzlearbeit oder Trainerstunden ein — sie zählen wie Online-Aktivität auf deine Ziele.",
       "kind": "Art",
-      "note": "Notiz (optional)",
+      "note": "Notiz",
       "add": "Hinzufügen",
       "saved": "Aktivität gespeichert",
       "deleted": "Aktivität gelöscht",
       "deleteConfirm": "Diesen Eintrag ({{kind}} am {{date}}) löschen? Er lässt sich nicht wiederherstellen.",
       "marker": "manuell eingetragen",
       "kinds": {
-        "OtbGame": "OTB-Partie (Rapid/Classical)",
+        "OtbGame": "OTB-Partie (Schnellschach/klassisch)",
         "OfflinePuzzle": "Offline-Puzzletraining",
         "OfflineStudy": "Offline-Studium",
         "Coaching": "Trainerstunde / Lektion",
@@ -4781,7 +5039,7 @@
       "startedAt": "Start",
       "endedAt": "Ende",
       "startEndHint": "Ändere ein Feld — die anderen beiden werden automatisch nachgezogen; das Ende kann nie in der Zukunft liegen.",
-      "noteLabel": "Notiz (optional)",
+      "noteLabel": "Notiz",
       "notePlaceholder": "z. B. „Stunde mit Alice, Eröffnungsdrills“",
       "saveEntry": "Eintrag speichern",
       "savedEntry": "Gespeichert: {{minutes}} Minuten",
@@ -4813,7 +5071,7 @@
     "personal": "Dein persönliches Ziel.",
     "resetOverride": "Auf Gruppen-Vorgabe zurücksetzen",
     "noGoalHint": "Noch keine Ziele gesetzt — lege unten deine Ziele fest.",
-    "playHint": "Deine Rapid- und Classical-Partien werden automatisch aus deinem verknüpften Lichess-⁠/chess.com-Konto gezählt.",
+    "playHint": "Deine Schnellschach- und klassischen Partien werden automatisch aus deinem verknüpften Lichess-⁠/chess.com-Konto gezählt.",
     "saved": "Ziele gespeichert.",
     "resetDone": "Auf die Gruppen-Vorgabe zurückgesetzt.",
     "error": "Speichern fehlgeschlagen. Bitte erneut versuchen.",
@@ -4865,7 +5123,7 @@
       "auto": "auto",
       "autoHint": "Thema automatisch aus einem passenden RookHub-Repertoire abgeleitet.",
       "lines": "{{count}} Linien",
-      "linesHint": "Abgeschlossene Varianten (zählt die Extension seit v1.34) — mit Durchschnittszeit je Linie.",
+      "linesHint": "Abgeschlossene Varianten (zählt RepCheck seit v1.34) — mit Durchschnittszeit je Linie.",
       "unassigned": "nicht zugeordnet",
       "saved": "Thema gespeichert"
     },
@@ -4901,7 +5159,7 @@
     },
     "pwa": {
       "title": "Als App installieren (PWA)",
-      "desc": "Installiert RookHub direkt aus dem Browser und läuft danach im eigenen Fenster, auch offline.",
+      "desc": "Installiere RookHub direkt aus dem Browser – es läuft danach im eigenen Fenster, auch offline.",
       "recommended": "Empfohlen: kein Download, keine Sicherheitswarnung",
       "button": "Jetzt installieren",
       "installed": "RookHub ist auf diesem Gerät bereits als App installiert.",
@@ -4930,8 +5188,8 @@
       "account": {
         "t": "Konto & Anmeldung",
         "p": [
-          "Registrieren kannst du dich mit Benutzername und Passwort; eine E-Mail-Adresse ist optional. Über „Registrieren“ in der oberen Leiste legst du ein Konto an und meldest dich danach mit denselben Daten an.",
-          "Setze beim Login das Häkchen „Eingeloggt bleiben“, um 90 statt 30 Tage eingeloggt zu bleiben. Abmelden kannst du jederzeit über ☰ → Konto → Abmelden."
+          "Registrieren kannst du dich mit Benutzername und Passwort; eine E-Mail-Adresse ist optional. Über „Konto anlegen“ in der oberen Leiste (am Handy im Menü ☰) legst du ein Konto an und bist danach gleich angemeldet.",
+          "Setze beim Anmelden das Häkchen „Angemeldet bleiben“, um 90 statt 30 Tage angemeldet zu bleiben. Abmelden kannst du jederzeit über ☰ → Konto → Abmelden."
         ]
       },
       "profile": {
@@ -4946,7 +5204,7 @@
         "catalog": "Katalog",
         "t": "Discord verknüpfen",
         "p": [
-          "Wenn der Schach-Bot in deinem Discord aktiv ist, kannst du dein RookHub-Konto mit Discord verknüpfen. Der Bot schickt dir einen Link mit Token; bist du eingeloggt, wird die Verknüpfung sofort hergestellt, sonst nach der nächsten Anmeldung.",
+          "Wenn der Schach-Bot in deinem Discord aktiv ist, kannst du dein RookHub-Konto mit Discord verknüpfen. Der Bot schickt dir einen Link mit Token. Öffnest du ihn, fragt RookHub nach, ob du die Konten verknüpfen willst – bist du nicht angemeldet, nach der nächsten Anmeldung.",
           "Verknüpft erscheinst du in Tagespuzzle- und Wochenpost-Bestenlisten mit deinem Discord-Namen, und der Bot kann dir deinen Trainingsfortschritt anzeigen. Die Verknüpfung lässt sich im Profil jederzeit wieder trennen.",
           "Unabhängig von der Verknüpfung ist jeder in unserer Discord-Community willkommen — tritt unter https://discord.gg/wczc4BJtMf bei, um dich auszutauschen, Fragen zu stellen und Neuigkeiten zu verfolgen."
         ]
@@ -4968,14 +5226,14 @@
         "t": "Puzzles",
         "p": [
           "Der Standard-Puzzle-Modus stellt dir taktische Aufgaben aus einem großen Pool. Du ziehst die Lösung direkt auf dem Brett; richtige und falsche Züge werden sofort zurückgemeldet.",
-          "Puzzles lassen sich nach Themen filtern. Eingeloggt wird dein Fortschritt samt Puzzle-Elo gespeichert – ohne Login kannst du trotzdem üben, der Fortschritt bleibt dann lokal auf dem Gerät.",
+          "Puzzles lassen sich nach Themen filtern. Angemeldet wird dein Fortschritt samt Puzzle-Elo gespeichert – ohne Anmeldung kannst du trotzdem üben, der Fortschritt bleibt dann lokal auf dem Gerät.",
           "Nach dem Lösen (oder Aufgeben) merkst du dir ein Puzzle mit dem Herz; deine Sammlung findest du unter ☰ → Training → Favoriten – zum Nachspielen oder Analysieren."
         ]
       },
       "endless": {
         "t": "Endlos-Modus",
         "p": [
-          "Im Endlos-Modus löst du eine fortlaufende Serie immer schwieriger werdender Puzzles, bis du zu viele Fehler machst. Start-Elo, Themen, Fast-Track-Schwellen und Stockfish-Tiefe stellst du selbst ein.",
+          "Im Endlos-Modus löst du eine fortlaufende Serie immer schwieriger werdender Puzzles, bis du zu viele Fehler machst. Start-Elo, Themen, Schwellenwerte und Rechentiefe des Computers stellst du selbst ein.",
           "Dein Highscore und abgeschlossene Läufe werden gespeichert; den Verlauf siehst du unter ☰ → Konto → Puzzle-Verlauf und kannst alte Läufe archivieren.",
           "Mit „Auf Zeit“ spielst du gegen die Uhr (3 oder 5 Minuten oder eine eigene Zeit): jedes Puzzle ist um 40 Punkte schwerer als das vorige, nach drei Fehlern oder wenn die Zeit um ist, ist Schluss. Der Bestwert wird je Zeit getrennt gespeichert."
         ]
@@ -4990,9 +5248,9 @@
       "courses": {
         "t": "Kurse",
         "p": [
-          "Kurse sind importierte Schachbücher, die du puzzleweise durcharbeitest. Welche Bücher du siehst, hängt von deinen Gruppen-Freigaben ab; Administratoren sehen alle.",
-          "Du wählst zwischen der Buchreihenfolge (sequenziell) und zufälliger Reihenfolge. Dein Fortschritt wird pro Buch gespeichert und über beide Modi geteilt; den Fortschritt eines Kurses kannst du zurücksetzen.",
-          "Der Menüpunkt „Kurse“ erscheint nur, wenn dir mindestens ein Buch freigegeben wurde.",
+          "Kurse sind Schachbücher und PGN-Sammlungen, die du Aufgabe für Aufgabe durcharbeitest. Du siehst deine eigenen Kurse und die, die mit dir geteilt oder für deine Gruppen freigegeben sind; Administratoren sehen alle.",
+          "Du wählst zwischen „Der Reihe nach“ (wie im Buch) und „Zufällig“. Dein Fortschritt wird pro Buch gespeichert und über beide Modi geteilt; den Fortschritt eines Kurses kannst du zurücksetzen.",
+          "Der Menüpunkt „Kurse“ erscheint, sobald du angemeldet bist.",
           "Unter ☰ → Analyse & Sammlung → Katalog siehst du Kurse und Repertoires, die andere dir zur Auswahl freigegeben haben, und kannst einzelne „Anfordern“."
         ]
       },
@@ -5006,9 +5264,9 @@
       "trainingGoals": {
         "t": "Trainingsziele",
         "p": [
-          "Setze dir ein tägliches Trainingszeit-Ziel (in Minuten) sowie Wochenziele für gespielte Partien (Rapid/Classical) und volle Trainingstage. Trainer können Vorlagen je Gruppe vorgeben; dein persönliches Ziel hat Vorrang.",
+          "Setze dir ein tägliches Trainingszeit-Ziel (in Minuten) sowie Wochenziele für gespielte Partien (Schnellschach/klassisch) und volle Trainingstage. Trainer können Vorlagen je Gruppe vorgeben; dein persönliches Ziel hat Vorrang.",
           "Der Tracker färbt jeden Tag nach Zielerreichung (keins/teilweise/voll) – der Tagesstatus ergibt sich aus deiner Trainingszeit (Puzzles, Kurse, Chessable und eingetragene Offline-Aktivitäten), das Spielen ist ein Wochenziel.",
-          "Gespielte Rapid-⁠/Classical-Partien holt RookHub automatisch von Lichess und chess.com (öffentlich, ohne Login dort). Mit „Spielzeit aktualisieren“ stößt du das sofort an. Bullet, Blitz und Korrespondenz zählen nicht."
+          "Gespielte Schnellschach- und klassische Partien holt RookHub automatisch von Lichess und chess.com (öffentlich, ohne Login dort). Mit „Spielzeit aktualisieren“ stößt du das sofort an. Für das Wochenziel zählen Bullet, Blitz und Fernpartien nicht; Bullet und Blitz zählen aber als Trainingszeit, solange „Online-Partien als Trainingszeit zählen“ eingeschaltet ist."
         ]
       },
       "stats": {
@@ -5027,7 +5285,7 @@
       "repertoires": {
         "t": "Repertoires",
         "p": [
-          "Repertoires sind Sammlungen von PGN-Dateien (Eröffnung/Mittelspiel/Endspiel), die du hochlädst und verwaltest. Du kannst Dateien per Drag & Drop hinzufügen, herunterladen und den kombinierten PGN abrufen (max. 10 MB pro Datei).",
+          "Repertoires sind Sammlungen von PGN-Dateien (Eröffnung/Mittelspiel/Endspiel), die du hochlädst und verwaltest. Du kannst Dateien per Drag & Drop hinzufügen, herunterladen und das kombinierte PGN abrufen (max. 10 MB pro Datei).",
           "Mit der optionalen Browser-Erweiterung RepCheck werden deine Eröffnungsrepertoires direkt auf den Analyseseiten von chess.com und lichess.org abgeglichen (siehe „Browser-Erweiterung (RepCheck)“)."
         ]
       },
@@ -5047,7 +5305,7 @@
       "tokens": {
         "t": "API-Tokens",
         "p": [
-          "Im Profil legst du unter „API-Tokens“ persönliche Tokens für Werkzeuge an, die in deinem Namen auf RookHub zugreifen. RepCheck holt sich seinen Token meist selbst über „Mit RookHub verbinden“; ein von Hand angelegter Token (Scope „extension“) ist der Rückfall. Das Roh-Token wird nur einmalig beim Erstellen angezeigt – kopiere es sofort.",
+          "Im Profil legst du unter „API-Tokens“ persönliche Tokens für Werkzeuge an, die in deinem Namen auf RookHub zugreifen. RepCheck holt sich seinen Token meist selbst über „Mit RookHub verbinden“; ein von Hand angelegter Token (Bereich „RepCheck“) ist der Rückfall. Der Token wird nur einmalig beim Erstellen angezeigt – kopiere ihn sofort.",
           "Tokens haben einen Geltungsbereich (Scope) und ein optionales Ablaufdatum und lassen sich jederzeit widerrufen."
         ]
       },
@@ -5056,7 +5314,7 @@
         "p": [
           "RepCheck markiert auf chess.com- und lichess.org-Analyseseiten, ab welchem Zug deine Partie aus deinem hinterlegten Eröffnungsrepertoire herausläuft. Das Repertoire bleibt dabei auf dem Server – die Erweiterung schickt nur die Zugliste der aktuellen Partie und bekommt die Abweichung zurück.",
           "RepCheck ist eine Browser-Erweiterung – erhältlich im [Chrome Web Store]({{chromeUrl}}) und als [signiertes Firefox-Add-on]({{firefoxUrl}}). Neben dem Repertoire-Abgleich speichert sie Partien in RookHub, bringt deine Chessable-Kurse herüber und merkt Stellungen per „Remember line“.",
-          "Einrichtung: Wähle im Popup der Erweiterung „Einstellungen“ → „Mit RookHub verbinden“ – RepCheck öffnet RookHub, wartet auf deine Anmeldung und legt seinen Zugangs-Token selbst an. Einen Token von Hand einzutragen (angelegt im Profil unter „API-Tokens“, Scope „extension“) bleibt als Rückfall.",
+          "Einrichtung: Wähle im Popup der Erweiterung „Einstellungen“ → „Mit RookHub verbinden“ – RepCheck öffnet RookHub, wartet auf deine Anmeldung und legt seinen Zugangs-Token selbst an. Einen Token von Hand einzutragen (angelegt im Profil unter „API-Tokens“, Bereich „RepCheck“) bleibt als Rückfall.",
           "Quellcode, Versionsverlauf und Details auf [GitHub](https://github.com/kahalm/repcheck)."
         ]
       },
@@ -5079,6 +5337,15 @@
           "Die „Meisterpartien“ stehen allen offen, auch ohne Konto; dort spielst du die Seite des Gewinners. Angemeldet spielst du unter „Eigene Analysen“ auch deine eigenen Partien und wählst die Seite – wirf eine Partie als PGN ein, sie wird im Hintergrund analysiert."
         ]
       },
+      "endgames": {
+        "t": "Endspieltrainer",
+        "p": [
+          "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
+          "Grundmatts: Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis.",
+          "Figuren auf beiden Seiten: Du wählst deine Seite, der Bot spielt die andere mit Turm oder Dame. Verschlechtert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es noch einmal versuchen.",
+          "Züge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem."
+        ]
+      },
       "games": {
         "t": "Partien & Partieformulare",
         "p": [
@@ -5090,7 +5357,7 @@
       "masterGames": {
         "t": "Meisterpartien",
         "p": [
-          "Durchsuche über 130 000 kommentierte Meisterpartien aus Büchern und Sammlungen – nach Spieler (mit Weiß oder Schwarz), Turnier, Jahr oder Jahresbereich, Ergebnis, Eröffnung/ECO-Code und Freitext.",
+          "Durchsuche über 130.000 kommentierte Meisterpartien aus Büchern und Sammlungen – nach Spieler (mit Weiß oder Schwarz), Turnier, Jahr oder Jahresbereich, Ergebnis, Eröffnung/ECO-Code und Freitext.",
           "Namen und Turniere werden über den Wortanfang gefunden: „Capa“ findet Capablanca. Mehrere Wörter im Spielerfeld müssen alle bei Weiß oder Schwarz stehen – „Carlsen Anand“ findet ihre Partien gegeneinander. Wörter unter drei Buchstaben bleiben unberücksichtigt.",
           "Ein Klick auf eine Partie spielt sie mit ihren Anmerkungen nach. Suchen kann jeder, die Züge ansehen nur mit Konto."
         ]
@@ -5125,7 +5392,7 @@
       "ebooks": {
         "t": "E-Books",
         "p": [
-          "Die E-Book-Bibliothek sammelt Schachbücher als PDF, EPUB, DJVU und Comic-Archive. PDFs öffnen sich direkt im Browser: durch die Seiten scrollen, zoomen und dort weiterlesen, wo du aufgehört hast – die Seite wird je Buch gemerkt. Andere Formate lädst du herunter.",
+          "Die E-Book-Bibliothek sammelt Schachbücher als PDF, EPUB, DJVU und Comic-Archive. PDF- und EPUB-Bücher öffnen sich direkt im Browser: lesen, zoomen oder die Schriftgröße ändern und dort weiterlesen, wo du aufgehört hast – die Stelle wird je Buch gemerkt. Andere Formate lädst du herunter.",
           "Jeder Angemeldete kann ein Buch hochladen und bestimmen, wer es sieht: nur du, eine deiner Gruppen oder alle Angemeldeten. Wer hochgeladen hat (und Admins), kann Titel, Autor, Jahr und Schlagwörter bearbeiten, die Sichtbarkeit später ändern oder das Buch löschen.",
           "Zeigt ein Diagramm die falsche Stellung, kann sie jeder angemeldete Leser berichtigen: Brett-Menü ⋮ → „Stellung korrigieren“. Die Korrektur gilt sofort für alle; Admins sehen, von wem sie stammt, und können sie zurücknehmen."
         ]
@@ -5134,7 +5401,7 @@
         "t": "Woodpecker",
         "p": [
           "Die Woodpecker-Methode (Smith & Tikkanen) trainiert das Erkennen taktischer Muster: dieselben Aufgaben immer wieder lösen, jedes Mal schneller. Wähle einen oder mehrere Kurse und starte ein Training – die Regeln stehen fest wie im Buch.",
-          "Zyklus 1: Du hast vier Wochen, um so viele Aufgaben wie möglich in Kursreihenfolge zu lösen; sie werden dein Satz. Den Beginn kannst du zurückdatieren – was du seitdem in diesen Kursen gelöst hast, zählt mit. Nach mindestens einem Tag Pause kommt in jedem weiteren Zyklus derselbe Satz in zufälliger Reihenfolge, in der halben Zeit (14, 7, 4, 2, 1, 1 Tage). Je Zyklus zählt nur dein erster Versuch an einer Aufgabe. Fertig bist du, sobald du den Satz an einem Tag schaffst, sonst nach dem 7. Zyklus."
+          "Zyklus 1 gibt es in zwei Arten. „4 Wochen sammeln“: so viele Aufgaben wie möglich in Kursreihenfolge lösen; sie werden dein Satz. „Fester Satz“: Kurse und Kapitel wählen und alle lösen, ohne Frist. Den Beginn kannst du zurückdatieren – was du seitdem in diesen Kursen gelöst hast, zählt mit. Nach mindestens einem Tag Pause kommt in jedem weiteren Zyklus derselbe Satz in zufälliger Reihenfolge, in der halben Zeit (nach vier Wochen 14, 7, 4, 2, 1, 1 Tage; beim festen Satz die Hälfte der Dauer von Zyklus 1). Je Zyklus zählt nur dein erster Versuch an einer Aufgabe. Fertig bist du, sobald du den Satz an einem Tag schaffst, sonst nach dem 7. Zyklus."
         ]
       },
       "maxims": {
@@ -5168,7 +5435,7 @@
     "testOk": "Verbindung erfolgreich. {{count}} Kurse für UID {{uid}}.",
     "testNow": "Bearer jetzt testen",
     "testFailed": "Bearer-Test fehlgeschlagen.",
-    "blockedInfo": "Chessable hat diesen Bearer abgewiesen (Account gesperrt/gelöscht oder Token abgelaufen). Alle Anfragen damit sind pausiert, bis du die Gültigkeit über „Testen“ bestätigst. Wartende Importe werden nach einem erfolgreichen Test automatisch fortgesetzt.",
+    "blockedInfo": "Chessable hat diesen Bearer abgewiesen (Account gesperrt/gelöscht oder Token abgelaufen). Alle Anfragen damit sind pausiert, bis du die Gültigkeit über „Bearer jetzt testen“ bestätigst. Wartende Importe werden nach einem erfolgreichen Test automatisch fortgesetzt.",
     "importRepertoire": "Als Repertoire",
     "importBook": "Als Buch",
     "doneRepertoire": "Repertoire",
@@ -5177,7 +5444,7 @@
     "phase_fetching": "hole Kurs…",
     "phase_importing": "importiere…",
     "phase_done": "fertig",
-    "phase_rate-limited": "Tageslimit erreicht, erneuter Versuch in 24h…",
+    "phase_rate-limited": "Tageslimit erreicht, erneuter Versuch in 24 h…",
     "fetchProgress": "Kapitel {{ch}}/{{total}} · {{lines}} Linien",
     "fetchProgressTotal": "Kapitel {{ch}}/{{total}} · {{lines}}/{{linesTotal}} Linien",
     "etaRemaining": "noch ca. {{min}} Min",
@@ -5275,8 +5542,8 @@
   },
   "remembered": {
     "title": "Gemerkte Stellungen",
-    "hint": "Stellungen, die du über die RepCheck-Extension aus Chessable gemerkt hast („Remember line“).",
-    "empty": "Noch keine gemerkten Stellungen. Nutze „Remember line“ in der RepCheck-Extension auf chessable.com.",
+    "hint": "Stellungen, die du über die RepCheck-Erweiterung aus Chessable gemerkt hast („Remember line“).",
+    "empty": "Noch keine gemerkten Stellungen. Nutze „Remember line“ in der RepCheck-Erweiterung auf chessable.com.",
     "setupRepCheck": "RepCheck einrichten",
     "unknownCourse": "Unbekannter Kurs",
     "analyze": "Analysieren",
@@ -5301,7 +5568,7 @@
   "solveMode": {
     "title": "Wie möchtest du hier spielen?",
     "titleFor": "Wie möchtest du „{{scope}}“ spielen?",
-    "intro": "Die Wahl wird auf diesem Gerät gemerkt — umschalten kannst du jederzeit.",
+    "intro": "Die Wahl wird auf diesem Gerät gemerkt.",
     "training": "Trainingsmodus",
     "trainingDesc": "Die Figuren bleiben stehen: Du tippst Start- und Zielfeld an und spielst die Züge im Kopf weiter. Während der Gegner antwortet, kannst du deinen nächsten Zug schon vormerken.",
     "easy": "Einfachmodus",
@@ -5316,7 +5583,7 @@
     "awaitingChoice": "Wähle, wie du spielen möchtest — danach startet das Puzzle.",
     "scope": {
       "puzzles": "Puzzles",
-      "endless": "Endless",
+      "endless": "Endlos",
       "daily": "Tagespuzzle",
       "book": "Buch-Puzzles"
     },
@@ -5326,7 +5593,7 @@
     "title": "Analyse-Aufträge",
     "toAnalysis": "Zum Analysebrett",
     "intro": "Stellungen, die die Hintergrund-Engine für dich durchrechnet.",
-    "introMore": "Ein Auftrag nach dem anderen; pausiert, solange du live extern analysierst. Aufklappen zeigt die gespeicherten Linien.",
+    "introMore": "Ein Auftrag nach dem anderen; pausiert, solange du live extern analysierst. Aufklappen zeigt die gespeicherten Linien. Eine Partie stoppst du, indem du ihre Analyse löschst, nicht die einzelnen Aufträge.",
     "empty": "Noch keine Aufträge.",
     "emptyHint": "Im Analysebrett im ⋮ neben der Stellung „Im Hintergrund analysieren“ wählen.",
     "untitled": "Ohne Titel",
@@ -5339,6 +5606,7 @@
     },
     "depthOf": "Tiefe {{reached}}/{{target}}",
     "lines": "{{count}} Linien",
+    "linesOne": "1 Linie",
     "noResult": "Noch kein Ergebnis — der Auftrag hat noch nicht gerechnet.",
     "openInBoard": "Im Analysebrett öffnen",
     "apply": "Übernehmen",
@@ -5355,7 +5623,7 @@
       "title": "Im Hintergrund analysieren",
       "depth": "Zieltiefe",
       "lines": "Linien",
-      "titleLabel": "Titel (optional)",
+      "titleLabel": "Titel",
       "hint": "Rechnet, sobald die Hintergrund-Engine frei ist, und pausiert, solange du live mit einer externen Engine analysierst. Das Ergebnis findest du unter „Analyse-Aufträge“.",
       "costHint": "Faustregel: Jede Tiefe ab ~27 dauert ein Vielfaches der vorigen; 4+ Linien vervielfachen die Zeit noch einmal.",
       "noEngine": "Im Profil ist keine Hintergrund-Engine festgelegt.",
@@ -5445,7 +5713,7 @@
       "customLabel": "Knoten ({{min}} bis {{max}})",
       "lines": "Varianten",
       "alsoDepth": "Zusätzlich Stockfish-Analyse starten (Tiefe {{depth}})",
-      "costHint": "Richtwert: mehr Knoten = langsamer. 50 000 ≈ gute Analyse (bei rund 4 000 Knoten/s etwa 12 s je Stellung).",
+      "costHint": "Richtwert: mehr Knoten = langsamer. 50.000 ≈ gute Analyse (bei rund 4.000 Knoten/s etwa 12 s je Stellung).",
       "submit": "Analyse starten",
       "noEngine": "Im Profil ist keine Hintergrund-Engine festgelegt — die Partie-Analyse rechnet nur auf Hintergrund-Engines.",
       "toProfile": "Zum Profil",
@@ -5517,8 +5785,8 @@
     "gamePlayed": "Partie: {{move}}",
     "gameMoveWouldBe": "Der Partiezug war {{move}}",
     "info": {
-      "gameMove": "Zug aus der Partie: {{move}} - Bewertung {{eval}}",
-      "bestMove": "Bester Zug: {{move}} - Bewertung {{eval}}"
+      "gameMove": "Zug aus der Partie: {{move}} – Bewertung {{eval}}",
+      "bestMove": "Bester Zug: {{move}} – Bewertung {{eval}}"
     },
     "toTaskMove": "Zur Aufgabe ({{move}})",
     "browsingHint": "Eröffnung ansehen · {{count}} Züge vorgespielt",
@@ -5570,8 +5838,9 @@
     },
     "showMore": "{{count}} weitere anzeigen",
     "annotatedBadge": "kommentiert",
-    "anonHint": "Du kannst ohne Konto spielen. Dein Durchlauf bleibt an diesem Browser.",
+    "anonHint": "Du kannst ohne Konto spielen. Dein Durchlauf bleibt in diesem Browser.",
     "gamesCount": "{{count}} Partien",
+    "gamesCountOne": "1 Partie",
     "hasComment": "hat einen Kommentar — zum Lesen anklicken",
     "skipped": {
       "notScorable": "nicht abgefragt: die Engine führt den Partiezug nicht unter ihren besten — es gibt nichts, woran sich messen ließe",
@@ -5619,10 +5888,10 @@
     "library": {
       "modeNames": "Namen & Turniere",
       "modeComments": "Frag die Kommentare",
-      "ask": "Frag die Anmerkungen",
+      "ask": "Frag die Kommentare",
       "askHint": "z. B. Läuferopfer auf h7, Minoritätsangriff, Springer-Vorposten auf d5",
-      "askEmpty": "Beschreib eine Idee, einen Plan oder ein Motiv — gesucht werden Anmerkungen, die davon sprechen, in jeder Sprache.",
-      "askNone": "Keine Anmerkung passt dazu — probier andere Worte.",
+      "askEmpty": "Beschreib eine Idee, einen Plan oder ein Motiv — gesucht werden Kommentare, die davon sprechen, in jeder Sprache.",
+      "askNone": "Kein Kommentar passt dazu — probier andere Worte.",
       "open": "Partie anfordern",
       "title": "Kommentierte Meisterpartien",
       "intro": "Such dir eine Partie aus und lass sie rechnen. Sie steht danach unter deinen Partien, sobald die Engine durch ist.",
@@ -5635,6 +5904,7 @@
       "fromPlies": "ab {{plies}} Halbzügen",
       "found": "{{total}} Partien",
       "none": "Dazu findet sich nichts.",
+      "onlyCommonWords": "Nur sehr häufige Wörter ({{words}}) – bitte einen Namen oder ein Turnier ergänzen.",
       "empty": "Hier liegt noch keine Sammlung.",
       "commented": "{{plies}} kommentiert",
       "request": "Anfordern",
@@ -5690,6 +5960,234 @@
       "title": "Letzte Partien des Lichess-Kontos „{{user}}“"
     }
   },
+  "endgames": {
+    "guide": {
+      "open": "So geht’s",
+      "goal": "Ziel",
+      "mirrored": "Deine eigene Stellung kann gespiegelt oder gedreht sein. Der Weg bleibt derselbe.",
+      "steps": "Schritt für Schritt",
+      "basics": "Grundlagen",
+      "example": "Beispiel",
+      "mistakes": "Typische Fehler"
+    },
+    "title": "Endspieltrainer",
+    "intro": "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
+    "help": "Grundmatts: Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis.\n\nFiguren auf beiden Seiten: Du wählst deine Seite, der Bot spielt die andere mit Turm oder Dame. Verschlechtert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es noch einmal versuchen.\n\nZüge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem.",
+    "back": "Zurück zu den Endspielen",
+    "computing": "Endspiel wird durchgerechnet …",
+    "tableFailed": "Das Endspiel ließ sich auf diesem Gerät nicht durchrechnen.",
+    "yourTurn": "Du bist am Zug: Setz den schwarzen König matt.",
+    "botTurn": "Der Bot zieht …",
+    "yourMoves": "Deine Züge",
+    "shortest": "Kürzestes Matt",
+    "perfect": "Das ist das kürzeste mögliche Matt.",
+    "newBest": "Neues bestes Ergebnis!",
+    "accountFull": "Dein Konto kann keine weiteren Geräte aufnehmen. Was du hier löst, wird nur auf diesem Gerät gespeichert.",
+    "notSaved": "Dein Fortschritt konnte auf diesem Gerät nicht gespeichert werden.",
+    "takeBack": "Zug zurücknehmen",
+    "takenBack": "Zurückgenommen: {{count}}",
+    "takenBackResult": "Zurückgenommene Züge: {{count}}. Gelöst, zählt aber nicht für dein bestes Ergebnis.",
+    "newPosition": "Neue Stellung",
+    "samePosition": "Dieselbe Stellung noch einmal",
+    "hard": "Schwer: König im Zentrum",
+    "hardNext": "Gilt ab der nächsten Stellung.",
+    "moves": "Züge",
+    "progress": {
+      "none": "Noch nicht gelöst",
+      "solved": "Gelöst: {{count}}×",
+      "best": "bestes Ergebnis: kürzestes Matt +{{count}}",
+      "perfect": "bestes Ergebnis: kürzestes Matt"
+    },
+    "themes": {
+      "queen": {
+        "title": "König und Dame",
+        "text": "Dräng den König an den Rand und setz ihn matt, ohne ihn patt zu setzen."
+      },
+      "rook": {
+        "title": "König und Turm",
+        "text": "Schneide dem König mit dem Turm den Weg ab und führe deinen König heran."
+      },
+      "rooks": {
+        "title": "König und zwei Türme",
+        "text": "Dräng den König mit beiden Türmen Reihe um Reihe zurück."
+      },
+      "bishops": {
+        "title": "König und zwei Läufer",
+        "text": "Bau mit beiden Läufern eine Wand und führ den König in eine Ecke."
+      },
+      "bishop-knight": {
+        "title": "König, Läufer und Springer",
+        "text": "Das schwerste Grundmatt: Es geht nur in einer Ecke, die die Farbe deines Läufers hat."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Schachmatt!"
+      },
+      "stalemate": {
+        "title": "Remis durch Patt",
+        "text": "Der schwarze König steht nicht im Schach, hat aber keinen legalen Zug: Jedes markierte Feld ist ihm verwehrt. Damit endet die Partie remis. Nimm den Zug zurück und lass dem König ein Feld oder gib Schach."
+      },
+      "material": {
+        "title": "Remis: keine Figur mehr",
+        "text": "Der König hat deine letzte Figur geschlagen, und ein König allein kann nicht mattsetzen. Nimm den Zug zurück und halte die Figur gedeckt oder außer Reichweite des Königs."
+      },
+      "repetition": {
+        "title": "Remis durch Wiederholung",
+        "text": "Dieselbe Stellung kam dreimal vor. Nimm den Zug zurück und versuch einen anderen Plan."
+      },
+      "fifty": {
+        "title": "Remis durch die 50-Züge-Regel",
+        "text": "50 Züge lang wurde nichts geschlagen. Fang noch einmal an und setz König und Figuren gemeinsam ein."
+      }
+    },
+    "hardFar": "Schwer: König im Zentrum, deine Figuren weit weg",
+    "covered": "Gesperrte Felder zeigen",
+    "escaped": "Nach {{move}} ist dir der König entwischt: Matt in {{to}} statt in {{best}}.",
+    "firstLoss": "Erster Zug mit Zeitverlust: {{move}} (Matt in {{to}} statt in {{best}}).",
+    "stage": "Etappe",
+    "stages": {
+      "corner": {
+        "title": "Ecke",
+        "text": "Der König steht schon in der richtigen Ecke. Setz ihn matt.",
+        "tip": "Eingekreist: die Ecken, in denen das Matt geht. Der Pfeil zeigt den besten Zug."
+      },
+      "w": {
+        "title": "W-Manöver",
+        "text": "Der König steht in der falschen Ecke. Treib ihn am Rand entlang in die richtige.",
+        "tip": "Eingekreist: die Ecken, in die der König muss. Der Pfeil zeigt den besten Zug. Der Springer läuft auf seinem Weg ein W."
+      },
+      "free": {
+        "title": "Freie Stellung",
+        "text": "Beliebige Stellung: Dräng den König zuerst an den Rand, dann in die richtige Ecke.",
+        "tip": "Eingekreist: die Ecken, in denen das Matt geht. Der Pfeil zeigt den besten Zug."
+      }
+    },
+    "tip": "Tipp zeigen",
+    "movesLeft": "50-Züge-Regel: verbleibende Züge: {{count}}",
+    "computingLong": "Am Handy kann das bis zu einer halben Minute dauern.",
+    "matesTitle": "Grundmatts",
+    "duelsTitle": "Figuren auf beiden Seiten",
+    "duels": {
+      "queen-rook": {
+        "title": "Dame gegen Turm",
+        "text": "Theoretisch gewonnen, aber gegen die beste Verteidigung harte Arbeit.",
+        "strong": "Dame",
+        "weak": "Turm"
+      },
+      "rook-bishop": {
+        "title": "Turm und Läufer gegen Turm",
+        "text": "Meist remis, in der Praxis oft verloren. Gewinn die berühmten Ausnahmen oder halte das Remis.",
+        "strong": "Turm und Läufer",
+        "weak": "Turm"
+      },
+      "rook-knight": {
+        "title": "Turm und Springer gegen Turm",
+        "text": "Theoretisch remis. Halte es als Verteidiger oder überspiel einen fehlbaren Gegner.",
+        "strong": "Turm und Springer",
+        "weak": "Turm"
+      }
+    },
+    "kinds": {
+      "philidor": {
+        "title": "Philidor",
+        "text": "Die berühmte Lehrbuchstellung, zufällig gespiegelt."
+      },
+      "third": {
+        "title": "Dritte Reihe",
+        "text": "Der Turm sperrt den König auf der dritten Reihe ab, vom Verteidiger aus gezählt."
+      },
+      "cochrane": {
+        "title": "Cochrane",
+        "text": "Der Turm fesselt den Läufer an seinen König, dein König weicht zur Seite aus."
+      },
+      "second": {
+        "title": "Zweite Reihe",
+        "text": "König und Turm stehen nebeneinander auf der vorletzten Reihe oder Linie."
+      },
+      "random": {
+        "title": "Zufällig",
+        "text": "Eine zufällige Stellung dieser Art."
+      },
+      "hard": {
+        "title": "Schwer",
+        "text": "Selbst bei bestem Spiel dauert das Matt 28 bis 35 Züge."
+      },
+      "anyway": {
+        "title": "Trotzdem gewinnen",
+        "text": "Theoretisch remis. Der Bot verteidigt wie ein Mensch: Je enger die Stellung, desto öfter greift er daneben."
+      },
+      "critical": {
+        "title": "Kritisch",
+        "text": "Genau ein Zug hält das Ergebnis. Finde ihn und spiel dann weiter."
+      }
+    },
+    "side": "Deine Seite",
+    "startPosition": "Startstellung",
+    "duelHelp": "Der Bot kennt den theoretischen Wert jeder Stellung. Ändert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es ab dort noch einmal versuchen. Die Übung endet mit Matt, mit Remis oder sobald eine Figur geschlagen wird. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem.",
+    "goal": {
+      "win": "Du bist am Zug: Diese Stellung ist gewonnen.",
+      "hold": "Du bist am Zug: Halte das Remis.",
+      "resist": "Du bist am Zug: Die Stellung ist verloren. Halte so lange durch, wie du kannst.",
+      "try": "Du bist am Zug: Theoretisch ist es remis. Stell Probleme und spiel auf Gewinn."
+    },
+    "checking": "Stellung wird geprüft …",
+    "database": {
+      "busy": "Die Endspiel-Datenbank ist gerade ausgelastet. Die Übung geht in etwa einer Minute von selbst weiter.",
+      "down": "Die Endspiel-Datenbank antwortet nicht. Sobald sie wieder da ist, geht die Übung weiter.",
+      "given-up": "Die Endspiel-Datenbank ist weiter nicht erreichbar. Von selbst fragt die Seite nicht mehr nach. Versuch es später noch einmal."
+    },
+    "lostWin": "{{move}} verschenkt den Gewinn.",
+    "lostDraw": "{{move}} verschenkt das Remis.",
+    "nowDraw": "Bei bestem Spiel ist die Stellung jetzt remis.",
+    "lostWinLate": "{{move}} gibt den theoretischen Gewinn auf.",
+    "lostDrawLate": "{{move}} gibt das theoretische Remis auf.",
+    "late": "Bei bestem Spiel dauert das Matt länger, als die 50-Züge-Regel noch zulässt. Fällt vorher keine Figur, wird es remis.",
+    "lateWas": "Das Matt hätte bei bestem Spiel aber länger gedauert, als die 50-Züge-Regel noch zulässt.",
+    "lostMate": "Nach {{move}} ist kein Matt mehr zu erzwingen.",
+    "nowLost": "Bei bestem Spiel ist die Stellung jetzt verloren.",
+    "rightMoves": "Richtig:",
+    "tryAgain": "Noch einmal versuchen",
+    "goOn": "Weiterspielen",
+    "fromMistake": "Ab dem Fehler noch einmal",
+    "duelEnd": {
+      "won": "Gewonnen!",
+      "drawn": "Remis",
+      "lost": "Verloren"
+    },
+    "duelReason": {
+      "mate": "Schachmatt.",
+      "capture": "Eine Figur wurde geschlagen, damit steht das Ergebnis fest.",
+      "stalemate": "Patt: kein legaler Zug, aber auch kein Schach.",
+      "material": "Das Material reicht nicht mehr zum Matt.",
+      "repetition": "Dieselbe Stellung kam dreimal vor.",
+      "fifty": "50 Züge lang wurde nichts geschlagen."
+    },
+    "yourMate": "Deine Züge bis zum Matt",
+    "held": "Gehalten bis zum Matt",
+    "bestDefence": "Beste Verteidigung",
+    "resisted": {
+      "none": "Noch nicht gespielt",
+      "solved": "Gespielt: {{count}}×",
+      "best": "bestes Ergebnis: beste Verteidigung −{{count}} Züge",
+      "perfect": "bestes Ergebnis: beste Verteidigung"
+    },
+    "strength": {
+      "label": "Stärke des Bots",
+      "easy": "Leicht",
+      "medium": "Mittel",
+      "strong": "Stark",
+      "tricky": "Der trickreiche Bot hat keine Stufen."
+    },
+    "onlyMoves": "Einzige Züge gefunden: {{found}} von {{all}}",
+    "chance": "Nach {{move}} war die Stellung für dich gewonnen.",
+    "tricky": "Trickreicher Bot",
+    "trickyHint": "Der Bot sucht die Züge, nach denen die meisten deiner Antworten falsch sind. Wehrt er sich dafür kürzer als möglich, zählt die Partie nicht für dein bestes Ergebnis.",
+    "trap": "Richtige Züge: {{right}} von {{legal}}.",
+    "human": "Menschlicher Gegner (Maia)",
+    "humanReady": "Maia zieht wie ein Mensch mit etwa {{elo}} Punkten auf Lichess.",
+    "humanFallback": "Bis dahin spielt der eingebaute Bot."
+  },
   "masterGames": {
     "title": "Meisterpartien",
     "intro": "Kommentierte Meisterpartien aus Büchern und Sammlungen durchsuchen.",
@@ -5718,8 +6216,8 @@
     "reset": "Filter zurücksetzen",
     "loginToView": "Melde dich an, um die Partien mit ihren Zügen nachzuspielen.",
     "found": "Gefundene Partien: {{count}}",
-    "ignored": "Nicht zum Filtern verwendet (zu kurz oder nicht verstanden): {{words}}",
-    "capped": "Blättern lassen sich nur die ersten {{count}} – grenze die Suche ein, um mehr zu sehen.",
+    "ignored": "Nicht zum Filtern verwendet (zu kurz, zu häufig oder nicht verstanden): {{words}}",
+    "capped": "Du kannst nur die ersten {{count}} Partien durchblättern – grenze die Suche ein, um mehr zu sehen.",
     "empty": "Keine Partie passt zu diesen Filtern.",
     "unknownPlayer": "Unbekannt",
     "source": "Quelle: {{source}}",
@@ -5771,6 +6269,7 @@
     "pins": "{{count}} Turniere im Ausschnitt",
     "pinsLocatedOnly": "nur Turniere mit bekanntem Spielort — die übrigen stehen in der Liste",
     "mapTruncated": "Zu viele Turniere in diesem Ausschnitt — die spätesten fehlen. Zoome hinein oder verkürze den Zeitraum, um alle zu sehen.",
+    "calendarTruncated": "Dieser Monat hat mehr Turniere, als der Kalender auf einmal zeigen kann — es fehlen welche. Schränke den Filter ein, um alle zu sehen.",
     "bookmark": "Merken",
     "bookmarkRemove": "Merken aufheben",
     "bookmarkRemoved": "Nicht mehr gemerkt. Das Turnier selbst bleibt.",
@@ -6055,11 +6554,13 @@
       "onlyMe": "Nur ich",
       "inexact": "ohne Kennung",
       "pending": "hole {{count}} Ergebnisse…",
+      "pendingOne": "hole 1 Ergebnis…",
       "upcoming": "Kommt noch",
       "running": "Läuft gerade",
       "played": "Gespielt",
       "rankOf": "{{rank}} von {{of}}",
       "roundsShort": "{{count}} Runden",
+      "roundsShortOne": "1 Runde",
       "performanceTooltip": "Performance-Rating. Deine Wertung zu Turnierbeginn: {{before}}.",
       "fetchingResult": "Ergebnis wird geholt …",
       "noSingleResult": "kein Einzelergebnis",
@@ -6074,6 +6575,7 @@
       "fetchFailed": "Das Turnier konnte nicht geholt werden. Bitte später nochmal.",
       "friendWithoutName": "kein Name im Profil",
       "playedCount": "{{count}} Turniere gespielt",
+      "playedCountOne": "1 Turnier gespielt",
       "noRating": "keine Wertung",
       "withoutDate": "Ohne Datum",
       "speed": {
@@ -6083,6 +6585,7 @@
         "unknown": "ohne Bedenkzeit"
       },
       "countGames": "{{count}} Partien",
+      "countGamesOne": "1 Partie",
       "countsTooltip": "Gespielte Partien in dieser Bedenkzeit.",
       "noFriendsYet": "Füge auf RookHub Freunde hinzu, um deinen Verlauf mit ihrem zu vergleichen.",
       "friendsLink": "Freunde in RookHub",
@@ -6104,6 +6607,7 @@
       },
       "friendNoName": "Im Profil von {{name}} fehlt der Name — chess-results wird über den Namen durchsucht, daher gibt es hier nichts anzuzeigen.",
       "pendingStopped": "{{count}} Ergebnisse fehlen noch — es wird nicht mehr nachgefragt.",
+      "pendingStoppedOne": "1 Ergebnis fehlt noch — es wird nicht mehr nachgefragt.",
       "fideProfile": "FIDE-Profil",
       "oesbPreview": "ÖSB-Elo-Vorschau",
       "oesbPreviewHelp": "Nationale Elo-Vorschau (ÖSB) für {{name}} auf chess-results: die Elozahl der nächsten ÖSB-Liste, vorausberechnet aus allen bisher gemeldeten Partien.",
@@ -6148,27 +6652,30 @@
   "kids": {
     "endless": {
       "title": "Endlos",
-      "tileHint": "So weit du kommst – mit drei Herzen",
+      "tileHint": "So weit du kommst – mit drei Herzen",
       "task": "Finde den besten Zug!",
       "hearts": "Noch {{count}} Herzen",
+      "heartsOne": "Noch 1 Herz",
       "over": "Keine Herzen mehr!",
       "result": "Du hast {{count}} Aufgaben geschafft.",
+      "resultOne": "Du hast 1 Aufgabe geschafft.",
       "best": "Rekord: {{count}}",
       "newBest": "Neuer Rekord! 🎉",
       "again": "Nochmal"
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Schach-Puzzles zum Knobeln – ganz einfach anfangen, Stufe für Stufe.",
-      "savedAccount": "Dein Fortschritt wird in deinem Konto gespeichert – auf jedem Gerät derselbe.",
+      "subtitle": "Schach-Puzzles zum Knobeln – ganz einfach anfangen, Stufe für Stufe.",
+      "savedAccount": "Dein Fortschritt wird in deinem Konto gespeichert – auf jedem Gerät derselbe.",
       "savedDevice": "Dein Fortschritt bleibt auf diesem Gerät. Angemeldet ist er auf jedem Gerät da.",
-      "start": "Los geht's: Stufe {{level}}",
+      "start": "Los geht’s: Stufe {{level}}",
       "continue": "Weiter mit Stufe {{level}}",
       "puzzleN": "Aufgabe {{n}}",
       "puzzles": "Puzzles",
       "courses": "Kurse",
       "levelsDone": "{{done}} von {{total}} Stufen geschafft",
       "courseCount": "{{count}} Kurse",
+      "courseCountOne": "1 Kurs",
       "courseProgress": "{{title}} · {{done}} von {{total}}",
       "coursesStarted": "{{started}} von {{count}} Kursen angefangen"
     },
@@ -6179,10 +6686,11 @@
       "lockedHint": "Diese Stufe ist noch gesperrt. Schaff zuerst die Stufe davor!",
       "runAt": "Aufgabe {{n}} von {{total}}",
       "runAtShort": "{{n}} von {{total}}",
-      "empty": "Die Stufen werden gerade vorbereitet – schau gleich noch einmal vorbei.",
+      "empty": "Die Stufen werden gerade vorbereitet – schau gleich noch einmal vorbei.",
       "progress": "{{done}} von {{total}} Aufgaben",
       "completed": "Stufe geschafft!",
       "stars": "{{stars}} Sterne",
+      "starsOne": "1 Stern",
       "nextLevel": "Nächste Stufe",
       "again": "Nochmal"
     },
@@ -6202,7 +6710,7 @@
     "themes": {
       "mate1": {
         "name": "Matt in 1",
-        "task": "Setze den König matt – mit einem einzigen Zug!"
+        "task": "Setze den König matt – mit einem einzigen Zug!"
       },
       "promote": {
         "name": "Umwandeln",
@@ -6210,7 +6718,7 @@
       },
       "capture": {
         "name": "Freie Figur",
-        "task": "Da steht eine Figur ungeschützt – schnapp sie dir! Danach kommt noch ein Zug."
+        "task": "Da steht eine Figur ungeschützt – schnapp sie dir! Danach kommt noch ein Zug."
       },
       "fork": {
         "name": "Gabel",
@@ -6218,11 +6726,11 @@
       },
       "skewer": {
         "name": "Spieß",
-        "task": "Greif eine große Figur an – dahinter wartet noch eine!"
+        "task": "Greif eine große Figur an – dahinter wartet noch eine!"
       },
       "mate2": {
         "name": "Matt in 2",
-        "task": "Setze matt – dafür brauchst du zwei Züge!"
+        "task": "Setze matt – dafür brauchst du zwei Züge!"
       },
       "pin": {
         "name": "Fesselung",
@@ -6230,7 +6738,7 @@
       },
       "discovered": {
         "name": "Abzug",
-        "task": "Zieh eine Figur weg – und die dahinter greift an!"
+        "task": "Zieh eine Figur weg – und die dahinter greift an!"
       },
       "other": {
         "name": "Puzzle",
@@ -6238,14 +6746,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "Du bist dran – du spielst Weiß!",
-      "yourTurnBlack": "Du bist dran – du spielst Schwarz!",
+      "yourTurnWhite": "Du bist dran – du spielst Weiß!",
+      "yourTurnBlack": "Du bist dran – du spielst Schwarz!",
       "good": "Richtig! Und jetzt weiter …",
-      "wrong": "Hoppla – das war es nicht. Versuch es noch einmal!",
+      "wrong": "Hoppla – das war es nicht. Versuch es noch einmal!",
       "alternative": "Auch ein guter Zug! Aber hier suchen wir einen anderen.",
       "solved1": "Super!",
       "solved2": "Toll gemacht!",
-      "solved3": "Klasse – gelöst!",
+      "solved3": "Klasse – gelöst!",
       "solved4": "Spitze!"
     },
     "hint": "Tipp",
@@ -6269,11 +6777,12 @@
     "stars": {
       "title": "Sternenjagd",
       "tileHint": "Eine Figur, viele Sterne",
-      "intro": "Friss alle Sterne – mit jedem Zug genau einen!",
+      "intro": "Friss alle Sterne – mit jedem Zug genau einen!",
       "stage": "Stufe {{stage}}",
       "round": "Aufgabe {{n}} von {{total}}",
-      "task": "Friss alle Sterne – mit jedem Zug genau einen!",
+      "task": "Friss alle Sterne – mit jedem Zug genau einen!",
       "left": "Noch {{count}} Sterne",
+      "leftOne": "Noch 1 Stern",
       "completed": "Stufe geschafft!",
       "piece": {
         "R": "Turm",
@@ -6283,8 +6792,10 @@
       },
       "feedback": {
         "play": "Du bist dran! Noch {{count}} Sterne.",
+        "playOne": "Du bist dran! Noch 1 Stern.",
         "good": "Lecker! Noch {{count}} Sterne.",
-        "empty": "Hoppla – jeder Zug muss einen Stern fressen!",
+        "goodOne": "Lecker! Noch 1 Stern.",
+        "empty": "Hoppla – jeder Zug muss einen Stern fressen!",
         "deadEnd": "Von dort kommst du nicht mehr an alle Sterne. Probier einen anderen!",
         "solved": "Alle Sterne gefressen! 🌟"
       },
@@ -6294,8 +6805,8 @@
         "hint": "Figur und Zahl der Sterne selbst wählen",
         "piece": "Figur",
         "count": "Zahl der Sterne",
-        "manyWays": "Viele Sterne: es gibt mehrere Wege — jeder Weg zählt, der alle Sterne frisst.",
-        "tooMany": "So viele Sterne gehen mit dieser Figur gerade nicht — probier weniger.",
+        "manyWays": "Viele Sterne: es gibt mehrere Wege — jeder Weg zählt, der alle Sterne frisst.",
+        "tooMany": "So viele Sterne gehen mit dieser Figur gerade nicht — probier weniger.",
         "less": "Weniger Sterne",
         "more": "Mehr Sterne",
         "range": "2 bis {{max}} Sterne · gedrückt halten zählt schneller",
@@ -6303,7 +6814,7 @@
       }
     },
     "authIntro": {
-      "login": "Spielen geht auch ohne Konto. Mit einem kostenlosen Konto ist dein Fortschritt auf jedem Gerät da – es ist dasselbe Konto wie bei RookHub.",
+      "login": "Spielen geht auch ohne Konto. Mit einem kostenlosen Konto ist dein Fortschritt auf jedem Gerät da – es ist dasselbe Konto wie bei RookHub.",
       "register": "Spielen geht auch ohne Konto. Das Konto bringt deinen Fortschritt auf jedes Gerät und gilt auch für RookHub."
     }
   },
@@ -6337,10 +6848,11 @@
     "open": "Öffnen",
     "empty": "Noch nichts da. Gib der Partie einen Titel, dann geht es los.",
     "partsCount": "{{count}} Teile",
+    "partsCountOne": "1 Teil",
     "knownPlies": "{{count}} Halbzüge gesichert",
     "gaps": "{{count}} Lücken",
     "gapsOne": "{{count}} Lücke",
-    "notFound": "Diese Rekonstruktion gibt es (nicht mehr).",
+    "notFound": "Diese Rekonstruktion gibt es nicht (mehr).",
     "notFoundPrivate": "Diese Rekonstruktion gibt es nicht oder sie gehört jemand anderem – Rekonstruktionen sind privat, bitte um den Teilen-Link ({{link}}).",
     "backToList": "Zu meinen Rekonstruktionen",
     "editHead": "Angaben bearbeiten",
@@ -6363,6 +6875,7 @@
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
     "plyCount": "{{count}} Halbzüge",
+    "plyCountOne": "1 Halbzug",
     "editorHint": "Wähle ein Teil zum Bearbeiten oder füge ein neues hinzu.",
     "movesLabel": "Züge",
     "movesPlaceholder": "1. e4 e5 2. Sf3 Sc6",
@@ -6380,8 +6893,9 @@
       "stopped": "Nicht mehr geteilt."
     },
     "shared": {
-      "notFound": "Diese geteilte Partie gibt es (nicht mehr).",
-      "intro": "Eine aus der Erinnerung zusammengetragene Partie: Züge, einzelne Stellungen und die Lücken dazwischen. Zum Blättern anklicken oder ← → drücken.",
+      "notFound": "Diese geteilte Partie gibt es nicht (mehr).",
+      "intro": "Eine aus der Erinnerung zusammengetragene Partie: Züge, einzelne Stellungen und die Lücken dazwischen.",
+      "introKeys": "Zum Blättern anklicken oder ← → drücken.",
       "position": "Erinnerte Stellung",
       "nothing": "Zu dieser Partie ist noch nichts aufgezeichnet.",
       "gapToPosition": "Weg zur erinnerten Stellung unbekannt",
@@ -6435,7 +6949,7 @@
       "here": "Lücke",
       "needPosition": "Halt die Stellung nach der Lücke fest, dann lassen sich die Züge dazwischen suchen.",
       "discard": "Vorschläge verwerfen",
-      "walkHint": "Mit ← → durch die Linie gehen und dort anhalten, wo du die Stellung wiedererkennst.",
+      "walkHint": "Geh durch die Linie und halte dort an, wo du die Stellung wiedererkennst.",
       "positionFits": "Diese Stellung stimmt",
       "positionCorrect": "Diese Stellung korrigieren",
       "acceptLine": "Ganze Linie übernehmen"
@@ -6448,10 +6962,6 @@
     "sideWhite": "Weiß",
     "sideBlack": "Schwarz",
     "plyPosition": "Zug {{shown}} von {{total}}",
-    "plyPrev": "Einen Zug zurück (Pfeil links)",
-    "plyNext": "Einen Zug vor (Pfeil rechts)",
-    "plyFirst": "An den Anfang",
-    "plyLast": "Ans Ende",
     "continueHere": "Ab hier weiterspielen",
     "arrowHint": "Pfeiltasten ← → blättern durch die Züge. Steht der Cursor im Zugfeld, klick vorher aufs Brett.",
     "generated": "generiert",
@@ -6498,6 +7008,7 @@
       "unsupportedImage": "Bitte ein JPEG-, PNG- oder WebP-Foto verwenden.",
       "tooLarge": "Das Foto ist zu groß.",
       "dailyLimit": "Tageskontingent erreicht — bitte morgen wieder.",
+      "failedLimit": "In den letzten 24 Stunden ließen sich fünf Fotos nicht lesen. Bitte versuche es später mit einem scharfen Foto des ganzen Formulars.",
       "tooManyOpen": "Bitte warten, bis deine anderen Formulare gelesen sind.",
       "invalidLanguage": "Unbekannte Notationssprache.",
       "noFile": "Bitte zuerst ein Foto wählen.",
@@ -6512,6 +7023,7 @@
     "sideWhite": "Weiß",
     "sideBlack": "Schwarz",
     "sideAuto": "Automatisch",
+    "againFrom": "Wieder möglich ab {{time}}.",
     "nextAt": "Heute schon eingelesen — das nächste Formular geht ab {{time}}.",
     "takePage": "Seite {{n}} aufnehmen",
     "choosePage": "Seite {{n}} wählen",
@@ -6588,6 +7100,11 @@
       "against": "… und gegen {{move}}",
       "notPossible": "geht nicht",
       "yourReply": "deine Antwort",
+      "whatIf": "Was, wenn …?",
+      "whatIfKind": {
+        "defence": "Andere Züge nach {{move}}",
+        "bestMoveTry": "Andere Antworten auf {{move}}"
+      },
       "explaining": "Die Begründung wird geschrieben …",
       "noExplanation": "Keine Begründung — das Sprachmodell hat nichts Brauchbares geliefert.",
       "history": "Frühere Vergleiche",
@@ -6672,7 +7189,7 @@
       "against": "Trainingslinien gegen {{who}}",
       "title": "Trainingslinien",
       "sub": "— deine Linien, wahrscheinlichste zuerst",
-      "noRepertoire": "Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Für Extension und Vorbereitung verwenden“ anhaken.",
+      "noRepertoire": "Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Für RepCheck und Vorbereitung verwenden“ anhaken.",
       "repertoire": "Repertoire",
       "count": "Linien",
       "countAll": "Alle",
@@ -6786,7 +7303,7 @@
       }
     },
     "accountsNote": "„gesichert“: das Konto gehört sicher diesem Spieler, „unsicher“: nur vermutet. Über einen Teilen-Link erscheinen nur gesicherte. Ihre Partien holt LeagueHub im Hintergrund — im Eröffnungsbaum wählbar.",
-    "sources": "Quellen: Lumbra's GigaBase (Turnierpartien, Stand Juli 2026), die ChessBase-Megabase, die Partiedatenbank von chess-results.com, Lichess-Übertragungen von Turnieren am Brett und die Vereinspartien der LeagueHub-Vereine (nur mit Jahr). Zuordnung über die FIDE-ID. Blitz- und Schnellschach sind mitgezählt.",
+    "sources": "Quellen: Lumbra’s GigaBase (Turnierpartien, Stand Juli 2026), die ChessBase-Megabase, die Partiedatenbank von chess-results.com, Lichess-Übertragungen von Turnieren am Brett und die Vereinspartien der LeagueHub-Vereine (nur mit Jahr). Zuordnung über die FIDE-ID. Blitz- und Schnellschach sind mitgezählt.",
     "sourcesOnline": "Online-Partien der eingetragenen Konten zählen im Eröffnungsprofil und im Baum, wenn oben „Brett + online“ oder „Online“ gewählt ist (unsichere Konten nur mit dem Schalter).",
     "sourceGroup": "Welche Partien",
     "sourceBoard": "Brett",
@@ -6907,7 +7424,8 @@
       "deviationItemOne": "{{move}} statt {{instead}} — {{n}}× gespielt"
     },
     "title": "Gegner vorbereiten",
-    "intro": "Jeden Spieler des Partiebestands suchen (ChessBase-Megabase und Lumbras GigaBase): Eröffnungsprofil, Eröffnungsbaum und die letzten Partien zum Nachspielen.",
+    "intro": "Eröffnungen und letzte Partien deines Gegners ansehen.",
+    "introMore": "Jeden Spieler des Partiebestands suchen (ChessBase-Megabase und Lumbras GigaBase): Eröffnungsprofil, Eröffnungsbaum und die letzten Partien zum Nachspielen.",
     "searchLabel": "Name oder FIDE-ID",
     "searchHint": "Namensanfang: „Carlsen“, „Carlsen, M“ oder „Magnus Carlsen“",
     "searchError": "Die Suche hat nicht geklappt. Bitte noch einmal versuchen.",
@@ -6937,8 +7455,10 @@
       "scan": "Online-Konten suchen",
       "scanning": "Sucht …",
       "remaining": "Noch {{n}} Suchen in dieser Stunde.",
+      "remainingOne": "Noch 1 Suche in dieser Stunde.",
       "none": "Keine offenen Vorschläge.",
       "found": "{{n}} neue Vorschläge.",
+      "foundOne": "1 neuer Vorschlag.",
       "foundNone": "Nichts Neues gefunden.",
       "busy": "Gerade läuft schon eine Suche oder Prüfung — bitte gleich noch einmal.",
       "limit": "Deine Suchen für diese Stunde sind aufgebraucht.",
@@ -7038,7 +7558,7 @@
     "interference": "Unterbrechung",
     "intermezzo": "Zwischenzug",
     "killBoxMate": "Kill-Box-Matt",
-    "kingsideAttack": "Königsangriff",
+    "kingsideAttack": "Königsflügelangriff",
     "knightEndgame": "Springerendspiel",
     "long": "Lang",
     "master": "Meisterpartien",
@@ -7108,11 +7628,13 @@
         "calc": "Varianten notieren, ohne die Figuren endgültig zu ziehen – später prüfen",
         "solve": "Finde den Zug selbst; geprüft wird mit der Buchlösung, fehlt sie, mit dem Computer",
         "maia": "Die Stellung gegen Maia ausspielen",
-        "game": "die Partie nachspielen, aus der das Diagramm stammt",
+        "game": "Die Partie nachspielen, aus der das Diagramm stammt",
         "tree": "Die Eröffnungslinien des Buchs durchklicken"
       },
       "calcHint": "Zieh Varianten – sie werden als Linien notiert.",
       "calcSaveFailed": "Varianten ließen sich auf diesem Gerät nicht speichern.",
+      "calcNotSynced": "Noch nicht mit dem Konto abgeglichen. Die Varianten liegen auf diesem Gerät.",
+      "calcEarlier": "Die Stellung dieses Diagramms wurde berichtigt. Deine Varianten zur früheren Stellung bleiben erhalten:",
       "afterSolve": "Nach dem Lösen",
       "autoNext": "Automatisch zum nächsten Diagramm",
       "solveStyle": "Art des Lösens",
@@ -7155,7 +7677,7 @@
     },
     "title": "E-Books",
     "intro": "Schachbücher zum Lesen im Browser oder zum Herunterladen; jedes Buch ist für die Gruppen freigegeben, die der Hochladende gewählt hat.",
-    "introMore": "PDFs öffnen sich im Leser mit Zoom und gemerkter Seite. EPUB, DJVU und Comic-Archive werden heruntergeladen.\n\nMit „Hochladen“ legst du ein Buch an und hakst die Gruppen an, die es sehen dürfen – nichts angehakt heißt nur du. Schlagwörter machen die Bibliothek durchsuchbar; die Schlagwort-Chips filtern die Liste.",
+    "introMore": "PDF- und EPUB-Bücher öffnen sich im Leser, der sich deine Lesestelle merkt. DJVU und Comic-Archive werden heruntergeladen.\n\nMit „Hochladen“ legst du ein Buch an und hakst die Gruppen an, die es sehen dürfen – nichts angehakt heißt nur du. Schlagwörter machen die Bibliothek durchsuchbar; die Schlagwort-Chips filtern die Liste.",
     "upload": "Hochladen",
     "uploaded": "„{{title}}“ wurde hinzugefügt.",
     "search": "Titel, Autor oder Schlagwort suchen",
@@ -7267,6 +7789,7 @@
       "dissolved": "Sammlung aufgelöst.",
       "back": "Zurück zu allen Büchern",
       "count": "{{n}} Bücher",
+      "countOne": "1 Buch",
       "open": "Öffnen",
       "loadFailed": "Die vorhandenen Sammlungen konnten nicht geladen werden."
     },
@@ -7331,7 +7854,7 @@
       "courseFailed": "Der Kurs konnte nicht angelegt werden.",
       "missedTitle": "Was stimmt hier nicht?",
       "missedHint": "Deine Antwort hilft uns, die Diagramm-Erkennung zu verbessern.",
-      "missedYes": "Fehlt ein Diagramm",
+      "missedYes": "Ein Diagramm fehlt",
       "missedThanks": "Danke – für die Erkennung vorgemerkt.",
       "missedFailed": "Die Antwort konnte nicht gespeichert werden.",
       "diagramsPending": "Die Diagramme dieses Buchs sind noch nicht verarbeitet – anklickbar werden sie, sobald die Erkennung durch ist.",
@@ -7366,7 +7889,7 @@
       "open": "Zum vorhandenen Buch",
       "takeExisting": "Ja, das vorhandene nehmen",
       "uploadAnyway": "Trotzdem als neues Buch hochladen",
-      "keep": "Nein, behalten"
+      "keep": "Nein, meines behalten"
     },
     "translation": {
       "switch": "Sprache des Buchs",
@@ -7384,7 +7907,7 @@
       "eta": "noch etwa {{n}} min",
       "done": "{{n}} fertig",
       "remaining": "{{n}} noch offen",
-      "firstRound": "{{n}} vor Deutsch",
+      "firstRound": "{{n}} in der ersten Runde (Original weder Englisch noch Deutsch)",
       "failed": "{{n}} gescheitert",
       "noText": "{{n}} ohne Text",
       "bookLanguages": "Bücher nach Sprache",
@@ -7508,6 +8031,14 @@
     }
   },
   "woodpecker": {
+    "swap": {
+      "badge": "Farben vertauscht",
+      "next": "Mit vertauschten Farben",
+      "everySecond": "Jeden zweiten Zyklus mit vertauschten Farben",
+      "showComment": "Kommentar zur Originalstellung",
+      "original": "Das ist die Originalstellung aus dem Kurs.",
+      "back": "Zurück zu den vertauschten Farben"
+    },
     "solvePoint": {
       "label": "Gelöst ab:",
       "wholeLine": "ganze Linie",
@@ -7526,7 +8057,7 @@
     "title": "Woodpecker",
     "new": "Neues Training",
     "intro": "Dieselben Aufgaben immer wieder, jedes Mal in der halben Zeit – nach der Methode von Smith und Tikkanen.",
-    "rules": "Zyklus 1 gibt es in zwei Arten: „4 Wochen sammeln“ – so viele Aufgaben lösen wie möglich, sie werden dein Satz. Oder „Fester Satz“ – du wählst Kurse und Kapitel und löst ohne Frist, bis du durch bist; du kannst früher aufhören und mit dem Bearbeiteten weitermachen.\n\nDann mindestens einen Tag Pause. Jeder weitere Zyklus: derselbe Satz in zufälliger Reihenfolge, in der halben Zeit (nach vier Wochen 14, 7, 4, 2, 1, 1 Tage; beim festen Satz die Hälfte der Dauer von Zyklus 1).\n\nJe Zyklus zählt nur der erste Versuch an einer Aufgabe. Fertig, wenn ein Zyklus höchstens einen Tag dauert, sonst nach Zyklus 7.",
+    "rules": "Zyklus 1 gibt es in zwei Arten: „4 Wochen sammeln“ – so viele Aufgaben lösen wie möglich, sie werden dein Satz. Oder „Fester Satz“ – du wählst Kurse und Kapitel und löst ohne Frist, bis du durch bist; du kannst früher aufhören und mit dem Bearbeiteten weitermachen.\n\nDann mindestens einen Tag Pause. Jeder weitere Zyklus: derselbe Satz in zufälliger Reihenfolge, in der halben Zeit (nach vier Wochen 14, 7, 4, 2, 1, 1 Tage; beim festen Satz die Hälfte der Dauer von Zyklus 1).\n\nJe Zyklus zählt nur der erste Versuch an einer Aufgabe. Fertig, wenn ein Zyklus höchstens einen Tag dauert, sonst nach Zyklus 7.\n\nAb Zyklus 2 kannst du die Farben vertauschen: dieselben Aufgaben, nur mit der anderen Farbe. Das wählst du beim Start eines Zyklus oder im Menü für jeden zweiten.",
     "empty": "Noch kein Woodpecker-Training. Wähle einen oder mehrere Kurse, um zu beginnen.",
     "archive": "Archivieren",
     "archiveConfirm": "Das Training „{{name}}“ archivieren? Es bleibt im Archiv lesbar, und du kannst ein neues Training beginnen.",
@@ -7730,13 +8261,17 @@
       "newDeadline": "Neue Frist: {{at}}",
       "daysRange": "1 bis {{max}} Tage",
       "suggestion": "Vorschlag nach deinem bisherigen Tempo: {{days}} Tage.",
+      "suggestionOne": "Vorschlag nach deinem bisherigen Tempo: 1 Tag.",
       "finishHead": "Zyklus abschließen",
       "finishHint": "Offene Aufgaben zählen als nicht bearbeitet. Nach mindestens einem Tag Pause beginnt Zyklus {{next}} mit {{days}} Tagen.",
+      "finishHintOne": "Offene Aufgaben zählen als nicht bearbeitet. Nach mindestens einem Tag Pause beginnt Zyklus {{next}} mit 1 Tag.",
       "finishSet": "Dein Satz steht dann mit {{n}} Aufgaben fest. Nach mindestens einem Tag Pause beginnt Zyklus {{next}} mit {{days}} Tagen.",
+      "finishSetOne": "Dein Satz steht dann mit {{n}} Aufgaben fest. Nach mindestens einem Tag Pause beginnt Zyklus {{next}} mit 1 Tag.",
       "finishLast": "Offene Aufgaben zählen als nicht bearbeitet. Das war der letzte Zyklus – das Training ist damit abgeschlossen.",
       "later": "Später",
       "finish": "Zyklus abschließen",
       "extend": "Um {{days}} Tage verlängern",
+      "extendOne": "Um 1 Tag verlängern",
       "decide": "Verlängern oder abschließen",
       "extended": "Zyklus verlängert.",
       "finished": "Zyklus abgeschlossen.",
@@ -7886,6 +8421,7 @@
     "end": "Ende",
     "unresolved": "{{count}} Einträge ließen sich nicht zuordnen:",
     "illegalHint": "{{count}} Züge am Ende sind nicht legal — sie fallen beim Speichern weg.",
+    "illegalHintOne": "1 Zug am Ende ist nicht legal — er fällt beim Speichern weg.",
     "engine": {
       "title": "Engine",
       "pick": "Engine wählen",
@@ -7947,7 +8483,7 @@
     "viz": {
       "show": "Anzeigen",
       "showing": "Wird angezeigt…",
-      "countdown": "Figuren verschwinden in {{seconds}}s…"
+      "countdown": "Figuren verschwinden in {{seconds}} s…"
     },
     "hints": {
       "show": "Tipp",
@@ -7999,7 +8535,7 @@
     "skip": "Linie überspringen",
     "locked": "Die Spielervorbereitung ist für dein Konto nicht freigeschaltet.",
     "notFound": "Diese Vorbereitung gibt es nicht (mehr).",
-    "noRepertoire": "Kein passendes Repertoire: Markiere in den Einstellungen eines Repertoires „Für Extension und Vorbereitung verwenden“."
+    "noRepertoire": "Kein passendes Repertoire: Markiere in den Einstellungen eines Repertoires „Für RepCheck und Vorbereitung verwenden“."
   },
   "maxims": {
     "label": "Merksatz:",
@@ -8247,6 +8783,7 @@
     }
   },
   "analysisRoom": {
+    "deletedAccount": "Gelöschtes Konto",
     "start": "Gemeinsam analysieren",
     "title": "Gemeinsam analysieren",
     "createFailed": "Der Raum konnte nicht angelegt werden.",
@@ -8271,7 +8808,7 @@
     },
     "viewer": "Du schaust zu",
     "viewOnly": "Zum Mitziehen brauchst du den Link zum Mitmachen.",
-    "notFound": "Diesen Raum gibt es nicht (mehr). Räume von Gästen verfallen nach 7 Tagen ohne Aktivität.",
+    "notFound": "Diesen Raum gibt es nicht (mehr). Räume von Gästen verfallen nach 7 Tagen ohne Aktivität.",
     "toBoard": "Zum Analysebrett",
     "name": {
       "label": "Dein Name",
@@ -8350,9 +8887,9 @@
     "local": {
       "onlyYou": "Nur bei dir — diese Züge sieht niemand sonst.",
       "detached": "Du schaust gerade selbst und folgst nicht mehr.",
-      "backLeader": "Zurück zum Leiter",
+      "backLeader": "Zurück zur Leitung",
       "backShared": "Zurück zum gemeinsamen Brett",
-      "notShared": "Dieser Zug steht nur bei dir — niemand sonst sieht ihn."
+      "treeLocked": "Gemeinsame Züge bleiben, wie sie sind, solange du für dich ausprobierst. Geh zuerst zurück zur geteilten Stellung."
     },
     "private": {
       "toggle": "Privat ausprobieren",
@@ -8389,6 +8926,12 @@
       "deleteFailed": "Das hat nicht geklappt."
     }
   },
+  "moveNotation": {
+    "title": "Zugschreibweise",
+    "language": "Wie die Sprache ({{example}})",
+    "figurine": "Figurensymbole ({{example}})",
+    "english": "Englisch ({{example}})"
+  },
   "boardLook": {
     "title": "Brett & Figuren",
     "open": "Brett und Figuren einstellen",
@@ -8424,7 +8967,7 @@
     "external": {
       "pending": "Wertungen und Partien werden gerade geholt. Sie erscheinen hier von selbst.",
       "failed": "Noch keine Antwort von {{sources}}. Später wird es erneut versucht.",
-      "missing": "Nicht verknüpft: {{sources}}. Trage es ein, um diese Wertungen und Partien zu sehen.",
+      "missing": "Nicht verknüpft: {{sources}}. Mit der Verknüpfung siehst du hier auch die Wertungen und Partien von dort.",
       "toProfile": "Profil öffnen"
     },
     "images": {
@@ -8507,6 +9050,7 @@
       },
       "days": {
         "title": "Trainingstage",
+        "titleOne": "Trainingstag",
         "unit": "von {{total}} Tagen",
         "sub": "Eine Wabe je Tag: grün für kurze, rot für die längsten Tage."
       },
@@ -8518,6 +9062,7 @@
       },
       "solved": {
         "title": "Gelöste Aufgaben",
+        "titleOne": "Gelöste Aufgabe",
         "sub": "{{percent}} richtig gelöst."
       },
       "hours": {
@@ -8537,6 +9082,7 @@
       },
       "games": {
         "title": "Partien {{year}}",
+        "titleOne": "Partie {{year}}",
         "unitBoth": "Partien online und am Brett",
         "unitOnline": "gewertete Rapid-Partien online",
         "unitBoard": "Partien am Brett",
@@ -8546,6 +9092,7 @@
         "title": "{{year}} insgesamt",
         "streak": "Tage in Folge",
         "moves": "Chessable-Züge",
+        "movesOne": "Chessable-Zug",
         "accuracy": "Richtig gelöst"
       },
       "glance": {
@@ -8564,7 +9111,9 @@
   },
   "userVideos": {
     "title": "Meine Videos",
-    "intro": "Videos deiner gekauften Kurs-Lektionen, privat gesichert mit RepCheck. Nur du siehst sie.",
+    "intro": "Videos deiner gekauften Kurs-Lektionen, privat gesichert mit RepCheck. Außer dir sehen sie nur Personen, mit denen der Kurs oder das Repertoire geteilt ist.",
+    "shared": "Geteilt",
+    "summaryShared": "Aus geteilten Kursen: {{count}}",
     "empty": "Noch keine Videos gesichert.",
     "emptyHint": "Videos kommen über RepCheck dazu: Öffne eine Lektion auf chessly.com oder chessable.com und klicke auf „Video sichern“.",
     "summary": "{{count}} Videos · {{size}}",
@@ -8624,13 +9173,62 @@
       "not_needed": "Brauche es nicht mehr",
       "other": "Anderes"
     },
-    "textLabel": "Möchtest du uns noch etwas sagen? (freiwillig)",
+    "textLabel": "Möchtest du uns noch etwas sagen?",
     "empty": "Wähle zuerst einen Grund oder schreib ein paar Worte.",
     "submit": "Absenden",
     "sendFailed": "Senden fehlgeschlagen. Bitte versuch es noch einmal.",
     "thanksTitle": "Danke!",
     "thanksText": "Deine Rückmeldung ist angekommen. Du kannst RepCheck jederzeit wieder installieren.",
-    "anonymous": "Deine Angabe ist anonym. Wir speichern keine IP-Adresse.",
+    "anonymous": "Gespeichert werden deine Angabe, Version, Browser, Sprache und die Installations-Kennung von RepCheck, höchstens 400 Tage. War RepCheck mit RookHub verbunden, lässt sich die Angabe deinem Konto zuordnen; die Installations-Kennung mit dem Zeitpunkt der Deinstallation bleibt dann gespeichert, bis du das Konto löschst, und danach ohne Kontobezug noch höchstens 400 Tage. Im Server-Protokoll steht 90 Tage lang die IP-Adresse des Aufrufs.",
     "home": "Zu RookHub"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "here": "Hier wirksam",
+    "all": "Alle Tasten",
+    "none": "Im Moment wirkt hier keine Taste.",
+    "unknown": "Für diese Seite sind keine Tasten eingetragen.",
+    "or": "oder",
+    "group": {
+      "moves": "Züge und Linien",
+      "variants": "Varianten im Kommentar",
+      "training": "Training",
+      "board": "Brett",
+      "other": "Sonstiges"
+    },
+    "action": {
+      "previous": "Zug zurück",
+      "next": "Zug vor",
+      "first": "An den Anfang",
+      "last": "Ans Ende",
+      "nextLine": "Nächste Linie",
+      "previousLine": "Vorige Linie",
+      "variantDown": "In die Varianten, nächste Variante",
+      "variantUp": "Vorige Variante, zurück in die Linie",
+      "out": "Zurück in die Linie",
+      "advance": "Weiter (Karteikarte: umdrehen)",
+      "hint": "Tipp",
+      "skip": "Linie überspringen",
+      "pause": "Linie pausieren",
+      "comments": "Kommentare an/aus",
+      "star": "Stern an/aus (Analyse)",
+      "privateTry": "Für mich probieren (Analyseraum)",
+      "photo": "Anderes Foto (Partieformular)",
+      "help": "Diese Übersicht"
+    },
+    "key": {
+      "Shift": "Umschalt",
+      "Home": "Pos1",
+      "End": "Ende",
+      "PageUp": "Bild↑",
+      "PageDown": "Bild↓",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Leertaste",
+      "ArrowLeft": "Pfeil links",
+      "ArrowRight": "Pfeil rechts",
+      "ArrowUp": "Pfeil hoch",
+      "ArrowDown": "Pfeil runter"
+    }
   }
 }

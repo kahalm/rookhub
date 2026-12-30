@@ -209,8 +209,9 @@ export class LeagueApiService {
     return firstValueFrom(this.http.get<SharedLeagueGame>(`/api/league/s-game/${encodeURIComponent(token)}`));
   }
 
-  deleteShare(token: string): Promise<unknown> {
-    return firstValueFrom(this.http.delete(`/api/league/share/${encodeURIComponent(token)}`));
+  /** `club` = der Verein, dem der Link gehört; ohne ihn gilt der gerade gewählte. */
+  deleteShare(token: string, club: number | null = null): Promise<unknown> {
+    return firstValueFrom(this.http.delete(`/api/league/share/${encodeURIComponent(token)}`, { params: club === null ? {} : { club } }));
   }
 
   /** Wohin ein Teilen-Link zeigt, auch ein abgelaufener (0.846.4, `league.view`) — für Angemeldete, die die Begegnung ohnehin

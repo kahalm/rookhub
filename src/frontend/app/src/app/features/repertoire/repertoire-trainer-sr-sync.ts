@@ -1,6 +1,7 @@
 import { Observable } from 'rxjs';
 import type { LineReviewRequest, LineStateDto, SrLevel } from './repertoire-training.service';
 import { DEFAULT_SR_LEVELS, applyPause, applyPromote, applySrReview } from './repertoire-sr.util';
+import { isOfflineMode } from '../../core/offline-mode';
 import { getRepertoireOffline, updateRepertoireOfflineStates } from './repertoire-offline.util';
 
 /** Die Server-Aufrufe, die der Abgleich braucht (`RepertoireTrainingService`). */
@@ -19,12 +20,14 @@ export interface SrSyncDeps {
   repertoireId: () => number;
   training: () => SrSyncTraining;
   queue: () => SrSyncQueue;
-  /** `navigator.onLine === false` — Vorgabe: der Browser. */
+  /** Vorgabe: das Gerät ist offline oder der Offline-Modus ist an. */
   isOffline?: () => boolean;
   now?: () => number;
 }
 
-const browserOffline = () => typeof navigator !== 'undefined' && !navigator.onLine;
+/** Im Offline-Modus gilt dasselbe wie ohne Netz: sofort lokal verbuchen, die Queue sendet nach. Auf eine hängende Antwort zu
+ *  warten hieße, das Ergebnis beim Schließen der App zu verlieren. */
+const browserOffline = () => (typeof navigator !== 'undefined' && !navigator.onLine) || isOfflineMode();
 
 /**
  * Spaced-Repetition-Abgleich des Repertoire-Trainers (Zerlegung Z21): hält die SR-Zustände je Linie, meldet
@@ -54,9 +57,12 @@ export class TrainerSrSync {
   clear(): void { this.states.clear(); }
 
   /** Linie oft genug gelernt → in den Pool (sofort fällig). Lokal IMMER nachziehen; offline bzw. bei einem Fehler
-   *  geht der Request in die Offline-Queue. */
+   *  geht der Request in die Offline-Queue. Eine Linie, die schon im Pool ist (nochmal gelernt, etwa über den
+   *  Stellungsfilter), behält ihre Karte unverändert: Aufnehmen setzte ihre Fälligkeit auf jetzt. Eine pausierte läuft weiter. */
   promoteLearned(key: string): void {
-    this.states.set(key, applyPromote(this.states.get(key), key, this.now));
+    const state = this.states.get(key);
+    if (state?.inPool && !state.paused) return;
+    this.states.set(key, applyPromote(state, key, this.now));
     this.persist();
     const url = `/api/repertoires/${this.repId}/training/promote`;
     const body = { lineKeys: [key] };

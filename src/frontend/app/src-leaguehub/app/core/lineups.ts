@@ -65,6 +65,27 @@ export interface LineupMatch {
   boards: LineupBoard[];
 }
 
+/** Spielfreie Begegnung (wie `LeagueStandingsView.IsBye` am Server). */
+export const isBye = (m: LineupMatch): boolean => !m.away?.trim() || m.away === 'spielfrei';
+
+/** Noch keine Aufstellung: kein Brett trägt einen Namen, ein Ergebnis, Züge oder eine Partie — der Server schickt offene Runden
+ *  mit leeren Brettern. */
+export const noLineup = (m: LineupMatch): boolean =>
+  !m.boards.some(b => b.homePlayer || b.awayPlayer || b.result?.trim() || b.forfeit || b.moves || b.game);
+
+/** Name am Brett; ein leerer Platz heißt „offen“, solange das Brett kein Ergebnis hat, sonst „nicht besetzt“. */
+export function seatText(b: LineupBoard, side: 'home' | 'away'): string {
+  const [name, title] = side === 'home' ? [b.homePlayer, b.homeTitle] : [b.awayPlayer, b.awayTitle];
+  if (!name) return b.result?.trim() || b.forfeit ? 'nicht besetzt' : 'offen';
+  return title ? `${title} ${name}` : name;
+}
+
+/** Farbe einer Seite am Brett, unbekannt = `null`. */
+export function seatColor(b: LineupBoard, side: 'home' | 'away'): 'w' | 's' | null {
+  const home = b.homeColor === 's' ? 's' : b.homeColor === 'w' ? 'w' : null;
+  return side === 'home' || !home ? home : home === 'w' ? 's' : 'w';
+}
+
 export interface RoundLineups { tnr: number; round: number; date: string | null; canEdit: boolean; matches: LineupMatch[] }
 
 /** Vereinsübersicht (0.848.0, `GET /api/league/club/overview`): je Liga die Runden mit den eigenen Begegnungen; `marks` = Zahl

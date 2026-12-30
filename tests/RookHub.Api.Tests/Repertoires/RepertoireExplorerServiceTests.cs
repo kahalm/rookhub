@@ -56,7 +56,7 @@ public class RepertoireExplorerServiceTests : IDisposable
 
     private readonly MemoryCache _memory = new(new MemoryCacheOptions());
 
-    private RepertoireExplorerService Service(IMemoryCache? memory = null)
+    private RepertoireExplorerService Service(IMemoryCache? memory = null, RepertoireGraphGate? graphGate = null)
     {
         var config = new ConfigurationBuilder().AddInMemoryCollection(_settings).Build();
         var client = new LichessExplorerClient(
@@ -66,7 +66,31 @@ public class RepertoireExplorerServiceTests : IDisposable
         if (_localConfigured) localHttp.BaseAddress = new Uri("http://rookhub-explorer:9002/");
         var local = new LocalExplorerClient(localHttp, NullLogger<LocalExplorerClient>.Instance);
         return new RepertoireExplorerService(_db, TestServices.Repertoire(_db), client, local, memory ?? _memory, _gate, _encryption,
-            config, NullLogger<RepertoireExplorerService>.Instance, _time);
+            config, NullLogger<RepertoireExplorerService>.Instance, _time)
+        {
+            GraphGate = graphGate ?? RepertoireGraphGate.Shared,
+        };
+    }
+
+    /// <summary>Alle Plätze des Kontos belegt: die Anfrage wartet, statt nebenher noch einen Graphen zu bauen; danach kommt sie dran.</summary>
+    [Fact]
+    public async Task Analyze_WaitsForAGraphSlotOfTheAccount()
+    {
+        var (userId, repId) = await SeedAsync("[Event \"a\"]\n\n1. e4 e5 2. Nf3 *");
+        var gate = new RepertoireGraphGate(1);
+        var slot = await gate.EnterAsync(userId, CancellationToken.None);
+        using var cts = new CancellationTokenSource();
+        var service = Service(graphGate: gate);
+
+        var waiting = service.AnalyzeAsync(userId, repId, LocalRequest(), cts.Token);
+        Assert.False(waiting.IsCompleted);
+        cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => waiting);
+
+        slot.Dispose();
+        _localHandler.Respond(StartKey, StartJson);
+        await service.AnalyzeAsync(userId, repId, LocalRequest(), CancellationToken.None);
+        (await gate.EnterAsync(userId, CancellationToken.None)).Dispose();   // zurückgegeben
     }
 
     private async Task<(int UserId, int RepertoireId)> SeedAsync(string pgn, string? userToken = "lip_user")

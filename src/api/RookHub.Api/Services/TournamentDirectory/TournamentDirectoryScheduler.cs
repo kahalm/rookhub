@@ -378,6 +378,11 @@ public class TournamentDirectoryScheduler : BackgroundService, IBackgroundJobInf
         // Quelle mit einem Schluessel aus dem Ortstext da (eine Karte zu viel). Rein lokal, kein Netz.
         new("Gruppenschluessel-Abgleich", true,
             (s, ct) => TournamentGroupingBackfillService.RegroupAsync(s.GetRequiredService<AppDbContext>(), ct)),
+
+        // Ganz zuletzt, wenn jede Quelle ihre Gelegenheit hatte: wer schweigt seit Tagen? Rein lokal.
+        new("Quellen-Aktualitaet", true,
+            (s, ct) => DirectorySourceFreshness.WarnStaleAsync(
+                s.GetRequiredService<AppDbContext>(), DateTime.UtcNow, _logger, ct)),
     ];
 
     /// <summary>

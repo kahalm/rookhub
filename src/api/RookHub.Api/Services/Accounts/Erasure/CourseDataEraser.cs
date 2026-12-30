@@ -12,8 +12,8 @@ internal static class CourseDataEraser
         var (db, userId) = (ctx.Db, ctx.UserId);
         // 0) Persönliche Bücher (importierte/erstellte Kurse) samt Abhängigen über den bestehenden
         //    Admin-Löschpfad entfernen — der räumt Puzzles, Fortschritte, Freigaben, Links etc.
-        //    konsistent ab (jeder DeleteBookAsync speichert für sich; ein Wiederholungslauf nach
-        //    einem Teil-Fehlschlag ist dank Idempotenz der Restschritte unkritisch).
+        //    konsistent ab (jeder DeleteBookAsync speichert für sich, alles in der Transaktion der
+        //    Kontolöschung: scheitert ein späterer Schritt, sind auch die Bücher noch da).
         var ownedBookIds = await db.Books.Where(b => b.OwnerUserId == userId).Select(b => b.Id).ToListAsync();
         foreach (var bookId in ownedBookIds)
             await ctx.BookAdmin.DeleteBookAsync(bookId);

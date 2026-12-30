@@ -110,4 +110,32 @@ describe('pgn-variations: Varianten als Baum', () => {
     const deep = '1.e4 ' + '( 1.d4 '.repeat(5000) + ')'.repeat(5000);
     expect(() => extractVariations(deep, fens)).not.toThrow();
   });
+
+  // Dieselben Zeilen prüft der Server-Leser in PgnMoveTreeTests (CommentOnlyVariation_…).
+  describe('Variante, die nur aus einem Kommentar besteht', () => {
+    const game = (moves: string) => parsePgnTextWithSource(`[Event "?"]\n[Result "*"]\n\n${moves}\n`)[0];
+    const sans = (moves: string) => game(moves)?.game.moves.map(m => m.san).join(' ');
+
+    it('alles danach bleibt in der Hauptlinie, der Kommentar steht als Variante da', () => {
+      const p = game('1. e4 e5 ({Auch gut ist c5.}) 2. Nf3 Nc6 3. Bb5 a6 *');
+      expect(p.game.moves.map(m => m.san)).toEqual(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6']);
+      expect(labels(parseGameVariations(p.raw, p.game)[1][0])).toEqual(['{Auch gut ist c5.}']);
+    });
+
+    it('auch mehrere, mit Leerraum, verschachtelt und neben echten Varianten', () => {
+      expect(sans('1. e4 ( {A} ) e5 ({B}) 2. Nf3 (2. Bc4 ({C}) Nf6) Nc6 *')).toBe('e4 e5 Nf3 Nc6');
+      expect(sans('1. e4 ({A} {B}) e5 *')).toBe('e4 e5');
+    });
+
+    it('Klammern in Kommentaren zählen nicht', () => {
+      expect(sans('1. e4 {siehe ({A}) e5 {ok)} 2. Nf3 *')).toBe('e4 e5 Nf3');
+    });
+
+    it('ChessBase-Beschriftung, deren Klammer zu früh zugeht: die Züge danach gehören zur Variante', () => {
+      const p = game('1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 O-O 5. e4 ({A}) 5. a3 Bxc3+ 6. Qxc3) ({B}) 5. Nf3) c5 6. e5 *');
+      expect(p.game.moves.map(m => m.san).slice(8)).toEqual(['e4', 'c5', 'e5']);
+      const v = parseGameVariations(p.raw, p.game)[8];
+      expect(v.map(labels)).toEqual([['{A}', '5.a3', 'Bxc3+', '6.Qxc3'], ['{B}', '5.Nf3']]);
+    });
+  });
 });

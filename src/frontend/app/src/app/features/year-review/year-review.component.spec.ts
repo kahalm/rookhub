@@ -10,7 +10,7 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { SharedYearReviewComponent } from './shared-year-review.component';
 import { SlideDeckComponent, bestFormat } from './slides/slide-deck.component';
 import { YearReviewOwnDialogComponent } from './year-review-own-dialog.component';
-import { YearReviewComponent } from './year-review.component';
+import { POLL_MS, YearReviewComponent } from './year-review.component';
 import { defaultReviewYear, reviewSeasonYear } from './year-review.service';
 import { emptyReview, sampleOwn, sampleReview } from './year-review.testing';
 
@@ -59,6 +59,43 @@ describe('Jahresrückblick: Seiten', () => {
     expect(reviewSeasonYear(new Date(2027, 1, 1))).toBeNull();
   });
 
+  it('Speichern, während noch nachgefragt wird: die ältere Antwort überschreibt es nicht, nachgefragt wird weiter', async () => {
+    const pending = sampleOwn({ externalPending: true });
+    const f = await own(pending);
+    jasmine.clock().install();
+    try {
+      f.componentInstance['stop']();
+      f.componentInstance['show'](pending);
+      jasmine.clock().tick(POLL_MS);
+      const poll = http.expectOne('/api/year-review/2026');
+      toggle(f, 'name-toggle');
+      const saved = { ...pending, settings: { ...pending.settings, hideOpponent: !pending.settings.hideOpponent } };
+      http.expectOne(r => r.method === 'PUT').flush(saved);
+      if (!poll.cancelled) poll.flush(pending);
+      expect(f.componentInstance.own()!.settings.hideOpponent).toBe(saved.settings.hideOpponent);
+      jasmine.clock().tick(POLL_MS);
+      http.expectOne('/api/year-review/2026').flush({ ...saved, externalPending: false });
+      expect(f.componentInstance.polling()).toBeFalse();
+    } finally { jasmine.clock().uninstall(); }
+  });
+
+  it('Link einschalten, während noch nachgefragt wird: der Link bleibt stehen', async () => {
+    const pending = sampleOwn({ externalPending: true, shareToken: null });
+    const f = await own(pending);
+    jasmine.clock().install();
+    try {
+      f.componentInstance['stop']();
+      f.componentInstance['show'](pending);
+      jasmine.clock().tick(POLL_MS);
+      const poll = http.expectOne('/api/year-review/2026');
+      toggle(f, 'link-toggle');
+      http.expectOne(r => r.method !== 'GET').flush({ token: 'Ab12' });
+      if (!poll.cancelled) poll.flush(pending);
+      expect(f.componentInstance.own()!.shareToken).toBe('Ab12');
+      f.componentInstance['stop']();
+    } finally { jasmine.clock().uninstall(); }
+  });
+
   it('zeigt Folien und Bilder; Pfeiltasten blättern', async () => {
     const f = await own();
     expect(f.nativeElement.querySelectorAll('app-slide-deck .slide').length).toBe(11);
@@ -67,6 +104,21 @@ describe('Jahresrückblick: Seiten', () => {
     const go = spyOn(deck, 'go');
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
     expect(go).toHaveBeenCalledWith(1);
+  });
+
+  it('d14: am Laptop (768 px hoch) liegt die Blätterzeile unter der Folie im Fenster, auch mit Hinweiszeile', async () => {
+    Object.defineProperty(document.documentElement, 'clientHeight', { configurable: true, value: 768 });
+    try {
+      const f = await own(sampleOwn({ externalMissing: ['lichess'] } as never));
+      await new Promise(r => setTimeout(r, 100));
+      // Feste Lage: im Gesamtlauf stehen sonst Reste anderer Tests darüber.
+      Object.assign(f.nativeElement.style, { position: 'absolute', top: '64px', left: '0', width: '1240px' });
+      window.dispatchEvent(new Event('resize'));
+      await f.whenStable();
+      const controls = f.nativeElement.querySelector('app-slide-deck .controls') as HTMLElement;
+      expect(controls.getBoundingClientRect().bottom + window.scrollY).toBeLessThanOrEqual(768);
+      expect(f.nativeElement.querySelector('app-slide-deck .slide').getBoundingClientRect().height).toBeGreaterThan(300);
+    } finally { delete (document.documentElement as unknown as { clientHeight?: number }).clientHeight; }
   });
 
   it('fehlt das Einhorn, verschwindet das Symbol für kaputte Bilder; Titel und Name bleiben', async () => {
@@ -206,7 +258,12 @@ describe('Jahresrückblick: Seiten', () => {
 
   for (const stage of [true, false]) it(`Größe geändert (${stage ? 'Bühne' : 'eigene Seite'}): das Format wechselt, die Folie bleibt`, async () => {
     setup({});
+    // Die eigene Seite rechnet mit der Fensterhöhe, und die ist je Chrome-Fassung anders (900er-Fenster: 685 bis 900 px).
+    const root = document.documentElement;
+    Object.defineProperty(root, 'clientHeight', { configurable: true, get: () => 900 });
+    try {
     const f = TestBed.createComponent(SlideDeckComponent), host: HTMLElement = f.nativeElement;
+    Object.assign(host.style, { position: 'absolute', top: '60px', left: '0' });
     const slides = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, title: id, description: id, svg: (x: string) => `<svg viewBox="0 0 1 1"><text>${id}-${x}</text></svg>` }));
     f.componentRef.setInput('slides', slides);
     f.componentRef.setInput('stage', stage);
@@ -229,6 +286,7 @@ describe('Jahresrückblick: Seiten', () => {
       expect(Math.abs(t.scrollLeft - 3 * t.clientWidth)).toBeLessThan(2);
       expect(host.querySelectorAll('.slide')[3].textContent).toBe('d-' + format);
     }
+    } finally { delete (root as { clientHeight?: number }).clientHeight; }
   });
 
   describe('eigene Angaben', () => {

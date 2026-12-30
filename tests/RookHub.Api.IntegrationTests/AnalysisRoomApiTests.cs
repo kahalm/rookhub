@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json.Nodes;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Engines.AnalysisRooms;
 using Xunit;
@@ -113,7 +114,7 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
         var streamReq = new HttpRequestMessage(HttpMethod.Get, $"/api/analysis-rooms/{token}/stream?pid={B}&name=Ben");
         using var stream = await ben.SendAsync(streamReq, HttpCompletionOption.ResponseHeadersRead);
         using var reader = new StreamReader(await stream.Content.ReadAsStreamAsync());
-        var head = await ReadUntilAsync(reader, s => s.Contains("event: presence"));
+        var head = await ReadUntilAsync(reader, s => s.Contains("\"color\":1"));   // presence-Daten mit Bens Farbe
         Assert.Contains("\"notes\"", head);
 
         var c = await OpAsync(anna, token, key, new { op = "comment", path = new[] { "e2e4" }, text = "Zentrum!", participantId = A });
@@ -139,7 +140,9 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
         Assert.Equal("Zentrum!", room["notes"]!["comments"]![0]!["text"]!.GetValue<string>());
         Assert.Equal(2, room["notes"]!["shapes"]![0]!["shapes"]!.AsArray().Count);
         Assert.Equal("!", room["tree"]!["n"]![0]!["g"]!.GetValue<string>());
-        Assert.Equal(1, room["notes"]!["colors"]![B]!.GetValue<int>());
+        // Ben sieht nur zu: seine Farbe steht in der Teilnehmerliste, nicht in der Datenbank.
+        Assert.Contains("\"color\":1", head[head.IndexOf("event: presence", StringComparison.Ordinal)..]);
+        Assert.Null(room["notes"]!["colors"]![B]);
         await using var db = fixture.Schema.NewContext();
         Assert.Contains("Zentrum!", (await db.AnalysisRooms.SingleAsync(r => r.Token == token)).NotesJson);
     }
@@ -189,6 +192,9 @@ public class AnalysisRoomApiTests(AnalysisRoomFixture fixture) : IAsyncLifetime,
         // Anna teilt ihre Engine: Ben sieht die Linien im Strom; zu schnell nachgeschoben → 429; nichts davon in der Datenbank.
         var lines = new { path = new[] { "e2e4" }, depth = 18, lines = new object[] { new { cp = -25, pv = new[] { "c7c5", "g1f3" } } } };
         Assert.Equal(HttpStatusCode.NoContent, (await OpAsync(anna, token, key, new { op = "lines", participantId = A, lines })).StatusCode);
+        // Die Drossel misst echte Zeit (900 ms); auf einem ausgelasteten Rechner braucht die zweite Anfrage länger. Darum gilt die erste als eben erst gekommen.
+        var room = fixture.Factory.Services.GetRequiredService<AnalysisRoomHub>().Find(token)!;
+        lock (room.Secrets) room.LinesAt = DateTime.UtcNow.AddMinutes(5);
         Assert.Equal(HttpStatusCode.TooManyRequests, (await OpAsync(anna, token, key, new { op = "lines", participantId = A, lines })).StatusCode);
         var seen = await ReadUntilAsync(reader, s => s.Contains("c7c5"));
         Assert.Contains("event: lines", seen);

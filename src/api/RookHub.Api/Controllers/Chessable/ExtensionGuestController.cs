@@ -132,7 +132,8 @@ public partial class ExtensionGuestController : BaseApiController
         }
         if (string.IsNullOrWhiteSpace(pgn)) return NotFound(new { found = false, code = "not_imported", message = "Course not imported yet." });
         if (fmt == "tree")
-            return File(Encoding.UTF8.GetBytes(PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), name, perChapter)), "application/x-chess-pgn",
+            return File(Encoding.UTF8.GetBytes(await PgnConversionGate.Shared.RunAsync(
+                    () => PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), name, perChapter), ct)), "application/x-chess-pgn",
                 DownloadName(name + (perChapter ? " chapters tree" : " tree")));
         return File(Encoding.UTF8.GetBytes(pgn), "application/x-chess-pgn", DownloadName(name));
     }

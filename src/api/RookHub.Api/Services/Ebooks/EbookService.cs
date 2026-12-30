@@ -79,7 +79,7 @@ public class EbookService
                 query = caller.IsAnonymous
                     ? query.Where(b => anon != null && b.OwnerUserId == null && b.AnonymousSessionId == anon)
                     : query.Where(b => b.OwnerUserId == userId && b.Source == EbookSource.Upload);
-            if (q.WithDiagrams) query = query.Where(b => b.DiagramState == EbookDiagramState.Done && b.DiagramCount >= MinDiagramsForFilter);
+            if (q.WithDiagrams) query = query.Where(b => (b.DiagramState == EbookDiagramState.Done || b.DiagramState == EbookDiagramState.Pending) && b.DiagramCount >= MinDiagramsForFilter);
             if (q.MinElo is int minElo) query = query.Where(b => b.TargetMinElo != null && b.TargetMinElo >= minElo);
             if (q.MaxElo is int maxElo) query = query.Where(b => b.TargetMinElo != null && b.TargetMinElo <= maxElo);
             if (language && string.IsNullOrWhiteSpace(q.Language)) query = EbookReadable.Filter(query, _db, EbookReadable.Parse(q.Readable));   // 0.896.0
@@ -275,8 +275,8 @@ public class EbookService
                 Source = b.Source == EbookSource.Library ? "library" : "upload",
                 PageCount = b.PageCount,
                 HasCover = b.CoverState == EbookCoverState.Done,
-                DiagramState = b.DiagramState.ToString().ToLowerInvariant(),
-                DiagramCount = b.DiagramState == EbookDiagramState.Done ? b.DiagramCount : 0,
+                DiagramState = EbookDiagramVisibility.Shown(b.DiagramState, b.DiagramCount).ToString().ToLowerInvariant(),
+                DiagramCount = EbookDiagramVisibility.HasDiagrams(b.DiagramState, b.DiagramCount) ? b.DiagramCount : 0,
                 ConversionState = b.ConversionState.ToString().ToLowerInvariant(),
                 Processing = b.DiagramState == EbookDiagramState.Pending || b.DiagramsBacklog,   // Schild nur, solange Diagramme erkannt oder ergänzt werden (0.803.4, 0.806.1) — Titelbild/Lösungsprüfung laufen still
                 OwnerUserId = b.OwnerUserId,
@@ -686,9 +686,10 @@ public class EbookService
     {
         if (caller.IsAnonymous) manageAll = false;
         var userId = caller.UserId ?? 0;
-        var state = await EbookAccess.Visible(_db, caller, manageAll).Where(b => b.Id == id)
-            .Select(b => (EbookDiagramState?)b.DiagramState).FirstOrDefaultAsync(ct)
+        var book = await EbookAccess.Visible(_db, caller, manageAll).Where(b => b.Id == id)
+            .Select(b => new { b.DiagramState, b.DiagramCount }).FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("E-book not found.");
+        var state = EbookDiagramVisibility.Shown(book.DiagramState, book.DiagramCount);
         var items = state == EbookDiagramState.Done
             ? await _db.EbookDiagrams.Where(d => d.EbookId == id).Readable().OrderBy(d => d.Page).ThenBy(d => d.Y).ThenBy(d => d.X)
                 .Select(d => new EbookDiagramDto
@@ -787,6 +788,7 @@ public class EbookService
         book.DiagramSupplement = true;
         book.DiagramPriority = true;   // 0.870.0: der Admin wartet darauf — vor der übrigen Warteschlange
         book.DiagramState = EbookDiagramState.Pending;
+        if (book.DiagramLeaseOwner == EbookDiagramLease.RetryOwner) EbookDiagramLease.Clear(_db, book);   // keine Wartezeit nach einem Fehlschlag
         book.UpdatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
         _logger.LogInformation("E-Book {EbookId}: Diagramme ergänzen eingereiht (kuratiert {Curated})", id, book.DiagramsCurated);
@@ -940,19 +942,15 @@ public class EbookService
     }
 
     /// <summary>Nie übernommene anonyme Uploads, älter als <paramref name="olderThan"/>, löschen (Dateien inklusive)
-    /// und verwaiste anonyme Lesestände gleich mit. Antwort = Zahl der gelöschten Bücher.</summary>
-    public async Task<int> CleanupAnonymousAsync(TimeSpan olderThan, CancellationToken ct = default)
+    /// und verwaiste anonyme Lesestände gleich mit (alle fälligen, dazu höchstens <paramref name="maxProgress"/> behalten).
+    /// Antwort = Zahl der gelöschten Bücher.</summary>
+    public async Task<int> CleanupAnonymousAsync(TimeSpan olderThan, CancellationToken ct = default, int? maxProgress = null)
     {
         var cutoff = DateTime.UtcNow - olderThan;
         var books = await _db.Ebooks.Where(b => b.OwnerUserId == null && b.AnonymousSessionId != null && b.CreatedAt < cutoff)
             .OrderBy(b => b.Id).Take(50).ToListAsync(ct);
         foreach (var b in books) await RemoveBookAsync(b, ct);
-        var stale = await _db.EbookAnonymousProgresses.Where(p => p.UpdatedAt < cutoff).Take(1000).ToListAsync(ct);
-        if (stale.Count > 0)
-        {
-            _db.EbookAnonymousProgresses.RemoveRange(stale);
-            await _db.SaveChangesAsync(ct);
-        }
+        await EbookAnonymousProgressRetention.PruneAsync(_db, cutoff, maxProgress ?? new RetentionOptions().AnonymousCap, ct: ct);
         if (books.Count > 0) _logger.LogInformation("E-Books ohne Anmeldung aufgeräumt: {Count} Bücher", books.Count);
         return books.Count;
     }

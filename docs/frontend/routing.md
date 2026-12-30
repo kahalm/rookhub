@@ -12,6 +12,7 @@
 | `/profile` | ProfileComponent | ja |
 | `/friends` | FriendsComponent | ja |
 | `/repertoires` | RepertoireListComponent | `authGuard` (alle eingeloggten Nutzer; API ist pro-Nutzer abgesichert) |
+| `/repertoires/tree` | MergedTreeComponent (Gesamtbaum über die gewählten Repertoires, `?moves=e4,c5&color=w`; steht VOR `/repertoires/:id`; siehe `docs/api/repertoires.md`, „Gesamtbaum“) | `authGuard` + `menuGuard('repertoires')` |
 | `/repertoires/:id` | RepertoireDetailComponent | `authGuard` (alle eingeloggten Nutzer) |
 | `/tournaments` | TournamentListComponent | ja |
 | `/tournaments/:id` | TournamentDetailComponent | ja |
@@ -26,6 +27,9 @@
 | `/analysis` | AnalysisComponent (seit 0.603.0 angemeldet mit Verlauf der letzten 20 Analysen und Stern-Markierungen, `?history=<id>` öffnet einen Eintrag) | nein (öffentlich; Stockfish-MultiPV-Analyse — lokal per WASM, eingeloggt wahlweise über eine externe Engine — direkt bei RookHub angemeldet oder über das eigene Lichess-Konto, siehe „Externe Engine" im Haupt-CLAUDE.md) |
 | `/install` | InstallComponent | nein (öffentlich; APK-Download + PWA-Install, plattformabhängig via `PwaInstallService`) |
 | `/stats` | StatsComponent | ja (Puzzle-Elo-Kurve + Stats; `GET /api/puzzles/elo-history`) |
+| `/endgames` | EndgamesComponent (Endspieltrainer: Themen + Fortschritt, `endspieltrainer.md`) | `menuGuard('endgames')` (Vorgabe: alle, auch ohne Konto) |
+| `/endgames/:theme` | EndgamePlayComponent (Übung gegen den Bot; unbekanntes Thema → Übersicht) | `menuGuard('endgames')` |
+| `/endgames/duel/:duel` | EndgameDuelComponent (Dame, Turm + Läufer oder Turm + Springer gegen Turm, beide Seiten; unbekannt → Übersicht) | `menuGuard('endgames')` |
 | `/year-review`, `/year-review/:year` | YearReviewComponent | ja (Jahresrückblick, `jahresrueckblick.md`) |
 | `/year/:token` | SharedYearReviewComponent | nein (öffentlicher Link, 404 = ausgeschaltet) |
 | `/training-goals` | TrainingGoalsComponent | `authGuard` (Tagesziele setzen, Heute-Fortschritt + Ziele-Heatmap; `/api/training-goals/*`) |

@@ -1,5 +1,6 @@
 import { ApplicationConfig, inject, provideAppInitializer, LOCALE_ID, provideZoneChangeDetection } from '@angular/core';
 import { PermissionRefresher } from '@rh/core/permission-refresher.service';
+import { provideProfileOnStart } from '@rh/core/profile-on-start';
 import { provideRouter, withInMemoryScrolling } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -28,6 +29,8 @@ export const leaguehubConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     // Rechte live vom Server (eigene Rollen + Gruppenrollen), vor dem ersten Seitenaufbau und danach laufend (0.589.0).
     provideAppInitializer(() => inject(PermissionRefresher).start()),
+    // Einstellungen des Kontos (Zugschreibweise) auch beim Neuladen übernehmen, nicht erst beim Anmelden.
+    provideProfileOnStart(),
     // Die Seite ist deutsch und registriert nur die deutschen Locale-Daten — eine aus RookHub geerbte Wahl
     // (hr, hu …) als LOCALE_ID ließe jede Datums-/Zahlen-Pipe mit „Missing locale data" scheitern.
     { provide: LOCALE_ID, useValue: 'de' },

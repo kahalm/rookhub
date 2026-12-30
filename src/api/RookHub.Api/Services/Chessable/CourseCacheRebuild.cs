@@ -57,6 +57,7 @@ internal sealed class CourseCacheRebuild(AppDbContext db, PgnImportService pgnIm
             logger.LogInformation(
                 "Course-Reprocess: Buch {FileName} (Id {BookId}) — keine der {Total} Linien im Linien-Cache, bleibt veraltet",
                 book.FileName, bookId, oids.Count);
+            await CleanStoredSourceAsync(book, source, playFromStartPosition);
             // Merken, damit Banner und Liste das Buch als „braucht Re-Import" führen statt es bei jedem Aufruf als
             // aktualisierbar anzubieten (Book.CacheMissAt). UpdatedAt bleibt unberührt — ein neuer Import hebt die
             // Markierung über genau dieses Feld wieder auf.
@@ -81,7 +82,11 @@ internal sealed class CourseCacheRebuild(AppDbContext db, PgnImportService pgnIm
             book.FileName, bookId, mode, rebuilt.Replaced, rebuilt.Total, rebuilt.Missing, rebuilt.ModeMismatch, rebuilt.Conflicts, rebuilt.Hidden);
         // Keine Linie übernommen (etwa alle im falschen Modus): nicht als erneuert ausgeben — sonst stünde das
         // Buch auf der aktuellen Version, ohne dass sich etwas geändert hat, und käme nie wieder dran.
-        if (rebuilt.Replaced == 0) return null;
+        if (rebuilt.Replaced == 0)
+        {
+            await CleanStoredSourceAsync(book, source, playFromStartPosition);
+            return null;
+        }
 
         // Ein großer Kurs braucht Dutzende Cache-Abfragen, also Minuten. Hat in der Zeit ein anderer Weg das
         // Buch geschrieben (ein Browser-Import hängt Linien an), fehlten dessen Linien im umgeschriebenen Text,
@@ -98,8 +103,32 @@ internal sealed class CourseCacheRebuild(AppDbContext db, PgnImportService pgnIm
             return null;
         }
 
-        var res = await pgnImport.ImportFileAsync(book.FileName, rebuilt.Pgn, CancellationToken.None,
-            playFromStartPosition: playFromStartPosition);
+        var res = await pgnImport.ImportFileAsync(book.FileName, ChessableCommentText.CleanStoredPgn(rebuilt.Pgn),
+            CancellationToken.None, playFromStartPosition: playFromStartPosition);
         return (rebuilt.Replaced, res.Updated);
+    }
+
+    /// <summary>
+    /// Nichts aus dem Cache übernommen: wenigstens die Chessable-Platzhalter im gespeicherten Text auflösen
+    /// (<see cref="ChessableCommentText.CleanStoredPgn"/>) und die Linien daraus aufbereiten. Das Buch behält seine ALTE Version —
+    /// sonst wäre es für den Cache-Weg verbrannt (siehe <see cref="StaleContentRule.ActionForBook"/>). Beim nächsten Lauf ist der
+    /// Text schon sauber, dann passiert hier nichts mehr.
+    /// </summary>
+    private async Task CleanStoredSourceAsync(Models.Book book, string source, bool playFromStartPosition)
+    {
+        var cleaned = ChessableCommentText.CleanStoredPgn(source);
+        if (ReferenceEquals(cleaned, source)) return;
+        var updatedAt = await db.Books.Where(b => b.Id == book.Id).Select(b => (DateTime?)b.UpdatedAt)
+            .FirstOrDefaultAsync(CancellationToken.None);
+        if (updatedAt != book.UpdatedAt) return;   // währenddessen geschrieben
+
+        var res = await pgnImport.ImportFileAsync(book.FileName, cleaned, CancellationToken.None,
+            playFromStartPosition: playFromStartPosition);
+        var tracked = await db.Books.FirstAsync(b => b.Id == book.Id, CancellationToken.None);
+        tracked.ImportVersion = book.ImportVersion;
+        await db.SaveChangesAsync(CancellationToken.None);
+        logger.LogInformation(
+            "Course-Reprocess: Buch {FileName} (Id {BookId}) — Platzhalter im gespeicherten Text bereinigt, {Updated} Linien aufbereitet, bleibt veraltet",
+            book.FileName, book.Id, res.Updated);
     }
 }

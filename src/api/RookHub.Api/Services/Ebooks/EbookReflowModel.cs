@@ -45,4 +45,8 @@ public sealed class ReflowChapter
 public sealed record ReflowBook(string Title, string Author, string Language, string Identifier, List<ReflowChapter> Chapters);
 
 /// <summary>Ergebnis einer Umwandlung: Kennzahlen + je Diagramm (Key) der Bildpfad im EPUB und das Kapitel (Spine, ab 1).</summary>
-public sealed record ReflowResult(int Pages, int Chapters, int Paragraphs, int TextChars, IReadOnlyDictionary<int, (string ImageRef, int Spine)> Images);
+public sealed record ReflowResult(int Pages, int Chapters, int Paragraphs, int TextChars, IReadOnlyDictionary<int, (string ImageRef, int Spine)> Images)
+{
+    /// <summary>Seiten, die sich nicht lesen ließen und im EPUB fehlen (<see cref="EbookReflowPdfReader.Document.SkippedPages"/>).</summary>
+    public IReadOnlyList<int> SkippedPages { get; init; } = [];
+}

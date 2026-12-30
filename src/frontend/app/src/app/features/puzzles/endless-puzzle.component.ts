@@ -49,6 +49,7 @@ import { EndlessLastSolved, endlessAnalysisQuery } from './endless-last-solved';
 import { configOverridesFromQuery } from './endless-profile';
 import { endlessShareUrl, isEndlessShareLink, shareEndlessLink } from './endless-share-link';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId } from '../../shared/shortcuts/shortcuts';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
 import { publicOrigin } from '../../core/partner-site';
 import { SanPipe } from '../../shared/chess/san.pipe';
@@ -319,9 +320,10 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   ngOnDestroy(): void {
     this.longSolve.leave();   // offene Zeit-Nachfrage: Versuch jetzt melden
     this.destroyed = true;
+    this.view.leave();
     this.clearTimedTimer();
     this.run.saveLiveIfRunning();   // finaler Live-Zeitstand (der 1-s-Tick hängt bis zu 1 s hinterher)
-    this.run.stopSessionTimer();
+    this.run.leave();
     this.releaseSolver();
     this.run.rescueUnrecordedRun();
   }
@@ -479,6 +481,9 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   }
 
   startGame(): void {
+    // K13: Autostart (?start=1) und „Archivieren und neu starten“ warten auf den Server — kommt die Antwort erst nach dem
+    // Verlassen, darf kein unsichtbarer Lauf mehr beginnen (und kein Dialog über der nächsten Seite aufgehen).
+    if (this.destroyed) return;
     ++this.run.runGeneration;   // laufenden Hintergrund-Prefetch für diesen Run entwerten
     this.view.askSolveMode();   // Spielweise gilt für den ganzen LAUF, nicht je Puzzle
     this.run.profile.clampConfig();
@@ -832,6 +837,8 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     // Gemeinsamer Review-Aufbau der Basisklasse (mit FEN-Guard) statt eigener Kopie.
     this.reviewGoToCore(this.puzzle.fen, this.puzzle.moves.split(' ').filter(m => m), index);
   }
+
+  shortcuts(): ShortcutId[] { return this.state === 'SOLVED' || this.state === 'FAILED' ? this.reviewShortcuts() : []; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {

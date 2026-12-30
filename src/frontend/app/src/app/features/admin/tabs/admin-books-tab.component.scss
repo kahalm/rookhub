@@ -18,31 +18,35 @@
 }
 .upload-hint { color: var(--rh-info); font-weight: 500; }
 .book-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.85rem; }
-.elo-input { width: 56px; }
-.slug-input { width: 92px; margin-top: 4px; display: block; font: inherit; padding: 2px 4px; }
+.elo-input { width: 64px; }
+.slug-input { width: 92px; margin-top: 4px; display: block; }
+/* d14-rk-admin-buecher-elo-felder-kontrast: kompakte native Felder in den Farben des Themas statt der Browserfarben. */
+.elo-input, .slug-input {
+  box-sizing: border-box; padding: 6px; border: 1px solid var(--mat-sys-outline); border-radius: 4px;
+  background: transparent; color: inherit; font: inherit;
+}
+.elo-input::placeholder, .slug-input::placeholder { color: var(--mat-sys-on-surface-variant); opacity: 1; }
 .elo-sep { margin: 0 2px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
 .groups-select { min-width: 150px; max-width: 220px; font-size: 0.85rem; }
 .kind-select { width: 150px; min-width: 0; }
 
 /* Books-Tab: Suchfeld + Umbenennen */
-.book-search { width: 100%; max-width: 420px; margin-bottom: 0.75rem; }
+.search-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.book-search { flex: 1 1 0; min-width: 0; max-width: 420px; }
+.filters-toggle { flex: none; min-height: 44px; }
+.chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.filter-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 2px 10px;
+  border: 0; border-radius: 16px; font: inherit; font-size: .8rem; color: inherit; cursor: pointer;
+  background: color-mix(in srgb, currentColor 10%, transparent); }
+@media (pointer: coarse) { .filter-chip { min-height: 44px; } }
+.chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Books-Tab: Per-Spalten-Filter über dem Grid */
 .book-filters {
   border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
   border-radius: 8px;
-  padding: 0.6rem 0.75rem 0.75rem;
-  margin-bottom: 1rem;
-
-  .bf-head {
-    display: flex;
-    align-items: center;
-    gap: 0.4rem;
-    font-weight: 500;
-    margin-bottom: 0.5rem;
-    mat-icon { opacity: 0.7; }
-    button { margin-left: auto; }
-  }
+  padding: 0.75rem;
+  margin-bottom: 8px;
 
   .bf-grid {
     display: flex;
@@ -56,26 +60,10 @@
     mat-form-field.bf-group { width: auto; min-width: 200px; }
   }
 
-  .bf-range {
+  .bf-pair {
     display: flex;
-    flex-direction: column;
-    gap: 3px;
-    padding-top: 4px;
-    .bf-range-label {
-      font-size: 0.72rem;
-      opacity: 0.75;
-    }
-    .bf-nums { display: flex; align-items: center; }
-    .bf-num {
-      width: 62px;
-      padding: 6px 6px;
-      border: 1px solid color-mix(in srgb, currentColor 30%, transparent);
-      border-radius: 4px;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-    }
-    .bf-sep { margin: 0 4px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
+    gap: 0.75rem;   /* wie .bf-grid, damit die Paare am Handy mit den Feldern darüber und darunter fluchten */
+    mat-form-field { flex: 0 1 150px; min-width: 0; }   /* 120 px schnitt „Feladvány max.“ ab */
   }
 }
 /* Name + Stift in einer Zeile: der Name bricht in sich um, der Stift rutscht nie darunter. */

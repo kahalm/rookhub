@@ -94,7 +94,7 @@ public class RepertoireAnalyzeReasonTests : IDisposable
     [Fact]
     public async Task Analyze_OnlyTheOtherColorContinues_IsTheEnd()
     {
-        var user = await CreateUserAsync(White, "[Event \"b\"]\n[Black \"Spanisch\"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 *\n\n");
+        var user = await CreateUserAsync(White, "[Event \"b\"]\n[Black \"Spanisch\"]\n[ChessableColor \"black\"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 *\n\n");
 
         Assert.Equal("repertoire_end", (await GameAsync(user, "white", "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6")).Reason);
         Assert.Equal("opponent_deviation", (await GameAsync(user, "black", "e4 e5 Nf3 Nc6 Bb5 a6 Bxc6")).Reason);

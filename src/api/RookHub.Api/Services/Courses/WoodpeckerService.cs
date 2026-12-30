@@ -310,8 +310,10 @@ public partial class WoodpeckerService
         await _db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Nächsten Zyklus beginnen — erst nach der Pause von mindestens einem Tag.</summary>
-    public async Task<WoodpeckerPlanDto> StartNextCycleAsync(int userId, int planId, CancellationToken ct = default, int utcOffsetMinutes = 0)
+    /// <summary>Nächsten Zyklus beginnen — erst nach der Pause von mindestens einem Tag. <paramref name="swapColors"/> = mit
+    /// vertauschten Farben; ohne Angabe gilt die Vorbelegung des Trainings. Danach steht die Wahl für diesen Zyklus fest.</summary>
+    public async Task<WoodpeckerPlanDto> StartNextCycleAsync(int userId, int planId, CancellationToken ct = default, int utcOffsetMinutes = 0,
+        bool? swapColors = null)
     {
         var plan = await LoadAsync(userId, planId, ct);
         EnsureNotArchived(plan);
@@ -323,7 +325,22 @@ public partial class WoodpeckerService
             throw new ConflictException("Take at least one day off before the next cycle.");
         // Ein Versuch, der sich mit dem Beenden von Zyklus 1 überschnitt, gehört noch in den Satz.
         if (plan.IsFixedSet && current.Number == 1) await ReduceSetToAttemptedAsync(plan, ct);
-        plan.Cycles.Add(new WoodpeckerCycle { PlanId = plan.Id, Number = current.Number + 1, StartedAt = Now });
+        var number = current.Number + 1;
+        plan.Cycles.Add(new WoodpeckerCycle
+        {
+            PlanId = plan.Id, Number = number, StartedAt = Now, ColorsSwapped = swapColors ?? WoodpeckerRules.SwapPreset(plan.SwapEverySecond, number),
+        });
+        await _db.SaveChangesAsync(ct);
+        return await BuildDtoAsync(plan, utcOffsetMinutes, ct);
+    }
+
+    /// <summary>„Jeden zweiten Zyklus mit vertauschten Farben“ ein/aus — wirkt nur auf die Vorbelegung kommender Zyklen.</summary>
+    public async Task<WoodpeckerPlanDto> UpdateSwapAsync(int userId, int planId, bool everySecond, CancellationToken ct = default,
+        int utcOffsetMinutes = 0)
+    {
+        var plan = await LoadAsync(userId, planId, ct);
+        EnsureNotArchived(plan);
+        plan.SwapEverySecond = everySecond;
         await _db.SaveChangesAsync(ct);
         return await BuildDtoAsync(plan, utcOffsetMinutes, ct);
     }
@@ -353,7 +370,7 @@ public partial class WoodpeckerService
         if (puzzleId is { } id)
         {
             var bp = await BookPuzzleService.PuzzleWithBook(_db, id).FirstAsync(ct);
-            puzzle = BookPuzzleService.MapToDto(bp);
+            puzzle = await PlanPuzzleAsync(plan, bp, isAdmin, ct);
             if (bp.Book?.IsCalculation == true) BookPuzzleService.WithholdSolution(puzzle);
             else solvePoint = await SolvePointAsync(userId, bp, ct);
         }
@@ -363,6 +380,20 @@ public partial class WoodpeckerService
             Resting = solving && puzzle == null,
         };
     }
+
+    /// <summary>Eine Aufgabe des Trainings. Kommt sie nur über einen angenommenen Satz und nicht über den Kurs, ohne ihre Herkunft;
+    /// Aufgaben aus eigenen Partien des Absenders ohne alles, was die Partie nennt (<see cref="OwnGamePuzzles"/>).</summary>
+    private async Task<BookPuzzleDto> PlanPuzzleAsync(WoodpeckerPlan plan, BookPuzzle bp, bool isAdmin, CancellationToken ct)
+    {
+        var dto = BookPuzzleService.MapToDto(bp);
+        if (await OnlySharedAsync(plan, bp.BookId, isAdmin, ct))
+            OwnGamePuzzles.Apply(dto, OwnGamePuzzles.Is(bp) ? BookPuzzleView.TaskOnly : BookPuzzleView.Linked);
+        return dto;
+    }
+
+    /// <summary>Kommen die Aufgaben dieses Kurses nur über den angenommenen Satz, nicht über den Kurs selbst?</summary>
+    private async Task<bool> OnlySharedAsync(WoodpeckerPlan plan, int? bookId, bool isAdmin, CancellationToken ct) =>
+        plan.IsShared && !(bookId is int id && await CourseAccess.CanAccessAsync(_db, plan.UserId, id, isAdmin, ct));
 
     public async Task<WoodpeckerPlanDto> RecordAttemptAsync(int userId, int planId, RecordWoodpeckerAttemptDto dto,
         CancellationToken ct = default, bool isAdmin = false, int utcOffsetMinutes = 0)
@@ -416,7 +447,8 @@ public partial class WoodpeckerService
     /// <summary>Ausführliche Statistik (Vergleich auf denselben Aufgaben, Hochrechnung, Verlauf, Sorgenkinder) — eigener
     /// Abruf, damit <see cref="BuildDtoAsync"/> (läuft bei jedem Versuch, in Liste und Dashboard) schlank bleibt. Lädt die
     /// Versuche des Plans in EINER Abfrage und verbindet im Speicher (<see cref="WoodpeckerStatsCalculator"/>).</summary>
-    public async Task<WoodpeckerStatsDto> GetStatsAsync(int userId, int planId, int utcOffsetMinutes = 0, CancellationToken ct = default)
+    public async Task<WoodpeckerStatsDto> GetStatsAsync(int userId, int planId, int utcOffsetMinutes = 0, CancellationToken ct = default,
+        bool isAdmin = false)
     {
         var plan = await LoadAsync(userId, planId, ct);
         await RefreshAsync(plan, userId, ct);
@@ -427,19 +459,23 @@ public partial class WoodpeckerService
             .Select(i => i.BookPuzzleId).ToListAsync(ct);
         var cycles = plan.Cycles.Select(c => new WoodpeckerStatsCalculator.Cycle(c.Number, c.StartedAt, c.FinishedAt,
             TargetDays(plan, c.Number), TargetDays(plan, c.Number) == null, TimeSpan.FromSeconds(c.PausedSeconds))).ToList();
-        var dto = WoodpeckerStatsCalculator.Compute(plan.Id, cycles, attempts, setIds, Now, utcOffsetMinutes);
+        var dto = WoodpeckerStatsCalculator.Compute(plan.Id, cycles, attempts, setIds, plan.ArchivedAt ?? Now, utcOffsetMinutes);
 
-        // Bezeichnungen der Sorgenkinder: nur Titel bzw. Kapitel — nie Stellung oder Lösung (DESIGN 2.7).
+        // Bezeichnungen der Sorgenkinder: nur Titel bzw. Kapitel — nie Stellung oder Lösung (DESIGN 2.7). Aufgaben aus eigenen
+        // Partien des Absenders bleiben ohne Bezeichnung (wie in PlanPuzzleAsync), die Oberfläche zeigt dann einen neutralen Text.
         var trouble = dto.Slowest.Concat(dto.AlwaysMissed).ToList();
         if (trouble.Count > 0)
         {
             var ids = trouble.Select(t => t.BookPuzzleId).Distinct().ToList();
             var labels = await _db.BookPuzzles.AsNoTracking().Where(bp => ids.Contains(bp.Id))
-                .Select(bp => new { bp.Id, bp.Title, bp.Chapter })
+                .Select(bp => new { bp.Id, bp.BookId, bp.Title, bp.Chapter, bp.Source, bp.SourceGame, bp.BookFileName })
                 .ToListAsync(ct);
+            var nameless = new HashSet<int>();
+            foreach (var g in labels.Where(l => OwnGamePuzzles.Is(l.Source, l.SourceGame, l.BookFileName)).GroupBy(l => l.BookId))
+                if (await OnlySharedAsync(plan, g.Key, isAdmin, ct)) nameless.UnionWith(g.Select(l => l.Id));
             foreach (var t in trouble)
             {
-                var l = labels.FirstOrDefault(x => x.Id == t.BookPuzzleId);
+                var l = labels.FirstOrDefault(x => x.Id == t.BookPuzzleId && !nameless.Contains(x.Id));
                 t.Label = !string.IsNullOrWhiteSpace(l?.Title) ? l.Title.Trim()
                     : !string.IsNullOrWhiteSpace(l?.Chapter) ? l.Chapter.Trim() : "";
             }
@@ -672,6 +708,9 @@ public partial class WoodpeckerService
             InChallenge = await _db.WoodpeckerChallengeMembers.AnyAsync(m => m.PlanId == plan.Id && m.Status == WoodpeckerMemberStatus.Accepted
                 && m.Challenge!.Members.Any(o => o.UserId != m.UserId && o.Status == WoodpeckerMemberStatus.Accepted), ct),
             NextTargetDays = current.Number < WoodpeckerRules.MaxCycles ? TargetDays(plan, current.Number + 1) : null,
+            SwapEverySecond = plan.SwapEverySecond,
+            NextSwapColors = plan.CompletedAt == null && current.Number < WoodpeckerRules.MaxCycles
+                && WoodpeckerRules.SwapPreset(plan.SwapEverySecond, current.Number + 1),
             SetSize = setSize,
             AvailableCount = plan.FixedSetSize ?? counts.Sum(c => c.Count),
             CurrentCycle = current.Number,
@@ -693,6 +732,7 @@ public partial class WoodpeckerService
                     PausedSeconds = c.PausedSeconds,
                     ExtendedUntil = c.ExtendedUntil,
                     FinishedAt = c.FinishedAt,
+                    ColorsSwapped = c.ColorsSwapped,
                     Attempted = s?.Attempted ?? 0,
                     Solved = s?.Solved ?? 0,
                     TimeSeconds = s?.Time ?? 0,

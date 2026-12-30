@@ -1,4 +1,7 @@
+using System.Linq.Expressions;
 using System.Text.RegularExpressions;
+using RookHub.Api.Models;
+using RookHub.Api.Services.Courses;
 
 namespace RookHub.Api.Services;
 
@@ -31,12 +34,23 @@ public enum StaleAction
 /// </summary>
 public static partial class StaleContentRule
 {
+    /// <summary>Gilt dieses Repertoire als veraltet? Eines OHNE Dateien und ohne Kurs-Id nie: es gibt nichts
+    /// aufzubereiten und nichts zu holen (Altbestand steht dort auf Version 0).</summary>
+    public static readonly Expression<Func<Repertoire, bool>> IsStaleRepertoire = r =>
+        r.ImportVersion < ImportPipeline.CurrentVersion
+        && (r.Files.Any() || (r.ChessableCourseId != null && r.ChessableCourseId != ""));
+
     /// <summary>Jüngster quell-abhängiger Marker (piratechess ≥ v1.0.39, Grundlage der
     /// Fortschritts-Overlays). Steht er in der gespeicherten Quelle, kennt jede Linie ihre oid — dann kommt
     /// ein Chessable-Kurs oder -Repertoire aus dem Linien-Cache wieder auf den Stand der aktuellen
     /// piratechess-Logik, ein anderer Kurs per lokalem Re-Parse. Fehlt er, braucht Chessable-Inhalt einen
     /// echten Abruf.</summary>
     public const string ModernMarker = Models.RepertoireFile.ChessableOidMarker;
+
+    /// <summary>Als Abfrage-Filter: ein Repertoire, das NUR aus der Datei mit den eigenen Zügen besteht, gilt nie als
+    /// veraltet (<see cref="Models.RepertoireFile.IsOwnLines"/>).</summary>
+    public static readonly Expression<Func<Models.Repertoire, bool>> RepertoireCanBeStale =
+        r => !r.Files.Any(f => f.IsOwnLines) || r.Files.Any(f => !f.IsOwnLines);
 
     public static bool HasModernMarkers(string? pgn) =>
         pgn != null && pgn.Contains(ModernMarker, StringComparison.Ordinal);

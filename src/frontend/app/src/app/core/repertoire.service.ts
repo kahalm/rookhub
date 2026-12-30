@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { map, tap } from 'rxjs/operators';
-import { Repertoire } from './models';
+import { DetectedColors, Repertoire, RepertoireWriteTarget } from './models';
 import { SessionStore } from './session-store';
 import { UserListSnapshot } from './user-list-snapshot';
 
@@ -54,6 +54,64 @@ export interface PositionLookupResult {
   readableRepertoires?: number;
   /** Alle Fundstellen über alle Repertoires (nicht nur die gelieferten Linien). */
   totalLines?: number;
+}
+
+/** Welche Linien zählen: Trainingsfarbe und Auswahl der Repertoires (Gesamtbaum, `POST /api/repertoires/merged-tree`). */
+export interface RepertoireScope {
+  /** Trainierte Seite der Linien, nicht die Seite am Zug. */
+  color: 'w' | 'b';
+  /** Zusätzlich gewählte geteilte und „Prep: …“-Repertoires (anfangs abgewählt). */
+  include: readonly number[];
+  /** Abgewählte eigene Repertoires. */
+  exclude: readonly number[];
+}
+
+/** Ein Repertoire der Auswahlliste — alle lesbaren, auch die abgewählten. */
+export interface MergedTreeRepertoire {
+  id: number;
+  name: string;
+  shared: boolean;
+  /** Vorbereitung auf einen Gegner („Prep: …“). */
+  prep: boolean;
+  selected: boolean;
+  /** Gewählt, aber noch nicht durchsucht: der Stellungsindex wird erst aufgebaut. */
+  pending: boolean;
+  /** Linien, deren HAUPTLINIE die angefragte Stellung enthält — eine Obergrenze: pausierte und Info-Linien zählen mit. */
+  mainlineCount: number;
+  /** Schreibziel für diese Farbe(n); nur bei eigenen. */
+  writeTarget?: RepertoireWriteTarget;
+}
+
+/** Antwort auf `POST /api/repertoires/{id}/convert-to-course`. `repertoireKept`: das Repertoire hat eigene Züge und wurde
+ *  deshalb nicht gelöscht; diese stehen nicht im Kurs. */
+export interface ConvertedCourse { bookId: number; displayName: string; repertoireKept?: boolean; }
+
+/** Antwort auf `POST /api/repertoires/{id}/own-lines`. */
+export interface OwnLineResult { result: 'added' | 'extended' | 'unchanged'; lineKey: string; }
+
+/** So stellt `POST …/own-lines/restore` die eigene Datei wieder her; geht unverändert an den Server zurück. */
+export interface OwnLinesUndo { pgn: string; updatedAt: string; }
+
+export interface MergedTreeMove {
+  /** SAN mit Schach- und Mattzeichen. */
+  san: string;
+  uci: string;
+  /** Linien mit der Stellung NACH dem Zug, egal über welche Zugfolge — kann nach einem Zug größer sein als davor. */
+  lineCount: number;
+  transposition: boolean;
+  variationOnly: boolean;
+  /** Der Zug steht im Schreibziel der Farbe (bei einem Kurs: in dessen eigener Datei). Verdrängt die anderen Züge. */
+  own: boolean;
+  /** Der Zug steht in der eigenen Datei des Schreibziels: nur dann lässt er sich entfernen. */
+  ownFile: boolean;
+  repertoires: { id: number; lineCount: number; transposition: boolean }[];
+}
+
+export interface MergedTreeResult {
+  /** Kommt die Stellung selbst in der Auswahl vor? Für die Grundstellung immer `true`. */
+  known: boolean;
+  moves: MergedTreeMove[];
+  repertoires: MergedTreeRepertoire[];
 }
 
 /** Ein Zug im Baummodus; `children` sind die im Repertoire folgenden Antworten. */
@@ -355,8 +413,8 @@ export class RepertoireService {
   }
 
   /** Wandelt ein Repertoire in einen persönlichen Kurs um (nur Puzzle-PGN im Chessable-Stil). */
-  convertToCourse(id: number): Observable<{ bookId: number; displayName: string }> {
-    return this.http.post<{ bookId: number; displayName: string }>(`${this.apiUrl}/${id}/convert-to-course`, {});
+  convertToCourse(id: number): Observable<ConvertedCourse> {
+    return this.http.post<ConvertedCourse>(`${this.apiUrl}/${id}/convert-to-course`, {});
   }
 
   /** Repertoire-Detail (inkl. Dateien); Form feature-lokal → generisch. */
@@ -373,10 +431,41 @@ export class RepertoireService {
   }
 
   /** „In welchen eigenen Repertoire-Linien kommt diese Stellung vor?" (Repertoire → Kapitel → Linie). */
-  lookupPosition(fen: string, page?: { repertoireId: number; skip?: number; take?: number }): Observable<PositionLookupResult> {
+  lookupPosition(fen: string, page?: { repertoireId?: number; skip?: number; take?: number } & Partial<RepertoireScope>): Observable<PositionLookupResult> {
     // Ohne `page`: Übersicht (je Repertoire die ersten Linien + Gesamtzahl). Mit `page`: nur dieses Repertoire,
-    // Linien ab `skip`, `take` = Seitengröße (0 = alle).
+    // Linien ab `skip`, `take` = Seitengröße (0 = alle). Mit `RepertoireScope`: nur Linien dieser Farbe und Auswahl — die Auswahl
+    // gilt am Server erst, sobald eine der beiden Listen gesetzt ist, deshalb immer beide mitschicken, auch leer.
     return this.http.post<PositionLookupResult>(`${this.apiUrl}/position-lookup`, { fen, ...(page ?? {}) });
+  }
+
+  /** Gesamtbaum: alle Fortsetzungen einer Stellung über die gewählten Repertoires einer Farbe, mit Herkunft je Zug. */
+  mergedTree(fen: string, scope: RepertoireScope): Observable<MergedTreeResult> {
+    return this.http.post<MergedTreeResult>(`${this.apiUrl}/merged-tree`, { fen, ...scope });
+  }
+
+  /** Kapitel je erkannter Farbe, für den Hinweis beim Festlegen der Farbe des Repertoires. */
+  detectedColors(id: number): Observable<DetectedColors> {
+    return this.http.get<DetectedColors>(`${this.apiUrl}/${id}/detected-colors`);
+  }
+
+  /** Schreibziel im Gesamtbaum: die Farbe(n), für die neue Züge hierhin gehen. */
+  setWriteTarget(id: number, color: RepertoireWriteTarget): Observable<unknown> {
+    return this.http.put(`${this.apiUrl}/${id}/write-target`, { color });
+  }
+
+  /** Speichert eine eigene Linie ab der Grundstellung im Schreibziel der Farbe. */
+  saveOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b'; chapter?: string }): Observable<OwnLineResult> {
+    return this.http.post<OwnLineResult>(`${this.apiUrl}/${id}/own-lines`, body);
+  }
+
+  /** Entfernt den letzten Zug von `moves` und alles dahinter aus der eigenen Datei. `dryRun` zählt nur die Linien. */
+  removeOwnLine(id: number, body: { moves: readonly string[]; color: 'w' | 'b' }, dryRun = false): Observable<{ removedLines: number; undo: OwnLinesUndo }> {
+    return this.http.delete<{ removedLines: number; undo: OwnLinesUndo }>(`${this.apiUrl}/${id}/own-lines`,
+      { body, ...(dryRun && { params: { dryRun: true } }) });
+  }
+
+  restoreOwnLines(id: number, undo: OwnLinesUndo): Observable<unknown> {
+    return this.http.post(`${this.apiUrl}/${id}/own-lines/restore`, undo);
   }
 
   /** Baummodus derselben Suche: „wie geht mein Repertoire ab dieser Stellung weiter?"

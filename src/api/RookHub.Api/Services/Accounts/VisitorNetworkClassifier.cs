@@ -12,7 +12,11 @@ public enum VisitorNetwork
     Normal,
     /// <summary>Google-Server (Linkvorschau, Vorabladen, Crawler) — wird nicht gezählt.</summary>
     Google,
-    /// <summary>Bekanntes VPN-/Rechenzentrumsnetz — zählt als <see cref="VisitorNetworkClassifier.VpnCountry"/>.</summary>
+    /// <summary>Cloud-Rechenzentrum (Huawei, Tencent, Amazon, Oracle, Contabo): Bots mit Browser-User-Agent — wird
+    /// nicht gezählt.</summary>
+    Cloud,
+    /// <summary>Bekanntes VPN-/Relay-Netz (auch iCloud Private Relay, Cloudflare WARP) — zählt als
+    /// <see cref="VisitorNetworkClassifier.VpnCountry"/>.</summary>
     Vpn,
 }
 
@@ -37,6 +41,7 @@ public sealed class VisitorNetworkClassifier
 
     private readonly Func<IPAddress, uint?> _asnOf;
     private readonly HashSet<uint> _googleAsns;
+    private readonly HashSet<uint> _cloudAsns;
     private readonly HashSet<uint> _vpnAsns;
     private readonly IpRangeTable<VisitorNetwork> _networks;
 
@@ -46,6 +51,7 @@ public sealed class VisitorNetworkClassifier
     {
         _asnOf = asnOf;
         _googleAsns = list.GoogleAsns.ToHashSet();
+        _cloudAsns = list.CloudAsns.ToHashSet();
         _vpnAsns = list.VpnAsns.ToHashSet();
         _networks = list.Ranges();
     }
@@ -58,6 +64,7 @@ public sealed class VisitorNetworkClassifier
         if (_asnOf(ip) is uint asn)
         {
             if (_googleAsns.Contains(asn)) return VisitorNetwork.Google;
+            if (_cloudAsns.Contains(asn)) return VisitorNetwork.Cloud;
             if (_vpnAsns.Contains(asn)) return VisitorNetwork.Vpn;
         }
         return VisitorNetwork.Normal;
@@ -69,6 +76,9 @@ public sealed record VisitorNetworkList(
     IReadOnlyList<uint> GoogleAsns, IReadOnlyList<uint> VpnAsns,
     IReadOnlyList<string> GoogleNetworks, IReadOnlyList<string> VpnNetworks)
 {
+    /// <summary>AS-Nummern der Cloud-Rechenzentren, deren Aufrufe nicht zählen.</summary>
+    public IReadOnlyList<uint> CloudAsns { get; init; } = [];
+
     internal static readonly Lazy<VisitorNetworkList> Embedded = new(LoadEmbedded);
 
     private static VisitorNetworkList LoadEmbedded()
@@ -88,7 +98,10 @@ public sealed record VisitorNetworkList(
             Items(root, "googleAsns").Select(e => e.GetProperty("asn").GetUInt32()).ToList(),
             Items(root, "vpnAsns").Select(e => e.GetProperty("asn").GetUInt32()).ToList(),
             Items(root, "googleNetworks").Select(e => e.GetString()!).ToList(),
-            Items(root, "vpnNetworks").Select(e => e.GetProperty("cidr").GetString()!).ToList());
+            Items(root, "vpnNetworks").Select(e => e.GetProperty("cidr").GetString()!).ToList())
+        {
+            CloudAsns = Items(root, "cloudAsns").Select(e => e.GetProperty("asn").GetUInt32()).ToList(),
+        };
     }
 
     /// <summary>Die festen Netze als Bereichstabelle. Wirft bei unlesbaren oder sich überlappenden Netzen — die

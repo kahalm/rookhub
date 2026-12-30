@@ -73,10 +73,10 @@ public class EbookTranslationServiceTests : IDisposable
     private readonly EbookTranslationSignal _signal = new();
     public void Dispose() => _kit.Dispose();
 
-    private EbookTranslationService Service(int parallel = 1, int chunkItems = 40, QuietHours? quiet = null) => new(
+    private EbookTranslationService Service(int parallel = 1, int chunkItems = 40, QuietHours? quiet = null, EbookReflowService? reflow = null) => new(
         _kit.Db, _kit.Storage, _llm,
         Options.Create(new EbookTranslationOptions { Languages = "en", Parallel = parallel, ChunkItems = chunkItems }),
-        _signal, NullLogger<EbookTranslationService>.Instance, reflow: null, quiet: quiet);
+        _signal, NullLogger<EbookTranslationService>.Instance, reflow: reflow, quiet: quiet);
 
     private async Task<Ebook> BookAsync(string title, string? language, string format = "epub", string source = EbookLanguageDetector.SourceText)
     {
@@ -271,6 +271,151 @@ public class EbookTranslationServiceTests : IDisposable
         Assert.Equal(row.SegmentsTotal, asked.Count);
     }
 
+    /// <summary><see cref="GermanEpub"/> und dazu <paramref name="mb"/> MB in einem weiteren Eintrag: gleiche Bytes (packen sich auf
+    /// ein Tausendstel) oder Bilddaten, die sich nicht packen lassen.</summary>
+    private static byte[] EpubWithEntry(string name, int mb, bool packable)
+    {
+        var ms = new MemoryStream();
+        ms.Write(GermanEpub());
+        using (var zip = new ZipArchive(ms, ZipArchiveMode.Update, true))
+        {
+            using var s = zip.CreateEntry(name, CompressionLevel.Fastest).Open();
+            var chunk = new byte[1 << 20];
+            var random = new Random(1);
+            for (var i = 0; i < mb; i++)
+            {
+                if (!packable) random.NextBytes(chunk);
+                s.Write(chunk);
+            }
+        }
+        return ms.ToArray();
+    }
+
+    /// <summary>Ein Bildband (hier 80 MB Bilder) wird übersetzt; ein kleines Buch, das entpackt über der Obergrenze liegt, gilt als
+    /// nicht lesbar — vor dem ersten Modellaufruf und ohne Datei zu hinterlassen.</summary>
+    [Theory]
+    [InlineData(80, false, true)]
+    [InlineData(60, true, true)]
+    [InlineData(80, true, false)]
+    public async Task Run_UnpackedSizeIsLimited_ByTheSizeOfTheBook(int mb, bool packable, bool done)
+    {
+        var book = await BookAsync("Buch", "de");
+        var file = EpubWithEntry("OEBPS/Images/tafel.jpg", mb, packable);
+        WriteFile(book, file);
+        var svc = Service();
+        var id = (await svc.ClaimNextAsync(CancellationToken.None))!.Value;
+
+        await svc.RunAsync(id, CancellationToken.None);
+
+        var row = await _kit.Db.EbookTranslations.AsNoTracking().SingleAsync(t => t.Id == id);
+        Assert.Equal(done ? EbookTranslationState.Done : EbookTranslationState.Failed, row.State);
+        Assert.Equal(done, _llm.Calls.Count > 0);
+        var output = _kit.Storage.ResolvePath(EbookSource.Upload, EbookStorage.TranslatedEpubPath(book.Id, "en"));
+        Assert.Equal(done, File.Exists(output));
+        Assert.False(File.Exists(output + ".part"));
+        // Was sich in der Quelle packen ließ, bleibt gepackt: die Übersetzung ist nicht viel größer als das Buch.
+        if (done) Assert.True(new FileInfo(output).Length < file.Length * 1.1 + 100_000);
+    }
+
+    /// <summary>Beim Schreiben zählen die wirklich gelesenen Bytes, nicht nur die Angaben im Verzeichnis des Archivs.</summary>
+    [Fact]
+    public void Write_StopsAtTheLimit()
+    {
+        using var zip = new ZipArchive(new MemoryStream(EpubWithEntry("OEBPS/Images/tafel.jpg", 3, true)));
+        var plan = EbookEpubTranslation.Plan(zip);
+        EbookEpubTranslation.Write(zip, plan, new MemoryStream(), "en", _ => null, null, 4 << 20);
+        Assert.Throws<EpubTranslationException>(() => EbookEpubTranslation.Write(zip, plan, new MemoryStream(), "en", _ => null, null, 2 << 20));
+    }
+
+    [Fact]
+    public void Plan_LimitsTheText_AndThePackageFile()
+    {
+        using var zip = new ZipArchive(new MemoryStream(GermanEpub(paragraphs: 200)));
+        Assert.NotEmpty(EbookEpubTranslation.Plan(zip).UniqueTexts());
+        Assert.Throws<EpubTranslationException>(() => EbookEpubTranslation.Plan(zip, maxTextBytes: 5_000));
+
+        var ms = new MemoryStream();
+        using (var big = new ZipArchive(ms, ZipArchiveMode.Create, true))
+        {
+            using var s = new StreamWriter(big.CreateEntry("META-INF/container.xml").Open());
+            s.Write("<container><rootfiles><rootfile full-path=\"a.opf\"/></rootfiles></container>");
+            s.Write(new string(' ', (int)EbookEpubPackage.MaxBytes));
+        }
+        using var tooLong = new ZipArchive(new MemoryStream(ms.ToArray()));
+        Assert.Contains("too large", Assert.Throws<EpubTranslationException>(() => EbookEpubTranslation.Plan(tooLong)).Message);
+    }
+
+    /// <summary>Kapitel mit eigenem Inhalt statt „ch1“ aus <see cref="GermanEpub"/>, als geöffnetes Archiv.</summary>
+    private static ZipArchive Chapter(string html) => new(new MemoryStream(EpubWith([html])));
+
+    /// <summary>Die Obergrenze für Bausteine gilt für alle Dokumente zusammen; der Fingerabdruck braucht das Zerlegen nicht.</summary>
+    [Fact]
+    public void Plan_LimitsTheNumberOfPieces_OverAllDocuments()
+    {
+        using var zip = Chapter(string.Concat(Enumerable.Repeat("<p>Ein <b>kurzer</b> Absatz</p>", 500)));
+        var plan = EbookEpubTranslation.Plan(zip);
+        var pieces = plan.Documents.Sum(d => d.Document.Pieces);
+        Assert.InRange(pieces, 500 * 4, 500 * 4 + 100);   // je Absatz: Text davor, Block, zwei Hälften des Paars
+        Assert.Equal(plan.SourceHash, EbookEpubTranslation.Plan(zip, maxPieces: pieces).SourceHash);
+        Assert.Throws<EpubTranslationException>(() => EbookEpubTranslation.Plan(zip, maxPieces: pieces - 1));
+        Assert.Equal(plan.SourceHash, EbookEpubTranslation.SourceHash(zip));
+    }
+
+    [Fact]
+    public void Plan_LeavesADocumentAboveTheLimitAsItIs()
+    {
+        using var zip = Chapter("<p>" + new string('a', (int)EbookEpubTranslation.MaxDocumentBytes) + "</p>");
+        var plan = EbookEpubTranslation.Plan(zip);
+        Assert.DoesNotContain(plan.Documents, d => d.Path.EndsWith("ch1.xhtml"));
+        Assert.Contains(plan.Documents, d => d.Path.EndsWith("ch2.xhtml"));
+    }
+
+    /// <summary>Hat eine Übersetzung den Dienst mehrmals ohne geordnetes Ende abgebrochen, beginnt sie nicht noch einmal.</summary>
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public async Task Run_InterruptedThreeTimes_IsNotStartedAgain(int interrupted, bool started)
+    {
+        var book = await BookAsync("Buch", "de");
+        WriteFile(book, GermanEpub());
+        var mark = Path.Combine(_kit.Root, "translation-attempts", book.Id.ToString());
+        Directory.CreateDirectory(Path.GetDirectoryName(mark)!);
+        await File.WriteAllTextAsync(mark, interrupted.ToString());
+        var svc = Service();
+        var id = (await svc.ClaimNextAsync(CancellationToken.None))!.Value;
+
+        Assert.Equal(started ? EbookTranslationOutcome.Done : EbookTranslationOutcome.Failed, await svc.RunAsync(id, CancellationToken.None));
+
+        Assert.Equal(started, _llm.Calls.Count > 0);
+        var row = await _kit.Db.EbookTranslations.AsNoTracking().SingleAsync(t => t.Id == id);
+        Assert.Equal(started ? EbookTranslationState.Done : EbookTranslationState.Failed, row.State);
+        Assert.False(File.Exists(mark));   // ein neuer Auftrag beginnt bei null
+    }
+
+    /// <summary>Ein langer Lauf, den Neustarts unterbrechen, zählt nicht als hängend, solange jeder etwas übersetzt.</summary>
+    [Fact]
+    public void Attempts_ProgressForgetsEarlierInterruptions()
+    {
+        var a = new EbookDiagramAttempts(_kit.Root, EbookDiagramAttempts.Translation);
+        for (var i = 0; i < 2 * EbookDiagramAttempts.MaxAttempts; i++)
+        {
+            Assert.True(a.TryBegin(7));
+            a.Progress(7);
+            Assert.Equal(1, a.Interrupted(7));
+        }
+        a.End(7);
+        a.Progress(7);
+        Assert.Equal(0, a.Interrupted(7));   // ohne laufenden Versuch keine Marke
+    }
+
+    [Theory]
+    [InlineData(1_000, 64L << 20)]
+    [InlineData(300_000_000, 4L << 30)]
+    [InlineData(10_000_000, 200_000_000)]
+    [InlineData(long.MaxValue, 4L << 30)]
+    public void MaxUnpackedBytes_IsAMultipleOfTheFile_WithinBounds(long file, long expected)
+        => Assert.Equal(expected, EbookEpubTranslation.MaxUnpackedBytes(file));
+
     [Fact]
     public async Task Run_InterruptedRun_ResumesWhereItStopped()
     {
@@ -425,6 +570,22 @@ public class EbookTranslationServiceTests : IDisposable
 
         Assert.Equal(0, await svc.TranslateTitlesAsync(30, CancellationToken.None));
         Assert.Null(_kit.Db.EbookTranslations.Single().Title);
+    }
+
+    [Fact]
+    public async Task Run_DamagedPdf_FailsWithAReadableMessage()
+    {
+        var book = await BookAsync("Kaputt", "es", "pdf");
+        book.DiagramState = EbookDiagramState.Done;
+        await _kit.Db.SaveChangesAsync();
+        WriteFile(book, EbookReflowTests.PdfWithBrokenPages(4, 1, 2, 3, 4));
+        var reflow = new EbookReflowService(_kit.Db, _kit.Storage,
+            new EbookScanDiagramExtractor(Options.Create(_kit.Options), NullLogger<EbookScanDiagramExtractor>.Instance), NullLogger<EbookReflowService>.Instance);
+        var svc = Service(reflow: reflow);
+        var id = (await svc.ClaimNextAsync(CancellationToken.None))!.Value;
+        Assert.Equal(EbookTranslationOutcome.Failed, await svc.RunAsync(id, CancellationToken.None));
+        var row = await _kit.Db.EbookTranslations.AsNoTracking().SingleAsync(t => t.Id == id);
+        Assert.Equal((EbookTranslationState.Failed, "Das PDF ist beschädigt und lässt sich nicht lesen."), (row.State, row.Error));
     }
 
     [Fact]

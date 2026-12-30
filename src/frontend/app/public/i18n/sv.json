@@ -70,6 +70,7 @@
     "hintPlay": "Spela draget",
     "hintTip": "Ledtråd (tangent H): först pjäsen, sedan pilen, sedan draget. En ledtråd är inget fel, men linjen går inte upp en nivå.",
     "hintsCount": "{{n}} ledtrådar använda",
+    "hintsCountOne": "{{n}} ledtråd använd",
     "skipLine": "Hoppa över linje",
     "skipLineTip": "Hoppa över linje (tangent S): gå till nästa linje utan bedömning — ett redan gjort fel räknas ändå.",
     "pauseLine": "Pausa linje",
@@ -79,8 +80,6 @@
     "linePaused": "Linjen pausad — återuppta den i linjelistan",
     "pausedNote": "Den här linjen är pausad — den visas bara för att du valde den.",
     "reviewNav": "Stega genom linjen",
-    "reviewStart": "Till början",
-    "reviewEnd": "Till slutställningen",
     "reviewEngine": "Motor",
     "reviewEngineTip": "Motor på/av (som på analysbrädet) — sparas på den här enheten",
     "reviewEngineOffline": "Ingen motor offline — stegningen fungerar ändå",
@@ -115,6 +114,7 @@
     "friendship_exists": "Ni är redan vänner, eller så väntar redan en förfrågan.",
     "token_limit_reached": "Du har nått maximalt antal API-tokens. Återkalla en som du inte längre behöver.",
     "admin_self_delete": "Du kan inte ta bort ditt eget konto här.",
+    "house_account_delete": "Det här kontot är inställt som systemkonto och äger bakgrundsanalyserna. Det kan tas bort först när ett annat konto har angetts i konfigurationen.",
     "admin_self_change": "Du kan inte ändra din egen administratörsstatus.",
     "user_delete_references": "Användaren kunde inte tas bort: andra poster hänvisar fortfarande till det här kontot.",
     "role_key_taken": "Det finns redan en roll med den här nyckeln.",
@@ -361,6 +361,7 @@
     "groupLibrary": "Analys & samling",
     "groupCommunity": "Community",
     "guess": "Poängspel",
+    "endgames": "Slutspelstränare",
     "tournamentCalendar": "Turneringskalender",
     "tournamentHistory": "Mina turneringar",
     "tournamentBookmarks": "Bokmärkta",
@@ -372,6 +373,7 @@
     "maxims": "Tumregler",
     "visitors": "RookHub i världen",
     "leagueHub": "LeagueHub",
+    "clubHub": "ClubHub",
     "trainingVideos": "Tränarlektioner",
     "myVideos": "Mina videor"
   },
@@ -626,6 +628,7 @@
     "rateLimited": "För många sökningar på kort tid. Vänta en stund och försök igen.",
     "timeout": "Sökningen tog för lång tid och avbröts. Försök igen om en stund.",
     "pending": "{{count}} repertoarer indexeras fortfarande och har inte sökts igenom än — listan uppdateras av sig själv.",
+    "pendingOne": "{{count}} repertoar indexeras fortfarande och har inte sökts igenom än — listan uppdateras av sig själv.",
     "truncated": "Sökningen nådde sin tidsgräns: inte alla linjer genomsöktes, så resultatet är ofullständigt.",
     "none": "Den här ställningen finns inte i någon av dina repertoarer.",
     "repsCount": "{{count}} repertoarer",
@@ -710,8 +713,7 @@
       "first": "Första draget",
       "previous": "Föregående drag",
       "next": "Nästa drag",
-      "last": "Sista draget",
-      "flip": "Vänd brädet"
+      "last": "Sista draget"
     }
   },
   "profile": {
@@ -761,17 +763,15 @@
       "create": "Skapa token",
       "revoke": "Återkalla token",
       "revokeConfirm": "Återkalla token \"{{name}}\"? Klienten kan inte längre ansluta.",
+      "revokeConfirmEngine": "Återkalla token \"{{name}}\"? En motor som har loggat in med den får från och med nu inget mer arbete; det den räknar på avbryts och lämnas över till en annan motor om det finns någon. Dess registrering under ”Extern motor” finns kvar. När datorn loggar in med en ny token arbetar motorn igen.",
       "revokeFailed": "Återkallningen misslyckades",
       "loadFailed": "Det gick inte att läsa in tokens",
       "createFailed": "Det gick inte att skapa token",
       "never": "—",
       "col": {
-        "name": "Namn",
-        "prefix": "Prefix",
         "created": "Skapad",
         "lastUsed": "Senast använd",
-        "expires": "Går ut",
-        "scope": "Omfång"
+        "expires": "Går ut"
       },
       "dialog": {
         "title": "Ny API-token",
@@ -864,10 +864,13 @@
       "endlessRuns": "Ändlösa omgångar offline",
       "cacheSize": "Cachestorlek",
       "books": "{{count}} böcker",
+      "booksOne": "{{count}} bok",
       "clear": "Rensa cache",
       "cleared": "Offlinecachen rensad",
       "pending": "{{count}} lösningar väntar på synkronisering — de laddas upp automatiskt när du är online igen.",
-      "repertoires": "{{count}} repertoarer"
+      "pendingOne": "{{count}} lösning väntar på synkronisering — den laddas upp automatiskt när du är online igen.",
+      "repertoires": "{{count}} repertoarer",
+      "repertoiresOne": "{{count}} repertoar"
     },
     "delete": {
       "title": "Ta bort konto",
@@ -1076,6 +1079,10 @@
           "data": "Protokollarkiv för ligaläsningar",
           "period": "365 dagar"
         },
+        "scoresheetBatch": {
+          "data": "Gruppuppladdningar av protokollfoton med konto",
+          "period": "tills de har behandlats, sedan 90 dagar (365 dagar om fotona inte finns i protokollarkivet); oavslutade 3 dagar"
+        },
         "sharedLogin": {
           "data": "Gemensam inloggning för alla RookHub-webbplatser",
           "period": "30 dagar"
@@ -1103,6 +1110,10 @@
         "scoresheetAnon": {
           "data": "Protokollfoton via en delningslänk, aldrig godkända",
           "period": "14 dagar"
+        },
+        "scoresheetBatchAnon": {
+          "data": "Gruppuppladdningar av protokollfoton via en delningslänk",
+          "period": "14 dagar; oavslutade 3 dagar"
         },
         "ipHash": {
           "data": "Kontrollvärde för IP-adressen vid uppladdning av protokoll",
@@ -1236,6 +1247,7 @@
     "positionFilter": {
       "hint": "Gör drag på brädet för att filtrera linjerna efter ställning.",
       "matches": "{{count}} linjer innehåller den här ställningen",
+      "matchesOne": "{{count}} linje innehåller den här ställningen",
       "undo": "Ångra senaste draget",
       "reset": "Rensa filter"
     },
@@ -1272,7 +1284,6 @@
       "extensionBadge": "Används av RepCheck-utökningen och av spelarförberedelsen",
       "sectionSharedWithMe": "Delade med mig",
       "sectionSharedWithMeHint": "Repertoarer som andra medlemmar har delat med dig.",
-      "offlineListHint": "Du är offline — dina nedladdade repertoarer visas; bara träning är tillgänglig. Resultaten synkas när du är online igen.",
       "offlineSaveTooltip": "Spara repertoaren offline (träna utan internet)",
       "offlineRemoveTooltip": "Ta bort offlinekopian",
       "offlineSaved": "”{{name}}” sparad offline",
@@ -1341,6 +1352,9 @@
         "resume": "Återuppta",
         "pauseAll": "Pausa alla",
         "resumeAll": "Återuppta alla",
+        "resetChapter": "Återställ framsteg",
+        "resetChapterConfirm": "Återställa framstegen i kapitlet ”{{chapter}}”? Träningsdata för {{count}} linjer tas bort och de räknas som nya igen.",
+        "resetChapterConfirmOne": "Återställa framstegen i kapitlet ”{{chapter}}”? Träningsdata för den här linjen tas bort och den räknas som ny igen.",
         "status": {
           "new": "Inte i poolen än",
           "due": "Aktuell nu",
@@ -1358,7 +1372,7 @@
       "popFrom": "Popularitet: {{source}} · {{db}} · {{count}} partier",
       "popNone": "Det finns inga partier för den här ställningen.",
       "popTip": "Hur ofta det här draget spelas i den här ställningen",
-      "popToken": "lichess.org kräver en Lichess-token (profil) – eller välj källan ”Lokal” i hålsökaren.",
+      "popToken": "lichess.org kräver en Lichess-token (profil) – eller välj källan ”RookHub-server” i hålsökaren.",
       "popRateLimited": "Lichess bromsar oss – nästa klick fortsätter.",
       "popFailed": "Dragens popularitet kunde inte hämtas just nu.",
       "lichess": "Lichess",
@@ -1387,7 +1401,7 @@
     "share": {
       "action": "Dela",
       "title": "Dela ”{{name}}”",
-      "hint": "Välj vänner att dela den här repertoaren med. De kan visa, ladda ner och träna den med egna framsteg, men inte redigera eller dela den vidare.",
+      "hint": "Välj vänner att dela den här repertoaren med. De kan visa, ladda ner och träna den med egna framsteg, men inte redigera eller dela den vidare. De ser också videorna du har sparat till den.",
       "sharedWith": "Delad med",
       "pickFriends": "Lägg till vänner",
       "noFriends": "Du har inga vänner att dela med än.",
@@ -1445,18 +1459,20 @@
       "search": "Hitta hål",
       "progress": "{{done}} ställningar analyserade, {{open}} väntar",
       "rateLimited": "Lichess bromsar oss – fortsätter om {{seconds}} s.",
-      "tokenMissing": "Lichess-utforskaren kräver en Lichess-token. Lägg till en i din profil under ”Extern motor (Lichess)”.",
+      "tokenMissing": "Lichess-utforskaren kräver en Lichess-token. Lägg till en i din profil under ”Extern motor”.",
       "tokenInvalid": "Lichess avvisade den sparade token.",
       "toProfile": "Gå till profilen",
       "fetchFailed": "Lichess-utforskaren går inte att nå just nu. Försök igen senare.",
       "incomplete": "Alla ställningar har inte analyserats än. ”Hitta hål” fortsätter där den stannade.",
       "count": "{{count}} hål",
+      "countOne": "{{count}} hål",
       "none": "Inga hål över tröskeln.",
       "shareTip": "Det här dragets andel av alla partier i ställningen",
       "frequencyTip": "Hur ofta din repertoar leder dig till den här ställningen och motståndaren då spelar det här draget",
       "frequency": "≈ {{value}} av dina partier",
       "startPosition": "Utgångsställning",
       "games": "{{count}} partier",
+      "gamesOne": "{{count}} parti",
       "intro": "Välj rating och betänketid för dina motståndare och starta sökningen.",
       "introLocal": "Välj rating och betänketid för dina motståndare – den lokala databasen svarar direkt.",
       "introMasters": "Starta sökningen i mästarpartierna.",
@@ -1661,7 +1677,7 @@
       "addSearch": "Sök spelare eller lag",
       "addNoMatch": "Inget parti hittades.",
       "addOther": "Från en annan sändning (Lichess eller chess.com)",
-      "addLinkLabel": "Länk till ett parti eller en rond",
+      "addLinkLabel": "Länk",
       "addLinkHint": "t.ex. lichess.org/broadcast/…/fnmEB1kH/RD8sbYw1 eller chess.com/events/…/03/…",
       "addLoad": "Läs in",
       "addLoadFailed": "Sändningen kunde inte läsas in.",
@@ -1672,6 +1688,7 @@
       "removeBoard": "Ta bort bräde",
       "resultOverlay": "Partiet är slut: {{result}}",
       "extLoading": "Sändningen läses in …",
+      "extUnnamed": "Sändning",
       "extPending": "Väntar på {{count}} partier …",
       "extPendingOne": "Väntar på {{count}} parti …",
       "eloAvgTip": "Snitt över {{count}} brädor",
@@ -1872,6 +1889,7 @@
       "creating": "Skapar…",
       "short": "Ny",
       "success": "”{{name}}” skapad ({{count}} uppgifter)",
+      "successOne": "”{{name}}” skapad ({{count}} uppgift)",
       "failed": "Kursen kunde inte skapas.",
       "toRepertoires": "Gå till repertoarer"
     },
@@ -2020,7 +2038,7 @@
     "share": {
       "title": "Dela ”{{name}}”",
       "tooltip": "Dela kurs",
-      "hint": "Välj vänner att dela den här kursen med. De kan arbeta igenom den med egna framsteg, men inte redigera eller dela den vidare.",
+      "hint": "Välj vänner att dela den här kursen med. De kan arbeta igenom den med egna framsteg, men inte redigera eller dela den vidare. De ser också videorna du har sparat till den.",
       "sharedWith": "Delad med",
       "pickFriends": "Lägg till vänner",
       "noFriends": "Du har inga vänner att dela med än.",
@@ -2056,6 +2074,7 @@
       "button": "Minneskort",
       "print": "Skriv ut",
       "count": "{{count}} kort",
+      "countOne": "{{count}} kort",
       "empty": "Inget att skriva ut — inga linjer valda.",
       "duplexHint": "Skriv ut dubbelsidigt (vänd längs långsidan): varje baksida är spegelvänd så att fram- och baksidor passar ihop. Det behövs INTE att utskrift av bakgrunder slås på.",
       "fromWhite": "från vits sida",
@@ -2088,8 +2107,6 @@
       "line": "Linje",
       "infoLine": "Förklaringslinje (inget förhör)",
       "selectHint": "Välj en linje till vänster för att visa den.",
-      "first": "Första draget",
-      "last": "Sista draget",
       "play": "Spela automatiskt",
       "pause": "Paus",
       "prevLine": "Föregående linje",
@@ -2448,11 +2465,11 @@
       "title": "Ändlöst uppgiftsläge",
       "open": "Hjälp om läget Ändlöst",
       "gameplayHeading": "Så här fungerar det",
-      "gameplayP1": "Du löser schackuppgifter med ökande svårighetsgrad. Du börjar vid ett konfigurerbart betyg och arbetar dig uppåt. Betyget stiger automatiskt längs Fasttrack-faserna (se nedan).",
+      "gameplayP1": "Du löser schackuppgifter med ökande svårighetsgrad. Du börjar vid ett konfigurerbart betyg och arbetar dig uppåt. Betyget stiger automatiskt, först snabbt, senare långsammare (se ”Svårighetsökning”).",
       "gameplayP2": "Du har <strong>3 liv</strong>. Vid 0 liv är spelet slut.",
       "movesHeading": "Drag och Stockfish",
       "movesP1": "Varje uppgift har en <strong>avsedd lösning</strong> (en dragföljd). Så länge du spelar rätt drag följer du den lösningslinjen.",
-      "movesP2": "Om du spelar ett <strong>fel drag</strong>, tar <strong>Stockfish</strong> (en schackmotor) över den andra sidan. Du spelar då fritt mot Stockfish. Dess styrka kan ställas in via Stockfish-djupet.",
+      "movesP2": "Om du spelar ett <strong>fel drag</strong>, tar <strong>Stockfish</strong> (en schackmotor) över den andra sidan. Du spelar då fritt mot Stockfish. Dess styrka ställs in via ”Datorns sökdjup”.",
       "movesItem1": "<strong>Schackmatt mot Stockfish</strong> räknas som alternativ lösning — inget liv förloras!",
       "movesItem2": "<strong>Stockfish ger dig schackmatt</strong> — du förlorar ett liv",
       "movesItem3": "Partiet mot Stockfish fortsätter ändlöst tills schackmatt eller Ge upp",
@@ -2463,9 +2480,9 @@
       "buttonsGiveUp": "<strong>Ge upp</strong> — Ge vika, kostar ett liv",
       "settingsHeading": "Inställningar",
       "settingsStartRating": "<strong>Startbetyg</strong> — Uppgiftsbetyget du börjar på",
-      "settingsStockfishDepth": "<strong>Stockfish-djup</strong> — Motorstyrka (1 = mycket svag, 24 = maximal styrka)",
+      "settingsStockfishDepth": "<strong>Datorns sökdjup</strong> — Motorstyrka (1 = mycket svag, 24 = maximal styrka)",
       "settingsThemes": "<strong>Teman</strong> — Valfritt: enbart vissa taktiska teman (t.ex. \"gaffel nål\")",
-      "fasttrackHeading": "Svårighetsökning (Fasttrack)",
+      "fasttrackHeading": "Svårighetsökning",
       "fasttrackP1": "Ökningen anpassar sig efter dina tidigare prestationer: den analyserar dina senaste sessioner och beräknar betyget vid vilket du vanligtvis förlorar liv.",
       "fasttrackPhase1": "<strong>Fas 1 (Uppgifter 1–{{p1End}})</strong> — Snabb ökning upp till din 1:a tröskel",
       "fasttrackPhase2": "<strong>Fas 2 (Uppgifter {{p2Start}}–{{p2End}})</strong> — Ökning från 1:a till 2:a tröskel",
@@ -2477,7 +2494,7 @@
       "livesHint": "3 liv – tre misstag och omgången är slut",
       "subtitle": "Tilltagande svårighetsgrad — hur långt kan du komma?",
       "startRating": "Startbetyg",
-      "stockfishDepth": "Stockfish-djup",
+      "stockfishDepth": "Datorns sökdjup",
       "stockfishDepthHint": "1 (svag) – 24 (stark)",
       "themes": "Teman",
       "themesPlaceholder": "t.ex. gaffel nål",
@@ -2588,6 +2605,7 @@
     "course": {
       "completed": "Kursen avslutad!",
       "roundFinished": "Slumpomgång klar — {{remaining}} uppgifter kvar att lösa",
+      "roundFinishedOne": "Slumpomgång klar — {{remaining}} uppgift kvar att lösa",
       "inBook": "I boken · s. {{page}}",
       "inBookTooltip": "Öppna den här ställningen i ”{{title}}” (sida {{page}})",
       "split": {
@@ -2654,7 +2672,7 @@
       "puzzles": "Uppgifter",
       "menu": "Meny",
       "messages": "Meddelanden",
-      "courseDl": "Kursnedladdning",
+      "courseDl": "Hämta kurser",
       "ci": "CI / Actions",
       "roles": "Roller",
       "uploads": "Uppladdningar",
@@ -2731,8 +2749,8 @@
         "modeUntil": "Till en dag",
         "modeIndefinite": "Tills vidare",
         "dateLabel": "Låst till och med",
-        "reasonLabel": "Anledning (valfri)",
-        "reasonHint": "Skrivs bara till serverloggen; personen ser den inte.",
+        "reasonLabel": "Anledning",
+        "reasonHint": "Valfritt. Skrivs bara till serverloggen; personen ser den inte.",
         "invalidDate": "Välj en dag från och med idag.",
         "confirm": "Lås",
         "statusUntil": "Låst till {{date}}",
@@ -2800,7 +2818,6 @@
         "study": "Studiebok"
       },
       "filters": {
-        "title": "Filter",
         "reset": "Återställ filter",
         "all": "Alla",
         "yes": "Ja",
@@ -2810,12 +2827,11 @@
     "groups": {
       "newGroup": "Ny grupp",
       "namePlaceholder": "Namn",
-      "descriptionOptional": "Beskrivning (valfritt)",
+      "descriptionOptional": "Beskrivning",
       "create": "Skapa",
       "empty": "Inga grupper skapade ännu.",
       "manageMembers": "Hantera medlemmar",
       "deleteGroup": "Ta bort grupp",
-      "everyoneBadge": "Alla",
       "everyoneHint": "Varje användare är automatiskt medlem i den här gruppen. Medlemskapet kan inte redigeras. Dela en bok/kurs med den här gruppen för att göra den synlig för alla.",
       "membersOf": "Medlemmar · {{name}}",
       "addUser": "Lägg till användare",
@@ -2880,11 +2896,11 @@
     },
     "puzzles": {
       "title": "Uppgifter",
-      "backfillBtn": "Bygg taggtabell",
+      "backfillBtn": "Bygg om temafiltret",
       "backfillRunning": "Startar…",
-      "backfillConfirm": "Bygga / uppdatera uppgifternas taggtabell nu? Det körs som bakgrundsjobb.",
-      "backfillStarted": "Taggifyllningen startad (körs i bakgrunden).",
-      "backfillError": "Kunde inte starta ifyllningen."
+      "backfillConfirm": "Bygga om temafiltret nu? Det körs i bakgrunden.",
+      "backfillStarted": "Temafiltret byggs om i bakgrunden.",
+      "backfillError": "Kunde inte starta ombyggnaden."
     },
     "menu": {
       "title": "Menysynlighet",
@@ -2925,6 +2941,7 @@
         "training-videos": "Tränarlektioner",
         "favorites": "Favoriter",
         "guess": "Poängspel",
+        "endgames": "Slutspelstränare",
         "games": "Partier",
         "reconstruct": "Rekonstruera parti",
         "remembered": "Ihågkomna",
@@ -2947,7 +2964,7 @@
       "release": "Släpp"
     },
     "courseDl": {
-      "title": "Ladda ner kurser från användare",
+      "title": "Hämta kurser från användare",
       "intro": "Hämta en användares Chessable-kurs till ditt konto som repertoar eller bok.",
       "introHelp": "Kursen laddas via användarens Chessable-åtkomst. Bara användare som sparat sin åtkomst listas.",
       "selectUser": "Användare",
@@ -2956,7 +2973,7 @@
       "noUsers": "Ingen användare har sparat Chessable-åtkomst än.",
       "noCourses": "Inga kurser hittades för den här användaren.",
       "loadError": "Kunde inte läsa in kurslistan.",
-      "importError": "Kunde inte starta nedladdningen.",
+      "importError": "Kunde inte hämta kursen.",
       "done": "I dina repertoarer",
       "failed": "Misslyckades",
       "queued": "plats {{n}} i kön",
@@ -2974,6 +2991,7 @@
       "systemBadge": "System",
       "intro": "Definiera roller utifrån den fasta behörighetsuppsättningen och tilldela dem till användare. Rollen ”admin” är superanvändaren (alla behörigheter) och följer adminreglaget på fliken Användare.",
       "members": "{{count}} medlemmar",
+      "membersOne": "{{count}} medlem",
       "loadError": "Kunde inte läsa in roller.",
       "saveError": "Kunde inte spara.",
       "created": "Roll skapad.",
@@ -3021,7 +3039,7 @@
         "rct_access": "Real Chess Training: logga in där med RookHub-kontot och öppna kursens kapitel"
       },
       "groupTitle": "Tilldela roller till en grupp",
-      "groupHint": "Varje medlem i gruppen har dessa roller — den som går med får rättigheterna direkt, den som lämnar förlorar dem. Rollen admin och ”Alla” är inte tillgängliga här.",
+      "groupHint": "Varje medlem i gruppen har dessa roller — den som går med får rättigheterna direkt, den som lämnar förlorar dem. Rollen admin och ”Alla inloggade användare” är inte tillgängliga här.",
       "rolesForGroup": "Roller för gruppen {{name}}",
       "groups": "Grupper: {{names}}",
       "groupRolesSaved": "Grupproller sparade — de gäller direkt."
@@ -3265,6 +3283,7 @@
     "clipboard": "Urklipp",
     "clipboardEmpty": "Inget samlat än. Välj ”Skicka till arbetsblad” i en kurs, på ett kapitel eller efter att ha löst en uppgift — det hamnar här.",
     "count": "{{n}} ställningar",
+    "countOne": "{{n}} ställning",
     "print": "Skriv ut / spara som PDF",
     "printHint": "{{n}} diagram per sida, med plats för lösningen. Välj ”Spara som PDF” som mål i utskriftsdialogen.",
     "footer": "Lösningar i RookHub",
@@ -3344,6 +3363,7 @@
       "open": "Öppna",
       "clear": "Ta bort alla ställningar",
       "clearConfirm": "Ta bort {{n}} ställningar från bladet?",
+      "clearConfirmOne": "Ta bort {{n}} ställning från bladet?",
       "deleteConfirm": "Ta bort arbetsbladet ”{{name}}” med alla dess ställningar?",
       "nameLabel": "Arbetsbladets namn",
       "saveClipboard": "Spara som arbetsblad",
@@ -3367,6 +3387,12 @@
       "addFenHint": "Klistra in en FEN och lägg sedan till den",
       "addRejected": "Inte tillagd: ställningen finns redan på bladet, eller FEN:en är oanvändbar.",
       "saveError": "Ändringen kunde inte sparas.",
+      "conflictKept": "Någon annan har ändrat bladet. Din text finns kvar – välj version nedan.",
+      "otherVersion": "Någon annan ändrade den här uppgiften samtidigt. Den andra versionen:",
+      "otherValue": "Under tiden har detta också ändrats på ett annat ställe. Den andra versionen:",
+      "takeOther": "Använd den andra versionen",
+      "keepMine": "Behåll min",
+      "itemRemoved": "Uppgiften finns inte längre på bladet. Din text är inte sparad ännu.",
       "rename": "Byt namn"
     },
     "send": {
@@ -3378,6 +3404,7 @@
       "position": "Ställning till ett arbetsblad",
       "lastPuzzle": "Senaste uppgiften till ett arbetsblad",
       "done": "{{n}} ställningar → {{target}}",
+      "doneOne": "{{n}} ställning → {{target}}",
       "allKnown": "{{target}} har redan alla.",
       "full": "{{target}} är fullt — högst {{n}} ställningar får plats.",
       "nothing": "Inget efterfrågas i det här urvalet.",
@@ -3493,6 +3520,7 @@
       "storedDepth": "Sparad · djup {{depth}} — nya linjer visas när den gått djupare",
       "storedNodes": "Sparad · {{nodes}} noder — nya linjer visas när den kommit längre",
       "live": "Live",
+      "result": "Resultat",
       "noLines": "Inga linjer än",
       "noLc0": "Ingen Lc0-motor är ansluten.",
       "pruned": "Lc0 stannade av sig själv vid {{nodes}} noder — dess drag är avgjort.",
@@ -3520,6 +3548,7 @@
       "title": "Partigenomgång",
       "engineBoth": "Båda",
       "disagree": "Motorerna är oense om {{n}} drag",
+      "disagreeOne": "Motorerna är oense om {{n}} drag",
       "disagreePrev": "Föregående oenighet",
       "disagreeNext": "Nästa oenighet",
       "engineView": "Motor",
@@ -3567,6 +3596,7 @@
     "analyzing": "Analys pågår: {{pct}}% ({{analyzed}} av {{total}} ställningar) – kurvan visas på partisidan",
     "accuracyHint": "Precision vit · svart (från partianalysen)",
     "movesCount": "{{count}} drag",
+    "movesCountOne": "{{count}} drag",
     "mistakes": {
       "button": "Spela om dina misstag ({{count}})",
       "buttonSide": "Spela om {{player}}s misstag ({{count}})",
@@ -3574,7 +3604,7 @@
       "titleSide": "Spela om {{player}}s misstag",
       "none": "Inget att spela om för den här sidan.",
       "progress": "Misstag {{current}} av {{total}}",
-      "prompt": "Du spelade {{san}}. Hitta ett bättre drag.",
+      "prompt": "{{san}} spelades. Hitta ett bättre drag.",
       "wrong": "{{san}} är det inte.",
       "checking": "{{san}} finns inte bland analysens kandidater — webbläsarmotorn kontrollerar det…",
       "checkedByEngine": "Kontrollerat med webbläsarmotorn: analysen listade inte det här draget.",
@@ -3697,6 +3727,7 @@
       "comment": "Kommentar till det här draget",
       "resolveFailed": "Resten kunde inte byggas upp igen — den förblir som den var, så långt den fortfarande är laglig.",
       "dropIllegal": "{{count}} drag är inte lagliga och tas bort. Spara ändå?",
+      "dropIllegalOne": "{{count}} drag är inte lagligt och tas bort. Spara ändå?",
       "discardChanges": "Du har osparade rättelser. Lämna sidan och kasta dem?",
       "saved": "Partiet sparat.",
       "saveFailed": "Sparandet misslyckades.",
@@ -3798,7 +3829,6 @@
     "lines": "Linjer",
     "calculating": "Beräknar…",
     "engineOff": "Motor av",
-    "start": "Start",
     "flip": "Vänd brädet",
     "reset": "Återställ",
     "noMoves": "Inga drag ännu — spela drag på brädet.",
@@ -3834,8 +3864,8 @@
       "result": "Resultat",
       "resultOpen": "Okänt (*)",
       "date": "Datum",
-      "event": "Evenemang (valfritt)",
-      "round": "Rond (valfri)",
+      "event": "Evenemang",
+      "round": "Rond",
       "entryHint": "Mata in partiet på brädet och lägg sedan till det i klubbdatabasen. Du kontrollerar spelarna på nästa sida.",
       "entryNoRight": "Ditt konto får inte lägga till partier i klubbdatabasen. Du kan ändå spela igenom och ladda ner partiet här."
     },
@@ -3872,7 +3902,7 @@
     "explorer": {
       "title": "Öppningsutforskare",
       "filters": "Rating och betänketid",
-      "orLocal": "Eller välj källan ”Lokal” ovan.",
+      "orLocal": "Eller välj källan ”RookHub-server” ovan.",
       "failed": "Utforskaren svarade inte just nu.",
       "retry": "Försök igen",
       "noGames": "Inga partier i den här ställningen.",
@@ -3908,8 +3938,8 @@
       "deleteFailed": "Posten kunde inte tas bort."
     },
     "star": {
-      "add": "Stjärnmärk den här ställningen (S)",
-      "remove": "Ta bort stjärnan (S)",
+      "add": "Stjärnmärk den här ställningen (*)",
+      "remove": "Ta bort stjärnan (*)",
       "start": "Start",
       "jumps": "Stjärnmärkta ställningar"
     },
@@ -4016,7 +4046,7 @@
     "byTheme": "Per tema",
     "worstThemes": "Svagaste teman",
     "byRating": "Per betyg (lösta)",
-    "byRatingHint": "Lösta uppgifter per betygsspann — håll muspekaren för träffsäkerhet.",
+    "byRatingHint": "Lösta uppgifter per betygsspann, med träffsäkerheten under.",
     "activity": "Aktivitet",
     "levelEmpty": "Nivå {{level}} har inga försök än",
     "levelOther": "Nivå {{level}}: {{count}} försök",
@@ -4039,7 +4069,7 @@
       "title": "Logga offlineaktivitet",
       "intro": "Tränat bort från skärmen? Logga brädpartier, studier vid brädet, uppgiftsarbete eller lektioner — de räknas mot dina mål precis som onlineaktivitet.",
       "kind": "Typ",
-      "note": "Anteckning (valfri)",
+      "note": "Anteckning",
       "add": "Add",
       "saved": "Aktivitet sparad",
       "deleted": "Aktivitet borttagen",
@@ -4082,7 +4112,7 @@
       "startedAt": "Startade",
       "endedAt": "Slutade",
       "startEndHint": "Ändrar du ett fält uppdateras de andra automatiskt; slutet kan aldrig ligga i framtiden.",
-      "noteLabel": "Anteckning (valfri)",
+      "noteLabel": "Anteckning",
       "notePlaceholder": "t.ex. ”lektion med Alice, öppningsövningar”",
       "saveEntry": "Spara post",
       "savedEntry": "Sparat: {{minutes}} minuter",
@@ -4262,7 +4292,7 @@
       "endless": {
         "t": "Läget Ändlöst",
         "p": [
-          "I läget Ändlöst löser du en oavbruten serie allt svårare uppgifter tills du gör för många misstag. Du ställer själv in start-Elo, teman, snabbspårströsklar och Stockfish-djup.",
+          "I läget Ändlöst löser du en oavbruten serie allt svårare uppgifter tills du gör för många misstag. Du ställer själv in start-Elo, teman, trösklar och datorns sökdjup.",
           "Ditt rekord och avslutade omgångar sparas; se historiken under ☰ → Konto → Uppgiftshistorik och arkivera gamla omgångar."
         ]
       },
@@ -4363,6 +4393,13 @@
         "p": [
           "I poängspelet gissar du ett analyserat parti drag för drag: du tar ena sidan, spelar ditt drag och får poäng direkt – mätt mot draget som faktiskt spelades, bedömt av motorn.",
           "”Mästarpartierna” är öppna för alla, även utan konto; där spelar du vinnarens sida. Inloggad kan du även spela dina egna partier under ”Dina egna analyser” och välja sida – lägg till ett parti som PGN så analyseras det i bakgrunden."
+        ]
+      },
+      "endgames": {
+        "t": "Slutspelstränare",
+        "p": [
+          "Spela ut grundläggande slutspel mot en bot som försvarar sig så länge som möjligt.",
+          "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Med ett konto gäller dina framsteg på alla dina enheter, utan konto bara på den här."
         ]
       },
       "games": {
@@ -4577,7 +4614,7 @@
   "solveMode": {
     "title": "Hur vill du spela här?",
     "titleFor": "Hur vill du spela ”{{scope}}”?",
-    "intro": "Ditt val sparas på den här enheten — du kan byta när som helst.",
+    "intro": "Ditt val sparas på den här enheten.",
     "training": "Träningsläge",
     "trainingDesc": "Pjäserna står kvar: du trycker på start- och målrutan och fortsätter spela dragen i huvudet.",
     "easy": "Lätt läge",
@@ -4602,7 +4639,7 @@
     "title": "Analysjobb",
     "toAnalysis": "Analysbräde",
     "intro": "Ställningar som bakgrundsmotorn räknar åt dig.",
-    "introMore": "Ett jobb i taget, pausat medan du analyserar live med en extern motor. Fäll ut ett jobb för att se de sparade linjerna.",
+    "introMore": "Ett jobb i taget, pausat medan du analyserar live med en extern motor. Fäll ut ett jobb för att se de sparade linjerna. Ett parti stoppar du genom att ta bort dess analys, inte de enskilda jobben.",
     "empty": "Inga jobb än.",
     "emptyHint": "Öppna ⋮ bredvid ställningen på analysbrädet och välj ”Analysera i bakgrunden”.",
     "untitled": "Namnlöst",
@@ -4615,6 +4652,7 @@
     },
     "depthOf": "Djup {{reached}}/{{target}}",
     "lines": "{{count}} linjer",
+    "linesOne": "{{count}} linje",
     "noResult": "Inget resultat än — jobbet har inte körts än.",
     "openInBoard": "Öppna på analysbrädet",
     "apply": "Verkställ",
@@ -4631,7 +4669,7 @@
       "title": "Analysera i bakgrunden",
       "depth": "Måldjup",
       "lines": "Linjer",
-      "titleLabel": "Titel (valfri)",
+      "titleLabel": "Titel",
       "hint": "Körs så snart bakgrundsmotorn är ledig och pausar medan du analyserar live med en extern motor. Resultatet hittar du under ”Analysjobb”.",
       "costHint": "Tumregel: varje djup över ~27 tar en multipel av det föregående; 4+ linjer multiplicerar tiden ytterligare.",
       "noEngine": "Ingen bakgrundsmotor är inställd i din profil.",
@@ -4822,6 +4860,7 @@
     "annotatedBadge": "kommenterat",
     "anonHint": "Du kan spela utan konto. Din omgång stannar i den här webbläsaren.",
     "gamesCount": "{{count}} partier",
+    "gamesCountOne": "{{count}} parti",
     "hasComment": "har en kommentar — klicka för att läsa den",
     "skipped": {
       "notScorable": "inte frågat: motorn listar inte partidraget bland sina bästa, så det finns inget att mäta mot",
@@ -4885,6 +4924,7 @@
       "fromPlies": "från {{plies}} halvdrag",
       "found": "{{total}} partier",
       "none": "Inget matchar.",
+      "onlyCommonWords": "Bara mycket vanliga ord ({{words}}) – lägg till ett namn eller en turnering.",
       "empty": "Det finns ingen samling här än.",
       "commented": "{{plies}} kommenterade",
       "request": "Begär",
@@ -4917,6 +4957,71 @@
       "anonHint": "Du kan bläddra utan konto. Att begära att ett parti beräknas kräver inloggning, eftersom det använder någons motortid."
     }
   },
+  "endgames": {
+    "title": "Slutspelstränare",
+    "intro": "Spela ut grundläggande slutspel mot en bot som försvarar sig så länge som möjligt.",
+    "help": "Du har pjäserna och drar först; boten spelar den ensamma kungen. Matt vinner; patt, 50 drag utan slag, samma ställning tre gånger eller förlust av din sista pjäs är remi. Du kan ta tillbaka drag, men då räknas partiet inte för ditt bästa resultat. Med ett konto gäller dina framsteg på alla dina enheter, utan konto bara på den här.",
+    "back": "Tillbaka till slutspelen",
+    "computing": "Slutspelet räknas ut …",
+    "tableFailed": "Slutspelet kunde inte räknas ut på den här enheten.",
+    "yourTurn": "Ditt drag: sätt den svarta kungen matt.",
+    "botTurn": "Boten drar …",
+    "yourMoves": "Dina drag",
+    "shortest": "Kortaste matt",
+    "perfect": "Det är kortast möjliga matt.",
+    "newBest": "Nytt bästa resultat!",
+    "accountFull": "Ditt konto kan inte ta emot fler enheter. Det du löser här sparas bara på den här enheten.",
+    "notSaved": "Dina framsteg kunde inte sparas på den här enheten.",
+    "takeBack": "Ta tillbaka draget",
+    "takenBack": "Tillbakatagna: {{count}}",
+    "takenBackResult": "Tillbakatagna drag: {{count}}. Löst, men räknas inte för ditt bästa resultat.",
+    "newPosition": "Ny ställning",
+    "samePosition": "Samma ställning igen",
+    "hard": "Svårt: kungen i centrum",
+    "hardNext": "Gäller från nästa ställning.",
+    "moves": "Drag",
+    "progress": {
+      "none": "Inte löst ännu",
+      "solved": "Löst: {{count}}×",
+      "best": "bästa resultat: kortaste matt +{{count}}",
+      "perfect": "bästa resultat: kortaste matt"
+    },
+    "themes": {
+      "queen": {
+        "title": "Kung och dam",
+        "text": "Driv kungen till kanten och sätt den matt utan patt."
+      },
+      "rook": {
+        "title": "Kung och torn",
+        "text": "Skär av kungen med tornet och för din egen kung närmare."
+      },
+      "rooks": {
+        "title": "Kung och två torn",
+        "text": "Driv kungen bakåt rad för rad med båda tornen."
+      }
+    },
+    "end": {
+      "mate": {
+        "title": "Schackmatt!"
+      },
+      "stalemate": {
+        "title": "Remi genom patt",
+        "text": "Den svarta kungen står inte i schack men har inget giltigt drag: alla markerade fält är förbjudna för den. Därför slutar partiet remi. Ta tillbaka draget och lämna kungen ett fält, eller ge schack."
+      },
+      "material": {
+        "title": "Remi: inga pjäser kvar",
+        "text": "Kungen har slagit din sista pjäs, och en ensam kung kan inte sätta matt. Ta tillbaka draget och håll pjäsen skyddad eller utom räckhåll för kungen."
+      },
+      "repetition": {
+        "title": "Remi genom upprepning",
+        "text": "Samma ställning har uppstått tre gånger. Ta tillbaka draget och prova en annan plan."
+      },
+      "fifty": {
+        "title": "Remi enligt 50-dragsregeln",
+        "text": "50 drag har gått utan slag. Börja om och använd kung och pjäser tillsammans."
+      }
+    }
+  },
   "tournamentDirectory": {
     "title": "Turneringskalender",
     "help": "Turneringar läses in varje natt från sidorna som publicerar sina kalendrar — i dag chess-results och FIDE-kalendern, fler senare. Spara en sökprofil med din plats och radie — samma profil styr listan, kartan, kalendern och aviseringen om nya turneringar i närheten.",
@@ -4938,6 +5043,7 @@
     "pins": "{{count}} turneringar i vyn",
     "pinsLocatedOnly": "bara turneringar med känd plats — de andra finns i listan",
     "mapTruncated": "För många turneringar i det här utsnittet — de senaste saknas. Zooma in eller korta perioden för att se alla.",
+    "calendarTruncated": "Den här månaden har fler turneringar än kalendern kan visa på en gång — några saknas. Begränsa filtret för att se alla.",
     "bookmark": "Bokmärk",
     "bookmarkRemove": "Ta bort bokmärke",
     "bookmarkRemoved": "Bokmärket borttaget. Själva turneringen finns kvar.",
@@ -5217,11 +5323,13 @@
       "onlyMe": "Bara jag",
       "inexact": "ingen identifierare",
       "pending": "hämtar {{count}} resultat…",
+      "pendingOne": "hämtar {{count}} resultat…",
       "upcoming": "Kommande",
       "running": "Pågår",
       "played": "Spelade",
       "rankOf": "{{rank}} av {{of}}",
       "roundsShort": "{{count}} ronder",
+      "roundsShortOne": "{{count}} rond",
       "performanceTooltip": "Prestationsrating. Din rating innan: {{before}}.",
       "fetchingResult": "hämtar resultat…",
       "noSingleResult": "inget individuellt resultat",
@@ -5236,6 +5344,7 @@
       "fetchFailed": "Turneringen kunde inte hämtas. Försök igen senare.",
       "friendWithoutName": "inget namn i profilen",
       "playedCount": "{{count}} turneringar spelade",
+      "playedCountOne": "{{count}} turnering spelad",
       "noRating": "ingen rating",
       "withoutDate": "Utan datum",
       "speed": {
@@ -5245,6 +5354,7 @@
         "unknown": "ingen betänketid"
       },
       "countGames": "{{count}} partier",
+      "countGamesOne": "{{count}} parti",
       "countsTooltip": "Partier spelade med den här betänketiden.",
       "noFriendsYet": "Lägg till vänner på RookHub för att jämföra din historik med deras.",
       "friendsLink": "Vänner i RookHub",
@@ -5270,19 +5380,21 @@
   "kids": {
     "endless": {
       "title": "Ändlöst",
-      "tileHint": "Så långt du kan – med tre hjärtan",
+      "tileHint": "Så långt du kan – med tre hjärtan",
       "task": "Hitta det bästa draget!",
       "hearts": "{{count}} hjärtan kvar",
+      "heartsOne": "{{count}} hjärta kvar",
       "over": "Slut på hjärtan!",
       "result": "Du löste {{count}} uppgifter.",
+      "resultOne": "Du löste {{count}} uppgift.",
       "best": "Bästa: {{count}}",
       "newBest": "Nytt rekord! 🎉",
       "again": "Spela igen"
     },
     "home": {
       "title": "KidHub",
-      "subtitle": "Schackuppgifter att knäcka – vi börjar riktigt lätt, nivå för nivå.",
-      "savedAccount": "Dina framsteg sparas i ditt konto – samma på alla enheter.",
+      "subtitle": "Schackuppgifter att knäcka – vi börjar riktigt lätt, nivå för nivå.",
+      "savedAccount": "Dina framsteg sparas i ditt konto – samma på alla enheter.",
       "savedDevice": "Dina framsteg finns kvar på den här enheten. Logga in för att ha dem på alla enheter.",
       "start": "Nu kör vi: nivå {{level}}",
       "continue": "Fortsätt med nivå {{level}}",
@@ -5291,6 +5403,7 @@
       "courses": "Kurser",
       "levelsDone": "{{done}} av {{total}} nivåer klara",
       "courseCount": "{{count}} kurser",
+      "courseCountOne": "{{count}} kurs",
       "courseProgress": "{{title}} · {{done}} av {{total}}",
       "coursesStarted": "{{started}} av {{count}} kurser påbörjade"
     },
@@ -5301,10 +5414,11 @@
       "lockedHint": "Den här nivån är fortfarande låst. Klara nivån före först!",
       "runAt": "Uppgift {{n}} av {{total}}",
       "runAtShort": "{{n}} av {{total}}",
-      "empty": "Nivåerna förbereds – titta in om en stund.",
+      "empty": "Nivåerna förbereds – titta in om en stund.",
       "progress": "{{done}} av {{total}} uppgifter",
       "completed": "Nivån klar!",
       "stars": "{{stars}} stjärnor",
+      "starsOne": "{{stars}} stjärna",
       "nextLevel": "Nästa nivå",
       "again": "Spela igen"
     },
@@ -5324,7 +5438,7 @@
     "themes": {
       "mate1": {
         "name": "Matt i 1",
-        "task": "Gör schackmatt på kungen – med bara ett drag!"
+        "task": "Gör schackmatt på kungen – med bara ett drag!"
       },
       "promote": {
         "name": "Förvandla",
@@ -5332,7 +5446,7 @@
       },
       "capture": {
         "name": "Gratis pjäs",
-        "task": "En pjäs står oskyddad – ta den! Sedan finns det ett drag till att hitta."
+        "task": "En pjäs står oskyddad – ta den! Sedan finns det ett drag till att hitta."
       },
       "fork": {
         "name": "Gaffel",
@@ -5340,11 +5454,11 @@
       },
       "skewer": {
         "name": "Spett",
-        "task": "Angrip en stor pjäs – det väntar en till bakom den!"
+        "task": "Angrip en stor pjäs – det väntar en till bakom den!"
       },
       "mate2": {
         "name": "Matt i 2",
-        "task": "Gör schackmatt – du behöver två drag!"
+        "task": "Gör schackmatt – du behöver två drag!"
       },
       "pin": {
         "name": "Bindning",
@@ -5352,7 +5466,7 @@
       },
       "discovered": {
         "name": "Avtäckningsangrepp",
-        "task": "Flytta bort en pjäs – och den bakom angriper!"
+        "task": "Flytta bort en pjäs – och den bakom angriper!"
       },
       "other": {
         "name": "Uppgift",
@@ -5360,14 +5474,14 @@
       }
     },
     "feedback": {
-      "yourTurnWhite": "Din tur – du spelar vit!",
-      "yourTurnBlack": "Din tur – du spelar svart!",
+      "yourTurnWhite": "Din tur – du spelar vit!",
+      "yourTurnBlack": "Din tur – du spelar svart!",
       "good": "Rätt! Fortsätt nu …",
-      "wrong": "Hoppsan – inte det. Försök igen!",
+      "wrong": "Hoppsan – inte det. Försök igen!",
       "alternative": "Det är också ett bra drag! Men här letar vi efter ett annat.",
       "solved1": "Toppen!",
       "solved2": "Bra gjort!",
-      "solved3": "Strålande – löst!",
+      "solved3": "Strålande – löst!",
       "solved4": "Grymt!"
     },
     "hint": "Ledtråd",
@@ -5391,11 +5505,12 @@
     "stars": {
       "title": "Stjärnjakt",
       "tileHint": "En pjäs, många stjärnor",
-      "intro": "Ät upp alla stjärnor – exakt en med varje drag!",
+      "intro": "Ät upp alla stjärnor – exakt en med varje drag!",
       "stage": "Etapp {{stage}}",
       "round": "Uppgift {{n}} av {{total}}",
-      "task": "Ät upp alla stjärnor – exakt en med varje drag!",
+      "task": "Ät upp alla stjärnor – exakt en med varje drag!",
       "left": "{{count}} stjärnor kvar",
+      "leftOne": "{{count}} stjärna kvar",
       "completed": "Etappen klar!",
       "piece": {
         "R": "Torn",
@@ -5405,8 +5520,10 @@
       },
       "feedback": {
         "play": "Din tur! {{count}} stjärnor kvar.",
+        "playOne": "Din tur! {{count}} stjärna kvar.",
         "good": "Mums! {{count}} stjärnor kvar.",
-        "empty": "Hoppsan – varje drag måste äta en stjärna!",
+        "goodOne": "Mums! {{count}} stjärna kvar.",
+        "empty": "Hoppsan – varje drag måste äta en stjärna!",
         "deadEnd": "Därifrån kan du inte nå alla stjärnor. Prova en annan!",
         "solved": "Alla stjärnor uppätna! 🌟"
       },
@@ -5416,8 +5533,8 @@
         "hint": "Välj själv pjäs och antal stjärnor",
         "piece": "Pjäs",
         "count": "Antal stjärnor",
-        "manyWays": "Många stjärnor: det finns flera vägar — varje väg som äter alla stjärnor räknas.",
-        "tooMany": "Det är för många stjärnor för den här pjäsen just nu — prova färre.",
+        "manyWays": "Många stjärnor: det finns flera vägar — varje väg som äter alla stjärnor räknas.",
+        "tooMany": "Det är för många stjärnor för den här pjäsen just nu — prova färre.",
         "less": "Färre stjärnor",
         "more": "Fler stjärnor",
         "range": "2 till {{max}} stjärnor · håll in för att räkna snabbare",
@@ -5425,7 +5542,7 @@
       }
     },
     "authIntro": {
-      "login": "Du kan spela utan konto. Med ett gratiskonto finns dina framsteg på alla enheter – det är samma konto som på RookHub.",
+      "login": "Du kan spela utan konto. Med ett gratiskonto finns dina framsteg på alla enheter – det är samma konto som på RookHub.",
       "register": "Du kan spela utan konto. Kontot tar med dina framsteg till alla enheter och fungerar även på RookHub."
     }
   },
@@ -5459,6 +5576,7 @@
     "open": "Öppna",
     "empty": "Inget här än. Ge partiet en titel för att börja.",
     "partsCount": "{{count}} delar",
+    "partsCountOne": "{{count}} del",
     "knownPlies": "{{count}} halvdrag säkrade",
     "gaps": "{{count}} luckor",
     "gapsOne": "{{count}} lucka",
@@ -5485,6 +5603,7 @@
     "moveUp": "Flytta upp",
     "moveDown": "Flytta ned",
     "plyCount": "{{count}} halvdrag",
+    "plyCountOne": "{{count}} halvdrag",
     "editorHint": "Välj en del att redigera, eller lägg till en ny.",
     "movesLabel": "Drag",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
@@ -5503,7 +5622,8 @@
     },
     "shared": {
       "notFound": "Det här delade partiet finns inte (längre).",
-      "intro": "Ett parti pusslat ihop ur minnet: drag, enstaka ställningar och luckorna däremellan. Klicka för att stega, eller använd piltangenterna.",
+      "intro": "Ett parti pusslat ihop ur minnet: drag, enstaka ställningar och luckorna däremellan.",
+      "introKeys": "Klicka för att stega, eller använd piltangenterna.",
       "position": "Ihågkommen ställning",
       "nothing": "Inget har registrerats för det här partiet än.",
       "gapToPosition": "vägen till den ihågkomna ställningen är okänd",
@@ -5557,7 +5677,7 @@
       "here": "Lucka",
       "needPosition": "Registrera ställningen efter luckan, sedan kan dragen däremellan sökas.",
       "discard": "Kassera förslag",
-      "walkHint": "Stega genom linjen med ← → och stanna där du känner igen ställningen.",
+      "walkHint": "Stega genom linjen och stanna där du känner igen ställningen.",
       "positionFits": "Den här ställningen stämmer",
       "positionCorrect": "Rätta den här ställningen",
       "acceptLine": "Ta hela linjen"
@@ -5570,10 +5690,6 @@
     "sideWhite": "Vit",
     "sideBlack": "Svart",
     "plyPosition": "Drag {{shown}} av {{total}}",
-    "plyPrev": "Ett drag tillbaka (pil vänster)",
-    "plyNext": "Ett drag framåt (pil höger)",
-    "plyFirst": "Till början",
-    "plyLast": "Till slutet",
     "continueHere": "Fortsätt härifrån",
     "arrowHint": "Piltangenterna ← → stegar genom dragen. Om markören står i dragfältet, klicka på brädet först.",
     "generated": "genererat",
@@ -5620,6 +5736,7 @@
       "unsupportedImage": "Använd ett JPEG-, PNG- eller WebP-foto.",
       "tooLarge": "Fotot är för stort.",
       "dailyLimit": "Daglig gräns nådd — försök igen imorgon.",
+      "failedLimit": "Fem bilder gick inte att läsa under det senaste dygnet. Försök igen senare med ett skarpt foto av hela partiprotokollet.",
       "tooManyOpen": "Vänta tills dina andra protokoll har lästs.",
       "invalidLanguage": "Okänt notationsspråk.",
       "noFile": "Välj ett foto först.",
@@ -5634,6 +5751,7 @@
     "sideWhite": "Vit",
     "sideBlack": "Svart",
     "sideAuto": "Automatiskt",
+    "againFrom": "Möjligt igen från {{time}}.",
     "nextAt": "Du har redan läst ett idag — nästa protokoll är möjligt från {{time}}.",
     "takePage": "Fotografera sida {{n}}",
     "choosePage": "Välj sida {{n}}",
@@ -5947,7 +6065,8 @@
       "deviationItemOne": "{{move}} i stället för {{instead}} — spelat {{n}}×"
     },
     "title": "Förbered dig mot en motståndare",
-    "intro": "Sök vilken spelare som helst i partidatabasen (ChessBase Megabase och Lumbra’s GigaBase): öppningsprofil, öppningsträd och de senaste partierna att spela upp.",
+    "intro": "Se din motståndares öppningar och senaste partier.",
+    "introMore": "Sök vilken spelare som helst i partidatabasen (ChessBase Megabase och Lumbra’s GigaBase): öppningsprofil, öppningsträd och de senaste partierna att spela upp.",
     "searchLabel": "Namn eller FIDE-ID",
     "searchHint": "Början av namnet: ”Carlsen”, ”Carlsen, M” eller ”Magnus Carlsen”",
     "searchError": "Sökningen misslyckades. Försök igen.",
@@ -5970,8 +6089,10 @@
       "scan": "Hitta onlinekonton",
       "scanning": "Söker …",
       "remaining": "{{n}} sökningar kvar den här timmen.",
+      "remainingOne": "{{n}} sökning kvar den här timmen.",
       "none": "Inga öppna förslag.",
       "found": "{{n}} nya förslag.",
+      "foundOne": "{{n}} nytt förslag.",
       "foundNone": "Inget nytt hittades.",
       "busy": "En annan sökning eller kontroll pågår just nu — försök igen om en stund.",
       "limit": "Dina sökningar för den här timmen är förbrukade.",
@@ -6141,6 +6262,8 @@
       },
       "calcHint": "Spela varianter – de antecknas som linjer.",
       "calcSaveFailed": "Varianterna kunde inte sparas på den här enheten.",
+      "calcNotSynced": "Ännu inte synkroniserat med kontot. Varianterna finns på den här enheten.",
+      "calcEarlier": "Ställningen i det här diagrammet har rättats. Dina varianter till den tidigare ställningen finns kvar:",
       "afterSolve": "Efter lösningen",
       "autoNext": "Gå automatiskt till nästa diagram",
       "solveStyle": "Sätt att lösa",
@@ -6293,6 +6416,7 @@
       "dissolved": "Samlingen upplöst.",
       "back": "Tillbaka till alla böcker",
       "count": "{{n}} böcker",
+      "countOne": "{{n}} bok",
       "open": "Öppna"
     },
     "reader": {
@@ -6653,6 +6777,7 @@
     "end": "Slut",
     "unresolved": "{{count}} anteckningar kunde inte matchas:",
     "illegalHint": "{{count}} drag i slutet är inte lagliga — de tas bort när du sparar.",
+    "illegalHintOne": "{{count}} drag i slutet är inte lagligt — det tas bort när du sparar.",
     "engine": {
       "title": "Motor",
       "pick": "Välj motor",
@@ -7003,6 +7128,12 @@
       "prev": "Tillbaka till början av inlägget"
     }
   },
+  "moveNotation": {
+    "title": "Dragnotation",
+    "language": "Enligt språket ({{example}})",
+    "figurine": "Pjässymboler ({{example}})",
+    "english": "Engelska ({{example}})"
+  },
   "boardLook": {
     "title": "Bräde och pjäser",
     "open": "Välj bräde och pjäser",
@@ -7021,7 +7152,9 @@
   },
   "userVideos": {
     "title": "Mina videor",
-    "intro": "Videor från lektionerna i kurser du har köpt, sparade privat med RepCheck. Bara du kan se dem.",
+    "intro": "Videor från lektionerna i kurser du har köpt, sparade privat med RepCheck. Förutom dig kan bara personer som kursen eller repertoaren delas med se dem.",
+    "shared": "Delad",
+    "summaryShared": "Från delade kurser: {{count}}",
     "empty": "Inga videor sparade ännu.",
     "emptyHint": "Videor lägger du till med RepCheck: öppna en lektion på chessly.com eller chessable.com och klicka på ”Save video”.",
     "summary": "{{count}} videor · {{size}}",

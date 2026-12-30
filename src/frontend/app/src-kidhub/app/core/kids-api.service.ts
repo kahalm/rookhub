@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { MonoTypeOperatorFunction, Observable, retry, shareReplay, tap, throwError, timer } from 'rxjs';
 import { KidsProgressDto } from './kids-progress.store';
 
@@ -133,9 +133,11 @@ export class KidsApiService {
     return this.http.post<KidsEndlessPuzzle[]>(`${this.base}/endless/batch`, { windows, exclude });
   }
 
-  /** Nur angemeldet: den hiesigen Stand mit dem Konto zusammenfuehren, Antwort = gemeinsamer Stand. */
-  syncProgress(progress: KidsProgressDto): Observable<KidsProgressDto> {
-    return this.http.put<KidsProgressDto>(`${this.base}/progress`, progress);
+  /** Nur angemeldet: den hiesigen Stand mit dem Konto zusammenfuehren, Antwort = gemeinsamer Stand. `token` = die gerade
+   *  endende Sitzung (letzter Abgleich vor dem Abmelden). */
+  syncProgress(progress: KidsProgressDto, token?: string): Observable<KidsProgressDto> {
+    const options = token ? { headers: new HttpHeaders({ Authorization: `Bearer ${token}` }) } : {};
+    return this.http.put<KidsProgressDto>(`${this.base}/progress`, progress, options);
   }
 
   /** Eine Antwort fuer alle Aufrufer bis `CATALOG_TTL_MS`; ein Fehler (auch nach dem 429-Nachholen) oder

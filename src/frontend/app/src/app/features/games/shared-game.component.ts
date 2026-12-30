@@ -46,16 +46,20 @@ import { GameActionsService } from './game-actions.service';
 import { SimilarGamesComponent } from './similar-games.component';
 import { GameRecapComponent } from './game-recap.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SHARED_GAME_STYLES } from './shared-game.styles';
 import { gameSourceLabel } from './game-source';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { MenuService } from '../../core/menu.service';
 import { TrainerCommentsComponent } from './trainer-comments.component';
 import { BoardGameTimeComponent } from './board-game-time.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { EngineLinePick } from './engine-line.component';
 import { numberedMoves } from './engine-line.util';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { formatResult } from '../../shared/format/result';
 
 /** Ab so viel Bewegung (px) bzw. Dauer (ms) ist eine Berührung des Bretts kein Tipp mehr, sondern Ziehen/Halten. */
 const TAP_SLOP_PX = 10;
@@ -73,17 +77,18 @@ const TAP_MAX_MS = 500;
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-shared-game',
   standalone: true,
-  imports: [IconLabelDirective,
+  imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule, MatTooltipModule,
     TranslatePipe, ChessBoardComponent, MoveListComponent, ClockChartComponent, PositionRepertoiresComponent, GameReviewComponent,
     MistakesTrainerComponent, LiveEnginePanelComponent, PositionMenuComponent, MarkPositionButtonComponent, MatMenuModule, MatDialogModule,
-    SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ClubSummaryLinkComponent, TrainerCommentsComponent, SanPipe, BoardGameTimeComponent,
+    SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ShareUnavailableComponent, ClubSummaryLinkComponent, TrainerCommentsComponent, SanPipe, BoardGameTimeComponent,
   ],
   providers: [PgnViewerService, GameActionsService],
   templateUrl: './shared-game.component.html',
   styles: [SHARED_GAME_STYLES]
 })
 export class SharedGameComponent implements OnInit, DoCheck {
+  protected readonly formatResult = formatResult;
   private auth = inject(AuthService);
   private handoff = inject(HandoffService);
   /** „In die Vereins-Datenbank" (LeagueHub, Wunsch 2026-09-28): nur mit dem Recht dazu und wenn es ein LeagueHub zu diesem
@@ -172,6 +177,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
     goToMove: index => this.service.goToMove(index),
     own: () => this.own,
     gameId: () => this.gameId,
+    saveFailed: key => this.snackbar.warn(this.translate.instant(key)),
   }, inject(GamesService), this.mistakeJudge);
   /** Abfragbare Fehler beider Seiten, gemeldet vom Rückblick unter dem Brett. */
   readonly mistakes = this.trainer.mistakes;
@@ -745,6 +751,11 @@ export class SharedGameComponent implements OnInit, DoCheck {
       event.preventDefault(); session.redo(baseFen); return true;
     }
     return false;
+  }
+
+  shortcuts(): ShortcutId[] {
+    const t = this.training(), phase = t?.phase(), stepping = !t || !!this.trainingAnalysis(), inVariation = !t && !!this.inVariation();
+    return available([stepping, 'previous', 'next'], [inVariation, 'out'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
   }
 
   @HostListener('window:keydown', ['$event'])

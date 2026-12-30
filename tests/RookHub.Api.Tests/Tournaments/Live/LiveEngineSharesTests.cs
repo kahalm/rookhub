@@ -100,7 +100,7 @@ public class LiveEngineSharesTests
         Assert.True(cond());
     }
 
-    private const string Line = "{\"depth\":5,\"nodes\":1200,\"pvs\":[{\"cp\":30,\"moves\":[\"e7e5\"]}]}";
+    private const string Line = "{\"depth\":5,\"nodes\":1200,\"bestmove\":\"e7e5\",\"pvs\":[{\"cp\":30,\"moves\":[\"e7e5\"]}]}";
 
     [Fact]
     public async Task SameFen_TwoViewers_ShareOneSearch_Lc0ByNodes_ThenCached()
@@ -123,6 +123,41 @@ public class LiveEngineSharesTests
         using var c = hub.Open(Share, Lc0, AfterE4, 2);
         Assert.Equal([Line], await ReadAll(c));
         Assert.Single(broker.Calls);   // aus dem Cache
+    }
+
+    [Fact]
+    public async Task StreamEndsWithoutBestMove_NotCached()
+    {
+        var (hub, broker, _) = NewHub();
+        using var a = hub.Open(Share, Lc0, AfterE4, 2);
+        await WaitFor(() => broker.Calls.Count == 1);
+        await broker.Send(0, "{\"depth\":5,\"nodes\":1200,\"pvs\":[{\"cp\":30,\"moves\":[\"e7e5\"]}]}");
+        await broker.End(0);
+        Assert.Single(await ReadAll(a));                    // der Zwischenstand wird gezeigt
+        await WaitFor(() => hub.RunningCount == 0);
+        using var b = hub.Open(Share, Lc0, AfterE4, 2);
+        await WaitFor(() => broker.Calls.Count == 2);       // der Nächste rechnet neu
+    }
+
+    [Theory]
+    [InlineData("Stockfish 18", 30, 9000, true)]            // Zieltiefe erreicht
+    [InlineData("Stockfish 18", 29, 9000, false)]
+    [InlineData("Lc0 0.31", 12, 500_000, true)]             // Lc0 zählt nach Knoten
+    [InlineData("Lc0 0.31", 31, 400_000, false)]
+    public async Task GoalReached_WithoutBestMove_CachedOnlyThen(string name, int depth, int nodes, bool cached)
+    {
+        var (hub, broker, _) = NewHub();
+        var engine = Lc0 with { Name = name };
+        using var a = hub.Open(Share, engine, AfterE4, 2);
+        await WaitFor(() => broker.Calls.Count == 1);
+        await broker.Send(0, $"{{\"depth\":{depth},\"nodes\":{nodes},\"pvs\":[{{\"cp\":30,\"moves\":[\"e7e5\"]}}]}}");
+        await broker.End(0);
+        await ReadAll(a);
+        await WaitFor(() => hub.RunningCount == 0);
+        using var b = hub.Open(Share, engine, AfterE4, 2);
+        if (cached) Assert.Single(await ReadAll(b));
+        else await WaitFor(() => broker.Calls.Count == 2);
+        Assert.Equal(cached ? 1 : 2, broker.Calls.Count);
     }
 
     [Fact]

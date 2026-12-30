@@ -23,7 +23,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { LibraryGame, LibraryService, MasterGamePage, MasterGameQuery } from '../guess/library.service';
 import {
-  OPENING_GROUPS, cleanName, gameYear, openingGroupOf, paramsToQuery, queryToParams, resultLabel,
+  OPENING_GROUPS, cleanName, gameYear, openingGroupOf, paramsToQuery, personName, queryToParams, resultLabel,
 } from './master-games.util';
 
 /** Getippt wird gedrosselt — ein Server-Umlauf je Buchstabe wäre bei 130 000 Partien das Gegenteil von schnell. */
@@ -195,7 +195,7 @@ type LoadState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kin
                         <span class="who">{{ names(g) }}</span>
                         @if (result(g); as r) { <span class="result">{{ r }}</span> }
                       </span>
-                      <span class="meta">{{ meta(g) }}</span>
+                      <span class="meta rh-dots">@for (m of meta(g); track $index) { <span>{{ m }}</span> }</span>
                     </button>
                     @if (busy() === g.id) { <mat-spinner diameter="18" class="busy" /> }
                   </li>
@@ -420,17 +420,18 @@ export class MasterGamesComponent implements OnInit {
 
   names(g: LibraryGame): string {
     const unknown = this.translate.instant('masterGames.unknownPlayer');
-    return `${cleanName(g.white) || unknown} – ${cleanName(g.black) || unknown}`;
+    return `${personName(g.white) || unknown} – ${personName(g.black) || unknown}`;
   }
 
   result(g: LibraryGame): string { return resultLabel(g.result); }
 
-  /** „Wijk aan Zee 2001 · B90 · kommentiert von X · Quelle: CBM 104“ — nur gesetzte Angaben. */
-  meta(g: LibraryGame): string {
+  /** „Wijk aan Zee 2001 · B90 · kommentiert von X · Quelle: CBM 104“ — nur gesetzte Angaben, je ein Eintrag (.rh-dots). */
+  meta(g: LibraryGame): string[] {
     const place = [cleanName(g.event), gameYear(g)].filter(Boolean).join(' ');
-    const by = cleanName(g.annotator) ? this.translate.instant('games.review.masterBy', { name: g.annotator }) : '';
+    const annotator = personName(g.annotator);
+    const by = annotator ? this.translate.instant('games.review.masterBy', { name: annotator }) : '';
     const source = cleanName(g.sourceTitle) ? this.translate.instant('masterGames.source', { source: g.sourceTitle }) : '';
-    return [place, cleanName(g.eco), by, source].filter(Boolean).join(' · ');
+    return [place, cleanName(g.eco), by, source].filter(Boolean);
   }
 
   /** Anschauen: Hauptvariante + Anmerkungen in der Sprache der Oberfläche im Nachspiel-Dialog (erst hier nachgeladen). */

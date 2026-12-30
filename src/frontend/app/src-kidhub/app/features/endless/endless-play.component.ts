@@ -26,7 +26,7 @@ import { KidsErrorComponent } from '../../shared/kids-error.component';
   imports: [RouterLink, NgTemplateOutlet, TranslatePipe, KidsPuzzleComponent, KidsErrorComponent],
   template: `
     <ng-template #run>
-      <span class="hearts" role="img" [attr.aria-label]="'kids.endless.hearts' | translate: { count: lives() }">
+      <span class="hearts" role="img" [attr.aria-label]="(lives() === 1 ? 'kids.endless.heartsOne' : 'kids.endless.hearts') | translate: { count: lives() }">
         @for (h of heartSlots; track $index) {
           <span [class.lost]="$index >= lives()">{{ $index < lives() ? '❤️' : '🤍' }}</span>
         }
@@ -34,8 +34,8 @@ import { KidsErrorComponent } from '../../shared/kids-error.component';
       <!-- ✅ statt ⭐: der Stern heisst auf KidHub „Bewertungsstern einer Stufe" (Startseite, Stufenkarte) — hier zaehlen die
            geschafften Aufgaben des Laufs, die in keine Sternsumme eingehen (Codereview 2026-09-29, UX-065). -->
       <!-- UI-Sweep 2026-10-11 (r2-k-counter): gemeinsame Zähler-Pille -->
-      <span class="score kid-counter" role="img" [attr.aria-label]="'kids.endless.result' | translate: { count: solved() }"
-            [title]="'kids.endless.result' | translate: { count: solved() }">✓ {{ solved() }}</span>
+      <span class="score kid-counter" role="img" [attr.aria-label]="(solved() === 1 ? 'kids.endless.resultOne' : 'kids.endless.result') | translate: { count: solved() }"
+            [title]="(solved() === 1 ? 'kids.endless.resultOne' : 'kids.endless.result') | translate: { count: solved() }">✓ {{ solved() }}</span>
     </ng-template>
 
     <header class="head">
@@ -50,7 +50,7 @@ import { KidsErrorComponent } from '../../shared/kids-error.component';
       <section class="complete">
         <div class="confetti" aria-hidden="true">{{ newBest() ? '🏆' : '💪' }}</div>
         <h2>{{ 'kids.endless.over' | translate }}</h2>
-        <p class="result">{{ 'kids.endless.result' | translate: { count: solved() } }}</p>
+        <p class="result">{{ (solved() === 1 ? 'kids.endless.resultOne' : 'kids.endless.result') | translate: { count: solved() } }}</p>
         @if (newBest()) {
           <p class="best new">{{ 'kids.endless.newBest' | translate }}</p>
         } @else if (store.best() > 0) {

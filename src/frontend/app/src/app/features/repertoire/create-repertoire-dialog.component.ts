@@ -1,4 +1,4 @@
-import { Component, Inject, Optional, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Inject, Optional, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -7,15 +7,17 @@ import { MatInputModule } from '@angular/material/input';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatSelectModule } from '@angular/material/select';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
 import { RepertoireKind, toRepertoireKind } from '../../core/repertoire.types';
-import { Repertoire } from '../../core/models';
+import { DetectedColors, Repertoire } from '../../core/models';
+import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoire-color.util';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-create-repertoire-dialog',
   standalone: true,
-  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCheckboxModule, MatSelectModule, TranslatePipe],
+  imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCheckboxModule, MatSelectModule, MatSlideToggleModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ (editMode ? 'repertoire.dialog.editTitle' : 'repertoire.dialog.title') | translate }}</h2>
     <mat-dialog-content class="scroll-cue">
@@ -37,6 +39,17 @@ import { Repertoire } from '../../core/models';
             <mat-option [value]="3">{{ 'repertoire.kind.endgame' | translate }}</mat-option>
           </mat-select>
         </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="color">
+          <mat-label>{{ 'repertoire.dialog.color' | translate }}</mat-label>
+          <mat-select [(ngModel)]="color" name="color">
+            <mat-option value="auto">{{ 'repertoire.dialog.colorAuto' | translate }}</mat-option>
+            @if (onlyColor() !== 'b') { <mat-option value="w">{{ 'repertoire.holes.white' | translate }}</mat-option> }
+            @if (onlyColor() !== 'w') { <mat-option value="b">{{ 'repertoire.holes.black' | translate }}</mat-option> }
+          </mat-select>
+          @if (otherChapters(); as n) {
+            <mat-hint class="color-other">{{ (color === 'w' ? 'repertoire.dialog.colorOtherBlack' : 'repertoire.dialog.colorOtherWhite') | translate: { count: n } }}</mat-hint>
+          }
+        </mat-form-field>
         <!-- subscriptSizing="dynamic": der dreizeilige Hinweis bekommt seinen Platz im Fluss, statt (feste Unterzeile)
              über die Checkbox darunter zu laufen (gemeldet 2026-10-07). -->
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="course-id">
@@ -47,13 +60,21 @@ import { Repertoire } from '../../core/models';
         <mat-checkbox [(ngModel)]="isPublic" name="isPublic">{{ 'repertoire.dialog.public' | translate }}</mat-checkbox>
         <mat-checkbox [(ngModel)]="useForExtension" name="useForExtension">{{ 'repertoire.dialog.useForExtension' | translate }}</mat-checkbox>
         <p class="ext-note">{{ 'repertoire.dialog.useForExtensionHint' | translate }}</p>
+        @if (editMode) {
+          <mat-slide-toggle class="lock-toggle" [checked]="ownEditsLocked" (change)="ownEditsLocked = $event.checked">
+            {{ 'repertoire.lock.toggle' | translate }}
+          </mat-slide-toggle>
+          <p class="lock-hint">{{ 'repertoire.lock.dialogHint' | translate }}
+            @if (isChessable) { {{ 'repertoire.lock.chessableHint' | translate }} }
+          </p>
+        }
       </form>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <!-- d12-rk-dialog-knopf-gesperrt-ohne-grund: gesperrter Hauptknopf nennt seinen Grund links (DESIGN 5.6). -->
       @if (!name.trim()) { <span class="why" role="status">{{ 'repertoire.dialog.needName' | translate }}</span> }
       <button mat-button (click)="dialogRef.close()">{{ 'common.cancel' | translate }}</button>
-      <button mat-flat-button color="primary" [disabled]="!name.trim()" (click)="dialogRef.close({ name, description, isPublic, kind, useForExtension, chessableCourseId: chessableCourseId || null, updateChessableCourseId: true })">
+      <button mat-flat-button color="primary" [disabled]="!name.trim()" (click)="save()">
         {{ (editMode ? 'common.save' : 'repertoire.dialog.create') | translate }}
       </button>
     </mat-dialog-actions>
@@ -65,8 +86,9 @@ import { Repertoire } from '../../core/models';
   // currentColor schon on-surface-variant, 60 % davon lagen bei ≈ 3,1:1 (d7-rk-dialog-hint-kontrast).
   styles: [`.dialog-form { display: flex; flex-direction: column; gap: 0.5rem; min-width: min(300px, 78vw); }
     mat-form-field { width: 100%; }
-    .course-id { margin-bottom: 0.75rem; }
+    .color, .course-id { margin-bottom: 0.75rem; }
     .ext-note { margin: 0 0 0.25rem 30px; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
+    .lock-hint { margin: 0; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
     .scroll-cue {
       --cue-bg: var(--mat-dialog-container-color, var(--mat-sys-surface, #121316));
       background:
@@ -84,7 +106,16 @@ export class CreateRepertoireDialogComponent {
   /** Default true: neue Repertoires werden standardmaessig von der Extension genutzt (abwaehlbar). */
   useForExtension = true;
   chessableCourseId = '';
+  /** Trainingsfarbe des ganzen Repertoires; `auto` = je Kapitel erkannt. */
+  color: ChapterColorChoice = 'auto';
+  /** Kapitel je erkannter Farbe, reicht der Öffner beim Bearbeiten nach (`null` = unbekannt, dann kein Hinweis). */
+  readonly detected = signal<DetectedColors | null>(null);
+  /** Neues Schreibziel für diese Farbe: die andere steht nicht zur Wahl. */
+  readonly onlyColor = signal<TrainColor | null>(null);
   editMode = false;
+  ownEditsLocked = false;
+  /** Chessable-Repertoire (Stand beim Öffnen): deren Aktualisierungen kommen trotz Sperre an. */
+  isChessable = false;
 
   constructor(
     public dialogRef: MatDialogRef<CreateRepertoireDialogComponent>,
@@ -95,10 +126,29 @@ export class CreateRepertoireDialogComponent {
       this.name = data.name;
       this.description = data.description ?? '';
       this.isPublic = data.isPublic;
+      this.color = data.color ?? 'auto';
       // UI-Sweep 2026-10-11 (r2-rg-rep-cards): die API liefert die Art als Namen — für die Auswahl in die Zahl wandeln.
       this.kind = toRepertoireKind(data.kind);
       this.useForExtension = data.useForExtension;
       this.chessableCourseId = data.chessableCourseId ?? '';
+      this.ownEditsLocked = !!data.ownEditsLocked;
+      this.isChessable = !!data.chessableCourseId;
     }
+  }
+
+  /** Kapitel, die als die andere Farbe erkannt sind und mit dieser Wahl umgestellt würden. */
+  otherChapters(): number {
+    const d = this.detected();
+    return !d || this.color === 'auto' ? 0 : this.color === 'w' ? d.black : d.white;
+  }
+
+  save(): void {
+    const { name, description, isPublic, kind, useForExtension, color } = this;
+    this.dialogRef.close({
+      name, description, isPublic, kind, useForExtension, color,
+      chessableCourseId: this.chessableCourseId || null, updateChessableCourseId: true,
+      // Nur beim Bearbeiten: beim Anlegen kennt die API das Feld nicht.
+      ...(this.editMode ? { ownEditsLocked: this.ownEditsLocked } : {}),
+    });
   }
 }

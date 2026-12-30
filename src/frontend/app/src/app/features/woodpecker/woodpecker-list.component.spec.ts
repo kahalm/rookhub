@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -34,7 +34,7 @@ describe('WoodpeckerListComponent', () => {
   let confirmAnswer = true;
 
   function render(plans: WoodpeckerPlan[], courses: Partial<CourseListItem>[] = [{ puzzleCount: 10, isCalculation: false }]) {
-    service = jasmine.createSpyObj<WoodpeckerService>('WoodpeckerService', ['list', 'startNextCycle', 'finishSet', 'delete', 'archive', 'unarchive']);
+    service = jasmine.createSpyObj<WoodpeckerService>('WoodpeckerService', ['list', 'startNextCycle', 'finishSet', 'delete', 'archive', 'unarchive', 'updateSwap']);
     service.list.and.returnValue(of(plans));
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
@@ -162,8 +162,40 @@ describe('WoodpeckerListComponent', () => {
     service.startNextCycle.and.returnValue(of(started));
     el.querySelector<HTMLButtonElement>('.actions button')!.click();
     fixture.detectChanges();
-    expect(service.startNextCycle).toHaveBeenCalledWith(7);
+    expect(service.startNextCycle).toHaveBeenCalledWith(7, false);
     expect(el.querySelector<HTMLAnchorElement>('.actions a')?.getAttribute('href')).toBe('/woodpecker/7/solve');
+  });
+
+  it('Farbtausch: Schalter ist ab Werk aus, übernimmt die Vorbelegung und schickt die Wahl mit (Issue 36)', () => {
+    const finished = cycle({ finishedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(), attempted: 250 });
+    const { fixture, c, el } = render([plan({ status: 'ready', cycles: [finished] })]);
+    const sw = () => el.querySelector<HTMLButtonElement>('.swap-next button[role="switch"]')!;
+    expect(sw().getAttribute('aria-checked')).toBe('false');
+    service.updateSwap.and.returnValue(of(plan({ status: 'ready', cycles: [finished], swapEverySecond: true, nextSwapColors: true })));
+    c.toggleSwapSetting(c.plans()[0]);
+    fixture.detectChanges();
+    expect(service.updateSwap).toHaveBeenCalledOnceWith(7, true);
+    expect(sw().getAttribute('aria-checked')).toBe('true');
+    sw().click();
+    fixture.detectChanges();
+    service.startNextCycle.and.returnValue(of(plan({ currentCycle: 2, cycles: [finished, cycle({ number: 2, targetDays: 14, colorsSwapped: true })] })));
+    el.querySelector<HTMLButtonElement>('.actions button')!.click();
+    fixture.detectChanges();
+    expect(service.startNextCycle).toHaveBeenCalledWith(7, false);
+    expect(el.querySelector('.swap-next')).toBeNull();                    // läuft: nichts mehr umzustellen
+    expect(el.querySelector('.meta .swapped')).not.toBeNull();
+    expect(el.querySelectorAll('table.cycles .swap-mark').length).toBe(1);
+  });
+
+  it('d14: bereit → „Zyklus 2 von 7 · Ziel 14 Tage“ gehört zum Zyklus, den der Knopf startet', () => {
+    const { fixture, el } = render([plan({ status: 'ready', cycles: [cycle({ finishedAt: new Date().toISOString(), attempted: 250 })] })]);
+    const t = TestBed.inject(TranslateService);
+    t.setTranslation('en', { woodpecker: { cycleOf: 'Cycle {{n}} of {{max}}', target: 'Target {{days}} days' } });
+    t.use('en');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(el.querySelector('.plan .meta')!.textContent).toContain('Cycle 2 of 7');
+    expect(el.querySelector('.plan .meta')!.textContent).toContain('Target 14 days');
   });
 
   it('Löschen fragt nach und entfernt die Karte nur bei Ja', () => {
@@ -311,6 +343,7 @@ describe('WoodpeckerListComponent (UI-Sweep c1)', () => {
     expect(page).toContain('max-width:var(--page-max-width)');
     expect(page).not.toContain('96vw');
     expect(page).toContain('padding:16px');
+    expect(page).withContext('Inhalt so breit wie auf den übrigen Seiten').not.toContain('border-box');
   });
 
   it('c1-wp-dialog-fokus-datum: Dialoge öffnen mit Fokus auf dem Dialog, Breiten nach DESIGN 5.6', () => {

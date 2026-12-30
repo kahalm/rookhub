@@ -1,5 +1,5 @@
 import {
-  LEGACY_SITE_URL, PUBLIC_SITE_URL, accountHomeUrl, crossSiteKey, crossSiteUrl, leagueHubUrl, partnerSiteUrl, publicOrigin,
+  LEGACY_SITE_URL, PUBLIC_SITE_URL, accountHomeUrl, clubHubUrl, crossSiteKey, crossSiteUrl, leagueHubUrl, partnerSiteUrl, publicOrigin,
   rememberRookHubHome, rookHubUrlForLeagueHub, sharedCookieDomain, siteKindOf,
 } from './partner-site';
 import { LANDING_SITE_URL } from '../features/landing/landing-content';
@@ -24,6 +24,7 @@ describe('partner-site', () => {
         expect(siteKindOf(host)).withContext(host).toBe('rookhub');
         expect(partnerSiteUrl(host, 'https:')).withContext(host).toBe('https://tournament.oberschmid.homes');
         expect(leagueHubUrl(host, 'https:')).withContext(host).toBe('https://leaguehub.oberschmid.homes');
+        expect(clubHubUrl(host, 'https:')).withContext(host).toBe('https://clubhub.oberschmid.homes');
         expect(accountHomeUrl(host, 'https:')).withContext(host).toBeNull();
       }
     });
@@ -79,6 +80,12 @@ describe('partner-site', () => {
       .toBe('https://turnier-dev.oberschmid.homes');
     expect(partnerSiteUrl('turnier-dev.oberschmid.homes', 'https:'))
       .toBe('https://rookhub-dev.oberschmid.homes');
+  });
+
+  it('ClubHub gehört zu RookHub derselben Umgebung — sonst gibt es keins', () => {
+    expect(clubHubUrl('rookhub-dev.oberschmid.homes', 'https:')).toBe('https://clubhub-dev.oberschmid.homes');
+    expect(clubHubUrl('clubhub.oberschmid.homes', 'https:')).toBeNull();
+    expect(clubHubUrl('localhost', 'http:')).toBeNull();
   });
 
   it('LeagueHub gehört zu RookHub derselben Umgebung — sonst gibt es keins', () => {

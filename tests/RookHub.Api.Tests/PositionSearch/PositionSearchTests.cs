@@ -56,6 +56,7 @@ public class PositionSearchTests : IDisposable
         var a = await LibraryAsync("d4 Nf6 c4 e6 Nc3 Bb4");
         var b = await LibraryAsync("c4 e6 Nc3 Nf6 d4 Bb4");                       // Zugumstellung
         await LibraryAsync("d4 Nf6 c4 e6 Nc3 Bb4", status: LibraryGameStatus.Rejected);
+        await LibraryAsync("d4 Nf6 c4 e6 Nc3 Bb4", status: LibraryGameStatus.OnDemand);
         await LibraryAsync("e4 e5");
         await IndexAllAsync();
 
@@ -333,5 +334,17 @@ public class PositionSearchTests : IDisposable
     [InlineData(null, null)]
     public void YearOf_readsYearFromSourceDate(string? date, int? year)
         => Assert.Equal(year, PositionBookSearch.YearOf(date));
-}
 
+    /// <summary>Seiten hinter dem Zähldeckel gibt es nicht — auch ein riesiger Sprung bleibt eine gewöhnliche, leere Antwort.</summary>
+    [Fact]
+    public async Task HugeSkip_IsCapped()
+    {
+        await LibraryAsync("e4 c5 Nf3");
+        await IndexAllAsync();
+        var res = await _games.LibraryAsync(FenAfter("e4 c5"), new(null, null, null, null), 2_000_000_000, 50, default);
+        Assert.Empty(res.Games);
+        Assert.Equal(1, res.Total);
+        Assert.InRange(PositionGameSearch.ClampSkip(2_000_000_000), 0, 10_000);
+        Assert.Equal(0, PositionGameSearch.ClampSkip(-5));
+    }
+}

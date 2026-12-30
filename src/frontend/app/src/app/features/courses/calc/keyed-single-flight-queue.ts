@@ -1,9 +1,13 @@
+import { Unsubscribable } from 'rxjs';
+
 /** Ein laufender Versand: was für welchen Schlüssel unterwegs ist, und als wievielter. */
 export interface SingleFlight<K, T> {
   readonly key: K;
   readonly value: T;
   /** Laufende Nummer je Schlüssel — ein später Fehlschlag eines überholten Versands reiht nichts mehr ein. */
   readonly ticket: number;
+  /** Beim Verlassen der Seite losgeschickt (siehe {@link KeyedSingleFlightQueue.overtake}): muss das Entladen überleben. */
+  readonly leaving?: boolean;
 }
 
 /**
@@ -24,10 +28,12 @@ export interface SingleFlight<K, T> {
  */
 export class KeyedSingleFlightQueue<K, T> {
   private readonly pending = new Map<K, T>();
-  private readonly inFlight = new Set<K>();
+  private readonly inFlight = new Map<K, SingleFlight<K, T>>();
+  private readonly running = new Map<K, Unsubscribable>();
   private readonly tickets = new Map<K, number>();
+  private stopped = false;
 
-  constructor(private readonly dispatch: (flight: SingleFlight<K, T>) => void) {}
+  constructor(private readonly dispatch: (flight: SingleFlight<K, T>) => Unsubscribable | void) {}
 
   /** Anzahl der WARTENDEN Stände (laufende zählen nicht). */
   get size(): number { return this.pending.size; }
@@ -47,22 +53,62 @@ export class KeyedSingleFlightQueue<K, T> {
   /** Ist für diesen Schlüssel gerade eine Anfrage unterwegs? */
   isInFlight(key: K): boolean { return this.inFlight.has(key); }
 
+  /** Die laufende Anfrage dieses Schlüssels. */
+  flying(key: K): SingleFlight<K, T> | undefined { return this.inFlight.get(key); }
+
+  /** Alle Schlüssel mit etwas Unbestätigtem (wartend oder unterwegs). */
+  openKeys(): K[] { return [...new Set([...this.inFlight.keys(), ...this.pending.keys()])]; }
+
+  /** Ab jetzt nichts mehr senden (anderes Konto im Tab). Laufendes darf noch antworten, Wartendes bleibt stehen. */
+  stop(): void { this.stopped = true; }
+  get isStopped(): boolean { return this.stopped; }
+
+  /**
+   * Seite wird verlassen: `value` SOFORT senden, auch wenn für den Schlüssel noch etwas unterwegs ist — auf dessen Antwort
+   * wartet niemand mehr. Die laufende Anfrage wird abgebrochen (weniger Gelegenheit, den neuen Stand zu überschreiben).
+   */
+  overtake(key: K, value: T): void {
+    if (this.stopped) return;
+    this.running.get(key)?.unsubscribe();
+    this.running.delete(key);
+    this.pending.delete(key);
+    this.send(key, value, true);
+  }
+
   /** Alles Wartende senden, dessen Schlüssel frei ist — auch Stände längst verlassener Stellungen. */
   flush(): void {
+    if (this.stopped) return;
     for (const key of [...this.pending.keys()]) {
       if (this.inFlight.has(key) || !this.pending.has(key)) continue;
       const value = this.pending.get(key) as T;
       this.pending.delete(key);
-      this.inFlight.add(key);
-      const ticket = (this.tickets.get(key) ?? 0) + 1;
-      this.tickets.set(key, ticket);
-      this.dispatch({ key, value, ticket });
+      this.send(key, value);
     }
+  }
+
+  private send(key: K, value: T, leaving?: boolean): void {
+    const ticket = (this.tickets.get(key) ?? 0) + 1;
+    this.tickets.set(key, ticket);
+    const flight: SingleFlight<K, T> = leaving ? { key, value, ticket, leaving } : { key, value, ticket };
+    this.inFlight.set(key, flight);
+    const request = this.dispatch(flight);
+    // Synchron beantwortet: der Schlüssel ist schon wieder frei (oder gehört dem nächsten Versand).
+    if (request && this.isCurrent(flight)) this.running.set(key, request);
+  }
+
+  private isCurrent(flight: SingleFlight<K, T>): boolean {
+    return this.inFlight.get(flight.key)?.ticket === flight.ticket;
+  }
+
+  private release(flight: SingleFlight<K, T>): void {
+    if (!this.isCurrent(flight)) return;
+    this.inFlight.delete(flight.key);
+    this.running.delete(flight.key);
   }
 
   /** Antwort da: Schlüssel frei und einen inzwischen aufgelaufenen jüngeren Stand gleich hinterherschicken. */
   succeeded(flight: SingleFlight<K, T>): void {
-    this.inFlight.delete(flight.key);
+    this.release(flight);
     if (this.pending.has(flight.key)) this.flush();
   }
 
@@ -76,6 +122,6 @@ export class KeyedSingleFlightQueue<K, T> {
       const next = requeue(this.pending.get(flight.key));
       if (next !== undefined) this.pending.set(flight.key, next);
     }
-    this.inFlight.delete(flight.key);
+    this.release(flight);
   }
 }

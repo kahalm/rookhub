@@ -1,3 +1,4 @@
+import { of } from 'rxjs';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
@@ -77,7 +78,7 @@ describe('LeaguePageComponent', () => {
         { provide: LineupsApiService, useValue: lineupsApi },
         { provide: Router, useValue: router },
         { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap(query) } } },
-        { provide: AuthService, useValue: { has: (p: string) => perms.has(p), currentUser: { username: 'patrik' } } },
+        { provide: AuthService, useValue: { has: (p: string) => perms.has(p), currentUser: { username: 'patrik' }, currentUser$: of({ username: 'patrik' }) } },
         provideTestClub(TEST_CLUB),
       ],
     });
@@ -111,6 +112,12 @@ describe('LeaguePageComponent', () => {
     expect(fixture.componentInstance.team()).toBe('SK Weiler 1');
     expect(el.textContent).toContain('Ligamanager des Bayerischen Schachbunds');
     expect(el.textContent).toContain('Schachkreis');
+  });
+
+  it('Fußnote: Tausenderpunkt wie überall sonst (d14)', async () => {
+    const el = create();
+    await settle();
+    expect(el.querySelector('.foot-note')!.textContent).toContain('rund 50.000 Einsätzen');
   });
 
   it('ein oberösterreichischer Verein: Vorauswahl ohne Vereinsform („Hartkirchen 4"), Quelle + Tiroler Modell genannt (1.072.0)', async () => {

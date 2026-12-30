@@ -52,6 +52,12 @@ public class ExternalBoardsTests : IDisposable
 
     private ExternalRoundRegistry Registry(int max = 10) => new(_src, _cache, NullLogger<ExternalRoundRegistry>.Instance, max);
 
+    private static async Task UntilAsync(Func<bool> ok, string what)
+    {
+        for (var i = 0; i < 1500 && !ok(); i++) await Task.Delay(20);
+        Assert.True(ok(), what);
+    }
+
     private sealed class FakeData : ILiveTournamentData
     {
         public Task<CrTournament?> GetTournamentAsync(string id, CancellationToken ct) =>
@@ -170,7 +176,7 @@ public class ExternalBoardsTests : IDisposable
         var reg = Registry();
         var run = Controller(ctx).Stream(Linked, 1, false, hub, new SseConnectionLimiter(), new FakeData(), reg,
             $"{WmRound}.{WmGame},Unknown1.Game0001");
-        for (var i = 0; i < 250 && !(body.Text.Contains("event: snapshot") && body.Text.Contains("event: ext-snapshot")); i++) await Task.Delay(20);
+        await UntilAsync(() => body.Text.Contains("event: snapshot") && body.Text.Contains("event: ext-snapshot") && body.Text.Contains("event: ext-error"), "alle Ereignisse");
         Assert.Equal(1, reg.WatchedRounds);
         abort.Cancel();
         await run;
@@ -197,12 +203,158 @@ public class ExternalBoardsTests : IDisposable
         await using var hub = new BroadcastLiveHub(_src, null, NullLogger<BroadcastLiveHub>.Instance);
         var reg = Registry(max: 0);
         var run = Controller(ctx).Stream(Linked, 1, false, hub, new SseConnectionLimiter(), new FakeData(), reg, $"{WmRound}.{WmGame}");
-        for (var i = 0; i < 250 && !body.Text.Contains("event: snapshot"); i++) await Task.Delay(20);
+        await UntilAsync(() => body.Text.Contains("event: snapshot") && body.Text.Contains("event: ext-error"), "eigene Runde und Hinweis");
         abort.Cancel();
         await run;
         Assert.Contains("\"code\":\"live_ext_limit\"", body.Text);
         Assert.DoesNotContain("ext-snapshot", body.Text);
         Assert.DoesNotContain(WmRound, _src.StreamedRounds);
+    }
+
+    private const string SlowRound = "Slow0001";
+
+    /// <summary>Beide Ströme mit fremden Brettern: der eigenständige und der einer eigenen Runde.</summary>
+    private Task OpenWithExtraAsync(bool ownRound, HttpContext ctx, BroadcastLiveHub hub, SseConnectionLimiter limiter, ExternalRoundRegistry reg)
+    {
+        var extra = $"{WmRound}.{WmGame},{SlowRound}.Game0001";
+        return ownRound
+            ? Controller(ctx).Stream(Linked, 1, false, hub, limiter, new FakeData(), reg, extra)
+            : Controller(ctx).ExternalBoardsStream(extra, false, hub, limiter, reg);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Stream_AbortedWhileResolvingSecondRound_ReleasesSeatsAndSubscriptions(bool ownRound)
+    {
+        using var abort = new CancellationTokenSource();
+        var ctx = new DefaultHttpContext { RequestAborted = abort.Token };
+        ctx.Response.Body = new RecordingStream();
+        await using var hub = new BroadcastLiveHub(_src, null, NullLogger<BroadcastLiveHub>.Instance);
+        var reg = Registry();
+        var limiter = new SseConnectionLimiter();
+        var waiting = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _src.BeforeTourOfRound = async (round, ct) =>
+        {
+            if (round != SlowRound) return;
+            waiting.TrySetResult();
+            await Task.Delay(Timeout.Infinite, ct);
+        };
+
+        var run = OpenWithExtraAsync(ownRound, ctx, hub, limiter, reg);
+        await waiting.Task.WaitAsync(TimeSpan.FromSeconds(30));
+        await UntilAsync(() => reg.WatchedRounds == 1 && hub.Viewers(WmRound) == 1, "die erste Runde ist schon belegt");
+        abort.Cancel();
+        await run;                                                     // Zuschauer weg ist kein Fehler
+
+        Assert.Equal(0, reg.WatchedRounds);
+        Assert.Equal(0, hub.Viewers(WmRound));
+        Assert.Equal(0, limiter.Count(RateLimitPartitions.ClientIp(ctx)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Stream_OneRoundFails_OthersKeepStreaming_AndEverythingIsReleasedAtTheEnd(bool ownRound)
+    {
+        var body = new RecordingStream();
+        using var abort = new CancellationTokenSource();
+        var ctx = new DefaultHttpContext { RequestAborted = abort.Token };
+        ctx.Response.Body = body;
+        await using var hub = new BroadcastLiveHub(_src, null, NullLogger<BroadcastLiveHub>.Instance);
+        var reg = Registry();
+        var limiter = new SseConnectionLimiter();
+        _src.BeforeTourOfRound = (round, _) => round == SlowRound ? throw new InvalidOperationException("boom") : Task.CompletedTask;
+
+        var run = OpenWithExtraAsync(ownRound, ctx, hub, limiter, reg);
+        await UntilAsync(() => body.Text.Contains("event: ext-snapshot") && body.Text.Contains("event: ext-error"), "die andere Runde läuft");
+        if (ownRound) await UntilAsync(() => body.Text.Contains("event: snapshot"), "die eigene Runde läuft");
+        Assert.Contains($"{{\"round\":\"{SlowRound}\",\"code\":\"live_lichess_busy\"}}", body.Text);
+        abort.Cancel();
+        await run;
+
+        Assert.Equal(0, reg.WatchedRounds);
+        Assert.Equal(0, hub.Viewers(WmRound));
+        Assert.Equal(0, limiter.Count(RateLimitPartitions.ClientIp(ctx)));
+    }
+
+    [Fact]
+    public async Task Stream_ExternalSourceNeverAnswers_OwnRoundAndOtherRoundsStillArrive()
+    {
+        var body = new RecordingStream();
+        using var abort = new CancellationTokenSource();
+        var ctx = new DefaultHttpContext { RequestAborted = abort.Token };
+        ctx.Response.Body = body;
+        await using var hub = new BroadcastLiveHub(_src, null, NullLogger<BroadcastLiveHub>.Instance);
+        _src.BeforeTourOfRound = (round, ct) => round == SlowRound ? Task.Delay(Timeout.Infinite, ct) : Task.CompletedTask;
+
+        // Die hängende Runde steht vorn.
+        var run = Controller(ctx).Stream(Linked, 1, false, hub, new SseConnectionLimiter(), new FakeData(), Registry(),
+            $"{SlowRound}.Game0001,{WmRound}.{WmGame}");
+        await UntilAsync(() => body.Text.Contains("event: snapshot") && body.Text.Contains("event: ext-snapshot"), "eigene und zweite Runde");
+        abort.Cancel();
+        await run;
+    }
+
+    [Fact]
+    public async Task Stream_SourceBusy_ReportsOnce_AndCatchesUpInTheSameStream()
+    {
+        var body = new RecordingStream();
+        using var abort = new CancellationTokenSource();
+        var ctx = new DefaultHttpContext { RequestAborted = abort.Token };
+        ctx.Response.Body = body;
+        await using var hub = new BroadcastLiveHub(_src, null, NullLogger<BroadcastLiveHub>.Instance);
+        var reg = new ExternalRoundRegistry(_src, _cache, NullLogger<ExternalRoundRegistry>.Instance)
+        {
+            RetryDelays = [TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(10)],
+        };
+        _src.BeforeTourOfRound = (_, _) => _src.TourOfRoundCalls < 3 ? throw new LichessRateLimitedException() : Task.CompletedTask;
+
+        var run = Controller(ctx).ExternalBoardsStream($"{WmRound}.{WmGame}", false, hub, new SseConnectionLimiter(), reg);
+        await UntilAsync(() => body.Text.Contains("event: ext-snapshot"), "nachgeholt");
+        abort.Cancel();
+        await run;
+        Assert.Equal(2, body.Text.Split("live_lichess_busy").Length);   // genau einmal gemeldet
+        Assert.Equal(3, _src.TourOfRoundCalls);
+    }
+
+    [Fact]
+    public async Task Feed_SourceStaysBusy_GivesUpAfterTheLastRetry()
+    {
+        await using var hub = new BroadcastLiveHub(_src, null, NullLogger<BroadcastLiveHub>.Instance);
+        var reg = new ExternalRoundRegistry(_src, _cache, NullLogger<ExternalRoundRegistry>.Instance)
+        {
+            ResolveTimeout = TimeSpan.FromMilliseconds(50), RetryDelays = [TimeSpan.FromMilliseconds(5), TimeSpan.FromMilliseconds(5)],
+        };
+        _src.BeforeTourOfRound = (_, ct) => Task.Delay(Timeout.Infinite, ct);   // antwortet nie: die Zeitgrenze greift
+        var items = System.Threading.Channels.Channel.CreateUnbounded<LiveStreamItem>();
+
+        await new ExternalBoardsFeed(ExternalRoundRegistry.ParseRefs($"{WmRound}.{WmGame}"), null, false, hub, reg)
+            .RunAsync(items.Writer, default).WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(3, _src.TourOfRoundCalls);
+        Assert.True(items.Reader.TryRead(out var only));
+        Assert.Equal((WmRound, "live_lichess_busy"), only.Failed);
+        Assert.False(items.Reader.TryRead(out _));
+        Assert.Equal(0, reg.WatchedRounds);
+        Assert.True(new ExternalRoundRegistry(_src, _cache, NullLogger<ExternalRoundRegistry>.Instance).RetryDelays.Aggregate(TimeSpan.Zero, (a, b) => a + b)
+            > HttpLichessLiveSource.RateLimitPause);                    // die Wiederholungen reichen über die Pause nach einem 429 hinaus
+    }
+
+    [Fact]
+    public async Task TryResolve_ManyCallersSameRound_ShareOneFetch_AndOneLeavingDoesNotStopIt()
+    {
+        var reg = Registry();
+        var go = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _src.BeforeTourOfRound = (_, ct) => go.Task.WaitAsync(ct);
+        using var leaves = new CancellationTokenSource();
+        var gone = reg.TryResolveAsync(WmRound, leaves.Token);
+        var stay = Enumerable.Range(0, 5).Select(_ => reg.TryResolveAsync(WmRound, default)).ToList();
+        leaves.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => gone);
+        go.SetResult();
+        foreach (var t in stay) Assert.Equal("Game 3", (await t).Info!.RoundName);
+        Assert.Equal(1, _src.TourOfRoundCalls);
     }
 
     // ── Auswahl-Endpunkt ────────────────────────────────────────────────────────────────────────────────────────────

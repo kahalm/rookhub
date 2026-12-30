@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -48,6 +49,8 @@ public sealed partial class RoomNotes
     public const int MaxShapeSets = 3000;
     /// <summary>So viele Farben hat die Palette des Browsers; Teilnehmer bekommen sie der Reihe nach.</summary>
     public const int Palette = 8;
+    /// <summary>So viele Beteiligte (Farbe und Token) speichert ein Raum höchstens — nur Leute mit Bearbeitungsrecht, Zuschauer
+    /// stehen nur im Speicher (<see cref="AnalysisRoomHub"/>). Ist die Liste voll, macht <see cref="FreeSeat"/> Platz.</summary>
     public const int MaxColors = 500;
     /// <summary>Erlaubte Zug-Symbole (wie Kalkulations-Modus und Analysebrett).</summary>
     public static readonly IReadOnlySet<string> Glyphs = new HashSet<string>(StringComparer.Ordinal) { "!", "?", "!!", "??", "!?", "?!" };
@@ -55,6 +58,7 @@ public sealed partial class RoomNotes
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
         DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,   // nur Ablage: Umlaute bleiben zwei Bytes statt sechs
     };
 
     public List<RoomComment> Comments { get; set; } = [];
@@ -84,18 +88,50 @@ public sealed partial class RoomNotes
 
     public string Serialize() => JsonSerializer.Serialize(this, Json);
 
-    /// <summary>Feste Farbe eines Teilnehmers (Index in die Palette); neue bekommen die nächste. <c>Changed</c> = neu vergeben.</summary>
-    public (int Color, bool Changed) ColorOf(string pid)
+    /// <summary>Bytes, die Farben und Hashes der Teilnehmer in der Ablage belegen (<c>"kennung":3,</c> bzw.
+    /// <c>"kennung":"hash",</c>) — sie zählen gegen <see cref="AnalysisRoomLimits.ParticipantReserveBytes"/>, nicht gegen den
+    /// Platz für Züge und Kommentare.</summary>
+    [JsonIgnore]
+    public int ParticipantBytes => Colors.Sum(c => c.Key.Length + 4 + (c.Value < 10 ? 1 : c.Value < 100 ? 2 : 3)) + Secrets.Sum(s => s.Key.Length + s.Value.Length + 6);
+
+    /// <summary>Feste Farbe eines Teilnehmers (Index in die Palette); neue bekommen <paramref name="shown"/> (die Farbe, unter der
+    /// sie im Raum schon zu sehen sind), sonst die nächste. <c>Changed</c> = neu vergeben.</summary>
+    public (int Color, bool Changed) ColorOf(string pid, int? shown = null)
     {
         if (Colors.TryGetValue(pid, out var c)) return (c, false);
-        if (Colors.Count >= MaxColors) return (Math.Abs(StringComparer.Ordinal.GetHashCode(pid)) % Palette, false);
-        // Die erste Farbe, die gerade am seltensten vergeben ist (bei acht Leuten jede einmal, danach von vorn).
-        var used = new int[Palette];
-        foreach (var v in Colors.Values) if (v >= 0 && v < Palette) used[v]++;
-        var color = 0;
-        for (var i = 1; i < Palette; i++) if (used[i] < used[color]) color = i;
+        var color = shown ?? NextColor([]);
+        if (Colors.Count >= MaxColors) return (color, false);
         Colors[pid] = color;
         return (color, true);
+    }
+
+    /// <summary>Die erste Farbe, die gerade am seltensten vergeben ist (bei acht Leuten jede einmal, danach von vorn);
+    /// <paramref name="others"/> = Farben der Zuschauer, die nur im Speicher stehen.</summary>
+    public int NextColor(IEnumerable<int> others)
+    {
+        var used = new int[Palette];
+        foreach (var v in Colors.Values.Concat(others)) if (v >= 0 && v < Palette) used[v]++;
+        var color = 0;
+        for (var i = 1; i < Palette; i++) if (used[i] < used[color]) color = i;
+        return color;
+    }
+
+    /// <summary>
+    /// Platz für einen weiteren Beteiligten: ist die Liste voll, gehen Kennungen ohne Beitrag (kein Kommentar, keine Formen), die
+    /// <paramref name="keep"/> nicht hält (Leiter, gerade anwesend). <c>false</c> = alle haben beigetragen.
+    /// </summary>
+    public bool FreeSeat(Func<string, bool> keep)
+    {
+        if (Secrets.Count < MaxColors && Colors.Count < MaxColors) return true;
+        var contributed = Comments.Select(c => c.By).Concat(Shapes.Select(s => s.By)).ToHashSet(StringComparer.Ordinal);
+        foreach (var pid in Secrets.Keys.Union(Colors.Keys, StringComparer.Ordinal).ToList())
+        {
+            if (Secrets.Count < MaxColors && Colors.Count < MaxColors) break;
+            if (contributed.Contains(pid) || keep(pid)) continue;
+            Secrets.Remove(pid);
+            Colors.Remove(pid);
+        }
+        return Secrets.Count < MaxColors && Colors.Count < MaxColors;
     }
 
     public enum ClaimResult { Ok, Claimed, Mismatch, Missing, Full }
@@ -141,9 +177,10 @@ public sealed partial class RoomNotes
             var d = string.IsNullOrEmpty(s.D) || s.D == s.O ? null : s.D;
             if (d is not null && !IsSquare(d)) return null;
             if (list.Any(x => x.O == s.O && x.D == d)) continue;
+            if (list.Count >= MaxShapesPerSet) return null;   // gleich aufhören: der Vergleich oben läuft über die ganze Liste
             list.Add(new RoomShapeDto { O = s.O, D = d });
         }
-        return list.Count > MaxShapesPerSet ? null : list;
+        return list;
     }
 
     private static bool IsSquare(string? s) => s is not null && SquareRegex().IsMatch(s);

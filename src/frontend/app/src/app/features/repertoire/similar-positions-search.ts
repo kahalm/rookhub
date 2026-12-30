@@ -24,6 +24,8 @@ export interface SimilarSearchDeps {
   fen: () => string;
   /** Eine Einstellung hat sich geändert → die Sicht neu laden (wenn sie offen ist). */
   reload: () => void;
+  /** Oberflächensprache — für die Figurenbuchstaben im Zug-Feld (de/hr „Sd5", hu „Hd5"); fehlt sie, gilt Englisch. */
+  lang?: () => string | null;
 }
 
 /**
@@ -167,7 +169,7 @@ export class SimilarPositionsSearch {
   /** Reine Auswertung ohne Nebenwirkung auf die Suche. */
   private applyMoveText(text: string): void {
     this.moveText = text;
-    const parsed = parseMoveInput(this.deps.fen(), text);
+    const parsed = parseMoveInput(this.deps.fen(), text, this.deps.lang?.());
     this.move = parsed.move;
     this.moveSan = parsed.san;
     this.moveInvalid = parsed.invalid;

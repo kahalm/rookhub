@@ -83,12 +83,7 @@ internal sealed class ChessableBrowserImport
         // Parsers trägt kein [Site]-Tag → ChessableCourseId wird beim Neuanlegen unten explizit gesetzt).
         if (target == "repertoire")
         {
-            var fileName = ChessableImportTargets.RepertoireFileName(bid);
-            var existing = await _db.Repertoires
-                .Where(r => r.UserId == userId && (r.ChessableCourseId == bid || r.Files.Any(f => f.FileName == fileName)))
-                .Select(r => (int?)r.Id)
-                .FirstOrDefaultAsync(ct);
-            if (existing is int repId) import.TargetRepertoireId = repId;
+            import.TargetRepertoireId = await FindRepertoireAsync(userId, bid, ct);
         }
 
         _db.ChessableImports.Add(import);
@@ -105,7 +100,13 @@ internal sealed class ChessableBrowserImport
         {
             if (target == "book")
                 await _writer.ImportAsBookAsync(import, pgn, name, ct);
-            else if (import.TargetRepertoireId is not null)
+            // Noch keins da: unter demselben Schloss wie der Live-Append anlegen, dort zuerst NOCHMAL suchen. Ohne Schloss
+            // fanden zwei gleichzeitige erste Importe (Doppelklick, Netz-Retry, Live-Append daneben) beide nichts und legten
+            // zwei Repertoires desselben Kurses an. Liefert false, wenn inzwischen eins entstanden ist → unten anhängen.
+            else if (import.TargetRepertoireId is null && await TryCreateRepertoireAsync(import, pgn, name, ct))
+            {
+            }
+            else
             {
                 // Vorhandenes Repertoire: ANHÄNGEN, nie ersetzen. Der Browser liefert oft nur einen Teil des Kurses
                 // („Mitschnitt importieren" = die gerade durchgeklickten Kapitel), und das Ersetzen löschte alle übrigen
@@ -117,20 +118,7 @@ internal sealed class ChessableBrowserImport
                 import.Imported = added;
                 import.Skipped = Math.Max(0, lineCount - added);
                 import.Invalid = 0;
-            }
-            else
-                await _writer.ImportAsRepertoireAsync(import, pgn, name, ct);
-
-            // Kurs-Zuordnung (bid) explizit setzen, falls neu angelegt und noch leer (das Parser-PGN trägt
-            // kein [Site]-Tag) → macht künftige Browser-Importe desselben Kurses idempotent (in-place).
-            if (target == "repertoire" && import.ResultId is int newRepId)
-            {
-                var rep = await _db.Repertoires.FirstOrDefaultAsync(r => r.Id == newRepId, ct);
-                if (rep is not null && string.IsNullOrEmpty(rep.ChessableCourseId))
-                {
-                    rep.ChessableCourseId = bid;
-                    await _db.SaveChangesAsync(ct);
-                }
+                if (repId is int appendedTo) await AssignCourseAsync(appendedTo, bid, ct);
             }
 
             import.Status = ChessableImportStatus.Completed;
@@ -153,6 +141,45 @@ internal sealed class ChessableBrowserImport
             throw;
         }
         return import;
+    }
+
+    /// <summary>Das vorhandene Repertoire dieses Kurses — über die Kurs-Zuordnung ODER den stabilen Dateinamen.</summary>
+    private Task<int?> FindRepertoireAsync(int userId, string bid, CancellationToken ct)
+    {
+        var fileName = ChessableImportTargets.RepertoireFileName(bid);
+        return _db.Repertoires
+            .Where(r => r.UserId == userId && (r.ChessableCourseId == bid || r.Files.Any(f => f.FileName == fileName)))
+            .Select(r => (int?)r.Id)
+            .FirstOrDefaultAsync(ct);
+    }
+
+    /// <summary>
+    /// Legt das Repertoire des Kurses an — samt Datei und Kurs-Zuordnung unter dem Schloss je (User, bid) des Live-Append.
+    /// <c>false</c>: ein anderer war schneller, <see cref="ChessableImport.TargetRepertoireId"/> zeigt dann auf dessen
+    /// Repertoire. FALLE: das Schloss ist nicht wiedereintrittsfähig — hier drin nie <see cref="ChessableLiveAppend.AppendAsync"/>
+    /// aufrufen, das wartete für immer auf sich selbst; angehängt wird erst, wenn das Schloss wieder frei ist.
+    /// </summary>
+    private Task<bool> TryCreateRepertoireAsync(ChessableImport import, string pgn, string name, CancellationToken ct)
+        => ChessableLiveAppend.WithAppendLockAsync($"{import.UserId}:{import.Bid}", async () =>
+        {
+            if (await FindRepertoireAsync(import.UserId, import.Bid, ct) is int existing)
+            {
+                import.TargetRepertoireId = existing;
+                return false;
+            }
+            await _writer.ImportAsRepertoireAsync(import, pgn, name, ct);
+            if (import.ResultId is int created) await AssignCourseAsync(created, import.Bid, ct);
+            return true;
+        }, ct);
+
+    /// <summary>Kurs-Zuordnung (bid) explizit setzen, falls noch leer (das Parser-PGN trägt kein [Site]-Tag) → macht
+    /// künftige Browser-Importe desselben Kurses idempotent (in-place).</summary>
+    private async Task AssignCourseAsync(int repertoireId, string bid, CancellationToken ct)
+    {
+        var rep = await _db.Repertoires.FirstOrDefaultAsync(r => r.Id == repertoireId, ct);
+        if (rep is null || !string.IsNullOrEmpty(rep.ChessableCourseId)) return;
+        rep.ChessableCourseId = bid;
+        await _db.SaveChangesAsync(ct);
     }
 
     // ===== Laufender Browser-Import (Kapitel für Kapitel) =====

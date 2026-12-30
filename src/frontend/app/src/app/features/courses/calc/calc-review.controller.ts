@@ -1,8 +1,9 @@
-import { Observable } from 'rxjs';
+import { Observable, Subscription, finalize } from 'rxjs';
+import { KeepaliveBudget, jsonBytes } from './calc-leave';
 import {
-  CalcReview, CalcReviewPatch, applyReviewPatch, emptyReview, isNoopPatch, mergeReviewPatch, normalizeGrade,
+  CalcReview, CalcReviewPatch, applyReviewPatch, emptyReview, isNoopPatch, mergeReviewPatch, normalizeGrade, toReviewBody,
 } from './calc-review.util';
-import { CalcPosition, CalcPositionListItem, CalcReviewSaved } from './calculation.service';
+import { CalcPosition, CalcPositionListItem, CalcReviewSaved, CalcSendOptions } from './calculation.service';
 import { KeyedSingleFlightQueue, SingleFlight } from './keyed-single-flight-queue';
 
 export interface CalcReviewControllerOptions {
@@ -11,13 +12,15 @@ export interface CalcReviewControllerOptions {
   /** Die angezeigte Stellung (BookPuzzleId) oder null. */
   currentId: () => number | null;
   /** Speichern (Server oder Gerätespeicher). */
-  send: (bookPuzzleId: number, patch: CalcReviewPatch) => Observable<CalcReviewSaved>;
+  send: (bookPuzzleId: number, patch: CalcReviewPatch, options?: CalcSendOptions) => Observable<CalcReviewSaved>;
   /** Summen sind überholt (eigene Änderung oder Server-Antwort) — die Ansicht rechnet selbst. */
   onChanged: () => void;
   /** Eine Speicherung kam an. */
   onSaved: () => void;
   /** Eine Speicherung ist gescheitert (sie wartet wieder in der Warteschlange). */
   onSaveFailed: () => void;
+  /** Vorrat für Anfragen, die das Entladen überleben (geteilt mit dem Baum-Speichern); fehlt er, sendet {@link CalcReviewController.leave} normal. */
+  budget?: KeepaliveBudget;
 }
 
 /**
@@ -82,16 +85,50 @@ export class CalcReviewController {
     this.outbox.flush();
   }
 
+  /** Im Tab gilt ein anderes Konto: nichts mehr senden. */
+  stop(): void { this.outbox.stop(); }
+
+  /** Wartet zu dieser Stellung noch etwas, das nicht unterwegs ist (z. B. nach einem Fehlschlag)? */
+  hasWaiting(bookPuzzleId: number): boolean { return this.outbox.has(bookPuzzleId); }
+
+  /**
+   * Seite wird verlassen: alles Offene so senden, dass es das Entladen überlebt. `collect` schöpft vorher Letztes ab (die
+   * laufende Uhr). Ein noch unbeantworteter Patch geht im neuen auf und behält SEINE Zeit-Marke — kam er doch an,
+   * rechnet der Server nur die Differenz an.
+   */
+  leave(collect: () => void): void {
+    if (this.outbox.isStopped) return;
+    this.collecting = true;
+    try { collect(); } finally { this.collecting = false; }
+    for (const id of this.outbox.openKeys()) {
+      const flying = this.outbox.flying(id);
+      const waiting = this.outbox.get(id);
+      if (flying?.leaving && !waiting) continue;
+      const patch = flying ? mergeReviewPatch(flying.value, waiting ?? {}) : waiting!;
+      const release = isNoopPatch(patch) ? null : this.options.budget?.reserve(jsonBytes(toReviewBody(patch)));
+      if (!release) continue;
+      this.release = release;
+      this.outbox.overtake(id, patch);
+    }
+    this.flush();   // was nicht passte: normaler Weg, falls die Seite weiterlebt
+  }
+
+  private collecting = false;
+  /** Belegter Platz des gerade losgehenden Versands (von {@link leave} an {@link dispatch}). */
+  private release: (() => void) | null = null;
+
   private queue(bookPuzzleId: number, patch: CalcReviewPatch): void {
     const merged = mergeReviewPatch(this.outbox.get(bookPuzzleId) ?? {}, patch);
     if (isNoopPatch(merged)) this.outbox.delete(bookPuzzleId);
     else this.outbox.set(bookPuzzleId, merged);
-    this.flush();
+    if (!this.collecting) this.flush();
   }
 
-  private dispatch(flight: SingleFlight<number, CalcReviewPatch>): void {
+  private dispatch(flight: SingleFlight<number, CalcReviewPatch>): Subscription {
     const { key: bookPuzzleId, value: patch } = flight;
-    this.options.send(bookPuzzleId, patch).subscribe({
+    const release = this.release;
+    this.release = null;
+    return this.options.send(bookPuzzleId, patch, { leaving: flight.leaving }).pipe(finalize(() => release?.())).subscribe({
       next: res => {
         this.options.onSaved();
         this.applyServer(bookPuzzleId, res);

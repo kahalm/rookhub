@@ -12,7 +12,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
     <div class="wsp" data-testid="solve-point">
       <span class="wsp-text" aria-live="polite">
         {{ 'woodpecker.solvePoint.label' | translate }}
-        <strong>{{ move() ? (move() | san: 'text') : ('woodpecker.solvePoint.wholeLine' | translate) }}</strong>
+        <strong>{{ move() ? (move() | san: 'spokenText') : ('woodpecker.solvePoint.wholeLine' | translate) }}</strong>
         ({{ (own() ? 'woodpecker.solvePoint.own' : 'woodpecker.solvePoint.book') | translate }})
       </span>
       @if (candidate() !== null) {

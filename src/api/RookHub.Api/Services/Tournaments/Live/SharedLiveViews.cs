@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Tournaments;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Engines.AnalysisRooms;
 
 namespace RookHub.Api.Services.Tournaments.Live;
 
@@ -26,12 +27,20 @@ public sealed class SharedLiveViews
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     private readonly AppDbContext _db;
-    private readonly LiveViewChanges _changes;
+    /// <summary>Neue Ansichten ohne Konto je Anschluss und 24 h (wie die Analyseräume).</summary>
+    public const int GuestViewsPerAddressAndDay = AnalysisRoomLimits.GuestRoomsPerAddressAndDay;
+    /// <summary>Neue Ansichten je Konto und 24 h.</summary>
+    public const int ViewsPerAccountAndDay = AnalysisRoomLimits.RoomsPerAccountAndDay;
 
-    public SharedLiveViews(AppDbContext db, LiveViewChanges changes)
+    private readonly LiveViewChanges _changes;
+    private readonly AnalysisRoomGuard? _guard;
+
+    /// <param name="guard">Tageszähler im Speicher, gemeinsam mit den Analyseräumen (eigene Schlüssel); ohne ihn keine Tagesgrenze.</param>
+    public SharedLiveViews(AppDbContext db, LiveViewChanges changes, AnalysisRoomGuard? guard = null)
     {
         _db = db;
         _changes = changes;
+        _guard = guard;
     }
 
     /// <summary>Uhr (Tests setzen eine feste).</summary>
@@ -77,11 +86,15 @@ public sealed class SharedLiveViews
         return CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(Hash(key)), Encoding.ASCII.GetBytes(row.EditKeyHash));
     }
 
-    /// <summary>Neue Ansicht; liefert die Zeile und den Schlüssel im Klartext (nur dieses eine Mal).</summary>
-    public async Task<(SharedLiveView Row, string EditKey)> CreateAsync(string tournamentId, LiveViewState? view, int? userId, CancellationToken ct)
+    /// <summary>Neue Ansicht; liefert die Zeile und den Schlüssel im Klartext (nur dieses eine Mal). <c>Row</c> leer = Tagesgrenze
+    /// erreicht (je Konto, ohne Konto je Anschluss <paramref name="address"/>, <see cref="IpBucket"/>).</summary>
+    public async Task<(SharedLiveView? Row, string EditKey)> CreateAsync(string tournamentId, LiveViewState? view, int? userId,
+        CancellationToken ct, string? address = null)
     {
         var key = RandomNumberGenerator.GetString(Alphabet, EditKeyLength);
         var now = Clock();
+        if (_guard?.TryTake(userId is { } account ? $"view:u:{account}" : $"view:ip:{address ?? "?"}",
+                userId is null ? GuestViewsPerAddressAndDay : ViewsPerAccountAndDay, now) == false) return (null, "");
         for (var attempt = 0; ; attempt++)
         {
             var token = RandomNumberGenerator.GetString(Alphabet, TokenLength);
@@ -135,12 +148,15 @@ public sealed class SharedLiveViews
     }
 
     /// <summary>Aufbewahrungsfrist (Aufräumlauf): ohne Aufruf seit <c>Retention:LiveViewDays</c> weg, dazu ein Gesamtdeckel
-    /// <c>Retention:LiveViewCap</c> (älteste zuerst) gegen ein Vollschreiben über den offenen Anlege-Weg.</summary>
+    /// <c>Retention:LiveViewCap</c> für alle zusammen — zuerst gehen Ansichten ohne Konto, die am längsten nicht gesehenen voran.</summary>
     public static async Task<int> PruneAsync(AppDbContext db, DateTime now, RetentionOptions options, int chunkSize = RetentionDelete.ChunkSize,
         CancellationToken ct = default)
     {
         var cutoff = now.AddDays(-options.LiveViewDays);
         var removed = await RetentionDelete.AllAsync(db, db.SharedLiveViews.Where(v => v.LastViewedAt < cutoff), chunkSize, ct);
+        var withAccount = await db.SharedLiveViews.CountAsync(v => v.OwnerUserId != null, ct);
+        removed += await RetentionDelete.OverCapAsync(db, db.SharedLiveViews.Where(v => v.OwnerUserId == null), v => v.LastViewedAt,
+            Math.Max(0, options.LiveViewCap - withAccount), chunkSize, ct);
         removed += await RetentionDelete.OverCapAsync(db, db.SharedLiveViews, v => v.LastViewedAt, options.LiveViewCap, chunkSize, ct);
         return removed;
     }

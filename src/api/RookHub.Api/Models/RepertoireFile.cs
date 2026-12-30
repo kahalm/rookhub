@@ -42,6 +42,10 @@ public class RepertoireFile
     /// </summary>
     public bool HasChessableOid { get; set; }
 
+    /// <summary>Die Datei mit den eigenen Zügen des Nutzers. Kein Kursweg ersetzt, ergänzt, bereinigt oder löscht sie, und
+    /// sie allein lässt ein Repertoire nicht als veraltet gelten.</summary>
+    public bool IsOwnLines { get; set; }
+
     public long FileSize { get; set; }
 
     /// <summary>

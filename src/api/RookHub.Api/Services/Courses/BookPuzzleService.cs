@@ -27,11 +27,14 @@ public class BookPuzzleService
     private readonly ChallengeService? _challenges;
     /// <summary>Startmarken des Tagespuzzles (A2-014); <c>null</c> (Tests ohne Marke) = Zeit wie vom Client.</summary>
     private readonly DailyStartTokens? _startTokens;
+    /// <summary>Teilen-Links einzelner Aufgaben; <c>null</c> (Tests) = kein Token gilt.</summary>
+    private readonly BookPuzzleShareLinks? _shareLinks;
 
     public BookPuzzleService(AppDbContext db, ILogger<BookPuzzleService> logger, IWebhookTaskQueue bgQueue,
         AnonymousSolveNotifyThrottle? anonNotifyThrottle = null, ChallengeService? challenges = null,
-        DailyStartTokens? startTokens = null)
+        DailyStartTokens? startTokens = null, BookPuzzleShareLinks? shareLinks = null)
     {
+        _shareLinks = shareLinks;
         _startTokens = startTokens;
         _db = db;
         _logger = logger;
@@ -43,24 +46,56 @@ public class BookPuzzleService
     private static readonly Regex SessionIdPattern =
         new(ValidationConstants.SessionIdPattern, RegexOptions.Compiled);
 
-    /// <summary>Einzelnes Puzzle per Id — bewusst OHNE Buch-Gate (Teilen-Links, Tagespuzzle,
-    /// OG-Vorschau, Bot-Lookup; siehe <see cref="BookAccess"/>).
+    /// <summary>Einzelnes Puzzle per Id — für gewöhnliche Bücher bewusst OHNE Buch-Gate (Teilen-Links, Tagespuzzle,
+    /// OG-Vorschau, Bot-Lookup; siehe <see cref="BookAccess"/>). Aufgaben aus eigenen Partien brauchen Leserecht oder den Token
+    /// ihres Teilen-Links (<paramref name="share"/>); was ohne Leserecht mitkommt, regelt <see cref="OwnGamePuzzles"/>.
     /// <para>ABER: gehört das Puzzle zu einem Kalkulationsbuch, wird die LÖSUNG zurückgehalten
     /// (Moves/MoveComments/MoveShapes/AltMoves). Sonst wäre dies der fünfte, ungegatete Weg an
     /// der Kalkulations-Invariante vorbei: die anonyme Slug-/Public-Ansicht liefert je Stellung
     /// die BookPuzzle-Id, mit der man hier sonst die vollen Züge zöge (Review-Fund 2026-08-09).
     /// Anders als die Solver-Geschwister (die 404 werfen) bleibt der Endpunkt hier NUTZBAR —
-    /// OG-Vorschau/Teilen einer Stellung brauchen FEN + Metadaten, nur eben nicht die Lösung.</para></summary>
-    public async Task<BookPuzzleDto?> GetByIdAsync(int id)
+    /// OG-Vorschau/Teilen einer Stellung brauchen FEN + Metadaten, nur eben nicht die Lösung. Liegt die Aufgabe in einer
+    /// Woche, deren Termin noch kommt, gibt es sie nur für Besitzer, Admin und (ab der Vorschau) Tester
+    /// (<see cref="CalcVisibility"/>), sonst <c>null</c> → 404.</para></summary>
+    public async Task<BookPuzzleDto?> GetByIdAsync(int id, int? userId = null, bool isAdmin = false, string? share = null)
     {
         var puzzle = await PuzzleWithBook(_db, id).FirstOrDefaultAsync();
         if (puzzle == null) return null;
-        var dto = MapToDto(puzzle);
+        var view = await ViewAsync(puzzle, userId, isAdmin, share);
+        if (view == BookPuzzleView.None) return null;
+        var dto = OwnGamePuzzles.Apply(MapToDto(puzzle), view);
         if (puzzle.Book?.IsCalculation == true) WithholdSolution(dto);
         return dto;
     }
 
-    /// <summary>Lösung eines Kalkulations-Puzzles zurückhalten (Züge, Zugkommentare, Pfeile, Alternativen) — gilt
+    private async Task<BookPuzzleView> ViewAsync(BookPuzzle puzzle, int? userId, bool isAdmin, string? share)
+    {
+        // Kalkulations-Serie: eine Woche vor ihrem Termin gibt es auch einzeln nicht (dieselbe Regel wie die Kapitelliste).
+        if (puzzle.BookId is int bookId && puzzle.Book?.IsCalculation != false
+            && CalcVisibility.IsHidden(await CalcVisibility.HiddenChaptersAsync(_db, bookId, userId, isAdmin), puzzle.Chapter))
+            return BookPuzzleView.None;
+        return await OwnGamePuzzles.ViewAsync(_db, puzzle, userId, isAdmin, _shareLinks?.IsValid(puzzle.Id, share) == true);
+    }
+
+    /// <summary>Die Linie, wenn der Aufrufer sie einzeln sehen darf; sonst <see cref="KeyNotFoundException"/> (→ 404).</summary>
+    public async Task<BookPuzzle> RequireVisibleAsync(int id, int? userId, bool isAdmin, string? share = null)
+    {
+        var puzzle = await _db.BookPuzzles.FirstOrDefaultAsync(bp => bp.Id == id);
+        if (puzzle == null || await ViewAsync(puzzle, userId, isAdmin, share) == BookPuzzleView.None)
+            throw new KeyNotFoundException("Book puzzle not found.");
+        return puzzle;
+    }
+
+    /// <summary>Token für den Teilen-Link einer Aufgabe — nur mit Leserecht am Buch, sonst <see cref="KeyNotFoundException"/>.</summary>
+    public async Task<string> CreateShareTokenAsync(int id, int userId, bool isAdmin)
+    {
+        var puzzle = await _db.BookPuzzles.FirstOrDefaultAsync(bp => bp.Id == id);
+        if (puzzle == null || _shareLinks == null || !await OwnGamePuzzles.CanReadAsync(_db, puzzle, userId, isAdmin))
+            throw new KeyNotFoundException("Book puzzle not found.");
+        return _shareLinks.TokenFor(id);
+    }
+
+    /// <summary>Lösung eines Kalkulations-Puzzles zurückhalten (Züge, Zugkommentare, Pfeile, Alternativen, Quizfrage, Tipps, „Warum“) — gilt
     /// überall, wo ein Puzzle eines Kalkulationsbuchs ohne Kalk-Schutz ausgeliefert wird (auch Wochenpost, A2-017).</summary>
     internal static void WithholdSolution(BookPuzzleDto dto)
     {
@@ -69,7 +104,13 @@ public class BookPuzzleService
         dto.MoveShapes = null;
         dto.AltMoves = null;
         dto.Quiz = null;
+        dto.Hints = null;   // die letzte Stufe nennt den Lösungszug
+        dto.Why = null;     // nennt Motiv und beteiligte Figuren
     }
+
+    /// <summary>Die gespeicherten Tipps einer Linie, unabhängig davon, ob sie ausgeliefert werden (Admin „neu erzeugen“).</summary>
+    public async Task<Dictionary<string, List<string>>?> StoredHintsAsync(int id) =>
+        ParseHints(await _db.BookPuzzles.Where(bp => bp.Id == id).Select(bp => bp.HintsJson).FirstOrDefaultAsync());
 
     /// <summary>Ein Puzzle MIT Buch-Metadaten (für <see cref="MapToDto"/>) — ohne das Roh-PGN des Buchs
     /// (<see cref="BookSource"/>, Tabellensplitting). Eigene Methode, damit <c>BookSourceSplitSqlTests</c>
@@ -124,7 +165,7 @@ public class BookPuzzleService
     /// das Buch des Puzzles nicht lesen darf.</summary>
     private async Task EnsureBookReadableAsync(BookPuzzle puzzle, int? userId, bool isAdmin)
     {
-        if (!await BookAccess.CanReadPuzzleAsync(_db, puzzle, userId, isAdmin))
+        if (!await OwnGamePuzzles.CanReadAsync(_db, puzzle, userId, isAdmin))
             throw new KeyNotFoundException("Book puzzle not found.");
     }
 
@@ -155,10 +196,9 @@ public class BookPuzzleService
 
     /// <summary>Zeichnet einen Lösungsversuch des eingeloggten Users an einem Buch-Puzzle auf
     /// (für die Tagespuzzle-Visualisierung auf Discord).</summary>
-    public async Task RecordAttemptAsync(int id, int userId, RecordBookAttemptDto dto)
+    public async Task RecordAttemptAsync(int id, int userId, RecordBookAttemptDto dto, bool isAdmin = false, string? share = null)
     {
-        if (!await _db.BookPuzzles.AnyAsync(bp => bp.Id == id))
-            throw new KeyNotFoundException("Book puzzle not found.");
+        await RequireVisibleAsync(id, userId, isAdmin, share);
 
         // Zeit/Tipps/Spielweise/Startzeit: eine Normalisierung für alle Recorder (siehe AttemptRecording).
         var core = AttemptRecording.From(dto.Solved, dto.TimeSeconds, dto.HintsUsed, dto.Mode, _startTokens?.UtcNow);
@@ -251,9 +291,10 @@ public class BookPuzzleService
         {
             var previous = await _db.BookPuzzleAttempts.FirstOrDefaultAsync(
                 a => a.BookPuzzleId == id && a.AnonymousSessionId == dto.SessionId && a.Solved);
-            // Wieder Tagespuzzle: ein Solve aus einem früheren Termin darf den heutigen nicht verschlucken.
+            // Heute (wieder) Tagespuzzle: ein früherer Solve darf den heutigen nicht verschlucken. An jedem anderen Tag
+            // bleibt die alte Zeile stehen — sonst nähme ein späteres Nachspielen dem Tag seinen Löser weg.
             var term = previous == null ? null : await DailyPuzzleRotation.TermAsync(_db, id);
-            if (previous == null || previous.AttemptedAt < term?.Start)
+            if (previous == null || (term is { } t && t.Contains(DateTime.UtcNow) && !t.Contains(previous.AttemptedAt)))
             {
                 var core = AttemptRecording.From(true, dto.TimeSeconds, 0, dto.Mode);
                 // Je (Puzzle, Session) erlaubt der Unique-Index nur EINE Zeile → die alte wandert in den neuen Termin.
@@ -289,10 +330,10 @@ public class BookPuzzleService
     /// (<paramref name="identityKey"/>). Spätere Versuche desselben Besuchers werden ignoriert (Unique-Index;
     /// hier zusätzlich vorab geprüft, damit InMemory-Tests ohne DB-Constraint korrekt sind). Liefert die
     /// aktuellen Zähler zurück.</summary>
-    public async Task<SharedPuzzleCountsDto> RecordSharedAttemptAsync(int id, string identityKey, bool solved, int hintsUsed = 0)
+    public async Task<SharedPuzzleCountsDto> RecordSharedAttemptAsync(int id, string identityKey, bool solved, int hintsUsed = 0,
+        int? userId = null, bool isAdmin = false, string? share = null)
     {
-        if (!await _db.BookPuzzles.AnyAsync(bp => bp.Id == id))
-            throw new KeyNotFoundException("Book puzzle not found.");
+        await RequireVisibleAsync(id, userId, isAdmin, share);
 
         var exists = await _db.SharedPuzzleAttempts
             .AnyAsync(a => a.BookPuzzleId == id && a.IdentityKey == identityKey);
@@ -315,12 +356,18 @@ public class BookPuzzleService
                 _db.ChangeTracker.Clear();
             }
         }
-        return await GetSharedCountsAsync(id);
+        return await CountSharedAsync(id);
     }
 
     /// <summary>Aggregierte „Track solves"-Zähler (Erstversuch je Besucher) eines geteilten Puzzles,
     /// inkl. Aufschlüsselung der gelösten Erstversuche nach genutzter Tipp-Stufe (0–3).</summary>
-    public async Task<SharedPuzzleCountsDto> GetSharedCountsAsync(int id)
+    public async Task<SharedPuzzleCountsDto> GetSharedCountsAsync(int id, int? userId = null, bool isAdmin = false, string? share = null)
+    {
+        await RequireVisibleAsync(id, userId, isAdmin, share);
+        return await CountSharedAsync(id);
+    }
+
+    private async Task<SharedPuzzleCountsDto> CountSharedAsync(int id)
     {
         // Eine Aggregat-Query: solved/failed + gelöste je Tipp-Stufe (0–3). HintsUsed ist bereits 0–3 geklemmt.
         var byHint = await _db.SharedPuzzleAttempts
@@ -365,16 +412,23 @@ public class BookPuzzleService
         if (anonAttempts.Count == 0) return 0;
 
         var anonPuzzleIds = anonAttempts.Select(a => a.BookPuzzleId).Distinct().ToList();
-        var ownLatest = await _db.BookPuzzleAttempts
-            .Where(a => a.UserId == userId && anonPuzzleIds.Contains(a.BookPuzzleId))
-            .GroupBy(a => a.BookPuzzleId)
-            .Select(g => new { Id = g.Key, At = g.Max(a => a.AttemptedAt) })
-            .ToDictionaryAsync(x => x.Id, x => x.At);
-        var termStarts = await DailyPuzzleRotation.LatestTermStartsAsync(_db, ownLatest.Keys);
-        // Eigene Versuche nur aus der Zeit VOR dem jüngsten Tagespuzzle-Termin ersetzen den anonymen Solve in diesem
-        // Termin nicht — sonst verschwände der heutige Löser beim Anmelden wieder.
-        bool AlreadyOwn(BookPuzzleAttempt a) => ownLatest.TryGetValue(a.BookPuzzleId, out var own)
-            && !(termStarts.TryGetValue(a.BookPuzzleId, out var start) && a.AttemptedAt >= start && own < start);
+        var own = (await _db.BookPuzzleAttempts
+                .Where(a => a.UserId == userId && anonPuzzleIds.Contains(a.BookPuzzleId))
+                .Select(a => new { a.BookPuzzleId, a.AttemptedAt })
+                .ToListAsync())
+            .ToLookup(a => a.BookPuzzleId, a => DateOnly.FromDateTime(a.AttemptedAt));
+        var dailyDays = (await _db.DailyPuzzles.Where(d => anonPuzzleIds.Contains(d.BookPuzzleId))
+                .Select(d => new { d.BookPuzzleId, d.Date })
+                .ToListAsync())
+            .Select(d => (d.BookPuzzleId, d.Date)).ToHashSet();
+        // Ein anonymer Solve AM Tagespuzzle-Tag zählt nur für diesen Tag: eigene Versuche an anderen Tagen ersetzen ihn
+        // nicht — sonst verschwände der Löser des Tages beim Anmelden wieder.
+        bool AlreadyOwn(BookPuzzleAttempt a)
+        {
+            var day = DateOnly.FromDateTime(a.AttemptedAt);
+            return own.Contains(a.BookPuzzleId)
+                && (!dailyDays.Contains((a.BookPuzzleId, day)) || own[a.BookPuzzleId].Contains(day));
+        }
 
         int transferred = 0;
         int deleted = 0;
@@ -462,15 +516,15 @@ public class BookPuzzleService
     /// <summary>Lesbares Buch (<see cref="BookAccess.CanReadPuzzleAsync"/>) oder je zugeordnetes Tagespuzzle.</summary>
     private async Task<bool> IsReadableOrDailyAsync(BookPuzzle puzzle, int? userId, bool isAdmin) =>
         await _db.DailyPuzzles.AnyAsync(d => d.BookPuzzleId == puzzle.Id)
-        || await BookAccess.CanReadPuzzleAsync(_db, puzzle, userId, isAdmin);
+        || await OwnGamePuzzles.CanReadAsync(_db, puzzle, userId, isAdmin);
 
     /// <summary>
     /// Aggregierte Ergebnisse zu einem Buch-Puzzle (für die Tagespuzzle-Anzeige): wer hat gelöst
     /// (je User dedupliziert, mit Discord-Verknüpfung sofern vorhanden) + Versuchs-/Lösungszähler.
     /// <paramref name="since"/> (ISO-UTC) grenzt optional auf einen Zeitraum ein.
-    /// <para>War das Puzzle Tagespuzzle, zählt nur der jüngste Termin (ab 0 Uhr UTC, auch spätere Nachlöser) — sonst
-    /// stünden bei einer Wiederholung die Löser des früheren Termins bzw. aus dem Buch da. <paramref name="dailyDate"/>
-    /// wählt einen älteren Termin (bis zum nächsten desselben Puzzles); war das Puzzle an dem Tag nicht dran →
+    /// <para>War das Puzzle Tagespuzzle, zählen nur die Versuche an diesem UTC-Tag (jüngster Termin) — weder Löser aus dem
+    /// Buch noch Nachlöser an späteren Tagen; dieselbe Tagesgrenze wie in <see cref="DailyLeaderboardService"/>.
+    /// <paramref name="dailyDate"/> wählt einen älteren Termin; war das Puzzle an dem Tag nicht dran →
     /// <see cref="KeyNotFoundException"/>. Nie Tagespuzzle → alle Versuche.</para>
     /// <para>OHNE Zugriffsprüfung (der Webhook-Worker braucht jedes Puzzle) — der HTTP-Weg prüft vorher
     /// <see cref="CanReadResultsAsync"/>.</para>
@@ -482,10 +536,7 @@ public class BookPuzzleService
         if (term == null && dailyDate != null)
             throw new KeyNotFoundException("Book puzzle was not the daily puzzle on this date.");
         if (term is { } t)
-        {
-            q = q.Where(a => a.AttemptedAt >= t.Start);
-            if (t.End is { } end) q = q.Where(a => a.AttemptedAt < end);
-        }
+            q = q.Where(a => a.AttemptedAt >= t.Start && a.AttemptedAt < t.End);
         if (DateTime.TryParse(since, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var sinceUtc))
             q = q.Where(a => a.AttemptedAt >= sinceUtc);
 
@@ -663,13 +714,13 @@ public class BookPuzzleService
             .Include(d => d.BookPuzzle!).ThenInclude(bp => bp.Book)
             .FirstOrDefaultAsync();
         if (existing?.BookPuzzle != null)
-            return MapToDto(existing.BookPuzzle);
+            return await DailyDtoAsync(existing.BookPuzzle);
 
         if (date < today.AddDays(-1))
             throw new KeyNotFoundException("No daily puzzle was assigned for this date.");
 
-        // 2) Zufaelliges Puzzle aus dem forDaily-Pool — Wiederholung erst, wenn alle einmal dran waren.
-        var picked = await DailyPuzzleRotation.PickAsync(_db);
+        // 2) Zufaelliges Puzzle aus dem forDaily-Pool — Wiederholung erst nach langer Pause.
+        var picked = await DailyPuzzleRotation.PickAsync(_db, date);
 
         _db.DailyPuzzles.Add(new Models.DailyPuzzle
         {
@@ -692,12 +743,20 @@ public class BookPuzzleService
                 .Include(d => d.BookPuzzle!).ThenInclude(bp => bp.Book)
                 .FirstOrDefaultAsync();
             if (raced?.BookPuzzle != null)
-                return MapToDto(raced.BookPuzzle);
+                return await DailyDtoAsync(raced.BookPuzzle);
             throw;
         }
 
         _logger.LogInformation("DailyPuzzle assigned: Date={Date} BookPuzzleId={Id}", date, picked.Id);
         return MapToDto(picked);
+    }
+
+    /// <summary>Tagespuzzle für jedermann: steht sein Buch nicht (mehr) offen, ohne Herkunft (<see cref="OwnGamePuzzles.HideOrigin"/>).</summary>
+    private async Task<BookPuzzleDto> DailyDtoAsync(BookPuzzle puzzle)
+    {
+        var dto = MapToDto(puzzle);
+        if (!await OwnGamePuzzles.CanReadAsync(_db, puzzle, null, false)) OwnGamePuzzles.HideOrigin(dto);
+        return dto;
     }
 
     /// <summary>
@@ -726,9 +785,9 @@ public class BookPuzzleService
                 old.Retired = true;
         }
 
-        // Neues Puzzle nach derselben Rundenregel ziehen; das gerade ausgemusterte ist noch nicht gespeichert
+        // Neues Puzzle nach derselben Regel ziehen; das gerade ausgemusterte ist noch nicht gespeichert
         // und wird deshalb ausdrücklich ausgenommen.
-        var picked = await DailyPuzzleRotation.PickAsync(_db, retiredId);
+        var picked = await DailyPuzzleRotation.PickAsync(_db, date, retiredId);
 
         var now = DateTime.UtcNow;
         if (existing != null)
@@ -764,8 +823,8 @@ public class BookPuzzleService
         return MapToDto(picked);
     }
 
-    /// <summary>Puzzle-Id zu einer LineId (Lookup für den schach-bot).</summary>
-    public async Task<int> GetIdByLineIdAsync(string lineId)
+    /// <summary>Puzzle-Id zu einer LineId (Lookup für den schach-bot). Aufgaben aus eigenen Partien nur mit Leserecht am Buch.</summary>
+    public async Task<int> GetIdByLineIdAsync(string lineId, int? userId = null, bool isAdmin = false)
     {
         if (string.IsNullOrWhiteSpace(lineId))
             throw new InvalidOperationException("lineId is required.");
@@ -773,11 +832,9 @@ public class BookPuzzleService
         if (lineId.Length > 300)
             lineId = lineId[..300];
 
-        var puzzle = await _db.BookPuzzles
-            .Where(bp => bp.LineId == lineId)
-            .Select(bp => new { bp.Id })
-            .FirstOrDefaultAsync()
-            ?? throw new KeyNotFoundException("Book puzzle not found for given lineId.");
+        var puzzle = await _db.BookPuzzles.AsNoTracking().FirstOrDefaultAsync(bp => bp.LineId == lineId);
+        if (puzzle == null || (OwnGamePuzzles.Is(puzzle) && !await OwnGamePuzzles.CanReadAsync(_db, puzzle, userId, isAdmin)))
+            throw new KeyNotFoundException("Book puzzle not found for given lineId.");
         return puzzle.Id;
     }
 
@@ -941,6 +998,7 @@ public class BookPuzzleService
         Quiz = bp.Quiz,
         SourceGame = ParseSourceGame(bp.SourceGame),
         Why = PersonalTacticsWhy.Parse(bp.Why),
+        NeedsShareLink = OwnGamePuzzles.Is(bp),
     };
 
     /// <summary>Liest <see cref="BookPuzzle.SourceGame"/> (<c>kind:id:ply</c>); Defektes → <c>null</c>.</summary>

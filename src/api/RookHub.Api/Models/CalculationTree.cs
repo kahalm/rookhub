@@ -34,6 +34,15 @@ public class CalculationTree
     public string TreeJson { get; set; } = string.Empty;
 
     /// <summary>
+    /// Kennung des letzten Schreibvorgangs am BAUM (Speichern oder Verwerfen), vom Client vergeben, sonst vom Server.
+    /// <c>null</c> = es wurde noch nie ein Baum gespeichert. Daran erkennt ein Client, ob sein beim Verlassen der Seite
+    /// abgeschickter Stand ankam, auch wenn ihn ein anderes Gerät seither geändert oder gelöscht hat: der INHALT kann
+    /// dabei wieder derselbe sein wie vorher. Bewertung/Zeit fassen sie nicht an.
+    /// </summary>
+    [MaxLength(64)]
+    public string? TreeWriteId { get; set; }
+
+    /// <summary>
     /// Zug, auf den sich der Nutzer festgelegt hat, in SAN (z. B. „Nd5") — immer ein ERSTER Zug
     /// (Kind der Baumwurzel), höchstens einer je Stellung. <c>null</c> = keine Festlegung.
     /// <para>Bewusst eine eigene Spalte statt im opaken <see cref="TreeJson"/> vergraben: nur so

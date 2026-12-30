@@ -96,25 +96,30 @@ public class RepertoireTrainingService
             // auf die Vorgabe (HasOpponent sagt ihm, ob der Wert gilt).
             LineOrder = RepertoireLineOrders.IsValid(lineOrder) ? lineOrder : null,
             HasOpponent = RepertoireOpponentDto.Parse(rep.OpponentJson) is not null,
-            ChapterColors = ReadChapterColors(pref?.ChapterColorsJson),
+            ChapterColors = ReadChapterColors(pref?.ChapterColorsJson, withAuto: true),
+            RepertoireColor = RepertoireChapterColors.Parse(rep.Color)?.ToString(),
         };
     }
 
     public const int MaxChapterColors = 1000;
     public const int MaxChapterNameLength = 200;
 
+    /// <summary>Kapitel ausdrücklich zurück auf „Automatisch“. Steht als Wert im Konto, statt den Eintrag zu löschen: sonst hielte
+    /// ein anderes Gerät seine alte Festlegung für noch nicht hochgeladen und brächte sie zurück.</summary>
+    public const string AutoChapterColor = "auto";
+
     /// <summary>Eigene Kapitelfarben setzen (1.020.2): übergebene Kapitel überschreiben, die übrigen bleiben. null =
-    /// kein Lesezugriff (404), false = ungültig (Farbe nicht w/b, Name zu lang, zu viele).</summary>
+    /// kein Lesezugriff (404), false = ungültig (Farbe nicht w/b/auto, Name zu lang, zu viele).</summary>
     public async Task<bool?> SetChapterColorsAsync(int userId, int repertoireId, IReadOnlyDictionary<string, string> colors, CancellationToken ct = default)
     {
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
         if (colors.Count > MaxChapterColors
-            || colors.Any(kv => kv.Key is null || kv.Key.Length > MaxChapterNameLength || kv.Value is not ("w" or "b")))
+            || colors.Any(kv => kv.Key is null || kv.Key.Length > MaxChapterNameLength || kv.Value is not ("w" or "b" or AutoChapterColor)))
             return false;
         for (var attempt = 0; ; attempt++)
         {
             var pref = await _db.RepertoireTrainingPrefs.FirstOrDefaultAsync(p => p.UserId == userId && p.RepertoireId == repertoireId, ct);
-            var merged = ReadChapterColors(pref?.ChapterColorsJson) ?? new Dictionary<string, string>(StringComparer.Ordinal);
+            var merged = ReadChapterColors(pref?.ChapterColorsJson, withAuto: true) ?? new Dictionary<string, string>(StringComparer.Ordinal);
             foreach (var (k, v) in colors) merged[k] = v;
             if (merged.Count > MaxChapterColors) return false;
             var json = System.Text.Json.JsonSerializer.Serialize(merged);
@@ -131,13 +136,14 @@ public class RepertoireTrainingService
         }
     }
 
-    internal static Dictionary<string, string>? ReadChapterColors(string? json)
+    /// <param name="withAuto">Auch <see cref="AutoChapterColor"/> liefern (für den Abgleich mit dem Gerät), sonst nur Farben.</param>
+    internal static Dictionary<string, string>? ReadChapterColors(string? json, bool withAuto = false)
     {
         if (string.IsNullOrWhiteSpace(json)) return null;
         try
         {
             var d = System.Text.Json.JsonSerializer.Deserialize<Dictionary<string, string>>(json);
-            return d?.Where(kv => kv.Value is "w" or "b").ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+            return d?.Where(kv => kv.Value is "w" or "b" || withAuto && kv.Value == AutoChapterColor).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
         }
         catch (System.Text.Json.JsonException) { return null; }
     }
@@ -239,9 +245,8 @@ public class RepertoireTrainingService
         var rep = await _db.Repertoires.FirstOrDefaultAsync(r => r.Id == repertoireId, ct);
         if (rep == null) return null;
 
-        var userLevels = ParseLevels((await GetSettingsAsync(userId, ct))?.IntervalsJson);
-        var hours = (ParseLevels(rep.SrIntervalsJson) ?? userLevels ?? DefaultLevels)
-            .Select(HoursOf).ToArray();
+        var settingsJson = (await GetSettingsAsync(userId, ct))?.IntervalsJson;
+        var hours = EffectiveHours(rep.SrIntervalsJson, settingsJson);
 
         var card = await _db.RepertoireCardStates
             .FirstOrDefaultAsync(c => c.UserId == userId && c.RepertoireId == repertoireId && c.CardKey == req.LineKey, ct);
@@ -339,6 +344,16 @@ public class RepertoireTrainingService
         return keys.Count;
     }
 
+    /// <summary>Geltende Intervalle in Stunden (Index 0 = Stufe 1): Repertoire vor Nutzer vor Vorgabe.</summary>
+    internal static double[] EffectiveHours(string? repertoireJson, string? userJson) =>
+        (ParseLevels(repertoireJson) ?? ParseLevels(userJson) ?? DefaultLevels).Select(HoursOf).ToArray();
+
+    private static double HoursAt(int level, double[] hoursByLevel) => hoursByLevel[Math.Clamp(level - 1, 0, hoursByLevel.Length - 1)];
+
+    /// <summary>Fälligkeit aus Stufe und letztem Training; <c>null</c>, solange die Linie nie bewertet wurde.</summary>
+    internal static DateTime? DueFromLastReview(RepertoireCardState card, double[] hoursByLevel) =>
+        card.Level > 0 ? card.LastReviewedAt?.AddHours(HoursAt(card.Level, hoursByLevel)) : null;
+
     /// <summary>9-Stufen-Leiter: richtig → +1 Stufe (max 9), falsch → Stufe 1. Fälligkeit aus dem
     /// Intervall der neuen Stufe. <paramref name="hoursByLevel"/> hat 9 Einträge (Index 0 = Stufe 1).</summary>
     internal static void ScheduleLevel(RepertoireCardState card, bool correct, double[] hoursByLevel, DateTime now, bool hinted = false)
@@ -346,8 +361,7 @@ public class RepertoireTrainingService
         if (correct && hinted) card.Level = Math.Clamp(card.Level, 1, 9);   // mit Tipp: bleibt stehen (kein Vorrücken, kein Fehler)
         else if (correct) { card.Level = Math.Min(Math.Max(card.Level, 0) + 1, 9); card.Reps++; }
         else { card.Level = 1; card.Lapses++; }
-        var idx = Math.Clamp(card.Level - 1, 0, hoursByLevel.Length - 1);
-        card.DueAt = now.AddHours(hoursByLevel[idx]);
+        card.DueAt = now.AddHours(HoursAt(card.Level, hoursByLevel));
         card.LastReviewedAt = now;
     }
 
@@ -358,6 +372,23 @@ public class RepertoireTrainingService
         if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
         var cards = await _db.RepertoireCardStates
             .Where(c => c.UserId == userId && c.RepertoireId == repertoireId)
+            .ToListAsync(ct);
+        if (cards.Count == 0) return 0;
+        _db.RepertoireCardStates.RemoveRange(cards);
+        await _db.SaveChangesAsync(ct);
+        return cards.Count;
+    }
+
+    /// <summary>Löscht die SR-Zustände des Users NUR für die genannten Linien (Kapitel = alle seine Linien-Schlüssel).
+    /// Anders als bei <see cref="MakeDueAsync"/> heißt eine leere Liste hier nie „ganzer Kurs", sondern „nichts" (0) —
+    /// ein Aufruf ohne Schlüssel darf keinen Fortschritt löschen. Anzahl gelöschter Zeilen, null ohne Lesezugriff.</summary>
+    public async Task<int?> ResetLinesAsync(int userId, int repertoireId, List<string> lineKeys, CancellationToken ct = default)
+    {
+        if (!await CanTrainAsync(userId, repertoireId, ct)) return null;
+        var keys = lineKeys.Where(k => !string.IsNullOrWhiteSpace(k)).Distinct().ToList();
+        if (keys.Count == 0) return 0;
+        var cards = await _db.RepertoireCardStates
+            .Where(c => c.UserId == userId && c.RepertoireId == repertoireId && keys.Contains(c.CardKey))
             .ToListAsync(ct);
         if (cards.Count == 0) return 0;
         _db.RepertoireCardStates.RemoveRange(cards);

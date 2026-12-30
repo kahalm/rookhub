@@ -28,6 +28,7 @@ internal static class BackgroundEngineRotation
         if (NextEngineAfter(engines, job.EngineId, explicitOnly, usable.ToHashSet(StringComparer.Ordinal)) is not { } next)
             return false;
         job.EngineId = next;
+        job.EngineChosen = false;
         return true;
     }
 

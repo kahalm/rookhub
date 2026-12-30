@@ -64,9 +64,11 @@ public class EbooksController : BaseApiController
     /// <summary>Kurzlebiger Ausweis für <c>…/file</c> und <c>…/cover</c> (12 h).</summary>
     [HttpGet("access-token")]
     [AllowAnonymous]
-    public ActionResult<EbookAccessTokenDto> AccessToken()
+    public async Task<ActionResult<EbookAccessTokenDto>> AccessToken(CancellationToken ct = default)
     {
-        var (token, expires) = _tokens.Issue(Caller);
+        var caller = Caller;
+        var (token, expires) = _tokens.Issue(caller,
+            caller.UserId is int userId ? await FileAccessTickets.HolderAsync(_db, User, userId, ct) : null);
         return Ok(new EbookAccessTokenDto { Token = token, ExpiresAt = expires });
     }
 
@@ -236,13 +238,16 @@ public class EbooksController : BaseApiController
 
     /// <summary>Eigene Kalkulation speichern <c>{ tree, at }</c> → der danach gültige Stand (ein älterer überschreibt nicht).</summary>
     [HttpPut("{id:int}/diagrams/{diagramId:int}/calc")]
-    public async Task<ActionResult<EbookCalcDto>> SetCalc(int id, int diagramId, [FromBody] EbookCalcDto dto, [FromServices] EbookCalcService calc, CancellationToken ct)
+    public async Task<ActionResult<EbookCalcSavedDto>> SetCalc(int id, int diagramId, [FromBody] EbookCalcDto dto, [FromServices] EbookCalcService calc, CancellationToken ct)
         => Ok(await calc.SetAsync(GetUserId(), await ManageAllAsync(), id, diagramId, dto, ct));
 
     /// <summary>Ungesicherte Kalkulationen auf einmal (vor dem Abmelden) → <c>{ saved }</c>.</summary>
     [HttpPost("calc/bulk")]
     public async Task<IActionResult> SetCalcBulk([FromBody] List<EbookCalcBulkItemDto> items, [FromServices] EbookCalcService calc, CancellationToken ct)
-        => Ok(new { saved = await calc.SetManyAsync(GetUserId(), await ManageAllAsync(), items ?? [], ct) });
+    {
+        var saved = await calc.SetManyAsync(GetUserId(), await ManageAllAsync(), items ?? [], ct);
+        return Ok(new { saved = saved.Count, items = saved });
+    }
 
     [HttpGet("{id:int}/progress")]
     [AllowAnonymous]
@@ -260,9 +265,9 @@ public class EbooksController : BaseApiController
     {
         if (IsSignedIn)
             return (GetUserId(), await ManageAllAsync());
-        if (!_tokens.TryRead(token, out var tokenCaller)) return null;
+        if (!_tokens.TryRead(token, out var tokenCaller, out var holder)) return null;
         if (tokenCaller.UserId is not int userId) return (tokenCaller, false);
-        var user = await _db.AppUsers.Where(u => u.Id == userId && u.DeletedAt == null).Select(u => new { u.IsAdmin }).FirstOrDefaultAsync(ct);
+        var user = await FileAccessTickets.FindAsync(_db, holder, ct);
         if (user == null) return null;
         var manageAll = user.IsAdmin || (_permissions != null && (await _permissions.GetAsync(userId)).Has(Permissions.EbooksManage));
         return (userId, manageAll);

@@ -153,6 +153,8 @@ public sealed class ChessComLiveSource
     /// <summary>Abrufe der Partie-Züge bisher (Tests, Diagnose).</summary>
     public int GameFetches => _gameFetches;
     private int _gameFetches;
+    /// <summary>Gehaltene Raum-Sperren (Tests): eine je bekanntem Raum, keine für unbekannte.</summary>
+    internal int RoomLockCount => _roomLocks.Count;
 
     /// <summary>Der Raum, höchstens <paramref name="maxAge"/> alt (ein Abruf je Event, auch wenn mehrere gleichzeitig fragen).</summary>
     public async Task<ChessComEvents.Room?> RoomAsync(string slug, TimeSpan maxAge, CancellationToken ct)
@@ -167,7 +169,12 @@ public sealed class ChessComLiveSource
             ChessComEvents.Room? room;
             try { room = json is null ? null : ChessComEvents.ParseRoom(json); }
             catch (JsonException e) { throw new ChessComUnavailableException("chess.com: unreadable room (" + e.Message + ")"); }
-            if (room is null) { _rooms.TryRemove(slug, out _); return null; }
+            if (room is null)
+            {
+                _rooms.TryRemove(slug, out _);
+                _roomLocks.TryRemove(new KeyValuePair<string, SemaphoreSlim>(slug, gate));   // unbekannter Raum hinterlässt nichts
+                return null;
+            }
             _rooms[slug] = new RoomEntry(room, DateTime.UtcNow);
             return room;
         }
@@ -327,6 +334,8 @@ public sealed class ChessComLiveSource
         _lastSweep = now;
         foreach (var (k, v) in _moves) if (now - v.At > MovesKeep) _moves.TryRemove(k, out _);
         foreach (var (k, v) in _rooms) if (now - v.At > MovesKeep) _rooms.TryRemove(k, out _);
+        // Sperren ohne Raum mit wegräumen. Wartet gerade doch jemand daran, kostet das höchstens einen zweiten Abruf.
+        foreach (var l in _roomLocks) if (l.Value.CurrentCount == 1 && !_rooms.ContainsKey(l.Key)) _roomLocks.TryRemove(l);
     }
 }
 

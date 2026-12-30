@@ -39,7 +39,7 @@ import { GapResult, PartKind, ReconstructionPart } from './reconstruct.service';
                                  [disabled]="searching() || busy()"
                                  [attr.aria-label]="'reconstruct.gap.depth' | translate">
           @for (choice of plyChoices(); track choice) {
-            <mat-button-toggle [value]="choice" [attr.aria-label]="'reconstruct.gap.plies' | translate:{ count: choice }"
+            <mat-button-toggle [value]="choice" [aria-label]="'reconstruct.gap.plies' | translate:{ count: choice }"
                                [matTooltip]="'reconstruct.gap.plies' | translate:{ count: choice }">{{ choice }}</mat-button-toggle>
           }
         </mat-button-toggle-group>

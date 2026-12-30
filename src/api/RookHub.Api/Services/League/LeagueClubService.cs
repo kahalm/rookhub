@@ -152,7 +152,7 @@ public sealed class LeagueClubService
 
     /// <inheritdoc cref="ClubPgnReader.AddGameAsync"/>
     public Task<(LeagueClubGame? Game, string? Reason, string? Message)> AddGameAsync(LeagueClub club, int? userId, LeagueClubGameRequest req,
-        CancellationToken ct = default) => _pgn.AddGameAsync(club, userId, req, ct);
+        CancellationToken ct = default, bool canManage = false) => _pgn.AddGameAsync(club, userId, req, ct, canManage);
 
     /// <inheritdoc cref="ClubPgnReader.AddGameViaShareAsync"/>
     public Task<(LeagueClubGame? Game, string? Reason, string? Message)> AddGameViaShareAsync(LeagueClub club, string shareToken,
@@ -213,10 +213,6 @@ public sealed class LeagueClubService
     /// <inheritdoc cref="ClubGameWriter.ConfirmPairingAsync"/>
     public Task<(bool? Changed, string? Reason)> ConfirmPairingAsync(LeagueClub club, int userId, bool canManage, int id, CancellationToken ct = default) =>
         _writer.ConfirmPairingAsync(club, userId, canManage, id, ct);
-
-    /// <inheritdoc cref="ClubGameWriter.ArchiveOlderVersionsAsync"/>
-    internal Task<int> ArchiveOlderVersionsAsync(LeagueClubGame game, IReadOnlyList<string> sans, DateTime now, CancellationToken ct) =>
-        _writer.ArchiveOlderVersionsAsync(game, sans, now, ct);
 
     /// <inheritdoc cref="ClubGameWriter.ArchiveOlderAsync"/>
     public Task<int?> ArchiveOlderAsync(LeagueClub club, int id, CancellationToken ct = default) => _writer.ArchiveOlderAsync(club, id, ct);

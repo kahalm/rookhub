@@ -41,6 +41,9 @@ describe('LiveExtLineComponent', () => {
     const removed = jasmine.createSpy('removed');
     f.componentInstance.removed.subscribe(removed);
     expect(el().querySelector('.muted')!.textContent).toBe('weg');
+    // Laden und Fehler stehen nie zugleich da (d14-t-live-uebertragung-laedt-trotz-fehler)
+    expect(el().querySelector('a')!.textContent).toContain('tournaments.live.extUnnamed · lichess.org');
+    expect(el().textContent).not.toContain('extLoading');
     el().querySelector('button')!.click();
     expect(removed).toHaveBeenCalledTimes(1);
   });

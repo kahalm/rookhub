@@ -86,7 +86,8 @@ Turniere laufen seit v0.409.0 als **eigene Seite** unter `turnier.oberschmid.hom
   `/t/:id` öffnet `player-encounters-dialog.component.ts`; die Zuordnung steckt rein in `player-encounters.util.ts`.
   Kein neuer Endpunkt: `GET /api/tournaments/{id}/pairings` OHNE `round` liefert alle Runden auf einmal (eine Anfrage
   statt einer je Runde — `anonymous-tournament` erlaubt 60/min je Adresse). **Einzelturnier**: Farbe, Gegner, Ergebnis
-  aus Spielersicht („+“/„−“ kampflos, Freilos ohne Gegner); ausgeloste Runde ohne Ergebnis = „Nächste Runde“.
+  aus Spielersicht („+“/„−“ kampflos, Freilos ohne Gegner; die Paarungen nennen nur Namen — heißen mehrere Teilnehmer gleich,
+  zeigt der Dialog statt der Partien einen Hinweis); ausgeloste Runde ohne Ergebnis = „Nächste Runde“.
   **Mannschaftsturnier**: der Crawler hat KEINE Brettpaarungen, nur Mannschaftskämpfe (Heim/Auswärts, Ergebnis); die
   erste Runde ohne Mannschaftsergebnis ist die nächste (Ligen mit vollem Spielplan zeigen alle Runden, z. B. 1. BL AUT).
   Brett/Gegner/Ergebnis kommen erst aus der Spielerseite (chess-results art=9, `GET …/players/{snr}/results`), die nur
@@ -358,7 +359,7 @@ Anlass aus, die im Zweifel abgelehnt wird — und danach ist der Knopf wirkungsl
 erst, wenn ich von Karte auf Liste wechsle": `provideHttpClient()` laeuft ueber `fetch`, zone.js
 traegt die Angular-Zone NICHT durch den Antwort-Strom, und eine Feldzuweisung im Abonnenten loest
 darum keine Aenderungserkennung aus. Der FILTER bleibt bewusst ein einfaches Objekt — er wird nur
-durch Eingaben geaendert, und die laufen in der Zone. Siehe TODO.md fuer die uebrigen Seiten.
+durch Eingaben geaendert, und die laufen in der Zone. Siehe docs/todo-archiv.md fuer die uebrigen Seiten.
 
 **Die Karten-Pins** sind eine eigene Canvas-Marke (`features/tournament-directory/map-pin-marker.ts`,
 erbt von `L.CircleMarker`): Leaflet kennt im Canvas nur Kreise, und `divIcon`-Marker bringen bei

@@ -1,7 +1,6 @@
 <div class="trainer">
   <div class="bar">
-    <!-- Offline führt „Zurück" zur Liste (die Detail-Seite braucht den Server). -->
-    <a mat-button [routerLink]="offlineSession ? ['/repertoires'] : ['/repertoires', repertoireId]"><mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}</a>
+    <a mat-button [routerLink]="['/repertoires', repertoireId]"><mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}</a>
     <!-- d3-rk-trainer-leer-zwei-aktionen: Name des Repertoires als Titel (Weiß/Schwarz/Endspiel sahen gleich aus),
          „Repertoire-Trainer“ leise dahinter; ohne Namen der bisherige Titel. -->
     <span class="title">
@@ -57,6 +56,21 @@
     }
   </div>
 
+  @if (positionFilter && sessionLoaded && phase !== 'LOADING') {
+    <!-- „Linien wiederholen": Filterzeile mit ✕ und — nur mit fälligen Linien — „nur fällige". -->
+    <div class="position-bar">
+      <span class="position-title">{{ 'repertoireTrainer.positionLines' | translate: { n: queue.length } }}</span>
+      <button mat-icon-button class="position-clear" (click)="clearPosition()" [appIconLabel]="'repertoireTrainer.positionClear' | translate">
+        <mat-icon>close</mat-icon>
+      </button>
+      @if (positionFilter.dueCount > 0) {
+        <button mat-stroked-button class="due-only" [class.comments-on]="positionFilter.dueOnly" [attr.aria-pressed]="positionFilter.dueOnly"
+                (click)="toggleDueOnly()">
+          <mat-icon>{{ positionFilter.dueOnly ? 'check' : 'schedule' }}</mat-icon>{{ 'repertoireTrainer.positionDueOnly' | translate }}
+        </button>
+      }
+    </div>
+  }
   @if (opponentNotice) {
     <!-- Gegen einen Gegner: „Reihenfolge nach Gegner" (Spielerkarte → „Alle in dieser Reihenfolge trainieren" bzw. die
          gewählte Reihenfolge „Nach dem Gegner"); gegen den gespeicherten Gegner sonst, was von ihm gilt (0.999.3). -->
@@ -92,6 +106,10 @@
         } @else {
           <app-load-error messageKey="repertoireTrainer.loadFailed" [error]="loadError" (retry)="retryLoad()" />
         }
+      } @else if (positionFilter) {
+        <mat-icon>search_off</mat-icon>
+        <p>{{ 'repertoireTrainer.positionNone' | translate }}</p>
+        <ng-container *ngTemplateOutlet="positionNext" />
       } @else if (practiceAllCount > 0) {
         <!-- Gegen den gespeicherten Gegner (0.999.3): nichts fällig und nichts neu. EINE Aktion (DESIGN 5.10): trotzdem
              alle Linien üben — ohne die Fälligkeiten am Server anzufassen (anders als „Alle jetzt fällig machen"). -->
@@ -146,7 +164,11 @@
 
     <mat-card *ngSwitchCase="'DONE'" class="msg">
       <mat-icon>celebration</mat-icon>
-      @if (opponent && opponentTotal) {
+      @if (positionFilter) {
+        <p>{{ (mode === 'learn' ? 'repertoireTrainer.learnDone' : 'repertoireTrainer.done') | translate: { correct: correct, total: sessionUserMoves } }}</p>
+        <ng-container *ngTemplateOutlet="positionNext" />
+        <button mat-stroked-button class="position-again" (click)="restart()">{{ 'repertoireTrainer.again' | translate }}</button>
+      } @else if (opponent && opponentTotal) {
         <!-- Gegner-Sitzung (2026-10-08): der Reihe nach durch, dann diese Meldung. Gegen den gespeicherten Gegner war das
              Abfragen aufs Fällige und Neue beschränkt (0.999.3): das sagen, und der Knopf bringt ausdrücklich ALLE. -->
         @if (opponentDueOnly) {
@@ -170,7 +192,7 @@
 
     <div *ngSwitchDefault class="play" (click)="onPlayClick()">
       <app-puzzle-board
-        [fen]="fen" [orientation]="userColorName"
+        [taskKey]="currentLine" [fen]="fen" [orientation]="userColorName"
         [turnColor]="boardTurn"
         [dests]="dests" [lastMove]="lastMove" [viewOnly]="!isPlayable && !premovable"
         [premovable]="premovable" [reviewShapes]="boardShapes"
@@ -191,7 +213,7 @@
             <span class="ok">✓ {{ correct }}</span>
             <span class="bad">✗ {{ wrong }}</span>
             @if (hints > 0) {
-              <span class="hints" [matTooltip]="'repertoireTrainer.hintsCount' | translate: { n: hints }">
+              <span class="hints" [matTooltip]="(hints === 1 ? 'repertoireTrainer.hintsCountOne' : 'repertoireTrainer.hintsCount') | translate: { n: hints }">
                 <mat-icon>lightbulb</mat-icon>{{ hints }}
               </span>
             }
@@ -205,7 +227,7 @@
             }
           </div>
           @if (currentLineLabel || currentChessableUrl) {
-            <p class="line-label" [matTooltip]="currentLineChapter || ''">{{ currentLineLabel }}
+            <p class="line-label" [matTooltip]="currentLineChapter || ''">{{ currentLineLabel | san:'text' }}
               @if (currentChessableUrl) {
                 <a class="chessable-link" [href]="currentChessableUrl" target="_blank" rel="noopener"
                    [attr.aria-label]="'repertoireTrainer.openOnChessable' | translate" (click)="$event.stopPropagation()">Chessable</a>
@@ -226,7 +248,7 @@
                 @if (m.num !== null) { <span class="mv-num">{{ m.num }}.</span> }
                 @if (canReview) {
                   <!-- Nachbetrachtung (0.890.0): Zug anklicken = Stellung nach diesem Zug -->
-                  <button type="button" class="mv mv-btn" [ngClass]="m.state" [class.active]="m.ply === reviewPly - 1"
+                  <button type="button" class="mv mv-btn" appSpokenMoves [ngClass]="m.state" [class.active]="m.ply === reviewPly - 1"
                           (click)="reviewTo(m.ply + 1); $event.stopPropagation()">{{ m.san | san }}</button>
                 } @else {
                   <span class="mv" [ngClass]="m.state">{{ m.san | san }}</span>
@@ -251,7 +273,7 @@
             <div class="ctx-comment played-comment" role="status" [attr.aria-label]="'repertoireTrainer.moveComment' | translate">
               <div class="ctx-head">
                 <mat-icon>chat_bubble</mat-icon>
-                <span>{{ c.label | san:'text' }}</span>
+                <span>{{ c.label | san:'spokenText' }}</span>
               </div>
               @for (p of c.paragraphs; track $index) {
                 <p>{{ p }}</p>
@@ -386,10 +408,7 @@
               <!-- Nachbetrachtung (0.890.0): durch die Linie klicken, Engine zuschalten — wie im Analysebrett -->
               <div class="review" (click)="$event.stopPropagation()">
                 <div class="review-nav" role="group" [attr.aria-label]="'repertoireTrainer.reviewNav' | translate">
-                  <button mat-icon-button (click)="reviewTo(0)" [disabled]="reviewPly === 0" [appIconLabel]="'repertoireTrainer.reviewStart' | translate"><mat-icon>first_page</mat-icon></button>
-                  <button mat-icon-button (click)="reviewStep(-1)" [disabled]="reviewPly === 0" [appIconLabel]="'common.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
-                  <button mat-icon-button (click)="reviewStep(1)" [disabled]="reviewPly >= reviewMax" [appIconLabel]="'common.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-                  <button mat-icon-button (click)="reviewTo(reviewMax)" [disabled]="reviewPly >= reviewMax" [appIconLabel]="'repertoireTrainer.reviewEnd' | translate"><mat-icon>last_page</mat-icon></button>
+                  <app-move-nav [atStart]="reviewPly === 0" [atEnd]="reviewPly >= reviewMax" (first)="reviewTo(0)" (previous)="reviewStep(-1)" (next)="reviewStep(1)" (last)="reviewTo(reviewMax)" />
                   <button mat-stroked-button class="engine-toggle" [class.on]="reviewEngineOn && reviewEngineAvailable" [attr.aria-pressed]="reviewEngineOn"
                           (click)="toggleReviewEngine()" [disabled]="!reviewEngineAvailable"
                           [matTooltip]="(reviewEngineAvailable ? 'repertoireTrainer.reviewEngineTip' : 'repertoireTrainer.reviewEngineOffline') | translate">
@@ -409,7 +428,7 @@
                   @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
                 }
                 @if (reviewComment) { <p class="review-comment">{{ reviewComment }}</p> }
-                <p class="tap-hint">{{ 'repertoireTrainer.reviewKeys' | translate }}</p>
+                <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | translate }}</p>
               </div>
               <button mat-flat-button color="primary" (click)="continueLine(); $event.stopPropagation()">
                 {{ (pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate }}
@@ -424,4 +443,17 @@
       </div>
     </div>
   </ng-container>
+
+  <!-- Nach der Stellungs-Sitzung: nächstes Repertoire, nach dem letzten zurück zum Gesamtbaum. -->
+  <ng-template #positionNext>
+    @if (positionFilter?.next; as next) {
+      <button mat-flat-button color="primary" class="position-next" (click)="openNext()">
+        <mat-icon>arrow_forward</mat-icon> {{ 'repertoireTrainer.positionNext' | translate: { name: next.name } }}
+      </button>
+    } @else if (positionFilter?.next === null) {
+      <a mat-flat-button color="primary" class="position-tree" routerLink="/repertoires/tree" [queryParams]="positionFilter!.treeQuery">
+        <mat-icon>account_tree</mat-icon> {{ 'repertoireTrainer.positionBackToTree' | translate }}
+      </a>
+    }
+  </ng-template>
 </div>

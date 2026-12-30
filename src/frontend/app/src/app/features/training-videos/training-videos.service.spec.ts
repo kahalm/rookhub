@@ -1,7 +1,29 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { BehaviorSubject } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
 import { TrainingVideosService, trainingGameLabel } from './training-videos.service';
+
+describe('TrainingVideosService: Ausweis je Anmeldung', () => {
+  it('ein neues Anmelde-Token (Passwortwechsel) holt einen neuen Ausweis', () => {
+    const user$ = new BehaviorSubject<{ userId: number; token: string } | null>({ userId: 7, token: 'alt' });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(),
+      { provide: AuthService, useValue: { currentUser$: user$ } }] });
+    const svc = TestBed.inject(TrainingVideosService);
+    const http = TestBed.inject(HttpTestingController);
+    const flush = (token: string) => http.expectOne('/api/training-videos/access-token')
+      .flush({ token, expiresAt: new Date(Date.now() + 12 * 3600_000).toISOString() });
+    const got: string[] = [];
+    svc.accessToken().subscribe(t => got.push(t));
+    flush('a');
+    user$.next({ userId: 7, token: 'neu' });
+    svc.accessToken().subscribe(t => got.push(t));
+    flush('b');
+    expect(got).toEqual(['a', 'b']);
+    http.verify();
+  });
+});
 
 describe('TrainingVideosService', () => {
   let svc: TrainingVideosService;

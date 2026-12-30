@@ -17,6 +17,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { AuthService } from '../../core/auth.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { SnackbarService } from '../../core/snackbar.service';
+import { LatestRequest } from '../../shared/latest-request.util';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { AnalysisJob, AnalysisJobLive, AnalysisJobsService } from './analysis-jobs.service';
 import { EngineDisplayLine, formatElapsed, formatKiloNodes, formatKiloNps, mapBrokerLine, toDisplayLines } from './engine-lines.util';
@@ -87,11 +88,12 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
       } @else {
         @for (job of jobs; track job.id) {
           <mat-card class="job" [class.expanded]="expandedId === job.id">
-            <div class="job-head" role="button" tabindex="0" (click)="toggle(job)" (keydown.enter)="toggle(job)">
-              <mat-icon class="chevron">{{ expandedId === job.id ? 'expand_more' : 'chevron_right' }}</mat-icon>
+            <div class="job-head rh-tile">
+              <mat-icon class="chevron" aria-hidden="true">{{ expandedId === job.id ? 'expand_more' : 'chevron_right' }}</mat-icon>
               <div class="job-main">
                 <div class="job-title">
-                  <span>{{ job.title || ('analysisJobs.untitled' | translate) }}</span>
+                  <button type="button" class="job-open rh-tile-target" [attr.aria-expanded]="expandedId === job.id"
+                          (click)="toggle(job)">{{ job.title || ('analysisJobs.untitled' | translate) }}</button>
                   <span class="status" [ngClass]="job.status">{{ ('analysisJobs.status.' + job.status) | translate }}</span>
                   @if (job.hidden; as h) { <span class="kind">{{ ('analysisJobs.kind.' + h.kind) | translate }}</span> }
                 </div>
@@ -100,9 +102,9 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                     @if (h.origin) { <span>{{ ('analysisJobs.origin.' + h.origin) | translate }}</span> }
                     @if (h.ply != null) { <span>{{ 'analysisJobs.ref.move' | translate:{ move: moveNo(h.ply) } }}</span> }
                     @if (h.comparisonId) {
-                      <a [routerLink]="['/analysis/compare', h.comparisonId]" (click)="$event.stopPropagation()">{{ 'analysisJobs.ref.comparison' | translate }}</a>
+                      <a [routerLink]="['/analysis/compare', h.comparisonId]">{{ 'analysisJobs.ref.comparison' | translate }}</a>
                     } @else if (h.gameAnalysisId) {
-                      <a [routerLink]="['/analysis/games', h.gameAnalysisId]" (click)="$event.stopPropagation()">{{ 'analysisJobs.ref.analysis' | translate }}</a>
+                      <a [routerLink]="['/analysis/games', h.gameAnalysisId]">{{ 'analysisJobs.ref.analysis' | translate }}</a>
                     }
                   </div>
                 }
@@ -111,7 +113,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                   @if (job.status === 'running' && depthNowOf(job) > 0) {
                     <span class="now">{{ 'analysisJobs.runningAt' | translate:{ depth: depthNowOf(job) } }}</span>
                   }
-                  · {{ 'analysisJobs.lines' | translate:{ count: job.multiPv } }}
+                  · {{ (job.multiPv === 1 ? 'analysisJobs.linesOne' : 'analysisJobs.lines') | translate:{ count: job.multiPv } }}
                   · {{ elapsedOf(job) }}
                   @if (speedOf(job); as sp) { · {{ sp }} }
                   @if (evalOf(job); as ev) { · <span class="eval" [class.neg]="!ev.positive">{{ ev.evalText }}</span> }
@@ -124,10 +126,10 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                 }
                 @if (job.lastError) { <div class="job-error"><mat-icon>error_outline</mat-icon> {{ job.lastError }}</div> }
               </div>
-              <button mat-icon-button (click)="$event.stopPropagation(); openInBoard(job)"
+              <button mat-icon-button (click)="openInBoard(job)"
                       [appIconLabel]="'analysisJobs.openInBoard' | translate"><mat-icon>open_in_new</mat-icon></button>
               @if (!job.hidden) {
-                <button mat-icon-button (click)="$event.stopPropagation(); remove(job)"
+                <button mat-icon-button (click)="remove(job)"
                         [appIconLabel]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
               } @else {
                 <span class="no-delete" aria-hidden="true"></span>
@@ -220,8 +222,9 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .small { font-size: .8rem; }
     .fen { font-family: 'Roboto Mono', monospace; word-break: break-all; }
     .job { margin-bottom: 10px; }
-    .job-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; cursor: pointer; }
-    .job-head:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
+    .job-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; --rh-tile-focus-offset: -2px; }
+    /* Der Titel ist der echte Knopf; seine Fläche ist der ganze Kopf (rh-tile, DESIGN 5.2). */
+    .job-open { font: inherit; color: inherit; text-align: left; padding: 0; border: 0; background: none; cursor: pointer; min-width: 0; }
     .chevron { flex: 0 0 auto; }
     .job-main { flex: 1; min-width: 0; }
     .job-title { display: flex; align-items: center; gap: 8px; font-weight: 500; }
@@ -330,24 +333,37 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
           error: () => {},
         });
       } else if (this.liveById.size) { this.liveById.clear(); this.cdr.markForCheck(); }
+      if (this.listBusy) return;   // eine langsame Antwort nicht durch die nächste Nachfrage abbrechen
       if (running) { if (this.tick % 5 === 0) this.load(true); return; }
       if (this.tick % 10 === 0 && this.jobs.some(j => j.status === 'queued' || j.status === 'paused')) this.load(true);
     });
   }
 
-  ngOnDestroy(): void { this.pollSub?.unsubscribe(); this.querySub?.unsubscribe(); }
+  ngOnDestroy(): void { this.pollSub?.unsubscribe(); this.querySub?.unsubscribe(); this.listRequest.cancel(); }
+
+  private readonly listRequest = new LatestRequest();
+  private listBusy = false;
 
   load(silent = false): void {
+    if (this.loading) silent = false;   // löst ein sichtbares Laden ab: dann gilt dessen Fehlermeldung
     if (!silent) this.loading = true;
+    this.listBusy = true;
     const list$ = this.analysisFilter !== null ? this.jobsApi.listForAnalysis(this.analysisFilter) : this.jobsApi.list(this.showHidden);
-    list$.subscribe({
-      next: jobs => { this.jobs = jobs; this.loading = false; this.cdr.markForCheck(); },
+    this.listRequest.run(list$, {
+      next: jobs => { this.jobs = jobs; this.loading = this.listBusy = false; this.cdr.markForCheck(); },
       error: () => {
-        this.loading = false;
+        this.loading = this.listBusy = false;
         if (!silent) this.snackbar.warn(this.translate.instant('analysisJobs.loadFailed'));
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** Nach einer eigenen Änderung: eine noch offene Nachfrage kennt sie womöglich nicht. */
+  private dropPoll(): void {
+    if (this.loading) return;
+    this.listRequest.cancel();
+    this.listBusy = false;
   }
 
   setShowHidden(on: boolean): void {
@@ -459,6 +475,7 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
 
   /** Antwort von PUT/Neustart einsetzen — sie trägt kein `hidden` (nur die Liste kennt den Bezug), das alte bleibt. */
   private replaced(updated: AnalysisJob): AnalysisJob[] {
+    this.dropPoll();
     return this.jobs.map(j => j.id === updated.id ? { ...updated, hidden: updated.hidden ?? j.hidden } : j);
   }
 
@@ -468,7 +485,7 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
     this.confirm.ask('analysisJobs.deleteConfirm').subscribe(ok => {
       if (!ok) return;
       this.jobsApi.delete(job.id).subscribe({
-        next: () => { this.jobs = this.jobs.filter(j => j.id !== job.id); if (this.expandedId === job.id) this.expandedId = null; this.cdr.markForCheck(); },
+        next: () => { this.dropPoll(); this.jobs = this.jobs.filter(j => j.id !== job.id); if (this.expandedId === job.id) this.expandedId = null; this.cdr.markForCheck(); },
         error: () => this.snackbar.warn(this.translate.instant('analysisJobs.deleteFailed')),
       });
     });

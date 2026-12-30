@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Claims;
+using System.Text;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
@@ -51,7 +53,44 @@ public class AuthService
         return TimeSpan.FromMilliseconds(250 * Math.Pow(2, steps - 1));
     }
 
-    private static string LoginFailureKey(string loginName) => "login-fail:" + loginName.Trim().ToLowerInvariant();
+    /// <summary>
+    /// Schlüssel der Bremse: das KONTO, wenn der Anmeldename eines trifft (Benutzername in jeder Schreibweise, die die Datenbank
+    /// gleichsetzt, oder E-Mail-Adresse); sonst der Name in der Form, in der die Datenbank vergleicht (<see cref="FoldLoginName"/>) —
+    /// so zählen die Schreibweisen eines unbekannten Namens genauso zusammen wie die eines vorhandenen.
+    /// </summary>
+    private static string LoginFailureKey(string loginName, int? userId) =>
+        userId is { } id ? "login-fail:id:" + id.ToString(CultureInfo.InvariantCulture) : "login-fail:name:" + FoldLoginName(loginName);
+
+    /// <summary>
+    /// Ein Name, wie ihn <c>utf8mb4_unicode_ci</c> vergleicht: ohne Akzente und Groß/Klein, ß = ss, æ = ae, œ = oe, breite Zeichen und
+    /// Ligaturen aufgelöst, unsichtbare Zeichen übergangen, Zeichen jenseits der Basisebene untereinander gleich, Leerzeichen am Ende
+    /// ohne Bedeutung (bei E-Mail-Adressen auch am Anfang, wie bei der Suche). Eine Näherung — sie darf mehr zusammenfassen als die
+    /// Datenbank, das trifft nur unbekannte Namen.
+    /// </summary>
+    internal static string FoldLoginName(string loginName)
+    {
+        string text;
+        try { text = loginName.Normalize(NormalizationForm.FormKD); }
+        catch (ArgumentException) { text = loginName; }   // ungültige Surrogate
+        var sb = new StringBuilder(text.Length);
+        foreach (var rune in text.EnumerateRunes())
+        {
+            if (Rune.GetUnicodeCategory(rune) is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark
+                or UnicodeCategory.SpacingCombiningMark or UnicodeCategory.Format or UnicodeCategory.Control) continue;
+            if (!rune.IsBmp) { sb.Append('\uFFFD'); continue; }
+            var c = (char)Rune.ToLowerInvariant(rune).Value;
+            switch (c)
+            {
+                case 'ß': sb.Append("ss"); break;
+                case 'æ': sb.Append("ae"); break;
+                case 'œ': sb.Append("oe"); break;
+                case 'ς': sb.Append('σ'); break;
+                default: sb.Append(c); break;
+            }
+        }
+        var folded = sb.ToString().TrimEnd(' ');
+        return folded.Contains('@') ? folded.Trim() : folded;
+    }
 
     /// <summary>Fehlversuchs-Stand EINES Kontos im Cache. Ein veränderliches Objekt statt eines int:
     /// nur so lässt sich atomar zählen (Get+Set verlor unter Parallelität Zählungen) und je Konto ein
@@ -78,9 +117,10 @@ public class AuthService
         }
     }
 
-    /// <summary>Gezählte Versuche seit dem letzten Erfolg für diesen Anmeldenamen (0 = keine).</summary>
-    internal static int RecentLoginFailures(IMemoryCache cache, string loginName) =>
-        cache.TryGetValue(LoginFailureKey(loginName), out LoginFailureState? state) && state is not null
+    /// <summary>Gezählte Versuche seit dem letzten Erfolg für dieses Konto bzw. (ohne <paramref name="userId"/>) diesen unbekannten
+    /// Anmeldenamen (0 = keine).</summary>
+    internal static int RecentLoginFailures(IMemoryCache cache, string loginName, int? userId = null) =>
+        cache.TryGetValue(LoginFailureKey(loginName, userId), out LoginFailureState? state) && state is not null
             ? Volatile.Read(ref state.Count)
             : 0;
 
@@ -103,16 +143,33 @@ public class AuthService
     /// Anfrage begrenzt bei parallelen Anfragen keine Rate. Bewusster Zielkonflikt: während eines
     /// laufenden Angriffs kann auch der echte Besitzer ein 429 sehen (kein Sperren über das Fenster hinaus).
     /// </summary>
-    private LoginAttempt BeginLoginAttempt(string key)
+    private static LoginAttempt BeginLoginAttempt(IMemoryCache? cache, string key)
     {
-        if (_loginFailures is null) return new LoginAttempt(null, TimeSpan.Zero);
-        var state = GetLoginFailureState(_loginFailures, key);
+        if (cache is null) return new LoginAttempt(null, TimeSpan.Zero);
+        var state = GetLoginFailureState(cache, key);
         var priorAttempts = Interlocked.Increment(ref state.Count) - 1;
         var delay = LoginThrottleDelay(priorAttempts);
         if (delay == TimeSpan.Zero) return new LoginAttempt(null, delay);
         if (Interlocked.CompareExchange(ref state.Busy, 1, 0) != 0)
             throw new LoginThrottledException();
         return new LoginAttempt(state, delay);
+    }
+
+    /// <summary>
+    /// Bestätigung mit dem eigenen Passwort (Passwort oder E-Mail-Adresse ändern, Konto löschen): dieselbe Bremse wie bei der
+    /// Anmeldung, aber mit eigener Zählung — Fehlversuche hier bremsen die Anmeldung nicht und umgekehrt. Das richtige Passwort setzt
+    /// die Zählung zurück.
+    /// </summary>
+    /// <exception cref="LoginThrottledException">Für dieses Konto läuft gerade eine gebremste Prüfung (→ 429).</exception>
+    internal static async Task<bool> VerifyOwnPasswordAsync(IMemoryCache? cache, AppUser user, string? password)
+    {
+        if (string.IsNullOrEmpty(password)) return false;
+        var key = "pw-confirm:id:" + user.Id.ToString(CultureInfo.InvariantCulture);
+        using var attempt = BeginLoginAttempt(cache, key);
+        if (attempt.Delay > TimeSpan.Zero) await Task.Delay(attempt.Delay);
+        if (!BCrypt.Net.BCrypt.Verify(password, user.PasswordHash)) return false;
+        cache?.Remove(key);
+        return true;
     }
 
     public async Task<AuthResponseDto> RegisterAsync(RegisterDto dto)
@@ -204,12 +261,6 @@ public class AuthService
         if (loginName.Length > LoginDto.MaxNameLength)
             throw new UnauthorizedAccessException("Invalid username or password.");
 
-        // Konto-bezogene Bremse VOR jeder Prüfung anwenden (nicht erst im Fehlerfall) — sonst
-        // verrät die Antwortzeit, ob das Passwort stimmte bzw. ob es das Konto überhaupt gibt.
-        var failureKey = LoginFailureKey(loginName);
-        using var attempt = BeginLoginAttempt(failureKey);
-        if (attempt.Delay > TimeSpan.Zero) await Task.Delay(attempt.Delay);
-
         var user = await _db.AppUsers
             .FirstOrDefaultAsync(u => u.Username.ToLower() == loginName.ToLower());
 
@@ -222,6 +273,12 @@ public class AuthService
             var normalizedEmail = loginName.Trim().ToLowerInvariant();
             user = await _db.AppUsers.FirstOrDefaultAsync(u => u.Email == normalizedEmail);
         }
+
+        // Bremse je Konto (unbekannter Name: je Name) VOR der Passwortprüfung anwenden (nicht erst im Fehlerfall) — sonst
+        // verrät die Antwortzeit, ob das Passwort stimmte bzw. ob es das Konto überhaupt gibt.
+        var failureKey = LoginFailureKey(loginName, user?.Id);
+        using var attempt = BeginLoginAttempt(_loginFailures, failureKey);
+        if (attempt.Delay > TimeSpan.Zero) await Task.Delay(attempt.Delay);
 
         // Konstante Antwortzeit unabhaengig von der Existenz des Users: immer
         // einen BCrypt-Verify gegen einen Dummy-Hash ausfuehren, statt ihn per ||
@@ -313,7 +370,7 @@ public class AuthService
         var user = await _db.AppUsers.FindAsync(userId)
             ?? throw new KeyNotFoundException("User not found.");
 
-        if (!BCrypt.Net.BCrypt.Verify(dto.CurrentPassword, user.PasswordHash))
+        if (!await VerifyOwnPasswordAsync(_loginFailures, user, dto.CurrentPassword))
             throw new UnauthorizedAccessException("Current password is incorrect.");
 
         user.PasswordHash = PasswordHashing.Hash(dto.NewPassword);

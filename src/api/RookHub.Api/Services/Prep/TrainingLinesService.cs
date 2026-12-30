@@ -29,6 +29,9 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
     /// <summary>Chessable-Stand der Linien (Mitschnitte der Extension) — ohne DI eigener über dieselbe Datenbank.</summary>
     private ChessableLineHistory Chessable => chessableHistory ?? new ChessableLineHistory(db);
 
+    /// <summary>Schranke für den Aufbau der Stellungsgraphen — Tests setzen eine eigene.</summary>
+    internal RepertoireGraphGate GraphGate { get; init; } = RepertoireGraphGate.Shared;
+
     /// <summary>So lange bleibt eine fertige Reihung (samt Schätzung) im Speicher — je Nutzer, Gegner und Auswahl; ein geändertes
     /// Repertoire (<c>UpdatedAt</c>) rechnet sofort neu (Tempo, 2026-10-08: gemessen 21–22 s je Abfrage auf Prod).</summary>
     public static readonly TimeSpan CacheFor = TimeSpan.FromMinutes(15);
@@ -157,9 +160,9 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         string? exclude = null, Func<Task<int?>>? elo = null, string? scope = null)
     {
         if (scope is null || cache is null) return await ComputeCoreAsync(userId, q, games, ct, exclude, elo, null);
-        // Schlüssel mit Stand (UpdatedAt) jedes markierten Repertoires: ändert sich eines oder die Markierung, rechnet es neu
+        // Schlüssel mit Stand (UpdatedAt, dazu die Farbe: sie ändert UpdatedAt nicht) jedes markierten Repertoires: ändert sich eines oder die Markierung, rechnet es neu
         var stamps = await db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && (r.UseForExtension || r.Id == q.Repertoire))
-            .OrderBy(r => r.Id).Select(r => new { r.Id, r.UpdatedAt }).ToListAsync(ct);
+            .OrderBy(r => r.Id).Select(r => new { r.Id, r.UpdatedAt, r.Color }).ToListAsync(ct);
         var overrides = JsonSerializer.Serialize(new
         {
             flat = q.ChapterColors.Flat.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + "=" + x.Value),
@@ -167,7 +170,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
                 x.Value.OrderBy(y => y.Key, StringComparer.Ordinal).Select(y => y.Key + "=" + y.Value))),
         });
         var key = $"training-lines:{userId}:{scope}:{q.Repertoire}:{q.Color}:{exclude}:{OverridesKey(overrides)}:"
-                  + string.Join(",", stamps.Select(x => $"{x.Id}@{x.UpdatedAt.Ticks}"));
+                  + string.Join(",", stamps.Select(x => $"{x.Id}@{x.UpdatedAt.Ticks}{x.Color}"));
         if (cache.TryGetValue(key, out Computed? hit) && hit is not null) return hit;
         var computed = await ComputeCoreAsync(userId, q, games, ct, exclude, elo, key);
         // Unvollständig NICHT halten: die nächste Anfrage kommt mit den inzwischen gespeicherten Stellungen weiter.
@@ -183,6 +186,8 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
 
     internal async Task<Loaded?> LoadSourcesAsync(int userId, Query q, string? exclude, CancellationToken ct)
     {
+        // Lesen und Nachspielen: je Konto nur wenige zugleich, gemeinsam mit dem Lochfinder
+        using var slot = await GraphGate.EnterAsync(userId, ct);
         var list = await RepertoiresAsync(userId, ct);
         if (q.Repertoire is { } want && list.All(r => r.Id != want))
         {
@@ -196,6 +201,8 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         }
 
         // Alle markierten laden — die Karte braucht die Farben jedes Repertoires für die Auswahl.
+        var ids = list.Select(r => r.Id).ToList();
+        var fixedColors = await RepertoireChapterColors.FixedAsync(db.Repertoires.Where(r => ids.Contains(r.Id)), ct);
         var byRep = new List<(RepertoireRef Rep, List<(Section Section, char Color)> Sections)>();
         foreach (var rep in list)
         {
@@ -205,7 +212,8 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
                 // Referenz-/Musterpartien (Chessable-Kapitel „Reference Games", „Model Games" …) sind keine Linien, die man gegen einen
                 // Gegner trainiert — weder in Trainingslinien/„Prep: …" noch in den Abweichungen (Wunsch 2026-11-07)
                 .Where(x => x.Parsed.Moves.Count > 0 && Loadable(x.Parsed) && !IsGamesOrExercisesChapter(Chapter(x.Parsed))).ToList();
-            var colors = RepertoireChapterColors.Of(sections.Select(x => x.Parsed), q.ChapterColors.For(rep.Id, q.Repertoire == rep.Id));
+            var colors = RepertoireChapterColors.Of(sections.Select(x => x.Parsed), q.ChapterColors.For(rep.Id, q.Repertoire == rep.Id),
+                fixedColors.TryGetValue(rep.Id, out var all) ? all : null);
             byRep.Add((rep, sections.Select(x => (x, colors.GetValueOrDefault(Chapter(x.Parsed), 'w'))).ToList()));
         }
         var infos = byRep.Select(x => new RepertoireInfo(x.Rep,
@@ -228,7 +236,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         var mine = sources.SelectMany(x => x.Sections.Where(s => s.Color == color).Select(s => new Source(x.Rep, s.Section))).ToList();
         // Ungelernte Chessable-Alternativen gar nicht erst (Wunsch 2026-11-07); sie zählen auch nicht gegen die 50
         var (kept, skippedAlternatives) = await WithoutUnlearnedAlternativesAsync(userId, mine, color, ct);
-        var graph = RepertoireReach.Build(kept.Select(x => x.Section.Parsed), color);
+        var graph = RepertoireReach.Build(kept.Select(x => x.Section.Parsed), color, new ReplayBudget(ct: ct));
         return new Loaded(infos, available, refs, color, kept, graph, skippedAlternatives, list.Count, sectionCount);
     }
 
@@ -381,18 +389,19 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
     internal async Task<List<RepertoireReach.Node>> PrewarmPositionsAsync(int userId, CancellationToken ct)
     {
         var byColor = new Dictionary<char, List<ParsedSection>> { ['w'] = [], ['b'] = [] };
+        var fixedColors = await RepertoireChapterColors.FixedAsync(db.Repertoires.Where(r => r.UserId == userId), ct);
         foreach (var rep in await RepertoiresAsync(userId, ct))
         {
             var sections = RawSections(await repertoires.GetCombinedPgnAsync(rep.Id, userId))
                 .Where(x => x.Parsed.Moves.Count > 0 && Loadable(x.Parsed) && !IsGamesOrExercisesChapter(Chapter(x.Parsed))).Select(x => x.Parsed).ToList();
-            var colors = RepertoireChapterColors.Of(sections, ChapterOverrides.None.Flat);
+            var colors = RepertoireChapterColors.Of(sections, ChapterOverrides.None.Flat, fixedColors.TryGetValue(rep.Id, out var all) ? all : null);
             foreach (var section in sections) byColor[colors.GetValueOrDefault(Chapter(section), 'w')].Add(section);
         }
         var result = new Dictionary<string, RepertoireReach.Node>(StringComparer.Ordinal);
         foreach (var (color, sections) in byColor)
         {
             if (sections.Count == 0) continue;
-            var graph = RepertoireReach.Build(sections, color);
+            var graph = RepertoireReach.Build(sections, color, new ReplayBudget(ct: ct));
             foreach (var node in OpponentTrainingLines.NeedsExplorer(graph, OpponentTrainingLines.Analyze(graph, []), MinOwn))
                 result.TryAdd(node.Key, node);
         }
@@ -526,7 +535,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         if (scope is not null && cache is not null)
         {
             var stamps = await db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && (r.UseForExtension || r.Id == q.Repertoire))
-                .OrderBy(r => r.Id).Select(r => new { r.Id, r.UpdatedAt }).ToListAsync(ct);
+                .OrderBy(r => r.Id).Select(r => new { r.Id, r.UpdatedAt, r.Color }).ToListAsync(ct);
             var overrides = string.Join(";", q.ChapterColors.Flat.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + "=" + x.Value))
                 + "|" + string.Join(";", q.ChapterColors.PerRepertoire.OrderBy(x => x.Key).Select(x => x.Key + ":" + string.Join(",",
                     x.Value.OrderBy(y => y.Key, StringComparer.Ordinal).Select(y => y.Key + "=" + y.Value))));
@@ -534,7 +543,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
             // 200 000 Zeichen lange Angabe einen eigenen, beliebig langen Schlüssel.
             var take = Math.Clamp(q.Take ?? OpponentDeviations.MaxDeviations, 1, OpponentDeviations.MaxDeviations);
             key = $"deviations:{userId}:{scope}:{q.Repertoire}:{q.Color}:{take}:{OverridesKey(overrides)}:"
-                  + string.Join(",", stamps.Select(x => $"{x.Id}@{x.UpdatedAt.Ticks}"));
+                  + string.Join(",", stamps.Select(x => $"{x.Id}@{x.UpdatedAt.Ticks}{x.Color}"));
             if (cache.TryGetValue(key, out JsonObject? hit) && hit is not null) return (JsonObject)hit.DeepClone();
         }
         if (await LoadSourcesAsync(userId, q, null, ct) is not { } loaded) return null;
@@ -694,31 +703,54 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         var existing = await db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && r.Name == name)
             .OrderBy(r => r.Id).Select(r => (int?)r.Id).FirstOrDefaultAsync(ct);
         if (existing is { } there && !replace) throw new RepertoireExistsException(there, name);
+        // Die Farbe steht fest: am Repertoire selbst, sonst riete die Erkennung an der Auswahl der Linien.
+        var color = c.Color?.ToString();
         int id;
+        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn));
         if (existing is { } old)
         {
             id = old;
-            foreach (var fileId in await db.RepertoireFiles.AsNoTracking().Where(f => f.RepertoireId == id).Select(f => f.Id).ToListAsync(ct))
-                await repertoires.DeleteFileAsync(id, fileId, userId);
-            await repertoires.UpdateAsync(id, userId, new UpdateRepertoireDto { Description = description, Kind = kind });
+            // Erst die neue Datei, dann die alten weg: scheitert das Speichern, bleibt das bisherige Repertoire ganz.
+            var replaced = await db.RepertoireFiles.AsNoTracking().Where(f => f.RepertoireId == id && !f.IsOwnLines).Select(f => f.Id).ToListAsync(ct);
+            await repertoires.UploadFileAsync(id, userId, "prep-training.pgn", stream, replacedFileIds: replaced);
+            foreach (var fileId in replaced) await repertoires.DeleteFileAsync(id, fileId, userId);
+            await ReleaseChapterColorsAsync(userId, id, ct);
+            await repertoires.UpdateAsync(id, userId, new UpdateRepertoireDto { Description = description, Kind = kind, Color = color });
         }
         else
         {
             id = (await repertoires.CreateAsync(userId, new CreateRepertoireDto
             {
-                Name = name, Description = description, Kind = kind, UseForExtension = false,
+                Name = name, Description = description, Kind = kind, UseForExtension = false, Color = color,
             })).Id;
+            try { await repertoires.UploadFileAsync(id, userId, "prep-training.pgn", stream); }
+            catch
+            {
+                await repertoires.DiscardNewAsync(id, userId);
+                throw;
+            }
         }
-        using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(pgn));
-        await repertoires.UploadFileAsync(id, userId, "prep-training.pgn", stream);
         // Gegner merken (Wunsch 2026-11-07): der Trainer zeigt Gegner-Zeile + Reihenfolge auch ohne ?opponent= in der Adresse
         if (await db.Repertoires.FirstOrDefaultAsync(r => r.Id == id, ct) is { } entity)
         {
-            if (trainer is not null) trainer.Color = c.Color is 'b' ? "b" : c.Color is 'w' ? "w" : null;
+            if (trainer is not null) trainer.Color = color;
             entity.OpponentJson = trainer?.ToJson();
             await db.SaveChangesAsync(ct);
         }
         return new Created(id, name, picked.Count, existing is not null);
+    }
+
+    /// <summary>Beim Ersetzen: eigene Kapitelfarben zurück auf „Automatisch“ — sie gingen der Farbe des Repertoires sonst vor. Auch die
+    /// gleichfarbigen: frühere Fassungen schrieben sie über `?trainColor=` für jedes Kapitel fest, ohne dass der Nutzer gewählt hat.</summary>
+    private async Task ReleaseChapterColorsAsync(int userId, int repertoireId, CancellationToken ct)
+    {
+        var pref = await db.RepertoireTrainingPrefs.FirstOrDefaultAsync(p => p.UserId == userId && p.RepertoireId == repertoireId, ct);
+        var own = RepertoireTrainingService.ReadChapterColors(pref?.ChapterColorsJson, withAuto: true);
+        if (pref is null || own is null || own.Values.All(v => v == RepertoireTrainingService.AutoChapterColor)) return;
+        pref.ChapterColorsJson = JsonSerializer.Serialize(own.Keys.ToDictionary(k => k,
+            _ => RepertoireTrainingService.AutoChapterColor, StringComparer.Ordinal));
+        pref.UpdatedAt = DateTime.UtcNow;
+        await db.SaveChangesAsync(ct);
     }
 
     // ── Elo des Gegners (Wertungsband der Schätzung) ─────────────────────────────────────────────

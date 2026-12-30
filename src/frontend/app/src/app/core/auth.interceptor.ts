@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { AuthService } from './auth.service';
+import { SEND_AS_USER } from './send-as-user';
 
 /**
  * Hat der SERVER das Token abgelehnt? Nur dann ist ein 401 ein Grund, die Sitzung wegzuwerfen.
@@ -22,6 +23,11 @@ export function isTokenRejection(err: unknown): boolean {
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
+  // Ein Eintrag der Offline-Warteschlange gehört einem Konto; ist gerade ein anderes angemeldet, bleibt er liegen (401).
+  const owner = req.context.get(SEND_AS_USER);
+  if (owner !== null && owner !== authService.currentUser?.userId) {
+    return throwError(() => new HttpErrorResponse({ status: 401, url: req.url }));
+  }
   // Den Bearer NUR an unsere eigene API haengen. Alle App-Calls gehen relativ ueber
   // /api (nginx-Proxy); statische Assets/i18n brauchen ihn nicht. Verhindert zudem,
   // dass das JWT je an eine fremde Origin leakt, falls mal ein absoluter Drittanbieter-

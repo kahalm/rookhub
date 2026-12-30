@@ -85,6 +85,8 @@ export interface CalcPosition {
   commentMachine?: boolean;
   treeJson: string | null;
   treeUpdatedAt: string | null;
+  /** Kennung des letzten Schreibvorgangs am Baum (auch einer Löschung); `null` = nie einer gespeichert. */
+  treeWriteId?: string | null;
   /** Festlegung/Zeit/Stufe — die Sprungliste führt dieselben Werte; hier nur, falls der
    *  Server sie an der Einzelstellung mitliefert (dann gewinnen sie beim Laden). */
   chosenSan?: string | null;
@@ -138,6 +140,12 @@ export interface CalcPublicBook {
   positions: CalcPublicPosition[];
 }
 
+/** `leaving`: die Seite wird gerade verlassen, die Anfrage muss das Entladen überleben. */
+export interface CalcSendOptions { leaving?: boolean }
+
+/** `writeId`: Kennung dieses Schreibvorgangs — der Server gibt sie mit der Stellung zurück ({@link CalcPosition.treeWriteId}). */
+export interface CalcTreeSendOptions extends CalcSendOptions { writeId?: string }
+
 /**
  * Was der Kalkulations-Modus vom Speicher braucht — mehr nicht. Es gibt zwei Umsetzungen:
  * {@link CalculationService} (angemeldet, Server) und `LocalCalculationBackend` (anonym,
@@ -148,9 +156,18 @@ export interface CalcBackend {
   /** `lang` = Sprache der Kurs-Übersetzung (Labels/Kommentar); fehlt sie, kommt das Original. */
   getBook(bookId: number, lang?: string | null): Observable<CalcBook>;
   getPosition(bookPuzzleId: number, lang?: string | null): Observable<CalcPosition>;
-  saveTree(bookPuzzleId: number, treeJson: string): Observable<CalcTreeSaved>;
-  deleteTree(bookPuzzleId: number): Observable<void>;
-  saveReview(bookPuzzleId: number, patch: CalcReviewPatch): Observable<CalcReviewSaved>;
+  saveTree(bookPuzzleId: number, treeJson: string, options?: CalcTreeSendOptions): Observable<CalcTreeSaved>;
+  deleteTree(bookPuzzleId: number, options?: CalcTreeSendOptions): Observable<void>;
+  saveReview(bookPuzzleId: number, patch: CalcReviewPatch, options?: CalcSendOptions): Observable<CalcReviewSaved>;
+}
+
+/**
+ * `keepalive` lässt die Anfrage das Entladen der Seite überleben (sonst bricht der Browser sie ab). Sie läuft weiter über
+ * den HttpClient (Vorgabe: fetch) und damit durch dieselben Interceptoren: Token, Besucher-Id, 401. `ngsw-bypass`: der
+ * Service Worker soll eine Anfrage nicht weiterreichen müssen, deren Seite schon weg ist.
+ */
+function sendOptions(options?: CalcSendOptions): { keepalive?: boolean; headers?: Record<string, string> } {
+  return options?.leaving ? { keepalive: true, headers: { 'ngsw-bypass': 'true' } } : {};
 }
 
 /** HTTP-Zugang zum Kalkulations-Modus (`/api/calculations`). */
@@ -186,12 +203,14 @@ export class CalculationService implements CalcBackend {
     return this.http.get<CalcPosition>(`/api/calculations/positions/${bookPuzzleId}`, { params: langParams(lang) });
   }
 
-  saveTree(bookPuzzleId: number, treeJson: string): Observable<CalcTreeSaved> {
-    return this.http.put<CalcTreeSaved>(`/api/calculations/positions/${bookPuzzleId}`, { treeJson });
+  saveTree(bookPuzzleId: number, treeJson: string, options?: CalcTreeSendOptions): Observable<CalcTreeSaved> {
+    const body = options?.writeId ? { treeJson, treeWriteId: options.writeId } : { treeJson };
+    return this.http.put<CalcTreeSaved>(`/api/calculations/positions/${bookPuzzleId}`, body, sendOptions(options));
   }
 
-  deleteTree(bookPuzzleId: number): Observable<void> {
-    return this.http.delete<void>(`/api/calculations/positions/${bookPuzzleId}`);
+  deleteTree(bookPuzzleId: number, options?: CalcTreeSendOptions): Observable<void> {
+    const params: Record<string, string> = options?.writeId ? { treeWriteId: options.writeId } : {};
+    return this.http.delete<void>(`/api/calculations/positions/${bookPuzzleId}`, { ...sendOptions(options), params });
   }
 
   /**
@@ -200,8 +219,8 @@ export class CalculationService implements CalcBackend {
    * Spalten (auswertbar) und ändern sich unabhängig von ihm. Gesendet werden nur die geänderten
    * Felder; `secondsDelta` wird serverseitig AUFADDIERT.
    */
-  saveReview(bookPuzzleId: number, patch: CalcReviewPatch): Observable<CalcReviewSaved> {
+  saveReview(bookPuzzleId: number, patch: CalcReviewPatch, options?: CalcSendOptions): Observable<CalcReviewSaved> {
     return this.http.patch<CalcReviewSaved>(`/api/calculations/positions/${bookPuzzleId}`,
-      toReviewBody(patch));
+      toReviewBody(patch), sendOptions(options));
   }
 }

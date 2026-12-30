@@ -210,4 +210,15 @@ public class BoardPhotoServiceTests
         var file = new FormFile(new MemoryStream(jpeg), 0, jpeg.Length, "file", "b.jpg");
         Assert.Equal(409, Assert.IsType<ObjectResult>((await c.Read(file, "0,400,0,0,400,0,400,400", default)).Result).StatusCode);
     }
+
+    /// <summary>Ein verbrauchtes Kontingent steht fest, bevor das Bild angefasst wird.</summary>
+    [Fact]
+    public async Task VerbrauchtesKontingent_wirdVorDemBildGeprueft()
+    {
+        var user = await UserAsync();
+        var options = Options(("DailyPerUser", "1"));
+        var vision = new FakeVision(_ => Ok);
+        await using (var db = Db()) Assert.Null((await Service(db, vision, options).ReadAsync(user, Jpeg(), Corners)).Reason);
+        await using (var db = Db()) Assert.Equal("dailyLimit", (await Service(db, vision, options).ReadAsync(user, [1, 2, 3], Corners)).Reason);
+    }
 }

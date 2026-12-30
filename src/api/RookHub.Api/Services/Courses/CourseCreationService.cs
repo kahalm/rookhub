@@ -51,6 +51,7 @@ public class CourseCreationService
     {
         if (string.IsNullOrWhiteSpace(pgn) || !RepertoireService.LooksLikePgn(pgn))
             throw new DomainValidationException("The file does not look like a valid PGN.");
+        RepertoireService.EnsureVariationDepth(pgn);
 
         // Pro-User-eindeutiger interner Dateiname (NICHT der Anzeigename) → kollisionsfrei mit
         // globalen Büchern und Chessable-Importen (chessable-u{userId}-{bid}.pgn).

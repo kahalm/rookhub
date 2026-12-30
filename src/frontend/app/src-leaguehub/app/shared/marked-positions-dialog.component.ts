@@ -62,7 +62,7 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
           <span class="mp-where">{{ where() }}</span>
           @if (items().length > 1) { <span class="mp-count">{{ index() + 1 }} / {{ items().length }}</span> }
         </div>
-        <div class="mp-board"><app-chess-board [fen]="m.fen" [flipped]="!!current()!.game.flipped" /></div>
+        <div class="mp-board"><app-chess-board [fen]="m.fen" [flipped]="!!current()!.game.flipped" [taskKey]="index()" /></div>
         @for (m2 of [m]; track current()!.game.clubGameId + ':' + m2.positionKey) {
           <app-mark-notes-editor [(tags)]="tags" [(comment)]="comment" [otherTags]="m2.tags ?? []" [others]="m2.comments ?? []" [fen]="m2.fen"
                                  [(editing)]="editing" />
@@ -98,8 +98,8 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
     .mp-sub { font-size: 0.85rem; opacity: 0.75; text-align: center; margin-bottom: 6px; }
     .mp-meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 0.88rem; margin-bottom: 6px; }
     .mp-turn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
-    .mp-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--paper); border: 1.5px solid var(--ink); box-sizing: border-box; }
-    .mp-dot.black { background: var(--ink); }
+    .mp-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--sq-white); border: 1.5px solid var(--sq-border); box-sizing: border-box; }
+    .mp-dot.black { background: var(--sq-black); }
     .mp-where { opacity: 0.75; }
     .mp-count { margin-left: auto; opacity: 0.75; }
     .mp-board { width: min(360px, 100%); aspect-ratio: 1; margin: 0 auto; }

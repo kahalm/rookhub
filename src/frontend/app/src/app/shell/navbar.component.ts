@@ -68,6 +68,12 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         <!-- UI-Entrümpelung Navbar: 3 Icons — Vollbild (oft benutzt), Glocke, Menü.
              Nachrichten + alles andere (auch das Konto) liegen im einen ☰-Menü;
              ungelesene Nachrichten färben das ☰ und tragen ein Badge. -->
+        @if (keyboard) {
+          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" aria-keyshortcuts="?"
+                  [appIconLabel]="('shortcuts.title' | translate) + ' (?)'">
+            <mat-icon>keyboard</mat-icon>
+          </button>
+        }
         @if (fsSupported) {
           <button mat-icon-button class="fs-wide" (click)="toggleAppFullscreen()"
                   [appIconLabel]="fsLabel">
@@ -117,42 +123,42 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
                 [attr.aria-label]="'nav.menu' | translate">
           <mat-icon>menu</mat-icon>
         </button>
-        <!-- ☰: kurzes Hauptmenü mit Untermenüs je Kategorie statt 19 flacher Einträge. -->
+        <!-- ☰: kurzes Hauptmenü mit Untermenüs je Kategorie statt 19 flacher Einträge; ohne Symbole, die gibt es nur bei
+             externen Zielen (DESIGN 5.5). -->
         <mat-menu #navMenu="matMenu" class="nav-main-menu">
           <!-- Nur unter 260 px (Handy mit UI-Größe 175/200 %): dort passt der Vollbild-Knopf nicht in die Leiste. -->
           @if (fsSupported) {
             <button mat-menu-item class="fs-narrow" (click)="toggleAppFullscreen()">
-              <mat-icon>{{ fsActive ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon><span>{{ fsLabel }}</span>
+              <span>{{ fsLabel }}</span>
             </button>
           }
           @if (can('dashboard')) {
             <button mat-menu-item routerLink="/dashboard">
-              <mat-icon>dashboard</mat-icon><span>{{ 'nav.dashboard' | translate }}</span>
+              <span>{{ 'nav.dashboard' | translate }}</span>
             </button>
           }
           <button mat-menu-item routerLink="/messages" [class.msg-item-unseen]="messagesUnread > 0">
-            <mat-icon>mail</mat-icon>
             <span>{{ 'messages.title' | translate }}@if (messagesUnread > 0) { ({{ messagesUnread }})}</span>
           </button>
           @if (anyTraining) {
             <button mat-menu-item [matMenuTriggerFor]="trainingMenu">
-              <mat-icon>fitness_center</mat-icon><span>{{ 'nav.groupTraining' | translate }}</span>
+              <span>{{ 'nav.groupTraining' | translate }}</span>
             </button>
           }
           @if (anyLibrary) {
             <button mat-menu-item [matMenuTriggerFor]="libraryMenu">
-              <mat-icon>collections_bookmark</mat-icon><span>{{ 'nav.groupLibrary' | translate }}</span>
+              <span>{{ 'nav.groupLibrary' | translate }}</span>
             </button>
           }
           <button mat-menu-item [matMenuTriggerFor]="communityMenu">
-            <mat-icon>groups</mat-icon><span>{{ 'nav.groupCommunity' | translate }}</span>
+            <span>{{ 'nav.groupCommunity' | translate }}</span>
           </button>
-          <button mat-menu-item [matMenuTriggerFor]="userMenu">
-            <mat-icon>account_circle</mat-icon><span>{{ 'nav.account' | translate }}</span>
+          <button mat-menu-item class="nav-account-item" [matMenuTriggerFor]="userMenu">
+            <span>{{ 'nav.account' | translate }}</span>
           </button>
           @if (showAdmin) {
             <button mat-menu-item routerLink="/admin">
-              <mat-icon>admin_panel_settings</mat-icon><span>{{ 'nav.admin' | translate }}</span>
+              <span>{{ 'nav.admin' | translate }}</span>
             </button>
           }
         </mat-menu>
@@ -169,7 +175,10 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           @if (can('weekly')) { <button mat-menu-item routerLink="/weekly">{{ 'nav.weekly' | translate }}</button> }
           @if (can('training-goals')) { <button mat-menu-item routerLink="/training-goals">{{ 'nav.trainingGoals' | translate }}</button> }
           @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires">{{ 'nav.repertoires' | translate }}</button> }
+          <!-- Gesamtbaum: hängt am Recht der Repertoires, kein eigener Menüpunkt in der MenuRegistry. -->
+          @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires/tree">{{ 'repertoire.mergedTree.title' | translate }}</button> }
           @if (can('guess')) { <button mat-menu-item routerLink="/guess">{{ 'nav.guess' | translate }}</button> }
+          @if (can('endgames')) { <button mat-menu-item routerLink="/endgames">{{ 'nav.endgames' | translate }}</button> }
           @if (can('favorites')) { <button mat-menu-item routerLink="/favorites">{{ 'nav.favorites' | translate }}</button> }
           @if (can('worksheets')) { <button mat-menu-item routerLink="/worksheets">{{ 'nav.worksheets' | translate }}</button> }
         </mat-menu>
@@ -205,6 +214,12 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
               <mat-icon>open_in_new</mat-icon> {{ 'nav.leagueHub' | translate }}
             </button>
           }
+          <!-- ClubHub: nur fuer Leitung und Trainer (club.manage/club.trainer) — dieselbe Bedingung wie hasClubAccess in ClubHub. -->
+          @if (showClubHub) {
+            <button mat-menu-item class="nav-clubhub" (click)="toClubHub()">
+              <mat-icon>open_in_new</mat-icon> {{ 'nav.clubHub' | translate }}
+            </button>
+          }
           @if (can('leaderboards')) { <button mat-menu-item routerLink="/leaderboards">{{ 'nav.leaderboards' | translate }}</button> }
           @if (can('visitors')) { <button mat-menu-item routerLink="/visitors">{{ 'nav.visitors' | translate }}</button> }
           <a mat-menu-item [href]="discordUrl" target="_blank" rel="noopener noreferrer">
@@ -224,6 +239,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           @if (can('chessable')) { <button mat-menu-item routerLink="/chessable">{{ 'nav.chessable' | translate }}</button> }
           @if (can('install')) { <button mat-menu-item routerLink="/install">{{ 'nav.installApp' | translate }}</button> }
           @if (can('help')) { <button mat-menu-item routerLink="/help">{{ 'nav.help' | translate }}</button> }
+          @if (keyboard) { <button mat-menu-item class="shortcuts-item" (click)="shortcutsClick.emit()">{{ 'shortcuts.title' | translate }}</button> }
           <!-- Rueckmeldung und Version: am Handy ist die Fusszeile aus, das Menue ist der einzige Weg (UX-053). -->
           <a mat-menu-item class="feedback-item" [href]="feedbackUrl" target="_blank" rel="noopener noreferrer">{{ 'app.feedback' | translate }}</a>
           <!-- Eingeloggt der einzige Weg zu den Rechtsseiten am Handy (die Fusszeile ist dort aus, UX-017). -->
@@ -243,6 +259,12 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         @if (can('analysis')) { <a mat-button class="nav-anon" routerLink="/analysis">{{ 'nav.analysis' | translate }}</a> }
         <!-- Auf den Anmelde-/Passwortseiten kein Vollbild (nutzt dort nichts) und unten keine Kopie der Karten-Links
              „Anmelden"/„Konto anlegen" — auf /register standen sonst zwei gleiche Knoepfe (Codereview W5 UX-052). -->
+        @if (keyboard && !onAuthPage) {
+          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" aria-keyshortcuts="?"
+                  [appIconLabel]="('shortcuts.title' | translate) + ' (?)'">
+            <mat-icon>keyboard</mat-icon>
+          </button>
+        }
         @if (fsSupported && !onAuthPage) {
           <button mat-icon-button class="anon-wide" (click)="toggleAppFullscreen()"
                   [appIconLabel]="fsLabel">
@@ -272,8 +294,10 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
             }
           }
           @if (can('puzzles')) { <button mat-menu-item routerLink="/puzzles">{{ 'nav.puzzles' | translate }}</button> }
+          @if (can('endgames')) { <button mat-menu-item routerLink="/endgames">{{ 'nav.endgames' | translate }}</button> }
           @if (can('analysis')) { <button mat-menu-item routerLink="/analysis">{{ 'nav.analysis' | translate }}</button> }
           @if (can('help')) { <button mat-menu-item routerLink="/help">{{ 'nav.help' | translate }}</button> }
+          @if (keyboard) { <button mat-menu-item class="shortcuts-item" (click)="shortcutsClick.emit()">{{ 'shortcuts.title' | translate }}</button> }
           <button mat-menu-item (click)="quickstartClick.emit()">{{ 'nav.info' | translate }}</button>
           <button mat-menu-item class="changelog-item" (click)="changelogClick.emit()">{{ 'nav.changelog' | translate }} <span class="menu-version">v{{ version }}</span></button>
           <!-- Rueckmeldung und Version: am Handy ist die Fusszeile aus, das Menue ist der einzige Weg (UX-053). -->
@@ -362,7 +386,6 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
     /* Mail-Symbol ebenfalls rot, sobald ungelesene Nachrichten vorliegen. */
     .msg-mail.has-unseen mat-icon { color: var(--rh-error); }
     .msg-item-unseen { font-weight: 600; }
-    .msg-item-unseen mat-icon { color: var(--rh-error); }
     .notif-bell ::ng-deep .mat-badge-content {
       background: #d32f2f; color: #fff; font-weight: 800; font-size: 15px;
       width: 19px; height: 19px; line-height: 19px;
@@ -380,6 +403,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
       /* Ausgeloggte Text-Links (Puzzles/Analyse) wandern auf schmalen Schirmen ins ☰-Menü —
          sonst läuft die Toolbar über die Viewport-Breite und die ganze Seite scrollt horizontal. */
       .nav-anon { display: none; }
+      /* Tastenkürzel: im schmalen Fenster nur im ☰. */
+      .shortcuts-icon { display: none; }
     }
     /* Gast-Leiste am Handy: „Konto anlegen" und Vollbild wandern ins ☰ (dort .anon-narrow, breiter ausgeblendet),
        „Anmelden" wird der eine gefuellte Knopf — Tippziele 44px, 8px Abstand, Rand zum Bildschirm. */
@@ -446,6 +471,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
     }
     :host-context(body.nav-docked) .logo,
     :host-context(body.nav-docked) .spacer,
+    :host-context(body.nav-docked) .shortcuts-icon,
     :host-context(body.nav-docked) .nav-anon { display: none; }
     /* d9-rk-reader-titel-abgeschnitten: angedockt (E-Book-Leser) unter 1100 px steht für Gäste nur „Anmelden“ in der Leiste,
        „Konto anlegen“ im ☰ wie unter 480 px — die Kopfleiste nahm dem Buchtitel am Tablet sonst ≈ 110 px. */
@@ -485,6 +511,13 @@ export class NavbarComponent implements OnInit {
   /** Sprung mit Anmelde-Uebergabe (Einmal-Code) auf LeagueHubs Startseite, die Prognosen. */
   toLeagueHub(): void { void this.handoff.jumpToLeagueHub(); }
 
+  /** „ClubHub“ im Menue: Leitung (`club.manage`) oder Trainer (`club.trainer`), Admins immer — und nur mit Adresse. */
+  get showClubHub(): boolean {
+    return !!this.handoff.clubHubUrl && (this.auth.has('club.manage') || this.auth.has('club.trainer'));
+  }
+  /** Sprung mit Anmelde-Uebergabe auf ClubHubs Startseite, die Kartei. */
+  toClubHub(): void { void this.handoff.jumpToClubHub(); }
+
   /** Impressum im ☰-Menue (neben dem Datenschutz) — nur, wo LEGAL_SITE eins vorsieht (UX-017). */
   readonly imprint = inject(LEGAL_SITE).imprint;
 
@@ -495,11 +528,14 @@ export class NavbarComponent implements OnInit {
 
   @Output() changelogClick = new EventEmitter<void>();
   @Output() quickstartClick = new EventEmitter<void>();
+  @Output() shortcutsClick = new EventEmitter<void>();
+  /** Nur mit Maus oder Touchpad, also wohl auch einer Tastatur: am Handy wäre „Tastenkürzel“ ein leerer Eintrag. */
+  readonly keyboard = window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
 
   /** Kurse-Menü sichtbar: Admin (sofort) oder Nicht-Admin mit mind. einem freigegebenen Kurs. */
   showCourses = false;
   showCatalog = false;
-  /** „Meine Videos“ (Video-Archiv): angemeldet und mindestens ein eigenes Video (`/api/user-videos/summary`). */
+  /** „Meine Videos“ (Video-Archiv): angemeldet und mindestens ein eigenes oder geteiltes Video (`/api/user-videos/summary`). */
   hasMyVideos = false;
   private readonly userVideos = inject(UserVideosService);
 
@@ -511,7 +547,7 @@ export class NavbarComponent implements OnInit {
    *  (Community braucht keinen Getter — der Discord-Link ist immer da.) */
   get anyTraining(): boolean {
     return this.can('puzzles') || this.can('weekly') || this.can('training-goals')
-      || this.can('repertoires') || this.can('guess') || this.can('favorites')
+      || this.can('repertoires') || this.can('guess') || this.can('endgames') || this.can('favorites')
       || this.can('worksheets') || this.can('woodpecker') || this.can('training-videos') || (this.showCourses && this.can('courses'))
       || this.hasMyVideos;
   }

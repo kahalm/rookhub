@@ -52,6 +52,9 @@ describe('club-format', () => {
     expect(r.text).toContain('Eines je 24 Stunden');
     expect(scanAvailability({ ...s, dailyLimit: 10, usedToday: 3 }).text).toContain('10 je 24 Stunden (heute: 3 von 10)');
     expect(scanAvailability({ ...s, usedToday: 0, blocked: 'anonDailyLimit' }).ok).toBeFalse();
+    const failed = scanAvailability({ ...s, usedToday: 0, blocked: 'failedLimit' }, new Date('2026-09-28T10:00:00Z'));
+    expect(failed.ok).toBeFalse();
+    expect(failed.text).toMatch(/fünf Fotos nicht lesen.*wieder ab /);
     expect(scanAvailability({ ...s, usedToday: 0 }).ok).toBeTrue();
     expect(scanAvailability({ ...s, unlimited: true }).ok).toBeTrue();
     expect(scanAvailability({ ...s, available: false }).text).toContain('nicht eingerichtet');
@@ -60,6 +63,7 @@ describe('club-format', () => {
   it('Absagen beim Hochladen', () => {
     expect(uploadErrorText(new HttpErrorResponse({ status: 400, error: { reason: 'dailyLimit' } }))).toContain('Tageslimit');
     expect(uploadErrorText(new HttpErrorResponse({ status: 400, error: { reason: 'anonDailyLimit' } }))).toContain('morgen');
+    expect(uploadErrorText(new HttpErrorResponse({ status: 400, error: { reason: 'failedLimit' } }))).toContain('fünf Fotos nicht lesen');
     expect(uploadErrorText(new HttpErrorResponse({ status: 403 }))).toContain('Berechtigung');
     // A6-020: die 413 des Frontend-nginx (HTML, ohne reason) ist „zu groß", nicht „hat nicht geklappt (HTTP 413)".
     expect(uploadErrorText(new HttpErrorResponse({ status: 413, error: '<html>413 Request Entity Too Large</html>' }))).toBe('Das Foto ist zu groß.');

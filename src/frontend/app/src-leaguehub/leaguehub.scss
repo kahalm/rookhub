@@ -4,12 +4,12 @@
 
 @use 'sass:meta';
 
-@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("/fonts/barlow-latin-400-normal.woff2") format("woff2"); }
-@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("/fonts/barlow-latin-500-normal.woff2") format("woff2"); }
-@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("/fonts/barlow-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Barlow Semi Condensed"; font-weight: 500; font-display: swap; src: url("/fonts/barlow-semi-condensed-latin-500-normal.woff2") format("woff2"); }
-@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url("/fonts/barlow-semi-condensed-latin-600-normal.woff2") format("woff2"); }
-@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url("/fonts/barlow-semi-condensed-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 400; font-display: swap; src: url("/fonts/barlow-latin-400-normal-b0a8ad37.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 500; font-display: swap; src: url("/fonts/barlow-latin-500-normal-cd759df8.woff2") format("woff2"); }
+@font-face { font-family: "Barlow"; font-weight: 600; font-display: swap; src: url("/fonts/barlow-latin-600-normal-4b52ddd4.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 500; font-display: swap; src: url("/fonts/barlow-semi-condensed-latin-500-normal-0d751379.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 600; font-display: swap; src: url("/fonts/barlow-semi-condensed-latin-600-normal-f158417e.woff2") format("woff2"); }
+@font-face { font-family: "Barlow Semi Condensed"; font-weight: 700; font-display: swap; src: url("/fonts/barlow-semi-condensed-latin-700-normal-fb958c8c.woff2") format("woff2"); }
 
 html {
   --paper: #f3f5f8;
@@ -288,6 +288,9 @@ main.wrap.mid > lh-club-add-page:has(lh-club-import-review) { max-width: 1440px;
 /* Teilen */
 .share { margin: 0 0 14px; }
 .share .actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.revoke-failed { margin-top: 12px; margin-bottom: 12px; font-size: 15px; }
+.revoke-failed p { margin: 0 0 8px; }
+.revoke-failed .actions { display: flex; flex-wrap: wrap; gap: 8px 12px; }
 .share-out { margin-top: 10px; font-size: 15px; }
 .share-out p { margin: 0 0 6px; }
 .share-out a { color: var(--ink); font-weight: 600; text-underline-offset: 2px; }
@@ -666,6 +669,10 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .scan-list { list-style: none; margin: 0; padding: 0; }
 .scan-list li { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
 .scan-list li > span:first-child { font-weight: 600; }
+/* der Status bricht in sich um, die Knöpfe bleiben rechts daneben (d14-l-formularliste-verwerfen-platz) */
+.scan-list li > span.muted { flex: 1 1 0; min-width: 12rem; }
+/* Datum und Uhrzeit bleiben beisammen; der Trennpunkt davor hängt per geschütztem Leerzeichen an der Zeile darüber */
+.scan-when { white-space: nowrap; }
 
 .club-table .anon { color: var(--muted); font-style: italic; }
 /* Vereinspartien am Handy (UX-035): unter 640 px Containerbreite stehen die Aktionen einer Partie in einer eigenen Zeile

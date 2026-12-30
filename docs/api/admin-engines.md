@@ -78,10 +78,10 @@ liegt in `EngineSettingsService.SetBackgroundMembershipAsync` und teilt Bereinig
 - **`PrunedBackgroundNames`**: der Name der Engine (wenn auf dieses Konto registriert) fällt in beiden Richtungen aus der
   Merkliste — eine von Hand entfernte Engine trägt die Wartung bei Neuanmeldung nicht wieder ein, eine von Hand aufgenommene
   nicht ein zweites Mal.
-- **Wartende Aufträge** bleiben, wo sie sind — genau wie beim Bearbeiten der Liste im Profil: der Worker rechnet Aufträge
-  über die Registrierung (`AnalysisJobEngineResolver`), nicht über die Liste, eine noch registrierte Engine arbeitet ihre
-  Schlange also weiter ab. Der Rebalancer und der Reihum-Wechsel nach 503 fassen Aufträge auf einer Engine, die nicht in der
-  Liste steht, nicht an (weder als Geber noch als Nehmer); automatisch verteilte neue Aufträge landen dort nicht mehr.
+- **Wartende Aufträge** der entfernten Engine gehen seit 1.226.0 binnen eines Worker-Takts auf die übrigen Engines der Liste, sofern RookHub
+  sie zugeteilt hat; für diese Engine ausdrücklich gewählte bleiben, ebenso alle, wenn keine Engine übrig ist. Die noch registrierte Engine
+  rechnet ihre verbliebene Schlange weiter ab (`AnalysisJobEngineResolver` geht über die Registrierung, nicht über die Liste). Gilt genauso
+  beim Bearbeiten im Profil und beim Löschen: `hintergrund-analyseauftraege.md`, „Engine fällt aus der Hintergrund-Liste“.
 - Danach `EngineOverviewService.Invalidate()` (Cache-Schlüssel `admin-engine-overview`), Log
   `AdminEngines: Hintergrund {Action} engine={EngineId} konto={UserId} von admin={AdminId} ({AdminName})` mit `an`/`aus`.
 
@@ -106,7 +106,7 @@ steckt in derselben Antwort (`GET /api/admin/engines/overview`, 10-s-Cache):
 
 - **Token ↔ Registrierung** war bisher NICHT verknüpft. Schlankste Lösung: `ExternalEngineRegistrations.ApiTokenId`
   (Migration `EngineRegistrationApiTokenId`, nullable, bewusst ohne Fremdschlüssel — ein gelöschter Token soll die
-  Registrierung nicht anfassen). Gesetzt beim An-/Ummelden des Providers (`POST`/`PUT /api/external-engine`) aus dem
+  Registrierung nicht löschen; der ausdrückliche Widerruf nimmt ihr nur die Arbeit, siehe `eigener-engine-broker.md`). Gesetzt beim An-/Ummelden des Providers (`POST`/`PUT /api/external-engine`) aus dem
   Claim `api_token_id` des PAT-Handlers; ohne Claim bleibt der Wert stehen.
 - **Nachtragen beim Poll (0.955.2)**: Prod 10.11.: nur die neun Gross-Engines, die nach dem Deploy nach Zeitplan neu
   starteten, trugen den Token; alle anderen (seit vorher angemeldet) `null`. Der offizielle Provider (`example-provider.py`
@@ -117,7 +117,8 @@ steckt in derselben Antwort (`GET /api/admin/engines/overview`, 10-s-Cache):
   Selector in `EngineSelectorDirectory.NoteToken` — nur im Speicher, vorgemerkt nur bei Änderung (nach einem API-Start
   einmal je Selector). `EngineBrokerMaintenanceService.FlushLastSeenAsync` schreibt es im minütlichen Lauf mit
   `LastSeenAt` (dieselbe Abfrage, ein `SaveChanges`), nur wenn die Zeile einen anderen Wert trägt UND dem Konto des Tokens
-  gehört; Log `EngineBroker: Engine-Token zugeordnet engine=… token=… (vorher …)`. Scheitert das Schreiben, gehen die
+  gehört (nicht, wenn mehrere Registrierungen des Kontos dasselbe Secret tragen — dort gilt der Token der Anmeldung);
+  Log `EngineBroker: Engine-Token zugeordnet engine=… token=… (vorher …)`. Scheitert das Schreiben, gehen die
   Vormerkungen beim nächsten Lauf mit. Protokoll, Antwortzeiten, `[DisableRateLimiting]` und Scope-Zaun unverändert. Die
   Zeitplan-Meldung (`PUT …/schedule`, mit Token und Engine-Namen) kommt nur beim Start und alle 6 h — taugt nicht.
 - **Token-Tabelle**: ohne zugeordnete Engine, aber in den letzten 30 Minuten benutzt (`TOKEN_RECENT_MS`, gemessen am

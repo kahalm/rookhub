@@ -9,8 +9,9 @@ public sealed record LichessUserGame(string Id, string White, int? WhiteRating, 
     string? Winner, string? Speed, DateTime? PlayedAt, string? Opening);
 
 /// <summary>Ergebnis eines Lichess-Abrufs: <c>Reachable=false</c> heißt Lichess weg, gedrosselt oder Fehler
-/// (Wiederholen hilft), <c>Reachable=true</c> mit <c>null</c> heißt „gibt es nicht“.</summary>
-public readonly record struct LichessFetch<T>(bool Reachable, T? Value, bool RateLimited = false);
+/// (Wiederholen hilft), <c>Reachable=true</c> mit <c>null</c> heißt „gibt es nicht“. <c>Master</c>: der Wert kommt aus einer
+/// Meister-Datenbank (sonst: gewöhnliche Lichess-Partie).</summary>
+public readonly record struct LichessFetch<T>(bool Reachable, T? Value, bool RateLimited = false, bool Denied = false, bool Master = false);
 
 /// <summary>
 /// Partien von lichess.org für die Punktepartie (1.137.0): eine Partie als PGN (<c>/game/export/{id}</c>, sonst die
@@ -34,6 +35,9 @@ public class LichessGameClient
     private static readonly SemaphoreSlim One = new(1, 1);
     private static DateTime _next = DateTime.MinValue;
     private static DateTime _blockedUntil = DateTime.MinValue;
+
+    /// <summary>So lange wartet ein Abruf höchstens, bis er an der Reihe ist; danach „gerade nicht erreichbar“.</summary>
+    internal TimeSpan MaxQueueWait { get; init; } = TimeSpan.FromSeconds(10);
 
     private readonly HttpClient _http;
     private readonly IConfiguration _config;
@@ -60,15 +64,17 @@ public class LichessGameClient
     public static bool IsUserName(string? name) =>
         name is { Length: >= 2 and <= 30 } && name.All(c => char.IsAsciiLetterOrDigit(c) || c is '_' or '-');
 
-    /// <summary>Die Partie als PGN: erst lichess.org, sonst die Meisterpartie des Online-Explorers.</summary>
+    /// <summary>Die Partie als PGN: erst lichess.org, sonst die Meisterpartie des Online-Explorers. Welche von beiden es war, sagt
+    /// <see cref="LichessFetch{T}.Master"/>.</summary>
     public async Task<LichessFetch<string>> PgnAsync(string id, CancellationToken ct)
     {
         var game = await GetAsync(BaseUrl + "game/export/" + id + "?clocks=false&evals=false&opening=false",
             "application/x-chess-pgn", null, ct);
         if (!game.Reachable || game.Value is not null) return game;
         var token = _config["LichessExplorer:Token"];
-        return await GetAsync(MastersPgnUrl + id, "application/x-chess-pgn",
+        var master = await GetAsync(MastersPgnUrl + id, "application/x-chess-pgn",
             string.IsNullOrWhiteSpace(token) ? null : token.Trim(), ct);
+        return master with { Master = master.Value is not null };
     }
 
     /// <summary>Die letzten <see cref="MaxUserGames"/> Partien eines Kontos (ohne Züge). Kein Konto = <c>null</c>.</summary>
@@ -118,9 +124,10 @@ public class LichessGameClient
     private async Task<LichessFetch<string>> GetAsync(string url, string accept, string? token, CancellationToken ct)
     {
         if (DateTime.UtcNow < _blockedUntil) return new LichessFetch<string>(false, null, true);
-        await One.WaitAsync(ct);
+        if (!await One.WaitAsync(MaxQueueWait, ct)) return new LichessFetch<string>(false, null, true);
         try
         {
+            if (DateTime.UtcNow < _blockedUntil) return new LichessFetch<string>(false, null, true);   // während des Wartens gedrosselt
             var wait = _next - DateTime.UtcNow;
             if (wait > TimeSpan.Zero) await Task.Delay(wait, ct);
             using var request = new HttpRequestMessage(HttpMethod.Get, url);
@@ -135,7 +142,7 @@ public class LichessGameClient
                 return new LichessFetch<string>(false, null, true);
             }
             if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
-                return new LichessFetch<string>(true, null);
+                return new LichessFetch<string>(true, null, Denied: response.StatusCode != HttpStatusCode.NotFound);
             if (!response.IsSuccessStatusCode)
             {
                 _logger.LogWarning("Lichess: HTTP {Status} für {Url}", (int)response.StatusCode, url);

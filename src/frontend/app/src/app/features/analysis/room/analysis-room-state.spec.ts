@@ -217,6 +217,17 @@ describe('AnalysisRoomState', () => {
     expect(s.mayEditComment(comment('a', [], 'x', ME))).toBeFalse();
   });
 
+  it('Kommentar ohne Namen (Konto gelöscht): neutrale Angabe im Zugbaum, ändern nur Leitung und Besitz', () => {
+    const s = new AnalysisRoomState(ME);
+    s.deletedName = () => 'Gelöschtes Konto';
+    const nameless = { ...comment('a', ['e2e4'], 'Mein Plan', ME), name: '' };
+    s.load(room({ notes: { comments: [nameless] } as never }));
+    expect(nodeAtUciPath(s.root, ['e2e4'])!.comment).toBe('Gelöschtes Konto: Mein Plan');
+    expect(s.mayEditComment(nameless)).toBeFalse();
+    s.load(room({ leader: ME }));
+    expect(s.mayEditComment(nameless)).toBeTrue();
+  });
+
   it('Anwesende tragen ihre Farbe in die Farbtabelle', () => {
     const s = new AnalysisRoomState(ME);
     s.setParticipants([{ id: OTHER, name: 'Ben', user: false, cursor: [], color: 5 }], null);
@@ -302,6 +313,61 @@ describe('AnalysisRoomState', () => {
       expect(s.privateTry).toBeFalse();
       expect(s.detached).toBeTrue();
       expect(uciPath(s.current)).toEqual(['e2e4', 'e7e5', 'g1f3']);
+    });
+
+    it('Vollstand kennt den privaten Zug inzwischen: seine privaten Folgezüge hängen dort weiter', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME }));
+      s.startPrivate();
+      const a = s.playLocal(s.current, 'c7c5')!;
+      s.playLocal(a, 'g1f3');
+      s.load(room({ leader: ME, version: 6, tree: { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }, { p: 0, u: 'c7c5' }] } }));
+      const shared = nodeAtUciPath(s.root, ['e2e4', 'c7c5'])!;
+      const mine = nodeAtUciPath(s.root, ['e2e4', 'c7c5', 'g1f3'])!;
+      expect(mine).not.toBeNull();
+      expect(s.isLocal(shared)).toBeFalse();
+      expect(s.isLocal(mine)).toBeTrue();
+      expect(s.current).toBe(mine);
+    });
+
+    it('nach einem Vollstand wird nur der gemeinsam gewordene Zug geteilt, die Folgezüge bleiben privat', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME }));
+      s.startPrivate();
+      const a = s.playLocal(s.current, 'c7c5')!;
+      s.playLocal(a, 'g1f3');
+      s.load(room({ leader: ME }));
+      s.apply(op(4, { path: ['e2e4'], uci: 'c7c5', leader: ME }));
+      expect(s.isLocal(nodeAtUciPath(s.root, ['e2e4', 'c7c5'])!)).toBeFalse();
+      expect(s.isLocal(nodeAtUciPath(s.root, ['e2e4', 'c7c5', 'g1f3'])!)).toBeTrue();
+    });
+
+    it('eigene Züge umordnen lässt die Reihenfolge der gemeinsamen stehen', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME, tree: { n: [{ p: -1, u: 'e2e4' }, { p: -1, u: 'd2d4' }] } }));
+      s.startPrivate();
+      const [e4, d4] = s.root.children;
+      const d5 = s.playLocal(d4, 'd7d5')!;
+      const c4 = s.playLocal(s.root, 'c2c4')!;
+      // Der eigene Zug steht unter einer gemeinsamen Variante: die rückt nicht mit nach vorn.
+      expect(s.arrangeLocal(d5, 'mainline')).toBeFalse();
+      expect(s.root.children).toEqual([e4, d4, c4]);
+      expect(s.arrangeLocal(c4, 'promote')).toBeTrue();
+      expect(s.root.children).toEqual([c4, e4, d4]);
+      expect(s.model.line[0]).toBe(c4);
+      s.endPrivate();
+      expect(s.root.children).toEqual([e4, d4]);
+    });
+
+    it('ein nach vorn geholter eigener Zug steht nach dem Teilen dort, wo ihn alle sehen: hinter den gemeinsamen', () => {
+      const s = new AnalysisRoomState(ME);
+      s.load(room({ leader: ME, tree: { n: [{ p: -1, u: 'e2e4' }] } }));
+      s.startPrivate();
+      const c4 = s.playLocal(s.root, 'c2c4')!;
+      s.arrangeLocal(c4, 'mainline');
+      s.apply(op(4, { leader: ME, uci: 'c2c4' }));
+      expect(s.root.children.map(n => n.uci)).toEqual(['e2e4', 'c2c4']);
+      expect(s.isLocal(c4)).toBeFalse();
     });
 
     it('Vollstand (Neuverbinden) behält die privaten Züge und die eigene Stelle', () => {

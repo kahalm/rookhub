@@ -57,8 +57,19 @@ describe('app.routes', () => {
     expect(await matchedPath('/repertoires/12')).toBe('repertoires/:id');
   });
 
+  it('der Gesamtbaum fällt nicht in repertoires/:id', async () => {
+    expect(await matchedPath('/repertoires/tree?moves=e4,c5&color=b')).toBe('repertoires/tree');
+  });
+
+  it('„Stellungen üben“ im Gesamtbaum fällt nicht in repertoires/:id/train', async () => {
+    expect(await matchedPath('/repertoires/tree/train?moves=e4&color=w')).toBe('repertoires/tree/train');
+  });
+
   it('Jahresrückblick: eigene Seite mit und ohne Jahr, öffentlicher Link — keine davon fällt in die Slug-Routen', async () => {
     expect(await matchedPath('/year-review')).toBe('year-review');
+    expect(await matchedPath('/endgames')).toBe('endgames');
+    expect(await matchedPath('/endgames/rook')).toBe('endgames/:theme');
+    expect(await matchedPath('/endgames/duel/queen-rook')).toBe('endgames/duel/:duel');
     expect(await matchedPath('/year-review/2026')).toBe('year-review/:year');
     expect(await matchedPath('/year/abc')).toBe('year/:token');
   });

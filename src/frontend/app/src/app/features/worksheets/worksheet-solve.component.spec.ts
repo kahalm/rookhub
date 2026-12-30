@@ -1,7 +1,10 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ChangeDetectorRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
-import { TranslateService } from '@ngx-translate/core';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { Chess } from 'chess.js';
 import { PreferencesService } from '../../core/preferences.service';
@@ -269,6 +272,24 @@ describe('WorksheetSolveComponent', () => {
     expect(c.solvedCount).toBe(1);
   });
 
+  it('Lösung gezeigt, Stellung zurückgesetzt und nachgespielt: zählt nicht auf Anhieb', () => {
+    const c = make();
+    c.giveUp();
+    c.resetBoard();
+    c.onMove({ orig: 'e2', dest: 'e4' });
+    c.onMove({ orig: 'g1', dest: 'f3' });
+    expect(c.task!.state).toBe('solved');
+    expect(c.solvedCount).toBe(0);
+  });
+
+  it('„Lösung zeigen“ an einer fertigen Aufgabe ändert nichts, auch nicht nach erneutem Lösen', () => {
+    const c = make();
+    c.onMove({ orig: 'e2', dest: 'e4' });
+    c.onMove({ orig: 'g1', dest: 'f3' });
+    c.giveUp();
+    expect(c.solvedCount).toBe(1);
+  });
+
   it('„Alle Stellungen: Weiß am Zug“ am Blatt: Stellung und Lösung gespiegelt, lösbar mit dem gespiegelten Zug', () => {
     const c = make(sheet({
       allWhiteToMove: true,
@@ -287,6 +308,52 @@ describe('WorksheetSolveComponent', () => {
     expect(c.hintTexts).toEqual([]);
     expect(c.canShowMoreHints).toBeFalse();
   });
+});
+
+/** Ungültiger Link → geteilter Zustand mit Weg zurück; Netz/Server → Wiederholen (wie /l, /r). */
+describe('WorksheetSolveComponent Ladefehler', () => {
+  async function open() {
+    await TestBed.configureTestingModule({
+      imports: [WorksheetSolveComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => 'tok' } } } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(WorksheetSolveComponent);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    return { fixture, http, el: fixture.nativeElement as HTMLElement, request: () => http.expectOne('/api/worksheets/shared/tok') };
+  }
+
+  it('404: „gibt es nicht“ mit „Zur Startseite“, ohne Wiederholen', async () => {
+    const { fixture, el, request } = await open();
+    request().flush({ message: 'x' }, { status: 404, statusText: 'NF' });
+    fixture.detectChanges();
+    expect(el.querySelector('app-share-unavailable')?.textContent).toContain('worksheets.solve.notFound');
+    expect(el.querySelector('app-share-unavailable a.to-home')?.getAttribute('href')).toBe('/');
+    expect(el.querySelector('app-load-error')).toBeNull();
+  });
+
+  for (const status of [500, 429, 0]) {
+    it(`Status ${status}: Ladefehler, „Erneut versuchen“ öffnet das Blatt`, async () => {
+      const { fixture, el, request } = await open();
+      const first = request();
+      if (status === 0) first.error(new ProgressEvent('error'));
+      else first.flush({}, { status, statusText: 'x' });
+      fixture.detectChanges();
+      expect(el.querySelector('app-share-unavailable')).toBeNull();
+
+      el.querySelector<HTMLButtonElement>('app-load-error button.retry')!.click();
+      fixture.detectChanges();
+      expect(el.querySelector('mat-spinner')).not.toBeNull();
+      request().flush({ name: 'Dienstag', boardTheme: null, items: [] });
+      fixture.detectChanges();
+      expect(el.querySelector('app-load-error')).toBeNull();
+      expect(el.textContent).toContain('worksheets.detail.empty');
+    });
+  }
 });
 
 describe('sameText (Begleittext gleich Untertitel)', () => {

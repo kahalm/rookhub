@@ -21,6 +21,18 @@ import { UserSearchResult } from '../../core/models';
 import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 
+/** Videolänge als Schlüssel + Werte: unter einer Stunde „45 min“, sonst „3 h 20 min“ bzw. glatt „2 h“. */
+export interface VideoDuration { key: 'catalog.videoMin' | 'catalog.videoH' | 'catalog.videoHm'; h: number; m: number; }
+
+/** Auf ganze Minuten gerundet (mindestens 1); ohne Video null. Erst runden, dann teilen — sonst stünde „0 h 60 min“ da. */
+export function videoDuration(seconds: number | null | undefined): VideoDuration | null {
+  if (!seconds || seconds <= 0) return null;
+  const total = Math.max(1, Math.round(seconds / 60));
+  const h = Math.floor(total / 60);
+  const m = total % 60;
+  return { key: h === 0 ? 'catalog.videoMin' : m === 0 ? 'catalog.videoH' : 'catalog.videoHm', h, m };
+}
+
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-catalog',
@@ -52,6 +64,14 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
             <div class="item-row">
               <mat-icon class="type-icon">{{ i.itemType === 'course' ? 'menu_book' : 'account_tree' }}</mat-icon>
               <span class="item-name">{{ i.name }}</span>
+              <!-- Wie viel Video der Kurs mitbringt (die Videos, die der Besitzer dazu gesichert hat). -->
+              @if (videoDuration(i.videoSeconds); as v) {
+                <span class="item-video" [attr.title]="(i.videoCount === 1 ? 'catalog.videosOne' : 'catalog.videos') | translate:{ count: i.videoCount }">
+                  <mat-icon aria-hidden="true">smart_display</mat-icon>
+                  <span class="sr-only">{{ (i.videoCount === 1 ? 'catalog.videosOne' : 'catalog.videos') | translate:{ count: i.videoCount } }},</span>
+                  <span>{{ v.key | translate:{ h: v.h, m: v.m } }}</span>
+                </span>
+              }
               <span class="item-owner">{{ i.ownerName }}</span>
               @switch (i.status) {
                 @case ('shared') {
@@ -148,7 +168,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
           <mat-form-field appearance="outline">
             <mat-label>{{ 'catalog.admin.groups' | translate }}</mat-label>
             <mat-select multiple [(ngModel)]="grantGroupIds">
-              @for (g of groups; track g.id) { <mat-option [value]="g.id">{{ g.name }}</mat-option> }
+              @for (g of groups; track g.id) { <mat-option [value]="g.id">{{ g.isEveryone ? ('ebooks.visibility.everyone' | translate) : g.name }}</mat-option> }
             </mat-select>
           </mat-form-field>
           <button mat-flat-button color="primary" (click)="saveGrants()" [disabled]="savingGrants || !grantsLoaded">
@@ -224,6 +244,25 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
     .item-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .item-owner { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.85rem; }
     .type-icon { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
+    .item-video { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 0.85rem;
+      color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    .item-video mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* Am Handy steht der Name in einer eigenen Zeile (umbrechend); darunter links Videolänge und Besitzer untereinander,
+       rechts der Knopf — neben vier Angaben bliebe sonst kein Platz für den Namen, und der Knopf spränge je nach Länge
+       der Angaben in eine dritte Zeile. */
+    @media (max-width: 599px) {
+      .item-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; }
+      .item-name { grid-column: 2 / 4; white-space: normal; overflow-wrap: anywhere; }
+      .item-video { grid-column: 2; grid-row: 2; }
+      .item-owner { grid-column: 2; grid-row: 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .item-name + .item-owner { grid-row: 2 / 4; }
+      .item-row > a, .item-row > button, .item-row > mat-chip { grid-column: 3; grid-row: 2 / 4; justify-self: end; }
+    }
+    /* Sehr schmal: der Knopf bekommt seine eigene Zeile, sonst reicht der Platz nicht für die Videolänge. */
+    @media (max-width: 359px) {
+      .item-row > a, .item-row > button, .item-row > mat-chip { grid-column: 2 / 4; grid-row: 4; margin-top: 4px; }
+    }
     mat-chip mat-icon { font-size: 16px; width: 16px; height: 16px; }
   `],
 })
@@ -243,6 +282,7 @@ export class CatalogComponent implements OnInit {
   /** Laden der Liste gescheitert — sonst saehe sie aus wie „nichts freigegeben". */
   loadError = false;
   items: CatalogItem[] = [];
+  readonly videoDuration = videoDuration;
   requests: CatalogRequest[] = [];
   groups: GroupOption[] = [];
   /** Freigegebene User mit Namen — Quelle der Wahrheit fürs Speichern (userIds werden daraus gebildet). */

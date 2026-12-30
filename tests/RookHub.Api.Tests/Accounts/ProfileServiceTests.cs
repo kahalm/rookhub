@@ -1,3 +1,6 @@
+using RookHub.Api.Exceptions;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
 using RookHub.Api.Data;
@@ -69,6 +72,7 @@ public class ProfileServiceTests : IDisposable
         ["AdminMessages"] = "Konversation mit dem Admin-Team (Nachweis; wird beim Löschen des Threads entfernt)",
         ["MessageThreads"] = "Metadaten der Admin-Konversation",
         ["CiBuildReports"] = "kein Nutzerbezug (Repo-Zeile)",
+        ["EbookSolutionCorrections"] = "geprüfte Lösungen gelten für alle Leser; nur Konto-Id, keine PII",
         ["DiscordLinkReleases"] = "Sicherheitsvermerk A1-011: die Löschung SCHREIBT ihn (Discord-ID wird frei), er muss "
                                   + "sie überleben; nur Discord-ID + Konto-Id, läuft nach Bot-Token-TTL ab",
         ["UserProfiles"] = "wird IN PLACE anonymisiert (über user.Profile), nicht gelöscht — "
@@ -638,6 +642,22 @@ public class ProfileServiceTests : IDisposable
         Assert.Null((await _profileService.UpdateProfileAsync(userId, new UpdateProfileDto { SummaryLanguage = "" })).SummaryLanguage);
     }
 
+    /// <summary>Zugschreibweise: null = wie die Sprache (Standard), "" und „language“ setzen zurück, unbekannt → 400.</summary>
+    [Fact]
+    public async Task UpdateProfile_MoveNotation_SetResetUnchangedAndRejected()
+    {
+        var userId = await CreateUserAsync();
+        async Task<string?> Put(UpdateProfileDto dto) => (await _profileService.UpdateProfileAsync(userId, dto)).MoveNotation;
+
+        Assert.Null(await Put(new UpdateProfileDto { FirstName = "A" }));
+        Assert.Equal("figurine", await Put(new UpdateProfileDto { MoveNotation = " Figurine " }));
+        Assert.Equal("figurine", await Put(new UpdateProfileDto { BoardTheme = "blue" }));
+        await Assert.ThrowsAsync<ArgumentException>(() => Put(new UpdateProfileDto { MoveNotation = "xx" }));
+        Assert.Null(await Put(new UpdateProfileDto { MoveNotation = "language" }));
+        Assert.Equal("english", await Put(new UpdateProfileDto { MoveNotation = "english" }));
+        Assert.Null(await Put(new UpdateProfileDto { MoveNotation = "" }));
+    }
+
     [Fact]
     public async Task UpdateProfile_PreferenceOnly_DoesNotTriggerAutoSubscription()
     {
@@ -877,5 +897,77 @@ public class ProfileServiceTests : IDisposable
         var userId = await CreateUserAsync(); // testuser@example.com
         var result = await _profileService.UpdateProfileAsync(userId, new UpdateProfileDto { Email = "testuser@example.com" });
         Assert.Equal("testuser@example.com", result.Email);
+    }
+
+    /// <summary>Die Passwortbestätigung beim Löschen, E-Mail-Wechsel und Passwort ändern teilt sich je Konto eine Bremse; die
+    /// Anmeldung zählt für sich.</summary>
+    [Fact]
+    public async Task PasswordConfirmation_ParallelFailures_AreThrottledPerAccount_LoginStaysFree()
+    {
+        var id = await CreateUserWithPasswordAsync("alice", "correct-horse");
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var profile = TestServices.Profile(_db, new NoOpTaskQueue(), cache: cache);
+        var auth = new AuthService(_db, new ConfigurationBuilder().Build(), NullLogger<AuthService>.Instance, null, cache);
+
+        const int burst = 21;
+        var outcomes = await Task.WhenAll(Enumerable.Range(0, burst).Select(i => (Task)((i % 3) switch
+        {
+            0 => profile.DeleteAccountAsync(id, "wrong"),
+            1 => profile.UpdateProfileAsync(id, new UpdateProfileDto { Email = "neu@example.org", CurrentPassword = "wrong" }),
+            _ => auth.ChangePasswordAsync(id, new ChangePasswordDto { CurrentPassword = "wrong", NewPassword = "another-pass" }),
+        })).ToList().Select(async t =>
+        {
+            try { await t; return "ok"; }
+            catch (LoginThrottledException) { return "throttled"; }
+            catch (UnauthorizedAccessException) { return "checked"; }
+        }));
+
+        Assert.DoesNotContain("ok", outcomes);
+        Assert.Equal(7, outcomes.Count(o => o == "checked"));
+        Assert.Equal(burst - 7, outcomes.Count(o => o == "throttled"));
+        Assert.Equal(0, AuthService.RecentLoginFailures(cache, "alice", id));
+        // Wer sein Passwort kennt, kommt danach durch.
+        await profile.DeleteAccountAsync(id, "correct-horse");
+        Assert.NotNull((await _db.AppUsers.AsNoTracking().SingleAsync(u => u.Id == id)).DeletedAt);
+    }
+
+    /// <summary>Korrekturen an Lösungen gelten für alle Leser und bleiben stehen (die Zeile trägt nur die Konto-Id).</summary>
+    [Fact]
+    public async Task DeleteAccount_KeepsEbookSolutionCorrections()
+    {
+        var id = await CreateUserWithPasswordAsync("gone", "secret123");
+        _db.EbookSolutionCorrections.Add(new Models.EbookSolutionCorrection { EbookId = 1, UserId = id });
+        await _db.SaveChangesAsync();
+
+        await _profileService.DeleteAccountAsync(id, "secret123");
+
+        Assert.Equal(1, await _db.EbookSolutionCorrections.CountAsync());
+    }
+
+    /// <summary>Das Haus-Konto lässt sich nicht löschen, solange es eingetragen ist: über die Freigabe der Haus-Engine oder die Konfiguration.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("MasterAnalysis:OwnerUserId")]
+    [InlineData("TacticHarvest:OwnerUserId")]
+    public async Task DeleteAccount_HouseAccount_IsRefused_UntilItIsNoLongerRegistered(string? configKey)
+    {
+        var id = await CreateUserWithPasswordAsync("haus", "secret123");
+        if (configKey is null)
+            _db.LichessEngineCredentials.Add(new Models.LichessEngineCredential
+                { UserId = id, EncryptedToken = "enc", BackgroundEngineIds = "eei_test", ShareAsHouseEngine = true });
+        await _db.SaveChangesAsync();
+        var config = new ConfigurationBuilder().AddInMemoryCollection(
+            configKey is null ? [] : new Dictionary<string, string?> { [configKey] = id.ToString() }).Build();
+        var sut = TestServices.Profile(_db, new NoOpTaskQueue(), config: config);
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => sut.DeleteAccountAsync(id, "secret123"));
+        Assert.Equal(ApiErrorCodes.HouseAccountDelete, ex.Code);
+        await Assert.ThrowsAsync<ConflictException>(() => sut.EraseUserAsync(id));   // auch über die Nutzerverwaltung
+        Assert.Null((await _db.AppUsers.AsNoTracking().SingleAsync(u => u.Id == id)).DeletedAt);
+
+        _db.LichessEngineCredentials.RemoveRange(_db.LichessEngineCredentials);
+        await _db.SaveChangesAsync();
+        await TestServices.Profile(_db, new NoOpTaskQueue()).DeleteAccountAsync(id, "secret123");
+        Assert.NotNull((await _db.AppUsers.AsNoTracking().SingleAsync(u => u.Id == id)).DeletedAt);
     }
 }

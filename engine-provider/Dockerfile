@@ -37,12 +37,14 @@ RUN apt-get update \
 # Danach ist der Prozess tot. Der Provider stirbt mit ihm und `restart: unless-stopped` zieht den
 # Container neu hoch (siehe entrypoint.sh) — die Analyse ist also nicht dauerhaft kaputt, aber
 # eine einzige krumme Stellung kostet den ganzen Engine-Pool einen Neustart. Die Stellungen VOR
-# dem Senden zu prüfen steht in TODO.md.
+# dem Senden zu prüfen steht in docs/todo-archiv.md.
 ARG SF_VERSION=sf_19
 ARG SF_ASSET=stockfish-linux-x86-64-universal.tar.gz
 ARG SF_SHA256=9defc0d4e55d49c65a6d042f3e571a39fcea499ade6dbe741b53b8c65e03611f
+# Downloads begrenzt wiederholen (auch bei 5xx und Verbindungsabbruch): ein kurzer Aussetzer von GitHub soll den Bau nicht
+# scheitern lassen. Die Pruefsumme danach entscheidet unveraendert, ob die Datei die richtige ist.
 RUN set -eux; \
-    curl -fsSL -o /tmp/sf.tar.gz \
+    curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 600 -o /tmp/sf.tar.gz \
       "https://github.com/official-stockfish/Stockfish/releases/download/${SF_VERSION}/${SF_ASSET}"; \
     if [ -n "${SF_SHA256}" ]; then \
       echo "${SF_SHA256}  /tmp/sf.tar.gz" | sha256sum -c -; \
@@ -82,7 +84,8 @@ RUN pip install --no-cache-dir -r /opt/requirements.txt
 # beendeten Suche wartete so rund vier Sekunden auf die Engine. test/provider.test.py prueft beides.
 ARG PROVIDER_SHA=d0eeb24229bae3cf5eb1e6696c0487ea05ef09ad
 ARG PROVIDER_SHA256=aea0bb0258c7afbb4177eba91d1beaed5a9d102d1d46122aae7f6f00433c44a1
-RUN curl -fsSL "https://raw.githubusercontent.com/lichess-org/external-engine/${PROVIDER_SHA}/example-provider.py" \
+RUN curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors --connect-timeout 20 --max-time 300 \
+      "https://raw.githubusercontent.com/lichess-org/external-engine/${PROVIDER_SHA}/example-provider.py" \
       -o /opt/provider.py \
  && echo "${PROVIDER_SHA256}  /opt/provider.py" | sha256sum -c -
 
@@ -99,6 +102,11 @@ RUN python3 /opt/patch_force_close.py /opt/provider.py
 # nach der Pruefsumme, Abbruch wenn eine Textstelle fehlt.
 COPY patch_search_owner.py /opt/
 RUN python3 /opt/patch_search_owner.py /opt/provider.py
+
+# Dritter Eingriff: ein widerrufener Engine-Token wird klar gemeldet, die Engine beendet und nur alle fuenf Minuten
+# nachgefragt (README, „Token widerrufen“). Gleiche Regeln wie oben.
+COPY patch_token_revoked.py /opt/
+RUN python3 /opt/patch_token_revoked.py /opt/provider.py
 
 COPY entrypoint.sh preflight.py cpu_pressure.py /opt/
 RUN chmod +x /opt/entrypoint.sh

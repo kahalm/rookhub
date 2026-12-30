@@ -57,12 +57,24 @@ public class RepertoireController : BaseApiController
 
     /// <summary>Findet alle eigenen Repertoire-Linien (Repertoire → Kapitel → Linie), in denen die
     /// gegebene Stellung vorkommt (Zugumstellungen inklusive). Ohne <c>repertoireId</c> je Repertoire nur die ersten
-    /// Linien + Gesamtzahl, mit <c>repertoireId</c> seitenweise (<c>skip</c>/<c>take</c>). Literale Route MUSS vor `{id}` stehen.</summary>
+    /// Linien + Gesamtzahl, mit <c>repertoireId</c> seitenweise (<c>skip</c>/<c>take</c>). Optional <c>color</c> und die
+    /// Auswahl des Gesamtbaums (<c>include</c>/<c>exclude</c>). Literale Route MUSS vor `{id}` stehen.</summary>
     [HttpPost("position-lookup")]
     public async Task<ActionResult<PositionLookupResultDto>> PositionLookup([FromBody] PositionLookupRequestDto dto, CancellationToken ct)
     {
         if (dto == null || string.IsNullOrWhiteSpace(dto.Fen)) return FenRequired();
-        return Ok(await _positionLookup.LookupAsync(GetUserId(), dto.Fen, dto.RepertoireId, dto.Skip, dto.Take, ct));
+        return Ok(await _positionLookup.LookupAsync(GetUserId(), dto, ct));
+    }
+
+    /// <summary>Gesamtbaum: alle Fortsetzungen einer Stellung über die gewählten Repertoires einer Farbe, mit Herkunft je Zug.
+    /// Kein eigenes Rate-Limit, wie <c>position-lookup</c>: gelesen wird nur der Stellungsindex, und die Seite fragt bei jedem
+    /// Zug neu. Literale Route MUSS vor `{id}` stehen.</summary>
+    [HttpPost("merged-tree")]
+    public async Task<ActionResult<MergedTreeResultDto>> MergedTree([FromBody] MergedTreeRequestDto dto,
+        [FromServices] MergedTreeService tree, CancellationToken ct)
+    {
+        if (dto == null || string.IsNullOrWhiteSpace(dto.Fen)) return FenRequired();
+        return Ok(await tree.GetAsync(GetUserId(), dto, ct));
     }
 
     /// <summary>Baummodus derselben Suche: wie geht das Repertoire ab dieser Stellung weiter?
@@ -91,6 +103,21 @@ public class RepertoireController : BaseApiController
         if (dto == null || string.IsNullOrWhiteSpace(dto.Fen)) return FenRequired();
         return Ok(await _similarity.FindAsync(GetUserId(), dto, ct));
     }
+
+    /// <summary>„Schreiben in“: macht das eigene Repertoire zum Schreibziel der Farbe(n) bzw. mit <c>none</c> zu keinem.
+    /// Fremd oder nur geteilt 404, Gegner-Vorbereitung 400 <c>write_target_prep</c>, gesperrt 409 <c>own_edits_locked</c>.</summary>
+    [HttpPut("{id:int}/write-target")]
+    public async Task<IActionResult> SetWriteTarget(int id, [FromBody] SetWriteTargetDto dto,
+        [FromServices] RepertoireWriteTargetService targets, CancellationToken ct)
+    {
+        await targets.SetAsync(GetUserId(), id, dto.Color!.Value, ct);
+        return NoContent();
+    }
+
+    /// <summary>Kapitel je erkannter Farbe <c>{ white, black }</c>, für den Hinweis beim Festlegen der Farbe.</summary>
+    [HttpGet("{id:int}/detected-colors")]
+    public async Task<ActionResult<DetectedColorsDto>> DetectedColors(int id, CancellationToken ct) =>
+        await _repertoireService.DetectedColorsAsync(id, GetUserId(), ct) is { } colors ? Ok(colors) : RepertoireNotFound();
 
     // ===== Einzelne Linie öffentlich teilen (Nur-Ansehen-Link /l/{token}) =====
 
@@ -247,7 +274,7 @@ public class RepertoireController : BaseApiController
         return res is null ? RepertoireNotFound() : res.Value ? NoContent() : BadRequest(new { message = "Line order is not available for this repertoire." });
     }
 
-    /// <summary>Eigene Trainingsfarben je Kapitel (1.020.2) <c>{ colors: { Kapitel: "w"|"b" } }</c> — je Nutzer und Repertoire
+    /// <summary>Eigene Trainingsfarben je Kapitel (1.020.2) <c>{ colors: { Kapitel: "w"|"b"|"auto" } }</c> — je Nutzer und Repertoire
     /// (Besitzer ODER Freigabe-Empfänger), zusammengeführt; gelesen mit <c>GET …/training/config</c> (<c>chapterColors</c>).
     /// 404 ohne Lesezugriff, 400 ungültig.</summary>
     [HttpPut("{id:int}/training/chapter-colors")]
@@ -291,6 +318,15 @@ public class RepertoireController : BaseApiController
     public async Task<ActionResult<int>> TrainingReset(int id, CancellationToken ct)
     {
         var deleted = await _training.ResetAsync(GetUserId(), id, ct);
+        return deleted is null ? RepertoireNotFound() : Ok(new { deleted });
+    }
+
+    /// <summary>Löscht die SR-Zustände des eigenen Users nur für die genannten Linien (Kapitel zurücksetzen). Eine leere
+    /// Liste ist 400 — nicht „ganzer Kurs" wie bei make-due. 404 ohne Zugriff auf das Repertoire.</summary>
+    [HttpPost("{id:int}/training/reset-lines")]
+    public async Task<IActionResult> TrainingResetLines(int id, [FromBody] ResetLinesRequest req, CancellationToken ct)
+    {
+        var deleted = await _training.ResetLinesAsync(GetUserId(), id, req.LineKeys, ct);
         return deleted is null ? RepertoireNotFound() : Ok(new { deleted });
     }
 
@@ -361,6 +397,7 @@ public class RepertoireController : BaseApiController
         if (file.Length > RepertoireService.MaxFileSize)
             return BadRequest(new { message = $"File size exceeds maximum of {RepertoireService.MaxFileSize / 1024 / 1024} MB." });
 
+        await _repertoireService.EnsureOwnEditsAllowedAsync(id, GetUserId());
         using var stream = file.OpenReadStream();
         return Ok(await _repertoireService.UploadFileAsync(id, GetUserId(), file.FileName, stream, splitLines));
     }
@@ -375,6 +412,7 @@ public class RepertoireController : BaseApiController
     [HttpDelete("{id}/files/{fileId}")]
     public async Task<IActionResult> DeleteFile(int id, int fileId)
     {
+        await _repertoireService.EnsureOwnEditsAllowedAsync(id, GetUserId());
         await _repertoireService.DeleteFileAsync(id, fileId, GetUserId());
         return NoContent();
     }
@@ -384,18 +422,22 @@ public class RepertoireController : BaseApiController
     /// ohne <c>format</c> bzw. <c>lines</c> unverändert (Viewer/Trainer brauchen die Marker). <c>scope=chapter</c> (1.175.0):
     /// je Kapitel (<c>[Black]</c>) ein eigener Baum statt eines für das ganze Repertoire.</summary>
     [HttpGet("{id}/pgn")]
-    public async Task<IActionResult> GetCombinedPgn(int id, [FromQuery] string? format = null, [FromQuery] string? scope = null)
+    public async Task<IActionResult> GetCombinedPgn(int id, [FromQuery] string? format = null, [FromQuery] string? scope = null,
+        CancellationToken ct = default)
     {
         var fmt = string.IsNullOrWhiteSpace(format) ? "lines" : format.Trim().ToLowerInvariant();
         if (fmt is not ("lines" or "tree")) return BadRequest(new { message = "Invalid format. Allowed: lines, tree." });
         if (!PgnTreeMerger.TryParseScope(scope, out var perChapter)) return BadRequest(new { message = PgnTreeMerger.InvalidScopeMessage });
         var pgn = await _repertoireService.GetCombinedPgnAsync(id, GetUserId());
-        if (fmt == "tree") pgn = PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter);
+        if (fmt == "tree")
+            return Content(await PgnConversionGate.Shared.RunAsync(
+                () => PgnTreeMerger.ToTree(PgnParser.ForDownload(pgn), null, perChapter), ct), "text/plain");
         return Content(pgn, "text/plain");
     }
 
     /// <summary>„Repertoire → Kurs umwandeln" (Verschieben): legt aus dem Repertoire-PGN einen
-    /// persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire. Funktioniert nur mit
+    /// persönlichen Kurs an und ENTFERNT anschließend das Original-Repertoire, außer es enthält eigene Linien
+    /// (<c>repertoireKept: true</c>). Funktioniert nur mit
     /// Puzzle-PGN im Chessable-Stil (FEN + Round + Trainingsmarker je Zug); ein reines Eröffnungs-
     /// Repertoire ohne Puzzle-Marker liefert 400 (kein quiz-barer Inhalt) — dann bleibt das Repertoire
     /// erhalten (Löschung passiert erst NACH erfolgreicher Kurs-Erstellung). Ein noch leeres Repertoire

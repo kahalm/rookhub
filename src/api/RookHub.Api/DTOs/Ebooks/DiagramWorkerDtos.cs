@@ -20,6 +20,8 @@ public class DiagramWorkerJobDto
     public string Title { get; set; } = string.Empty;
     /// <summary>Ergänzen statt ersetzen: das Programm mit <c>--supplement</c> aufrufen (unplausible Lesungen als „unread“ behalten).</summary>
     public bool Supplement { get; set; }
+    /// <summary>Buchsprache (<c>es</c>, <c>de</c> …) für <c>--language</c>; <c>null</c> = das Programm bestimmt sie aus dem Text.</summary>
+    public string? Language { get; set; }
     public int? PageCount { get; set; }
     public DateTime LeaseUntil { get; set; }
     /// <summary>Wie oft der Worker spätestens ein Lebenszeichen schicken soll (Sekunden).</summary>
@@ -55,6 +57,12 @@ public class DiagramWorkerResultDto
     public int Pages { get; set; }
     public int Solutions { get; set; }
     public string? CliVersion { get; set; }
+    /// <summary>Seiten, die sich nicht lesen ließen: ihre vorhandenen Diagramme bleiben. <c>null</c> = das Programm nennt sie noch nicht.</summary>
+    public List<int>? UnreadPages { get; set; }
+    /// <summary>Dasselbe für Bilder im EPUB (Pfad wie <see cref="DiagramWorkerDiagramDto.ImageRef"/>).</summary>
+    public List<string>? UnreadImages { get; set; }
+    /// <summary>Grund, warum eine Quelle nicht (ganz) gelesen wurde: das Ergebnis ersetzt dann keine vorhandenen Diagramme.</summary>
+    public string? Incomplete { get; set; }
     public List<DiagramWorkerDiagramDto> Diagrams { get; set; } = new();
 }
 

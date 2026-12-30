@@ -28,7 +28,7 @@ import { TaskItem, TaskText, lineText, moveText } from './season-report.models';
         <div class="rtask-board">
           @for (k of [boardKey()]; track k) {
             <app-chess-board [fen]="t.fen" [flipped]="!whiteToMove()" [playable]="state() === 'open'" [arrows]="arrows()"
-                             fullscreenMode="none" (userMove)="onMove($event)" />
+                             fullscreenMode="flip" [(turned)]="turned" (userMove)="onMove($event)" />
           }
         </div>
         <div class="rtask-side">
@@ -79,6 +79,9 @@ export class ReportTaskComponent {
   readonly feedback = signal<string | null>(null);
   /** Neu zeichnen nach einem falschen Zug (gleiche FEN löst kein OnChanges aus). */
   readonly boardKey = signal(0);
+
+  /** Ansicht gedreht — hier statt im Brett, damit sie das Neuzeichnen über `boardKey` übersteht. */
+  readonly turned = signal(false);
 
   /** Hinweis-Satz aus dem hochgeladenen Text, Züge deutsch (nur echte Zug-Token, „Bauer“ bleibt). */
   readonly hint = computed(() => localizeSanText(this.text()?.hint ?? '', 'de'));

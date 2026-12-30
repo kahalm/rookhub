@@ -315,6 +315,7 @@ describe('EbookListComponent', () => {
     expectTileNotClickable(card, card.querySelector('a.eb-title'));
     clickCenter(card.querySelector('.eb-meta')!);
     expect(went()).toEqual([]);
+    expect(card.querySelector('.eb-select input')!.getAttribute('aria-label')).toBe(fixture.componentInstance.bookTitle(book({ id: 7 })));
     clickCenter(card.querySelector('.eb-select input')!);
     expect(fixture.componentInstance.selected().has(7)).toBeTrue();
   });
@@ -328,6 +329,18 @@ describe('EbookListComponent', () => {
     clickFreeSpot(card, title);
     clickCenter(card.querySelector('.eb-meta')!);
     expect(openCollection.calls.allArgs()).toEqual([[3], [3]]);
+  });
+
+  it('d14: der Sammlungstitel sieht aus wie ein Buchtitel', () => {
+    const fixture = render([book({ id: 7, collectionStub: true, collection: { id: 3, name: 'Sammlung', bookCount: 14 } }), book({ id: 8 })]);
+    const el = fixture.nativeElement as HTMLElement;
+    const style = (s: string) => { const c = getComputedStyle(el.querySelector(s)!); return [c.fontWeight, c.fontSize, c.lineHeight, c.fontFamily]; };
+    expect(style('button.eb-folder-title')).toEqual(style('a.eb-title'));
+  });
+
+  it('d14: ohne Einleitungssatz (Gast) klebt der Kopf nicht am nächsten Block', () => {
+    const el = render([book()], {}, undefined, false).nativeElement as HTMLElement;
+    expect(getComputedStyle(el.querySelector('.header')!).marginBottom).toBe('8px');
   });
 
   it('0.877.0: Schlagwörter, Sprache und Elo nur hinter „Filter ▾“ (jede Breite), Zahl der aktiven Filter, Chips zugeklappt', () => {

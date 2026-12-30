@@ -18,7 +18,9 @@ namespace RookHub.Api.Services.Engines;
 /// <para>Das Brett speichert gedrosselt, solange man arbeitet; eine Analyse ist eine Ausgangsstellung samt Zugfolge. Die
 /// Oberfläche hält die Kennung ihres Eintrags und schickt sie mit — sonst entstünde bei jedem Zug ein neuer. Ohne Kennung
 /// (neue Analyse) wird ein Eintrag mit GLEICHER Stellung und GLEICHEN Zügen wiederverwendet: dieselbe Partie zweimal aus
-/// „Meine Partien" geöffnet ist eine Analyse, nicht zwei. Die Züge werden nachgespielt; eine Zugfolge, die dort nicht geht,
+/// „Meine Partien" geöffnet ist eine Analyse, nicht zwei — aber nur, wenn der neue Baum alles enthält, was dort steht
+/// (<see cref="Contains"/>). Hat der vorhandene mehr (Varianten, Sterne, Kommentare, Symbole), bleibt er unangetastet, und
+/// die neue Analyse bekommt einen eigenen Eintrag. Mit Kennung gilt der geschickte Baum, auch nach dem Löschen. Die Züge werden nachgespielt; eine Zugfolge, die dort nicht geht,
 /// ist ein 400 und kein halber Eintrag.</para>
 ///
 /// <para>Seit 0.604.0 („so hätt ichs bei uns auch gern in der Analyse, inkl. der Variationen + Hauptlinie") ist eine
@@ -77,7 +79,13 @@ public sealed class AnalysisHistoryService
 
         AnalysisHistoryEntry? row = null;
         if (req.Id is int id) row = await _db.AnalysisHistoryEntries.FirstOrDefaultAsync(h => h.Id == id && h.UserId == userId, ct);
-        row ??= await _db.AnalysisHistoryEntries.FirstOrDefaultAsync(h => h.UserId == userId && h.StartFen == fen && h.Moves == joined, ct);
+        if (row is not null && row.StartFen != fen) row = null;   // andere Ausgangsstellung = eine andere Analyse
+        if (row is null)
+        {
+            var same = await _db.AnalysisHistoryEntries.Where(h => h.UserId == userId && h.StartFen == fen && h.Moves == joined)
+                .OrderByDescending(h => h.UpdatedAt).ThenByDescending(h => h.Id).ToListAsync(ct);
+            row = same.FirstOrDefault(h => Contains(tree.Tree, StoredTree(h)));
+        }
         var now = DateTime.UtcNow;
         if (row is null)
         {
@@ -196,17 +204,42 @@ public sealed class AnalysisHistoryService
     internal static AnalysisTreeDto ChainTree(IReadOnlyList<string> moves)
         => new() { N = moves.Select((u, i) => new AnalysisTreeNodeDto { P = i - 1, U = u }).ToList() };
 
+    /// <summary>Der gespeicherte Baum eines Eintrags; ohne (oder mit unlesbarem) JSON die Hauptlinie.</summary>
+    private static AnalysisTreeDto StoredTree(AnalysisHistoryEntry h)
+    {
+        AnalysisTreeDto? tree = null;
+        try { tree = h.TreeJson is null ? null : JsonSerializer.Deserialize<AnalysisTreeDto>(h.TreeJson, TreeJson); }
+        catch (JsonException) { /* unlesbar → Hauptlinie */ }
+        return tree ?? ChainTree(h.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    /// <summary>Steht alles Eigene aus <paramref name="old"/> auch in <paramref name="tree"/> — jeder Zug auf seinem Weg, jeder
+    /// Stern, jedes Symbol und jeder Kommentar? Bewertungen der Engine zählen nicht (sie entstehen beim Öffnen neu).</summary>
+    internal static bool Contains(AnalysisTreeDto tree, AnalysisTreeDto old)
+    {
+        if (old.S == true && tree.S != true) return false;
+        if (old.C is not null && old.C != tree.C) return false;
+        var nodes = tree.N ?? [];
+        var at = new Dictionary<(int Parent, string Move), int>(nodes.Count);
+        for (var i = 0; i < nodes.Count; i++) at.TryAdd((nodes[i].P, nodes[i].U), i);
+        var oldNodes = old.N ?? [];
+        var map = new int[oldNodes.Count];
+        for (var i = 0; i < oldNodes.Count; i++)
+        {
+            var o = oldNodes[i];
+            if (o.P < -1 || o.P >= i || !at.TryGetValue((o.P == -1 ? -1 : map[o.P], o.U), out map[i])) return false;
+            var n = nodes[map[i]];
+            if (o.S == true && n.S != true) return false;
+            if (o.G is not null && o.G != n.G || o.V is not null && o.V != n.V || o.C is not null && o.C != n.C) return false;
+        }
+        return true;
+    }
+
     private static AnalysisHistoryEntryDto ToDto(AnalysisHistoryEntry h, bool withTree)
     {
         var moves = h.Moves.Length == 0 ? [] : h.Moves.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
         var preview = moves.Count == 0 ? "" : GameRecapService.Numbered(h.StartFen, GameMistakes.LineSans(h.StartFen, moves, PreviewPlies));
-        AnalysisTreeDto? tree = null;
-        if (withTree)
-        {
-            try { tree = h.TreeJson is null ? null : JsonSerializer.Deserialize<AnalysisTreeDto>(h.TreeJson, TreeJson); }
-            catch (JsonException) { tree = null; }
-            tree ??= ChainTree(moves);
-        }
+        var tree = withTree ? StoredTree(h) : null;
         var nodeCount = h.TreeJson is null ? moves.Count : h.NodeCount;
         return new AnalysisHistoryEntryDto(h.Id, h.StartFen, moves, h.Ply, h.Title, preview, h.MoveCount, nodeCount, h.StarCount,
             tree, h.TreeJson is null ? Math.Min(h.Ply, moves.Count) - 1 : h.Current, h.CreatedAt, h.UpdatedAt);

@@ -3,6 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TranslationObject, provideTranslateService } from '@ngx-translate/core';
 import { applyTranslations, loadTranslations } from '@rh/testing/real-translations';
+import { setSanNotation } from '../chess/san-notation';
 import { GameReplayComponent } from './game-replay.component';
 
 const PGN = '[Event "TMM Landesliga"]\n[Date "2024.05.12"]\n[White "Oberschmid, Patrik"]\n[Black "Hengl, Philip"]\n[Result "1-0"]\n\n'
@@ -48,6 +49,55 @@ describe('GameReplayComponent', () => {
     expect(c.index()).toBe(-1);
     fixture.detectChanges();
     expect(el().textContent).toContain('1–0');
+  });
+
+  it('Tippzonen auf dem Brett blättern, über den Anfang hinaus geht es nicht', () => {
+    const c = create(PGN);
+    const tap = (side: string) => el().querySelector<HTMLElement>('.tap-box .board-tap-' + side)!.click();
+    tap('prev');
+    expect(c.index()).toBe(-1);
+    tap('next');
+    tap('next');
+    tap('prev');
+    expect(c.index()).toBe(0);
+  });
+
+  it('showHead aus: ohne Zeile mit Paarung und Turnier', () => {
+    create(PGN);
+    fixture.componentRef.setInput('showHead', false);
+    fixture.detectChanges();
+    expect(el().querySelector('.replay-head')).toBeNull();
+    expect(el().querySelectorAll('.mv').length).toBe(8);
+  });
+
+  // d14-l-partie-zugliste-luecke: in LeagueHub rollt die Zugliste selbst — der aktive Zug muss darin sichtbar bleiben
+  it('aktiver Zug bleibt im Rollkasten der Zugliste sichtbar, „Zum Anfang“ rollt zurück', async () => {
+    const c = create(Array.from({ length: 32 }, (_, i) => `${i + 1}. ${i % 2 ? 'Ng1 Ng8' : 'Nf3 Nf6'}`).join(' ') + ' *');
+    document.body.appendChild(el());
+    try {
+      const moves = el().querySelector('.replay-moves') as HTMLElement;
+      moves.style.cssText = 'height:120px;overflow-y:auto;position:relative';
+      c.index.set(63);
+      fixture.detectChanges();
+      for (let i = 0; i < 60 && moves.scrollTop + moves.clientHeight < moves.scrollHeight / 2; i++) await new Promise(r => setTimeout(r, 50));
+      await new Promise(r => setTimeout(r, 600));
+      const on = el().querySelector('.mv.on')!.getBoundingClientRect(), box = moves.getBoundingClientRect();
+      expect(on.bottom).toBeLessThanOrEqual(box.bottom + 1);
+      expect(on.top).toBeGreaterThanOrEqual(box.top - 1);
+      c.index.set(-1);
+      fixture.detectChanges();
+      expect(moves.scrollTop).toBe(0);
+    } finally { el().remove(); }
+  });
+
+  it('Figurensymbole: Zugknöpfe mit Buchstaben für Vorleser', () => {
+    create(PGN);
+    setSanNotation('figurine');   // danach: das Brett lädt beim Erzeugen die gespeicherte Wahl
+    fixture.detectChanges();
+    const mv = el().querySelectorAll('.mv')[2];
+    expect(mv.textContent).toBe('♘f3');
+    expect(mv.getAttribute('aria-label')).toBe('Sf3');
+    setSanNotation('language');
   });
 
   it('ohne Züge bzw. unlesbar: ein Satz statt eines leeren Bretts', () => {

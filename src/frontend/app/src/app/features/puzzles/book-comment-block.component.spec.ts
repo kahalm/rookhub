@@ -78,8 +78,8 @@ describe('BookCommentBlockComponent (Zerlegung Z18)', () => {
     } finally { el.remove(); }
   });
 
-  it('gekürzter Kommentar zeigt den Weiterscroll-Schatten (ein- und zweispaltig), ein kurzer nicht (d13)', () => {
-    for (const inputs of [{ long: true }, { long: false, fit: true }]) {
+  it('gekürzter Kommentar zeigt den Weiterscroll-Schatten (ein- und zweispaltig), ein kurzer nicht (d13, d14)', () => {
+    for (const inputs of [{ long: true }, { long: true, fit: true }]) {
       const { el } = make({ hasLines: true, blocks: [[{ text: 'lang' }]], ...inputs });
       const s = getComputedStyle(el.querySelector('.ctx-comment-text')!);
       expect(s.backgroundImage).toContain('radial-gradient');
@@ -87,7 +87,10 @@ describe('BookCommentBlockComponent (Zerlegung Z18)', () => {
       expect(s.maskImage).toBe('none');
       TestBed.resetTestingModule();
     }
-    const { el } = make({ hasLines: true, blocks: [[{ text: 'kurz' }]] });
-    expect(getComputedStyle(el.querySelector('.ctx-comment-text')!).backgroundImage).toBe('none');
+    for (const inputs of [{}, { long: false, fit: true }]) {   // zweispaltig blieb sonst eine helle Haarlinie unter dem Text
+      const { el } = make({ hasLines: true, blocks: [[{ text: 'kurz' }]], ...inputs });
+      expect(getComputedStyle(el.querySelector('.ctx-comment-text')!).backgroundImage).toBe('none');
+      TestBed.resetTestingModule();
+    }
   });
 });

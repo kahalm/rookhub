@@ -31,12 +31,14 @@ Titel + Autor) — siehe „Upload-Dublettenprüfung“ unten.
 NICHT leere der ersten 8 Seiten — ≥ 0,2 % dunkle Pixel, `EbookCoverRenderer.MinCoverInk`; 0.775.3, alte Bücher und Scans
 beginnen oft mit leeren Vorsatzblättern; 480 px, dazu die Seitenzahl aus `pdfinfo`), DJVU über `ddjvu` → PDF der ersten 8
 Seiten → `pdftoppm`; Migration `EbookCoverSkipBlankPages` rendert vorhandene PDF-/DJVU-Titelbilder neu, EPUB/CBZ als Bild aus dem Zip
-(OPF-Cover bzw. erstes Bild). Werkzeuge liegen im API-Image (`poppler-utils`, `djvulibre-bin`); fehlen sie, bleibt das Buch
-auf `CoverState = Failed` (kein weiterer Versuch) und die Karte zeigt den Titel statt eines Bilds.
+(OPF-Cover bzw. erstes Bild, beim Lesen gezählt, höchstens 40 MB — `EbookCoverRenderer.MaxCoverBytes`; größer → `Failed`).
+Vor `ddjvu` werden die Seitengrößen geprüft (`EbookDjvuPages`, siehe „Obergrenzen beim Rendern“). Werkzeuge liegen im API-Image (`poppler-utils`, `djvulibre-bin`); fehlen sie, bleibt das Buch
+auf `CoverState = Failed` (kein weiterer Versuch) und die Karte zeigt den Titel statt eines Bilds. Ist die Buchdatei neuer als
+das Titelbild (ersetzt oder erst später vollständig), merkt „Bibliothek vom Server einlesen“ es neu vor.
 
 **Datei-Endpunkte sind `[AllowAnonymous]` mit Ausweis**: `<img>`, Download-Links und der PDF-Leser (Bereichsanfragen) können
 keinen Bearer schicken. `GET /api/ebooks/access-token` gibt einen 12-h-Ausweis (`EbookAccessTokens`: DataProtection-
-versiegelte Nutzer-Id), der als `?t=` mitgeht; jede Anfrage prüft die Sichtbarkeit des Buchs für genau diesen Nutzer gegen
+versiegelt, Konto und Anmeldestand; endet mit Sperre, Passwortwechsel und Widerruf, `auth.md` „Datei-Ausweise“), der als `?t=` mitgeht; jede Anfrage prüft die Sichtbarkeit des Buchs für genau diesen Nutzer gegen
 die Datenbank (Admin-Flag ebenfalls aus der DB, nicht aus dem Ausweis). Ohne Ausweis UND ohne Bearer: 401. Eingetragen in
 `EndpointAuthInventoryTests.ExpectedAnonymous`.
 
@@ -51,8 +53,8 @@ die Datenbank (Admin-Flag ebenfalls aus der DB, nicht aus dem Ausweis). Ohne Aus
 | PUT | `/api/ebooks/{id:int}` | Besitzer/Verwalter | Metadaten + Freigabe; nur gesetzte Felder wirken (`year: 0` = keine Angabe, `groupIds: []` = nur ich). Leerer Titel → 400; fremd → 403; unsichtbar → 404 |
 | DELETE | `/api/ebooks/{id:int}` | Besitzer/Verwalter | Löscht Buch, Freigaben, Lesestände und die HOCHGELADENE Datei + Titelbild (Bibliotheksdateien bleiben) → 204 |
 | GET/PUT | `/api/ebooks/{id:int}/progress` | Auth | Lesestand `{ page, pageCount? }` (1-basiert; `pageCount` bleibt, wenn keiner mitkommt). Unsichtbar → 404 |
-| GET/PUT | `/api/ebooks/{id:int}/diagrams/{diagramId:int}/calc` | Auth (nur angemeldet) | Eigene Kalkulation am Diagramm (1.019.0, `EbookCalcService`, Tabelle `EbookDiagramCalcs` je Nutzer+Diagramm): GET → `{ tree, at }` bzw. 204; PUT `{ tree, at }` (Baum ≤ 64 KB, `at` = Gerätezeit ms) speichert nur, wenn nicht älter als der gespeicherte, → gültiger Stand. Diagramm nicht im sichtbaren Buch → 404, ungültig → 400 `ebook_calc_invalid`. Client: `EbookCalcSyncService` (lokal Zwischenspeicher, Server gewinnt außer jüngerem ungesichertem Gerätestand, Upload 1,5 s gesammelt), bei der Kontolöschung weg |
-| POST | `/api/ebooks/calc/bulk` | Auth | Ungesicherte Kalkulationen `[{ diagramId, tree, at }]` (≤ 50) vor dem Abmelden (`core/logout-flush.ts`) → `{ saved }`; Unsichtbares/Ungültiges fällt still weg |
+| GET/PUT | `/api/ebooks/{id:int}/diagrams/{diagramId:int}/calc` | Auth (nur angemeldet) | Eigene Kalkulation am Diagramm (1.019.0, `EbookCalcService`, Tabelle `EbookDiagramCalcs` je Nutzer+Diagramm): GET → `{ tree, at, previous? }` bzw. 204; PUT `{ tree, at, base?, previous? }` (Baum ≤ 64 KB, `at` = Gerätezeit ms, `base` = `at` des Kontostands, auf dem das Gerät aufbaut; 0 = keiner, −1 = unbekannt) → `{ tree, at, merged, rejected, previous? }` = der jetzt gültige Stand: passt `base`, wird ersetzt, sonst führt der Server beide Bäume nach Zügen zusammen (`EbookCalcTreeMerge`, `merged: true`); zusammen > 64 KB oder der geschickte Baum unlesbar → `rejected: true`, der Kontostand bleibt. **Stellung berichtigt:** gehören beide Bäume zu verschiedenen Ausgangsstellungen, gilt der zur heutigen des Diagramms, der andere bleibt daneben: `previous` = Bäume zu früheren Stellungen, je Stellung einer (`EbookCalcHistory`, im selben Datensatz, zusammen ≤ 512 KB; beim PUT ≤ 8, der Server nimmt sie dazu); kehrt die Stellung zurück, ist ihr Baum wieder `tree`. Ohne `base` (ältere Clients) speichert er nur, wenn `at` nicht älter ist. Diagramm nicht im sichtbaren Buch → 404, ungültig → 400 `ebook_calc_invalid`. Client: `EbookCalcSyncService` (lokal Zwischenspeicher, Upload 1,5 s gesammelt und erst nach dem ersten gelungenen Laden; Laden/Speichern gescheitert → Hinweis am Brett mit „Erneut versuchen“; andere Tabs ziehen über das `storage`-Ereignis nach; je Konto eigene Einträge am Gerät `rh.ebooks.calc.<Konto>.<Diagramm>`, Einträge ohne Konto übernimmt die eigene Anmeldung, „Als Nutzer einsteigen“ nicht; reicht der Gerätespeicher nicht, bleibt dort das letzte zusammengehörige Paar aus Baum und Angaben, der neue Stand gilt bis zum Neuladen und geht ins Konto), bei der Kontolöschung weg |
+| POST | `/api/ebooks/calc/bulk` | Auth | Ungesicherte Kalkulationen `[{ diagramId, tree, at, base?, previous? }]` (≤ 50 je Anfrage) vor dem Abmelden (`core/logout-flush.ts`) und beim Start → `{ saved, items: [{ diagramId, at, merged, rejected, tree?, previous? }] }`, `tree` nur bei `merged`; Unsichtbares/Ungültiges fehlt in `items` und bleibt am Gerät ungesichert |
 | GET | `/api/ebooks/{id:int}/file?t=&fileId=&download=` | **AllowAnonymous** (Ausweis oder Bearer) | Die Hauptdatei bzw. `fileId`, mit Bereichsanfragen (`PhysicalFile(enableRangeProcessing)`) — der PDF-Leser holt nur die Seiten, die er zeigt. `download=true` → Anhang „<Titel>.<format>“ (Dateisystem-sichere Zeichen). Datei auf der Platte weg → 404 `ebook_file_missing` |
 | GET | `/api/ebooks/{id:int}/epub/{token}/{**path}` | **AllowAnonymous** (Ausweis im PFAD oder Bearer), Rate-Limit `ebook-entries` | EIN Eintrag aus dem EPUB-ZIP (`EbookEpubEntries`) für den EPUB-Leser „als Ordner“. Ausweis im Pfad, damit epub.js relative Adressen (Kapitel, Bilder, CSS) ohne Query auflösen kann; Sichtbarkeit wie `…/file`, gewählt wird die EPUB-Datei des Buchs (kein EPUB → 404). Pfad nur als ZIP-Eintrag (nie Dateisystem), `..`/absolut/Backslash → 404, Schreibweise wie im ZIP, Content-Type nach Endung, Sandbox-CSP auf jeder Antwort, Skript-Einträge → 404 (siehe „Sicherheit der Auslieferung“), `Cache-Control: private, max-age=86400`, Einträge > 64 MB → 404. Eigener Deckel 600/min je Adresse statt des globalen Topfs (300/min) (ein Kapitel mit 50 Diagrammbildern = 50+ Anfragen) |
 | GET | `/api/ebooks/{id:int}/cover?t=` | **AllowAnonymous** (Ausweis oder Bearer) | Titelbild (JPEG/PNG, Typ an den Bytes erkannt) oder 404, solange keines da ist; `Cache-Control: private, max-age=86400` |
@@ -73,8 +75,8 @@ Vorab-Cache des Service Workers. Legacy, weil der Standard-Build von pdf.js 6 `P
 nutzt: in Browsern ohne diese (Chrome < 128, Safari < 18.2) hing der Leser still am Ladebalken (0.764.1). Gezeichnet
 werden nur sichtbare Seiten ± eine Sichtfeldhöhe (Leinwände weiter weg werden geleert), Bereichsanfragen à 256 KB
 (`disableAutoFetch`), „Breite füllen" als Vorgabe, Zoomstufen in `reader-progress.util.ts`; der Lesestand geht 1,5 s nach dem
-letzten Seitenwechsel an den Server und wird beim nächsten Öffnen angesprungen. EPUB/DJVU/CBZ/… zeigen eine Download-Karte
-(ein EPUB-Leser im Browser ist offen, siehe TODO).
+letzten Seitenwechsel an den Server, beim Verlassen des Lesers oder der Seite sofort, und wird beim nächsten Öffnen angesprungen. EPUB hat einen eigenen Leser und DJVU
+eine PDF-Fassung (siehe unten), CBZ und andere Formate zeigen eine Download-Karte.
 
 ## Sicherheit der Auslieferung und Verarbeitung (Fixwelle B8)
 
@@ -93,8 +95,11 @@ Bücher kommen auch aus anonymen Uploads; ihr Inhalt ist fremder Code bzw. fremd
   `EbookEpubContent.Read` liest ein Spine-Kapitel nur bis 16 MB entpackt (`MaxChapterBytes`, beim Lesen gezählt — der
   Längenangabe im ZIP wird nicht vertraut; größere werden übersprungen), höchstens 128 MB je Buch (`MaxTotalBytes`; der
   Fingerabdruck im Upload-Request nur 16 MB, `EbookFingerprint.FingerprintEpubBytes`) und jeden Spine-Pfad nur einmal
-  (wiederholte `itemref`s zählen in der Nummerierung weiter, werden aber nicht erneut gelesen). Ein ausgelieferter
-  Eintrag wird ebenfalls gezählt gelesen (> 64 MB → 404). Bilder: `EbookBoardImage.DecodeGray` liest zuerst den Kopf
+  (wiederholte `itemref`s zählen in der Nummerierung weiter, werden aber nicht erneut gelesen). `container.xml` und OPF liest
+  überall `EbookEpubPackage` (im Durchlauf mit `XmlReader`, höchstens 4 MB und 100 Ebenen, sonst „nicht lesbar“; kein
+  `XDocument`). ZIP-Pfade über 1024 Zeichen (`MaxPathChars`) werden übersprungen, die verschiedenen Bildpfade eines Kapitels
+  belegen höchstens 8 Mio. Zeichen. Wer nur Text braucht, nimmt
+  `EbookEpubContent.Stream(zip, images: false)` (Block für Block). Ein ausgelieferter Eintrag wird ebenfalls gezählt gelesen (> 64 MB → 404). Bilder: `EbookBoardImage.DecodeGray` liest zuerst den Kopf
   (`SKCodec`): über 120 MP → kein Bild, über 50 MP verkleinert dekodiert (JPEG/WebP) bzw. abgelehnt (PNG); darunter
   unverändert.
 - **PDF-Textebene Seite für Seite** (`EbookPdfPages`, 1.140.0): Diagramm-Erkennung und Partie-Erkennung (`FromPdf`) lesen
@@ -103,10 +108,28 @@ Bücher kommen auch aus anonymen Uploads; ihr Inhalt ist fremder Code bzw. fremd
   -9, Server `OutOfMemoryException` in der Schrift „Ringsmall“, Buch `Failed`). Gemessen: alle 4 Seiten neu geöffnet Spitze
   1,0 GB, alle 10 Seiten 1,7 GB. Wirft eine Seite trotzdem, fehlt nur ihre Textebene (Warnung im Log, die Seite zählt und
   wird als Scan gerendert); ab 3 solchen Seiten — bei Speichermangel sofort — wird die restliche Textebene übersprungen.
-- **Versuchszähler im Diagramm-Worker** (`EbookDiagramAttempts`): vor der Erkennung eine Marke
-  `<Upload-Wurzel>/diagram-attempts/<id>`, nach jedem geordneten Ende (Erfolg, Fehler, Herunterfahren) gelöscht. Nur ein
+- **Obergrenzen beim Rendern** (`EbookPdfRender`, `EbookDjvuPages`, `EbookToolLimits`):
+  - *PDF-Seiten* (Diagrammsuche, Lesefassung, Figurenzeichen, Brett-Ausschneiden `boardcut/cut.py`): lange Seite höchstens
+    6 000 px (`MaxPagePixels`). Normale Seiten laufen unverändert mit `-r` und bleiben bitgleich; nur wenn die MediaBox (die
+    rendert `pdftoppm`; `pdfinfo` nennt als Größe die CropBox) in dieser Auflösung länger würde, gilt `-scale-to 6000`, bei
+    unbekannter Größe `-scale-to 3508` (A4 in 300 dpi). Ein Aufruf schreibt höchstens 200 Mio. Pixel (`MaxRunPixels`; 20
+    Seiten A4 passen), übergroße Seiten kommen in kleineren Portionen, deren Bilder vor der nächsten gelöscht sind.
+  - *DjVu* (Lesefassung, Titelbild): vor `ddjvu` liest `EbookDjvuPages` Seitenzahl und Seitengrößen aus den Köpfen der Datei;
+    über 20 000 Seiten, 200 Megapixeln je Seite oder 80 Milliarden Pixeln je Buch → `Failed`. Echte Bücher (Stichprobe):
+    höchstens 3 232 Seiten, 86 Megapixel, 29 Milliarden.
+  - *Werkzeuge*: `pdftoppm`/`ddjvu` laufen mit 3 GB Adressraum und einer Obergrenze je Ausgabedatei (Lesefassung 4 GB; die
+    größte echte hat 2,4 GB), durchgesetzt vom Betriebssystem (`ExternalProcessLimits`). Die Lesefassung aus einem PDF darf
+    insgesamt 2 h dauern (`MaxRasterRuntime`) und hat alle Seiten des Originals (Seitenzahl aus `pdfinfo`) oder wird nicht
+    abgelegt: fehlt eine Seite, ist sie abgeschnitten oder wurde `pdftoppm` beendet → `Failed`, der Leser zeigt das Original.
+    Ein Fehlercode bei vollständigen Seiten (kaputte Bilddaten) genügt.
+  - *Reste* (`EbookTempFiles`): beim Start löscht der `EbookCoverWorker` Zwischendateien aus der Zeit vor dem Prozess
+    (`rh-scan-*`/`rh-page-*` im Temp-Ordner, `converted/*.part*`, `covers/*.cover.tmp` u. ä.). Der externe Diagramm-Worker
+    leert seinen Arbeitsordner beim Start.
+- **Versuchszähler** (`EbookDiagramAttempts`; Diagramm-Erkennung, Umwandlung, Titelbild, Übersetzung): vor der Arbeit eine Marke
+  `<Upload-Wurzel>/diagram-attempts/<id>` (bzw. `conversion-attempts`, `cover-attempts`, `translation-attempts`), nach jedem geordneten Ende (Erfolg, Fehler, Herunterfahren) gelöscht. Nur ein
   harter Absturz (OOM-Kill) lässt sie stehen; nach drei solchen Abbrüchen schließt der Worker das Buch als `Failed` ab,
-  statt es nach jedem Neustart wieder zu nehmen.
+  statt es nach jedem Neustart wieder zu nehmen. Eine Übersetzung läuft Stunden: sobald ein Lauf neuen Text übersetzt hat,
+  zählen frühere Abbrüche nicht mehr.
 - **Rumpfgrenze für anonyme Uploads** (`AnonymousEbookUploadLimitAttribute` am `POST /api/ebooks`): ein
   Ressourcen-Filter nach `[RequestSizeLimit]` und VOR dem Form-Binding. Ohne Konto: ungültige/fehlende `X-Visitor-Id`
   bzw. anonymer Upload aus → dieselbe 403 (`ebook_anonymous_upload_disabled`) ohne den Rumpf zu lesen;
@@ -195,13 +218,15 @@ Diagramm-Fonts (`ChessDiagramFonts`) werden Felder, `DiagramGridBuilder` macht d
 | GET | `/api/ebooks/{id:int}/diagrams` | Auth | `{ state, items[{ id, page, x, y, w, h, fen, label, caption, sideKnown }] }` in Lesereihenfolge; leer, solange nicht `done`. Unsichtbar → 404 |
 | GET | `/api/position-search/books?fen=` | Auth | „In welchen Büchern?“ am Analysebrett (1.139.0): sichtbare Bücher mit einem Diagramm dieser Stellung oder (1.142.0) einer Buchpartie durch sie (`EbookGamePositions`, im Hintergrund aus `EbookGames` gebaut) — siehe `docs/api/stellungsfilter.md` |
 | POST | `/api/admin/ebooks/diagrams/rescan` | `ebooks.manage` | alle PDF-Bücher neu vormerken → `{ queued }` |
-| POST | `/api/admin/ebooks/{id:int}/diagrams/side-from-captions` | `ebooks.manage` | Zugrecht aus „White/Black to move“ unter den Brettern nachtragen (0.823.0, `EbookSideFromCaptions`): nur Diagramme ohne Zugrecht mit PDF-Lage, Seitenwechsel liest die Buchlösung neu, das Buch gilt NICHT als kuratiert → `{ ebookId, checked, set, changed }`, unbekannt 404. Die Scan-Erkennung liest die Unterschrift seither selbst (`ScanCaptionSide`: Zeile ohne Leerzeichen, weil die OCR „B l ack to move“ zerreißt; Unterschrift darunter vor der darüber, waagrecht über dem Brett ± 2 %, bis 8 % Seitenhöhe darunter bzw. 5 % darüber) |
+| POST | `/api/admin/ebooks/{id:int}/diagrams/side-from-captions` | `ebooks.manage` | Zugrecht aus „White/Black to move“ unter den Brettern nachtragen (0.823.0, `EbookSideFromCaptions`): nur Diagramme ohne Zugrecht mit PDF-Lage, Seitenwechsel liest die Buchlösung neu, das Buch gilt NICHT als kuratiert → `{ ebookId, checked, set, changed }`, unbekannt 404. Die Scan-Erkennung liest die Unterschrift seither selbst (`ScanCaptionSide`, en, de, es, fr, it, pt, nl, pl, cs, ru: Zeile ohne Leerzeichen, weil die OCR „B l ack to move“ zerreißt; kein Treffer über ein Satzzeichen hinweg, widersprüchliche Lesungen zählen nicht; Unterschrift darunter vor der darüber, waagrecht über dem Brett ± 2 %, bis 8 % Seitenhöhe darunter bzw. 5 % darüber) |
 | POST | `/api/admin/ebooks/diagrams/positions` | `ebooks.manage` | Massenkorrektur von Diagrammstellungen (1.041.0, `BulkCorrectDiagramPositionsAsync`): `{ items: [{ diagramId, fen, sideKnown }] (≤ 2000), reason?: string (≤ 40, leer → „bulk“), dryRun?: bool }`. Je Eintrag derselbe Kern wie `…/position` (`ApplyPositionCorrection`: Zeile in `EbookDiagramCorrections` mit `Reason`, neue FEN, Buchlösung neu nachspielen bzw. Engine-Lösung verwerfen, `SolutionCheck = 0`, `EngineEval = null`), aber `SideKnown` aus dem Auftrag, Buch NICHT kuratiert, ungelesene Diagramme bleiben ungelesen, jedes Buch mit neuer FEN wird einmal eingereiht (`SolutionCheckState = Pending`). → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks: [id], items: [{ diagramId, ebookId, status: ok\|invalid\|notfound\|unchanged, oldFen, newFen, error }] }`; `invalid` = FEN ungültig oder Id doppelt, `unchanged` = gleiche FEN und gleiches Zugrecht (keine Protokollzeile). `dryRun` speichert nichts |
+| POST | `/api/admin/ebooks/diagrams/image-refs` | `ebooks.manage` | Bildzuordnung (EPUB-Bild + Kapitel) vorhandener Diagramme berichtigen oder leeren (`EbookImageRefCorrector`): `{ items: [{ diagramId, oldImageRef, imageRef, epubChapter }] (≤ 2000), reason? (≤ 40, leer → „bulk“), dryRun? }` → `{ dryRun, reason, ok, unchanged, conflict, invalid, notFound, saved, blockedBooks: [{ ebookId, error }], items: [{ diagramId, ebookId, status, saved, oldImageRef, oldEpubChapter, imageRef, epubChapter, error }] }` — siehe „Bildzuordnung berichtigen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions` | `ebooks.manage` | Gedruckte Buchlösungen setzen (1.115.0, `EbookSolutionImport`): `{ items: [{ diagramId, uci, text?, page?, fen? }] (≤ 2000), reason? (≤ 40, leer → „bulk“), dryRun? }` → `{ dryRun, reason, ok, invalid, notFound, unchanged, requeuedBooks, items: [{ diagramId, ebookId, status, oldSan, oldSource, newSan, error }] }` — siehe „Gedruckte Lösungen setzen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions/shorten` | `ebooks.manage` | Gespeicherte Stockfish-Linien hinten kürzen (1.121.0, `EbookSolutionShorten`): `{ items: [{ diagramId, uci, plies }] (≤ 2000), dryRun? }` → `{ dryRun, ok, invalid, notFound, unchanged, items: [{ diagramId, status, newSan, error }] }` — siehe „Stockfish-Linien kürzen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions/shorten/restore` | `ebooks.manage` | Kürzungen zurücknehmen: `{ diagramIds (≤ 2000), dryRun? }` → wie oben |
 | POST | `/api/admin/ebooks/diagrams/solutions/renew` | `ebooks.manage` | Nicht zur Stellung passende Stockfish-Linien ersetzen/entfernen (1.130.0, `EbookSolutionRenew`): `{ items: [{ diagramId, fen, uci, newUci?, engineEval? }] (≤ 2000), dryRun? }` → Antwort wie `shorten` — siehe „Unpassende Stockfish-Linien ersetzen“ |
 | POST | `/api/admin/ebooks/diagrams/solutions/renew/restore` | `ebooks.manage` | Ersetzungen zurücknehmen: `{ diagramIds (≤ 2000), dryRun? }` → wie oben |
+| POST | `/api/admin/ebooks/{id:int}/diagrams` | `ebooks.manage` | Einzelne übersehene Diagramme mit Seite, Lage und Stellung anlegen (`EbookDiagramAdder`): `{ ebookId?, items: [{ nr?, page, x, y, w, h, fen, sideKnown, label?, caption?, imageRef?, epubChapter?, gameKey?, gamePly?, solution?: { uci, text?, page? } }] (≤ 500), games?, dryRun? }` → `{ ebookId, dryRun, ok, unchanged, conflict, invalid, added, diagramCount, items: [{ nr, page, status, diagramId, fen, gameId, solutionSan, differs, error }] }`; unbekannt 404, Erkennung steht aus 409, Buch ohne PDF oder `ebookId` ungleich Adresse 400 — siehe „Einzelne Diagramme anlegen“ |
 | POST | `/api/admin/ebooks/{id:int}/diagrams/supplement` | `ebooks.manage` | EIN Buch „ergänzen statt ersetzen“ (0.811.0, auch kuratierte) → 202 `{ ebookId, queued }`, unbekannt 404 — siehe unten |
 | POST / DELETE | `/api/ebooks/{id:int}/diagrams/{diagramId:int}/report` | Auth | „Diagramm falsch“ melden (`{ note? }`, idempotent) bzw. eigene Meldung zurücknehmen → `{ reported }`. Tabelle `EbookDiagramReports` (Seite + FEN mitgeschrieben, `DiagramId` ohne FK — überlebt eine Neuerkennung, die die Diagramm-Zeilen ersetzt; unique je Nutzer + Diagramm). Im Diagramm-DTO `reportedByMe`, `reportCount` (nur Verwalter) |
 | GET | `/api/admin/ebooks/diagram-reports` | `ebooks.manage` | Meldungen, neueste zuerst (≤ 500) mit Buchtitel, Seite, FEN, Font-Familie, Hinweis, Nutzer, `diagramExists` |
@@ -250,7 +275,8 @@ Stellung. Regelwidrige Buchstellungen (chess.js lehnt ab, z. B. Studie ohne Kön
   **Zugtabellen** (0.875.0, `compactMoveTables`, Content-Hook): Tabellen, deren Zellen alle kurzer Text (≤ 10 Zeichen, kein
   Bild) sind, bekommen `rh-moves` → `width:auto`, kleine Ränder. Scribd-Umwandlungen setzen jede Zugzeile als Tabelle mit
   `width:100%; margin:5% auto` (#2250: Züge über die ganze Breite, große Lücken). Andere Tabellen bleiben unverändert.
-- **DJVU → PDF** (`EbookDjvuConverter`, alle 30 s ein Buch, `ddjvu -format=pdf`, Deckel 30 min): Bücher NUR mit DJVU
+- **DJVU → PDF** (`EbookDjvuConverter`, alle 30 s ein Buch, `ddjvu -format=pdf`, Deckel 30 min, Seitengrößen vorher geprüft —
+  „Obergrenzen beim Rendern“): Bücher NUR mit DJVU
   (`EbookFormats.NeedsPdfConversion`) bekommen `converted/<id>.pdf` unter `Ebooks:Root` als `EbookFile` mit `Derived = true`
   (liegt immer unter der beschreibbaren Wurzel, wird mit dem Buch gelöscht; `EbookStorage.ResolveFile` wählt die Wurzel).
   Stand am Buch `ConversionState` (NotNeeded/Pending/Done/Failed); Upload/Import/Migration setzen Pending. Gemessen: 227
@@ -396,7 +422,7 @@ ohne PDF die EPUB-Datei und ruft `EbookEpubDiagramExtractor`:
   Merkmale gegenüber dem Training — keine Bibliotheks-Resize/Blur verwenden). Synthetische Bretter aus den App-Figurensätzen
   verschlechterten die echten Bücher (100 Endgame Studies 91 → 79 %) und sind nicht drin.
 - **Nur plausible Stellungen** (je ein König, keine Bauern auf 1./8. Reihe) werden Diagramme. **Zugrecht** aus „White/Black to
-  move|play“ / „Weiß/Schwarz am Zug“ im Absatz davor/danach, sonst aus der Lösung (Zugnummer). **Nummer**: kurzer Absatz aus nur
+  move|play“ / „Weiß/Schwarz am Zug“ (weitere Sprachen: `ScanCaptionSide`) im Absatz davor/danach — ein Zeichen im Bild geht vor (siehe „Zugrecht aus dem Zeichen neben dem Brett“ bei den Scans) —, sonst aus der Lösung (Zugnummer). **Nummer**: kurzer Absatz aus nur
   einer Zahl (auch „Exercise 12“) bis drei Absätze vor dem Bild. **Lösung**: `EbookSolutionFinder` über die Absätze (Kapitel =
   „Seite“, Absatz-Reihenfolge = „Höhe“); die Stockfish-Prüfung läuft danach wie beim PDF.
 - **Ablage**: `EbookDiagram.Page` = Kapitel (Spine, 1-basiert), `ImageRef` = Bildpfad im EPUB (DTO `imageRef`), Lage 0,
@@ -444,10 +470,7 @@ Striche (Beim: 85 statt 166 Bretter). Gerendert wird die leichte Lesefassung, we
   Felder: längster Lauf von Zeilen/Spalten mit ≥ 5 % hellen Pixeln (> 235/255, `LightLineShare`), Lücken bis ½ Feld
   (Gitterlinien, Figurenreihen) überbrückt — die Eckfelder a8/h1 sind immer hell, der Rand hat keine. Nur wenn das um
   ≥ 5 % schrumpft (sonst nur Rahmenlinien) und ≥ 52 erreicht, gilt das neue Rechteck (`SquareUp` ergänzt zum Quadrat).
-  Der Zugrecht-Marker wird dann am äußeren Rechteck gesucht, zusätzlich (nur für solche Bretter — bei Flear traf es sonst
-  Rahmenreste) ein Dreieck rechts NEBEN der Unterkante
-  (`EbookBoardImage.BelowRightTriangle`, △ = Weiß, ▼ = Schwarz; nur eine Form, deren Zeilenbreite oben/unten um mehr als
-  die Hälfte abweicht, und nicht mehr als zwei zeichengroße Teile im Suchfeld — Fließtext). Bretter, die vorher schon
+  Die Zugrecht-Marke (△/▼ rechts neben der Unterkante) wird dann am äußeren Rechteck gesucht. Bretter, die vorher schon
   gefunden wurden, ändern sich nicht (Vergleich alt/neu je 70 Seiten Stean, Kislik, Yusupov, Beim, Flear: identisch);
   das Netz liest die hellblauen Bretter ohne Nachtraining (Kontrast 0,95/0,66).
   Gemessen Polgar: 1 → 155 Bretter (153 plausibel; jedes Brettbild des Buchs, auch Doppelbilder), Zugrecht 90 w / 55 b /
@@ -459,10 +482,33 @@ Striche (Beim: 85 statt 166 Bretter). Gerendert wird die leichte Lesefassung, we
   bei fremden dünnen Figuren, Buckley 10 → 28 %, sonst schlechter). Je Buch gewinnt das Modell mit mehr plausiblen Brettern,
   ein Brett, das es nicht lesen kann, nimmt das andere (`EbookScanDiagramExtractor.Choose`). Training außerhalb des Repos
   (`~/claude/ebook-board-training`).
-- **Zugrecht**: Marker links neben dem Brett (Gambit/Batsford „W“/„B“), gelesen in 300 dpi: Striche ≤ 4 px auseinander werden
-  ein Zeichen (dünne Kursive zerfällt sonst), das größte mit 3–12 % der Brettbreite Höhe zählt; „B“ hat Innenräume, „W“ nicht
-  (`EbookBoardImage.SideMarker`, Hansen/Beim 23/23 — das Seitenverhältnis allein trennt bei Hansen nicht). Sonst Weiß,
-  `SideKnown=false`. Hat das PDF eine OCR-Textebene, sucht `EbookSolutionFinder` dort Lösungen; sonst übernimmt Stockfish.
+- **Zugrecht aus dem Zeichen neben dem Brett** (Scan-PDF und EPUB-Bilder): je Brett wird nur gelesen, WAS da steht, gedeutet
+  wird es für das ganze Buch. Bis 1.200.1 galt je Brett „Innenraum = B = Black“; spanische Bücher drucken aber B/N
+  (Blancas/Negras) — 16 Bücher mit rund 3 600 und 19 weitere mit rund 3 400 falschen Zugrechten (Befund 23.12.2026,
+  `/srv/media/claude-sessions/ebook-partien-opus/zugrecht-marken-23-12/ERGEBNIS.md`). Bestehende Bücher werden dafür nicht neu eingelesen.
+  1. **Lesen** (`EbookSideMarkReader`, 300 dpi): links, rechts (30 % der Brettbreite) und über dem Brett; Striche bis 1/150 der
+     Brettbreite auseinander sind ein Zeichen (dünne Kursive zerfällt sonst). Weg fallen Koordinaten (vier Zeichen im
+     Abstand ganzer Felder), alles mit Nachbarzeichen in derselben Zeile (Fließtext, mehrstellige Nummern) und am Rand
+     Abgeschnittenes. Ergebnis `SideMark`: Lage, Höhe, Seitenverhältnis, Innenräume, Form (hohl/voll/andere), Schwärzungsbild.
+  2. **Deuten** (`EbookSideMarks.Decide`): es zählen nur Stellen, die sich über das Buch wiederholen, und nur ab 6 Brettern
+     und 10 % des Buchs. Symbole zuerst: hohl = Weiß, voll = Schwarz; immer dieselbe Farbe, aber mal oben, mal unten → oben =
+     Schwarz (4655, 4656). Buchstaben werden nach Aussehen gruppiert, es müssen zwei Formen überwiegen (Diagrammnummern
+     haben viele). Ohne Innenraum gegen Innenraum: läuft das Zeichen nach unten zu (Fuß/Kopf ≤ 0,72, ab
+     Breite/Höhe 1,35 ≤ 0,78) = W/B in jeder Sprache (im Russischen, solange schmal, nur kursiv — ein kursives Ч sieht sonst gleich aus); sonst (N, C ab 0,79, schmaler als 1,35) = B/N, B/C, Б/Ч in es, fr, it, pl,
+     cs, ru. Die Breite allein trennt nicht: fettes und kursives N reicht bis 1,33, das Schreibmaschinen-W in 3744 misst 1,03.
+     Alles dazwischen bleibt ohne Beleg unbekannt (in en, de, nl zählt ab 1,1 als W). Ohne Innenraum beide = W/S bzw. W/Z in de, nl (die breitere ist Weiß).
+  3. **Gegenprobe** (`EbookSideVotes`): Bildunterschrift oder der erste nummerierte Zug höchstens 200 Zeichen nach dem Brett,
+     mit den Figurenbuchstaben der Buchsprache und nur, wenn er spielbar ist. Ab 10 Belegen und 75 % — für beide Zeichen — entscheiden
+     die Belege allein und drehen auch das ganze Buch um. Sonst gilt die bekannte Bedeutung, außer ab 20 Belegen widersprechen
+     mehr als 60 %: dann bleibt die Seite unbekannt, ebenso bei nur EINER Form ohne Beleg (5000: ● = Schwarz; ein Brett ohne
+     Zeichen heißt nie „Weiß“). Begründung je Buch im Log („Zugrecht neben dem Brett: …“).
+  4. **Sprache**: `Ebook.Language`, beim ersten Einlesen meist leer → aus dem Text bestimmt (`EbookLanguageDetector`); externe
+     Worker bekommen sie als `language` im Auftrag (`--language`).
+
+  Gemessen 24.12.2026 an 35 Büchern mit von Hand bzw. maschinell geprüfter Marke: 11 283 richtig, 18 falsch, 2 044 offen
+  (Buchsprache bekannt); ohne vorgegebene Sprache 10 392 / 16 / 2 937 — drei spanische Scans ohne Textebene bleiben dann offen.
+
+  Die Marke geht der Unterschrift am einzelnen Brett vor. Ohne beides Weiß, `SideKnown=false`. Hat das PDF eine OCR-Textebene, sucht `EbookSolutionFinder` dort Lösungen; sonst übernimmt Stockfish.
 - Ablage wie Font-Diagramme (Seite, Lage als Seitenanteil → Zonen im PDF-Leser), `FontFamily = scan`. Migration
   `EbookScanDiagrams` setzt PDF-Bücher von `Unsupported` zurück auf Pending.
 - **Detektor-Paket 0.947.0** (Diagnose 10.11.2026, `/srv/media/claude-sessions/ebook-review/detektor/DIAGNOSE.md`; Messinstrument
@@ -490,6 +536,21 @@ DJVU-Umwandlung) nur zurück auf Done und lässt die Diagramme stehen. Die Migra
 Bücher mit `opus`-Diagrammen. Einspielen: alte Zeilen löschen, neue einfügen, `DiagramState=1`, `DiagramCount`,
 `SolutionCheckState=0` (Stockfish prüft neu), `DiagramsCurated=1`.
 
+## Bildzuordnung berichtigen (`diagrams/image-refs`)
+
+`relink-epub` füllt nur leere Felder; ein falsch zugeordnetes EPUB-Bild ließ sich bisher nicht ändern. `POST
+/api/admin/ebooks/diagrams/image-refs` setzt `ImageRef` und `EpubChapter` gezielt.
+- **Je Eintrag:** `oldImageRef` (`null` = leer) muss dem gespeicherten Wert entsprechen, sonst `conflict` — auch beim zweiten Senden
+  derselben Datei. `imageRef: null` leert beide Felder. `invalid`: Bild kommt im Spine-Kapitel `epubChapter` nicht vor
+  (`EbookEpubContent.Read`), Pfad über 300 Zeichen, kein echtes EPUB am Buch, doppelte Id, Diagramm stammt selbst aus dem EPUB (`W = 0`).
+- **Je Buch alles oder nichts**, geprüft am Endzustand: zeigte ein Bild danach auf zwei Diagramme, wird vom Buch nichts geschrieben.
+  Vertauschungen gehören deshalb in EINEN Aufruf. Betroffene Bücher stehen in `blockedBooks`, ihre übrigen Einträge behalten `ok`,
+  aber `saved: false`. Andere Bücher desselben Aufrufs werden geschrieben. `notfound` sperrt kein Buch.
+- **Geschrieben** werden nur `ImageRef`, `EpubChapter` und `Ebook.UpdatedAt`, auch bei kuratierten Büchern und von Hand korrigierten
+  Diagrammen. Stellung, Lösung, Partie und Prüfstand bleiben, das Buch wird nicht eingereiht.
+- **Zurücknehmen:** die alten Werte stehen in der Antwort und als JSON in der Log-Zeile „Bildzuordnungen geändert“ (100 je Zeile).
+- **Nebenwirkung:** `ImageRef` gehört zum Fingerabdruck der Partie-Erkennung, sie läuft beim nächsten Öffnen des Buchs erneut.
+
 ## Diagramme ergänzen statt ersetzen (0.811.0)
 
 `POST /api/admin/ebooks/{id}/diagrams/supplement` setzt `Ebook.DiagramSupplement = true` und `DiagramState = Pending`. Der
@@ -510,6 +571,49 @@ Fehler), bleibt ein Buch mit Diagrammen `Done`. `DiagramsCurated` bleibt, wie es
 - **Reihenfolge EPUB**: EPUB-Diagramme bekommen `Y = Blockreihenfolge × 10` im Kapitel (vorher 0 → Reihenfolge im Kapitel
   zufällig); `W` bleibt 0. Im Ergänzen-Modus wird vorhandenen EPUB-Diagrammen mit `Y = 0` die Höhe über den `ImageRef` nachgetragen.
 - Das 8-MB-Limit der EPUB-Erkennung gilt je BILD im EPUB (`MaxImageBytes`), nicht für die ganze Datei.
+
+## Neu erkennen: was bleibt, was ersetzt wird
+
+Eine neue Erkennung (ohne „ergänzen“, nicht kuratiert) wird mit den vorhandenen Diagrammen abgeglichen (`EbookDiagramReplace`),
+weil an der Diagramm-Id Kalkulationen (Fremdschlüssel löscht mit), Partie, Kurs-Verweise, Meldungen und Korrekturen hängen:
+
+- **Gleiche Stelle** (Lage auf der Seite bzw. EPUB-Bild; sonst gleiche Aufstellung auf der Seite) **und gleiche Aufstellung**:
+  dieselbe Zeile mit neuer Lage/Schrift/Buchlösung. Bekanntes Zugrecht, Lösung und Bildzuordnung bleiben, wenn die neue
+  Erkennung nichts dazu hat.
+- **Gleiche Stelle, andere Lesung**: die neue ersetzt das Diagramm — außer es ist festgehalten (per Editor/Auftrag berichtigt,
+  `hand`/`opus`, `SolutionFixed`, Partie von außen) oder jemand hat daran eine Kalkulation. Dann bleibt das alte unverändert.
+- **Nicht wiedergefunden**: entfällt, außer es ist festgehalten, trägt eine Kalkulation oder seine Seite bzw. sein EPUB-Bild war nicht
+  lesbar (fehlt im Archiv, defekt, zu groß).
+- **Während des Laufs geändert**: ist das Buch beim Speichern kuratiert, bleibt es, wie es ist; ist inzwischen „ergänzen“ gesetzt,
+  wird nur ergänzt.
+
+**Gescheiterte Läufe** ändern keine Diagramme: Datei fehlt, Fehler beim Lesen, `pdftoppm` fehlt/Zeitgrenze, ein ganzer
+Seitenstapel oder mehr als 10 % (mindestens 3) der Seiten ohne Bild, EPUB neben dem PDF nicht lesbar oder Speicher bzw. Laufwerk beim
+Lesen weg, auch bei EPUB-Bildern (die beiden letzten nur, wenn es schon Diagramme gibt oder der Lauf keine fand). Das Buch bleibt `Pending` und wartet unter der Leihe `retry` (10 min, dann 2 h; Zähler in
+`<Upload-Wurzel>/diagram-failures/`); nach drei Läufen ist es `Done` (mit den vorhandenen Diagrammen) bzw. `Failed`. Der Grund
+steht als Warnung im Log. „Ergänzen“ hebt die Wartezeit auf. Bis ein neuer Lauf gelungen ist, zeigen Liste und Leser die
+vorhandenen Diagramme (`diagramState: done`, `processing: true`).
+
+## Einzelne Diagramme anlegen (`{id}/diagrams`)
+
+Für Diagramme, die die Erkennung übersehen hat und die außerhalb gelesen wurden. `supplement` hilft da nicht: es lässt dieselbe
+Erkennung noch einmal laufen und nimmt keine Stellungen von außen an; der externe Worker darf `hand`/`opus` nicht liefern. Gespeichert
+wird aber über denselben Weg (`EbookDiagramResults` im Ergänzen-Modus): vorhandene Diagramme bleiben unverändert, `DiagramCount`,
+Stockfish-Prüfung der neuen, Kurs-Verweise und ein vorhandener Fließtext-EPUB werden nachgezogen (der Neubau dauert 10–20 s im Aufruf).
+- **Alles oder nichts:** ein einziges `conflict` oder `invalid` → `added: 0`. Angelegt wird in Lesereihenfolge (Seite, Y, X).
+- **Dublettenschutz** wie beim Ergänzen (`EbookDiagramMerge.SamePlace`: gleiche Seite, IoU > 0,4 oder Mittelpunkt in der Box; oder
+  gleiches EPUB-Bild): gleiche Aufstellung und gleiches Zugrecht → `unchanged` (sperrt nicht, zweites Senden legt nichts doppelt an).
+  Übernommen wird dabei NICHTS: `differs` nennt mitgeschickte Angaben, die beim vorhandenen anders sind (`solution` = Zugfolge, `game`,
+  `label`, `sideKnown`), sonst `null`; Weggelassenes zählt nicht, Bildunterschrift und EPUB-Bild werden nicht verglichen;
+  andere Stellung → `conflict` mit der Id des vorhandenen; ungelesenes Diagramm (`unread`) → `conflict`, dort `diagrams/positions` bzw.
+  den Editor nehmen. Zwei Einträge an derselben Stelle → `invalid`.
+- **Prüfung:** Seite im Buch, Box innerhalb 0–1, FEN wie beim Korrigieren (je genau ein König), `imageRef`/`epubChapter` wie bei
+  „Bildzuordnung berichtigen“, `solution` wie „Gedruckte Lösungen setzen“ (ganze Linie spielbar, danach `SolutionFixed`).
+- **Partie:** `gameKey` + `gamePly` hängen das Diagramm an eine GESPEICHERTE Partie des Buchs (angelegt wird keine). Der Schlüssel des
+  Imports steht nicht in der DB: mit `games` (die Liste aus dem Import, `PUT {id}/games`) entscheiden Züge + Ausgangsstellung, ohne
+  sie die Stellung nach dem Halbzug — passen mehrere Partien, ist der Eintrag `invalid`. Die Stellung muss in beiden Fällen stimmen.
+- **Ergebnis im Buch:** `FontFamily = hand`, `DiagramsCurated = true` (sonst nähme die nächste Neuerkennung sie wieder weg).
+- Andere Felder der Liste (`bezeichnung`, `beleg`) werden überlesen, nicht gespeichert.
 
 ## Externe Diagramm-Worker + Vorrang (0.870.0)
 
@@ -534,7 +638,7 @@ Token NUR auf `/api/diagram-worker`; ein Admin-Browser-Login kommt zum Ausprobie
 
 | Methode | Pfad | Zweck |
 |---|---|---|
-| POST | `/api/diagram-worker/claim` | `{ worker?, cliVersion? }` → 200 Auftrag `{ jobId, ebookId, title, supplement, pageCount, leaseUntil, heartbeatSeconds, files: [{ fileId, role, format, sizeBytes, url }] }`, 204 = nichts zu tun |
+| POST | `/api/diagram-worker/claim` | `{ worker?, cliVersion? }` → 200 Auftrag `{ jobId, ebookId, title, supplement, language?, pageCount, leaseUntil, heartbeatSeconds, files: [{ fileId, role, format, sizeBytes, url }] }`, 204 = nichts zu tun |
 | GET | `/api/diagram-worker/jobs/{jobId}/files/{fileId}` | Datei des Auftrags (Range erlaubt), nur solange die Leihe gilt |
 | POST | `/api/diagram-worker/jobs/{jobId}/heartbeat` | Leihe +30 min → `{ leaseUntil }`; 409 = Leihe weg (abbrechen) |
 | POST | `/api/diagram-worker/jobs/{jobId}/release` | `{ error? }` → 204. Mit `error`: `DiagramExternalFailed`, externe Worker nehmen es nicht wieder, der Server erkennt es selbst |
@@ -550,6 +654,11 @@ Token NUR auf `/api/diagram-worker`; ein Admin-Browser-Login kommt zum Ausprobie
   `ChessDiagramFonts` + `scan`/`cnn`/`image`/`image-cnn`/`unread` (nie `opus`/`hand`), `SolutionSource` nur `book`, FEN
   syntaktisch gültig; lesbare Diagramme zusätzlich höchstens ein König und 16 Steine je Farbe (Illustrationen ohne König
   bleiben erlaubt). Ein Fehler lehnt das ganze Ergebnis ab — der Worker gibt das Buch dann mit `error` zurück.
+- **Teilergebnisse**: `unreadPages` = Seiten, `unreadImages` = EPUB-Bilder, die sich nicht lesen ließen (ihre vorhandenen Diagramme
+  bleiben), `incomplete` =
+  Grund, warum eine Quelle fehlt (ersetzt keine vorhandenen Diagramme, siehe „Neu erkennen“). Programme, die `unreadPages` noch
+  nicht schicken, bekommen 400, wenn das Buch ≥ 10 Diagramme hat und das Ergebnis weniger als halb so viele. Fehlt eine der Listen, gelten
+  Seiten bzw. Bilder ohne einen einzigen Fund als ungelesen: ihre vorhandenen Diagramme bleiben.
 - **Token anlegen**: Profil → API-Tokens → Bereich „Diagramm-Worker“ (nur sichtbar und erlaubt mit `ebooks.manage`;
   `POST /api/profile/tokens { name, scope: "diagrams" }` ohne das Recht → 403). Ein Token = ein Worker (Leihe je Token).
 - **nginx**: eigene Location `/api/diagram-worker` (130 MB Rumpf, ungepuffert, 1 h) — die generische `/api/`-Regel deckelt
@@ -559,7 +668,7 @@ Token NUR auf `/api/diagram-worker`; ein Admin-Browser-Login kommt zum Ausprobie
 
 ```
 rookhub-diagrams --ebook-id 123 --primary buch.pdf [--reading lesefassung.pdf] [--epub buch.epub] [--format pdf|epub]
-                 [--supplement] [--threads N] [--poppler <bin-Ordner>] [--out ergebnis.json] [--verbose]
+                 [--language es] [--supplement] [--threads N] [--poppler <bin-Ordner>] [--out ergebnis.json] [--verbose]
 rookhub-diagrams --version
 ```
 
@@ -603,7 +712,7 @@ Diagramm-Erkennung; das Ausschneiden ist wörtlich der Laptop-Code (`boardcut/`,
 | POST | `/api/board-worker/claim` | Worker: `{ worker? }` → `{ jobId, ebookId, title, payload, file: { url, … }, leaseUntil, heartbeatSeconds }`, 204 = nichts |
 | GET | `/api/board-worker/jobs/{jobId}/file` | das PDF (Original vor abgeleitetem, wie `prep.book_file`) |
 | POST | `/api/board-worker/jobs/{jobId}/heartbeat` · `…/release` | Leihe verlängern · zurückgeben (`{ error }` = fehlgeschlagen). Ohne Fehler wieder frei — aber höchstens `BoardCutJobService.MaxAttempts` (3) Leihen ohne Ergebnis, die nächste markiert den Auftrag `Failed` („Gave up after 3 attempts …“; zählt auch abgelaufene Leihen nach einem Absturz des Workers, G2-002). Der Container-Worker gibt nur Netzfehler und 5xx/429 beim Hochladen ohne Text zurück, jeden anderen Fehler mit Text |
-| POST | `/api/board-worker/jobs/{jobId}/result` | multipart `cells` (npz), `prep` (JSON), `crops` (ZIP nur `<Diagramm-Id>.png`) |
+| POST | `/api/board-worker/jobs/{jobId}/result` | multipart `cells` (npz), `prep` (JSON), `crops` (ZIP nur `<Diagramm-Id>.png`); bis 1 GB (`BoardWorkerController.MaxResultBytes`, nginx `location ^~ /api/board-worker` 1100M, ungepuffert) |
 
 Ablage: **`<Ebooks:Root>/board-cells/<EbookId>/`** (Prod-Host `/srv/media/rookhub-ebooks/prod/board-cells/<EbookId>`),
 dieselben Dateien wie bisher unter `ebook-board-cells/b<id>`. Überschrieben wird, gelöscht nie („Bretter nie löschen“);
@@ -614,8 +723,8 @@ gesperrt (Scope-Zaun).
 
 Die Brett-Leiste ist eine eigene Komponente (`features/ebooks/ebook-board.component.*`, `app-ebook-board`, Eingabe das
 gewählte Diagramm). Modi: **Ansehen**; **Ziehen** (Figuren frei, Liste mit Zurücknehmen); **Kalkulieren** (Variantenbaum wie
-der Kalkulations-Modus der Kurse — `calc-tree.util` + `app-calc-lines`, je Diagramm in `localStorage` `rh.ebooks.calc.<id>`,
-eine Linie öffnet `/analysis?fen=&moves=`); **Lösen** — Art „Einfach“ (Brett des Puzzle-Lösers) oder „Training“ (Buchstellung bleibt stehen,
+der Kalkulations-Modus der Kurse — `calc-tree.util` + `app-calc-lines`, je Diagramm in `localStorage` `rh.ebooks.calc.…`,
+eine Linie öffnet `/analysis?fen=&moves=`; wurde die Stellung berichtigt, stehen die Varianten zur früheren nur zum Ansehen darunter); **Lösen** — Art „Einfach“ (Brett des Puzzle-Lösers) oder „Training“ (Buchstellung bleibt stehen,
 Züge auf dem Viz-Brett); beide verhalten sich wie der Puzzle-Löser (Abschnitt „Lösen wie im Puzzle-Löser“, 1.011.0), Quelle „gespeichert“ (Buch- bzw. Engine-Linie der
 Prüfung) oder „Stockfish jetzt“ (im Browser gerechnet, siehe unten; ohne gespeicherte Lösung
 voreingestellt); **Maia** (man spielt die Seite am Zug, Maia antwortet über `MaiaEngineService.chooseMove` in wählbarer
@@ -685,12 +794,20 @@ Nachbarseite (nur PDF). Textquelle: das EPUB für Diagramme mit Bild darin, sons
   trägt dann `gamesPending: true`. `EbookGameScanWorker` nimmt je Sekunde EIN Buch.
 - `GET /api/ebooks/{id}/game-links` (Sichtbarkeit wie das Buch) → `{ pending, diagramIds }`. Der Leser fragt alle 4 s
   (höchstens 40-mal), solange `pending`, und setzt `hasGame` an den Diagrammen; das gewählte Brett schaltet um.
-- Ergebnis: `EbookGames` mit `Source` `text:epub`/`text:pdf`; ein neuer Lauf ersetzt nur diese. Hat ein Buch Partien von
-  außen (`prep:`, `pgn`, jede andere Quelle), bleibt es unberührt (Status `manual`). Status je Buch: `linked`, `none`,
-  `manual`, `no-text`, `error`.
+- Ergebnis: `EbookGames` mit `Source` `text:epub`/`text:pdf`/`text:djvu`; ein gelungener Lauf ersetzt nur diese (die Partie eines
+  von Hand angelegten Diagramms bleibt, solange sie dessen Stellung zeigt). Hat ein Buch Partien von
+  außen (`prep:`, `pgn`, jede andere Quelle außer `fix:`), bleibt es unberührt (Status `manual`). Status je Buch: `linked`, `none`,
+  `manual`, `no-text`, `retry-1`…`retry-3`, `error`.
+- Lässt sich eine Datei nicht lesen (fehlt gerade, defekt, Werkzeug nicht da, Zeitgrenze, Speicher), bleiben die gespeicherten Partien und
+  Verknüpfungen, und der Lauf steht als `retry-n` wieder an: das nächste Öffnen nach 15 min, 2 h bzw. 12 h versucht es noch
+  einmal, nach vier Versuchen `error` (dann erst wieder bei neuer Fassung, geänderten Diagrammen oder von Hand). Das gilt auch, wenn der
+  Text erst mitten im Buch abbricht oder ein Teil der DjVu-Seiten nicht zu lesen ist. Liegt die Lücke an der Datei selbst (zu viele kaputte
+  Seiten), ersetzt der Lauf die Partien nur, wenn dabei kein Diagramm seine Partie verliert.
+- **Berichtigte Text-Partien** (von Hand oder per Skript geändert): `Source` mit `fix:` davor (`fix:text:pdf`). Die Partie und die
+  Verknüpfungen ihrer Diagramme bleiben bei jedem Lauf stehen, die übrigen Partien des Buchs werden weiter erkannt.
 - `POST /api/admin/ebooks/{id}/games/scan?dryRun=true` (`ebooks.manage`): Lauf sofort (auch bei unverändertem Stand) →
   `{ status, diagrams, textItems, games, linked, seconds, links: [{ diagramId, page, ply, squares, white, black, event,
-  plies, source }] }`; `dryRun=false` speichert.
+  plies, source }], error? }`; `dryRun=false` speichert.
 - Brett: aus „Ansehen“ und „Baum“ wechselt ein Diagramm mit Partie gleich in „Partie“ (beim nächsten Diagramm ohne Partie
   zurück in den Modus davor); Aufgaben-Modi (Lösen, Kalkulieren, Ziehen, Maia) bleiben, ein Knopf „Partie durchspielen“
   bietet sie an. ← / → gehen in der Partie Halbzüge zurück/vor (Fokus im Brett-Bereich). „Partie“ braucht keine
@@ -858,7 +975,7 @@ im Backend `EbookCaller` (ein `int` wird implizit zum angemeldeten Aufrufer):
 - **Lesestand**: eigene Tabelle `EbookAnonymousProgresses` (EbookId + SessionId).
 - **Ausweis** für Datei/Titelbild: `GET access-token` gibt anonym einen Ausweis mit „a:“ + Kennung aus
   (`EbookAccessTokens`); die Sichtbarkeit wird je Anfrage neu geprüft. Das Frontend vergisst den Ausweis bei jedem
-  Wechsel des Nutzers (An-/Abmelden), sonst sähe ein Abgemeldeter am selben Gerät noch die Bücher des Kontos.
+  Wechsel des Nutzers (An-/Abmelden) und bei jedem neuen Anmelde-Token (Passwortwechsel), sonst sähe ein Abgemeldeter am selben Gerät noch die Bücher des Kontos.
   Der Leser verlangt beim Öffnen 2 h Restlaufzeit (`accessToken(READER_TOKEN_MIN_MS)`, sonst neuer Ausweis); scheitert
   danach eine Seite bzw. ein Kapitel (`pageFailed` von pdf-/epub-viewer, meist 401 nach Ablauf), holt er höchstens einmal
   je Minute einen frischen Ausweis und baut an derselben Stelle neu auf, sonst Hinweis `ebooks.reader.pageFailed` (F2-005).
@@ -1091,7 +1208,8 @@ des Korrigierenden steht nur in der Prüfliste, nie in den Diagramm-Antworten.
 - Das Buch bleibt nach dem Zurücksetzen kuratiert. Eine von Hand gesetzte Buchlösung (`SolutionFixed`) stellt das Zurücksetzen
   nicht wieder her — sie wird wie bei jeder neuen Stellung aus dem Lösungstext neu gelesen (alter Wert: `EbookSolutionCorrections`).
 - Eine zurückgesetzte Korrektur erledigt keine „Diagramm falsch“-Meldung (`BookExercises`).
-- Kontolöschung: die Zeile bleibt, `UserId`/`ReviewedByUserId` werden `null` (`EbookDataEraser`).
+- Kontolöschung: die Zeile bleibt, `UserId`/`ReviewedByUserId` werden `null` (`EbookDataEraser`). Ebenso bleiben die Sicherungen der
+  Lösungskorrekturen (`EbookSolutionCorrections`), sie tragen nur die Id des anonymisierten Kontos.
 
 ## Mehrere Formate eines Buchs: EPUB bevorzugt, ein Diagrammsatz (0.793.0)
 
@@ -1169,6 +1287,10 @@ für Bücher mit echtem EPUB lehnt der Dienst ohnehin ab.
   `Ebooks__ReflowAfterDiagrams=true` (Vorgabe AUS — erst 2–3 Bücher beurteilen) und nur bei Font-Diagrammen. Hat ein Buch
   schon ein Fließtext-EPUB, baut der `EbookDiagramWorker` es nach jeder Neuerkennung neu (die neuen Diagrammzeilen
   brauchen ihre Bildverweise). Die EPUB-Verknüpfung (`EbookFormatLinker`) nimmt nur echte EPUBs.
+- **Beschädigte PDFs** (23.12.2026): eine einzelne unlesbare Seite bleibt leer (Warnung mit Seitenzahlen im Log); lässt sich die
+  Datei nicht öffnen oder scheitern mehr als 10 % der Seiten → `EbookPdfUnreadableException` (400), Meldung „Das PDF ist
+  beschädigt und lässt sich nicht lesen.“, der technische Grund steht nur im Log. Eine Übersetzung steht dann mit dieser
+  Meldung auf `Failed`.
 - **Pipeline**: `EbookReflowPdfReader` (PdfPig: Glyphen mit Grundlinie/Größe/fett/kursiv, Diagramm-Fonts fallen weg,
   Lesezeichen) → `EbookReflowLayout` (Zeilen, Bundsteg-Erkennung für zwei Spalten — auch aus nebeneinanderstehenden
   Diagrammen —, Kolumnentitel/Seitenzahlen weg: Randstreifen + Wiederholung auf ≥ 3 Seiten oder ein Lesezeichen-Titel,
@@ -1233,6 +1355,14 @@ Text zwischen Tags, Attribute bleiben. Umgestellt wird nur, wenn landestypische 
   `EbookReflowService.ConvertAsync` (Fließtext-EPUB, wird damit auch das Leseformat des Buchs!); Diagramme noch nicht
   erkannt → 6 h später wieder; Reflow abgelehnt (Scan ohne Textebene) → `NoText`. **Stufe 2** (Scans über die OCR-Ebene)
   ist offen: dafür `LanguageSource = notext` / `State = NoText` wieder aufnehmen.
+- **Obergrenze entpackt**: `container.xml`/OPF höchstens 4 MB, alle Textdokumente zusammen 128 MB (`MaxTextBytes`; das
+  textreichste gesehene Buch hat 87 MB), ein Dokument 32 MB (`MaxDocumentBytes`, größtes gesehenes 13 MB; ein größeres bleibt
+  unübersetzt), zusammen 1 Mio. Bausteine (`MaxPieces`: Textstücke, Blöcke, Platzhalter — sie bestimmen den Speicher; Schachbücher
+  einer Stichprobe bis 85 000). Ein Block mit mehr als 3 000 Inline-Tags oder 9 999 Platzhaltern bleibt im Original. Das ganze
+  EPUB das 20-Fache der Datei, mindestens 64 MB, höchstens 4 GB (`EbookEpubTranslation.MaxUnpackedBytes`; echte Bücher: bis
+  zum 5-Fachen, Bildbände rund das 1-Fache, größtes 0,6 GB). Geprüft vor dem ersten Modellaufruf an den Angaben im ZIP und
+  beim Schreiben an den gelesenen Bytes (auch beim externen Übersetzer); darüber → `Failed`. Bilder, die in der Quelle
+  gepackt waren, werden wieder gepackt.
 - **Zerlegen** (`EbookTextSegmenter`, `EbookEpubTranslation`): alle (X)HTML-Dokumente des Manifests (Kapitel, `nav.xhtml`)
   und das NCX; Block-Tags trennen, Inline-Tags werden Platzhalter `<tN>…</tN>` (umschließendes Paar) bzw. `<tN/>`
   (Bild, Umbruch, benachbarte Tags); Hüllen um den ganzen Block bleiben draußen. Schachnotation (SAN in allen

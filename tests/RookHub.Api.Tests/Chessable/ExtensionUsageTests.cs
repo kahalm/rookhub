@@ -222,6 +222,31 @@ public class ExtensionUsageTests : IDisposable
         Assert.NotNull((await _db.ExtensionInstalls.SingleAsync()).UninstalledAt);
     }
 
+    /// <summary>Dev 25.12.2026: zwei gleichzeitige Meldungen derselben Installation → 500 „Duplicate entry … IX_ExtensionInstalls_InstallId“.</summary>
+    [Fact]
+    public async Task Uninstall_ParallelInsertOfSameInstall_RetriesAndKeepsFeedback()
+    {
+        var dbName = Guid.NewGuid().ToString();
+        AppDbContext NewDb(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] interceptors) => new(
+            new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(dbName).AddInterceptors(interceptors).Options);
+        var parallel = new BeforeSaveInterceptor(
+            db => db.ChangeTracker.Entries<ExtensionInstall>().Any(e => e.State == EntityState.Added),
+            async () =>
+            {
+                await using var other = NewDb();
+                await ExtensionUsage.RecordUninstallAsync(other, new RepCheckUninstallInputDto { InstallId = Install, Version = "1.86.0" }, T0);
+                throw new DbUpdateException("save failed", new InvalidOperationException("Duplicate entry for key 'IX_ExtensionInstalls_InstallId'"));
+            });
+
+        await using (var db = NewDb(parallel))
+            await ExtensionUsage.RecordUninstallAsync(db, new RepCheckUninstallInputDto { InstallId = Install, Reason = "bug", Text = "ging nicht" }, T0.AddSeconds(1));
+
+        await using var check = NewDb();
+        Assert.Equal(T0, (await check.ExtensionInstalls.SingleAsync()).UninstalledAt);
+        var row = await check.ExtensionUninstallFeedbacks.SingleAsync();
+        Assert.Equal(("bug", "ging nicht", "1.86.0"), (row.Reason, row.Text, row.Version));
+    }
+
     [Fact]
     public async Task Funnel_CohortStagesDerivedValuesFiltersAndReasons()
     {
@@ -290,5 +315,57 @@ public class ExtensionUsageTests : IDisposable
         Assert.Single(await _db.ExtensionActivityDays.ToListAsync());
         Assert.Single(await _db.ExtensionUninstallFeedbacks.ToListAsync());
         Assert.Equal("x2", (await _db.ExtensionInstalls.SingleAsync()).InstallId);
+    }
+
+    /// <summary>Höchstzahl je Tabelle: die ältesten gehen, Installationen mit Konto bleiben.</summary>
+    [Fact]
+    public async Task Prune_KeepsAtMostTheCap_OldestFirst()
+    {
+        var a = await UserAsync("a");
+        var now = T0.AddDays(30);
+        for (var i = 0; i < 25; i++)
+        {
+            _db.ExtensionUninstallFeedbacks.Add(new ExtensionUninstallFeedback { CreatedAt = T0, UpdatedAt = T0.AddHours(25 - i), Text = $"f{i}" });
+            _db.ExtensionInstalls.Add(new ExtensionInstall { InstallId = $"i{i}", LastSeenAt = T0.AddHours(i) });
+        }
+        _db.ExtensionInstalls.Add(new ExtensionInstall { InstallId = "konto", LastSeenAt = T0, UserId = a.Id });
+        await _db.SaveChangesAsync();
+        Assert.Equal(40, await ExtensionUsage.PruneAsync(_db, now, new RetentionOptions { AnonymousCap = 5 }, chunkSize: 3));
+        Assert.Equal(["f0", "f1", "f2", "f3", "f4"], await _db.ExtensionUninstallFeedbacks.OrderByDescending(f => f.UpdatedAt).Select(f => f.Text).ToListAsync());
+        Assert.Equal(["i20", "i21", "i22", "i23", "i24", "konto"], await _db.ExtensionInstalls.OrderBy(i => i.InstallId).Select(i => i.InstallId).ToListAsync());
+    }
+
+    /// <summary>Gezählt wird alles, gelistet nur die jüngsten Rückmeldungen.</summary>
+    [Fact]
+    public async Task Funnel_CountsAllReasons_ListsOnlyTheNewest()
+    {
+        for (var i = 0; i < 230; i++)
+            _db.ExtensionUninstallFeedbacks.Add(new ExtensionUninstallFeedback { CreatedAt = T0.AddDays(1), UpdatedAt = T0.AddDays(1), Reason = "bug", Browser = i % 2 == 0 ? null : "chrome" });
+        await _db.SaveChangesAsync();
+        var sut = new RepCheckFunnelService(_db);
+        var all = await sut.GetAsync(DateOnly.FromDateTime(T0), DateOnly.FromDateTime(T0.AddDays(5)), "all", "all", T0.AddDays(20));
+        Assert.Equal(230, all.Reasons.Single().Count);
+        Assert.Equal(200, all.Feedback.Count);
+        var other = await sut.GetAsync(DateOnly.FromDateTime(T0), DateOnly.FromDateTime(T0.AddDays(5)), "all", "other", T0.AddDays(20));
+        Assert.Equal(115, other.Reasons.Single().Count);
+    }
+
+    /// <summary>Der Token ist das Ergebnis, der Trichter nur Statistik: eine schon vorhandene Meilenstein-Zeile hält ihn nicht auf.</summary>
+    [Fact]
+    public async Task CreateToken_WhenTheMilestoneRowAlreadyExists_StillReturnsTheToken()
+    {
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => e is ExtensionMilestone)).Options);
+        var user = new AppUser { Username = "doppelt", PasswordHash = "h" };
+        db.AppUsers.Add(user);
+        await db.SaveChangesAsync();
+
+        var created = await new ApiTokenService(db, NullLogger<ApiTokenService>.Instance)
+            .CreateAsync(user.Id, "RepCheck (Chrome)", ApiTokenService.DefaultScope, null);
+
+        Assert.NotEmpty(created.RawToken);
+        await db.SaveChangesAsync();   // nichts Halbes bleibt im Kontext hängen
+        Assert.True(await ExtensionUsage.RegisterInstallAsync(db, user.Id, Install, "1.95.0", "chrome", T0));
+        await db.SaveChangesAsync();
     }
 }

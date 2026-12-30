@@ -1,13 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter } from '@angular/router';
+import { clickCenter, clickFreeSpot, expectWholeTileClickable, recordNavigation } from '../../testing/tile-hit';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { Injector, runInInjectionContext } from '@angular/core';
 import { EndlessHistoryComponent, durationText } from './endless-history.component';
 import { registerFormatLocaleData } from '../../core/locale-data';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 /** Direkt gebaut (ohne TestBed); Snackbar/Übersetzung kommen per inject() aus einem Mini-Injector. */
 function makeHistory(http: any, router: any, locale: any): EndlessHistoryComponent {
@@ -201,5 +203,85 @@ describe('EndlessHistoryComponent Fehlerpfade (F1-004)', () => {
     expect(box.classList).toContain('rh-scroll-hint-x');
     expect(getComputedStyle(box).backgroundImage).toContain('radial-gradient');
     expect(getComputedStyle(box.querySelector('table')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    // d14-rk-endlos-verlauf-blaetterleiste-grund
+    expect(getComputedStyle(el.querySelector('mat-paginator')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('d14: Zurück-Pfeil als Link vor dem Titel, auch im Leerzustand; kein zweiter Knopf unten', async () => {
+    const { fixture, http, el } = await setup();
+    http.expectOne(r => r.url === '/api/endless/history').flush(page([]));
+    fixture.detectChanges();
+    const back = el.querySelector('mat-card-title')!.firstElementChild as HTMLAnchorElement;
+    expect(back.tagName).toBe('A');
+    expect(back.getAttribute('href')).toBe('/puzzles/endless');
+    expect(back.getAttribute('aria-label')).toBe('endless.history.backToEndless');
+    expect(el.textContent!.split('endless.history.backToEndless').length - 1).toBe(0);
+  });
+
+  it('d14: archivierte Läufe tragen das Abzeichen in Tabelle und Karte; Zahlenspalten rechtsbündig', async () => {
+    const { fixture, http, el } = await setup();
+    const row = { id: 4, timestamp: 0, totalSolved: 1, maxRating: 900, durationSeconds: 5, configJson: '{}', mistakeAtRatings: '', isArchived: false };
+    http.expectOne(r => r.url === '/api/endless/history').flush(page([row, { ...row, id: 5, isArchived: true }]));
+    fixture.detectChanges();
+    for (const sel of ['tr.mat-mdc-row', '.session-card']) {
+      const [active, archived] = Array.from(el.querySelectorAll<HTMLElement>(sel));
+      expect(active.querySelector('.archived-chip')).withContext(sel).toBeNull();
+      expect(archived.querySelector('.archived-chip')!.textContent).withContext(sel).toContain('endless.history.filterArchived');
+      expect(getComputedStyle(archived).opacity).withContext(sel).toBe('1');
+    }
+    for (const col of ['maxRating', 'elo', 'solved', 'duration', 'config']) {
+      const cells = el.querySelectorAll(`.history-table .mat-column-${col}`);
+      expect(cells.length).toBe(3);
+      cells.forEach(c => expect(getComputedStyle(c).textAlign).withContext(col).toBe('right'));
+    }
+  });
+
+  for (const dark of [false, true]) {
+    it(`d14: archivierte Zeile und Karte erreichen 4,5:1 (${dark ? 'dunkel' : 'hell'})`, () => {
+      const was = setDarkTheme(dark);
+      const done = mountWithComponentStyles(EndlessHistoryComponent,
+        '<table><tr class="archived-row"><td class="p">1840</td></tr></table>'
+        + '<div class="session-card archived-row"><span class="session-date p">10.10.26</span><span class="session-stat-value p">1840</span>'
+        + '<span class="session-stat-label p">Gelöst</span><span class="timed-chip p">Archiviert</span></div>',
+        'var(--mat-sys-surface-container-low)');
+      try {
+        document.querySelectorAll('.archived-row .p').forEach(e => expect(textContrast(e)).withContext(e.className).toBeGreaterThanOrEqual(4.5));
+      } finally { done(); setDarkTheme(was); }
+    });
+  }
+});
+
+describe('EndlessHistoryComponent Tabellenzeile am Desktop (K14)', () => {
+  it('die ganze Zeile trifft den Link im Datum; das Häkchen wählt aus, ohne den Lauf zu öffnen', async () => {
+    await TestBed.configureTestingModule({
+      imports: [EndlessHistoryComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const went = recordNavigation();
+    // Rohe Schlüssel sind viel länger als der Text; das Abzeichen „Archiviert“ schöbe die Tabelle sonst aus dem Kasten.
+    TestBed.inject(TranslateService).setTranslation('en', { endless: { history: { filterArchived: 'Archived' } } });
+    const fixture = TestBed.createComponent(EndlessHistoryComponent);
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.startsWith('/api/endless'))
+      .flush({ items: [{ ...session(1840, JSON.stringify({ startElo: 1500, firstThreshold: 1700 })), id: 41, timestamp: Date.UTC(2026, 10, 5) },
+        { ...session(1500, '{}'), id: 42, isArchived: true }], totalCount: 2 });
+    fixture.detectChanges();
+    const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.history-table tr.mat-mdc-row'));
+    const link = (row: Element) => row.querySelector('a.run-open') as HTMLAnchorElement;
+    expect(rows.length).toBe(2);
+    rows.forEach(row => expectWholeTileClickable(row, link(row)));
+    expect(link(rows[0]).getAttribute('href')).toBe('/puzzles/endless?session=41');
+
+    clickCenter(rows[0].querySelector('mat-checkbox input')!);
+    expect(fixture.componentInstance.selection.selected.map(s => s.id)).toEqual([41]);
+    expect(went()).withContext('Häkchen öffnet nichts').toEqual([]);
+    clickFreeSpot(rows[1], link(rows[1]));
+    expect(went()).toEqual(['/puzzles/endless?session=42']);
+
+    // Die Zelle mit Tooltip liegt über der Fläche und öffnet den Lauf selbst.
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    clickCenter(rows[0].querySelector('.mat-column-config')!);
+    expect(nav).toHaveBeenCalledOnceWith(['/puzzles/endless'], { queryParams: { session: 41 } });
   });
 });

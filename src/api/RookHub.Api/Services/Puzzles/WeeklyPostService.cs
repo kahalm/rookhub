@@ -110,9 +110,11 @@ public class WeeklyPostService
         if (post.SourceBookId is int bookId)
         {
             var puzzles = await ChapterQuizPuzzles(bookId, post.SourceChapter).Include(bp => bp.Book).ToListAsync();
+            var open = puzzles.Count == 0 || await BookAccess.CanReadAsync(_db, bookId, null, false);
             return puzzles.Select((bp, i) =>
             {
                 var dto = BookPuzzleService.MapToDto(bp);
+                if (!open) OwnGamePuzzles.HideOrigin(dto);
                 // Wurde das Buch (nach dem Anlegen) zum Kalkulationskurs, liefert der anonyme Abruf keine Lösung (A2-017).
                 if (bp.Book?.IsCalculation == true) BookPuzzleService.WithholdSolution(dto);
                 dto.Id = i;   // Sequenz-Index (Fortschritt ist index-basiert), nicht die DB-Id

@@ -99,7 +99,7 @@
       <lh-club-side-form [form]="f" [client]="client" [anon]="anon" [clubName]="clubName()" />
 
       @if (saved()) {
-        <p class="ok-text" role="status"><b>In die Vereins-Datenbank übernommen.</b>@if (replacedOld()) { Die schon vorhandene Fassung dieser Partie ist archiviert und erscheint nicht mehr. } Foto und Lesung bleiben 365 Tage aufbewahrt — so kannst du die Züge später unter „Korrigieren“ noch nachbessern, und wir verbessern damit das Einlesen.
+        <p class="ok-text" role="status"><b>In die Vereins-Datenbank übernommen.</b>@if (replacedOld()) { Die schon vorhandene Fassung dieser Partie ist archiviert und erscheint nicht mehr. }@if (possibleDuplicates()) { Diese Partie ist vielleicht schon vorhanden: Beide Fassungen bleiben stehen, bis ein Verwalter bei den Vereinspartien entscheidet, welche gilt. } Foto und Lesung bleiben 365 Tage aufbewahrt — so kannst du die Züge später unter „Korrigieren“ noch nachbessern, und wir verbessern damit das Einlesen.
           <a [routerLink]="backLink" [queryParams]="{ art: 'formular' }">Zu deinen Formularen</a></p>
       } @else {
         @if (loggedIn && gameId == null) {

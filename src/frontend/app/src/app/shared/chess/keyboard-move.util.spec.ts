@@ -1,4 +1,5 @@
 import { localizeSan, localizeSanText, parseKeyboardMove, pieceLettersFor } from './keyboard-move.util';
+import { setSanNotation } from './san-notation';
 
 /** Codereview F2-004: getippte Züge — literale Stellungen, literale Erwartungen. */
 describe('parseKeyboardMove', () => {
@@ -116,5 +117,38 @@ describe('localizeSanText', () => {
   it('U+2060 vor gefährdeten Wörtern bleibt erhalten und stört Züge nicht', () => {
     expect(localizeSanText('Der \u2060Bauer, \u2060R4 und \u2060Nach 12.Nf3', 'de')).toBe('Der \u2060Bauer, \u2060R4 und \u2060Nach 12.Sf3');
     expect(localizeSanText('\u2060Bxd5', 'de')).toBe('\u2060Lxd5');
+  });
+});
+
+/** Zugschreibweise: Figurensymbole und Englisch neben „wie die Sprache". */
+describe('Zugschreibweise', () => {
+  afterEach(() => setSanNotation('language'));
+
+  it('Figurensymbole: alle fünf Figuren samt König und Umwandlung, in jeder Sprache gleich', () => {
+    for (const lang of ['de', 'hu', 'en', null]) {
+      expect(['Ke2', 'Qd8#', 'Rxe1+', 'Bb5', 'Nbd2', 'e8=Q+', 'exd5', 'O-O-O'].map(s => localizeSan(s, lang, 'figurine')))
+        .toEqual(['♔e2', '♕d8#', '♖xe1+', '♗b5', '♘bd2', 'e8=♕+', 'exd5', 'O-O-O']);
+    }
+  });
+
+  it('Figurensymbole im Text: nur vollständige Züge, Prosa bleibt', () => {
+    expect(localizeSanText('1. e4 e5 2. Nf3 Nc6 3. Ke2', 'de', 'figurine')).toBe('1. e4 e5 2. ♘f3 ♘c6 3. ♔e2');
+    expect(localizeSanText('40.e8=N# und Kxe2.', 'de', 'figurine')).toBe('40.e8=♘# und ♔xe2.');
+    for (const w of ['Bauer', 'Remis', 'R4', 'König', 'Kb', 'K.o.', 'O-O'])
+      expect(localizeSanText(w, 'de', 'figurine')).withContext(w).toBe(w);
+  });
+
+  it('Englisch lässt alles stehen', () => {
+    expect(localizeSan('Nf3', 'de', 'english')).toBe('Nf3');
+    expect(localizeSanText('12.Nf3 e8=Q', 'hu', 'english')).toBe('12.Nf3 e8=Q');
+  });
+
+  it('ohne dritten Parameter gilt die Einstellung; die Eingabe liest sie nicht', () => {
+    setSanNotation('figurine');
+    expect(localizeSan('Nf3', 'de')).toBe('♘f3');
+    expect(localizeSanText('2. Nf3', 'de')).toBe('2. ♘f3');
+    expect(pieceLettersFor('de')['S']).toBe('N');
+    const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    expect(parseKeyboardMove(start, 'Sf3', 'de')?.orig).toBe('g1');
   });
 });

@@ -59,6 +59,35 @@ describe('Brettzeile: drehen und FEN kopieren', () => {
     expect(seen).toEqual([true, false]);
   });
 
+  it('Anzeige-Brett: die nächste Aufgabe beginnt ungedreht, auch bei gleicher Farbe und Stellung', () => {
+    const fixture = TestBed.createComponent(ChessBoardComponent);
+    fixture.componentRef.setInput('fen', FEN);
+    fixture.componentRef.setInput('flipped', true);
+    fixture.componentRef.setInput('taskKey', 1);
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const ground = () => (c as unknown as { ground: { state: { orientation: string } } }).ground.state.orientation;
+
+    button(fixture, 'board-flip')!.click();
+    fixture.componentRef.setInput('lastMove', ['e7', 'e8']);
+    fixture.detectChanges();
+    expect(ground()).withContext('dieselbe Aufgabe').toBe('white');
+
+    fixture.componentRef.setInput('taskKey', 2);
+    fixture.detectChanges();
+    expect(ground()).toBe('black');
+    expect(c.turned()).toBeFalse();
+  });
+
+  it('Anzeige-Brett: neu gebaut mit gebundener Drehung bleibt es gedreht (erste Kennung ist kein Wechsel)', () => {
+    const fixture = TestBed.createComponent(ChessBoardComponent);
+    fixture.componentRef.setInput('fen', FEN);
+    fixture.componentRef.setInput('turned', true);
+    fixture.componentRef.setInput('taskKey', 1);
+    fixture.detectChanges();
+    expect(fixture.componentInstance.viewColor).toBe('black');
+  });
+
   it('flipTool/fenTool aus: kein zweiter Knopf neben dem der Seite', () => {
     const fixture = TestBed.createComponent(ChessBoardComponent);
     fixture.componentRef.setInput('flipTool', false);

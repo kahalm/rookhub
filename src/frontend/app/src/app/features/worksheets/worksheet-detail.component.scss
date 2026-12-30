@@ -61,7 +61,9 @@
 }
 
 .wd-save, .wd-add { margin: 1rem 0; }
-.wd-save-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+/* Oben ausgerichtet: der 40-px-Knopf steht mittig zum 56-px-Feld, auch wenn darunter ein Hinweis erscheint. */
+.wd-save-row { display: flex; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+.wd-save-row > button { margin-top: 8px; }
 .wd-save-row mat-form-field { flex: 1 1 240px; }
 
 .wd-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
@@ -79,6 +81,12 @@
 .wd-fields { display: flex; flex-direction: column; gap: 8px; flex: 1 1 320px; min-width: 0; }
 .wd-turn { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .wd-field { width: 100%; }
+/* Eigener Text und andere Fassung nebeneinander zur Wahl. */
+.wd-conflict { flex: 0 0 100%; border-left: 3px solid var(--mat-sys-error, #b3261e); padding: 4px 0 4px 12px; }
+.wd-conflict p { margin: 0 0 4px; }
+.wd-conflict blockquote { margin: 0 0 4px; padding: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.wd-conflict--sheet { margin: 0 0 0.75rem; }
+.wd-conflict-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 /* Die Knöpfe liegen rechts außen und laufen in EINER Zeile — eine Spalte aus fünf Icon-Knöpfen
    wäre höher als Brett und Felder zusammen. */
 .wd-item--off .wd-board, .wd-item--off .wd-fields { opacity: 0.45; }

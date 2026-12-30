@@ -44,6 +44,7 @@ public class BookSourceIncludeGuardTests
     /// <summary>Direkter Zugriff auf <c>_db.BookSources</c> (außerhalb des DbSets selbst).</summary>
     private static readonly Dictionary<string, int> ErlaubteBookSourcesZugriffe = new()
     {
+        ["Services/Accounts/GuestCourseProgressMerger.cs"] = 1,   // je Gastkurs EIN Buch per Id: Linien am Inhalt wiedererkennen
         // DeleteBookAsync: Stub anhängen, damit InMemory die Source mit löscht (lädt keinen Text).
         ["Services/Courses/BookAdminService.cs"] = 1,
         // ImportFileAsync (Teil-/Lücken-Import): Leer-Prüfung per Projektion auf einen bool (lädt keinen Text) und

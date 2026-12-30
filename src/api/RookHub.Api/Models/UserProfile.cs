@@ -56,6 +56,11 @@ public class UserProfile
     [MaxLength(8)]
     public string? SummaryLanguage { get; set; }
 
+    /// <summary>Zugschreibweise in der Anzeige: <c>null</c> = Figurenbuchstaben der Oberflächensprache („Sf3“), <c>figurine</c> =
+    /// Figurensymbole („♘f3“), <c>english</c> = „Nf3“. Gespeichert, eingegeben und exportiert wird immer englisch.</summary>
+    [MaxLength(12)]
+    public string? MoveNotation { get; set; }
+
     /// <summary>Spielweise je Puzzle-Bereich (Bereich → {mode, at}) als JSON, über alle Geräte (1.015.1). Vorher nur im
     /// localStorage des Geräts — der wurde beim Abmelden geräumt, und die Frage kam wieder. Lesen/Zusammenführen:
     /// <see cref="Services.Accounts.ProfileChoiceMaps"/>.</summary>

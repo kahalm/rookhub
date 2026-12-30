@@ -20,7 +20,7 @@
         <!-- board-paused: Statistik-Fenster offen, die Uhr steht — die Stellung ist so lange unkenntlich (keine Gratis-Denkzeit). -->
         <div class="board-section" [class.viz-hidden]="vizPiecesHidden && !vizShowPressed" [class.board-paused]="timerPaused">
           <app-puzzle-board
-            [taskKey]="boardTaskKey"
+            [taskKey]="boardTaskKey" [premoveKey]="boardEpoch"
             [fen]="variationPreview ? variationPreview.fen : boardFen"
             [actualFen]="actualFen"
             [orientation]="orientation"
@@ -101,10 +101,12 @@
                schiebt-aktionen). Gerendert wird er genau einmal: einspaltig (< 900 px) direkt unter dem Brett samt
                Unter-Brett-Leiste, sonst in der Info-Spalte hinter der Kontext-Karte. -->
           <ng-template #commentTpl>
+            <!-- Vertauschte Farben: Kommentare gehören zur Originalstellung und stehen nur mit ihr da (nach dem Lösen). -->
+            @if (swap.offersOriginal) { <app-book-swap-note [original]="swap.showsOriginal" (toggled)="toggleOriginal()" /> }
             <!-- Quiz: die Frage steht in der Quiz-Karte (der Kommentar des Vorspiels wäre dieselbe Frage noch einmal). -->
             @if (puzzle && state !== 'QUIZ' && (comments.lines.length || course.offlineLangStale)) {
               <app-book-comment-block [hasLines]="comments.lines.length > 0" [blocks]="comments.blocks" [long]="singleColumn() ? comments.isLong : commentFit.overflowing()" [fit]="!singleColumn()"
-                [previewing]="!!variationPreview" [previewThreat]="!!variationPreview?.threat" [machineNote]="lang.enabled && !!puzzle.commentMachine"
+                [active]="comments.activeMove" [previewing]="!!variationPreview" [previewThreat]="!!variationPreview?.threat" [machineNote]="lang.enabled && !!puzzle.commentMachine"
                 [machineClickable]="!!(courseLang.source(langRef) || puzzle.commentLanguages?.[0])"
                 [offlineLangStale]="course.offlineLangStale"
                 (bodyClicked)="comments.onBodyClick($event)" (movePicked)="comments.previewMove($event)"
@@ -155,7 +157,7 @@
             [inWoodpecker]="inWoodpecker" [woodpeckerPlan]="woodpecker.plan" [woodpeckerAttempted]="woodpecker.attempted" [woodpeckerRecap]="woodpecker.recap"
             [woodpeckerPercent]="woodpecker.percent" [woodpeckerDaysLeft]="woodpecker.daysLeft" [woodpeckerOverdue]="woodpecker.overdue"
             [woodpeckerMissing]="woodpecker.missing" [woodpeckerResting]="woodpecker.resting" [woodpeckerDoneText]="woodpecker.doneText"
-            [woodpeckerRepeatHint]="woodpecker.repeatHint"
+            [woodpeckerRepeatHint]="woodpecker.repeatHint" [woodpeckerSwapped]="swap.showsSwapped"
             [browseInBook]="browseInBook" [isLoggedIn]="isLoggedIn"
             [titleDisplay]="titleDisplay" [chapterDisplay]="chapterDisplay" [bookName]="displayBookName"
             [sourceGame]="puzzle?.sourceGame ?? null" [why]="puzzle?.why ?? null" [difficulty]="puzzle?.difficulty" [bookRating]="puzzle?.bookRating"
@@ -242,7 +244,7 @@
               [reviewIndex]="reviewIndex"
               [reviewTotal]="reviewTotal"
               [fullGameReview]="reviewMode && !solutionReview"
-              [canFavorite]="isLoggedIn && !inWeekly && !!puzzle"
+              [canFavorite]="isLoggedIn && !inWeekly && !!puzzle && !foreignOwnGame"
               [isFavorite]="favoriteTracker.currentIsFavorite"
               (favoriteToggled)="favoriteTracker.toggleCurrent()"
               (evalToggled)="toggleEval()"
@@ -254,9 +256,9 @@
               (retryClicked)="retry()"
               (nextClicked)="solvedAutoNextPublic()"
               (failedNextClicked)="failedNext()"
-              (analyzeClicked)="analyze()"
+              (analyzeClicked)="jump.current()"
               [canRoom]="isLoggedIn"
-              (roomClicked)="openRoom()"
+              (roomClicked)="jump.room()"
               (reviewPrev)="reviewPrev()"
               (reviewNext)="reviewNext()"
               (exitReviewClicked)="exitReview()"
@@ -298,13 +300,13 @@
           @if (puzzle) {
             <app-puzzle-action-bar
               [hasLast]="lastSolved.has"
-              [canLoveLast]="isLoggedIn && !inWeekly"
+              [canLoveLast]="isLoggedIn && !inWeekly && !foreignOwnGame"
               [lastLoved]="favoriteTracker.lastIsFavorite"
               shareLabelKey="solver.actions.share"
               reviewLastKey="solver.actions.reviewLast"
               (shareClicked)="sharePuzzle()"
               (settingsClicked)="settings.openDialog()"
-              (reviewLastClicked)="reviewLastPuzzle()"
+              (reviewLastClicked)="jump.last()"
               (loveLastClicked)="favoriteTracker.toggleLast()"
               [canWorksheetLast]="isLoggedIn"
               [translateBookId]="inCourse && isLoggedIn ? course.bookId : null"

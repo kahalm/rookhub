@@ -158,11 +158,112 @@ public class ChessArbiterDirectorySweepServiceTests : IDisposable
     {
         var json = $"[{Row("Memorial")}]";
         await CreateService(json, detailJson: null).RunAsync();
+        await DirectoryNights.PassAsync(_db);
 
         var result = await CreateService(json, Detail()).RunAsync();
 
         Assert.Equal(1, result.Updated);
         Assert.Equal(9, Assert.Single(_db.TournamentDirectoryEntries.ToList()).Rounds);
+    }
+
+    // ----- Angaben der Detailseite ueber mehrere Naechte ----------------------
+
+    /// <summary>Was nur die Detailseite weiss (Beginn, Anschrift, Bedenkzeit-Klasse), bleibt stehen, solange die Liste
+    /// dasselbe sagt wie beim Lesen der Seite.</summary>
+    [Fact]
+    public async Task RunAsync_SecondNightWithTheSameList_KeepsWhatTheDetailPageSaid()
+    {
+        var json = $"[{Row("Memorial", speed: "inne")}]";
+        var detail = Detail().Replace($"\"startDate\":\"{Soon:yyyy-MM-dd}\"", $"\"startDate\":\"{Soon.AddDays(1):yyyy-MM-dd}\"");
+        await CreateService(json, detail).RunAsync();
+        await CreateService(json, detail).RunAsync();
+
+        Assert.Equal(0, _routes.DetailCalls);
+        var entry = Assert.Single(_db.TournamentDirectoryEntries.ToList());
+        Assert.Equal(Soon.AddDays(1), entry.StartDate);
+        Assert.Equal(Soon.AddDays(4), entry.EndDate);
+        Assert.Equal("Sosnowica, Ośrodek", entry.LocationText);
+        Assert.Equal(TournamentSpeed.Standard, entry.Speed);
+    }
+
+    [Fact]
+    public async Task RunAsync_ListChanges_FetchesTheDetailPageAgain()
+    {
+        await CreateService($"[{Row("Memorial")}]", Detail()).RunAsync();
+        await CreateService($"[{Row("Memorial", place: "Lublin")}]", Detail(place: "Lublin, Hala")).RunAsync();
+        Assert.Equal(1, _routes.DetailCalls);
+        Assert.Equal("Lublin, Hala", Assert.Single(_db.TournamentDirectoryEntries.ToList()).LocationText);
+
+        await CreateService($"[{Row("Memorial", place: "Lublin")}]", Detail()).RunAsync();
+        Assert.Equal(0, _routes.DetailCalls);
+    }
+
+    /// <summary>Ist die Seite nach der Aenderung nicht zu holen, gilt die Liste, und die naechste Nacht versucht es wieder.</summary>
+    [Fact]
+    public async Task RunAsync_ListChangesButThePageIsUnavailable_TakesTheListAndRetriesTheNextNight()
+    {
+        await CreateService($"[{Row("Memorial")}]", Detail()).RunAsync();
+        await CreateService($"[{Row("Memorial", place: "Lublin")}]", detailJson: null).RunAsync();
+        Assert.Equal("Lublin", Assert.Single(_db.TournamentDirectoryEntries.ToList()).LocationText);
+        await DirectoryNights.PassAsync(_db);
+        await CreateService($"[{Row("Memorial", place: "Lublin")}]", Detail(place: "Lublin, Hala")).RunAsync();
+        Assert.Equal("Lublin, Hala", Assert.Single(_db.TournamentDirectoryEntries.ToList()).LocationText);
+    }
+
+    /// <summary>Bestand ohne Vermerk, zu welchem Listenstand die Seite gelesen wurde: sie wird einmal neu geholt, je Lauf fuer
+    /// hoechstens die Haelfte des Budgets.</summary>
+    [Fact]
+    public async Task RunAsync_ExistingEntriesWithoutAListState_AreReadAgain_InPortions()
+    {
+        var json = "[" + string.Join(",", Enumerable.Range(1, 5).Select(i => Row($"Turniej {i}", eventId: i.ToString()))) + "]";
+        await CreateService(json, Detail()).RunAsync();
+        foreach (var e in _db.TournamentDirectoryEntries) { e.ChangeHash = null; e.LocationText = "Sosnowica"; }
+        await _db.SaveChangesAsync();
+
+        await CreateService(json, Detail(), batchSize: 4).RunAsync();
+        Assert.Equal(2, _routes.DetailCalls);
+        Assert.Equal(2, _db.TournamentDirectoryEntries.ToList().Count(e => e.LocationText == "Sosnowica, Ośrodek"));
+        await CreateService(json, Detail()).RunAsync();
+        Assert.Equal(3, _routes.DetailCalls);
+        await CreateService(json, Detail()).RunAsync();
+        Assert.Equal(0, _routes.DetailCalls);
+        Assert.All(_db.TournamentDirectoryEntries.ToList(), e => Assert.Equal("Sosnowica, Ośrodek", e.LocationText));
+    }
+
+    /// <summary>Nicht lesbare Seiten am Anfang der Liste halten die uebrigen nicht auf — weder beim Nachholen des Bestands noch
+    /// bei neuen Turnieren — und werden mit wachsendem Abstand erneut versucht.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RunAsync_UnavailablePagesAtTheTopOfTheList_DoNotHoldUpTheOthers(bool existing)
+    {
+        var json = "[" + string.Join(",", Enumerable.Range(1, 6).Select(i => Row($"Turniej {i}", eventId: i.ToString()))) + "]";
+        if (existing)
+        {
+            await CreateService(json, Detail()).RunAsync();
+            foreach (var e in _db.TournamentDirectoryEntries) { e.ChangeHash = null; e.LocationText = "Sosnowica"; }
+            await _db.SaveChangesAsync();
+        }
+
+        var badCalls = 0;
+        for (var night = 0; night < 8; night++)
+        {
+            var service = CreateService(json, Detail(), batchSize: existing ? 4 : 2);
+            _routes.Unavailable = q => q.Contains("id=1") || q.Contains("id=2");
+            await service.RunAsync();
+            badCalls += _routes.UnavailableCalls;
+            await DirectoryNights.PassAsync(_db);
+        }
+
+        var entries = _db.TournamentDirectoryEntries.OrderBy(e => e.PublicId).ToList();
+        Assert.Equal(["Sosnowica", "Sosnowica"], entries.Take(2).Select(e => e.LocationText));
+        Assert.All(entries.Skip(2), e => Assert.Equal("Sosnowica, Ośrodek", e.LocationText));
+        Assert.InRange(badCalls, 4, 8);   // Tage 0, 1, 3, 7 — nicht jede Nacht
+
+        // Ist die Seite wieder da, kommen die Angaben von selbst.
+        await DirectoryNights.PassAsync(_db, 32);
+        await CreateService(json, Detail()).RunAsync();
+        Assert.All(_db.TournamentDirectoryEntries.ToList(), e => Assert.Equal("Sosnowica, Ośrodek", e.LocationText));
     }
 
     // ----- Einordnung -------------------------------------------------------
@@ -328,6 +429,10 @@ public class ChessArbiterDirectorySweepServiceTests : IDisposable
 
         public int DetailCalls { get; private set; }
 
+        /// <summary>Detailseiten, die mit 404 antworten (nach der Abfrage), und wie oft das war.</summary>
+        public Func<string, bool> Unavailable { get; set; } = _ => false;
+        public int UnavailableCalls { get; private set; }
+
         protected override Task<HttpResponseMessage> SendAsync(
             HttpRequestMessage request, CancellationToken ct)
         {
@@ -335,6 +440,11 @@ public class ChessArbiterDirectorySweepServiceTests : IDisposable
             if (path.EndsWith("/detail", StringComparison.Ordinal))
             {
                 DetailCalls++;
+                if (Unavailable(request.RequestUri?.Query ?? ""))
+                {
+                    UnavailableCalls++;
+                    return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotFound));
+                }
                 // Zeitlimit des HttpClient: eine OperationCanceledException, ohne dass der Lauf abgebrochen ist (A5-008).
                 if (_detail == DetailTimeout) throw new TaskCanceledException("detail timeout");
                 if (_detail == NoContent)

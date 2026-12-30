@@ -182,7 +182,7 @@ public class ChessableResponseAlertService
         if (!banned)
         {
             var seit = DateTime.UtcNow - UnexpectedMessageCooldown;
-            var marke = $"(Kurs {dto.Source}:{dto.CourseId})";
+            var marke = ExternalMarker(dto.Source, dto.CourseId);
             var schonGemeldet = await _db.AdminMessages.AnyAsync(m => m.UserId == userId && !m.FromAdmin
                 && m.CreatedAt >= seit && m.Body.StartsWith(ExternalUnexpectedMessagePrefix) && m.Body.Contains(marke), ct);
             if (!schonGemeldet)
@@ -197,6 +197,14 @@ public class ChessableResponseAlertService
             await _messages.SendFromUserAsync(userId, BuildExternalMessage(dto, banned: true));
         return new ChessableUnexpectedResponseResultDto(true, true);
     }
+
+    /// <summary>Feste Kurs-Kennung einer Meldung OHNE Kurs (RepCheck <c>chessly2-activity.js</c>, <c>OHNE_KURS</c>): Verzeichnis
+    /// bzw. Zugang der Quellseite.</summary>
+    internal const string ExternalNoCourse = "catalog";
+
+    /// <summary>Kennung der Meldung in der Admin-Nachricht — daran erkennt die Sperrfrist die eigenen.</summary>
+    private static string ExternalMarker(string source, string courseId) =>
+        courseId == ExternalNoCourse ? $"({source}:{courseId})" : $"(Kurs {source}:{courseId})";
 
     /// <summary>Adresse des Kurses auf der Quellseite (für die Admin-Nachricht).</summary>
     internal static string ExternalCourseUrl(string source, string courseId) => source switch
@@ -218,7 +226,9 @@ public class ChessableResponseAlertService
                 : "RepCheck hat beim „Kurs holen“ eine Antwort bekommen, die nicht die erwartete Form hat, und den Abruf "
                   + "gestoppt. Bitte prüfen, ob dahinter eine Anti-Crawling-Maßnahme steckt; der Nutzer wartet auf das Okay.",
             "",
-            $"Kurs: {course} (Kurs {dto.Source}:{dto.CourseId}) — {ExternalCourseUrl(dto.Source, dto.CourseId)}",
+            dto.CourseId == ExternalNoCourse
+                ? $"Bereich: Kursverzeichnis oder Zugang, kein einzelner Kurs {ExternalMarker(dto.Source, dto.CourseId)}"
+                : $"Kurs: {course} {ExternalMarker(dto.Source, dto.CourseId)} — {ExternalCourseUrl(dto.Source, dto.CourseId)}",
             $"Abruf: {dto.Endpoint}" + (dto.VariationId != null ? $" Variante {dto.VariationId}" : "")
                 + $", HTTP {dto.Status?.ToString() ?? "?"}" + (string.IsNullOrWhiteSpace(dto.Reason) ? "" : $", Grund {dto.Reason}"),
         };

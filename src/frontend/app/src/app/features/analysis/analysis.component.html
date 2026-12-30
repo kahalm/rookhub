@@ -25,7 +25,7 @@
     </span>
   </div>
   <div class="analysis-layout">
-    <div class="board-col" data-board-dims [class.editing]="editing" [class.fs-row]="fsRow">
+    <div class="board-col" data-board-dims [class.editing]="editing" [class.fs-row]="fsRow" [class.no-eval]="blind">
       @if (editing) {
         <app-position-setup class="editor-full"
           [initialFen]="currentFen" [orientation]="orientation"
@@ -39,7 +39,7 @@
           </div>
         }
         <!-- Mobil: schmale, unsichtbare Tap-Zonen — links = Zug zurück (liegt als Overlay ÜBER der
-             Bewertungsleiste, kostet keine Brettbreite), rechts = Zug vor. goTo() clampt selbst. -->
+             Bewertungsleiste, kostet keine Brettbreite; „Ohne Engine“ fehlt die Leiste, dann eigene Spalte), rechts = Zug vor. goTo() clampt selbst. -->
         <div class="board-tap board-tap-prev" (click)="prev()" aria-hidden="true"></div>
         <div class="board-wrap">
           <app-analysis-board
@@ -51,7 +51,7 @@
             <div class="next-choice" role="listbox" [attr.aria-label]="'analysis.nextChoice' | translate">
               <div class="next-choice-head">{{ 'analysis.nextChoice' | translate }}</div>
               @for (o of c.options; track o; let i = $index) {
-                <button type="button" role="option" class="next-choice-opt" [class.sel]="i === c.index"
+                <button type="button" role="option" class="next-choice-opt" appSpokenMoves [class.sel]="i === c.index"
                         [attr.aria-selected]="i === c.index" (click)="pickNext(o)">
                   {{ moveLabel(o) | san:'text' }}@if (i === 0) {<span class="next-choice-main">{{ 'analysis.nextChoiceMain' | translate }}</span>}
                 </button>
@@ -140,10 +140,7 @@
           <div class="controls">
             <!-- appIconLabel statt matTooltip (Codereview UX-014): derselbe Text wird auch der zugängliche Name —
                  mit Tooltip allein hießen die Knöpfe für Screenreader nur „Schaltfläche". -->
-            <button mat-icon-button (click)="goTo(0)" [disabled]="ply === 0" [appIconLabel]="'analysis.start' | translate"><mat-icon>first_page</mat-icon></button>
-            <button mat-icon-button (click)="prev()" [disabled]="ply === 0" [appIconLabel]="'pgnViewer.nav.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
-            <button mat-icon-button (click)="next()" [disabled]="ply >= line.length" [appIconLabel]="'pgnViewer.nav.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-            <button mat-icon-button (click)="goTo(line.length)" [disabled]="ply >= line.length" [appIconLabel]="'pgnViewer.nav.last' | translate"><mat-icon>last_page</mat-icon></button>
+            <app-move-nav [atStart]="ply === 0" [atEnd]="ply >= line.length" (first)="goTo(0)" (previous)="prev()" (next)="next()" (last)="goTo(line.length)" />
             <!-- Ohne Engine kein Stern (0.859.0, Wunsch 2026-10-27: „braucht man in dem Modus nicht, gibt ja das +"). -->
             @if (!study) {
               <button mat-icon-button class="star-btn" [class.on]="!!currentNode.starred" (click)="toggleStar()"
@@ -178,7 +175,7 @@
             <div class="star-jumps" [attr.aria-label]="'analysis.star.jumps' | translate">
               <mat-icon class="star-icon">star</mat-icon>
               @for (n of starredList; track n) {
-                <button type="button" class="jump" [class.active]="n === currentNode" (click)="goToNode(n)">{{ starLabel(n) | san:'text' }}</button>
+                <button type="button" class="jump" appSpokenMoves [class.active]="n === currentNode" (click)="goToNode(n)">{{ starLabel(n) | san:'text' }}</button>
               }
             </div>
           }
@@ -193,9 +190,10 @@
         </mat-card-content>
       </mat-card>
 
-      @if (study && currentNode !== root) {
-        <!-- Eigene Anmerkungen am Zug (0.855.2) — Zug-Symbole, Stellungsbewertung und Kommentar wie im Kalkulations-Modus. -->
-        <app-calc-annotate-card [san]="starLabel(currentNode)" [glyph]="$any(currentNode.glyph ?? null)"
+      @if (study) {
+        <!-- Eigene Anmerkungen am Zug (0.855.2) — Zug-Symbole, Stellungsbewertung und Kommentar wie im Kalkulations-Modus;
+             an der Ausgangsstellung nur der Kommentar (K28). -->
+        <app-calc-annotate-card [commentOnly]="currentNode === root" [san]="starLabel(currentNode)" [glyph]="$any(currentNode.glyph ?? null)"
           [evaluation]="$any(currentNode.evaluation ?? null)" [comment]="commentText" (commentChange)="commentText = $event"
           (glyphPicked)="setGlyph($event)" (evalPicked)="setEvaluation($event)" (cleared)="clearAnnotations()"
           (commentSaved)="saveComment()" />

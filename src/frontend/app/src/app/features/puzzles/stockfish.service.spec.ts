@@ -117,6 +117,18 @@ describe('StockfishService Suchtimeout', () => {
     expect(worker.posted.filter(c => c.startsWith('go')).length).toBe(2);
   });
 
+  it('begrenzt jede Suche per movetime: ein langsames Gerät liefert den bisherigen Stand statt eines Fehlers', async () => {
+    const sf = new TestSf();
+    const p = sf.getBestMove(FEN);
+    await micro();
+    expect(sf.last.posted).toContain('go depth 16 movetime 8000');
+    jasmine.clock().tick(8100);                  // Tiefe 16 nicht erreicht, Stockfish hört von selbst auf
+    sf.last.emit('info depth 13 score cp 40 pv e2e4');
+    sf.last.emit('bestmove e2e4');
+    expect(await p).toEqual({ move: 'e2e4', eval: '+0.4', score: { cp: 40 } });
+    expect(sf.last.posted).not.toContain('stop');
+  });
+
   it('entsorgt den Kern, wenn er das stop nicht quittiert', async () => {
     const sf = new TestSf();
     const p = sf.getEval(FEN, 12);
@@ -154,7 +166,7 @@ describe('StockfishService: mehrere Linien und Abbruch (E-Book-Brett)', () => {
     sf.last.autoReply = { info: 'info depth 8 score cp 30 pv e2e4', bestmove: 'bestmove e2e4' };
     await sf.getBestMove(FEN, 8);
     await sf.getBestMove(FEN, 8);
-    expect(sf.last.posted).toEqual(['setoption name MultiPV value 1', `position fen ${FEN}`, 'go depth 8', `position fen ${FEN}`, 'go depth 8']);
+    expect(sf.last.posted).toEqual(['setoption name MultiPV value 1', `position fen ${FEN}`, 'go depth 8 movetime 8000', `position fen ${FEN}`, 'go depth 8 movetime 8000']);
   });
 
   it('Abbruch: laufende Suche bekommt stop, wartende startet nie, die nächste läuft nach dem bestmove', async () => {
@@ -168,7 +180,7 @@ describe('StockfishService: mehrere Linien und Abbruch (E-Book-Brett)', () => {
     expect(await queued).toContain('aborted');
     const next = sf.getBestMove(FEN, 9);
     await tick();
-    expect(sf.last.posted.filter(c => c.startsWith('go') || c === 'stop')).toEqual(['go depth 16', 'stop']);
+    expect(sf.last.posted.filter(c => c.startsWith('go') || c === 'stop')).toEqual(['go depth 16 movetime 8000', 'stop']);
     sf.last.autoReply = { info: 'info depth 9 score cp 30 pv e2e4', bestmove: 'bestmove e2e4' };
     sf.last.emit('bestmove d2d4');   // Quittung des gestoppten Laufs
     expect((await next).move).toBe('e2e4');

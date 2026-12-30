@@ -44,14 +44,15 @@ public static class EbookChapterIndex
         return list.OrderBy(e => e.Position).ToList();
     }
 
-    private static readonly Regex FullPath = new(@"full-path=""([^""]+)""", RegexOptions.Compiled);
-    private static readonly Regex Item = new(@"<item\b[^>]*>", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex Attr = new(@"\b(id|href|media-type|properties)\s*=\s*""([^""]*)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex ItemRef = new(@"<itemref\b[^>]*\bidref\s*=\s*""([^""]+)""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
-    private static readonly Regex NavToc = new(@"<nav\b[^>]*epub:type\s*=\s*""[^""]*\btoc\b[^""]*""[^>]*>(.*?)</nav>", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Singleline);
-    private static readonly Regex NavToken = new(@"<(/?)ol\b[^>]*>|<a\b[^>]*\bhref\s*=\s*""([^""]+)""[^>]*>(.*?)</a>", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Singleline);
-    private static readonly Regex NcxToken = new(@"<(/?)navPoint\b[^>]*>|<text>(.*?)</text>|<content\b[^>]*\bsrc\s*=\s*""([^""]+)""", RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.Singleline);
-    private static readonly Regex Tag = new(@"<[^>]+>", RegexOptions.Compiled);
+    // Alle Muster ohne Rückverfolgung: sonst sucht jede offene Startstelle erneut bis zum Textende. Die Einträge von
+    // nav.xhtml/toc.ncx liest EbookMarkup — ein Ausdruck mit Alternativen bliebe dort auch ohne Rückverfolgung quadratisch.
+    private const RegexOptions Linear = RegexOptions.NonBacktracking | RegexOptions.IgnoreCase | RegexOptions.Singleline;
+    private static readonly Regex FullPath = new(@"full-path=""([^""]+)""", RegexOptions.NonBacktracking);
+    private static readonly Regex Item = new(@"<item\b[^>]*>", Linear);
+    private static readonly Regex Attr = new(@"\b(id|href|media-type|properties)\s*=\s*""([^""]*)""", Linear);
+    private static readonly Regex ItemRef = new(@"<itemref\b[^>]*\bidref\s*=\s*""([^""]+)""", Linear);
+    private static readonly Regex NavToc = new(@"<nav\b[^>]*epub:type\s*=\s*""[^""]*\btoc\b[^""]*""[^>]*>(.*?)</nav>", Linear);
+    private static readonly Regex Tag = new(@"<[^>]+>", RegexOptions.NonBacktracking);
 
     public static IReadOnlyList<Entry> FromEpub(string path)
     {
@@ -62,39 +63,52 @@ public static class EbookChapterIndex
             var container = Text(zip, "META-INF/container.xml");
             var opfPath = container == null ? null : FullPath.Match(container) is { Success: true } m ? m.Groups[1].Value : null;
             var opf = opfPath == null ? null : Text(zip, opfPath);
-            if (opf == null) return list;
+            if (opf == null || opfPath!.Length > EbookEpubContent.MaxPathChars) return list;
             var opfDir = Dir(opfPath!);
             var items = Item.Matches(opf).Select(x => Attr.Matches(x.Value).ToDictionary(a => a.Groups[1].Value.ToLowerInvariant(), a => a.Groups[2].Value))
                 .Where(a => a.ContainsKey("id") && a.ContainsKey("href")).ToList();
             var byId = items.GroupBy(a => a["id"]).ToDictionary(g => g.Key, g => g.First());
-            var spine = ItemRef.Matches(opf).Select(x => byId.TryGetValue(x.Groups[1].Value, out var a) ? Key(Join(opfDir, a["href"])) : null).ToList();
+            var spine = new Dictionary<string, int>(StringComparer.Ordinal);   // Pfad → erste Position (1-basiert)
+            var position = 0;
+            var placed = new HashSet<string>(StringComparer.Ordinal);   // je Manifest-Id nur das erste Vorkommen
+            foreach (Match x in ItemRef.Matches(opf))
+            {
+                position++;
+                if (!placed.Add(x.Groups[1].Value)) continue;
+                if (byId.TryGetValue(x.Groups[1].Value, out var a) && a["href"].Length <= EbookEpubContent.MaxPathChars)
+                    spine.TryAdd(Key(Join(opfDir, a["href"])), position);
+            }
+            // Viele Einträge zeigen auf dasselbe Kapitel (nur der Teil hinter „#“ ist ein anderer): je Datei einmal auflösen.
+            var known = new Dictionary<(string Dir, string File), int>();
             int SpineIndex(string baseDir, string href)
             {
                 var file = href.Split('#')[0];
-                var i = spine.IndexOf(Key(Join(baseDir, file)));
-                return i < 0 ? -1 : i + 1;
+                if (file.Length > EbookEpubContent.MaxPathChars) return -1;
+                if (!known.TryGetValue((baseDir, file), out var at)) known[(baseDir, file)] = at = spine.GetValueOrDefault(Key(Join(baseDir, file)), -1);
+                return at;
             }
             var nav = items.FirstOrDefault(a => a.TryGetValue("properties", out var p) && p.Split(' ').Contains("nav"));
-            if (nav != null && Text(zip, Join(opfDir, nav["href"])) is { } navDoc && NavToc.Match(navDoc) is { Success: true } toc)
+            if (nav != null && nav["href"].Length <= EbookEpubContent.MaxPathChars && Text(zip, Join(opfDir, nav["href"])) is { } navDoc && NavToc.Match(navDoc) is { Success: true } toc)
             {
                 var navDir = Dir(Join(opfDir, nav["href"]));
                 var depth = 0;
-                foreach (Match t in NavToken.Matches(toc.Groups[1].Value))
+                foreach (var t in EbookMarkup.NavTokens(toc.Groups[1].Value))
                 {
-                    if (t.Groups[2].Success) Add(SpineIndex(navDir, t.Groups[2].Value), depth - 1, t.Groups[3].Value);
-                    else depth += t.Groups[1].Value == "/" ? -1 : 1;
+                    if (t.Kind == EbookMarkup.TocKind.Link) Add(SpineIndex(navDir, t.Target!), depth - 1, t.Text!);
+                    else depth += t.Kind == EbookMarkup.TocKind.Close ? -1 : 1;
                 }
             }
             if (list.Count == 0 && items.FirstOrDefault(a => a.TryGetValue("media-type", out var mt) && mt.Contains("ncx")) is { } ncxItem
+                && ncxItem["href"].Length <= EbookEpubContent.MaxPathChars
                 && Text(zip, Join(opfDir, ncxItem["href"])) is { } ncx)
             {
                 var ncxDir = Dir(Join(opfDir, ncxItem["href"]));
                 var depth = 0; string? label = null;
-                foreach (Match t in NcxToken.Matches(ncx))
+                foreach (var t in EbookMarkup.NcxTokens(ncx))
                 {
-                    if (t.Groups[2].Success) label = t.Groups[2].Value;
-                    else if (t.Groups[3].Success) { if (label != null) Add(SpineIndex(ncxDir, t.Groups[3].Value), depth - 1, label); label = null; }
-                    else depth += t.Groups[1].Value == "/" ? -1 : 1;
+                    if (t.Kind == EbookMarkup.TocKind.Text) label = t.Text;
+                    else if (t.Kind == EbookMarkup.TocKind.Link) { if (label != null) Add(SpineIndex(ncxDir, t.Target!), depth - 1, label); label = null; }
+                    else depth += t.Kind == EbookMarkup.TocKind.Close ? -1 : 1;
                 }
             }
         }
@@ -112,9 +126,8 @@ public static class EbookChapterIndex
     private static string? Text(ZipArchive zip, string path)
     {
         var e = zip.GetEntry(path) ?? zip.Entries.FirstOrDefault(x => string.Equals(x.FullName, path, StringComparison.OrdinalIgnoreCase));
-        if (e == null || e.Length > 4_000_000) return null;
-        using var r = new StreamReader(e.Open());
-        return r.ReadToEnd();
+        // Beim Lesen gezählt, der Längenangabe im ZIP wird nicht vertraut.
+        return e != null && EbookEpubContent.ReadCapped(e, 4_000_000) is { } bytes ? EbookEpubContent.DecodeUtf8(bytes) : null;
     }
 
     private static string Dir(string path) => path.Contains('/') ? path[..path.LastIndexOf('/')] : "";

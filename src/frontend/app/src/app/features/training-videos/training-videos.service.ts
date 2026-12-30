@@ -251,8 +251,9 @@ export class TrainingVideosService {
   private tokenRequest: Observable<string> | null = null;
 
   constructor() {
-    // Der Ausweis gehört zu genau einem Konto: bei An-/Abmelden oder Kontowechsel vergessen (Muster EbookService).
-    inject(AuthService).currentUser$?.pipe(map(u => u?.userId ?? null), distinctUntilChanged(), skip(1))
+    // Der Ausweis gehört zu genau einer Anmeldung: bei An-/Abmelden, Kontowechsel und neuem Anmelde-Token
+    // (Passwortwechsel) vergessen (Muster EbookService).
+    inject(AuthService).currentUser$?.pipe(map(u => u ? `${u.userId} ${u.token}` : null), distinctUntilChanged(), skip(1))
       .subscribe(() => this.forgetToken());
   }
 

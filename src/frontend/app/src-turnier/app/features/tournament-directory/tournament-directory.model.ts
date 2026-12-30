@@ -198,6 +198,14 @@ export interface DirectoryCalendarDay {
 export interface DirectoryCalendarResponse {
   tournaments: DirectoryEntry[];
   days: { date: string; ids: string[] }[];
+  /** true = der Monat hat mehr Turniere, als der Server auf einmal liefert. */
+  truncated?: boolean;
+}
+
+/** Ein Monat, zusammengesetzt. */
+export interface DirectoryCalendarMonth {
+  days: DirectoryCalendarDay[];
+  truncated: boolean;
 }
 
 export interface SearchProfile {

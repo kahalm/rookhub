@@ -71,6 +71,18 @@ describe('repertoire-share.util', () => {
     expect(url.searchParams.get('sub')).toBe('Line 1: Open Sicilian · 1...c5');
   });
 
+  it('großer Baum: begrenzt für den Raum, das Kapitel für den Link trägt trotzdem alle Linien und die Zahl der fehlenden steht dabei', () => {
+    const { games, raws } = parse(LINE_A + '\n' + LINE_B);
+    const base = { repertoireId: 1, repertoireName: 'Weiß', games, raws, sans: ['e4'], flipped: false };
+    const all = treeShareTarget(base)!;
+    expect(all.missingLines).toBe(0);
+    const cut = treeShareTarget({ ...base, maxNodes: 4 })!;
+    expect(cut.missingLines).toBe(2);
+    expect(cut.chapterPgn).toBe(all.chapterPgn!);
+    expect(cut.chapterPgn).toContain('Line 2: French');
+    expect(treeShareTarget({ ...base, maxNodes: 8 })!.missingLines).toBe(1);   // die erste Linie passt ganz
+  });
+
   it('Baum: alle Linien durch die Stellung, Stelle am Ende des Wegs, Kommentare beider Linien', () => {
     const { games, raws } = parse(LINE_A + '\n' + LINE_B);
     const res = positionTree(games, raws, ['e4'])!;
@@ -82,10 +94,11 @@ describe('repertoire-share.util', () => {
     expect(positionTree(games, raws, ['d4'])).toBeNull();
   });
 
-  it('Baum: Knotengrenze nimmt keine Linien mehr auf', () => {
+  it('Baum: an der Knotengrenze wächst er nicht weiter, die übrigen Linien werden gezählt', () => {
     const { games, raws } = parse(LINE_A + '\n' + LINE_B);
     const res = positionTree(games, raws, [], 7)!;
-    expect(res.gameIndices).toEqual([0]);   // Linie A hat 7 Knoten (5 Hauptlinie + 2 Variante), dann ist Schluss
+    expect(res.gameIndices).toEqual([0, 1]);
+    expect(res.missing).toBe(1);   // Linie A hat 7 Knoten (5 Hauptlinie + 2 Variante), dann ist Schluss
   });
 
   it('Baum-Ziel: mehrere Linien als Kapitel für den Link, eine Linie trägt ihren Namen', () => {

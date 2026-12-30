@@ -1,6 +1,14 @@
-import { of, throwError } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
+import { Subject, of, throwError } from 'rxjs';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
+import { RepertoireTrainingService } from './repertoire-training.service';
 import { RepertoireLinesComponent } from './repertoire-lines.component';
 import { RepertoireLine, RepertoireViewerService } from './repertoire-viewer.service';
+import { setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -134,7 +142,41 @@ describe('RepertoireLinesComponent chapterGroups reactivity', () => {
 });
 
 describe('RepertoireLinesComponent trained color per chapter', () => {
-  afterEach(() => localStorage.removeItem('rookhub_rep_train_chaptercolor_7'));
+  afterEach(() => ['rookhub_rep_train_chaptercolor_7', 'rookhub_rep_color_7'].forEach(k => localStorage.removeItem(k)));
+
+  it('Farbe des Repertoires gilt für jedes Kapitel ohne eigene Wahl, „Automatisch“ führt dorthin zurück', () => {
+    localStorage.setItem('rookhub_rep_color_7', '"b"');
+    const c = makeComponent();
+    c.repertoireId = 7;
+    c.ngOnInit();
+    c.lines = [line('W', 0, 'w')];
+    const group = c.chapterGroups()[0];
+    expect([c.chapterChoice(group), c.chapterColor(group)]).toEqual(['auto', 'b']);
+    expect(c.colorTooltip(group)).toBe('repertoire.lines.color.tooltipRepertoire');
+    c.setChapterColor(group, 'w');
+    expect([c.chapterChoice(group), c.chapterColor(group)]).toEqual(['w', 'w']);
+    expect(c.colorTooltip(group)).toBe('repertoire.lines.color.tooltipOwn');
+    c.setChapterColor(group, 'auto');
+    expect([c.chapterChoice(group), c.chapterColor(group)]).toEqual(['auto', 'b']);
+  });
+
+  it('ändert die Seite den Gerätestand vor der Antwort der Konfiguration, zeigt die Marke den neuen Stand', () => {
+    const KEY = 'rookhub_rep_train_chaptercolor_7';
+    localStorage.setItem(KEY, JSON.stringify({ X: 'w' }));
+    localStorage.setItem('rookhub_rep_color_7', '"b"');
+    const config = new Subject<any>();
+    const c = makeComponent();
+    (c as any).training.getConfig = () => config;
+    const emitted = spyOn(c.chapterColorChanged, 'emit');
+    c.repertoireId = 7;
+    c.ngOnInit();
+    c.lines = [line('X', 0)];
+    localStorage.setItem(KEY, JSON.stringify({ X: 'auto' }));   // ?trainColor=b auf der Detailseite
+    config.next({ repertoireColor: 'b', chapterColors: { X: 'auto' } });
+    const group = c.chapterGroups()[0];
+    expect([c.chapterColor(group), c.colorTooltip(group)]).toEqual(['b', 'repertoire.lines.color.tooltipRepertoire']);
+    expect(emitted).not.toHaveBeenCalled();
+  });
 
   it('auto-detects color from the chapter majority of last-move sides', () => {
     const c = makeComponent();
@@ -143,6 +185,7 @@ describe('RepertoireLinesComponent trained color per chapter', () => {
     // Kapitel „W": beide Linien enden auf Weiß → Weiß. Kapitel „B": beide auf Schwarz → Schwarz.
     c.lines = [line('W', 0, 'w'), line('W', 1, 'w'), line('B', 2, 'b'), line('B', 3, 'b')];
     const groups = c.chapterGroups();
+    expect(c.colorTooltip(groups[0])).toBe('repertoire.lines.color.tooltip');
     expect(c.chapterColor(groups.find(g => g.chapter === 'W')!)).toBe('w');
     expect(c.chapterColor(groups.find(g => g.chapter === 'B')!)).toBe('b');
   });
@@ -161,6 +204,17 @@ describe('RepertoireLinesComponent trained color per chapter', () => {
     expect(c.chapterColor(group('Ohne'))).toBe('b');
     c.setChapterColor(group('Kopf'), 'b');
     expect(c.chapterColor(group('Kopf'))).toBe('b');
+  });
+
+  it('die Wahl im Menü geht als Nutzeraktion ins Konto (Fehlschlag wird gemeldet)', () => {
+    const sink = jasmine.createSpy('sink');
+    setChapterColorSink(sink);
+    const c = makeComponent();
+    c.repertoireId = 7;
+    c.lines = [line('Caro', 0)];
+    c.setChapterColor(c.chapterGroups()[0], 'b');
+    setChapterColorSink(null);
+    expect(sink).toHaveBeenCalledOnceWith(7, { Caro: 'b' }, true);
   });
 
   it('setChapterColor persists an override that wins over auto-detection', () => {
@@ -409,5 +463,110 @@ describe('RepertoireLinesComponent „Üben“-Knopf an neuen Linien (d4)', () =
     } finally {
       el.remove();
     }
+  });
+});
+
+// K8: Fortschritt eines Kapitels zurücksetzen — nur dessen Linien, nur nach Rückfrage, Fehlschlag wird gemeldet.
+describe('RepertoireLinesComponent „Fortschritt zurücksetzen" im Kapitelmenü', () => {
+  async function make(answer: boolean, fail = false) {
+    const { TestBed } = await import('@angular/core/testing');
+    const { provideRouter } = await import('@angular/router');
+    const { provideNoopAnimations } = await import('@angular/platform-browser/animations');
+    const { provideTranslateService } = await import('@ngx-translate/core');
+    const { RepertoireTrainingService } = await import('./repertoire-training.service');
+    const { ConfirmService } = await import('../../shared/confirm-dialog/confirm-dialog.component');
+    const { SnackbarService } = await import('../../core/snackbar.service');
+    const training = {
+      getLineStates: jasmine.createSpy('getLineStates').and.returnValue(of([])),
+      getFlashcardMarks: () => of({ lineKeys: [] }),
+      resetLines: jasmine.createSpy('resetLines').and.returnValue(fail ? throwError(() => new Error('500')) : of({ deleted: 2 })),
+    };
+    const ask = jasmine.createSpy('ask').and.returnValue(of(answer));
+    const warn = jasmine.createSpy('warn');
+    TestBed.configureTestingModule({
+      imports: [RepertoireLinesComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: RepertoireTrainingService, useValue: training },
+        { provide: ConfirmService, useValue: { ask } }, { provide: SnackbarService, useValue: { warn } }],
+    });
+    const fixture = TestBed.createComponent(RepertoireLinesComponent);
+    const c = fixture.componentInstance;
+    c.repertoireId = 3;
+    c.lines = [line('A', 0), line('A', 1), { ...line('A', 2), isInfo: true }, line('B', 3)];
+    fixture.detectChanges();
+    training.getLineStates.calls.reset();
+    return { fixture, c, training, ask, warn };
+  }
+
+  it('fragt nach und schickt nur die übbaren Linien dieses Kapitels', async () => {
+    const { fixture, training, ask } = await make(true);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.chapter-head button[mat-icon-button]')!.click();
+    fixture.detectChanges();
+    document.querySelector<HTMLElement>('.chapter-reset')!.click();
+    expect(ask).toHaveBeenCalledOnceWith('repertoire.lines.sr.resetChapterConfirm', { chapter: 'A', count: 2 });
+    expect(training.resetLines).toHaveBeenCalledOnceWith(3, ['k0', 'k1']);
+    expect(training.getLineStates).withContext('Zustände neu geladen').toHaveBeenCalled();
+  });
+
+  it('ohne Bestätigung und ohne übbare Linien passiert nichts', async () => {
+    const { c, training, ask } = await make(false);
+    c.resetChapter(c.chapterGroups()[1]);
+    expect(ask).toHaveBeenCalledOnceWith('repertoire.lines.sr.resetChapterConfirmOne', { chapter: 'B', count: 1 });
+    c.resetChapter({ chapter: 'leer', lines: [{ ...line('leer', 9), isInfo: true }], expanded: true });
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(training.resetLines).not.toHaveBeenCalled();
+  });
+
+  it('meldet einen Fehlschlag und gibt das Menü wieder frei', async () => {
+    const { c, warn } = await make(true, true);
+    c.resetChapter(c.chapterGroups()[0]);
+    expect(warn).toHaveBeenCalledWith('repertoireTrainer.resetFailed');
+    expect(c.busy).toBeFalse();
+  });
+});
+
+/** Design-Check d14: Linienleiste am Handy ohne überlaufende Symbole, ⋮ der Linie: Üben vor Teilen/Export (DESIGN 5.5). */
+describe('RepertoireLinesComponent Design-Check d14', () => {
+  async function render() {
+    TestBed.configureTestingModule({
+      imports: [RepertoireLinesComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'de' }),
+        { provide: RepertoireTrainingService, useValue: { getLineStates: () => of([]), getFlashcardMarks: () => of({ lineKeys: [] }) } }],
+    });
+    await useRealTranslations('de');
+    const fixture = TestBed.createComponent(RepertoireLinesComponent);
+    fixture.componentInstance.repertoireId = 3;
+    fixture.componentInstance.lines = [line('A', 0)];
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  for (const width of [390, 360]) {
+    it(`Handy ${width} px: Inhalt der Leisten-Knöpfe hält Abstand zum Rand`, async () => {
+      const { el } = await render();
+      el.style.cssText = `display:block;width:${width - 32}px`;
+      inFrame(el, width, root => {
+        const buttons = Array.from(root.querySelectorAll<HTMLElement>('.course-bar .bar-btn'));
+        expect(buttons.length).toBeGreaterThan(1);
+        const bar = root.querySelector('.course-bar')!.getBoundingClientRect();
+        for (const b of buttons) {
+          const r = b.getBoundingClientRect();
+          expect(r.right).toBeLessThanOrEqual(bar.right);
+          for (const c of Array.from(b.querySelectorAll('mat-icon, .bar-label')).map(x => x.getBoundingClientRect()).filter(x => x.width > 0)) {
+            expect(c.left - r.left).toBeGreaterThanOrEqual(7);
+            expect(r.right - c.right).toBeGreaterThanOrEqual(7);
+          }
+        }
+      });
+    });
+  }
+
+  it('⋮ einer Linie: Üben zuerst, Teilen und Herunterladen am Schluss', async () => {
+    const { fixture, el } = await render();
+    el.querySelector<HTMLElement>('.line-item button.mat-mdc-menu-trigger')!.click();
+    fixture.detectChanges();
+    const icons = Array.from(document.querySelectorAll('.mat-mdc-menu-item mat-icon')).map(i => i.textContent!.trim());
+    expect(icons).toEqual(['school', 'playlist_add', 'bolt', 'pause_circle', 'share', 'download']);
+    document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = '');
   });
 });

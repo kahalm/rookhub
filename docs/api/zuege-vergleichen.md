@@ -20,8 +20,8 @@ Tabellen `MoveComparisons` + `MoveComparisonLines`, Pumpe `MoveComparisonPumpSer
   Stufe `Interactive`) auf die direkt angemeldete Engine mit dem Namen aus `MoveComparison:EngineName` (Vorgabe `RookHub Gross`,
   leer = aus). Gesucht beim Engine-Besitzer des Vergleichs, sonst bei der Haus-Engine (Freigabe muss gelten; `EngineOwnerUserId` =
   Haus). Ist sie gerade aus (seit `EngineAvailability.OfflineAfter` kein Poll oder Zeitplan zu), gilt beim ANLEGEN die alte Regel
-  unten (Hintergrund-Engines) — schon wartende Aufträge bleiben auf ihr (sie steht in keiner Hintergrund-Liste: kein Umverteilen,
-  kein Reihum-Wechsel) und laufen, sobald sie wieder pollt. Live-Analyse auf ihr hat weiter Vorrang (Worker wartet). Die Sperrzeiten
+  unten (Hintergrund-Engines) — schon wartende Aufträge bleiben auf ihr (ausdrücklich genannt, `EngineChosen`, und in keiner Hintergrund-Liste:
+  kein Umverteilen, kein Reihum-Wechsel) und laufen, sobald sie wieder pollt. Live-Analyse auf ihr hat weiter Vorrang (Worker wartet). Die Sperrzeiten
   der Haus-Engine gelten für diese Aufträge nicht mehr (sie sind kein Stapel).
 * **Seit 1.148.0 nur, wenn jemand wartet** (Messung 12.12.: 30 Zusammenfassungen, Median 77 min, p90 243 min, die Hälfte davon
   Zugvergleiche): auf „RookHub Gross“ gehen nur noch selbst angelegte Vergleiche und solche, auf die eine Zusammenfassung wartet
@@ -44,6 +44,13 @@ Tabellen `MoveComparisons` + `MoveComparisonLines`, Pumpe `MoveComparisonPumpSer
   Vergleich; Engine-Wechsel behält die Auftrags-Id, siehe `hintergrund-analyseauftraege.md`). **Fertige Aufträge werden eingesammelt**: Ergebnis
   in die Zeile (`ResultJson`, `ReachedDepth`), Auftrag GELÖSCHT — sonst stünden sie in der Liste und fielen irgendwann dem
   Trimmer (`MaxJobsPerUser`) zum Opfer. Ein verschwundener Auftrag macht die Zeile `Failed`, nicht den Vergleich.
+* **Nichts bleibt liegen** (`MoveComparisonService.Recovery.cs`): scheitert das Einreihen — auch durch Abbruch der Anfrage oder
+  einen Datenbankfehler —, sind die schon angelegten Aufträge wieder weg (beim Anlegen auch der Vergleich). Offene Zeilen ohne
+  Auftrag reiht die Pumpe nach, sobald sich 2 min nichts getan hat. Scheitert der Takt eines Vergleichs, laufen die übrigen weiter;
+  Anlauf und Grund stehen in `MoveComparisons.Error`, der nächste Anlauf kommt nach 2 min, nach 5 Anläufen IN FOLGE geht es ohne das Fehlende
+  weiter (Antworten ohne Auftrag `Failed`, Begründung entfällt), sonst ist der Vergleich `Failed` mit Grund. Ein guter Durchlauf
+  löscht den Vermerk; bei „wird erklärt“ zählt dafür der Lauf der Begründung (auch „wartet noch“), nicht der Takt der Pumpe. Lässt
+  sich nicht einmal der Vermerk speichern, steht die Pause im Arbeitsspeicher (`MoveComparisonRetries`: 2, 4, 6 … höchstens 60 min).
 * **Begründung** je schwächerem Kandidaten nur mit Modell auf eigener Hardware (`IsLocal`), im Hintergrund
   (`MoveComparisonExplainJobs` gegen Doppelstarts, ein Neustart lässt die Pumpe neu anstoßen). Fakten wie bei „Warum war das
   ein Fehler?" (`ExplanationFacts`: `FirstMoveAttacks`, `LineEvents` — die Bilanz der Antwort-Linie ab der Stellung VOR dem
@@ -93,19 +100,27 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
   [bester Zug der Analyse, Partiezug] mit Status `Waiting` (5), `GameAnalysisId` + `Ply` gesetzt (eindeutig je Analyse und
   Halbzug), Marke `GameAnalyses.MistakeComparisonsAt`. Doppelt aufgerufen passiert nichts.
 * **Nachtrag** (Altbestand, auch Partie 236): die Pumpe (`MoveComparisonPumpService` → `TickAsync`) legt EINE Partie je Takt
-  an, und nur, wenn kein Vergleich mehr wartet — die zuletzt fertig gewordene zuerst. Eine Analyse mit offener Vertiefung (der per
+  an, und nur, wenn kein Vergleich mehr auf seinen Start wartet — die zuletzt fertig gewordene zuerst. Ein Vergleich mit
+  Vermerk (siehe „Nicht startbar“) hält nur den Nachtrag seines eigenen Besitzers an. Eine Analyse mit offener Vertiefung (der per
   `DeepenClubAnalyses` nachvertiefte Altbestand) ist nicht fertig und wird übersprungen, bis ihre Vertiefung durch ist —
   danach legt sie die Pumpe am Ende ohnehin selbst an. Neue Partien stehen so nie hinter dem
-  Altbestand.
+  Altbestand. Scheitert der Nachtrag einer Analyse, pausiert nur sie (2, 4, 6, 8 min) und die nächste kommt im selben Takt dran;
+  nach 5 Versuchen gilt ihre Liste als geplant (Warnung mit Grund im Log), Zusammenfassung und Nachtrag gehen ohne sie weiter.
+  Ebenso der Abgleich alter Zeilen mit der Analyse (`Source` leer): nach 5 Versuchen rechnet der Vergleich auf der Engine.
+  Gezählt wird im Arbeitsspeicher — ein Neustart kostet höchstens dieselben Versuche noch einmal.
 * **Rechnen**: höchstens `ClubMistakeComparisons:MaxActive` (1) gleichzeitig in `Candidates`/`Replies`, wartende nach
   `FinishedAt` der Analyse (neueste zuerst), dann Halbzug. Tiefe `ClubMistakeComparisons:Depth` (30 = `ClubRefineDepth`; 0.908.0: 35; NUR hier — eigene
   Vergleiche auf der Haus-Engine bleiben bei `HouseMaxDepth` 24). Aufträge als Stapel-Hintergrundarbeit (`Background` +
   `Batch`, wie die Analyse der Vereinspartien): nach allem, worauf jemand wartet, und in den Sperrzeiten nicht. **Vorrang
   (0.916.1)**: Partien mit angeforderter/laufender Zusammenfassung (`ClubGameSummaries` Requested/Running) starten zuerst, am
-  `MaxActive`-Deckel vorbei, und ihre Aufträge sind nur `Background` (kein `Batch`). Ist die
-  Haus-Engine nicht mehr freigegeben (nur bei gesetztem `EngineOwnerUserId`) oder der Auftragsdeckel voll, bleibt der Rest
-  liegen. `ClubMistakeComparisons:Enabled=false` hält alles an. Begründung auf Deutsch (`Language` „de" — LeagueHub ist
+  `MaxActive`-Deckel vorbei, und ihre Aufträge sind nur `Background` (kein `Batch`). `ClubMistakeComparisons:Enabled=false` hält alles an. Begründung auf Deutsch (`Language` „de" — LeagueHub ist
   deutschsprachig).
+* **Nicht startbar**: der Vergleich ist für diesen Takt übersprungen, der nächste kommt dran (bei nicht freigegebener
+  Haus-Engine oder fehlender Engine gleich alles desselben Engine-Besitzers, bei vollem Auftragsdeckel alles desselben Kontos).
+  Anlauf und Grund stehen an der Zeile (`MoveComparisons.Error` = „Attempt 24: …“, `UpdatedAt` = letzter Anlauf,
+  `Services/Engines/MoveComparisonAttempts.cs`; im DTO erst am Ende sichtbar), der nächste Anlauf kommt nach 5 min. Nach 12
+  Anläufen (~1 h), wenn der Vergleich selbst nicht rechenbar ist, bzw. 288 (~1 Tag), wenn nur niemand rechnen kann, ist er
+  `Failed` mit Grund (EIN Zähler bis 288, ein Fehlschlag des Vergleichs selbst zählt 24-fach); Zusammenfassung und Nachtrag gehen dann ohne ihn weiter.
 * **Aus der vertieften Analyse statt neu gerechnet** (Wunsch 2026-11-09 an Partie 145: „warum musst du eigentlich, wenn du die
   Partie tief analysiert hast, die Fehler nochmals eigens analysieren? Sollten da nicht die bestehenden greifen?"):
   `Services/Engines/MoveComparisonFromAnalysis.cs`, Spalte `MoveComparisons.Source` (Migration `MoveComparisonSource`;
@@ -168,7 +183,8 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     Schlüssel-Weg; System-Prompt und Schema kommen aus dem Code) — vom Tagesdeckel `:AnthropicDailyCap` genommen wie ein
     Aufruf (Deckel voll → kein Auftrag, lokal); Stichtag `:FableFrom` und eigene Partien mit angeforderter Zusammenfassung
     wie gehabt (`AppliesAsync`). Solange ein Auftrag offen ist, bleibt der Vergleich in „wird erklärt“ und **das lokale Modell
-    schreibt nicht**; ein Takt, in dem nur gewartet wird, kostet nur einen Blick in die Tabelle (`OnlyWaitingAsync`).
+    schreibt nicht**; ein Takt, in dem nur gewartet wird, kostet nur einen Blick in die Tabelle (`OnlyWaitingAsync`) — auch die
+    Zusatzlinien werden dann nicht neu geplant.
   * **Prüfung wie beim Schlüssel-Weg** (`ClubFableExplanations.Review`, beide Wege): Merksatz-Kennung → Wortlaut, englische SAN,
     nur Züge aus den Linien, Deckung/„nur von X gedeckt“/Bauernstruktur am Brett. Fremder Zug oder falsche Brettaussage →
     `Rejected` und ein ZWEITER Auftrag mit dem Hinweis (höchstens `MaxAttempts` = 2, zählt zum Deckel); zu lang → gleich lokal.
@@ -234,8 +250,9 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     freigibt, Einstieg der Widerlegung, zu JEDER gegebenen Verteidigung ein Halbsatz, woran sie scheitert; Hauptlinie nur so
     weit wie nötig. Stellungsaussagen (Feld, gedeckt/ungedeckt, Linie) müssen aus Figurenliste oder Fakt folgen. 200 statt 170
     Wörter; `MoveComparisonLines.Explanation` deshalb 3000 statt 1500 Zeichen (Migration `MoveComparisonExplanationLength` —
-    `MaxTextLength` 3000 stand schon über der Spalte), geprüft nach dem Einsetzen des Merksatzes. **Nicht maschinell
-    geprüft** wird, ob eine Stellungsbehauptung im Text stimmt — das stützen nur Figurenliste, Fakten und Auftrag.
+    `MaxTextLength` 3000 stand schon über der Spalte), geprüft nach dem Einsetzen des Merksatzes. Stellungsbehauptungen
+    prüfte damals nichts maschinell; seit 1.000.1/1.001.1 tut das `MoveComparisonClaims` (weiter unten) für „ungedeckt/hängt“,
+    „nur von X gedeckt“ und die Bauernstruktur. Alles andere stützen weiter nur Figurenliste, Fakten und Auftrag.
   * **Bestand bleibt**, nichts wird von selbst neu erklärt. EINEN fertigen Vergleich neu erklären (Admin):
     `POST /api/admin/move-comparisons/{id}/re-explain` (`AdminMoveComparisonsController`, `MoveComparisonService.ReexplainAsync`)
     → 202 `{ id, status: "explaining" }`, 404 unbekannt/kein Vergleich einer Partie-Analyse, 409 `not-done` solange er
@@ -243,8 +260,15 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     Begründung an (ein Fable-Aufruf, zählt zum Tagesdeckel); die alte Begründung bleibt, bis die neue da ist, und bleibt
     auch, wenn Fable nichts Brauchbares liefert (das lokale Modell ersetzt eine vorhandene Begründung dann nicht). Währenddessen
     zählt der Vergleich für die Zusammenfassung als offen.
-  * **Vergleichsseite**: die Zusatzzeilen stehen nicht im DTO (`MoveComparisonView` nimmt nur Kandidaten und Antwort-Tests),
-    zählen aber in `pending`/`total` mit; der Status springt für sie von „explaining“ kurz zurück auf „replies“.
+  * **Vergleichsseite**: die Zusatzzeilen zählen in `pending`/`total` mit; der Status springt für sie von „explaining“ kurz
+    zurück auf „replies“. Seit 1.224.0 zeigt die Seite sie unter der Tabelle der Antwort-Tests als „Was, wenn …?“ (ab
+    Werk zugeklappt, jeder Zug anklickbar): `candidates[].whatIfs` = `{ kind, path, san, evalText, line }` am schwächeren
+    Kandidaten, `kind` `defence` (anderer Zug in seiner Widerlegung, `path` = deren Züge davor) oder `bestMoveTry`
+    (andere Antwort auf den besten Zug, siehe unten; `path` leer). Gelesen aus den gespeicherten Zeilen
+    (`MoveComparisonView.WhatIfs` über `MoveComparisonDefences.Of` / `MoveComparisonBestMoveTries.Of`), nichts wird dafür
+    gerechnet: eigene Vergleiche und Altbestand ohne solche Zeilen haben eine leere Liste, der Abschnitt fehlt dann. Nicht dabei:
+    offensichtliche Einsteller (`ObviousLoss`), gescheiterte oder offene Zeilen und Antworten, die schon als Antwort-Test in
+    der Tabelle stehen. Nur beim Lesen EINES Vergleichs gefüllt, in der Liste aller Fehler einer Partie immer leer.
 * **Warum die naheliegende Antwort auf den BESTEN Zug nicht geht** (0.974.0, Befund 2026-11-14 an Vereinspartie 251, Fehler
   20...dxc3 statt 20...e4, Stellung `r4r1k/1p4bp/p1nq2p1/4pnB1/2Bp4/N1P3P1/PP3P1P/R2QR1K1 b`: „die eigentliche Begründung,
   warum e4 geht, ist, dass Txe4 nicht geht“). Der Spiegelfall zu den anderen Verteidigungen: der Text erzählte 21.Lf1 nach,
@@ -265,6 +289,8 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     Alle Schlüssel unter `ClubMistakeComparisons:`. Ohne eigene Rechnung: ein Zug, der schon fertiger Antwort-Test ist
     (seine Zahlen werden von dort gelesen), und einer, den eine weitere Linie des besten Kandidaten tief schon als „nicht
     widerlegt“ zeigt.
+  * **Die flache Sicht braucht Stockfish**: Tiefe 1, Rang und Abstand sind an Stockfish gemessen. Rechnet Lc0 die
+    Vergleiche, bedeutet „Tiefe 1“ etwas anderes, und Rang, Abstand und die Schwellen `:BestMoveTry*` stimmen nicht.
   * **Leerer Hash ist Pflicht** (`AnalysisJobEngineResolver.FreshSessionMaxDepth` = 4): alle Hintergrund-Aufträge eines
     Kontos teilen sich die Sitzung `rh-bg-{UserId}`, der Provider schickt `ucinewgame` nur bei einer NEUEN `sessionId` — eine
     Tiefe-1-Suche auf dem warmen Hash der tiefen Rechnung derselben Partie sieht deren Ergebnis. Gemessen mit dem Stockfish
@@ -302,8 +328,9 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     Geometrie) und `HangingCaptures` (eine Figur wird geschlagen und kann auf dem Feld nicht zurückgeschlagen werden —
     „Qxa3 takes the knight on a3 and the queen on a3 cannot be recaptured (at the start of this line the knight was
     defended only by the pawn on b2, which is no longer there)“; kein Fakt beim bloßen Zurückschlagen, keine Bauern). Dazu
-    wie bisher `CheckForks`, `FirstMoveAttacks` und die Materialbilanz ab der Stellung VOR dem besten Zug. Beide neuen
-    Fakten stehen NUR in diesem Block (die Blöcke von 0.971.0 sind unverändert). Die Züge zählen zu `AllowedMoves`; ein
+    wie bisher `CheckForks`, `FirstMoveAttacks` und die Materialbilanz ab der Stellung VOR dem besten Zug. Beide
+    Fakten stehen seit Dezember 2026 auch in der Widerlegung des schwächeren Zuges („Concretely, after … and the opponent's
+    best answer line“, nur im Prompt für Fable) und bei den anderen Verteidigungen (0.971.0); vorher nur in diesem Block. Die Züge zählen zu `AllowedMoves`; ein
     verlockender, aber tief nicht widerlegter Zug bleibt verboten.
   * **Auftrag** (`ClubFableExplanations.SystemPrompt`, Absatz 2): zuerst in einem Satz, warum die naheliegende Antwort
     nicht geht (widerlegender Zug mit Zugnummer + Faktum, Beispiel „21.Txe4 scheitert an 21...dxc3 22.bxc3 Dxa3 mit

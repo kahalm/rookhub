@@ -8,10 +8,10 @@ eigener Engine. Auch ohne Konto (Gäste geben nur einen Namen ein). Muster wie d
 
 | Methode | Pfad | Zweck | Rate-Limit |
 |---|---|---|---|
-| POST | `/api/analysis-rooms` | Raum anlegen: `{ startFen?, tree?, current?, participantId, participantSecret?, name? }` (Phase 3: das Token bindet die Kennung des Erstellers sofort; der Kommentar der Ausgangsstellung `tree.c` wird Raumkommentar). Antwort = Raum + **einmalig** `editKey`. Jeder Zug des Baums wird geprüft (illegale fallen samt Teilbaum weg), höchstens 3000 Züge / 600 Halbzüge tief. 400 `room_invalid_fen` / `room_bad_request` | `analysis-room-create` (30/min je Konto bzw. Adresse) |
+| POST | `/api/analysis-rooms` | Raum anlegen: `{ startFen?, tree?, current?, participantId, participantSecret?, name? }` (Phase 3: das Token bindet die Kennung des Erstellers sofort; der Kommentar der Ausgangsstellung `tree.c` wird Raumkommentar). Antwort = Raum + **einmalig** `editKey`. Jeder Zug des Baums wird geprüft (illegale fallen samt Teilbaum weg), höchstens 3000 Züge / 600 Halbzüge tief. 400 `room_invalid_fen` / `room_bad_request`, 413 / 429 / 409 siehe „Größe und Zahl“ | `analysis-room-create` (30/min je Konto bzw. Adresse) |
 | GET | `/api/analysis-rooms/{token}` | Stand lesen: `{ token, startFen, tree, version, mode, engine, leader, pos, lastMoveBy, canEdit, isOwner, notes }`. `canEdit` = Konto des Erstellers ODER richtiger Schlüssel im Header `X-Analysis-Room-Key`. 404 `room_not_found` (auch abgelaufen) | `directory-read` |
 | POST | `/api/analysis-rooms/{token}/ops` | Eine Operation (siehe unten). Antwort = das `op`-Ereignis (wie im Strom). 403 `room_forbidden`, 409 `room_not_leader`, 422 `room_illegal_move`, 404 `room_node_not_found`, 413 `room_too_large`; `cursor` → 204 | `analysis-room-op` (1200/min **je Adresse**, aus dem globalen Topf genommen — Vereins-WLAN) |
-| GET | `/api/analysis-rooms/{token}/stream?pid=&name=&since=&proof=` | SSE-Strom. `pid` = Teilnehmer-Kennung des Browsers, `name` = Gastname (angemeldet zählt der Kontoname), `proof` = Nachweis aus `join` (Phase 3; Pflicht, sobald die Kennung einem Token gehört — sonst 403 `room_participant_mismatch`). 429 `room_too_many_streams` (Adresse oder Raum voll) | `directory-read`; Ströme je Adresse: eigener Topf `AnalysisRoomStreamLimiter`, Vorgabe 40 (`AnalysisRooms:MaxStreamsPerIp`), gesamt 2000 (`AnalysisRooms:MaxStreams`); je Raum 60 |
+| GET | `/api/analysis-rooms/{token}/stream?pid=&name=&since=&proof=` | SSE-Strom. `pid` = Teilnehmer-Kennung des Browsers, `name` = Gastname (angemeldet zählt der Kontoname), `proof` = Nachweis aus `join` (Phase 3; Pflicht, sobald die Kennung einem Token gehört — sonst 403 `room_participant_mismatch`). 429 `room_too_many_streams` (Adresse oder Raum voll) | `directory-read`; Ströme je Adresse: eigener Topf `AnalysisRoomStreamLimiter`, Vorgabe 40 (`AnalysisRooms:MaxStreamsPerIp`), gesamt 2000 (`AnalysisRooms:MaxStreams`); je Raum 60 (Besitzer und Inhaber des Bearbeitungsschlüssels kommen auch darüber hinaus hinein) |
 
 **Meine Analyseräume (1.103.0, `MyAnalysisRoomsController`, gleiche Route, `[Authorize]`)** — eigener Controller, weil das
 `[AllowAnonymous]` am Raum-Controller ein `[Authorize]` an einzelnen Aktionen aushebeln würde:
@@ -20,7 +20,7 @@ eigener Engine. Auch ohne Konto (Gäste geben nur einen Namen ein). Muster wie d
 |---|---|---|
 | GET | `/api/analysis-rooms/mine` | Eigene Räume (Besitzer) + Räume, denen man **mit Konto** beigetreten ist (`AnalysisRoomMembers`, beim `join` eingetragen), neueste Aktivität zuerst, höchstens 200: `{ token, title, startFen, pos, createdAt, lastActivityAt, participants, online, isOwner, moves }` |
 | PUT | `/api/analysis-rooms/{token}/title` | Umbenennen `{ title }` (≤ 120, Steuerzeichen raus), nur Besitzer; Ereignis `op` mit `kind: "title"` an alle. 403 `room_not_owner`, 404 `room_not_found` |
-| DELETE | `/api/analysis-rooms/{token}` | Besitzer: Raum löschen (samt Mitgliedschaften). Mitglied: nur aus der eigenen Liste nehmen (204). Sonst 403 `room_not_owner` |
+| DELETE | `/api/analysis-rooms/{token}` | Besitzer: Raum löschen (samt Mitgliedschaften); offene Ströme bekommen `event: gone` und enden, der Client zeigt dann dieselbe Karte wie bei einem unbekannten Link. Mitglied: nur aus der eigenen Liste nehmen (204). Sonst 403 `room_not_owner` |
 
 `POST /api/analysis-rooms` nimmt zusätzlich `title` (Raumname, ≤ 120); `GET` und der Schnappschuss liefern ihn mit.
 
@@ -45,11 +45,11 @@ erhöht `Version` um 1 und verteilt das Ereignis an alle.
 | `cursor` | `path` | eigene Stelle im freien Modus (nur im Speicher, ohne Version, kein Recht nötig; nur wer gerade im Strom ist) |
 | `glyph` | `path`, `glyph` | Zug-Symbol `!` `?` `!!` `??` `!?` `?!` setzen, leer = löschen (Phase 2; nicht an der Ausgangsstellung). Steht im Baum (`g`) |
 | `comment` | `path`, `text` | Kommentar anlegen (auch an der Ausgangsstellung). Ereignis trägt `comment` `{ id, path, text, by, name, at, edited }` |
-| `editComment` / `deleteComment` | `commentId` (+ `text`) | nur Autor (Konto: dasselbe Konto, sonst dieselbe Teilnehmer-Kennung), Leiter oder Besitzer-Konto — sonst 403 `room_not_author`; unbekannt 404 `room_comment_not_found` |
+| `editComment` / `deleteComment` | `commentId` (+ `text`) | nur Autor (Konto: dasselbe Konto, sonst dieselbe Teilnehmer-Kennung; bei einem Kommentar ohne Namen niemand mehr, siehe „Kontolöschung“), Leiter oder Besitzer-Konto — sonst 403 `room_not_author`; unbekannt 404 `room_comment_not_found` |
 | `shapes` | `path`, `shapes: [{ o, d? }]` | die EIGENEN Pfeile (`o`→`d`)/Kreise (`o`) an diesem Knoten ersetzen, leer = eigene löschen. Ereignis trägt `shapes` + `color` |
 | `clearShapes` | `path` | alle Formen an diesem Knoten löschen — nur Leiter oder Besitzer (sonst 409 `room_not_leader`) |
 | `engine` | `engine` = `free` \| `eval` \| `off` | Engine-Stufe des Raums (Phase 3) — nur Leiter oder Besitzer (409). Beendet geteilte Linien. Steht in jedem `op`-Ereignis (`engine`), im Vollstand und im GET |
-| `join` | — | Teilnehmer-Token anmelden (Phase 3, ohne Version, ohne Bearbeitungsrecht). Antwort `{ proof }` für den Strom; 403 `room_participant_mismatch`, wenn die Kennung einem anderen Token gehört |
+| `join` | — | Teilnehmer-Token anmelden (Phase 3, ohne Version, ohne Bearbeitungsrecht; mit Schlüssel im Header bzw. als Besitzer gilt der Nachweis auch in einem vollen Raum). Antwort `{ proof }` für den Strom; 403 `room_participant_mismatch`, wenn die Kennung einem anderen Token gehört |
 | `lines` | `lines: { path, depth, lines: [{ cp?, mate?, pv[] }] }`, ohne = Ende | Engine-Ausgabe des Leiters an alle (Phase 3): nur im Speicher und im Strom, 204. Nur der Leiter, der gerade im Raum ist (sonst 409); ≤ 5 Linien, ≤ 24 Halbzüge (länger wird gekürzt), `cp` ODER `mate`; schneller als alle 900 ms → 429 `room_lines_throttled` |
 
 Alle Operationen außer `cursor` brauchen das Bearbeitungsrecht (Zuschauer zeichnen und kommentieren nicht) und zielen nur
@@ -62,8 +62,8 @@ seine eigene Bestätigung).
 ## Anmerkungen (Phase 2, 1.084.0)
 
 - **Farben:** jeder Teilnehmer bekommt beim ersten Beitritt (bzw. der Ersteller beim Anlegen) eine feste Farbe — Index
-  0–7 in die Palette des Browsers (`ROOM_PALETTE`), der Reihe nach die am seltensten vergebene. Steht dauerhaft im Raum
-  (`colors`, höchstens 500 Kennungen), in `presence` (`color` je Teilnehmer) und in `shapes`-Ereignissen.
+  0–7 in die Palette des Browsers (`ROOM_PALETTE`), der Reihe nach die am seltensten vergebene. Bei Leuten mit
+  Bearbeitungsrecht steht sie dauerhaft im Raum (`colors`, siehe „Plätze“), bei Zuschauern nur im Speicher; dazu in `presence` (`color` je Teilnehmer) und in `shapes`-Ereignissen.
 - **Wo stehen die anderen:** aus den `cursor`-Daten (Leiter: Raumstellung) zeigt der Zugbaum je Knoten Marken mit
   Kurzzeichen (Initiale, bei Gleichstand zwei Buchstaben) in der Teilnehmerfarbe; Klick springt dorthin. Gleiche Marke in
   der Anwesenheitsliste. Im gemeinsamen Brett keine Marken (alle stehen gleich).
@@ -80,7 +80,7 @@ seine eigene Bestätigung).
   Kommentare und Formen des Teilbaums mit ab.
 - **Grenzen:** Kommentar ≤ 500 Zeichen (400 `room_comment_too_long`), Zeilenumbrüche/Steuerzeichen werden zu Leerzeichen
   bzw. entfernt; ≤ 50 Kommentare je Knoten, ≤ 2000 je Raum, ≤ 32 Formen je Teilnehmer und Knoten, ≤ 3000 Formsätze je
-  Raum (413 `room_too_large`); Felder nur `a1`–`h8`.
+  Raum (413 `room_too_large`); Felder nur `a1`–`h8`. Dazu die Größe des ganzen Raums, siehe „Größe und Zahl“.
 - **Export:** PGN herunterladen / In Meine Partien: Kommentare als `{Anna: … | Ben: …}`, Symbole als NAG (`$1` …), Formen
   als `[%csl …]`/`[%cal …]` im Kommentar (PGN kennt nur G/R/Y/B — jede Teilnehmerfarbe nimmt die nächste,
   `ROOM_PGN_COLORS`); Kommentar/Formen der Ausgangsstellung vor dem ersten Zug. „Als Analyse speichern“: dasselbe im
@@ -99,16 +99,33 @@ konnte sich als anderer Gast ausgeben (dessen Kommentare ändern, ihn in der Anw
 jeder Browser zusätzlich ein geheimes Token (`rookhub_analysis_room_secret`, 32 Zeichen, nur in diesem Browser) und
 schickt es mit jeder Operation im Header `X-Analysis-Room-Participant` — nie in der Adresse, nie an andere Teilnehmer.
 
-- **Wer eine Kennung zuerst mit einem Token benutzt, dem gehört sie in diesem Raum** (SHA-256 in `NotesJson.secrets`, nie im
-  Vollstand). Der Ersteller bindet sie beim Anlegen, alle anderen mit `join`, BEVOR sie den Strom öffnen — erst ab dem Strom
+- **Wer eine Kennung zuerst mit einem Token benutzt, dem gehört sie in diesem Raum** (SHA-256, nie im
+  Vollstand; mit Bearbeitungsrecht in `NotesJson.secrets`, bei Zuschauern nur im Speicher). Der Ersteller bindet sie beim Anlegen, alle anderen mit `join`, BEVOR sie den Strom öffnen — erst ab dem Strom
   ist die Kennung für andere sichtbar, ein Vorgreifen ist also nicht möglich.
 - Jede Operation (auch `cursor`, `lines`) ohne bzw. mit fremdem Token: 403 `room_participant_mismatch` (`cursor` still).
 - Der Strom (EventSource kann keine Header schicken) trägt `proof` — aus dem gespeicherten Hash abgeleitet
   (`AnalysisRoomService.Proof`). Er taugt nur zum Beitreten unter der eigenen Kennung, nicht für Operationen; landet er in
   einem Protokoll, kann man damit höchstens in der Anwesenheitsliste unter fremdem Namen stehen.
+- **Aufbau des Nachweises:** 32 Zeichen Kennung, bei Bearbeitungsrecht + 32 Zeichen Marke, mit Konto + 40 Zeichen
+  (Kontonummer als 8 Hex-Stellen + Marke aus `EditKeyHash`, Kennung und Kontonummer). Nur so weiß der Strom, wer angemeldet
+  ist, und zeigt den Kontonamen (Liste, „Leitung“, „hat gezogen“, Kommentare). Eine veränderte Kontonummer zählt als Gast;
+  Nachweise ohne Kontoteil gelten weiter.
 - Die öffentliche Kennung bleibt die Anzeige-Kennung (Farben, Marken, Leiter, Autor).
 - Übergang: Räume aus Phase 2 haben noch keine Tokens — die erste Benutzung nach dem Deploy bindet die Kennung. Ein alter,
   noch geladener Browser (ohne Token) bekommt 403, bis die Seite neu geladen ist.
+
+### Plätze
+
+- **Zuschauer** (ohne Schlüssel, nicht Besitzer) belegen keinen gespeicherten Platz: Token und Farbe stehen nur im
+  `AnalysisRoomHub` (höchstens 500 je offenem Raum, danach gehen die Abwesenden; die letzten 200 verlassenen Räume bleiben
+  gemerkt, damit ein Verbindungsabbruch Kennung und Farbe nicht kostet). Ein Neustart der API vergisst sie, der Browser meldet
+  sich mit `join` neu an.
+- **Besitzer und Inhaber des Bearbeitungsschlüssels** werden gespeichert (höchstens 500, `RoomNotes.MaxColors`) und nie wegen
+  „voll“ abgewiesen: ist die Liste voll, gehen Kennungen ohne Beitrag (kein Kommentar, keine Formen, nicht Leiter, nicht
+  anwesend); haben alle beigetragen oder ist das Tagesmaß des Anschlusses erreicht, steht der Neue nur im Speicher, bis er beiträgt.
+  Ihr Nachweis trägt ein Kennzeichen, mit dem der Strom auch über den 60 je Raum aufgeht. Die Grenzen je Adresse und für den
+  Server (`AnalysisRoomStreamLimiter`) gelten für alle.
+- `participants` in „Meine Analyseräume“ zählt die gespeicherten Beteiligten, mindestens aber die gerade Anwesenden.
 
 ### Engine-Sperre (Training: erst selbst denken)
 
@@ -125,6 +142,16 @@ Der Leiter und das Besitzer-Konto behalten ihre Engine. **Die Sperre ist bewusst
 gegen Schummeln**: wer will, öffnet das Analysebrett in einem anderen Tab. Damit niemand die Engine über „Brett
 übernehmen“ zurückholt, darf unter Sperre nur das Besitzer-Konto die Leitung übernehmen — oder jeder, wenn der Leiter
 gerade nicht im Raum ist (sonst bliebe der Raum ohne Leitung).
+
+### Eigene Engine: wann sie neu rechnet
+
+Nur bei anderer Stellung, geänderter Erlaubnis (an/aus, Engine-Stufe, Leitung) oder geänderter Tiefe/Linienzahl
+(`AnalysisRoomComponent.syncEngine`). Kommentare, Formen, Symbole, Züge anderswo im Baum und ein Neuverbinden lassen Suche,
+Linien und Balken stehen. Fällt die Erlaubnis weg — auch nur durch einen Leitungswechsel in der Anwesenheit —, hält sie sofort.
+
+Fällt sie aus (startet nicht oder gibt nach Abstürzen auf, `engineFatalError$`), steht über der Karte „Analyse-Engine abgestürzt“ mit
+„Erneut versuchen“. Von selbst startet sie nach 10 s (`ROOM_ENGINE_RETRY_MS`) genau einmal je Stellung und Einstellung neu; danach
+mit dem Knopf, einer anderen Stellung oder anderen Einstellungen.
 
 ### Engine-Linien teilen („Meine Engine zeigen“)
 
@@ -179,10 +206,28 @@ einmal blättern, und wer folgte, zog in den gemeinsamen Baum und verlor das Fol
 - **Frei** (mit Schlüssel): der Zug geht wie bisher in den gemeinsamen Baum.
 - **Folgen / Gemeinsames Brett** ohne selbst zu leiten: ein eigener Zug oder Klick in den Baum **löst** vom Leiter
   (`state.detached`); eigene Züge sind dann lokal (`state.playLocal`, nicht geteilt). Leiste „Nur bei dir …“ mit
-  „Zurück zum Leiter“ bzw. „Zurück zum gemeinsamen Brett“ (`rejoin`: lokale Züge weg, wieder folgen).
+  „Zurück zum Leiter“ bzw. „Zurück zum gemeinsamen Brett“ (`rejoin`: lokale Züge weg, wieder folgen). Wer mit Schlüssel auf
+  „Frei“ umstellt, ist nicht mehr gelöst: Züge und Baumaktionen gehen wieder in den gemeinsamen Baum, die schon lokal gezogenen
+  Linien bleiben lokal, und solange man auf einer steht, bietet die Leiste den Rückweg an.
 - **Ohne Schreibrecht**: Züge immer lokal, Leiste „Nur bei dir — die anderen sehen diesen Zug nicht“.
+
+**Baumaktionen** (Löschen, Hochstufen, Hauptlinie im Zugbaum, `onTreeAction`): auf eigenen Zügen gehen sie nur hier
+(`state.removeLocal`/`arrangeLocal`). Umgeordnet werden dabei nur eigene Züge, die gemeinsamen behalten untereinander ihre
+Reihenfolge; wird ein eigener Zug gemeinsam, steht er wie beim Server hinter den schon gemeinsamen. Wer gelöst ist oder privat
+ausprobiert (`state.apart`), bekommt auf gemeinsamen Zügen statt der Aktion einen Hinweis (`analysisRoom.local.treeLocked`), ebenso,
+wenn für „Hauptlinie“ ein gemeinsamer Zug mitrücken müsste. Nach „Zurück …“ (oder auf „Frei“) wirken sie wieder für alle.
+
 Lokale Knoten zeigen weder Formen noch Kommentare (die gehören dem Raum); gemeldet wird als eigene Stelle der nächste
 gemeinsame Vorgänger. Zieht jemand denselben Zug gemeinsam, wird der lokale Knoten gemeinsam.
+
+### Reihenfolge der eigenen Operationen
+
+Der Client schickt seine Operationen nacheinander (`AnalysisRoomComponent`, `concatMap`): ein Folgezug geht erst hinaus, wenn
+sein Vorgänger beantwortet ist. Scheitert eine, holt er den Vollstand; gelingt auch das nicht, beim nächsten Ereignis des Stroms.
+Gemeldete Sprünge (`goto`) gehen immer auf einen gemeinsamen Knoten (sonst auf den letzten gemeinsamen Vorgänger). „Leitung
+übernehmen“ nimmt die eigene Stellung mit: die Folgenden springen dorthin. Steht der Übernehmende auf einem lokalen Zug, springen
+sie auf den letzten gemeinsamen Zug davor; er selbst bleibt auf seiner Linie, die Leiste „Nur bei dir …“ bietet ihm „Zurück zur
+geteilten Stellung“ an (`rejoin`), und von dort gehen seine Züge wieder an alle.
 
 ### Privat ausprobieren (1.104.0)
 
@@ -190,7 +235,7 @@ Wer fährt (Leiter im freien Modus, im gemeinsamen Brett jeder Bearbeiter), hat 
 „Privat ausprobieren“ (Kürzel **P**). An: Züge und Blättern bleiben lokal (`state.privateTry`, dieselbe Mechanik wie
 `playLocal`/`isLocal`), kein `addMove`/`goto`, keine `cursor`-Stelle; die anderen bleiben an der letzten geteilten
 Stellung (`roomPos`), im gemeinsamen Brett folgt man ihr selbst nicht (`follows` = false), Züge der anderen kommen trotzdem
-in den Baum. Zeichnen und Kommentieren ruhen. Leiste oben in der Seitenspalte mit „Diese Linie teilen“ (auf einer
+in den Baum. Zeichnen und Kommentieren ruhen; Löschen und Umordnen im Zugbaum gilt nur für die eigenen Züge (siehe oben). Leiste oben in der Seitenspalte mit „Diese Linie teilen“ (auf einer
 gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten Stellung“ (mit privaten Zügen: Rückfrage).
 - **Teilen:** `state.privateLine(node)` liefert die lokalen Züge ab dem geteilten Ausgangsknoten; sie gehen nacheinander
   (`concatMap`) als `addMove`, danach `goto` auf den Endknoten; übrige private Seitenwege fallen weg.
@@ -201,7 +246,7 @@ gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten 
   der Anwesenheit (`participants[].private`). Folgende sehen „X probiert gerade privat aus …“, die Liste die Pille „privat“.
   Nach Neuladen gleicht der Browser das Flag über die Anwesenheit wieder an.
 - Endet die Fahrt (Leitung abgegeben, Modus gewechselt), endet „privat“; die eigenen Züge bleiben als eigene Erkundung
-  (`detached`). Ein Vollstand (Neuverbinden) hängt lokale Teilbäume wieder in den neuen Baum (vorher gingen sie verloren).
+  (`detached`), auch neue bleiben bis zum „Zurück“ örtlich. Ein Vollstand (Neuverbinden) hängt lokale Teilbäume wieder in den neuen Baum (vorher gingen sie verloren).
 
 - **`/analysis/room/new`** (Route vor `:token`, ohne Guard): seit 1.103.0 erst eine Karte „Name des Raums“ (`?title=`,
   sonst aus dem Live-PGN, sonst „Analyse <Datum>“), dann legt „Raum eröffnen“ den Raum auf RookHubs Domain an und öffnet
@@ -211,7 +256,7 @@ gemeinsamen Stellung „Von hier weiterführen“) und „Zurück zur geteilten 
   Turnierseite selbst: Teilnehmer-Kennung, Token und Bearbeitungsschlüssel liegen im Speicher der Domain — auf der
   Turnierseite angelegt, wäre der Ersteller im Raum ein Fremder und nicht Leiter.
 - **Live-Bretter** (Turnierseite, alle drei Seiten über `app-live-board-card`): Symbolknopf „Gemeinsam analysieren“
-  (`groups`) im Kartenkopf (seit 1.103.0 auch in der kleinen Karte, außer bei hinzugefügten Brettern mit ✕ — dort fehlt der Platz; vorher nur im Vollbild) →
+  (`groups`, nur angemeldet) im Kartenkopf (seit 1.103.0 auch in der kleinen Karte, außer bei hinzugefügten Brettern mit ✕ — dort fehlt der Platz; vorher nur im Vollbild) →
   `/analysis/room/new?live=…&ply=<gezeigter Zug>` (neuer Tab bzw. in der App dasselbe Fenster, wie das Mikroskop).
 - **ClubHub** (Anwesenheit einer Gruppe): Abschnitt „Gemeinsam analysieren“ → RookHub `/analysis/room/new` in neuem Tab
   über den Einmal-Code (Trainer ist angemeldet = Besitzer: darf Engine sperren, Leitung übernehmen). Siehe `clubhub.md`.
@@ -259,10 +304,12 @@ nginx: eigene `location ^~ /api/analysis-rooms` (ungepuffert, 3600 s, `X-Accel-B
 - `AnalysisRoomService` (scoped): anlegen, lesen, Operationen. Jede Operation und jeder Beitritt läuft durch die
   **Schleuse** des Raums (`AnalysisRoomHub`, ein `SemaphoreSlim` je Raum): lesen, prüfen, speichern, Version + 1, ins
   Ring, an alle Ströme. Beitritt unter derselben Schleuse → kein Ereignis geht zwischen Vollstand und Abo verloren.
-- `AnalysisRoomHub` (Singleton, im Speicher — die API läuft als EINE Instanz): je Raum Schleuse, Ströme, Ring, Anwesende,
-  Stellungs-Zwischenspeicher. Ein Raum lebt dort nur, solange ihn jemand benutzt (Zählung).
+- `AnalysisRoomHub` (Singleton, im Speicher — die API läuft als EINE Instanz): je Raum Schleuse, Ströme, Ring,
+  Anwesende. Ein Raum lebt dort nur, solange ihn jemand benutzt (Zählung).
 - `RoomTree` / `RoomChess`: Baum in der flachen Form des Analyse-Verlaufs (`AnalysisTreeDto`: trägt Stern, Symbol,
-  Bewertung, Kommentar schon mit), Legalität, Stellung zu einem Weg.
+  Bewertung, Kommentar schon mit), Legalität, Stellung zu einem Weg. Geprüft wird jeder Zug einmal, beim Aufnehmen
+  (`RoomChess.Play`, Gera.Chess); für den schon vorhandenen Weg davor versetzt `RoomChess.FenAt` nur die Figuren (600 Halbzüge:
+  0,2 ms statt rund 120 ms).
 
 ## Datenmodell
 
@@ -270,11 +317,62 @@ Tabelle `AnalysisRooms` (`docs/datenbank-schema.md`), Anmerkungen in `NotesJson`
 idempotent). Wer im Raum ist, steht NICHT in der Datenbank. Raumname `Title` und Tabelle `AnalysisRoomMembers` (wer mit
 Konto beigetreten ist) seit 1.103.0 (Migration `AddAnalysisRoomTitleAndMembers`, idempotent).
 
+**Größe und Zahl** (`AnalysisRoomLimits`): Gezählt werden die Bytes von `TreeJson` + `NotesJson` (UTF-8), mitgeführt in der
+Spalte `SizeBytes` bei jedem Speichern (Migration `StorageLimits`; Räume von davor trägt der Aufräumlauf nach).
+
+| Grenze | Gast-Raum | Raum mit Konto (auch Gastprofil) | Antwort |
+|---|---|---|---|
+| je Raum | 512 KB | 2 MB | 413 `room_too_large` |
+| neue Räume in 24 h | 100 je Anschluss (IPv6: /64) | 300 je Konto | 429 `room_daily_limit` |
+| Zuwachs in 24 h | 50 MB je Anschluss über alle Gast-Räume, alte wie neue (`AnalysisRoomGuard`) | — | 429 `room_daily_growth`, beim Anlegen `room_daily_limit` |
+| Räume insgesamt | 50 000 (Aufräumlauf) | 300 je Konto | 409 `room_account_full` |
+| Bytes insgesamt | 1 GB für alle Gast-Räume (`Retention:AnalysisRoomGuestMegabytes`) | 100 MB je Konto | 409 `room_storage_full` bzw. `room_account_full` |
+
+Zum Vergleich: ein voller Baum (3000 Züge) sind rund 90 KB, mehrere hundert Kommentare rund 200 KB. 72 KB je Raum sind den
+Beteiligten vorbehalten (Farbe und Token-Hash je Kennung, siehe „Plätze“) — beitreten geht auch in einem Raum, den Züge und Kommentare
+ausfüllen. Abgelehnt wird nur, was den Raum wachsen lässt: ältere, größere Räume bleiben lesbar, löschen und blättern geht
+weiter. Der Gesamtstand wird beim Wachsen nur alle 32 KB geprüft. Der Aufräumlauf räumt ab neun Zehnteln des Platzes auf drei
+Viertel; ein Anschluss allein füllt den Platz mit 50 MB am Tag dazwischen nicht. Zuerst gehen die großen Räume (ab 64 KB),
+darin die am längsten unbenutzten. Rumpf der Anfrage: Anlegen 1 MB (wie nginx), Operation
+64 KB; beim Anlegen werden höchstens die ersten 3000 Einträge des Baums angesehen.
+
 **Speicherdauer (1.103.0):** Räume **mit Besitzer-Konto bleiben** (Baum, Kommentare, Formen, NAGs, Name) — bis der
 Besitzer sie löscht oder sein Konto gelöscht wird. Nur **Gast-Räume** (ohne Konto angelegt) verfallen nach 7 Tagen ohne
 Aktivität (Operation oder Beitritt, höchstens stündlich nachgeführt) — danach 404, der tägliche Aufräumlauf löscht
-(`Retention:AnalysisRoomDays` 7, `Retention:AnalysisRoomCap` 50 000, beide nur für Gast-Räume). Kontolöschung räumt die
-Räume und Mitgliedschaften des Kontos (`AnalysisDataEraser`).
+(`Retention:AnalysisRoomDays` 7, `Retention:AnalysisRoomCap` 50 000, `Retention:AnalysisRoomGuestMegabytes` 1024, alle nur für Gast-Räume). Kontolöschung räumt die
+Räume und Mitgliedschaften des Kontos (`AnalysisDataEraser`), offene Ströme der gelöschten Räume enden mit `gone`.
+
+### Kontolöschung in fremden Räumen (`AnalysisRoomErasure`)
+
+Was jemand in einem fremden Raum geschrieben hat, bleibt; wer es war, geht mit dem Konto:
+
+- **Sicher zugeordnet:** jeder Kommentar mit der Kontonummer (`uid`) verliert Nummer und Name (`name` leer).
+- **Ohne Nummer** (als Gast geschrieben): der Name geht nur, wenn der Kommentar von derselben Teilnehmer-Kennung stammt wie
+  ein sicher zugeordneter dieses Raums **und** denselben Namen trägt. Sonst bliebe offen, ob er jemand anderem gehört.
+- **`LastMoveBy`** trägt nie eine Kontonummer. Es wird geleert, sobald es den Nutzernamen oder einen Namen trägt, unter dem das
+  Konto in diesem Raum kommentiert hat. Trifft das einen Namensvetter, fehlt nur eine Angabe, die der nächste Zug ersetzt.
+- Text, Züge, Zeichnungen, Farbe und Zufallskennung bleiben; `LastActivityAt` ändert sich nicht. Übernommene Gastkonten
+  (`GuestMergedIntoUserId`) werden mit dem Konto bereinigt; die Übernahme selbst fasst keinen Raum an.
+
+**Gleichzeitiges Schreiben:** eine Raum-Operation liest den ganzen Stand, ändert ihn und schreibt ihn zurück. Die Löschung
+belegt deshalb VOR ihrer Transaktion die Schleusen aller Räume, in denen das Konto vorkommt (`HoldAsync`, feste Reihenfolge),
+bereinigt sie in der Transaktion (`Version` + 1) und bringt nach dem Commit den Speicher nach (`FinishAsync` →
+`AnalysisRoomHub.Forget`): Ereignispuffer leer, neuer `snapshot` und `presence` an alle Ströme, geteilte Linien des Kontos
+beendet. Der Speicher ALLER offenen Räume ist dabei bereinigt, bevor wieder aus der Datenbank gelesen wird; lässt sich ein
+Stand nicht lesen, enden die Ströme dieses Raums, und die Browser holen ihn beim Wiederverbinden. Meldet sich der noch offene Browser unter seinem alten Namen, zeigt der Server ihn nicht mehr. Danach folgt ein
+zweiter Durchgang für Räume, die währenddessen dazukamen. Scheitert die Löschung, bleibt alles, wie es war.
+
+**Anzeige:** ein leerer Name erscheint als „Gelöschtes Konto“ (`analysisRoom.deletedAccount`) — in der Anmerkungskarte, im
+Zugbaum, im PGN und in der Teilnehmerliste. Solche Kommentare ändern oder löschen nur noch Leiter und Besitzer-Konto.
+
+**Prüfen, ob von früher gelöschten Konten etwas steht** (nur Lesen; `LastMoveBy` ist nach der Anonymisierung keinem Konto mehr
+zuzuordnen):
+
+```sql
+SELECT r.Id, r.Token, u.Id AS UserId, u.DeletedAt
+FROM AnalysisRooms r JOIN AppUsers u ON u.DeletedAt IS NOT NULL
+WHERE r.NotesJson LIKE CONCAT('%"uid":', u.Id, ',%');
+```
 
 **Seite „Meine Analyseräume“** (`/analysis/rooms`, `MyRoomsPageComponent`, Guard: Konto; im Menü unter „Analyse“ und
 auf der Raumseite oben): je Raum Mini-Brett der gemeinsamen Stellung, Name, angelegt/zuletzt aktiv, Teilnehmer/online,
@@ -308,4 +406,5 @@ unter `features/analysis/room/` (auch `room-notes-card`), `analysis-move-tree`/`
 und `eval-peek.component.spec.ts`, Playwright `e2e/analysis-room.spec.ts` (zwei Browser: Zug, Pfeil, Kommentar, Marke; Phase 3: A sperrt → B ohne Engine,
 A teilt → B sieht „Engine of Anna“; `/analysis/room/new` mit Teilen-Dialog). Neu im Frontend: `room-engine-card`,
 `room-start-page`, Specs dazu; Turnierseite `live-board-card.component.spec.ts`, ClubHub `attendance-page.component.spec.ts`.
-Der isolierte E2E-Stack (`compose.e2e.yml`) braucht auf dem Entwicklungsrechner ein festes Subnetz (172.16.118.0/24).
+Der isolierte E2E-Stack (`compose.e2e.yml`) braucht auf dem Entwicklungsrechner ein festes Subnetz (Vorgabe
+172.16.118.0/24; ist es belegt, `E2E_SUBNET=172.16.119.0/24 bash scripts/e2e.sh`).

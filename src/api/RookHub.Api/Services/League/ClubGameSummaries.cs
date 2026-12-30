@@ -186,6 +186,19 @@ public sealed class ClubGameSummaries(AppDbContext db, TimeProvider? clock = nul
     {
         if (!await db.LeagueClubGames.AnyAsync(g => g.Id == clubGameId && g.ClubId == club.Id, ct)) return (null, RequestError.NotFound);
         var want = SummaryLanguages.Normalize(lang) ?? SummaryLanguages.Default;
+        if (isAdmin) return await RequestCoreAsync(club, clubGameId, userId, want, isAdmin, ct);
+        await MemberRequests.WaitAsync(ct);
+        try { return await RequestCoreAsync(club, clubGameId, userId, want, isAdmin, ct); }
+        finally { MemberRequests.Release(); }
+    }
+
+    /// <summary>Zählen und Anlegen einer Anforderung mit Tagesdeckel laufen nacheinander — gleichzeitige Anforderungen sehen
+    /// einander (die API läuft als EINE Instanz, wie bei den Einlesungen ohne Konto).</summary>
+    private static readonly SemaphoreSlim MemberRequests = new(1, 1);
+
+    private async Task<(ClubGameSummaryDto? Dto, RequestError Error)> RequestCoreAsync(LeagueClub club, int clubGameId, int userId,
+        string want, bool isAdmin, CancellationToken ct)
+    {
         var rows = await db.ClubGameSummaries.Where(x => x.ClubGameId == clubGameId).ToListAsync(ct);
         var s = rows.FirstOrDefault(r => r.Lang == want);
         if (!isAdmin)
@@ -205,7 +218,7 @@ public sealed class ClubGameSummaries(AppDbContext db, TimeProvider? clock = nul
             s.RequestedAt = Now;
             s.RequestedByUserId = userId;
             s.StartedAt = null;
-            s.Error = null;
+            if (s.Error != MovesChangedError) s.Error = null;       // die Marke fällt erst mit dem nächsten Start
         }
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateException) when (s.Id == 0)
@@ -258,6 +271,37 @@ public sealed class ClubGameSummaries(AppDbContext db, TimeProvider? clock = nul
 
     public enum Outcome { Ok, NotFound, Conflict, Invalid }
 
+    /// <summary>Marke in <see cref="ClubGameSummary.Error"/> eines angeforderten Auftrags: die Züge der Partie wurden geändert, während
+    /// er lief. Bis zum nächsten <see cref="StartAsync"/> nimmt der Auftrag weder Text noch Fehlschlag an — beides käme vom Lauf über
+    /// die alte Zugfolge (<see cref="FromOldMovesAsync"/>).</summary>
+    public const string MovesChangedError = "movesChanged";
+
+    /// <summary>Die Züge der Partie haben sich geändert (<see cref="ClubGameWriter"/>): laufende Aufträge stehen wieder an und werden
+    /// über die neuen Züge geschrieben. Speichert nicht selbst.</summary>
+    internal static async Task MovesChangedAsync(AppDbContext db, int clubGameId, CancellationToken ct)
+    {
+        foreach (var s in await db.ClubGameSummaries.Where(x => x.ClubGameId == clubGameId && x.Status == ClubGameSummaryStatus.Running).ToListAsync(ct))
+        {
+            s.Status = ClubGameSummaryStatus.Requested;
+            s.StartedAt = null;
+            s.Error = MovesChangedError;
+        }
+    }
+
+    /// <summary>Zug-Stand der Partie (<see cref="LeagueClubGame.MovesHash"/>); <c>null</c> = Partie unbekannt.</summary>
+    public Task<string?> MovesHashAsync(int clubGameId, CancellationToken ct = default) =>
+        db.LeagueClubGames.IgnoreQueryFilters().AsNoTracking().Where(g => g.Id == clubGameId).Select(g => (string?)g.MovesHash).FirstOrDefaultAsync(ct);
+
+    /// <summary>Kommt eine Meldung des Watchers von einem Lauf über eine frühere Zugfolge? Schickt er den Zug-Stand aus <c>start</c> mit
+    /// (<paramref name="runHash"/>), entscheidet der. Ohne ihn: ein laufender Auftrag darf abliefern, sonst nicht, solange die Partie
+    /// auf einen Neustart wartet (<see cref="MovesChangedError"/>) — auch eine mitgelieferte zweite Sprache stammt aus dem alten Lauf.</summary>
+    private async Task<bool> FromOldMovesAsync(int clubGameId, ClubGameSummary? row, string? runHash, string? movesHash, CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(runHash)) return runHash.Trim() != movesHash;
+        return row?.Status != ClubGameSummaryStatus.Running && await db.ClubGameSummaries.AnyAsync(x => x.ClubGameId == clubGameId
+            && x.Status == ClubGameSummaryStatus.Requested && x.Error == MovesChangedError, ct);
+    }
+
     /// <summary>Der Watcher übernimmt den Auftrag (Sprache <paramref name="lang"/>, ohne Angabe Deutsch — Watcher vor 1.150.0).
     /// <see cref="Outcome.Conflict"/>, wenn er nicht (mehr) offen ist.</summary>
     public async Task<Outcome> StartAsync(int clubGameId, string lang = SummaryLanguages.Default, CancellationToken ct = default)
@@ -271,6 +315,7 @@ public sealed class ClubGameSummaries(AppDbContext db, TimeProvider? clock = nul
         if (job?.SourceLang is null && !(await ReadinessAsync(clubGameId, ct)).Ready) return Outcome.Conflict;
         s.Status = ClubGameSummaryStatus.Running;
         s.StartedAt = Now;
+        s.Error = null;
         await db.SaveChangesAsync(ct);
         return Outcome.Ok;
     }
@@ -279,15 +324,16 @@ public sealed class ClubGameSummaries(AppDbContext db, TimeProvider? clock = nul
     /// Partie, für die es schon eine Zeile gibt (angefordert oder früher geschrieben) — eine neue legt der Watcher nicht mehr an
     /// (R4-005: eine frei gewählte Id aus einem gesteuerten Prompt schrieb sonst in eine beliebige Vereinspartie). Ausnahme (1.150.0):
     /// läuft für die Partie gerade ein Auftrag in einer anderen Sprache, darf eine fehlende Sprache dazukommen — der Watcher schreibt
-    /// eine Neufassung erst deutsch (mit allen Prüfungen) und übersetzt dann; der deutsche Text wird so mitgeliefert.</summary>
+    /// eine Neufassung erst deutsch (mit allen Prüfungen) und übersetzt dann; der deutsche Text wird so mitgeliefert.
+    /// <see cref="Outcome.Conflict"/>, wenn die Züge während des Schreibens geändert wurden: sicher mit <paramref name="runHash"/>
+    /// (Zug-Stand, den <c>start</c> geliefert hat), ohne ihn nur bis zum Neustart (<see cref="FromOldMovesAsync"/>).</summary>
     public async Task<Outcome> CompleteAsync(int clubGameId, string? markdown, string? model, string lang = SummaryLanguages.Default,
-        CancellationToken ct = default)
+        CancellationToken ct = default, string? runHash = null)
     {
         if (string.IsNullOrWhiteSpace(markdown) || markdown.Length > MaxMarkdown) return Outcome.Invalid;
-        var game = await db.LeagueClubGames.IgnoreQueryFilters().AsNoTracking().Where(g => g.Id == clubGameId)
-            .Select(g => new { g.MovesHash }).FirstOrDefaultAsync(ct);
-        if (game is null) return Outcome.NotFound;
+        if (await MovesHashAsync(clubGameId, ct) is not { } movesHash) return Outcome.NotFound;
         var s = await db.ClubGameSummaries.FirstOrDefaultAsync(x => x.ClubGameId == clubGameId && x.Lang == lang, ct);
+        if (await FromOldMovesAsync(clubGameId, s, runHash, movesHash, ct)) return Outcome.Conflict;
         if (s is null && await db.ClubGameSummaries.AnyAsync(x => x.ClubGameId == clubGameId && x.Status == ClubGameSummaryStatus.Running, ct))
         {
             s = new ClubGameSummary { ClubGameId = clubGameId, Lang = lang, RequestedAt = Now };
@@ -296,7 +342,7 @@ public sealed class ClubGameSummaries(AppDbContext db, TimeProvider? clock = nul
         if (s is null) return Outcome.NotFound;
         s.Status = ClubGameSummaryStatus.Done;
         s.Markdown = markdown.Trim();
-        s.MovesHash = game.MovesHash;
+        s.MovesHash = movesHash;
         s.Model = string.IsNullOrWhiteSpace(model) ? null : model.Trim()[..Math.Min(model.Trim().Length, 60)];
         s.DoneAt = Now;
         s.Error = null;
@@ -304,11 +350,14 @@ public sealed class ClubGameSummaries(AppDbContext db, TimeProvider? clock = nul
         return Outcome.Ok;
     }
 
-    /// <summary>Der Watcher meldet einen Fehlschlag; eine vorhandene ältere Fassung bleibt lesbar.</summary>
-    public async Task<Outcome> FailAsync(int clubGameId, string? error, string lang = SummaryLanguages.Default, CancellationToken ct = default)
+    /// <summary>Der Watcher meldet einen Fehlschlag; eine vorhandene ältere Fassung bleibt lesbar. <see cref="Outcome.Conflict"/> wie bei
+    /// <see cref="CompleteAsync"/>: der Auftrag steht dann schon wieder an.</summary>
+    public async Task<Outcome> FailAsync(int clubGameId, string? error, string lang = SummaryLanguages.Default, CancellationToken ct = default,
+        string? runHash = null)
     {
         var s = await db.ClubGameSummaries.FirstOrDefaultAsync(x => x.ClubGameId == clubGameId && x.Lang == lang, ct);
         if (s is null) return Outcome.NotFound;
+        if (await FromOldMovesAsync(clubGameId, s, runHash, await MovesHashAsync(clubGameId, ct), ct)) return Outcome.Conflict;
         s.Status = ClubGameSummaryStatus.Failed;
         var e = (error ?? "").Trim();
         s.Error = e.Length == 0 ? "failed" : e[..Math.Min(e.Length, 1000)];

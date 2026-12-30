@@ -638,6 +638,9 @@ internal sealed class AnalysisRoomConfiguration : IEntityTypeConfiguration<Analy
         e.Property(r => r.Title).HasMaxLength(120);
         e.HasIndex(r => r.Token).IsUnique();
         e.HasIndex(r => r.LastActivityAt);
+        // Zahl und Summe der Bytes je Konto bzw. aller Gast-Räume allein aus dem Index (AnalysisRoomLimits); trägt zugleich den
+        // Fremdschlüssel.
+        e.HasIndex(r => new { r.OwnerUserId, r.SizeBytes });
         // Kontolöschung räumt sie ausdrücklich (AnalysisDataEraser); die Kaskade ist die Absicherung.
         e.HasOne<AppUser>().WithMany().HasForeignKey(r => r.OwnerUserId).OnDelete(DeleteBehavior.Cascade);
     }

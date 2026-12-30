@@ -63,7 +63,8 @@ Re-Import.
 - **Volltext** über `SearchText` (Kommentar + Zitat bzw. Text + Zitat) mit MariaDB-`FULLTEXT` (Migration per SQL, Muster
   `LibrarySearchText`), Boolean-Modus, jedes Wort Pflicht und als **Wortanfang** (`+läufer*`). Mindestlänge wie im
   Frontend: zusammen mindestens drei Buchstaben/Ziffern; Wörter unter drei Zeichen (InnoDB indiziert sie nicht) laufen
-  zusätzlich als Teilzeichenkette (LIKE). MariaDB
+  zusätzlich als Teilzeichenkette (LIKE). Stoppwörter („und“, „was“, „the“ …, `FulltextQuery`) stehen nicht im Index: neben anderen
+  Wörtern fallen sie weg, allein gesucht laufen sie als Teilzeichenkette. MariaDB
   hat keinen deutschen Stemmer — Groß/Klein und Umlaute vergleicht die Sortierung, Beugungen fängt nur der Wortanfang.
   InMemory-Tests nehmen eine Contains-Krücke; die echte Abfrage prüft `TrainingVideoSqlTests` (IntegrationTests).
 - **Übungsstand** (`TrainingSegmentProgress`) hängt NICHT an der Segment-Id (die ein Re-Import neu vergibt), sondern an
@@ -108,7 +109,7 @@ Ordner-Import liest `<DataRoot>/sprecher/<datum>.json` selbst; der Unterordner z
 | GET | `/api/training-videos/games/{gameId}/comments` | Trainerkommentare an einer RookHub-Partie, je Stellung |
 | GET | `/api/training-videos/questions?onlyWrong=` | stundenübergreifender Fragen-Satz (je Eintrag `rookhubGameId`, falls zugeordnet) |
 | PUT | `/api/training-videos/{id}/segments/{segmentId}/progress` | `{ status: solved\|wrong\|skipped, attempts }` |
-| GET | `/api/training-videos/access-token` | Ausweis `?t=` für das Video (12 h, DataProtection, eigener Zweck) |
+| GET | `/api/training-videos/access-token` | Ausweis `?t=` für das Video (12 h, DataProtection, eigener Zweck; endet mit Sperre, Passwortwechsel und Widerruf, `auth.md` „Datei-Ausweise“) |
 | GET | `/api/training-videos/{id}/video?t=` | mp4 mit Bereichsanfragen; `[AllowAnonymous]` nur wegen `<video src>` — Ausweis oder Bearer, Besitz je Anfrage |
 
 **Zuordnung Segment → Partiezug** (`GameCommentsAsync`): `fenIndex` 0 = Anfangsstellung, n = nach dem n-ten Halbzug.

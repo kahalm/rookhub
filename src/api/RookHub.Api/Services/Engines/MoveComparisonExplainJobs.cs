@@ -10,4 +10,7 @@ public sealed class MoveComparisonExplainJobs
     public bool TryStart(int id) => _running.TryAdd(id, 0);
     public void Finish(int id) => _running.TryRemove(id, out _);
     public bool IsRunning(int id) => _running.ContainsKey(id);
+
+    /// <summary>Pausen gescheiterter Einträge, über die Takte der Pumpe hinweg.</summary>
+    internal MoveComparisonRetries Retries { get; } = new();
 }

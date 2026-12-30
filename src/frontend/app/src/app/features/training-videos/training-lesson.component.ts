@@ -22,9 +22,12 @@ import { activeSegmentAt, isValidFen } from './training-drill.util';
 import { nextTurn, previousTurn, sortedTurns, speakerBands, speakerName, turnIndexAt } from './training-speaker.util';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { TrainingSharePanelComponent } from './training-share-panel.component';
+import { LatestRequest } from '../../shared/latest-request.util';
 import {
   TrainingGame, TrainingLesson, TrainingSegment, TrainingVideosService, trainingGameLabel, trainingPartKey,
 } from './training-videos.service';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { formatResult } from '../../shared/format/result';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'endgame', 'tactic']);
@@ -42,7 +45,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-training-lesson',
   standalone: true,
-  imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslatePipe, ClampMoreDirective, IconLabelDirective,
+  imports: [SpokenMovesDirective, DatePipe, RouterLink, MatButtonModule, MatIconModule, TranslatePipe, ClampMoreDirective, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe, TrainingSharePanelComponent, ShareUnavailableComponent],
   template: `
     <div class="page">
@@ -67,8 +70,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
               <a mat-icon-button routerLink="/training-videos" [queryParams]="{ part: l.part ?? 'private' }"
                  [appIconLabel]="'common.back' | translate"><mat-icon>arrow_back</mat-icon></a>
             }
-            <h1>{{ 'trainingVideos.lesson.title' | translate: { date: (l.date | date: 'mediumDate') } }}
-              <span class="part-label">· {{ partKey(l.part) | translate }}</span></h1>
+            <h1 class="rh-dots"><span>{{ 'trainingVideos.lesson.title' | translate: { date: (l.date | date: 'mediumDate') } }}</span><span class="part-label">{{ partKey(l.part) | translate }}</span></h1>
           </div>
           <div class="header-actions">
             @for (o of shareToken ? [] : (l.otherParts ?? []); track o.id) {
@@ -89,7 +91,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
         </div>
         @if (shareToken) { <p class="guest-note">{{ 'trainingVideos.share.guestNote' | translate }}</p> }
         @if (l.summary) {
-          <p class="summary" id="tv-lesson-sum" [appClampMore]="l.summary" [clampLines]="3" [clampExpanded]="summaryOpen()">
+          <p class="summary" id="tv-lesson-sum" [appClampMore]="l.summary | san: 'text'" [clampLines]="3" [clampExpanded]="summaryOpen()">
             <span class="clamp-text"></span>
             <button type="button" class="clamp-more" aria-controls="tv-lesson-sum" [attr.aria-expanded]="summaryOpen()"
                     (click)="summaryOpen.set(!summaryOpen())">{{ (summaryOpen() ? 'common.showLess' : 'common.showMore') | translate }}</button>
@@ -149,10 +151,10 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
             </div>
             @if (current(); as s) {
               <div class="current" aria-live="polite">
-                @if (s.move) { <strong class="cur-move">{{ s.move | san }}</strong> }
-                @if (s.comment) { <p>{{ s.comment }}</p> }
+                @if (s.move) { <strong class="cur-move">{{ s.move | san:'spoken' }}</strong> }
+                @if (s.comment) { <p>{{ s.comment | san: 'spokenText' }}</p> }
                 @if (s.quote) { <p class="quote">{{ 'trainingVideos.quote' | translate: { text: s.quote } }}</p> }
-                @if (s.variations) { <p class="variations"><span class="lbl">{{ 'trainingVideos.drill.variations' | translate }}:</span> {{ s.variations | san: 'text' }}</p> }
+                @if (s.variations) { <p class="variations"><span class="lbl">{{ 'trainingVideos.drill.variations' | translate }}:</span> {{ s.variations | san: 'spokenText' }}</p> }
               </div>
             }
           </div>
@@ -162,7 +164,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
             <ol class="seg-list" #segList>
               @for (s of segments(); track s.id) {
                 <li>
-                  <button type="button" class="seg" [class.active]="s.id === selectedId()" [attr.aria-current]="s.id === selectedId() ? 'true' : null"
+                  <button type="button" class="seg" appSpokenMoves [class.active]="s.id === selectedId()" [attr.aria-current]="s.id === selectedId() ? 'true' : null"
                           [attr.data-seg]="s.id" (click)="select(s, true)">
                     <span class="seg-head">
                       <span class="time">{{ clock(s.startSec) }}</span>
@@ -171,7 +173,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
                       @for (t of knownTags(s); track t) { <span class="chip">{{ 'trainingVideos.tags.' + t | translate }}</span> }
                       @if (!s.fen) { <span class="chip">{{ 'trainingVideos.lesson.noPosition' | translate }}</span> }
                     </span>
-                    @if (s.comment) { <span class="seg-comment">{{ s.comment }}</span> }
+                    @if (s.comment) { <span class="seg-comment">{{ s.comment | san: 'text' }}</span> }
                   </button>
                 </li>
               }
@@ -191,7 +193,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
                       <span class="chip">{{ kindKey(g) | translate }}</span>
                       @if (g.event) { <span>{{ g.event }}</span> }
                       @if (g.year) { <span>{{ g.year }}</span> }
-                      @if (g.result) { <span>{{ g.result }}</span> }
+                      @if (formatResult(g.result); as r) { <span>{{ r }}</span> }
                     </span>
                   </div>
                   <div class="game-actions">
@@ -228,7 +230,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
     .page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; }
     .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
     .title { display: flex; align-items: center; gap: 4px; min-width: 0; }
-    .header h1 { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; }
+    .header h1 { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; align-items: baseline; }
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .part-label { font-weight: 400; font-size: .7em; color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
     .meta { font-size: .85rem; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
@@ -294,6 +296,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
   `],
 })
 export class TrainingLessonComponent implements OnInit {
+  protected readonly formatResult = formatResult;
   private readonly svc = inject(TrainingVideosService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
@@ -361,10 +364,18 @@ export class TrainingLessonComponent implements OnInit {
       if (el.readyState >= 1) this.applyPendingSeek(el);
       onCleanup(() => { el.removeEventListener('timeupdate', onTime); el.removeEventListener('loadedmetadata', onMeta); });
     });
-    inject(DestroyRef).onDestroy(() => this.video()?.nativeElement.pause());
+    inject(DestroyRef).onDestroy(() => {
+      this.lessonRequest.cancel();
+      this.videoRequest.cancel();
+      this.video()?.nativeElement.pause();
+    });
   }
 
   private readonly destroyRef = inject(DestroyRef);
+
+  /** Nur die Antwort zur aktuellen Adresse zählt. */
+  private readonly lessonRequest = new LatestRequest();
+  private readonly videoRequest = new LatestRequest();
 
   /** Neu laden, wenn die Id wechselt — „zum anderen Teil“ bleibt auf derselben Komponente. */
   ngOnInit(): void {
@@ -372,6 +383,8 @@ export class TrainingLessonComponent implements OnInit {
   }
 
   load(): void {
+    this.lessonRequest.cancel();
+    this.videoRequest.cancel();
     if (this.shareToken !== null) { this.loadShared(this.shareToken); return; }
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (this.lesson() && this.lesson()!.id !== id) {
@@ -388,7 +401,7 @@ export class TrainingLessonComponent implements OnInit {
     this.loadFailed.set(false);
     this.notFound.set(false);
     if (!Number.isInteger(id) || id <= 0) { this.notFound.set(true); this.loading.set(false); return; }
-    this.svc.get(id).subscribe({
+    this.lessonRequest.run(this.svc.get(id), {
       next: l => {
         this.lesson.set(l);
         this.loading.set(false);
@@ -407,7 +420,7 @@ export class TrainingLessonComponent implements OnInit {
     this.loading.set(true);
     this.loadFailed.set(false);
     this.notFound.set(false);
-    this.svc.getShared(token).subscribe({
+    this.lessonRequest.run(this.svc.getShared(token), {
       next: l => {
         this.lesson.set(l);
         this.loading.set(false);
@@ -444,7 +457,7 @@ export class TrainingLessonComponent implements OnInit {
     if (!l) return;
     this.videoFailed.set(false);
     if (this.shareToken !== null) { this.videoSrc.set(this.svc.sharedVideoUrl(this.shareToken)); return; }
-    this.svc.accessToken().subscribe({
+    this.videoRequest.run(this.svc.accessToken(), {
       next: token => this.videoSrc.set(this.svc.videoUrl(l.id, token)),
       error: () => this.videoFailed.set(true),
     });
@@ -463,8 +476,10 @@ export class TrainingLessonComponent implements OnInit {
     const el = this.video()?.nativeElement;
     if (el && !this.pendingSeek) this.pendingSeek = { t: el.currentTime, play: false };
     if (this.shareToken === null) this.svc.forgetToken();
+    const before = this.videoSrc();
     this.videoSrc.set(null);
     this.loadVideo();
+    if (el && this.videoSrc() === before) el.load();   // gleiche Adresse (Teilen-Link): das Element lädt nicht von selbst neu
   }
 
   /** Segment wählen: Brett zeigt seine Stellung; mit `seekVideo` spult das Video an seinen Anfang. */

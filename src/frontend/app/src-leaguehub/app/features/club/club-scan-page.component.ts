@@ -108,6 +108,8 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
   readonly saveError = signal<string | null>(null);
   /** Wie viele ältere Fassungen derselben Partie das Übernehmen archiviert hat (2026-10-06). */
   readonly replacedOld = signal(0);
+  /** So viele ältere Fassungen dieser Partie blieben stehen — archivieren kann sie nur, wer sie bearbeiten darf. */
+  readonly possibleDuplicates = signal(0);
   private readonly doneDlg = viewChild<ElementRef<HTMLDialogElement>>('doneDlg');
   private readonly savePanel = viewChild<ElementRef<HTMLElement>>('savePanel');
   /** Wie viele unsichere Stellen es vorher gab — geht die Zahl von >0 auf 0, kommt der Hinweis. */
@@ -324,6 +326,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
       }, this.scanRef);
       if (this.share) rememberAnonKey(this.share, this.scanRef, false);
       this.replacedOld.set(added?.replaced ?? 0);
+      this.possibleDuplicates.set(added?.possibleDuplicates ?? 0);
       this.saved.set(true);
       // Dieselbe Regel wie in der Übersicht der Partiedaten (`core/auto-my-games.ts`).
       if (autoMineApplies({ account: this.loggedIn, autoMine: this.autoMine(), games: 1 }) && !this.exporter.myGameId()) void this.exporter.addToMyGames();

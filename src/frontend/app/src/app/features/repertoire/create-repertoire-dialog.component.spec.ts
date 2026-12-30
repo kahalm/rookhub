@@ -33,6 +33,24 @@ describe('CreateRepertoireDialogComponent', () => {
     expect(c.useForExtension).toBeFalse();
   });
 
+  it('Farbe: Vorgabe Automatisch, beim Bearbeiten die gesetzte; Hinweis nur bei anders erkannten Kapiteln', () => {
+    expect(build(null).color).toBe('auto');
+    TestBed.resetTestingModule();
+    const c = build({ id: 1, name: 'R', description: null, isPublic: false, kind: 1, fileCount: 0, useForExtension: true,
+      createdAt: '', updatedAt: '', color: 'b' } as Repertoire);
+    expect(c.color).toBe('b');
+    expect(c.otherChapters()).toBe(0);   // noch keine Auskunft
+    c.detected.set({ white: 3, black: 5 });
+    expect(c.otherChapters()).toBe(3);
+    c.color = 'w';
+    expect(c.otherChapters()).toBe(5);
+    c.color = 'auto';
+    expect(c.otherChapters()).toBe(0);
+    const close = spyOn(c.dialogRef, 'close');
+    c.save();
+    expect(close.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ color: 'auto' }));
+  });
+
   describe('Layout (gemeldet 2026-10-07)', () => {
     function render(): HTMLElement {
       TestBed.configureTestingModule({
@@ -67,7 +85,7 @@ describe('CreateRepertoireDialogComponent', () => {
       const el = render();
       const content = el.querySelector('mat-dialog-content');
       expect(content?.classList).toContain('scroll-cue');
-      // der Hinweis unter „Für Extension und Vorbereitung verwenden" steht IM Scroll-Bereich, nicht in der Knopfleiste
+      // der Hinweis unter „Für RepCheck und Vorbereitung verwenden" steht IM Scroll-Bereich, nicht in der Knopfleiste
       expect(content?.querySelector('.ext-note')).not.toBeNull();
       expect(el.querySelector('mat-dialog-actions .ext-note')).toBeNull();
     });
@@ -87,5 +105,52 @@ describe('CreateRepertoireDialogComponent', () => {
       const el = render();
       expect(el.querySelector('mat-dialog-actions .why')?.textContent).toContain('repertoire.dialog.needName');
     });
+  });
+});
+
+/** C-012: Schalter „Eigene Änderungen sperren“ nur beim Bearbeiten. */
+describe('CreateRepertoireDialogComponent Sperre', () => {
+  function render(data: Partial<Repertoire> | null) {
+    const close = jasmine.createSpy('close');
+    TestBed.configureTestingModule({
+      imports: [CreateRepertoireDialogComponent],
+      providers: [
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: MatDialogRef, useValue: { close } },
+        { provide: MAT_DIALOG_DATA, useValue: data },
+      ],
+    });
+    const f = TestBed.createComponent(CreateRepertoireDialogComponent);
+    f.componentInstance.name ||= 'Neu';
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const save = () => (el.querySelector('mat-dialog-actions button[color="primary"]') as HTMLButtonElement).click();
+    return { f, el, close, save };
+  }
+  const rep = (extra: object = {}): Partial<Repertoire> =>
+    ({ id: 1, name: 'R', description: null, isPublic: false, kind: 0, useForExtension: false, chessableCourseId: null, ...extra });
+
+  it('beim Anlegen weder Schalter noch Feld', () => {
+    const { el, close, save } = render(null);
+    expect(el.querySelector('.lock-toggle')).toBeNull();
+    save();
+    expect('ownEditsLocked' in close.calls.mostRecent().args[0]).toBeFalse();
+  });
+
+  it('beim Bearbeiten: Schalter übernimmt und liefert den Zustand, ohne Chessable-Hinweis', () => {
+    const { f, el, close, save } = render(rep({ ownEditsLocked: true }));
+    expect(el.textContent).toContain('repertoire.lock.toggle');
+    expect(el.textContent).not.toContain('repertoire.lock.chessableHint');
+    save();
+    expect(close.calls.mostRecent().args[0].ownEditsLocked).toBeTrue();
+    (el.querySelector('.lock-toggle button') as HTMLButtonElement).click();
+    f.detectChanges();
+    save();
+    expect(close.calls.mostRecent().args[0].ownEditsLocked).toBeFalse();
+  });
+
+  it('Chessable-Repertoire: Hinweis unter dem Schalter', () => {
+    const { el } = render(rep({ chessableCourseId: '5' }));
+    expect(el.textContent).toContain('repertoire.lock.chessableHint');
   });
 });

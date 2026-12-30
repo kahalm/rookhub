@@ -110,6 +110,46 @@ public class CourseTranslationSqlTests(CourseTranslationFixture fixture)
         return line;
     }
 
+    /// <summary>Die Auswahl der Automatik in Etappen: übersetzbar, zuletzt benutzter Kurs zuerst, Linien ohne Text und aufgegebene
+    /// Linien zählen nicht, ein fertiger Kurs auch nicht.</summary>
+    [MySqlFact]
+    public async Task Automatik_WaehltInEtappen()
+    {
+        var alice = new AppUser { Username = "auto", PasswordHash = "x" };
+        var seed = Get<AppDbContext>();
+        seed.AppUsers.Add(alice);
+        await seed.SaveChangesAsync();
+        var never = await BookAsync("en", "Nie benutzt");
+        await LineAsync(never, "001", "K", "Text");
+        var empty = await BookAsync("en", "Ohne Text");
+        var bare = await LineAsync(empty, "001", "", "");
+        var givenUp = await BookAsync("en", "Aufgegeben");
+        var failed = await LineAsync(givenUp, "001", "K", "Text");
+        var finished = await BookAsync("en", "Fertig");
+        var translated = await LineAsync(finished, "001", "K", "Text");
+        var used = await BookAsync(null, "Benutzt");
+        var open = await LineAsync(used, "001", "K", "Text");
+        var db = Get<AppDbContext>();
+        var row = await db.BookPuzzles.SingleAsync(bp => bp.Id == bare.Id);
+        (row.Title, row.Chapter, row.Comment, row.MoveComments) = (null, null, "", null);
+        db.CourseTranslationFailures.Add(new CourseTranslationFailure
+        {
+            BookPuzzleId = failed.Id, Language = "de", SourceHash = "x", Failures = CourseTranslationFailures.GiveUpAfter,
+        });
+        db.CommentSets.Add(new CommentSet { BookPuzzleId = translated.Id, Language = "de", Origin = CommentOrigin.Machine });
+        var at = DateTime.UtcNow;
+        foreach (var (book, line, age) in new[] { (empty, bare, 1), (givenUp, failed, 2), (finished, translated, 3), (used, open, 4) })
+            db.CourseAttempts.Add(new CourseAttempt { UserId = alice.Id, BookId = book.Id, BookPuzzleId = line.Id, AttemptedAt = at.AddHours(-age) });
+        await db.SaveChangesAsync();
+
+        foreach (var expected in new[] { used.Id, never.Id })
+        {
+            var claimed = await Get<CourseTranslationJobService>().ClaimNextAsync();
+            Assert.Equal(expected, (await Get<AppDbContext>().CourseTranslationJobs.SingleAsync(j => j.Id == claimed!.Value.Id)).BookId);
+        }
+        Assert.Null(await Get<CourseTranslationJobService>().ClaimNextAsync());
+    }
+
     [MySqlFact]
     public async Task EindeutigerIndex_EinSatzJeLinieUndSprache()
     {

@@ -89,6 +89,77 @@ public class ExternalCourseImportCourseTargetTests : IDisposable
         Assert.Equal("e2e4 e7e5 g1f3 b8c6 f1b5", lines[1].Moves);
     }
 
+    /// <summary>Dieselbe Grenze wie beim Repertoire-Upload, für beide Ziele und bevor etwas gespeichert ist.</summary>
+    [Theory]
+    [InlineData("course", PgnMoveTree.MaxVariationDepth, true)]
+    [InlineData("course", PgnMoveTree.MaxVariationDepth + 1, false)]
+    [InlineData("repertoire", PgnMoveTree.MaxVariationDepth, true)]
+    [InlineData("repertoire", PgnMoveTree.MaxVariationDepth + 1, false)]
+    public async Task ImportAsync_VariationDepth_IsCheckedBeforeAnythingIsStored(string target, int levels, bool accepted)
+    {
+        var pgn = Game2.Replace("3. Bb5", "3. Bb5 " + string.Concat(Enumerable.Repeat("(3. Bc4 ", levels)) + new string(')', levels));
+
+        if (accepted)
+        {
+            Assert.True((await _service.ImportAsync(UserA, Input(pgn, target: target))).Created);
+            return;
+        }
+        var ex = await Assert.ThrowsAsync<DomainValidationException>(() => _service.ImportAsync(UserA, Input(pgn, target: target)));
+        Assert.Equal("PGN variations are nested too deeply (maximum 64 levels).", ex.Message);
+        Assert.Empty(_db.Books);
+        Assert.Empty(_db.BookPuzzles);
+        Assert.Empty(_db.Repertoires);
+        Assert.Empty(_db.RepertoireFiles);
+    }
+
+    /// <summary>Ein vorhandener Kurs bleibt, wie er ist, wenn der neue Stand abgelehnt wird.</summary>
+    [Fact]
+    public async Task ImportAsync_TargetCourse_RejectedUpdate_KeepsTheOldState()
+    {
+        await _service.ImportAsync(UserA, Input(Pgn2Games));
+        var deep = Pgn3Games.Replace("3. Nc3", "3. Nc3 " + string.Concat(Enumerable.Repeat("(3. Nf3 ", 65)) + new string(')', 65));
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.ImportAsync(UserA, Input(deep)));
+
+        Assert.Equal(Pgn2Games, (await _db.Books.Include(b => b.Source).SingleAsync()).Source.SourcePgn);
+        Assert.Equal(2, await _db.BookPuzzles.CountAsync());
+    }
+
+    /// <summary>Viele Partien mit Klammern in den Kopfzeilen sind keine tiefe Schachtelung.</summary>
+    [Fact]
+    public async Task ImportAsync_TargetCourse_ParenthesesInHeaders_AreNotNesting()
+    {
+        var pgn = string.Join("\n", Enumerable.Range(1, 100).Select(i => Game2.Replace("[Round \"1.2\"]", $"[Round \"1.{i}\"]")
+            .Replace("Drill 3", $"Drill {i} (2. Nf3; Hauptzug)")));
+        Assert.Equal(100, (await _service.ImportAsync(UserA, Input(pgn))).Games);
+    }
+
+    // ── Partien zählen ([Event-Kopfzeilen) ───────────────────────────────
+
+    [Theory]
+    [InlineData("[Event \"a\"]\n\n1. e4 *\n\n[Event \"b\"]\n\n1. d4 *\n", 2)]
+    [InlineData("\n\n  [Event \"a\"]\r\n\r\n1. e4 *\r\n\r\n\t[Event   \"b\"]\r\n", 2)]
+    [InlineData("\n\r\u00a0 [Event \"a\"]\n\n\n[Event\n\"b\"]\n", 2)]                // anderer Leerraum davor, Umbruch vor dem Wert
+    [InlineData("[EventDate \"a\"]\n1. e4 {[Event \"b\"]} *\n", 0)]
+    public void CountGames_CountsEventHeadersAtLineStart(string pgn, int expected)
+        => Assert.Equal(expected, ExternalCourseImportService.CountEventHeaders(pgn));
+
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    [InlineData(" ")]
+    [InlineData("\n ")]
+    [InlineData("[Event ")]
+    [InlineData("[Event\n")]
+    public void CountGames_LongText_StaysLinear(string unit)
+    {
+        var pgn = "[Event \"a\"]\n" + string.Concat(Enumerable.Repeat(unit, 1_000_000 / unit.Length));
+        ExternalCourseImportService.CountEventHeaders("[Event \"a\"]");
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        Assert.Equal(1, ExternalCourseImportService.CountEventHeaders(pgn));
+        Assert.True(sw.Elapsed < TimeSpan.FromSeconds(3), $"{sw.ElapsedMilliseconds} ms");
+    }
+
     [Fact]
     public async Task ImportAsync_TargetCourse_SameContent_UnchangedWritesNothing()
     {
@@ -228,5 +299,198 @@ public class ExternalCourseImportCourseTargetTests : IDisposable
         Assert.Equal("repertoire", ExternalCourseImportService.NormalizeTarget(" REPERTOIRE "));
         Assert.Equal("course", ExternalCourseImportService.NormalizeTarget("Course"));
         Assert.Equal("chessly-u7-abc.pgn", ExternalCourseImportService.CourseFileNameFor("chessly", 7, "abc"));
+    }
+
+    // ===== Wiedererkennen der Linien beim erneuten Holen =====
+
+    private static string Lesson(int n) => $"0b5c4d1e-2222-4f9b-9a51-{n:d12}";
+
+    /// <summary>Partie einer Lektion, wie RepCheck sie schickt; <paramref name="line"/> = laufende Linie der Lektion.</summary>
+    internal static string Game(int lesson, string round, string title, string moves, int line = 1, string? extra = null, bool withLesson = true)
+        => $"[Event \"Kurs\"]\n[Round \"{round}\"]\n[White \"{title}\"]\n[Black \"Kapitel 1\"]\n[Result \"*\"]\n"
+            + (withLesson ? $"[ChesslyLessonId \"{Lesson(lesson)}\"]\n[ChesslyLine \"{line}\"]\n" : "")
+            + extra + $"[SetUp \"1\"]\n[FEN \"{PgnImportService.StartPositionFen}\"]\n\n{moves} *\n";
+
+    private const string LineA = "1. e4 e5 2. Nf3 Nc6 3. Bb5", LineB = "1. d4 d5 2. c4 e6 3. Nc3", LineC = "1. c4 e5 2. Nc3 Nf6 3. g3",
+        LineNew = "1. Nf3 d5 2. g3 Nf6 3. Bg2";
+
+    private async Task<(int CourseId, Dictionary<string, int> Ids)> ImportedAsync(params string[] games)
+    {
+        var res = await _service.ImportAsync(UserA, Input(string.Join("\n", games)));
+        var ids = await _db.BookPuzzles.Where(p => p.BookId == res.CourseId).ToDictionaryAsync(p => p.Title!, p => p.Id);
+        foreach (var id in ids.Values)
+            _db.CoursePuzzleResults.Add(new CoursePuzzleResult { UserId = UserA, BookId = res.CourseId!.Value, BookPuzzleId = id });
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+        return (res.CourseId!.Value, ids);
+    }
+
+    private Task<List<BookPuzzle>> LinesAsync(int courseId)
+        => _db.BookPuzzles.AsNoTracking().Where(p => p.BookId == courseId).OrderBy(p => p.Round).ThenBy(p => p.Id).ToListAsync();
+
+    private static string First(BookPuzzle p) => p.Moves.Split(' ')[0];
+
+    [Fact]
+    public async Task Reimport_InsertedLesson_KeepsEveryLineOnItsRow()
+    {
+        var (course, ids) = await ImportedAsync(Game(1, "1.1", "A", LineA), Game(2, "2.1", "B", LineB), Game(3, "3.1", "C", LineC));
+
+        // Lektion 4 steht jetzt an zweiter Stelle — alle Nummern dahinter rücken nach.
+        var res = await _service.ImportAsync(UserA, Input(string.Join("\n",
+            Game(1, "1.1", "A", LineA), Game(4, "2.1", "Neu", LineNew), Game(2, "3.1", "B", LineB), Game(3, "4.1", "C", LineC))));
+
+        var lines = await LinesAsync(course);
+        Assert.Equal(new[] { "A", "Neu", "B", "C" }, lines.Select(l => l.Title));
+        Assert.Equal(ids["A"], lines[0].Id);
+        Assert.Equal(ids["B"], lines[2].Id);
+        Assert.Equal(ids["C"], lines[3].Id);
+        Assert.Equal(new[] { "e2e4", "g1f3", "d2d4", "c2c4" }, lines.Select(First));
+        Assert.Equal(4, lines.Select(l => l.LineId).Distinct().Count());
+        Assert.Equal((1, 0), (res.Added, res.Kept));
+        Assert.Equal(3, await _db.CoursePuzzleResults.CountAsync());
+    }
+
+    [Fact]
+    public async Task Reimport_NewLessonOnAnOccupiedRound_AddsItAndLosesNothing()
+    {
+        var (course, ids) = await ImportedAsync(Game(1, "1.1", "A", LineA), Game(2, "2.1", "B", LineB));
+
+        // Zusammengeführter Stand mit alten Nummern und einer neuen Lektion auf derselben Nummer.
+        await _service.ImportAsync(UserA, Input(string.Join("\n",
+            Game(1, "1.1", "A", LineA), Game(4, "2.1", "Neu", LineNew), Game(2, "2.1", "B", LineB))));
+
+        var lines = await LinesAsync(course);
+        Assert.Equal(3, lines.Count);
+        Assert.Equal("d2d4", First(lines.Single(l => l.Id == ids["B"])));
+        Assert.Equal("g1f3", First(lines.Single(l => l.Title == "Neu")));
+    }
+
+    [Fact]
+    public async Task FirstImport_TwoLessonsOnTheSameRound_BothArrive()
+    {
+        var (course, _) = await ImportedAsync(Game(1, "1.1", "A", LineA), Game(2, "1.1", "B", LineB));
+        Assert.Equal(new[] { "A", "B" }, (await LinesAsync(course)).Select(l => l.Title));
+    }
+
+    [Fact]
+    public async Task Reimport_IncompleteCourse_KeepsMissingLinesWithTheirGame_AndTheyReturnToTheirRow()
+    {
+        var full = new[] { Game(1, "1.1", "A", LineA), Game(2, "2.1", "B", LineB), Game(3, "3.1", "C", LineC) };
+        var (course, ids) = await ImportedAsync(full);
+
+        // Ein Kapitel fehlt im Mitschnitt: C rückt auf Nummer 2.
+        var res = await _service.ImportAsync(UserA, Input(Game(1, "1.1", "A", LineA) + "\n" + Game(3, "2.1", "C", LineC)));
+
+        var lines = await LinesAsync(course);
+        Assert.Equal(3, lines.Count);
+        Assert.Equal("d2d4", First(lines.Single(l => l.Id == ids["B"])));
+        Assert.Equal("c2c4", First(lines.Single(l => l.Id == ids["C"])));
+        Assert.Equal((0, 1), (res.Added, res.Kept));
+        var source = (await _db.BookSources.AsNoTracking().SingleAsync(b => b.Id == course)).SourcePgn!;
+        Assert.Equal(3, ExternalCourseImportService.CountEventHeaders(source));
+
+        // Später wieder vollständig, B inzwischen verlängert: dieselbe Zeile.
+        _db.ChangeTracker.Clear();
+        await _service.ImportAsync(UserA, Input(string.Join("\n", full[0], Game(2, "2.1", "B", LineB + " Nf6 4. Bg5"), full[2])));
+        lines = await LinesAsync(course);
+        Assert.Equal(3, lines.Count);
+        Assert.EndsWith("c1g5", lines.Single(l => l.Id == ids["B"]).Moves);
+        source = (await _db.BookSources.AsNoTracking().SingleAsync(b => b.Id == course)).SourcePgn!;
+        Assert.Equal(3, ExternalCourseImportService.CountEventHeaders(source));
+    }
+
+    [Fact]
+    public async Task Reimport_LineInsertedInsideALesson_FollowsTheContent()
+    {
+        var (course, ids) = await ImportedAsync(Game(1, "1.1", "L · Line 1", LineA, 1), Game(1, "1.2", "L · Line 2", LineB, 2));
+
+        await _service.ImportAsync(UserA, Input(string.Join("\n",
+            Game(1, "1.1", "L · Line 1", LineNew, 1), Game(1, "1.2", "L · Line 2", LineA, 2), Game(1, "1.3", "L · Line 3", LineB, 3))));
+
+        var lines = await LinesAsync(course);
+        Assert.Equal(new[] { "g1f3", "e2e4", "d2d4" }, lines.Select(First));
+        Assert.Equal(ids["L · Line 1"], lines[1].Id);
+        Assert.Equal(ids["L · Line 2"], lines[2].Id);
+    }
+
+    [Fact]
+    public async Task Reimport_EditedLine_StaysOnItsRow_AnotherLineDoesNotReplaceIt()
+    {
+        var (course, ids) = await ImportedAsync(Game(1, "1.1", "A", LineA), Game(2, "2.1", "B", LineB));
+
+        await _service.ImportAsync(UserA, Input(string.Join("\n",
+            Game(1, "1.1", "A neu", "{ Neuer Text } " + LineA + " a6 4. Ba4"), Game(2, "2.1", "B", LineNew))));
+
+        var lines = await LinesAsync(course);
+        var edited = lines.Single(l => l.Id == ids["A"]);
+        Assert.Equal("A neu", edited.Title);
+        Assert.Equal("Neuer Text", edited.Comment);
+        Assert.EndsWith("b5a4", edited.Moves);
+        Assert.Equal("d2d4", First(lines.Single(l => l.Id == ids["B"])));   // andere Zugfolge: eigene Linie daneben
+        Assert.Equal(3, lines.Count);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Reimport_CourseStoredWithoutLessonIds_SameContentIsTheSameLine(bool noSource)
+    {
+        var (course, ids) = await ImportedAsync(Game(1, "1.1", "A", LineA, withLesson: false), Game(2, "2.1", "B", LineB, withLesson: false));
+        if (noSource)
+        {
+            (await _db.BookSources.SingleAsync(b => b.Id == course)).SourcePgn = null;
+            await _db.SaveChangesAsync();
+            _db.ChangeTracker.Clear();
+        }
+
+        await _service.ImportAsync(UserA, Input(string.Join("\n",
+            Game(4, "1.1", "Neu", LineNew), Game(1, "2.1", "A", LineA), Game(2, "3.1", "B", LineB))));
+
+        var lines = await LinesAsync(course);
+        Assert.Equal(new[] { "Neu", "A", "B" }, lines.Select(l => l.Title));
+        Assert.Equal(ids["A"], lines[1].Id);
+        Assert.Equal(ids["B"], lines[2].Id);
+    }
+
+    [Fact]
+    public async Task Reimport_WithoutLessonIds_AnotherLineUnderTheSameRound_IsANewLine()
+    {
+        var (course, ids) = await ImportedAsync(Game(1, "1", "A", LineA, withLesson: false), Game(2, "2", "B", LineB, withLesson: false));
+
+        await _service.ImportAsync(UserA, Input(string.Join("\n",
+            Game(1, "1", "A", LineNew, withLesson: false), Game(2, "2", "B", LineB, withLesson: false))));
+
+        var lines = await LinesAsync(course);
+        Assert.Equal(3, lines.Count);
+        Assert.Equal("e2e4", First(lines.Single(l => l.Id == ids["A"])));
+    }
+
+    [Fact]
+    public async Task Import_ChesslyOrder_SetsTheReadingOrder_WhileRoundsStayWithTheirLines()
+    {
+        static string Order(string v) => $"[ChesslyOrder \"{v}\"]\n";
+        var (course, ids) = await ImportedAsync(Game(1, "1.1", "A", LineA, extra: Order("1.1")), Game(2, "2.1", "B", LineB, extra: Order("2.1")));
+
+        await _service.ImportAsync(UserA, Input(string.Join("\n", Game(1, "1.1", "A", LineA, extra: Order("1.1")),
+            Game(4, "3.1", "Neu", LineNew, extra: Order("2.1")), Game(2, "2.1", "B", LineB, extra: Order("3.1")))));
+
+        var lines = await LinesAsync(course);
+        Assert.Equal(new[] { "A", "Neu", "B" }, lines.Select(l => l.Title));
+        Assert.Equal(ids["B"], lines[2].Id);
+    }
+
+    [Fact]
+    public async Task Reprocess_AfterTheImport_ChangesNothing()
+    {
+        var (course, _) = await ImportedAsync(Game(1, "1.1", "A", LineA), Game(4, "1.1", "Neu", LineNew), Game(2, "2.1", "B", LineB));
+        (await _db.Books.SingleAsync(b => b.Id == course)).ImportVersion = 0;
+        await _db.SaveChangesAsync();
+        var before = (await LinesAsync(course)).Select(l => (l.Id, l.LineId, l.Round, l.Moves)).ToList();
+        _db.ChangeTracker.Clear();
+
+        var res = await new PgnImportService(_db).ReprocessFromStoredSourceAsync(course, playFromStartPosition: true, default);
+
+        Assert.Equal((0, 0), (res.Imported, res.Updated));
+        Assert.Equal(before, (await LinesAsync(course)).Select(l => (l.Id, l.LineId, l.Round, l.Moves)).ToList());
     }
 }

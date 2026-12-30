@@ -727,6 +727,7 @@ public class TournamentDirectorySchedulerTests : IDisposable
             "FIDE-Detail-Durchgang",
             // UI-Sweep 2026-10-11 (r2-t-dup-cards): zuletzt, nach allen Verortungen.
             "Gruppenschluessel-Abgleich",
+            "Quellen-Aktualitaet",
         ], Scheduler().Steps().Select(s => s.Name));
 
     [Fact]

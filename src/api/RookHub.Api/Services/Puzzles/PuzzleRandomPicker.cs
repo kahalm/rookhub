@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Library;
 
 namespace RookHub.Api.Services.Puzzles;
 
@@ -42,6 +43,8 @@ internal sealed class PuzzleRandomPicker
     internal const int ProbeSpan = 4096;
 
     private const string TagNamesCacheKey = "PuzzleTagNames";
+    private const string IdRangeCacheKey = "PuzzleIdRange";
+    private const string RatingRangeCacheKey = "PuzzleRatingRange";
 
     private readonly AppDbContext _db;
     private readonly IQueryable<Puzzle> _probeBase;      // Themen (LIKE) + gelöst, OHNE Rating/Id
@@ -79,8 +82,8 @@ internal sealed class PuzzleRandomPicker
     public static async Task<PuzzleRandomPicker?> CreateAsync(AppDbContext db, IMemoryCache cache,
         string? themes, string? themesAny, int? userId, bool excludeSolved)
     {
-        var ids = await CachedRangeAsync(db, cache, "PuzzleIdRange", q => q.Select(p => (int?)p.Id));
-        var ratings = await CachedRangeAsync(db, cache, "PuzzleRatingRange", q => q.Select(p => (int?)p.Rating));
+        var ids = await CachedRangeAsync(db, cache, IdRangeCacheKey, q => q.Select(p => (int?)p.Id));
+        var ratings = await CachedRangeAsync(db, cache, RatingRangeCacheKey, q => q.Select(p => (int?)p.Rating));
         if (ids.Min == null || ids.Max == null || ratings.Min == null || ratings.Max == null) return null;
 
         var andTerms = SplitTerms(themes);
@@ -108,8 +111,8 @@ internal sealed class PuzzleRandomPicker
         var probe = db.Puzzles.AsQueryable();
         foreach (var term in andTerms)
         {
-            var pattern = $"%{EscapeLike(term)}%";
-            probe = probe.Where(p => p.Themes != null && EF.Functions.Like(p.Themes, pattern));
+            var pattern = $"%{OpeningLines.EscapeLike(term)}%";
+            probe = probe.Where(p => p.Themes != null && EF.Functions.Like(p.Themes, pattern, OpeningLines.LikeEscape));
         }
         if (anyNames.Count > 0)
             probe = probe.Where(AnyTokenLike(anyNames));
@@ -267,8 +270,6 @@ internal sealed class PuzzleRandomPicker
             : s.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
 
-    internal static string EscapeLike(string input) => input.Replace("%", "\\%").Replace("_", "\\_");
-
     /// <summary>
     /// <c>Themes</c> enthält mindestens EINEN der Namen als ganzes Token: <c>CONCAT(' ', Themes, ' ') LIKE '% name %'</c>,
     /// ODER-verknüpft — dieselbe Treffermenge wie der exakte Tag-Vergleich. Handgebauter Ausdruck, weil EF ein
@@ -285,12 +286,13 @@ internal sealed class PuzzleRandomPicker
         // MySQL-Übersetzer das Like-Muster (siehe PuzzleService.WhereAnyThemeLike).
         var efFns = Expression.Property(null, typeof(EF).GetProperty(nameof(EF.Functions))!);
         var likeMethod = typeof(DbFunctionsExtensions).GetMethod(nameof(DbFunctionsExtensions.Like),
-            new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
+            new[] { typeof(DbFunctions), typeof(string), typeof(string), typeof(string) })!;
         Expression? any = null;
         foreach (var name in names)
         {
             Expression like = Expression.Call(likeMethod, efFns, padded,
-                Expression.Constant($"% {EscapeLike(name)} %", typeof(string)));
+                Expression.Constant($"% {OpeningLines.EscapeLike(name)} %", typeof(string)),
+                Expression.Constant(OpeningLines.LikeEscape));
             any = any == null ? like : Expression.OrElse(any, like);
         }
         var body = Expression.AndAlso(Expression.NotEqual(themesProp, Expression.Constant(null, typeof(string))), any!);
@@ -305,6 +307,15 @@ internal sealed class PuzzleRandomPicker
         var list = (await db.Tags.Select(t => new { t.Id, t.Name }).ToListAsync()).Select(t => (t.Id, t.Name)).ToList();
         cache.Set(TagNamesCacheKey, list, TimeSpan.FromMinutes(5));
         return list;
+    }
+
+    /// <summary>Der Bestand hat sich geändert (Import): gemerkte Bereiche und Tags verwerfen. Sonst meldet ein vorher
+    /// leerer Bestand noch bis zu 5 min „keine Puzzles“, und neue Ids/Ratings außerhalb der alten Grenzen kommen nicht dran.</summary>
+    public static void ForgetStock(IMemoryCache cache)
+    {
+        cache.Remove(IdRangeCacheKey);
+        cache.Remove(RatingRangeCacheKey);
+        cache.Remove(TagNamesCacheKey);
     }
 
     /// <summary>MIN/MAX einer Puzzle-Spalte (PK bzw. IX_Puzzles_Rating → je ein Index-Ende), 5 min gecacht.</summary>

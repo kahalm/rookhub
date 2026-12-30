@@ -19,6 +19,16 @@ public class PositionLookupRequestDto
     public int Skip { get; set; }
     /// <summary>Seitengröße bei <see cref="RepertoireId"/> (höchstens 500); 0 = alle Linien des Repertoires.</summary>
     public int Take { get; set; }
+
+    /// <summary>Optional: nur Linien dieser Trainingsfarbe (<c>w</c>/<c>b</c>), Regel wie im Gesamtbaum.</summary>
+    public string? Color { get; set; }
+    /// <summary>Optional: nur die Auswahl des Gesamtbaums durchsuchen (<see cref="MergedTreeRequestDto.Include"/>). Gilt, sobald
+    /// <see cref="Include"/> oder <see cref="Exclude"/> gesetzt ist, auch als leere Liste; ohne beide zählen alle lesbaren.</summary>
+    [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
+    public List<int>? Include { get; set; }
+    /// <inheritdoc cref="Include"/>
+    [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
+    public List<int>? Exclude { get; set; }
 }
 
 /// <summary>Antwort: Treffer gruppiert nach Repertoire → Linie (Kapitel/Linienname).</summary>
@@ -28,7 +38,8 @@ public class PositionLookupResultDto
     /// <summary>Lesbare Repertoires, deren Stellungsindex noch aufgebaut wird (neu, geändert, Nachfüll-Lauf nach dem
     /// Deploy) — sie sind in <see cref="Repertoires"/> noch nicht durchsucht. 0 = Ergebnis vollständig.</summary>
     public int PendingRepertoires { get; set; }
-    /// <summary>So viele Repertoires darf der User lesen (mit Index oder ausstehend) — für „in allen N Repertoires".</summary>
+    /// <summary>So viele Repertoires darf der User lesen (mit Index oder ausstehend) — für „in allen N Repertoires". Mit
+    /// <c>include</c>/<c>exclude</c> nur die gewählten.</summary>
     public int ReadableRepertoires { get; set; }
     /// <summary>Summe der <see cref="RepertoirePositionMatchDto.LineCount"/> (alle Fundstellen, nicht nur die gelieferten).</summary>
     public int TotalLines { get; set; }

@@ -38,7 +38,9 @@ import { SanPipe } from '../../../shared/chess/san.pipe';
 import type { LiveMove } from '../live-engine-session';
 import { MarkOrigin } from '../../../shared/mark-position/marked-positions.service';
 import { GameTextPart, gameHeadingIndex, mergeGameSection } from './summary-game-text.util';
-import { DiagramSpec, InlinePart, MASTER_GAME_PATH, SummaryBlock, gameMovePairs, gamePositions, moveLabel, linkSummaryMoves, parseInline, parseSummary, positionsOf, visibleSummaryBlocks, withGameBlock, withGameBlockUnder, withoutRedThread } from './summary-markdown.util';
+import { DiagramSpec, InlinePart, MASTER_GAME_PATH, SummaryBlock, gameMovePairs, gamePositions, moveLabel, linkSummaryMoves, summaryMoveText, parseInline, parseSummary, positionsOf, visibleSummaryBlocks, withGameBlock, withGameBlockUnder, withoutRedThread } from './summary-markdown.util';
+import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
+import { formatResult } from '../../../shared/format/result';
 
 /** Unter dieser Breite steht das Seitenbrett unter dem Text (Spalten erst ab 900 px). */
 const NARROW = '(max-width: 899.98px)';
@@ -63,7 +65,7 @@ interface ResolvedDiagram {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [GameActionsService],
-  imports: [SummaryLanguageBarComponent, DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, TranslatePipe, IconLabelDirective,
+  imports: [SpokenMovesDirective, SummaryLanguageBarComponent, DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, TranslatePipe, IconLabelDirective,
     ChessBoardComponent, LoadErrorComponent, ShareUnavailableComponent, ClubSummaryLinkComponent, SummaryGameBoardComponent, SummaryInlineBoardComponent, SummaryEvalFrameComponent, MaximNoteComponent, SanPipe],
   template: `
     <div class="summary-page" [class.with-board]="hasBoard()">
@@ -96,11 +98,11 @@ interface ResolvedDiagram {
             <div class="head-main">
               <!-- Elo beider Spieler gleich oben (1.051.0, Wunsch 2026-11-29): „Binder, Moriz (2212) – Shengelia, David (2503)“. -->
               <span class="players"><strong>{{ anonToken !== null ? ('games.review.white' | translate) : (g.white || '?') }}</strong>@if (eloOf(g, 'white'); as e) { <span class="elo"> ({{ e }})</span> } – <strong>{{ anonToken !== null ? ('games.review.black' | translate) : (g.black || '?') }}</strong>@if (eloOf(g, 'black'); as e) { <span class="elo"> ({{ e }})</span> }
-                @if (g.result && g.result !== '*') { <span class="result">{{ g.result }}</span> }</span>
+                @if (resultText(); as r) { <span class="result">{{ r }}</span> }</span>
               <span class="meta">{{ 'games.summary.title' | translate }}
                 @if (summary()?.doneAt) { · {{ summary()!.doneAt | date:'mediumDate' }} }</span>
             </div>
-            <div class="head-actions">
+            <div class="head-actions" [class.menu-only]="canShareClub() && !isAdmin">
               @if (anonToken === null) {
                 <a mat-stroked-button [routerLink]="gameLink()" class="to-game" [class.in-menu]="canShare() || canShareClub()">
                   <mat-icon>sports_esports</mat-icon> {{ 'games.summary.toGame' | translate }}
@@ -173,7 +175,7 @@ interface ResolvedDiagram {
                     <!-- „Die Partie“ (Wunsch 2026-11-13): ganze Zugfolge aus dem PGN, jeder Halbzug ein Zug-Knopf; Paare brechen nie in sich um. -->
                     <section class="game-moves">
                       @if (!b.bare) { <h2>{{ 'games.summary.theGame' | translate }}</h2> }
-                      <p class="game-line">@for (pair of gameMoves(); track $index) {<span class="gm-pair"><span class="gm-no">{{ pair.number }}</span>@for (m of pair.moves; track m.ply) {<button type="button" class="gm" [class.gm-on]="m.ply === boardPly()" [attr.aria-current]="m.ply === boardPly() ? 'step' : null" (click)="showGamePly(m.ply)">{{ m.san | san }}</button>}</span>}@if (g.result && g.result !== '*') {<span class="gm-result">{{ g.result }}</span>}</p>
+                      <p class="game-line">@for (pair of gameMoves(); track $index) {<span class="gm-pair"><span class="gm-no">{{ pair.number }}</span>@for (m of pair.moves; track m.ply) {<button type="button" class="gm" appSpokenMoves [class.gm-on]="m.ply === boardPly()" [attr.aria-current]="m.ply === boardPly() ? 'step' : null" (click)="showGamePly(m.ply)">{{ m.san | san }}</button>}</span>}@if (resultText(); as r) {<span class="gm-result">{{ r }}</span>}</p>
                     </section>
                   }
                   @case ('gameText') {
@@ -224,17 +226,17 @@ interface ResolvedDiagram {
                       <figure class="diagram">
                         <div class="diagram-board">
                           <!-- Bewertung der Partiestellung (Wunsch 2026-11-30); eine Stellung, die in der Partie nicht vorkommt, bekommt keine. -->
-                          <app-summary-eval-frame [value]="evalOf(d.fen)" [flipped]="d.flipped">
-                            <app-chess-board [flipTool]="false" [fen]="d.fen" [lastMove]="d.lastMove" [arrows]="d.arrows" [flipped]="d.flipped" />
+                          <app-summary-eval-frame [value]="evalOf(d.fen)" [flipped]="d.flipped !== dBoard.turned()">
+                            <app-chess-board #dBoard [fen]="d.fen" [lastMove]="d.lastMove" [arrows]="d.arrows" [flipped]="d.flipped" />
                           </app-summary-eval-frame>
                         </div>
                         <figcaption>
-                          @if (d.label) { <strong>{{ d.label }}</strong> }
+                          @if (d.label) { <strong>{{ d.label | san:'text' }}</strong> }
                           @if (d.caption) { <ng-container *ngTemplateOutlet="inline; context: { $implicit: d.caption }" /> }
                           @if (b.spec.ply !== undefined) {
                             @if (anonToken === null) { <a [routerLink]="gameLink()" [queryParams]="{ ply: b.spec.ply }" class="to-ply">{{ 'games.summary.showInGame' | translate }}</a> }
                             @if (hasBoard()) {
-                              <button type="button" class="to-board" (click)="showOnBoard({ ply: b.spec.ply, flipped: d.flipped })">{{ 'games.summary.showOnBoard' | translate }}</button>
+                              <button type="button" class="to-board" (click)="showOnBoard({ ply: b.spec.ply, flipped: d.flipped !== dBoard.turned() })">{{ 'games.summary.showOnBoard' | translate }}</button>
                             }
                           }
                         </figcaption>
@@ -284,7 +286,7 @@ interface ResolvedDiagram {
     <ng-template #inline let-parts let-block="block">
       @for (p of parts; track $index) {
         @if (p.link) { <ng-container *ngTemplateOutlet="textLink; context: { $implicit: p }" /> }
-        @else if (p.line) { <button type="button" class="mv" [class.mv-b]="p.bold" [class.mv-i]="p.italic" (click)="showMove(p, block)">{{ p.text | san:'text' }}</button> }
+        @else if (p.line) { <button type="button" class="mv" appSpokenMoves [class.mv-b]="p.bold" [class.mv-i]="p.italic" (click)="showMove(p, block)">{{ shownMove(p).lead }}{{ shownMove(p).san | san }}{{ shownMove(p).glyph }}</button> }
         @else if (p.bold) { <strong>{{ p.text }}</strong> }
         @else if (p.italic) { <em>{{ p.text }}</em> }
         @else if (p.code) { <code>{{ p.text }}</code> }
@@ -294,9 +296,9 @@ interface ResolvedDiagram {
 
     <ng-template #gameParts let-parts let-block="block">
       @for (p of parts; track $index) {
-        @if (p.move) { <button type="button" class="gt-mv" [class.gt-game]="p.move.ply !== undefined" [class.gt-good]="p.mark === 'good'" [class.gt-bad]="p.mark === 'bad'"
+        @if (p.move) { <button type="button" class="gt-mv" appSpokenMoves [class.gt-game]="p.move.ply !== undefined" [class.gt-good]="p.mark === 'good'" [class.gt-bad]="p.mark === 'bad'"
                                [class.gt-on]="p.move.ply !== undefined && p.move.ply === boardPly()" [attr.aria-current]="p.move.ply !== undefined && p.move.ply === boardPly() ? 'step' : null"
-                               (click)="showGameTextMove(p, block)">{{ p.text | san:'text' }}{{ p.glyph }}</button> }
+                               (click)="showGameTextMove(p, block)">{{ shownMove(p).lead }}{{ shownMove(p).san | san }}{{ p.glyph }}</button> }
         @else if (p.link) { <ng-container *ngTemplateOutlet="textLink; context: { $implicit: p }" /> }
         @else if (p.result) { @if (resultText(); as r) { <span class="gt-result">{{ r }}</span> } }
         @else if (p.bold) { <strong>{{ p.text }}</strong> }
@@ -315,6 +317,8 @@ interface ResolvedDiagram {
   `,
   styles: [`
     .summary-page { max-width: 860px; margin: 0 auto; padding: 16px; }
+    /* d14: Fehlerkarte so breit wie auf der Partieseite. */
+    .summary-page:has(> app-share-unavailable) { max-width: var(--page-max-width, 1240px); }
     .summary-page.with-board { max-width: min(var(--page-max-width), 96vw); }
     .with-board .summary-text { max-width: 75ch; }
     @media (min-width: 900px) {
@@ -376,7 +380,7 @@ interface ResolvedDiagram {
       .head-actions { order: 1; flex: 1 1 100%; }
     }
     /* Am Handy steht „Zur Partie“ nur im ⋮ (und als Zurück-Pfeil), sobald es das Menü gibt — sonst bricht die Knopfzeile um. */
-    @media (max-width: 599.98px) { .to-game.in-menu { display: none; } }
+    @media (max-width: 599.98px) { .to-game.in-menu, .head-actions.menu-only { display: none; } }
     @media (max-width: 299.98px) { .head-main { order: 1; flex: 1 0 100%; } .head-actions { max-width: 100%; } .head-actions mat-icon { display: none; } .summary-menu { margin-left: auto; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .game-line { line-height: 1.9; overflow-wrap: normal; }
     .gm-pair { display: inline-block; white-space: nowrap; margin-right: 0.6em; }
@@ -500,11 +504,8 @@ export class ClubGameSummaryComponent implements OnInit {
     const at = gameHeadingIndex(shown);
     return at >= 0 ? withGameBlockUnder(shown, at) : withGameBlock(shown);
   });
-  /** Ergebnis hinter dem letzten Partiezug des verschmolzenen Texts („½–½“ statt „1/2-1/2“). */
-  readonly resultText = computed(() => {
-    const r = this.game()?.result;
-    return !r || r === '*' ? '' : r === '1/2-1/2' ? '½–½' : r.replace('-', '–');
-  });
+  /** Ergebnis im Kopf und hinter dem letzten Partiezug („½–½“ statt „1/2-1/2“). */
+  readonly resultText = computed(() => formatResult(this.game()?.result));
   readonly gameMoves = computed(() => gameMovePairs(this.positions()));
   private readonly positions = computed(() => positionsOf(this.game()?.pgn ?? ''));
   /** Bewertungen der tiefen Analyse (Wunsch 2026-11-30); `null` = keine geladen (dann keine Leisten). */
@@ -544,7 +545,8 @@ export class ClubGameSummaryComponent implements OnInit {
 
   /** Großes Brett (Blatt) an der Stellung eines Bretts im Text — als Partiezug, wenn die Folge bis dorthin die Partie ist. */
   openInline(j: InlineBoardJump): void {
-    this.showOnBoard(followsGame(j.line, j.at, this.gameLine()) ? { ply: j.at } : { line: [...j.line], at: j.at });
+    const view = j.flipped === undefined ? {} : { flipped: j.flipped };
+    this.showOnBoard(followsGame(j.line, j.at, this.gameLine()) ? { ply: j.at, ...view } : { line: [...j.line], at: j.at, ...view });
   }
 
   /** Zug im Text: hat der Absatz ein Brett (hinter ihm oder, geteilt, hinter seiner ersten Hälfte), zeigt das ihn; sonst Seitenbrett bzw. Blatt. */
@@ -650,6 +652,8 @@ export class ClubGameSummaryComponent implements OnInit {
   /** Die Aktionen der Partie (Teilen, Widerrufen mit Rückfrage) — erst beim ersten Klick geholt: die Lese-Seite braucht sie nicht. */
   private get actions(): GameActionsService { return this.injector.get(GameActionsService); }
   private readonly auth = inject(AuthService);
+  /** Ohne Admin-Recht gibt es an der Vereinspartie kein „Neu schreiben“ — am Handy bliebe unter dem Kopf eine leere Knopfzeile. */
+  get isAdmin(): boolean { return this.auth.isAdmin; }
   /** Teilen-Token der eigenen Partie (kommt mit `GET /api/games/{id}`); nach „Widerrufen“ das neue. */
   private readonly ownShareToken = signal<string | null>(null);
   /** Läuft gerade ein Teilen-Aufruf (Token anlegen)? Sperrt die Einträge gegen Doppelklick. */
@@ -774,6 +778,13 @@ export class ClubGameSummaryComponent implements OnInit {
     if (p.line && p.at) this.jump(block, p.line, p.at, { line: p.line, at: p.at });
   }
 
+  /** Zug-Knopf im Text: Zugnummer wie geschrieben, der Zug aus dem ERKANNTEN Zug — der Text trägt die Buchstaben seiner
+   *  eigenen Sprache (ungarisch „Bb8" = Turm), die Pipe kennt nur englische. */
+  shownMove(p: InlinePart | GameTextPart): { lead: string; san: string; glyph: string } {
+    const move = 'move' in p && p.move ? p.move : p as InlinePart;
+    return summaryMoveText(p.text, move.line![move.at! - 1].san);
+  }
+
   /** Klick auf einen Zug im verschmolzenen Text: Partiezug als Halbzug (hebt ihn hervor), Variante als Zugfolge. */
   showGameTextMove(p: GameTextPart, block?: number): void {
     if (!p.move) return;
@@ -798,7 +809,7 @@ export class ClubGameSummaryComponent implements OnInit {
     }
     const board = this.sideBoard();
     if (!board) return;
-    if ('line' in jump) board.showLine(jump.line, jump.at); else board.showPly(jump.ply, jump.flipped);
+    if ('line' in jump) board.showLine(jump.line, jump.at, jump.flipped); else board.showPly(jump.ply, jump.flipped);
   }
 
   /** Diagramm-Block → Brett; `null`, wenn der Halbzug außerhalb der Partie liegt (dann lieber keins als ein falsches). */
@@ -810,7 +821,7 @@ export class ClubGameSummaryComponent implements OnInit {
       const { fens, lastMoves, sans } = this.positions();
       if (spec.ply >= fens.length) return null;
       return { fen: fens[spec.ply], lastMove: lastMoves[spec.ply], arrows, flipped,
-        label: moveLabel(spec.ply, sans[spec.ply - 1]), caption: spec.caption };
+        label: moveLabel({ fens, sans }, spec.ply), caption: spec.caption };
     }
     return { fen: spec.fen!, arrows, flipped, label: '', caption: spec.caption };
   }

@@ -1,4 +1,5 @@
 import { BookLastSolved, bookShareData } from './book-last-solved';
+import { forgetBookShareTokens, openBookRef } from './book-share-ref';
 import { clearLastSolved, loadLastSolved } from './last-solved-store';
 
 const FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -43,5 +44,20 @@ describe('BookLastSolved (Zerlegung Z18)', () => {
     expect(w.previousUrl).toBeUndefined();
     expect(w.puzzleId).toBeUndefined();
     expect(w.canChallenge).toBeFalse();
+  });
+
+  it('Teilen: Aufgaben aus eigenen Partien brauchen einen erzeugten Link, über einen solchen geöffnete tragen ihn schon', () => {
+    const l = new BookLastSolved();
+    l.remember({ ...P, needsShareLink: true }, 'white', 0, false);
+    const r = new BookLastSolved();
+    r.restore();
+    expect(r.needsShareLink).toBeTrue();
+    const own = bookShareData('https://o', 2, 42, null, false, true, { current: true, previous: true });
+    expect([own.needsShareLink, own.previousNeedsShareLink, own.canChallenge]).toEqual([true, true, true]);
+    expect(bookShareData('https://o', 2, 42, null, false, true, {}).needsShareLink).toBeFalse();
+    openBookRef('2-to_k-en');
+    const shared = bookShareData('https://o', 2, null, null, false, true, { current: true });
+    expect([shared.url, shared.needsShareLink, shared.canChallenge]).toEqual(['https://o/puzzles/book/2-to_k-en?single=1', false, false]);
+    forgetBookShareTokens();
   });
 });

@@ -65,4 +65,18 @@ public class LiveGameParserTests
 
     [Fact]
     public void ClockOf_ParsesFractions() => Assert.Equal(59, LiveGameParser.ClockOf("[%clk 0:00:59.4]"));
+
+    [Theory]
+    [InlineData("[%clk 99999999999:00:00]")]
+    [InlineData("[%clk 1000000:00:00]")]                  // in Sekunden zu groß
+    [InlineData("[%eval #99999999999]")]
+    public void Parse_NumberOutOfRange_IgnoresComment_KeepsMove(string comment)
+    {
+        var g = LiveGameParser.Parse(LivePgn.Game("g1", "A", "B", "1. e4 { " + comment + " }"));
+        Assert.Equal((1, null, null), (g!.Plies, g.White.ClockSeconds, g.Eval));
+    }
+
+    [Fact]
+    public void EvalOf_DepthOutOfRange_KeepsScoreWithoutDepth() =>
+        Assert.Equal(new LiveEval(30, null, "broadcast"), LiveGameParser.EvalOf("[%eval 0.3,99999999999]"));
 }

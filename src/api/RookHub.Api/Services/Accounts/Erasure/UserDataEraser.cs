@@ -2,12 +2,15 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Courses;
+using RookHub.Api.Services.Engines.AnalysisRooms;
 using RookHub.Api.Services.Social;
 
 namespace RookHub.Api.Services.Accounts.Erasure;
 
-/// <summary>Was jeder Schritt der Kontolöschung braucht: der Kontext, das Konto und der Admin-Löschpfad für Bücher.</summary>
-internal sealed record UserErasureContext(AppDbContext Db, int UserId, BookAdminService BookAdmin);
+/// <summary>Was jeder Schritt der Kontolöschung braucht: der Kontext, das Konto, der Admin-Löschpfad für Bücher, der (noch nicht
+/// anonymisierte) Nutzername und die angehaltenen Analyseräume, in denen das Konto geschrieben hat.</summary>
+internal sealed record UserErasureContext(AppDbContext Db, int UserId, BookAdminService BookAdmin, string Username = "",
+    AnalysisRoomErasure? Rooms = null);
 
 /// <summary>
 /// Der Löschkern der Kontolöschung (aus <see cref="ProfileService"/> gezogen, Zerlegung Z15, A9-006) — Selbst- UND
@@ -15,7 +18,8 @@ internal sealed record UserErasureContext(AppDbContext Db, int UserId, BookAdmin
 /// (<see cref="Steps"/>, eine FESTE Reihenfolge, kein Assembly-Scan: persönliche Bücher speichern je Buch selbst und stehen
 /// deshalb zuerst, Chessable-Rohdaten löschen relational sofort, Punktepartien müssen vor den Partie-Analysen weg —
 /// Restrict), dann wird die Identität IN PLACE anonymisiert und alles in EINEM Save geschrieben
-/// (<see cref="AnonymizeAsync"/>). Die Schritte speichern nicht selbst (Ausnahmen oben).
+/// (<see cref="AnonymizeAsync"/>). Danach folgt nur noch der Endspieltrainer, der die gesperrte Nutzerzeile braucht. Die Schritte speichern nicht selbst (Ausnahmen oben); die Transaktion darum herum und die
+/// übernommenen Gastprofile gehören dem Aufrufer (<see cref="ProfileService"/>).
 /// <para>Ein Bereich kann mehrmals in der Liste stehen — die Reihenfolge ist die der bisherigen Methode, Zeile für
 /// Zeile, und wird nicht nach Bereichen umsortiert.</para>
 /// </summary>
@@ -51,6 +55,7 @@ internal sealed class UserDataEraser
         SocialDataEraser.MessagesAndNotificationsAsync,
         AccountDataEraser.RolesAsync,
         AnalysisDataEraser.JobsAndHistoryAsync,
+        AnalysisDataEraser.ForeignRoomsAsync,
         ChessableDataEraser.RawDataAsync,
         AnalysisDataEraser.CalculationAndAnalysesAsync,
         TournamentDataEraser.MonitorsAsync,
@@ -66,18 +71,20 @@ internal sealed class UserDataEraser
     private readonly AppDbContext _db;
     private readonly BookAdminService _bookAdmin;
     private readonly DiscordLinkService _discordLink;
+    private readonly AnalysisRoomErasure? _rooms;
 
-    public UserDataEraser(AppDbContext db, BookAdminService bookAdmin, DiscordLinkService discordLink)
+    public UserDataEraser(AppDbContext db, BookAdminService bookAdmin, DiscordLinkService discordLink, AnalysisRoomErasure? rooms = null)
     {
-        _db = db; _bookAdmin = bookAdmin; _discordLink = discordLink;
+        _db = db; _bookAdmin = bookAdmin; _discordLink = discordLink; _rooms = rooms;
     }
 
     /// <summary>Löscht und anonymisiert das Konto (Aufrufer haben Existenz, Idempotenz und ggf. das Passwort geprüft).</summary>
     public async Task EraseAsync(AppUser user)
     {
-        var ctx = new UserErasureContext(_db, user.Id, _bookAdmin);
+        var ctx = new UserErasureContext(_db, user.Id, _bookAdmin, user.Username, _rooms);
         foreach (var step in Steps) await step(ctx);
         await AnonymizeAsync(user);
+        await TrainingDataEraser.EndgamesAsync(_db, user.Id);
     }
 
     /// <summary>Namen in fremden Benachrichtigungen ersetzen, Discord-ID freigeben, Identität und Profil anonymisieren —

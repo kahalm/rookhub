@@ -199,6 +199,44 @@ public class LeagueBroadcastImportTests : IDisposable
         Assert.Equal(("favpBItT", true, 1, false), (saved.TourId, saved.Manual, saved.Games, saved.Finished));   // läuft noch
     }
 
+    /// <summary>Eine Übertragung, die unerwartet scheitert, hält die anderen fälligen nicht auf; der Fehler steht an ihrer Zeile.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Run_UnexpectedErrorInOneBroadcast_OthersAreStillImported(bool live)
+    {
+        await SeedAsync();
+        var now = DateTime.UtcNow;
+        LeagueBroadcast Row(string id, int days) => new() { TourId = id, Name = id, FoundAt = now, StartsAt = now.AddDays(-days),
+            LiveUntil = live ? now.AddHours(3) : null, ImportedAt = live ? now.AddDays(-days) : null };
+        _db.LeagueBroadcasts.AddRange(Row("bad00001", live ? 9 : 1), Row("good0001", 2));       // die gestörte kommt zuerst dran
+        await _db.SaveChangesAsync();
+        _db.ChangeTracker.Clear();
+        var http = new FakeHttp(u => u.Contains("bad00001") ? throw new InvalidOperationException("unerwartet")
+            : u.EndsWith(".pgn") ? Ok(Game("Glek, Igor", "Hoebarth, Guenter", "1-0")) : Ok(Detail("good0001", finished: true)));
+
+        if (live) Assert.Equal(1, await Importer(http).RunLiveAsync(default));
+        else Assert.False(await Importer(http).RunOnceAsync(TimeSpan.FromMinutes(5), discover: false, default));
+
+        var rows = await _db.LeagueBroadcasts.AsNoTracking().ToDictionaryAsync(b => b.TourId);
+        Assert.True(rows["good0001"].Finished);
+        Assert.Equal(("unerwartet", false), (rows["bad00001"].Error, rows["bad00001"].Finished));
+        Assert.True(rows["bad00001"].ImportedAt > now.AddMinutes(-1));                          // erst beim nächsten Takt wieder
+        Assert.Single(await _db.LeaguePlayerProfiles.AsNoTracking().ToListAsync());
+    }
+
+    [Fact]
+    public async Task Run_Cancelled_IsNotRecordedAsAnError()
+    {
+        await SeedAsync();
+        _db.LeagueBroadcasts.Add(new LeagueBroadcast { TourId = "tour0001", Name = "x", FoundAt = DateTime.UtcNow, StartsAt = DateTime.UtcNow.AddDays(-1) });
+        await _db.SaveChangesAsync();
+        using var cts = new CancellationTokenSource();
+        var http = new FakeHttp(_ => { cts.Cancel(); throw new OperationCanceledException(cts.Token); });
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Importer(http).RunOnceAsync(TimeSpan.FromMinutes(5), discover: false, cts.Token));
+        Assert.Null((await _db.LeagueBroadcasts.AsNoTracking().SingleAsync()).Error);
+    }
+
     [Fact]
     public void SameGameKey_IgnoresDate_NeedsTenPlies()
     {

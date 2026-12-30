@@ -3,6 +3,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { FORMAT_LOCALES } from '@rh/core/locale.service';
 import { formatPct } from '@rh/shared/format/pct';
 import { localizeSan, localizeSanText } from '@rh/shared/chess/keyboard-move.util';
+import { MoveNotation } from '@rh/shared/chess/san-notation';
 
 /**
  * Sprache der Spielerkarte (e1-rk-prep-card-german): in RookHub (Spielervorbereitung) die der Oberfläche, in LeagueHub
@@ -24,8 +25,8 @@ export function cardSanText(text: string | null | undefined, lang: string): stri
 }
 
 /** Ein einzelner Zug in den Figurenbuchstaben der Sprache. */
-export function cardSan(san: string, lang: string): string {
-  return localizeSan(san, lang);
+export function cardSan(san: string, lang: string, notation?: MoveNotation): string {
+  return localizeSan(san, lang, notation);
 }
 
 /**

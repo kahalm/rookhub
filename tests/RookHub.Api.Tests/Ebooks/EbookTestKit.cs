@@ -18,10 +18,14 @@ public sealed class EbookTestKit : IDisposable
     public EbookService Service { get; }
     public EbookPositionCorrector Corrector { get; }
 
+    private readonly string _database = Guid.NewGuid().ToString();
+
+    /// <summary>Weiterer Kontext auf dieselbe Datenbank (eine zweite Anfrage).</summary>
+    public AppDbContext NewContext() => new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(_database).Options);
+
     public EbookTestKit(bool withLibrary = true, long? quota = null, long? maxFile = null)
     {
-        Db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        Db = NewContext();
         Root = Path.Combine(Path.GetTempPath(), "rh-ebooks-" + Guid.NewGuid().ToString("N"));
         LibraryRoot = Path.Combine(Path.GetTempPath(), "rh-ebooks-lib-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(Root);

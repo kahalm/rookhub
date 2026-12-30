@@ -69,14 +69,12 @@ const KIND_PUBLIC: Record<string, string> = {
                   </select>
                 </label>
               }
-              @if (report(); as r) {
-                @if (r.played > 1) {
-                  <label>Stand nach
-                    <select (change)="pickUpTo($any($event.target).value)">
-                      @for (n of roundsUpTo(); track n) { <option [value]="n" [selected]="n === shownUpTo()">Runde {{ n }}</option> }
-                    </select>
-                  </label>
-                }
+              @if (roundsUpTo().length > 1) {
+                <label>Stand nach
+                  <select (change)="pickUpTo($any($event.target).value)">
+                    @for (n of roundsUpTo(); track n) { <option [value]="n" [selected]="n === shownUpTo()">Runde {{ n }}</option> }
+                  </select>
+                </label>
               }
             </div>
             </div>
@@ -206,7 +204,7 @@ const KIND_PUBLIC: Record<string, string> = {
             <div class="sr-moments">
               @for (mo of moments(); track mo.key) {
                 <article class="sr-moment">
-                  <div class="sr-mboard"><app-chess-board [fen]="mo.fen" [flipped]="!mo.ownWhite" fullscreenMode="none" /></div>
+                  <div class="sr-mboard"><app-chess-board [fen]="mo.fen" [flipped]="!mo.ownWhite" fullscreenMode="flip" /></div>
                   <div>
                     <h3>{{ momentTitle(mo) }}</h3>
                     <p class="muted small">Runde {{ mo.round }}, Brett {{ mo.board }}: {{ mo.player }} – {{ mo.oppPlayer ?? '?' }} ({{ ownResultText(mo.ownScore) }})</p>
@@ -357,6 +355,7 @@ const KIND_PUBLIC: Record<string, string> = {
     .sr-chip { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 999px; min-height: 36px;
       padding: 4px 12px; font: 500 14px/1.2 var(--body); cursor: pointer; }
     .sr-chip:hover { background: var(--paper); }
+    @media (pointer: coarse), (max-width: 640px) { .sr-chip { min-height: 44px; } }   /* Tippziel (DESIGN 7) */
     section.panel[id] { scroll-margin-top: 12px; }
     /* Elo/Prozent neben dem Namen: Abstand per CSS — Angular entfernt das Leerzeichen im @if-Block (d12-l-bericht-elo-klebt-am-namen). */
     .sr-elo { margin-left: .35em; white-space: nowrap; }
@@ -495,18 +494,25 @@ export class SeasonReportPageComponent implements OnInit {
     await this.load(parseInt(q.get('liga') ?? '', 10) || null, q.get('team'));
   }
 
+  /** Zählt die Ladevorgänge: nur die Antwort (oder der Fehler) zur letzten Auswahl zählt. */
+  private generation = 0;
+
   async load(tnr: number | null = this.tnr(), team: string | null = this.team()): Promise<void> {
+    const generation = ++this.generation;
     this.error.set(null);
     try {
       const o = this.options() ?? await this.api.options();
+      if (generation !== this.generation) return;
       this.options.set(o);
       const league = o.leagues.find(l => l.tnr === tnr) ?? o.leagues.find(l => l.tnr === o.defaultTnr) ?? o.leagues[0];
       if (!league) return;
       this.tnr.set(league.tnr);
       this.team.set(team && league.teams.includes(team) ? team : league.teams[0] ?? null);
       this.report.set(null);
-      this.report.set(await this.api.report(league.tnr, this.team(), this.upTo()));
+      const report = await this.api.report(league.tnr, this.team(), this.upTo());
+      if (generation === this.generation) this.report.set(report);
     } catch (err) {
+      if (generation !== this.generation) return;
       const s = err instanceof HttpErrorResponse ? err.status : 0;
       this.error.set(s === 403 ? 'Der Saisonbericht ist für dein Konto nicht freigeschaltet.'
         : s === 404 ? 'Für diese Liga gibt es keine Mannschaft des Vereins.'

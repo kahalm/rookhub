@@ -1,6 +1,5 @@
 using System.IO.Compression;
 using System.Text;
-using System.Xml.Linq;
 using RookHub.Api.Services.Library;
 using UglyToad.PdfPig;
 
@@ -153,27 +152,15 @@ public static class EbookLanguageDetector
     public static (List<string> Paragraphs, string? Hint) ReadEpub(string path)
     {
         using var zip = ZipFile.OpenRead(path);
-        var paragraphs = EbookEpubContent.Read(zip).Where(b => b.Text != null).Select(b => b.Text!).ToList();
+        var paragraphs = EbookEpubContent.Stream(zip, images: false).Select(b => b.Text!).ToList();
         return (paragraphs, OpfLanguage(zip));
     }
 
     /// <summary><c>dc:language</c> aus dem OPF (erstes Vorkommen), sonst <c>null</c>.</summary>
     public static string? OpfLanguage(ZipArchive zip)
     {
-        try
-        {
-            var container = zip.GetEntry("META-INF/container.xml");
-            if (container == null) return null;
-            XDocument c;
-            using (var s = container.Open()) c = XDocument.Load(s);
-            var opfPath = c.Descendants().FirstOrDefault(e => e.Name.LocalName == "rootfile")?.Attribute("full-path")?.Value;
-            var opf = opfPath == null ? null : zip.GetEntry(opfPath);
-            if (opf == null) return null;
-            XDocument o;
-            using (var s = opf.Open()) o = XDocument.Load(s);
-            return o.Descendants().FirstOrDefault(e => e.Name.LocalName == "language")?.Value;
-        }
-        catch (Exception ex) when (ex is System.Xml.XmlException or InvalidDataException) { return null; }
+        try { return EbookEpubPackage.Read(zip)?.Language; }
+        catch (InvalidDataException) { return null; }
     }
 
     /// <summary>Textprobe eines PDF: bis zu 40 Seiten, gleichmäßig über das Buch (die ersten 5 % übersprungen).</summary>

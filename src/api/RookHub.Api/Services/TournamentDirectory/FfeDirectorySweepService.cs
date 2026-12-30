@@ -86,6 +86,10 @@ public class FfeDirectorySweepService : IDirectorySourceAdapter<FfeDirectorySwee
     /// <summary>Wie viele Turnierseiten dieser Lauf noch holen darf.</summary>
     private int _detailBudget;
 
+    /// <summary>Davon fuer Wiederholungen: Bestand, bei dem nicht vermerkt ist, zu welchem Listenstand die Seite gelesen wurde,
+    /// und Seiten, die beim letzten Mal nicht zu holen waren.</summary>
+    private int _refreshBudget;
+
     public FfeDirectorySweepService(AppDbContext db, IHttpClientFactory httpClientFactory,
         GeocodingService geocoding, IConfiguration configuration,
         ILogger<FfeDirectorySweepService> log)
@@ -102,6 +106,7 @@ public class FfeDirectorySweepService : IDirectorySourceAdapter<FfeDirectorySwee
     {
         var events = await FetchListAsync(months, ct);
         _detailBudget = Math.Max(0, detailLimit ?? _detailBatchSize);
+        _refreshBudget = (_detailBudget + 1) / 2;
         return await ExternalSweepRunner.RunAsync(_db, _log, this, events, ct);
     }
 
@@ -136,34 +141,46 @@ public class FfeDirectorySweepService : IDirectorySourceAdapter<FfeDirectorySwee
         // Die FFE kennt keine chess-results-Nummer. Alles, was dort gebraucht wird (Rundenplan,
         // Vereins-Aufloesung, Abo), bleibt deshalb aus — der Runner legt den Eintrag ohne an.
         var location = LocationOf(row);
-        var locationChanged = own.LocationText != location;
+        var list = DirectoryListState.Of(own, start, location);
+        // Sagt die Liste noch dasselbe wie beim Lesen der Turnierseite, bleiben deren Termin und Anschrift stehen.
+        var hasDetail = HasDetail(own, row.EventId);
+        var keepDetail = hasDetail && list.Same;
+        var locationChanged = !keepDetail && own.LocationText != location;
 
         own.Name = ExternalDirectorySource.Truncate(row.Name, 500)!;
-        own.StartDate = start;
-        // Die Liste kennt nur den Starttag. Ein schon geholtes Ende bleibt stehen — es
-        // kam von der Turnierseite und ist die genauere Angabe.
-        own.EndDate = own.EndDate is { } end && end > start ? end : start;
-        own.StartsOnWeekend = start.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
         own.State = ExternalDirectorySource.Truncate(RegionOf(row.Department), 100);
-        own.LocationText = ExternalDirectorySource.Truncate(location, 300);
+        if (!keepDetail)
+        {
+            own.StartDate = start;
+            // Die Liste kennt nur den Starttag. Ein schon geholtes Ende bleibt stehen — es
+            // kam von der Turnierseite und ist die genauere Angabe.
+            own.EndDate = own.EndDate is { } end && end > start ? end : start;
+            own.StartsOnWeekend = start.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
+            own.LocationText = ExternalDirectorySource.Truncate(location, 300);
+        }
         ExternalSweepRunner.MarkSeen(own, now);
         ExternalDirectorySource.ApplyClassification(own);
 
-        // Der Detailabruf lohnt nur einmal je Turnier. „Schon geholt" steht in der Adresse
+        // Der Detailabruf lohnt nur einmal je Turnier und Listenstand. „Schon geholt" steht in der Adresse
         // des Herkunftsvermerks — sie wird erst dabei gesetzt (dasselbe Verfahren wie bei
         // chessarbiter; es braucht keine eigene Spalte, weil der Vermerk genau das sagt).
         // „Aktualisiert" heisst hier: die Turnierseite war lesbar.
         var loaded = false;
-        var hasDetail = HasDetail(own, row.EventId);
-        if (!hasDetail && _detailBudget > 0)
+        // Gelesen, aber ohne Vermerk zum Listenstand (Bestand): einmal neu holen, je Lauf fuer hoechstens das halbe Budget.
+        // Aus derselben Haelfte kommen die Seiten, die schon einmal nicht zu holen waren — mit wachsendem Abstand.
+        var refresh = (hasDetail && list.Unknown) || list.Misses > 0;
+        if (_detailBudget > 0 && list.Due(now) && (refresh ? _refreshBudget > 0 : !hasDetail || list.Changed))
         {
             _detailBudget--;
+            if (refresh) _refreshBudget--;
             if (await LoadDetailAsync(own, row, ct))
             {
                 loaded = true;
                 hasDetail = true;
+                own.ChangeHash = list.Hash;
                 locationChanged = true;   // die Anschrift traegt die Postleitzahl
             }
+            else own.ChangeHash = list.Missed(now);
             await Task.Delay(DetailDelay, ct);
         }
 
@@ -423,8 +440,8 @@ public class FfeDirectorySweepService : IDirectorySourceAdapter<FfeDirectorySwee
 
     /// <summary>
     /// Die Turnierseite EINES Turniers. Ein Fehlschlag ist kein Grund, den Durchgang abzubrechen —
-    /// der Eintrag steht dann eben nur mit dem, was die Liste hergibt, und wird beim naechsten
-    /// Durchgang erneut versucht (der Herkunftsvermerk bekommt seine Adresse ja nicht).
+    /// der Eintrag steht dann eben nur mit dem, was die Liste hergibt, und wird spaeter erneut
+    /// versucht (<see cref="DirectoryListState.Due"/>).
     /// </summary>
     private async Task<CrawlerFfeDetail?> FetchDetailAsync(string eventId, CancellationToken ct)
     {

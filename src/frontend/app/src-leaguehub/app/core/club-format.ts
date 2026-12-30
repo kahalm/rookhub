@@ -63,6 +63,8 @@ export function mineCopyText(m: MineCopy): string {
     : `${m.added} auch in deinen Partien gespeichert${m.present ? `, ${m.present} waren schon dort` : ''}.`;
 }
 
+const FAILED_LIMIT = 'In den letzten 24 Stunden ließen sich fünf Fotos nicht lesen — bitte später mit einem scharfen Foto des ganzen Formulars versuchen';
+
 /** Absage beim Hochladen eines Formular-Fotos (Gründe aus ScoresheetScanService.CreateAsync). */
 export function uploadErrorText(err: unknown): string {
   const e = err instanceof HttpErrorResponse ? err : null;
@@ -72,6 +74,7 @@ export function uploadErrorText(err: unknown): string {
     case 'tooLarge': return 'Das Foto ist zu groß.';
     case 'tooManyPages': return 'Höchstens drei Fotos je Formular.';
     case 'dailyLimit': return 'Das Tageslimit für Formulare ist erreicht (siehe oben, ab wann es wieder geht).';
+    case 'failedLimit': return `${FAILED_LIMIT}.`;
     case 'anonDailyLimit': return 'Über Links wurden heute schon so viele Formulare eingelesen, wie am Tag gehen — bitte morgen wieder.';
     case 'tooManyOpen': return 'Es werden gerade noch andere Formulare gelesen.';
     case 'userDailyBudget':
@@ -119,16 +122,22 @@ export function scanStateText(s: ScoresheetScan): string {
 export function scanAvailability(s: ScoresheetStatus, now = new Date()): { ok: boolean; text: string } {
   if (!s.available) return { ok: false, text: 'Das Einlesen ist gerade nicht eingerichtet.' };
   if (s.blocked === 'anonDailyLimit') return { ok: false, text: 'Über Links wurden heute schon alle Formulare des Tages eingelesen — bitte morgen wieder.' };
+  if (s.blocked === 'failedLimit') { const when = nextTime(s, now); return { ok: false, text: `${FAILED_LIMIT}${when ? ` (wieder ab ${when})` : ''}.` }; }
   if (s.blocked) return { ok: false, text: 'Das Budget fürs Einlesen ist gerade aufgebraucht.' };
   const per = `${s.dailyLimit === 1 ? 'Eines' : s.dailyLimit} je 24 Stunden`;
   if (!s.unlimited && s.usedToday >= s.dailyLimit) {
-    const next = s.nextAllowedAt ? new Date(s.nextAllowedAt) : null;
-    const when = next && next > now
-      ? next.toLocaleString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
-      : null;
+    const when = nextTime(s, now);
     return { ok: false, text: `${per} — erreicht${when ? `, das nächste ab ${when}` : ''}.` };
   }
   return { ok: true, text: s.unlimited ? 'Ohne Tageslimit (Admin).' : `${per} (heute: ${s.usedToday} von ${s.dailyLimit}).` };
+}
+
+/** Ab wann wieder eingelesen werden kann („Mo., 04.10., 20:14“); `null` = steht nicht fest. */
+function nextTime(s: ScoresheetStatus, now: Date): string | null {
+  const next = s.nextAllowedAt ? new Date(s.nextAllowedAt) : null;
+  return next && next > now
+    ? next.toLocaleString('de-AT', { weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+    : null;
 }
 
 /** Jahr aus dem gelesenen Datum („2026-06-05", „5.6.26", „2024") — sonst `null`. */

@@ -1,3 +1,4 @@
+using RookHub.Api.Exceptions;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
@@ -715,5 +716,60 @@ public class WorksheetServiceTests : IDisposable
         var clip = await _service.GetOrCreateClipboardAsync(owner.Id);
         await Assert.ThrowsAsync<RookHub.Api.Exceptions.DomainValidationException>(
             () => _service.AddCollaboratorsAsync(owner.Id, clip.Id, new List<int> { other.Id }));
+    }
+
+    // ===== Gleichzeitige Änderungen =====
+
+    /// <summary>Ein zweiter Mitbearbeiter speichert zwischen Laden und Speichern des ersten.</summary>
+    private static (AppDbContext Mine, AppDbContext Other) Racing(Func<AppDbContext, Task> otherWrites)
+    {
+        var name = Guid.NewGuid().ToString();
+        var other = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name).Options);
+        var mine = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name)
+            .AddInterceptors(new BeforeSaveInterceptor(_ => true, async () => { await otherWrites(other); other.ChangeTracker.Clear(); })).Options);
+        return (mine, other);
+    }
+
+    private static async Task<(int UserId, int SheetId)> SeedSheetAsync(AppDbContext db)
+    {
+        var user = new AppUser { Username = "paul", PasswordHash = "h", Profile = new UserProfile() };
+        db.AppUsers.Add(user);
+        await db.SaveChangesAsync();
+        var sheet = await TestServices.Worksheets(db).CreateAsync(user.Id, "Blatt", 6);
+        db.ChangeTracker.Clear();
+        return (user.Id, sheet.Id);
+    }
+
+    [Fact]
+    public async Task Update_with_a_base_version_reports_a_change_made_while_saving()
+    {
+        var (userId, sheetId) = (0, 0);
+        var (mine, other) = Racing(db => TestServices.Worksheets(db).UpdateAsync(userId, sheetId, new UpdateWorksheetDto { Name = "vom anderen" }));
+        await using var _1 = mine; await using var _2 = other;
+        (userId, sheetId) = await SeedSheetAsync(other);
+        var version = (await other.Worksheets.AsNoTracking().SingleAsync()).Version;
+
+        var ex = await Assert.ThrowsAsync<ConflictException>(() => TestServices.Worksheets(mine)
+            .UpdateAsync(userId, sheetId, new UpdateWorksheetDto { Name = "meins", BaseVersion = version }));
+
+        Assert.Equal(ApiErrorCodes.WorksheetConflict, ex.Code);
+        Assert.Equal("vom anderen", (await other.Worksheets.AsNoTracking().SingleAsync()).Name);
+    }
+
+    /// <summary>Mehrere Zeilen in einem Speichern prüft <c>ConcurrentEditsSqlTests</c> — InMemory macht ein halbes nicht rückgängig.</summary>
+    [Fact]
+    public async Task Without_a_base_version_both_changes_survive_and_both_count()
+    {
+        var (userId, sheetId) = (0, 0);
+        var (mine, other) = Racing(db => TestServices.Worksheets(db).AddItemsAsync(userId, sheetId, Items(Fen1)));
+        await using var _1 = mine; await using var _2 = other;
+        (userId, sheetId) = await SeedSheetAsync(other);
+        var version = (await other.Worksheets.AsNoTracking().SingleAsync()).Version;
+
+        var saved = await TestServices.Worksheets(mine).UpdateAsync(userId, sheetId, new UpdateWorksheetDto { Name = "meins" });
+
+        Assert.Equal((version + 2, "meins", Fen1), (saved!.Version, saved.Name, Assert.Single(saved.Items).Fen));
+        var sheet = await other.Worksheets.AsNoTracking().Include(w => w.Items).SingleAsync();
+        Assert.Equal((version + 2, "meins", 1), (sheet.Version, sheet.Name, sheet.Items.Count));
     }
 }

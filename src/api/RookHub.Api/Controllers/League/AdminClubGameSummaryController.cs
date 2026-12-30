@@ -23,10 +23,13 @@ public class AdminClubGameSummaryController(ClubGameSummaries summaries) : BaseA
     [HttpGet]
     public async Task<IActionResult> Queue(CancellationToken ct) => Ok(await summaries.QueueAsync(ct));
 
-    /// <summary>Auftrag übernehmen (<c>?lang=</c>, ohne: Deutsch); 409, wenn er nicht (mehr) offen ist.</summary>
+    /// <summary>Auftrag übernehmen (<c>?lang=</c>, ohne: Deutsch) → <c>{ movesHash }</c>, der Zug-Stand der Partie für die Ablieferung;
+    /// 409, wenn er nicht (mehr) offen ist.</summary>
     [HttpPost("{gameId:int}/start")]
     public async Task<IActionResult> Start(int gameId, [FromQuery] string? lang, CancellationToken ct) =>
-        SummaryLanguages.OfWatcher(lang) is { } l ? Result(await summaries.StartAsync(gameId, l, ct)) : BadLang();
+        SummaryLanguages.OfWatcher(lang) is not { } l ? BadLang()
+            : await summaries.StartAsync(gameId, l, ct) is var o && o != ClubGameSummaries.Outcome.Ok ? Result(o)
+            : Ok(new { movesHash = await summaries.MovesHashAsync(gameId, ct) });
 
     /// <summary>Fertiger Text in <c>?lang=</c> als Quelle einer Übersetzung → <c>{ lang, markdown }</c>; 404 keiner.</summary>
     [HttpGet("{gameId:int}/text")]
@@ -34,19 +37,21 @@ public class AdminClubGameSummaryController(ClubGameSummaries summaries) : BaseA
         SummaryLanguages.OfWatcher(lang) is not { } l ? BadLang()
             : await summaries.TextAsync(gameId, l, ct) is { } md ? Ok(new { lang = l, markdown = md }) : NotFound();
 
-    public sealed record CompleteRequest(string? Markdown, string? Model);
+    /// <summary><c>MovesHash</c> = Zug-Stand aus <c>start</c>; fehlt er (Handlauf), zählt nur der Stand des Auftrags.</summary>
+    public sealed record CompleteRequest(string? Markdown, string? Model, string? MovesHash = null);
 
-    /// <summary>Fertigen Text abliefern (Markdown, siehe docs/api/partie-zusammenfassung.md), <c>?lang=</c> wie <c>start</c>; 400 leer oder zu lang.</summary>
+    /// <summary>Fertigen Text abliefern (Markdown, siehe docs/api/partie-zusammenfassung.md), <c>?lang=</c> wie <c>start</c>; 400 leer oder zu lang,
+    /// 409, wenn die Züge der Partie seit dem <c>start</c> geändert wurden (der Auftrag steht wieder an).</summary>
     [HttpPut("{gameId:int}")]
     public async Task<IActionResult> Complete(int gameId, [FromQuery] string? lang, [FromBody] CompleteRequest body, CancellationToken ct) =>
-        SummaryLanguages.OfWatcher(lang) is { } l ? Result(await summaries.CompleteAsync(gameId, body?.Markdown, body?.Model, l, ct)) : BadLang();
+        SummaryLanguages.OfWatcher(lang) is { } l ? Result(await summaries.CompleteAsync(gameId, body?.Markdown, body?.Model, l, ct, body?.MovesHash)) : BadLang();
 
-    public sealed record FailRequest(string? Error);
+    public sealed record FailRequest(string? Error, string? MovesHash = null);
 
-    /// <summary>Fehlschlag melden (<c>?lang=</c> wie <c>start</c>); eine ältere fertige Fassung bleibt lesbar.</summary>
+    /// <summary>Fehlschlag melden (<c>?lang=</c> wie <c>start</c>); eine ältere fertige Fassung bleibt lesbar; 409 wie beim Abliefern.</summary>
     [HttpPut("{gameId:int}/fail")]
     public async Task<IActionResult> Fail(int gameId, [FromQuery] string? lang, [FromBody] FailRequest? body, CancellationToken ct) =>
-        SummaryLanguages.OfWatcher(lang) is { } l ? Result(await summaries.FailAsync(gameId, body?.Error, l, ct)) : BadLang();
+        SummaryLanguages.OfWatcher(lang) is { } l ? Result(await summaries.FailAsync(gameId, body?.Error, l, ct, body?.MovesHash)) : BadLang();
 
     /// <summary>Sprache aus <c>?lang=</c>: fehlt sie, Deutsch (Watcher vor 1.150.0); unbekannt → <c>null</c> (400, nie still Deutsch).</summary>
     internal static string? LangOf(string? lang) =>

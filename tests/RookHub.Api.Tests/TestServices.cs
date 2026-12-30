@@ -53,10 +53,13 @@ internal static class TestServices
     /// </summary>
     public static RepertoireService Repertoire(
         AppDbContext db, IMemoryCache? cache = null, RepertoirePositionLookupService? positionLookup = null,
-        RepertoireAnalyzeService? analyze = null, IConfiguration? configuration = null)
+        RepertoireAnalyzeService? analyze = null, IConfiguration? configuration = null, PgnConversionGate? conversionGate = null)
     {
         var notifications = Notifications(db);
-        return new RepertoireService(db, analyze ?? Analyze(db, cache), Friends(db, notifications), notifications, positionLookup, configuration);
+        return new RepertoireService(db, analyze ?? Analyze(db, cache), Friends(db, notifications), notifications, positionLookup, configuration)
+        {
+            ConversionGate = conversionGate ?? PgnConversionGate.Shared,
+        };
     }
 
     /// <summary>Konfiguration mit gesetztem <c>Chessable:Enabled</c> — entscheidet, ob ein veralteter
@@ -99,9 +102,11 @@ internal static class TestServices
     /// Discord-ID beobachten will (A1-011); sonst ein eigener.</param>
     public static ProfileService Profile(
         AppDbContext db, IBackgroundTaskQueue queue, ILogger<ProfileService>? logger = null,
-        IEmailSender? email = null, DiscordLinkService? discordLink = null)
+        IEmailSender? email = null, DiscordLinkService? discordLink = null,
+        IMemoryCache? cache = null, IConfiguration? config = null,
+        Services.Engines.AnalysisRooms.AnalysisRoomHub? rooms = null)
         => new(db, queue, logger ?? NullLogger<ProfileService>.Instance, new BookAdminService(db),
-            email ?? new RecordingEmailSender(), discordLink ?? DiscordTokenTestHelper.Service(db: db));
+            email ?? new RecordingEmailSender(), discordLink ?? DiscordTokenTestHelper.Service(db: db), cache, config, rooms);
 
     /// <summary>Admin-Dienst mit dem echten Löschkern (<see cref="ProfileService.EraseUserAsync"/>).</summary>
     public static AdminService Admin(AppDbContext db, IMemoryCache? authCache = null)

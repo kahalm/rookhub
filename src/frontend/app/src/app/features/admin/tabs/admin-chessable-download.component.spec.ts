@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, Injector, runInInjectionContext } from '@angular/core';
+import { fakeAsync, tick } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
-import { AdminChessableDownloadComponent } from './admin-chessable-download.component';
+import { AdminChessableDownloadComponent, DL_POLL_MAX_ERRORS } from './admin-chessable-download.component';
 
 /** Die Reiter markieren sich nach HTTP selbst (`inject(ChangeDetectorRef)`, Admin-Seite OnPush) — hier ein Stub. */
 const cdrInjector = Injector.create({ providers: [{ provide: ChangeDetectorRef, useValue: { markForCheck: () => {} } }] });
@@ -111,5 +112,48 @@ describe('AdminChessableDownloadComponent', () => {
     expect(c.dlSelectedUserId).toBeNull();
     expect(c.dlCourses).toEqual([]);
     expect(c.dlCoursesLoading).toBeFalse();
+  });
+
+  describe('Nachfrage nach dem Fortschritt', () => {
+    const running = { id: 5, bid: 'b1', status: 'running', target: 'book' };
+    function polling(getImport: jasmine.Spy) {
+      const c = make({ importForUserAdmin: () => of(running), getImport });
+      c.dlSelectedUserId = 1;
+      c.dlCourses = [{ bid: 'b1', name: 'Kurs' }] as any;
+      c.dlImport(c.dlCourses[0], 'book');
+      return c;
+    }
+
+    it('ein einzelner Fehler beendet sie nicht: der Abschluss kommt an', fakeAsync(() => {
+      let n = 0;
+      const c = polling(jasmine.createSpy('getImport').and.callFake(() =>
+        ++n === 1 ? throwError(() => ({ status: 502 })) : of({ ...running, status: 'completed' })));
+      tick(2500);
+      expect(c.dlImports['b1'].status).toBe('running');
+      tick(2500);
+      expect(c.dlImports['b1']).toBeUndefined();
+      expect(c.dlCourses[0].importedBook).toBeTrue();
+      tick(10_000);
+      expect(n).toBe(2);
+    }));
+
+    it('nach vielen Fehlern in Folge hört sie auf, sagt es und gibt den Kurs wieder frei', fakeAsync(() => {
+      const getImport = jasmine.createSpy('getImport').and.returnValue(throwError(() => ({ status: 502 })));
+      const c = polling(getImport);
+      const show = spyOn((c as any).snackbar, 'show');
+      tick(2500 * (DL_POLL_MAX_ERRORS + 5));
+      expect(getImport).toHaveBeenCalledTimes(DL_POLL_MAX_ERRORS);
+      expect(show).toHaveBeenCalledTimes(1);
+      expect(c.dlImports['b1']).toBeUndefined();
+    }));
+
+    it('fragt nicht erneut, solange eine Antwort aussteht', fakeAsync(() => {
+      const answer = new Subject<any>();
+      const getImport = jasmine.createSpy('getImport').and.returnValue(answer);
+      const c = polling(getImport);
+      tick(10_000);
+      expect(getImport).toHaveBeenCalledTimes(1);
+      c.ngOnDestroy();
+    }));
   });
 });

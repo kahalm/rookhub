@@ -16,6 +16,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
 import { HandoffService } from '../../core/handoff.service';
 import { Router } from '@angular/router';
+import { inFrame } from '../../testing/phone-frame';
 import { clickCenter, clickFreeSpot, expectTileNotClickable, expectWholeTileClickable } from '../../testing/tile-hit';
 
 const MENU = new Set<string>([
@@ -791,6 +792,8 @@ describe('DashboardComponent Woodpecker-Kachel', () => {
     TestBed.resetTestingModule();
     const ok = mount({ menu: [...MENU, 'woodpecker'], plans: () => of([wp(6, 'ready')]) });
     expect(ok.component.woodpeckerPlan?.id).toBe(6);
+    // d14: bereit → die Kachel nennt den Zyklus, den ihr Knopf startet
+    expect(ok.component.visibleTiles.find(t => t.id === 'woodpecker')!.subtitle().parts![0].params).toEqual({ n: 3, max: 7 });
     expect(JSON.parse(localStorage.getItem(CACHE_KEY)!).woodpeckerPlan.id).toBe(6);
   });
 
@@ -885,6 +888,18 @@ describe('DashboardComponent: ganze Kachel klickbar', () => {
     expect(went()).toEqual(['/puzzles', '/puzzles/daily/today', '/puzzles/endless']);
   });
 
+  it('Repertoires: die Fläche führt zur Übersicht, „Gesamtbaum“ ist ein eigener Knopf', () => {
+    localStorage.clear();
+    const { fixture, component, tile } = render();
+    const t = component.tiles.find(x => x.id === 'repertoires')!;
+    if (!component.isEnabled(t)) component.toggle(t);   // Standard aus
+    fixture.detectChanges();
+    const links = Array.from(tile('dashboard.repertoires.title').querySelectorAll<HTMLElement>('mat-card-actions a'));
+    expect(links.map(a => a.getAttribute('href'))).toEqual(['/repertoires', '/repertoires/tree']);
+    expect(links[0].classList).toContain('rh-tile-target');
+    expect(links[1].classList).not.toContain('rh-tile-target');
+  });
+
   it('Anpassen-Modus: keine Kachel ist klickbar (weder Fläche noch Knöpfe), Griff/Auf/Ab/Auge bedienbar', () => {
     const { fixture, component, tile, went } = render({ courses: [{ bookId: 58, displayName: 'TestNoel', puzzleCount: 6, solvedCount: 1, progressPercent: 17, isPinned: true }] });
     component.toggleEdit();
@@ -916,6 +931,14 @@ describe('DashboardComponent: ganze Kachel klickbar', () => {
     const card = tile('dashboard.pinnedCourses.title');
     const rows = Array.from(card.querySelectorAll<HTMLElement>('.pinned-course'));
     expect(rows.length).toBe(2);
+    // d14: „Der Reihe nach“ passt am Handy und in der schmalsten Rasterspalte (260 px) in den Knopf
+    for (const width of [390, 360, 320]) inFrame(card.closest<HTMLElement>('.dashboard')!, width, root => {
+      const b = root.querySelector<HTMLElement>('.pc-btn-primary')!, label = b.querySelector('.mdc-button__label')!;
+      label.textContent = 'Der Reihe nach';
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth + 1);
+      expect(label.getBoundingClientRect().height).withContext(`${width} px: eine Zeile`).toBeLessThan(30);
+      expect(label.getBoundingClientRect().right).toBeLessThanOrEqual(b.getBoundingClientRect().right - 7);
+    });
     for (const row of rows) expectWholeTileClickable(row, row.querySelector('a.pc-name')!);
     clickFreeSpot(rows[0], rows[0].querySelector('a.pc-name')!);
     clickCenter(rows[0].querySelector('.pc-prog')!);

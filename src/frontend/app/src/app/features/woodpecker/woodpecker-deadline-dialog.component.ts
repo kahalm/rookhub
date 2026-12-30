@@ -9,6 +9,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map, Observable, of } from 'rxjs';
 import { apiErrorText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
+import { WoodpeckerFinishService } from './woodpecker-finish.service';
 import { nextCycleDays, WOODPECKER_MAX_EXTENSION_DAYS, WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService } from './woodpecker.service';
 
 export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
@@ -56,7 +57,7 @@ export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
         </mat-hint>
       </mat-form-field>
       @if (plan.suggestedExtensionDays) {
-        <p class="hint">{{ 'woodpecker.deadline.suggestion' | translate: { days: plan.suggestedExtensionDays } }}</p>
+        <p class="hint">{{ (plan.suggestedExtensionDays === 1 ? 'woodpecker.deadline.suggestionOne' : 'woodpecker.deadline.suggestion') | translate: { days: plan.suggestedExtensionDays } }}</p>
       }
 
       <h3 class="wdl-head">{{ 'woodpecker.deadline.finishHead' | translate }}</h3>
@@ -64,9 +65,9 @@ export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
         @if (cycle.number >= plan.maxCycles) {
           {{ 'woodpecker.deadline.finishLast' | translate }}
         } @else if (cycle.number === 1) {
-          {{ 'woodpecker.deadline.finishSet' | translate: { n: plan.setSize, next: cycle.number + 1, days: nextDays } }}
+          {{ (nextDays === 1 ? 'woodpecker.deadline.finishSetOne' : 'woodpecker.deadline.finishSet') | translate: { n: plan.setSize, next: cycle.number + 1, days: nextDays } }}
         } @else {
-          {{ 'woodpecker.deadline.finishHint' | translate: { next: cycle.number + 1, days: nextDays } }}
+          {{ (nextDays === 1 ? 'woodpecker.deadline.finishHintOne' : 'woodpecker.deadline.finishHint') | translate: { next: cycle.number + 1, days: nextDays } }}
         }
       </p>
     </mat-dialog-content>
@@ -74,7 +75,7 @@ export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
       <button mat-button type="button" class="wdl-later" [disabled]="busy()" (click)="ref.close()">{{ 'woodpecker.deadline.later' | translate }}</button>
       <button mat-stroked-button type="button" class="wdl-finish" [disabled]="busy()" (click)="finish()">{{ 'woodpecker.deadline.finish' | translate }}</button>
       <button mat-flat-button color="primary" type="button" class="wdl-extend" [disabled]="busy() || !daysValid()" (click)="extend()">
-        {{ 'woodpecker.deadline.extend' | translate: { days: daysValid() ? days() : '–' } }}
+        {{ (daysValid() && days() === 1 ? 'woodpecker.deadline.extendOne' : 'woodpecker.deadline.extend') | translate: { days: daysValid() ? days() : '–' } }}
       </button>
     </mat-dialog-actions>
   `,
@@ -83,7 +84,7 @@ export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
     .wdl-name { margin: 0 0 8px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
     .wdl-intro { margin: 0 0 8px; }
     .wdl-head { margin: 12px 0 8px; font-size: 1rem; font-weight: 500; }
-    .wdl-days { width: 160px; max-width: 100%; }
+    .wdl-days { width: 100%; }
     .hint { margin: 4px 0 0; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
   `],
 })
@@ -91,6 +92,7 @@ export class WoodpeckerDeadlineDialogComponent {
   private readonly data = inject<WoodpeckerDeadlineDialogData>(MAT_DIALOG_DATA);
   readonly ref = inject<MatDialogRef<WoodpeckerDeadlineDialogComponent, WoodpeckerPlan | undefined>>(MatDialogRef);
   private readonly service = inject(WoodpeckerService);
+  private readonly finishing = inject(WoodpeckerFinishService);
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
 
@@ -116,7 +118,15 @@ export class WoodpeckerDeadlineDialogComponent {
     this.save(() => this.service.extendCycle(this.plan.id, Number(this.days())), 'woodpecker.deadline.extended');
   }
 
-  finish(): void { this.save(() => this.service.finishCycle(this.plan.id), 'woodpecker.deadline.finished'); }
+  async finish(): Promise<void> {
+    if (navigator.onLine !== false) {
+      this.busy.set(true);
+      const sent = await this.finishing.sendPending(`/api/woodpecker/${this.plan.id}/attempts`);
+      this.busy.set(false);
+      if (!sent) return;
+    }
+    this.save(() => this.service.finishCycle(this.plan.id), 'woodpecker.deadline.finished');
+  }
 
   private save(call: () => Observable<WoodpeckerPlan>, doneKey: string): void {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {

@@ -1,16 +1,16 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy, input } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ChangeDetectionStrategy, inject, input } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subscription, TimeoutError, timeout } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import {
   RepertoireService, RepertoirePositionMatch, RepertoireLineMatch,
-  RepertoirePositionTree, PositionTreeNode,
+  RepertoirePositionTree, PositionTreeNode, RepertoireScope,
   SimilarPositionMatch,
 } from '../../core/repertoire.service';
 import { ChapterGroup, LineKeyResolver, chapterGroups, treeAsMatch, treeNodeAsLine } from './repertoire-line-link';
@@ -19,7 +19,9 @@ import { SimilarPositionsPanelComponent } from './similar-positions-panel.compon
 import { SimilarPositionsSearch } from './similar-positions-search';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { whiteToMove } from '../../shared/chess/fen-side';
+import { SanPipe } from '../../shared/chess/san.pipe';
 
 type PanelMode = 'list' | 'tree' | 'similar';
 const MODE_KEY = 'rookhub_position_reps_mode';
@@ -67,6 +69,9 @@ export function isTimeoutError(err: unknown): boolean {
  * Schlange veralteter Scans aufzubauen. Ein abgelaufenes Zeitbudget (`truncated`) und eine Absage
  * wegen zu vieler Anfragen (429) bekommen je einen eigenen Hinweis.
  *
+ * Mit `scope` (Gesamtbaum, „Linien dieser Stellung“) zählen nur Linien dieser Farbe und Auswahl; dann gibt es nur die Liste,
+ * weil Baum und Ähnlich beides nicht kennen.
+ *
  * Der Ziel-`lineKey` kommt aus dem CLIENT-Parse des Repertoire-PGN (`repertoire-line-link.ts`).
  * Eingebunden in Analyse, PGN-Viewer (Recap-Dialog) und die geteilte-Partie-Seite; blendet sich für
  * nicht eingeloggte Besucher komplett aus (Repertoires sind pro-Nutzer).
@@ -75,8 +80,8 @@ export function isTimeoutError(err: unknown): boolean {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-position-repertoires',
   standalone: true,
-  imports: [IconLabelDirective, CommonModule, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressSpinnerModule, TranslatePipe,
-            PositionTreeComponent, SimilarPositionsPanelComponent],
+  imports: [IconLabelDirective, CommonModule, MatButtonModule, MatIconModule, MatTooltipModule, MatProgressSpinnerModule, TranslatePipe, SanPipe,
+            PositionTreeComponent, SimilarPositionsPanelComponent, LoadErrorComponent],
   template: `
     @if (auth.isLoggedIn) {
       <div class="pos-reps" [class.pr-as-row]="appearance === 'row'">
@@ -86,18 +91,19 @@ export function isTimeoutError(err: unknown): boolean {
           <!-- Als Zeile (Seitenspalte der Partieseite): gleich wie „Ähnliche Meisterpartien" darunter. -->
           <button type="button" class="pr-toggle pr-row" (click)="toggle()" [disabled]="!fen" [attr.aria-expanded]="open">
             <mat-icon>menu_book</mat-icon>
-            <span class="pr-row-label">{{ 'positionInReps.button' | translate }}</span>
+            <span class="pr-row-label">{{ labelKey() | translate }}</span>
             <mat-icon class="pr-chevron">{{ open ? 'expand_less' : 'expand_more' }}</mat-icon>
           </button>
         } @else {
           <button mat-stroked-button class="pr-toggle" (click)="toggle()" [disabled]="!fen">
             <mat-icon>menu_book</mat-icon>
-            {{ 'positionInReps.button' | translate }}
+            {{ labelKey() | translate }}
           </button>
         }
 
         @if (open) {
           <div class="pr-panel">
+            @if (!scope()) {
             <div class="pr-modes">
               <button class="pr-mode" type="button" [class.pr-mode-on]="mode === 'list'" (click)="setMode('list')"
                       [matTooltip]="'positionInReps.mode.list' | translate">
@@ -112,11 +118,13 @@ export function isTimeoutError(err: unknown): boolean {
                 <mat-icon>compare</mat-icon>
               </button>
             </div>
+            }
 
             @if (loading) {
               <div class="pr-muted"><mat-spinner diameter="16"></mat-spinner> {{ 'positionInReps.loading' | translate }}</div>
             } @else if (error) {
-              <div class="pr-muted pr-error">{{ (rateLimited ? 'positionInReps.rateLimited' : timedOut ? 'positionInReps.timeout' : 'positionInReps.error') | translate }}</div>
+              <app-load-error [error]="failure" (retry)="retry()"
+                [messageKey]="rateLimited ? 'positionInReps.rateLimited' : timedOut ? 'positionInReps.timeout' : 'positionInReps.error'" />
             } @else if (mode === 'similar') {
               <app-similar-positions-panel
                 [truncated]="truncated"
@@ -175,10 +183,10 @@ export function isTimeoutError(err: unknown): boolean {
               }
             } @else {
               @if (pendingRepertoires > 0) {
-                <div class="pr-muted pr-note pr-pending">{{ 'positionInReps.pending' | translate:{ count: pendingRepertoires } }}</div>
+                <div class="pr-muted pr-note pr-pending">{{ (pendingRepertoires === 1 ? 'positionInReps.pendingOne' : 'positionInReps.pending') | translate:{ count: pendingRepertoires } }}</div>
               }
               @if (repertoires.length === 0) {
-              <div class="pr-muted">{{ 'positionInReps.none' | translate }}</div>
+              @if (pendingRepertoires === 0) { <div class="pr-muted">{{ (scope() ? 'repertoire.mergedTree.unknown' : 'positionInReps.none') | translate }}</div> }
               } @else {
               @if (inAll) {
                 <div class="pr-count pr-all">{{ 'positionInReps.inAll' | translate:{ count: repertoires.length } }} · {{ (totalLines === 1 ? 'positionInReps.linesCountOne' : 'positionInReps.linesCount') | translate:{ count: totalLines } }}</div>
@@ -204,7 +212,7 @@ export function isTimeoutError(err: unknown): boolean {
                         @if (ch.name) { <div class="pr-chapter-name">{{ ch.name }}</div> }
                         @for (line of ch.lines; track line.gameIndex) {
                           <div class="pr-line">
-                            <span class="pr-line-name">{{ line.lineName || ('positionInReps.unnamedLine' | translate) }}</span>
+                            <span class="pr-line-name">{{ (line.lineName | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
                             <span class="pr-line-actions">
                               <button mat-icon-button (click)="train(rep, line)" [disabled]="busyLine === line.gameIndex + ':' + rep.repertoireId"
                                       [appIconLabel]="'positionInReps.train' | translate">
@@ -249,11 +257,17 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   @Output() playMoves = new EventEmitter<string[]>();
   /** Im Reiter „In welchen Repertoires?" des Analysebretts (1.139.0): ohne eigenen Knopf, gleich offen. */
   readonly embedded = input(false);
+  /** Nur Linien dieser Farbe und Auswahl (Gesamtbaum); `null` = alle lesbaren Repertoires. */
+  readonly scope = input<RepertoireScope | null>(null);
+  /** Beschriftung des Knopfs. */
+  readonly labelKey = input('positionInReps.button');
 
   readonly autoOpenMax = AUTO_OPEN_MAX;
   open = false;
   loading = false;
   error = false;
+  /** Der Fehler selbst, für die Ursache in der Fehlerkarte. */
+  failure: unknown = null;
   /** Der Fehler war eine Absage wegen zu vieler Anfragen (429) — eigener Hinweis statt „fehlgeschlagen". */
   rateLimited = false;
   /** Der Fehler war eine Zeitüberschreitung (Client-Timeout, 504, 408) — eigener Hinweis statt „fehlgeschlagen". */
@@ -279,6 +293,9 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   private loadedFen = '';
   private loadedMode: PanelMode | null = null;
   private reqId = 0;
+  /** Unter einer OnPush-Seite (Gesamtbaum) zeichnet eine Antwort das Panel sonst nicht neu. */
+  private readonly cdr = inject(ChangeDetectorRef, { optional: true });
+  private readonly translate = inject(TranslateService, { optional: true });
   /** Die laufende Anfrage — eine neue Stellung bestellt sie ab (siehe Klassen-Doku). */
   private pending: Subscription | null = null;
   /** lineKey einer gemeldeten Linie aus dem (gecachten) Repertoire-PGN. */
@@ -286,6 +303,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   /** Sicht „Ähnlich": Filter, Zug, Treffer (überlebt Zuklappen und Sichtwechsel wie bisher die Felder hier). */
   readonly sim = new SimilarPositionsSearch({
     api: () => this.repertoireService, fen: () => this.fen, reload: () => this.reloadSimilar(),
+    lang: () => this.translate?.currentLang() ?? null,
   });
 
   constructor(public auth: AuthService, private repertoireService: RepertoireService, private router: Router) {
@@ -304,6 +322,11 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   get blackToMove(): boolean { return !whiteToMove(this.fen); }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (this.scope()) this.mode = 'list';   // die gemerkte Sicht der übrigen Seiten bleibt unberührt
+    if (changes['scope']) {
+      this.loadedMode = null;   // auch zugeklappt: beim nächsten Aufklappen neu fragen
+      if (this.open && this.fen) { this.load(true); return; }
+    }
     if (this.embedded() && !this.open && this.fen) { this.open = true; this.load(); return; }
     if (!changes['fen']) return;
     // Der eingegebene Zug hängt an der ANKER-Stellung: „Nd5" ist nach dem Durchklicken ein
@@ -328,6 +351,8 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     if (this.open) this.load();
   }
 
+  retry(): void { this.load(); }
+
   setMode(mode: PanelMode): void {
     if (this.mode === mode) return;
     this.mode = mode;
@@ -347,10 +372,11 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     this.loadedMode = this.mode;
     this.loading = !quiet;
     this.error = false;
+    this.failure = null;
     this.rateLimited = false;
     this.timedOut = false;
     this.truncated = false;
-    this.pendingRepertoires = 0;
+    if (!quiet) this.pendingRepertoires = 0;
     // Die vorige Frage ist überholt: abbestellen statt nur ihre Antwort zu verwerfen — sonst rechnet der
     // Server sie zu Ende und belegt dabei einen der zwei Scan-Plätze des Kontos.
     this.pending?.unsubscribe();
@@ -359,10 +385,12 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     const fail = (err?: unknown) => {
       if (myReq !== this.reqId) return;
       this.error = true;
+      this.failure = err;
       this.rateLimited = (err as { status?: number } | null)?.status === 429;
       this.timedOut = isTimeoutError(err);
       this.loading = false;
       this.loadedMode = null;
+      this.cdr?.markForCheck();
     };
 
     if (this.mode === 'similar') {
@@ -373,6 +401,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
           this.sim.applyResult(res);        // null = nichts ausgewählt → nichts gefragt
           if (res) this.truncated = res.truncated === true;
           this.loading = false;
+          this.cdr?.markForCheck();
         },
         error: fail,
       });
@@ -388,34 +417,52 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
           this.totalOccurrences = this.trees.reduce((s, r) => s + r.occurrences, 0);
           this.openReps = autoOpen(this.trees.map(r => r.repertoireId));
           this.loading = false;
+          this.cdr?.markForCheck();
         },
         error: fail,
       });
       return;
     }
 
-    this.pending = this.repertoireService.lookupPosition(this.fen).pipe(timeout(LIST_TIMEOUT_MS)).subscribe({
+    this.pending = this.repertoireService.lookupPosition(this.fen, this.scope() ?? undefined).pipe(timeout(LIST_TIMEOUT_MS)).subscribe({
       next: (res) => {
         if (myReq !== this.reqId) return; // veraltete Antwort verwerfen
-        this.repertoires = res.repertoires ?? [];
+        const reps = res.repertoires ?? [];
+        if (quiet) this.keepLoadedLines(reps);
+        this.repertoires = reps;
         this.totalLines = res.totalLines ?? this.repertoires.reduce((s, r) => s + lineCountOf(r), 0);
         this.readableRepertoires = res.readableRepertoires ?? 0;
         this.groups = new Map(this.repertoires.map(r => [r.repertoireId, chapterGroups(r)]));
         this.loadingMore.clear();
-        this.openReps = autoOpen(this.repertoires.map(r => r.repertoireId));
+        this.openReps = quiet ? new Set(reps.map(r => r.repertoireId).filter(id => this.openReps.has(id)))
+          : autoOpen(reps.map(r => r.repertoireId));
         this.pendingRepertoires = res.pendingRepertoires ?? 0;
         this.loading = false;
-        // Ein Teil der Repertoires steht noch im Index-Aufbau: dieselbe Stellung nach ein paar Sekunden noch einmal fragen.
-        if (this.pendingRepertoires > 0 && this.pendingPolls < PENDING_POLL_MAX) {
-          this.pendingPolls++;
-          this.pollTimer = setTimeout(() => {
-            this.pollTimer = null;
-            if (this.open && this.mode === 'list' && myReq === this.reqId) this.load(true, true);
-          }, PENDING_POLL_MS);
-        }
+        this.cdr?.markForCheck();
+        this.askAgain(myReq);
       },
-      error: fail,
+      // Eine stille Nachfrage, die scheitert, nimmt die gültigen Treffer nicht weg.
+      error: quiet ? () => { if (myReq === this.reqId) this.askAgain(myReq); } : fail,
     });
+  }
+
+  /** Ein Teil der Repertoires steht noch im Index-Aufbau: dieselbe Stellung nach ein paar Sekunden noch einmal fragen. */
+  private askAgain(myReq: number): void {
+    if (this.pendingRepertoires <= 0 || this.pendingPolls >= PENDING_POLL_MAX) return;
+    this.pendingPolls++;
+    this.pollTimer = setTimeout(() => {
+      this.pollTimer = null;
+      if (this.open && this.mode === 'list' && myReq === this.reqId) this.load(true, true);
+    }, PENDING_POLL_MS);
+  }
+
+  /** Mit „mehr“ nachgeladene Linien in die Antwort einer stillen Nachfrage übernehmen. */
+  private keepLoadedLines(reps: RepertoirePositionMatch[]): void {
+    for (const rep of reps) {
+      const seen = new Set(rep.lines.map(l => l.gameIndex));
+      const more = this.repertoires.find(r => r.repertoireId === rep.repertoireId)?.lines.filter(l => !seen.has(l.gameIndex)) ?? [];
+      if (more.length) rep.lines = rep.lines.concat(more).slice(0, lineCountOf(rep));
+    }
   }
 
   // ===== Ähnliche Stellungen =====
@@ -449,7 +496,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   /** Steht die Stellung in JEDEM lesbaren Repertoire (Grundstellung, sehr frühe Stellungen)? Dann sagt der Kopf
    * „in allen N Repertoires" statt einer Liste, die man ohnehin nicht liest. */
   get inAll(): boolean {
-    return this.repertoires.length > 1 && this.pendingRepertoires === 0 && this.repertoires.length >= this.readableRepertoires;
+    return !this.scope() && this.repertoires.length > 1 && this.pendingRepertoires === 0 && this.repertoires.length >= this.readableRepertoires;
   }
 
   isLoadingMore(id: number): boolean { return this.loadingMore.has(id); }
@@ -459,11 +506,12 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     if (this.loadingMore.has(rep.repertoireId) || rep.lines.length >= lineCountOf(rep)) return;
     const fen = this.loadedFen;
     this.loadingMore.add(rep.repertoireId);
-    this.repertoireService.lookupPosition(fen, { repertoireId: rep.repertoireId, skip: rep.lines.length, take: MORE_LINES_PAGE })
+    this.repertoireService.lookupPosition(fen, { repertoireId: rep.repertoireId, skip: rep.lines.length, take: MORE_LINES_PAGE, ...this.scope() })
       .pipe(timeout(LIST_TIMEOUT_MS)).subscribe({
         next: (res) => {
+          if (!this.repertoires.includes(rep)) return;   // Liste inzwischen neu geladen (andere Stellung, Farbe, Auswahl)
           this.loadingMore.delete(rep.repertoireId);
-          if (fen !== this.loadedFen) return;   // inzwischen eine andere Stellung
+          this.cdr?.markForCheck();
           const page = res.repertoires?.find(r => r.repertoireId === rep.repertoireId);
           if (!page) return;
           const seen = new Set(rep.lines.map(l => l.gameIndex));
@@ -471,7 +519,10 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
           if (page.lineCount != null) rep.lineCount = page.lineCount;
           this.groups.set(rep.repertoireId, chapterGroups(rep));
         },
-        error: () => { this.loadingMore.delete(rep.repertoireId); },
+        error: () => {
+          if (this.repertoires.includes(rep)) this.loadingMore.delete(rep.repertoireId);
+          this.cdr?.markForCheck();
+        },
       });
   }
 
@@ -496,6 +547,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     this.lineKeys.resolve(rep.repertoireId, line).subscribe({
       next: (lineKey) => {
         this.busyLine = null;
+        this.cdr?.markForCheck();
         this.navigated.emit();
         if (target === 'train') {
           this.router.navigate(['/repertoires', rep.repertoireId, 'train'],
@@ -505,7 +557,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
             { queryParams: { line: lineKey, ply: line.ply >= 0 ? line.ply : null } });
         }
       },
-      error: () => { this.busyLine = null; },
+      error: () => { this.busyLine = null; this.cdr?.markForCheck(); },
     });
   }
 }

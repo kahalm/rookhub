@@ -54,7 +54,7 @@ public static class ReconstructionChain
         var moves = new List<string>();
         if (string.IsNullOrWhiteSpace(text)) return moves;
 
-        var cleaned = System.Text.RegularExpressions.Regex.Replace(text, @"\{[^}]*\}", " ");
+        var cleaned = PgnTokens.ReplaceComments(text);
         cleaned = PgnTokens.RemoveVariations(cleaned);                                        // auch verschachtelt
         foreach (var raw in cleaned.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
         {

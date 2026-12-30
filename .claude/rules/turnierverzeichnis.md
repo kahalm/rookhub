@@ -33,7 +33,16 @@ paths:
   2026-09-10) fallen Berlin, Hamburg, Muenchen, Koeln, Bremen, Dresden und Wien **ab 8 km Lueckenschwelle** in je
   EINEN Haufen und bleiben das bis 15 km, Muenster dagegen in drei. Die beiden Regeln muessen dabei in dieser
   Reihenfolge komponieren: erst die Regionszeile heraus, dann haeufen — bei „Витебск" reisst die 78 km entfernte
-  Oblast-Mitte sonst jeden Haufen auf. Steht als TODO, absichtlich noch nicht gebaut.
+  Oblast-Mitte sonst jeden Haufen auf. Gebaut am 2026-12-24 (Stufe 1, `GeocodingService.IsOneCluster`, `TownGapKm` = 8):
+  EIN Haufen = eine Stadt = Pin, vor der Turnierdichte. MEHRERE Haufen bleiben mehrdeutig, auch mit einem dominanten
+  („Lima", „Muenster") — welcher Anteil dafuer reicht, ist nicht gemessen. Altbestand: `geocode-missing` ohne `force`.
+- **Ein Ortsname darf bis zu sechs Woerter haben** (seit 1.223.3, `GeocodingService.MaxPlaceNameWords`) – mit drei war
+  „São Martinho do Porto" unauffindbar und der kuerzere Treffer „São Martinho" gewann (1 036 km daneben). Gemessen auf
+  Dev: 187 Ortstexte nennen einen Namen ab vier Woertern. **Den Altbestand NICHT mit `geocode-missing?force=true`
+  nachziehen:** der Lauf auf Dev (2026-12-27) nahm 2 121 Pins weg, darunter richtige (Białystok, Helsinki, São Paulo),
+  weil diese Staedte nach den heutigen Regeln mehrdeutig sind; er wurde aus einer Aufnahme zurueckgespielt. Erst
+  TODO M1 (dominanter Haufen), dann `force`. Bekannter Rest: eine Abkuerzung VOR dem Namen („P. Alegre" fuer Porto Alegre) wird als „Alegre"
+  gelesen (3 Eintraege).
 - **Ein Ortsname steht im Lexikon in ZWEI Schreibweisen** (seit 0.456.0) – `GeoPlace.NameNormalized` faltet
   Umlaute auf den Grundvokal (`München` -> `munchen`), `GeoPlace.NameTranscribed` haelt die ASCII-UMSCHRIFT
   (`muenchen`) und schreibt nichtlateinische Schriften um (`Київ` -> `kyiv`, `Αθήνα` -> `athina`). Gesucht wird in
@@ -62,7 +71,8 @@ paths:
   Herkunftsvermerk ist, **nur bis zum HORIZONT des Laufs** (dem spaetesten wiedergesehenen Termin — eine Quelle mit
   kurzem Vorschau-Fenster raeumt sonst alles dahinter ab), und **gar nicht**, wenn ein Lauf weniger als
   `MinSeenPercent` = 90 % seiner eigenen Kandidaten wiederbringt (dieselbe Lehre wie die MaxRows-Bremse: eine
-  systematische Luecke wiederholt sich jede Nacht, die Karenz faengt sie NICHT ab). Die 90 % sind seit 0.455.0 am
+  systematische Luecke wiederholt sich jede Nacht, die Karenz faengt sie NICHT ab). Zwischen 50 und 90 % wird nur
+  GEZAEHLT und erst nach 14 Fehlnaechten in Folge zurueckgezogen (1.200.4). Die 90 % sind seit 0.455.0 am
   Anteil der wiedergesehenen KANDIDATEN gemessen; die erste Fassung verglich die Zahl gelieferter ZEILEN mit der Zahl
   der Kandidaten und liess alles ab der Haelfte gelten — bei Polen (620 Kandidaten, ein gewoehnlicher Tag kostet fuenf)
   waeren das 310 zugelassene Falschabsagen. Der chess-results-ANKUENDIGUNGSkalender zieht bewusst nichts zurueck — nur
@@ -84,7 +94,7 @@ paths:
   `unreadable` = beim Abruf unlesbare Kennungen, `BeforeMatchAsync` = Zeile VOR der Zuordnung anreichern und am
   Zeilenobjekt ablegen (ICU-Detailseite, `IcuSweepRow`), `ChessResultsId` = exakter Treffer ueber die Nummer der
   Quelle vor dem Namensvergleich (ein Treffer auf den EIGENEN Eintrag zaehlt nicht, er nimmt `ApplyAsync` — ausser die Turniersuche hat ihn ueber die Nummer uebernommen, Vermerk `ChessResults`: dann nur Luecken ueber `FillMatch`, seit 0.836.x), `OnCreated` = Felder nur fuer einen neuen Eintrag, `AfterLookupAsync` = nach
-  beiden Suchen). Detailseiten mit Budget/Fassung gehoeren in `ApplyAsync`, nicht in einen neuen Haken. „Geliefert vor lesbar", Zwischenstand, Speichern im `finally` und
+  beiden Suchen). Detailseiten mit Budget/Fassung gehoeren in `ApplyAsync`, nicht in einen neuen Haken. Angaben der Detailseite nie mit Listenwerten ueberschreiben, solange die Liste dasselbe sagt (`DirectoryListState`); eine Seite, die nicht zu holen war, erst nach `Due` wieder holen und per `Missed` vermerken, sonst verbraucht sie jede Nacht das Budget der uebrigen. „Geliefert vor lesbar", Zwischenstand, Speichern im `finally` und
   `RetireVanishedAsync` gelten damit fuer alle umgestellten Quellen an EINER Stelle — ebenso der
   Schutz eines VON HAND gesetzten Standorts (`GeoSource.Manual`, Entscheidung 2026-10-25): der Runner nimmt jede
   Pin-Aenderung aus `ApplyAsync` an einem solchen Eintrag zurueck (`ManualPin`), `LocateAsync` fragt gar nicht erst;

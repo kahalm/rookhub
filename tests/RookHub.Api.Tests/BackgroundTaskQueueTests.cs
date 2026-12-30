@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using RookHub.Api.Services;
+using RookHub.Api.Services.Engines;
 
 namespace RookHub.Api.Tests;
 
@@ -117,6 +118,15 @@ public class BackgroundTaskQueueTests
         var budget = ShutdownDrain.Budget(null);
         Assert.Equal(TimeSpan.FromSeconds(3), budget);
         Assert.True(budget * 2 < TimeSpan.FromSeconds(10));   // Webhook- + Background-Worker nacheinander
+    }
+
+    /// <summary>Nach den beiden Warteschlangen wartet der AnalysisJobWorker auf abgebrochene Läufe (K21), ebenfalls
+    /// nacheinander. Zusammen müssen mindestens 2 s bis zu Dockers SIGKILL bleiben.</summary>
+    [Fact]
+    public void ShutdownWaits_TwoDrainsPlusAnalysisJobs_LeaveTwoSecondsOfDockersTen()
+    {
+        var total = ShutdownDrain.Budget(null) * 2 + AnalysisJobWorker.DefaultShutdownWait;
+        Assert.True(total <= TimeSpan.FromSeconds(8), $"Beenden wartet zusammen {total}");
     }
 
     [Theory]

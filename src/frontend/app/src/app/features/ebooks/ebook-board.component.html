@@ -154,6 +154,20 @@
                       (selectNode)="calcSelect($event)" (newLine)="calcNewLine()" (deleteLine)="calcDelete($event)"
                       (analyzeLine)="calcAnalyze($event)" />
     }
+    @if (calc.unsynced()) {
+      <div class="eb-note-row eb-calc-unsynced" role="status">
+        <p class="eb-note eb-note--warn">{{ 'ebooks.board.calcNotSynced' | translate }}</p>
+        <button mat-button type="button" (click)="calc.retry()">{{ 'common.retry' | translate }}</button>
+      </div>
+    }
+    @if (calc.earlier(); as earlier) {
+      @if (earlier.length) {
+        <p class="eb-note" role="status">{{ 'ebooks.board.calcEarlier' | translate }}</p>
+        @for (tree of earlier; track $index) {
+          <app-calc-lines class="eb-calc-earlier" readOnly [tree]="tree" [cursorId]="-1" [startFen]="tree.startFen" (analyzeLine)="calcAnalyze($event, tree)" />
+        }
+      }
+    }
   }
   @case ('solve') {
     @if (engineLineBusy()) {
@@ -254,13 +268,13 @@
             <div class="eb-gm-row" role="listitem">
               <span class="eb-gm-no">{{ r.no }}.</span>
               @if (r.white; as w) {
-                <button type="button" class="eb-gm" [class.eb-gm--on]="w.ply === gamePly()" [class.eb-gm--diagram]="w.ply === gameLine()?.game?.ply"
+                <button type="button" class="eb-gm" appSpokenMoves [class.eb-gm--on]="w.ply === gamePly()" [class.eb-gm--diagram]="w.ply === gameLine()?.game?.ply"
                         [attr.aria-current]="w.ply === gamePly() ? 'step' : null" (click)="gameGo(w.ply)">{{ w.san | san }}</button>
               } @else {
                 <span class="eb-gm eb-gm--empty" aria-hidden="true">…</span>
               }
               @if (r.black; as b) {
-                <button type="button" class="eb-gm" [class.eb-gm--on]="b.ply === gamePly()" [class.eb-gm--diagram]="b.ply === gameLine()?.game?.ply"
+                <button type="button" class="eb-gm" appSpokenMoves [class.eb-gm--on]="b.ply === gamePly()" [class.eb-gm--diagram]="b.ply === gameLine()?.game?.ply"
                         [attr.aria-current]="b.ply === gamePly() ? 'step' : null" (click)="gameGo(b.ply)">{{ b.san | san }}</button>
               }
             </div>

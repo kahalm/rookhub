@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Chess;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
@@ -13,6 +14,8 @@ namespace RookHub.Api.Tests.Repertoires;
 /// </summary>
 public class RepertoirePositionIndexTests : IDisposable
 {
+    private readonly DbContextOptions<AppDbContext> _options = new DbContextOptionsBuilder<AppDbContext>()
+        .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
     private readonly AppDbContext _db;
     private readonly IMemoryCache _cache = new MemoryCache(new MemoryCacheOptions());
     private readonly RepertoirePositionIndexer _indexer;
@@ -20,8 +23,7 @@ public class RepertoirePositionIndexTests : IDisposable
 
     public RepertoirePositionIndexTests()
     {
-        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        _db = new AppDbContext(_options);
         _indexer = new RepertoirePositionIndexer(_db);
         _svc = new RepertoirePositionLookupService(new RepertoireLineSource(_db, _cache), _db, _indexer);
     }
@@ -79,6 +81,116 @@ public class RepertoirePositionIndexTests : IDisposable
         Assert.Equal(-1, rows[1].Ply);    // in der Alapin-Linie nur in der Variante 2.Nf3
         // Grundstellung ohne [FEN]-Kopf wird nicht indiziert (sonst passte jedes Repertoire).
         Assert.DoesNotContain(built.Positions, p => p.KeyHash == RepertoirePositionIndexer.HashFen(new ChessBoard().ToFen()));
+    }
+
+    private static string Line(string chapter, string moves, string? color = null, string name = "L") =>
+        $"[Event \"R\"]\n[White \"{name}\"]\n[Black \"{chapter}\"]\n" + (color == null ? "" : $"[ChessableColor \"{color}\"]\n") + $"\n{moves} *\n\n";
+
+    private static int[] GamesWithPositions(RepertoirePositionIndexer.BuiltIndex built) =>
+        [.. built.Positions.Select(p => p.GameIndex).Distinct().Order()];
+
+    [Fact]
+    public void Build_CappedLine_DoesNotEndTheIndexForLaterLines()
+    {
+        var built = RepertoirePositionIndexer.Build(7, [Line("K", "1. e4 e5 2. Nf3 Nc6") + Line("K", "1. d4 d5")], maxPerLine: 3);
+
+        Assert.True(built.Truncated);
+        Assert.Equal(new[] { 0, 0, 0, 1, 1 }, built.Positions.Select(p => p.GameIndex));
+    }
+
+    /// <summary>Der Deckel des Repertoires trifft zuerst die hochgeladenen Linien, auch wenn die eigene Datei dahinter steht.</summary>
+    [Fact]
+    public void Build_RepertoireCap_NeverCostsTheOwnFile_AndKeepsTheGameIndex()
+    {
+        string[] pgns = [Line("K", "1. e4 e5 2. Nf3 Nc6"), Line("K", "1. d4 d5"), Line("K", "1. c4 e5")];
+
+        var built = RepertoirePositionIndexer.Build(7, pgns, ownFile: 1, maxTotal: 3);
+
+        Assert.True(built.Truncated);
+        Assert.Equal(3, built.Positions.Count);
+        Assert.Equal(new[] { 0, 1, 2 }, built.Lines.Select(l => l.GameIndex));
+        Assert.True(built.Lines[1].IsOwn);
+        Assert.Equal(new[] { 0, 1 }, GamesWithPositions(built));
+        Assert.Equal(2, built.Positions.Count(p => p.GameIndex == 1));
+    }
+
+    [Fact]
+    public void Build_ColorsEachLineByItsChapter()
+    {
+        var built = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("Mit Kopf", "1. e4 e5 2. Nf3", "black")      // der Kopf schlägt den letzten Zug
+            + Line("Ohne Kopf", "1. e4 e5 2. Nf3") + Line("Ohne Kopf", "1. d4 d5 2. c4") + Line("Ohne Kopf", "1. c4 c5"),
+        });
+
+        Assert.Equal(new[] { "b", "w", "w", "w" }, built.Lines.Select(l => l.Color));
+    }
+
+    [Fact]
+    public void Build_ChapterAcrossTwoFiles_IsCountedAsOne()
+    {
+        // Für sich allein wäre die erste Datei Weiß; zusammen überwiegt Schwarz.
+        var built = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("K", "1. e4 e5 2. Nf3"),
+            Line("K", "1. e4 c5") + Line("K", "1. e4 e6"),
+        });
+
+        Assert.Equal(new[] { "b", "b", "b" }, built.Lines.Select(l => l.Color));
+    }
+
+    [Fact]
+    public void Build_InfoLines_DoNotDecideTheColor()
+    {
+        var built = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("K", "1. e4 e5 2. Nf3") + Line("K", "1. e4 c5", name: "Info | Plan") + Line("K", "1. e4 {[%info]} e6"),
+        });
+
+        Assert.Equal(new[] { "w", "w", "w" }, built.Lines.Select(l => l.Color));
+    }
+
+    [Fact]
+    public void Build_InfoOnlyChapter_TakesTheColorOfASingleColoredRepertoire()
+    {
+        // Die Einleitung steht vor den übrigen Kapiteln und in einer anderen Datei; für sich allein wäre sie Weiß.
+        var built = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("Einleitung", "1. e4 c5 2. Nf3", name: "Info | Vorwort"),
+            Line("A", "1. e4 c5") + Line("B", "1. d4 d5"),
+        });
+
+        // Groß = geerbt.
+        Assert.Equal(new[] { "B", "b", "b" }, built.Lines.Select(l => l.Color));
+    }
+
+    /// <summary>Ein Abschnitt ohne Züge legt keine Farbe fest, auch nicht mit Kopf; <c>RepertoireAnalyzeService</c> und die
+    /// Trainingslinien lassen ihn ebenso weg.</summary>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("white")]
+    public void Build_SectionWithoutMoves_DoesNotDecideTheColor(string? header)
+    {
+        var built = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("Einleitung", "", header) + Line("Einleitung", "1. d4 d5", name: "Info | Vorwort")
+            + Line("W", "1. e4 e5 2. Nf3") + Line("S", "1. e4 c5"),
+        });
+
+        Assert.Equal(new[] { null, null, "w", "b" }, built.Lines.Select(l => l.Color));
+    }
+
+    [Fact]
+    public void Build_InfoOnlyChapter_InAMixedOrTextOnlyRepertoire_HasNoColor()
+    {
+        var mixed = RepertoirePositionIndexer.Build(1, new[]
+        {
+            Line("W", "1. e4 e5 2. Nf3") + Line("S", "1. e4 c5") + Line("Einleitung", "1. d4 d5", name: "Info | Vorwort"),
+        });
+        var textOnly = RepertoirePositionIndexer.Build(1, new[] { Line("Einleitung", "1. d4 d5", name: "Info | Vorwort") });
+
+        Assert.Equal(new[] { "w", "b", null }, mixed.Lines.Select(l => l.Color));
+        Assert.Null(Assert.Single(textOnly.Lines).Color);
     }
 
     [Fact]
@@ -201,11 +313,132 @@ public class RepertoirePositionIndexTests : IDisposable
         var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
         await _indexer.IndexAsync(rep.Id, CancellationToken.None);
         var state = await _db.RepertoireIndexStates.SingleAsync();
-        state.Version = RepertoirePositionIndexer.CurrentVersion - 1;
+        state.Version = 3;
         await _db.SaveChangesAsync();
 
         var (stale, _) = await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
 
         Assert.Equal(new[] { rep.Id }, stale);
+    }
+
+    /// <summary>Von Fassung 4 auf 5 änderten sich nur gekürzte Stände; die übrigen bleiben gültig, statt den ganzen Bestand neu zu bauen.</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public async Task Fresh_Version4_OnlyWhenNothingWasCut(bool truncated, bool fresh)
+    {
+        var user = await AddUserAsync("g");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        var state = await _db.RepertoireIndexStates.SingleAsync();
+        state.Version = 4;
+        state.Truncated = truncated;
+        Assert.Equal(fresh, RepertoirePositionIndexer.IsFresh(state, rep.UpdatedAt));
+    }
+
+    /// <summary>Ein gekürzter Index ist fertig: der Dienst nimmt dasselbe Repertoire nicht in jedem Takt neu.</summary>
+    [Fact]
+    public async Task Worker_ShortenedRepertoire_IsCompleteAndNotPendingAgain()
+    {
+        var user = await AddUserAsync("h");
+        var rep = await AddRepertoireAsync(user, "Lang", "[Event \"a\"]\n\n" + TestLines.Shuffle(5000));
+
+        var result = await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+
+        Assert.Equal((RepertoirePositionIndexer.IndexOutcome.Indexed, true), (result.Outcome, result.Truncated));
+        var state = await _db.RepertoireIndexStates.AsNoTracking().SingleAsync();
+        Assert.Equal((true, true), (state.Complete, state.Truncated));
+        Assert.Empty((await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None)).Stale);
+    }
+
+    [Fact]
+    public async Task IndexAsync_OverTheBuildLimit_IsPostponed_AndWritesNothing()
+    {
+        var user = await AddUserAsync("i");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+
+        var result = await _indexer.IndexAsync(rep.Id, CancellationToken.None, buildLimit: TimeSpan.Zero);
+
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Postponed, result.Outcome);
+        Assert.Empty(_db.RepertoireIndexStates);
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, (await _indexer.IndexAsync(rep.Id, CancellationToken.None)).Outcome);
+    }
+
+    [Fact]
+    public async Task Readiness_OverTheBuildLimit_LeavesItToTheWorker()
+    {
+        var user = await AddUserAsync("j");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+        var readiness = new RepertoireIndexReadiness(_db, _indexer) { InlineBuildLimit = TimeSpan.Zero };
+
+        Assert.Empty(await readiness.FreshAsync([new(rep.Id, rep.UpdatedAt, 100)], CancellationToken.None));
+        Assert.Contains(rep.Id, _indexer.Queue.Snapshot());
+    }
+
+    /// <summary>Ein Repertoire, das sich nicht indizieren lässt, hält die übrigen nicht auf und kommt erst nach einer Pause wieder dran.</summary>
+    [Fact]
+    public async Task Worker_OneFailingRepertoire_DoesNotBlockTheOthers()
+    {
+        var poisoned = 0;
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => e is RepertoireIndexLine l && l.RepertoireId == poisoned)).Options);
+        foreach (var name in new[] { "Kaputt", "Gut" })
+        {
+            var rep = new Repertoire { UserId = 1, Name = name, Kind = RepertoireKind.Opening };
+            rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = SicilianPgn, FileSize = SicilianPgn.Length });
+            db.Repertoires.Add(rep);
+        }
+        await db.SaveChangesAsync();
+        poisoned = (await db.Repertoires.SingleAsync(r => r.Name == "Kaputt")).Id;
+        var good = (await db.Repertoires.SingleAsync(r => r.Name == "Gut")).Id;
+        var indexer = new RepertoirePositionIndexer(db);
+        var logger = new TestLogger<RepertoirePositionIndexWorker>();
+        indexer.Queue.Prefer([poisoned]);   // steht auch noch vorn an
+
+        Assert.Equal(1, await RepertoirePositionIndexWorker.RunOnceAsync(indexer, indexer.Queue, logger, TimeSpan.FromSeconds(30), CancellationToken.None));
+        Assert.Equal([good], await db.RepertoireIndexStates.Where(s => s.Complete).Select(s => s.RepertoireId).ToListAsync());
+
+        var warnings = logger.Levels.Count(l => l >= LogLevel.Warning);
+        Assert.Equal(1, warnings);
+        Assert.Equal(0, await RepertoirePositionIndexWorker.RunOnceAsync(indexer, indexer.Queue, logger, TimeSpan.FromSeconds(30), CancellationToken.None));
+        Assert.Equal(warnings, logger.Levels.Count(l => l >= LogLevel.Warning));   // kein neuer Versuch im nächsten Takt
+    }
+
+    /// <summary>Umbenennen, Beschreibung und Freigaben ändern keine Stellung: der Index bleibt gültig.</summary>
+    [Fact]
+    public async Task Rename_KeepsTheIndexFresh_NewContentDoesNot()
+    {
+        var user = await AddUserAsync("umbenannt");
+        var rep = await AddRepertoireAsync(user, "Alt", SicilianPgn);
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        var service = TestServices.Repertoire(_db);
+
+        await Task.Delay(5);
+        await service.UpdateAsync(rep.Id, user, new RookHub.Api.DTOs.Repertoires.UpdateRepertoireDto { Name = "Neu" });
+        Assert.Empty((await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None)).Stale);
+
+        using var pgn = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(SicilianPgn));
+        await service.UploadFileAsync(rep.Id, user, "zwei.pgn", pgn);
+        Assert.Equal([rep.Id], (await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None)).Stale);
+    }
+
+    /// <summary>Kommt neuer Inhalt an, nachdem die Umbenennung das Repertoire geladen hat, gilt der Index als veraltet.</summary>
+    [Fact]
+    public async Task Rename_WithNewContentSinceLoading_LeavesTheIndexStale()
+    {
+        var user = await AddUserAsync("gleichzeitig");
+        var rep = await AddRepertoireAsync(user, "Alt", SicilianPgn);
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        await _db.Repertoires.SingleAsync(r => r.Id == rep.Id);   // geladen, mit dem Stand vor dem Hochladen
+
+        await Task.Delay(5);
+        await using (var other = new AppDbContext(_options))
+        {
+            using var pgn = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(SicilianPgn));
+            await TestServices.Repertoire(other).UploadFileAsync(rep.Id, user, "zwei.pgn", pgn);
+        }
+        await TestServices.Repertoire(_db).UpdateAsync(rep.Id, user, new RookHub.Api.DTOs.Repertoires.UpdateRepertoireDto { Name = "Neu" });
+
+        Assert.Equal([rep.Id], (await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None)).Stale);
     }
 }

@@ -1,12 +1,15 @@
-import { ChangeDetectionStrategy, Component, ElementRef, Input, OnChanges, SimpleChanges, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Input, OnChanges, SimpleChanges, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Chess } from 'chess.js';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BoardTapComponent } from '../move-nav/board-tap.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BoardArrow, ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
 import { GameReviewComponent } from '@rh/features/games/game-review.component';
 import { BoardBadge } from '@rh/shared/pgn-viewer/board-badge';
 import { ParsedGame, START_FEN, parsePgnText } from '@rh/shared/pgn-viewer/pgn-parser';
+import { scrollIntoContainer } from '@rh/shared/pgn-viewer/move-list.component';
 import { cardDate, cardLang, cardSan } from './card-lang';
+import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
 
 /**
  * Eine Partie nachspielen (Spielerkarte → „Letzte Partien", Wunsch 2026-09-28: „die letzten Partien sollen auch klickbar
@@ -27,17 +30,22 @@ import { cardDate, cardLang, cardSan } from './card-lang';
   selector: 'lh-game-replay',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ChessBoardComponent, GameReviewComponent, TranslatePipe],
+  imports: [SpokenMovesDirective, BoardTapComponent, ChessBoardComponent, GameReviewComponent, TranslatePipe],
   template: `
     <div class="replay" #box tabindex="0" (keydown)="key($event)" [attr.aria-label]="'playerCard.replayGame' | translate">
-      <p class="replay-head"><b>{{ head('White') }} – {{ head('Black') }}</b>
-        <span class="muted">{{ meta() }}</span></p>
+      @if (showHead()) {
+        <p class="replay-head"><b>{{ head('White') }} – {{ head('Black') }}</b>
+          <span class="muted">{{ meta() }}</span></p>
+      }
       @if (game(); as g) {
         @if (g.moves.length) {
           <div class="replay-body">
             <div class="replay-board">
-              <app-chess-board [fen]="fen()" [lastMove]="last()" [flipped]="flipped"
-                               [arrows]="evalsUrl ? arrows() : []" [badge]="evalsUrl ? badge() : null" />
+              <div class="tap-box">
+                <app-chess-board [fen]="fen()" [lastMove]="last()" [flipped]="flipped"
+                                 [arrows]="evalsUrl ? arrows() : []" [badge]="evalsUrl ? badge() : null" />
+                <app-board-tap (previous)="step(-1)" (next)="step(1)" />
+              </div>
               @if (activeSide(); as sd) {
                 <p class="replay-side small">{{ sd.line ? ('playerCard.markVariation' | translate: { line: sd.line }) : ('playerCard.markInVariation' | translate) }}
                   <button type="button" class="btn-link" (click)="side.set(null)">{{ 'playerCard.backToGame' | translate }}</button></p>
@@ -50,13 +58,13 @@ import { cardDate, cardLang, cardSan } from './card-lang';
                         (click)="index.set(g.moves.length - 1)">⏭</button>
               </div>
             </div>
-            <div class="replay-moves">
+            <div class="replay-moves rh-scroll-hint-y" #moveBox>
               <ol>
                 @for (p of pairs(); track p.n) {
                   <li><span class="muted">{{ p.n }}.</span>
-                    <button type="button" class="mv" [class.on]="index() === p.w" [class.marked]="markedIdx().has(p.w)" (click)="index.set(p.w)">{{ p.ws }}</button>
+                    <button type="button" class="mv" appSpokenMoves [class.on]="index() === p.w" [class.marked]="markedIdx().has(p.w)" (click)="index.set(p.w)">{{ p.ws }}</button>
                     @if (p.b >= 0) {
-                      <button type="button" class="mv" [class.on]="index() === p.b" [class.marked]="markedIdx().has(p.b)" (click)="index.set(p.b)">{{ p.bs }}</button>
+                      <button type="button" class="mv" appSpokenMoves [class.on]="index() === p.b" [class.marked]="markedIdx().has(p.b)" (click)="index.set(p.b)">{{ p.bs }}</button>
                     }
                   </li>
                 }
@@ -71,7 +79,7 @@ import { cardDate, cardLang, cardSan } from './card-lang';
             <div class="replay-marks" role="group" [attr.aria-label]="'playerCard.marksTitle' | translate">
               <span class="muted small">{{ 'playerCard.marksTitle' | translate }}:</span>
               @for (m of markList(); track m.key) {
-                <button type="button" class="btn-link mark-jump" [class.on]="m.active" (click)="jump(m.mark)"
+                <button type="button" class="btn-link mark-jump" appSpokenMoves [class.on]="m.active" (click)="jump(m.mark)"
                         [title]="m.count > 1 ? ('playerCard.markedTimes' | translate: { count: m.count }) : ''">{{ m.label }}@if (m.count > 1) {<span class="muted"> ×{{ m.count }}</span>}</button>
               }
             </div>
@@ -91,6 +99,7 @@ import { cardDate, cardLang, cardSan } from './card-lang';
     </div>
   `,
   styles: [`
+    .tap-box { position: relative; }
     .replay-marks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 8px 0 0; }
     .mark-jump.on { font-weight: 700; }
     .mv.marked::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%;
@@ -103,6 +112,8 @@ export class GameReplayComponent implements OnChanges {
   @Input() flipped = false;
   /** `GET …/evals` einer analysierten Partie — dann mit Rückblick; `null` = nur nachspielen. */
   @Input() evalsUrl: string | null = null;
+  /** Zeile mit Paarung und Turnier — aus, wo die Seite beides schon im Kopf nennt (geteilte Partie in LeagueHub). */
+  readonly showHead = input(true);
   /** Interessante Stellungen der Partie (0.848.0) — leer = keine Sprungmarken. */
   readonly marks = input<readonly ReplayMark[]>([]);
   /** Wohin beim Öffnen springen (0.852.0, Klick auf ein Abzeichen in LeagueHub): zur ersten markierten Stellung (sobald die
@@ -113,6 +124,7 @@ export class GameReplayComponent implements OnChanges {
   readonly side = signal<{ at: number; fen: string; line: string } | null>(null);
   readonly activeSide = computed(() => { const s = this.side(); return s && s.at === this.index() ? s : null; });
 
+  private readonly moveBox = viewChild<ElementRef<HTMLElement>>('moveBox');
   private readonly box = viewChild<ElementRef<HTMLElement>>('box');
   readonly game = signal<ParsedGame | null>(null);
   /** Halbzug auf dem Brett, -1 = Ausgangsstellung. */
@@ -200,6 +212,13 @@ export class GameReplayComponent implements OnChanges {
         untracked(() => { this.side.set(null); this.index.set(Math.max(-1, Math.min(g.moves.length - 1, start.ply))); });
       }
       this.startDone = start;
+    });
+    // Aktiven Zug im Rollkasten der Zugliste zeigen — nur wenn sie selbst rollt, sonst bewegte sich Seite oder Dialog.
+    afterRenderEffect(() => {
+      const i = this.index(), box = this.moveBox()?.nativeElement;
+      if (!box || getComputedStyle(box).overflowY !== 'auto') return;
+      const on = box.querySelector<HTMLElement>('.mv.on');
+      if (on) scrollIntoContainer(on); else if (i < 0) box.scrollTop = 0;
     });
   }
 

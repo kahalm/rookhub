@@ -6,6 +6,7 @@ import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { EMPTY, of, throwError } from 'rxjs';
+import { OfflineQueueService } from '../../core/offline-queue.service';
 import { RepertoireTrainerComponent } from './repertoire-trainer.component';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import { RepertoireExplorerService, DEFAULT_EXPLORER_SETTINGS } from './repertoire-explorer.service';
@@ -22,6 +23,7 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     await TestBed.configureTestingModule({
       imports: [RepertoireTrainerComponent],
       providers: [
+        { provide: OfflineQueueService, useValue: { enqueue: () => true } },   // der echte Dienst hält whenStable() 4 s auf
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: ActivatedRoute, useValue: { snapshot: {
@@ -106,6 +108,7 @@ describe('RepertoireTrainerComponent Kopf + Leerzustand (d3)', () => {
     await TestBed.configureTestingModule({
       imports: [RepertoireTrainerComponent],
       providers: [
+        { provide: OfflineQueueService, useValue: { enqueue: () => true } },   // der echte Dienst hält whenStable() 4 s auf
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '1' }, queryParamMap: { get: () => null } } } },
@@ -278,6 +281,7 @@ describe('RepertoireTrainerComponent Ladefehler (G3-003)', () => {
     await TestBed.configureTestingModule({
       imports: [RepertoireTrainerComponent],
       providers: [
+        { provide: OfflineQueueService, useValue: { enqueue: () => true } },   // der echte Dienst hält whenStable() 4 s auf
         provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '990003' }, queryParamMap: { get: () => null } } } },

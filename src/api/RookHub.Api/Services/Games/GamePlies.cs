@@ -26,7 +26,8 @@ public static class GamePlies
     /// Zerlegt die ERSTE Partie eines PGN. <c>null</c>, wenn sich kein einziger Zug spielen lässt
     /// (kaputtes PGN, illegale Startstellung) — ein Teilergebnis wäre eine andere Partie.
     /// </summary>
-    /// <param name="maxPlies">Deckel; darüber wird abgeschnitten (die Partie ist dann eben kürzer analysiert).</param>
+    /// <param name="maxPlies">Deckel; darüber wird abgeschnitten (die Partie ist dann eben kürzer analysiert). Er gilt schon beim
+    /// Nachspielen: ein nicht spielbarer Zug HINTER dem Deckel verwirft die Partie nicht mehr.</param>
     public static (GameHeader Header, List<Ply> Plies)? Parse(string? pgn, int maxPlies = 300)
     {
         if (string.IsNullOrWhiteSpace(pgn)) return null;
@@ -43,7 +44,7 @@ public static class GamePlies
         catch { return null; }
 
         // Die Hauptvariante als UCI — derselbe Weg wie beim Kurs-Import (Varianten/Kommentare raus).
-        var uciMoves = PgnParser.TryExtractUciMainline(startFen, game.MoveText);
+        var uciMoves = PgnParser.TryExtractUciMainline(startFen, game.MoveText, maxPlies);
         if (uciMoves is null || uciMoves.Count == 0) return null;
 
         var plies = new List<Ply>(Math.Min(uciMoves.Count, maxPlies));

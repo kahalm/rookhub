@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Chessable;
 using RookHub.Api.Models;
+using RookHub.Api.Services.Accounts;
 
 namespace RookHub.Api.Services.Chessable;
 
@@ -101,7 +102,25 @@ public static partial class ExtensionUsage
         var row = await RowAsync(db, userId, ct);
         row.ConnectedAt ??= nowUtc;
         row.Browser ??= NormalizeBrowser(BrowserPart(tokenName));
-        await db.SaveChangesAsync(ct);
+        await SaveOwnRowsAsync(db, ct);
+    }
+
+    /// <summary>Speichern; legt ein gleichzeitiger Aufruf dieselbe Zeile zuerst an, gewinnt er — die eigenen Trichter-Zeilen verlassen den
+    /// Kontext, damit ein späteres Speichern des Aufrufers nicht daran scheitert.</summary>
+    private static async Task<bool> SaveOwnRowsAsync(AppDbContext db, CancellationToken ct)
+    {
+        try
+        {
+            await db.SaveChangesAsync(ct);
+            return true;
+        }
+        catch (DbUpdateException)
+        {
+            foreach (var entry in db.ChangeTracker.Entries()
+                .Where(e => e.Entity is ExtensionActivityDay or ExtensionMilestone or ExtensionInstall).ToList())
+                entry.State = EntityState.Detached;
+            return false;
+        }
     }
 
     /// <summary>„RepCheck (Chrome)“ → „Chrome“; ohne Klammer null.</summary>
@@ -136,16 +155,8 @@ public static partial class ExtensionUsage
             case ExtensionMilestoneKind.SavedGame: row.SavedGameAt ??= nowUtc; break;
             case ExtensionMilestoneKind.Training: row.TrainingAt ??= nowUtc; break;
         }
-        try
-        {
-            await db.SaveChangesAsync(ct);
-        }
-        catch (DbUpdateException)
-        {
-            // Zwei gleichzeitige Aufrufe desselben Kontos legen dieselbe Tageszeile/Zeile an — einer gewinnt, der andere ist egal.
-            foreach (var entry in db.ChangeTracker.Entries().Where(e => e.Entity is ExtensionActivityDay or ExtensionMilestone).ToList())
-                entry.State = EntityState.Detached;
-        }
+        // Zwei gleichzeitige Aufrufe desselben Kontos legen dieselbe Tageszeile/Zeile an — einer gewinnt, der andere ist egal.
+        await SaveOwnRowsAsync(db, ct);
         LastDay[userId] = day;
     }
 
@@ -167,7 +178,7 @@ public static partial class ExtensionUsage
         row.Browser = NormalizeBrowser(browser) ?? row.Browser;
         var milestone = await RowAsync(db, userId, ct);
         milestone.Browser ??= row.Browser;
-        await db.SaveChangesAsync(ct);
+        await SaveOwnRowsAsync(db, ct);
         return true;
     }
 
@@ -175,8 +186,23 @@ public static partial class ExtensionUsage
     /// Abschiedsseite: Besuch (ohne Grund) bzw. Rückmeldung. Mit Kennung wird die jüngste Rückmeldung derselben Installation
     /// innerhalb von <see cref="FeedbackMergeWindow"/> ergänzt, sonst eine neue angelegt; die Installation gilt als deinstalliert.
     /// Ungültige Felder werden verworfen, nicht abgelehnt (die Seite soll immer funktionieren). Keine IP.
+    /// <para>Zwei gleichzeitige Meldungen derselben Installation (Seite doppelt offen) legen beide die Installationszeile an — die
+    /// zweite scheiterte am eindeutigen Index mit 500, ihre Rückmeldung war weg. Sie liest neu und ergänzt dann.</para>
     /// </summary>
     public static async Task RecordUninstallAsync(AppDbContext db, RepCheckUninstallInputDto dto, DateTime nowUtc, CancellationToken ct = default)
+    {
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                await RecordUninstallOnceAsync(db, dto, nowUtc, ct);
+                return;
+            }
+            catch (DbUpdateException ex) when (attempt < 2 && AuthService.IsUniqueViolation(ex)) { db.ChangeTracker.Clear(); }
+        }
+    }
+
+    private static async Task RecordUninstallOnceAsync(AppDbContext db, RepCheckUninstallInputDto dto, DateTime nowUtc, CancellationToken ct)
     {
         var installId = NormalizeInstallId(dto.InstallId);
         var reason = dto.Reason is { } r && Reasons.Contains(r.Trim().ToLowerInvariant()) ? r.Trim().ToLowerInvariant() : null;
@@ -220,8 +246,11 @@ public static partial class ExtensionUsage
     /// Installationen ohne Konto verfallen nach so vielen Tagen (Meilensteine gehen mit dem Konto).</summary>
     public const int RetentionDays = 400;
 
-    /// <summary>Täglicher Aufräumlauf (<c>AnonymousDataRetentionService</c>), Übersicht <c>docs/api/speicherdauer.md</c>.</summary>
-    public static async Task<int> PruneAsync(AppDbContext db, DateTime nowUtc, CancellationToken ct = default)
+    /// <summary>Täglicher Aufräumlauf (<c>AnonymousDataRetentionService</c>), Übersicht <c>docs/api/speicherdauer.md</c>: die Frist,
+    /// dazu höchstens <see cref="RetentionOptions.AnonymousCap"/> Rückmeldungen und ebenso viele Installationen ohne Konto
+    /// (älteste zuerst).</summary>
+    public static async Task<int> PruneAsync(AppDbContext db, DateTime nowUtc, RetentionOptions? options = null,
+        int chunkSize = RetentionDelete.ChunkSize, CancellationToken ct = default)
     {
         var cutoff = nowUtc.AddDays(-RetentionDays);
         var cutoffDay = DateOnly.FromDateTime(cutoff);
@@ -236,8 +265,12 @@ public static partial class ExtensionUsage
             n += chunk.Count;
             if (chunk.Count < RetentionDelete.ChunkSize) break;
         }
-        n += await RetentionDelete.AllAsync(db, db.ExtensionUninstallFeedbacks.Where(f => f.UpdatedAt < cutoff), RetentionDelete.ChunkSize, ct);
-        n += await RetentionDelete.AllAsync(db, db.ExtensionInstalls.Where(i => i.UserId == null && i.LastSeenAt < cutoff), RetentionDelete.ChunkSize, ct);
+        var cap = (options ?? new RetentionOptions()).AnonymousCap;
+        var installs = db.ExtensionInstalls.Where(i => i.UserId == null);
+        n += await RetentionDelete.AllAsync(db, db.ExtensionUninstallFeedbacks.Where(f => f.UpdatedAt < cutoff), chunkSize, ct);
+        n += await RetentionDelete.OverCapAsync(db, db.ExtensionUninstallFeedbacks, f => f.UpdatedAt, cap, chunkSize, ct);
+        n += await RetentionDelete.AllAsync(db, installs.Where(i => i.LastSeenAt < cutoff), chunkSize, ct);
+        n += await RetentionDelete.OverCapAsync(db, installs, i => i.LastSeenAt, cap, chunkSize, ct);
         return n;
     }
 

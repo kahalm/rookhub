@@ -68,7 +68,7 @@ describe('Browser-Speicher: jeder Schlüssel eingeordnet (F1-010)', () => {
       'rh-kids-endless-v1', 'rh-kids-progress-v1', 'rh-kids-stars-v1', 'rookhub_endless_history', 'rh.turnier.directoryView.7',
       'rookhub_daily_elapsed', 'rh.ebooks.calc.12', 'lh-club'])
       expect(clearedOnLogout(k)).withContext(k).toBeTrue();
-    for (const k of ['rookhub_lang', 'rookhub_board_theme', 'rookhub_piece_set', 'rookhub_theme', 'rookhub_theme_mode',
+    for (const k of ['rookhub_lang', 'rookhub_board_theme', 'rookhub_piece_set', 'rookhub_move_notation', 'rookhub_theme', 'rookhub_theme_mode',
       'rookhub_ui_scale', 'rookhub_eink', 'rh.ebooks.panelWidth', 'rookhub_analysis_engine', 'rh-kids-stars-free'])
       expect(clearedOnLogout(k)).withContext(k).toBeFalse();
     expect(classifyStorageKey('rookhub_user')?.cls).toBe('auth');
@@ -79,6 +79,13 @@ describe('Browser-Speicher: jeder Schlüssel eingeordnet (F1-010)', () => {
   describe('OfflineService.clearOnLogout', () => {
     beforeEach(() => { localStorage.clear(); TestBed.configureTestingModule({}); });
     afterEach(() => localStorage.clear());
+
+    it('räumt im sessionStorage die Discord-Vormerkung und die offenen Widerrufe von Teilen-Links', () => {
+      for (const k of ['rookhub_discord_link', 'lh-share-revokes', 'leaguehub-round']) sessionStorage.setItem(k, '1');
+      TestBed.inject(OfflineService).clearOnLogout();
+      expect(['rookhub_discord_link', 'lh-share-revokes', 'leaguehub-round'].map(k => sessionStorage.getItem(k))).toEqual([null, null, '1']);
+      sessionStorage.removeItem('leaguehub-round');
+    });
 
     it('räumt jeden Schlüssel der Klasse user und lässt alle anderen stehen', () => {
       const concrete = (k: string, prefix?: boolean) => (prefix ? `${k}probe` : k);

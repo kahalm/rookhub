@@ -2,6 +2,7 @@
 // Sie ersetzen das Hinsehen nicht, finden aber die Fehler, die man auf 500 Bildern übersieht.
 //
 // Ergebnis: [{ kind, detail }] — kind ∈ overflow-x | offscreen | clipped-text | stacked-text | overlay | i18n-key | spinner
+// Trefferflächen der Kacheln (`tile-hit`) prüft tileChecks, unten.
 // (dazu aus sweep.mjs: not-ready = Werkzeug-Befund „noch geladen“, waitShellReady unten)
 // (Konsolenfehler und fehlgeschlagene Anfragen sammelt sweep.mjs außerhalb der Seite.)
 //
@@ -423,4 +424,82 @@ export function foldFindings(fold, viewport, { exempt = false, mainDeclared = tr
   if (fold.stickyTop > maxSticky) f.push({ kind: 'fold-sticky', detail: `${fold.stickyTop}px klebend oben (höchstens ${maxSticky}): ${fold.stickyList.join(' · ')}` });
   if (fold.covered?.length) f.push({ kind: 'fold-covered', detail: `${fold.covered.length > 4 ? '≥ 5' : fold.covered.length}× verdeckt: ${fold.covered.slice(0, 3).join(' · ')}` });
   return f;
+}
+
+/** Befunde von tileChecks (Klartext für den Bericht). */
+export const TILE_KINDS = { 'tile-hit': 'Kachel nicht ganz klickbar' };
+
+/**
+ * „Ganze Kachel klickbar“ (docs/DESIGN.md 5.2): schlanke Fassung von `src/app/testing/tile-hit.ts` für die fertige Seite.
+ * Je sichtbarer `.rh-tile` mit freigegebenem `.rh-tile-target` prüft `elementFromPoint` die Mitte und ein Raster: jeder
+ * Punkt muss das Hauptziel, ein Nebenelement oder eine Kachel IN der Kachel treffen. Läuft im Browser.
+ *
+ * Kein Befund: Punkte außerhalb des Fensters, eines abschneidenden Vorfahren oder in einer gerundeten Ecke, und Punkte
+ * unter einer festen oder klebenden Leiste (Kopfleiste, Knopf unten rechts) — die liegt beim Scrollen über allem. Offene
+ * Overlays werden für Kacheln der Seite ausgeblendet, Kacheln IM Overlay (Kartenfenster im Kalender) mit ihm geprüft.
+ * Scrollstände stehen danach wie zuvor.
+ */
+export function tileChecks({ grid = 5, max = 24, maxFindings = 5 } = {}) {
+  const INTERACTIVE = 'a, button, input, select, textarea, label, summary, [tabindex]:not([tabindex="-1"]), '
+    + '[role="button"], [role="link"], .mat-mdc-checkbox, .mat-mdc-slide-toggle, .mat-mdc-radio-button, '
+    + '.mat-mdc-form-field, .mat-button-toggle-group, .mat-mdc-tooltip-trigger, .rh-tile-above';
+  const label = el => !el ? 'nichts' : `<${el.tagName.toLowerCase()}${typeof el.className === 'string' && el.className.trim()
+    ? '.' + el.className.trim().split(/\s+/).slice(0, 3).join('.') : ''}>`;
+  const targetOf = tile => [...tile.querySelectorAll('.rh-tile-target')].find(t => t.closest('.rh-tile') === tile)
+    ?? (tile.matches('.rh-tile-target') ? tile : null);
+  const enabled = t => !t.matches(':disabled, [aria-disabled="true"], .mat-mdc-button-disabled');
+  const shown = el => { const r = el.getBoundingClientRect(); return r.width >= 8 && r.height >= 8 && el.checkVisibility?.({ visibilityProperty: true }) !== false; };
+  const pinned = el => { for (let a = el; a && a !== document.documentElement; a = a.parentElement) if (/fixed|sticky/.test(getComputedStyle(a).position)) return true; return false; };
+  // Ausschnitt, in dem Punkte zählen: Fenster ∩ abschneidende Vorfahren.
+  const clipOf = tile => {
+    let box = { l: 0, t: 0, r: innerWidth, b: innerHeight };
+    for (let a = tile.parentElement; a && a !== document.documentElement; a = a.parentElement) {
+      const cs = getComputedStyle(a);
+      if (a === document.body || (cs.overflowX === 'visible' && cs.overflowY === 'visible')) continue;
+      const r = a.getBoundingClientRect();
+      box = { l: Math.max(box.l, r.left), t: Math.max(box.t, r.top), r: Math.min(box.r, r.right), b: Math.min(box.b, r.bottom) };
+    }
+    return box;
+  };
+
+  const tiles = [...document.querySelectorAll('.rh-tile')].filter(t => shown(t) && targetOf(t) && enabled(targetOf(t)));
+  const picked = tiles.slice(0, max);
+  const saved = [];
+  for (const t of picked) for (let a = t.parentElement; a; a = a.parentElement) if (!saved.some(s => s[0] === a)) saved.push([a, a.scrollLeft, a.scrollTop]);
+  const overlays = [...document.querySelectorAll('.cdk-overlay-container')];
+  const display = overlays.map(o => o.style.display);
+  const findings = [];
+  try {
+    for (const tile of picked) {
+      const inOverlay = overlays.some(o => o.contains(tile));
+      overlays.forEach((o, i) => { o.style.display = inOverlay ? display[i] : 'none'; });
+      tile.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
+      const target = targetOf(tile);
+      const r = tile.getBoundingClientRect();
+      const clip = clipOf(tile);
+      const pts = [[0.5, 0.5]];
+      for (let i = 0; i < grid; i++) for (let j = 0; j < grid; j++) pts.push([(i + 0.5) / grid, (j + 0.5) / grid]);
+      const bad = [];
+      let checked = 0;
+      for (const [fx, fy] of pts) {
+        const x = r.left + 2 + (r.width - 4) * fx, y = r.top + 2 + (r.height - 4) * fy;
+        if (x < clip.l + 2 || x > clip.r - 2 || y < clip.t + 2 || y > clip.b - 2) continue;
+        const hit = document.elementFromPoint(x, y);
+        if (!hit) continue;
+        if (!tile.contains(hit) && !hit.contains(tile) && pinned(hit)) continue;
+        checked++;
+        if (target.contains(hit)) continue;
+        const own = tile.contains(hit) ? hit.closest(INTERACTIVE + ', .rh-tile') : null;
+        if (own && own !== tile && tile.contains(own)) continue;
+        bad.push(`${Math.round(fx * 100)}/${Math.round(fy * 100)} % trifft ${label(hit)}`);
+      }
+      if (bad.length && findings.length < maxFindings) {
+        findings.push({ kind: 'tile-hit', detail: `${label(tile)} „${(target.textContent ?? '').trim().replace(/\s+/g, ' ').slice(0, 40)}“: ${bad.length} von ${checked} Punkten nicht klickbar — ${bad[0]}` });
+      }
+    }
+  } finally {
+    overlays.forEach((o, i) => { o.style.display = display[i]; });
+    for (const [a, left, top] of saved) { a.scrollLeft = left; a.scrollTop = top; }
+  }
+  return { tiles: tiles.length, checked: picked.length, findings };
 }

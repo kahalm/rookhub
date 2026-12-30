@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
-import { HttpClient, HttpHeaders } from '@angular/common/http';
-import { Observable, map } from 'rxjs';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { Observable, Subscription, map } from 'rxjs';
 import { EVENT_SOURCE_FACTORY } from '../../../core/event-source';
 import { AnalysisTreeDto } from '../analysis-tree';
 import {
@@ -39,7 +39,8 @@ export function randomId(length = 16): string {
  * „Gemeinsam analysieren“: Räume anlegen/lesen, Operationen schicken und der Strom (`/api/analysis-rooms/{token}/stream`,
  * Server-Sent Events) — Muster der geteilten Live-Ansichten (`live-boards.service.ts`). Die EventSource verbindet nach einem
  * Abriss selbst neu und schickt dabei `Last-Event-ID` (der Server liefert nur die fehlenden Züge nach); gibt sie auf, öffnet
- * der Dienst nach {@link ROOM_RETRY_MS} eine neue mit `since=` = zuletzt gesehener Version.
+ * der Dienst nach {@link ROOM_RETRY_MS} eine neue mit `since=` = zuletzt gesehener Version. Gibt es den Raum nicht mehr
+ * (Ereignis `gone` bzw. 404 auf die Nachfrage nach dem Abbruch), meldet er `gone` und versucht es nicht weiter.
  */
 @Injectable({ providedIn: 'root' })
 export class AnalysisRoomService {
@@ -135,11 +136,12 @@ export class AnalysisRoomService {
 
   /**
    * Teilnehmer-Token im Raum anmelden (Phase 3) — VOR dem Strom, damit niemand die dann sichtbare Kennung vorher an sich
-   * binden kann. Antwort = Nachweis für den Strom (EventSource schickt keine Header).
+   * binden kann. Mit Bearbeitungsschlüssel wird man eingetragen, sonst sieht man nur zu. Antwort = Nachweis für den Strom
+   * (EventSource schickt keine Header).
    */
-  claim(token: string): Observable<string> {
+  claim(token: string, key: string | null = null): Observable<string> {
     return this.http.post<{ proof: string }>(`/api/analysis-rooms/${encodeURIComponent(token)}/ops`,
-      { op: 'join', participantId: this.participantId() }, this.opHeaders(null)).pipe(map(r => r.proof));
+      { op: 'join', participantId: this.participantId() }, this.opHeaders(key)).pipe(map(r => r.proof));
   }
 
   /** Eigene Engine-Ausgabe an alle (nur der Leiter; `null` = Teilen beenden). Der Aufrufer drosselt selbst. */
@@ -158,6 +160,14 @@ export class AnalysisRoomService {
       let timer: ReturnType<typeof setTimeout> | null = null;
       let attempt = 0;
       let closed = false;
+      let probe: Subscription | null = null;
+      const gone = () => {
+        if (closed) return;
+        closed = true;
+        if (timer) clearTimeout(timer);
+        source?.close();
+        sub.next({ type: 'state', state: 'gone' });
+      };
       const parse = (e: Event): unknown => {
         try { return JSON.parse((e as MessageEvent).data as string); } catch { return null; }
       };
@@ -193,6 +203,7 @@ export class AnalysisRoomService {
           if (d.stopped || !Array.isArray(d.lines) || !Array.isArray(d.path)) sub.next({ type: 'lines', lines: null });
           else sub.next({ type: 'lines', lines: { by: d.by ?? '', name: d.name ?? null, path: d.path, depth: d.depth ?? 0, lines: d.lines } });
         });
+        es.addEventListener('gone', gone);
         es.onerror = () => {
           if (closed) return;
           if (es.readyState === 2) {
@@ -200,6 +211,9 @@ export class AnalysisRoomService {
             sub.next({ type: 'state', state: 'offline' });
             const wait = ROOM_RETRY_MS[Math.min(attempt++, ROOM_RETRY_MS.length - 1)];
             timer = setTimeout(open, wait);
+            // EventSource nennt keinen Status: einmal nachsehen, ob es den Raum noch gibt.
+            probe?.unsubscribe();
+            probe = this.get(token, null).subscribe({ error: (err: HttpErrorResponse) => { if (err.status === 404) gone(); } });
           } else {
             sub.next({ type: 'state', state: 'reconnecting' });
           }
@@ -209,6 +223,7 @@ export class AnalysisRoomService {
       return () => {
         closed = true;
         if (timer) clearTimeout(timer);
+        probe?.unsubscribe();
         source?.close();
       };
     });

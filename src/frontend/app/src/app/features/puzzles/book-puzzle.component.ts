@@ -1,6 +1,4 @@
 import { AfterViewInit, Component, ElementRef, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, signal, Injector } from '@angular/core';
-import { joinRoomTitle } from '../analysis/room/room-launch';
-import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
 import { solverCdr } from './solver-board-base';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -31,6 +29,7 @@ import { WoodpeckerSolvePointComponent } from './woodpecker-solve-point.componen
 import { tryLoadFen, fenSideToMove } from './puzzle-move.util';
 import { BookReviewController, ReviewFrame } from './book-review';
 import { BasePuzzleSolver } from './base-puzzle-solver';
+import { evalInWords } from './off-path-policy';
 import { epForcedHintTexts, offPathHintTexts, offPathWarningText } from './solver-texts';
 import { CourseService } from '../courses/course.service';
 import { LongSolveService } from './long-solve.service';
@@ -44,10 +43,12 @@ import { OfflineQueueService } from '../../core/offline-queue.service';
 import { FavoritesService } from '../../core/favorites.service';
 import { WorksheetService } from '../worksheets/worksheet.service';
 import { FavoriteTracker } from './favorite-tracker';
+import { openBookRef } from './book-share-ref';
 import { WeeklyService } from '../weekly/weekly.service';
 import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdvanceKey, isBoardHotkey, isSpaceInEmptyMoveInput, isSpaceKey } from '../../shared/keyboard.util';
+import { ShortcutId, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { BookEndState, BookModeHost, BookModeStrategy } from './book-mode-host';
 import { BookCourseMode } from './book-course-mode';
 import { BookContextCardComponent } from './book-context-card.component';
@@ -71,7 +72,11 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { WoodpeckerFinishService } from '../woodpecker/woodpecker-finish.service';
 import { WoodpeckerStatsDialogComponent } from '../woodpecker/woodpecker-stats-dialog.component';
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
-import { bookAnalysisTitle, bookDisplayName } from './book-title.util';
+import { bookDisplayName } from './book-title.util';
+import { BookAnalysisJump } from './book-analysis-jump';
+import { BookSwapView } from './book-swap-view';
+import { BookSwapNoteComponent } from './book-swap-note.component';
+import { swapEvalText } from './swap-colors.util';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 import { BookCommentFit } from './book-comment-fit';
 import { publicOrigin } from '../../core/partner-site';
@@ -85,15 +90,12 @@ import { publicOrigin } from '../../core/partner-site';
     PuzzleBoardComponent, BoardFsActionsComponent,
     TranslatePipe, PuzzleStatusCardComponent, ChallengeFriendsComponent, PuzzleActionBarComponent,
     BookContextCardComponent, BookCommentBlockComponent, BookBoardHintComponent, LoadErrorComponent,
-    WoodpeckerSolvePointComponent, BookQuizCardComponent,
+    WoodpeckerSolvePointComponent, BookQuizCardComponent, BookSwapNoteComponent,
   ],
   templateUrl: './book-puzzle.component.html',
   styleUrls: ['./book-puzzle.component.scss'],
 })
 export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implements OnInit, AfterViewInit, OnDestroy, BookModeHost {
-  /** Erst beim Klick holen: manche Specs bauen die Komponente per `new` bzw. mit einem Injector ohne Wurzel-Dienste. */
-  private readonly roomInjector = roomInjectorOrNull();
-  private get roomLauncher(): RoomLauncherService { return this.roomInjector!.get(RoomLauncherService); }
   // state, boardFen, orientation, turnColor, dests, lastMove, isCheck, chess, solutionMoves,
   // moveIndex, startPly, autoAdvanceTimer, aborted, onSolutionPath, alternativeSolve,
   // mouseslipUsed, visualizationMode, vizMoves → BasePuzzleSolver
@@ -128,6 +130,10 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   readonly lang: BookLanguageController;
   /** Zuletzt gelöstes Puzzle (analysieren / ♥ / teilen / Aufgabenblatt), überlebt den Auto-Advance. */
   readonly lastSolved = new BookLastSolved();
+  /** Woodpecker-Zyklus mit vertauschten Farben: gespiegelte Kopie zum Lösen, das Original für den Kommentar danach. */
+  readonly swap = new BookSwapView(this);
+  /** Sprünge ins Analysebrett und in einen Analyseraum. */
+  readonly jump: BookAnalysisJump;
   /** Info-/Zug-Kommentar: geltende Absätze, Zug-Chips, Fenster für lange Kommentare. */
   readonly comments: BookCommentView;
 
@@ -227,13 +233,14 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.woodpecker = new BookWoodpeckerMode(this);
     this.solveModes = new BookSolveModeController(this);
     this.lang = new BookLanguageController(this);
+    this.jump = new BookAnalysisJump(this);
     this.comments = new BookCommentView(this);
     this.hints = new BookHints(this);
     // Wochenpost-Puzzles haben keine echte BookPuzzle-Id (Index) → nie favorisierbar.
     this.favoriteTracker = new FavoriteTracker(
       this.favorites, 'book',
       () => this.puzzle?.id, () => this.lastSolved.id,
-      () => this.isLoggedIn && !this.inWeekly,
+      () => this.isLoggedIn && !this.inWeekly && !this.foreignOwnGame,
     );
     this.settings = new BookSettingsController(this);
     this.settings.load();
@@ -256,11 +263,14 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   get titleDisplay(): string | null { return labelOr(this.puzzle?.titleLabel, this.puzzle?.title); }
   get chapterDisplay(): string | null { return labelOr(this.puzzle?.chapterLabel, this.puzzle?.chapter); }
 
+  /** Aufgabe aus der Partie eines anderen (Teilen-Link, Challenge) — kommt ohne ihre Herkunft: spielen ja, favorisieren nein. */
+  get foreignOwnGame(): boolean { return !!this.puzzle?.needsShareLink && !this.puzzle.bookFileName; }
+
   sharePuzzle(): void {
     if (!this.puzzle) return;
     this.dialog.open(SharePuzzleDialogComponent, {
       data: bookShareData(publicOrigin(), this.puzzle.id, this.lastSolved.id, this.weekly.id,
-        this.inWeekly, this.isLoggedIn),
+        this.inWeekly, this.isLoggedIn, { current: this.puzzle.needsShareLink, previous: this.lastSolved.needsShareLink }),
       width: '400px',
       maxWidth: '95vw',
     });
@@ -272,47 +282,6 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     if (!this.lastSolved.fen) return;
     const item = this.lastSolved.worksheetItem(this.course.bookId);
     this.worksheets.sendAndNotify(target, item ? [item] : []);
-  }
-
-  /** Zuletzt gelöstes Puzzle im Analysemodus öffnen (auch nach dem Auto-Advance verfügbar). */
-  reviewLastPuzzle(): void {
-    this.stopCountdown();
-    // zurück zum aktuellen Buch-/Kurs-/Wochenpost-Puzzle
-    const queryParams = this.lastSolved.analysisQuery(this.router.url.split('?')[0]);
-    if (queryParams) this.router.navigate(['/analysis'], { queryParams: { ...queryParams, ...this.analysisTitle(null) } });
-  }
-
-  /** „Gemeinsam analysieren“ nach dem Lösen (1.103.0): Buch-/Kurs-Puzzle + Lösung in einen Raum, Stelle = Ausgangsstellung.
-   *  Name „Buch · Kapitel · Puzzle“. */
-  openRoom(): void {
-    this.stopCountdown();
-    if (!this.puzzle) return;
-    const q = this.analysisTitle(this.puzzle);
-    this.roomLauncher.open({
-      title: joinRoomTitle(q['title'], q['sub']), fen: this.puzzle.fen, moves: (this.puzzle.moves || '').split(' ').filter(m => m), ply: 0,
-    });
-  }
-
-  /** Aktuelle Stellung + komplette Zugfolge des Puzzles im Analysemodus öffnen. */
-  analyze(): void {
-    if (!this.puzzle) return;
-    const moves = (this.puzzle.moves || '').split(' ').filter(m => m);
-    this.router.navigate(['/analysis'], {
-      queryParams: {
-        fen: this.puzzle.fen, moves: moves.join(','), orientation: this.orientation,
-        from: this.router.url.split('?')[0],   // zurück zum aktuellen Buch-/Kurs-/Wochenpost-Puzzle
-        ...this.analysisTitle(this.puzzle),
-      },
-    });
-  }
-
-  private analysisTitle(p: BookPuzzleDto | null): Record<string, string> {
-    const day = this.isDaily ? this.daily.dateValue : null;
-    return bookAnalysisTitle(p, {
-      weekly: this.inWeekly ? this.weekly.chipLabel : null,
-      daily: day ? `${this.t('book.dailyChip')} ${day.toISOString().slice(0, 10)}` : null,
-      book: this.displayBookName, chapter: this.course.chapterName,
-    });
   }
 
   // ===== Hooks für BasePuzzleSolver =====
@@ -372,7 +341,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     const kind = this.returnToLineKind;
     if (kind === 'close') {
       const ev = this.backOfferEvals;
-      return ev ? this.t('puzzles.offPath.alsoGood', ev) : this.t('puzzles.offPath.alsoGoodPlain');
+      const now = ev && evalInWords(ev.now, this.orientation, this.t), book = ev && evalInWords(ev.book, this.orientation, this.t);
+      return now && book ? this.t('puzzles.offPath.alsoGood', { now, book }) : this.t('puzzles.offPath.alsoGoodPlain');
     }
     return kind === 'winning' ? this.t('puzzles.offPath.stillWinning') : null;
   }
@@ -403,8 +373,30 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** Für „Letztes Puzzle analysieren"/„Letztes teilen" merken (überlebt den Auto-Advance, per sessionStorage
    *  auch die Navigation zu /analysis und zurück; Wochenpost ohne Id und ohne Persistenz). */
   private rememberLastSolved(): void {
-    if (this.puzzle) this.lastSolved.remember(this.puzzle, this.orientation, this.startPly, this.inWeekly);
+    const source = this.swap.source;   // vertauschte Farben: gemerkt wird das Original, wie es im Buch steht
+    if (source) this.lastSolved.remember(source, this.swap.showsSwapped ? this.otherSide : this.orientation, this.startPly, this.inWeekly);
     this.favoriteTracker.refresh();
+  }
+
+  override stopCountdown(): void { super.stopCountdown(); }   // auch für BookAnalysisJump
+
+  private get otherSide(): 'white' | 'black' { return this.orientation === 'white' ? 'black' : 'white'; }
+
+  /** Vertauschte Farben: Originalstellung mit Kommentar aufs Brett, an derselben Stelle der Lösung, und zurück. */
+  toggleOriginal(): void {
+    this.stopCountdown();
+    this.clearSolutionPlay();
+    const shown = this.swap.toggle();
+    if (!shown) return;
+    this.orientation = this.otherSide;
+    this.review.setShapes(shown.moveShapes);
+    const evals = [this.initialEval, this.currentEval].map(swapEvalText);
+    this.dropEval();
+    [this.initialEval, this.currentEval] = evals;
+    this.solutionHidden = false;
+    if (this.reviewMode) this.redrawReview(); else this.showSolution();
+    // An dieser Stelle kein Kommentar: dorthin, wo einer steht (Einleitung vorne, sonst alle Züge am Ende).
+    if (this.swap.showsOriginal && this.comments.lines.length === 0) this.reviewStep(shown.comment?.trim() ? -this.reviewIndex : this.reviewTotal - this.reviewIndex);
   }
 
   /** Gelöst melden (einmal je Durchgang), dann `then`. */
@@ -465,7 +457,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   private finalizeSolve(): void {
     if (staysAfterSolve({
       boardFullscreen: isElementFullscreen(), alternative: this.solveAlternative, single: this.singlePuzzle, daily: this.isDaily,
-      trailingComment: this.hasTrailingSolutionComment,
+      trailingComment: this.hasTrailingSolutionComment || this.swap.holdsForComment,
       restOpen: this.restUnplayed || this.solveEnd === this.solutionMoves.length - 1,
     })) return;
     // Einheitlicher Auto-Advance: nach kurzem Countdown zum nächsten (kontextabhängig Kurs/Wochenpost/Standalone);
@@ -476,7 +468,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** Gibt es nach dem letzten Zug der Linie noch einen (Abschluss-)Kommentar? (0-basierter Schlüssel
    *  des letzten Halbzugs in `moveComments`). Steuert, dass am Ende nicht auto-weitergesprungen wird. */
   private get hasTrailingSolutionComment(): boolean {
-    return computeHasTrailingComment(this.puzzle?.moves, this.puzzle?.moveComments);
+    return computeHasTrailingComment(this.puzzle?.moves, this.swap.source?.moveComments);
   }
   /** Der Rest nach dem „✔“ ist zu Ende gespielt. */
   private restPlayed = false;
@@ -587,8 +579,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       this.book.trackSolves = this.singlePuzzle;
       // Direkt geteiltes Einzel-Puzzle: kein Trainingsbereich → keine Spielweisen-Abfrage.
       if (this.singlePuzzle) this.solveModes.suppressed = true;
-      if (this.book.trackSolves) this.book.loadSharedCounts(Number(idParam));
-      this.book.load(Number(idParam));
+      const id = openBookRef(idParam);
+      if (this.book.trackSolves) this.book.loadSharedCounts(id);
+      this.book.load(id);
     }
   }
 
@@ -617,6 +610,9 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.longSolve.leave();    // offene Zeit-Nachfrage: Versuch jetzt melden
     this.flushWrongReport();   // Seite mitten im Abseits verlassen: aufgeschobener Fehlzug zählt
     this.destroyed = true;
+    this.loadEpoch++;          // noch laufende Ladeanfragen entwerten: sie fragten sonst über der nächsten Seite (K13)
+    this.weekly.leave();
+    this.solveModes.leave();
     this.dailySub?.unsubscribe();
     this.courseSub?.unsubscribe();
     this.stopTimer();
@@ -693,6 +689,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
    *  noch deren Review-/INFO-Zustand: Pfeile, Kommentar, Varianten-Vorschau und die INFO-Karte würden über bzw. statt
    *  der neuen Aufgabe stehen. Darum hier verlassen; LOADING lässt die Karte um die Wahl bitten. */
   holdForSolveMode(puzzle: BookPuzzleDto): void {
+    this.clearAltHold();
     if (this.autoAdvanceTimer) clearTimeout(this.autoAdvanceTimer);
     this.stopTimer();
     this.reviewMode = false;
@@ -715,8 +712,10 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
    * bleibt, ein schon gemeldeter Versuch also gemeldet (P-1). Ohne das Flag beginnt ein neuer, meldbarer Durchgang.
    */
   setupPuzzle(puzzle: BookPuzzleDto, sameAttempt = false): void {
+    puzzle = this.swap.forSolving(puzzle);
     // Dieselbe Aufgabe neu (Zurücksetzen, Stufe, „Ganze Partie“ zurück): aufgeschobenen Fehlzug noch für SIE melden.
     if (sameAttempt) this.flushWrongReport();
+    this.clearAltHold();   // auch vor Erklärlinien und Quizzen, die nicht durch setupSolver gehen
     this.markBoardTask(puzzle.fen, puzzle.moves, puzzle.startPly ?? 0);   // auch Info-Linien: alte Feld-Auswahl weg
     const quiz = parseBookQuiz(puzzle.quiz);
     // Info-/Erklärlinien und Quizze werden nicht per Zug gelöst → keine Spielweise nötig (weder fragen noch anwenden).
@@ -760,7 +759,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     // „✔“ in der Hauptlinie: gelöst ist die Aufgabe dort (Aufgabe 289), die Partiefortsetzung fragt die Rest-Phase ab.
     // Woodpecker: die eigene Angabe „Ab hier gelöst“ geht vor.
     const own = this.inWoodpecker ? this.woodpecker.solvePoint : null;
-    const end = own ?? solveMarkEnd(puzzle.moves, puzzle.moveComments, puzzle.startPly ?? 0);
+    const end = own ?? solveMarkEnd(puzzle.moves, this.swap.source?.moveComments, puzzle.startPly ?? 0);
     this.solveEnd = end != null && end < this.solutionMoves.length ? end : null;
   }
 
@@ -778,7 +777,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   }
 
   private bookSolveEnd(): number {
-    return solveMarkEnd(this.puzzle?.moves, this.puzzle?.moveComments, this.puzzle?.startPly ?? 0) ?? this.solutionMoves.length;
+    return solveMarkEnd(this.puzzle?.moves, this.swap.source?.moveComments, this.puzzle?.startPly ?? 0) ?? this.solutionMoves.length;
   }
   /** Gültiger Lösungspunkt ab dem nächsten Lösen: eigene Angabe > „✔“ > ganze Linie. */
   private get solvePointEnd(): number {
@@ -791,7 +790,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       && (this.state === 'SOLVED' || this.state === 'FAILED');
   }
   get solvePointRow(): SolvePointRow {
-    return solvePointRow(this.puzzle?.fen ?? '', this.solutionMoves, this.startPly, this.reviewIndex, this.solvePointEnd);
+    return solvePointRow(this.puzzle?.fen ?? '', (this.puzzle?.moves ?? '').split(' '), this.startPly, this.reviewIndex, this.solvePointEnd);
   }
 
   setSolvePoint(point: number | null): void {
@@ -1014,6 +1013,12 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.setupPuzzle(this.puzzle, true);
   }
 
+  /** Vor der Lösung keine: sie verrieten sie. */
+  shortcuts(): ShortcutId[] {
+    if (this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return [];
+    return [...this.comments.shortcuts(), ...this.reviewShortcuts(), ...(this.standalone && !this.browseInBook ? [] : ['advance' as const])];
+  }
+
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
     const advance = isSpaceKey(e) || e.key === 'Enter';
@@ -1023,6 +1028,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       if (this.quizCtl.answered && isSpaceKey(e) && isBoardHotkey(e)) this.advanceKey.press(e, () => this.advanceKeyAction());
       return;
     }
+    if (!advance && isBoardHotkey(e) && this.comments.key(shortcutOf(e))) { e.preventDefault(); return; }
     // Rest nach dem „✔“ (gewertet): nur die Leertaste = „Nächstes Puzzle“; Enter bleibt Knöpfen und Zug-Eingabe.
     const rest = this.restPhase && this.restScored && isSpaceKey(e);
     if (!rest && this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return;

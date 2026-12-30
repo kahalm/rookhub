@@ -248,4 +248,62 @@ public class ExternalCourseChunkedImportTests : IDisposable
         Assert.Equal(JsonSerializer.Serialize(new { message = "Request body too large." }),
             JsonSerializer.Serialize(ApiErrorResponses.BadRequestBody(413, new PathString("/api/repertoires/1/files"))));
     }
+
+    /// <summary>Bricht die Verbindung beim letzten Teil ab, läuft der Import zu Ende; der wiederholte Teil bekommt sein Ergebnis.</summary>
+    [Theory]
+    [InlineData("course")]
+    [InlineData("repertoire")]
+    public async Task ImportAsync_LastPartCancelled_FinishesAnyway_AndTheRepeatGetsTheResult(string target)
+    {
+        var userId = await CreateUserAsync();
+        var parts = Split(ExternalCourseImportCourseTargetTests.Pgn3Games, 200);
+        var n = parts.Count;
+        for (var i = 0; i < n - 1; i++) await _service.ImportAsync(userId, Part("upload-cancel", i, n, parts[i], target));
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        try { await _service.ImportAsync(userId, Part("upload-cancel", n - 1, n, parts[n - 1], target), cts.Token); }
+        catch (OperationCanceledException) { }
+
+        var again = await _service.ImportAsync(userId, Part("upload-cancel", n - 1, n, parts[n - 1], target));
+
+        Assert.False(again.Pending);
+        Assert.True(again.Created);
+        Assert.Equal(0, _store.OpenUploads);
+    }
+
+    /// <summary>Kommt der letzte Teil noch einmal, während der Import läuft, wartet er auf dessen Ergebnis.</summary>
+    [Fact]
+    public async Task Store_RepeatedPartWhileCompleting_WaitsForTheRunningResult()
+    {
+        Assert.Null(_store.Add(1, "chessiverse", "c", "u", 0, 2, "a").Pgn);
+        Assert.Equal("ab", _store.Add(1, "chessiverse", "c", "u", 1, 2, "b").Pgn);
+
+        var repeat = _store.Add(1, "chessiverse", "c", "u", 1, 2, "b");
+        Assert.NotNull(repeat.Running);
+        Assert.False(repeat.Running!.IsCompleted);
+        _store.Complete(1, "chessiverse", "c", "u", new ExternalCourseImportResultDto { Name = "Kurs" });
+        Assert.Equal("Kurs", (await repeat.Running).Name);
+    }
+
+    /// <summary>Scheitert der Import an der Technik (Datenbank), bleiben die Teile da: der wiederholte letzte Teil genügt.</summary>
+    [Fact]
+    public async Task ImportAsync_TechnicalFailure_KeepsTheParts()
+    {
+        var fail = true;
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => fail && e is RepertoireFile)).Options);
+        db.AppUsers.Add(new AppUser { Id = 1, Username = "toppy", PasswordHash = "h" });
+        await db.SaveChangesAsync();
+        ExternalCourseImportService Service() => new(db, TestServices.Repertoire(db), new PgnImportService(db), _store);
+        await Service().ImportAsync(1, Part("upload-retry", 0, 2, "[Event \"a\"]\n\n1. e4 e5 *\n\n"));
+        var last = Part("upload-retry", 1, 2, "[Event \"b\"]\n\n1. d4 d5 *\n\n");
+        await Assert.ThrowsAsync<DbUpdateException>(() => Service().ImportAsync(1, last));
+
+        fail = false;
+        db.ChangeTracker.Clear();
+        var again = await Service().ImportAsync(1, last);
+
+        Assert.False(again.Pending);
+        Assert.Equal(2, again.Games);
+    }
 }

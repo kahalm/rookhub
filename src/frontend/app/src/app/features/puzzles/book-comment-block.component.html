@@ -8,7 +8,7 @@
              (d5-rk-kommentar-abgeschnitten-ohne-link). -->
         <div class="ctx-comment-text" (click)="long() && bodyClicked.emit($event)">
           @for (block of blocks(); track $index) {
-            <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" (click)="movePicked.emit(seg)">{{ seg.move }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
+            <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" [class.active]="seg === active()" [attr.aria-current]="seg === active() ? 'true' : null" (click)="movePicked.emit(seg)">{{ seg.move }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
           }
         </div>
         @if (previewing()) {

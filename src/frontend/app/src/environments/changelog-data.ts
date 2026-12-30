@@ -11,6 +11,1058 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.229.0', date: '2026-12-30', changes: [
+      {
+        en: 'Repertoires: downloaded repertoires can now be viewed offline too, not just trained. The new “Offline mode” switch in the list shows only the saved ones without waiting for the server, and several large courses fit on the device.',
+        de: 'Repertoires: Heruntergeladene Repertoires kannst du offline jetzt auch ansehen, nicht nur trainieren. Der neue Schalter „Offline-Modus“ in der Liste zeigt nur die gespeicherten, ohne auf den Server zu warten, und mehrere große Kurse passen aufs Gerät.',
+      },
+      {
+        en: 'Keyboard shortcuts: press “?” or the new keyboard icon to see which keys work on the page. Shift+arrow keys go to the start, the end and the next or previous line; Page Up/Page Down also change the line in the course view.',
+        de: 'Tastenkürzel: „?“ oder das neue Tastatur-Symbol zeigt, welche Tasten auf der Seite wirken. Umschalt+Pfeil geht an Anfang und Ende und zur nächsten oder vorigen Linie; auch Bild↑/Bild↓ wechseln in der Kursansicht die Linie.',
+      },
+      {
+        en: 'Course view and book puzzles: use the arrow keys to step through variations in the comment; the move shown is highlighted.',
+        de: 'Kursansicht und Buch-Aufgaben: Mit den Pfeiltasten gehst du durch die Varianten im Kommentar, der gezeigte Zug ist markiert.',
+      },
+      {
+        en: 'Analysis: the key for starring a position is now “*” instead of S.',
+        de: 'Analyse: Die Taste für den Stern an einer Stellung ist jetzt „*“ statt S.',
+      },
+      {
+        en: 'On phones, tapping the left or right side of the board now also steps through the moves in the course view, shared reconstructions, the endgame guide and the replay board of the player card.',
+        de: 'Am Handy blättert ein Tipp auf die linke oder rechte Brettseite jetzt auch in der Kursansicht, in geteilten Rekonstruktionen, in der Endspiel-Anleitung und am Nachspielbrett der Spielerkarte.',
+      },
+      {
+        en: 'The repertoire trainer starts much faster with large repertoires.',
+        de: 'Der Repertoire-Trainer startet bei großen Repertoires deutlich schneller.',
+      },
+    ],
+  },
+  {
+    version: '1.228.2', date: '2026-12-29', changes: [
+      {
+        en: 'Internal: the nightly browser tests know the shared move bar on shared lines and shared reconstructions.',
+        de: 'Intern: Die nächtlichen Browser-Tests kennen die gemeinsame Zugleiste auf geteilten Linien und geteilten Rekonstruktionen.',
+      },
+    ],
+  },
+  {
+    version: '1.228.1', date: '2026-12-29', changes: [
+      {
+        en: 'Catalog on phones: video length and owner sit below the name, with the button next to them instead of jumping to a third line.',
+        de: 'Katalog am Handy: Videolänge und Besitzer stehen unter dem Namen, der Knopf daneben statt in einer dritten Zeile.',
+      },
+    ],
+  },
+  {
+    version: '1.228.0', date: '2026-12-29', changes: [
+      {
+        en: 'Catalog: each course and repertoire now shows how much video comes with it, for example “3 h 20 min”. On phones the name gets a line of its own.',
+        de: 'Katalog: Bei jedem Kurs und Repertoire steht jetzt, wie viel Video dabei ist, zum Beispiel „3 h 20 min“. Am Handy steht der Name in einer eigenen Zeile.',
+      },
+    ],
+  },
+  {
+    version: '1.227.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: tool for comparing two versions of the move detection in book comments.',
+        de: 'Intern: Werkzeug zum Vergleichen zweier Fassungen der Zugerkennung in Buch-Kommentaren.',
+      },
+    ],
+  },
+  {
+    version: '1.227.0', date: '2026-12-27', changes: [
+      {
+        en: 'Book comments: many more moves are clickable, including notations such as “41…Kg7”, “30 ... g4” and “7 Nc3”.',
+        de: 'Buch-Kommentare: Deutlich mehr Züge sind anklickbar, auch in Schreibweisen wie „41…Kg7“, „30 ... g4“ und „7 Nc3“.',
+      },
+      {
+        en: 'Book comments: clicked moves show the correct position more often, even when the book numbers its moves differently from the puzzle or mentions a side line in between.',
+        de: 'Buch-Kommentare: Angeklickte Züge zeigen öfter die richtige Stellung, auch wenn das Buch die Züge anders zählt als die Aufgabe oder zwischendurch eine Nebenvariante nennt.',
+      },
+      {
+        en: 'Book comments: clickable moves are recognised faster.',
+        de: 'Buch-Kommentare: Die anklickbaren Züge werden schneller erkannt.',
+      },
+    ],
+  },
+  {
+    version: '1.226.0', date: '2026-12-27', changes: [
+      {
+        en: 'Shared tournaments now show name, dates, venue and time control in the link preview instead of an empty board. Tournaments that are no longer listed are marked.',
+        de: 'Geteilte Turniere zeigen in der Link-Vorschau jetzt Name, Termin, Ort und Bedenkzeit statt eines leeren Bretts. Turniere, die nicht mehr ausgeschrieben sind, sind gekennzeichnet.',
+      },
+      {
+        en: 'When you remove an engine from the background list or delete it, the remaining engines take over its waiting jobs. Jobs you assigned to that engine yourself stay with it.',
+        de: 'Nimmst du eine Engine aus der Hintergrund-Liste oder löschst sie, übernehmen die übrigen Engines ihre wartenden Aufträge. Aufträge, für die du die Engine selbst gewählt hast, bleiben bei ihr.',
+      },
+    ],
+  },
+  {
+    version: '1.225.0', date: '2026-12-27', changes: [
+      {
+        en: 'Woodpecker: from cycle 2 on you can solve with swapped colours – the same puzzles, just from the other side. Choose it when you start a cycle, or for every second cycle in the training’s menu.',
+        de: 'Woodpecker: Ab Zyklus 2 kannst du mit vertauschten Farben lösen – dieselben Aufgaben, nur mit der anderen Farbe. Du wählst das beim Start eines Zyklus oder im Menü des Trainings für jeden zweiten.',
+      },
+      {
+        en: 'Woodpecker: for puzzles with swapped colours, comments are shown after solving together with the original position.',
+        de: 'Woodpecker: Kommentare zu Aufgaben mit vertauschten Farben siehst du nach dem Lösen zusammen mit der Originalstellung.',
+      },
+    ],
+  },
+  {
+    version: '1.224.1', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: the buttons below the board no longer jump up and down while the bot is moving. On very small phones the main button now fits on the screen after a mistake.',
+        de: 'Endspieltrainer: Die Knöpfe unter dem Brett springen nicht mehr, während der Bot zieht. Auf sehr kleinen Handys ist der Hauptknopf nach einem Fehler jetzt ohne Scrollen zu sehen.',
+      },
+      {
+        en: 'Endgame trainer, “How it works”: with a very large interface size the text no longer scrolls sideways. After “Retry”, keyboard users stay where they were.',
+        de: 'Endspieltrainer, „So geht’s“: Bei sehr großer Darstellung lässt sich der Text nicht mehr seitlich verschieben. Wer mit der Tastatur arbeitet, verliert nach „Wiederholen“ nicht mehr die Stelle.',
+      },
+    ],
+  },
+  {
+    version: '1.224.0', date: '2026-12-27', changes: [
+      {
+        en: 'Compare moves: “What if …?” below the table shows more calculated lines, i.e. other moves in the refutation and other replies to the best move. Click any move to see the position on the board.',
+        de: 'Züge vergleichen: Unter der Tabelle zeigt „Was, wenn …?“ weitere berechnete Linien, also andere Züge in der Widerlegung und andere Antworten auf den besten Zug. Ein Klick auf einen Zug zeigt die Stellung auf dem Brett.',
+      },
+    ],
+  },
+  {
+    version: '1.223.3', date: '2026-12-27', changes: [
+      {
+        en: 'Tournament calendar: places with long names such as “São Martinho do Porto” are now found. Before, the map pin could land on a shorter namesake hundreds of kilometres away.',
+        de: 'Turnierkalender: Orte mit langen Namen wie „São Martinho do Porto“ werden jetzt gefunden. Bisher konnte der Punkt auf der Karte bei einem kürzeren Namensvetter landen, Hunderte Kilometer entfernt.',
+      },
+    ],
+  },
+  {
+    version: '1.223.2', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: with the phone turned sideways, on a tablet and with a large interface size, board, message and main button now fit on the screen together.',
+        de: 'Endspieltrainer: Am quer gehaltenen Handy, auf dem Tablet und bei großer Darstellung passen Brett, Meldung und Hauptknopf jetzt zusammen ins Bild.',
+      },
+      {
+        en: 'Endgame trainer: while the endgame database cannot be reached, the notice and the “Retry” button stay put instead of flickering, and the keyboard focus no longer jumps.',
+        de: 'Endspieltrainer: Ist die Endspiel-Datenbank nicht erreichbar, bleiben Hinweis und „Wiederholen“ ruhig stehen, statt kurz zu verschwinden, und der Tastaturfokus springt nicht mehr.',
+      },
+      {
+        en: 'Endgame trainer: the note on the tricky bot now says exactly when a game does not count towards your best result.',
+        de: 'Endspieltrainer: Der Hinweis zum trickreichen Bot sagt jetzt genau, wann eine Partie nicht für dein bestes Ergebnis zählt.',
+      },
+    ],
+  },
+  {
+    version: '1.223.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: the tests of the endgame guides no longer depend on the order in which they run.',
+        de: 'Intern: Die Tests der Endspiel-Anleitungen hängen nicht mehr von ihrer Reihenfolge ab.',
+      },
+    ],
+  },
+  {
+    version: '1.223.0', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: every exercise now has a “How to” button. It explains the winning (or drawing) method step by step, with diagrams, an example game to play through and typical mistakes. Your exercise stays as it is while you read.',
+        de: 'Endspieltrainer: Jede Übung hat jetzt den Knopf „So geht’s“. Er erklärt den Weg zum Gewinn (oder zum Remis) Schritt für Schritt, mit Diagrammen, einem Beispiel zum Durchspielen und typischen Fehlern. Deine Übung bleibt beim Lesen stehen.',
+      },
+      {
+        en: 'Endgame trainer: a switch changed in two tabs at almost the same time no longer jumps back.',
+        de: 'Endspieltrainer: Ein Schalter springt nicht mehr zurück, wenn zwei Tabs fast gleichzeitig speichern.',
+      },
+      {
+        en: 'Deleting your account now also removes endgame progress that another device sends at that very moment.',
+        de: 'Beim Löschen des Kontos verschwindet jetzt auch ein Endspiel-Stand, den ein anderes Gerät im selben Moment meldet.',
+      },
+    ],
+  },
+  {
+    version: '1.222.2', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer, rook and bishop against rook: in positions near the 50-move limit, real mistakes are reported again, the bot takes a rook you leave hanging and no longer gives its own away.',
+        de: 'Endspieltrainer, Turm und Läufer gegen Turm: In Stellungen nahe der 50-Züge-Grenze werden echte Fehler wieder gemeldet, der Bot schlägt einen eingestellten Turm und stellt seinen eigenen nicht mehr ein.',
+      },
+      {
+        en: 'Endgame trainer: a move that draws at once, for example by repetition, no longer counts as a mistake if the position was a draw anyway. If you had a win, it does. After going back and playing a better move, the task shown is right again.',
+        de: 'Endspieltrainer: Ein Zug, der sofort remis macht, etwa durch Wiederholung, gilt nicht mehr als Fehler, wenn die Stellung ohnehin remis war. Hattest du einen Gewinn, schon. Gehst du zurück und spielst besser, stimmt danach auch die angezeigte Aufgabe wieder.',
+      },
+      {
+        en: 'Endgame trainer: your best result against the tricky bot now counts unless it really gave something up for a trick.',
+        de: 'Endspieltrainer: Dein Bestwert gegen den trickreichen Bot zählt jetzt, solange er für einen Trick nicht wirklich etwas aufgegeben hat.',
+      },
+      {
+        en: 'LeagueHub: revoking a share link that is already revoked no longer looks like a failure. If revoking fails, the notice survives reloading and switching clubs, and only the account that tried it sees it.',
+        de: 'LeagueHub: Ist ein Teilen-Link schon widerrufen, sieht ein weiterer Versuch nicht mehr wie ein Fehlschlag aus. Scheitert ein Widerruf, bleibt der Hinweis auch nach Neuladen und Vereinswechsel stehen, und nur das Konto, das es versucht hat, sieht ihn.',
+      },
+      {
+        en: 'Link previews of courses also work for the newer preview services of Facebook, Instagram and Threads.',
+        de: 'Die Link-Vorschau von Kursen funktioniert auch bei den neueren Vorschau-Diensten von Facebook, Instagram und Threads.',
+      },
+    ],
+  },
+  {
+    version: '1.222.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: the tests of the endgame trainer no longer trip over timers of other parts of the app.',
+        de: 'Intern: Die Tests des Endspieltrainers stolpern nicht mehr über Wartezeiten anderer Teile der App.',
+      },
+    ],
+  },
+  {
+    version: '1.222.0', date: '2026-12-27', changes: [
+      {
+        en: 'Merged tree: with access to player preparation, the move statistics can now come from a single player, as an opponent or as a role model, for the last 10 years or all years. Each move shows the number of games and the year of the last one.',
+        de: 'Gesamtbaum: Mit Zugang zur Spielervorbereitung kann die Zugstatistik jetzt von einem einzelnen Spieler kommen, als Gegner oder als Vorbild, für die letzten 10 oder alle Jahre. Bei jedem Zug stehen die Zahl der Partien und das Jahr der letzten.',
+      },
+      {
+        en: 'From there you can open the player’s games that reach the position and replay them from that point. If only the latest games are counted, the page says so. Online games of hidden accounts show only the year.',
+        de: 'Von dort öffnest du die Partien des Spielers, die die Stellung erreichen, und spielst sie ab dieser Stellung nach. Sind nur die jüngsten Partien gezählt, sagt es die Seite. Online-Partien verborgener Konten zeigen nur das Jahr.',
+      },
+      {
+        en: 'The move bar below the board (start, back, forward, end) now looks and works the same on the analysis board, in the analysis room, when browsing courses, in shared lines, reconstructions, the game viewer and the repertoire and deviation trainers, with larger tap targets. If it does not fit, it wraps instead of running off the screen.',
+        de: 'Die Zugleiste unter dem Brett (Anfang, zurück, vor, Ende) sieht jetzt überall gleich aus und hat größere Tippflächen: Analysebrett, Analyseraum, Kurs-Durchblättern, geteilte Linien, Rekonstruktionen, Partiefenster sowie Repertoire- und Abweichungs-Trainer. Passt sie nicht in die Breite, bricht sie um, statt aus dem Bild zu ragen.',
+      },
+      {
+        en: 'Internal: two groups of tests no longer depend on timing or on the order in which they run.',
+        de: 'Intern: Zwei Gruppen von Tests hängen nicht mehr von der Uhr oder der Reihenfolge ab.',
+      },
+    ],
+  },
+  {
+    version: '1.221.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: a sharper test for taking a move back while the endgame bot is thinking.',
+        de: 'Intern: schärferer Test für das Zurücknehmen eines Zuges, während der Endspiel-Bot rechnet.',
+      },
+    ],
+  },
+  {
+    version: '1.221.0', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: with an account, your progress, all switches and your choices now apply on all your devices. What you have already solved is carried over when you next open the trainer on that device.',
+        de: 'Endspieltrainer: Mit Konto gelten dein Fortschritt, alle Schalter und deine Auswahl jetzt auf allen deinen Geräten. Bisher Gelöstes kommt mit, sobald du den Trainer auf dem jeweiligen Gerät das nächste Mal öffnest.',
+      },
+      {
+        en: 'Endgame trainer, bishop and knight: the hint arrow was often wrong. It showed a knight move that was only due later. It now shows the best move for the position on the board.',
+        de: 'Endspieltrainer, Läufer und Springer: Der Pfeil beim Tipp war oft falsch, er zeigte einen Springerzug, der erst später an der Reihe war. Jetzt zeigt er den besten Zug für die Stellung auf dem Brett.',
+      },
+      {
+        en: 'Deleting your account now signs out all devices at once.',
+        de: 'Wer sein Konto löscht, ist jetzt sofort auf allen Geräten abgemeldet.',
+      },
+    ],
+  },
+  {
+    version: '1.220.6', date: '2026-12-27', changes: [
+      {
+        en: 'Previews of links to RookHub, KidHub, LeagueHub, ClubHub and the tournament site now show their image in every messenger.',
+        de: 'Die Vorschau von Links auf RookHub, KidHub, LeagueHub, ClubHub und die Turnierseite zeigt ihr Bild jetzt in jedem Messenger.',
+      },
+    ],
+  },
+  {
+    version: '1.220.5', date: '2026-12-27', changes: [
+      {
+        en: 'LeagueHub: if revoking a share link fails, you are now told, along with the match it belongs to, even if you have already moved on. You can try again right there.',
+        de: 'LeagueHub: Scheitert das Widerrufen eines Teilen-Links, erfährst du es jetzt samt zugehöriger Begegnung, auch wenn du schon weitergegangen bist. Du kannst es gleich dort noch einmal versuchen.',
+      },
+    ],
+  },
+  {
+    version: '1.220.4', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: on a phone, the message after a wrong move and “Try again” are now directly below the board.',
+        de: 'Endspieltrainer: Am Handy stehen die Meldung nach einem Fehlzug und „Noch einmal versuchen“ jetzt direkt unter dem Brett.',
+      },
+      {
+        en: 'Endgame trainer, bishop and knight: if a move gives away the mate, you are told at once and can go back to just before it.',
+        de: 'Endspieltrainer, Läufer und Springer: Vergibt ein Zug das Matt, erfährst du es sofort und kannst bis vor diesen Zug zurück.',
+      },
+      {
+        en: 'Endgame trainer: messages now take the 50-move rule into account, and after “Play on” the page shows the new goal.',
+        de: 'Endspieltrainer: Die Meldungen berücksichtigen jetzt die 50-Züge-Regel, und nach „Weiterspielen“ steht das neue Ziel da.',
+      },
+      {
+        en: 'Endgame trainer: taking a move back while the tricky bot is thinking no longer reports an outage. The tricky bot setting only affects your result in games where it really played a trick.',
+        de: 'Endspieltrainer: Nimmst du einen Zug zurück, während der trickreiche Bot rechnet, wird kein Ausfall mehr gemeldet. Der Schalter wirkt sich nur noch auf das Ergebnis von Partien aus, in denen wirklich ein Trick fiel.',
+      },
+      {
+        en: 'Endgame trainer: a losing bot now takes an immediate draw by repetition, and the help covers both kinds of exercises.',
+        de: 'Endspieltrainer: Ein verlorener Bot nimmt jetzt ein sofortiges Remis durch Wiederholung mit, und die Hilfe beschreibt beide Arten von Übungen.',
+      },
+    ],
+  },
+  {
+    version: '1.220.3', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: test tools and task list brought up to date.',
+        de: 'Intern: Prüfwerkzeuge und Aufgabenliste auf aktuellem Stand.',
+      },
+    ],
+  },
+  {
+    version: '1.220.2', date: '2026-12-27', changes: [
+      {
+        en: 'LeagueHub: if you switch to another match while a share link is being created, the link of the previous match no longer appears under the new one.',
+        de: 'LeagueHub: Wechselst du die Begegnung, während ein Teilen-Link erstellt wird, erscheint der Link der vorigen nicht mehr unter der neuen.',
+      },
+      {
+        en: 'LeagueHub and ClubHub: shared links now show a preview image.',
+        de: 'LeagueHub und ClubHub: Geteilte Links zeigen jetzt ein Vorschaubild.',
+      },
+    ],
+  },
+  {
+    version: '1.220.1', date: '2026-12-27', changes: [
+      {
+        en: 'Endless: leaving the page while the puzzles are still loading no longer starts a puzzle or the clock in the background.',
+        de: 'Endless: Verlässt du die Seite, während die Puzzles noch laden, starten im Hintergrund weder Puzzle noch Uhr.',
+      },
+    ],
+  },
+  {
+    version: '1.220.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: critical positions in which exactly one move keeps the result.',
+        de: 'Endspieltrainer: Kritische Stellungen, in denen genau ein Zug das Ergebnis hält.',
+      },
+      {
+        en: 'Endgame trainer: a tricky bot that looks for the moves after which most of your replies are wrong, and Maia as a human-like opponent in “Win it anyway”.',
+        de: 'Endspieltrainer: Ein trickreicher Bot, der die Züge sucht, nach denen die meisten deiner Antworten falsch sind, und Maia als menschlicher Gegner bei „Trotzdem gewinnen“.',
+      },
+    ],
+  },
+  {
+    version: '1.219.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: rook and knight against rook, plus “Win it anyway” for drawn endgames. The bot defends with human mistakes in three strengths.',
+        de: 'Endspieltrainer: Turm und Springer gegen Turm, dazu „Trotzdem gewinnen“ in Remis-Endspielen. Der Bot verteidigt mit menschlichen Fehlern in drei Stärken.',
+      },
+      {
+        en: 'Endgame trainer: at the end you see how many only moves you found and which chances the bot gave you.',
+        de: 'Endspieltrainer: Am Ende siehst du, wie viele einzige Züge du gefunden hast und welche Chancen dir der Bot gab.',
+      },
+    ],
+  },
+  {
+    version: '1.218.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: queen against rook and rook and bishop against rook, from either side. Start from textbook positions (Philidor, Cochrane, second and third rank) or random ones.',
+        de: 'Endspieltrainer: Dame gegen Turm sowie Turm und Läufer gegen Turm, jeweils von beiden Seiten. Du startest aus Lehrbuchstellungen (Philidor, Cochrane, zweite und dritte Reihe) oder zufälligen.',
+      },
+      {
+        en: 'Endgame trainer: if a move gives away the win or the draw, the page says so at once and you can try again from there.',
+        de: 'Endspieltrainer: Verschenkt ein Zug den Gewinn oder das Remis, sagt es die Seite sofort, und du kannst es ab dort noch einmal versuchen.',
+      },
+    ],
+  },
+  {
+    version: '1.217.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: king, bishop and knight against king, in three stages: mate in the right corner, the W manoeuvre out of the wrong corner, and free positions. A tip shows the right corners and where the knight goes next.',
+        de: 'Endspieltrainer: König, Läufer und Springer gegen König in drei Etappen: Matt in der richtigen Ecke, W-Manöver aus der falschen Ecke und freie Stellung. Ein Tipp zeigt die richtigen Ecken und wohin der Springer als Nächstes gehört.',
+      },
+      {
+        en: 'Endgame trainer: the page shows how many moves are left under the 50-move rule.',
+        de: 'Endspieltrainer: Die Seite zeigt, wie viele Züge nach der 50-Züge-Regel noch bleiben.',
+      },
+    ],
+  },
+  {
+    version: '1.216.0', date: '2026-12-26', changes: [
+      {
+        en: 'Endgame trainer: new exercise king and two bishops, with a hard mode where your pieces start far away.',
+        de: 'Endspieltrainer: neue Übung König und zwei Läufer, auf Wunsch schwer mit weit entfernten Figuren.',
+      },
+      {
+        en: 'Endgame trainer: a move that lets the king slip away is pointed out at once, and after checkmate you see the first move that lost time. You can also mark all squares the king cannot enter.',
+        de: 'Endspieltrainer: Lässt ein Zug den König entwischen, steht das sofort da, und nach dem Matt siehst du den ersten Zug mit Zeitverlust. Auf Wunsch markiert das Brett alle Felder, die dem König gesperrt sind.',
+      },
+    ],
+  },
+  {
+    version: '1.215.0', date: '2026-12-26', changes: [
+      {
+        en: 'New: endgame trainer in the training menu, also without an account. Checkmate the lone king with king and queen, king and rook or king and two rooks. The bot holds out as long as possible.',
+        de: 'Neu: Endspieltrainer im Trainingsmenü, auch ohne Konto. Setz den blanken König mit König und Dame, König und Turm oder König und zwei Türmen matt. Der Bot hält so lange wie möglich durch.',
+      },
+      {
+        en: 'Endgame trainer: after a stalemate you see why it is a draw and can take the move back. After checkmate, your move count is shown next to the shortest possible one.',
+        de: 'Endspieltrainer: Nach einem Patt siehst du, warum es remis ist, und kannst den Zug zurücknehmen. Nach dem Matt steht deine Zugzahl neben der kürzesten möglichen.',
+      },
+    ],
+  },
+  {
+    version: '1.214.0', date: '2026-12-26', changes: [
+      {
+        en: 'Merged tree: a bar next to each move shows how often White wins, draws or Black wins. The option “Wins and draws” turns it off.',
+        de: 'Gesamtbaum: Ein Balken neben jedem Zug zeigt, wie oft Weiß gewinnt, remis spielt oder Schwarz gewinnt. Mit „Siege und Remis“ lässt er sich abschalten.',
+      },
+      {
+        en: 'Master games and similar games on the phone: the board stays in place, and tabs below it switch between comment, moves and extras.',
+        de: 'Meisterpartien und ähnliche Partien am Handy: Das Brett bleibt stehen, darunter wechseln Reiter zwischen Kommentar, Zügen und Extras.',
+      },
+      {
+        en: 'Game window and shared repertoire line on the phone: tapping “Copy FEN” or “Flip board” no longer jumps to another move.',
+        de: 'Partiefenster und geteilte Repertoire-Linie am Handy: Ein Tipp auf „FEN kopieren“ oder „Brett drehen“ blättert nicht mehr weiter.',
+      },
+      {
+        en: 'Game window on large screens: the button “In which repertoires?” is no longer cut off at the bottom.',
+        de: 'Partiefenster am großen Bildschirm: Der Knopf „In welchen Repertoires?“ ist unten nicht mehr abgeschnitten.',
+      },
+    ],
+  },
+  {
+    version: '1.213.1', date: '2026-12-26', changes: [
+      {
+        en: 'LeagueHub: the background list of league games to analyse only reads online accounts with new games and no longer fails when the database is busy.',
+        de: 'LeagueHub: Die Hintergrundliste der zu analysierenden Liga-Partien liest nur noch Online-Konten mit neuen Partien und scheitert nicht mehr, wenn die Datenbank viel zu tun hat.',
+      },
+    ],
+  },
+  {
+    version: '1.213.0', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: Angular 22.3 and all libraries updated to their current versions, among them the PDF reader, the diagram recognition and the preview images.',
+        de: 'Hinter den Kulissen: Angular 22.3 und alle Bibliotheken auf den aktuellen Stand gebracht, darunter der PDF-Leser, die Diagrammerkennung und die Vorschaubilder.',
+      },
+    ],
+  },
+  {
+    version: '1.212.5', date: '2026-12-26', changes: [
+      {
+        en: 'Leaderboards: anonymous guest profiles no longer appear and no longer take up a rank.',
+        de: 'Bestenlisten: Anonyme Gastprofile erscheinen nicht mehr und belegen keinen Platz mehr.',
+      },
+      {
+        en: 'ClubHub: the borders of input fields are clearly visible, in light and dark mode.',
+        de: 'ClubHub: Die Rahmen der Eingabefelder sind deutlich zu sehen, hell wie dunkel.',
+      },
+    ],
+  },
+  {
+    version: '1.212.4', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: five end-to-end tests adjusted to the new result notation and menus.',
+        de: 'Hinter den Kulissen: Fünf Gesamttests an die neue Ergebnis-Schreibweise und die geänderten Menüs angepasst.',
+      },
+    ],
+  },
+  {
+    version: '1.212.3', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: the split tournament search for India and Russia was checked, to-do list updated.',
+        de: 'Hinter den Kulissen: Die geteilte Turniersuche für Indien und Russland ist geprüft, Aufgabenliste nachgeführt.',
+      },
+    ],
+  },
+  {
+    version: '1.212.2', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: the screenshot check knows more intended “not found” answers and waits for the live boards.',
+        de: 'Hinter den Kulissen: Die Bilderprüfung kennt weitere gewollte „Nicht gefunden“-Antworten und wartet auf die Live-Bretter.',
+      },
+    ],
+  },
+  {
+    version: '1.212.1', date: '2026-12-26', changes: [
+      {
+        en: 'Behind the scenes: checks before a release adjusted to the new texts and the current Chrome.',
+        de: 'Hinter den Kulissen: Prüfungen vor einer neuen Fassung an die neuen Texte und das aktuelle Chrome angepasst.',
+      },
+    ],
+  },
+  {
+    version: '1.212.0', date: '2026-12-26', changes: [
+      {
+        en: 'Tournament map: tapping a tournament in the popup of a place opens it again instead of closing the popup, and the popup is readable in the dark design. “Colour by” no longer covers it on phones.',
+        de: 'Turnierkarte: Ein Tipp auf ein Turnier im Fenster eines Ortes zeigt es wieder an, statt das Fenster zu schließen, und das Fenster ist im dunklen Design lesbar. „Einfärben nach“ verdeckt es am Handy nicht mehr.',
+      },
+      {
+        en: 'Live boards: after a checkmate you see the result instead of “#0”, a failed connection shows an error with “Try again” instead of an endless spinner, and a single board is shown larger.',
+        de: 'Live-Bretter: Nach einem Matt steht das Ergebnis da statt „#0“, bei gescheiterter Verbindung kommt eine Meldung mit „Erneut versuchen“ statt eines endlosen Ladekreises, und ein einzelnes Brett wird größer gezeigt.',
+      },
+      {
+        en: 'Profile: “Revoke” for API tokens can be reached at every screen width, and the button for deleting your account is clearly red.',
+        de: 'Profil: „Widerrufen“ bei API-Tokens ist auf jeder Bildschirmbreite erreichbar, und der Knopf zum Löschen des Kontos ist deutlich rot.',
+      },
+      {
+        en: 'Analyse together: signed-in users appear under their name instead of as “Guest”.',
+        de: 'Gemeinsam analysieren: Wer angemeldet ist, steht mit seinem Namen in der Liste statt als „Gast“.',
+      },
+      {
+        en: 'Training goals: on phones the tracker starts at the current week, dates follow your language, and “partly reached” is easy to tell from “all goals”.',
+        de: 'Trainingsziele: Am Handy beginnt der Tracker bei der aktuellen Woche, Datumsangaben folgen deiner Sprache, und „teilweise erreicht“ ist gut von „alle Ziele“ zu unterscheiden.',
+      },
+      {
+        en: 'Trainer lessons: moves in summaries, comments and search results use the piece letters of your language.',
+        de: 'Trainerstunden: Züge in Zusammenfassungen, Kommentaren und Suchtreffern stehen mit den Figurenbuchstaben deiner Sprache.',
+      },
+      {
+        en: 'Weekly post: names in the leaderboard are no longer broken in the middle of a word on phones.',
+        de: 'Wochenpost: In der Bestenliste werden Namen am Handy nicht mehr mitten im Wort umgebrochen.',
+      },
+      {
+        en: 'Endless: levels count from 1 everywhere, and archived runs are easy to read and carry an “Archived” badge.',
+        de: 'Endlos: Die Stufe zählt überall ab 1, und archivierte Läufe sind gut lesbar und tragen das Abzeichen „Archiviert“.',
+      },
+      {
+        en: 'Woodpecker: when a cycle is ready, you see its number and target length, not those of the finished one.',
+        de: 'Woodpecker: Ist ein Zyklus bereit, stehen seine Nummer und seine Zieldauer da, nicht die des beendeten.',
+      },
+      {
+        en: 'Courses and repertoires: cards, badges and buttons share one style; without a connection only what works offline is offered. In German, “Sequenziell” is now “Der Reihe nach”.',
+        de: 'Kurse und Repertoires: Karten, Abzeichen und Knöpfe sind einheitlich, und ohne Verbindung steht nur da, was auch offline geht. „Sequenziell“ heißt jetzt „Der Reihe nach“.',
+      },
+      {
+        en: 'LeagueHub: open rounds say so instead of marking every board as not filled, shared games show every move in the list, and colour dots only appear once the colour is known.',
+        de: 'LeagueHub: Offene Runden sagen das auch, statt jedes Brett als „nicht besetzt“ zu zeigen. Geteilte Partien zeigen alle Züge in der Liste, und Farbpunkte erscheinen erst, wenn die Farbe feststeht.',
+      },
+      {
+        en: 'Dates, large numbers, durations, file sizes and game results look the same everywhere and follow the selected language.',
+        de: 'Datum, große Zahlen, Dauern, Dateigrößen und Partieergebnisse sehen überall gleich aus und folgen der eingestellten Sprache.',
+      },
+      {
+        en: 'Dialogs: buttons that wrap onto a second line no longer stick together. Many small fixes to spacing, alignment and wording on all sites.',
+        de: 'Dialoge: Knöpfe, die in eine zweite Zeile umbrechen, kleben nicht mehr aneinander. Dazu viele kleine Korrekturen an Abständen, Ausrichtung und Texten auf allen Seiten.',
+      },
+      {
+        en: 'Admin: collapsible filters in book management, groups as cards on phones, permission names shown in full.',
+        de: 'Admin: Filter der Bücherverwaltung zugeklappt, Gruppen am Handy als Karten, Namen von Rechten vollständig lesbar.',
+      },
+      {
+        en: 'RepCheck farewell page: feedback is kept even if the page reports twice at the same moment.',
+        de: 'RepCheck-Abschiedsseite: Die Rückmeldung bleibt erhalten, auch wenn sich die Seite zweimal im selben Moment meldet.',
+      },
+    ],
+  },
+  {
+    version: '1.211.0', date: '2026-12-25', changes: [
+      {
+        en: 'Analysis room: while trying things out privately you can no longer delete or reorder the shared moves by accident; your own moves can be rearranged just for you.',
+        de: 'Analyseraum: Beim privaten Ausprobieren lassen sich gemeinsame Züge nicht mehr aus Versehen löschen oder umordnen. Eigene Züge kannst du nur für dich umstellen.',
+      },
+      {
+        en: 'Deleting an account: in other people’s analysis rooms the comments stay, but the name is replaced by “Deleted account”.',
+        de: 'Kontolöschung: In Analyseräumen anderer bleiben die Kommentare stehen, statt des Namens steht dort „Gelöschtes Konto“.',
+      },
+      {
+        en: 'Requested Lichess games: ordinary games you request no longer show up among the master games for everyone. You can still replay and guess them as before.',
+        de: 'Angeforderte Lichess-Partien: Gewöhnliche Partien, die du anforderst, erscheinen nicht mehr für alle unter den Meisterpartien. Nachspielen und Raten geht wie bisher.',
+      },
+      {
+        en: 'Your own engine: revoking its token now stops the engine at once. With a new token it works again.',
+        de: 'Eigene Engine: Wer ihr Token widerruft, hält sie jetzt sofort an. Mit einem neuen Token arbeitet sie wieder.',
+      },
+      {
+        en: 'Public courses without an account and offline copies: corrected and new puzzles arrive within a day, and your progress is kept.',
+        de: 'Öffentliche Kurse ohne Konto und Offline-Kopien: Berichtigte und neue Aufgaben kommen innerhalb eines Tages an, der Fortschritt bleibt erhalten.',
+      },
+    ],
+  },
+  {
+    version: '1.210.1', date: '2026-12-25', changes: [
+      {
+        en: '“RookHub worldwide”: visitors using iCloud Private Relay or Cloudflare WARP now count as VPN instead of a wrong country, and requests from cloud data centres (mostly bots) are no longer counted.',
+        de: '„RookHub weltweit“: Wer über iCloud Private Relay oder Cloudflare WARP kommt, zählt jetzt als VPN statt unter einem falschen Land. Aufrufe aus Cloud-Rechenzentren (meist Bots) werden nicht mehr gezählt.',
+      },
+    ],
+  },
+  {
+    version: '1.210.0', date: '2026-12-25', changes: [
+      {
+        en: 'Move notation: under “Board & pieces” and in the profile you can choose how moves are written: like the language (N or S), with piece symbols (♘f3) or in English (Nf3). The choice belongs to your account. Screen readers keep hearing letters.',
+        de: 'Zugschreibweise: Unter „Brett & Figuren“ und im Profil lässt sich wählen, wie Züge geschrieben werden: wie die Sprache (Sf3), mit Figurensymbolen (♘f3) oder englisch (Nf3). Die Wahl gehört zum Konto. Vorleser hören weiter Buchstaben.',
+      },
+      {
+        en: 'Merged tree and “Practise positions” on the phone: board and tab bar stay in place, only the area in between scrolls. The tab bar can be tapped even while a message is showing, and the White/Black switch no longer slips under the board on small screens.',
+        de: 'Gesamtbaum und „Stellungen üben“ am Handy: Brett und Reiterleiste bleiben stehen, nur der Bereich dazwischen scrollt. Die Reiterleiste lässt sich auch antippen, während eine Meldung steht, und der Umschalter Weiß/Schwarz rutscht auf kleinen Bildschirmen nicht mehr unter das Brett.',
+      },
+      {
+        en: '“In which repertoires?”: if loading fails, there is a button to try again. While repertoires are still being indexed, the page no longer says that the position does not occur in any of them.',
+        de: '„In welchen Repertoires?“: Scheitert das Laden, gibt es einen Knopf zum Wiederholen. Solange noch Repertoires eingelesen werden, behauptet die Seite nicht mehr, die Stellung komme in keinem vor.',
+      },
+    ],
+  },
+  {
+    version: '1.209.0', date: '2026-12-25', changes: [
+      {
+        en: 'Live boards: if the connection or a broadcast drops for more than ten seconds, the page says so. Rounds continue by themselves after a disruption and also show games added later.',
+        de: 'Live-Bretter: Reißt die Verbindung oder eine Übertragung länger als zehn Sekunden ab, sagt die Seite das. Runden laufen nach einer Störung von selbst weiter und zeigen auch später ergänzte Partien.',
+      },
+      {
+        en: 'Tournaments: players with the same name are no longer mixed up in game lists and tournament histories. The calendar says when a month has more tournaments than it shows.',
+        de: 'Turniere: Namensvettern werden in Partielisten und im Turnierverlauf nicht mehr verwechselt. Der Kalender sagt es, wenn ein Monat mehr Turniere hat, als er zeigt.',
+      },
+      {
+        en: 'Elo calculator: only classical tournaments are used to prefill the fields.',
+        de: 'Elo-Rechner: Vorbelegt wird nur noch aus Turnieren im Turnierschach.',
+      },
+      {
+        en: 'KidHub: progress made offline survives signing out and is saved the next time the same account signs in.',
+        de: 'KidHub: Fortschritt ohne Netz übersteht das Abmelden und wird beim nächsten Anmelden desselben Kontos gespeichert.',
+      },
+      {
+        en: 'LeagueHub: the season report counts double forfeits correctly, and after a move correction the summary is written for the corrected game.',
+        de: 'LeagueHub: Der Saisonbericht zählt beidseitig kampflose Bretter richtig, und nach einer Zugkorrektur entsteht die Zusammenfassung zur berichtigten Partie.',
+      },
+      {
+        en: 'LeagueHub: resumed line-ups are only deleted after confirmation.',
+        de: 'LeagueHub: Wieder aufgenommene Listen werden nur nach Rückfrage gelöscht.',
+      },
+      {
+        en: 'Lichess import: correspondence games that finish later are picked up as well.',
+        de: 'Lichess-Import: Auch Fernpartien, die erst später enden, kommen herein.',
+      },
+      {
+        en: 'My videos: longer pauses no longer interrupt playback.',
+        de: 'Meine Videos: Längere Pausen unterbrechen die Wiedergabe nicht mehr.',
+      },
+      {
+        en: 'Share links appear in the server logs only in shortened form.',
+        de: 'Teilen-Links stehen in den Server-Protokollen nur noch gekürzt.',
+      },
+    ],
+  },
+  {
+    version: '1.208.0', date: '2026-12-25', changes: [
+      {
+        en: 'Account: after several wrong passwords in the profile there is a short waiting time. Links to e-books and videos end when you change your password or revoke access.',
+        de: 'Konto: Nach mehreren falschen Passwörtern im Profil gibt es eine kurze Wartezeit. Links auf E-Books und Videos enden, sobald du dein Passwort änderst oder einen Zugang widerrufst.',
+      },
+      {
+        en: 'Analysis room: going back while following keeps you on your own line until you return. Taking over the lead starts from the last shared move, and a deleted room says so immediately.',
+        de: 'Analyseraum: Wer folgt und zurückblättert, bleibt auf der eigenen Linie, bis er zurückkehrt. Wer die Leitung übernimmt, beginnt beim letzten gemeinsamen Zug, und ein gelöschter Raum meldet das sofort.',
+      },
+      {
+        en: 'Puzzles and courses: premoves, evaluations and “show solution” no longer carry over to the next puzzle. A puzzle counts as solved with a stumble if you looked at the solution first.',
+        de: 'Aufgaben und Kurse: Vorgemerkte Züge, Bewertungen und „Lösung zeigen“ wirken nicht mehr in die nächste Aufgabe hinein. Wer zuerst die Lösung ansieht, löst die Aufgabe mit Stolperer.',
+      },
+      {
+        en: 'Offline: queued solutions are sent from one tab only and always under the account they belong to.',
+        de: 'Offline: Vorgemerkte Lösungen gehen nur aus einem Tab hinaus und immer unter dem Konto, zu dem sie gehören.',
+      },
+      {
+        en: 'E-books: the reading position is saved immediately when you leave the reader.',
+        de: 'E-Books: Der Lesestand wird beim Verlassen des Lesers sofort gespeichert.',
+      },
+      {
+        en: 'Repertoires: renaming a repertoire or changing its visibility keeps it in the position search. If saving a new file fails, the previous version stays.',
+        de: 'Repertoires: Umbenennen oder eine andere Freigabe nimmt ein Repertoire nicht mehr aus der Stellungssuche. Scheitert das Speichern einer neuen Datei, bleibt die bisherige Fassung.',
+      },
+      {
+        en: 'Worksheets: simultaneous changes in two windows no longer overwrite each other.',
+        de: 'Aufgabenblätter: Gleichzeitige Änderungen in zwei Fenstern überschreiben einander nicht mehr.',
+      },
+      {
+        en: 'Repertoire training: link and PGN contain all matching lines, and chapter colours survive short connection problems.',
+        de: 'Repertoire-Training: Link und PGN enthalten alle passenden Linien, und Kapitelfarben überstehen kurze Verbindungsprobleme.',
+      },
+      {
+        en: 'Notifications: at most ten devices per account; devices that can no longer be reached are removed.',
+        de: 'Benachrichtigungen: Höchstens zehn Geräte je Konto; nicht mehr erreichbare werden entfernt.',
+      },
+      {
+        en: 'Tournament calendar: events of a German regional federation stay listed when its page is temporarily unreadable.',
+        de: 'Turnierkalender: Termine eines deutschen Landesverbands bleiben stehen, wenn seine Seite vorübergehend nicht lesbar ist.',
+      },
+      {
+        en: 'Privacy policy: added RepCheck, course videos, analysis rooms and shared live views, with their retention periods.',
+        de: 'Datenschutzseite: RepCheck, Kursvideos, Analyseräume und geteilte Live-Ansichten samt Fristen ergänzt.',
+      },
+    ],
+  },
+  {
+    version: '1.207.0', date: '2026-12-25', changes: [
+      {
+        en: 'Live boards: your own round appears immediately, even if another broadcast responds slowly. In a player’s tournament history, that player’s game always comes first.',
+        de: 'Live-Bretter: Die eigene Runde erscheint sofort, auch wenn eine andere Übertragung langsam antwortet. Im Turnierverlauf eines Spielers steht dessen Partie immer zuerst.',
+      },
+      {
+        en: 'Analysis room: comments and drawings by others no longer restart your engine. If the engine fails, the page says so and lets you try again.',
+        de: 'Analyseraum: Kommentare und Zeichnungen anderer starten deine Engine nicht mehr neu. Fällt sie aus, sagt die Seite das, und du kannst es erneut versuchen.',
+      },
+      {
+        en: 'Search in training lessons and game databases: phrases with very common words such as “and” or “the” find results again.',
+        de: 'Suche in Trainerstunden und Partienbestand: Eingaben mit sehr häufigen Wörtern wie „und“ oder „the“ finden wieder Treffer.',
+      },
+      {
+        en: 'My videos: a link to a video that no longer exists shows a message instead of loading forever.',
+        de: 'Meine Videos: Ein Link auf ein Video, das es nicht mehr gibt, zeigt eine Meldung, statt endlos zu laden.',
+      },
+      {
+        en: 'Comparing moves: a comparison that cannot start no longer holds up the others. After several attempts it ends and shows the reason.',
+        de: 'Züge vergleichen: Ein Vergleich, der nicht starten kann, hält die anderen nicht mehr auf. Nach mehreren Versuchen endet er und nennt den Grund.',
+      },
+      {
+        en: 'Tournament calendar: address and starting time from the detail page stay. Missing entries for Poland and France return over the next nights.',
+        de: 'Turnierkalender: Anschrift und Beginn von der Detailseite bleiben erhalten. Fehlende Angaben für Polen und Frankreich kommen in den nächsten Nächten zurück.',
+      },
+      {
+        en: 'Splitting variations into lines: games with extremely long lines are rejected with a clear message.',
+        de: 'Varianten in Linien aufteilen: Partien mit extrem langen Linien werden mit einer klaren Meldung abgelehnt.',
+      },
+      {
+        en: 'Taking over a guest profile: course progress is assigned by the line itself, not by its number.',
+        de: 'Gastprofil übernehmen: Der Kursfortschritt wird nach der Linie selbst zugeordnet, nicht nach ihrer Nummer.',
+      },
+    ],
+  },
+  {
+    version: '1.206.1', date: '2026-12-25', changes: [
+      {
+        en: 'Internal: tests no longer influence each other when one of them views the page as another user.',
+        de: 'Intern: Tests beeinflussen sich nicht mehr, wenn einer davon die Seite als anderer Nutzer ansieht.',
+      },
+    ],
+  },
+  {
+    version: '1.206.0', date: '2026-12-25', changes: [
+      {
+        en: 'Repertoires: you can now set the training color of a whole repertoire, either when you create it or later under “Edit”: Automatic, White or Black. It applies to the trainer, the check in RepCheck, the book moves, the opponent preparation and the merged tree. A color you chose for a single chapter still comes first, and a chapter can be set back to “Automatic”.',
+        de: 'Repertoires: Beim Anlegen oder später unter „Bearbeiten“ lässt sich die Trainingsfarbe des ganzen Repertoires festlegen: Automatisch, Weiß oder Schwarz. Sie gilt für den Trainer, die Prüfung in RepCheck, die Buchzüge, die Gegnervorbereitung und den Gesamtbaum. Eine selbst gewählte Kapitelfarbe geht weiter vor, und ein Kapitel lässt sich wieder auf „Automatisch“ stellen.',
+      },
+      {
+        en: 'Repertoires created from the opponent preparation (“Prep: …”) carry the right color from the start. The color label of a chapter now says where its color comes from, and you get a message if a color could not be saved or if the repertoire is no longer your write target.',
+        de: 'Repertoires aus der Gegnervorbereitung („Prep: …“) tragen gleich die richtige Farbe. Die Farbmarke eines Kapitels sagt jetzt, woher die Farbe kommt, und es gibt eine Meldung, wenn eine Farbe nicht gespeichert werden konnte oder das Repertoire dadurch kein Schreibziel mehr ist.',
+      },
+      {
+        en: 'If you turned the board, the next task or line now starts the right way round everywhere, also when it has the same color: replaying mistakes, training lessons, repertoire and deviation trainer, “Practise positions”, worksheets, browsing a course and “Interesting positions” in LeagueHub.',
+        de: 'Wer das Brett gedreht hat, sieht die nächste Aufgabe oder Linie jetzt überall wieder richtig herum, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“, Aufgabenblätter, Kurse durchblättern und „Interessante Stellungen“ im LeagueHub.',
+      },
+    ],
+  },
+  {
+    version: '1.205.0', date: '2026-12-25', changes: [
+      {
+        en: 'Analysis board: opening an entry from the history no longer changes the saved lines of the game that is open. Loading a game again keeps an existing analysis that contains more.',
+        de: 'Analysebrett: Ein Eintrag aus dem Verlauf verändert die gespeicherten Linien der offenen Partie nicht mehr. Lädst du eine Partie noch einmal, bleibt eine umfangreichere Analyse erhalten.',
+      },
+      {
+        en: 'Courses: fetching a Chessly course again keeps every line and its progress, even if new lessons were inserted.',
+        de: 'Kurse: Beim erneuten Holen eines Chessly-Kurses behält jede Linie ihren Fortschritt, auch wenn neue Lektionen dazwischengekommen sind.',
+      },
+      {
+        en: 'E-books: a new recognition of the diagrams keeps your calculations. If you worked on two devices, both versions are merged.',
+        de: 'E-Books: Eine neue Erkennung der Diagramme behält deine Kalkulationen. Hast du auf zwei Geräten gearbeitet, werden beide Stände zusammengeführt.',
+      },
+      {
+        en: 'My games: saving a game again through RepCheck only adds what is missing. Your own comments, names and tournament details stay.',
+        de: 'Meine Partien: Speicherst du eine Partie über RepCheck noch einmal, wird nur Fehlendes ergänzt. Eigene Kommentare, Namen und Turnierangaben bleiben.',
+      },
+      {
+        en: 'Worksheets: texts stay in place if saving fails or someone else edits the sheet at the same time.',
+        de: 'Aufgabenblätter: Texte bleiben stehen, wenn das Speichern scheitert oder jemand anders das Blatt gleichzeitig bearbeitet.',
+      },
+      {
+        en: 'ClubHub: two trainers can edit the attendance of the same session. If both change the same entry, the page points it out.',
+        de: 'ClubHub: Zwei Trainer können die Anwesenheit derselben Einheit bearbeiten. Ändern beide denselben Eintrag, weist die Seite darauf hin.',
+      },
+      {
+        en: 'Games: a variation that consists only of a comment no longer hides the moves after it.',
+        de: 'Partien: Eine Variante, die nur aus einem Kommentar besteht, verdeckt die Züge danach nicht mehr.',
+      },
+      {
+        en: 'Deleting an account now also removes RepCheck guest profiles that were merged into it.',
+        de: 'Beim Löschen eines Kontos verschwinden jetzt auch die RepCheck-Gastprofile, die darin aufgegangen sind.',
+      },
+    ],
+  },
+  {
+    version: '1.204.0', date: '2026-12-25', changes: [
+      {
+        en: 'Videos: if a course or a repertoire is shared with you, also through a group, you now see the owner’s videos for it. They are marked as shared and keep your own playback position.',
+        de: 'Videos: Ist ein Kurs oder ein Repertoire mit dir geteilt, auch über eine Gruppe, siehst du jetzt die Videos des Besitzers dazu. Sie sind als geteilt markiert und merken sich deine eigene Abspielstelle.',
+      },
+      {
+        en: 'Puzzles from your own games are now shared through a share link. Anyone who opens the link sees the puzzle without player names. Older links that contain only the number no longer open them.',
+        de: 'Aufgaben aus eigenen Partien werden jetzt über einen Teilen-Link weitergegeben. Wer den Link öffnet, sieht die Aufgabe ohne Spielernamen. Ältere Links, die nur die Nummer enthalten, öffnen sie nicht mehr.',
+      },
+      {
+        en: 'LeagueHub: a new reading replaces a club game only if it is the same game. Otherwise it appears as a possible duplicate, and a manager decides.',
+        de: 'LeagueHub: Eine neue Einlesung ersetzt eine Vereinspartie nur noch, wenn es dieselbe Partie ist. Sonst erscheint sie als mögliche Dublette, und ein Verwalter entscheidet.',
+      },
+      {
+        en: 'Scoresheets: after five unreadable photos within 24 hours, the next upload has to wait. The message says when it is possible again. Errors on our side do not count.',
+        de: 'Partieformulare: Nach fünf unlesbaren Fotos in 24 Stunden ist der nächste Upload erst später möglich. Die Meldung nennt den Zeitpunkt. Fehler auf unserer Seite zählen nicht mit.',
+      },
+      {
+        en: 'Analysis rooms: the owner and anyone with the edit key can always enter, even if the room is full of spectators.',
+        de: 'Analyseräume: Der Besitzer und alle mit Bearbeitungsschlüssel kommen immer hinein, auch wenn der Raum voller Zuschauer ist.',
+      },
+    ],
+  },
+  {
+    version: '1.203.1', date: '2026-12-25', changes: [
+      {
+        en: 'RepCheck: chapters without a fixed colour are no longer left out when a game is checked. They now count for White and Black. The same applies to the book moves in the game review.',
+        de: 'RepCheck: Kapitel ohne festgelegte Farbe fallen bei der Prüfung einer Partie nicht mehr weg. Sie zählen jetzt für Weiß und Schwarz. Dasselbe gilt für die Buchzüge im Partie-Rückblick.',
+      },
+      {
+        en: 'RepCheck: chapters with model games or exercises no longer turn a White repertoire into a Black one. If you set the colour of a chapter in the trainer, that colour applies.',
+        de: 'RepCheck: Kapitel mit Musterpartien oder Übungen machen aus einem Weiß-Repertoire kein Schwarz-Repertoire mehr. Legst du die Farbe eines Kapitels im Trainer fest, gilt diese.',
+      },
+    ],
+  },
+  {
+    version: '1.203.0', date: '2026-12-25', changes: [
+      {
+        en: 'Repertoire search: a very long line no longer hides the lines after it. Splitting a tree into lines handles much larger files.',
+        de: 'Repertoire-Suche: Eine sehr lange Linie verdeckt die Linien danach nicht mehr. „In Linien aufteilen“ verarbeitet deutlich größere Dateien.',
+      },
+      {
+        en: 'E-books: the reading copy of a scanned book now always contains every page. If a page cannot be rendered, the reader shows the original.',
+        de: 'E-Books: Die Lesefassung eines gescannten Buchs enthält jetzt immer alle Seiten. Lässt sich eine Seite nicht darstellen, zeigt der Leser das Original.',
+      },
+      {
+        en: 'Analysis rooms have a maximum size: 512 KB without an account, 2 MB with an account. Long lines respond faster.',
+        de: 'Analyseräume haben eine Höchstgröße: 512 KB ohne Konto, 2 MB mit Konto. Lange Linien reagieren schneller.',
+      },
+      {
+        en: 'LeagueHub: uploaded batches of scoresheets are deleted after fixed periods. Unfinished ones after 3 days, those without an account after 14 days, completed ones after 90 days, or after 365 days if not all images are in the archive. The privacy policy lists the periods.',
+        de: 'LeagueHub: Hochgeladene Stapel von Partieformularen werden nach festen Fristen gelöscht. Nicht abgeschlossene nach 3 Tagen, solche ohne Konto nach 14 Tagen, erledigte nach 90 Tagen oder nach 365 Tagen, wenn nicht alle Bilder im Archiv liegen. Die Fristen stehen in der Datenschutzerklärung.',
+      },
+    ],
+  },
+  {
+    version: '1.202.1', date: '2026-12-25', changes: [
+      {
+        en: 'Puzzles: newly imported puzzles and themes are available at once, even if the import was aborted.',
+        de: 'Puzzles: Neu importierte Puzzles und Themen sind sofort verfügbar, auch wenn der Import abgebrochen wurde.',
+      },
+    ],
+  },
+  {
+    version: '1.202.0', date: '2026-12-24', changes: [
+      {
+        en: 'Merged tree: you can now write your own moves into a repertoire. Choose a target per colour under “Write to”. New moves on the board are a draft first and are only stored when you save.',
+        de: 'Gesamtbaum: Eigene Züge lassen sich jetzt in ein Repertoire schreiben. Unter „Schreiben in“ wählst du je Farbe ein Ziel. Neue Züge auf dem Brett sind zuerst ein Entwurf und werden erst mit „Speichern“ übernommen.',
+      },
+      {
+        en: 'Merged tree: your own moves take precedence over course moves, which stay visible as an alternative. Own moves can be removed again, with undo. Course files are never changed.',
+        de: 'Gesamtbaum: Eigene Züge gehen den Kurszügen vor, diese bleiben als Alternative sichtbar. Eigene Züge lassen sich wieder entfernen, auch mit „Rückgängig“. Kursdateien bleiben unverändert.',
+      },
+      {
+        en: 'Repertoires: “Lock own changes” protects a repertoire against accidental edits. Converting a repertoire into a course now keeps the repertoire if it contains your own moves.',
+        de: 'Repertoires: „Eigene Änderungen sperren“ schützt ein Repertoire vor versehentlichen Änderungen. Beim Umwandeln in einen Kurs bleibt ein Repertoire mit eigenen Zügen jetzt erhalten.',
+      },
+    ],
+  },
+  {
+    version: '1.201.1', date: '2026-12-24', changes: [
+      {
+        en: 'Large PGN and EPUB files are processed faster and more robustly. The results stay the same.',
+        de: 'Große PGN- und EPUB-Dateien werden schneller und robuster verarbeitet. Die Ergebnisse bleiben gleich.',
+      },
+      {
+        en: 'Course import: the limit of 64 nested variation levels now applies to every import and is counted per game. Courses with parentheses in their chapter names are no longer rejected by mistake.',
+        de: 'Kurs-Import: Die Grenze von 64 ineinander liegenden Varianten gilt jetzt bei jedem Import und zählt je Partie. Kurse mit Klammern im Kapitelnamen werden nicht mehr irrtümlich abgelehnt.',
+      },
+    ],
+  },
+  {
+    version: '1.201.0', date: '2026-12-24', changes: [
+      {
+        en: 'Tournament calendar: tournaments in large cities such as Berlin, Munich, Hamburg and Bremen now get a pin on the map. This applies to new tournaments and to those whose venue changes.',
+        de: 'Turnierkalender: Turniere in Großstädten wie Berlin, München, Hamburg und Bremen bekommen jetzt einen Pin auf der Karte. Das gilt für neue Turniere und für solche, deren Spielort sich ändert.',
+      },
+      {
+        en: 'Tournament calendar: the search for India and Russia is now split where a single query stops at 2000 tournaments.',
+        de: 'Turnierkalender: Die Suche für Indien und Russland wird jetzt geteilt, wo eine einzelne Abfrage bei 2000 Turnieren endet.',
+      },
+      {
+        en: 'Tournament calendar: Dutch tournaments get their venue and, where it is unambiguous, a pin on the map as soon as the calendar delivers it.',
+        de: 'Turnierkalender: Niederländische Turniere bekommen ihren Spielort und, wo er eindeutig ist, einen Pin auf der Karte, sobald der Kalender ihn liefert.',
+      },
+      {
+        en: 'Tournament site: team and club names in the tables can be reached with the keyboard and show the focus. If a tournament cannot be loaded, the page names the cause and offers a retry.',
+        de: 'Turnierseite: Mannschafts- und Vereinsnamen in den Tabellen sind mit der Tastatur erreichbar und zeigen den Fokus. Lässt sich ein Turnier nicht laden, nennt die Seite die Ursache und bietet „Wiederholen“ an.',
+      },
+      {
+        en: 'Repertoire: the training progress of a single chapter can be reset from the chapter menu. An empty repertoire from a Chessable course now names both ways to fill it: RepCheck or a PGN file.',
+        de: 'Repertoire: Im Menü eines Kapitels lässt sich der Trainingsfortschritt nur für dieses Kapitel zurücksetzen. Ein leeres Repertoire aus einem Chessable-Kurs nennt jetzt beide Wege zum Inhalt: RepCheck oder eine PGN-Datei.',
+      },
+      {
+        en: 'RepCheck: two imports of the same course started at the same time create only one repertoire.',
+        de: 'RepCheck: Zwei gleichzeitig gestartete Importe desselben Kurses legen nur noch ein Repertoire an.',
+      },
+      {
+        en: 'Weekly post, courses and puzzles: the question about the solving mode no longer pops up over the next page when you leave right away. Closing it without a choice is no longer remembered as “training”.',
+        de: 'Wochenpost, Kurse und Puzzles: Die Frage nach der Spielweise erscheint nicht mehr über der nächsten Seite, wenn man sofort weitergeht. Wer sie ohne Wahl schließt, wird beim nächsten Mal wieder gefragt.',
+      },
+      {
+        en: 'Analysis “without engine”: you can also write a comment on the starting position.',
+        de: 'Analyse „Ohne Engine“: Auch zur Ausgangsstellung lässt sich ein Kommentar schreiben.',
+      },
+      {
+        en: 'Games: mistake explanations also name discovered attacks and lost pieces in the refutation. If hiding a mistake fails, the page says so. Oversized PGN texts are rejected right away.',
+        de: 'Partien: Fehler-Erklärungen nennen Abzugsangriffe und verlorene Figuren auch in der Widerlegung. Scheitert das Ausblenden eines Fehlers, sagt die Seite das. Übergroße PGN-Texte werden sofort abgelehnt.',
+      },
+      {
+        en: 'Keyboard: reconstruction parts, analysis jobs and rows of the endless history can be opened with Tab and Enter.',
+        de: 'Tastatur: Teile einer Rekonstruktion, Analyseaufträge und die Zeilen im Endlos-Verlauf lassen sich mit Tab und Enter öffnen.',
+      },
+      {
+        en: 'ClubHub: club managers and trainers find it in the menu under “Community”. LeagueHub: “Share link” is disabled while the request is running.',
+        de: 'ClubHub: Leitung und Trainer finden es im Menü unter „Community“. LeagueHub: „Link teilen“ ist gesperrt, solange die Anfrage läuft.',
+      },
+      {
+        en: 'Link previews: shared LeagueHub and ClubHub links show a name and a short description; the preview of a shared game is entirely in English.',
+        de: 'Link-Vorschau: Geteilte Links von LeagueHub und ClubHub zeigen Name und Kurzbeschreibung, die Vorschau einer geteilten Partie ist durchgehend englisch.',
+      },
+      {
+        en: 'E-books (administration): image assignments of diagrams can be corrected in bulk, and diagrams missed by the recognition can be added.',
+        de: 'E-Books (Verwaltung): Bildzuordnungen von Diagrammen lassen sich gesammelt berichtigen, und von der Erkennung übersehene Diagramme lassen sich nachtragen.',
+      },
+      {
+        en: 'Internal: stricter content security policy, background analyses stop cleanly on restart, literal search for special characters in puzzle themes, updated test packages.',
+        de: 'Intern: strengere Content-Security-Policy, sauberes Anhalten der Hintergrund-Analysen beim Neustart, wörtliche Suche nach Sonderzeichen in Puzzle-Themen, neuere Testpakete.',
+      },
+    ],
+  },
+  {
+    version: '1.200.7', date: '2026-12-24', changes: [
+      {
+        en: 'Comments in books and courses: when a comment gives a second reply to the same move (“4.Rh8+ Kg7 4...Ke7 5.Re8 5.Rg8”), both replies are now clickable and each following move is shown in the right position.',
+        de: 'Kommentare in Büchern und Kursen: Nennt ein Kommentar eine zweite Antwort auf denselben Zug („4.Rh8+ Kg7 4...Ke7 5.Re8 5.Rg8“), sind jetzt beide Antworten anklickbar, und die Züge danach stehen in der richtigen Stellung.',
+      },
+    ],
+  },
+  {
+    version: '1.200.6', date: '2026-12-24', changes: [
+      {
+        en: 'Daily puzzle: only solutions from the day itself count as solutions of the day. Solving an older daily puzzle later, or having solved it in a book before, no longer adds to it.',
+        de: 'Tagespuzzle: Als Löser des Tages zählt nur noch, wer es an diesem Tag löst. Späteres Nachlösen oder eine frühere Lösung aus dem Buch zählt nicht mehr dazu.',
+      },
+      {
+        en: 'Daily puzzle: a puzzle returns after two years at the earliest.',
+        de: 'Tagespuzzle: Eine Aufgabe kommt frühestens nach zwei Jahren wieder.',
+      },
+      {
+        en: 'E-books: side-to-move marks next to diagrams are now interpreted for the whole book, with letters in several languages and a cross-check against captions and moves. If in doubt, the side stays unknown. Applies to newly read books.',
+        de: 'E-Books: Die Zeichen für die Seite am Zug neben Diagrammen werden jetzt für das ganze Buch gedeutet, mit Buchstaben mehrerer Sprachen und Gegenprobe an Bildunterschriften und Zügen. Im Zweifel bleibt die Seite unbekannt. Gilt für neu eingelesene Bücher.',
+      },
+    ],
+  },
+  {
+    version: '1.200.5', date: '2026-12-24', changes: [
+      {
+        en: 'Internal: the task list was checked item by item against the code; finished items moved to an archive. Nothing changes in the app.',
+        de: 'Intern: Die Aufgabenliste wurde Punkt für Punkt am Code geprüft, Erledigtes liegt jetzt in einem Archiv. An der App ändert sich nichts.',
+      },
+    ],
+  },
+  {
+    version: '1.200.4', date: '2026-12-24', changes: [
+      {
+        en: 'Tournament calendar: Dutch tournaments are updated daily again after the federation moved its calendar. A calendar that suddenly returns nothing now counts as a failed update.',
+        de: 'Turnierkalender: Die niederländischen Turniere kommen nach dem Umzug des Verbandskalenders wieder täglich herein. Liefert ein Kalender plötzlich gar nichts mehr, gilt der Abruf als fehlgeschlagen.',
+      },
+      {
+        en: 'Tournament calendar: tournaments missing from their federation calendar for 14 nights in a row are now withdrawn even if many disappeared at once.',
+        de: 'Turnierkalender: Turniere, die 14 Nächte in Folge in ihrem Verbandskalender fehlen, werden jetzt auch dann zurückgezogen, wenn viele auf einmal verschwunden sind.',
+      },
+      {
+        en: 'Tournaments: round-robin events with all rounds on one page are read correctly, and tournaments that ended long ago are no longer fetched again every day.',
+        de: 'Turniere: Rundenturniere mit allen Runden auf einer Seite werden richtig eingelesen, und längst beendete Turniere werden nicht mehr täglich neu abgerufen.',
+      },
+      {
+        en: 'Chessable courses and repertoires: placeholders such as “@@StartSquare@@” and leftover HTML are gone from comments; arrows and highlighted squares appear on the board. Existing ones can be cleaned up with “Update”, your progress is kept.',
+        de: 'Chessable-Kurse und -Repertoires: Platzhalter wie „@@StartSquare@@“ und HTML-Reste verschwinden aus den Kommentaren, Pfeile und markierte Felder erscheinen auf dem Brett. Bestehende lassen sich über „Aktualisieren“ bereinigen, der Fortschritt bleibt erhalten.',
+      },
+      {
+        en: 'Analysis board: if an external engine cannot be reached, the browser engine takes over at once. Slow devices get the best move found so far after 8 seconds.',
+        de: 'Analysebrett: Ist eine externe Engine nicht erreichbar, übernimmt sofort die Browser-Engine. Langsame Geräte bekommen nach 8 Sekunden den besten bisherigen Zug.',
+      },
+      {
+        en: 'E-books: a single damaged PDF page no longer blocks the reflowable EPUB and the translation.',
+        de: 'E-Books: Eine einzelne beschädigte PDF-Seite verhindert Fließtext-EPUB und Übersetzung nicht mehr.',
+      },
+      {
+        en: 'LeagueHub: when chess.com or Lichess throttle repeatedly, the pause between requests now really grows.',
+        de: 'LeagueHub: Drosseln chess.com oder Lichess wiederholt, wird die Pause zwischen den Abrufen jetzt wirklich länger.',
+      },
+    ],
+  },
+  {
+    version: '1.200.3', date: '2026-12-24', changes: [
+      {
+        en: 'More than 100 texts corrected in English, German and Croatian: correct singular (“1 day”), up-to-date help texts and the same term for the same thing everywhere.',
+        de: 'Über 100 Texte in Deutsch, Englisch und Kroatisch berichtigt: richtige Einzahl („1 Tag“), aktuelle Hilfetexte und überall dasselbe Wort für dieselbe Sache.',
+      },
+      {
+        en: 'When typing a move, the piece letters of your language now work too, for example “Sd5” in German. English letters still work.',
+        de: 'Beim Eintippen eines Zugs gelten jetzt auch die Figurenbuchstaben deiner Sprache, zum Beispiel „Sd5“. Die englischen funktionieren weiter.',
+      },
+    ],
+  },
+  {
+    version: '1.200.2', date: '2026-12-24', changes: [
+      {
+        en: 'Calculation mode: a move made just before reloading or closing the page is no longer lost. It is sent straight away and also kept on your device until it is saved. “Saved” only appears once everything really is saved.',
+        de: 'Kalkulations-Modus: Ein Zug kurz vor dem Neuladen oder Schließen der Seite geht nicht mehr verloren. Er wird sofort gesendet und zusätzlich auf deinem Gerät aufgehoben, bis er gespeichert ist. „Gespeichert“ steht erst da, wenn wirklich alles gespeichert ist.',
+      },
+      {
+        en: 'If a page cannot be loaded after an update, RookHub now reloads the page you wanted to open, including shared links.',
+        de: 'Lässt sich eine Seite nach einem Update nicht laden, öffnet RookHub nach dem Neuladen jetzt die Seite, die du aufrufen wolltest, auch bei geteilten Links.',
+      },
+      {
+        en: 'Shared worksheets: a connection problem now offers “Retry” instead of claiming that the link is invalid, and an invalid link leads back to the start page.',
+        de: 'Geteilte Aufgabenblätter: Bei einem Verbindungsproblem gibt es jetzt „Erneut versuchen“, statt dass der Link als ungültig gilt; bei einem ungültigen Link führt ein Knopf zur Startseite.',
+      },
+      {
+        en: 'Screen readers now read out the names of the buttons for lines, tree, hole finder and edit in the repertoire and of several checkboxes.',
+        de: 'Vorleseprogramme nennen jetzt die Knöpfe für Linien, Baum, Lochfinder und Bearbeiten im Repertoire sowie mehrere Auswahlkästchen beim Namen.',
+      },
+      {
+        en: 'A new empty repertoire is no longer marked as outdated, and courses say “1 puzzle still to solve”.',
+        de: 'Ein neues leeres Repertoire gilt nicht mehr als veraltet, und in Kursen steht bei einer Aufgabe die Einzahl.',
+      },
+    ],
+  },
+  {
+    version: '1.200.1', date: '2026-12-23', changes: [
+      {
+        en: 'Internal: automatic browser tests now also cover courses, repertoires, games, share links and access rights.',
+        de: 'Intern: Die automatischen Browser-Tests decken jetzt auch Kurse, Repertoires, Partien, Teilen-Links und Zugriffsrechte ab.',
+      },
+    ],
+  },
+  {
+    version: '1.200.0', date: '2026-12-23', changes: [
+      {
+        en: '“Flip board” is now also available on flashcards, on the diagrams and the small phone board of the game summary, and in the LeagueHub season report. The evaluation bar turns with the board, and the next flashcard starts the normal way round again.',
+        de: '„Brett drehen“ gibt es jetzt auch bei den Karteikarten, bei den Diagrammen und dem kleinen Handybrett der Partie-Zusammenfassung sowie im LeagueHub-Saisonbericht. Die Bewertungsleiste dreht mit, und die nächste Karteikarte steht wieder normal herum.',
+      },
+    ],
+  },
+  {
+    version: '1.199.1', date: '2026-12-23', changes: [
+      {
+        en: 'Game page: the flip board button now has a label for screen readers and a tooltip.',
+        de: 'Partieseite: Der Knopf zum Drehen des Bretts hat jetzt eine Beschriftung für Vorleseprogramme und einen Hinweis beim Darüberfahren.',
+      },
+    ],
+  },
+  {
+    version: '1.199.0', date: '2026-12-23', changes: [
+      {
+        en: 'Combined tree: “Train from here” starts from the position shown. “Repeat lines” opens the trainer with the lines through this position, “Practise positions” asks positions across all chosen repertoires and repeats only the wrong ones. Lines you have already learned keep their review date when you learn them again.',
+        de: 'Gesamtbaum: „Ab hier trainieren“ startet ab der gezeigten Stellung. „Linien wiederholen“ öffnet den Trainer mit den Linien durch diese Stellung, „Stellungen üben“ fragt Stellungen quer durch alle gewählten Repertoires ab und wiederholt auf Wunsch nur die falschen. Schon gelernte Linien behalten ihren Termin, wenn man sie noch einmal lernt.',
+      },
+    ],
+  },
+  {
+    version: '1.198.0', date: '2026-12-23', changes: [
+      {
+        en: 'New page “Combined tree” (Repertoires, ☰ menu and dashboard): one move tree across all chosen repertoires of a colour. Each move shows which repertoires it comes from, transpositions between repertoires are found, and database moves can be shown to spot gaps. The position index is rebuilt once after the update; until then some repertoires are marked as still loading.',
+        de: 'Neue Seite „Gesamtbaum“ (Repertoires, ☰-Menü und Startseite): ein Zugbaum über alle gewählten Repertoires einer Farbe. Bei jedem Zug steht, aus welchen Repertoires er kommt, Zugumstellungen zwischen Repertoires werden gefunden, und mit den Datenbankzügen sieht man Lücken. Der Stellungsindex wird nach dem Update einmal neu aufgebaut; bis dahin sind einzelne Repertoires als „wird noch eingelesen“ gekennzeichnet.',
+      },
+    ],
+  },
+  {
     version: '1.197.0', date: '2026-12-23', changes: [
       {
         en: 'Two new buttons above every large board: flip the board and copy the FEN of the position shown. Flipping only changes the view, in a puzzle the same side still moves.',

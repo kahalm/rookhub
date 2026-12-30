@@ -71,7 +71,7 @@
 .part {
   padding: 0.5rem 0.75rem;
   margin-bottom: 0.5rem;
-  cursor: pointer;   /* Bearbeiten ist immer an — ein Klick auf das Teil öffnet es */
+  /* Bearbeiten ist immer an — ein Klick auf das Teil trifft den Knopf „1“ (.part-no, rh-tile-target, DESIGN 5.2). */
 
   &.selected { outline: 2px solid color-mix(in srgb, currentColor 35%, transparent); }
 
@@ -101,7 +101,10 @@
   gap: 0.4rem;
   flex-wrap: wrap;
 
-  .part-no { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 1.5rem; }
+  .part-no {
+    font: inherit; color: inherit; text-align: left; padding: 0; border: 0; background: none; cursor: pointer;
+    font-variant-numeric: tabular-nums; font-weight: 600; min-width: 1.5rem;
+  }
   .spacer { flex: 1 1 auto; }
 
   /* Sicher/unsicher ist eine Aussage über den Inhalt — der Umschalter steht deshalb VOR den

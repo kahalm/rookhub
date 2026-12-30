@@ -18,7 +18,7 @@ Absagen `{ reason }`: 400 `noFile`, `tooLarge`, `unsupportedImage`, `invalidCorn
    Spielfläche mit 0,55 Feldern Rand und 1,9 Feldkanten Luft über jeder Ecke (Figurenhöhe) aus; alles außerhalb dieses
    Umrisses wird grau. Nur dieser Ausschnitt (≤ 2 200 px, JPEG) verlässt das Gerät. Kleinste Feldkante < 20 px: Warnung, im
    Mittel < 15 px: gesperrt. Liegt a1 auf einem hellen Feld, wird einmal von selbst um 90° gedreht bzw. gewarnt.
-2. **Am Server:** zwei unabhängige Lesungen gleichzeitig (2 200 und 1 500 px, Claude Opus 5.5, `effort: low`). Claude nennt
+2. **Am Server:** erst das Kontingent (verbraucht → 409, ohne das Bild anzufassen), dann das Bild (höchstens zwei zugleich je Prozess), dann zwei unabhängige Lesungen gleichzeitig (2 200 und 1 500 px, Claude Opus 5.5, `effort: low`). Claude nennt
    KEINE Felder, sondern je Figur den **Fußpunkt in Pixeln**; `BoardHomography` rechnet daraus das Feld.
 3. **Abgleich und Prüfung** (`BoardPhotoReading`): Vereinigung beider Lesungen. Markiert (`uncertain`) wird: `disagree` (Lesungen
    verschieden), `unsure`, `hidden`, `edge` (Fuß < 0,12 Felder von der Grenze), `duplicate`, `outside` (Feld nicht im

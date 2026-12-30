@@ -1,4 +1,5 @@
 import { LibraryGame, MasterGameQuery } from '../guess/library.service';
+import { formatResult } from '../../shared/format/result';
 
 /**
  * Eröffnungsgruppen der Meisterpartien-Suche als ECO-Bereiche. Der Bestand trägt keinen Eröffnungsnamen, nur den ECO-Code —
@@ -85,8 +86,12 @@ export function cleanName(v: string | null | undefined): string {
   return t === '?' || t === '-' ? '' : t;
 }
 
-/** „1-0“, „0-1“, „½-½“; offen/unbekannt = leer. */
+/** Personenname zur Anzeige: Platzhalter leer, nach dem Komma ein Leerzeichen („Muster,Max“ → „Muster, Max“). */
+export function personName(v: string | null | undefined): string {
+  return cleanName(v).replace(/,(?=\S)/g, ', ');
+}
+
+/** „1–0“, „0–1“, „½–½“; offen/unbekannt = leer. */
 export function resultLabel(r: string | null | undefined): string {
-  if (r === '1/2-1/2') return '½-½';
-  return r === '1-0' || r === '0-1' ? r : '';
+  return r === '1-0' || r === '0-1' || r === '1/2-1/2' ? formatResult(r) : '';
 }

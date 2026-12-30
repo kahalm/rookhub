@@ -55,6 +55,10 @@ export class BoardLookButtonComponent {
   open(event: Event): void {
     event.preventDefault();
     event.stopPropagation();
-    this.dialog.open(BoardLookDialogComponent, { width: '360px', maxWidth: '95vw', autoFocus: false });
+    openBoardLookDialog(this.dialog);
   }
+}
+
+export function openBoardLookDialog(dialog: MatDialog): void {
+  dialog.open(BoardLookDialogComponent, { width: '360px', maxWidth: '95vw', autoFocus: false });
 }

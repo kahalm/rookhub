@@ -62,7 +62,7 @@ const JOB_REFRESH_TICKS = 5;
               <div class="stats">
                 <span><span class="muted">{{ 'analysisJobs.view.elapsed' | translate }}</span> {{ elapsed() }}</span>
                 @if (speed(); as sp) { <span><span class="muted">{{ 'analysisJobs.view.speed' | translate }}</span> {{ sp }}</span> }
-                <span>{{ 'analysisJobs.lines' | translate:{ count: j.multiPv } }}</span>
+                <span>{{ (j.multiPv === 1 ? 'analysisJobs.linesOne' : 'analysisJobs.lines') | translate:{ count: j.multiPv } }}</span>
               </div>
               @if (liveness(); as lv) {
                 <p class="muted small" data-testid="job-liveness">

@@ -1,5 +1,6 @@
 import { ApplicationConfig, inject, provideAppInitializer, isDevMode, LOCALE_ID, provideZoneChangeDetection } from '@angular/core';
 import { PermissionRefresher } from '@rh/core/permission-refresher.service';
+import { provideProfileOnStart } from '@rh/core/profile-on-start';
 import { RouteReuseStrategy, provideRouter } from '@angular/router';
 import { ReloadOnParamChangeStrategy } from './core/reload-on-param-change.strategy';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
@@ -34,6 +35,8 @@ export const turnierConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     // Rechte live vom Server (eigene Rollen + Gruppenrollen), vor dem ersten Seitenaufbau und danach laufend (0.589.0).
     provideAppInitializer(() => inject(PermissionRefresher).start()),
+    // Einstellungen des Kontos (Zugschreibweise) auch beim Neuladen übernehmen, nicht erst beim Anmelden.
+    provideProfileOnStart(),
     { provide: LOCALE_ID, useFactory: resolveStartupLocale },
     provideRouter(routes),
     // Alter Tab nach einem Deploy: fehlendes Lazy-Bündel → einmal neu laden statt kaputter Seite (siehe chunk-reload.ts).

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, EventEmitter, HostListener, Input, NgZone, OnChanges, Output, SimpleChanges,
   computed, effect, inject, input, signal, untracked, viewChild, Injector } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -17,9 +18,7 @@ import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { CalcLinesComponent } from '../courses/calc/calc-lines.component';
-import {
-  CalcTree, addMove, createTree, deserializeTree, findNode, lines as calcLines, pathToRoot, removeLine, rootNode, serializeTree,
-} from '../courses/calc/calc-tree.util';
+import { CalcTree, findNode } from '../courses/calc/calc-tree.util';
 import { LiveEngineSession } from '../games/live-engine-session';
 import { LiveEnginePanelComponent } from '../games/live-engine-panel.component';
 import { MaiaEngineService } from '../analysis/maia/maia-engine.service';
@@ -40,6 +39,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { sideToMove, whiteToMove } from '../../shared/chess/fen-side';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { EbookBoardCalc } from './ebook-board-calc';
 import { EbookBoardTree } from './ebook-board-tree';
 import { EbookEngineLine } from './ebook-engine-line';
 import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
@@ -50,6 +50,7 @@ import { EbookTreePanelComponent } from './ebook-tree-panel.component';
 import { treeAnalysisPgn } from './ebook-tree.util';
 import { EbookGameLine, ebookGamePgn, ebookResultLabel, gameRows, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
 import { copyText } from '../../shared/clipboard.util';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 export { ebookResultLabel, type EbookGameLine } from './ebook-board.util';
 
@@ -86,7 +87,7 @@ export type EbookSolveSource = 'stored' | 'engine';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-ebook-board',
   standalone: true,
-  imports: [RouterLink, NgTemplateOutlet, MatButtonModule, MatIconModule, MatMenuModule, MatProgressBarModule,
+  imports: [SpokenMovesDirective, RouterLink, NgTemplateOutlet, MatButtonModule, MatIconModule, MatMenuModule, MatProgressBarModule,
     TranslatePipe, IconLabelDirective, ChessBoardComponent, PuzzleBoardComponent, CalcLinesComponent, LiveEnginePanelComponent, HelpHintComponent,
     EbookTreePanelComponent, SanPipe, BoardFsActionsComponent],
   templateUrl: './ebook-board.component.html',
@@ -150,10 +151,14 @@ export class EbookBoardComponent implements OnChanges {
   /** Frei ziehen / Lösen / Maia: gespielte Züge ab der Buchstellung. */
   readonly played = signal<{ san: string; fen: string; uci: string }[]>([]);
 
-  /** Kalkulieren: Variantenbaum + gewählter Knoten; `revision` lässt die Linienliste neu zeichnen. */
-  calcTree: CalcTree | null = null;
-  readonly calcCursor = signal(0);
-  readonly calcRevision = signal(0);
+  /** Kalkulieren — Zustand, Laden und Speichern in {@link EbookBoardCalc}; Baum und Signale stehen unter den alten Namen weiter hier. */
+  readonly calc = new EbookBoardCalc({
+    sync: this.calcSync, where: () => ({ ebookId: this.ebookId, id: this.diagram.id, fen: this.diagram.fen }),
+    changed: () => this.cdr.markForCheck(), saveFailed: () => this.snackbar.warn(this.translate.instant('ebooks.board.calcSaveFailed')),
+  });
+  get calcTree(): CalcTree | null { return this.calc.tree; }
+  readonly calcCursor = this.calc.cursor;
+  readonly calcRevision = this.calc.revision;
 
   /** Lösen. Standard „Training“ (Nutzerwunsch 15.10.); die eigene Wahl ist auf dem Gerät gemerkt und gewinnt. */
   readonly solveStyles: EbookSolveStyle[] = ['easy', 'training'];
@@ -366,6 +371,7 @@ export class EbookBoardComponent implements OnChanges {
       if (s && fen) untracked(() => s.sync(++this.engineIndex, fen));
     });
 
+    this.calcSync.replaced$.pipe(takeUntilDestroyed()).subscribe(r => this.calc.replace(r.diagramId, r.tree));
     inject(DestroyRef).onDestroy(() => {
       this.clearTimer();
       this.engine()?.destroy();
@@ -412,7 +418,7 @@ export class EbookBoardComponent implements OnChanges {
     if (this.diagram.hasGame && this.mode() !== 'game' && this.autoGameFrom(this.mode())) { this.autoFrom = this.mode(); this.mode.set('game'); }
     this.flipped.set(this.userColor === 'b');
     this.pickSource();
-    if (this.mode() === 'calc') this.loadCalc();
+    if (this.mode() === 'calc') this.calc.load();
     if (this.mode() === 'solve') this.startSolving();
     if (this.mode() === 'maia') this.prepareMaia();
     if (this.mode() === 'game') this.loadGame();
@@ -444,7 +450,7 @@ export class EbookBoardComponent implements OnChanges {
     this.mode.set(m);
     // „Gegner zuerst“: beim Lösen aus Sicht des Lösers, sonst wie das Buch (Seite am Zug unten).
     if (this.diagram?.opponentFirst) this.flipped.set(this.userColor === 'b');
-    if (m === 'calc') this.loadCalc();
+    if (m === 'calc') this.calc.load();
     if (m === 'solve') this.startSolving();
     if (m === 'maia') this.prepareMaia();
     if (m === 'game') this.loadGame();
@@ -484,7 +490,7 @@ export class EbookBoardComponent implements OnChanges {
         this.played.update(l => [...l, { san: m.san, fen: m.fen, uci }]);
         break;
       case 'calc':
-        this.calcMove(m, uci);
+        this.calc.move({ san: m.san, uci, fen: m.fen });
         break;
       case 'solve':
         this.solveMove(m, uci);
@@ -536,57 +542,18 @@ export class EbookBoardComponent implements OnChanges {
 
   // ---------------------------------------------------------------- Kalkulieren
 
-  /** Lokal sofort, angemeldet danach der Stand aus dem Konto (1.019.0, `EbookCalcSyncService`; Server gewinnt). */
-  private loadCalc(): void {
-    const diagram = this.diagram;
-    const tree = deserializeTree(this.calcSync.local(diagram.id), diagram.fen);
-    this.calcTree = tree ?? createTree(diagram.fen);
-    this.calcCursor.set(rootNode(this.calcTree).id);
-    this.calcRevision.update(v => v + 1);
-    this.calcSync.fetch(this.ebookId, diagram.id).subscribe(serverTree => {
-      if (!serverTree || this.diagram !== diagram) return;
-      const fromServer = deserializeTree(serverTree, diagram.fen);
-      if (!fromServer) return;
-      this.calcTree = fromServer;
-      this.calcCursor.set(rootNode(fromServer).id);
-      this.calcRevision.update(v => v + 1);
-      this.cdr.markForCheck();
-    });
-  }
-
-  private saveCalc(): void {
-    if (!this.calcTree) return;
-    if (!this.calcSync.save(this.ebookId, this.diagram.id, serializeTree(this.calcTree))) {
-      this.snackbar.warn(this.translate.instant('ebooks.board.calcSaveFailed'));
-    }
-  }
-
-  private calcMove(m: UserBoardMove, uci: string): void {
-    if (!this.calcTree) this.loadCalc();
-    const added = addMove(this.calcTree!, this.calcCursor(), { san: m.san, uci, fen: m.fen });
-    this.calcCursor.set(added.id);
-    this.calcRevision.update(v => v + 1);
-    this.saveCalc();
-  }
-
-  calcSelect(id: number): void { this.calcCursor.set(id); }
-  calcNewLine(): void { if (this.calcTree) this.calcCursor.set(rootNode(this.calcTree).id); }
-  calcDelete(leafId: number): void {
-    if (!this.calcTree) return;
-    this.calcCursor.set(removeLine(this.calcTree, leafId));
-    this.calcRevision.update(v => v + 1);
-    this.saveCalc();
-  }
+  calcSelect(id: number): void { this.calc.select(id); }
+  calcNewLine(): void { this.calc.newLine(); }
+  calcDelete(leafId: number): void { this.calc.deleteLine(leafId); }
   /** Eine notierte Linie im Analysebrett prüfen. */
-  calcAnalyze(leafId: number): void {
-    if (!this.calcTree) return;
-    const moves = pathToRoot(this.calcTree, leafId).map(n => n.uci).filter(u => !!u);
+  calcAnalyze(leafId: number, tree = this.calcTree): void {
+    if (!tree) return;
     void this.router.navigate(['/analysis'], { queryParams: {
-      fen: this.diagram.fen, moves: moves.join(','), orientation: this.flipped() ? 'black' : 'white', from: `/ebooks/${this.ebookId}`,
+      fen: tree.startFen, moves: this.calc.movesTo(leafId, tree).join(','), orientation: this.flipped() ? 'black' : 'white', from: `/ebooks/${this.ebookId}`,
       ...this.analysisTitle(),
     } });
   }
-  get calcLineCount(): number { return this.calcTree ? calcLines(this.calcTree).filter(l => l.moves.length > 0).length : 0; }
+  get calcLineCount(): number { return this.calc.lineCount; }
 
   // ---------------------------------------------------------------- Lösen
 
@@ -805,12 +772,12 @@ export class EbookBoardComponent implements OnChanges {
   }
 
   /** Statuszeile während des Lösens — die Sätze des Puzzle-Lösers; auf dem Lösungsweg der des Buchs (mit der Farbe, die
-   *  man spielt, bei „Gegner zuerst“). */
+   *  man spielt, bei „Gegner zuerst“ und bei unbekanntem Zugrecht). */
   get statusKey(): string {
     if (this.leadPending) return 'solver.status.watchOpponent';
     if (this.checking()) return 'solver.status.stockfishThinking';
     if (this.wrongAt() != null) return 'book.status.yourMoveVsStockfish';
-    if (!this.diagram.opponentFirst) return 'ebooks.reader.yourMove';
+    if (!this.diagram.opponentFirst && this.diagram.sideKnown !== false) return 'ebooks.reader.yourMove';
     return this.userColor === 'w' ? 'ebooks.board.yourMoveWhite' : 'ebooks.board.yourMoveBlack';
   }
 

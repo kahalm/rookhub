@@ -157,7 +157,7 @@ public class WorksheetService
     /// „Als Aufgabenblatt speichern": die Stellungen der Zwischenablage WANDERN in ein neues benanntes
     /// Blatt — danach ist die Ablage leer und frei fürs nächste Blatt.
     /// </summary>
-    public async Task<WorksheetDto?> SaveClipboardAsAsync(int userId, string name, int? perPage)
+    public Task<WorksheetDto?> SaveClipboardAsAsync(int userId, string name, int? perPage) => RetryAsync<WorksheetDto?>(async () =>
     {
         var clip = await LoadOwnAsync(userId, (await GetOrCreateClipboardAsync(userId)).Id);
         if (clip == null || clip.Items.Count == 0) return null;
@@ -173,22 +173,21 @@ public class WorksheetService
             SharedAt = DateTime.UtcNow,
         };
         _db.Worksheets.Add(sheet);
-        await _db.SaveChangesAsync();
 
         var order = 0;
-        foreach (var item in clip.Items.OrderBy(i => i.SortOrder).ThenBy(i => i.Id))
+        foreach (var item in clip.Items.OrderBy(i => i.SortOrder).ThenBy(i => i.Id).ToList())
         {
-            item.WorksheetId = sheet.Id;
+            item.Worksheet = sheet;
             item.SortOrder = order++;
         }
         Touch(clip);
         await _db.SaveChangesAsync();
 
         return await GetAsync(userId, sheet.Id);
-    }
+    });
 
     /// <summary>Umbenennen und/oder Dichte ändern. Die Zwischenablage behält ihren (leeren) Namen.</summary>
-    public async Task<WorksheetDto?> UpdateAsync(int userId, int id, UpdateWorksheetDto dto)
+    public Task<WorksheetDto?> UpdateAsync(int userId, int id, UpdateWorksheetDto dto) => RetryAsync<WorksheetDto?>(async () =>
     {
         var sheet = await LoadAsync(userId, id);
         if (sheet == null) return null;
@@ -205,11 +204,11 @@ public class WorksheetService
         Touch(sheet);
         await _db.SaveChangesAsync();
         return await ToDtoAsync(sheet, userId);
-    }
+    });
 
     /// <summary>Blatt löschen — nur der Besitzer (ein Mitbearbeiter bekommt 403; er kann das Blatt verlassen).
     /// Die Zwischenablage wird nur GELEERT (sie gehört zum Nutzer, nicht zum Blatt).</summary>
-    public async Task<bool> DeleteAsync(int userId, int id)
+    public Task<bool> DeleteAsync(int userId, int id) => RetryAsync<bool>(async () =>
     {
         var sheet = await LoadAsync(userId, id);
         if (sheet == null) return false;
@@ -226,10 +225,10 @@ public class WorksheetService
         }
         await _db.SaveChangesAsync();
         return true;
-    }
+    });
 
     /// <summary>Alle Stellungen eines Blatts entfernen (das Blatt selbst bleibt).</summary>
-    public async Task<WorksheetDto?> ClearAsync(int userId, int id, int? baseVersion = null)
+    public Task<WorksheetDto?> ClearAsync(int userId, int id, int? baseVersion = null) => RetryAsync<WorksheetDto?>(async () =>
     {
         var sheet = await LoadAsync(userId, id);
         if (sheet == null) return null;
@@ -240,14 +239,14 @@ public class WorksheetService
         Touch(sheet);
         await _db.SaveChangesAsync();
         return await ToDtoAsync(sheet, userId);
-    }
+    });
 
     /// <summary>
     /// „An Aufgabenblatt senden": Stellungen anhängen. <paramref name="worksheetId"/> <c>null</c>/<c>0</c>
     /// zielt auf die Zwischenablage. Schon vorhandene Stellungen (gleiche FEN + Ausrichtung) werden
     /// übersprungen, damit zweimal Senden nicht doppelt druckt.
     /// </summary>
-    public async Task<AddWorksheetItemsResultDto?> AddItemsAsync(int userId, int? worksheetId, List<NewWorksheetItemDto> items)
+    public Task<AddWorksheetItemsResultDto?> AddItemsAsync(int userId, int? worksheetId, List<NewWorksheetItemDto> items) => RetryAsync<AddWorksheetItemsResultDto?>(async () =>
     {
         var target = worksheetId is null or 0
             ? await GetOrCreateClipboardAsync(userId)
@@ -302,10 +301,10 @@ public class WorksheetService
         result.Total = count;
         result.Version = target.Version;
         return result;
-    }
+    });
 
     /// <summary>Überschrift/Begleittext/Ausrichtung einer Aufgabe ändern (nur gesetzte Felder wirken).</summary>
-    public async Task<WorksheetItemUpdateResultDto?> UpdateItemAsync(int userId, int id, int itemId, UpdateWorksheetItemDto dto)
+    public Task<WorksheetItemUpdateResultDto?> UpdateItemAsync(int userId, int id, int itemId, UpdateWorksheetItemDto dto) => RetryAsync<WorksheetItemUpdateResultDto?>(async () =>
     {
         var item = await FindItemAsync(userId, id, itemId);
         if (item == null) return null;
@@ -318,10 +317,10 @@ public class WorksheetService
         Touch(item.Worksheet);
         await _db.SaveChangesAsync();
         return ToUpdateResult(item);
-    }
+    });
 
     /// <summary>Eine Aufgabe vom Blatt nehmen.</summary>
-    public async Task<bool> DeleteItemAsync(int userId, int id, int itemId)
+    public Task<bool> DeleteItemAsync(int userId, int id, int itemId) => RetryAsync<bool>(async () =>
     {
         var item = await FindItemAsync(userId, id, itemId);
         if (item == null) return false;
@@ -330,14 +329,14 @@ public class WorksheetService
         Touch(item.Worksheet);
         await _db.SaveChangesAsync();
         return true;
-    }
+    });
 
     /// <summary>
     /// Neue Reihenfolge setzen. Übergeben werden die Item-IDs in Wunsch-Abfolge; unbekannte IDs
     /// werden ignoriert, nicht genannte Aufgaben hängen sich hinten an (eine halbe Liste vom Client
     /// darf keine Stellung verschwinden lassen).
     /// </summary>
-    public async Task<WorksheetDto?> ReorderAsync(int userId, int id, List<int> itemIds, int? baseVersion = null)
+    public Task<WorksheetDto?> ReorderAsync(int userId, int id, List<int> itemIds, int? baseVersion = null) => RetryAsync<WorksheetDto?>(async () =>
     {
         var sheet = await LoadAsync(userId, id);
         if (sheet == null) return null;
@@ -353,7 +352,7 @@ public class WorksheetService
         Touch(sheet);
         await _db.SaveChangesAsync();
         return await ToDtoAsync(sheet, userId);
-    }
+    });
 
     // ===== Teilen =====
 
@@ -362,7 +361,7 @@ public class WorksheetService
     /// gültig bleiben). Die Zwischenablage teilt man nicht — sie ist Arbeitsfläche, ihr Inhalt
     /// wechselt ständig; ein Link darauf zeigte morgen etwas anderes.
     /// </summary>
-    public async Task<string?> ShareAsync(int userId, int id)
+    public Task<string?> ShareAsync(int userId, int id) => RetryAsync<string?>(async () =>
     {
         var sheet = await LoadOwnAsync(userId, id);
         if (sheet == null || sheet.IsClipboard) return null;
@@ -375,11 +374,11 @@ public class WorksheetService
             await _db.SaveChangesAsync();
         }
         return sheet.ShareToken;
-    }
+    });
 
     /// <summary>Link abschalten. Ein späteres Teilen erzeugt ein NEUES Token — gedruckte QR-Codes
     /// laufen danach ins Leere, und genau dafür ist das Abschalten da.</summary>
-    public async Task<bool> UnshareAsync(int userId, int id)
+    public Task<bool> UnshareAsync(int userId, int id) => RetryAsync<bool>(async () =>
     {
         var sheet = await LoadOwnAsync(userId, id);
         if (sheet == null) return false;
@@ -389,7 +388,7 @@ public class WorksheetService
         Touch(sheet);
         await _db.SaveChangesAsync();
         return true;
-    }
+    });
 
     /// <summary>Das geteilte Blatt hinter dem Link (ohne Anmeldung); <c>null</c> bei unbekanntem Token.</summary>
     public async Task<SharedWorksheetDto?> GetSharedAsync(string token)
@@ -545,9 +544,33 @@ public class WorksheetService
     private static void CheckBase(Worksheet sheet, int? baseVersion)
     {
         if (baseVersion.HasValue && baseVersion.Value != sheet.Version)
-            throw new ConflictException("Someone else changed this worksheet in the meantime. It has been reloaded — please check and try again.")
-            { Code = ApiErrorCodes.WorksheetConflict };
+            throw Conflict();
     }
+
+    /// <summary>So oft wird eine Änderung insgesamt versucht, wenn jemand anderes gleichzeitig speichert.</summary>
+    private const int MaxSaveAttempts = 4;
+
+    /// <summary>
+    /// Lädt, ändert und speichert ein Blatt. Hat inzwischen jemand anderes gespeichert (<see cref="Worksheet.Version"/> ist das
+    /// Nebenläufigkeits-Kennzeichen), läuft <paramref name="change"/> auf dem neuen Stand noch einmal — mit <c>baseVersion</c>
+    /// meldet <see cref="CheckBase"/> dann den Konflikt, ohne bleiben beide Änderungen erhalten.
+    /// </summary>
+    private async Task<T> RetryAsync<T>(Func<Task<T>> change)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            try { return await change(); }
+            catch (DbUpdateConcurrencyException)
+            {
+                _db.ChangeTracker.Clear();
+                if (attempt >= MaxSaveAttempts) throw Conflict();
+            }
+        }
+    }
+
+    private static ConflictException Conflict() =>
+        new("Someone else changed this worksheet in the meantime. It has been reloaded — please check and try again.")
+        { Code = ApiErrorCodes.WorksheetConflict };
 
     private static string Key(string fen, string orientation) => fen + '|' + orientation;
 

@@ -168,7 +168,7 @@ public sealed class BrokerLiveEngineEvaluator : ILiveEngineEvaluator
                 _logger.LogDebug("Live-Bretter: Engine {Engine} lehnt ab ({Status} {Error})", engine.Id, session.StatusCode, session.Error);
                 return null;
             }
-            return await ReadAsync(session.Ndjson!, FenFields.WhiteToMove(fen), progress, deadline.Token);
+            return await ReadAsync(session.Ndjson!, FenFields.WhiteToMove(fen), progress, deadline.Token, _options.Depth);
         }
         catch (Exception e) when (e is HttpRequestException or IOException or OperationCanceledException && !ct.IsCancellationRequested)
         {
@@ -182,10 +182,13 @@ public sealed class BrokerLiveEngineEvaluator : ILiveEngineEvaluator
     }
 
     /// <summary>Zeilen des ndjson-Stroms (<c>{"depth":…,"pvs":[{"cp"|"mate":…}]}</c>): jede TIEFERE geht als Zwischenstand
-    /// hinaus, die letzte ist das Ergebnis. Läuft die Zeit ab, zählt das Erreichte.</summary>
-    internal static async Task<LiveEval?> ReadAsync(Stream ndjson, bool whiteToMove, Action<LiveEval>? progress, CancellationToken ct)
+    /// hinaus, die letzte ist das Ergebnis, wenn die Suche fertig ist: die Engine hat sie beendet (<c>bestmove</c>) oder die
+    /// Zieltiefe <paramref name="depth"/> steht. Endet der Strom vorher (Anbieter weg), gibt es kein Ergebnis (<c>null</c>). Läuft
+    /// die Zeit ab, zählt das Erreichte.</summary>
+    internal static async Task<LiveEval?> ReadAsync(Stream ndjson, bool whiteToMove, Action<LiveEval>? progress, CancellationToken ct, int depth)
     {
         LiveEval? last = null;
+        var done = false;
         using var reader = new StreamReader(ndjson);
         try
         {
@@ -194,11 +197,12 @@ public sealed class BrokerLiveEngineEvaluator : ILiveEngineEvaluator
                 if (ParseLine(line, whiteToMove) is not { } ev) continue;
                 var deeper = last is null || (ev.Depth ?? 0) > (last.Depth ?? 0);
                 last = ev;
+                done = (ev.Depth ?? 0) >= depth || AnalysisJobStream.HasBestMove(line);
                 if (deeper) progress?.Invoke(ev);
             }
         }
-        catch (OperationCanceledException) when (last is not null) { /* Zeit um — das Beste bisher */ }
-        return last;
+        catch (OperationCanceledException) when (last is not null) { return last; }   // Zeit um — das Beste bisher
+        return done ? last : null;
     }
 
     internal static LiveEval? ParseLine(string line, bool whiteToMove)

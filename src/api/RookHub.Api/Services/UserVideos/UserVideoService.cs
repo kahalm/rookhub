@@ -8,10 +8,10 @@ using RookHub.Api.Models;
 namespace RookHub.Api.Services.UserVideos;
 
 /// <summary>
-/// Lesen und Löschen der eigenen Videos. Es gibt bewusst KEINEN Admin-Pfad: jede Abfrage filtert auf das Konto des
-/// Aufrufers, ein fremdes Video ist 404 (Wunsch: privat, nur verknüpfte Konten). Datei, Länge, Untertitel und Transkript
-/// kommen aus der gemeinsamen Datei (<see cref="VideoFile"/>); Löschen entfernt nur die eigene Verknüpfung, die Datei
-/// erst, wenn niemand mehr verknüpft ist.
+/// Lesen und Löschen gesicherter Videos. Wer ein Video sehen darf, entscheidet allein <see cref="UserVideoAccess"/>: das eigene Konto
+/// und, wer den Kurs bzw. das Repertoire dazu geteilt bekommen hat; alles andere ist 404, auch für Admins. Löschen und Herunterladen
+/// geht nur beim eigenen Video. Datei, Länge, Untertitel und Transkript kommen aus der gemeinsamen Datei (<see cref="VideoFile"/>);
+/// Löschen entfernt nur die eigene Verknüpfung, die Datei erst, wenn niemand mehr verknüpft ist.
 /// </summary>
 public sealed class UserVideoService
 {
@@ -24,56 +24,91 @@ public sealed class UserVideoService
         _paths = paths;
     }
 
+    /// <summary>Eigene Videos und die aus geteilten Kursen, optional nur einer Quelle bzw. eines Kurses.</summary>
     public async Task<List<UserVideoListItemDto>> ListAsync(int userId, string? source, string? courseId, CancellationToken ct)
     {
-        var q = _db.UserVideos.AsNoTracking().Where(v => v.UserId == userId);
+        var own = _db.UserVideos.AsNoTracking().Where(v => v.UserId == userId);
+        var shared = await UserVideoAccess.SharedCoursesAsync(_db, userId, ct);
         if (!string.IsNullOrWhiteSpace(source))
         {
             var s = UserVideoSources.Normalize(source);
             if (s == null) return [];
-            q = q.Where(v => v.Source == s);
+            own = own.Where(v => v.Source == s);
+            shared.RemoveWhere(k => k.Source != s);
         }
-        if (!string.IsNullOrWhiteSpace(courseId)) q = q.Where(v => v.CourseId == courseId);
-        var rows = await q.Select(v => new
+        if (!string.IsNullOrWhiteSpace(courseId))
         {
-            v.Id, v.Source, v.VimeoId, v.Title, v.CourseId, v.CourseTitle, v.ChapterId, v.ChapterTitle, v.ChapterNo,
-            v.LessonId, v.LessonTitle, v.LessonNo, v.File!.DurationSec, v.File.Height, v.File.SizeBytes, v.File.SubtitleLangs, v.CreatedAt,
-        }).ToListAsync(ct);
-        var progress = await _db.UserVideoProgress.AsNoTracking().Where(p => p.UserVideo!.UserId == userId)
-            .ToDictionaryAsync(p => p.UserVideoId, UserVideoProgressService.ToDto, ct);
+            own = own.Where(v => v.CourseId == courseId);
+            shared.RemoveWhere(k => k.CourseId != courseId.ToLowerInvariant());
+        }
+        return await ItemsAsync(userId, await ItemsAsync(own, shared: false, ct), shared, ct);
+    }
+
+    /// <summary>
+    /// Videos zu einem RookHub-Kurs (Buch): persönliche Kurse aus RepCheck heißen <c>&lt;quelle&gt;-u&lt;konto&gt;-&lt;kurs&gt;.pgn</c>
+    /// (chessly-Nicht-Eröffnungskurse, Chessable-Kursbücher <c>chessable-u&lt;konto&gt;-&lt;bid&gt;.pgn</c>). Die eigenen und, wenn der Kurs
+    /// geteilt ist, die seines Besitzers; ein anderes Buch (oder fremdes Konto im Namen) → leer.
+    /// </summary>
+    public async Task<List<UserVideoListItemDto>> ForBookAsync(int userId, int bookId, CancellationToken ct)
+    {
+        var name = await _db.Books.Where(b => b.Id == bookId).Select(b => b.FileName).FirstOrDefaultAsync(ct);
+        return await ForCoursesAsync(userId, [name], await UserVideoAccess.SharedCoursesAsync(_db, userId, ct, bookId: bookId), ct);
+    }
+
+    /// <summary>
+    /// Videos zu einem eigenen oder geteilten Repertoire: dessen Dateien <c>&lt;quelle&gt;-&lt;kurs&gt;.pgn</c> (chessly-Eröffnungskurse).
+    /// </summary>
+    public async Task<List<UserVideoListItemDto>> ForRepertoireAsync(int userId, int repertoireId, CancellationToken ct)
+    {
+        var names = await _db.RepertoireFiles.Where(f => f.RepertoireId == repertoireId && f.Repertoire.UserId == userId)
+            .Select(f => f.FileName).ToListAsync(ct);
+        return await ForCoursesAsync(userId, names, await UserVideoAccess.SharedCoursesAsync(_db, userId, ct, repertoireId: repertoireId), ct);
+    }
+
+    private async Task<List<UserVideoListItemDto>> ForCoursesAsync(int userId, IEnumerable<string?> ownFileNames, HashSet<UserVideoCourseKey> shared, CancellationToken ct)
+    {
+        var courses = ownFileNames.Select(n => CourseKeyFromFileName(n, userId)).Where(k => k != null).Select(k => k!.Value)
+            .Concat(shared.Select(k => (k.Source, k.CourseId))).Distinct();
+        var own = new Dictionary<int, UserVideoListItemDto>();
+        foreach (var (source, courseId) in courses)
+            foreach (var v in await ItemsAsync(_db.UserVideos.AsNoTracking().Where(v => v.UserId == userId && v.Source == source && v.CourseId == courseId), shared: false, ct))
+                own[v.Id] = v;
+        return own.Count == 0 && shared.Count == 0 ? [] : await ItemsAsync(userId, [.. own.Values], shared, ct);
+    }
+
+    /// <summary>Eigene Zeilen + Videos der geteilten Kurse (ein selbst gesichertes Video steht nur einmal da), mit eigenem Stand, sortiert.</summary>
+    private async Task<List<UserVideoListItemDto>> ItemsAsync(int userId, List<UserVideoListItemDto> own, HashSet<UserVideoCourseKey> shared, CancellationToken ct)
+    {
+        var rows = new List<UserVideoListItemDto>(own);
+        var ids = await UserVideoAccess.VideoIdsAsync(_db, shared, ct);
+        if (ids.Count > 0)
+        {
+            var seen = own.Select(v => (v.Source, v.VimeoId)).ToHashSet();
+            rows.AddRange((await ItemsAsync(_db.UserVideos.AsNoTracking().Where(v => ids.Contains(v.Id)), shared: true, ct))
+                .OrderBy(v => v.Id).Where(v => seen.Add((v.Source, v.VimeoId))));
+        }
+        if (rows.Count == 0) return rows;
+        var progress = await UserVideoProgressService.StatesAsync(_db, userId, ct);
         return rows
             .OrderBy(r => r.CourseTitle == null)
             .ThenBy(r => r.CourseTitle, StringComparer.OrdinalIgnoreCase)
             .ThenBy(r => r.ChapterNo ?? int.MaxValue)
             .ThenBy(r => r.LessonNo ?? int.MaxValue)
             .ThenBy(r => r.Title, StringComparer.OrdinalIgnoreCase)
-            .Select(r => new UserVideoListItemDto(r.Id, r.Source, r.VimeoId, r.Title, r.CourseId, r.CourseTitle, r.ChapterId,
-                r.ChapterTitle, r.ChapterNo, r.LessonId, r.LessonTitle, r.LessonNo, r.DurationSec, r.Height, r.SizeBytes,
-                Langs(r.SubtitleLangs), r.CreatedAt, progress.GetValueOrDefault(r.Id)))
+            .Select(r => r with { Progress = progress.GetValueOrDefault(r.Id) })
             .ToList();
     }
 
-    /// <summary>
-    /// Videos zu einem RookHub-Kurs (Buch): persönliche Kurse aus RepCheck heißen <c>&lt;quelle&gt;-u&lt;konto&gt;-&lt;kurs&gt;.pgn</c>
-    /// (chessly-Nicht-Eröffnungskurse, Chessable-Kursbücher <c>chessable-u&lt;konto&gt;-&lt;bid&gt;.pgn</c>). Nur eigene Videos;
-    /// ein anderes Buch (oder fremdes Konto im Namen) → leer.
-    /// </summary>
-    public async Task<List<UserVideoListItemDto>> ForBookAsync(int userId, int bookId, CancellationToken ct)
+    private static async Task<List<UserVideoListItemDto>> ItemsAsync(IQueryable<UserVideo> query, bool shared, CancellationToken ct)
     {
-        var name = await _db.Books.Where(b => b.Id == bookId).Select(b => b.FileName).FirstOrDefaultAsync(ct);
-        var key = CourseKeyFromFileName(name, userId);
-        return key == null ? [] : await ListAsync(userId, key.Value.Source, key.Value.CourseId, ct);
-    }
-
-    /// <summary>Videos zu einem EIGENEN Repertoire: dessen Dateien <c>&lt;quelle&gt;-&lt;kurs&gt;.pgn</c> (chessly-Eröffnungskurse).</summary>
-    public async Task<List<UserVideoListItemDto>> ForRepertoireAsync(int userId, int repertoireId, CancellationToken ct)
-    {
-        var names = await _db.RepertoireFiles.Where(f => f.RepertoireId == repertoireId && f.Repertoire.UserId == userId)
-            .Select(f => f.FileName).ToListAsync(ct);
-        var result = new List<UserVideoListItemDto>();
-        foreach (var key in names.Select(n => CourseKeyFromFileName(n, userId)).Where(k => k != null).Distinct())
-            result.AddRange(await ListAsync(userId, key!.Value.Source, key.Value.CourseId, ct));
-        return result;
+        var rows = await query.Select(v => new
+        {
+            v.Id, v.Source, v.VimeoId, v.Title, v.CourseId, v.CourseTitle, v.ChapterId, v.ChapterTitle, v.ChapterNo,
+            v.LessonId, v.LessonTitle, v.LessonNo, v.File!.DurationSec, v.File.Height, v.File.SizeBytes, v.File.SubtitleLangs, v.CreatedAt,
+        }).ToListAsync(ct);
+        return rows.Select(r => new UserVideoListItemDto(r.Id, r.Source, r.VimeoId, r.Title, r.CourseId, r.CourseTitle, r.ChapterId,
+            r.ChapterTitle, r.ChapterNo, r.LessonId, r.LessonTitle, r.LessonNo, r.DurationSec, r.Height, r.SizeBytes,
+            Langs(r.SubtitleLangs), shared ? null : r.CreatedAt, Shared: shared)).ToList();
     }
 
     /// <summary><c>chessly-u5-&lt;id&gt;.pgn</c> / <c>chessly-&lt;id&gt;.pgn</c> / <c>chessable-u5-&lt;bid&gt;.pgn</c> → (Quelle, Kurs).</summary>
@@ -96,12 +131,17 @@ public sealed class UserVideoService
     public async Task<UserVideoSummaryDto> SummaryAsync(int userId, CancellationToken ct)
     {
         var q = _db.UserVideos.Where(v => v.UserId == userId);
-        return new UserVideoSummaryDto(await q.CountAsync(ct), await q.SumAsync(v => (long?)v.File!.SizeBytes, ct) ?? 0);
+        var ids = await UserVideoAccess.VideoIdsAsync(_db, await UserVideoAccess.SharedCoursesAsync(_db, userId, ct), ct);
+        var shared = ids.Count == 0 ? 0 : await _db.UserVideos
+            .Where(v => ids.Contains(v.Id) && !q.Any(o => o.Source == v.Source && o.VimeoId == v.VimeoId))
+            .Select(v => new { v.Source, v.VimeoId }).Distinct().CountAsync(ct);
+        return new UserVideoSummaryDto(await q.CountAsync(ct), await q.SumAsync(v => (long?)v.File!.SizeBytes, ct) ?? 0, shared);
     }
 
     public async Task<UserVideoDetailDto> GetAsync(int userId, int id, CancellationToken ct)
     {
-        var v = await Own(userId, id).Include(x => x.File).AsNoTracking().FirstOrDefaultAsync(ct)
+        var grant = await UserVideoAccess.RequireAsync(_db, userId, id, ct);
+        var v = await Granted(grant).Include(x => x.File).AsNoTracking().FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("Video nicht gefunden.");
         List<UserVideoMarkerDto> markers = [];
         if (!string.IsNullOrEmpty(v.MarkersJson))
@@ -112,24 +152,23 @@ public sealed class UserVideoService
             }
             catch (JsonException) { /* kaputte Marken: ohne */ }
         }
-        var progress = await _db.UserVideoProgress.AsNoTracking().Where(p => p.UserVideoId == v.Id).FirstOrDefaultAsync(ct);
-        return new UserVideoDetailDto(ToItem(v) with { Progress = progress == null ? null : UserVideoProgressService.ToDto(progress) },
-            v.File?.Transcript, markers);
+        var item = ToItem(v) with { Progress = await UserVideoProgressService.StateAsync(_db, userId, grant, ct) };
+        return new UserVideoDetailDto(grant.Shared ? item with { Shared = true, CreatedAt = null } : item, v.File?.Transcript, markers);
     }
 
-    /// <summary>Pfad der mp4 eines EIGENEN Videos.</summary>
+    /// <summary>Pfad der mp4 eines Videos, das das Konto sehen darf.</summary>
     public async Task<string> ResolveVideoAsync(int userId, int id, CancellationToken ct)
     {
-        var file = await Own(userId, id).Select(v => v.File!.FileName).FirstOrDefaultAsync(ct);
+        var file = await Granted(await UserVideoAccess.RequireAsync(_db, userId, id, ct)).Select(v => v.File!.FileName).FirstOrDefaultAsync(ct);
         var path = _paths.Resolve(file);
         if (path == null || !File.Exists(path)) throw new NotFoundException("Video nicht gefunden.");
         return path;
     }
 
-    /// <summary>Pfad der VTT-Datei einer Sprache (leer = Hauptspur) eines EIGENEN Videos.</summary>
+    /// <summary>Pfad der VTT-Datei einer Sprache (leer = Hauptspur) eines Videos, das das Konto sehen darf.</summary>
     public async Task<string> ResolveSubtitlesAsync(int userId, int id, string? lang, CancellationToken ct)
     {
-        var row = await Own(userId, id).Select(v => new { v.File!.FileName, v.File.SubtitleLangs }).FirstOrDefaultAsync(ct)
+        var row = await Granted(await UserVideoAccess.RequireAsync(_db, userId, id, ct)).Select(v => new { v.File!.FileName, v.File.SubtitleLangs }).FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("Video nicht gefunden.");
         var langs = Langs(row.SubtitleLangs);
         var pick = string.IsNullOrWhiteSpace(lang) ? langs.FirstOrDefault() : langs.FirstOrDefault(l => l == lang);
@@ -141,7 +180,7 @@ public sealed class UserVideoService
     }
 
     /// <summary>
-    /// Dateiname (ohne Endung) zum Herunterladen eines EIGENEN Videos: „Kurs – Kapitel – Lektion“ aus den Angaben des Kontos,
+    /// Dateiname (ohne Endung) zum Herunterladen — NUR beim eigenen Video, sonst 404 (Videos aus geteilten Kursen sind zum Ansehen da): „Kurs – Kapitel – Lektion“ aus den Angaben des Kontos,
     /// Lektions-/Kapitelnummer vorn (sortiert im Download-Ordner richtig), für alle Dateisysteme bereinigt.
     /// </summary>
     public async Task<string> DownloadNameAsync(int userId, int id, CancellationToken ct)
@@ -172,10 +211,10 @@ public sealed class UserVideoService
         return s.Length > 0 ? s : "Video " + vimeoId;
     }
 
-    /// <summary>Transkript (Klartext) eines EIGENEN Videos; keins → 404.</summary>
+    /// <summary>Transkript (Klartext) eines Videos, das das Konto sehen darf; keins → 404.</summary>
     public async Task<string> TranscriptAsync(int userId, int id, CancellationToken ct)
     {
-        var row = await Own(userId, id).Select(v => new { v.File!.Transcript }).FirstOrDefaultAsync(ct)
+        var row = await Granted(await UserVideoAccess.RequireAsync(_db, userId, id, ct)).Select(v => new { v.File!.Transcript }).FirstOrDefaultAsync(ct)
             ?? throw new NotFoundException("Video nicht gefunden.");
         return string.IsNullOrWhiteSpace(row.Transcript) ? throw new NotFoundException("Kein Transkript.") : row.Transcript;
     }
@@ -185,12 +224,16 @@ public sealed class UserVideoService
         var v = await Own(userId, id).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Video nicht gefunden.");
         var fileId = v.VideoFileId;
         _db.UserVideoProgress.RemoveRange(await _db.UserVideoProgress.Where(p => p.UserVideoId == v.Id).ToListAsync(ct));   // InMemory cascaded nicht
+        _db.UserVideoSharedProgress.RemoveRange(await _db.UserVideoSharedProgress.Where(p => p.UserVideoId == v.Id).ToListAsync(ct));
         _db.UserVideos.Remove(v);
         await _db.SaveChangesAsync(ct);
         await UserVideoFileStore.ReleaseAsync(_db, _paths, fileId, ct);
     }
 
+    /// <summary>Nur das eigene Video (Löschen, Herunterladen).</summary>
     private IQueryable<UserVideo> Own(int userId, int id) => _db.UserVideos.Where(v => v.Id == id && v.UserId == userId);
+
+    private IQueryable<UserVideo> Granted(UserVideoGrant grant) => _db.UserVideos.Where(v => v.Id == grant.VideoId);
 
     internal static List<string> Langs(string? csv) =>
         string.IsNullOrWhiteSpace(csv) ? [] : csv.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();

@@ -80,6 +80,33 @@ internal sealed class ScoresheetQuota
         => _db.ScoresheetScans.Where(s => s.UserId == userId && s.CreatedAt >= since && s.Purpose == purpose
             && !(s.Status == ScoresheetScanStatus.Failed && s.CostMicroUsd == 0));
 
+    /// <summary>
+    /// Fehlversuche seit <paramref name="since"/>, die gegen <see cref="ScoresheetScanService.FailedPerDayLimit"/> zählen: das Foto war
+    /// nicht lesbar (<c>unreadable</c>), es standen keine Züge darauf (<c>noMoves</c>) oder der Leser von außen hat aufgegeben
+    /// (<c>failed</c>). Fehler des Dienstes (Zeitgrenze, Budget, <see cref="ScoresheetScanService.ProcessingFailed"/>,
+    /// <see cref="ScoresheetScanService.ReaderFailed"/>) zählen nicht. Entschieden wird nur nach dem Grund und dem Leser an der Zeile —
+    /// beides bleibt stehen, wenn die Einlesung gelöscht oder verworfen wird (<see cref="DetachWithoutLoading"/>).
+    /// Beide Wege (<see cref="ScoresheetScan.Purpose"/>) zusammen; die gewöhnlichen Tageszahlen bleiben davon unberührt.
+    /// </summary>
+    private IQueryable<ScoresheetScan> FailedSince(DateTime since) =>
+        _db.ScoresheetScans.Where(s => s.Status == ScoresheetScanStatus.Failed && s.CreatedAt >= since
+            && (s.Error == "unreadable" || s.Error == "noMoves"
+                || (s.Error == "failed" && s.Model == ScoresheetScanService.ManualModel)));
+
+    internal Task<DateTime?> FailedLimitUntilAsync(int userId, DateTime since) =>
+        FailedLimitUntilAsync(FailedSince(since).Where(s => s.UserId == userId));
+
+    internal Task<DateTime?> AnonFailedLimitUntilAsync(string ipHash, DateTime since) =>
+        FailedLimitUntilAsync(FailedSince(since).Where(s => s.UserId == null && s.AnonIpHash == ipHash));
+
+    /// <summary>Bis wann die Grenze der Fehlversuche sperrt (UTC); <c>null</c> = nicht erreicht.</summary>
+    private static async Task<DateTime?> FailedLimitUntilAsync(IQueryable<ScoresheetScan> failed)
+    {
+        var newest = await failed.OrderByDescending(s => s.CreatedAt).Select(s => s.CreatedAt)
+            .Take(ScoresheetScanService.FailedPerDayLimit).ToListAsync();
+        return newest.Count < ScoresheetScanService.FailedPerDayLimit ? null : DateTime.SpecifyKind(newest[^1].AddDays(1), DateTimeKind.Utc);
+    }
+
     internal int LimitFor(string? purpose) => purpose == ScoresheetScan.PurposeLeague ? _leagueDailyLimit : _dailyLimit;
 
     internal static string? CleanPurpose(string? purpose) => purpose == ScoresheetScan.PurposeLeague ? purpose : null;
@@ -112,14 +139,15 @@ internal sealed class ScoresheetQuota
                 .Select(s => s.CreatedAt).FirstOrDefaultAsync();
             next = DateTime.SpecifyKind(oldest.AddDays(1), DateTimeKind.Utc);
         }
+        var failedUntil = admin ? null : await FailedLimitUntilAsync(userId, since);
         return new ScoresheetStatusDto
         {
             Available = External || _vision.IsConfigured,
             DailyLimit = limit,
             UsedToday = used,
-            NextAllowedAt = next,
+            NextAllowedAt = Later(next, failedUntil),
             BudgetUsedPercent = admin ? 0 : (int)Math.Clamp(Math.Round(Math.Max(dayShare, monthShare) * 100), 0, 100),
-            Blocked = _budget.Check(today, month, global, admin),
+            Blocked = failedUntil != null ? "failedLimit" : _budget.Check(today, month, global, admin),
             Unlimited = admin,
             Languages = ScoresheetNotation.Languages.Select(l => new ScoresheetLanguageDto
             {
@@ -129,6 +157,8 @@ internal sealed class ScoresheetQuota
             }).ToList(),
         };
     }
+
+    private static DateTime? Later(DateTime? a, DateTime? b) => a is null || b > a ? b ?? a : a;
 
     /// <summary>HMAC der IP-Adresse — die Adresse selbst wird nie gespeichert. Gezählt wird je Anschluss
     /// (<see cref="IpKey"/>).</summary>
@@ -161,13 +191,14 @@ internal sealed class ScoresheetQuota
             next = DateTime.SpecifyKind(oldest.AddDays(1), DateTimeKind.Utc);
         }
         var all = await AnonCountingSince(since).CountAsync();
+        var failedUntil = await AnonFailedLimitUntilAsync(ipHash, since);
         return new ScoresheetStatusDto
         {
             Available = External || _vision.IsConfigured,
             DailyLimit = ScoresheetScanService.AnonPerIpDailyLimit,
             UsedToday = used,
-            NextAllowedAt = next,
-            Blocked = all >= ScoresheetScanService.AnonDailyLimit ? "anonDailyLimit" : AllowanceFor(null, spent).Blocked,
+            NextAllowedAt = Later(next, failedUntil),
+            Blocked = failedUntil != null ? "failedLimit" : all >= ScoresheetScanService.AnonDailyLimit ? "anonDailyLimit" : AllowanceFor(null, spent).Blocked,
             Languages = ScoresheetNotation.Languages.Select(l => new ScoresheetLanguageDto
             {
                 Code = l.Code, Name = l.Name, Pieces = $"{l.King} {l.Queen} {l.Rook} {l.Bishop} {l.Knight}",

@@ -1,8 +1,9 @@
-import { HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpHeaders, HttpRequest } from '@angular/common/http';
+import { HttpContext, HttpErrorResponse, HttpEvent, HttpHandlerFn, HttpHeaders, HttpRequest } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { authInterceptor } from './auth.interceptor';
 import { AuthService } from './auth.service';
+import { SEND_AS_USER } from './send-as-user';
 
 describe('authInterceptor', () => {
   let captured: HttpRequest<unknown> | null;
@@ -32,6 +33,21 @@ describe('authInterceptor', () => {
   it('does NOT attach the token to an absolute third-party URL', () => {
     run('https://lichess.org/api/games');
     expect(captured!.headers.has('Authorization')).toBeFalse();
+  });
+
+  it('ein Request für ein bestimmtes Konto geht nur unter diesem hinaus', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: { ...authStub, currentUser: { userId: 7 } } }] });
+    const send = (userId: number | null) => {
+      captured = null;
+      let status = 0;
+      TestBed.runInInjectionContext(() => authInterceptor(new HttpRequest('GET', '/api/x', { context: new HttpContext().set(SEND_AS_USER, userId) }), next)
+        .subscribe({ error: (e: HttpErrorResponse) => { status = e.status; } }));
+      return { sent: !!captured, status };
+    };
+    expect(send(7)).toEqual({ sent: true, status: 0 });
+    expect(send(null)).toEqual({ sent: true, status: 0 });
+    expect(send(8)).toEqual({ sent: false, status: 401 });
   });
 
   // ---- Wann ein 401 die Sitzung beendet -------------------------------------------------------

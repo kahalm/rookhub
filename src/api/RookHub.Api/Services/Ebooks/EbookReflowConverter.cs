@@ -18,7 +18,7 @@ public static class EbookReflowConverter
     {
         var doc = EbookReflowPdfReader.Read(pdfPath, ct);
         if (render != null) doc = EbookFigurineRepair.Repair(doc, render, out _);
-        return Convert(doc, title, author, identifier, diagrams, output, ct);
+        return Convert(doc, title, author, identifier, diagrams, output, ct) with { SkippedPages = doc.SkippedPages };
     }
 
     /// <summary>Wie oben, aus schon gelesenen Seiten (Tests).</summary>

@@ -92,7 +92,8 @@ internal sealed class ChessableLiveAppend
             return new(ChessablePgnBlocks.Count(pgn), created.Id, target, 0);
         }
 
-        var file = rep.Files.FirstOrDefault(f => f.FileName == repFile) ?? rep.Files.FirstOrDefault();
+        var courseFiles = rep.Files.Where(f => !f.IsOwnLines).ToList();
+        var file = courseFiles.FirstOrDefault(f => f.FileName == repFile) ?? courseFiles.FirstOrDefault();
         if (file is null)
         {
             using var ms = new MemoryStream(Encoding.UTF8.GetBytes(pgn));
@@ -190,7 +191,9 @@ internal sealed class ChessableLiveAppend
             // Datei damit kleiner aus, als sie auf der Platte ist.
             file.FileSize = Encoding.UTF8.GetByteCount(file.PgnContent);
             rep.UpdatedAt = DateTime.UtcNow;
-            if (added > 0) rep.ImportVersion = ImportPipeline.CurrentVersion;
+            // Nur eine leere Datei wird durch die neuen Linien „aktuell". Ein VERALTETES Repertoire bleibt veraltet: seine
+            // Bestandslinien sind es weiterhin, und mit der neuen Version fielen sie für immer aus dem „Aktualisieren"-Lauf.
+            if (added > 0 && existingBlocks.Count == 0 && rep.Files.Count == 1) rep.ImportVersion = ImportPipeline.CurrentVersion;
             await _db.SaveChangesAsync(ct);
         }
         // Altlasten gleich mit bereinigen (nie löschen, nur ausblenden) — neu hinzugekommene Linien können eine alte

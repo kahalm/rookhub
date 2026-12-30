@@ -43,9 +43,9 @@ public class CatalogTests : IDisposable
         await _db.SaveChangesAsync();
     }
 
-    private async Task<int> SeedCourseAsync(string name = "Course A")
+    private async Task<int> SeedCourseAsync(string name = "Course A", string? fileName = null)
     {
-        var b = new Book { FileName = $"b-{Guid.NewGuid():N}.pgn", DisplayName = name, OwnerUserId = Owner,
+        var b = new Book { FileName = fileName ?? $"b-{Guid.NewGuid():N}.pgn", DisplayName = name, OwnerUserId = Owner,
             CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow, Source = new BookSource() };
         _db.Books.Add(b); await _db.SaveChangesAsync(); return b.Id;
     }
@@ -109,6 +109,56 @@ public class CatalogTests : IDisposable
 
         // Ohne Freigabe → leer.
         Assert.Empty(await _svc.GetCatalogAsync(999));
+    }
+
+    private int _vimeo = 1000;
+
+    private async Task SeedVideoAsync(int userId, string source, string courseId, double seconds)
+    {
+        var vimeo = (++_vimeo).ToString();
+        _db.UserVideos.Add(new UserVideo
+        {
+            UserId = userId, Source = source, VimeoId = vimeo, Title = "Lektion " + vimeo, CourseId = courseId,
+            File = new VideoFile { Source = source, VimeoId = vimeo, FileName = $"files/{source}/{vimeo}.mp4", DurationSec = seconds },
+        });
+        await _db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task GetCatalog_ShowsVideoCountAndLength_OfTheOwnersVideos()
+    {
+        await SeedUsersAsync();
+        var withVideo = await SeedCourseAsync("Mit Video", $"chessable-u{Owner}-4711.pgn");
+        var without = await SeedCourseAsync("Ohne Video", $"chessable-u{Owner}-4712.pgn");
+        var plain = await SeedCourseAsync("Eigenes PGN");
+        var repId = await SeedRepertoireAsync();
+        _db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = repId, FileName = "chessly-abc.pgn", PgnContent = "1. e4 *" });
+        _db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = repId, FileName = "chessly-def.pgn", PgnContent = "1. d4 *" });
+        _db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = repId, FileName = "notizen.pgn", PgnContent = "1. c4 *" });
+        await _db.SaveChangesAsync();
+
+        await SeedVideoAsync(Owner, "chessable", "4711", 600);
+        await SeedVideoAsync(Owner, "chessable", "4711", 1250.4);
+        await SeedVideoAsync(Owner, "chessly", "ABC", 3600);    // Kennung am Video anders geschrieben als im Dateinamen
+        await SeedVideoAsync(Owner, "chessly", "def", 120);
+        await SeedVideoAsync(Owner, "chessly", "4711", 999);    // andere Quelle, gleiche Kurs-Kennung
+        await SeedVideoAsync(Owner, "chessable", "9999", 999);  // Kurs ohne Buch im Katalog
+        await SeedVideoAsync(Viewer, "chessable", "4711", 999); // fremdes Konto: zählt nie zum Kurs des Besitzers
+        await _svc.SetGrantsAsync(Owner, new List<int> { Viewer }, new List<int>());
+
+        var cat = await _svc.GetCatalogAsync(Viewer);
+
+        var a = cat.Single(i => i.ItemType == "course" && i.ItemId == withVideo);
+        Assert.Equal(2, a.VideoCount);
+        Assert.Equal(1850, a.VideoSeconds);
+        Assert.All(cat.Where(i => i.ItemType == "course" && (i.ItemId == without || i.ItemId == plain)), i =>
+        {
+            Assert.Equal(0, i.VideoCount);
+            Assert.Equal(0, i.VideoSeconds);
+        });
+        var rep = cat.Single(i => i.ItemType == "repertoire" && i.ItemId == repId);
+        Assert.Equal(2, rep.VideoCount);
+        Assert.Equal(3720, rep.VideoSeconds);
     }
 
     [Fact]

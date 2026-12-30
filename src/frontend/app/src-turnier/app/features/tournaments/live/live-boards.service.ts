@@ -146,6 +146,8 @@ export class LiveBoardsService {
         for (const type of ['ext-snapshot', 'ext-game', 'ext-state', 'ext-error'] as const) {
           es.addEventListener(type, (e: Event) => {
             const d = parse(e as MessageEvent) as { round?: unknown } | null;
+            // Ein Strom nur aus fremden Brettern bekommt nie `snapshot` — auch deren Vollstand heißt „verbunden“.
+            if (type === 'ext-snapshot') attempt = 0;
             if (d && typeof d.round === 'string') sub.next({ type, ...d } as LiveStreamEvent);
           });
         }

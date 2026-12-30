@@ -29,9 +29,8 @@ internal static class ResplitCommand
 
         List<int> ids;
         await using (var db = ctx.Db.New())
-            ids = one is int only ? [only] : await db.LibraryGames.AsNoTracking()
+            ids = one is int only ? [only] : await db.LibraryGames.AsNoTracking().Listed()
                 .Where(g => g.CommentedPlies > 0
-                            && g.Status != LibraryGameStatus.Rejected && g.Status != LibraryGameStatus.Duplicate
                             && g.Languages != null && g.Languages != "und" && !g.Languages.Contains(","))
                 .OrderBy(g => g.Id).Select(g => g.Id).ToListAsync();
         ids = ids.Take(limit).ToList();

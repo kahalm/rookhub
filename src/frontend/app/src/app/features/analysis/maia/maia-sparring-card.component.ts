@@ -89,7 +89,7 @@ type CardPhase = 'rest' | 'confirm' | 'loading' | 'error';
           @if (warning) {
             <div class="maia-warning" role="status">
               <mat-icon class="maia-warning-icon">warning</mat-icon>
-              <span class="maia-warning-text">{{ 'analysis.maia.badMove' | translate:{ move: (warning.san | san:'text'), before: warning.beforeText, after: warning.afterText } }}</span>
+              <span class="maia-warning-text">{{ 'analysis.maia.badMove' | translate:{ move: (warning.san | san:'spokenText'), before: warning.beforeText, after: warning.afterText } }}</span>
               <button mat-stroked-button class="maia-analyze-move" (click)="analyzeWarning.emit()">{{ 'analysis.maia.analyzeMove' | translate }}</button>
             </div>
           }

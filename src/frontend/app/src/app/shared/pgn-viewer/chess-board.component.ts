@@ -1,7 +1,7 @@
 import { DrawShape } from 'chessground/draw';
 import {
   Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output,
-  AfterViewInit, SimpleChanges, ViewChild, ChangeDetectionStrategy, input, model, signal } from '@angular/core';
+  AfterViewInit, SimpleChanges, ViewChild, ChangeDetectionStrategy, input, model, signal, viewChild } from '@angular/core';
 import { injectBoardLook } from '../board-look/inject-board-look';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../chess/chessground-bounds';
@@ -14,7 +14,7 @@ import { PromotionPickerComponent, PromotionPiece } from '../promotion-picker/pr
 import { BoardBadge } from './board-badge';
 import { applyUserMove, isPromotionMove, legalDests, turnColorOf } from './board-moves.util';
 import { boardAnimation, flashEinkRefresh, isBoardSwitch } from '../../core/eink';
-import { isFullscreen, onFullscreenChange } from '../fullscreen/fullscreen.util';
+import { isFullscreen, onFullscreenChange, requestFullscreen } from '../fullscreen/fullscreen.util';
 
 /** Vom Nutzer auf einem `playable`-Brett ausgeführter Zug (FEN = Stellung DANACH). `promotion` = gewählte
  *  Umwandlungsfigur, nur bei einer Umwandlung gesetzt (SAN und FEN tragen sie schon). */
@@ -28,6 +28,9 @@ export interface BoardArrow {
   lineWidth?: number;
 }
 
+/** Ein vom Aufrufer eingekreistes Feld; `svg` = eigenes Zeichen statt des Kreises (Raster 0..100 über dem Feld). */
+export interface BoardCircle { square: string; brush: string; svg?: string; }
+
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-chess-board',
@@ -36,8 +39,10 @@ export interface BoardArrow {
   template: `
     <div #fsHost class="cb-fs-host">
       @if (fullscreenMode !== 'none') {
-        <app-board-fullscreen-button [target]="fsHost" [custom]="fullscreenMode === 'custom'" [look]="followsPrefs"
-                                     [fen]="fenTool() ? fen : null" [flippable]="flipTool()" (flip)="turn()"
+        <app-board-fullscreen-button [class.cb-flip-row]="fullscreenMode === 'flip'" [class.cb-external]="fullscreenMode === 'external'" [target]="fullscreenMode === 'flip' ? null : fsHost"
+                                     [custom]="fullscreenMode === 'custom'" [look]="followsPrefs && fullscreenMode !== 'flip' && fullscreenMode !== 'external'"
+                                     [fen]="fenTool() && fullscreenMode !== 'flip' && fullscreenMode !== 'external' ? fen : null"
+                                     [flippable]="flipTool() && fullscreenMode !== 'external'" (flip)="turn()"
                                      (request)="fullscreenRequest.emit()" />
       }
       <!-- Bedienelemente des Aufrufers, die auch im Brett-Vollbild sichtbar sein müssen (dort ist nur dieser Teilbaum
@@ -81,6 +86,11 @@ export interface BoardArrow {
        Ohne aspect-ratio zieht Chessground die Squares horizontal, das Brett wirkt
        gequetscht (siehe Games-Dialog-Bug 0.244.x). */
     .cg-square { aspect-ratio: 1 / 1; }
+    /* Kleine Bretter in Texten und Berichten (flip): auf Papier dreht niemand. */
+    @media print { .cb-flip-row { display: none; } }
+    /* external: keine Knopfzeile im Fluss, nur der Ausgang im Brett-Vollbild. */
+    .cb-external { display: none; }
+    .cb-fs-host:fullscreen .cb-external { display: flex; }
   `]
 })
 export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy {
@@ -90,6 +100,8 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   /** Vom Nutzer über den Knopf in der Brettzeile gedreht — zusätzlich zu `flipped`. Nur bindbar machen, wo die Seite
    *  neben dem Brett etwas mitdrehen muss (Bewertungsleiste). */
   readonly turned = model(false);
+  /** Kennung der gezeigten Aufgabe (wie am Puzzle-Brett): wechselt sie, steht das Brett wieder in der Vorgabe der Seite. */
+  readonly taskKey = input<unknown>();
   /** „Brett drehen“ in der Brettzeile. Aus, wo die Seite selbst einen Drehknopf hat. */
   readonly flipTool = input(true);
   /** „FEN kopieren“ in der Brettzeile. Aus, wo die Seite es selbst anbietet. */
@@ -114,6 +126,8 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
    * zieht: die bleiben stehen, wenn sich diese Liste ändert.
    */
   @Input() arrows: readonly BoardArrow[] = [];
+  /** Eingekreiste Felder, vorgegeben wie `arrows`. */
+  readonly circles = input<readonly BoardCircle[]>([]);
   /**
    * Ein Symbol an einem Feld (seit 0.557.0: die Klasse des aktuellen Zugs am Zielfeld, wie chess.com beim Durchsehen) —
    * gezeichnet als Chessground-`customSvg` zusammen mit den Pfeilen, Inhalt im Raster 0..100 über dem Feld.
@@ -128,9 +142,11 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   private badgeTimer: number | null = null;
   @Output() userMove = new EventEmitter<UserBoardMove>();
   /** Vollbild-Knopf über dem Brett: `board` = nur das Brett ins Vollbild (Vorgabe), `custom` = Knopf meldet
-   *  `fullscreenRequest` und der Aufrufer zeigt eine eigene Vollbild-Ansicht (Live-Bretter, 1.036.0), `none` = kein Knopf
-   *  (z. B. das Brett IN dieser eigenen Ansicht). */
-  @Input() fullscreenMode: 'board' | 'custom' | 'none' = 'board';
+   *  `fullscreenRequest` und der Aufrufer zeigt eine eigene Vollbild-Ansicht (Live-Bretter, 1.036.0), `flip` = Knopfzeile nur mit
+   *  „Brett drehen“, im Druck weg (kleine Bretter im Saisonbericht), `none` = keine Knopfzeile (z. B. das Brett IN dieser
+   *  eigenen Ansicht, Mini-Vorschauen), `external` = ohne Knopfzeile, die Seite bietet die Werkzeuge selbst an und schaltet
+   *  das Vollbild über `enterFullscreen()` ein (Gesamtbaum am Handy); im Vollbild bleibt der Ausgang. */
+  @Input() fullscreenMode: 'board' | 'custom' | 'flip' | 'external' | 'none' = 'board';
   @Output() fullscreenRequest = new EventEmitter<void>();
   /** Brett-Vollbild an/aus (nur das eigene, nicht das App-Vollbild). */
   @Output() fullscreenChange = new EventEmitter<boolean>();
@@ -142,6 +158,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   readonly pendingPromotion = signal<{ orig: Key; dest: Key; color: 'w' | 'b' } | null>(null);
 
   @ViewChild('boardEl') boardEl!: ElementRef<HTMLElement>;
+  private readonly fsHost = viewChild.required<ElementRef<HTMLElement>>('fsHost');
 
   /** Brett + Figuren der Nutzer-Einstellung (Signal, siehe `injectBoardLook`). */
   private readonly userLook = injectBoardLook();
@@ -195,6 +212,11 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
 
   /** Seite, die unten steht. */
   get viewColor(): 'white' | 'black' { return this.flipped !== this.turned() ? 'black' : 'white'; }
+
+  /** Brett-Vollbild von außen einschalten (`fullscreenMode="external"`); braucht eine Nutzeraktion. */
+  enterFullscreen(): void {
+    void requestFullscreen(this.fsHost().nativeElement);
+  }
 
   /** Nur die Ansicht drehen — Stellung, Zugrecht und Pfeile bleiben. */
   turn(): void {
@@ -305,7 +327,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   /** Mini-Brett (unter 200 px): ohne Koordinaten (`.cg-mini`, styles.scss) — auf 11–20 px breiten Feldern liegen sie
-   *  unter bzw. über den Figuren (d13-rk-minibrett-koordinaten). Im Brett-Vollbild wird neu gemessen, dort sind sie da. */
+   *  unter bzw. über den Figuren (d13-rk-minibrett-koordinaten); wo der Text Felder nennt, holt `--rh-mini-coords: flex` sie zurück. Im Brett-Vollbild wird neu gemessen, dort sind sie da. */
   private markMini(el: HTMLElement, width: number): void {
     el.classList.toggle('cg-mini', width < 200);
     el.closest?.('.cb-fs-host')?.classList.toggle('cb-mini', width < 200);
@@ -327,6 +349,8 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    const turnedBack = this.turned() && !!changes['taskKey'] && !changes['taskKey'].firstChange;
+    if (turnedBack) this.turned.set(false);
     // Neue Stellung oder gesperrt, während die Umwandlungs-Auswahl offen ist: sie gehört zur alten.
     if (changes['fen'] || changes['playable']) this.pendingPromotion.set(null);
     if (!this.ground) return;
@@ -336,7 +360,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     if (switched || turned) {
       flashEinkRefresh(this.boardEl?.nativeElement);
     }
-    if (changes['fen'] || changes['lastMove'] || changes['flipped'] || changes['turned'] || changes['playable'] || changes['clickToMove']) {
+    if (turnedBack || changes['fen'] || changes['lastMove'] || changes['flipped'] || changes['turned'] || changes['playable'] || changes['clickToMove']) {
       this.ground.set({
         fen: this.fen,
         // MUSS mitgegeben werden: Chessground dreht `turnColor` nach jedem Nutzerzug selbst um und
@@ -350,7 +374,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
       });
     }
     if (changes['fen'] && !changes['fen'].firstChange) this.fenChangedAt = Date.now();
-    if (changes['arrows'] || changes['badge'] || changes['fen']) this.applyArrows();
+    if (changes['arrows'] || changes['circles'] || changes['badge'] || changes['fen']) this.applyArrows();
   }
 
   /**
@@ -363,7 +387,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
   private applyArrows(): void {
     if (this.badgeTimer !== null) { clearTimeout(this.badgeTimer); this.badgeTimer = null; }
     if (!this.ground) return;
-    const hasShapes = (this.arrows?.length ?? 0) > 0 || !!this.badge;
+    const hasShapes = (this.arrows?.length ?? 0) > 0 || this.circles().length > 0 || !!this.badge;
     if (hasShapes && this.boardWidth() === 0) {
       // Ungemessen/verborgen: alte Pfeile weg (sonst zeichnet chessground sie beim nächsten Rendern mit NaN), merken.
       if (this.ground.state.drawable.autoShapes.length > 0) this.ground.setAutoShapes([]);
@@ -375,6 +399,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
       orig: a.from as Key, dest: a.to as Key, brush: a.brush ?? 'green',
       ...(a.lineWidth != null ? { modifiers: { lineWidth: a.lineWidth } } : {}),
     }));
+    for (const c of this.circles()) shapes.push({ orig: c.square as Key, ...(c.svg ? { customSvg: { html: c.svg } } : { brush: c.brush }) });
     const badge = this.badge;
     const wait = badge ? this.fenChangedAt + ChessBoardComponent.AnimationMs + ChessBoardComponent.BadgeSettleMs - Date.now() : 0;
     if (badge && wait > 0) {

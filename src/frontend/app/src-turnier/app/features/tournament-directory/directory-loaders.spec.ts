@@ -1,7 +1,7 @@
 import { Subject } from 'rxjs';
 import { DirectoryCalendarLoader, DirectoryListLoader, DirectoryPinsLoader } from './directory-loaders';
 import {
-  DirectoryCalendarDay, DirectoryEntry, DirectoryMapResponse, DirectoryPage, EMPTY_FILTER,
+  DirectoryCalendarDay, DirectoryCalendarMonth, DirectoryEntry, DirectoryMapResponse, DirectoryPage, EMPTY_FILTER,
 } from './tournament-directory.model';
 
 const e = (id: string) => ({ id } as DirectoryEntry);
@@ -112,19 +112,19 @@ describe('DirectoryPinsLoader', () => {
 
 describe('DirectoryCalendarLoader', () => {
   it('lässt nur die Antwort des zuletzt gewählten Monats gelten', () => {
-    const r = requests<DirectoryCalendarDay[]>();
+    const r = requests<DirectoryCalendarMonth>();
     const cal = new DirectoryCalendarLoader((f, y, m) => r.fn(f, y, m));
     const day = (date: string) => ({ date } as unknown as DirectoryCalendarDay);
 
     cal.load(filter, 2026, 11);
     cal.load(filter, 2026, 12);
-    r.calls[1].answer.next([day('2026-12-01')]);
-    r.calls[0].answer.next([day('2026-11-01')]);
+    r.calls[1].answer.next({ days: [day('2026-12-01')], truncated: true });
+    r.calls[0].answer.next({ days: [day('2026-11-01')], truncated: false });
     expect(cal.days()).toEqual([day('2026-12-01')]);
-    expect([cal.loading(), cal.failed()]).toEqual([false, false]);
+    expect([cal.loading(), cal.failed(), cal.truncated()]).toEqual([false, false, true]);
 
     cal.load(filter, 2027, 1);
     r.calls[2].answer.error('500');
-    expect([cal.days(), cal.failed(), cal.loading()]).toEqual([[], true, false]);
+    expect([cal.days(), cal.failed(), cal.loading(), cal.truncated()]).toEqual([[], true, false, false]);
   });
 });

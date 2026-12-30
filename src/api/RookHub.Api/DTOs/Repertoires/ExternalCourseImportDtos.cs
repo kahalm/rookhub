@@ -65,6 +65,11 @@ public class ExternalCourseImportResultDto
     public int? Lines { get; set; }
     /// <summary>Ziel <c>course</c>: Partien, die der Import verworfen hat (keine spielbare Hauptlinie, kein [Round] …); sonst <c>null</c>.</summary>
     public int? Invalid { get; set; }
+    /// <summary>Ziel <c>course</c>, erneutes Holen: neu dazugekommene Linien; sonst <c>null</c>.</summary>
+    public int? Added { get; set; }
+    /// <summary>Ziel <c>course</c>, erneutes Holen: vorhandene Linien, die im gesendeten PGN fehlen — sie bleiben samt
+    /// Fortschritt; sonst <c>null</c>.</summary>
+    public int? Kept { get; set; }
     /// <summary>Teil-Upload (1.177.0): Teil angenommen, es fehlen noch welche — nichts importiert.</summary>
     public bool Pending { get; set; }
     /// <summary>Teil-Upload: so viele Teile liegen schon vor (von <see cref="Parts"/>); sonst <c>null</c>.</summary>

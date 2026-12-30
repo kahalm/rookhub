@@ -10,12 +10,8 @@ on:
     # zusaetzlich der `changes`-Job (Schritt „Release-Tag pruefen“).
     tags: ['v[0-9]+.[0-9]+.[0-9]+']
   # Von Hand ausloesbar (`gh workflow run docker.yml`) — und dann laeuft ALLES, genau wie bei
-  # einem Tag. Gebraucht fuer den Fall, den die Pfadfilter erzeugen: ein Push auf master ist rot
-  # (hier: fremdverschuldet geerbt), der reparierende Push beruehrt nur Frontend-Pfade, und damit
-  # ist `build-api` seit zwei Versionen nicht mehr gelaufen. Der master-Stand ist dann gruen und
-  # gepusht, aber es gibt kein Image dazu — ohne diesen Knopf hilft nur ein Alibi-Commit in den
-  # richtigen Pfad. Aufgetreten am 2026-09-09: 0.453.0/0.453.1 rot, 0.453.2 gruen, aber
-  # `build-api: skipped` — auf Dev lief noch der Stand von 0.452.1.
+  # einem Tag: alle Images, alle Tests, ohne Pfadfilter. Fuer den Fall, dass ein Image ohne
+  # Aenderung im Repo neu entstehen soll (neues Basis-Image, verlorenes `:dev`).
   workflow_dispatch:
 
 # Gemeinsame Form aller Workflows (Codereview I1-018, CiWorkflowTests haelt sie fest): Rechte NUR je
@@ -31,8 +27,8 @@ permissions: {}
 # `ref_type`, nicht am `ref`: zwei Tags kurz nacheinander (x.y.1, x.y.2) haben verschiedene Refs,
 # schreiben aber beide `:latest`. `cancel-in-progress: false` — ein laufender Lauf wird nie
 # abgebrochen (halb umgehaengte Images); GitHub haelt je Gruppe hoechstens EINEN wartenden Lauf und
-# ersetzt ihn durch einen neueren. Restrisiko: wird so ein wartender master-Lauf ersetzt, baut der
-# neuere nur SEINE Pfade (Filter vergleicht nur die Commits seines Pushes) — dann hilft der Handstart.
+# ersetzt ihn durch einen neueren. Der neuere baut die Bereiche des ersetzten mit: der Pfadfilter
+# vergleicht mit dem letzten gruenen Lauf (Job `changes`, Schritt `base`).
 concurrency:
   group: docker-${{ github.ref_type }}
   cancel-in-progress: false
@@ -48,19 +44,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      api: ${{ steps.filter.outputs.api }}
-      frontend: ${{ steps.filter.outputs.frontend }}
-      turnier: ${{ steps.filter.outputs.turnier }}
-      kidhub: ${{ steps.filter.outputs.kidhub }}
-      leaguehub: ${{ steps.filter.outputs.leaguehub }}
-      clubhub: ${{ steps.filter.outputs.clubhub }}
+      api: ${{ steps.base.outputs.base == 'all' || steps.filter.outputs.api }}
+      frontend: ${{ steps.base.outputs.base == 'all' || steps.filter.outputs.frontend }}
+      turnier: ${{ steps.base.outputs.base == 'all' || steps.filter.outputs.turnier }}
+      kidhub: ${{ steps.base.outputs.base == 'all' || steps.filter.outputs.kidhub }}
+      leaguehub: ${{ steps.base.outputs.base == 'all' || steps.filter.outputs.leaguehub }}
+      clubhub: ${{ steps.base.outputs.base == 'all' || steps.filter.outputs.clubhub }}
       # 'true' nur bei einem Tag vX.Y.Z, dessen Commit auf master liegt — einzige Freigabe fuer `:latest`.
       release: ${{ steps.release.outputs.release }}
+      # Womit der Pfadfilter vergleicht (Schritt `base`) — der Test-Workflow nimmt denselben Stand.
+      filter-base: ${{ steps.base.outputs.base }}
       # Test-Jobs, die auf GENAU diesem Commit im master-Lauf schon gruen waren (`,job,job,`); nur beim Tag gefuellt.
       tests-green: ${{ steps.green.outputs.jobs }}
     permissions:
       contents: read
-      # Nur fuer die Abfrage „war dieser Commit auf master schon gruen?“ (Schritt `green`).
+      # Nur fuer die Abfragen „war dieser Commit auf master schon gruen?“ (Schritt `green`) und „welcher master-Lauf war
+      # zuletzt gruen?“ (Schritt `base`).
       actions: read
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -115,14 +114,24 @@ jobs:
           done
           echo "::notice::Master-Lauf $run_id: im Tag-Lauf entfallen $green"
           echo "jobs=$green" >> "$GITHUB_OUTPUT"
+      # Verglichen wird mit dem Commit des letzten GRUENEN master-Laufs, nicht mit dem Vorgaenger dieses Pushes: war
+      # der vorige Lauf rot (oder als wartender Lauf ersetzt), sind dessen Images nie entstanden, und dieser Lauf holt
+      # sie nach. `all` = kein verlaesslicher Stand → alles bauen. Begruendung und Faelle im Skript.
+      - name: Vergleichsstand fuer den Pfadfilter
+        id: base
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/ci-filter-base.sh
       # Beim Handstart gibt es keinen Vorgaenger-Stand zum Vergleichen (dorny hielte master gegen
       # master und setzte alles auf `false`). Der Schritt bleibt deshalb aus, die Outputs sind
       # leer — und die Job-Bedingungen unten fangen den Fall ueber `github.event_name` ab.
       - uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3.0.4
         id: filter
-        if: github.event_name != 'workflow_dispatch'
+        if: github.event_name != 'workflow_dispatch' && steps.base.outputs.base != 'all'
         with:
           filters: .github/filters.yml
+          base: ${{ steps.base.outputs.base }}
 
   # Test-Gate: blockiert alle Image-Pushes, bis Tests grün sind (reusable test.yml)
   #
@@ -137,6 +146,7 @@ jobs:
     uses: ./.github/workflows/test.yml
     with:
       already-green: ${{ needs.changes.outputs.tests-green }}
+      filter-base: ${{ needs.changes.outputs.filter-base }}
     permissions:
       contents: read
       pull-requests: read
@@ -633,8 +643,12 @@ jobs:
 
           latest=$(gh release view --json tagName --jq .tagName)
           mkdir -p "$RUNNER_TEMP/app"
-          gh release download "$latest" --dir "$RUNNER_TEMP/app" \
-            --pattern app-release-signed.apk --pattern app-release-bundle.aab
+          for try in 1 2 3 4 5; do
+            gh release download "$latest" --dir "$RUNNER_TEMP/app" --clobber \
+              --pattern app-release-signed.apk --pattern app-release-bundle.aab && break
+            [ "$try" = 5 ] && { echo "::error::App-Dateien aus $latest nicht ladbar"; exit 1; }
+            sleep "$((try * 5))"
+          done
           test -s "$RUNNER_TEMP/app/app-release-signed.apk"
           echo "Android-App uebernommen aus $latest"
 

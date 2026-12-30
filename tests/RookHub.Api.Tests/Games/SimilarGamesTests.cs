@@ -69,6 +69,7 @@ public class SimilarGamesTests : IDisposable
         await MasterAsync("e4 e5 Nf3 Nc6 Bb5 Nf6 O-O Nxe4", 99, "Berlin");                               // bis 3.Bb5, dann 3...Nf6
         await MasterAsync("e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O", 60, "Unkommentiert", commented: 0);
         await MasterAsync("e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O", 95, "Dublette", status: LibraryGameStatus.Duplicate);
+        await MasterAsync("e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O Be7 Re1 b5 Bb3 O-O", 95, "Angefordert", status: LibraryGameStatus.OnDemand);
         await MasterAsync("d4 d5 c4", 100, "Anderes");
 
         var dto = (await Service().ForOwnAsync(userId, gameId))!;

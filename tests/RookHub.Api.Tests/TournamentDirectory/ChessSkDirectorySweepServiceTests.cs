@@ -54,6 +54,22 @@ public class ChessSkDirectorySweepServiceTests : IDisposable
 
     private static string Json(string? value) => value is null ? "null" : $"\"{value}\"";
 
+    /// <summary>Fehlen in einer Nacht die Angaben der Detailseite, bleiben die bisherigen stehen; aendert sich der Ort der
+    /// Liste, gilt sie.</summary>
+    [Fact]
+    public async Task RunAsync_ANightWithoutDetails_KeepsWhatIsKnown_UntilTheListChanges()
+    {
+        const string name = "Majstrovstvá SR amatérov 2026";
+        await CreateService($"[{Row(name, address: "Hlavná 1, 080 01 Prešov", timeControl: "90 min", rounds: 9, system: "swiss", type: "Standard")}]").RunAsync();
+        await CreateService($"[{Row(name)}]").RunAsync();
+        var entry = Assert.Single(_db.TournamentDirectoryEntries.ToList());
+        Assert.Equal("Hlavná 1, 080 01 Prešov", entry.LocationText);
+        Assert.Equal(("90 min", 9, TournamentSystem.Swiss, TournamentSpeed.Standard), (entry.TimeControlText, entry.Rounds, entry.System, entry.Speed));
+
+        await CreateService($"[{Row(name, city: "Košice")}]").RunAsync();
+        Assert.Equal("Košice", Assert.Single(_db.TournamentDirectoryEntries.ToList()).LocationText);
+    }
+
     // ----- Anlegen -----------------------------------------------------------
 
     [Fact]

@@ -9,6 +9,7 @@ import { DomSanitizer } from '@angular/platform-browser';
 import { NavbarComponent } from './shell/navbar.component';
 import { DISCORD_SVG } from './core/community';
 import { ImpersonationBannerComponent } from './shared/impersonation-banner/impersonation-banner.component';
+import { ShortcutService } from './shared/shortcuts/shortcut.service';
 import { AppFooterComponent } from './shared/app-footer/app-footer.component';
 import { LocaleService } from './core/locale.service';
 import { AuthService } from './core/auth.service';
@@ -75,7 +76,7 @@ import { APK_VERSION } from '../environments/changelog';
       </div>
     }
     <app-impersonation-banner />
-    <app-navbar (changelogClick)="footer.openChangelog()" (quickstartClick)="showQuickstart = true" />
+    <app-navbar (changelogClick)="footer.openChangelog()" (quickstartClick)="showQuickstart = true" (shortcutsClick)="shortcuts.open()" />
     @if (appFullscreen) {
       <!-- Im App-Vollbild sind Navbar + Fußzeile ausgeblendet (maximaler Platz fürs Brett) —
            dieser schwebende Knopf ist neben Esc der Weg zurück. -->
@@ -85,11 +86,11 @@ import { APK_VERSION } from '../environments/changelog';
         <mat-icon>fullscreen_exit</mat-icon>
       </button>
     }
-    <main><router-outlet /></main>
+    <main><router-outlet (activate)="shortcuts.page = $event" (deactivate)="shortcuts.page = null" /></main>
     <app-footer #footer />
     @if (showQuickstart) {
       <div class="changelog-overlay" (click)="showQuickstart = false">
-        <div class="changelog-content quickstart-content" (click)="$event.stopPropagation()"
+        <div class="changelog-content quickstart-content rh-scroll-hint" (click)="$event.stopPropagation()"
              role="dialog" aria-modal="true" [attr.aria-label]="'app.quickstartTitle' | translate" cdkTrapFocus>
           <div class="changelog-header">
             <h3>{{ 'app.quickstartTitle' | translate }}</h3>
@@ -169,7 +170,7 @@ import { APK_VERSION } from '../environments/changelog';
     }
     .changelog-content {
       /* d12-rk-changelog-dunkel-im-hellen-design: Dialogfläche aus Tokens (DESIGN 3.1/5.6), hell und dunkel */
-      background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface);
+      background-color: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface);
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 28px; padding: 24px;
       max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;
     }
@@ -252,6 +253,11 @@ export class AppComponent implements OnInit {
    */
   @HostListener('document:keydown.escape')
   onEscape(): void { this.showQuickstart = false; }
+
+  readonly shortcuts = inject(ShortcutService);
+  /** `?` = Übersicht der Tasten, auf jeder Seite. */
+  @HostListener('window:keydown', ['$event'])
+  onKey(e: KeyboardEvent): void { this.shortcuts.onKey(e); }
 
   private dlHandled = false;
 

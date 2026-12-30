@@ -183,7 +183,7 @@ public class OgShareLinkTests : IDisposable
         {
             var page = await Meta().ResolvePageAsync(path, Base);
             Assert.Equal("Testdorf (Elo 1800) – Brunner, Bert (Elo 1750)", page!.Title);   // Elo beider Seiten (1.051.0)
-            Assert.Equal("1-0 · Partie auf RookHub nachspielen", page.Description);
+            Assert.Equal("1-0 · replay the game on RookHub", page.Description);
             Assert.Equal($"{Base}/api/og/img/scgame/LINK1~{id}.png?c={OgMetaService.CardVersion}", page.ImageUrl);
             AssertNoRealName(OgController.Inject("<html><head></head></html>", page));
         }

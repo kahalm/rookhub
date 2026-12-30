@@ -7,6 +7,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { PrepApiService } from './prep-api.service';
@@ -32,10 +33,12 @@ export const PREP_SEARCH_DELAY_MS = 250;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [RouterLink, TranslatePipe, DatePipe, NgTemplateOutlet, MatFormFieldModule, MatInputModule, MatProgressBarModule,
-    MatButtonModule, MatIconModule, IconLabelDirective, LoadErrorComponent],
+    MatButtonModule, MatIconModule, IconLabelDirective, LoadErrorComponent, HelpHintComponent],
   template: `
     <div class="prep prep-search">
-      <h1>{{ 'prep.title' | translate }}</h1>
+      <h1>{{ 'prep.title' | translate }}
+        <!-- d14-rk-prep-einleitung-zu-lang: Datenbanken und Einzelheiten hinter dem ⓘ. -->
+        <app-help-hint [text]="'prep.introMore' | translate" /></h1>
       <p class="lede">{{ 'prep.intro' | translate }}</p>
       <!-- subscriptSizing dynamic (DESIGN 5.8): der Hinweis bricht am Handy in zwei Zeilen — fest reserviert ist nur eine,
            die zweite lag sonst auf dem, was darunter steht (Überschrift der früheren Vorbereitungen, „Kein Spieler gefunden“). -->

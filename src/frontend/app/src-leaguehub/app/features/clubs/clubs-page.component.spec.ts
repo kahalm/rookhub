@@ -90,7 +90,7 @@ describe('ClubsPageComponent (Vereine verwalten, 0.700.0)', () => {
     expect(clubDate(null)).toBe('—');
     expect(clubErrorText('invalidTeamPrefix')).toContain('Mannschafts-Präfix');
     expect(clubErrorText('duplicate')).toContain('gibt es schon');
-    expect(clubErrorText('everyone')).toContain('Everyone');
+    expect(clubErrorText('everyone')).toContain('Alle Angemeldeten');
     expect(clubErrorText(undefined, 403)).toBe('Das dürfen nur Admins.');
   });
 
@@ -144,7 +144,7 @@ describe('ClubsPageComponent (Vereine verwalten, 0.700.0)', () => {
     await settle();
     expect(api.createClub).toHaveBeenCalledWith({ name: 'SK Neu', teamPrefix: 'SK Neu', anonName: 'Neu', region: 'bayern' });
     expect(reload).toHaveBeenCalled();
-    expect(el().querySelector('.update-msg')!.textContent).toContain('„SK Neu" angelegt');
+    expect(el().querySelector('.update-msg')!.textContent).toContain('„SK Neu“ angelegt');
     // gleich danach: der neue Verein ist offen, mit dem Gruppen-Teil
     expect(el().querySelector('.club-edit h3')!.textContent).toContain('SK Neu');
     expect(el().querySelector('.club-groups')).not.toBeNull();

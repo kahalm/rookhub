@@ -3,7 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MatDialog } from '@angular/material/dialog';
@@ -16,6 +16,8 @@ import { saveRepertoireOffline, hasRepertoireOffline, getRepertoireOffline } fro
 import { TrainOrderDialogComponent } from './train-order-dialog.component';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { Router } from '@angular/router';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 import { clickCenter, clickFreeSpot, expectWholeTileClickable } from '../../testing/tile-hit';
 
 /**
@@ -61,7 +63,7 @@ describe('RepertoireListComponent search filter', () => {
  * „In Kurs umwandeln": der 400er hat zwei Ursachen, die der Nutzer unterscheiden können muss.
  * Leeres Repertoire (Server schickt code 'repertoire_empty') -> Hinweis auf den fehlenden Import;
  * PGN ohne Puzzle-Marker -> Hinweis auf die fehlenden Puzzle-Linien.
- * (Fund aus den Prod-Logs vom 2026-09-05, siehe TODO.md.)
+ * (Fund aus den Prod-Logs vom 2026-09-05, siehe docs/todo-archiv.md.)
  */
 describe('RepertoireListComponent convertToCourse Fehlermeldungen', () => {
   function make(error: unknown) {
@@ -140,9 +142,21 @@ describe('RepertoireListComponent convertToCourse Rückfrage', () => {
     expect(comp.repertoires.length).toBe(0);
     expect(shown).toEqual(['repertoire.list.convertedToCourse']);
   });
+
+  it('Repertoire mit eigenen Zügen (repertoireKept) bleibt in der Liste, eine Meldung sagt warum', () => {
+    const { comp, repertoireService, shown } = make(true);
+    repertoireService.convertToCourse.and.returnValue(of({ bookId: 11, displayName: 'Nimzo', repertoireKept: true }));
+    comp.convertToCourse(comp.repertoires[0]);
+    expect(comp.repertoires.map(r => r.id)).toEqual([7]);
+    expect(comp.converting).toBeNull();
+    expect(shown).toEqual(['repertoire.list.convertedToCourseKept']);
+  });
 });
 
 describe('RepertoireListComponent offline', () => {
+  /** Herunterladen endet, wenn die PGN in IndexedDB liegt. */
+  const settled = async (c: { savingOffline: unknown }) => { while (c.savingOffline !== null) await new Promise(r => setTimeout(r)); };
+
   const rep = (id: number, name: string): any =>
     ({ id, name, description: null, kind: 0, fileCount: 1, isPublic: false, useForExtension: false, createdAt: '', updatedAt: '', chessableCourseId: null });
 
@@ -155,7 +169,7 @@ describe('RepertoireListComponent offline', () => {
   beforeEach(clearOffline);
   afterEach(clearOffline);
 
-  it('toggleOffline downloads pgn + states + config into the offline cache', () => {
+  it('toggleOffline downloads pgn + states + config into the offline cache', async () => {
     const repertoireService: any = { getPgnText: () => of('1. e4 *') };
     const training: any = {
       getLineStates: () => of([{ lineKey: 'k', level: 2, reps: 1, lapses: 0, dueAt: '2026-01-01T00:00:00Z', lastReviewedAt: null, inPool: true, paused: false }]),
@@ -163,6 +177,7 @@ describe('RepertoireListComponent offline', () => {
     };
     const comp = new RepertoireListComponent(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
+    await settled(comp);
     expect(hasRepertoireOffline(7)).toBeTrue();
     expect(comp.isOffline(rep(7, 'Sizilianisch'))).toBeTrue();
     // zweiter Toggle entfernt die Kopie wieder
@@ -170,7 +185,19 @@ describe('RepertoireListComponent offline', () => {
     expect(hasRepertoireOffline(7)).toBeFalse();
   });
 
-  it('toggleOffline nimmt die gewählte Trainings-Reihenfolge mit in die Kopie — offline gilt dieselbe wie online', () => {
+  it('toggleOffline merkt Farbe des Repertoires und der Kapitel, sonst fragte der Trainer ohne Netz die falsche Seite ab', async () => {
+    const training: any = { getLineStates: () => of([]),
+      getConfig: () => of({ effective: [], user: [], repertoire: null, source: 'default', repertoireColor: 'b', chapterColors: { Najdorf: 'w' } }) };
+    const comp = new RepertoireListComponent({ getPgnText: () => of('1. e4 *') } as any, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
+    comp.toggleOffline(rep(7, 'Sizilianisch'));
+    await settled(comp);
+    expect(localStorage.getItem('rookhub_rep_color_7')).toBe('"b"');
+    expect(JSON.parse(localStorage.getItem('rookhub_rep_train_chaptercolor_7')!)).toEqual({ Najdorf: 'w' });
+    localStorage.removeItem('rookhub_rep_color_7');
+    localStorage.removeItem('rookhub_rep_train_chaptercolor_7');
+  });
+
+  it('toggleOffline nimmt die gewählte Trainings-Reihenfolge mit in die Kopie — offline gilt dieselbe wie online', async () => {
     const repertoireService: any = { getPgnText: () => of('1. e4 *') };
     const training: any = {
       getLineStates: () => of([]),
@@ -178,22 +205,24 @@ describe('RepertoireListComponent offline', () => {
     };
     const comp = new RepertoireListComponent(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
+    await settled(comp);
     expect(getRepertoireOffline(7)!.lineOrder).toBe('mostTrained');
     expect(getRepertoireOffline(7)!.config).toEqual([{ value: 4, unit: 'h' }]);
   });
 
-  it('toggleOffline ohne abrufbare Einstellungen: Kopie trotzdem da, Reihenfolge „nichts gewählt“ (der Trainer nimmt die Vorgabe)', () => {
+  it('toggleOffline ohne abrufbare Einstellungen: Kopie trotzdem da, Reihenfolge „nichts gewählt“ (der Trainer nimmt die Vorgabe)', async () => {
     const repertoireService: any = { getPgnText: () => of('1. e4 *') };
     const training: any = { getLineStates: () => of([]), getConfig: () => throwError(() => new Error('500')) };
     const comp = new RepertoireListComponent(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
+    await settled(comp);
     expect(hasRepertoireOffline(7)).toBeTrue();
     expect(getRepertoireOffline(7)!.lineOrder).toBeNull();
     expect(getRepertoireOffline(7)!.config).toBeNull();
   });
 
-  it('falls back to downloaded repertoires when the list request fails (offline)', () => {
-    saveRepertoireOffline({ meta: rep(3, 'Caro-Kann'), pgn: '1. e4 c6 *', states: [], config: null, savedAt: '2026-07-18T00:00:00Z' });
+  it('falls back to downloaded repertoires when the list request fails (offline)', async () => {
+    await saveRepertoireOffline({ meta: rep(3, 'Caro-Kann'), pgn: '1. e4 c6 *', states: [], config: null, savedAt: '2026-07-18T00:00:00Z' });
     const repertoireService: any = { list: () => throwError(() => new Error('offline')) };
     const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.loadRepertoires();
@@ -211,8 +240,8 @@ describe('RepertoireListComponent offline', () => {
     expect(info).toHaveBeenCalled();
   });
 
-  it('a successful load leaves offline mode again', () => {
-    saveRepertoireOffline({ meta: rep(3, 'Caro-Kann'), pgn: '*', states: [], config: null, savedAt: '' });
+  it('a successful load leaves offline mode again', async () => {
+    await saveRepertoireOffline({ meta: rep(3, 'Caro-Kann'), pgn: '*', states: [], config: null, savedAt: '' });
     const svc: any = { list: jasmine.createSpy().and.returnValues(throwError(() => new Error('x')), of([rep(1, 'Live')])) };
     const comp = new RepertoireListComponent(svc, {} as any, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.loadRepertoires();
@@ -275,10 +304,11 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     fixture.detectChanges();
 
     const labels = menuItemLabels();
-    expect(labels.length).toBe(7);
+    expect(labels.length).toBe(8);
     // Einstellung vor Export (DESIGN 5.5): „Reihenfolge im Training“ zuerst, Löschen zuletzt
     expect(labels[0]).toContain('repertoire.trainOrder.title');
-    expect(labels[6]).toContain('common.delete');
+    expect(labels[6]).toContain('repertoire.lock.toggle');
+    expect(labels[7]).toContain('common.delete');
     expect(labels.join(' ')).toContain('common.downloadLines');
     expect(labels.join(' ')).toContain('common.downloadTree');
     expect(labels.join(' ')).toContain('repertoire.list.convertToCourse');
@@ -288,7 +318,7 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
   });
 
   // UI-Sweep 2026-10-11 (r2-rg-rep-cards): die API schickt die Art als NAMEN — „None" zeigt keine Marke mehr,
-  // „Opening" die farbige; eine Datei heißt „1 Datei" (eigener Einzahl-Schlüssel).
+  // „Opening" die gemeinsame getönte (.overview-card-chip); eine Datei heißt „1 Datei" (eigener Einzahl-Schlüssel).
   it('Art-Marke nur bei echter Art (auch als Name aus der API), Einzahl bei einer Datei', async () => {
     const fixture = await render([rep(1, { kind: 'None' }), rep(2, { kind: 'Opening', fileCount: 3 })]);
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-card'));
@@ -296,7 +326,7 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     expect(cards[0].querySelector('.kind-chip')).toBeNull();
     expect(cards[0].textContent).toContain('repertoire.list.fileCountOne');
     const chip = cards[1].querySelector('.kind-chip');
-    expect(chip?.classList).toContain('kind-opening');
+    expect(chip?.classList).toContain('overview-card-chip');
     expect(chip?.textContent).toContain('repertoire.kind.opening');
     expect(cards[1].textContent).not.toContain('repertoire.list.fileCountOne');
   });
@@ -308,6 +338,10 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     expect(cards[0].querySelector('mat-card-content')).toBeNull();
     expect(cards[1].querySelector('mat-card-content')?.textContent).toContain('Meine Eröffnungen');
     expect((fixture.nativeElement as HTMLElement).textContent).not.toContain('noDescription');
+    // d14: leise Unterzeile, höchstens zwei Zeilen, voller Text im Tooltip
+    const desc = cards[1].querySelector<HTMLElement>('p.rep-desc.overview-card-meta')!;
+    expect(desc.title).toBe('Meine Eröffnungen');
+    expect(getComputedStyle(desc).webkitLineClamp).toBe('2');
   });
 
   it('geteilte Karte: im Menü nur die eigene Trainings-Reihenfolge und die beiden PGN-Downloads — keine Besitzer-Aktionen', async () => {
@@ -571,7 +605,7 @@ describe('RepertoireListComponent: ganze Karte klickbar', () => {
     const { fixture, card, went, training } = await render(() => of([rep(1)]));
     clickCenter(card.querySelector('[aria-haspopup="menu"]')!);
     fixture.detectChanges();
-    expect(document.querySelectorAll('.mat-mdc-menu-item').length).withContext('Menü offen').toBe(7);
+    expect(document.querySelectorAll('.mat-mdc-menu-item').length).withContext('Menü offen').toBe(8);
     // Auch der Menüpunkt „Reihenfolge im Training“ (0.996.0) ist ein Nebenelement: er liegt (im Overlay) über der Karte und
     // öffnet seinen Dialog, nicht das Repertoire.
     const openTrainOrder = spyOn(fixture.componentInstance, 'openTrainOrder');
@@ -584,20 +618,21 @@ describe('RepertoireListComponent: ganze Karte klickbar', () => {
     expect(went()).toEqual([]);
     clickCenter(card.querySelector('.offline-toggle')!);
     expect(training.getLineStates).toHaveBeenCalledWith(1);
+    while (fixture.componentInstance.savingOffline !== null) await new Promise(r => setTimeout(r));
     expect(hasRepertoireOffline(1)).toBeTrue();
     clickCenter(card.querySelector('.ext-badge')!);
     clickCenter(card.querySelector('.stale-badge')!);
     expect(went()).toEqual([]);
   });
 
-  it('offline (nur Training möglich): die Fläche gehört „Trainieren“', async () => {
-    saveRepertoireOffline({ meta: rep(3, { needsReimport: false }), pgn: '1. e4 c6 *', states: [], config: null, savedAt: '2026-11-19T00:00:00Z' });
+  it('offline: die Fläche gehört „Öffnen“, „Trainieren“ bleibt eigenes Ziel', async () => {
+    await saveRepertoireOffline({ meta: rep(3, { needsReimport: false }), pgn: '1. e4 c6 *', states: [], config: null, savedAt: '2026-11-19T00:00:00Z' });
     const { card, went } = await render(() => throwError(() => new Error('offline')));
-    const train = card.querySelector<HTMLElement>('mat-card-actions a')!;
-    expect(train.getAttribute('href')).toBe('/repertoires/3/train');
-    expectWholeTileClickable(card, train);
-    clickFreeSpot(card, train);
-    expect(went()).toEqual(['/repertoires/3/train']);
+    const open = card.querySelector<HTMLElement>('a.rep-open')!;
+    expectWholeTileClickable(card, open);
+    clickFreeSpot(card, open);
+    clickCenter(card.querySelector('.rep-train')!);
+    expect(went()).toEqual(['/repertoires/3', '/repertoires/3/train']);
   });
 });
 
@@ -626,5 +661,180 @@ describe('RepertoireListComponent Stale-while-revalidate', () => {
     const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, {} as any, {} as any, {} as any);
     comp.ngOnInit();
     expect(comp.loading).toBeTrue();
+  });
+});
+
+/** C-012: „Eigene Änderungen sperren“ — ⋮-Menü, Schloss an der Karte, Verlust der Schreibziel-Rolle. */
+describe('RepertoireListComponent Sperre eigener Änderungen', () => {
+  const rep = (extra: object = {}): any =>
+    ({ id: 1, name: 'Italienisch', description: null, kind: 0, fileCount: 1, isPublic: false, useForExtension: false,
+       isShared: false, chessableCourseId: null, createdAt: '', updatedAt: '', ownEditsLocked: false, writeTarget: 'none', ...extra });
+
+  async function render(first: unknown) {
+    const info = jasmine.createSpy('info');
+    localStorage.clear();
+    await TestBed.configureTestingModule({
+      imports: [RepertoireListComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: RepertoireTrainingService, useValue: {} },
+        { provide: SnackbarService, useValue: { info } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireListComponent);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne(r => r.method === 'GET' && r.url === '/api/repertoires').flush([first]);
+    fixture.detectChanges();
+    return { fixture, http, info, comp: fixture.componentInstance, el: fixture.nativeElement as HTMLElement };
+  }
+
+  function openMenu(fixture: { debugElement: any; detectChanges(): void }): HTMLElement | null {
+    (fixture.debugElement.query(By.directive(MatMenuTrigger)).nativeElement as HTMLElement).click();
+    fixture.detectChanges();
+    return document.querySelector<HTMLElement>('.mat-mdc-menu-item.lock-item');
+  }
+
+  function lockVia(r: Awaited<ReturnType<typeof render>>, after: unknown): void {
+    openMenu(r.fixture)!.click();
+    const put = r.http.expectOne(q => q.method === 'PUT' && q.url === '/api/repertoires/1');
+    expect(put.request.body).toEqual({ ownEditsLocked: true });
+    put.flush({});
+    r.http.expectOne(q => q.method === 'GET' && q.url === '/api/repertoires').flush([after]);
+    r.fixture.detectChanges();
+  }
+
+  // Die Liste merkt sich die Farbe je Repertoire am Gerät — sonst trainieren spätere Specs Repertoire 1 mit Schwarz.
+  afterEach(() => { localStorage.clear(); TestBed.resetTestingModule(); });
+
+  it('⋮-Menü sperrt per PUT, danach Schloss an der Karte', async () => {
+    const r = await render(rep());
+    expect(r.el.querySelector('.lock-badge')).toBeNull();
+    lockVia(r, rep({ ownEditsLocked: true }));
+    const badge = r.el.querySelector('.lock-badge')!;
+    expect(badge.textContent!.trim()).toBe('lock');
+    expect(badge.getAttribute('aria-label')).toBe('repertoire.lock.badge');
+    expect(badge.getAttribute('aria-hidden')).toBe('false');
+    expect(r.info).not.toHaveBeenCalled();
+    r.http.match('/api/repertoires/reprocess/status'); // Banner, hier ohne Belang
+    r.http.verify();
+  });
+
+  it('Menüpunkt zeigt den Zustand und entsperrt wieder', async () => {
+    const r = await render(rep({ ownEditsLocked: true }));
+    const item = openMenu(r.fixture)!;
+    expect(item.getAttribute('role')).toBe('menuitemcheckbox');
+    expect(item.getAttribute('aria-checked')).toBe('true');
+    item.click();
+    const put = r.http.expectOne(q => q.method === 'PUT');
+    expect(put.request.body).toEqual({ ownEditsLocked: false });
+    put.flush({});
+    r.http.expectOne('/api/repertoires').flush([rep()]);
+  });
+
+  it('war es Schreibziel, sagt die Oberfläche den Verlust', async () => {
+    const r = await render(rep({ writeTarget: 'w' }));
+    lockVia(r, rep({ ownEditsLocked: true }));
+    expect(r.info).toHaveBeenCalledTimes(1);
+    expect(r.info.calls.mostRecent().args[0]).toBe('repertoire.lock.lostTarget');
+  });
+
+  it('Chessable-Repertoire: Hinweis auf weiter ankommende Aktualisierungen', async () => {
+    const r = await render(rep({ chessableCourseId: '123' }));
+    lockVia(r, rep({ chessableCourseId: '123', ownEditsLocked: true }));
+    expect(r.info.calls.mostRecent().args[0]).toBe('repertoire.lock.chessableHint');
+  });
+
+  it('geteiltes Repertoire: weder Menüpunkt noch Schloss', async () => {
+    const r = await render(rep({ isShared: true, ownEditsLocked: true }));
+    expect(r.el.querySelector('.lock-badge')).toBeNull();
+    expect(openMenu(r.fixture)).toBeNull();
+  });
+
+  it('Bearbeiten-Dialog: Sperre über den Dialog meldet den Verlust ebenso', async () => {
+    const r = await render(rep({ writeTarget: 'both' }));
+    // Die Komponente bringt über MatDialogModule ihren eigenen MatDialog mit.
+    spyOn((r.comp as any).dialog, 'open').and.returnValue({ afterClosed: () => of({ ownEditsLocked: true }) });
+    r.comp.openEditDialog(r.comp.repertoires[0]);
+    r.http.expectOne(q => q.method === 'PUT').flush({});
+    r.http.expectOne('/api/repertoires').flush([rep({ ownEditsLocked: true })]);
+    expect(r.info.calls.mostRecent().args[0]).toBe('repertoire.lock.lostTarget');
+  });
+
+  // [Ziel vorher, Farbe vorher, Ziel nachher, Farbe nachher, Meldung]
+  const COLOR_CASES: [string, string | null, string, string | null, string | null][] = [
+    ['both', null, 'w', 'w', 'repertoire.dialog.colorLostTargetBlack'],
+    ['both', null, 'b', 'b', 'repertoire.dialog.colorLostTargetWhite'],
+    ['b', null, 'none', 'w', 'repertoire.dialog.colorLostTargetBlack'],
+    ['w', 'w', 'none', 'b', 'repertoire.dialog.colorLostTargetWhite'],
+    ['w', null, 'w', 'w', null],
+    ['none', null, 'none', 'b', null],
+    ['w', 'w', 'w', null, null],
+  ];
+  for (const [target, color, newTarget, newColor, message] of COLOR_CASES) {
+    it(`Farbwechsel ${color} → ${newColor}, Schreibziel ${target} → ${newTarget}: ${message ?? 'keine Meldung'}`, async () => {
+      const r = await render(rep({ writeTarget: target, color }));
+      spyOn((r.comp as any).dialog, 'open').and.returnValue({ afterClosed: () => of({ color: newColor ?? 'auto', ownEditsLocked: false }) });
+      r.comp.openEditDialog(r.comp.repertoires[0]);
+      r.http.expectOne(q => q.method === 'PUT').flush({});
+      r.http.expectOne('/api/repertoires').flush([rep({ writeTarget: newTarget, color: newColor })]);
+      expect(r.info.calls.allArgs().map(a => a[0])).toEqual(message ? [message] : []);
+    });
+  }
+});
+
+/** Design-Check d14: Kopf am Handy in einer Zeile, Offline-Liste ohne Server-Aktionen. */
+describe('RepertoireListComponent Design-Check d14', () => {
+  let list: () => any;
+  const rep = (over: Record<string, unknown> = {}) => ({ id: 1, name: 'Caro-Kann', kind: 1, fileCount: 1, isPublic: false, ...over });
+  async function render() {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireListComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'de' }),
+        { provide: RepertoireService, useValue: { list: () => list(), cachedList: () => null } },
+        { provide: RepertoireTrainingService, useValue: {} },
+        { provide: MatDialog, useValue: {} },
+        { provide: SnackbarService, useValue: { info: () => {} } },
+      ],
+    }).compileComponents();
+    await useRealTranslations('de');
+    const fixture = TestBed.createComponent(RepertoireListComponent);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+  afterEach(() => { localStorage.clear(); TestBed.resetTestingModule(); });
+
+  for (const ext of [false, true]) {
+    it(`Handy 390 px: Titel ${ext ? 'ohne' : 'mit'} ⓘ und beide Knöpfe in einer Zeile`, async () => {
+      list = () => of([rep({ useForExtension: ext })]);
+      const { el } = await render();
+      expect(!!el.querySelector('.title-row .info-toggle')).toBe(!ext);
+      inFrame(el, 390, root => {
+        const h1 = root.querySelector<HTMLElement>('.overview-head h1')!;
+        h1.style.letterSpacing = '-0.65px';   // die Ersatzschrift im Test läuft 10 px breiter als Roboto
+        const title = h1.getBoundingClientRect();
+        const actions = root.querySelector('.header-actions')!.getBoundingClientRect();
+        expect(actions.top).toBeLessThan(title.bottom);
+        expect(actions.right).toBeLessThanOrEqual(390);
+        const buttons = Array.from(root.querySelectorAll('.header-actions .mat-mdc-button-base'));
+        expect(buttons.length).toBe(2);
+        for (const b of buttons) expect(b.getBoundingClientRect().width).toBeGreaterThanOrEqual(48);
+      });
+      const create = el.querySelector('.new-btn')!;
+      expect(create.getAttribute('title')).toBe(create.getAttribute('aria-label'));
+    });
+  }
+
+  it('Offline-Liste: kein „Neues Repertoire“, kein Aktualisieren-Banner', async () => {
+    localStorage.clear();
+    await saveRepertoireOffline({ meta: rep() as any, pgn: '1. e4 *', states: [], config: null, savedAt: '' });
+    list = () => throwError(() => ({ status: 504 }));
+    const { el } = await render();
+    expect(el.querySelector('.offline-banner')).not.toBeNull();
+    expect(el.querySelectorAll('.header-actions .mat-mdc-button-base').length).toBe(0);
+    expect(el.querySelector('app-reprocess-banner')).toBeNull();
   });
 });

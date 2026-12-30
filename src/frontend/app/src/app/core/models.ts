@@ -166,7 +166,18 @@ export interface Repertoire {
   sharedByUsername?: string | null;
   /** Letztes Training des Nutzers in diesem Repertoire (ISO), null = nie — Bereich „Letzte Woche". */
   lastTrainedAt?: string | null;
+  /** „Eigene Änderungen sperren“: keine Dateien von Hand hochladen/löschen, nicht als Schreibziel wählbar. */
+  ownEditsLocked?: boolean;
+  /** Für welche Farbe(n) das Repertoire Schreibziel im Gesamtbaum ist. */
+  writeTarget?: RepertoireWriteTarget;
+  /** Vom Besitzer festgelegte Trainingsfarbe, null = automatisch je Kapitel. */
+  color?: 'w' | 'b' | null;
 }
+
+/** Kapitel je erkannter Farbe (`GET /api/repertoires/{id}/detected-colors`), ohne selbst festgelegte. */
+export interface DetectedColors { white: number; black: number; }
+
+export type RepertoireWriteTarget = 'none' | 'w' | 'b' | 'both';
 
 export interface RepertoireDetail {
   id: number;
@@ -181,6 +192,8 @@ export interface RepertoireDetail {
   chessableCourseId: string | null;
   /** true = Aufrufer ist Besitzer (darf bearbeiten); false = nur geteilt (nur ansehen/trainieren). */
   isOwner?: boolean;
+  ownEditsLocked?: boolean;
+  color?: 'w' | 'b' | null;
 }
 
 export interface RepertoireFile {

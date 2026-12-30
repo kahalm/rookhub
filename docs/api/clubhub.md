@@ -97,7 +97,13 @@ klassisch ‚Mutter Daniela' oder ‚Vater Franz', auch E-Mail; am Freitag abhak
   wer nicht abgehakt ist, hat gefehlt (sonst wäre die Quote immer 100 %). **Vor dem ersten Tipp fragt die Liste
   `GET …/sessions/by-date/{datum}`** (204 = keine): eine leer geöffnete Liste überschriebe sonst eine erfasste Einheit.
   Scheitert diese Abfrage, bleibt die Liste gesperrt (Fehlerkarte mit „Erneut laden“), Speichern und Fotos erst danach;
-  eine geladene Einheit speichert die Liste per `PUT` mit ihrer Kennung, eine neue per `POST` (F4-013). Die Gruppenseite zeigt die letzten 12 Einheiten als Tabelle (älteste links), die Quote zählt über
+  eine geladene Einheit speichert die Liste per `PUT` mit ihrer Kennung, eine neue per `POST` (F4-013).
+  **Zwei Trainer an derselben Einheit**: `PUT` trägt in `base` `{ date, topic, notes, attendance[] }` den geladenen Stand mit;
+  der Server (`ClubSessionMerge`, Zeilensperre auf der Einheit) übernimmt je Feld und je Kind nur, was hier geändert wurde.
+  Haben beide dasselbe verschieden geändert: 409 mit den betroffenen Stellen, nichts wird gespeichert — die Eingaben bleiben auf
+  der Seite, „Neuen Stand laden“ holt den Tag neu. War ein Kind beim Laden noch nicht erfasst, zählt „nicht da“ als Vorgabe der
+  Liste: ein Haken gewinnt, egal wer zuerst gespeichert hat. Legt jemand die Einheit des Tages an, während die Liste offen ist,
+  macht die Seite aus dem 409 des `POST` ein `PUT` mit leerem `base`. Ohne `base` gilt die Eingabe ganz. Die Gruppenseite zeigt die letzten 12 Einheiten als Tabelle (älteste links), die Quote zählt über
   alle. **Blättern** (0.640.0, Wunsch „eine Blätterfunktion, um zu alten Trainings zu kommen"): `GET
   …/groups/{id}/sessions/dates` liefert ALLE Tage mit Einheit (älteste zuerst); zwei Knöpfe über dem Datumsfeld führen zur
   Einheit davor/danach (`dateNeighbours` in `core/club-format.ts`: die Tage mit Einheit plus der Tag, für den die Liste
@@ -132,7 +138,8 @@ klassisch ‚Mutter Daniela' oder ‚Vater Franz', auch E-Mail; am Freitag abhak
   über den geteilten `ThemeService`, Gestaltung `src-clubhub/clubhub.scss` (Zilla Slab + Atkinson Hyperlegible, beide OFL,
   in `public-clubhub/fonts/` — Atkinson wegen eindeutiger Ziffern in Telefonnummern). Reine Regeln mit Vektoren in
   `core/club-format.ts` (Altersklasse nach Jahrgang, „Geburtsdatum oder Jahrgang" lesen, `tel:`-Link, Trainingstag).
-  `ClubHubAssetTests` hält Symbol und Schriften gegen die Dateien auf der Platte.
+  `ClubHubAssetTests` hält Symbol und Schriften gegen die Dateien auf der Platte. Schriftdateien tragen die ersten acht
+  Stellen ihrer SHA-256 im Namen, weil `/fonts/` ein Jahr `immutable` im Zwischenspeicher liegt (`HubFontHashTests`).
 - **Analyseraum starten** (1.085.0): auf der Anwesenheitsseite (`/gruppen/:id/anwesenheit`) ein Abschnitt „Gemeinsam
   analysieren“ nach den Fotos, Knopf „Analyseraum starten“ (`btn slim`, die Hauptaktion bleibt „Anwesenheit speichern“) →
   RookHub `/analysis/room/new` in einem neuen Tab über den Einmal-Code (`HandoffService.jumpToAccountHome(path, newTab)`): der
@@ -140,6 +147,9 @@ klassisch ‚Mutter Daniela' oder ‚Vater Franz', auch E-Mail; am Freitag abhak
   Link + QR-Code für die Gruppe. Warum dort: die Anwesenheitsseite IST die laufende Trainingseinheit einer Gruppe (Thema,
   „Was wurde gemacht?“, Fotos), die Kinder sitzen gerade da; die Gruppenseite ist Verwaltung (Tabelle, Kinder, Trainer).
   Ohne RookHub-Adresse (localhost) kein Abschnitt. Der Raum wird (noch) nicht an der Einheit gespeichert.
-- **Noch nicht**: Elo-Verlauf je Kind, Turniere/Termine, Eltern-Sicht, Sprung aus RookHub (kein Menüpunkt), eigener
+- **Sprung aus RookHub**: Menüeintrag „ClubHub“ (☰ → Community) für Konten mit `club.manage` oder `club.trainer`, mit
+  Anmelde-Übergabe (`HandoffService.jumpToClubHub`, Adresse aus `clubHubUrl` in `core/partner-site.ts`); auf localhost/IP
+  fehlt er. Keine Dashboard-Kachel.
+- **Noch nicht**: Elo-Verlauf je Kind, Turniere/Termine, Eltern-Sicht, eigener
   Datenschutz-Text für die Kartei (die geteilte Datenschutzseite beschreibt sie nicht). Deploy: Dev seit 30.09. (Port 8101,
   NPM-Host 43), Prod seit 30.09. mit v0.616.0 (Port 8102, NPM-Host 44) — beide Stacks haben den Dienst `clubhub`.

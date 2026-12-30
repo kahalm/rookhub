@@ -10,6 +10,7 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { AnalysisComponent } from './analysis.component';
 import { DEPTH_OPTIONS } from './analysis-settings';
+import { toDto } from './analysis-tree';
 import { AnalysisEngineService } from './analysis-engine.service';
 import { AnalysisBoardComponent } from './analysis-board.component';
 import { PositionSetupComponent } from './position-setup.component';
@@ -27,6 +28,7 @@ import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
 import { defaults as chessgroundDefaults } from 'chessground/state';
 import { GamesService } from '../games/games.service';
 import { AnalyzeGameService } from '../games/analyze-game.service';
+import { inFrame } from '../../testing/phone-frame';
 
 /**
  * Fokussierter Test des Vorladens aus Query-Params (genutzt vom „Analysieren"-Button
@@ -432,11 +434,39 @@ describe('AnalysisComponent ohne Engine: wieder wegschalten', () => {
     expect(c.blind).toBeFalse();
     expect(c.engineOn).toBeTrue();
     // 0.859.0, Wunsch 2026-10-27: „star position braucht man in dem Modus nicht, gibt ja das +"
-    c.onKey(new KeyboardEvent('keydown', { key: 's' }));
+    c.onKey(new KeyboardEvent('keydown', { key: '*' }));
     expect(c.currentNode.starred).toBeFalsy();
     c.study = null;
-    c.onKey(new KeyboardEvent('keydown', { key: 's' }));
+    c.onKey(new KeyboardEvent('keydown', { key: '*' }));
     expect(c.currentNode.starred).toBeTrue();
+    c.ngOnDestroy();
+  });
+});
+
+// K28: „Kommentar der Ausgangsstellung bearbeiten“ — vorher gab es an der Wurzel kein Feld.
+describe('AnalysisComponent ohne Engine: Kommentar der Ausgangsstellung (K28)', () => {
+  it('speichert ihn am Baum, setzt dort aber kein Symbol; unverändert wird nichts gespeichert', () => {
+    const c = makeComponent({ fen: START, moves: 'e2e4' });
+    c.ngOnInit();
+    const schedule = jasmine.createSpy('schedule');
+    c.study = { revealed: false, reveal: () => {}, revealWhenReady: () => {}, schedule, destroy: () => {} } as any;
+    c.goTo(0);
+    expect(c.currentNode).toBe(c.root);
+    schedule.calls.reset();   // auch der Sprung merkt sich die Stelle
+    c.saveComment();
+    expect(schedule).withContext('nur verlassen, nichts geschrieben').not.toHaveBeenCalled();
+    c.commentText = '  Isolani-Struktur ';
+    c.saveComment();
+    expect(c.root.comment).toBe('Isolani-Struktur');
+    expect(schedule).toHaveBeenCalledTimes(1);
+    expect(toDto(c.root, c.root).tree.c).toBe('Isolani-Struktur');
+    c.setGlyph('!');
+    c.setEvaluation('=');
+    expect(c.root.glyph).toBeUndefined();
+    expect(c.root.evaluation).toBeUndefined();
+    c.commentText = '';
+    c.saveComment();
+    expect(c.root.comment).toBeUndefined();
     c.ngOnDestroy();
   });
 });
@@ -693,6 +723,67 @@ describe('AnalysisComponent Partie immer im Linien-Baum (0.898.0)', () => {
       expect(c.ply).toBe(3);
       c.ngOnDestroy();
     });
+  });
+});
+
+describe('AnalysisComponent: ein anderer Baum beendet die Linien-Sitzung', () => {
+  const pgn = '[White "A"]\n[Black "B"]\n\n1. e4 e5 2. Nf3 1-0\n';
+  const FEN = '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1';
+  const entry = { id: 9, startFen: START, moves: ['d2d4'], ply: 1, title: 'X – Y', preview: '', moveCount: 1, nodeCount: 1,
+    starCount: 0, current: 0, createdAt: '', updatedAt: '', tree: { n: [{ p: -1, u: 'd2d4' }] } };
+  beforeEach(() => jasmine.clock().install());
+  afterEach(() => jasmine.clock().uninstall());
+
+  function open(blind: boolean) {
+    const c = makeComponent(blind ? { pgn, blind: '1' } : { pgn }, { loggedIn: true });
+    const study = { id: 7, revealed: false, analyzed: 0, total: 3 };
+    const api = {
+      get: jasmine.createSpy('get').and.returnValue(throwError(() => ({ status: 404 }))),
+      save: jasmine.createSpy('save').and.returnValue(of(study)),
+      reveal: jasmine.createSpy('reveal').and.returnValue(of({ ...study, revealed: true })),
+      evals: jasmine.createSpy('evals').and.returnValue(of({ revealed: true, analyzed: 3, total: 3, nodes: [] })),
+    };
+    (c as any).lineStudies = api;
+    c.ngOnInit();
+    c.goTo(0);
+    c.onMove({ orig: 'c2', dest: 'c4' });   // eigene Variante, noch nicht gespeichert
+    return { c, api };
+  }
+
+  const ways: [string, (c: any) => void, string[]][] = [
+    ['Verlauf-Eintrag', c => c.openHistoryEntry(entry), ['d2d4']],
+    ['PGN', c => { c.pgnInput = '1. d4 *'; c.loadPgn(); }, ['d2d4']],
+    ['FEN', c => { c.fenInput = FEN; c.loadFen(); }, []],
+    ['aufgebaute Stellung oder Bild', c => c.onSetupApply(FEN), []],
+    ['Zurücksetzen', c => c.reset(), []],
+  ];
+  for (const [name, go, line] of ways) {
+    it(`${name}: der letzte eigene Stand wird gesichert, der neue Baum nie unter der alten Partie`, () => {
+      const { c, api } = open(true);
+      const engineWasOn = c.engineOnBeforeBlind;
+      go(c);
+      expect(c.study).toBeNull();
+      expect(c.blind).toBeFalse();
+      expect(c.engineOn).toBe(engineWasOn);
+      expect(c.root.children.map((n: any) => n.uci)).toEqual(line);
+      expect(api.save.calls.mostRecent().args[0].tree.n.map((n: any) => n.u)).toEqual(['e2e4', 'e7e5', 'g1f3', 'c2c4']);
+      const saves = api.save.calls.count();
+      c.onMove(name === 'Verlauf-Eintrag' ? { orig: 'd7', dest: 'd5' } : { orig: 'e2', dest: 'e4' });
+      jasmine.clock().tick(5000);
+      c.ngOnDestroy();
+      expect(api.save.calls.count()).toBe(saves);
+      expect(c.__history.save).toHaveBeenCalled();   // weiter geht es im Analyse-Verlauf
+    });
+  }
+
+  it('Verlauf-Eintrag: danach wird unter SEINER Kennung weitergeführt', () => {
+    const { c } = open(false);
+    c.openHistoryEntry(entry);
+    c.onMove({ orig: 'd7', dest: 'd5' });
+    jasmine.clock().tick(2000);
+    expect(c.__history.save.calls.mostRecent().args[0]).toEqual(jasmine.objectContaining({ id: 9, title: 'X – Y',
+      tree: { n: [{ p: -1, u: 'd2d4' }, { p: 0, u: 'd7d5' }] } }));
+    c.ngOnDestroy();
   });
 });
 
@@ -1678,14 +1769,14 @@ describe('AnalysisComponent Brett-Steuerknöpfe (zugänglicher Name)', () => {
   afterEach(() => fixture.destroy());
 
   it('jeder Symbolknopf der Zugreihe hat ein aria-label mit dem Text seines Tooltips', () => {
-    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.moves-card .controls > button'));
+    const buttons: HTMLButtonElement[] = Array.from(fixture.nativeElement.querySelectorAll('.moves-card .controls > button, .moves-card .controls > app-move-nav button'));
     // Anfang, Zurück, Vor, Ende, Stern, Brett drehen, Zurücksetzen (das ⋮-Menü ist eine eigene Komponente)
     expect(buttons.length).toBe(7);
     expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
-      'analysis.start', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last',
+      'pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last',
       'analysis.star.add', 'analysis.flip', 'analysis.reset',
     ]);
-    const debugButtons = fixture.debugElement.queryAll(By.css('.moves-card .controls > button'));
+    const debugButtons = fixture.debugElement.queryAll(By.css('.moves-card .controls > button, .moves-card .controls > app-move-nav button'));
     expect(debugButtons.map(d => d.injector.get(MatTooltip).message)).toEqual(buttons.map(b => b.getAttribute('aria-label')!));
   });
 
@@ -3132,3 +3223,80 @@ describe('AnalysisComponent Bewertungsleiste fluchtet mit dem Brett (d9-rk-analy
   });
 });
 
+// d14-rk-ohne-engine-tippzone-auf-brett: ohne Bewertungsleiste lag „Zug zurück“ auf der a-Linie.
+describe('AnalysisComponent Tippzonen am Handy (d14-rk-ohne-engine-tippzone-auf-brett)', () => {
+  /** Seite in 390 px Breite; die Handy-Regeln (≤ 768 px) gelten dafür im breiten Testfenster. */
+  async function measure(params: Record<string, string>) {
+    const fixture = await renderAnalysis(params, undefined, true);
+    const el: HTMLElement = fixture.nativeElement;
+    el.style.width = '390px';
+    document.body.appendChild(el);
+    const style = Array.from(document.head.querySelectorAll('style')).filter(s => s.textContent!.includes('.board-tap-prev')).pop()!;
+    const css = style.textContent!;
+    style.textContent = css.replace(/min-width: ?\d+px\)/g, 'min-width: 99999px)').replace(/max-width: ?768px/g, 'max-width: 99999px');
+    try {
+      fixture.detectChanges();
+      await new Promise(r => setTimeout(r, 50));
+      const rect = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+      return { bar: el.querySelector('.eval-bar')?.getBoundingClientRect(), prev: rect('.board-tap-prev'), next: rect('.board-tap-next'),
+        wrap: rect('.board-wrap'), col: rect('.board-col') };
+    } finally { style.textContent = css; fixture.destroy(); el.remove(); }
+  }
+
+  it('ohne Engine: „Zug zurück“ steht neben dem Brett, die Ränder sind gleich', async () => {
+    const m = await measure({ blind: '1' });
+    expect(m.bar).toBeUndefined();
+    expect(m.prev.width).toBeCloseTo(15, 0);
+    expect(m.prev.right).toBeLessThanOrEqual(m.wrap.left);
+    expect(m.next.left).toBeGreaterThanOrEqual(m.wrap.right);
+    expect(Math.abs((m.wrap.left - m.col.left) - (m.col.right - m.wrap.right))).toBeLessThanOrEqual(1);
+  });
+
+  it('mit Engine: die Zone bleibt über der Bewertungsleiste', async () => {
+    const m = await measure({});
+    expect(m.prev.left).toBeCloseTo(m.bar!.left, 0);
+    expect(m.prev.right).toBeLessThanOrEqual(m.wrap.left);
+  });
+});
+
+// Bei 900–1099 px ist die Seitenspalte schmaler als die Leiste: das ⋮ ragte mit Fingerbedienung bis 110 px aus dem Fenster.
+// ? und ⋮ sind hier Attrappen in ihren gemessenen Größen, alles andere sind die echten Knöpfe und Stile (iframe).
+describe('AnalysisComponent Zugleiste im Fenster', () => {
+  let el: HTMLElement;
+  let fixture: ComponentFixture<AnalysisComponent>;
+  beforeEach(async () => {
+    fixture = await renderAnalysis();
+    el = fixture.nativeElement as HTMLElement;
+    (el.querySelector('.controls app-help-hint') as HTMLElement).style.cssText = 'flex: none; width: 22px; height: 22px';
+  });
+  afterEach(() => fixture.destroy());
+
+  function bar(root: HTMLElement) {
+    const items = [...root.querySelectorAll<HTMLElement>('.moves-card .controls button, .moves-card .controls app-position-menu')]
+      .map(b => b.getBoundingClientRect()).filter(r => r.width > 0);
+    return {
+      count: items.length, left: Math.min(...items.map(r => r.left)), right: Math.max(...items.map(r => r.right)),
+      nav: root.querySelector('.moves-card .nav-end')!.getBoundingClientRect().width,
+      rows: new Set(items.map(r => Math.round(r.top + r.height / 2))).size, card: root.querySelector('.moves-card')!.getBoundingClientRect(),
+    };
+  }
+
+  for (const finger of [true, false]) {
+    for (const full of [false, true]) {
+      for (const width of [320, 340, 360, 412, 900, 960, 1024, 1099, 1100, 1280]) {
+        it(`${width} px, ${finger ? 'Finger' : 'Maus'}${full ? ', App-Vollbild' : ''}: alles in der Karte und im Fenster`, () => {
+          el.classList.toggle('app-fullscreen', full);
+          const size = width <= 480 ? 36 : 40;
+          (el.querySelector('.controls app-position-menu') as HTMLElement).style.cssText = `flex: none; width: ${size}px; height: ${size}px`;
+          const m = inFrame(el, width, bar, width < 900 ? 844 : 960, finger);
+          expect(m.count).toBe(full ? 9 : 8);
+          expect(m.left).toBeGreaterThanOrEqual(m.card.left);
+          expect(m.right).toBeLessThanOrEqual(m.card.right);
+          expect(m.card.right).toBeLessThanOrEqual(width);
+          expect(m.nav).toBe(width <= 480 ? 36 : finger ? 48 : 44);
+          if (!full && (width >= 1100 || width === 360 || width === 412)) expect(m.rows).withContext('Zeilen').toBe(1);
+        });
+      }
+    }
+  }
+});

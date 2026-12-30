@@ -121,9 +121,12 @@ internal static class SavedGamePgn
     }
 
     /// <summary>Datum aus dem Formular: <c>2026-06-05</c>, <c>2026.06.05</c> oder <c>5.6.2026</c> → PGN
-    /// <c>2026.06.05</c>; sonst <c>????.??.??</c>.</summary>
+    /// <c>2026.06.05</c>; ein unvollständiges PGN-Datum (<c>2026.??.??</c>, <c>2026.06.??</c>) bleibt; sonst <c>????.??.??</c>.</summary>
     internal static string PgnDate(string? date)
-        => ParseDate(date) is { } d ? d.ToString("yyyy.MM.dd") : "????.??.??";
+        => ParseDate(date) is { } d ? d.ToString("yyyy.MM.dd") : IsPartialDate(date) ? date!.Trim() : "????.??.??";
+
+    /// <summary>Unvollständiges PGN-Datum mit bekanntem Jahr (<c>2026.??.??</c>, <c>2026.06.??</c>)?</summary>
+    internal static bool IsPartialDate(string? date) => date is not null && Regex.IsMatch(date.Trim(), @"^\d{4}\.(\d\d|\?\?)\.\?\?$");
 
     internal static DateTime? ParseDate(string? date)
     {
@@ -241,7 +244,7 @@ internal static class SavedGamePgn
     internal static List<string> StoredSans(string pgn)
     {
         var moveText = PgnParser.SplitGames(pgn ?? string.Empty).FirstOrDefault().MoveText ?? string.Empty;
-        moveText = Regex.Replace(moveText, @"\{[^}]*\}", " ");
+        moveText = PgnTokens.ReplaceComments(moveText);
         var sans = new List<string>();
         foreach (var token in moveText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))
         {
@@ -275,7 +278,7 @@ internal static class SavedGamePgn
         var idx = pgn.IndexOf("\n\n", StringComparison.Ordinal);
         var movetext = idx >= 0 ? pgn[(idx + 2)..] : pgn;
         // Kommentare zählen nicht mit — „{[%clk 1:12:00] sheet: Sf3}" waren sonst drei „Halbzüge" (1.015.0).
-        movetext = Regex.Replace(movetext, @"\{[^}]*\}", " ");
+        movetext = PgnTokens.ReplaceComments(movetext);
         var count = 0;
         foreach (var token in movetext.Split(' ', StringSplitOptions.RemoveEmptyEntries))
         {

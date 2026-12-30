@@ -223,7 +223,7 @@ public class LeagueOnlineTests : IDisposable
 
     private static HttpResponseMessage Ok(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body, Encoding.UTF8) };
 
-    private LeagueOnlineSync Sync(FakeHttp http) => new(_db, new HttpClient(http), NullLogger<LeagueOnlineSync>.Instance);
+    private LeagueOnlineSync Sync(FakeHttp http) => new(_db, new HttpClient(http), NullLogger<LeagueOnlineSync>.Instance) { ChessComPause = TimeSpan.Zero };
 
     [Fact]
     public async Task Lichess_StoresNewGames_FromTheCursorOn_WithoutDuplicates()
@@ -250,6 +250,38 @@ public class LeagueOnlineTests : IDisposable
         Assert.Contains($"since={acc.SyncCursor + 1}", http.Urls[1]);
         var g = await _db.LeagueOnlineGames.AsNoTracking().OrderBy(x => x.PlayedAt).FirstAsync();
         Assert.Equal(("222", "e4 e5 Nf3 Nc6", 4, true), (g.FideId, g.Line, g.Plies, g.White));
+    }
+
+    /// <summary>Fernpartien enden oft lange nach dem Beginn jüngerer Partien: einmal am Tag kommt ein eigener Abruf mit Rückblick dazu,
+    /// der den Merker nicht verschiebt.</summary>
+    [Fact]
+    public async Task Lichess_CorrespondenceFinishedLater_IsFetchedOncePerDay_CursorStays()
+    {
+        await SeedPlayerAsync();
+        var cursor = Ms(Recent.AddDays(10));
+        var acc = new LeagueOnlineAccount { FideId = "222", Site = "lichess", UserName = "Max_Muster", Url = "u", Confidence = "sicher",
+            SyncCursor = cursor, SyncedAt = DateTime.UtcNow.AddDays(-1) };
+        _db.LeagueOnlineAccounts.Add(acc);
+        await _db.SaveChangesAsync();
+        var http = new FakeHttp(r => Ok(r.RequestUri!.Query.Contains("perfType=correspondence")
+            ? LichessLine("fern1", Recent, "correspondence", "Max_Muster", "O", "white") : ""));
+        var sync = Sync(http);
+
+        Assert.False(await sync.SyncAccountAsync(acc, default));
+        Assert.Equal("fern1", (await _db.LeagueOnlineGames.AsNoTracking().SingleAsync()).ExternalId);
+        Assert.Equal((cursor, 1, (string?)null), (acc.SyncCursor, acc.GameCount, acc.SyncError));
+        var url = Assert.Single(http.Urls, u => u.Contains("perfType=correspondence"));
+        var since = long.Parse(System.Text.RegularExpressions.Regex.Match(url, @"since=(\d+)").Groups[1].Value);
+        var expected = Ms(DateTime.UtcNow.AddDays(-LeagueOnlineSync.CorrespondenceLookbackDays));
+        Assert.InRange(since, expected - 60_000, expected);
+
+        http.Urls.Clear();
+        await sync.SyncAccountAsync(acc, default);                                // am selben Tag noch einmal
+        Assert.DoesNotContain(http.Urls, u => u.Contains("perfType"));
+        acc.SyncedAt = DateTime.UtcNow.AddDays(-1);
+        await sync.SyncAccountAsync(acc, default);                                // nächster Tag: bekannt, kein Doppel
+        Assert.Contains(http.Urls, u => u.Contains("perfType"));
+        Assert.Equal(1, await _db.LeagueOnlineGames.CountAsync());
     }
 
     [Fact]
@@ -299,6 +331,29 @@ public class LeagueOnlineTests : IDisposable
         Assert.False(await Sync(http).SyncAccountAsync(acc, default));
         Assert.Equal(new[] { "https://api.chess.com/pub/player/maxm/games/archives", $"https://api.chess.com/pub/player/maxm/games/{month}" }, http.Urls);
         Assert.Equal(1, acc.GameCount);
+    }
+
+    [Fact]
+    public async Task ChessCom_WaitsBeforeEachArchive()
+    {
+        await SeedPlayerAsync();
+        var acc = new LeagueOnlineAccount { FideId = "222", Site = "chess.com", UserName = "MaxM", Url = "u", Confidence = "sicher" };
+        _db.LeagueOnlineAccounts.Add(acc);
+        await _db.SaveChangesAsync();
+        var months = new[] { Recent.AddMonths(-1), Recent }.Select(d => $"\"https://api.chess.com/pub/player/maxm/games/{d:yyyy}/{d:MM}\"");
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var at = new List<TimeSpan>();
+        var http = new FakeHttp(r =>
+        {
+            at.Add(clock.Elapsed);
+            return r.RequestUri!.AbsolutePath.EndsWith("/archives") ? Ok($"{{\"archives\":[{string.Join(",", months)}]}}") : Ok("{\"games\":[]}");
+        });
+        var sync = new LeagueOnlineSync(_db, new HttpClient(http), NullLogger<LeagueOnlineSync>.Instance) { ChessComPause = TimeSpan.FromMilliseconds(100) };
+        Assert.False(await sync.SyncAccountAsync(acc, default));
+        Assert.Equal(3, at.Count);
+        Assert.All(at.Zip(at.Skip(1)), p => Assert.True(p.Second - p.First >= TimeSpan.FromMilliseconds(80), $"{p.First} → {p.Second}"));
+
+        Assert.Equal(TimeSpan.FromSeconds(1), new LeagueOnlineSync(_db, new HttpClient(http), NullLogger<LeagueOnlineSync>.Instance).ChessComPause);
     }
 
     // ── Eröffnungsbaum mit Filtern ─────────────────────────────────────────────────────────────

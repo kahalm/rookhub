@@ -175,4 +175,27 @@ public class ClubSecondEngineSchedulerTests : IDisposable
         var next = await _db.GameAnalyses.SingleAsync(a => a.Id == nextId);
         Assert.Equal(((int?)fresh.Id, "rhe_lc0test02"), (next.LeagueClubGameId, next.EngineId));
     }
+
+    /// <summary>Die zweite Engine gehört einem Admin-Konto; gleichnamige Registrierungen anderer Konten zählen nicht.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Tick_gleichnamigeRegistrierungOhneAdmin_zaehltNicht(bool houseEnginePresent)
+    {
+        const int member = 6;
+        _db.AppUsers.Add(new AppUser { Id = member, Username = "mitglied", PasswordHash = "x" });
+        if (!houseEnginePresent) _db.ExternalEngineRegistrations.Remove(await _db.ExternalEngineRegistrations.SingleAsync(r => r.Id == Lc0));
+        _db.ExternalEngineRegistrations.Add(new ExternalEngineRegistration
+        {
+            Id = "rhe_lc0member1", UserId = member, Name = ClubSecondEngineScheduler.DefaultEngineName, ClientSecret = "s",
+            ProviderSelector = "sel3", MaxThreads = 1, MaxHash = 16, Variants = "chess",
+        });
+        ClubGame();
+
+        var id = await Scheduler().TickOnceAsync(_db, Analyses(), default);
+
+        if (houseEnginePresent) Assert.Equal((Owner, Lc0), _db.GameAnalyses.Where(a => a.Id == id).Select(a => new ValueTuple<int, string?>(a.UserId, a.EngineId)).Single());
+        else Assert.Null(id);
+        Assert.False(await _db.GameAnalyses.AnyAsync(a => a.UserId == member));
+    }
 }

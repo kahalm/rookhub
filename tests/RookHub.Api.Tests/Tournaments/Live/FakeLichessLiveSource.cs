@@ -34,9 +34,12 @@ internal sealed class FakeLichessLiveSource : ILichessLiveSource
         }
     }
 
+    /// <summary>Läuft vor der Antwort auf den Runden-Export (bekommt die Nummer des Abrufs ab 1); darf werfen.</summary>
+    public Action<int>? BeforeRoundPgn { get; set; }
     public Task<string?> GetRoundPgnAsync(string roundId, CancellationToken ct)
     {
-        Interlocked.Increment(ref RoundPgnCalls);
+        var call = Interlocked.Increment(ref RoundPgnCalls);
+        BeforeRoundPgn?.Invoke(call);
         return Task.FromResult(RoundPgn.GetValueOrDefault(roundId));
     }
 
@@ -83,12 +86,15 @@ internal sealed class FakeLichessLiveSource : ILichessLiveSource
     public bool TourOfRoundRateLimited { get; set; }
     /// <summary>Anderer Fehler beim Runden-Abruf (Netz, Zeitüberschreitung).</summary>
     public Exception? TourOfRoundError { get; set; }
-    public Task<string?> GetTourOfRoundAsync(string roundId, CancellationToken ct)
+    /// <summary>Läuft vor der Antwort auf einen Runden-Abruf (langsame oder scheiternde Quelle für EINE Runde).</summary>
+    public Func<string, CancellationToken, Task>? BeforeTourOfRound { get; set; }
+    public async Task<string?> GetTourOfRoundAsync(string roundId, CancellationToken ct)
     {
         Interlocked.Increment(ref TourOfRoundCalls);
+        if (BeforeTourOfRound is { } before) await before(roundId, ct);
         if (TourOfRoundRateLimited) throw new LichessRateLimitedException();
         if (TourOfRoundError is { } error) throw error;
-        return Task.FromResult(ToursOfRound.GetValueOrDefault(roundId));
+        return ToursOfRound.GetValueOrDefault(roundId);
     }
     public int TopCalls;
     public Task<string?> GetTopAsync(CancellationToken ct)

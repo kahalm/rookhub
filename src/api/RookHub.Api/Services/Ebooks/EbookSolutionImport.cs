@@ -51,14 +51,7 @@ public static class EbookSolutionImport
                 OldUci = d.SolutionUci, OldSan = d.SolutionSan, OldText = d.SolutionText, OldPage = d.SolutionPage,
                 OldSource = d.SolutionSource, OldCheck = d.SolutionCheck,
             });
-            d.SolutionUci = uci;
-            d.SolutionSan = san;
-            d.SolutionText = text;
-            d.SolutionPage = item.Page;
-            d.SolutionSource = "book";
-            d.SolutionFixed = true;
-            d.SolutionCheck = EbookSolutionCheck.Unchecked;
-            d.EngineEval = null;
+            SetBookLine(d, uci, san, text, item.Page);
         }
         result.RequeuedBooks = books.ToList();
         if (dto.DryRun || books.Count == 0) return result;
@@ -68,8 +61,21 @@ public static class EbookSolutionImport
         return result;
     }
 
+    /// <summary>Gedruckte Linie eintragen: Quelle „book“, fest, ungeprüft.</summary>
+    internal static void SetBookLine(EbookDiagram d, string uci, string san, string? text, int? page)
+    {
+        d.SolutionUci = uci;
+        d.SolutionSan = san;
+        d.SolutionText = text;
+        d.SolutionPage = page;
+        d.SolutionSource = "book";
+        d.SolutionFixed = true;
+        d.SolutionCheck = EbookSolutionCheck.Unchecked;
+        d.EngineEval = null;
+    }
+
     /// <summary>Fehlertext oder <c>null</c>; dann stehen Linie und SAN in <paramref name="uci"/>/<paramref name="san"/>.</summary>
-    private static string? Validate(EbookDiagram d, EbookBulkSolutionItemDto item, string? text, out string uci, out string san)
+    internal static string? Validate(EbookDiagram d, EbookBulkSolutionItemDto item, string? text, out string uci, out string san)
     {
         uci = san = string.Empty;
         if (!EbookDiagramVisibility.IsReadable(d)) return "The diagram has not been read.";

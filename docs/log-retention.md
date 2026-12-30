@@ -14,6 +14,9 @@ den Log-Data-Streams **und** deren Index-Templates.
 
 ## Betreiber-Schritte (Stand 2026-10-25, O-7)
 
+**Angewendet am 2026-12-27** (90 Tage; `scripts/es/ilm-check.sh` meldet „alles verknüpft“). Offen ist nur der monatliche Lauf
+unten (E55 in `TODO.md`). Der folgende Befund ist der Stand davor.
+
 Befund: die Prod-Datenströme `rookhub`, `crawler`, `piratechess` (`*-logs-generic-default`) liegen seit 2026-06-11 **ohne**
 ILM-Policy, und auf dem Host ist kein Retention-Timer eingerichtet (Codereview I1-010). Aus der Sitzung wird Prod-ES
 bewusst nicht angefasst — das macht der Betreiber auf dem Deploy-Host:
@@ -66,6 +69,8 @@ des Sinks und geht verloren, sobald es neu geschrieben wird. Vorlagen für einen
 `scripts/systemd/rookhub-log-retention.timer.example` (am 1. des Monats nach dem
 nächtlichen Update-Fenster, `Persistent=true`; Installationsbefehle im Kopf der
 Datei).
+
+Auf dem Rechner des Maintainers läuft das seit 2026-12-27 als Cronjob (`~/claude/cron/log-frist.sh`, am 1. des Monats um 05:40).
 
 Der Exit-Code ist das Signal. **!= 0** heißt: ein Schritt ist gescheitert, ODER
 es wurde kein Sink-Template `<dienst>-logs-generic-<ecs-version>` bzw. kein
@@ -152,3 +157,18 @@ schützt anonyme Puzzle-/Endlos-/E-Book-Stände; im Klartext stand sie in jedem 
 bleibt die rohe Id, weil die E-Book-Bibliothek ohne Konto (`EbookCaller.Anonymous`, Übernahme ins Konto) und die
 Rate-Limit-Partition `UserVisitorOrIp` sie so brauchen. Unique Visits zählen weiter (stabil je Besucher); am Umstellungstag
 erscheinen bestehende Besucher einmal unter neuem Wert.
+
+## Freigabe-Schlüssel in Adressen
+
+Teilen-Links und Ausweise tragen ihren Schlüssel in der Adresse. In den Protokollen steht er nur als Kennzeichen:
+
+- **API** (Konsole und Elasticsearch): `Logging/SecretPathEnricher` kürzt die Eigenschaften `RequestPath`, `Path`, `ClientLogUrl` und
+  `ClientLogDetail` am Wurzel-Logger, also im Anfrage-Protokoll und in jeder eigenen Meldung. Aus `/api/games/shared/<Schlüssel>/evals`
+  wird `/api/games/shared/~1a2b3c4d/evals` (acht Hexziffern SHA-256). Derselbe Link bleibt zählbar, Anfang und Form des Pfads bleiben —
+  Filter auf `url.path` mit Präfix oder Platzhalter gelten weiter; wer einen bestimmten Link sucht, filtert auf das Kennzeichen.
+- **nginx** (Zugriffsprotokoll aller Oberflächen): `log_format rookhub` mit `~` statt des Schlüssels in Pfad, Abfrage (`t=`, `token=`, `share=`,
+  `scanKey=`) und Referer. Rücksprungziele (`returnUrl=`, `from=`, `game=`) tragen eine ganze Adresse und werden als Ganzes gekürzt
+  (`returnUrl=%2F~`); dieselben Regeln gelten in der API. Das Fehlerprotokoll von nginx hat keine einstellbare Form und nennt bei Störungen weiter die ganze Anfragezeile.
+- Ein neuer Endpunkt mit Schlüssel im Pfad gehört in `Logging/SecretPathMask.cs` UND in die `map`-Blöcke der
+  `src/frontend/nginx.conf`; `SecretPathMaskTests` und `DeploymentConfigTests` prüfen alle `{token}`-Routen.
+- Bestehende Einträge ändern sich nicht, sie gehen mit der Löschfrist oben.

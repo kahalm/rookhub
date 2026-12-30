@@ -13,8 +13,8 @@ import { Key } from 'chessground/types';
 import { DrawShape } from 'chessground/draw';
 import { CourseService } from './course.service';
 import { BookPuzzleDto } from '../puzzles/puzzle.service';
+import { bookShareUrl } from '../puzzles/book-share-ref';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
-import { ReviewNavComponent } from '../puzzles/review-nav.component';
 import { parseMoveShapes } from '../puzzles/move-shapes.util';
 import { applyUci, fenSideToMove, moveNumberLabels, tryLoadFen } from '../../shared/chess/puzzle-move.util';
 import { CommentSegment } from '../puzzles/comment-variation.util';
@@ -35,10 +35,15 @@ import { MarkSet } from '../../shared/lines/mark-set';
 import { CourseLanguageService, CourseRef } from './course-language.service';
 import { labelOr } from './course-language.util';
 import { CourseLangPickerComponent, MachineNoteComponent } from './course-lang-picker.component';
+import { commentKey, commentShortcuts, showActiveMove } from '../../shared/reading/comment-keys';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 import { publicOrigin } from '../../core/partner-site';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 /** Eine Gruppe von Linien unter einem Kapitel (name=null → „ohne Kapitel"). Die Gruppierung selbst
  *  liegt in `shared/lines/chapter-groups.util` — sie teilt sich diese Ansicht mit der
@@ -66,11 +71,10 @@ interface ChapterGroup {
   selector: 'app-course-browse',
   standalone: true,
   imports: [
-    CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatMenuModule, IconLabelDirective,
-    MatDialogModule, TranslatePipe, PuzzleBoardComponent, ReviewNavComponent, LoadingSpinnerComponent,
+    SpokenMovesDirective, CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatMenuModule, IconLabelDirective,
+    MatDialogModule, TranslatePipe, PuzzleBoardComponent, LoadingSpinnerComponent,
     SendToWorksheetComponent, CourseLangPickerComponent, MachineNoteComponent, SanPipe, LoadErrorComponent,
-    LineWhyComponent,
-  ],
+    LineWhyComponent, BoardTapComponent, MoveNavComponent],
   template: `
     <div class="browse-container">
       <div class="browse-head">
@@ -208,6 +212,7 @@ interface ChapterGroup {
             @if (selected) {
               <div class="board-wrap">
                 <app-puzzle-board
+                  [taskKey]="selected.id"
                   [fen]="variationPreview ? variationPreview.fen : boardFen"
                   [orientation]="orientation"
                   [turnColor]="turnColor"
@@ -216,18 +221,16 @@ interface ChapterGroup {
                   [check]="variationPreview ? false : isCheck"
                   [reviewShapes]="variationPreview ? [] : reviewShapes"
                 />
+                <app-board-tap (previous)="prevPly()" (next)="nextPly()" />
               </div>
 
               <!-- Alles zum Brett in EINER Hülle: sie hat normal keinen eigenen Kasten (display: contents), im
                    App-Vollbild quer wird daraus die Spalte neben dem Brett. -->
               <div class="board-side">
               <div class="controls">
-                <button mat-icon-button (click)="first()" [disabled]="plyIndex === 0"
-                        [appIconLabel]="'courses.browse.first' | translate"><mat-icon>first_page</mat-icon></button>
-                <app-review-nav [currentIndex]="plyIndex" [totalSteps]="totalPlies"
-                                (prev)="prevPly()" (next)="nextPly()" />
-                <button mat-icon-button (click)="last()" [disabled]="plyIndex >= totalPlies"
-                        [appIconLabel]="'courses.browse.last' | translate"><mat-icon>last_page</mat-icon></button>
+                <app-move-nav [atStart]="plyIndex === 0" [atEnd]="plyIndex >= totalPlies" (first)="first()" (previous)="prevPly()" (next)="nextPly()" (last)="last()">
+                  <span class="ply-count">{{ plyIndex }} / {{ totalPlies }}</span>
+                </app-move-nav>
                 <button mat-icon-button (click)="toggleAutoplay()"
                         [appIconLabel]="(autoplay ? 'courses.browse.pause' : 'courses.browse.play') | translate">
                   <mat-icon>{{ autoplay ? 'pause' : 'play_arrow' }}</mat-icon>
@@ -243,10 +246,10 @@ interface ChapterGroup {
                     <!-- a1-rk-zugnummer-allein: Zugnummer + weißer Zug als ein Stück — die Zeile bricht nie
                          hinter „5.“ um (DESIGN 5.13). -->
                     @if (moveNumbers[$index]; as no) {
-                      <span class="move-pair"><span class="move-no">{{ no }}</span><button class="san" [class.current]="plyIndex === $index + 1"
+                      <span class="move-pair"><span class="move-no">{{ no }}</span><button class="san" appSpokenMoves [class.current]="plyIndex === $index + 1"
                               (click)="goTo($index + 1)">{{ m | san }}</button></span>
                     } @else {
-                      <button class="san" [class.current]="plyIndex === $index + 1"
+                      <button class="san" appSpokenMoves [class.current]="plyIndex === $index + 1"
                               (click)="goTo($index + 1)">{{ m | san }}</button>
                     }
                   }
@@ -259,7 +262,7 @@ interface ChapterGroup {
                 <mat-card class="comment-card">
                   <mat-card-content>
                     @for (block of commentBlocks; track $index) {
-                      <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" (click)="previewVariationMove(seg)">{{ seg.move }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
+                      <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" [class.active]="seg === activeMove" [attr.aria-current]="seg === activeMove ? 'true' : null" (click)="previewVariationMove(seg)">{{ seg.move }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
                     }
                     @if (variationPreview) {
                       <div class="cmt-variation-bar">
@@ -378,11 +381,14 @@ interface ChapterGroup {
        (bis 820 px), Zugleiste und Linienknöpfe bleiben über der Falz. a1-rk-browse-laptop-linienknoepfe-falz: die
        Untergrenze 560 px schob „Vorige/Nächste Linie“ am Laptop (1366 × 768) unter die Falz — jetzt 400 px, sodass
        das Brett dort der Höhe folgt (≈ 468 px). */
-    .board-wrap { width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
+    .board-wrap { position: relative; width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
     .board-side { display: contents; }
-    .controls { display: flex; align-items: center; gap: 6px; }
-    /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen. */
-    @media (max-width: 319.98px) { .controls { flex-wrap: wrap; justify-content: center; } }
+    .ply-count { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
+    /* Mit app-move-nav misst die Leiste 348 px (Maus) bzw. 364 px (Finger), ab 100 Halbzügen rund 13 px mehr. Schmale
+       Handys lassen zuerst den Abstand weg (Finger 328 px, passt bei 360 px Breite); was dann nicht passt, bricht um,
+       statt aus dem Fenster zu ragen. Die Tippflächen bleiben gleich groß. */
+    .controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
+    @media (max-width: 411.98px) { .controls { column-gap: 0; } }
     .move-strip {
       display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: baseline; width: 100%;
       max-width: 560px; font-size: 0.85rem;
@@ -406,7 +412,8 @@ interface ChapterGroup {
       border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
       border-radius: 4px; padding: 0 4px; margin: 0 1px; white-space: nowrap;
     }
-    .cmt-move:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+    .cmt-move.active { scroll-margin: 16px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+    .cmt-move:not(.active):hover { background: color-mix(in srgb, currentColor 22%, transparent); }
     .cmt-variation-bar {
       display: flex; align-items: center; gap: 8px; margin-top: 6px;
       font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent);
@@ -442,7 +449,8 @@ interface ChapterGroup {
     /* App-Vollbild ab 900 px (Nutzermeldung 2026-12-13, Boox Tab X C): das Brett so groß, wie es die Fläche zulässt —
        vorher blieb es neben der Linienliste bei 566 px (hochkant) bzw. 659 px (quer), und darunter war alles leer.
        Quer: Brett links über die Höhe, rechts Steuerung, Züge, Kommentar und darunter die Liste. 370 px für die rechte
-       Spalte: die Steuerleiste misst 336 px. Rechts oben Platz für die beiden Vollbild-Knöpfe. */
+       Spalte, davon bleiben ihr 342 px: die Steuerleiste misst ohne Abstand 328 px (Finger) bzw. 312 px (Maus), ab
+       100 Halbzügen rund 13 px mehr. Rechts oben Platz für die beiden Vollbild-Knöpfe. */
     @media (min-width: 900px) and (orientation: landscape) {
       :host-context(.app-fullscreen) {
         .browse-container { max-width: none; margin: 0; padding: 0.5rem; }
@@ -452,6 +460,7 @@ interface ChapterGroup {
         .board-wrap { grid-column: 1; grid-row: 1 / span 2; max-width: none; width: min(calc(100vh - 1rem), calc(100vw - 370px)); }
         .board-side { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 12px;
           max-height: calc(100vh - 1rem - 240px); overflow-y: auto; padding-top: 38px; }
+        .controls { column-gap: 0; }
         .select-hint { grid-column: 2; grid-row: 1; }
         .line-list { grid-column: 2; grid-row: 2; max-height: 100%; box-sizing: border-box; }
         .move-strip, .comment-card, .browse-why { max-width: none; }
@@ -594,8 +603,14 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   /** Spielt die angeklickte Variante bis zu diesem Zug als Brett-Vorschau (view-only). */
   previewVariationMove(seg: CommentSegment): void {
     if (!seg.fen || !seg.from || !seg.to) return;
+    this.stopAutoplay();
+    this.pickedMove = seg;
     this.variationPreview = { fen: seg.fen, lastMove: [seg.from as Key, seg.to as Key], ...(seg.threat ? { threat: true } : {}) };
   }
+
+  private pickedMove: CommentSegment | null = null;
+  /** Der Kommentarzug, dessen Stellung auf dem Brett steht. */
+  get activeMove(): CommentSegment | null { return this.variationPreview ? this.pickedMove : null; }
 
   /** Vorschau beenden → zurück zur aktuellen Linien-Stellung. */
   exitVariationPreview(): void { this.variationPreview = null; }
@@ -784,12 +799,13 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   /** Teilen-Dialog für eine Linie (Deep-Link auf das einzelne Buch-Puzzle + „An Freund schicken"). */
   shareLine(line: BookPuzzleDto, ev: Event): void {
     ev.stopPropagation();
-    const url = `${publicOrigin()}/puzzles/book/${line.id}?single=1`;
+    const url = bookShareUrl(publicOrigin(), line.id);
     this.dialog.open(SharePuzzleDialogComponent, {
       data: {
         url,
         puzzleId: line.id,
         source: 'book',
+        needsShareLink: this.isLoggedIn && !!line.needsShareLink,
         canChallenge: this.isLoggedIn && !line.isInfoOnly,
       },
       width: '400px',
@@ -898,9 +914,26 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     // Linie — Enter schickte dann deren Stellung aufs Blatt.
     if (!isBoardHotkey(e)) return;
     if (!this.selected) return;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); this.prevPly(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); this.nextPly(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); this.prevLine(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); this.nextLine(); }
+    // Varianten im Kommentar gehen vor; ↓/↑ wechseln die Linie nur, wo der Kommentar keine hat. Umschalt+↓/↑ (und Bild↓/Bild↑) immer.
+    const id = shortcutOf(e), move = commentKey(id, this.commentBlocks, this.activeMove);
+    if (move !== undefined) {
+      e.preventDefault();
+      if (move) { this.previewVariationMove(move); showActiveMove(document); } else this.exitVariationPreview();
+      return;
+    }
+    const act: Partial<Record<ShortcutId, () => void>> = {
+      previous: () => this.prevPly(), next: () => this.nextPly(), first: () => this.first(), last: () => this.last(),
+      variantUp: () => this.prevLine(), previousLine: () => this.prevLine(), variantDown: () => this.nextLine(), nextLine: () => this.nextLine(),
+    };
+    const run = id && act[id];
+    if (!run) return;
+    e.preventDefault();
+    run();
+  }
+
+  shortcuts(): ShortcutId[] {
+    if (!this.selected) return [];
+    return [...commentShortcuts(this.commentBlocks, this.activeMove), ...available([this.selectedIndex < this.lines.length - 1, 'nextLine'], [this.selectedIndex > 0, 'previousLine'],
+      [this.plyIndex > 0, 'previous', 'first'], [this.plyIndex < this.totalPlies, 'next', 'last'])];
   }
 }

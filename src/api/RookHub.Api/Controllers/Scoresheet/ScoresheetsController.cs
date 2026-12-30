@@ -43,7 +43,7 @@ public class ScoresheetsController : BaseApiController
     /// <summary>
     /// Foto hochladen (multipart: <c>file</c>, <c>language</c> = Code oder <c>auto</c>). Antwortet 202 mit der
     /// Einlesung; gelesen wird im Hintergrund. Absage 400 mit <c>reason</c> (<c>unsupportedImage</c>,
-    /// <c>tooLarge</c>, <c>dailyLimit</c>, <c>tooManyOpen</c>, <c>invalidLanguage</c>) bzw. 503
+    /// <c>tooLarge</c>, <c>dailyLimit</c>, <c>failedLimit</c>, <c>tooManyOpen</c>, <c>invalidLanguage</c>) bzw. 503
     /// <c>notConfigured</c>, wenn kein API-Key hinterlegt ist.
     /// </summary>
     /// <summary>Foto hochladen — bei einem Formular über mehrere Blätter mehrere Teile <c>file</c> in Seitenreihenfolge

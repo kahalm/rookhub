@@ -24,6 +24,9 @@ public sealed class ImagePdfWriter : IDisposable
 
     public int PageCount => _pages.Count;
 
+    /// <summary>Bisher geschriebene Bytes.</summary>
+    public long Length => _pos;
+
     /// <summary>Eine Seite aus einem JPEG; Seitengröße aus Pixeln und <paramref name="dpi"/>.</summary>
     public void AddJpegPage(byte[] jpeg, int dpi)
     {

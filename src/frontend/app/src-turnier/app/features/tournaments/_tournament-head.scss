@@ -35,7 +35,7 @@ mat-card-title, mat-card-subtitle { overflow-wrap: anywhere; }
   .more-actions { display: inline-flex; }
   .title-row { flex-wrap: wrap; align-items: flex-start; }
   .title-row mat-card-header { flex: 1 1 0; }
-  .title-row .action-bar { flex: 1 1 100%; padding: 0 16px 8px; }
+  .title-row .action-bar { flex: 1 1 100%; padding: 8px 16px; }   // oben 8 px: die Knöpfe klebten am Titel (d14)
   .action-bar .wide-only { display: none; }
   .action-bar { display: grid; grid-template-columns: 1fr 1fr; }
   // UX-042 / r2-t-public-actions: Merken und Beobachten behalten am Handy ihren Text.
@@ -47,7 +47,7 @@ mat-card-title, mat-card-subtitle { overflow-wrap: anywhere; }
 // ausgelegt, die erste Spielerzeile begann bei 50 %. Kopfkarte straffen: weniger Polster, Knöpfe 40 statt 44 px.
 @media (max-width: 768px) and (max-height: 720px) {
   .title-row mat-card-header { padding-block: 4px; }
-  .title-row .action-bar { padding-bottom: 4px; }
+  .title-row .action-bar { padding-block: 4px; }
   .action-bar .keep-label { height: 40px; }
   // 0.808.x · Boox 200 % Falz (DESIGN 4.6 „Niedrige Fenster“): noch 46 % — oben 8 px, Karte 8 px Abstand, Titel 1,125 rem.
   .detail-container { padding-top: 0.5rem; }

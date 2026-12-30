@@ -8,6 +8,8 @@ import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { MatMenuTrigger } from '@angular/material/menu';
 import { CourseCardComponent } from './course-card.component';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 import { clickCenter, clickFreeSpot, expectWholeTileClickable, recordNavigation } from '../../testing/tile-hit';
 
 describe('CourseCardComponent', () => {
@@ -437,4 +439,54 @@ describe('CourseCardComponent: ganze Karte klickbar', () => {
     clickCenter(card.querySelector('.chapter-btns button')!);
     expect(went()).toEqual(['/courses/7/chapter/0/sequential']);
   });
+});
+
+/** d14: Tausendertrenner, eine Schrift für die Unterzeilen, „Der Reihe nach“ ungekürzt in schmalen Karten. */
+describe('CourseCardComponent Design-Check d14', () => {
+  async function render(over: Record<string, unknown> = {}, origin?: { chessable: boolean; owner: string }): Promise<HTMLElement> {
+    await TestBed.configureTestingModule({
+      imports: [CourseCardComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'de' })],
+    }).compileComponents();
+    await useRealTranslations('de');
+    const fixture = TestBed.createComponent(CourseCardComponent);
+    fixture.componentInstance.course = { bookId: 1, displayName: 'Kurs', puzzleCount: 1018, solvedCount: 0, progressPercent: 0, isOwned: true, ...over } as never;
+    if (origin) fixture.componentInstance.origin = origin as never;
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('große Zahlen mit Tausendertrenner der App-Sprache', async () => {
+    const el = await render();
+    expect(el.querySelector('.card-meta')!.textContent).toContain('1.018 Puzzles');
+    expect(el.querySelector('.progress-label')!.textContent!.replace(/\s+/g, '')).toContain('0/1.018');
+  });
+
+  it('ohne Aufgaben kein gesperrtes Offline-Symbol', async () => {
+    expect((await render({ puzzleCount: 0 })).querySelector('.offline-toggle')).toBeNull();
+  });
+
+  it('mit Aufgaben steht das Offline-Symbol', async () => {
+    expect((await render()).querySelector('.offline-toggle:not([disabled])')).not.toBeNull();
+  });
+
+  it('Herkunft und Satz ohne Aufgaben in der gemeinsamen Unterzeilen-Schrift', async () => {
+    const el = await render({ puzzleCount: 0 }, { chessable: false, owner: 'anna' });
+    const size = (s: string) => { const c = getComputedStyle(el.querySelector(s)!); return [c.fontSize, c.color]; };
+    document.body.appendChild(el);
+    expect(size('.origin-line')).toEqual(size('.card-meta'));
+    expect(size('.empty-note')).toEqual(size('.card-meta'));
+    el.remove();
+  });
+
+  for (const [win, card] of [[360, 328], [390, 358], [648, 300], [760, 356], [1120, 350]]) {
+    it(`Startknöpfe ungekürzt: Fenster ${win} px, Karte ${card} px`, async () => {
+      const el = await render();
+      el.style.cssText = `display:block;width:${card}px`;
+      const over = inFrame(el, win, root => Array.from(root.querySelectorAll<HTMLElement>('.primary-actions button'))
+        .map(b => b.querySelector('.mdc-button__label')!.getBoundingClientRect().right - b.getBoundingClientRect().right));
+      expect(over.length).toBe(2);
+      for (const o of over) expect(o).toBeLessThanOrEqual(-6);
+    });
+  }
 });

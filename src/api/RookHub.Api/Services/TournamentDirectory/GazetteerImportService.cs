@@ -350,15 +350,17 @@ public class GazetteerImportService
             throw new InvalidDataException($"Eintrag {entryName} ist mit {entry.Length} Bytes zu gross.");
 
         var lines = new List<string>();
-        await using var entryStream = entry.Open();
+        // Gezaehlt werden die entpackten Bytes, nicht erst die fertige Zeile.
+        await using var entryStream = new LimitedReadStream(entry.Open(), MaxUncompressedBytes);
         using var reader = new StreamReader(entryStream);
-        long read = 0;
-        while (await reader.ReadLineAsync(ct) is { } line)
+        try
         {
-            read += line.Length;
-            if (read > MaxUncompressedBytes)
-                throw new InvalidDataException($"Eintrag {entryName} ueberschreitet die Groessengrenze.");
-            if (line.Length > 0 && !line.StartsWith('#')) lines.Add(line);
+            while (await reader.ReadLineAsync(ct) is { } line)
+                if (line.Length > 0 && !line.StartsWith('#')) lines.Add(line);
+        }
+        catch (LimitedReadStream.LimitExceededException)
+        {
+            throw new InvalidDataException($"Eintrag {entryName} ueberschreitet die Groessengrenze.");
         }
         return lines;
     }

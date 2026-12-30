@@ -177,7 +177,8 @@ Der **Elo-Rechner** (Knopf im Seitenkopf, Dialog `elo-calculator-dialog.componen
 (`elo-calc.ts`, Formeln und Quellen dort): je Seite einen Spieler waehlen (A = ich vorausgewaehlt, B aus Freunden,
 Verfolgten oder der FIDE-Suche ueber `GET /api/profile/player-search`) oder Elo + K-Faktor selbst eintragen. Vorgefuellt
 wird aus der juengsten Spielerkarte: international = Wertung zu Beginn + Aenderung dieses Turniers, national = Wertung zu
-Beginn. FIDE: Differenz auf 400 gedeckelt, K 40/20/10 (waehlbar — „bis 30 Partien" und „war schon einmal 2400" kennt
+Beginn. Es zaehlen nur Turniere im Turnierschach (`speed: standard`) — im Blitz und Schnellschach kann auf der Karte die
+Wertung dieser Bedenkzeit stehen; ohne ein solches Turnier bleiben die Felder leer. FIDE: Differenz auf 400 gedeckelt, K 40/20/10 (waehlbar — „bis 30 Partien" und „war schon einmal 2400" kennt
 der Verlauf nicht). National nach OeSB-TUWO Anhang 1: K = (3400 − Elo)² / 100000, hoechstens 50, ab 2400 konstant 10,
 Differenz auf 450 gedeckelt, dieselbe Erwartungstabelle wie die FIDE. Andere Landesverbaende (DSB-DWZ u. a.) rechnet er
 nicht.
@@ -234,5 +235,7 @@ auf Lichess“ (rotes „LIVE“-Schild, getönte Zeile, „Game 6 läuft“, Pu
 Die Zeile öffnet die eigenen Live-Bretter `/live/lichess/{roundId}?fide=<id>` (`docs/api/live-bretter.md`), daneben `open_in_new`
 zur Lichess-Seite. **Dasselbe Turnier in beiden Quellen** (Übertragung nennt die chess-results-Nummer in `info.standings`/`website`,
 oder Ende der chess-results-Zeile im Zeitraum ±1 Tag UND mindestens zwei gemeinsame Namenswörter): die chess-results-Zeile bleibt
-und bekommt nur ein zweites Nebenziel `live_tv` (rot, solange es läuft) zu den Live-Brettern.
+und bekommt nur ein zweites Nebenziel `live_tv` (rot, solange es läuft) zu den Live-Brettern. Die Nummer geht vor; über
+Zeitraum und Namen werden nur Übertragungen ohne Nummer zugeordnet, und nur eindeutig (eine Zeile, eine Übertragung) — sonst
+bleiben sie eigene Zeilen.
 

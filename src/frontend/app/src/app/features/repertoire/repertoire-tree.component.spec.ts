@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { RepertoireTreeComponent } from './repertoire-tree.component';
 import { MoveTreeService } from './move-tree.service';
+import { setSanNotation } from '../../shared/chess/san-notation';
 
 describe('RepertoireTreeComponent', () => {
   it('creates (template AOT-compiles + DI resolves)', async () => {
@@ -63,10 +64,140 @@ describe('RepertoireTreeComponent', () => {
     expect(fixture.nativeElement.querySelector('.pop-source.note').textContent).toContain('repertoire.tree.popToken');
   });
 
+  it('Balken Weiß/Remis/Schwarz nur mit Eingang und Zahlen, Prozent ab 22', async () => {
+    const [e4] = START_STATS.moves;
+    const fixture = await render({ ...START_STATS, moves: [{ ...e4, white: 50, draws: 33, black: 17 }] });
+    expect(fixture.nativeElement.querySelector('.child-results')).toBeNull();
+
+    fixture.componentRef.setInput('resultBars', true);
+    fixture.detectChanges();
+    const bar = itemFor(fixture, 'e4').querySelector('.child-results')!;
+    expect((Array.from(bar.querySelectorAll('span')) as HTMLElement[]).map(s => [s.style.width, s.textContent])).toEqual([['50%', '50'], ['33%', '33'], ['17%', '']]);
+    expect(bar.getAttribute('role')).toBe('img');
+    expect(bar.getAttribute('aria-label')).toBe('repertoire.tree.resultsLabel');
+    expect(itemFor(fixture, 'b4').querySelector('.child-results')).withContext('ohne Zahlen').toBeNull();
+
+    fixture.componentRef.setInput('popularity', START_STATS);   // Partien ohne Ergebnis
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.child-results')).toBeNull();
+  });
+
+  it('nennt auf Wunsch die Zahl der Partien und das Jahr der letzten', async () => {
+    const e4 = START_STATS.moves.find(m => m.san === 'e4')!;
+    const fixture = await render({ ...START_STATS, moves: [{ ...e4, games: 1, lastYear: '2024' }] });
+    expect(fixture.nativeElement.querySelector('.child-games')).toBeNull();
+
+    fixture.componentRef.setInput('gameCounts', true);
+    fixture.detectChanges();
+    const text = () => itemFor(fixture, 'e4').querySelector('.child-games')!.textContent!.replace(/\s+/g, ' ').trim();
+    expect(text()).toBe('repertoire.tree.gamesOne · repertoire.tree.lastPlayed');
+    expect(itemFor(fixture, 'b4').querySelector('.child-games')).withContext('ohne Partien').toBeNull();
+
+    fixture.componentRef.setInput('popularity', START_STATS);   // Explorer: kein Jahr
+    fixture.detectChanges();
+    expect(text()).toBe('repertoire.tree.games');
+  });
+
+  it('mit Figurensymbolen nennt das aria-label der Zeile auch den Balken (es überdeckt dessen eigenes)', async () => {
+    const [e4] = START_STATS.moves;
+    setSanNotation('figurine');
+    try {
+      const fixture = await render({ ...START_STATS, moves: [{ ...e4, white: 50, draws: 33, black: 17 }] });
+      expect(itemFor(fixture, 'e4').getAttribute('aria-label')).not.toContain('resultsLabel');
+      fixture.componentRef.setInput('resultBars', true);
+      fixture.detectChanges();
+      expect(itemFor(fixture, 'e4').getAttribute('aria-label')).toContain('repertoire.tree.resultsLabel');
+      expect(itemFor(fixture, 'b4').getAttribute('aria-label')).withContext('ohne Zahlen').not.toContain('resultsLabel');
+    } finally { setSanNotation('language'); }
+  });
+
   it('a position without games says so', async () => {
     const fixture = await render({ ...START_STATS, total: 0, moves: [] });
     expect(fixture.nativeElement.querySelector('.child-pop')).toBeNull();
     expect(fixture.nativeElement.querySelector('.pop-source').textContent).toContain('repertoire.tree.popNone');
+  });
+});
+
+describe('RepertoireTreeComponent Herkunft (Gesamtbaum)', () => {
+  const src = (id: number, count: number, transposition = false) => ({ id, name: `Rep ${id}`, count, transposition });
+
+  async function render(children: object[], inputs: Record<string, unknown> = {}) {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireTreeComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireTreeComponent);
+    fixture.componentRef.setInput('children', children);
+    for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('ohne Angaben zur Herkunft bleibt die Liste, wie sie war', async () => {
+    const { el } = await render([{ san: 'Nf3', count: 2 }], { breadcrumbs: [{ san: 'd4', depth: 1 }] });
+    expect(el.querySelector('.child-origin')).toBeNull();
+    expect(el.querySelector('.has-origin')).toBeNull();
+    expect(el.querySelector('.child-san')!.textContent).toBe('Nf3');
+    expect(el.querySelector('.filter-lines-btn')).not.toBeNull();
+  });
+
+  it('ein Repertoire: der Name; Zugumstellung und reine Variante stehen als Text da', async () => {
+    const { el } = await render([
+      { san: 'e4', count: 1, sources: [src(1, 1)] },
+      { san: 'd4', count: 1, transposition: true, sources: [src(2, 1, true)] },
+      { san: 'c4', count: 1, variationOnly: true, sources: [src(3, 1)] },
+    ]);
+    const rows = Array.from(el.querySelectorAll('.child-origin')).map(r => r.textContent!);
+    expect(rows[0].trim()).toBe('Rep 1');
+    expect(rows[1]).toContain('repertoire.tree.transposition');
+    expect(rows[1]).toContain('repertoire.tree.continuesIn');
+    expect(rows[2]).toContain('repertoire.tree.variationOnly');
+    expect(el.querySelectorAll('.child-item.variation-only').length).toBe(1);
+  });
+
+  it('mehrere Repertoires: der Knopf klappt die Liste auf und wählt den Zug nicht', async () => {
+    const { fixture, el } = await render([{ san: 'e4', count: 3, sources: [src(1, 2), src(2, 1, true)] }]);
+    const selected = jasmine.createSpy('nodeSelected');
+    fixture.componentInstance.nodeSelected.subscribe(selected);
+    const toggle = el.querySelector('.origin-toggle') as HTMLButtonElement;
+    expect(toggle.closest('.child-item')).withContext('kein Knopf im Knopf').toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const items = Array.from(el.querySelectorAll('.origin-list li')).map(li => li.textContent!);
+    expect(items.length).toBe(2);
+    expect(items[0]).not.toContain('repertoire.tree.transposition');
+    expect(items[1]).toContain('repertoire.tree.transposition');
+    expect(selected).not.toHaveBeenCalled();
+
+    fixture.componentRef.setInput('breadcrumbs', [{ san: 'd4', depth: 1 }]);
+    fixture.detectChanges();
+    expect(el.querySelector('.origin-list')).withContext('andere Stellung, gleicher Zug').toBeNull();
+  });
+
+  it('⚙ an der Statistikzeile nur auf Wunsch, auch neben einem Hinweis', async () => {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireTreeComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireTreeComponent);
+    const clicked = jasmine.createSpy('statsSettings');
+    fixture.componentInstance.statsSettings.subscribe(clicked);
+    fixture.componentRef.setInput('popularityNote', 'repertoire.tree.popToken');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.pop-settings')).toBeNull();
+    fixture.componentRef.setInput('statsButton', true);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.pop-source.note').textContent).toContain('repertoire.tree.popToken');
+    fixture.nativeElement.querySelector('.pop-settings').click();
+    expect(clicked).toHaveBeenCalledTimes(1);
+  });
+
+  it('Seite kann Linienknopf und Leersatz selbst übernehmen', async () => {
+    const { el } = await render([], { breadcrumbs: [{ san: 'd4', depth: 1 }], linesButton: false, emptyKey: null });
+    expect(el.querySelector('.filter-lines-btn')).toBeNull();
+    expect(el.querySelector('.empty-state')).toBeNull();
   });
 });
 

@@ -1075,3 +1075,13 @@ it('PuzzleComponent: bei offener Zeit-Nachfrage verlassen meldet den Versuch', (
   expect(c.puzzleService.recordAnonymousAttempt).toHaveBeenCalledTimes(1);
   expect(c.puzzleService.recordAnonymousAttempt.calls.mostRecent().args.slice(0, 3)).toEqual([PUZZLE.id, true, 900]);
 });
+
+it('PuzzleComponent: verlassen, während die Spielweise noch auf das Profil wartet — kein Dialog mehr (K13)', () => {
+  const ask = new Subject<any>();
+  const c = makeComponent({}, { ...makeSolveMode(), ensure: () => ask });
+  c.view.askSuppressed = false;
+  c.view.askSolveMode();
+  expect(ask.observed).toBeTrue();
+  c.ngOnDestroy();
+  expect(ask.observed).withContext('abgemeldet').toBeFalse();
+});

@@ -22,6 +22,8 @@ export interface LastSolvedInfo {
   themes?: string;
   /** Kommentar vor dem ersten eigenen Zug (Buch-Löser) — Begleittext fürs Aufgabenblatt. */
   text?: string;
+  /** Aufgabe aus einer eigenen Partie: braucht einen eigens erzeugten Teilen-Link. */
+  needsShareLink?: boolean;
 }
 
 const KEY_PREFIX = 'rookhub_last_solved_';
@@ -41,6 +43,7 @@ export function loadLastSolved(scope: LastSolvedScope): LastSolvedInfo | null {
     if (typeof p.startPly === 'number') info.startPly = p.startPly;
     if (typeof p.themes === 'string') info.themes = p.themes;
     if (typeof p.text === 'string') info.text = p.text;
+    if (p.needsShareLink === true) info.needsShareLink = true;
     return info;
   }
   return null;

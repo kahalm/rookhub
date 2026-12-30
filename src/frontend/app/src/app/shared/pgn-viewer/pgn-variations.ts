@@ -52,9 +52,45 @@ type Token =
   /** `move` = als Zug lesbar (ohne Nummer/Zeichen), `raw` = das Wort wie im Text (für Reste nach einem kaputten Zug). */
   | { t: 'word'; raw: string; move: string | null; nullMove: boolean };
 
-/** ChessBase-Label-Muster `( {A} )` wie `stripVariations` im Parser behandeln — sonst zählten wir anders als er. */
+/**
+ * Zugtext mit ausgeglichenen Klammern bei ChessBase-Beschriftungen — gemeinsam für den Parser und die Varianten, damit
+ * beide gleich zählen. Eine Variante, die nur aus Kommentaren besteht („({Auch gut ist c5.})“), ist vollständig und
+ * bleibt, wie sie ist. Nur wenn später eine „)“ übrig bleibt („({A}) 5.a3 Bxc3+ 6.Qxc3)“), war die Klammer der letzten
+ * solchen Beschriftung zu früh zu: sie fällt weg, und die Züge danach gehören zu dieser Variante.
+ * Klammern IN Kommentaren zählen nicht.
+ */
 export function fixLabelVariations(moveText: string): string {
-  return moveText.replace(/\(\s*\{[^}]*\}\s*\)/g, '(');
+  const open: { comment: boolean; other: boolean }[] = [];
+  const labels: number[] = [];          // schließende Klammern reiner Kommentar-Varianten, die jüngste zuletzt
+  const drop = new Set<number>();
+  for (let i = 0; i < moveText.length; i++) {
+    const ch = moveText[i];
+    const top = open[open.length - 1];
+    if (ch === '{') {
+      const end = moveText.indexOf('}', i + 1);
+      if (end < 0) break;
+      if (top) top.comment = true;
+      i = end;
+    } else if (ch === '(') {
+      if (top) top.other = true;
+      open.push({ comment: false, other: false });
+    } else if (ch === ')') {
+      if (top) {
+        open.pop();
+        if (top.comment && !top.other) labels.push(i);
+      } else {
+        const early = labels.pop();
+        if (early !== undefined) drop.add(early);
+      }
+    } else if (top && !/\s/.test(ch)) {
+      top.other = true;
+    }
+  }
+  if (!drop.size) return moveText;
+  let out = '';
+  let from = 0;
+  for (const i of [...drop].sort((a, b) => a - b)) { out += moveText.slice(from, i); from = i + 1; }
+  return out + moveText.slice(from);
 }
 
 function tokenize(text: string): Token[] {

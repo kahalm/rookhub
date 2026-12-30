@@ -20,6 +20,7 @@ import { formatEta } from '../../shared/eta.util';
 import { BoardArrow } from '../../shared/pgn-viewer/chess-board.component';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { bestMoveArrowAt, computerLinesAt } from './computer-lines.util';
+import { personName } from '../master-games/master-games.util';
 import { GameExplanationMaster, GameExplanations, GamesService } from './games.service';
 import { GameAnalysisAlternative, GameAnalysisService } from '../analysis/game-analysis.service';
 import { isLc0Engine } from '../analysis/external-engine.service';
@@ -41,6 +42,7 @@ import { EngineLineComponent, EngineLinePick } from './engine-line.component';
 import { ActiveLine, lineKey } from './engine-line.util';
 import { ExplanationPart, explanationParts } from './explanation-lines';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Zeichen je Klasse — die Tabelle steht in `move-badge.util.ts`, das Brett-Symbol benutzt dieselbe. */
 const SYMBOLS = MOVE_CLASS_SYMBOLS;
@@ -81,7 +83,7 @@ const MATE_GAP_PAWNS = 100;
   selector: 'app-game-review',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective, RouterLink, EngineLineComponent, EvalGraphComponent, TranslatePipe, SanPipe, MatTooltipModule, MatIconModule, MatButtonModule, MatButtonToggleModule, DecimalPipe, PctPipe],
+  imports: [SpokenMovesDirective, IconLabelDirective, RouterLink, EngineLineComponent, EvalGraphComponent, TranslatePipe, SanPipe, MatTooltipModule, MatIconModule, MatButtonModule, MatButtonToggleModule, DecimalPipe, PctPipe],
   template: `
     @if (status() !== 'none') {
       <section class="review">
@@ -202,7 +204,7 @@ const MATE_GAP_PAWNS = 100;
             @if (ex.master; as m) {
               <details class="explain-master">
                 <summary>📖 {{ 'games.review.master' | translate: { game: masterGame(m) } }}
-                  @if (m.annotator) { · {{ 'games.review.masterBy' | translate: { name: m.annotator } }} }</summary>
+                  @if (personName(m.annotator); as by) { · {{ 'games.review.masterBy' | translate: { name: by } }} }</summary>
                 <q>{{ m.text }}</q>
               </details>
             }
@@ -219,7 +221,7 @@ const MATE_GAP_PAWNS = 100;
           <!-- Uneinige Züge (0.683.0): nur bei „Beide", nur wenn es welche gibt. Klick springt hin. -->
           <div class="disagree">
             <div class="dis-head">
-              <span class="dis-title">{{ 'games.review.disagree' | translate: { n: disagreements().length } }}</span>
+              <span class="dis-title">{{ (disagreements().length === 1 ? 'games.review.disagreeOne' : 'games.review.disagree') | translate: { n: disagreements().length } }}</span>
               <span class="dis-nav">
                 <button mat-icon-button type="button" (click)="stepDisagree(-1)"
                         [attr.aria-label]="'games.review.disagreePrev' | translate"><mat-icon>chevron_left</mat-icon></button>
@@ -241,7 +243,7 @@ const MATE_GAP_PAWNS = 100;
             }
             <div class="dis-list">
               @for (d of disagreements(); track d.ply) {
-                <button type="button" class="dis-chip" [class.on]="d.ply === currentIndex()" (click)="moveClicked.emit(d.ply)">
+                <button type="button" class="dis-chip" appSpokenMoves [class.on]="d.ply === currentIndex()" (click)="moveClicked.emit(d.ply)">
                   <span class="dis-move">{{ disagreeLabel(d.ply) | san:'text' }}</span>
                   <span class="sym" [style.background]="color(d.primary)">{{ symbol(d.primary) }}</span>
                   <span class="dis-vs">vs</span>
@@ -409,6 +411,7 @@ export class GameReviewComponent {
   private analyses = inject(GameAnalysisService);
   private jobsApi = inject(AnalysisJobsService);
   private translate = inject(TranslateService);
+  protected readonly personName = personName;
   private snackbar = inject(SnackbarService);
   private locale = inject(LOCALE_ID);
 
@@ -741,7 +744,7 @@ export class GameReviewComponent {
   masterGame(m: GameExplanationMaster): string {
     const event = m.event ? `, ${m.event}` : '';
     const year = m.year ? ` ${m.year}` : '';
-    return `${m.white || '?'} – ${m.black || '?'}${event}${year}`;
+    return `${personName(m.white) || '?'} – ${personName(m.black) || '?'}${event}${year}`;
   }
   /** Knopf „Fehler erklären lassen": nur der Besitzer, nur wenn es Fehler gibt und noch keine Erklärung. Keine Sperrzeit
    *  — ein Auftrag auf Zuruf, dafür steht die Spark auch tagsüber bereit (0.585.0). */

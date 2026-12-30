@@ -178,13 +178,51 @@ public class RetireVanishedTests : IDisposable
     {
         await AddTenAsync();
 
-        // 8 von 10, also 80 % — unter der Schwelle, gar nicht pruefen.
-        Assert.Equal(0, await RunAsync(AllBut(9, 10)));
+        // 4 von 10 sagen gar nichts, auch nicht auf Dauer.
+        for (var night = 0; night < 20; night++)
+            Assert.Equal(0, await RunAtAsync(Now.AddDays(night), AllBut(5, 6, 7, 8, 9, 10)));
         Assert.All(_db.TournamentDirectoryEntries.ToList(), e => Assert.Equal(0, e.MissedSweeps));
 
-        // 9 von 10 sind 90 % und werden geprueft.
-        Assert.Equal(0, await RunAsync(AllBut(10)));
-        Assert.Equal(1, (await Reload("pl10")).MissedSweeps);
+        // 8 von 10 zaehlen mit, sagen nach zwei Naechten aber noch nichts ab.
+        Assert.Equal(0, await RunAtAsync(Now.AddDays(20), AllBut(9, 10)));
+        Assert.Equal(0, await RunAtAsync(Now.AddDays(21), AllBut(9, 10)));
+        Assert.Equal(2, (await Reload("pl10")).MissedSweeps);
+        Assert.Null((await Reload("pl10")).RemovedAt);
+    }
+
+    /// <summary>
+    /// Verliert eine kleine Quelle auf einmal mehr als jeden zehnten Eintrag, blieb der Anteil fuer immer unter
+    /// der Bremse und sie zog nie wieder etwas zurueck (23 von 30, 2026-12). Wer zwei Wochen lang JEDE Nacht
+    /// fehlt, ist weg.
+    /// </summary>
+    [Fact]
+    public async Task DauerhaftUnterDerBremse_ziehtNachVierzehnNaechtenZurueck()
+    {
+        var start = DateOnly.FromDateTime(Now).AddDays(60);
+        for (var i = 1; i <= 30; i++) await AddAsync($"pl{i}", $"k{i}", start: start);
+        string[] still = [.. Enumerable.Range(1, 23).Select(i => $"k{i}")];
+
+        for (var night = 0; night < ExternalDirectorySource.MissesUntilRetiredSlow - 1; night++)
+            Assert.Equal(0, await RunAtAsync(Now.AddDays(night), still));
+        Assert.Equal(7, await RunAtAsync(Now.AddDays(ExternalDirectorySource.MissesUntilRetiredSlow - 1), still));
+
+        Assert.NotNull((await Reload("pl30")).RemovedAt);
+        Assert.Null((await Reload("pl23")).RemovedAt);
+        // Danach ist die Quelle wieder ueber der Schwelle: der naechste Abgang braucht nur zwei Naechte.
+        Assert.Equal(0, await RunAtAsync(Now.AddDays(14), [.. still.Skip(1)]));
+        Assert.Equal(1, await RunAtAsync(Now.AddDays(15), [.. still.Skip(1)]));
+    }
+
+    [Fact]
+    public async Task UnterDerBremse_WiederGeliefert_beginntVonVorn()
+    {
+        await AddTenAsync();
+        for (var night = 0; night < 10; night++) await RunAtAsync(Now.AddDays(night), AllBut(8, 9, 10));
+
+        await RunAtAsync(Now.AddDays(10), AllBut(8, 9));
+
+        Assert.Equal(0, (await Reload("pl10")).MissedSweeps);
+        Assert.Equal(11, (await Reload("pl9")).MissedSweeps);
     }
 
     /// <summary>Ein Lauf, der GAR NICHTS liefert, ist kaputt und nicht eine Massenabsage.</summary>

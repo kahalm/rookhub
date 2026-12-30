@@ -11,7 +11,7 @@ import { IconLabelDirective } from '../../../shared/icon-label/icon-label.direct
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { timer, Subscription } from 'rxjs';
+import { catchError, exhaustMap, of, Subscription, timer } from 'rxjs';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
@@ -27,6 +27,9 @@ import { apiErrorText } from '../../../core/api-error';
  * inkl. Größen-Schätzung + Live-Fortschritts-Polling. Aus <c>AdminComponent</c> ausgegliedert;
  * self-contained (nur ChessableService), lädt die User-Liste selbst beim Init.
  */
+/** So viele Fehler in Folge verträgt die Nachfrage nach dem Fortschritt (alle 2,5 s), dann hört sie auf. */
+export const DL_POLL_MAX_ERRORS = 20;
+
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-admin-chessable-download',
@@ -197,27 +200,36 @@ export class AdminChessableDownloadComponent implements OnInit, OnDestroy {
 
   private pollDlImport(bid: string, id: number): void {
     this.dlPollSubs[bid]?.unsubscribe();
-    this.dlPollSubs[bid] = timer(2500, 2500).subscribe(() => {
-      this.chessable.getImport(id).subscribe({
-        next: imp => {
-          this.dlImports[bid] = imp;
-          // Nur bei ENDzuständen stoppen — 'paused' weiterpollen, sonst friert der Fortschritt ein,
-          // wenn der Import (anderswo) fortgesetzt wird. Angeglichen an die Haupt-Chessable-Komponente.
-          const terminal = imp.status === 'completed' || imp.status === 'failed' || imp.status === 'cancelled';
-          if (terminal) { this.dlPollSubs[bid]?.unsubscribe(); delete this.dlPollSubs[bid]; }
-          // Erfolgreich → das passende „erledigt"-Flag am Kurs setzen (Button verschwindet, Badge
-          // erscheint — wie beim normalen Chessable-Feature) und den Live-Status entfernen.
-          if (imp.status === 'completed') {
-            const course = this.dlCourses.find(c => c.bid === bid);
-            if (course) {
-              if (imp.target === 'book') course.importedBook = true; else course.importedRepertoire = true;
-            }
-            delete this.dlImports[bid];
-          }
-          this.cdr.markForCheck();
-        },
-        error: () => { this.dlPollSubs[bid]?.unsubscribe(); delete this.dlPollSubs[bid]; },
-      });
+    let errors = 0;
+    // exhaustMap: keine zweite Nachfrage, solange eine offen ist; ein Abmelden beendet auch die offene.
+    this.dlPollSubs[bid] = timer(2500, 2500).pipe(
+      exhaustMap(() => this.chessable.getImport(id).pipe(catchError(() => of(null)))),
+    ).subscribe(imp => {
+      if (!imp) {
+        if (++errors < DL_POLL_MAX_ERRORS) return;
+        this.dlPollSubs[bid]?.unsubscribe();
+        delete this.dlPollSubs[bid];
+        delete this.dlImports[bid];
+        this.cdr.markForCheck();
+        this.snackbar.show(this.translate.instant('common.loadFailed'));
+        return;
+      }
+      errors = 0;
+      this.dlImports[bid] = imp;
+      // Nur bei ENDzuständen stoppen — 'paused' weiterpollen, sonst friert der Fortschritt ein,
+      // wenn der Import (anderswo) fortgesetzt wird. Angeglichen an die Haupt-Chessable-Komponente.
+      const terminal = imp.status === 'completed' || imp.status === 'failed' || imp.status === 'cancelled';
+      if (terminal) { this.dlPollSubs[bid]?.unsubscribe(); delete this.dlPollSubs[bid]; }
+      // Erfolgreich → das passende „erledigt"-Flag am Kurs setzen (Button verschwindet, Badge
+      // erscheint — wie beim normalen Chessable-Feature) und den Live-Status entfernen.
+      if (imp.status === 'completed') {
+        const course = this.dlCourses.find(c => c.bid === bid);
+        if (course) {
+          if (imp.target === 'book') course.importedBook = true; else course.importedRepertoire = true;
+        }
+        delete this.dlImports[bid];
+      }
+      this.cdr.markForCheck();
     });
   }
 }

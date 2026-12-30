@@ -22,12 +22,12 @@ public class LeagueAnalysisQueueTests : IDisposable
     private static readonly DateTime Now = new(2026, 10, 5, 12, 0, 0, DateTimeKind.Utc);
     private readonly AppDbContext _db;
     private readonly LeagueQueueScopes _scopes;
+    private readonly string _database = Guid.NewGuid().ToString();
 
     public LeagueAnalysisQueueTests()
     {
-        var database = Guid.NewGuid().ToString();
-        _scopes = new LeagueQueueScopes(database);
-        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(database).Options);
+        _scopes = new LeagueQueueScopes(_database);
+        _db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(_database).Options);
         _db.AppUsers.Add(new AppUser { Id = Owner, Username = "kahalm", PasswordHash = "x", IsAdmin = true });
         var cred = new LichessEngineCredential { UserId = Owner, EncryptedToken = "enc", ShareAsHouseEngine = true };
         cred.SetBackgroundEngines(Enumerable.Range(1, 16).Select(i => $"rhe_t{i}"));
@@ -160,6 +160,33 @@ public class LeagueAnalysisQueueTests : IDisposable
         Assert.Equal(LeagueClubService.HashOf(new[] { "e4", "e5", "Nf3", "Nc6", "Bb5", "a6" }), analysis.MovesHash);
         Assert.All(await _db.AnalysisJobs.ToListAsync(), j => Assert.True(j.Background));
         Assert.DoesNotContain(await Analyses().ListAsync(Owner, includeSavedGames: true), a => a.Id == id);
+    }
+
+    /// <summary>Das Einreihen scheitert (Datenbank): die Partie steht nach dem nächsten Aufbau der Liste wieder an, bis dahin geht es mit
+    /// der nächsten weiter.</summary>
+    [Fact]
+    public async Task Tick_EnqueueFails_GameComesBackWithTheNextList()
+    {
+        var recent = DateTime.UtcNow.AddMonths(-1);
+        Profile("100", Game(recent.ToString("yyyy.MM.dd"), "1. e4 e5 2. Nf3 Nc6"), Game(recent.AddDays(-9).ToString("yyyy.MM.dd"), "1. d4 d5 2. c4 e6"));
+        var queue = await _scopes.ReadyQueueAsync();
+        var scheduler = new MasterAnalysisScheduler(null!, new QuietHours(""), Config(), NullLogger<MasterAnalysisScheduler>.Instance, queue);
+        var failing = new BeforeSaveInterceptor(c => c.ChangeTracker.Entries<GameAnalysis>().Any(), () => throw new DbUpdateException("Datenbank weg"));
+        await using (var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(_database).AddInterceptors(failing).Options))
+        {
+            var analyses = new GameAnalysisService(db, new AnalysisJobService(db), new CommentSetService(db, NullLogger<CommentSetService>.Instance),
+                NullLogger<GameAnalysisService>.Instance);
+            await Assert.ThrowsAsync<DbUpdateException>(() => scheduler.TickOnceAsync(db, analyses, default));
+        }
+        Assert.Empty(await _db.GameAnalyses.ToListAsync());
+
+        var second = (await queue.NextAsync(_db, default))!.Value.MovesHash;
+        Assert.Equal(LeagueClubService.HashOf(new[] { "d4", "d5", "c4", "e6" }), second);
+        Assert.Null(await queue.NextAsync(_db, default));
+        queue.RefreshIfDue(DateTime.UtcNow + LeagueAnalysisQueue.Refresh + TimeSpan.FromMinutes(1), default);
+        await queue.Building;
+        Assert.Equal(LeagueClubService.HashOf(new[] { "e4", "e5", "Nf3", "Nc6" }), (await queue.NextAsync(_db, default))!.Value.MovesHash);
+        Assert.Null(await queue.NextAsync(_db, default));
     }
 
     private void Online(string fide, string speed, DateTime playedAt, string moves, bool white = true,
@@ -414,9 +441,12 @@ public class LeagueAnalysisQueueTests : IDisposable
         profile.Pgn = Game("2026.08.01", "1. d4 d5 2. c4 c6");
         profile.UpdatedAt = Now;
         (await _db.LeagueMatches.SingleAsync(m => m.Round == 2)).HomePts = 3;
-        // online: eine weg, eine mit anderem Ergebnis
-        var online = await _db.LeagueOnlineGames.OrderBy(g => g.Id).ToListAsync();
-        online[1].Result = "0-1";
+        // online: ein Konto weg, eines mit einer Partie mehr (wie nach einem Abruf: Merker und Anzahl wandern mit)
+        var online = await _db.LeagueOnlineGames.Include(g => g.Account).OrderBy(g => g.Id).ToListAsync();
+        _db.LeagueOnlineGames.Add(new LeagueOnlineGame { AccountId = online[1].AccountId, FideId = "200", ExternalId = "neu", PlayedAt = Now,
+            Speed = "rapid", White = true, Result = "0-1", Opponent = "Neu", Line = "d4 f5 c4 e6", Moves = "d4 f5 c4 e6", Plies = 4 });
+        online[1].Account.GameCount++;
+        _db.LeagueOnlineAccounts.Remove(online[2].Account);
         _db.LeagueOnlineGames.Remove(online[2]);
         _db.SaveChanges();
 
@@ -424,17 +454,25 @@ public class LeagueAnalysisQueueTests : IDisposable
         var (items, cache3, parsed) = await LeagueAnalysisQueue.BuildAsync(_db, later, cache2, default);
 
         Assert.Equal(await LeagueAnalysisQueue.BuildAsync(_db, later, default), items);
-        Assert.Equal(5, items.Count);
-        Assert.Equal(2, parsed);   // die korrigierte Profilpartie und die Online-Partie mit neuem Ergebnis
+        Assert.Equal(6, items.Count);
+        Assert.Equal(3, parsed);   // die korrigierte Profilpartie und die zwei Partien des geänderten Kontos
         Assert.Contains(items, i => i.Pgn.Contains("[Result \"0-1\"]"));
         Assert.True(items.Single(i => i.Key == LeagueClubService.HashOf(E4)).Opponent);
         Assert.DoesNotContain(items, i => i.Key == LeagueClubService.HashOf(D4) || i.Pgn.Contains("b3 e5") || i.Pgn.Contains("g3 d5"));
         Assert.Equal(2, cache3.Online.Count);
+
+        // Unverändertes Konto: seine Partien kommen aus dem Speicher, nicht aus der Datenbank — sonst fehlte hier die gelöschte Zeile.
+        _db.LeagueOnlineGames.Remove(online[0]);
+        _db.SaveChanges();
+        var (cached, _, again) = await LeagueAnalysisQueue.BuildAsync(_db, later, cache3, default);
+        Assert.Equal(items, cached);
+        Assert.Equal(0, again);
 
         // Spieler nicht mehr gemeldet → auch sein Profil raus
         _db.LeaguePlayers.Remove(await _db.LeaguePlayers.SingleAsync(p => p.FideId == "100"));
         _db.SaveChanges();
         var (_, cache4, _) = await LeagueAnalysisQueue.BuildAsync(_db, later, cache3, default);
         Assert.Equal(new[] { "200" }, cache4.Profiles.Keys);
+        Assert.Equal("200", Assert.Single(cache4.Online.Values).State.FideId);
     }
 }

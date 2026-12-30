@@ -17,22 +17,26 @@ public class EbookEpubDiagramExtractor
     /// <summary>Höchstens so viele Bretter fließen in die Hintergrund-Schätzung (gleichmäßig verteilt) — Speicher.</summary>
     public const int BackgroundSample = 240;
 
-    private static readonly Regex SideText = new(@"\b(White|Black|Weiß|Schwarz)\s+(to\s+(?:move|play)|am\s+Zug|zieht)\b", RegexOptions.IgnoreCase | RegexOptions.Compiled);
     private static readonly Regex LabelText = new(@"^\s*(?:(?:Diagram|Diagramm|Exercise|Position|Problem|Puzzle|Aufgabe|Übung|Study)\s*)?(\d{1,4})[.):]?\s*$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     private readonly ILogger<EbookEpubDiagramExtractor> _logger;
 
     public EbookEpubDiagramExtractor(ILogger<EbookEpubDiagramExtractor> logger) => _logger = logger;
 
+    /// <summary>Bytes eines Bilds → Graustufen (austauschbar für Tests).</summary>
+    internal Func<byte[], float[,]?> Decode { get; init; } = static bytes => EbookBoardImage.DecodeGray(bytes);
+
     /// <param name="keepUnread">Ergänzen-Modus (0.811.0): ein Brettbild mit unplausibler Lesung wird nicht verworfen, sondern
     /// mit der rohen Lesung als <see cref="EbookDiagramVisibility.Unread"/> angelegt (für Nutzer unsichtbar).</param>
     /// <param name="cnn">Scan-Netz als zweite Meinung, wenn der Vorlagen-Klassifikator kein stimmiges Brett liest (Standard: eingebautes Netz).</param>
+    /// <param name="language">Buchsprache für die Zugrecht-Buchstaben; <c>null</c> = aus dem Text bestimmen.</param>
     public EbookDiagramExtractor.Result Extract(string epubPath, int ebookId, CancellationToken ct, EbookBoardClassifier? model = null,
-        bool keepUnread = false, EbookBoardCnn? cnn = null)
+        bool keepUnread = false, EbookBoardCnn? cnn = null, string? language = null)
     {
         model ??= EbookBoardClassifier.Instance;
         cnn ??= EbookBoardCnn.Instance;
         using var zip = ZipFile.OpenRead(epubPath);
+        var images = new Images(zip, Decode);
         var blocks = EbookEpubContent.Read(zip);
         // Durchgang 1: welche Bilder sind Bretter (nur das Rechteck merken — die Felder ALLER Bretter wären bei 1 000
         // Diagrammen ~300 MB). Durchgang 2: Hintergrund aus einer Stichprobe. Durchgang 3: Bild für Bild erkennen.
@@ -43,13 +47,14 @@ public class EbookEpubDiagramExtractor
             ct.ThrowIfCancellationRequested();
             var img = blocks[i].Image;
             if (img == null || !seen.Add(img)) continue;   // dasselbe Bild zweimal (Wiederholung) nur einmal
-            var g = LoadGray(zip, img);
+            var g = images.Gray(img);
             var box = g == null ? null : EbookBoardImage.FindBoard(g);
             if (box != null) boards.Add((i, box.Value));
         }
 
         var diagrams = new List<EbookDiagram>();
         var meta = new List<(int Index, int Page, int Column, double Bottom, string Fen, bool SideKnown, string? Label)>();
+        var marks = new List<(int Diagram, IReadOnlyList<SideMark> Marks)>();
         if (boards.Count > 0)
         {
             var sampleIdx = boards.Count <= BackgroundSample ? Enumerable.Range(0, boards.Count)
@@ -58,7 +63,7 @@ public class EbookEpubDiagramExtractor
             foreach (var k in sampleIdx)
             {
                 ct.ThrowIfCancellationRequested();
-                var cells = LoadCells(zip, blocks[boards[k].Block].Image!, boards[k].Box);
+                var cells = images.Cells(blocks[boards[k].Block].Image!, boards[k].Box);
                 if (cells != null) sample.Add(cells);
             }
             if (sample.Count == 0) boards.Clear();
@@ -69,7 +74,7 @@ public class EbookEpubDiagramExtractor
             {
                 ct.ThrowIfCancellationRequested();
                 var block = blocks[bi];
-                var g = LoadGray(zip, block.Image!);
+                var g = images.Gray(block.Image!);
                 var cells = g == null ? null : EbookBoardImage.Cells(g, box);
                 var grid = cells == null ? null : EbookBoardImage.ReadGrid(cells, bg, bgBlur, model);
                 var board = grid == null ? null : EbookBoardImage.GridToBoard(grid);
@@ -98,8 +103,7 @@ public class EbookEpubDiagramExtractor
                     continue;
                 }
                 var (side, sideKnown) = GuessSide(blocks, bi);
-                // Zugrecht-Zeichen im Bild (■/□, ▼/△) schlägt den Text.
-                if (EbookBoardImage.SideMarker(g!, box) is char marked) (side, sideKnown) = (marked, true);
+                marks.Add((diagrams.Count, EbookSideMarkReader.Read(g!, box)));
                 var label = GuessLabel(blocks, bi);
                 var fen = $"{board} {side} {DiagramGridBuilder.GuessCastling(board)} - 0 1";
                 meta.Add((diagrams.Count, block.Spine, 0, block.Order * 10.0, fen, sideKnown, label));
@@ -121,6 +125,24 @@ public class EbookEpubDiagramExtractor
 
         var lines = blocks.Where(b => b.Text != null)
             .Select(b => new PageLine(b.Spine, 0, b.Order * 10.0, b.Order * 10.0 + 5, 0, 0, b.Text!)).ToList();
+        // Zugrecht-Zeichen im Bild (■/□, ▼/△), für das ganze Buch gedeutet, schlägt den Text am Brett.
+        if (marks.Any(m => m.Marks.Count > 0))
+        {
+            var captions = meta.Select(m => m.SideKnown ? m.Fen.Split(' ')[1][0] : (char?)null).ToArray();
+            var asked = meta.Select((m, i) => (m, i)).Where(x => marks[x.i].Marks.Count > 0)
+                .Select(x => x.m with { Index = x.i, SideKnown = false }).ToList();
+            language ??= EbookSideVotes.LanguageOf(lines, EbookLanguageDetector.OpfLanguage(zip));
+            var decided = EbookSideMarks.Decide(marks.Select(m => m.Marks).ToList(), language, EbookSideVotes.Collect(captions, asked, lines, language));
+            _logger.LogInformation("E-Book {EbookId} (EPUB): Zugrecht neben dem Brett: {Reason}", ebookId, decided.Reason);
+            for (var i = 0; i < marks.Count; i++)
+            {
+                if (decided.Sides[i] is not char side) continue;
+                var d = diagrams[marks[i].Diagram];
+                var parts = d.Fen.Split(' '); parts[1] = side.ToString();
+                (d.Fen, d.SideKnown) = (string.Join(' ', parts), true);
+                meta[i] = meta[i] with { Fen = d.Fen, SideKnown = true };
+            }
+        }
         var solutions = diagrams.Count == 0 ? new Dictionary<int, FoundSolution>() : EbookSolutionFinder.Match(meta, lines);
         foreach (var (index, sol) in solutions)
         {
@@ -136,7 +158,8 @@ public class EbookEpubDiagramExtractor
         }
         _logger.LogInformation("E-Book {EbookId} (EPUB): {Boards} Brettbilder, {Count} Diagramme ({Unread} ungelesen), {Solutions} mit Lösung",
             ebookId, boards.Count, diagrams.Count, diagrams.Count(d => !EbookDiagramVisibility.IsReadable(d)), solutions.Count);
-        return new EbookDiagramExtractor.Result(diagrams, boards.Count > 0, 0, solutions.Count);
+        if (images.Incomplete != null) _logger.LogWarning("E-Book {EbookId} (EPUB): Bilder gerade nicht lesbar: {Reason}", ebookId, images.Incomplete);
+        return new EbookDiagramExtractor.Result(diagrams, boards.Count > 0, 0, solutions.Count, images.Incomplete, UnreadPages: [], UnreadImages: images.Unread);
     }
 
     /// <summary>„Höhe“ eines EPUB-Diagramms im Kapitel (0.811.0): die Blockreihenfolge — der Leser sortiert nach Kapitel, dann
@@ -147,24 +170,34 @@ public class EbookEpubDiagramExtractor
     /// <summary>Höchstgröße EINES Bildeintrags im EPUB (das ganze Buch ist nicht begrenzt).</summary>
     internal const long MaxImageBytes = 8_000_000;
 
-    private static float[,]? LoadGray(ZipArchive zip, string path)
+    /// <summary>Die Bilder eines EPUB; merkt sich, was sich nicht lesen ließ — ein fehlendes oder defektes Bild sagt nichts über das
+    /// Diagramm, das schon dazu gespeichert ist.</summary>
+    private sealed class Images(ZipArchive zip, Func<byte[], float[,]?> decode)
     {
-        var entry = zip.GetEntry(path);
-        if (entry == null || entry.Length > MaxImageBytes) return null;
-        try
-        {
-            using var s = entry.Open();
-            using var ms = new MemoryStream();
-            s.CopyTo(ms);
-            return EbookBoardImage.DecodeGray(ms.ToArray());
-        }
-        catch (Exception e) when (e is not OperationCanceledException) { return null; }
-    }
+        /// <summary>Kein Bild daraus geworden (fehlt, defekt, zu groß; auch winzige Zierbilder).</summary>
+        public HashSet<string> Unread { get; } = new(StringComparer.Ordinal);
 
-    private static float[][,]? LoadCells(ZipArchive zip, string path, (int X0, int Y0, int X1, int Y1) box)
-    {
-        var g = LoadGray(zip, path);
-        return g == null ? null : EbookBoardImage.Cells(g, box);
+        /// <summary>Grund, wenn der Rechner ein Bild gerade nicht lesen konnte (Speicher, Laufwerk).</summary>
+        public string? Incomplete { get; private set; }
+
+        public float[,]? Gray(string path)
+        {
+            float[,]? gray = null;
+            try
+            {
+                // Beim Lesen gezählt, der Längenangabe im ZIP wird nicht vertraut.
+                if (zip.GetEntry(path) is { } entry && entry.Length <= MaxImageBytes && EbookEpubContent.ReadCapped(entry, MaxImageBytes) is { } bytes)
+                    gray = decode(bytes);
+            }
+            catch (Exception e) when (e is not OperationCanceledException)
+            {
+                if (EbookPdfPages.IsPassing(e)) Incomplete ??= $"image {path}: {e.GetType().Name}: {e.Message}";
+            }
+            if (gray == null) Unread.Add(path);
+            return gray;
+        }
+
+        public float[][,]? Cells(string path, (int X0, int Y0, int X1, int Y1) box) => Gray(path) is { } g ? EbookBoardImage.Cells(g, box) : null;
     }
 
     /// <summary>Zugrecht aus „White to move“ / „Schwarz am Zug“ in den zwei Absätzen davor oder danach (im selben Kapitel,
@@ -177,8 +210,7 @@ public class EbookEpubDiagramExtractor
             if (Math.Abs(i - at) == 2 && blocks[(i + at) / 2].Image != null) continue;
             var t = blocks[i].Text;
             if (t == null || t.Length > 200) continue;
-            var m = SideText.Match(t);
-            if (m.Success) return (m.Groups[1].Value.ToLowerInvariant() is "white" or "weiß" ? 'w' : 'b', true);
+            if (ScanCaptionSide.SideOf(t) is char side) return (side, true);
         }
         return ('w', false);
     }
@@ -201,7 +233,7 @@ public class EbookEpubDiagramExtractor
     {
         if (at == 0 || blocks[at - 1].Spine != blocks[at].Spine) return null;
         var t = blocks[at - 1].Text;
-        if (t == null || t.Length > 120 || LabelText.IsMatch(t) || SideText.IsMatch(t)) return null;
+        if (t == null || t.Length > 120 || LabelText.IsMatch(t) || ScanCaptionSide.SideOf(t) != null) return null;
         return Clip(t, 200);
     }
 

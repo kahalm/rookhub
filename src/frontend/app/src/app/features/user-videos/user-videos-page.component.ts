@@ -23,8 +23,8 @@ import {
 } from './user-videos.util';
 
 /**
- * `/my-videos` „Meine Videos“ (Video-Archiv): eigene, mit RepCheck gesicherte Kurs-Videos, gruppiert nach Quelle → Kurs →
- * Kapitel. Eine Zeile ist ein Link auf `/my-videos?v=<id>` (`/my-videos/:id` leitet dorthin), der den Player oben auf der Seite öffnet — so trägt
+ * `/my-videos` „Meine Videos“ (Video-Archiv): eigene, mit RepCheck gesicherte Kurs-Videos und die aus geteilten Kursen
+ * („Geteilt“ in der Metazeile, nur ansehen), gruppiert nach Quelle → Kurs → Kapitel. Eine Zeile ist ein Link auf `/my-videos?v=<id>` (`/my-videos/:id` leitet dorthin), der den Player oben auf der Seite öffnet — so trägt
  * ein Deep-Link und Mittelklick öffnet in neuem Tab. Löschen per Rückfrage. Kein MenuRegistry-Eintrag: das Menü zeigt
  * den Punkt nur, wenn es Videos gibt (Navbar, `summary`).
  */
@@ -40,6 +40,9 @@ import {
         <h1>{{ 'userVideos.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'userVideos.intro' | translate" /></span></h1>
       </div>
 
+      @if (missing()) {
+        <p class="missing" role="alert"><mat-icon aria-hidden="true">error_outline</mat-icon>{{ 'userVideos.notFound' | translate }}</p>
+      }
       @if (loading()) {
         <app-loading-spinner />
       } @else if (error() !== null) {
@@ -52,7 +55,12 @@ import {
           <p class="empty-hint">{{ 'userVideos.emptyHint' | translate }}</p>
         </div>
       } @else {
-        <p class="summary">{{ (videos().length === 1 ? 'userVideos.summaryOne' : 'userVideos.summary') | translate:{ count: videos().length, size: bytes(totalBytes()) } }}</p>
+        <p class="summary rh-dots">
+          @if (own().length > 0) {
+            <span>{{ (own().length === 1 ? 'userVideos.summaryOne' : 'userVideos.summary') | translate:{ count: own().length, size: bytes(totalBytes()) } }}</span>
+          }
+          @if (sharedCount() > 0) { <span class="summary-shared">{{ 'userVideos.summaryShared' | translate:{ count: sharedCount() } }}</span> }
+        </p>
 
         @if (selectedId(); as id) {
           <mat-card class="player-card" #playerCard>
@@ -63,7 +71,7 @@ import {
                   <mat-icon>close</mat-icon>
                 </a>
               </div>
-              <app-user-video-player [videoId]="id" (notFound)="load()" />
+              <app-user-video-player [videoId]="id" (notFound)="onMissing(id)" />
             </mat-card-content>
           </mat-card>
         }
@@ -76,9 +84,11 @@ import {
                 <mat-card-content>
                   <div class="course-head">
                     <h3 class="course-title">{{ c.courseTitle || ('userVideos.noCourse' | translate) }}</h3>
-                    <button mat-button type="button" class="course-download-all" (click)="downloadAll(c)">
-                      <mat-icon>download</mat-icon>{{ 'userVideos.download.all' | translate }}
-                    </button>
+                    @if (hasOwn(c)) {
+                      <button mat-button type="button" class="course-download-all" (click)="downloadAll(c)">
+                        <mat-icon>download</mat-icon>{{ 'userVideos.download.all' | translate }}
+                      </button>
+                    }
                   </div>
                   @for (ch of c.chapters; track ch.key) {
                     @if (c.chapters.length > 1 || ch.key !== '') {
@@ -101,7 +111,10 @@ import {
                                 @if (bytes(v.sizeBytes); as b) { <span>{{ b }}</span> }
                                 @if (v.height) { <span>{{ v.height }}p</span> }
                                 @if (v.subtitleLangs.length) { <span>{{ 'userVideos.subtitles' | translate }}</span> }
-                                <span>{{ v.createdAt | date:'mediumDate' }}</span>
+                                @if (v.createdAt) { <span>{{ v.createdAt | date:'mediumDate' }}</span> }
+                                @if (v.shared) {
+                                  <span class="lesson-shared"><mat-icon aria-hidden="true">group</mat-icon>{{ 'userVideos.shared' | translate }}</span>
+                                }
                                 @if (v.progress?.watched) { <span class="lesson-watched">{{ 'userVideos.progress.watched' | translate }}</span> }
                               </span>
                               @if (percent(v); as pct) {
@@ -112,11 +125,13 @@ import {
                               }
                             </span>
                           </a>
-                          <app-user-video-download-menu [video]="v" [label]="label(v)" />
-                          <button mat-icon-button type="button" class="lesson-delete" (click)="remove(v)" [disabled]="deleting() === v.id"
-                                  [appIconLabel]="'userVideos.deleteLabel' | translate:{ title: label(v) }">
-                            <mat-icon>delete</mat-icon>
-                          </button>
+                          @if (!v.shared) {
+                            <app-user-video-download-menu [video]="v" [label]="label(v)" />
+                            <button mat-icon-button type="button" class="lesson-delete" (click)="remove(v)" [disabled]="deleting() === v.id"
+                                    [appIconLabel]="'userVideos.deleteLabel' | translate:{ title: label(v) }">
+                              <mat-icon>delete</mat-icon>
+                            </button>
+                          }
                         </li>
                       }
                     </ul>
@@ -138,9 +153,11 @@ import {
     .empty-state p { margin: 0 0 .5rem; }
     .empty-hint { font-size: .9em; }
     .empty-icon { font-size: 40px; width: 40px; height: 40px; }
+    .missing { display: flex; align-items: center; gap: 8px; margin: 4px 0 1rem; color: var(--rh-error, var(--mat-sys-error)); }
+    .missing mat-icon { flex: none; }
     .player-card { margin-bottom: 1.5rem; scroll-margin-top: 72px; }
     .player-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; }
-    .player-title { flex: 1 1 auto; min-width: 0; margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
+    .player-title { flex: 1 1 auto; align-self: center; min-width: 0; margin: 0; font-size: 1.125rem; overflow-wrap: anywhere; }
     .player-close { flex: none; }
     .source { margin-bottom: 1.5rem; }
     .source-title { margin: 0 0 8px; }
@@ -163,6 +180,7 @@ import {
     .lesson-delete { flex: none; }
     .lesson-icon.watched { color: var(--rh-success); }
     .lesson-watched { color: var(--rh-success); font-weight: 600; }
+    .lesson-shared mat-icon { font-size: 14px; width: 14px; height: 14px; margin-inline-end: 4px; vertical-align: -2px; }
     .lesson-bar {
       display: block; height: 4px; margin-top: 4px; max-width: 280px; border-radius: 2px; overflow: hidden;
       background: color-mix(in srgb, currentcolor 14%, transparent); outline: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
@@ -184,8 +202,14 @@ export class UserVideosPageComponent {
   readonly notConfigured = computed(() => isNotConfigured(this.error()));
   readonly videos = signal<UserVideoListItem[]>([]);
   readonly deleting = signal<number | null>(null);
+  /** Der Link zeigte auf ein Video, das es nicht (mehr) gibt — bis ein anderes gewählt wird. */
+  readonly missing = signal(false);
+  /** Hat ein toter Link die Liste schon einmal aufgefrischt? Mehr als ein Mal je Seitenaufruf bringt nichts. */
+  private refreshed = false;
   readonly groups = computed(() => groupVideos(this.videos()));
-  readonly totalBytes = computed(() => this.videos().reduce((n, v) => n + (v.sizeBytes ?? 0), 0));
+  readonly own = computed(() => this.videos().filter(v => !v.shared));
+  readonly sharedCount = computed(() => this.videos().length - this.own().length);
+  readonly totalBytes = computed(() => this.own().reduce((n, v) => n + (v.sizeBytes ?? 0), 0));
 
   /** Gewähltes Video aus `/my-videos/:id` oder `?v=`. */
   readonly selectedId = toSignal(combineLatest([this.route.paramMap, this.route.queryParamMap]).pipe(
@@ -213,6 +237,7 @@ export class UserVideosPageComponent {
     effect(() => {
       const el = this.playerCard()?.nativeElement as HTMLElement | undefined;
       if (!this.selectedId() || !el) return;
+      untracked(() => this.missing.set(false));
       untracked(() => el.scrollIntoView?.({ block: 'start', behavior: 'smooth' }));
     });
   }
@@ -221,8 +246,29 @@ export class UserVideosPageComponent {
     this.loading.set(true);
     this.error.set(null);
     this.svc.list().subscribe({
-      next: list => { this.videos.set(list ?? []); this.loading.set(false); },
+      next: list => {
+        this.videos.set(list ?? []);
+        this.loading.set(false);
+        // Ohne Videos gibt es keinen Player, der das gewählte vermissen könnte.
+        const id = this.selectedId();
+        if (id && !list?.length) this.onMissing(id);
+      },
       error: err => { this.error.set(err ?? true); this.loading.set(false); },
+    });
+  }
+
+  /**
+   * Das Video gibt es nicht (mehr): sagen, die Auswahl aus der Adresse nehmen (damit Player und Abruf wegfallen) und die Liste
+   * höchstens einmal auffrischen — nur, wenn sie das Video noch führt.
+   */
+  onMissing(id: number): void {
+    this.missing.set(true);
+    void this.router.navigate(['/my-videos'], { queryParams: { v: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (this.refreshed || !this.videos().some(v => v.id === id)) return;
+    this.refreshed = true;
+    this.svc.list().subscribe({
+      next: list => this.videos.set(list ?? []),
+      error: () => { /* still: die geladene Liste bleibt stehen */ },
     });
   }
 
@@ -235,9 +281,13 @@ export class UserVideosPageComponent {
 
   percent(v: UserVideoListItem): number | null { return progressPercent(v.progress, v.durationSec); }
 
-  /** Alle Videos eines Kurses nacheinander herunterladen (in Listen-Reihenfolge). */
+  hasOwn(c: { chapters: readonly { videos: readonly UserVideoListItem[] }[] }): boolean {
+    return c.chapters.some(ch => ch.videos.some(v => !v.shared));
+  }
+
+  /** Die eigenen Videos eines Kurses nacheinander herunterladen (in Listen-Reihenfolge). */
   downloadAll(c: { chapters: readonly { videos: readonly UserVideoListItem[] }[] }): void {
-    this.downloads.downloadAll(c.chapters.flatMap(ch => ch.videos));
+    this.downloads.downloadAll(c.chapters.flatMap(ch => ch.videos).filter(v => !v.shared));
   }
 
   bytes(n: number | null): string { return formatBytes(n, this.translate.getCurrentLang?.() || null); }

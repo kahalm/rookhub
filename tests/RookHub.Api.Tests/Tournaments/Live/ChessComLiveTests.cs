@@ -71,6 +71,18 @@ public class ChessComLiveTests : IDisposable
             GameFetchesPerTick = perTick, GameFetchesPerSnapshot = perSnapshot,
         });
 
+    [Fact]
+    public async Task Room_UnknownSlugs_LeaveNoLockBehind()
+    {
+        var source = Source();
+        for (var i = 0; i < 5; i++) Assert.Null(await source.RoomAsync("unknown-" + i, TimeSpan.FromMinutes(1), CancellationToken.None));
+        Assert.Equal(0, source.RoomLockCount);
+        Assert.NotNull(await source.RoomAsync(Wc, TimeSpan.FromMinutes(1), CancellationToken.None));
+        Assert.NotNull(await source.RoomAsync(Wc, TimeSpan.FromMinutes(1), CancellationToken.None));
+        Assert.Equal(1, source.RoomLockCount);
+        Assert.Equal(1, _api.CountOf("room/" + Wc));
+    }
+
     // ── Link-Erkennung ──────────────────────────────────────────────────────────────────────────────────────────────
 
     [Theory]

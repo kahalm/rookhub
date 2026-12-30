@@ -1,5 +1,11 @@
 import { BoardArrow } from '../../shared/pgn-viewer/chess-board.component';
+import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { ExplorerPosition } from './repertoire-explorer.service';
+
+/** Gerät merkt sich „Pfeile im Baum“ (an/aus) — gemeinsam für Repertoire-Baum und Gesamtbaum. */
+const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
+export function readTreeArrowsOn(): boolean { return readRaw(localStore(), TREE_ARROWS_KEY) === '1'; }
+export function writeTreeArrowsOn(on: boolean): void { writeRaw(localStore(), TREE_ARROWS_KEY, on ? '1' : '0'); }
 
 /**
  * Baum-Modus: alle Fortsetzungen des Repertoires in der aktuellen Stellung als Pfeile (Wunsch 2026-10-25: „alle lines die

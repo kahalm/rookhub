@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideTranslateService } from '@ngx-translate/core';
+import { ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
 import { ReplayMark } from '@rh/shared/player-card/game-replay.component';
 import { LineupsApiService } from '../core/lineups';
 import { MarkedPositionsDialogComponent, openMarkedPositions } from './marked-positions-dialog.component';
@@ -47,6 +49,19 @@ describe('MarkedPositionsDialogComponent', () => {
     expect(text()).toContain('Variante ab Zug 1');
     expect(c.tags()).toEqual([]);
     expect((el.querySelectorAll<HTMLButtonElement>('.mp-nav')[1]).disabled).toBeTrue();
+  });
+
+  it('Blättern stellt ein gedrehtes Brett zurück', async () => {
+    const { fixture, c } = await setup({ clubGameMarks: () => Promise.resolve([MAIN, VAR]) });
+    const board = () => fixture.debugElement.query(By.directive(ChessBoardComponent)).componentInstance as ChessBoardComponent;
+    const first = board();
+    first.turned.set(true);
+    fixture.detectChanges();
+    expect(first.turned()).toBeTrue();
+    c.go(1);
+    fixture.detectChanges();
+    expect(board()).toBe(first);
+    expect(first.turned()).toBeFalse();
   });
 
   // 0.865.0, Wunsch 2026-10-28: „zeig beim Klicken auf + normal die hinterlegte Klassifizierung + Kommentar, irgendwo klein ein
@@ -155,5 +170,19 @@ describe('MarkedPositionsDialogComponent', () => {
     const dialog = { open: jasmine.createSpy('open').and.returnValue({ afterClosed: () => of(undefined) }) };
     await openMarkedPositions(dialog as never, []);
     expect(dialog.open.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ panelClass: 'lh-dialog' }));
+  });
+
+  // d14-l-plus-fenster-farbe-am-zug-vertauscht: im dunklen Modus war „Schwarz am Zug“ ein heller Punkt
+  it('Farbe am Zug: „Schwarz“ auch im dunklen Modus dunkler als „Weiß“', async () => {
+    const { fixture, el } = await setup({ clubGameMarks: () => Promise.resolve([MAIN, VAR]) });
+    document.documentElement.classList.add('dark-theme');
+    try {
+      const sum = () => getComputedStyle(el.querySelector('.mp-dot')!).backgroundColor.match(/\d+/g)!.slice(0, 3).reduce((a, b) => a + +b, 0);
+      const black = sum();
+      (el.querySelectorAll<HTMLButtonElement>('.mp-nav')[1]).click();
+      fixture.detectChanges();
+      expect(black).toBeLessThan(200);
+      expect(sum()).toBeGreaterThan(600);
+    } finally { document.documentElement.classList.remove('dark-theme'); }
   });
 });

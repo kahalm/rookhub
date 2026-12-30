@@ -17,10 +17,20 @@
   **Handstart** (seit 0.453.3): `gh workflow run docker.yml` baut ALLE Images und lässt vorher ALLE
   Tests laufen — bei `workflow_dispatch` bleibt der Filter-Schritt aus (dorny hielte master gegen master
   und setzte jeden Filter auf `false`), die Job-Bedingungen fangen den Fall über `github.event_name` ab.
-  Gebraucht für den Fall, den die Pfadfilter selbst erzeugen: master ist rot (hier fremdverschuldet
-  geerbt), der reparierende Push berührt nur Frontend-Pfade, und damit hat `build-api` zwei Versionen
-  lang nicht gebaut — master grün, Code gepusht, und auf Dev läuft trotzdem der Stand von vorgestern
-  (2026-09-09, Dev hing auf 0.452.1). Der Handstart auf master schiebt `:dev`, nicht `:latest`.
+  Gebraucht, wenn ein Image ohne Änderung im Repo neu entstehen soll (neues Basis-Image, verlorenes `:dev`). Der Handstart auf
+  master schiebt `:dev`, nicht `:latest`.
+  **Vergleichsstand des Pfadfilters**: Auf master vergleicht der Filter mit dem Commit des letzten GRÜNEN master-Laufs von
+  `docker.yml` (Push oder Handstart) — dort sind die Images wirklich entstanden —, nicht mit dem Vorgänger des Pushes. Nach einem
+  roten oder ersetzten Lauf baut der nächste Push also dessen Bereiche mit. `scripts/ci-filter-base.sh` (Schritt `base` im Job
+  `changes`, vorhandenes Recht `actions: read`) fragt höchstens dreimal nach; ist kein Stand sicher zu bestimmen (kein grüner Lauf,
+  API gestört, Commit nicht holbar), gibt es `all` aus, und der Lauf baut und testet alles. `test.yml` bekommt denselben Stand als
+  Eingabe `filter-base`, damit kein Image ohne seine Tests entsteht. Tag und Handstart vergleichen nichts, Pull Requests wie bisher
+  mit ihrer Basis. Wächter: `CiFilterBaseTests`, `scripts/tests/test_ci_filter_base.sh`. `diagram-worker.yml` und `board-train.yml`
+  filtern mit `on.push.paths` (GitHub vergleicht nur den Push): dort nach einem roten Lauf „Re-run“ oder Handstart.
+  **Downloads beim Bauen**: jeder `curl` in Dockerfiles, Workflows und Actions trägt `--retry 5 --retry-delay 5
+  --retry-all-errors --connect-timeout … --max-time …`; `git clone`, `gh release download` und die `maia-model/fetch.sh`
+  (busybox-`wget` wiederholt nicht selbst) laufen in einer Schleife mit höchstens fünf Versuchen. Prüfsummen bleiben Pflicht. Wächter:
+  `CiDownloadTests`, `scripts/tests/test_maia_fetch.sh`. Der Ausroll-Webhook wird bewusst nicht wiederholt.
   **Vorbau + Umhaengen** (seit 0.494.1): `prebuild-api`/`-frontend`/`-turnier`/`-kidhub`/`-leaguehub`/`-clubhub` in `docker.yml` bauen die
   Images schon parallel zu den Tests und pushen sie unter einem Hilfs-Tag `ci-<run_id>`. Die Jobs hinter
   dem Gate bauen GAR NICHT mehr — sie haengen per `docker buildx imagetools create` nur die echten Tags
@@ -35,8 +45,9 @@
   `build-push-action`. Ein uebriggebliebener `ci-*`-Tag ist ein Lauf mit roten Tests; Wegraeumen ist
   Kosmetik und gehoert in einen eigenen zeitgesteuerten Workflow, nicht hierher.
   **Test-Gate parallel** (seit 0.803.5/0.804.0, gemessen 7:10 → 5:44 vor der zweiten Stufe): die Integrations-DB
-  (`test-rookhub-integration`) läuft per `--tmpfs` im RAM — jede Fixture spielt alle Migrationen ein, InnoDB
-  fsynct bei jedem DDL; die Migrations-Tests stehen in drei Klassen (xUnit: Tests einer Klasse seriell, Klassen
+  (`test-rookhub-integration`) läuft per `--tmpfs` im RAM (InnoDB fsynct bei jedem DDL). Die Migrationen laufen einmal je
+  Testprozess in ein Vorlage-Schema, jede Fixture kopiert es (`MariaDbTemplate`; `MariaDbTemplateTests` vergleicht die Kopie
+  mit einem migrierten Schema). Die Testjobs übersetzen die API mit `-p:SlimMigrations=true`, die Images nicht; die Migrations-Tests stehen in drei Klassen (xUnit: Tests einer Klasse seriell, Klassen
   parallel). `build-frontend` prüft nur `app` + Linter, `build-frontend-hubs` die vier Hubs. `test-rookhub` ist
   eine Matrix aus zwei Hälften: `scoresheet-accounts` (die langsamsten Klassen, je 30–70 s) und `rest` = deren
   exakte Verneinung. Wächter in `CiWorkflowTests`: jedes Angular-Projekt wird in einem der Frontend-Jobs getestet
@@ -64,7 +75,7 @@
   zuletzt fertige Lauf, ein älterer Stand konnte einen neueren überschreiben. Gruppe am
   `ref_type`, weil zwei Tags kurz nacheinander verschiedene Refs haben, aber beide `:latest` schreiben. Laufende Läufe
   werden nie abgebrochen; GitHub hält je Gruppe höchstens einen wartenden Lauf und ersetzt ihn durch einen neueren —
-  wird so ein master-Lauf ersetzt, baut der neuere nur die Pfade seines Pushes, dann hilft der Handstart.
+  wird so ein master-Lauf ersetzt, baut der neuere dessen Bereiche mit (Vergleichsstand oben).
   `CiWorkflowTests.DockerWorkflow_SerializesRunsPerRefType` hält es fest.
   **Ausrollen per Webhook** (`deploy.yml`): startet per `workflow_run` nach einem GRÜNEN Lauf von `docker.yml` und ruft einen
   Arcane-Webhook auf (Secrets `DEPLOY_WEBHOOK_DEV`/`DEPLOY_WEBHOOK_PROD`, jeweils die ganze Adresse). master → Dev sofort,
@@ -101,11 +112,24 @@
   `requirements*.txt` im Repo (pip-audit): die aiohttp-Fassung des Engine-Providers steht in
   `engine-provider/requirements.txt` (Image, CI und Audit lesen sie dort, nicht mehr im Dockerfile), die der
   Wartungs-Skripte in `scripts/requirements.txt` (Codereview I1-011).
+  **Zufällig ausfallende Tests** (#50, `flaky-tests.yml`, sonntags + von Hand): Oberflächen- und Server-Tests laufen auf master
+  mehrmals, die Oberfläche jedes Mal in anderer zufälliger Reihenfolge, LeagueHub und ClubHub zusätzlich mit verzögertem
+  Stylesheet und verzögerten Schriften. Blockiert nichts. Der Job `bericht` schreibt eine Liste in die Zusammenfassung des Laufs (Test, wie oft
+  rot, Startwert; `scripts/flaky_report.py`) und meldet einen Fund des geplanten Laufs über `ci_alert.sh`. Einen Lauf
+  wiederholen: `KARMA_SEED=<Startwert> npx ng test <Projekt> --watch=false`, mit `KARMA_DELAY_MS=300` verzögert (beide in
+  `karma.conf.js`). In jedem Lauf rot heißt kaputt, nicht zufällig.
   **Laufende API-Fassung** (Codereview I1-017): das API-Image trägt `BUILD_GIT_SHA`/`BUILD_GIT_REF` (Build-Args aus
   `prebuild-api`); `GithubActionsService` meldet für rookhub `ApiSha`/`ApiRef` getrennt vom Frontend (`RunningSha`).
   **Frontend-Linter** (Codereview F8-004): `npm run lint` in `src/frontend/app` (`eslint.config.mjs`; Regeln mit
   Bestand `'warn'`, Regeln ohne Bestand `'error'`; die CI hält die Zahl je Regel mit der Ratsche unten). Worktrees mit `node_modules`-Symlink auf eine andere
   Kopie brauchen dafür erst `npm ci`.
+  **E2E-Abdeckung** (`e2e.yml`, nachts + von Hand, `bash scripts/e2e.sh`; Spec-Dateien in `src/frontend/app/e2e/`):
+  Puzzles und Züge am Brett (`puzzles`, `puzzle-moves`, `viz-mobile`), Dashboard, Offline, Analyseraum, „Brett drehen“
+  (`board-flip`), Kurse samt Woodpecker und Kalkulations-Modus (`courses`), Repertoire mit Wiederholung und Gesamtbaum
+  (`repertoire`), Partien hochladen/korrigieren/löschen/Fehler nachspielen (`games`), Teilen-Links ohne Anmeldung
+  (`share-links`), Rechte, fremde Daten und Admin-Bereich (`permissions`), Anmeldung (`auth`). Eine neue Spec-Datei läuft
+  erst mit, wenn sie in `playwright.e2e.config.ts` UND `playwright.config.ts` unter `testMatch` steht. Bekannte
+  Produktfehler liegen als `test.fixme` in den Dateien.
 
 ## ESLint-Ratsche (Frontend, Codereview F8-004 Phase 2 + 3)
 

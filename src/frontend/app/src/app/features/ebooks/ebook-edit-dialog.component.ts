@@ -15,7 +15,8 @@ import { TextFieldModule } from '@angular/cdk/text-field';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { apiErrorText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
-import { EBOOK_ACCEPT, EBOOK_DUPLICATE_BOOK, Ebook, EbookGroupOption, EbookMeta, EbookService, duplicateBooksOf, formatBytes } from './ebook.service';
+import { EBOOK_ACCEPT, EBOOK_DUPLICATE_BOOK, Ebook, EbookGroupOption, EbookMeta, EbookService, duplicateBooksOf } from './ebook.service';
+import { formatBytes } from '../../shared/format/bytes';
 import { EbookDuplicateDialogComponent, EbookDuplicateDialogData, EbookDuplicateDialogResult } from './ebook-duplicate-dialog.component';
 
 export interface EbookEditDialogData {

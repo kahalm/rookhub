@@ -41,6 +41,7 @@ public class PushNotificationServiceTests : IDisposable
     {
         public readonly List<string> SentEndpoints = new();
         public HashSet<string> GoneEndpoints = new();
+        public readonly Dictionary<string, HttpStatusCode> Failures = new();
         /// <summary>Wird nach dem ersten erfolgreichen Send gecancelt (simuliert Shutdown mitten im Fan-out).</summary>
         public CancellationTokenSource? CancelAfterFirstSend;
         public Task SendAsync(UserPushSubscription sub, string payloadJson, WebPushOptions opts, CancellationToken ct = default)
@@ -49,6 +50,8 @@ public class PushNotificationServiceTests : IDisposable
             if (GoneEndpoints.Contains(sub.Endpoint))
                 throw new WebPushException("gone", new PushSubscription(sub.Endpoint, sub.P256dh, sub.Auth),
                     new HttpResponseMessage(HttpStatusCode.Gone));
+            if (Failures.TryGetValue(sub.Endpoint, out var code))
+                throw new WebPushException("rejected", new PushSubscription(sub.Endpoint, sub.P256dh, sub.Auth), new HttpResponseMessage(code));
             SentEndpoints.Add(sub.Endpoint);
             CancelAfterFirstSend?.Cancel();
             return Task.CompletedTask;
@@ -219,5 +222,44 @@ public class PushNotificationServiceTests : IDisposable
         Assert.Equal("admin", PushNotificationService.CategoryOf("new_user_registered"));
         Assert.Equal("admin", PushNotificationService.CategoryOf("ebook_uploaded"));
         Assert.Equal("other", PushNotificationService.CategoryOf("something_else"));
+    }
+
+    /// <summary>Höchstens <see cref="PushNotificationService.MaxSubscriptionsPerUser"/> Geräte je Konto: das älteste weicht.</summary>
+    [Fact]
+    public async Task Subscribe_BeyondTheLimit_DropsTheOldest()
+    {
+        var svc = Svc();
+        for (var i = 0; i <= PushNotificationService.MaxSubscriptionsPerUser; i++)
+            await svc.SubscribeAsync(1, $"https://fcm.googleapis.com/{i}", "p", "a");
+        await svc.SubscribeAsync(2, "https://fcm.googleapis.com/anderer", "p", "a");
+
+        var mine = await _db.UserPushSubscriptions.Where(s => s.UserId == 1).Select(s => s.Endpoint).ToListAsync();
+        Assert.Equal(PushNotificationService.MaxSubscriptionsPerUser, mine.Count);
+        Assert.DoesNotContain("https://fcm.googleapis.com/0", mine);
+        Assert.Equal(1, await _db.UserPushSubscriptions.CountAsync(s => s.UserId == 2));
+    }
+
+    /// <summary>Ein Ziel, das jede Zustellung dauerhaft ablehnt (400), fällt nach einigen Versuchen in Folge weg; Serverfehler,
+    /// Drosselung und unsere eigenen Schlüssel (401/403) zählen nicht.</summary>
+    [Theory]
+    [InlineData(HttpStatusCode.BadRequest, true)]
+    [InlineData(HttpStatusCode.Forbidden, false)]
+    [InlineData(HttpStatusCode.TooManyRequests, false)]
+    [InlineData(HttpStatusCode.InternalServerError, false)]
+    public async Task Send_PermanentlyRejected_IsRemovedAfterSeveralFailuresInARow(HttpStatusCode code, bool removed)
+    {
+        var endpoint = "https://fcm.googleapis.com/" + Guid.NewGuid();
+        await AddSubAsync(1, endpoint);
+        await Svc().SetEnabledCategoriesAsync(1, ["courses"], false);
+        _sender.Failures[endpoint] = code;
+        for (var i = 0; i < PushNotificationService.MaxRejections - 1; i++) await Svc().SendToUserAsync(1, "course_shared", null, null);
+        _sender.Failures.Remove(endpoint);
+        await Svc().SendToUserAsync(1, "course_shared", null, null);   // Erfolg: die Zählung beginnt von vorn
+        _sender.Failures[endpoint] = code;
+        for (var i = 0; i < PushNotificationService.MaxRejections - 1; i++) await Svc().SendToUserAsync(1, "course_shared", null, null);
+        Assert.Equal(1, await _db.UserPushSubscriptions.CountAsync());
+
+        await Svc().SendToUserAsync(1, "course_shared", null, null);
+        Assert.Equal(removed ? 0 : 1, await _db.UserPushSubscriptions.CountAsync());
     }
 }

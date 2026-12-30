@@ -12,6 +12,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { EMPTY, Subject, catchError, debounceTime, switchMap, takeUntil } from 'rxjs';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { SnackbarService } from '../../core/snackbar.service';
+import { personName } from '../master-games/master-games.util';
 import { LibraryGame, LibraryQuery, LibrarySemanticHit, LibraryService } from './library.service';
 
 /**
@@ -121,8 +122,13 @@ import { LibraryGame, LibraryQuery, LibrarySemanticHit, LibraryService } from '.
         </mat-form-field>
       </div>
 
+      @if (!loading && ignored.length && !onlyCommonWords) {
+        <p class="muted small ignored">{{ 'masterGames.ignored' | translate:{ words: ignored.join(', ') } }}</p>
+      }
       @if (loading) {
         <app-loading-spinner />
+      } @else if (onlyCommonWords) {
+        <p class="muted empty-state">{{ 'guess.library.onlyCommonWords' | translate:{ words: ignored.join(', ') } }}</p>
       } @else if (items.length === 0) {
         <p class="muted empty-state">{{ (total === 0 && !hasFilter ? 'guess.library.empty' : 'guess.library.none') | translate }}</p>
       } @else {
@@ -173,7 +179,7 @@ import { LibraryGame, LibraryQuery, LibrarySemanticHit, LibraryService } from '.
     .q { flex: 1 1 260px; }
     .q mat-icon[matPrefix] { margin-right: 8px; opacity: .6; }
     .small-field { flex: 0 1 170px; }
-    .count { margin: 0 0 6px; }
+    .count, .ignored { margin: 0 0 6px; }
     .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; flex-wrap: wrap; }
     .row + .row { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .who { display: flex; flex-direction: column; min-width: 0; }
@@ -224,6 +230,10 @@ export class LibraryDialogComponent implements OnInit, OnDestroy {
   minCommentedPlies = 0;
 
   items: LibraryGame[] = [];
+  /** Wörter der letzten Suche, die nicht gefiltert haben (zu kurz, Stoppwort) — der Server nennt sie. */
+  ignored: string[] = [];
+  /** Die Eingabe bestand nur aus sehr häufigen Wörtern — es wurde gar nicht gesucht; das sagen statt „nichts gefunden“. */
+  onlyCommonWords = false;
   /** „Frag die Kommentare" (0.536.0). */
   mode: 'names' | 'comments' = 'names';
   semanticReady = false;
@@ -254,6 +264,8 @@ export class LibraryDialogComponent implements OnInit, OnDestroy {
     ).subscribe(p => {
       this.items = p.items;
       this.total = p.total;
+      this.ignored = p.ignored ?? [];
+      this.onlyCommonWords = !!p.onlyCommonWords;
       this.page = p.page;
       this.loading = false;
       this.cdr.markForCheck();
@@ -314,7 +326,7 @@ export class LibraryDialogComponent implements OnInit, OnDestroy {
 
   /** „Anderssen – Kieseritzky"; fehlt ein Name, bleibt der andere. */
   names(g: LibraryGame): string {
-    const both = [g.white, g.black].filter(Boolean).join(' – ');
+    const both = [personName(g.white), personName(g.black)].filter(Boolean).join(' – ');
     return both || g.event || this.translate.instant('guess.untitled');
   }
 
@@ -327,7 +339,8 @@ export class LibraryDialogComponent implements OnInit, OnDestroy {
     if (g.commentedPlies) {
       parts.push(this.translate.instant('guess.library.commented', { plies: g.commentedPlies }));
     }
-    if (g.annotator) parts.push(g.annotator);
+    const annotator = personName(g.annotator);
+    if (annotator) parts.push(annotator);
     return parts.join(' · ');
   }
 

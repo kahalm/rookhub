@@ -167,7 +167,7 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
                 </mat-button-toggle-group>
               }
               @if (!loggedIn) {
-                <span class="muted small count">{{ 'guess.gamesCount' | translate:{ count: curatedShown.length } }}</span>
+                <span class="muted small count">{{ (curatedShown.length === 1 ? 'guess.gamesCountOne' : 'guess.gamesCount') | translate:{ count: curatedShown.length } }}</span>
               }
               <!-- Sortieren statt Scrollen: „eine kurze Partie" findet man ueber die Laenge, nicht
                    ueber 655 Titel (Codereview W5 UX-016). Die Vorgabe bleibt die Reihenfolge des

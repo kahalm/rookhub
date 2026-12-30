@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text;
 using Microsoft.EntityFrameworkCore;
@@ -55,13 +56,16 @@ public class TournamentHistoryServiceTests : IDisposable
           "snr":118,"identNumber":"144749","fideId":"1693034","rank":null,"rounds":11,"playerCount":226}]
         """;
 
+    /// <summary>Datum wie auf chess-results. Mit fester Kultur: „/" ist sonst der Trenner der Rechnerkultur, unter Deutsch ein Punkt.</summary>
+    private static string CrDate(DateTime day) => day.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
+
     /// <summary>
     /// Ein MANNSCHAFTSturnier, wie die Spielersuche es liefert: gespielt, mit Startnummer, aber
     /// OHNE Platz — chess-results weist dort keinen Einzelplatz aus.
     /// </summary>
     private static string TeamRow =>
         $$"""
-        [{"tournamentId":"1206267","tournamentName":"TMM 2.Klasse","endDate":"{{DateTime.UtcNow.AddMonths(-5):yyyy/MM/dd}}",
+        [{"tournamentId":"1206267","tournamentName":"TMM 2.Klasse","endDate":"{{CrDate(DateTime.UtcNow.AddMonths(-5))}}",
           "snr":73,"identNumber":"144749","fideId":"1693034","rank":null,"rounds":11,"playerCount":211}]
         """;
 
@@ -71,7 +75,7 @@ public class TournamentHistoryServiceTests : IDisposable
     /// </summary>
     private static string FutureRow =>
         $$"""
-        [{"tournamentId":"1479344","tournamentName":"TMM 1.Klasse","endDate":"{{DateTime.UtcNow.AddYears(1):yyyy/MM/dd}}",
+        [{"tournamentId":"1479344","tournamentName":"TMM 1.Klasse","endDate":"{{CrDate(DateTime.UtcNow.AddYears(1))}}",
           "snr":118,"identNumber":"144749","fideId":"1693034","rank":null,"rounds":11,"playerCount":226}]
         """;
 

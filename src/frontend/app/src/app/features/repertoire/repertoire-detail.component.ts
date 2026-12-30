@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DoCheck, HostListener, OnInit, ChangeDetectionStrategy, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RepertoireService } from '../../core/repertoire.service';
@@ -12,18 +12,17 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
-import { canonSan, sameArrows, treeArrows } from './repertoire-tree-arrows.util';
-import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
+import { canonSan, readTreeArrowsOn, sameArrows, treeArrows, writeTreeArrowsOn } from './repertoire-tree-arrows.util';
 import { START_FEN } from '../../shared/pgn-viewer/pgn-parser';
 import { RepertoireLinesComponent } from './repertoire-lines.component';
 import { RepertoireTreeComponent } from './repertoire-tree.component';
 import { RepertoireEditComponent } from './repertoire-edit.component';
 import { HoleBoardView, RepertoireHolesComponent } from './repertoire-holes.component';
 import { isInfoLineGame } from './repertoire-info-line.util';
-import { ExplorerPosition, ExplorerSettings, RepertoireExplorerService } from './repertoire-explorer.service';
-import { Subscription, map, switchMap } from 'rxjs';
+import { TreePopularityService } from './tree-popularity.service';
+import { Subscription, map, switchMap, timer } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
-import { TrainColor, chapterColorsOf, setChapterColorOverride } from '../../shared/repertoire/repertoire-color.util';
+import { TrainColor, chapterColorsOf, readChapterColorOverrides, readRepertoireColor, setChapterColorOverride, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
 import { RepertoireViewerService, RepertoireLine } from './repertoire-viewer.service';
 import { parsedGameToPgn } from './repertoire-line-pgn.util';
 import { ShareLineDialogComponent } from './share-line-dialog.component';
@@ -33,6 +32,9 @@ import { MoveTreeService } from './move-tree.service';
 import { exceedsSyncLimits } from '../../shared/pgn-viewer/pgn-parser';
 import { commonStartFen, findPositionInGames, formatSansWithNumbers, mergeServerMatches, normalizeFen } from './position-filter.util';
 import { RepertoireDetail } from '../../core/models';
+import { isOfflineMode, setOfflineMode } from '../../core/offline-mode';
+import { getRepertoireOffline, hasRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOfflinePgn } from './repertoire-offline.util';
+import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { isBoardHotkey } from '../../shared/keyboard.util';
@@ -44,11 +46,10 @@ import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.compo
 import { publicOrigin } from '../../core/partner-site';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../shared/chess/san-notation';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
-
-/** Gerät merkt sich „Pfeile im Baum“ (an/aus). */
-const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
 
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
@@ -62,10 +63,18 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
-  providers: [RepertoireViewerService, MoveTreeService],
+  providers: [RepertoireViewerService, MoveTreeService, TreePopularityService],
   template: `
     @if (loading) {
       <app-loading-spinner />
+      @if (loadSlow) {
+        <!-- Es dauert, und es gibt eine Kopie: nicht warten müssen. -->
+        <div class="load-slow">
+          <button mat-stroked-button type="button" (click)="switchOfflineMode(true)">
+            <mat-icon>cloud_off</mat-icon>{{ 'repertoire.offline.openCopy' | translate }}
+          </button>
+        </div>
+      }
     } @else if (loadError !== null) {
       <app-load-error [error]="loadError" (retry)="retryLoad()" />
     } @else if (repertoire) {
@@ -79,6 +88,16 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
           <div class="parse-progress" role="status">
             <mat-icon>hourglass_top</mat-icon>
             {{ 'repertoire.detail.parsing' | translate: { done: p.done, total: p.total || '…' } }}
+          </div>
+        }
+        @if (offline) {
+          <div class="offline-banner" role="status">
+            <mat-icon>cloud_off</mat-icon>
+            <span class="offline-text">{{ 'repertoire.offline.copyFrom' | translate: { date: (copySavedAt | date:'short') } }}
+              @if (!offlineMode) { {{ 'repertoire.offline.noServer' | translate }} }</span>
+            <button mat-stroked-button type="button" (click)="switchOfflineMode(false)">
+              {{ (offlineMode ? 'repertoire.offline.leave' : 'common.retry') | translate }}
+            </button>
           </div>
         }
         <div class="detail-header">
@@ -121,19 +140,28 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
                 </a>
               }
             }
-            @if (shareable) { <app-repertoire-share-button class="compact" [target]="shareTarget" /> }
+            @if (!offline && hasCopy) {
+              <button mat-icon-button type="button" class="go-offline" (click)="switchOfflineMode(true)"
+                      [appIconLabel]="'repertoire.offline.openCopy' | translate">
+                <mat-icon>cloud_off</mat-icon>
+              </button>
+            }
+            @if (!offline && shareable) { <app-repertoire-share-button class="compact" [target]="shareTarget" /> }
+            <!-- [aria-label] als Eingabe: nur so landet der Name am inneren Knopf, [attr.aria-label] bliebe am Host hängen. -->
             <mat-button-toggle-group [value]="mode" (change)="setMode($event.value)" appearance="standard">
-              <mat-button-toggle value="lines" [attr.aria-label]="'repertoire.detail.modeLines' | translate" [attr.title]="'repertoire.detail.modeLines' | translate">
+              <mat-button-toggle value="lines" [aria-label]="'repertoire.detail.modeLines' | translate" [attr.title]="'repertoire.detail.modeLines' | translate">
                 <mat-icon>list</mat-icon>
               </mat-button-toggle>
-              <mat-button-toggle value="tree" [attr.aria-label]="'repertoire.detail.modeTree' | translate" [attr.title]="'repertoire.detail.modeTree' | translate">
+              <mat-button-toggle value="tree" [aria-label]="'repertoire.detail.modeTree' | translate" [attr.title]="'repertoire.detail.modeTree' | translate">
                 <mat-icon>account_tree</mat-icon>
               </mat-button-toggle>
-              <mat-button-toggle value="holes" [attr.aria-label]="'repertoire.detail.modeHoles' | translate" [attr.title]="'repertoire.detail.modeHoles' | translate">
+              @if (!offline) {
+              <mat-button-toggle value="holes" [aria-label]="'repertoire.detail.modeHoles' | translate" [attr.title]="'repertoire.detail.modeHoles' | translate">
                 <mat-icon>travel_explore</mat-icon>
               </mat-button-toggle>
-              @if (repertoire.isOwner !== false) {
-                <mat-button-toggle value="edit" [attr.aria-label]="'common.edit' | translate" [attr.title]="'common.edit' | translate">
+              }
+              @if (!offline && repertoire.isOwner !== false) {
+                <mat-button-toggle value="edit" [aria-label]="'common.edit' | translate" [attr.title]="'common.edit' | translate">
                   <mat-icon>edit</mat-icon>
                 </mat-button-toggle>
               }
@@ -146,6 +174,9 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
             <app-repertoire-edit
               [repertoireId]="id"
               [files]="repertoire.files"
+              [ownEditsLocked]="!!repertoire.ownEditsLocked"
+              [chessable]="!!repertoire.chessableCourseId"
+              [chessableCourseId]="repertoire.chessableCourseId"
               (fileUploaded)="onFileChanged()"
               (fileDeleted)="onFileChanged()" />
           </div>
@@ -201,7 +232,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
                   }
                 </div>
                 @if (filterStack.length > 0) {
-                  <div class="filter-count">{{ 'repertoire.positionFilter.matches' | translate:{ count: visibleLines.length } }}</div>
+                  <div class="filter-count">{{ (visibleLines.length === 1 ? 'repertoire.positionFilter.matchesOne' : 'repertoire.positionFilter.matches') | translate:{ count: visibleLines.length } }}</div>
                 }
               }
               @if (mode === 'lines' && viewerService.selectedLineIndex >= 0) {
@@ -250,6 +281,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
                   [variations]="viewerService.currentVariations"
                   [variationPreviewActive]="!!commentPreview"
                   [repertoireId]="id"
+                  [offline]="offline"
                   (lineSelected)="onLineSelected($event)"
                   (lineDeselected)="showAllLines()"
                   (moveClicked)="viewerService.goToMove($event)"
@@ -269,9 +301,9 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
                 <app-repertoire-tree
                   [children]="treeService.children"
                   [breadcrumbs]="treeService.breadcrumbs"
-                  [popularity]="treePopularity()"
-                  [popularityLoading]="treePopLoading()"
-                  [popularityNote]="treePopNote()"
+                  [popularity]="offline ? null : treePopularity()"
+                  [popularityLoading]="!offline && treePopLoading()"
+                  [popularityNote]="offline ? null : treePopNote()"
                   (nodeSelected)="treeService.selectChild($event); loadTreePopularity()"
                   (goUp)="treeService.goUp(); loadTreePopularity()"
                   (goToRoot)="treeService.goToRoot(); loadTreePopularity()"
@@ -281,11 +313,16 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
             </div>
           </div>
         }
-        <app-user-videos-panel kind="repertoire" [refId]="id" />
+        @if (!offline) { <app-user-videos-panel kind="repertoire" [refId]="id" /> }
       </div>
     }
   `,
   styles: [`
+    .load-slow { display: flex; justify-content: center; }
+    .offline-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding: 8px 12px;
+      border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); }
+    .offline-banner mat-icon { flex: none; opacity: .7; }
+    .offline-text { flex: 1 1 220px; }
     .parse-progress { display: flex; align-items: center; gap: 6px; font-size: .85rem; margin-bottom: 8px;
       color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .parse-progress mat-icon { font-size: 18px; width: 18px; height: 18px; }
@@ -431,7 +468,7 @@ const TREE_ARROWS_KEY = 'rh.repertoire.treeArrows';
     }
   `]
 })
-export class RepertoireDetailComponent implements OnInit, DoCheck {
+export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
   repertoire: RepertoireDetail | null = null;
   loading = true;
   /** Fehler beim Laden des Repertoires (F1-005): `app-load-error` statt leerer Seite. */
@@ -446,6 +483,23 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
   parseProgress: { done: number; total: number } | null = null;
   private focusPly: number | null = null;
   id!: number;
+
+  /** Die Seite zeigt die gespeicherte Kopie: Schalter an oder Server nicht erreichbar. */
+  offline = false;
+  /** Schalter „Offline-Modus“ (je Gerät, gilt für alle Repertoires). */
+  offlineMode = isOfflineMode();
+  /** Gibt es eine Kopie dieses Repertoires? Von wann ist sie? */
+  hasCopy = false;
+  copySavedAt: string | null = null;
+  /** Das Laden dauert schon {@link SLOW_LOAD_MS} und es gibt eine Kopie. */
+  loadSlow = false;
+  static readonly SLOW_LOAD_MS = 3000;
+  private detailSub?: Subscription;
+  private pgnSub?: Subscription;
+  private slowSub?: Subscription;
+  private copySub?: Subscription;
+  /** Zählt die Ladevorgänge: ein überholtes Zerlegen in Portionen schreibt nichts mehr in die Seite. */
+  private pgnSeq = 0;
 
   /** Stellungs-Filter der Linien-Ansicht: auf dem Brett gespielte Züge (jeweils Stellung DANACH). */
   filterStack: { san: string; fen: string; lastMove: [string, string] }[] = [];
@@ -513,7 +567,8 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
    */
   get boardFlipped(): boolean {
     const game = this.mode === 'lines' ? this.viewerService.selectedGame : null;
-    if (game) return this.chapterColors.get((game.headers['Black'] || '').trim()) === 'b';
+    // Reine Info-Kapitel haben keine eigene Farbe, sie folgen der des Repertoires.
+    if (game) return (this.chapterColors.get((game.headers['Black'] || '').trim()) ?? readRepertoireColor(this.id)) === 'b';
     const colors = [...this.chapterColors.values()];
     return colors.length > 0 && colors.every(c => c === 'b');
   }
@@ -535,14 +590,11 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
       || (this.mode === 'holes' && !this.holesSearchActive);
   }
 
-  /** Baum: Zugstatistik der aktuellen Stellung (wie oft wird welcher Zug dort gespielt) — dieselbe Quelle
-   *  und Auswahl wie im Lochfinder und im Explorer des Analysebretts. Signale: HttpClient (fetch). */
-  readonly treePopularity = signal<ExplorerPosition | null>(null);
-  readonly treePopLoading = signal(false);
-  /** i18n-Key eines Hinweises (Token fehlt, Lichess bremst, Fehler); null = keiner. */
-  readonly treePopNote = signal<string | null>(null);
-  private readonly treePopCache = new Map<string, ExplorerPosition>();
-  private treePopSub: Subscription | null = null;
+  /** Baum: Zugstatistik der aktuellen Stellung. */
+  private readonly popularity = inject(TreePopularityService);
+  readonly treePopularity = this.popularity.position;
+  readonly treePopLoading = this.popularity.loading;
+  readonly treePopNote = this.popularity.note;
 
   /** Linien ohne Info-Linien — für die Farbe je Kapitel im Lochfinder (dieselbe Auswahl wie im Trainer). */
   trainableGames: ParsedGame[] = [];
@@ -558,13 +610,13 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
   }
 
   /** Baum: Pfeile an (gemerkt je Gerät); im Brett-Vollbild immer an. */
-  treeArrowsOn = readRaw(localStore(), TREE_ARROWS_KEY) === '1';
+  treeArrowsOn = readTreeArrowsOn();
   boardFullscreen = false;
   private arrowsCache: BoardArrow[] = [];
 
   toggleTreeArrows(): void {
     this.treeArrowsOn = !this.treeArrowsOn;
-    writeRaw(localStore(), TREE_ARROWS_KEY, this.treeArrowsOn ? '1' : '0');
+    writeTreeArrowsOn(this.treeArrowsOn);
   }
 
   /** Pfeile fürs Brett — dieselbe Liste, solange sich nichts ändert (das Brett zeichnet sonst bei jedem Prüflauf neu). */
@@ -572,7 +624,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     // Linienansicht (1.051.1): die `[%cal]`-Pfeile der Stellung — der angeklickten Variante bzw. des Hauptzugs.
     const want = this.mode === 'tree' && (this.treeArrowsOn || this.boardFullscreen)
       ? treeArrows(this.treeService.children.map(c => ({ san: c.san, from: c.node.from, to: c.node.to, count: c.count })),
-          this.treePopularity(), turnColorOf(this.treeService.currentFen) === (this.boardFlipped ? 'black' : 'white'))
+          this.offline ? null : this.treePopularity(), turnColorOf(this.treeService.currentFen) === (this.boardFlipped ? 'black' : 'white'))
       : this.mode === 'lines'
         ? (this.commentPreview ? this.commentPreview.arrows
           : this.viewerService.selectedLineIndex >= 0 ? this.viewerService.currentShapes : [])
@@ -600,7 +652,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     const child = this.treeService.children.find(c => canonSan(c.san) === san);
     if (!child) {
       this.board()?.resync();
-      this.snackbar.quick(this.translate.instant('repertoire.tree.notInRepertoire', { san: localizeSan(move.san, this.translate.currentLang()) }));
+      this.snackbar.quick(this.translate.instant('repertoire.tree.notInRepertoire', { san: localizeSan(move.san, this.translate.currentLang(), spokenNotation()) }));
       return;
     }
     this.treeService.selectChild(child.san);
@@ -679,6 +731,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     this.applyFilterResult(res);
     // Varianten kennt nur der Server-Index: dessen Treffer kommen dazu, sobald er antwortet (offline bleibt es beim lokalen)
     this.filterLookup?.unsubscribe();
+    if (this.offline) return;
     // Nur DIESES Repertoire, alle Linien (die Übersicht trägt je Repertoire nur die ersten 20)
     this.filterLookup = this.repertoireService.lookupPosition(fen, { repertoireId: this.id, take: 0 }).subscribe({
       next: server => {
@@ -708,7 +761,6 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     private dialog: MatDialog,
     private snackbar: SnackbarService,
     private translate: TranslateService,
-    private explorer: RepertoireExplorerService,
   ) {}
 
   /**
@@ -717,34 +769,8 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
    * späte Antwort für eine schon verlassene Stellung wird verworfen.
    */
   loadTreePopularity(): void {
-    if (this.mode !== 'tree') return;
-    this.treePopSub?.unsubscribe();
-    const fen = this.treeService.currentFen;
-    this.treePopSub = this.explorer.effectiveSettings().pipe(
-      switchMap(s => {
-        const key = `${normalizeFen(fen)}|${selectionKey(s)}`;
-        const hit = this.treePopCache.get(key);
-        if (hit) return [{ r: hit, key }];
-        this.treePopLoading.set(true);
-        return this.explorer.position(fen, s).pipe(switchMap(r => [{ r, key }]));
-      }),
-    ).subscribe({
-      next: ({ r, key }) => {
-        this.treePopLoading.set(false);
-        if (r.status === 'ok') this.treePopCache.set(key, r);
-        this.treePopNote.set(r.status === 'tokenMissing' ? 'repertoire.tree.popToken'
-          : r.status === 'tokenInvalid' ? 'repertoire.holes.tokenInvalid'
-          : r.status === 'rateLimited' ? 'repertoire.tree.popRateLimited'
-          : r.status === 'failed' ? 'repertoire.tree.popFailed'
-          : null);
-        this.treePopularity.set(r.status === 'ok' ? r : null);
-      },
-      error: () => {
-        this.treePopLoading.set(false);
-        this.treePopNote.set('repertoire.tree.popFailed');
-        this.treePopularity.set(null);
-      },
-    });
+    if (this.mode !== 'tree' || this.offline) return;
+    this.popularity.load(this.treeService.currentFen);
   }
 
   /** „Teilen“ (Wunsch 05.12.2026): gewählte Linie bis zum aktuellen Zug bzw. alle Linien durch die Baum-Stellung. */
@@ -807,7 +833,8 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
   /**
    * „Neues Repertoire aus Auswahl" (Wunsch 2026-10-19): Kapitel und/oder Linien wählen (markierte vorgewählt) → eigenes
    * Repertoire mit den ORIGINALabschnitten (Varianten, Kommentare, [FEN] bleiben), Art und Extension-Häkchen wie die
-   * Quelle, privat. Die Kapitelfarben der Quelle (auch automatisch erkannte) gelten im neuen Repertoire weiter.
+   * Quelle, privat. Selbst gesetzte Kapitelfarben und die Farbe der Quelle gelten weiter; erkannte nicht: als eigene Wahl
+   * überstimmten sie später die Farbe des Repertoires.
    */
   onCreateSubset(markedKeys: string[]): void {
     if (!this.repertoire || this.parseProgress) return;
@@ -820,12 +847,12 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
       if (!result) return;
       const { pgn, count } = subsetPgn(this.viewerService.rawGames, result.gameIndices);
       if (!count) return;
-      const colors = new Map(this.chapterColors);
+      const colors = readChapterColorOverrides(source.id);
       const chapters = chaptersOf(lines, new Set(result.gameIndices));
       const description = this.translate.instant('repertoire.subset.description', { source: source.name, n: count });
       this.repertoireService.create({
         name: result.name, description: description.slice(0, 1000), isPublic: false,
-        kind: source.kind, useForExtension: source.useForExtension,
+        kind: source.kind, useForExtension: source.useForExtension, color: source.color ?? 'auto',
       }).pipe(
         switchMap(created => {
           const newId = (created as { id: number }).id;
@@ -836,7 +863,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
       ).subscribe({
         next: newId => {
           for (const ch of chapters) {
-            const c = colors.get(ch);
+            const c = colors[ch];
             if (c) setChapterColorOverride(newId, ch, c);
           }
           this.snackbar.show(this.translate.instant('repertoire.subset.created', { name: result.name, n: count }),
@@ -860,8 +887,8 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     const plyParam = this.route.snapshot.queryParamMap.get('ply');
     this.focusPly = plyParam != null ? parseInt(plyParam, 10) : null;
     if (this.focusLineKey && !modeParam) this.mode = 'lines';
-    // Frisch angelegtes Trainings-Repertoire („Show me lines to train", 2026-10-07): ?trainColor=w|b legt die Trainingsfarbe
-    // aller seiner Kapitel fest — die Auto-Erkennung könnte an der Auswahl der Linien kippen.
+    // Frisch angelegtes Trainings-Repertoire („Show me lines to train", 2026-10-07): ?trainColor=w|b sichert die Trainingsfarbe
+    // aller seiner Kapitel — die Auto-Erkennung könnte an der Auswahl der Linien kippen.
     const tc = this.route.snapshot.queryParamMap.get('trainColor');
     this.pendingTrainColor = tc === 'w' || tc === 'b' ? tc : null;
     this.loadRepertoire();
@@ -886,46 +913,89 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (this.mode === 'tree' && event.key === 'ArrowLeft' && isBoardHotkey(event)) {
-      event.preventDefault();
-      this.treeBack();
-      return;
-    }
-    if (this.mode !== 'lines' || this.viewerService.selectedLineIndex < 0) return;
     if (!isBoardHotkey(event)) return;
-    switch (event.key) {
-      case 'ArrowLeft':
-        event.preventDefault();
-        this.viewerService.goBack();
-        break;
-      case 'ArrowRight':
-        event.preventDefault();
-        this.viewerService.goForward();
-        break;
-      case 'Home':
-        event.preventDefault();
-        this.viewerService.goToStart();
-        break;
-      case 'End':
-        event.preventDefault();
-        this.viewerService.goToEnd();
-        break;
-    }
+    const id = shortcutOf(event);
+    if (!id || !this.shortcuts().includes(id)) return;
+    event.preventDefault();
+    if (this.mode === 'tree') this.treeBack();
+    else if (id === 'previous') this.viewerService.goBack();
+    else if (id === 'next') this.viewerService.goForward();
+    else if (id === 'first') this.viewerService.goToStart();
+    else this.viewerService.goToEnd();
+  }
+
+  shortcuts(): ShortcutId[] {
+    return available([this.mode === 'tree', 'previous'], [this.mode === 'lines' && this.viewerService.selectedLineIndex >= 0, 'previous', 'next', 'first', 'last']);
+  }
+
+  ngOnDestroy(): void { this.cancelLoad(); }
+
+  private cancelLoad(): void {
+    this.detailSub?.unsubscribe();
+    this.pgnSub?.unsubscribe();
+    this.slowSub?.unsubscribe();
+    this.copySub?.unsubscribe();
+    this.pgnSeq++;
+    this.loadSlow = false;
+    this.parseProgress = null;
   }
 
   private loadRepertoire(): void {
-    this.loading = true;
+    this.cancelLoad();
+    this.hasCopy = hasRepertoireOffline(this.id);
     this.loadError = null;
-    this.repertoireService.getDetail<RepertoireDetail>(this.id).subscribe({
+    this.loading = true;
+    if (this.offlineMode) this.openCopy(() => this.loadFromServer()); else this.loadFromServer();
+  }
+
+  private loadFromServer(): void {
+    if (this.hasCopy) {
+      this.slowSub = timer(RepertoireDetailComponent.SLOW_LOAD_MS).subscribe(() => { this.loadSlow = this.loading; this.cdr.markForCheck(); });
+    }
+    this.detailSub = this.repertoireService.getDetail<RepertoireDetail>(this.id).subscribe({
       next: (r) => {
+        this.offline = false;
         this.repertoire = r;
+        if (storeRepertoireColor(this.id, r.color)) this.refreshChapterColors();
         // Geteiltes (nicht eigenes) Repertoire: Bearbeiten-Modus ist nicht erlaubt → auf Linien zurück.
         if (r.isOwner === false && this.mode === 'edit') this.mode = 'lines';
         this.loading = false;
         this.loadCombinedPgn();
       },
-      error: err => { this.loadError = err ?? true; this.loading = false; this.cdr.markForCheck(); }
+      error: err => {
+        // Netz oder Server weg: die Kopie. Gelöscht oder nicht mehr geteilt (4xx) bleibt ein Fehler.
+        const fail = () => { this.loadError = err ?? true; this.loading = false; this.cdr.markForCheck(); };
+        if (loadErrorKind(err) === 'failed') this.openCopy(fail); else fail();
+      }
     });
+  }
+
+  /** Die gespeicherte Kopie zeigen, ohne den Server zu fragen; `none`, wenn es keine (lesbare) gibt. */
+  private openCopy(none: () => void): void {
+    if (!hasRepertoireOffline(this.id)) { none(); return; }
+    this.copySub?.unsubscribe();
+    this.copySub = readRepertoireOfflinePgn(this.id).subscribe(pgn => { if (pgn === null) none(); else this.showCopy(pgn); });
+  }
+
+  private showCopy(pgn: string): void {
+    const copy = getRepertoireOffline(this.id);
+    if (!copy) return;
+    this.cancelLoad();
+    this.repertoire = { ...copy.meta, files: [], isOwner: !copy.meta.isShared } as RepertoireDetail;
+    this.offline = true;
+    this.copySavedAt = copy.savedAt || null;
+    if (this.mode === 'edit' || this.mode === 'holes') this.mode = 'lines';
+    this.loading = false;
+    this.pgnError = null;
+    this.cdr.markForCheck();
+    void this.showPgn(pgn);
+  }
+
+  /** Knopf im Kopf, beim langen Laden und im Hinweis der Kopie. */
+  switchOfflineMode(on: boolean): void {
+    setOfflineMode(on);
+    this.offlineMode = on;
+    this.loadRepertoire();
   }
 
   retryLoad(): void { this.loadRepertoire(); }
@@ -934,49 +1004,71 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
 
   private loadCombinedPgn(): void {
     this.pgnError = null;
-    this.repertoireService.getPgnText(this.id).subscribe({
-      next: async (pgn) => {
-        // In Portionen (0.712.0): ein großes Chessable-Repertoire braucht am Stück Sekunden; die Seite bleibt bedienbar
-        // und zeigt den Fortschritt. Vorher las der Browser nur die ersten 2 MB/500 Partien.
-        if (exceedsSyncLimits(pgn)) {
-          this.parseProgress = { done: 0, total: 0 };
-          this.cdr.markForCheck();
-          await this.viewerService.loadPgnAsync(pgn, (done, total) => {
-            this.parseProgress = { done, total };
-            this.cdr.markForCheck();
-          });
-          this.parseProgress = null;
-        } else {
-          this.viewerService.loadPgn(pgn);
-        }
-        this.treeService.buildTreeFromGames(this.viewerService.games);
-        this.cdr.markForCheck();
-        this.trainableGames = this.viewerService.games.filter((_, i) => !isInfoLineGame(this.viewerService.rawGames[i]));
-        this.applyTrainColor();
-        this.refreshChapterColors();
-        this.loadTreePopularity();   // direkt im Baum geöffnet (?mode=tree)
-        this.applyFocusLine();
-        this.recomputeFilter();   // Filter-Treffer gegen den frischen Linien-Stand
+    this.pgnSub?.unsubscribe();
+    this.pgnSub = this.repertoireService.getPgnText(this.id).subscribe({
+      next: pgn => {
+        if (this.hasCopy && this.repertoire) void refreshRepertoireOfflinePgn(this.id, pgn, this.repertoire);
+        void this.showPgn(pgn);
       },
       error: err => {
-        this.pgnError = err ?? true;
-        this.viewerService.loadPgn('');
-        this.treeService.buildTree('');
-        this.recomputeFilter();
-        this.cdr.markForCheck();
+        const fail = () => {
+          this.pgnError = err ?? true;
+          this.viewerService.loadPgn('');
+          this.treeService.buildTree('');
+          this.recomputeFilter();
+          this.cdr.markForCheck();
+        };
+        if (loadErrorKind(err) === 'failed') this.openCopy(fail); else fail();
       }
     });
   }
 
-  /** Trainingsfarbe aus ?trainColor= einmalig für jedes Kapitel festlegen (nur im eigenen Repertoire). */
+  private async showPgn(pgn: string): Promise<void> {
+    const seq = ++this.pgnSeq;
+    // In Portionen (0.712.0): ein großes Chessable-Repertoire braucht am Stück Sekunden; die Seite bleibt bedienbar
+    // und zeigt den Fortschritt. Vorher las der Browser nur die ersten 2 MB/500 Partien.
+    if (exceedsSyncLimits(pgn)) {
+      this.parseProgress = { done: 0, total: 0 };
+      this.cdr.markForCheck();
+      const loaded = await this.viewerService.loadPgnAsync(pgn, (done, total) => {
+        if (seq !== this.pgnSeq) return;
+        this.parseProgress = { done, total };
+        this.cdr.markForCheck();
+      }, () => seq === this.pgnSeq);
+      if (!loaded) return;
+      this.parseProgress = null;
+    } else {
+      this.viewerService.loadPgn(pgn);
+    }
+    this.treeService.buildTreeFromGames(this.viewerService.games);
+    this.cdr.markForCheck();
+    this.trainableGames = this.viewerService.games.filter((_, i) => !isInfoLineGame(this.viewerService.rawGames[i]));
+    this.applyTrainColor();
+    this.refreshChapterColors();
+    this.loadTreePopularity();   // direkt im Baum geöffnet (?mode=tree)
+    this.applyFocusLine();
+    this.recomputeFilter();   // Filter-Treffer gegen den frischen Linien-Stand
+  }
+
+  /** Trainingsfarbe aus ?trainColor= einmalig anwenden (nur im eigenen Repertoire). Trägt das Repertoire die Farbe schon selbst,
+   *  wird jede alte Kapitelfarbe zurückgenommen (auch die gleiche: sie stammt aus einem früheren ?trainColor=). Sonst je Kapitel
+   *  festlegen. Danach fliegt der Parameter aus der Adresse, sonst nähme ein Neuladen eine spätere eigene Wahl zurück. */
   private pendingTrainColor: TrainColor | null = null;
 
   private applyTrainColor(): void {
     const color = this.pendingTrainColor;
     this.pendingTrainColor = null;
-    if (!color || this.repertoire?.isOwner === false) return;
-    for (const chapter of new Set(this.trainableGames.map(g => (g.headers['Black'] || '').trim())))
-      setChapterColorOverride(this.id, chapter, color);
+    if (!color) return;
+    // Läuft schon eine Navigation (etwa zum Trainer), nicht dazwischenfunken: sie würde abgebrochen.
+    if (!this.router.currentNavigation())
+      this.router.navigate([], { queryParams: { trainColor: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    if (this.repertoire?.isOwner === false) return;
+    const fixed = this.repertoire?.color === color;
+    const own = readChapterColorOverrides(this.id);
+    for (const chapter of new Set(this.trainableGames.map(g => (g.headers['Black'] || '').trim()))) {
+      if (!fixed) setChapterColorOverride(this.id, chapter, color);
+      else if (own[chapter]) setChapterColorOverride(this.id, chapter, 'auto');
+    }
   }
 
   /** Springt einmalig auf die per Deep-Link (?line=&ply=) gewählte Linie/Stellung (Stellungssuche „Ansehen"). */
@@ -992,11 +1084,4 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     this.viewerService.selectLine(index);
     if (ply != null && ply > 0) this.viewerService.goToMove(ply - 1);
   }
-}
-
-/** Auswahl als Schlüssel — Meister haben keine Elo-/Tempo-Filter. */
-function selectionKey(s: ExplorerSettings): string {
-  return s.database === 'masters'
-    ? `${s.source}|masters`
-    : `${s.source}|lichess|${s.ratings.join(',')}|${s.speeds.join(',')}`;
 }

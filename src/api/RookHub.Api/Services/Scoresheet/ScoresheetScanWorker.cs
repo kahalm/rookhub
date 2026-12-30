@@ -137,7 +137,7 @@ public class ScoresheetScanWorker : BackgroundService, IBackgroundJobInfo
                 scan.ExternalReadingJson = null;
             }
             scan.Status = Models.ScoresheetScanStatus.Failed;
-            scan.Error = "failed";
+            scan.Error = ScoresheetScanService.ProcessingFailed;
             scan.FinishedAt = DateTime.UtcNow;
             await db.SaveChangesAsync();
         }

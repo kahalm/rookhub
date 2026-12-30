@@ -18,6 +18,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<PuzzleStatsService>();
         services.AddScoped<PuzzleService>();
         services.AddScoped<EndlessProgressService>();
+        services.AddScoped<EndgameProgressService>();
         services.AddScoped<DailyLeaderboardService>();
         services.AddScoped<WeeklyPostService>();
         services.AddScoped<LeaderboardService>();
@@ -31,6 +32,8 @@ public static partial class DomainServicesSetup
         services.AddSingleton<AnonymousSolveNotifyThrottle>();
         // Signierte Startmarke des Tagespuzzles: Wertung nach Serverzeit, ohne Tabelle (A2-014).
         services.AddSingleton<DailyStartTokens>();
+        // Teilen-Links einzelner Aufgaben aus eigenen Partien (HMAC, ohne Tabelle).
+        services.AddSingleton<BookPuzzleShareLinks>();
     }
 
     /// <summary>Kurse, Aufgabenblätter, Kalkulation, Woodpecker, Kurs-Übersetzung, Katalog.</summary>
@@ -80,6 +83,8 @@ public static partial class DomainServicesSetup
     private static void AddRepertoireServices(IServiceCollection services, IConfiguration configuration)
     {
         services.AddScoped<RepertoireService>();
+        services.AddScoped<RepertoireWriteTargetService>();
+        services.AddScoped<RepertoireOwnLinesService>();
         // Kurs einer anderen Lernseite (chessiverse.com) als Repertoire, von RepCheck geschickt (POST /api/extension/course-import).
         services.AddScoped<ExternalCourseImportService>();
         // Teil-Uploads von course-import (1.177.0): Teile bis zum letzten im Speicher, über Anfragen hinweg.
@@ -98,6 +103,7 @@ public static partial class DomainServicesSetup
         services.AddScoped<RepertoirePositionIndexer>();
         services.AddSingleton<RepertoirePositionIndexQueue>();
         services.AddScoped<RepertoirePositionLookupService>();
+        services.AddScoped<MergedTreeService>();
         services.AddScoped<RepertoireSimilarityService>();
         // Lochfinder: EINE Explorer-Leitung für den ganzen Prozess (Lichess will Anfragen nacheinander
         // und nach 429 eine Minute Ruhe), Antworten 90 Tage in LichessExplorerCacheEntries.

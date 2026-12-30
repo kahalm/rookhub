@@ -24,6 +24,9 @@ export interface LineStudyHost {
  * (`PUT /api/line-studies`), der Server rechnet jede Stellung im Hintergrund. Solange die Engine aus ist, gibt es nur den
  * Fortschritt; nach „Engine einschalten" kommen die Bewertungen je Knoten (`evals`, Indizes des zuletzt GESPEICHERTEN Baums —
  * deshalb hält die Sitzung dessen Knoten fest) samt Vergleich mit dem besten Zug.
+ *
+ * Die Sitzung gehört zu genau EINEM Baum ({@link takes}): kommt ein anderer aufs Brett, beendet das Brett sie vorher
+ * ({@link destroy} sichert den letzten Stand), und unter ihrer Partie wird immer nur ihr eigener Baum gespeichert.
  */
 export class LineStudySession {
   static readonly SaveDelayMs = 1500;
@@ -45,6 +48,9 @@ export class LineStudySession {
   private savedFlat: AnalysisNode[] = [];
   private savedRoot: AnalysisNode | null = null;
   private destroyed = false;
+  /** Der Baum dieser Sitzung (seit {@link open}) und die zuletzt darin gesehene Stellung. */
+  private ownRoot: AnalysisNode | null = null;
+  private ownCurrent: AnalysisNode | null = null;
   /** „Mit Engine“ gewählt, bevor der Baum eine Kennung hat — aufdecken, sobald er gespeichert bzw. geladen ist. */
   private revealPending = false;
   /** Erst nach einem gelungenen Laden (oder 404 = neu) darf gespeichert werden — sonst ersetzte die nackte Partie auf dem
@@ -64,6 +70,7 @@ export class LineStudySession {
   open(): void {
     if (this.destroyed) return;
     this.loadError = null;
+    this.ownRoot ??= this.host.root();
     this.api.get(this.gameKey).subscribe({
       next: s => {
         if (this.destroyed) return;
@@ -71,6 +78,8 @@ export class LineStudySession {
         this.dirty = false;
         const { root, nodes } = fromDto(s.startFen, s.tree);
         const current = s.current >= 0 ? nodes[s.current] ?? root : root;
+        this.ownRoot = root;
+        this.ownCurrent = current;
         this.host.setTree(root, current);
         this.accept(s, root);
         if (this.revealed) this.host.revealed();
@@ -89,12 +98,21 @@ export class LineStudySession {
     });
   }
 
+  /** Gehört dieser Baum zur Sitzung? Vor {@link open} steht noch keiner fest. */
+  takes(root: AnalysisNode): boolean { return this.ownRoot === null || this.ownRoot === root; }
+
+  /** Die Stellung im eigenen Baum — steht schon ein anderer auf dem Brett oder ist die Sitzung zu Ende, die letzte. */
+  private noteCurrent(): void {
+    if (!this.destroyed && this.ownRoot && this.host.root() === this.ownRoot) this.ownCurrent = this.host.current();
+  }
+
   /** Laden gescheitert, Speichern gesperrt (F2-002). */
   get loadFailed(): boolean { return this.loadError != null; }
 
   /** Nach jeder Änderung am Baum (gedrosselt). */
   schedule(): void {
-    if (this.destroyed) return;
+    if (this.destroyed || !this.takes(this.host.root())) return;
+    this.noteCurrent();
     this.dirty = true;
     if (!this.loaded) return;   // F2-002: ohne geladenen Stand nie speichern
     this.saveSub?.unsubscribe();
@@ -127,8 +145,10 @@ export class LineStudySession {
     if (this.id != null) this.reveal(); else this.revealPending = true;
   }
 
+  /** Sitzung beenden: der letzte eigene Stand geht noch hinaus (läuft gerade ein Speichern, gleich danach). */
   destroy(): void {
     this.flush();
+    this.noteCurrent();
     this.destroyed = true;
     this.saveSub?.unsubscribe();
     this.pollSub?.unsubscribe();
@@ -141,8 +161,10 @@ export class LineStudySession {
       if (after) this.afterSave = after; else this.dirty = true;
       return;
     }
-    const root = this.host.root();
-    const { tree, current } = toDto(root, this.host.current());
+    this.noteCurrent();
+    const root = this.ownRoot;
+    if (!root) return;
+    const { tree, current } = toDto(root, this.ownCurrent ?? root);
     const flat = flatNodes(root);
     this.dirty = false;
     this.saving = true;
@@ -173,6 +195,8 @@ export class LineStudySession {
           this.open();
           return;
         }
+        // Schon verlassen, und ein neuerer Stand wartet noch: der hat seinen eigenen Versuch.
+        if (this.destroyed && this.dirty) { this.saveNow(); return; }
         // F2-003: die Änderung bleibt offen — der nächste Zug (schedule) bzw. das Verlassen (flush) versucht es erneut.
         this.dirty = true;
         if (after) this.afterSave = after;

@@ -566,7 +566,7 @@ public class RepertoireControllerTests : IDisposable
 
     /// <summary>Angelegt, aber nie eine PGN importiert: eigener Code, damit das Frontend nicht
     /// fälschlich „keine Puzzle-Linien" meldet, wo in Wahrheit noch gar nichts drin ist.
-    /// (Fund aus den Prod-Logs vom 2026-09-05, siehe TODO.md.)</summary>
+    /// (Fund aus den Prod-Logs vom 2026-09-05, siehe docs/todo-archiv.md.)</summary>
     [Fact]
     public async Task ConvertToCourse_EmptyRepertoire_BadRequest_WithEmptyCode_KeepsRepertoire()
     {

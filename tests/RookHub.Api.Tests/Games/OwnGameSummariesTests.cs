@@ -433,4 +433,73 @@ public class OwnGameSummariesTests : IDisposable
         Assert.Equal(OwnGameSummaries.Outcome.NotFound, await Svc().CompleteAsync(g.Id, "# Français", null, "fr"));
         Assert.Equal(["de", "en"], (await Svc().GetAsync(7, g.Id, false))!.Languages);
     }
+
+    /// <summary>Zwei gleichzeitige Anforderungen: die zweite trifft auf die Zeile der ersten, meldet deren Stand und kostet nichts.</summary>
+    [Fact]
+    public async Task Gleichzeitige_Anforderung_kostetNurEinmal()
+    {
+        var name = Guid.NewGuid().ToString();
+        var gameId = 0;
+        AppDbContext Ctx(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] i) =>
+            new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name).AddInterceptors(i).Options);
+        await using var other = Ctx();
+        await using var db = Ctx(new BeforeSaveInterceptor(
+            c => c.ChangeTracker.Entries<OwnGameSummary>().Any(e => e.State == EntityState.Added),
+            async () =>
+            {
+                other.OwnGameSummaries.Add(new OwnGameSummary
+                    { SavedGameId = gameId, UserId = 7, Lang = "de", Status = ClubGameSummaryStatus.Requested, RequestedAt = DateTime.UtcNow });
+                other.OwnGameSummaryRequests.Add(new OwnGameSummaryRequest { UserId = 7, SavedGameId = gameId, At = DateTime.UtcNow });
+                await other.SaveChangesAsync();
+                throw new DbUpdateException("save failed", new Exception("Duplicate entry '1-de' for key 'IX_OwnGameSummaries_SavedGameId_Lang'"));
+            }));
+        other.AppUsers.Add(new AppUser { Id = 7, Username = "anna", PasswordHash = "h" });
+        other.LichessEngineCredentials.Add(new LichessEngineCredential { UserId = 7, EncryptedToken = "enc", BackgroundEngineIds = "eei_a" });
+        var game = new SavedGame { UserId = 7, Source = "pgn", Pgn = Pgn, White = "A", Black = "B", Result = "1-0" };
+        other.SavedGames.Add(game);
+        await other.SaveChangesAsync();
+        gameId = game.Id;
+
+        var svc = new OwnGameSummaries(db, TestServices.SavedGames(db), new ClubGameSummaries(db), null!);
+        var (dto, error) = await svc.RequestAsync(7, gameId, false, "de");
+
+        Assert.Equal(OwnGameSummaries.RequestError.None, error);
+        Assert.Equal("requested", dto!.Status);
+        Assert.Equal(1, await other.OwnGameSummaries.CountAsync());
+        Assert.Equal(1, await other.OwnGameSummaryRequests.CountAsync());
+    }
+
+    /// <summary>Ebenso, wenn die Zeile schon da ist (gescheitert) und die andere Anforderung sie zuerst wieder öffnet.</summary>
+    [Fact]
+    public async Task Gleichzeitiges_Neuanfordern_kostetNurEinmal()
+    {
+        var name = Guid.NewGuid().ToString();
+        AppDbContext Ctx(params Microsoft.EntityFrameworkCore.Diagnostics.IInterceptor[] i) =>
+            new(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(name).AddInterceptors(i).Options);
+        await using var other = Ctx();
+        // Die andere Anforderung kommt durch, während diese ihre Analyse anlegt.
+        await using var db = Ctx(new BeforeSaveInterceptor(c => c.ChangeTracker.Entries<GameAnalysis>().Any(e => e.State == EntityState.Added),
+            async () =>
+            {
+                var row = await other.OwnGameSummaries.SingleAsync();
+                row.Status = ClubGameSummaryStatus.Requested;
+                row.RequestedAt = DateTime.UtcNow;
+                other.OwnGameSummaryRequests.Add(new OwnGameSummaryRequest { UserId = 7, SavedGameId = row.SavedGameId, At = DateTime.UtcNow });
+                await other.SaveChangesAsync();
+            }));
+        other.AppUsers.Add(new AppUser { Id = 7, Username = "anna", PasswordHash = "h" });
+        other.LichessEngineCredentials.Add(new LichessEngineCredential { UserId = 7, EncryptedToken = "enc", BackgroundEngineIds = "eei_a" });
+        var game = new SavedGame { UserId = 7, Source = "pgn", Pgn = Pgn, White = "A", Black = "B", Result = "1-0" };
+        other.SavedGames.Add(game);
+        await other.SaveChangesAsync();
+        other.OwnGameSummaries.Add(new OwnGameSummary { SavedGameId = game.Id, UserId = 7, Lang = "de", Status = ClubGameSummaryStatus.Failed, Error = "x" });
+        await other.SaveChangesAsync();
+
+        var svc = new OwnGameSummaries(db, TestServices.SavedGames(db), new ClubGameSummaries(db), null!);
+        var (dto, error) = await svc.RequestAsync(7, game.Id, false, "de");
+
+        Assert.Equal(OwnGameSummaries.RequestError.None, error);
+        Assert.Equal("requested", dto!.Status);
+        Assert.Equal(1, await other.OwnGameSummaryRequests.CountAsync());
+    }
 }

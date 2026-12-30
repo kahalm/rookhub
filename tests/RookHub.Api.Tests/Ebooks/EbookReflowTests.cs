@@ -322,6 +322,72 @@ public class EbookReflowTests : IDisposable
         Assert.Empty(_kit.Db.EbookFiles.Where(f => f.EbookId == book.Id && f.Format == "epub"));
     }
 
+    /// <summary>Text-PDF mit <paramref name="pages"/> Seiten; auf den Seiten in <paramref name="broken"/> zeigt /Contents auf ein
+    /// Wörterbuch statt auf einen Datenstrom („Could not find the object number … with type StreamToken“, Prod 18.12.2026).</summary>
+    internal static byte[] PdfWithBrokenPages(int pages, params int[] broken)
+    {
+        using var ms = new MemoryStream();
+        void Put(string s) => ms.Write(System.Text.Encoding.ASCII.GetBytes(s));
+        var offsets = new List<long>();
+        void Obj(string body) { offsets.Add(ms.Position); Put($"{offsets.Count} 0 obj\n{body}\nendobj\n"); }
+        Put("%PDF-1.4\n");
+        Obj("<< /Type /Catalog /Pages 2 0 R >>");
+        Obj($"<< /Type /Pages /Kids [{string.Join(" ", Enumerable.Range(0, pages).Select(i => $"{4 + i * 2} 0 R"))}] /Count {pages} >>");
+        Obj("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
+        for (var p = 1; p <= pages; p++)
+        {
+            Obj($"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 600] /Resources << /Font << /F1 3 0 R >> >> /Contents {3 + p * 2} 0 R >>");
+            var text = "BT /F1 9 Tf 12 TL 30 560 Td " + string.Concat(Enumerable.Range(0, 30)
+                .Select(i => $"(Line {i} of page {p} with enough words to be text.) Tj T* ")) + "ET";
+            Obj(broken.Contains(p) ? "<< /Nothing true >>" : $"<< /Length {text.Length} >>\nstream\n{text}\nendstream");
+        }
+        var xref = ms.Position;
+        Put($"xref\n0 {offsets.Count + 1}\n0000000000 65535 f \n");
+        foreach (var o in offsets) Put($"{o:D10} 00000 n \n");
+        Put($"trailer\n<< /Size {offsets.Count + 1} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n");
+        return ms.ToArray();
+    }
+
+    private EbookReflowPdfReader.Document ReadPdf(byte[] bytes)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"rh-reflow-{Guid.NewGuid():N}.pdf");
+        File.WriteAllBytes(path, bytes);
+        try { return EbookReflowPdfReader.Read(path, CancellationToken.None); }
+        finally { File.Delete(path); }
+    }
+
+    [Fact]
+    public void Read_OneBrokenPage_IsLeftEmpty_NumbersStay()
+    {
+        var doc = ReadPdf(PdfWithBrokenPages(3, 2));
+        Assert.Equal([1, 2, 3], doc.Pages.Select(p => p.Number));
+        Assert.Equal([2], doc.SkippedPages);
+        Assert.Empty(doc.Pages[1].Glyphs);
+        Assert.Equal((400, 600), (doc.Pages[1].Width, doc.Pages[1].Height));
+        Assert.NotEmpty(doc.Pages[2].Glyphs);
+    }
+
+    [Fact]
+    public void Read_ManyBrokenPagesOrNoPdf_IsUnreadable_WithTheReasonInside()
+    {
+        foreach (var bytes in new[] { PdfWithBrokenPages(4, 2, 3), PdfWithBrokenPages(1, 1), "kein PDF"u8.ToArray() })
+        {
+            var ex = Assert.Throws<EbookPdfUnreadableException>(() => ReadPdf(bytes));
+            Assert.Equal("Das PDF ist beschädigt und lässt sich nicht lesen.", ex.Message);
+            Assert.NotNull(ex.InnerException);
+        }
+    }
+
+    [Fact]
+    public async Task Service_DamagedPdf_ThrowsUnreadable_AndLeavesNoFile()
+    {
+        var book = await PdfBookAsync();
+        await File.WriteAllBytesAsync(_kit.Storage.ResolveFile(book, book.Files[0]), PdfWithBrokenPages(4, 1, 2, 3, 4));
+        await Assert.ThrowsAsync<EbookPdfUnreadableException>(() => Reflow().ConvertAsync(book.Id, CancellationToken.None));
+        Assert.Empty(_kit.Db.EbookFiles.Where(f => f.EbookId == book.Id && f.Format == "epub"));
+        Assert.False(File.Exists(_kit.Storage.ResolvePath(EbookSource.Upload, EbookStorage.ConvertedEpubPath(book.Id)) + ".part"));
+    }
+
     [Fact]
     public void Primary_PrefersARealEpubOverTheDerivedOne_ButTheDerivedPdf()
     {

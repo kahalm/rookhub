@@ -56,9 +56,9 @@ public static class MasterComments
             var prefix = LineBefore(byPly, flaw.Ply);
             if (prefix == null) break;
             var withSeparator = prefix + " ";
-            var candidates = await db.LibraryGames.AsNoTracking()
+            var candidates = await db.LibraryGames.AsNoTracking().Listed()
                 .Where(g => g.OpeningLine != null && (g.OpeningLine == prefix || g.OpeningLine.StartsWith(withSeparator))
-                    && g.CommentedPlies > 0 && g.Status != LibraryGameStatus.Duplicate && g.Status != LibraryGameStatus.Rejected)
+                    && g.CommentedPlies > 0)
                 .OrderByDescending(g => g.Score).ThenBy(g => g.Id)
                 .Take(MaxCandidates)
                 .Select(g => new Candidate(g.Id, g.OpeningLine!, g.Pgn, g.Languages, g.White, g.Black, g.Event, g.PlayedOn, g.Annotator))

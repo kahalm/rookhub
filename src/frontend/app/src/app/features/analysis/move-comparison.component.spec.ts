@@ -7,6 +7,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { MoveComparisonComponent, arrowOf, play } from './move-comparison.component';
 import { numberedLine } from './move-comparison.service';
+import { setSanNotation } from '../../shared/chess/san-notation';
 
 /** 1.e4 d5 — Weiß am Zug: exd5 (bester) gegen Nc3. */
 const SCANDI = 'rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2';
@@ -32,6 +33,8 @@ const comparison = (extra: object = {}) => ({
 });
 
 describe('MoveComparisonComponent', () => {
+  afterEach(() => setSanNotation('language'));
+
   function make() {
     TestBed.configureTestingModule({
       imports: [MoveComparisonComponent],
@@ -100,6 +103,83 @@ describe('MoveComparisonComponent', () => {
     expect(fixture.nativeElement.textContent).not.toContain('Nf6');
     expect(c.boardArrows()).toContain({ from: 'b1', to: 'c3', brush: 'paleBlue' });
     tick(10_000);
+    discardPeriodicTasks();
+  }));
+
+  it('Figurensymbole: Kandidaten, Antworten und Erwiderungen für Vorleser mit den Buchstaben der Sprache', fakeAsync(() => {
+    const { fixture, http } = make();
+    setSanNotation('figurine');   // erst jetzt: der PreferencesService der Seite setzt beim Anlegen den Gerätewert
+    TestBed.inject(TranslateService).use('de');
+    http.expectOne('/api/move-comparisons/7').flush(comparison());
+    http.expectOne('/api/move-comparisons').flush([]);
+    fixture.detectChanges();
+
+    const el = fixture.nativeElement as HTMLElement;
+    const row = el.querySelectorAll('button.cand-row')[1];
+    expect(row.textContent).toContain('2.♘c3');
+    expect(row.getAttribute('aria-label')).toBe('2 2.Sc3 +0.20');
+    const cells = Array.from(el.querySelectorAll('button.cell')).map(b => b.getAttribute('aria-label'));
+    expect(cells).toContain('2...Sf6 +0.35');
+    expect(cells).toContain('+0.70 moveCompare.page.yourReply 3.c4 c6');
+    tick(10_000);
+    discardPeriodicTasks();
+  }));
+
+  const WHAT_IFS = [
+    { kind: 'defence', path: ['dxe4'], san: 'd3', evalText: '-0.40', line: ['exd3', 'Bxd3'] },
+    { kind: 'bestMoveTry', path: [], san: 'Nf6', evalText: '+0.70', line: ['c4', 'c6'] },
+    { kind: 'defence', path: ['dxe4'], san: 'Qh8', evalText: '-9.00', line: [] },   // geht nicht → fehlt
+  ];
+  const withWhatIfs = () => {
+    const base = comparison();
+    return { ...base, candidates: [base.candidates[0], { ...base.candidates[1], whatIfs: WHAT_IFS }] };
+  };
+
+  it('Was, wenn …?: ab Werk zu, aufgeklappt je Gruppe die Linien; jeder Zug stellt seine Stellung aufs Brett', fakeAsync(() => {
+    const { fixture, c, http } = make();
+    const t = TestBed.inject(TranslateService);
+    t.setTranslation('de', {});
+    t.use('de');
+    http.expectOne('/api/move-comparisons/7').flush(withWhatIfs());
+    http.expectOne('/api/move-comparisons').flush([]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const toggle = el.querySelector<HTMLButtonElement>('.wi-toggle')!;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('#' + toggle.getAttribute('aria-controls'))).not.toBeNull();
+    expect(el.querySelector('.wi-row')).toBeNull();
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    const rows = Array.from(el.querySelectorAll('.wi-row'));
+    expect(rows.map(r => r.textContent!.replace(/\s+/g, ' ').trim()))
+      .toEqual(['2...dxe4 3.d3 exd3 4.Lxd3 -0.40', '2...Sf6 3.c4 c6 +0.70']);
+    expect(Array.from(el.querySelectorAll('.wi .mv.key')).map(b => b.textContent!.trim())).toEqual(['3.d3', '2...Sf6']);
+
+    const click = (row: number, i: number) => { (rows[row].querySelectorAll('.mv')[i] as HTMLButtonElement).click(); fixture.detectChanges(); };
+    click(0, 1);   // 3.d3: danach schlägt der Gegner — roter Pfeil
+    expect(c.boardFen()).toBe(play(SCANDI, ['b1c3', 'dxe4', 'd3'])!.fen);
+    expect(c.boardArrows()).toEqual([{ from: 'e4', to: 'd3', brush: 'red' }]);
+    expect(c.view()!.caption).toBe('2.Sc3 dxe4 3.d3');
+    expect(rows[0].querySelectorAll('.mv')[1].classList).toContain('active');
+    click(1, 0);   // andere Antwort auf den BESTEN Zug
+    expect(c.boardFen()).toBe(play(SCANDI, ['e4d5', 'g8f6'])!.fen);
+    expect(c.boardArrows()).toEqual([{ from: 'c2', to: 'c4', brush: 'green' }]);
+
+    toggle.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.wi-row')).toBeNull();
+    tick(10_000);
+    discardPeriodicTasks();
+  }));
+
+  it('Was, wenn …?: ohne Zusatzlinien (alte Vergleiche, alter Server) kein Abschnitt', fakeAsync(() => {
+    const { fixture, http } = make();
+    http.expectOne('/api/move-comparisons/7').flush(comparison());
+    http.expectOne('/api/move-comparisons').flush([]);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.wi-toggle')).toBeNull();
     discardPeriodicTasks();
   }));
 

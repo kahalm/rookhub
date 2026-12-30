@@ -151,6 +151,17 @@ export function leagueHubUrl(host: string = location.hostname, protocol: string 
   return `${protocol}//${[other, ...parts.slice(1)].join('.')}`;
 }
 
+/** Welches ClubHub zu welchem RookHub gehört (Prod ↔ Prod, Dev ↔ Dev). */
+const CLUBHUB_FOR: Record<string, string> = { 'rookhub': 'clubhub', 'rookhub-dev': 'clubhub-dev' };
+
+/** Basis-URL von ClubHub zu diesem RookHub (Menüpunkt „ClubHub“) — `null` außerhalb von RookHub, wie {@link leagueHubUrl}. */
+export function clubHubUrl(host: string = location.hostname, protocol: string = location.protocol): string | null {
+  const parts = familyHost(host).split('.');
+  const other = CLUBHUB_FOR[parts[0]];
+  if (!other || parts.length < 2) return null;
+  return `${protocol}//${[other, ...parts.slice(1)].join('.')}`;
+}
+
 /** Der Rückweg: welches RookHub zu diesem LeagueHub gehört (für Links auf „Meine Partien"). */
 export function rookHubUrlForLeagueHub(host: string = location.hostname, protocol: string = location.protocol): string | null {
   const parts = host.split('.');

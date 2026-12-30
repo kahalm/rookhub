@@ -2,6 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ApplicationRef, signal } from '@angular/core';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { MatDialog } from '@angular/material/dialog';
+import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ActivatedRoute, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -18,6 +19,7 @@ import { ClubGameSummaryComponent } from './club-game-summary.component';
 import { ClubGameSummaryService } from './club-game-summary.service';
 import { SUMMARY_ENGINE_SESSION, SummaryGameBoardComponent } from './summary-game-board.component';
 import { SummaryBoardSheetComponent } from './summary-board-sheet.component';
+import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
 import type { LiveEngineSession } from '../live-engine-session';
 
 /** Engine-Attrappe: merkt sich die gerechneten Stellungen, liefert eine feste Linie und einen Pfeil. */
@@ -54,6 +56,17 @@ describe('SummaryGameBoardComponent', () => {
     fixture.componentRef.setInput('pgn', PGN);
     c = fixture.componentInstance;
     fixture.detectChanges();
+  });
+
+  it('Zugliste als Rollkasten mit Weiterscroll-Schatten, einspaltig (flow) ohne beides (d14)', () => {
+    const box = el().querySelector<HTMLElement>('.moves')!;
+    expect(box.classList).toContain('rh-scroll-hint-y');
+    expect(getComputedStyle(box).overflowY).toBe('auto');
+    fixture.componentRef.setInput('flow', true);
+    fixture.detectChanges();
+    expect(box.classList).not.toContain('rh-scroll-hint-y');
+    expect(getComputedStyle(box).overflowY).toBe('visible');
+    expect(getComputedStyle(box).maxHeight).toBe('none');
   });
 
   it('blättert mit den Knöpfen und bleibt an den Enden stehen', () => {
@@ -382,11 +395,32 @@ describe('ClubGameSummaryComponent mit Seitenbrett', () => {
     expect(host.querySelector('.summary-page.with-board')).not.toBeNull();
   });
 
+  it('Diagramm: „Brett drehen“ dreht Brett und Leiste; „Am Brett zeigen“ nimmt die Ansicht mit, auch wenn das Seitenbrett gedreht war', () => {
+    const fixture = setup(PGN, 'Text\n\n```diagram\nply: 3\norientation: white\n```\n');
+    const host = fixture.nativeElement as HTMLElement;
+    const figure = host.querySelector('figure.diagram')!;
+    const flips = figure.querySelectorAll<HTMLButtonElement>('[data-testid="board-flip"]');
+    const frame = fixture.debugElement.query(By.css('figure.diagram app-summary-eval-frame')).componentInstance as SummaryEvalFrameComponent;
+    expect(flips.length).toBe(1);
+    expect(frame.flipped()).toBeFalse();
+    flips[0].click();
+    fixture.detectChanges();
+    expect(figure.querySelector('.cg-wrap')!.classList).toContain('orientation-black');
+    expect(frame.flipped()).toBeTrue();
+
+    const board = fixture.componentInstance.sideBoard()!;
+    board.turned.set(true);
+    host.querySelector<HTMLButtonElement>('.to-board')!.click();
+    fixture.detectChanges();
+    expect(board.isFlipped() !== board.turned()).toBeTrue();
+    expect(host.querySelector('app-summary-game-board .cg-wrap')!.classList).toContain('orientation-black');
+  });
+
   it('Züge im Text sind klickbar: Partiezug springt, Variante zeigt sich, Fettschrift bleibt', () => {
     const fixture = setup(PGN, '**2.Sf3** war gut, besser wäre 2.Sc3 Sf6 3.f4 gewesen.\n\n```diagram\nply: 1\ncaption: Nach 1.e4\n```\n');
     const host = fixture.nativeElement as HTMLElement;
     const buttons = Array.from(host.querySelectorAll<HTMLButtonElement>('button.mv'));
-    expect(buttons.map(b => b.textContent)).toEqual(['2.Sf3', '2.Sc3', 'Sf6', '3.f4', '1.e4']);
+    expect(buttons.map(b => b.textContent)).toEqual(['2.Nf3', '2.Nc3', 'Nf6', '3.f4', '1.e4']);
     expect(buttons[0].classList).toContain('mv-b');
     const board = fixture.componentInstance.sideBoard()!;
     buttons[0].click();
@@ -421,7 +455,7 @@ describe('ClubGameSummaryComponent mit Seitenbrett', () => {
     expect(Array.from(line.querySelectorAll('.gm-no')).map(n => n.textContent)).toEqual(['1.', '2.', '3.']);
     expect(Array.from(line.querySelectorAll('button.gm')).map(b => b.textContent)).toEqual(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6']);
     expect(line.lastElementChild!.classList).toContain('gm-result');
-    expect(line.lastElementChild!.textContent).toBe('1-0');
+    expect(line.lastElementChild!.textContent).toBe('1–0');
     // keine Zug-Knöpfe des Textes (.mv) dazugekommen
     expect(host.querySelectorAll('.game-line button.mv').length).toBe(0);
   });

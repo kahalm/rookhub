@@ -28,6 +28,7 @@ describe('GameTrainingController', () => {
       goToMove: i => calls.push('goTo ' + i),
       own: () => own,
       gameId: () => gameId,
+      saveFailed: key => calls.push(key),
     };
     return TestBed.runInInjectionContext(() =>
       new GameTrainingController(host, games, jasmine.createSpyObj<MistakeJudgeService>('judge', ['judge'])));
@@ -110,9 +111,25 @@ describe('GameTrainingController', () => {
     t.restoreDismissed();
     expect(games.dismissMistake).toHaveBeenCalledWith(7, -1, false, 0);
     expect(t.dismissedPlies()).toEqual([2, 4]);
+    expect(calls).withContext('Fehlschlag wird gemeldet').toEqual(['games.mistakes.restoreFailed']);
 
     games.dismissMistake.and.returnValue(of({}) as never);
     t.restoreDismissed();
     expect(t.dismissedPlies()).toEqual([]);
+    expect(calls.length).toBe(1);
+  });
+
+  // F2-008: Ausblenden scheiterte still — der Fehler fehlte bis zum Neuladen und kam dann ohne Erklärung wieder.
+  it('Ausblenden: ein Fehlschlag blendet den Fehler wieder ein und wird gemeldet', () => {
+    const t = create();
+    t.mistakes.set({ white: [mistake(0), mistake(2)], black: [] });
+    t.ownerSide.set('white');
+    t.trainMistakes();
+    calls = [];
+    games.dismissMistake.and.returnValue(throwError(() => new Error('x')));
+    t.training()!.dismiss();
+    expect(games.dismissMistake).toHaveBeenCalledWith(7, 0, true, 2);
+    expect(t.dismissedPlies()).toEqual([]);
+    expect(calls).toContain('games.mistakes.dismissFailed');
   });
 });

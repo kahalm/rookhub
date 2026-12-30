@@ -53,6 +53,18 @@ describe('RepertoireDetailComponent Rückwege', () => {
     expect(back.querySelector('mat-icon')?.textContent?.trim()).toBe('arrow_back');
   });
 
+  it('gibt jedem Ansichts-Umschalter einen Namen am fokussierbaren Knopf', async () => {
+    const { fixture, comp } = await make();
+    spyOn(comp as any, 'loadRepertoire');
+    comp.repertoire = { id: 13, name: 'Französisch' } as any;
+    comp.loading = false;
+    fixture.detectChanges();
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-button-toggle button'));
+    expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
+      'repertoire.detail.modeLines', 'repertoire.detail.modeTree', 'repertoire.detail.modeHoles', 'common.edit',
+    ]);
+  });
+
   it('„Alle Linien“ schließt die Linie und nimmt ?line/?ply aus der Adresse, mode bleibt', async () => {
     const { comp } = await make();
     comp.viewerService.loadPgn('[Event "Rep"]\n[Result "*"]\n\n1. e4 e5 *\n');
@@ -298,6 +310,37 @@ describe('RepertoireDetailComponent ?trainColor= (Trainings-Repertoire, 2026-10-
     (comp as any).applyTrainColor();
     expect(JSON.parse(localStorage.getItem('rookhub_rep_train_chaptercolor_77')!)).toEqual({ Najdorf: 'w', Offen: 'w' });
     expect((comp as any).pendingTrainColor).toBeNull();
+  });
+
+  it('trägt das Repertoire die Farbe selbst, wird kein Kapitel festgeschrieben; alte Kapitelfarben fallen weg', async () => {
+    const KEY = 'rookhub_rep_train_chaptercolor_77';
+    const comp = await make();
+    const apply = () => { (comp as any).pendingTrainColor = 'w'; (comp as any).applyTrainColor(); };
+    comp.repertoire = { id: 77, isOwner: true, color: 'w' } as any;
+    apply();
+    expect(localStorage.getItem(KEY)).toBeNull();
+    localStorage.setItem(KEY, JSON.stringify({ Najdorf: 'b', Offen: 'w' }));
+    apply();
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ Najdorf: 'auto', Offen: 'auto' });
+    // andere Farbe am Repertoire: wie bisher je Kapitel
+    comp.repertoire = { id: 77, isOwner: true, color: 'b' } as any;
+    apply();
+    expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ Najdorf: 'w', Offen: 'w' });
+  });
+
+  it('nimmt den Parameter danach aus der Adresse; eine laufende Navigation bleibt unberührt', async () => {
+    const comp = await make();
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.resolveTo(true);
+    const running = spyOn(router, 'currentNavigation').and.returnValue(null);
+    comp.repertoire = { id: 77, isOwner: true, color: 'w' } as any;
+    const apply = () => { (comp as any).pendingTrainColor = 'w'; (comp as any).applyTrainColor(); };
+    apply();
+    expect(navigate).toHaveBeenCalledOnceWith([], { queryParams: { trainColor: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    (comp as any).applyTrainColor();   // ohne Parameter: nichts
+    running.and.returnValue({} as any);
+    apply();
+    expect(navigate).toHaveBeenCalledTimes(1);
   });
 
   it('in einem geteilten (fremden) Repertoire nicht', async () => {
@@ -682,6 +725,17 @@ describe('RepertoireDetailComponent Brett-Ausrichtung (d3)', () => {
     expect(comp.boardFlipped).toBeFalse();
   });
 
+  it('Kapitel ohne eigene Farbe (nur Info-Linien) folgen der Farbe des Repertoires', async () => {
+    const comp = await make(BLACK);
+    comp.viewerService.selectLine(0);
+    comp.trainableGames = [];
+    comp.refreshChapterColors();
+    expect(comp.boardFlipped).toBeFalse();
+    localStorage.setItem('rookhub_rep_color_78', '"b"');
+    expect(comp.boardFlipped).toBeTrue();
+    localStorage.removeItem('rookhub_rep_color_78');
+  });
+
   it('eine eigene Farb-Festlegung im Linien-Panel dreht das Brett mit', async () => {
     const comp = await make(BLACK);
     localStorage.setItem('rookhub_rep_train_chaptercolor_78', JSON.stringify({ Najdorf: 'w' }));
@@ -734,6 +788,20 @@ describe('RepertoireDetailComponent Neues Repertoire aus Auswahl', () => {
     expect(text).toBe('[Event "Rep"]\n[White "A1"]\n[Black "Kapitel A"]\n[Result "*"]\n\n1. e4 e5 {[%alt c5]Offen} 2. Nf3 *\n\n'
       + '[Event "Rep"]\n[White "A2"]\n[Black "Kapitel A"]\n[Result "*"]\n\n1. e4 c5 2. Nf3 *\n');
     expect(text).not.toContain('d4');
+  });
+
+  it('übernimmt nur selbst gesetzte Kapitelfarben und die Farbe der Quelle, keine erkannten', async () => {
+    const keys = ['rookhub_rep_train_chaptercolor_13', 'rookhub_rep_train_chaptercolor_77'];
+    keys.forEach(k => localStorage.removeItem(k));
+    localStorage.setItem(keys[0], JSON.stringify({ 'Kapitel A': 'b' }));
+    const { comp, create } = await make({ name: 'Alles', gameIndices: [0, 1, 2] });
+    comp.repertoire = { ...comp.repertoire, color: 'w' } as any;
+
+    comp.onCreateSubset([]);
+
+    expect(create.calls.mostRecent().args[0].color).toBe('w');
+    expect(JSON.parse(localStorage.getItem(keys[1])!)).toEqual({ 'Kapitel A': 'b' });
+    keys.forEach(k => localStorage.removeItem(k));
   });
 
   it('abgebrochen: nichts angelegt', async () => {
@@ -802,6 +870,7 @@ describe('RepertoireDetailComponent Baum: Pfeile + Ziehen', () => {
     expect(back.closest('.cb-fs-host')).withContext('liegt im Vollbild-Teilbaum des Bretts').not.toBeNull();
     back.click();
     expect(c.treeService.breadcrumbs.map(b => b.san)).toEqual(['e4']);
+    expect(c.shortcuts()).toEqual(['previous']);
     c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     expect(c.treeService.breadcrumbs.length).toBe(0);
     fixture.componentRef.changeDetectorRef.markForCheck();
@@ -951,6 +1020,29 @@ describe('RepertoireDetailComponent Ladefehler (F1-005)', () => {
     http.expectOne(isPgn).flush('');
     fixture.detectChanges();
     expect(el.querySelector('app-load-error.pgn-error')).toBeNull();
+  });
+});
+
+// C-012: die Dateiverwaltung erfährt Sperre und Chessable-Herkunft.
+describe('RepertoireDetailComponent Sperre', () => {
+  it('reicht ownEditsLocked und Chessable an die Dateiverwaltung weiter', async () => {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireDetailComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireDetailComponent);
+    const comp = fixture.componentInstance;
+    spyOn(comp as any, 'loadRepertoire');
+    comp.repertoire = { id: 13, name: 'Französisch', files: [], isOwner: true, ownEditsLocked: true, chessableCourseId: '9' } as any;
+    comp.loading = false;
+    comp.mode = 'edit';
+    fixture.detectChanges();
+    const note = (fixture.nativeElement as HTMLElement).querySelector('app-repertoire-edit .lock-note');
+    expect(note?.textContent).toContain('repertoire.lock.filesLocked');
+    expect(note?.textContent).toContain('repertoire.lock.chessableHint');
   });
 });
 

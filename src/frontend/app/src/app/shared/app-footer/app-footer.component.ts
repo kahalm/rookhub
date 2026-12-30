@@ -1,5 +1,6 @@
 import { ChangeDetectorRef, Component, HostListener, Input, OnDestroy, OnInit, inject } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { DatePipe } from '@angular/common';
 import { DomSanitizer } from '@angular/platform-browser';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -28,7 +29,7 @@ import { FooterPresenceService } from './footer-presence';
 @Component({
   selector: 'app-footer',
   standalone: true,
-  imports: [RouterLink, MatIconModule, A11yModule, TranslatePipe],
+  imports: [DatePipe, RouterLink, MatIconModule, A11yModule, TranslatePipe],
   template: `
     <footer class="app-footer" [class.hide-on-mobile]="hideOnMobile">
       @if (changelogLink) {
@@ -79,7 +80,7 @@ import { FooterPresenceService } from './footer-presence';
 
     @if (showChangelog) {
       <div class="changelog-overlay" (click)="showChangelog = false">
-        <div class="changelog-content" (click)="$event.stopPropagation()"
+        <div class="changelog-content rh-scroll-hint" (click)="$event.stopPropagation()"
              role="dialog" aria-modal="true" [attr.aria-label]="'app.changelogTitle' | translate" cdkTrapFocus>
           <div class="changelog-header">
             <h3>{{ 'app.changelogTitle' | translate }}</h3>
@@ -89,7 +90,7 @@ import { FooterPresenceService } from './footer-presence';
                beim Oeffnen spuerbar Zeit, gelesen werden fast immer nur die neuesten. -->
           @for (entry of visibleChangelog; track entry.version) {
             <div class="changelog-entry">
-              <strong>v{{ entry.version }}</strong> <span class="changelog-date">{{ entry.date }}</span>
+              <strong>v{{ entry.version }}</strong> <span class="changelog-date">{{ entry.date | date:'mediumDate' }}</span>
               <ul>
                 @for (change of entry.changes; track change.en) {
                   <li>{{ changeText(change) }}</li>
@@ -175,7 +176,8 @@ import { FooterPresenceService } from './footer-presence';
     }
     .changelog-content {
       /* d12-rk-changelog-dunkel-im-hellen-design: Dialogfläche aus Tokens (DESIGN 3.1/5.6), hell und dunkel */
-      background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface);
+      /* nur background-color: die Kurzform löschte den Weiterscroll-Schatten (rh-scroll-hint, styles.scss) */
+      background-color: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface);
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 28px; padding: 24px;
       max-width: 500px; width: min(90%, calc(100vw - 32px)); max-height: 80vh; overflow-y: auto;
     }

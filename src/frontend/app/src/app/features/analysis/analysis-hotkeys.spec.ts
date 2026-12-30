@@ -7,7 +7,7 @@ describe('analysisHotkey', () => {
     parent?.children.push(n);
     return n;
   };
-  const key = (k: string, mod: Partial<KeyboardEvent> = {}) => ({ key: k, ctrlKey: false, metaKey: false, altKey: false, ...mod });
+  const key = (k: string, mod: Partial<KeyboardEvent> = {}) => ({ key: k, shiftKey: false, code: '', ctrlKey: false, metaKey: false, altKey: false, ...mod });
 
   it('blättert, springt an Anfang und Ende und markiert', () => {
     const root = node();
@@ -15,9 +15,9 @@ describe('analysisHotkey', () => {
     expect(analysisHotkey(key('ArrowRight'), null, root, true)).toEqual({ kind: 'next' });
     expect(analysisHotkey(key('Home'), null, root, true)).toEqual({ kind: 'first' });
     expect(analysisHotkey(key('End'), null, root, true)).toEqual({ kind: 'last' });
-    expect(analysisHotkey(key('s'), null, root, true)).toEqual({ kind: 'star' });
-    expect(analysisHotkey(key('s'), null, root, false)).toBeNull();
-    expect(analysisHotkey(key('s', { ctrlKey: true }), null, root, true)).toBeNull();
+    expect(analysisHotkey(key('*'), null, root, true)).toEqual({ kind: 'star' });
+    expect(analysisHotkey(key('*'), null, root, false)).toBeNull();
+    expect(analysisHotkey(key('*', { ctrlKey: true }), null, root, true)).toBeNull();
     expect(analysisHotkey(key('ArrowUp'), null, root, true)).withContext('ohne Nachbarlinie scrollt die Seite').toBeNull();
   });
 
@@ -30,6 +30,7 @@ describe('analysisHotkey', () => {
     expect((analysisHotkey(key('Enter'), choice, root, true) as { node: AnalysisNode }).node).toBe(a);
     expect(analysisHotkey(key('Escape'), choice, root, true)).toEqual({ kind: 'choice', choice: null });
     expect(analysisHotkey(key('Home'), choice, root, true)).toEqual({ kind: 'first' });
+    expect(analysisHotkey(key('ArrowRight', { shiftKey: true }), choice, root, true)).withContext('Umschalt+→ = Ende').toEqual({ kind: 'last' });
     expect((analysisHotkey(key('ArrowDown'), null, a, true) as { node: AnalysisNode }).node).toBe(b);
   });
 });

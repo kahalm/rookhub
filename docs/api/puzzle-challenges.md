@@ -4,6 +4,8 @@
 
 Nach dem Lösen kann ein User ein konkretes Puzzle an **einen oder mehrere** Freunde schicken (Multi-Select im Solver-Menü, alle Modi außer Wochenpost). Die Challenge ist **polymorph**: `Source` (`Standard` = `Puzzles`-Tabelle, Standard/Endless; `Book` = `BookPuzzles`-Tabelle, Buch/Kurs/Tagespuzzle). Der Empfänger löst sie über den quellen-passenden Deep-Link (`/puzzles/:id?challengeId=…` bzw. `/puzzles/book/:id?challengeId=…`, meldet das Ergebnis nach dem Versuch via Resolve zurück), der Status (Pending→Solved/Failed) erscheint beim Absender. Logik in `ChallengeService` (nutzt `FriendService.AreFriendsAsync`); Existenz wird je Quelle geprüft (kein FK). Frontend: wiederverwendbare `ChallengeFriendsComponent`.
 
+**Aufgaben aus eigenen Partien** (`book-puzzles.md`): verschicken kann sie nur, wer das Buch lesen darf (sonst 404); der Empfänger löst sie ohne Titel, Themen und Herkunft.
+
 **Der gespeicherte Versuch schließt die Challenge** (Codereview N9-001): `POST /api/puzzles/{id}/attempt` bzw. `/api/book-puzzles/{id}/attempt` stellen nach dem Speichern jede offene Challenge an den Nutzer für dieses Puzzle (gleiche `Source`) auf Solved/Failed und benachrichtigen den Absender (`ChallengeService.ResolveFromAttemptAsync`; Fehler dort werden nur geloggt, `ChallengeAfterAttempt`, der Versuch bleibt 200). Vorher schickte der Client Versuch und Resolve gleichzeitig, der Buch-Solver Resolve sogar zuerst — die Prüfung lief vor dem gespeicherten Versuch und buchte echte Lösungen endgültig als „nicht gelöst“. Abgeschlossen wird ATOMAR (`UPDATE … WHERE Status = Pending`), damit Versuch und Resolve nicht beide benachrichtigen.
 
 | Methode | Endpoint | Zweck |

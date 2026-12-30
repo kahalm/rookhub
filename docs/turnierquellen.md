@@ -1,7 +1,7 @@
 # Turnierquellen: Analyse der Kandidaten
 
 Arbeitsstand der Pruefung weiterer Quellen fuer das Turnierverzeichnis. Die reine LISTE der
-Kandidaten steht in `TODO.md`; hier stehen die ERGEBNISSE je Quelle, damit eine spaetere
+Kandidaten steht in `docs/todo-archiv.md`; hier stehen die ERGEBNISSE je Quelle, damit eine spaetere
 Umsetzung nicht wieder bei Null anfaengt.
 
 **Was eine Quelle brauchbar macht.** Vier Fragen, in dieser Reihenfolge:
@@ -56,7 +56,7 @@ polnischen Verbands. Siehe unten.
 | caissachess.net | ⚠️ nicht vorrangig | 188 kuenftige, aber 100 % USA, ohne Bedenkzeit/Land; nur 50 ohne JavaScript erreichbar |
 | circlechess.com | ❌ | 100 % Indien, nur eigene Plattform-Turniere, Daten nur per JavaScript |
 | skak.dk | ❌ | Kalender liegt auf `turnering.skak.dk` — und die sperrt `Disallow: /` fuer JEDEN Crawler, auch unseren |
-| **schaakbond.nl** | ⚠️ **aussichtsreich** | 173 kuenftige (gemessen), offene WordPress-REST-API; Runden/Teilnehmer fehlen ganz — Niederlande |
+| **schaakbond.nl** (seit 12/2026 `schaakkalender.nl`) | ⚠️ **aussichtsreich** | 173 kuenftige (gemessen), offene WordPress-REST-API; Runden/Teilnehmer fehlen ganz — Niederlande |
 | **echecs.asso.fr** | ⚠️ **aussichtsreich** | 102/43/11/10 kuenftige (Sep–Dez, gemessen); Datenbankschutz-Klausel im Impressum — Frankreich |
 | **chessarbiter.com** | ✅ **bester Fund** | **611** kuenftige (gemessen), ein Abruf, kein Vorbehalt — Polen |
 | **englishchess.org.uk/events** | ✅ **sehr gut** | **320** Events, offene Events-Calendar-API **mit PLZ UND Koordinaten** — England |
@@ -69,6 +69,7 @@ polnischen Verbands. Siehe unten.
 | swisschess.ch | ❌ | Die brauchbare API liegt auf `cms.swisschess.ch` — `Disallow: /` fuer JEDEN |
 | tournamentservice.com | ❌ | `ClaudeBot` gesperrt UND `*` sperrt die Turnierliste ausdruecklich — Norwegen |
 | chesspairings.org | ⚠️ kleiner Ertrag | **Erste Quelle ohne jeden Vorbehalt** + JSON-LD mit Koordinaten — aber nur 27 kuenftige, Kleinstevents |
+| **cbx.org.br** | ⚠️ Vorlauf zuerst messen | 104 Turniere im Dezember 2026, serverseitiges HTML ohne Anmeldung, stabile Nummer, Ort mit Bundesstaat; keine robots.txt, kein Vorbehalt gefunden. Kurzer Vorlauf: 2027 am 24.12. noch nicht waehlbar — Brasilien |
 | ratings.uschess.org | ❌ | Reines Ratingsystem, nur abgerechnete Turniere |
 | **new.uschess.org/upcoming-tournaments** | ⚠️ **aussichtsreich** | Der TLA-Ankuendigungskalender: serverseitiges Drupal, Umkreisfilter, TLA-Nummer als Kennung |
 | uschess.org/msa | ❌ | `ClaudeBot` gesperrt; strukturell reines Ergebnisarchiv ohne Ankuendigungen |
@@ -250,7 +251,7 @@ Daraus zwei Schlussfolgerungen fuer das weitere Vorgehen:
    ein Interesse daran, dass ihre Turniere gefunden werden; drei verlangen dafuer ausdruecklich
    eine schriftliche Erlaubnis. Das ist ein E-Mail-Vorgang, kein Programmier-Vorgang.
 2. **Der aussichtsreichere Quellentyp sind nationale VERBANDSkalender.** Ein Verband veroeffentlicht
-   Ankuendigungen, weil er Teilnehmer will — nicht als Ware. Die Kandidatenliste in `TODO.md`
+   Ankuendigungen, weil er Teilnehmer will — nicht als Ware. Die Kandidatenliste in `docs/todo-archiv.md`
    fuehrt davon ein Dutzend; sie sind als naechste zu pruefen.
 
 ### ❌ uschess.org/msa (US Chess, Ergebnisarchiv)
@@ -572,6 +573,13 @@ umgekehrt: der Name klingt rueckwaerts, die Daten sind vorwaerts.
   (`iso-8859-1`/Entities in Teilen, `utf-8` im Hauptinhalt) — beim Parsen zu beachten.
 
 ### ⚠️ schaakbond.nl (KNSB, Niederlande) — offene REST-API, aber zwei Felder fehlen ganz
+
+> **Umgezogen im Dezember 2026.** Die REST-Liste unten ist leer (HTTP 200, `[]`). Die Kalenderseiten des Verbands binden
+> ein Widget von `schaakkalender.nl` ein, das `https://schaakkalender.nl/events/list.json` liest: oeffentlich, ein Abruf
+> (~600 KB, 207 kuenftige), mit `date_end`, Ort und Anschrift je Termin. robots.txt sperrt nur `/users`, kein
+> Crawl-delay. Achtung: die Datei traegt auch Kontaktperson, E-Mail und Telefon — nicht uebernehmen. Sie nennt nur
+> Termine, die noch nicht begonnen haben, deshalb wird `date_end` nicht uebernommen. Ort und Anschrift schon
+> (2026-12-24: 178 von 206 Terminen mit Ort, 172 mit Anschrift). Der Rest dieses Abschnitts ist der Stand vom September 2026.
 
 Vierter Fall von „nicht diese URL, sondern jene": **`schaken.nl/zoek-een-toernooi/` ist eine leere
 Landingpage** (kein `event`-Inhaltstyp, keine Liste, keine Filter — nur eine Theme-Seite). Der
@@ -961,6 +969,38 @@ Serverseitig gerendert, **bestaetigt in drei unabhaengigen Snapshots** (2024-02-
   2026 statt 2027 — genau der Saisonumbruch. Wer das baut, braucht dafuer einen Test.
   Ausserdem stehen Absagen inline im Freitext („…PERUTTU!") statt als Feld: ein Crawler liest ein
   abgesagtes Turnier sonst als aktiv ein.
+
+### ⚠️ cbx.org.br (Brasilien) — gute Daten, Vorlauf ungeklaert (geprueft am 24.12.2026)
+
+Turnierkalender des brasilianischen Verbands (Confederação Brasileira de Xadrez) unter `/torneios`. Dort meldet der
+Veranstalter an, der Verband gibt frei (Status „Provisório“ → „Pré-oficializado“ → „Oficializado“).
+
+- **Kuenftig-Ansicht: JA, aber mit kurzem Vorlauf.** Filter Jahr + Monat, Vorgabe ist der laufende Monat. Gemessen:
+  Dezember 2026 = **104** Turniere, ganzes Jahr 2026 = **1 606**. Am 24.12. lagen davon noch **8** in der Zukunft, und
+  die Jahresauswahl endete bei 2026 — Turniere fuer 2027 waren gar nicht abrufbar. Wie weit im Voraus gemeldet wird,
+  ist damit NICHT gemessen; das gehoert Mitte Januar nachgeholt, bevor jemand baut.
+- **robots.txt (A und B)**: keine — `/robots.txt` antwortet 404 (IIS), mit und ohne `www`. Weder `ClaudeBot` noch `*` sind
+  gesperrt.
+- **Rechtsvorbehalt**: keiner gefunden. In der Fusszeile steht nur „Todos os direitos reservados“, keine
+  `Content-Signal`-Zeile, in der Navigation keine Nutzungsbedingungen. `/downloads` und die Verordnungen dort sind
+  ungelesen.
+- **Technik**: ASP.NET WebForms, serverseitig gerendert, ohne Anmeldung. Der erste Abruf (GET) bringt 30 Eintraege; jede
+  weitere Seite und jeder andere Monat ist ein POST mit `__VIEWSTATE`/`__EVENTVALIDATION` aus der vorigen Antwort
+  (`__EVENTTARGET=ctl00$ContentPlaceHolder1$gdvMain`, `Page$2` …; Monat `…$cboMes`, Jahr `…$cboAno`). Ein Monat wie der
+  Dezember braucht 4 Abrufe zu je rund 140 KB. Keine API, kein RSS gesehen.
+- **Felder**: Name, **stabile Nummer** („ID do Torneio: 11351/26“, Seite `/torneio/11351/…`), Beginn und Ende, Ort (bei
+  allen 104; bei 91 mit Bundesstaat, „Itu SP“), Bedenkzeit-Klasse (Clássico/Rápido/Blitz), Wertung CBX bzw. CBX + FIDE,
+  Veranstalter, Status. In der Bemerkung (Freitext) oft Runden („SS6“), Bedenkzeit („15'+5''“), geschaetzte Teilnehmer
+  („Est.100“) und die FIDE-Nummer („FRS 506838“). **Fehlt**: PLZ, Anschrift, Koordinaten — Verortung nur ueber Stadt +
+  Bundesstaat.
+- **Fallen**: Datumsfelder mit Tippfehlern (Jahre 0202 und 0226 auf der ersten Seite des Jahres 2026); eine Serie steht als viele
+  Einzeleintraege (`BLITZ FIDE CXSP 2026 49a Etapa` … `52a Etapa`); Schulturniere sind dabei. Die Turnierseite selbst zeigt
+  im HTML nur Name und Nummer, die Angaben stehen in der Liste.
+- **Ueberschneidung mit chess-results**: gering, soweit am Namen erkennbar. Das Verzeichnis (Dev) fuehrt fuer BRA ab
+  1.12.2026 78 Turniere; von den 104 des Verbands fanden sich darin nur 2 mit aehnlichem Namen (Schwelle 0,8). Gleiche
+  Turniere mit anderem Namen zaehlt diese Messung nicht, ueber Datum + Stadt waere sie genauer.
+- **Aufwand/Naechster Schritt**: eine Quelle wie die uebrigen Verbandskalender, dazu das Blaettern per POST. Vorher den
+  Vorlauf messen: Stehen im laufenden Monat nur Turniere der naechsten zwei, drei Wochen, bringt sie dem Kalender wenig.
 
 ### ❌ swisschess.ch — die brauchbare API liegt hinter `Disallow: /`
 
@@ -1762,7 +1802,7 @@ wichtiger als der Durchschnitt:
   hilft kein Import.
 - **Ukraine (30 %)**: 29 596 PLZ eingespielt, **null** Wirkung — die Ursache steht weiter unten
   und ist nicht die, die hier zuerst stand („kyrillisch gegen lateinisch").
-- **Niederlande (1 %)**: strukturell ohne Spielort, bekannt und bewusst.
+- **Niederlande (1 %)**: damals ohne Spielort; seit Dezember 2026 kommen Ort und Anschrift mit.
 - **Deutschland (47 %)** trotz 23 297 PLZ: zwei verschiedene Ursachen, siehe unten — und die
   kleinere ist die, die hier zuerst als die ganze ausgegeben wurde.
 

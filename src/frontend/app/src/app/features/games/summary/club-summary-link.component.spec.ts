@@ -45,6 +45,7 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
     page.http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'done', markdown: '# x' });
     page.f.detectChanges();
     expect(page.el.querySelector('.summary-request')?.textContent).toContain('games.summary.requestAgain');
+    expect(page.el.querySelector('a.summary-link')).toBeNull();   // d14: kein Link auf die eigene Seite
   });
 
   // UI-Sweep 2026-11-10 (d10-rk-zusammenfassung-anfordern-textknopf): im Leerzustand der Zusammenfassungsseite ist

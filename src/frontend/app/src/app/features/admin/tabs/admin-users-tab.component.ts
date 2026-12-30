@@ -73,8 +73,9 @@ export class AdminUsersTabComponent implements OnInit {
   /** Einsteigen/Reset-Link/Löschen: für Admin-Konten nur durch Admins — sonst gar nicht anbieten (Server: 403). */
   canManageUser(u: AdminUser): boolean { return this.actorIsAdmin || !u.isAdmin; }
 
-  /** Sperren geht nicht für das eigene Konto (Server: „Cannot lock yourself“). */
-  canLock(u: AdminUser): boolean { return this.canManageUser(u) && u.id !== this.auth.currentUser?.userId; }
+  /** Eigenes Konto: Sperren, Löschen und Einsteigen lehnt der Server immer ab („Cannot … yourself“) — nicht anbieten. */
+  isSelf(u: AdminUser): boolean { return u.id === this.auth.currentUser?.userId; }
+  canLock(u: AdminUser): boolean { return this.canManageUser(u) && !this.isSelf(u); }
   /** Läuft eine Sperre? Der Server liefert `lockedUntil` nur dann. */
   isLocked(u: AdminUser): boolean { return !!u.lockedUntil; }
   isIndefinite(u: AdminUser): boolean { return isIndefiniteLock(u.lockedUntil); }

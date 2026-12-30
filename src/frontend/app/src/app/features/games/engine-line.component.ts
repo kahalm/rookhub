@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { figurineNotation } from '../../shared/chess/san-notation';
 import { LiveMove } from './live-engine-session';
 import { ActiveLine, activeAt, clickableLine } from './engine-line.util';
 
@@ -19,7 +20,7 @@ export interface EngineLinePick { fen: string; line: LiveMove[]; at: number; }
   imports: [SanPipe, TranslatePipe],
   template: `@for (p of line().parts; track $index) {@if (p.at) {<button type="button" class="mv" [class.on]="p.at === current()"
     [attr.aria-current]="p.at === current() ? 'step' : null" [attr.title]="'games.engineLine.show' | translate"
-    (click)="pick(p.at)">{{ p.text | san:'text' }}</button>} @else {{{ p.text | san:'text' }}}}`,
+    [attr.aria-label]="figurine() ? (p.text | san:'spokenText') : null" (click)="pick(p.at)">{{ p.text | san:'text' }}</button>} @else {{{ p.text | san:'text' }}}}`,
   styles: [`
     :host { display: inline; }
     .mv {
@@ -33,6 +34,7 @@ export interface EngineLinePick { fen: string; line: LiveMove[]; at: number; }
   `],
 })
 export class EngineLineComponent {
+  readonly figurine = figurineNotation;
   /** Stellung, für die die Linie gerechnet wurde. */
   readonly fen = input.required<string>();
   /** Die Linie in SAN mit Zugnummern („7... Qc7 8. h3"). */

@@ -4,6 +4,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { ANON_PUZZLE_SESSION_KEY, getOrCreateAnonSessionId } from '../../core/anon-session';
 import { langParams } from '../../shared/lang-params';
+import { bookPuzzleUrl } from './book-share-ref';
 import { map } from 'rxjs/operators';
 
 /** „Track solves"-Zähler eines geteilten Puzzles (Erstversuch je Besucher). */
@@ -107,6 +108,8 @@ export interface BookPuzzleDto {
   sourceGame?: { kind: 'club' | 'own'; id: number; ply: number } | null;
   /** „Warum diese Aufgabe“ (Kurs „Persönliche Taktiken“, 1.001.0): sprachneutraler Vermerk, Satz baut `lineWhyText`. */
   why?: LineWhy | null;
+  /** Aufgabe aus einer eigenen Partie: geteilt wird sie nur über einen eigens erzeugten Link (`createBookShareToken`). */
+  needsShareLink?: boolean;
 
   // --- Kurs-Übersetzung (0.547.0/0.549.0) — nur mit `?lang=` an den Kurs-/Buch-Endpunkten ---
   /** Übersetzter Linien-Titel; `null` = keine. `title` bleibt das Original — angezeigt wird
@@ -284,7 +287,7 @@ export class PuzzleService {
   }
 
   getBookPuzzleById(id: number, lang?: string | null): Observable<BookPuzzleDto> {
-    return this.http.get<BookPuzzleDto>(`/api/book-puzzles/${id}`, { params: langParams(lang) });
+    return this.http.get<BookPuzzleDto>(bookPuzzleUrl(id), { params: langParams(lang) });
   }
 
   /** Tagespuzzle eines UTC-Datums (`yyyyMMdd` oder `today`) — stabil/teilbar via Datums-Link. */
@@ -306,7 +309,7 @@ export class PuzzleService {
    *  `mode` = Spielweise ('training'/'easy'); fehlt sie, fällt der Server auf 'training' zurück. */
   recordBookAttempt(id: number, solved: boolean, timeSeconds: number, hintsUsed = 0, mode?: string,
                     startToken?: string | null): Observable<unknown> {
-    return this.http.post(`/api/book-puzzles/${id}/attempt`, { solved, timeSeconds, hintsUsed, mode, startToken: startToken ?? null });
+    return this.http.post(bookPuzzleUrl(id, '/attempt'), { solved, timeSeconds, hintsUsed, mode, startToken: startToken ?? null });
   }
 
   /** Tipps eines Buch-Puzzles als „dumm/schlecht" markieren (oder aufheben) — jeder eingeloggte User. */
@@ -325,14 +328,19 @@ export class PuzzleService {
    *  `solved=false` deckt Fehlzug/Aufgeben/Reset ab. Eingeloggte werden serverseitig per Token erkannt,
    *  Anonyme über die SessionId. Pro Besucher zählt nur der erste Versuch. */
   trackSharedAttempt(id: number, solved: boolean, hintsUsed = 0): Observable<SharedPuzzleCounts> {
-    return this.http.post<SharedPuzzleCounts>(`/api/book-puzzles/${id}/track`, {
+    return this.http.post<SharedPuzzleCounts>(bookPuzzleUrl(id, '/track'), {
       solved, hintsUsed, sessionId: this.ensureSessionId()
     });
   }
 
+  /** Token für den Teilen-Link einer Aufgabe aus einer eigenen Partie (`needsShareLink`); 404 ohne Leserecht am Buch. */
+  createBookShareToken(id: number): Observable<string> {
+    return this.http.post<{ token: string }>(`/api/book-puzzles/${id}/share-link`, {}).pipe(map(r => r.token));
+  }
+
   /** Aktuelle „Track solves"-Zähler (solved/failed) eines geteilten Puzzles. */
   getSharedCounts(id: number): Observable<SharedPuzzleCounts> {
-    return this.http.get<SharedPuzzleCounts>(`/api/book-puzzles/${id}/track-counts`);
+    return this.http.get<SharedPuzzleCounts>(bookPuzzleUrl(id, '/track-counts'));
   }
 
   getBookList(): Observable<BookInfoDto[]> {

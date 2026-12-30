@@ -37,6 +37,8 @@ internal sealed class WorksheetConfiguration : IEntityTypeConfiguration<Workshee
         e.Property(w => w.Themes).HasMaxLength(300);
         e.Property(w => w.BoardTheme).HasMaxLength(16);
         e.Property(w => w.Description).HasMaxLength(2000);
+        // Gleichzeitiges Speichern: wer auf einem überholten Stand schreibt, bekommt einen Konflikt (WorksheetService.RetryAsync).
+        e.Property(w => w.Version).IsConcurrencyToken();
 
         // Übersicht: Zwischenablage zuerst, dann nach letzter Änderung.
         e.HasIndex(w => new { w.UserId, w.IsClipboard });
@@ -310,5 +312,42 @@ internal sealed class KidsExtraProgressConfiguration : IEntityTypeConfiguration<
     {
         e.HasKey(p => p.UserId);
         e.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class EndgameProgressConfiguration : IEntityTypeConfiguration<EndgameProgress>
+{
+    public void Configure(EntityTypeBuilder<EndgameProgress> e)
+    {
+        e.Property(p => p.DeviceId).HasMaxLength(36).UseCollation("utf8mb4_bin");
+        e.Property(p => p.Key).HasMaxLength(64).UseCollation("utf8mb4_bin");
+        // Zwei Anfragen desselben Geräts zugleich: ohne Kennzeichen überschriebe der niedrigere Stand den höheren.
+        e.Property(p => p.Solved).IsConcurrencyToken();
+        e.Property(p => p.Best).IsConcurrencyToken();
+        e.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(p => new { p.UserId, p.DeviceId, p.Key }).IsUnique();
+    }
+}
+
+internal sealed class EndgameDeviceConfiguration : IEntityTypeConfiguration<EndgameDevice>
+{
+    public void Configure(EntityTypeBuilder<EndgameDevice> e)
+    {
+        e.Property(d => d.DeviceId).HasMaxLength(36).UseCollation("utf8mb4_bin");
+        // Zwei Anfragen desselben Geräts zugleich: die überholte muss neu lesen und fällt dann weg.
+        e.Property(d => d.Seq).IsConcurrencyToken();
+        e.HasOne(d => d.User).WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(d => new { d.UserId, d.DeviceId }).IsUnique();
+    }
+}
+
+internal sealed class EndgameSettingConfiguration : IEntityTypeConfiguration<EndgameSetting>
+{
+    public void Configure(EntityTypeBuilder<EndgameSetting> e)
+    {
+        e.Property(s => s.Key).HasMaxLength(64).UseCollation("utf8mb4_bin");
+        e.Property(s => s.Value).HasMaxLength(64);
+        e.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasIndex(s => new { s.UserId, s.Key }).IsUnique();
     }
 }

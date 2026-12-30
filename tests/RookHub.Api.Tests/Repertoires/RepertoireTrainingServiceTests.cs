@@ -301,6 +301,47 @@ public class RepertoireTrainingServiceTests : IDisposable
         Assert.Empty((await _service.GetLineStatesAsync(user, repId))!);
     }
 
+    [Fact]
+    public async Task ResetLines_RemovesOnlyGivenKeys_OfThisUserAndRepertoire()
+    {
+        var user = await CreateUserAsync();
+        var other = await CreateUserAsync("other");
+        var repId = await CreateRepertoireAsync(user);
+        var otherRep = await CreateRepertoireAsync(user);
+        await _service.PromoteAsync(user, repId, new() { "a", "b", "c" });
+        await _service.PromoteAsync(user, otherRep, new() { "a" });
+        _db.RepertoireCardStates.Add(new RepertoireCardState { UserId = other, RepertoireId = repId, CardKey = "a", InPool = true });
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(2, await _service.ResetLinesAsync(user, repId, new() { "a", "b", "b", "unknown" }));
+
+        Assert.Equal("c", (await _service.GetLineStatesAsync(user, repId))!.Single().LineKey);
+        Assert.Single((await _service.GetLineStatesAsync(user, otherRep))!);
+        Assert.True(await _db.RepertoireCardStates.AnyAsync(c => c.UserId == other && c.RepertoireId == repId));
+    }
+
+    [Fact]
+    public async Task ResetLines_EmptyList_DeletesNothing()
+    {
+        var user = await CreateUserAsync();
+        var repId = await CreateRepertoireAsync(user);
+        await _service.PromoteAsync(user, repId, new() { "a", "b" });
+
+        Assert.Equal(0, await _service.ResetLinesAsync(user, repId, new()));
+        Assert.Equal(0, await _service.ResetLinesAsync(user, repId, new() { " " }));
+        Assert.Equal(2, (await _service.GetLineStatesAsync(user, repId))!.Count);
+    }
+
+    [Fact]
+    public async Task ResetLines_ForeignRepertoire_ReturnsNull()
+    {
+        var owner = await CreateUserAsync();
+        var stranger = await CreateUserAsync("stranger");
+        var repId = await CreateRepertoireAsync(owner);
+
+        Assert.Null(await _service.ResetLinesAsync(stranger, repId, new() { "a" }));
+    }
+
     // ===== Reihenfolge der Linien im Trainer (je Nutzer und Repertoire, 0.996.0) =====
 
     [Fact]

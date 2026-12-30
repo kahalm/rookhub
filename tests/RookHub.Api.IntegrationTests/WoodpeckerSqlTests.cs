@@ -129,8 +129,12 @@ public class WoodpeckerSqlTests(WoodpeckerFixture fixture) : IAsyncLifetime, ICl
         Assert.Equal(1, dto.Cycles[0].SolvedWithHint);
 
         _clock.Now = _clock.Now.AddDays(1).AddMinutes(1);
+        Assert.False(dto.Cycles[0].ColorsSwapped);
+        Assert.True((await service.UpdateSwapAsync(userId, plan.Id, true)).NextSwapColors);
         dto = await service.StartNextCycleAsync(userId, plan.Id);
         Assert.Equal(2, dto.CurrentCycle);
+        _db.ChangeTracker.Clear();
+        Assert.True((await service.GetAsync(userId, plan.Id)).Cycles[1].ColorsSwapped);   // aus der Datenbank gelesen
         var seen = new List<int>();
         for (var i = 0; i < 2; i++)
         {

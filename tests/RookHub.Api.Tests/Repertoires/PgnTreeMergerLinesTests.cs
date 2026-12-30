@@ -104,4 +104,25 @@ public class PgnTreeMergerLinesTests
         Assert.Equal("1. d4 1... Nf6 … 3... c5 4. b3 4... g6", last.Header("White"));
         Assert.Equal("1. d4 Nf6 2. Nf3 d5 3. e3 c5 4. b3 g6 *", MoveText(last));
     }
+
+    /// <summary>Gegenprobe zur Doppel-/Präfix-Prüfung: dieselbe Regel über Zeichenketten, an Mustern, wie sie Kurse und eigene
+    /// Repertoires haben.</summary>
+    [Theory]
+    [InlineData("1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *", "1. e4 e5 2. Nf3 Nc6 *", "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 *", "1. e4 e5 2. Nf3 Nf6 *")]           // Kapitel mit Wiederholungen
+    [InlineData("1. d4 d5 (1... Nf6 2. c4 (2. Nf3 g6) 2... e6) 2. c4 e6 (2... c6 3. Nf3) *", "1. d4 Nf6 2. c4 *", "1. d4 d5 2. c4 c6 3. Nf3 Nf6 *")]   // Baum + Linien
+    [InlineData("1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7# *", "1. e4 e5 2. Bc4 Nc6 3. Qh5 Nf6 4. Qxf7 *", "1. f3 e5 2. g4 Qh4+ *", "1. f3 e5 2. g4 Qh4 *")]   // Schachzeichen
+    [InlineData("1. d4 Nf6 2. c4 e6 *", "1. c4 Nf6 2. d4 e6 *", "1. c4 Nf6 2. d4 e6 3. Nc3 (3. Nf3 b6) 3... Bb4 *")]                              // Zugumstellung
+    [InlineData("1. e4 $1 {gut} c5 {Sizilianisch} (1... e5 {offen} 2. Nf3) 2. Nf3 $14 *", "1. e4 c5 2. Nf3 d6 *", "1. e4 *")]                     // kommentiert
+    public void DuplicatesAndPrefixes_MatchTheRuleOnPlainStrings(params string[] games)
+    {
+        static string Plain(string text) => string.Join(' ', System.Text.RegularExpressions.Regex.Replace(text, @"\{[^}]*\}|\$\d+|\d+\.+|[+#*]", " ")
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        // Je Partie einzeln zerlegt: innerhalb eines Baums gibt es weder Doppelte noch Präfixe.
+        var all = games.SelectMany(g => PgnTreeMerger.SplitGames(PgnTreeMerger.ToLines("[Event \"x\"]\n\n" + g + "\n").Pgn)).Select(g => Plain(g.MoveText)).ToList();
+        var expected = all.Where((line, i) => all.IndexOf(line) == i && !all.Any(o => o.StartsWith(line + " ", StringComparison.Ordinal))).ToList();
+
+        var r = PgnTreeMerger.ToLines(string.Join("\n", games.Select(g => "[Event \"x\"]\n\n" + g + "\n")));
+        Assert.Equal(expected, PgnTreeMerger.SplitGames(r.Pgn).Select(g => Plain(g.MoveText)));
+        Assert.Equal((expected.Count, all.Count - expected.Count), (r.Lines, r.Dropped));
+    }
 }

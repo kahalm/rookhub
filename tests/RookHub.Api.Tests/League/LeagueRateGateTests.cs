@@ -75,7 +75,7 @@ public class LeagueRateGateTests : IDisposable
     }
 
     [Fact]
-    public async Task ConsecutivePauses_Grow_UpToTheCap_AndASuccessResetsThem()
+    public async Task ConsecutivePauses_Grow_UpToTheCap_AndACalmSuccessResetsThem()
     {
         var answer429 = true;
         var client = Client(new FakeHttp(_ => answer429 ? TooMany() : Ok()));
@@ -90,10 +90,50 @@ public class LeagueRateGateTests : IDisposable
         Assert.Equal(LeagueRateGate.MaxPause, seen[^1]);
 
         answer429 = false;
-        (await client.GetAsync("https://lichess.org/api/x")).Dispose();                    // Erfolg setzt die Folge zurück
+        _now += LeagueRateGate.CalmPeriod;
+        (await client.GetAsync("https://lichess.org/api/x")).Dispose();                    // Erfolg nach ruhiger Zeit setzt die Folge zurück
         answer429 = true;
         var again = await Assert.ThrowsAsync<LeagueOnlineSync.RateLimitedException>(() => client.GetAsync("https://lichess.org/api/x"));
         Assert.Equal(LeagueRateGate.BasePause, again.Remaining);
+    }
+
+    /// <summary>Prod 09.–22.12.2026: nach jeder Pause kam eine Antwort und Sekunden später das nächste 429 — die Pause blieb
+    /// immer bei 75 s, weil schon die eine Antwort die Folge zurücksetzte.</summary>
+    [Fact]
+    public async Task SuccessShortlyAfterThePause_KeepsTheSequence_NextPauseDoubles()
+    {
+        var answer429 = true;
+        var client = Client(new FakeHttp(_ => answer429 ? TooMany() : Ok()));
+        async Task<TimeSpan> Throttled()
+        {
+            answer429 = true;
+            return (await Assert.ThrowsAsync<LeagueOnlineSync.RateLimitedException>(() => client.GetAsync("https://api.chess.com/pub/x"))).Remaining!.Value;
+        }
+        async Task Answered()
+        {
+            answer429 = false;
+            (await client.GetAsync("https://api.chess.com/pub/x")).Dispose();
+        }
+
+        _now += await Throttled();
+        await Answered();
+        _now += TimeSpan.FromSeconds(10);
+        var second = await Throttled();
+        Assert.Equal(TimeSpan.FromSeconds(150), second);
+        Assert.Equal(2, Warnings[^1].State["Strikes"]);
+        Assert.DoesNotContain(_log.Events, e => e.Level == LogLevel.Information);           // noch kein „antwortet wieder“
+
+        _now += second;
+        await Answered();
+        _now += LeagueRateGate.CalmPeriod - TimeSpan.FromSeconds(1);                       // knapp vor Ablauf der ruhigen Zeit
+        var third = await Throttled();
+        Assert.Equal(TimeSpan.FromSeconds(300), third);
+
+        // Antwort, dann lange keine Anfrage: das nächste 429 beginnt eine neue Folge.
+        _now += third;
+        await Answered();
+        _now += TimeSpan.FromHours(2);
+        Assert.Equal(LeagueRateGate.BasePause, await Throttled());
     }
 
     [Fact]
@@ -120,12 +160,12 @@ public class LeagueRateGateTests : IDisposable
         var w = Assert.Single(Warnings);
         Assert.Equal((LeagueRateGate.Lichess, 75), (w.State["Site"], w.State["Seconds"]));
 
-        _now += TimeSpan.FromMinutes(5);
+        _now += LeagueRateGate.BasePause + LeagueRateGate.CalmPeriod;
         answer429 = false;
         (await client.GetAsync("https://lichess.org/api/c")).Dispose();
         (await client.GetAsync("https://lichess.org/api/d")).Dispose();
         Assert.Single(Warnings);
-        Assert.Single(_log.Events, e => e.Level == LogLevel.Information && e.Message.Contains("Pause beendet"));
+        Assert.Single(_log.Events, e => e.Level == LogLevel.Information && e.Message.Contains("Drossel-Folge beendet"));
     }
 
     [Fact]

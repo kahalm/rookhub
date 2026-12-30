@@ -202,7 +202,7 @@ describe('StandingsTableComponent', () => {
     expect(el.querySelector('.chk-btn')).toBeNull();
   });
 
-  it('360 px: kein waagrechter Überlauf, auch mit aufgeklappter Verteilung', () => {
+  it('360 px: kein waagrechter Überlauf, auch mit aufgeklappter Verteilung', async () => {
     const many: Standings = { ...OPEN, rows: Array.from({ length: 12 }, (_, i) => ({
       team: `Spielgemeinschaft Langername-Mannschaft ${i + 1}`, rank: i + 1, played: 5, won: 2, drawn: 1, lost: 2, mp: 5, bp: 20,
       fc: { dist: Array.from({ length: 12 }, (__, j) => (j === i ? 0.45 : 0.05)), exp: i + 1.2, mode: i + 1, lo: Math.max(1, i), hi: Math.min(12, i + 3), mp: 10, bp: 44 },
@@ -210,8 +210,22 @@ describe('StandingsTableComponent', () => {
     const el = render(many, 360);
     (el.querySelector('.fc-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
+    // Als erster Test des Laufs ist die Schrift noch unterwegs, und die Ersatzschrift ist breiter (CI 24.12.2026: 377 statt 323 px).
+    void el.offsetWidth;
+    await document.fonts.ready;
     expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth + 1);
     const scroll = el.querySelector('.st-scroll') as HTMLElement;
     expect(scroll.scrollWidth).toBeLessThanOrEqual(scroll.clientWidth + 1);
+  });
+
+  // d14-l-tabelle-prognose-versetzt: der 44-px-Knopf schob seinen Text unter die übrigen Werte der Zeile
+  it('Prognose steht auf der Linie der übrigen Werte, der Knopf bleibt 44 px hoch', () => {
+    const el = render(OPEN, 900);
+    const row = el.querySelector('tbody tr')!;
+    const mid = (n: Element) => { const r = document.createRange(); r.selectNodeContents(n); const b = r.getBoundingClientRect(); return (b.top + b.bottom) / 2; };
+    const btn = row.querySelector('.fc-btn')!;
+    expect(btn.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(mid(btn) - mid(row.querySelector('td.team')!))).toBeLessThanOrEqual(2);
+    expect(Math.abs(mid(btn) - mid(row.querySelector('td')!))).toBeLessThanOrEqual(2);
   });
 });

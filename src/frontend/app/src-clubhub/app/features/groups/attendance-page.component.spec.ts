@@ -221,6 +221,59 @@ describe('AttendancePageComponent (am Freitag abhaken, wer da ist)', () => {
     expect(api.saveSession).not.toHaveBeenCalled();
   });
 
+  // Zwei Trainer an derselben Einheit
+  it('schickt beim Ändern den geladenen Stand mit — der Server übernimmt nur die eigenen Änderungen', async () => {
+    api.sessionByDate.and.resolveTo(SESSION());
+    api.updateSession.and.callFake(async (_g: number, _id: number, input: SessionInput) => SESSION({ topic: input.topic, attendance: input.attendance }));
+    await create(new Date(2026, 8, 25, 19, 0));
+    ticks()[1].click();
+    type('input[name=topic]', 'Spieß');
+    el().querySelector<HTMLButtonElement>('.save')!.click();
+    await settle();
+    const first = api.updateSession.calls.mostRecent().args[2];
+    expect(first.topic).toBe('Spieß');
+    expect(first.base).toEqual({ date: '2026-09-25', topic: 'Gabel', notes: 'Arbeitsblatt 3', attendance: SESSION().attendance });
+
+    el().querySelector<HTMLButtonElement>('.save')!.click();                              // danach gilt der gespeicherte Stand
+    await settle();
+    expect(api.updateSession.calls.mostRecent().args[2].base!.topic).toBe('Spieß');
+  });
+
+  it('hat inzwischen jemand die Einheit des Tages angelegt, werden die eigenen Haken dort eingetragen statt abgelehnt', async () => {
+    api.saveSession.and.rejectWith(new HttpErrorResponse({ status: 409, error: { message: 'An diesem Tag gibt es schon eine Einheit.' } }));
+    api.updateSession.and.resolveTo(SESSION({ present: 2, absent: 1, attendance: [{ memberId: 11, status: 'present' }, { memberId: 12, status: 'present' }, { memberId: 13, status: 'absent' }] }));
+    await create(new Date(2026, 8, 25, 17, 5));
+    ticks()[1].click();
+    api.sessionByDate.and.resolveTo(SESSION());
+    el().querySelector<HTMLButtonElement>('.save')!.click();
+    await settle();
+    expect(api.updateSession).toHaveBeenCalledWith(1, 5, jasmine.objectContaining({
+      base: { date: '2026-09-25', topic: null, notes: null, attendance: [] },
+      attendance: [{ memberId: 11, status: 'absent' }, { memberId: 12, status: 'present' }, { memberId: 13, status: 'absent' }],
+    }));
+    expect(pressed()).toEqual(['true', 'true', 'false']);
+    expect(el().querySelector('.save-bar .err')!.textContent).toBe('');
+  });
+
+  it('bei einem Widerspruch steht die Meldung da, die eigenen Haken bleiben, „Neuen Stand laden“ holt den Tag neu', async () => {
+    api.sessionByDate.and.resolveTo(SESSION());
+    api.updateSession.and.rejectWith(new HttpErrorResponse({ status: 409, error: { message: 'Jemand anders hat diese Einheit inzwischen geändert: Thema.' } }));
+    await create(new Date(2026, 8, 25, 19, 0));
+    expect(el().querySelector('.reload-day')).toBeNull();
+    ticks()[1].click();
+    el().querySelector<HTMLButtonElement>('.save')!.click();
+    await settle();
+    expect(el().querySelector('.save-bar .err')!.textContent).toContain('Jemand anders');
+    expect(pressed()).toEqual(['true', 'true', 'false']);
+
+    api.sessionByDate.and.resolveTo(SESSION({ topic: 'Spieß' }));
+    el().querySelector<HTMLButtonElement>('.reload-day')!.click();
+    await settle();
+    expect(el().querySelector<HTMLInputElement>('input[name=topic]')!.value).toBe('Spieß');
+    expect(pressed()).toEqual(['true', 'false', 'false']);
+    expect(el().querySelector('.reload-day')).toBeNull();
+  });
+
   it('Einheit löschen fragt nach und führt zurück zur Gruppe', async () => {
     api.sessionByDate.and.resolveTo(SESSION());
     api.deleteSession.and.resolveTo();

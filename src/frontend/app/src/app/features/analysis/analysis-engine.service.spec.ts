@@ -23,7 +23,7 @@ class FakeWorker {
 
 class TestEngine extends AnalysisEngineService {
   workers: FakeWorker[] = [];
-  constructor(watchdogMs = 0) { super(); (this as any).watchdogMs = watchdogMs; }   // Watchdog standardmäßig aus
+  constructor(watchdogMs = 0) { super(); (this as any).watchdogMs = watchdogMs; this.remoteStartDelayMs = 0; }   // Watchdog und Startverzögerung standardmäßig aus
   protected override createWorker(): Worker {
     const w = new FakeWorker();
     this.workers.push(w);
@@ -416,6 +416,33 @@ describe('AnalysisEngineService external engine (remote)', () => {
     await eng.analyze(FEN);
     eng.destroy();
     expect(unsubscribed).toBe(2);
+  });
+
+  describe('start delay', () => {
+    beforeEach(() => jasmine.clock().install());
+    afterEach(() => jasmine.clock().uninstall());
+
+    it('sends one request for the last position when stepping quickly, and none after stop()', () => {
+      const eng = new TestEngine();
+      (eng as any).remoteStartDelayMs = 250;
+      const fens: string[] = [];
+      eng.setRemoteEngine(ENGINE, (_id, work) => { fens.push(work.initialFen); return new Subject<any>().asObservable(); });
+      const FEN2 = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
+
+      eng.analyze(FEN);
+      jasmine.clock().tick(150);
+      eng.analyze(FEN2);
+      jasmine.clock().tick(249);
+      expect(fens).toEqual([]);
+      jasmine.clock().tick(1);
+      expect(fens).toEqual([FEN2]);
+
+      eng.analyze(FEN);
+      eng.stop();
+      jasmine.clock().tick(1000);
+      expect(fens).toEqual([FEN2]);
+      eng.destroy();
+    });
   });
 
   it('setRemoteEngine(null) returns to the WASM worker', async () => {

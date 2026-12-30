@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -80,9 +80,73 @@ describe('UserVideosPageComponent', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.player-title')?.textContent).toContain('Intro');
+    const mid = (s: string) => { const r = el.querySelector(s)!.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+    expect(Math.abs(mid('.player-title') - mid('.player-close'))).withContext('Titel auf der Höhe des ✕').toBeLessThan(2);
     expect(el.querySelector('app-user-video-player')).not.toBeNull();
     http.expectOne('/api/user-videos/1');
     http.expectOne('/api/user-videos/access-token');
+  });
+
+  describe('Link auf ein Video, das es nicht gibt', () => {
+    const token = { token: 'tok', expiresAt: new Date(Date.now() + 3600_000).toISOString() };
+
+    /** Seite mit `?v=<v>`; das Entfernen des Parameters läuft wie im Router über `queryParamMap`. */
+    async function open(v: string, listed: number[]) {
+      const fixture = await make({ v });
+      const nav = spyOn(TestBed.inject(Router), 'navigate').and.callFake((_c, extras) => {
+        query.next(convertToParamMap(extras?.queryParams?.['v'] ? { v: String(extras.queryParams['v']) } : {}));
+        return Promise.resolve(true);
+      });
+      http.expectOne('/api/user-videos').flush(listed.map(id => uvItem({ id, lessonTitle: `L${id}` })));
+      await fixture.whenStable();
+      return { fixture, nav, el: fixture.nativeElement as HTMLElement };
+    }
+
+    async function missing(fixture: Awaited<ReturnType<typeof make>>, id: number): Promise<void> {
+      http.match('/api/user-videos/access-token').forEach(r => { if (!r.cancelled) r.flush(token); });
+      http.expectOne(`/api/user-videos/${id}`).flush({}, { status: 404, statusText: 'Not Found' });
+      await fixture.whenStable();
+    }
+
+    it('meldet es, nimmt ?v= heraus und fragt nicht noch einmal', async () => {
+      const { fixture, nav, el } = await open('99', [1]);
+      await missing(fixture, 99);
+      http.match('/api/user-videos').forEach(r => r.flush([uvItem({ id: 1, lessonTitle: 'L1' })]));
+      await fixture.whenStable();
+      http.expectNone('/api/user-videos/99');
+      http.expectNone('/api/user-videos');
+      expect(nav).toHaveBeenCalledTimes(1);
+      expect(nav.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ replaceUrl: true }));
+      expect(el.querySelector('app-user-video-player')).toBeNull();
+      expect(el.querySelector('.missing[role="alert"]')?.textContent).toContain('userVideos.notFound');
+      expect(el.querySelectorAll('a.lesson-link').length).toBe(1);
+      // Ein anderes Video öffnen: der Hinweis ist weg.
+      query.next(convertToParamMap({ v: '1' }));
+      await fixture.whenStable();
+      expect(el.querySelector('.missing')).toBeNull();
+      expect(el.querySelector('app-user-video-player')).not.toBeNull();
+    });
+
+    it('ohne ein einziges Video: Hinweis und Leerzustand, kein Abruf des Videos', async () => {
+      const { nav, el } = await open('99', []);
+      http.expectNone('/api/user-videos/99');
+      expect(nav).toHaveBeenCalledTimes(1);
+      expect(el.querySelector('.missing')).not.toBeNull();
+      expect(el.querySelector('.empty-state')).not.toBeNull();
+    });
+
+    it('steht das Video noch in der Liste, wird sie einmal nachgeladen — auch bei mehreren toten Links hintereinander', async () => {
+      const { fixture, el } = await open('5', [1, 5]);
+      await missing(fixture, 5);
+      http.expectOne('/api/user-videos').flush([uvItem({ id: 1 }), uvItem({ id: 5 })]);   // Liste hinkt nach
+      await fixture.whenStable();
+      expect(el.querySelector('.missing')).not.toBeNull();
+      query.next(convertToParamMap({ v: '5' }));
+      await fixture.whenStable();
+      await missing(fixture, 5);
+      http.expectNone('/api/user-videos');
+      expect(el.querySelector('.missing')).not.toBeNull();
+    });
   });
 
   it('Löschen fragt nach und nimmt die Zeile heraus', async () => {
@@ -98,6 +162,29 @@ describe('UserVideosPageComponent', () => {
     await fixture.whenStable();
     expect(fixture.componentInstance.videos().map(v => v.id)).toEqual([2]);
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('a.lesson-link').length).toBe(1);
+  });
+
+  it('Geteilte Videos: „Geteilt“ statt Datum, kein Löschen und kein Herunterladen, eigene Summe', async () => {
+    const fixture = await make();
+    http.expectOne('/api/user-videos').flush([
+      uvItem({ id: 1, courseTitle: 'Najdorf', lessonNo: 1, lessonTitle: 'A', sizeBytes: 5_000_000, shared: true, createdAt: null }),
+      uvItem({ id: 2, courseTitle: 'Najdorf', lessonNo: 2, lessonTitle: 'B', sizeBytes: 2_000_000 }),
+      uvItem({ id: 3, courseId: 'c2', courseTitle: 'Endspiele', lessonTitle: 'C', shared: true, createdAt: null }),
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const row = (id: number) => el.querySelector(`a.lesson-link[href="/my-videos?v=${id}"]`)!.closest('li')!;
+    expect(row(1).querySelector('.lesson-shared')?.textContent).toContain('userVideos.shared');
+    expect(row(1).querySelector('.lesson-delete, app-user-video-download-menu')).toBeNull();
+    expect(row(2).querySelector('.lesson-shared')).toBeNull();
+    expect(row(2).querySelectorAll('.lesson-delete, app-user-video-download-menu').length).toBe(2);
+    expect(el.querySelectorAll('button.course-download-all').length).toBe(1);   // nur der Kurs mit eigenem Video
+    const c = fixture.componentInstance;
+    expect([c.own().length, c.sharedCount(), c.totalBytes()]).toEqual([1, 2, 2_000_000]);
+    expect(el.querySelector('.summary')?.textContent).toContain('userVideos.summaryShared');
+    const spy = spyOn(TestBed.inject(UserVideoDownloadService), 'downloadAll');
+    c.downloadAll(c.groups()[0].courses.find(x => x.courseTitle === 'Najdorf')!);
+    expect(spy.calls.mostRecent().args[0].map(v => v.id)).toEqual([2]);
   });
 
   it('Löschen abgelehnt: keine Anfrage', async () => {

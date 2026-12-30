@@ -5,7 +5,8 @@ import { AuthService } from '../../core/auth.service';
 
 /**
  * Video-Archiv („Meine Videos“): Videos gekaufter Kurs-Lektionen (chessly.com, Chessable), die der Nutzer mit der
- * Browser-Erweiterung RepCheck sichert. RookHub speichert sie privat — nur das hochladende Konto sieht sie.
+ * Browser-Erweiterung RepCheck sichert. RookHub speichert sie privat — sie sieht das eigene Konto und, wer den Kurs bzw. das
+ * Repertoire dazu geteilt bekommen hat (`shared`: nur ansehen, kein Löschen, kein Herunterladen).
  * Vertrag: `/api/user-videos` (Auth per JWT; Video und Untertitel per Ausweis `?t=`, weil `<video>`/`<track>` keinen
  * Header schicken).
  */
@@ -28,7 +29,10 @@ export interface UserVideoListItem {
   height: number | null;
   sizeBytes: number | null;
   subtitleLangs: string[];
-  createdAt: string;
+  /** Wann gesichert; bei geteilten Videos null. */
+  createdAt: string | null;
+  /** Gehört einem anderen Konto und kommt aus einem geteilten Kurs/Repertoire. */
+  shared?: boolean;
   /** Abspielstand des Kontos (1.187.0); fehlt/null = nie angefangen bzw. als ungesehen markiert. */
   progress?: UserVideoProgress | null;
 }
@@ -70,8 +74,11 @@ export interface UserVideoDetail {
 }
 
 export interface UserVideoSummary {
+  /** Eigene Videos. */
   count: number;
   totalBytes: number;
+  /** Videos aus geteilten Kursen. */
+  sharedCount?: number;
 }
 
 /** So lange muss der Ausweis mindestens noch gelten (lange Lektion samt Spulen); er gilt 12 h. */
@@ -89,14 +96,16 @@ export class UserVideosService {
   /** Gespeicherte bzw. zurückgesetzte Abspielstände dieser Sitzung. */
   readonly progressChanged$ = this.progressSubject.asObservable();
 
-  /** Anzahl eigener Videos (null = unbekannt) — steuert den Menüeintrag „Meine Videos“. */
+  /** Anzahl sichtbarer Videos, eigene + geteilte (null = unbekannt) — steuert den Menüeintrag „Meine Videos“. */
   private readonly countSubject = new BehaviorSubject<number | null>(null);
   readonly count$ = this.countSubject.asObservable();
 
   constructor() {
-    // Ausweis und Zähler gehören zu genau einem Konto: bei An-/Abmelden oder Kontowechsel vergessen.
-    inject(AuthService).currentUser$?.pipe(map(u => u?.userId ?? null), distinctUntilChanged(), skip(1))
-      .subscribe(() => { this.forgetToken(); this.countSubject.next(null); });
+    // Der Zähler gehört zu genau einem Konto, der Ausweis zu genau einer Anmeldung: nach einem Passwortwechsel (neues
+    // Anmelde-Token) gilt der alte Ausweis beim Server nicht mehr.
+    const user$ = inject(AuthService).currentUser$;
+    user$?.pipe(map(u => u?.userId ?? null), distinctUntilChanged(), skip(1)).subscribe(() => this.countSubject.next(null));
+    user$?.pipe(map(u => u ? `${u.userId} ${u.token}` : null), distinctUntilChanged(), skip(1)).subscribe(() => this.forgetToken());
   }
 
   list(filter: { source?: string | null; courseId?: string | null } = {}): Observable<UserVideoListItem[]> {
@@ -107,7 +116,7 @@ export class UserVideosService {
   }
 
   summary(): Observable<UserVideoSummary> {
-    return this.http.get<UserVideoSummary>(`${this.base}/summary`).pipe(tap(s => this.countSubject.next(s.count)));
+    return this.http.get<UserVideoSummary>(`${this.base}/summary`).pipe(tap(s => this.countSubject.next(s.count + (s.sharedCount ?? 0))));
   }
 
   /** Zähler für das Menü einmal (je Anmeldung) laden; Fehler still — der Eintrag bleibt dann einfach weg. */

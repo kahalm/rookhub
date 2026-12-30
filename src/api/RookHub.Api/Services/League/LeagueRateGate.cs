@@ -10,8 +10,10 @@ namespace RookHub.Api.Services.League;
 /// <see cref="LeagueOnlineSync.ClientName"/> (und an <see cref="LichessStudySource.ClientName"/>) und deckt damit alle
 /// LeagueHub-Aufrufe an Lichess und chess.com ab — Lichess und chess.com getrennt.
 /// Dauer: <see cref="BasePause"/> (60 s + Reserve), bei aufeinanderfolgenden 429 verdoppelt bis <see cref="MaxPause"/>,
-/// mindestens ein <c>Retry-After</c> der Antwort (+ Reserve, höchstens <see cref="MaxRetryAfter"/>); eine Antwort ohne
-/// 429 setzt die Folge zurück. Eine Warnung je BEGINN einer Pause, das Ende als Information.
+/// mindestens ein <c>Retry-After</c> der Antwort (+ Reserve, höchstens <see cref="MaxRetryAfter"/>). Die Folge endet erst,
+/// wenn seit dem Ende der letzten Pause <see cref="CalmPeriod"/> ohne 429 vergangen ist und die Gegenseite antwortet — bis zum
+/// 23.12.2026 setzte schon die erste Antwort sie zurück, die Pause blieb dadurch immer bei 75 s (Prod: 4 140 Warnungen in
+/// zwei Wochen). Eine Warnung je BEGINN einer Pause, das Ende der Folge einmal als Information.
 /// </summary>
 public sealed class LeagueRateGate
 {
@@ -22,11 +24,17 @@ public sealed class LeagueRateGate
     public static readonly TimeSpan MaxPause = TimeSpan.FromMinutes(20);
     public static readonly TimeSpan RetryAfterReserve = TimeSpan.FromSeconds(5);
     public static readonly TimeSpan MaxRetryAfter = TimeSpan.FromHours(1);
+    /// <summary>So lange nach dem Ende der letzten Pause muss es ohne 429 gehen, bis die Folge als beendet gilt.</summary>
+    public static readonly TimeSpan CalmPeriod = TimeSpan.FromMinutes(10);
 
     private sealed class State
     {
         public DateTime Until;
         public int Strikes;
+        /// <summary>Seit dem Ende der letzten Pause kam mindestens eine Antwort ohne 429.</summary>
+        public bool Answered;
+
+        public bool Calm(DateTime now) => Answered && now - Until >= CalmPeriod;
     }
 
     private readonly ILogger<LeagueRateGate> _logger;
@@ -78,7 +86,13 @@ public sealed class LeagueRateGate
             if (!_sites.TryGetValue(site, out var s)) _sites[site] = s = new State();
             var now = _now();
             var running = s.Until > now;
-            if (!running) s.Strikes++;
+            if (!running)
+            {
+                // Die ruhige Zeit ist um, nur fragte seither niemand mehr → neue Folge.
+                if (s.Calm(now)) s.Strikes = 0;
+                s.Strikes++;
+                s.Answered = false;
+            }
             var grown = TimeSpan.FromTicks(Math.Min(MaxPause.Ticks, BasePause.Ticks * (1L << Math.Min(s.Strikes - 1, 16))));
             if (retryAfter is { } ra && ra > TimeSpan.Zero)
             {
@@ -96,15 +110,19 @@ public sealed class LeagueRateGate
         return pause;
     }
 
-    /// <summary>Eine Antwort ohne 429 → die Folge ist vorbei.</summary>
+    /// <summary>Eine Antwort ohne 429 → die Folge ist vorbei, sobald die Pause mindestens <see cref="CalmPeriod"/> zurückliegt.</summary>
     public void Succeeded(string site)
     {
         lock (_lock)
         {
             if (!_sites.TryGetValue(site, out var s) || s.Strikes == 0) return;
+            var now = _now();
+            if (now < s.Until) return;      // eine Anfrage, die vor der Pause losging
+            s.Answered = true;
+            if (!s.Calm(now)) return;
             s.Strikes = 0;
         }
-        _logger.LogInformation("LeagueHub: {Site} antwortet wieder — Pause beendet", site);
+        _logger.LogInformation("LeagueHub: {Site} antwortet wieder — Drossel-Folge beendet", site);
     }
 
     /// <summary>Die Gegenseite einer Adresse — <c>null</c> = nicht vom Tor erfasst.</summary>
@@ -130,7 +148,7 @@ public sealed class LeagueRateGate
 
 /// <summary>
 /// Das Tor am HttpClient: pausierte Gegenseite → <see cref="LeagueOnlineSync.RateLimitedException"/> ohne Netzaufruf;
-/// 429 → Pause beginnen und dieselbe Ausnahme werfen; jede andere Antwort beendet eine Drossel-Folge.
+/// 429 → Pause beginnen und dieselbe Ausnahme werfen; jede andere Antwort meldet <see cref="LeagueRateGate.Succeeded"/>.
 /// </summary>
 public sealed class LeagueRateGateHandler(LeagueRateGate gate, string? lichessHost = null) : DelegatingHandler
 {

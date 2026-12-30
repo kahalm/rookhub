@@ -17,6 +17,7 @@ import { FlashcardBoardComponent } from './flashcard-board.component';
 import { BoardFullscreenButtonComponent } from '../../../shared/fullscreen/board-fullscreen-button.component';
 import { CourseLanguageService } from '../course-language.service';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { ShortcutId } from '../../../shared/shortcuts/shortcuts';
 import { pgnHeaderText } from '../../../shared/pgn-viewer/pgn-header.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 
@@ -66,6 +67,8 @@ export class FlashcardsComponent implements OnInit {
   order: number[] = [];
   pos = 0;
   flipped = false;
+  /** Brett der Lernkarte gedreht (nur die Ansicht, nicht die Karte); jede Karte beginnt in ihrer eigenen Ausrichtung. */
+  boardTurned = false;
   /** true = Flip-Transition kurz aus (Blätterwechsel soll nicht rückwärts drehen). */
   flipSnap = false;
   shuffled = false;
@@ -210,6 +213,22 @@ export class FlashcardsComponent implements OnInit {
     this.flipped = !this.flipped;
   }
 
+  /** Mausklick in die Knopfzeile nimmt keinen Fokus — sonst drehte die nächste Leertaste wieder das Brett statt der Karte.
+   *  Wer den Knopf per Tab ansteuert, bedient ihn weiter mit Leertaste/Enter (siehe onKey). */
+  keepFocus(event: Event): void {
+    event.preventDefault();
+  }
+
+  turnBoard(): void {
+    this.boardTurned = !this.boardTurned;
+  }
+
+  /** Seite, die auf der Lernkarte unten steht. Die Druckblätter nehmen immer `card.orientation`. */
+  boardOrientation(card: Flashcard): 'white' | 'black' {
+    if (!this.boardTurned) return card.orientation;
+    return card.orientation === 'white' ? 'black' : 'white';
+  }
+
   next(): void {
     if (!this.cards.length) return;
     this.pos = (this.pos + 1) % this.cards.length;
@@ -226,6 +245,7 @@ export class FlashcardsComponent implements OnInit {
   private snapUnflip(): void {
     this.flipSnap = true;
     this.flipped = false;
+    this.boardTurned = false;
     setTimeout(() => { this.flipSnap = false; }, 60);
   }
 
@@ -243,6 +263,8 @@ export class FlashcardsComponent implements OnInit {
     this.snapUnflip();
   }
 
+  shortcuts(): ShortcutId[] { return this.view !== 'digital' || this.loading || !this.cards.length ? [] : ['previous', 'next', 'advance']; }
+
   /** ←/→ blättern, Leertaste/Enter dreht die Karte um (nur in der digitalen Ansicht). */
   @HostListener('document:keydown', ['$event'])
   onKey(event: KeyboardEvent): void {
@@ -250,6 +272,8 @@ export class FlashcardsComponent implements OnInit {
     if (!isBoardHotkey(event)) return;
     if (event.key === 'ArrowRight') { this.next(); event.preventDefault(); }
     else if (event.key === 'ArrowLeft') { this.prev(); event.preventDefault(); }
+    // Fokus auf „Brett drehen“: Leertaste/Enter gehören dem Knopf, nicht der Karte.
+    else if ((event.target as Partial<Element> | null)?.closest?.('app-board-tools')) return;
     else if (event.key === ' ' || event.key === 'Enter') { this.flip(); event.preventDefault(); }
   }
 }

@@ -47,6 +47,16 @@ describe('BookContextCardComponent (Zerlegung Z18)', () => {
     expect(restarted).toBe(1);
   });
 
+  it('Zufalls-Runde durch: Einzahl bei genau einer offenen Aufgabe', () => {
+    const done = (courseRemaining: number) => {
+      TestBed.resetTestingModule();
+      return make({ hasPuzzle: true, state: 'FAILED', inCourse: true, courseCompleted: true, courseRemaining })
+        .el.querySelector('.ctx-done')!.textContent;
+    };
+    expect(done(1)).toMatch(/book\.course\.roundFinishedOne\s*$/);
+    expect(done(2)).toMatch(/book\.course\.roundFinished\s*$/);
+  });
+
   it('Rückpfeil und ⓘ melden sich als Ausgaben; Tagespuzzle-Chip und Partie-Link aus den Eingaben', () => {
     const { el, c } = make({
       hasPuzzle: true, state: 'AWAITING_USER_MOVE', inCourse: true, courseTotal: 5,
@@ -82,6 +92,11 @@ describe('BookContextCardComponent (Zerlegung Z18)', () => {
     c.back.subscribe(() => back++);
     (el.querySelector('.ctx-back') as HTMLButtonElement).click();
     expect(back).toBe(1);
+  });
+
+  it('Woodpecker mit vertauschten Farben: Hinweis in der Zyklus-Zeile (Issue 36)', () => {
+    const { el } = make({ hasPuzzle: true, state: 'AWAITING_USER_MOVE', inWoodpecker: true, woodpeckerPlan: wpPlan(), woodpeckerSwapped: true });
+    expect(el.querySelector('.wp-meta > .wp-swapped')?.textContent).toContain('woodpecker.swap.badge');
   });
 
   it('d12-rk-frist-ueberschritten-noch-0-tage: Frist vorbei → „Frist überschritten“ in Warnfarbe statt „noch 0 Tage“', () => {

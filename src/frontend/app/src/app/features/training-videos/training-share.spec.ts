@@ -2,8 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
-import { of, throwError } from 'rxjs';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { TrainingDrillComponent } from './training-drill.component';
@@ -103,6 +103,20 @@ describe('Trainerstunden teilen', () => {
       return fixture;
     }
 
+    it('d14: Züge im Text in der Sprache der Oberfläche; Trennpunkt des Titels gehört nicht zum Teil-Namen', async () => {
+      const l = lesson({ summary: 'Nach 14.Qe3? Nc6', otherParts: [] });
+      l.segments[0].comment = 'Besser Rxe5';
+      const fixture = await render({ getShared: () => of(l) }, { token: 'tok' }, { mode: 'share' });
+      TestBed.inject(TranslateService).use('de');
+      await fixture.whenStable();
+      fixture.detectChanges();
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.textContent).toContain('Nach 14.De3? Sc6');
+      expect(el.querySelector('.seg-comment')!.textContent).toContain('Besser Txe5');
+      expect(el.querySelector('.header h1')!.classList).toContain('rh-dots');
+      expect(el.querySelector('.part-label')!.textContent).not.toContain('·');
+    });
+
     it('Gast: Stunde über das Token, Video über den Teilen-Weg, kein Zurück/anderer Teil/eigene Partie/Teilen; Nachspielen bleibt am Link', async () => {
       const getShared = jasmine.createSpy('getShared').and.returnValue(of(lesson({ otherParts: [], games: [{ ...lesson().games[0], rookhubGameId: null }] })));
       const accessToken = jasmine.createSpy('accessToken');
@@ -120,6 +134,37 @@ describe('Trainerstunden teilen', () => {
       expect(el.querySelector('.guest-note')).not.toBeNull();
       expect(el.querySelector('.tv-drill')!.getAttribute('href')).toBe('/tl/tok/drill');
       expect(el.textContent).toContain('Läuferzug');
+    });
+
+    it('geteilte Stunde: „Erneut versuchen“ lädt das Video neu, obwohl die Adresse gleich bleibt', async () => {
+      const fixture = await render({ getShared: () => of(lesson({ ownerName: 'Besitzer' })) }, { token: 'tok' }, { mode: 'share' });
+      const el: HTMLElement = fixture.nativeElement;
+      const load = spyOn(HTMLMediaElement.prototype, 'load');
+      const first = el.querySelector('video')!;
+      first.dispatchEvent(new Event('error'));
+      await fixture.whenStable();
+      el.querySelector<HTMLButtonElement>('.video-error button')!.click();
+      await fixture.whenStable();
+      const now = el.querySelector('video')!;
+      expect(el.querySelector('.video-error')).toBeNull();
+      expect(now !== first || load.calls.any()).withContext('neues Element oder load()').toBeTrue();
+    });
+
+    it('schnell zwischen zwei Teilen gewechselt: es gilt die Stunde der Adresse, auch bei späten Antworten', async () => {
+      const params = new BehaviorSubject(convertToParamMap({ id: '7' }));
+      const route = { snapshot: { paramMap: params.value, queryParamMap: convertToParamMap({}), data: {} }, paramMap: params };
+      const answers: Record<number, Subject<TrainingLesson>> = {};
+      setup({ get: (id: number) => (answers[id] = new Subject<TrainingLesson>()), accessToken: () => of('t'), videoUrl: () => 'about:blank', shares: () => of([]) }, route);
+      const fixture = TestBed.createComponent(TrainingLessonComponent);
+      fixture.autoDetectChanges();
+      const go = (id: string) => { route.snapshot.paramMap = convertToParamMap({ id }); params.next(route.snapshot.paramMap); };
+      answers[7].next(lesson());
+      go('8');
+      const of8 = answers[8];
+      go('7');
+      answers[7].next(lesson());
+      of8.next(lesson({ id: 8 }));
+      expect(fixture.componentInstance.lesson()!.id).toBe(7);
     });
 
     it('abgelaufener oder widerrufener Link (410) und unbekannter (404) → „Link abgelaufen“, kein Weg zur Liste', async () => {

@@ -405,7 +405,7 @@ public static partial class CourseEpubBuilder
         return map;
     }
 
-    [GeneratedRegex(@"\[%[^\]]*\]")]
+    [GeneratedRegex(@"\[%[^\]]*\]", RegexOptions.NonBacktracking)]
     private static partial Regex AnnotationRegex();
     [GeneratedRegex(@"\s+")]
     private static partial Regex SpaceRegex();

@@ -225,6 +225,43 @@ public class EbookFingerprintTests(Xunit.Abstractions.ITestOutputHelper output)
         finally { File.Delete(path); }
     }
 
+    /// <summary>Zeichenweise zerlegt kommen dieselben Wörter heraus wie aus dem im Ganzen zerlegten Text.</summary>
+    [Fact]
+    public void Words_SameAsNormalizingTheWholeText()
+    {
+        static List<string> Whole(string text)
+        {
+            var kept = text.Normalize(System.Text.NormalizationForm.FormD)
+                .Where(c => char.GetUnicodeCategory(c) != System.Globalization.UnicodeCategory.NonSpacingMark)
+                .Select(c => char.IsLetterOrDigit(c) ? char.ToLowerInvariant(c) : ' ');
+            return string.Concat(kept).Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => !w.All(char.IsDigit)).ToList();
+        }
+        string[] pool = ["a", "É", "ß", "ş", "ế", "\u0301", "\u0323", "\u0344", "\u302E", "한", "が", "\u3099", "Ω", "й", "ﬁ", "1", " ", ".",
+            "\U0001D15E", "\U0002F800", "\U0001F600", "\U00011131"];
+        var random = new Random(20261224);
+        for (var i = 0; i < 20_000; i++)
+        {
+            var text = string.Concat(Enumerable.Range(0, random.Next(1, 20)).Select(_ => pool[random.Next(pool.Length)]));
+            Assert.Equal(Whole(text), EbookFingerprint.Words(text));
+        }
+        Assert.Equal(["a", "b", "c"], EbookFingerprint.Words("a\uD800b\uFFFEc\uDC00"));   // kein gültiger Text: trennt nur
+    }
+
+    /// <summary>Ein einziger Absatz über der Textgrenze: gelesen wird nur bis dorthin, das Fenster ist dasselbe.</summary>
+    [Fact]
+    public void Compute_OneVeryLongParagraph_SameMinHash()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "rh-fp-" + Guid.NewGuid().ToString("N") + ".epub");
+        var text = string.Join(' ', SyntheticWords(5, 500_000));
+        Assert.True(text.Length > 2_500_000);
+        try
+        {
+            File.WriteAllBytes(path, Epub(text));
+            Assert.Equal(EbookFingerprint.FromText(null, text).MinHash, EbookFingerprint.Compute(path, "epub").MinHash);
+        }
+        finally { File.Delete(path); }
+    }
+
     // ── Titel / Autor ───────────────────────────────────────────────────────────────────────────
 
     [Theory]

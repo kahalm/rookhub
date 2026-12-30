@@ -43,7 +43,8 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
         return study is null ? null : await ToDtoAsync(study, ct);
     }
 
-    /// <summary>Anlegen oder ersetzen. <see cref="ArgumentException"/> bei ungültiger Kennung, Stellung oder ungültigem Baum;
+    /// <summary>Anlegen oder ersetzen. <see cref="ArgumentException"/> bei ungültiger Kennung, Stellung oder ungültigem Baum und
+    /// bei einer anderen Ausgangsstellung als der des gespeicherten Baums;
     /// <c>null</c> nur mit <see cref="SaveLineStudyRequest.CreateOnly"/>, wenn der Baum schon existiert (nichts geändert, F2-002).</summary>
     public async Task<LineStudyDto?> SaveAsync(int userId, SaveLineStudyRequest req, CancellationToken ct = default)
     {
@@ -55,6 +56,9 @@ public partial class LineStudyService(AppDbContext db, AnalysisJobService jobs)
         var study = await db.LineStudies.Include(s => s.Positions)
             .FirstOrDefaultAsync(s => s.UserId == userId && s.GameKey == req.GameKey, ct);
         if (study is not null && req.CreateOnly) return null;
+        // Die Kennung ist aus Ausgangsstellung und Zügen der Partie gebildet: ein Baum mit anderer Ausgangsstellung gehört
+        // nicht hierher und ersetzt den gespeicherten nicht.
+        if (study is not null && study.StartFen != startFen) throw new ArgumentException("The start position does not belong to this game");
         var now = DateTime.UtcNow;
         if (study is null)
         {

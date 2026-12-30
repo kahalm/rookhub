@@ -71,7 +71,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
                 <div class="muted">{{ item.white || '?' }} – {{ item.black || '?' }}</div>
               }
               <div class="chips">
-                <span class="chip">{{ 'reconstruct.partsCount' | translate:{ count: item.partCount } }}</span>
+                <span class="chip">{{ (item.partCount === 1 ? 'reconstruct.partsCountOne' : 'reconstruct.partsCount') | translate:{ count: item.partCount } }}</span>
                 <span class="chip ok">{{ 'reconstruct.knownPlies' | translate:{ count: item.knownPlies } }}</span>
                 @if (item.gaps > 0) {
                   <span class="chip warn">{{ (item.gaps === 1 ? 'reconstruct.gapsOne' : 'reconstruct.gaps') | translate:{ count: item.gaps } }}</span>

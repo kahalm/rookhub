@@ -156,14 +156,13 @@
     } @else {
       <!-- Kein Turnier: sagen warum, und einen Weg weiter anbieten — vorher blieb die Seite leer. -->
       <div class="detail-container">
-        <mat-card class="load-failed" role="alert">
-          <p>{{ (loadFailure === 'notFound' ? 'tournaments.detail.notFound' : 'tournaments.detail.loadTournamentFailed') | translate }}</p>
+        <mat-card class="load-failed">
+          @if (loadFailure === 'notFound') {
+            <p role="alert">{{ 'tournaments.detail.notFound' | translate }}</p>
+          } @else {
+            <app-load-error messageKey="tournaments.detail.loadTournamentFailed" [error]="loadError" (retry)="loadTournament()" />
+          }
           <div class="load-failed-actions">
-            @if (loadFailure !== 'notFound') {
-              <button mat-stroked-button (click)="loadTournament()">
-                <mat-icon>refresh</mat-icon> {{ 'common.retry' | translate }}
-              </button>
-            }
             <a mat-stroked-button routerLink="/tournaments/calendar">
               <mat-icon>event</mat-icon> {{ 'nav.tournamentCalendar' | translate }}
             </a>

@@ -215,6 +215,7 @@ public sealed class LeagueSeasonReport(AppDbContext db, LeagueSeasonReportTexts 
             var home = m.Home == team;
             var mb = ownBoards.Where(b => b.Round == m.Round && b.MatchNo == (m.MatchNo ?? b.MatchNo)).OrderBy(b => b.Board).ToList();
             var list = new List<Board>();
+            var oppBoards = 0.0;                                                 // nur gültig, wenn jedes Brett ein Ergebnis hat
             foreach (var b in mb)
             {
                 var homeWhite = b.HomeColor != "s";
@@ -225,6 +226,8 @@ public sealed class LeagueSeasonReport(AppDbContext db, LeagueSeasonReportTexts 
                 var source = "none";
                 if (!string.IsNullOrWhiteSpace(b.Result) && (home ? b.HomeScore : b.AwayScore) is { } s) { score = s; source = "official"; }
                 else if (g is not null && ScoreOf(g.Result, ownWhite) is { } gs) { score = gs; source = "game"; }
+                // Beidseitig kampflos („- -“) gibt keiner Seite etwas: die Gegenseite zählt mit ihrem eigenen Ergebnis.
+                if (score is { } mine) oppBoards += source == "official" && (home ? b.AwayScore : b.HomeScore) is { } os ? os : 1 - mine;
                 var a = g is null ? null : analyses.GetValueOrDefault(g.Id);
                 list.Add(new Board(b.Board, home ? b.HomePlayer : b.AwayPlayer, home ? b.HomeFide : b.AwayFide, home ? b.HomeElo : b.AwayElo,
                     home ? b.AwayPlayer : b.HomePlayer, home ? b.AwayFide : b.HomeFide, home ? b.AwayElo : b.HomeElo, ownWhite, score, source,
@@ -237,7 +240,7 @@ public sealed class LeagueSeasonReport(AppDbContext db, LeagueSeasonReportTexts 
             if (own is null && list.Count > 0 && list.All(x => x.OwnScore is not null))
             {
                 own = list.Sum(x => x.OwnScore!.Value);
-                opp = list.Count - own;
+                opp = oppBoards;
                 provisional = list.Any(x => x.ResultSource == "game");
             }
             matchList.Add(new Match(m.Round, roundDates.TryGetValue(m.Round, out var d) ? d.ToString("yyyy-MM-dd") : null,

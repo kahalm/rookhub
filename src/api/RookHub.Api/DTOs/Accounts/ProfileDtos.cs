@@ -29,6 +29,9 @@ public class ProfileDto
     /// <summary>Sprache der Partie-Zusammenfassungen (1.150.0); <c>null</c> = wie die Oberflächensprache.</summary>
     public string? SummaryLanguage { get; set; }
 
+    /// <summary>Zugschreibweise: <c>figurine</c>, <c>english</c>; <c>null</c> = wie die Oberflächensprache.</summary>
+    public string? MoveNotation { get; set; }
+
     /// <summary>Spielweise je Puzzle-Bereich (Grundwahl <c>*</c>, Kurs-Grundwahl <c>course:*</c>, <c>course:12</c> …).</summary>
     public Dictionary<string, SolveModeEntryDto>? SolveModes { get; set; }
 
@@ -124,6 +127,11 @@ public class UpdateProfileDto
     /// Oberflächensprache“, sonst eine der 25 Oberflächensprachen (andere → 400).</summary>
     [MaxLength(16)]
     public string? SummaryLanguage { get; set; }
+
+    /// <summary>Zugschreibweise: <c>null</c> = unverändert, <c>""</c> oder <c>language</c> = wie die Oberflächensprache,
+    /// <c>figurine</c>, <c>english</c> (andere → 400).</summary>
+    [MaxLength(16)]
+    public string? MoveNotation { get; set; }
 
     /// <summary>Geänderte Spielweisen (null = unverändert). Wird je Bereich mit dem Gespeicherten ZUSAMMENGEFÜHRT,
     /// der jüngere Eintrag gewinnt — ein Gerät überschreibt so nie die neuere Wahl eines anderen.</summary>

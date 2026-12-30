@@ -1,4 +1,5 @@
-import { Observable, of, throwError } from 'rxjs';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { Observable, Subject, of, throwError } from 'rxjs';
 import { fakeAsync, tick } from '@angular/core/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -9,6 +10,10 @@ import { RepertoireService } from '../../core/repertoire.service';
 import { AuthService } from '../../core/auth.service';
 import { findSection } from './repertoire-line-link';
 import { PositionLookupResult, PositionTreeResult, SimilarPositionsResult } from '../../core/repertoire.service';
+
+@Component({ selector: 'app-h-reps', standalone: true, imports: [PositionRepertoiresComponent], changeDetection: ChangeDetectionStrategy.OnPush,
+  template: '<app-position-repertoires fen="rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2" />' })
+class OnPushHost {}
 
 describe('PositionRepertoiresComponent', () => {
   // Die gewählte Sicht wird in localStorage gemerkt — Tests starten bewusst auf „Liste".
@@ -592,6 +597,38 @@ describe('PositionRepertoiresComponent', () => {
     expect(repSvc.lookupPosition).toHaveBeenCalledTimes(2);   // vollständig → keine weitere Nachfrage
   }));
 
+  it('asking again keeps what the user opened and loaded; a failed answer keeps the hits and is asked again', fakeAsync(() => {
+    const { c, repSvc } = make();
+    const line = (gameIndex: number) => ({ chapter: 'Ch', lineName: 'L' + gameIndex, gameIndex, ply: 2 });
+    const rep = (id: number) => ({ repertoireId: id, repertoireName: 'R' + id, kind: 'Opening', shared: false, lineCount: 3, lines: [line(0)] });
+    const ids = Array.from({ length: AUTO_OPEN_MAX + 1 }, (_, i) => i + 1);
+    const answer = (list: number[], pendingRepertoires: number) => ({ repertoires: list.map(rep), totalLines: 9, readableRepertoires: 9, pendingRepertoires });
+    repSvc.lookupPosition.and.returnValue(of(answer(ids, 2)));
+    c.toggle();
+    c.toggleRep(1);
+    c.toggleRep(2);
+    repSvc.lookupPosition.and.returnValue(of({ repertoires: [{ ...rep(1), lines: [line(1), line(2)] }] }));
+    c.loadMore(c.repertoires[0]);
+    expect(c.repertoires[0].lines.length).toBe(3);
+
+    const answer$ = new Subject<PositionLookupResult>();
+    repSvc.lookupPosition.and.returnValue(answer$);
+    tick(PENDING_POLL_MS);
+    expect(c.pendingRepertoires).toBe(2);   // bis zur Antwort bleibt der Hinweis stehen
+    answer$.error({ status: 502 });
+    expect(c.error).toBeFalse();
+    expect(c.repertoires.length).toBe(ids.length);
+
+    repSvc.lookupPosition.and.returnValue(of(answer(ids.filter(i => i !== 2), 0)));
+    tick(PENDING_POLL_MS);
+    expect(c.pendingRepertoires).toBe(0);
+    expect(c.isRepOpen(1)).toBeTrue();
+    expect(c.isRepOpen(2)).toBeFalse();
+    expect(c.isRepOpen(3)).toBeFalse();
+    expect(c.repertoires[0].lines.map(l => l.gameIndex)).toEqual([0, 1, 2]);
+    expect(c.chaptersOf(c.repertoires[0])[0].lines.length).toBe(3);
+  }));
+
   it('closing the page stops asking again for pending repertoires', fakeAsync(() => {
     const { c, repSvc } = make();
     repSvc.lookupPosition.and.returnValue(of({ ...result, pendingRepertoires: 1 }));
@@ -624,6 +661,128 @@ describe('PositionRepertoiresComponent', () => {
 
     c.setMode('list');
     expect(c.truncated).toBeFalse();                // die Listen-Sicht kennt kein Zeitbudget
+  });
+
+  it('mit scope (Gesamtbaum): nur die Liste, Farbe und Auswahl gehen mit, ein Wechsel lädt neu', () => {
+    localStorage.setItem('rookhub_position_reps_mode', 'tree');
+    const lookupPosition = jasmine.createSpy('lookupPosition').and.returnValue(of({
+      repertoires: [{
+        repertoireId: 7, repertoireName: 'Rep 7', kind: 'Opening', shared: false, lineCount: 40,
+        lines: [0, 1, 2].map(gameIndex => ({ chapter: 'A', lineName: `L${gameIndex}`, gameIndex, ply: 3 })),
+      }], totalLines: 40, readableRepertoires: 1,
+    }));
+    const lookupPositionTree = jasmine.createSpy('lookupPositionTree');
+    TestBed.configureTestingModule({
+      imports: [PositionRepertoiresComponent],
+      providers: [provideNoopAnimations(), provideTranslateService(), provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: RepertoireService, useValue: { lookupPosition, lookupPositionTree } }],
+    });
+    const f = TestBed.createComponent(PositionRepertoiresComponent);
+    const fen = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+    const scope = { color: 'w' as const, include: [], exclude: [4] };
+    f.componentRef.setInput('fen', fen);
+    f.componentRef.setInput('scope', scope);
+    f.detectChanges();
+    f.nativeElement.querySelector('.pr-toggle').click();
+    f.detectChanges();
+    expect(lookupPosition).toHaveBeenCalledOnceWith(fen, scope);
+    expect(lookupPositionTree).not.toHaveBeenCalled();
+    expect(f.nativeElement.querySelector('.pr-modes')).toBeNull();
+
+    f.nativeElement.querySelector('.pr-more').click();
+    expect(lookupPosition.calls.mostRecent().args[1]).toEqual({ repertoireId: 7, skip: 3, take: MORE_LINES_PAGE, ...scope });
+
+    f.componentRef.setInput('scope', { ...scope, color: 'b' });
+    f.detectChanges();
+    expect(lookupPosition.calls.mostRecent().args).toEqual([fen, { ...scope, color: 'b' }]);
+    expect(localStorage.getItem('rookhub_position_reps_mode')).withContext('gemerkte Sicht unberührt').toBe('tree');
+
+    // Zugeklappt gewechselt: beim Aufklappen nicht die alten Linien zeigen.
+    f.nativeElement.querySelector('.pr-toggle').click();
+    f.componentRef.setInput('scope', scope);
+    f.detectChanges();
+    const before = lookupPosition.calls.count();
+    f.nativeElement.querySelector('.pr-toggle').click();
+    expect(lookupPosition.calls.count()).toBe(before + 1);
+
+    // „Weitere Linien“ der alten Farbe kommt erst nach der neuen Liste an.
+    const late = new Subject<unknown>();
+    lookupPosition.and.returnValue(late);
+    f.componentInstance.loadMore(f.componentInstance.repertoires[0]);
+    lookupPosition.and.returnValue(of({ repertoires: [{ repertoireId: 7, repertoireName: 'Rep 7', kind: 'Opening', shared: false, lineCount: 9,
+      lines: [{ chapter: 'S', lineName: 'neu', gameIndex: 50, ply: 3 }] }], totalLines: 9 }));
+    f.componentRef.setInput('scope', { ...scope, color: 'b' });
+    f.detectChanges();
+    late.next({ repertoires: [{ repertoireId: 7, lines: [{ chapter: 'A', lineName: 'alt', gameIndex: 4, ply: 3 }], lineCount: 40 }] });
+    const rep = f.componentInstance.repertoires[0];
+    expect(f.componentInstance.chaptersOf(rep).flatMap(c => c.lines.map(l => l.lineName))).toEqual(['neu']);
+  });
+
+  /** Eingebettet mit Auswahl, wie im Reiter „Linien“ des Gesamtbaums am Handy. */
+  function embedded(lookupPosition: jasmine.Spy) {
+    TestBed.configureTestingModule({
+      imports: [PositionRepertoiresComponent],
+      providers: [provideNoopAnimations(), provideTranslateService(), provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: RepertoireService, useValue: { lookupPosition } }],
+    });
+    const f = TestBed.createComponent(PositionRepertoiresComponent);
+    f.componentRef.setInput('fen', 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2');
+    f.componentRef.setInput('embedded', true);
+    f.componentRef.setInput('scope', { color: 'w', include: [], exclude: [] });
+    f.detectChanges();
+    return { f, el: f.nativeElement as HTMLElement };
+  }
+
+  it('ein Ladefehler nennt den Grund und lädt mit „Erneut versuchen“ neu', () => {
+    const lookupPosition = jasmine.createSpy('lookupPosition');
+    lookupPosition.and.returnValue(throwError(() => ({ status: 500 })));
+    const { f, el } = embedded(lookupPosition);
+    for (const [status, text] of [[500, 'positionInReps.error'], [429, 'positionInReps.rateLimited'], [504, 'positionInReps.timeout']] as const) {
+      lookupPosition.and.returnValue(throwError(() => ({ status })));
+      const calls = lookupPosition.calls.count();
+      el.querySelector<HTMLButtonElement>('app-load-error .retry')!.click();
+      f.detectChanges();
+      expect(lookupPosition.calls.count()).toBe(calls + 1);
+      expect(el.querySelector('app-load-error .msg')!.textContent).toContain(text);
+    }
+    lookupPosition.and.returnValue(of(result));
+    el.querySelector<HTMLButtonElement>('app-load-error .retry')!.click();
+    f.detectChanges();
+    expect(el.querySelector('app-load-error')).toBeNull();
+    expect(el.querySelectorAll('.pr-line').length).toBe(3);
+  });
+
+  it('solange Repertoires im Index-Aufbau fehlen, steht dort kein „kommt nicht vor“', fakeAsync(() => {
+    const lookupPosition = jasmine.createSpy('lookupPosition').and.returnValue(of({ repertoires: [], totalLines: 0, pendingRepertoires: 1 }));
+    const { f, el } = embedded(lookupPosition);
+    expect(el.querySelector('.pr-pending')).not.toBeNull();
+    expect(el.textContent).not.toContain('repertoire.mergedTree.unknown');
+    lookupPosition.and.returnValue(of({ repertoires: [], totalLines: 0 }));
+    tick(PENDING_POLL_MS);
+    f.detectChanges();
+    expect(el.querySelector('.pr-pending')).toBeNull();
+    expect(el.textContent).toContain('repertoire.mergedTree.unknown');
+  }));
+
+  it('zeichnet die Antwort auch unter einer OnPush-Seite (Gesamtbaum)', async () => {
+    const answer = new Subject<unknown>();
+    TestBed.configureTestingModule({
+      imports: [OnPushHost],
+      providers: [provideNoopAnimations(), provideTranslateService(), provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: RepertoireService, useValue: { lookupPosition: () => answer } }],
+    });
+    const f = TestBed.createComponent(OnPushHost);
+    f.autoDetectChanges();
+    await f.whenStable();
+    f.nativeElement.querySelector('.pr-toggle').click();
+    await new Promise(r => setTimeout(r, 50));   // nicht whenStable: das Zeitlimit der offenen Anfrage hält die Zone wach
+    expect(!!f.nativeElement.querySelector('mat-spinner')).toBeTrue();
+    answer.next({ repertoires: [], totalLines: 0 });
+    await new Promise(r => setTimeout(r, 50));
+    expect(!!f.nativeElement.querySelector('mat-spinner')).toBeFalse();
   });
 });
 

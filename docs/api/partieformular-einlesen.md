@@ -161,8 +161,19 @@ ein Ausfall auf unserer Seite 24 h), eine bezahlte schon. **Partie löschen ist 
 bleibt als Zeile stehen, nur Foto, Dateiname, Modell-Antwort und Stand gehen mit der Partie
 (`DetachWithoutLoading`; vorher ging die Zeile samt Verbrauch — löschen + neu hochladen umging Tageszahl UND Budget).
 Solche Zeilen stehen nicht in `GET /api/scoresheets`. Das UPDATE läuft im selben SaveChanges VOR dem DELETE der Partie
-(sonst nähme der Cascade-Fremdschlüssel die Zeile mit) — `ScoresheetScanSqlTests` prüft das gegen MariaDB. Die
-Upload-Seite zeigt den Verbrauch in Prozent (`budgetUsedPercent`, das knappere Budget) und bei erreichter Tageszahl,
+(sonst nähme der Cascade-Fremdschlüssel die Zeile mit) — `ScoresheetScanSqlTests` prüft das gegen MariaDB.
+
+**Fehlversuche** (`ScoresheetScanService.FailedPerDayLimit` = 5): neben der Tageszahl zählt je Konto (Einlesungen ohne Konto: je
+Adresse) eine eigene Grenze für GESCHEITERTE Einlesungen in 24 h (rollend, „Meine Partien“ und Liga zusammen). Es zählen die Gründe
+`unreadable`, `noMoves` und, bei der Lesung von außen, `failed`; nicht gezählt wird, was der Dienst selbst verursacht hat: Budget,
+Zeitgrenze, `failed` bei unserem Aufruf des Modells, `processing` (die Verarbeitung brach ab, auch bei vorliegender Lesung) und
+`readerFailed` (der Leser von außen ist ausgefallen: Lauf abgebrochen, Zeitgrenze, Kontingent des Modells). Die letzten beiden
+Gründe stehen nur an der Zeile und im Protokoll; API, Glocke und Oberfläche nennen sie `failed`
+(`ScoresheetScanService.PublicError`). Eine Einlesung zu löschen oder zu verwerfen ändert die Zählung nicht. Erreicht: Absage `failedLimit`,
+`GET status` meldet `blocked: "failedLimit"` und in `nextAllowedAt`, ab wann es wieder geht. Die normale Tageszahl bleibt davon
+unberührt, Admins sind ausgenommen. Zählung: `ScoresheetQuota.FailedLimitUntilAsync`/`AnonFailedLimitUntilAsync`.
+
+Die Upload-Seite zeigt den Verbrauch in Prozent (`budgetUsedPercent`, das knappere Budget) und bei erreichter Tageszahl,
 ab wann die nächste geht (`nextAllowedAt`).
 
 **Engine-Prüfung der Lesung** (0.646.0, `Services/Scoresheet/ScoresheetPlausibility.cs`, gemeldet 2026-10-03 an Gruber–Schöler,
@@ -360,9 +371,9 @@ Stand je Halbzug (bestätigt, Lesarten) geht als `scoresheetPlies` mit und liegt
 
 | Methode | Endpoint | Zweck |
 |---------|----------|-------|
-| GET | `/api/scoresheets/status` | `{ available, dailyLimit, usedToday, nextAllowedAt, budgetUsedPercent, blocked, unlimited, languages[{ code, name, pieces }] }` — `nextAllowedAt` (UTC) nur bei erreichter Tageszahl |
+| GET | `/api/scoresheets/status` | `{ available, dailyLimit, usedToday, nextAllowedAt, budgetUsedPercent, blocked, unlimited, languages[{ code, name, pieces }] }` — `nextAllowedAt` (UTC) nur bei erreichter Tageszahl oder zu vielen Fehlversuchen (`blocked: "failedLimit"`) |
 | GET | `/api/scoresheets?take=` | Die letzten Einlesungen (ohne Foto) |
-| POST | `/api/scoresheets` | Multipart `file` (bis zu 3 Teile = Seiten in Reihenfolge, 0.600.0) + `language` (Code oder `auto`) + `side` (white/black/auto) → 202 mit der Einlesung (`pageCount`); 400 `reason` ∈ `noFile`/`unsupportedImage`/`tooLarge`/`tooManyPages`/`dailyLimit`/`tooManyOpen`/`invalidLanguage`/`userDailyBudget`/`userMonthlyBudget`/`globalBudget`, 503 `notConfigured` |
+| POST | `/api/scoresheets` | Multipart `file` (bis zu 3 Teile = Seiten in Reihenfolge, 0.600.0) + `language` (Code oder `auto`) + `side` (white/black/auto) → 202 mit der Einlesung (`pageCount`); 400 `reason` ∈ `noFile`/`unsupportedImage`/`tooLarge`/`tooManyPages`/`dailyLimit`/`failedLimit`/`tooManyOpen`/`invalidLanguage`/`userDailyBudget`/`userMonthlyBudget`/`globalBudget`, 503 `notConfigured` |
 | GET | `/api/scoresheets/{id}` | Stand: `pending`/`running`/`done`/`failed` (+ `error`), `savedGameId`, Zähler |
 | DELETE | `/api/scoresheets/{id}` | Eigene Einlesung löschen (A6-016): Foto(s), Antwort des Modells und Stand gehen, die Zeile bleibt fürs Kontingent (Vermerk `∅`, nicht mehr in der Liste); eine entstandene Partie bleibt ohne Foto. 204; 404 fremd/unbekannt/Liga-Einlesung/schon gelöscht; 409 `busy` solange `pending`/`running` |
 | PUT | `/api/games/{id}` | Partie korrigieren `{ moves[{ san, comment? }], white, black, result, event, site, round, date, ownerSide?, scoresheetPlies?, sheetEnd? }` — `sheetEnd` = „Partie hier beenden“: ab diesem Formular-Eintrag verworfen, offene Einträge dahinter fallen aus der gespeicherten Auflösung (1.002.2) (`GameCorrectionController`, eigene Klasse unter derselben Route wie `GamesController`) |
@@ -375,7 +386,7 @@ Stand je Halbzug (bestätigt, Lesarten) geht als `scoresheetPlies` mit und liegt
 | POST | `/api/admin/scoresheets/{id}/layout` | messages.admin: Fotos einer wartenden Einlesung neu auf Seiten verteilen `{ pages: [[{ page, view }, …], …] }` → neue Aufteilung; 409 `notPending`, 400 `reason` ∈ emptyLayout/emptyPage/tooManyPages/tooManyViews/unknownPhoto/duplicatePhoto/missingPhoto, 404 (Abschnitt „Aufteilung der Fotos berichtigen“) |
 | POST | `/api/admin/scoresheets/{id}/reading` | messages.admin: Lesung übernehmen `{ transcription }` → seit 1.051.4 **202** mit der Einlesung (`status` = `running`): angenommen und gespeichert, Auflösen + Engine-Prüfung + Partie/Glocke macht der `ScoresheetScanWorker` im Hintergrund (vorher im Aufruf, bis 93 s — der Proxy brach nach 60 s ab, die Lesung war verloren). Noch einmal gesendet, solange die erste verarbeitet wird: wieder 202, die erste gilt; ein Neustart verliert sie nicht (`ExternalReadingJson`). `…/fail` lehnt eine angenommene Einlesung mit `notPending` ab. 400 `reason` ∈ notPending (schon fertig/gescheitert)/invalidTranscription, 404 |
 | POST | `/api/admin/scoresheets/{id}/start` | messages.admin: der Leser fängt an — wartend → läuft, die Seite zeigt „wird gelesen“ (0.721.2) → 204 |
-| POST | `/api/admin/scoresheets/{id}/fail` | messages.admin: als gescheitert schließen `{ reason }` (unreadable/noMoves/failed, Glocke wie sonst) → 204 |
+| POST | `/api/admin/scoresheets/{id}/fail` | messages.admin: als gescheitert schließen `{ reason }` (unreadable/noMoves/failed, Glocke wie sonst; `readerFailed` = der Leser selbst ist ausgefallen, zählt nicht als Fehlversuch und erscheint als `failed`) → 204; 400 `invalidReason`/`notPending`, 404 |
 
 ## Notierte Restzeiten (1.015.0)
 

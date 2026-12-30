@@ -66,13 +66,13 @@ interface CorrectionPage { items: EbookDiagramCorrectionRow[]; total: number; op
               <div class="boards">
                 <figure>
                   <app-chess-board [fen]="c.oldFen" fullscreenMode="none" />
-                  <figcaption><strong>{{ 'admin.diagrams.corrections.before' | translate }}</strong> {{ side(c.oldFen) | translate }}
-                    @if (c.oldSideKnown === false) { <span>{{ 'admin.diagrams.corrections.sideUnknown' | translate }}</span> }
+                  <figcaption><span class="cap"><strong>{{ 'admin.diagrams.corrections.before' | translate }}</strong> {{ side(c.oldFen) | translate }}
+                    @if (c.oldSideKnown === false) { <span>{{ 'admin.diagrams.corrections.sideUnknown' | translate }}</span> }</span>
                     <button mat-icon-button type="button" (click)="copy(c.oldFen)" [appIconLabel]="'ebooks.reader.copyFen' | translate"><mat-icon>content_copy</mat-icon></button></figcaption>
                 </figure>
                 <figure>
                   <app-chess-board [fen]="c.newFen" fullscreenMode="none" />
-                  <figcaption><strong>{{ 'admin.diagrams.corrections.after' | translate }}</strong> {{ side(c.newFen) | translate }}
+                  <figcaption><span class="cap"><strong>{{ 'admin.diagrams.corrections.after' | translate }}</strong> {{ side(c.newFen) | translate }}</span>
                     <button mat-icon-button type="button" (click)="copy(c.newFen)" [appIconLabel]="'ebooks.reader.copyFen' | translate"><mat-icon>content_copy</mat-icon></button></figcaption>
                 </figure>
               </div>
@@ -117,7 +117,10 @@ interface CorrectionPage { items: EbookDiagramCorrectionRow[]; total: number; op
     .row { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 12px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
     .boards { display: flex; gap: 12px; max-width: 100%; }
     figure { margin: 0; width: 200px; min-width: 0; flex: 0 1 200px; }
-    figcaption { font-size: .85em; color: var(--mat-sys-on-surface-variant); }
+    figcaption { display: flex; justify-content: space-between; align-items: center; font-size: .85em; color: var(--mat-sys-on-surface-variant); }
+    figcaption .cap { flex: 1; min-width: 0; }
+    figcaption button { flex: none; }
+    .book { color: var(--rh-accent); }
     .info { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
     .who { font-weight: 500; }
     .muted, .mark { font-size: .85em; color: var(--mat-sys-on-surface-variant); }

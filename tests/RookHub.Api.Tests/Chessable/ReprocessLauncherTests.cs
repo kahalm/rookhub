@@ -23,7 +23,8 @@ public class ReprocessLauncherTests
         using (var scope = provider.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-            db.Repertoires.Add(new Repertoire { UserId = 5, Name = "Old", ImportVersion = 0 });
+            db.Repertoires.Add(new Repertoire { UserId = 5, Name = "Old", ImportVersion = 0,
+                Files = { new RepertoireFile { FileName = "a.pgn", PgnContent = "x", FileSize = 1 } } });
             await db.SaveChangesAsync();
         }
         var launcher = new ReprocessLauncher(provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<ReprocessLauncher>.Instance);

@@ -16,6 +16,9 @@ public static class EbookDiagramLease
     /// <summary>Besitzer der Leihe des eigenen Workers.</summary>
     public const string ServerOwner = "server";
 
+    /// <summary>„Besitzer“ eines Buchs, dessen Erkennung gescheitert ist und erst nach einer Wartezeit wiederholt wird.</summary>
+    public const string RetryOwner = "retry";
+
     /// <summary>Der eigene Worker leiht lang (Riesenbände brauchen Stunden); nach einem Neustart gibt er seine Leihen zurück.</summary>
     public static readonly TimeSpan ServerLease = TimeSpan.FromHours(12);
 
@@ -70,6 +73,14 @@ public static class EbookDiagramLease
         e.Property(b => b.DiagramLeaseId).IsModified = true;
         e.Property(b => b.DiagramLeaseOwner).IsModified = true;
         e.Property(b => b.DiagramLeaseUntil).IsModified = true;
+    }
+
+    /// <summary>Buch bis <paramref name="until"/> zurückstellen (getrackt): niemand nimmt es vorher, danach ist es von selbst frei.</summary>
+    public static void Postpone(AppDbContext db, Ebook book, DateTime until)
+    {
+        Clear(db, book);
+        book.DiagramLeaseOwner = RetryOwner;
+        book.DiagramLeaseUntil = until;
     }
 
     /// <summary>Alle Leihen eines Besitzers zurückgeben (der eigene Worker nach einem Neustart) → Anzahl.</summary>

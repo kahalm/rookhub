@@ -351,6 +351,21 @@ public sealed partial class LeagueBroadcastImport
 
     private static string? Cut(string? s, int max) => s is null || s.Length <= max ? s : s[..max];
 
+    /// <summary>Betrifft der Fehler nur DIESE Übertragung? Alles außer Abbruch des Laufs und Ratengrenze (die gilt für alle).</summary>
+    private static bool IsOwnFailure(Exception e, CancellationToken ct) => e is not LeagueOnlineSync.RateLimitedException && !ct.IsCancellationRequested;
+
+    /// <summary>Fehler an der Zeile vermerken — an der gespeicherten, nichts Halbes aus dem gescheiterten Lauf. Sie kommt erst beim
+    /// nächsten Takt wieder dran.</summary>
+    private async Task MarkFailedAsync(LeagueBroadcast b, Exception e, CancellationToken ct)
+    {
+        _db.ChangeTracker.Clear();
+        if (await _db.LeagueBroadcasts.FirstOrDefaultAsync(x => x.TourId == b.TourId, ct) is not { } row) return;
+        row.Error = Cut(e.Message, 300);
+        row.ImportedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(ct);
+        _db.ChangeTracker.Clear();
+    }
+
     /// <summary>
     /// Ein Durchgang: mit <paramref name="discover"/> erst suchen (der Takt ruft das höchstens alle <see cref="DiscoverEvery"/>),
     /// dann fällige Übertragungen einspielen — nie eingespielte, und laufende alle <see cref="RefreshOngoing"/>; noch nicht
@@ -375,12 +390,10 @@ public sealed partial class LeagueBroadcastImport
                 {
                     await ImportAsync(b, ct);
                 }
-                catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException && !ct.IsCancellationRequested)
+                catch (Exception e) when (IsOwnFailure(e, ct))
                 {
                     _logger.LogWarning(e, "LeagueHub: Übertragung {Tour} nicht eingespielt", b.TourId);
-                    b.Error = Cut(e.Message, 300);
-                    b.ImportedAt = DateTime.UtcNow;                           // nicht gleich wieder, beim nächsten Takt
-                    await SaveAsync(b, ct);
+                    await MarkFailedAsync(b, e, ct);
                 }
                 done++;
             }
@@ -420,12 +433,10 @@ public sealed partial class LeagueBroadcastImport
                 _logger.LogDebug("LeagueHub: {Message} — schneller Takt der Übertragungen pausiert", e.Message);
                 break;
             }
-            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException && !ct.IsCancellationRequested)
+            catch (Exception e) when (IsOwnFailure(e, ct))
             {
                 _logger.LogWarning(e, "LeagueHub: laufende Übertragung {Tour} nicht eingespielt", b.TourId);
-                b.Error = Cut(e.Message, 300);
-                b.ImportedAt = DateTime.UtcNow;
-                await SaveAsync(b, ct);
+                await MarkFailedAsync(b, e, ct);
             }
         }
         return done;
@@ -457,8 +468,9 @@ public sealed partial class LeagueBroadcastImport
                 await SaveAsync(b, ct);
                 done++;
             }
-            catch (Exception e) when (e is HttpRequestException or TaskCanceledException or JsonException && !ct.IsCancellationRequested)
+            catch (Exception e) when (IsOwnFailure(e, ct))
             {
+                _db.ChangeTracker.Clear();
                 _logger.LogWarning(e, "LeagueHub: Runden der Übertragung {Tour} nicht nachgetragen", b.TourId);
             }
         }

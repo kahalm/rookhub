@@ -27,7 +27,8 @@ public interface IBackgroundTaskQueue
 /// <summary>
 /// Zeitbudget, mit dem ein Worker beim Herunterfahren noch wartende Arbeit abarbeitet (<c>BackgroundTasks:DrainSeconds</c>,
 /// Vorgabe 3 s, 0–30). Zwei Worker drainieren NACHEINANDER (Webhook, dann Background) — mit je 5 s füllten sie Dockers
-/// 10-s-Stoppfenster ganz, für übrige Dienste und den Log-Flush blieb nichts (A8-011). Mehr Zeit braucht zusätzlich
+/// 10-s-Stoppfenster ganz, für übrige Dienste und den Log-Flush blieb nichts (A8-011). Danach wartet noch der
+/// AnalysisJobWorker auf abgebrochene Läufe (bis 2 s, <c>DefaultShutdownWait</c>). Mehr Zeit braucht zusätzlich
 /// <c>stop_grace_period</c> im Compose (docs/ops-haertung.md).
 /// </summary>
 public static class ShutdownDrain

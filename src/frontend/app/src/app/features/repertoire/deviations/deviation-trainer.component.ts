@@ -18,9 +18,10 @@ import { nearestMaiaElo } from '../../analysis/analysis-route';
 import { Deviations, TRAINER_PASS_THROUGH, deviationText, deviationsUrl, plyLabel } from '../../../shared/player-card/training-lines';
 import { readChapterColorOverrides } from '../../../shared/repertoire/repertoire-color.util';
 import { cardLang, cardSan } from '../../../shared/player-card/card-lang';
+import { spokenNotation } from '../../../shared/chess/san-notation';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
-import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
+import { ShortcutId, available, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../../shared/load-error/load-error-cause';
 import { destsAt } from '../repertoire-trainer.util';
@@ -30,6 +31,7 @@ import { DEFAULT_THRESHOLD_CP, DeviationJudge, THRESHOLD_OPTIONS } from './devia
 import { DeviationSession, linesOf } from './deviation-session';
 import { titleHintQuery } from '../../analysis/analysis-title.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
+import { MoveNavComponent } from '../../../shared/move-nav/move-nav.component';
 
 /** Schwelle „gut" in Zentibauern — je Gerät (Vorgabe 30). */
 export const DEVIATION_THRESHOLD_KEY = 'rookhub_deviation_threshold';
@@ -50,8 +52,7 @@ function readThreshold(): number {
   selector: 'app-deviation-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    IconLabelDirective, LoadErrorComponent],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, SanPipe, PuzzleBoardComponent, LoadErrorComponent, MoveNavComponent],
   templateUrl: './deviation-trainer.component.html',
   styleUrls: ['./deviation-trainer.component.scss'],
 })
@@ -207,7 +208,7 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
   /** „Hier spielt Maras 4…h6 (7×) — das steht nicht in deinem Repertoire." */
   get askText(): string {
     const ply = this.s.played.length - 1;
-    const move = plyLabel(this.s.played, null, ply, this.lang);
+    const move = plyLabel(this.s.played, null, ply, this.lang, spokenNotation());   // role="status"
     const line = this.s.current;
     const first = !!line && ply === line.path.length;   // der Abweichungszug selbst (nicht seine Fortsetzung)
     return this.translate.instant(first ? 'deviations.askDeviation' : 'deviations.askContinuation',
@@ -226,7 +227,7 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
   get pathHintText(): string {
     const h = this.s.pathHint;
     if (!h) return '';
-    return this.translate.instant('deviations.pathHint', { move: plyLabel([...this.s.played, h], null, this.s.played.length, this.lang) });
+    return this.translate.instant('deviations.pathHint', { move: plyLabel([...this.s.played, h], null, this.s.played.length, this.lang, spokenNotation()) });
   }
 
   get verdictBest(): string {
@@ -234,7 +235,7 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
   }
 
   /** Die eigene Antwort in der Notation der Sprache („Sxc6"). */
-  get answerLabel(): string { return cardSan(this.s.answerSan, this.lang); }
+  get answerLabel(): string { return cardSan(this.s.answerSan, this.lang, spokenNotation()); }
 
   get lossPawns(): string { return ((this.s.verdict?.lossCp ?? 0) / 100).toFixed(2); }
 
@@ -305,12 +306,17 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
     this.reviewEngine.sync(want ? this.fen : null);
   }
 
+  shortcuts(): ShortcutId[] {
+    return available([this.s.phase === 'END', 'previous', 'next', 'first', 'last'], [true, 'advance']);
+  }
+
   /** Leertaste/Enter = weiter (guter Zug, Linienende); am Linienende ←/→/Pos1/Ende = durchklicken. */
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey || !isBoardHotkey(e)) return;
-    if (this.s.phase === 'END' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
-      this.reviewTo(e.key === 'ArrowLeft' ? this.reviewPly - 1 : e.key === 'ArrowRight' ? this.reviewPly + 1 : e.key === 'Home' ? 0 : this.s.played.length);
+    const id = shortcutOf(e);
+    if (this.s.phase === 'END' && (id === 'previous' || id === 'next' || id === 'first' || id === 'last')) {
+      this.reviewTo(id === 'previous' ? this.reviewPly - 1 : id === 'next' ? this.reviewPly + 1 : id === 'first' ? 0 : this.s.played.length);
       e.preventDefault();
       return;
     }

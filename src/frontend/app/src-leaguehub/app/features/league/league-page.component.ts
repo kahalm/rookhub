@@ -172,7 +172,7 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
         } @else {
           <p>Quelle: Paarungen und Meldelisten von chess-results.com, Saisonen 2017/18 bis {{ ix.season }}.</p>
         }
-        <p>Die Prozente kommen aus einem Modell, das an rund 50 000 Einsätzen früherer Saisonen gelernt hat, wer aufgestellt wird:
+        <p>Die Prozente kommen aus einem Modell, das an rund 50.000 Einsätzen früherer Saisonen gelernt hat, wer aufgestellt wird:
           zuletzt gespielt, Einsätze in der Vorsaison, Meldeplatz, Termine anderer Vereinsteams am selben Tag. Die Bretter folgen der Meldeliste.</p>
         @if (ix.club?.region === 'oberoesterreich') {
           <p>Für Oberösterreich rechnet LeagueHub mit dem an den Tiroler Ligen gelernten Modell — für ein eigenes gibt es noch zu wenige Saisonen.</p>

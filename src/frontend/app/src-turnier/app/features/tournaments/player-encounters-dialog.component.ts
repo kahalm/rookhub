@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription, timer } from 'rxjs';
-import { switchMap, take } from 'rxjs/operators';
+import { exhaustMap, switchMap, take, takeUntil } from 'rxjs/operators';
 import { AuthService } from '@rh/core/auth.service';
 import { CrawlerPairing, TournamentPlayer } from '@rh/core/models';
 import { LoadingSpinnerComponent } from '@rh/shared/loading-spinner/loading-spinner.component';
@@ -14,7 +14,7 @@ import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
 import { requireAccount } from '../../core/require-account';
 import { TournamentDetailService } from './tournament-detail.service';
 import { LocalScorePipe, chessTitle } from './tournament-table.util';
-import { EncounterRow, PlayerRoundResult, buildEncounters } from './player-encounters.util';
+import { EncounterRow, PlayerRoundResult, buildEncounters, playersByUniqueName } from './player-encounters.util';
 
 export interface PlayerEncountersData {
   /** Kennung wie in der Adresse (`/tournaments/:id`, `/t/:id`). */
@@ -56,7 +56,7 @@ const POLL_MS = 3000;
       <p class="enc-sub">
         @if (player().elo) { <span>{{ player().elo }}</span> }
         @if (player().teamName || player().club) { <span>{{ player().teamName || player().club }}</span> }
-        @if (encounters(); as e) {
+        @if (!sharedName() && encounters(); as e) {
           @if (e.points !== null && e.played > 0) {
             <span class="enc-points">{{ 'tournaments.encounters.points' | translate: { points: pointsText(e.points), games: e.played } }}</span>
           }
@@ -66,6 +66,8 @@ const POLL_MS = 3000;
         <app-loading-spinner />
       } @else if (loadError()) {
         <app-load-error [error]="loadError()" (retry)="load()" />
+      } @else if (sharedName()) {
+        <p class="enc-hint enc-same-name">{{ 'tournaments.encounters.sameName' | translate: { name: player().name } }}</p>
       } @else if (encounters(); as e) {
         @if (e.rows.length === 0) {
           <p class="empty-state">{{ 'tournaments.encounters.none' | translate }}</p>
@@ -192,9 +194,11 @@ export class PlayerEncountersDialogComponent {
   readonly fetchState = signal<'idle' | 'timeout' | 'failed'>('idle');
   private readonly pairings = signal<CrawlerPairing[] | null>(null);
   private readonly results = signal<PlayerRoundResult[]>([]);
-  private pollSub?: Subscription;
+  private resultsSub?: Subscription;
+  /** „Einzelpartien holen“: Auftrag und Nachsehen in EINER Kette — ein Spielerwechsel beendet beides. */
+  private fetchSub?: Subscription;
 
-  private readonly byName = new Map<string, TournamentPlayer>();
+  private readonly byName = playersByUniqueName(this.data.players ?? []);
   private readonly bySnr = new Map<number, TournamentPlayer>();
 
   readonly encounters = computed(() => {
@@ -204,11 +208,15 @@ export class PlayerEncountersDialogComponent {
     return buildEncounters(p.name, p.teamName, pairings, this.results());
   });
 
+  /** Einzelturnier, in dem der Name mehrfach vorkommt: die Paarungen nennen nur Namen, seine Partien stehen also nicht fest. */
+  readonly sharedName = computed(() => {
+    const e = this.encounters();
+    const p = this.player();
+    return !!e && !e.teamTournament && this.bySnr.has(p.snr) && !this.byName.has(p.name.trim().toLowerCase());
+  });
+
   constructor() {
-    for (const p of this.data.players ?? []) {
-      this.byName.set(p.name.trim().toLowerCase(), p);
-      this.bySnr.set(p.snr, p);
-    }
+    for (const p of this.data.players ?? []) this.bySnr.set(p.snr, p);
     this.load();
   }
 
@@ -230,7 +238,7 @@ export class PlayerEncountersDialogComponent {
   private loadResults(pairings: CrawlerPairing[]): void {
     const team = pairings.length > 0 && 'homeTeam' in pairings[0];
     if (!team) { this.results.set([]); this.loading.set(false); return; }
-    this.api.getPlayerResults(this.data.tournamentId, this.player().snr).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.resultsSub = this.api.getPlayerResults(this.data.tournamentId, this.player().snr).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (r) => { this.results.set(r ?? []); this.loading.set(false); },
       // Die Spielerseite ist eine Zugabe: ohne sie stehen trotzdem die Mannschaftskaempfe da.
       error: () => { this.results.set([]); this.loading.set(false); },
@@ -252,7 +260,7 @@ export class PlayerEncountersDialogComponent {
   }
 
   switchTo(p: TournamentPlayer): void {
-    this.stopPolling();
+    this.stopRequests();
     this.player.set(p);
     this.results.set([]);
     this.load();
@@ -275,38 +283,35 @@ export class PlayerEncountersDialogComponent {
     const before = JSON.stringify(this.results());
     this.fetching.set(true);
     this.fetchState.set('idle');
-    this.api.crawlPlayerDetails(this.data.chessResultsId, [snr]).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.poll(snr, before),
-      error: () => { this.fetching.set(false); this.fetchState.set('failed'); },
-    });
-  }
-
-  private poll(snr: number, before: string): void {
-    let tries = 0;
-    this.pollSub = timer(POLL_MS, POLL_MS).pipe(
-      take(POLL_TRIES),
-      switchMap(() => this.api.getPlayerResults(this.data.tournamentId, snr)),
+    let last: PlayerRoundResult[] = [];
+    this.fetchSub = this.api.crawlPlayerDetails(this.data.chessResultsId, [snr]).pipe(
+      switchMap(() => timer(POLL_MS, POLL_MS).pipe(
+        take(POLL_TRIES),
+        // Ein langsamer Abruf darf zu Ende laufen; spätestens nach der letzten Wartezeit ist Schluss.
+        exhaustMap(() => this.api.getPlayerResults(this.data.tournamentId, snr)),
+        takeUntil(timer(POLL_MS * (POLL_TRIES + 1))),
+      )),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: (r) => {
-        tries++;
-        const rows = r ?? [];
+        last = r ?? [];
         // Fertig, sobald sich die Spielerseite geaendert hat. Beim Aktualisieren ohne Aenderung endet es still.
-        if (rows.length > 0 && JSON.stringify(rows) !== before) {
-          this.results.set(rows);
-          this.stopPolling();
-        } else if (tries >= POLL_TRIES) {
-          this.fetching.set(false);
-          if (rows.length === 0) this.fetchState.set('timeout');
+        if (last.length > 0 && JSON.stringify(last) !== before) {
+          this.results.set(last);
+          this.stopRequests();
         }
+      },
+      complete: () => {
+        this.fetching.set(false);
+        if (last.length === 0) this.fetchState.set('timeout');
       },
       error: () => { this.fetching.set(false); this.fetchState.set('failed'); },
     });
   }
 
-  private stopPolling(): void {
-    this.pollSub?.unsubscribe();
-    this.pollSub = undefined;
+  private stopRequests(): void {
+    this.resultsSub?.unsubscribe();
+    this.fetchSub?.unsubscribe();
     this.fetching.set(false);
   }
 }

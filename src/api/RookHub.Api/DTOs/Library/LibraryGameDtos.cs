@@ -62,6 +62,11 @@ public class LibraryGamePageDto
     public int Total { get; set; }
     public int Page { get; set; }
     public int PageSize { get; set; }
+    /// <summary>Wörter der Eingabe, die nicht gefiltert haben: zu kurz oder Stoppwort des Volltext-Index. Besteht die Eingabe
+    /// nur aus Stoppwörtern, ist die Seite leer, und hier steht, woran es liegt.</summary>
+    public List<string> Ignored { get; set; } = new();
+    /// <summary>Kein suchbares Wort in der Eingabe, aber mindestens ein Stoppwort: es wurde nicht gesucht, die Seite ist leer.</summary>
+    public bool OnlyCommonWords { get; set; }
 }
 
 /// <summary>

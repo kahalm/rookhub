@@ -214,6 +214,45 @@ public class SharedLiveViewsTests : IDisposable
     }
 
     [Fact]
+    public async Task Retention_OverCap_GuestViewsGoBeforeAccountViews()
+    {
+        var now = new DateTime(2026, 11, 26, 12, 0, 0, DateTimeKind.Utc);
+        SharedLiveView Row(string token, int hours, int? owner) => new() { Token = token, CrawlerTournamentId = Linked, EditKeyHash = "h",
+            OwnerUserId = owner, LastViewedAt = now.AddHours(-hours) };
+        _db.SharedLiveViews.AddRange(Row("KontoAlt00", 200, 7), Row("KontoNeu00", 100, 8), Row("GastAlt000", 3, null), Row("GastNeu000", 1, null));
+        await _db.SaveChangesAsync();
+        Assert.Equal(1, await SharedLiveViews.PruneAsync(_db, now, new RetentionOptions { LiveViewDays = 30, LiveViewCap = 3 }));
+        Assert.False(await _db.SharedLiveViews.AnyAsync(v => v.Token == "GastAlt000"));
+        Assert.Equal(2, await SharedLiveViews.PruneAsync(_db, now, new RetentionOptions { LiveViewDays = 30, LiveViewCap = 1 }));
+        Assert.Equal("KontoNeu00", (await _db.SharedLiveViews.SingleAsync()).Token);        // der Deckel gilt weiter für alle zusammen
+    }
+
+    [Fact]
+    public async Task Create_DailyLimitPerAddressAndPerAccount()
+    {
+        var guard = new RookHub.Api.Services.Engines.AnalysisRooms.AnalysisRoomGuard();
+        var now = new DateTime(2026, 11, 26, 12, 0, 0, DateTimeKind.Utc);
+        SharedLiveViews Limited() => new(_db, _changes, guard) { Clock = () => now };
+        for (var i = 0; i < SharedLiveViews.GuestViewsPerAddressAndDay; i++)
+            Assert.NotNull((await Limited().CreateAsync(Linked, View(), null, default, "a")).Row);
+        Assert.Null((await Limited().CreateAsync(Linked, View(), null, default, "a")).Row);
+        Assert.NotNull((await Limited().CreateAsync(Linked, View(), null, default, "b")).Row);     // anderer Anschluss
+        for (var i = 0; i < SharedLiveViews.ViewsPerAccountAndDay; i++)
+            Assert.NotNull((await Limited().CreateAsync(Linked, View(), 7, default, "a")).Row);    // Konto zählt für sich
+        Assert.Null((await Limited().CreateAsync(Linked, View(), 7, default, "c")).Row);
+        now = now.AddHours(24);
+        Assert.NotNull((await Limited().CreateAsync(Linked, View(), null, default, "a")).Row);
+        // Über den Controller: 429 mit Code.
+        for (var i = 1; i < SharedLiveViews.GuestViewsPerAddressAndDay; i++) await Limited().CreateAsync(Linked, View(), null, default, IpOf(null));
+        await Limited().CreateAsync(Linked, View(), null, default, IpOf(null));
+        var res = Assert.IsType<ObjectResult>(await Controller().CreateView(new CreateLiveViewRequest { TournamentId = Linked, View = View() }, Limited()));
+        Assert.Equal(429, res.StatusCode);
+        Assert.Contains("live_view_daily_limit", System.Text.Json.JsonSerializer.Serialize(res.Value));
+
+        static string IpOf(System.Net.IPAddress? ip) => RookHub.Api.Services.IpBucket.Key(ip);
+    }
+
+    [Fact]
     public async Task Get_TouchesLastViewedAtAtMostHourly()
     {
         var created = await CreateAsGuest(View());

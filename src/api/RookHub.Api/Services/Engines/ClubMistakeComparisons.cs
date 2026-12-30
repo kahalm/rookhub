@@ -24,7 +24,8 @@ namespace RookHub.Api.Services.Engines;
 /// <see cref="EnqueueAsync"/>. Was davor schon fertig war, holt der Nachtrag (<see cref="TickAsync"/>) nach — immer nur eine
 /// Partie, wenn nichts mehr wartet, die zuletzt fertig gewordene zuerst.</item>
 /// <item><b>Wie gerechnet</b>: angelegt wird nur die Zeile (<see cref="MoveComparisonStatus.Waiting"/>); die Pumpe startet
-/// höchstens <see cref="DefaultMaxActive"/> gleichzeitig (angeforderte Zusammenfassung: vorne und ohne Deckel), jüngste Analyse zuerst, und die Aufträge laufen als
+/// höchstens <see cref="DefaultMaxActive"/> gleichzeitig (angeforderte Zusammenfassung: vorne und ohne Deckel), jüngste Analyse zuerst;
+/// was sich nicht starten lässt, wird übersprungen, mit Abstand erneut versucht und endet mit Grund (<see cref="MoveComparisonAttempts"/>), und die Aufträge laufen als
 /// Stapel-Hintergrundarbeit wie die Analyse der Vereinspartien (verdrängt nichts, Sperrzeiten gelten). Besitzer ist der
 /// Besitzer der Analyse (Haus-Engine-Konto); die Deckel der Nutzer (<see cref="MoveComparisonService.MaxOpenPerUser"/>,
 /// <see cref="MoveComparisonService.MaxKeptPerUser"/>) und seine Liste sehen diese Zeilen nicht.</item>
@@ -38,6 +39,10 @@ public sealed class ClubMistakeComparisons
     public const int DefaultDepth = GameAnalysisDefaults.ClubRefineDepth;
     public const int DefaultMaxActive = 1;
     public const string Language = "de";
+    /// <summary>Höchstens so viele Startversuche je Takt; der Rest kommt im nächsten.</summary>
+    private const int MaxStartsPerTick = 200;
+    /// <summary>Höchstens so viele vergebliche Nachträge je Takt.</summary>
+    private const int MaxBackfillsPerTick = 20;
 
     private readonly AppDbContext _db;
     private readonly MoveComparisonService _comparisons;
@@ -209,65 +214,167 @@ public sealed class ClubMistakeComparisons
 
     private static string Clip(string s) => s.Length <= 200 ? s : s[..200];
 
-    /// <summary>Ein Takt der Pumpe: Nachtrag (eine Partie, wenn nichts mehr wartet), dann wartende Vergleiche starten.</summary>
+    /// <summary>Ein Takt der Pumpe: Nachtrag (eine Partie, wenn nichts mehr wartet), dann wartende Vergleiche starten. Scheitert ein
+    /// Schritt, laufen die übrigen trotzdem.</summary>
     public async Task TickAsync(CancellationToken ct = default)
     {
         if (!_enabled) return;
-        await BackfillStepAsync(ct);
-        await ApplyAnalysisToUncheckedAsync(ct);
-        await StartWaitingAsync(ct);
+        await StepAsync("Nachtrag", BackfillStepAsync, ct);
+        await StepAsync("Abgleich mit der Analyse", ApplyAnalysisToUncheckedAsync, ct);
+        await StepAsync("Start", StartWaitingAsync, ct);
+    }
+
+    private async Task StepAsync<T>(string name, Func<CancellationToken, Task<T>> step, CancellationToken ct)
+    {
+        try { await step(ct); }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex)
+        {
+            _db.ChangeTracker.Clear();
+            _logger.LogWarning(ex, "Zugvergleiche der Vereinspartien: Schritt {Step} uebersprungen", name);
+        }
     }
 
     /// <summary>
     /// Altbestand (angelegt vor 2026-11-09, <see cref="MoveComparison.Source"/> <c>null</c>): wartende Vergleiche und solche, die
     /// noch ihre Kandidaten rechnen, sehen einmal in der Analyse nach (<see cref="MoveComparisonFromAnalysis"/>) — danach trägt
-    /// jeder eine Herkunft und wird nie wieder geprüft. Am Deckel vorbei: das kostet keine Engine. → Zahl geprüft.
+    /// jeder eine Herkunft und wird nie wieder geprüft. Am Deckel vorbei: das kostet keine Engine. Scheitert einer, kommen die
+    /// übrigen trotzdem dran; er selbst wird mit Abstand erneut geprüft und nach <see cref="MoveComparisonRetries.Max"/> Versuchen
+    /// ohne die Analyse gerechnet (<see cref="NoteCheckFailureAsync"/>). → Zahl geprüft.
     /// </summary>
     internal async Task<int> ApplyAnalysisToUncheckedAsync(CancellationToken ct)
     {
-        var rows = await _db.MoveComparisons.Include(c => c.Lines)
-            .Where(c => c.GameAnalysisId != null && c.Ply != null && c.Source == null
+        var paused = _comparisons.Retries.Paused(MoveComparisonRetries.Step.Check);
+        var rows = await _db.MoveComparisons.AsNoTracking()
+            .Where(c => c.GameAnalysisId != null && c.Ply != null && c.Source == null && !paused.Contains(c.Id)
                 && (c.Status == MoveComparisonStatus.Waiting || c.Status == MoveComparisonStatus.Candidates))
-            .OrderBy(c => c.GameAnalysisId).ThenBy(c => c.Ply).Take(100).ToListAsync(ct);
-        foreach (var group in rows.GroupBy(c => c.GameAnalysisId!.Value))
+            .OrderBy(c => c.GameAnalysisId).ThenBy(c => c.Ply).Take(100)
+            .Select(c => new { c.Id, AnalysisId = c.GameAnalysisId!.Value }).ToListAsync(ct);
+        var done = 0;
+        foreach (var group in rows.GroupBy(c => c.AnalysisId))
         {
-            var positions = await _db.GameAnalysisPositions.AsNoTracking().Where(p => p.GameAnalysisId == group.Key).ToListAsync(ct);
-            foreach (var c in group) await _comparisons.ApplyAnalysisAsync(c, positions, _depth, ct);
+            List<GameAnalysisPosition>? positions = null;
+            foreach (var row in group)
+            {
+                try
+                {
+                    positions ??= await _db.GameAnalysisPositions.AsNoTracking().Where(p => p.GameAnalysisId == group.Key).ToListAsync(ct);
+                    if (await _db.MoveComparisons.Include(c => c.Lines).FirstOrDefaultAsync(c => c.Id == row.Id, ct) is not { } c) continue;
+                    await _comparisons.ApplyAnalysisAsync(c, positions, _depth, ct);
+                    _comparisons.Retries.Done(MoveComparisonRetries.Step.Check, row.Id);
+                    done++;
+                }
+                catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+                catch (Exception ex) { await NoteCheckFailureAsync(row.Id, ex); }
+            }
         }
-        return rows.Count;
+        return done;
+    }
+
+    /// <summary>Der Abgleich eines Vergleichs scheiterte: Pause, nach dem letzten Versuch gilt er als geprüft und rechnet auf der
+    /// Engine wie ohne Analyse.</summary>
+    private async Task NoteCheckFailureAsync(int id, Exception failure)
+    {
+        _db.ChangeTracker.Clear();
+        var attempts = _comparisons.Retries.Failed(MoveComparisonRetries.Step.Check, id);
+        _logger.LogWarning(failure, "Zugvergleich {Id} (Vereinspartie): Abgleich mit der Analyse fehlgeschlagen, Versuch {Attempt}", id, attempts);
+        if (attempts < MoveComparisonRetries.Max) return;
+        try
+        {
+            if (await _db.MoveComparisons.FirstOrDefaultAsync(c => c.Id == id, CancellationToken.None) is { Source: null } c)
+            {
+                c.Source = MoveComparisonSource.Engine;
+                await _db.SaveChangesAsync(CancellationToken.None);
+            }
+            _comparisons.Retries.Done(MoveComparisonRetries.Step.Check, id);
+            _logger.LogWarning("Zugvergleich {Id} (Vereinspartie): nach {Max} Versuchen ohne die Zahlen der Analyse weiter: {Reason}", id,
+                MoveComparisonRetries.Max, MoveComparisonAttempts.ReasonOf(failure));
+        }
+        catch (Exception ex)
+        {
+            _db.ChangeTracker.Clear();
+            _logger.LogWarning(ex, "Zugvergleich {Id} (Vereinspartie): Abgleich nicht abgeschlossen", id);
+        }
     }
 
     /// <summary>
     /// Nachtrag für Analysen, die schon vor 0.908.0 (oder während der Dienst aus war) fertig waren: EINE Partie je Takt, und
-    /// nur, wenn kein Vergleich mehr wartet — so stehen neue Partien nie hinter dem Altbestand. Die zuletzt fertig gewordene
-    /// zuerst. → ob eine Partie angelegt wurde.
+    /// nur, wenn kein Vergleich mehr auf seinen Start wartet — so stehen neue Partien nie hinter dem Altbestand. Die zuletzt fertig
+    /// gewordene zuerst. Ein Vergleich, der sich nicht starten lässt (Vermerk in <see cref="MoveComparison.Error"/>), hält nur
+    /// den Nachtrag seines eigenen Besitzers an: dort kämen neue ebenso wenig voran. Eine Analyse, deren Nachtrag scheitert,
+    /// pausiert, die nächste kommt dran (<see cref="NoteBackfillFailureAsync"/>). → ob eine Partie angelegt wurde.
     /// </summary>
     internal async Task<bool> BackfillStepAsync(CancellationToken ct)
+    {
+        var paused = _comparisons.Retries.Paused(MoveComparisonRetries.Step.Backfill);
+        for (var tried = 0; tried < MaxBackfillsPerTick; tried++)
+        {
+            if (await NextBackfillAsync(paused, ct) is not int id) return false;
+            try
+            {
+                var analysis = await _db.GameAnalyses.Include(a => a.Positions).FirstAsync(a => a.Id == id, ct);
+                var added = await EnqueueAsync(_db, analysis, ct, _depth, _logger);
+                _comparisons.Retries.Done(MoveComparisonRetries.Step.Backfill, id);
+                _logger.LogInformation("Zugvergleiche der Partie {ClubGameId} (Analyse {Id}) nachgetragen: {Count} Fehler",
+                    analysis.LeagueClubGameId, id, added);
+                return true;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                paused.Add(id);
+                await NoteBackfillFailureAsync(id, ex);
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Der Nachtrag einer Analyse scheiterte: Pause, nach <see cref="MoveComparisonRetries.Max"/> Versuchen gilt ihre Liste
+    /// als geplant — eine wartende Zusammenfassung geht dann ohne die fehlenden Vergleiche weiter.</summary>
+    private async Task NoteBackfillFailureAsync(int id, Exception failure)
+    {
+        _db.ChangeTracker.Clear();
+        var attempts = _comparisons.Retries.Failed(MoveComparisonRetries.Step.Backfill, id);
+        _logger.LogWarning(failure, "Zugvergleiche Analyse {Id}: Nachtrag fehlgeschlagen, Versuch {Attempt}", id, attempts);
+        if (attempts < MoveComparisonRetries.Max) return;
+        try
+        {
+            if (await _db.GameAnalyses.FirstOrDefaultAsync(a => a.Id == id, CancellationToken.None) is { MistakeComparisonsAt: null } a)
+            {
+                a.MistakeComparisonsAt = DateTime.UtcNow;
+                await _db.SaveChangesAsync(CancellationToken.None);
+            }
+            _comparisons.Retries.Done(MoveComparisonRetries.Step.Backfill, id);
+            _logger.LogWarning("Zugvergleiche Analyse {Id}: Nachtrag nach {Max} Versuchen aufgegeben: {Reason}", id,
+                MoveComparisonRetries.Max, MoveComparisonAttempts.ReasonOf(failure));
+        }
+        catch (Exception ex)
+        {
+            _db.ChangeTracker.Clear();
+            _logger.LogWarning(ex, "Zugvergleiche Analyse {Id}: Nachtrag nicht abgeschlossen", id);
+        }
+    }
+
+    /// <summary>Die nächste Analyse für den Nachtrag (<see cref="BackfillStepAsync"/>), <c>null</c> = nichts zu tun.</summary>
+    private async Task<int?> NextBackfillAsync(List<int> paused, CancellationToken ct)
     {
         // Eigene Partie mit angeforderter Zusammenfassung: jemand wartet, also vor dem Altbestand und ohne dessen Bremse.
         var ownIds = OwnSummaryAnalyses(_db);
         var ownId = await _db.GameAnalyses.AsNoTracking()
-            .Where(a => ownIds.Contains(a.Id) && a.EngineId == null && a.MistakeComparisonsAt == null && a.Status == GameAnalysisStatus.Done
+            .Where(a => ownIds.Contains(a.Id) && !paused.Contains(a.Id) && a.EngineId == null && a.MistakeComparisonsAt == null && a.Status == GameAnalysisStatus.Done
                 && (a.RefineDepth == null || a.RefinedAt != null))
             .OrderBy(a => a.Id).Select(a => (int?)a.Id).FirstOrDefaultAsync(ct);
-        if (ownId is int wanted)
-        {
-            await EnqueueAsync(_db, await _db.GameAnalyses.Include(a => a.Positions).FirstAsync(a => a.Id == wanted, ct), ct, _depth, _logger);
-            return true;
-        }
-        if (await _db.MoveComparisons.AnyAsync(c => c.GameAnalysisId != null && c.Status == MoveComparisonStatus.Waiting, ct)) return false;
-        var id = await _db.GameAnalyses.AsNoTracking()
-            .Where(a => a.Origin == GameAnalysisOrigin.Club && a.EngineId == null && a.LeagueClubGameId != null
+        if (ownId is not null) return ownId;
+        if (await _db.MoveComparisons.AnyAsync(c => c.GameAnalysisId != null && c.Status == MoveComparisonStatus.Waiting
+            && c.Error == null, ct)) return null;
+        return await _db.GameAnalyses.AsNoTracking()
+            .Where(a => !paused.Contains(a.Id) && a.Origin == GameAnalysisOrigin.Club && a.EngineId == null && a.LeagueClubGameId != null
                 && a.MistakeComparisonsAt == null && a.Status == GameAnalysisStatus.Done
-                && (a.RefineDepth == null || a.RefinedAt != null))
+                && (a.RefineDepth == null || a.RefinedAt != null)
+                && !_db.MoveComparisons.Any(c => c.GameAnalysisId != null && c.Status == MoveComparisonStatus.Waiting
+                    && c.UserId == a.UserId && (c.EngineOwnerUserId ?? c.UserId) == (a.EngineOwnerUserId ?? a.UserId)))
             .OrderByDescending(a => a.FinishedAt).ThenByDescending(a => a.Id)
             .Select(a => (int?)a.Id).FirstOrDefaultAsync(ct);
-        if (id is null) return false;
-        var analysis = await _db.GameAnalyses.Include(a => a.Positions).FirstAsync(a => a.Id == id, ct);
-        var added = await EnqueueAsync(_db, analysis, ct, _depth, _logger);
-        _logger.LogInformation("Zugvergleiche Vereinspartie {ClubGameId} (Analyse {Id}) nachgetragen: {Count} Fehler",
-            analysis.LeagueClubGameId, analysis.Id, added);
-        return true;
     }
 
     /// <summary>
@@ -282,8 +389,9 @@ public sealed class ClubMistakeComparisons
 
     /// <summary>Wartende Vergleiche starten: zuerst die der Partien mit angeforderter Zusammenfassung (ohne Deckel, siehe
     /// <see cref="SummaryWantedAsync"/>), dann die übrigen, solange weniger als <c>MaxActive</c> rechnen — die jüngste Analyse
-    /// zuerst, darin nach Halbzug. Ohne freigegebene Haus-Engine oder bei vollem Deckel bleibt der Rest liegen (nächster
-    /// Takt). → Zahl gestartet.</summary>
+    /// zuerst, darin nach Halbzug. Was sich nicht starten lässt, ist für diesen Takt übersprungen (keine Engine bzw. voller
+    /// Auftragsdeckel: alles desselben Besitzers) und bekommt einen Vermerk (<see cref="NoteStartFailureAsync"/>); der nächste
+    /// kommt dran. → Zahl gestartet.</summary>
     internal async Task<int> StartWaitingAsync(CancellationToken ct)
     {
         var active = await _db.MoveComparisons.CountAsync(c => c.GameAnalysisId != null
@@ -291,32 +399,90 @@ public sealed class ClubMistakeComparisons
         var started = 0;
         var startedNormal = 0;
         var ownIds = OwnSummaryAnalyses(_db);
-        while (true)
+        var retryBefore = DateTime.UtcNow - MoveComparisonAttempts.StartPause;
+        var skipped = _comparisons.Retries.Paused(MoveComparisonRetries.Step.Start);
+        var idleOwners = new List<int>();   // Engine-Besitzer, für die gerade nichts rechnet
+        var fullUsers = new List<int>();    // Konten mit vollem Auftragsdeckel
+        for (var tried = 0; tried < MaxStartsPerTick; tried++)
         {
             var next = await _db.MoveComparisons.Include(c => c.Lines)
-                .Where(c => c.GameAnalysisId != null && c.Status == MoveComparisonStatus.Waiting)
+                .Where(c => c.GameAnalysisId != null && c.Status == MoveComparisonStatus.Waiting
+                    && (c.Error == null || c.UpdatedAt <= retryBefore) && !skipped.Contains(c.Id)
+                    && !idleOwners.Contains(c.EngineOwnerUserId ?? c.UserId) && !fullUsers.Contains(c.UserId))
                 .OrderByDescending(c => _db.ClubGameSummaries.Any(s => s.ClubGameId == c.GameAnalysis!.LeagueClubGameId
                     && (s.Status == ClubGameSummaryStatus.Requested || s.Status == ClubGameSummaryStatus.Running))
                     || ownIds.Contains(c.GameAnalysisId!.Value))
                 .ThenByDescending(c => c.GameAnalysis!.FinishedAt).ThenByDescending(c => c.GameAnalysisId).ThenBy(c => c.Ply)
                 .FirstOrDefaultAsync(ct);
             if (next is null) break;
+            var id = next.Id;
             var wanted = await SummaryWantedAsync(_db, next.GameAnalysisId!.Value, ct);
             if (!wanted && active + startedNormal >= _maxActive) break;
-            if (next.EngineOwnerUserId is int owner && !await EngineOwnerResolver.IsHouseEngineSharedAsync(_db, owner, ct)) break;
-            // Eine geänderte Tiefe gilt auch für schon angelegte, nicht gestartete — außer die Zahlen kommen (teils) schon aus der
-            // Analyse: dann bleibt deren Tiefe (≥ der verlangten), mit der auch die offenen Antwort-Tests rechnen.
-            if (next.Depth != _depth && next.Source is null or MoveComparisonSource.Engine) next.Depth = _depth;
-            try { await _comparisons.StartWaitingAsync(next, ct); }
-            catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+            skipped.Add(id);   // je Takt höchstens ein Anlauf
+            var engineOwner = next.EngineOwnerUserId ?? next.UserId;
+            var userId = next.UserId;
+            try
             {
-                _logger.LogInformation("Zugvergleich {Id} (Vereinspartie) wartet weiter: {Message}", next.Id, ex.Message);
-                break;
+                if (next.EngineOwnerUserId is int owner && !await EngineOwnerResolver.IsHouseEngineSharedAsync(_db, owner, ct))
+                {
+                    idleOwners.Add(engineOwner);
+                    await NoteStartFailureAsync(id, "The house engine is not shared at the moment", nobodyCanCompute: true);
+                    continue;
+                }
+                // Eine geänderte Tiefe gilt auch für schon angelegte, nicht gestartete — außer die Zahlen kommen (teils) schon aus der
+                // Analyse: dann bleibt deren Tiefe (≥ der verlangten), mit der auch die offenen Antwort-Tests rechnen.
+                if (next.Depth != _depth && next.Source is null or MoveComparisonSource.Engine) next.Depth = _depth;
+                await _comparisons.StartWaitingAsync(next, ct);
+                _comparisons.Retries.Done(MoveComparisonRetries.Step.Start, id);
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (Exception ex)
+            {
+                var full = ex is InvalidOperationException && ex.Message.StartsWith("Too many", StringComparison.Ordinal);
+                if (full) fullUsers.Add(userId);
+                else if (ex is NoBackgroundEngineException) idleOwners.Add(engineOwner);
+                if (ex is not (InvalidOperationException or ArgumentException))
+                    _logger.LogWarning(ex, "Zugvergleich {Id} (Vereinspartie): Start fehlgeschlagen", id);
+                await NoteStartFailureAsync(id, MoveComparisonAttempts.ReasonOf(ex), full || ex is NoBackgroundEngineException);
+                continue;
             }
             started++;
             if (!wanted) startedNormal++;
         }
         return started;
+    }
+
+    /// <summary>
+    /// Ein Vergleich ließ sich nicht starten: Anlauf und Grund stehen dauerhaft an der Zeile, der nächste Anlauf kommt frühestens
+    /// nach <see cref="MoveComparisonAttempts.StartPause"/>. Beim letzten erlaubten Anlauf (<see cref="MoveComparisonAttempts.MaxStart"/>
+    /// bzw. <see cref="MoveComparisonAttempts.MaxStartNoEngine"/>, wenn nur gerade niemand rechnen kann) ist er
+    /// <see cref="MoveComparisonStatus.Failed"/> — wer auf ihn wartet (Zusammenfassung, Nachtrag), geht ohne ihn weiter.
+    /// </summary>
+    private async Task NoteStartFailureAsync(int id, string reason, bool nobodyCanCompute)
+    {
+        _db.ChangeTracker.Clear();
+        try
+        {
+            var c = await _db.MoveComparisons.Include(x => x.Lines).FirstOrDefaultAsync(x => x.Id == id, CancellationToken.None);
+            if (c is null || c.Status != MoveComparisonStatus.Waiting) return;   // gestartet: ab da zählt die Pumpe
+            var now = DateTime.UtcNow;
+            if (MoveComparisonAttempts.Count(c) == 0)
+                _logger.LogInformation("Zugvergleich {Id} (Vereinspartie) wartet weiter: {Reason}", id, reason);
+            var count = MoveComparisonAttempts.Note(c, reason, now, nobodyCanCompute ? 1 : MoveComparisonAttempts.StartFailureWeight);
+            if (count >= MoveComparisonAttempts.MaxStartNoEngine)
+            {
+                MoveComparisonAttempts.Fail(c, reason, now);
+                _logger.LogWarning("Zugvergleich {Id} (Vereinspartie) nach mehreren Startversuchen aufgegeben: {Reason}", id, reason);
+            }
+            await _db.SaveChangesAsync(CancellationToken.None);
+            _comparisons.Retries.Done(MoveComparisonRetries.Step.Start, id);
+        }
+        catch (Exception ex)
+        {
+            _db.ChangeTracker.Clear();
+            _comparisons.Retries.Failed(MoveComparisonRetries.Step.Start, id);   // die Pause steht dann nur dort
+            _logger.LogWarning(ex, "Zugvergleich {Id} (Vereinspartie): Fehlschlag nicht vermerkt", id);
+        }
     }
 
     /// <summary>Die Vergleiche einer Analyse samt offener Aufträge löschen und den Nachtrag zurücksetzen (korrigierte Züge,

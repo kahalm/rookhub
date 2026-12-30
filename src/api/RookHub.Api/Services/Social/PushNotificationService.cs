@@ -66,6 +66,12 @@ public class PushNotificationService
         _db = db; _sender = sender; _opts = opts.Value; _log = log;
     }
 
+    /// <summary>Höchstens so viele Anmeldungen (Browser/Geräte) je Konto; kommt eine dazu, weicht die älteste.</summary>
+    public const int MaxSubscriptionsPerUser = 10;
+
+    /// <summary>So oft in Folge darf ein Push-Dienst eine Anmeldung dauerhaft ablehnen (4xx), dann wird sie entfernt.</summary>
+    public const int MaxRejections = 5;
+
     /// <summary>Alle Bereiche in fester Reihenfolge (identisch zu den Frontend-Notification-Kategorien).</summary>
     public static readonly string[] AllCategories =
         { "courses", "friends", "puzzles", "messages", "tournaments", "admin", "other" };
@@ -170,6 +176,13 @@ public class PushNotificationService
             throw new InvalidOperationException("Invalid push subscription keys.");
 
         var existing = await _db.UserPushSubscriptions.FirstOrDefaultAsync(s => s.Endpoint == endpoint);
+        if (existing?.UserId != userId)
+        {
+            var mine = await _db.UserPushSubscriptions.Where(s => s.UserId == userId)
+                .OrderBy(s => s.CreatedAt).ThenBy(s => s.Id).ToListAsync();
+            if (mine.Count >= MaxSubscriptionsPerUser)
+                _db.UserPushSubscriptions.RemoveRange(mine.Take(mine.Count - MaxSubscriptionsPerUser + 1));
+        }
         if (existing == null)
             _db.UserPushSubscriptions.Add(new UserPushSubscription
             {
@@ -201,8 +214,15 @@ public class PushNotificationService
 
     // ----- Versand ---------------------------------------------------------
 
+    /// <summary>Dauerhafte Ablehnungen in Folge je Endpoint, nur im Prozess (ein Neustart zählt von vorn).</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, int> Rejections = new(StringComparer.Ordinal);
+
+    /// <summary>Lehnt der Dienst diese Zustellung selbst ab? 401/403 liegt an unseren Schlüsseln, 408/429 an der Last, 5xx am Dienst.</summary>
+    private static bool IsPermanentRejection(HttpStatusCode code) =>
+        (int)code is >= 400 and < 500 and not (401 or 403 or 408 or 429);
+
     /// <summary>Stellt eine Benachrichtigung als Web-Push zu, sofern konfiguriert, der Bereich beim User
-    /// aktiviert ist und Subscriptions existieren. „Gone" (404/410) räumt die tote Subscription ab.
+    /// aktiviert ist und Subscriptions existieren. „Gone" (404/410) räumt die tote Subscription ab, ebenso <see cref="MaxRejections"/> dauerhafte Ablehnungen in Folge.
     /// Best-effort: Fehler werden nur geloggt.</summary>
     public async Task SendToUserAsync(int userId, string type, IReadOnlyDictionary<string, string>? data, string? link, CancellationToken ct = default)
     {
@@ -220,10 +240,21 @@ public class PushNotificationService
         {
             // ct durchreichen: beim Shutdown darf der (sequenzielle) Worker nicht am laufenden
             // HTTP-Send festhängen; das harte Per-Send-Timeout sitzt im WebPushSender.
-            try { await _sender.SendAsync(sub, payload, _opts, ct); }
+            try
+            {
+                await _sender.SendAsync(sub, payload, _opts, ct);
+                Rejections.TryRemove(sub.Endpoint, out _);
+            }
             catch (WebPushException ex) when (ex.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Gone)
             {
                 gone.Add(sub);   // Subscription abgelaufen/abgemeldet → aufräumen
+            }
+            catch (WebPushException ex) when (IsPermanentRejection(ex.StatusCode)
+                && Rejections.AddOrUpdate(sub.Endpoint, 1, (_, n) => n + 1) >= MaxRejections)
+            {
+                _log.LogWarning(ex, "Web-Push an User {UserId}: {Count} Ablehnungen in Folge — Anmeldung entfernt.", userId, MaxRejections);
+                Rejections.TryRemove(sub.Endpoint, out _);
+                gone.Add(sub);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested)
             {

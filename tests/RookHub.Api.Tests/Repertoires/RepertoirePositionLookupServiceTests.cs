@@ -427,6 +427,81 @@ public class RepertoirePositionLookupServiceTests : IDisposable
         Assert.True(rep.Shared);
     }
 
+    // ─── Auswahl und Farbe („Linien dieser Stellung" im Gesamtbaum) ─────────────────────────────────
+
+    private Task<RookHub.Api.DTOs.Repertoires.PositionLookupResultDto> RequestAsync(int user, string? color = null, int[]? include = null,
+        int[]? exclude = null, int? repertoireId = null) =>
+        _svc.LookupAsync(user, new RookHub.Api.DTOs.Repertoires.PositionLookupRequestDto
+        {
+            Fen = FenAfter("e4", "c5"), Color = color, Include = include?.ToList(), Exclude = exclude?.ToList(), RepertoireId = repertoireId,
+        }, CancellationToken.None);
+
+    [Fact]
+    public async Task Lookup_Color_KeepsOnlyLinesOfTheColor_OwnChapterColorFirst()
+    {
+        var user = await AddUserAsync("col");
+        var rep = await AddRepertoireAsync(user, "Gemischt",
+            "[Event \"R\"]\n[White \"W\"]\n[Black \"Weiss\"]\n[ChessableColor \"white\"]\n\n1. e4 c5 2. Nf3 *\n\n" +
+            "[Event \"R\"]\n[White \"S\"]\n[Black \"Schwarz\"]\n[ChessableColor \"black\"]\n\n1. e4 c5 2. Nc3 *\n\n");
+
+        Assert.Equal(2, (await RequestAsync(user)).TotalLines);
+        var white = await RequestAsync(user, "w");
+        Assert.Equal(1, white.TotalLines);
+        Assert.Equal("W", Assert.Single(Assert.Single(white.Repertoires).Lines).LineName);
+        Assert.Equal("S", Assert.Single(Assert.Single((await RequestAsync(user, "b", repertoireId: rep)).Repertoires).Lines).LineName);
+
+        _db.RepertoireTrainingPrefs.Add(new RepertoireTrainingPref { UserId = user, RepertoireId = rep, ChapterColorsJson = "{\"Weiss\":\"b\"}" });
+        await _db.SaveChangesAsync();
+        Assert.Empty((await RequestAsync(user, "w")).Repertoires);
+        Assert.Equal(2, (await RequestAsync(user, "b")).TotalLines);
+    }
+
+    [Fact]
+    public async Task Lookup_Selection_AppliesOnlyWhenAListIsGiven()
+    {
+        var me = await AddUserAsync("sel");
+        var owner = await AddUserAsync("selowner");
+        var own = await AddRepertoireAsync(me, "Eigen", SicilianPgn);
+        var prep = await AddRepertoireAsync(me, "Prep: Gegner 2026", SicilianPgn);
+        var shared = await AddRepertoireAsync(owner, "Geteilt", SicilianPgn);
+        await ShareAsync(shared, owner, me);
+        static int[] Ids(RookHub.Api.DTOs.Repertoires.PositionLookupResultDto r) => r.Repertoires.Select(x => x.RepertoireId).Order().ToArray();
+
+        Assert.Equal(new[] { own, prep, shared }, Ids(await RequestAsync(me)));
+        Assert.Equal(new[] { own, prep, shared }, Ids(await RequestAsync(me, "w")).Concat(Ids(await RequestAsync(me, "b"))).Order());
+        var defaults = await RequestAsync(me, include: []);
+        Assert.Equal(new[] { own }, Ids(defaults));
+        Assert.Equal(1, defaults.ReadableRepertoires);
+        Assert.Equal(new[] { prep, shared }, Ids(await RequestAsync(me, include: [prep, shared], exclude: [own])));
+    }
+
+    /// <summary>Dieselbe Regel wie im Gesamtbaum: das Schreibziel der Farbe ist immer dabei, für die andere Farbe nicht.</summary>
+    [Fact]
+    public async Task Lookup_Selection_WriteTargetOfTheColor_IsAlwaysIncluded_ButOnlyTheOwn()
+    {
+        var me = await AddUserAsync("ziel");
+        var owner = await AddUserAsync("zielowner");
+        var own = await AddRepertoireAsync(me, "Eigen", SicilianPgn);
+        var shared = await AddRepertoireAsync(owner, "Geteilt", SicilianPgn);
+        await ShareAsync(shared, owner, me);
+        foreach (var rep in _db.Repertoires) rep.WriteTarget = RepertoireWriteTarget.White;
+        await _db.SaveChangesAsync();
+
+        var white = await RequestAsync(me, "w", exclude: [own]);
+        Assert.Equal(1, white.ReadableRepertoires);
+        Assert.Equal(1, (await RequestAsync(me, "w", exclude: [own], repertoireId: own)).ReadableRepertoires);
+        Assert.Equal(0, (await RequestAsync(me, "b", exclude: [own])).ReadableRepertoires);
+        Assert.Equal(0, (await RequestAsync(me, exclude: [own])).ReadableRepertoires);
+    }
+
+    [Fact]
+    public async Task Lookup_InvalidColor_IsADomainErrorWithCode()
+    {
+        var user = await AddUserAsync("badcol");
+        var ex = await Assert.ThrowsAsync<RookHub.Api.Exceptions.DomainValidationException>(() => RequestAsync(user, "white"));
+        Assert.Equal("invalid_color", ex.Code);
+    }
+
     // ─── Last-Fall: Grundstellung in vielen großen Repertoires (1.138.3) ───────────────────────────────
 
     private const string StartFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";

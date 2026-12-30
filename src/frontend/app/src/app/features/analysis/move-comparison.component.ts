@@ -19,16 +19,27 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import {
   MoveComparison, MoveComparisonCandidate, MoveComparisonReply, MoveComparisonService, MoveComparisonSummary,
-  MoveComparisonTest, numberedLine,
+  MoveComparisonTest, MoveComparisonWhatIf, numberedLine,
 } from './move-comparison.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
+import { whiteToMove } from '../../shared/chess/fen-side';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSanText } from '../../shared/chess/keyboard-move.util';
 import { MaximNoteComponent } from '../../shared/maxims/maxim-note.component';
 import { splitMaxim } from '../../shared/maxims/chess-maxims.service';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Was das Brett gerade zeigt: eine Stellung des Vergleichs samt Pfeil für den nächsten Zug. */
 interface BoardView { key: string; fen: string; arrows: BoardArrow[]; lastMove?: [string, string]; caption: string; }
+
+/** Ein Zug einer Zusatzlinie: Beschriftung (englische SAN mit Zugnummer) und die Stellung, die ein Klick zeigt. */
+interface WhatIfMove { text: string; view: BoardView; }
+/** Eine Zusatzlinie: `moves[at]` ist der andere Zug, davor der Weg dorthin, danach die Linie der Engine. */
+interface WhatIfRow { key: string; at: number; evalText: string | null; moves: WhatIfMove[]; }
+interface WhatIfGroup { kind: MoveComparisonWhatIf['kind']; base: MoveComparisonCandidate; rows: WhatIfRow[]; }
+
+/** So viele Halbzüge zeigt eine Zusatzlinie nach dem anderen Zug. */
+const WHAT_IF_PLIES = 6;
 
 const POLL_MS = 3_000;
 
@@ -42,7 +53,7 @@ const POLL_MS = 3_000;
   selector: 'app-move-comparison',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconLabelDirective, DatePipe, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule, TranslatePipe, ChessBoardComponent, SanPipe, LoadErrorComponent, LoadingSpinnerComponent, MaximNoteComponent],
+  imports: [SpokenMovesDirective, IconLabelDirective, DatePipe, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatProgressBarModule, TranslatePipe, ChessBoardComponent, SanPipe, LoadErrorComponent, LoadingSpinnerComponent, MaximNoteComponent],
   template: `
     <div class="cmp-page">
       <!-- b1-rk-zuege-vergleichen-zwei-knoepfe: „Zum Analysebrett" ist ein Rücklink über dem Titel (Textknopf), nicht ein
@@ -104,7 +115,7 @@ const POLL_MS = 3_000;
             <mat-card class="cands">
               <mat-card-content>
                 @for (c of d.candidates; track c.uci; let i = $index) {
-                  <button type="button" class="cand-row" [class.active]="view()?.key === 'c:' + c.uci" (click)="showCandidate(c)">
+                  <button type="button" class="cand-row" appSpokenMoves [class.active]="view()?.key === 'c:' + c.uci" (click)="showCandidate(c)">
                     <span class="rank">{{ c.state === 'done' && d.bestUci ? i + 1 : '·' }}</span>
                     <span class="san">{{ moveLabel(c.san) }}</span>
                     @if (c.isBest) { <span class="best">{{ 'moveCompare.page.best' | translate }}</span> }
@@ -154,7 +165,7 @@ const POLL_MS = 3_000;
                         @for (r of shownReplies(w); track r.uci) {
                           <tr>
                             <td>
-                              <button type="button" class="cell" [class.active]="view()?.key === 'r:' + w.uci + ':' + r.uci" (click)="showReply(w, r)">
+                              <button type="button" class="cell" appSpokenMoves [class.active]="view()?.key === 'r:' + w.uci + ':' + r.uci" (click)="showReply(w, r)">
                                 <span class="san">{{ lineLabel(afterFen(w.uci), [r.san]) }}</span>
                                 <span class="ev" [class.neg]="isNeg(r.evalText)">{{ r.evalText }}</span>
                               </button>
@@ -168,7 +179,7 @@ const POLL_MS = 3_000;
                                 } @else if (t.state === 'failed') {
                                   <span class="muted small">{{ 'moveCompare.page.failed' | translate }}</span>
                                 } @else {
-                                  <button type="button" class="cell" [class.active]="view()?.key === 't:' + w.uci + ':' + t.replyUci" (click)="showTest(b, t)">
+                                  <button type="button" class="cell" appSpokenMoves [class.active]="view()?.key === 't:' + w.uci + ':' + t.replyUci" (click)="showTest(b, t)">
                                     <span class="ev" [class.neg]="isNeg(t.evalText)">{{ t.evalText }}</span>
                                     @if (t.line.length > 0) {
                                       <span class="muted small">{{ 'moveCompare.page.yourReply' | translate }}</span>
@@ -184,6 +195,29 @@ const POLL_MS = 3_000;
                         }
                       </tbody>
                     </table>
+
+                    <!-- Zusatzlinien, die für die Begründung gerechnet wurden (1.224.0); ohne solche kein Abschnitt. -->
+                    @if (whatIfs().get(w.uci); as groups) {
+                      <button type="button" class="wi-toggle" [attr.aria-expanded]="whatIfOpen().has(w.uci)"
+                              [attr.aria-controls]="'what-if-' + w.uci" (click)="toggleWhatIf(w.uci)">
+                        <mat-icon>{{ whatIfOpen().has(w.uci) ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                        {{ 'moveCompare.page.whatIf' | translate }}
+                      </button>
+                      <div class="wi" [id]="'what-if-' + w.uci" [hidden]="!whatIfOpen().has(w.uci)">
+                        @if (whatIfOpen().has(w.uci)) {
+                          @for (g of groups; track g.kind) {
+                            <h4>{{ ('moveCompare.page.whatIfKind.' + g.kind) | translate:{ move: moveLabel(g.base.san) } }}</h4>
+                            @for (r of g.rows; track r.key) {
+                              <div class="wi-row">
+                                <span class="wi-line">@for (m of r.moves; track $index) {<button type="button" class="mv" appSpokenMoves
+                                  [class.key]="$index === r.at" [class.active]="view()?.key === m.view.key" (click)="showWhatIf(m)">{{ m.text | san:'text' }}</button>{{ ' ' }}}</span>
+                                @if (r.evalText) { <span class="ev" [class.neg]="isNeg(r.evalText)">{{ r.evalText }}</span> }
+                              </div>
+                            }
+                          }
+                        }
+                      </div>
+                    }
                   </mat-card-content>
                 </mat-card>
               }
@@ -200,7 +234,7 @@ const POLL_MS = 3_000;
             <h3>{{ 'moveCompare.page.history' | translate }}</h3>
             @for (h of history(); track h.id) {
               <div class="hist-row" [class.current]="h.id === currentId()">
-                <a [routerLink]="['/analysis/compare', h.id]">{{ h.moves.join(' · ') | san:'text' }}</a>
+                <a appSpokenMoves [routerLink]="['/analysis/compare', h.id]">{{ h.moves.join(' · ') | san:'text' }}</a>
                 <span class="muted small">{{ h.createdAt | date:'short' }}</span>
                 @if (h.bestSan) { <span class="best">{{ h.bestSan | san }}</span> }
                 <span class="spacer"></span>
@@ -252,6 +286,17 @@ const POLL_MS = 3_000;
     .cell { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; width: 100%; padding: 4px 6px; border: 0; border-radius: 6px;
       background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }
     .na { display: inline-block; padding: 4px 6px; font-weight: 600; color: var(--rh-success); }
+    .wi-toggle { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin-top: 4px; padding: 0 8px 0 0; border: 0;
+      background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
+    .wi h4 { margin: 4px 0 2px; font-size: .78rem; font-weight: 600; }
+    .wi-row { display: flex; align-items: baseline; gap: 8px; padding: 4px 6px; font-size: .88rem; }
+    .wi-line { flex: 1 1 auto; min-width: 0; line-height: 1.8; font-family: 'Roboto Mono', monospace; }
+    .wi .mv { all: unset; cursor: pointer; padding: 2px; border-radius: 3px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+    .wi .mv.key { font-weight: 700; color: inherit; }
+    .wi .mv:hover, .wi .mv:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent); }
+    .wi .mv:focus-visible { outline: 2px solid currentColor; }
+    .wi .mv.active { background: color-mix(in srgb, var(--mat-sys-primary, #1976d2) 14%, transparent); }
+    @media (pointer: coarse) { .wi .mv { padding: 8px 4px; } .wi-line { line-height: 2.6; } }
     .history { margin-top: 16px; }
     .hist-row { display: flex; align-items: center; gap: 10px; font-size: .88rem; }
     .hist-row.current a { font-weight: 600; }
@@ -299,6 +344,23 @@ export class MoveComparisonComponent implements OnInit {
   readonly running = computed(() => { const s = this.data()?.status; return !!s && s !== 'done' && s !== 'failed'; });
   readonly best = computed(() => this.data()?.candidates.find(c => c.isBest) ?? null);
   readonly weaker = computed(() => (this.data()?.candidates ?? []).filter(c => !c.isBest && c.state === 'done' && !!this.data()?.bestUci));
+  /** Aufgeklappte „Was, wenn …?"-Abschnitte (UCI des schwächeren Kandidaten) — ab Werk alle zu. */
+  readonly whatIfOpen = signal<ReadonlySet<string>>(new Set());
+  /** Zusatzlinien je schwächerem Kandidaten, samt der Stellung nach jedem Zug; Kandidaten ohne solche fehlen. */
+  readonly whatIfs = computed(() => {
+    const d = this.data();
+    const best = this.best();
+    const out = new Map<string, WhatIfGroup[]>();
+    if (!d || !best) return out;
+    for (const w of this.weaker()) {
+      const groups = ([['defence', w], ['bestMoveTry', best]] as const).map(([kind, base]) => ({
+        kind, base,
+        rows: (w.whatIfs ?? []).filter(x => x.kind === kind).map(x => whatIfRow(d, base, x, w.uci)).filter(r => r !== null),
+      })).filter(g => g.rows.length > 0);
+      if (groups.length) out.set(w.uci, groups);
+    }
+    return out;
+  });
   readonly boardFen = computed(() => this.view()?.fen ?? this.data()?.fen ?? new Chess().fen());
 
   /** Ohne Auswahl: je Kandidat ein Pfeil — der beste grün, die übrigen blass. */
@@ -323,6 +385,7 @@ export class MoveComparisonComponent implements OnInit {
       this.currentId.set(id);
       this.data.set(null);
       this.view.set(null);
+      this.whatIfOpen.set(new Set());
       this.notFound.set(false);
       this.loadError.set(false);
       this.load();
@@ -449,6 +512,17 @@ export class MoveComparisonComponent implements OnInit {
       caption: this.moveLabel(b.san) + ' ' + this.lineLabel(this.afterFen(b.uci), [t.replySan]) });
   }
 
+  toggleWhatIf(uci: string): void {
+    const open = new Set(this.whatIfOpen());
+    if (!open.delete(uci)) open.add(uci);
+    this.whatIfOpen.set(open);
+  }
+
+  /** Stellung nach diesem Zug einer Zusatzlinie, Pfeil für den nächsten. */
+  showWhatIf(m: WhatIfMove): void {
+    this.view.set({ ...m.view, caption: this.localized(m.view.caption) });
+  }
+
   remove(h: MoveComparisonSummary): void {
     this.confirm.ask('moveCompare.page.deleteConfirm').subscribe(ok => {
       if (!ok) return;
@@ -478,6 +552,29 @@ export function play(fen: string | null, moves: readonly string[]): { fen: strin
     } catch { return null; }
   }
   return { fen: chess.fen(), last };
+}
+
+/** Eine Zusatzlinie Zug für Zug; `null`, wenn sie sich bis zum anderen Zug nicht nachspielen lässt. Pfeile wie sonst auf der
+ *  Seite: grün für die Seite am Zug der Ausgangsstellung, rot für den Gegner. */
+function whatIfRow(d: MoveComparison, base: MoveComparisonCandidate, x: MoveComparisonWhatIf, weakUci: string): WhatIfRow | null {
+  const at = x.path.length;
+  const sans = [...x.path, x.san, ...x.line.slice(0, WHAT_IF_PLIES)];
+  const start = play(d.fen, [base.uci]);
+  if (!start) return null;
+  const labels = numberedLine(start.fen, sans).split(' ');
+  const key = `w:${weakUci}:${x.kind}:${[...x.path, x.san].join(' ')}`;
+  const moves: WhatIfMove[] = [];
+  let fen = start.fen;
+  for (let i = 0; i < sans.length; i++) {
+    const after = play(fen, [sans[i]]);
+    if (!after) break;
+    fen = after.fen;
+    const next = sans[i + 1];
+    const arrow = next ? arrowOf(fen, next, whiteToMove(fen) === d.whiteToMove ? 'green' : 'red') : null;
+    moves.push({ text: labels[i], view: { key: `${key}:${i}`, fen, lastMove: after.last, arrows: arrow ? [arrow] : [],
+      caption: numberedLine(d.fen, [base.san, ...sans.slice(0, i + 1)]) } });
+  }
+  return moves.length > at ? { key, at, evalText: x.evalText, moves } : null;
 }
 
 /** Pfeil für einen SAN-Zug in der Stellung (`null`, wenn er dort nicht geht). */

@@ -183,6 +183,16 @@ export interface SessionInput {
   topic: string | null;
   notes: string | null;
   attendance: AttendanceInput[];
+  /** Der Stand, von dem die Eingabe ausging — der Server übernimmt dann nur, was hier geändert wurde. */
+  base?: SessionBase;
+}
+
+/** Geladener Stand einer Einheit (siehe {@link SessionInput.base}). */
+export interface SessionBase {
+  date: string;
+  topic: string | null;
+  notes: string | null;
+  attendance: AttendanceInput[];
 }
 
 export interface SessionDetail extends Session {

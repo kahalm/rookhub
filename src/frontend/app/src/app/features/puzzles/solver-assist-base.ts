@@ -154,6 +154,8 @@ export abstract class SolverAssistBase<S extends string = never> extends SolverB
    * es direkt wieder auf false setzen).
    */
   protected solverEpoch = 0;
+  /** Dieselbe Epoche fürs Brett (`premoveKey`): wechselt sie, gilt ein vorgemerkter Zug nicht mehr. */
+  get boardEpoch(): number { return this.solverEpoch; }
 
   // ===== Eval-Anzeige (alle Modi gleich; Tiefe über den Hook {@link depth}) =====
   /** Eval-Leiste eingeblendet? */
@@ -173,15 +175,31 @@ export abstract class SolverAssistBase<S extends string = never> extends SolverB
     }
   }
 
+  /** Zählt die Bewertungsläufe; nur der jüngste schreibt in die Anzeige. */
+  private evalRun = 0;
+
   protected async refreshEval(): Promise<void> {
+    const run = ++this.evalRun;
     this.evalLoading = true;
     try {
       if (!this.initialEval && this.initialFen) {
-        this.initialEval = await this.stockfish.getEval(this.initialFen, this.depth);
+        const start = await this.stockfish.getEval(this.initialFen, this.depth);
+        if (run !== this.evalRun) return;
+        this.initialEval = start;
       }
-      this.currentEval = await this.stockfish.getEval(this.chess.fen(), this.depth);
+      const now = await this.stockfish.getEval(this.chess.fen(), this.depth);
+      if (run !== this.evalRun) return;
+      this.currentEval = now;
     } catch { /* Engine nicht verfügbar: Anzeige bleibt leer */ }
+    if (run === this.evalRun) this.evalLoading = false;
+  }
+
+  /** Neue Aufgabe: die Bewertung der vorigen (auch eine noch laufende) gilt nicht mehr. */
+  protected dropEval(): void {
+    this.evalRun++;
     this.evalLoading = false;
+    this.initialEval = '';
+    this.initialFen = '';
   }
 
   /** Nach jeder Stellungsänderung (Lösungspfad-Antwort, Gegnerzug, Mouseslip-Rücknahme) aufgerufen:

@@ -45,6 +45,16 @@ describe('CalcAnnotateCardComponent', () => {
     expect(picked).toEqual([c.glyphs[0], 'clear']);
   });
 
+  it('commentOnly (Ausgangsstellung): nur das Kommentarfeld, keine Symbole (K28)', async () => {
+    const { fixture, el } = await render();
+    expect(el.querySelectorAll('.calc-symbols').length).toBe(2);
+    fixture.componentRef.setInput('commentOnly', true);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.calc-sym').length).toBe(0);
+    expect(el.querySelector('.calc-comment-row input')).not.toBeNull();
+    expect(el.querySelector('.calc-annotate-head')!.textContent).toContain('calc.comment');
+  });
+
   it('Kommentar: zweiseitiger Entwurf, Enter speichert', async () => {
     const { fixture, c, el } = await render();
     await fixture.whenStable();

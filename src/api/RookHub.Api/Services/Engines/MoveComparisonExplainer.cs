@@ -54,6 +54,7 @@ internal sealed class MoveComparisonExplainer(IClaudeJsonClient llm, ClubFableEx
         // Eine vorhandene Begründung geht nur gegen eine neue weg (beim ersten Lauf steht ohnehin keine da).
         for (var i = 0; i < pairs.Count; i++) pairs[i].Line.Explanation = texts[i] ?? pairs[i].Line.Explanation;
         c.Status = MoveComparisonStatus.Done;
+        MoveComparisonAttempts.Clear(c);
         if (c.Model is null || texts.Any(t => t != null))
         {
             var model = fableTexts.Any(t => t != null) ? fable!.Model : llm.TranslationModel;

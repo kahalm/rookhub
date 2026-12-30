@@ -12,6 +12,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { pgnHeaderText } from '../../shared/pgn-viewer/pgn-header.util';
+import { personName } from '../master-games/master-games.util';
 import { SummaryGameBoardComponent, SummaryJump } from '../games/summary/summary-game-board.component';
 
 /** Stand der Partie als Punktepartie (1.137.0). */
@@ -114,7 +115,7 @@ export function masterGameHeaders(pgn: string): Record<string, string> {
             }
           </div>
         </mat-card>
-        <div class="board"><app-summary-game-board [pgn]="g.pgn" [jump]="jump" /></div>
+        <div class="board"><app-summary-game-board [pgn]="g.pgn" [jump]="jump" [flow]="true" /></div>
       }
     </div>
   `,
@@ -131,7 +132,7 @@ export function masterGameHeaders(pgn: string): Record<string, string> {
     .guess { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
     .muted { color: var(--mat-sys-on-surface-variant); }
     .small { font-size: 0.8125rem; }
-    .external { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; }
+    .external { display: inline-flex; align-items: center; gap: 2px; margin-left: auto; color: var(--rh-accent); }
     .external .ext { font-size: 14px; width: 14px; height: 14px; }
     .board { margin-top: 16px; }
   `],
@@ -173,7 +174,7 @@ export class MasterGameComponent implements OnInit {
     // zeigen, „auf Lichess öffnen“ steht daneben (d13-rk-lichess-partie-rohe-url).
     const plain = (v?: string) => (v ?? '').replace(/https?:\/\/\S+/g, '').trim();
     return {
-      white: h['White'] ?? '', black: h['Black'] ?? '', whiteElo: h['WhiteElo'] ?? '', blackElo: h['BlackElo'] ?? '',
+      white: personName(h['White']), black: personName(h['Black']), whiteElo: h['WhiteElo'] ?? '', blackElo: h['BlackElo'] ?? '',
       result: result === '*' ? '' : result,
       meta: [plain(h['Event']), plain(h['Site']), year].filter(Boolean).join(' · '),
     };

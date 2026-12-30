@@ -220,6 +220,9 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
    *  noch da (User 03.12.), und der nächste Tipp zog vom alten Feld. Rechtsklick-Felder/-Pfeile räumt chessground schon
    *  selbst ab (`set({ fen })` leert `drawable.shapes`); Markierungen der App (`reviewShapes` …) bleiben unberührt. */
   @Input() taskKey: unknown;
+  /** Wechselt mit jeder Stellung, die nicht aus dem laufenden Zugwechsel kommt (neue Aufgabe, Zurücksetzen,
+   *  Mausrutscher): ein vorgemerkter Zug gilt dann nicht mehr. */
+  readonly premoveKey = input<unknown>();
 
   @Output() moveMade = new EventEmitter<{ orig: Key; dest: Key; promotion?: string }>();
   /** Felder anklicken statt ziehen (Felderfrage eines Kurs-Quiz, 1.176.0) — Brett dazu `viewOnly`. */
@@ -979,6 +982,7 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
     // Neue Aufgabe oder andere Seite: wieder die Vorgabe, sonst stünde man bei der nächsten Aufgabe auf der Gegenseite.
     const turnedBack = this.turned() && !!(changes['orientation'] || changes['taskKey']);
     if (turnedBack) this.turned.set(false);
+    if (changes['premoveKey'] && !changes['premoveKey'].firstChange) this.cancelPremoves();
     // Trainingsmodus: vorgemerkten Zug spielen bzw. verwerfen (im nächsten Takt, siehe settleVizPremove).
     this.settleVizPremove();
     if (!this.ground) return;

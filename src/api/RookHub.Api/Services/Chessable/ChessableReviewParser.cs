@@ -29,10 +29,6 @@ public static partial class ChessableReviewParser
     /// <summary>Standard-Grundstellung (Fallback-Initial-FEN).</summary>
     private const string StartPositionFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
-    [GeneratedRegex("<[^>]*>")]
-    private static partial Regex HtmlTagRegex();
-    [GeneratedRegex(@"@@StartFEN@@(.+?)@@EndFEN@@")]
-    private static partial Regex FenTagRegex();
     [GeneratedRegex(@"^([a-h]?x?[a-h][18])=?([nbrqNBRQ])$")]
     private static partial Regex PromotionRegex();
 
@@ -354,7 +350,7 @@ public static partial class ChessableReviewParser
                 if (item.ValueKind != JsonValueKind.Object) continue;
                 if (ReadStr(item, "key") != "C") continue;
                 if (!item.TryGetProperty("val", out var v) || v.ValueKind != JsonValueKind.String) continue;
-                var cleaned = CleanCommentText(v.GetString() ?? "").Trim();
+                var cleaned = ChessableCommentText.Clean(v.GetString() ?? "");
                 if (cleaned.Length > 0) parts.Add(cleaned);
             }
             return parts.Count == 0 ? null : string.Join(" ", parts);
@@ -363,25 +359,6 @@ public static partial class ChessableReviewParser
         {
             return null;
         }
-    }
-
-    /// <summary>Chessable-Kommentar-Platzhalter/HTML entfernen (wie
-    /// <c>JsonMoveItemList.ReplaceCommentStuff</c> im getGame-Weg). Kritisch: <c>{}</c> → <c>()</c>,
-    /// sonst beendet ein „}" den PGN-<c>{…}</c>-Block vorzeitig.</summary>
-    private static string CleanCommentText(string s)
-    {
-        s = s.Replace("@@StartBracket@@", "(").Replace("@@EndBracket@@", ")");
-        s = FenTagRegex().Replace(s, "");
-        s = s.Replace("@@StartBlockQuote@@", "").Replace("@@EndBlockQuote@@", "")
-             .Replace("@@LinkStart@@", "").Replace("@@LinkEnd@@", "")
-             .Replace("@@SANStart@@", "").Replace("@@SANEnd@@", "")
-             .Replace("@@HeaderStart@@", "").Replace("@@HeaderEnd@@", "");
-        s = s.Replace("<br/>", "").Replace("<br>", "")
-             .Replace("</strong>", "").Replace("<strong>", "")
-             .Replace("</bold>", "").Replace("<bold>", "");
-        s = HtmlTagRegex().Replace(s, "");
-        s = s.Replace('{', '(').Replace('}', ')');
-        return s;
     }
 
     // ---- JSON-Lesehelfer --------------------------------------------------------------------------

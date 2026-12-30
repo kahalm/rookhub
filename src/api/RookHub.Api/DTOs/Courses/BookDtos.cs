@@ -105,4 +105,7 @@ public class BookImportItemDto
     public int Updated { get; set; }
     /// <summary>Spiele, die der Parser verworfen hat (kein FEN/Round, keine Mainline, Grundstellung ohne [%tqu]).</summary>
     public int Invalid { get; set; }
+    /// <summary>Vorhandene Linien, zu denen im neuen Text nichts kam: sie bleiben unverändert (nur bei Kursen, deren
+    /// Linien über Lektion und Inhalt erkannt werden, <c>CourseLineIdentity</c>; sonst 0).</summary>
+    public int Kept { get; set; }
 }

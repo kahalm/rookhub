@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { SharedLineComponent } from './shared-line.component';
 
 describe('SharedLineComponent', () => {
@@ -116,12 +116,26 @@ describe('SharedLineComponent Kapitel', () => {
     expect(c.service.currentGameIndex).toBe(0);
   });
 
+  it('Titel in der Notation der Oberfläche', async () => {
+    const { fixture, c } = await setup();
+    TestBed.inject(TranslateService).use('de');
+    c.line = { ...c.line!, title: '1. e4 e5 2. Nf3' };
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.header .title')!.textContent!.trim()).toBe('1. e4 e5 2. Sf3');
+  });
+
   it('vor/zurück und Pfeil runter wechseln die Linie, nie über den Rand', async () => {
     const { c } = await setup();
     c.pickLine(-1);
     expect(c.service.currentGameIndex).toBe(0);
     c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
     expect(c.service.currentGameIndex).toBe(1);
+    expect(c.shortcuts()).toEqual(['previous', 'next', 'first', 'last', 'nextLine', 'previousLine']);
+    c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, cancelable: true }));
+    expect(c.service.currentGameIndex).withContext('Umschalt+↑').toBe(0);
+    c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, cancelable: true }));
+    expect(c.service.currentMoveIndex).withContext('Umschalt+→ = Ende').toBe(c.service.games[0].moves.length - 1);
     c.pickLine(2);
     c.pickLine(3);
     expect(c.service.currentGameIndex).toBe(2);
@@ -139,7 +153,7 @@ describe('SharedLineComponent Kapitel', () => {
   it('alle Symbolknöpfe der Navigation tragen einen Namen', async () => {
     const { fixture } = await setup();
     const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.nav button')).map(b => b.getAttribute('aria-label'));
-    expect(labels).toEqual(['pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last', 'pgnViewer.nav.flip']);
+    expect(labels).toEqual(['pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last']);
   });
 });
 

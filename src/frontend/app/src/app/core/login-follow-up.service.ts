@@ -57,6 +57,12 @@ export class LoginFollowUpService {
       this.withService(() => this.injector.get(m.PreferencesService), p => p.loadFromServer()));
   }
 
+  /** Profil einer bestehenden Anmeldung beim Laden der Seite (`provideProfileOnStart`); fehlt das Bündel (offline), bleibt der Gerätestand. */
+  refreshProfile(): Promise<void> {
+    return import('./preferences.service').then(m =>
+      this.withService(() => this.injector.get(m.PreferencesService), p => p.serverProfile().subscribe()), () => undefined);
+  }
+
   /** Nachlauf nach Anmelden/Registrieren über die Maske — Reihenfolge wie vorher in `AuthService.storeUser`. */
   afterLogin(): void {
     this.claimAnonymousPuzzleSession();

@@ -104,6 +104,11 @@ public class ChessSkDirectorySweepService : IDirectorySourceAdapter<ChessSkDirec
             own.ChessResultsId = number;
 
         var location = LocationOf(row);
+        // Kommt die Zeile ohne jede Angabe der Detailseite (Seite nicht lesbar, Lauf ohne Detailseiten) und sagt die Liste
+        // zu Termin und Ort nichts Neues, bleiben Anschrift, Bedenkzeit, System und Runden vom letzten Mal stehen.
+        var keepDetail = !HasDetail(row) && own.StartDate == start
+            && (CityOf(row.City) is not { } city || own.LocationText?.Contains(city, StringComparison.OrdinalIgnoreCase) == true);
+        if (keepDetail) location = own.LocationText;
         var locationChanged = own.LocationText != location;
 
         own.Name = ExternalDirectorySource.Truncate(row.Name, 500)!;
@@ -112,10 +117,13 @@ public class ChessSkDirectorySweepService : IDirectorySourceAdapter<ChessSkDirec
         own.EndDate = row.End ?? start;
         own.StartsOnWeekend = start.DayOfWeek is DayOfWeek.Saturday or DayOfWeek.Sunday;
         own.LocationText = ExternalDirectorySource.Truncate(location, 300);
-        own.TimeControlText = ExternalDirectorySource.Truncate(row.TimeControl, 300);
-        own.Speed = SpeedOf(row);
-        own.System = SystemOf(row.System);
-        own.Rounds = row.Rounds;
+        if (!keepDetail)
+        {
+            own.TimeControlText = ExternalDirectorySource.Truncate(row.TimeControl, 300);
+            own.Speed = SpeedOf(row);
+            own.System = SystemOf(row.System);
+            own.Rounds = row.Rounds;
+        }
         ExternalSweepRunner.MarkSeen(own, now);
         ExternalDirectorySource.ApplyClassification(own);
         await ExternalDirectorySource.NoteSourceAsync(_db, own,
@@ -144,6 +152,11 @@ public class ChessSkDirectorySweepService : IDirectorySourceAdapter<ChessSkDirec
         log.LogInformation(
             "chess.sk-Kalender: {Read} gelesen, {Added} neu, {Updated} ergaenzt, {Matched} zugeordnet, {Retired} zurueckgezogen",
             read, added, updated, matched, retired);
+
+    /// <summary>Ob die Zeile etwas traegt, das nur auf der Detailseite steht.</summary>
+    private static bool HasDetail(CrawlerChessSkEvent row) =>
+        row.Address is { Length: > 0 } || row.TimeControl is { Length: > 0 } || row.System is { Length: > 0 }
+        || row.Type is { Length: > 0 } || row.Rounds is not null;
 
     /// <summary>
     /// Was die Quelle einem BESTEHENDEN chess-results-Eintrag beitragen darf: nur Luecken. Die

@@ -5,6 +5,7 @@ import { CourseBrowseComponent } from './courses/course-browse.component';
 import { RepertoireListComponent } from './repertoire/repertoire-list.component';
 import { RepertoireDetailComponent } from './repertoire/repertoire-detail.component';
 import { RepertoireTrainerComponent } from './repertoire/repertoire-trainer.component';
+import { MergedTreeComponent } from './repertoire/merged-tree/merged-tree.component';
 import { WorksheetListComponent } from './worksheets/worksheet-list.component';
 import { GuessListComponent } from './guess/guess-list.component';
 import { AdminComponent } from './admin/admin.component';
@@ -13,6 +14,8 @@ import { StatsComponent } from './stats/stats.component';
 import { GameAnalysisDetailComponent } from './analysis/game-analysis-detail.component';
 import { MoveComparisonComponent } from './analysis/move-comparison.component';
 import { GamesListComponent } from './games/games-list.component';
+import { EndgamesComponent } from './endgames/endgames.component';
+import { EndgamePlayComponent } from './endgames/endgame-play.component';
 import { GuessBoardComponent } from './guess/guess-board.component';
 import { PrepPlayerComponent } from './prep/prep-player.component';
 import { EndlessHistoryComponent } from './puzzles/endless-history.component';
@@ -41,7 +44,10 @@ const PAGES: [string, Type<unknown>, string][] = [
   ['Repertoireliste', RepertoireListComponent, 'repertoire-container'],
   ['Repertoire-Detail', RepertoireDetailComponent, 'detail-container'],
   ['Repertoire-Trainer', RepertoireTrainerComponent, 'trainer'],
+  ['Gesamtbaum', MergedTreeComponent, 'merged-tree'],
   ['Aufgabenblätter', WorksheetListComponent, 'wl-page'],
+  ['Endspieltrainer', EndgamesComponent, 'endgames-page'],
+  ['Endspiel-Übung', EndgamePlayComponent, 'play-page'],
   // a1-rk-games-ultrawide-schmal: vorher fest 1040 px.
   ['Gespeicherte Partien', GamesListComponent, 'games-page'],
   // a1-rk-endless-verlauf-ultrawide: vorher fest 900 px.
@@ -101,9 +107,11 @@ const WIDE_PAGES: [string, Type<unknown>, string][] = [
   // a1-rk-games-ultrawide-schmal / a1-rk-guess-brett-ultrawide / a1-rk-prep-ultrawide.
   ['Gespeicherte Partien', GamesListComponent, 'games-page'],
   ['Punktepartie-Brett', GuessBoardComponent, 'gb-container'],
+  ['Endspiel-Übung', EndgamePlayComponent, 'play-page'],
   ['Spielervorbereitung', PrepPlayerComponent, 'prep'],
   // a1-rk-trainer-ultrawide-brett: Repertoire-Trainer ist eine Brettseite.
   ['Repertoire-Trainer', RepertoireTrainerComponent, 'trainer'],
+  ['Gesamtbaum', MergedTreeComponent, 'merged-tree'],
   // a1-rk-endless-verlauf-ultrawide (Tabellenseite) / a1-rk-ws-detail-bretter-klein (Aufgabenblatt bearbeiten).
   ['Endlos-Verlauf', EndlessHistoryComponent, 'history-container'],
   ['Aufgabenblatt bearbeiten', WorksheetDetailComponent, 'wd-page'],

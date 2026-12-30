@@ -85,6 +85,18 @@ public class ScoresheetScanService
     /// Kostenbremse (<see cref="ScoresheetBudget"/>) gilt für beide Wege gemeinsam.</summary>
     public const int DefaultLeagueDailyLimit = 10;
 
+    /// <summary>Fehlversuche (unlesbares Foto, keine Züge, vom Leser aufgegeben) je Konto bzw. ohne Konto je IP und 24 h — eine
+    /// eigene Grenze neben der Tageszahl, die gescheiterte Einlesungen ohne Kosten nicht mitzählt. Admins ausgenommen.</summary>
+    public const int FailedPerDayLimit = 5;
+
+    /// <summary>Gründe des Scheiterns, die beim Dienst liegen: <c>processing</c> = die Verarbeitung (auch einer vorliegenden Lesung)
+    /// brach ab, <c>readerFailed</c> = der Leser von außen ist ausgefallen. Sie stehen so an der Zeile und im Protokoll, zählen nicht
+    /// als Fehlversuch und erscheinen nach außen als <c>failed</c> (<see cref="PublicError"/>).</summary>
+    public const string ProcessingFailed = "processing", ReaderFailed = "readerFailed";
+
+    /// <summary>Der Grund, wie ihn API, Glocke und Oberfläche nennen.</summary>
+    public static string? PublicError(string? error) => error is ProcessingFailed or ReaderFailed ? "failed" : error;
+
     /// <summary>Einlesungen OHNE Konto (LeagueHub-Teilen-Link): höchstens so viele je IP und 24 h …</summary>
     public const int AnonPerIpDailyLimit = 10;
     /// <summary>… und so viele von allen zusammen in 24 h (Wunsch 2026-09-28: „10/IP und 100/Tag").</summary>

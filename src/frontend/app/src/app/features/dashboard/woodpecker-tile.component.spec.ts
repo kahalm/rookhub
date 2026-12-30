@@ -222,6 +222,13 @@ describe('WoodpeckerTileComponent (Dashboard-Kachel)', () => {
     expect(actions[0].getAttribute('href')).toBe('/woodpecker');
   });
 
+  it('ready: nennt vertauschte Farben, wenn sie für den nächsten Zyklus vorbelegt sind (Issue 36)', () => {
+    const cycles = [cycle(1, { finishedAt: iso(-2 * DAY) })];
+    expect(render(plan('ready', cycles)).el.querySelector('.wp-swap')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(render(plan('ready', cycles, { nextSwapColors: true })).el.querySelector('.wp-swap')).not.toBeNull();
+  });
+
   it('ready: Bereit-Satz mit halbierter Frist, Hauptknopf „Zyklus 2 starten“ (kein Link mehr zur Übersicht)', () => {
     const { el, actions, text } = render(plan('ready', [cycle(1, { finishedAt: iso(-2 * DAY) })]));
     expect(text).toContain('Cycle 2 is ready: 12 puzzles in 14 days.');
@@ -325,6 +332,16 @@ describe('WoodpeckerTileComponent (Dashboard-Kachel)', () => {
     TestBed.createComponent(MatCard);   // lädt Materials Kartenstile (Seitenpolster), auf dem Dashboard bringt sie die Kachel mit
     const left = (sel: string) => el.querySelector(sel)!.getBoundingClientRect().left;
     expect(left('.wp-primary')).toBeCloseTo(left('.wp-name'), 0);
+  });
+
+  it('d14: unter den Knöpfen so viel Rand wie seitlich', () => {
+    const { el } = render(plan('solving', [cycle(1, { attempted: 3 })]));
+    TestBed.createComponent(MatCard);   // Kartenstile; nimmt die erste Ansicht aus dem Dokument
+    document.body.appendChild(el);
+    const s = getComputedStyle(el.querySelector('mat-card-actions')!);
+    expect(s.paddingBottom).toBe('16px');
+    expect(s.paddingBottom).toBe(s.paddingLeft);
+    el.remove();
   });
 
   it('kein laufendes Training: ein Satz und „Neues Training“ zur Übersicht', () => {

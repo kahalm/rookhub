@@ -169,9 +169,10 @@ export class MyRoomsPageComponent implements OnInit {
         const { root } = fromDto(dto.startFen, dto.tree);
         // Kommentare der Anmerkungen wie im Raum („Anna: … | Ben: …“) an ihre Knoten.
         const byPath = new Map<string, string[]>();
+        const deleted = this.translate.instant('analysisRoom.deletedAccount');
         for (const c of dto.notes?.comments ?? []) {
           const k = c.path.join(' ');
-          byPath.set(k, [...(byPath.get(k) ?? []), `${c.name}: ${c.text}`]);
+          byPath.set(k, [...(byPath.get(k) ?? []), `${c.name || deleted}: ${c.text}`]);
         }
         for (const [k, texts] of byPath) {
           const node = nodeAtUciPath(root, k ? k.split(' ') : []);
