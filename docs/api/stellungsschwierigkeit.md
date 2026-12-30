@@ -12,7 +12,8 @@ Wie leicht geht die Seite am Zug fehl? `POST /api/position-character`
   `TacticHarvest.WinChance`). Züge ohne eigene Linie zählen wie die letzte Linie, der Wert ist also eine Untergrenze; ihr Anteil steht in
   `uncovered`. Ein offensichtlicher einziger Zug hat dadurch einen großen Abstand (`gapSecond`), aber keine hohe Schwierigkeit.
 - **Maia** läuft auf dem Server (`MaiaService`, 65–90 ms je Aufruf), Stärke fest 1600. Ist es aus oder fehlt das Modell, sind `level` und
-  `expectedLoss` leer. Unbrauchbare Stellung oder Linien → 400.
+  `expectedLoss` leer. Unbrauchbare Stellung oder Linien → 400. Rate-Limit `position-character`: 40/min je Konto, für beide Endpunkte
+  zusammen (Maia rechnet für alle Konten nacheinander).
 - **Stufen**: mittel ab 1 %, schwer ab 4 %. Angezeigt als „Fehlergefahr: gering / mittel / hoch“ (in Code und Antwort weiter `easy`/`medium`/`hard`):
   der Wert sagt, wie oft ein Fehler folgt, nicht, wie schwer ein guter Plan zu finden ist.
 - **Nachrechnen**: `missing` nennt bis zu zwei naheliegende Züge (Maia ab 5 %) ohne Bewertung. Wer sie einzeln rechnet und dieselbe

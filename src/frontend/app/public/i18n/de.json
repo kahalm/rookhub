@@ -1746,6 +1746,7 @@
       "judgedDifferently": "Verschieden beurteilt",
       "judgementTip": "Urteil aus deinen Repertoires",
       "evalAnalysis": "{{value}} aus Sicht von Weiß · Partie-Analyse, Tiefe {{depth}}",
+      "evalLichess": "{{value}} aus Sicht von Weiß · Lichess-Datenbank, Tiefe {{depth}}",
       "evalBrowser": "{{value}} aus Sicht von Weiß · {{engine}} im Browser, Tiefe {{depth}}",
       "popToken": "Für lichess.org fehlt ein Lichess-Token (Profil) – oder im Lochfinder die Quelle „RookHub-Server“ wählen.",
       "popRateLimited": "Lichess bremst gerade – beim nächsten Klick geht es weiter.",
@@ -2039,6 +2040,7 @@
         "options": "Optionen"
       },
       "comments": {
+        "ask": "Kommentare zur Grundstellung anzeigen",
         "title": "Kommentare",
         "loading": "Kommentare werden gelesen …",
         "failed": "Die Kommentare konnten nicht geladen werden.",

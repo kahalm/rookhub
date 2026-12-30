@@ -1048,6 +1048,14 @@ describe('MergedTreeComponent', () => {
       expect(crumbs()[1]).toBe('c5');
     }));
 
+    it('beim Durchklicken kennen die Listen die Zeichen schon: keine Anfrage je Zug', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({ own: true, ownFile: true, marks: [{ sign: '!', repertoireIds: [1] }] }));
+      open();
+      page.play('e4'); settle(); page.play('c5'); settle();
+      expect(el().querySelector('app-tree-move-row .move:last-child')!.textContent).toBe('c5!');
+      expect(ownLineNote).not.toHaveBeenCalled();
+    }));
+
     it('an einem Kurszug: in die Ergänzungen des Repertoires; bei mehreren wählt man, geteilte und umgestellte nehmen nichts auf', fakeAsync(() => {
       const from = (...ids: number[]) => ids.map(id => ({ id, lineCount: 1, transposition: id === 5 }));
       const tree = (ids: number[]) => mergedTree.and.callFake((fen: string) => { const r = answer(fen);

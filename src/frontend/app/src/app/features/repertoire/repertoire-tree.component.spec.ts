@@ -129,6 +129,9 @@ describe('RepertoireTreeComponent', () => {
     expect(rowFor(fixture, 'e4').querySelector('.eval-detail')!.textContent).toBe('repertoire.tree.evalBrowser');
     expect(open.getAttribute('aria-expanded')).toBe('true');
     expect(played).not.toHaveBeenCalled();
+    fixture.componentRef.setInput('evaluations', new Map([['e4', { cp: 34, depth: 24, source: 'lichess', engine: 'Stockfish' }]]));
+    fixture.detectChanges();
+    expect(rowFor(fixture, 'e4').querySelector('.eval-detail')!.textContent).toBe('repertoire.tree.evalLichess');
   });
 
   it('zwei Zeilen: Linien und Trend stehen unter dem Zug, der Trend ersetzt die Partienzahl', async () => {

@@ -254,7 +254,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
         var rep = Writable(found, RepertoireSelection.TargetOf(color), dto.Supplement);
         var moves = Canonical(dto.Moves);
 
-        if (dto.Notes?.Any(n => n.Ply < 1 || n.Ply > moves.Count) == true)
+        if (dto.Notes?.Any(n => n is null || n.Ply < 1 || n.Ply > moves.Count) == true)
             throw new DomainValidationException("Notes must belong to one of the moves.");
         var notes = dto.Notes?.GroupBy(n => n.Ply).ToDictionary(g => g.Key - 1, g => NoteOf(g.Last()));
 

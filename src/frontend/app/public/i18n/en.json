@@ -1746,6 +1746,7 @@
       "judgedDifferently": "Judged differently",
       "judgementTip": "Judgement from your repertoires",
       "evalAnalysis": "{{value}} from White’s point of view · game analysis, depth {{depth}}",
+      "evalLichess": "{{value}} from White’s point of view · Lichess database, depth {{depth}}",
       "evalBrowser": "{{value}} from White’s point of view · {{engine}} in the browser, depth {{depth}}",
       "popToken": "lichess.org needs a Lichess token (profile) – or choose the source “RookHub server” in the hole finder.",
       "popRateLimited": "Lichess is slowing us down – the next click carries on.",
@@ -2039,6 +2040,7 @@
         "options": "Options"
       },
       "comments": {
+        "ask": "Show comments on the starting position",
         "title": "Comments",
         "loading": "Reading comments …",
         "failed": "The comments could not be loaded.",
