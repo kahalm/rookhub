@@ -109,7 +109,8 @@ public class RepertoireLineSource
             return cached;
 
         var generation = CacheGenerations.Current(_cache, userId);
-        var reps = await RepertoireAccess.ReadableBy(_db, userId)
+        var readable = RepertoireAccess.ReadableBy(_db, userId);
+        var reps = await readable
             .OrderBy(r => r.Id)
             .Select(r => new
             {
@@ -117,17 +118,23 @@ public class RepertoireLineSource
                 r.Name,
                 r.Kind,
                 Owned = r.UserId == userId,
-                Pgns = r.Files.Where(f => !f.IsOwnLines || r.UserId == userId || !r.OwnLinesPrivate)
-                    .OrderBy(f => f.IsOwnLines).ThenBy(f => f.Id).Select(f => f.PgnContent).ToList(),
             })
             .ToListAsync(ct);
+        // Eigene Abfrage: als Unterabfrage mit Bedingung auf das Repertoire wird daraus OUTER APPLY, das MariaDB nicht kennt.
+        var pgns = (await _db.RepertoireFiles
+                .Where(f => readable.Any(r => r.Id == f.RepertoireId)
+                    && (!f.IsOwnLines || f.Repertoire.UserId == userId || !f.Repertoire.OwnLinesPrivate))
+                .OrderBy(f => f.IsOwnLines).ThenBy(f => f.Id)
+                .Select(f => new { f.RepertoireId, f.PgnContent })
+                .ToListAsync(ct))
+            .ToLookup(f => f.RepertoireId, f => f.PgnContent);
 
         var result = new List<RepGame>();
         int gamesSeen = 0;
         foreach (var rep in reps)
         {
             if (gamesSeen > MaxGamesPerUser) break;
-            var games = ParseRepertoire(rep.Id, rep.Name, rep.Kind.ToString(), !rep.Owned, rep.Pgns,
+            var games = ParseRepertoire(rep.Id, rep.Name, rep.Kind.ToString(), !rep.Owned, pgns[rep.Id],
                 MaxGamesPerUser + 1 - gamesSeen);
             gamesSeen += games.Count;
             result.AddRange(games);
