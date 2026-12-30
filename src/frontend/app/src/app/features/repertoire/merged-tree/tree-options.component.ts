@@ -94,6 +94,14 @@ import { PLAYER_YEARS, PlayerRole, TreePlayer } from './tree-player.util';
       <span class="label">{{ 'repertoire.mergedTree.results' | translate }}</span>
       <mat-icon>{{ resultsOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
     </button>
+    <button type="button" class="row switch trend-toggle" [attr.aria-pressed]="trendOn()" (click)="toggleTrend.emit()">
+      <span class="label">{{ 'repertoire.mergedTree.trend' | translate }}</span>
+      <mat-icon>{{ trendOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+    </button>
+    <button type="button" class="row switch evaluation-toggle" [attr.aria-pressed]="evaluationOn()" (click)="toggleEvaluation.emit()">
+      <span class="label">{{ 'repertoire.mergedTree.evaluation' | translate }}</span>
+      <mat-icon>{{ evaluationOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
+    </button>
     <button type="button" class="row switch arrows-toggle" [attr.aria-pressed]="arrowsOn()" (click)="toggleArrows.emit()">
       <span class="label">{{ 'repertoire.tree.arrows' | translate }}</span>
       <mat-icon>{{ arrowsOn() ? 'toggle_on' : 'toggle_off' }}</mat-icon>
@@ -129,6 +137,8 @@ export class TreeOptionsComponent {
   readonly player = input<TreePlayer | null>(null);
   readonly databaseOn = input(false);
   readonly resultsOn = input(false);
+  readonly trendOn = input(false);
+  readonly evaluationOn = input(false);
   readonly arrowsOn = input(false);
 
   readonly flip = output<void>();
@@ -142,6 +152,8 @@ export class TreeOptionsComponent {
   readonly toggleYears = output<void>();
   readonly toggleDatabase = output<void>();
   readonly toggleResults = output<void>();
+  readonly toggleTrend = output<void>();
+  readonly toggleEvaluation = output<void>();
   readonly toggleArrows = output<void>();
 
   readonly years = PLAYER_YEARS;

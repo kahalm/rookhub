@@ -8,6 +8,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { MergedTreeMove, MergedTreeRepertoire, MergedTreeResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
+import { PositionEvaluationService } from '../../../core/position-evaluation.service';
 import { AuthService } from '../../../core/auth.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { PrepApiService } from '../../prep/prep-api.service';
@@ -16,9 +17,11 @@ import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.co
 import { ViewStateService } from '../../../core/view-state.service';
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { PENDING_POLL_MAX, PENDING_POLL_MS, PositionRepertoiresComponent } from '../position-repertoires.component';
+import { PositionCommentsComponent } from './position-comments.component';
 import { RepertoireExplorerService } from '../repertoire-explorer.service';
 import { setSanNotation } from '../../../shared/chess/san-notation';
 import { MergedTreeComponent } from './merged-tree.component';
+import { PositionNotesService } from './position-notes.service';
 import { TreeBottomBarComponent } from './tree-bottom-bar.component';
 import { TREE_BAR_HEIGHT, TREE_FRAME, TREE_NARROW, TreeFrameBarDirective } from './tree-frame';
 
@@ -43,6 +46,9 @@ class FakeLinesComponent {
   readonly embedded = input(false);
 }
 
+@Component({ selector: 'app-position-comments', standalone: true, template: '' })
+class FakeCommentsComponent { readonly fen = input(''); readonly scope = input<unknown>(null); readonly embedded = input(false); }
+
 const rep = (id: number, over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
   ({ id, name: `Rep ${id}`, shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
 const mv = (san: string, uci: string, over: Partial<MergedTreeMove> = {}): MergedTreeMove =>
@@ -62,13 +68,19 @@ describe('MergedTreeComponent', () => {
   const answer = (fen: string): MergedTreeResult =>
     fen.includes('PPPPPPPP') ? res([mv('e4', 'e2e4'), mv('d4', 'd2d4')]) : fen.includes(' b ') ? res([mv('c5', 'c7c5')]) : res([]);
 
+  let clearNotes: jasmine.Spy;
   let position: () => unknown;
+  let recentPosition: jasmine.Spy;
   let settings: () => object;
+  let lookup: jasmine.Spy;
   let mayPrep: boolean, playerTree: jasmine.Spy, treeGames: jasmine.Spy;
 
   function setup(saved: unknown = null): void {
     position = () => of({ status: 'ok', total: 0, moves: [] });
+    recentPosition = jasmine.createSpy('recentPosition').and.returnValue(of({ status: 'rateLimited', total: 0, moves: [] }));
     settings = () => ({ source: 'local', database: 'masters', ratings: [], speeds: [], thresholdPercent: 1 });
+    lookup = jasmine.createSpy('lookup').and.callFake((fens: string[]) => of(fens.map(fen => ({ fen, cp: 20, depth: 30, source: 'analysis' }))));
+    clearNotes = jasmine.createSpy('clear');
     mayPrep = false;
     playerTree = jasmine.createSpy('tree$').and.callFake((_id: number, _o: unknown, color: string) =>
       of({ color, total: 4, moves: [{ san: 'e4', n: 4, w: 1, d: 1, l: 2 }] }));
@@ -97,6 +109,7 @@ describe('MergedTreeComponent', () => {
           { path: 'repertoires/tree', component: MergedTreeComponent, canDeactivate: [unsavedChangesGuard] },
           { path: 'other', component: FakeLinesComponent },
         ]),
+        { provide: PositionEvaluationService, useValue: { lookup, save: () => of(undefined) } },
         { provide: ConfirmService, useValue: { ask } },
         { provide: AuthService, useValue: { has: (p: string) => mayPrep && p === 'prep.view' } },
         { provide: PrepApiService, useValue: { tree$: playerTree, treeGames$: treeGames } },
@@ -107,12 +120,14 @@ describe('MergedTreeComponent', () => {
           sources: () => of({ online: true, local: false, localRatings: [], localSpeeds: [] }),
           effectiveSettings: () => of(settings()),
           position: () => position(),
+          recentPosition,
         } },
       ],
     });
     TestBed.overrideComponent(MergedTreeComponent, {
-      remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent] },
-      add: { imports: [FakeBoardComponent, FakeLinesComponent], providers: [{ provide: MatDialog, useValue: { open: dialogOpen } }] },
+      remove: { imports: [ChessBoardComponent, PositionRepertoiresComponent, PositionCommentsComponent] },
+      add: { imports: [FakeBoardComponent, FakeLinesComponent, FakeCommentsComponent], providers: [
+        { provide: MatDialog, useValue: { open: dialogOpen } }, { provide: PositionNotesService, useValue: { clear: clearNotes } }] },
     });
   }
 
@@ -467,9 +482,11 @@ describe('MergedTreeComponent', () => {
     expect(bar()!.textContent).toContain('repertoire.mergedTree.draftOne');
     expect(bar()!.textContent).toContain('repertoire.mergedTree.replyMissing');
     expect(el().querySelector('app-position-repertoires')).toBeNull();
+    expect(el().querySelector('app-position-comments')).toBeNull();
     expect(el().querySelector('.train-here')).toBeNull();
     page.back(); settle();
     expect(page.draft()).toBeNull();
+    expect(el().querySelector('app-position-comments')).not.toBeNull();
     expect(el().querySelector('app-position-repertoires')).not.toBeNull();
   }));
 
@@ -787,7 +804,7 @@ describe('MergedTreeComponent', () => {
     el().querySelector<HTMLButtonElement>('.database-toggle')!.click(); settle();
     expect(sansShown()).withContext('a3 unter 1 %').toEqual(['e4', 'd4', 'c4']);
     expect(items()[2].classList).toContain('database-only');
-    expect(items()[2].textContent).toContain('repertoire.tree.databaseOnly');
+    expect(items()[2].parentElement!.textContent).toContain('repertoire.tree.databaseOnly');
     page.setSort('popularity'); settle();
     expect(sansShown()).toEqual(['d4', 'c4', 'e4']);
     expect(localStorage.getItem('rh.repertoire.treeDatabaseMoves')).toBe('1');
@@ -821,6 +838,58 @@ describe('MergedTreeComponent', () => {
     expect(bars()).toBe(0);
     expect(localStorage.getItem('rh.repertoire.treeResults')).toBe('0');
     localStorage.removeItem('rh.repertoire.treeResults');
+  }));
+
+  it('Trend: Vorgabe an, erscheint unter dem Zug, abschaltbar und gemerkt', fakeAsync(() => {
+    localStorage.removeItem('rh.repertoire.treeTrend');
+    setup(); position = () => of({ ...STATS, total: 1000, moves: [{ san: 'd4', games: 190 }, { san: 'e4', games: 500 }] });
+    recentPosition.and.returnValue(of({ status: 'ok', total: 100, moves: [{ san: 'd4', games: 28 }, { san: 'e4', games: 51 }] }));
+    open(); tick(600); settle();
+    const trends = () => [...el().querySelectorAll('.child-trend')].map(t => t.textContent!.trim().charAt(0));
+    expect(trends()).toEqual(['↑']);
+    expect(page.trends().get('d4')).toEqual({ from: 19, to: 28 });
+    el().querySelector<HTMLButtonElement>('.trend-toggle')!.click(); settle();
+    expect(trends()).toEqual([]);
+    expect(localStorage.getItem('rh.repertoire.treeTrend')).toBe('0');
+    recentPosition.calls.reset();
+    page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle(); tick(1000);
+    expect(recentPosition).not.toHaveBeenCalled();
+    localStorage.removeItem('rh.repertoire.treeTrend');
+  }));
+
+  it('Zeichen aus den Repertoires stehen gleich mit der Liste am Zug, auch in der Grundstellung', fakeAsync(() => {
+    setup(); mergedTree.and.callFake((fen: string) => {
+      const r = answer(fen);
+      return of({ ...r, moves: r.moves.map((m, i) => (i ? m : { ...m, marks: [{ sign: '!', evaluation: '=', repertoireIds: [1] }] })) });
+    });
+    open();
+    expect([...items()].map(i => i.querySelector('.child-san')!.textContent)).toEqual(['e4!', 'd4']);
+    items()[0].click(); settle();
+    expect(items()[0].querySelector('.child-san')!.textContent).toBe('c5!');
+    expect(el().querySelector('.child-judgement')!.textContent).toBe('=');
+    page.reload(); settle();
+    expect(clearNotes).toHaveBeenCalledTimes(1);
+  }));
+
+  it('Bewertung: Vorgabe aus, fragt je Stellung einmal, abschaltbar und gemerkt', fakeAsync(() => {
+    localStorage.removeItem('rh.repertoire.treeEvaluation');
+    setup(); open();
+    expect(lookup).not.toHaveBeenCalled();
+    el().querySelector<HTMLButtonElement>('.evaluation-toggle')!.click(); settle();
+    expect(localStorage.getItem('rh.repertoire.treeEvaluation')).toBe('1');
+    expect(lookup).toHaveBeenCalledTimes(1);
+    expect(lookup.calls.mostRecent().args[0].length).toBe(2);
+    expect(el().querySelectorAll('.child-eval').length).toBe(2);
+    page.toggleArrows(); page.setSort('popularity'); settle();
+    expect(lookup).toHaveBeenCalledTimes(1);
+    page.onBoardMove({ from: 'e2', to: 'e4', san: 'e4' } as UserBoardMove); settle();
+    expect(lookup).toHaveBeenCalledTimes(2);
+    expect(page.evaluations()!.get('c5')!.cp).toBe(20);
+    page.toggleEvaluation(); settle();
+    expect(el().querySelector('.child-eval')).toBeNull();
+    expect(localStorage.getItem('rh.repertoire.treeEvaluation')).toBe('0');
+    localStorage.removeItem('rh.repertoire.treeEvaluation');
+    localStorage.removeItem('rh.repertoire.treeSort');
   }));
 
   it('ein Datenbankzug in der Liste oder auf dem Brett wird Entwurf', fakeAsync(() => {
@@ -1399,10 +1468,13 @@ describe('MergedTreeComponent', () => {
       setup(); openNarrow();
       tab('lines');
       expect(el().querySelector('app-position-repertoires')).toBeNull();
+      expect(el().querySelector('app-position-comments')).not.toBeNull();
+      expect(el().querySelector('.lines-title')).toBeNull();
       expect(el().querySelector('.tab-empty')!.textContent).toContain('repertoire.mergedTree.noLinesHere');
       page.play('e4'); settle();
       tab('lines');
       expect(el().querySelector('app-position-repertoires')).not.toBeNull();
+      expect([...el().querySelectorAll('.side > *')].map(x => x.tagName.toLowerCase())).toEqual(['app-position-comments', 'h2', 'app-position-repertoires']);
       expect(el().querySelector('.tab-empty')).toBeNull();
     }));
 
@@ -1585,6 +1657,13 @@ describe('MergedTreeComponent', () => {
       click('.results-toggle');
       expect(page.resultsOn()).toBe(!results);
       click('.results-toggle');
+      const trend = page.trendOn();
+      click('.trend-toggle');
+      expect(page.trendOn()).toBe(!trend);
+      click('.trend-toggle');
+      click('.evaluation-toggle');
+      expect(page.evaluationOn()).toBeTrue();
+      click('.evaluation-toggle');
       const arrows = page.arrowsOn();
       click('.arrows-toggle');
       expect(page.arrowsOn()).toBe(!arrows);

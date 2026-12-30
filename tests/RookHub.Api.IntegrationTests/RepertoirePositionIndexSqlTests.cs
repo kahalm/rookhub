@@ -71,7 +71,7 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
 
             await db.RepertoireFiles.Where(f => f.RepertoireId == repId).ExecuteDeleteAsync();
             await db.Repertoires.Where(r => r.Id == repId).ExecuteDeleteAsync();
-            var (stale, orphans) = await indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
+            var (stale, orphans, _) = await indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
             Assert.Empty(stale);
             Assert.Equal(new[] { repId }, orphans);
             Assert.True(await indexer.RemoveAsync(repId, CancellationToken.None));
@@ -135,7 +135,7 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
         await using var check = fixture.Schema.NewContext();
         Assert.Equal("Neu", await check.Repertoires.Where(r => r.Id == repId).Select(r => r.Name).SingleAsync());
         Assert.Equal(upload ? 2 : 1, await check.RepertoireFiles.CountAsync(f => f.RepertoireId == repId));
-        var (stale, _) = await new RepertoirePositionIndexer(check).PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
+        var (stale, _, _) = await new RepertoirePositionIndexer(check).PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
         Assert.Equal(upload ? new[] { repId } : Array.Empty<int>(), stale);
     }
 }

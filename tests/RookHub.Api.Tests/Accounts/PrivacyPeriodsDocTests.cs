@@ -47,6 +47,7 @@ public class PrivacyPeriodsDocTests
         ["`UserVideoSharedProgress`"] = "account",
         ["`UserCourseVideoLists`"] = "courseVideos",
         ["`GameAnalyses` samt"] = "account",
+        ["`PositionEvaluations`"] = "account",
         ["`AppUsers.GuestMergedIntoUserId`"] = "account",
         ["Konto selbst"] = "account",
         ["Logs (IP"] = "logs",

@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
 import { START_FEN } from '../../shared/pgn-viewer/pgn-parser';
 import { PrepApiService } from '../prep/prep-api.service';
@@ -10,11 +10,13 @@ const STATS = (total: number, status = 'ok') => ({ status, total, moves: [] });
 
 describe('TreePopularityService', () => {
   let tree$: jasmine.Spy;
+  let recentPosition: jasmine.Spy;
   function make(position: jasmine.Spy, settings: object = { source: 'local', database: 'masters', ratings: [], speeds: [] }) {
     const effectiveSettings = jasmine.createSpy('effectiveSettings').and.callFake(() => of(settings));
     tree$ = jasmine.createSpy('tree$');
+    recentPosition = jasmine.createSpy('recentPosition').and.callFake(() => of(STATS(200)));
     TestBed.configureTestingModule({
-      providers: [TreePopularityService, { provide: PrepApiService, useValue: { tree$ } }, { provide: RepertoireExplorerService, useValue: { effectiveSettings, position } }],
+      providers: [TreePopularityService, { provide: PrepApiService, useValue: { tree$ } }, { provide: RepertoireExplorerService, useValue: { effectiveSettings, position, recentPosition } }],
     });
     return { svc: TestBed.inject(TreePopularityService), effectiveSettings };
   }
@@ -56,6 +58,77 @@ describe('TreePopularityService', () => {
     svc.load(START_FEN);
     expect(svc.note()).toBeNull();
     expect(svc.position()!.total).toBe(5);
+  });
+
+  describe('Trend', () => {
+    const position = () => jasmine.createSpy('position').and.callFake((fen: string) => of(STATS(fen === START_FEN ? 1000 : 700)));
+
+    it('fragt erst, wenn die Stellung kurz steht, und je Stellung einmal', fakeAsync(() => {
+      const { svc } = make(position());
+      svc.setTrend(true);
+      svc.load(START_FEN);
+      tick(599);
+      expect(recentPosition).not.toHaveBeenCalled();
+      tick(1);
+      expect(recentPosition).toHaveBeenCalledTimes(1);
+      expect(svc.recent()).toEqual({ of: svc.position()!, position: STATS(200) as any });
+      svc.load(START_FEN);
+      tick(1000);
+      expect(recentPosition).withContext('gemerkt').toHaveBeenCalledTimes(1);
+    }));
+
+    it('fragt nicht für eine schnell verlassene Stellung und verwirft deren späte Antwort', fakeAsync(() => {
+      const { svc } = make(position());
+      svc.setTrend(true);
+      svc.load(START_FEN);
+      tick(300);
+      svc.load(AFTER_E4);
+      tick(600);
+      expect(recentPosition.calls.allArgs().map(a => a[0])).toEqual([AFTER_E4]);
+
+      const slow = new Subject<any>();
+      recentPosition.and.returnValue(slow);
+      svc.load(START_FEN);
+      tick(600);
+      const shown = svc.recent();
+      svc.load(AFTER_E4);
+      slow.next(STATS(999));
+      expect(slow.observed).toBeFalse();
+      expect(svc.recent()!.position).toEqual(shown!.position);
+      expect(svc.recent()!.of).toBe(svc.position()!);
+    }));
+
+    it('ausgeschaltet, bei wenig Partien und mit Spieler keine Anfrage', fakeAsync(() => {
+      const few = jasmine.createSpy('position').and.returnValues(of(STATS(1000)), of(STATS(99)));
+      const { svc } = make(few);
+      svc.load(START_FEN);
+      tick(1000);
+      svc.setTrend(true);
+      svc.setTrend(false);
+      tick(1000);
+      svc.setTrend(true);
+      svc.load(AFTER_E4);
+      tick(1000);
+      tree$.and.returnValue(of({ fide: '', name: '', color: 's', line: 'e4', total: 600, ended: 1, moves: [] }));
+      svc.load(AFTER_E4, { player: { id: 7, name: 'Muster, Kim', allYears: false, role: 'opponent' }, mine: 'w', sans: ['e4'] });
+      tick(1000);
+      expect(recentPosition).not.toHaveBeenCalled();
+    }));
+
+    it('Bremse und Fehler: kein Trend, kein Hinweis, die Statistik bleibt, später neuer Versuch', fakeAsync(() => {
+      const { svc } = make(position());
+      svc.setTrend(true);
+      for (const answer of [of(STATS(0, 'rateLimited')), of(STATS(0, 'tokenMissing')), throwError(() => new Error('weg'))]) {
+        recentPosition.and.returnValue(answer);
+        svc.load(START_FEN);
+        tick(600);
+        expect([svc.recent(), svc.note(), svc.position()!.total]).toEqual([null, null, 1000]);
+      }
+      recentPosition.and.returnValue(of(STATS(200)));
+      svc.load(START_FEN);
+      tick(600);
+      expect(svc.recent()).not.toBeNull();
+    }));
   });
 
   describe('Partien eines Spielers', () => {

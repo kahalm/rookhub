@@ -83,6 +83,12 @@
             <button mat-icon-button type="button" class="results-toggle" [attr.aria-pressed]="resultsOn()" [appIconLabel]="'repertoire.mergedTree.results' | translate" (click)="toggleResults()">
               <mat-icon>stacked_bar_chart</mat-icon>
             </button>
+            <button mat-icon-button type="button" class="trend-toggle" [attr.aria-pressed]="trendOn()" [appIconLabel]="'repertoire.mergedTree.trend' | translate" (click)="toggleTrend()">
+              <mat-icon>trending_up</mat-icon>
+            </button>
+            <button mat-icon-button type="button" class="evaluation-toggle" [attr.aria-pressed]="evaluationOn()" [appIconLabel]="'repertoire.mergedTree.evaluation' | translate" (click)="toggleEvaluation()">
+              <mat-icon>exposure</mat-icon>
+            </button>
           </div>
           <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
         </div>
@@ -156,7 +162,10 @@
             [popularityLoading]="gamesShown() ? playerGames.loading() || playerGames.loadingMore() : loading() || popularity.loading()"
             [popularityNote]="gamesShown() ? null : popularity.note()"
             [resultBars]="resultsOn()"
-            [gameCounts]="true"
+            [twoLines]="true"
+            [trends]="trends()"
+            [evaluations]="evaluations()"
+            [marks]="marks()"
             [popularityText]="playerText()"
             [popularityOpens]="canOpenGames()"
             (popularityOpen)="playerGames.openList()"
@@ -209,7 +218,11 @@
 
         }
         @case ('lines') {
+          @if (canShowComments()) {
+            <app-position-comments class="comments-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
+          }
           @if (canShowLines()) {
+            @if (canShowComments()) { <h2 class="lines-title">{{ 'repertoire.tree.filterLines' | translate }}</h2> }
             <app-position-repertoires class="lines-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
           } @else if (tabState()) {
             <ng-container [ngTemplateOutlet]="stateBlock" />
@@ -246,6 +259,8 @@
             [player]="player()"
             [databaseOn]="databaseMovesOn()"
             [resultsOn]="resultsOn()"
+            [trendOn]="trendOn()"
+            [evaluationOn]="evaluationOn()"
             [arrowsOn]="arrowsOn()"
             (flip)="board.turn()"
             (fullscreen)="board.enterFullscreen()"
@@ -258,6 +273,8 @@
             (toggleYears)="toggleAllYears()"
             (toggleDatabase)="toggleDatabaseMoves()"
             (toggleResults)="toggleResults()"
+            (toggleTrend)="toggleTrend()"
+            (toggleEvaluation)="toggleEvaluation()"
             (toggleArrows)="toggleArrows()" />
         }
       }
@@ -280,6 +297,9 @@
           }
         </mat-menu>
 
+        @if (canShowComments()) {
+          <div class="comments-panel"><app-position-comments [fen]="fen()" [scope]="scope()" /></div>
+        }
         @if (canShowLines()) {
           <div class="lines-panel">
             <app-position-repertoires appearance="row" labelKey="repertoire.tree.filterLines" [fen]="fen()" [scope]="scope()" />
