@@ -5,6 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { CountPipe } from '../../../shared/format/count';
 import { PLAN_NOTE_MAX, PLAN_TEXT_MAX, PlanChapter, SavedPlanRule } from './plans.models';
 import { PlanOwnDrafts } from './plan-own-drafts.store';
@@ -58,7 +59,7 @@ import { PlanSavedStore } from './plan-saved.store';
               } @else {
                 <app-plan-rule-spots [chapter]="chapter()" [rule]="r">
                   <button mat-button type="button" (click)="startEdit(s)"><mat-icon>edit</mat-icon>{{ 'plans.saved.edit' | translate }}</button>
-                  <button mat-button type="button" [disabled]="store.locked(s.key)" (click)="store.release(s)">
+                  <button mat-button type="button" [disabled]="store.locked(s.key)" (click)="release(s)">
                     <mat-icon>bookmark_remove</mat-icon>{{ 'plans.saved.release' | translate }}
                   </button>
                 </app-plan-rule-spots>
@@ -78,7 +79,7 @@ import { PlanSavedStore } from './plan-saved.store';
             @if (s.rule; as r) {
               <app-plan-rule class="off" [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length">
                 <div class="back">
-                  <button mat-button type="button" [disabled]="store.locked(s.key)" (click)="store.release(s)">
+                  <button mat-button type="button" [disabled]="store.locked(s.key)" (click)="release(s)">
                     <mat-icon>undo</mat-icon>{{ 'plans.saved.restore' | translate }}
                   </button>
                 </div>
@@ -109,6 +110,7 @@ export class PlanSavedListComponent {
   readonly chapter = input.required<PlanChapter>();
   protected readonly store = inject(PlanSavedStore);
   protected readonly drafts = inject(PlanOwnDrafts);
+  private readonly confirm = inject(ConfirmService);
 
   readonly textMax = PLAN_TEXT_MAX;
   readonly noteMax = PLAN_NOTE_MAX;
@@ -123,6 +125,12 @@ export class PlanSavedListComponent {
     this.text = s.text ?? '';
     this.note = s.note ?? '';
     this.editing.set(s.id);
+  }
+
+  /** Lösen löscht auch eigenen Wortlaut und Notiz, dann mit Rückfrage. */
+  release(s: SavedPlanRule): void {
+    if (!s.text && !s.note) { this.store.release(s); return; }
+    this.confirm.ask('plans.saved.releaseConfirm').subscribe(ok => { if (ok) this.store.release(s); });
   }
 
   /** Leerer Wortlaut heißt: wieder der vorgeschlagene Satz. */
