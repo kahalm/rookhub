@@ -72,6 +72,9 @@ describe('merged-tree.util', () => {
     expect(sortByEvaluation(moves, values, true).map(m => m.san)).toEqual(['d4', 'e4', 'Bb5+', 'h3', 'g4', 'a3', 'b3']);
     expect(sortByEvaluation(moves, values, false).map(m => m.san)).toEqual(['g4', 'h3', 'Bb5+', 'e4', 'd4', 'a3', 'b3']);
     expect(sortByEvaluation(moves, null, true)).toBe(moves);
+    const mating = [{ san: 'd4' }, { san: 'a3' }, { san: 'Qh7#' }];
+    expect(sortByEvaluation(mating, values, true).map(m => m.san)).withContext('Mattzug ohne Wert steht oben').toEqual(['Qh7#', 'd4', 'a3']);
+    expect(sortByEvaluation(mating, values, false)[0].san).toBe('Qh7#');
   });
 
   it('missingDatabaseMoves: ab dem Grenzwert, ohne bekannte Züge, häufigste zuerst', () => {

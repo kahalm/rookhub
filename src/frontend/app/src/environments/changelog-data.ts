@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.234.0', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: moves can now also be sorted by evaluation, best move for the side to move first; a move that mates is always on top. Evaluations up to 0.70 now have a grey field, so they stand out in light and dark mode.',
+        de: 'Gesamtbaum: Die Züge lassen sich jetzt auch nach Bewertung sortieren, der beste Zug für die Seite am Zug steht oben; ein Zug, der matt setzt, immer zuerst. Bewertungen bis 0,70 haben jetzt ein graues Feld und heben sich im hellen und dunklen Design ab.',
+      },
+    ],
+  },
+  {
     version: '1.233.4', date: '2026-12-30', changes: [
       {
         en: 'Internal: an automated test for the Lichess evaluations no longer depends on how busy the computer is.',

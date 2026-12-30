@@ -96,6 +96,7 @@ export function sortByEvaluation<T extends { san: string }>(
 ): readonly T[] {
   if (!evaluations) return moves;
   const of = (m: T) => {
+    if (m.san.endsWith('#')) return Infinity;   // setzt matt: dafür wird nichts gerechnet, besser geht es nicht
     const e = evaluations.get(canonSan(m.san));
     if (!e || (e.mate == null && e.cp == null)) return -Infinity;
     const value = e.mate != null ? Math.sign(e.mate) * (1e6 - Math.abs(e.mate)) : e.cp!;   // Matt vor jedem Vorteil, das schnellere zuerst
