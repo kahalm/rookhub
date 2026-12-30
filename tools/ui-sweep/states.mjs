@@ -63,6 +63,9 @@ const promotionPuzzle = p => ({ ...p, fen: 'k7/7P/8/8/8/8/8/K7 w - - 0 1', moves
 /** Gemerkte Spielweise aus dem Profil nehmen (seit 1.015.1 im Konto): sonst fragt der Dialog angemeldet nie wieder. */
 const NO_SOLVE_MODES = [{ path: /^\/api\/profile$/, patch: p => ({ ...p, solveModes: {} }) }];
 const SOLVE_MODE = '.cdk-overlay-pane.solve-mode-panel mat-dialog-container .sm-choices';
+/** Abgleich des Endspiel-Fortschritts (EndgameProgressDto): das Echo des gesendeten Rumpfs hat kein `own`, mergeAccount bräche ab.
+ *  Jeder Zustand an einer /endgames-Seite, den angemeldete Konten sehen, braucht ihn. */
+const ENDGAME_SYNC = { path: /^\/api\/endgames\/progress$/, method: 'PUT', body: { own: {}, others: {}, settings: {}, seq: 0, full: false } };
 const LOGGED_IN = ['user', 'admin'];
 // LeagueHub: nur Konten mit Vereinszugang (die anderen sehen die Sperrseite); ClubHub: Admin + Trainer der Gruppe.
 const LEAGUE = ['user', 'admin'];
@@ -132,6 +135,74 @@ const OFFLINE_REP = (id, name, kind) => [`rookhub_repertoire_offline_${id}`, JSO
 const weeklyPlayer = (userId, name, solvedCount, totalSeconds) => ({ userId, name, discordId: null, discordUsername: null, playedCount: 10,
   solvedCount, totalSeconds, completed: true, trainingCount: 10, easyCount: 0 });
 
+// ---------------------------------------------------------------- Hilfen für die am 30.12.2026 ergänzten Ansichten
+/** Beleg-Stelle eines Zuges aus /plans (Stellung NACH dem Halbzug). */
+const planSpot = e => ({ line: e.lines[0], ply: e.ply, lines: e.lines.length });
+/** Merkregeln zu ECHTEN Zügen des Kapitels stellen (drei Linien im Testrepertoire ergeben kaum eine): eine mit drei
+ *  Begründungen, eine Reihenfolge-Regel, eine selbstverständliche. Bretter und Züge bleiben die des Repertoires. */
+const planRules = c => {
+  const own = c.events.filter(e => e.ply >= c.commonPlies);
+  const seen = new Set();
+  const [a, b, d] = own.filter(e => { const k = e.origin + e.san; return seen.has(k) ? false : seen.add(k); });
+  if (!a || !b || !d) return c;
+  const foe = c.color === 'w' ? 'Pe5' : 'Pe4';
+  const rule = (e, over) => ({ group: 'w|' + e.origin + '|' + e.san, kind: 'where', origin: e.origin, piece: e.piece, san: e.san, negated: false,
+    feature: 'o:' + foe, hits: 3, total: 3, missed: 0, base: 3, level: 0, weak: false, evidence: own.filter(x => x.san === e.san).slice(0, 4).map(planSpot),
+    exceptions: [], counter: [planSpot(d)], otherwise: [], ...over });
+  const key = (e, tail) => 'w|' + e.origin + '|' + e.san + '|' + tail;
+  return { ...c, rules: [
+    rule(a, { key: key(a, 'o:' + foe + '|+'), same: [{ key: key(a, 'o:Nc6|+'), feature: 'o:Nc6', negated: false }, { key: key(a, 'm:O-O|-'), feature: 'm:O-O', negated: true }] }),
+    rule(b, { key: 'o|' + b.san + '|' + a.san, group: 'o|' + b.san + '|' + a.san, kind: 'order', feature: null, other: a.san, weak: true }),
+    rule(d, { key: key(d, 'm:O-O|+'), feature: 'm:O-O', obvious: true }),
+  ] };
+};
+const PLAN_RULES = { path: /^\/api\/repertoires\/\d+\/plans$/, patch: planRules };
+/** Festgehaltene Merkregeln: übernommen mit eigenem Wortlaut und Notiz, eigene Regel mit Brett, eine verworfene. */
+const savedRule = (key, over) => ({ key, group: key, kind: 'where', origin: 'g1', piece: 'N', san: 'Nf3', feature: 'o:Pe5', negated: false, hits: 3, total: 3, missed: 0,
+  base: 3, level: 0, weak: false, evidence: [{ line: 0, ply: 4, lines: 2 }], exceptions: [], counter: [], otherwise: [], ...over });
+const PLAN_SAVED = { path: /^\/api\/repertoires\/\d+\/plans\/rules$/, body: [
+  { id: 1, key: 'w|z1|kept|1', dismissed: false, text: 'Erst entwickeln, dann im Zentrum spielen.', note: 'Gilt auch nach Zugumstellung.', updatedAt: '2026-12-24T10:00:00Z', rule: savedRule('w|z1|kept|1') },
+  { id: 2, key: 'x|sweep', dismissed: false, text: 'Den Läufer nach dem Rückzug behalten.', note: null, updatedAt: '2026-12-24T10:05:00Z', positions: [],
+    rule: savedRule('x|sweep', { kind: 'own', origin: null, piece: null, feature: null, san: '', hits: 1, total: 1 }) },
+  { id: 3, key: 'w|z1|off|1', dismissed: true, text: null, note: null, updatedAt: '2026-12-24T10:10:00Z', rule: savedRule('w|z1|off|1', { san: 'O-O', origin: 'e1', piece: 'K', feature: 'm:Nf3' }) }] };
+/** Das eigene Kapitel umbenannt: zwei Regeln hängen noch am alten Namen. */
+const PLAN_ORPHANS = { path: /^\/api\/repertoires\/\d+\/plans\/chapters$/, patch: j => ({ ...j, orphans: [{ chapter: 'Italienisch (alt)', rules: 2 }] }) };
+/** Kommentare zur Stellung (die Test-Repertoires haben keine). */
+const TREE_COMMENTS = { path: /^\/api\/repertoires\/position-comments$/, method: 'POST', body: { pendingRepertoires: 0, truncated: false, comments: [
+  { text: 'Schwarz besetzt das Zentrum und öffnet Dame und Läufer. Weiß entwickelt jetzt den Springer und greift e5 an.', kind: 'chapter',
+    places: [{ repertoireId: 1, repertoireName: 'Weiß: Italienisch + Alapin', shared: false, chapter: 'Italienisch', lineName: 'Giuoco Pianissimo', gameIndex: 0, ply: 2, lineCount: 2, kind: 'chapter' }] },
+  { text: 'Hier ist auch das Königsgambit möglich.', kind: 'variation',
+    places: [{ repertoireId: 1, repertoireName: 'Weiß: Italienisch + Alapin', shared: false, chapter: 'Italienisch', lineName: 'Zweispringerspiel', gameIndex: 1, ply: 2, lineCount: 1, kind: 'variation' }] }] } };
+/** Optionen des Gesamtbaums: am Handy im Reiter „Optionen“, sonst im Kopf der Seite. */
+const TREE_OPTIONS = { clickIf: 'app-bottom-tabs button.tab-options' };
+const CARD_MENU = '.rep-card .rep-actions button.mat-mdc-menu-trigger';
+// --- Hilfskonstanten (oben in states.mjs, hinter woodpeckerDue) ---
+const wpPlan = woodpecker('solving')[0].body[0];
+const WP_CYCLE_2 = { ...wpPlan.cycles[0], number: 2, targetDays: 14, startedAt: '2026-12-05T08:00:00Z', deadline: '2026-12-19T08:00:00Z',
+  finishedAt: null, attempted: 60, solved: 52, timeSeconds: 3900, hinted: 1, solvedWithHint: 1, colorsSwapped: true };
+const uvideo = (id, over = {}) => ({ id, source: 'chessable', vimeoId: null, title: null, courseId: '1', courseTitle: 'Rook Endgames', chapterId: '1',
+  chapterTitle: 'Basics', chapterNo: 1, lessonId: String(id), lessonTitle: `Lesson ${id}`, lessonNo: id, durationSec: 754, height: 1080,
+  sizeBytes: 182000000, subtitleLangs: ['en'], createdAt: '2026-11-20T10:00:00Z', shared: false, progress: null, ...over });
+const uvProgress = (positionSec, watched) => ({ positionSec, durationSec: 754, watched, watchedAt: watched ? '2026-11-21T10:00:00Z' : null, updatedAt: '2026-11-21T10:00:00Z' });
+const UVIDEOS = [uvideo(1, { progress: uvProgress(754, true) }), uvideo(2, { progress: uvProgress(300, false) }), uvideo(3),
+  uvideo(4, { shared: true, createdAt: null, courseId: '2', courseTitle: 'Shared Opening Course', chapterTitle: null, chapterNo: null, chapterId: null })];
+// Form wie sampleReview() in features/year-review/year-review.testing.ts
+const REVIEW = { year: 2026, name: 'Magda Muster', running: true, from: '2026-01-01', through: '2026-11-30',
+  time: { totalSeconds: 40000, puzzleSeconds: 20000, courseSeconds: 10000, woodpeckerSeconds: 0, chessableSeconds: 4000, blitzSeconds: 0, rapidSeconds: 0,
+    classicalSeconds: 0, lessonSeconds: 0, rctSeconds: 0, offlineSeconds: 6000, chessableMoves: 0 },
+  days: [{ date: '2026-03-01', level: 1 }, { date: '2026-03-02', level: 5 }], streak: { days: 2, from: '2026-03-01', to: '2026-03-02' },
+  solved: { total: 120, months: [0, 0, 100, 20, 0, 0, 0, 0, 0, 0, 0, 0], accuracy: 71.6 }, hourMinutes: Array.from({ length: 24 }, (_, i) => (i === 20 ? 90 : 0)),
+  ratings: [{ source: 'fide', current: 1812, peak: 1830, peakDate: '2026-02-01', points: [{ date: '2026-01-01', value: 1830 }, { date: '2026-04-01', value: 1812 }] }],
+  courses: [{ name: 'Endspiele', seconds: 9000 }], games: { chessCom: 40, lichess: null, league: 3, tournament: 4 },
+  bestWin: { opponent: 'Beispiel, Bert', opponentTitle: 'FM', opponentRating: 2301, ownRating: 1812, ownWhite: false, date: '2026-05-01', event: 'Open',
+    fen: '6k1/5ppp/8/8/8/8/5PPP/3r2K1 w - - 0 31', lastMove: 'd8d1', moves: 30 } };
+const OWN_REVIEW = { path: /^\/api\/year-review\/\d+$/, body: { review: REVIEW, shareToken: 'beispiel', firstYear: 2025, externalPending: false,
+  externalFailed: [], externalMissing: ['lichess'], settings: { extraOfflineMinutes: 6000, chessableMinutes: null, chessableMoves: null,
+    chessableStreakFrom: null, chessableStreakTo: null, bestWinGameId: null, bestWinTitle: null, hideOpponent: false } } };
+// Hilfskonstante, oben in states.mjs einfügen (vor STATES): Stufe mit fester erster Aufgabe, Schwarz a7a6, Weiß setzt mit Td8 matt.
+const KID_MATE = [{ path: /^\/api\/kids\/levels\/1$/, patch: d => ({ ...d, puzzles: [{ ...d.puzzles[0],
+  fen: '6k1/pp3ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1', moves: 'a7a6 d1d8' }, ...d.puzzles.slice(1)] }) }];
+
 export const STATES = [
   // ---------------------------------------------------------------- Kacheln in seltenen Zuständen (Trefferflächen, DESIGN 5.2)
   { of: 'rookhub__dashboard', name: 'woodpecker-bereit', auth: LOGGED_IN, mock: woodpecker('ready'),
@@ -167,8 +238,8 @@ export const STATES = [
       { waitFor: '.leaflet-popup .rh-tile' }, { click: '.leaflet-popup .tm-group-back' }], expect: '.leaflet-popup .tm-group-row' },
 
   // ---------------------------------------------------------------- Endspieltrainer: Anleitung
-  { of: 'rookhub__endgames-queen', name: 'anleitung', steps: [{ click: 'app-endgame-guide-button button' }], expect: 'app-endgame-guide-dialog app-endgame-guide-example' },
-  { of: 'rookhub__endgames-duel-queen-rook', name: 'anleitung', steps: [{ click: 'app-endgame-guide-button button' }], expect: 'app-endgame-guide-dialog app-endgame-guide-example' },
+  { of: 'rookhub__endgames-queen', name: 'anleitung', mock: [ENDGAME_SYNC], steps: [{ click: 'app-endgame-guide-button button' }], expect: 'app-endgame-guide-dialog app-endgame-guide-example' },
+  { of: 'rookhub__endgames-duel-queen-rook', name: 'anleitung', mock: [ENDGAME_SYNC], steps: [{ click: 'app-endgame-guide-button button' }], expect: 'app-endgame-guide-dialog app-endgame-guide-example' },
 
   // ---------------------------------------------------------------- RookHub: Kopfleiste
   { of: 'rookhub__dashboard', name: 'menue', steps: [{ click: 'mat-toolbar button.msg-mail' }], expect: MENU },
@@ -515,7 +586,7 @@ export const STATES = [
     steps: [{ click: '.eb-page .header-actions button[aria-pressed]' }, { click: 'mat-checkbox.eb-select input' },
       { click: '.eb-bulk button:has(mat-icon:text-is("create_new_folder"))' }],
     expect: dlg('app-ebook-collection-dialog') },
-  { of: 'rookhub__ebooks-diagramme', name: 'stellung-korrigieren', auth: ['admin'],
+  { of: 'rookhub__ebooks-diagramme', name: 'stellung-korrigieren', auth: LOGGED_IN,
     steps: [{ clickIf: '.rd-toolbar .rd-diag-btn' }, { click: '.rd-panel-head button.rd-jump >> nth=0' },
       { waitFor: '.rd-panel app-ebook-board' }, { click: '.rd-panel app-ebook-board button.eb-more' }, { click: '.mat-mdc-menu-panel button.eb-correct-item' }],
     expect: dlg('app-ebook-position-dialog') },
@@ -654,6 +725,537 @@ export const STATES = [
   { of: 'clubhub__kind-neu', name: 'leer', auth: CLUB,
     // Leerer Vorname: Fehler direkt unter dem Feld (p.err.need), die Statuszeile bleibt für Serverfehler.
     steps: [{ click: 'form.sheet.form .form-save button[type="submit"]' }], expect: 'form.sheet.form p.err.need' },
+
+  // ================================================================ Ergänzt 30.12.2026: Ansichten, die im Katalog fehlten
+  // ---------------------------------------------------------------- Repertoire
+  // ---- Pläne
+  // Figur auf dem Ausgangsbrett angetippt (Läufer f1): Zielfelder mit Häufigkeit, Grund und Beispielbrettern.
+  { of: 'rookhub__repertoires-repertoireId-plans', name: 'figur', auth: LOGGED_IN,
+    steps: [{ move: 'f1', board: '.start-board cg-board' }], expect: 'app-plan-piece-view section.target' },
+  // „Andere Begründung“ aufgeklappt: Liste mit Kästchen, welche Merkmale den Zug ebenso erklären.
+  { of: 'rookhub__repertoires-plans-regeln', name: 'begruendungen', auth: LOGGED_IN, mock: [PLAN_RULES],
+    steps: [{ click: 'app-plan-rules-view button.reasons' }], expect: 'app-plan-rule-reasons .list mat-checkbox' },
+  // „Umformulieren“: Textfeld mit dem vorgeschlagenen Satz unter der Regel.
+  { of: 'rookhub__repertoires-plans-regeln', name: 'umformulieren', auth: LOGGED_IN, mock: [PLAN_RULES],
+    steps: [{ click: 'app-plan-rules-view button.reword' }], expect: 'app-plan-rule-actions form.edit textarea[name="text"]' },
+  // Eingeklappte selbstverständliche Regeln aufgeklappt, mit Erklärsatz.
+  { of: 'rookhub__repertoires-plans-regeln', name: 'selbstverstaendlich', auth: LOGGED_IN, mock: [PLAN_RULES],
+    steps: [{ click: 'app-plan-rules-view button.obvious' }], expect: 'app-plan-rules-view button.obvious[aria-expanded="true"]' },
+  // Festgehaltene Regeln (eigener Wortlaut + Notiz, eigene Regel), verworfene aufgeklappt, Hinweis auf Regeln eines umbenannten Kapitels.
+  { of: 'rookhub__repertoires-plans-regeln', name: 'festgehalten', auth: LOGGED_IN, mock: [PLAN_RULES, PLAN_SAVED, PLAN_ORPHANS],
+    steps: [{ click: 'app-plan-saved-list section.dismissed > button' }], expect: 'app-plan-saved-list app-plan-rule.off' },
+  // Übernommene Regel bearbeiten: Wortlaut und Notiz.
+  { of: 'rookhub__repertoires-plans-regeln', name: 'notiz', auth: LOGGED_IN, mock: [PLAN_RULES, PLAN_SAVED],
+    steps: [{ click: 'app-plan-saved-list app-plan-rule button:has(mat-icon:text-is("edit"))' }], expect: 'app-plan-saved-list form.edit textarea[name="note"]' },
+  // Eigene Merkregel mit angehängtem Brett; oben die Ablage mit dem angepinnten Brett.
+  { of: 'rookhub__repertoires-plans-regeln', name: 'eigene-regel', auth: LOGGED_IN, mock: [PLAN_RULES],
+    steps: [{ click: 'app-plan-rule-spots .tools button[aria-expanded]' }, { click: 'app-plan-spot-card button.pin' },
+      { click: 'app-plan-saved-list button.add' }, { click: 'app-plan-own-rule .attach button' }], expect: 'app-plan-own-rule .attached app-plan-spot-card' },
+
+  // ---- Gesamtbaum (braucht die Ergänzung von READ_POSTS)
+  // Auswahl der Repertoires, die der Baum zusammenfasst.
+  { of: 'rookhub__repertoires-merged-tree', name: 'auswahl', auth: LOGGED_IN,
+    steps: [TREE_OPTIONS, { click: '.merged-tree button.choose' }], expect: dlg('app-merged-tree-select-dialog', 'mat-checkbox.rep') },
+  // „Schreiben in“: wohin neue Züge gehen.
+  { of: 'rookhub__repertoires-merged-tree', name: 'schreiben-in', auth: LOGGED_IN,
+    steps: [TREE_OPTIONS, { click: '.merged-tree button.write-target' }], expect: dlg('app-write-target-dialog') },
+  // Nur Handy verschieden: Reiter „Optionen“ (Zeilen und Schalter); breit steht dieselbe Leiste unter dem Brett.
+  { of: 'rookhub__repertoires-merged-tree', name: 'optionen', auth: LOGGED_IN,
+    steps: [TREE_OPTIONS], expect: '.merged-tree .database-toggle' },
+  // Datenbankzüge eingeblendet und nach Häufigkeit sortiert (Geräte-Einstellungen).
+  { of: 'rookhub__repertoires-merged-tree', name: 'datenbankzuege', auth: LOGGED_IN,
+    storage: { 'rh.repertoire.treeDatabaseMoves': '1', 'rh.repertoire.treeSort': 'popularity' },
+    steps: [{ waitFor: '.merged-tree .child-item.database-only' }], expect: '.merged-tree .child-item.database-only' },
+  // Kommentare und Linien dieser Stellung: Handy im Reiter „Linien“, breit zwei aufgeklappte Zeilen neben dem Brett.
+  { of: 'rookhub__repertoires-merged-tree-stellung', name: 'kommentare-linien', auth: LOGGED_IN, mock: [TREE_COMMENTS],
+    steps: [{ clickIf: 'app-bottom-tabs button.tab-lines' }, { clickIf: '.comments-panel button.toggle[aria-expanded="false"]' },
+      { clickIf: '.lines-panel button.pr-toggle[aria-expanded="false"]' }], expect: 'app-position-comments .comment' },
+  // Entwurf: ein Zug, den kein Repertoire kennt, wartet auf Speichern (Handy: Leiste unten statt der Reiter).
+  { of: 'rookhub__repertoires-merged-tree-stellung', name: 'entwurf', auth: LOGGED_IN,
+    steps: [{ move: 'a2a3', board: '.merged-tree cg-board' }, { waitFor: '.merged-tree .draft-bar' }], expect: '.merged-tree .draft-bar' },
+  // „Ab hier trainieren“: Handy im Reiter „Trainieren“, breit das Menü mit beiden Arten.
+  { of: 'rookhub__repertoires-merged-tree-stellung', name: 'trainieren', auth: LOGGED_IN,
+    steps: [{ clickIf: 'app-bottom-tabs button.tab-train' }, { clickIf: '.merged-tree button.train-here' }],
+    expect: ':is(.train-tab .train-mode, .mat-mdc-menu-panel .train-positions)' },
+  // Spielerfilter samt Partienliste. Nur Admin: braucht prep.view; der Dialog bietet zuletzt vorbereitete Spieler an.
+  { of: 'rookhub__repertoires-merged-tree', name: 'spieler-partien', auth: ['admin'],
+    steps: [TREE_OPTIONS, { click: '.merged-tree :is(button.choose-player, button.opt-player)' }, { click: 'app-tree-player-dialog button.player' },
+      { clickIf: 'app-bottom-tabs button.tab-moves' }, { click: 'app-repertoire-tree .pop-open' }], expect: 'app-tree-player-games .to-moves' },
+  // Stellungen üben: falscher Zug, mit „Nochmal“ und „Lösung zeigen“.
+  { of: 'rookhub__repertoires-tree-train-stellung', name: 'falsch', auth: LOGGED_IN,
+    steps: [{ move: 'a2a3', board: '.merged-train cg-board' }], expect: '.merged-train .status.wrong' },
+  // Auswertung danach, mit der falsch beantworteten Stellung.
+  { of: 'rookhub__repertoires-tree-train-stellung', name: 'auswertung', auth: LOGGED_IN,
+    steps: [{ move: 'a2a3', board: '.merged-train cg-board' }, { click: '.merged-train button.finish' }], expect: '.merged-train .summary' },
+
+  // ---- Übersicht
+  // „Als Baum herunterladen“ fragt: ganzes Repertoire oder je Kapitel.
+  { of: 'rookhub__repertoires', name: 'baum-herunterladen', auth: LOGGED_IN,
+    steps: [{ click: CARD_MENU }, { click: '.mat-mdc-menu-panel button.download-tree' }], expect: dlg('app-tree-scope-dialog', '[data-testid="tree-scope-chapter"]') },
+  // Schloss an der ersten Karte, ihr Menü offen mit gesetztem Häkchen „Eigene Änderungen sperren“.
+  { of: 'rookhub__repertoires', name: 'gesperrt', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/repertoires$/, patch: j => j.map((x, i) => i === 0 ? { ...x, isShared: false, ownEditsLocked: true } : x) }],
+    steps: [{ click: '.rep-card:has(.lock-badge) .rep-actions button.mat-mdc-menu-trigger' }], expect: '.mat-mdc-menu-panel .lock-item[aria-checked="true"]' },
+  // Offline-Modus eingeschaltet (nicht: Server weg): Schalter an, nur die gespeicherten Kopien.
+  { of: 'rookhub__repertoires', name: 'offline-modus', auth: LOGGED_IN,
+    storage: { rookhub_offline_mode: '1', ...Object.fromEntries([OFFLINE_REP(900001, 'Weiß: Italienisch + Alapin', 'Opening'), OFFLINE_REP(900002, 'Grundendspiele', 'Endgame')]) },
+    steps: [{ waitFor: 'mat-slide-toggle.offline-mode' }], expect: '.offline-banner' },
+
+  // ---- Ein Repertoire
+  // Linie geöffnet: Zugliste statt Linienliste, Blätterknöpfe unter dem Brett.
+  { of: 'rookhub__repertoires-repertoireId', name: 'linie-offen', auth: LOGGED_IN,
+    steps: [{ click: 'app-repertoire-lines .line-main' }], expect: 'app-repertoire-lines .move-view' },
+  // Rückfrage „Trainingsfortschritt dieses Kapitels zurücksetzen“ (nie bestätigen).
+  { of: 'rookhub__repertoires-repertoireId', name: 'kapitel-zuruecksetzen', auth: LOGGED_IN,
+    steps: [{ click: '.chapter-head button.mat-mdc-menu-trigger' }, { click: '.mat-mdc-menu-panel button.chapter-reset' }],
+    expect: dlg('app-confirm-dialog', '.confirm-text') },
+  // Bearbeiten bei gesperrten eigenen Änderungen: Hinweis, Upload-Feld und Schalter „Linien aus Baum“ ausgegraut.
+  { of: 'rookhub__repertoires-edit', name: 'gesperrt', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/repertoires\/\d+$/, patch: x => ({ ...x, ownEditsLocked: true }) }],
+    steps: [{ waitFor: 'app-repertoire-edit .upload-area.disabled' }], expect: 'app-repertoire-edit .lock-note' },
+  // Chessable-Repertoire ohne PGN: beide Wege, es zu füllen.
+  { of: 'rookhub__repertoires-edit', name: 'chessable-leer', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/repertoires\/\d+$/, patch: x => ({ ...x, files: [], chessableCourseId: '12345' }) }],
+    steps: [{ waitFor: 'app-repertoire-edit .chessable-empty' }], expect: 'app-repertoire-edit .chessable-empty button.choose-pgn' },
+  // Linien wiederholen: falscher Zug mit „Nochmal“, „Mausrutscher“, „Lösung zeigen“.
+  { of: 'rookhub__repertoires-train-stellung', name: 'falsch', auth: ['user'],   // das Admin-Repertoire enthält die Stellung nicht (dort der Leerzustand der Route)
+    steps: [{ move: 'a2a3', board: '.play app-puzzle-board cg-board' }, { waitFor: '.feedback.wrong' }], expect: '.feedback.wrong .retry-wrong' },
+
+  // ---- Karteikarten, geteilte Linie, gemerkte Stellungen
+  // Karte umgedreht: Züge und Schlusskommentar.
+  { of: 'rookhub__repertoires-repertoireId-flashcards', name: 'umgedreht', auth: LOGGED_IN,
+    steps: [{ click: '.fc-study-nav button:has(mat-icon:text-is("flip"))' }], expect: '.fc-flip.fc-flip--flipped' },
+  // Druckansicht: Vorder- und Rückseitenblätter.
+  { of: 'rookhub__repertoires-repertoireId-flashcards', name: 'druck', auth: LOGGED_IN,
+    steps: [{ click: '.fc-toolbar button:has(mat-icon:text-is("print"))' }], expect: '.fc-sheets .fc-card--front' },
+  // Geteiltes Kapitel: Linienwahl über der Partie (Dev teilt nur eine einzelne Linie).
+  { of: 'rookhub__l-lineToken', name: 'kapitel',
+    mock: [{ path: /^\/api\/repertoires\/shared-line\/[^/]+$/, patch: x => ({ ...x, title: 'Italienisch', isChapter: true, pgn: [
+      '[Event "Italienisch"]\n[White "Giuoco Pianissimo"]\n[Black "Italienisch"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 *',
+      '[Event "Italienisch"]\n[White "Zweispringerspiel"]\n[Black "Italienisch"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 Be7 5. O-O O-O *'].join('\n\n') }) }],
+    steps: [{ select: '.line-picker select.line-select', value: '1' }], expect: '.line-picker select.line-select' },   // der Zähler daneben fehlt am Handy
+  // Gemerkte Stellungen: eine mit fertiger Analyse, eine zur Analyse angehakt (Auswahlleiste aktiv).
+  { of: 'rookhub__remembered', name: 'auswahl', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/extension\/remembered-lines$/, body: [
+      { id: 1, fen: 'r1bqkb1r/pppp1ppp/2n2n2/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4', courseId: null, courseName: 'Italienisch', sourceUrl: null, createdAt: '2026-12-01T10:00:00Z',
+        analysis: { jobId: 1, status: 'done', reachedDepth: 30, targetDepth: 30, multiPv: 3, evalText: '+0.25', updatedAt: '2026-12-01T11:00:00Z' } },
+      { id: 2, fen: 'rnbqkbnr/pp2pppp/2p5/3p4/3PP3/8/PPP2PPP/RNBQKBNR w KQkq - 0 3', courseId: null, courseName: 'Caro-Kann', sourceUrl: null, createdAt: '2026-12-02T10:00:00Z', analysis: null }] }],
+    steps: [{ click: 'mat-card.item mat-checkbox.pick input' }], expect: '.select-bar.active' },
+  // ---------------------------------------------------------------- Partien, Analyse, Vorbereitung, Punktepartie
+  // Tastenübersicht (Taste ?; auf jeder Breite, das Tastatur-Symbol der Kopfleiste gibt es nur mit Maus).
+  { of: 'rookhub__analysis', name: 'tasten', steps: [{ press: '?' }], expect: dlg('app-shortcut-overview', '[mat-dialog-title]') },
+  // „Stellung aufbauen“: Brett mit Figurenleisten statt des Analysebretts.
+  { of: 'rookhub__analysis', name: 'stellung-aufbauen', steps: [{ click: '.io-card .io-actions button:has(mat-icon:text-is("grid_view"))' }],
+    expect: 'app-position-setup.editor-full .ps-board' },
+  // „Stellung aus Bild“: Fenster mit Bildauswahl (Dienst als eingeschaltet gestellt).
+  { of: 'rookhub__analysis', name: 'stellung-aus-bild', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/board-photo\/status$/, body: { available: true, blocked: null, dailyLimit: 20, usedToday: 0, unlimited: false } }],
+    steps: [{ click: 'app-board-photo-button button' }], expect: dlg('app-board-photo-dialog', '.bp-pick') },
+  // Eröffnungs-Explorer mit offenem Filter: Wertungs- und Tempo-Chips (gibt es nur bei der Lichess-Datenbank).
+  { of: 'rookhub__analysis', name: 'explorer-filter', auth: LOGGED_IN, storage: { rookhub_analysis_explorer_open: '1' },
+    steps: [{ click: 'app-opening-explorer mat-button-toggle[value="lichess"] button' }, { click: 'app-opening-explorer button:has(mat-icon:text-is("tune"))' }],
+    expect: 'app-opening-explorer .chips .chip' },
+  // Maia-Karte neben dem Brett (Stärke, Start); „Start“ nie klicken, das lädt das Modell.
+  { of: 'rookhub__analysis', name: 'maia-karte', steps: [{ click: 'app-position-menu button.position-menu-btn' }, { click: '.mat-mdc-menu-panel button.pm-sparring' }],
+    expect: 'app-maia-sparring-card .maia-card' },
+  // Zugwahl beim Blättern: an einer Abzweigung steht die Auswahl Hauptzug / Nebenvariante über dem Brett.
+  { of: 'rookhub__analysis', name: 'zugwahl', steps: [{ fill: '.io-card textarea', text: '1. e4 (1. d4 d5) e5 2. Nf3 *' },
+      { click: '.io-card .pgn-actions button:has(mat-icon:text-is("upload"))' }, { press: 'Home' }, { press: 'ArrowRight' }],
+    expect: '.next-choice .next-choice-opt' },
+  // „Gemeinsam analysieren“: Fenster zum Eröffnen eines Raums (nicht absenden).
+  { of: 'rookhub__analysis', name: 'raum-anlegen', steps: [{ click: 'app-start-room-button button.room-btn' }], expect: dlg('app-room-create-dialog') },
+  // Analyseraum teilen: Fenster mit QR-Code und Links.
+  { of: 'rookhub__analysis-room', name: 'teilen', once: [/^\/api\/analysis-rooms\/[^/]+\/ops$/],   // Beitritt echt, sonst lehnt der Strom ab (403)
+    steps: [{ click: '.header-actions button.share-btn' }], expect: dlg('app-room-share-dialog', '[mat-dialog-title]') },
+  // Hintergrundaufträge mit Einträgen (fertig, gescheitert), der erste aufgeklappt: Brett, Linien, Tiefe/Linien ändern.
+  { of: 'rookhub__analysis-jobs', name: 'auftrag-offen', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/analysis-jobs$/, body: [
+      { ...deepJob(9101, 'sf', 40, { depth: 40, pvs: [{ moves: ['e7e5', 'g1f3', 'b8c6'], cp: 28 }, { moves: ['c7c5', 'g1f3'], cp: 34 }] }), title: 'Testdorf – Musterstadt' },
+      { ...deepJob(9102, 'sf', 45, {}), title: 'Beispielheim – Testdorf', status: 'failed', reachedDepth: 0, resultJson: null, lastError: 'Engine nicht erreichbar' }] }],
+    steps: [{ click: 'mat-card.job button.job-open' }], expect: '.job-body .line-row' },
+  // Züge vergleichen: aufgeklappter Abschnitt „Was, wenn …?“ mit Zusatzlinien (1.224.0; der Dev-Vergleich ist älter).
+  { of: 'rookhub__analysis-compare-comparisonId', name: 'was-waere-wenn', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/move-comparisons\/\d+$/, body: { id: 1, fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', title: null, depth: 24,
+      status: 'done', error: null, whiteToMove: true, bestUci: 'e2e4', language: 'de', explanationsAvailable: true, pending: 0, total: 6,
+      createdAt: '2026-12-28T10:00:00Z', finishedAt: '2026-12-28T10:03:00Z', candidates: [
+        { uci: 'e2e4', san: 'e4', state: 'done', depth: 24, evalText: '+0.32', isBest: true, tests: [], explanation: null, whatIfs: [],
+          replies: [{ uci: 'e7e5', san: 'e5', evalText: '+0.32', line: ['e5', 'Nf3', 'Nc6'] }] },
+        { uci: 'f2f3', san: 'f3', state: 'done', depth: 24, evalText: '-0.71', isBest: false, explanation: 'Der Zug schwächt den König und nimmt dem Springer das Feld f3.',
+          replies: [{ uci: 'e7e5', san: 'e5', evalText: '-0.71', line: ['e5', 'e4', 'Nf6'] }],
+          tests: [{ replyUci: 'e7e5', replySan: 'e5', state: 'done', depth: 24, evalText: '+0.32', line: ['Nf3', 'Nc6'] }],
+          whatIfs: [{ kind: 'defence', path: ['e5'], san: 'Nc3', evalText: '-0.85', line: ['d5', 'e3', 'Nf6'] },
+            { kind: 'bestMoveTry', path: [], san: 'f6', evalText: '+0.95', line: ['d4', 'e6', 'Nc3'] }] }] } }],
+    steps: [{ click: 'button.wi-toggle' }], expect: '.wi .wi-row' },
+  // „Eigene Fehler nachspielen“ auf der Partieseite: Aufgabe neben (Handy: unter) dem Brett.
+  { of: 'rookhub__games-analyzed', name: 'fehler-nachspielen', auth: LOGGED_IN, steps: [{ click: '.header-actions button.mistakes' }],
+    expect: 'app-mistakes-trainer.trainer-slot .prompt' },
+  // Live-Engine auf der Partieseite eingeschaltet: Leiste mit Bewertung und Linien.
+  { of: 'rookhub__games-analyzed', name: 'live-engine', auth: LOGGED_IN, steps: [{ click: 'button.live-toggle' }], expect: 'app-live-engine-panel section.live' },
+  // Partie-Rückblick mit aufgeklappter Bewertungskurve.
+  { of: 'rookhub__games-analyzed', name: 'auswertungskurve', auth: LOGGED_IN, steps: [{ click: 'app-game-review button.title' }], expect: 'app-game-review app-eval-graph' },
+  // „Ähnliche Meisterpartien“ aufgeklappt: eine spielbare, eine erst anzufordernde Partie.
+  { of: 'rookhub__games-analyzed', name: 'aehnliche-meisterpartien', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/games\/\d+\/similar$/, body: { opening: 'Italienisch', sharedPlies: 6, sharedLine: '1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5', items: [
+      { sharedPlies: 6, lastSharedMove: '3...Bc5', masterMove: '4.c3', gameMove: '4.d3', game: { id: 9201, white: 'Muster, Anna', black: 'Beispiel, Bernd', whiteElo: 2710, blackElo: 2695,
+        result: '1-0', event: 'Testturnier', playedOn: '2019-05-04', eco: 'C53', plyCount: 82, annotator: null, commentedPlies: 14, commentChars: 2100, languages: 'en',
+        score: 81, sourceTitle: null, inPool: true, requested: false, gameAnalysisId: 9301 } },
+      { sharedPlies: 6, lastSharedMove: '3...Bc5', masterMove: '4.O-O', gameMove: '4.d3', game: { id: 9202, white: 'Probe, Clara', black: 'Muster, Anna', whiteElo: null, blackElo: null,
+        result: '1/2-1/2', event: 'Testturnier', playedOn: null, eco: 'C50', plyCount: 60, annotator: null, commentedPlies: 9, commentChars: 900, languages: 'en',
+        score: 62, sourceTitle: null, inPool: false, requested: false, gameAnalysisId: null } }] } }],
+    steps: [{ click: 'app-similar-games summary' }], expect: 'app-similar-games .row .actions button.play' },
+  // Fehler-Sammlung: gestartetes Training über mehrere Partien.
+  { of: 'rookhub__games-mistakes', name: 'training', auth: LOGGED_IN, steps: [{ click: '.page button.start' }], expect: 'app-mistakes-trainer.trainer .prompt' },
+  // Meisterpartie im Partiefenster; am Handy fester Rahmen mit Reitern unten (Kommentar vorne).
+  { of: 'rookhub__master-games', name: 'partiefenster', auth: LOGGED_IN, steps: [{ click: '.mg-page .game button.game-main' }], expect: 'app-pgn-viewer .board-section app-chess-board' },
+  // Dasselbe Fenster mit der Zugliste (am Handy hinter dem Reiter „Züge“, breit ohnehin sichtbar).
+  { of: 'rookhub__master-games', name: 'partiefenster-zuege', auth: LOGGED_IN,
+    steps: [{ click: '.mg-page .game button.game-main' }, { waitFor: 'app-pgn-viewer .board-section app-chess-board' }, { clickIf: 'app-pgn-viewer button.tab-moves' }],
+    expect: 'app-pgn-viewer .moves-section app-move-list' },
+  // Spielervorbereitung: aufgeklappter Eröffnungsbaum mit Brett und Zugtabelle (braucht prep.view → nur Admin).
+  { of: 'rookhub__prep-prepId', name: 'eroeffnungsbaum', auth: ['admin'], steps: [{ clickIf: 'button.ctl-tools' }, { click: 'button.tree-toggle' }], expect: 'lh-opening-tree .tree-board' },
+  // Spielervorbereitung: letzte Partie auf dem Brett nachspielen.
+  { of: 'rookhub__prep-prepId', name: 'partie-nachspielen', auth: ['admin'], steps: [{ click: 'table.recent tr[role="button"]' }], expect: 'lh-game-replay .replay-board' },
+  // Punktepartie: Stellungsfilter mit Brett und Zugliste des Eröffnungsbaums.
+  { of: 'rookhub__guess', name: 'stellungsfilter', steps: [{ click: '.header-actions button:has(mat-icon:text-is("account_tree"))' }], expect: dlg('app-position-filter-dialog', '.mlist') },
+  // Punktepartie beendet: Punktestand und Rückblick Zug für Zug.
+  { of: 'rookhub__guess-guessId', name: 'beendet', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/guess-sessions\/\d+$/, patch: s => ({ ...s, status: 'done', position: null, points: 7, maxPoints: 12, movesPlayed: 4, gameMoveHits: 2, totalGuesses: 4 }) },
+      { path: /^\/api\/guess-sessions\/\d+\/review$/, body: [
+        { ply: 10, moveNumber: 6, white: true, gameSan: 'O-O', playedSan: 'O-O', grade: 'gameMove', points: 3, diffCp: 0, secondsSpent: 12, bestSan: 'O-O', bestEval: '+0.30', gameEval: '+0.30' },
+        { ply: 12, moveNumber: 7, white: true, gameSan: 'Re1', playedSan: 'd3', grade: 'similar', points: 1, diffCp: 8, secondsSpent: 25, bestSan: 'Re1', bestEval: '+0.35', gameEval: '+0.35' },
+        { ply: 14, moveNumber: 8, white: true, gameSan: 'c3', playedSan: 'd4', grade: 'better', points: 3, diffCp: -30, secondsSpent: 41, bestSan: 'd4', bestEval: '+0.80', gameEval: '+0.50' },
+        { ply: 16, moveNumber: 9, white: true, gameSan: 'h3', playedSan: 'Ng5', grade: 'muchWorse', points: 0, diffCp: 210, secondsSpent: 18, bestSan: 'h3', bestEval: '+0.40', gameEval: '+0.40' }] }],
+    steps: [{ waitFor: 'mat-card.done' }], expect: '.review .rev-row' },
+  // Rekonstruktion: neues Teil „Züge“ mit Brett zum Eingeben (nicht speichern).
+  { of: 'rookhub__reconstruct-reconstructionId', name: 'zuege-eintippen', auth: LOGGED_IN, steps: [{ click: '.add-row button:has(mat-icon:text-is("timeline"))' }],
+    expect: 'app-part-editor app-chess-board' },
+  // ---------------------------------------------------------------- Kurse, Puzzles, Training
+  // Katalog mit Einträgen: Kurse + Repertoires, mit und ohne Videodauer, alle drei Stände (freigegeben/angefragt/anfordern), ein langer Name.
+  { of: 'rookhub__catalog', name: 'kurse', auth: LOGGED_IN, mock: [{ path: /^\/api\/catalog$/, body: [
+      { ownerUserId: 1, ownerName: 'Patrik', itemType: 'course', itemId: 1, name: 'Rook Endgames', status: 'shared', videoCount: 24, videoSeconds: 37800 },
+      { ownerUserId: 1, ownerName: 'Patrik', itemType: 'course', itemId: 2, name: 'The Complete Guide to Practical Middlegame Decisions, Volume 2: Pawn Structures', status: 'none', videoCount: 1, videoSeconds: 1500 },
+      { ownerUserId: 1, ownerName: 'Patrik', itemType: 'course', itemId: 3, name: 'Mate in 2', status: 'pending', videoCount: 0, videoSeconds: 0 },
+      { ownerUserId: 1, ownerName: 'Patrik', itemType: 'repertoire', itemId: 4, name: 'Caro-Kann', status: 'shared', videoCount: 8, videoSeconds: 9000 },
+      { ownerUserId: 1, ownerName: 'Patrik', itemType: 'repertoire', itemId: 5, name: 'Italian Game', status: 'none', videoCount: 0, videoSeconds: 0 }] }],
+    steps: [{ waitFor: '.catalog .item-row .item-video' }], expect: '.catalog .item-row .item-video' },
+  // Freigabe-Verwaltung des Admins, von selbst aufgeklappt, weil Anforderungen offen sind.
+  { of: 'rookhub__catalog', name: 'freigaben', auth: ['admin'], mock: [
+      { path: /^\/api\/catalog\/grants$/, body: { userIds: [2, 3], groupIds: [], users: [{ userId: 2, username: 'anna', displayName: 'Anna Beispiel' }, { userId: 3, username: 'bert', displayName: null }] } },
+      { path: /^\/api\/catalog\/requests$/, body: [
+        { id: 1, requesterUserId: 2, requesterName: 'anna', itemType: 'course', itemId: 2, itemName: 'Practical Middlegame Decisions', status: 'pending', createdAt: '2026-11-28T10:00:00Z' },
+        { id: 2, requesterUserId: 3, requesterName: 'bert', itemType: 'repertoire', itemId: 5, itemName: 'Italian Game', status: 'pending', createdAt: '2026-11-27T10:00:00Z' }] }],
+    steps: [{ waitFor: '.admin-card .req-row' }], expect: '.admin-card .req-row' },
+  // Kapitel aufgeklappt im Auswahlmodus: Linien als Diagrammkacheln mit Häkchen, Auswahlleiste mit Zähler.
+  { of: 'rookhub__courses-bookId', name: 'linien-auswaehlen', auth: LOGGED_IN,
+    steps: [{ click: '.chapters-card button.expander' }, { waitFor: '.chapters-card .line-grid .line-tile' }, { click: '.chapters-card button.select-toggle' },
+      { click: '.chapters-card button.line-board--select:not([disabled])' }], expect: '.chapters-card .line-tile--selected' },
+  // „Als Baum herunterladen": Rückfrage ganzer Kurs / je Kapitel (nur geöffnet, nichts geladen).
+  { of: 'rookhub__courses-bookId', name: 'als-baum', auth: LOGGED_IN,
+    steps: [{ click: '.head-card button.mat-mdc-menu-trigger' }, { click: `${MENU} button.download-tree` }], expect: dlg('app-tree-scope-dialog', '[data-testid="tree-scope-chapter"]') },
+  // Video-Liste auf der Kursseite: gesehen, halb gesehen, neu, geteilt (ohne Herunterladen).
+  { of: 'rookhub__courses-bookId', name: 'videos', auth: LOGGED_IN, mock: [{ path: /^\/api\/user-videos\/for-course\/\d+$/, body: UVIDEOS }],
+    steps: [{ waitFor: 'mat-card.uv-panel .uv-watched-icon' }], expect: 'mat-card.uv-panel .uv-shared-icon' },
+  // Karteikarte umgedreht: Notation und Schlusstext statt Brett.
+  { of: 'rookhub__courses-bookId-flashcards', name: 'rueckseite', auth: LOGGED_IN,
+    steps: [{ click: '.fc-study-nav button:has(mat-icon:text-is("flip"))' }], expect: '.fc-flip.fc-flip--flipped .fc-flip-back' },
+  // Karteikarten als Druckbogen (Vorder- und Rückseitenblätter), nur Ansicht umgeschaltet, kein Druck.
+  { of: 'rookhub__courses-bookId-flashcards', name: 'druckansicht', auth: LOGGED_IN,
+    steps: [{ click: '.fc-toolbar button:has(mat-icon:text-is("print"))' }], expect: '.fc-sheets:not(.fc-sheets--screen-hidden) .fc-card--front' },
+  // „Meine Videos" gefüllt: zwei Kurse, eigene und geteilte Lektionen, Häkchen und Fortschrittsbalken.
+  { of: 'rookhub__my-videos', name: 'liste', auth: LOGGED_IN, mock: [{ path: /^\/api\/user-videos$/, body: UVIDEOS }],
+    steps: [{ waitFor: '.lessons .lesson .lesson-shared' }], expect: '.lessons .lesson .lesson-icon.watched' },
+  // Player mit Kapitelmarken, aufgeklapptem Transkript und „Gesehen" (echtes Video von claude-dev, Antwort ergänzt).
+  { of: 'rookhub__my-videos-userVideoId', name: 'transkript', auth: ['admin'], mock: [{ path: /^\/api\/user-videos\/\d+$/, patch: d => ({ ...d,
+      video: { ...d.video, progress: uvProgress(300, true) },
+      markers: [{ id: 1, title: 'Introduction', startSec: 0, endSec: 60 }, { id: 2, title: 'The Lucena position', startSec: 60, endSec: 200 }, { id: 3, title: 'Exercises', startSec: null, endSec: null }],
+      transcript: 'Welcome to this lesson about rook endgames.\n\nThe first rule is to activate the king.\n\nThen we look at the Lucena position.' }) }],
+    steps: [{ click: 'button.uv-transcript-toggle' }], expect: '.uv-player .uv-transcript' },
+  // Zyklus 2 mit vertauschten Farben (Hinweis in der Kopfzeile, Symbol in der Zyklentabelle), darunter das aufgeklappte Archiv.
+  { of: 'rookhub__woodpecker', name: 'farben-vertauscht', auth: LOGGED_IN, mock: [{ path: /^\/api\/woodpecker$/, body: [
+      { ...wpPlan, swapEverySecond: true, nextCycleAt: null, currentCycle: 2, cycles: [wpPlan.cycles[0], WP_CYCLE_2] },
+      { ...wpPlan, id: 2, name: 'Rook Endgames', archivedAt: '2026-10-20T08:00:00Z' }] }],
+    steps: [{ waitFor: '.plan .meta .swapped' }, { click: 'details.archive > summary' }], expect: 'details.archive .archived-plan .cycles' },
+  // Pause vorbei: „Zyklus 2 starten" mit dem Schalter „vertauschte Farben" (vorbelegt).
+  { of: 'rookhub__woodpecker', name: 'bereit', auth: LOGGED_IN, mock: woodpecker('ready').map(m => ({ ...m, body: m.body.map(p => ({ ...p, swapEverySecond: true, nextSwapColors: true })) })),
+    steps: [{ waitFor: '.plan mat-slide-toggle.swap-next' }], expect: '.plan mat-slide-toggle.swap-next' },
+  // Gemeinsam: Einladung, laufende Herausforderung mit Vergleichstabelle, Sammlungen.
+  { of: 'rookhub__woodpecker', name: 'gemeinsam', auth: LOGGED_IN, mock: [...woodpecker('break'),
+      { path: /^\/api\/woodpecker\/challenges$/, body: { invites: [{ id: 5, title: 'Mate in 2', fromUsername: 'anna', count: 100 }], running: [{ id: 6, title: 'Rook Endgames', isOwner: true, members: 2 }] } },
+      { path: /^\/api\/woodpecker\/challenges\/\d+$/, body: { id: 6, title: 'Rook Endgames', pending: ['clara'], members: [
+        { username: 'patrik', isMe: true, cycles: [{ number: 1, attempted: 100, total: 100, finished: true, solved: 81, timeSeconds: 5400 }] },
+        { username: 'anna', isMe: false, cycles: [{ number: 1, attempted: 60, total: 100, finished: false, solved: 51, timeSeconds: 3000,
+          versusMe: { count: 60, solved: 51, thenSolved: 48, timeSeconds: 3000, thenTimeSeconds: 3300 } }] }] } },
+      { path: /^\/api\/woodpecker\/collections$/, body: [{ id: 7, name: 'Endgame mix', createdAt: '2026-11-01T08:00:00Z', count: 100, playable: 80, canShare: true }] }],
+    steps: [{ click: 'details.collections > summary' }, { click: 'details.challenge > summary' }, { waitFor: 'details.challenge table tr.me' }], expect: 'app-woodpecker-together .invite' },
+  // Löser im Zyklus mit vertauschten Farben: gespiegeltes Brett und Hinweis in der Kontextkarte.
+  { of: 'rookhub__woodpecker-woodpeckerPlanId-solve', name: 'farben-vertauscht', auth: ['admin'], mock: [{ path: /^\/api\/woodpecker\/\d+\/next$/, patch: n => ({ ...n,
+      plan: { ...n.plan, cycles: n.plan.cycles.map((c, i, a) => (i === a.length - 1 ? { ...c, colorsSwapped: true } : c)) } }) }],
+    steps: [EASY, { waitFor: '.context-card .wp-swapped' }], expect: '.context-card .wp-swapped' },
+  // Übersicht mit Fortschritt: gelöst + Bestwert je Thema, je Etappe und je Zweikampf statt überall „noch nicht gelöst".
+  { of: 'rookhub__endgames', name: 'fortschritt', auth: ['anon'], storage: { rookhub_endgames_0: JSON.stringify({ themes: { queen: { solved: 12, best: 0 }, rook: { solved: 3, best: 2 },
+      'bishop-knight-corner': { solved: 5, best: 1 }, 'bishop-knight-w': { solved: 1, best: 4 }, 'queen-rook-strong-philidor': { solved: 2, best: 0 } } }) },
+    steps: [{ waitFor: 'app-endgame-progress .done' }], expect: 'app-endgame-progress .done' },
+  // Eigener Rückblick mit Daten: Link eingeschaltet, eine Folie fürs GIF abgewählt („alle"-Knopf, Zähler).
+  { of: 'rookhub__year-review', name: 'gif-auswahl', auth: LOGGED_IN, mock: [OWN_REVIEW],
+    steps: [{ click: 'app-slide-gallery mat-chip-option' }], expect: 'app-slide-gallery .pick button.all' },
+  // Dialog „Eigene Angaben" (Stunden, Serie, bester Sieg) mit Partien zur Auswahl.
+  { of: 'rookhub__year-review', name: 'eigene-angaben', auth: LOGGED_IN, mock: [OWN_REVIEW, { path: /^\/api\/year-review\/\d+\/wins$/, body: [
+      { id: 1, opponent: 'Beispiel, Bert', opponentTitle: 'FM', opponentRating: 2301, date: '2026-05-01', event: 'Open' }] }],
+    steps: [{ click: '.page .tools button.edit' }], expect: dlg('app-year-review-own-dialog') },
+  // Öffentlicher Rückblick (gültiger Link) als Gast: Bühne über die ganze Seite, letzte Folie mit „Registrieren".
+  { of: 'rookhub__year-invalid', name: 'oeffentlich', auth: ['anon'], mock: [{ path: /^\/api\/year-review\/shared\/[^/]+$/, body: REVIEW }],
+    steps: [{ waitFor: '.page.show app-slide-deck .segment' }, { click: 'app-slide-deck .segment >> nth=-1' }], expect: '.end:not(.off) a.join' },
+  // Beendeter Endlos-Lauf aus dem Verlauf (/puzzles/endless?session=…): Kennzahlen, verlorene Leben, Puzzle-Rückblick.
+  { of: 'rookhub__puzzles-endless-history', name: 'lauf', auth: ['user'], mock: [{ path: /^\/api\/endless\/sessions\/\d+$/, patch: s => ({ ...s, mistakeAtRatings: '1320,1480',
+      puzzles: [[1200, true], [1320, false], [1360, true], [1480, false]].map(([rating, solved], i) => ({ puzzleId: i + 1, lichessId: null, rating, solved, startedAt: 0, endedAt: 0 })) }) }],
+    steps: [{ click: '.history-table a.run-open:visible, .session-card .session-date:visible' }], expect: '.gameover-card .review-list .review-failed' },
+  // ---------------------------------------------------------------- Konto, Rahmen, E-Books, Admin
+  // Untermenü „Training“ des ☰-Menüs: alle Trainingsbereiche untereinander (längstes Untermenü).
+  { of: 'rookhub__dashboard', name: 'menue-training', auth: LOGGED_IN,
+    steps: [{ click: 'mat-toolbar button.msg-mail' }, { press: 'Enter', sel: '.nav-main-menu button[aria-haspopup="menu"] >> nth=0' }],
+    expect: '.mat-mdc-menu-panel.nav-submenu button[routerlink="/puzzles"]' },
+  // Sprachmenü (dritte Ebene): gepflegte Sprachen oben, darunter „Teilweise übersetzt“ mit Prozent.
+  { of: 'rookhub__dashboard', name: 'menue-sprache', auth: LOGGED_IN,
+    steps: [{ click: 'mat-toolbar button.msg-mail' }, { press: 'Enter', sel: '.mat-mdc-menu-panel button.nav-account-item' },
+      { press: 'Enter', sel: '.mat-mdc-menu-panel button.lang-item' }],
+    expect: '.mat-mdc-menu-panel.nav-submenu button.lang-partial-item' },
+  // Tastenkürzel-Übersicht über „?“: oben die Tasten dieser Seite, darunter alle. Das Symbol dazu gibt es nur mit Maus, die Taste überall.
+  { of: 'rookhub__puzzles', name: 'tastenkuerzel', auth: ['user'], steps: [EASY, { press: '?' }],
+    expect: dlg('app-shortcut-overview', '.groups kbd') },
+  // Schnellstart-Fenster („Info“ im Gast-Menü, der Eintrag direkt vor dem Änderungsprotokoll).
+  { of: 'rookhub__puzzles', name: 'schnellstart', auth: ['anon'],
+    steps: [EASY, { click: 'mat-toolbar button.anon-menu' }, { click: '.nav-main-menu button:has(+ .changelog-item)' }],
+    expect: '.quickstart-content .qs-item' },
+  // Startseite im Anpassen-Modus: Griff, Auf/Ab und Auge auf jeder Kachel, ausgeblendete Kacheln blass.
+  { of: 'rookhub__dashboard', name: 'anpassen', auth: LOGGED_IN,
+    steps: [{ click: '.dashboard .header-actions button:has(mat-icon:text-is("tune"))' }],
+    expect: '.dashboard-grid.grid-editing .tile-controls' },
+  // Profil: aufgeklapptes Formular „Passwort ändern“ (drei leere Felder, Speichern gesperrt).
+  { of: 'rookhub__profile', name: 'kennwort-aendern', auth: LOGGED_IN,
+    steps: [{ click: 'app-change-password-card .changepwd-section > button' }], expect: 'app-change-password-card .changepwd-form' },
+  // Profil mit gefüllten Karten: Discord verknüpft, zwei API-Tokens, Teilen-Links (einer abgelaufen, einer aus RepCheck).
+  { of: 'rookhub__profile', name: 'verknuepft', auth: LOGGED_IN,
+    mock: [
+      { path: /^\/api\/profile$/, patch: p => ({ ...p, discordId: '100000000000000000', discordUsername: 'ui-sweep' }) },
+      { path: /^\/api\/profile\/tokens$/, body: [
+        { id: 1, name: 'RepCheck Laptop', prefix: 'rh_abc123', scope: 'extension', createdAt: '2026-10-01T08:00:00Z', lastUsedAt: '2026-10-12T18:30:00Z', expiresAt: null },
+        { id: 2, name: 'Engine im Arbeitszimmer', prefix: 'rh_def456', scope: 'engine', createdAt: '2026-09-15T08:00:00Z', lastUsedAt: null, expiresAt: '2027-09-15T08:00:00Z' }] },
+      { path: /^\/api\/repertoires\/shared-lines$/, body: [
+        { id: 1, shareToken: 'ui-sweep-1', title: 'Italienisch: 4. c3', repertoireName: 'Weiß 1. e4', repertoireId: 1, createdAt: '2026-10-01T08:00:00Z', expiresAt: '2099-01-01T00:00:00Z', isChapter: false },
+        { id: 2, shareToken: 'ui-sweep-2', title: 'Sizilianisch, Najdorf-Kapitel', repertoireName: null, repertoireId: null, createdAt: '2026-08-01T08:00:00Z', expiresAt: '2026-09-01T00:00:00Z', isChapter: true }] }],
+    steps: [{ waitFor: '.discord-linked .discord-name' }, { waitFor: 'app-api-tokens ul.tokens-list li.row' }],
+    expect: 'app-shared-links-card ul.list .expired' },
+  // Profil nicht ladbar: Design- und Offline-Karte bleiben, dazu Meldung mit „Erneut versuchen“.
+  { of: 'rookhub__profile', name: 'laedt-nicht', auth: ['user'],
+    mock: [{ path: /^\/api\/profile$/, status: 500 }], expectedFailures: [/^GET \/api\/profile → 500$/],
+    steps: [{ waitFor: '.profile-container .retry-btn' }], expect: '.profile-container .load-failed' },
+  // Freunde: Trefferliste der Nutzersuche, mit und ohne Anzeigename/Schachkonten.
+  { of: 'rookhub__friends', name: 'suche', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/friends\/search$/, body: [
+      { userId: 900001, username: 'anna.muster', displayName: 'Anna Muster', chessComUsername: 'annamuster', lichessUsername: 'anna_m', fideId: '1600001', chessResultsId: null },
+      { userId: 900002, username: 'ein-ziemlich-langer-benutzername', displayName: null, chessComUsername: null, lichessUsername: null, fideId: null, chessResultsId: null }] }],
+    steps: [{ fill: '.search-card input', text: 'muster' }, { click: '.search-card button' }],
+    expect: 'mat-list-item button:has(mat-icon:text-is("person_add"))' },
+  // Reiter „Challenges“ mit Inhalt: erhaltene, verschickte (offen/gelöst/gescheitert) und eine Revanche-Meldung.
+  { of: 'rookhub__friends-challenges', name: 'gefuellt', auth: LOGGED_IN,
+    mock: [
+      { path: /^\/api\/challenges\/incoming$/, body: [
+        { id: 1, fromUserId: 900001, fromUsername: 'anna.muster', fromDisplayName: 'Anna Muster', puzzleId: 1, source: 'Standard', rating: 1520, themes: 'fork mateIn2 middlegame', title: null, createdAt: '2026-10-12T08:00:00Z' }] },
+      { path: /^\/api\/challenges\/outgoing$/, body: ['Pending', 'Solved', 'Failed'].map((status, i) => ({ id: 10 + i, toUserId: 900001, toUsername: 'anna.muster',
+        toDisplayName: 'Anna Muster', puzzleId: 2 + i, source: 'Standard', rating: 1400 + 100 * i, title: null, status, createdAt: '2026-10-11T08:00:00Z',
+        resolvedAt: i ? '2026-10-12T08:00:00Z' : null, timeSpentSeconds: i ? 42 : null })) },
+      { path: /^\/api\/revenge\/notifications$/, body: [
+        { id: 1, avengerUserId: 900001, avengerUsername: 'anna.muster', avengerDisplayName: 'Anna Muster', puzzleId: 5, rating: 1610, solved: true, seen: false, createdAt: '2026-10-12T09:00:00Z' }] }],
+    steps: [{ waitFor: '.friends-tabs .item-action button' }], expect: '.friends-tabs .status.failed' },
+  // RepCheck-Abschiedsseite nach dem Absenden: Dank statt Formular (das Senden beantwortet das Werkzeug selbst).
+  { of: 'rookhub__repcheck-bye', name: 'danke', auth: ['anon'],
+    steps: [{ fill: '[data-testid="bye-text"]', text: 'ui-sweep' }, { click: '[data-testid="bye-submit"]' }], expect: '[data-testid="bye-done"]' },
+  // Bibliothek in einer Sammlung: Kopf mit Zurück, Name, Buchzahl; für Admins dazu ⋮ (umbenennen, auflösen).
+  { of: 'rookhub__ebooks', name: 'sammlung-offen', auth: LOGGED_IN,
+    mock: [{ path: /^\/api\/ebooks$/, patch: j => ({ ...j, collection: { id: 1, name: 'Eröffnungen (Sammlung)', bookCount: 7 } }) }],
+    steps: [{ waitFor: '.eb-coll-head h2' }], expect: '.eb-coll-head .eb-coll-count' },
+  // Inhaltsverzeichnis im EPUB-Leser. Ab 1100 px eigener Knopf, darunter Eintrag im ⋮; dort öffnet schon das Überfahren das Untermenü.
+  { of: 'rookhub__ebooks-uebersetzt', name: 'inhalt',
+    steps: [{ waitFor: '.rd-viewer iframe' }, { wait: 1500 },
+      { click: '.rd-toolbar button.rd-toc:visible, .rd-toolbar:not(:has(button.rd-toc:visible)) button.rd-more' },
+      { hover: '.mat-mdc-menu-panel button.rd-more-narrow:has(mat-icon:text-is("toc")):visible, .mat-mdc-menu-panel:not(:has(mat-icon)) button.mat-mdc-menu-item' }],
+    expect: '.mat-mdc-menu-panel:not(:has(mat-icon)) button.mat-mdc-menu-item' },
+  // Lösen „Einfach“: normales Löser-Brett. Ohne gemerkte Wahl gilt „Training“ (eingefrorenes Brett) — das zeigt schon --loesen.
+  { of: 'rookhub__ebooks-diagramme', name: 'loesen-einfach', storage: { 'rh.ebooks.solveStyle': 'easy' },
+    steps: [{ clickIf: '.rd-toolbar .rd-diag-btn' }, { click: '.rd-panel-head button.rd-jump >> nth=0' },
+      { waitFor: '.rd-panel app-ebook-board' }, { click: '.rd-panel .eb-modes .eb-mode >> nth=3' }],
+    expect: '.rd-panel app-puzzle-board.eb-solve-board' },
+  // ⋮ am Buchbrett als normaler Leser: Analysieren, Engine, Drehen, FEN, Stellung korrigieren, Melden.
+  { of: 'rookhub__ebooks-diagramme', name: 'brettmenue', auth: LOGGED_IN,
+    steps: [{ clickIf: '.rd-toolbar .rd-diag-btn' }, { click: '.rd-panel-head button.rd-jump >> nth=0' },
+      { waitFor: '.rd-panel app-ebook-board' }, { click: '.rd-panel app-ebook-board button.eb-more' }],
+    expect: '.mat-mdc-menu-panel button.eb-correct-item' },
+  // „Als Repertoire speichern“ aus dem Buchbaum: Name, Umfang (ab hier/alles), Farbe.
+  { of: 'rookhub__ebooks-partien', name: 'baum-speichern', auth: LOGGED_IN,
+    steps: [{ clickIf: '.rd-toolbar .rd-diag-btn' }, { click: '.rd-panel-head button.rd-jump >> nth=0' },
+      { waitFor: '.rd-panel app-ebook-board' }, { click: '.rd-panel .eb-modes .eb-mode:has(mat-icon:text-is("park"))' },
+      { waitFor: '.rd-panel app-ebook-tree-panel .etp-nav' }, { wait: 1000 },
+      { click: '.rd-panel app-ebook-tree-panel button.etp-forward' }, { click: '.rd-panel app-ebook-tree-panel button.etp-save' }],
+    expect: dlg('app-ebook-tree-save-dialog', '.ets-color') },
+  // Admin → Nutzer: Fenster mit dem einmaligen Passwort-Link. Die POST-Antwort ist gestellt, es entsteht kein Link.
+  { of: 'rookhub__admin', name: 'kennwort-link', auth: ['admin'],
+    mock: [{ method: 'POST', path: /^\/api\/admin\/users\/\d+\/password-reset-link$/,
+      body: { link: 'https://rookhub.example/reset-password?token=ui-sweep', expiresAt: '2026-10-14T08:00:00Z' } }],
+    steps: [{ clickIf: 'app-admin-users-tab tr:has-text("claude-dev-user") button:has(mat-icon:text-is("key")):visible' },
+      { clickIf: 'app-admin-users-tab .user-card:has(.uc-name:text-is("claude-dev-user")) .uc-actions button.mat-mdc-menu-trigger:visible' },
+      { clickIf: menuItem('key') }],
+    expect: dlg('app-reset-link-dialog', '.link-input') },
+  // Admin → Gruppen: Mitglieder verwalten (Suche, Kandidaten, Mitglieder) an der Testgruppe des Sweeps.
+  { of: 'rookhub__admin-groups', name: 'mitglieder', auth: ['admin'],
+    steps: [{ click: 'app-admin-groups-tab :is(.group-card, tr):has-text("Testverein (ui-sweep)") button:has(mat-icon:text-is("group")):visible' }],
+    expect: '.member-panel .member-candidates' },
+  // Admin → Rollen: eine Rolle im Bearbeiten-Modus, Name und alle Rechte als Häkchen.
+  { of: 'rookhub__admin-roles', name: 'bearbeiten', auth: ['admin'],
+    steps: [{ click: 'app-admin-roles .role-actions button:has(mat-icon:text-is("edit"))' }], expect: 'app-admin-roles .role-name-field input' },
+  // Admin → Nachrichten: geöffneter Verlauf mit Sprechblasen beider Seiten, Übernahme-Stand und Antwortfeld.
+  { of: 'rookhub__admin-messages', name: 'verlauf', auth: ['admin'],
+    mock: [
+      { path: /^\/api\/admin\/messages\/threads$/, body: [
+        { userId: 900001, username: 'anna.muster', lastMessagePreview: 'Danke, jetzt klappt es!', lastMessageAt: '2026-10-12T09:10:00Z', lastFromAdmin: false, unreadFromUser: 0, claimedByAdminId: null, claimedByAdminName: null },
+        { userId: 900002, username: 'max.beispiel', lastMessagePreview: 'Wir schauen es uns an.', lastMessageAt: '2026-10-11T09:10:00Z', lastFromAdmin: true, unreadFromUser: 0, claimedByAdminId: 900003, claimedByAdminName: 'admin-zwei' }] },
+      { path: /^\/api\/admin\/messages\/threads\/900001$/, body: [
+        { id: 1, fromAdmin: false, body: 'Hallo, mein Repertoire lässt sich nicht öffnen.', createdAt: '2026-10-12T08:50:00Z', readByRecipient: true },
+        { id: 2, fromAdmin: true, body: 'Bitte einmal neu laden: https://rookhub.example/repertoires', createdAt: '2026-10-12T09:00:00Z', readByRecipient: true },
+        { id: 3, fromAdmin: false, body: 'Danke, jetzt klappt es!', createdAt: '2026-10-12T09:10:00Z', readByRecipient: true }] }],
+    steps: [{ click: 'button.msg-thread-row >> nth=0' }], expect: '.msg-thread-view .bubble.admin' },
+  // Admin → Diagramm-Meldungen: Prüfliste korrigierter Stellungen, Vorher/Nachher als Bretter; eine offen, eine abgehakt.
+  { of: 'rookhub__admin-diagrams', name: 'pruefliste', auth: ['admin'],
+    mock: [{ path: /^\/api\/admin\/ebooks\/diagram-corrections$/, body: { total: 2, open: 1, page: 1, pageSize: 10, items: [
+      { id: 1, ebookId: 1, ebookTitle: 'Testbuch (ui-sweep)', diagramId: 1, diagramExists: true, page: 12, oldSideKnown: false, username: 'anna.muster', reason: null,
+        oldFen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1', newFen: '6k1/5ppp/8/8/8/8/5PPP/3R2K1 b - - 0 1',
+        createdAt: '2026-10-12T08:00:00Z', reviewedAt: null, reviewedBy: null, revertedAt: null, canRevert: true },
+      { id: 2, ebookId: 1, ebookTitle: 'Testbuch (ui-sweep)', diagramId: 2, diagramExists: true, page: 40, oldSideKnown: true, username: null, reason: null,
+        oldFen: '8/8/4k3/8/3PK3/8/8/8 w - - 0 1', newFen: '8/8/4k3/8/3PK3/8/8/7R w - - 0 1',
+        createdAt: '2026-10-11T08:00:00Z', reviewedAt: '2026-10-12T09:00:00Z', reviewedBy: 'admin-zwei', revertedAt: null, canRevert: true }] } }],
+    steps: [{ click: 'app-admin-diagram-corrections mat-button-toggle[value="all"] button' }],
+    expect: 'app-admin-diagram-corrections li.row.done .mark' },
+  // Admin → Uploads: Liga-Stapel (offen und erledigt) mit offenem Menü „Einlesen“ (alle eine Partie / jedes Bild einzeln).
+  { of: 'rookhub__admin-uploads', name: 'einlesen-menue', auth: ['admin'],
+    mock: [{ path: /^\/api\/admin\/league-uploads$/, body: [
+      { id: 2, createdAt: '2026-10-12T08:00:00Z', finishedAt: '2026-10-12T08:01:00Z', user: 'anna.muster', viaShare: false, files: 5, bytes: 7340032, comment: 'Runde 3, Bretter 1–5', club: 'Musterstadt', readQueuedAt: null, readScanIds: null, doneAt: null },
+      { id: 1, createdAt: '2026-10-05T08:00:00Z', finishedAt: '2026-10-05T08:01:00Z', user: null, viaShare: true, files: 2, bytes: 2097152, comment: null, club: 'Musterstadt', readQueuedAt: '2026-10-05T09:00:00Z', readScanIds: [101, 102], doneAt: '2026-10-06T08:00:00Z' }] }],
+    steps: [{ click: 'app-admin-league-uploads td.acts button.mat-mdc-menu-trigger >> nth=0' }], expect: '.mat-mdc-menu-panel .mode' },
+  // ---------------------------------------------------------------- Turnierseite, LeagueHub, ClubHub, KidHub
+// ---------------- TURNIERSEITE
+// Klick auf einen Spielernamen: Dialog mit allen Begegnungen (Runde, Gegner, Ergebnis). Alle Breiten.
+{ of: 'turnier__tournaments-tournamentId', name: 'spieler-partien',
+  steps: [{ click: 'app-tournament-tables .player-link:visible' }], expect: dlg('app-player-encounters-dialog') },
+// Spielersuche ohne Treffer: Leertext unter dem Suchfeld.
+{ of: 'turnier__tournaments-tournamentId', name: 'spieler-suche-leer',
+  steps: [{ fill: 'app-tournament-tables .player-search input[type="search"]', text: 'zzzzqx' }], expect: 'app-tournament-tables p.search-none' },
+// Menü Sortieren/Nur Favoriten. NUR ≤ 768 px; breiter gibt es den Knopf nicht, dort bleibt die normale Tabelle im Bild.
+{ of: 'turnier__tournaments-tournamentId', name: 'spieler-sortierung',
+  steps: [{ clickIf: 'app-tournament-tables button.player-menu-btn' }],
+  expect: '.mat-mdc-menu-panel .sort-item, app-tournament-tables tr.mat-mdc-header-row:visible' },
+// Turnier unbekannt: Fehlerkarte mit Weg zum Kalender.
+{ of: 'turnier__tournaments-tournamentId', name: 'nicht-gefunden', mock: [{ path: /^\/api\/tournaments\/\d+$/, status: 404 }],
+  expectedFailures: [/^GET \/api\/tournaments\/\d+ → 404$/],
+  steps: [{ waitFor: 'mat-card.load-failed' }], expect: 'mat-card.load-failed .load-failed-actions a' },
+// Geteilter Turnier-Link ohne Turnier: nur ein Satz auf einer Karte. Auffällig: kein Weg weiter, anders als auf der Detailseite.
+{ of: 'turnier__t-tournamentId', name: 'nicht-gefunden', mock: [{ path: /^\/api\/tournaments\/\d+$/, status: 404 }],
+  expectedFailures: [/^GET \/api\/tournaments\/\d+ → 404$/],
+  steps: [{ waitFor: '.detail-container mat-card mat-card-content p' }], expect: '.detail-container mat-card mat-card-content p' },
+// Elo-Rechner als Dialog (zwei Spieler, FIDE und national).
+{ of: 'turnier__tournaments-history', name: 'elo-rechner', auth: LOGGED_IN,
+  steps: [{ click: 'button.elo-calc-open' }], expect: dlg('app-elo-calculator-dialog') },
+// Karte mit aufgeklappter Farblegende. Unter --theme eink ist sie schon offen, deshalb clickIf (das selbst nicht wartet).
+{ of: 'turnier__tournaments-calendar', name: 'karte-legende',
+  steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:nth-child(2)' }, { waitFor: 'app-map-legend button.legend-toggle' },
+    { clickIf: 'app-map-legend button.legend-toggle[aria-expanded="false"]' }],
+  expect: 'app-map-legend ul.legend' },
+// Kalenderliste ohne Treffer: Leertext und Umkreis-Zeile.
+{ of: 'turnier__tournaments-calendar', name: 'leer', mock: [{ path: /^\/api\/tournament-directory$/, patch: p => ({ ...p, items: [], total: 0, truncated: false }) }],
+  steps: [{ waitFor: 'p.empty-state' }], expect: 'p.empty-state' },
+// Kalenderliste nicht ladbar: Fehlerblock mit „Wiederholen“ statt Leertext.
+{ of: 'turnier__tournaments-calendar', name: 'ladefehler', mock: [{ path: /^\/api\/tournament-directory$/, status: 504 }],
+  expectedFailures: [/^GET \/api\/tournament-directory(\?[^ ]*)? → 504$/],
+  steps: [{ waitFor: 'app-load-error.load-failed' }], expect: 'app-load-error.load-failed' },
+// Kopfleiste: ≤ 768 px das ☰-Menü mit allen Wegen, breiter das Sprachmenü.
+{ of: 'turnier__tournaments-calendar', name: 'kopfmenue',
+  steps: [{ clickIf: 'mat-toolbar button.narrow' }, { clickIf: 'mat-toolbar button.wide:has(mat-icon:text-is("language"))' }], expect: MENU },
+// Kontomenü: Name, Profil, Abmelden, für Admins zusätzlich der Einstieg als Nutzer. Alle Breiten.
+{ of: 'turnier__tournaments-calendar', name: 'kontomenue', auth: LOGGED_IN,
+  steps: [{ click: 'mat-toolbar button:has(mat-icon:text-is("account_circle"))' }], expect: menuItem('logout') },
+// „Großes Brett“: ein Brett groß, die übrigen klein daneben bzw. darunter.
+{ of: 'turnier__live-mannschaft', name: 'hauptbrett',
+  steps: [{ click: '.live-toolbar button.live-main' }], expect: '.board-grid.has-main app-live-board-card' },
+// Aufgeklappte Einstellungen (Balken, bester Zug, Aufblitzen …). Ab 1840 px immer offen, ohne Knopf.
+{ of: 'turnier__live-mannschaft', name: 'einstellungen',
+  steps: [{ clickIf: '.live-toolbar button.live-opts-toggle' }], expect: '.live-opts mat-slide-toggle.live-best' },
+// Liste der Übertragungen. Nur am Handy bzw. in niedrigen Fenstern hinter einem Knopf, sonst dasselbe Bild wie die Route.
+{ of: 'turnier__live-mannschaft', name: 'uebertragungen',
+  steps: [{ clickIf: 'button.sources-toggle' }], expect: 'ul.sources li:not(.sources-label)' },
+// Live-Brett im Vollbild mit Zugliste, Engine-Schalter und „Eigene Züge“.
+{ of: 'turnier__live-mannschaft', name: 'vollbild',
+  steps: [{ click: '.board-grid app-live-board-card app-board-fullscreen-button button.board-fs-btn' }],
+  expect: 'article.lb-card.lb-fs app-live-board-study' },
+// ---------------- LEAGUEHUB
+// (i) neben der Partienzahl: Aufstellung der Partien je Quelle.
+{ of: 'leaguehub__start', name: 'partien-je-quelle', auth: LEAGUE,
+  steps: [{ click: 'lh-fixture button.chk-btn[aria-label="Partien je Quelle"]' }], expect: 'lh-fixture .info-panel lh-game-sources' },
+// Spielerkarte eines vorhergesagten Gegners: Partien, Eröffnungen, letzte Partien. Der wichtigste Klick auf der Prognose.
+{ of: 'leaguehub__start', name: 'spielerkarte', auth: LEAGUE,
+  steps: [{ click: 'lh-fixture .cand button.pl' }, { waitFor: 'lh-player-card dialog[open] .card-meta' }], expect: 'lh-player-card dialog[open] .card-meta' },
+// Gespielte Runde mit aufgeklapptem Nachspielbrett unter der Paarung (erster Menüpunkt).
+{ of: 'leaguehub__start-gespielt', name: 'nachspielen', auth: LEAGUE,
+  steps: [{ click: 'lh-fixture td.pg button.more-btn >> nth=0' }, { click: '.mat-mdc-menu-panel button.mat-mdc-menu-item >> nth=0' }],
+  expect: 'lh-fixture tr.replay-row lh-game-replay' },
+// Liga, Runde und Verein aufgeklappt. Knopf nur ≤ 640 px, breiter steht die Auswahl immer offen (gleiches Bild wie die Route).
+{ of: 'leaguehub__start', name: 'auswahl-offen', auth: LEAGUE,
+  steps: [{ clickIf: 'button.pick-change' }], expect: '#lh-pick form.pick select' },
+// Suche in den Vereinspartien ohne Treffer.
+{ of: 'leaguehub__verein', name: 'suche-leer', auth: LEAGUE,
+  steps: [{ fill: 'form.club-search input[type="search"]', text: 'zzzzqx' }, { click: 'form.club-search button[type="submit"]' }], expect: 'section.empty h2' },
+// Aufgeklappter Stapel-Upload für viele Formulare, ohne Datei.
+{ of: 'leaguehub__verein-neu-formular', name: 'stapel', auth: LEAGUE,
+  steps: [{ click: 'lh-batch-upload details.batch > summary' }], expect: 'lh-batch-upload details.batch[open] textarea' },
+// Formular zum Hinzufügen einer Übertragung (zugeklappt, nur Admin).
+{ of: 'leaguehub__uebertragungen', name: 'hinzufuegen', auth: ['admin'],
+  steps: [{ click: 'button.bc-add-toggle' }], expect: 'form.bc-add input[type="url"]' },
+// Verein ändern: Formular und Liste der Gruppen (nur Admin).
+{ of: 'leaguehub__vereine', name: 'bearbeiten', auth: ['admin'],
+  steps: [{ click: 'table.clubs-tbl tbody tr button.btn-link' }], expect: 'section.club-edit ul.club-groups' },
+// ---------------- CLUBHUB
+// Karteiblatt im Bearbeiten-Modus mit gefüllten Feldern.
+{ of: 'clubhub__kind-clubMemberId', name: 'bearbeiten', auth: CLUB,
+  steps: [{ click: 'article.sheet button.edit' }], expect: 'form.sheet.form .kind-pick' },
+// Abschnitt „Konto“ mit gültigem Verknüpfungscode und Link (gestellt).
+{ of: 'clubhub__kind-clubMemberId', name: 'kopplungscode', auth: CLUB,
+  mock: [{ path: /^\/api\/club\/members\/\d+$/, patch: m => ({ ...m, linked: false, linkCode: 'ABCDEFGHJK', linkCodeExpires: '2027-01-15T12:00:00Z' }) }],
+  steps: [{ waitFor: 'section.link .code' }], expect: 'section.link .code' },
+// Formular „Gruppe anlegen“ (nur Vereinsleitung).
+{ of: 'clubhub__gruppen', name: 'anlegen', auth: ['admin'],
+  steps: [{ click: 'button.add-group' }], expect: 'form.new-group input[name="name"]' },
+// Konto verknüpfen ohne Code: Fehler unter dem Feld. Der Mock ist nötig, weil das normale Konto im Seed schon verknüpft ist.
+{ of: 'clubhub__verknuepfen', name: 'code-fehlt', mock: [{ path: /^\/api\/club\/link$/, body: { linked: false } }],
+  steps: [{ click: 'section.sheet form.form button[type="submit"]' }], expect: '#code-missing' },
+// ---------------- KIDHUB
+// Falscher Zug: rote Sprechblase der Eule. Das Brett kann vor oder nach dem Zurücknehmen (2 s) im Bild sein.
+{ of: 'kidhub__levels-1', name: 'falsch', auth: ['anon'], mock: KID_MATE,
+  steps: [{ waitFor: 'kid-puzzle button.hint:not([disabled])' }, { move: 'd1d7', board: 'kid-puzzle cg-board' }, { waitFor: 'kid-puzzle .bubble.status-wrong' }],
+  expect: 'kid-puzzle .bubble.status-wrong' },
+// Gelöste Aufgabe: grünes Lob und großer Knopf „Weiter“.
+{ of: 'kidhub__levels-1', name: 'geloest', auth: ['anon'], mock: KID_MATE,
+  steps: [{ waitFor: 'kid-puzzle button.hint:not([disabled])' }, { move: 'd1d8', board: 'kid-puzzle cg-board' }], expect: 'kid-puzzle .actions button.big.next' },
+// Stufe geschafft: Konfetti, drei Sterne, „Nächste Stufe“ (Fortschritt aus dem Gerätespeicher).
+{ of: 'kidhub__levels-1', name: 'geschafft', auth: ['anon'],
+  storage: { 'rh-kids-progress-v1': JSON.stringify({ levels: { 1: { stars: 0, runIndex: 99, runMistakes: 0, runAt: 1 } }, courses: {}, owner: null }) },
+  steps: [{ waitFor: 'section.complete .big-stars' }], expect: 'section.complete .big-stars' },
+// Freies Sternesammeln mit der Dame statt der Vorgabe.
+{ of: 'kidhub__stars-free', name: 'andere-figur',
+  steps: [{ click: '.picker-row .seg-btn:nth-child(4)' }], expect: '.picker-row .seg-btn:nth-child(4)[aria-pressed="true"]' },
+// Keine Kinderkurse: Eule mit zwei Wegen zum Spielen.
+{ of: 'kidhub__courses', name: 'leer', mock: [{ path: /^\/api\/kids\/courses$/, body: [] }],
+  steps: [{ waitFor: 'section.empty .ways' }], expect: 'section.empty .ways a.way' },
+// Leiter nicht ladbar: Fehlerkarte mit Affe und „Nochmal“.
+{ of: 'kidhub__levels', name: 'ladefehler', mock: [{ path: /^\/api\/kids\/levels$/, status: 504 }],
+  expectedFailures: [/^GET \/api\/kids\/levels → 504$/],
+  steps: [{ waitFor: 'kid-error .again' }], expect: 'kid-error .again' },
 ];
 
 /**
@@ -662,7 +1264,9 @@ export const STATES = [
  */
 // Lese-POSTs (Körper = Abfrage, nichts wird geschrieben) gehen zum Server — ein Echo des Körpers bräche die App:
 // same-game lieferte so ein Objekt statt einer Liste („a.filter is not a function“ im ⋮ der Partie, Volllauf 17.10.2026).
-export const READ_POSTS = [/^\/api\/league\/club\/games\/preview$/, /^\/api\/puzzles\/random-batch$/, /^\/api\/kids\/endless\/batch$/, /^\/api\/game-analyses\/same-game$/];
+export const READ_POSTS = [/^\/api\/league\/club\/games\/preview$/, /^\/api\/puzzles\/random-batch$/, /^\/api\/kids\/endless\/batch$/, /^\/api\/game-analyses\/same-game$/,
+  // Der Gesamtbaum liest über POST (Körper = Abfrage): ohne Durchlass bekäme er in Zuständen nur seine eigene Anfrage zurück.
+  /^\/api\/repertoires\/(merged-tree|position-comments|position-lookup|position-tree)$/];
 
 /**
  * Was das Werkzeug in einem Zustand mit einer Anfrage tut: 'pass' (zum Server), 'once' (einmal zum Server, dann aus dem

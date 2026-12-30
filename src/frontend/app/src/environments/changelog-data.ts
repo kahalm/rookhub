@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.233.1', date: '2026-12-30', changes: [
+      {
+        en: 'Internal: the automated screen check now also photographs the plans and the combined tree of a repertoire, the endgame trainer, “My videos”, the year in review and about 140 further views and dialogs. It also notices untranslated labels for screen readers.',
+        de: 'Intern: Die automatische Bildschirmprüfung fotografiert jetzt auch die Pläne und den Gesamtbaum eines Repertoires, den Endspieltrainer, „Meine Videos“, den Jahresrückblick und rund 140 weitere Ansichten und Dialoge. Außerdem bemerkt sie unübersetzte Beschriftungen für Vorleseprogramme.',
+      },
+    ],
+  },
+  {
     version: '1.233.0', date: '2026-12-30', changes: [
       {
         en: 'Combined tree: evaluations can now come from the complete Lichess database. Positions it knows show their value right away instead of being calculated in your browser.',

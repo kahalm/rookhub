@@ -155,12 +155,14 @@ Sprach-Achse, damit der Vergleich mit älteren Läufen weiter greift.
 ## Was geprüft wird (`checks.mjs`)
 
 - **Seite zu breit** — das Dokument scrollt waagerecht.
-- **ragt raus** — sichtbare Elemente reichen über den Fensterrand, ohne dass ein Vorfahre sie einfängt.
+- **ragt raus** — sichtbare Elemente reichen über den Fensterrand, ohne dass ein Vorfahre sie einfängt; der Text nennt die
+  überstehende Kante („beginnt bei -4px“ links, „reicht bis 420px“ rechts).
 - **Text abgeschnitten** — ein Element schneidet ab (`overflow: hidden`), sein Text ist breiter, keine Auslassungspunkte.
 - **Text buchstabenweise gestapelt** — eine gequetschte Spalte: ab vier Zeilen mit im Schnitt höchstens drei Zeichen.
 - **Dialog/Menü ragt hinaus** — offene Overlays: Fläche außerhalb des Fensters, waagrecht scrollender Inhalt, Bedienelemente
   außerhalb, zu denen man nicht scrollen kann.
-- **Schlüssel statt Text** — sichtbarer Text wie `games.review.title` (Namensräume aus `public/i18n/en.json`).
+- **Schlüssel statt Text** — sichtbarer Text wie `games.review.title` (Namensräume aus `public/i18n/en.json`), auch in
+  `placeholder`, `title`, `aria-label` und `alt` (das Attribut steht dann in Klammern dahinter).
 - **lädt noch** — nach dem Laden steht noch ein Ladekreis.
 - **noch geladen** (`not-ready`, Werkzeug-Befund) — vor dem Foto (nach dem Laden UND nach jedem Breitenwechsel) wartet
   der Sweep zusätzlich zur Netzruhe höchstens 10 s, bis die Hülle übersetzt ist (kein Text wie `nav.help` außerhalb von
@@ -178,6 +180,9 @@ Sprach-Achse, damit der Vergleich mit älteren Läufen weiter greift.
   (Methode, Pfad, Status) und im Katalog die Stelle im Frontend nennen, die den Fehler absichtlich abfängt. Dieselbe Liste
   gilt für abgebrochene Anfragen (`GET /api/… — net::ERR_ABORTED`): holt eine Seite zwei Dinge gemeinsam (`forkJoin`) und
   das erste kommt mit 404, bricht RxJS das zweite ab — z. B. `/cg/ungueltig/summary`. Auch dann nur das Paar nennen.
+  **Erwartete Konsolenfehler** je Route (`expectedConsole`, RegExps auf den ganzen Text) nur für Meldungen einer fremden
+  Bibliothek, die Nutzer nicht trifft: `unload is not allowed` von epub.js an den beiden EPUB-Zeilen. Nie global — ein
+  eigener `unload`-Aufruf anderswo soll auffallen.
 - **Auflage neben dem Brett/Feld** (`board-overlay`, `board-checks.mjs`, 08.12.2026) — jedes sichtbare chessground-Brett
   (höchstens 12 je Seite) wird vermessen: Figuren, Feldmarkierungen und Pfeilebene, Feldrahmen (Ein-Klick, Auswahl, Vorzug),
   Umwandlungs-Auswahl, Ergebnis-Schleier und Bewertungsleisten müssen auf 1 px genau zum GEZEICHNETEN Brett passen. Gemessen
@@ -299,8 +304,10 @@ Die Prüfungen ersetzen das Hinsehen nicht — Gestaltung („wirkt das gut?") s
   „Besten Zug zeigen“ erscheinen nur an LAUFENDEN Partien — in der fertigen Runde nur am fremden Brett, wenn es gerade läuft.
 - **Offene Ströme** (Server-Sent Events, Live-Bretter): sie zählen nicht als laufende Anfrage (sonst wartete jede Seite die
   vollen 60 s); stattdessen wartet der Sweep auf `ready` der Route (höchstens 15 s, erster gezeichneter Stand). Höchstens
-  4 Seiten mit Strom gleichzeitig (`STREAM_PAGES` in `sweep.mjs`): die API erlaubt je Adresse 6 Ströme
+  1 Seite mit Strom gleichzeitig (`STREAM_PAGES` in `sweep.mjs`): die API erlaubt je Adresse 6 Ströme
   (`LiveBoards:MaxStreamsPerIp`) — mit 8 Browsern gab es am 26.11.2026 54 Pausen wegen 429 und Bilder mit Ladekreis.
+  Dasselbe `ready` brauchen Seiten, die ihren Inhalt im Browser rechnen (Endspieltabelle im Web Worker, z. B.
+  `/endgames/duel/queen-rook`): ohne Netzanfrage hielte der Sweep sie sofort für fertig und fotografierte den Ladekreis.
 - **Platzhalter in Bedienschritten**: `{name}` im `text` eines `fill`-Schritts (states.mjs) wird wie in der Adresse ersetzt —
   z. B. `{clubDupPgn}`, das PGN einer vorhandenen Vereinspartie für den Dubletten-Zustand der LeagueHub-Übersicht.
 - **Browser**: das von Playwright gecachte Chromium (`~/.cache/ms-playwright/chromium-*`) oder `CHROME_BIN`.
@@ -327,7 +334,8 @@ das Werkzeug passende GETs selbst — `{ path, body }` fest, `{ path, patch }` a
 (!)-Markierung „braucht neuen Import“ (`…--veraltet`: erste Karte der Liste gestellt) und die Zusammenfassung mit Text
 an der analysierten Partie (`games-analyzed-summary--mit-text`, Bewertungsleisten aus der echten Analyse).
 Mit `method: 'POST'` (nur mit festem `body`) auch eine schreibende Anfrage, deren Antwort die Seite auswertet
-(`games-analyzed--tiefe-analyse`); die Ligatabelle mit Endplatz-Prognose kommt gestellt, solange die Dev-Ansichten keine haben.
+(`games-analyzed--tiefe-analyse`), ebenso `method: 'PUT'`: Zustände an `/endgames`-Seiten, die angemeldete Konten sehen, brauchen
+`ENDGAME_SYNC` (Fortschritts-Abgleich — das Echo des Rumpfs hat kein `own`, die App bräche ab); die Ligatabelle mit Endplatz-Prognose kommt gestellt, solange die Dev-Ansichten keine haben.
 Buch-Löser (1.056.0/1.056.1) an der festen Aufgabe `puzzles-book-matt` („Mate in 2“, seed.mjs `bookPuzzleMateId` über die
 FEN): abseits, aber auf Gewinn → Tipp + „Zurück zur Lösung“ (`--abseits-gewinn`, wartet auf den Browser-Stockfish) und
 anderer Mattzug (`--auch-matt`). Woodpecker nutzt denselben Löser, seine nächste Aufgabe ist aber nicht planbar — kein
