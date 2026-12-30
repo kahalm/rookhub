@@ -98,6 +98,9 @@ describe('SharedLineComponent Kapitel', () => {
     expect(c.index).toBe(0);
     c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
     expect(c.index).toBe(1);
+    expect(c.shortcuts()).toEqual(['previous', 'next', 'first', 'last', 'nextLine', 'previousLine']);
+    c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, cancelable: true }));
+    expect(c.index).withContext('Umschalt+↑').toBe(0);
     c.pickLine(2);
     c.pickLine(3);
     expect(c.index).toBe(2);

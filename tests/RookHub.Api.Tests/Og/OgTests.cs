@@ -293,9 +293,7 @@ public class OgTests
             LocationText = "Wien", Speed = TournamentSpeed.Rapid };
         Assert.Equal("Wien · Schnellschach · Mannschaftsturnier", OgMetaService.CalendarDescription(sparse));
 
-        var removed = CalendarEntry();
-        removed.RemovedAt = DateTime.UtcNow;
-        Assert.StartsWith("Nicht mehr ausgeschrieben · 23.–25.10.2026", OgMetaService.CalendarDescription(removed));
+        Assert.StartsWith("Nicht mehr ausgeschrieben · 23.–25.10.2026", OgMetaService.CalendarDescription(CalendarEntry(), withdrawn: true));
     }
 
     [Theory]
@@ -330,7 +328,7 @@ public class OgTests
         Assert.Equal("Innsbrucker Herbstopen 2026", page!.Title);
         Assert.Contains("23.–25.10.2026 · Innsbruck", page.Description);
         Assert.Equal("https://tournament.oberschmid.homes/tournaments/calendar/1447402", page.CanonicalUrl);
-        Assert.Equal("https://tournament.oberschmid.homes/api/og/img/calendar/1447402.png", page.ImageUrl);
+        Assert.StartsWith("https://tournament.oberschmid.homes/api/og/img/calendar/1447402.png?c=", page.ImageUrl);
         Assert.NotNull(await meta.ResolveBoardAsync("calendar", "1447402"));
 
         Assert.Null(await meta.ResolvePageAsync("/tournaments/calendar/999", "https://x"));        // gibt es nicht

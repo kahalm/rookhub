@@ -46,6 +46,7 @@ import { GameActionsService } from './game-actions.service';
 import { SimilarGamesComponent } from './similar-games.component';
 import { GameRecapComponent } from './game-recap.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SHARED_GAME_STYLES } from './shared-game.styles';
 import { gameSourceLabel } from './game-source';
@@ -750,6 +751,11 @@ export class SharedGameComponent implements OnInit, DoCheck {
       event.preventDefault(); session.redo(baseFen); return true;
     }
     return false;
+  }
+
+  shortcuts(): ShortcutId[] {
+    const t = this.training(), phase = t?.phase(), stepping = !t || !!this.trainingAnalysis(), inVariation = !t && !!this.inVariation();
+    return available([stepping, 'previous', 'next'], [inVariation, 'out'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
   }
 
   @HostListener('window:keydown', ['$event'])

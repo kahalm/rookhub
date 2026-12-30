@@ -308,7 +308,7 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
 - **Farbe und Auswahl** je Nutzer unter `repertoire.mergedTree` (`{ color, include, exclude }`, siehe
   `anzeige-zustand-einer-seite-je-nutzer.md`). `?color=` geht beim Öffnen vor. Ließ sich der Stand nicht lesen, wird in dieser
   Sitzung nichts gespeichert und die Seite sagt es. Ids gelöschter Repertoires fallen beim nächsten Speichern heraus.
-- **Baum eines einzelnen Repertoires**: `?only=12` zeigt nur dieses, dorthin führt „Baum“ auf der Repertoire-Seite (Farbe aus den
+- **Baum eines einzelnen Repertoires**: `?only=12` zeigt nur dieses, dorthin führt „Baum“ auf der Repertoire-Seite (offline bleibt der Baum der Seite; Farbe aus den
   Kapitelfarben, bei gemischten die häufigere). Im Fenster „Repertoires“ lassen sich weitere dazunehmen, sie stehen dahinter in der
   Adresse (`?only=12,34`). Farbe und Auswahl gelten nur für den Aufruf, `repertoire.mergedTree` behält die des Gesamtbaums. Das
   Schreibziel zählt erst mit, wenn dorthin gespeichert wurde. Training und der Weg zurück behalten `only`.

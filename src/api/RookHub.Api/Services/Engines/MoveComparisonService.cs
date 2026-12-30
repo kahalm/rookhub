@@ -125,7 +125,7 @@ public sealed partial class MoveComparisonService
     {
         var c = await _db.MoveComparisons.AsNoTracking().Include(x => x.Lines)
             .FirstOrDefaultAsync(x => x.Id == id && x.UserId == userId && x.GameAnalysisId == null, ct);
-        return c is null ? null : await BuildDtoAsync(c, ct);
+        return c is null ? null : await BuildDtoAsync(c, ct, whatIfs: true);
     }
 
     // ── Anlegen / Löschen ──────────────────────────────────────────────────────────────────────────
@@ -308,7 +308,7 @@ public sealed partial class MoveComparisonService
     {
         var c = await _db.MoveComparisons.AsNoTracking().Include(x => x.Lines)
             .FirstOrDefaultAsync(x => x.Id == id && x.GameAnalysisId == analysisId, ct);
-        return c is null ? null : await BuildDtoAsync(c, ct);
+        return c is null ? null : await BuildDtoAsync(c, ct, whatIfs: true);
     }
 
     // ── Pumpe ──────────────────────────────────────────────────────────────────────────────────────
@@ -561,7 +561,7 @@ public sealed partial class MoveComparisonService
     // ── DTO ────────────────────────────────────────────────────────────────────────────────────────
 
 
-    private async Task<MoveComparisonDto> BuildDtoAsync(MoveComparison c, CancellationToken ct)
+    private async Task<MoveComparisonDto> BuildDtoAsync(MoveComparison c, CancellationToken ct, bool whatIfs = false)
     {
         // Solange gerechnet wird, zeigt die Seite den Zwischenstand des laufenden Auftrags.
         var jobIds = c.Lines.Where(l => l.AnalysisJobId != null).Select(l => l.AnalysisJobId!.Value).ToList();
@@ -569,7 +569,7 @@ public sealed partial class MoveComparisonService
             : await _db.AnalysisJobs.AsNoTracking().Where(j => jobIds.Contains(j.Id))
                 .Select(j => new { j.Id, j.ResultJson, j.ReachedDepth, j.CurrentDepth })
                 .ToDictionaryAsync(j => j.Id, j => (j.ResultJson, Math.Max(j.ReachedDepth, j.CurrentDepth)), ct);
-        return MoveComparisonView.Build(c, jobs, ExplanationsAvailable);
+        return MoveComparisonView.Build(c, jobs, ExplanationsAvailable, whatIfs);
     }
 
     // ── Brett ──────────────────────────────────────────────────────────────────────────────────────

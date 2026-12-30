@@ -100,8 +100,22 @@ export function buildCommentLines(s: CommentLinesState): string[] {
 export function hasTrailingSolutionComment(moves: string | null | undefined, moveComments: MoveComments): boolean {
   const allMoves = (moves ?? '').split(' ').filter(m => m);
   if (allMoves.length === 0) return false;
-  const c = commentForPlyPlayed(moveComments, allMoves.length - 1);
-  if (!c) return false;
-  if (isGameCitationComment(c) || isFillerEndComment(c)) return false;
-  return true;
+  return isInstructive(commentForPlyPlayed(moveComments, allMoves.length - 1));
+}
+
+function isInstructive(c: string | null | undefined): boolean {
+  return !!c?.trim() && !isGameCitationComment(c) && !isFillerEndComment(c);
+}
+
+/**
+ * Hat IRGENDEIN Zug der Lösung einen lehrreichen Kommentar (gleiche Ausnahmen wie {@link hasTrailingSolutionComment})?
+ * Die Einleitung zählt nicht, auch nicht als wiederholter Text am vorgespielten Zug: sie nennt meist nur Thema oder Partie.
+ */
+export function hasInstructiveMoveComment(p: { moves: string; startPly?: number; comment?: string | null; moveComments?: MoveComments }): boolean {
+  const count = p.moves.split(' ').filter(m => m).length;
+  for (let ply = Math.max(0, p.startPly ?? -1); ply < count; ply++) {
+    const c = commentForPlyPlayed(p.moveComments, ply);
+    if (isInstructive(c) && c!.trim() !== p.comment?.trim()) return true;
+  }
+  return false;
 }

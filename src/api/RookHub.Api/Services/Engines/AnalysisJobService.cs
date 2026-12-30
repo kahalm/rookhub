@@ -326,7 +326,7 @@ public class AnalysisJobService
         var now = DateTime.UtcNow;
         var job = new AnalysisJob
         {
-            UserId = userId, Fen = fen, Title = title, EngineId = engineId,
+            UserId = userId, Fen = fen, Title = title, EngineId = engineId, EngineChosen = explicitEngine,
             EngineOwnerUserId = engineOwner,
             TargetDepth = req.TargetDepth, TargetNodes = req.TargetNodes, MultiPv = req.MultiPv,
             Status = AnalysisJobStatus.Queued, CreatedAt = now, UpdatedAt = now,
@@ -395,7 +395,7 @@ public class AnalysisJobService
             if (open >= MaxOpenJobsPerUser && !unlimited) { skipped.Add(new(fen, "limit")); continue; }
             var job = new AnalysisJob
             {
-                UserId = userId, Fen = fen, EngineId = engineId, TargetDepth = req.TargetDepth, MultiPv = req.MultiPv,
+                UserId = userId, Fen = fen, EngineId = engineId, EngineChosen = explicitEngine, TargetDepth = req.TargetDepth, MultiPv = req.MultiPv,
                 Status = AnalysisJobStatus.Queued, CreatedAt = now, UpdatedAt = now,
             };
             now = now.AddMilliseconds(1);   // FIFO-Reihenfolge = Auswahlreihenfolge
@@ -551,6 +551,7 @@ public class AnalysisJobService
             // Andere Engine = anderer Prozess mit eigener (kalter) Hashtabelle: der laufende Stream gehört
             // der alten Engine und muss weg. Ergebnis/ReachedDepth bleiben — die neue setzt dort an.
             job.EngineId = req.EngineId.Trim();
+            job.EngineChosen = true;
             restart = true;
         }
         if (req.Title is not null) job.Title = string.IsNullOrWhiteSpace(req.Title) ? null : req.Title.Trim();

@@ -9,6 +9,8 @@ export interface BookLanguageHost {
   readonly isDaily: boolean;
   readonly standalone: boolean;
   readonly inWoodpecker?: boolean;
+  /** Vertauschte Farben: `source` = das Original, nur dort stehen die Kommentare. */
+  readonly swap?: { readonly source: BookPuzzleDto | null };
   readonly course: { readonly bookId: number | null; readonly isAnon: boolean; refreshAnonCache(bookId: number): void; autoCache(): void };
   readonly courseLang: CourseLanguageService;
   readonly puzzleService: PuzzleService;
@@ -75,16 +77,22 @@ export class BookLanguageController {
 
   /** Texte einer frisch geholten Fassung übernehmen und die gerade angezeigte Stelle neu ziehen. */
   private applyTexts(target: BookPuzzleDto, fresh: BookPuzzleDto): void {
-    target.comment = fresh.comment;
-    target.moveComments = fresh.moveComments;
+    const source = this.h.swap?.source ?? target;   // die gespiegelte Fassung bleibt ohne Kommentar
+    source.comment = fresh.comment;
+    source.moveComments = fresh.moveComments;
+    if (source !== target) this.applyLabels(source, fresh);
+    this.applyLabels(target, fresh);
+    this.h.courseLang.noteLines(this.ref, [fresh]);
+    // Im Durchklicken steht der Kommentar schon als `moveComment` fest — an derselben Stelle neu holen.
+    this.h.redrawReview();
+  }
+
+  private applyLabels(target: BookPuzzleDto, fresh: BookPuzzleDto): void {
     target.titleLabel = fresh.titleLabel ?? null;
     target.chapterLabel = fresh.chapterLabel ?? null;
     target.commentLanguage = fresh.commentLanguage ?? null;
     target.commentLanguages = fresh.commentLanguages ?? null;
     target.commentMachine = !!fresh.commentMachine;
-    this.h.courseLang.noteLines(this.ref, [fresh]);
-    // Im Durchklicken steht der Kommentar schon als `moveComment` fest — an derselben Stelle neu holen.
-    this.h.redrawReview();
   }
 
   /** Nach dem Laden einer Linie: Sprachen merken; kam sie in einer anderen als der gewählten

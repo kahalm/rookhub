@@ -1,10 +1,11 @@
+using System.Security.Cryptography;
 using System.Text.Json;
 using SkiaSharp;
 
 namespace RookHub.Api.Services.Og;
 
 /// <summary>Welche Seite das Bild trägt: Farben und Wortmarke (docs/DESIGN.md 3.1 bzw. 8.4, jeweils dunkel).</summary>
-public enum OgBrand { RookHub, LeagueHub }
+public enum OgBrand { RookHub, LeagueHub, Tournaments }
 
 /// <summary>Ein Diagramm einer Karte. <paramref name="LastMove"/> (UCI) färbt Von- und Nach-Feld wie das Brett der App.</summary>
 public sealed record OgDiagram(string Fen, bool Flip = false, string? LastMove = null);
@@ -39,6 +40,13 @@ public sealed record OgCard
     public IReadOnlyList<string> Lines { get; init; } = [];
     public IReadOnlyList<double?>? Curve { get; init; }
     public OgTable? Table { get; init; }
+    /// <summary>Marke neben dem Kicker der Turnierkarte („Nicht mehr ausgeschrieben“).</summary>
+    public string? Badge { get; init; }
+    /// <summary>Angaben der Turnierkarte; nur <see cref="OgBrand.Tournaments"/> zeichnet sie.</summary>
+    public IReadOnlyList<OgFact> Facts { get; init; } = [];
+
+    /// <summary>Kennung des Inhalts für die Bildadresse: andere Angaben = andere Adresse.</summary>
+    public string Fingerprint() => Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(this)))[..10];
 }
 
 public partial class OgImageService
@@ -83,11 +91,21 @@ public partial class OgImageService
 
     private byte[] DrawCard(OgCard card)
     {
-        var pal = card.Brand == OgBrand.LeagueHub ? LeagueHubPalette : RookHubPalette;
+        var pal = card.Brand switch
+        {
+            OgBrand.LeagueHub => LeagueHubPalette,
+            OgBrand.Tournaments => TournamentPalette,
+            _ => RookHubPalette,
+        };
         var info = new SKImageInfo(Width, Height, SKColorType.Rgba8888, SKAlphaType.Premul);
         using var surface = SKSurface.Create(info);
         var canvas = surface.Canvas;
         canvas.Clear(pal.Background);
+        if (card.Brand == OgBrand.Tournaments)
+        {
+            DrawTournament(canvas, card, pal);
+            return Png(surface);
+        }
 
         // Text rechts vom Diagramm-Bereich; ohne Diagramm über die volle Breite.
         float textLeft;
@@ -157,6 +175,11 @@ public partial class OgImageService
             mark.Draw(canvas, pal.Wordmark, right - w, Height - Margin + 2);
         }
 
+        return Png(surface);
+    }
+
+    private static byte[] Png(SKSurface surface)
+    {
         using var image = surface.Snapshot();
         using var data = image.Encode(SKEncodedImageFormat.Png, 90);
         return data.ToArray();
@@ -261,6 +284,7 @@ public partial class OgImageService
         if (paint.MeasureText(text) <= maxWidth) return text;
         var s = text;
         while (s.Length > 1 && paint.MeasureText(s + "…") > maxWidth) s = s[..^1];
+        if (char.IsHighSurrogate(s[^1])) s = s[..^1];
         return s.TrimEnd() + "…";
     }
 

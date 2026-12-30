@@ -11,6 +11,134 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.229.0', date: '2026-12-30', changes: [
+      {
+        en: 'Repertoires: downloaded repertoires can now be viewed offline too, not just trained. The new “Offline mode” switch in the list shows only the saved ones without waiting for the server, and several large courses fit on the device.',
+        de: 'Repertoires: Heruntergeladene Repertoires kannst du offline jetzt auch ansehen, nicht nur trainieren. Der neue Schalter „Offline-Modus“ in der Liste zeigt nur die gespeicherten, ohne auf den Server zu warten, und mehrere große Kurse passen aufs Gerät.',
+      },
+      {
+        en: 'Keyboard shortcuts: press “?” or the new keyboard icon to see which keys work on the page. Shift+arrow keys go to the start, the end and the next or previous line; Page Up/Page Down also change the line in the course view.',
+        de: 'Tastenkürzel: „?“ oder das neue Tastatur-Symbol zeigt, welche Tasten auf der Seite wirken. Umschalt+Pfeil geht an Anfang und Ende und zur nächsten oder vorigen Linie; auch Bild↑/Bild↓ wechseln in der Kursansicht die Linie.',
+      },
+      {
+        en: 'Course view and book puzzles: use the arrow keys to step through variations in the comment; the move shown is highlighted.',
+        de: 'Kursansicht und Buch-Aufgaben: Mit den Pfeiltasten gehst du durch die Varianten im Kommentar, der gezeigte Zug ist markiert.',
+      },
+      {
+        en: 'Analysis: the key for starring a position is now “*” instead of S.',
+        de: 'Analyse: Die Taste für den Stern an einer Stellung ist jetzt „*“ statt S.',
+      },
+      {
+        en: 'On phones, tapping the left or right side of the board now also steps through the moves in the course view, shared reconstructions, the endgame guide and the replay board of the player card.',
+        de: 'Am Handy blättert ein Tipp auf die linke oder rechte Brettseite jetzt auch in der Kursansicht, in geteilten Rekonstruktionen, in der Endspiel-Anleitung und am Nachspielbrett der Spielerkarte.',
+      },
+      {
+        en: 'The repertoire trainer starts much faster with large repertoires.',
+        de: 'Der Repertoire-Trainer startet bei großen Repertoires deutlich schneller.',
+      },
+    ],
+  },
+  {
+    version: '1.228.2', date: '2026-12-29', changes: [
+      {
+        en: 'Internal: the nightly browser tests know the shared move bar on shared lines and shared reconstructions.',
+        de: 'Intern: Die nächtlichen Browser-Tests kennen die gemeinsame Zugleiste auf geteilten Linien und geteilten Rekonstruktionen.',
+      },
+    ],
+  },
+  {
+    version: '1.228.1', date: '2026-12-29', changes: [
+      {
+        en: 'Catalog on phones: video length and owner sit below the name, with the button next to them instead of jumping to a third line.',
+        de: 'Katalog am Handy: Videolänge und Besitzer stehen unter dem Namen, der Knopf daneben statt in einer dritten Zeile.',
+      },
+    ],
+  },
+  {
+    version: '1.228.0', date: '2026-12-29', changes: [
+      {
+        en: 'Catalog: each course and repertoire now shows how much video comes with it, for example “3 h 20 min”. On phones the name gets a line of its own.',
+        de: 'Katalog: Bei jedem Kurs und Repertoire steht jetzt, wie viel Video dabei ist, zum Beispiel „3 h 20 min“. Am Handy steht der Name in einer eigenen Zeile.',
+      },
+    ],
+  },
+  {
+    version: '1.227.1', date: '2026-12-27', changes: [
+      {
+        en: 'Internal: tool for comparing two versions of the move detection in book comments.',
+        de: 'Intern: Werkzeug zum Vergleichen zweier Fassungen der Zugerkennung in Buch-Kommentaren.',
+      },
+    ],
+  },
+  {
+    version: '1.227.0', date: '2026-12-27', changes: [
+      {
+        en: 'Book comments: many more moves are clickable, including notations such as “41…Kg7”, “30 ... g4” and “7 Nc3”.',
+        de: 'Buch-Kommentare: Deutlich mehr Züge sind anklickbar, auch in Schreibweisen wie „41…Kg7“, „30 ... g4“ und „7 Nc3“.',
+      },
+      {
+        en: 'Book comments: clicked moves show the correct position more often, even when the book numbers its moves differently from the puzzle or mentions a side line in between.',
+        de: 'Buch-Kommentare: Angeklickte Züge zeigen öfter die richtige Stellung, auch wenn das Buch die Züge anders zählt als die Aufgabe oder zwischendurch eine Nebenvariante nennt.',
+      },
+      {
+        en: 'Book comments: clickable moves are recognised faster.',
+        de: 'Buch-Kommentare: Die anklickbaren Züge werden schneller erkannt.',
+      },
+    ],
+  },
+  {
+    version: '1.226.0', date: '2026-12-27', changes: [
+      {
+        en: 'Shared tournaments now show name, dates, venue and time control in the link preview instead of an empty board. Tournaments that are no longer listed are marked.',
+        de: 'Geteilte Turniere zeigen in der Link-Vorschau jetzt Name, Termin, Ort und Bedenkzeit statt eines leeren Bretts. Turniere, die nicht mehr ausgeschrieben sind, sind gekennzeichnet.',
+      },
+      {
+        en: 'When you remove an engine from the background list or delete it, the remaining engines take over its waiting jobs. Jobs you assigned to that engine yourself stay with it.',
+        de: 'Nimmst du eine Engine aus der Hintergrund-Liste oder löschst sie, übernehmen die übrigen Engines ihre wartenden Aufträge. Aufträge, für die du die Engine selbst gewählt hast, bleiben bei ihr.',
+      },
+    ],
+  },
+  {
+    version: '1.225.0', date: '2026-12-27', changes: [
+      {
+        en: 'Woodpecker: from cycle 2 on you can solve with swapped colours – the same puzzles, just from the other side. Choose it when you start a cycle, or for every second cycle in the training’s menu.',
+        de: 'Woodpecker: Ab Zyklus 2 kannst du mit vertauschten Farben lösen – dieselben Aufgaben, nur mit der anderen Farbe. Du wählst das beim Start eines Zyklus oder im Menü des Trainings für jeden zweiten.',
+      },
+      {
+        en: 'Woodpecker: for puzzles with swapped colours, comments are shown after solving together with the original position.',
+        de: 'Woodpecker: Kommentare zu Aufgaben mit vertauschten Farben siehst du nach dem Lösen zusammen mit der Originalstellung.',
+      },
+    ],
+  },
+  {
+    version: '1.224.1', date: '2026-12-27', changes: [
+      {
+        en: 'Endgame trainer: the buttons below the board no longer jump up and down while the bot is moving. On very small phones the main button now fits on the screen after a mistake.',
+        de: 'Endspieltrainer: Die Knöpfe unter dem Brett springen nicht mehr, während der Bot zieht. Auf sehr kleinen Handys ist der Hauptknopf nach einem Fehler jetzt ohne Scrollen zu sehen.',
+      },
+      {
+        en: 'Endgame trainer, “How it works”: with a very large interface size the text no longer scrolls sideways. After “Retry”, keyboard users stay where they were.',
+        de: 'Endspieltrainer, „So geht’s“: Bei sehr großer Darstellung lässt sich der Text nicht mehr seitlich verschieben. Wer mit der Tastatur arbeitet, verliert nach „Wiederholen“ nicht mehr die Stelle.',
+      },
+    ],
+  },
+  {
+    version: '1.224.0', date: '2026-12-27', changes: [
+      {
+        en: 'Compare moves: “What if …?” below the table shows more calculated lines, i.e. other moves in the refutation and other replies to the best move. Click any move to see the position on the board.',
+        de: 'Züge vergleichen: Unter der Tabelle zeigt „Was, wenn …?“ weitere berechnete Linien, also andere Züge in der Widerlegung und andere Antworten auf den besten Zug. Ein Klick auf einen Zug zeigt die Stellung auf dem Brett.',
+      },
+    ],
+  },
+  {
+    version: '1.223.3', date: '2026-12-27', changes: [
+      {
+        en: 'Tournament calendar: places with long names such as “São Martinho do Porto” are now found. Before, the map pin could land on a shorter namesake hundreds of kilometres away.',
+        de: 'Turnierkalender: Orte mit langen Namen wie „São Martinho do Porto“ werden jetzt gefunden. Bisher konnte der Punkt auf der Karte bei einem kürzeren Namensvetter landen, Hunderte Kilometer entfernt.',
+      },
+    ],
+  },
+  {
     version: '1.223.2', date: '2026-12-27', changes: [
       {
         en: 'Endgame trainer: with the phone turned sideways, on a tablet and with a large interface size, board, message and main button now fit on the screen together.',

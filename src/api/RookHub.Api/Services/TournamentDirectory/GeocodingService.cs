@@ -37,6 +37,13 @@ public class GeocodingService
     /// <summary>Umkreis, in dem ein verlaesslich verortetes Turnier als Anker zaehlt.</summary>
     private const double DensityRadiusKm = 12;
 
+    /// <summary>
+    /// So viele Woerter darf ein Ortsname haben. Mit drei war „São Martinho do Porto" unauffindbar, und der kuerzere
+    /// Treffer „São Martinho" gewann, 1 036 km daneben. Gemessen (Dev, 2026-12-27): 187 Ortstexte nennen einen Namen ab
+    /// vier Woertern, davon 171 mit vier, 12 mit fuenf, 4 mit sechs.
+    /// </summary>
+    private const int MaxPlaceNameWords = 6;
+
     private readonly AppDbContext _db;
 
     public GeocodingService(AppDbContext db)
@@ -180,7 +187,7 @@ public class GeocodingService
     {
         // BEIDE Schreibweisen: „Muenchen" im Text findet „München" im Lexikon nur ueber die
         // Umschrift-Spalte, ein kyrillischer Ortstext ausschliesslich darueber.
-        var pairs = GeoTextNormalizer.PlaceCandidatePairs(locationText, iso2);
+        var pairs = GeoTextNormalizer.PlaceCandidatePairs(locationText, iso2, MaxPlaceNameWords);
         if (pairs.Count == 0) return null;
 
         var normalized = pairs.Select(p => p.Normalized).Where(n => n.Length > 0).ToList();

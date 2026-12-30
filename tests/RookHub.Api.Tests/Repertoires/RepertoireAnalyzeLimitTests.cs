@@ -299,7 +299,9 @@ public class RepertoireAnalyzeLimitTests : IDisposable
     [Fact]
     public async Task RefreshCooldown_HoldsEvenInAFullCache()
     {
-        using var full = new MemoryCache(new MemoryCacheOptions { SizeLimit = 100 });
+        // CompactionPercentage 0: der randvolle Cache räumt sonst zusätzlich im Hintergrund auf. Kam dieser Lauf unter Last
+        // spät dran, warf er das eben eingestellte Set wieder hinaus (CI rot am 2026-12-27).
+        using var full = new MemoryCache(new MemoryCacheOptions { SizeLimit = 100, CompactionPercentage = 0 });
         full.Set("fremdes-konto", new object(), new MemoryCacheEntryOptions { Size = 100 });
         var (userId, _) = await SeedAsync(Pgn13);
 

@@ -74,6 +74,7 @@ export abstract class TrainerSessionState {
   queue: ParsedGame[] = [];
   qIndex = 0;
   /** Repertoire-Graph für die geduldeten Alternativen je Stellung. */
+  /** Geduldete Züge je Stellung (`buildToleranceGraph`); `null` = das Repertoire hat keine. */
   graph: RepertoireGraph | null = null;
 
   fen = START_FEN;

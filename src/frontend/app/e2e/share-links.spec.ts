@@ -308,13 +308,13 @@ test('Rekonstruktion: teilen, ohne Anmeldung durchgehen, Teilen beenden', async 
   const board = guest.locator('.board-wrap app-chess-board');
   await expect(guest.locator('.ply-count')).toHaveText('Move 1 of 4');
   await expectPieces(board, { e4: 'white pawn', e7: 'black pawn' });
-  await guest.getByRole('button', { name: 'One move forward' }).click();
+  await guest.getByRole('button', { name: 'Next move' }).click();
   await expect(guest.locator('.ply-count')).toHaveText('Move 2 of 4');
   await expectPieces(board, { e5: 'black pawn', e7: null });
   await guest.locator('.pos-row').click();
   await expect(guest.locator('.ply-count')).toHaveText('Move 4 of 4');
   await expectPieces(board, { d1: 'white rook', e4: null, g8: 'black king' });
-  await guest.getByRole('button', { name: 'One move back' }).click();
+  await guest.getByRole('button', { name: 'Previous move' }).click();
   await expectPieces(board, { f3: 'white knight', d1: 'white queen' });
 
   await expect(guest.locator('app-shared-reconstruction')

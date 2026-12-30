@@ -4,6 +4,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Chess } from 'chess.js';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { GuideExample } from './endgame-guide';
@@ -14,10 +15,13 @@ interface Ply { ply: number; no: string; san: string; text?: string; mistake?: b
 @Component({
   selector: 'app-endgame-guide-example',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, TranslatePipe, SanPipe, SpokenMovesDirective, MoveNavComponent, ChessBoardComponent],
+  imports: [MatIconModule, TranslatePipe, SanPipe, SpokenMovesDirective, MoveNavComponent, BoardTapComponent, ChessBoardComponent],
   template: `
     <div class="board">
-      <app-chess-board fullscreenMode="flip" [fen]="fen()" [lastMove]="current()?.lastMove" [flipped]="flipped()" [taskKey]="example()" />
+      <div class="tap-box">
+        <app-chess-board fullscreenMode="flip" [fen]="fen()" [lastMove]="current()?.lastMove" [flipped]="flipped()" [taskKey]="example()" />
+        <app-board-tap (previous)="go(ply() - 1)" (next)="go(ply() + 1)" />
+      </div>
       <div class="nav">
         <app-move-nav [keepFocus]="true" [atStart]="ply() === 0" [atEnd]="ply() === plies().length" (first)="go(0)" (previous)="go(ply() - 1)" (next)="go(ply() + 1)" (last)="go(plies().length)" />
       </div>
@@ -54,6 +58,7 @@ interface Ply { ply: number; no: string; san: string; text?: string; mistake?: b
     .board { flex: 0 0 auto; width: max(120px, min(100%, 320px, calc(100cqh - 84px))); }
     /* Reine Anzeige: chessground hielte sonst jedes Wischen fest, das auf einer Figur beginnt. */
     :host ::ng-deep .cb-wrap { pointer-events: none; }
+    .tap-box { position: relative; }
     .nav { display: flex; justify-content: center; gap: 8px; }
     .side { flex: 1 1 0; min-width: 0; }
     .comment { min-height: 7em; line-height: 1.45; }
@@ -73,6 +78,12 @@ interface Ply { ply: number; no: string; san: string; text?: string; mistake?: b
       :host { flex-direction: column; }
       .board { align-self: center; }
       .side { flex: none; width: 100%; }
+    }
+    /* 200 % UI-Größe am Handy: vier Knöpfe zu 48 px sind breiter als das Brett. Die Höhe bleibt. */
+    @media (max-width: 219.98px) {
+      .nav { gap: 0; width: 100%; }
+      .nav ::ng-deep .mat-mdc-icon-button { flex: 1 1 0; width: auto; min-width: 0; padding-left: 0; padding-right: 0; }
+      .nav ::ng-deep .mat-mdc-button-touch-target { width: 100%; }
     }
     /* Handy quer, große UI-Größe am Desktop: Knöpfe neben dem Brett, Kommentar daneben. */
     @media (max-height: 599.98px) and (min-width: 400px) {

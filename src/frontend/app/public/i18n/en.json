@@ -344,6 +344,11 @@
     "requestFailed": "Request failed.",
     "pending": "Requested",
     "open": "Open",
+    "videoMin": "{{m}} min",
+    "videoH": "{{h}} h",
+    "videoHm": "{{h}} h {{m}} min",
+    "videos": "{{count}} videos",
+    "videosOne": "1 video",
     "type": {
       "course": "Course",
       "repertoire": "Repertoire"
@@ -1444,6 +1449,15 @@
     }
   },
   "repertoire": {
+    "offline": {
+      "mode": "Offline mode",
+      "listMode": "Saved repertoires only, without waiting for the server. Results are sent as soon as the connection allows.",
+      "listFallback": "The server can't be reached. You see your saved repertoires. Results are sent once you're back online.",
+      "openCopy": "Open in offline mode",
+      "leave": "Leave offline mode",
+      "copyFrom": "Saved copy from {{date}}.",
+      "noServer": "The server can't be reached."
+    },
     "lock": {
       "toggle": "Lock own changes",
       "badge": "Own changes locked",
@@ -1493,8 +1507,7 @@
       "extensionBadge": "Used by the RepCheck extension and by player preparation",
       "sectionSharedWithMe": "Shared with me",
       "sectionSharedWithMeHint": "Repertoires other members have shared with you.",
-      "offlineListHint": "You're offline — showing your downloaded repertoires; only training is available. Results sync once you're back online.",
-      "offlineSaveTooltip": "Save repertoire offline (train without internet)",
+      "offlineSaveTooltip": "Save repertoire offline (view and train without internet)",
       "offlineRemoveTooltip": "Remove offline copy",
       "offlineSaved": "“{{name}}” saved offline",
       "offlineRemoved": "“{{name}}” removed from offline",
@@ -3806,7 +3819,7 @@
     },
     "engines": {
       "title": "Engines",
-      "help": "All registered engines of all accounts: who uses them in the background, what is waiting, what each engine is computing right now and how much got done. On each card you can add the engine to its owner’s background list or remove it from a list; jobs already waiting stay on the engine. Refreshes every 15 seconds while the tab is visible. Lichess engines appear only by their ID.",
+      "help": "All registered engines of all accounts: who uses them in the background, what is waiting, what each engine is computing right now and how much got done. On each card you can add the engine to its owner’s background list or remove it from a list; when it leaves the list, its waiting jobs move to the remaining engines unless they were created for this engine on purpose. Refreshes every 15 seconds while the tab is visible. Lichess engines appear only by their ID.",
       "state": {
         "working": "Computing",
         "live": "Live analysis",
@@ -4816,8 +4829,8 @@
       "deleteFailed": "The entry could not be deleted."
     },
     "star": {
-      "add": "Star this position (S)",
-      "remove": "Remove the star (S)",
+      "add": "Star this position (*)",
+      "remove": "Remove the star (*)",
       "start": "Start",
       "jumps": "Starred positions"
     },
@@ -7139,6 +7152,11 @@
       "against": "… and against {{move}}",
       "notPossible": "not possible",
       "yourReply": "your answer",
+      "whatIf": "What if …?",
+      "whatIfKind": {
+        "defence": "Other moves after {{move}}",
+        "bestMoveTry": "Other replies to {{move}}"
+      },
       "explaining": "The explanation is being written …",
       "noExplanation": "No explanation — the language model gave nothing usable.",
       "history": "Earlier comparisons",
@@ -8065,6 +8083,14 @@
     }
   },
   "woodpecker": {
+    "swap": {
+      "badge": "Colours swapped",
+      "next": "With swapped colours",
+      "everySecond": "Swap colours every second cycle",
+      "showComment": "Comment on the original position",
+      "original": "This is the original position from the course.",
+      "back": "Back to swapped colours"
+    },
     "solvePoint": {
       "label": "Solved after:",
       "wholeLine": "whole line",
@@ -8083,7 +8109,7 @@
     "title": "Woodpecker",
     "new": "New training",
     "intro": "The same puzzles again and again, each time in half the time – after the method by Smith and Tikkanen.",
-    "rules": "Cycle 1 comes in two kinds: “Collect for 4 weeks” – solve as many puzzles as you can, they become your set. Or “Fixed set” – you choose courses and chapters and solve until you are through, with no deadline; you can end early and continue with what you have done.\n\nThen at least one day off. Each further cycle: the same set in random order, in half the time (after four weeks 14, 7, 4, 2, 1, 1 days; with a fixed set, half of what cycle 1 took).\n\nOnly the first attempt per puzzle counts in each cycle. Done when a cycle takes one day or less, or after cycle 7.",
+    "rules": "Cycle 1 comes in two kinds: “Collect for 4 weeks” – solve as many puzzles as you can, they become your set. Or “Fixed set” – you choose courses and chapters and solve until you are through, with no deadline; you can end early and continue with what you have done.\n\nThen at least one day off. Each further cycle: the same set in random order, in half the time (after four weeks 14, 7, 4, 2, 1, 1 days; with a fixed set, half of what cycle 1 took).\n\nOnly the first attempt per puzzle counts in each cycle. Done when a cycle takes one day or less, or after cycle 7.\n\nFrom cycle 2 on you can swap the colours: the same puzzles, just from the other side. Choose it when you start a cycle, or for every second cycle in the menu.",
     "empty": "No Woodpecker training yet. Pick one or more courses to start.",
     "archive": "Archive",
     "archiveConfirm": "Archive the training “{{name}}”? It stays readable in the archive, and you can start a new training.",
@@ -9224,6 +9250,55 @@
       "black": "Black",
       "none": "No comparison available for this position.",
       "info": "How high is the risk of error in the next three moves for White and for Black?\n\nThe engine follows its main line for six half-moves. For each position the risk of error is worked out as in the line above, then averaged for each side.\n\nWe checked this on 399 Lichess games. Within their next three moves, players made a serious mistake (at least 10% winning chances lost) in 13 of 100 cases rated low, 35 rated medium and 59 rated high.\n\nRead the two ratings separately. Which side really goes wrong more often is hard to predict: even when the ratings were far apart, the comparison was right in only about 6 of 10 games, because games soon leave the main line."
+    }
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "here": "Active here",
+    "all": "All shortcuts",
+    "none": "No shortcut does anything here right now.",
+    "unknown": "No shortcuts are listed for this page.",
+    "or": "or",
+    "group": {
+      "moves": "Moves and lines",
+      "variants": "Variations in the comment",
+      "training": "Training",
+      "board": "Board",
+      "other": "Other"
+    },
+    "action": {
+      "previous": "Move back",
+      "next": "Move forward",
+      "first": "To the start",
+      "last": "To the end",
+      "nextLine": "Next line",
+      "previousLine": "Previous line",
+      "variantDown": "Into the variations, next variation",
+      "variantUp": "Previous variation, back to the line",
+      "out": "Back to the line",
+      "advance": "Continue (flashcard: flip)",
+      "hint": "Hint",
+      "skip": "Skip line",
+      "pause": "Pause line",
+      "comments": "Comments on/off",
+      "star": "Star on/off (analysis)",
+      "privateTry": "Try privately (analysis room)",
+      "photo": "Other photo (scoresheet)",
+      "help": "This overview"
+    },
+    "key": {
+      "Shift": "Shift",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Space",
+      "ArrowLeft": "Left arrow",
+      "ArrowRight": "Right arrow",
+      "ArrowUp": "Up arrow",
+      "ArrowDown": "Down arrow"
     }
   }
 }

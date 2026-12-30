@@ -487,6 +487,14 @@ describe('RepertoireDetailComponent: Baum öffnet den Gesamtbaum', () => {
     return { comp, opened: () => navigate.calls.allArgs().filter(a => a[0][0] === '/repertoires/tree').map(a => a[1]!) };
   }
 
+  it('offline bleibt der Baum dieser Seite, der Gesamtbaum braucht den Server', async () => {
+    const { comp, opened } = await load('[Event "x"]\n[Black "K"]\n\n1. e4 e5 *\n');
+    comp.offline = true;
+    comp.setMode('tree');
+    expect(opened()).toEqual([]);
+    expect(comp.mode).toBe('tree');
+  });
+
   it('der Knopf öffnet ihn mit diesem Repertoire und seiner Farbe', async () => {
     const { comp, opened } = await load(game('black', '1. e4 c5') + game('black', '1. d4 d5') + game('white', '1. c4 c5'));
     expect(opened()).toEqual([]);
@@ -919,6 +927,7 @@ describe('RepertoireDetailComponent Baum: Pfeile + Ziehen', () => {
     expect(back.closest('.cb-fs-host')).withContext('liegt im Vollbild-Teilbaum des Bretts').not.toBeNull();
     back.click();
     expect(c.treeService.breadcrumbs.map(b => b.san)).toEqual(['e4']);
+    expect(c.shortcuts()).toEqual(['previous']);
     c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     expect(c.treeService.breadcrumbs.length).toBe(0);
     fixture.componentRef.changeDetectorRef.markForCheck();

@@ -621,7 +621,7 @@ public class MoveComparisonDefencesTests : IDisposable
     }
 
     [Fact]
-    public async Task Vergleichsseite_zeigtDieZusatzlinienNicht_zaehltSieAberMit()
+    public async Task Vergleichsseite_offeneZusatzlinien_zaehltSieMit_zeigtSieErstGerechnet()
     {
         SeedGame(new DateOnly(2026, 11, 8));
         var svc = Service(Fable());
@@ -633,5 +633,36 @@ public class MoveComparisonDefencesTests : IDisposable
         Assert.All(dto.Candidates, k => Assert.DoesNotContain(k.Tests, t => t.ReplyUci is "g8c8" or "c8b8" or "e7c8" or "e7c6"));
         Assert.Equal(4, dto.Pending);   // der Fortschritt der Seite zählt sie mit
         Assert.Equal(7, dto.Total);     // 2 Kandidaten, 1 Antwort (anderer Zug), 4 Verteidigungen
+        Assert.All(dto.Candidates, k => Assert.Empty(k.WhatIfs));
+
+        await FinishJobAsync(After(Weak, "c3c8", "g8c8"), ForkAxb6);
+        await svc.PumpOneAsync(id);
+        dto = (await svc.GetForAnalysisAsync(Analysis, id))!;
+        Assert.Equal("Rxc8", Assert.Single(dto.Candidates.Single(k => k.Uci == Weak).WhatIfs).San);
+        // Die Liste aller Fehler einer Partie trägt sie nicht.
+        Assert.All((await svc.ListForAnalysisAsync(Analysis)).Single().Comparison.Candidates, k => Assert.Empty(k.WhatIfs));
     }
+
+    private static MoveComparisonDto View(MoveComparison c) =>
+        MoveComparisonView.Build(c, new Dictionary<int, (string? Json, int Depth)>(), true, whatIfs: true);
+
+    [Fact]
+    public void Vergleichsseite_WhatIfs_nurFertigeVerteidigungen_mitWegUndBewertungAusSichtDerSeiteAmZug()
+    {
+        var dto = View(Explained2569(failed: "e7c8"));
+
+        Assert.Empty(dto.Candidates.Single(k => k.IsBest).WhatIfs);
+        var lines = dto.Candidates.Single(k => k.Uci == Weak).WhatIfs;
+        Assert.All(lines, l => Assert.Equal("defence", l.Kind));
+        Assert.DoesNotContain(lines, l => l.San == "Nxc8");
+        var first = lines.Single(l => l.San == "Rxc8");
+        Assert.Equal(["Rxc8+"], first.Path);
+        Assert.Equal("-7.50", first.EvalText);   // Schwarz am Zug, Weiß steht 7,5 besser
+        Assert.Equal(["Nd7+", "Ka8", "Nxb6+"], first.Line.Take(3));
+        Assert.Equal(["Rxc8+", "Kxc8", "Rc1+"], lines.Single(l => l.San == "Kb8").Path);
+    }
+
+    [Fact]
+    public void Vergleichsseite_WhatIfs_ohneZusatzlinien_leer()
+        => Assert.All(View(Comparison2569()).Candidates, k => Assert.Empty(k.WhatIfs));
 }

@@ -486,7 +486,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
     `src/app/testing/tile-hit.ts` (`elementFromPoint` an Ecken, Raster und Textstellen; jedes Nebenelement trifft sich
     selbst); Wache für die Verwendung in `testing/tile-hit.spec.ts`.
   - **Verwendet:** RookHub — Dashboard-Kacheln, Kurs-Zeilen der angepinnten Kurse und Woodpecker-Kachel (8.1),
-    Repertoire-Karten („Öffnen“; offline „Trainieren“), Kurskarten (Titel-Link → Detailseite; der aufgeklappte
+    Repertoire-Karten („Öffnen“), Kurskarten (Titel-Link → Detailseite; der aufgeklappte
     Kapitelblock liegt über der Fläche), E-Book-Regal (Titel; nicht bei Mehrfachauswahl), Trainerstunden (Karte und
     Trefferzeile → „Ansehen“), Wochenpost („Spielen“; nicht im Bearbeiten-Formular, die aufgeklappte Bestenliste liegt
     darüber), Punktepartie-Durchläufe, Partie-Analysen und Rekonstruktionen (Titel-Link), Favoriten („Nochmal lösen“),
@@ -652,6 +652,12 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 
 ### 5.6 Dialoge und Blätter
 
+- **Tasten** (RookHub, #89): Jede Taste hat EINE Bedeutung, sie steht in `shared/shortcuts/shortcuts.ts`; Seiten fragen `shortcutOf(event)` nach der Aktion und
+  nennen in `shortcuts()`, was gerade geht. `?` öffnet die Übersicht (720 px): oben „Hier wirksam“, darunter alle nach Gruppen, Tasten als Schild mit 1-px-Rahmen.
+  „Tastenkürzel“ steht nur an Geräten mit Maus oder Touchpad: im Menü und über 768 px als Tastatur-Symbol links vom Vollbild-Knopf (nicht in der angedockten Leiste). Gleiche Tasten in allen Sprachen, übersetzt wird die Beschreibung.
+- **Tasten in Varianten** (Kursansicht, Puzzle-Kommentare; `shared/reading/comment-keys.ts`): ↓ in die erste und zur nächsten Variante, ↑ zur vorigen und hinaus,
+  ←/→ bleiben in der Variante, Esc zurück. Der gezeigte Zug ist in Primär hinterlegt. Umschalt+↓/↑ wechselt die Linie (wie Bild↓/Bild↑, die auf vielen
+  Tastaturen fehlen), Umschalt+←/→ geht wie Pos1/Ende an Anfang und Ende. Ohne Variante wechselt ↓/↑ in der Kursansicht die Linie.
 - **Rückfragen** nur über `ConfirmService.ask(…)` (`shared/confirm-dialog/confirm-dialog.component.ts`, 47 Dateien),
   Texteingabe über `PromptService` (`shared/prompt-dialog/`). **Nie `window.confirm`** (unsichtbar im Vollbild,
   abschaltbar, Browsersprache; festgehalten durch `NativeConfirmGuardTests`). Oberflächen ohne Sprachwahl geben
@@ -955,6 +961,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Ende die letzten zwei. Was nur diese Seite braucht, steht in derselben Zeile dahinter; „Brett drehen“ gehört in die Brettzeile, nicht
   hierher. Eine Seite weicht nur mit fachlichem Grund ab, der in `move-nav-everywhere.spec.ts` steht.
 - Tippzonen **auf** einem Brett zum Ansehen: `app-board-tap` (bis 768 px, linke und rechte 40 %, nur über dem Brett, nie über der Brettzeile).
+  Sie gehören auf jedes Brett mit Zugleiste, auf dem man nicht zieht; Ausnahmen stehen mit Grund in `move-nav-everywhere.spec.ts`.
 - Tippzonen neben dem Brett: `.board-tap` (kein Markieren, kein Doppeltipp-Zoom); kein Tipp-Aufblinken.
 - Hinweiszeile unter dem Löser: bei `(pointer: coarse)` ≥ 44×44 px.
 - **Formular-Korrektur = EIN Bauteil** (0.816.0): `features/games/sheet-workbench/` (`app-sheet-workbench`) für RookHub
@@ -1265,6 +1272,11 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   während der Suche „… rechnet …“, ohne Engine (kein Worker/WASM, Startfehler, auch E-Ink-Geräte) entfällt die Zeile ganz.
 - **Hinweiszeile unter dem Brett** (`.board-hint`, Zugrecht/Tipp): EINE Grundregel in `styles.scss`, 0,875 rem in allen
   Modi (vorher Standard 1em, Buch/Endlos 0,88em, d4).
+- **Woodpecker mit vertauschten Farben** (1.225.0, Issue 36): „Farben vertauscht“ als Angabe in der Zyklus-Zeile der Kontext-Karte,
+  solange die gespiegelte Fassung auf dem Brett steht. Kommentare stehen nie neben dem gespiegelten Brett: Nach der Wertung führt der
+  Rahmenknopf „Kommentar zur Originalstellung“ (`app-book-swap-note`, am Platz des Kommentars, nur wenn es einen gibt) zum Original an derselben
+  Stelle der Lösung; darüber steht dann „Das ist die Originalstellung aus dem Kurs.“, der Knopf heißt „Zurück zu den vertauschten Farben“.
+  Hat irgendein Lösungszug einen lehrreichen Kommentar, läuft kein Auto-Weiter; Einleitung, Floskeln und Partieangaben halten nicht an.
 - **Woodpecker-Statistik = Fenster über dem Löser** (0.992.0, Nutzerwunsch 18.11.2026: „mach die Statistik als
   modales Overlay und pausiere das aktuelle Puzzle währenddessen“; löst den aufklappbaren Block in der Kontext-Card ab,
   0.956.0–0.958.1). In der Kontext-Card bleibt nur der Knopf: eigene kleine Aktionszeile direkt unter der Zyklus-Zeile,
@@ -1538,7 +1550,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   der Karte mit einem erklärenden Satz darunter, kein Untermenü. Kippt ein Zug das Ergebnis (1.218.0), hält die Übung an: Meldung als
   Kartenkopf mit Warnsymbol, Hauptknopf „Noch einmal versuchen“, daneben „Weiterspielen“. Meldung und
   Hauptknopf müssen ohne Scrollen zu sehen sein: Am Handy steht die Karte direkt unter dem Brett, die Umschalter darunter (1.220.4), das Brett lässt 400 px der
-  Höhe frei; quer (ab 560 px Breite) steht sie daneben, unter 600 px Höhe wird das Brett so klein, dass es ganz im Bild steht (1.223.2). Umschalter über der Karte nur ab 900 × 600 px;
+  Höhe frei; quer (ab 560 px Breite) steht sie daneben, unter 600 px Höhe wird das Brett so klein, dass es ganz im Bild steht (1.223.2). Unter 360 px Breite lässt es 440 px frei
+  (320 × 640: 200 px, kleiner als dort nie, außer das Fenster ist schmaler; 1.224.1). Die Knöpfe stehen still, während der Bot zieht: Die Lagezeile hält den Platz ihres längeren Texts frei (1.224.1). Umschalter über der Karte nur ab 900 × 600 px;
   im Dokument steht die Karte immer davor. Wartet die Seite von selbst auf eine Datenquelle, bleiben Hinweis und „Wiederholen“ bis zur Antwort stehen, und der Fokus bewegt sich nicht. Schwarze
   Züge immer „1… Ke6“. Umschaltergruppen brechen am Handy um; wirkt eine nicht, ist sie gesperrt und eine Hinweiszeile sagt warum.
   Anleitung (1.223.0): `mat-stroked-button` „So geht’s“ (`menu_book`) im Kopf neben dem Titel, immer mit Text, nie im ⋮. Unter 360 px steht er
@@ -1568,6 +1581,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - Material 22 (M3, Azure), dunkel als Vorgabe, `ThemeService` (3.1). Navbar (`shell/navbar.component.ts`, Messung in `shared/navbar/nav-edge.ts`): ≤ 768 px
   Hamburger; abgemeldet ≤ 480 px nur „Anmelden“ und ☰ (0.740.0). Fußzeile (`shared/app-footer/`) bleibt auf
   kurzen Seiten unten; Links ≥ 44 px.
+- **Katalog** `/catalog` (1.228.0): eine Zeile je Kurs bzw. Repertoire: Symbol, Name, Videolänge (Symbol `smart_display` +
+  „45 min“ / „3 h 20 min“, leise, nur wenn es Videos gibt; Tooltip und Vorleser nennen die Zahl der Videos), Besitzer, Knopf.
+  Unter 600 px steht der Name in einer eigenen Zeile und bricht um; darunter links Videolänge und Besitzer untereinander, rechts
+  der Knopf. Unter 360 px bekommt der Knopf eine eigene Zeile (1.228.1).
 - **Jahresrückblick** `/year-review`, `/year/:token` (1.158.0, Doku `docs/frontend/jahresrueckblick.md`): **Ausnahme** von 3.1/3.2 nur für die
   Folien selbst — schwarzer Grund, feste Farben (Orange `#f58a1f`, Rot, Grün, Blau, Creme), Barlow Condensed, Noto Serif mit
   japanischen Überschriften als Zierde, in hell und dunkel gleich. Alles drumherum (Kopf, Knöpfe, Dialog, Link) ist normales RookHub.
@@ -1810,6 +1827,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   **Gemeinsam** (1.128.0): unter den Trainings Einladungen als Karte (Annehmen gefüllt, „Nur Sammlung speichern“ gerahmt, Ablehnen
   als Textknopf), dann „Herausforderungen“ als Aufklappzeilen mit Vergleichstabelle und zugeklappt „Sammlungen (N)“. Ohne Inhalt
   fehlt der Bereich.
+  **Vertauschte Farben** (1.225.0): im Zustand „bereit“ steht über dem Startknopf der Schalter „Mit vertauschten Farben“
+  (`mat-slide-toggle`), vorbelegt aus dem ankreuzbaren ⋮-Eintrag „Jeden zweiten Zyklus mit vertauschten Farben“. Ein laufender
+  getauschter Zyklus sagt es in der Zeile unter dem Titel, die Tabelle zeigt `swap_vert` mit Text für Vorleser neben der Nummer. Die
+  Dashboard-Kachel nennt nur die Vorbelegung als leise Zeile, gewählt wird in der Übersicht.
   **Recaps** (1.127.0): die Karte eines fertigen Trainings hat als Hauptaktion „Recap starten“ bzw. „R3 fortsetzen“ (`replay`), im
   Archiv als Rahmenknopf; darunter eine leise Zeile zur letzten Runde. Der Löser-Kopf zeigt „R3“ statt des Zyklus und „Recap
   beenden“; die Tabelle mit den Vergleichen steht oben im Statistik-Fenster.
@@ -1982,6 +2003,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   ohne Einzug), dann die Begründung als normaler Text und ein Textknopf „Ganzen Vergleich öffnen“ (`compare_arrows`) auf
   die Vergleichsseite (`?clubGame=` → Rücklink „Zur Partie“, keine „Früheren Vergleiche“, keine „geht nicht“-Zeilen).
   Läuft der Vergleich noch: EINE leise Zeile, kein Ladebalken; keiner da oder gescheitert: nichts (kein Leerzustand).
+- Vergleichsseite, „Was, wenn …?“ (1.224.0): unter der Tabelle ein Aufklapper (Pfeil links, halbfett, 44 px hoch), ab Werk zu,
+  ohne Zusatzlinien gar nicht da. Darin bis zu zwei Gruppen mit leisem Kopf („Andere Züge nach …“, „Andere Antworten auf …“), je Linie
+  eine Zeile: Züge einzeln anklickbar (Mono, leise), der andere Zug fett, die Bewertung rechts wie überall auf der Seite.
 - Meisterpartien-Suche `/master-games` (1.038.0): Seitenkopf nach 5.1, ein Satz + ? (am Handy und in
   niedrigen Fenstern steht der Satz im ? am Titel). Eine Zeile aus Freitext, „Filter (n) ▾“ und — ab 600 px — Sortierung;
   die übrigen Felder auf jeder Breite zugeklappt (d13, wie E-Books), gesetzte Filter dann als Chips mit ✕, am Ende der
@@ -2156,8 +2180,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - Kopfknöpfe am Handy bekommen ihr Maß aus `.overview-head` (12 px Polster, Kurztext `.overview-short` mit 4 px
   Abstand). Steht ein zweiter Knopf mit langem Titel daneben (Repertoires), zeigt der Hauptknopf bis 420 px nur „+“
   (Name in aria-label und title). (d14)
-- Offline-Liste (Server nicht erreichbar): nur Aktionen, die ohne Server gehen; Anlegen, Hochladen und das
+- Offline-Liste (Server nicht erreichbar oder Offline-Modus): nur Aktionen, die ohne Server gehen; Anlegen, Hochladen und das
   Aktualisieren-Banner fehlen. (d14)
+- **Offline-Modus der Repertoires** (#76, `docs/frontend/repertoire-offline.md`): `mat-slide-toggle` als eigene Zeile unter dem
+  Kopf der Liste, erst wenn es eine Kopie gibt, und auch während des Ladens bedienbar. Im Repertoire mit Netz ein Symbolknopf
+  (`cloud_off`) im Kopf, in der Kopie ein Banner mit Datum und einem Knopf („Offline-Modus beenden“ bzw. „Wiederholen“). Was den
+  Server braucht, fehlt ganz, statt gesperrt dazustehen. Lädt eine Seite mit Kopie über 3 s, bietet sie die Kopie an.
 - Woodpecker im Zustand „bereit“: Zyklusnummer und Zieldauer gehören zu dem Zyklus, den der Startknopf beginnt, nicht
   zum beendeten. (d14)
 
@@ -2188,6 +2216,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Merken ist auf allen Breiten der gefüllte Hauptknopf** (`mat-flat-button color="primary"`, Klasse `bookmark-primary`) —
   die Entscheidung vom 27.09. (Rahmenknopf am Laptop) ist mit d10 aufgehoben; „Merken aufheben“ bleibt ein Rahmenknopf
   (d10-t-merken-kein-hauptknopf-ab-tablet). Mannschaftsergebnisse über `LocalScorePipe` (de „1,5 : 6,5“, d10-t-ergebnis-dezimalpunkt).
+- **Link-Vorschau** (1.226.0): eigene Karte 1200 × 630 ohne Brett in den Farben des Vorschaubilds (`#14213f`, Akzent `#f9a51a`), Name groß,
+  darunter Termin, Ort und Bedenkzeit mit Bezeichnung; was fehlt, entfällt. Nicht mehr ausgeschrieben = rote Marke mit
+  diesem Wortlaut neben „Turnier“ (nie „Abgesagt“: das weiß die Vorschau nicht), nicht bei zusammengeführten Einträgen. Kleinste Schrift 30 px.
 - Datenschutz mit eigener Einleitung (`LegalSiteKind 'turnier'`).
 - **Kalender am Handy** (Agenda, d7): 3 Turniere je Tag („+n weitere“ klappt auf), nach Kalenderwochen gegliedert
   (Kopf „KW 41 · 5.–11. Okt.“) mit Wochen-Sprungleiste darüber (nicht klebend — die Reiter-Hülle ist ein
@@ -2659,6 +2690,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-29 | 1.228.1 | RookHub, Katalog unter 600 px: Videolänge und Besitzer untereinander links, Knopf rechts daneben; unter 360 px Knopf in eigener Zeile (8.1) | Der Knopf sprang je nach Länge der Angaben in eine dritte Zeile | Bildprüfung nach 1.228.0, Claude |
+| 2026-12-29 | 1.228.0 | RookHub, Katalog: Videolänge je Kurs als leise Angabe mit Symbol neben dem Namen; unter 600 px Name in eigener Zeile, Angaben und Knopf darunter (8.1) | Vor dem Anfordern sehen, wie viel Video dabei ist; mit einer vierten Angabe blieb am Handy kein Platz für den Namen | Nutzerwunsch 29.12. |
+| 2026-12-29 | 1.229.0 | RookHub: EINE Liste der Tasten (`shared/shortcuts/`), Übersicht mit `?`, Tastatur-Symbol in der Kopfleiste und Eintrag im Menü; Varianten in Kommentaren mit ↓/↑, Linie mit Umschalt+↓/↑ (5.6); Stern in der Analyse auf `*` statt S | Dieselbe Taste tat je Seite etwas anderes, nirgends stand, welche gelten | Wunsch, #89 |
+| 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
+| 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
+| 2026-12-27 | 1.224.1 | RookHub, Endspieltrainer: Lagezeile mit festem Platz, Brett unter 360 px Breite kleiner, Blätterknöpfe der Anleitung unter 220 px Breite schmaler (8.1) | Knöpfe sprangen bei jedem Zug um eine Zeile; Hauptknopf lag bei 320 × 640 unter dem Bild; Dialog rollte bei 200 % seitlich | Review 27.12., Claude |
+| 2026-12-27 | 1.224.0 | RookHub, Züge vergleichen: Zusatzlinien als „Was, wenn …?“, zugeklappt unter der Tabelle, Züge einzeln anklickbar (8.1) | Die Linien waren gerechnet, aber nur der Begründungstext kannte sie | TODO G2, Claude |
 | 2026-12-27 | 1.223.2 | RookHub, Endspieltrainer: quer Brett und Karte nebeneinander, Brett auch nach der Höhe begrenzt, Umschalter nur ab 900 × 600 px über der Karte; Ausfall-Hinweis bleibt bis zur Antwort stehen (8.1) | Hauptknopf lag quer am Handy und auf dem Tablet unter dem Bild; bei 200 % war das Brett höher als das Fenster; Hinweis und Fokus sprangen von selbst | Review 27.12., Claude |
 | 2026-12-27 | 1.223.0 | RookHub, Endspieltrainer: „So geht’s“ im Kopf jeder Übung, Anleitung als Dialog mit Diagrammen und Beispielbrett (8.1); Kreuz statt Kreis auf schlechten Feldern, Koordinaten dort auch an kleinen Brettern (5.12), „Schließen“ bleibt auch unter 320 px stehen (3.7) | Den Gewinnweg soll man nachlesen können, ohne die laufende Partie zu verlieren | Nutzerwunsch 27.12., Claude |
 | 2026-12-27 | 1.220.4 | RookHub, Endspieltrainer: am Handy Karte direkt unter dem Brett, Hauptknopf bei 50-Züge-Remis und vergebenem Matt, gesperrte Stärke mit Grund (8.1). LeagueHub: gescheiterter Widerruf eines Teilen-Links steht über jeder Seite (8.4) | Meldung nach einem Fehlzug lag unter dem Bild; Text und Hauptknopf widersprachen sich; ein weiter gültiger Link darf nicht unbemerkt bleiben | Review 27.12., Claude |
@@ -2667,6 +2705,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-26 | 1.220.0 | RookHub, Endspieltrainer: „Trickreicher Bot“ und „Menschlicher Gegner (Maia)“ als Schalter in der Karte (8.1) | Seltene Zusatzwahl, soll die Startstellungen nicht verdrängen | Issue #35, Claude |
 | 2026-12-26 | 1.218.0 | RookHub, Endspieltrainer: Fehler hält die Übung an, Wiederholen ist der Hauptknopf (8.1) | Gelernt wird an der Stelle, an der das Ergebnis kippt | Issue #33, Claude |
 | 2026-12-26 | 1.217.0 | RookHub, Endspieltrainer: Etappen als Umschalter über der Karte (8.1) | Drei Etappen gehören zu einem Endspiel, nicht zu drei Kacheln | Issue #32, Claude |
+| 2026-12-27 | 1.229.0 | RookHub, Repertoires: Schalter „Offline-Modus“ in der Liste, Symbolknopf und Banner im Repertoire (8.1); offline führt die Karte zu „Öffnen“ statt „Trainieren“ (5.2) | Bei schlechtem Netz gilt das Gerät als online, die Kopie war nicht erreichbar | Issue #76 |
 | 2026-12-26 | 1.216.0 | RookHub, Endspieltrainer: gesperrte Felder als kleine Kreuze (8.1) | 25 und mehr Kreise verdecken das Brett, Farbflächen verschwinden auf E-Ink | Issue #31, Claude |
 | 2026-12-26 | 1.215.0 | RookHub, Endspieltrainer: Aufbau von Übersicht und Übung, ein Primärknopf je Ausgang (8.1) | Nach einem Patt ist „noch einmal versuchen“ die Hauptsache, nach dem Matt die nächste Stellung | Issue #30, Claude |
 | 2026-12-26 | 1.212.5 | ClubHub: Rahmen von Eingabefeldern in eigener Farbe `--field-line` mit mindestens 3:1, Trennlinien bleiben in `--line` (7, 8.5); Bestenlisten ohne Gastprofile | Feldrahmen mit 1,3–1,4:1 kaum zu sehen; „gast-…“ sagt anderen nichts und belegte einen Platz | vom User entschieden; d14-c-feldrahmen-kontrast, d14-rk-bestenlisten-gastprofil-kennung |
@@ -2677,6 +2716,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-26 | offen | RookHub, Partiefenster in der Leseansicht, dritter Reiter „Extras“ (8.1) | Varianten der Meisterpartien waren nur Text oder fehlten; dieselbe Ansicht wie bei Repertoire-Linien | #54 |
 | 2026-12-26 | offen | RookHub, Leseansicht `app-reading-view` für Repertoire-Linie und geteilte Linie: Kommentar zum Zug neben dem Brett, Varianten zum Aufklappen und Durchspielen; am Handy Reiter und immer nur eine Linie (8.1) | Der Kommentar stand weit unter dem Brett, verschachtelte Varianten wurden am Handy immer schmaler | #54 |
 | 2026-12-26 | offen | `app-move-nav` auch in Analysebrett, Analyseraum, Kurs-Durchblättern, Partie rekonstruieren und geteilter Rekonstruktion (dort „Brett drehen“ in der Brettzeile), Repertoire- und Abweichungs-Trainer (5.12) | Schritt 2: überall dieselben Symbole und Namen | #53 |
+| 2026-12-27 | 1.229.0 | Tippzonen `app-board-tap` auch in geteilter Rekonstruktion, Kurs-Durchblättern, Endspiel-Anleitung und Nachspielbrett der Spielerkarte; ein Test verlangt sie auf jedem Ansichtsbrett mit Zugleiste (5.12) | Blättern per Tipp ging nur auf einzelnen Seiten | Issue #53, Schritt 3 |
 | 2026-12-26 | offen | Eine gemeinsame Zugleiste `app-move-nav` und Tippzonen `app-board-tap`, zuerst im Partiefenster und in der geteilten Linie; dort steht „Brett drehen“ in der Brettzeile (5.12) | Rund 19 einzeln gebaute Leisten mit zwei Symbolsätzen; Verbesserungen kamen nicht überall an | #53 |
 | 2026-12-26 | 1.214.0 | RookHub, Partiefenster am Handy: Brett und Zugleiste stehen fest, darunter Reiter Kommentar / Züge / Extras; „Brett drehen“ in der Brettzeile statt ⇅ in der Zugleiste; Reiterleiste als gemeinsamer Baustein `app-bottom-tabs` (8.1) | Beim Lesen langer Kommentare verschwand das Brett, der Kommentar zum aktuellen Zug war in der Liste zu suchen | Issue #52 |
 | 2026-12-25 | offen | RookHub, Analyseraum: beim privaten Ausprobieren (und gelöst vom Leiter) wirken Löschen, Hochstufen, Hauptlinie nur auf eigene Züge, auf gemeinsamen kommt ein Hinweis (5.12) | „Privat“ gilt für alles, was man im Zugbaum tut | Betreiber |

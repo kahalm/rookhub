@@ -20,8 +20,8 @@ Tabellen `MoveComparisons` + `MoveComparisonLines`, Pumpe `MoveComparisonPumpSer
   Stufe `Interactive`) auf die direkt angemeldete Engine mit dem Namen aus `MoveComparison:EngineName` (Vorgabe `RookHub Gross`,
   leer = aus). Gesucht beim Engine-Besitzer des Vergleichs, sonst bei der Haus-Engine (Freigabe muss gelten; `EngineOwnerUserId` =
   Haus). Ist sie gerade aus (seit `EngineAvailability.OfflineAfter` kein Poll oder Zeitplan zu), gilt beim ANLEGEN die alte Regel
-  unten (Hintergrund-Engines) — schon wartende Aufträge bleiben auf ihr (sie steht in keiner Hintergrund-Liste: kein Umverteilen,
-  kein Reihum-Wechsel) und laufen, sobald sie wieder pollt. Live-Analyse auf ihr hat weiter Vorrang (Worker wartet). Die Sperrzeiten
+  unten (Hintergrund-Engines) — schon wartende Aufträge bleiben auf ihr (ausdrücklich genannt, `EngineChosen`, und in keiner Hintergrund-Liste:
+  kein Umverteilen, kein Reihum-Wechsel) und laufen, sobald sie wieder pollt. Live-Analyse auf ihr hat weiter Vorrang (Worker wartet). Die Sperrzeiten
   der Haus-Engine gelten für diese Aufträge nicht mehr (sie sind kein Stapel).
 * **Seit 1.148.0 nur, wenn jemand wartet** (Messung 12.12.: 30 Zusammenfassungen, Median 77 min, p90 243 min, die Hälfte davon
   Zugvergleiche): auf „RookHub Gross“ gehen nur noch selbst angelegte Vergleiche und solche, auf die eine Zusammenfassung wartet
@@ -260,8 +260,15 @@ auf 30 (`docs/api/meisterpartien-im-hintergrund-analysieren.md`, „Vertiefung a
     Begründung an (ein Fable-Aufruf, zählt zum Tagesdeckel); die alte Begründung bleibt, bis die neue da ist, und bleibt
     auch, wenn Fable nichts Brauchbares liefert (das lokale Modell ersetzt eine vorhandene Begründung dann nicht). Währenddessen
     zählt der Vergleich für die Zusammenfassung als offen.
-  * **Vergleichsseite**: die Zusatzzeilen stehen nicht im DTO (`MoveComparisonView` nimmt nur Kandidaten und Antwort-Tests),
-    zählen aber in `pending`/`total` mit; der Status springt für sie von „explaining“ kurz zurück auf „replies“.
+  * **Vergleichsseite**: die Zusatzzeilen zählen in `pending`/`total` mit; der Status springt für sie von „explaining“ kurz
+    zurück auf „replies“. Seit 1.224.0 zeigt die Seite sie unter der Tabelle der Antwort-Tests als „Was, wenn …?“ (ab
+    Werk zugeklappt, jeder Zug anklickbar): `candidates[].whatIfs` = `{ kind, path, san, evalText, line }` am schwächeren
+    Kandidaten, `kind` `defence` (anderer Zug in seiner Widerlegung, `path` = deren Züge davor) oder `bestMoveTry`
+    (andere Antwort auf den besten Zug, siehe unten; `path` leer). Gelesen aus den gespeicherten Zeilen
+    (`MoveComparisonView.WhatIfs` über `MoveComparisonDefences.Of` / `MoveComparisonBestMoveTries.Of`), nichts wird dafür
+    gerechnet: eigene Vergleiche und Altbestand ohne solche Zeilen haben eine leere Liste, der Abschnitt fehlt dann. Nicht dabei:
+    offensichtliche Einsteller (`ObviousLoss`), gescheiterte oder offene Zeilen und Antworten, die schon als Antwort-Test in
+    der Tabelle stehen. Nur beim Lesen EINES Vergleichs gefüllt, in der Liste aller Fehler einer Partie immer leer.
 * **Warum die naheliegende Antwort auf den BESTEN Zug nicht geht** (0.974.0, Befund 2026-11-14 an Vereinspartie 251, Fehler
   20...dxc3 statt 20...e4, Stellung `r4r1k/1p4bp/p1nq2p1/4pnB1/2Bp4/N1P3P1/PP3P1P/R2QR1K1 b`: „die eigentliche Begründung,
   warum e4 geht, ist, dass Txe4 nicht geht“). Der Spiegelfall zu den anderen Verteidigungen: der Text erzählte 21.Lf1 nach,

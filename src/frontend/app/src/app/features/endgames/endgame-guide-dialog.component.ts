@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChildren } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, computed, inject, signal, viewChild, viewChildren } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
@@ -8,6 +8,7 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { DuelKind } from './endgame-duels';
+import { keepFocus } from './endgame-focus';
 import { EndgameGuide } from './endgame-guide';
 import { EndgameGuideDiagramComponent } from './endgame-guide-diagram.component';
 import { EndgameGuideExampleComponent } from './endgame-guide-example.component';
@@ -32,7 +33,7 @@ export interface EndgameGuideData {
   host: { '(window:keydown)': 'onKey($event)' },
   template: `
     <h2 mat-dialog-title>{{ 'endgames.guide.open' | translate }}</h2>
-    <mat-dialog-content class="rh-scroll-hint guide">
+    <mat-dialog-content class="rh-scroll-hint guide" tabindex="-1" #content>
       <p class="names rh-dots">@for (n of data.names; track n) { <span>{{ n | translate }}</span> }</p>
       @if (unit(); as u) {
         <p class="goal"><strong>{{ 'endgames.guide.goal' | translate }}:</strong>&ngsp;<span [attr.lang]="lang">{{ u.goal }}</span></p>
@@ -53,7 +54,7 @@ export interface EndgameGuideData {
           }
         </ul>
       } @else if (failed()) {
-        <app-load-error [error]="error()" (retry)="load()" />
+        <app-load-error [error]="error()" (retry)="retry()" />
       } @else {
         <app-loading-spinner />
       }
@@ -108,6 +109,8 @@ export class EndgameGuideDialogComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly examples = viewChildren(EndgameGuideExampleComponent);
+  private readonly content = viewChild.required('content', { read: ElementRef<HTMLElement> });
+  private readonly injector = inject(Injector);
 
   /** Sprache des Inhalts, für Vorleser: Sie weicht von der Oberfläche ab, wo es nur die englische Fassung gibt. */
   protected readonly lang = guideLang(this.translate.currentLang());
@@ -128,6 +131,9 @@ export class EndgameGuideDialogComponent {
       error: e => { this.error.set(e); this.failed.set(true); },
     });
   }
+
+  /** Der Knopf verschwindet sofort: Der Fokus geht auf den Inhalt und bleibt dort, wenn der Text da ist. */
+  protected retry(): void { this.load(); keepFocus(this.injector, this.content); }
 
   /** Pfeiltasten blättern im Beispiel mit dem Fokus, sonst im ersten sichtbaren. */
   protected onKey(e: KeyboardEvent): void {

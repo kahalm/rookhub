@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using RookHub.Api.DTOs.Courses;
 using RookHub.Api.Services.Courses;
 
@@ -82,10 +83,19 @@ public class WoodpeckerController : BaseApiController
     public async Task<IActionResult> FinishCycle(int planId, [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
         Ok(await _service.FinishCycleAsync(GetUserId(), planId, ct, utcOffsetMinutes));
 
-    /// <summary>Nächsten Zyklus beginnen (frühestens einen Tag nach dem Ende des vorigen).</summary>
+    /// <summary>Nächsten Zyklus beginnen (frühestens einen Tag nach dem Ende des vorigen), auf Wunsch mit vertauschten Farben.
+    /// Rumpf optional: ohne ihn gilt die Vorbelegung des Trainings.</summary>
     [HttpPost("{planId:int}/next-cycle")]
-    public async Task<IActionResult> StartNextCycle(int planId, [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
-        Ok(await _service.StartNextCycleAsync(GetUserId(), planId, ct, utcOffsetMinutes));
+    public async Task<IActionResult> StartNextCycle(int planId,
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] StartWoodpeckerCycleDto? dto = null,
+        [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
+        Ok(await _service.StartNextCycleAsync(GetUserId(), planId, ct, utcOffsetMinutes, dto?.SwapColors));
+
+    /// <summary>„Jeden zweiten Zyklus mit vertauschten Farben“ (Vorbelegung des Schalters beim Start).</summary>
+    [HttpPut("{planId:int}/swap-colors")]
+    public async Task<IActionResult> UpdateSwap(int planId, [FromBody] UpdateWoodpeckerSwapDto dto,
+        [FromQuery] int utcOffsetMinutes = 0, CancellationToken ct = default) =>
+        Ok(await _service.UpdateSwapAsync(GetUserId(), planId, dto.EverySecond, ct, utcOffsetMinutes));
 
     /// <summary>Ausführliche Statistik: Vergleich auf denselben Aufgaben mit jedem früheren Zyklus, Wechsel je Aufgabe,
     /// Hochrechnung, Verlauf, Tipps, Sorgenkinder (0.957.0). <c>?utcOffsetMinutes=</c> = Zeitzone der Tageszeilen.</summary>

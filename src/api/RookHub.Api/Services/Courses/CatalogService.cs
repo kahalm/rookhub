@@ -5,6 +5,7 @@ using RookHub.Api.DTOs;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Repertoires;
 using RookHub.Api.Services.Social;
+using RookHub.Api.Services.UserVideos;
 using RookHub.Api.DTOs.Courses;
 
 namespace RookHub.Api.Services.Courses;
@@ -100,12 +101,21 @@ public class CatalogService
 
         var courses = await _db.Books
             .Where(b => b.OwnerUserId != null && owners.Contains(b.OwnerUserId.Value))
-            .Select(b => new { b.Id, b.DisplayName, Owner = b.OwnerUserId!.Value })
+            .Select(b => new { b.Id, b.DisplayName, b.FileName, Owner = b.OwnerUserId!.Value })
             .ToListAsync();
         var reps = await _db.Repertoires
             .Where(r => owners.Contains(r.UserId))
             .Select(r => new { r.Id, r.Name, Owner = r.UserId })
             .ToListAsync();
+
+        // Wie viel Video der Besitzer zu jedem Eintrag gesichert hat (nur Anzahl + Länge): beim Kurs über den Dateinamen
+        // des Buchs, beim Repertoire über seine Dateien — dieselbe Zuordnung wie beim späteren Ansehen (UserVideoAccess).
+        var videoTotals = await UserVideoCourseTotals.OfOwnersAsync(_db, owners);
+        var repFiles = videoTotals.Count == 0
+            ? null
+            : (await _db.RepertoireFiles.Where(f => owners.Contains(f.Repertoire.UserId))
+                .Select(f => new { f.RepertoireId, f.FileName }).ToListAsync())
+                .ToLookup(f => f.RepertoireId, f => (string?)f.FileName);
 
         var sharedCourseIds = (await _db.CourseShares.Where(s => s.RecipientId == viewerId).Select(s => s.BookId).ToListAsync()).ToHashSet();
         var sharedRepIds = (await _db.RepertoireShares.Where(s => s.RecipientId == viewerId).Select(s => s.RepertoireId).ToListAsync()).ToHashSet();
@@ -119,17 +129,25 @@ public class CatalogService
         string OwnerName(int id) => ownerNames.TryGetValue(id, out var n) ? n : "?";
         var items = new List<CatalogItemDto>();
         foreach (var c in courses)
+        {
+            var video = UserVideoCourseTotals.ForFiles(videoTotals, c.Owner, [c.FileName]);
             items.Add(new CatalogItemDto
             {
                 OwnerUserId = c.Owner, OwnerName = OwnerName(c.Owner), ItemType = "course", ItemId = c.Id, Name = c.DisplayName,
                 Status = sharedCourseIds.Contains(c.Id) ? "shared" : pendingCourses.Contains(c.Id) ? "pending" : "none",
+                VideoCount = video.Count, VideoSeconds = (int)Math.Round(video.Seconds),
             });
+        }
         foreach (var r in reps)
+        {
+            var video = repFiles == null ? default : UserVideoCourseTotals.ForFiles(videoTotals, r.Owner, repFiles[r.Id]);
             items.Add(new CatalogItemDto
             {
                 OwnerUserId = r.Owner, OwnerName = OwnerName(r.Owner), ItemType = "repertoire", ItemId = r.Id, Name = r.Name,
                 Status = sharedRepIds.Contains(r.Id) ? "shared" : pendingReps.Contains(r.Id) ? "pending" : "none",
+                VideoCount = video.Count, VideoSeconds = (int)Math.Round(video.Seconds),
             });
+        }
 
         return items.OrderBy(i => i.OwnerName).ThenBy(i => i.ItemType).ThenBy(i => i.Name).ToList();
     }

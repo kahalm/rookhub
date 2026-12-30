@@ -98,6 +98,24 @@ aktiven Training und ohne etwas zu archivieren. Eigene Tabellen (`WoodpeckerReca
 | POST | `/api/woodpecker/{id}/recaps/{recapId}/attempts` | `{ bookPuzzleId, solved, timeSeconds, hintsUsed? }` → `plan` |
 | POST | `/api/woodpecker/{id}/recaps/{recapId}/finish` | beenden bzw. verwerfen → `plan` |
 
+**Vertauschte Farben (1.225.0, Issue 36).** Ein Zyklus lässt sich mit vertauschten Farben lösen: Brett oben/unten gespiegelt,
+Figurenfarben und Seite am Zug getauscht, die Linien a–h bleiben. Ab Werk aus; Zyklus 1 ist immer normal.
+- **Wahl beim Start:** `next-cycle` mit `{ swapColors }`, gespeichert in `WoodpeckerCycles.ColorsSwapped`. Danach fest, auf allen Geräten
+  gleich. Fehlt der Wert (Dashboard-Kachel, alte App), gilt die Vorbelegung `nextSwapColors` des Plans.
+- **Vorbelegung:** `swapEverySecond` am Plan (`PUT …/swap-colors`) = Zyklen 2, 4, 6 (`WoodpeckerRules.SwapPreset`). Ändert keinen
+  begonnenen Zyklus.
+- **Der Server liefert immer das Original**; gespiegelt wird im Löser (`swap-colors.util.ts`, `BookSwapView`): FEN mit
+  Rochaderechten und en passant, Lösungszüge, geduldete Nebenzüge, Pfeile und Markierungen, reine Textarbeit, also auch ohne
+  legale Stellung. Versuche, Satz, Reihenfolge, Statistik, Herausforderung und Offline-Warteschlange kennen nur die Aufgabe selbst.
+- **Freier Text wird nie umgeschrieben und steht nie neben dem gespiegelten Brett.** Kommentare zeigt der Löser nach der Wertung
+  auf Knopfdruck zusammen mit der Originalstellung. Hat irgendein Lösungszug einen lehrreichen Kommentar, bleibt er dafür stehen
+  (`hasInstructiveMoveComment`; sonst nur beim Abschlusskommentar) — Einleitung, Floskeln und Partieangaben halten das Auto-Weiter
+  nicht an, im Brett-Vollbild läuft es wie immer. Vorberechnete Tipps und „Warum diese Aufgabe“ entfallen im getauschten Zyklus; Tipps
+  entstehen dort aus der Stellung auf dem Brett.
+- **Normal bleiben** Quizfragen und Erklärlinien (sie bestehen aus Text zum Brett) sowie Recaps.
+- „Letztes Puzzle“, Teilen, Merken und Aufgabenblatt nehmen das Original; „Analyse“ und der gemeinsame Raum das, was auf dem Brett steht
+  (Untertitel „Farben vertauscht“).
+
 **Feste Reihenfolge ab Zyklus 2 (1.013.0, Wunsch 25.11.2026).** Bis 1.012 zog jedes `GET next` zufällig neu
 (`Random.Shared`) — Neu laden, später weitermachen oder ein anderes Gerät brachten jedes Mal eine andere Aufgabe. Jetzt
 bekommt jede Aufgabe des Satzes je Zyklus einen Sortierschlüssel `WoodpeckerRules.ShuffleKey(planId, zyklus, bookPuzzleId)`
@@ -144,13 +162,14 @@ diese Aufgaben im Satz. Umgekehrt schreibt der Woodpecker-Löser KEINE `CourseAt
 | POST | `/api/woodpecker/{id}/finish-set` | Zyklus 1 vorzeitig beenden (Satz leer → 400) |
 | POST | `/api/woodpecker/{id}/extend` | `{ days }` (1–28, sonst 400) — laufenden Zyklus verlängern (1.007.0); Zyklus beendet/Training fertig → 409 |
 | POST | `/api/woodpecker/{id}/finish-cycle` | laufenden Zyklus abschließen, Offenes bleibt unbearbeitet (1.007.0); ab Zyklus 2 vor der Frist → 409, Zyklus 1 mit leerem Satz → 400 |
-| POST | `/api/woodpecker/{id}/next-cycle` | nächsten Zyklus beginnen (Pause < 24 h oder Zyklus läuft → 409) |
+| POST | `/api/woodpecker/{id}/next-cycle` | nächsten Zyklus beginnen (Pause < 24 h oder Zyklus läuft → 409); Rumpf optional `{ swapColors? }` = mit vertauschten Farben (1.225.0) |
+| PUT | `/api/woodpecker/{id}/swap-colors` | `{ everySecond }` — jeden zweiten Zyklus mit vertauschten Farben vorbelegen (1.225.0); archiviert → 409 |
 | GET | `/api/woodpecker/{id}/next` | `{ puzzle: BookPuzzleDto \| null, plan }` — `null`, wenn der Zyklus erledigt ist; `?lang=` übersetzt die Kommentare wie `GET /api/courses/{id}/next` (0.882.0). Nur aus Kursen, auf die das Konto JETZT Zugriff hat (R3-003: ein Kurs ohne Zugang ruht, die übrigen laufen weiter); ein Kalkulationsbuch kommt ohne Lösung |
 | GET | `/api/woodpecker/{id}/stats` | ausführliche Statistik (`WoodpeckerStatsDto`, 0.957.0; `?utcOffsetMinutes=`), fremdes → 404 — siehe unten |
 | POST | `/api/woodpecker/{id}/attempts` | `{ bookPuzzleId, solved, timeSeconds, hintsUsed?, cycle? }` → `plan` (`cycle` ≠ laufender Zyklus → 409, damit ein verspäteter Offline-Versuch nicht im nächsten zählt; `hintsUsed` 0–3, geklemmt über `AttemptRecording`, fehlt = 0; 0.956.0); Aufgabe nicht im Plan (Zyklus 1: nicht in den Kursen, ab 2: nicht im Satz) oder Kurs ohne Zugang (R3-003) → 404; zweiter Versuch im selben Zyklus ändert nichts |
 
 **Zeitzone des Betrachters (`?utcOffsetMinutes=`, 0.993.0):** JEDER Endpunkt, der einen Plan zurückgibt (Liste,
-Einzelplan, Anlegen, `archive`, `unarchive`, `start`, `finish-set`, `extend`, `finish-cycle`, `next-cycle`, `next`, `attempts`), nimmt wie `stats`
+Einzelplan, Anlegen, `archive`, `unarchive`, `start`, `finish-set`, `extend`, `finish-cycle`, `next-cycle`, `swap-colors`, `next`, `attempts`), nimmt wie `stats`
 `?utcOffsetMinutes=` — Minuten östlich von UTC (`-getTimezoneOffset()`), auf ±14 h geklemmt
 (`WoodpeckerStatsCalculator.ViewerOffset`). Damit zählt **`WoodpeckerPlanDto.todayAttempted`** die gewerteten Versuche des
 LAUFENDEN Zyklus seit der lokalen Mitternacht (`LocalDayStartUtc`; eine Zählabfrage in `BuildDtoAsync`, keine Migration);
@@ -307,7 +326,7 @@ egal ob laufend, in Pause, bereit oder abgeschlossen. Erzwungen im `WoodpeckerSe
 | `POST /api/woodpecker` mit vorhandenem nicht archiviertem Training | 409 `woodpecker_active_exists` |
 | dasselbe mit `archiveCurrent: true` | ALLE bisherigen nicht archivierten bekommen `ArchivedAt = jetzt`, das neue wird angelegt — Sperre auf die Nutzerzeile (`SELECT … FOR UPDATE`), Prüfen, Archivieren und Anlegen in EINER Transaktion in der Execution-Strategy |
 | `unarchive` neben einem aktiven | 409 `woodpecker_active_exists` |
-| `next`, `attempts`, `next-cycle`, `finish-set`, `extend`, `finish-cycle`, `start` auf ein archiviertes | 409 `woodpecker_archived` |
+| `next`, `attempts`, `next-cycle`, `finish-set`, `extend`, `finish-cycle`, `start`, `swap-colors` auf ein archiviertes | 409 `woodpecker_archived` |
 | `GET`, Liste, `DELETE`, `archive` auf ein archiviertes | wie bisher |
 
 Ein archiviertes Training ist eingefroren: `RefreshAsync` lässt es aus (keine Frist von Zyklus 1 wird nachgezogen, kein

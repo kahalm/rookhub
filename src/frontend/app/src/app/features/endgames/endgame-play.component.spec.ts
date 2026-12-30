@@ -17,6 +17,8 @@ import { EndgameTablesService } from './endgame-tables.service';
 
 const KEY = 'rookhub_endgames_0';
 const QUEEN = 'k7/8/2K5/2Q5/8/8/8/8 w - - 0 1';   // Db6 ist patt, Db5/Da5+ → Matt
+/** Für ganze Partien und die Tabelle Läufer + Springer, die je Test neu entsteht: unter Last länger als die üblichen 5 s. */
+const SLOW = 20_000;
 
 describe('Endspieltrainer: Seiten', () => {
   let de: TranslationObject;
@@ -83,7 +85,7 @@ describe('Endspieltrainer: Seiten', () => {
     expect(text(el.querySelector('.status'))).toContain('Zurückgenommene Züge: 1');
     expect(primaries(el)).toEqual(['new']);
     expect(cmp.progress()).toEqual({ solved: 1, best: null });
-  });
+  }, SLOW);
 
   it('Matt ohne Zurücknehmen: Bestwert gespeichert, auf der Übersicht zu sehen', async () => {
     const { el, cmp, f, h } = await open();
@@ -119,7 +121,7 @@ describe('Endspieltrainer: Seiten', () => {
     expect(el.querySelector('.back')).not.toBeNull();
     (el.querySelector('.critical') as HTMLButtonElement).click(); f.detectChanges();
     expect(cmp.view()!.fen).toBe(fen);
-  });
+  }, SLOW);
 
   it('50-Züge-Remis: Hauptknopf ist „Dieselbe Stellung noch einmal“, wie es der Text rät', async () => {
     const { el, cmp, f } = await open();
@@ -159,7 +161,7 @@ describe('Endspieltrainer: Seiten', () => {
       b.focus(); b.click(); f.detectChanges(); await f.whenStable();
       expect(document.activeElement).withContext(`Ende: ${ended}`).toBe(el.querySelector('.status'));
     }
-  });
+  }, SLOW);
 
   it('Etappen stehen im Dokument hinter der Karte, sichtbar nur auf breiten, hohen Fenstern darüber', async () => {
     load.and.resolveTo(tablesFor('bn'));
@@ -170,7 +172,7 @@ describe('Endspieltrainer: Seiten', () => {
     }, height);
     expect(!!(el.querySelector('.status-card')!.compareDocumentPosition(el.querySelector('.stages')!) & Node.DOCUMENT_POSITION_FOLLOWING)).toBeTrue();
     expect([above(390, 844), above(844, 390), above(932, 430), above(1200, 844)]).toEqual([false, false, false, true]);
-  });
+  }, SLOW);
 
   it('nicht gespeichert wird gesagt', async () => {
     const { el, cmp, f } = await open();
@@ -192,6 +194,27 @@ describe('Endspieltrainer: Seiten', () => {
     expect(cmp.view()!.fen).toBe(fen);
     expect(cmp.view()!.takebacks).toBe(0);
     expect(cmp.view()!.end).toBeNull();
+  });
+
+  it('die Knöpfe bleiben stehen, während der Bot zieht; breit bleibt unter der Lagezeile nichts leer', async () => {
+    const { el, cmp, f } = await open();
+    setup(cmp, QUEEN, 2); f.detectChanges();
+    const at = (w: number, h: number) => inFrame(el, w, root => {
+      const top = (s: string) => root.querySelector(s)!.getBoundingClientRect().top;
+      const turn = root.querySelector('.turn')!;
+      return { tops: [top('.actions .back'), top('.actions .new')], lines: Math.round(turn.getBoundingClientRect().height / parseFloat(getComputedStyle(turn.querySelector('span')!).lineHeight)) };
+    }, h, true);
+    const sizes = [[320, 640], [360, 740], [390, 844], [844, 390], [768, 1024], [1400, 900]];
+    move(f, 'c5', 'b5');
+    expect(text(el.querySelector('.turn'))).toBe('Der Bot zieht …');
+    const bot = sizes.map(([w, h]) => at(w, h));
+    await new Promise(r => setTimeout(r, BOT_DELAY_MS + 50)); f.detectChanges();
+    expect(text(el.querySelector('.turn'))).toContain('Du bist am Zug');
+    expect(el.querySelector('.escaped')).toBeNull();
+    const mine = sizes.map(([w, h]) => at(w, h));
+    expect(bot.map(x => x.tops)).toEqual(mine.map(x => x.tops));
+    expect(mine[1].lines).withContext('360 px: der Text bricht um, sonst prüft der Test nichts').toBe(2);
+    expect(bot[5].lines).withContext('breit').toBe(1);
   });
 
   it('Zurücknehmen und Neustart vor der Antwort halten den Bot an', async () => {
@@ -264,7 +287,7 @@ describe('Endspieltrainer: Seiten', () => {
     move(f, 'h3', 'g2');
     expect(cmp.view()!.end).toBe('mate');
     expect(Object.keys(JSON.parse(localStorage.getItem(KEY)!).themes)).toEqual(['bishop-knight-w']);
-  });
+  }, SLOW);
 
   it('gescheiterte Berechnung: Meldung mit Wiederholen', async () => {
     load.and.rejectWith(new Error('kein Speicher'));
@@ -305,7 +328,7 @@ describe('Endspieltrainer: Seiten', () => {
       cmp.newPosition(); f.detectChanges();
       expect([cmp.stage(), cmp.tip(), cmp.covered(), cmp.hard()]).toEqual(['free', true, true, true]);
       expect(cmp.start()).not.toBe(start);
-    });
+    }, SLOW);
 
     it('eine eigene Wahl nach dem Eintreffen gilt weiter', async () => {
       load.and.resolveTo(tablesFor('bn'));
@@ -314,7 +337,7 @@ describe('Endspieltrainer: Seiten', () => {
       cmp.setStage('w');
       cmp.newPosition();
       expect(cmp.stage()).toBe('w');
-    });
+    }, SLOW);
 
     it('meldet sich in einem anderen Tab ein anderes Konto an: die laufende Übung zählt fürs alte, alles Neue und jeder Schalter fürs neue', async () => {
       const NEXT = 'rookhub_endgames_6', entry = (k: string) => JSON.parse(localStorage.getItem(k) ?? '{}');

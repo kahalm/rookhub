@@ -46,7 +46,7 @@
               <p>{{ nowKey(m) | translate }}
                 @if (m.right.length < m.legal / 2) { {{ 'endgames.trap' | translate: { right: m.right.length, legal: m.legal } }} }</p>
             } @else {
-              @if (waiting() !== 'given-up') { <p class="turn">{{ (v.ready ? 'endgames.goal.' + v.task : v.userToMove ? 'endgames.checking' : 'endgames.botTurn') | translate }}</p> }
+              @if (waiting() !== 'given-up') { <p class="turn" [attr.data-reserve]="waiting() ? null : ('endgames.goal.' + (v.nextTask ?? (side() === 'weak' ? 'hold' : 'win')) | translate)"><span>{{ (v.ready ? 'endgames.goal.' + v.task : v.userToMove ? 'endgames.checking' : 'endgames.botTurn') | translate }}</span></p> }
               @if (v.late) { <p class="late">{{ 'endgames.late' | translate }}</p> }
               @if (waiting(); as w) { <p class="warn">{{ 'endgames.database.' + w | translate }}</p> }
             }
@@ -88,7 +88,7 @@
               @switch (maia.status()) {
                 @case ('missing') {
                   <p class="hint">{{ (maia.canStore() ? 'analysis.maia.downloadInfo' : 'analysis.maia.downloadInfoNoStore') | translate }}</p>
-                  <div class="actions"><button mat-stroked-button type="button" class="maia-download" (click)="maia.download()">{{ 'analysis.maia.download' | translate }}</button></div>
+                  <div class="actions"><button mat-stroked-button type="button" class="maia-download" (click)="maia.download(); keepFocus()">{{ 'analysis.maia.download' | translate }}</button></div>
                 }
                 @case ('downloading') {
                   <mat-progress-bar mode="determinate" [value]="maia.progress()" />
@@ -97,7 +97,7 @@
                 @case ('loading') { <p class="hint">{{ 'analysis.maia.loading' | translate }}</p> }
                 @case ('error') {
                   <p class="hint">{{ (maia.error() === 'unavailable' ? 'analysis.maia.errorUnavailable' : 'analysis.maia.errorFailed') | translate }} {{ 'endgames.humanFallback' | translate }}</p>
-                  <div class="actions"><button mat-stroked-button type="button" class="maia-download" (click)="maia.download()">{{ 'common.retry' | translate }}</button></div>
+                  <div class="actions"><button mat-stroked-button type="button" class="maia-download" (click)="maia.download(); keepFocus()">{{ 'common.retry' | translate }}</button></div>
                 }
                 @case ('ready') { <p class="hint">{{ 'endgames.humanReady' | translate: { elo: maiaElo() } }}</p> }
               }

@@ -16,6 +16,8 @@ export interface WoodpeckerCycle {
   startedAt: string;
   /** Gültige Frist — verlängert (`extendedUntil`) oder Beginn + `targetDays`; `null` = keine. */
   deadline: string | null;
+  /** Aufgaben dieses Zyklus stehen mit vertauschten Farben auf dem Brett (Issue 36); fest ab dem Start. */
+  colorsSwapped?: boolean;
   /** Im Archiv verbracht — zählt nicht als Dauer (nur Zyklus 1 eines festen Satzes). */
   pausedSeconds?: number;
   /** Verlängert bis (1.007.0); fehlt/`null` = Frist aus dem Buch. `targetDays` bleibt die Buchzahl. */
@@ -40,6 +42,10 @@ export interface WoodpeckerPlan {
   books: WoodpeckerBook[];
   /** `collect` = „4 Wochen sammeln“, `fixed` = „Fester Satz“; fehlt (älterer Server) = `collect`. */
   mode?: 'collect' | 'fixed';
+  /** Jeden zweiten Zyklus (2, 4, 6) mit vertauschten Farben vorbelegen. */
+  swapEverySecond?: boolean;
+  /** Vorbelegung des Schalters für den nächsten Zyklus. */
+  nextSwapColors?: boolean;
   /** Aus einer Einladung: Aufgaben auch ohne Kurszugang, Links nur auf die einzelne Aufgabe. */
   isShared?: boolean;
   /** Läuft in einer Herausforderung mit mindestens einem anderen Teilnehmer (Zeitvergleich). */
@@ -335,8 +341,14 @@ export class WoodpeckerService {
     return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/finish-cycle`, {}, this.tz());
   }
 
-  startNextCycle(planId: number): Observable<WoodpeckerPlan> {
-    return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/next-cycle`, {}, this.tz());
+  /** `swapColors`: Zyklus mit vertauschten Farben; ohne Angabe gilt die Einstellung des Plans. */
+  startNextCycle(planId: number, swapColors?: boolean): Observable<WoodpeckerPlan> {
+    return this.http.post<WoodpeckerPlan>(`${this.base}/${planId}/next-cycle`, swapColors === undefined ? {} : { swapColors }, this.tz());
+  }
+
+  /** Einstellung „jeden zweiten Zyklus mit vertauschten Farben“ (nur Vorbelegung, ändert keinen begonnenen Zyklus). */
+  updateSwap(planId: number, everySecond: boolean): Observable<WoodpeckerPlan> {
+    return this.http.put<WoodpeckerPlan>(`${this.base}/${planId}/swap-colors`, { everySecond }, this.tz());
   }
 
   /** `lang`: Kommentare in dieser Sprache, wo der Kurs eine Übersetzung hat (wie `GET /api/courses/{id}/next`). */

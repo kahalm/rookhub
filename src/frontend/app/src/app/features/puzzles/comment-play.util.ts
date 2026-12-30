@@ -1,4 +1,4 @@
-import { Chess } from 'chess.js';
+import type { PieceSymbol, Square } from 'chess.js';
 import { tryLoadFen } from './puzzle-move.util';
 
 /**
@@ -38,15 +38,27 @@ export function nullMoveFen(fen: string): string | undefined {
   return tryLoadFen(out) ? out : undefined;
 }
 
+/** Kann `san` der Zug gewesen sein, der zu `fen` führte? Geprüft wird nur das Zielfeld: dort steht die gezogene Figur. */
+export function standsAfter(fen: string, san: string): boolean {
+  const c = tryLoadFen(fen);
+  if (!c) return false;
+  const color = c.turn() === 'w' ? 'b' : 'w';
+  const s = normalizeSan(san);
+  if (s.startsWith('O-O')) return c.get(`${s.startsWith('O-O-O') ? 'c' : 'g'}${color === 'w' ? 1 : 8}` as Square)?.type === 'k';
+  const m = /^([KQRBN])?.*?([a-h][1-8])(?:=([QRBN]))?[+#]?$/.exec(s);
+  const piece = m && c.get(m[2] as Square);
+  return !!piece && piece.color === color && piece.type === (m[3] ?? m[1] ?? 'P').toLowerCase();
+}
+
 /** Spielt die SAN-Folge ab `baseFen`, bis ein Zug illegal wird; liefert die Schritte des legalen Präfix.
  *  Leer bei einer von chess.js abgelehnten `baseFen` (illegales Diagramm) — nichts ist dann klickbar. */
 export function playPrefix(baseFen: string, sans: string[], black?: boolean[]): VariationStep[] {
-  const c = tryLoadFen(baseFen);
-  return c ? playOn(c, sans, 0, black) : [];
+  const c = sans.length ? tryLoadFen(baseFen) : null;
+  return c ? playOn(c.fen(), sans, 0, black) : [];
 }
 
 /**
- * Spielt `sans[i..]` ab der Stellung von `c` (ohne `c` zu verändern).
+ * Spielt `sans[i..]` ab der Stellung `fen`.
  *
  * <p><b>Mehrdeutige Züge</b> („Ne4", wenn zwei Springer dorthin können) lehnt chess.js ab — zu Recht,
  * die Notation sagt nicht, welcher. Autoren schreiben das in Prosa trotzdem, und Chessable reicht es
@@ -55,52 +67,61 @@ export function playPrefix(baseFen: string, sans: string[], black?: boolean[]): 
  * Züge geht der nächste Zug), ist die Frage beantwortet; tut er es nicht, endet der Präfix hier und
  * der Zug bleibt Text. Ein falscher Springer auf dem Vorschau-Brett wäre schlimmer als gar keiner.</p>
  */
-function playOn(c: Chess, sans: string[], i: number, black?: boolean[]): VariationStep[] {
+function playOn(fen: string, sans: string[], i: number, black?: boolean[]): VariationStep[] {
   if (i >= sans.length) return [];
   // „...Nf6" ohne Zugnummer, aber Weiß am Zug: Planzug von Schwarz — Weiß passt (Nullzug, siehe Kopf von `comment-variation.util.ts`).
-  if (black?.[i] && c.turn() === 'w') {
-    const passed = nullMoveFen(c.fen());
-    const pc = passed ? tryLoadFen(passed) : null;
-    if (!pc) return [];
-    c = pc;
+  if (black?.[i] && fen.split(' ')[1] === 'w') {
+    const passed = nullMoveFen(fen);
+    if (!passed) return [];
+    fen = passed;
   }
   const san = sans[i];
-  const candidates = candidatesFor(c, normalizeSan(san));
-
   let best: VariationStep[] | null = null;
   let tied = false;
-  for (const cand of candidates) {
-    const next = tryLoadFen(c.fen());
-    if (!next) continue;
-    let mv;
-    try { mv = next.move(cand); } catch { continue; }
-    if (!mv) continue;
-    const steps = [{ san, fen: next.fen(), from: mv.from, to: mv.to }, ...playOn(next, sans, i + 1, black)];
+  for (const mv of movesFor(fen, san)) {
+    const steps = [{ san, ...mv }, ...playOn(mv.fen, sans, i + 1, black)];
     if (!best || steps.length > best.length) { best = steps; tied = false; }
     else if (steps.length === best.length) tied = true;
   }
   return best && !tied ? best : [];
 }
 
+interface PlayedMove { fen: string; from: string; to: string; }
+
+/** Dieselbe Folge wird beim Auflösen aus vielen Stellungen und mehrfach gespielt (Partie, Untervariante, Alternative):
+ *  je Stellung + Zug nur einmal mit chess.js rechnen. Überlauf leert den Speicher. */
+const played = new Map<string, PlayedMove[]>();
+const PLAYED_MAX = 5000;
+
+/** Stellungen nach `san` ab `fen`. Eindeutig geschrieben → genau eine (der Weg über chess.js selbst). Mehrdeutig
+ *  („Ne4" mit zwei Springern) → alle, auf die Figur, Zielfeld, Umwandlung und die geschriebene Linie/Reihe passen.
+ *  Illegal → keine. */
+function movesFor(fen: string, san: string): PlayedMove[] {
+  const key = san + '|' + fen;
+  let out = played.get(key);
+  if (!out) {
+    out = playSan(fen, normalizeSan(san));
+    if (played.size >= PLAYED_MAX) played.clear();
+    played.set(key, out);
+  }
+  return out;
+}
+
 /** SAN-Zeichen, die für die Zuordnung nichts sagen (Schach, Matt, Bewertung). */
 const SAN_DECORATION = /[+#!?]+$/;
 
-/**
- * Welche Züge meint `san` in dieser Stellung? Eindeutig geschrieben → genau einer (der Weg über
- * chess.js selbst). Mehrdeutig („Ne4" mit zwei Springern) → alle, auf die Figur, Zielfeld, Umwandlung
- * und die geschriebene Linie/Reihe passen. Illegal → keiner.
- */
-function candidatesFor(c: Chess, san: string): (string | { from: string; to: string; promotion?: string })[] {
-  const probe = tryLoadFen(c.fen());
-  if (probe) {
-    try { if (probe.move(san)) return [san]; } catch { /* mehrdeutig oder illegal — unten genauer */ }
-  }
-  const m = /^([KQRBN])([a-h])?([1-8])?x?([a-h][1-8])(?:=([QRBN]))?$/.exec(san.replace(SAN_DECORATION, ''));
+function playSan(fen: string, san: string): PlayedMove[] {
+  const c = tryLoadFen(fen);
+  if (!c) return [];
+  try {
+    const mv = c.move(san);
+    return [{ fen: c.fen(), from: mv.from, to: mv.to }];
+  } catch { /* mehrdeutig oder illegal — unten genauer */ }
+  const m = /^([KQRBN])([a-h])?([1-8])?x?([a-h][1-8])$/.exec(san.replace(SAN_DECORATION, ''));
   if (!m) return [];
-  const [, piece, file, rank, to, promotion] = m;
-  return c.moves({ verbose: true })
-    .filter(mv => mv.piece === piece.toLowerCase() && mv.to === to
-      && (!file || mv.from[0] === file) && (!rank || mv.from[1] === rank)
-      && (promotion ? mv.promotion === promotion.toLowerCase() : !mv.promotion))
-    .map(mv => ({ from: mv.from, to: mv.to, promotion: mv.promotion }));
+  const [, piece, file, rank, to] = m;
+  const probe = tryLoadFen(fen);
+  return (probe?.moves({ verbose: true, piece: piece.toLowerCase() as PieceSymbol }) ?? [])
+    .filter(mv => mv.to === to && (!file || mv.from[0] === file) && (!rank || mv.from[1] === rank))
+    .map(mv => ({ fen: mv.after, from: mv.from, to: mv.to }));
 }

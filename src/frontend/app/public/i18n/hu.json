@@ -1068,6 +1068,15 @@
     }
   },
   "repertoire": {
+    "offline": {
+      "mode": "Offline mód",
+      "listMode": "Csak a mentett repertoárok, a szerverre várás nélkül. Az eredményeket elküldjük, amint a kapcsolat engedi.",
+      "listFallback": "A szerver nem érhető el. A mentett repertoárjaidat látod. Az eredményeket elküldjük, amint újra online vagy.",
+      "openCopy": "Megnyitás offline módban",
+      "leave": "Offline mód kikapcsolása",
+      "copyFrom": "Mentett másolat, {{date}}.",
+      "noServer": "A szerver nem érhető el."
+    },
     "lock": {
       "toggle": "Saját módosítások zárolása",
       "badge": "A saját módosítások zárolva",
@@ -1110,8 +1119,7 @@
       "extensionBadge": "A RepCheck bővítmény és a játékos-felkészülés használja",
       "sectionSharedWithMe": "Velem megosztva",
       "sectionSharedWithMeHint": "Repertoárok, amelyeket más tagok megosztottak veled.",
-      "offlineListHint": "Offline vagy — a letöltött repertoárjaid látszanak; csak az edzés érhető el. Az eredmények szinkronizálódnak, amint újra online vagy.",
-      "offlineSaveTooltip": "Repertoár mentése offline (edzés internet nélkül)",
+      "offlineSaveTooltip": "Repertoár mentése offline (megtekintés és edzés internet nélkül)",
       "offlineRemoveTooltip": "Offline másolat eltávolítása",
       "offlineSaved": "A „{{name}}” offline mentve",
       "offlineRemoved": "A „{{name}}” eltávolítva az offline tárból",
@@ -3273,7 +3281,7 @@
     },
     "engines": {
       "title": "Motorok",
-      "help": "Minden fiók összes regisztrált motorja: ki használja őket a háttérben, mi vár, mit számol éppen az egyes motorok, és mennyi készült el. Minden kártyán felveheted a motort a tulajdonosa háttérlistájára, vagy eltávolíthatod egy listáról; a már várakozó feladatok a motoron maradnak. 15 másodpercenként frissül, amíg a lap látható. A Lichess-motorok csak azonosítóval jelennek meg.",
+      "help": "Minden fiók összes regisztrált motorja: ki használja őket a háttérben, mi vár, mit számol éppen az egyes motorok, és mennyi készült el. Minden kártyán felveheted a motort a tulajdonosa háttérlistájára, vagy eltávolíthatod egy listáról; ha lekerül a listáról, a várakozó feladatai a többi motorra kerülnek, kivéve azokat, amelyekhez kifejezetten ezt a motort választották. 15 másodpercenként frissül, amíg a lap látható. A Lichess-motorok csak azonosítóval jelennek meg.",
       "state": {
         "working": "Számol",
         "live": "Élő elemzés",
@@ -3621,8 +3629,8 @@
       "deleteFailed": "A bejegyzést nem sikerült törölni."
     },
     "star": {
-      "add": "Állás megjelölése csillaggal (S)",
-      "remove": "Csillag eltávolítása (S)",
+      "add": "Állás megjelölése csillaggal (*)",
+      "remove": "Csillag eltávolítása (*)",
       "start": "Kezdet",
       "jumps": "Megjelölt állások"
     },
@@ -4215,6 +4223,11 @@
     "requestFailed": "A kérés nem sikerült.",
     "pending": "Kérve",
     "open": "Megnyitás",
+    "videoMin": "{{m}} perc",
+    "videoH": "{{h}} ó",
+    "videoHm": "{{h}} ó {{m}} perc",
+    "videos": "{{count}} videó",
+    "videosOne": "1 videó",
     "type": {
       "course": "Tanfolyam",
       "repertoire": "Repertoár"
@@ -7139,6 +7152,11 @@
       "against": "… és a(z) {{move}} ellen",
       "notPossible": "nem lehetséges",
       "yourReply": "a te válaszod",
+      "whatIf": "Mi lenne, ha …?",
+      "whatIfKind": {
+        "defence": "Más lépések ez után: {{move}}",
+        "bestMoveTry": "Más válaszok erre: {{move}}"
+      },
       "explaining": "A magyarázat készül …",
       "noExplanation": "Nincs magyarázat — a nyelvi modell nem adott használható választ.",
       "history": "Korábbi összehasonlítások",
@@ -8065,6 +8083,14 @@
     }
   },
   "woodpecker": {
+    "swap": {
+      "badge": "Felcserélt színek",
+      "next": "Felcserélt színekkel",
+      "everySecond": "Színcsere minden második ciklusban",
+      "showComment": "Megjegyzés az eredeti álláshoz",
+      "original": "Ez az eredeti állás a kurzusból.",
+      "back": "Vissza a felcserélt színekhez"
+    },
     "solvePoint": {
       "label": "Megoldva innen:",
       "wholeLine": "teljes változat",
@@ -8083,7 +8109,7 @@
     "title": "Woodpecker",
     "new": "Új edzés",
     "intro": "Ugyanazok a feladatok újra és újra, mindig fele annyi idő alatt – Smith és Tikkanen módszere szerint.",
-    "rules": "Az 1. ciklus kétféle lehet: „Gyűjtés 4 hétig” – oldj meg minél több feladatot, ezek lesznek a sorozatod. Vagy „Rögzített sorozat” – te választasz tanfolyamokat és fejezeteket, és határidő nélkül oldod őket, amíg végig nem érsz; hamarabb is befejezheted, és a feldolgozottakkal folytathatod.\n\nUtána legalább egy nap szünet. Minden további ciklus: ugyanaz a sorozat véletlen sorrendben, fele annyi idő alatt (négy hét után 14, 7, 4, 2, 1, 1 nap; rögzített sorozatnál az 1. ciklus idejének fele).\n\nMinden ciklusban feladatonként csak az első próbálkozás számít. Kész, ha egy ciklus legfeljebb egy napig tart, különben a 7. ciklus után.",
+    "rules": "Az 1. ciklus kétféle lehet: „Gyűjtés 4 hétig” – oldj meg minél több feladatot, ezek lesznek a sorozatod. Vagy „Rögzített sorozat” – te választasz tanfolyamokat és fejezeteket, és határidő nélkül oldod őket, amíg végig nem érsz; hamarabb is befejezheted, és a feldolgozottakkal folytathatod.\n\nUtána legalább egy nap szünet. Minden további ciklus: ugyanaz a sorozat véletlen sorrendben, fele annyi idő alatt (négy hét után 14, 7, 4, 2, 1, 1 nap; rögzített sorozatnál az 1. ciklus idejének fele).\n\nMinden ciklusban feladatonként csak az első próbálkozás számít. Kész, ha egy ciklus legfeljebb egy napig tart, különben a 7. ciklus után.\n\nA 2. ciklustól felcserélheted a színeket: ugyanazok a feladatok, csak a másik oldalról. Ezt a ciklus indításakor vagy a menüben minden második ciklusra választhatod.",
     "empty": "Még nincs Woodpecker-edzés. Válassz egy vagy több tanfolyamot a kezdéshez.",
     "archive": "Archiválás",
     "archiveConfirm": "Archiválod a(z) „{{name}}” edzést? Az archívumban olvasható marad, és új edzést kezdhetsz.",
@@ -9224,6 +9250,55 @@
       "black": "Sötét",
       "none": "Ehhez az álláshoz nincs összehasonlítás.",
       "info": "Mekkora a hibaveszély a következő három lépésben világosnak és sötétnek?\n\nAz engine hat féllépésen át követi a főváltozatát. A hibaveszély minden állásban úgy készül, mint a fenti sorban, majd felenként átlagoljuk.\n\n399 Lichess-játszmán ellenőriztük: a következő három saját lépésben súlyos hiba (legalább 10% nyerési esély elvesztése) az alacsonynak jelölt esetek közül 100-ból 13-ban, a közepeseknél 35-ben, a magasaknál 59-ben következett.\n\nA két értéket külön olvasd. Nehéz megjósolni, hogy valójában melyik fél hibázik többet: az összehasonlítás nagy különbségnél is csak 10 játszmából körülbelül 6-ban volt helyes, mert a játszmák hamar letérnek a főváltozatról."
+    }
+  },
+  "shortcuts": {
+    "title": "Billentyűparancsok",
+    "here": "Itt működik",
+    "all": "Minden billentyű",
+    "none": "Itt most egyik billentyű sem működik.",
+    "unknown": "Ehhez az oldalhoz nincsenek felsorolt billentyűk.",
+    "or": "vagy",
+    "group": {
+      "moves": "Lépések és változatok",
+      "variants": "Változatok a megjegyzésben",
+      "training": "Edzés",
+      "board": "Tábla",
+      "other": "Egyéb"
+    },
+    "action": {
+      "previous": "Egy lépés vissza",
+      "next": "Egy lépés előre",
+      "first": "Az elejére",
+      "last": "A végére",
+      "nextLine": "Következő vonal",
+      "previousLine": "Előző vonal",
+      "variantDown": "A változatokba, következő változat",
+      "variantUp": "Előző változat, vissza a vonalba",
+      "out": "Vissza a vonalba",
+      "advance": "Tovább (kártya: megfordítás)",
+      "hint": "Tipp",
+      "skip": "Vonal kihagyása",
+      "pause": "Vonal szüneteltetése",
+      "comments": "Megjegyzések be/ki",
+      "star": "Csillag be/ki (elemzés)",
+      "privateTry": "Próba magamnak (elemzőszoba)",
+      "photo": "Másik fotó (játszmalap)",
+      "help": "Ez az áttekintés"
+    },
+    "key": {
+      "Shift": "Shift",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Szóköz",
+      "ArrowLeft": "Balra nyíl",
+      "ArrowRight": "Jobbra nyíl",
+      "ArrowUp": "Fel nyíl",
+      "ArrowDown": "Le nyíl"
     }
   }
 }

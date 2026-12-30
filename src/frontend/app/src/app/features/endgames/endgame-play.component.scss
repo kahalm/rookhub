@@ -14,7 +14,10 @@
 .won h2 mat-icon { color: var(--rh-success); }
 .drawn h2 mat-icon { color: var(--rh-warn); }
 .status p { margin: 8px 0 0; line-height: 1.45; max-width: 75ch; }
-.status .turn { margin: 0; font-size: 1.1rem; font-weight: 500; }
+// Unsichtbar liegt der Text des eigenen Zugs darunter: Bricht er um, bleibt die Zeile auch bei „Der Bot zieht …“ so hoch, und die Knöpfe springen nicht.
+.status .turn { display: grid; margin: 0; font-size: 1.1rem; font-weight: 500; }
+.status .turn > span, .status .turn::after { grid-area: 1 / 1; }
+.status .turn::after { content: attr(data-reserve); visibility: hidden; }
 .status .warn { color: var(--rh-warn); }
 .numbers { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 12px 0 0; }
 .numbers dt { font-size: 0.875rem; color: var(--mat-sys-on-surface-variant); }
@@ -53,6 +56,8 @@
   .header h1 { flex: 1 1 calc(100% - 52px); }
   .header app-endgame-guide-button { margin-left: 12px; }
   .header app-help-hint { order: 1; }
+  // Zweizeiliger Kopf und mehr Umbrüche in der Karte: Am kleinen Handy (320 × 640) bliebe der Hauptknopf sonst unter dem Bild.
+  .board-section { width: min(100%, calc(100vh - 440px)); min-width: min(200px, 100%); }
 }
 @media (pointer: coarse) {
   .actions button { min-height: 44px; }
