@@ -88,6 +88,21 @@ internal sealed class RepertoireTrainingPrefConfiguration : IEntityTypeConfigura
     }
 }
 
+internal sealed class RepertoirePlanRuleConfiguration : IEntityTypeConfiguration<RepertoirePlanRule>
+{
+    public void Configure(EntityTypeBuilder<RepertoirePlanRule> e)
+    {
+        // Wie RepertoireTrainingPref: stirbt mit dem Repertoire UND mit dem Nutzer.
+        e.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+        e.HasOne(p => p.Repertoire).WithMany().HasForeignKey(p => p.RepertoireId).OnDelete(DeleteBehavior.Cascade);
+        // Kapitel und Kennung unterscheiden Groß- und Kleinschreibung (Kapitel „a“ und „A“, Züge „b4“ und „B4“ gibt es
+        // nebeneinander) — die übliche Sortierung der Datenbank hielte sie für gleich.
+        e.Property(p => p.Chapter).UseCollation("utf8mb4_bin");
+        e.Property(p => p.RuleKey).UseCollation("utf8mb4_bin");
+        e.HasIndex(p => new { p.UserId, p.RepertoireId, p.Chapter, p.RuleKey }).IsUnique();
+    }
+}
+
 internal sealed class RepertoireShareConfiguration : IEntityTypeConfiguration<RepertoireShare>
 {
     public void Configure(EntityTypeBuilder<RepertoireShare> e)

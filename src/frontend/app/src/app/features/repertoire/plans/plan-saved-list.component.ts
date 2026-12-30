@@ -1,0 +1,130 @@
+import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MatButtonModule } from '@angular/material/button';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
+import { MatInputModule } from '@angular/material/input';
+import { TranslatePipe } from '@ngx-translate/core';
+import { CountPipe } from '../../../shared/format/count';
+import { PLAN_NOTE_MAX, PLAN_TEXT_MAX, PlanChapter, SavedPlanRule } from './plans.models';
+import { PlanOwnRuleComponent } from './plan-own-rule.component';
+import { PlanRuleComponent } from './plan-rule.component';
+import { PlanRuleSpotsComponent } from './plan-rule-spots.component';
+import { PlanSavedStore } from './plan-saved.store';
+
+/**
+ * „Meine Merkregeln“ des Kapitels: eigene Regeln (`app-plan-own-rule`) und jede übernommene mit den Zahlen von heute, eigenem Wortlaut und Notiz
+ * (bearbeitbar), darunter die verworfenen zum Zurückholen.
+ */
+@Component({
+  selector: 'app-plan-saved-list',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslatePipe, CountPipe,
+    PlanOwnRuleComponent, PlanRuleComponent, PlanRuleSpotsComponent],
+  template: `
+    <section class="mine">
+        <div class="head">
+          <h2>{{ 'plans.saved.title' | translate }} @if (store.kept().length) { <span class="n">{{ store.kept().length | count }}</span> }</h2>
+          @if (!creating()) {
+            <button mat-button type="button" class="add" (click)="creating.set(true)"><mat-icon>add</mat-icon>{{ 'plans.own.add' | translate }}</button>
+          }
+        </div>
+        @if (creating()) { <app-plan-own-rule [chapter]="chapter()" (closed)="creating.set(false)" /> }
+        @for (s of store.kept(); track s.id) {
+          @if (s.rule?.kind === 'own') {
+            <app-plan-own-rule [chapter]="chapter()" [item]="s" />
+          } @else if (s.rule; as r) {
+            <app-plan-rule [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length" [text]="s.text ?? null">
+              @if (r.total === 0) { <p class="gone">{{ 'plans.saved.gone' | translate }}</p> }
+              @if (s.note && editing() !== s.id) { <p class="note">{{ s.note }}</p> }
+              @if (editing() === s.id) {
+                <form class="edit" (ngSubmit)="saveEdit(s)">
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>{{ 'plans.saved.text' | translate }}</mat-label>
+                    <input matInput name="text" [(ngModel)]="text" [maxlength]="textMax">
+                    <mat-hint>{{ 'plans.saved.textHint' | translate }}</mat-hint>
+                  </mat-form-field>
+                  <mat-form-field appearance="outline" subscriptSizing="dynamic">
+                    <mat-label>{{ 'plans.saved.note' | translate }}</mat-label>
+                    <textarea matInput name="note" rows="2" [(ngModel)]="note" [maxlength]="noteMax"></textarea>
+                  </mat-form-field>
+                  <div class="edit-actions">
+                    <button mat-flat-button color="primary" type="submit" [disabled]="store.busy().has(s.key)">{{ 'common.save' | translate }}</button>
+                    <button mat-button type="button" (click)="editing.set(null)">{{ 'common.cancel' | translate }}</button>
+                  </div>
+                </form>
+              } @else {
+                <app-plan-rule-spots [chapter]="chapter()" [rule]="r">
+                  <button mat-button type="button" (click)="startEdit(s)"><mat-icon>edit</mat-icon>{{ 'plans.saved.edit' | translate }}</button>
+                  <button mat-button type="button" [disabled]="store.busy().has(s.key)" (click)="store.release(s)">
+                    <mat-icon>bookmark_remove</mat-icon>{{ 'plans.saved.release' | translate }}
+                  </button>
+                </app-plan-rule-spots>
+              }
+            </app-plan-rule>
+          }
+        }
+    </section>
+    @if (store.dismissed().length) {
+      <section class="dismissed">
+        <button mat-button type="button" [attr.aria-expanded]="showDismissed()" (click)="showDismissed.set(!showDismissed())">
+          <mat-icon>{{ showDismissed() ? 'expand_less' : 'expand_more' }}</mat-icon>
+          {{ 'plans.saved.dismissedCount' | translate: { count: store.dismissed().length | count } }}
+        </button>
+        @if (showDismissed()) {
+          @for (s of store.dismissed(); track s.id) {
+            @if (s.rule; as r) {
+              <app-plan-rule class="off" [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length">
+                <div class="back">
+                  <button mat-button type="button" [disabled]="store.busy().has(s.key)" (click)="store.release(s)">
+                    <mat-icon>undo</mat-icon>{{ 'plans.saved.restore' | translate }}
+                  </button>
+                </div>
+              </app-plan-rule>
+            }
+          }
+        }
+      </section>
+    }
+  `,
+  styles: [`
+    :host { display: block; }
+    .mine { margin-bottom: 24px; }
+    .head { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; }
+    h2 { margin: 0; font-size: 1.25rem; display: flex; align-items: baseline; gap: 8px; }
+    .n { font-size: 13px; font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .note { margin: 6px 0 0; white-space: pre-line; overflow-wrap: anywhere; }
+    .gone { margin: 4px 0 0; font-size: 13px; color: var(--rh-warn); --rh-ink: var(--rh-warn); }
+    .edit { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; max-width: 640px; }
+    .edit-actions { display: flex; gap: 8px; }
+    .dismissed { margin: 0 0 24px -12px; }
+    .dismissed app-plan-rule { margin-left: 12px; }
+    .off { opacity: .75; }
+    .back { margin: 4px 0 0 -12px; }
+  `],
+})
+export class PlanSavedListComponent {
+  readonly chapter = input.required<PlanChapter>();
+  protected readonly store = inject(PlanSavedStore);
+
+  readonly textMax = PLAN_TEXT_MAX;
+  readonly noteMax = PLAN_NOTE_MAX;
+  readonly editing = signal<number | null>(null);
+  readonly showDismissed = signal(false);
+  /** Das Formular für eine neue eigene Regel steht offen. */
+  readonly creating = signal(false);
+  text = '';
+  note = '';
+
+  startEdit(s: SavedPlanRule): void {
+    this.text = s.text ?? '';
+    this.note = s.note ?? '';
+    this.editing.set(s.id);
+  }
+
+  /** Leerer Wortlaut heißt: wieder der vorgeschlagene Satz. */
+  saveEdit(s: SavedPlanRule): void {
+    this.store.save(s.key, { text: this.text.trim() || null, note: this.note.trim() || null }, () => this.editing.set(null));
+  }
+}
