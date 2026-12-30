@@ -94,9 +94,13 @@ public class RepertoirePlanService(AppDbContext db)
         int userId, int repertoireId, CancellationToken ct)
     {
         var rep = await RepertoireAccess.ReadableBy(db, userId).AsNoTracking().Where(r => r.Id == repertoireId)
-            .Select(r => new { r.Name, r.Color, Pgns = r.Files.OrderBy(f => f.Id).Select(f => f.PgnContent).ToList() })
-            .FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Repertoire not found.");
-        var games = RepertoireLineSource.ParseRepertoire(repertoireId, rep.Name, "", false, rep.Pgns);
+            .Select(r => new { r.Name, r.Color }).FirstOrDefaultAsync(ct) ?? throw new NotFoundException("Repertoire not found.");
+        // Auswahl und Reihenfolge wie in RepertoireLineSource: private Ergänzungen sieht nur der Besitzer, die eigene Datei kommt zuletzt.
+        // Eigene Abfrage: als Unterabfrage mit Bedingung auf das Repertoire würde daraus OUTER APPLY, das MariaDB nicht kennt.
+        var pgns = await db.RepertoireFiles.AsNoTracking()
+            .Where(f => f.RepertoireId == repertoireId && (!f.IsOwnLines || f.Repertoire.UserId == userId || !f.Repertoire.OwnLinesPrivate))
+            .OrderBy(f => f.IsOwnLines).ThenBy(f => f.Id).Select(f => f.PgnContent).ToListAsync(ct);
+        var games = RepertoireLineSource.ParseRepertoire(repertoireId, rep.Name, "", false, pgns);
         var own = (await RepertoireChapterColors.OwnAsync(db, userId, ct)).GetValueOrDefault(repertoireId)
             ?? new Dictionary<string, char>(StringComparer.Ordinal);
         // Dieselbe Farbe wie im Trainer: eigene Festlegung je Kapitel, sonst die des Repertoires, sonst die erkannte.

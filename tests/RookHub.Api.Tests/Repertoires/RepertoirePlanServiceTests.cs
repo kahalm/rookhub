@@ -166,4 +166,26 @@ public class RepertoirePlanServiceTests : IDisposable
         await Assert.ThrowsAsync<NotFoundException>(() => _service.ChaptersAsync(stranger, rep.Id, default));
         Assert.Equal(6, (await _service.ChapterAsync(friend, rep.Id, "Erstes", default)).Lines.Count);
     }
+
+    [Fact]
+    public async Task LoadAsync_PrivateSupplement_OnlyForTheOwner_AndLast()
+    {
+        var owner = await CreateUserAsync("a");
+        var friend = await CreateUserAsync("b");
+        // Die eigene Datei ist die ältere, zählt aber überall als letzte.
+        var rep = await CreateRepertoireAsync(owner, PlanTestLines.Pgn("Eigenes", ("x", "1. c4 e5")), PlanTestLines.Pgn("Kurs", ("y", "1. e4 e5")));
+        rep.Files.First().IsOwnLines = true;
+        rep.OwnLinesPrivate = true;
+        _db.RepertoireShares.Add(new RepertoireShare { RepertoireId = rep.Id, OwnerId = owner, RecipientId = friend });
+        await _db.SaveChangesAsync();
+        async Task<string[]> Chapters(int user) => [.. (await _service.ChaptersAsync(user, rep.Id, default)).Chapters.Select(c => c.Name)];
+
+        Assert.Equal(["Kurs", "Eigenes"], await Chapters(owner));
+        Assert.Equal(["Kurs"], await Chapters(friend));
+        await Assert.ThrowsAsync<NotFoundException>(() => _service.ChapterAsync(friend, rep.Id, "Eigenes", default));
+
+        rep.OwnLinesPrivate = false;
+        await _db.SaveChangesAsync();
+        Assert.Equal(["Kurs", "Eigenes"], await Chapters(friend));
+    }
 }

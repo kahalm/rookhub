@@ -290,4 +290,17 @@ public class OwnLinesMergerTests
 
         Assert.Equal("Eigene Züge", Assert.Single(games).Black);
     }
+
+    /// <summary>Die Notiz an einem Kurszug hat dieselben Züge wie der Rest, ist aber keine Linie: der Lernstand geht trotzdem auf ihn über.</summary>
+    [Fact]
+    public void Remove_NoteGameWithTheMovesOfTheRest_DoesNotCarryItsKey()
+    {
+        var request = new OwnLinesMerger.Request("Kurs", 'w', ["e4", "e5"], null, Course: true);
+        string[] course = [Course("1. e4 e5 2. Bc4")];
+        var own = OwnLinesMerger.Merge(request with { Moves = ["e4", "e5", "Nf3"] }, course, null, NoColors).OwnPgn;
+        own = OwnLinesMerger.Note(request, course, own, NoColors, new MoveNote("!", null, null), course: true)!.Value.OwnPgn;
+        Assert.Contains(OwnLineNotes.NoteTag, own);
+
+        Assert.Equal(Key("e4 e5"), Remove("e4 e5 Nf3", own, course[0], isCourse: true).RestKey);
+    }
 }

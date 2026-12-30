@@ -107,9 +107,9 @@ public static class OwnLinesMerger
     }
 
     /// <summary>Trägt eine der Linien genau die ersten <paramref name="plies"/> Halbzüge, also deren Schlüssel? Er hängt nur an
-    /// den Zügen, die Farbe zählt nicht.</summary>
+    /// den Zügen, die Farbe zählt nicht. Eine Notiz-Partie ist keine Linie.</summary>
     private static bool Carried(List<Line> lines, Func<List<string>, int> common, int plies) =>
-        lines.Any(l => l.Sans.Count == plies && common(l.Sans) == plies);
+        lines.Any(l => !OwnLineNotes.IsNoteLine(l.Raw) && l.Sans.Count == plies && common(l.Sans) == plies);
 
     /// <param name="RemovedLines">Eigene Linien, die den Zug enthalten; 0 = keine, dann ist <paramref name="OwnPgn"/> unverändert.</param>
     /// <param name="OwnPgn">Neuer Text der eigenen Datei, leer = keine Linie mehr.</param>

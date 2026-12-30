@@ -690,6 +690,27 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(quiz.treeLink).toBeNull();
     });
 
+    it('übernommene Züge stehen gleich in den Alternativen und zählen im Kapiteldialog als offen', () => {
+      const { c } = start(null);
+      const open = () => (c as unknown as { chapters: { open: number }[] }).chapters.reduce((n, x) => n + x.open, 0);
+      c.reading.open();
+      c.reading.cursor.goTo(0, 4);
+      expect([c.branchPath.length, open()]).toEqual([1, 3]);
+      c.onMovesTaken({ repertoireId: 1, name: 'R', color: 'w', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'], choices: null });
+      expect(c.branchPath.at(-1)!.moves.map(m => m.san)).toEqual(['Bb5', 'Bc4']);
+      expect(open()).toBe(4);
+    });
+
+    it('Lerneinstellungen geändert: die Linie beginnt neu, ein offener Blick ist weg', () => {
+      const { c, dialogResult } = start(null);
+      c.reading.suspend();
+      c.peek.show(c.session.currentLine!, 0, null, true);
+      expect(c.peek.isOpen).toBeTrue();
+      dialogResult.value = { ...c.session.learnSettings, size: c.session.learnSettings.size + 1 };
+      c.openLearnSettings();
+      expect([c.phase as string, c.peek.isOpen, c.reading.isOpen]).toEqual(['READ', false, true]);
+    });
+
     it('beim Abfragen gilt dasselbe, ein ausdrücklich gewähltes Kapitel geht vor', () => {
       const states = [['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], ['e4', 'e5', 'Nc3', 'Bc5', 'Nf3', 'd6', 'Bc4'], ['e4', 'e5', 'Nc3', 'Nc6', 'f4']].map(s => due('A', 1, { lineKey: lineKeyFromSans(s) }));
       const { c } = start(decided('g1f3'), { query: {}, states });

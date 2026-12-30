@@ -425,4 +425,16 @@ public class PositionCommentServiceTests : IDisposable
     [Fact]
     public void Kind_IsLowercaseInJson() =>
         Assert.Contains("\"kind\":\"variation\"", JsonSerializer.Serialize(new PositionCommentDto { Kind = PositionCommentKind.Variation }, JsonSerializerOptions.Web));
+
+    /// <summary>Notiz-Partien zählt der Index nicht mit, auch nicht mitten in einer Datei (exportiert und wieder hochgeladen).</summary>
+    [Fact]
+    public async Task Get_NoteGameInTheMiddle_DoesNotShiftTheLinesBehindIt()
+    {
+        var user = await CreateUserAsync("a");
+        var note = Line("1. e4 {Notiz.}", name: "Info | Notiz").Replace("[Black", $"[{OwnLineNotes.NoteTag} \"1\"]\n[Black");
+        await AddAsync(user, "Rep", Line("1. e4 e5 {Eins.}") + note + Line("1. d4 d5 {Zwei.}") + Line("1. c4 e5 {Drei.}"));
+
+        Assert.Equal(["Zwei."], Texts(await AskAsync(user, FenAfter("d4", "d5"))));
+        Assert.Equal(["Drei."], Texts(await AskAsync(user, FenAfter("c4", "e5"))));
+    }
 }

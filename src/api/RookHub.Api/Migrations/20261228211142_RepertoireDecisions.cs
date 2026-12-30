@@ -10,12 +10,8 @@ namespace RookHub.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<string>(
-                name: "DecisionsJson",
-                table: "RepertoireTrainingPrefs",
-                type: "longtext",
-                nullable: true)
-                .Annotation("MySql:CharSet", "utf8mb4");
+            // Idempotent (MariaDB-DDL ist nicht transaktional): ein abgebrochener Start darf den nächsten nicht sperren.
+            migrationBuilder.Sql("ALTER TABLE `RepertoireTrainingPrefs` ADD COLUMN IF NOT EXISTS `DecisionsJson` longtext CHARACTER SET utf8mb4 NULL;");
         }
 
         /// <inheritdoc />

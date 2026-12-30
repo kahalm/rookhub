@@ -456,10 +456,11 @@ export class TrainerSession extends TrainerLearnMode {
     this.startCurrentLine();
   }
 
-  /** Jetzt diese Linie; die laufende kommt danach wieder dran, von vorn. */
+  /** Jetzt diese Linie; die laufende kommt danach wieder dran, von vorn, außer sie ist fertig. */
   jumpTo(line: ParsedGame): void {
     const at = this.queue.indexOf(line);
     if (at === this.qIndex) return;
+    if (this.phase === 'LINE_DONE' && !this.pendingRepeat) this.qIndex++;
     if (at >= 0) {
       this.queue = this.queue.filter(l => l !== line);
       if (at < this.qIndex) this.qIndex--;

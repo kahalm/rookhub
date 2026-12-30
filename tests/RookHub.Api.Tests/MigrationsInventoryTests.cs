@@ -75,6 +75,21 @@ public class MigrationsInventoryTests
         Assert.Contains("IF NOT EXISTS", repair, StringComparison.Ordinal);
     }
 
+    /// <summary>
+    /// MariaDB-DDL ist nicht transaktional: bricht der Start mittendrin ab, steht die Spalte schon da, die Migration ist aber nicht
+    /// verbucht, und jeder weitere Start scheitert an „Duplicate column“ (Prod-Ausfall 30.11.2026). Ab hier gilt es für jede neue.
+    /// </summary>
+    [Fact]
+    public void Migrations_since_the_end_of_2026_can_run_twice()
+    {
+        string[] plain = [".AddColumn<", ".CreateTable(", ".CreateIndex("];
+        var once = MigrationFiles().Where(f => string.CompareOrdinal(Path.GetFileName(f), "20261228") >= 0)
+            .Where(f => UpBody(File.ReadAllText(f)) is var body && plain.Any(p => body.Contains(p, StringComparison.Ordinal)))
+            .Select(Path.GetFileNameWithoutExtension).ToList();
+
+        Assert.True(once.Count == 0, "Nicht wiederholbar — statt dessen migrationBuilder.Sql mit IF NOT EXISTS:\n  " + string.Join("\n  ", once));
+    }
+
     private static string UpBody(string source)
     {
         var match = Regex.Match(source,

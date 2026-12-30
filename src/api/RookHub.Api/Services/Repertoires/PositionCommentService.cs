@@ -114,7 +114,7 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
         var pgns = await db.RepertoireFiles.AsNoTracking().Where(f => f.RepertoireId == repertoireId)
             .OrderBy(f => f.IsOwnLines).ThenBy(f => f.Id).Select(f => f.PgnContent).ToListAsync(ct);
         return pgns.SelectMany(pgn => PgnMoveTree.EventHeaderSplit.Split(RepertoirePgnCleanup.WithoutHidden(pgn)))
-            .Where(s => !string.IsNullOrWhiteSpace(s))
+            .Where(s => !string.IsNullOrWhiteSpace(s) && !OwnLineNotes.IsNoteLine(s))
             .Select((section, index) => (index, section))
             .Where(s => wanted.Contains(s.index))
             .ToDictionary(s => s.index, s => s.section);
