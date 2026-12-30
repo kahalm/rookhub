@@ -60,8 +60,9 @@ import { fenAt, lastMoveAt, sequence } from './plans.util';
       display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px;
       color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
     }
-    .foot { padding-right: 36px; min-height: 20px; }
-    .pin { position: absolute; right: 0; bottom: 0; --mat-icon-button-state-layer-size: 40px; padding: 8px; }
+    .foot { padding-right: 40px; min-height: 20px; }
+    /* 4 px Abstand: Die Tippfläche (48 px) ragt so weit über den Knopf (40 px) und schöbe am Handy sonst die Seite quer. */
+    .pin { position: absolute; right: 4px; bottom: 4px; --mat-icon-button-state-layer-size: 40px; padding: 8px; }
     .pin mat-icon { font-size: 20px; width: 20px; height: 20px; }
     .pin.on { color: var(--rh-accent); }
     .n { flex: none; }

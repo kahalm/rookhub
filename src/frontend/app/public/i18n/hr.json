@@ -9496,6 +9496,7 @@
       "dismiss": "Odbaci",
       "edit": "Preformuliraj ili dodaj bilješku",
       "release": "Otpusti",
+      "releaseConfirm": "Tvoj vlastiti tekst i bilješka uz ovo pravilo bit će izgubljeni. Nastaviti?",
       "restore": "Vrati",
       "text": "Vlastita formulacija",
       "textHint": "Prazno: predložena rečenica.",
