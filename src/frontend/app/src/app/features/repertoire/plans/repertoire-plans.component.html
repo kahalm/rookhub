@@ -78,6 +78,9 @@
             <app-load-error messageKey="plans.saved.loadFailed" [error]="saved.loadError()" (retry)="saved.reload()" />
           }
           @if (view() === 'rules') {
+            @if (chapters()!.orphans; as orphans) {
+              <app-plan-orphans [repertoireId]="id" [chapter]="c.chapter" [orphans]="orphans" (changed)="orphansChanged($event)" />
+            }
             <app-plan-rules-view [chapter]="c" [level]="level()" />
           } @else if (view() === 'setups') {
             <app-plan-setups-view [chapter]="c" />

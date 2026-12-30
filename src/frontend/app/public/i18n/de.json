@@ -9726,6 +9726,14 @@
       "loadFailed": "Deine Merkregeln konnten nicht geladen werden.",
       "saveFailed": "Die Merkregel konnte nicht gespeichert werden."
     },
+    "orphans": {
+      "one": "Eine Merkregel gehört zum Kapitel „{{chapter}}“, das es nicht mehr gibt.",
+      "many": "{{count}} Merkregeln gehören zum Kapitel „{{chapter}}“, das es nicht mehr gibt.",
+      "move": "In dieses Kapitel übernehmen",
+      "moveConfirm": "Merkregeln aus „{{from}}“ in das Kapitel „{{to}}“ übernehmen? Anzahl: {{count}}",
+      "deleteConfirm": "Merkregeln aus „{{chapter}}“ endgültig löschen, samt deinem Wortlaut und deinen Notizen? Anzahl: {{count}}",
+      "failed": "Die Merkregeln konnten nicht geändert werden."
+    },
     "variations": "Nebenvarianten mitzählen",
     "variationCount": "davon Nebenvarianten: {{count}}",
     "variationOf": "Nebenvariante zu {{name}}",

@@ -39,21 +39,22 @@ import { PlanSavedStore } from './plan-saved.store';
           } @else if (s.rule; as r) {
             <app-plan-rule [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length" [text]="s.text ?? null">
               @if (r.total === 0) { <p class="gone">{{ 'plans.saved.gone' | translate }}</p> }
-              @if (s.note && editing() !== s.id) { <p class="note">{{ s.note }}</p> }
-              @if (editing() === s.id) {
+              @let draft = drafts.get(chapter().chapter, s);
+              @if (s.note && !draft) { <p class="note">{{ s.note }}</p> }
+              @if (draft) {
                 <form class="edit" (ngSubmit)="saveEdit(s)">
                   <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>{{ 'plans.saved.text' | translate }}</mat-label>
-                    <input matInput name="text" [(ngModel)]="text" [maxlength]="textMax">
+                    <input matInput name="text" [ngModel]="draft.text" (ngModelChange)="patch(s, { text: $event })" [maxlength]="textMax">
                     <mat-hint>{{ 'plans.saved.textHint' | translate }}</mat-hint>
                   </mat-form-field>
                   <mat-form-field appearance="outline" subscriptSizing="dynamic">
                     <mat-label>{{ 'plans.saved.note' | translate }}</mat-label>
-                    <textarea matInput name="note" rows="2" [(ngModel)]="note" [maxlength]="noteMax"></textarea>
+                    <textarea matInput name="note" rows="2" [ngModel]="draft.note" (ngModelChange)="patch(s, { note: $event })" [maxlength]="noteMax"></textarea>
                   </mat-form-field>
                   <div class="edit-actions">
                     <button mat-flat-button color="primary" type="submit" [disabled]="store.locked(s.key)">{{ 'common.save' | translate }}</button>
-                    <button mat-button type="button" (click)="editing.set(null)">{{ 'common.cancel' | translate }}</button>
+                    <button mat-button type="button" (click)="drafts.close(chapter().chapter, s)">{{ 'common.cancel' | translate }}</button>
                   </div>
                 </form>
               } @else {
@@ -114,18 +115,12 @@ export class PlanSavedListComponent {
 
   readonly textMax = PLAN_TEXT_MAX;
   readonly noteMax = PLAN_NOTE_MAX;
-  readonly editing = signal<number | null>(null);
   readonly showDismissed = signal(false);
   /** Das Formular für eine neue eigene Regel steht offen. */
   readonly creating = computed(() => this.drafts.get(this.chapter().chapter, null) !== null);
-  text = '';
-  note = '';
 
-  startEdit(s: SavedPlanRule): void {
-    this.text = s.text ?? '';
-    this.note = s.note ?? '';
-    this.editing.set(s.id);
-  }
+  startEdit(s: SavedPlanRule): void { this.drafts.open(this.chapter().chapter, s); }
+  patch(s: SavedPlanRule, change: { text?: string; note?: string }): void { this.drafts.patch(this.chapter().chapter, s, change); }
 
   /** Lösen löscht auch eigenen Wortlaut und Notiz, dann mit Rückfrage. */
   release(s: SavedPlanRule): void {
@@ -135,6 +130,9 @@ export class PlanSavedListComponent {
 
   /** Leerer Wortlaut heißt: wieder der vorgeschlagene Satz. */
   saveEdit(s: SavedPlanRule): void {
-    this.store.save(s.key, { text: this.text.trim() || null, note: this.note.trim() || null }, () => this.editing.set(null));
+    const chapter = this.chapter().chapter;
+    const draft = this.drafts.get(chapter, s);
+    if (!draft) return;
+    this.store.save(s.key, { text: draft.text.trim() || null, note: draft.note.trim() || null }, () => this.drafts.close(chapter, s));
   }
 }

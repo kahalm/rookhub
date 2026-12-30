@@ -17,11 +17,12 @@ import { LoadErrorComponent } from '../../../shared/load-error/load-error.compon
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { CountPipe } from '../../../shared/format/count';
-import { PLAN_LEVEL_MAX, PLAN_LEVEL_MIN, PlanChapter, PlanChapterInfo, PlanChapters } from './plans.models';
+import { PLAN_LEVEL_MAX, PLAN_LEVEL_MIN, PlanChapter, PlanChapterInfo, PlanChapters, PlanOrphan } from './plans.models';
 import { RepertoirePlansService } from './plans.service';
 import { sequence } from './plans.util';
 import { PlanPieceViewComponent } from './plan-piece-view.component';
 import { PlanPinTrayComponent } from './plan-pin-tray.component';
+import { PlanOrphansComponent } from './plan-orphans.component';
 import { PlanOwnDrafts } from './plan-own-drafts.store';
 import { PlanPins } from './plan-pins.store';
 import { PlanReasonsStore } from './plan-reasons.store';
@@ -53,7 +54,7 @@ function storedLevel(): number {
     RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule,
     MatCheckboxModule, MatSliderModule, PlanRulesViewComponent, PlanSetupsViewComponent, PlanCompareViewComponent, PlanPinTrayComponent,
     TranslatePipe, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, SanPipe, CountPipe,
-    PlanPieceViewComponent,
+    PlanPieceViewComponent, PlanOrphansComponent,
   ],
   providers: [PlanPins, PlanOwnDrafts, PlanSavedStore, PlanReasonsStore],
   templateUrl: './repertoire-plans.component.html',
@@ -179,6 +180,12 @@ export class RepertoirePlansComponent {
   setLevel(level: number): void {
     this.level.set(level);
     writeRaw(localStore(), PLANS_LEVEL_KEY, String(level));
+  }
+
+  /** Regeln eines verschwundenen Kapitels sind übernommen oder gelöscht: Hinweis und Liste neu. */
+  orphansChanged(orphans: PlanOrphan[]): void {
+    this.chapters.update(list => list && { ...list, orphans });
+    this.saved.reload();
   }
 
   retryChapter(): void {

@@ -4,7 +4,9 @@ export type PlanColor = 'w' | 'b';
 export type PlanRuleKind = 'where' | 'order' | 'reply' | 'pair' | 'own';
 
 export interface PlanChapterInfo { name: string; lines: number; color: PlanColor; }
-export interface PlanChapters { repertoireName: string; chapters: PlanChapterInfo[]; }
+export interface PlanChapters { repertoireName: string; chapters: PlanChapterInfo[]; orphans?: PlanOrphan[]; }
+/** Kapitelname, den es nicht mehr gibt (umbenannt oder entfernt), mit der Zahl der Merkregeln, die noch an ihm hängen. */
+export interface PlanOrphan { chapter: string; rules: number; }
 
 /** Ein Halbzug: SAN (englisch), Felder und die Figurenstellung DANACH (erstes FEN-Feld). */
 export interface PlanMove { san: string; from: string; to: string; fen: string; }

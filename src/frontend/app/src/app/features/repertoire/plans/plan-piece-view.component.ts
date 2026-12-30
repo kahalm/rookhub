@@ -70,7 +70,7 @@ export const TARGET_PREVIEW = 4;
               </p>
               @if (ruleFor(t); as r) {
                 <app-plan-rule [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length" [text]="saved?.get(r.key)?.text ?? null">
-                  <div class="rule-tools"><app-plan-rule-actions [ruleKey]="r.key" />
+                  <div class="rule-tools"><app-plan-rule-actions [ruleKey]="r.key" [chapter]="chapter().chapter" />
                     <app-plan-rule-reasons [rules]="rulesFor(t)" [color]="chapter().color" /></div>
                 </app-plan-rule>
               } @else {

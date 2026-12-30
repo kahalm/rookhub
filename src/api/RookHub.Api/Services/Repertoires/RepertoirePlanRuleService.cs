@@ -79,6 +79,69 @@ public partial class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanSe
         await db.SaveChangesAsync(ct);
     }
 
+    /// <summary>Hängt die Regeln eines verschwundenen Kapitels an ein vorhandenes. Steht dieselbe Regel dort schon, werden beide eine
+    /// (<see cref="Merge"/>). Liefert, was danach noch ohne Kapitel ist.</summary>
+    public async Task<List<PlanOrphanDto>> MoveAsync(int userId, int repertoireId, MovePlanRulesRequest request, CancellationToken ct)
+    {
+        var from = (request.From ?? "").Trim();
+        var chapters = await RequireGoneAsync(userId, repertoireId, from, ct);
+        var (analysis, to, _) = await plans.AnalyzeAsync(userId, repertoireId, request.To, false, ct);
+        if (chapters.All(c => c.Name != to)) throw new NotFoundException("Chapter not found.");
+        if (to.Length > RepertoirePlanRule.MaxChapter) throw new DomainValidationException("Chapter name is too long.");
+
+        for (var retry = false; ; retry = true)
+        {
+            var there = await RowsAsync(userId, repertoireId, to, ct);
+            foreach (var row in (await RowsAsync(userId, repertoireId, from, ct)).OrderBy(r => r.CreatedAt).ThenBy(r => r.Id))
+            {
+                var twin = there.FirstOrDefault(r => r.RuleKey == row.RuleKey) ?? (RepertoirePlanRule.IsOwn(row.RuleKey) ? null
+                    : there.FirstOrDefault(r => !RepertoirePlanRule.IsOwn(r.RuleKey) && analysis.CurrentKey(r.RuleKey) == analysis.CurrentKey(row.RuleKey)));
+                if (twin is null)
+                {
+                    row.Chapter = to;
+                    there.Add(row);
+                }
+                else if (Merge(twin, row)) db.RepertoirePlanRules.Remove(row);
+            }
+            if (there.Count > MaxPerChapter) throw new DomainValidationException("Too many saved rules in this chapter.");
+            // Legt ein zweites Gerät dieselbe Regel inzwischen im Zielkapitel an, trifft der zweite Durchgang auf seine Zeile.
+            if (retry) await db.SaveChangesAsync(ct);
+            else if (!await db.SaveIgnoringUniqueRaceAsync(ct: ct)) continue;
+            return await plans.OrphansAsync(userId, repertoireId, chapters, ct);
+        }
+    }
+
+    /// <summary>Löscht alle Regeln eines verschwundenen Kapitels. Liefert, was danach noch ohne Kapitel ist.</summary>
+    public async Task<List<PlanOrphanDto>> DeleteOrphansAsync(int userId, int repertoireId, string? chapter, CancellationToken ct)
+    {
+        var from = (chapter ?? "").Trim();
+        var chapters = await RequireGoneAsync(userId, repertoireId, from, ct);
+        db.RepertoirePlanRules.RemoveRange(await RowsAsync(userId, repertoireId, from, ct));
+        await db.SaveChangesAsync(ct);
+        return await plans.OrphansAsync(userId, repertoireId, chapters, ct);
+    }
+
+    /// <summary>Prüft das Leserecht (sonst 404) und dass es das Kapitel wirklich nicht mehr gibt: Im Ganzen verschoben oder gelöscht wird nur, was keinen Platz mehr hat.</summary>
+    private async Task<List<PlanChapterInfoDto>> RequireGoneAsync(int userId, int repertoireId, string chapter, CancellationToken ct)
+    {
+        var chapters = (await plans.ChaptersAsync(userId, repertoireId, ct)).Chapters;
+        return chapters.Any(c => c.Name == chapter) ? throw new DomainValidationException("This chapter still exists.") : chapters;
+    }
+
+    /// <summary>Dieselbe Regel zweimal: übernommen schlägt verworfen, der Wortlaut des Zielkapitels gilt, alles übrige Eigene kommt in die Notiz.
+    /// <c>false</c> = passt nicht mehr in die Notiz; dann bleibt beides, wie es ist.</summary>
+    private static bool Merge(RepertoirePlanRule into, RepertoirePlanRule from)
+    {
+        var text = into.Text ?? from.Text;
+        var note = string.Join('\n', new[] { into.Note, from.Text == text ? null : from.Text, from.Note }.Where(n => n is not null).Distinct());
+        if (note.Length > RepertoirePlanRule.MaxNote) return false;
+        into.Text = text;
+        into.Note = Clean(note);
+        into.Dismissed &= from.Dismissed;
+        into.UpdatedAt = DateTime.UtcNow;
+        return true;
+    }
+
     /// <summary>Zeilen des Kapitels. Der Kapitelname wird hier verglichen, nicht in der Abfrage: genau wie gespeichert
     /// (Groß-/Kleinschreibung), unabhängig von der Sortierung der Datenbank.</summary>
     private async Task<List<RepertoirePlanRule>> RowsAsync(int userId, int repertoireId, string chapter, CancellationToken ct)
