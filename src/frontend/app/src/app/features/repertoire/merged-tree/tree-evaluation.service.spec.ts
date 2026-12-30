@@ -140,7 +140,7 @@ describe('TreeEvaluationService', () => {
   it('angehalten zählt nur, was schon bekannt ist; danach geht es weiter', async () => {
     lookup.and.callFake(fens => of([{ fen: fens[0], cp: 31, depth: 70, source: 'lichess' }]));
     svc.show(START_FEN, ['e4', 'd4']);
-    await tick();
+    await asked();
     svc.setPaused(true);
     expect(searches[0].signal.aborted).toBeTrue();
     expect(destroy).toHaveBeenCalled();
