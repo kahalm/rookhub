@@ -97,6 +97,30 @@ public class RepertoireTrainingPrefSqlTests(RepertoireTrainingPrefSqlFixture fix
         Assert.Equal("leastTrained", row.LineOrder);   // eine Zeile, der letzte gewinnt
     }
 
+    /// <summary>Zwei Fenster entscheiden gleichzeitig an verschiedenen Stellungen: der zweite Aufruf kommt zwischen Lesen und Schreiben des
+    /// ersten. Er wartet an der Zeilensperre; ohne sie läse er den alten Stand oder würde überschrieben.</summary>
+    [MySqlFact]
+    public async Task PatchDecisions_Gleichzeitig_BehaeltBeideEntscheidungen()
+    {
+        var (user, rep) = await SeedAsync("decide");
+        Assert.True(await new RepertoireTrainingService(Fresh()).SetLineOrderAsync(user, rep, "random"));   // die Zeile gibt es schon
+        Task<bool?>? second = null;
+        var rival = new InsertRivalBeforeFirstSave(async () =>
+        {
+            second = new RepertoireTrainingService(Fresh()).PatchDecisionsAsync(user, rep, new() { ["w|b"] = "d2d4" });
+            await Task.WhenAny(second, Task.Delay(1500));
+        });
+        var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>()
+            .UseMySql(fixture.Schema.ConnectionString, DbServerVersion.Current).AddInterceptors(rival).Options);
+        _contexts.Add(db);
+
+        Assert.True(await new RepertoireTrainingService(db).PatchDecisionsAsync(user, rep, new() { ["w|a"] = "e2e4" }));
+        Assert.True(await second!);
+
+        var saved = (await new RepertoireTrainingService(Fresh()).GetAllDecisionsAsync(user))[rep];
+        Assert.Equal(["w|a", "w|b"], saved.Choices.Keys.Order());
+    }
+
     private sealed class InsertRivalBeforeFirstSave(Func<Task> insertRival) : SaveChangesInterceptor
     {
         public bool Ran { get; private set; }

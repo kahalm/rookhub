@@ -129,6 +129,14 @@ describe('Tasten im Repertoire-Trainer', () => {
     expect([name(), s.qIndex]).withContext('schon erledigte Linie noch einmal').toEqual([['c', 'a', 'b'], 0]);
   });
 
+  it('„Diese Linie lernen“ nach einer fertigen Linie: die fertige kommt nicht noch einmal', () => {
+    s.start(parsePgnText(['a', 'b', 'c'].map(x => PGN.replace('"x"', `"${x}"`)).join('\n')));
+    move('e2', 'e4'); timers.shift()!(); timers.shift()!(); move('g1', 'f3'); timers.shift()!();
+    expect(s.phase).toBe('LINE_DONE');
+    s.jumpTo(s.queue[2]);
+    expect([s.queue.map(l => l.headers['White']), s.qIndex]).toEqual([['a', 'c', 'b'], 1]);
+  });
+
   it('Lernen: ← = Zug zurück; bei fertiger Linie blättert sie', () => {
     s.mode = 'learn';
     s.learnSettings = { ...s.learnSettings, passes: 1 };

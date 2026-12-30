@@ -323,7 +323,7 @@ public class RepertoireGameCheckService(AppDbContext db, RepertoirePositionIndex
         public IEnumerable<Hit> Rows(ILookup<long, Hit> hits, long hash) => hits[hash].Where(h => Matches(h.RepertoireId, h.Chapter, h.Color));
     }
 
-    private sealed record Sources(Dictionary<char, Side> ByColor, List<int> Ids, List<int> WithChapter, Dictionary<int, string> Names, int Pending);
+    private sealed record Sources(Dictionary<char, Side> ByColor, List<int> Ids, List<int> WithChapter, List<int> OwnHidden, Dictionary<int, string> Names, int Pending);
 
     private async Task<Sources> SourcesAsync(int userId, GameCheckRequestDto request, CancellationToken ct)
     {
@@ -356,15 +356,16 @@ public class RepertoireGameCheckService(AppDbContext db, RepertoirePositionIndex
             };
         var withChapter = sides['w'].Filter.RepertoiresWithOwnColors;
         var ids = fresh.ToList();
+        var ownHidden = await RepertoireAccess.OwnLinesHidden(db, userId).Where(id => ids.Contains(id)).ToListAsync(ct);
         // Kapitel, die für beide Farben zählen (Einleitung, Musterpartien), machen aus einem Weiß-Repertoire keines für Schwarz.
-        var chapters = await Lines(withChapter).Where(l => ids.Contains(l.RepertoireId))
+        var chapters = await Lines(withChapter, ownHidden).Where(l => ids.Contains(l.RepertoireId))
             .Select(l => new { l.RepertoireId, l.Chapter, l.Color }).Distinct().ToListAsync(ct);
         foreach (var (color, side) in sides)
         {
             var other = sides[color == 'w' ? 'b' : 'w'];
             side.HasLines = chapters.Any(c => side.Matches(c.RepertoireId, c.Chapter, c.Color) && !other.Filter.Matches(c.RepertoireId, c.Chapter, c.Color));
         }
-        return new Sources(sides, ids, withChapter, readable.ToDictionary(r => r.Id, r => r.Name), all.Count - fresh.Count);
+        return new Sources(sides, ids, withChapter, ownHidden, readable.ToDictionary(r => r.Id, r => r.Name), all.Count - fresh.Count);
     }
 
     private sealed class Line
@@ -377,18 +378,21 @@ public class RepertoireGameCheckService(AppDbContext db, RepertoirePositionIndex
     }
 
     /// <summary>Wie in <see cref="MergedTreeService"/>: die Vorgabe-Kollation fasste Kapitel zusammen, die sich nur in Groß/klein
-    /// oder Akzenten unterscheiden, eigene Kapitelfarben nicht.</summary>
-    private IQueryable<Line> Lines(List<int> withChapter) => db.Database.IsRelational()
-        ? db.RepertoireIndexLines.AsNoTracking().Select(l => new Line
+    /// oder Akzenten unterscheiden, eigene Kapitelfarben nicht. Private Ergänzungen fremder Repertoires fehlen.</summary>
+    private IQueryable<Line> Lines(List<int> withChapter, List<int> ownHidden) => db.Database.IsRelational()
+        ? Visible(ownHidden).Select(l => new Line
         {
             RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color, IsOwn = l.IsOwn,
             Chapter = withChapter.Contains(l.RepertoireId) ? EF.Functions.Collate(l.Chapter, "utf8mb4_bin") : "",
         })
-        : db.RepertoireIndexLines.AsNoTracking().Select(l => new Line
+        : Visible(ownHidden).Select(l => new Line
         {
             RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color, IsOwn = l.IsOwn,
             Chapter = withChapter.Contains(l.RepertoireId) ? l.Chapter : "",
         });
+
+    private IQueryable<RepertoireIndexLine> Visible(List<int> ownHidden) =>
+        db.RepertoireIndexLines.AsNoTracking().Where(l => !(l.IsOwn && ownHidden.Contains(l.RepertoireId)));
 
     private async Task<ILookup<long, Hit>> HitsAsync(HashSet<long> hashes, Sources sources, CancellationToken ct)
     {
@@ -397,7 +401,7 @@ public class RepertoireGameCheckService(AppDbContext db, RepertoirePositionIndex
         foreach (var chunk in hashes.Chunk(HashChunk))
         {
             var part = chunk.ToList();
-            var lines = Lines(sources.WithChapter);
+            var lines = Lines(sources.WithChapter, sources.OwnHidden);
             hits.AddRange(await (
                     from p in db.RepertoireIndexPositions.AsNoTracking()
                     where part.Contains(p.KeyHash) && ids.Contains(p.RepertoireId)

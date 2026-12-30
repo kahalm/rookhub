@@ -325,7 +325,8 @@ public class RepertoireService
     {
         if (!await RepertoireAccess.CanReadAsync(_db, id, userId, ct)) return null;
         if (!await _db.RepertoireIndexStates.AnyAsync(s => s.RepertoireId == id && s.Complete, ct)) return new DetectedColorsDto(0, 0);
-        var lines = _db.RepertoireIndexLines.AsNoTracking().Where(l => l.RepertoireId == id && l.Color != null);
+        var ownHidden = await RepertoireAccess.OwnLinesHidden(_db, userId).AnyAsync(r => r == id, ct);
+        var lines = _db.RepertoireIndexLines.AsNoTracking().Where(l => l.RepertoireId == id && l.Color != null && !(l.IsOwn && ownHidden));
         // Binär: sonst fasste DISTINCT „Caro“ und „caro“ zusammen.
         var chapters = await (_db.Database.IsRelational()
             ? lines.Select(l => new { Chapter = EF.Functions.Collate(l.Chapter, "utf8mb4_bin"), l.Color })

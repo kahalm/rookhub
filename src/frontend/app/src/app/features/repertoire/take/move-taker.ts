@@ -75,7 +75,9 @@ export function injectMoveTaker(page: MoveTakerPage): MoveTaker {
       if (!home || !moves || busy || page.shared()) return;
       busy = true;
       const api = injector!.get(RepertoireService), dialog = injector!.get(MatDialog), snackbar = injector!.get(SnackbarService), translate = injector!.get(TranslateService);
-      const id = takenTo(moves)?.repertoireId ?? home.repertoireId, key = notePath(moves), body = { moves, color: home.color, supplement: true };
+      // Züge der Linie selbst und vor der Abzweigung stehen im Repertoire der Seite, auch wenn die übernommene Zugfolge über sie führt.
+      const onLine = line || startsWith(page.path(true) ?? [], moves);
+      const id = (onLine ? null : takenTo(moves)?.repertoireId) ?? home.repertoireId, key = notePath(moves), body = { moves, color: home.color, supplement: true };
       api.ownLineNote(id, moves, home.color, true).pipe(
         map(note => ({ note: note as MoveNote, known: true })),
         catchError(err => !line && (err as { error?: { code?: string } }).error?.code === 'not_own_line' ? of({ note: drafts().get(key) ?? {}, known: false }) : throwError(() => err)),
