@@ -17,6 +17,9 @@ keinen Index und nichts neu einzulesen.
 | PUT | `/api/repertoires/{id}/plans/rules` | Rumpf `{ chapter, key, dismissed, text, note, positions, variations }`: legt an oder ändert, Antwort die Regel |
 | DELETE | `/api/repertoires/{id}/plans/rules/{ruleId}` | löst eine festgehaltene Regel (204) |
 
+Die GET-Aufrufe lesen jedes Mal die ganze PGN und teilen sich je Konto eine Bremse (`RateLimitPartitions.RepertoirePlansPolicy`): 120 je
+Minute, zwei zugleich, sechs warten. PUT und DELETE bremst nur der globale Deckel, damit kein Speichern verloren geht.
+
 Alle GET-Aufrufe außer `chapters` nehmen `variations=true` (Nebenvarianten mitzählen, siehe unten).
 
 Lesen darf, wer das Repertoire lesen darf (Besitzer oder Empfänger einer Freigabe); sonst 404, ebenso bei unbekanntem
@@ -55,12 +58,17 @@ Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben 
 | `pair` | nach `other` kommt `san`, sofort oder einen Zug später | Linien | `hits`/`total` = mit Paar / mit `other`; `base` = Linien mit `san` |
 
 - Jede Regel trägt `key` (stabile Kennung, z. B. `w|c7|c5|o:Bf4|+`, `o|a6|b5`), `evidence[]`, `exceptions[]` und bei
-  `where` die Gegenprobe `counter[]` als Stellen `{ line, ply, lines }` (höchstens 24) sowie `otherwise[]` (was sonst
+  `where` die Gegenprobe `counter[]` als Stellen `{ line, ply, lines }` (höchstens 24; wie viele es sind, sagen `evidenceCount`,
+  `exceptionsCount`, `counterCount`) sowie `otherwise[]` (was sonst
   gespielt wird). `group` bündelt bei `where` verschiedene Bedingungen für denselben Zug (höchstens vier, jede teilt
   die Stellungen anders auf).
 - **Merkmale** (`feature`): Seite `m` (eigene) oder `o` (Gegner), dann `:O-O`, `:O-O-O`, `:K` (König noch auf dem
   Ausgangsfeld) oder Figur und Feld einer Figur, die nicht mehr auf einem Ausgangsfeld ihrer Art steht (`o:Pf4`);
   `z:<san>` = der Gegner hat gerade diesen Zug gespielt.
+- **Rochade und letzter Zug kommen aus dem Zugverlauf**, nicht vom Brett: Nach 0-0-0 und Kb1 ist die Seite rochiert, ein von Hand nach
+  g1 gelaufener König ist es nicht. Führen mehrere Wege in dieselbe Stellung, gilt ein solches Merkmal, sobald EINE Linie sie so
+  erreicht; die Stellung zählt weiter einmal. Bei `reply` steht sie unter jedem Gegnerzug, der in sie führt, je Gegnerzug einmal. Belege
+  zu einem Gegnerzug zeigen und zählen nur Linien, in denen er wirklich der letzte war.
 - **Nie das Merkmal, das der Zug selbst erzeugt:** Merkmale der ziehenden Figur auf einem ihrer Zielfelder (beim
   König auch die Rochade) scheiden als Bedingung aus.
 - **Zuerst, was die Figur sieht** (`RepertoirePlanAnalysis.Sight.cs`): Trennen mehrere Bedingungen die Stellungen gleich, steht eine
@@ -121,7 +129,7 @@ Tabelle `RepertoirePlanRules`, eine Zeile je Konto, Repertoire, Kapitel und Kenn
 
 - **Übernehmen:** `dismissed: false`. **Verwerfen:** `dismissed: true`, der Vorschlag erscheint nicht mehr.
   **Umformulieren:** `text` (eigener Wortlaut, höchstens 300 Zeichen, leer = der vorgeschlagene Satz). **Notiz:** `note`
-  (höchstens 2 000 Zeichen). **Lösen** (DELETE): die Regel ist wieder ein bloßer Vorschlag.
+  (höchstens 2 000 Zeichen). `text` und `note` weggelassen (oder `null`) = unverändert, leerer Text = löschen. **Lösen** (DELETE): die Regel ist wieder ein bloßer Vorschlag.
 - Gespeichert wird nur die Kennung. Jede Antwort trägt unter `rule` die Regel mit den Zahlen, Belegen und Ausnahmen von
   **heute** (`RepertoirePlanAnalysis.Evaluate`): ändert sich das Repertoire, ändern sich die Zahlen mit. Kommt die Regel im
   Kapitel nicht mehr vor, sind alle Zahlen 0; liegt sie unter allen Schwellen, ist `level` 99.
@@ -130,10 +138,13 @@ Tabelle `RepertoirePlanRules`, eine Zeile je Konto, Repertoire, Kapitel und Kenn
 - Neu angelegt wird nur eine lesbare Kennung (sonst 400); je Kapitel höchstens 300 Zeilen. Kapitelname und Kennung
   unterscheiden Groß- und Kleinschreibung (Spalten in `utf8mb4_bin`).
 - **Eigene Regel ohne Vorschlag:** `key` = `x|` + bis zu 40 Zeichen (Buchstaben, Ziffern, `-`), vom Client vergeben. `text` ist
-  Pflicht, verwerfen geht nicht. `positions[]`: bis zu 12 Belege als Figurenstellungen (erstes FEN-Feld), die im Kapitel vorkommen
+  beim Anlegen Pflicht und nie leer, verwerfen geht nicht. `positions[]`: bis zu 12 Belege als Figurenstellungen (erstes FEN-Feld), die im Kapitel vorkommen
   müssen; weggelassen = unverändert. `rule` hat `kind: "own"`, `hits`/`total` = Belege, die in den gelesenen Linien heute noch
   stehen / angehängte. Ein Beleg, dessen Stellung verschwindet, bleibt gespeichert.
 - Die Zeilen gehen mit dem Repertoire und mit dem Konto (Fremdschlüssel mit Cascade, dazu `RepertoireDataEraser` für die
   Regeln zu geteilten fremden Repertoires).
+- Legen zwei Geräte dieselbe Regel zugleich an, ändert das zweite die Zeile des ersten.
+- In der Oberfläche: Bis die Regeln des Kapitels geladen sind, sind die Knöpfe gesperrt (`PlanSavedStore.ready`); ein offenes Formular
+  „Eigene Merkregel“ gehört zu seinem Kapitel und übersteht den Wechsel der Ansicht (`PlanOwnDrafts`).
 - In der Oberfläche: eine übernommene Regel nimmt ihre ganze Entscheidung (`group`) aus den Vorschlägen, eine verworfene
   nur sich selbst; die anderen Formulierungen derselben Entscheidung bleiben.

@@ -178,6 +178,8 @@ public static class RateLimitingSetup
         // höchstens zwei gleichzeitige Scans — jede Anfrage spielt alle lesbaren Linien nach, bis zum Zeitbudget der
         // Dienste (RateLimitPartitions, WindowAndConcurrencyLimiter, Codereview N7-001).
         options.AddPolicy("repertoire-scan", ctx => RookHub.Api.Services.RateLimitPartitions.RepertoireScan(ctx, permitScale));
+        // Seite „Pläne“ (repertoires/{id}/plans…, nur lesend): dieselbe Last, eigener Topf mit längerer Schlange.
+        options.AddPolicy("repertoire-plans", ctx => RookHub.Api.Services.RateLimitPartitions.RepertoirePlans(ctx, permitScale));
         // Freundschaftsanfrage und Challenge (friends/request, challenges): je KONTO, ein gemeinsames Fenster — jede legte
         // beim Empfänger Glocke + Web-Push an, Senden–Zurückziehen–Senden flutete beliebige Konten (RateLimitPartitions,
         // Codereview N9-003). Die Glocke der Freundschaftsanfrage entprellt zusätzlich FriendService.

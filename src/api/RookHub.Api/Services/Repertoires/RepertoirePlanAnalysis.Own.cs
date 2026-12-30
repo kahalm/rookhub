@@ -25,6 +25,7 @@ public sealed partial class RepertoirePlanAnalysis
             }
             if (first is { } f) spots.Add(new PlanSpotDto(f.Line, f.Ply, lines));
         }
-        return new PlanRuleDto { Key = key, Group = key, Kind = "own", Level = NoLevel, Hits = spots.Count, Total = positions.Count, Evidence = spots };
+        return new PlanRuleDto { Key = key, Group = key, Kind = "own", Level = NoLevel, Hits = spots.Count, Total = positions.Count,
+            Evidence = spots, EvidenceCount = spots.Count };
     }
 }

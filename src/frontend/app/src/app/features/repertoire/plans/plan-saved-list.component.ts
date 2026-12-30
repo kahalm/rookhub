@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -7,6 +7,7 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CountPipe } from '../../../shared/format/count';
 import { PLAN_NOTE_MAX, PLAN_TEXT_MAX, PlanChapter, SavedPlanRule } from './plans.models';
+import { PlanOwnDrafts } from './plan-own-drafts.store';
 import { PlanOwnRuleComponent } from './plan-own-rule.component';
 import { PlanRuleComponent } from './plan-rule.component';
 import { PlanRuleSpotsComponent } from './plan-rule-spots.component';
@@ -27,10 +28,10 @@ import { PlanSavedStore } from './plan-saved.store';
         <div class="head">
           <h2>{{ 'plans.saved.title' | translate }} @if (store.kept().length) { <span class="n">{{ store.kept().length | count }}</span> }</h2>
           @if (!creating()) {
-            <button mat-button type="button" class="add" (click)="creating.set(true)"><mat-icon>add</mat-icon>{{ 'plans.own.add' | translate }}</button>
+            <button mat-button type="button" class="add" [disabled]="!store.ready()" (click)="drafts.open(chapter().chapter, null)"><mat-icon>add</mat-icon>{{ 'plans.own.add' | translate }}</button>
           }
         </div>
-        @if (creating()) { <app-plan-own-rule [chapter]="chapter()" (closed)="creating.set(false)" /> }
+        @if (creating()) { <app-plan-own-rule [chapter]="chapter()" /> }
         @for (s of store.kept(); track s.id) {
           @if (s.rule?.kind === 'own') {
             <app-plan-own-rule [chapter]="chapter()" [item]="s" />
@@ -50,14 +51,14 @@ import { PlanSavedStore } from './plan-saved.store';
                     <textarea matInput name="note" rows="2" [(ngModel)]="note" [maxlength]="noteMax"></textarea>
                   </mat-form-field>
                   <div class="edit-actions">
-                    <button mat-flat-button color="primary" type="submit" [disabled]="store.busy().has(s.key)">{{ 'common.save' | translate }}</button>
+                    <button mat-flat-button color="primary" type="submit" [disabled]="store.locked(s.key)">{{ 'common.save' | translate }}</button>
                     <button mat-button type="button" (click)="editing.set(null)">{{ 'common.cancel' | translate }}</button>
                   </div>
                 </form>
               } @else {
                 <app-plan-rule-spots [chapter]="chapter()" [rule]="r">
                   <button mat-button type="button" (click)="startEdit(s)"><mat-icon>edit</mat-icon>{{ 'plans.saved.edit' | translate }}</button>
-                  <button mat-button type="button" [disabled]="store.busy().has(s.key)" (click)="store.release(s)">
+                  <button mat-button type="button" [disabled]="store.locked(s.key)" (click)="store.release(s)">
                     <mat-icon>bookmark_remove</mat-icon>{{ 'plans.saved.release' | translate }}
                   </button>
                 </app-plan-rule-spots>
@@ -77,7 +78,7 @@ import { PlanSavedStore } from './plan-saved.store';
             @if (s.rule; as r) {
               <app-plan-rule class="off" [rule]="r" [color]="chapter().color" [lineCount]="chapter().lines.length">
                 <div class="back">
-                  <button mat-button type="button" [disabled]="store.busy().has(s.key)" (click)="store.release(s)">
+                  <button mat-button type="button" [disabled]="store.locked(s.key)" (click)="store.release(s)">
                     <mat-icon>undo</mat-icon>{{ 'plans.saved.restore' | translate }}
                   </button>
                 </div>
@@ -107,13 +108,14 @@ import { PlanSavedStore } from './plan-saved.store';
 export class PlanSavedListComponent {
   readonly chapter = input.required<PlanChapter>();
   protected readonly store = inject(PlanSavedStore);
+  protected readonly drafts = inject(PlanOwnDrafts);
 
   readonly textMax = PLAN_TEXT_MAX;
   readonly noteMax = PLAN_NOTE_MAX;
   readonly editing = signal<number | null>(null);
   readonly showDismissed = signal(false);
   /** Das Formular für eine neue eigene Regel steht offen. */
-  readonly creating = signal(false);
+  readonly creating = computed(() => this.drafts.get(this.chapter().chapter, null) !== null);
   text = '';
   note = '';
 

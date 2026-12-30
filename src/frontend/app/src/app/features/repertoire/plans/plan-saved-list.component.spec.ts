@@ -3,6 +3,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { PlanSavedListComponent } from './plan-saved-list.component';
 import { PlanSavedStore } from './plan-saved.store';
+import { PlanOwnDrafts } from './plan-own-drafts.store';
 import { PlanPins } from './plan-pins.store';
 import { fakeSavedStore, savedRule } from './plan-rules-view.component.spec';
 import { testChapter, testRule } from './plans.util.spec';
@@ -10,7 +11,7 @@ import { testChapter, testRule } from './plans.util.spec';
 describe('PlanSavedListComponent', () => {
   function create(store: ReturnType<typeof fakeSavedStore>) {
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), provideNoopAnimations(), PlanPins, { provide: PlanSavedStore, useValue: store }],
+      providers: [provideTranslateService(), provideNoopAnimations(), PlanPins, PlanOwnDrafts, { provide: PlanSavedStore, useValue: store }],
     });
     const fixture = TestBed.createComponent(PlanSavedListComponent);
     fixture.componentRef.setInput('chapter', testChapter());
@@ -33,6 +34,13 @@ describe('PlanSavedListComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-plan-own-rule form')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('button.add')).toBeNull();
+  });
+
+  it('solange die Regeln nicht geladen sind, legt der Knopf nichts Neues an', () => {
+    const store = fakeSavedStore();
+    store.ready.set(false);
+    const add = create(store).nativeElement.querySelector('button.add') as HTMLButtonElement;
+    expect(add.disabled).toBeTrue();
   });
 
   it('zeigt eine übernommene Regel mit eigenem Wortlaut, Notiz und den Zahlen von heute', () => {

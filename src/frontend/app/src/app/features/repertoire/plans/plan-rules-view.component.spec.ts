@@ -1,9 +1,12 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
+import { PlanOwnDrafts } from './plan-own-drafts.store';
 import { PlanReasonsStore } from './plan-reasons.store';
 import { RepertoirePlansService } from './plans.service';
+import { PlanRuleSpotsComponent } from './plan-rule-spots.component';
 import { PlanRulesViewComponent } from './plan-rules-view.component';
 import { PlanSavedStore } from './plan-saved.store';
 import { SavedPlanRule } from './plans.models';
@@ -14,7 +17,8 @@ export function fakeSavedStore(items: SavedPlanRule[] = []) {
   const list = signal<readonly SavedPlanRule[]>(items);
   const get = (key: string) => list().find(i => i.key === key) ?? null;
   const store = {
-    items: list, busy: signal<ReadonlySet<string>>(new Set()),
+    items: list, busy: signal<ReadonlySet<string>>(new Set()), ready: signal(true), loadError: signal<unknown>(null),
+    locked: (key: string): boolean => !store.ready() || store.busy().has(key),
     kept: () => list().filter(i => !i.dismissed), dismissed: () => list().filter(i => i.dismissed),
     get, keptFor: (group: string) => list().find(i => !i.dismissed && i.key.startsWith(group)) ?? null, isKept: (key: string) => get(key)?.dismissed === false, isDismissed: (key: string) => get(key)?.dismissed === true,
     keep: jasmine.createSpy('keep'), dismiss: jasmine.createSpy('dismiss'), save: jasmine.createSpy('save'),
@@ -30,7 +34,7 @@ describe('PlanRulesViewComponent', () => {
 
   function create(level = 0, change?: (c: ReturnType<typeof testChapter>) => void, store?: ReturnType<typeof fakeSavedStore>) {
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), PlanReasonsStore, { provide: RepertoirePlansService, useValue: api }, ...(store ? [{ provide: PlanSavedStore, useValue: store }] : [])],
+      providers: [provideTranslateService(), PlanReasonsStore, PlanOwnDrafts, { provide: RepertoirePlansService, useValue: api }, ...(store ? [{ provide: PlanSavedStore, useValue: store }] : [])],
     });
     const fixture = TestBed.createComponent(PlanRulesViewComponent);
     const chapter = testChapter();
@@ -58,6 +62,20 @@ describe('PlanRulesViewComponent', () => {
     const fixture = create(-2, c => c.rules.forEach(r => r.level = 0));
     expect(fixture.nativeElement.querySelector('.empty-state')?.textContent).toContain('plans.rules.emptyAll');
     expect(fixture.componentInstance.total()).toBe(0);
+  });
+
+  it('nennt die ganze Zahl der Belege und sagt, wenn nur ein Teil gezeigt wird', () => {
+    const fixture = create(0, c => { c.rules[0].evidenceCount = 57; });
+    const el: HTMLElement = fixture.nativeElement;
+    const spots = fixture.debugElement.query(By.directive(PlanRuleSpotsComponent)).componentInstance as PlanRuleSpotsComponent;
+    expect([spots.total('evidence'), spots.total('counter')]).toEqual([57, 1]);
+    spots.toggle('evidence');
+    fixture.detectChanges();
+    expect(el.querySelector('.some')!.textContent).toContain('plans.rules.shownOf');
+    expect(count(el, 'app-plan-spot-card')).toBe(2);
+    spots.toggle('counter');
+    fixture.detectChanges();
+    expect(el.querySelector('.some')).toBeNull();
   });
 
   it('legt Selbstverständliches eingeklappt ans Ende des Abschnitts und zählt es nicht mit', () => {

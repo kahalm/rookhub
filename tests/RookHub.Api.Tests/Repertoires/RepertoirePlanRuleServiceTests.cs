@@ -106,13 +106,28 @@ public class RepertoirePlanRuleServiceTests : IDisposable
         var (user, rep) = await SetupAsync();
         var first = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key, Text: "c5 nur gegen Lf4", Note: "n"), default);
 
-        var second = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key, Dismissed: true, Text: " ", Note: null), default);
+        var second = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key, Dismissed: true, Text: " ", Note: ""), default);
 
         Assert.Equal(first.Id, second.Id);
         Assert.True(second.Dismissed);
         Assert.Null(second.Text);
         Assert.Null(second.Note);
         Assert.Equal(1, await _db.RepertoirePlanRules.CountAsync());
+    }
+
+    [Fact]
+    public async Task SaveAsync_WithoutTextOrNote_KeepsThem()
+    {
+        var (user, rep) = await SetupAsync();
+        await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key, Text: "mein Satz", Note: "meine Notiz"), default);
+        await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", "x|1", Text: "Eigene", Note: "dazu"), default);
+
+        // So schickt es ein Client, der die gespeicherten Regeln (noch) nicht kennt.
+        var kept = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", Key), default);
+        var own = await _service.SaveAsync(user, rep.Id, new SavePlanRuleRequest("Läufer", "x|1", Note: ""), default);
+
+        Assert.Equal(("mein Satz", "meine Notiz"), (kept.Text, kept.Note));
+        Assert.Equal(("Eigene", null), (own.Text, own.Note));
     }
 
     [Fact]
@@ -210,6 +225,7 @@ public class RepertoirePlanRuleServiceTests : IDisposable
         Task Bad(SavePlanRuleRequest r) => Assert.ThrowsAsync<DomainValidationException>(() => _service.SaveAsync(user, rep.Id, r, default));
 
         await Bad(new SavePlanRuleRequest("Läufer", "x|1", Text: "  "));
+        await Bad(new SavePlanRuleRequest("Läufer", "x|1"));
         await Bad(new SavePlanRuleRequest("Läufer", "x|1", Dismissed: true, Text: "Satz"));
         await Bad(new SavePlanRuleRequest("Läufer", "x|a b", Text: "Satz"));
         await Bad(new SavePlanRuleRequest("Läufer", "x|1", Text: "Satz", Positions: ["8/8/8/8/8/8/8/8"]));

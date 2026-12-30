@@ -92,7 +92,7 @@ const ROWS_PREVIEW = 8;
             </div>
             @if (c.spots.length > preview) {
               <button mat-button type="button" class="more" [attr.aria-expanded]="open().has(c.san)" (click)="toggle(c.san)">
-                {{ open().has(c.san) ? ('common.showLess' | translate) : ('plans.pieces.showAll' | translate: { count: c.spots.length | count }) }}
+                {{ open().has(c.san) ? ('common.showLess' | translate) : ((c.positions > c.spots.length ? 'plans.pieces.showSome' : 'plans.pieces.showAll') | translate: { count: c.spots.length | count, total: c.positions | count }) }}
               </button>
             }
           </section>

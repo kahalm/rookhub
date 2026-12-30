@@ -1,6 +1,4 @@
-﻿using System;
-using Microsoft.EntityFrameworkCore.Metadata;
-using Microsoft.EntityFrameworkCore.Migrations;
+﻿using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
@@ -12,63 +10,31 @@ namespace RookHub.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "RepertoirePlanRules",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("MySql:ValueGenerationStrategy", MySqlValueGenerationStrategy.IdentityColumn),
-                    UserId = table.Column<int>(type: "int", nullable: false),
-                    RepertoireId = table.Column<int>(type: "int", nullable: false),
-                    Chapter = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: false, collation: "utf8mb4_bin")
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    RuleKey = table.Column<string>(type: "varchar(120)", maxLength: 120, nullable: false, collation: "utf8mb4_bin")
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Dismissed = table.Column<bool>(type: "tinyint(1)", nullable: false),
-                    Text = table.Column<string>(type: "varchar(300)", maxLength: 300, nullable: true)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Note = table.Column<string>(type: "varchar(2000)", maxLength: 2000, nullable: true)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Positions = table.Column<string>(type: "varchar(1000)", maxLength: 1000, nullable: true)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    CreatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false),
-                    UpdatedAt = table.Column<DateTime>(type: "datetime(6)", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_RepertoirePlanRules", x => x.Id);
-                    table.ForeignKey(
-                        name: "FK_RepertoirePlanRules_AppUsers_UserId",
-                        column: x => x.UserId,
-                        principalTable: "AppUsers",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                    table.ForeignKey(
-                        name: "FK_RepertoirePlanRules_Repertoires_RepertoireId",
-                        column: x => x.RepertoireId,
-                        principalTable: "Repertoires",
-                        principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RepertoirePlanRules_RepertoireId",
-                table: "RepertoirePlanRules",
-                column: "RepertoireId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RepertoirePlanRules_UserId_RepertoireId_Chapter_RuleKey",
-                table: "RepertoirePlanRules",
-                columns: new[] { "UserId", "RepertoireId", "Chapter", "RuleKey" },
-                unique: true);
+            // Idempotent (MariaDB-DDL ist nicht transaktional): ein abgebrochener Start darf den nächsten nicht sperren.
+            migrationBuilder.Sql(@"CREATE TABLE IF NOT EXISTS `RepertoirePlanRules` (
+    `Id` int NOT NULL AUTO_INCREMENT,
+    `UserId` int NOT NULL,
+    `RepertoireId` int NOT NULL,
+    `Chapter` varchar(200) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    `RuleKey` varchar(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+    `Dismissed` tinyint(1) NOT NULL,
+    `Text` varchar(300) CHARACTER SET utf8mb4 NULL,
+    `Note` varchar(2000) CHARACTER SET utf8mb4 NULL,
+    `Positions` varchar(1000) CHARACTER SET utf8mb4 NULL,
+    `CreatedAt` datetime(6) NOT NULL,
+    `UpdatedAt` datetime(6) NOT NULL,
+    CONSTRAINT `PK_RepertoirePlanRules` PRIMARY KEY (`Id`),
+    KEY `IX_RepertoirePlanRules_RepertoireId` (`RepertoireId`),
+    UNIQUE KEY `IX_RepertoirePlanRules_UserId_RepertoireId_Chapter_RuleKey` (`UserId`, `RepertoireId`, `Chapter`, `RuleKey`),
+    CONSTRAINT `FK_RepertoirePlanRules_AppUsers_UserId` FOREIGN KEY (`UserId`) REFERENCES `AppUsers` (`Id`) ON DELETE CASCADE,
+    CONSTRAINT `FK_RepertoirePlanRules_Repertoires_RepertoireId` FOREIGN KEY (`RepertoireId`) REFERENCES `Repertoires` (`Id`) ON DELETE CASCADE
+) CHARACTER SET=utf8mb4;");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "RepertoirePlanRules");
+            migrationBuilder.Sql("DROP TABLE IF EXISTS `RepertoirePlanRules`;");
         }
     }
 }

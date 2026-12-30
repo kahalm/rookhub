@@ -23,13 +23,13 @@ import { PLAN_TEXT_MAX } from './plans.models';
       @if (saved.isKept(ruleKey())) {
         <span class="kept"><mat-icon>bookmark_added</mat-icon>{{ 'plans.saved.isKept' | translate }}</span>
       } @else {
-        <button mat-button type="button" class="keep" [disabled]="saved.busy().has(ruleKey())" (click)="saved.keep(ruleKey())">
+        <button mat-button type="button" class="keep" [disabled]="saved.locked(ruleKey())" (click)="saved.keep(ruleKey())">
           <mat-icon>bookmark_add</mat-icon>{{ 'plans.saved.keep' | translate }}
         </button>
         <button mat-button type="button" class="reword" [attr.aria-expanded]="editing()" (click)="edit()">
           <mat-icon>edit</mat-icon>{{ 'plans.saved.reword' | translate }}
         </button>
-        <button mat-button type="button" class="dismiss" [disabled]="saved.busy().has(ruleKey())" (click)="saved.dismiss(ruleKey())">
+        <button mat-button type="button" class="dismiss" [disabled]="saved.locked(ruleKey())" (click)="saved.dismiss(ruleKey())">
           <mat-icon>close</mat-icon>{{ 'plans.saved.dismiss' | translate }}
         </button>
         @if (editing()) {
@@ -39,7 +39,7 @@ import { PLAN_TEXT_MAX } from './plans.models';
               <textarea matInput name="text" rows="2" [(ngModel)]="text" [maxlength]="textMax"></textarea>
             </mat-form-field>
             <div>
-              <button mat-flat-button color="primary" type="submit" [disabled]="saved.busy().has(ruleKey())">{{ 'plans.saved.keep' | translate }}</button>
+              <button mat-flat-button color="primary" type="submit" [disabled]="saved.locked(ruleKey())">{{ 'plans.saved.keep' | translate }}</button>
               <button mat-button type="button" (click)="editing.set(false)">{{ 'common.cancel' | translate }}</button>
             </div>
           </form>

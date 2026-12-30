@@ -61,10 +61,14 @@ public sealed class PlanRuleDto
     public bool Weak { get; set; }
     /// <summary>Selbstverständlich (nur <c>where</c>): wo die Figur woanders hinzieht, ginge dieser Zug fast nie oder kostete eine Figur.</summary>
     public bool Obvious { get; set; }
+    /// <summary>Belege, höchstens <c>RepertoirePlanAnalysis.MaxSpots</c>; wie viele es sind, sagt <c>EvidenceCount</c> (ebenso bei den anderen).</summary>
     public List<PlanSpotDto> Evidence { get; set; } = new();
+    public int EvidenceCount { get; set; }
     public List<PlanSpotDto> Exceptions { get; set; } = new();
+    public int ExceptionsCount { get; set; }
     /// <summary>Gegenprobe (nur <c>where</c>): Merkmal fehlt, anderer Zug.</summary>
     public List<PlanSpotDto> Counter { get; set; } = new();
+    public int CounterCount { get; set; }
     /// <summary>Was sonst gespielt wird (SAN).</summary>
     public List<string> Otherwise { get; set; } = new();
     /// <summary>Andere Merkmale, die die Stellungen genauso aufteilen (nur <c>where</c>, nur unter den Vorschlägen): gleiche Zahlen, gleiche Belege.</summary>
@@ -131,6 +135,7 @@ public sealed class PlanCompareDto
 }
 
 /// <summary>Merkregel festhalten: <c>Dismissed</c> = verwerfen, sonst übernehmen; <c>Text</c> = eigener Wortlaut.</summary>
+/// <para><c>Text</c> und <c>Note</c>: <c>null</c> (weggelassen) lässt den gespeicherten Wert stehen, ein leerer Text löscht ihn.</para>
 /// <para>Eigene Regel ohne Vorschlag: <c>Key</c> = <c>x|</c> + frei gewählte Kennung, <c>Text</c> ist Pflicht, <c>Positions</c> =
 /// angehängte Belege (Figurenstellungen, erstes FEN-Feld); <c>null</c> lässt die gespeicherten stehen.</para>
 public sealed record SavePlanRuleRequest(string? Chapter, string? Key, bool Dismissed = false, string? Text = null, string? Note = null,

@@ -48,11 +48,11 @@ describe('PlanSavedStore', () => {
     expect(store.items()).toEqual([]);
   });
 
-  it('Übernehmen legt an; Verwerfen ändert dieselbe Regel und behält Wortlaut und Notiz', () => {
+  it('Übernehmen legt an; Verwerfen ändert dieselbe Regel und nennt Wortlaut und Notiz nicht (der Server behält sie)', () => {
     load([]);
     store.keep('k');
     const put = http.expectOne({ method: 'PUT', url: URL });
-    expect(put.request.body).toEqual({ chapter: 'Kapitel', key: 'k', dismissed: false, text: null, note: null });
+    expect(put.request.body).toEqual({ chapter: 'Kapitel', key: 'k', dismissed: false });
     expect(store.busy().has('k')).toBeTrue();
     put.flush(savedRule({ id: 5, key: 'k', text: 'meins', note: 'n' }));
     expect(store.busy().size).toBe(0);
@@ -60,18 +60,18 @@ describe('PlanSavedStore', () => {
 
     store.dismiss('k');
     const again = http.expectOne({ method: 'PUT', url: URL });
-    expect(again.request.body).toEqual({ chapter: 'Kapitel', key: 'k', dismissed: true, text: 'meins', note: 'n' });
+    expect(again.request.body).toEqual({ chapter: 'Kapitel', key: 'k', dismissed: true });
     again.flush(savedRule({ id: 5, key: 'k', dismissed: true, text: 'meins', note: 'n' }));
     expect(store.items().length).toBe(1);
     expect(store.isDismissed('k')).toBeTrue();
   });
 
-  it('Umformulieren: nur genannte Felder ändern sich, danach läuft der Abschluss', () => {
+  it('Umformulieren: nur genannte Felder gehen hinaus, null löscht (leerer Text), danach läuft der Abschluss', () => {
     load([savedRule({ id: 5, key: 'k', text: 'alt', note: 'bleibt' })]);
     const done = jasmine.createSpy('done');
     store.save('k', { text: null }, done);
     const put = http.expectOne({ method: 'PUT', url: URL });
-    expect(put.request.body).toEqual({ chapter: 'Kapitel', key: 'k', dismissed: false, text: null, note: 'bleibt' });
+    expect(put.request.body).toEqual({ chapter: 'Kapitel', key: 'k', dismissed: false, text: '' });
     put.flush(savedRule({ id: 5, key: 'k', note: 'bleibt' }));
     expect(done).toHaveBeenCalled();
   });
@@ -96,9 +96,52 @@ describe('PlanSavedStore', () => {
     expect(done).not.toHaveBeenCalled();
     expect(store.items()).toEqual([item]);
     expect(store.busy().size).toBe(0);
+  });
 
+  it('ohne geladene Regeln ist alles gesperrt; Ladefehler steht da, „Wiederholen“ gibt frei', () => {
+    const item = savedRule({ id: 5 });
     store.load(7, 'Kapitel');
-    http.expectOne(r => r.url === URL).flush({}, { status: 500, statusText: 'x' });
-    expect(snackbar.warn).toHaveBeenCalledTimes(3);
+    expect([store.ready(), store.locked(item.key)]).toEqual([false, true]);
+    store.keep(item.key);
+    http.expectOne(r => r.url === URL && r.method === 'GET').flush({}, { status: 500, statusText: 'x' });
+    expect([store.ready(), store.loadError() !== null]).toEqual([false, true]);
+    store.dismiss(item.key);
+    store.release(item);
+    http.expectNone(() => true);   // nichts davon geht hinaus
+
+    store.reload();
+    expect(store.loadError()).toBeNull();
+    http.expectOne(r => r.url === URL).flush([item]);
+    expect([store.ready(), store.locked(item.key)]).toEqual([true, false]);
+  });
+
+  it('eine verspätete Speicher-Antwort landet nicht im neuen Kapitel und sperrt dort nichts', () => {
+    load([]);
+    const done = jasmine.createSpy('done');
+    store.save('k', { text: 'x' }, done);
+    const put = http.expectOne({ method: 'PUT', url: URL });
+    store.load(7, 'Anderes');
+    http.expectOne(r => r.url === URL && r.params.get('chapter') === 'Anderes').flush([]);
+    expect(store.locked('k')).toBeFalse();
+    store.keep('k');
+    const other = http.expectOne({ method: 'PUT', url: URL });
+    expect(other.request.body.chapter).toBe('Anderes');
+    put.flush(savedRule({ id: 5, key: 'k', text: 'x' }));
+    expect(done).withContext('das Formular ist trotzdem fertig').toHaveBeenCalled();
+    expect(store.items()).toEqual([]);
+    expect(store.locked('k')).withContext('das eigene Speichern läuft noch').toBeTrue();
+    other.flush(savedRule({ id: 6, key: 'k' }));
+    expect(store.items().map(i => i.id)).toEqual([6]);
+  });
+
+  it('lädt dasselbe Kapitel beim Speichern neu, kommt die Liste danach noch einmal', () => {
+    load([]);
+    store.keep('k');
+    const put = http.expectOne({ method: 'PUT', url: URL });
+    store.load(7, 'Kapitel', true);
+    http.expectOne(r => r.url === URL && r.params.get('variations') === 'true').flush([]);
+    put.flush(savedRule({ id: 5, key: 'k' }));
+    http.expectOne(r => r.url === URL && r.params.get('variations') === 'true').flush([savedRule({ id: 5, key: 'k' })]);
+    expect(store.isKept('k')).toBeTrue();
   });
 });

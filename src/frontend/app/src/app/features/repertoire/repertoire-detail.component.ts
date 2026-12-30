@@ -140,11 +140,13 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                 </a>
               }
             }
-            <!-- „Pläne“ (#72): eigene Seite je Repertoire; am Handy wie „Abfragen“ nur das Symbol. -->
-            <a mat-stroked-button class="plans-btn" [routerLink]="['/repertoires', id, 'plans']"
-               [attr.aria-label]="'plans.title' | translate" [attr.title]="'plans.title' | translate">
-              <mat-icon>lightbulb</mat-icon><span class="plans-label">{{ 'plans.title' | translate }}</span>
-            </a>
+            <!-- „Pläne“ (#72): eigene Seite je Repertoire; am Handy wie „Abfragen“ nur das Symbol. Rechnet der Server, offline also weg. -->
+            @if (!offline) {
+              <a mat-stroked-button class="plans-btn" [routerLink]="['/repertoires', id, 'plans']"
+                 [attr.aria-label]="'plans.title' | translate" [attr.title]="'plans.title' | translate">
+                <mat-icon>lightbulb</mat-icon><span class="plans-label">{{ 'plans.title' | translate }}</span>
+              </a>
+            }
             @if (!offline && hasCopy) {
               <button mat-icon-button type="button" class="go-offline" (click)="switchOfflineMode(true)"
                       [appIconLabel]="'repertoire.offline.openCopy' | translate">

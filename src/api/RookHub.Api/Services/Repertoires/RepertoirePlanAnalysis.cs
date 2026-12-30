@@ -48,7 +48,12 @@ public sealed partial class RepertoirePlanAnalysis
 
     public sealed record SourceLine(int GameIndex, string Name, IReadOnlyList<PgnMove> Moves, bool Variation = false);
 
-    private sealed record Mv(string San, string From, string To, string Fen, string Origin, char Piece, string Name = "");
+    /// <summary>Welche Seite in einer Linie wie rochiert hat.</summary>
+    [Flags]
+    public enum Castling { None = 0, WhiteShort = 1, WhiteLong = 2, BlackShort = 4, BlackLong = 8 }
+
+    /// <summary><c>Castled</c>: die Rochaden der Linie bis einschließlich dieses Zugs.</summary>
+    private sealed record Mv(string San, string From, string To, string Fen, string Origin, char Piece, Castling Castled, string Name = "");
     private sealed record Line(int GameIndex, string Name, List<Mv> Moves, bool Variation);
     private readonly record struct FirstMove(int Ply, string Origin);
 
@@ -57,10 +62,16 @@ public sealed partial class RepertoirePlanAnalysis
         public required string Origin, San, FenBefore, FenAfter, To;
         public required int Ply;
         public required bool First;
-        public string? Opponent, OpponentTo;
         public readonly List<int> Lines = new();
+        /// <summary>Womit der Gegner in diese Stellung kam: je Zug die Linien (bei Zugumstellung sind es mehrere Züge).</summary>
+        public readonly List<Arrival> Arrivals = new();
+        /// <summary>Rochaden aller Linien durch diese Stellung.</summary>
+        public Castling Castled;
         public HashSet<string>? Features;
     }
+
+    /// <summary>Der letzte Zug des Gegners vor einem Ereignis; <c>Ply</c> = Halbzug des Ereignisses in der ersten dieser Linien.</summary>
+    private sealed record Arrival(string Opponent, string To, int Ply, List<int> Lines);
 
     private readonly char _color;
     private readonly List<Line> _lines = new();
@@ -101,6 +112,7 @@ public sealed partial class RepertoirePlanAnalysis
         for (int f = 0; f < 8; f++)
             foreach (var r in (int[])[0, 1, 6, 7]) ids[r * 8 + f] = Square(r * 8 + f);
         var moves = new List<Mv>();
+        var castled = Castling.None;
         foreach (var pm in source)
         {
             if (moves.Count >= MaxPlies) break;
@@ -126,10 +138,15 @@ public sealed partial class RepertoirePlanAnalysis
                 int rookFrom = fy * 8 + (tx > fx ? 7 : 0), rookTo = fy * 8 + (tx > fx ? 5 : 3);
                 ids[rookTo] = ids[rookFrom];
                 ids[rookFrom] = null;
+                castled |= (fy == 0, tx > fx) switch
+                {
+                    (true, true) => Castling.WhiteShort, (true, false) => Castling.WhiteLong,
+                    (false, true) => Castling.BlackShort, _ => Castling.BlackLong,
+                };
             }
             var fen = board.ToFen();
             var space = fen.IndexOf(' ');
-            moves.Add(new Mv(pm.San, Square(from), Square(to), space < 0 ? fen : fen[..space], origin, piece));
+            moves.Add(new Mv(pm.San, Square(from), Square(to), space < 0 ? fen : fen[..space], origin, piece, castled));
         }
         return moves;
     }
@@ -165,28 +182,42 @@ public sealed partial class RepertoirePlanAnalysis
                     e = new Ev
                     {
                         Origin = m.Origin, San = m.Name, FenBefore = before, FenAfter = m.Fen, To = m.To, Ply = k, First = first,
-                        Opponent = k > 0 ? moves[k - 1].Name : null, OpponentTo = k > 0 ? moves[k - 1].To : null,
                     };
                     byKey.Add((m.Origin, m.Name, before), e);
                     _events.Add(e);
                 }
-                if (e.Lines.Count == 0 || e.Lines[^1] != li) e.Lines.Add(li);   // Zugwiederholung: dieselbe Linie nur einmal
+                AddLine(e.Lines, li);
+                if (k == 0) continue;
+                var last = moves[k - 1];
+                e.Castled |= last.Castled;
+                var arrival = e.Arrivals.Find(a => a.Opponent == last.Name);
+                if (arrival is null) e.Arrivals.Add(arrival = new Arrival(last.Name, last.To, k, []));
+                AddLine(arrival.Lines, li);
             }
             _firstMine.Add(mine);
             _firstOpponent.Add(opponent);
         }
     }
 
+    /// <summary>Zugwiederholung: dieselbe Linie nur einmal.</summary>
+    private static void AddLine(List<int> lines, int line)
+    {
+        if (lines.Count == 0 || lines[^1] != line) lines.Add(line);
+    }
+
     // ─── Merkmale einer Stellung ──────────────────────────────────────────
 
-    private HashSet<string> Features(Ev e) => e.Features ??= FeaturesOf(e.FenBefore, e.Opponent, _color);
+    private HashSet<string> Features(Ev e) => e.Features ??= FeaturesOf(e.FenBefore, e.Arrivals.Select(a => a.Opponent), e.Castled, _color);
 
     /// <summary>
     /// Was die Stellung von der Grundstellung unterscheidet: jede Figur, die nicht mehr auf einem Ausgangsfeld ihrer Art steht
     /// (<c>o:Pf4</c>), die Rochade (<c>m:O-O</c>), der König noch auf e1/e8 (<c>o:K</c>) und der letzte Zug des Gegners (<c>z:Nf3</c>).
     /// Seite <c>m</c> = die trainierte, <c>o</c> = der Gegner. Ein Turm auf d1/f1/d8/f8 zählt nicht (Folge der Rochade).
+    /// <para>Rochade und letzter Zug stehen nicht am Brett, sondern im Zugverlauf: Nach 0-0-0 und Kb1 ist die Seite rochiert, ein von
+    /// Hand nach g1 gelaufener König ist es nicht. Führen mehrere Wege in dieselbe Stellung, gilt ein solches Merkmal, sobald
+    /// EINE Linie sie so erreicht (die Stellung zählt weiter einmal).</para>
     /// </summary>
-    public static HashSet<string> FeaturesOf(string placement, string? opponentMove, char color)
+    public static HashSet<string> FeaturesOf(string placement, IEnumerable<string> opponentMoves, Castling castled, char color)
     {
         var set = new HashSet<string>(StringComparer.Ordinal);
         int rank = 7, file = 0;
@@ -199,8 +230,9 @@ public sealed partial class RepertoirePlanAnalysis
             int homeRank = white ? 0 : 7;
             if (type == 'K')
             {
-                if (rank == homeRank && file is 6 or 2 or 4)
-                    set.Add(file == 6 ? $"{side}:O-O" : file == 2 ? $"{side}:O-O-O" : $"{side}:K");
+                if (rank == homeRank && file == 4) set.Add($"{side}:K");
+                if (castled.HasFlag(white ? Castling.WhiteShort : Castling.BlackShort)) set.Add($"{side}:O-O");
+                if (castled.HasFlag(white ? Castling.WhiteLong : Castling.BlackLong)) set.Add($"{side}:O-O-O");
             }
             else
             {
@@ -212,7 +244,7 @@ public sealed partial class RepertoirePlanAnalysis
             }
             file++;
         }
-        if (opponentMove is not null) set.Add("z:" + opponentMove);
+        foreach (var move in opponentMoves) set.Add("z:" + move);
         return set;
     }
 
@@ -266,13 +298,22 @@ public sealed partial class RepertoirePlanAnalysis
         };
     }
 
-    private PlanSpotDto Spot(Ev e) => new(e.Lines[0], e.Ply, e.Lines.Count);
+    /// <summary>Höchstens <see cref="MaxSpots"/> Stellen und wie viele es insgesamt sind.</summary>
+    private readonly record struct SpotList(List<PlanSpotDto> Shown, int Count);
 
-    private List<PlanSpotDto> Spots(IEnumerable<Ev> events) =>
-        events.OrderByDescending(e => e.Lines.Count).ThenBy(e => e.Ply).ThenBy(e => e.Lines[0]).Take(MaxSpots).Select(Spot).ToList();
+    /// <param name="opponent">Nur Linien zeigen, in denen der Gegner gerade diesen Zug gespielt hat (wo es solche gibt).</param>
+    private static SpotList Spots(IEnumerable<Ev> events, string? opponent = null) =>
+        Capped(events.Select(e => e.Arrivals.Find(a => a.Opponent == opponent) is { } a
+            ? new PlanSpotDto(a.Lines[0], a.Ply, a.Lines.Count) : new PlanSpotDto(e.Lines[0], e.Ply, e.Lines.Count)));
+
+    private static SpotList Capped(IEnumerable<PlanSpotDto> spots)
+    {
+        var all = spots.OrderByDescending(s => s.Lines).ThenBy(s => s.Ply).ThenBy(s => s.Line).ToList();
+        return new SpotList(all.Take(MaxSpots).ToList(), all.Count);
+    }
 
     /// <summary>Stellen (Linie, Halbzug) als Belege, je Stellung nur einmal.</summary>
-    private List<PlanSpotDto> Spots(IEnumerable<(int Line, int Ply)> places)
+    private SpotList Spots(IEnumerable<(int Line, int Ply)> places)
     {
         var byFen = new Dictionary<string, (int Line, int Ply, int Count)>(StringComparer.Ordinal);
         foreach (var (line, ply) in places)
@@ -280,8 +321,7 @@ public sealed partial class RepertoirePlanAnalysis
             var fen = _lines[line].Moves[ply].Fen;
             byFen[fen] = byFen.TryGetValue(fen, out var x) ? (x.Line, x.Ply, x.Count + 1) : (line, ply, 1);
         }
-        return byFen.Values.OrderByDescending(x => x.Count).ThenBy(x => x.Ply).ThenBy(x => x.Line).Take(MaxSpots)
-            .Select(x => new PlanSpotDto(x.Line, x.Ply, x.Count)).ToList();
+        return Capped(byFen.Values.Select(x => new PlanSpotDto(x.Line, x.Ply, x.Count)));
     }
 
     private static int LevelOf<T>(T[] levels, Func<T, bool> passes)
@@ -424,6 +464,9 @@ public sealed partial class RepertoirePlanAnalysis
         var counter = other.Where(e => !Fits(e)).ToList();
         int a = hit.Count, b = wrong.Count, nA = mine.Count, nB = other.Count;
         var level = nA >= 2 && nB >= 1 ? LevelOf(WhereLevels, t => Passes(t, a, b, nA, nB)) : NoLevel;
+        // „direkt nach …“: die Belege zeigen Linien, in denen der Gegner genau das gespielt hat.
+        var last = conditions.FirstOrDefault(c => !c.Negated && c.Feature.StartsWith("z:", StringComparison.Ordinal)).Feature?[2..];
+        SpotList evidence = Spots(hit, last), exceptions = Spots(mine.Where(e => !Fits(e)).Concat(wrong), last), others = Spots(counter);
         return new PlanRuleDto
         {
             Key = WhereKey(origin, san, conditions),
@@ -441,9 +484,12 @@ public sealed partial class RepertoirePlanAnalysis
             Level = level,
             Weak = all.Count > 0 && (a + nB - b) / (double)all.Count < .85,
             Obvious = IsObvious(mine, other),
-            Evidence = Spots(hit),
-            Exceptions = Spots(mine.Where(e => !Fits(e)).Concat(wrong)),
-            Counter = Spots(counter),
+            Evidence = evidence.Shown,
+            EvidenceCount = evidence.Count,
+            Exceptions = exceptions.Shown,
+            ExceptionsCount = exceptions.Count,
+            Counter = others.Shown,
+            CounterCount = others.Count,
             Otherwise = counter.GroupBy(e => e.San).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => g.Key).Take(3).ToList(),
         };
@@ -456,26 +502,16 @@ public sealed partial class RepertoirePlanAnalysis
         var lineCount = new Dictionary<string, int>(StringComparer.Ordinal);
         foreach (var first in _firstMine)
             foreach (var san in first.Keys) lineCount[san] = lineCount.GetValueOrDefault(san) + 1;
+        var before = MovesBefore();
         var rules = new List<PlanRuleDto>();
         foreach (var (later, nLater) in lineCount)
         {
             if (nLater < OrderLevels[^1].Lines || later.Contains('x')) continue;
             (string San, int Level, int Sum)? best = null;
-            foreach (var (earlier, nEarlier) in lineCount)
+            foreach (var (earlier, (hits, sum, samePiece)) in before[later])
             {
                 // Was ohnehin in fast jeder Linie steht, ist keine Voraussetzung, sondern der Aufbau.
-                if (earlier == later || nEarlier >= .9 * _lines.Count) continue;
-                int hits = 0, sum = 0;
-                bool samePiece = false;
-                foreach (var first in _firstMine)
-                {
-                    if (!first.TryGetValue(later, out var z)) continue;
-                    if (!first.TryGetValue(earlier, out var y) || y.Ply > z.Ply) continue;
-                    hits++;
-                    sum += y.Ply;
-                    samePiece |= y.Origin == z.Origin;   // erst der eine, dann der andere Zug derselben Figur: selbstverständlich
-                }
-                if (samePiece) continue;
+                if (samePiece || lineCount[earlier] >= .9 * _lines.Count) continue;
                 var level = LevelOf(OrderLevels, t => nLater >= t.Lines && hits >= t.Share * nLater - Eps);
                 if (level == NoLevel) continue;
                 // Die späteste Voraussetzung sagt am meisten („…b5 erst nach …Tb8“, nicht „erst nach …g6“).
@@ -486,6 +522,25 @@ public sealed partial class RepertoirePlanAnalysis
             if (best is not null) rules.Add(Order(best.Value.San, later));
         }
         return rules.OrderByDescending(r => r.Total).ThenBy(r => r.Key, StringComparer.Ordinal).Take(MaxRulesPerKind).ToList();
+    }
+
+    /// <summary>Je Zug die eigenen Züge, die in denselben Linien davor kamen: in wie vielen, Summe ihrer Halbzüge, und ob es irgendwo
+    /// dieselbe Figur war (erst der eine, dann der andere Zug: selbstverständlich). Ein Durchgang je Linie statt je Zugpaar.</summary>
+    private Dictionary<string, Dictionary<string, (int Hits, int Sum, bool SamePiece)>> MovesBefore()
+    {
+        var result = new Dictionary<string, Dictionary<string, (int Hits, int Sum, bool SamePiece)>>(StringComparer.Ordinal);
+        foreach (var first in _firstMine)
+            foreach (var (later, z) in first)
+            {
+                if (!result.TryGetValue(later, out var row)) result[later] = row = new(StringComparer.Ordinal);
+                foreach (var (earlier, y) in first)
+                {
+                    if (y.Ply >= z.Ply) continue;
+                    var x = row.GetValueOrDefault(earlier);
+                    row[earlier] = (x.Hits + 1, x.Sum + y.Ply, x.SamePiece || y.Origin == z.Origin);
+                }
+            }
+        return result;
     }
 
     private PlanRuleDto Order(string earlier, string later)
@@ -502,6 +557,7 @@ public sealed partial class RepertoirePlanAnalysis
             (hasEarlier && y.Ply < z.Ply ? hits : misses).Add((li, z.Ply));
         }
         int total = hits.Count + misses.Count;
+        SpotList evidence = Spots(hits), exceptions = Spots(misses);
         return new PlanRuleDto
         {
             Key = $"o|{earlier}|{later}",
@@ -514,8 +570,10 @@ public sealed partial class RepertoirePlanAnalysis
             Base = nEarlier,
             Level = LevelOf(OrderLevels, t => total >= t.Lines && hits.Count >= t.Share * total - Eps),
             Weak = hits.Count < total,
-            Evidence = Spots(hits),
-            Exceptions = Spots(misses),
+            Evidence = evidence.Shown,
+            EvidenceCount = evidence.Count,
+            Exceptions = exceptions.Shown,
+            ExceptionsCount = exceptions.Count,
         };
     }
 
@@ -524,11 +582,12 @@ public sealed partial class RepertoirePlanAnalysis
     private List<PlanRuleDto> ReplyRules()
     {
         var rules = new List<PlanRuleDto>();
-        foreach (var group in _events.Where(e => e.Ply >= _common && e.Opponent is not null).GroupBy(e => e.Opponent!))
+        // Bei Zugumstellung steht eine Stellung unter jedem Gegnerzug, der in sie führt, dort aber nur einmal.
+        foreach (var group in _events.Where(e => e.Ply >= _common).SelectMany(e => e.Arrivals, (e, a) => (Event: e, Arrival: a)).GroupBy(x => x.Arrival.Opponent))
         {
-            var top = group.GroupBy(e => e.San).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).First();
+            var top = group.GroupBy(x => x.Event.San).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal).First();
             // Zurückschlagen auf demselben Feld ist keine Regel, sondern erzwungen.
-            if (top.Key.Contains('x') && top.All(e => e.To == e.OpponentTo)) continue;
+            if (top.Key.Contains('x') && top.All(x => x.Event.To == x.Arrival.To)) continue;
             var rule = Reply(group.Key, top.Key);
             if (rule.Level != NoLevel) rules.Add(rule);
         }
@@ -537,9 +596,10 @@ public sealed partial class RepertoirePlanAnalysis
 
     private PlanRuleDto Reply(string opponent, string san)
     {
-        var all = _events.Where(e => e.Ply >= _common && e.Opponent == opponent).ToList();
+        var all = _events.Where(e => e.Ply >= _common && e.Arrivals.Exists(a => a.Opponent == opponent)).ToList();
         var hit = all.Where(e => e.San == san).ToList();
         var other = all.Where(e => e.San != san).ToList();
+        SpotList evidence = Spots(hit, opponent), exceptions = Spots(other, opponent);
         return new PlanRuleDto
         {
             Key = $"r|{opponent}|{san}",
@@ -551,8 +611,10 @@ public sealed partial class RepertoirePlanAnalysis
             Total = all.Count,
             Level = LevelOf(ReplyLevels, t => all.Count >= t.Positions && hit.Count >= t.Share * all.Count - Eps),
             Weak = hit.Count < all.Count,
-            Evidence = Spots(hit),
-            Exceptions = Spots(other),
+            Evidence = evidence.Shown,
+            EvidenceCount = evidence.Count,
+            Exceptions = exceptions.Shown,
+            ExceptionsCount = exceptions.Count,
             Otherwise = other.GroupBy(e => e.San).OrderByDescending(g => g.Count()).ThenBy(g => g.Key, StringComparer.Ordinal)
                 .Select(g => g.Key).Take(3).ToList(),
         };
@@ -598,6 +660,7 @@ public sealed partial class RepertoirePlanAnalysis
             else misses.Add((li, w.Ply));
         }
         int n = hits.Count, withOpponent = hits.Count + misses.Count;
+        SpotList evidence = Spots(hits), exceptions = Spots(misses);
         return new PlanRuleDto
         {
             Key = $"p|{opponent}|{san}",
@@ -611,8 +674,10 @@ public sealed partial class RepertoirePlanAnalysis
             Level = LevelOf(PairLevels, t => n >= t.Lines && n >= t.Near * both - Eps && n >= t.Opponent * withOpponent - Eps),
             // Der Zug steht ohnehin in fast jeder Linie: das Paar sagt dann nur, WANN er kommt.
             Weak = withSan >= .8 * _lines.Count,
-            Evidence = Spots(hits),
-            Exceptions = Spots(misses),
+            Evidence = evidence.Shown,
+            EvidenceCount = evidence.Count,
+            Exceptions = exceptions.Shown,
+            ExceptionsCount = exceptions.Count,
         };
     }
 }

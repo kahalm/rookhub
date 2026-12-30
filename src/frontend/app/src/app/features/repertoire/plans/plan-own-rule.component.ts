@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -8,20 +8,16 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { CountPipe } from '../../../shared/format/count';
 import { PLAN_NOTE_MAX, PLAN_POSITIONS_MAX, PLAN_TEXT_MAX, PlanChapter, PlanSpot, SavedPlanRule } from './plans.models';
+import { PlanOwnDrafts } from './plan-own-drafts.store';
 import { PlanPins } from './plan-pins.store';
 import { PlanRuleSpotsComponent } from './plan-rule-spots.component';
 import { PlanSavedStore } from './plan-saved.store';
 import { PlanSpotCardComponent } from './plan-spot-card.component';
 import { spotOfPlacement } from './plans.util';
 
-/** Kennung einer neuen eigenen Regel (`x|…`); eindeutig je Kapitel genügt. */
-export function newOwnKey(): string {
-  return 'x|' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-}
-
 /**
  * Eigene Merkregel ohne Vorschlag: selbst geschriebener Satz, Notiz und angehängte Bretter als Belege. Ohne `item` das
- * Formular für eine neue. Belege kommen von den angepinnten Brettern der Seite.
+ * Formular für eine neue; was darin steht, hält `PlanOwnDrafts`. Belege kommen von den angepinnten Brettern der Seite.
  */
 @Component({
   selector: 'app-plan-own-rule',
@@ -41,22 +37,22 @@ export function newOwnKey(): string {
             @if (s.note) { <p class="note">{{ s.note }}</p> }
             <app-plan-rule-spots [chapter]="chapter()" [rule]="r">
               <button mat-button type="button" (click)="edit(s)"><mat-icon>edit</mat-icon>{{ 'common.edit' | translate }}</button>
-              <button mat-button type="button" [disabled]="store.busy().has(s.key)" (click)="remove(s)">
+              <button mat-button type="button" [disabled]="store.locked(s.key)" (click)="remove(s)">
                 <mat-icon>delete</mat-icon>{{ 'common.delete' | translate }}
               </button>
             </app-plan-rule-spots>
           }
         }
       }
-      @if (editing()) {
+      @if (draft(); as d) {
         <form class="edit" (ngSubmit)="save()">
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'plans.own.text' | translate }}</mat-label>
-            <input matInput name="text" required [(ngModel)]="text" [maxlength]="textMax">
+            <input matInput name="text" required [ngModel]="d.text" (ngModelChange)="patch({ text: $event })" [maxlength]="textMax">
           </mat-form-field>
           <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'plans.saved.note' | translate }}</mat-label>
-            <textarea matInput name="note" rows="2" [(ngModel)]="note" [maxlength]="noteMax"></textarea>
+            <textarea matInput name="note" rows="2" [ngModel]="d.note" (ngModelChange)="patch({ note: $event })" [maxlength]="noteMax"></textarea>
           </mat-form-field>
           @if (boards().length) {
             <div class="cards">
@@ -76,7 +72,7 @@ export function newOwnKey(): string {
             @if (!attachable().length) { <span class="hint">{{ 'plans.own.attachHint' | translate }}</span> }
           </div>
           <div class="edit-actions">
-            <button mat-flat-button color="primary" type="submit" [disabled]="!text().trim() || store.busy().has(key())">{{ 'common.save' | translate }}</button>
+            <button mat-flat-button color="primary" type="submit" [disabled]="!d.text.trim() || store.locked(d.key)">{{ 'common.save' | translate }}</button>
             <button mat-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
           </div>
         </form>
@@ -104,21 +100,17 @@ export function newOwnKey(): string {
 export class PlanOwnRuleComponent {
   readonly chapter = input.required<PlanChapter>();
   readonly item = input<SavedPlanRule | null>(null);
-  /** Das Formular einer NEUEN Regel ist fertig (gespeichert oder abgebrochen). */
-  readonly closed = output<void>();
 
   protected readonly store = inject(PlanSavedStore);
+  private readonly drafts = inject(PlanOwnDrafts);
   private readonly pins = inject(PlanPins);
   private readonly confirm = inject(ConfirmService);
 
   readonly textMax = PLAN_TEXT_MAX;
   readonly noteMax = PLAN_NOTE_MAX;
-  readonly editing = linkedSignal(() => this.item() === null);
-  readonly text = signal('');
-  readonly note = signal('');
-  readonly positions = signal<readonly string[]>([]);
-  private readonly newKey = newOwnKey();
-  readonly key = computed(() => this.item()?.key ?? this.newKey);
+  readonly draft = computed(() => this.drafts.get(this.chapter().chapter, this.item()));
+  readonly editing = computed(() => this.draft() !== null);
+  readonly positions = computed<readonly string[]>(() => this.draft()?.positions ?? []);
 
   readonly boards = computed(() => this.positions().map(placement => ({ placement, spot: spotOfPlacement(this.chapter(), placement) })));
   /** Angepinnte Bretter, die noch nicht angehängt sind (bis zur Obergrenze). */
@@ -128,26 +120,24 @@ export class PlanOwnRuleComponent {
     return [...new Set(pinned)].filter((f): f is string => !!f && !have.includes(f)).slice(0, Math.max(0, PLAN_POSITIONS_MAX - have.length));
   });
 
-  edit(s: SavedPlanRule): void {
-    this.text.set(s.text ?? '');
-    this.note.set(s.note ?? '');
-    this.positions.set(s.positions ?? []);
-    this.editing.set(true);
-  }
+  edit(s: SavedPlanRule): void { this.drafts.open(this.chapter().chapter, s); }
+  patch(change: { text?: string; note?: string; positions?: readonly string[] }): void { this.drafts.patch(this.chapter().chapter, this.item(), change); }
 
-  attach(): void { this.positions.set([...this.positions(), ...this.attachable()]); }
-  detach(placement: string): void { this.positions.set(this.positions().filter(p => p !== placement)); }
+  attach(): void { this.patch({ positions: [...this.positions(), ...this.attachable()] }); }
+  detach(placement: string): void { this.patch({ positions: this.positions().filter(p => p !== placement) }); }
 
   save(): void {
-    const text = this.text().trim();
-    if (!text) return;
-    this.store.save(this.key(), { dismissed: false, text, note: this.note().trim() || null, positions: [...this.positions()] }, () => this.cancel());
+    const draft = this.draft();
+    const text = draft?.text.trim();
+    if (!draft || !text) return;
+    // Kapitel und Regel von jetzt: Kommt die Antwort nach einem Kapitelwechsel, schließt sie trotzdem dieses Formular.
+    const chapter = this.chapter().chapter;
+    const item = this.item();
+    this.store.save(draft.key, { dismissed: false, text, note: draft.note.trim() || null, positions: [...draft.positions] },
+      () => this.drafts.close(chapter, item));
   }
 
-  cancel(): void {
-    if (this.item()) this.editing.set(false);
-    else this.closed.emit();
-  }
+  cancel(): void { this.drafts.close(this.chapter().chapter, this.item()); }
 
   /** Mit Rückfrage: anders als beim Lösen eines Vorschlags ist der eigene Satz danach weg. */
   remove(s: SavedPlanRule): void {

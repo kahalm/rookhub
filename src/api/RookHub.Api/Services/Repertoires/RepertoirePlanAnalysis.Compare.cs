@@ -39,7 +39,7 @@ public sealed partial class RepertoirePlanAnalysis
         return new PlanCompareDto
         {
             Columns = columns.Select(c => new PlanCompareColumnDto(c.San, c.Events.Count, c.Events.SelectMany(e => e.Lines).Distinct().Count(),
-                Spots(c.Events), BestCondition(c.San, c.Events))).ToList(),
+                Spots(c.Events).Shown, BestCondition(c.San, c.Events))).ToList(),
             Rows = rows.OrderByDescending(r => r.Spread).ThenBy(r => Priority(r.Row.Feature, false)).ThenBy(r => r.Row.Feature, StringComparer.Ordinal)
                 .Take(MaxCompareRows).Select(r => r.Row).ToList(),
         };

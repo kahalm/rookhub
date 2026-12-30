@@ -98,12 +98,45 @@ public class RepertoirePlanAnalysisTests
     [Fact]
     public void FeaturesOf_NamesWhatLeftItsStartSquare()
     {
-        var f = RepertoirePlanAnalysis.FeaturesOf("rnbq1rk1/ppp1bppp/4pn2/3p4/2PP1B2/2N2N2/PP2PPPP/R2QKB1R", "Bf4", 'b');
+        var f = RepertoirePlanAnalysis.FeaturesOf("rnbq1rk1/ppp1bppp/4pn2/3p4/2PP1B2/2N2N2/PP2PPPP/R2QKB1R", ["Bf4"], RepertoirePlanAnalysis.Castling.BlackShort, 'b');
 
         Assert.Subset(f, new HashSet<string> { "m:O-O", "m:Pe6", "m:Nf6", "m:Pd5", "m:Be7", "o:K", "o:Bf4", "o:Pc4", "o:Pd4", "o:Nc3", "o:Nf3", "z:Bf4" });
         Assert.Equal(12, f.Count);   // der Turm auf f8 ist Folge der Rochade und kein eigenes Merkmal
         // Dieselbe Stellung aus Sicht von Weiß: die Seiten tauschen.
-        Assert.Contains("o:O-O", RepertoirePlanAnalysis.FeaturesOf("rnbq1rk1/ppp1bppp/4pn2/3p4/2PP1B2/2N2N2/PP2PPPP/R2QKB1R", null, 'w'));
+        Assert.Contains("o:O-O", RepertoirePlanAnalysis.FeaturesOf("rnbq1rk1/ppp1bppp/4pn2/3p4/2PP1B2/2N2N2/PP2PPPP/R2QKB1R", [], RepertoirePlanAnalysis.Castling.BlackShort, 'w'));
+        // Der König auf g8 allein ist keine Rochade.
+        Assert.DoesNotContain("m:O-O", RepertoirePlanAnalysis.FeaturesOf("rnbq1rk1/ppp1bppp/4pn2/3p4/2PP1B2/2N2N2/PP2PPPP/R2QKB1R", [], default, 'b'));
+    }
+
+    [Fact]
+    public void Castling_ComesFromTheMoves_NotFromTheKingsSquare()
+    {
+        // „…a6“ einmal nach 0-0-0 und Kb1, einmal gegen einen von Hand nach g1 gelaufenen König.
+        var analysis = RepertoirePlanAnalysis.Build(PlanTestLines.Source(
+            ("lang, dann Kb1", "1. d4 d5 2. Nc3 Nf6 3. Bf4 e6 4. Qd2 Be7 5. O-O-O O-O 6. Kb1 a6"),
+            ("von Hand", "1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. Kf1 d6 5. g3 Nf6 6. Kg2 O-O 7. Re1 Re8 8. Kg1 a6")), 'b');
+
+        Assert.Equal((1, 1), (analysis.Evaluate("w|a7|a6|o:O-O-O|+")!.Hits, analysis.Evaluate("w|a7|a6|o:O-O-O|+")!.Total));
+        Assert.Equal(0, analysis.Evaluate("w|a7|a6|o:O-O|+")!.Hits);
+        Assert.Equal(0, analysis.Evaluate("w|a7|a6|o:K|+")!.Hits);
+        Assert.Equal(2, analysis.Evaluate("w|a7|a6|m:O-O|+")!.Hits);
+    }
+
+    [Fact]
+    public void Castling_SamePositionByTwoWays_CountsAsSoonAsOneLineCastled()
+    {
+        // Dieselbe Stellung vor 10…h6: einmal mit Rochade, einmal läuft der König über f1, g1 und h2 nach h1.
+        const string start = "1. e4 e5 2. Nf3 Nc6 3. Be2 Nf6 4. d3 Be7 ";
+        const string walked = start + "5. Kf1 O-O 6. Kg1 d6 7. h3 Re8 8. Kh2 a6 9. Rg1 b6 10. Kh1 h6";
+        const string castled = start + "5. O-O O-O 6. Kh1 d6 7. h3 Re8 8. Rg1 a6 9. Kh2 b6 10. Kh1 h6";
+        foreach (var lines in new[] { new[] { castled, walked }, [walked, castled] })
+        {
+            var analysis = RepertoirePlanAnalysis.Build(PlanTestLines.Source([.. lines.Select((l, i) => ($"L{i}", l))]), 'b');
+            var h6 = analysis.ToDto("x").Events.Single(e => e.San == "h6");
+            Assert.Equal([0, 1], h6.Lines);
+            var rule = analysis.Evaluate("w|h7|h6|o:O-O|+")!;
+            Assert.Equal((1, 1, 0), (rule.Hits, rule.Total, rule.Missed));
+        }
     }
 
     [Fact]
@@ -172,6 +205,45 @@ public class RepertoirePlanAnalysisTests
         Assert.Equal((3, 3, 0), (h6.Hits, h6.Total, h6.Level));
         // Auf Lf4 folgt in drei Linien die Rochade, aber in EINER Stellung: zu wenig für eine Regel.
         Assert.DoesNotContain(dto.Rules, r => r.Kind == "reply" && r.Other == "Bf4");
+    }
+
+    /// <summary>Vor …Le7 steht in beiden Linien dieselbe Stellung, der letzte Zug des Gegners ist ein anderer.</summary>
+    private static readonly (string Name, string Moves)[] Transposed =
+    [
+        ("erst Sc3", "1. d4 Nf6 2. c4 e6 3. Nc3 d5 4. Nf3 Be7"),
+        ("erst Sf3", "1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 Be7"),
+        ("auch erst Sf3", "1. d4 Nf6 2. c4 e6 3. Nf3 d5 4. Nc3 Be7 5. Bg5 O-O"),
+    ];
+
+    [Fact]
+    public void Transposition_EveryLastOpponentMoveCounts_ThePositionOnlyOncePerMove()
+    {
+        var analysis = RepertoirePlanAnalysis.Build(PlanTestLines.Source(Transposed), 'b');
+
+        Assert.Equal([0, 1, 2], Assert.Single(analysis.ToDto("x").Events, e => e.San == "Be7").Lines);
+        // Nc3 führt zu …d5 (Linie 1) und zu …Le7 (Linien 2 und 3): zwei Stellungen, nicht drei.
+        var nc3 = analysis.Evaluate("r|Nc3|Be7")!;
+        Assert.Equal((1, 2), (nc3.Hits, nc3.Total));
+        // Der Beleg zeigt eine Linie, in der Sc3 wirklich der letzte Zug war, und zählt nur diese.
+        Assert.Equal([new PlanSpotDto(1, 7, 2)], nc3.Evidence);
+        Assert.Equal([new PlanSpotDto(0, 7, 1)], analysis.Evaluate("r|Nf3|Be7")!.Evidence);
+        // Ebenso als Merkmal.
+        var after = analysis.Evaluate("w|f8|Be7|z:Nc3|+")!;
+        Assert.Equal((1, 1), (after.Hits, after.Total));
+        Assert.Equal([new PlanSpotDto(1, 7, 2)], after.Evidence);
+        Assert.Equal(1, analysis.Evaluate("w|f8|Be7|z:Nf3|+")!.Hits);
+    }
+
+    [Fact]
+    public void Spots_AreCapped_TheCountIsNot()
+    {
+        // 30 verschiedene Stellungen, in denen auf h3 …h6 folgt: verschieden weit vorgerückte weiße Randbauern und Springerzüge.
+        string[] first = ["a3", "a4", "b3", "b4", "c3", "c4"], second = ["Nf3", "d3", "e3", "f3", "g3"];
+        var lines = first.SelectMany(a => second.Select(b => ($"{a} {b}", $"1. {a} e6 2. {b} d6 3. h3 h6"))).ToArray();
+        var rule = RepertoirePlanAnalysis.Build(PlanTestLines.Source(lines), 'b').Evaluate("r|h3|h6")!;
+
+        Assert.Equal((30, 30, RepertoirePlanAnalysis.MaxSpots), (rule.Hits, rule.EvidenceCount, rule.Evidence.Count));
+        Assert.Equal((0, 0), (rule.ExceptionsCount, rule.CounterCount));
     }
 
     [Fact]

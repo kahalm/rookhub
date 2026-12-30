@@ -27,6 +27,7 @@ public partial class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanSe
     public async Task<SavedPlanRuleDto> SaveAsync(int userId, int repertoireId, SavePlanRuleRequest request, CancellationToken ct)
     {
         var key = (request.Key ?? "").Trim();
+        // null = nicht genannt, der gespeicherte Wert bleibt; ein leerer Text löscht ihn.
         var text = Clean(request.Text);
         var note = Clean(request.Note);
         if (key.Length is 0 or > RepertoirePlanRule.MaxKey) throw new DomainValidationException("Rule key is missing or too long.");
@@ -35,31 +36,37 @@ public partial class RepertoirePlanRuleService(AppDbContext db, RepertoirePlanSe
 
         var own = RepertoirePlanRule.IsOwn(key);
         if (own && !OwnKey().IsMatch(key)) throw new DomainValidationException("Unknown rule.");
-        if (own && text is null) throw new DomainValidationException("A rule of your own needs a text.");
+        if (own && request.Text is not null && text is null) throw new DomainValidationException("A rule of your own needs a text.");
         if (own && request.Dismissed) throw new DomainValidationException("A rule of your own cannot be dismissed.");
 
         // Prüft zugleich Leserecht und Kapitel (sonst 404).
         var (analysis, name, _) = await plans.AnalyzeAsync(userId, repertoireId, request.Chapter, request.Variations, ct);
         if (name.Length > RepertoirePlanRule.MaxChapter) throw new DomainValidationException("Chapter name is too long.");
 
-        var rows = await RowsAsync(userId, repertoireId, name, ct);
-        var row = rows.FirstOrDefault(r => r.RuleKey == key)
-            ?? (own ? null : rows.FirstOrDefault(r => analysis.CurrentKey(r.RuleKey) == analysis.CurrentKey(key)));
-        if (row is null)
+        for (var retry = false; ; retry = true)
         {
-            // Nur lesbare Kennungen kommen neu hinein; eine schon gespeicherte bleibt änderbar.
-            if (!own && analysis.Evaluate(key) is null) throw new DomainValidationException("Unknown rule.");
-            if (rows.Count >= MaxPerChapter) throw new DomainValidationException("Too many saved rules in this chapter.");
-            row = new RepertoirePlanRule { UserId = userId, RepertoireId = repertoireId, Chapter = name, RuleKey = key };
-            db.RepertoirePlanRules.Add(row);
+            var rows = await RowsAsync(userId, repertoireId, name, ct);
+            var row = rows.FirstOrDefault(r => r.RuleKey == key)
+                ?? (own ? null : rows.FirstOrDefault(r => analysis.CurrentKey(r.RuleKey) == analysis.CurrentKey(key)));
+            if (row is null)
+            {
+                // Nur lesbare Kennungen kommen neu hinein; eine schon gespeicherte bleibt änderbar.
+                if (!own && analysis.Evaluate(key) is null) throw new DomainValidationException("Unknown rule.");
+                if (own && text is null) throw new DomainValidationException("A rule of your own needs a text.");
+                if (rows.Count >= MaxPerChapter) throw new DomainValidationException("Too many saved rules in this chapter.");
+                row = new RepertoirePlanRule { UserId = userId, RepertoireId = repertoireId, Chapter = name, RuleKey = key };
+                db.RepertoirePlanRules.Add(row);
+            }
+            if (own && request.Positions is not null) row.Positions = Attach(row, request.Positions, analysis);
+            row.Dismissed = request.Dismissed;
+            if (request.Text is not null) row.Text = text;
+            if (request.Note is not null) row.Note = note;
+            row.UpdatedAt = DateTime.UtcNow;
+            // Zwei Geräte legen dieselbe Regel zugleich an: der Unterlegene ändert im zweiten Durchgang die Zeile des anderen.
+            if (retry) await db.SaveChangesAsync(ct);
+            else if (!await db.SaveIgnoringUniqueRaceAsync(ct: ct)) continue;
+            return ToDto(row, analysis);
         }
-        if (own && request.Positions is not null) row.Positions = Attach(row, request.Positions, analysis);
-        row.Dismissed = request.Dismissed;
-        row.Text = text;
-        row.Note = note;
-        row.UpdatedAt = DateTime.UtcNow;
-        await db.SaveChangesAsync(ct);
-        return ToDto(row, analysis);
     }
 
     /// <summary>Löst eine eigene festgehaltene Regel. Fremde oder unbekannte Id → 404.</summary>

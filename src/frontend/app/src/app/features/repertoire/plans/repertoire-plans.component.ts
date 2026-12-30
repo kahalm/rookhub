@@ -22,6 +22,7 @@ import { RepertoirePlansService } from './plans.service';
 import { sequence } from './plans.util';
 import { PlanPieceViewComponent } from './plan-piece-view.component';
 import { PlanPinTrayComponent } from './plan-pin-tray.component';
+import { PlanOwnDrafts } from './plan-own-drafts.store';
 import { PlanPins } from './plan-pins.store';
 import { PlanReasonsStore } from './plan-reasons.store';
 import { PlanSavedStore } from './plan-saved.store';
@@ -54,7 +55,7 @@ function storedLevel(): number {
     TranslatePipe, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, SanPipe, CountPipe,
     PlanPieceViewComponent,
   ],
-  providers: [PlanPins, PlanSavedStore, PlanReasonsStore],
+  providers: [PlanPins, PlanOwnDrafts, PlanSavedStore, PlanReasonsStore],
   templateUrl: './repertoire-plans.component.html',
   styleUrl: './repertoire-plans.component.scss',
 })
@@ -65,7 +66,7 @@ export class RepertoirePlansComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly translate = inject(TranslateService);
   private readonly pins = inject(PlanPins);
-  private readonly saved = inject(PlanSavedStore);
+  protected readonly saved = inject(PlanSavedStore);
   private readonly reasons = inject(PlanReasonsStore);
 
   readonly id = Number(this.route.snapshot.paramMap.get('id'));
@@ -80,8 +81,10 @@ export class RepertoirePlansComponent {
   readonly view = signal<PlanView>('pieces');
   /** Nebenvarianten zählen als eigene Linien mit. */
   readonly variations = signal(false);
+  /** Zählen sie im GEZEIGTEN Kapitel mit? Wechselt erst mit dessen Antwort. */
+  readonly shownVariations = signal(false);
   /** Verglichene Züge aus der Adresse (englische SAN). */
-  readonly moves = signal<readonly string[]>([]);
+  readonly moves = signal<readonly string[]>([], { equal: (a, b) => a.join() === b.join() });
   readonly variationCount = computed(() => this.chapter()?.lines.filter(l => l.variation).length ?? 0);
   readonly level = signal(storedLevel());
   readonly levelMin = PLAN_LEVEL_MIN;
@@ -125,19 +128,23 @@ export class RepertoirePlansComponent {
     });
   }
 
-  /** Kapitel laden; nur die jüngste Antwort zählt (schnelles Umschalten). */
+  /** Kapitel laden; nur die jüngste Antwort zählt (schnelles Umschalten). Ein anderes Kapitel verschwindet sofort, sonst
+   * landete eine Regel aus dem alten Inhalt im neuen Kapitel; dasselbe bleibt gesperrt stehen, bis es neu gerechnet ist. */
   open(name: string): void {
     const request = ++this.request;
+    const variations = this.variations();
     this.selected.set(name);
+    if (this.chapter()?.chapter !== name) this.chapter.set(null);
     this.pins.clear();
-    this.saved.load(this.id, name, this.variations());
-    this.reasons.load(this.id, name, this.variations());
+    this.saved.load(this.id, name, variations);
+    this.reasons.load(this.id, name, variations);
     this.chapterLoading.set(true);
     this.chapterError.set(null);
-    this.api.chapter(this.id, name, this.variations()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.chapter(this.id, name, variations).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: chapter => {
         if (request !== this.request) return;
         this.chapter.set(chapter);
+        this.shownVariations.set(variations);
         this.chapterLoading.set(false);
       },
       error: err => {

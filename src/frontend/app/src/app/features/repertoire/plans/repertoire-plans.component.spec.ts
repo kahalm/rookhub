@@ -196,6 +196,87 @@ describe('RepertoirePlansComponent', () => {
     expect(fixture.nativeElement.querySelector('app-load-error')).toBeNull();
   });
 
+  it('ein anderes Kapitel: der alte Inhalt ist sofort weg; Nebenvarianten: er bleibt stehen, aber gesperrt', () => {
+    const fixture = create({ view: 'rules' });
+    const el: HTMLElement = fixture.nativeElement;
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    query.next(convertToParamMap({ view: 'rules', vars: '1' }));
+    fixture.detectChanges();
+    expect(el.querySelector('app-plan-rules-view')!.closest('[inert]')).not.toBeNull();
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    expect(el.querySelector('app-plan-rules-view')!.closest('[inert]')).toBeNull();
+
+    fixture.componentInstance.open('?');
+    fixture.detectChanges();
+    expect(el.querySelector('app-plan-rules-view')).toBeNull();
+    chapterRequest('?').flush({ ...testChapter(), chapter: '?' });
+  });
+
+  it('festgehaltene Regeln nicht ladbar: Meldung mit „Wiederholen“, bis dahin sind die Knöpfe gesperrt', () => {
+    const fixture = create({ view: 'rules' });
+    const el: HTMLElement = fixture.nativeElement;
+    const rules = () => http.expectOne(r => r.url === '/api/repertoires/7/plans/rules');
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    rules().flush({}, { status: 500, statusText: 'x' });
+    http.expectOne(r => r.url === '/api/repertoires/7/plans').flush(testChapter());
+    fixture.detectChanges();
+    expect(el.querySelector<HTMLButtonElement>('button.keep')!.disabled).toBeTrue();
+    expect(el.querySelector('app-load-error')!.textContent).toContain('plans.saved.loadFailed');
+    el.querySelector<HTMLButtonElement>('app-load-error button.retry')!.click();
+    rules().flush([]);
+    fixture.detectChanges();
+    expect(el.querySelector('app-load-error')).toBeNull();
+    expect(el.querySelector<HTMLButtonElement>('button.keep')!.disabled).toBeFalse();
+  });
+
+  it('„Eigene Merkregel“: der Text übersteht den Ansichtswechsel, in einem anderen Kapitel steht er nicht', async () => {
+    const fixture = create({ view: 'rules' });
+    const el: HTMLElement = fixture.nativeElement;
+    const show = (view: string) => { query.next(convertToParamMap({ view })); fixture.detectChanges(); };
+    const field = () => el.querySelector<HTMLInputElement>('app-plan-own-rule input[name=text]');
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('button.add')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    field()!.value = 'Halber Satz';
+    field()!.dispatchEvent(new Event('input'));
+    show('pieces');
+    expect(field()).toBeNull();
+    show('rules');
+    await fixture.whenStable();
+    expect(field()!.value).toBe('Halber Satz');
+    fixture.componentInstance.open('?');
+    chapterRequest('?').flush({ ...testChapter(), chapter: '?' });
+    fixture.detectChanges();
+    expect(field()).toBeNull();
+    fixture.componentInstance.open('Erfundenes Kapitel');
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(field()!.value).toBe('Halber Satz');
+  });
+
+  it('Zugvergleich: Nebenvarianten umschalten fragt genau einmal neu, wenn das Kapitel da ist', () => {
+    const fixture = create({ view: 'compare' });
+    const compare = () => http.match(r => r.url === '/api/repertoires/7/plans/compare');
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    expect(compare().length).toBe(1);
+    query.next(convertToParamMap({ view: 'compare', vars: '1' }));
+    fixture.detectChanges();
+    expect(compare().length).toBe(0);
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    const again = compare();
+    expect(again.map(r => r.request.params.get('variations'))).toEqual(['true']);
+  });
+
   it('Fehler bei der Kapitelliste: Meldung, erneut laden holt sie wieder', () => {
     const fixture = create();
     http.expectOne('/api/repertoires/7/plans/chapters').flush({ message: 'x' }, { status: 404, statusText: 'x' });

@@ -57,32 +57,37 @@
     @if (chapterError() !== null) {
       <app-load-error [error]="chapterError()" (retry)="retryChapter()" />
     } @else if (chapter(); as c) {
-      <p class="facts rh-dots">
-        <span>{{ (c.lines.length === 1 ? 'plans.linesOne' : 'plans.lines') | translate: { count: c.lines.length | count } }}</span>
-        <span>{{ (c.color === 'w' ? 'plans.sideWhite' : 'plans.sideBlack') | translate }}</span>
-        @if (variationCount() > 0) { <span>{{ 'plans.variationCount' | translate: { count: variationCount() | count } }}</span> }
-        @if (common()) {
-          <span>{{ 'plans.allAfter' | translate: { moves: common() | san: 'text' } }}</span>
-        }
-        @if (c.skippedLines > 0) {
-          <span>{{ (c.skippedLines === 1 ? 'plans.skippedOne' : 'plans.skipped') | translate: { count: c.skippedLines | count } }}</span>
-        }
-        @if (c.truncated) { <span>{{ 'plans.truncated' | translate: { count: c.lines.length | count } }}</span> }
-      </p>
-      @if (!c.lines.length) {
-        <p class="empty-state">{{ 'plans.emptyChapter' | translate }}</p>
-      } @else {
-        <app-plan-pin-tray [chapter]="c" />
-        @if (view() === 'rules') {
-          <app-plan-rules-view [chapter]="c" [level]="level()" />
-        } @else if (view() === 'setups') {
-          <app-plan-setups-view [chapter]="c" />
-        } @else if (view() === 'compare') {
-          <app-plan-compare-view [repertoireId]="id" [chapter]="c" [variations]="variations()" [moves]="moves()" (movesChange)="setMoves($event)" />
+      <div [attr.inert]="chapterLoading() ? '' : null">
+        <p class="facts rh-dots">
+          <span>{{ (c.lines.length === 1 ? 'plans.linesOne' : 'plans.lines') | translate: { count: c.lines.length | count } }}</span>
+          <span>{{ (c.color === 'w' ? 'plans.sideWhite' : 'plans.sideBlack') | translate }}</span>
+          @if (variationCount() > 0) { <span>{{ 'plans.variationCount' | translate: { count: variationCount() | count } }}</span> }
+          @if (common()) {
+            <span>{{ 'plans.allAfter' | translate: { moves: common() | san: 'text' } }}</span>
+          }
+          @if (c.skippedLines > 0) {
+            <span>{{ (c.skippedLines === 1 ? 'plans.skippedOne' : 'plans.skipped') | translate: { count: c.skippedLines | count } }}</span>
+          }
+          @if (c.truncated) { <span>{{ 'plans.truncated' | translate: { count: c.lines.length | count } }}</span> }
+        </p>
+        @if (!c.lines.length) {
+          <p class="empty-state">{{ 'plans.emptyChapter' | translate }}</p>
         } @else {
-          <app-plan-piece-view [chapter]="c" [level]="level()" (compare)="setMoves($event)" />
+          <app-plan-pin-tray [chapter]="c" />
+          @if (saved.loadError() !== null && (view() === 'pieces' || view() === 'rules')) {
+            <app-load-error messageKey="plans.saved.loadFailed" [error]="saved.loadError()" (retry)="saved.reload()" />
+          }
+          @if (view() === 'rules') {
+            <app-plan-rules-view [chapter]="c" [level]="level()" />
+          } @else if (view() === 'setups') {
+            <app-plan-setups-view [chapter]="c" />
+          } @else if (view() === 'compare') {
+            <app-plan-compare-view [repertoireId]="id" [chapter]="c" [variations]="shownVariations()" [moves]="moves()" (movesChange)="setMoves($event)" />
+          } @else {
+            <app-plan-piece-view [chapter]="c" [level]="level()" (compare)="setMoves($event)" />
+          }
         }
-      }
+      </div>
     }
   }
 </div>

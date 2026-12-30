@@ -38,9 +38,13 @@ export interface PlanRule {
   weak: boolean;
   /** Selbstverständlich (nur `where`): anders ginge es kaum, sonst wäre der Zug unmöglich oder kostete eine Figur. */
   obvious?: boolean;
+  /** Höchstens 24 Stellen je Liste; wie viele es sind, sagt `…Count`. */
   evidence: PlanSpot[];
+  evidenceCount?: number;
   exceptions: PlanSpot[];
+  exceptionsCount?: number;
   counter: PlanSpot[];
+  counterCount?: number;
   otherwise: string[];
   /** Andere Merkmale mit genau denselben Zahlen und Belegen; {@link withReasons} macht daraus ganze Regeln. */
   same?: { key: string; feature: string; negated: boolean }[];
@@ -95,7 +99,9 @@ export interface SavedPlanRule {
 }
 
 export interface SavePlanRuleRequest {
-  chapter: string; key: string; dismissed: boolean; text?: string | null; note?: string | null;
+  chapter: string; key: string; dismissed: boolean;
+  /** Weggelassen = unverändert, leer = löschen. */
+  text?: string; note?: string;
   /** Belege einer eigenen Regel; weggelassen = unverändert. */
   positions?: string[];
   variations?: boolean;

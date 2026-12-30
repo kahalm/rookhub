@@ -6,7 +6,8 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { PlanCompareViewComponent } from './plan-compare-view.component';
-import { PlanOwnRuleComponent, newOwnKey } from './plan-own-rule.component';
+import { PlanOwnDrafts, newOwnKey } from './plan-own-drafts.store';
+import { PlanOwnRuleComponent } from './plan-own-rule.component';
 import { PlanPins } from './plan-pins.store';
 import { PlanSavedStore } from './plan-saved.store';
 import { PlanSetupsViewComponent } from './plan-setups-view.component';
@@ -23,12 +24,12 @@ describe('Pläne: eigene Regel, Aufbau, Zugvergleich', () => {
   beforeEach(() => {
     saves.length = released.length = 0;
     const store = {
-      busy: () => new Set<string>(),
+      locked: () => false,
       save: (key: string, change: Record<string, unknown>, done?: () => void) => { saves.push({ key, change }); done?.(); },
       release: (s: SavedPlanRule) => released.push(s.id),
     };
     TestBed.configureTestingModule({
-      providers: [provideTranslateService(), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(), PlanPins,
+      providers: [provideTranslateService(), provideNoopAnimations(), provideHttpClient(), provideHttpClientTesting(), PlanPins, PlanOwnDrafts,
         { provide: PlanSavedStore, useValue: store }, { provide: ConfirmService, useValue: { ask: () => of(true) } }],
     });
   });
@@ -60,13 +61,12 @@ describe('Pläne: eigene Regel, Aufbau, Zugvergleich', () => {
   it('neue eigene Regel: Text ist Pflicht, angepinnte Bretter werden als Stellungen angehängt', () => {
     const c = testChapter();
     TestBed.inject(PlanPins).toggle({ line: 0, ply: 1, lines: 1 });
+    TestBed.inject(PlanOwnDrafts).open(c.chapter, null);
     const fixture = own(null);
-    let closed = 0;
-    fixture.componentInstance.closed.subscribe(() => closed++);
     const submit = fixture.nativeElement.querySelector('button[type=submit]') as HTMLButtonElement;
     expect(submit.disabled).toBeTrue();
 
-    fixture.componentInstance.text.set('  Erst der Läufer ');
+    fixture.componentInstance.patch({ text: '  Erst der Läufer ' });
     fixture.componentInstance.attach();
     fixture.detectChanges();
     expect(submit.disabled).toBeFalse();
@@ -76,7 +76,7 @@ describe('Pläne: eigene Regel, Aufbau, Zugvergleich', () => {
 
     expect(saves[0].key).toMatch(/^x\|[A-Za-z0-9-]{1,40}$/);
     expect(saves[0].change).toEqual({ dismissed: false, text: 'Erst der Läufer', note: null, positions: [c.lines[0].moves[1].fen] });
-    expect(closed).toBe(1);
+    expect(TestBed.inject(PlanOwnDrafts).get(c.chapter, null)).toBeNull();
     expect(newOwnKey()).not.toBe(newOwnKey());
   });
 
@@ -98,6 +98,28 @@ describe('Pläne: eigene Regel, Aufbau, Zugvergleich', () => {
     expect(fixture.componentInstance.editing()).toBeFalse();
     fixture.componentInstance.remove(item);
     expect(released).toEqual([4]);
+  });
+
+  it('offene Formulare gehören zu ihrem Kapitel und überleben, dass die Ansicht verschwindet', async () => {
+    const drafts = TestBed.inject(PlanOwnDrafts);
+    const fixture = own(null);
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    drafts.open(testChapter().chapter, null);
+    fixture.detectChanges();
+    await fixture.whenStable();   // das Formular meldet seine Felder erst danach an
+    const input = fixture.nativeElement.querySelector('input[name=text]') as HTMLInputElement;
+    input.value = 'Halber Satz';
+    input.dispatchEvent(new Event('input'));
+    const key = drafts.get(testChapter().chapter, null)!.key;
+    fixture.destroy();
+
+    const again = own(null);
+    expect(again.componentInstance.draft()).toEqual({ key, text: 'Halber Satz', note: '', positions: [] });
+    again.componentRef.setInput('chapter', { ...testChapter(), chapter: 'Anderes' });
+    again.detectChanges();
+    expect(again.nativeElement.querySelector('form')).toBeNull();
+    again.componentInstance.save();
+    expect(saves).toEqual([]);
   });
 
   it('Aufbau: je Karte Züge des Gegners, eingekreiste Felder und hervorgehobene eigene Züge', () => {
@@ -145,6 +167,15 @@ describe('Pläne: eigene Regel, Aufbau, Zugvergleich', () => {
     expect(el.querySelectorAll('tbody tr').length).toBe(2);
     expect(text(el.querySelector('td.self'))).toBe('–');
     http.verify();
+  });
+
+  it('Zugvergleich: gibt es mehr Stellungen als mitkommen, verspricht der Knopf nicht alle', () => {
+    const fixture = compare([]);
+    const spots = Array.from({ length: 5 }, (_, ply) => ({ line: 0, ply, lines: 1 }));
+    TestBed.inject(HttpTestingController).expectOne(r => r.url === '/api/repertoires/7/plans/compare')
+      .flush({ columns: [{ san: 'Be7', positions: 57, lines: 60, spots }, { san: 'Bb4+', positions: 5, lines: 5, spots }], rows: [] });
+    fixture.detectChanges();
+    expect([...fixture.nativeElement.querySelectorAll('section button.more')].map(text)).toEqual(['plans.pieces.showSome', 'plans.pieces.showAll']);
   });
 
   it('Zugvergleich: mit nur einem Zug keine Anfrage, unbekannte Züge fallen heraus', () => {
