@@ -932,7 +932,7 @@
         },
         "positionEvaluations": {
           "data": "A böngészőben kiszámított állásértékelések (közös fa)",
-          "period": "amíg nem törlöd a fiókot; legfeljebb 20 000 állás, utána a legrégebbiek törlődnek"
+          "period": "amíg nem törlöd a fiókot; legfeljebb 20 000 állás, utána a legrégebbiek törlődnek"
         },
         "marksAnon": {
           "data": "Megjelölt állások jegyzetekkel együtt",
