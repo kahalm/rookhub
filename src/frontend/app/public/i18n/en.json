@@ -9506,6 +9506,14 @@
       "loadFailed": "Your saved rules could not be loaded.",
       "saveFailed": "The rule could not be saved."
     },
+    "orphans": {
+      "one": "One rule belongs to the chapter “{{chapter}}”, which no longer exists.",
+      "many": "{{count}} rules belong to the chapter “{{chapter}}”, which no longer exists.",
+      "move": "Move to this chapter",
+      "moveConfirm": "Move the rules from “{{from}}” to the chapter “{{to}}”? Number of rules: {{count}}",
+      "deleteConfirm": "Permanently delete the rules from “{{chapter}}”, including your own wording and notes? Number of rules: {{count}}",
+      "failed": "The rules could not be changed."
+    },
     "variations": "Count side lines",
     "variationCount": "side lines among them: {{count}}",
     "variationOf": "Side line of {{name}}",

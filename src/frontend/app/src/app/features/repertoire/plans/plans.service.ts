@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, map } from 'rxjs';
-import { PlanChapter, PlanChapters, PlanCompare, PlanRule, SavePlanRuleRequest, SavedPlanRule } from './plans.models';
+import { PlanChapter, PlanChapters, PlanCompare, PlanOrphan, PlanRule, SavePlanRuleRequest, SavedPlanRule } from './plans.models';
 import { withReasons } from './plans.util';
 
 /** Seite „Pläne“ eines Repertoires (docs/api/plaene.md). */
@@ -42,6 +42,16 @@ export class RepertoirePlansService {
   /** Übernehmen, umformulieren, Notiz, verwerfen: legt an oder ändert. */
   saveRule(repertoireId: number, request: SavePlanRuleRequest): Observable<SavedPlanRule> {
     return this.http.put<SavedPlanRule>(`/api/repertoires/${repertoireId}/plans/rules`, request);
+  }
+
+  /** Regeln eines verschwundenen Kapitels in ein vorhandenes übernehmen. Antwort: was noch ohne Kapitel ist. */
+  moveRules(repertoireId: number, from: string, to: string): Observable<PlanOrphan[]> {
+    return this.http.post<PlanOrphan[]>(`/api/repertoires/${repertoireId}/plans/rules/move`, { from, to });
+  }
+
+  /** Alle Regeln eines verschwundenen Kapitels löschen. Antwort: was noch ohne Kapitel ist. */
+  deleteOrphans(repertoireId: number, chapter: string): Observable<PlanOrphan[]> {
+    return this.http.delete<PlanOrphan[]>(`/api/repertoires/${repertoireId}/plans/rules`, { params: { chapter } });
   }
 
   /** Löst eine festgehaltene Regel: sie ist danach wieder ein Vorschlag. */

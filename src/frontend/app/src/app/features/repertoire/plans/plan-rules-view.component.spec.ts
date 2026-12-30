@@ -183,6 +183,23 @@ describe('PlanRulesViewComponent', () => {
     expect(count(el, 'form.edit')).toBe(0);
   });
 
+  it('angefangenes Umformulieren eines Vorschlags steht nach dem Wechsel der Ansicht wieder da', async () => {
+    const fixture = create(0, undefined, fakeSavedStore());
+    fixture.nativeElement.querySelector('button.reword').click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const area = fixture.nativeElement.querySelector('form.edit textarea') as HTMLTextAreaElement;
+    area.value = 'halber Satz';
+    area.dispatchEvent(new Event('input'));
+    fixture.destroy();
+
+    const again = TestBed.createComponent(PlanRulesViewComponent);
+    again.componentRef.setInput('chapter', testChapter());
+    again.detectChanges();
+    await again.whenStable();
+    expect((again.nativeElement.querySelector('form.edit textarea') as HTMLTextAreaElement).value).toBe('halber Satz');
+  });
+
   it('eine übernommene Regel nimmt ihre ganze Entscheidung aus den Vorschlägen, eine verworfene nur sich', () => {
     const other = testRule({ key: 'w|f8|Be7|o:Nf3|-', group: 'w|f8|Be7', feature: 'o:Nf3', negated: true });
     const store = fakeSavedStore([savedRule({ dismissed: true })]);
