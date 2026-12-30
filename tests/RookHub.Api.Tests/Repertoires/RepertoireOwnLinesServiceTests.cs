@@ -671,6 +671,15 @@ public class RepertoireOwnLinesServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task Save_NullInNotes_Is400()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.SaveAsync(user, rep, new SaveOwnLineDto { Moves = ["d4"], Color = "w", Notes = [null!] }));
+    }
+
+    [Fact]
     public async Task Post_ReturnsResultAndKey()
     {
         var user = await UserAsync();

@@ -1,7 +1,13 @@
+using System.Reflection;
+using System.Security.Claims;
+using System.Threading.RateLimiting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Logging.Abstractions;
 using RookHub.Api.Controllers.Engines;
 using RookHub.Api.DTOs.Engines;
+using RookHub.Api.Services;
 using RookHub.Api.Services.Engines;
 using RookHub.Api.Services.Tactics;
 
@@ -11,6 +17,25 @@ public class PositionCharacterTests
 {
     private static List<TacticHarvest.Cand> Lines(params int[] cps) => cps.Select((cp, i) => Line("abcdefgh"[i] + "2" + "abcdefgh"[i] + "3", cp)).ToList();
     private static TacticHarvest.Cand Line(string uci, int? cp, int? mate = null) => new(uci, cp, mate, []);
+
+    [Fact]
+    public void Controller_HasItsOwnLimitPerAccount()
+    {
+        Assert.Equal(RateLimitPartitions.PositionCharacterPolicy, typeof(PositionCharacterController).GetCustomAttribute<EnableRateLimitingAttribute>()?.PolicyName);
+        Assert.Contains($@"AddPolicy(""{RateLimitPartitions.PositionCharacterPolicy}""", StartupSource.All());
+
+        using var limiter = PartitionedRateLimiter.Create<HttpContext, string>(c => RateLimitPartitions.PositionCharacter(c, 1));
+        int Acquired(int user) => Enumerable.Range(0, RateLimitPartitions.PositionCharacterPermitPerMinute + 5).Count(_ =>
+        {
+            using var lease = limiter.AttemptAcquire(new DefaultHttpContext
+            {
+                User = new ClaimsPrincipal(new ClaimsIdentity([new Claim(ClaimTypes.NameIdentifier, user.ToString())], "Test")),
+            });
+            return lease.IsAcquired;
+        });
+        Assert.Equal(RateLimitPartitions.PositionCharacterPermitPerMinute, Acquired(1));
+        Assert.Equal(RateLimitPartitions.PositionCharacterPermitPerMinute, Acquired(2));
+    }
 
     [Fact]
     public void Of_GapsAreWinChance_SoAPawnCountsLessWhenWinning()

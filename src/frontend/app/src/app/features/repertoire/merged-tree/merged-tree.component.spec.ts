@@ -1033,6 +1033,14 @@ describe('MergedTreeComponent', () => {
       expect(crumbs()[1]).toBe('c5');
     }));
 
+    it('beim Durchklicken kennen die Listen die Zeichen schon: keine Anfrage je Zug', fakeAsync(() => {
+      setup(); mergedTree.and.callFake(target({ own: true, ownFile: true, marks: [{ sign: '!', repertoireIds: [1] }] }));
+      open();
+      page.play('e4'); settle(); page.play('c5'); settle();
+      expect(el().querySelector('app-tree-move-row .move:last-child')!.textContent).toBe('c5!');
+      expect(ownLineNote).not.toHaveBeenCalled();
+    }));
+
     it('an fremden Zügen gibt es sie nicht', fakeAsync(() => {
       setup(); mergedTree.and.callFake(target({ own: true, ownFile: false }));
       open('?moves=e4');

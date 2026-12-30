@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.232.0', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: an engine can now run alongside the tree. It uses the engine and depth from the analysis board, and clicking a move in a line takes you there in the tree.',
+        de: 'Gesamtbaum: Neben dem Baum kann jetzt eine Engine mitlaufen, mit Engine und Tiefe aus dem Analysebrett. Ein Klick auf einen Zug einer Linie führt im Baum dorthin.',
+      },
+      {
+        en: 'Combined tree: below the engine lines you see how easy it is to go wrong in this position (low, medium, high), on request for both sides.',
+        de: 'Gesamtbaum: Unter den Engine-Linien steht, wie leicht man in dieser Stellung einen Fehler macht (gering, mittel, hoch), auf Wunsch für beide Seiten.',
+      },
+      {
+        en: 'Combined tree: you can add symbols such as !? or ± and a comment to your own moves.',
+        de: 'Gesamtbaum: An eigene Züge kannst du Zeichen wie !? oder ± und einen Kommentar schreiben.',
+      },
+      {
+        en: 'Combined tree on wide screens: comments and engine have a fixed place next to the board, and each switch sits where it takes effect.',
+        de: 'Gesamtbaum in der breiten Ansicht: Kommentar und Engine haben einen festen Platz neben dem Brett, und jeder Schalter steht dort, wo er wirkt.',
+      },
+      {
+        en: 'Combined tree: evaluations can also come from the Lichess database once the server has loaded them.',
+        de: 'Gesamtbaum: Bewertungen können auch aus der Lichess-Datenbank kommen, sobald sie auf dem Server eingespielt sind.',
+      },
+    ],
+  },
+  {
     version: '1.231.1', date: '2026-12-30', changes: [
       {
         en: 'Tournaments: if chess-results.com briefly answers with a server error, the tournament is fetched again automatically after a few minutes.',

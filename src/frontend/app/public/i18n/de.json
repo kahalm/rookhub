@@ -1894,6 +1894,7 @@
         "options": "Optionen"
       },
       "comments": {
+        "ask": "Kommentare zur Grundstellung anzeigen",
         "title": "Kommentare",
         "loading": "Kommentare werden gelesen …",
         "failed": "Die Kommentare konnten nicht geladen werden.",
@@ -1907,9 +1908,6 @@
         "pending": "{{count}} Repertoires werden noch eingelesen, ihre Kommentare fehlen noch.",
         "pendingOne": "{{count}} Repertoire wird noch eingelesen, seine Kommentare fehlen noch."
       },
-      "tabs": {"moves": "Züge", "lines": "Linien", "train": "Trainieren", "options": "Optionen"},
-      "comments": {
-        "ask": "Kommentare zur Grundstellung anzeigen","title": "Kommentare", "loading": "Kommentare werden gelesen …", "failed": "Die Kommentare konnten nicht geladen werden.", "none": "Zu dieser Stellung gibt es keine Kommentare.", "variation": "Nebenvariante", "otherLines": "und {{count}} weitere", "more": "mehr", "less": "weniger", "all": "Alle {{count}} Kommentare anzeigen", "truncated": "Nicht alle Linien gelesen, es sind sehr viele.", "pending": "{{count}} Repertoires werden noch eingelesen, ihre Kommentare fehlen noch.", "pendingOne": "{{count}} Repertoire wird noch eingelesen, seine Kommentare fehlen noch."},
       "boardRow": "Brett",
       "repertoiresRow": "Repertoires",
       "writeRow": "Schreiben in",
