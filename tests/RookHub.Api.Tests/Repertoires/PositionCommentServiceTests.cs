@@ -407,6 +407,17 @@ public class PositionCommentServiceTests : IDisposable
         Assert.Equal(expected, string.Join('|', found.Select(c => (c.IsVariation ? "V:" : "") + c.Text)));
     }
 
+    /// <summary>Das Zeitbudget greift auch mitten in einer Linie, vor dem ersten Zug.</summary>
+    [Fact]
+    public void Read_TimeSpent_StopsInsideTheLine()
+    {
+        var time = new RepertoireLineSource.ScanBudget(TimeSpan.Zero);
+
+        Assert.Empty(PositionCommentReader.Read(Line("1. e4 e5 {Hier.}"), RepertoireReach.Key(FenAfter("e4", "e5")), null, time));
+
+        Assert.True(time.Exhausted);
+    }
+
     [Fact]
     public void Read_VeryDeepBrackets_DoNotOverflow() =>
         Assert.Empty(PositionCommentReader.Read(Line("1. e4 " + new string('(', 200_000) + " {x}"), "nichts"));

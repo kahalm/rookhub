@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.230.0', date: '2026-12-30', changes: [
+      {
+        en: 'Repertoires: the new “Plans” page shows, chapter by chapter, where your pieces usually go, in which order and in reply to what. You can keep these rules of thumb, reword them, add notes and write your own.',
+        de: 'Repertoires: Die neue Seite „Pläne“ zeigt je Kapitel, wohin deine Figuren meist gehen, in welcher Reihenfolge und worauf als Antwort. Diese Merkregeln kannst du festhalten, umformulieren, mit Notizen versehen und durch eigene ergänzen.',
+      },
+      {
+        en: 'Full repertoire tree: comments on the current position from all your repertoires, move marks such as ! and ?, the trend of recent years and an evaluation for each move.',
+        de: 'Gesamtbaum: Kommentare zur aktuellen Stellung aus allen deinen Repertoires, Zeichen wie ! und ? an den Zügen, der Trend der letzten Jahre und eine Bewertung je Zug.',
+      },
+      {
+        en: 'Repertoire training: your progress is now also recorded per position and move. Nothing changes in the trainer yet; this prepares for lines that share the same moves.',
+        de: 'Repertoire-Training: Dein Lernstand wird jetzt auch je Stellung und Zug festgehalten. Im Trainer ändert sich noch nichts; das ist die Vorbereitung für Linien, die dieselben Züge teilen.',
+      },
+    ],
+  },
+  {
     version: '1.229.0', date: '2026-12-30', changes: [
       {
         en: 'Repertoires: downloaded repertoires can now be viewed offline too, not just trained. The new “Offline mode” switch in the list shows only the saved ones without waiting for the server, and several large courses fit on the device.',

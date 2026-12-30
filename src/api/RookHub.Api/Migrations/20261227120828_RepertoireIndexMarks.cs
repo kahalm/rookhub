@@ -10,46 +10,26 @@ namespace RookHub.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<int>(
-                name: "MarksVersion",
-                table: "RepertoireIndexStates",
-                type: "int",
-                nullable: false,
-                defaultValue: 0);
+            // Idempotent (MariaDB-DDL ist nicht transaktional): ein abgebrochener Start darf den nächsten nicht sperren.
+            migrationBuilder.Sql("ALTER TABLE `RepertoireIndexStates` ADD COLUMN IF NOT EXISTS `MarksVersion` int NOT NULL DEFAULT 0;");
 
-            migrationBuilder.CreateTable(
-                name: "RepertoireIndexMarks",
-                columns: table => new
-                {
-                    KeyHash = table.Column<long>(type: "bigint", nullable: false),
-                    RepertoireId = table.Column<int>(type: "int", nullable: false),
-                    GameIndex = table.Column<int>(type: "int", nullable: false),
-                    Uci = table.Column<string>(type: "varchar(5)", maxLength: 5, nullable: false)
-                        .Annotation("MySql:CharSet", "utf8mb4"),
-                    Sign = table.Column<byte>(type: "tinyint unsigned", nullable: false),
-                    Evaluation = table.Column<byte>(type: "tinyint unsigned", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_RepertoireIndexMarks", x => new { x.KeyHash, x.RepertoireId, x.GameIndex, x.Uci, x.Sign, x.Evaluation });
-                })
-                .Annotation("MySql:CharSet", "utf8mb4");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_RepertoireIndexMarks_RepertoireId",
-                table: "RepertoireIndexMarks",
-                column: "RepertoireId");
+            migrationBuilder.Sql(@"CREATE TABLE IF NOT EXISTS `RepertoireIndexMarks` (
+    `KeyHash` bigint NOT NULL,
+    `RepertoireId` int NOT NULL,
+    `GameIndex` int NOT NULL,
+    `Uci` varchar(5) CHARACTER SET utf8mb4 NOT NULL,
+    `Sign` tinyint unsigned NOT NULL,
+    `Evaluation` tinyint unsigned NOT NULL,
+    CONSTRAINT `PK_RepertoireIndexMarks` PRIMARY KEY (`KeyHash`, `RepertoireId`, `GameIndex`, `Uci`, `Sign`, `Evaluation`),
+    KEY `IX_RepertoireIndexMarks_RepertoireId` (`RepertoireId`)
+) CHARACTER SET=utf8mb4;");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "RepertoireIndexMarks");
-
-            migrationBuilder.DropColumn(
-                name: "MarksVersion",
-                table: "RepertoireIndexStates");
+            migrationBuilder.Sql("DROP TABLE IF EXISTS `RepertoireIndexMarks`;");
+            migrationBuilder.Sql("ALTER TABLE `RepertoireIndexStates` DROP COLUMN IF EXISTS `MarksVersion`;");
         }
     }
 }

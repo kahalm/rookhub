@@ -19,7 +19,7 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
     /// Bruchteil. Danach <c>Truncated</c>. Setzbar für Tests.</summary>
     public long ReplayUnits { get; set; } = 500_000;
 
-    /// <summary>Zeitbudget für das Lesen der Linien, danach <c>Truncated</c>. Setzbar für Tests.</summary>
+    /// <summary>Zeitbudget für das Lesen der Linien, auch mitten in einer, danach <c>Truncated</c>. Setzbar für Tests.</summary>
     public TimeSpan Budget { get; set; } = TimeSpan.FromSeconds(3);
 
     public async Task<PositionCommentsResultDto> GetAsync(int userId, PositionCommentsRequestDto request, CancellationToken ct)
@@ -59,7 +59,7 @@ public class PositionCommentService(AppDbContext db, RepertoirePositionLookupSer
                 share--;
                 left--;
                 var info = RepertoireChapterColors.IsInfo(section);
-                read.AddRange(PositionCommentReader.Read(section, key, replay).Select(c => (hit.RepertoireId, hit.GameIndex, c, info)));
+                read.AddRange(PositionCommentReader.Read(section, key, replay, budget).Select(c => (hit.RepertoireId, hit.GameIndex, c, info)));
             }
         }
         result.Truncated |= budget.Exhausted || replay.Exhausted;
