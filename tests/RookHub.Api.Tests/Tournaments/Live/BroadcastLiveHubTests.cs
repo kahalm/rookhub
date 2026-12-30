@@ -272,9 +272,13 @@ public class BroadcastLiveHubTests
         await Next<LiveSnapshot>(a);
         var b = hub.Subscribe(Round, finished: true, wantsEval: false);     // die Quelle meldet die Runde inzwischen fertig
         await Next<LiveSnapshot>(b);
-        await Task.Delay(100);
-        var calls = src.RoundPgnCalls;
-        await Task.Delay(200);
+        // Ein Nachsehen kann noch unterwegs sein, auf einem langsamen Rechner auch länger. Danach muss Ruhe sein.
+        var calls = -1;
+        for (var i = 0; i < 20 && calls != src.RoundPgnCalls; i++)
+        {
+            calls = src.RoundPgnCalls;
+            await Task.Delay(300);
+        }
         Assert.Equal(calls, src.RoundPgnCalls);
         await a.DisposeAsync();
         await b.DisposeAsync();

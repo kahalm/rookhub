@@ -270,7 +270,13 @@ public class IpCountryServiceTests : IDisposable
     [Fact]
     public async Task EigenerTimeout_ZaehltAlsFehlschlag_DerAufruferWartetNurKurz()
     {
-        var handler = new AsyncHandler(async (_, ct) => { await Task.Delay(Timeout.Infinite, ct); return Ok(); });
+        var ended = 0;
+        var handler = new AsyncHandler(async (_, ct) =>
+        {
+            try { await Task.Delay(Timeout.Infinite, ct); }
+            finally { Interlocked.Increment(ref ended); }
+            return Ok();
+        });
         var now = new DateTime(2026, 9, 27, 12, 0, 0, DateTimeKind.Utc);
         var service = CreateWith(handler, () => now, new()
         {
@@ -281,7 +287,9 @@ public class IpCountryServiceTests : IDisposable
         var sw = System.Diagnostics.Stopwatch.StartNew();
         Assert.Null(await service.CountryOfAsync(IPAddress.Parse("2.16.16.9")));
         Assert.True(sw.Elapsed < TimeSpan.FromSeconds(2), $"Aufrufer wartete {sw.Elapsed}");
-        await Task.Delay(1000);                               // beide Monate laufen ins eigene Zeitlimit
+        // Beide Monate laufen ins eigene Zeitlimit; auf einem langsamen Rechner dauert das länger.
+        for (var i = 0; i < 200 && Volatile.Read(ref ended) < 2; i++) await Task.Delay(50);
+        await Task.Delay(200);
 
         var requests = handler.Requests;
         Assert.Equal(2, requests);

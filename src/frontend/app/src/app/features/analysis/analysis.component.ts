@@ -60,9 +60,11 @@ import { MaiaSparring } from './maia/maia-sparring';
 import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
 import { TablebasePanelComponent, TablebaseVerdict } from './tablebase-panel.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
 import { fullscreenSupported } from '../../shared/fullscreen/fullscreen.util';
 import { NextMoveChoice } from './next-move-choice';
 import { analysisHotkey } from './analysis-hotkeys';
+import { siblingLine } from './next-move-choice';
 import { GamesService } from '../games/games.service';
 import { AnalyzeGameService } from '../games/analyze-game.service';
 import { AnalysisGameActionsComponent } from './analysis-game-actions.component';
@@ -602,6 +604,11 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   pickNext(node: AnalysisNode): void {
     this.nextChoice = null;
     this.goToNode(node);
+  }
+
+  shortcuts(): ShortcutId[] {
+    const n = this.currentNode;
+    return available([!!n.parent, 'previous', 'first'], [n.children.length > 0, 'next', 'last'], [!!siblingLine(n, 1), 'variantDown'], [!!siblingLine(n, -1), 'variantUp'], [!this.study, 'star']);
   }
 
   @HostListener('window:keydown', ['$event'])

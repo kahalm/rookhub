@@ -154,6 +154,9 @@ describe('RepertoireListComponent convertToCourse Rückfrage', () => {
 });
 
 describe('RepertoireListComponent offline', () => {
+  /** Herunterladen endet, wenn die PGN in IndexedDB liegt. */
+  const settled = async (c: { savingOffline: unknown }) => { while (c.savingOffline !== null) await new Promise(r => setTimeout(r)); };
+
   const rep = (id: number, name: string): any =>
     ({ id, name, description: null, kind: 0, fileCount: 1, isPublic: false, useForExtension: false, createdAt: '', updatedAt: '', chessableCourseId: null });
 
@@ -166,7 +169,7 @@ describe('RepertoireListComponent offline', () => {
   beforeEach(clearOffline);
   afterEach(clearOffline);
 
-  it('toggleOffline downloads pgn + states + config into the offline cache', () => {
+  it('toggleOffline downloads pgn + states + config into the offline cache', async () => {
     const repertoireService: any = { getPgnText: () => of('1. e4 *') };
     const training: any = {
       getLineStates: () => of([{ lineKey: 'k', level: 2, reps: 1, lapses: 0, dueAt: '2026-01-01T00:00:00Z', lastReviewedAt: null, inPool: true, paused: false }]),
@@ -174,6 +177,7 @@ describe('RepertoireListComponent offline', () => {
     };
     const comp = new RepertoireListComponent(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
+    await settled(comp);
     expect(hasRepertoireOffline(7)).toBeTrue();
     expect(comp.isOffline(rep(7, 'Sizilianisch'))).toBeTrue();
     // zweiter Toggle entfernt die Kopie wieder
@@ -181,18 +185,19 @@ describe('RepertoireListComponent offline', () => {
     expect(hasRepertoireOffline(7)).toBeFalse();
   });
 
-  it('toggleOffline merkt Farbe des Repertoires und der Kapitel, sonst fragte der Trainer ohne Netz die falsche Seite ab', () => {
+  it('toggleOffline merkt Farbe des Repertoires und der Kapitel, sonst fragte der Trainer ohne Netz die falsche Seite ab', async () => {
     const training: any = { getLineStates: () => of([]),
       getConfig: () => of({ effective: [], user: [], repertoire: null, source: 'default', repertoireColor: 'b', chapterColors: { Najdorf: 'w' } }) };
     const comp = new RepertoireListComponent({ getPgnText: () => of('1. e4 *') } as any, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
+    await settled(comp);
     expect(localStorage.getItem('rookhub_rep_color_7')).toBe('"b"');
     expect(JSON.parse(localStorage.getItem('rookhub_rep_train_chaptercolor_7')!)).toEqual({ Najdorf: 'w' });
     localStorage.removeItem('rookhub_rep_color_7');
     localStorage.removeItem('rookhub_rep_train_chaptercolor_7');
   });
 
-  it('toggleOffline nimmt die gewählte Trainings-Reihenfolge mit in die Kopie — offline gilt dieselbe wie online', () => {
+  it('toggleOffline nimmt die gewählte Trainings-Reihenfolge mit in die Kopie — offline gilt dieselbe wie online', async () => {
     const repertoireService: any = { getPgnText: () => of('1. e4 *') };
     const training: any = {
       getLineStates: () => of([]),
@@ -200,22 +205,24 @@ describe('RepertoireListComponent offline', () => {
     };
     const comp = new RepertoireListComponent(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
+    await settled(comp);
     expect(getRepertoireOffline(7)!.lineOrder).toBe('mostTrained');
     expect(getRepertoireOffline(7)!.config).toEqual([{ value: 4, unit: 'h' }]);
   });
 
-  it('toggleOffline ohne abrufbare Einstellungen: Kopie trotzdem da, Reihenfolge „nichts gewählt“ (der Trainer nimmt die Vorgabe)', () => {
+  it('toggleOffline ohne abrufbare Einstellungen: Kopie trotzdem da, Reihenfolge „nichts gewählt“ (der Trainer nimmt die Vorgabe)', async () => {
     const repertoireService: any = { getPgnText: () => of('1. e4 *') };
     const training: any = { getLineStates: () => of([]), getConfig: () => throwError(() => new Error('500')) };
     const comp = new RepertoireListComponent(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
+    await settled(comp);
     expect(hasRepertoireOffline(7)).toBeTrue();
     expect(getRepertoireOffline(7)!.lineOrder).toBeNull();
     expect(getRepertoireOffline(7)!.config).toBeNull();
   });
 
-  it('falls back to downloaded repertoires when the list request fails (offline)', () => {
-    saveRepertoireOffline({ meta: rep(3, 'Caro-Kann'), pgn: '1. e4 c6 *', states: [], config: null, savedAt: '2026-07-18T00:00:00Z' });
+  it('falls back to downloaded repertoires when the list request fails (offline)', async () => {
+    await saveRepertoireOffline({ meta: rep(3, 'Caro-Kann'), pgn: '1. e4 c6 *', states: [], config: null, savedAt: '2026-07-18T00:00:00Z' });
     const repertoireService: any = { list: () => throwError(() => new Error('offline')) };
     const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.loadRepertoires();
@@ -233,8 +240,8 @@ describe('RepertoireListComponent offline', () => {
     expect(info).toHaveBeenCalled();
   });
 
-  it('a successful load leaves offline mode again', () => {
-    saveRepertoireOffline({ meta: rep(3, 'Caro-Kann'), pgn: '*', states: [], config: null, savedAt: '' });
+  it('a successful load leaves offline mode again', async () => {
+    await saveRepertoireOffline({ meta: rep(3, 'Caro-Kann'), pgn: '*', states: [], config: null, savedAt: '' });
     const svc: any = { list: jasmine.createSpy().and.returnValues(throwError(() => new Error('x')), of([rep(1, 'Live')])) };
     const comp = new RepertoireListComponent(svc, {} as any, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.loadRepertoires();
@@ -611,20 +618,21 @@ describe('RepertoireListComponent: ganze Karte klickbar', () => {
     expect(went()).toEqual([]);
     clickCenter(card.querySelector('.offline-toggle')!);
     expect(training.getLineStates).toHaveBeenCalledWith(1);
+    while (fixture.componentInstance.savingOffline !== null) await new Promise(r => setTimeout(r));
     expect(hasRepertoireOffline(1)).toBeTrue();
     clickCenter(card.querySelector('.ext-badge')!);
     clickCenter(card.querySelector('.stale-badge')!);
     expect(went()).toEqual([]);
   });
 
-  it('offline (nur Training möglich): die Fläche gehört „Trainieren“', async () => {
-    saveRepertoireOffline({ meta: rep(3, { needsReimport: false }), pgn: '1. e4 c6 *', states: [], config: null, savedAt: '2026-11-19T00:00:00Z' });
+  it('offline: die Fläche gehört „Öffnen“, „Trainieren“ bleibt eigenes Ziel', async () => {
+    await saveRepertoireOffline({ meta: rep(3, { needsReimport: false }), pgn: '1. e4 c6 *', states: [], config: null, savedAt: '2026-11-19T00:00:00Z' });
     const { card, went } = await render(() => throwError(() => new Error('offline')));
-    const train = card.querySelector<HTMLElement>('mat-card-actions a')!;
-    expect(train.getAttribute('href')).toBe('/repertoires/3/train');
-    expectWholeTileClickable(card, train);
-    clickFreeSpot(card, train);
-    expect(went()).toEqual(['/repertoires/3/train']);
+    const open = card.querySelector<HTMLElement>('a.rep-open')!;
+    expectWholeTileClickable(card, open);
+    clickFreeSpot(card, open);
+    clickCenter(card.querySelector('.rep-train')!);
+    expect(went()).toEqual(['/repertoires/3', '/repertoires/3/train']);
   });
 });
 
@@ -697,7 +705,8 @@ describe('RepertoireListComponent Sperre eigener Änderungen', () => {
     r.fixture.detectChanges();
   }
 
-  afterEach(() => TestBed.resetTestingModule());
+  // Die Liste merkt sich die Farbe je Repertoire am Gerät — sonst trainieren spätere Specs Repertoire 1 mit Schwarz.
+  afterEach(() => { localStorage.clear(); TestBed.resetTestingModule(); });
 
   it('⋮-Menü sperrt per PUT, danach Schloss an der Karte', async () => {
     const r = await render(rep());
@@ -822,7 +831,7 @@ describe('RepertoireListComponent Design-Check d14', () => {
 
   it('Offline-Liste: kein „Neues Repertoire“, kein Aktualisieren-Banner', async () => {
     localStorage.clear();
-    saveRepertoireOffline({ meta: rep() as any, pgn: '1. e4 *', states: [], config: null, savedAt: '' });
+    await saveRepertoireOffline({ meta: rep() as any, pgn: '1. e4 *', states: [], config: null, savedAt: '' });
     list = () => throwError(() => ({ status: 504 }));
     const { el } = await render();
     expect(el.querySelector('.offline-banner')).not.toBeNull();

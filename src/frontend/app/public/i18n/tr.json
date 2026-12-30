@@ -1284,7 +1284,6 @@
       "extensionBadge": "RepCheck uzantısı ve oyuncu hazırlığı tarafından kullanılıyor",
       "sectionSharedWithMe": "Benimle paylaşılanlar",
       "sectionSharedWithMeHint": "Diğer üyelerin sizinle paylaştığı repertuarlar.",
-      "offlineListHint": "Çevrimdışısınız — indirdiğiniz repertuarlar gösteriliyor; yalnızca antrenman kullanılabilir. Sonuçlar tekrar çevrimiçi olduğunuzda eşitlenir.",
       "offlineSaveTooltip": "Repertuarı çevrimdışı kaydet (internetsiz antrenman)",
       "offlineRemoveTooltip": "Çevrimdışı kopyayı kaldır",
       "offlineSaved": "\"{{name}}\" çevrimdışı kaydedildi",
@@ -3939,8 +3938,8 @@
       "deleteFailed": "Kayıt silinemedi."
     },
     "star": {
-      "add": "Bu pozisyonu yıldızla (S)",
-      "remove": "Yıldızı kaldır (S)",
+      "add": "Bu pozisyonu yıldızla (*)",
+      "remove": "Yıldızı kaldır (*)",
       "start": "Başlangıç",
       "jumps": "Yıldızlı pozisyonlar"
     },

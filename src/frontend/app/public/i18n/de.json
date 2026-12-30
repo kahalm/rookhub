@@ -1437,6 +1437,15 @@
     }
   },
   "repertoire": {
+    "offline": {
+      "mode": "Offline-Modus",
+      "listMode": "Nur gespeicherte Repertoires, ohne auf den Server zu warten. Ergebnisse werden übertragen, sobald das Netz es zulässt.",
+      "listFallback": "Der Server ist nicht erreichbar. Du siehst deine gespeicherten Repertoires. Ergebnisse werden übertragen, sobald du wieder online bist.",
+      "openCopy": "Im Offline-Modus öffnen",
+      "leave": "Offline-Modus beenden",
+      "copyFrom": "Gespeicherte Kopie vom {{date}}.",
+      "noServer": "Der Server ist nicht erreichbar."
+    },
     "lock": {
       "toggle": "Eigene Änderungen sperren",
       "badge": "Eigene Änderungen gesperrt",
@@ -1486,8 +1495,7 @@
       "extensionBadge": "Wird von der RepCheck-Erweiterung und der Spielervorbereitung genutzt",
       "sectionSharedWithMe": "Mit mir geteilt",
       "sectionSharedWithMeHint": "Repertoires, die andere Mitglieder mit dir geteilt haben.",
-      "offlineListHint": "Du bist offline — angezeigt werden deine heruntergeladenen Repertoires; nur das Training ist verfügbar. Ergebnisse werden synchronisiert, sobald du wieder online bist.",
-      "offlineSaveTooltip": "Repertoire offline speichern (ohne Internet trainieren)",
+      "offlineSaveTooltip": "Repertoire offline speichern (ohne Internet ansehen und trainieren)",
       "offlineRemoveTooltip": "Offline-Kopie entfernen",
       "offlineSaved": "„{{name}}“ offline gespeichert",
       "offlineRemoved": "„{{name}}“ aus dem Offline-Cache entfernt",
@@ -4837,8 +4845,8 @@
       "deleteFailed": "Der Eintrag konnte nicht gelöscht werden."
     },
     "star": {
-      "add": "Stellung mit Stern markieren (S)",
-      "remove": "Stern entfernen (S)",
+      "add": "Stellung mit Stern markieren (*)",
+      "remove": "Stern entfernen (*)",
       "start": "Start",
       "jumps": "Markierte Stellungen"
     },
@@ -9241,5 +9249,54 @@
     "thanksText": "Deine Rückmeldung ist angekommen. Du kannst RepCheck jederzeit wieder installieren.",
     "anonymous": "Gespeichert werden deine Angabe, Version, Browser, Sprache und die Installations-Kennung von RepCheck, höchstens 400 Tage. War RepCheck mit RookHub verbunden, lässt sich die Angabe deinem Konto zuordnen; die Installations-Kennung mit dem Zeitpunkt der Deinstallation bleibt dann gespeichert, bis du das Konto löschst, und danach ohne Kontobezug noch höchstens 400 Tage. Im Server-Protokoll steht 90 Tage lang die IP-Adresse des Aufrufs.",
     "home": "Zu RookHub"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "here": "Hier wirksam",
+    "all": "Alle Tasten",
+    "none": "Im Moment wirkt hier keine Taste.",
+    "unknown": "Für diese Seite sind keine Tasten eingetragen.",
+    "or": "oder",
+    "group": {
+      "moves": "Züge und Linien",
+      "variants": "Varianten im Kommentar",
+      "training": "Training",
+      "board": "Brett",
+      "other": "Sonstiges"
+    },
+    "action": {
+      "previous": "Zug zurück",
+      "next": "Zug vor",
+      "first": "An den Anfang",
+      "last": "Ans Ende",
+      "nextLine": "Nächste Linie",
+      "previousLine": "Vorige Linie",
+      "variantDown": "In die Varianten, nächste Variante",
+      "variantUp": "Vorige Variante, zurück in die Linie",
+      "out": "Zurück in die Linie",
+      "advance": "Weiter (Karteikarte: umdrehen)",
+      "hint": "Tipp",
+      "skip": "Linie überspringen",
+      "pause": "Linie pausieren",
+      "comments": "Kommentare an/aus",
+      "star": "Stern an/aus (Analyse)",
+      "privateTry": "Für mich probieren (Analyseraum)",
+      "photo": "Anderes Foto (Partieformular)",
+      "help": "Diese Übersicht"
+    },
+    "key": {
+      "Shift": "Umschalt",
+      "Home": "Pos1",
+      "End": "Ende",
+      "PageUp": "Bild↑",
+      "PageDown": "Bild↓",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Leertaste",
+      "ArrowLeft": "Pfeil links",
+      "ArrowRight": "Pfeil rechts",
+      "ArrowUp": "Pfeil hoch",
+      "ArrowDown": "Pfeil runter"
+    }
   }
 }

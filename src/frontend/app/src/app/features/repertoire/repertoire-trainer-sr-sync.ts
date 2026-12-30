@@ -1,6 +1,7 @@
 import { Observable } from 'rxjs';
 import type { LineReviewRequest, LineStateDto, SrLevel } from './repertoire-training.service';
 import { DEFAULT_SR_LEVELS, applyPause, applyPromote, applySrReview } from './repertoire-sr.util';
+import { isOfflineMode } from '../../core/offline-mode';
 import { getRepertoireOffline, updateRepertoireOfflineStates } from './repertoire-offline.util';
 
 /** Die Server-Aufrufe, die der Abgleich braucht (`RepertoireTrainingService`). */
@@ -19,12 +20,14 @@ export interface SrSyncDeps {
   repertoireId: () => number;
   training: () => SrSyncTraining;
   queue: () => SrSyncQueue;
-  /** `navigator.onLine === false` — Vorgabe: der Browser. */
+  /** Vorgabe: das Gerät ist offline oder der Offline-Modus ist an. */
   isOffline?: () => boolean;
   now?: () => number;
 }
 
-const browserOffline = () => typeof navigator !== 'undefined' && !navigator.onLine;
+/** Im Offline-Modus gilt dasselbe wie ohne Netz: sofort lokal verbuchen, die Queue sendet nach. Auf eine hängende Antwort zu
+ *  warten hieße, das Ergebnis beim Schließen der App zu verlieren. */
+const browserOffline = () => (typeof navigator !== 'undefined' && !navigator.onLine) || isOfflineMode();
 
 /**
  * Spaced-Repetition-Abgleich des Repertoire-Trainers (Zerlegung Z21): hält die SR-Zustände je Linie, meldet

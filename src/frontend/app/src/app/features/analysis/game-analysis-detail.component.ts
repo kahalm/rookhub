@@ -13,6 +13,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { SnackbarService } from '../../core/snackbar.service';
 import { GameAnalysis, GameAnalysisPosition, GameAnalysisService, GameConvergence } from './game-analysis.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
@@ -331,6 +332,8 @@ export class GameAnalysisDetailComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void { this.poll?.unsubscribe(); this.movesObserver?.disconnect(); }
+
+  shortcuts(): ShortcutId[] { return available([this.index > -1, 'previous'], [this.index < this.positions.length - 1, 'next']); }
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {

@@ -2,6 +2,7 @@ import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -17,14 +18,15 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { CreateRepertoireDialogComponent } from './create-repertoire-dialog.component';
 import { ShareRepertoireDialogComponent, ShareRepertoireDialogData } from './share-repertoire-dialog.component';
 import { mergeChapterColorsFromServer, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
-import { EMPTY, forkJoin, of, catchError, takeUntil } from 'rxjs';
+import { EMPTY, Subscription, forkJoin, of, catchError, takeUntil } from 'rxjs';
 import { Repertoire } from '../../core/models';
 import { RepertoireService } from '../../core/repertoire.service';
 import { RepertoireKind, REPERTOIRE_KIND_LABELS, toRepertoireKind } from '../../core/repertoire.types';
 import { ReprocessBannerComponent } from '../../shared/reprocess-banner/reprocess-banner.component';
 import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.component';
 import { RepertoireTrainingService } from './repertoire-training.service';
-import { saveRepertoireOffline, hasRepertoireOffline, removeRepertoireOffline, cachedRepertoires } from './repertoire-offline.util';
+import { saveRepertoireOffline, hasRepertoireOffline, removeRepertoireOffline, cachedRepertoires, tidyRepertoireOffline } from './repertoire-offline.util';
+import { isOfflineMode, setOfflineMode } from '../../core/offline-mode';
 import { downloadBlob } from '../../shared/download.util';
 import { repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
@@ -54,7 +56,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-list',
   standalone: true,
-  imports: [IconLabelDirective, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, ReprocessBannerComponent, StaleBadgeComponent, HelpHintComponent],
+  imports: [IconLabelDirective, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule, MatTooltipModule, MatSlideToggleModule, TranslatePipe, LoadingSpinnerComponent, ReprocessBannerComponent, StaleBadgeComponent, HelpHintComponent],
   template: `
     <div class="repertoire-container">
       <!-- UI-Sweep 2026-10-11 (d2-rk-rep-list-lead): RepCheck-Tipp und Abschnittserklärung liegen hinter EINEM ⓘ
@@ -121,10 +123,16 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
 
       @if (!offlineList) { <app-reprocess-banner section="repertoires" (done)="loadRepertoires()" /> }
 
+      <!-- Schalter für schlechtes Netz (8.1): erst sichtbar, wenn es eine Kopie gibt. Auch beim Laden, dann hilft er am meisten. -->
+      @if (offlineMode || hasCopies) {
+        <mat-slide-toggle class="offline-mode" [checked]="offlineMode" (change)="switchOfflineMode($event.checked)">
+          {{ 'repertoire.offline.mode' | translate }}
+        </mat-slide-toggle>
+      }
       @if (offlineList) {
         <div class="offline-banner">
           <mat-icon>cloud_off</mat-icon>
-          <span>{{ 'repertoire.list.offlineListHint' | translate }}</span>
+          <span>{{ (offlineMode ? 'repertoire.offline.listMode' : 'repertoire.offline.listFallback') | translate }}</span>
         </div>
       }
 
@@ -204,7 +212,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     <ng-template #repCard let-rep>
       <!-- UI-Sweep 2026-10-11 (r2-rg-rep-cards): Titel einzeilig mit Ellipse, die Art als kleine Marke in der
            Unterzeile (bei „keine" gar nicht) und die Aktionszeile unten bündig — sonst sprang „Öffnen" je Karte. -->
-      <!-- Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört „Öffnen" (offline: „Trainieren"); Offline-Schalter, ⋮ und
+      <!-- Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört „Öffnen"; „Trainieren" (nur offline), Offline-Schalter, ⋮ und
            die Marken mit Tooltip bleiben eigene Ziele. -->
       <mat-card class="rep-card rh-tile">
         <mat-card-header>
@@ -243,8 +251,9 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
         }
         <mat-card-actions class="rep-actions">
           @if (offlineList) {
-            <!-- Offline-Fallback: nur das Training funktioniert (aus dem Offline-Cache). -->
-            <a mat-flat-button color="primary" class="overview-card-primary rh-tile-target" [routerLink]="['/repertoires', rep.id, 'train']">
+            <!-- Aus der Kopie: ansehen und trainieren, alles andere braucht den Server. -->
+            <a mat-flat-button color="primary" class="rep-open overview-card-primary rh-tile-target" [routerLink]="['/repertoires', rep.id]">{{ 'repertoire.list.open' | translate }}</a>
+            <a mat-button class="rep-train" [routerLink]="['/repertoires', rep.id, 'train']">
               <mat-icon>fitness_center</mat-icon> {{ 'repertoireTrainer.train' | translate }}
             </a>
           } @else {
@@ -334,6 +343,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
     .info-panel p { margin: 0 0 6px; }
     .info-panel p:last-child { margin-bottom: 0; }
     .info-panel a { color: inherit; text-decoration: underline; cursor: pointer; }
+    .offline-mode { display: block; margin: 0 0 12px; }
     .offline-banner { display: flex; align-items: center; gap: 8px; margin: 0 0 1rem;
                       padding: 10px 12px; border-radius: 8px; font-size: 0.9rem;
                       background: color-mix(in srgb, currentColor 7%, transparent);
@@ -410,8 +420,13 @@ export class RepertoireListComponent implements OnInit {
   converting: number | null = null;
   /** id des Repertoires, das gerade offline gespeichert wird (Button-Sperre). */
   savingOffline: number | null = null;
-  /** true = Server nicht erreichbar; Anzeige aus dem Offline-Cache (nur heruntergeladene). */
+  /** true = Anzeige aus dem Offline-Cache (nur heruntergeladene): Schalter an oder Server nicht erreichbar. */
   offlineList = false;
+  /** Schalter „Offline-Modus“ (je Gerät). */
+  offlineMode = isOfflineMode();
+  /** Liegt mindestens eine Kopie auf dem Gerät? Einmal gelesen, nicht je Prüflauf. */
+  hasCopies = false;
+  private listSub?: Subscription;
   /** RepCheck-Tipp + Abschnittserklärung aufgeklappt (ⓘ)? */
   infoOpen = false;
 
@@ -432,13 +447,23 @@ export class RepertoireListComponent implements OnInit {
     const cached = this.repertoireService.cachedList();
     if (cached) { this.repertoires = cached; this.loading = false; }
     this.loadRepertoires();
+    void tidyRepertoireOffline();
   }
 
   /** Lädt die Übersicht. Steht schon eine Liste da (Zwischenstand oder Nachladen nach einer Aktion), bleibt sie
    *  sichtbar, bis die frische Antwort sie ersetzt — der Ladekreis kommt nur beim allerersten Laden. */
   loadRepertoires(loaded?: (list: Repertoire[]) => void): void {
+    this.listSub?.unsubscribe();
+    const copies = cachedRepertoires();
+    this.hasCopies = copies.length > 0;
+    if (this.offlineMode) {
+      this.repertoires = copies;
+      this.offlineList = true;
+      this.loading = false;
+      return;
+    }
     this.loading = this.repertoires.length === 0;
-    this.repertoireService.list().subscribe({
+    this.listSub = this.repertoireService.list().subscribe({
       next: (r) => {
         for (const x of r) storeRepertoireColor(x.id, x.color);   // gilt auch offline im Trainer
         this.repertoires = r; this.offlineList = false; this.loading = false; loaded?.(r); },
@@ -457,15 +482,23 @@ export class RepertoireListComponent implements OnInit {
     });
   }
 
+  /** An: sofort nur die gespeicherten, eine laufende Anfrage zählt nicht mehr. Aus: wieder vom Server. */
+  switchOfflineMode(on: boolean): void {
+    setOfflineMode(on);
+    this.offlineMode = on;
+    this.loadRepertoires();
+  }
+
   isOffline(rep: Repertoire): boolean {
     return hasRepertoireOffline(rep.id);
   }
 
-  /** Repertoire fürs Offline-Training herunterladen (PGN + SR-Zustände + Intervalle) bzw. die
+  /** Repertoire für unterwegs (ansehen, trainieren) herunterladen (PGN + SR-Zustände + Intervalle) bzw. die
    * Offline-Kopie wieder entfernen. */
   toggleOffline(rep: Repertoire): void {
     if (hasRepertoireOffline(rep.id)) {
       removeRepertoireOffline(rep.id);
+      this.hasCopies = cachedRepertoires().length > 0;
       this.snackbar.info(this.translate.instant('repertoire.list.offlineRemoved', { name: rep.name }), { action: 'common.ok', duration: 2000 });
       return;
     }
@@ -476,10 +509,11 @@ export class RepertoireListComponent implements OnInit {
       // Config ist fürs Offline-Fälligkeits-Rechnen nice-to-have — ohne sie greifen die Defaults.
       config: this.training.getConfig(rep.id).pipe(catchError(() => of(null))),
     }).subscribe({
-      next: ({ pgn, states, config }) => {
-        this.savingOffline = null;
+      next: async ({ pgn, states, config }) => {
         if (config) { storeRepertoireColor(rep.id, config.repertoireColor); mergeChapterColorsFromServer(rep.id, config.chapterColors); }
-        const ok = saveRepertoireOffline({ meta: rep, pgn, states, config: config?.effective ?? null, lineOrder: config?.lineOrder ?? null, savedAt: new Date().toISOString() });
+        const ok = await saveRepertoireOffline({ meta: rep, pgn, states, config: config?.effective ?? null, lineOrder: config?.lineOrder ?? null, savedAt: new Date().toISOString() });
+        this.savingOffline = null;
+        if (ok) this.hasCopies = true;
         const key = ok ? 'repertoire.list.offlineSaved' : 'repertoire.list.offlineFailed';
         this.snackbar.info(this.translate.instant(key, { name: rep.name }), { action: 'common.ok', duration: 2500 });
       },

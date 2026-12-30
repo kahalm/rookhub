@@ -51,6 +51,17 @@ describe('GameReplayComponent', () => {
     expect(el().textContent).toContain('1–0');
   });
 
+  it('Tippzonen auf dem Brett blättern, über den Anfang hinaus geht es nicht', () => {
+    const c = create(PGN);
+    const tap = (side: string) => el().querySelector<HTMLElement>('.tap-box .board-tap-' + side)!.click();
+    tap('prev');
+    expect(c.index()).toBe(-1);
+    tap('next');
+    tap('next');
+    tap('prev');
+    expect(c.index()).toBe(0);
+  });
+
   it('showHead aus: ohne Zeile mit Paarung und Turnier', () => {
     create(PGN);
     fixture.componentRef.setInput('showHead', false);

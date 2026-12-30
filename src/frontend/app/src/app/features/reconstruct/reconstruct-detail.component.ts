@@ -18,6 +18,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { GapResult, PartKind, PartInput, Reconstruction, ReconstructionPart, ReconstructService } from './reconstruct.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { FlashcardBoardComponent } from '../courses/flashcards/flashcard-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -148,15 +149,18 @@ export class ReconstructDetailComponent implements OnInit {
     this.draft.ply.set(dir === 1 ? 0 : null);
   }
 
+  shortcuts(): ShortcutId[] { return this.editingId() === null ? [] : ['previous', 'next', 'first', 'last']; }
+
   /** Pfeiltasten am PC: blättern, solange der Fokus nicht in einem Textfeld oder offenen Menü/Dialog steht. */
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
     if (!isBoardHotkey(e)) return;
     if (this.editingId() === null) return;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); this.goPly(-1); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); this.goPly(1); }
-    else if (e.key === 'Home') { e.preventDefault(); this.goPly('start'); }
-    else if (e.key === 'End') { e.preventDefault(); this.goPly('end'); }
+    const id = shortcutOf(e);
+    if (id === 'previous') { e.preventDefault(); this.goPly(-1); }
+    else if (id === 'next') { e.preventDefault(); this.goPly(1); }
+    else if (id === 'first') { e.preventDefault(); this.goPly('start'); }
+    else if (id === 'last') { e.preventDefault(); this.goPly('end'); }
   }
 
   // ----- Wer ist am Zug -----

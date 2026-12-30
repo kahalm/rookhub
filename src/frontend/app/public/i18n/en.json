@@ -1437,6 +1437,15 @@
     }
   },
   "repertoire": {
+    "offline": {
+      "mode": "Offline mode",
+      "listMode": "Saved repertoires only, without waiting for the server. Results are sent as soon as the connection allows.",
+      "listFallback": "The server can't be reached. You see your saved repertoires. Results are sent once you're back online.",
+      "openCopy": "Open in offline mode",
+      "leave": "Leave offline mode",
+      "copyFrom": "Saved copy from {{date}}.",
+      "noServer": "The server can't be reached."
+    },
     "lock": {
       "toggle": "Lock own changes",
       "badge": "Own changes locked",
@@ -1486,8 +1495,7 @@
       "extensionBadge": "Used by the RepCheck extension and by player preparation",
       "sectionSharedWithMe": "Shared with me",
       "sectionSharedWithMeHint": "Repertoires other members have shared with you.",
-      "offlineListHint": "You're offline — showing your downloaded repertoires; only training is available. Results sync once you're back online.",
-      "offlineSaveTooltip": "Save repertoire offline (train without internet)",
+      "offlineSaveTooltip": "Save repertoire offline (view and train without internet)",
       "offlineRemoveTooltip": "Remove offline copy",
       "offlineSaved": "“{{name}}” saved offline",
       "offlineRemoved": "“{{name}}” removed from offline",
@@ -4837,8 +4845,8 @@
       "deleteFailed": "The entry could not be deleted."
     },
     "star": {
-      "add": "Star this position (S)",
-      "remove": "Remove the star (S)",
+      "add": "Star this position (*)",
+      "remove": "Remove the star (*)",
       "start": "Start",
       "jumps": "Starred positions"
     },
@@ -9241,5 +9249,54 @@
     "thanksText": "Your feedback has arrived. You can reinstall RepCheck any time.",
     "anonymous": "We store your answer, the version, browser, language and the installation ID of RepCheck for up to 400 days. If RepCheck was connected to RookHub, the answer can be linked to your account; the installation ID with the time of uninstalling is then kept until you delete the account, and after that for up to 400 days without a link to the account. The server log keeps the IP address of the request for 90 days.",
     "home": "Go to RookHub"
+  },
+  "shortcuts": {
+    "title": "Keyboard shortcuts",
+    "here": "Active here",
+    "all": "All shortcuts",
+    "none": "No shortcut does anything here right now.",
+    "unknown": "No shortcuts are listed for this page.",
+    "or": "or",
+    "group": {
+      "moves": "Moves and lines",
+      "variants": "Variations in the comment",
+      "training": "Training",
+      "board": "Board",
+      "other": "Other"
+    },
+    "action": {
+      "previous": "Move back",
+      "next": "Move forward",
+      "first": "To the start",
+      "last": "To the end",
+      "nextLine": "Next line",
+      "previousLine": "Previous line",
+      "variantDown": "Into the variations, next variation",
+      "variantUp": "Previous variation, back to the line",
+      "out": "Back to the line",
+      "advance": "Continue (flashcard: flip)",
+      "hint": "Hint",
+      "skip": "Skip line",
+      "pause": "Pause line",
+      "comments": "Comments on/off",
+      "star": "Star on/off (analysis)",
+      "privateTry": "Try privately (analysis room)",
+      "photo": "Other photo (scoresheet)",
+      "help": "This overview"
+    },
+    "key": {
+      "Shift": "Shift",
+      "Home": "Home",
+      "End": "End",
+      "PageUp": "Page Up",
+      "PageDown": "Page Down",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Space",
+      "ArrowLeft": "Left arrow",
+      "ArrowRight": "Right arrow",
+      "ArrowUp": "Up arrow",
+      "ArrowDown": "Down arrow"
+    }
   }
 }
