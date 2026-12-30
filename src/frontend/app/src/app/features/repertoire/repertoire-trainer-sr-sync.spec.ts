@@ -50,6 +50,20 @@ describe('TrainerSrSync', () => {
     expect(enqueue).not.toHaveBeenCalled();
   });
 
+  it('Offline-Modus: Ergebnis sofort lokal und vorgemerkt, ohne auf den Server zu warten', () => {
+    localStorage.setItem('rookhub_offline_mode', '1');
+    const reviewLine = jasmine.createSpy('reviewLine');
+    const enqueue = jasmine.createSpy('enqueue');
+    const sync = new TrainerSrSync({ repertoireId: () => 5, training: () => ({ reviewLine }) as any, queue: () => ({ enqueue }), now: () => NOW });
+    sync.setStates([st()]);
+    const req = { lineKey: KEY, label: 'L', correct: true };
+    sync.review(req, () => {});
+    localStorage.removeItem('rookhub_offline_mode');
+    expect(reviewLine).not.toHaveBeenCalled();
+    expect(cachedStates()[0].level).toBe(2);
+    expect(enqueue).toHaveBeenCalledOnceWith('POST', '/api/repertoires/5/training/line-review', req);
+  });
+
   it('review scheitert: lokal rechnen (Stufe 1 → 2), Kopie, Offline-Queue, Fälligkeit', () => {
     const { sync, enqueue } = make({ reviewLine: () => throwError(() => new Error('504')) });
     sync.setStates([st()]);

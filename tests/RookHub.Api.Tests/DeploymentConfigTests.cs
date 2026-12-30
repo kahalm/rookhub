@@ -623,7 +623,9 @@ public class DeploymentConfigTests
         Assert.True(botMap.Success, "map $rookhub_og_bot fehlt");
         var botRe = new Regex(Regex.Match(botMap.Groups["body"].Value, @"""~\*(?<re>[^""]+)""\s+1;").Groups["re"].Value, RegexOptions.IgnoreCase);
         foreach (var ua in new[] { "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)", "WhatsApp/2.23.20.0", "TelegramBot (like TwitterBot)",
-                     "Slackbot-LinkExpanding 1.0", "facebookexternalhit/1.1", "Mozilla/5.0 (compatible; SkypeUriPreview Preview/0.5)" })
+                     "Slackbot-LinkExpanding 1.0", "facebookexternalhit/1.1", "Mozilla/5.0 (compatible; SkypeUriPreview Preview/0.5)",
+                     "meta-externalagent/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)",
+                     "meta-externalfetcher/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)" })
             Assert.Matches(botRe, ua);
         foreach (var ua in new[] { "Mozilla/5.0 (X11; Linux x86_64; rv:130.0) Gecko/20100101 Firefox/130.0",
                      "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/129.0 Mobile Safari/537.36" })

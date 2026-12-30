@@ -11,19 +11,69 @@ alte Wortlaut (A1 bis A66).
 
 <a id="g1"></a>
 
-### G1 · Klickbare Züge in Buch-Kommentaren: eine gemeinsame Parser-Runde
+### G1 · Klickbare Züge in Buch-Kommentaren: Parser-Runde vom 27.12.2026 (1.227.0)
 
-- Seit der letzten Zählung kamen 1.007.6, 1.055.1 und 1.076.3 dazu. Nachrechnen: 14327, 119611, 33260 (numerloser Zug
-  vor nummerierter Variante, häufigste Restursache), 100671 (Gleichstand; Stichentscheid wäre die folgende Zugnummer),
-  148183 (freie Suche gewinnt), 94486 (Plan der anderen Seite; stimmt es jetzt, als Test festhalten), 54043 (Verlust
-  durch 0.991.2, bei nur einer Aufgabe streichen).
-- 120030: Schachtelung ohne „or“. Idee: kein Wort vor und nach dem numerlosen Zug.
-- 95986: Bücher mit eigener Zugzählung. Versatz aus dem gefundenen Zweig an nummerierte Folgezweige weitergeben.
-- „knight on d2/d7“ (664 Stellen), „the e4 -pawn“, „Reinforcing d4“: enge Regeln in `PIECE_MOVE_SLASH`,
-  `SQUARE_AFTER`, `SQUARE_BEFORE`; „c5/a5“ bleibt ein Zug.
-- 118771 und 80319: Ein Zweig-Ende „wartet“ nur, wenn der nächste Zweig als Alternative zu seinem letzten Zug begann.
-- Ergebnisdateien früherer Vergleiche: `/srv/media/claude-sessions/kommentar-parser/`. 98186 und 112971 brauchen die
-  Klammern des Originals (E13).
+**Bestand**: 172 647 Buch-Aufgaben mit Zügen und Kommentar (Prod, nur gelesen), 467 730 Absätze; Rohdaten und Ergebnisse
+in `/srv/media/claude-sessions/kommentar-parser/bestand-2026-12-27/`. Vergleich mit `tools/comment-compare` (README dort).
+Jede Regel einzeln an jeder achten Aufgabe (58 474 Absätze) gemessen und an 26 bis 32 zufälligen Änderungen am Brett
+geprüft; „passt“ = die gezeigte Stellung hat die Zugnummer aus dem Text.
+
+**Voller Bestand, vorher → nachher** (Endstand mit allen Regeln): 2 085 892 → 2 284 557 klickbare Züge; 230 459 neu, 31 794
+weggefallen (2 869 davon passten zur Nummer), 119 137 an einer anderen Stellung (20 897 passen jetzt, 75 nicht mehr; diese
+stehen in Büchern, die versetzt zählen). Klickbare Züge mit unpassender Nummer 72 200 → 57 377. Partiezüge der Lösungslinie:
+42 047 neu klickbar, 19 525 stehen jetzt in der Linie statt daneben; 1 585 sind jetzt Text, 3 257 stehen daneben.
+Rechenzeit des Parsers über den ganzen Bestand rund 10 500 → 3 200 s, also gut dreimal so schnell (Hauptlinie je Kommentar
+nur einmal nachgespielt, mögliche Züge je Stellung gemerkt).
+
+Gebaut (Zahlen je Regel aus der Teilmenge, gegen den Stand mit den Regeln davor):
+
+| Regel | neu | weg | andere Stellung | Bemerkung |
+|---|---|---|---|---|
+| Nummer bindet hinter einer erwähnten Idee | 1 980 | 227 | 2 107 | 33260, 148183, 100671 |
+| Zug vor der Aufgabenstellung bleibt Text | 385 | 791 | 87 | die weggefallenen standen fast alle falsch |
+| „41…Kg7“, „30 ... g4“, „28. . .Rc5“ | 5 685 | 2 203 | 2 329 | nur in Reichweite der Linie |
+| Antwort auf einen genannten Zug ist keine Drohung | 2 151 | 289 | 5 877 | Einleitungen |
+| „7 Nc3“ ohne Punkt | 10 130 | 1 281 | 1 885 | nur, wenn der Text Weiß nie mit Punkt zählt |
+| Antwort geht nur hinter einem früheren Zug | 2 062 | 0 | 163 | „2.exd5 … 2.e5 … 2...Qxd5“ |
+| Nummernsprung gilt statt der Reihenfolge | 155 | 90 | 347 | 118771; 219 passen jetzt |
+| „the e4 -square“, „on d2/d7“ | 7 | 34 | 3 | keine Züge mehr, „c5/a5“ bleibt |
+| Eigene Zählung des Buchs als Versatz | 1 537 | 30 | 1 683 | 95986, 54043 |
+| Klammer nennt den anderen Zug | 600 | 20 | 334 | „Kd8 (leading to … is 2 … Rf7)“ |
+
+**Nachbesserung nach unabhängiger Prüfung.** Der erste Endstand verlor 4 246 Partiezüge der Linie an Text und stellte 4 731
+neben die Linie (Kennzahlen `lineLost`/`lineLeft`; die Prüfung zählte 4 357 in 1 963 Absätzen). Dagegen gebaut, gemessen an der
+Teilmenge gegen den Endstand ohne die jeweilige Regel und an 22 bis 29 Änderungen je Regel am Brett geprüft:
+
+| Regel | Wirkung |
+|---|---|
+| Partie hinter der Vorgeschichte („… 4 Ba4 - The game goes on. 4...Nf6 5 0-0“) | 1 451 Züge neu, davon 964 der Linie; 227140, 231533 |
+| Partiezug mit Nummer am Satzanfang führt in die Partie zurück („3 Bb5 3 Bc4 is the Italian. 3...Nf6“) | 2 713 an anderer Stellung, 1 782 davon zurück in der Linie; 227637 |
+| Antwort ohne Prosa hinter ihrem Zug ist gespielt, die spätere Nummer die Alternative | 4 192 neu (1 563 passen), 1 763 an anderer Stellung |
+| Nummer hinter dem Linienende wird bei echter Zugzahl nicht mehr frei gesucht | 1 539 weg (48 passten); 202841, 191231 |
+| Buch zählt einen oder mehrere Züge versetzt, belegt durch vier Partiezüge in Folge | voller Bestand: rund 1 000 neu; 231357, 231348 |
+| „4 0-0 Nxe4“: die Null der Rochade ist keine Zugnummer | mit der Regel „7 Nc3“ zusammen |
+
+Neue Züge mit unpassender Nummer bei echter Zugzahl der FEN: 337 → 97, dazu rund 430 aus versetzt zählenden Büchern, die
+richtig stehen. Die Züge, die weiter neben der Linie stehen, sind in der Stichprobe (40) meist echte Nebenvarianten.
+
+Verworfen:
+- Zurück in die Partie auch, wenn der Kommentar die Partie gar nicht erzählt oder „e.g.“ davorsteht: 8 von 14 falsch.
+- Freie Suche hinter dem Linienende ganz ohne Ausnahme: „1.…“ bleibt suchbar, weil Lösungen oft ab 1 zählen.
+- Zug mit unpassender Buch-Nummer samt Fortsetzung einfach weglassen: 3 545 weg (475 passten). Jetzt beginnt dort ein
+  eigener Zweig an seiner Nummer.
+- „7 Nc3“ auch hinter einem Buchstaben lesen: aus „Ng3 Nf4+“ wurde „3 Nf4+“. Nur freistehende Zahlen zählen.
+- Antwort auf einen früheren Zug ohne Prüfung der Nummer: 181 neue Züge an falscher Stelle, mit Prüfung 7.
+- Eigene Zählung auch, wenn dadurch eine Drohung entsteht: Partiezüge wurden als Drohung gezeigt (51665, 8869).
+
+Bekannte Fälle: 14327, 119611, 120030, 80319 stimmten schon; 33260, 100671, 148183, 118771, 95986, 54043 stimmen jetzt.
+
+Offen (selten, nicht gebaut):
+- 94486: Plan der anderen Seite ohne Zugnummer („win the a-file with Ra3 or Ra5“).
+- Ein Verb vor dem Feld („Reinforcing d4“) wird weiter als Zug gelesen; zu nah an „playing d4“.
+- „2 Nf3 (2 f4 …) 2 ... Nc6“: mitten im Satz steht die Antwort hinter der letzten Alternative, wenn sie dort auch geht. Ebenso die Idee,
+  dass ein Zweig-Ende nur „wartet“, wenn der nächste Zweig seinen letzten Zug ersetzt. Beides braucht die Klammern des
+  Originals wie 98186 und 112971 (E13).
+- Eine falsche Seite oder Zugzahl in der Aufgaben-FEN aus E-Books macht richtige Züge zu Text (245002, 212134).
 
 <a id="g9"></a>
 
@@ -579,7 +629,7 @@ zwei neue Fakten (Abzugsangriff, verlorene Figur), Absatz 2 des Auftrags. Offen:
 
 ### A3 · [~] Fehler-Erklärungen: taktischer Grund statt Engine-Linie — 0.971.0 (2026-11-14)
 
-_Noch offen in `TODO.md`: K18, G2, E47, B12._
+_Noch offen in `TODO.md`: E47, B12._
 
 `docs/api/zuege-vergleichen.md` → „Der taktische Grund statt der nacherzählten Engine-Linie“. Fertig: andere Verteidigungen in der
 Widerlegung als Zusatzlinien (`MoveComparisonDefences`), Gabel-/Feld-Fakten, Figurenliste, neuer Fable-Auftrag, Admin-Weg
@@ -590,8 +640,8 @@ Widerlegung als Zusatzlinien (`MoveComparisonDefences`), Gabel-/Feld-Fakten, Fig
 - [ ] Stellungsbehauptungen im Text („ungedeckt“, „steht vor dem König“) prüft nichts maschinell; verhindern sollen sie nur
       Figurenliste, Fakten und Auftrag. Kommt es wieder vor: eine zweite, billige Prüfrunde (Modell bekommt Text + Figurenliste,
       antwortet nur „stimmt/stimmt nicht“) erwägen.
-- [ ] Die Zusatzlinien stehen nicht auf der Vergleichsseite (`MoveComparisonView` lässt sie weg) — dort wären sie als
-      „Was, wenn …?“-Zeilen unter der Widerlegung sinnvoll.
+- [x] Zusatzlinien auf der Vergleichsseite (früher G2, 1.224.0): stehen als „Was, wenn …?“ zugeklappt unter der Tabelle der
+      Antwort-Tests, jeder Zug anklickbar (`candidates[].whatIfs`, `docs/api/zuege-vergleichen.md`).
 - [ ] Das lokale Modell bekommt den Block nicht (sein Auftrag: 90 Wörter, höchstens zwei Züge je Linie). Erst mit eigenem Auftrag
       und Probelauf freigeben; bis dahin rechnet die Engine die Zusatzlinien nur, wo Fable schreibt.
 
@@ -908,7 +958,7 @@ und 55 passen nicht mehr (12383: „Threatening Rc3+ … or so you may think …
 Zug, davor beliebig viele numerlose — 5 621 neu, 34 verloren (erwähnte Pläne „meet f4 with b5 and g4 with d5 … or
 7...Be7“ ziehen die nummerierte Variante an sich, 13810); unmittelbar folgend, aber mit Prosa dazwischen — 5 461 neu,
 29 verloren (32429: „he can either allow g4, or prevent it“ riss 19 richtige Züge mit). Dateien `f3-*.jsonl` (F = eingebaut).
-Dabei aufgefallen, NICHT behoben:
+Dabei aufgefallen, damals nicht behoben (Stand nach der Runde vom 27.12.2026: [G1](#g1)):
 - [ ] Dieselbe Schachtelung OHNE „or“ („32.Qe3 Qf6 32...Rh8? loses a rook after 33.Qe5+ 33.Qh6+ Kf7 34.Re3“, 120030): „Qf6“
       gilt weiter als erwähnt, „33.Qh6+“ landet hinter 32...Rh8. Idee: Zwischenraum VOR und NACH dem numerlosen Zug ohne
       Wörter → Fortsetzung, die Nummer danach ist die Alternative. Vorher am Bestand prüfen (Abgrenzung zu „Preventing
@@ -920,7 +970,7 @@ Dabei aufgefallen, NICHT behoben:
 - [ ] Vom Import verwürfelte Schachtelung (98186: „58...h5 59.gxh5 59.fxg6+! Kxg6 60.Kf4 … gxh5 60.Kg3“) — nicht lösbar
       ohne die Klammern des Originals.
 
-Beim ersten und zweiten Vergleich aufgefallen, NICHT behoben:
+Beim ersten und zweiten Vergleich aufgefallen, damals nicht behoben (Stand nach der Runde vom 27.12.2026: [G1](#g1)):
 - [ ] Numerloser Zug vor einer nummerierten Variante wird gemeinsam mit ihr erraten, an der Zugnummer vorbei (häufigste
       Restursache): 14327 („9.f4“ erscheint bei Zug 21), 119611 („26.Qxe3“ bei Zug 35, der Rest bleibt Text), 33260.
 - [ ] Flachgeklopfte PGN-Schachtelung: ein numerloser Zug nach einer eingeschobenen Nebenvariante findet nicht zur äußeren

@@ -91,7 +91,7 @@ public class OgLiveBoardsTests : IDisposable
         Assert.Contains("1 Brett übertragen", page.Description);
         Assert.Contains("Runde läuft gerade", page.Description);
         Assert.Equal($"{Base}/tournaments/{Linked}/live?round=1&team=SK%20Schwaz", page.CanonicalUrl);
-        Assert.Equal($"{Base}/api/og/img/tournament/{Linked}.png", page.ImageUrl);
+        Assert.StartsWith($"{Base}/api/og/img/tournament/{Linked}.png?c=", page.ImageUrl);
         Assert.Equal(1, _src.StreamsOpened);                                            // nur der des Zuschauers, die Vorschau öffnet keinen
         Assert.Equal((1, 1), (hub.OpenFeeds, hub.Viewers(RoundId)));                    // und meldet sich auch nicht als Zuschauer an
     }

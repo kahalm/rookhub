@@ -131,6 +131,11 @@ describe('SharedLineComponent Kapitel', () => {
     expect(c.service.currentGameIndex).toBe(0);
     c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
     expect(c.service.currentGameIndex).toBe(1);
+    expect(c.shortcuts()).toEqual(['previous', 'next', 'first', 'last', 'nextLine', 'previousLine']);
+    c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, cancelable: true }));
+    expect(c.service.currentGameIndex).withContext('Umschalt+↑').toBe(0);
+    c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, cancelable: true }));
+    expect(c.service.currentMoveIndex).withContext('Umschalt+→ = Ende').toBe(c.service.games[0].moves.length - 1);
     c.pickLine(2);
     c.pickLine(3);
     expect(c.service.currentGameIndex).toBe(2);

@@ -51,6 +51,19 @@ public class ExtendWoodpeckerCycleDto
     public int Days { get; set; }
 }
 
+/// <summary>Start des nächsten Zyklus; der Rumpf darf fehlen (ältere Clients).</summary>
+public class StartWoodpeckerCycleDto
+{
+    /// <summary>Mit vertauschten Farben; <c>null</c> = Vorbelegung des Trainings (<see cref="WoodpeckerPlanDto.NextSwapColors"/>).</summary>
+    public bool? SwapColors { get; set; }
+}
+
+/// <summary>Einstellung „jeden zweiten Zyklus mit vertauschten Farben“.</summary>
+public class UpdateWoodpeckerSwapDto
+{
+    public bool EverySecond { get; set; }
+}
+
 public class RecordWoodpeckerAttemptDto
 {
     public int BookPuzzleId { get; set; }
@@ -114,6 +127,8 @@ public class WoodpeckerCycleDto
     /// <summary>Verlängert bis (1.007.0); <c>null</c> = Frist aus dem Buch. <see cref="TargetDays"/> bleibt die Buchzahl.</summary>
     public DateTime? ExtendedUntil { get; set; }
     public DateTime? FinishedAt { get; set; }
+    /// <summary>Mit vertauschten Farben gestartet: der Löser spiegelt die Aufgaben dieses Zyklus.</summary>
+    public bool ColorsSwapped { get; set; }
     /// <summary>In diesem Zyklus bearbeitete Aufgaben.</summary>
     public int Attempted { get; set; }
     public int Solved { get; set; }
@@ -146,6 +161,10 @@ public class WoodpeckerPlanDto
     public bool InChallenge { get; set; }
     /// <summary>Zieltage des nächsten Zyklus; in Zyklus 1 eines festen Satzes so, als endete er jetzt. <c>null</c> = keiner mehr.</summary>
     public int? NextTargetDays { get; set; }
+    /// <summary>Einstellung: jeden zweiten Zyklus (2, 4, 6) mit vertauschten Farben vorschlagen.</summary>
+    public bool SwapEverySecond { get; set; }
+    /// <summary>Vorbelegung des Schalters für den nächsten Zyklus; ohne nächsten Zyklus <c>false</c>.</summary>
+    public bool NextSwapColors { get; set; }
     /// <summary>Größe des Satzes (beim Sammeln in Zyklus 1 wachsend; fester Satz: von Anfang an ganz).</summary>
     public int SetSize { get; set; }
     /// <summary>Lösbare Aufgaben aller Kurse zusammen; fester Satz: Größe beim Anlegen.</summary>

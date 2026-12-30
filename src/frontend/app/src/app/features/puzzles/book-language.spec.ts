@@ -25,6 +25,15 @@ describe('BookLanguageController (Zerlegung Z18)', () => {
     expect(new BookLanguageController(host()).ref).toEqual({ bookId: null, fileName: 'b.pgn' });
   });
 
+  it('vertauschte Farben: der Kommentar kommt ans Original, die gespiegelte Fassung bekommt nur Titel und Kapitel', () => {
+    const source: any = { id: 5, comment: 'alt' };
+    const h = host({ inWoodpecker: true, standalone: false, puzzle: { id: 5, fen: 'x', moves: '', bookFileName: 'b.pgn' }, swap: { source } });
+    new BookLanguageController(h).pick('de');
+    expect(source.comment).toBe('neu');
+    expect(h.puzzle!.comment).toBeUndefined();
+    expect(h.puzzle!.titleLabel).toBe('T');
+  });
+
   it('Sprache wählen tauscht nur die Texte der laufenden Linie und zieht im Kurs die Offline-Kopie nach', () => {
     const h = host({ inCourse: true, standalone: false });
     (h.course as any).bookId = 7;

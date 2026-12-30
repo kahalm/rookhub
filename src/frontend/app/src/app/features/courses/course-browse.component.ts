@@ -35,11 +35,14 @@ import { MarkSet } from '../../shared/lines/mark-set';
 import { CourseLanguageService, CourseRef } from './course-language.service';
 import { labelOr } from './course-language.util';
 import { CourseLangPickerComponent, MachineNoteComponent } from './course-lang-picker.component';
+import { commentKey, commentShortcuts, showActiveMove } from '../../shared/reading/comment-keys';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 import { publicOrigin } from '../../core/partner-site';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 /** Eine Gruppe von Linien unter einem Kapitel (name=null → „ohne Kapitel"). Die Gruppierung selbst
@@ -71,7 +74,7 @@ interface ChapterGroup {
     SpokenMovesDirective, CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatMenuModule, IconLabelDirective,
     MatDialogModule, TranslatePipe, PuzzleBoardComponent, LoadingSpinnerComponent,
     SendToWorksheetComponent, CourseLangPickerComponent, MachineNoteComponent, SanPipe, LoadErrorComponent,
-    LineWhyComponent, MoveNavComponent],
+    LineWhyComponent, BoardTapComponent, MoveNavComponent],
   template: `
     <div class="browse-container">
       <div class="browse-head">
@@ -218,6 +221,7 @@ interface ChapterGroup {
                   [check]="variationPreview ? false : isCheck"
                   [reviewShapes]="variationPreview ? [] : reviewShapes"
                 />
+                <app-board-tap (previous)="prevPly()" (next)="nextPly()" />
               </div>
 
               <!-- Alles zum Brett in EINER Hülle: sie hat normal keinen eigenen Kasten (display: contents), im
@@ -258,7 +262,7 @@ interface ChapterGroup {
                 <mat-card class="comment-card">
                   <mat-card-content>
                     @for (block of commentBlocks; track $index) {
-                      <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" (click)="previewVariationMove(seg)">{{ seg.move }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
+                      <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" [class.active]="seg === activeMove" [attr.aria-current]="seg === activeMove ? 'true' : null" (click)="previewVariationMove(seg)">{{ seg.move }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
                     }
                     @if (variationPreview) {
                       <div class="cmt-variation-bar">
@@ -377,7 +381,7 @@ interface ChapterGroup {
        (bis 820 px), Zugleiste und Linienknöpfe bleiben über der Falz. a1-rk-browse-laptop-linienknoepfe-falz: die
        Untergrenze 560 px schob „Vorige/Nächste Linie“ am Laptop (1366 × 768) unter die Falz — jetzt 400 px, sodass
        das Brett dort der Höhe folgt (≈ 468 px). */
-    .board-wrap { width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
+    .board-wrap { position: relative; width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
     .board-side { display: contents; }
     .ply-count { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
     /* Mit app-move-nav misst die Leiste 348 px (Maus) bzw. 364 px (Finger), ab 100 Halbzügen rund 13 px mehr. Schmale
@@ -408,7 +412,8 @@ interface ChapterGroup {
       border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
       border-radius: 4px; padding: 0 4px; margin: 0 1px; white-space: nowrap;
     }
-    .cmt-move:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
+    .cmt-move.active { scroll-margin: 16px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+    .cmt-move:not(.active):hover { background: color-mix(in srgb, currentColor 22%, transparent); }
     .cmt-variation-bar {
       display: flex; align-items: center; gap: 8px; margin-top: 6px;
       font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent);
@@ -598,8 +603,14 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   /** Spielt die angeklickte Variante bis zu diesem Zug als Brett-Vorschau (view-only). */
   previewVariationMove(seg: CommentSegment): void {
     if (!seg.fen || !seg.from || !seg.to) return;
+    this.stopAutoplay();
+    this.pickedMove = seg;
     this.variationPreview = { fen: seg.fen, lastMove: [seg.from as Key, seg.to as Key], ...(seg.threat ? { threat: true } : {}) };
   }
+
+  private pickedMove: CommentSegment | null = null;
+  /** Der Kommentarzug, dessen Stellung auf dem Brett steht. */
+  get activeMove(): CommentSegment | null { return this.variationPreview ? this.pickedMove : null; }
 
   /** Vorschau beenden → zurück zur aktuellen Linien-Stellung. */
   exitVariationPreview(): void { this.variationPreview = null; }
@@ -903,9 +914,26 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     // Linie — Enter schickte dann deren Stellung aufs Blatt.
     if (!isBoardHotkey(e)) return;
     if (!this.selected) return;
-    if (e.key === 'ArrowLeft') { e.preventDefault(); this.prevPly(); }
-    else if (e.key === 'ArrowRight') { e.preventDefault(); this.nextPly(); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); this.prevLine(); }
-    else if (e.key === 'ArrowDown') { e.preventDefault(); this.nextLine(); }
+    // Varianten im Kommentar gehen vor; ↓/↑ wechseln die Linie nur, wo der Kommentar keine hat. Umschalt+↓/↑ (und Bild↓/Bild↑) immer.
+    const id = shortcutOf(e), move = commentKey(id, this.commentBlocks, this.activeMove);
+    if (move !== undefined) {
+      e.preventDefault();
+      if (move) { this.previewVariationMove(move); showActiveMove(document); } else this.exitVariationPreview();
+      return;
+    }
+    const act: Partial<Record<ShortcutId, () => void>> = {
+      previous: () => this.prevPly(), next: () => this.nextPly(), first: () => this.first(), last: () => this.last(),
+      variantUp: () => this.prevLine(), previousLine: () => this.prevLine(), variantDown: () => this.nextLine(), nextLine: () => this.nextLine(),
+    };
+    const run = id && act[id];
+    if (!run) return;
+    e.preventDefault();
+    run();
+  }
+
+  shortcuts(): ShortcutId[] {
+    if (!this.selected) return [];
+    return [...commentShortcuts(this.commentBlocks, this.activeMove), ...available([this.selectedIndex < this.lines.length - 1, 'nextLine'], [this.selectedIndex > 0, 'previousLine'],
+      [this.plyIndex > 0, 'previous', 'first'], [this.plyIndex < this.totalPlies, 'next', 'last'])];
   }
 }

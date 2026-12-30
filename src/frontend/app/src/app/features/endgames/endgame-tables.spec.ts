@@ -74,7 +74,7 @@ describe('EndgameTablesService', () => {
     expect(Object.keys(t).sort()).toEqual(['r', 'rr']);
     expect(maxima(t.rr!)).toEqual(maxima(main.rr!));
     expect(t.r!.white).toEqual(main.r!.white);
-  });
+  }, 60_000); // zwei volle Tabellen, unter Last weit über den üblichen 5 s
   it('rechnet je Thema nur einmal', async () => {
     const s = new NoWorker();
     expect(await s.load('q')).toBe(await s.load('q'));

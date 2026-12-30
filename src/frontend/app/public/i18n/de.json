@@ -344,6 +344,11 @@
     "requestFailed": "Anfrage fehlgeschlagen.",
     "pending": "Angefragt",
     "open": "Öffnen",
+    "videoMin": "{{m}} min",
+    "videoH": "{{h}} h",
+    "videoHm": "{{h}} h {{m}} min",
+    "videos": "{{count}} Videos",
+    "videosOne": "1 Video",
     "type": {
       "course": "Kurs",
       "repertoire": "Repertoire"
@@ -1432,6 +1437,15 @@
     }
   },
   "repertoire": {
+    "offline": {
+      "mode": "Offline-Modus",
+      "listMode": "Nur gespeicherte Repertoires, ohne auf den Server zu warten. Ergebnisse werden übertragen, sobald das Netz es zulässt.",
+      "listFallback": "Der Server ist nicht erreichbar. Du siehst deine gespeicherten Repertoires. Ergebnisse werden übertragen, sobald du wieder online bist.",
+      "openCopy": "Im Offline-Modus öffnen",
+      "leave": "Offline-Modus beenden",
+      "copyFrom": "Gespeicherte Kopie vom {{date}}.",
+      "noServer": "Der Server ist nicht erreichbar."
+    },
     "lock": {
       "toggle": "Eigene Änderungen sperren",
       "badge": "Eigene Änderungen gesperrt",
@@ -1481,8 +1495,7 @@
       "extensionBadge": "Wird von der RepCheck-Erweiterung und der Spielervorbereitung genutzt",
       "sectionSharedWithMe": "Mit mir geteilt",
       "sectionSharedWithMeHint": "Repertoires, die andere Mitglieder mit dir geteilt haben.",
-      "offlineListHint": "Du bist offline — angezeigt werden deine heruntergeladenen Repertoires; nur das Training ist verfügbar. Ergebnisse werden synchronisiert, sobald du wieder online bist.",
-      "offlineSaveTooltip": "Repertoire offline speichern (ohne Internet trainieren)",
+      "offlineSaveTooltip": "Repertoire offline speichern (ohne Internet ansehen und trainieren)",
       "offlineRemoveTooltip": "Offline-Kopie entfernen",
       "offlineSaved": "„{{name}}“ offline gespeichert",
       "offlineRemoved": "„{{name}}“ aus dem Offline-Cache entfernt",
@@ -3765,7 +3778,7 @@
     },
     "engines": {
       "title": "Engines",
-      "help": "Alle registrierten Engines aller Konten: wer sie im Hintergrund nutzt, was wartet, was jede Engine gerade rechnet und wie viel erledigt wurde. Auf jeder Karte nimmst du die Engine in die Hintergrund-Liste ihres Besitzers auf oder aus einer Liste heraus; schon wartende Aufträge bleiben auf der Engine. Frischt sich alle 15 Sekunden auf, solange der Tab sichtbar ist. Lichess-Engines erscheinen nur mit ihrer Kennung.",
+      "help": "Alle registrierten Engines aller Konten: wer sie im Hintergrund nutzt, was wartet, was jede Engine gerade rechnet und wie viel erledigt wurde. Auf jeder Karte nimmst du die Engine in die Hintergrund-Liste ihres Besitzers auf oder aus einer Liste heraus; fällt sie aus der Liste, gehen ihre wartenden Aufträge auf die übrigen Engines, außer du hast sie für diese Engine gewählt. Frischt sich alle 15 Sekunden auf, solange der Tab sichtbar ist. Lichess-Engines erscheinen nur mit ihrer Kennung.",
       "state": {
         "working": "Rechnet",
         "live": "Live-Analyse",
@@ -4775,8 +4788,8 @@
       "deleteFailed": "Der Eintrag konnte nicht gelöscht werden."
     },
     "star": {
-      "add": "Stellung mit Stern markieren (S)",
-      "remove": "Stern entfernen (S)",
+      "add": "Stellung mit Stern markieren (*)",
+      "remove": "Stern entfernen (*)",
       "start": "Start",
       "jumps": "Markierte Stellungen"
     },
@@ -5959,6 +5972,15 @@
     }
   },
   "endgames": {
+    "guide": {
+      "open": "So geht’s",
+      "goal": "Ziel",
+      "mirrored": "Deine eigene Stellung kann gespiegelt oder gedreht sein. Der Weg bleibt derselbe.",
+      "steps": "Schritt für Schritt",
+      "basics": "Grundlagen",
+      "example": "Beispiel",
+      "mistakes": "Typische Fehler"
+    },
     "title": "Endspieltrainer",
     "intro": "Spiel Grundendspiele gegen einen Bot aus, der sich so lange wie möglich wehrt.",
     "help": "Grundmatts: Du hast die Figuren und ziehst zuerst, der Bot spielt den blanken König. Matt gewinnt; Patt, 50 Züge ohne Schlagen, dreimal dieselbe Stellung oder der Verlust der letzten Figur ist Remis.\n\nFiguren auf beiden Seiten: Du wählst deine Seite, der Bot spielt die andere mit Turm oder Dame. Verschlechtert einer deiner Züge das Ergebnis, sagt es die Seite sofort, und du kannst es noch einmal versuchen.\n\nZüge kannst du zurücknehmen, dann zählt die Partie aber nicht für dein bestes Ergebnis. Mit Konto gilt dein Fortschritt auf allen deinen Geräten, ohne Konto nur auf diesem.",
@@ -6171,7 +6193,7 @@
     "onlyMoves": "Einzige Züge gefunden: {{found}} von {{all}}",
     "chance": "Nach {{move}} war die Stellung für dich gewonnen.",
     "tricky": "Trickreicher Bot",
-    "trickyHint": "Der Bot sucht die Züge, nach denen die meisten deiner Antworten falsch sind. Solche Partien zählen nicht für dein bestes Ergebnis.",
+    "trickyHint": "Der Bot sucht die Züge, nach denen die meisten deiner Antworten falsch sind. Wehrt er sich dafür kürzer als möglich, zählt die Partie nicht für dein bestes Ergebnis.",
     "trap": "Richtige Züge: {{right}} von {{legal}}.",
     "human": "Menschlicher Gegner (Maia)",
     "humanReady": "Maia zieht wie ein Mensch mit etwa {{elo}} Punkten auf Lichess.",
@@ -7089,6 +7111,11 @@
       "against": "… und gegen {{move}}",
       "notPossible": "geht nicht",
       "yourReply": "deine Antwort",
+      "whatIf": "Was, wenn …?",
+      "whatIfKind": {
+        "defence": "Andere Züge nach {{move}}",
+        "bestMoveTry": "Andere Antworten auf {{move}}"
+      },
       "explaining": "Die Begründung wird geschrieben …",
       "noExplanation": "Keine Begründung — das Sprachmodell hat nichts Brauchbares geliefert.",
       "history": "Frühere Vergleiche",
@@ -8015,6 +8042,14 @@
     }
   },
   "woodpecker": {
+    "swap": {
+      "badge": "Farben vertauscht",
+      "next": "Mit vertauschten Farben",
+      "everySecond": "Jeden zweiten Zyklus mit vertauschten Farben",
+      "showComment": "Kommentar zur Originalstellung",
+      "original": "Das ist die Originalstellung aus dem Kurs.",
+      "back": "Zurück zu den vertauschten Farben"
+    },
     "solvePoint": {
       "label": "Gelöst ab:",
       "wholeLine": "ganze Linie",
@@ -8033,7 +8068,7 @@
     "title": "Woodpecker",
     "new": "Neues Training",
     "intro": "Dieselben Aufgaben immer wieder, jedes Mal in der halben Zeit – nach der Methode von Smith und Tikkanen.",
-    "rules": "Zyklus 1 gibt es in zwei Arten: „4 Wochen sammeln“ – so viele Aufgaben lösen wie möglich, sie werden dein Satz. Oder „Fester Satz“ – du wählst Kurse und Kapitel und löst ohne Frist, bis du durch bist; du kannst früher aufhören und mit dem Bearbeiteten weitermachen.\n\nDann mindestens einen Tag Pause. Jeder weitere Zyklus: derselbe Satz in zufälliger Reihenfolge, in der halben Zeit (nach vier Wochen 14, 7, 4, 2, 1, 1 Tage; beim festen Satz die Hälfte der Dauer von Zyklus 1).\n\nJe Zyklus zählt nur der erste Versuch an einer Aufgabe. Fertig, wenn ein Zyklus höchstens einen Tag dauert, sonst nach Zyklus 7.",
+    "rules": "Zyklus 1 gibt es in zwei Arten: „4 Wochen sammeln“ – so viele Aufgaben lösen wie möglich, sie werden dein Satz. Oder „Fester Satz“ – du wählst Kurse und Kapitel und löst ohne Frist, bis du durch bist; du kannst früher aufhören und mit dem Bearbeiteten weitermachen.\n\nDann mindestens einen Tag Pause. Jeder weitere Zyklus: derselbe Satz in zufälliger Reihenfolge, in der halben Zeit (nach vier Wochen 14, 7, 4, 2, 1, 1 Tage; beim festen Satz die Hälfte der Dauer von Zyklus 1).\n\nJe Zyklus zählt nur der erste Versuch an einer Aufgabe. Fertig, wenn ein Zyklus höchstens einen Tag dauert, sonst nach Zyklus 7.\n\nAb Zyklus 2 kannst du die Farben vertauschen: dieselben Aufgaben, nur mit der anderen Farbe. Das wählst du beim Start eines Zyklus oder im Menü für jeden zweiten.",
     "empty": "Noch kein Woodpecker-Training. Wähle einen oder mehrere Kurse, um zu beginnen.",
     "archive": "Archivieren",
     "archiveConfirm": "Das Training „{{name}}“ archivieren? Es bleibt im Archiv lesbar, und du kannst ein neues Training beginnen.",
@@ -9157,5 +9192,54 @@
     "thanksText": "Deine Rückmeldung ist angekommen. Du kannst RepCheck jederzeit wieder installieren.",
     "anonymous": "Gespeichert werden deine Angabe, Version, Browser, Sprache und die Installations-Kennung von RepCheck, höchstens 400 Tage. War RepCheck mit RookHub verbunden, lässt sich die Angabe deinem Konto zuordnen; die Installations-Kennung mit dem Zeitpunkt der Deinstallation bleibt dann gespeichert, bis du das Konto löschst, und danach ohne Kontobezug noch höchstens 400 Tage. Im Server-Protokoll steht 90 Tage lang die IP-Adresse des Aufrufs.",
     "home": "Zu RookHub"
+  },
+  "shortcuts": {
+    "title": "Tastenkürzel",
+    "here": "Hier wirksam",
+    "all": "Alle Tasten",
+    "none": "Im Moment wirkt hier keine Taste.",
+    "unknown": "Für diese Seite sind keine Tasten eingetragen.",
+    "or": "oder",
+    "group": {
+      "moves": "Züge und Linien",
+      "variants": "Varianten im Kommentar",
+      "training": "Training",
+      "board": "Brett",
+      "other": "Sonstiges"
+    },
+    "action": {
+      "previous": "Zug zurück",
+      "next": "Zug vor",
+      "first": "An den Anfang",
+      "last": "Ans Ende",
+      "nextLine": "Nächste Linie",
+      "previousLine": "Vorige Linie",
+      "variantDown": "In die Varianten, nächste Variante",
+      "variantUp": "Vorige Variante, zurück in die Linie",
+      "out": "Zurück in die Linie",
+      "advance": "Weiter (Karteikarte: umdrehen)",
+      "hint": "Tipp",
+      "skip": "Linie überspringen",
+      "pause": "Linie pausieren",
+      "comments": "Kommentare an/aus",
+      "star": "Stern an/aus (Analyse)",
+      "privateTry": "Für mich probieren (Analyseraum)",
+      "photo": "Anderes Foto (Partieformular)",
+      "help": "Diese Übersicht"
+    },
+    "key": {
+      "Shift": "Umschalt",
+      "Home": "Pos1",
+      "End": "Ende",
+      "PageUp": "Bild↑",
+      "PageDown": "Bild↓",
+      "Escape": "Esc",
+      "Enter": "Enter",
+      "Space": "Leertaste",
+      "ArrowLeft": "Pfeil links",
+      "ArrowRight": "Pfeil rechts",
+      "ArrowUp": "Pfeil hoch",
+      "ArrowDown": "Pfeil runter"
+    }
   }
 }

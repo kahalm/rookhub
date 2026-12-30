@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, DoCheck, HostListener, OnInit, ChangeDetectionStrategy, inject, viewChild } from '@angular/core';
+import { ChangeDetectorRef, Component, DoCheck, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { RepertoireService } from '../../core/repertoire.service';
@@ -20,7 +20,7 @@ import { RepertoireEditComponent } from './repertoire-edit.component';
 import { HoleBoardView, RepertoireHolesComponent } from './repertoire-holes.component';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { TreePopularityService } from './tree-popularity.service';
-import { Subscription, map, switchMap } from 'rxjs';
+import { Subscription, map, switchMap, timer } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { TrainColor, chapterColorsOf, readChapterColorOverrides, readRepertoireColor, setChapterColorOverride, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
 import { RepertoireViewerService, RepertoireLine } from './repertoire-viewer.service';
@@ -32,6 +32,9 @@ import { MoveTreeService } from './move-tree.service';
 import { exceedsSyncLimits } from '../../shared/pgn-viewer/pgn-parser';
 import { commonStartFen, findPositionInGames, formatSansWithNumbers, mergeServerMatches, normalizeFen } from './position-filter.util';
 import { RepertoireDetail } from '../../core/models';
+import { isOfflineMode, setOfflineMode } from '../../core/offline-mode';
+import { getRepertoireOffline, hasRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOfflinePgn } from './repertoire-offline.util';
+import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { isBoardHotkey } from '../../shared/keyboard.util';
@@ -44,6 +47,7 @@ import { publicOrigin } from '../../core/partner-site';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../shared/chess/san-notation';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
 
@@ -63,6 +67,14 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
   template: `
     @if (loading) {
       <app-loading-spinner />
+      @if (loadSlow) {
+        <!-- Es dauert, und es gibt eine Kopie: nicht warten müssen. -->
+        <div class="load-slow">
+          <button mat-stroked-button type="button" (click)="switchOfflineMode(true)">
+            <mat-icon>cloud_off</mat-icon>{{ 'repertoire.offline.openCopy' | translate }}
+          </button>
+        </div>
+      }
     } @else if (loadError !== null) {
       <app-load-error [error]="loadError" (retry)="retryLoad()" />
     } @else if (repertoire) {
@@ -76,6 +88,16 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
           <div class="parse-progress" role="status">
             <mat-icon>hourglass_top</mat-icon>
             {{ 'repertoire.detail.parsing' | translate: { done: p.done, total: p.total || '…' } }}
+          </div>
+        }
+        @if (offline) {
+          <div class="offline-banner" role="status">
+            <mat-icon>cloud_off</mat-icon>
+            <span class="offline-text">{{ 'repertoire.offline.copyFrom' | translate: { date: (copySavedAt | date:'short') } }}
+              @if (!offlineMode) { {{ 'repertoire.offline.noServer' | translate }} }</span>
+            <button mat-stroked-button type="button" (click)="switchOfflineMode(false)">
+              {{ (offlineMode ? 'repertoire.offline.leave' : 'common.retry') | translate }}
+            </button>
           </div>
         }
         <div class="detail-header">
@@ -118,7 +140,13 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                 </a>
               }
             }
-            @if (shareable) { <app-repertoire-share-button class="compact" [target]="shareTarget" /> }
+            @if (!offline && hasCopy) {
+              <button mat-icon-button type="button" class="go-offline" (click)="switchOfflineMode(true)"
+                      [appIconLabel]="'repertoire.offline.openCopy' | translate">
+                <mat-icon>cloud_off</mat-icon>
+              </button>
+            }
+            @if (!offline && shareable) { <app-repertoire-share-button class="compact" [target]="shareTarget" /> }
             <!-- [aria-label] als Eingabe: nur so landet der Name am inneren Knopf, [attr.aria-label] bliebe am Host hängen. -->
             <mat-button-toggle-group [value]="mode" (change)="setMode($event.value)" appearance="standard">
               <mat-button-toggle value="lines" [aria-label]="'repertoire.detail.modeLines' | translate" [attr.title]="'repertoire.detail.modeLines' | translate">
@@ -127,10 +155,12 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
               <mat-button-toggle value="tree" [aria-label]="'repertoire.detail.modeTree' | translate" [attr.title]="'repertoire.detail.modeTree' | translate">
                 <mat-icon>account_tree</mat-icon>
               </mat-button-toggle>
+              @if (!offline) {
               <mat-button-toggle value="holes" [aria-label]="'repertoire.detail.modeHoles' | translate" [attr.title]="'repertoire.detail.modeHoles' | translate">
                 <mat-icon>travel_explore</mat-icon>
               </mat-button-toggle>
-              @if (repertoire.isOwner !== false) {
+              }
+              @if (!offline && repertoire.isOwner !== false) {
                 <mat-button-toggle value="edit" [aria-label]="'common.edit' | translate" [attr.title]="'common.edit' | translate">
                   <mat-icon>edit</mat-icon>
                 </mat-button-toggle>
@@ -251,6 +281,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                   [variations]="viewerService.currentVariations"
                   [variationPreviewActive]="!!commentPreview"
                   [repertoireId]="id"
+                  [offline]="offline"
                   (lineSelected)="onLineSelected($event)"
                   (lineDeselected)="showAllLines()"
                   (moveClicked)="viewerService.goToMove($event)"
@@ -270,9 +301,9 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                 <app-repertoire-tree
                   [children]="treeService.children"
                   [breadcrumbs]="treeService.breadcrumbs"
-                  [popularity]="treePopularity()"
-                  [popularityLoading]="treePopLoading()"
-                  [popularityNote]="treePopNote()"
+                  [popularity]="offline ? null : treePopularity()"
+                  [popularityLoading]="!offline && treePopLoading()"
+                  [popularityNote]="offline ? null : treePopNote()"
                   (nodeSelected)="treeService.selectChild($event); loadTreePopularity()"
                   (goUp)="treeService.goUp(); loadTreePopularity()"
                   (goToRoot)="treeService.goToRoot(); loadTreePopularity()"
@@ -282,11 +313,16 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
             </div>
           </div>
         }
-        <app-user-videos-panel kind="repertoire" [refId]="id" />
+        @if (!offline) { <app-user-videos-panel kind="repertoire" [refId]="id" /> }
       </div>
     }
   `,
   styles: [`
+    .load-slow { display: flex; justify-content: center; }
+    .offline-banner { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; padding: 8px 12px;
+      border-radius: 8px; background: color-mix(in srgb, currentColor 8%, transparent); }
+    .offline-banner mat-icon { flex: none; opacity: .7; }
+    .offline-text { flex: 1 1 220px; }
     .parse-progress { display: flex; align-items: center; gap: 6px; font-size: .85rem; margin-bottom: 8px;
       color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .parse-progress mat-icon { font-size: 18px; width: 18px; height: 18px; }
@@ -432,7 +468,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     }
   `]
 })
-export class RepertoireDetailComponent implements OnInit, DoCheck {
+export class RepertoireDetailComponent implements OnInit, DoCheck, OnDestroy {
   repertoire: RepertoireDetail | null = null;
   loading = true;
   /** Fehler beim Laden des Repertoires (F1-005): `app-load-error` statt leerer Seite. */
@@ -447,6 +483,23 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
   parseProgress: { done: number; total: number } | null = null;
   private focusPly: number | null = null;
   id!: number;
+
+  /** Die Seite zeigt die gespeicherte Kopie: Schalter an oder Server nicht erreichbar. */
+  offline = false;
+  /** Schalter „Offline-Modus“ (je Gerät, gilt für alle Repertoires). */
+  offlineMode = isOfflineMode();
+  /** Gibt es eine Kopie dieses Repertoires? Von wann ist sie? */
+  hasCopy = false;
+  copySavedAt: string | null = null;
+  /** Das Laden dauert schon {@link SLOW_LOAD_MS} und es gibt eine Kopie. */
+  loadSlow = false;
+  static readonly SLOW_LOAD_MS = 3000;
+  private detailSub?: Subscription;
+  private pgnSub?: Subscription;
+  private slowSub?: Subscription;
+  private copySub?: Subscription;
+  /** Zählt die Ladevorgänge: ein überholtes Zerlegen in Portionen schreibt nichts mehr in die Seite. */
+  private pgnSeq = 0;
 
   /** Stellungs-Filter der Linien-Ansicht: auf dem Brett gespielte Züge (jeweils Stellung DANACH). */
   filterStack: { san: string; fen: string; lastMove: [string, string] }[] = [];
@@ -571,7 +624,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     // Linienansicht (1.051.1): die `[%cal]`-Pfeile der Stellung — der angeklickten Variante bzw. des Hauptzugs.
     const want = this.mode === 'tree' && (this.treeArrowsOn || this.boardFullscreen)
       ? treeArrows(this.treeService.children.map(c => ({ san: c.san, from: c.node.from, to: c.node.to, count: c.count })),
-          this.treePopularity(), turnColorOf(this.treeService.currentFen) === (this.boardFlipped ? 'black' : 'white'))
+          this.offline ? null : this.treePopularity(), turnColorOf(this.treeService.currentFen) === (this.boardFlipped ? 'black' : 'white'))
       : this.mode === 'lines'
         ? (this.commentPreview ? this.commentPreview.arrows
           : this.viewerService.selectedLineIndex >= 0 ? this.viewerService.currentShapes : [])
@@ -678,6 +731,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
     this.applyFilterResult(res);
     // Varianten kennt nur der Server-Index: dessen Treffer kommen dazu, sobald er antwortet (offline bleibt es beim lokalen)
     this.filterLookup?.unsubscribe();
+    if (this.offline) return;
     // Nur DIESES Repertoire, alle Linien (die Übersicht trägt je Repertoire nur die ersten 20)
     this.filterLookup = this.repertoireService.lookupPosition(fen, { repertoireId: this.id, take: 0 }).subscribe({
       next: server => {
@@ -715,7 +769,7 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
    * späte Antwort für eine schon verlassene Stellung wird verworfen.
    */
   loadTreePopularity(): void {
-    if (this.mode !== 'tree') return;
+    if (this.mode !== 'tree' || this.offline) return;
     this.popularity.load(this.treeService.currentFen);
   }
 
@@ -859,38 +913,48 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (this.mode === 'tree' && event.key === 'ArrowLeft' && isBoardHotkey(event)) {
-      event.preventDefault();
-      this.treeBack();
-      return;
-    }
-    if (this.mode !== 'lines' || this.viewerService.selectedLineIndex < 0) return;
     if (!isBoardHotkey(event)) return;
-    switch (event.key) {
-      case 'ArrowLeft':
-        event.preventDefault();
-        this.viewerService.goBack();
-        break;
-      case 'ArrowRight':
-        event.preventDefault();
-        this.viewerService.goForward();
-        break;
-      case 'Home':
-        event.preventDefault();
-        this.viewerService.goToStart();
-        break;
-      case 'End':
-        event.preventDefault();
-        this.viewerService.goToEnd();
-        break;
-    }
+    const id = shortcutOf(event);
+    if (!id || !this.shortcuts().includes(id)) return;
+    event.preventDefault();
+    if (this.mode === 'tree') this.treeBack();
+    else if (id === 'previous') this.viewerService.goBack();
+    else if (id === 'next') this.viewerService.goForward();
+    else if (id === 'first') this.viewerService.goToStart();
+    else this.viewerService.goToEnd();
+  }
+
+  shortcuts(): ShortcutId[] {
+    return available([this.mode === 'tree', 'previous'], [this.mode === 'lines' && this.viewerService.selectedLineIndex >= 0, 'previous', 'next', 'first', 'last']);
+  }
+
+  ngOnDestroy(): void { this.cancelLoad(); }
+
+  private cancelLoad(): void {
+    this.detailSub?.unsubscribe();
+    this.pgnSub?.unsubscribe();
+    this.slowSub?.unsubscribe();
+    this.copySub?.unsubscribe();
+    this.pgnSeq++;
+    this.loadSlow = false;
+    this.parseProgress = null;
   }
 
   private loadRepertoire(): void {
-    this.loading = true;
+    this.cancelLoad();
+    this.hasCopy = hasRepertoireOffline(this.id);
     this.loadError = null;
-    this.repertoireService.getDetail<RepertoireDetail>(this.id).subscribe({
+    this.loading = true;
+    if (this.offlineMode) this.openCopy(() => this.loadFromServer()); else this.loadFromServer();
+  }
+
+  private loadFromServer(): void {
+    if (this.hasCopy) {
+      this.slowSub = timer(RepertoireDetailComponent.SLOW_LOAD_MS).subscribe(() => { this.loadSlow = this.loading; this.cdr.markForCheck(); });
+    }
+    this.detailSub = this.repertoireService.getDetail<RepertoireDetail>(this.id).subscribe({
       next: (r) => {
+        this.offline = false;
         this.repertoire = r;
         if (storeRepertoireColor(this.id, r.color)) this.refreshChapterColors();
         // Geteiltes (nicht eigenes) Repertoire: Bearbeiten-Modus ist nicht erlaubt → auf Linien zurück.
@@ -898,8 +962,40 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
         this.loading = false;
         this.loadCombinedPgn();
       },
-      error: err => { this.loadError = err ?? true; this.loading = false; this.cdr.markForCheck(); }
+      error: err => {
+        // Netz oder Server weg: die Kopie. Gelöscht oder nicht mehr geteilt (4xx) bleibt ein Fehler.
+        const fail = () => { this.loadError = err ?? true; this.loading = false; this.cdr.markForCheck(); };
+        if (loadErrorKind(err) === 'failed') this.openCopy(fail); else fail();
+      }
     });
+  }
+
+  /** Die gespeicherte Kopie zeigen, ohne den Server zu fragen; `none`, wenn es keine (lesbare) gibt. */
+  private openCopy(none: () => void): void {
+    if (!hasRepertoireOffline(this.id)) { none(); return; }
+    this.copySub?.unsubscribe();
+    this.copySub = readRepertoireOfflinePgn(this.id).subscribe(pgn => { if (pgn === null) none(); else this.showCopy(pgn); });
+  }
+
+  private showCopy(pgn: string): void {
+    const copy = getRepertoireOffline(this.id);
+    if (!copy) return;
+    this.cancelLoad();
+    this.repertoire = { ...copy.meta, files: [], isOwner: !copy.meta.isShared } as RepertoireDetail;
+    this.offline = true;
+    this.copySavedAt = copy.savedAt || null;
+    if (this.mode === 'edit' || this.mode === 'holes') this.mode = 'lines';
+    this.loading = false;
+    this.pgnError = null;
+    this.cdr.markForCheck();
+    void this.showPgn(pgn);
+  }
+
+  /** Knopf im Kopf, beim langen Laden und im Hinweis der Kopie. */
+  switchOfflineMode(on: boolean): void {
+    setOfflineMode(on);
+    this.offlineMode = on;
+    this.loadRepertoire();
   }
 
   retryLoad(): void { this.loadRepertoire(); }
@@ -908,38 +1004,50 @@ export class RepertoireDetailComponent implements OnInit, DoCheck {
 
   private loadCombinedPgn(): void {
     this.pgnError = null;
-    this.repertoireService.getPgnText(this.id).subscribe({
-      next: async (pgn) => {
-        // In Portionen (0.712.0): ein großes Chessable-Repertoire braucht am Stück Sekunden; die Seite bleibt bedienbar
-        // und zeigt den Fortschritt. Vorher las der Browser nur die ersten 2 MB/500 Partien.
-        if (exceedsSyncLimits(pgn)) {
-          this.parseProgress = { done: 0, total: 0 };
-          this.cdr.markForCheck();
-          await this.viewerService.loadPgnAsync(pgn, (done, total) => {
-            this.parseProgress = { done, total };
-            this.cdr.markForCheck();
-          });
-          this.parseProgress = null;
-        } else {
-          this.viewerService.loadPgn(pgn);
-        }
-        this.treeService.buildTreeFromGames(this.viewerService.games);
-        this.cdr.markForCheck();
-        this.trainableGames = this.viewerService.games.filter((_, i) => !isInfoLineGame(this.viewerService.rawGames[i]));
-        this.applyTrainColor();
-        this.refreshChapterColors();
-        this.loadTreePopularity();   // direkt im Baum geöffnet (?mode=tree)
-        this.applyFocusLine();
-        this.recomputeFilter();   // Filter-Treffer gegen den frischen Linien-Stand
+    this.pgnSub?.unsubscribe();
+    this.pgnSub = this.repertoireService.getPgnText(this.id).subscribe({
+      next: pgn => {
+        if (this.hasCopy && this.repertoire) void refreshRepertoireOfflinePgn(this.id, pgn, this.repertoire);
+        void this.showPgn(pgn);
       },
       error: err => {
-        this.pgnError = err ?? true;
-        this.viewerService.loadPgn('');
-        this.treeService.buildTree('');
-        this.recomputeFilter();
-        this.cdr.markForCheck();
+        const fail = () => {
+          this.pgnError = err ?? true;
+          this.viewerService.loadPgn('');
+          this.treeService.buildTree('');
+          this.recomputeFilter();
+          this.cdr.markForCheck();
+        };
+        if (loadErrorKind(err) === 'failed') this.openCopy(fail); else fail();
       }
     });
+  }
+
+  private async showPgn(pgn: string): Promise<void> {
+    const seq = ++this.pgnSeq;
+    // In Portionen (0.712.0): ein großes Chessable-Repertoire braucht am Stück Sekunden; die Seite bleibt bedienbar
+    // und zeigt den Fortschritt. Vorher las der Browser nur die ersten 2 MB/500 Partien.
+    if (exceedsSyncLimits(pgn)) {
+      this.parseProgress = { done: 0, total: 0 };
+      this.cdr.markForCheck();
+      const loaded = await this.viewerService.loadPgnAsync(pgn, (done, total) => {
+        if (seq !== this.pgnSeq) return;
+        this.parseProgress = { done, total };
+        this.cdr.markForCheck();
+      }, () => seq === this.pgnSeq);
+      if (!loaded) return;
+      this.parseProgress = null;
+    } else {
+      this.viewerService.loadPgn(pgn);
+    }
+    this.treeService.buildTreeFromGames(this.viewerService.games);
+    this.cdr.markForCheck();
+    this.trainableGames = this.viewerService.games.filter((_, i) => !isInfoLineGame(this.viewerService.rawGames[i]));
+    this.applyTrainColor();
+    this.refreshChapterColors();
+    this.loadTreePopularity();   // direkt im Baum geöffnet (?mode=tree)
+    this.applyFocusLine();
+    this.recomputeFilter();   // Filter-Treffer gegen den frischen Linien-Stand
   }
 
   /** Trainingsfarbe aus ?trainColor= einmalig anwenden (nur im eigenen Repertoire). Trägt das Repertoire die Farbe schon selbst,

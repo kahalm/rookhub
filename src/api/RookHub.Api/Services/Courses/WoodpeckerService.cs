@@ -310,8 +310,10 @@ public partial class WoodpeckerService
         await _db.SaveChangesAsync(ct);
     }
 
-    /// <summary>Nächsten Zyklus beginnen — erst nach der Pause von mindestens einem Tag.</summary>
-    public async Task<WoodpeckerPlanDto> StartNextCycleAsync(int userId, int planId, CancellationToken ct = default, int utcOffsetMinutes = 0)
+    /// <summary>Nächsten Zyklus beginnen — erst nach der Pause von mindestens einem Tag. <paramref name="swapColors"/> = mit
+    /// vertauschten Farben; ohne Angabe gilt die Vorbelegung des Trainings. Danach steht die Wahl für diesen Zyklus fest.</summary>
+    public async Task<WoodpeckerPlanDto> StartNextCycleAsync(int userId, int planId, CancellationToken ct = default, int utcOffsetMinutes = 0,
+        bool? swapColors = null)
     {
         var plan = await LoadAsync(userId, planId, ct);
         EnsureNotArchived(plan);
@@ -323,7 +325,22 @@ public partial class WoodpeckerService
             throw new ConflictException("Take at least one day off before the next cycle.");
         // Ein Versuch, der sich mit dem Beenden von Zyklus 1 überschnitt, gehört noch in den Satz.
         if (plan.IsFixedSet && current.Number == 1) await ReduceSetToAttemptedAsync(plan, ct);
-        plan.Cycles.Add(new WoodpeckerCycle { PlanId = plan.Id, Number = current.Number + 1, StartedAt = Now });
+        var number = current.Number + 1;
+        plan.Cycles.Add(new WoodpeckerCycle
+        {
+            PlanId = plan.Id, Number = number, StartedAt = Now, ColorsSwapped = swapColors ?? WoodpeckerRules.SwapPreset(plan.SwapEverySecond, number),
+        });
+        await _db.SaveChangesAsync(ct);
+        return await BuildDtoAsync(plan, utcOffsetMinutes, ct);
+    }
+
+    /// <summary>„Jeden zweiten Zyklus mit vertauschten Farben“ ein/aus — wirkt nur auf die Vorbelegung kommender Zyklen.</summary>
+    public async Task<WoodpeckerPlanDto> UpdateSwapAsync(int userId, int planId, bool everySecond, CancellationToken ct = default,
+        int utcOffsetMinutes = 0)
+    {
+        var plan = await LoadAsync(userId, planId, ct);
+        EnsureNotArchived(plan);
+        plan.SwapEverySecond = everySecond;
         await _db.SaveChangesAsync(ct);
         return await BuildDtoAsync(plan, utcOffsetMinutes, ct);
     }
@@ -691,6 +708,9 @@ public partial class WoodpeckerService
             InChallenge = await _db.WoodpeckerChallengeMembers.AnyAsync(m => m.PlanId == plan.Id && m.Status == WoodpeckerMemberStatus.Accepted
                 && m.Challenge!.Members.Any(o => o.UserId != m.UserId && o.Status == WoodpeckerMemberStatus.Accepted), ct),
             NextTargetDays = current.Number < WoodpeckerRules.MaxCycles ? TargetDays(plan, current.Number + 1) : null,
+            SwapEverySecond = plan.SwapEverySecond,
+            NextSwapColors = plan.CompletedAt == null && current.Number < WoodpeckerRules.MaxCycles
+                && WoodpeckerRules.SwapPreset(plan.SwapEverySecond, current.Number + 1),
             SetSize = setSize,
             AvailableCount = plan.FixedSetSize ?? counts.Sum(c => c.Count),
             CurrentCycle = current.Number,
@@ -712,6 +732,7 @@ public partial class WoodpeckerService
                     PausedSeconds = c.PausedSeconds,
                     ExtendedUntil = c.ExtendedUntil,
                     FinishedAt = c.FinishedAt,
+                    ColorsSwapped = c.ColorsSwapped,
                     Attempted = s?.Attempted ?? 0,
                     Solved = s?.Solved ?? 0,
                     TimeSeconds = s?.Time ?? 0,

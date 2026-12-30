@@ -20,6 +20,7 @@ import { MergedTrainMistake, MergedTrainSession } from './merged-train-session';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
 import { DEFAULT_SCOPE, movesParam, parseColor, replayMoves } from './merged-tree.util';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
+import type { ShortcutId } from '../../../shared/shortcuts/shortcuts';
 
 /**
  * „Stellungen üben“ `/repertoires/tree/train?moves=…&color=…` (C-005): ab der Stellung des Gesamtbaums quer durch alle
@@ -110,6 +111,8 @@ export class MergedTrainComponent implements OnInit {
   }
 
   onBoardMove(move: UserBoardMove): void { this.session.onMove(move.from, move.to, move.promotion); }
+
+  shortcuts(): ShortcutId[] { return ['advance']; }
 
   /** Leertaste/Enter = weiter bzw. nochmal, einmal je Tastendruck. Hat ein Knopf oder Link den Fokus, gilt dessen Aktion. */
   @HostListener('window:keydown', ['$event'])

@@ -4,7 +4,7 @@ import { WoodpeckerStatsDialogComponent } from '../woodpecker/woodpecker-stats-d
 import { WoodpeckerDeadlinePrompt } from '../woodpecker/woodpecker-deadline-dialog.component';
 import { woodpeckerDailyGoal, woodpeckerSchedule } from '../woodpecker/woodpecker-stats.util';
 import { of, Subject, throwError } from 'rxjs';
-import { discardPeriodicTasks, fakeAsync, tick } from '@angular/core/testing';
+import { discardPeriodicTasks, fakeAsync, flush, tick } from '@angular/core/testing';
 import { BookPuzzleComponent } from './book-puzzle.component';
 import { saveBookOffline, getDailyOffline, saveDailyOffline } from './book-offline.util';
 import { CourseLanguageService } from '../courses/course-language.service';
@@ -854,6 +854,121 @@ describe('BookPuzzle Modus Woodpecker (0.882.0: dieselbe Oberfläche wie im Kurs
     expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, true, jasmine.any(Number), 0, 2);
     expect(c.woodpecker.cycle.attempted).toBe(5);
     c.ngOnDestroy();
+  });
+
+  // Issue 36: Zyklus mit vertauschten Farben.
+  describe('vertauschte Farben', () => {
+    const swapPlan = (over: Record<string, unknown> = {}) =>
+      plan({ cycles: [plan().cycles[0], { ...plan().cycles[1], colorsSwapped: true }], ...over });
+    const COMMENTED = { ...WP, moveComments: { 0: 'Turm nach a8, matt.' }, moveShapes: '{"0":[{"o":"a8","b":"green"}]}' };
+
+    it('gelöst wird die gespiegelte Aufgabe, der Löser sitzt unten; gemeldet wird dieselbe', () => {
+      const { c, svc } = make(of({ puzzle: { ...COMMENTED }, plan: swapPlan() }));
+      expect(c.puzzle.fen).toBe('r5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1');
+      expect(c.orientation).toBe('black');
+      expect(c.turnColor).toBe('black');
+      expect(c.swap.showsSwapped).toBeTrue();
+      expect(c.puzzle.moveComments).toBeUndefined();   // kein Text mit fremden Feldern neben dem Brett
+      expect(c.swap.offersOriginal).toBeFalse();       // vor dem Lösen auch kein Weg dorthin
+      c.onMoveMade({ orig: 'a8', dest: 'a1' });
+      expect(c.state).toBe('SOLVED');
+      expect(svc.recordAttempt).toHaveBeenCalledOnceWith(3, 501, true, jasmine.any(Number), 0, 2);
+      expect(c.lastSolved.fen).toBe(WP.fen);           // „Letztes Puzzle“ = Original
+      expect(c.lastSolved.moves).toBe('a1a8');
+      expect(c.lastSolved.orientation).toBe('white');
+      c.ngOnDestroy();
+    });
+
+    it('nach dem Lösen: Kommentar nur mit der Originalstellung, zurück und „Nochmal“ wieder gespiegelt', () => {
+      const { c, svc } = make(of({ puzzle: { ...COMMENTED }, plan: swapPlan() }));
+      c.onMoveMade({ orig: 'a8', dest: 'a1' });
+      expect(c.swap.offersOriginal).toBeTrue();
+      expect(c.moveComment ?? '').toBe('');
+      c.toggleOriginal();
+      expect(c.swap.showsOriginal).toBeTrue();
+      expect(c.orientation).toBe('white');
+      expect(c.boardFen.split(' ')[0]).toBe('R5k1/5ppp/8/8/8/8/5PPP/6K1');
+      expect(c.moveComment).toContain('Turm nach a8');
+      expect(c.solvedCountdown).toBe(0);
+      c.toggleOriginal();
+      expect(c.swap.showsSwapped).toBeTrue();
+      expect(c.orientation).toBe('black');
+      expect(c.boardFen.split(' ')[0]).toBe('6k1/5ppp/8/8/8/8/5PPP/r5K1');
+      expect(c.moveComment ?? '').toBe('');
+      c.toggleOriginal();
+      c.setupPuzzle(c.puzzle);
+      expect(c.swap.showsSwapped).toBeTrue();
+      expect(c.state).toBe('AWAITING_USER_MOVE');
+      expect(c.orientation).toBe('black');
+      expect(svc.recordAttempt).toHaveBeenCalledTimes(1);
+      c.ngOnDestroy();
+    });
+
+    it('nur eine Einleitung: die Originalstellung zeigt sie am Anfang der Aufgabe', () => {
+      const { c } = make(of({ puzzle: { ...WP, comment: 'Weiß zieht nach a8.' }, plan: swapPlan() }));
+      c.onMoveMade({ orig: 'a8', dest: 'a1' });
+      expect(c.comments.lines).toEqual([]);
+      c.toggleOriginal();
+      expect(c.boardFen.split(' ')[0]).toBe(WP.fen.split(' ')[0]);
+      expect(c.comments.lines).toEqual(['Weiß zieht nach a8.']);
+      c.ngOnDestroy();
+    });
+
+    // Drei Halbzüge, kein Text am letzten: im normalen Zyklus stand er beim Lösen da, hier erst hinter dem Knopf.
+    const LONG = { ...WP, moves: 'a1a7 h7h6 a7a8' };
+    const solveLong = (puzzle: any, swapped: boolean) => {
+      const { c } = make(of({ puzzle, plan: swapped ? swapPlan() : plan() }));
+      c.onMoveMade(swapped ? { orig: 'a8', dest: 'a2' } : { orig: 'a1', dest: 'a7' });
+      for (let i = 0; i < 50 && c.state !== 'AWAITING_USER_MOVE'; i++) tick(100);
+      c.onMoveMade(swapped ? { orig: 'a2', dest: 'a1' } : { orig: 'a7', dest: 'a8' });
+      expect(c.state).toBe('SOLVED');
+      const seconds = c.solvedCountdown;
+      if (swapped) expect(c.swap.offersOriginal).toBeTrue();
+      c.ngOnDestroy();
+      discardPeriodicTasks();
+      flush();
+      return seconds;
+    };
+
+    it('Kommentar nur an einem früheren Zug: bleibt nach dem Lösen stehen (normaler Zyklus: Auto-Weiter)', fakeAsync(() => {
+      const puzzle = { ...LONG, moveComments: { 0: 'Der Turm geht auf die 7. Reihe.' } };
+      expect(solveLong({ ...puzzle }, true)).toBe(0);
+      expect(solveLong({ ...puzzle }, false)).toBe(2);
+    }));
+
+    it('nur Einleitung, Floskel oder Partieangabe: Auto-Weiter wie sonst', fakeAsync(() => {
+      for (const over of [{ comment: 'Away + Material' }, { moveComments: { 0: '✔' } }, { moveComments: { 2: 'Bayer - Kuenitz, Wiesbaden, 2015.' } }])
+        expect(solveLong({ ...LONG, ...over }, true)).withContext(JSON.stringify(over)).toBe(2);
+    }));
+
+    it('Analyse öffnet, was auf dem Brett steht, und sagt es dazu', () => {
+      const { c } = make(of({ puzzle: { ...COMMENTED }, plan: swapPlan() }));
+      c.jump.current();
+      let q = c.router.navigate.calls.mostRecent().args[1].queryParams;
+      expect([q.fen, q.moves, q.orientation]).toEqual(['r5k1/5ppp/8/8/8/8/5PPP/6K1 b - - 0 1', 'a8a1', 'black']);
+      expect(q.sub).toContain('woodpecker.swap.badge');
+      c.onMoveMade({ orig: 'a8', dest: 'a1' });
+      c.toggleOriginal();
+      c.jump.current();
+      q = c.router.navigate.calls.mostRecent().args[1].queryParams;
+      expect([q.fen, q.orientation]).toEqual([WP.fen, 'white']);
+      expect(q.sub ?? '').not.toContain('woodpecker.swap.badge');
+      c.ngOnDestroy();
+    });
+
+    it('ohne Kommentar kein Knopf; Quiz, Erklärlinie und normaler Zyklus bleiben, wie sie sind', () => {
+      let { c } = make(of({ puzzle: { ...WP }, plan: swapPlan() }));
+      c.onMoveMade({ orig: 'a8', dest: 'a1' });
+      expect(c.swap.offersOriginal).toBeFalse();
+      c.ngOnDestroy();
+      ({ c } = make(of({ puzzle: { ...COMMENTED, isInfoOnly: true }, plan: swapPlan() })));
+      expect(c.puzzle.fen).toBe(WP.fen);
+      expect(c.swap.showsSwapped).toBeFalse();
+      c.ngOnDestroy();
+      ({ c } = make(of({ puzzle: { ...COMMENTED }, plan: plan() })));
+      expect(c.puzzle.fen).toBe(WP.fen);
+      c.ngOnDestroy();
+    });
   });
 
   // 0.993.0: das Tagesziel im Kopf läuft mit — der Plan aus der Antwort auf die Meldung trägt das neue „heute“.

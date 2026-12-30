@@ -1,0 +1,869 @@
+{
+ "queen": {
+  "goal": "Push the king to the edge with your queen, bring up your own king and then give mate.",
+  "steps": [
+   {"title":"Stay a knight move away","text":"Place the queen a knight move away from the king. He cannot attack her there, and she takes many squares from him.","fen":"8/8/2Q5/4k3/8/8/8/4K3 b - - 1 1","arrows":[["h1","c6"]],"circles":["e5"]},
+   {"title":"Copy the king","text":"When the king takes a step, the queen takes the same step. His space keeps shrinking without a single check.","fen":"8/8/2Q5/5k2/8/8/8/4K3 w - - 2 2","arrows":[["e5","f5"],["c6","d6"]]},
+   {"title":"Lock him on the edge","text":"Once the king is on the edge, stop copying him. Put the queen on the line next to it: here he can no longer leave the h-file.","fen":"6Q1/8/8/7k/8/8/8/4K3 b - - 7 4","circles":["g4","g5","g6"]},
+   {"title":"Bring your king","text":"The queen stays where she is, now your king walks. He has to come within two squares of the other king.","fen":"6Q1/8/7k/8/8/8/8/4K3 w - - 8 5","arrows":[["e1","d2"],["d2","e3"],["e3","f4"]]},
+   {"title":"Give mate","text":"Put the queen right in front of the king. Your king protects her and no square is left.","fen":"6Q1/8/8/7k/5K2/8/8/8 w - - 14 8","arrows":[["g8","g5"],["f4","g5"]]}
+  ],
+  "example": {
+   "fen": "8/8/8/4k3/8/8/8/4K2Q w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Qc6","text":"A knight move away from the king."},
+    {"san":"Kf5"},
+    {"san":"Qd6","text":"The king went right, so does the queen."},
+    {"san":"Kg5"},
+    {"san":"Qe6"},
+    {"san":"Kh5"},
+    {"san":"Qg8","text":"The king is on the edge. The queen closes the g-file and need not move any more."},
+    {"san":"Kh6"},
+    {"san":"Kd2","text":"Now your king comes."},
+    {"san":"Kh5"},
+    {"san":"Ke3"},
+    {"san":"Kh6"},
+    {"san":"Kf4"},
+    {"san":"Kh5"},
+    {"san":"Qg5#","text":"Mate, the queen is protected by the king."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Stalemate: with the king in the corner and the queen a knight move away he has no square, but he is not in check either. That is a draw.","fen":"7k/8/6Q1/8/8/8/8/4K3 b - - 0 1","circles":["g8","g7","h7"]},
+   {"text":"Putting the queen next to the king without protection: he takes her and the game is drawn."},
+   {"text":"Only giving checks: the queen cannot mate alone. Use your moves to bring your king."}
+  ]
+ },
+ "rook": {
+  "goal": "Lock the king in a box with your rook, shrink the box with the help of your king and give mate on the edge.",
+  "steps": [
+   {"title":"Cut him off","text":"Put the rook on a rank or file the king cannot cross. From now on he cannot get to the lower half of the board.","fen":"8/8/4k3/7R/8/4K3/8/8 b - - 1 1","arrows":[["h1","h5"]],"circles":["d5","e5","f5"]},
+   {"title":"Bring your king closer","text":"Your king walks towards the other king. The rook cannot make progress alone.","fen":"8/8/3k4/7R/8/4K3/8/8 w - - 2 2","arrows":[["e3","e4"]]},
+   {"title":"Opposition: now give check","text":"When the kings face each other with one square between them, that is called opposition. If it is your move then, check from the side: your king covers the squares in front, so the other king must step back.","fen":"8/8/3k4/7R/3K4/8/8/8 w - - 6 4","arrows":[["h5","h6"]],"circles":["d4","d6"]},
+   {"title":"Shrink the box","text":"The rook now closes a rank and a file at once: the king sits in a box of six squares. Your king protects the rook and then walks around the outside. He takes one square after another while the rook keeps the box closed.","fen":"8/2k5/3R4/4K3/8/8/8/8 b - - 11 6","circles":["a7","b7","c7","a8","b8","c8"]},
+   {"title":"Waiting move and mate","text":"If all you need is for the other side to move, make a waiting move with the rook along the same rank. The king must go into the corner and the rook mates on the edge.","fen":"8/k1K5/3R4/8/8/8/8/8 w - - 22 12","arrows":[["d6","e6"]]}
+  ],
+  "example": {
+   "fen": "8/8/4k3/8/8/4K3/8/7R w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Rh5","text":"The fifth rank is closed."},
+    {"san":"Kd6"},
+    {"san":"Ke4"},
+    {"san":"Kc6"},
+    {"san":"Kd4"},
+    {"san":"Kd6"},
+    {"san":"Rh6+","text":"The kings are in opposition, so give check. The king has to go back one rank."},
+    {"san":"Kd7"},
+    {"san":"Ke5","text":"Your king follows."},
+    {"san":"Kc7"},
+    {"san":"Rd6","text":"The box: the king has only six squares left."},
+    {"san":"Kc8"},
+    {"san":"Ke6"},
+    {"san":"Kc7"},
+    {"san":"Ke7"},
+    {"san":"Kb8"},
+    {"san":"Kd8","text":"Your king walks around the outside."},
+    {"san":"Kb7"},
+    {"san":"Kd7","text":"Now Black has to move and loses the next square."},
+    {"san":"Ka8"},
+    {"san":"Kc7"},
+    {"san":"Ka7"},
+    {"san":"Re6","text":"A waiting move: the king has to go into the corner."},
+    {"san":"Ka8"},
+    {"san":"Ra6#"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Losing the rook: when the king attacks it, protect it or move it far away along the same rank."},
+   {"text":"Stalemate in the corner: here the king is not in check and has no square. That is a draw.","fen":"k7/1R6/1K6/8/8/8/8/8 b - - 0 1","circles":["a7","b8"]},
+   {"text":"Checking too early: if the kings are not in opposition, the king slips forward and the box is open."}
+  ]
+ },
+ "rooks": {
+  "goal": "Push the king back rank by rank with both rooks until he is mated on the edge. You do not need your king.",
+  "steps": [
+   {"title":"Close a rank","text":"One rook closes the rank in front of the king. He cannot go down any further.","fen":"8/8/8/4k3/R7/8/8/1R2K3 b - - 1 1","arrows":[["a1","a4"]],"circles":["d4","e4","f4"]},
+   {"title":"Check in turns","text":"The other rook gives check on the next rank. The king must go back because the first rook closes the rank before it.","fen":"8/8/8/3k4/R7/8/8/1R2K3 w - - 2 2","arrows":[["b1","b5"]],"circles":["c4","d4","e4"]},
+   {"title":"Attacked? Move far away","text":"If the king attacks a rook, slide it along the same rank to the other end of the board. The rank stays closed.","fen":"8/8/2k5/1R6/R7/8/8/4K3 w - - 4 3","arrows":[["b5","h5"]]},
+   {"title":"The ladder to mate","text":"With both rooks far away on different files it goes on rank by rank: check, check, mate.","fen":"8/8/2k5/7R/6R1/8/8/4K3 w - - 8 5","arrows":[["g4","g6"],["h5","h7"],["g6","g8"]]}
+  ],
+  "example": {
+   "fen": "8/8/8/4k3/8/8/8/RR2K3 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Ra4","text":"The fourth rank is closed."},
+    {"san":"Kd5"},
+    {"san":"Rb5+","text":"The first step of the ladder."},
+    {"san":"Kc6","text":"The king attacks the rook."},
+    {"san":"Rh5","text":"To the other end, the fifth rank stays closed."},
+    {"san":"Kb6"},
+    {"san":"Rg4","text":"The second rook crosses over too, on a different file, so the rooks do not block each other."},
+    {"san":"Kc6"},
+    {"san":"Rg6+"},
+    {"san":"Kd7"},
+    {"san":"Rh7+"},
+    {"san":"Ke8"},
+    {"san":"Rg8#","text":"Mate: one rook closes the seventh rank, the other gives check."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Ignoring an attacked rook: before every check, see whether the king can take a rook."},
+   {"text":"Putting both rooks on the same file: one blocks the other and the ladder gets stuck."}
+  ]
+ },
+ "bishops": {
+  "goal": "Build a wall with both bishops, drive the king into a corner with the help of your king and give mate there.",
+  "steps": [
+   {"title":"The wall","text":"Put the bishops side by side. Together they close two diagonals in each direction and the king cannot get through.","fen":"8/8/8/3k4/8/3BB3/8/4K3 b - - 3 2","arrows":[["d3","a6"],["d3","h7"],["e3","a7"],["e3","h6"]],"circles":["c5","c4","d4","e4"]},
+   {"title":"Use your king","text":"The bishops hold the wall, your king moves up. He takes the squares where the other king could slip through.","fen":"8/8/8/4k3/8/3BB3/8/4K3 w - - 4 3","arrows":[["e1","d2"]]},
+   {"title":"Move the wall forward","text":"Move the bishops forward step by step. Here the bishop takes c6 and d7 from the king. Before each move check whether you open a gap or leave a bishop unprotected next to the king.","fen":"8/2k5/8/8/1BB5/2K5/8/8 w - - 14 8","arrows":[["c4","b5"]],"circles":["c6","d7"]},
+   {"title":"Into the corner","text":"Mate comes in the corner or right next to it. Bring your king two squares from the other one so that he can only shuffle around the corner.","fen":"8/k1K5/2B5/8/1B6/8/8/8 b - - 27 14","arrows":[["d7","c7"]],"circles":["a8"]},
+   {"title":"Two bishop checks","text":"At the end one bishop gives check, then the other. Every move must be a check or leave the king a square.","fen":"k1B5/2K5/8/8/1B6/8/8/8 w - - 32 17","arrows":[["c8","b7"],["b4","c5"]]}
+  ],
+  "example": {
+   "fen": "8/8/8/4k3/8/8/3BB3/4K3 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Be3"},
+    {"san":"Kd5"},
+    {"san":"Bd3","text":"The wall is up: the king cannot get down any more."},
+    {"san":"Ke5"},
+    {"san":"Kd2","text":"Your king helps."},
+    {"san":"Kd6"},
+    {"san":"Bc4","text":"The bishop takes d5 and e6."},
+    {"san":"Kc7"},
+    {"san":"Bc5","text":"Both bishops are side by side again, further up the board."},
+    {"san":"Kc6"},
+    {"san":"Bb4","text":"The king attacked the bishop. It steps aside and stays on its diagonal."},
+    {"san":"Kb7"},
+    {"san":"Kc3"},
+    {"san":"Kc7"},
+    {"san":"Bb5","text":"The bishop takes c6 and d7."},
+    {"san":"Kb6"},
+    {"san":"Kc4","text":"Your king protects both bishops."},
+    {"san":"Ka7"},
+    {"san":"Bc6","text":"Now a8 and b7 are closed too."},
+    {"san":"Kb6"},
+    {"san":"Kd5"},
+    {"san":"Ka7"},
+    {"san":"Kd6"},
+    {"san":"Kb8"},
+    {"san":"Kd7","text":"The king may not return to the centre."},
+    {"san":"Ka7"},
+    {"san":"Kc7"},
+    {"san":"Ka6"},
+    {"san":"Bd7","text":"The bishop is heading for c8."},
+    {"san":"Ka7"},
+    {"san":"Bc8","text":"Now only the corner is left."},
+    {"san":"Ka8"},
+    {"san":"Bb7+"},
+    {"san":"Ka7"},
+    {"san":"Bc5#","text":"Mate with the second bishop."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Stalemate in the corner: the king is not in check and has no square. In the last moves give check or leave him a square.","fen":"7k/2B5/4B1K1/8/8/8/8/8 b - - 0 1","circles":["g8","g7","h7"]},
+   {"text":"Leaving a bishop unprotected next to the king: one bishop alone cannot give mate."}
+  ]
+ },
+ "bishop-knight-corner": {
+  "goal": "The king is already near the right corner: keep him there and give mate with knight and bishop.",
+  "steps": [
+   {"title":"Know the right corner","text":"You can only force mate in a corner of the colour your bishop runs on. This bishop runs on light squares, so a8 is right.","fen":"8/k7/8/2K5/8/3B4/8/4N3 w - - 0 1","circles":["a8","h1"]},
+   {"title":"Close the exit","text":"The bishop takes b7 and c8, your king the squares beside them. The other king has only three squares left on the edge.","fen":"1k6/8/B1K5/8/8/8/8/4N3 b - - 3 2","arrows":[["d3","a6"]],"circles":["b7","c8","c7","b6"]},
+   {"title":"Your king to b6","text":"On b6 your king is a knight move away from the corner. He covers a7 and b7, so only a8 and b8 are left.","fen":"k7/8/BK6/8/8/8/8/4N3 b - - 7 4","arrows":[["b5","b6"]],"circles":["a8","b8"]},
+   {"title":"Bring the knight","text":"Now the knight has time. It should give check exactly when the king stands on b8.","fen":"1k6/8/BK6/8/1N6/8/8/8 w - - 12 7","arrows":[["b4","c6"]],"circles":["b8"]},
+   {"title":"The bishop mates","text":"The knight takes b8, the king has to go into the corner and the bishop gives mate.","fen":"k7/8/BKN5/8/8/8/8/8 w - - 14 8","arrows":[["a6","b7"]]}
+  ],
+  "example": {
+   "fen": "8/k7/8/2K5/8/3B4/8/4N3 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Kc6"},
+    {"san":"Kb8"},
+    {"san":"Ba6","text":"The bishop closes b7 and c8, the king cannot get out."},
+    {"san":"Ka7"},
+    {"san":"Kb5","text":"The king attacks the bishop, so you protect it."},
+    {"san":"Ka8"},
+    {"san":"Kb6","text":"The best place for your king."},
+    {"san":"Kb8"},
+    {"san":"Nc2","text":"Only now the knight sets off."},
+    {"san":"Ka8"},
+    {"san":"Nb4"},
+    {"san":"Kb8"},
+    {"san":"Nc6+","text":"Check at the right time: the king is on b8."},
+    {"san":"Ka8"},
+    {"san":"Bb7#"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Stalemate: if the knight arrives on c6 while the king is on a8, he has no square and is not in check. If he is on a8 and your knight still on b4, first check with the bishop on b7 and then mate with the knight on c6.","fen":"k7/8/BKN5/8/8/8/8/8 b - - 0 1","circles":["b8","a7","b7"]},
+   {"text":"Checking with the knight before the exit is closed: the king runs to the centre and you have to start again."}
+  ]
+ },
+ "bishop-knight-w": {
+  "goal": "Drive the king along the edge from the wrong corner to the corner of your bishop’s colour.",
+  "steps": [
+   {"title":"Wrong and right corner","text":"The bishop runs on light squares. Mate cannot be forced in the dark corner h8, so the king has to go to a8.","fen":"6k1/5N2/5K2/8/4B3/8/8/8 w - - 0 1","circles":["a8"]},
+   {"title":"First close the corner","text":"The bishop covers g8, so the king cannot return to the wrong corner. Your king and knight close the other squares.","fen":"5k2/5N1B/5K2/8/8/8/8/8 b - - 3 2","arrows":[["f5","h7"]],"circles":["g8"]},
+   {"title":"The knight draws a W","text":"The knight goes from f7 via e5, d7 and c5 to b7. Its path looks like a W and takes one edge square after another from the king.","fen":"4k3/5N1B/5K2/8/8/8/8/8 w - - 4 3","arrows":[["f7","e5"],["e5","d7"],["d7","c5"],["c5","b7"]]},
+   {"title":"Your king walks along","text":"While the knight jumps, your king walks along the sixth rank: e6, d6, c6. The bishop makes waiting moves and covers squares of its own colour.","fen":"4k3/3N4/5K2/3B4/8/8/8/8 w - - 12 7","arrows":[["f6","e6"],["e6","d6"],["d6","c6"]]},
+   {"title":"Do not let him escape","text":"The knight has given check on b7, now your king goes to c6. The other king is now caught near the right corner.","fen":"2k5/1N3B2/3K4/8/8/8/8/8 w - - 24 13","arrows":[["d6","c6"]],"circles":["a8"]},
+   {"title":"Mate in the corner","text":"You know the end from the Corner stage: the knight takes a square with check, the bishop gives mate.","fen":"8/k1K5/3N4/8/2B5/8/8/8 w - - 34 18","arrows":[["d6","c8"],["c4","d5"]]}
+  ],
+  "example": {
+   "fen": "6k1/5N2/5K2/8/4B3/8/8/8 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Bf5"},
+    {"san":"Kf8"},
+    {"san":"Bh7","text":"The square g8 is closed, the king has to leave the wrong corner."},
+    {"san":"Ke8"},
+    {"san":"Ne5","text":"The first stroke of the W."},
+    {"san":"Kd8","text":"The king tries to escape."},
+    {"san":"Be4","text":"The bishop is back in time and covers b7 and c6."},
+    {"san":"Ke8"},
+    {"san":"Bd5","text":"A waiting move: Black has to move."},
+    {"san":"Kf8"},
+    {"san":"Nd7+","text":"The second stroke."},
+    {"san":"Ke8"},
+    {"san":"Ke6"},
+    {"san":"Kd8"},
+    {"san":"Kd6"},
+    {"san":"Ke8"},
+    {"san":"Be6"},
+    {"san":"Kd8"},
+    {"san":"Bf7","text":"Now e8 is closed."},
+    {"san":"Kc8"},
+    {"san":"Nc5","text":"The third stroke."},
+    {"san":"Kd8"},
+    {"san":"Nb7+","text":"The W is complete."},
+    {"san":"Kc8"},
+    {"san":"Kc6","text":"Your king closes the exit."},
+    {"san":"Kb8"},
+    {"san":"Nd6","text":"The knight takes b7 and c8."},
+    {"san":"Ka7"},
+    {"san":"Bc4","text":"The bishop takes a6."},
+    {"san":"Kb8"},
+    {"san":"Kb6"},
+    {"san":"Ka8"},
+    {"san":"Kc7"},
+    {"san":"Ka7"},
+    {"san":"Nc8+","text":"The knight takes a7."},
+    {"san":"Ka8"},
+    {"san":"Bd5#"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Letting the king escape to the centre: before each move think about where he can run. After the first knight move he tries to get out via d8 and c7 here."},
+   {"text":"Forgetting the 50-move rule: from the wrong corner it takes 19 moves here with best play. Aimless checks cost too much time."}
+  ]
+ },
+ "bishop-knight-free": {
+  "goal": "Push the king from the centre to the edge, then use the W manoeuvre to bring him to the corner of your bishop’s colour.",
+  "steps": [
+   {"title":"Take the centre","text":"Bring your king first. King, bishop and knight take the centre together.","fen":"8/8/2k5/8/8/8/4K3/2BN4 w - - 2 2","arrows":[["e2","d3"]]},
+   {"title":"Share the squares","text":"The bishop covers squares of its colour, the knight those of the other colour. Your king stands close by and closes the gap.","fen":"8/8/8/2k5/5B2/3K4/1N6/8 b - - 7 4","circles":["c4","d4","d6"]},
+   {"title":"Push him to the edge","text":"Follow with your king as soon as the other one steps back. Good defenders run to the corner where mate is not possible.","fen":"8/8/k2B4/8/2K5/8/1N6/8 w - - 12 7","arrows":[["c4","c5"]],"circles":["a8"]},
+   {"title":"Close the wrong corner","text":"This bishop runs on dark squares, so a8 is the wrong corner. Knight and bishop take a8 and b8, and the king has to move along the edge.","fen":"8/k1B5/1NK5/8/8/8/8/8 b - - 21 11","arrows":[["a4","b6"]],"circles":["a8","b8"]},
+   {"title":"Continue with the W","text":"Now the knight runs its W, here from b6 via d5, b4 and d3 to b2. The king is driven to the corner a1. Practise this in the W manoeuvre stage.","fen":"1B6/8/1NK5/k7/8/8/8/8 w - - 24 13","arrows":[["b6","d5"],["d5","b4"],["b4","d3"],["d3","b2"]],"circles":["a1"]}
+  ],
+  "example": {
+   "fen": "8/8/8/3k4/8/8/8/2BNK3 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Ke2","text":"The king first."},
+    {"san":"Kc6"},
+    {"san":"Kd3"},
+    {"san":"Kd5"},
+    {"san":"Bf4"},
+    {"san":"Kc5"},
+    {"san":"Nb2","text":"The knight covers c4, the bishop d6."},
+    {"san":"Kb4"},
+    {"san":"Bd6+"},
+    {"san":"Ka5"},
+    {"san":"Kc4","text":"The other king is on the edge, yours follows."},
+    {"san":"Ka6"},
+    {"san":"Kc5"},
+    {"san":"Kb7"},
+    {"san":"Na4","text":"Knight and king take b6 and c6."},
+    {"san":"Ka7"},
+    {"san":"Kc6"},
+    {"san":"Ka8","text":"The wrong corner: mate cannot be forced here."},
+    {"san":"Bc7"},
+    {"san":"Ka7"},
+    {"san":"Nb6","text":"The corner is closed. Now the W manoeuvre begins."},
+    {"san":"Ka6"},
+    {"san":"Bb8","text":"The bishop takes a7, the king has to move on."},
+    {"san":"Ka5"},
+    {"san":"Nd5","text":"The first stroke of the W, which leads to the corner a1."},
+    {"san":"Ka4"},
+    {"san":"Be5","text":"The bishop covers b2 and c3, the king cannot get out."},
+    {"san":"Ka5"},
+    {"san":"Bd4","text":"A waiting move."},
+    {"san":"Ka6"},
+    {"san":"Nb4+","text":"The second stroke."},
+    {"san":"Ka5"},
+    {"san":"Kc5"},
+    {"san":"Ka4"},
+    {"san":"Kc4"},
+    {"san":"Ka5"},
+    {"san":"Bc5"},
+    {"san":"Ka4"},
+    {"san":"Bb6","text":"Now a5 is closed."},
+    {"san":"Ka3"},
+    {"san":"Nd3","text":"The third stroke."},
+    {"san":"Ka4"},
+    {"san":"Nb2+","text":"The W is complete."},
+    {"san":"Ka3"},
+    {"san":"Kc3"},
+    {"san":"Ka2"},
+    {"san":"Nc4","text":"The knight takes a3 and b2."},
+    {"san":"Kb1"},
+    {"san":"Be3"},
+    {"san":"Ka2"},
+    {"san":"Kc2"},
+    {"san":"Ka1"},
+    {"san":"Kb3"},
+    {"san":"Kb1"},
+    {"san":"Na3+","text":"The knight takes b1."},
+    {"san":"Ka1"},
+    {"san":"Bd4#","text":"Mate in the right corner."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Bringing the king too late: bishop and knight alone cannot push him to the edge."},
+   {"text":"Playing for mate in the wrong corner: it cannot be forced there. Start the way to the other corner at once."}
+  ]
+ },
+ "queen-rook-strong": {
+  "goal": "Push the king to the edge, separate the rook from him and win it with a fork, or give mate.",
+  "steps": [
+   {"title":"King and queen together","text":"Bring your king up and take squares with the queen. The rook usually stays close to its king, otherwise a fork wins it.","fen":"1k6/8/6Q1/3K4/8/2r5/8/8 w - - 0 1","arrows":[["d5","d6"]]},
+   {"title":"Find quiet moves","text":"Checks only help if they push the king back. A quiet queen move is often stronger, because every black move then makes things worse.","fen":"1kr1Q3/8/3K4/8/8/8/8/8 w - - 4 3","arrows":[["e8","e4"]]},
+   {"title":"Reach the Philidor position","text":"King on c6, queen on a5, king and rook on b8 and b7: if Black is to move here, every move makes his position worse. That is zugzwang.","fen":"1k6/1r6/2K5/Q7/8/8/8/8 b - - 13 7","circles":["b7","b8"]},
+   {"title":"Fork the rook","text":"When the rook stands alone, look for checks that lead to a fork. Here the queen attacks king and rook at once.","fen":"8/k6Q/2K5/8/8/8/8/1r6 b - - 21 11","arrows":[["h7","a7"],["h7","b1"]]}
+  ],
+  "example": {
+   "fen": "1k6/8/6Q1/3K4/8/2r5/8/8 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Kd6","text":"The king helps, the other king is already on the edge."},
+    {"san":"Rc7"},
+    {"san":"Qe8+"},
+    {"san":"Rc8"},
+    {"san":"Qe4","text":"A quiet move."},
+    {"san":"Rc7"},
+    {"san":"Qe5","text":"Another quiet move: Black has to move and every move hurts him."},
+    {"san":"Rb7"},
+    {"san":"Kc6+","text":"Discovered check: the king steps out of the way of the queen."},
+    {"san":"Ka7"},
+    {"san":"Qa1+"},
+    {"san":"Kb8"},
+    {"san":"Qa5","text":"The Philidor position with Black to move."},
+    {"san":"Rb1","text":"This keeps the rook longest."},
+    {"san":"Qd8+"},
+    {"san":"Ka7"},
+    {"san":"Qd4+"},
+    {"san":"Kb8"},
+    {"san":"Qh8+"},
+    {"san":"Ka7"},
+    {"san":"Qh7+","text":"Fork: king and rook are attacked."},
+    {"san":"Kb8"},
+    {"san":"Qxb1+"},
+    {"san":"Kc8"},
+    {"san":"Kd6"},
+    {"san":"Kd8"},
+    {"san":"Qb8#"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Missing a stalemate: here the rook gives check on g6. If your king takes it, it is stalemate.","fen":"7k/8/4QK2/8/8/8/8/6r1 b - - 0 1","arrows":[["g1","g6"]]},
+   {"text":"Putting queen and king on the same rank or file when the rook can get there: it pins the queen or attacks both."},
+   {"text":"Checking without end: checks without a plan only bring the king back to the centre."}
+  ],
+  "kinds": {
+   "philidor": {
+    "steps": [
+     {"title":"Lose a move","text":"The position is strongest when Black is to move. It is your move, so you pass it on with a queen triangle: e5, a1, back to a5.","fen":"1k6/1r6/2K5/Q7/8/8/8/8 w - - 0 1","arrows":[["a5","e5"],["e5","a1"],["a1","a5"]]},
+     {"title":"Use the zugzwang","text":"Now Black has to move and every move hurts him: usually the rook loses contact with the king. Then the queen wins it with a series of checks or gives mate.","fen":"1k6/1r6/2K5/Q7/8/8/8/8 b - - 0 1","circles":["b7"]}
+    ],
+    "example": {
+     "fen": "1k6/1r6/2K5/Q7/8/8/8/8 w - - 0 1",
+     "side": "w",
+     "end": "open",
+     "moves": [
+      {"san":"Qe5+"},
+      {"san":"Ka7"},
+      {"san":"Qa1+"},
+      {"san":"Kb8"},
+      {"san":"Qa5","text":"The same position as at the start, but Black is to move."},
+      {"san":"Rb1"},
+      {"san":"Qd8+"},
+      {"san":"Ka7"},
+      {"san":"Qd4+"},
+      {"san":"Kb8"},
+      {"san":"Qh8+"},
+      {"san":"Ka7"},
+      {"san":"Qh7+","text":"The rook falls."},
+      {"san":"Kb8"},
+      {"san":"Qxb1+"}
+     ]
+    }
+   },
+   "third": {
+    "steps": [
+     {"title":"Why this is hard","text":"The rook stands on the third rank of the defender and does not let your king pass. Simply giving checks is not enough.","fen":"8/3k4/3r4/8/3K4/8/8/4Q3 w - - 0 1","circles":["a6","b6","c6","e6","f6","g6","h6"]},
+     {"title":"Attack the rook with your king","text":"Your king approaches the rook along the fifth rank. Each time the rook has to step aside or give check.","fen":"8/4k3/5r2/2K5/6Q1/8/8/8 w - - 12 7","arrows":[["c5","d5"]]},
+     {"title":"Until the barrier breaks","text":"Queen checks push the king to the last rank, then your king attacks the rook again. Now the rook holds out longest by leaving the third rank.","fen":"2k5/4Q3/2r5/4K3/8/8/8/8 w - - 24 13","arrows":[["e5","d5"]]}
+    ],
+    "example": {
+     "fen": "8/3k4/3r4/8/3K4/8/8/4Q3 w - - 0 1",
+     "side": "w",
+     "end": "open",
+     "moves": [
+      {"san":"Kc5"},
+      {"san":"Rc6+"},
+      {"san":"Kb5"},
+      {"san":"Re6"},
+      {"san":"Qd2+"},
+      {"san":"Rd6"},
+      {"san":"Qf4","text":"A quiet move: the rook stays tied to the king."},
+      {"san":"Ke6"},
+      {"san":"Qg4+"},
+      {"san":"Ke7"},
+      {"san":"Kc5","text":"Attacking the rook."},
+      {"san":"Rf6"},
+      {"san":"Kd5","text":"And once more."},
+      {"san":"Rd6+"},
+      {"san":"Ke5"},
+      {"san":"Rb6"},
+      {"san":"Qg7+"},
+      {"san":"Kd8"},
+      {"san":"Qg1","text":"Quiet again, the queen attacks the rook."},
+      {"san":"Kc7"},
+      {"san":"Qc5+"},
+      {"san":"Rc6"},
+      {"san":"Qe7+"},
+      {"san":"Kc8"},
+      {"san":"Kd5"},
+      {"san":"Rc2","text":"The rook leaves the third rank. From here you head for the edge and the Philidor position."}
+     ]
+    }
+   },
+   "critical": {
+    "steps": [
+     {"title":"See the threat first","text":"Your king is trapped on the edge and Black threatens mate with the rook on the first rank. Queen checks even lose here.","fen":"8/8/8/8/8/1k6/4r3/QK6 w - - 0 1","arrows":[["e2","e1"]]},
+     {"title":"Guard the mating square","text":"The queen goes up the a-file to a square from which she guards the mating square on the first rank. Against the rook on e2 that is a5, because she sees e1 from there. If it is on f2 the square is a6, if it is on h2 it is a8.","fen":"8/8/8/8/8/1k6/4r3/QK6 w - - 0 1","arrows":[["a1","a5"],["a5","e1"]]},
+     {"title":"If the rook is next door","text":"If the rook is on d2, the king goes to c1 and attacks it.","fen":"8/8/8/8/8/1k6/3r4/QK6 w - - 0 1","arrows":[["b1","c1"],["c1","d2"]]}
+    ]
+   }
+  }
+ },
+ "queen-rook-weak": {
+  "goal": "In theory this is usually lost. Keep the rook safe, make every step hard and wait for a stalemate or a queen mistake.",
+  "steps": [
+   {"title":"Rook close to the king","text":"Keep the rook beside or in front of your king, protected if possible. Far away on its own it often falls to a fork.","fen":"1k6/2r5/3K2Q1/8/8/8/8/8 w - - 9 6","circles":["b8","c7"]},
+   {"title":"Hold the third rank","text":"The rook on the third rank from your side, with your king behind it, is especially stubborn. The other king then finds it hard to get past.","fen":"8/3k4/3r4/8/3K4/8/8/4Q3 w - - 0 1","circles":["a6","b6","c6","e6","f6","g6","h6"]},
+   {"title":"Check for forks each move","text":"If the rook must leave, find a square the queen cannot attack with check. Here c2 holds longest, every other move loses faster.","fen":"2k5/4Q3/2r5/3K4/8/8/8/8 b - - 0 1","arrows":[["c6","c2"]]},
+   {"title":"Play for stalemate","text":"When your king has no move left, you may give up the rook. A rook check right next to the king then saves the draw.","fen":"7k/8/4QK2/8/8/8/8/6r1 b - - 0 1","arrows":[["g1","g6"]]},
+   {"title":"Count the moves","text":"After 50 moves without a capture it is a draw. With best play the queen needs at most 35 moves to mate, but hardly anyone plays without mistakes."}
+  ],
+  "example": {
+   "fen": "2k5/4Q3/2r5/3K4/8/8/8/8 b - - 0 1",
+   "side": "b",
+   "end": "open",
+   "closing": "With best play the queen wins in 7 moves. She had to find many exact moves to get here.",
+   "moves": [
+    {"san":"Rc2","text":"The rook now holds out longest away from the third rank, on a square without a quick fork."},
+    {"san":"Qe8+"},
+    {"san":"Kc7"},
+    {"san":"Qf7+"},
+    {"san":"Kb8","text":"All other king moves lose much faster."},
+    {"san":"Qg6"},
+    {"san":"Rc3"},
+    {"san":"Kd6"},
+    {"san":"Rc7","text":"The rook returns to the king and is protected."},
+    {"san":"Qe8+"},
+    {"san":"Rc8"},
+    {"san":"Qe4"},
+    {"san":"Rc7"},
+    {"san":"Qe5"},
+    {"san":"Rb7","text":"More stubborn than any other move."},
+    {"san":"Kc6+"},
+    {"san":"Ka7"},
+    {"san":"Qa1+"},
+    {"san":"Kb8"},
+    {"san":"Qa5"},
+    {"san":"Rb1","text":"Again the longest resistance. The queen now has to find an exact series of checks."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Leaving the rook alone and unprotected: two or three checks are often enough and it is gone."},
+   {"text":"Going to the edge with your king of your own accord: the queen needs far fewer moves there."}
+  ],
+  "kinds": {
+   "philidor": {
+    "steps": [
+     {"title":"Zugzwang","text":"If you could pass, White would first have to lose a move. But you have to move, and the rook loses contact with the king.","fen":"1k6/1r6/2K5/Q7/8/8/8/8 b - - 0 1","circles":["b7","b8"]},
+     {"title":"The most stubborn square","text":"The rook holds longest on b1, where it still takes 7 moves. On squares such as g7, e7 or b2 it is mate in 3 at the latest.","fen":"1k6/1r6/2K5/Q7/8/8/8/8 b - - 0 1","arrows":[["b7","b1"]],"circlesBad":["g7","e7","b2"]}
+    ],
+    "example": {
+     "fen": "1k6/1r6/2K5/Q7/8/8/8/8 b - - 0 1",
+     "side": "b",
+     "end": "open",
+     "moves": [
+      {"san":"Rb1"},
+      {"san":"Qd8+"},
+      {"san":"Ka7"},
+      {"san":"Qd4+"},
+      {"san":"Kb8"},
+      {"san":"Qh8+"},
+      {"san":"Ka7"},
+      {"san":"Qh7+","text":"If White finds all four checks, the rook is lost."}
+     ]
+    }
+   },
+   "third": {
+    "steps": [
+     {"title":"The set-up","text":"Rook on the third rank from your side, king behind it. The white king may not cross that rank.","fen":"8/3k4/3r4/8/3K4/8/8/4Q3 w - - 0 1","circles":["a6","b6","c6","e6","f6","g6","h6"]},
+     {"title":"Step aside or check","text":"If the king attacks the rook, stay on the rank: give check or step sideways. Answer a queen check by putting the rook in between, protected.","fen":"8/3k4/3r4/2K5/8/8/8/4Q3 b - - 0 1","arrows":[["d6","c6"]]},
+     {"title":"Stay close to the rook","text":"Your king stays next to the rook and near the centre. The barrier only breaks once he is forced to the last rank.","fen":"8/4k3/3r4/2K5/6Q1/8/8/8 b - - 10 6","circles":["e7","d6"]}
+    ],
+    "example": {
+     "fen": "8/3k4/3r4/2K5/8/8/8/4Q3 b - - 0 1",
+     "side": "b",
+     "end": "open",
+     "closing": "White needs 22 more moves from here and has to play exactly.",
+     "moves": [
+      {"san":"Rc6+","text":"Check and stay on the rank."},
+      {"san":"Kb5"},
+      {"san":"Re6"},
+      {"san":"Qd2+"},
+      {"san":"Rd6","text":"In between, protected by the king."},
+      {"san":"Qf4"},
+      {"san":"Ke6","text":"The king stays with the rook."},
+      {"san":"Qg4+"},
+      {"san":"Ke7"},
+      {"san":"Kc5"},
+      {"san":"Rf6","text":"Sideways."},
+      {"san":"Kd5"},
+      {"san":"Rd6+","text":"Check on the same rank again."},
+      {"san":"Ke5"},
+      {"san":"Rb6"}
+     ]
+    }
+   },
+   "critical": {
+    "steps": [
+     {"title":"Checks first","text":"Look at every rook check first. In about 9 out of 10 positions of this exercise the saving move is a check.","fen":"7k/8/4QK2/8/8/8/8/6r1 b - - 0 1","circles":["f1","g6"]},
+     {"title":"What comes next?","text":"Look further after each check: does a skewer win the queen, is it stalemate, or is there another check? Here only g6 saves the draw, the check on f1 loses.","fen":"7k/8/4QK2/8/8/8/8/6r1 b - - 0 1","arrows":[["g1","g6"]]}
+    ],
+    "example": {
+     "fen": "7k/8/4QK2/8/8/8/8/6r1 b - - 0 1",
+     "side": "b",
+     "end": "stalemate",
+     "moves": [
+      {"san":"Rg6+","text":"The only move."},
+      {"san":"Kxg6","text":"If the king takes, it is stalemate. If he steps aside, the rook takes the queen."}
+     ]
+    }
+   }
+  }
+ },
+ "rook-bishop-strong": {
+  "goal": "It is won above all when the other king is on the edge and your king stands opposite him: then your rook keeps threatening mate.",
+  "steps": [
+   {"title":"Kings face to face","text":"Your king should stand right opposite the other king on the edge, with one square between them. Then any free rook check on the last rank is mate.","fen":"1r3k2/8/5K2/3B4/8/8/3R4/8 w - - 18 10","circles":["f6","f8"]},
+   {"title":"Bishop as a shield","text":"The bishop stays close to your king. When the rook checks, put the bishop in between and leave your king where he is.","fen":"5k2/5B2/1r3K2/8/8/8/6R1/8 w - - 24 13","arrows":[["f7","e6"]]},
+   {"title":"Checks from both sides","text":"Switch sides with your rook. Black has to guard the last rank every time, and at some point the rook is too late.","fen":"1r3k2/5B2/5K2/8/8/8/3R4/8 w - - 22 12","arrows":[["d2","g2"],["g2","g8"]]},
+   {"title":"Stay calm","text":"Between the threats quiet moves are often best: a waiting move by the rook or a bishop move that takes a square from the other rook.","fen":"1r3k2/1B6/5K2/8/8/8/8/3R4 w - - 14 8","arrows":[["d1","d2"]]}
+  ],
+  "example": {
+   "fen": "4k3/5R2/5K2/5B2/8/8/r7/8 w - - 0 1",
+   "side": "w",
+   "end": "mate",
+   "moves": [
+    {"san":"Re7+","text":"The only winning move."},
+    {"san":"Kd8"},
+    {"san":"Rd7+"},
+    {"san":"Ke8"},
+    {"san":"Rd6","text":"The rook makes room and stays on the d-file."},
+    {"san":"Ra8"},
+    {"san":"Be4"},
+    {"san":"Rb8"},
+    {"san":"Bc6+","text":"The king has to go opposite the white king."},
+    {"san":"Kf8"},
+    {"san":"Rd1","text":"The black rook has to stay on the last rank, otherwise it is mate on d8."},
+    {"san":"Rc8"},
+    {"san":"Bb7","text":"The bishop chases the rook."},
+    {"san":"Rb8"},
+    {"san":"Rd2","text":"A waiting move. If the rook takes the bishop, it is mate on d8."},
+    {"san":"Kg8"},
+    {"san":"Bd5+"},
+    {"san":"Kf8"},
+    {"san":"Be6","text":"The bishop covers g8 and c8."},
+    {"san":"Ke8"},
+    {"san":"Bf7+"},
+    {"san":"Kf8"},
+    {"san":"Rg2","text":"Switching sides: mate on g8 is threatened."},
+    {"san":"Rb6+"},
+    {"san":"Be6","text":"The bishop as a shield."},
+    {"san":"Rxe6+"},
+    {"san":"Kxe6"},
+    {"san":"Ke8"},
+    {"san":"Rg8#"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Moving your king away from the face-off: the mate threats disappear and it is usually a draw."},
+   {"text":"Trading rooks: you cannot win with the bishop alone."}
+  ],
+  "kinds": {
+   "philidor": {
+    "steps": [
+     {"title":"The starting position","text":"White king and bishop stand in the centre in front of the king on the edge. Only the check on f8 wins.","fen":"3k4/4r3/3K4/3B4/8/8/8/5R2 w - - 0 1","arrows":[["f1","f8"]]},
+     {"title":"Lure the rook away","text":"The black rook is best placed on e2. A waiting move forces it to a worse square.","fen":"3k4/5R2/3K4/3B4/8/8/4r3/8 w - - 4 3","arrows":[["f7","g7"]],"circles":["e2"]},
+     {"title":"The bishop takes squares","text":"The bishop goes to b3: it takes c2 and c4 from the rook. The rook now holds longest on c3, but it is badly placed there too. Then the bishop returns to the centre via e6.","fen":"3k4/1R6/3K4/3B4/8/8/8/2r5 w - - 8 5","arrows":[["d5","b3"],["c1","c3"]],"circles":["c2","c4"]},
+     {"title":"The last switch","text":"The king has to go to c8 and the rook attacks from both sides. In the end Black can only give the rook for the bishop.","fen":"2k5/1R6/3K4/3B4/8/2r5/8/8 w - - 20 11","arrows":[["b7","b4"],["b4","a4"],["a4","a8"]]}
+    ],
+    "example": {
+     "fen": "3k4/4r3/3K4/3B4/8/8/8/5R2 w - - 0 1",
+     "side": "w",
+     "end": "open",
+     "closing": "King and rook against king: you know this mate from the basic mates.",
+     "moves": [
+      {"san":"Rf8+","text":"The only winning move."},
+      {"san":"Re8"},
+      {"san":"Rf7"},
+      {"san":"Re2","text":"The best square for the rook."},
+      {"san":"Rg7","text":"A waiting move: the rook has to leave e2."},
+      {"san":"Re1"},
+      {"san":"Rb7","text":"Switching sides, threatening mate on b8."},
+      {"san":"Rc1"},
+      {"san":"Bb3","text":"Takes c2 and c4."},
+      {"san":"Rc3"},
+      {"san":"Be6","text":"The bishop now covers c8. The rook can no longer save Black there after a check on b8."},
+      {"san":"Rd3+"},
+      {"san":"Bd5","text":"The bishop as a shield."},
+      {"san":"Rc3"},
+      {"san":"Rd7+"},
+      {"san":"Kc8"},
+      {"san":"Rh7","text":"Threatening mate on h8."},
+      {"san":"Kb8"},
+      {"san":"Rb7+"},
+      {"san":"Kc8"},
+      {"san":"Rb4"},
+      {"san":"Rd3"},
+      {"san":"Ra4","text":"Threatening mate on a8. Black has to give up the rook."},
+      {"san":"Rxd5+"},
+      {"san":"Kxd5"}
+     ]
+    }
+   },
+   "critical": {
+    "steps": [
+     {"title":"Check on the last rank","text":"Check rook checks on the edge first. Here a second check on c8, protected by the bishop, follows and the rook on c3 falls.","fen":"3k4/3B4/4K3/8/8/2r5/1R6/8 w - - 0 1","arrows":[["b2","b8"],["b8","c8"],["c8","c3"]]},
+     {"title":"Or a quiet rook move","text":"If no check works, look for a rook move that threatens mate. Here the threat is a bishop check on g6 followed by rook mate on d8.","fen":"4k2r/8/5K2/5B2/8/8/8/6R1 w - - 0 1","arrows":[["g1","d1"],["f5","g6"],["d1","d8"]]},
+     {"title":"The king can move too","text":"Sometimes your king has to go opposite first. Here he goes to e6, right opposite the other king. Every other move throws away the win.","fen":"r3k3/8/3K4/2B5/1R6/8/8/8 w - - 0 1","arrows":[["d6","e6"]],"circles":["e8","e6"]}
+    ]
+   }
+  }
+ },
+ "rook-bishop-strong-anyway": {
+  "goal": "In theory it is a draw. You only win if the defender makes a mistake, so give him a problem with every move.",
+  "steps": [
+   {"title":"Keep him on the edge","text":"Your rook closes the second-last rank and the king stays on the edge. That is where most mate threats arise.","fen":"4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1","circles":["b7","c7","d7","e7","f7"]},
+   {"title":"King forward","text":"Advance your king so that he can stand opposite the other one. Some natural-looking rook moves already lose here.","fen":"4k3/R7/8/4K3/3B4/8/3r4/8 b - - 2 2","arrows":[["e5","e6"]]},
+   {"title":"Punish the mistake","text":"The rook no longer attacks the bishop. Your king can go to e6 at once, right opposite the other one, and the position is won.","fen":"4k3/R7/8/4K3/3B4/8/7r/8 w - - 3 3","arrows":[["e5","e6"]],"circles":["e8"]},
+   {"title":"Recognise Philidor","text":"King and bishop in the centre, the other king opposite on the edge: that is the Philidor position. From here you win with the method from the Philidor exercise.","fen":"4k3/R7/4K3/4B3/8/8/3r4/8 w - - 7 5"},
+   {"title":"Be patient","text":"Do not repeat a position three times and keep an eye on the 50 moves. Switch sides with the rook and try a new set-up."}
+  ],
+  "example": {
+   "fen": "4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1",
+   "side": "w",
+   "end": "open",
+   "closing": "With best play it is mate in 18 from here. Without the mistake on move two the position would have stayed a draw.",
+   "moves": [
+    {"san":"Rd2","text":"So far Black does everything right: the rook pins the bishop."},
+    {"san":"Ke5","text":"A new problem. Black has twelve moves and five of them lose."},
+    {"san":"Rh2","mistake":true,"text":"The rook goes far away, which looks sensible but loses."},
+    {"san":"Ke6","text":"The only winning move: the kings are face to face."},
+    {"san":"Re2+"},
+    {"san":"Be5","text":"The bishop as a shield, the Philidor position is reached."},
+    {"san":"Rd2"},
+    {"san":"Rb7","text":"Continue as in the Philidor exercise."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Trading rooks: there is no mate with the bishop alone."},
+   {"text":"Losing the bishop: here the king goes to e6 too early and the rook takes on d4.","fen":"4k3/R7/4K3/8/3B4/8/3r4/8 b - - 0 1","arrows":[["d2","d4"]]}
+  ]
+ },
+ "rook-bishop-weak": {
+  "goal": "A draw is possible: do not let the white king settle in front of your king on the edge, and keep your rook active.",
+  "steps": [
+   {"title":"Do not stand face to face","text":"It is dangerous when your king is on the edge, the white king right in front of him and the bishop beside. Step aside in time.","fen":"3k4/4r3/3K4/3B4/8/8/8/5R2 w - - 0 1","circles":["d6","d8"]},
+   {"title":"Drive the king off with checks","text":"Give check from below as soon as the white king has no shield. This keeps him off the square from which he threatens mate.","fen":"2k5/R7/2K5/4B3/8/8/3r4/8 b - - 6 4","arrows":[["d2","c2"]]},
+   {"title":"Choose a solid set-up","text":"Remember two set-ups: Cochrane, where your rook pins the bishop to the king, and the second rank with king and rook side by side. Each has its own exercise.","fen":"4k3/R7/8/3K4/3B4/8/3r4/8 w - - 0 1","arrows":[["d2","d5"]]},
+   {"title":"Offer a rook trade","text":"If the rooks are traded it is a draw at once, because the bishop alone cannot give mate. You may of course take the bishop for free, but never give your rook for it."}
+  ],
+  "example": {
+   "fen": "2k5/R7/8/3KB3/8/8/4r3/8 b - - 0 1",
+   "side": "b",
+   "end": "repetition",
+   "moves": [
+    {"san":"Rd2+","text":"The white king has no shield, so give check."},
+    {"san":"Ke6"},
+    {"san":"Rc2","text":"The only move: the rook goes to the file of its king."},
+    {"san":"Kd5"},
+    {"san":"Rd2+"},
+    {"san":"Kc6","text":"The king looks for the square opposite."},
+    {"san":"Rc2+","text":"Again the only move: he has to leave."},
+    {"san":"Kd5"},
+    {"san":"Rd2+","text":"The same position for the third time, that is a draw."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Giving the rook for the bishop: king and rook against king is lost."},
+   {"text":"Just waiting: here a rook move to h2 looks harmless, but then the white king goes to e6 and Black is lost.","fen":"4k3/R7/8/4K3/3B4/8/3r4/8 b - - 0 1","arrows":[["e5","e6"]],"circles":["h2"]}
+  ],
+  "kinds": {
+   "cochrane": {
+    "steps": [
+     {"title":"Pin the bishop","text":"Your rook attacks the bishop and the white king stands right behind it: the bishop may not move. Keep the rook on this file, for example on d2.","fen":"4k3/R7/8/3K4/3B4/8/3r4/8 w - - 1 2","arrows":[["d2","d5"]],"circles":["d4"]},
+     {"title":"Go to the other side","text":"When the white king leaves the file, your king goes to the other side: if he is on e5, you go to d8. This keeps the kings from facing each other.","fen":"4k3/R7/8/4K3/3B4/8/3r4/8 b - - 2 2","arrows":[["e8","d8"]],"circles":["e5"]},
+     {"title":"Back to the pin","text":"When the king returns to the file, you go back to e8 as well. The bishop is pinned again.","fen":"3k4/R7/8/3K4/3B4/8/3r4/8 b - - 4 3","arrows":[["d8","e8"]]}
+    ],
+    "example": {
+     "fen": "4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1",
+     "side": "b",
+     "end": "repetition",
+     "moves": [
+      {"san":"Rd2"},
+      {"san":"Ke5","text":"White breaks the pin."},
+      {"san":"Kd8","text":"Away from the white king."},
+      {"san":"Kd5"},
+      {"san":"Ke8","text":"Back, the bishop is pinned again."},
+      {"san":"Kc5","text":"Now via the other side."},
+      {"san":"Kf8","text":"Again in the opposite direction."},
+      {"san":"Kd5"},
+      {"san":"Ke8","text":"The same position for the third time: a draw."}
+     ]
+    }
+   },
+   "second": {
+    "steps": [
+     {"title":"Side by side","text":"King and rook stand on the second-last rank. The rook waits there with small moves, for example between a7 and c7. Avoid squares attacked by the bishop, here b7.","fen":"8/2r3k1/8/4K3/4B3/8/8/3R4 w - - 1 2","circles":["a7","c7","g7"]},
+     {"title":"Check from the side","text":"If the white king comes too close, check along the rank or from the side. If the bishop has to step in between, it is tied down.","fen":"8/2r3k1/6B1/6K1/8/8/8/3R4 b - - 6 4","arrows":[["c7","c5"]]},
+     {"title":"After a check, towards the centre","text":"If the white rook checks on the g-file, go to f8. Here the marked squares h8, h7 and f7 all lose.","fen":"8/1r4k1/6R1/5BK1/8/8/8/8 b - - 12 7","arrows":[["g7","f8"]],"circlesBad":["h8","h7","f7"]}
+    ],
+    "example": {
+     "fen": "8/r5k1/8/4K3/4B3/8/8/3R4 b - - 0 1",
+     "side": "b",
+     "end": "open",
+     "closing": "White has made no progress, the position is a draw.",
+     "moves": [
+      {"san":"Rc7","text":"Waiting along the rank. The rook must not go to b7, the bishop attacks that square."},
+      {"san":"Kf5"},
+      {"san":"Rf7+","text":"Check, the king has to decide."},
+      {"san":"Kg5"},
+      {"san":"Rc7","text":"Back to waiting."},
+      {"san":"Bg6"},
+      {"san":"Rc5+","text":"Check from the side."},
+      {"san":"Bf5"},
+      {"san":"Rc7"},
+      {"san":"Rd6"},
+      {"san":"Rb7"},
+      {"san":"Rg6+","text":"Now the right square matters."},
+      {"san":"Kf8","text":"Only this square holds the draw."}
+     ]
+    }
+   },
+   "critical": {
+    "steps": [
+     {"title":"Find the mate threat","text":"Ask first: what would White play now? Here the rook threatens mate on h8, so your rook must be able to cover e8.","fen":"3k4/7R/2K5/2B5/8/8/8/2r5 b - - 0 1","arrows":[["c1","e1"],["e1","e8"]],"circles":["h8"]},
+     {"title":"Try a check from the side","text":"Here the rook threatens a check on g8. Your rook could only step in between on e8, where it would be taken with mate. The check on e6 drives the white king off first.","fen":"2k5/8/1BK5/8/4r3/6R1/8/8 b - - 0 1","arrows":[["e4","e6"]],"circles":["g8"]},
+     {"title":"Bring the rook to the king","text":"Sometimes a quiet move saves you. Here the white king wants to go to e3, right opposite yours. Only f2 holds: if he comes anyway, you check on e2 and your king protects the rook.","fen":"8/8/5r2/8/4B3/3K2R1/8/4k3 b - - 0 1","arrows":[["f6","f2"],["f2","e2"]],"circles":["e3"]}
+    ]
+   }
+  }
+ },
+ "rook-knight-strong-anyway": {
+  "goal": "In theory it is a draw, and the defence is usually easier here than against the bishop. You need a mistake, so play for mate and forks.",
+  "steps": [
+   {"title":"Keep the king on the edge","text":"Bring king and knight close to the other king. On the edge and in the corner the defender has the fewest good moves.","fen":"8/1k6/1N6/2K5/8/r7/8/5R2 b - - 0 1","circles":["b7"]},
+   {"title":"Take escape squares","text":"The knight covers squares on the edge and your king protects it. Here it takes a8 and c8, so the king has to go to b8.","fen":"8/1k6/rN6/2K5/8/8/8/5R2 w - - 1 2","arrows":[["f1","f7"]],"circles":["a8","c8"]},
+   {"title":"Threaten mate","text":"King close, rook on the second-last rank: then mate is threatened and the defender has to give up material.","fen":"1k6/5R2/rN6/2K5/8/8/8/8 w - - 3 3","arrows":[["c5","c6"],["f7","b7"]]},
+   {"title":"Look for forks","text":"With every knight check see whether the rook is attacked too. Here the knight checks on h6 and attacks the rook on f5 at the same time.","fen":"6k1/2K5/8/5r2/6N1/8/4R3/8 w - - 0 1","arrows":[["g4","h6"],["h6","f5"]]}
+  ],
+  "example": {
+   "fen": "8/1k6/1N6/2K5/8/r7/8/5R2 b - - 0 1",
+   "side": "w",
+   "end": "open",
+   "closing": "Rook against king is won. With the rook further away, for example on a2 or d3, Black would have held the draw.",
+   "moves": [
+    {"san":"Ra6","mistake":true,"text":"The rook attacks the knight and looks active. But it gets in the way of its own king, and that loses."},
+    {"san":"Rf7+","text":"The only winning move."},
+    {"san":"Kb8","text":"The knight closes a8 and c8."},
+    {"san":"Kc6","text":"Threatening mate on b7."},
+    {"san":"Rxb6+","text":"The only way to play on."},
+    {"san":"Kxb6"}
+   ]
+  },
+  "mistakes": [
+   {"text":"Trading rooks: the knight alone cannot give mate."},
+   {"text":"Putting the knight far from your king: the rook attacks or pins it and the pressure is gone."}
+  ]
+ },
+ "rook-knight-weak": {
+  "goal": "This is a draw: keep your king away from the edge and the corner, and your rook far from the knight.",
+  "steps": [
+   {"title":"King to the centre","text":"Mate cannot be forced in the centre. When the rook checks, step forward, not back.","fen":"8/1R2k3/8/5K2/5N2/8/8/5r2 b - - 8 5","arrows":[["e7","d6"]]},
+   {"title":"Keep the rook at a distance","text":"The rook gives its checks best from far away. There the knight cannot easily reach it with a fork.","fen":"1R6/5k2/3K4/7N/8/8/8/6r1 b - - 0 1","arrows":[["g1","d1"],["d1","d6"]]},
+   {"title":"Beware of forks","text":"With every move see which checks the knight has. Here the king had gone to g8: the check on h6 hits king and rook.","fen":"6k1/2K5/8/5r2/6N1/8/4R3/8 w - - 0 1","arrows":[["g4","h6"],["h6","f5"]]},
+   {"title":"A rook trade is a draw","text":"The knight alone cannot give mate. Offer a rook trade whenever you can do so without losing anything."}
+  ],
+  "example": {
+   "fen": "1R6/5k2/3K4/7N/8/8/8/6r1 b - - 0 1",
+   "side": "b",
+   "end": "open",
+   "closing": "The king is free in the centre and White has no mate threat. The position is a draw.",
+   "moves": [
+    {"san":"Rd1+","text":"Check from far away."},
+    {"san":"Ke5"},
+    {"san":"Re1+"},
+    {"san":"Kf5"},
+    {"san":"Rf1+"},
+    {"san":"Nf4","text":"The knight has to step in between and is now tied down."},
+    {"san":"Ke7","text":"The king heads for the centre."},
+    {"san":"Rb7+"},
+    {"san":"Kd6","text":"Forward, away from the edge."},
+    {"san":"Rb6+"},
+    {"san":"Kc5","text":"The king even attacks the rook."}
+   ]
+  },
+  "mistakes": [
+   {"text":"Putting the rook next to your own king: here the rook move to a6 loses because the king runs out of escape squares.","fen":"8/1k6/1N6/2K5/8/r7/8/5R2 b - - 0 1","arrows":[["a3","a6"]],"circles":["a6"]},
+   {"text":"Going into the corner with your king of your own accord: rook and knight give mate together there."}
+  ],
+  "kinds": {
+   "critical": {
+    "steps": [
+     {"title":"Look for a rook check","text":"In every position of this exercise exactly one move saves you, and it is a rook check. So go through all checks first.","fen":"2r4k/8/6KN/8/8/8/1R6/8 b - - 0 1","arrows":[["c8","c6"]]},
+     {"title":"Choose the right check","text":"Not every check helps: on g4 the rook is safe, on h6 the king takes it. See where the white king can go.","fen":"4RN1k/8/6K1/8/7r/8/8/8 b - - 0 1","arrows":[["h4","g4"]],"circlesBad":["h6"]}
+    ]
+   }
+  }
+ }
+}

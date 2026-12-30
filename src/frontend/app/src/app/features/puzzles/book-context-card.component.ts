@@ -121,6 +121,8 @@ export class BookContextCardComponent {
   /** Zyklus 1 eines festen Satzes: „x von y“ ohne Frist, jederzeit beendbar. */
   readonly woodpeckerOpenEnded = computed(() => !!this.woodpeckerRecap() || isOpenEndedCycle(this.woodpeckerPlan()));
   readonly woodpeckerCanFinish = computed(() => this.woodpeckerRecap() ? !this.woodpeckerRecap()!.finishedAt : this.woodpeckerOpenEnded() && this.woodpeckerPlan()?.status === 'solving' && this.woodpeckerAttempted() > 0);
+  /** Die Aufgabe steht mit vertauschten Farben auf dem Brett. */
+  readonly woodpeckerSwapped = input(false);
   /** Nach „Nochmal“: der erste Versuch dieses Zyklus ist schon gewertet. */
   readonly woodpeckerRepeatHint = input(false);
 

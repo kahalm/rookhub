@@ -282,6 +282,21 @@ describe('Endspieltrainer: Abgleich mit dem Konto', () => {
     expect([arrived('bishop-knight'), arrived('hard'), p.takeArrived()('hard')]).toEqual([false, true, false]);
   });
 
+  it('zweiter Tab: seine Bestätigung zwischen Anfrage und Antwort gilt, die überholte Antwort stellt nichts zurück', () => {
+    const server = new Server();
+    server.settings['hard'] = 'off';
+    setup(user(1));
+    const p = sync.open(), mine = one(wait()), late = server.handle(mine);   // verarbeitet, die Antwort ist noch unterwegs
+    new EndgameProgress(1).setHard(true);
+    const other = uploadOf(entry(1))!;
+    put(1, mergeAccount(entry(1), server.handle({ request: { body: other } } as TestRequest)));
+    expect([entry(1).hard, entry(1).pending, entry(1).done]).toEqual([true, {}, 1]);
+    mine.flush(late);
+    expect([p.hard, entry(1).done]).toEqual([true, 1]);
+    sync.request();
+    expect(one(wait()).request.body.initial).toEqual({ hard: 'on' });
+  });
+
   it('gesperrter Speicher: ohne feste Gerätekennung geht nichts hinaus', () => {
     setup(user(1));
     spyOn(Storage.prototype, 'setItem').and.throwError('QuotaExceededError');
@@ -299,6 +314,19 @@ describe('Endspieltrainer: Abgleich mit dem Konto', () => {
     const merged = mergeAccount({ device: 'd', themes: { queen: { solved: 1, best: 3 } } },
       { own: { queen: { solved: 4, best: 5 } }, others: {}, settings: {}, seq: 0, full: false });
     expect(merged.themes).toEqual({ queen: { solved: 4, best: 3 } });
+  });
+
+  it('eine überholte Antwort stellt keine Einstellung zurück, ihre Zähler gelten', () => {
+    // Tab A fragt (nichts bestätigt), Tab B ändert „Schwer“ und bekommt es bestätigt, dann erst kommt die Antwort für A.
+    const now: Stored = { device: 'd', hard: true, seq: 1, done: 1, pending: {} };
+    const late: AccountState = { own: { queen: { solved: 2, best: 0 } }, others: {}, settings: { hard: 'off' }, seq: 0, full: false };
+    const merged = mergeAccount(now, late, 0);
+    expect([merged.hard, merged.done, merged.themes]).toEqual([true, 1, { queen: { solved: 2, best: 0 } }]);
+  });
+
+  it('hat das Konto die Nummer dieses Geräts vergessen, kommen Einstellungen weiter an', () => {
+    const merged = mergeAccount({ device: 'd', hard: true, seq: 4, done: 4, pending: {} }, { own: {}, others: {}, settings: { hard: 'off' }, seq: 0, full: false });
+    expect(merged.hard).toBeFalse();
   });
 
   it('ein Schalter, den die vorige Fassung nur als Auswahl ablegte, kommt nach dem Aktualisieren an', () => {

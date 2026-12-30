@@ -46,7 +46,7 @@ public class AnalysisJobWorkerBrokerTests : IAsyncDisposable
         services.AddSingleton(new LocalBrokerOptions());
         services.AddSingleton<EngineSelectorDirectory>();
         services.AddSingleton<IMemoryCache>(new MemoryCache(new MemoryCacheOptions()));
-        services.AddSingleton(sp => new LichessEngineService(new HttpClient(new NoNetwork()), sp.GetRequiredService<IMemoryCache>(),
+        services.AddSingleton(sp => new LichessEngineService(new HttpClient(new NoNetwork(() => _lichessGate)), sp.GetRequiredService<IMemoryCache>(),
             config, NullLogger<LichessEngineService>.Instance));
         services.AddScoped<EngineRegistry>();
         services.AddScoped<AnalysisJobService>();
@@ -63,11 +63,17 @@ public class AnalysisJobWorkerBrokerTests : IAsyncDisposable
         await _sp.DisposeAsync();
     }
 
-    private sealed class NoNetwork : HttpMessageHandler
+    /// <summary>Lichess antwortet nie; der Fehlschlag kommt, sobald <see cref="_lichessGate"/> fertig ist (sonst sofort).</summary>
+    private sealed class NoNetwork(Func<Task> gate) : HttpMessageHandler
     {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await gate().WaitAsync(ct);
             throw new HttpRequestException("no network in this test");
+        }
     }
+
+    private Task _lichessGate = Task.CompletedTask;
 
     /// <summary>Antwortet je Engine mit einem festen Status bzw. festen Zeilen.</summary>
     private sealed class FakeBroker : IEngineBroker
@@ -706,6 +712,63 @@ public class AnalysisJobWorkerBrokerTests : IAsyncDisposable
         await _worker.StartAsync(CancellationToken.None);
         var job = await WaitForAsync(jobId, j => j.Status is AnalysisJobStatus.Failed or AnalysisJobStatus.Done);
         Assert.Equal(AnalysisJobStatus.Done, job.Status);
+    }
+
+    /// <summary>Gelöschte Engine: der automatisch zugeteilte Auftrag zieht um und wird fertig, statt an ihr zu scheitern.</summary>
+    [Fact]
+    public async Task DeletedEngine_AutomaticJobRunsOnTheRemainingOne()
+    {
+        var (userId, engines) = await SetupAsync(2);
+        var jobId = await JobAsync(userId, depth: 12, background: true);
+        string gone, left;
+        using (var scope = _sp.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            gone = (await db.AnalysisJobs.SingleAsync(j => j.Id == jobId)).EngineId;
+            left = engines.Single(e => e != gone);
+            db.ExternalEngineRegistrations.Remove(await db.ExternalEngineRegistrations.SingleAsync(r => r.Id == gone));
+            (await db.LichessEngineCredentials.SingleAsync()).SetBackgroundEngines([left]);
+            await db.SaveChangesAsync();
+        }
+        _broker.Answers[left] = (200, Line(8, 10) + Line(12, 90, best: true));
+
+        await _worker.StartAsync(CancellationToken.None);
+        var job = await WaitForAsync(jobId, j => j.Status is AnalysisJobStatus.Failed or AnalysisJobStatus.Done);
+        Assert.Equal((AnalysisJobStatus.Done, left), (job.Status, job.EngineId));
+    }
+
+    /// <summary>Während das Auflösen der Lichess-Engine am Netz hängt, zieht der Auftrag auf eine freie Engine um und rechnet dort.
+    /// Scheitert das Auflösen danach, darf der alte Lauf ihn nicht pausieren (sonst rechneten bald zwei Engines).</summary>
+    [Fact]
+    public async Task ResolveFailsAfterTheJobMoved_RunOnTheNewEngineIsUntouched()
+    {
+        var (userId, engines) = await SetupAsync();
+        const string lichess = "eei_haengt000001";
+        var gate = new TaskCompletionSource();
+        _lichessGate = gate.Task;
+        _broker.Hanging.Add(engines[0]);
+        var jobId = await JobAsync(userId, depth: 30, background: true);
+        using (var scope = _sp.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            var cred = await db.LichessEngineCredentials.SingleAsync();
+            cred.EncryptedToken = _sp.GetRequiredService<EncryptionService>().Encrypt("lip_test");
+            cred.SetBackgroundEngines([lichess, engines[0]]);
+            (await db.ExternalEngineRegistrations.SingleAsync()).LastSeenAt = DateTime.UtcNow;   // sonst gilt sie als aus
+            (await db.AnalysisJobs.SingleAsync()).EngineId = lichess;
+            await db.SaveChangesAsync();
+        }
+
+        await _worker.StartAsync(CancellationToken.None);
+        await WaitForAsync(jobId, j => j.EngineId == engines[0] && j.Status == AnalysisJobStatus.Running && j.CurrentDepth > 0);
+        gate.SetResult();                       // jetzt erst scheitert der Lauf auf der alten Engine
+        await Task.Delay(700);
+
+        using var check = _sp.CreateScope();
+        var job = await check.ServiceProvider.GetRequiredService<AppDbContext>().AnalysisJobs.AsNoTracking().SingleAsync();
+        Assert.Equal((AnalysisJobStatus.Running, engines[0], (string?)null), (job.Status, job.EngineId, job.LastError));
+        Assert.Null(job.NextAttemptAt);
+        Assert.Single(_broker.Calls);
     }
 
     [Fact]

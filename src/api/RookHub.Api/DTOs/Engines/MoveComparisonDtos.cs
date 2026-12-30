@@ -24,9 +24,16 @@ public record MoveComparisonReplyDto(string Uci, string San, string? EvalText, I
 public record MoveComparisonTestDto(string ReplyUci, string ReplySan, string State, int Depth, string? EvalText,
     IReadOnlyList<string> Line);
 
+/// <summary>Eine Zusatzlinie „Was, wenn …?" (1.224.0), nur an einem schwächeren Kandidaten und nur beim Lesen EINES Vergleichs.
+/// <see cref="Kind"/> <c>defence</c>: ein anderer Zug in der Widerlegung dieses Kandidaten, <see cref="Path"/> = die Züge der
+/// Widerlegung davor (SAN ab der Stellung nach dem Kandidaten). <c>bestMoveTry</c>: eine naheliegende andere Antwort auf den
+/// BESTEN Zug, <see cref="Path"/> leer. <see cref="Line"/> = wie es nach <see cref="San"/> weitergeht.</summary>
+public record MoveComparisonWhatIfDto(string Kind, IReadOnlyList<string> Path, string San, string? EvalText, IReadOnlyList<string> Line);
+
 public record MoveComparisonCandidateDto(
     string Uci, string San, string State, int Depth, string? EvalText, bool IsBest,
-    IReadOnlyList<MoveComparisonReplyDto> Replies, IReadOnlyList<MoveComparisonTestDto> Tests, string? Explanation);
+    IReadOnlyList<MoveComparisonReplyDto> Replies, IReadOnlyList<MoveComparisonTestDto> Tests, string? Explanation,
+    IReadOnlyList<MoveComparisonWhatIfDto> WhatIfs);
 
 /// <summary>Bewertungen immer aus Sicht der Seite am Zug in <see cref="Fen"/> (<see cref="WhiteToMove"/>) — auch die der
 /// Antworten und Erwiderungen, also dieselbe Sicht wie die Begründung (<c>+0.35</c> = gut für sie, <c>#3</c> sie setzt

@@ -1,3 +1,4 @@
+import { Location } from '@angular/common';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { BehaviorSubject } from 'rxjs';
 import { AuthResponse, AuthService } from './auth.service';
@@ -48,6 +49,23 @@ describe('PermissionRefresher', () => {
     expect(PermissionRefresher.MinGapMs).toBeGreaterThanOrEqual(2 * 60_000);
     TestBed.resetTestingModule();
   }));
+
+  for (const [mode, path, waits] of [[true, '/repertoires/5', false], [true, '/admin', true], [false, '/repertoires/5', true]] as const) {
+    it(`Offline-Modus ${mode ? 'an' : 'aus'}, ${path}: Start ${waits ? 'wartet auf die Antwort' : 'wartet nicht'}`, fakeAsync(() => {
+      auth.refreshPermissions.and.returnValue(new Promise(() => {}));
+      spyOn(TestBed.inject(Location), 'path').and.returnValue(path);
+      if (mode) localStorage.setItem('rookhub_offline_mode', '1');
+      let started = false;
+      void TestBed.inject(PermissionRefresher).start().then(() => (started = true));
+      localStorage.removeItem('rookhub_offline_mode');
+      tick(0);
+      expect(started).toBe(!waits);
+      expect(auth.refreshPermissions).toHaveBeenCalledTimes(1);
+      tick(PermissionRefresher.StartTimeoutMs);
+      expect(started).toBeTrue();
+      TestBed.resetTestingModule();
+    }));
+  }
 
   it('abgemeldet fragt es nicht', fakeAsync(() => {
     auth.isLoggedIn = false;

@@ -1026,8 +1026,9 @@ public class CalculationServiceTests : IDisposable
 
         var listJson = System.Text.Json.JsonSerializer.Serialize(
             await _svc.GetBookAsync(user.Id, book.Id, isAdmin: false));
-        var positionJson = System.Text.Json.JsonSerializer.Serialize(
-            await _svc.GetPositionAsync(user.Id, pos.Id, isAdmin: false));
+        var position = await _svc.GetPositionAsync(user.Id, pos.Id, isAdmin: false);
+        position!.TreeWriteId = null;   // zufällige Hex-Kennung, kann „b8c6“ oder „f1b5“ enthalten
+        var positionJson = System.Text.Json.JsonSerializer.Serialize(position);
 
         // Die Bewertung ist reine SELBSTeinschätzung — sie schaltet keine Lösung frei.
         foreach (var json in new[] { listJson, positionJson })

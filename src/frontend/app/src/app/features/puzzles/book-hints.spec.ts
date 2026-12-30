@@ -5,7 +5,7 @@ describe('BookHints (Zerlegung Z18)', () => {
   function host(over: Record<string, unknown> = {}): BookHintsHost {
     return {
       puzzle: { id: 3, fen: 'x', moves: '', bookFileName: 'b', hints: { de: ['d1'], en: ['e1', 'e2'] } } as any,
-      isLoggedIn: true, inWeekly: false, onSolutionPath: true, hasHints: true, hintLevel: 1,
+      isLoggedIn: true, inWeekly: false, swap: { showsSwapped: false }, onSolutionPath: true, hasHints: true, hintLevel: 1,
       translate: { instant: (k: string) => k, currentLang: () => 'de', getFallbackLang: () => 'en' } as any,
       puzzleService: { flagBookPuzzleHints: jasmine.createSpy('flag').and.returnValue(of(null)) } as any,
       snackbar: { success: jasmine.createSpy('success'), warn: () => {} } as any,
@@ -25,6 +25,7 @@ describe('BookHints (Zerlegung Z18)', () => {
     expect(new BookHints(host({ hintLevel: 0 })).canFlag).toBeFalse();
     expect(new BookHints(host({ inWeekly: true })).canFlag).toBeFalse();
     expect(new BookHints(host({ onSolutionPath: false })).canFlag).toBeFalse();
+    expect(new BookHints(host({ swap: { showsSwapped: true } })).canFlag).toBeFalse();   // dort nie die vorberechneten Tipps
   });
 
   it('Melden setzt die Markierung am Puzzle und meldet Erfolg', () => {
