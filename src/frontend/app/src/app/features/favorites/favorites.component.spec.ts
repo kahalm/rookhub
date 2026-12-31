@@ -93,7 +93,7 @@ describe('FavoritesComponent', () => {
     const { c, service, confirm } = setup({ remove: jasmine.createSpy('remove').and.returnValue(of(false)) });
     c.favorites = [STD, BOOK];
     c.remove(BOOK);
-    expect(confirm.ask).toHaveBeenCalledWith('favorites.removeConfirm');
+    expect(confirm.ask).toHaveBeenCalledWith('favorites.removeConfirm', undefined, { confirm: 'common.remove' });
     expect(service.remove).toHaveBeenCalledWith('book', 77);
     expect(c.favorites.map(f => f.id)).toEqual([1]);
   });

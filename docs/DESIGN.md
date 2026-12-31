@@ -771,7 +771,8 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - **Bestätigen benennt die Handlung** (b1-rk-games-loeschen-ok): der rote Knopf heißt nicht „OK“, sondern sagt, was
   passiert. Lösch-Rückfragen mit einem Schlüssel `….delete…Confirm` (`isDeleteConfirmKey`) bekommen „Löschen“
   (`common.delete`) von selbst; andere Gefahraktionen geben `labels.confirm` mit („Ersetzen“, „Verwerfen“ …),
-  Rückfragen zum Zurücksetzen `common.reset` (d15).
+  Rückfragen zum Zurücksetzen `common.reset` (d15). Am besten dasselbe Wort wie am auslösenden Knopf (1.245.6).
+- **Einheit im Eingabefeld** („Min“, „%“) ist ein `matTextSuffix`; `matSuffix` ist für Symbole und klebt am Rand. (1.245.6)
 - **Breiten** (Ist: 360–760 px, häufig 440 / 400 / 560). **Regel ab jetzt:** einfache Frage/kurzes Formular
   400–440 px, Auswahl-Dialog 560 px, Inhalts-Dialog bis 760 px, immer `maxWidth: '94vw'`;
   auch eigene Kästen und Overlays lassen am Handy einen Seitenrand (höchstens 94 % der Breite, Innenabstand eingerechnet, d15).
@@ -3640,3 +3641,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-31 | 1.243.0 · Nachprüfung (d15) | Stellungs-Editor: Werkzeugzeile und Knöpfe an den Kanten des Bretts (5.12); Symbolknöpfe einer Karte brechen nur gemeinsam um, erledigte Zeile samt Nebenangaben einheitlich gedämpft (5.4); ausgeblendete Kacheln mit 4,5:1 auch im Inhalt, Autorennamen enden mit „…“ (8.1); E-Ink: „Zum Anfang“/„Zum Ende“ der Partieseite ohne Deckkraft, Brettvorschau mit Rahmen auf allen vier Seiten (3.6); Pläne im niedrigen Fenster mit 8 px sichtbarem Abstand um das Kapitelfeld und die Zeile darunter (8.1) | Nachprüfung der Design-Durchsicht d15: Papierkorb allein in Zeile 2, Kanten versetzt, Rangfolge umgekehrt | /ui-design-check d15 |
 | 2026-12-31 | 1.245.0 · Entscheidungen zu vier Fragen (d15) | „Bewertung zeigen“ am Analysebrett nur ohne laufende Engine (5.12); Bretter von 200 bis unter 300 px mit Koordinaten in 9 px dicht an der Ecke, im E-Ink-Modus ohne (3.6, 5.12); Dialoge mit drei oder mehr Knöpfen unter 480 px untereinander, Hauptknopf oben, „Zeit ist um“ 560 px breit (5.6); Pläne im niedrigen Fenster: Regler und Ankreuzfeld hinter einem Aufklappknopf in der Zählerzeile, Vorlauf höchstens 256 px (4.6, 8.1) | Der Knopf zeigte, was schon dastand; Koordinaten lagen auf den Figuren; Hauptknopf allein in Zeile 2; Brett begann erst unter 40 % der Höhe | Entscheidung des Users 31.12., /ui-design-check d15 |
 | 2026-12-31 | 1.245.5 | Analysebrett: „Zurück“ vorn im Kopf statt als Knopf in voller Breite über der Engine (8.1) | Regel „Zurück-Weg auf Unterseiten“; der Balken schob Engine und Züge nach unten | Durchklicken 31.12. |
+| 2026-12-31 | 1.245.6 · Rückfragen, Timer | Bestätigen-Knopf übernimmt das Wort des auslösenden Knopfs, auch bei Timer, Freunden, Favoriten, Aufgabenblättern, Teilen-Links, Importen (5.6); Einheit im Feld als `matTextSuffix` (5.6) | Die Rückfragen zeigten nur „OK“ | Durchklicken 31.12. |

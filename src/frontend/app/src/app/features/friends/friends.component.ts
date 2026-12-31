@@ -487,7 +487,7 @@ export class FriendsComponent implements OnInit {
   /** Freundschaft beenden — erst nach Rückfrage (F5-016): zurück geht es nur über eine neue Anfrage,
    *  die der andere wieder annehmen muss. */
   removeFriend(friend: Friend): void {
-    this.confirm.ask('friends.removeConfirm', { name: friend.username }).subscribe(ok => {
+    this.confirm.ask('friends.removeConfirm', { name: friend.username }, { confirm: this.translate.instant('common.remove') }).subscribe(ok => {
       if (!ok) return;
       this.friendsService.remove(friend.friendshipId).subscribe({
         next: () => this.loadData(),

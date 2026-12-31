@@ -348,7 +348,7 @@ describe('FriendsComponent removeFriend', () => {
   it('Abbrechen: keine DELETE-Anfrage', () => {
     const { component, httpMock, confirm } = setup(false);
     component.removeFriend(friend);
-    expect(confirm.ask).toHaveBeenCalledWith('friends.removeConfirm', { name: 'anna' });
+    expect(confirm.ask).toHaveBeenCalledWith('friends.removeConfirm', { name: 'anna' }, { confirm: 'common.remove' });
     httpMock.expectNone(r => r.method === 'DELETE');
     httpMock.verify();
   });

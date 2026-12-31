@@ -200,7 +200,7 @@ export class FavoritesComponent implements OnInit {
   /** Aus den Favoriten nehmen — erst nach Rückfrage (F5-016): ohne Rückgängig müsste man das Puzzle
    *  erst wiederfinden, um es erneut zu markieren. */
   remove(f: FavoritePuzzle): void {
-    this.confirm.ask('favorites.removeConfirm').subscribe(ok => {
+    this.confirm.ask('favorites.removeConfirm', undefined, { confirm: this.translate.instant('common.remove') }).subscribe(ok => {
       if (!ok) return;
       const source = f.source === 'Book' ? 'book' : 'standard';
       this.service.remove(source, f.puzzleId).subscribe({

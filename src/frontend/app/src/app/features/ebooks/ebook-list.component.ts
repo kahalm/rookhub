@@ -588,7 +588,7 @@ export class EbookListComponent implements OnInit, OnDestroy {
   dissolveCollection(): void {
     const c = this.list?.collection;
     if (!c) return;
-    this.confirm.ask('ebooks.collection.dissolveConfirm', { name: c.name }).subscribe(ok => {
+    this.confirm.ask('ebooks.collection.dissolveConfirm', { name: c.name }, { confirm: this.translate.instant('ebooks.collection.dissolve') }).subscribe(ok => {
       if (!ok) return;
       this.ebooks.deleteCollection(c.id).subscribe({
         next: () => { this.snackbar.quick(this.translate.instant('ebooks.collection.dissolved')); this.closeCollection(); },

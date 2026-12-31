@@ -65,7 +65,7 @@ export interface StopDialogResult {
             <mat-label>{{ 'trainingGoals.timer.duration' | translate }}</mat-label>
             <input matInput type="number" min="1" max="600" step="1" [(ngModel)]="durationMin"
                    (ngModelChange)="onDurationChanged()">
-            <span matSuffix class="unit">{{ 'trainingGoals.min' | translate }}</span>
+            <span matTextSuffix class="unit">{{ 'trainingGoals.min' | translate }}</span>
           </mat-form-field>
 
           <app-date-time-fields class="f-end" [value]="endLocal" (valueChange)="endLocal = $event; onEndChanged()" [max]="nowLocal"

@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.245.6', date: '2026-12-31', changes: [
+      {
+        en: 'Confirmation questions: the button now names what it does (“Discard”, “Remove”, “Stop sharing”) instead of just “OK”, for example in the training timer, for friends, favourites, worksheets, shared links and imports.',
+        de: 'Rückfragen: Der Knopf nennt jetzt, was er tut („Verwerfen“, „Entfernen“, „Teilen beenden“), statt nur „OK“, zum Beispiel beim Trainings-Timer, bei Freunden, Favoriten, Aufgabenblättern, geteilten Links und Importen.',
+      },
+      {
+        en: 'Training timer: the unit “min” no longer sticks to the edge of the duration field.',
+        de: 'Trainings-Timer: Die Einheit „Min“ klebt nicht mehr am Rand des Felds „Dauer“.',
+      },
+    ],
+  },
+  {
     version: '1.245.5', date: '2026-12-31', changes: [
       {
         en: 'Analysis board: “Back” is now at the front of the header instead of a wide bar above the engine. A link with an unreadable position says so instead of silently showing the starting position.',

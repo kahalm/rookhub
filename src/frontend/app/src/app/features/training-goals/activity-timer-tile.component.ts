@@ -241,7 +241,7 @@ export class ActivityTimerTileComponent implements OnInit, OnDestroy {
 
   discard(): void {
     if (!this.running || this.busy) return;
-    this.confirm.ask('trainingGoals.timer.discardConfirm').subscribe(ok => {
+    this.confirm.ask('trainingGoals.timer.discardConfirm', undefined, { confirm: this.translate.instant('trainingGoals.timer.discard') }).subscribe(ok => {
       if (!ok || !this.running || this.busy) return;
       this.busy = true;
       this.goals.discardTimer().subscribe({

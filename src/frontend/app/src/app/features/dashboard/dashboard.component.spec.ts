@@ -613,7 +613,7 @@ describe('DashboardComponent admin cancel of a stuck Chessable import', () => {
   it('cancels via the admin endpoint after confirmation and drops the row', () => {
     const { component, chessable, confirm } = setupCancel({ confirmed: true });
     component.cancelChessableImport(component.chessableActive[0]);
-    expect(confirm.ask).toHaveBeenCalledWith('dashboard.chessableQueue.cancelConfirm', { name: 'Stuck course', user: 'bob' });
+    expect(confirm.ask).toHaveBeenCalledWith('dashboard.chessableQueue.cancelConfirm', { name: 'Stuck course', user: 'bob' }, { confirm: 'dashboard.chessableQueue.cancel' });
     expect(chessable.cancelImportAdmin).toHaveBeenCalledWith(5);
     expect(component.chessableActive.map(i => i.id)).toEqual([6]);
   });

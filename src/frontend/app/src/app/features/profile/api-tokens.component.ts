@@ -283,7 +283,7 @@ export class ApiTokensComponent implements OnInit {
   revoke(t: ApiToken): void {
     // Beim Engine-Token nennt die Rückfrage die Folge: die damit angemeldeten Engines bekommen bis zur Neuanmeldung keine Arbeit mehr.
     const text = t.scope === 'engine' ? 'profile.tokens.revokeConfirmEngine' : 'profile.tokens.revokeConfirm';
-    this.confirm.ask(text, { name: t.name }).subscribe(ok => {
+    this.confirm.ask(text, { name: t.name }, { confirm: this.translate.instant('profile.tokens.revoke') }).subscribe(ok => {
       if (!ok) return;
       this.http.delete(`/api/profile/tokens/${t.id}`).subscribe({
         next: () => this.load(),

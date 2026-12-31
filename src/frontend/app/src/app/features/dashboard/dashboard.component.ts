@@ -777,7 +777,7 @@ export class DashboardComponent implements OnInit {
   /** Admin: bricht einen aktiven Import (beliebiger User) nach Rückfrage ab. Geht über den Admin-Endpunkt, der
    *  auch mit abgeschaltetem Chessable-Import antwortet — ein hängender Import ließ sich sonst nirgends abräumen. */
   cancelChessableImport(imp: ChessableAdminImport): void {
-    this.confirm.ask('dashboard.chessableQueue.cancelConfirm', { name: imp.courseName || imp.bid, user: imp.username })
+    this.confirm.ask('dashboard.chessableQueue.cancelConfirm', { name: imp.courseName || imp.bid, user: imp.username }, { confirm: this.translate.instant('dashboard.chessableQueue.cancel') })
       .pipe(
         filter(ok => ok),
         switchMap(() => this.chessable.cancelImportAdmin(imp.id)),

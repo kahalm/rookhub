@@ -163,7 +163,7 @@ export class GameActionsService {
 
   private confirmRevoke<T>(call: Observable<T>): Observable<T> {
     return new Observable<T>(sub => {
-      const ask = this.confirm.ask('games.revokeShareConfirm').subscribe(ok => {
+      const ask = this.confirm.ask('games.revokeShareConfirm', undefined, { confirm: this.translate.instant('games.revokeShare') }).subscribe(ok => {
         if (!ok) { sub.complete(); return; }
         call.subscribe({
           next: r => {

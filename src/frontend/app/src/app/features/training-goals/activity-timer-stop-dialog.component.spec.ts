@@ -56,6 +56,9 @@ describe('ActivityTimerStopDialogComponent', () => {
     const form = host.querySelector('.dialog-form') as HTMLElement;
     expect(form.getBoundingClientRect().right).toBeLessThanOrEqual(host.getBoundingClientRect().right);
     expect(host.querySelector('mat-select')!.closest('mat-form-field')!.querySelector('mat-label')!.textContent).toBe('trainingGoals.theme.label');
+    const unit = host.querySelector('.unit')!.getBoundingClientRect();
+    const box = host.querySelector('.unit')!.closest('.mat-mdc-text-field-wrapper')!.getBoundingClientRect();
+    expect(box.right - unit.right).withContext('„Min“ klebt nicht am Feldrand').toBeGreaterThanOrEqual(12);
     host.remove();
 
     // Die Grenze steht sichtbar unter dem Feld, statt dass die Eingabe still abbricht.

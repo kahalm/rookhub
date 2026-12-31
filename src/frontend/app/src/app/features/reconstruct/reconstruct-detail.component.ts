@@ -559,7 +559,7 @@ export class ReconstructDetailComponent implements OnInit {
   stopSharing(): void {
     const data = this.data();
     if (!data?.shareToken || this.busy()) return;
-    this.confirm.ask('reconstruct.share.stopConfirm').subscribe(ok => {
+    this.confirm.ask('reconstruct.share.stopConfirm', undefined, { confirm: this.translate.instant('reconstruct.share.stop') }).subscribe(ok => {
       if (!ok) return;
       this.busy.set(true);
       this.service.unshare(this.id).subscribe({
