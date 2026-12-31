@@ -151,7 +151,12 @@ Dialoge: Material-Vorgabe; der Spielweise-Dialog 20 px, als Blatt am Handy `20px
   (40 px) und Leerzustände (56 px). In Menüs, Knöpfen und Listen bleiben Material Icons (die Linien laufen unter 40 px zu).
   Verlauf aus `--rh-gold-light/-mid/-deep` (hell dunkleres Gold, E-Ink schwarz), kein Leuchten, rein dekorativ
   (`aria-hidden`). Fehler- und Sperrzustände (`link_off`, `lock`, `cloud_off`) behalten Material. Neues Motiv: Raster 128,
-  Strich 6, Punkte 13, als Pfad in `gold-icons.ts`; auf der Startseite hat jede Kachel ein eigenes.
+  Strich 6, Punkte 13, als Pfad in `gold-icons.ts`; auf der Startseite hat jede Kachel ein eigenes. Suche ohne Treffer:
+  `search-empty`. Ebenso Schlussbilder (Training fertig: `trophy`, alles richtig: `verified`) und Buch ohne Titelbild (`book`).
+  Ergebnis der Aufgabe (richtig/falsch/aufgegeben) behält Material in der Zustandsfarbe.
+- **Tab- und App-Symbol** (RookHub, 1.242.0): goldener, gefüllter Turm auf `#17130a`. `icons/icon.svg` + `favicon.ico` = nur der
+  Turm (muss bei 16 px drei getrennte Zinnen zeigen); `icons/app-icon.svg` und die PNGs = kleinerer Turm mit Verlauf und
+  Leiterbahnen, alles im Kreis mit Radius 200 von 512 (runder Zuschnitt). `-maskable` und Apple ohne runde Ecken.
 - Kleintext in RookHub: 0.85rem / 0.8rem / 0.9rem am häufigsten; Abzeichen 0.72rem.
 - Zahlen in Tabellen: `font-variant-numeric: tabular-nums` (LeagueHub/ClubHub global auf `body`).
 - Codes, FEN, Formular-Rohtext: `ui-monospace, SFMono-Regular, Menlo, monospace`.
@@ -2824,6 +2829,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | 1.242.0 | RookHub: Tab- und App-Symbol als goldener Turm auf fast schwarzem Grund; goldene Symbole in allen übrigen Leerzuständen und Schlussbildern, `search-empty` bei Suche ohne Treffer (3.5) | Passend zu den goldenen Symbolen der Seite | Iconpack v2 des Users, Wunsch 31.12. |
 | 2026-12-31 | 1.241.1 | Spielervorbereitung: „Zurück“ aus einer Partie führt zur Karte, an dieselbe Stelle der Partienliste (8.1) | Der Knopf sprang an den Seitenanfang, „Zurück“ im Browser bis zur Suche | Durchklicken im Browser 31.12. |
 | 2026-12-31 | 1.241.0 | RookHub: goldene Linien-Symbole auf den Startseiten-Kacheln und in sieben Leerzuständen (3.5) | Eigener Stil an großen Stellen; klein bleiben Material Icons lesbarer | Iconpack des Users, Wunsch 31.12. |
 | 2026-12-30 | 1.234.0 | RookHub, Gesamtbaum: Bewertungsfeld auch im ausgeglichenen Bereich gefüllt (grau, wie Remis im Balken); dritte Reihenfolge „Bewertung“ (8.1) | Nur mit Rahmen hatte das Feld die Grundfarbe des Designs und hob sich kaum von hell oder dunkel ab; den besten Zug ohne Suchen finden | Nutzerwunsch 30.12. |

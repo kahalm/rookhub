@@ -13,6 +13,7 @@ import { RepertoireService } from '../../core/repertoire.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import { saveRepertoireOffline, hasRepertoireOffline, getRepertoireOffline } from './repertoire-offline.util';
+import { GOLD_ICONS } from '../../shared/gold-icon/gold-icons';
 import { TrainOrderDialogComponent } from './train-order-dialog.component';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { Router } from '@angular/router';
@@ -435,6 +436,28 @@ describe('RepertoireListComponent PGN-Download', () => {
       {} as any, {} as any, { info: (m: string) => shown.push(m) } as any, { instant: (k: string) => k } as any, {} as any);
     comp.downloadPgn({ id: 3, name: 'R' } as any);
     expect(shown).toEqual(['common.downloadFailed']);
+  });
+});
+
+describe('RepertoireListComponent Leerzustand', () => {
+  it('goldenes Symbol über dem Satz: Zugbaum ohne Repertoires, leere Lupe bei erfolgloser Suche', () => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: RepertoireService, useValue: { list: () => of([]), cachedList: () => null } },
+        { provide: RepertoireTrainingService, useValue: {} }, { provide: MatDialog, useValue: {} }, { provide: SnackbarService, useValue: { info: () => {} } },
+      ],
+    });
+    const icon = (search: string) => {
+      const f = TestBed.createComponent(RepertoireListComponent);
+      f.componentInstance.search = search;
+      f.detectChanges();
+      const empty = (f.nativeElement as HTMLElement).querySelector('.empty-state')!;
+      expect(empty.firstElementChild!.tagName).toBe('APP-GOLD-ICON');
+      return empty.querySelector('path')!.getAttribute('d')!;
+    };
+    expect(icon('')).toBe(GOLD_ICONS.repertoire.d);
+    expect(icon('zzz')).toBe(GOLD_ICONS['search-empty'].d);
   });
 });
 

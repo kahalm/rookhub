@@ -7,13 +7,13 @@
     <app-share-unavailable textKey="worksheets.solve.notFound" />
   } @else if (total === 0) {
     <mat-card class="wsv-empty empty-state">
-      <mat-icon>assignment</mat-icon>
+      <app-gold-icon name="worksheet" />
       <p>{{ 'worksheets.detail.empty' | translate }}</p>
     </mat-card>
   } @else if (done) {
     <!-- Schlussbild: was auf Anhieb saß. Kein Konto, kein Server — nur diese Sitzung. -->
     <mat-card class="wsv-done">
-      <mat-icon>flag</mat-icon>
+      <app-gold-icon name="trophy" />
       <h1>{{ sheet.name }}</h1>
       <p class="wsv-score">{{ 'worksheets.solve.score' | translate: { solved: solvedCount, total: total } }}</p>
       <button mat-flat-button color="primary" (click)="restart()">

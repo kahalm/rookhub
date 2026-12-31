@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -42,7 +43,7 @@ export interface CourseSection {
   changeDetection: ChangeDetectionStrategy.Default,
   standalone: true,
   imports: [
-    CommonModule, FormsModule, MatButtonModule, MatIconModule,
+    GoldIconComponent, CommonModule, FormsModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatDialogModule,
     LoadingSpinnerComponent, TranslatePipe, ReprocessBannerComponent, CourseCardComponent, HelpHintComponent,
     IconLabelDirective, LoadErrorComponent, CourseImportHintComponent
@@ -114,10 +115,18 @@ export interface CourseSection {
         <app-load-error messageKey="courses.loadFailed" (retry)="loadCourses()" />
       } @else if (courses.length === 0) {
         <!-- Mit dem Import-Hinweis darüber ist der Leersatz überflüssig; er kommt erst, wenn der Hinweis weg ist. -->
-        @if (!showImportHint) { <p class="empty-state">{{ 'courses.emptyHint' | translate }}</p> }
+        @if (!showImportHint) {
+          <div class="empty-state">
+            <app-gold-icon name="course" />
+            <p>{{ 'courses.emptyHint' | translate }}</p>
+          </div>
+        }
       } @else {
         @if (filtered.length === 0) {
-          <p class="empty-state">{{ 'courses.noMatch' | translate:{ query: search } }}</p>
+          <div class="empty-state">
+            <app-gold-icon name="search-empty" />
+            <p>{{ 'courses.noMatch' | translate:{ query: search } }}</p>
+          </div>
         }
         @for (s of sections; track s.titleKey) {
           @if (s.items.length > 0) {

@@ -7,6 +7,7 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -42,7 +43,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
   selector: 'app-remembered-lines',
   standalone: true,
   imports: [
-    CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective,
+    GoldIconComponent, CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective,
     MatProgressSpinnerModule, MatCheckboxModule, TranslatePipe, ChessBoardComponent, OpenRoomButtonComponent,
   ],
   template: `
@@ -73,7 +74,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
         <div class="center"><mat-spinner diameter="40"></mat-spinner></div>
       } @else if (items.length === 0) {
         <mat-card class="empty-state">
-          <mat-icon>bookmark_border</mat-icon>
+          <app-gold-icon name="pin" />
           <p>{{ 'remembered.empty' | translate }}</p>
           <!-- UI-Sweep z1 (z1-rk-remembered-leer): ein Weg zur Erweiterung (Hilfe-Abschnitt mit Chrome-/Firefox-Link). -->
           <a mat-stroked-button class="setup-repcheck" routerLink="/help" fragment="extension">
@@ -141,7 +142,6 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
     .header h1 { margin: 0 0 4px; }
     .header .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0 0 16px; }
     .center { display: flex; justify-content: center; padding: 40px; }
-    .empty-state mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
     .empty-state .setup-repcheck mat-icon { font-size: 18px; width: 18px; height: 18px; opacity: 1; }
     /* UI-Sweep z2 (z2-rk-remembered-knopf-breit): kompakt und mittig unter dem Satz, nicht über die ganze Kartenbreite. */
     .empty-state .setup-repcheck { align-self: center; margin-top: 8px; }

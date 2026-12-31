@@ -477,7 +477,7 @@ export class DashboardComponent implements OnInit {
       buttons: [{ labelKey: 'dashboard.friends.manage', link: '/friends' }],
     },
     repertoires: {
-      id: 'repertoires', icon: 'book', titleKey: 'dashboard.repertoires.title',
+      id: 'repertoires', icon: 'repertoire', titleKey: 'dashboard.repertoires.title',
       eligible: () => this.menuKeys.has('repertoires'),
       subtitle: () => ({ key: this.repertoireCount === 1 ? 'dashboard.repertoires.countOne' : 'dashboard.repertoires.count', params: { count: this.repertoireCount } }),
       buttons: [

@@ -3,7 +3,7 @@
            Leerzustand statt Grundstellungs-Brett, das eine lösbare Aufgabe vortäuscht (DESIGN 5.10). -->
       @if (inWoodpecker && woodpecker.missing) {
         <div class="empty-state wp-missing-state" role="status">
-          <mat-icon>event_busy</mat-icon>
+          <app-gold-icon name="search-empty" />
           <p>{{ 'woodpecker.notFound' | translate }}</p>
           <button mat-flat-button color="primary" type="button" (click)="woodpecker.backToOverview()">{{ 'woodpecker.toOverview' | translate }}</button>
         </div>

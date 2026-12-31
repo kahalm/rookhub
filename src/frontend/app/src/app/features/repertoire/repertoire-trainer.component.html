@@ -157,7 +157,7 @@
           }
         </div>
       } @else {
-      <mat-icon>{{ nextDueAt ? 'schedule' : 'school' }}</mat-icon>
+      <app-gold-icon [name]="nextDueAt ? 'timer' : 'course'" />
       @if (nextDueAt) {
         <p>{{ 'repertoireTrainer.nextDue' | translate: { when: nextDueLabel } }}</p>
       } @else {
@@ -189,7 +189,7 @@
     </mat-card>
 
     <mat-card *ngSwitchCase="'DONE'" class="msg">
-      <mat-icon>celebration</mat-icon>
+      <app-gold-icon name="trophy" />
       @if (positionFilter) {
         <p>{{ (mode === 'learn' ? 'repertoireTrainer.learnDone' : 'repertoireTrainer.done') | translate: { correct: correct, total: sessionUserMoves } }}</p>
         <ng-container *ngTemplateOutlet="positionNext" />

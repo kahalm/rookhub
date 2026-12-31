@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.242.0', date: '2026-12-31', changes: [
+      {
+        en: 'New golden rook as the icon in the browser tab and for the installed app. All remaining empty pages and training summaries now show golden icons too, and the preview image of shared links carries the new rook.',
+        de: 'Neuer goldener Turm als Symbol im Browser-Tab und für die installierte App. Auch alle übrigen leeren Seiten und Trainings-Abschlüsse zeigen jetzt goldene Symbole, und das Vorschaubild geteilter Links trägt den neuen Turm.',
+      },
+    ],
+  },
+  {
     version: '1.241.2', date: '2026-12-31', changes: [
       {
         en: 'Internal: two automated checks of the endgame trainer no longer fail by chance on a busy machine.',

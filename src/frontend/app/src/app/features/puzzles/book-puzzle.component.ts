@@ -3,6 +3,7 @@ import { solverCdr } from './solver-board-base';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -86,7 +87,7 @@ import { publicOrigin } from '../../core/partner-site';
   selector: 'app-book-puzzle',
   standalone: true,
   imports: [
-    CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatDialogModule,
+    GoldIconComponent, CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatDialogModule,
     PuzzleBoardComponent, BoardFsActionsComponent,
     TranslatePipe, PuzzleStatusCardComponent, ChallengeFriendsComponent, PuzzleActionBarComponent,
     BookContextCardComponent, BookCommentBlockComponent, BookBoardHintComponent, LoadErrorComponent,

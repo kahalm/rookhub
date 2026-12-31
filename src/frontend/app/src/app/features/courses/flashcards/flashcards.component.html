@@ -52,7 +52,7 @@
   } @else if (cards.length === 0) {
     <!-- DESIGN 5.10 Leer: zentriert, Symbol, ein Satz, eine Aktion — dorthin, wo man Linien markiert. -->
     <div class="empty-state">
-      <mat-icon class="empty-icon" aria-hidden="true">{{ markedOnly ? 'bookmark_border' : 'style' }}</mat-icon>
+      <app-gold-icon [name]="markedOnly ? 'pin' : 'course'" />
       <p>{{ (markedOnly ? 'courses.flashcards.markedEmpty' : 'courses.flashcards.empty') | translate }}</p>
       <a mat-flat-button color="primary" [routerLink]="browseLink">
         <mat-icon>list</mat-icon>{{ 'courses.flashcards.browseLines' | translate }}

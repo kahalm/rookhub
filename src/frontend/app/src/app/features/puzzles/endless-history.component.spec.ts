@@ -140,9 +140,8 @@ describe('EndlessHistoryComponent UI-Sweep a1', () => {
     expect(css()).toMatch(/\.desktop-only[^{]*\{overflow-x:auto/);
   });
 
-  it('a1-rk-endless-verlauf-leer-kontrast: Leersatz im Sekundärtext-Token, Symbol 45 %', () => {
+  it('a1-rk-endless-verlauf-leer-kontrast: Leersatz im Sekundärtext-Token', () => {
     expect(css()).toMatch(/\.empty-state[^{]*p[^{]*\{color:var\(--mat-sys-on-surface-variant\)/);
-    expect(css()).toMatch(/var\(--rh-ink\)45%/);
   });
 
   it('a1-rk-endless-verlauf-handykarte: Beschriftung 0,75 rem in 65 %, Handy-Raster dreispaltig', () => {

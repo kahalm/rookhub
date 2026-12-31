@@ -7,6 +7,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -80,7 +81,7 @@ interface SearchState {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-training-videos-list',
   standalone: true,
-  imports: [DatePipe, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
+  imports: [GoldIconComponent, DatePipe, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatProgressBarModule, TranslatePipe, ClampMoreDirective, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe],
   template: `
     <div class="page">
@@ -178,7 +179,10 @@ interface SearchState {
       } @else if (loadFailed()) {
         <app-load-error (retry)="load()" />
       } @else if (lessons().length === 0) {
-        <p class="empty-state">{{ 'trainingVideos.empty' | translate }}</p>
+        <div class="empty-state">
+          <app-gold-icon name="video-lesson" />
+          <p>{{ 'trainingVideos.empty' | translate }}</p>
+        </div>
       } @else {
         <mat-button-toggle-group class="parts" [value]="part()" (change)="selectPart($event.value)"
                                  [attr.aria-label]="'trainingVideos.part.label' | translate">

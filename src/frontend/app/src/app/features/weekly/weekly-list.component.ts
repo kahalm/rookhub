@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -33,7 +34,7 @@ interface WeeklyPostRow extends WeeklyPost {
   selector: 'app-weekly-list',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
+    GoldIconComponent, CommonModule, FormsModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatDialogModule, MatMenuModule,
     TranslatePipe, LoadingSpinnerComponent, WeeklyScheduleFieldsComponent, PctPipe, LoadErrorComponent
   ],
@@ -100,7 +101,10 @@ interface WeeklyPostRow extends WeeklyPost {
       } @else if (loadError !== null) {
         <app-load-error [error]="loadError" messageKey="weekly.loadFailed" (retry)="loadPosts()" />
       } @else if (rows.length === 0) {
-        <p class="empty-state">{{ 'weekly.empty' | translate }}</p>
+        <div class="empty-state">
+          <app-gold-icon name="calendar" />
+          <p>{{ 'weekly.empty' | translate }}</p>
+        </div>
       } @else {
         <div class="wp-list">
           @for (r of rows; track r.id) {

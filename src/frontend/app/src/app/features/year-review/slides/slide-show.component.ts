@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, booleanAttribute, compu
 import { toSignal } from '@angular/core/rxjs-interop';
 import { scan } from 'rxjs/operators';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MatIconModule } from '@angular/material/icon';
+import { GoldIconComponent } from '../../../shared/gold-icon/gold-icon.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { YearReview } from '../year-review.models';
 import { SlideDeckComponent } from './slide-deck.component';
@@ -17,12 +17,12 @@ import { publicOrigin } from '../../../core/partner-site';
   selector: 'app-slide-show',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, MatIconModule, LoadingSpinnerComponent, SlideDeckComponent, SlideGalleryComponent],
+  imports: [TranslatePipe, GoldIconComponent, LoadingSpinnerComponent, SlideDeckComponent, SlideGalleryComponent],
   host: { '[class.only]': 'only() && !empty()' },
   template: `
     @if (empty()) {
       <div class="empty">
-        <mat-icon>calendar_month</mat-icon>
+        <app-gold-icon name="year-review" />
         <p>{{ 'yearReview.empty.text' | translate: { year: review().year } }}</p>
         <ng-content select="[empty]" />
       </div>
@@ -37,7 +37,6 @@ import { publicOrigin } from '../../../core/partner-site';
   styles: [`
     :host(.only) { display: block; height: 100%; }
     .empty { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding: 48px 16px; }
-    .empty mat-icon { font-size: 48px; width: 48px; height: 48px; opacity: 0.6; }
     .empty p { margin: 0; max-width: 52ch; }
   `],
 })

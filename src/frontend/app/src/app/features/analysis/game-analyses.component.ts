@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -46,7 +47,7 @@ import { formatResult } from '../../shared/format/result';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-game-analyses',
   standalone: true,
-  imports: [IconLabelDirective, CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule,
+  imports: [GoldIconComponent, IconLabelDirective, CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule,
     MatTooltipModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule,
     TextFieldModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent],
   template: `
@@ -84,6 +85,7 @@ import { formatResult } from '../../shared/format/result';
         <app-load-error messageKey="gameAnalysis.loadFailed" (retry)="load()" />
       } @else if (!loading && analyses.length === 0) {
         <mat-card class="empty-card"><mat-card-content class="empty-state">
+          <app-gold-icon name="analysis" />
           <p>{{ 'gameAnalysis.empty' | translate }}</p>
         </mat-card-content></mat-card>
       }

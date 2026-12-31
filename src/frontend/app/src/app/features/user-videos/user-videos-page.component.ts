@@ -51,7 +51,7 @@ import {
                         (retry)="load()" />
       } @else if (videos().length === 0) {
         <div class="empty-state">
-          <app-gold-icon name="play" />
+          <app-gold-icon name="video-lesson" />
           <p>{{ 'userVideos.empty' | translate }}</p>
           <p class="empty-hint">{{ 'userVideos.emptyHint' | translate }}</p>
         </div>

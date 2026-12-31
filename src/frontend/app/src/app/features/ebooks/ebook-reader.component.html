@@ -7,7 +7,7 @@
     <!-- c1-eb-reader-404-misleading: gelöscht/nicht freigegeben ist kein Netzfehler — Klartext und Weg zurück. -->
     <div class="rd-pad">
       <div class="empty-state rd-missing">
-        <mat-icon>menu_book</mat-icon>
+        <app-gold-icon name="book" />
         <p>{{ 'ebooks.reader.notFound' | translate }}</p>
         <a mat-flat-button color="primary" routerLink="/ebooks"><mat-icon>arrow_back</mat-icon>{{ 'ebooks.reader.back' | translate }}</a>
       </div>
@@ -205,7 +205,7 @@
                                [correctable]="loggedIn" (correct)="correctPosition(d)" />
             } @else {
               <div class="empty-state rd-panel-empty">
-                <mat-icon>touch_app</mat-icon>
+                <app-gold-icon name="target" [size]="40" />
                 <p>{{ 'ebooks.reader.pickHint' | translate }}</p>
               </div>
             }
@@ -215,7 +215,7 @@
     } @else {
       <div class="rd-pad">
         <div class="empty-state rd-download">
-          <mat-icon>download</mat-icon>
+          <app-gold-icon name="cloud-download" />
           <p>{{ 'ebooks.reader.notViewable' | translate }}</p>
           <div class="rd-download-actions">
             @for (f of ebook.files; track f.id) {

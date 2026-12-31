@@ -224,7 +224,7 @@ export function renderLandingBody(lang: LandingLang): string {
   }).join('');
   return `<div class="rh-landing" lang="${lang}">`
     + '<section class="rh-landing-hero">'
-    + '<img class="rh-landing-logo" src="/icons/icon.svg" alt="" width="88" height="88">'
+    + '<img class="rh-landing-logo" src="/icons/app-icon.svg" alt="" width="88" height="88">'
     + `<h1>${esc(t.heading)}</h1>`
     + `<p class="rh-landing-lead">${esc(t.lead)}</p>`
     + '<div class="rh-landing-cta">'

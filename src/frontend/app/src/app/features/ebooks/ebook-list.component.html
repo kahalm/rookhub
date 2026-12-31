@@ -221,7 +221,7 @@
                 <img [src]="url" [alt]="''" loading="lazy" decoding="async" />
               } @else {
                 <span class="eb-cover-fallback" aria-hidden="true">
-                  <mat-icon>{{ readable(book) ? 'picture_as_pdf' : 'book' }}</mat-icon>
+                  <app-gold-icon name="book" [size]="40" />
                   <span class="eb-cover-title">{{ bookTitle(book) }}</span>
                 </span>
               }

@@ -22,7 +22,7 @@
         <!-- „Fehler nachspielen“ (1.081.0): Zusammenfassung der Übungsrunde. -->
         <mat-card class="practice-summary">
           <mat-card-content>
-            <mat-icon class="practice-summary-icon" aria-hidden="true">{{ practiceQueue.failedIds.length ? 'school' : 'check_circle' }}</mat-icon>
+            <app-gold-icon [name]="practiceQueue.failedIds.length ? 'course' : 'verified'" class="practice-summary-icon" />
             <h2>{{ 'puzzles.practice.doneTitle' | translate }}</h2>
             <p class="practice-summary-text">{{ 'puzzles.practice.doneSummary' | translate:{ solved: practiceQueue.solvedCount, total: practiceQueue.total } }}</p>
             <div class="practice-summary-actions">

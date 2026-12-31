@@ -34,7 +34,7 @@
         <mat-card class="msg"><app-load-error messageKey="deviations.loadFailed" [error]="loadFailure" (retry)="load()" /></mat-card>
       } @else {
         <mat-card class="msg">
-          <mat-icon>check_circle</mat-icon>
+          <app-gold-icon name="verified" />
           <p>{{ 'deviations.none' | translate: { who: who } }}</p>
           <button mat-stroked-button (click)="back()">{{ 'common.back' | translate }}</button>
         </mat-card>
@@ -42,7 +42,7 @@
     }
     @case ('DONE') {
       <mat-card class="msg">
-        <mat-icon>celebration</mat-icon>
+        <app-gold-icon name="trophy" />
         <p>{{ 'deviations.done' | translate: { n: s.queue.length, good: s.good, bad: s.bad } }}</p>
         <button mat-stroked-button (click)="back()">{{ 'common.back' | translate }}</button>
       </mat-card>

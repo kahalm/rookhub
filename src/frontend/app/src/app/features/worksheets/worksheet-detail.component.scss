@@ -67,7 +67,6 @@
 .wd-save-row mat-form-field { flex: 1 1 240px; }
 
 .wd-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
-.wd-empty mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
 
 .wd-list { display: flex; flex-direction: column; gap: 8px; }
 /* `flex-direction: row` MUSS hier stehen: eine mat-card ist selbst ein Flex-Container mit

@@ -47,7 +47,7 @@
   } @else if (empty()) {
     <mat-card class="vo-empty">
       <mat-card-content class="empty-state">
-        <mat-icon>public</mat-icon>
+        <app-gold-icon name="community" />
         @if (sinceText(); as since) {
           <p>{{ 'visitors.emptyFiltered' | translate: { date: since } }}</p>
         } @else {

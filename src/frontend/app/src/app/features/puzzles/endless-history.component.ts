@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -79,7 +80,7 @@ interface EndlessHistoryResponse {
   selector: 'app-endless-history',
   standalone: true,
   imports: [
-    CommonModule, MatCardModule, MatButtonModule, MatIconModule,
+    GoldIconComponent, CommonModule, MatCardModule, MatButtonModule, MatIconModule,
     MatTableModule, MatPaginatorModule, MatProgressSpinnerModule,
     MatCheckboxModule, MatButtonToggleModule, MatTooltipModule, TranslatePipe, LoadErrorComponent, RouterLink,
     IconLabelDirective
@@ -100,7 +101,7 @@ interface EndlessHistoryResponse {
             <app-load-error [error]="loadError" (retry)="loadPage()" />
           } @else if (totalCount === 0 && archiveFilter === null) {
             <div class="empty-state">
-              <mat-icon class="empty-icon">sports_esports</mat-icon>
+              <app-gold-icon name="puzzle" />
               <p>{{ 'endless.history.noSessions' | translate }}</p>
               <button mat-flat-button color="primary" (click)="router.navigate(['/puzzles/endless'])">
                 <mat-icon>play_arrow</mat-icon> {{ 'endless.history.startPlaying' | translate }}
@@ -278,7 +279,6 @@ interface EndlessHistoryResponse {
     .empty-state { text-align: center; padding: 3rem 1rem; }
     /* UI-Sweep a1 (a1-rk-endless-verlauf-leer-kontrast): der Satz erklärt die ganze Seite → Sekundärtext-Token
        (≥ 4,5:1 hell und dunkel); das Symbol ist Schmuck und darf leiser bleiben, aber sichtbar. */
-    .empty-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
     .empty-state p { color: var(--mat-sys-on-surface-variant); margin: 1rem 0; }
     /* a1-rk-endless-verlauf-tabelle-datum: Zellen einzeilig, eine zu breite Tabelle scrollt in ihrem Kasten (4.4). */
     /* d13-rk-endless-verlauf-scrollhinweis: Weiterscroll-Schatten (rh-scroll-hint-x) in Kartenfarbe; die Tabelle ohne

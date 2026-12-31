@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, OnInit } from '@angul
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
@@ -42,7 +43,7 @@ import { KeyHintPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
   selector: 'app-flashcards',
   standalone: true,
   imports: [
-    CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
+    GoldIconComponent, CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
     IconLabelDirective, KeyHintPipe, TranslatePipe, SanPipe, FlashcardBoardComponent, BoardFullscreenButtonComponent,
   ],
   templateUrl: './flashcards.component.html',

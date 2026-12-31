@@ -6,6 +6,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -50,7 +51,7 @@ type LoadState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kin
   selector: 'app-master-games',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatPaginatorModule,
+  imports: [GoldIconComponent, NgTemplateOutlet, FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, MatPaginatorModule,
     MatProgressSpinnerModule, MatSelectModule, TranslatePipe, HelpHintComponent, IconLabelDirective, LoadErrorComponent,
     LoadingSpinnerComponent],
   template: `
@@ -183,7 +184,10 @@ type LoadState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kin
               <p class="ignored">{{ 'masterGames.ignored' | translate: { words: p.ignored.join(', ') } }}</p>
             }
             @if (p.items.length === 0) {
-              <p class="empty-state">{{ 'masterGames.empty' | translate }}</p>
+              <div class="empty-state">
+                <app-gold-icon name="search-empty" />
+                <p>{{ 'masterGames.empty' | translate }}</p>
+              </div>
             } @else {
               <p class="count">{{ 'masterGames.found' | translate: { count: num(p.total) } }}</p>
               <ul class="games">
