@@ -117,7 +117,7 @@ describe('LevelMapComponent', () => {
     try {
       const doc = frame.contentDocument!;
       doc.open();
-      doc.write(`<!doctype html><html><head><style>${css}</style></head><body style="margin:0;${bodyStyle}">${host.outerHTML}</body></html>`);
+      doc.write(`<!doctype html><html style="scrollbar-gutter:auto"><head><style>${css}</style></head><body style="margin:0;${bodyStyle}">${host.outerHTML}</body></html>`);
       doc.close();
       const tiles = Array.from(doc.querySelectorAll('.grid li')).map(t => t.getBoundingClientRect());
       const top = Math.round(tiles[0].top);

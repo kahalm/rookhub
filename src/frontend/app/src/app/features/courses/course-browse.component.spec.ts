@@ -159,6 +159,8 @@ describe('CourseBrowseComponent', () => {
   });
 
   it('steps through the line and resolves comments backwards; orientation from the start FEN', () => {
+    // Durchklicken 31.12.2026: der Kommentar einer von Hand eingefügten Stellung war nirgends zu sehen.
+    expect(build([line({ id: 1, moves: '', comment: 'Matt in 1' })]).comment).toBe('Matt in 1');
     const comp = build([line({ id: 1, moveComments: { '-1': 'intro', '0': 'good' } })]);
     expect(comp.orientation).toBe('white'); // white to move in the start position
 

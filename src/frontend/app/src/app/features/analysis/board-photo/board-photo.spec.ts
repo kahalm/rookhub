@@ -164,7 +164,7 @@ describe('BoardPhotoDialogComponent', () => {
   beforeEach(() => (find = async () => null));
 
   async function create(photo?: Blob, status: Partial<typeof STATUS> = {}) {
-    ref = jasmine.createSpyObj('ref', ['close', 'afterOpened'], { _containerInstance: {} });
+    ref = jasmine.createSpyObj('ref', ['close', 'afterOpened', 'updateSize'], { _containerInstance: {} });
     await TestBed.configureTestingModule({
       imports: [BoardPhotoDialogComponent],
       providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService(),
@@ -201,6 +201,9 @@ describe('BoardPhotoDialogComponent', () => {
   it('ohne Foto: auswählen; beim erreichten Limit gesperrt mit Grund', async () => {
     const { el, c } = await create(undefined, { blocked: 'dailyLimit' });
     expect(c.step()).toBe('pick');
+    // Ohne Bild geht nichts verloren: Escape schließt, und der Dialog ist schmal.
+    expect(ref.disableClose).toBeFalse();
+    expect(ref.updateSize.calls.mostRecent().args).toEqual(['560px']);
     expect(el.querySelector('.bp-error')!.textContent).toContain('analysis.boardPhoto.error.dailyLimit');
     expect((el.querySelector('.bp-camera') as HTMLButtonElement).disabled).toBeTrue();
   });
@@ -208,6 +211,8 @@ describe('BoardPhotoDialogComponent', () => {
   it('mit übergebenem Foto beginnt er bei den Ecken; zu kleine Bretter werden nicht gelesen', async () => {
     const { f, c, el } = await create(await asBlob(drawn()));
     expect(c.step()).toBe('corners');
+    expect(ref.disableClose).toBeTrue();
+    expect(ref.updateSize.calls.mostRecent().args).toEqual(['1080px']);
     expect((el.querySelector('.bp-read') as HTMLButtonElement).disabled).toBeTrue();
     c.points.set([...CORNERS]);
     f.detectChanges();
@@ -403,7 +408,7 @@ describe('BoardPhotoButtonComponent', () => {
     button!.click();
     await settle();
     expect(dialog.open).toHaveBeenCalled();
-    expect(dialog.open.calls.mostRecent().args[1]!.disableClose).toBeTrue();
+    expect(dialog.open.calls.mostRecent().args[1]!.width).toBe('560px');
     expect(fen).toContain(' w ');
   });
 });

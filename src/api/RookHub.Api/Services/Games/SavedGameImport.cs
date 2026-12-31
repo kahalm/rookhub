@@ -249,7 +249,9 @@ internal sealed class SavedGameImport
     {
         var side = ownerSide is "white" or "black" ? ownerSide : null;
         var result = new PgnImportResultDto();
-        var games = PgnParser.SplitGames(pgn).Where(g => !string.IsNullOrWhiteSpace(g.MoveText)).ToList();
+        var games = PgnParser.SplitGames(PgnParser.BreakInlineHeaders(pgn)).Where(g => !string.IsNullOrWhiteSpace(g.MoveText)).ToList();
+        // Gar keine Partie im Text (z. B. nur Kopfdaten): melden — sonst schloss der Dialog ohne ein Wort.
+        if (games.Count == 0) result.Failed.Add(new PgnImportFailureDto { Index = 1, Reason = "noMoves" });
         if (games.Count > SavedGameService.MaxImportGames) { result.Truncated = true; games = games.Take(SavedGameService.MaxImportGames).ToList(); }
 
         // Deckel je Konto (A6-007): Belegung EINMAL lesen und selbst fortschreiben. Zwei parallele Uploads desselben

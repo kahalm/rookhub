@@ -55,7 +55,7 @@
           <label class="rd-page-label">
             <span class="sr-only">{{ 'ebooks.reader.page' | translate }}</span>
             <input class="rd-page-input" type="number" inputmode="numeric" min="1" [max]="pageCount() || 1" [value]="page()"
-                   (change)="jump(pageInput.value)" (keyup.enter)="jump(pageInput.value)" #pageInput
+                   (change)="jump(pageInput)" (keyup.enter)="jump(pageInput)" #pageInput
                    [attr.aria-label]="'ebooks.reader.page' | translate" />
           </label>
           <span class="rd-page-count">{{ 'ebooks.reader.of' | translate: { n: pageCount() } }}</span>
@@ -70,8 +70,8 @@
       <!-- Unter 900 px ist das Brett zu, bis man es holt — der Knopf macht die Diagramme auffindbar (PDF und EPUB). -->
       @if (hasDiagrams) {
         <button mat-button type="button" class="rd-diag-btn" (click)="panelOpen.set(!panelOpen())" [attr.aria-expanded]="panelOpen()"
-                [attr.aria-label]="(diagrams().length === 1 ? 'ebooks.reader.openBoardOne' : 'ebooks.reader.openBoard') | translate: { n: diagrams().length }"
-                [matTooltip]="(diagrams().length === 1 ? 'ebooks.reader.openBoardOne' : 'ebooks.reader.openBoard') | translate: { n: diagrams().length }">
+                [attr.aria-label]="(diagrams().length === 1 ? 'ebooks.reader.openBoardOne' : 'ebooks.reader.openBoard') | translate: { n: (diagrams().length | count) }"
+                [matTooltip]="(diagrams().length === 1 ? 'ebooks.reader.openBoardOne' : 'ebooks.reader.openBoard') | translate: { n: (diagrams().length | count) }">
           <mat-icon>grid_on</mat-icon>{{ diagrams().length }}
         </button>
       }
@@ -176,7 +176,7 @@
                   @if (picked(); as d) {
                     {{ d.label ? ('ebooks.reader.diagramNo' | translate: { n: d.label }) : d.imageRef ? ('ebooks.reader.diagramNo' | translate: { n: pickedIndex }) : ('ebooks.reader.diagramAt' | translate: { page: d.page }) }}
                   } @else {
-                    {{ 'ebooks.reader.diagramCount' | translate: { n: diagrams().length } }}
+                    {{ (diagrams().length === 1 ? 'ebooks.diagramsOne' : 'ebooks.diagrams') | translate: { n: (diagrams().length | count) } }}
                   }
                 </span>
                 @if (picked(); as d) {

@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "chess.com अभी उपलब्ध नहीं है — कृपया एक मिनट बाद फिर कोशिश करें।"
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "कैलेंडर",
+      "prevMonthLabel": "पिछला महीना",
+      "nextMonthLabel": "अगला महीना"
+    },
     "reset": "रीसेट",
     "optional": "वैकल्पिक",
     "pickFriendFirst": "पहले कम से कम एक मित्र चुनें।",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "“{{itemName}}” के लिए आपका अनुरोध स्वीकृत हुआ",
       "catalog_request_declined": "“{{itemName}}” के लिए आपका अनुरोध अस्वीकृत हुआ",
       "tournament_nearby_new": "“{{profileName}}” से {{radiusKm}} km के भीतर {{count}} नए टूर्नामेंट, जैसे {{firstName}}",
+      "tournament_nearby_new_one": "“{{profileName}}” से {{radiusKm}} km के भीतर नया टूर्नामेंट: {{firstName}}",
       "tournament_changed": "“{{tournamentName}}” बदल गया है: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "“{{tournamentName}}” ({{date}}) chess-results से गायब हो गया है — शायद रद्द",
       "game_analysis_finished": "विश्लेषण पूरा: {{white}} – {{black}} का पूरा विश्लेषण हो गया",
@@ -1156,6 +1162,9 @@
     "title": "मित्र",
     "searchUsers": "उपयोगकर्ता खोजें",
     "searchResults": "खोज परिणाम",
+    "searchNone": "कोई नहीं मिला।",
+    "searchShort": "कम से कम 2 अक्षर दर्ज करें।",
+    "alreadyFriends": "पहले से मित्र हैं",
     "tabs": {
       "friends": "मित्र",
       "requests": "अनुरोध"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "सूची",
       "listAndMap": "सूची और मानचित्र",
-      "map": "मानचित्र",
-      "calendar": "कैलेंडर"
+      "map": "मानचित्र"
     },
     "speed": {
       "Standard": "मानक",
@@ -5090,8 +5098,6 @@
       "loadFailed": "टूर्नामेंट अभी लोड नहीं हो सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।"
     },
     "calendar": {
-      "previousMonth": "पिछला महीना",
-      "nextMonth": "अगला महीना",
       "today": "आज",
       "more": "+{{count}} और",
       "week": "सप्ताह {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "असंभव तिथियाँ",
       "short": {
         "bookmarked": "सहेजा",
-        "calendar": "कैलेंडर",
         "hide": "छिपाएँ",
         "show": "दिखाएँ",
         "report": "रिपोर्ट"
@@ -5664,7 +5669,7 @@
       "unreachable": "पहले की स्थिति से इस तक कोई रास्ता नहीं जाता — मोहरे अचानक प्रकट नहीं हो सकते।",
       "tooFar": "दोनों स्थितियाँ {{count}} अर्ध-चालों से अधिक दूर हैं, इसलिए खोज इसे कवर नहीं कर सकती।",
       "samePosition": "दोनों स्थितियाँ एक जैसी हैं — कोई खाली जगह नहीं है।",
-      "noAnchor": "खाली जगह से पहले की स्थिति अज्ञात है। पहले पिछली खाली जगह भरें।",
+      "noAnchor": "खाली जगह से पहले की स्थिति अज्ञात है। पहले पिछला भाग ठीक करें: उसमें कोई चाल संभव नहीं है, या उससे पहले एक और खाली जगह है।",
       "noGap": "यह हिस्सा पहले से पिछले हिस्से को जारी रखता है।",
       "noPrevious": "यह पहला हिस्सा है — इससे पहले कुछ नहीं है।",
       "targetNotAPosition": "खोज को लक्ष्य के रूप में एक स्थिति चाहिए; खाली जगह के बाद के चाल-क्रम की अपनी कोई ज्ञात शुरुआती स्थिति नहीं होती।",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "अंतिम आरेख",
       "diagramNo": "आरेख {{n}}",
       "diagramAt": "पृष्ठ {{page}} पर आरेख",
-      "diagramCount": "{{n}} आरेख",
       "pickHint": "इसे यहाँ सेट करने के लिए पुस्तक में किसी आरेख पर डबल-क्लिक करें।",
       "sideUnknown": "चाल वाला पक्ष अज्ञात",
       "analyse": "विश्लेषण करें",

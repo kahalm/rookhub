@@ -110,6 +110,23 @@ describe('EbookReaderComponent', () => {
     });
   });
 
+  it('Seitenfeld: zu große Zahl geht zur letzten Seite, Unlesbares zeigt wieder die aktuelle', async () => {
+    const c = (await make(book())).componentInstance;
+    const viewer = { goTo: jasmine.createSpy('goTo') };
+    (c as unknown as { viewer: unknown }).viewer = viewer;
+    c.onPageChange(17);
+    c.pageCount.set(100);
+    const input = document.createElement('input');
+    input.value = '9999';
+    c.jump(input);
+    expect([input.value, viewer.goTo.calls.mostRecent().args[0]]).toEqual(['100', 100]);
+    viewer.goTo.calls.reset();
+    input.value = '';
+    c.jump(input);
+    expect(input.value).toBe('17');
+    expect(viewer.goTo).not.toHaveBeenCalled();
+  });
+
   it('öffnet mit einem Ausweis großer Restlaufzeit; Seitenfehler danach: einmal neuer Ausweis, Leser an derselben Seite neu (F2-005)', async () => {
     const fixture = await make(book());
     const c = fixture.componentInstance;
@@ -388,6 +405,21 @@ describe('EbookReaderComponent', () => {
     expect(service.diagrams).not.toHaveBeenCalled();
     expect(fixture.componentInstance.hasDiagrams).toBeFalse();
     expect(fixture.nativeElement.querySelector('.rd-panel')).toBeNull();
+  });
+
+  // Durchklicken 31.12.2026: „3741 Diagramme“ ohne Tausendertrenner, bei einem Diagramm „1 Diagramme“.
+  it('Zahl der Diagramme mit Tausendertrenner und eigener Einzahl', async () => {
+    const many = Array.from({ length: 1234 }, (_, i) => ({ ...DIAGRAMS[0], id: i + 1 }));
+    const head = async (items: EbookDiagram[]) => {
+      TestBed.resetTestingModule();
+      const fixture = await make(book({ diagramState: 'done', diagramCount: items.length }), new Map(), items);
+      TestBed.inject(TranslateService).setTranslation('en', { ebooks: { diagrams: '{{n}} diagrams', diagramsOne: '1 diagram' } });
+      fixture.componentInstance.panelOpen.set(true);
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.rd-panel-no')!.textContent.trim();
+    };
+    expect(await head(many)).toBe('1,234 diagrams');
+    expect(await head([DIAGRAMS[0]])).toBe('1 diagram');
   });
 
   it('mit Diagrammen: Zonen je Diagramm, Doppelklick stellt auf, Schwarz am Zug dreht das Brett', async () => {

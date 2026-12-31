@@ -34,6 +34,8 @@ describe('Fenstermaße unter zoom', () => {
     const native = window.matchMedia;
     expect(getComputedStyle(a).color).toBe('rgb(1, 2, 3)');
 
+    const sixty = a.getBoundingClientRect().width;                            // 60vw ohne den Platz der Rollleiste (styles.scss)
+
     applyUiScale(150);
     expect(currentUiScaleMode()).toBe('zoom');
     style(css('zv-b'));                                                       // Komponente kommt später dazu
@@ -46,7 +48,7 @@ describe('Fenstermaße unter zoom', () => {
     await microtask();
     for (const el of [a, b]) {
       expect(getComputedStyle(el).color).withContext(el.className).not.toBe('rgb(1, 2, 3)');
-      expect(Math.abs(el.getBoundingClientRect().width - 0.6 * w)).withContext(el.className).toBeLessThan(1);   // 60 % des Fensters, nicht 90 %
+      expect(Math.abs(el.getBoundingClientRect().width - sixty)).withContext(el.className).toBeLessThan(1);   // 60 % des Fensters, nicht 90 %
     }
     expect(window.matchMedia(`(min-width: ${w - 10}px)`).matches).toBeFalse();
     expect(pane.style.maxWidth).toBe('64vw');

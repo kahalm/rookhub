@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "chess.com je teď nedostupný — zkuste to prosím za minutu znovu."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Kalendář",
+      "prevMonthLabel": "Předchozí měsíc",
+      "nextMonthLabel": "Další měsíc"
+    },
     "reset": "Resetovat",
     "optional": "Volitelné",
     "pickFriendFirst": "Nejprve vyberte alespoň jednoho přítele.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "Vaše žádost o „{{itemName}}“ byla schválena",
       "catalog_request_declined": "Vaše žádost o „{{itemName}}“ byla zamítnuta",
       "tournament_nearby_new": "Nové turnaje do {{radiusKm}} km od „{{profileName}}“: {{count}}, např. {{firstName}}",
+      "tournament_nearby_new_one": "Nový turnaj do {{radiusKm}} km od „{{profileName}}“: {{firstName}}",
       "tournament_changed": "„{{tournamentName}}“ se změnil: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "„{{tournamentName}}“ ({{date}}) zmizel z chess-results — pravděpodobně zrušen",
       "game_analysis_finished": "Analýza dokončena: {{white}} – {{black}} je plně analyzována",
@@ -1156,6 +1162,9 @@
     "title": "Přátelé",
     "searchUsers": "Hledat uživatele",
     "searchResults": "Výsledky hledání",
+    "searchNone": "Nikdo nebyl nalezen.",
+    "searchShort": "Zadej alespoň 2 znaky.",
+    "alreadyFriends": "Už jste přátelé",
     "tabs": {
       "friends": "Přátelé",
       "requests": "Žádosti"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "Seznam",
       "listAndMap": "Seznam a mapa",
-      "map": "Mapa",
-      "calendar": "Kalendář"
+      "map": "Mapa"
     },
     "speed": {
       "Standard": "Klasické",
@@ -5090,8 +5098,6 @@
       "loadFailed": "Turnaj se teď nepodařilo načíst. Zkontrolujte připojení a zkuste to znovu."
     },
     "calendar": {
-      "previousMonth": "Předchozí měsíc",
-      "nextMonth": "Další měsíc",
       "today": "Dnes",
       "more": "+{{count}} další",
       "week": "Týd. {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "Nepravděpodobná data",
       "short": {
         "bookmarked": "Uloženo",
-        "calendar": "Kalendář",
         "hide": "Skrýt",
         "show": "Zobrazit",
         "report": "Nahlásit"
@@ -5664,7 +5669,7 @@
       "unreachable": "Z předchozí pozice k této nevede žádná cesta — figury se nemohou objevit z ničeho.",
       "tooFar": "Obě pozice dělí více než {{count}} půltahů, takže je hledání nepokryje.",
       "samePosition": "Obě pozice jsou stejné — mezera neexistuje.",
-      "noAnchor": "Pozice před mezerou je neznámá. Nejprve zavřete dřívější mezeru.",
+      "noAnchor": "Pozice před mezerou je neznámá. Nejprve oprav předchozí část: některý tah v ní není možný, nebo je před ní další mezera.",
       "noGap": "Tato část už navazuje na předchozí.",
       "noPrevious": "Toto je první část — nic před ní není.",
       "targetNotAPosition": "Hledání potřebuje jako cíl POZICI; sled tahů po mezeře nemá vlastní známou výchozí pozici.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "Poslední diagram",
       "diagramNo": "Diagram {{n}}",
       "diagramAt": "Diagram na straně {{page}}",
-      "diagramCount": "Diagramy: {{n}}",
       "pickHint": "Dvojklikem na diagram v knize jej postavíte zde.",
       "sideUnknown": "Strana na tahu neznámá",
       "analyse": "Analyzovat",
@@ -7035,7 +7039,7 @@
       "answerLine": "Linie",
       "listen": "Poslechnout vysvětlení",
       "stop": "Zastavit",
-      "audioOnly": "jen zvuk",
+      "audioOnly": "Jen zvuk",
       "clipFailed": "Úryvek se nepodařilo přehrát.",
       "saveFailed": "Výsledek nebyl uložen.",
       "done": "Hotovo!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Všechny druhy",
       "gameLabel": "Partie",
       "gameAll": "Všechny partie",
-      "listen": "poslechnout",
+      "listen": "Poslechnout",
       "quote": "Doslovná citace",
       "cat": {
         "schwaeche": "Slabiny",

@@ -426,7 +426,7 @@ export class EbookListComponent implements OnInit, OnDestroy {
     }
     this.withGroups(groups => {
       const data: EbookEditDialogData = { ebook: null, groups, maxFileBytes: this.list?.maxFileBytes ?? 0, anonymous: this.anonymous };
-      this.dialog.open(EbookEditDialogComponent, { data, width: '560px', maxWidth: '94vw', disableClose: true })
+      this.dialog.open(EbookEditDialogComponent, { data, width: '560px', maxWidth: '94vw' })
         .afterClosed().subscribe((saved: Ebook | null | undefined) => {
           if (!saved) return;
           // Verarbeitung dauert (Titelbild, DJVU→PDF, Diagramme, Lösungen, Stockfish) — sagen, dass eine Meldung kommt.

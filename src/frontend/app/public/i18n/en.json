@@ -255,6 +255,19 @@
     "worksheet_conflict": "Someone else changed this worksheet in the meantime. It has been reloaded — please check and try again."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Calendar",
+      "openCalendarLabel": "Open calendar",
+      "closeCalendarLabel": "Close calendar",
+      "prevMonthLabel": "Previous month",
+      "nextMonthLabel": "Next month",
+      "prevYearLabel": "Previous year",
+      "nextYearLabel": "Next year",
+      "prevMultiYearLabel": "Previous 24 years",
+      "nextMultiYearLabel": "Next 24 years",
+      "switchToMonthViewLabel": "Choose a day",
+      "switchToMultiYearViewLabel": "Choose month and year"
+    },
     "reset": "Reset",
     "optional": "Optional",
     "pickFriendFirst": "Choose at least one friend first.",
@@ -349,16 +362,17 @@
       "catalog_request_approved": "Your request for “{{itemName}}” was approved",
       "catalog_request_declined": "Your request for “{{itemName}}” was declined",
       "tournament_nearby_new": "{{count}} new tournaments within {{radiusKm}} km of “{{profileName}}”, e.g. {{firstName}}",
+      "tournament_nearby_new_one": "New tournament within {{radiusKm}} km of “{{profileName}}”: {{firstName}}",
       "tournament_changed": "“{{tournamentName}}” has changed: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "“{{tournamentName}}” ({{date}}) has disappeared from chess-results — probably cancelled",
       "game_analysis_finished": "Analysis finished: {{white}} – {{black}} is fully analysed",
       "league_scan_awaiting": "Scoresheet from a share link is waiting for approval: {{white}} – {{black}} ({{club}})",
       "scoresheet_read": "Scoresheet read: {{white}} – {{black}}, {{moves}} half-moves, {{uncertain}} uncertain",
       "scoresheet_failed": "Scoresheet could not be read: {{reason}}",
-      "league_batch_uploaded": "{{count}} scoresheet images were uploaded via a LeagueHub share link",
+      "league_batch_uploaded": "Scoresheet images uploaded via a LeagueHub share link: {{count}}",
       "ebook_uploaded": "{{username}} uploaded the e-book “{{title}}”",
       "ebook_uploaded_anonymous": "The e-book “{{title}}” was uploaded without an account",
-      "ebook_ready": "“{{title}}” is ready — {{diagrams}} diagrams recognised.",
+      "ebook_ready": "“{{title}}” is ready — diagrams recognised: {{diagrams}}.",
       "woodpecker_challenge_received": "{{username}} challenges you to a Woodpecker training",
       "woodpecker_challenge_accepted": "{{username}} accepted your Woodpecker challenge",
       "worksheet_shared": "{{username}} shared the worksheet “{{sheetName}}” with you to edit"
@@ -1445,6 +1459,9 @@
     "title": "Friends",
     "searchUsers": "Search users",
     "searchResults": "Search results",
+    "searchNone": "Nobody found.",
+    "searchShort": "Enter at least 2 characters.",
+    "alreadyFriends": "Already friends",
     "tabs": {
       "friends": "Friends",
       "requests": "Requests"
@@ -3008,7 +3025,7 @@
     },
     "kindCalculation": "Calculation",
     "emptyCourse": {
-      "gamesOnly": "Annotated games only, no exercises",
+      "gamesOnly": "Games and positions to look through, no exercises",
       "noLines": "This course is still empty.",
       "noLinesOwner": "No exercises yet — add lines on the course page.",
       "browseGames": "Browse games",
@@ -5079,7 +5096,9 @@
       "erase": "Eraser",
       "clear": "Empty board",
       "startpos": "Starting position",
-      "needKings": "Exactly one king of each colour is required."
+      "needKings": "Exactly one king of each colour is required.",
+      "pawnsOnEdge": "Pawns cannot stand on the first or last rank.",
+      "wrongSideInCheck": "The side that is not to move is in check. Is it the other side’s turn?"
     },
     "queueBackground": "Analyse in the background",
     "openJobs": "Analysis jobs",
@@ -6638,8 +6657,7 @@
     "tabs": {
       "list": "List",
       "listAndMap": "List & map",
-      "map": "Map",
-      "calendar": "Calendar"
+      "map": "Map"
     },
     "speed": {
       "Standard": "Standard",
@@ -6675,8 +6693,6 @@
       "loadFailed": "The tournament could not be loaded right now. Check your connection and try again."
     },
     "calendar": {
-      "previousMonth": "Previous month",
-      "nextMonth": "Next month",
       "today": "Today",
       "more": "+{{count}} more",
       "week": "Wk {{week}}",
@@ -6849,7 +6865,6 @@
       "implausible": "Implausible dates",
       "short": {
         "bookmarked": "Saved",
-        "calendar": "Calendar",
         "hide": "Hide",
         "show": "Show",
         "report": "Report"
@@ -7297,7 +7312,7 @@
       "unreachable": "No way leads from the position before to this one — pieces cannot appear out of nowhere.",
       "tooFar": "The two positions are further apart than {{count}} half-moves, so the search cannot cover it.",
       "samePosition": "Both positions are the same — there is no gap.",
-      "noAnchor": "The position before the gap is unknown. Close the earlier gap first.",
+      "noAnchor": "The position before the gap is unknown. Sort out the part before it first: a move in it is not possible, or there is another gap before it.",
       "noGap": "This part already continues the one before it.",
       "noPrevious": "This is the first part — there is nothing before it.",
       "targetNotAPosition": "The search needs a POSITION as its target; a move sequence after a gap has no known starting position of its own.",
@@ -8176,7 +8191,6 @@
       "lastDiagram": "Last diagram",
       "diagramNo": "Diagram {{n}}",
       "diagramAt": "Diagram on page {{page}}",
-      "diagramCount": "{{n}} diagrams",
       "pickHint": "Double-click a diagram in the book to set it up here.",
       "sideUnknown": "Side to move unknown",
       "analyse": "Analyse",
@@ -8778,7 +8792,7 @@
     "restDiscarded": "Rest of the scoresheet discarded (entries: {{count}}).",
     "sheetEndedHint": "The game ends here — a move on the board is appended without a scoresheet entry.",
     "options": "Possible readings",
-    "reach": "fits the next {{count}} entries",
+    "reach": "fits the next entries: {{count}}",
     "insertHint": "A move on the board is inserted BEFORE this one.",
     "endHint": "End of the game — a move on the board is appended.",
     "nextWritten": "Next on the sheet:",
@@ -9058,7 +9072,7 @@
       "answerLine": "Line",
       "listen": "Listen to the explanation",
       "stop": "Stop",
-      "audioOnly": "audio only",
+      "audioOnly": "Audio only",
       "clipFailed": "The clip could not be played.",
       "saveFailed": "Result not saved.",
       "done": "Done!",

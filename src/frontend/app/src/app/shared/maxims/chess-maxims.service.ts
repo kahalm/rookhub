@@ -34,6 +34,11 @@ export function readerJump(s: ChessMaximSource): Record<string, string | number>
   return {};
 }
 
+/** Stellenangabe eines EPUBs („Kapitel · ~37 %“) ohne den Hinweis auf fehlende Seitenzahlen. */
+export function sourcePlace(s: ChessMaximSource): string {
+  return (s.location ?? '').replace(/;?\s*E-Book ohne Seitenzahlen, bei ca\.\s*(\d+)\s*%/, (_m, p, at) => `${at ? ' · ' : ''}~${p}\u00a0%`).trim();
+}
+
 /** Präfix der Merksatz-Zeile am Ende einer Erklärung (wie `ChessMaxims.LinePrefix` am Server). */
 export const MAXIM_PREFIX = 'Merksatz:';
 

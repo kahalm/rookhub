@@ -17,6 +17,24 @@ describe('CommentDialogComponent', () => {
     expect(commentLength([[{ text: 'Kurz und gut.' }]])).toBeLessThan(LONG_COMMENT_CHARS);
   });
 
+  it('die Textspalte füllt das Fenster (660 px), rechts bleibt keine leere Fläche', () => {
+    TestBed.configureTestingModule({
+      imports: [CommentDialogComponent],
+      providers: [
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: MAT_DIALOG_DATA, useValue: { title: 'Foreword', subtitle: null, blocks: [[{ text: FOREWORD }]] } },
+        { provide: MatDialogRef, useValue: { close: () => {} } },
+      ],
+    });
+    const fixture = TestBed.createComponent(CommentDialogComponent);
+    const el: HTMLElement = fixture.nativeElement;
+    el.style.cssText = 'display: block; width: 660px;';
+    document.body.appendChild(el);
+    fixture.detectChanges();
+    expect(660 - el.querySelector('.cd-body p')!.getBoundingClientRect().width).toBeLessThan(80);
+    el.remove();
+  });
+
   it('ein Zug im Text schließt das Fenster und gibt den Zug zurück', () => {
     const move: CommentSegment = { move: '1.e4', fen: 'x', from: 'e2', to: 'e4' };
     const close = jasmine.createSpy('close');

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
@@ -12,9 +12,9 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { IsoDateFieldComponent } from '@rh/shared/date-field/iso-date-field.component';
 import { HelpHintComponent } from '@rh/shared/help-hint/help-hint.component';
 import {
-  DIRECTORY_AGE_GROUPS, DIRECTORY_GENDERS, DIRECTORY_KINDS, DIRECTORY_RADII, DIRECTORY_RANGE_PRESETS,
+  DIRECTORY_AGE_GROUPS, DIRECTORY_GENDERS, DIRECTORY_KINDS, DIRECTORY_RANGE_PRESETS,
   DirectoryFilter, DirectoryRangePreset, TournamentAgeGroup, TournamentGender, TournamentKind,
-  TournamentSpeed,
+  TournamentSpeed, radiusOptions,
 } from './tournament-directory.model';
 
 /**
@@ -81,7 +81,7 @@ export class DirectoryFilterPanelComponent {
 
   readonly speedOptions: TournamentSpeed[] = ['Standard', 'Rapid', 'Blitz'];
   readonly rangePresets = DIRECTORY_RANGE_PRESETS;
-  readonly radii = DIRECTORY_RADII;
+  readonly radii = computed(() => radiusOptions(this.radiusKm()));
   readonly ageGroupOptions = DIRECTORY_AGE_GROUPS;
   readonly genderOptions = DIRECTORY_GENDERS;
   readonly kindOptions = DIRECTORY_KINDS;

@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "chess.com şu anda erişilemiyor — lütfen bir dakika sonra tekrar deneyin."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Takvim",
+      "prevMonthLabel": "Önceki ay",
+      "nextMonthLabel": "Sonraki ay"
+    },
     "reset": "Sıfırla",
     "optional": "İsteğe bağlı",
     "pickFriendFirst": "Önce en az bir arkadaş seçin.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "\"{{itemName}}\" isteğiniz onaylandı",
       "catalog_request_declined": "\"{{itemName}}\" isteğiniz reddedildi",
       "tournament_nearby_new": "\"{{profileName}}\" çevresindeki {{radiusKm}} km içinde yeni turnuva: {{count}}, ör. {{firstName}}",
+      "tournament_nearby_new_one": "\"{{profileName}}\" çevresindeki {{radiusKm}} km içinde yeni turnuva: {{firstName}}",
       "tournament_changed": "\"{{tournamentName}}\" değişti: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "\"{{tournamentName}}\" ({{date}}) chess-results'tan kayboldu — muhtemelen iptal edildi",
       "game_analysis_finished": "Analiz tamamlandı: {{white}} – {{black}} tamamen analiz edildi",
@@ -1156,6 +1162,9 @@
     "title": "Arkadaşlar",
     "searchUsers": "Kullanıcı ara",
     "searchResults": "Arama sonuçları",
+    "searchNone": "Kimse bulunamadı.",
+    "searchShort": "En az 2 karakter gir.",
+    "alreadyFriends": "Zaten arkadaşsınız",
     "tabs": {
       "friends": "Arkadaşlar",
       "requests": "İstekler"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "Liste",
       "listAndMap": "Liste ve harita",
-      "map": "Harita",
-      "calendar": "Takvim"
+      "map": "Harita"
     },
     "speed": {
       "Standard": "Klasik",
@@ -5090,8 +5098,6 @@
       "loadFailed": "Turnuva şu anda yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin."
     },
     "calendar": {
-      "previousMonth": "Önceki ay",
-      "nextMonth": "Sonraki ay",
       "today": "Bugün",
       "more": "+{{count}} daha",
       "week": "Hf. {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "Mantıksız tarihler",
       "short": {
         "bookmarked": "Kaydedildi",
-        "calendar": "Takvim",
         "hide": "Gizle",
         "show": "Göster",
         "report": "Bildir"
@@ -5664,7 +5669,7 @@
       "unreachable": "Önceki pozisyondan buna giden bir yol yok — taşlar yoktan var olamaz.",
       "tooFar": "İki pozisyon arasında {{count}} yarım hamleden fazlası var, bu yüzden arama bunu kapsayamaz.",
       "samePosition": "İki pozisyon aynı — boşluk yok.",
-      "noAnchor": "Boşluktan önceki pozisyon bilinmiyor. Önce önceki boşluğu kapatın.",
+      "noAnchor": "Boşluktan önceki pozisyon bilinmiyor. Önce önceki bölümü düzeltin: içindeki bir hamle mümkün değil ya da ondan önce başka bir boşluk var.",
       "noGap": "Bu parça zaten öncekinin devamı.",
       "noPrevious": "Bu ilk parça — öncesinde bir şey yok.",
       "targetNotAPosition": "Arama hedef olarak bir POZİSYON gerektirir; boşluktan sonraki bir hamle dizisinin kendine ait bilinen bir başlangıç pozisyonu yoktur.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "Son diyagram",
       "diagramNo": "Diyagram {{n}}",
       "diagramAt": "{{page}}. sayfadaki diyagram",
-      "diagramCount": "{{n}} diyagram",
       "pickHint": "Burada kurmak için kitaptaki bir diyagrama çift tıklayın.",
       "sideUnknown": "Hamle sırası bilinmiyor",
       "analyse": "Analiz et",
@@ -7035,7 +7039,7 @@
       "answerLine": "Hat",
       "listen": "Açıklamayı dinle",
       "stop": "Durdur",
-      "audioOnly": "yalnızca ses",
+      "audioOnly": "Yalnızca ses",
       "clipFailed": "Bölüm oynatılamadı.",
       "saveFailed": "Sonuç kaydedilmedi.",
       "done": "Bitti!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Tüm türler",
       "gameLabel": "Oyun",
       "gameAll": "Tüm oyunlar",
-      "listen": "dinle",
+      "listen": "Dinle",
       "quote": "Ham alıntı",
       "cat": {
         "schwaeche": "Zayıflıklar",

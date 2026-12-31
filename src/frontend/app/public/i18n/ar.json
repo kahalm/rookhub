@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "لا يمكن الوصول إلى chess.com حاليًا — يُرجى المحاولة مرة أخرى بعد دقيقة."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "التقويم",
+      "prevMonthLabel": "الشهر السابق",
+      "nextMonthLabel": "الشهر التالي"
+    },
     "reset": "إعادة تعيين",
     "optional": "اختياري",
     "pickFriendFirst": "اختر صديقًا واحدًا على الأقل أولًا.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "تمت الموافقة على طلبك لـ «{{itemName}}»",
       "catalog_request_declined": "رُفض طلبك لـ «{{itemName}}»",
       "tournament_nearby_new": "بطولات جديدة ضمن {{radiusKm}} كم من «{{profileName}}»: {{count}}، مثل {{firstName}}",
+      "tournament_nearby_new_one": "بطولة جديدة ضمن {{radiusKm}} كم من «{{profileName}}»: {{firstName}}",
       "tournament_changed": "تغيّرت «{{tournamentName}}»: {{oldDate}} → {{newDate}}، {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "اختفت «{{tournamentName}}» ({{date}}) من chess-results — ربما أُلغيت",
       "game_analysis_finished": "انتهى التحليل: {{white}} – {{black}} محلَّلة بالكامل",
@@ -1156,6 +1162,9 @@
     "title": "الأصدقاء",
     "searchUsers": "البحث عن مستخدمين",
     "searchResults": "نتائج البحث",
+    "searchNone": "لم يتم العثور على أحد.",
+    "searchShort": "أدخل حرفين على الأقل.",
+    "alreadyFriends": "أصدقاء بالفعل",
     "tabs": {
       "friends": "الأصدقاء",
       "requests": "الطلبات"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "القائمة",
       "listAndMap": "القائمة والخريطة",
-      "map": "الخريطة",
-      "calendar": "التقويم"
+      "map": "الخريطة"
     },
     "speed": {
       "Standard": "كلاسيكي",
@@ -5090,8 +5098,6 @@
       "loadFailed": "تعذّر تحميل البطولة الآن. تحقّق من اتصالك وحاول مرة أخرى."
     },
     "calendar": {
-      "previousMonth": "الشهر السابق",
-      "nextMonth": "الشهر التالي",
       "today": "اليوم",
       "more": "+{{count}} أخرى",
       "week": "أسبوع {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "تواريخ غير معقولة",
       "short": {
         "bookmarked": "محفوظة",
-        "calendar": "التقويم",
         "hide": "إخفاء",
         "show": "إظهار",
         "report": "إبلاغ"
@@ -5664,7 +5669,7 @@
       "unreachable": "لا يؤدي أي طريق من الوضعية السابقة إلى هذه — لا يمكن أن تظهر القطع من العدم.",
       "tooFar": "الوضعيتان متباعدتان بأكثر من {{count}} نصف نقلة، لذا لا يستطيع البحث تغطية ذلك.",
       "samePosition": "الوضعيتان متطابقتان — لا توجد فجوة.",
-      "noAnchor": "الوضعية قبل الفجوة غير معروفة. أغلق الفجوة السابقة أولًا.",
+      "noAnchor": "الوضعية قبل الفجوة غير معروفة. صحّح أولًا الجزء السابق: فيه نقلة غير ممكنة أو تسبقه فجوة أخرى.",
       "noGap": "هذا الجزء يتابع الجزء الذي قبله بالفعل.",
       "noPrevious": "هذا هو الجزء الأول — لا شيء قبله.",
       "targetNotAPosition": "يحتاج البحث إلى وضعية كهدف؛ فتسلسل النقلات بعد فجوة ليست له وضعية بداية معروفة خاصة به.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "المخطط الأخير",
       "diagramNo": "المخطط {{n}}",
       "diagramAt": "مخطط في الصفحة {{page}}",
-      "diagramCount": "المخططات: {{n}}",
       "pickHint": "انقر نقرًا مزدوجًا على مخطط في الكتاب لإعداده هنا.",
       "sideUnknown": "صاحب الدور غير معروف",
       "analyse": "تحليل",

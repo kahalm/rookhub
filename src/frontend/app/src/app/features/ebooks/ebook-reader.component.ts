@@ -21,6 +21,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { EBOOK_READ_LANG_KEY, READER_TOKEN_MIN_MS, Ebook, EbookDiagram, EbookFile, EbookService, EpubMissedSpot, READABLE_FORMATS, coarseCfi, ebookAuthorNames, ebookDisplayTitle } from './ebook.service';
 import { formatBytes } from '../../shared/format/bytes';
+import { CountPipe } from '../../shared/format/count';
 import { PctPipe } from '../../shared/format/pct';
 import { PdfViewerComponent, PdfZone } from './pdf-viewer.component';
 import { EpubDiagramImage, EpubLayout, EpubLocation, EpubTocEntry, EpubViewerComponent } from './epub-viewer.component';
@@ -61,7 +62,7 @@ export function epubCoversPdfDiagrams(list: readonly Pick<EbookDiagram, 'w' | 'i
   selector: 'app-ebook-reader',
   standalone: true,
   imports: [GoldIconComponent, CommonModule, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, PctPipe,
-    IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PdfViewerComponent, EpubViewerComponent, EbookBoardComponent],
+    CountPipe, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PdfViewerComponent, EpubViewerComponent, EbookBoardComponent],
   templateUrl: './ebook-reader.component.html',
   styleUrls: ['./ebook-reader.component.scss'],
 })
@@ -693,10 +694,11 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
     });
   }
 
-  jump(raw: string): void {
-    const p = parsePageInput(raw, this.pageCount());
-    if (p == null) return;
-    this.viewer?.goTo(p);
+  jump(input: HTMLInputElement): void {
+    const p = parsePageInput(input.value, this.pageCount());
+    // Das Feld zeigt immer die Seite, die zu sehen ist (nicht die unbrauchbare Eingabe).
+    input.value = String(p ?? this.page());
+    if (p != null) this.viewer?.goTo(p);
   }
 
   zoomBy(direction: 1 | -1): void {

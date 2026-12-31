@@ -48,6 +48,9 @@ export function parseGameKind(value: string | null | undefined): GameKind {
   return (GAME_KINDS as readonly string[]).includes(value ?? '') ? value as GameKind : 'all';
 }
 
+/** `moveCount` zählt Halbzüge; „Züge“ sind überall ganze Züge (4 Halbzüge = 2 Züge, 5 = 3). */
+export function fullMoves(plies: number): number { return Math.ceil(plies / 2); }
+
 /** `?mine=` der Adresse → „Nur meine Partien“; nur `1` (und `true`) schaltet ein, Vorgabe aus. */
 export function parseMine(value: string | null | undefined): boolean {
   return value === '1' || value === 'true';
@@ -309,7 +312,8 @@ export type AnalysisState = 'none' | 'running' | 'done';
                 }
               </div>
               <!-- Am Handy fehlt die Spaltenüberschrift — dort steht die Zahl mit „Züge" dahinter. -->
-              <div class="moves mid"><span class="moves-num">{{ g.moveCount }}</span><span class="moves-label">{{ (g.moveCount === 1 ? 'games.movesCountOne' : 'games.movesCount') | translate:{ count: g.moveCount } }}</span></div>
+              @let moves = fullMoves(g.moveCount);
+              <div class="moves mid"><span class="moves-num">{{ moves }}</span><span class="moves-label">{{ (moves === 1 ? 'games.movesCountOne' : 'games.movesCount') | translate:{ count: moves } }}</span></div>
               <div class="date">{{ (g.playedAt || g.createdAt) | date:'mediumDate' }}</div>
               <div class="actions">
                 <!-- Zusammenfassung (0.954.0): fertig = Link dorthin, angefordert/beim Schreiben = Sanduhr (kein Knopf). Eigene
@@ -589,6 +593,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
   `]
 })
 export class GamesListComponent implements OnInit {
+  readonly fullMoves = fullMoves;
   games: SavedGame[] = [];
   loading = true;
   /** Filter „nur mit offenen Fehlern" — bewusst NICHT gemerkt: er beantwortet eine Frage von jetzt. */
@@ -863,9 +868,12 @@ export class GamesListComponent implements OnInit {
 
   /** „PGN hochladen": Datei oder eingefügt; danach die Liste neu. Genau EINE neue Partie → gleich öffnen. */
   uploadPgn(): void {
-    this.dialog.open(PgnImportDialogComponent, { maxWidth: '96vw' }).afterClosed()
+    const ref = this.dialog.open(PgnImportDialogComponent, { maxWidth: '96vw' });
+    const dialog = ref.componentInstance;   // nach dem Schließen ist die Referenz leer
+    ref.afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((r: PgnImportResult | undefined) => {
+      .subscribe((closed: PgnImportResult | undefined) => {
+        const r = closed ?? dialog?.outcome();   // Escape / Klick daneben liefert nichts, übernommen ist es trotzdem
         if (!r) return;
         this.snackbar.info(this.translate.instant('games.pgnUpload.summary',
           { imported: r.imported, duplicates: r.duplicates, failed: r.failed.length }));

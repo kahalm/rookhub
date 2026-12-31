@@ -75,7 +75,7 @@ describe('elo-calc', () => {
   it('formatChange: eine Nachkommastelle, Vorzeichen, Locale', () => {
     expect(formatChange(14.6, 'de')).toBe('+14,6');
     expect(formatChange(-5.4, 'en')).toBe('−5.4');
-    expect(formatChange(0.04, 'de')).toBe('0,0');
+    expect(formatChange(0.04, 'de')).toBe('±0,0');
     expect(formatChange(4.704, 'de')).toBe('+4,7');
   });
 });

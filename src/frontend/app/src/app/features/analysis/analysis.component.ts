@@ -75,6 +75,7 @@ import { apiErrorText } from '../../core/api-error';
 import { EvalPeekComponent } from './eval-peek.component';
 import { StartRoomButtonComponent } from './room/start-room-button.component';
 import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
+import { wrongSideInCheck } from '../../shared/chess/legal-moves';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
@@ -910,7 +911,15 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   }
 
   // ---- Stellung aufbauen (Brett-Editor) ----
-  startEditing(): void { this.spar.abortMaia(); this.editing = true; }
+  startEditing(): void {
+    this.spar.abortMaia();
+    this.editing = true;
+    // Der Knopf steht unten bei FEN und PGN, der Editor oben: ohne Sprung sah man links nur eine leere Fläche.
+    setTimeout(() => {
+      const editor = document.querySelector('app-position-setup');
+      if (editor && editor.getBoundingClientRect().top < 0) editor.scrollIntoView({ block: 'start' });
+    });
+  }
   onSetupApply(fen: string): void {
     this.editing = false;
     this.historySaver.newSession();
@@ -921,7 +930,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   loadFen(): void {
     const fen = this.fenInput.trim();
     if (!fen) return;
-    if (!this.isValidFen(fen)) { this.snackbar.show(this.translate.instant('analysis.invalidFen'), { action: 'common.ok', duration: 2500 }); return; }
+    const problem = !this.isValidFen(fen) ? 'analysis.invalidFen' : wrongSideInCheck(fen) ? 'analysis.setup.wrongSideInCheck' : null;
+    if (problem) { this.snackbar.show(this.translate.instant(problem), { action: 'common.ok', duration: 5000 }); return; }
     this.historySaver.newSession();
     this.fenInput = '';
     this.resetToStart(fen);

@@ -834,6 +834,13 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     expect(el.querySelector('.head-card .actions .browse-btn')!.hasAttribute('mat-flat-button')).toBeTrue();
   });
 
+  // Durchklicken 31.12.2026: auf der Kursseite stand „Linien auf der Kursseite hinzufügen“.
+  it('eigener leerer Kurs: der Kopf verweist nicht auf die Seite, auf der man schon ist', async () => {
+    const empty = { puzzleCount: 0, solvedCount: 0, progressPercent: 0, totalLines: 0, infoLineCount: 0, chapters: [] };
+    expect((await render({ ...empty, canManage: true })).el.querySelector('.head-card .empty-note')).toBeNull();
+    TestBed.resetTestingModule();
+    expect((await render({ ...empty, canManage: false })).el.querySelector('.head-card .empty-note')!.textContent).toContain('courses.emptyCourse.noLines');
+  });
 
   it('Kurs mit Aufgaben: Fortschritt und „Sequenziell" als Hauptknopf bleiben', async () => {
     const { el } = await render({ chapters: [chapter({ quizCount: 3 }), chapter({ name: 'Info', quizCount: 0 })] });

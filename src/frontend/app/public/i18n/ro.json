@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "chess.com nu poate fi accesat acum — încearcă din nou peste un minut."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Calendar",
+      "prevMonthLabel": "Luna anterioară",
+      "nextMonthLabel": "Luna următoare"
+    },
     "reset": "Resetează",
     "optional": "Opțional",
     "pickFriendFirst": "Alege mai întâi cel puțin un prieten.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "Solicitarea ta pentru „{{itemName}}” a fost aprobată",
       "catalog_request_declined": "Solicitarea ta pentru „{{itemName}}” a fost refuzată",
       "tournament_nearby_new": "{{count}} turnee noi pe o rază de {{radiusKm}} km de „{{profileName}}”, de ex. {{firstName}}",
+      "tournament_nearby_new_one": "Turneu nou pe o rază de {{radiusKm}} km de „{{profileName}}”: {{firstName}}",
       "tournament_changed": "„{{tournamentName}}” s-a schimbat: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "„{{tournamentName}}” ({{date}}) a dispărut de pe chess-results — probabil anulat",
       "game_analysis_finished": "Analiză încheiată: {{white}} – {{black}} este complet analizată",
@@ -1156,6 +1162,9 @@
     "title": "Prieteni",
     "searchUsers": "Caută utilizatori",
     "searchResults": "Rezultate căutare",
+    "searchNone": "Nu a fost găsit nimeni.",
+    "searchShort": "Introdu cel puțin 2 caractere.",
+    "alreadyFriends": "Sunteți deja prieteni",
     "tabs": {
       "friends": "Prieteni",
       "requests": "Cereri"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "Listă",
       "listAndMap": "Listă și hartă",
-      "map": "Hartă",
-      "calendar": "Calendar"
+      "map": "Hartă"
     },
     "speed": {
       "Standard": "Clasic",
@@ -5090,8 +5098,6 @@
       "loadFailed": "Turneul nu a putut fi încărcat acum. Verifică conexiunea și încearcă din nou."
     },
     "calendar": {
-      "previousMonth": "Luna anterioară",
-      "nextMonth": "Luna următoare",
       "today": "Azi",
       "more": "+încă {{count}}",
       "week": "Săpt. {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "Date neplauzibile",
       "short": {
         "bookmarked": "Salvat",
-        "calendar": "Calendar",
         "hide": "Ascunde",
         "show": "Arată",
         "report": "Raportează"
@@ -5664,7 +5669,7 @@
       "unreachable": "Niciun drum nu duce de la poziția anterioară la aceasta — piesele nu pot apărea din nimic.",
       "tooFar": "Cele două poziții sunt la mai mult de {{count}} semimutări distanță, așa că nu pot fi acoperite de căutare.",
       "samePosition": "Ambele poziții sunt la fel — nu există gol.",
-      "noAnchor": "Poziția dinaintea golului este necunoscută. Închide mai întâi golul anterior.",
+      "noAnchor": "Poziția dinaintea golului este necunoscută. Corectează mai întâi partea anterioară: o mutare din ea nu este posibilă sau mai există un gol înaintea ei.",
       "noGap": "Această parte o continuă deja pe cea dinainte.",
       "noPrevious": "Aceasta este prima parte — nu există nimic înaintea ei.",
       "targetNotAPosition": "Căutarea are nevoie de o POZIȚIE ca țintă; o secvență de mutări după un gol nu are o poziție de plecare cunoscută proprie.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "Ultima diagramă",
       "diagramNo": "Diagrama {{n}}",
       "diagramAt": "Diagramă la pagina {{page}}",
-      "diagramCount": "{{n}} diagrame",
       "pickHint": "Dă dublu clic pe o diagramă din carte ca s-o așezi aici.",
       "sideUnknown": "Partea la mutare necunoscută",
       "analyse": "Analizează",
@@ -7035,7 +7039,7 @@
       "answerLine": "Linie",
       "listen": "Ascultă explicația",
       "stop": "Oprește",
-      "audioOnly": "doar sunet",
+      "audioOnly": "Doar sunet",
       "clipFailed": "Fragmentul nu a putut fi redat.",
       "saveFailed": "Rezultatul nu a fost salvat.",
       "done": "Gata!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Toate tipurile",
       "gameLabel": "Partidă",
       "gameAll": "Toate partidele",
-      "listen": "ascultă",
+      "listen": "Ascultă",
       "quote": "Citat original",
       "cat": {
         "schwaeche": "Slăbiciuni",

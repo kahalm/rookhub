@@ -255,6 +255,19 @@
     "worksheet_conflict": "Netko drugi je u međuvremenu promijenio ovaj list. Ponovno je učitan — provjeri i pokušaj ponovno."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Kalendar",
+      "openCalendarLabel": "Otvori kalendar",
+      "closeCalendarLabel": "Zatvori kalendar",
+      "prevMonthLabel": "Prethodni mjesec",
+      "nextMonthLabel": "Sljedeći mjesec",
+      "prevYearLabel": "Prethodna godina",
+      "nextYearLabel": "Sljedeća godina",
+      "prevMultiYearLabel": "Prethodne 24 godine",
+      "nextMultiYearLabel": "Sljedeće 24 godine",
+      "switchToMonthViewLabel": "Odaberi dan",
+      "switchToMultiYearViewLabel": "Odaberi mjesec i godinu"
+    },
     "reset": "Poništi",
     "optional": "Neobavezno",
     "pickFriendFirst": "Najprije odaberi barem jednog prijatelja.",
@@ -349,6 +362,7 @@
       "catalog_request_approved": "Tvoj zahtjev za „{{itemName}}“ je odobren",
       "catalog_request_declined": "Tvoj zahtjev za „{{itemName}}“ je odbijen",
       "tournament_nearby_new": "{{count}} novih turnira u polumjeru od {{radiusKm}} km oko „{{profileName}}“, npr. {{firstName}}",
+      "tournament_nearby_new_one": "Novi turnir u polumjeru od {{radiusKm}} km oko „{{profileName}}“: {{firstName}}",
       "tournament_changed": "„{{tournamentName}}“ se promijenio: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "„{{tournamentName}}“ ({{date}}) je nestao s chess-resultsa — vjerojatno otkazan",
       "game_analysis_finished": "Analiza gotova: {{white}} – {{black}} je temeljito analizirana",
@@ -1445,6 +1459,9 @@
     "title": "Prijatelji",
     "searchUsers": "Pretraži korisnike",
     "searchResults": "Rezultati pretrage",
+    "searchNone": "Nitko nije pronađen.",
+    "searchShort": "Upiši barem 2 znaka.",
+    "alreadyFriends": "Već ste prijatelji",
     "tabs": {
       "friends": "Prijatelji",
       "requests": "Zahtjevi"
@@ -3008,7 +3025,7 @@
     },
     "kindCalculation": "Računanje",
     "emptyCourse": {
-      "gamesOnly": "Samo komentirane partije, bez zadataka",
+      "gamesOnly": "Samo partije i pozicije za pregled, bez zadataka",
       "noLines": "Ovaj tečaj je još prazan.",
       "noLinesOwner": "Još nema zadataka — dodaj linije na stranici tečaja.",
       "browseGames": "Pregledaj partije",
@@ -5079,7 +5096,9 @@
       "erase": "Gumica",
       "clear": "Isprazni ploču",
       "startpos": "Početna pozicija",
-      "needKings": "Potreban je točno jedan kralj svake boje."
+      "needKings": "Potreban je točno jedan kralj svake boje.",
+      "pawnsOnEdge": "Pješaci ne mogu stajati na prvom ili zadnjem redu.",
+      "wrongSideInCheck": "Strana koja nije na potezu je u šahu. Je li na potezu druga strana?"
     },
     "queueBackground": "Analiziraj u pozadini",
     "openJobs": "Analize u pozadini",
@@ -6638,8 +6657,7 @@
     "tabs": {
       "list": "Popis",
       "listAndMap": "Popis i karta",
-      "map": "Karta",
-      "calendar": "Kalendar"
+      "map": "Karta"
     },
     "speed": {
       "Standard": "Standardni",
@@ -6675,8 +6693,6 @@
       "loadFailed": "Turnir se trenutno nije mogao učitati. Provjeri vezu i pokušaj ponovno."
     },
     "calendar": {
-      "previousMonth": "Prethodni mjesec",
-      "nextMonth": "Sljedeći mjesec",
       "today": "Danas",
       "more": "još {{count}}",
       "week": "{{week}}. tj.",
@@ -6849,7 +6865,6 @@
       "implausible": "Nevjerodostojno razdoblje",
       "short": {
         "bookmarked": "Zabilježeno",
-        "calendar": "Kalendar",
         "hide": "Sakrij",
         "show": "Prikaži",
         "report": "Prijavi"
@@ -7297,7 +7312,7 @@
       "unreachable": "Iz položaja prije ovoga nema puta ovamo — figure ne mogu nastati niotkuda.",
       "tooFar": "Ta su dva položaja udaljenija od {{count}} polupoteza, pa pretraga dotle ne seže.",
       "samePosition": "Oba su položaja ista — nema praznine.",
-      "noAnchor": "Položaj prije praznine nije poznat. Najprije zatvori raniju prazninu.",
+      "noAnchor": "Položaj prije praznine nije poznat. Najprije ispravi prethodni dio: neki potez u njemu nije moguć ili je ispred njega još jedna praznina.",
       "noGap": "Ovaj se dio već nastavlja na prethodni.",
       "noPrevious": "Ovo je prvi dio — prije njega nema ničega.",
       "targetNotAPosition": "Pretrazi treba POLOŽAJ kao cilj; niz poteza nakon praznine ni sam nema poznat početni položaj.",
@@ -8176,7 +8191,6 @@
       "lastDiagram": "Posljednji dijagram",
       "diagramNo": "Dijagram {{n}}",
       "diagramAt": "Dijagram na stranici {{page}}",
-      "diagramCount": "Dijagrama: {{n}}",
       "pickHint": "Dvostruki klik na dijagram u knjizi postavlja ga ovdje.",
       "sideUnknown": "Na potezu: nepoznato",
       "analyse": "Analiziraj",
@@ -9058,7 +9072,7 @@
       "answerLine": "Put do rješenja",
       "listen": "Poslušaj objašnjenje",
       "stop": "Zaustavi",
-      "audioOnly": "samo zvuk",
+      "audioOnly": "Samo zvuk",
       "clipFailed": "Isječak se nije mogao reproducirati.",
       "saveFailed": "Rezultat nije spremljen.",
       "done": "Gotovo!",
@@ -9100,7 +9114,7 @@
       "kindAll": "Sve vrste",
       "gameLabel": "Partija",
       "gameAll": "Sve partije",
-      "listen": "poslušaj",
+      "listen": "Poslušaj",
       "quote": "Izvorni citat",
       "cat": {
         "schwaeche": "Slabosti",

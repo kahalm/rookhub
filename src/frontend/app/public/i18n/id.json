@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "chess.com sedang tidak dapat dijangkau — coba lagi dalam satu menit."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Kalender",
+      "prevMonthLabel": "Bulan sebelumnya",
+      "nextMonthLabel": "Bulan berikutnya"
+    },
     "reset": "Atur ulang",
     "optional": "Opsional",
     "pickFriendFirst": "Pilih setidaknya satu teman terlebih dahulu.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "Permintaan Anda untuk “{{itemName}}” disetujui",
       "catalog_request_declined": "Permintaan Anda untuk “{{itemName}}” ditolak",
       "tournament_nearby_new": "{{count}} turnamen baru dalam radius {{radiusKm}} km dari “{{profileName}}”, misalnya {{firstName}}",
+      "tournament_nearby_new_one": "Turnamen baru dalam radius {{radiusKm}} km dari “{{profileName}}”: {{firstName}}",
       "tournament_changed": "“{{tournamentName}}” berubah: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "“{{tournamentName}}” ({{date}}) hilang dari chess-results — kemungkinan dibatalkan",
       "game_analysis_finished": "Analisis selesai: {{white}} – {{black}} telah dianalisis sepenuhnya",
@@ -1156,6 +1162,9 @@
     "title": "Teman",
     "searchUsers": "Cari pengguna",
     "searchResults": "Hasil pencarian",
+    "searchNone": "Tidak ada yang ditemukan.",
+    "searchShort": "Masukkan minimal 2 karakter.",
+    "alreadyFriends": "Sudah berteman",
     "tabs": {
       "friends": "Teman",
       "requests": "Permintaan"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "Daftar",
       "listAndMap": "Daftar & peta",
-      "map": "Peta",
-      "calendar": "Kalender"
+      "map": "Peta"
     },
     "speed": {
       "Standard": "Standar",
@@ -5090,8 +5098,6 @@
       "loadFailed": "Turnamen tidak dapat dimuat saat ini. Periksa koneksi Anda lalu coba lagi."
     },
     "calendar": {
-      "previousMonth": "Bulan sebelumnya",
-      "nextMonth": "Bulan berikutnya",
       "today": "Hari ini",
       "more": "+{{count}} lagi",
       "week": "Mg {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "Tanggal tidak masuk akal",
       "short": {
         "bookmarked": "Tersimpan",
-        "calendar": "Kalender",
         "hide": "Sembunyikan",
         "show": "Tampilkan",
         "report": "Laporkan"
@@ -5664,7 +5669,7 @@
       "unreachable": "Tidak ada jalan dari posisi sebelumnya ke posisi ini — bidak tidak bisa muncul begitu saja.",
       "tooFar": "Kedua posisi terpisah lebih dari {{count}} setengah langkah, jadi pencarian tidak dapat menjangkaunya.",
       "samePosition": "Kedua posisi sama — tidak ada celah.",
-      "noAnchor": "Posisi sebelum celah tidak diketahui. Tutup celah sebelumnya terlebih dahulu.",
+      "noAnchor": "Posisi sebelum celah tidak diketahui. Perbaiki dulu bagian sebelumnya: ada langkah yang tidak mungkin, atau ada celah lain sebelumnya.",
       "noGap": "Bagian ini sudah melanjutkan bagian sebelumnya.",
       "noPrevious": "Ini bagian pertama — tidak ada apa pun sebelumnya.",
       "targetNotAPosition": "Pencarian memerlukan POSISI sebagai target; urutan langkah setelah celah tidak punya posisi awal sendiri yang diketahui.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "Diagram terakhir",
       "diagramNo": "Diagram {{n}}",
       "diagramAt": "Diagram di halaman {{page}}",
-      "diagramCount": "{{n}} diagram",
       "pickHint": "Klik ganda diagram di buku untuk memasangnya di sini.",
       "sideUnknown": "Giliran tidak diketahui",
       "analyse": "Analisis",
@@ -7035,7 +7039,7 @@
       "answerLine": "Alur",
       "listen": "Dengarkan penjelasan",
       "stop": "Berhenti",
-      "audioOnly": "hanya suara",
+      "audioOnly": "Hanya suara",
       "clipFailed": "Cuplikan tidak dapat diputar.",
       "saveFailed": "Hasil tidak tersimpan.",
       "done": "Selesai!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Semua jenis",
       "gameLabel": "Partai",
       "gameAll": "Semua partai",
-      "listen": "dengarkan",
+      "listen": "Dengarkan",
       "quote": "Kutipan asli",
       "cat": {
         "schwaeche": "Kelemahan",

@@ -56,11 +56,24 @@ describe('FriendsComponent search race', () => {
     expect(component.searchResults[0].username).toBe('abc');
   });
 
-  it('ignores queries shorter than 2 chars (no request)', () => {
-    component.searchQuery = 'a';
+  it('ignores queries shorter than 2 chars (no request) and says why', () => {
+    component.searchResults = [{ userId: 1, username: 'old' } as any];
+    component.searchQuery = 'a ';
     component.search();
     httpMock.expectNone(r => r.url.includes('/friends/search'));
     expect(component.searchResults).toEqual([]);
+    expect(component.searchNote).toBe('short');
+  });
+
+  it('reports a search without hits and clears the note with the next hit', () => {
+    component.searchQuery = 'zzz';
+    component.search();
+    httpMock.expectOne(r => r.url.endsWith('q=zzz')).flush([]);
+    expect(component.searchNote).toBe('none');
+    component.searchQuery = 'abc';
+    component.search();
+    httpMock.expectOne(r => r.url.endsWith('q=abc')).flush([{ userId: 1, username: 'abc' } as any]);
+    expect(component.searchNote).toBeNull();
   });
 
   it('keeps openRevengeCount from the friends payload (drives the red revenge icon)', () => {
@@ -580,6 +593,22 @@ describe('FriendsComponent d15 (Suchtreffer, Duelle)', () => {
     ids.forEach(i => expect(bottom(i)).toBeLessThanOrEqual(bottom(a)));
     expect(top(ids[0]) - top(line)).withContext('keine leere Zeile davor').toBeLessThan(4);
     expect(top(b)).toBeGreaterThanOrEqual(bottom(a) - 1);
+  });
+
+  it('Suchtreffer: Anfrage-Knopf nur bei Fremden, sonst der Stand (befreundet, wartet, annehmen)', () => {
+    const hits = [1, 2, 3, 4].map(userId => ({ userId, username: 'u' + userId, displayName: null }));
+    const fixture = render('friends', { hits });
+    const c = fixture.componentInstance;
+    c.friends = [{ friendshipId: 11, userId: 1, username: 'u1' }] as never;
+    c.sentRequests = [{ friendshipId: 12, addresseeId: 2, addresseeUsername: 'u2' }] as never;
+    c.requests = [{ friendshipId: 13, requesterId: 3, requesterUsername: 'u3' }] as never;
+    const accept = spyOn(c, 'acceptRequest');
+    fixture.detectChanges();
+    const rows = Array.from(host.querySelectorAll('mat-card mat-list-item'));
+    expect(rows.map(r => r.querySelector('button mat-icon')?.textContent?.trim() ?? r.querySelector('.relation')?.textContent?.trim()))
+      .toEqual(['friends.alreadyFriends', 'friends.requests.awaiting', 'check', 'person_add']);
+    (rows[2].querySelector('button') as HTMLButtonElement).click();
+    expect(accept).toHaveBeenCalledOnceWith(13);
   });
 
   it('Suchtreffer ohne Konten: keine Kontozeile', () => {

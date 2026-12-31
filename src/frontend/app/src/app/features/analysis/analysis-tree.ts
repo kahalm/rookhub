@@ -318,13 +318,23 @@ function moveLabel(n: AnalysisNode, needNumber: boolean): string {
 export interface ParsedPgnTree { root: AnalysisNode; headers: Record<string, string>; }
 
 /**
+ * PGN in EINER Zeile (aus Chat oder E-Mail kopiert): Kopfeinträge auf eigene Zeilen — sonst gingen Namen, Ergebnis und eine
+ * Ausgangsstellung (`FEN`) verloren. Gegenstück am Server: `PgnParser.BreakInlineHeaders`.
+ */
+export function breakInlineHeaders(pgn: string): string {
+  return pgn.split(/\r?\n/).map(line => /^\s*\[\s*[A-Za-z]\w*\s+"[^"]*"\s*\]\s*\S/.test(line)
+    ? line.replace(/\[\s*[A-Za-z]\w*\s+"[^"]*"\s*\]/g, tag => `\n${tag}\n`) : line).join('\n');
+}
+
+/**
  * Ein PGN samt Varianten (RAV) als Baum lesen — nur die ERSTE Partie. Kommentartext, NAGs, Bewertungszeichen, Zugnummern
  * und Wörter, die kein Zug sein können („e.p."), fallen weg — nur Pfeile/Kreise `[%cal]`/`[%csl]` eines Kommentars bleiben
  * (1.085.0) als Kommentar des Knotens davor (vor dem ersten Zug: der Ausgangsstellung), damit `/analysis` sie zeichnet; ein Zug, der in seiner Stellung nicht geht, beendet seine
  * Variante (der Rest der Variante wird übersprungen, die Linie davor bleibt). `null`, wenn die Hauptlinie gar keinen Zug
  * hat oder die Ausgangsstellung unlesbar ist.
  */
-export function parsePgnTree(pgn: string): ParsedPgnTree | null {
+export function parsePgnTree(source: string): ParsedPgnTree | null {
+  const pgn = breakInlineHeaders(source);
   const headers: Record<string, string> = {};
   const headerRe = /^\s*\[(\w+)\s+"((?:[^"\\]|\\.)*)"\]\s*$/gm;
   let m: RegExpExecArray | null;

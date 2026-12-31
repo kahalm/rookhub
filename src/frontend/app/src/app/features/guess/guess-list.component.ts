@@ -258,7 +258,7 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
                   </p>
                   <mat-form-field appearance="outline" class="full">
                     <mat-label>{{ 'guess.upload.pgnLabel' | translate }}</mat-label>
-                    <textarea matInput rows="4" [(ngModel)]="pgn" [disabled]="uploading"
+                    <textarea matInput rows="4" spellcheck="false" [(ngModel)]="pgn" [disabled]="uploading"
                               [placeholder]="'guess.upload.placeholder' | translate"></textarea>
                   </mat-form-field>
                   <div class="upload-row">

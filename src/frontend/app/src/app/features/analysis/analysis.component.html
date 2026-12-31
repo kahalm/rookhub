@@ -245,7 +245,7 @@
           </div>
           <mat-form-field appearance="outline" class="full">
             <mat-label>{{ 'analysis.pgn' | translate }}</mat-label>
-            <textarea matInput rows="3" [(ngModel)]="pgnInput"></textarea>
+            <textarea matInput rows="3" spellcheck="false" [(ngModel)]="pgnInput"></textarea>
           </mat-form-field>
           <div class="io-actions pgn-actions">
             <button mat-stroked-button (click)="loadPgn()"><mat-icon>upload</mat-icon> {{ 'analysis.loadPgn' | translate }}</button>

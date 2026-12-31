@@ -89,6 +89,7 @@ describe('TrainingLinesComponent', () => {
   // Durchklicken 31.12.2026: bei offenem Eröffnungsbaum ging der Abschnitt unterhalb des Fensters auf, der Klick wirkte folgenlos.
   it('Öffnen holt den Abschnitt ins Bild, wenn er sonst unter dem Rand läge', async () => {
     build();
+    el().style.cssText = 'position: fixed; top: 0; left: 0; width: 600px';   // unabhängig davon, was andere Specs auf der Seite haben
     const scroll = spyOn(Element.prototype, 'scrollIntoView');
     await openSection();
     expect(scroll).withContext('schon sichtbar').not.toHaveBeenCalled();
@@ -99,6 +100,29 @@ describe('TrainingLinesComponent', () => {
     await openSection();
     expect(scroll).toHaveBeenCalledTimes(1);
     expect((scroll.calls.mostRecent().object as HTMLElement).className).toBe('tl');
+  });
+
+  // Durchklicken 31.12.2026: „Trainieren“ und dann „Zurück“ zeigte die Karte mit zugeklapptem Abschnitt.
+  it('nach dem Training mit „Zurück“ wieder offen, mit derselben Auswahl — einmal und nur bei diesem Gegner', async () => {
+    build();
+    await openSection();
+    const c = fixture.componentInstance;
+    await c.train(c.data()!, c.data()!.lines[0]);
+    const again = (key: string) => {
+      const f = TestBed.createComponent(TrainingLinesComponent);
+      f.componentRef.setInput('key', key);
+      f.detectChanges();
+      return f;
+    };
+    fixture.destroy();
+    trainingLines.calls.reset();
+    const back = again('1606921');
+    expect(back.componentInstance.open()).toBeTrue();
+    expect(trainingLines).toHaveBeenCalledTimes(1);
+    expect(trainingLines.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ repertoire: 7, color: 'w' }));
+    expect(again('1606921').componentInstance.open()).withContext('nur einmal').toBeFalse();
+    await back.componentInstance.train(c.data()!, c.data()!.lines[0]);
+    expect(again('999').componentInstance.open()).withContext('anderer Gegner').toBeFalse();
   });
 
   it('Zahlen in den Texten mit Tausenderpunkt', () => {
@@ -237,6 +261,13 @@ describe('TrainingLinesComponent', () => {
 
   describe('Linienzahl wählen (Wunsch 2026-11-25)', () => {
     const take = () => el().querySelector<HTMLSelectElement>('select.tl-take')!;
+
+    it('hält den Platz für den gezeichneten Pfeil frei (die Zahl lag darunter)', async () => {
+      build();
+      el().style.setProperty('--select-arrow-space', '36px');
+      await openSection();
+      expect(getComputedStyle(take()).paddingRight).toBe('36px');
+    });
 
     it('Vorgabe 50, Stufen 10 … 250 und „Alle"; die Abfrage schickt take', async () => {
       build();
@@ -539,7 +570,7 @@ describe('TrainingLinesComponent', () => {
       expect(message).toContain('neu gereihten Linien (ich mit Weiß) ersetzen');
       expect(labels).toEqual({ confirm: 'Ersetzen', cancel: 'Abbrechen' });
       expect(trainingRepertoire.calls.allArgs().map(a => a[2])).toEqual([false, true]);
-      expect(router.navigate).toHaveBeenCalledWith(['/repertoires', 77], { queryParams: { trainColor: 'w' } });
+      expect(router.navigate).toHaveBeenCalledWith(['/repertoires', '77'], { queryParams: { trainColor: 'w' } });
     });
 
     it('Abbrechen schreibt nichts (kein zweiter Aufruf), keine Fehlermeldung', async () => {

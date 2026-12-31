@@ -69,7 +69,8 @@ describe('KidHub-Huelle (UI-Sweep 2026-10-10)', () => {
     const f = await at('/levels');
     const top = (f.nativeElement as HTMLElement).querySelector<HTMLElement>('header.top')!;
     // z2-k-karten-breit: die Karte wächst mit dem Fenster (mindestens 980 px, ≈ 75 vw, höchstens 1480 px).
-    const vw = window.innerWidth;
+    // `vw` zählt ohne den freigehaltenen Platz der Rollleiste (scrollbar-gutter, styles.scss).
+    const vw = document.documentElement.clientWidth;
     expect(parseFloat(getComputedStyle(top).maxWidth)).toBeCloseTo(Math.min(Math.max(980, 0.75 * vw), 1480), 0);
     expect(top.style.getPropertyValue('--kid-page-width')).toBe(KID_MAP_WIDTH);
 

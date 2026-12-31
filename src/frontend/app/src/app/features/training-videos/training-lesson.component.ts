@@ -2,7 +2,7 @@ import { AuthService } from '../../core/auth.service';
 import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
 import { joinRoomTitle, pgnDateText } from '../analysis/room/room-launch';
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, viewChild, Injector } from '@angular/core';
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, viewChild, Injector, afterNextRender } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -345,6 +345,7 @@ export class TrainingLessonComponent implements OnInit {
   readonly bands = computed(() => speakerBands(this.turns(), this.videoDuration() ?? this.lesson()?.durationSec ?? 0));
 
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
+  private readonly injector = inject(Injector);
   private readonly segList = viewChild<ElementRef<HTMLElement>>('segList');
   /** Sprung, der wartet, bis das Video seine Länge kennt (vorher ignorieren Browser `currentTime`). */
   private pendingSeek: { t: number; play: boolean } | null = null;
@@ -449,7 +450,10 @@ export class TrainingLessonComponent implements OnInit {
       this.pendingSeek = { t: Math.max(0, at), play: false };
       if (!s) { const a = activeSegmentAt(this.segments(), at); if (a) this.selectedId.set(a.id); }
     }
-    this.lastActiveId = this.selectedId();
+    const id = this.selectedId();
+    this.lastActiveId = id;
+    // Aus der Suche: die gewählte Stellung liegt oft weit unten in der Liste.
+    if (id != null) afterNextRender(() => this.scrollListTo(id), { injector: this.injector });
   }
 
   private loadVideo(): void {

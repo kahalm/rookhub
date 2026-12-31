@@ -340,6 +340,9 @@ Verlauf, d12; nicht, wo sie das meiste verdecken würde: Endlos-Verlauf, Datum s
 durchsichtig, Zellen mit Brett oder Schaltern bekommen `isolation: isolate` (Admin Bücher, Engines, Diagramm-Meldungen, d13). Begründung und Test-Muster (`scrollWidth <= clientWidth` bei
 390 px) in `src/frontend/CLAUDE.md` → „Kein horizontaler Seiten-Scroll“. Der UI-Sweep prüft „Seite zu breit“
 und „ragt raus“ automatisch.
+- **Der Platz der senkrechten Rollleiste ist immer reserviert** (`scrollbar-gutter: stable` an `html`, außer im Vollbild): Kopfzeile
+  und Inhalt springen nicht, wenn eine Seite kürzer wird oder ein Dialog aufgeht. Eine Liste, deren Inhalt passt, zeigt keine
+  Rollleiste, auch wenn Tippflächen über die letzte Zeile ragen (Polster unten). (1.245.3)
 
 ### 4.5 Sonderlayouts
 
@@ -441,6 +444,9 @@ hochkant, Tablet und Laptop greifen nicht).
 - Auch Filterkästen im Adminbereich sind auf jeder Breite zugeklappt (Bücherverwaltung wie Meisterpartien): Suche und
   „Filter“ mit Anzahl in einer Zeile, gesetzte Filter als Chips. Ein Von-bis-Paar zählt als ein Filter. (d14)
   Gleichartige Ja/Nein-Spalten haben alle ihren Filter „Alle/Ja/Nein“, in der Reihenfolge der Spalten (Bücher: auch „Kinder“, d15).
+- **„Zurück“ landet an derselben Stelle der Liste** (Browser und Zurück-Pfeil der App, `core/scroll-memory.ts`), auch wenn die Liste
+  erst nachlädt; rollt der Nutzer inzwischen selbst, gilt das. (1.245.3)
+- Öffnet ein Knopf etwas außerhalb des Bilds (Stellungseditor, Ergebnis eines Dialogs), rollt die Seite dorthin. (1.245.3)
 
 ---
 
@@ -848,6 +854,11 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   ohne Symbolknöpfe): der gefüllte Hauptknopf oben, dann der umrandete Nebenweg, dann die Textknöpfe in umgekehrter HTML-Reihenfolge, „Abbrechen“ also unten; ein Grund
   (`.why`) steht über allen. Im HTML bleibt es bei Abbrechen · Nebenweg · Hauptknopf. Der Tabulator folgt der sichtbaren Reihenfolge, wo
   der Browser `reading-flow` kennt, sonst läuft er von unten nach oben. Ein oder zwei Knöpfe stehen wie bisher nebeneinander. (d15)
+- Der Dialoginhalt hat 4 px Polster unten, damit ein Knopf am Ende keine Rollleiste erzeugt. Die Breite legt der Dialog fest
+  (`width`/`maxWidth` beim Öffnen), nie eine `min-width` am Inhalt. (1.245.3)
+- Ein Dialog mit Eingaben sperrt Escape und den Klick daneben erst ab der ersten Eingabe. (1.245.3)
+- Nach dem Absenden steht das Ergebnis im Bild; Zeilen, die nicht übernommen wurden, bleiben zum Korrigieren im Feld. Nach einer
+  Korrektur ist ein neuer Versuch möglich (PGN hochladen, Stellungen einfügen). (1.245.3)
 
 ### 5.7 Snackbars
 
@@ -886,6 +897,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - Ein mat-select, dessen Eintrag „Alle“ oder „Keine“ den Wert null hat, braucht canSelectNullableOptions, sonst bleibt
   das Feld leer. Ausnahme: Der Eintrag löscht nur eine Zuordnung. (d14)
 - Filter mit getipptem Datum laden erst mit Enter oder beim Verlassen des Felds, bei Wahl im Kalender sofort. (d14)
+- **Eine Auswahl zeigt immer den geltenden Wert**, auch wenn er nicht zu den Stufen gehört (Umkreis 205 km aus einem Suchprofil). (1.245.3)
+- Hängen zwei Filter zusammen, bietet der zweite nur Werte, die zum ersten passen (Notizbuch: Art, dann Partie). (1.245.3)
 
 ### 5.9 Chips, Pillen, Abzeichen
 
@@ -1183,7 +1196,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   `--mat-sys-outline`). Keine Linien, kein Bestzug, keine Pfeile; eine andere Stellung blendet sie aus.
 - **„Stellung aus Bild“** (Analysebrett, 1.152.0, `features/analysis/board-photo/`): umrandeter Knopf `photo_camera` direkt hinter
   „Stellung aufbauen“, nur angemeldet und nur, wenn der Server es anbietet (ein erreichtes Limit versteckt ihn nicht, der
-  Dialog nennt den Grund). Ein Dialog (1080 px, Handy ganzes Fenster, `disableClose`, weil die Lesung Geld kostet) mit drei
+  Dialog nennt den Grund). Ein Dialog (Bildauswahl 560 px, danach 1080 px, Handy ganzes Fenster; `disableClose` erst mit
+  einem Bild, weil die Lesung Geld kostet, 1.245.3) mit drei
   Schritten; je Schritt ein Satz oben, Aktionen in der Knopfleiste. **Ecken:** ganzes Foto mit Rand (auch abgeschnittene Ecken
   sind setzbar), vier Tipps in beliebiger Reihenfolge, runde Lupe in der Gegenecke, solange der Finger liegt; danach Gitter über
   den Feldern, Zoom aufs Brett, a1 mit dickem orangem Ring UND Beschriftung, „Weiß“ neben der 1. Reihe, „Drehen“.
@@ -1601,6 +1615,12 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   App-Sprache). (d14)
 - Personennamen im Format „Nachname, Vorname“ bekommen das Leerzeichen nach dem Komma über `personName`. Zahlen nie
   mit `toLocaleString()` ohne Sprache (Wache date-format-usage.spec). (d14)
+- Dezimalzahlen mit dem Zeichen der App-Sprache über `formatDecimal` (shared/format/count.ts); eine Wertungsänderung mit
+  Nachkommastelle heißt „+3,4“, null heißt „±0,0“. Engine-Bewertungen bleiben „+0.23“. (1.245.3)
+- „Züge“ zählt ganze Züge, nie Halbzüge. Einzahl hat einen eigenen Text oder eine Form ohne Mehrzahl („erkannte Diagramme: 1“). (1.245.3)
+- Ein Balken für 0 ist leer; ein sehr kleiner Anteil über 0 behält 2 px. (1.245.3)
+- Kalender (Monate, Knöpfe) in der App-Sprache über `LOCALE_DATE_PROVIDERS`. Einzelergebnis der Turnierseite mit Halbgeviertstrich
+  („1–0“, `localScore`). (1.245.3)
 
 ### 5.14 Notation
 
@@ -1620,6 +1640,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Eingabefelder für Züge** nehmen die Figurenbuchstaben der Oberflächensprache und zeigen sie auch (Platzhalter, geladene und
   am Brett gespielte Züge in EINER Schreibweise, nie Figurensymbole); englische Buchstaben gelten weiter, wo die Sprache sie
   nicht selbst belegt. Vor Brett und Server übersetzt `englishMoves` (`shared/chess/keyboard-move.util.ts`). (1.245.1)
+  Zug- und PGN-Felder tragen `spellcheck="false"`, sonst unterstreicht der Browser jeden Zug rot. (1.245.3)
 - **Aufträge der Analyse**: der Zug im Titel steht als „15… Se5“ / „17. Sf6+“ (`jobTitleParts`), nie „15s Ne5“; eine Partie ohne
   Namen heißt „Ohne Titel“ bzw. „ohne Namen“, nie „? – ?“.
 - Gilt für Zuglisten, Explorer, Repertoires, Punktepartie, Engine-Linien, Zugbaum, Analyse-Aufträge, Korrektur
@@ -1847,7 +1868,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   `--rh-success`, falsch `--rh-error`, Bedeutung im Text), „Hinweis“ (Kreis um die Figur + Satz mit Feld), „Auflösen“
   (Pfeil, zählt falsch), „Überspringen“ als Textknopf; danach „Weiter“ als einzige Primäraktion. **Ausschnitt-Player
   „Erklärung hören“**: ein umrandeter Knopf (Text wechselt zu „Anhalten“, `aria-pressed`), Zeitspanne daneben,
-  Schalter „nur Ton“ (Bild aus, Ton läuft; Vorgabe AN im E-Ink-Modus), kompaktes Video ≤ 360 px nur bei „nur Ton“ aus;
+  Schalter „Nur Ton“ (Bild aus, Ton läuft; Vorgabe AN im E-Ink-Modus), kompaktes Video ≤ 360 px nur bei „nur Ton“ aus;
   hält am Ende des Ausschnitts selbst an. Endbild: ✓/✗-Zähler als Text, „Falsche wiederholen“ primär.
   **Trainerkommentar an der Partie** (`/games/:id`, nur eigene Partie): eigene Karte in der Seitenspalte VOR den
   Repertoires, sichtbar getrennt von der Engine-Erklärung („Warum war das ein Fehler?“, 💬) — Rahmen `--mat-sys-outline`,
@@ -1864,7 +1885,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   n zeigen“ umrandet) und „Alle Notizen“: Suchfeld + „Suchen“ umrandet + zwei Auswahlfelder (Art, Partie) in einer
   umbrechenden Zeile, Kategorien als `mat-chip-listbox` mit „(Anzahl)“ als Reiter (nie leere Reiter), darunter je Stunde
   ein `h3` (Datum, Link zur Stunde) und die Notizen als Zeilen mit Trennlinie: Satz, `.rh-dots`-Meta (Partie als Link +
-  Art-`.chip`), Textknöpfe „▶ anhören“ (≥ 44 px, wird zu „Schließen“) und „Rohzitat“ — beide klappen nur unter IHRER
+  Art-`.chip`), Textknöpfe „▶ Anhören“ (≥ 44 px, wird zu „Schließen“) und „Rohzitat“ — beide klappen nur unter IHRER
   Notiz auf (Ausschnitt-Player wie im Nachspielen, startet sofort; Zitat als `<blockquote>` mit 3-px-Kante, `<q>` setzt
   die Anführungszeichen der Sprache). Keine Primäraktion auf der Seite (reines Nachschlagen).
   Lange Listen gekürzt (d13-rk-notizbuch-zu-lang): zuerst 6 Themen, 6 Eröffnungen, 15 Notizen je Kategorie, darunter „Alle
@@ -2560,6 +2581,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   `pgnHeaderText`, ohne Namen steht „(unbenannte Linie)“. (d15)
 - Wochenpost, Liste: Breit stehen Titel, Aktionen und zuletzt Stift und ⋮ in einer Zeile; unter 600 px stehen Stift und ⋮ neben dem Titel
   und die Aktionen rechtsbündig darunter. (d15)
+- **Lesetexte sind höchstens 75 Zeichen breit** (Notizbuch, Nachspielen); das Fenster für lange Kurs-Kommentare ist so breit wie
+  seine Textspalte. Das Rohzitat ist zugeklappt. Weiter und Überspringen stehen beim Trainieren immer rechts. (1.245.3)
+- Endlos-Ergebnis: Kopf mittig. Hilfe: Zeichen vor den Titeln in fester Breite. (1.245.3)
+- Kurse: der Kopf verweist nie auf die Seite, auf der man schon ist; der Kommentar einer eingefügten Stellung steht unter dem Brett. (1.245.3)
+- Der Stellungseditor nennt den Grund, wenn eine Stellung unmöglich ist (auch: die falsche Seite steht im Schach). (1.245.3)
 
 ### 8.2 Turnierseite (`src-turnier/`)
 
@@ -3131,6 +3157,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | 1.245.3 · alle Oberflächen, Durchklicken | Platz der Rollleiste immer reserviert (4.4); „Zurück“ an dieselbe Stelle, Geöffnetes ins Bild rollen (4.6); Dialoge: Polster unten, Sperre erst ab der ersten Eingabe, Abgelehntes bleibt im Feld (5.6); Auswahl zeigt den geltenden Wert, abhängige Filter (5.8); Dezimalzeichen, ganze Züge, Einzahl, leere Balken (5.13); Lesebreite 75 Zeichen (8.1) | Springende Kopfzeile, verlorene Listenposition, unnötige Rollleisten in Dialogen, „1 neue Turniere“, „189.9 km“ | /ui-design-clicker 31.12. |
 | 2026-12-31 | 1.245.1 · RookHub, Durchklicken | Aufklappen in einer Karte lässt die Nachbarkarten, wie sie sind (5.2); Änderung einer Wertung „+12“/„−8“/„±0“ (5.13); Zugfelder in den Figurenbuchstaben der Sprache (5.14) | Knöpfe der Nachbarkarte rutschten weg; „0“ neben „+12“; Rekonstruktion lehnte „Sf3“ aus dem eigenen Platzhalter ab | /ui-design-clicker 31.12. |
 | 2026-12-31 | 1.245.0 · RookHub, Übersichten (d15) | Erklärsatz nur im Symbol am Titel, sichtbar allenfalls im Leerzustand (5.1, 8.1); „Leeres Blatt“ als Hauptknopf im Kopf der Aufgabenblätter mit Namensabfrage im Dialog, „Als Aufgabenblatt speichern“ umrandet (5.4, 8.1) | Fünf Übersichten, zwei Lagen für denselben Satz; das Anlegen saß in der Zwischenablage-Karte | Entscheidung User 31.12. |
 | 2026-12-31 | 1.245.0 · RookHub, Freundesvergleich (d15) | Themen-Vergleich ab 600 px mit Genauigkeit und Versuchen als eigenen Spalten unter einem Personenkopf; am Handy Klammer mit Erklärzeile (5.3) | Die Zahl in der Klammer war nirgends erklärt | Entscheidung User 31.12. |

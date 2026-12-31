@@ -100,3 +100,9 @@ Umgebung aus `partner-site.ts`, `leaguehub[-dev]` ↔ `rookhub[-dev]`) und gibt 
 Einmal-Code `h` nicht (die Seite hat keine Unterseiten). Gäste, kein Zugriff (404), Brett ohne Vereinspartie, Fehler, Zeitüberschreitung
 (`SHARE_REDIRECT_TIMEOUT_MS`) oder kein bekanntes RookHub (localhost) → die Teilen-Ansicht wie bisher. Die Begegnung `/s/:token` hat
 bewusst KEINEN solchen Sprung. Link-Vorschau/Bots: unberührt (nginx, siehe `docs/api/link-vorschau.md`).
+
+## Rollposition nach „Zurück“: `core/scroll-memory.ts` (1.245.3)
+
+`provideScrollMemory()` (RookHub und Turnierseite, `app.config.ts`) merkt je Verlaufseintrag die Rollposition. Nach „Zurück“/„Vor“ und nach dem
+Zurück-Pfeil der App (`arrow_back`) wartet es bis zu 4 s, bis die nachgeladene Liste wieder hoch genug ist, und rollt dann dorthin.
+Bedient der Nutzer inzwischen selbst, bleibt die Seite, wo sie ist. Alle anderen Navigationen beginnen oben.

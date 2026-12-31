@@ -13,6 +13,7 @@ import { Color, Key, Role, Piece } from 'chessground/types';
 import { Chess } from 'chess.js';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { sideToMove } from '../../shared/chess/fen-side';
+import { wrongSideInCheck } from '../../shared/chess/legal-moves';
 import { injectBoardLook } from '../../shared/board-look/inject-board-look';
 import { knownPieceSet } from '../../shared/board-look/board-look';
 
@@ -320,21 +321,19 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
   applyPosition(): void {
     if (!this.ground) return;
     const fen = composeFen(this.ground.getFen(), this.side);
-    if (!this.requireLegal) {
-      const placement = fen.split(' ')[0];
-      const kings = (k: string) => placement.split('').filter(ch => ch === k).length;
-      if (kings('K') !== 1 || kings('k') !== 1) { this.error = this.translate.instant('analysis.setup.needKings'); return; }
-      this.error = '';
-      this.apply.emit(fen);
-      return;
-    }
-    try {
-      new Chess(fen);   // wirft bei ungültiger Stellung (z.B. König fehlt)
-    } catch (e: any) {
-      this.error = (e?.message as string) || 'Invalid position';
-      return;
+    const placement = fen.split(' ')[0];
+    const kings = (k: string) => placement.split('').filter(ch => ch === k).length;
+    if (kings('K') !== 1 || kings('k') !== 1) { this.fail('analysis.setup.needKings'); return; }
+    if (this.requireLegal) {
+      // Eigene Texte statt der englischen Meldung von chess.js („Invalid FEN: some pawns are on the edge rows“).
+      const ranks = placement.split('/');
+      if (/p/i.test(ranks[0] + ranks[7])) { this.fail('analysis.setup.pawnsOnEdge'); return; }
+      try { new Chess(fen); } catch { this.fail('analysis.invalidFen'); return; }
+      if (wrongSideInCheck(fen)) { this.fail('analysis.setup.wrongSideInCheck'); return; }
     }
     this.error = '';
     this.apply.emit(fen);
   }
+
+  private fail(key: string): void { this.error = this.translate.instant(key); }
 }

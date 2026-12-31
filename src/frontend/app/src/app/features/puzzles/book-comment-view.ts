@@ -173,7 +173,7 @@ export class BookCommentView {
     const subtitle = [h.chapterDisplay, h.displayBookName].filter(s => !!s).join(' · ') || null;
     h.dialog.open(CommentDialogComponent, {
       data: { title: h.titleDisplay, subtitle, blocks: this.blocks },
-      width: '760px', maxWidth: '96vw', maxHeight: '90vh', autoFocus: false,
+      width: '660px', maxWidth: '96vw', maxHeight: '90vh', autoFocus: false,
     }).afterClosed().subscribe((seg?: CommentSegment) => { if (seg) this.previewMove(seg); });
   }
 

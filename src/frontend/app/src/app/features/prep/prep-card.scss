@@ -165,7 +165,9 @@ html.dark-theme .prep-card-scope {
      mit background-Kurzform) löschte sonst den gezeichneten Pfeil — übrig blieb ein Feld ohne jedes Aufklapp-Zeichen. */
   select, .field select {
     appearance: none; -webkit-appearance: none; box-sizing: border-box;
-    min-height: 40px; padding: 0 36px 0 12px; border-radius: 4px;
+    /* Eigene Feldstile der geteilten Bausteine (Trainingslinien) halten den Platz des Pfeils über diese Variable frei. */
+    --select-arrow-space: 36px;
+    min-height: 40px; padding: 0 var(--select-arrow-space) 0 12px; border-radius: 4px;
     font: 400 14px/1.2 var(--body); color: var(--mat-sys-on-surface, #17202b);
     background-color: transparent; border: 1px solid var(--mat-sys-outline, #79747e); cursor: pointer;
     background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);

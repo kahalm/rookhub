@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { registerLocaleData } from '@angular/common';
 import localeDe from '@angular/common/locales/de';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { IsoDateFieldComponent } from './iso-date-field.component';
 import { formatYmd, parseYmd } from './locale-date-adapter';
 
@@ -43,6 +44,25 @@ describe('IsoDateFieldComponent', () => {
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
     expect(fixture.componentInstance.date()).toBe('');
+  });
+
+  it('Kalenderknopf in der App-Sprache statt „Open calendar“, auch nach einem Sprachwechsel', async () => {
+    TestBed.configureTestingModule({
+      imports: [HostComponent],
+      providers: [provideNoopAnimations(), { provide: LOCALE_ID, useValue: 'de' }, provideTranslateService({ fallbackLang: 'de' })],
+    });
+    const tr = TestBed.inject(TranslateService);
+    tr.setTranslation('de', { common: { datePicker: { openCalendarLabel: 'Kalender öffnen' } } });
+    tr.setTranslation('hr', { common: { datePicker: { openCalendarLabel: 'Otvori kalendar' } } });
+    tr.use('de');
+    const fixture = TestBed.createComponent(HostComponent);
+    fixture.autoDetectChanges();
+    await fixture.whenStable();
+    const label = () => (fixture.nativeElement as HTMLElement).querySelector('mat-datepicker-toggle button')!.getAttribute('aria-label');
+    expect(label()).toBe('Kalender öffnen');
+    tr.use('hr');
+    await fixture.whenStable();
+    expect(label()).toBe('Otvori kalendar');
   });
 
   it('parseYmd/formatYmd wandeln verlustfrei, Leeres bleibt leer', () => {

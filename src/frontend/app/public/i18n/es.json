@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "chess.com no está disponible ahora mismo; inténtalo de nuevo en un minuto."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Calendario",
+      "prevMonthLabel": "Mes anterior",
+      "nextMonthLabel": "Mes siguiente"
+    },
     "reset": "Restablecer",
     "optional": "Opcional",
     "pickFriendFirst": "Elige primero al menos un amigo.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "Se aprobó tu solicitud de “{{itemName}}”",
       "catalog_request_declined": "Se rechazó tu solicitud de “{{itemName}}”",
       "tournament_nearby_new": "{{count}} torneos nuevos a menos de {{radiusKm}} km de “{{profileName}}”, p. ej. {{firstName}}",
+      "tournament_nearby_new_one": "Torneo nuevo a menos de {{radiusKm}} km de “{{profileName}}”: {{firstName}}",
       "tournament_changed": "“{{tournamentName}}” ha cambiado: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "“{{tournamentName}}” ({{date}}) ha desaparecido de chess-results; probablemente se ha cancelado",
       "game_analysis_finished": "Análisis terminado: {{white}} – {{black}} está analizada por completo",
@@ -1156,6 +1162,9 @@
     "title": "Amigos",
     "searchUsers": "Buscar usuarios",
     "searchResults": "Resultados de búsqueda",
+    "searchNone": "No se encontró a nadie.",
+    "searchShort": "Escribe al menos 2 caracteres.",
+    "alreadyFriends": "Ya sois amigos",
     "tabs": {
       "friends": "Amigos",
       "requests": "Solicitudes"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "Lista",
       "listAndMap": "Lista y mapa",
-      "map": "Mapa",
-      "calendar": "Calendario"
+      "map": "Mapa"
     },
     "speed": {
       "Standard": "Clásico",
@@ -5090,8 +5098,6 @@
       "loadFailed": "No se pudo cargar el torneo ahora mismo. Comprueba tu conexión e inténtalo de nuevo."
     },
     "calendar": {
-      "previousMonth": "Mes anterior",
-      "nextMonth": "Mes siguiente",
       "today": "Hoy",
       "more": "+{{count}} más",
       "week": "Sem. {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "Fechas inverosímiles",
       "short": {
         "bookmarked": "Guardado",
-        "calendar": "Calendario",
         "hide": "Ocultar",
         "show": "Mostrar",
         "report": "Notificar"
@@ -5664,7 +5669,7 @@
       "unreachable": "Ningún camino lleva de la posición anterior a esta: las piezas no pueden aparecer de la nada.",
       "tooFar": "Las dos posiciones están separadas por más de {{count}} medias jugadas, así que la búsqueda no puede cubrirlo.",
       "samePosition": "Ambas posiciones son iguales: no hay hueco.",
-      "noAnchor": "Se desconoce la posición antes del hueco. Cierra primero el hueco anterior.",
+      "noAnchor": "Se desconoce la posición antes del hueco. Corrige primero la parte anterior: contiene una jugada imposible o tiene otro hueco delante.",
       "noGap": "Esta parte ya continúa la anterior.",
       "noPrevious": "Esta es la primera parte: no hay nada antes.",
       "targetNotAPosition": "La búsqueda necesita una POSICIÓN como objetivo; una secuencia de jugadas tras un hueco no tiene una posición inicial conocida propia.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "Último diagrama",
       "diagramNo": "Diagrama {{n}}",
       "diagramAt": "Diagrama en la página {{page}}",
-      "diagramCount": "{{n}} diagramas",
       "pickHint": "Haz doble clic en un diagrama del libro para colocarlo aquí.",
       "sideUnknown": "Turno desconocido",
       "analyse": "Analizar",
@@ -7035,7 +7039,7 @@
       "answerLine": "Línea",
       "listen": "Escuchar la explicación",
       "stop": "Detener",
-      "audioOnly": "solo audio",
+      "audioOnly": "Solo audio",
       "clipFailed": "No se pudo reproducir el fragmento.",
       "saveFailed": "Resultado no guardado.",
       "done": "¡Hecho!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Todos los tipos",
       "gameLabel": "Partida",
       "gameAll": "Todas las partidas",
-      "listen": "escuchar",
+      "listen": "Escuchar",
       "quote": "Cita original",
       "cat": {
         "schwaeche": "Debilidades",

@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "現在 chess.com に接続できません。1 分後にもう一度お試しください。"
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "カレンダー",
+      "prevMonthLabel": "前の月",
+      "nextMonthLabel": "次の月"
+    },
     "reset": "リセット",
     "optional": "任意",
     "pickFriendFirst": "まずフレンドを1人以上選んでください。",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "「{{itemName}}」のリクエストが承認されました",
       "catalog_request_declined": "「{{itemName}}」のリクエストが却下されました",
       "tournament_nearby_new": "「{{profileName}}」から{{radiusKm}} km以内に新しいトーナメントが{{count}}件、例: {{firstName}}",
+      "tournament_nearby_new_one": "「{{profileName}}」から{{radiusKm}} km以内に新しいトーナメント: {{firstName}}",
       "tournament_changed": "「{{tournamentName}}」が変更されました: {{oldDate}} → {{newDate}}、{{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "「{{tournamentName}}」（{{date}}）がchess-resultsから消えました — 中止の可能性があります",
       "game_analysis_finished": "解析完了: {{white}} – {{black}} の解析がすべて終わりました",
@@ -1156,6 +1162,9 @@
     "title": "フレンド",
     "searchUsers": "ユーザーを検索",
     "searchResults": "検索結果",
+    "searchNone": "見つかりませんでした。",
+    "searchShort": "2文字以上入力してください。",
+    "alreadyFriends": "すでにフレンドです",
     "tabs": {
       "friends": "フレンド",
       "requests": "リクエスト"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "リスト",
       "listAndMap": "リストと地図",
-      "map": "地図",
-      "calendar": "カレンダー"
+      "map": "地図"
     },
     "speed": {
       "Standard": "クラシカル",
@@ -5090,8 +5098,6 @@
       "loadFailed": "現在トーナメントを読み込めません。接続を確認してもう一度お試しください。"
     },
     "calendar": {
-      "previousMonth": "前の月",
-      "nextMonth": "次の月",
       "today": "今日",
       "more": "+{{count}} 件",
       "week": "第 {{week}} 週",
@@ -5259,7 +5265,6 @@
       "implausible": "不自然な日付",
       "short": {
         "bookmarked": "保存済み",
-        "calendar": "カレンダー",
         "hide": "非表示",
         "show": "表示",
         "report": "報告"
@@ -5664,7 +5669,7 @@
       "unreachable": "前の局面からこの局面に至る手順はありません。駒が何もないところから現れることはありません。",
       "tooFar": "2 つの局面は {{count}} 半手以上離れているため、探索では対応できません。",
       "samePosition": "2 つの局面は同じです。空白はありません。",
-      "noAnchor": "空白の前の局面が不明です。先に前の空白を埋めてください。",
+      "noAnchor": "空白の前の局面が不明です。先に前の部分を直してください。指せない手があるか、その前にも空白があります。",
       "noGap": "このパートはすでに前のパートに続いています。",
       "noPrevious": "これは最初のパートです。前には何もありません。",
       "targetNotAPosition": "探索の目標には局面が必要です。空白の後の手順には、それ自体の既知の開始局面がありません。",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "最後の図",
       "diagramNo": "図 {{n}}",
       "diagramAt": "{{page}} ページの図",
-      "diagramCount": "{{n}} 個の図",
       "pickHint": "ブックの図をダブルクリックすると、ここに配置されます。",
       "sideUnknown": "手番不明",
       "analyse": "解析",

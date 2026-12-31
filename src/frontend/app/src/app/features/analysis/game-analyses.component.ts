@@ -32,6 +32,7 @@ import {
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { analysisTitle } from './analysis-title.util';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
+import { formatDecimal } from '../../shared/format/count';
 import { formatResult } from '../../shared/format/result';
 
 /**
@@ -126,7 +127,7 @@ import { formatResult } from '../../shared/format/result';
           <p class="muted intro">{{ 'gameAnalysis.intro' | translate }}</p>
           <mat-form-field appearance="outline" class="full">
             <mat-label>{{ 'gameAnalysis.pgnLabel' | translate }}</mat-label>
-            <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="3" cdkAutosizeMaxRows="12"
+            <textarea matInput spellcheck="false" cdkTextareaAutosize cdkAutosizeMinRows="3" cdkAutosizeMaxRows="12"
                       [(ngModel)]="pgn" [disabled]="creating"
                       [placeholder]="'gameAnalysis.pgnPlaceholder' | translate"></textarea>
           </mat-form-field>
@@ -370,9 +371,7 @@ export class GameAnalysesComponent implements OnInit, OnDestroy {
       // Unter einer Stellung je Minute braucht es zwei Nachkommastellen. Mit einer stand dort
       // „0.0 Stellungen/min" NEBEN einer Restdauer von 155 Stunden — die Zahl war richtig
       // (0,03/min), die Anzeige machte daraus einen Widerspruch.
-      perMinute: t.perMinute >= 10 ? t.perMinute.toFixed(0)
-        : t.perMinute >= 1 ? t.perMinute.toFixed(1)
-        : t.perMinute.toFixed(2),
+      perMinute: formatDecimal(t.perMinute, t.perMinute >= 10 ? 0 : t.perMinute >= 1 ? 1 : 2, this.translate.currentLang()),
       eta: t.etaMinutes ? formatEta(t.etaMinutes, this.translate) : null,
     };
   }

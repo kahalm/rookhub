@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "目前无法连接 chess.com，请一分钟后再试。"
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "日历",
+      "prevMonthLabel": "上个月",
+      "nextMonthLabel": "下个月"
+    },
     "reset": "重置",
     "optional": "可选",
     "pickFriendFirst": "请先至少选择一位好友。",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "你对“{{itemName}}”的申请已获批准",
       "catalog_request_declined": "你对“{{itemName}}”的申请被拒绝",
       "tournament_nearby_new": "“{{profileName}}”周边 {{radiusKm}} 公里内有 {{count}} 个新比赛，例如 {{firstName}}",
+      "tournament_nearby_new_one": "“{{profileName}}”周边 {{radiusKm}} 公里内有新比赛：{{firstName}}",
       "tournament_changed": "“{{tournamentName}}”已变更：{{oldDate}} → {{newDate}}，{{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "“{{tournamentName}}”（{{date}}）已从 chess-results 上消失 — 可能已取消",
       "game_analysis_finished": "分析完成：{{white}} – {{black}} 已全部分析",
@@ -1156,6 +1162,9 @@
     "title": "好友",
     "searchUsers": "搜索用户",
     "searchResults": "搜索结果",
+    "searchNone": "未找到任何人。",
+    "searchShort": "请至少输入 2 个字符。",
+    "alreadyFriends": "已是好友",
     "tabs": {
       "friends": "好友",
       "requests": "请求"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "列表",
       "listAndMap": "列表和地图",
-      "map": "地图",
-      "calendar": "日历"
+      "map": "地图"
     },
     "speed": {
       "Standard": "慢棋",
@@ -5090,8 +5098,6 @@
       "loadFailed": "目前无法加载比赛。请检查网络连接后重试。"
     },
     "calendar": {
-      "previousMonth": "上个月",
-      "nextMonth": "下个月",
       "today": "今天",
       "more": "+{{count}} 场",
       "week": "第 {{week}} 周",
@@ -5259,7 +5265,6 @@
       "implausible": "日期不合理",
       "short": {
         "bookmarked": "已保存",
-        "calendar": "日历",
         "hide": "隐藏",
         "show": "显示",
         "report": "报告"
@@ -5664,7 +5669,7 @@
       "unreachable": "从之前的局面无法到达此局面——棋子不会凭空出现。",
       "tooFar": "两个局面相距超过 {{count}} 个半回合，搜索无法覆盖。",
       "samePosition": "两个局面相同——没有空缺。",
-      "noAnchor": "空缺之前的局面未知。请先补全前面的空缺。",
+      "noAnchor": "空缺之前的局面未知。请先修正前面的部分：其中有一步无法走，或者它前面还有空缺。",
       "noGap": "此部分已经接续上一部分。",
       "noPrevious": "这是第一部分——前面没有内容。",
       "targetNotAPosition": "搜索需要一个局面作为目标；空缺之后的着法序列本身没有已知的起始局面。",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "最后一张图",
       "diagramNo": "图 {{n}}",
       "diagramAt": "第 {{page}} 页的图",
-      "diagramCount": "{{n}} 张图",
       "pickHint": "双击书中的图即可在这里摆出局面。",
       "sideUnknown": "轮到哪方走未知",
       "analyse": "分析",

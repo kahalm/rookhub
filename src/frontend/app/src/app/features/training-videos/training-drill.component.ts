@@ -133,7 +133,13 @@ const WRONG_MOVE_SHOW_MS = 700;
                 <section class="block">
                   <h3>{{ 'trainingVideos.trainerComment' | translate }}</h3>
                   <p>{{ seg.comment | san: 'text' }}</p>
-                  @if (seg.quote) { <p class="quote">{{ 'trainingVideos.quote' | translate: { text: seg.quote } }}</p> }
+                  <!-- Das Rohzitat ist oft sehr lang und schob „Weiter“ aus dem Bild: zugeklappt wie im Notizbuch. -->
+                  @if (seg.quote) {
+                    <details class="raw">
+                      <summary>{{ 'trainingVideos.notebook.quote' | translate }}</summary>
+                      <p class="quote">{{ 'trainingVideos.quote' | translate: { text: seg.quote } }}</p>
+                    </details>
+                  }
                 </section>
               }
               @if (seg.question?.answerLine; as line) {
@@ -179,6 +185,8 @@ const WRONG_MOVE_SHOW_MS = 700;
     .actions button, .actions a { min-height: 44px; }
     .block h3 { font-size: .9rem; margin: 0 0 2px; color: var(--mat-sys-on-surface-variant); }
     .quote { font-style: italic; margin-top: 4px !important; }
+    .raw summary { cursor: pointer; padding: 12px 0; width: fit-content; color: var(--rh-accent); font-weight: 500; }
+    .block > p, .quote { max-width: 75ch; }
     .lbl { color: var(--mat-sys-on-surface-variant); }
     .muted { color: var(--mat-sys-on-surface-variant); font-size: .9rem; }
     .done h2 { margin: 16px 0 8px; }

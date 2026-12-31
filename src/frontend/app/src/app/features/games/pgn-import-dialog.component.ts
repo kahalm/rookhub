@@ -13,6 +13,17 @@ import { GamesService, PgnImportResult } from './games.service';
 /** Größer nimmt der Server nicht (`SavedGameService.MaxImportChars`) — vorher abfangen spart den Upload. */
 export const MAX_PGN_CHARS = 5_000_000;
 
+/** Zweiter Versuch nach einer Korrektur: was beim ersten schon ankam, zählt weiter als neu und nicht als „schon vorhanden“. */
+export function mergeImports(before: PgnImportResult | undefined, now: PgnImportResult): PgnImportResult {
+  if (!before) return now;
+  return {
+    ...now,
+    imported: before.imported + now.imported,
+    duplicates: Math.max(0, now.duplicates - before.imported),
+    ids: [...new Set([...before.ids, ...now.ids])],
+  };
+}
+
 /**
  * „PGN hochladen" auf `/games` (0.553.0): eine Datei wählen ODER das PGN einfügen — die Datei landet im Textfeld,
  * man sieht also, was hochgeht. Auch mehrere Partien auf einmal. Ging alles durch, schließt der Dialog mit dem
@@ -35,7 +46,7 @@ export const MAX_PGN_CHARS = 5_000_000;
       @if (fileName()) { <span class="file-name">{{ fileName() }}</span> }
       <mat-form-field appearance="outline" class="text">
         <mat-label>{{ 'games.pgnUpload.paste' | translate }}</mat-label>
-        <textarea matInput rows="10" [ngModel]="text()" (ngModelChange)="text.set($event); error.set(null)"
+        <textarea matInput rows="10" [ngModel]="text()" (ngModelChange)="edited($event)"
                   [disabled]="busy()" spellcheck="false"></textarea>
       </mat-form-field>
       @if (busy()) { <mat-progress-bar mode="indeterminate" /> }
@@ -55,12 +66,12 @@ export const MAX_PGN_CHARS = 5_000_000;
     </div>
     <div mat-dialog-actions align="end">
       @if (result()) {
-        <button mat-flat-button (click)="ref.close(result() ?? undefined)">{{ 'common.close' | translate }}</button>
+        <button mat-flat-button (click)="ref.close(outcome())">{{ 'common.close' | translate }}</button>
       } @else {
         <!-- d8-rk-pgn-dialog-hochladen-ohne-grund: gesperrtes „Hochladen“ sagt, was fehlt (DESIGN 5.6); derselbe Satz
              wie die Fehlermeldung bei leerem Text. -->
         @if (!busy() && !text().trim() && !error()) { <span class="why" role="status">{{ 'games.pgnUpload.error.empty' | translate }}</span> }
-        <button mat-button (click)="ref.close()">{{ 'common.cancel' | translate }}</button>
+        <button mat-button (click)="ref.close(outcome())">{{ 'common.cancel' | translate }}</button>
         <button mat-flat-button (click)="upload()" [disabled]="busy() || !text().trim()">
           <mat-icon>cloud_upload</mat-icon> {{ 'games.pgnUpload.import' | translate }}
         </button>
@@ -87,7 +98,10 @@ export class PgnImportDialogComponent {
   readonly fileName = signal<string | null>(null);
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
+  /** Ergebnis des letzten Versuchs, solange der Text dazu unverändert dasteht. */
   readonly result = signal<PgnImportResult | null>(null);
+  /** Alles, was dieser Dialog schon übernommen hat (mehrere Versuche zusammengezählt); auch nach Escape lesbar. */
+  readonly outcome = signal<PgnImportResult | undefined>(undefined);
 
   async onFile(e: Event): Promise<void> {
     const input = e.target as HTMLInputElement;
@@ -96,8 +110,14 @@ export class PgnImportDialogComponent {
     if (!f) return;
     if (f.size > MAX_PGN_CHARS * 4) { this.error.set('tooLarge'); return; }
     this.fileName.set(f.name);
-    this.text.set(await f.text());
+    this.edited(await f.text());
+  }
+
+  /** Neuer Text = neuer Versuch: das alte Ergebnis verschwindet, „Hochladen“ ist wieder da (vorher blieb nur „Schließen“). */
+  edited(text: string): void {
+    this.text.set(text);
     this.error.set(null);
+    this.result.set(null);
   }
 
   upload(): void {
@@ -109,8 +129,10 @@ export class PgnImportDialogComponent {
     this.games.importPgn(pgn).subscribe({
       next: r => {
         this.busy.set(false);
+        const all = mergeImports(this.outcome(), r);
+        this.outcome.set(all);
         if (r.failed.length || r.truncated) this.result.set(r);   // offen lassen: der Nutzer soll sehen, was fehlt
-        else this.ref.close(r);
+        else this.ref.close(all);
       },
       error: (err: HttpErrorResponse) => {
         this.busy.set(false);

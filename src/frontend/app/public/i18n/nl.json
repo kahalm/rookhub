@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "chess.com is nu niet bereikbaar — probeer het over een minuut opnieuw."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Kalender",
+      "prevMonthLabel": "Vorige maand",
+      "nextMonthLabel": "Volgende maand"
+    },
     "reset": "Resetten",
     "optional": "Optioneel",
     "pickFriendFirst": "Kies eerst minstens één vriend.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "Je aanvraag voor \"{{itemName}}\" is goedgekeurd",
       "catalog_request_declined": "Je aanvraag voor \"{{itemName}}\" is afgewezen",
       "tournament_nearby_new": "{{count}} nieuwe toernooien binnen {{radiusKm}} km van \"{{profileName}}\", bijv. {{firstName}}",
+      "tournament_nearby_new_one": "Nieuw toernooi binnen {{radiusKm}} km van \"{{profileName}}\": {{firstName}}",
       "tournament_changed": "\"{{tournamentName}}\" is gewijzigd: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "\"{{tournamentName}}\" ({{date}}) is van chess-results verdwenen — waarschijnlijk geannuleerd",
       "game_analysis_finished": "Analyse voltooid: {{white}} – {{black}} is volledig geanalyseerd",
@@ -1156,6 +1162,9 @@
     "title": "Vrienden",
     "searchUsers": "Gebruikers zoeken",
     "searchResults": "Zoekresultaten",
+    "searchNone": "Niemand gevonden.",
+    "searchShort": "Voer minstens 2 tekens in.",
+    "alreadyFriends": "Al bevriend",
     "tabs": {
       "friends": "Vrienden",
       "requests": "Verzoeken"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "Lijst",
       "listAndMap": "Lijst & kaart",
-      "map": "Kaart",
-      "calendar": "Kalender"
+      "map": "Kaart"
     },
     "speed": {
       "Standard": "Klassiek",
@@ -5090,8 +5098,6 @@
       "loadFailed": "Het toernooi kon nu niet worden geladen. Controleer je verbinding en probeer het opnieuw."
     },
     "calendar": {
-      "previousMonth": "Vorige maand",
-      "nextMonth": "Volgende maand",
       "today": "Vandaag",
       "more": "+{{count}} meer",
       "week": "Wk {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "Onwaarschijnlijke data",
       "short": {
         "bookmarked": "Opgeslagen",
-        "calendar": "Agenda",
         "hide": "Verbergen",
         "show": "Tonen",
         "report": "Melden"
@@ -5664,7 +5669,7 @@
       "unreachable": "Geen weg leidt van de vorige stelling naar deze — stukken kunnen niet uit het niets verschijnen.",
       "tooFar": "De twee stellingen liggen meer dan {{count}} halve zetten uit elkaar, dus de zoekopdracht kan het niet overbruggen.",
       "samePosition": "Beide stellingen zijn hetzelfde — er is geen gat.",
-      "noAnchor": "De stelling vóór het gat is onbekend. Sluit eerst het eerdere gat.",
+      "noAnchor": "De stelling vóór het gat is onbekend. Herstel eerst het deel ervoor: een zet daarin is niet mogelijk, of er zit nog een gat voor.",
       "noGap": "Dit deel sluit al aan op het vorige.",
       "noPrevious": "Dit is het eerste deel — er staat niets voor.",
       "targetNotAPosition": "De zoekopdracht heeft een STELLING als doel nodig; een zetreeks na een gat heeft geen eigen bekende beginstelling.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "Laatste diagram",
       "diagramNo": "Diagram {{n}}",
       "diagramAt": "Diagram op pagina {{page}}",
-      "diagramCount": "{{n}} diagrammen",
       "pickHint": "Dubbelklik op een diagram in het boek om het hier op te zetten.",
       "sideUnknown": "Wie aan zet is, is onbekend",
       "analyse": "Analyseren",
@@ -7035,7 +7039,7 @@
       "answerLine": "Lijn",
       "listen": "Uitleg beluisteren",
       "stop": "Stoppen",
-      "audioOnly": "alleen geluid",
+      "audioOnly": "Alleen geluid",
       "clipFailed": "Het fragment kon niet worden afgespeeld.",
       "saveFailed": "Resultaat niet opgeslagen.",
       "done": "Klaar!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Alle soorten",
       "gameLabel": "Partij",
       "gameAll": "Alle partijen",
-      "listen": "beluisteren",
+      "listen": "Beluisteren",
       "quote": "Letterlijk citaat",
       "cat": {
         "schwaeche": "Zwaktes",

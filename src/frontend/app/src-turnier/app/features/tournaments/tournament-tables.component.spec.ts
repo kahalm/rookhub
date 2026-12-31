@@ -671,7 +671,7 @@ describe('TournamentTablesComponent', () => {
     const right = el.querySelector('.split-tables > section.split-pairings')!;
     expect(right.querySelector('h2')!.textContent).toContain('tournaments.tabs.pairings');
     expect(right.querySelector('.round-selector')).not.toBeNull();
-    expect(right.querySelector('td.result-cell')!.textContent).toContain('1-0');
+    expect(right.querySelector('td.result-cell')!.textContent).toContain('1–0');
   });
 
   it('breit ohne Paarungen: ein Satz mit Grund statt eines leeren Tabellenkopfs (alles-voll-2)', () => {

@@ -11,6 +11,58 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.245.3', date: '2026-12-31', changes: [
+      {
+        en: 'Going back to a list (browser or arrow in the app) returns you to the place you left, even if the list loads slowly.',
+        de: 'Beim Zurückgehen zu einer Liste (Browser oder Pfeil in der App) stehst du wieder an der Stelle, die du verlassen hast, auch wenn die Liste langsam lädt.',
+      },
+      {
+        en: 'The page no longer jumps sideways when a dialog opens or a page is short. Several dialogs no longer show a scroll bar without need.',
+        de: 'Die Seite springt nicht mehr zur Seite, wenn sich ein Dialog öffnet oder eine Seite kurz ist. Mehrere Dialoge zeigen keine unnötige Rollleiste mehr.',
+      },
+      {
+        en: 'Upload PGN: a game pasted as a single line is read correctly. After a correction you can try again in the same dialog.',
+        de: 'PGN hochladen: Eine Partie, die in einer einzigen Zeile eingefügt wird, wird richtig gelesen. Nach einer Korrektur kannst du es im selben Dialog noch einmal versuchen.',
+      },
+      {
+        en: 'Analysis board: impossible positions are rejected with a reason, and the position editor scrolls into view when you open it.',
+        de: 'Analysebrett: Unmögliche Stellungen werden mit Begründung abgelehnt, und der Stellungseditor rückt beim Öffnen ins Bild.',
+      },
+      {
+        en: 'Courses: when you paste positions, the result comes into view, lines that could not be read stay in the field for correction, and an empty board is no longer accepted. The comment on a pasted position now appears when you browse the lines.',
+        de: 'Kurse: Beim Einfügen von Stellungen rückt das Ergebnis ins Bild, nicht lesbare Zeilen bleiben zum Korrigieren im Feld, und ein leeres Brett wird nicht mehr angenommen. Der Kommentar einer eingefügten Stellung steht jetzt auch beim Durchsehen der Linien.',
+      },
+      {
+        en: 'Games: the “Moves” column counts full moves. Calendars and decimal numbers follow the language of the app.',
+        de: 'Partien: Die Spalte „Züge“ zählt ganze Züge. Kalender und Dezimalzahlen folgen der Sprache der App.',
+      },
+      {
+        en: 'Lessons: long texts are easier to read, the raw quote is folded away, and in the notebook the game filter only offers games of the chosen type.',
+        de: 'Trainerstunden: Lange Texte sind besser lesbar, das Rohzitat ist zugeklappt, und im Notizbuch bietet der Partiefilter nur Partien der gewählten Art an.',
+      },
+      {
+        en: 'Tournament site: the radius of a saved search is shown correctly, “My tournaments” shows rating changes with decimals, and dates come from the tournament calendar where available.',
+        de: 'Turnierseite: Der Umkreis einer gespeicherten Suche wird richtig angezeigt, „Meine Turniere“ zeigt Wertungsänderungen mit Nachkommastellen, und Termine kommen, wo vorhanden, aus dem Turnierkalender.',
+      },
+      {
+        en: 'Reconstruct a game: if a gap cannot be closed, the message now also names an impossible move before it as a cause. “Position from image” closes with Escape as long as no image has been chosen. In the e-book reader, a page number beyond the end goes to the last page.',
+        de: 'Partie rekonstruieren: Lässt sich eine Lücke nicht schließen, nennt der Hinweis nun auch einen unmöglichen Zug davor als Ursache. „Stellung aus Bild“ schließt mit Escape, solange kein Bild gewählt ist. Im E-Book-Leser führt eine zu große Seitenzahl zur letzten Seite.',
+      },
+      {
+        en: 'E-books: the upload dialog closes with Escape as long as nothing has been entered. A notification about a single new tournament reads correctly.',
+        de: 'E-Books: Der Dialog zum Hochladen schließt mit Escape, solange nichts eingegeben ist. Die Benachrichtigung über ein einzelnes neues Turnier ist richtig formuliert.',
+      },
+      {
+        en: 'Course comments no longer show a space between a move and the comma after it. In the list of maxims, chapter and position in the book are separated.',
+        de: 'In Kurs-Kommentaren steht kein Leerzeichen mehr zwischen einem Zug und dem Komma danach. Bei den Merksätzen sind Kapitel und Stelle im Buch getrennt.',
+      },
+      {
+        en: 'Friends: a search without results says so, and people you are already friends with, or have already asked, no longer show an “add” button.',
+        de: 'Freunde: Eine Suche ohne Treffer sagt das jetzt, und bei Personen, mit denen du schon befreundet bist oder denen du schon eine Anfrage geschickt hast, steht kein Knopf zum Hinzufügen mehr.',
+      },
+    ],
+  },
+  {
     version: '1.245.2', date: '2026-12-31', changes: [
       {
         en: 'Internal: the UI sweep (tools/ui-sweep) writes every finished shot to a run log and can continue an interrupted run with “--resume” instead of starting over.',

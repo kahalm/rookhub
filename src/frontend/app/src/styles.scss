@@ -30,6 +30,11 @@ html.dark-theme {
 }/* You can add global styles to this file, and also import other style files */
 
 html, body { height: 100%; }
+/* Der Platz der Rollleiste bleibt immer frei: Chrome rechnet `vw` bei `overflow: scroll` am <html> (so sperrt CDK den
+   Hintergrund eines offenen Dialogs) OHNE Rollleiste, sonst mit. Jede Seite mit `max-width: …96vw` sprang deshalb beim
+   Öffnen eines Dialogs 7 px nach innen; ebenso beim Wechsel zwischen kurzen und langen Seiten. Im Vollbild kein Rand. */
+html { scrollbar-gutter: stable; }
+html:is(:fullscreen, :has(:fullscreen)) { scrollbar-gutter: auto; }
 body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
 /* Native Felder und Knöpfe erben die Schrift nicht von selbst (standen in der Browser-Schrift). `:where()` ohne Gewicht:
    Material und bewusste Festbreiten-Schriften gewinnen weiter. */
@@ -294,6 +299,9 @@ $rh-piece-roles: (pawn: 'P', knight: 'N', bishop: 'B', rook: 'R', queen: 'Q', ki
      Spezifität 0,4,1 > Materials 0,3,0 — Einzelregeln in Komponenten (gekapselt, 0,2,0) kamen dagegen nicht an.
      Kopfzeile mit ✕ (Titel in einer Hülle, z. B. Endlos-Hilfe): Materials Regel greift dort nicht (kein direkter
      Nachbar), der Inhalt hatte 20 px oben — jetzt wie beim schlichten Titel 0 bzw. 8 px mit Formfeld. */
+/* - Endet der Inhalt mit einem Knopf (Datei wählen, „?“), ragt dessen 48-px-Tippfläche 4 px darunter: bei 0 px Polster
+     bekam der ganze Dialog eine Rollleiste, obwohl alles Platz hatte („Neuen Kurs erstellen“, Durchklicken 31.12.2026). */
+html { --mat-dialog-with-actions-content-padding: 20px 24px 4px; }
 html .mat-mdc-dialog-container :has(> .mat-mdc-dialog-title) + .mat-mdc-dialog-content { padding-top: 0; }
 html .mat-mdc-dialog-container .mat-mdc-dialog-title + .mat-mdc-dialog-content:has(.mat-mdc-form-field),
 html .mat-mdc-dialog-container :has(> .mat-mdc-dialog-title) + .mat-mdc-dialog-content:has(.mat-mdc-form-field) {

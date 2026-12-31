@@ -78,6 +78,19 @@
     "worksheet_conflict": "Valaki más közben módosította ezt a lapot. Újratöltöttük — ellenőrizd, és próbáld újra."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Naptár",
+      "openCalendarLabel": "Naptár megnyitása",
+      "closeCalendarLabel": "Naptár bezárása",
+      "prevMonthLabel": "Előző hónap",
+      "nextMonthLabel": "Következő hónap",
+      "prevYearLabel": "Előző év",
+      "nextYearLabel": "Következő év",
+      "prevMultiYearLabel": "Előző 24 év",
+      "nextMultiYearLabel": "Következő 24 év",
+      "switchToMonthViewLabel": "Nap választása",
+      "switchToMultiYearViewLabel": "Hónap és év választása"
+    },
     "reset": "Visszaállítás",
     "optional": "Nem kötelező",
     "pickFriendFirst": "Előbb válassz legalább egy barátot.",
@@ -1002,6 +1015,9 @@
     "title": "Barátok",
     "searchUsers": "Felhasználók keresése",
     "searchResults": "Keresési eredmények",
+    "searchNone": "Senki sem található.",
+    "searchShort": "Adj meg legalább 2 karaktert.",
+    "alreadyFriends": "Már ismerősök vagytok",
     "tabs": {
       "friends": "Barátok",
       "requests": "Kérések"
@@ -2565,7 +2581,7 @@
     },
     "kindCalculation": "Számolás",
     "emptyCourse": {
-      "gamesOnly": "Csak kommentált játszmák, feladatok nélkül",
+      "gamesOnly": "Csak átnézhető játszmák és állások, feladatok nélkül",
       "noLines": "Ez a tanfolyam még üres.",
       "noLinesOwner": "Még nincsenek feladatok — adj hozzá változatokat a tanfolyam oldalán.",
       "browseGames": "Játszmák átnézése",
@@ -3815,7 +3831,9 @@
       "erase": "Radír",
       "clear": "Tábla ürítése",
       "startpos": "Alapállás",
-      "needKings": "Mindkét színből pontosan egy király szükséges."
+      "needKings": "Mindkét színből pontosan egy király szükséges.",
+      "pawnsOnEdge": "Gyalog nem állhat az első vagy az utolsó soron.",
+      "wrongSideInCheck": "Az a fél áll sakkban, aki nem következik. A másik fél következik?"
     },
     "queueBackground": "Elemzés a háttérben",
     "openJobs": "Elemzési feladatok",
@@ -4284,6 +4302,7 @@
       "catalog_request_approved": "A(z) „{{itemName}}” kérésedet jóváhagyták",
       "catalog_request_declined": "A(z) „{{itemName}}” kérésedet elutasították",
       "tournament_nearby_new": "{{count}} új verseny {{radiusKm}} km-en belül — „{{profileName}}”, például {{firstName}}",
+      "tournament_nearby_new_one": "Új verseny {{radiusKm}} km-en belül — „{{profileName}}”: {{firstName}}",
       "tournament_changed": "„{{tournamentName}}” megváltozott: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "„{{tournamentName}}” ({{date}}) eltűnt a chess-resultsról — valószínűleg elmarad",
       "game_analysis_finished": "Elemzés kész: {{white}} – {{black}} mélyen elemezve",
@@ -6219,8 +6238,7 @@
     "tabs": {
       "list": "Lista",
       "listAndMap": "Lista és térkép",
-      "map": "Térkép",
-      "calendar": "Naptár"
+      "map": "Térkép"
     },
     "speed": {
       "Standard": "Hosszú",
@@ -6256,8 +6274,6 @@
       "loadFailed": "A versenyt most nem sikerült betölteni. Ellenőrizd a kapcsolatot, és próbáld újra."
     },
     "calendar": {
-      "previousMonth": "Előző hónap",
-      "nextMonth": "Következő hónap",
       "today": "Ma",
       "more": "+{{count}} további",
       "week": "{{week}}. hét",
@@ -6430,7 +6446,6 @@
       "implausible": "Valószínűtlen időszak",
       "short": {
         "bookmarked": "Megjelölve",
-        "calendar": "Naptár",
         "hide": "Elrejtés",
         "show": "Mutasd",
         "report": "Jelentés"
@@ -7297,7 +7312,7 @@
       "unreachable": "Az előtte lévő állásból nem vezet ide út — bábuk nem keletkezhetnek a semmiből.",
       "tooFar": "A két állás távolabb van egymástól, mint {{count}} féllépés, így a keresés nem éri el.",
       "samePosition": "A két állás ugyanaz — nincs hézag.",
-      "noAnchor": "A hézag előtti állás ismeretlen. Előbb az azelőtti hézagot töltsd ki.",
+      "noAnchor": "A hézag előtti állás ismeretlen. Előbb az előző részt javítsd ki: egy lépés nem lehetséges benne, vagy előtte is van egy hézag.",
       "noGap": "Ez a rész már az előzőhöz kapcsolódik.",
       "noPrevious": "Ez az első rész — előtte nincs semmi.",
       "targetNotAPosition": "A keresésnek ÁLLÁS kell célként; egy hézag utáni lépéssornak magának sincs ismert kiindulóállása.",
@@ -8176,7 +8191,6 @@
       "lastDiagram": "Utolsó diagram",
       "diagramNo": "{{n}}. diagram",
       "diagramAt": "Diagram a(z) {{page}}. oldalon",
-      "diagramCount": "{{n}} diagram",
       "pickHint": "Kattints duplán egy diagramra a könyvben, és itt felállítjuk.",
       "sideUnknown": "Nem ismert, ki lép",
       "analyse": "Elemzés",
@@ -9058,7 +9072,7 @@
       "answerLine": "Megoldás menete",
       "listen": "Magyarázat meghallgatása",
       "stop": "Leállítás",
-      "audioOnly": "csak hang",
+      "audioOnly": "Csak hang",
       "clipFailed": "A részletet nem sikerült lejátszani.",
       "saveFailed": "Az eredmény nincs elmentve.",
       "done": "Kész!",
@@ -9100,7 +9114,7 @@
       "kindAll": "Minden típus",
       "gameLabel": "Játszma",
       "gameAll": "Minden játszma",
-      "listen": "meghallgatás",
+      "listen": "Meghallgatás",
       "quote": "Eredeti idézet",
       "cat": {
         "schwaeche": "Gyengeségek",

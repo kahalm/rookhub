@@ -492,6 +492,11 @@ describe('ReconstructDetailComponent', () => {
 
     // „gibt es nicht" und „nicht gefunden" sind verschiedene Auskünfte und haben eigene Texte.
     expect(c.gapMessageKey()).toBe('reconstruct.gap.unreachable');
+
+    // Nach einer Änderung an den Teilen gilt die Auskunft nicht mehr.
+    c.toggleCertain(position);
+    http.expectOne({ url: '/api/reconstructions/5/parts/2', method: 'PUT' }).flush(data([part({ id: 1 }), position]));
+    expect(c.gapMessageKey()).toBeNull();
   });
 
   it('springt am Ende einer Linie zum nächsten Teil und am Anfang zum vorigen', () => {

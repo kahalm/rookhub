@@ -25,6 +25,25 @@ describe('PositionSetupComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
+  it('sagt in der App-Sprache, was fehlt, statt der englischen Meldung von chess.js', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PositionSetupComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const apply = (fen: string) => {
+      const c = TestBed.createComponent(PositionSetupComponent).componentInstance;
+      const sent: string[] = [];
+      c.apply.subscribe(f => sent.push(f));
+      (c as unknown as { ground: unknown }).ground = { getFen: () => fen, destroy: () => undefined };
+      c.applyPosition();
+      return { error: c.error, sent: sent.length };
+    };
+    expect(apply('8/8/8/8/8/8/8/8')).toEqual({ error: 'analysis.setup.needKings', sent: 0 });
+    expect(apply('4k3/8/8/8/8/8/8/P3K3')).toEqual({ error: 'analysis.setup.pawnsOnEdge', sent: 0 });
+    expect(apply('4k3/8/8/8/8/8/8/K3R3')).toEqual({ error: 'analysis.setup.wrongSideInCheck', sent: 0 });
+    expect(apply('4k3/8/8/8/8/8/P7/4K3')).toEqual({ error: '', sent: 1 });
+  });
+
   it('d7: „Brett leeren“/„Grundstellung“ stehen beschriftet im ⋮ statt als lose ✕; hideActions blendet die Knopfzeile aus', async () => {
     await TestBed.configureTestingModule({
       imports: [PositionSetupComponent],

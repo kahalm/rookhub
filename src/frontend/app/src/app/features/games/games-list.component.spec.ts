@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { ANALYSIS_POLL_MS, GamesListComponent, SEARCH_DEBOUNCE_MS, SEARCH_TAKE } from './games-list.component';
+import { ANALYSIS_POLL_MS, GamesListComponent, fullMoves, SEARCH_DEBOUNCE_MS, SEARCH_TAKE } from './games-list.component';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
 import { inFrame } from '../../testing/phone-frame';
@@ -235,6 +235,8 @@ describe('GamesListComponent', () => {
     // Am Handy (ohne Spaltenkopf) stehen Genauigkeit als Etikett mit Trenner und die Zugzahl mit Einheit da.
     expect(el.querySelector('.accuracy .sep')!.textContent).toBe('·');
     expect(el.querySelectorAll('.moves .moves-num').length).toBe(3);
+    // „Züge“ sind ganze Züge, nicht Halbzüge (Durchklicken 1.245.1: eine Partie mit 4 Zügen zeigte 8).
+    expect([7, 8, 1].map(fullMoves)).toEqual([4, 4, 1]);
     expect(el.querySelectorAll('.moves .moves-label').length).toBe(3);
     tick(ANALYSIS_POLL_MS);
     http.expectNone(listRequest);   // nichts läuft → kein Nachfragen

@@ -56,7 +56,7 @@
             @for (s of funnel(); track s.key) {
               <li class="stage" [attr.data-stage]="s.key">
                 <span class="stage-label">{{ 'admin.repcheck.stages.' + s.key | translate }}</span>
-                <span class="bar-track" aria-hidden="true"><span class="bar" [class.out]="s.key === 'uninstalled'" [style.width.%]="s.share"></span></span>
+                <span class="bar-track" aria-hidden="true"><span class="bar" [class.out]="s.key === 'uninstalled'" [class.none]="!s.count" [style.width.%]="s.share"></span></span>
                 <span class="stage-count">{{ s.countText }}</span>
                 <span class="stage-pct" data-testid="stage-pct">{{ s.pctText }}</span>
               </li>

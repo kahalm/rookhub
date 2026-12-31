@@ -255,6 +255,19 @@
     "worksheet_conflict": "Jemand anderes hat das Blatt inzwischen geändert. Es wurde neu geladen — bitte prüfen und noch einmal versuchen."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Kalender",
+      "openCalendarLabel": "Kalender öffnen",
+      "closeCalendarLabel": "Kalender schließen",
+      "prevMonthLabel": "Voriger Monat",
+      "nextMonthLabel": "Nächster Monat",
+      "prevYearLabel": "Voriges Jahr",
+      "nextYearLabel": "Nächstes Jahr",
+      "prevMultiYearLabel": "Vorige 24 Jahre",
+      "nextMultiYearLabel": "Nächste 24 Jahre",
+      "switchToMonthViewLabel": "Tag wählen",
+      "switchToMultiYearViewLabel": "Monat und Jahr wählen"
+    },
     "reset": "Zurücksetzen",
     "optional": "Optional",
     "pickFriendFirst": "Erst mindestens einen Freund wählen.",
@@ -349,16 +362,17 @@
       "catalog_request_approved": "Deine Anfrage für „{{itemName}}“ wurde genehmigt",
       "catalog_request_declined": "Deine Anfrage für „{{itemName}}“ wurde abgelehnt",
       "tournament_nearby_new": "{{count}} neue Turniere im Umkreis von {{radiusKm}} km um „{{profileName}}“, z. B. {{firstName}}",
+      "tournament_nearby_new_one": "Neues Turnier im Umkreis von {{radiusKm}} km um „{{profileName}}“: {{firstName}}",
       "tournament_changed": "„{{tournamentName}}“ hat sich geändert: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "„{{tournamentName}}“ ({{date}}) ist von chess-results verschwunden — vermutlich abgesagt",
       "game_analysis_finished": "Analyse fertig: {{white}} – {{black}} ist tief analysiert",
       "league_scan_awaiting": "Formular über Teilen-Link wartet auf Freigabe: {{white}} – {{black}} ({{club}})",
       "scoresheet_read": "Partieformular gelesen: {{white}} – {{black}}, {{moves}} Halbzüge, {{uncertain}} unsicher",
       "scoresheet_failed": "Partieformular konnte nicht gelesen werden: {{reason}}",
-      "league_batch_uploaded": "Über einen LeagueHub-Teilen-Link wurden {{count}} Formular-Bilder abgelegt",
+      "league_batch_uploaded": "Über einen LeagueHub-Teilen-Link abgelegte Formular-Bilder: {{count}}",
       "ebook_uploaded": "{{username}} hat das E-Book „{{title}}“ hochgeladen",
       "ebook_uploaded_anonymous": "Ohne Anmeldung wurde das E-Book „{{title}}“ hochgeladen",
-      "ebook_ready": "„{{title}}“ ist fertig verarbeitet — {{diagrams}} Diagramme erkannt.",
+      "ebook_ready": "„{{title}}“ ist fertig verarbeitet — erkannte Diagramme: {{diagrams}}.",
       "woodpecker_challenge_received": "{{username}} fordert dich zu einem Woodpecker-Training heraus",
       "woodpecker_challenge_accepted": "{{username}} hat deine Woodpecker-Herausforderung angenommen",
       "worksheet_shared": "{{username}} hat das Aufgabenblatt „{{sheetName}}“ zum Mitbearbeiten mit dir geteilt"
@@ -1445,6 +1459,9 @@
     "title": "Freunde",
     "searchUsers": "Nutzer suchen",
     "searchResults": "Suchergebnisse",
+    "searchNone": "Niemand gefunden.",
+    "searchShort": "Mindestens 2 Zeichen eingeben.",
+    "alreadyFriends": "Bereits befreundet",
     "tabs": {
       "friends": "Freunde",
       "requests": "Anfragen"
@@ -3008,7 +3025,7 @@
     },
     "kindCalculation": "Kalkulation",
     "emptyCourse": {
-      "gamesOnly": "Nur kommentierte Partien, keine Aufgaben",
+      "gamesOnly": "Nur Partien und Stellungen zum Durchsehen, keine Aufgaben",
       "noLines": "Dieser Kurs ist noch leer.",
       "noLinesOwner": "Noch keine Aufgaben – Linien auf der Kursseite hinzufügen.",
       "browseGames": "Partien durchsehen",
@@ -4850,7 +4867,7 @@
       "white": "Weiß",
       "black": "Schwarz",
       "result": "Ergebnis",
-      "event": "Veranstaltung",
+      "event": "Turnier",
       "site": "Ort",
       "round": "Runde",
       "date": "Datum",
@@ -5048,7 +5065,7 @@
       "result": "Ergebnis",
       "resultOpen": "Unbekannt (*)",
       "date": "Datum",
-      "event": "Ereignis",
+      "event": "Turnier",
       "round": "Runde",
       "entryHint": "Gib die Partie am Brett ein und übernimm sie dann in die Vereins-Datenbank. Die Spieler prüfst du auf der nächsten Seite.",
       "entryNoRight": "Dein Konto darf keine Partien in die Vereins-Datenbank übernehmen. Herunterladen geht hier trotzdem."
@@ -5079,7 +5096,9 @@
       "erase": "Radierer",
       "clear": "Brett leeren",
       "startpos": "Grundstellung",
-      "needKings": "Es braucht genau einen König je Farbe."
+      "needKings": "Es braucht genau einen König je Farbe.",
+      "pawnsOnEdge": "Bauern können nicht auf der ersten oder letzten Reihe stehen.",
+      "wrongSideInCheck": "Wer nicht am Zug ist, steht im Schach. Ist die andere Seite am Zug?"
     },
     "queueBackground": "Im Hintergrund analysieren",
     "openJobs": "Analyse-Aufträge",
@@ -6638,8 +6657,7 @@
     "tabs": {
       "list": "Liste",
       "listAndMap": "Liste & Karte",
-      "map": "Karte",
-      "calendar": "Kalender"
+      "map": "Karte"
     },
     "speed": {
       "Standard": "Standard",
@@ -6675,8 +6693,6 @@
       "loadFailed": "Das Turnier konnte gerade nicht geladen werden. Prüfe die Verbindung und versuche es erneut."
     },
     "calendar": {
-      "previousMonth": "Voriger Monat",
-      "nextMonth": "Nächster Monat",
       "today": "Heute",
       "more": "+{{count}} weitere",
       "week": "KW {{week}}",
@@ -6849,7 +6865,6 @@
       "implausible": "Zeitraum unplausibel",
       "short": {
         "bookmarked": "Gemerkt",
-        "calendar": "Kalender",
         "hide": "Ausblenden",
         "show": "Zeigen",
         "report": "Melden"
@@ -7297,7 +7312,7 @@
       "unreachable": "Von der Stellung davor führt kein Weg hierher — Figuren können nicht dazukommen.",
       "tooFar": "Die beiden Stellungen liegen weiter auseinander als {{count}} Halbzüge; so weit kann die Suche nicht schauen.",
       "samePosition": "Beide Stellungen sind dieselbe — es gibt keine Lücke.",
-      "noAnchor": "Die Stellung vor der Lücke ist unbekannt. Schließ zuerst die Lücke davor.",
+      "noAnchor": "Die Stellung vor der Lücke ist unbekannt. Bring zuerst das Teil davor in Ordnung: Ein Zug darin ist nicht möglich, oder vor ihm liegt noch eine Lücke.",
       "noGap": "Dieses Teil schließt schon an das vorige an.",
       "noPrevious": "Das ist das erste Teil — davor liegt nichts.",
       "targetNotAPosition": "Die Suche braucht eine STELLUNG als Ziel; eine Zugfolge nach einer Lücke hat selbst keine bekannte Ausgangsstellung.",
@@ -8176,7 +8191,6 @@
       "lastDiagram": "Letztes Diagramm",
       "diagramNo": "Diagramm {{n}}",
       "diagramAt": "Diagramm auf Seite {{page}}",
-      "diagramCount": "{{n}} Diagramme",
       "pickHint": "Doppelklick auf ein Diagramm im Buch stellt es hier auf.",
       "sideUnknown": "Zugrecht unbekannt",
       "analyse": "Analysieren",
@@ -8778,7 +8792,7 @@
     "restDiscarded": "Rest des Formulars verworfen (Einträge: {{count}}).",
     "sheetEndedHint": "Die Partie endet hier — ein Zug am Brett wird ohne Formular-Eintrag angehängt.",
     "options": "Mögliche Lesarten",
-    "reach": "passt zu {{count}} folgenden Einträgen",
+    "reach": "passt zu folgenden Einträgen: {{count}}",
     "insertHint": "Ein Zug am Brett wird VOR diesem eingefügt.",
     "endHint": "Ende der Partie — ein Zug am Brett hängt einen an.",
     "nextWritten": "Als Nächstes auf dem Formular:",
@@ -9058,7 +9072,7 @@
       "answerLine": "Lösungsweg",
       "listen": "Erklärung hören",
       "stop": "Anhalten",
-      "audioOnly": "nur Ton",
+      "audioOnly": "Nur Ton",
       "clipFailed": "Der Ausschnitt konnte nicht abgespielt werden.",
       "saveFailed": "Ergebnis nicht gespeichert.",
       "done": "Fertig!",
@@ -9100,7 +9114,7 @@
       "kindAll": "Alle Arten",
       "gameLabel": "Partie",
       "gameAll": "Alle Partien",
-      "listen": "anhören",
+      "listen": "Anhören",
       "quote": "Rohzitat",
       "cat": {
         "schwaeche": "Schwächen",

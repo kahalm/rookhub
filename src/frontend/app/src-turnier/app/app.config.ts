@@ -10,6 +10,7 @@ import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 import { routes } from './app.routes';
 import { provideChunkReload } from '@rh/core/chunk-reload';
+import { provideScrollMemory } from '@rh/core/scroll-memory';
 import { provideRhHttpClient } from '@rh/core/http-chain';
 import { provideTouchSubmenuGuard } from '@rh/core/touch-submenu-guard';
 import { resolveStartupLocale } from '@rh/core/locale.service';
@@ -40,6 +41,7 @@ export const turnierConfig: ApplicationConfig = {
     provideProfileOnStart(),
     { provide: LOCALE_ID, useFactory: resolveStartupLocale },
     provideRouter(routes),
+    provideScrollMemory(),
     // Alter Tab nach einem Deploy: fehlendes Lazy-Bündel → einmal neu laden statt kaputter Seite (siehe chunk-reload.ts).
     provideChunkReload(),
     // Gleiche Route, andere Id (Gruppen-Umschaltung): Seite neu aufbauen — siehe die Klasse.

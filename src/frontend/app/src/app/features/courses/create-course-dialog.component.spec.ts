@@ -4,7 +4,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
-import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { MatDialog, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { CreateCourseDialogComponent } from './create-course-dialog.component';
 
 describe('CreateCourseDialogComponent', () => {
@@ -23,6 +23,20 @@ describe('CreateCourseDialogComponent', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(CreateCourseDialogComponent);
     expect(fixture.componentInstance).toBeTruthy();
+  });
+
+  it('ein Knopf am Ende des Inhalts erzeugt keine Rollleiste', async () => {
+    TestBed.configureTestingModule({
+      imports: [CreateCourseDialogComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    });
+    const ref = TestBed.inject(MatDialog).open(CreateCourseDialogComponent, { width: '440px', data: {} });
+    ref.componentRef!.changeDetectorRef.detectChanges();
+    await new Promise(r => setTimeout(r));
+    const content = document.querySelector('mat-dialog-content')!;
+    expect(content.scrollHeight).toBe(content.clientHeight);
+    ref.close();
+    await new Promise(r => setTimeout(r, 50));
   });
 
   /** Der Partien-Import ist derselbe Dialog mit `mode: 'games'` — dort ist die Datei PFLICHT,

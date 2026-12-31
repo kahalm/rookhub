@@ -278,6 +278,26 @@ describe('AnalysisComponent query-param preload', () => {
     c.ngOnDestroy();
   });
 
+  it('„Stellung aufbauen“ holt den Editor ins Bild, wenn man unten bei FEN und PGN steht', () => {
+    jasmine.clock().install();
+    const editor = document.body.appendChild(document.createElement('app-position-setup'));
+    const scroll = spyOn(editor, 'scrollIntoView');
+    const top = spyOn(editor, 'getBoundingClientRect').and.returnValue({ top: -600 } as DOMRect);
+    try {
+      const c = makeComponent({});
+      c.ngOnInit();
+      c.startEditing();
+      jasmine.clock().tick(1);
+      expect(c.editing).toBeTrue();
+      expect(scroll).toHaveBeenCalledTimes(1);
+      top.and.returnValue({ top: 150 } as DOMRect);   // schon sichtbar: nichts bewegen
+      c.startEditing();
+      jasmine.clock().tick(1);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      c.ngOnDestroy();
+    } finally { editor.remove(); jasmine.clock().uninstall(); }
+  });
+
   it('von Hand geladen leert sich das PGN-Feld wie bisher', () => {
     const c = makeComponent({});
     c.ngOnInit();
@@ -2768,7 +2788,11 @@ describe('AnalysisComponent Zurück-Knopf + Meldungen (übersetzt)', () => {
     c.snackbar = { show };
     c.fenInput = 'kein fen';
     c.loadFen();
-    expect(show).toHaveBeenCalledWith('analysis.invalidFen', { action: 'common.ok', duration: 2500 });
+    expect(show).toHaveBeenCalledWith('analysis.invalidFen', { action: 'common.ok', duration: 5000 });
+    c.fenInput = '4k3/8/8/8/8/8/8/K3R3 w - - 0 1';   // Schwarz steht im Schach, Weiß am Zug: die Engine hinge ewig
+    c.loadFen();
+    expect(show).toHaveBeenCalledWith('analysis.setup.wrongSideInCheck', { action: 'common.ok', duration: 5000 });
+    expect(c.fenInput).not.toBe('');
     c.pgnInput = 'kein PGN';
     c.loadPgn();
     expect(show).toHaveBeenCalledWith('analysis.invalidPgn', { action: 'common.ok', duration: 2500 });

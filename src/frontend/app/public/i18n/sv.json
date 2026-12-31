@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "chess.com går inte att nå just nu — försök igen om en minut."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Kalender",
+      "prevMonthLabel": "Föregående månad",
+      "nextMonthLabel": "Nästa månad"
+    },
     "reset": "Återställ",
     "optional": "Valfritt",
     "pickFriendFirst": "Välj minst en vän först.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "Din begäran om ”{{itemName}}” godkändes",
       "catalog_request_declined": "Din begäran om ”{{itemName}}” avslogs",
       "tournament_nearby_new": "{{count}} nya turneringar inom {{radiusKm}} km från ”{{profileName}}”, t.ex. {{firstName}}",
+      "tournament_nearby_new_one": "Ny turnering inom {{radiusKm}} km från ”{{profileName}}”: {{firstName}}",
       "tournament_changed": "”{{tournamentName}}” har ändrats: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "”{{tournamentName}}” ({{date}}) har försvunnit från chess-results — troligen inställd",
       "game_analysis_finished": "Analys klar: {{white}} – {{black}} är helt analyserat",
@@ -1156,6 +1162,9 @@
     "title": "Vänner",
     "searchUsers": "Sök användare",
     "searchResults": "Sökresultat",
+    "searchNone": "Ingen hittades.",
+    "searchShort": "Ange minst 2 tecken.",
+    "alreadyFriends": "Redan vänner",
     "tabs": {
       "friends": "Vänner",
       "requests": "Förfrågningar"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "Lista",
       "listAndMap": "Lista & karta",
-      "map": "Karta",
-      "calendar": "Kalender"
+      "map": "Karta"
     },
     "speed": {
       "Standard": "Långparti",
@@ -5090,8 +5098,6 @@
       "loadFailed": "Turneringen kunde inte läsas in just nu. Kontrollera anslutningen och försök igen."
     },
     "calendar": {
-      "previousMonth": "Föregående månad",
-      "nextMonth": "Nästa månad",
       "today": "Idag",
       "more": "+{{count}} till",
       "week": "V. {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "Osannolika datum",
       "short": {
         "bookmarked": "Sparad",
-        "calendar": "Kalender",
         "hide": "Dölj",
         "show": "Visa",
         "report": "Rapportera"
@@ -5664,7 +5669,7 @@
       "unreachable": "Ingen väg leder från föregående ställning till den här — pjäser kan inte dyka upp från ingenstans.",
       "tooFar": "De två ställningarna ligger mer än {{count}} halvdrag ifrån varandra, så sökningen kan inte täcka det.",
       "samePosition": "Båda ställningarna är desamma — det finns ingen lucka.",
-      "noAnchor": "Ställningen före luckan är okänd. Fyll den tidigare luckan först.",
+      "noAnchor": "Ställningen före luckan är okänd. Rätta först delen före: ett drag i den är inte möjligt, eller så finns det en lucka till före den.",
       "noGap": "Den här delen fortsätter redan den föregående.",
       "noPrevious": "Det här är den första delen — det finns inget före den.",
       "targetNotAPosition": "Sökningen behöver en STÄLLNING som mål; en dragföljd efter en lucka har ingen egen känd utgångsställning.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "Sista diagrammet",
       "diagramNo": "Diagram {{n}}",
       "diagramAt": "Diagram på sida {{page}}",
-      "diagramCount": "{{n}} diagram",
       "pickHint": "Dubbelklicka på ett diagram i boken för att ställa upp det här.",
       "sideUnknown": "Okänt vem som är vid draget",
       "analyse": "Analysera",
@@ -7035,7 +7039,7 @@
       "answerLine": "Linje",
       "listen": "Lyssna på förklaringen",
       "stop": "Stoppa",
-      "audioOnly": "bara ljud",
+      "audioOnly": "Bara ljud",
       "clipFailed": "Klippet kunde inte spelas upp.",
       "saveFailed": "Resultatet sparades inte.",
       "done": "Klart!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Alla typer",
       "gameLabel": "Parti",
       "gameAll": "Alla partier",
-      "listen": "lyssna",
+      "listen": "Lyssna",
       "quote": "Ordagrant citat",
       "cat": {
         "schwaeche": "Svagheter",

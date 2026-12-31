@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "Hiện không thể kết nối tới chess.com — vui lòng thử lại sau một phút."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Lịch",
+      "prevMonthLabel": "Tháng trước",
+      "nextMonthLabel": "Tháng sau"
+    },
     "reset": "Đặt lại",
     "optional": "Tùy chọn",
     "pickFriendFirst": "Hãy chọn ít nhất một người bạn trước.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "Yêu cầu “{{itemName}}” của bạn đã được duyệt",
       "catalog_request_declined": "Yêu cầu “{{itemName}}” của bạn đã bị từ chối",
       "tournament_nearby_new": "{{count}} giải đấu mới trong bán kính {{radiusKm}} km quanh “{{profileName}}”, ví dụ {{firstName}}",
+      "tournament_nearby_new_one": "Giải đấu mới trong bán kính {{radiusKm}} km quanh “{{profileName}}”: {{firstName}}",
       "tournament_changed": "“{{tournamentName}}” đã thay đổi: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "“{{tournamentName}}” ({{date}}) đã biến mất khỏi chess-results — có lẽ đã bị hủy",
       "game_analysis_finished": "Phân tích xong: {{white}} – {{black}} đã được phân tích đầy đủ",
@@ -1156,6 +1162,9 @@
     "title": "Bạn bè",
     "searchUsers": "Tìm kiếm người dùng",
     "searchResults": "Kết quả tìm kiếm",
+    "searchNone": "Không tìm thấy ai.",
+    "searchShort": "Nhập ít nhất 2 ký tự.",
+    "alreadyFriends": "Đã là bạn bè",
     "tabs": {
       "friends": "Bạn bè",
       "requests": "Lời mời"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "Danh sách",
       "listAndMap": "Danh sách & bản đồ",
-      "map": "Bản đồ",
-      "calendar": "Lịch"
+      "map": "Bản đồ"
     },
     "speed": {
       "Standard": "Tiêu chuẩn",
@@ -5090,8 +5098,6 @@
       "loadFailed": "Hiện không tải được giải. Hãy kiểm tra kết nối rồi thử lại."
     },
     "calendar": {
-      "previousMonth": "Tháng trước",
-      "nextMonth": "Tháng sau",
       "today": "Hôm nay",
       "more": "+{{count}} nữa",
       "week": "T{{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "Ngày bất thường",
       "short": {
         "bookmarked": "Đã lưu",
-        "calendar": "Lịch",
         "hide": "Ẩn",
         "show": "Hiện",
         "report": "Báo"
@@ -5664,7 +5669,7 @@
       "unreachable": "Không có đường nào từ thế cờ trước tới thế này — quân cờ không thể tự nhiên xuất hiện.",
       "tooFar": "Hai thế cờ cách nhau hơn {{count}} nửa nước, nên tìm kiếm không bao quát được.",
       "samePosition": "Hai thế cờ giống nhau — không có khoảng trống.",
-      "noAnchor": "Không rõ thế cờ trước khoảng trống. Hãy lấp khoảng trống trước đó trước.",
+      "noAnchor": "Không rõ thế cờ trước khoảng trống. Hãy sửa phần trước đó trước: có một nước đi không thể thực hiện, hoặc phía trước còn một khoảng trống khác.",
       "noGap": "Phần này đã nối tiếp phần trước.",
       "noPrevious": "Đây là phần đầu tiên — trước nó không có gì.",
       "targetNotAPosition": "Tìm kiếm cần một THẾ CỜ làm đích; một chuỗi nước sau khoảng trống không có thế xuất phát riêng đã biết.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "Sơ đồ cuối cùng",
       "diagramNo": "Sơ đồ {{n}}",
       "diagramAt": "Sơ đồ ở trang {{page}}",
-      "diagramCount": "{{n}} sơ đồ",
       "pickHint": "Nhấp đúp một sơ đồ trong sách để xếp nó ở đây.",
       "sideUnknown": "Không rõ bên đi",
       "analyse": "Phân tích",
@@ -7035,7 +7039,7 @@
       "answerLine": "Đường đi",
       "listen": "Nghe giải thích",
       "stop": "Dừng",
-      "audioOnly": "chỉ âm thanh",
+      "audioOnly": "Chỉ âm thanh",
       "clipFailed": "Không phát được đoạn trích.",
       "saveFailed": "Chưa lưu kết quả.",
       "done": "Xong!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Mọi loại",
       "gameLabel": "Ván cờ",
       "gameAll": "Mọi ván",
-      "listen": "nghe",
+      "listen": "Nghe",
       "quote": "Trích nguyên văn",
       "cat": {
         "schwaeche": "Điểm yếu",

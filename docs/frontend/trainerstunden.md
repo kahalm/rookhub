@@ -69,14 +69,14 @@ aktive Links mit Ablauf, „Kopieren“ und „Widerrufen“ (Rückfrage). Admin
   Repertoire „X“: Sd2, Sc3“ bzw. „kommt nicht vor“, ohne eigenes Repertoire gar keine Zeile; „Im Repertoire öffnen“ über
   `LineKeyResolver` wie „In welchen Repertoires?“, „Im Analysebrett öffnen“ = `/analysis?fen=`; erst 6, Rest auf Zuruf — ebenso 6 Themen und 15 Notizen je Kategorie, `limitGroups`),
   dann „Alle Notizen“: Suchfeld (vorhandene Volltextsuche `search/text`, gefiltert auf die `noteId` der Notiz-Treffer),
-  Auswahl Art (eigene/Lehrpartie/Übung) und Partie (stundenübergreifend: dieselbe RookHub-Partie bzw. dieselben Namen),
+  Auswahl Art (eigene/Lehrpartie/Übung) und Partie (nur Partien der gewählten Art; stundenübergreifend: dieselbe RookHub-Partie bzw. dieselben Namen),
   Kategorien als `mat-chip-listbox` mit Anzahl (feste Reihenfolge, nur belegte; ein Filter, der den gewählten Reiter
   leert, springt auf den ersten), darin je Stunde (Datum als Link zur Stunde). Jede Notiz: Text, Partie-Link (eigene
-  RookHub-Partie, sonst Stundenseite `?t=`), „▶ anhören“ klappt den Ausschnitt-Player auf (`autoplay`, 5 s vor bis
+  RookHub-Partie, sonst Stundenseite `?t=`), „▶ Anhören“ klappt den Ausschnitt-Player auf (`autoplay`, 5 s vor bis
   60 s nach der Notiz, nie über das Stundenende; nur einer offen) und „Rohzitat“ (eigener Aufklapper).
 - `training-clip-player.component.ts` — „Erklärung hören“: EIN `<video preload="none">`, Quelle erst beim ersten Abspielen,
-  spult auf den Anfang, hält bei `currentTime ≥ Ende` an; „nur Ton“ blendet das Bild aus (Vorgabe = `EinkService.enabled()`).
-  Neue Stellung → hält an. `autoplay` (Notizbuch) startet gleich nach dem Anzeigen — der Klick auf „▶ anhören“ gilt
+  spult auf den Anfang, hält bei `currentTime ≥ Ende` an; „Nur Ton“ blendet das Bild aus (Vorgabe = `EinkService.enabled()`).
+  Neue Stellung → hält an. `autoplay` (Notizbuch) startet gleich nach dem Anzeigen — der Klick auf „▶ Anhören“ gilt
   noch als Nutzergeste.
 
 ## Einbindung außerhalb

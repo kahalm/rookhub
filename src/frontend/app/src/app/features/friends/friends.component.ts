@@ -46,6 +46,9 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
         <button mat-flat-button color="primary" (click)="search()">{{ 'common.search' | translate }}</button>
       </mat-card>
 
+      @if (searchNote) {
+        <p class="search-note" role="status">{{ (searchNote === 'short' ? 'friends.searchShort' : 'friends.searchNone') | translate }}</p>
+      }
       @if (searchResults.length > 0) {
         <mat-card>
           <mat-card-header><mat-card-title>{{ 'friends.searchResults' | translate }}</mat-card-title></mat-card-header>
@@ -58,9 +61,18 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
                 @if (ids.length) {
                   <span matListItemLine class="chess-identities wrap-text"><span class="rh-dots">@for (id of ids; track id) { <span>{{ id }}</span> }</span></span>
                 }
-                <button mat-icon-button (click)="sendRequest(user.userId)" matListItemMeta [appIconLabel]="'friends.aria.sendRequest' | translate">
-                  <mat-icon>person_add</mat-icon>
-                </button>
+                @let relation = relationTo(user.userId);
+                @if (relation === 'none') {
+                  <button mat-icon-button (click)="sendRequest(user.userId)" matListItemMeta [appIconLabel]="'friends.aria.sendRequest' | translate">
+                    <mat-icon>person_add</mat-icon>
+                  </button>
+                } @else if (relation === 'incoming') {
+                  <button mat-icon-button color="primary" (click)="acceptFrom(user.userId)" matListItemMeta [appIconLabel]="'friends.aria.accept' | translate">
+                    <mat-icon>check</mat-icon>
+                  </button>
+                } @else {
+                  <span matListItemMeta class="status relation">{{ (relation === 'friend' ? 'friends.alreadyFriends' : 'friends.requests.awaiting') | translate }}</span>
+                }
               </mat-list-item>
             }
           </mat-list>
@@ -245,6 +257,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
     /* mat-card ist von Haus aus eine Spalte — ausdrücklich Zeile, sonst schrumpft das Feld auf Inhaltsbreite. */
     .search-card { display: flex; flex-direction: row; align-items: center; gap: 1rem; padding: 8px 12px; margin-bottom: 8px; }
     .search-field { flex: 1; min-width: 0; }
+    .search-note { margin: 0 0 8px; padding: 0 12px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     /* Das Polster der Leerzeile reicht; der Absatzrand käme obendrauf (Vorlauf, DESIGN 4.6). */
     .friends-tabs .empty-state { margin: 0; }
     .search-card button { flex: none; }
@@ -293,6 +306,8 @@ export class FriendsComponent implements OnInit {
   private highlightPending = false;
   sentRequests: SentFriendRequest[] = [];
   searchResults: UserSearchResult[] = [];
+  /** Rückmeldung statt Treffern: Eingabe zu kurz oder niemand gefunden. */
+  searchNote: 'short' | 'none' | null = null;
   incoming: IncomingChallenge[] = [];
   outgoing: OutgoingChallenge[] = [];
   /** Ladefehler je Liste (G3-006): dann steht dort app-load-error statt des Leerzustands „keine …“. */
@@ -325,7 +340,7 @@ export class FriendsComponent implements OnInit {
       switchMap(q => this.friendsService.search(q).pipe(
         catchError(() => { this.snackbar.info(this.translate.instant('friends.errors.search')); return of(null); })
       )),
-      tap(r => { if (r) this.searchResults = r; }),
+      tap(r => { if (r) { this.searchResults = r; this.searchNote = r.length ? null : 'none'; } }),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe();
     // Neue Benachrichtigung (z. B. Anfrage angenommen) → Listen still nachladen (ohne Spinner-Flackern).
@@ -427,13 +442,30 @@ export class FriendsComponent implements OnInit {
   }
 
   search(): void {
-    if (this.searchQuery.length < 2) return;
+    this.searchNote = null;
+    if (this.searchQuery.trim().length < 2) {
+      this.searchResults = [];
+      this.searchNote = 'short';
+      return;
+    }
     this.searchTrigger.next(this.searchQuery);
+  }
+
+  /** Wie stehe ich zu diesem Treffer? Nur bei `none` ergibt eine Anfrage Sinn. */
+  relationTo(userId: number): 'friend' | 'sent' | 'incoming' | 'none' {
+    if (this.friends.some(f => f.userId === userId)) return 'friend';
+    if (this.sentRequests.some(r => r.addresseeId === userId)) return 'sent';
+    return this.requests.some(r => r.requesterId === userId) ? 'incoming' : 'none';
+  }
+
+  acceptFrom(userId: number): void {
+    const req = this.requests.find(r => r.requesterId === userId);
+    if (req) this.acceptRequest(req.friendshipId);
   }
 
   sendRequest(userId: number): void {
     this.friendsService.sendRequest(userId).subscribe({
-      next: () => this.snackbar.success(this.translate.instant('friends.requestSent')),
+      next: () => { this.snackbar.success(this.translate.instant('friends.requestSent')); this.loadData(true); },
       error: (err) => this.snackbar.info(apiErrorText(err, this.translate, 'friends.errors.sendRequest'))
     });
   }

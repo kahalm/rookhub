@@ -396,7 +396,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     if (!this.detail) return;
     const ref = this.dialog.open(AddLinesDialogComponent, {
       data: { bookId: this.bookId, displayName: this.detail.displayName, ...part } as AddLinesDialogData,
-      autoFocus: 'first-tabbable',
+      width: '600px', maxWidth: '94vw', autoFocus: 'first-tabbable',
     });
     this.subs.add(ref.afterClosed().subscribe(changed => {
       if (changed) {

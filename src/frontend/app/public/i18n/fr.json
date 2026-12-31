@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "chess.com est injoignable pour le moment — réessayez dans une minute."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Calendrier",
+      "prevMonthLabel": "Mois précédent",
+      "nextMonthLabel": "Mois suivant"
+    },
     "reset": "Réinitialiser",
     "optional": "Facultatif",
     "pickFriendFirst": "Choisissez d'abord au moins un ami.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "Votre demande pour « {{itemName}} » a été approuvée",
       "catalog_request_declined": "Votre demande pour « {{itemName}} » a été refusée",
       "tournament_nearby_new": "{{count}} nouveaux tournois à moins de {{radiusKm}} km de « {{profileName}} », p. ex. {{firstName}}",
+      "tournament_nearby_new_one": "Nouveau tournoi à moins de {{radiusKm}} km de « {{profileName}} » : {{firstName}}",
       "tournament_changed": "« {{tournamentName}} » a changé : {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "« {{tournamentName}} » ({{date}}) a disparu de chess-results — probablement annulé",
       "game_analysis_finished": "Analyse terminée : {{white}} – {{black}} est entièrement analysée",
@@ -1156,6 +1162,9 @@
     "title": "Amis",
     "searchUsers": "Rechercher des utilisateurs",
     "searchResults": "Résultats de la recherche",
+    "searchNone": "Personne trouvé.",
+    "searchShort": "Saisis au moins 2 caractères.",
+    "alreadyFriends": "Déjà amis",
     "tabs": {
       "friends": "Amis",
       "requests": "Demandes"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "Liste",
       "listAndMap": "Liste et carte",
-      "map": "Carte",
-      "calendar": "Calendrier"
+      "map": "Carte"
     },
     "speed": {
       "Standard": "Lente",
@@ -5090,8 +5098,6 @@
       "loadFailed": "Le tournoi n'a pas pu être chargé pour le moment. Vérifiez votre connexion et réessayez."
     },
     "calendar": {
-      "previousMonth": "Mois précédent",
-      "nextMonth": "Mois suivant",
       "today": "Aujourd'hui",
       "more": "+{{count}} de plus",
       "week": "Sem. {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "Dates invraisemblables",
       "short": {
         "bookmarked": "Marqué",
-        "calendar": "Calendrier",
         "hide": "Masquer",
         "show": "Afficher",
         "report": "Signaler"
@@ -5664,7 +5669,7 @@
       "unreachable": "Aucun chemin ne mène de la position précédente à celle-ci — les pièces ne peuvent pas apparaître de nulle part.",
       "tooFar": "Les deux positions sont séparées de plus de {{count}} demi-coups, la recherche ne peut donc pas couvrir l'écart.",
       "samePosition": "Les deux positions sont identiques — il n'y a pas de lacune.",
-      "noAnchor": "La position avant la lacune est inconnue. Comblez d'abord la lacune précédente.",
+      "noAnchor": "La position avant la lacune est inconnue. Corrigez d'abord la partie précédente : un coup y est impossible, ou une autre lacune la précède.",
       "noGap": "Cette partie suit déjà la précédente.",
       "noPrevious": "C'est la première partie — il n'y a rien avant.",
       "targetNotAPosition": "La recherche a besoin d'une POSITION comme cible ; une séquence de coups après une lacune n'a pas de position de départ connue.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "Dernier diagramme",
       "diagramNo": "Diagramme {{n}}",
       "diagramAt": "Diagramme à la page {{page}}",
-      "diagramCount": "{{n}} diagrammes",
       "pickHint": "Double-cliquez sur un diagramme du livre pour le placer ici.",
       "sideUnknown": "Camp au trait inconnu",
       "analyse": "Analyser",
@@ -7035,7 +7039,7 @@
       "answerLine": "Ligne",
       "listen": "Écouter l’explication",
       "stop": "Arrêter",
-      "audioOnly": "son seul",
+      "audioOnly": "Son seul",
       "clipFailed": "L’extrait n’a pas pu être lu.",
       "saveFailed": "Résultat non enregistré.",
       "done": "Terminé !",
@@ -7077,7 +7081,7 @@
       "kindAll": "Tous les types",
       "gameLabel": "Partie",
       "gameAll": "Toutes les parties",
-      "listen": "écouter",
+      "listen": "Écouter",
       "quote": "Citation brute",
       "cat": {
         "schwaeche": "Faiblesses",

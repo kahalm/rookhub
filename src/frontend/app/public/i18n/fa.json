@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "در حال حاضر دسترسی به chess.com ممکن نیست — لطفاً یک دقیقه دیگر دوباره امتحان کنید."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "تقویم",
+      "prevMonthLabel": "ماه قبل",
+      "nextMonthLabel": "ماه بعد"
+    },
     "reset": "بازنشانی",
     "optional": "اختیاری",
     "pickFriendFirst": "ابتدا دست‌کم یک دوست را انتخاب کنید.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "درخواست شما برای «{{itemName}}» تأیید شد",
       "catalog_request_declined": "درخواست شما برای «{{itemName}}» رد شد",
       "tournament_nearby_new": "{{count}} تورنمنت جدید در شعاع {{radiusKm}} کیلومتری «{{profileName}}»، مثلاً {{firstName}}",
+      "tournament_nearby_new_one": "تورنمنت جدید در شعاع {{radiusKm}} کیلومتری «{{profileName}}»: {{firstName}}",
       "tournament_changed": "«{{tournamentName}}» تغییر کرد: {{oldDate}} → {{newDate}}، {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "«{{tournamentName}}» ({{date}}) از chess-results ناپدید شد — احتمالاً لغو شده",
       "game_analysis_finished": "تحلیل تمام شد: {{white}} – {{black}} کامل تحلیل شد",
@@ -1156,6 +1162,9 @@
     "title": "دوستان",
     "searchUsers": "جستجوی کاربران",
     "searchResults": "نتایج جستجو",
+    "searchNone": "کسی پیدا نشد.",
+    "searchShort": "حداقل ۲ نویسه وارد کنید.",
+    "alreadyFriends": "از قبل دوست هستید",
     "tabs": {
       "friends": "دوستان",
       "requests": "درخواست‌ها"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "فهرست",
       "listAndMap": "فهرست و نقشه",
-      "map": "نقشه",
-      "calendar": "تقویم"
+      "map": "نقشه"
     },
     "speed": {
       "Standard": "استاندارد",
@@ -5090,8 +5098,6 @@
       "loadFailed": "بارگذاری تورنمنت فعلاً ممکن نشد. اتصال خود را بررسی کرده و دوباره تلاش کنید."
     },
     "calendar": {
-      "previousMonth": "ماه قبل",
-      "nextMonth": "ماه بعد",
       "today": "امروز",
       "more": "+{{count}} بیشتر",
       "week": "هفته {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "تاریخ‌های نامعقول",
       "short": {
         "bookmarked": "ذخیره‌شده",
-        "calendar": "تقویم",
         "hide": "پنهان",
         "show": "نمایش",
         "report": "گزارش"
@@ -5664,7 +5669,7 @@
       "unreachable": "هیچ راهی از موقعیت قبلی به این موقعیت نمی‌رسد — مهره‌ها نمی‌توانند از هیچ پدیدار شوند.",
       "tooFar": "فاصله‌ی دو موقعیت بیش از {{count}} نیم‌حرکت است، پس جستجو آن را پوشش نمی‌دهد.",
       "samePosition": "هر دو موقعیت یکسان‌اند — جای خالی وجود ندارد.",
-      "noAnchor": "موقعیت پیش از جای خالی نامعلوم است. ابتدا جای خالی قبلی را پر کنید.",
+      "noAnchor": "موقعیت پیش از جای خالی نامعلوم است. ابتدا بخش قبلی را درست کنید: حرکتی در آن ممکن نیست یا پیش از آن جای خالی دیگری هست.",
       "noGap": "این بخش هم‌اکنون بخش قبلی را ادامه می‌دهد.",
       "noPrevious": "این اولین بخش است — چیزی پیش از آن نیست.",
       "targetNotAPosition": "جستجو به یک موقعیت به‌عنوان هدف نیاز دارد؛ توالی حرکتی پس از یک جای خالی موقعیت آغازین معلومی از خود ندارد.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "آخرین دیاگرام",
       "diagramNo": "دیاگرام {{n}}",
       "diagramAt": "دیاگرام در صفحه‌ی {{page}}",
-      "diagramCount": "{{n}} دیاگرام",
       "pickHint": "روی یک دیاگرام در کتاب دوبار کلیک کنید تا اینجا چیده شود.",
       "sideUnknown": "طرف نوبت‌دار نامعلوم",
       "analyse": "تحلیل",

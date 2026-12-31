@@ -212,7 +212,13 @@ export class ReconstructDetailComponent implements OnInit {
                  errorKey: (reason: string | undefined) => string = () => 'reconstruct.saveFailed'): void {
     this.busy.set(true);
     call.subscribe({
-      next: data => { this.busy.set(false); this.apply(data); after?.(); },
+      next: data => {
+        this.busy.set(false);
+        this.apply(data);
+        // Das Ergebnis der letzten Suche galt für den Stand davor (z. B. „Stellung vor der Lücke unbekannt“ nach der Korrektur).
+        if (!this.gapSearching()) this.hideGap();
+        after?.();
+      },
       error: err => {
         this.busy.set(false);
         this.snackbar.warn(this.translate.instant(errorKey(err?.error?.reason)));

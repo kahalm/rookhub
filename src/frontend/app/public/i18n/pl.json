@@ -147,6 +147,11 @@
     "live_chesscom_unavailable": "chess.com jest teraz niedostępny — spróbuj ponownie za minutę."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Kalendarz",
+      "prevMonthLabel": "Poprzedni miesiąc",
+      "nextMonthLabel": "Następny miesiąc"
+    },
     "reset": "Resetuj",
     "optional": "Opcjonalnie",
     "pickFriendFirst": "Najpierw wybierz co najmniej jednego znajomego.",
@@ -237,6 +242,7 @@
       "catalog_request_approved": "Twoja prośba o „{{itemName}}” została zatwierdzona",
       "catalog_request_declined": "Twoja prośba o „{{itemName}}” została odrzucona",
       "tournament_nearby_new": "Nowe turnieje w promieniu {{radiusKm}} km od „{{profileName}}”: {{count}}, np. {{firstName}}",
+      "tournament_nearby_new_one": "Nowy turniej w promieniu {{radiusKm}} km od „{{profileName}}”: {{firstName}}",
       "tournament_changed": "„{{tournamentName}}” zmienił się: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "„{{tournamentName}}” ({{date}}) zniknął z chess-results — prawdopodobnie odwołany",
       "game_analysis_finished": "Analiza zakończona: {{white}} – {{black}} jest w pełni przeanalizowana",
@@ -1156,6 +1162,9 @@
     "title": "Znajomi",
     "searchUsers": "Szukaj użytkowników",
     "searchResults": "Wyniki wyszukiwania",
+    "searchNone": "Nikogo nie znaleziono.",
+    "searchShort": "Wpisz co najmniej 2 znaki.",
+    "alreadyFriends": "Już jesteście znajomymi",
     "tabs": {
       "friends": "Znajomi",
       "requests": "Zaproszenia"
@@ -5053,8 +5062,7 @@
     "tabs": {
       "list": "Lista",
       "listAndMap": "Lista i mapa",
-      "map": "Mapa",
-      "calendar": "Kalendarz"
+      "map": "Mapa"
     },
     "speed": {
       "Standard": "Klasyczne",
@@ -5090,8 +5098,6 @@
       "loadFailed": "Nie udało się teraz załadować turnieju. Sprawdź połączenie i spróbuj ponownie."
     },
     "calendar": {
-      "previousMonth": "Poprzedni miesiąc",
-      "nextMonth": "Następny miesiąc",
       "today": "Dziś",
       "more": "+{{count}} więcej",
       "week": "Tydz. {{week}}",
@@ -5259,7 +5265,6 @@
       "implausible": "Nieprawdopodobne daty",
       "short": {
         "bookmarked": "Zapisany",
-        "calendar": "Kalendarz",
         "hide": "Ukryj",
         "show": "Pokaż",
         "report": "Zgłoś"
@@ -5664,7 +5669,7 @@
       "unreachable": "Z poprzedniej pozycji nie prowadzi do tej żadna droga — figury nie mogą pojawić się znikąd.",
       "tooFar": "Obie pozycje dzieli więcej niż {{count}} półruchów, więc wyszukiwanie tego nie obejmie.",
       "samePosition": "Obie pozycje są takie same — nie ma luki.",
-      "noAnchor": "Pozycja przed luką jest nieznana. Najpierw zamknij wcześniejszą lukę.",
+      "noAnchor": "Pozycja przed luką jest nieznana. Najpierw popraw poprzednią część: któreś posunięcie jest niemożliwe albo przed nią jest kolejna luka.",
       "noGap": "Ta część już kontynuuje poprzednią.",
       "noPrevious": "To pierwsza część — nic jej nie poprzedza.",
       "targetNotAPosition": "Wyszukiwanie potrzebuje POZYCJI jako celu; sekwencja ruchów po luce nie ma własnej znanej pozycji startowej.",
@@ -6433,7 +6438,6 @@
       "lastDiagram": "Ostatni diagram",
       "diagramNo": "Diagram {{n}}",
       "diagramAt": "Diagram na stronie {{page}}",
-      "diagramCount": "Diagramy: {{n}}",
       "pickHint": "Kliknij dwukrotnie diagram w książce, aby go tu ustawić.",
       "sideUnknown": "Strona na ruchu nieznana",
       "analyse": "Analizuj",
@@ -7035,7 +7039,7 @@
       "answerLine": "Linia",
       "listen": "Posłuchaj wyjaśnienia",
       "stop": "Zatrzymaj",
-      "audioOnly": "tylko dźwięk",
+      "audioOnly": "Tylko dźwięk",
       "clipFailed": "Nie udało się odtworzyć fragmentu.",
       "saveFailed": "Wynik nie został zapisany.",
       "done": "Gotowe!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Wszystkie rodzaje",
       "gameLabel": "Partia",
       "gameAll": "Wszystkie partie",
-      "listen": "posłuchaj",
+      "listen": "Posłuchaj",
       "quote": "Dosłowny cytat",
       "cat": {
         "schwaeche": "Słabości",

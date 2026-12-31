@@ -319,7 +319,8 @@ interface ChapterGroup {
     .line-list {
       flex: 0 0 clamp(300px, 34vw, 460px); max-height: calc(100vh - 160px);
       overflow: hidden auto;   /* waagrecht nie: die 48-px-Tippflächen der Symbolknöpfe ragen 4 px über den Rand */
-      border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; padding: 4px;
+      border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px;
+      padding: 4px 4px 10px;   /* unten mehr: die Tippflächen der letzten Zeile machten sonst schon bei zwei Linien eine Rollleiste */
     }
     .chapter-head {
       font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
@@ -880,7 +881,8 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     this.turnColor = step.turnColor;
     this.isCheck = step.isCheck;
     // Zuletzt kommentierter Halbzug im Bereich [-1 .. zuletzt gespielt] (-1 = Einleitung der Linie).
-    this.comment = latestCommentUpTo(this.selected.moveComments, -1, step.index - 1);
+    // Von Hand eingefügte Stellungen tragen nur den Linien-Kommentar.
+    this.comment = latestCommentUpTo(this.selected.moveComments, -1, step.index - 1) ?? (step.index === 0 ? this.selected.comment ?? null : null);
     this.reviewShapes = this.shapesByPly[step.index - 1] ?? [];
     if (this.autoplay && step.index >= this.totalPlies) this.stopAutoplay();
   }

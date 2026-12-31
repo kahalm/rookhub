@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, NgZone, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injectable, Injector, NgZone, OnInit, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
@@ -16,6 +16,12 @@ import { ChapterColorOverrides, TRAINING_LINES_ALL, TRAINING_LINES_KEY, TRAINING
 
 /** Was eine Abfrage will: Repertoire (null = alle markierten) und MEINE Farbe (null = der Server wählt die mit den meisten Linien). */
 interface Want { repertoire: number | null; color: 'w' | 'b' | null }
+
+/** Zuletzt aus dem Abschnitt heraus geöffnetes Training: mit „Zurück“ steht er wieder offen, mit derselben Auswahl. */
+@Injectable({ providedIn: 'root' })
+export class TrainingLinesReturn {
+  to: { key: string; want: Want } | null = null;
+}
 
 /**
  * Abschnitt „Trainingslinien" der Spielerkarte (Wunsch 2026-10-07): die Linien eines eigenen Repertoires (nur „Für RepCheck
@@ -202,7 +208,8 @@ interface Want { repertoire: number | null; color: 'w' | 'b' | null }
     .tl { margin-top: .75rem; }
     .tl-pick { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
     .tl-pick label { display: flex; gap: .5rem; align-items: center; min-width: 0; max-width: 100%; }
-    .tl-pick select { min-width: 0; max-width: min(28rem, 100%); font: inherit; padding: .3rem .4rem; }
+    .tl-pick select { min-width: 0; max-width: min(28rem, 100%); font: inherit;
+      padding: .3rem var(--select-arrow-space, .4rem) .3rem .4rem; }
     .tl-basis { margin: .4rem 0; }
     .tl-more { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; margin: .5rem 0 0; }
     .tl-actions { margin: .4rem 0 .6rem; }
@@ -226,9 +233,10 @@ interface Want { repertoire: number | null; color: 'w' | 'b' | null }
     .tl-dev-list ol { margin: .3rem 0 0; padding-left: 1.4rem; max-height: 14rem; overflow-y: auto; overflow-wrap: anywhere; }
   `],
 })
-export class TrainingLinesComponent {
+export class TrainingLinesComponent implements OnInit {
   private readonly api = inject(PLAYER_CARD_API);
   private readonly router = inject(Router);
+  private readonly returnState = inject(TrainingLinesReturn);
   private readonly handoff = inject(HandoffService);
   private readonly confirm = inject(ConfirmService);
   private readonly translate = inject(TranslateService, { optional: true });
@@ -283,6 +291,20 @@ export class TrainingLinesComponent {
         void this.load({ repertoire: this.data()?.repertoire ?? null, color: this.data()?.color ?? this.wanted() });
       });
     });
+  }
+
+  ngOnInit(): void {
+    const back = this.returnState.to;
+    this.returnState.to = null;
+    if (back?.key !== this.key()) return;
+    this.open.set(true);
+    void this.load(back.want);
+  }
+
+  /** Vor dem Sprung in den Trainer (nur in derselben Oberfläche — sonst ist die Seite ohnehin neu). */
+  private leave(d: TrainingLines, path: string[], queryParams: Record<string, string>): Promise<boolean> {
+    this.returnState.to = { key: this.key(), want: { repertoire: d.repertoire, color: d.color } };
+    return this.router.navigate(path, { queryParams });
   }
 
   /** Wählbare Linienzahlen; die letzte = „Alle“. */
@@ -358,7 +380,7 @@ export class TrainingLinesComponent {
     this.busy.set(true);
     try {
       if (this.handoff.rookHubUrl) await this.handoff.jumpToRookHub(`${path}?${new URLSearchParams(params).toString()}`);
-      else await this.router.navigate(['/' + path], { queryParams: params });
+      else await this.leave(d, ['/' + path], params);
     } finally {
       this.busy.set(false);
     }
@@ -418,7 +440,7 @@ export class TrainingLinesComponent {
       // Die Kapitel des neuen Repertoires trainieren mit der Farbe von hier (die Auto-Erkennung könnte an einer Auswahl kippen).
       const params: Record<string, string> = d.color ? { trainColor: d.color } : {};
       if (this.handoff.rookHubUrl) await this.handoff.jumpToRookHub(`repertoires/${r.id}?${new URLSearchParams(params).toString()}`);
-      else await this.router.navigate(['/repertoires', r.id], { queryParams: params });
+      else await this.leave(d, ['/repertoires', String(r.id)], params);
     } catch (e) {
       // die Quelle heißt selbst wie das Ziel: der Server schützt sie (400 sameRepertoire)
       const same = (e as { error?: { reason?: string } })?.error?.reason === 'sameRepertoire';
@@ -591,7 +613,7 @@ export class TrainingLinesComponent {
     this.busy.set(true);
     try {
       if (this.handoff.rookHubUrl) await this.handoff.jumpToRookHub(`${path}?${new URLSearchParams(params).toString()}`);
-      else await this.router.navigate(['/' + path], { queryParams: params });
+      else await this.leave(d, ['/' + path], params);
     } finally {
       this.busy.set(false);
     }

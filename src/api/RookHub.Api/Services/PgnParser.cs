@@ -104,6 +104,31 @@ public static partial class PgnParser
         return StripInternalMarkers(marked);
     }
 
+    // ---- Einzeiliges PGN (aus Chat, E-Mail, Webseite kopiert) -------------
+    /// <summary>
+    /// Stellt die Zeilenumbrüche eines PGN her, dessen Kopfdaten und Züge in EINER Zeile stehen (beim Kopieren aus Chat oder
+    /// E-Mail üblich, laut PGN-Spezifikation gültig). <see cref="SplitGames"/> arbeitet zeilenweise und hielt so eine Zeile
+    /// für einen einzigen Kopfeintrag — die Partie verschwand ohne Meldung (31.12.2026). Nur für vom Nutzer Eingefügtes;
+    /// eine Zeile, die nicht mit einem Kopfeintrag samt weiterem Text beginnt, bleibt unverändert.
+    /// </summary>
+    public static string BreakInlineHeaders(string pgnText)
+    {
+        var sb = new StringBuilder(pgnText.Length + 64);
+        foreach (var line in pgnText.TrimStart((char)0xFEFF).Replace("\r\n", "\n").Replace('\r', '\n').Split('\n'))
+        {
+            var m = LeadingTagRegex().Match(line);
+            var inline = m.Success && !string.IsNullOrWhiteSpace(line[m.Length..]);
+            sb.Append(inline ? TagRegex().Replace(line, t => "\n" + t.Value + "\n") : line).Append('\n');
+        }
+        return sb.ToString();
+    }
+
+    [GeneratedRegex(@"^\s*\[\s*[A-Za-z][A-Za-z0-9_]*\s+""[^""]*""\s*\]")]
+    private static partial Regex LeadingTagRegex();
+
+    [GeneratedRegex(@"\[\s*[A-Za-z][A-Za-z0-9_]*\s+""[^""]*""\s*\]")]
+    private static partial Regex TagRegex();
+
     // ---- Spiel-Splitting (Header-Block + Movetext) ------------------------
     /// <summary>Zerlegt einen PGN-Text in (Header-Dictionary, Movetext)-Paare je Spiel.</summary>
     public static IEnumerable<(Dictionary<string, string> Headers, string MoveText)> SplitGames(string pgnText)
