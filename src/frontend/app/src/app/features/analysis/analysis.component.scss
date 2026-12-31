@@ -80,7 +80,12 @@
   .side-col { flex-direction: row; align-items: flex-start; min-width: 900px; }
   .side-a, .side-b { display: flex; flex-direction: column; gap: 12px; flex: 1 1 0; min-width: 440px; }
 }
-.back-btn { width: 100%; margin-bottom: 8px; }
+.back-btn { flex: none; }
+@media (max-width: 599.98px) {
+  .back-btn { min-width: 44px; padding: 0 10px; }
+  .back-btn mat-icon { margin: 0; }
+  .back-label { display: none; }
+}
 .muted { color: var(--mat-sys-on-surface-variant); font-style: italic; margin: 8px 0 0; }
 /* Die Leiste braucht rund 400 px (Finger), im App-Vollbild 442 px. Zwischen 900 und 1099 px hat die Seitenspalte weniger, auf
    schmalen Handys auch: dort bricht sie um, statt das ⋮ aus dem Fenster zu schieben. */

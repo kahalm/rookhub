@@ -148,6 +148,8 @@ describe('ManualActivitiesCardComponent Mengenfeld und Artliste', () => {
       fixture.detectChanges();
       expect(service.addManual).withContext(bad).not.toHaveBeenCalled();
       expect(host.querySelector('mat-error')?.textContent).withContext(bad).toContain('trainingGoals.manual.amountRange');
+      const [kind, amount] = ['mat-select', 'input[type=number]'].map(s => host.querySelector(s)!.closest('mat-form-field')!.querySelector('.mat-mdc-text-field-wrapper')!.getBoundingClientRect().height);
+      expect(Math.abs(kind - amount)).withContext(`${bad}: die Nachbarfelder wachsen nicht mit`).toBeLessThan(1);
     }
     input.value = '45';
     input.dispatchEvent(new Event('input'));

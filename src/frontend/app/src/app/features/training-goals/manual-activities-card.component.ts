@@ -41,7 +41,7 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
     :host { display: block; margin-bottom: 16px; }
     .small { font-size: .8rem; }
     .actions { display: flex; gap: 8px; margin-top: 8px; }
-    .manual-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 8px 0; }
+    .manual-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: start; gap: 12px; margin: 8px 0; }
     .manual-fields .note-field { grid-column: 1 / -1; }
     .manual-list { list-style: none; padding: 0; margin: 12px 0 0; }
     .manual-list li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); font-size: .9rem; }

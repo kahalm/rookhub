@@ -75,6 +75,7 @@ function makeComponent(params: Record<string, string | null>, opts: {
   const cdr: any = { markForCheck: jasmine.createSpy('markForCheck'), detectChanges: () => {} };
   const translate: any = {
     instant: (k: string, p?: any) => p ? `${k}:${JSON.stringify(p)}` : k,
+    get: (k: string) => of(k),
     currentLang: () => 'de',   // ngx-translate 18: Signal — engineChoices memoisiert darauf
   };
   // Analyse-Verlauf (0.603.0): save antwortet mit einer Kennung, die Specs zählen die Aufrufe.
@@ -2778,7 +2779,20 @@ describe('AnalysisComponent Zurück-Knopf + Meldungen (übersetzt)', () => {
     expect(back).not.toBeNull();
     expect(back.textContent).toContain('common.back');
     expect(back.textContent).not.toContain('backToPuzzle');
+    expect(back.closest('.header')?.firstElementChild).withContext('vorn im Kopf, nicht als Balken über der Engine').toBe(back);
     fixture.destroy();
+  });
+
+  it('eine unlesbare Stellung im Link wird gemeldet statt wortlos durch die Grundstellung ersetzt (Durchklicken 31.12.2026)', () => {
+    const c = makeComponent({ fen: '8/8/8/8/8/8/8/8 w - - 0 1' });
+    c.ngOnInit();
+    expect(c.snackbar.show).toHaveBeenCalledOnceWith('analysis.invalidFen', { action: 'common.ok', duration: 5000 });
+    expect(c.currentFen).toBe(START);
+    c.ngOnDestroy();
+    const ok = makeComponent({ fen: START });
+    ok.ngOnInit();
+    expect(ok.snackbar.show).not.toHaveBeenCalled();
+    ok.ngOnDestroy();
   });
 
   it('falsche FEN und falsches PGN melden sich über i18n-Keys, die Aktion ist „common.ok"', () => {

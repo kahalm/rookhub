@@ -1,5 +1,11 @@
 <div class="analysis-page">
   <div class="header">
+    <!-- Zurück vorn im Kopf (DESIGN „Zurück-Weg auf Unterseiten“) statt als Balken über der Engine; am Handy nur das Symbol. -->
+    @if (returnTo) {
+      <button mat-stroked-button type="button" class="back-btn" (click)="backToPuzzle()" [attr.aria-label]="'common.back' | translate">
+        <mat-icon>arrow_back</mat-icon><span class="back-label">{{ 'common.back' | translate }}</span>
+      </button>
+    }
     <!-- Partie bekannt (Wunsch 2026-11-28): „Weiß – Schwarz" bzw. Kapitel statt „Analyse", darunter Ergebnis · Turnier · Jahr -->
     <div class="title-block">
       @if (headingText; as t) {
@@ -74,11 +80,6 @@
       <!-- Ab 2400 px zwei Unterspalten (u1-rk-analyse-3spalten): Engine + Züge | Explorer, Repertoires, FEN/PGN.
            Darunter sind die Hüllen `display: contents` — die Karten stehen wie bisher untereinander. -->
       <div class="side-a">
-      @if (returnTo) {
-        <button mat-stroked-button class="back-btn" (click)="backToPuzzle()">
-          <mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}
-        </button>
-      }
       @if (study; as s) {
         <!-- „Ohne Engine analysieren" (0.855.0): Fortschritt der Hintergrundrechnung, „Engine einschalten", danach der Vergleich. -->
         @if (s.loadFailed) {

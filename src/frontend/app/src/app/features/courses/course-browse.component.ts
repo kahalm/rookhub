@@ -184,7 +184,7 @@ interface ChapterGroup {
                     }
                     <span class="line-idx">{{ lineNumber(line) }}</span>
                     <!-- UI-Sweep 2026-10-11 (r2-rp-browse-list): zweizeilig statt abgeschnitten, voller Titel im title. -->
-                    <span class="line-label" [attr.title]="lineTitle(line) || line.round || null">{{ lineTitle(line) || line.round || ('courses.browse.line' | translate) }}</span>
+                    <span class="line-label" [attr.title]="lineLabel(line)">{{ lineLabel(line) || ('courses.browse.line' | translate) }}</span>
                     @if (line.isInfoOnly) {
                       <mat-icon class="info-badge" [matTooltip]="'courses.browse.infoLine' | translate">menu_book</mat-icon>
                     }
@@ -578,6 +578,13 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   /** Angezeigter Linien-Titel (Übersetzung, sonst das Original). */
   lineTitle(line: BookPuzzleDto): string | null {
     return labelOr(line.titleLabel, line.title);
+  }
+
+  /** Beschriftung in der Liste: Titel, sonst die Rundenangabe der PGN — außer sie wiederholt nur die Nummer davor („1 1“). */
+  lineLabel(line: BookPuzzleDto): string | null {
+    const title = this.lineTitle(line);
+    if (title) return title;
+    return line.round && line.round !== String(this.lineNumber(line)) ? line.round : null;
   }
 
   /** Sprache gewählt: merken und die Linien in ihr neu laden — Linie und Zug bleiben stehen. */

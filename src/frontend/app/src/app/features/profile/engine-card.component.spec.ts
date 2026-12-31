@@ -55,6 +55,20 @@ describe('EngineCardComponent', () => {
     expect(el.querySelector('.direct-list .dot.on')).not.toBeNull();   // Online-Punkt
   });
 
+  it('Lichess-Engines: „Hintergrund“ steht in einer Spalte (Durchklicken 31.12.2026)', () => {
+    fixture.detectChanges();
+    http.expectOne('/api/engine/credentials').flush({ hasCredentials: true, maskedToken: '****abcd' });
+    http.expectOne('/api/engine/external').flush({
+      hasCredentials: true, tokenInvalid: false,
+      engines: [{ id: 'eei_a', name: 'A', maxThreads: 8, maxHash: 512 }, { id: 'eei_b', name: 'Eine Engine mit langem Namen', maxThreads: 8, maxHash: 512 }],
+    });
+    fixture.detectChanges();
+    document.body.appendChild(fixture.nativeElement);
+    const left = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.lichess-list .bg-check'), e => Math.round(e.getBoundingClientRect().left));
+    expect(left.length).toBe(2);
+    expect(left[0]).toBe(left[1]);
+  });
+
   it('marks an offline direct engine and splits the sources', () => {
     fixture.detectChanges();
     http.expectOne('/api/engine/credentials').flush({ hasCredentials: true, maskedToken: '****abcd' });

@@ -608,11 +608,14 @@ export class ReconstructDetailComponent implements OnInit {
 
   /**
    * UI-Sweep 2026-10-11 (r2-rg-recon-fen): „Weiß am Zug · Zug 5" zu einer Stellung — aus der Seite am Zug und
-   * der Zugnummer der FEN; die FEN selbst steht nur noch eingeklappt darunter.
+   * der Zugnummer der FEN; die FEN selbst steht nur noch eingeklappt darunter. Ohne Zugnummer, wenn der Kopf des Teils
+   * sie schon nennt (aus der Zugfolge gerechnet) oder die FEN nur die Vorgabe 1 trägt: „Zug 21“ und „Zug 1“ widersprachen sich.
    */
   positionLine(part: ReconstructionPart): string {
-    const side = this.translate.instant(whiteToMove(part.fen) ? 'reconstruct.sideWhite' : 'reconstruct.sideBlack');
+    const white = whiteToMove(part.fen);
     const move = fenMoveNumber(part.fen);
+    if (part.startPly != null || move <= 1) return this.translate.instant(white ? 'common.whiteToMove' : 'common.blackToMove');
+    const side = this.translate.instant(white ? 'reconstruct.sideWhite' : 'reconstruct.sideBlack');
     return this.translate.instant('reconstruct.posToMove', { side, move });
   }
 

@@ -312,6 +312,13 @@ describe('CourseBrowseComponent', () => {
       expect(comp.courseLang.languages({ bookId: 5 })).toEqual(['en', 'de']);
     });
 
+    it('ohne Titel: die Rundenangabe nur, wenn sie nicht die Nummer davor wiederholt (Durchklicken 31.12.2026)', () => {
+      const { comp } = withLang(() => [
+        line({ id: 1, title: undefined, round: '1' }), line({ id: 2, title: undefined, round: '12.3' }), line({ id: 3, title: 'Haupt', round: '3' }),
+      ]);
+      expect(comp.lines.map(l => comp.lineLabel(l))).toEqual([null, '12.3', 'Haupt']);
+    });
+
     it('Kapitel-Filter über den Schlüssel, Überschrift mit dem Label', () => {
       const { comp } = withLang(() => [
         line({ id: 1, chapter: 'Openings' }), line({ id: 2, chapter: 'Endgames' }),

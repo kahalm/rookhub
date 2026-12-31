@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.245.5', date: '2026-12-31', changes: [
+      {
+        en: 'Analysis board: “Back” is now at the front of the header instead of a wide bar above the engine. A link with an unreadable position says so instead of silently showing the starting position.',
+        de: 'Analysebrett: „Zurück“ steht jetzt vorn im Kopf statt als breiter Balken über der Engine. Ein Link mit einer unlesbaren Stellung sagt das, statt wortlos die Grundstellung zu zeigen.',
+      },
+      {
+        en: 'Analysis jobs: the target depth field is no longer empty for jobs with an unusual depth, and the list of engines shows their full names.',
+        de: 'Analyse-Aufträge: Das Feld „Zieltiefe“ ist bei Aufträgen mit unüblicher Tiefe nicht mehr leer, und die Liste der Engines zeigt die vollen Namen.',
+      },
+      {
+        en: 'Profile: the “Background” boxes of your Lichess engines are lined up in one column.',
+        de: 'Profil: Die Kästchen „Hintergrund“ deiner Lichess-Engines stehen untereinander in einer Spalte.',
+      },
+      {
+        en: 'Reconstruct a game: a position no longer shows two different move numbers.',
+        de: 'Partie rekonstruieren: Eine Stellung zeigt nicht mehr zwei verschiedene Zugnummern.',
+      },
+      {
+        en: 'Courses: lines without a title no longer read “1 1” in the list. Training goals: the other fields keep their height when the amount is out of range.',
+        de: 'Kurse: Linien ohne Titel heißen in der Liste nicht mehr „1 1“. Trainingsziele: Die übrigen Felder behalten ihre Höhe, wenn die Menge nicht passt.',
+      },
+    ],
+  },
+  {
     version: '1.245.4', date: '2026-12-31', changes: [
       {
         en: 'Training goals: an offline activity with 0, no or too many minutes is no longer saved as a different value; the field states the allowed range. The list of activity types shows the full names, and Enter saves.',

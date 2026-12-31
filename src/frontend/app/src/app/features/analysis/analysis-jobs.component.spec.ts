@@ -184,6 +184,20 @@ describe('AnalysisJobsComponent', () => {
     });
   }
 
+  it('Zieltiefe außerhalb der üblichen Auswahl (22) steht im Feld und in der Liste (Durchklicken 31.12.2026)', async () => {
+    const { fixture, c, http } = await make();
+    http.expectOne('/api/analysis-jobs').flush([job(1, { targetDepth: 22 }), job(2)]);
+    http.expectOne('/api/engine/external').flush({ hasCredentials: false, tokenInvalid: false, engines: [] });
+    c.toggle(c.jobs[0]);
+    fixture.detectChanges();
+    await new Promise(r => setTimeout(r)); // ngModel setzt seinen Wert einen Schritt später; whenStable wartet hier auf die Abfrage im Sekundentakt
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.num mat-select')!.textContent!.trim()).toBe('22');
+    expect(c.depthOptions.slice(0, 3)).toEqual([20, 22, 24]);
+    c.toggle(c.jobs[1]);
+    expect(c.depthOptions).not.toContain(22);
+  });
+
   it('einspaltig steht das Brett mittig', () => {
     const css = ((AnalysisJobsComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('').replace(/\s/g, '');
     expect(css.slice(css.indexOf('@media(max-width:768px)'))).toMatch(/max-width:320px;margin-inline:auto/);
