@@ -11,6 +11,26 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.238.0', date: '2026-12-31', changes: [
+      {
+        en: 'Learning in the repertoire trainer is rebuilt: moves and comments form one reading text, each portion is read at your own pace and then played. Every move now waits for “Continue”; portions, repetitions and chapters can be set under “Learning settings”. Variations can be played through on a second board.',
+        de: 'Lernen im Repertoire-Trainer neu aufgebaut: Züge und Kommentare stehen als ein Lesetext, jede Portion liest du im eigenen Tempo und spielst sie danach. Jeder Zug wartet jetzt auf „Weiter“; Portionen, Wiederholungen und Kapitel stellst du unter „Lernen einstellen“ ein. Varianten lassen sich auf einem zweiten Brett durchspielen.',
+      },
+      {
+        en: 'Your own additions to any repertoire: keep your own moves and comments without touching the original. Moves can be taken over from learning and analysis, and additions to shared repertoires can stay private.',
+        de: 'Eigene Ergänzungen zu jedem Repertoire: Eigene Züge und Kommentare festhalten, ohne das Original anzufassen. Züge lassen sich aus Lernen und Analyse übernehmen, und Ergänzungen zu geteilten Repertoires können privat bleiben.',
+      },
+      {
+        en: 'New page “Decisions”: where a repertoire has several moves of your own, compare them and choose the one you play.',
+        de: 'Neue Seite „Entscheidungen“: Wo ein Repertoire mehrere eigene Züge kennt, vergleichst du sie und wählst den, den du spielst.',
+      },
+      {
+        en: 'Keyboard shortcuts can be changed in the overview (key ?).',
+        de: 'Tastenkürzel lassen sich in der Übersicht (Taste ?) ändern.',
+      },
+    ],
+  },
+  {
     version: '1.237.0', date: '2026-12-30', changes: [
       {
         en: '“Tree” on a repertoire page now opens the repertoire tree with only this repertoire selected. That adds statistics with a result bar, comments on the position, evaluation, engine and “Train from here”. Further repertoires can be added there, and your usual selection stays untouched.',
