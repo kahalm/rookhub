@@ -35,7 +35,7 @@ const TABS: Record<GameTab, { icon: string; label: string }> = {
   `,
   styles: [`
     :host { display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 10px; overflow: hidden; }
-    .tabs { display: flex; flex: none; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+    .tabs { display: flex; flex: none; container-type: inline-size; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 4px 6px;
       border: 0; border-bottom: 2px solid transparent; background: none; color: inherit; font: inherit; font-size: 0.875rem; cursor: pointer; }
     .tabs button:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
@@ -50,6 +50,8 @@ const TABS: Record<GameTab, { icon: string; label: string }> = {
     .panel ::ng-deep > button { align-self: flex-start; }
     .panel ::ng-deep > .tab-note { margin: 0; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
     @media (max-width: 480px) { .tabs button { flex-direction: column; gap: 0; font-size: 0.75rem; } }
+    /* Schmale Spalte (Tablet): nebeneinander bräche der Name mitten im Wort um. */
+    @container (max-width: 380px) { .tabs button { flex-direction: column; gap: 0; font-size: 0.75rem; } }
   `],
 })
 export class GameStudyTabsComponent {

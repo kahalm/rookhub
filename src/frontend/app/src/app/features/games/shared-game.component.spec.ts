@@ -1106,6 +1106,15 @@ describe('SharedGameComponent', () => {
     localStorage.removeItem('rookhub_game_tab');
   });
 
+  it('own game: in a narrow column the tab names stand below their icon instead of breaking inside a word', async () => {
+    const { el } = await openOwn('ask');
+    const tabs = el.querySelector('app-game-study-tabs') as HTMLElement, button = el.querySelector('[data-tab=lookup]') as HTMLElement;
+    tabs.style.width = '280px';
+    expect(getComputedStyle(button).flexDirection).toBe('column');
+    tabs.style.width = '410px';
+    expect(getComputedStyle(button).flexDirection).toBe('row');
+  });
+
   it('own game: the comment field takes several lines (Enter is a new line)', async () => {
     const { el } = await openOwn('ask');
     const field = el.querySelector('.notes-section app-calc-annotate-card textarea') as HTMLTextAreaElement;

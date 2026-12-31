@@ -1137,7 +1137,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   hoch wie die linke Spalte: Kopf mit Live-Engine (`memory`), Bewertungen (`visibility`/`visibility_off`), „Eigene Analyse“ und Speicherstand; eingeschaltet
   die Live-Leiste (Bewertung und Tiefe im Kopf, je Linie eine Zeile, auf die beste einklappbar); die Reiter „Züge | Auswertung | Nachschlagen“; der gewählte
   Inhalt, der in sich scrollt. Fuß der Zugliste: hochstufen, löschen, „In Analyse öffnen“.
-  Reiter: immer rechts, `role="tab"`, Symbol + Name, bis 480 px Name unter dem Symbol, gewählt fett in `--rh-accent` mit Grund und Unterstrich; anfangs
+  Reiter: immer rechts, `role="tab"`, Symbol + Name, am Handy und in schmaler Spalte (≤ 380 px) Name unter dem Symbol, gewählt fett in `--rh-accent` mit Grund und Unterstrich; anfangs
   „Züge“, der letzte wird je Gerät gemerkt. Handy: Brett → Kopf → Reiter → Zugliste (≤ 50 vh) → Kommentarzeile (Teil von „Züge“). Teilen-Link und Vereinspartie
   behalten die Seitenspalte.
 - **Symbole statt Text an der eigenen Partie:** Nebenaktionen und Schalter als Symbolknopf mit `appIconLabel`, Zustand über `aria-pressed` und Akzentgrund,
