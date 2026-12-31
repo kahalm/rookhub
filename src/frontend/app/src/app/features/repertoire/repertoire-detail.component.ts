@@ -7,7 +7,6 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { MatDialog } from '@angular/material/dialog';
 import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
@@ -20,14 +19,11 @@ import { RepertoireEditComponent } from './repertoire-edit.component';
 import { HoleBoardView, RepertoireHolesComponent } from './repertoire-holes.component';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { TreePopularityService } from './tree-popularity.service';
-import { Subscription, map, switchMap, timer } from 'rxjs';
+import { Subscription, timer } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { TrainColor, chapterColorsOf, readChapterColorOverrides, readRepertoireColor, setChapterColorOverride, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
 import { RepertoireLine, RepertoireViewerService, linePlayers } from './repertoire-viewer.service';
-import { parsedGameToPgn } from './repertoire-line-pgn.util';
-import { ShareLineDialogComponent } from './share-line-dialog.component';
-import { CreateSubsetDialogComponent, CreateSubsetDialogData, CreateSubsetDialogResult } from './create-subset-dialog.component';
-import { chaptersOf, subsetPgn } from './repertoire-subset.util';
+import { RepertoireLineActions } from './repertoire-line-actions.service';
 import { MoveTreeService } from './move-tree.service';
 import { exceedsSyncLimits } from '../../shared/pgn-viewer/pgn-parser';
 import { commonStartFen, findPositionInGames, formatSansWithNumbers, mergeServerMatches, normalizeFen } from './position-filter.util';
@@ -35,8 +31,6 @@ import { RepertoireDetail } from '../../core/models';
 import { isOfflineMode, setOfflineMode } from '../../core/offline-mode';
 import { getRepertoireOffline, hasRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOfflinePgn } from './repertoire-offline.util';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
-import { downloadBlob } from '../../shared/download.util';
-import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
@@ -51,7 +45,6 @@ import { turnColorOf } from '../../shared/pgn-viewer/board-moves.util';
 import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
 import { RepertoireShareTarget, lineShareTarget, treeShareTarget } from './share/repertoire-share.util';
 import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.component';
-import { publicOrigin } from '../../core/partner-site';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../shared/chess/san-notation';
@@ -70,7 +63,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
-  providers: [RepertoireViewerService, MoveTreeService, TreePopularityService],
+  providers: [RepertoireViewerService, MoveTreeService, TreePopularityService, RepertoireLineActions],
   template: `
     @if (loading) {
       <app-loading-spinner />
@@ -495,6 +488,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   /** Deep-Link-Ziel aus der Stellungssuche („Ansehen"): lineKey + Halbzug, einmalig nach dem Laden angewandt. */
   private focusLineKey: string | null = null;
   private readonly cdr = inject(ChangeDetectorRef);
+  private readonly lineActions = inject(RepertoireLineActions);
   /** Lesestand eines großen Repertoires (Portionen, 0.712.0); `null` = fertig. */
   parseProgress: { done: number; total: number } | null = null;
   private focusPly: number | null = null;
@@ -755,7 +749,6 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     private repertoireService: RepertoireService,
     public viewerService: RepertoireViewerService,
     public treeService: MoveTreeService,
-    private dialog: MatDialog,
     private snackbar: SnackbarService,
     private translate: TranslateService,
   ) {}
@@ -780,97 +773,12 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     return v.selectedGame && line ? lineShareTarget({ ...base, game: v.selectedGame, raw: v.rawGames[line.gameIndex], ply: v.currentMoveIndex + 1 }) : null;
   };
 
-  /** Teilt eine einzelne Linie als öffentlichen Nur-Ansehen-Link: PGN bauen → API → Link-Dialog. */
-  onShareLine(line: RepertoireLine): void {
-    const game = this.viewerService.games[line.gameIndex];
-    if (!game) return;
-    const title = line.opening || line.chapter || `${line.white} vs ${line.black}`;
-    const pgn = parsedGameToPgn(game, { title });
-    this.repertoireService.shareLine(this.id, { pgn, title }).subscribe({
-      next: res => {
-        const url = `${publicOrigin()}/l/${res.shareToken}`;
-        this.dialog.open(ShareLineDialogComponent, { data: { url, lineTitle: title, expiresAt: res.expiresAt } });
-      },
-      error: () => this.snackbar.info(this.translate.instant('repertoire.shareLine.error')),
-    });
-  }
-
-  /** Teilt ein ganzes Kapitel: je Linie eine Partie im PGN (Titel = Eröffnung/Variante der Linie) → ein Link. */
-  onShareChapter(ev: { chapter: string; lines: RepertoireLine[] }): void {
-    const chapterTitle = ev.chapter || this.translate.instant('repertoire.lines.noChapter');
-    const pgn = ev.lines
-      .map(line => {
-        const game = this.viewerService.games[line.gameIndex];
-        return game ? parsedGameToPgn(game, { title: line.opening || line.chapter || chapterTitle }).trim() : '';
-      })
-      .filter(p => p.length > 0)
-      .join('\n\n') + '\n';
-    if (pgn.trim().length === 0) return;
-    this.repertoireService.shareLine(this.id, { pgn, title: chapterTitle, chapter: true }).subscribe({
-      next: res => {
-        const url = `${publicOrigin()}/l/${res.shareToken}`;
-        this.dialog.open(ShareLineDialogComponent, { data: { url, lineTitle: chapterTitle, expiresAt: res.expiresAt, chapter: true } });
-      },
-      error: () => this.snackbar.info(this.translate.instant('repertoire.shareLine.error')),
-    });
-  }
-
-  /** Lädt eine einzelne Linie als PGN herunter: bevorzugt ihr Originaltext aus dem Repertoire (mit Varianten
-   *  und Kommentaren), sonst aus der geparsten Linie gebaut — jeweils ohne die internen Marker [%alt]/[%info]. */
-  onDownloadLine(line: RepertoireLine): void {
-    const game = this.viewerService.games[line.gameIndex];
-    if (!game) return;
-    const title = line.opening || line.chapter || `${line.white} vs ${line.black}`;
-    const raw = this.viewerService.rawGames[line.gameIndex];
-    const pgn = repertoireDownloadPgn(raw ? raw.trimEnd() + '\n' : parsedGameToPgn(game, { title }));
-    const suffix = [line.chapter, line.white].filter(s => s && s !== '?').join(' ') || title;
-    downloadBlob(new Blob([pgn], { type: 'application/x-chess-pgn' }), pgnFileName(this.repertoire?.name, suffix));
-  }
-
-  /**
-   * „Neues Repertoire aus Auswahl" (Wunsch 2026-10-19): Kapitel und/oder Linien wählen (markierte vorgewählt) → eigenes
-   * Repertoire mit den ORIGINALabschnitten (Varianten, Kommentare, [FEN] bleiben), Art und Extension-Häkchen wie die
-   * Quelle, privat. Selbst gesetzte Kapitelfarben und die Farbe der Quelle gelten weiter; erkannte nicht: als eigene Wahl
-   * überstimmten sie später die Farbe des Repertoires.
-   */
+  /** Linien weitergeben: teilen, herunterladen, neues Repertoire aus Auswahl ({@link RepertoireLineActions}). */
+  onShareLine(line: RepertoireLine): void { this.lineActions.shareLine(this.id, line); }
+  onShareChapter(ev: { chapter: string; lines: RepertoireLine[] }): void { this.lineActions.shareChapter(this.id, ev); }
+  onDownloadLine(line: RepertoireLine): void { this.lineActions.download(line, this.repertoire?.name); }
   onCreateSubset(markedKeys: string[]): void {
-    if (!this.repertoire || this.parseProgress) return;
-    const source = this.repertoire;
-    const lines = this.viewerService.lines;
-    const ref = this.dialog.open<CreateSubsetDialogComponent, CreateSubsetDialogData, CreateSubsetDialogResult>(
-      CreateSubsetDialogComponent,
-      { data: { repertoireName: source.name, lines, markedKeys }, width: '640px', maxWidth: '96vw', autoFocus: false });
-    ref.afterClosed().subscribe(result => {
-      if (!result) return;
-      const { pgn, count } = subsetPgn(this.viewerService.rawGames, result.gameIndices);
-      if (!count) return;
-      const colors = readChapterColorOverrides(source.id);
-      const chapters = chaptersOf(lines, new Set(result.gameIndices));
-      const description = this.translate.instant('repertoire.subset.description', { source: source.name, n: count });
-      this.repertoireService.create({
-        name: result.name, description: description.slice(0, 1000), isPublic: false,
-        kind: source.kind, useForExtension: source.useForExtension, useForPreparation: source.useForPreparation,
-        useForReview: source.useForReview ?? true, color: source.color ?? 'auto',
-      }).pipe(
-        switchMap(created => {
-          const newId = (created as { id: number }).id;
-          const form = new FormData();
-          form.append('file', new File([pgn], 'auswahl.pgn', { type: 'application/x-chess-pgn' }));
-          return this.repertoireService.uploadFile(newId, form).pipe(map(() => newId));
-        }),
-      ).subscribe({
-        next: newId => {
-          for (const ch of chapters) {
-            const c = colors[ch];
-            if (c) setChapterColorOverride(newId, ch, c);
-          }
-          this.snackbar.show(this.translate.instant('repertoire.subset.created', { name: result.name, n: count }),
-            { action: 'repertoire.subset.open', duration: 8000 })
-            .onAction().subscribe(() => this.router.navigate(['/repertoires', newId]));
-        },
-        error: () => this.snackbar.info(this.translate.instant('repertoire.subset.failed')),
-      });
-    });
+    if (this.repertoire && !this.parseProgress) this.lineActions.createSubset(this.repertoire, markedKeys);
   }
 
   ngOnInit(): void {

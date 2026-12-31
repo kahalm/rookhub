@@ -155,7 +155,7 @@ describe('RepertoireDetailComponent Kapitel teilen', () => {
     comp.id = 13;
     comp.viewerService.loadPgn(PGN);
     const http = TestBed.inject(HttpTestingController);
-    const open = spyOn((comp as any).dialog, 'open');
+    const open = spyOn((comp as any).lineActions.dialog, 'open');
 
     comp.onShareChapter({ chapter: 'Najdorf', lines: comp.viewerService.lines });
 
@@ -882,7 +882,7 @@ describe('RepertoireDetailComponent Neues Repertoire aus Auswahl', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(RepertoireDetailComponent);
     const comp = fixture.componentInstance;
-    (comp as any).dialog = { open };
+    (comp as any).lineActions.dialog = { open };
     comp.repertoire = { id: 13, name: 'Quelle', kind: 1, useForExtension: false } as any;
     comp.id = 13;
     comp.viewerService.loadPgn(PGN);
