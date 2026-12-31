@@ -6,6 +6,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ChangelogEntry } from '../../../environments/changelog';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AppFooterComponent } from './app-footer.component';
+import { BRAND, POWERED_BY } from '../../core/brand';
 import { DISCORD_INVITE_URL } from '../../core/community';
 import { environment } from '../../../environments/environment';
 import { registerFormatLocaleData } from '../../core/locale-data';
@@ -56,6 +57,19 @@ describe('AppFooterComponent', () => {
     const footer = build();
     expect(footer.discordUrl).toBe(DISCORD_INVITE_URL);
     expect(footer.version).toBe(environment.version);
+  });
+
+  it('eigener Name je Server: „powered by RookHub“ samt Weg zum Quelltext, sonst nicht', () => {
+    const plain = buildFixture();
+    plain.detectChanges();
+    expect(plain.nativeElement.querySelector('.powered')).toBeNull();
+    TestBed.resetTestingModule();
+    TestBed.overrideProvider(BRAND, { useValue: { name: 'Mein Turm', color: null, custom: true } });
+    const f = buildFixture();
+    f.detectChanges();
+    const link = f.nativeElement.querySelector('.powered') as HTMLAnchorElement;
+    expect(link.textContent).toBe(POWERED_BY);
+    expect(link.href).toContain('github.com/kahalm/rookhub');
   });
 
   it('haelt die Changelog-Eintraege aus dem eager geladenen Environment heraus', () => {

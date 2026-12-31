@@ -10,7 +10,6 @@ import {
   featureWordCount, isFeatureSlug, renderFeatureBody,
 } from './feature-pages';
 import { FeaturePageComponent, featureSlugMatch } from './feature-page.component';
-import { APP_TITLE } from './landing.component';
 
 const LANGS: readonly FeatureLang[] = ['en', 'de'];
 
@@ -32,7 +31,7 @@ describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
     return fixture;
   }
 
-  afterEach(() => TestBed.inject(Title).setTitle(APP_TITLE));
+  afterEach(() => TestBed.inject(Title).setTitle('RookHub'));
 
   it('zeigt das vorgerenderte Markup unverändert (der Sanitizer entfernt nichts)', () => {
     for (const lang of LANGS) {
@@ -91,7 +90,7 @@ describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
     expect(TestBed.inject(Title).getTitle()).toBe(FEATURE_PAGES.de.worksheets.pageTitle);
     expect(TestBed.inject(Meta).getTag('name="description"')!.content).toBe(FEATURE_PAGES.de.worksheets.description);
     fixture.destroy();
-    expect(TestBed.inject(Title).getTitle()).toBe(APP_TITLE);
+    expect(TestBed.inject(Title).getTitle()).toBe('RookHub');
   });
 
   it('gibt interne Links an den Router, die Turnierseite bleibt ein normaler Link', () => {

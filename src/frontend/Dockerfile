@@ -39,6 +39,9 @@ ARG APP_PROJECT=app
 # Seite abweicht (Kacheln, Link-Vorschau), entscheidet nginx.conf am Host.
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist/${APP_PROJECT}/browser /usr/share/nginx/html
+# Eigener Name/Logo je Server (docs/ops-eigener-name.md): läuft als Einstiegsskript des nginx-Images, nur für RookHub.
+COPY --chmod=755 branding.sh /docker-entrypoint.d/40-branding.sh
+RUN if [ "$APP_PROJECT" != "app" ]; then rm /docker-entrypoint.d/40-branding.sh; fi
 # Haertung (Codereview I1-013): ausgelieferte Bundles (html/) und die Server-Konfiguration (conf.d/) bleiben ROOT-eigen
 # und fuer den Laufzeitnutzer nur lesbar — vorher gehoerten sie per chown dem nginx-Nutzer, und eine Schwachstelle mit
 # Schreibrecht im nginx-Prozess haette main-*.js aller Besucher oder default.conf dauerhaft veraendern koennen.

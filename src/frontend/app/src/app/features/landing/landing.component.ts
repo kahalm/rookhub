@@ -4,11 +4,12 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, CanActivateFn, Router } from '@angular/router';
 import { filter, take } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { BRAND, Brand } from '../../core/brand';
 import { LangHintComponent } from './lang-hint.component';
 import { LANDING, LANDING_PATH, LandingLang, otherLang, renderLandingBody } from './landing-content';
 
-/** `<title>` der übrigen Seiten (wie in `src/index.html`). */
-export const APP_TITLE = 'RookHub';
+/** Öffentliche Seite im Tab: ihr eigener Titel, auf einem Server mit eigenem Namen dieser Name. */
+export const pageTitle = (brand: Brand, title: string): string => brand.name === 'RookHub' ? title : brand.name;
 
 /** Wo Angemeldete statt der Startseite landen — wie bisher die Umleitung von „/“. */
 export const LANDING_LOGGED_IN_TARGET = '/dashboard';
@@ -55,6 +56,7 @@ export function followInternalLink(event: MouseEvent, router: Router): void {
 export class LandingComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
+  private readonly brand = inject(BRAND);
   private readonly meta = inject(Meta);
 
   readonly lang: LandingLang = landingLangOf(inject(ActivatedRoute).snapshot.data);
@@ -63,7 +65,7 @@ export class LandingComponent implements OnDestroy {
 
   constructor() {
     const t = LANDING[this.lang];
-    this.title.setTitle(t.pageTitle);
+    this.title.setTitle(pageTitle(this.brand, t.pageTitle));
     this.meta.updateTag({ name: 'description', content: t.description });
 
     // Wird die Anmeldung erst nach dem Start fertig (Einmal-Code, geteilte Anmeldung einer Schwesterseite), weiter
@@ -74,7 +76,7 @@ export class LandingComponent implements OnDestroy {
 
   /** Fester Titel der App (index.html) — nicht der vorige: in der vorgerenderten Fassung war das schon der der Startseite. */
   ngOnDestroy(): void {
-    this.title.setTitle(APP_TITLE);
+    this.title.setTitle(this.brand.name);
   }
 
   follow(event: MouseEvent): void {
