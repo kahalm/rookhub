@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, ReplaySubject, defer, finalize, switchMap } from 'rxjs';
 import { AnalysisTreeDto } from './analysis-tree';
 
 /** „Ohne Engine analysieren" (0.855.0): der eigene Zugbaum zu einer Partie — `GET/PUT /api/line-studies`. */
@@ -51,16 +51,34 @@ export function lineStudyKey(startFen: string, ucis: readonly string[]): string 
 @Injectable({ providedIn: 'root' })
 export class LineStudyService {
   private readonly http = inject(HttpClient);
+  /** Laufendes Speichern je Kennung: es kann von der Seite davor stammen (Speichern beim Verlassen). */
+  private readonly running = new Map<string, ReplaySubject<void>>();
 
-  /** `analyze: false` = nur lesen, die Engine nicht damit beschäftigen (Export). */
+  /** Läuft zu dieser Partie gerade ein Speichern? */
+  saving(gameKey: string): boolean { return this.running.has(gameKey); }
+
+  /** `analyze: false` = nur lesen, die Engine nicht damit beschäftigen (Export). Läuft zur selben Partie noch ein Speichern, wird
+   *  erst danach gelesen: sonst bekäme die nächste Seite den Stand davor und ersetzte beim ersten Zug den neueren. */
   get(gameKey: string, opts: { analyze?: boolean } = {}): Observable<LineStudy> {
-    const params = new HttpParams().set('key', gameKey);
-    return this.http.get<LineStudy>('/api/line-studies', { params: opts.analyze === false ? params.set('analyze', false) : params });
+    return defer(() => {
+      const before = this.running.get(gameKey);
+      if (before) return before.pipe(switchMap(() => this.get(gameKey, opts)));
+      const params = new HttpParams().set('key', gameKey);
+      return this.http.get<LineStudy>('/api/line-studies', { params: opts.analyze === false ? params.set('analyze', false) : params });
+    });
   }
 
   /** `createOnly` (F2-002): nur anlegen — gibt es den Baum schon, antwortet der Server 409 statt ihn zu ersetzen. */
   save(req: { gameKey: string; startFen: string; title: string | null; tree: AnalysisTreeDto; current: number; createOnly?: boolean }): Observable<LineStudy> {
-    return this.http.put<LineStudy>('/api/line-studies', req);
+    return defer(() => {
+      const done = new ReplaySubject<void>(1);
+      this.running.set(req.gameKey, done);
+      return this.http.put<LineStudy>('/api/line-studies', req).pipe(finalize(() => {
+        if (this.running.get(req.gameKey) === done) this.running.delete(req.gameKey);
+        done.next();
+        done.complete();
+      }));
+    });
   }
 
   /** Baum an seiner Partie (= seiner Hauptlinie) ablegen; eine vorhandene Analyse bleibt und bekommt das Neue dazu. `null` = nichts Eigenes. */

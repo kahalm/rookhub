@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { AnalysisNode, mainline } from './analysis-tree';
+import { AnalysisNode, addMove, mainline } from './analysis-tree';
 import { EvalScore, MoveClass, classifyMove, formatEval, winPercent } from '../games/game-review.util';
 import { whiteToMove } from '../../shared/chess/fen-side';
 
@@ -33,6 +33,33 @@ export function gameNodes(root: AnalysisNode, gameUcis: readonly string[]): Set<
     set.add(node);
   }
   return set;
+}
+
+type Notes = Pick<AnalysisNode, 'glyph' | 'evaluation' | 'comment'>;
+
+/** Symbole, Bewertungen und Kommentare eines Baums, wie sie jetzt sind — Vergleichsstand für {@link graft}. */
+export function notesOf(root: AnalysisNode): Map<AnalysisNode, Notes> {
+  return new Map([root, ...flatNodes(root)].map(n => [n, { glyph: n.glyph, evaluation: n.evaluation, comment: n.comment }]));
+}
+
+/**
+ * Was in `own` seit `before` dazukam, in den gespeicherten Baum `into` übernehmen: Züge und Anmerkungen. Der gespeicherte Baum
+ * verliert dabei nichts; steht dort schon ein anderer Kommentar, kommt der eigene darunter. Liefert zu jedem eigenen Knoten den
+ * im gespeicherten Baum.
+ */
+export function graft(own: AnalysisNode, into: AnalysisNode, before: ReadonlyMap<AnalysisNode, Notes>): Map<AnalysisNode, AnalysisNode> {
+  const at = new Map<AnalysisNode, AnalysisNode>([[own, into]]);
+  for (const n of [own, ...flatNodes(own)]) {
+    const target = n === own ? into : addMove(at.get(n.parent!)!, n);
+    at.set(n, target);
+    const old = before.get(n);
+    if (n.glyph && n.glyph !== old?.glyph) target.glyph = n.glyph;
+    if (n.evaluation && n.evaluation !== old?.evaluation) target.evaluation = n.evaluation;
+    if (n.comment && n.comment !== old?.comment && n.comment !== target.comment) {
+      target.comment = target.comment ? `${target.comment}\n${n.comment}` : n.comment;
+    }
+  }
+  return at;
 }
 
 /** Eigenes am Knoten: Stern, Zug-Symbol, Stellungsbewertung oder Kommentar, sofern nicht schon aus dem PGN (`game`). Die

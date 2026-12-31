@@ -1,4 +1,41 @@
-import { lineStudyKey } from './line-study.service';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { LineStudyService, lineStudyKey } from './line-study.service';
+
+describe('LineStudyService: Laden wartet auf ein laufendes Speichern derselben Partie', () => {
+  let api: LineStudyService, http: HttpTestingController;
+  const req = (gameKey: string) => ({ gameKey, startFen: '', title: null, tree: {}, current: -1 });
+  const puts = () => http.match(r => r.method === 'PUT');
+  const gets = () => http.match(r => r.method === 'GET');
+  beforeEach(() => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    api = TestBed.inject(LineStudyService);
+    http = TestBed.inject(HttpTestingController);
+  });
+
+  it('auch auf ein zweites Speichern, das direkt auf das erste folgt; andere Partien warten nicht', () => {
+    let read = false;
+    api.save(req('g:a')).subscribe(() => api.save(req('g:a')).subscribe());
+    api.get('g:a').subscribe(() => { read = true; });
+    api.get('g:b').subscribe();
+    expect(gets().map(r => r.request.params.get('key'))).toEqual(['g:b']);
+    expect(api.saving('g:a')).toBeTrue();
+    puts()[0].flush({});
+    expect(gets().length).toBe(0);
+    puts()[0].flush({});
+    expect(api.saving('g:a')).toBeFalse();
+    gets()[0].flush({});
+    expect(read).toBeTrue();
+  });
+
+  it('ein gescheitertes Speichern hält das Laden nicht auf', () => {
+    api.save(req('g:a')).subscribe({ error: () => undefined });
+    api.get('g:a').subscribe();
+    puts()[0].flush(null, { status: 500, statusText: 'x' });
+    expect(gets().length).toBe(1);
+  });
+});
 
 /** Dieselben festen Werte wie `LineStudyKeyTests` am Server: rechnen beide verschieden, findet die Partie ihre Analyse nicht mehr. */
 describe('lineStudyKey', () => {

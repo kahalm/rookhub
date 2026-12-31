@@ -210,4 +210,96 @@ describe('LineStudySession (ohne Engine, 0.855.0)', () => {
     expect(saved.length).toBe(3);
     expect(saved[2].tree.n!.map(d => d.u)).toEqual(['e2e4', 'e7e5', 'g1f3', 'b8c6']);
   });
+
+  describe('Partieseite (lazy)', () => {
+    let gets: ({ analyze?: boolean } | undefined)[];
+    const lazy = () => new LineStudySession(api, host(), 'g:k', ['e2e4', 'e7e5'], null, { lazy: true, saveDelayMs: 100 });
+    const ucis = (i: number) => saved[i].tree.n!.map(d => d.u);
+    beforeEach(() => {
+      gets = [];
+      api.saving = () => false;
+      api.get = (_: string, opts?: { analyze?: boolean }) => { gets.push(opts); return throwError(() => ({ status: 404 })); };
+    });
+
+    it('ansehen legt nichts an und fragt nichts; der erste Zug legt an (createOnly), der zweite ersetzt', fakeAsync(() => {
+      const s = lazy();
+      s.start(false);
+      tick(5000);
+      s.flush();
+      expect(gets.length + saved.length).toBe(0);
+      expect(s.state).toBe('new');
+      current = playUci(current, 'g1f3')!;
+      s.schedule();
+      expect(s.state).toBe('saving');
+      tick(100);
+      expect(s.state).toBe('saved');
+      expect((saved[0] as { createOnly?: boolean }).createOnly).toBeTrue();
+      current = playUci(current, 'b8c6')!;
+      s.schedule();
+      tick(100);
+      expect((saved[1] as { createOnly?: boolean }).createOnly).toBeUndefined();
+      s.destroy();
+    }));
+
+    it('404 trotz Zeichen: legt auch dann nichts an', () => {
+      const s = lazy();
+      s.start(true);
+      expect(gets).toEqual([{ analyze: false }]);
+      expect(saved.length).toBe(0);
+      expect(s.state).toBe('new');
+    });
+
+    it('409 beim Anlegen, Seite schon verlassen: der eigene Zug kommt in den vorhandenen Baum', () => {
+      const s = lazy();
+      s.start(false);
+      current = playUci(current, 'g1f3')!;
+      current.comment = 'eigener Zug';
+      s.schedule();
+      const answer = new Subject<LineStudy>();
+      const save = api.save;
+      api.save = ((req: never) => { saved.push(req); return answer; }) as unknown as LineStudyService['save'];
+      api.get = () => of({ ...study, tree: { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }, { p: 1, u: 'f2f4' }] } });
+      s.destroy();                 // schickt den Stand ab
+      api.save = save;
+      answer.error({ status: 409 });
+      expect(ucis(1)).toEqual(['e2e4', 'e7e5', 'f2f4', 'g1f3']);
+      expect((saved[1] as { createOnly?: boolean }).createOnly).toBeUndefined();
+      expect(saveErrors).toEqual([]);
+    });
+
+    it('Züge während des Ladens und nach einem Ladefehler gehen nicht verloren', fakeAsync(() => {
+      api.get = () => throwError(() => ({ status: 500 }));
+      const s = lazy();
+      s.start(true);
+      expect(s.state).toBe('loadFailed');
+      current = playUci(current, 'g1f3')!;
+      s.schedule();
+      tick(5000);
+      expect(saved.length).toBe(0);
+      api.get = () => of({ ...study, tree: { n: [{ p: -1, u: 'e2e4', c: 'alt' }, { p: 0, u: 'c7c5' }] } });
+      s.retry();
+      expect(ucis(0)).toEqual(['e2e4', 'c7c5', 'e7e5', 'g1f3']);
+      expect(root.children[0].comment).toBe('alt');
+      expect(current.uci).toBe('g1f3');
+      expect(s.state).toBe('saved');
+      s.destroy();
+    }));
+
+    it('Speichern scheitert: Zustand „failed“, retry schickt den Stand erneut', () => {
+      const s = lazy();
+      s.start(false);
+      const save = api.save;
+      api.save = () => throwError(() => ({ status: 500 }));
+      current = playUci(current, 'g1f3')!;
+      s.schedule();
+      s.flush();
+      expect(s.state).toBe('failed');
+      expect(saveErrors.length).toBe(1);
+      api.save = save;
+      s.retry();
+      expect(s.state).toBe('saved');
+      expect(ucis(0)).toEqual(['e2e4', 'e7e5', 'g1f3']);
+      s.destroy();
+    });
+  });
 });
