@@ -82,7 +82,8 @@ export const SHARED_GAME_STYLES = `
       /* Nachprüfung a1: steht dort nur das ⋮ (Vereinspartie), bleibt es rechts neben dem Titel statt eine eigene Zeile zu belegen. */
       .header:not(:has(.header-actions > :not(.game-menu, mat-menu))) { grid-template-columns: auto minmax(0, 1fr) auto; }
       .header:not(:has(.back)):not(:has(.header-actions > :not(.game-menu, mat-menu))) { grid-template-columns: minmax(0, 1fr) auto; }
-      .header-actions:not(:has(> :not(.game-menu, mat-menu))) { grid-column: auto; }
+      .header-actions:not(:has(> :not(.game-menu, mat-menu))), .own .header-actions:not(:has(.analyze-wrap)) { grid-column: auto; }
+      .own .header:not(:has(.analyze-wrap)) { grid-template-columns: auto minmax(0, 1fr) auto; }
       /* d12-rk-analyse-kopfzeile-menue-allein-in-zeile: mit langem Status („Zusammenfassung angefordert … 48:45“) brach das ⋮
          allein in eine dritte Kopfzeile um. Wie am Handy steht es jetzt fest oben rechts neben dem Titel; die Aktionszeile
          darunter enthält nur Knöpfe. */
@@ -137,7 +138,7 @@ export const SHARED_GAME_STYLES = `
     @media (min-width: 2400px) {
       .shared-page { max-width: min(2560px, 96vw); }
       .viewer {
-        --side-width: clamp(400px, 16vw, 520px);
+        --side-width: clamp(400px, 16vw, 520px); --board-max: 1080px;
         --board-size: clamp(360px, min(calc(100vh - 250px - var(--recap-room, 0px)), calc(96vw - var(--moves-width) - 2 * var(--side-width) - 140px)), 1080px);
       }
       .body { grid-template-columns: var(--board-size) var(--moves-width) calc(2 * var(--side-width) + 20px); }
@@ -154,22 +155,11 @@ export const SHARED_GAME_STYLES = `
       .side-section:has(> .review-slot:empty) > .pr-slot,
       .side-section:has(> .review-slot:empty) > .similar-slot { grid-column: auto; }
       /* Live-Engine an (1.077.0): ihre Leiste steht oben über beiden Spalten, Auswertung | Repertoire/Meisterpartien darunter. */
-      .study-switches, .side-section > .live-slot { grid-column: 1 / -1; }
-      /* Eigene Partie: die Schalter stehen als erste Zeile darüber. */
-      .own .side-section { grid-template-rows: min-content min-content 1fr; }
-      .own .side-section > .review-card { grid-row: 2 / span 2; }
+      .side-section > .live-slot { grid-column: 1 / -1; }
       /* Rechte Spalte wie ohne Leiste: Zeitkurve (oft leer), Repertoire, Meisterpartien — die letzte Zeile schluckt die Überhöhe. */
       .side-section:has(> .live-slot) { grid-template-rows: min-content min-content min-content 1fr; }
       .side-section:has(> .live-slot) > .review-slot { grid-row: 2 / span 3; }
-      .own .side-section:has(> .live-slot) { grid-template-rows: min-content min-content min-content min-content 1fr; }
-      .own .side-section:has(> .live-slot) > .review-card { grid-row: 3 / span 3; }
     }
-    .study-switches { display: flex; flex: none; gap: 8px; }
-    .study-switches button { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 10px; border: 1px solid color-mix(in srgb, currentColor 24%, transparent); }
-    .study-switches button.on { color: var(--rh-accent); background: color-mix(in srgb, var(--rh-accent) 16%, transparent); border-color: var(--rh-accent); }
-    .moves-head { flex: none;
-      border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
-    .moves-head .engine-line-bar { width: auto; margin: 0; border-radius: 0; }
     .review-slot.off { display: none; }
     .board-section { width: var(--board-size); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
     .board-wrap { position: relative; width: var(--board-size); }
@@ -234,8 +224,29 @@ export const SHARED_GAME_STYLES = `
       display: flex; align-items: center; justify-content: center; background: var(--mat-sys-surface-container-low);
       border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
     }
-    /* Eigene Partie: nur die Liste scrollt, Kopf und Fuß stehen fest daneben. Klebten sie im scrollenden Kasten, spränge er
-       beim Tippen ins Kommentarfeld ans Ende und der angemerkte Zug wäre weg. */
+    /* Eigene Partie: zwei Spalten statt drei (Nutzerwunsch 2026-12-31, wie bei Lichess) — Brett | Engine-Zeile und Zugliste,
+       alles Weitere in Reitern. Ihr Platz steht NUR in grid-template-areas: „tabs“ unter „moves“ statt unter „board“, und sie
+       sitzen rechts. */
+    @media (min-width: 769px) {
+      .viewer.own {
+        --moves-width: clamp(280px, 30vw, 520px); --side-width: 0px;
+        --board-size: clamp(360px, min(calc(100vh - 250px - var(--recap-room, 0px)), calc(96vw - var(--moves-width) - 100px)), var(--board-max, 760px));
+      }
+      .own .body, .own .body.training {
+        display: grid; gap: 12px 20px; align-items: start; grid-template-columns: var(--board-size) var(--moves-width);
+        grid-template-areas: "board moves" "tabs moves"; grid-template-rows: min-content 1fr;
+      }
+      .own .board-section { grid-area: board; }
+      .own .moves-section, .own .train-section { grid-area: moves; }
+      /* Immer so hoch wie die linke Spalte samt Reitern: viele Varianten brauchen Platz. Die Liste selbst zählt für die Höhe nicht. */
+      .own .moves-section { align-self: stretch; height: auto; min-height: var(--board-size); contain: size; }
+      .own .side-section { display: block; grid-area: tabs; max-height: none; overflow: visible; padding: 0; }
+    }
+    .moves-head { flex: none; }
+    .own .moves-section > .live-slot { flex: 0 1 auto; padding: 6px; box-sizing: border-box; }
+    .own .engine-line-bar { flex: none; width: auto; margin: 0; border-radius: 0; }
+    /* Eigene Partie: nur die Liste scrollt, Kopf und Fuß stehen fest daneben. So bleiben die Schalter beim Blättern
+       erreichbar, und die Live-Leiste nimmt nur der Liste Platz weg. */
     .own .moves-section { overflow: hidden; background: none; }
     .own .moves-section > app-move-list {
       display: grid; grid-auto-rows: max-content; flex: 1 1000 auto; min-height: 96px; overflow: auto; scroll-padding-bottom: 30px;
@@ -243,7 +254,7 @@ export const SHARED_GAME_STYLES = `
         linear-gradient(to bottom, transparent, var(--mat-sys-surface-container-low) 70%) left 0 bottom / 100% 32px no-repeat local,
         radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent) left 0 bottom / 100% 14px no-repeat scroll;
     }
-    .own .moves-foot { position: static; flex: 0 1 auto; height: auto; min-height: 45px; padding: 0 4px; overflow: auto; }
+    .own .moves-foot { position: static; height: auto; min-height: 45px; padding: 0 4px; }
     /* b1-rk-partie-zugliste-schatten (Nachprüfung): die innere .move-list (height 100 %, overflow auto) war der eigentliche
        Scroller, der Schatten auf .moves-section griff so nur am Handy. Als Block ohne feste Höhe bleibt die Liste so hoch
        wie ihr Inhalt — es scrollt .moves-section samt Schattenmuster (Laptop, PC, Breitbild). */
@@ -274,12 +285,8 @@ export const SHARED_GAME_STYLES = `
       /* Trainer am Handy direkt unter dem Brett, volle Breite (flex-basis wäre in der Spalte eine HÖHE). */
       .train-section { flex: 0 0 auto; max-width: none; }
       .moves-section { order: 2; }
-      /* Eigene Partie: Live-Leiste direkt unter dem Brett, dann die eigenen Züge, dann der Rest der Seitenspalte. */
-      .own .body:not(.training) > .side-section { display: contents; }
-      .own .side-section > * { order: 3; width: auto; margin-inline: 12px; }
-      .own .side-section > .live-slot { order: 1; }
-      .own .moves-section.annotating { max-height: 75vh; }
-      .own .side-section > .study-switches { order: 0; margin: -12px 8px 0; justify-content: center; }
+      /* Eigene Partie: Brett, Engine-Zeile mit den Zügen, dann die Reiter. */
+      .own .side-section { order: 3; }
       .board-section { width: 100%; max-width: 100%; align-items: center; }
       .board-wrap { width: 100%; }
       .board-wrap app-chess-board { width: 100%; }
@@ -294,6 +301,7 @@ export const SHARED_GAME_STYLES = `
         width: 100%; height: auto; max-height: 40vh;
         border-left: none; border-right: none; border-radius: 0; border-bottom: none;
       }
+      .own .moves-section { max-height: 60vh; }
     }
     /* a1-rk-brettleiste-plus: am Handy rücken die Nebenknöpfe auf 36 px zusammen (wie im Analysebrett), damit ◀ ▶ je
        ≥ 56 px breit bleiben — mit dem „+" waren es bei 390 px nur ~30 px. */

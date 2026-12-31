@@ -4776,10 +4776,14 @@
       "evals": "Bewertungen",
       "evalsHidden": "Die Bewertungen sind ausgeblendet.",
       "evalsShow": "Bewertungen einblenden",
-      "none": "noch keine",
       "noneHint": "Starte „Partie analysieren“ – danach stehen hier Kurve, Zug-Klassen, Genauigkeit und deine Fehler.",
-      "annotate": "Zug anmerken",
       "removed": "Variante gelöscht",
+      "foreignLine": "Diese Linie gehört noch nicht zu deiner Analyse. Zieh darin einen eigenen Zug, dann kannst du sie anmerken.",
+      "tab": {
+        "label": "Bereiche zur Partie",
+        "comment": "Kommentar",
+        "lookup": "Nachschlagen"
+      },
       "state": {
         "new": "Eigene Züge werden gespeichert",
         "loading": "Lädt …",
@@ -4797,6 +4801,8 @@
       "undo": "Zug zurück",
       "backToGame": "Zurück zur Partie",
       "redo": "Zug vor",
+      "allLines": "Alle Linien zeigen",
+      "bestLine": "Nur die beste Linie zeigen",
       "engineMenu": "Live-Engine",
       "nodes": "{{nodes}} Knoten",
       "unreachable": "{{name}} antwortet nicht — gerechnet wird im Browser"

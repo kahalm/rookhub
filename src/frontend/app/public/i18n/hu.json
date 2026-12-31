@@ -5290,10 +5290,14 @@
       "evals": "Értékelések",
       "evalsHidden": "Az értékelések el vannak rejtve.",
       "evalsShow": "Értékelések megjelenítése",
-      "none": "még nincs",
       "noneHint": "Indítsd el a „Játszma elemzése“ funkciót – utána itt jelenik meg a görbe, a lépésosztályok, a pontosság és a hibáid.",
-      "annotate": "Lépés megjegyzése",
       "removed": "Változat törölve",
+      "foreignLine": "Ez a vonal még nem része az elemzésednek. Lépj benne egy sajátot, és utána megjegyzést fűzhetsz hozzá.",
+      "tab": {
+        "label": "A játszma részei",
+        "comment": "Megjegyzés",
+        "lookup": "Keresés"
+      },
       "state": {
         "new": "A saját lépéseidet elmentjük",
         "loading": "Betöltés …",
@@ -5311,6 +5315,8 @@
       "undo": "Lépés vissza",
       "backToGame": "Vissza a játszmához",
       "redo": "Előre",
+      "allLines": "Minden vonal mutatása",
+      "bestLine": "Csak a legjobb vonal mutatása",
       "engineMenu": "Élő motor",
       "nodes": "{{nodes}} csomópont",
       "unreachable": "{{name}} nem válaszol — a böngésző számol"

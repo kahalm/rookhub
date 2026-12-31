@@ -889,7 +889,7 @@ describe('SharedGameComponent', () => {
   const OWN_PGN = '1. e4 {Gut.} e5 2. Nf3 Nc6 *';
   /** Eigene Partie öffnen; `mode` = Vorgabe im Profil. */
   async function openOwn(mode: string | null, query: Record<string, string> = {}, game: object = {}, evals: object = noEvals) {
-    localStorage.removeItem('rookhub_game_review_open');
+    localStorage.removeItem('rookhub_game_tab');
     const route = { snapshot: { paramMap: convertToParamMap({ id: '4' }), queryParamMap: convertToParamMap(query), data: { mode: 'own' } } };
     const { fixture, http } = await setup(true, true, [{ provide: ActivatedRoute, useValue: route }]);
     const page = fixture.componentInstance;
@@ -951,7 +951,7 @@ describe('SharedGameComponent', () => {
 
   it('own game: icons with a name instead of text, only “analyze” keeps its text', async () => {
     const { el } = await openOwn('ask');
-    for (const c of ['live-toggle', 'evals-toggle', 'nav-game', 'room-btn', 'to-analysis-btn', 'annotate', 'promote', 'remove']) {
+    for (const c of ['live-toggle', 'evals-toggle', 'nav-game', 'room-btn', 'to-analysis-btn', 'promote', 'remove']) {
       const b = el.querySelector('button.' + c)!;
       expect(b.querySelector('mat-icon')!.textContent!.trim()).withContext(c).toBe(b.textContent!.trim());
       expect(b.getAttribute('aria-label')).withContext(c).toBeTruthy();
@@ -986,9 +986,8 @@ describe('SharedGameComponent', () => {
     expect(page.study.shown()?.san).toBe('d4');
     press('n');
     const field = el.querySelector('app-calc-annotate-card textarea')!;
+    expect(document.activeElement).withContext('n geht ins Kommentarfeld').toBe(field);
     expect([press('w', field), press('Delete', field), page.evalsShown(), page.study.shown()?.san]).toEqual([false, false, true, 'd4']);
-    press('n');
-    expect(el.querySelector('app-calc-annotate-card')).toBeNull();
     press('Delete');
     expect(page.study.view()).toBeNull();
     press('e');
@@ -999,14 +998,14 @@ describe('SharedGameComponent', () => {
   it('own game: a move is saved as a variation without the engine; looking around saves nothing', async () => {
     const { fixture, http, page, el } = await openOwn('ask');
     http.expectNone(r => r.url.startsWith('/api/line-studies'));
-    expect(el.querySelector('app-game-study-status')!.textContent).toContain('games.study.state.new');
+    expect(el.querySelector('app-game-study-head')!.textContent).toContain('games.study.state.new');
     const back = () => el.querySelector('button.nav-game') as HTMLButtonElement;
     expect(back().disabled).toBeTrue();
     page.service.goToStart();
     fixture.detectChanges();
     page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' });
     fixture.detectChanges();
-    expect(el.querySelector('app-game-study-status')!.textContent).toContain('games.study.state.saving');
+    expect(el.querySelector('app-game-study-head')!.textContent).toContain('games.study.state.saving');
     expect(page.liveOn()).toBeFalse();
     expect(back().disabled).toBeFalse();
     page.flushStudy();
@@ -1014,12 +1013,12 @@ describe('SharedGameComponent', () => {
     expect(put.request.body.createOnly).toBeTrue();
     put.flush('x', { status: 500, statusText: 'x' });
     fixture.detectChanges();
-    const retry = el.querySelector('app-game-study-status button') as HTMLButtonElement;
+    const retry = el.querySelector('app-game-study-head button.failed') as HTMLButtonElement;
     expect(retry.textContent).toContain('games.study.state.failed');
     retry.click();
     http.expectOne({ method: 'PUT', url: '/api/line-studies' }).flush({ id: 1, revealed: false, analyzed: 0, total: 0 });
     fixture.detectChanges();
-    expect(el.querySelector('app-game-study-status')!.textContent).toContain('games.study.state.saved');
+    expect(el.querySelector('app-game-study-head')!.textContent).toContain('games.study.state.saved');
     expect(el.querySelector('.var-move.active')!.textContent!.trim()).toBe('1.d4');
   });
 
@@ -1030,8 +1029,6 @@ describe('SharedGameComponent', () => {
     fixture.detectChanges();
     expect(btn('remove').disabled).toBeTrue();
     page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' });
-    fixture.detectChanges();
-    btn('annotate').click();
     fixture.detectChanges();
     (el.querySelector('app-calc-annotate-card .calc-sym') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -1053,24 +1050,46 @@ describe('SharedGameComponent', () => {
     expect(el.querySelector('.var-move')).withContext('gleich zurückgenommen').not.toBeNull();
   });
 
-  it('own game: the review is closed at first, remembers being opened and keeps the training going', async () => {
+  it('own game: tabs instead of a third column – the review is not chosen at first, the last tab is remembered', async () => {
     const { fixture, page, el } = await openOwn('ask', {}, {}, doneEvals);
-    const body = () => el.querySelector('.review-card .body') as HTMLElement;
-    expect(body().hidden).toBeTrue();
+    const tab = (id: string) => el.querySelector(`[role=tab][data-tab=${id}]`) as HTMLButtonElement;
+    const panel = (id: string) => el.querySelector('#game-panel-' + id) as HTMLElement;
+    const chosen = () => ['comment', 'review', 'lookup'].filter(id => tab(id).getAttribute('aria-selected') === 'true' && !panel(id).hidden);
+    expect(chosen()).toEqual(['comment']);
+    expect(panel('comment').querySelector('app-calc-annotate-card')).not.toBeNull();
+    expect(panel('lookup').querySelector('app-similar-games')).not.toBeNull();
     expect(el.querySelector('app-game-review .review')).withContext('bleibt im DOM').not.toBeNull();
     page.mistakes.set({ white: [{ ply: 1 } as never], black: [] });
-    (el.querySelector('.review-card .head') as HTMLButtonElement).click();
+    tab('review').click();
     fixture.detectChanges();
-    expect(body().hidden).toBeFalse();
-    expect(localStorage.getItem('rookhub_game_review_open')).toBe('1');
+    expect(chosen()).toEqual(['review']);
+    expect(localStorage.getItem('rookhub_game_tab')).toBe('review');
     expect(getComputedStyle(el.querySelector('app-game-review')!).display).withContext('Bewertungen aus').toBe('none');
-    expect(el.querySelector('.review-card .body button.mistakes')).not.toBeNull();
+    expect(panel('review').querySelector('button.mistakes')).not.toBeNull();
     (el.querySelector('.evals-show') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(getComputedStyle(el.querySelector('app-game-review')!).display).not.toBe('none');
     expect(el.querySelector('app-game-review app-eval-graph')).not.toBeNull();
     expect(el.querySelector('app-game-review button.title')).toBeNull();
-    localStorage.removeItem('rookhub_game_review_open');
+
+    // → wechselt den Reiter und blättert nicht zusätzlich in der Partie.
+    const at = page.service.currentMoveIndex;
+    tab('review').dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }));
+    fixture.detectChanges();
+    expect([chosen(), page.service.currentMoveIndex]).toEqual([['lookup'], at]);
+    localStorage.removeItem('rookhub_game_tab');
+  });
+
+  it('own game: the live engine sits between switches and moves; the place of the tabs hangs on one grid line', async () => {
+    const { fixture, el } = await openOwn('ask');
+    (el.querySelector('.moves-head button.live-toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    const order = Array.from(el.querySelector('.moves-section')!.children).map(x => x.tagName.toLowerCase());
+    expect(order.indexOf('app-live-engine-panel')).toBe(1);
+    expect(order.indexOf('app-move-list')).toBe(2);
+    expect(el.querySelector('.side-section > app-live-engine-panel')).toBeNull();
+    const css = ((SharedGameComponent as any).ɵcmp.styles as string[]).join('\n');
+    expect(css.match(/"tabs /g)?.length).toBe(1);
   });
 
   // Partie mit Varianten hochgeladen: die Zugliste zeigte nur die gespielten Züge und einen Weg in die Analyse gab es nur im ⋮

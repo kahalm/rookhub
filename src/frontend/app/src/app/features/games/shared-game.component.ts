@@ -1,6 +1,6 @@
 import { leagueHubUrl } from '../../core/partner-site';
 import {
-  Component, DoCheck, afterNextRender, OnInit, HostListener, inject, ChangeDetectionStrategy, signal, viewChild, DestroyRef, Injector, ElementRef,
+  Component, DoCheck, OnInit, HostListener, inject, ChangeDetectionStrategy, signal, viewChild, DestroyRef, Injector, ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -59,20 +59,19 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { EngineLinePick } from './engine-line.component';
 import { numberedMoves } from './engine-line.util';
 import { GameStudyController } from './game-study-controller';
-import { GameStudyStatusComponent } from './game-study-status.component';
+import { GameStudyHeadComponent } from './game-study-head.component';
 import { GameStudyToolsComponent } from './game-study-tools.component';
 import { LineStudyService } from '../analysis/line-study.service';
 import { apiErrorText } from '../../core/api-error';
 import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
-import { GameReviewCardComponent } from './game-review-card.component';
-import { keepActiveMoveVisible } from '../../shared/pgn-viewer/move-list.component';
+import { GameStudyNotesComponent } from './game-study-notes.component';
+import { GameStudyTabsComponent } from './game-study-tabs.component';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { formatResult } from '../../shared/format/result';
 
 /** Ab so viel Bewegung (px) bzw. Dauer (ms) ist eine Berührung des Bretts kein Tipp mehr, sondern Ziehen/Halten. */
 const TAP_SLOP_PX = 10;
 const TAP_MAX_MS = 500;
-const NO_PROGRESS = { done: 0, total: 0 };
 
 /**
  * Nachspiel-Seite einer Partie — in ZWEI Rollen, dieselbe Ansicht:
@@ -91,7 +90,7 @@ const NO_PROGRESS = { done: 0, total: 0 };
     TranslatePipe, ChessBoardComponent, MoveListComponent, ClockChartComponent, PositionRepertoiresComponent, GameReviewComponent,
     MistakesTrainerComponent, LiveEnginePanelComponent, PositionMenuComponent, MarkPositionButtonComponent, MatMenuModule, MatDialogModule,
     SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ShareUnavailableComponent, ClubSummaryLinkComponent, TrainerCommentsComponent, SanPipe, BoardGameTimeComponent,
-    GameStudyStatusComponent, GameStudyToolsComponent, GameReviewCardComponent, ShortcutKeyPipe,
+    GameStudyHeadComponent, GameStudyToolsComponent, GameStudyNotesComponent, GameStudyTabsComponent, ShortcutKeyPipe,
   ],
   providers: [PgnViewerService, GameActionsService],
   templateUrl: './shared-game.component.html',
@@ -183,6 +182,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
   readonly reviewStatus = signal<GameEvalsStatus>('none');
   private readonly review = viewChild(GameReviewComponent);
   private readonly studyTools = viewChild(GameStudyToolsComponent);
+  private readonly studyTabs = viewChild(GameStudyTabsComponent);
+  private readonly studyNotes = viewChild(GameStudyNotesComponent);
   /** „Eigene Fehler nachspielen": Fehlerliste, Seite, Sitzung, Selbststart, Meldungen (Zerlegung Z26). */
   readonly trainer = new GameTrainingController({
     stopLive: () => this.stopLive(),
@@ -282,12 +283,6 @@ export class SharedGameComponent implements OnInit, DoCheck {
     gameComments: () => this.service.currentGame?.comments ?? {},
     saveFailed: err => this.studySaveFailed(err),
   }, this.engine, inject(LineStudyService));
-  readonly annotating = signal(false);
-  /** Die Karte nimmt der Zugliste Platz weg — der Zug, den man anmerkt, bleibt im Blick. */
-  setAnnotating(on: boolean): void {
-    this.annotating.set(on);
-    afterNextRender(() => keepActiveMoveVisible((this.host.nativeElement as HTMLElement).querySelector('.moves-section')), { injector: this.injector });
-  }
   private left = false;
   private readonly cleanUp = inject(DestroyRef).onDestroy(() => { this.left = true; this.study.destroy(); this.engine.destroy(); });
 
@@ -309,7 +304,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
     this.study.setEvals(on);
   }
 
-  reviewProgress(): { done: number; total: number } { return (this.analysisRunning() && this.review()?.progress()) || NO_PROGRESS; }
+  reviewProgress(): { done: number; total: number } | null { return (this.analysisRunning() && this.review()?.progress()) || null; }
 
   goToMove(index: number): void { if (index < 0) this.service.goToStart(); else this.service.goToMove(index); }
 
@@ -833,7 +828,12 @@ export class SharedGameComponent implements OnInit, DoCheck {
     const own = !t && this.own && !!this.service.currentGame, study = own && this.study.active(), node = study ? this.study.node() : null;
     return available([stepping, 'previous', 'next'], [own, 'first', 'last'], [inVariation, 'out'],
       [study && !!this.study.neighbour(1), 'variantDown'], [study && !!this.study.neighbour(-1), 'variantUp'], [!!node && !this.study.isGame(node), 'removeLine'],
-      [own, 'engine', 'evals', 'analysis'], [!!node || (study && this.annotating()), 'note'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
+      [own, 'engine', 'evals', 'analysis'], [!!node, 'note'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
+  }
+
+  private openNotes(): void {
+    this.studyTabs()?.show('comment');
+    this.studyNotes()?.focus();
   }
 
   /** Tasten nur der eigenen Partie; `false` = hier gibt es dafür gerade nichts, die Taste bleibt der Seite. */
@@ -847,7 +847,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
       case 'evals': this.setEvals(!this.evalsShown()); return true;
       case 'analysis': this.openInAnalysis(); return true;
       case 'removeLine': this.studyTools()?.remove(); return true;
-      case 'note': this.studyTools()?.toggle(); return true;
+      case 'note': this.openNotes(); return true;
       default: return false;
     }
   }

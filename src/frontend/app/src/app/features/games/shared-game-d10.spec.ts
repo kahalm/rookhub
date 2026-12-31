@@ -68,7 +68,7 @@ describe('SharedGameComponent (Design-Runde d10)', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.header-actions .mistakes')).toBeNull();
-    expect(el.querySelector('.review-card button.mistakes')!.classList).toContain('mat-mdc-unelevated-button');
+    expect(el.querySelector('#game-panel-review button.mistakes')!.classList).toContain('mat-mdc-unelevated-button');
     expect(el.querySelector('.blind-btn')).toBeNull();
   });
 

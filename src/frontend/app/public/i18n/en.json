@@ -4776,10 +4776,14 @@
       "evals": "Evaluations",
       "evalsHidden": "Evaluations are hidden.",
       "evalsShow": "Show evaluations",
-      "none": "none yet",
       "noneHint": "Start “Analyse game” – the graph, move classes, accuracy and your mistakes then appear here.",
-      "annotate": "Annotate move",
       "removed": "Variation deleted",
+      "foreignLine": "This line is not part of your analysis yet. Play a move of your own in it to annotate it.",
+      "tab": {
+        "label": "Game sections",
+        "comment": "Comment",
+        "lookup": "Look up"
+      },
       "state": {
         "new": "Your moves are saved",
         "loading": "Loading …",
@@ -4797,6 +4801,8 @@
       "undo": "Take back",
       "backToGame": "Back to the game",
       "redo": "Forward",
+      "allLines": "Show all lines",
+      "bestLine": "Show best line only",
       "engineMenu": "Live engine",
       "nodes": "{{nodes}} nodes",
       "unreachable": "{{name}} is not answering — running in the browser"

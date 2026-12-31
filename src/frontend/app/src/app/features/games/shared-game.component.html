@@ -367,21 +367,22 @@
             }
           </div>
         } @else {
-          <div class="moves-section" [class.annotating]="annotating()">
+          <div class="moves-section">
             @if (service.currentGame; as g) {
               @let mine = study.view();
-              @if (study.active() || (own && engineLine())) {
-                <div class="moves-head">
-                  @if (study.active()) { <app-game-study-status [state]="study.state()" (retry)="study.retry()" /> }
-                  <!-- Hier statt unter dem Brett: so verschiebt eine angeklickte Linie weder Brett noch Knöpfe. -->
-                  @if (engineLine()) { <ng-container [ngTemplateOutlet]="lineBar" /> }
-                </div>
+              @if (own) {
+                <!-- Engine-Zeile wie bei Lichess über der Zugliste: die Live-Engine rechnet die Stellung, „Bewertungen“ zeigt die
+                     gespeicherte Auswertung. Leiste und Linie stehen darunter, so rührt sich weder Brett noch Schalter. -->
+                <app-game-study-head class="moves-head" [state]="study.active() ? study.state() : null" [live]="liveOn()" [evals]="evalsShown()"
+                                     (toggleLive)="toggleLive()" (toggleEvals)="setEvals(!evalsShown())" (retry)="study.retry()" />
+                <ng-container [ngTemplateOutlet]="livePanel" />
+                @if (engineLine()) { <ng-container [ngTemplateOutlet]="lineBar" /> }
               }
-              <app-move-list [moves]="g.moves" [currentMoveIndex]="service.currentMoveIndex" [comments]="mine?.comments ?? g.comments" [variations]="mine?.variations ?? null" [notes]="mine?.notes ?? null"
+              <app-move-list [onScreen]="own" [moves]="g.moves" [currentMoveIndex]="service.currentMoveIndex" [comments]="mine?.comments ?? g.comments" [variations]="mine?.variations ?? null" [notes]="mine?.notes ?? null"
                              [variationAt]="study.shown()" [variationPreviewActive]="false" (variationClicked)="study.showItem($event)" [marks]="moveMarks()" [clocks]="g.clocks ?? null" [timeControl]="g.headers['TimeControl']" (moveClicked)="goToMove($event)" />
               <!-- Direkt an der Zugliste und auf jeder Breite; im ⋮ bleibt der Eintrag. -->
               <div class="moves-foot">
-                <app-game-study-tools [study]="study" [node]="study.node()" [open]="annotating()" (openChange)="setAnnotating($event)" (openAnalysis)="openInAnalysis()" />
+                <app-game-study-tools [study]="study" [node]="study.node()" (openAnalysis)="openInAnalysis()" />
               </div>
             }
           </div>
@@ -394,25 +395,11 @@
              neu aufgebaut lüde er nach dem Beenden alles noch einmal. Repertoires und Meisterpartien hängen an nichts
              und fallen ganz weg (keine Abfrage je Aufgabenstellung). -->
         <div class="side-section">
-          @if (own && !training()) {
-            <!-- Zwei getrennte Schalter: die Live-Engine rechnet die Stellung, „Bewertungen“ zeigt die gespeicherte Auswertung.
-                 Am PC oben in der Seitenspalte (kostet das Brett keine Höhe), am Handy direkt unter der Brettleiste. -->
-            <div class="study-switches">
-              <button mat-icon-button class="live-toggle" [class.on]="liveOn()" [attr.aria-pressed]="liveOn()" (click)="toggleLive()"
-                      [attr.aria-keyshortcuts]="'engine' | shortcutKey: true" [appIconLabel]="'games.live.engineMenu' | translate"><mat-icon>memory</mat-icon></button>
-              <button mat-icon-button class="evals-toggle" [class.on]="evalsShown()" [attr.aria-pressed]="evalsShown()" (click)="setEvals(!evalsShown())"
-                      [attr.aria-keyshortcuts]="'evals' | shortcutKey: true" [appIconLabel]="'games.study.evals' | translate"><mat-icon>{{ evalsShown() ? 'visibility' : 'visibility_off' }}</mat-icon></button>
-            </div>
-          }
           <!-- Live-Engine-Leiste (1.077.0, Wunsch 2026-12-01): oben in der Seitenspalte statt unter dem Brett — am PC steht sie
                so RECHTS neben dem Brett über der Auswertung (vorher unter dem Falz). Am Handy steht die Seitenspalte direkt
                unter dem Brett (order 1), die Leiste also wie bisher gleich darunter; im Training ist die Live-Engine aus. -->
           @if (!training()) {
-            @if (liveOn() && live(); as l) {
-              <!-- Eine angeklickte Engine-Linie zeigt die Zeile unter dem Brett — die Leiste zeigt sie nicht noch einmal. -->
-              <app-live-engine-panel class="live-slot" [session]="l" [gameFen]="service.currentFen" [steps]="false"
-                                     [showVariation]="!engineLine() && !study.active()" [player]="playMove" (closed)="toggleLive()" />
-            }
+            @if (!own) { <ng-container [ngTemplateOutlet]="livePanel" /> }
           }
           @if (service.currentGame; as g) {
             <ng-template #reviewTpl>
@@ -427,7 +414,19 @@
                              (storedChange)="reviewStored.set($event)" />
             </ng-template>
             @if (own) {
-              <app-game-review-card class="review-card" [status]="reviewStatus()" [progress]="reviewProgress()" [evalsShown]="evalsShown()" (showEvals)="setEvals(true)">
+              <!-- Wo die Reiter stehen, sagt allein das Raster (.own .body in den Stilen). -->
+              <app-game-study-tabs class="study-tabs" [withComment]="study.active()" [progress]="reviewProgress()">
+                <ng-container ngProjectAs="[tab=comment]">
+                  <app-game-study-notes [study]="study" [node]="study.node()" />
+                  @if (gameId && trainingVideos() && !training()) { <ng-container [ngTemplateOutlet]="trainerNotes" /> }
+                </ng-container>
+                <ng-container ngProjectAs="[tab=review]">
+                  @if (reviewStatus() === 'none') {
+                    <p class="tab-note">{{ 'games.study.noneHint' | translate }}</p>
+                  } @else if (!evalsShown()) {
+                    <p class="tab-note">{{ 'games.study.evalsHidden' | translate }}</p>
+                    <button mat-stroked-button class="evals-show" (click)="setEvals(true)"><mat-icon>visibility</mat-icon> {{ 'games.study.evalsShow' | translate }}</button>
+                  }
                   <ng-container [ngTemplateOutlet]="reviewTpl" />
                   @if (mistakeTotal() > 0 && !training()) {
                     <button mat-flat-button color="primary" class="mistakes" (click)="trainMistakes()">
@@ -440,29 +439,45 @@
                       <mat-icon>visibility</mat-icon> {{ 'games.mistakes.restore' | translate: { count: dismissedPlies().length } }}
                     </button>
                   }
-              </app-game-review-card>
+                  @if (!training()) { <ng-container [ngTemplateOutlet]="clockTpl" /> }
+                </ng-container>
+                <ng-container ngProjectAs="[tab=lookup]">
+                  @if (!training()) { <ng-container [ngTemplateOutlet]="lookupTpl" /> }
+                </ng-container>
+              </app-game-study-tabs>
             } @else {
               <ng-container [ngTemplateOutlet]="reviewTpl" />
             }
-            @if (!training()) {
+            <ng-template #clockTpl>
               <!-- Zeitverbrauch (1.015.0): Restzeit je Seite aus den [%clk] der Partie (auch notierte Zeiten eines
                    Formulars), erst ab genug Uhrenständen; Klick springt zum Zug. -->
               <app-clock-chart class="clock-slot" [clocks]="g.clocks" [plies]="g.moves.length" [firstColor]="g.moves[0]?.color === 'b' ? 'b' : 'w'"
                                [currentIndex]="service.currentMoveIndex" (moveClicked)="service.goToMove($event)" />
-            }
+            </ng-template>
+            @if (!own && !training()) { <ng-container [ngTemplateOutlet]="clockTpl" /> }
+            <ng-template #trainerNotes>
+              <!-- Trainerstunden: Kommentare des Trainers zur Stellung — eigene Karte, getrennt von der Engine-Erklärung. -->
+              <app-trainer-comments class="tc-slot" [gameId]="gameId!" [fenIndex]="service.currentMoveIndex + 1" [fens]="g.fens"
+                                    [sans]="gameSans(g.moves)" (goTo)="service.goToMove($event)" />
+            </ng-template>
           }
           @if (!training()) {
-            @if (own && gameId && trainingVideos() && service.currentGame; as g) {
-              <!-- Trainerstunden: Kommentare des Trainers zur Stellung — eigene Karte, getrennt von der Engine-Erklärung. -->
-              <app-trainer-comments class="tc-slot" [gameId]="gameId" [fenIndex]="service.currentMoveIndex + 1" [fens]="g.fens"
-                                    [sans]="gameSans(g.moves)" (goTo)="service.goToMove($event)" />
-            }
-            <app-position-repertoires class="pr-slot" appearance="row" [fen]="service.currentFen" [flipped]="flipped !== turned" />
-            <!-- „Ähnliche Meisterpartien" (0.544.0): eingeklappt, lädt erst beim Aufklappen. -->
-            <app-similar-games class="similar-slot" [url]="similarUrl" />
+            @if (!own || !service.currentGame) { <ng-container [ngTemplateOutlet]="lookupTpl" /> }
           }
         </div>
       </div>
+    <ng-template #livePanel>
+    @if (liveOn() && live(); as l) {
+      <!-- Eine angeklickte Engine-Linie zeigt die Zeile unter dem Brett — die Leiste zeigt sie nicht noch einmal. -->
+      <app-live-engine-panel class="live-slot" [session]="l" [gameFen]="service.currentFen" [steps]="false"
+                             [showVariation]="!engineLine() && !study.active()" [player]="playMove" [foldable]="own" (closed)="toggleLive()" />
+    }
+    </ng-template>
+    <ng-template #lookupTpl>
+      <app-position-repertoires class="pr-slot" appearance="row" [fen]="service.currentFen" [flipped]="flipped !== turned" />
+      <!-- „Ähnliche Meisterpartien" (0.544.0): eingeklappt, lädt erst beim Aufklappen. -->
+      <app-similar-games class="similar-slot" [url]="similarUrl" />
+    </ng-template>
     <ng-template #lineBar>
     @if (engineLine(); as el) {
       <!-- Angeklickte Engine-Linie (1.107.0, Wunsch 2026-12-05): direkt unter dem Brett, damit klar ist, dass das Brett

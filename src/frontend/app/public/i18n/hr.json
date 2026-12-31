@@ -4776,10 +4776,14 @@
       "evals": "Ocjene",
       "evalsHidden": "Ocjene su skrivene.",
       "evalsShow": "Prikaži ocjene",
-      "none": "još nema",
       "noneHint": "Pokreni „Analiziraj partiju“ – zatim se ovdje pojavljuju graf, klase poteza, točnost i tvoje greške.",
-      "annotate": "Označi potez",
       "removed": "Varijanta obrisana",
+      "foreignLine": "Ova linija još nije dio tvoje analize. Odigraj u njoj vlastiti potez pa je možeš komentirati.",
+      "tab": {
+        "label": "Odjeljci partije",
+        "comment": "Komentar",
+        "lookup": "Pretraži"
+      },
       "state": {
         "new": "Tvoji se potezi spremaju",
         "loading": "Učitavanje …",
@@ -4797,6 +4801,8 @@
       "undo": "Vrati potez",
       "backToGame": "Natrag na partiju",
       "redo": "Naprijed",
+      "allLines": "Prikaži sve linije",
+      "bestLine": "Prikaži samo najbolju liniju",
       "engineMenu": "Engine uživo",
       "nodes": "{{nodes}} čvorova",
       "unreachable": "{{name}} ne odgovara — računa se u pregledniku"

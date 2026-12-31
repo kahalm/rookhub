@@ -261,6 +261,9 @@ export class MoveListComponent implements OnChanges {
   @ViewChild('moveListEl') moveListEl!: ElementRef<HTMLElement>;
 
   private readonly translate = inject(TranslateService, { optional: true });
+  /** Hohe Liste, die unten aus dem Bildschirm ragt: den aktiven Zug im sichtbaren Teil halten. */
+  @Input() onScreen = false;
+
   /** Name der Liste für Vorleser. */
   label(): string | null { return this.translate?.instant('moveList.label') ?? null; }
 
@@ -419,7 +422,7 @@ export class MoveListComponent implements OnChanges {
       const active = el.querySelector('.move.active') as HTMLElement | null;
       if (!active) return;
       // Steht eine Variante auf dem Brett, zählt ihr Zug: der Partiezug davor kann weit darüber stehen.
-      scrollIntoContainer(el.querySelector<HTMLElement>('.var-move.active') ?? active);
+      scrollIntoContainer(el.querySelector<HTMLElement>('.var-move.active') ?? active, this.onScreen);
       // Liegt der Fokus auf einem Zug DIESER Liste, folgt er dem aktiven Zug (F8-018, Nacharbeit) — sonst bliebe der
       // Fokusring beim zuerst angesprungenen Zug stehen, während → die Markierung weiterschiebt, und Enter/Leertaste
       // sprängen dorthin zurück. Fokus anderswo (Eingabefeld, Knopf außerhalb) bleibt unberührt; das Brett bewegt
@@ -441,20 +444,16 @@ export class MoveListComponent implements OnChanges {
  * Seite und damit das Brett nach oben (gemeldet 2026-09-23). Gibt es keinen scrollbaren Vorfahren
  * außer der Seite, passiert NICHTS: das Brett darf sich beim Navigieren nie bewegen.
  */
-export function scrollIntoContainer(el: HTMLElement): void {
+export function scrollIntoContainer(el: HTMLElement, onScreen = false): void {
   const container = scrollParentOf(el);
   if (!container) return;
   const c = container.getBoundingClientRect();
   const a = el.getBoundingClientRect();
-  const bottom = c.bottom - (parseFloat(getComputedStyle(container).scrollPaddingBottom) || 0);   // klebende Fußzeile
+  // Reicht der Kasten unter den Bildschirmrand, zählt auf Wunsch nur sein sichtbarer Teil — sofern der etwas zeigt.
+  const end = onScreen && window.innerHeight - c.top > 120 ? Math.min(c.bottom, window.innerHeight) : c.bottom;
+  const bottom = end - (parseFloat(getComputedStyle(container).scrollPaddingBottom) || 0);   // klebende Fußzeile
   const delta = a.top < c.top ? a.top - c.top : a.bottom > bottom ? a.bottom - bottom : 0;
   if (delta !== 0) container.scrollTo({ top: container.scrollTop + delta, behavior: 'smooth' });
-}
-
-/** Zug auf dem Brett (Variantenzug vor Partiezug) im Kasten sichtbar halten, etwa wenn der Kasten kleiner geworden ist. */
-export function keepActiveMoveVisible(container: HTMLElement | null): void {
-  const el = container?.querySelector<HTMLElement>('.var-move.active') ?? container?.querySelector<HTMLElement>('.move.active');
-  if (el) scrollIntoContainer(el);
 }
 
 /** Der nächste Vorfahre, der wirklich scrollt (overflow auto/scroll UND Überhang) — nie `html`/`body`. */
