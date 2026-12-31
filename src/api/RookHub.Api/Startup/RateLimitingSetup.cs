@@ -178,11 +178,18 @@ public static class RateLimitingSetup
         // höchstens zwei gleichzeitige Scans — jede Anfrage spielt alle lesbaren Linien nach, bis zum Zeitbudget der
         // Dienste (RateLimitPartitions, WindowAndConcurrencyLimiter, Codereview N7-001).
         options.AddPolicy("repertoire-scan", ctx => RookHub.Api.Services.RateLimitPartitions.RepertoireScan(ctx, permitScale));
+        // Seite „Pläne“ (repertoires/{id}/plans…, nur lesend): dieselbe Last, eigener Topf mit längerer Schlange.
+        options.AddPolicy("repertoire-plans", ctx => RookHub.Api.Services.RateLimitPartitions.RepertoirePlans(ctx, permitScale));
         // Freundschaftsanfrage und Challenge (friends/request, challenges): je KONTO, ein gemeinsames Fenster — jede legte
         // beim Empfänger Glocke + Web-Push an, Senden–Zurückziehen–Senden flutete beliebige Konten (RateLimitPartitions,
         // Codereview N9-003). Die Glocke der Freundschaftsanfrage entprellt zusätzlich FriendService.
         // Zugfolgen-Suche im lokalen Explorer (explorer/paths): je KONTO — bis zu 400 Abfragen und 20 s je Aufruf.
         options.AddPolicy("explorer-paths", ctx => RookHub.Api.Services.RateLimitPartitions.ExplorerPaths(ctx, permitScale));
+        // Gespeicherte Bewertungen im Gesamtbaum nachschlagen: je KONTO, eine Anfrage sucht bis zu 100 Stellungen einzeln.
+        options.AddPolicy("position-evaluation-lookup", ctx =>
+            RookHub.Api.Services.RateLimitPartitions.PositionEvaluationLookup(ctx, permitScale));
+        // Fehlergefahr einer Stellung: je KONTO, jede Anfrage belegt Maia, die alle Konten teilen.
+        options.AddPolicy("position-character", ctx => RookHub.Api.Services.RateLimitPartitions.PositionCharacter(ctx, permitScale));
         options.AddPolicy("user-social", ctx => RookHub.Api.Services.RateLimitPartitions.UserSocial(ctx, permitScale));
     }
 }

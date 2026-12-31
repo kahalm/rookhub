@@ -37,6 +37,8 @@ public class RepertoireExplorerService
 {
     /// <summary>Speicherdauer — Zughäufigkeiten ändern sich über Monate kaum.</summary>
     public static readonly TimeSpan CacheTtl = TimeSpan.FromDays(90);
+    /// <summary>Speicherdauer der letzten Monate/Jahre (Trend): kürzer, weil der Zeitraum mitwandert.</summary>
+    public static readonly TimeSpan RecentCacheTtl = TimeSpan.FromDays(30);
 
     private const int MaxHoles = 300;
     /// <summary>So viele Verbindungsfehler in einem Aufruf, dann wird dort aufgehört.</summary>
@@ -209,9 +211,15 @@ public class RepertoireExplorerService
     /// Ergebnis-Aufteilung (vor 0.504.0 geschrieben) wird dabei neu geholt und überschrieben.
     /// </summary>
     /// <exception cref="DomainValidationException">Keine FEN, unbekannte Quelle oder Auswahl.</exception>
+    /// <param name="recent">Nur die letzten Jahre bzw. Monate (<see cref="ExplorerQuery.Recent"/>), für den Trend im Gesamtbaum. Fragt
+    /// Lichess nur, solange für die normale Statistik genug übrig ist (<see cref="LichessExplorerGate.HasSpare"/>).</param>
+    /// <param name="mayFetch">Deckel des Aufrufers, gefragt erst, wenn die Stellung nicht gespeichert ist und geholt würde;
+    /// <c>false</c> = <c>status: rateLimited</c>.</param>
     public async Task<ExplorerPositionResultDto> PositionAsync(
-        int userId, string? fen, string? source, ExplorerQuery query, CancellationToken ct)
+        int userId, string? fen, string? source, ExplorerQuery query, CancellationToken ct, bool recent = false,
+        Func<bool>? mayFetch = null)
     {
+        if (recent) query = query.Recent(_time.GetUtcNow().UtcDateTime);
         fen = (fen ?? "").Trim();
         if (fen.Length > 100 || !FenPattern.IsMatch(fen)) throw new DomainValidationException("Keine gültige FEN.");
         var useLocal = UseLocal(source);
@@ -224,6 +232,7 @@ public class RepertoireExplorerService
             var memoryKey = "explorer:local:" + query.CachePrefix + key;
             if (!_memory.TryGetValue<ExplorerPositionStats>(memoryKey, out stats) || stats is null || !stats.HasResults)
             {
+                if (mayFetch?.Invoke() == false) { dto.Status = "rateLimited"; return dto; }
                 stats = await _local.FetchAsync(fen, query, ct);
                 if (stats is not null) _memory.Set(memoryKey, stats, LocalMemoryTtl);
             }
@@ -235,6 +244,8 @@ public class RepertoireExplorerService
             if (!cached.TryGetValue(key, out stats) || !stats.HasResults)
             {
                 if (_gate.BlockedFor is { } blocked) return RateLimited(dto, blocked);
+                if (recent && !_gate.HasSpare) return RateLimited(dto, _gate.RefillInterval);
+                if (mayFetch?.Invoke() == false) { dto.Status = "rateLimited"; return dto; }
                 var token = await ResolveTokenAsync(userId, ct);
                 if (token is null) { dto.Status = "tokenMissing"; return dto; }
                 var (status, fetched) = await _client.FetchAsync(fen, query, token, ct);
@@ -765,7 +776,7 @@ public class RepertoireExplorerService
         ExplorerQuery query, IEnumerable<string> positionKeys, CancellationToken ct)
     {
         var result = new Dictionary<string, ExplorerPositionStats>(StringComparer.Ordinal);
-        var freshSince = _time.GetUtcNow().UtcDateTime - CacheTtl;
+        var freshSince = _time.GetUtcNow().UtcDateTime - (query.Since is null ? CacheTtl : RecentCacheTtl);
         var prefix = query.CachePrefix;
         foreach (var chunk in positionKeys.Select(k => prefix + k).Chunk(CacheChunk))
         {

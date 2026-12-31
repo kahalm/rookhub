@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { Router, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { RepertoireDetailComponent } from './repertoire-detail.component';
@@ -51,6 +51,14 @@ describe('RepertoireDetailComponent Rückwege', () => {
     expect(back.getAttribute('href')).toBe('/repertoires');
     expect(back.getAttribute('aria-label')).toBe('repertoire.detail.backToList');
     expect(back.querySelector('mat-icon')?.textContent?.trim()).toBe('arrow_back');
+  });
+
+  it('führt schon vor dem Lernen zu den Entscheidungen', async () => {
+    const { fixture, comp } = await make();
+    spyOn(comp as any, 'loadRepertoire');
+    Object.assign(comp, { repertoire: { id: 13, name: 'Französisch' }, loading: false });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.header-actions .decisions-btn')?.getAttribute('href')).toBe(`/repertoires/${comp.id}/decisions`);
   });
 
   it('gibt jedem Ansichts-Umschalter einen Namen am fokussierbaren Knopf', async () => {
@@ -166,8 +174,8 @@ describe('RepertoireDetailComponent Kapitel teilen', () => {
   });
 });
 
-describe('RepertoireDetailComponent Kommentar-Vorschau', () => {
-  const PGN = '[Event "Rep"]\n[Result "*"]\n\n1. e4 e6 2. Nf3 d5 *\n';
+describe('RepertoireDetailComponent Linie lesen', () => {
+  const PGN = '[Event "Rep"]\n[White "Kapitel 1"]\n[Result "*"]\n\n1. e4 e6 2. Nf3 {Ruhig.} d5 *\n\n[Event "Rep"]\n[White "Kapitel 2"]\n[Result "*"]\n\n1. d4 d5 *\n';
 
   async function make() {
     await TestBed.configureTestingModule({
@@ -177,40 +185,43 @@ describe('RepertoireDetailComponent Kommentar-Vorschau', () => {
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
       ],
     }).compileComponents();
-    const comp = TestBed.createComponent(RepertoireDetailComponent).componentInstance;
-    comp.mode = 'lines';
+    const fixture = TestBed.createComponent(RepertoireDetailComponent);
+    const comp = fixture.componentInstance;
+    spyOn(comp as any, 'loadRepertoire');
+    comp.repertoire = { id: 13, name: 'Rep' } as any;
+    comp.loading = false;
     comp.viewerService.loadPgn(PGN);
-    comp.viewerService.selectLine(0);
-    comp.viewerService.goToMove(1);
-    return comp;
+    fixture.detectChanges();
+    const refresh = () => { fixture.changeDetectorRef.markForCheck(); fixture.detectChanges(); };
+    return { comp, refresh, el: fixture.nativeElement as HTMLElement };
   }
 
-  it('zeigt die Stellung des angeklickten Zugs auf dem Brett', async () => {
-    const comp = await make();
-    comp.onCommentMovePreview({ fen: 'PREVIEW-FEN', from: 'd2', to: 'd4' });
-    comp.ngDoCheck();
-    expect(comp.boardFen).toBe('PREVIEW-FEN');
-    expect(comp.boardLastMove).toEqual(['d2', 'd4']);
+  it('eine gewählte Linie öffnet die Leseansicht statt Brett und Liste, die Liste behält ihren Zustand', async () => {
+    const { comp, refresh, el } = await make();
+    const list = el.querySelector('app-repertoire-lines');
+    expect(el.querySelectorAll('app-chess-board').length).toBe(1);
+    comp.onLineSelected(0);
+    comp.viewerService.goToMove(2);
+    refresh();
+    expect(el.querySelectorAll('app-chess-board').length).toBe(1);
+    expect(el.querySelector('app-reading-view .comment-box')!.textContent).toContain('Ruhig.');
+    expect(el.querySelector('.line-title')!.textContent).toContain('Kapitel 1');
+    expect(getComputedStyle(el.querySelector('.viewer-layout')!).display).toBe('none');
 
-    comp.exitCommentPreview();
-    expect(comp.boardFen).toBe(comp.viewerService.currentFen);
+    el.querySelector<HTMLElement>('.all-lines')!.click();
+    refresh();
+    expect(el.querySelector('app-reading-view')).toBeNull();
+    expect(el.querySelector('app-repertoire-lines')).toBe(list);
+    expect(getComputedStyle(el.querySelector('.viewer-layout')!).display).toBe('flex');
   });
 
-  it('beendet die Vorschau, sobald sich die Stellung ändert', async () => {
-    const comp = await make();
-    comp.onCommentMovePreview({ fen: 'PREVIEW-FEN', from: 'd2', to: 'd4' });
-
-    comp.viewerService.goForward();
-    comp.ngDoCheck();
-
-    expect(comp.commentPreview).toBeNull();
-    expect(comp.boardFen).toBe(comp.viewerService.currentFen);
-  });
-
-  it('ignoriert Stücke ohne Stellung', async () => {
-    const comp = await make();
-    comp.onCommentMovePreview({ fen: undefined });
-    expect(comp.commentPreview).toBeNull();
+  it('im Baum bleibt die gewählte Linie verborgen', async () => {
+    const { comp, refresh, el } = await make();
+    comp.onLineSelected(0);
+    comp.mode = 'tree';
+    refresh();
+    expect(el.querySelector('app-reading-view')).toBeNull();
+    expect(el.querySelectorAll('app-chess-board').length).toBe(1);
   });
 });
 
@@ -462,6 +473,60 @@ describe('RepertoireDetailComponent Lochfinder-Layout (a1)', () => {
   });
 });
 
+// #70: der Baum eines Repertoires ist der Gesamtbaum mit nur diesem.
+describe('RepertoireDetailComponent: Baum öffnet den Gesamtbaum', () => {
+  const game = (color: string, moves: string, fen = '') => `[Event "R"]\n[Black "${color}"]\n[ChessableColor "${color}"]\n${fen}\n${moves} *\n\n`;
+  const LATER = '[SetUp "1"]\n[FEN "8/8/8/8/8/4k3/4p3/4K3 w - - 0 1"]\n';
+
+  /** Seite mit dieser Adresse laden; liefert die Navigationen in den Gesamtbaum. */
+  async function load(pgn: string, mode?: string) {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireDetailComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap(mode ? { mode } : {}) } } }],
+    }).compileComponents();
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    const comp = TestBed.createComponent(RepertoireDetailComponent).componentInstance;
+    comp.ngOnInit();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(r => r.url.endsWith('/repertoires/7')).flush({ id: 7, name: 'R', isOwner: true, files: [] });
+    http.expectOne(r => r.url.includes('/repertoires/7/') && r.responseType === 'text').flush(pgn);
+    await Promise.resolve();
+    return { comp, opened: () => navigate.calls.allArgs().filter(a => a[0][0] === '/repertoires/tree').map(a => a[1]!) };
+  }
+
+  it('offline bleibt der Baum dieser Seite, der Gesamtbaum braucht den Server', async () => {
+    const { comp, opened } = await load('[Event "x"]\n[Black "K"]\n\n1. e4 e5 *\n');
+    comp.offline = true;
+    comp.setMode('tree');
+    expect(opened()).toEqual([]);
+    expect(comp.mode).toBe('tree');
+  });
+
+  it('der Knopf öffnet ihn mit diesem Repertoire und seiner Farbe', async () => {
+    const { comp, opened } = await load(game('black', '1. e4 c5') + game('black', '1. d4 d5') + game('white', '1. c4 c5'));
+    expect(opened()).toEqual([]);
+    comp.setMode('tree');
+    expect(opened()).toEqual([{ queryParams: { only: 7, color: 'b' }, replaceUrl: false }]);
+    expect(comp.mode).toBe('lines');
+  });
+
+  it('ein alter Link auf ?mode=tree führt dorthin, ohne eigenen Eintrag im Verlauf', async () => {
+    const { opened } = await load(game('white', '1. e4 c5'), 'tree');
+    expect(opened()).toEqual([{ queryParams: { only: 7, color: 'w' }, replaceUrl: true }]);
+  });
+
+  it('beginnt keine Linie in der Grundstellung, bleibt der Baum dieser Seite', async () => {
+    const { comp, opened } = await load(game('white', '1. Kf1 Kf3', LATER), 'tree');
+    expect(opened()).toEqual([]);
+    expect(comp.mode).toBe('tree');
+    comp.setMode('lines');
+    comp.setMode('tree');
+    expect(opened()).toEqual([]);
+    expect(comp.mode).toBe('tree');
+  });
+});
+
 describe('RepertoireDetailComponent Kopf', () => {
   async function render(mode: 'lines' | 'tree' | 'holes'): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
@@ -489,6 +554,18 @@ describe('RepertoireDetailComponent Kopf', () => {
       expect(el.querySelector('.header-actions .train-btn')).not.toBeNull();
       expect(el.querySelector('.header-actions mat-button-toggle-group')).not.toBeNull();
       expect(el.querySelector('.header-info .train-btn')).toBeNull();
+    });
+  }
+
+  // „Pläne“ (#72): in jedem Modus derselbe Rahmenknopf in der rechten Kopfgruppe, führt auf die eigene Seite.
+  for (const mode of ['lines', 'tree', 'holes'] as const) {
+    it(`${mode}: „Pläne“ steht in der rechten Kopfgruppe und führt auf die Seite „Pläne“ des Repertoires`, async () => {
+      const el = await render(mode);
+      const link = el.querySelector('.header-actions a.plans-btn') as HTMLAnchorElement;
+      // Die Kennung kommt aus der Adresse; hier gibt es keine, also 0.
+      expect(link.getAttribute('href')).toBe('/repertoires/0/plans');
+      expect(link.getAttribute('aria-label')).toBe('plans.title');
+      expect(link.querySelector('.plans-label')!.textContent).toBe('plans.title');
     });
   }
 
@@ -531,12 +608,15 @@ describe('RepertoireDetailComponent Kopf', () => {
     expect(btn.querySelector('.train-label')?.textContent?.trim()).toBe('repertoireTrainer.modeQuiz');
   });
 
-  it('Handy: Kopfaktionen umbrechen nicht und stehen rechts; Abfragen-Beschriftung unter 600 px aus', async () => {
+  it('Tablet: Kopfaktionen umbrechen nicht und stehen rechts; Handy: Abfragen-Beschriftung unter 600 px aus', async () => {
     await render('tree');
     const actions = narrowRules('899.98px', '.header-actions');
     expect(actions.some(r => r.style.flexWrap === 'nowrap' && r.style.marginLeft === 'auto')).toBeTrue();
     const label = narrowRules('599.98px', '.train-label');
     expect(label.some(r => r.style.display === 'none')).toBeTrue();
+    // „Pläne“ ist dort ebenfalls nur das Symbol; reicht der Platz nicht, bricht die Zeile um, statt die Seite zu verbreitern.
+    expect(narrowRules('599.98px', '.plans-label').some(r => r.style.display === 'none')).toBeTrue();
+    expect(narrowRules('599.98px', '.header-actions').some(r => r.style.flexWrap === 'wrap')).toBeTrue();
   });
 
   it('Abfragen und Moduswahl stehen in derselben Zeile, der Kopf ist in Liste und Baum gleich hoch', async () => {
@@ -870,6 +950,7 @@ describe('RepertoireDetailComponent Baum: Pfeile + Ziehen', () => {
     expect(back.closest('.cb-fs-host')).withContext('liegt im Vollbild-Teilbaum des Bretts').not.toBeNull();
     back.click();
     expect(c.treeService.breadcrumbs.map(b => b.san)).toEqual(['e4']);
+    expect(c.shortcuts()).toEqual(['previous']);
     c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     expect(c.treeService.breadcrumbs.length).toBe(0);
     fixture.componentRef.changeDetectorRef.markForCheck();

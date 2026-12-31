@@ -51,6 +51,7 @@ import { treeAnalysisPgn } from './ebook-tree.util';
 import { EbookGameLine, ebookGamePgn, ebookResultLabel, gameRows, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
 import { copyText } from '../../shared/clipboard.util';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 export { ebookResultLabel, type EbookGameLine } from './ebook-board.util';
 
@@ -840,7 +841,7 @@ export class EbookBoardComponent implements OnChanges {
   @HostListener('document:keydown', ['$event'])
   onNextKey(e: KeyboardEvent): void {
     if (this.mode() !== 'solve' || (this.solveState() !== 'solved' && this.solveState() !== 'failed') || !this.hasNext()) return;
-    if ((e.key !== ' ' && e.key !== 'Spacebar' && e.key !== 'Enter') || !isBoardHotkey(e)) return;
+    if (shortcutOf(e) !== 'advance' || !isBoardHotkey(e)) return;
     if ((e.target as HTMLElement | null)?.closest?.('button, a, [role="button"], [role^="menuitem"]')) return;
     e.preventDefault();
     this.goNext();
@@ -1004,9 +1005,10 @@ export class EbookBoardComponent implements OnChanges {
    *  Brett-Bereich liegt — sonst blättern die Pfeile weiter das Buch (der Leser lässt eine schon verarbeitete Taste liegen). */
   @HostListener('keydown', ['$event'])
   onTreeKey(e: KeyboardEvent): void {
-    if (!isBoardHotkey(e) || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    if (this.mode() === 'tree' && this.treeState() === 'ready') this.bookTree.step(e.key);
-    else if (this.mode() === 'game' && this.gameState() === 'ready') this.gameStep(e.key === 'ArrowLeft' ? -1 : 1);
+    const id = shortcutOf(e);
+    if (!isBoardHotkey(e) || (id !== 'previous' && id !== 'next')) return;
+    if (this.mode() === 'tree' && this.treeState() === 'ready') this.bookTree.step(id === 'previous' ? 'ArrowLeft' : 'ArrowRight');
+    else if (this.mode() === 'game' && this.gameState() === 'ready') this.gameStep(id === 'previous' ? -1 : 1);
     else return;
     e.preventDefault();   // auch am Rand: kein Blättern im Buch, während man im Baum/in der Partie ist
   }

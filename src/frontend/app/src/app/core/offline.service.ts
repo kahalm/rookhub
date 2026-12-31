@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { allKeys, localStore, readJson, readRaw, removeKey, sessionStore, writeJson } from './local-json-store';
+import { deleteOfflinePgns } from './offline-pgn-store';
 import { clearedOnLogout } from './local-storage-keys';
 
 /** localStorage-Keys der Offline-Caches. */
@@ -19,7 +20,7 @@ export const BOOK_LANG_PREFIX = 'rookhub_book_lang_';
 export const BOOK_COMPLETE_PREFIX = 'rookhub_book_complete_';
 /** Tagespuzzle-Cache (Datum→Puzzle); auto-befüllt beim Online-Abruf eines Tagespuzzles. */
 export const DAILY_CACHE_KEY = 'rookhub_daily_offline';
-/** Heruntergeladene Repertoires (PGN + SR-Zustände + Intervalle) je Repertoire-Id. */
+/** Heruntergeladene Repertoires (SR-Zustände, Intervalle, Schlüssel der PGN in IndexedDB) je Repertoire-Id. */
 export const REPERTOIRE_OFFLINE_PREFIX = 'rookhub_repertoire_offline_';
 /** Letzte erfolgreich geladene Kursliste — Offline-Fallback der /courses-Seite. */
 export const COURSES_CACHE_KEY = 'rookhub_courses_cache';
@@ -99,12 +100,24 @@ export class OfflineService {
     return [...keys];
   }
 
+  private repertoireEntry(key: string): { pgnKey?: string; pgnChars?: number } | null {
+    return readJson(localStore(), key);
+  }
+
+  /** Einträge entfernen, bei Repertoires samt der ausgelagerten PGN (IndexedDB). */
+  private drop(keys: string[]): void {
+    const pgns = keys.filter(k => k.startsWith(REPERTOIRE_OFFLINE_PREFIX)).map(k => this.repertoireEntry(k)?.pgnKey);
+    for (const k of keys) removeKey(localStore(), k);
+    void deleteOfflinePgns(pgns.filter((k): k is string => !!k));
+  }
+
   /** Gesamtgröße der Offline-Caches in Bytes (UTF-16-Annäherung: 2 Byte/Zeichen). */
   cacheSizeBytes(): number {
     let chars = 0;
     for (const k of this.cacheKeys()) {
       const v = readRaw(localStore(), k);
       if (v) chars += v.length + k.length;
+      if (k.startsWith(REPERTOIRE_OFFLINE_PREFIX)) chars += this.repertoireEntry(k)?.pgnChars ?? 0;
     }
     return chars * 2;
   }
@@ -121,14 +134,14 @@ export class OfflineService {
 
   /** Leert alle Offline-Caches (Einstellungen bleiben erhalten). */
   clearAll(): void {
-    for (const k of this.cacheKeys()) removeKey(localStore(), k);
+    this.drop(this.cacheKeys());
   }
 
   /** Beim ABMELDEN aufräumen: Caches PLUS die lokalen Nutzer-Spuren (siehe <c>logoutKeys</c>).
    *  Getrennt von <see cref="clearAll"/>, weil „Cache leeren" im Profil nur den Platz freigeben
    *  soll — nicht den laufenden Endless-Lauf oder die Kalkulations-Notizen des ANGEMELDETEN Nutzers. */
   clearOnLogout(): void {
-    for (const k of this.logoutKeys()) removeKey(localStore(), k);
+    this.drop(this.logoutKeys());
     for (const k of OfflineService.SessionTraceKeys) removeKey(sessionStore(), k);
   }
 }

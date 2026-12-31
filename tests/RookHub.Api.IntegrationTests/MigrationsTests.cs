@@ -48,6 +48,26 @@ public class MigrationsTests
             await SchemaGegenModellAsync(db));
     }
 
+    /// <summary>DDL ist in MariaDB nicht transaktional: bricht der Start mittendrin ab, laeuft dieselbe Migration noch einmal.</summary>
+    [MySqlFact]
+    public async Task GesamtbaumMigrationen_LaufenEinZweitesMalUndZurueck()
+    {
+        await using var schema = await MariaDbSchema.CreateAsync("migtwice");
+        await using var db = schema.NewContext();
+        await db.Database.MigrateAsync();
+        var alle = db.Database.GetMigrations().ToList();
+        string[] namen = ["RepertoirePositionStates", "RepertoireIndexMarks", "RepertoireSkippedChapters", "RepertoireDecisions", "RepertoireOwnLinesOptions"];
+
+        foreach (var id in namen.Select(n => alle.Single(m => m.EndsWith("_" + n, StringComparison.Ordinal))))
+            await db.Database.ExecuteSqlRawAsync("DELETE FROM `__EFMigrationsHistory` WHERE `MigrationId` = {0}", id);
+        await db.Database.MigrateAsync();
+        Assert.Empty(await SchemaGegenModellAsync(db));
+
+        await db.GetService<IMigrator>().MigrateAsync(alle[alle.FindIndex(m => m.EndsWith("_" + namen[0], StringComparison.Ordinal)) - 1]);
+        await db.Database.MigrateAsync();
+        Assert.Empty(await SchemaGegenModellAsync(db));
+    }
+
     /// <summary>
     /// Haelt jede Spalte jeder gemappten Tabelle des Modells gegen <c>information_schema.COLUMNS</c> des
     /// aktuellen Schemas: fehlt sie, oder stimmt die Nullbarkeit nicht? Spalten, die nur in der Datenbank

@@ -309,8 +309,13 @@ public class CommentSetService
         if (libraryGameId is int id)
             csv = await _db.LibraryGames.AsNoTracking()
                 .Where(g => g.Id == id).Select(g => g.Languages).FirstOrDefaultAsync(ct);
-        csv ??= CommentLanguage.Detect(CommentLanguage.CommentText(pgn));
+        return SourceLanguages(csv, pgn);
+    }
 
+    /// <summary>Die vermerkten Sprachen (<c>LibraryGame.Languages</c>) als Liste, ohne Vermerk aus dem PGN gemessen; nie leer.</summary>
+    public static List<string> SourceLanguages(string? csv, string? pgn)
+    {
+        csv ??= CommentLanguage.Detect(CommentLanguage.CommentText(pgn));
         var list = (csv ?? string.Empty)
             .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Where(l => l.Length is > 0 and <= 8)

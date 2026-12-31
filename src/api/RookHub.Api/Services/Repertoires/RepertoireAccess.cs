@@ -18,6 +18,11 @@ public static class RepertoireAccess
         db.Repertoires.Where(r => r.UserId == userId
             || db.RepertoireShares.Any(s => s.RepertoireId == r.Id && s.RecipientId == userId));
 
+    /// <summary>Repertoires, deren eigene Linien (<see cref="RepertoireFile.IsOwnLines"/>) dieser Nutzer nicht sehen darf: fremde, bei denen der
+    /// Besitzer sie für sich behält. Die eigene Datei zählt überall als letzte, ohne sie bleibt jede Linie an ihrem Platz.</summary>
+    public static IQueryable<int> OwnLinesHidden(AppDbContext db, int userId) =>
+        db.Repertoires.Where(r => r.UserId != userId && r.OwnLinesPrivate).Select(r => r.Id);
+
     /// <summary>Darf der User dieses Repertoire lesen/trainieren?</summary>
     public static Task<bool> CanReadAsync(AppDbContext db, int repertoireId, int userId, CancellationToken ct = default) =>
         ReadableBy(db, userId).AnyAsync(r => r.Id == repertoireId, ct);

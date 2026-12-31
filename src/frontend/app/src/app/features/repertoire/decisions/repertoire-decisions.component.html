@@ -1,0 +1,82 @@
+@if (fork(); as f) {
+  <div class="header">
+    @if (fromLearn()) {
+      <a mat-icon-button [routerLink]="['/repertoires', repertoireId, 'train']" [queryParams]="{ mode: 'learn' }" [appIconLabel]="'repertoire.decisions.backToLearn' | translate"><mat-icon>arrow_back</mat-icon></a>
+    } @else {
+      <a mat-icon-button [routerLink]="[]" [appIconLabel]="'repertoire.decisions.backToList' | translate"><mat-icon>arrow_back</mat-icon></a>
+    }
+    <h1>{{ 'repertoire.decisions.question' | translate }}<small>{{ path() | san:'text' }}</small></h1>
+  </div>
+  @if (phone()) {
+    <div class="tabs" role="tablist" [attr.aria-label]="'repertoire.decisions.question' | translate">
+      @for (o of f.options; track o.move; let i = $index) {
+        <button #tab type="button" role="tab" [attr.aria-selected]="i === front()" [tabIndex]="i === front() ? 0 : -1" (click)="front.set(i)" (keydown)="tabKey($event, i)">
+          <app-chess-board [fen]="cursors()[i].position().fen" [lastMove]="cursors()[i].position().lastMove" [flipped]="f.color === 'b'" fullscreenMode="none" [flipTool]="false" />
+          <span>{{ labelOf(o) | san:'text' }}@if (stateOf(o) === 'chosen') { <mat-icon [attr.aria-label]="'repertoire.decisions.mine' | translate">check</mat-icon> }</span>
+        </button>
+      }
+    </div>
+  }
+  <div class="compare" [style.--n]="f.options.length">
+    @for (o of f.options; track o.move; let i = $index) {
+      <app-fork-option [class.back]="phone() && i !== front()" [cursor]="cursors()[i]" [boardAbove]="phone()" [fork]="f" [option]="o" [state]="stateOf(o)" [scope]="scope()"
+                       [evaluation]="evaluations()[i] ?? null" [rawOf]="data()!.rawOf" [isLearned]="isLearned" [saving]="saving()"
+                       (pointerenter)="phone() || front.set(i)" (focusin)="front.set(i)" (choose)="choose(o.move)" (keepLine)="keepLine($event.line, $event.learn)" />
+    }
+  </div>
+  <div class="footer">
+    <p aria-live="polite">
+      @if (choice()) { {{ 'repertoire.decisions.effect' | translate: { move: (chosenLabel | san:'text'), rest: effect().rest, later: effect().later } }} }
+      @else { {{ (choice() === '' ? 'repertoire.decisions.allChosen' : 'repertoire.decisions.stillOpen') | translate }} }
+    </p>
+    @if (choice() !== undefined) { <button mat-button class="undo" [disabled]="saving()" (click)="choose(null)">{{ 'repertoire.decisions.reopen' | translate }}</button> }
+    @if (choice() !== '') { <button mat-stroked-button class="all" [disabled]="saving()" (click)="choose('')">{{ 'repertoire.decisions.learnAll' | translate }}</button> }
+    @if (fromLearn() && !(phone() && next())) { <a mat-stroked-button [routerLink]="['/repertoires', repertoireId, 'train']" [queryParams]="{ mode: 'learn' }">{{ 'repertoire.decisions.continueLearning' | translate }}</a> }
+    @if (next(); as n) {
+      @if (choice() !== undefined) { <button mat-flat-button color="primary" class="next" (click)="open(n)">{{ 'repertoire.decisions.next' | translate }}</button> }
+      @else { <button mat-stroked-button class="next" (click)="open(n)">{{ 'repertoire.decisions.next' | translate }}</button> }
+    } @else if (!fromLearn()) { <button mat-stroked-button class="next" (click)="open(null)">{{ 'repertoire.decisions.done' | translate }}</button> }
+  </div>
+} @else {
+  <div class="header">
+    @if (fromLearn()) {
+      <a mat-icon-button [routerLink]="['/repertoires', repertoireId, 'train']" [queryParams]="{ mode: 'learn' }" [appIconLabel]="'repertoire.decisions.backToLearn' | translate"><mat-icon>arrow_back</mat-icon></a>
+    } @else {
+      <a mat-icon-button [routerLink]="['/repertoires', repertoireId]" [appIconLabel]="'repertoire.decisions.backToRepertoire' | translate"><mat-icon>arrow_back</mat-icon></a>
+    }
+    <h1>{{ 'repertoire.decisions.title' | translate }}@if (data()?.name; as name) { <small>{{ name }}</small> }</h1>
+    @if (undecided().length) {
+      <div class="header-actions">
+        @if (recommended().length) { <button mat-stroked-button class="take" [disabled]="saving()" (click)="takeRecommended()">{{ 'repertoire.decisions.takeRecommended' | translate: { n: recommended().length } }}</button> }
+        <button mat-flat-button color="primary" class="walk" (click)="open(undecided()[0])">{{ 'repertoire.decisions.walk' | translate }}</button>
+      </div>
+    }
+  </div>
+  @if (error()) { <app-load-error [error]="error()" messageKey="repertoire.decisions.loadFailed" (retry)="retry()" /> }
+  @else if (!data()) { <app-loading-spinner /> }
+  @else if (!data()!.forks.length) { <p class="empty-state">{{ 'repertoire.decisions.empty' | translate }}</p> }
+  @else {
+    <p class="intro">{{ 'repertoire.decisions.intro' | translate }}</p>
+    <p class="intro">{{ 'repertoire.decisions.summary' | translate: counts() }}</p>
+    @for (g of groups(); track g.id) {
+      <div class="group">
+        <h2>{{ 'repertoire.decisions.group.' + g.id | translate }}</h2>
+        @if (g.id === 'decided') { <button mat-button class="clear" [disabled]="saving()" (click)="clearAll()">{{ 'repertoire.decisions.clear' | translate }}</button> }
+      </div>
+      @for (r of g.rows; track r.fork.key) {
+        <button type="button" class="row" [class.faded]="g.id === 'superseded'" (click)="open(r.fork)">
+          <app-chess-board [fen]="r.fen" [flipped]="r.flipped" fullscreenMode="none" [flipTool]="false" />
+          <span class="what">
+            <span class="moves">
+              @for (m of r.moves; track m.option.move) {
+                <span [class.off]="m.off"><b>{{ m.label | san:'text' }}</b>&ngsp;<em>{{ 'repertoire.decisions.replyLines' | translate: { n: m.option.lines.length } }}</em>@if (m.best) { <span class="mark">{{ 'repertoire.decisions.recommended' | translate }}</span> }</span>
+              }
+            </span>
+            <span class="path">{{ r.path | san:'text' }}</span>
+          </span>
+          <mat-icon aria-hidden="true">chevron_right</mat-icon>
+        </button>
+      }
+    }
+  }
+}

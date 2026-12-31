@@ -5,6 +5,7 @@ using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Chessable;
+using RookHub.Api.Services.Prep;
 
 namespace RookHub.Api.Services.Repertoires;
 
@@ -25,7 +26,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
 
         // Erst nach dem Commit: sonst könnte eine Suche den alten Stand gleich wieder in den Cache legen. Der
         // Stellungsindex erkennt die Änderung an UpdatedAt und baut wie nach einem Hochladen neu.
-        if (result.Result != OwnLinesMerger.Unchanged)
+        if (result.Result != OwnLinesMerger.Unchanged || dto.Notes is { Count: > 0 })
             await repertoires.InvalidateContentCachesAsync(userId, repertoireId);
         return result;
     }
@@ -37,18 +38,18 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
     /// bekommt eine Kopie davon.
     /// </summary>
     public async Task<OwnLineRemovalDto> RemoveAsync(int userId, int repertoireId, OwnLineDto dto, bool dryRun,
-        CancellationToken ct = default)
+        CancellationToken ct = default, bool whole = false)
     {
         var color = RepertoireColorFilter.Parse(dto.Color);
         var result = await UnderLockAsync(userId, repertoireId, async found =>
         {
-            var rep = Writable(found, RepertoireSelection.TargetOf(color));
+            var rep = Writable(found, RepertoireSelection.TargetOf(color), dto.Supplement);
             var moves = Canonical(dto.Moves);
             var (files, chapterColors) = await ContentAsync(rep, ct);
             var own = files.FirstOrDefault(f => f.IsOwnLines);
-            var removal = OwnLinesMerger.Remove(new OwnLinesMerger.Request(rep.Name, color, moves, null, await IsCourseAsync(rep.Id, ct),
+            var removal = OwnLinesMerger.Remove(new OwnLinesMerger.Request(rep.Name, color, moves, null, !dto.Supplement && await IsCourseAsync(rep.Id, ct),
                 RepertoireChapterColors.Parse(rep.Color)),
-                Courses(files), own?.PgnContent, chapterColors);
+                Courses(files), own?.PgnContent, chapterColors, whole);
             if (own == null || removal.RemovedLines == 0)
                 throw new ConflictException("This move is not part of your own lines.") { Code = ApiErrorCodes.NotOwnLine };
             if (dryRun) return new OwnLineRemovalDto(removal.RemovedLines, null);
@@ -58,23 +59,80 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             Write(rep, own, removal.OwnPgn);
             if (removal.RestKey is { } restKey) await CopyLineStateAsync(rep, removal.RemovedKeys, restKey, ct);
             await db.SaveChangesAsync(ct);
-            return new OwnLineRemovalDto(removal.RemovedLines, new OwnLinesUndoDto(before, rep.UpdatedAt));
+            return new OwnLineRemovalDto(removal.RemovedLines, new OwnLinesUndoDto(before, rep.UpdatedAt, dto.Supplement));
         }, ct);
 
         if (!dryRun) await repertoires.InvalidateContentCachesAsync(userId, repertoireId);
         return result;
     }
 
+    /// <summary>Zeichen und Kommentar am letzten Zug lesen (<paramref name="input"/> <c>null</c>) oder setzen, in allen eigenen Linien, die ihn
+    /// enthalten; mit <c>supplement</c> auch an Zügen des Kurses. Züge und Reihenfolge der Linien bleiben, also bleibt auch der Stellungsindex gültig.</summary>
+    public async Task<OwnLineNoteResultDto> NoteAsync(int userId, int repertoireId, OwnLineDto dto, OwnLineNoteDto? input, CancellationToken ct = default)
+    {
+        var color = RepertoireColorFilter.Parse(dto.Color);
+        var wanted = input == null ? null : NoteOf(input);
+        var written = false;
+        var result = await UnderLockAsync(userId, repertoireId, async found =>
+        {
+            var rep = Writable(found, RepertoireSelection.TargetOf(color), dto.Supplement);
+            var moves = Canonical(dto.Moves);
+            var (files, chapterColors) = await ContentAsync(rep, ct);
+            var own = files.FirstOrDefault(f => f.IsOwnLines);
+            var (note, pgn, path) = OwnLinesMerger.Note(
+                    new OwnLinesMerger.Request(rep.Name, color, moves, null, RepertoireColor: RepertoireChapterColors.Parse(rep.Color)),
+                    Courses(files), own?.PgnContent, chapterColors, wanted, course: dto.Supplement)
+                ?? throw new ConflictException("This move is not part of your own lines.") { Code = ApiErrorCodes.NotOwnLine };
+            if (pgn != null)
+            {
+                await WriteNotesAsync(rep, own ?? NewOwnFile(rep.Id, files.Count), pgn, ct);
+                await db.SaveChangesAsync(ct);
+                written = true;
+            }
+            return new OwnLineNoteResultDto
+            {
+                Sign = note.Sign, Evaluation = note.Evaluation, Comment = note.Comment,
+                Path = path.OrderBy(n => n.Key)
+                    .Select(n => new OwnLineNoteAtDto { Ply = n.Key + 1, Sign = n.Value.Sign, Evaluation = n.Value.Evaluation, Comment = n.Value.Comment }).ToList(),
+            };
+        }, ct);
+
+        if (written) await repertoires.InvalidateContentCachesAsync(userId, repertoireId);
+        return result;
+    }
+
+    /// <summary>Neuer Text mit denselben Zügen: ein gültiger Stellungsindex zieht mit, statt das ganze Repertoire neu einzulesen;
+    /// neu geschrieben werden nur die Zeichen der eigenen Linien.</summary>
+    private async Task WriteNotesAsync(Repertoire rep, RepertoireFile own, string pgn, CancellationToken ct)
+    {
+        var index = await db.RepertoireIndexStates.FirstOrDefaultAsync(s => s.RepertoireId == rep.Id, ct);
+        var fresh = RepertoirePositionIndexer.IsFresh(index, rep.UpdatedAt);
+        Write(rep, own, pgn);
+        if (!fresh) return;
+        index!.SourceUpdatedAt = rep.UpdatedAt;
+        if (index.MarksVersion == RepertoireMarkIndex.CurrentVersion && await RepertoireMarkIndex.ReplaceOwnAsync(db, rep.Id, pgn, ct)) return;
+        // Der Hintergrunddienst liest sie neu. Immer schreiben: er kann die alte Datei gerade gelesen haben und sie für aktuell erklären.
+        index.MarksVersion = 0;
+        db.Entry(index).Property(s => s.MarksVersion).IsModified = true;
+    }
+
+    private static MoveNote NoteOf(OwnLineNoteDto dto)
+    {
+        string? sign = string.IsNullOrEmpty(dto.Sign) ? null : dto.Sign, evaluation = string.IsNullOrEmpty(dto.Evaluation) ? null : dto.Evaluation;
+        return OwnLineNotes.IsKnown(sign, evaluation) ? new MoveNote(sign, evaluation, OwnLineNotes.Clean(dto.Comment))
+            : throw new DomainValidationException("Unknown annotation symbol.");
+    }
+
     /// <summary>
     /// Stellt die eigene Datei wie vor dem Entfernen wieder her. Die Eingabe kommt vom Client: geschrieben wird nur die
-    /// eigene Datei, nach denselben Prüfungen wie beim Hochladen, nur bloße Zugfolgen
-    /// (<see cref="OwnLinesMerger.IsPlain"/>) und nur in ein Schreibziel.
+    /// eigene Datei, nach denselben Prüfungen wie beim Hochladen, nur in der Form, die der Server selbst schreibt
+    /// (<see cref="OwnLineNotes.IsOwnForm"/>) und nur in ein Schreibziel.
     /// </summary>
     public async Task RestoreAsync(int userId, int repertoireId, OwnLinesUndoDto undo, CancellationToken ct = default)
     {
         await UnderLockAsync(userId, repertoireId, async found =>
         {
-            var rep = Writable(found, RepertoireWriteTarget.Both);
+            var rep = Writable(found, RepertoireWriteTarget.Both, undo.Supplement);
             if (Microseconds(undo.UpdatedAt) != Microseconds(rep.UpdatedAt))
                 throw new ConflictException("The repertoire has changed since.") { Code = ApiErrorCodes.ChangedSince };
             var pgn = undo.Pgn ?? string.Empty;
@@ -84,8 +142,8 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             if (PgnMoveTree.VariationDepthOf(pgn) > PgnMoveTree.MaxVariationDepth)
                 throw new DomainValidationException($"PGN variations are nested too deeply (maximum {PgnMoveTree.MaxVariationDepth} levels).");
             // Das kann der Server nicht selbst geschrieben haben, und das nächste Speichern oder Entfernen verlöre es still.
-            if (!OwnLinesMerger.IsPlain(pgn))
-                throw new DomainValidationException("Own lines cannot contain comments, variations or annotations.");
+            if (!OwnLineNotes.IsOwnForm(pgn))
+                throw new DomainValidationException("This is not the text of an own file.");
 
             var files = await FilesAsync(rep.Id, ct);
             Write(rep, files.FirstOrDefault(f => f.IsOwnLines) ?? NewOwnFile(rep.Id, files.Count), pgn);
@@ -117,12 +175,21 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
     }
 
     /// <summary>Besitz (404), Sperre, Schreibziel — in dieser Reihenfolge. <paramref name="wanted"/> = eine dieser Farben
-    /// muss Schreibziel sein.</summary>
-    private static Repertoire Writable(Repertoire? rep, RepertoireWriteTarget wanted)
+    /// muss Schreibziel sein; mit <paramref name="supplement"/> („Ergänzung zu diesem Repertoire“) nicht, dann darf es nur keine
+    /// Vorbereitung und nicht auf die andere Farbe festgelegt sein.</summary>
+    private static Repertoire Writable(Repertoire? rep, RepertoireWriteTarget wanted, bool supplement)
     {
         if (rep == null) throw new NotFoundException("Repertoire not found.");
-        if (rep.OwnEditsLocked)
+        if (rep.OwnLinesLocked)
             throw new ConflictException("Your own changes are locked for this repertoire.") { Code = ApiErrorCodes.OwnEditsLocked };
+        if (supplement)
+        {
+            if (PrepHistoryService.IsPreparation(rep.Name, rep.OpponentJson))
+                throw new DomainValidationException("A preparation repertoire cannot be a write target.") { Code = ApiErrorCodes.WriteTargetPrep };
+            if (RepertoireChapterColors.Parse(rep.Color) is { } only && (wanted & RepertoireSelection.TargetOf(only)) == 0)
+                throw new ConflictException("The repertoire is set to the other color.") { Code = ApiErrorCodes.RepertoireColor };
+            return rep;
+        }
         if ((rep.WriteTarget & wanted) == 0)
             throw new ConflictException("This repertoire is not the write target for this colour.") { Code = ApiErrorCodes.NotWriteTarget };
         return rep;
@@ -184,15 +251,25 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
 
     private async Task<OwnLineResultDto> ApplyAsync(Repertoire? found, char color, SaveOwnLineDto dto, CancellationToken ct)
     {
-        var rep = Writable(found, RepertoireSelection.TargetOf(color));
+        var rep = Writable(found, RepertoireSelection.TargetOf(color), dto.Supplement);
         var moves = Canonical(dto.Moves);
+
+        if (dto.Notes?.Any(n => n is null || n.Ply < 1 || n.Ply > moves.Count) == true)
+            throw new DomainValidationException("Notes must belong to one of the moves.");
+        var notes = dto.Notes?.GroupBy(n => n.Ply).ToDictionary(g => g.Key - 1, g => NoteOf(g.Last()));
 
         var (files, chapterColors) = await ContentAsync(rep, ct);
         var own = files.FirstOrDefault(f => f.IsOwnLines);
-        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter, await IsCourseAsync(rep.Id, ct),
-                RepertoireChapterColors.Parse(rep.Color)),
+        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter, !dto.Supplement && await IsCourseAsync(rep.Id, ct),
+                RepertoireChapterColors.Parse(rep.Color), notes),
             Courses(files), own?.PgnContent, chapterColors);
         if (merged.OwnPgn is not { } pgn) return new OwnLineResultDto(merged.Outcome, merged.LineKey);
+        if (merged.Outcome == OwnLinesMerger.Unchanged)
+        {
+            await WriteNotesAsync(rep, own!, pgn, ct);
+            await db.SaveChangesAsync(ct);
+            return new OwnLineResultDto(merged.Outcome, merged.LineKey);
+        }
 
         Write(rep, own ?? NewOwnFile(rep.Id, files.Count), pgn);
         if (merged.RetiredKeys.Count > 0)

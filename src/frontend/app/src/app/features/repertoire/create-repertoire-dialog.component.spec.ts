@@ -33,6 +33,17 @@ describe('CreateRepertoireDialogComponent', () => {
     expect(c.useForExtension).toBeFalse();
   });
 
+  it('Sperren lässt Ergänzungen zu; wer schon ganz gesperrt hat, bleibt es', () => {
+    const rep = { id: 1, name: 'R', description: null, isPublic: false, kind: 1, fileCount: 0, useForExtension: true, createdAt: '', updatedAt: '' } as Repertoire;
+    const c = build(rep);
+    c.lock(true);
+    expect([c.ownEditsLocked, c.ownLinesAllowed]).toEqual([true, true]);
+    TestBed.resetTestingModule();
+    expect(build({ ...rep, ownEditsLocked: true }).ownLinesAllowed).toBeFalse();
+    TestBed.resetTestingModule();
+    expect(build({ ...rep, ownEditsLocked: true, ownLinesAllowed: true }).ownLinesAllowed).toBeTrue();
+  });
+
   it('Farbe: Vorgabe Automatisch, beim Bearbeiten die gesetzte; Hinweis nur bei anders erkannten Kapiteln', () => {
     expect(build(null).color).toBe('auto');
     TestBed.resetTestingModule();

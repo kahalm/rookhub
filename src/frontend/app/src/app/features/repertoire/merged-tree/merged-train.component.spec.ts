@@ -9,6 +9,7 @@ import { MergedTreeMove, MergedTreeRepertoire } from '../../../core/repertoire.s
 import { ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { ADVANCE_MS, HINT_PLAYED_MS, OPP_MOVE_DELAY_MS } from '../repertoire-trainer-state';
 import { MergedTrainComponent } from './merged-train.component';
+import { GameCheckService } from '../game-check/game-check.service';
 import { TREE_FRAME, TREE_NARROW } from './tree-frame';
 
 /** Handybreite; steht für die bisherigen Tests auf breit, egal wie groß das Karma-Fenster ist. */
@@ -19,6 +20,9 @@ class FakeBoardComponent {
   readonly taskKey = input<unknown>(); readonly fen = input(''); readonly lastMove = input<unknown>(); readonly flipped = input(false);
   readonly playable = input(false); readonly userMove = output<UserBoardMove>();
 }
+
+@Component({ selector: 'test-page', standalone: true, template: '' })
+class FakePageComponent {}
 
 const rep = (over: Partial<MergedTreeRepertoire> = {}): MergedTreeRepertoire =>
   ({ id: 1, name: 'Rep', shared: false, prep: false, selected: true, pending: false, mainlineCount: 0, ...over });
@@ -33,11 +37,16 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
   let pending: boolean;
   /** Die Baum-Anfragen scheitern. */
   let failing: boolean;
+  /** Stellungen aus „Partien prüfen“. */
+  let reviewFens: string[];
   /** An der Grundstellung steht neben e4 ein eigener Zug d4: e4 ist verdrängt. */
   let ownD4: boolean;
+  /** Repertoire 7 hat an der Grundstellung e4 und d4. */
+  let twoInOne: boolean;
 
   /** Weiß: e4, Schwarz: e5, danach Ende. */
-  const movesFor = (fen: string): MergedTreeMove[] =>
+  const movesFor = (fen: string): MergedTreeMove[] => twoInOne && fen.includes('PPPPPPPP')
+    ? [['e4', 'e2e4'], ['d4', 'd2d4']].map(([san, uci]) => mv(san, uci, { repertoires: [{ id: 7, lineCount: 1, transposition: false }] })) :
     fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4'), ...(ownD4 ? [mv('d4', 'd2d4', { own: true })] : [])] : fen.includes(' b ') ? [mv('e5', 'e7e5')] : [];
 
   function answer(): void {
@@ -46,6 +55,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
       for (const r of open) {
         urls.push(r.request.url);
         if (r.request.url.includes('view-state')) { r.flush({ color: 'w', include: [7], exclude: [8] }); continue; }
+        if (r.request.url.endsWith('/training/decisions')) { r.flush(decisions); continue; }
         bodies.push(r.request.body);
         if (failing) { r.flush('kaputt', { status: 500, statusText: 'Server Error' }); continue; }
         r.flush({ known: true, moves: movesFor(r.request.body.fen), repertoires: [rep({ pending })] });
@@ -53,24 +63,31 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
       tick();
     }
   }
+  let decisions: Record<number, unknown>;
+  beforeEach(() => { decisions = {}; twoInOne = false; });
   function settle(ms = 0): void { tick(ms); answer(); harness.detectChanges(); }
   const el = () => harness.routeNativeElement as HTMLElement;
   const click = (selector: string) => { el().querySelector<HTMLElement>(selector)!.click(); settle(); };
   const move = (from: string, to: string) => { page.onBoardMove({ from, to, san: '', fen: '' }); settle(); };
 
-  function open(query = ''): void {
+  function open(query = '', path = '/repertoires/tree/train'): void {
     TestBed.configureTestingModule({
       providers: [
         provideHttpClient(), provideHttpClientTesting(), provideTranslateService(),
         { provide: TREE_NARROW, useValue: narrow },
-        provideRouter([{ path: 'repertoires/tree/train', component: MergedTrainComponent }]),
+        provideRouter([
+          { path: 'repertoires/tree/train', component: MergedTrainComponent },
+          { path: 'repertoires/check/train', component: MergedTrainComponent, data: { positions: 'gameCheck' } },
+          { path: 'repertoires/check', component: FakePageComponent },
+        ]),
+        { provide: GameCheckService, useValue: { get reviewFens() { return reviewFens; } } },
       ],
     });
     TestBed.overrideComponent(MergedTrainComponent, { remove: { imports: [ChessBoardComponent] }, add: { imports: [FakeBoardComponent] } });
     http = TestBed.inject(HttpTestingController);
     RouterTestingHarness.create().then(h => (harness = h));
     tick();
-    harness.navigateByUrl('/repertoires/tree/train' + query, MergedTrainComponent).then(c => (page = c));
+    harness.navigateByUrl(path + query).then(c => (page = c as MergedTrainComponent));
     settle();
   }
 
@@ -82,7 +99,24 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     return event;
   }
 
-  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; ownD4 = false; narrow.set(false); });
+  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; ownD4 = false; reviewFens = []; narrow.set(false); });
+
+  it('„Diese Stellen wiederholen“: nur diese Stellungen, Farbe je Stellung, kein Lernstand, Rückweg zur Prüfung', fakeAsync(() => {
+    reviewFens = ['rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'];
+    open('', '/repertoires/check/train');
+    expect(bodies).toEqual([jasmine.objectContaining({ fen: reviewFens[0], color: 'b', include: [7], exclude: [8] })]);
+    expect(el().querySelector('.back-link')!.getAttribute('href')).toBe('/repertoires/check');
+    move('e7', 'e5');
+    settle(ADVANCE_MS.correct);
+    expect(page.session.phase).toBe('DONE');
+    expect(urls.filter(u => u.includes('training/') && u !== '/api/repertoires/training/decisions')).toEqual([]);   // Entscheidungen werden nur gelesen
+  }));
+
+  it('ohne Ergebnis (neu geladen) geht es zurück zur Prüfung', fakeAsync(() => {
+    open('', '/repertoires/check/train');
+    expect(el().tagName.toLowerCase()).toBe('test-page');
+    expect(bodies).toEqual([]);
+  }));
 
   it('Leertaste/Enter nach einem Fehlzug: nochmal — nicht mit Zusatztaste und nicht durch Tastenwiederholung', fakeAsync(() => {
     open('?color=w');
@@ -93,6 +127,15 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     }
     expect(press({ key: 'Enter' }).defaultPrevented).toBeTrue();
     expect(page.session.phase).toBe('ASK');
+  }));
+
+  it('als Alternative gewählter Zug: Hinweis statt Fehler', fakeAsync(() => {
+    twoInOne = true;
+    decisions = { 7: { lines: {}, choices: { 'w|rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq': 'e2e4' } } };
+    open('?color=w');
+    move('d2', 'd4');
+    expect([page.session.phase, page.session.hint, page.session.ownMoves]).toEqual(['HINT', 'displaced', ['e4']]);
+    settle(HINT_PLAYED_MS);
   }));
 
   it('verdrängter Kurszug: eigener Hinweistext, nicht der für Varianten', fakeAsync(() => {
@@ -152,7 +195,13 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     expect(el().querySelector('.back-link')!.getAttribute('href')).toBe('/repertoires/tree?moves=e4&color=w');
   }));
 
-  it('eine ganze Sitzung fragt nur den Baum ab, nie training/, und sagt das auch', fakeAsync(() => {
+  it('aus dem Baum eines einzelnen Repertoires: übt nur dieses und führt dorthin zurück', fakeAsync(() => {
+    open('?moves=e4&color=w&only=2,3');
+    expect(bodies[0]['only']).toEqual([2, 3]);
+    expect(el().querySelector('.back-link')!.getAttribute('href')).toBe('/repertoires/tree?moves=e4&color=w&only=2,3');
+  }));
+
+  it('eine ganze Sitzung fragt nur Baum und Entscheidungen ab, nie den Lernstand, und sagt das auch', fakeAsync(() => {
     open('?color=w');
     expect(el().textContent).toContain('repertoire.mergedTree.train.noProgress');
     move('d2', 'd4');
@@ -168,7 +217,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     click('.practise-again');
     expect(page.session.phase).toBe('ASK');
     expect(urls.length).toBeGreaterThan(1);
-    expect(urls.filter(u => u.includes('training/'))).toEqual([]);
+    expect(urls.filter(u => u.includes('training/') && u !== '/api/repertoires/training/decisions')).toEqual([]);
   }));
 
   it('sagt, wenn ein gewähltes Repertoire noch eingelesen wird', fakeAsync(() => {

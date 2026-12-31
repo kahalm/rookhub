@@ -434,10 +434,10 @@ describe('AnalysisComponent ohne Engine: wieder wegschalten', () => {
     expect(c.blind).toBeFalse();
     expect(c.engineOn).toBeTrue();
     // 0.859.0, Wunsch 2026-10-27: „star position braucht man in dem Modus nicht, gibt ja das +"
-    c.onKey(new KeyboardEvent('keydown', { key: 's' }));
+    c.onKey(new KeyboardEvent('keydown', { key: '*' }));
     expect(c.currentNode.starred).toBeFalsy();
     c.study = null;
-    c.onKey(new KeyboardEvent('keydown', { key: 's' }));
+    c.onKey(new KeyboardEvent('keydown', { key: '*' }));
     expect(c.currentNode.starred).toBeTrue();
     c.ngOnDestroy();
   });

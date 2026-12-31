@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnChanges, OnInit, SimpleChanges, computed, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, OnInit, computed, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatListModule } from '@angular/material/list';
@@ -8,11 +8,8 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
-import { Move } from 'chess.js';
-import { MoveListComponent, MoveListCommentSegment } from '../../shared/pgn-viewer/move-list.component';
-import { PgnVariationMap } from '../../shared/pgn-viewer/pgn-variations';
-import { buildCommentSegments } from '../puzzles/comment-variation.util';
 import { RepertoireLine } from './repertoire-viewer.service';
+import { getRepertoireOffline } from './repertoire-offline.util';
 import { RepertoireTrainingService, LineStateDto } from './repertoire-training.service';
 import {
   autoChapterColors, ChapterColorChoice, mergeChapterColorsFromServer, readChapterColorOverrides, readRepertoireColor, rootSideOf,
@@ -29,7 +26,6 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
-import { formatResult } from '../../shared/format/result';
 
 /** Ein Chapter-Bucket mit seinen Linien. Reihenfolge = erstes Auftreten im PGN (die Gruppierung
  *  selbst liegt in `shared/lines/chapter-groups.util`, geteilt mit der Kurs-Durchsicht). */
@@ -48,31 +44,9 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
   standalone: true,
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatListModule, MatIconModule, MatButtonModule, MatMenuModule,
-    MatTooltipModule, TranslatePipe, MoveListComponent, SanPipe,
+    MatTooltipModule, TranslatePipe, SanPipe,
   ],
   template: `
-    @if (selectedIndex >= 0) {
-      <div class="move-view">
-        <button mat-button (click)="lineDeselected.emit()" class="back-btn">
-          <mat-icon>arrow_back</mat-icon> {{ 'repertoire.lines.allLines' | translate }}
-        </button>
-        <div class="line-header">
-          <span class="players">{{ playersOf(lines[selectedIndex]) || ('repertoire.lines.lineN' | translate:{ n: selectedIndex + 1 }) }}</span>
-          <span class="result">{{ formatResult(lines[selectedIndex].result) }}</span>
-        </div>
-        <div class="move-list-wrap">
-          <app-move-list
-            [moves]="moves"
-            [currentMoveIndex]="currentMoveIndex"
-            [comments]="comments"
-            [commentSegments]="commentSegments"
-            [variations]="variations"
-            [variationPreviewActive]="variationPreviewActive"
-            (moveClicked)="moveClicked.emit($event)"
-            (commentMoveClicked)="commentMovePreview.emit($event)" />
-        </div>
-      </div>
-    } @else {
       <div class="lines-list">
         @if (repertoireId != null && chapterGroups().length > 0) {
           <div class="course-bar">
@@ -88,6 +62,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
               <mat-icon>school</mat-icon><span class="bar-label">{{ 'repertoire.lines.sr.learnShort' | translate }}</span>
             </a>
             <span class="spacer"></span>
+            @if (!offline) {
             @if (marked.size > 0) {
               <a mat-stroked-button [routerLink]="['/repertoires', repertoireId, 'flashcards']"
                  [queryParams]="{ marked: 1 }"
@@ -110,6 +85,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
               <button mat-menu-item class="train-order-item" (click)="openTrainOrder()"><mat-icon>sort</mat-icon>{{ 'repertoire.trainOrder.title' | translate }}</button>
               <button mat-menu-item (click)="createSubset.emit(markedKeys())"><mat-icon>library_add</mat-icon>{{ 'repertoire.subset.action' | translate }}</button>
             </mat-menu>
+            }
           </div>
         }
         @if (chapterGroups().length === 0) {
@@ -132,13 +108,16 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                         [matTooltip]="colorTooltip(group) | translate">
                     {{ (chapterColor(group) === 'w' ? 'repertoire.lines.color.white' : 'repertoire.lines.color.black') | translate }}
                   </span>
+                  @if (!offline || group.chapter) {
                   <button mat-icon-button [matMenuTriggerFor]="chapterMenu" [disabled]="busy"
                           [attr.aria-label]="'repertoire.lines.sr.chapterActions' | translate"><mat-icon>more_vert</mat-icon></button>
+                  }
                   <mat-menu #chapterMenu="matMenu">
                     @if (group.chapter) {
                       <a mat-menu-item [routerLink]="['/repertoires', repertoireId, 'train']" [queryParams]="{ mode: 'learn', chapter: group.chapter }"><mat-icon>school</mat-icon>{{ 'repertoire.lines.sr.learn' | translate }}</a>
                       <a mat-menu-item [routerLink]="['/repertoires', repertoireId, 'train']" [queryParams]="{ chapter: group.chapter }"><mat-icon>fitness_center</mat-icon>{{ 'repertoire.lines.sr.review' | translate }}</a>
                     }
+                    @if (!offline) {
                     <button mat-menu-item (click)="promote(chapterKeys(group))"><mat-icon>playlist_add</mat-icon>{{ 'repertoire.lines.sr.addToPool' | translate }}</button>
                     <button mat-menu-item (click)="makeDue(chapterKeys(group))"><mat-icon>bolt</mat-icon>{{ 'repertoire.lines.sr.makeDue' | translate }}</button>
                     <button mat-menu-item (click)="setPaused(chapterKeys(group), true)"><mat-icon>pause_circle</mat-icon>{{ 'repertoire.lines.sr.pause' | translate }}</button>
@@ -155,6 +134,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                     <button mat-menu-item role="menuitemradio" [attr.aria-checked]="chapterChoice(group) === 'b'" (click)="setChapterColor(group, 'b')">
                       <mat-icon>{{ chapterChoice(group) === 'b' ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>{{ 'repertoire.lines.color.black' | translate }}
                     </button>
+                    }
                   </mat-menu>
                 }
               </div>
@@ -164,11 +144,13 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                   <div class="line-item">
                     <!-- Persistente Flashcard-Markierung (Server, geräteübergreifend).
                          b1-rk-linienliste-auswahl-klein: 44-px-Trefferfläche um das Kästchen (vorher ~13 px am Rand). -->
+                    @if (!offline) {
                     <label class="line-pick-hit" [matTooltip]="'courses.flashcards.pick' | translate" (click)="$event.stopPropagation()">
                       <input type="checkbox" class="line-pick" [checked]="marked.has(line.lineKey)"
                              (click)="toggleMark(line, $event)"
                              [attr.aria-label]="'courses.flashcards.pick' | translate" />
                     </label>
+                    }
                     <div class="line-main" appSpokenMoves role="button" tabindex="0"
                          (click)="lineSelected.emit(line.gameIndex)"
                          (keydown.enter)="lineSelected.emit(line.gameIndex)"
@@ -179,9 +161,10 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                     </div>
                     <!-- Status neben der Zeile statt im Titel; „+" (noch nicht im Pool) nimmt die Linie mit einem Tipp auf —
                          mit voller Trefferfläche (am Handy war es ein 18-px-Etikett). -->
+                    @if (line.own) { <span class="sr-badge own" [matTooltip]="'repertoire.tree.ownTip' | translate">{{ 'repertoire.tree.own' | translate }}</span> }
                     @if (line.isInfo) {
                       <span class="sr-badge info" [matTooltip]="'repertoire.lines.infoTooltip' | translate">{{ 'repertoire.lines.info' | translate }}</span>
-                    } @else if (repertoireId != null && status(line) === 'new') {
+                    } @else if (!offline && repertoireId != null && status(line) === 'new') {
                       <button type="button" class="sr-add" [disabled]="busy" (click)="promote([line.lineKey])"
                               [matTooltip]="'repertoire.lines.sr.addToPool' | translate"
                               [attr.aria-label]="'repertoire.lines.sr.addToPool' | translate"><mat-icon aria-hidden="true">playlist_add</mat-icon><span class="sr-add-text">{{ 'repertoire.lines.sr.addShort' | translate }}</span></button>
@@ -196,6 +179,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                       <mat-menu #lineMenu="matMenu">
                         @if (!line.isInfo) {
                           <a mat-menu-item [routerLink]="['/repertoires', repertoireId, 'train']" [queryParams]="{ mode: 'learn', line: line.lineKey }"><mat-icon>school</mat-icon>{{ 'repertoire.lines.sr.learn' | translate }}</a>
+                          @if (!offline) {
                           <button mat-menu-item (click)="promote([line.lineKey])"><mat-icon>playlist_add</mat-icon>{{ 'repertoire.lines.sr.addToPool' | translate }}</button>
                           <button mat-menu-item (click)="makeDue([line.lineKey])"><mat-icon>bolt</mat-icon>{{ 'repertoire.lines.sr.makeDue' | translate }}</button>
                           @if (status(line) === 'paused') {
@@ -203,8 +187,11 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                           } @else {
                             <button mat-menu-item (click)="setPaused([line.lineKey], true)"><mat-icon>pause_circle</mat-icon>{{ 'repertoire.lines.sr.pause' | translate }}</button>
                           }
+                          }
                         }
-                        <button mat-menu-item (click)="shareLine.emit(line)"><mat-icon>share</mat-icon>{{ 'repertoire.shareLine.action' | translate }}</button>
+                        @if (!offline) {
+                          <button mat-menu-item (click)="shareLine.emit(line)"><mat-icon>share</mat-icon>{{ 'repertoire.shareLine.action' | translate }}</button>
+                        }
                         <button mat-menu-item (click)="downloadLine.emit(line)"><mat-icon>download</mat-icon>{{ 'repertoire.downloadLine' | translate }}</button>
                       </mat-menu>
                     }
@@ -220,7 +207,6 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
           }
         }
       </div>
-    }
   `,
   styles: [`
     /* b1-rk-linienliste-auswahl-klein: Tippziel 44 px (DESIGN 1.5), Kästchen 18 px mittig darin. */
@@ -262,6 +248,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
     /* Titel direkt neben der Checkbox — der frühere 32-px-Einzug ließ am Handy eine Lücke; die 44-px-Trefferfläche
        des Kästchens bringt den Abstand schon mit. */
     .line-main { flex: 1; padding: 10px 8px 10px 0; cursor: pointer; transition: background 0.15s; min-width: 0; }
+    .line-main:first-child { padding-left: 12px; }   /* gespeicherte Kopie: kein Kästchen davor */
     .line-main:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
     @media (max-width: 299.98px) { .line-item { flex-wrap: wrap; } .line-main { flex: 1 1 calc(100% - 52px); } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .line-menu-btn { flex: 0 0 auto; margin: 4px 2px 0 0; }
@@ -289,19 +276,12 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
     .sr-badge.scheduled { background: color-mix(in srgb, var(--rh-info) 15%, transparent); color: var(--rh-info); }
     .sr-badge.paused { background: color-mix(in srgb, var(--rh-warn) 18%, transparent); color: var(--rh-warn); }
     /* d3-rk-info-abzeichen-kontrast-dunkel: Token statt festem Grau (#616161 war im dunklen Design ≈ 2,5:1). */
+    .sr-badge.own { font-weight: 500; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
     .sr-badge.info { background: color-mix(in srgb, currentColor 12%, transparent); color: var(--mat-sys-on-surface-variant); }
-    .move-view { display: flex; flex-direction: column; height: 100%; }
-    .back-btn { align-self: flex-start; margin: 4px; }
-    .line-header { display: flex; justify-content: space-between; padding: 4px 16px 8px;
-      font-size: 14px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
-    .players { font-weight: 500; }
-    .result { color: var(--rh-accent); font-weight: 600; }
-    .move-list-wrap { flex: 1; overflow: hidden; }
     .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
   `],
 })
 export class RepertoireLinesComponent implements OnInit, OnChanges {
-  protected readonly formatResult = formatResult;
   // `lines` liegt hinter einem Signal, damit das `chapterGroups`-computed darauf reagiert (die
   // Linien werden async nachgeladen; ein plain @Input() würde das computed nicht invalidieren).
   private linesSig = signal<RepertoireLine[]>([]);
@@ -310,11 +290,13 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     this.initCollapsed();
   }
   get lines(): RepertoireLine[] { return this.linesSig(); }
-  @Input() selectedIndex = -1;
   /** Stellungsfilter aktiv: dann alle Treffer offen, ohne Kapitel-Zuklappen und ohne „Weitere …“. */
   private readonly filteredSig = signal(false);
   @Input() set filtered(v: boolean) { this.filteredSig.set(!!v); }
   get filtered(): boolean { return this.filteredSig(); }
+
+  /** Ansicht aus der gespeicherten Kopie: Trainingsstand von dort, nichts, was den Server braucht. */
+  @Input() offline = false;
 
   /** PERSISTENT als Flashcard markierte Linien (Linien-Schlüssel, Server-Zustand). */
   marked = new MarkSet<string>();
@@ -330,7 +312,7 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
 
   /** Markierungen laden, sobald die Repertoire-Id da ist (Input kann nach ngOnInit eintreffen). */
   private ensureMarksLoaded(): void {
-    if (this.repertoireId == null || this.marksLoadedFor === this.repertoireId) return;
+    if (this.offline || this.repertoireId == null || this.marksLoadedFor === this.repertoireId) return;
     this.marksLoadedFor = this.repertoireId;
     this.training.getFlashcardMarks(this.repertoireId).subscribe({
       next: m => this.marked.replace(m.lineKeys),
@@ -338,21 +320,12 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     });
   }
 
-  @Input() moves: Move[] = [];
-  @Input() currentMoveIndex = -1;
-  @Input() comments: { [moveIndex: number]: string } = {};
-  /** Varianten der gewählten Linie als Baum (1.051.1) — eingerückt unter ihrem Zug, jeder Zug klickbar. */
-  @Input() variations: PgnVariationMap | null = null;
-  /** Steht gerade eine Varianten-/Kommentarstellung auf dem Brett? (Markierung des Variantenzugs) */
-  @Input() variationPreviewActive = false;
   /** Repertoire-Id (für Deep-Links + SR-Aktionen). Ohne Id keine SR-UI. */
   @Input() repertoireId: number | null = null;
 
   @Output() lineSelected = new EventEmitter<number>();
   /** Trainingsfarbe eines Kapitels festgelegt — die Detailseite dreht ihr Brett danach (d3-rk-schwarz-repertoire-brett-nicht-gedreht). */
   @Output() chapterColorChanged = new EventEmitter<void>();
-  @Output() lineDeselected = new EventEmitter<void>();
-  @Output() moveClicked = new EventEmitter<number>();
   /** „Diese Linie als öffentlichen Link teilen" — der Container baut das PGN + ruft die API. */
   @Output() shareLine = new EventEmitter<RepertoireLine>();
   @Output() downloadLine = new EventEmitter<RepertoireLine>();
@@ -360,11 +333,6 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
   @Output() shareChapter = new EventEmitter<{ chapter: string; lines: RepertoireLine[] }>();
   /** „Neues Repertoire aus Auswahl…" — mit den gerade markierten Linien-Schlüsseln als Vorauswahl. */
   @Output() createSubset = new EventEmitter<string[]>();
-  /** Ein Zug in einem Kommentar (auch einer eingefalteten Variante) wurde angeklickt → Brett-Vorschau. */
-  @Output() commentMovePreview = new EventEmitter<MoveListCommentSegment>();
-  /** Kommentare der gewählten Linie in Stücken mit anklickbaren Zügen (verankert über ihre Zugnummer). */
-  commentSegments: { [moveIndex: number]: MoveListCommentSegment[] } = {};
-
   busy = false;
   private readonly states = signal<Map<string, LineStateDto>>(new Map());
   private readonly collapsed = signal<Set<string>>(new Set());
@@ -398,7 +366,7 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
       this.repertoireColor.set(readRepertoireColor(repId));
       // Kapitelfarben aus dem Konto (1.020.2) — nach dem Abmelden/auf neuem Gerät sonst wieder die Auto-Erkennung.
       // `?.`: Test-Doubles ohne die Methode; ein Fehler lässt den Gerätestand stehen.
-      this.training.getConfig?.(repId)?.subscribe({
+      if (!this.offline) this.training.getConfig?.(repId)?.subscribe({
         next: cfg => {
           const recolored = storeRepertoireColor(repId, cfg?.repertoireColor);
           const changed = mergeChapterColorsFromServer(repId, cfg?.chapterColors) || recolored;
@@ -412,27 +380,16 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     }
   }
 
-  ngOnChanges(changes: SimpleChanges): void {
+  ngOnChanges(): void {
     this.ensureMarksLoaded();
-    if (changes['moves'] || changes['comments'] || changes['selectedIndex'] || changes['lines']) {
-      this.rebuildCommentSegments();
-    }
-  }
-
-  private rebuildCommentSegments(): void {
-    const line = this.lines?.[this.selectedIndex];
-    const map: { [moveIndex: number]: MoveListCommentSegment[] } = {};
-    if (line) {
-      const ucis = this.moves.map(m => m.from + m.to + (m.promotion ?? ''));
-      for (const [key, text] of Object.entries(this.comments ?? {})) {
-        if (text) map[Number(key)] = buildCommentSegments(text, line.startFen, ucis);
-      }
-    }
-    this.commentSegments = map;
   }
 
   private loadStates(): void {
     if (this.repertoireId == null) return;
+    if (this.offline) {
+      this.states.set(new Map((getRepertoireOffline(this.repertoireId)?.states ?? []).map(s => [s.lineKey, s])));
+      return;
+    }
     this.training.getLineStates(this.repertoireId).subscribe({
       next: list => this.states.set(new Map(list.map(s => [s.lineKey, s]))),
       error: () => {},
@@ -545,11 +502,6 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     if (line.chapter && line.black === line.chapter) return white || black;
     if (!white || !black) return white || black;
     return `${white} vs ${black}`;
-  }
-
-  /** „Weiß vs Schwarz" der Kopfzeilen ohne Platzhalter (UI-Sweep 2026-10-11, r2-rg-rep-question). */
-  playersOf(line: RepertoireLine): string {
-    return [pgnHeaderText(line.white), pgnHeaderText(line.black)].filter(s => s).join(' vs ');
   }
 
   /** Anzeige-Name eines Kapitels: der PGN-Platzhalter „?" zählt als „ohne Kapitel" (leer). */

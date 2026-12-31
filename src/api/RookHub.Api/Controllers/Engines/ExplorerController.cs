@@ -34,13 +34,16 @@ public class ExplorerController : BaseApiController
     }
 
     /// <summary>Zugstatistik der Stellung. <c>ratings</c>/<c>speeds</c> als Komma-Liste (nur Lichess). Online gedeckelt je Konto
-    /// (<see cref="ExplorerOnlineQuota"/>, 429).</summary>
+    /// (<see cref="ExplorerOnlineQuota"/>, 429). <c>recent=true</c>: nur die letzten Jahre bzw. Monate, für den Trend im Gesamtbaum;
+    /// gedeckelt antwortet das mit <c>status: rateLimited</c> statt 429, der Trend fehlt dann einfach.</summary>
     [HttpGet("position")]
     public async Task<ActionResult<ExplorerPositionResultDto>> Position(
         [FromQuery] string? fen, [FromQuery] string? source, [FromQuery] string? database,
-        [FromQuery] string? ratings, [FromQuery] string? speeds, CancellationToken ct)
+        [FromQuery] string? ratings, [FromQuery] string? speeds, CancellationToken ct, [FromQuery] bool recent = false)
     {
         var query = ExplorerQuery.Create(database, ParseInts(ratings), Split(speeds));
+        // Der Trend belastet seinen Topf erst, wenn die Stellung nicht gespeichert ist.
+        if (recent) return Ok(await _explorer.PositionAsync(GetUserId(), fen, source, query, ct, recent, () => _quota?.TryAcquireTrend(GetUserId(), source) != false));
         if (_quota is not null && await _quota.RejectAsync(HttpContext, GetUserId(), source, ct)) return new EmptyResult();
         return Ok(await _explorer.PositionAsync(GetUserId(), fen, source, query, ct));
     }

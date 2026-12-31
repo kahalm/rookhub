@@ -144,7 +144,7 @@
             <!-- Ohne Engine kein Stern (0.859.0, Wunsch 2026-10-27: „braucht man in dem Modus nicht, gibt ja das +"). -->
             @if (!study) {
               <button mat-icon-button class="star-btn" [class.on]="!!currentNode.starred" (click)="toggleStar()"
-                      [appIconLabel]="(currentNode.starred ? 'analysis.star.remove' : 'analysis.star.add') | translate">
+                      [appIconLabel]="(currentNode.starred ? 'analysis.star.remove' : 'analysis.star.add') | translate: { key: 'star' | shortcutKey }">
                 <mat-icon>{{ currentNode.starred ? 'star' : 'star_border' }}</mat-icon>
               </button>
             }
@@ -186,6 +186,7 @@
                  Rechtsklick bzw. langer Druck: Stern, hochstufen, zur Hauptvariante, ab hier löschen. -->
             <app-analysis-move-tree class="movetree" [root]="root" [current]="currentNode" [version]="treeVersion" [clockTimes]="gameClocks" [canStar]="!study" [hideEngine]="blind" [inlineComments]="true"
                                     (select)="goToNode($event)" (action)="onTreeAction($event)" />
+            @if (auth.isLoggedIn) { <app-analysis-take-button [node]="currentNode" [version]="treeVersion" [side]="orientation" [home]="repertoireId" /> }
           }
         </mat-card-content>
       </mat-card>

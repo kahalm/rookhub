@@ -21,6 +21,7 @@ import { cardLang, cardSan } from '../../../shared/player-card/card-lang';
 import { spokenNotation } from '../../../shared/chess/san-notation';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { ShortcutId, available, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../../shared/load-error/load-error-cause';
 import { destsAt } from '../repertoire-trainer.util';
@@ -31,6 +32,7 @@ import { DeviationSession, linesOf } from './deviation-session';
 import { titleHintQuery } from '../../analysis/analysis-title.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { MoveNavComponent } from '../../../shared/move-nav/move-nav.component';
+import { KeyHintPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
 
 /** Schwelle „gut" in Zentibauern — je Gerät (Vorgabe 30). */
 export const DEVIATION_THRESHOLD_KEY = 'rookhub_deviation_threshold';
@@ -51,7 +53,7 @@ function readThreshold(): number {
   selector: 'app-deviation-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, SanPipe, PuzzleBoardComponent, LoadErrorComponent, MoveNavComponent],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, KeyHintPipe, SanPipe, PuzzleBoardComponent, LoadErrorComponent, MoveNavComponent],
   templateUrl: './deviation-trainer.component.html',
   styleUrls: ['./deviation-trainer.component.scss'],
 })
@@ -305,16 +307,21 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
     this.reviewEngine.sync(want ? this.fen : null);
   }
 
+  shortcuts(): ShortcutId[] {
+    return available([this.s.phase === 'END', 'previous', 'next', 'first', 'last'], [true, 'advance']);
+  }
+
   /** Leertaste/Enter = weiter (guter Zug, Linienende); am Linienende ←/→/Pos1/Ende = durchklicken. */
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
     if (e.ctrlKey || e.metaKey || e.altKey || !isBoardHotkey(e)) return;
-    if (this.s.phase === 'END' && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
-      this.reviewTo(e.key === 'ArrowLeft' ? this.reviewPly - 1 : e.key === 'ArrowRight' ? this.reviewPly + 1 : e.key === 'Home' ? 0 : this.s.played.length);
+    const id = shortcutOf(e);
+    if (this.s.phase === 'END' && (id === 'previous' || id === 'next' || id === 'first' || id === 'last')) {
+      this.reviewTo(id === 'previous' ? this.reviewPly - 1 : id === 'next' ? this.reviewPly + 1 : id === 'first' ? 0 : this.s.played.length);
       e.preventDefault();
       return;
     }
-    if ((e.key === ' ' || e.key === 'Enter') && this.s.tap()) e.preventDefault();
+    if (id === 'advance' && this.s.tap()) e.preventDefault();
   }
 }
 

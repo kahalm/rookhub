@@ -19,7 +19,7 @@ springen kann". `Services/Engines/AnalysisHistoryService.cs`, Tabelle `AnalysisH
   eine verspätete Antwort gehört nicht mehr zur neuen.
 * Gespeichert wird gedrosselt (`HISTORY_SAVE_MS` 1,5 s nach der letzten Änderung, beim Verlassen sofort), nur angemeldet und
   nicht die leere Grundstellung; nie zwei Anfragen gleichzeitig (die zweite hätte noch keine Kennung).
-* Sterne: Knopf neben den Zugpfeilen bzw. Taste S, Sprungliste über der Zugliste („12...Nf6"), ★ in der Zugliste. Seit 0.604.0
+* Sterne: Knopf neben den Zugpfeilen bzw. Taste `*`, Sprungliste über der Zugliste („12...Nf6"), ★ in der Zugliste. Seit 0.604.0
   hängt ein Stern am KNOTEN des Zugbaums (auch in Varianten) und geht nur mit „ab hier löschen" weg. Abgemeldet gehen Sterne
   nur für die Sitzung.
 * „Verlauf" neben der Überschrift → `analysis-history-dialog.component.ts`; `/analysis?history=<id>` öffnet einen Eintrag direkt.

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Input, OnChanges, SimpleChanges, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Chess } from 'chess.js';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { BoardTapComponent } from '../move-nav/board-tap.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BoardArrow, ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
 import { GameReviewComponent } from '@rh/features/games/game-review.component';
@@ -9,6 +10,7 @@ import { ParsedGame, START_FEN, parsePgnText } from '@rh/shared/pgn-viewer/pgn-p
 import { scrollIntoContainer } from '@rh/shared/pgn-viewer/move-list.component';
 import { cardDate, cardLang, cardSan } from './card-lang';
 import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
+import { ShortcutId, shortcutOf } from '../shortcuts/shortcuts';
 
 /**
  * Eine Partie nachspielen (Spielerkarte → „Letzte Partien", Wunsch 2026-09-28: „die letzten Partien sollen auch klickbar
@@ -29,7 +31,7 @@ import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
   selector: 'lh-game-replay',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpokenMovesDirective, ChessBoardComponent, GameReviewComponent, TranslatePipe],
+  imports: [SpokenMovesDirective, BoardTapComponent, ChessBoardComponent, GameReviewComponent, TranslatePipe],
   template: `
     <div class="replay" #box tabindex="0" (keydown)="key($event)" [attr.aria-label]="'playerCard.replayGame' | translate">
       @if (showHead()) {
@@ -40,8 +42,11 @@ import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
         @if (g.moves.length) {
           <div class="replay-body">
             <div class="replay-board">
-              <app-chess-board [fen]="fen()" [lastMove]="last()" [flipped]="flipped"
-                               [arrows]="evalsUrl ? arrows() : []" [badge]="evalsUrl ? badge() : null" />
+              <div class="tap-box">
+                <app-chess-board [fen]="fen()" [lastMove]="last()" [flipped]="flipped"
+                                 [arrows]="evalsUrl ? arrows() : []" [badge]="evalsUrl ? badge() : null" />
+                <app-board-tap (previous)="step(-1)" (next)="step(1)" />
+              </div>
               @if (activeSide(); as sd) {
                 <p class="replay-side small">{{ sd.line ? ('playerCard.markVariation' | translate: { line: sd.line }) : ('playerCard.markInVariation' | translate) }}
                   <button type="button" class="btn-link" (click)="side.set(null)">{{ 'playerCard.backToGame' | translate }}</button></p>
@@ -95,6 +100,7 @@ import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
     </div>
   `,
   styles: [`
+    .tap-box { position: relative; }
     .replay-marks { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; margin: 8px 0 0; }
     .mark-jump.on { font-weight: 700; }
     .mv.marked::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 50%;
@@ -278,11 +284,11 @@ export class GameReplayComponent implements OnChanges {
 
   key(ev: KeyboardEvent): void {
     const n = this.game()?.moves.length ?? 0;
-    const map: Record<string, () => void> = {
-      ArrowLeft: () => this.step(-1), ArrowRight: () => this.step(1),
-      Home: () => this.index.set(-1), End: () => this.index.set(n - 1),
+    const map: Partial<Record<ShortcutId, () => void>> = {
+      previous: () => this.step(-1), next: () => this.step(1),
+      first: () => this.index.set(-1), last: () => this.index.set(n - 1),
     };
-    const fn = map[ev.key];
+    const id = shortcutOf(ev), fn = id && map[id];
     if (!fn) return;
     ev.preventDefault();
     fn();

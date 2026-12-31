@@ -8,6 +8,7 @@ import { MatInputModule } from '@angular/material/input';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { KeyHintPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 
 /** Blätter-Ziel des Zug-Editors: Halbzüge vor/zurück oder an Anfang/Ende. */
 export type PlyStep = number | 'start' | 'end';
@@ -22,7 +23,7 @@ export type PlyStep = number | 'start' | 'end';
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    TranslatePipe, ChessBoardComponent, MoveNavComponent],
+    TranslatePipe, KeyHintPipe, ChessBoardComponent, MoveNavComponent],
   template: `
     <div class="side-row" [hidden]="generated()">
       <span class="muted">{{ 'reconstruct.sideToMove' | translate }}</span>
@@ -48,7 +49,7 @@ export type PlyStep = number | 'start' | 'end';
         </button>
       }
     </div>
-    <p class="muted small arrow-hint">{{ 'reconstruct.arrowHint' | translate }}</p>
+    <p class="muted small arrow-hint">{{ 'reconstruct.arrowHint' | keyHint: 'previous' : 'next' }}</p>
     <mat-form-field appearance="outline" class="wide">
       <mat-label>{{ 'reconstruct.movesLabel' | translate }}</mat-label>
       <textarea matInput rows="3" [ngModel]="moves()" (ngModelChange)="movesInput.emit($event)"

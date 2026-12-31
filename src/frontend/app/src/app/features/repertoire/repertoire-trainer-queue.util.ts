@@ -31,6 +31,8 @@ export interface LineOrderRule<T> {
    * bekommt {@link UNRANKED}); `null`, solange die Reihung fehlt (lädt noch, Abruf gescheitert).
    */
   opponent?: { rank: ((line: T) => number) | null };
+  /** Gleichstand auch beim Abfragen in Repertoire-Reihenfolge statt gemischt. */
+  tiesInOrder?: boolean;
   /** Mischen — Vorgabe {@link shuffle}; Tests nageln es fest. */
   shuffle?: (lines: readonly T[]) => T[];
 }
@@ -57,7 +59,7 @@ function stableBy<T>(lines: readonly T[], key: (line: T) => number): T[] {
  * - `opponent` (0.999.3): in der Reihenfolge des gespeicherten Gegners, was er nicht kennt dahinter; OHNE
  *   Gegner-Sitzung gilt die Vorgabe.
  *
- * Gleichstand (gleiche Wiederkehr bzw. Häufigkeit): beim Abfragen zufällig, beim Lernen Repertoire-Reihenfolge.
+ * Gleichstand (gleiche Wiederkehr bzw. Häufigkeit): beim Abfragen zufällig (mit `tiesInOrder` nicht), beim Lernen Repertoire-Reihenfolge.
  * In der Sitzung gegen den gespeicherten Gegner ({@link LineOrderRule.opponent}) entscheidet bei `leastTrained` und
  * `mostTrained` stattdessen SEINE Reihenfolge — untrainierte zuerst, darin die wahrscheinlichsten zuerst —, in beiden
  * Modi; fehlt die Reihung noch, die Repertoire-Reihenfolge. `random`, `repertoire` und `frequency` bleiben wie sonst.
@@ -74,10 +76,11 @@ export function orderLines<T>(lines: readonly T[], rule: LineOrderRule<T>): T[] 
   const rank = opponent?.rank;
   const byOpponent = () => rank ? stableBy(lines, rank) : [...lines];
   if (order === 'opponent') return byOpponent();
+  const mixTies = rule.mode === 'quiz' && !rule.tiesInOrder;
   const frequency = rule.frequency;
-  if (order === 'frequency' && frequency) return stableBy(rule.mode === 'quiz' ? mix(lines) : lines, l => -frequency(l));
+  if (order === 'frequency' && frequency) return stableBy(mixTies ? mix(lines) : lines, l => -frequency(l));
   // Wenig/viel trainiert — kleinster Schlüssel zuerst: Wiederkehr aufsteigend bzw. (negiert) absteigend.
-  const base = opponent ? byOpponent() : rule.mode === 'quiz' ? mix(lines) : lines;
+  const base = opponent ? byOpponent() : mixTies ? mix(lines) : lines;
   return stableBy(base, order === 'mostTrained' ? l => -rule.returnHours(l) : rule.returnHours);
 }
 
@@ -252,8 +255,8 @@ export async function reopenTrainer(router: TrainerRouter, id: number, queryPara
 }
 
 /**
- * Zustand von „Linien wiederholen" (`?position=&color=&next=&moves=`): Linien durch die Stellung, „nur fällige" und das
- * nächste Repertoire. `moves` reicht der Trainer nur durch, damit der Gesamtbaum wieder an derselben Stelle aufgeht.
+ * Zustand von „Linien wiederholen" (`?position=&color=&next=&moves=&only=`): Linien durch die Stellung, „nur fällige" und das
+ * nächste Repertoire. `moves` und `only` reicht der Trainer nur durch, damit der Baum wieder an derselben Stelle und mit derselben Auswahl aufgeht.
  */
 export class TrainerPositionFilter {
   dueOnly = false;
@@ -264,7 +267,7 @@ export class TrainerPositionFilter {
   private lookup: Subscription | null = null;
 
   private constructor(readonly fen: string, readonly color: TrainColor | null,
-    private readonly nextIds: number[], private readonly moves: string | null) {}
+    private readonly nextIds: number[], private readonly moves: string | null, private readonly only: string | null) {}
 
   /** `null` = ohne `?position=` — der Trainer bleibt, wie er ist. */
   static from(params: { get(name: string): string | null }): TrainerPositionFilter | null {
@@ -272,7 +275,7 @@ export class TrainerPositionFilter {
     if (!fen) return null;
     const color = params.get('color');
     return new TrainerPositionFilter(fen, color === 'w' || color === 'b' ? color : null,
-      parseNextIds(params.get('next')), params.get('moves'));
+      parseNextIds(params.get('next')), params.get('moves'), params.get('only'));
   }
 
   /** Die Warteschlange ({@link linesThroughPosition}); ohne fällige Linien fällt „nur fällige" weg. */
@@ -303,12 +306,12 @@ export class TrainerPositionFilter {
   openNext(router: TrainerRouter): void {
     const next = this.next;
     if (next) void reopenTrainer(router, next.id,
-      { position: this.fen, color: this.color, next: next.rest.join(',') || null, moves: this.moves });
+      { position: this.fen, color: this.color, next: next.rest.join(',') || null, moves: this.moves, ...(this.only && { only: this.only }) });
   }
 
   /** Query des Links zurück zum Gesamtbaum. */
   get treeQuery(): Record<string, string> {
-    return { ...(this.moves && { moves: this.moves }), ...(this.color && { color: this.color }) };
+    return { ...(this.moves && { moves: this.moves }), ...(this.color && { color: this.color }), ...(this.only && { only: this.only }) };
   }
 
   dispose(): void { this.lookup?.unsubscribe(); }

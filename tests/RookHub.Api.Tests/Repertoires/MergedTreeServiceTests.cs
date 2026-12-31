@@ -83,8 +83,8 @@ public class MergedTreeServiceTests : IDisposable
         await _db.SaveChangesAsync();
     }
 
-    private Task<MergedTreeResultDto> TreeAsync(int user, string fen, string color = "w", int[]? include = null, int[]? exclude = null) =>
-        _svc.GetAsync(user, new MergedTreeRequestDto { Fen = fen, Color = color, Include = include?.ToList(), Exclude = exclude?.ToList() },
+    private Task<MergedTreeResultDto> TreeAsync(int user, string fen, string color = "w", int[]? include = null, int[]? exclude = null, int[]? only = null) =>
+        _svc.GetAsync(user, new MergedTreeRequestDto { Fen = fen, Color = color, Include = include?.ToList(), Exclude = exclude?.ToList(), Only = only?.ToList() },
             CancellationToken.None);
 
     private static string[] Sans(MergedTreeResultDto r) => r.Moves.Select(m => m.San).ToArray();
@@ -219,6 +219,23 @@ public class MergedTreeServiceTests : IDisposable
         Assert.Equal(new[] { true, false }, white.Repertoires.Select(r => r.Selected));
         // Für Schwarz ist „A“ kein Ziel und bleibt abgewählt; die Vorbereitung ist als Ziel dabei.
         Assert.Equal(new[] { false, true }, black.Repertoires.Select(r => r.Selected));
+    }
+
+    [Fact]
+    public async Task Tree_Only_CountsExactlyThese_WithoutTheWriteTarget_AndNeverAForeignOne()
+    {
+        var (user, other) = (await UserAsync(), await UserAsync("o"));
+        var target = await RepertoireAsync(user, "A", Line("1. e4 e5"));
+        var course = await RepertoireAsync(user, "B", Line("1. d4 d5"));
+        var prep = await RepertoireAsync(user, "Prep: X", Line("1. c4 c5"));
+        var foreign = await RepertoireAsync(other, "Fremd", Line("1. g3 g6"));
+        await TargetAsync(target, RepertoireWriteTarget.White);
+
+        Assert.Equal(new[] { "d4" }, Sans(await TreeAsync(user, StartFen, only: [course])));
+        // Die Abwahl aus dem Gesamtbaum zählt hier nicht, eine Vorbereitung muss nicht extra gewählt sein.
+        Assert.Equal(new[] { "c4", "d4" }, Sans(await TreeAsync(user, StartFen, exclude: [course], only: [course, prep])).Order());
+        Assert.Empty((await TreeAsync(user, StartFen, only: [foreign])).Moves);
+        Assert.Empty((await TreeAsync(user, StartFen, only: [])).Moves);
     }
 
     [Fact]
@@ -601,4 +618,41 @@ public class MergedTreeServiceTests : IDisposable
     public void Endpoint_StaysOnTheGlobalLimiter() =>
         Assert.Null(typeof(RepertoireController).GetMethod(nameof(RepertoireController.MergedTree))!
             .GetCustomAttribute<EnableRateLimitingAttribute>());
+
+    private static string[] MarksOf(MergedTreeResultDto r) => r.Moves.SelectMany(m => m.Marks.Select(k =>
+        $"{m.San} {k.Sign}{k.Evaluation} {string.Join(",", k.RepertoireIds.Select(id => r.Repertoires.Single(x => x.Id == id).Name))}")).ToArray();
+
+    [Fact]
+    public async Task Marks_OneEntryPerJudgementWithItsRepertoires_AlsoInTheStartPosition()
+    {
+        var user = await UserAsync();
+        await RepertoireAsync(user, "B", Line("1. e4! e5 2. Nf3! Nc6") + Line("1. e4! e5 2. Nf3! Nf6"));
+        await RepertoireAsync(user, "A", Line("1. e4 e5 2. Nf3 $1 Nc6"));
+        await RepertoireAsync(user, "C", Line("1. e4 $16 e5 2. Nf3 $6 Nc6"));
+        await RepertoireAsync(user, "Schwarz", Line("1. e4 e5 2. Nf3?? Nc6", color: "black"));
+        Task<MergedTreeResultDto> AskAsync(string color, params string[] sans) => _svc.GetAsync(user,
+            new MergedTreeRequestDto { Fen = sans.Length == 0 ? StartFen : FenAfter(sans), Color = color }, CancellationToken.None);
+
+        Assert.Equal(["Nf3 ! A,B", "Nf3 ?! C"], MarksOf(await AskAsync("w", "e4", "e5")));
+        Assert.Equal(["Nf3 ?? Schwarz"], MarksOf(await AskAsync("b", "e4", "e5")));
+        Assert.Equal(["e4 ! B", "e4 ± C"], MarksOf(await AskAsync("w")));
+        Assert.Empty(MarksOf(await AskAsync("w", "e4", "e5", "Nf3")));
+    }
+
+    [Fact]
+    public async Task Marks_NotReadYet_LeaveTheMovesWithoutSigns()
+    {
+        var user = await UserAsync();
+        await RepertoireAsync(user, "A", Line("1. e4! e5"));
+        var request = new MergedTreeRequestDto { Fen = StartFen, Color = "w" };
+        Assert.Single(MarksOf(await _svc.GetAsync(user, request, CancellationToken.None)));
+        (await _db.RepertoireIndexStates.SingleAsync()).MarksVersion = 0;
+        await _db.SaveChangesAsync();
+
+        var result = await _svc.GetAsync(user, request, CancellationToken.None);
+
+        Assert.Equal("e4", Assert.Single(result.Moves).San);
+        Assert.Empty(MarksOf(result));
+        Assert.False(result.Repertoires[0].Pending);
+    }
 }

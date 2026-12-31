@@ -1,11 +1,15 @@
 import { Injectable } from '@angular/core';
-import { Move } from 'chess.js';
-import { ParsedGame, ParsedGameWithSource, START_FEN, parseGameVariations, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
-import { PgnVariationMap } from '../../shared/pgn-viewer/pgn-variations';
+import { ParsedGame, ParsedGameWithSource, START_FEN, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
+import { pgnHeaderText } from '../../shared/pgn-viewer/pgn-header.util';
 import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
+import { ReadingCursor } from '../../shared/reading/reading-cursor';
+import { readingOf } from '../../shared/reading/reading.util';
 import { lineKeyFromSans } from './repertoire-line-key.util';
 import { parseChessableColor, sideOfLastMove, TrainColor } from '../../shared/repertoire/repertoire-color.util';
+import type { OwnLineNoteAt } from '../../core/repertoire.service';
 import { isInfoLineGame } from './repertoire-info-line.util';
+import { CourseNote, OwnNotes, annotate, splitNotes, withNotes } from './take/own-notes';
+import { isOwnLine } from '../../shared/own-line-tag';
 import { startNumbering } from './repertoire-move-format.util';
 
 export interface RepertoireLine {
@@ -22,6 +26,8 @@ export interface RepertoireLine {
   lineKey: string;
   /** Info-Linie (siehe {@link isInfoLineGame}): nur durchklicken, nicht trainieren. */
   isInfo?: boolean;
+  /** Aus den Ergänzungen des Besitzers. */
+  own?: boolean;
   /** Start-FEN der Linie (für die Trainingsfarb-Erkennung). */
   startFen: string;
   /** Seite des letzten Halbzugs — Signal für die automatische Trainingsfarbe je Kapitel. */
@@ -30,7 +36,10 @@ export interface RepertoireLine {
   headerColor?: TrainColor | null;
 }
 
-const EMPTY_VARIATIONS: PgnVariationMap = {};
+/** „Weiß vs Schwarz" der Kopfzeilen ohne Platzhalter (UI-Sweep 2026-10-11, r2-rg-rep-question). */
+export function linePlayers(line: RepertoireLine): string {
+  return [pgnHeaderText(line.white), pgnHeaderText(line.black)].filter(s => s).join(' vs ');
+}
 
 @Injectable()
 export class RepertoireViewerService {
@@ -39,7 +48,11 @@ export class RepertoireViewerService {
   rawGames: string[] = [];
   lines: RepertoireLine[] = [];
   selectedLineIndex = -1;
-  currentMoveIndex = -1;
+  /** Eigene Zeichen und Kommentare aus den Ergänzungen, und die davon an Zügen des Kurses. */
+  private ownNotes: OwnNotes = new Map();
+  courseNotes: readonly CourseNote[] = [];
+  /** Platz in der gewählten Linie samt ihren Varianten. */
+  readonly reading = new ReadingCursor();
 
   get selectedGame(): ParsedGame | null {
     if (this.selectedLineIndex < 0) return null;
@@ -47,108 +60,62 @@ export class RepertoireViewerService {
     return this.games[line.gameIndex] ?? null;
   }
 
-  get currentMoves(): Move[] {
-    return this.selectedGame?.moves ?? [];
+  /** Halbzug der Hauptlinie; in einer Variante der Zug, von dem sie abzweigt. */
+  get currentMoveIndex(): number {
+    const trail = this.reading.trail();
+    return trail.length ? this.reading.lines()[trail[0]].at : this.reading.index();
   }
 
-  get currentComments(): { [moveIndex: number]: string } {
-    return this.selectedGame?.comments ?? {};
-  }
-
-  /** Varianten der gewählten Linie als Baum (1.051.1) — einmal je Linie gelesen, aus ihrem Originaltext. */
-  get currentVariations(): PgnVariationMap {
-    const game = this.selectedGame;
-    if (!game) return EMPTY_VARIATIONS;
-    if (this.variationsCache?.game !== game) {
-      const raw = this.rawGames[this.lines[this.selectedLineIndex].gameIndex] ?? '';
-      let map: PgnVariationMap = EMPTY_VARIATIONS;
-      try { map = parseGameVariations(raw, game); } catch { /* kaputte Variante: Hauptlinie bleibt */ }
-      this.variationsCache = { game, map };
-    }
-    return this.variationsCache.map;
-  }
-  private variationsCache: { game: ParsedGame; map: PgnVariationMap } | null = null;
-
-  /** Pfeile (`[%cal]`) der Stellung nach dem aktuellen Zug der gewählten Linie. */
-  get currentShapes(): { from: string; to: string; brush?: string }[] {
-    const shapes = this.selectedGame?.shapes?.[this.currentMoveIndex] ?? [];
-    return shapes.filter(s => s.dest).map(s => ({ from: s.orig, to: s.dest!, brush: s.brush }));
-  }
-
-  get currentFen(): string {
-    const game = this.selectedGame;
-    if (!game) return START_FEN;
-    if (this.currentMoveIndex < 0) return game.fens[0];
-    return game.fens[this.currentMoveIndex + 1];
-  }
-
-  get lastMove(): [string, string] | undefined {
-    const game = this.selectedGame;
-    if (!game || this.currentMoveIndex < 0) return undefined;
-    const move = game.moves[this.currentMoveIndex];
-    return [move.from, move.to];
-  }
+  /** Stellung auf dem Brett. */
+  get currentFen(): string { return this.selectedGame ? this.reading.position().fen : START_FEN; }
 
   loadPgn(pgnText: string): void {
-    // Varianten liest die Linienansicht erst für die gewählte Linie ({@link currentVariations}).
+    // Varianten liest die Linienansicht erst für die gewählte Linie ({@link selectLine}).
     this.loadParsed(parsePgnTextWithSource(pgnText));
   }
 
-  /** Das GANZE Repertoire lesen (0.712.0) — seit 0.810.0 parallel in Web Workern (Rückfall: Portionen im Hauptthread). */
-  async loadPgnAsync(pgnText: string, onProgress?: (done: number, total: number) => void): Promise<void> {
-    this.loadParsed(await parsePgnTextParallel(pgnText, undefined, onProgress));
+  /** Das GANZE Repertoire lesen (0.712.0) — seit 0.810.0 parallel in Web Workern (Rückfall: Portionen im Hauptthread).
+   *  `stillWanted`: am Ende gefragt; bei `false` (inzwischen lädt etwas anderes) bleibt der Stand, Ergebnis `false`. */
+  async loadPgnAsync(pgnText: string, onProgress?: (done: number, total: number) => void,
+    stillWanted: () => boolean = () => true): Promise<boolean> {
+    const parsed = await parsePgnTextParallel(pgnText, undefined, onProgress);
+    if (!stillWanted()) return false;
+    this.loadParsed(parsed);
+    return true;
   }
 
   private loadParsed(parsed: ParsedGameWithSource[]): void {
-    this.games = parsed.map(p => p.game);
-    this.rawGames = parsed.map(p => p.raw);
+    const { lines, notes, course } = splitNotes(parsed);
+    this.ownNotes = notes;
+    this.courseNotes = course;
+    this.games = lines.map(p => p.game);
+    this.rawGames = lines.map(p => p.raw);
     this.lines = this.games.map((game, i) => this.buildLine(game, i, isInfoLineGame(this.rawGames[i])));
-    this.selectedLineIndex = -1;
-    this.currentMoveIndex = -1;
+    this.deselectLine();
   }
 
+  /** Varianten werden erst hier gelesen, aus dem Originaltext der Linie. */
   selectLine(index: number): void {
-    if (index >= 0 && index < this.lines.length) {
-      this.selectedLineIndex = index;
-      this.currentMoveIndex = -1;
-    }
+    const line = this.lines[index];
+    if (!line) return;
+    this.selectedLineIndex = index;
+    this.reading.load(this.readingOf(line));
+  }
+  private readingOf({ gameIndex }: RepertoireLine) { return annotate(readingOf(this.games[gameIndex], this.rawGames[gameIndex]), this.games[gameIndex], this.ownNotes); }
+
+  /** Neue Notizen; man bleibt in der Linie stehen, wo man ist. */
+  noted(moves: readonly string[], notes: readonly OwnLineNoteAt[]): void {
+    this.ownNotes = withNotes(this.ownNotes, moves, notes);
+    const line = this.lines[this.selectedLineIndex];
+    if (line) this.reading.lines.set(this.readingOf(line));
   }
 
   deselectLine(): void {
     this.selectedLineIndex = -1;
-    this.currentMoveIndex = -1;
+    this.reading.load([]);
   }
 
-  goToStart(): void {
-    this.currentMoveIndex = -1;
-  }
-
-  goBack(): void {
-    if (this.currentMoveIndex >= 0) {
-      this.currentMoveIndex--;
-    }
-  }
-
-  goForward(): void {
-    const game = this.selectedGame;
-    if (game && this.currentMoveIndex < game.moves.length - 1) {
-      this.currentMoveIndex++;
-    }
-  }
-
-  goToEnd(): void {
-    const game = this.selectedGame;
-    if (game && game.moves.length > 0) {
-      this.currentMoveIndex = game.moves.length - 1;
-    }
-  }
-
-  goToMove(index: number): void {
-    const game = this.selectedGame;
-    if (game && index >= -1 && index < game.moves.length) {
-      this.currentMoveIndex = index;
-    }
-  }
+  goToMove(index: number): void { this.reading.goTo(0, index); }
 
   private buildLine(game: ParsedGame, index: number, isInfo: boolean): RepertoireLine {
     const moves = game.moves;
@@ -178,6 +145,7 @@ export class RepertoireViewerService {
       chapter: (game.headers['Black'] || '').trim(),
       lineKey: lineKeyFromSans(moves.map(m => m.san)),
       isInfo,
+      own: isOwnLine(game),
       startFen: game.fens[0],
       lastMoveSide: sideOfLastMove(game.fens[0], moves.length),
       headerColor: parseChessableColor(game.headers['ChessableColor']),

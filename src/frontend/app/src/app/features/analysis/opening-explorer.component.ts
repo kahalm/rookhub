@@ -8,6 +8,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { ResultBarComponent } from '../../shared/result-bar/result-bar.component';
 import { formatCount } from '../../shared/format/count';
 import { pctLocale } from '../../shared/format/pct';
 import { Observable, Subject, Subscription, debounceTime, of, switchMap, tap, timer, catchError, map } from 'rxjs';
@@ -57,7 +58,7 @@ function readOpen(): boolean {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatIconModule, MatProgressBarModule,
-    MatTooltipModule, TranslatePipe, SanPipe, GuessPositionLinkComponent,
+    MatTooltipModule, TranslatePipe, SanPipe, ResultBarComponent, GuessPositionLinkComponent,
   ],
   template: `
     <div class="head">
@@ -149,11 +150,7 @@ function readOpen(): boolean {
                       <td class="num share-col">{{ pct(row.share) }}</td>
                       <td class="num count-col count">{{ compact(row.move.games) }}</td>
                       <td>
-                        <div class="wdl" [attr.aria-label]="wdlLabel(row)">
-                          <span class="w" [style.width.%]="row.w * 100">{{ row.w >= 0.14 ? pct(row.w) : '' }}</span>
-                          <span class="d" [style.width.%]="row.d * 100">{{ row.d >= 0.14 ? pct(row.d) : '' }}</span>
-                          <span class="b" [style.width.%]="row.b * 100">{{ row.b >= 0.14 ? pct(row.b) : '' }}</span>
-                        </div>
+                        <app-result-bar class="wdl" [white]="row.w * 100" [draws]="row.d * 100" [black]="row.b * 100" [label]="wdlLabel(row)" />
                       </td>
                       <td class="info">
                         <button mat-icon-button type="button" class="info-btn" [class.on]="expanded() === row.move.uci"
@@ -251,12 +248,6 @@ function readOpen(): boolean {
     .san-btn { font: inherit; font-weight: 600; font-family: 'Roboto Mono', monospace; background: none; border: 0;
       padding: 0; color: inherit; cursor: pointer; }
     .wdl-head { width: 55%; }
-    .wdl { display: flex; height: 16px; border-radius: 3px; overflow: hidden; font-size: 10px; line-height: 16px;
-      border: 1px solid color-mix(in srgb, currentColor 25%, transparent); }
-    .wdl span { text-align: center; overflow: hidden; white-space: nowrap; }
-    .wdl .w { background: var(--rh-result-white); color: var(--rh-on-result-white); }
-    .wdl .d { background: var(--rh-result-draw); color: var(--rh-on-result-draw); }
-    .wdl .b { background: var(--rh-result-black); color: var(--rh-on-result-black); }
     .info-head, .info { width: 1%; padding: 0; }
     .info-btn { width: 28px; height: 28px; padding: 2px; --mdc-icon-button-state-layer-size: 28px; }
     .info-btn mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }

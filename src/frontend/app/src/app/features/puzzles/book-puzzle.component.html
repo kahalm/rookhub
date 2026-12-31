@@ -106,7 +106,7 @@
             <!-- Quiz: die Frage steht in der Quiz-Karte (der Kommentar des Vorspiels wäre dieselbe Frage noch einmal). -->
             @if (puzzle && state !== 'QUIZ' && (comments.lines.length || course.offlineLangStale)) {
               <app-book-comment-block [hasLines]="comments.lines.length > 0" [blocks]="comments.blocks" [long]="singleColumn() ? comments.isLong : commentFit.overflowing()" [fit]="!singleColumn()"
-                [previewing]="!!variationPreview" [previewThreat]="!!variationPreview?.threat" [machineNote]="lang.enabled && !!puzzle.commentMachine"
+                [active]="comments.activeMove" [previewing]="!!variationPreview" [previewThreat]="!!variationPreview?.threat" [machineNote]="lang.enabled && !!puzzle.commentMachine"
                 [machineClickable]="!!(courseLang.source(langRef) || puzzle.commentLanguages?.[0])"
                 [offlineLangStale]="course.offlineLangStale"
                 (bodyClicked)="comments.onBodyClick($event)" (movePicked)="comments.previewMove($event)"

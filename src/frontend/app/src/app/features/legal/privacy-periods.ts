@@ -13,7 +13,7 @@ export interface PrivacyPeriodGroup {
 export const PRIVACY_PERIODS: readonly PrivacyPeriodGroup[] = [
   { title: 'legal.privacy.periodsGroupAccount',
     rows: ['account', 'notifications', 'messages', 'scoresheetFailed', 'scoresheetSaved', 'scoresheetArchive', 'scoresheetBatch', 'sharedLogin', 'linkCodes',
-      'analysisRooms', 'courseVideos', 'repcheckUsage', 'repcheckDays'] },
+      'analysisRooms', 'positionEvaluations', 'courseVideos', 'repcheckUsage', 'repcheckDays'] },
   { title: 'legal.privacy.periodsGroupAnon',
     rows: ['endless', 'attempts', 'marksAnon', 'extension', 'leagueDrafts', 'scoresheetAnon', 'scoresheetBatchAnon', 'ipHash', 'ebooks',
       'analysisRoomsAnon', 'liveViews', 'repcheckBye'] },

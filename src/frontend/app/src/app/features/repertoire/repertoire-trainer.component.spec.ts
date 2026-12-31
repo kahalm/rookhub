@@ -1,3 +1,4 @@
+import { DEFAULT_LEARN_SETTINGS, LEARN_SETTINGS_KEY, saveLearnSettings } from './repertoire-learn-settings';
 import { fakeAsync, tick } from '@angular/core/testing';
 import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { RepertoireTrainerComponent } from './repertoire-trainer.component';
@@ -104,6 +105,11 @@ function make(
 }
 
 describe('RepertoireTrainerComponent (line mode, due-strict pool)', () => {
+  // Zeitgesteuertes Vorführen; das Lesen im eigenen Tempo prüft repertoire-learn-settings.spec.ts.
+  beforeEach(() => saveLearnSettings({ ...DEFAULT_LEARN_SETTINGS, read: false }));
+  afterEach(() => localStorage.removeItem(LEARN_SETTINGS_KEY));
+  // Farbe des Repertoires: andere Specs speichern sie für dieselbe Id, sie stünde über der erkannten.
+  beforeEach(() => localStorage.removeItem('rookhub_rep_color_1'));
   afterEach(() => {
     localStorage.removeItem('rookhub_rep_train_color_1');
     localStorage.removeItem('rookhub_rep_train_chaptercolor_1');
@@ -394,7 +400,7 @@ describe('RepertoireTrainerComponent (line mode, due-strict pool)', () => {
     c.onMove({ orig: 'e2' as any, dest: 'e4' as any });   // eigener Zug e4
     tick(400);                                            // Gegner spielt e5 (mit Kommentar)
     expect(c.phase).toBe('COMMENT');                      // → hält an statt kurz aufzublitzen
-    expect(c.holdComment).toContain('Open game');
+    expect((c as any).session.holdComment).toContain('Open game');
     c.continueFromComment();                              // „Weiter"
     expect(c.phase).not.toBe('COMMENT');
   }));
@@ -533,13 +539,13 @@ describe('RepertoireTrainerComponent (line mode, due-strict pool)', () => {
     // currentPly=3 = Schwarz-Halbzug d6, an dem der Kommentar hängt.
     (c as any).session.currentPly = 3;
     expect(c.currentComment).toContain('Philidor Defence');
-    expect(c.currentCommentParagraphs.length).toBe(1);
-    expect(c.currentMovePrettyLabel).toBe('2… d6');
+    expect(c.commentParts(c.session.currentPly).length).toBeGreaterThan(0);
+    expect(c.currentMovePrettyLabel).toBe('2…d6');
     // Am nächsten Halbzug (d4, Ply 4) gibt es keinen Kommentar mehr.
     (c as any).session.currentPly = 4;
     expect(c.currentComment).toBe('');
-    expect(c.currentCommentParagraphs).toEqual([]);
-    expect(c.currentMovePrettyLabel).toBe('3. d4');
+    expect(c.commentParts(c.session.currentPly)).toEqual([]);
+    expect(c.currentMovePrettyLabel).toBe('3.d4');
   });
 
   it('streak: correct move increments (best follows); showSolution resets, bestStreak stays', () => {
@@ -628,6 +634,7 @@ describe('RepertoireTrainerComponent offline', () => {
     reviewSpy: jasmine.Spy = jasmine.createSpy('reviewLine'),
     enqueue: jasmine.Spy = jasmine.createSpy('enqueue'),
     withCache = true,
+    getPgn: () => any = () => throwError(() => new Error('offline')),
   ): RepertoireTrainerComponent {
     localStorage.setItem('rookhub_rep_train_chaptercolor_1', JSON.stringify({ 'Chapter A': 'w', 'Chapter B': 'w' }));
     if (withCache) {
@@ -637,7 +644,7 @@ describe('RepertoireTrainerComponent offline', () => {
     }
     const route: any = { snapshot: { paramMap: { get: () => '1' }, queryParamMap: { get: () => null } } };
     const training: any = {
-      getPgn: () => throwError(() => new Error('offline')),
+      getPgn,
       getLineStates: () => throwError(() => new Error('offline')),
       reviewLine: reviewSpy,
       promote: () => of({ affected: 1 }),
@@ -665,6 +672,21 @@ describe('RepertoireTrainerComponent offline', () => {
     expect(c.offlineSession).toBeTrue();
     expect(c.queue.length).toBe(2);
     expect(c.phase).toBe('PLAYING');
+  });
+
+  it('Offline-Modus: beginnt aus der Kopie, ohne den Server zu fragen; ohne Kopie wird gefragt', () => {
+    localStorage.setItem('rookhub_offline_mode', '1');
+    try {
+      const getPgn = jasmine.createSpy('getPgn').and.returnValue(throwError(() => new Error('offline')));
+      const c = makeOffline([state(KEY_A, PAST())], undefined, undefined, true, getPgn);
+      expect([c.offlineSession, c.phase]).toEqual([true, 'PLAYING']);
+      expect(getPgn).not.toHaveBeenCalled();
+      localStorage.removeItem(OFFLINE_KEY);
+      makeOffline([], undefined, undefined, false, getPgn);
+      expect(getPgn).toHaveBeenCalledTimes(1);
+    } finally {
+      localStorage.removeItem('rookhub_offline_mode');
+    }
   });
 
   it('stays EMPTY without a downloaded copy', () => {
@@ -707,6 +729,9 @@ describe('RepertoireTrainerComponent offline', () => {
  * Linie einmal nicht über ein Brett kanonisiert ankommt — und genau daran hing bisher „richtig".</p>
  */
 describe('RepertoireTrainerComponent — Feldvergleich statt Zug-TEXT', () => {
+  // Zeitgesteuertes Vorführen; das Lesen im eigenen Tempo prüft repertoire-learn-settings.spec.ts.
+  beforeEach(() => saveLearnSettings({ ...DEFAULT_LEARN_SETTINGS, read: false }));
+  afterEach(() => localStorage.removeItem(LEARN_SETTINGS_KEY));
   afterEach(() => {
     localStorage.removeItem('rookhub_rep_train_color_1');
     localStorage.removeItem('rookhub_rep_train_chaptercolor_1');
@@ -1191,7 +1216,7 @@ describe('RepertoireTrainerComponent: Linie pausieren (Taste p, 0.889.0)', () =>
   }
   const key = (c: RepertoireTrainerComponent) => c.lineKeyOf((c as any).session.currentLine);
 
-  afterEach(() => localStorage.removeItem('rookhub_rep_train_chaptercolor_1'));
+  afterEach(() => { localStorage.removeItem('rookhub_rep_train_chaptercolor_1'); localStorage.removeItem(LEARN_SETTINGS_KEY); });
 
   it('pausieren ruft setPaused(repId, [lineKey], true), nimmt die Linie aus der Warteschlange und springt zur nächsten', () => {
     const { c, setPaused, reviewLine, snackbar } = setup();
@@ -1220,6 +1245,31 @@ describe('RepertoireTrainerComponent: Linie pausieren (Taste p, 0.889.0)', () =>
     expect(c.queue.length).toBe(3);
     c.restart();
     expect(c.queue.map(l => c.lineKeyOf(l))).toContain(first);
+  });
+
+  it('ein offener Blick endet mit dem Pausieren und mit „Rückgängig“: er steht nicht wieder da, wenn die Linie wiederkommt', () => {
+    const { c, undo } = setup();
+    const look = () => { c.peek.show((c as any).session.currentLine, 0, null); expect(c.peek.isOpen).toBeTrue(); };
+    look();
+    c.pauseLine();
+    look();   // an der nächsten Linie
+    undo.next();
+    expect(c.peek.isOpen).withContext('pausierte Linie wieder da').toBeFalse();
+    c.skipLine();
+    expect(c.peek.isOpen).withContext('die nächste wieder dran').toBeFalse();
+  });
+
+  it('beim Lesen kurz weg, pausiert und zurückgeholt: der Text steht wieder da', () => {
+    saveLearnSettings({ ...DEFAULT_LEARN_SETTINGS, size: 2 });
+    const { c, undo } = setup({ mode: 'learn' }, []);
+    c.skipLine(); c.skipLine();
+    expect(c.phase as string).toBe('READ');
+    c.reading.suspend();
+    c.peek.show((c as any).session.currentLine, 0, null, true);
+    c.pauseLine();
+    expect(c.phase as string).toBe('DONE');
+    undo.next();
+    expect([c.phase as string, c.peek.isOpen, c.reading.isOpen]).toEqual(['READ', false, true]);
   });
 
   it('Überspringen lässt den Pool unverändert: kein setPaused/promote, Zustand gleich, kommt in der nächsten Runde wieder', () => {
@@ -1369,6 +1419,19 @@ describe('RepertoireTrainerComponent: Nachbetrachtung nach dem Linienende (0.890
     expect(ev.defaultPrevented).toBeFalse();
     expect(c.canReview).toBeFalse();
   });
+
+  it('Umschalt+Pfeil geht an Anfang und Ende, die Übersicht nennt nur, was gerade geht', fakeAsync(() => {
+    const { c } = setup();
+    expect(c.shortcuts()).toEqual(['hint', 'skip', 'pause', 'comments']);
+    finishLine(c);
+    const shift = (k: string) => new KeyboardEvent('keydown', { key: k, shiftKey: true, cancelable: true });
+    c.onKeyDown(shift('ArrowLeft'));
+    expect(c.reviewPly).toBe(0);
+    c.onKeyDown(shift('ArrowRight'));
+    expect(c.reviewPly).toBe(4);
+    expect(c.shortcuts().slice(0, 3)).withContext('am Ende geht es nur zurück').toEqual(['previous', 'first', 'advance']);
+    expect(c.shortcuts()).not.toContain('hint');
+  }));
 
   it('Engine-Schalter: Vorgabe aus; an → rechnet die angezeigte Stellung, folgt beim Durchklicken; Weiter stoppt; gemerkt', fakeAsync(() => {
     const { c, engine } = setup();

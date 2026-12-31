@@ -61,10 +61,15 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
         <mat-checkbox [(ngModel)]="useForExtension" name="useForExtension">{{ 'repertoire.dialog.useForExtension' | translate }}</mat-checkbox>
         <p class="ext-note">{{ 'repertoire.dialog.useForExtensionHint' | translate }}</p>
         @if (editMode) {
-          <mat-slide-toggle class="lock-toggle" [checked]="ownEditsLocked" (change)="ownEditsLocked = $event.checked">
+          <mat-slide-toggle class="lock-toggle" [checked]="ownEditsLocked" (change)="lock($event.checked)">
             {{ 'repertoire.lock.toggle' | translate }}
           </mat-slide-toggle>
-          <p class="lock-hint">{{ 'repertoire.lock.dialogHint' | translate }}
+          @if (ownEditsLocked) {
+            <mat-slide-toggle class="own-lines-toggle" [checked]="ownLinesAllowed" (change)="ownLinesAllowed = $event.checked">
+              {{ 'repertoire.lock.allowOwnLines' | translate }}
+            </mat-slide-toggle>
+          }
+          <p class="lock-hint">{{ (ownEditsLocked && !ownLinesAllowed ? 'repertoire.lock.dialogHint' : 'repertoire.lock.dialogHintOwnLines') | translate }}
             @if (isChessable) { {{ 'repertoire.lock.chessableHint' | translate }} }
           </p>
         }
@@ -88,6 +93,7 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
     mat-form-field { width: 100%; }
     .color, .course-id { margin-bottom: 0.75rem; }
     .ext-note { margin: 0 0 0.25rem 30px; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
+    .own-lines-toggle { margin-left: 24px; }
     .lock-hint { margin: 0; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
     .scroll-cue {
       --cue-bg: var(--mat-dialog-container-color, var(--mat-sys-surface, #121316));
@@ -114,6 +120,8 @@ export class CreateRepertoireDialogComponent {
   readonly onlyColor = signal<TrainColor | null>(null);
   editMode = false;
   ownEditsLocked = false;
+  /** Trotz Sperre: eigene Züge gehen in die Ergänzungen, das Original bleibt unberührt. */
+  ownLinesAllowed = true;
   /** Chessable-Repertoire (Stand beim Öffnen): deren Aktualisierungen kommen trotz Sperre an. */
   isChessable = false;
 
@@ -132,6 +140,7 @@ export class CreateRepertoireDialogComponent {
       this.useForExtension = data.useForExtension;
       this.chessableCourseId = data.chessableCourseId ?? '';
       this.ownEditsLocked = !!data.ownEditsLocked;
+      this.ownLinesAllowed = !data.ownEditsLocked || !!data.ownLinesAllowed;
       this.isChessable = !!data.chessableCourseId;
     }
   }
@@ -142,13 +151,18 @@ export class CreateRepertoireDialogComponent {
     return !d || this.color === 'auto' ? 0 : this.color === 'w' ? d.black : d.white;
   }
 
+  lock(on: boolean): void {
+    this.ownEditsLocked = on;
+    if (on) this.ownLinesAllowed = true;
+  }
+
   save(): void {
     const { name, description, isPublic, kind, useForExtension, color } = this;
     this.dialogRef.close({
       name, description, isPublic, kind, useForExtension, color,
       chessableCourseId: this.chessableCourseId || null, updateChessableCourseId: true,
       // Nur beim Bearbeiten: beim Anlegen kennt die API das Feld nicht.
-      ...(this.editMode ? { ownEditsLocked: this.ownEditsLocked } : {}),
+      ...(this.editMode ? { ownEditsLocked: this.ownEditsLocked, ownLinesAllowed: this.ownLinesAllowed } : {}),
     });
   }
 }

@@ -183,6 +183,8 @@ export const SHARED_GAME_STYLES = `
     }
     .nav .nav-prev mat-icon, .nav .nav-next mat-icon { font-size: 30px; width: 30px; height: 30px; }
     .pr-slot, .review-slot, .trainer-slot, .live-slot, .similar-slot { display: block; width: 100%; }
+    /* Die Leiste darf schrumpfen (min-height: 0, für feste Rahmen); in der scrollenden Spalte fiel sie sonst auf fast null zusammen. */
+    .live-slot { flex: none; }
     .live-toggle.on { color: #42a5f5; }
     /* Angeklickte Engine-Linie (1.107.0, DESIGN 8.1): Zeile unter dem Brett, Muster der Variantenzeile der Zusammenfassung.
        So breit wie das Brett, bricht um statt die Seite zu verbreitern. */

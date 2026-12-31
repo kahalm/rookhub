@@ -77,6 +77,7 @@ namespace RookHub.Api.Startup;
 /// TournamentGroupingBackfillService   immer (einmalig)                      Gruppenschlüssel im Altbestand
 /// RepertoireCleanupBackfillService    immer (einmalig)                      Repertoire-Bereinigung im Altbestand
 /// RepertoirePositionIndexWorker       immer (nicht pausierbar)              Stellungsindex der Repertoire-Suche nachfüllen/pflegen
+/// RepertoirePositionTakeoverWorker    immer                                 Lernstand der Linien auf Stellungen übertragen
 /// LibraryPositionIndexWorker          immer                                 Stellungsindex des Rohbestands (FEN-Filter /guess)
 /// EbookGamePositionIndexWorker        immer                                 Stellungsindex der Buchpartien („In welchen Büchern?")
 /// PersonalTacticsLineRepair           immer (einmalig)                      Löserseite der Buchdiagramm-Linien im Bestand (0.973.1)
@@ -216,6 +217,7 @@ public static class BackgroundServicesSetup
         // Stellungsindex für „In welchen Repertoires?" (1.106.0): Nachfüll-Lauf nach dem Deploy und Pflege nach Änderungen,
         // in Portionen je Takt — der API-Start wartet nicht darauf.
         services.AddHostedService<RepertoirePositionIndexWorker>();
+        services.AddHostedService<RepertoirePositionTakeoverWorker>();
         // Stellungsindex des Rohbestands (1.136.0): Stellungsfilter der Punktepartie per FEN, Zugumstellungen eingeschlossen.
         services.AddHostedService<LibraryPositionIndexWorker>();
         // Stellungsindex der Buchpartien (1.142.0): „In welchen Büchern?" findet auch Bücher, deren Partien durch die Stellung gehen.

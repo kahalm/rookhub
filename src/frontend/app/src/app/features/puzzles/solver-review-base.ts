@@ -1,3 +1,4 @@
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { SecondsCountdown } from './solver-timer';
 import { lineStepAt } from './line-step.util';
 import { clearCrazyStyles, clearVisualizationHide } from './board-theme.util';
@@ -136,9 +137,15 @@ export abstract class SolverReviewBase<S extends string = never> extends SolverA
   /** Pfeil links/rechts → {@link reviewPrev}/{@link reviewNext}; liefert true, wenn die Taste eine davon war.
    *  Den `window:keydown`-Listener und die Bedingung, wann geblättert wird, hält die Komponente. */
   protected reviewArrowKey(e: KeyboardEvent): boolean {
-    if (e.key === 'ArrowLeft') { this.reviewPrev(); return true; }
-    if (e.key === 'ArrowRight') { this.reviewNext(); return true; }
+    const id = shortcutOf(e);
+    if (id === 'previous') { this.reviewPrev(); return true; }
+    if (id === 'next') { this.reviewNext(); return true; }
     return false;
+  }
+
+  /** Für die Übersicht der Tasten: wohin {@link reviewArrowKey} gerade führt. */
+  protected reviewShortcuts(): ShortcutId[] {
+    return available([this.reviewIndex > 0, 'previous'], [this.reviewIndex < this.reviewTotal, 'next']);
   }
 
   /** Laufende Lösungs-Wiedergabe (nach Aufgeben) anhalten. */

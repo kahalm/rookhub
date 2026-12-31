@@ -70,6 +70,7 @@ function setup(row: Pick<Row, 'pgn' | 'color' | 'mode' | 'lines'>) {
     retryAfterWrong: () => calls.retry++,
   }, clock);
   s.mode = row.mode ?? 'quiz';
+  s.learnSettings.read = false;   // zeitgesteuertes Vorführen
   s.graph = buildRepertoireGraph(pgn);
   const lines = parsePgnText(pgn);
   return { s, clock, calls, lines: row.lines !== undefined ? lines.slice(0, row.lines) : lines };

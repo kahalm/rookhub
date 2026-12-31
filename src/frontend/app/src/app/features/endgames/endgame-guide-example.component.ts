@@ -4,9 +4,11 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { Chess } from 'chess.js';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { GuideExample } from './endgame-guide';
+import type { ShortcutId } from '../../shared/shortcuts/shortcuts';
 
 interface Ply { ply: number; no: string; san: string; text?: string; mistake?: boolean; fen: string; lastMove: [string, string]; }
 
@@ -14,10 +16,13 @@ interface Ply { ply: number; no: string; san: string; text?: string; mistake?: b
 @Component({
   selector: 'app-endgame-guide-example',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, TranslatePipe, SanPipe, SpokenMovesDirective, MoveNavComponent, ChessBoardComponent],
+  imports: [MatIconModule, TranslatePipe, SanPipe, SpokenMovesDirective, MoveNavComponent, BoardTapComponent, ChessBoardComponent],
   template: `
     <div class="board">
-      <app-chess-board fullscreenMode="flip" [fen]="fen()" [lastMove]="current()?.lastMove" [flipped]="flipped()" [taskKey]="example()" />
+      <div class="tap-box">
+        <app-chess-board fullscreenMode="flip" [fen]="fen()" [lastMove]="current()?.lastMove" [flipped]="flipped()" [taskKey]="example()" />
+        <app-board-tap (previous)="go(ply() - 1)" (next)="go(ply() + 1)" />
+      </div>
       <div class="nav">
         <app-move-nav [keepFocus]="true" [atStart]="ply() === 0" [atEnd]="ply() === plies().length" (first)="go(0)" (previous)="go(ply() - 1)" (next)="go(ply() + 1)" (last)="go(plies().length)" />
       </div>
@@ -54,6 +59,7 @@ interface Ply { ply: number; no: string; san: string; text?: string; mistake?: b
     .board { flex: 0 0 auto; width: max(120px, min(100%, 320px, calc(100cqh - 84px))); }
     /* Reine Anzeige: chessground hielte sonst jedes Wischen fest, das auf einer Figur beginnt. */
     :host ::ng-deep .cb-wrap { pointer-events: none; }
+    .tap-box { position: relative; }
     .nav { display: flex; justify-content: center; gap: 8px; }
     .side { flex: 1 1 0; min-width: 0; }
     .comment { min-height: 7em; line-height: 1.45; }
@@ -120,9 +126,9 @@ export class EndgameGuideExampleComponent {
   }
 
   /** Pos1/Ende rollen sonst den Dialog, deshalb nur mit dem Fokus im Beispiel. */
-  key(key: string): boolean {
-    const to = key === 'ArrowLeft' ? this.ply() - 1 : key === 'ArrowRight' ? this.ply() + 1
-      : !this.focused ? null : key === 'Home' ? 0 : key === 'End' ? this.plies().length : null;
+  key(id: ShortcutId | null): boolean {
+    const to = id === 'previous' ? this.ply() - 1 : id === 'next' ? this.ply() + 1
+      : !this.focused ? null : id === 'first' ? 0 : id === 'last' ? this.plies().length : null;
     if (to === null) return false;
     this.go(to);
     return true;

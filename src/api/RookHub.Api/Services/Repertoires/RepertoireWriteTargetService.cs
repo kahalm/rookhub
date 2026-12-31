@@ -40,7 +40,7 @@ public class RepertoireWriteTargetService(AppDbContext db)
     {
         var target = mine.FirstOrDefault(r => r.Id == repertoireId)
             ?? throw new NotFoundException("Repertoire not found.");
-        if (target.OwnEditsLocked)
+        if (target.OwnLinesLocked)
             throw new ConflictException("Your own changes are locked for this repertoire.") { Code = ApiErrorCodes.OwnEditsLocked };
         // Abwählen geht immer: ein Ziel kann nachträglich in „Prep: …“ umbenannt worden sein.
         if (color != RepertoireWriteTarget.None && PrepHistoryService.IsPreparation(target.Name, target.OpponentJson))

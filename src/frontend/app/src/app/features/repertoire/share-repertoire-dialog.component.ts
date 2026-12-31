@@ -1,6 +1,6 @@
 import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
-import { Observable } from 'rxjs';
+import { Observable, tap } from 'rxjs';
 import { RepertoireService } from '../../core/repertoire.service';
 import {
   SHARE_DIALOG_IMPORTS, SHARE_DIALOG_STYLES, SHARE_DIALOG_TEMPLATE,
@@ -10,6 +10,7 @@ import {
 export interface ShareRepertoireDialogData {
   repertoireId: number;
   repertoireName: string;
+  ownLinesPrivate?: boolean;
 }
 
 /**
@@ -32,6 +33,14 @@ export class ShareRepertoireDialogComponent extends ShareWithFriendsDialogBase {
 
   protected readonly i18nPrefix = 'repertoire.share';
   get targetName(): string { return this.data.repertoireName; }
+  /** Gemerkt für die Karte, aus der geteilt wird. */
+  ownLinesChanged: (isPrivate: boolean) => void = () => { /* nur die Übersicht hört zu */ };
+
+  /** „Ergänzungen mitgeben“: gilt für alle Empfänger, auch bisherige. */
+  protected override readonly option = { key: 'ownLines', on: !this.data.ownLinesPrivate };
+  protected override saveOption(on: boolean): Observable<unknown> {
+    return this.repertoireService.update(this.data.repertoireId, { ownLinesPrivate: !on }).pipe(tap(() => this.ownLinesChanged(!on)));
+  }
 
   protected loadRecipients(): Observable<ShareRecipient[]> {
     return this.repertoireService.getShareRecipients(this.data.repertoireId);

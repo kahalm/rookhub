@@ -1,5 +1,6 @@
 using Chess;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs.Repertoires;
 using RookHub.Api.Exceptions;
@@ -22,9 +23,13 @@ public class MergedTreeService
 {
     private readonly AppDbContext _db;
     private readonly RepertoireIndexReadiness _readiness;
+    private readonly IMemoryCache? _cache;
+    /// <summary>Geteilte Repertoires, deren eigene Linien der Besitzer für sich behält; je Anfrage gesetzt.</summary>
+    private List<int> _ownHidden = [];
 
-    public MergedTreeService(AppDbContext db, RepertoirePositionIndexer indexer)
+    public MergedTreeService(AppDbContext db, RepertoirePositionIndexer indexer, IMemoryCache? cache = null)
     {
+        _cache = cache;
         _db = db;
         _readiness = new RepertoireIndexReadiness(db, indexer);
     }
@@ -44,7 +49,7 @@ public class MergedTreeService
         // nicht ablesen. Jede normale Linie beginnt in ihr, also ist sie bekannt und jeder Zug aus ihr geschrieben.
         var isStart = key == RepertoireReach.StandardStartKey;
 
-        var selection = new RepertoireSelection(request.Include, request.Exclude, color);
+        var selection = new RepertoireSelection(request.Include, request.Exclude, color, request.Only);
         var courses = _db.Repertoires.Where(RepertoireCourse.Rule);
         var readable = (await RepertoireAccess.ReadableBy(_db, userId).AsNoTracking()
                 .Select(r => new
@@ -81,6 +86,7 @@ public class MergedTreeService
             }).ToList(),
         };
         if (fresh.Count == 0) return result;
+        _ownHidden = await RepertoireAccess.OwnLinesHidden(_db, userId).Where(id => fresh.Contains(id)).ToListAsync(ct);
 
         var filter = await RepertoireColorFilter.LoadAsync(_db, userId, color, ct);
         var from = RepertoirePositionIndexer.HashKey(key);
@@ -100,6 +106,13 @@ public class MergedTreeService
         var mainlines = here.GroupBy(c => c.RepertoireId).ToDictionary(g => g.Key, g => g.Sum(c => c.Mainline));
         foreach (var r in result.Repertoires) r.MainlineCount = mainlines.GetValueOrDefault(r.Id);
         var target = readable.FirstOrDefault(r => r.Target)?.Row;
+        var order = readable.Select((r, i) => (r.Row.Id, i)).ToDictionary(r => r.Id, r => r.i);
+        var marks = (await MarksAsync(from, fresh.ToList(), filter.RepertoiresWithOwnColors, ct))
+            .Where(m => filter.Matches(m.RepertoireId, m.Chapter, m.Color)).ToLookup(m => m.Uci);
+        // Die eigenen Zeichen an Kurszügen stehen nicht im Index.
+        var noted = (await CourseNotes.LoadAsync(_db, _cache, readable.Where(r => fresh.Contains(r.Row.Id) && !_ownHidden.Contains(r.Row.Id))
+                .Select(r => (r.Row.Id, r.Row.UpdatedAt)), color, ct))
+            .Where(n => n.From == from && (n.Note.Sign ?? n.Note.Evaluation) != null).ToLookup(n => n.Uci);
         foreach (var s in successors)
         {
             var rows = hits[s.Hash].ToList();
@@ -109,6 +122,7 @@ public class MergedTreeService
                 {
                     Id = g.Key,
                     LineCount = g.Sum(r => r.Lines),
+                    OwnLineCount = g.Sum(r => r.OwnJoint),
                     Transposition = !isStart && g.All(r => r.Joint == 0),
                 })
                 .OrderByDescending(r => r.LineCount).ThenBy(r => r.Id).ToList();
@@ -122,6 +136,20 @@ public class MergedTreeService
                 Transposition = sources.All(r => r.Transposition),
                 VariationOnly = rows.All(r => r.Mainline == 0),
                 Repertoires = sources,
+                Marks = marks[s.Uci].Select(m => (m.RepertoireId, m.Sign, m.Evaluation))
+                    // Nur solange das Repertoire den Zug noch hat.
+                    .Concat(noted[s.Uci].Where(n => rows.Any(r => r.RepertoireId == n.RepertoireId)).Select(n => (n.RepertoireId,
+                        Sign: (byte)(n.Note.Sign == null ? 0 : MoveSignNags.Signs[n.Note.Sign]),
+                        Evaluation: (byte)(n.Note.Evaluation == null ? 0 : MoveSignNags.Evaluations[n.Note.Evaluation]))))
+                    .GroupBy(m => (m.Sign, m.Evaluation))
+                    .Select(g => new MergedTreeMarkDto
+                    {
+                        Sign = MoveSignNags.ValueOf(MoveSignNags.Signs, g.Key.Sign),
+                        Evaluation = MoveSignNags.ValueOf(MoveSignNags.Evaluations, g.Key.Evaluation),
+                        RepertoireIds = g.Select(m => m.RepertoireId).Distinct().OrderBy(id => order[id]).ToList(),
+                    })
+                    .OrderBy(m => order[m.RepertoireIds[0]]).ThenBy(m => m.Sign, StringComparer.Ordinal)
+                    .ThenBy(m => m.Evaluation, StringComparer.Ordinal).ToList(),
             });
         }
         result.Moves = result.Moves.OrderByDescending(m => m.LineCount).ThenBy(m => m.San, StringComparer.Ordinal).ToList();
@@ -191,15 +219,16 @@ public class MergedTreeService
     /// <param name="withChapter">Nur diese Repertoires nach Kapitel aufteilen.</param>
     private IQueryable<LineInfo> Lines(List<int> withChapter)
     {
+        var visible = _db.RepertoireIndexLines.AsNoTracking().Where(l => !(l.IsOwn && _ownHidden.Contains(l.RepertoireId)));
         // Eigene Kapitelfarben unterscheiden Groß/klein und Akzente, die Vorgabe-Kollation der Spalte nicht: ohne die binäre
         // fasste GROUP BY „Caro" und „caro" zusammen. InMemory kennt keine Kollationen und vergleicht ohnehin genau.
         return _db.Database.IsRelational()
-            ? _db.RepertoireIndexLines.AsNoTracking().Select(l => new LineInfo
+            ? visible.Select(l => new LineInfo
             {
                 RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color, IsOwn = l.IsOwn,
                 Chapter = withChapter.Contains(l.RepertoireId) ? EF.Functions.Collate(l.Chapter, "utf8mb4_bin") : "",
             })
-            : _db.RepertoireIndexLines.AsNoTracking().Select(l => new LineInfo
+            : visible.Select(l => new LineInfo
             {
                 RepertoireId = l.RepertoireId, GameIndex = l.GameIndex, Color = l.Color, IsOwn = l.IsOwn,
                 Chapter = withChapter.Contains(l.RepertoireId) ? l.Chapter : "",
@@ -215,6 +244,28 @@ public class MergedTreeService
                 RepertoireId = g.Key.RepertoireId, Chapter = g.Key.Chapter, Color = g.Key.Color,
                 Lines = g.Count(), Mainline = g.Count(),
             }).ToListAsync(ct);
+
+    private sealed class MarkRow
+    {
+        public string Uci { get; init; } = string.Empty;
+        public int RepertoireId { get; init; }
+        public string Chapter { get; init; } = string.Empty;
+        public string? Color { get; init; }
+        public byte Sign { get; init; }
+        public byte Evaluation { get; init; }
+    }
+
+    /// <summary>Zeichen an den Zügen aus dieser Stellung. Repertoires, deren Zeichen noch nachgetragen werden, fehlen still.</summary>
+    private Task<List<MarkRow>> MarksAsync(long origin, List<int> repertoireIds, List<int> withChapter, CancellationToken ct) =>
+        (from m in _db.RepertoireIndexMarks.AsNoTracking()
+         where m.KeyHash == origin && repertoireIds.Contains(m.RepertoireId)
+         join s in _db.RepertoireIndexStates.AsNoTracking() on m.RepertoireId equals s.RepertoireId
+         where s.MarksVersion == RepertoireMarkIndex.CurrentVersion
+         join l in Lines(withChapter) on new { m.RepertoireId, m.GameIndex } equals new { l.RepertoireId, l.GameIndex }
+         select new MarkRow
+         {
+             Uci = m.Uci, RepertoireId = m.RepertoireId, Chapter = l.Chapter, Color = l.Color, Sign = m.Sign, Evaluation = m.Evaluation,
+         }).Distinct().ToListAsync(ct);
 
     /// <param name="from">Ausgangsstellung für <see cref="Count.Joint"/>; <c>null</c> = nicht nachsehen (Grundstellung).</param>
     /// <param name="withChapter">Nur diese Repertoires nach Kapitel aufteilen.</param>

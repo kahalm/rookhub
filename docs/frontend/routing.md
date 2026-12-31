@@ -12,7 +12,9 @@
 | `/profile` | ProfileComponent | ja |
 | `/friends` | FriendsComponent | ja |
 | `/repertoires` | RepertoireListComponent | `authGuard` (alle eingeloggten Nutzer; API ist pro-Nutzer abgesichert) |
-| `/repertoires/tree` | MergedTreeComponent (Gesamtbaum über die gewählten Repertoires, `?moves=e4,c5&color=w`; steht VOR `/repertoires/:id`; siehe `docs/api/repertoires.md`, „Gesamtbaum“) | `authGuard` + `menuGuard('repertoires')` |
+| `/repertoires/tree` | MergedTreeComponent (Gesamtbaum über die gewählten Repertoires, `?moves=e4,c5&color=w`, mit `?only=12` der Baum eines einzelnen Repertoires; steht VOR `/repertoires/:id`; siehe `docs/api/repertoires.md`, „Gesamtbaum“) | `authGuard` + `menuGuard('repertoires')` |
+| `/repertoires/check` | GameCheckComponent („Partien prüfen“; steht VOR `/repertoires/:id`; siehe `docs/api/repertoires.md`, „Partien prüfen“) | `authGuard` + `menuGuard('repertoires')` |
+| `/repertoires/check/train` | MergedTrainComponent („Diese Stellen wiederholen“, `data.positions = 'gameCheck'`) | `authGuard` + `menuGuard('repertoires')` |
 | `/repertoires/:id` | RepertoireDetailComponent | `authGuard` (alle eingeloggten Nutzer) |
 | `/tournaments` | TournamentListComponent | ja |
 | `/tournaments/:id` | TournamentDetailComponent | ja |
@@ -39,6 +41,7 @@
 | `/courses` | CourseListComponent | `authGuard` + `menuGuard('courses')` (`course-access.guard.ts` gibt es nicht mehr, Codereview F1-017; was lesbar ist, entscheidet die API) |
 | `/courses/:bookId` | CourseDetailComponent (Detailseite: Metadaten + Kapitel-Verwaltung, Stellungen per Memo einfügen) | `authGuard` + `menuGuard('courses')` |
 | `/courses/:bookId/flashcards` | FlashcardsComponent (Lern-/Druckansicht: AUSGANGSSTELLUNG vorn [Aufgabe], Lösung+Abschlusstext hinten; `?lines=<ids>`/`?chapter=`; MUSS vor der `:mode`-Route stehen) | `authGuard` + `menuGuard('courses')` |
+| `/repertoires/:id/plans` | RepertoirePlansComponent („Pläne“: Kapitel wählen, Züge je Figur, Merkregeln; `?chapter=<Name>&view=pieces`; siehe `docs/api/plaene.md`) | `authGuard` + `menuGuard('repertoires')` |
 | `/repertoires/:id/flashcards` | FlashcardsComponent (UMGEKEHRT: Endstellung+[%cal]-Pfeile vorn, Linie+Abschlusstext hinten; `?lines=<lineKeys>`) | `authGuard` |
 | `/courses/:bookId/calc` | CalculationComponent (Kalkulations-Modus; MUSS vor der `:mode`-Route stehen) | `coursePlayGuard` |
 | `/courses/:bookId/:mode` | BookPuzzleComponent (Kursmodus) | `coursePlayGuard` |

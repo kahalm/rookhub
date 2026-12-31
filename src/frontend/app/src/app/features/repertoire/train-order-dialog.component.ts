@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatRadioModule } from '@angular/material/radio';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -9,8 +10,8 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import {
-  DEFAULT_LINE_ORDER, LineOrder, availableLineOrders, effectiveLineOrder, lineOrderHintKey, lineOrderLabelKey, parseLineOrder,
-  readLegacyFrequencyOrder,
+  DEFAULT_LINE_ORDER, LearnOrder, LineOrder, LineTies, availableLineOrders, effectiveLineOrder, hasOpenTies, lineOrderHintKey, lineOrderLabelKey,
+  parseLineOrder, readLearnOrder, readLegacyFrequencyOrder, readLineTies, saveLearnOrder, saveLineTies,
 } from './repertoire-line-order';
 import { updateRepertoireOfflineSettings } from './repertoire-offline.util';
 
@@ -46,7 +47,7 @@ export function openTrainOrderDialog(dialog: MatDialog, data: TrainOrderDialogDa
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-train-order-dialog',
   standalone: true,
-  imports: [MatDialogModule, MatButtonModule, MatRadioModule, MatProgressSpinnerModule, TranslatePipe, LoadErrorComponent],
+  imports: [MatDialogModule, MatButtonModule, MatButtonToggleModule, MatRadioModule, MatProgressSpinnerModule, TranslatePipe, LoadErrorComponent],
   template: `
     <h2 mat-dialog-title>{{ 'repertoire.trainOrder.title' | translate }}</h2>
     <mat-dialog-content class="rh-scroll-hint">
@@ -68,6 +69,22 @@ export function openTrainOrderDialog(dialog: MatDialog, data: TrainOrderDialogDa
             </mat-radio-button>
           }
         </mat-radio-group>
+        @if (openTies()) {
+          <div class="ties open-ties">
+            <span id="tiesLabel">{{ 'repertoire.trainOrder.ties' | translate }}</span>
+            <mat-button-toggle-group [value]="ties()" (change)="ties.set($event.value)" hideSingleSelectionIndicator="true" aria-labelledby="tiesLabel">
+              <mat-button-toggle value="random">{{ 'repertoire.trainOrder.tiesRandom' | translate }}</mat-button-toggle>
+              <mat-button-toggle value="repertoire">{{ 'repertoire.trainOrder.tiesRepertoire' | translate }}</mat-button-toggle>
+            </mat-button-toggle-group>
+          </div>
+        }
+        <div class="ties learn-order">
+          <span id="learnOrderLabel">{{ 'repertoire.trainOrder.learn' | translate }}</span>
+          <mat-button-toggle-group [value]="learn()" (change)="learn.set($event.value)" hideSingleSelectionIndicator="true" aria-labelledby="learnOrderLabel">
+            <mat-button-toggle value="same">{{ 'repertoire.trainOrder.learnSame' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="repertoire">{{ 'repertoire.trainOrder.tiesRepertoire' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+        </div>
         <p class="hint scope">{{ 'repertoire.trainOrder.scope' | translate }}</p>
       }
     </mat-dialog-content>
@@ -91,6 +108,7 @@ export function openTrainOrderDialog(dialog: MatDialog, data: TrainOrderDialogDa
     /* Im Dialog ist currentColor schon on-surface-variant (DESIGN 5.6) — der Hinweis nimmt den Ton direkt. */
     .hint { display: block; color: var(--mat-sys-on-surface-variant); font-size: .85rem; line-height: 1.3; white-space: normal; }
     .scope { margin: 12px 0 0; }
+    .ties { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 12px; }
   `],
 })
 export class TrainOrderDialogComponent implements OnInit {
@@ -106,6 +124,10 @@ export class TrainOrderDialogComponent implements OnInit {
   readonly loadError = signal<unknown>(null);
   readonly saving = signal(false);
   readonly selected = signal<LineOrder>(DEFAULT_LINE_ORDER);
+
+  readonly ties = signal<LineTies>(readLineTies());
+  readonly learn = signal<LearnOrder>(readLearnOrder());
+  readonly openTies = computed(() => hasOpenTies(this.selected(), this.orders().includes('opponent')));
 
   labelKey(o: LineOrder): string { return lineOrderLabelKey(o); }
   hintKey(o: LineOrder): string { return lineOrderHintKey(o); }
@@ -137,10 +159,12 @@ export class TrainOrderDialogComponent implements OnInit {
 
   save(): void {
     if (this.saving()) return;
-    const order = this.selected();
+    const order = this.selected(), ties = this.ties(), learn = this.learn();
     this.saving.set(true);
     this.training.setLineOrder(this.data.repertoireId, order).subscribe({
       next: () => {
+        if (ties !== readLineTies()) saveLineTies(ties);
+        if (learn !== readLearnOrder()) saveLearnOrder(learn);
         updateRepertoireOfflineSettings(this.data.repertoireId, { lineOrder: order });   // No-op ohne Offline-Kopie
         this.snackbar.success(this.translate.instant('repertoire.trainOrder.saved'));
         this.ref.close(order);

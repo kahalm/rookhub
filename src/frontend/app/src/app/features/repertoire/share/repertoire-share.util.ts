@@ -5,6 +5,7 @@ import { ParsedGame } from '../../../shared/pgn-viewer/pgn-parser';
 import { pgnHeaderText } from '../../../shared/pgn-viewer/pgn-header.util';
 import { repertoireDownloadPgn } from '../../../shared/pgn-export.util';
 import { parsedGameToPgn } from '../repertoire-line-pgn.util';
+import { canonSan } from '../repertoire-tree-arrows.util';
 
 /**
  * „Teilen“ in den Repertoire-Ansichten (Wunsch 05.12.2026) — rein, ohne Angular. Jede Ansicht (Linie ansehen, Baum,
@@ -121,7 +122,7 @@ export function positionTree(games: readonly ParsedGame[], raws: readonly (strin
   let missing = 0;
   for (let i = 0; i < games.length; i++) {
     const g = games[i];
-    if (g.moves.length < sans.length || sans.some((s, k) => g.moves[k].san !== s)) continue;
+    if (g.moves.length < sans.length || sans.some((s, k) => canonSan(g.moves[k].san) !== canonSan(s))) continue;
     if (root && budget.left <= 0) {   // Baum voll: den Baum der Linie nicht mehr rechnen, der Zugvergleich genügt
       if (fenKey(root.fen) !== fenKey(g.fens[0])) continue;
       gameIndices.push(i);
@@ -138,7 +139,7 @@ export function positionTree(games: readonly ParsedGame[], raws: readonly (strin
   if (!root) return null;
   let current = root;
   for (const san of sans) {
-    const next = current.children.find(c => c.san === san);
+    const next = current.children.find(c => canonSan(c.san) === canonSan(san));
     if (!next) break;
     current = next;
   }

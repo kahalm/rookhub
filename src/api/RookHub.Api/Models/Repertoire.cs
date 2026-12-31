@@ -34,6 +34,17 @@ public class Repertoire
     /// </summary>
     public bool OwnEditsLocked { get; set; }
 
+    /// <summary>„Ergänzungen erlauben“, nur bei <see cref="OwnEditsLocked"/>: eigene Züge gehen weiter in die eigene Datei
+    /// (<see cref="RepertoireFile.IsOwnLines"/>), alle anderen Dateien bleiben geschützt.</summary>
+    public bool OwnLinesAllowed { get; set; }
+
+    /// <summary>Empfänger einer Freigabe bekommen die eigene Datei NICHT mit (<see cref="Services.Repertoires.RepertoireAccess.OwnLinesHidden"/>).</summary>
+    public bool OwnLinesPrivate { get; set; }
+
+    /// <summary>Gesperrt, und zwar auch für eigene Züge.</summary>
+    [System.ComponentModel.DataAnnotations.Schema.NotMapped]
+    public bool OwnLinesLocked => OwnEditsLocked && !OwnLinesAllowed;
+
     /// <summary>
     /// Für welche Trainingsfarben eigene Züge in dieses Repertoire geschrieben werden. Je Nutzer und Farbe höchstens eines
     /// (<see cref="Services.Repertoires.RepertoireWriteTargetService"/>); Umschalten ändert <see cref="UpdatedAt"/> nicht.

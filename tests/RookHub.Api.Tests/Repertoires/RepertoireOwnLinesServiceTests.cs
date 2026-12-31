@@ -481,11 +481,14 @@ public class RepertoireOwnLinesServiceTests : IDisposable
     [InlineData("nur Text")]
     [InlineData("1. e4 e5 *\0")]
     [InlineData("zu gross")]
-    // Kommentare, Varianten und Zeichen schreibt der Server hier nie; das nächste Speichern oder Entfernen verlöre sie still.
-    [InlineData("[Event \"A\"]\n\n1. d4 {Kommentar} d5 *\n")]
+    // In dieser Form schreibt der Server nie; das nächste Speichern oder Entfernen verlöre es still.
+    [InlineData("[Event \"A\"]\n\n{Einleitung} 1. d4 d5 *\n")]
+    [InlineData("[Event \"A\"]\n\n1. d4 {[%info]} d5 *\n")]
+    [InlineData("[Event \"A\"]\n\n1. d4 {eins} {zwei} d5 *\n")]
+    [InlineData("[Event \"A\"]\n\n1. d4 {offen d5 *\n")]
     [InlineData("[Event \"A\"]\n\n1. d4 d5 ; Kommentar\n*\n")]
     [InlineData("[Event \"A\"]\n\n1. d4 (1. e4 e5) d5 *\n")]
-    [InlineData("[Event \"A\"]\n\n1. d4 $1 d5 *\n")]
+    [InlineData("[Event \"A\"]\n\n1. d4 $99 d5 *\n")]
     [InlineData("[Event \"A\"]\n\n1. d4 d5! *\n")]
     [InlineData("Vorspann\n[Event \"A\"]\n\n1. d4 d5 *\n")]
     public async Task Restore_ChecksThePgnLikeAnUpload(string pgn)
@@ -526,12 +529,214 @@ public class RepertoireOwnLinesServiceTests : IDisposable
         foreach (var moves in new[] { castling, promotion, ["e4", "f6", "d4", "g5", "Qh5#"] })
             await _service.SaveAsync(user, rep, new SaveOwnLineDto { Moves = [.. moves], Color = "w", Chapter = "K {1} (2); $3 ü" });
         await SaveAsync(user, rep, "d4 d5", "b");
-        await SaveAsync(user, rep, "d4 d5 c4");
+        await _service.SaveAsync(user, rep, new SaveOwnLineDto
+        {
+            Moves = ["d4", "d5", "c4"], Color = "w",
+            Notes = [new() { Ply = 3, Sign = "!?", Evaluation = "+−", Comment = " Zeile 1;\r\n[Event \"x\"] {(1. e4) $5 [%info]} 2. Zug 😀\0" }, new() { Ply = 1, Comment = "}" }],
+        });
         var before = await OwnAsync(rep);
+        Assert.Contains("1. d4 {)} d5 2. c4 $5 $18 {Zeile 1; (Event \"x\") ((1. e4) $5 (%info)) 2. Zug 😀} *", before);
 
         await _service.RestoreAsync(user, rep, (await RemoveAsync(user, rep, "d4 d5 c4")).Undo!);
 
         Assert.Equal(before, await OwnAsync(rep));
+    }
+
+    [Fact]
+    public async Task Note_IsWrittenIntoEveryOwnLineWithTheMove_AndKeepsTheIndexFresh()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5 c4 e6");
+        await SaveAsync(user, rep, "d4 d5 c4 c6");
+        await SaveAsync(user, rep, "d4 d5 Nf3");
+        var stored = await StoredAsync(rep);
+        _db.RepertoireIndexStates.Add(new RepertoireIndexState
+        {
+            RepertoireId = rep, Complete = true, Version = RepertoirePositionIndexer.CurrentVersion, SourceUpdatedAt = stored.UpdatedAt,
+        });
+        await _db.SaveChangesAsync();
+        var dto = new OwnLineDto { Moves = ["d4", "d5", "c4"], Color = "w" };
+
+        var set = await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Sign = "!", Evaluation = "", Comment = "Damengambit" });
+
+        Assert.Equal(("!", null, "Damengambit"), (set.Sign, set.Evaluation, set.Comment));
+        Assert.Equal(new[] { "1. d4 d5 2. c4 $1 {Damengambit} e6", "1. d4 d5 2. c4 $1 {Damengambit} c6", "1. d4 d5 2. Nf3" }, MovesOf(await OwnAsync(rep)));
+        var after = await StoredAsync(rep);
+        Assert.True(after.UpdatedAt > stored.UpdatedAt);
+        Assert.True(RepertoirePositionIndexer.IsFresh(await _db.RepertoireIndexStates.AsNoTracking().SingleAsync(), after.UpdatedAt));
+        var read = await _service.NoteAsync(user, rep, dto, null);
+        Assert.Equal(("!", null, "Damengambit"), (read.Sign, read.Evaluation, read.Comment));
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Sign = "!", Comment = "Damengambit" });
+        Assert.Equal(after.UpdatedAt, (await StoredAsync(rep)).UpdatedAt);
+
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto());
+        Assert.DoesNotContain("$", await OwnAsync(rep));
+        Assert.DoesNotContain("{", await OwnAsync(rep));
+    }
+
+    /// <summary>Notiz an einem Kurszug: der Kurs bleibt, wie er ist, gelernt wird nichts zusätzlich, und der Index sieht sie nicht.</summary>
+    [Fact]
+    public async Task Note_OnACourseMove_LiesInTheSupplementAndIsNoLine()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user, RepertoireWriteTarget.None);
+        await new RepertoirePositionIndexer(_db).IndexAsync(rep, CancellationToken.None);
+        var dto = new OwnLineDto { Moves = ["e4", "e5", "Nf3"], Color = "w", Supplement = true };
+        Assert.Null((await _service.NoteAsync(user, rep, dto, null)).Comment);
+
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Sign = "!", Comment = "Greift e5 an" });
+
+        var files = await FilesAsync(rep);
+        Assert.Equal((CoursePgn, 2), (files[0].PgnContent, files.Count));
+        Assert.Contains("1. e4 e5 2. Nf3 $1 {Greift e5 an} *", files[1].PgnContent);
+        Assert.Contains("[White \"Info | ", files[1].PgnContent);
+        Assert.Contains("[Black \"Spanisch\"]", files[1].PgnContent);
+        Assert.True(OwnLineNotes.IsOwnForm(files[1].PgnContent));
+        Assert.Equal("Greift e5 an", (await _service.NoteAsync(user, rep, dto, null)).Comment);
+        Assert.True(RepertoirePositionIndexer.IsFresh(await _db.RepertoireIndexStates.AsNoTracking().SingleAsync(), (await StoredAsync(rep)).UpdatedAt));
+        var index = RepertoirePositionIndexer.Build(rep, files.Select(f => f.PgnContent), 1);
+        Assert.False(Assert.Single(index.Lines).IsOwn);
+
+        // Eine eigene Linie danach übernimmt sie und steht vor ihr; die Nummern der Linien bleiben richtig.
+        await _service.SaveAsync(user, rep, new SaveOwnLineDto { Moves = ["e4", "e5", "Nf3", "d6"], Color = "w", Supplement = true });
+        var own = (await FilesAsync(rep))[1].PgnContent;
+        Assert.True(own.IndexOf("2. Nf3 $1 {Greift e5 an} d6", StringComparison.Ordinal) is > 0 and var line && line < own.IndexOf(OwnLineNotes.NoteTag, StringComparison.Ordinal));
+
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto());
+        own = (await FilesAsync(rep))[1].PgnContent;
+        Assert.DoesNotContain(OwnLineNotes.NoteTag, own);
+        Assert.DoesNotContain("{", own);
+    }
+
+    [Theory]
+    [InlineData("e4 e5 Nf3", false)]   // ohne „supplement“ wie bisher nur eigene Züge
+    [InlineData("e4 e5 Bc4", true)]    // steht weder im Kurs noch in der Ergänzung
+    public async Task Note_OnAMoveOutsideTheSupplement_IsRefused(string moves, bool supplement)
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        var dto = new OwnLineDto { Moves = [.. moves.Split(' ')], Color = "w", Supplement = supplement };
+
+        var error = await Assert.ThrowsAsync<ConflictException>(() => _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Comment = "x" }));
+
+        Assert.Equal("not_own_line", error.Code);
+    }
+
+    /// <summary>Die letzte Notiz weg: die Datei bleibt leer stehen, wie nach dem Entfernen der letzten Linie.</summary>
+    [Fact]
+    public async Task Note_OnACourseMove_Removed_LeavesAnEmptyFile()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        var dto = new OwnLineDto { Moves = ["e4"], Color = "w", Supplement = true };
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Comment = "Raum" });
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto());
+        Assert.Equal("", (await FilesAsync(rep))[1].PgnContent);
+    }
+
+    /// <summary>Der Baum zeigt ein geändertes Zeichen sofort; die Zeichen der Kursdatei bleiben unberührt.</summary>
+    [Fact]
+    public async Task Note_ReplacesTheSignsOfTheOwnLinesInTheIndex()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5 c4 e6");
+        await SaveAsync(user, rep, "d4 d5 c4 c6");
+        var indexer = new RepertoirePositionIndexer(_db);
+        await indexer.IndexAsync(rep, CancellationToken.None);
+        _db.RepertoireIndexMarks.Add(new RepertoireIndexMark { KeyHash = 1, RepertoireId = rep, GameIndex = 0, Uci = "e2e4", Sign = 2 });
+        await _db.SaveChangesAsync();
+        var dto = new OwnLineDto { Moves = ["d4", "d5", "c4"], Color = "w" };
+        async Task<string[]> OwnMarksAsync() => (await _db.RepertoireIndexMarks.AsNoTracking().OrderBy(m => m.GameIndex).ToListAsync())
+            .Select(m => $"{m.Uci} {m.Sign} {m.Evaluation}").ToArray();
+
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Sign = "!", Evaluation = "±" });
+        Assert.Equal(["e2e4 2 0", "c2c4 1 16", "c2c4 1 16"], await OwnMarksAsync());
+        await _service.NoteAsync(user, rep, dto, new OwnLineNoteDto { Sign = "?!" });
+        Assert.Equal(["e2e4 2 0", "c2c4 6 0", "c2c4 6 0"], await OwnMarksAsync());
+
+        var state = await _db.RepertoireIndexStates.AsNoTracking().SingleAsync();
+        Assert.True(RepertoirePositionIndexer.IsFresh(state, (await StoredAsync(rep)).UpdatedAt));
+        Assert.Equal(RepertoireMarkIndex.CurrentVersion, state.MarksVersion);
+    }
+
+    /// <summary>Der Zugpfad zeigt an jedem Zug, was dort steht, mit einer einzigen Anfrage.</summary>
+    [Fact]
+    public async Task Note_Read_NamesTheNotesOnTheWay()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5 c4 e6");
+        OwnLineDto To(params string[] moves) => new() { Moves = [.. moves], Color = "w" };
+        await _service.NoteAsync(user, rep, To("d4"), new OwnLineNoteDto { Sign = "!?", Evaluation = "±" });
+        await _service.NoteAsync(user, rep, To("d4", "d5", "c4", "e6"), new OwnLineNoteDto { Comment = "Weiter hinten" });
+
+        var read = await _service.NoteAsync(user, rep, To("d4", "d5", "c4"), null);
+
+        Assert.Null(read.Sign);
+        var first = Assert.Single(read.Path);
+        Assert.Equal((1, "!?", "±"), (first.Ply, first.Sign, first.Evaluation));
+    }
+
+    [Fact]
+    public async Task Note_OnAnOutdatedIndex_LeavesItOutdated()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5");
+        _db.RepertoireIndexStates.Add(new RepertoireIndexState { RepertoireId = rep, Complete = true, Version = RepertoirePositionIndexer.CurrentVersion, SourceUpdatedAt = Old });
+        await _db.SaveChangesAsync();
+
+        await _service.NoteAsync(user, rep, new OwnLineDto { Moves = ["d4"], Color = "w" }, new OwnLineNoteDto { Sign = "!" });
+
+        Assert.Equal(Old, (await _db.RepertoireIndexStates.AsNoTracking().SingleAsync()).SourceUpdatedAt);
+    }
+
+    [Theory]
+    [InlineData("e4", "w", "not_own_line")]      // steht nur im Kurs
+    [InlineData("d4 d5", "b", "not_own_line")]   // eigene Linie der anderen Farbe
+    [InlineData("d4 d5 Kxe9", "w", null)]
+    public async Task Note_OnlyOnOwnMoves(string moves, string color, string? code)
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+        await SaveAsync(user, rep, "d4 d5");
+        var before = await OwnAsync(rep);
+        var dto = new OwnLineDto { Moves = [.. moves.Split(' ')], Color = color };
+
+        var note = new OwnLineNoteDto { Sign = "!" };
+        if (code == null) await Assert.ThrowsAsync<DomainValidationException>(() => _service.NoteAsync(user, rep, dto, note));
+        else Assert.Equal(code, (await Assert.ThrowsAsync<ConflictException>(() => _service.NoteAsync(user, rep, dto, note))).Code);
+        await Assert.ThrowsAsync<NotFoundException>(async () => await _service.NoteAsync(await UserAsync("friend"), rep, dto, null));
+        Assert.Equal(before, await OwnAsync(rep));
+    }
+
+    [Theory]
+    [InlineData(0, "!", null)]
+    [InlineData(3, "!", null)]
+    [InlineData(1, "!!!", null)]
+    [InlineData(1, null, "+-")]
+    public async Task Save_InvalidNote_Is400(int ply, string? sign, string? evaluation)
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.SaveAsync(user, rep, new SaveOwnLineDto
+        {
+            Moves = ["d4", "d5"], Color = "w", Notes = [new() { Ply = ply, Sign = sign, Evaluation = evaluation }],
+        }));
+
+        Assert.Single(await FilesAsync(rep));
+    }
+
+    [Fact]
+    public async Task Save_NullInNotes_Is400()
+    {
+        var user = await UserAsync();
+        var rep = await RepertoireAsync(user);
+
+        await Assert.ThrowsAsync<DomainValidationException>(() => _service.SaveAsync(user, rep, new SaveOwnLineDto { Moves = ["d4"], Color = "w", Notes = [null!] }));
     }
 
     [Fact]

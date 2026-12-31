@@ -7,6 +7,7 @@ import { DEFAULT_SR_LEVELS } from './repertoire-sr.util';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { DEFAULT_EXPLORER_SETTINGS, ExplorerAnalysisResult } from './repertoire-explorer.service';
 import { TrainOrderDialogComponent } from './train-order-dialog.component';
+import { LEARN_ORDER_KEY, LINE_TIES_KEY, saveLearnOrder, saveLineTies } from './repertoire-line-order';
 
 /**
  * Reihenfolge der Linien im Trainer (0.996.0): je Nutzer und Repertoire gewählt, Vorgabe „Wenig trainierte zuerst“.
@@ -70,6 +71,7 @@ interface Made {
 
 function make(opts: {
   states?: LineStateDto[];
+  pgn?: string;
   query?: Record<string, string>;
   /** `undefined` = Test-Double ohne `getConfig`; sonst die Antwort bzw. ein Observable (Fehler, verzögert). */
   config?: SrConfigDto | Observable<SrConfigDto>;
@@ -82,7 +84,7 @@ function make(opts: {
   const route = { snapshot: { paramMap: { get: () => '1' }, queryParamMap: { get: (k: string) => query[k] ?? null } } };
   const states = opts.states ?? MIXED();
   const training: Record<string, jasmine.Spy> = {
-    getPgn: jasmine.createSpy('getPgn').and.callFake(() => opts.offline ? throwError(() => new Error('offline')) : of(PGN)),
+    getPgn: jasmine.createSpy('getPgn').and.callFake(() => opts.offline ? throwError(() => new Error('offline')) : of(opts.pgn ?? PGN)),
     getLineStates: jasmine.createSpy('getLineStates').and.callFake(() => opts.offline ? throwError(() => new Error('offline')) : of(states)),
     reviewLine: jasmine.createSpy('reviewLine').and.returnValue(of(due('A', 3, { dueAt: new Date(FUTURE()).toISOString() }))),
     promote: jasmine.createSpy('promote').and.returnValue(of({ affected: 1 })),
@@ -112,6 +114,7 @@ function make(opts: {
 const names = (c: RepertoireTrainerComponent) => c.queue.map(l => l.headers['White']).join('');
 
 describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () => {
+  afterEach(() => localStorage.removeItem(LEARN_ORDER_KEY));
   const OFFLINE_KEY = REPERTOIRE_OFFLINE_PREFIX + '1';
 
   afterEach(() => {
@@ -190,10 +193,31 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(random).not.toHaveBeenCalled();
     });
 
-    it('„Viel trainierte zuerst“ ergibt dort mangels Trainingsstand ebenfalls die Repertoire-Reihenfolge; „Zufällig“ mischt', () => {
+    it('Vorgabe: dieselbe Einstellung wie beim Abfragen — „Viel trainierte“ mangels Stand wie im Repertoire, „Zufällig“ mischt', () => {
       fixShuffle();
       expect(names(make({ query: { mode: 'learn' }, states: [], config: config('mostTrained') }).c)).toBe('ABCD');
       expect(names(make({ query: { mode: 'learn' }, states: [], config: config('random') }).c)).toBe('ADCB');
+    });
+
+    it('„Beim Lernen: Wie im Repertoire“: unabhängig von der Einstellung fürs Abfragen, ohne Abruf; der Knopf sagt es', () => {
+      fixShuffle();
+      saveLearnOrder('repertoire');
+      const run = jasmine.createSpy('run').and.returnValue(new Subject<ExplorerAnalysisResult>());
+      for (const order of ['mostTrained', 'random', 'frequency'] as const) {
+        const { c } = make({ query: { mode: 'learn' }, states: [], config: config(order), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
+        expect(names(c)).withContext(order).toBe('ABCD');
+        expect([c.showOrderButton, c.lineOrderLabelKey]).withContext(order).toEqual([true, 'repertoire.trainOrder.option.repertoire']);
+      }
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it('„Häufigste zuerst“: erst beim Wechsel zum Abfragen werden die Häufigkeiten geholt', () => {
+      saveLearnOrder('repertoire');
+      const run = jasmine.createSpy('run').and.returnValue(new Subject<ExplorerAnalysisResult>());
+      const { c } = make({ query: { mode: 'learn' }, states: [due('A', 2)], config: config('frequency'), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
+      c.setMode('quiz');
+      expect(run).toHaveBeenCalledTimes(1);
+      expect(c.phase).toBe('LOADING');
     });
 
     it('Wechsel Abfragen → Lernen → Abfragen baut jedes Mal nach der Regel des Modus', () => {
@@ -319,6 +343,17 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(markForCheck).toHaveBeenCalled();           // OnPush: die Dialog-Antwort zeichnet die Ansicht nicht von selbst
     });
 
+    it('nur „Bei Gleichstand“ geändert: dieselbe Reihenfolge, aber neu aufgebaut', () => {
+      fixShuffle();
+      const { c, dialogResult } = make({ states: ['A', 'B', 'C', 'D'].map(n => due(n, 0)), config: config(null) });
+      expect(names(c)).toBe('ADCB');
+      saveLineTies('repertoire');
+      dialogResult.value = 'leastTrained';
+      c.openOrder();
+      localStorage.removeItem(LINE_TIES_KEY);
+      expect(names(c)).toBe('ABCD');
+    });
+
     it('abgebrochen oder dieselbe Reihenfolge: die laufende Sitzung bleibt, wie sie ist', () => {
       fixShuffle();
       const { c, dialogResult } = make({ config: config(null) });
@@ -348,18 +383,27 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(c.freqRunning).toBeTrue();
     });
 
-    it('während die Häufigkeiten laden auf „Lernen“: gemerkt, aufgebaut wird einmal, wenn sie da sind', () => {
+    it('während die Häufigkeiten laden auf „Lernen“ (Vorgabe): gemerkt, aufgebaut wird einmal, wenn sie da sind', () => {
+      const run = jasmine.createSpy('run').and.returnValue(new Subject<ExplorerAnalysisResult>());
+      const { c } = make({ states: [due('A', 2)], config: config('frequency'), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
+      c.setMode('learn');
+      expect([c.mode, c.phase, c.freqRunning]).toEqual(['learn', 'LOADING', true]);
+      c.finishFrequencies();
+      expect(c.phase).not.toBe('LOADING');
+      expect(names(c).length).toBe(3);   // B, C, D sind noch nicht gelernt
+    });
+
+    it('während die Häufigkeiten laden auf „Lernen“: in Repertoire-Reihenfolge braucht es sie nicht und fängt sofort an', () => {
+      saveLearnOrder('repertoire');
       const answer = new Subject<ExplorerAnalysisResult>();
       const run = jasmine.createSpy('run').and.returnValue(answer);
       const { c } = make({ states: [due('A', 2)], config: config('frequency'), explorer: { run, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } });
       expect(c.phase).toBe('LOADING');
       c.setMode('learn');
       expect(c.mode).toBe('learn');
-      expect(c.phase).toBe('LOADING');
-      expect(c.freqRunning).toBeTrue();
-      c.finishFrequencies();
+      expect(c.freqRunning).toBeFalse();
       expect(c.phase).not.toBe('LOADING');
-      expect(names(c).length).toBe(3);   // B, C, D sind noch nicht gelernt
+      expect(names(c)).toBe('BCD');   // noch nicht gelernt
     });
 
     it('während die Häufigkeiten laden auf eine andere Reihenfolge: Abruf abbrechen — kein zweiter Neuaufbau hinterher', () => {
@@ -506,6 +550,180 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect(c.offlineSession).toBeFalse();
       expect(c.lineOrder).toBe('repertoire');
       expect(names(c)).toBe('ABCD');
+    });
+  });
+
+  describe('Kapitel zum Lernen', () => {
+    afterEach(() => localStorage.removeItem(REPERTOIRE_OFFLINE_PREFIX + '1'));
+    const line = (white: string, chapter: string, moves: string) => `[Event "Rep"]\n[White "${white}"]\n[Black "${chapter}"]\n\n${moves} *\n`;
+    /** Kurzfassung (A und der Anfang von B), dann ausführlich: A gleich, B länger, C. */
+    const COURSE = [line('A kurz', 'Quickstarter', '1. e4 e5 2. Nf3 Nc6'), line('B kurz', 'Quickstarter', '1. d4 d5'),
+      line('A', 'Offen', '1. e4 e5 2. Nf3 Nc6'), line('B', 'Geschlossen', '1. d4 d5 2. c4 e6'), line('C', 'Geschlossen', '1. c4 e5 2. Nc3 Nf6')].join('\n');
+    const course = (skippedChapters: string[] | null, opts: Parameters<typeof make>[0] = {}) =>
+      make({ pgn: COURSE, query: { mode: 'learn' }, states: [], config: { ...config('repertoire'), skippedChapters }, ...opts });
+    const white = (c: RepertoireTrainerComponent) => c.queue.map(l => l.headers['White']).join();
+
+    it('ohne Auswahl kommen alle Kapitel, dieselbe Linie in zwei Kapiteln nur einmal', () => {
+      const { c } = course(null);
+      expect(white(c)).toBe('A kurz,B kurz,B,C');
+      expect(c.learnChaptersLabel).toEqual({ key: 'repertoireTrainer.learnChapters.allChapters', n: 3, total: 3 });
+    });
+
+    it('dieselbe Linie kommt auch beim Abfragen nur einmal', () => {
+      expect(white(course(null, { query: {}, states: [due('A', 1)] }).c)).toBe('A kurz');
+    });
+
+    it('ausgelassene Kapitel fehlen beim Lernen und in den Alternativen', () => {
+      const { c } = course(['Quickstarter']);
+      expect(white(c)).toBe('A,B,C');
+      expect(c.learnChaptersLabel).toEqual({ key: 'repertoireTrainer.learnChapters.some', n: 2, total: 3 });
+      c.reading.open();
+      expect(c.branchPath[0].moves.map(m => [m.san, m.lines])).toEqual([['e4', 1], ['d4', 1], ['c4', 1]]);
+    });
+
+    it('Abfragen, ein gewähltes Kapitel und eine gewählte Linie bleiben von der Auswahl unberührt', () => {
+      const skipped = ['Quickstarter'];
+      expect(white(course(skipped, { query: {}, states: [{ ...due('A', 1), lineKey: lineKeyFromSans(['d4', 'd5']) }] }).c)).toBe('B kurz');
+      const chapter = course(skipped, { query: { mode: 'learn', chapter: 'Quickstarter' } }).c;
+      expect([white(chapter), chapter.learnChaptersLabel]).toEqual(['A kurz,B kurz', null]);
+      expect(white(course(skipped, { query: { mode: 'learn', line: lineKeyFromSans(['d4', 'd5']) } }).c)).toBe('B kurz');
+    });
+
+    it('gibt es die übrigen Kapitel nicht mehr, gelten alle', () => {
+      const { c } = course(['Quickstarter', 'Offen', 'Geschlossen']);
+      expect(white(c)).toBe('A kurz,B kurz,B,C');
+      expect(c.learnChaptersLabel?.key).toBe('repertoireTrainer.learnChapters.allChapters');
+    });
+
+    it('Auswahl gelernt, anderes offen: der Leerzustand bietet die Kapitelwahl; die Wahl baut neu auf', () => {
+      const { c, dialogResult } = course(['Quickstarter', 'Geschlossen'], { states: [due('A', 1)] });
+      expect([c.phase, c.openElsewhere]).toEqual(['EMPTY', true]);
+      c.openLearnChapters();   // abgebrochen
+      expect(c.phase).toBe('EMPTY');
+      dialogResult.value = ['Quickstarter'];
+      c.openLearnChapters();
+      expect([white(c), c.openElsewhere]).toEqual(['B,C', true]);
+    });
+
+    it('offline gilt die Auswahl der Kopie, ohne Knopf', () => {
+      localStorage.setItem(REPERTOIRE_OFFLINE_PREFIX + '1', JSON.stringify({ meta: { id: 1, name: 'R' }, pgn: COURSE, states: [], config: null, lineOrder: 'repertoire', skippedChapters: ['Quickstarter'] }));
+      const { c } = course(null, { offline: true });
+      expect([white(c), c.learnChaptersLabel]).toEqual(['A,B,C', null]);
+    });
+  });
+
+  describe('Entscheidungen', () => {
+    beforeEach(() => localStorage.removeItem('rookhub_rep_color_1'));   // feste Farbe aus einem anderen Test
+    afterEach(() => localStorage.removeItem(REPERTOIRE_OFFLINE_PREFIX + '1'));
+    const line = (white: string, moves: string, chapter = 'Offen') => `[Event "Rep"]\n[White "${white}"]\n[Black "${chapter}"]\n\n${moves} *\n`;
+    const PGN2 = [line('Haupt', '1. e4 e5 2. Nf3 Nc6 3. Bb5'), line('Nur Nc3', '1. e4 e5 2. Nc3 Bc5 3. Nf3 d6 4. Bc4', 'Anders'), line('Ruht', '1. e4 e5 2. Nc3 Nc6 3. f4')].join('\n');
+    const KEY2 = 'w|rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq';
+    const decided = (move: string, lines: Record<string, boolean> = {}) => ({ choices: { [KEY2]: move }, lines });
+    const start = (decisions: SrConfigDto['decisions'], opts: Parameters<typeof make>[0] = {}) =>
+      make({ pgn: PGN2, query: { mode: 'learn' }, states: [], config: { ...config('repertoire'), decisions }, ...opts });
+    const white = (c: RepertoireTrainerComponent) => c.queue.map(l => l.headers['White']).join();
+
+    it('ohne Entscheidung kommt alles, die Verzweigung führt zum Vergleich', () => {
+      const { c } = start(null);
+      expect(white(c)).toBe('Haupt,Nur Nc3,Ruht');
+      c.goToMove(2);
+      expect(c.forkHere).toBeNull();   // bis dahin gibt es nur einen Weg
+      expect(start(decided('')).c.queue.length).withContext('ausdrücklich alle lernen').toBe(3);
+    });
+
+    it('beim Lernen ruht, was nur über den abgewählten Zug entsteht; der Rest beginnt an der gemeinsamen Stellung', () => {
+      const { c } = start(decided('g1f3'));
+      expect(white(c)).toBe('Haupt,Nur Nc3');
+      expect([c.startsLater, c.movesInLine.length]).toEqual([false, 1]);   // der vorgezeigte Zug
+      c.skipLine();
+      expect([c.startsLater, c.movesInLine.length]).toEqual([true, 6]);
+      expect(c.fen.split(' ')[0]).toBe('rnbqk1nr/pppp1ppp/8/2b1p3/4P3/2N2N2/PPPP1PPP/R1BQKB1R');
+    });
+
+    it('eigene Alternativen bleiben sichtbar und verlinkt, auch wenn sie ruhen oder ihr Kapitel ausgelassen ist; Gegnerzüge nicht', () => {
+      const pgn = [PGN2, line('Anderer Gegnerzug', '1. e4 c5 2. Nf3 d6 3. d4', 'Anders')].join('\n');
+      const { c } = start(decided('g1f3'), { pgn, config: { ...config('repertoire'), decisions: decided('g1f3'), skippedChapters: ['Anders'] } });
+      expect(white(c)).toBe('Haupt');
+      c.reading.open();
+      const [branch, ...more] = c.branchPath;
+      expect(more).toEqual([]);
+      expect(branch.moves.map(m => [m.san, m.lines, m.outside])).toEqual([['Nf3', 1, false], ['Nc3', 2, true]]);
+      expect(c.forkHere).withContext('Weg zum Vergleich').toBe(KEY2);
+      expect([...c.forkNotes!]).withContext('Link im Text hinter 2.Nf3').toEqual([[2, { key: KEY2, moves: '2.Nc3', also: false }]]);
+      expect([...start(null).c.forkNotes!.values()][0].also).withContext('nichts entschieden').toBeTrue();
+      c.pickBranch(branch.moves[1]);
+      expect(c.peek.line?.headers['White']).toBe('Nur Nc3');
+      c.learnPeeked();
+      expect(white(c)).toBe('Nur Nc3,Haupt');
+    });
+
+    it('zweites Brett: das große bleibt bei der Linie; aus = wie bisher auf dem großen', () => {
+      const { c } = start(null, { pgn: line('Haupt', '1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 Nc6') });
+      c.reading.close();
+      const second = spyOnProperty(c, 'second').and.returnValue('beside'), before = c.boardFen;
+      c.ngDoCheck();
+      expect(c.variants.down()).toBeTrue();
+      expect([c.apart, c.boardFen, c.fen]).toEqual([true, before, c.peek.commentMove!.fen!]);
+      expect(c.variants.view.position?.fen).toBe(c.fen);
+      second.and.returnValue(null);
+      expect([c.apart, c.boardFen]).toEqual([false, c.fen]);
+    });
+
+    it('Stellung im Baum: was auf dem Brett steht, auch in Varianten und Kommentarzügen; beim Abfragen erst am Ende', () => {
+      const pgn = line('Haupt', '1. e4 {Nach 1...c5 2.Nf3 d6 wird es sizilianisch.} e5 2. Nf3 (2. f4 exf4 3. Bc4) 2... Nc6 3. Bb5');
+      const link = (x: RepertoireTrainerComponent) => { const q = x.treeLink && new URL(x.treeLink, 'http://x').searchParams; return q && [q.get('moves'), q.get('color'), q.get('only')].join(' '); };
+      const { c } = start(null, { pgn });
+      c.reading.open();
+      const cursor = c.reading.cursor;
+      cursor.goTo(0, 2);
+      expect(link(c)).toBe('e4,e5,Nf3 w 1');
+      cursor.goTo(1, 2);
+      expect(link(c)).toBe('e4,e5,f4,exf4,Bc4 w 1');
+      cursor.goTo(0, 0);
+      const parts = c.commentParts(0), d6 = parts.find(p => p.move === 'd6')!;
+      cursor.show(d6, { parts, index: 0 });
+      expect(link(c)).toBe('e4,c5,Nf3,d6 w 1');
+      c.reading.close();
+      expect(link(c)).toBe('e4 w 1');
+      const quiz = make({ pgn, states: [{ ...due('A', 1), lineKey: lineKeyFromSans(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5']) }], config: config('repertoire') }).c;
+      expect(white(quiz)).toBe('Haupt');
+      expect(quiz.treeLink).toBeNull();
+    });
+
+    it('übernommene Züge stehen gleich in den Alternativen und zählen im Kapiteldialog als offen', () => {
+      const { c } = start(null);
+      const open = () => (c as unknown as { chapters: { open: number }[] }).chapters.reduce((n, x) => n + x.open, 0);
+      c.reading.open();
+      c.reading.cursor.goTo(0, 4);
+      expect([c.branchPath.length, open()]).toEqual([1, 3]);
+      c.onMovesTaken({ repertoireId: 1, name: 'R', color: 'w', moves: ['e4', 'e5', 'Nf3', 'Nc6', 'Bc4'], choices: null });
+      expect(c.branchPath.at(-1)!.moves.map(m => m.san)).toEqual(['Bb5', 'Bc4']);
+      expect(open()).toBe(4);
+    });
+
+    it('Lerneinstellungen geändert: die Linie beginnt neu, ein offener Blick ist weg', () => {
+      const { c, dialogResult } = start(null);
+      c.reading.suspend();
+      c.peek.show(c.session.currentLine!, 0, null, true);
+      expect(c.peek.isOpen).toBeTrue();
+      dialogResult.value = { ...c.session.learnSettings, size: c.session.learnSettings.size + 1 };
+      c.openLearnSettings();
+      expect([c.phase as string, c.peek.isOpen, c.reading.isOpen]).toEqual(['READ', false, true]);
+    });
+
+    it('beim Abfragen gilt dasselbe, ein ausdrücklich gewähltes Kapitel geht vor', () => {
+      const states = [['e4', 'e5', 'Nf3', 'Nc6', 'Bb5'], ['e4', 'e5', 'Nc3', 'Bc5', 'Nf3', 'd6', 'Bc4'], ['e4', 'e5', 'Nc3', 'Nc6', 'f4']].map(s => due('A', 1, { lineKey: lineKeyFromSans(s) }));
+      const { c } = start(decided('g1f3'), { query: {}, states });
+      expect(white(c)).toBe('Haupt,Nur Nc3');
+      expect(c.sessionUserMoves).withContext('3 und nur noch einer').toBe(4);
+      expect(white(start(decided('g1f3'), { query: { chapter: 'Offen' }, states }).c)).toBe('Haupt,Ruht');
+    });
+
+    it('einzelne Linien abweichend, auch offline', () => {
+      const own = decided('g1f3', { [lineKeyFromSans(['e4', 'e5', 'Nc3', 'Nc6', 'f4'])]: true, [lineKeyFromSans(['e4', 'e5', 'Nc3', 'Bc5', 'Nf3', 'd6', 'Bc4'])]: false });
+      expect(white(start(own).c)).toBe('Haupt,Ruht');
+      localStorage.setItem(REPERTOIRE_OFFLINE_PREFIX + '1', JSON.stringify({ meta: { id: 1, name: 'R' }, pgn: PGN2, states: [], config: null, lineOrder: 'repertoire', decisions: own }));
+      expect(white(start(null, { offline: true }).c)).toBe('Haupt,Ruht');
     });
   });
 });

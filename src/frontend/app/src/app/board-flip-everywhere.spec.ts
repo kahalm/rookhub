@@ -50,6 +50,15 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'boardFen()', why: 'Knopf im Kopf der Brettkarte', ownButton: '<mat-icon>swap_vert</mat-icon>' }],
 
   // ── bewusst ohne ──
+  'src/app/features/repertoire/repertoire-trainer.component.html': [
+    { match: '!pair', why: 'neben dem zweiten Brett ohne Brettzeile, sonst mit; beide Bretter stehen auf der gelernten Farbe' }],
+  'src/app/shared/reading/reading-view.component.ts': [
+    { match: 'main.fen', why: 'Brettzeile da, nur am Handy neben dem zweiten Brett nicht' }],
+  'src/app/shared/reading/variation-board.component.ts': [
+    { match: 'shown', why: 'zweites Brett: dreht mit dem ersten' }],
+  'src/app/features/repertoire/decisions/repertoire-decisions.component.html': [
+    { match: 'cursors()[i]', why: 'Reiter am Handy: die Bretter zum Vergleich stehen im Knopf' },
+    { match: 'r.fen', why: 'Mini-Vorschau in der Liste' }],
   'src/app/features/endgames/endgame-guide-diagram.component.ts': [
     { match: 'diagram().fen', why: 'kleines Diagramm im Text der Anleitung; das Beispielbrett darunter ist drehbar' }],
   'src/app/features/admin/tabs/admin-diagram-corrections.component.ts': [
@@ -61,6 +70,12 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'fen(r)', why: 'Mini-Vorschau in der Raumliste' }],
   'src/app/features/games/trainer-comments.component.ts': [
     { match: 'c.fen', why: 'Mini-Vorschau (120 px) am Trainerkommentar', mini: true }],
+  'src/app/features/repertoire/game-check/game-check.component.html': [
+    { match: 'spot.fen', why: 'Mini-Vorschau in der Ergebnisliste, steht schon auf der Seite des Repertoires' }],
+  'src/app/features/repertoire/plans/plan-setups-view.component.ts': [
+    { match: 'c.fen', why: 'Aufbau-Karte, immer aus Sicht der trainierten Seite; groß und drehbar wird sie angepinnt' }],
+  'src/app/features/repertoire/plans/plan-spot-card.component.ts': [
+    { match: 'spotFen()', why: 'Mini-Vorschau einer Belegstelle, immer aus Sicht der trainierten Seite; groß und drehbar wird sie angepinnt' }],
   'src/app/features/training-videos/training-notebook.component.ts': [
     { match: 'o.opening.fen', why: 'Mini-Vorschau (160 px) der Eröffnungsempfehlung', mini: true }],
   'src/app/features/training-videos/training-videos-list.component.ts': [

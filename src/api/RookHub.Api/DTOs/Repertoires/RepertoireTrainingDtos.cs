@@ -119,6 +119,12 @@ public record SrConfigDto(
     /// (1.020.2) — schlägt die Auto-Erkennung. Vorher nur im localStorage des Geräts.</summary>
     public Dictionary<string, string>? ChapterColors { get; init; }
 
+    /// <summary>Kapitel, die beim Lernen ausgelassen werden (Wahl DIESES Nutzers); <c>null</c> = keine.</summary>
+    public List<string>? SkippedChapters { get; init; }
+
+    /// <summary>Entscheidungen zwischen mehreren eigenen Zügen (DIESES Nutzers); <c>null</c> = keine.</summary>
+    public RepertoireDecisionsDto? Decisions { get; init; }
+
     /// <summary>Festgelegte Farbe des Repertoires (<c>w</c>/<c>b</c>), <c>null</c> = automatisch.</summary>
     public string? RepertoireColor { get; init; }
 }
@@ -129,6 +135,32 @@ public class SetChapterColorsRequest
 {
     [Required]
     public Dictionary<string, string> Colors { get; set; } = new();
+}
+
+/// <summary>Setzt die beim Lernen ausgelassenen Kapitel (ersetzt die gespeicherte Liste; leer = alle Kapitel lernen).</summary>
+public class SetSkippedChaptersRequest
+{
+    [Required]
+    public List<string> Chapters { get; set; } = new();
+}
+
+/// <summary>Was der Nutzer spielt, wo das Repertoire mehrere eigene Züge hat (ersetzt die gespeicherten Entscheidungen).</summary>
+public class RepertoireDecisionsDto
+{
+    /// <summary>Stellung (Farbe, Brett, Zugrecht, Rochade) → gewählte Züge in UCI, mit Leerzeichen getrennt; leer = ausdrücklich alle lernen.</summary>
+    [Required]
+    public Dictionary<string, string> Choices { get; set; } = new();
+
+    /// <summary>Einzelne Linien (Schlüssel wie beim Lernstand) abweichend davon: <c>true</c> = trotzdem lernen, <c>false</c> = ruht.</summary>
+    [Required]
+    public Dictionary<string, bool> Lines { get; set; } = new();
+}
+
+/// <summary>Einzelne Entscheidungen ändern; <c>null</c> = aufheben. Alles übrige bleibt.</summary>
+public class PatchDecisionsRequest
+{
+    [Required]
+    public Dictionary<string, string?> Choices { get; set; } = new();
 }
 
 /// <summary>Setzt die Reihenfolge der Linien im Trainer für den anfragenden Nutzer und dieses Repertoire.</summary>

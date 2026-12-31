@@ -18,6 +18,12 @@ public class RepertoireDto
     /// <summary>„Eigene Änderungen sperren“ (<see cref="Repertoire.OwnEditsLocked"/>); bei geteilten immer <c>false</c>.</summary>
     public bool OwnEditsLocked { get; set; }
 
+    /// <summary>Gesperrt, eigene Züge gehen trotzdem in die Ergänzung (<see cref="Repertoire.OwnLinesAllowed"/>).</summary>
+    public bool OwnLinesAllowed { get; set; }
+
+    /// <summary>Empfänger sehen die Ergänzung nicht (<see cref="Repertoire.OwnLinesPrivate"/>); bei geteilten immer <c>false</c>.</summary>
+    public bool OwnLinesPrivate { get; set; }
+
     /// <summary>Schreibziel (<see cref="Repertoire.WriteTarget"/>); bei geteilten immer <c>none</c>.</summary>
     public RepertoireWriteTarget WriteTarget { get; set; }
 
@@ -95,6 +101,12 @@ public class RepertoireDetailDto
     /// <summary>Wie <see cref="RepertoireDto.OwnEditsLocked"/>.</summary>
     public bool OwnEditsLocked { get; set; }
 
+    /// <summary>Wie <see cref="RepertoireDto.OwnLinesAllowed"/>.</summary>
+    public bool OwnLinesAllowed { get; set; }
+
+    /// <summary>Wie <see cref="RepertoireDto.OwnLinesPrivate"/>.</summary>
+    public bool OwnLinesPrivate { get; set; }
+
     /// <summary>Wie <see cref="RepertoireDto.WriteTarget"/>.</summary>
     public RepertoireWriteTarget WriteTarget { get; set; }
 
@@ -153,6 +165,8 @@ public class RepertoireFileDto
     public string FileName { get; set; } = string.Empty;
     public long FileSize { get; set; }
     public DateTime UploadedAt { get; set; }
+    /// <summary>Die Datei mit den eigenen Zügen („Ergänzungen“).</summary>
+    public bool IsOwnLines { get; set; }
     /// <summary>Nur bei „Varianten in einzelne Linien aufteilen": zerlegte Partien, Partien im Ergebnis, weggelassene
     /// Linien (doppelt/Präfix). Sonst null.</summary>
     public int? SplitGames { get; set; }
@@ -193,6 +207,10 @@ public class UpdateRepertoireDto
     public bool? UseForExtension { get; set; }
     /// <summary>„Eigene Änderungen sperren“ setzen; allein geschickt ändert es <c>UpdatedAt</c> nicht.</summary>
     public bool? OwnEditsLocked { get; set; }
+    /// <summary>„Ergänzungen erlauben“ trotz Sperre; ändert <c>UpdatedAt</c> ebenso wenig.</summary>
+    public bool? OwnLinesAllowed { get; set; }
+    /// <summary>Die eigenen Züge beim Teilen für sich behalten.</summary>
+    public bool? OwnLinesPrivate { get; set; }
     /// <summary>Trainingsfarbe: <c>w</c>, <c>b</c> oder <c>auto</c>, fehlend = unverändert. Allein geschickt ändert sie
     /// <c>UpdatedAt</c> nicht.</summary>
     [AllowedValues("w", "b", "auto", null)]

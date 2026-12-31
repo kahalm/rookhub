@@ -430,11 +430,24 @@ public class RepertoirePositionLookupServiceTests : IDisposable
     // ─── Auswahl und Farbe („Linien dieser Stellung" im Gesamtbaum) ─────────────────────────────────
 
     private Task<RookHub.Api.DTOs.Repertoires.PositionLookupResultDto> RequestAsync(int user, string? color = null, int[]? include = null,
-        int[]? exclude = null, int? repertoireId = null) =>
+        int[]? exclude = null, int? repertoireId = null, int[]? only = null) =>
         _svc.LookupAsync(user, new RookHub.Api.DTOs.Repertoires.PositionLookupRequestDto
         {
-            Fen = FenAfter("e4", "c5"), Color = color, Include = include?.ToList(), Exclude = exclude?.ToList(), RepertoireId = repertoireId,
+            Fen = FenAfter("e4", "c5"), Color = color, Include = include?.ToList(), Exclude = exclude?.ToList(), RepertoireId = repertoireId, Only = only?.ToList(),
         }, CancellationToken.None);
+
+    [Fact]
+    public async Task Lookup_Only_SearchesExactlyThese()
+    {
+        var user = await AddUserAsync("only");
+        await AddRepertoireAsync(user, "A", "[Event \"R\"]\n[White \"W\"]\n[Black \"K\"]\n\n1. e4 c5 2. Nf3 *");
+        var second = await AddRepertoireAsync(user, "B", "[Event \"R\"]\n[White \"W\"]\n[Black \"K\"]\n\n1. e4 c5 2. Nc3 *");
+
+        var res = await RequestAsync(user, only: [second]);
+
+        Assert.Equal(second, Assert.Single(res.Repertoires).RepertoireId);
+        Assert.Equal(1, res.ReadableRepertoires);
+    }
 
     [Fact]
     public async Task Lookup_Color_KeepsOnlyLinesOfTheColor_OwnChapterColorFirst()

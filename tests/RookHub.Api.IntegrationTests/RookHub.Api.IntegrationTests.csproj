@@ -20,6 +20,8 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/api/RookHub.Api/RookHub.Api.csproj" />
+    <!-- Nur für das SQL, das das Werkzeug erzeugt (LichessEvalsSqlTests). -->
+    <ProjectReference Include="../../tools/lichess-evals/LichessEvals.csproj" />
   </ItemGroup>
 
 </Project>

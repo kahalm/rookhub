@@ -53,6 +53,61 @@ public class OwnLinesMergerTests
         Assert.Contains("[Event \"Mein Repertoire\"]", result.OwnPgn);
     }
 
+    private const string Noted = "[Event \"a\"]\n[Black \"Meins\"]\n[ChessableColor \"white\"]\n\n1. e4 $1 {Raum} e5 2. Nf3 $16 {Zentrum} *";
+
+    private static string Text(string? pgn) => OwnLineNotes.Split(PgnMoveTree.EventHeaderSplit.Split(pgn!)[^1]).MoveText;
+
+    [Theory]
+    [InlineData("e4 e5 Nf3 Nc6", "1. e4 $1 {Raum} e5 2. Nf3 $16 {Zentrum} Nc6 *")]   // verlängert
+    [InlineData("e4 e5 Bc4", "1. e4 $1 {Raum} e5 2. Bc4 *")]                          // verzweigt
+    [InlineData("d4", "1. d4 *")]
+    public void Merge_TakesOverTheNotesOfTheSharedMoves(string moves, string expected)
+    {
+        var result = Merge(moves, Noted);
+
+        Assert.Equal(expected, Text(result.OwnPgn));
+        Assert.Equal(Key(moves), result.LineKey);
+    }
+
+    [Fact]
+    public void Merge_OtherColour_TakesNoNotes() => Assert.Equal("1. e4 e5 2. Bc4 *", Text(Merge("e4 e5 Bc4", Noted, color: 'b').OwnPgn));
+
+    [Fact]
+    public void Merge_NewNotes_ReachEveryOwnLineWithTheMove_EvenWhenNothingIsAdded()
+    {
+        var notes = new Dictionary<int, MoveNote> { [0] = new("?!", null, null) };
+        OwnLinesMerger.Result With(string moves) =>
+            OwnLinesMerger.Merge(new OwnLinesMerger.Request("R", 'w', moves.Split(' '), null, Notes: notes), [], Noted, NoColors);
+
+        var added = With("e4 e5 Bc4");
+        var unchanged = With("e4 e5");
+
+        Assert.Contains("1. e4 $6 e5 2. Nf3 $16 {Zentrum} *", added.OwnPgn);
+        Assert.Contains("1. e4 $6 e5 2. Bc4 *", added.OwnPgn);
+        Assert.Equal(("unchanged", "1. e4 $6 e5 2. Nf3 $16 {Zentrum} *"), (unchanged.Outcome, Text(unchanged.OwnPgn)));
+        Assert.StartsWith("[Event \"a\"]\n[Black \"Meins\"]", unchanged.OwnPgn);
+    }
+
+    [Fact]
+    public void Remove_TheShortenedLineKeepsItsNotes() =>
+        Assert.Equal("1. e4 $1 {Raum} e5 *", Text(Remove("e4 e5 Nf3", Noted).OwnPgn));
+
+    [Theory]
+    [InlineData("!", "±", "⩲ ist zu wenig")]
+    [InlineData("??", "−+", null)]
+    [InlineData(null, "∞", "{x}")]
+    public void Notes_AreReadByTheCommentReader(string? sign, string? evaluation, string? comment)
+    {
+        var note = new MoveNote(sign, evaluation, OwnLineNotes.Clean(comment));
+        var pgn = OwnLinesMerger.Merge(new OwnLinesMerger.Request("R", 'w', ["e4", "e5"], null, Notes: new Dictionary<int, MoveNote> { [0] = note }), [], null, NoColors).OwnPgn!;
+
+        var mark = Assert.Single(PositionCommentReader.Marks(pgn));
+
+        Assert.Equal(("e2e4", sign, evaluation), (mark.Uci, mark.Sign, mark.Evaluation));
+        Assert.Equal(note, OwnLineNotes.Read(OwnLineNotes.Split(pgn).MoveText).Notes[0]);
+        Assert.True(OwnLineNotes.IsOwnForm(pgn));
+    }
+
     [Theory]
     [InlineData("1. e4 e5 2. Nf3")]
     [InlineData("1.e4! (1. d4 d5) e5 {Kommentar} 2.Nf3")]
@@ -234,5 +289,18 @@ public class OwnLinesMergerTests
         var games = PgnMoveTree.ParseSections(Remove("e4 e5 Nf3", own, colors: new() { ["Umgefärbt"] = 'b' }).OwnPgn);
 
         Assert.Equal("Eigene Züge", Assert.Single(games).Black);
+    }
+
+    /// <summary>Die Notiz an einem Kurszug hat dieselben Züge wie der Rest, ist aber keine Linie: der Lernstand geht trotzdem auf ihn über.</summary>
+    [Fact]
+    public void Remove_NoteGameWithTheMovesOfTheRest_DoesNotCarryItsKey()
+    {
+        var request = new OwnLinesMerger.Request("Kurs", 'w', ["e4", "e5"], null, Course: true);
+        string[] course = [Course("1. e4 e5 2. Bc4")];
+        var own = OwnLinesMerger.Merge(request with { Moves = ["e4", "e5", "Nf3"] }, course, null, NoColors).OwnPgn;
+        own = OwnLinesMerger.Note(request, course, own, NoColors, new MoveNote("!", null, null), course: true)!.Value.OwnPgn;
+        Assert.Contains(OwnLineNotes.NoteTag, own);
+
+        Assert.Equal(Key("e4 e5"), Remove("e4 e5 Nf3", own, course[0], isCourse: true).RestKey);
     }
 }

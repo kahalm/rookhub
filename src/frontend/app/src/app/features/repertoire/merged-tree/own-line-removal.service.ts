@@ -70,7 +70,7 @@ export class OwnLineRemovalService {
     if (this.busy()) return;
     this.busy.set(true);
     const body = { moves: req.moves, color: req.color };
-    this.api.removeOwnLine(req.targetId, body, true).pipe(
+    this.api.removeOwnLine(req.targetId, body, { dryRun: true }).pipe(
       filter(stillThere),
       switchMap(({ removedLines }) => this.confirm.ask(
         removedLines === 1 ? 'repertoire.mergedTree.removeAskOne' : 'repertoire.mergedTree.removeAsk',

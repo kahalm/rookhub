@@ -60,12 +60,15 @@ import { MaiaSparring } from './maia/maia-sparring';
 import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
 import { TablebasePanelComponent, TablebaseVerdict } from './tablebase-panel.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
 import { fullscreenSupported } from '../../shared/fullscreen/fullscreen.util';
 import { NextMoveChoice } from './next-move-choice';
 import { analysisHotkey } from './analysis-hotkeys';
+import { siblingLine } from './next-move-choice';
 import { GamesService } from '../games/games.service';
 import { AnalyzeGameService } from '../games/analyze-game.service';
 import { AnalysisGameActionsComponent } from './analysis-game-actions.component';
+import { AnalysisTakeButtonComponent } from './analysis-take-button.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { apiErrorText } from '../../core/api-error';
@@ -75,6 +78,7 @@ import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -84,10 +88,10 @@ const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
   standalone: true,
   imports: [
     SpokenMovesDirective, CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
-    MatTooltipModule, TranslatePipe, SanPipe, AnalysisBoardComponent, AnalysisEngineCardComponent, PositionSetupComponent,
+    MatTooltipModule, TranslatePipe, ShortcutKeyPipe, SanPipe, AnalysisBoardComponent, AnalysisEngineCardComponent, PositionSetupComponent,
     PositionLookupTabsComponent, OpeningExplorerComponent, PositionMenuComponent, MarkPositionButtonComponent, AnalysisMoveTreeComponent,
     IconLabelDirective, MaiaSparringCardComponent, TablebasePanelComponent, LineStudyCardComponent,
-    CalcAnnotateCardComponent, AnalysisGameActionsComponent, LoadErrorComponent, HelpHintComponent, EvalPeekComponent,
+    CalcAnnotateCardComponent, AnalysisGameActionsComponent, AnalysisTakeButtonComponent, LoadErrorComponent, HelpHintComponent, EvalPeekComponent,
     StartRoomButtonComponent, BoardPhotoButtonComponent, MoveNavComponent],
   templateUrl: './analysis.component.html',
   styleUrl: './analysis.component.scss',
@@ -173,6 +177,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   noEngine = false;
   /** Partieseite der Partie (`?game=`, 0.900.0): „Mit Engine“ oben führt dorthin (Kurve, Klassen), statt hier aufzudecken. */
   gamePage: string | null = null;
+  /** Repertoire, aus dem man kommt (`?rep=`). */
+  repertoireId: number | null = null;
   /** Engine-Schalter vor „Ohne Engine“ — beim Zurückschalten wieder so (die gespeicherte Einstellung bleibt unberührt). */
   private engineOnBeforeBlind = true;
   /** Modus einer Partie mit Linien-Baum: `true` = ohne Engine. Seit 0.898.0 jederzeit umschaltbar (Kopf-Knopf, Karte);
@@ -322,6 +328,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     if (p.orientation) this.orientation = p.orientation;
     if (p.returnTo) this.returnTo = p.returnTo;
     this.gamePage = p.gamePage;
+    this.repertoireId = p.repertoireId;
     if (p.engine) this.picker.requestedId = p.engine;
     if (p.depth != null) this.depthSetting = p.depth;
     if (p.lines != null) this.linesCount = p.lines;
@@ -603,6 +610,11 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   pickNext(node: AnalysisNode): void {
     this.nextChoice = null;
     this.goToNode(node);
+  }
+
+  shortcuts(): ShortcutId[] {
+    const n = this.currentNode;
+    return available([!!n.parent, 'previous', 'first'], [n.children.length > 0, 'next', 'last'], [!!siblingLine(n, 1), 'variantDown'], [!!siblingLine(n, -1), 'variantUp'], [!this.study, 'star']);
   }
 
   @HostListener('window:keydown', ['$event'])

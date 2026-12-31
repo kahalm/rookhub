@@ -13,6 +13,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { SnackbarService } from '../../core/snackbar.service';
 import { GameAnalysis, GameAnalysisPosition, GameAnalysisService, GameConvergence } from './game-analysis.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
@@ -332,11 +333,14 @@ export class GameAnalysisDetailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void { this.poll?.unsubscribe(); this.movesObserver?.disconnect(); }
 
+  shortcuts(): ShortcutId[] { return available([this.index > -1, 'previous'], [this.index < this.positions.length - 1, 'next']); }
+
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
     if (!isBoardHotkey(e)) return;
-    if (e.key === 'ArrowLeft') { this.go(-1); e.preventDefault(); }
-    if (e.key === 'ArrowRight') { this.go(1); e.preventDefault(); }
+    const id = shortcutOf(e);
+    if (id === 'previous') { this.go(-1); e.preventDefault(); }
+    if (id === 'next') { this.go(1); e.preventDefault(); }
   }
 
   select(ply: number): void { this.index = ply; }

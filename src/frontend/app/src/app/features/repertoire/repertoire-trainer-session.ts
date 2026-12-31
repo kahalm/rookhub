@@ -4,16 +4,17 @@ import { applyUci, tryFreeMove, tryLoadFen } from '../../shared/chess/puzzle-mov
 import { ExpectedMove, judgeMove, resolveExpectedUci } from '../../shared/chess/line-solver';
 import type { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { normFen } from './repertoire-tree.util';
-import { destsAt, userMoveCount } from './repertoire-trainer.util';
+import { ownPlies } from './repertoire-learned-moves';
+import { destsAt } from './repertoire-trainer.util';
 import { lineKeyOf } from './repertoire-trainer-queue.util';
 import {
-  ADVANCE_MS, BoardMove, HINT_PLAYED_MS, LEARN_GAP_MS, LEARN_REPEATS, OPP_MOVE_DELAY_MS,
+  ADVANCE_MS, BoardMove, HINT_PLAYED_MS, LEARN_GAP_MS, OPP_MOVE_DELAY_MS,
 } from './repertoire-trainer-state';
 import { TrainerLearnMode } from './repertoire-trainer-learn';
 
 // Typen, Zeiten und Uhr stehen seit W7a in repertoire-trainer-state.ts — hier weiter erreichbar wie bisher.
 export {
-  ADVANCE_MS, HINT_PLAYED_MS, LEARN_GAP_MS, LEARN_REPEATS, LEARN_SHOW_MS, OPP_MOVE_DELAY_MS, TOLERATED_HOLD_MS, browserClock,
+  ADVANCE_MS, HINT_PLAYED_MS, LEARN_GAP_MS, LEARN_REWIND_MS, LEARN_SHOW_MS, OPP_MOVE_DELAY_MS, TOLERATED_HOLD_MS, browserClock,
 } from './repertoire-trainer-state';
 export type {
   BoardMove, PlayedComment, TrainerClock, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSessionHooks,
@@ -64,10 +65,10 @@ export class TrainerSession extends TrainerLearnMode {
   }
 
   private countUserMoves(queue: ParsedGame[]): number {
-    return queue.reduce((sum, l) => sum + userMoveCount(l, this.hooks.colorOf(l)), 0);
+    return queue.reduce((sum, l) => sum + ownPlies(l, this.hooks.colorOf(l)).filter(ply => ply >= (this.hooks.enterAt?.(l) ?? 0)).length, 0);
   }
 
-  startCurrentLine(): void {
+  override startCurrentLine(): void {
     const line = this.queue[this.qIndex];
     if (!line) { this.phase = 'DONE'; this.hooks.changed(); return; }
     // Timer der VORHERIGEN Linie unbedingt wegräumen — sonst kann ein spät feuernder
@@ -75,8 +76,9 @@ export class TrainerSession extends TrainerLearnMode {
     this.clearTimers();
     // Brett-Orientierung / „am Zug"-Text / Eval-Vorzeichen richten sich nach der Farbe DIESER Linie.
     this.color = this.hooks.colorOf(line);
-    this.chess = new Chess(line.fens[0]);
-    this.currentPly = 0;
+    this.learnStart = Math.max(this.hooks.enterAt?.(line) ?? 0, this.mode === 'learn' && this.learnSettings.onlyNew ? this.hooks.learnFrom?.(line) ?? 0 : 0);
+    this.chess = new Chess(line.fens[this.learnStart]);
+    this.currentPly = this.learnStart;
     this.lineHadWrong = false;
     this.lineHadHint = false;
     this.pendingWrong = false;
@@ -86,9 +88,12 @@ export class TrainerSession extends TrainerLearnMode {
     this.oppMoving = false;
     this.nextRepeatAt = null;
     this.holdComment = '';
+    this.learnHold = false;
     this.reviewPly = 0;
     this.fen = this.chess.fen();
-    this.lastMove = undefined;
+    const before = this.learnStart ? line.moves[this.learnStart - 1] : undefined;
+    this.lastMove = before ? [before.from as Key, before.to as Key] : undefined;
+    this.planPortions();
     this.advanceToUserMove();
   }
 
@@ -96,6 +101,8 @@ export class TrainerSession extends TrainerLearnMode {
   protected override advanceToUserMove(): void {
     const line = this.queue[this.qIndex];
     if (!line) { this.phase = 'DONE'; this.hooks.changed(); return; }
+    if (this.portionStep()) return;
+    if (this.readsPortion) { this.enterRead(); return; }
     if (this.currentPly >= line.moves.length) { this.finishLine(); return; }
 
     if (this.chess.turn() === this.color) {
@@ -105,9 +112,9 @@ export class TrainerSession extends TrainerLearnMode {
       this.hintLevel = 0;
       this.hintUci = null;
       if (this.mode === 'learn') {
-        // Nur der ERSTE Durchlauf (learnPass 0) zeigt den erwarteten Zug vor (geführtes Lernen);
-        // die Wiederholungs-Durchläufe verlangen ihn aus dem Gedächtnis.
-        if (this.learnPass === 0) { this.enterLearnShow(); }
+        // Nur der ERSTE Durchlauf (bzw. das Ansehen einer Portion) zeigt den erwarteten Zug vor;
+        // danach wird er aus dem Gedächtnis verlangt.
+        if (!this.fromMemory) { this.enterLearnShow(); }
         else { this.enterLearnPlay(); }
         return;
       }
@@ -137,8 +144,8 @@ export class TrainerSession extends TrainerLearnMode {
       // Learn: hat der gerade gespielte Gegnerzug einen Kommentar, halten wir an und zeigen ihn
       // dauerhaft (bis der User „Weiter" bestätigt) — sonst nur die kurze Pause bis zum nächsten Zug.
       if (this.mode === 'learn') {
-        const playedComment = (line.comments?.[this.currentPly - 1] || '').trim();
-        if (playedComment) { this.enterCommentHold(playedComment); return; }
+        const comment = this.holdCommentAt(this.currentPly);
+        if (comment) { this.enterCommentHold(comment); return; }
         this.oppTimer = this.clock.setTimeout(() => { this.oppTimer = null; this.advanceToUserMove(); }, LEARN_GAP_MS);
       } else {
         this.advanceToUserMove();
@@ -152,10 +159,11 @@ export class TrainerSession extends TrainerLearnMode {
     this.nextRepeatAt = null;
     this.reviewPly = this.currentPly;   // Nachbetrachtung beginnt in der Schlussstellung
 
-    // Learn-Modus: eine Linie muss LEARN_REPEATS-mal durchgespielt werden, bevor sie in den Pool wandert.
+    // Learn-Modus: eine Linie muss so oft wie eingestellt durchgespielt werden, bevor sie in den Pool wandert
+    // (Portionen haben ihre Durchgänge schon hinter sich).
     if (this.mode === 'learn' && line) {
       this.learnPass++;
-      if (this.learnPass < LEARN_REPEATS) {
+      if (!this.portionEnds.length && this.learnPass < this.learnSettings.passes) {
         // Noch nicht oft genug → beim „Weiter" dieselbe Linie erneut (noch nicht in den Pool).
         this.pendingRepeat = true;
         this.phase = 'LINE_DONE';
@@ -203,7 +211,8 @@ export class TrainerSession extends TrainerLearnMode {
   tap(): boolean {
     if (this.phase === 'LINE_DONE') this.continueLine();
     else if (this.phase === 'COMMENT') this.continueFromComment();
-    else if (this.phase === 'LEARN_SHOW' && this.learnComment) this.learnRetract();
+    else if (this.phase === 'READ') this.playPortion();
+    else if (this.learnWaits) this.learnRetract();
     else if (this.phase === 'FEEDBACK' && this.outcome !== 'wrong' && this.advanceTimer !== null) this.runAdvance();
     else if (this.phase === 'FEEDBACK' && this.outcome === 'wrong' && this.wrongShown) this.retryWrong();
     else return false;
@@ -445,6 +454,18 @@ export class TrainerSession extends TrainerLearnMode {
     this.learnPass = 0;
     this.pendingRepeat = false;
     this.startCurrentLine();
+  }
+
+  /** Jetzt diese Linie; die laufende kommt danach wieder dran, von vorn, außer sie ist fertig. */
+  jumpTo(line: ParsedGame): void {
+    const at = this.queue.indexOf(line);
+    if (at === this.qIndex) return;
+    if (this.phase === 'LINE_DONE' && !this.pendingRepeat) this.qIndex++;
+    if (at >= 0) {
+      this.queue = this.queue.filter(l => l !== line);
+      if (at < this.qIndex) this.qIndex--;
+    }
+    this.reinsertLine(line);
   }
 
   /** Nach „Lösung zeigen": der erwartete Zug ist gespielt → mit der Linie fortfahren. */

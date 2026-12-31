@@ -486,7 +486,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
     `src/app/testing/tile-hit.ts` (`elementFromPoint` an Ecken, Raster und Textstellen; jedes Nebenelement trifft sich
     selbst); Wache für die Verwendung in `testing/tile-hit.spec.ts`.
   - **Verwendet:** RookHub — Dashboard-Kacheln, Kurs-Zeilen der angepinnten Kurse und Woodpecker-Kachel (8.1),
-    Repertoire-Karten („Öffnen“; offline „Trainieren“), Kurskarten (Titel-Link → Detailseite; der aufgeklappte
+    Repertoire-Karten („Öffnen“), Kurskarten (Titel-Link → Detailseite; der aufgeklappte
     Kapitelblock liegt über der Fläche), E-Book-Regal (Titel; nicht bei Mehrfachauswahl), Trainerstunden (Karte und
     Trefferzeile → „Ansehen“), Wochenpost („Spielen“; nicht im Bearbeiten-Formular, die aufgeklappte Bestenliste liegt
     darüber), Punktepartie-Durchläufe, Partie-Analysen und Rekonstruktionen (Titel-Link), Favoriten („Nochmal lösen“),
@@ -589,6 +589,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - Knopf = Symbol + kurze Beschriftung; ganz schmal (≤ 380 px) darf die Beschriftung wegfallen (r2-rg-rep-toolbar).
   Steht ein Hauptknopf neben einer Moduswahl im Seitenkopf, wird er unter 600 px zum Symbolknopf (Name im `aria-label`
   + `title`), damit beide in **einer** Zeile bleiben und der Kopf in allen Modi gleich hoch ist (Repertoire, 0.759.2).
+  Kommen so viele Symbolknöpfe dazu, dass sie am Handy nicht in die Zeile passen (dort mit Offline-Kopie), bricht sie um.
   Symbole **in** Knöpfen behalten die Material-Größe (r2-rg-trainer-icons).
 - **Gesperrter Knopf → Grund sichtbar darunter** (leise Zeile), nicht nur im Tooltip (r2-rg-analyze-disabled) —
   am Handy gibt es keinen Hover. In einer Knopfzeile stehen Knopf und Grund in einer eigenen schmalen Spalte
@@ -652,6 +653,12 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 
 ### 5.6 Dialoge und Blätter
 
+- **Tasten** (RookHub, #89): Jede Taste hat EINE Bedeutung, sie steht in `shared/shortcuts/shortcuts.ts`; Seiten fragen `shortcutOf(event)` nach der Aktion und
+  nennen in `shortcuts()`, was gerade geht. `?` öffnet die Übersicht (720 px): oben „Hier wirksam“, darunter alle nach Gruppen, Tasten als Schild mit 1-px-Rahmen.
+  „Tastenkürzel“ steht nur an Geräten mit Maus oder Touchpad: im Menü und über 768 px als Tastatur-Symbol links vom Vollbild-Knopf (nicht in der angedockten Leiste). Gleiche Tasten in allen Sprachen, übersetzt wird die Beschreibung.
+- **Tasten einstellen** (RookHub, #89): Unter „Alle Tasten“ ist das Tastenschild der Knopf: antippen, neue Taste drücken, sie gilt sofort (gestrichelter Rahmen in Primär, solange
+  gewartet wird; Esc bricht ab). Ist sie belegt, steht die Rückfrage in der Zeile selbst, mit „Tauschen“ oder „Übernehmen“; ohne Antwort ändert sich nichts. Geänderte Zeilen
+  tragen einen Rückgängig-Pfeil, „Alle zurücksetzen“ steht unten links. Hinweise an Knöpfen nennen immer die geltende Taste (`shortcutKey`, `keyHint`), nie eine feste.
 - **Rückfragen** nur über `ConfirmService.ask(…)` (`shared/confirm-dialog/confirm-dialog.component.ts`, 47 Dateien),
   Texteingabe über `PromptService` (`shared/prompt-dialog/`). **Nie `window.confirm`** (unsichtbar im Vollbild,
   abschaltbar, Browsersprache; festgehalten durch `NativeConfirmGuardTests`). Oberflächen ohne Sprachwahl geben
@@ -672,7 +679,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - **Titel kurz**; lange Namen (Buchtitel) als kleine Zeile darunter (`subtitle`, r2-rp-mode-title).
 - Gleiche Frage = gleicher Dialog (Wochenpost nutzt `SolveModeService.openDialog`, r2-rk-weekly-mode-dialog).
 - Im Vollbild hängt `FullscreenOverlayService` die Overlays ins Vollbild-Element (`usePopover: false`).
-- PGN-Viewer-Dialog: ohne Polster, ≤ 768 px randlos (`.pgn-viewer-dialog`, `styles.scss`); am Handy fester Rahmen mit Reitern (8.1 „Partiefenster am Handy“).
+- PGN-Viewer-Dialog: ohne Polster, ≤ 768 px randlos (`.pgn-viewer-dialog`, `styles.scss`); am Handy fester Rahmen mit Reitern (8.1 „Partiefenster“).
 - **Erstes Feld unter dem Titel:** 8 px Luft für die schwebende Beschriftung — global in `styles.scss`
   (`.mat-mdc-dialog-title + .mat-mdc-dialog-content:has(.mat-mdc-form-field) { padding-top: 8px }`); Material setzt dort
   0 und der Inhalt scrollt, das Label des ersten Outline-Felds wurde halb abgeschnitten. Reine Text-Dialoge bleiben
@@ -723,7 +730,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   Titel, je Wert der Name und EIN leiser Erklärsatz darunter (`.hint`, `--mat-sys-on-surface-variant`), Zeile mind. 44 px;
   ein Wert, der für diesen Gegenstand nicht gilt, steht gar nicht in der Liste (statt gesperrt — „Nach dem Gegner“ nur
   für ein Repertoire mit gespeichertem Gegner, 0.999.3); der Inhalt trägt `rh-scroll-hint` (sechs Werte am kleinen Handy);
-  der GELTENDE Wert ist vorgewählt; unter der Liste ein Satz zur Geltung. Knöpfe „Abbrechen“ + „Speichern“ (Hauptknopf):
+  der GELTENDE Wert ist vorgewählt; Nebenwahlen („Bei Gleichstand“, „Beim Lernen“) stehen als Umschalter darunter und nur, wo sie wirken; dann ein Satz zur Geltung. Knöpfe „Abbrechen“ + „Speichern“ (Hauptknopf):
   gespeichert wird erst mit „Speichern“, Erfolg als `success`-Snackbar; scheitert es, bleibt der Dialog mit der Wahl offen
   (`warn`-Snackbar) — nie ein vorgetäuschtes „gespeichert“. Holt der Dialog den Stand selbst und scheitert das, steht
   `app-load-error` (Erneut versuchen) STATT der Auswahl und es gibt keinen Speichern-Knopf — eine Vorgabe sähe sonst wie
@@ -907,6 +914,11 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   jede Karte beginnt in ihrer eigenen Ausrichtung, die Druckblätter zeigen immer diese. Steht eine Bewertungsleiste
   daneben, dreht sie mit; ein neu gebautes Brett derselben Aufgabe bleibt gedreht. Das Analysebrett dreht ebenfalls hier und behält „FEN kopieren“ im ⋮-Menü; im App-Vollbild steht sein
   Drehknopf bei den Blätter-Pfeilen.
+- **Engine an einem Brett**: Schalter `app-engine-toggle` (`memory`, gefüllt = an) und Fenster `app-board-engine-panel` (Linien, Fehlergefahr)
+  sind EIN Baustein, der Schalter gilt überall gemeinsam; am Handy steht nur die beste Linie
+  und bei der Fehlergefahr nur die Stufe. Gesamtbaum und Leseansicht nutzen ihn; neue Bretter bauen keine eigene Fassung.
+- **Ergebnisbalken** `app-result-bar` (Weiß/Remis/Schwarz; Gesamtbaum, Eröffnungs-Explorer): jeder Teil zeigt seine Zahl, sobald sie
+  hineinpasst (ab 16 px), mit Prozentzeichen ab 32 px. Es zählt die gezeichnete Breite, nicht der Anteil.
 - **Brett & Figuren an jedem Brett** (1.090.0): Brett-Design und Figurensatz sind EINE Nutzer-Einstellung
   (`PreferencesService.boardLook`, Gerät + Konto) für alle Bretter aller Oberflächen. Jedes Brett mit Knopfzeile über dem
   Brett trägt links neben dem Vollbild-Knopf den Knopf „Brett & Figuren“ (`palette`, gleiche Größe/Blässe, Abstand 4 px,
@@ -950,6 +962,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Ende die letzten zwei. Was nur diese Seite braucht, steht in derselben Zeile dahinter; „Brett drehen“ gehört in die Brettzeile, nicht
   hierher. Eine Seite weicht nur mit fachlichem Grund ab, der in `move-nav-everywhere.spec.ts` steht.
 - Tippzonen **auf** einem Brett zum Ansehen: `app-board-tap` (bis 768 px, linke und rechte 40 %, nur über dem Brett, nie über der Brettzeile).
+  Sie gehören auf jedes Brett mit Zugleiste, auf dem man nicht zieht; Ausnahmen stehen mit Grund in `move-nav-everywhere.spec.ts`.
 - Tippzonen neben dem Brett: `.board-tap` (kein Markieren, kein Doppeltipp-Zoom); kein Tipp-Aufblinken.
 - Hinweiszeile unter dem Löser: bei `(pointer: coarse)` ≥ 44×44 px.
 - **Formular-Korrektur = EIN Bauteil** (0.816.0): `features/games/sheet-workbench/` (`app-sheet-workbench`) für RookHub
@@ -1101,6 +1114,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   der Aufgabe spielt (`SETUP`), nimmt das Löser-Brett Vorzüge an (`boardPremovable`/`boardLocked` aus `SolverBoardBase`);
   gespielt wird er, sobald der Löser am Zug ist, ein dann illegaler Vorzug fällt wortlos weg.
 - Stellung markieren: `app-mark-position-button` („+“, markiert grün gefüllt, `aria-pressed`).
+- **Pfeile mit Zahl, Kreis, Feldwahl** (`app-chess-board`, Seite „Pläne“): ein Pfeil des Aufrufers kann einen kurzen Text
+  an der Spitze tragen (`label`, eine Zahl: wie oft), gleiches Start- und Zielfeld zeichnet einen Kreis ums Feld, und auch
+  ein reines Anzeige-Brett meldet das angetippte Feld (`squareSelect`), damit man darauf eine Figur wählen kann. Die Wahl
+  gibt es immer auch ohne Brett (Chip-Liste), weil ein Feld kein Tastaturziel ist.
 - Analysebrett: Brettspalte klebt erst ab **900 px**, wo Brett und Seitenspalte sicher nebeneinander stehen (Brettspalte
   lässt dort 300 px frei); 769–899 px steht das Brett mittig einspaltig und scrollt mit. Bewertungsleiste mit 1-px-Rahmen
   `--mat-sys-outline` (Weißanteil sonst im hellen Design unsichtbar). Pfeile (autoShapes) erst auf ein gemessenes Brett
@@ -1846,8 +1863,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   fertig“ hinter „Im Analysebrett öffnen“ (nicht während der Abfrage). Offline: Raum gesperrt mit Grund als zweite Zeile,
   Link wird Analysebrett-Link. Ein Link, den erst der Server liefert, geht am Handy ins Teilen-Blatt, am PC in den
   Link-Dialog mit QR-Code (Besitzer) bzw. als Snackbar mit „Kopieren“ (5.7, kein ungefragtes Schreiben).
-- Gesamtbaum, **Ab hier trainieren**: Primärknopf (`fitness_center`, ≥ 44 px) in einer eigenen Zeile zwischen Zugbaum und „Linien
-  dieser Stellung“; er öffnet ein `mat-menu` mit „Stellungen üben“ (`quiz`) und „Linien wiederholen“ (`replay`), die zuletzt
+- Gesamtbaum, **Ab hier trainieren**: Primärknopf (`fitness_center`, ≥ 44 px) rechts in der Zeile unter dem Brett;
+  er öffnet ein `mat-menu` mit „Stellungen üben“ (`quiz`) und „Linien wiederholen“ (`replay`), die zuletzt
   benutzte Art zuerst. Was an der Stellung nicht geht, steht nicht im Menü; ohne beides und während eine Stellung lädt, fehlt
   der Knopf. „Linien wiederholen“ fragt bei mehreren Repertoires in einem Auswahlfenster (560 px): je Repertoire ein
   Rahmenknopf über die volle Breite (≥ 44 px) mit Name links und „bis zu N Linien“ leise rechts; ein Klick startet.
@@ -1860,6 +1877,73 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Stellung · N“ mit ✕ (Symbolknopf) und rechts, nur wenn Linien fällig sind, der Schalter „nur fällige“ (Rahmenknopf mit
   `aria-pressed` wie „Kommentare zeigen“). Ende und Leerzustand: ein Primärknopf „Weiter mit „<Repertoire>““, nach dem
   letzten „Zurück zum Gesamtbaum“; am Ende zusätzlich „Erneut trainieren“ als Rahmenknopf.
+- **Repertoire-Trainer, fester Bildschirm** (#88): Brett, Aufgabe und Knöpfe bleiben an ihrem Platz, nur Kommentare rollen
+  (`.side-comments`, oben der Kommentar zum Zug, um den es gerade geht; mit jedem Zug beginnt der Bereich wieder oben). Ab
+  900 px ist die Seitenspalte so hoch wie das Brett und `.side-task` steht an ihrem unteren Ende; darunter klebt `.side-task`
+  am unteren Fensterrand. Am Handy (< 600 px) steht der Kommentar direkt unter dem Brett vor Zähler und Zügen,
+  „Überspringen“, „Pausieren“ und „Kommentare zeigen“ sind Symbolknöpfe (44 px, Beschriftung für Bildschirmleser) in einer
+  Zeile mit „Weiter“, und die Reihenfolge steht beschriftet im ⋮, das in die Titelzeile rückt. Beim Halt nach einem
+  Gegnerzug sind Zug und Kommentar des nächsten eigenen Zugs verdeckt; dort und bei „Linie fertig“ steht keine
+  Zugaufforderung, und „Nächste Linie“ kommt vor der Nachbetrachtung.
+- **Repertoire-Trainer, Lernen einstellen** (#88): Dialog mit Plus/Minus-Zeilen (Züge je Portion, So oft selbst spielen) und Schaltern, mit
+  Beispielen zur Aufteilung. Geöffnet mit `tune` rechts in der Kopfzeile des Lernens oder im ⋮.
+- **Repertoire-Trainer, Lernen ist ein Lesetext neben dem Brett** (#88): Links Brett und Leiste, rechts EIN Feld: Kopfzeile, Text, Balken der
+  Portionen, Fuß mit EINEM Hauptknopf und rechts Nebenaktionen als Symbole. Beim Lesen („Diese 3 Züge spielen“) und beim Spielen steht alles an
+  derselben Stelle, der Text wächst beim Spielen mit. Züge laufen in der Zeile, ein Kommentar steht als Absatz unter seinem Zug
+  (`app-reading-moves` mit `flow`), Bekanntes ist blass, der gezeigte Zug in Primär hinterlegt. Der angetippte Zug im Kommentar ist ebenso
+  markiert, eine Leiste darüber entfällt, weil sie den Text verschöbe. Linienname und „Linie x von y“ stehen klein über dem ersten Zug, der
+  Kapitelname neben dem Namen des Repertoires. Am Handy füllt das Lernen genau das Fenster (`learn-frame-mode`), nur der Text rollt.
+- **Repertoire-Trainer, Verzweigungen in der Kopfzeile** (#88): `app-line-branches` zeigt die echten Züge, nicht Kapitelnamen: erst den Weg
+  („2…Sc6 ›“, blass; am PC die letzten drei, am Handy einer), dann die Züge der letzten Verzweigung in der Reihenfolge des
+  Repertoires, in der sie auch gelernt werden. Der Kreis davor füllt sich mit dem gelernten
+  Anteil, grün mit Haken = alles; Zahlen stehen nur im Tooltip („5 von 43 gelernt“).
+  Eigene Alternativen, die gerade nicht gelernt werden (Kapitel ausgelassen, Linie ruht), stehen blasser mit gestricheltem Kreis dahinter. Mehr als sechs Züge (Handy vier) sind hinter „+5“
+  eingeklappt, der eigene ist immer dabei. Ohne Verzweigung steht dort der Linienname.
+- **Repertoire-Trainer, kurz woanders hinsehen** (#88): Jeder Zug der Zugliste und jede Alternative ist anklickbar und zeigt ihre Stellung; das
+  Lernen ruht so lange. Hauptknopf „Weiter lernen“ (Leertaste, Tipp aufs Brett), bei einer Alternative daneben „Diese Linie lernen“. In der
+  laufenden Linie geht es nie über die Zugliste hinaus, sonst stünde die Lösung da. Auch Züge in Kommentaren sind anklickbar
+  (`app-comment-parts`, wie in der Leseansicht): nur das Brett wechselt, der Kommentar bleibt stehen, der gezeigte Zug ist in Primär
+  hinterlegt; ←/→ gehen durch die Züge des Kommentars.
+- **Repertoire-Trainer, Leseansicht** (#88): Nach einer gelernten Linie geht `app-reading-view` von selbst auf, beim Lernen jederzeit über den Schalter unter
+  dem Brett, beim Abfragen erst bei fertiger Linie (sonst stünde die Lösung da). Bekannte Züge sind wie in der Zugliste des Trainers blass (`known`).
+  Der Trainer gibt Kopf, Fuß und Schalter hinein (`head`, `foot`, `switches`); „Im Analysebrett öffnen“ und „Teilen“ sind dort Symbole, am Handy unter Extras.
+- **Kapitel zum Lernen** (Repertoire-Trainer): beim Lernen links neben der Reihenfolge ein Rahmenknopf (`bookmark`) mit der geltenden Auswahl
+  („Alle Kapitel“, „31 von 40 Kapiteln“), unter 1120 px im ⋮; nur bei mehreren Kapiteln. Ist die Auswahl gelernt und anderswo etwas offen, führt der
+  Leerzustand zur Kapitelwahl.
+- **Entscheidungen** (Repertoire, `decisions/`): Liste der Stellungen mit mehreren eigenen Zügen (Mini-Brett, Züge mit Zahl der Linien, abgewählte durchgestrichen),
+  gruppiert in offen, entschieden, erledigt. „Durchgehen“ ist der Hauptknopf, daneben „Empfehlungen übernehmen (n)“. Der Vergleich füllt das Fenster: je Zug eine Karte mit
+  Brett, Kommentar, Zahlen und Linien, unten fest „Das spiele ich“; der empfohlene Zug hat vor der Wahl den gefüllten Knopf. Am Handy stehen alle Bretter als Reiter
+  nebeneinander, darunter der Text des gewählten. Nichts ruht ohne Klick. Beim Lernen führt ein gestrichelter Link im Text direkt hinter dem Zug hierher („Alternative: 13.Dd3“, ohne Wahl „Auch im Lernen: …“), dazu `alt_route` in der Kopfzeile.
+  Einstieg vor dem Training: Rahmenknopf „Entscheidungen“ im Kopf der Repertoire-Seite (Ansicht Linien, am Handy nur das Symbol). In der Fußzeile steht immer
+  „Nächste Entscheidung“, nach der Wahl gefüllt; aus dem Lernen zusätzlich „Weiter lernen“ (am Handy nur der Pfeil im Kopf).
+- **Zweites Brett für Varianten** (Lernen im Repertoire-Trainer, #88; `app-variation-board`): Das große Brett bleibt bei der Linie, Varianten aus dem Kommentar
+  laufen auf einem kleineren rechts im Textfeld (gestrichelter Rahmen in `--rh-warn`, „Variante 2 von 2“). Vorher steht dort blass, wo die erste beginnt; hat die Linie
+  keine, die Stellung der Linie: Man kann dort jederzeit selbst ziehen, die Linie links bleibt stehen (Hinweissatz darunter). Unter 1100 px stehen beide Bretter nebeneinander, solange man in einer Variante ist; dort zieht man zuerst auf dem großen Brett. Einstellung in „Lernen einstellen“:
+  aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto hängt und jedes Gerät sie für sich auslegt.
+- **Eigene Züge** (`app-own-moves`, #88): Züge, die man aus der Engine-Linie antippt, laufen wie eine Variante auf dem zweiten Brett und stehen darunter als Folge
+  antippbarer Züge („Eigene Züge“), der gezeigte in Primär. ← geht Zug für Zug zurück und erst vor dem ersten in die Linie. Ohne zweites Brett stehen sie unter der Engine.
+- **Kommentare schreiben** (#88): Symbolknopf `add_comment` (Taste N) in der Leiste unter dem Brett für den Zug der Linie und unter dem zweiten Brett für den dort
+  gezeigten. An einem Zug, der schon im Repertoire steht, wird sofort gespeichert; an einem ausprobierten steht der Kommentar als eine Zeile unter den eigenen Zügen
+  und geht mit „Bis … übernehmen“ mit. Im Text steht er nach dem Kommentar des Kurses in einem eigenen Feld, nie statt seiner. Bei einem mit einem
+  geteilten Repertoire ist der Knopf gesperrt. Unter 360 px sind die Schalter der Leiste 36 px und die Zugknöpfe 40 px breit, damit sie in eine Zeile passt.
+- **Eigener Kommentar** (`.rh-own-comment`, #88): getönte Fläche (12 % Primär) mit 3-px-Randlinie links in Primär und `edit_note` davor, in Lesetext, Trainer,
+  „Kommentare zur Stellung“ und „Ergänzungen“ gleich. Randlinie und Symbol tragen die Bedeutung auch ohne Farbe.
+- **Züge übernehmen** (#88): unter den eigenen Zügen Rahmenknopf „Bis 5…d5 übernehmen“ (`playlist_add`), am Analysebrett unter dem Zugbaum; danach steht dort
+  „✓ In „…“ gespeichert“. Das Fenster (480 px) nennt das Ziel. Steht der neue Zug neben einem eigenen, drei Möglichkeiten mit je einer
+  Unterzeile, was dann gelernt wird; „Als Alternative merken“ ist vorausgewählt. Sonst ein Satz statt einer Frage.
+- **Zeichen „eigene“** (#88): Rahmenetikett für Linien und Züge aus den Ergänzungen, in Linienliste, Lerntext und Gesamtbaum; im Baum mit `edit_note`, ebenso vor eigenen Kommentaren in „Kommentare zur Stellung“. Nie bei
+  Empfängern einer Freigabe.
+- **Ergänzungen (n)** (#88): Textknopf in voller Breite über der Linienliste, nur wenn es welche gibt (eigene Linien und Kommentare an Zügen des Kurses); Hinweise als getöntes Etikett. Alles Weitere im Fenster (560 px).
+- **Gesamtbaum: „Spiele ich / Alternative“** (#88): zweigeteilter Schalter rechts in der Herkunftszeile, nur an eigenen Zügen mit einer Wahl. Alternativen sind blass und
+  ohne Pfeil. Ein Zug bleibt immer „Spiele ich“.
+- **Ruhezone im Lesetext** (`calm-scroll.ts`, #88): Zug und Kommentar sind ein Block. Der Text steht still, solange der Block ganz zu sehen ist; sonst rückt er einmal,
+  bis er etwa in der Mitte steht (höher als das Feld: er beginnt oben). Nie bei jedem Schritt scrollen, nie einen Kommentar unten abschneiden.
+- **Tasten in Varianten** (überall, wo ein Lesetext steht: Trainer, Leseansicht, Vergleich unter „Entscheidungen“, geteilte Linien; `reading-keys.ts`; ebenso Kursansicht und Puzzle-Kommentare, `comment-keys.ts`): Umschalt+↓/↑ wechselt die Linie (Kursansicht, geteilte Linien; nicht nur Bild↓/Bild↑, die fehlen auf vielen Tastaturen), Umschalt+←/→ geht wie Pos1/Ende an Anfang und Ende; ↓ in die erste und zur nächsten Variante, ↑ zur vorigen und hinaus, ←/→ bleiben in der Variante, Esc zurück.
+- **Repertoire-Trainer, Stellung im Baum** (#88): `account_tree` in der Leiste unter dem Brett (Taste B) öffnet die gezeigte Stellung in einem neuen Tab im
+  Gesamtbaum, nur mit diesem Repertoire; das Lernen bleibt stehen. Beim Abfragen erst bei fertiger Linie.
+- **Tastenkürzel im Repertoire-Trainer**: Jeder Knopf mit Taste nennt sie im Tooltip („Mausrutscher (Taste M)“) und in `aria-keyshortcuts`;
+  beim Lernen ist → dasselbe wie „Weiter“ (Gegenstück zu ← „Zug zurück“), gezogen wird trotzdem selbst.
+  `app-move-nav` mit `keys`, wenn die Seite auch mit den Pfeiltasten blättert.
 - Repertoire-Trainer (d3): Kopf = Name des Repertoires, „Repertoire-Trainer“ leise daneben; **Reihenfolge der Linien**
   (0.996.0, löst den Umschalter „Häufigste Linien zuerst“ ab) als beschrifteter Rahmenknopf `.order-btn` (`sort` + die
   GELTENDE Reihenfolge als Text, `aria-label` „Reihenfolge im Training: <Wert>“, Tooltip sagt, was der Knopf tut) — er
@@ -1870,7 +1954,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (dort bestimmt der Gegner die Reihenfolge) ebenfalls kein Reihenfolge-Knopf — in der Gegner-Sitzung rückt das ⋮ am
   Handy wie im Leerzustand in die Titelzeile (`.more-solo`), nie ein Knopf allein in einer Zeile. **Kopfleiste bei
   600–768 px** (0.999.1): Zurück, Name und Moduswahl in der ersten Zeile, Reihenfolge-Knopf (links) und ⋮ (rechts)
-  GEMEINSAM in einer zweiten, 8 px darunter wie am Handy — in einer Zeile blieben dem Namen dort nur 28–190 px („S…“);
+  GEMEINSAM in einer zweiten, 8 px darunter — in einer Zeile blieben dem Namen dort nur 28–190 px („S…“);
   ab 769 px eine Zeile, der Name kürzt sich mit „…“. Ohne Knopf (Leerzustand, Gegner-Sitzung) bleibt es bei einer Zeile.
   **Gegen den gespeicherten Gegner eines „Prep: …“-Repertoires** (0.999.3) gilt die Reihenfolge-Einstellung: dort steht der
   Reihenfolge-Knopf (und das ⋮ ohne `.more-solo`), der Dialog hat sechs Werte; „kein Knopf, ⋮ in der Titelzeile“ gilt nur
@@ -1919,17 +2003,33 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   stehen ohne Prozent: sie zählen Linien, nicht Häufigkeit. Hinweise und Leerzustände stehen im Kasten unter dem Zugpfad,
   damit „Zurück“ immer erreichbar bleibt; beim Laden bleibt der alte Baum stehen und nimmt keine Züge an. „Datenbankzüge“
   ergänzt häufige Züge außerhalb der Auswahl: Zug in normaler Stärke und leiser, rechts kursiv
-  „nicht in deiner Auswahl“ statt der Linienzahl. ⚙ am Ende der Statistikzeile wie im Lochfinder, Elo und Tempo als zweite Zeile.
+  „nicht in deiner Auswahl“ statt der Linienzahl. ⚙ am Handy am Ende der Statistikzeile wie im Lochfinder, Elo und Tempo als zweite Zeile.
   „Siege und Remis“ (Vorgabe an) zeigt zwischen Zug und Anteil einen Balken Weiß/Remis/Schwarz (16 px,
   Farben wie im Eröffnungs-Explorer, Prozentzahl ab 22 %, Anteile als `aria-label`); ohne Zahlen kein Balken.
-  **Schalter der Anzeige** stehen ab 600 px als EINE Zeile Symbolknöpfe unter dem Brett (Name als Tooltip und `aria-label`,
-  `aria-pressed`, an = `secondary-container`): Pfeile (`north_east`), Datenbankzüge (`storage`), Siege und Remis
-  (`stacked_bar_chart`); jeder mit eigenem Symbol statt des Auges. Am Handy stehen sie mit Text im Reiter „Optionen“.
+  **Zugzeile in zwei Zeilen**: oben Zug, Balken, Anteil, darunter links Linienzahl und Herkunft (langer Name mit Auslassung), rechts
+  der **Trend** „↑ 19 % → 28 %“ (12 px, halbfett, ohne Farbe; Vorlesetext „Trend: von 19 auf 28 Prozent“): Anteil über alle Jahre und
+  zuletzt (Meister fünf Jahrgänge, Lichess zwölf Monate), nur ab 3 Prozentpunkten und 100 Partien im Zeitraum, sonst dort die Zahl der
+  Partien. Er kommt nach, ohne dass sich Zeilen verschieben; klappt die Abfrage nicht, fehlt er ohne Hinweis. Schalter „Trend“,
+  Vorgabe an. Die ganze Zeile führt den Zug aus, Knöpfe darin ausgenommen.
+  **Bewertung** (Vorgabe aus): hinter dem Zug ein Feld (48 × 20 px, 12 px), immer aus Sicht von Weiß,
+  „+0,34“ bzw. „#3“; ab +0,70 hell, dazwischen grau, ab −0,70 dunkel (die drei Farben des Ergebnisbalkens), „…“ mit gestricheltem Rand, solange gerechnet wird.
+  Antippen (44 px hoch) zeigt darunter Herkunft und Tiefe, ohne den Zug zu spielen. Züge ohne Wert haben kein Feld, die Spalte bleibt.
+  **Zeichen aus den Repertoires**: das Zugzeichen direkt am Zug („Dc2!“), die Bewertung („±“) halbfett vorn in der zweiten Zeile.
+  Schreiben die Repertoires Verschiedenes, steht keins davon; „Verschieden beurteilt“ (Knopf in der zweiten Zeile) klappt auf, wer was
+  schreibt. Ohne eigene Farbe, ohne Schalter; sie stehen zugleich mit der Liste da, auch in der Grundstellung.
+  **Breit (ab 600 px) steht jeder Schalter dort, wo er wirkt**, immer als Symbolknopf (Name als Tooltip und `aria-label`, `aria-pressed`,
+  an = `secondary-container`). *Seitenkopf*: was für die ganze Seite gilt (Farbe, Repertoires, Schreiben in, Statistik von). *Unter dem
+  Brett*: Pfeile (`north_east`) und rechts „Ab hier trainieren“. *Zugzeile* rechts oben (dieselbe wie am Handy, einzeilig wischbar, Zurück als
+  Pfeil am Anfang), an ihrem Ende: Kommentare (`chat_bubble_outline`) und Engine (`memory`). *Leiste über der Zugliste*: Umschalter
+  Linien/Beliebtheit/Bewertung (bester Zug für die Seite am Zug oben; schaltet die Bewertungen mit ein), Datenbankzüge (`storage`), Siege und Remis (`stacked_bar_chart`), Trend (`trending_up`), Bewertung (`exposure`), ⚙. Das
+  Zahnrad öffnet ein Menü mit einem Eintrag, der Quelle, Datenbank, Zahl der Partien, Elo und Tempo nennt; eine eigene Quellenzeile gibt es
+  breit nicht. Rechts reicht die Spalte so weit wie Brett und Leiste darunter; die Zugliste nimmt den Rest (mindestens 220 px) und scrollt.
+  Am Handy stehen die Schalter mit Text im Reiter „Optionen“.
   **Schreiben in**: Rahmenknopf (`edit_note`, „Schreiben in: <Name>“, langer Name mit Auslassung, Tooltip) hinter der
   Repertoire-Auswahl → Auswahlfenster (560 px): je Repertoire ein Rahmenknopf (≥ 44 px), das geltende mit Haken, unten
   „Neues anlegen“; geteilte, Vorbereitungen und gesperrte fehlen. **Entwurf** (unbekannte Züge): im Zugpfad kursiv und
-  leiser; unter dem Brett ein umrandeter Kasten „N neue Züge“ (ggf. zweite Zeile „Deine Antwort fehlt noch“), Primärknopf
-  „In „<Name>“ speichern“ (ohne Ziel „Ziel wählen und speichern“) und Textknopf „Verwerfen“ (≥ 44 px). Ohne Trainings- und
+  leiser; in der Fußzeile des Kommentarkastens (am Handy ein umrandeter Kasten) „N neue Züge“ (ggf. zweite Zeile „Deine Antwort fehlt noch“), Textknopf „Verwerfen“ und dahinter
+  der Primärknopf „Speichern“ (Tooltip „In „<Name>“ speichern“; ohne Ziel „Ziel wählen und speichern“; ≥ 44 px). Ohne Trainings- und
   Linienangebote, solange die Stellung im Entwurf liegt. Gespeichert, aber noch nicht im Baum: derselbe Kasten mit „Gespeichert, der
   Baum wird aktualisiert …“, ohne Knöpfe, Züge im Pfad normal; Verlassen fragt nicht. Fehlt der Zug danach im Baum, sagt es eine Snackbar.
   Hört das Nachfragen auf: „Gespeichert. Der Baum zeigt die Züge noch nicht.“ mit Textknopf „Neu laden“. Solange gespeichert wird, ist
@@ -2041,13 +2141,55 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   zählt. Klick öffnet einen Dialog (420 px): ein Satz Erklärung, Stunden und Minuten, „Nicht mitzählen“; fehlt Datum oder
   Seite, steht dort der Link zum Korrigieren statt der Felder. Trainingsziele → Verlauf nennt Partien ohne Datum als kurze
   Liste mit Links, nur wenn es welche gibt.
+- **Pläne (`/repertoires/:id/plans`, Issue #72):** Einstieg ist der Rahmenknopf „Pläne“ (`lightbulb`) im Kopf der
+  Repertoire-Seite, unter 600 px wie „Abfragen“ nur das Symbol. Seitenkopf nach 5.1 (Zurück-Pfeil, Titel, darunter leise der
+  Name des Repertoires, Hilfe-Fragezeichen). Darunter EINE Leiste: Kapitelwahl (`mat-select`, Linienzahl in Klammern),
+  Ansichtswahl als `mat-button-toggle-group` mit Text („Figur anklicken“ | „Merkregeln“ | „Aufbau“ | „Züge vergleichen“; unter
+  600 px volle Breite, 13 px, ohne Häkchen), nur bei Bedarf das Ankreuzfeld „Nebenvarianten mitzählen“ und, nur in den ersten beiden Ansichten, der Regler „Vorschläge“
+  (`mat-slider`, fünf Stufen, „weniger“ links, „mehr“ rechts, Vorgabe die Mitte, am Gerät gemerkt; die Stellung steht
+  in Worten darunter, nicht in der Blase am Regler, die nur kurze Zahlen fasst). Kapitel und Ansicht
+  stehen in der Adresse. Züge stehen in der gewählten Zugschreibweise (5.14), schwarze mit „…“ davor.
+  - **Figur anklicken:** links die Grundstellung (höchstens 420 px, bleibt beim Scrollen stehen; unter 900 px oben), eine
+    eigene Figur wählt man am Brett. Eine Chip-Liste darunter gibt es nur für Tastatur und Vorleser, sichtbar erst mit Fokus. Blaue Pfeile zeigen die ersten Züge der Figur mit der
+    Zahl der Stellungen an der Spitze, die Strichstärke folgt dem Anteil; gelbe Pfeile sind ihre späteren Züge, ein Kreis
+    markiert die gewählte Figur. Rechts je Zielfeld: Zug als Überschrift, leise Zahlenzeile (`.rh-dots`), Regelkasten,
+    Belegkarten (vier, dann „Alle n zeigen“).
+  - **Regelkasten:** 4 px Kante links und getönte Fläche (12 %) in `--rh-success`, bei einer schwachen Regel in
+    `--rh-warn`; der Satz in 1 rem mit fetten Zügen, darunter leise die Zahlen. Gibt es zu einem Zielfeld keine Regel, steht
+    an derselben Stelle ein neutraler Kasten mit dem Grund. Werkzeuge als Textknöpfe unter den Zahlen: „Belege (n)“,
+    „Ausnahmen (n)“, „Andere Fälle (n)“ klappen Belegkarten auf (immer nur eine Liste), „Begründungen (n)“ klappt
+    alle Bedingungen, die denselben Zug erklären, als `mat-checkbox`-Liste mit ihren Zahlen auf (auch in „Figur anklicken“): Welche der
+    Grund sind, entscheidet der Nutzer. Mehrere gelten zusammen und stehen mit „und“ im Satz, die Zahlen werden neu gezählt; eine
+    bleibt immer angekreuzt, höchstens vier. „Übernehmen“ (`bookmark_add`) und „Verwerfen“ (`close`) halten fest,
+    „Umformulieren“ (`edit`) öffnet den Satz als Textfeld und übernimmt ihn in eigenen Worten. Ohne Rückfrage, weil umkehrbar.
+  - **Selbstverständliches:** Regeln, bei denen der Zug sonst unmöglich wäre oder eine Figur kostete, stehen nicht unter den Vorschlägen,
+    sondern eingeklappt am Ende des Abschnitts unter „Selbstverständlich (n)“ (Textknopf, `expand_more`), mit dem Grund als leise Zeile.
+  - **Belegkarte:** kleines Brett (160–199 px, ohne Brettknöpfe und Koordinaten: groß und drehbar wird es angepinnt) aus Sicht der trainierten Seite,
+    darunter die Zugfolge ab dem gemeinsamen Anfang mit dem gemeinten Zug als Pille in `--rh-accent` 22 %, dann leise
+    Linienzahl und Linienname (gekürzt, nie „?“). Unten rechts der Symbolknopf „Brett anpinnen“ (`push_pin`).
+  - **Nebeneinander:** bis zu drei angepinnte Bretter stehen als Kasten über der Ansicht, je Linie eines; jedes blättert mit
+    ‹ › in seiner Linie. Ab dem zweiten Brett sind die Felder gelb eingekreist, die anders besetzt sind als im ersten.
+    Unter 600 px bleiben die Bretter groß (78 % der Kastenbreite) und werden im Kasten seitlich gewischt.
+    Beim vierten Versuch ist der Knopf gesperrt, sein Name nennt den Grund.
+  - **Meine Merkregeln:** übernommene Regeln stehen oben in der Ansicht „Merkregeln“ mit den Zahlen von heute; eigener
+    Wortlaut steht groß, der vorgeschlagene Satz klein darunter, die Notiz als Absatz. „Umformulieren oder Notiz“ öffnet
+    zwei Felder an Ort und Stelle („Speichern“ ist dort der Primärknopf), „Wieder lösen“ macht die Regel zum Vorschlag.
+    Verworfenes liegt eingeklappt unter „Verworfen (n)“ mit „Zurückholen“.
+  - **Eigene Merkregel:** Textknopf `add` neben der Überschrift „Meine Merkregeln“ öffnet das Formular an Ort und Stelle (Satz als
+    Pflichtfeld, Notiz). Belege sind die angepinnten Bretter der Seite, angehängt mit einem Rahmenknopf. Löschen fragt nach,
+    weil der eigene Text danach weg ist.
+  - **Aufbau:** Karten (ab 260 px) mit den Zügen des Gegners als Überschrift und einem Brett ohne Knöpfe; gelbe Kreise um eigene
+    Figuren, die nur hier so stehen, Züge nur dieses Aufbaus als Pille wie auf der Belegkarte. Anpinnen oben rechts.
+  - **Züge vergleichen:** EIN Auswahlfeld (mehrfach, je Figur gruppiert, höchstens vier) oder der Textknopf bei einer Figur. Darunter
+    die Tabelle der Unterschiede („3 / 5“, ab 80 % fett, bis 20 % leise, „–“ = stellt der Zug selbst her), zuerst nur die deutlichen,
+    dann je Zug eine Spalte mit Merkregel und Belegkarten. Unter 900 px werden die Spalten im Kasten seitlich gewischt.
 - **Repertoire gesperrt** („Eigene Änderungen sperren“): an der Karte das Symbol `lock` (18 px, leise) neben dem Titel, Erklärung im
   Tooltip; umgeschaltet im ⋮-Menü als Ankreuzpunkt (`menuitemcheckbox`) und im Bearbeiten-Dialog als Schalter mit Hinweiszeile. In der
   Dateiverwaltung steht oben ein Hinweiskasten mit `lock`; Ablage, Zerlegen-Schalter und Löschen sind gesperrt, Herunterladen bleibt.
   „Chessable-Aktualisierungen kommen weiter an.“ nur bei Chessable-Repertoires. Verliert das Repertoire dabei die Rolle als
   Schreibziel, sagt es eine Snackbar.
-- **Gesamtbaum: eigene Züge entfernen und Entwurf sichern**: führt der letzte Zug der Stellung in die eigene Datei des Schreibziels, steht unter
-  dem Brett der Rahmenknopf „Aus meinem Repertoire entfernen“ (≥ 44 px, linksbündig); liegt er nur in einer hochgeladenen Datei oder im Kurs,
+- **Gesamtbaum: eigene Züge entfernen und Entwurf sichern**: führt der letzte Zug der Stellung in die eigene Datei des Schreibziels, steht in der
+  Fußzeile des Kommentarkastens der Rahmenknopf „Entfernen“ (≥ 44 px, `aria-label` „Aus meinem Repertoire entfernen“; am Handy mit diesem Text über der Zugliste); liegt er nur in einer hochgeladenen Datei oder im Kurs,
   steht stattdessen eine leise Hinweiszeile, ebenso (mit eigenem Text), wenn das Ziel ihn nur über eine andere Zugfolge erreicht. Vor dem Löschen eine Rückfrage mit der Zahl der Linien (Knopf „Entfernen“), danach eine
   Snackbar mit „Rückgängig“ (10 s); das Brett geht eine Stellung zurück. Verlassen mit offenem Entwurf fragt nach (Knopf „Verwerfen“).
 - **Gesamtbaum: eigener Zug verdrängt Kurszüge**: steht an einer eigenen Stellung ein Zug des Schreibziels, stehen die übrigen Züge darunter
@@ -2060,21 +2202,70 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   steht über der Zugliste eine getönte Zeile mit Name, „Letzte 10 Jahre“/„Alle Jahre“, Umschalter „Gegner | Vorbild“ (als Vorbild hat er
   meine Farbe) und ✕ (≥ 44 px). **Am Handy** ist sie eine Statuszeile: Name, darunter leise „als Gegner · letzte 10 Jahre“, dazu ✕; Antippen
   führt zum Umschalter „Spieler als“ in den Optionen, dort steht auch der Zeitraum. Unter der Zeile steht „Züge von …“ bzw. „Züge gegen …“, je
-  nach Rolle und Seite am Zug. Unter dem Anteil jedes Zugs steht leise (11 px) „510 Partien · zuletzt 2026“, ohne Spieler nur die
-  Zahl der Partien. Elo und Bedenkzeit gelten dann nicht: ⚙ fehlt, die Zeile in den Optionen ist gesperrt.
+  nach Rolle und Seite am Zug. In der zweiten Zeile jedes Zugs steht rechts leise (12 px) „510 Partien · zuletzt 2026“, ohne
+  Spieler der Trend oder die Zahl der Partien. Elo und Bedenkzeit gelten dann nicht: ⚙ fehlt, die Zeile in den Optionen ist gesperrt.
   Fehlen ältere Partien (Obergrenze beim Laden), steht direkt unter der Spielerzeile ein Satz in Warnfarbe mit Symbol, wie auf `/prep`; die
   Partienliste sagt es am Ende noch einmal leise.
 - **Gesamtbaum: Partien des Spielers**: die Zeile „Züge von … · 240 Partien ansehen“ ist ein Knopf (≥ 44 px, Pfeil rechts), sobald es Partien gibt. Die
   Liste ersetzt die Zugliste, Brett, Zugzeile und Spielerzeile bleiben: oben „← Züge“ und „240 Partien, neueste zuerst“, je Zeile Gegner mit Elo,
   darunter leise „Jahr · Turnier“, rechts Ergebnis und Pfeil, am Ende „20 weitere“. Eine Teilpartie hat keinen Pfeil und sagt „nur die ersten Züge“.
-  Eine Partie ersetzt die ganze Seite und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
-- **Partiefenster am Handy** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“, bis 768 px Breite und ab 560 px Höhe): fester
-  Rahmen, von oben Kopf, Brett (so breit wie möglich, nie unter 200 px), Zugleiste, EIN Inhaltsbereich (nie unter 96 px, scrollt allein) und
-  die gemeinsame Reiterleiste `app-bottom-tabs`: **Kommentar** (`chat`, Vorgabe: Zug und Kommentar der Stellung auf dem Brett, aufrecht in
-  normaler Größe; ohne Kommentar ein Satz), **Züge** (`format_list_numbered`, die Notation zum Springen, öffnet beim aktuellen Zug) und
-  **Extras** (`more_horiz`, Bewertungskurve und „In welchen Repertoires?“). Quer und breit bleibt die Zugliste neben dem Brett, ohne Reiter. Das Brett lässt dort Platz
-  für Zugleiste und Repertoire-Knopf (mindestens 300 px; in sehr niedrigen Fenstern scrollt die Brettspalte).
-  Gedreht wird überall mit `cached` in der Brettzeile. Tippzonen zum Blättern liegen nur über dem Brett, nie über der Knopfzeile.
+  Eine Partie ersetzt die ganze Seite, steht in der Leseansicht und beginnt an der Stellung; „← Zurück“ und die Zurück-Geste führen zu derselben Zeile der Liste.
+- **Gesamtbaum: Zeichen und Kommentar an eigenen Zügen**: `rate_review`, „Zeichen und Kommentar“, am Entwurf als Textknopf in der Entwurfszeile (am
+  Handy eine Zeile wie „Schreiben in“), an einem gespeicherten eigenen Zug als Rahmenknopf vor „Entfernen“, davor leise „Dein Zug“. Das Fenster
+  (440 px) hat die sechs Zugzeichen in einer Reihe (unter 380 px in zwei), darunter acht Bewertungen in zwei, je ≥ 44 px mit `aria-pressed` und Namen im Tooltip; ein
+  zweiter Tipp nimmt das Zeichen zurück. Darunter das Kommentarfeld. Am Entwurf steht die Notiz im Kasten (zwei Zeilen); Zugzeichen und Bewertung
+  stehen am Zug des Zugpfads („h4!? ±“) und bleiben dort nach dem Speichern. **Überall gleich:** Liste, Zugpfad und die Überschrift
+  eines Kommentars zeigen am selben Zug dieselben Zeichen. Gespeichert wird die Notiz mit der Linie.
+- **Gesamtbaum: Kommentar an einem Kurszug** (#88): derselbe Knopf, am Handy unter den Kommentaren im Reiter „Linien“; er schreibt in die Ergänzungen. Steht der Zug in
+  mehreren eigenen Repertoires, nennt ein Menü ihre Namen. Mit ausgeblendeten Kommentaren hält er den Kasten nicht offen.
+- **Gesamtbaum: Fehlergefahr der Stellung**: eine Zeile unter den Engine-Linien, „Fehlergefahr für Weiß: **hoch** kostet im Schnitt 9 %
+  Gewinnchance“, dahinter `app-help-hint` mit `info_outline`; der Dialog sagt, was der Wert bedeutet, wie er entsteht und was er nicht sagt.
+  Darunter der Textknopf `compare_arrows` „Beide Seiten vergleichen“; das Ergebnis ersetzt ihn („Nächste drei Züge: Weiß **gering** · Schwarz
+  **hoch**“), eigenes „i“, kein Urteil „X hat es schwerer“ (sagt echte Partien kaum voraus). Keine Farbe je Stufe: hoch ist nicht schlecht.
+  Das Wort ist „Fehlergefahr“ mit gering/mittel/hoch, nicht „Schwierigkeit“ mit leicht/schwer: gemessen ist, wie oft ein Fehler folgt, nicht, wie
+  schwer ein guter Plan zu finden ist (eine ruhige Stellung mit vielen gleich guten Zügen hat geringe Fehlergefahr). Solange gerechnet wird „…“, ohne Wert keine Zeile.
+- **Gesamtbaum: Engine-Ansicht**: Symbolknopf `memory` am Ende der Zugzeile, am Handy der Schalter „Engine“ in den Optionen, Vorgabe
+  aus. Eingeschaltet steht die Leiste der Partieseite über der Zugliste (am Handy im Reiter „Züge“, das Brett bleibt stehen), der beste Zug
+  als blauer Pfeil. ✕ schaltet sie aus. Ein Zug der Linie führt im Baum bis dorthin, eine eigene Nebenvariante gibt es hier nicht.
+- **Gesamtbaum und Leseansicht breit**: Brett samt Leiste darunter passt immer ganz ins
+  Fenster und bleibt stehen, wenn die Spalte daneben länger ist. Kommentar und Engine stehen über die ganze Breite untereinander.
+  Der Griff darunter (`app-height-handle`, wie der Trenner im E-Book-Leser: ziehen, ↑/↓, Doppelklick = Vorgabe) verteilt die Höhe zwischen
+  ihnen und den Zügen; gemerkt je Gerät und für beide Ansichten gemeinsam, mit und ohne Engine getrennt. Unter 900 px gibt es ihn nicht.
+  Knopf „Aufteilung“ (`app-board-layout-menu`, `view_quilt`) neben den Schaltern für Kommentar und Engine: alles neben dem Brett (Vorgabe),
+  Kommentar unter dem Brett (ab 900 px) oder drei Spalten Brett | Kommentar und Engine | Züge (ab 1 180 px, die Seite wird dafür bis 1 720 px breit,
+  `--page-max-width-columns`); je Gerät gemerkt. Passt die Wahl
+  nicht ins Fenster, gilt die Vorgabe. Den Griff gibt es nur in der Vorgabe, im Dialog keine Auswahl.
+- **Gesamtbaum: Kommentare zur Stellung**: breit ein leicht getönter Kasten zwischen Zugzeile und Zugliste, fest 32 % der Brettbreite hoch (mindestens
+  168 px, mit Engine 24 % und 124 px), damit die Liste beim Durchklicken nicht springt; der Text scrollt darin, ohne Kommentar sagt er das. Schalter `chat_bubble_outline`, Vorgabe
+  an, je Gerät gemerkt. Unten steht fest, was den letzten Zug betrifft: Entwurf oder „Dein Zug“ mit seinen Knöpfen; sind die Kommentare
+  ausgeblendet, bleibt nur diese Zeile. Unter 440 px Kastenbreite zeigen „Zeichen und Kommentar“ und „Entfernen“ nur ihr Symbol. In der Grundstellung kommen sie erst auf Knopfdruck. Am Handy
+  oben im Reiter „Linien“, dort immer offen. Je Kommentar der Text (nach vier Zeilen gekürzt, „mehr“/„weniger“), darunter die einzige
+  Linie oder, bei mehreren, was allen gemeinsam ist (Repertoire, Kapitel) mit der Zahl der Linien; aufgeklappt (gilt für alle Kommentare, je Gerät
+  gemerkt) je Fundstelle eine Zeile zum Antippen (≥ 44 px): der Name der Linie unterstrichen, dahinter „und N weitere“ aus demselben Kapitel, darunter leise
+  „Repertoire · Kapitel“, Nebenvarianten mit kleinem Rahmen-Etikett. Sie öffnet die Linie im Repertoire an dieser Stelle. Drei Kommentare stehen da, „Alle N Kommentare
+  anzeigen“ bringt den Rest. Reihenfolge: Kapitel, Einleitung, Nebenvariante. Beginnt oder endet ein Text mitten im Satz, steht der Zug
+  davor bzw. danach halbfett mit dabei („**4.Sc3**, und das zählt, wenn Schwarz **4...d5**“).
+- **Leseansicht** (`app-reading-view`, `shared/reading/`; Repertoire-Linie, geteilte Linie und Partiefenster): eine Partie oder Linie mit
+  Kommentaren und Varianten lesen. Breit steht rechts neben dem Brett oben der **Kommentar zum Zug auf
+  dem Brett** an festem Platz (40 % der Höhe, mit Engine 28 %) und darunter die Notation; die Spalte ist so hoch wie Brett und Zugleiste, beide Kästen
+  scrollen innen. In der Notation zeigt ein Punkt „hat Kommentar“, Varianten sind zugeklappt (erste Züge, Kommentaranfang) und öffnen
+  unter ihrem Zug. Der Symbolschalter `chat_bubble_outline` links unter dem Brett („Kommentar neben dem Brett“, je Gerät gemerkt) holt die Kommentare in
+  den Text der Notation, der Kasten entfällt. Handy (bis 768 px Breite, ab 560 px Höhe): fester Rahmen, Reiter Kommentar / Züge, immer
+  nur EINE Linie; unter dem Kommentar „Statt 3.Lc4“ mit einer Zeile je Variante, antippen öffnet sie. In einer Variante führt die farbige
+  Leiste (`secondary-container`) eine Ebene zurück, Pfeile und Pfeiltasten bleiben in der Variante. Ein Zug im Kommentar zeigt nur seine
+  Stellung, dieselbe Leiste führt zurück. Daneben schaltet `app-engine-toggle` die Engine zu (5.12): breit über der Notation, am Handy
+  im Reiter Züge; ein Zug ihrer Linie zeigt ebenfalls nur seine Stellung. Hat eine Partie keinen einzigen Kommentar, entfallen Kasten
+  und Schalter, am Handy ohne Varianten auch die Reiter. Über einer offenen Linie steht nur „Alle Linien“, nicht der Seitenkopf (`reading-hide`); das Brett
+  füllt das Fenster. Die farbige Leiste steht breit direkt über der Notation, damit Kommentar und Engine nicht springen.
+- **Partiefenster** (Nachspiel-Dialog der Meisterpartien und „Ähnliche Partien“): Kopf mit Spielern und Schließen, darunter die
+  Leseansicht. „In welchen Repertoires?“ und die Bewertungskurve stehen breit unter dem Brett, am Handy im dritten Reiter **Extras**
+  (`more_horiz`); dort ist der Dialog der feste Rahmen, das Brett nie unter 200 px, der Inhalt darunter nie unter 90 px. In einer Variante
+  bleibt die Kurve bei dem Zug, den sie ersetzt. Meisterpartien bringen ihre Varianten mit; ist der Kommentar übersetzt, stehen die
+  Varianten, die er schon als Text enthält, nur dort.
+- **Baum eines einzelnen Repertoires** ist der Gesamtbaum mit nur diesem, keine zweite Ansicht: „Baum“ auf der Repertoire-Seite öffnet ihn.
+  Überschrift „Nur „Name““, mit dazugenommenen „„Name“ + 2“, 24 px, einzeilig mit Auslassung; der Zurück-Pfeil führt zum
+  Repertoire. Im Auswahlfenster ist dieses fest angehakt, darunter steht, dass die Wahl nur für diesen Aufruf gilt. „Teilen“
+  steht als Symbol im Kopf rechts, am Handy in der Brettzeile der Optionen, nur bei genau einem Repertoire und ohne Entwurf.
 - **Gesamtbaum am Handy** (unter 600 px): fester Rahmen (4.6), Fußzeile aus. Von oben: Kopf (Zurück, Titel, Weiß/Schwarz),
   Brett (so breit wie möglich, höchstens `100dvh − 375px`, nie unter 240 px), Zugzeile („Einen Zug zurück“, Start und Züge
   einzeilig, waagrecht wischbar, das Ende sichtbar, Entwurfszüge kursiv), Inhaltsbereich (nie unter 96 px, scrollt allein),
@@ -2084,7 +2275,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   einem Satz, aber erst, wenn die Antwort zur Stellung vollständig da ist: vorher steht dort der Zustand (Ladekreis, Ladefehler mit
   „Erneut versuchen“, Index im Aufbau, „Gespeichert …“), auch in der Linienliste selbst; je Trainingsart ein großer Knopf mit Erklärung. **Optionen** sammelt Brettwerkzeuge (44 px; die Knopfzeile
   über dem Brett entfällt, im Brett-Vollbild bleibt der Ausgang; Vollbild fehlt, wo der Browser keins kann), Repertoires,
-  Schreiben in, Reihenfolge, Elo und Bedenkzeit, Datenbankzüge, Siege und Remis, Pfeile. **Entwurfsleiste:** bei offenem Entwurf stehen
+  Schreiben in, Reihenfolge, Elo und Bedenkzeit, Datenbankzüge, Siege und Remis, Trend, Bewertung, Engine, Pfeile. **Entwurfsleiste:** bei offenem Entwurf stehen
   statt der Reiter „Zurück“, „Verwerfen“, „Speichern“; der Inhalt zeigt die Züge samt Zahl der neuen und Ziel;
   die Zeile „Schreiben in“ (`edit_note`, ≥ 44 px) öffnet die Wahl des Ziels.
   „Gespeichert …“ bzw. „Neu laden“ steht oben im Inhalt, die Reiter sind dann wieder da.
@@ -2092,6 +2283,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste unten (≥ 44 px, nur Text) auf drei festen Plätzen, ein fehlender bleibt leer; die Zusammenfassung scrollt im Inhaltsbereich.
   Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
+- **Partien prüfen** (`/repertoires/check`): Kopf mit Zurück-Pfeil, darunter Datum, Bedenkzeiten als Chips (Mehrfachauswahl) und der
+  Primärknopf „Prüfen“ (gesperrt mit Grund darunter). Der Schalter „Auch Partien von Lichess und chess.com“ (Vorgabe aus) steht davor; was dabei
+  herauskam, steht je Plattform als graue Zeile unter der Zusammenfassung, ohne Namen im Profil ein Hinweis mit Link dorthin. Partien auf einer
+  Plattform öffnen in neuem Tab mit `open_in_new`. Das Ergebnis steht in bis zu drei Abschnitten untereinander: „Du bist abgewichen“,
+  „Der Gegner ist abgewichen“, „Dein Repertoire endet hier“, je mit Zahl und einem Satz, was es heißt; nur der erste ist ein Fehler, keiner
+  in Fehlerfarbe. Je Stelle ein kleines Brett (200 px, am Handy 128 px) aus eigener Sicht mit rotem Pfeil für den gespielten und grünem für
+  den Zug des Repertoires; beide Züge stehen auch als Text daneben. Zehn je Abschnitt, dann „… weitere zeigen“. „Diese Stellen
+  wiederholen“ ist Rahmenknopf im Kopf des ersten Abschnitts. Einstieg: Rahmenknopf im Kopf der Repertoire-Liste, unter 600 px nur im ☰. Ausgeblendetes erscheint auf Wunsch gedämpft, seine Knöpfe nicht (5.4).
 - Partieformular-Werkbank (RookHub und LeagueHub): neben dem Brett endet die Zuglisten-Karte auf Höhe der Brettkarte
   (mindestens 320 px), die Liste rollt darin; einspaltig ohne eigenen Rollkasten. (d14)
 - Punktepartie: „Auch auf Lichess suchen“ erscheint auch im niedrigen Laptop-Fenster (Höhe bis 800 px) erst mit
@@ -2108,8 +2307,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - Kopfknöpfe am Handy bekommen ihr Maß aus `.overview-head` (12 px Polster, Kurztext `.overview-short` mit 4 px
   Abstand). Steht ein zweiter Knopf mit langem Titel daneben (Repertoires), zeigt der Hauptknopf bis 420 px nur „+“
   (Name in aria-label und title). (d14)
-- Offline-Liste (Server nicht erreichbar): nur Aktionen, die ohne Server gehen; Anlegen, Hochladen und das
+- Offline-Liste (Server nicht erreichbar oder Offline-Modus): nur Aktionen, die ohne Server gehen; Anlegen, Hochladen und das
   Aktualisieren-Banner fehlen. (d14)
+- **Offline-Modus der Repertoires** (#76, `docs/frontend/repertoire-offline.md`): `mat-slide-toggle` als eigene Zeile unter dem
+  Kopf der Liste, erst wenn es eine Kopie gibt, und auch während des Ladens bedienbar. Im Repertoire mit Netz ein Symbolknopf
+  (`cloud_off`) im Kopf, in der Kopie ein Banner mit Datum und einem Knopf („Offline-Modus beenden“ bzw. „Wiederholen“). Was den
+  Server braucht, fehlt ganz, statt gesperrt dazustehen. Lädt eine Seite mit Kopie über 3 s, bietet sie die Kopie an.
 - Woodpecker im Zustand „bereit“: Zyklusnummer und Zieldauer gehören zu dem Zyklus, den der Startknopf beginnt, nicht
   zum beendeten. (d14)
 
@@ -2616,10 +2819,32 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|---|
 | 2026-12-30 | offen | RookHub, Partienliste: Chip „Eigene Analyse“ und im ⋮ „PGN mit Analyse herunterladen“, nur an Partien mit eigener Analyse (8.1) | Gespeicherte Analysen waren in der Liste nicht zu erkennen; „PGN herunterladen“ bleibt die gespielte Partie | Nutzerwunsch 29.12. |
 | 2026-12-30 | offen | RookHub, Analysebrett: Kommentare der Hauptlinie als eigene Zeile unter dem Zug, Kommentarfeld wächst mit dem Text (8.1) | Kommentare aus einem PGN sind oft lang; der Tooltip an der Sprechblase ist am Handy nicht erreichbar | Nutzerwunsch 29.12. |
+| 2026-12-30 | 1.234.0 | RookHub, Gesamtbaum: Bewertungsfeld auch im ausgeglichenen Bereich gefüllt (grau, wie Remis im Balken); dritte Reihenfolge „Bewertung“ (8.1) | Nur mit Rahmen hatte das Feld die Grundfarbe des Designs und hob sich kaum von hell oder dunkel ab; den besten Zug ohne Suchen finden | Nutzerwunsch 30.12. |
+| 2026-12-28 | 1.238.0 | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile; der Kopf bricht am Handy um, wenn die Symbolknöpfe nicht in eine Zeile passen (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
+| 2026-12-29 | 1.238.0 | RookHub, Leseansicht (8.1): aus der Engine-Linie angetippte Züge bleiben als „Eigene Züge“ stehen, ← geht Zug für Zug zurück | Die Züge waren nirgends zu sehen, und ← sprang in der Linie zurück | Wunsch User 29.12. |
+| 2026-12-29 | 1.238.0 | RookHub, Lesetext (8.1): auf dem zweiten Brett selbst ziehen, Kommentare an Zügen des Kurses und an ausprobierten, gespeichert in den Ergänzungen; das zweite Brett ist auch ohne Variante da; eigene Kommentare auch im Gesamtbaum, dort zu schreiben und überall in einem getönten Feld | Ausprobieren, ohne die Linie zu verlassen, und Eigenes zum Kurs festhalten | Wunsch User 29.12. |
+| 2026-12-29 | 1.238.0 | RookHub, Repertoire (8.1): Ergänzungen zu jedem Repertoire, Züge aus Lernen und Analyse übernehmen, „Spiele ich / Alternative“ im Gesamtbaum, Zeichen „eigene“ | Eigene Züge festhalten, ohne das Original anzufassen | Konzept, Wunsch User 29.12. |
+| 2026-12-29 | 1.238.0 | RookHub, Lesetexte (8.1): Tasten in Varianten überall gleich, jetzt auch im Vergleich unter „Entscheidungen“, in Kursansicht und Puzzle-Kommentaren und vor dem Linienwechsel auf geteilten Linien; Linie mit Umschalt+↓/↑, Anfang/Ende auch mit Umschalt+←/→ | Im Vergleich gingen nur ←/→, ein angetippter Zug im Kommentar ließ sich nicht weiterblättern | Wunsch, #88 |
+| 2026-12-29 | 1.238.0 | RookHub, Lesetext (8.1): Ruhezone statt Scrollen bei jedem Zug, der Kommentar zum gewählten Zug ist immer ganz zu sehen | Kommentare waren unten abgeschnitten, ständiges Rücken stört beim Lesen | Entwurf A, Wunsch User 29.12. |
+| 2026-12-29 | 1.238.0 | RookHub, Repertoire-Trainer, Lernen (8.1): zweites Brett für Varianten, einstellbar ab einer Fensterbreite; ↓/↑ und ←/→ führen durch Varianten im Kommentar | Die Stellung der Linie bleibt stehen, weniger Hin und Her | Entwurf B, Wunsch User 29.12. |
+| 2026-12-29 | 1.238.0 | RookHub, Repertoire-Trainer (8.1): Knopf „Stellung im Baum anzeigen“ unter dem Brett, neuer Tab | Vom Lernen zur Umgebung der Stellung, ohne den Platz zu verlieren | Wunsch User 29.12. |
+| 2026-12-28 | 1.238.0 | RookHub, Repertoire-Trainer: beim Lernen Knopf „Kapitel zum Lernen“ neben der Reihenfolge, unter 1120 px im ⋮; Dialog mit Schnellwahl, Kästchen je Kapitel und Zahl offener Linien (8.1) | Kurzfassung und ausführliche Kapitel eines Kurses gehören nicht in denselben Lerntopf | Wunsch User 28.12. |
+| 2026-12-28 | 1.238.0 | RookHub, Repertoire-Trainer (5.6, 8.1): im Dialog „Reihenfolge im Training“ zusätzlich „Bei Gleichstand: Zufällig / Wie im Repertoire“ und „Beim Lernen: Wie beim Abfragen / Wie im Repertoire“; Vorgaben wie bisher | Beim Abfragen sprangen gleich weit trainierte Linien scheinbar wild | Wunsch User 28.12. |
+| 2026-12-28 | 1.238.0 | RookHub, Repertoire-Trainer (8.1): Alternativen in der Kopfzeile in der Reihenfolge des Repertoires statt nach Zahl der Linien; nicht gelernte eigene Alternativen blasser dahinter | Nach Zahl sortiert sah es aus, als liefe das Lernen durcheinander | Wunsch User 28.12. |
+| 2026-12-28 | 1.238.0 | RookHub, Repertoire-Trainer, Lernen (8.1): Kopfzeile mit Weg und Alternativen (Kreis statt Zahl), darunter Züge und Kommentare als ein Lesetext; jede Portion wird erst im eigenen Tempo gelesen, dann gespielt; am Handy fester Rahmen | Mehr Text auf derselben Fläche, die Alternativen gehören zu Kapitel und Linie, Kapitelnamen sagen oft nichts | Entwurf A, Wunsch User 28.12. |
+| 2026-12-29 | 1.238.0 | RookHub: Tasten in der Übersicht einstellbar, Rückfrage bei belegter Taste in der Zeile, Hinweise nennen die geltende Taste (5.6) | Eigene Tasten waren gewünscht; ein Hinweis mit alter Taste führt in die Irre | #89 |
 | 2026-12-29 | 1.228.1 | RookHub, Katalog unter 600 px: Videolänge und Besitzer untereinander links, Knopf rechts daneben; unter 360 px Knopf in eigener Zeile (8.1) | Der Knopf sprang je nach Länge der Angaben in eine dritte Zeile | Bildprüfung nach 1.228.0, Claude |
+| 2026-12-29 | 1.235.0 | RookHub, neue Seite „Partien prüfen“ `/repertoires/check` (8.1): Ergebnis nach Ursache getrennt, je Stelle kleines Brett mit zwei Pfeilen | Eigene Abweichung, fehlender Gegnerzug und Ende des Repertoires brauchen je eine andere Antwort | Issue #91 |
 | 2026-12-29 | 1.228.0 | RookHub, Katalog: Videolänge je Kurs als leise Angabe mit Symbol neben dem Namen; unter 600 px Name in eigener Zeile, Angaben und Knopf darunter (8.1) | Vor dem Anfordern sehen, wie viel Video dabei ist; mit einer vierten Angabe blieb am Handy kein Platz für den Namen | Nutzerwunsch 29.12. |
+| 2026-12-29 | 1.229.0 | RookHub: EINE Liste der Tasten (`shared/shortcuts/`), Übersicht mit `?`, Tastatur-Symbol in der Kopfleiste und Eintrag im Menü; Varianten in Kommentaren mit ↓/↑, Linie mit Umschalt+↓/↑ (5.6); Stern in der Analyse auf `*` statt S | Dieselbe Taste tat je Seite etwas anderes, nirgends stand, welche gelten | Wunsch, #89 |
 | 2026-12-27 | 1.226.0 | Turnierseite: geteilte Turniere bekommen eine Vorschaukarte mit Name, Termin, Ort und Bedenkzeit, „Nicht mehr ausgeschrieben“ als rote Marke (8.2) | Der Link zeigte ein leeres Brett, das nichts über das Turnier sagt | TODO G4, Claude |
 | 2026-12-27 | 1.225.0 · Woodpecker | Zyklus mit vertauschten Farben: Schalter am Start, ⋮-Eintrag für jeden zweiten Zyklus, Hinweis in Karte, Tabelle, Kachel und Löser; Kommentar nur zusammen mit der Originalstellung (5.12, 8.1) | Kommentare nennen Felder und Farben der Vorlage, neben dem gespiegelten Brett wären sie falsch | Issue 36 |
+| 2026-12-28 | 1.238.0 | RookHub, Repertoire-Trainer: Lernen und Leseansicht im selben Gerüst, eine Leiste unter dem Brett, Alternativen überall als Pillen (8.1) | Beim Umschalten sprangen Brett, Kommentar und Hauptknopf, und dieselben Dinge sahen verschieden aus | Issue #88 |
+| 2026-12-28 | 1.238.0 | RookHub, Repertoire-Trainer: Züge in Kommentaren anklickbar, → = „Weiter“ beim Lernen (8.1) | Varianten im Kommentar ließen sich nur in der Leseansicht ansehen; ← ging zurück, vorwärts ging nur die Leertaste | Issue #88 |
+| 2026-12-28 | 1.238.0 | RookHub, Repertoire-Trainer: Aufbau wie der Gesamtbaum (Felder, Symbolknöpfe), Alternativen mit Lernstand, Züge anklickbar (8.1) | Knöpfe und Hinweise nahmen dem Kommentar den Platz; der Satz „schon gelernt“ sagte weniger als eine Liste | Issue #88 |
+| 2026-12-28 | 1.238.0 | RookHub, Repertoire-Trainer: „Zug zurück“ beim Lernen, neue Züge gegen gelernte Linien abgegrenzt, Leseansicht beim Lernen und nach der gelernten Linie, Tasten an jedem Knopf (8.1) | Ein zu schnell gemachter Zug ließ sich nicht noch einmal ansehen; was an einer Linie neu ist, war nicht zu sehen | Issue #88 |
+| 2026-12-27 | 1.238.0 | RookHub, Repertoire-Trainer: „Lernen einstellen“ mit Portionen und Wiederholungen, Statuszeile im Lern-Modus (8.1) | Mehrere Züge am Stück lernen; die Vorgabe bleibt Zug für Zug | Issue #88 |
+| 2026-12-27 | 1.238.0 | RookHub, Repertoire-Trainer: fester Bildschirm, nur Kommentare rollen; am Handy Kommentar unter dem Brett, Nebenaktionen als Symbole, Reihenfolge im ⋮ (8.1) | Lange Kommentare schoben „Weiter“ aus dem Bild, und beim Halt nach dem Gegnerzug stand der nächste eigene Zug schon da | Issue #88 |
 | 2026-12-27 | 1.224.1 | RookHub, Endspieltrainer: Lagezeile mit festem Platz, Brett unter 360 px Breite kleiner, Blätterknöpfe der Anleitung unter 220 px Breite schmaler (8.1) | Knöpfe sprangen bei jedem Zug um eine Zeile; Hauptknopf lag bei 320 × 640 unter dem Bild; Dialog rollte bei 200 % seitlich | Review 27.12., Claude |
 | 2026-12-27 | 1.224.0 | RookHub, Züge vergleichen: Zusatzlinien als „Was, wenn …?“, zugeklappt unter der Tabelle, Züge einzeln anklickbar (8.1) | Die Linien waren gerechnet, aber nur der Begründungstext kannte sie | TODO G2, Claude |
 | 2026-12-27 | 1.223.2 | RookHub, Endspieltrainer: quer Brett und Karte nebeneinander, Brett auch nach der Höhe begrenzt, Umschalter nur ab 900 × 600 px über der Karte; Ausfall-Hinweis bleibt bis zur Antwort stehen (8.1) | Hauptknopf lag quer am Handy und auf dem Tablet unter dem Bild; bei 200 % war das Brett höher als das Fenster; Hinweis und Fokus sprangen von selbst | Review 27.12., Claude |
@@ -2630,23 +2855,43 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-26 | 1.220.0 | RookHub, Endspieltrainer: „Trickreicher Bot“ und „Menschlicher Gegner (Maia)“ als Schalter in der Karte (8.1) | Seltene Zusatzwahl, soll die Startstellungen nicht verdrängen | Issue #35, Claude |
 | 2026-12-26 | 1.218.0 | RookHub, Endspieltrainer: Fehler hält die Übung an, Wiederholen ist der Hauptknopf (8.1) | Gelernt wird an der Stelle, an der das Ergebnis kippt | Issue #33, Claude |
 | 2026-12-26 | 1.217.0 | RookHub, Endspieltrainer: Etappen als Umschalter über der Karte (8.1) | Drei Etappen gehören zu einem Endspiel, nicht zu drei Kacheln | Issue #32, Claude |
+| 2026-12-27 | 1.229.0 | RookHub, Repertoires: Schalter „Offline-Modus“ in der Liste, Symbolknopf und Banner im Repertoire (8.1); offline führt die Karte zu „Öffnen“ statt „Trainieren“ (5.2) | Bei schlechtem Netz gilt das Gerät als online, die Kopie war nicht erreichbar | Issue #76 |
 | 2026-12-26 | 1.216.0 | RookHub, Endspieltrainer: gesperrte Felder als kleine Kreuze (8.1) | 25 und mehr Kreise verdecken das Brett, Farbflächen verschwinden auf E-Ink | Issue #31, Claude |
 | 2026-12-26 | 1.215.0 | RookHub, Endspieltrainer: Aufbau von Übersicht und Übung, ein Primärknopf je Ausgang (8.1) | Nach einem Patt ist „noch einmal versuchen“ die Hauptsache, nach dem Matt die nächste Stellung | Issue #30, Claude |
 | 2026-12-26 | 1.212.5 | ClubHub: Rahmen von Eingabefeldern in eigener Farbe `--field-line` mit mindestens 3:1, Trennlinien bleiben in `--line` (7, 8.5); Bestenlisten ohne Gastprofile | Feldrahmen mit 1,3–1,4:1 kaum zu sehen; „gast-…“ sagt anderen nichts und belegte einen Platz | vom User entschieden; d14-c-feldrahmen-kontrast, d14-rk-bestenlisten-gastprofil-kennung |
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
+| 2026-12-26 | 1.236.0 | RookHub, Gesamtbaum und Leseansicht breit: Brett immer ganz im Fenster, Höhe von Kommentar und Engine mit einem Griff verstellbar, drei Aufteilungen zur Wahl, Herkunft der Kommentare in einer Zeile (8.1) | Mit Engine blieb für die Züge kaum Platz, beim Scrollen war das Brett abgeschnitten | Test des Gesamtbaums, #56 |
+| 2026-12-26 | 1.236.0 | Engine als gemeinsamer Baustein, neu in der Leseansicht; Partien eines Spielers im Gesamtbaum ebenfalls in der Leseansicht; Ergebnisbalken als gemeinsamer Baustein, Zahl nach Platz statt ab 22 % (5.12, 8.1) | Aus dem Gesamtbaum in eine Linie gesprungen fehlte die Engine; unter 22 % blieb der schwarze Teil auch breit leer | #53 |
+| 2026-12-27 | 1.237.0 | RookHub, „Baum“ eines Repertoires öffnet den Gesamtbaum mit nur diesem Repertoire; „Teilen“ dort (8.1) | Zwei Baumansichten mit verschiedenem Umfang; der Gesamtbaum kann Statistik, Engine und Kommentare | Issue #70 |
+| 2026-12-26 | 1.236.0 | RookHub, Partiefenster in der Leseansicht, dritter Reiter „Extras“ (8.1) | Varianten der Meisterpartien waren nur Text oder fehlten; dieselbe Ansicht wie bei Repertoire-Linien | #54 |
+| 2026-12-26 | 1.236.0 | RookHub, Leseansicht `app-reading-view` für Repertoire-Linie und geteilte Linie: Kommentar zum Zug neben dem Brett, Varianten zum Aufklappen und Durchspielen; am Handy Reiter und immer nur eine Linie (8.1) | Der Kommentar stand weit unter dem Brett, verschachtelte Varianten wurden am Handy immer schmaler | #54 |
 | 2026-12-26 | offen | `app-move-nav` auch in Analysebrett, Analyseraum, Kurs-Durchblättern, Partie rekonstruieren und geteilter Rekonstruktion (dort „Brett drehen“ in der Brettzeile), Repertoire- und Abweichungs-Trainer (5.12) | Schritt 2: überall dieselben Symbole und Namen | #53 |
+| 2026-12-27 | 1.229.0 | Tippzonen `app-board-tap` auch in geteilter Rekonstruktion, Kurs-Durchblättern, Endspiel-Anleitung und Nachspielbrett der Spielerkarte; ein Test verlangt sie auf jedem Ansichtsbrett mit Zugleiste (5.12) | Blättern per Tipp ging nur auf einzelnen Seiten | Issue #53, Schritt 3 |
 | 2026-12-26 | offen | Eine gemeinsame Zugleiste `app-move-nav` und Tippzonen `app-board-tap`, zuerst im Partiefenster und in der geteilten Linie; dort steht „Brett drehen“ in der Brettzeile (5.12) | Rund 19 einzeln gebaute Leisten mit zwei Symbolsätzen; Verbesserungen kamen nicht überall an | #53 |
 | 2026-12-26 | 1.214.0 | RookHub, Partiefenster am Handy: Brett und Zugleiste stehen fest, darunter Reiter Kommentar / Züge / Extras; „Brett drehen“ in der Brettzeile statt ⇅ in der Zugleiste; Reiterleiste als gemeinsamer Baustein `app-bottom-tabs` (8.1) | Beim Lesen langer Kommentare verschwand das Brett, der Kommentar zum aktuellen Zug war in der Liste zu suchen | Issue #52 |
 | 2026-12-25 | offen | RookHub, Analyseraum: beim privaten Ausprobieren (und gelöst vom Leiter) wirken Löschen, Hochstufen, Hauptlinie nur auf eigene Züge, auf gemeinsamen kommt ein Hinweis (5.12) | „Privat“ gilt für alles, was man im Zugbaum tut | Betreiber |
+| 2026-12-26 | offen | RookHub, neue Seite „Pläne“ je Repertoire: Kapitelwahl, Ansichten „Figur anklicken“, „Merkregeln“, „Aufbau“ und „Züge vergleichen“, Regler „Vorschläge“ als erster `mat-slider`, Regelkasten, Belegkarte, bis zu drei angepinnte Bretter, „Meine Merkregeln“, eigene Merkregel, Begründungen zum Ankreuzen, Aufbau-Karten, Zugvergleich (8.1). Brett: Pfeile können eine Zahl tragen, gleiches Start- und Zielfeld zeichnet einen Kreis, ein Anzeige-Brett meldet das angetippte Feld (5.12) | Wann ein Zug gespielt wird, sieht man erst, wenn die Stellungen eines Kapitels nebeneinander stehen | Issue #72 |
 | 2026-12-25 | offen | RookHub, Gesamtbaum und „Stellungen üben“ am Handy: Reiter „Linien“ und „Trainieren“ zeigen Laden, Fehler und Index-Aufbau statt einer Auskunft; Meldungen über der Leiste; „Schreiben in“ im Entwurfskasten antippbar; Kopf und Entwurfsleiste brechen um; feste Plätze für die Aktionen beim Üben (8.1) | Nichts behaupten, was noch offen ist; Knöpfe weder verdecken noch unter dem Finger wegschieben | Durchsicht PR #42 |
+| 2026-12-26 | offen | RookHub, Gesamtbaum ab 600 px: jeder Schalter dort, wo er wirkt; Kommentare als fester Kasten neben dem Brett, Knöpfe zum Zug in seiner Fußzeile, Quelle der Zahlen im Zahnrad (8.1) | Schalter der Zugliste standen teils unter dem Brett, teils als Text im Kopf; für Kommentare blieb wenig Platz | Nutzerwunsch 25.12., #56 |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: Zeichen, Bewertung und Kommentar an eigenen Zügen in einem Fenster, am Entwurf und nachträglich (8.1) | Festhalten, warum man einen Zug gewählt hat; ein Fenster statt Knöpfen im Kasten, dort ist am Handy kein Platz | Issue #39 |
+| 2026-12-26 | offen | RookHub, Gesamtbaum: die Zeile heißt „Fehlergefahr“ mit gering/mittel/hoch statt „Schwierigkeit“ mit leicht/mittel/schwer (8.1) | „Leicht“ las sich bei ruhigen, strategischen Stellungen falsch: dort verdirbt man wenig, einen guten Plan zu finden ist trotzdem nicht leicht | Nutzertest 26.12. |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: Schwierigkeit der Stellung in der Engine-Ansicht, auf Klick für beide Seiten, je mit Erklärung am „i“ (8.1) | Die Bewertung sagt nicht, ob man die Stellung leicht verdirbt; ohne Erklärung bliebe unklar, was der Wert ist | Issue #46 |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: Engine-Ansicht zuschaltbar, Leiste der Partieseite über der Zugliste; Züge der Linie laufen im Baum (8.1) | Eine Stellung prüfen, ohne die Übersicht über die Repertoires zu verlieren | Issue #40 |
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |
 | 2026-12-23 | offen | Nächste Aufgabe oder Linie beginnt überall ungedreht, auch bei gleicher Farbe: Fehler nachspielen, Trainerstunden, Repertoire- und Abweichungs-Trainer, „Stellungen üben“ im Gesamtbaum, Aufgabenblatt, Durchblättern (5.12) | Bisher nur an den Puzzle-Seiten, sonst nur beim Farbwechsel | Rückmeldung zu PR #22 |
 | 2026-12-25 | offen | RookHub, Video-Archiv: Videos aus geteilten Kursen stehen in denselben Listen, erkennbar an „Geteilt“ bzw. Symbol `group`, ohne Löschen und Herunterladen (8.1) | Wer einen Kurs geteilt bekommt, soll auch dessen Videos sehen | Betreiber |
 | 2026-12-27 | 1.222.0 | RookHub, Gesamtbaum: Hinweis unter der Spielerzeile und am Ende der Partienliste, wenn ältere Partien fehlen (8.1) | Eine gekürzte Zählung darf nicht vollständig wirken | Prüfung PR #59 |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: Zeichen aus den Repertoires (!, ?!, ±) am Zug; bei verschiedenen Urteilen keins, sondern „Verschieden beurteilt“ zum Aufklappen (8.1) | Sehen, was der Kurs empfiehlt oder für einen Fehler hält, ohne ein falsches Einvernehmen zu zeigen | Issue #39 |
+| 2026-12-27 | offen | RookHub, Gesamtbaum: Zeichen aus den Repertoires erscheinen zugleich mit der Zugliste, auch in der Grundstellung (8.1) | Nachträglich aufspringende Zeichen lenken ab, und beim ersten Zug fehlten sie | Rückmeldung aus der Nutzung |
+| 2026-12-24 | offen | RookHub, Gesamtbaum: Kommentare zur Stellung als aufklappbare Zeile, am Handy im Reiter „Linien“ (8.1) | Lesen, was die eigenen Repertoires zu einer Stellung sagen, ohne jede Linie zu öffnen | Nutzerwunsch 2026-12-24 |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: Kommentare, die um die Züge herum geschrieben sind, zeigen den Zug davor und danach halbfett (8.1) | Das Satzstück allein war nicht zu verstehen | Nutzerbefund 2026-12-25 |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: eine Kommentar-Fundstelle nennt ihre Linie und öffnet sie (8.1) | Ein Kapitel hat viele Linien, der Text war dort nicht zu finden | Nutzerbefund 2026-12-25 |
 | 2026-12-24 | offen | RookHub, Gesamtbaum: Partien des gewählten Spielers zur Stellung; die Liste ersetzt die Zugliste, eine Partie die ganze Seite (8.1) | Von der Zahl zur Partie, ohne die Stellung zu verlieren | Nutzerwunsch 2026-12-24 |
 | 2026-12-24 | offen | RookHub, Gesamtbaum: Umschalter „Gegner / Vorbild“ für den gewählten Spieler, breit in der Spielerzeile, am Handy in den Optionen; dort über der Zugliste nur eine Statuszeile (8.1) | Sehen, was ein Vorbild in den eigenen Stellungen spielt; am Handy ist über der Liste kein Platz für zwei Schalter | Nutzerwunsch 24.12. |
 | 2026-12-24 | offen | RookHub, Gesamtbaum: Statistik von einem Spieler mit Filterzeile über der Zugliste (8.1) | Bei der Vorbereitung sehen, was der Gegner an jeder Stellung spielt | Nutzerwunsch 23.12. |
+| 2026-12-25 | offen | RookHub, Gesamtbaum: Engine-Bewertung je Zug als Feld hinter dem Zug, Schalter „Bewertung“ (8.1) | Am Zug sehen, ob die Stellung danach eher gut oder schlecht ist | Nutzerwunsch 25.12. |
+| 2026-12-24 | offen | RookHub, Gesamtbaum: Zugzeile in zwei Zeilen mit Trend, Schalter „Trend“ (8.1) | Man sieht, ob ein Zug zuletzt häufiger oder seltener gespielt wird; in einer Zeile war am Handy kein Platz | Nutzerwunsch 24.12. |
 | 2026-12-24 | offen | RookHub, Gesamtbaum: Zahl der Partien unter dem Anteil jedes Zugs, bei einem Spieler mit dem Jahr der letzten (8.1) | Prozent allein sagt nicht, ob ein Zug fünfmal oder fünfhundertmal gespielt wurde und ob noch aktuell | Nutzerwunsch 24.12. |
 | 2026-12-23 | offen | RookHub, Gesamtbaum und „Stellungen üben“ unter 600 px: fester Rahmen mit Brett als festem Bereich, vier Reiter unten, bei offenem Entwurf „Zurück/Verwerfen/Speichern“, beim Üben die Aktionen in der Leiste (4.6 Ausnahme, 8.1) | Brett und Aktionen bleiben am Handy stehen, nur die Liste bewegt sich | Nutzerwunsch 23.12. |
 | 2026-12-23 | offen | RookHub, Gesamtbaum: gespeichert, aber das Nachfragen ist zu Ende → eigener Text mit „Neu laden“; „Verwerfen“ beim Speichern gesperrt; eigener Hinweis für Züge über eine andere Zugfolge (8.1) | Keine Aktualisierung behaupten, die nicht läuft; den richtigen Grund nennen | Issue #6 |

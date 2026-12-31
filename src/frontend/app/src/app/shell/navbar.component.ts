@@ -36,6 +36,7 @@ import {
 import { trackNavEdge } from '../shared/navbar/nav-edge';
 import { LanguageMenu, languageMenu } from '../core/language-menu';
 import { PctPipe } from '../shared/format/pct';
+import { ShortcutKeyPipe } from '../shared/shortcuts/shortcut-key.pipe';
 
 /** Body-Klasse: die Seite hat eine eigene Werkzeugleiste, die Kopfleiste dockt oben rechts darauf an (0.785.x). */
 export const NAV_DOCKED_CLASS = 'nav-docked';
@@ -57,7 +58,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-navbar',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatToolbarModule, MatButtonModule, MatIconModule, MatMenuModule, IconLabelDirective, MatBadgeModule, TranslatePipe, PctPipe],
+  imports: [CommonModule, RouterModule, MatToolbarModule, MatButtonModule, MatIconModule, MatMenuModule, IconLabelDirective, MatBadgeModule, TranslatePipe, ShortcutKeyPipe, PctPipe],
   template: `
     <mat-toolbar color="primary">
       <!-- Links, keine span/button mit routerLink (UX-059): nur ein Anker ist per Enter bedienbar, fuer Screenreader
@@ -68,6 +69,12 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         <!-- UI-Entrümpelung Navbar: 3 Icons — Vollbild (oft benutzt), Glocke, Menü.
              Nachrichten + alles andere (auch das Konto) liegen im einen ☰-Menü;
              ungelesene Nachrichten färben das ☰ und tragen ein Badge. -->
+        @if (keyboard) {
+          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
+                  [appIconLabel]="('shortcuts.title' | translate) + ' (' + ('help' | shortcutKey) + ')'">
+            <mat-icon>keyboard</mat-icon>
+          </button>
+        }
         @if (fsSupported) {
           <button mat-icon-button class="fs-wide" (click)="toggleAppFullscreen()"
                   [appIconLabel]="fsLabel">
@@ -171,6 +178,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires">{{ 'nav.repertoires' | translate }}</button> }
           <!-- Gesamtbaum: hängt am Recht der Repertoires, kein eigener Menüpunkt in der MenuRegistry. -->
           @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires/tree">{{ 'repertoire.mergedTree.title' | translate }}</button> }
+          @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires/check">{{ 'repertoire.gameCheck.title' | translate }}</button> }
           @if (can('guess')) { <button mat-menu-item routerLink="/guess">{{ 'nav.guess' | translate }}</button> }
           @if (can('endgames')) { <button mat-menu-item routerLink="/endgames">{{ 'nav.endgames' | translate }}</button> }
           @if (can('favorites')) { <button mat-menu-item routerLink="/favorites">{{ 'nav.favorites' | translate }}</button> }
@@ -233,6 +241,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           @if (can('chessable')) { <button mat-menu-item routerLink="/chessable">{{ 'nav.chessable' | translate }}</button> }
           @if (can('install')) { <button mat-menu-item routerLink="/install">{{ 'nav.installApp' | translate }}</button> }
           @if (can('help')) { <button mat-menu-item routerLink="/help">{{ 'nav.help' | translate }}</button> }
+          @if (keyboard) { <button mat-menu-item class="shortcuts-item" (click)="shortcutsClick.emit()">{{ 'shortcuts.title' | translate }}</button> }
           <!-- Rueckmeldung und Version: am Handy ist die Fusszeile aus, das Menue ist der einzige Weg (UX-053). -->
           <a mat-menu-item class="feedback-item" [href]="feedbackUrl" target="_blank" rel="noopener noreferrer">{{ 'app.feedback' | translate }}</a>
           <!-- Eingeloggt der einzige Weg zu den Rechtsseiten am Handy (die Fusszeile ist dort aus, UX-017). -->
@@ -252,6 +261,12 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         @if (can('analysis')) { <a mat-button class="nav-anon" routerLink="/analysis">{{ 'nav.analysis' | translate }}</a> }
         <!-- Auf den Anmelde-/Passwortseiten kein Vollbild (nutzt dort nichts) und unten keine Kopie der Karten-Links
              „Anmelden"/„Konto anlegen" — auf /register standen sonst zwei gleiche Knoepfe (Codereview W5 UX-052). -->
+        @if (keyboard && !onAuthPage) {
+          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
+                  [appIconLabel]="('shortcuts.title' | translate) + ' (' + ('help' | shortcutKey) + ')'">
+            <mat-icon>keyboard</mat-icon>
+          </button>
+        }
         @if (fsSupported && !onAuthPage) {
           <button mat-icon-button class="anon-wide" (click)="toggleAppFullscreen()"
                   [appIconLabel]="fsLabel">
@@ -284,6 +299,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           @if (can('endgames')) { <button mat-menu-item routerLink="/endgames">{{ 'nav.endgames' | translate }}</button> }
           @if (can('analysis')) { <button mat-menu-item routerLink="/analysis">{{ 'nav.analysis' | translate }}</button> }
           @if (can('help')) { <button mat-menu-item routerLink="/help">{{ 'nav.help' | translate }}</button> }
+          @if (keyboard) { <button mat-menu-item class="shortcuts-item" (click)="shortcutsClick.emit()">{{ 'shortcuts.title' | translate }}</button> }
           <button mat-menu-item (click)="quickstartClick.emit()">{{ 'nav.info' | translate }}</button>
           <button mat-menu-item class="changelog-item" (click)="changelogClick.emit()">{{ 'nav.changelog' | translate }} <span class="menu-version">v{{ version }}</span></button>
           <!-- Rueckmeldung und Version: am Handy ist die Fusszeile aus, das Menue ist der einzige Weg (UX-053). -->
@@ -389,6 +405,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
       /* Ausgeloggte Text-Links (Puzzles/Analyse) wandern auf schmalen Schirmen ins ☰-Menü —
          sonst läuft die Toolbar über die Viewport-Breite und die ganze Seite scrollt horizontal. */
       .nav-anon { display: none; }
+      /* Tastenkürzel: im schmalen Fenster nur im ☰. */
+      .shortcuts-icon { display: none; }
     }
     /* Gast-Leiste am Handy: „Konto anlegen" und Vollbild wandern ins ☰ (dort .anon-narrow, breiter ausgeblendet),
        „Anmelden" wird der eine gefuellte Knopf — Tippziele 44px, 8px Abstand, Rand zum Bildschirm. */
@@ -455,6 +473,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
     }
     :host-context(body.nav-docked) .logo,
     :host-context(body.nav-docked) .spacer,
+    :host-context(body.nav-docked) .shortcuts-icon,
     :host-context(body.nav-docked) .nav-anon { display: none; }
     /* d9-rk-reader-titel-abgeschnitten: angedockt (E-Book-Leser) unter 1100 px steht für Gäste nur „Anmelden“ in der Leiste,
        „Konto anlegen“ im ☰ wie unter 480 px — die Kopfleiste nahm dem Buchtitel am Tablet sonst ≈ 110 px. */
@@ -511,6 +530,9 @@ export class NavbarComponent implements OnInit {
 
   @Output() changelogClick = new EventEmitter<void>();
   @Output() quickstartClick = new EventEmitter<void>();
+  @Output() shortcutsClick = new EventEmitter<void>();
+  /** Nur mit Maus oder Touchpad, also wohl auch einer Tastatur: am Handy wäre „Tastenkürzel“ ein leerer Eintrag. */
+  readonly keyboard = window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
 
   /** Kurse-Menü sichtbar: Admin (sofort) oder Nicht-Admin mit mind. einem freigegebenen Kurs. */
   showCourses = false;

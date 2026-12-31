@@ -11,6 +11,210 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.238.0', date: '2026-12-31', changes: [
+      {
+        en: 'Learning in the repertoire trainer is rebuilt: moves and comments form one reading text, each portion is read at your own pace and then played. Every move now waits for “Continue”; portions, repetitions and chapters can be set under “Learning settings”. Variations can be played through on a second board.',
+        de: 'Lernen im Repertoire-Trainer neu aufgebaut: Züge und Kommentare stehen als ein Lesetext, jede Portion liest du im eigenen Tempo und spielst sie danach. Jeder Zug wartet jetzt auf „Weiter“; Portionen, Wiederholungen und Kapitel stellst du unter „Lernen einstellen“ ein. Varianten lassen sich auf einem zweiten Brett durchspielen.',
+      },
+      {
+        en: 'Your own additions to any repertoire: keep your own moves and comments without touching the original. Moves can be taken over from learning and analysis, and additions to shared repertoires can stay private.',
+        de: 'Eigene Ergänzungen zu jedem Repertoire: Eigene Züge und Kommentare festhalten, ohne das Original anzufassen. Züge lassen sich aus Lernen und Analyse übernehmen, und Ergänzungen zu geteilten Repertoires können privat bleiben.',
+      },
+      {
+        en: 'New page “Decisions”: where a repertoire has several moves of your own, compare them and choose the one you play.',
+        de: 'Neue Seite „Entscheidungen“: Wo ein Repertoire mehrere eigene Züge kennt, vergleichst du sie und wählst den, den du spielst.',
+      },
+      {
+        en: 'Keyboard shortcuts can be changed in the overview (key ?).',
+        de: 'Tastenkürzel lassen sich in der Übersicht (Taste ?) ändern.',
+      },
+    ],
+  },
+  {
+    version: '1.237.0', date: '2026-12-30', changes: [
+      {
+        en: '“Tree” on a repertoire page now opens the repertoire tree with only this repertoire selected. That adds statistics with a result bar, comments on the position, evaluation, engine and “Train from here”. Further repertoires can be added there, and your usual selection stays untouched.',
+        de: '„Baum“ auf der Repertoire-Seite öffnet jetzt den Gesamtbaum, in dem nur dieses Repertoire gewählt ist. Damit gibt es dort auch Statistik mit Ergebnisbalken, Kommentare zur Stellung, Bewertung, Engine und „Ab hier trainieren“. Weitere Repertoires lassen sich dazunehmen, die gewohnte Auswahl bleibt unberührt.',
+      },
+    ],
+  },
+  {
+    version: '1.236.0', date: '2026-12-30', changes: [
+      {
+        en: 'New reading view for repertoire lines, shared lines and master games: the comment on the current move stays next to the board, and variations open up and can be played through like a small game of their own. The engine is available there too.',
+        de: 'Neue Leseansicht für Repertoire-Linien, geteilte Linien und Meisterpartien: Der Kommentar zum Zug steht fest neben dem Brett, Varianten klappen auf und lassen sich wie eine eigene kleine Partie durchspielen. Auch die Engine gibt es dort.',
+      },
+      {
+        en: 'Repertoire tree and reading view: the layout can be chosen (everything next to the board, comment below the board or three columns), and a handle divides the space between comment, engine and moves. The board always stays fully visible.',
+        de: 'Gesamtbaum und Leseansicht: Die Aufteilung ist wählbar (alles neben dem Brett, Kommentar unter dem Brett oder drei Spalten), und ein Griff verteilt den Platz zwischen Kommentar, Engine und Zügen. Das Brett bleibt immer ganz sichtbar.',
+      },
+    ],
+  },
+  {
+    version: '1.235.0', date: '2026-12-30', changes: [
+      {
+        en: 'New page “Check games” (menu and repertoire list): it shows where your own games leave your repertoire, sorted by your own deviations, unknown opponent moves and the end of the repertoire. Optionally with games from Lichess and chess.com. Your deviations can be practised right away, and intended ones can be hidden.',
+        de: 'Neue Seite „Partien prüfen“ (im Menü und in der Repertoire-Liste): Sie zeigt, wo deine Partien das Repertoire verlassen, getrennt nach eigenen Abweichungen, unbekannten Gegnerzügen und dem Ende des Repertoires. Auf Wunsch auch mit Partien von Lichess und chess.com. Eigene Abweichungen lassen sich gleich üben, gewollte ausblenden.',
+      },
+    ],
+  },
+  {
+    version: '1.234.0', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: moves can now also be sorted by evaluation, best move for the side to move first; a move that mates is always on top. Evaluations up to 0.70 now have a grey field, so they stand out in light and dark mode.',
+        de: 'Gesamtbaum: Die Züge lassen sich jetzt auch nach Bewertung sortieren, der beste Zug für die Seite am Zug steht oben; ein Zug, der matt setzt, immer zuerst. Bewertungen bis 0,70 haben jetzt ein graues Feld und heben sich im hellen und dunklen Design ab.',
+      },
+    ],
+  },
+  {
+    version: '1.233.4', date: '2026-12-30', changes: [
+      {
+        en: 'Internal: an automated test for the Lichess evaluations no longer depends on how busy the computer is.',
+        de: 'Intern: Ein automatischer Test zu den Lichess-Bewertungen hängt nicht mehr davon ab, wie ausgelastet der Rechner ist.',
+      },
+    ],
+  },
+  {
+    version: '1.233.3', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: if a position has both a finished game analysis and a value from the Lichess database, the deeper one is now shown.',
+        de: 'Gesamtbaum: Gibt es zu einer Stellung eine fertige Partie-Analyse und einen Wert aus der Lichess-Datenbank, zählt jetzt der tiefere.',
+      },
+    ],
+  },
+  {
+    version: '1.233.2', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: if a pawn can be captured en passant, the position now shows its own evaluation. Before, it could show the one for the same position without that capture.',
+        de: 'Gesamtbaum: Kann ein Bauer en passant geschlagen werden, zeigt die Stellung jetzt ihre eigene Bewertung. Vorher konnte dort die der gleichen Stellung ohne diesen Zug stehen.',
+      },
+      {
+        en: 'Combined tree: the blunder risk next to the engine no longer stays empty now and then.',
+        de: 'Gesamtbaum: Die Fehlergefahr neben der Engine bleibt nicht mehr hin und wieder leer.',
+      },
+    ],
+  },
+  {
+    version: '1.233.1', date: '2026-12-30', changes: [
+      {
+        en: 'Internal: the automated screen check now also photographs the plans and the combined tree of a repertoire, the endgame trainer, “My videos”, the year in review and about 140 further views and dialogs. It also notices untranslated labels for screen readers.',
+        de: 'Intern: Die automatische Bildschirmprüfung fotografiert jetzt auch die Pläne und den Gesamtbaum eines Repertoires, den Endspieltrainer, „Meine Videos“, den Jahresrückblick und rund 140 weitere Ansichten und Dialoge. Außerdem bemerkt sie unübersetzte Beschriftungen für Vorleseprogramme.',
+      },
+    ],
+  },
+  {
+    version: '1.233.0', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: evaluations can now come from the complete Lichess database. Positions it knows show their value right away instead of being calculated in your browser.',
+        de: 'Gesamtbaum: Bewertungen können jetzt aus der gesamten Lichess-Datenbank kommen. Stellungen, die sie kennt, zeigen ihren Wert sofort, statt dass dein Browser rechnet.',
+      },
+    ],
+  },
+  {
+    version: '1.232.0', date: '2026-12-30', changes: [
+      {
+        en: 'Combined tree: an engine can now run alongside the tree. It uses the engine and depth from the analysis board, and clicking a move in a line takes you there in the tree.',
+        de: 'Gesamtbaum: Neben dem Baum kann jetzt eine Engine mitlaufen, mit Engine und Tiefe aus dem Analysebrett. Ein Klick auf einen Zug einer Linie führt im Baum dorthin.',
+      },
+      {
+        en: 'Combined tree: below the engine lines you see how easy it is to go wrong in this position (low, medium, high), on request for both sides.',
+        de: 'Gesamtbaum: Unter den Engine-Linien steht, wie leicht man in dieser Stellung einen Fehler macht (gering, mittel, hoch), auf Wunsch für beide Seiten.',
+      },
+      {
+        en: 'Combined tree: you can add symbols such as !? or ± and a comment to your own moves.',
+        de: 'Gesamtbaum: An eigene Züge kannst du Zeichen wie !? oder ± und einen Kommentar schreiben.',
+      },
+      {
+        en: 'Combined tree on wide screens: comments and engine have a fixed place next to the board, and each switch sits where it takes effect.',
+        de: 'Gesamtbaum in der breiten Ansicht: Kommentar und Engine haben einen festen Platz neben dem Brett, und jeder Schalter steht dort, wo er wirkt.',
+      },
+      {
+        en: 'Combined tree: evaluations can also come from the Lichess database once the server has loaded them.',
+        de: 'Gesamtbaum: Bewertungen können auch aus der Lichess-Datenbank kommen, sobald sie auf dem Server eingespielt sind.',
+      },
+    ],
+  },
+  {
+    version: '1.231.1', date: '2026-12-30', changes: [
+      {
+        en: 'Tournaments: if chess-results.com briefly answers with a server error, the tournament is fetched again automatically after a few minutes.',
+        de: 'Turniere: Antwortet chess-results.com kurz mit einem Serverfehler, wird das Turnier nach ein paar Minuten von selbst noch einmal geholt.',
+      },
+    ],
+  },
+  {
+    version: '1.231.0', date: '2026-12-30', changes: [
+      {
+        en: 'Plans: if a chapter was renamed or removed, its saved rules no longer disappear. “Rules” now shows them and lets you move them to another chapter or delete them.',
+        de: 'Pläne: Wird ein Kapitel umbenannt oder entfernt, verschwinden seine Merkregeln nicht mehr. Die Ansicht „Merkregeln“ zeigt sie an, und du kannst sie in ein anderes Kapitel übernehmen oder löschen.',
+      },
+      {
+        en: 'Plans: text you have started under “Reword” is still there after switching views or chapters.',
+        de: 'Pläne: Ein angefangener Text unter „Umformulieren“ steht nach dem Wechsel von Ansicht oder Kapitel wieder da.',
+      },
+    ],
+  },
+  {
+    version: '1.230.2', date: '2026-12-30', changes: [
+      {
+        en: 'Internal: an unreliable automated test for offline repertoires now waits for the right state.',
+        de: 'Intern: Ein unzuverlässiger automatischer Test für Offline-Repertoires wartet jetzt auf den richtigen Stand.',
+      },
+    ],
+  },
+  {
+    version: '1.230.1', date: '2026-12-30', changes: [
+      {
+        en: 'Plans: letting go of a rule now asks first if your own wording or note would be lost. On phones, the page no longer shifts sideways.',
+        de: 'Pläne: „Wieder lösen“ fragt jetzt nach, wenn dabei dein eigener Wortlaut oder deine Notiz verloren ginge. Am Handy verschiebt sich die Seite nicht mehr seitlich.',
+      },
+    ],
+  },
+  {
+    version: '1.230.0', date: '2026-12-30', changes: [
+      {
+        en: 'Repertoires: the new “Plans” page shows, chapter by chapter, where your pieces usually go, in which order and in reply to what. You can keep these rules of thumb, reword them, add notes and write your own.',
+        de: 'Repertoires: Die neue Seite „Pläne“ zeigt je Kapitel, wohin deine Figuren meist gehen, in welcher Reihenfolge und worauf als Antwort. Diese Merkregeln kannst du festhalten, umformulieren, mit Notizen versehen und durch eigene ergänzen.',
+      },
+      {
+        en: 'Full repertoire tree: comments on the current position from all your repertoires, move marks such as ! and ?, the trend of recent years and an evaluation for each move.',
+        de: 'Gesamtbaum: Kommentare zur aktuellen Stellung aus allen deinen Repertoires, Zeichen wie ! und ? an den Zügen, der Trend der letzten Jahre und eine Bewertung je Zug.',
+      },
+      {
+        en: 'Repertoire training: your progress is now also recorded per position and move. Nothing changes in the trainer yet; this prepares for lines that share the same moves.',
+        de: 'Repertoire-Training: Dein Lernstand wird jetzt auch je Stellung und Zug festgehalten. Im Trainer ändert sich noch nichts; das ist die Vorbereitung für Linien, die dieselben Züge teilen.',
+      },
+    ],
+  },
+  {
+    version: '1.229.0', date: '2026-12-30', changes: [
+      {
+        en: 'Repertoires: downloaded repertoires can now be viewed offline too, not just trained. The new “Offline mode” switch in the list shows only the saved ones without waiting for the server, and several large courses fit on the device.',
+        de: 'Repertoires: Heruntergeladene Repertoires kannst du offline jetzt auch ansehen, nicht nur trainieren. Der neue Schalter „Offline-Modus“ in der Liste zeigt nur die gespeicherten, ohne auf den Server zu warten, und mehrere große Kurse passen aufs Gerät.',
+      },
+      {
+        en: 'Keyboard shortcuts: press “?” or the new keyboard icon to see which keys work on the page. Shift+arrow keys go to the start, the end and the next or previous line; Page Up/Page Down also change the line in the course view.',
+        de: 'Tastenkürzel: „?“ oder das neue Tastatur-Symbol zeigt, welche Tasten auf der Seite wirken. Umschalt+Pfeil geht an Anfang und Ende und zur nächsten oder vorigen Linie; auch Bild↑/Bild↓ wechseln in der Kursansicht die Linie.',
+      },
+      {
+        en: 'Course view and book puzzles: use the arrow keys to step through variations in the comment; the move shown is highlighted.',
+        de: 'Kursansicht und Buch-Aufgaben: Mit den Pfeiltasten gehst du durch die Varianten im Kommentar, der gezeigte Zug ist markiert.',
+      },
+      {
+        en: 'Analysis: the key for starring a position is now “*” instead of S.',
+        de: 'Analyse: Die Taste für den Stern an einer Stellung ist jetzt „*“ statt S.',
+      },
+      {
+        en: 'On phones, tapping the left or right side of the board now also steps through the moves in the course view, shared reconstructions, the endgame guide and the replay board of the player card.',
+        de: 'Am Handy blättert ein Tipp auf die linke oder rechte Brettseite jetzt auch in der Kursansicht, in geteilten Rekonstruktionen, in der Endspiel-Anleitung und am Nachspielbrett der Spielerkarte.',
+      },
+      {
+        en: 'The repertoire trainer starts much faster with large repertoires.',
+        de: 'Der Repertoire-Trainer startet bei großen Repertoires deutlich schneller.',
+      },
+    ],
+  },
+  {
     version: '1.228.2', date: '2026-12-29', changes: [
       {
         en: 'Internal: the nightly browser tests know the shared move bar on shared lines and shared reconstructions.',

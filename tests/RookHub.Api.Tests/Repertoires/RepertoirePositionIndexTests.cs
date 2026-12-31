@@ -316,9 +316,136 @@ public class RepertoirePositionIndexTests : IDisposable
         state.Version = 3;
         await _db.SaveChangesAsync();
 
-        var (stale, _) = await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
+        var (stale, _, _) = await _indexer.PendingWorkAsync(Array.Empty<int>(), CancellationToken.None);
 
         Assert.Equal(new[] { rep.Id }, stale);
+    }
+
+    /// <summary>Bestand von vor den Zeichen: der Index bleibt gültig, der Dienst trägt nur sie nach und lässt die Stellungen stehen.</summary>
+    [Fact]
+    public async Task Worker_MissingMarks_AreAddedWithoutTouchingThePositions()
+    {
+        var user = await AddUserAsync("m");
+        var rep = await AddRepertoireAsync(user, "Sic", "[White \"L\"]\n[Black \"K\"]\n\n1. e4! c5 $6 2. Nf3 *\n");
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        Assert.Equal(2, await _db.RepertoireIndexMarks.CountAsync());
+        var state = await _db.RepertoireIndexStates.SingleAsync();
+        state.MarksVersion = 0;
+        _db.RepertoireIndexMarks.RemoveRange(_db.RepertoireIndexMarks);
+        await _db.SaveChangesAsync();
+        Assert.True(RepertoirePositionIndexer.IsFresh(state, rep.UpdatedAt));
+        var indexedAt = state.IndexedAt;
+        async Task<int> RunAsync() => await RepertoirePositionIndexWorker.RunOnceAsync(_indexer, _indexer.Queue,
+            new TestLogger<RepertoirePositionIndexWorker>(), TimeSpan.FromSeconds(30), CancellationToken.None);
+
+        Assert.Equal(0, await RunAsync());
+
+        Assert.Equal(2, await _db.RepertoireIndexMarks.CountAsync());
+        var after = await _db.RepertoireIndexStates.AsNoTracking().SingleAsync();
+        Assert.Equal((RepertoireMarkIndex.CurrentVersion, indexedAt), (after.MarksVersion, after.IndexedAt));
+        Assert.Empty((await _indexer.PendingWorkAsync([], CancellationToken.None)).WithoutMarks);
+        await _indexer.RemoveAsync(rep.Id, CancellationToken.None);
+        Assert.Empty(_db.RepertoireIndexMarks);
+    }
+
+    /// <summary>Änderte sich das Repertoire während des Nachtragens, gelten die Zeichen nicht.</summary>
+    [Fact]
+    public async Task IndexMarks_RepertoireChangedMeanwhile_StaysOpen()
+    {
+        var user = await AddUserAsync("n");
+        var rep = await AddRepertoireAsync(user, "Sic", SicilianPgn);
+        await _indexer.IndexAsync(rep.Id, CancellationToken.None);
+        var state = await _db.RepertoireIndexStates.SingleAsync();
+        (state.MarksVersion, state.SourceUpdatedAt) = (0, rep.UpdatedAt.AddMinutes(1));
+        await _db.SaveChangesAsync();
+
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Postponed, await _indexer.IndexMarksAsync(rep.Id, CancellationToken.None));
+        Assert.Equal(0, (await _db.RepertoireIndexStates.AsNoTracking().SingleAsync()).MarksVersion);
+    }
+
+    /// <summary>Scheitern nur die Zeichen, bleibt das Repertoire suchbar; der Nachtrag ruht und ersetzt sie dann, ein Neuaufbau ruht nicht.</summary>
+    [Fact]
+    public async Task IndexAsync_MarksFail_TheRepertoireStaysSearchable_AndTheyComeLater()
+    {
+        var broken = true;
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => broken && e is RepertoireIndexMark)).Options);
+        var rep = new Repertoire { UserId = 1, Name = "Sic", Kind = RepertoireKind.Opening };
+        rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = "[White \"L\"]\n[Black \"K\"]\n\n1. e4! c5 $6 2. Nf3 *\n" });
+        db.Repertoires.Add(rep);
+        await db.SaveChangesAsync();
+        var (logger, queue) = (new TestLogger<RepertoirePositionIndexer>(), new RepertoirePositionIndexQueue());
+        var indexer = new RepertoirePositionIndexer(db, queue, logger);
+        Task<RepertoireIndexState> StateAsync() => db.RepertoireIndexStates.AsNoTracking().SingleAsync();
+
+        Assert.Equal(RepertoirePositionIndexer.IndexOutcome.Indexed, (await indexer.IndexAsync(rep.Id, CancellationToken.None)).Outcome);
+
+        var state = await StateAsync();
+        Assert.True(RepertoirePositionIndexer.IsFresh(state, rep.UpdatedAt));
+        Assert.Equal(0, state.MarksVersion);
+        Assert.NotEmpty(db.RepertoireIndexPositions);
+        Assert.Equal([LogLevel.Error], logger.Levels);
+        Assert.Equal((true, false), (queue.AreMarksPostponed(rep.Id), queue.IsPostponed(rep.Id)));
+
+        broken = false;
+        var worker = new TestLogger<RepertoirePositionIndexWorker>();
+        Task<int> StepAsync(RepertoirePositionIndexQueue q) => RepertoirePositionIndexWorker.RunOnceAsync(indexer, q, worker, TimeSpan.FromSeconds(30), CancellationToken.None);
+        await StepAsync(queue);
+        Assert.Equal(0, (await StateAsync()).MarksVersion);   // ruht noch
+        await StepAsync(new RepertoirePositionIndexQueue());
+        Assert.Equal(RepertoireMarkIndex.CurrentVersion, (await StateAsync()).MarksVersion);
+        Assert.Equal(2, await db.RepertoireIndexMarks.CountAsync());
+    }
+
+    /// <summary>Ein Abbruch ist kein Fehler der Zeichen: er geht weiter, und nichts wird zurückgestellt.</summary>
+    [Fact]
+    public async Task IndexAsync_CancelledWhileWritingMarks_Throws()
+    {
+        using var cts = new CancellationTokenSource();
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => { if (e is RepertoireIndexMark) cts.Cancel(); return e is RepertoireIndexMark; })).Options);
+        var rep = new Repertoire { UserId = 1, Name = "Sic", Kind = RepertoireKind.Opening };
+        rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = "[White \"L\"]\n[Black \"K\"]\n\n1. e4! c5 *\n" });
+        db.Repertoires.Add(rep);
+        await db.SaveChangesAsync();
+        var indexer = new RepertoirePositionIndexer(db);
+
+        await Assert.ThrowsAnyAsync<Exception>(() => indexer.IndexAsync(rep.Id, cts.Token));
+
+        Assert.False(indexer.Queue.AreMarksPostponed(rep.Id));
+        var state = await db.RepertoireIndexStates.AsNoTracking().SingleAsync();
+        Assert.Equal((true, 0), (state.Complete, state.MarksVersion));
+    }
+
+    /// <summary>Scheitert der Nachtrag im Dienst, darf das einen Neuaufbau desselben Repertoires nicht aufhalten.</summary>
+    [Fact]
+    public async Task Worker_FailingMarks_DoNotPostponeTheRebuild()
+    {
+        var broken = false;
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .AddInterceptors(new RejectAddedInterceptor(e => broken && e is RepertoireIndexMark)).Options);
+        var rep = new Repertoire { UserId = 1, Name = "Sic", Kind = RepertoireKind.Opening };
+        rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = "[White \"L\"]\n[Black \"K\"]\n\n1. e4! c5 *\n" });
+        db.Repertoires.Add(rep);
+        await db.SaveChangesAsync();
+        var indexer = new RepertoirePositionIndexer(db);
+        await indexer.IndexAsync(rep.Id, CancellationToken.None);
+        (await db.RepertoireIndexStates.SingleAsync()).MarksVersion = 0;
+        await db.SaveChangesAsync();
+        broken = true;
+        var logger = new TestLogger<RepertoirePositionIndexWorker>();
+        Task<int> StepAsync() => RepertoirePositionIndexWorker.RunOnceAsync(indexer, indexer.Queue, logger, TimeSpan.FromSeconds(30), CancellationToken.None);
+
+        await StepAsync();
+        await StepAsync();
+        Assert.Equal(1, logger.Levels.Count(l => l >= LogLevel.Warning));   // kein neuer Versuch im nächsten Takt
+        Assert.False(indexer.Queue.IsPostponed(rep.Id));
+
+        broken = false;
+        (await db.Repertoires.SingleAsync()).UpdatedAt = rep.UpdatedAt.AddMinutes(1);
+        await db.SaveChangesAsync();
+        Assert.Equal(1, await StepAsync());
+        Assert.Equal(RepertoireMarkIndex.CurrentVersion, (await db.RepertoireIndexStates.AsNoTracking().SingleAsync()).MarksVersion);
     }
 
     /// <summary>Von Fassung 4 auf 5 änderten sich nur gekürzte Stände; die übrigen bleiben gültig, statt den ganzen Bestand neu zu bauen.</summary>

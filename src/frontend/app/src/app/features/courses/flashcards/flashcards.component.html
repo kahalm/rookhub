@@ -41,7 +41,7 @@
       <p class="fc-hint">{{ 'courses.flashcards.duplexHint' | translate }}</p>
     } @else {
       <!-- a1-rk-flashcards-tastaturhinweis-handy: Tastaturhinweis nur mit Maus/Trackpad (CSS, pointer: coarse aus). -->
-      <p class="fc-hint fc-hint--keys">{{ 'courses.flashcards.digitalHint' | translate }}</p>
+      <p class="fc-hint fc-hint--keys">{{ 'courses.flashcards.digitalHint' | keyHint: 'previous' : 'next' : 'advance' }}</p>
     }
   }
 

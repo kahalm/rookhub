@@ -18,6 +18,8 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { sanNotation } from '../../shared/chess/san-notation';
+import { isFirstKey } from '../../shared/shortcuts/shortcuts';
+import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 
 /**
  * „Eigene Fehler nachspielen" — die Leiste am Brett der Partie-Seite (seit 0.969.0 am breiten Bildschirm RECHTS
@@ -29,7 +31,7 @@ import { sanNotation } from '../../shared/chess/san-notation';
   selector: 'app-mistakes-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [IconLabelDirective, MatButtonModule, MatIconModule, MatTooltipModule, RouterLink, TranslatePipe, SanPipe, MarkPositionButtonComponent, MistakeComparisonComponent, MistakeLiveEvalComponent],
+  imports: [IconLabelDirective, MatButtonModule, MatIconModule, MatTooltipModule, RouterLink, ShortcutKeyPipe, TranslatePipe, SanPipe, MarkPositionButtonComponent, MistakeComparisonComponent, MistakeLiveEvalComponent],
   template: `
     <div class="top">
       <span class="title">{{ (title || 'games.mistakes.title') | translate: titleParams }}</span>
@@ -121,7 +123,7 @@ import { sanNotation } from '../../shared/chess/san-notation';
       <div class="actions">
         @if (session.phase() === 'wrong') {
           <!-- Leertaste = „Nochmal“ (0.969.0); der Tastenname steht im Tooltip (DESIGN 5.11: kein Dauertext, am Handy nichts). -->
-          <button mat-stroked-button class="retry" (click)="session.retry()" [matTooltip]="'games.mistakes.retryKey' | translate">
+          <button mat-stroked-button class="retry" (click)="session.retry()" [matTooltip]="'games.mistakes.retryKey' | translate: { key: 'advance' | shortcutKey }">
             <mat-icon>refresh</mat-icon> {{ 'games.mistakes.retry' | translate }}
           </button>
         }
@@ -227,7 +229,7 @@ export class MistakesTrainerComponent {
    */
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (event.key !== ' ' || event.repeat || event.shiftKey || this.session?.phase() !== 'wrong') return;
+    if (!isFirstKey(event, 'advance') || event.repeat || event.shiftKey || this.session?.phase() !== 'wrong') return;
     if (!isBoardHotkey(event)) return;
     const target = event.target as Partial<Element> | null;
     if (typeof target?.closest === 'function' && target.closest('button, a, summary, [role="button"], [role="link"], [tabindex]:not([tabindex="-1"])')) return;

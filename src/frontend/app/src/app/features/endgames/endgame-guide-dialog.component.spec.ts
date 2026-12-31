@@ -127,6 +127,11 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     expect(dialog().querySelector('.mv.on')).toBeNull();
     key('End', next); await settle();
     expect(text(dialog().querySelector('.mv.on'))).toBe('8. Dg5#');
+    const tap = async (side: string) => { dialog().querySelector<HTMLElement>('.tap-box .board-tap-' + side)!.click(); await settle(); };
+    await tap('next');
+    expect(text(dialog().querySelector('.mv.on'))).toBe('8. Dg5#');
+    await tap('prev');
+    expect(text(dialog().querySelector('.mv.on'))).toBe('Kh5');
   });
 
   it('Etappen: je eine eigene Anleitung mit Hinweis auf gespiegelte Stellungen', async () => {

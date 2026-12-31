@@ -1,3 +1,4 @@
+import { withoutOwnLineTag } from '../../shared/own-line-tag';
 import { RepertoireLine } from './repertoire-viewer.service';
 
 /**
@@ -31,7 +32,7 @@ export function groupByChapter(lines: readonly RepertoireLine[]): SubsetChapter[
  */
 export function subsetPgn(rawGames: readonly (string | undefined)[], gameIndices: Iterable<number>): { pgn: string; count: number } {
   const picked = [...new Set(gameIndices)].filter(i => (rawGames[i] ?? '').trim().length > 0).sort((a, b) => a - b);
-  const pgn = picked.map(i => rawGames[i]!.trim()).join('\n\n');
+  const pgn = picked.map(i => withoutOwnLineTag(rawGames[i]!).trim()).join('\n\n');
   return { pgn: pgn ? pgn + '\n' : '', count: picked.length };
 }
 

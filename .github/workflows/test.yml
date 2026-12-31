@@ -103,6 +103,8 @@ jobs:
         if: matrix.shard == 'rest'
       - run: dotnet build tools/DiagramCli --verbosity minimal -p:SlimMigrations=true
         if: matrix.shard == 'rest'
+      - run: dotnet build tools/lichess-evals --verbosity minimal
+        if: matrix.shard == 'rest'
 
   # Zweite API-Suite gegen eine ECHTE MariaDB. Grund: test-rookhub laeuft gegen EF InMemory,
   # das jede LINQ-Abfrage im Speicher auswertet - auch eine, die MySQL nicht uebersetzen kann.
@@ -304,6 +306,7 @@ jobs:
       - run: bash scripts/tests/test_directory_runs.sh
       - run: bash scripts/tests/test_init_db.sh
       - run: python3 scripts/tests/test_es_log_retention.py
+      - run: python3 scripts/tests/test_flaky_report.py
       - run: python3 scripts/tests/test_prep_import.py
       - run: python3 scripts/tests/test_diagram_worker.py
       - run: bash scripts/tests/test_release_notes.sh

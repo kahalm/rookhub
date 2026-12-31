@@ -6,6 +6,7 @@ import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../../shared/
 import { EvalGraphComponent } from '../../../shared/pgn-viewer/eval-graph.component';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
+import { ShortcutId, isShortcut, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { GameEvals } from '../game-review.util';
 import { SheetEditSession } from '../sheet-edit-session';
@@ -18,6 +19,7 @@ import { frameView, roughBox, viewBoxFor } from './view-boxes';
 import { localizeSan } from '../../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../../shared/chess/san-notation';
 import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
+import { ShortcutKeyPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
 
 /** Der Ausschnitt im Prüfteil: aus welchem Foto, und woher die Markierung stammt (1.146.0). */
 export interface CheckCrop {
@@ -49,7 +51,7 @@ export interface CheckCrop {
   selector: 'app-sheet-workbench',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpokenMovesDirective, NgClass, TranslatePipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent],
+  imports: [SpokenMovesDirective, NgClass, TranslatePipe, ShortcutKeyPipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent],
   templateUrl: './sheet-workbench.component.html',
   styleUrl: './sheet-workbench.component.scss',
 })
@@ -207,13 +209,16 @@ export class SheetWorkbenchComponent {
       .subscribe(ok => { if (ok) s.endHere(); });
   }
 
+  shortcuts(): ShortcutId[] { return ['previous', 'next', 'photo']; }
+
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
     if (!isBoardHotkey(e)) return;
     const s = this.s();
-    if (e.key === 'ArrowLeft') { s.go(s.cursor() - 1); e.preventDefault(); }
-    if (e.key === 'ArrowRight') { s.go(s.cursor() + 1); e.preventDefault(); }
+    const id = shortcutOf(e);
+    if (id === 'previous') { s.go(s.cursor() - 1); e.preventDefault(); }
+    if (id === 'next') { s.go(s.cursor() + 1); e.preventDefault(); }
     // F = anderes Foto derselben Seite (1.146.0) — Ausschnitt und großes Foto wechseln gemeinsam, der Zug bleibt.
-    if ((e.key === 'f' || e.key === 'F') && !e.shiftKey && this.ph().cycleView()) e.preventDefault();
+    if (isShortcut(e, 'photo') && this.ph().cycleView()) e.preventDefault();
   }
 }

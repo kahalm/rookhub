@@ -43,7 +43,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
           <mat-icon>close</mat-icon>
         </button>
       </div>
-      @if (!showVariation()) {
+      @if (!showVariation() || external()) {
         <!-- Nebenvariante zeigt der Aufrufer selbst (Live-Bretter im Vollbild, 1.036.0) -->
       } @else if (s.variation().length || s.canRedo()) {
         <div class="variation">
@@ -81,14 +81,17 @@ import { SanPipe } from '../../shared/chess/san.pipe';
           }
         }
       </ol>
+      <!-- Zeile des Aufrufers unter den Linien (Schwierigkeit im Gesamtbaum) -->
+      <ng-content />
       <!-- Ab 7 Steinen das genaue Ergebnis von Lichess (0.729.0); ein Klick spielt den Zug in die eigene Variante. -->
       <app-tablebase-panel [fen]="s.fen(gameFen())" (playSan)="playSan($event)" />
     </section>
   `,
   styles: [`
-    :host { display: block; width: 100%; }
+    /* Bekommt das Fenster weniger Höhe als der Inhalt braucht, scrollt es innen und der Rahmen bleibt ganz. */
+    :host { display: flex; flex-direction: column; min-height: 0; width: 100%; }
     .live {
-      display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 6px;
+      display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow: hidden auto; padding: 6px 8px; border-radius: 6px;
       border: 1px solid color-mix(in srgb, #42a5f5 45%, transparent);
     }
     .head { display: flex; align-items: center; gap: 6px; font-size: 0.85rem; }
@@ -123,16 +126,24 @@ export class LiveEnginePanelComponent {
   steps = input(true);
   /** Nebenvariante samt Knöpfen in der Leiste zeigen. Aus, wenn der Aufrufer sie selbst darstellt (Live-Bretter, 1.036.0). */
   readonly showVariation = input(true);
+  /** Der Aufrufer spielt angeklickte Züge selbst ({@link movesPicked}), die Sitzung bekommt keine Nebenvariante (Gesamtbaum). */
+  readonly external = input(false);
+  /** Mit {@link external}: die Züge (SAN) ab der Stellung auf dem Brett bis zum angeklickten. */
+  readonly movesPicked = output<string[]>();
+  /** Nur die beste Linie: am Handy bleiben sonst kaum Züge zu sehen. */
+  readonly compact = input(false);
   /** Feste Zeilenzahl der Linienliste (siehe Template) — so viele, wie die Sitzung rechnet (Vorgabe LIVE_LINES). */
-  readonly slots = computed(() => Array.from({ length: this.session().lineSlots() }, (_, i) => i));
+  readonly slots = computed(() => Array.from({ length: this.compact() ? 1 : this.session().lineSlots() }, (_, i) => i));
 
   /** Zug einer Linie angeklickt: die Linie ab der Stellung auf dem Brett anhängen. */
   pickLine(e: EngineLinePick): void {
+    if (this.external()) { this.movesPicked.emit(e.line.slice(0, e.at).map(m => m.san)); return; }
     this.session().extend(this.gameFen(), e.line, e.at);
   }
 
   /** Zug aus der Tablebase-Liste in die eigene Variante spielen (wie am Brett gezogen). */
   playSan(san: string): void {
+    if (this.external()) { this.movesPicked.emit([san]); return; }
     const s = this.session();
     try {
       const c = new Chess(s.fen(this.gameFen()));
