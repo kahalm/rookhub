@@ -6,14 +6,14 @@ import { tn } from '../core/league-format';
 /**
  * Partien im Bestand je Quelle als kleine Tabelle (0.628.0, Fassung B des Entwurfs vom 01.10.2026): Quelle | Gesamt | Liga |
  * Begegnung, nach Brett/Online gruppiert, Anteil an „Gesamt" als Balken. Auf der Startseite und auf dem Teilen-Link; die Spalten
- * „Liga" und „Begegnung" nur, wenn der Server sie mitgeschickt hat.
+ * „Liga" und „Begegnung" nur, wenn der Server sie mitgeschickt hat; am Handy weicht „Liga" der „Begegnung".
  */
 @Component({
   selector: 'lh-game-sources',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="src-scroll">
+    <div class="src-scroll rh-scroll-hint-x">
       <table class="src-tbl">
         <caption>Partien im Bestand</caption>
         <thead>
@@ -21,7 +21,7 @@ import { tn } from '../core/league-format';
             <th scope="col">Quelle</th>
             <th scope="col" class="num">Gesamt<span class="src-sub">alle Ligen</span></th>
             @if (sources().league; as l) {
-              <th scope="col" class="num">Liga<span class="src-sub">{{ leagueName() ? leagueName() + ' · ' : '' }}{{ l.players }} Spieler</span></th>
+              <th scope="col" class="num" [class.hide-s]="!!sources().opponent">Liga<span class="src-sub">{{ leagueName() ? leagueName() + ' · ' : '' }}{{ l.players }} Spieler</span></th>
             }
             @if (sources().opponent; as o) {
               <th scope="col" class="num">Begegnung<span class="src-sub">{{ oppName() ? oppName() + ' · ' : '' }}{{ o.players }} Spieler</span></th>
@@ -33,7 +33,7 @@ import { tn } from '../core/league-format';
             <tr class="src-group">
               <th scope="rowgroup">{{ g.title }}</th>
               <td class="num">{{ g.games }}</td>
-              @if (sources().league) { <td class="num" [class.none]="g.league === '–'" [attr.title]="g.league === '–' ? noAccount('der Liga', '') : null">{{ g.league }}</td> }
+              @if (sources().league) { <td class="num" [class.hide-s]="!!sources().opponent" [class.none]="g.league === '–'" [attr.title]="g.league === '–' ? noAccount('der Liga', '') : null">{{ g.league }}</td> }
               @if (sources().opponent) { <td class="num" [class.none]="g.opp === '–'" [attr.title]="g.opp === '–' ? noAccount(oppName(), '') : null">{{ g.opp }}</td> }
             </tr>
             @for (r of g.rows; track r.key) {
@@ -42,7 +42,7 @@ import { tn } from '../core/league-format';
                   <div class="src-share">{{ r.label }}<i aria-hidden="true"><b [class.top]="r.top" [style.width.%]="r.share"></b></i></div>
                 </td>
                 <td class="num">{{ r.games }}</td>
-                @if (sources().league) { <td class="num" [class.none]="r.league === '–'" [attr.title]="r.league === '–' ? noAccount('der Liga', r.label) : null">{{ r.league }}</td> }
+                @if (sources().league) { <td class="num" [class.hide-s]="!!sources().opponent" [class.none]="r.league === '–'" [attr.title]="r.league === '–' ? noAccount('der Liga', r.label) : null">{{ r.league }}</td> }
                 @if (sources().opponent) { <td class="num" [class.none]="r.opp === '–'" [attr.title]="r.opp === '–' ? noAccount(oppName(), r.label) : null">{{ r.opp }}</td> }
               </tr>
             }

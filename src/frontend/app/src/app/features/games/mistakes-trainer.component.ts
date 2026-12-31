@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, HostListener, Input, Output, inject, input } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -20,6 +21,7 @@ import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { sanNotation } from '../../shared/chess/san-notation';
 import { isFirstKey } from '../../shared/shortcuts/shortcuts';
 import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
+import { contrastText } from '../../shared/contrast-text.util';
 
 /**
  * „Eigene Fehler nachspielen" — die Leiste am Brett der Partie-Seite (seit 0.969.0 am breiten Bildschirm RECHTS
@@ -31,24 +33,31 @@ import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
   selector: 'app-mistakes-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [IconLabelDirective, MatButtonModule, MatIconModule, MatTooltipModule, RouterLink, ShortcutKeyPipe, TranslatePipe, SanPipe, MarkPositionButtonComponent, MistakeComparisonComponent, MistakeLiveEvalComponent],
+  imports: [NgTemplateOutlet, IconLabelDirective, MatButtonModule, MatIconModule, MatTooltipModule, RouterLink, ShortcutKeyPipe, TranslatePipe, SanPipe, MarkPositionButtonComponent, MistakeComparisonComponent, MistakeLiveEvalComponent],
   template: `
-    <div class="top">
-      <span class="title">{{ (title || 'games.mistakes.title') | translate: titleParams }}</span>
-      @if (session.bothSides) {
-        <span class="sides">
-          @for (s of SIDES; track s) {
-            <button mat-button [class.active]="session.side() === s" (click)="session.chooseSide(s)">
-              {{ ('games.review.' + s) | translate }} ({{ (s === 'white' ? session.bySide.white : session.bySide.black).length }})
-            </button>
-          }
-        </span>
-      }
+    <ng-template #closeButton>
       <button mat-icon-button class="close" (click)="closed.emit()"
               [appIconLabel]="'common.close' | translate">
         <mat-icon>close</mat-icon>
       </button>
-    </div>
+    </ng-template>
+    @if (!closeInHead()) {
+      <div class="top">
+        <div class="top-main">
+          @if (showTitle()) { <span class="title">{{ (title || 'games.mistakes.title') | translate: titleParams }}</span> }
+          @if (session.bothSides) {
+            <span class="sides">
+              @for (s of SIDES; track s) {
+                <button mat-button [class.active]="session.side() === s" [attr.aria-pressed]="session.side() === s" (click)="session.chooseSide(s)">
+                  {{ ('games.review.' + s) | translate }} ({{ (s === 'white' ? session.bySide.white : session.bySide.black).length }})
+                </button>
+              }
+            </span>
+          }
+        </div>
+        <ng-container *ngTemplateOutlet="closeButton" />
+      </div>
+    }
 
     @if (session.list().length === 0) {
       <p class="empty-state">{{ 'games.mistakes.none' | translate }}</p>
@@ -61,11 +70,14 @@ import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
       </div>
     } @else if (session.current(); as m) {
       <div class="head">
-        <span class="progress">{{ 'games.mistakes.progress' | translate: { current: session.index() + 1, total: session.list().length } }}</span>
-        <span class="badge" [style.background]="color(m.cls)">{{ ('games.review.class.' + m.cls) | translate }}</span>
-        <span class="evals">{{ fmt(m) }}</span>
+        <div class="head-main">
+          <span class="progress">{{ 'games.mistakes.progress' | translate: { current: session.index() + 1, total: session.list().length } }}</span>
+          <span class="badge" [style.background]="color(m.cls)" [style.color]="ink(m.cls)">{{ ('games.review.class.' + m.cls) | translate }}</span>
+          <span class="evals">{{ fmt(m) }}</span>
+        </div>
         <!-- „+" (0.749.0): die Aufgabenstellung als besonders gute Stellung markieren — mit der Lösung. -->
         <app-mark-position-button class="mark" [fen]="m.fenBefore" [origin]="origin(m)" />
+        @if (closeInHead()) { <ng-container *ngTemplateOutlet="closeButton" /> }
       </div>
       <!-- Sammlung über mehrere Partien (0.748.0): aus welcher Partie die Aufgabe stammt — öffnet sie in einem neuen Tab. -->
       @if (m.gameLabel && m.gameId) {
@@ -165,17 +177,19 @@ import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
       display: block; width: 100%; box-sizing: border-box; padding: 6px 12px 10px;
       border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 6px;
     }
-    .top { display: flex; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+    .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
+    .top-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
     .title { font-weight: 600; }
     .sides { display: flex; gap: 2px; }
-    .sides button { min-width: 0; padding: 0 8px; font-size: 0.8rem; opacity: 0.6; }
-    .sides button.active { opacity: 1; font-weight: 600; }
-    .close { margin-left: auto; }
-    .head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 0.85rem; }
-    .badge { padding: 1px 8px; border-radius: 10px; color: #fff; font-weight: 600; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45); }
+    .sides button { min-width: 0; padding: 0 8px; font-size: 0.8rem; }
+    .sides button:not(.active), .dismiss { --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant); }
+    .sides button.active { font-weight: 600; }
+    .close { align-self: start; flex: none; }
+    .head { display: flex; align-items: center; gap: 4px 8px; font-size: 0.85rem; }
+    .head-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; flex: 1 1 auto; min-width: 0; }
+    .badge { padding: 1px 8px; border-radius: 10px; font-weight: 600; }
     .game { display: inline-block; margin-top: 2px; font-size: 0.8rem; color: inherit; opacity: 0.75; }
-    .dismiss { opacity: 0.75; }
-    .head .mark { margin-left: auto; }
+    .head .mark { flex: none; }
     .evals { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .prompt { margin: 6px 0 0; }
     .prompt.right { color: var(--rh-success); font-weight: 500; }
@@ -207,6 +221,8 @@ export class MistakesTrainerComponent {
   @Input() analyzable = true;
   /** Eigener Titel (Übersetzungsschlüssel) — die Sammlung nennt sich anders als das Training einer Partie. */
   @Input() title = '';
+  /** `false`, wenn die Seite selbst schon so heißt (Sammlung über mehrere Partien). */
+  readonly showTitle = input(true);
   /** Platzhalter des Titels (d3: „Fehler von {{player}} nachspielen“ auf der geteilten Partie eines anderen). */
   @Input() titleParams: Record<string, unknown> = {};
   /** Aus welcher Partie die Aufgaben stammen (für den „+"-Knopf); in der Sammlung trägt jede Aufgabe ihre `gameId`. */
@@ -249,7 +265,11 @@ export class MistakesTrainerComponent {
     return o;
   }
 
+  /** Ohne Titel und Farbwahl bliebe oben nur das ✕ — dann steht es in der Zeile „Fehler 1 von n“ (am Ende hat der Abschluss „Schließen“). */
+  closeInHead(): boolean { return !this.showTitle() && !this.session.bothSides && this.session.list().length > 0; }
+
   color(c: MoveClass): string { return MOVE_CLASS_COLORS[c]; }
+  ink(c: MoveClass): string { return contrastText(MOVE_CLASS_COLORS[c]); }
   fmt(m: Mistake): string { return `${formatEval(m.evalBefore)} → ${formatEval(m.evalAfter)}`; }
 
   /**

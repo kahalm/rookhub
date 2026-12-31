@@ -40,10 +40,10 @@
       <app-chess-board [flipTool]="false" [fen]="s().cursorFen()" [lastMove]="s().lastMove()" [arrows]="boardArrows()" [flipped]="flipped()"
                        [playable]="!s().busy()" (userMove)="onBoardMove($event)" />
       <div class="board-nav">
-        <button type="button" class="btn-sec" (click)="s().go(0)" [disabled]="s().cursor() === 0" [attr.aria-label]="'sheetEdit.first' | translate">⏮</button>
+        <button type="button" class="btn-sec" appConfirmJump="start" (jump)="s().go(0)" [disabled]="s().cursor() === 0" [attr.aria-label]="'sheetEdit.first' | translate">⏮</button>
         <button type="button" class="btn-sec" (click)="s().go(s().cursor() - 1)" [disabled]="s().cursor() === 0" [attr.aria-label]="'sheetEdit.back' | translate">◀</button>
         <button type="button" class="btn-sec" (click)="s().go(s().cursor() + 1)" [disabled]="s().cursor() >= s().legalCount()" [attr.aria-label]="'sheetEdit.forward' | translate">▶</button>
-        <button type="button" class="btn-sec" (click)="s().go(s().legalCount())" [disabled]="s().cursor() >= s().legalCount()" [attr.aria-label]="'sheetEdit.last' | translate">⏭</button>
+        <button type="button" class="btn-sec" appConfirmJump="end" (jump)="s().go(s().legalCount())" [disabled]="s().cursor() >= s().legalCount()" [attr.aria-label]="'sheetEdit.last' | translate">⏭</button>
         <button type="button" class="btn-sec flip" (click)="flipped.set(!flipped())" [attr.aria-label]="'sheetEdit.flip' | translate">⇅</button>
       </div>
       <div class="board-nav">

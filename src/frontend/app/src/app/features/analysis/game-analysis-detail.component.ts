@@ -82,7 +82,7 @@ import { formatResult } from '../../shared/format/result';
               </button>
               <button mat-icon-button (click)="flipped = !flipped"
                       [appIconLabel]="'gameAnalysis.flip' | translate">
-                <mat-icon>swap_vert</mat-icon>
+                <mat-icon>cached</mat-icon>
               </button>
             </div>
           </div>

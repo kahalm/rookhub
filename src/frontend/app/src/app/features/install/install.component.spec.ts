@@ -4,6 +4,8 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { APK_DOWNLOAD_URL, InstallComponent } from './install.component';
 import { PwaInstallService } from '../../core/pwa-install.service';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 
 describe('APK_DOWNLOAD_URL', () => {
   it('zeigt auf das jeweils neueste GitHub-Release (kein hartkodierter Versions-Tag)', () => {
@@ -104,6 +106,21 @@ describe('InstallComponent', () => {
         // gleiche Zeile: die senkrechten Bereiche von letztem Zeichen und Symbol überschneiden sich
         expect(h.top < last.bottom && h.bottom > last.top).withContext(`Breite ${w}px`).toBeTrue();
       }
+    }
+  });
+
+  it('Einleitung: am Handy höchstens drei Zeilen (DESIGN 4.6)', async () => {
+    const { fixture, el } = setup({ android: true });
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      await useRealTranslations(lang);
+      fixture.detectChanges();
+      inFrame(el, 390, root => {
+        const range = root.ownerDocument.createRange();
+        range.selectNodeContents(root.querySelector('.subtitle')!);
+        const lines = new Set([...range.getClientRects()].map(r => Math.round(r.top)));
+        expect(lines.size).withContext(lang).toBeGreaterThan(0);
+        expect(lines.size).withContext(lang).toBeLessThanOrEqual(3);
+      });
     }
   });
 

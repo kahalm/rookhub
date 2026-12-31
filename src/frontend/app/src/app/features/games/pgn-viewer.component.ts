@@ -6,7 +6,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatSelectModule } from '@angular/material/select';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ParsedGameWithSource, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
 import { ReadingCursor } from '../../shared/reading/reading-cursor';
 import { readingOf } from '../../shared/reading/reading.util';
@@ -21,6 +21,7 @@ import { GameEvalsStatus } from './game-review.util';
 import { AnalyzeGameService } from './analyze-game.service';
 import { GuessUploadStatus } from '../analysis/game-analysis.service';
 import { formatResult } from '../../shared/format/result';
+import { pgnDateText } from '../analysis/room/room-launch';
 
 export interface PgnViewerData {
   pgn: string;
@@ -52,7 +53,7 @@ export interface PgnViewerData {
                           [attr.aria-label]="'pgnViewer.gameLabel' | translate">
                 @for (g of games(); track $index) {
                   <mat-option [value]="$index">
-                    {{ g.game.headers['White'] || '?' }} vs {{ g.game.headers['Black'] || '?' }}
+                    {{ g.game.headers['White'] || '?' }} – {{ g.game.headers['Black'] || '?' }}
                     @if (formatResult(g.game.headers['Result']); as r) { ({{ r }}) }
                   </mat-option>
                 }
@@ -63,7 +64,7 @@ export interface PgnViewerData {
             <div class="game-info">
               <span class="players">
                 <strong>{{ game.headers['White'] || '?' }}</strong>
-                vs
+                –
                 <strong>{{ game.headers['Black'] || '?' }}</strong>
               </span>
               @if (formatResult(game.headers['Result']); as r) {
@@ -72,8 +73,8 @@ export interface PgnViewerData {
               @if (game.headers['Event']) {
                 <span class="event">{{ game.headers['Event'] }}</span>
               }
-              @if (game.headers['Date']) {
-                <span class="date">{{ game.headers['Date'] }}</span>
+              @if (dateText(game.headers['Date']); as date) {
+                <span class="date">{{ date }}</span>
               }
             </div>
           }
@@ -144,20 +145,26 @@ export interface PgnViewerData {
       width: min(96vw, calc(var(--board-size) + 508px));
       --board-size: clamp(300px, min(calc(90vh - 240px), calc(100vw - 480px)), 720px);
       --reading-board: var(--board-size);
+      --rh-scroll-bg: var(--mat-dialog-container-color, var(--mat-sys-surface));   /* Weiterscroll-Schatten der Leseansicht */
     }
     /* Die Kurve unter dem Brett braucht rund 240 px; um so viel wird das Brett kleiner, wo es sonst nicht passt. */
     .viewer-body.with-review { --board-size: clamp(300px, min(calc(100vh - 560px), calc(100vw - 480px)), 720px); }
-    @media (max-width: 768px) { .viewer-body { width: 100%; padding: 8px 0; } }
+    /* Bis 768 px füllt der Dialog das Fenster randlos (DESIGN 5.6). */
+    @media (max-width: 768px) {
+      .viewer-container { height: 100vh; height: 100dvh; max-height: 100dvh; }
+      .viewer-body { width: 100%; padding: 8px 0; }
+    }
 
     /* Handy (DESIGN 8.1 „Leseansicht“): der Dialog ist der feste Rahmen. Unter Kopf, Zugleiste und Reitern bleiben gut 96 px Inhalt. */
-    .viewer-container.phone { height: 90vh; height: 90dvh; max-height: 90dvh; }
-    .phone .viewer-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; --reading-phone-board: calc(90dvh - 340px); }
+    .viewer-container.phone { height: 100vh; height: 100dvh; max-height: 100dvh; }
+    .phone .viewer-body { display: flex; flex-direction: column; padding: 0; overflow: hidden; --reading-phone-board: calc(100dvh - 340px); }
     .phone app-reading-view { flex: 1 1 0; }
   `]
 })
 export class PgnViewerComponent implements OnInit {
   protected readonly formatResult = formatResult;
   private analyzeGame = inject(AnalyzeGameService);
+  private readonly translate = inject(TranslateService);
 
   flipped = false;
   readonly games = signal<ParsedGameWithSource[]>([]);
@@ -188,6 +195,9 @@ export class PgnViewerComponent implements OnInit {
     this.selectGame(0);
     if (this.data.analyzeUrl) this.analyzeGame.status().subscribe(u => this.uploadStatus.set(u));
   }
+
+  /** PGN-Datum in der App-Sprache; ohne Jahr `null`. */
+  dateText(date: string | undefined): string | null { return pgnDateText(date, this.translate.currentLang() ?? 'en'); }
 
   selectGame(index: number): void {
     this.gameIndex.set(index);

@@ -65,6 +65,27 @@ internal static class GameFacts
     public static string Accuracy(GameAnalysis analysis)
         => $"Accuracy: White {Pct(analysis.AccuracyWhite)}, Black {Pct(analysis.AccuracyBlack)}.";
 
+    /// <summary>
+    /// Was nach dem Fehler folgte: die gespielten Züge der Widerlegung (längstens drei, bis zur ersten Abweichung), oder —
+    /// wenn die Partie anders weiterging — der gespielte Zug und getrennt davon die stärkste Antwort, ausdrücklich als NICHT
+    /// gespielt. Vorher stand die Engine-Linie als „answered by“ in den Fakten und wurde als Partieverlauf erzählt.
+    /// <c>null</c> ohne Widerlegung oder ohne Stellung nach dem Fehler.
+    /// </summary>
+    public static (string Fen, IReadOnlyList<string> Played, string? Instead, string Best)? Reply(
+        GameMistakes.Flaw f, IReadOnlyList<GameAnalysisPosition> positions)
+    {
+        if (f.Refutation.Count == 0 || positions.FirstOrDefault(p => p.Ply == f.Ply + 1) is not { } next) return null;
+        var played = new List<string>();
+        for (var i = 0; i < Math.Min(3, f.Refutation.Count); i++)
+        {
+            if (positions.FirstOrDefault(p => p.Ply == next.Ply + i) is not { } at || !SameMove(at.GameMoveSan, f.Refutation[i])) break;
+            played.Add(f.Refutation[i]);
+        }
+        return (next.Fen, played, played.Count > 0 ? null : next.GameMoveSan, f.Refutation[0]);
+    }
+
+    private static bool SameMove(string a, string b) => a.TrimEnd('+', '#') == b.TrimEnd('+', '#');
+
     private static string Elo(int? elo) => elo is int e ? $" ({e})" : "";
     private static string Pct(double? v) => v is double d ? $"{Math.Round(d)} %" : "unknown";
 }

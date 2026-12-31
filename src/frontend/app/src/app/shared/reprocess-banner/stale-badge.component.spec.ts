@@ -21,6 +21,15 @@ describe('StaleBadgeComponent', () => {
     });
   }
 
+  it('Kurs aus einer PGN-Datei: verweist aufs erneute Hochladen statt auf RepCheck', () => {
+    const fixture = TestBed.createComponent(StaleBadgeComponent);
+    fixture.componentInstance.section = 'courses';
+    fixture.componentRef.setInput('pgn', true);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('button')!.getAttribute('aria-label'))
+      .toBe('reprocess.itemNeedsReimport.coursesPgn');
+  });
+
   it('ein Tipp schaltet den Tooltip um (am Handy gibt es kein Hovern) und läuft nicht zur Karte durch', () => {
     const fixture = TestBed.createComponent(StaleBadgeComponent);
     fixture.componentInstance.section = 'courses';

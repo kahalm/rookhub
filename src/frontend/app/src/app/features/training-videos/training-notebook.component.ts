@@ -111,7 +111,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
               @for (o of visibleOpenings(); track o.opening.noteId) {
                 <li class="opening">
                   @if (o.opening.fen) {
-                    <div class="mini-board"><app-chess-board [fen]="o.opening.fen" [flipped]="!whiteMoves(o.opening.fen)" />
+                    <div class="mini-board"><app-chess-board fullscreenMode="none" [fen]="o.opening.fen" [flipped]="!whiteMoves(o.opening.fen)" />
                       <!-- Das Brett ist zur Seite am Zug gedreht und trägt so klein keine Koordinaten (DESIGN 5.12). -->
                       <p class="to-move">{{ (whiteMoves(o.opening.fen) ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</p></div>
                   }

@@ -3,6 +3,7 @@ import { solverCdr } from './solver-board-base';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -13,6 +14,7 @@ import { PuzzleBoardComponent } from './puzzle-board.component';
 import { hasTrailingSolutionComment as computeHasTrailingComment } from './book-comment.util';
 import { SharePuzzleDialogComponent } from './share-puzzle-dialog.component';
 import { PuzzleStatusCardComponent } from './puzzle-status-card.component';
+import { ReviewNavComponent } from './review-nav.component';
 import { ChallengeFriendsComponent } from './challenge-friends.component';
 import { PuzzleActionBarComponent } from './puzzle-action-bar.component';
 import { ChallengeService } from '../../core/challenge.service';
@@ -86,9 +88,9 @@ import { publicOrigin } from '../../core/partner-site';
   selector: 'app-book-puzzle',
   standalone: true,
   imports: [
-    CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatDialogModule,
+    GoldIconComponent, CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatDialogModule,
     PuzzleBoardComponent, BoardFsActionsComponent,
-    TranslatePipe, PuzzleStatusCardComponent, ChallengeFriendsComponent, PuzzleActionBarComponent,
+    TranslatePipe, PuzzleStatusCardComponent, ReviewNavComponent, ChallengeFriendsComponent, PuzzleActionBarComponent,
     BookContextCardComponent, BookCommentBlockComponent, BookBoardHintComponent, LoadErrorComponent,
     WoodpeckerSolvePointComponent, BookQuizCardComponent, BookSwapNoteComponent,
   ],
@@ -175,8 +177,11 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** Standalone-Buch-Puzzle (/puzzles/book/:id) — nicht Kurs-/Wochenpost-Kontext. */
   get standalone(): boolean { return !this.inCourse && !this.inWeekly && !this.inWoodpecker; }
   /** Buch-Navigation (nächstes/zufälliges im selben Buch) anbieten — entfällt für ein direkt
-   *  geteiltes Einzel-Puzzle (`?single=1`) und im Tagespuzzle (Datums-Navigation). */
-  get browseInBook(): boolean { return this.standalone && !this.isDaily && !this.singlePuzzle; }
+   *  geteiltes Einzel-Puzzle (`?single=1`), im Tagespuzzle (Datums-Navigation) und ohne Leserecht am Buch. */
+  get browseInBook(): boolean { return this.standalone && !this.isDaily && !this.singlePuzzle && !this.bookLocked; }
+  /** Einzeln geöffnete Aufgabe, deren Buch man nicht durchlaufen darf: es gibt kein „nächstes“ (der Server
+   *  antwortete 404). Fehlt die Angabe (offline gespeichertes Buch), gilt das Buch als offen. */
+  get bookLocked(): boolean { return this.standalone && !this.isDaily && this.puzzle?.canBrowseBook === false; }
   loadError = false;
   loadErrorCause: unknown = null;
   /** Monotone Epoche je Ladevorgang (Buch/Kurs/Daily/Wochenpost). Schnelle Navigation kann
@@ -456,7 +461,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** Auto-Advance nach dem Lösen — oder stehen bleiben ({@link staysAfterSolve}). */
   private finalizeSolve(): void {
     if (staysAfterSolve({
-      boardFullscreen: isElementFullscreen(), alternative: this.solveAlternative, single: this.singlePuzzle, daily: this.isDaily,
+      boardFullscreen: isElementFullscreen(), alternative: this.solveAlternative, single: this.singlePuzzle || this.bookLocked, daily: this.isDaily,
       trailingComment: this.hasTrailingSolutionComment || this.swap.holdsForComment,
       restOpen: this.restUnplayed || this.solveEnd === this.solutionMoves.length - 1,
     })) return;
@@ -479,7 +484,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   solvedAutoNextPublic(): void { this.solvedAutoNext(); }
   private solvedAutoNext(): void {
     this.clearSolutionPlay();
-    if (this.singlePuzzle) return;       // Direkt geteiltes Einzel-Puzzle: stehen bleiben
+    if (this.singlePuzzle || this.bookLocked) return;   // Direkt geteiltes Einzel-Puzzle, gesperrtes Buch: stehen bleiben
     if (this.isDaily) { this.goToRandomPuzzles(); return; }   // Tagespuzzle: weiter mit Zufallspuzzles
     this.modeStrategy.next();
   }
@@ -933,6 +938,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   failedNext(): void {
     this.stopCountdown();
     this.clearSolutionPlay();
+    if (this.bookLocked) return;
     if (this.isDaily) { this.goToRandomPuzzles(); return; }
     this.modeStrategy.next();
   }
@@ -989,6 +995,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   override reviewNext(): void { this.reviewStep(1); }
   override reviewPrev(): void { this.reviewStep(-1); }
+  override reviewFirst(): void { this.reviewStep(-this.reviewIndex); }
+  override reviewLast(): void { this.reviewStep(this.reviewTotal - this.reviewIndex); }
   private reviewStep(by: number): void {
     this.stopCountdown();       // Blättern stoppt auch das Auto-Weiter (wie Standard/Endless)
     this.clearSolutionPlay();   // manuelles Klicken stoppt die Auto-Wiedergabe

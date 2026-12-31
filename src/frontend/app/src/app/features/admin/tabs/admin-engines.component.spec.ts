@@ -337,6 +337,11 @@ describe('AdminEnginesComponent', () => {
     expect(all('machine')[0].querySelector('[data-testid="machine-token"]')!.textContent).toContain('admin.engines.m.tokenPending');
   });
 
+  it('d15: die Kennzahlen im Maschinenkopf stehen auf einer Grundlinie', async () => {
+    await loaded();
+    expect(getComputedStyle(q('machine-stats')!).alignItems).toBe('baseline');
+  });
+
   it('Token-Tabelle: kürzlich benutzt ohne Engines = „noch nicht zugeordnet“, lange unbenutzt = „keine“', async () => {
     const d = structuredClone(overview);
     const base = d.tokens[0];

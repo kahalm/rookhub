@@ -149,7 +149,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
               </div>
               <div class="nav">
                 <app-move-nav [atStart]="stepIndex <= 0" [atEnd]="stepIndex >= steps.length - 1" (first)="go('start')" (previous)="go(-1)" (next)="go(1)" (last)="go('end')">
-                  <span class="muted ply-count">{{ 'reconstruct.plyPosition' | translate:{ shown: stepIndex + 1, total: steps.length } }}</span>
+                  <span class="muted ply-count">{{ 'reconstruct.shared.stepPosition' | translate:{ shown: stepIndex + 1, total: steps.length } }}</span>
                 </app-move-nav>
               </div>
             </div>
@@ -184,7 +184,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
                       <span class="no">{{ row.moveNo }}{{ row.black ? '…' : '.' }}</span>
                     }
                     {{ sanShown(row.san) }}
-                  </span>
+                  </span>&ngsp;<!-- Umbruchstelle: Ohne das Leerzeichen liefe die ganze Partie in einer Zeile aus der Liste. -->
                   @if (row.first && row.note) { <div class="muted note">{{ row.note }}</div> }
                 }
               }
@@ -256,7 +256,8 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
       .board-wrap { width: min(100%, max(360px, calc(100svh - 330px))); }
       .board-wrap app-chess-board { width: 100%; }
       .nav { justify-content: center; }
-      .moves-section { position: static; width: auto; max-height: 40vh; }
+      /* Einspaltig läuft die Zugliste mit der Seite, ohne Rollkasten (DESIGN 5.3). */
+      .moves-section { position: static; width: auto; max-height: none; overflow: visible; }
     }
     .load-card { padding: 8px 24px; }
     @media (max-width: 768px) {

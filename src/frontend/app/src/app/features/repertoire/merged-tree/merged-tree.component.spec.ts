@@ -27,6 +27,7 @@ import { BOARD_ENGINE_SESSION } from '../../games/board-engine.service';
 import { LiveEngineSession } from '../../games/live-engine-session';
 import { ExternalEngineService } from '../../analysis/external-engine.service';
 import { TREE_BAR_HEIGHT, TREE_FRAME, TREE_NARROW, TreeFrameBarDirective } from './tree-frame';
+import { applyTranslations, loadTranslations } from '../../../testing/real-translations';
 
 let resyncs = 0, turns = 0, fullscreens = 0;
 /** Handybreite; steht für die bisherigen Tests auf breit, egal wie groß das Karma-Fenster ist. */
@@ -224,6 +225,27 @@ describe('MergedTreeComponent', () => {
         expect(url()).not.toContain('games');
         expect(url()).toContain('moves=e4');
         expect(items().length).toBeGreaterThan(0);
+      }));
+
+      it('schmale Spalte: die Partienliste behält 220 px (mit Engine 160 px) und rollt innen, der Kasten wächst mit', fakeAsync(() => {
+        start();
+        const many = Array.from({ length: 40 }, (_, i) => GAME(`g${i}`, ['e4']));
+        treeGames.and.returnValue(of({ total: 40, skip: 0, games: many }));
+        page.engine.toggle(); settle();
+        click('.pop-open');
+        el().querySelector<HTMLElement>('.side')!.style.cssText = 'flex: none; width: 345px;';
+        const list = el().querySelector<HTMLElement>('app-tree-player-games .list')!;
+        const tree = el().querySelector<HTMLElement>('app-repertoire-tree')!;
+        const panel = el().querySelector<HTMLElement>('.tree-panel')!;
+        expect(rows().length).toBe(40);
+        expect(tree.offsetHeight).withContext('mit Engine').toBeGreaterThanOrEqual(160);
+        expect(tree.offsetHeight).withContext('nicht auf die ganze Liste gedehnt').toBeLessThan(900);
+        expect(list.clientHeight).toBeGreaterThan(56);
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+        expect(panel.scrollHeight).toBeLessThanOrEqual(panel.clientHeight);
+        page.engine.toggle(); settle();
+        expect(tree.offsetHeight).withContext('ohne Engine').toBeGreaterThanOrEqual(220);
+        expect(panel.scrollHeight).toBeLessThanOrEqual(panel.clientHeight);
       }));
 
       it('eine Partie ersetzt die Seite, „Zurück“ zeigt Liste und Blätterstand wieder', fakeAsync(() => {
@@ -501,6 +523,39 @@ describe('MergedTreeComponent', () => {
     expect(el().querySelector('app-position-comments')).not.toBeNull();
     expect(el().querySelector('app-position-repertoires')).not.toBeNull();
   }));
+
+  describe('Entwurfszeile mit echten Texten', () => {
+    let en: Awaited<ReturnType<typeof loadTranslations>>;
+    let fonts: HTMLLinkElement;
+    beforeAll(async () => {
+      en = await loadTranslations('en');
+      // Mit der echten Schrift: die Ersatzschrift ist schmaler, die Zeile passte dann immer.
+      fonts = document.createElement('link');
+      fonts.rel = 'stylesheet';
+      fonts.href = '/fonts/fonts.css';
+      const loaded = new Promise(r => { fonts.onload = r; fonts.onerror = r; });
+      document.head.appendChild(fonts);
+      await loaded;
+      await Promise.all([document.fonts.load('14px Roboto'), document.fonts.load('500 14px Roboto')]);
+    });
+    afterAll(() => fonts.remove());
+
+    it('Englisch ohne Schreibziel: am PC mit 1920 px (Spalte 584 px) und am Laptop alles in einer Zeile (d15)', fakeAsync(() => {
+      setup(); open('?moves=e4');
+      page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+      applyTranslations('en', en); settle();
+      const side = el().querySelector<HTMLElement>('.side')!;
+      for (const width of [584, 756]) {
+        side.style.cssText = `flex: none; width: ${width}px`;
+        const middles = ['.draft-text', '.draft-note', '.draft-discard', '.draft-save'].map(s => {
+          const r = bar()!.querySelector(s)!.getBoundingClientRect();
+          return r.top + r.height / 2;
+        });
+        expect(Math.max(...middles) - Math.min(...middles)).withContext(`${width} px: ${middles}`).toBeLessThanOrEqual(1);
+        expect(bar()!.scrollWidth).withContext(`${width} px`).toBeLessThanOrEqual(bar()!.clientWidth);
+      }
+    }));
+  });
 
   it('mehrere neue Züge sind ein Entwurf; „Verwerfen“ geht zur letzten bekannten Stellung', fakeAsync(() => {
     setup(); withTarget(); open();
@@ -845,6 +900,15 @@ describe('MergedTreeComponent', () => {
     Object.keys(localStorage).filter(k => k.startsWith('rh.repertoire.tree')).forEach(k => localStorage.removeItem(k));
   }));
 
+  it('Ziehhinweis nur, wenn ein Repertoire gewählt ist', fakeAsync(() => {
+    setup(); open();
+    const hint = () => el().querySelector('.board-hint')!.textContent!.trim();
+    expect(hint()).toBe('repertoire.tree.dragHint');
+    mergedTree.and.callFake((fen: string) => of({ ...answer(fen), repertoires: [] }));
+    page.reload(); settle();
+    expect(hint()).toBe('');
+  }));
+
   describe('Kommentarkasten neben dem Brett', () => {
     const box = () => el().querySelector<HTMLElement>('.move-box');
     const toggle = () => { el().querySelector<HTMLButtonElement>('.comments-toggle')!.click(); settle(); };
@@ -880,6 +944,19 @@ describe('MergedTreeComponent', () => {
       expect(at()).toBe('middle');
     }));
 
+    it('der Text trägt den Weiterscroll-Schatten, der Hauptknopf des Entwurfs steht auch umgebrochen rechts', fakeAsync(() => {
+      setup(); open('?moves=e4');
+      page.play('e5'); settle();
+      const text = box()!.querySelector('.move-text')!;
+      expect(text.classList).toContain('rh-scroll-hint-y');
+      expect(getComputedStyle(text).backgroundImage).toContain('gradient');
+      for (const width of [344, 584]) {
+        box()!.style.width = `${width}px`;
+        const right = (sel: string) => box()!.querySelector(sel)!.getBoundingClientRect().right;
+        expect(Math.abs(right('.draft-save') - right('.draft-bar'))).withContext(`${width} px`).toBeLessThanOrEqual(1);
+      }
+    }));
+
     it('die Knöpfe zum eigenen Zug stehen darin und bleiben, wenn die Kommentare ausgeblendet sind', fakeAsync(() => {
       setup(); mergedTree.and.callFake(own); open('?moves=e4');
       expect(box()!.querySelector('.own-move')).not.toBeNull();
@@ -904,6 +981,7 @@ describe('MergedTreeComponent', () => {
       setup(); open('?moves=e4');
       page.play('e5'); settle();
       expect(box()!.querySelector('.own-note')!.textContent).toBe('repertoire.mergedTree.comments.none');
+      expect(getComputedStyle(box()!.querySelector('.own-note.none')!).fontSize).withContext('leise wie in den Kommentaren').toBe('13.6px');
       expect([...box()!.querySelectorAll('.draft-bar button')].map(b => b.className.match(/draft-\w+/)![0])).toEqual(['draft-note', 'draft-discard', 'draft-save']);
     }));
   });
@@ -1007,6 +1085,7 @@ describe('MergedTreeComponent', () => {
       closeWith({ sign: '!?', evaluation: '=', comment: 'Idee' });
       el().querySelector<HTMLButtonElement>('button.draft-note')!.click(); settle();
       expect(el().querySelector('.move-text .own-note')!.textContent).toBe('!? = Idee');
+      expect(el().querySelector('.move-text .own-note')!.classList).not.toContain('none');
       expect(el().querySelector('.move.draft')!.textContent).toBe('e5!? =');
       page.discardDraft(); settle();
       page.play('e5'); settle();

@@ -5,6 +5,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject } from 'rxjs';
+import { AuthService } from '@rh/core/auth.service';
 import { LICHESS_MAX_BOARDS, LICHESS_PAGE_POLL_MS, LichessLiveComponent } from './lichess-live.component';
 import { EVENT_SOURCE_FACTORY } from './live-boards.service';
 import { FakeEventSource } from './fake-event-source';
@@ -48,6 +49,7 @@ describe('LichessLiveComponent (Lichess-Übertragung live, 1.068.0)', () => {
         { provide: ActivatedRoute, useValue: { paramMap: params, queryParamMap: query } },
       ],
     }).compileComponents();
+    spyOnProperty(TestBed.inject(AuthService), 'isLoggedIn', 'get').and.callFake(() => signedInNow);
     http = TestBed.inject(HttpTestingController);
     fixture = TestBed.createComponent(LichessLiveComponent);
     fixture.autoDetectChanges();
@@ -55,6 +57,8 @@ describe('LichessLiveComponent (Lichess-Übertragung live, 1.068.0)', () => {
 
   const el = () => fixture.nativeElement as HTMLElement;
 
+  let signedInNow = false;
+  beforeEach(() => { signedInNow = false; });
   beforeEach(() => { try { localStorage.setItem(LIVE_EVAL_KEY, '0'); } catch { /* egal */ } });
   afterEach(() => { try { localStorage.removeItem(LIVE_EVAL_KEY); } catch { /* egal */ } });
 
@@ -171,11 +175,31 @@ describe('LichessLiveComponent (Lichess-Übertragung live, 1.068.0)', () => {
     expect(el().querySelector('p.ll-empty')?.textContent).toContain('tournaments.live.lichess.notFound');
     expect(el().querySelector('h1')?.textContent).toContain('tournaments.live.lichess.title');
     expect(el().querySelector('a.ll-calendar')?.getAttribute('href')).toBe('/tournaments/calendar');
+    expect(el().querySelector('a.ll-back')?.getAttribute('href')).toBe('/tournaments/calendar');
     tick(LICHESS_PAGE_POLL_MS);
     http.expectNone('/api/live-boards/lichess/UnKnOwN1');
     fixture.destroy();
     discardPeriodicTasks();
   }));
+
+  // d15-t-lichess-live-ohne-zurueck-pfeil
+  for (const [signedIn, target, label] of [
+    [false, '/tournaments/calendar', 'tournamentDirectory.title'], [true, '/tournaments/history', 'turnier.history.title'],
+  ] as const) {
+    it(`Zurück-Pfeil neben dem Titel (${signedIn ? 'angemeldet: Turnierverlauf' : 'Gast: Turnierkalender'})`, fakeAsync(async () => {
+      signedInNow = signedIn;
+      await setup();
+      tick();
+      http.expectOne('/api/live-boards/lichess/b0ACq4LF').flush(PAGE);
+      tick();
+      const back = el().querySelector('.ll-top > a.ll-back')!;
+      expect(back.getAttribute('href')).toBe(target);
+      expect(back.getAttribute('aria-label')).toBe(label);
+      expect(back.nextElementSibling?.tagName).toBe('H1');
+      fixture.destroy();
+      discardPeriodicTasks();
+    }));
+  }
 
   it('Lichess bremst (503) → Fehler mit „Erneut versuchen“, kein „nicht gefunden“; das Nachfragen läuft weiter', fakeAsync(async () => {
     await setup();

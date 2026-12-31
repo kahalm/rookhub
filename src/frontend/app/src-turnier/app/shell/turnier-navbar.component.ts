@@ -6,11 +6,12 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { IconLabelDirective } from '@rh/shared/icon-label/icon-label.directive';
-import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { TranslatePipe } from '@ngx-translate/core';
 import { AuthService } from '@rh/core/auth.service';
 import { LocaleService } from '@rh/core/locale.service';
 import { HandoffService } from '@rh/core/handoff.service';
-import { ThemeService } from '@rh/core/theme.service';
+import { EinkService } from '@rh/core/eink.service';
+import { AppTheme, ThemeService } from '@rh/core/theme.service';
 import { authLinkQuery } from '@rh/core/return-url.util';
 import { trackNavEdge } from '@rh/shared/navbar/nav-edge';
 import { LanguageMenu, languageMenu } from '@rh/core/language-menu';
@@ -74,9 +75,18 @@ import { PctPipe } from '@rh/shared/format/pct';
             <mat-icon>open_in_new</mat-icon> {{ 'turnier.toRookHub' | translate }}
           </button>
         }
-        <button mat-menu-item (click)="theme.toggle()">
-          <mat-icon>{{ themeIcon }}</mat-icon> {{ themeLabel }}
-        </button>
+        <!-- Design wie in RookHubs Navbar: Untermenü mit Häkchen; im E-Ink-Modus steht der Grund da statt einer
+             wirkungslosen Wahl (DESIGN 3.6). -->
+        @if (eink.enabled()) {
+          <div class="theme-eink-note" role="note">
+            <mat-icon>contrast</mat-icon>
+            <span>{{ 'profile.theme.einkForcesLight' | translate }}</span>
+          </div>
+        } @else {
+          <button mat-menu-item [matMenuTriggerFor]="themeMenu" class="theme-menu-trigger">
+            <mat-icon>{{ themeIcons[theme.preference] }}</mat-icon> {{ 'nav.theme' | translate }}
+          </button>
+        }
         <!-- Dasselbe Sprachmenue wie der Globus in der Zeile — kein zweiter Bestand. -->
         <button mat-menu-item [matMenuTriggerFor]="langMenu">
           <mat-icon>language</mat-icon> {{ 'nav.language' | translate }}
@@ -93,10 +103,21 @@ import { PctPipe } from '@rh/shared/format/pct';
         </button>
       }
 
-      <button mat-icon-button class="wide" (click)="theme.toggle()"
-              [appIconLabel]="themeLabel">
-        <mat-icon>{{ themeIcon }}</mat-icon>
-      </button>
+      @if (!eink.enabled()) {
+        <button mat-icon-button class="wide theme-icon" [matMenuTriggerFor]="themeMenu" [appIconLabel]="'nav.theme' | translate">
+          <mat-icon>{{ themeIcons[theme.preference] }}</mat-icon>
+        </button>
+      }
+      <mat-menu #themeMenu="matMenu">
+        <div class="lang-menu-label">{{ 'nav.theme' | translate }}</div>
+        @for (t of themeOptions; track t) {
+          <button mat-menu-item class="theme-option" (click)="theme.setPreference(t)"
+                  [attr.aria-checked]="theme.preference === t" role="menuitemradio">
+            <mat-icon>{{ theme.preference === t ? 'check' : themeIcons[t] }}</mat-icon>
+            <span>{{ 'profile.theme.' + t | translate }}</span>
+          </button>
+        }
+      </mat-menu>
       <button mat-icon-button class="wide" [matMenuTriggerFor]="langMenu" [attr.aria-label]="'nav.language' | translate">
         <mat-icon>language</mat-icon>
       </button>
@@ -105,17 +126,17 @@ import { PctPipe } from '@rh/shared/format/pct';
            Ungarisch kam, sah hier weder, was eingestellt ist, noch fuehrte nach einem Wechsel ein Weg zurueck. -->
       <mat-menu #langMenu="matMenu">
         @for (l of langGroups.full; track l.code) {
-          <button mat-menu-item (click)="locale.use(l.code)">
-            <mat-icon>{{ locale.current === l.code ? 'check' : 'translate' }}</mat-icon>
+          <button mat-menu-item role="menuitemradio" [attr.aria-checked]="locale.current === l.code" (click)="locale.use(l.code)">
+            <mat-icon aria-hidden="true">{{ locale.current === l.code ? 'check' : '' }}</mat-icon>
             <span>{{ l.label }}</span>
           </button>
         }
         <!-- F8-009: Teilübersetzungen wie in RookHubs Navbar — eigene Gruppe mit Anteil. -->
         <div class="lang-menu-label lang-partial">{{ 'nav.languagePartial' | translate }}</div>
         @for (l of langGroups.partial; track l.code) {
-          <button mat-menu-item class="lang-partial-item" (click)="locale.use(l.code)">
-            <mat-icon>{{ locale.current === l.code ? 'check' : 'translate' }}</mat-icon>
-            <span>{{ l.label }} ({{ l.coverage | pct }})</span>
+          <button mat-menu-item class="lang-partial-item" role="menuitemradio" [attr.aria-checked]="locale.current === l.code" (click)="locale.use(l.code)">
+            <mat-icon aria-hidden="true">{{ locale.current === l.code ? 'check' : '' }}</mat-icon>
+            <span><bdi>{{ l.label }}</bdi> ({{ l.coverage | pct }})</span>
           </button>
         }
       </mat-menu>
@@ -125,7 +146,7 @@ import { PctPipe } from '@rh/shared/format/pct';
           <mat-icon>account_circle</mat-icon>
         </button>
         <mat-menu #userMenu="matMenu">
-          <div class="who" mat-menu-item disabled>{{ auth.currentUser?.username }}</div>
+          <div class="who">{{ auth.currentUser?.username }}</div>
           <a mat-menu-item routerLink="/profile">
             <mat-icon>badge</mat-icon> {{ 'nav.profile' | translate }}
           </a>
@@ -148,9 +169,14 @@ import { PctPipe } from '@rh/shared/format/pct';
     </mat-toolbar>
   `,
   styles: [`
-    /* F8-009: Zwischentitel der Teilübersetzungen im Sprachmenü (wie RookHubs Navbar). */
-    .lang-menu-label { padding: 12px 16px 4px; margin-top: 4px; font-size: 0.75rem; text-transform: uppercase;
-      color: color-mix(in srgb, var(--rh-ink) 47%, transparent); border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+    .lang-menu-label { padding: 8px 16px 4px; font-size: 0.75rem; text-transform: uppercase; color: var(--mat-sys-on-surface-variant); }
+    /* F8-009: Trennlinie vor den Teilübersetzungen im Sprachmenü (wie RookHubs Navbar). */
+    .lang-menu-label.lang-partial { margin-top: 4px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
+    .theme-eink-note {
+      display: flex; align-items: flex-start; gap: 12px; padding: 12px 16px; max-width: 280px;
+      font-size: 0.875rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant);
+    }
+    .theme-eink-note mat-icon { flex: none; }
     .tb { gap: 4px; }
     .brand { font-weight: 600; text-decoration: none; color: inherit; margin-right: 8px; }
     .links { display: flex; gap: 2px; }
@@ -164,7 +190,7 @@ import { PctPipe } from '@rh/shared/format/pct';
     .mat-mdc-menu-item.on, .mat-mdc-menu-item.on .mat-icon { color: var(--mat-sys-primary); font-weight: 600; }
     /* Mindestabstand zwischen den Wegen und den Kopfknoepfen (a1-t-navbar-tablet-en). */
     .spacer { flex: 1 1 auto; min-width: 24px; }
-    .who { opacity: .7; font-size: .85rem; }
+    .who { padding: 12px 16px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
     /* Das ☰ gibt es nur am Handy; am Schreibtisch stehen alle Wege in der Zeile. */
     .narrow { display: none; }
     /* EINE Bruchstelle (768px wie ueberall in der App, vorher 700px hier): Textlinks, RookHub,
@@ -203,9 +229,12 @@ export class TurnierNavbarComponent {
   /** Sprachmenü: gepflegte Sprachen oben, Teilübersetzungen mit Prozent darunter (F8-009) — erst beim Zeichnen. */
   private langGroupsCache?: LanguageMenu;
   get langGroups(): LanguageMenu { return this.langGroupsCache ??= languageMenu(this.locale.languages); }
-  private translate = inject(TranslateService);
   private handoff = inject(HandoffService);
   readonly theme = inject(ThemeService);
+  readonly eink = inject(EinkService);
+  readonly themeOptions: readonly AppTheme[] = ['system', 'light', 'dark'];
+  /** Sonne = hell, Mond = dunkel, Automatik = Systemvorgabe. */
+  readonly themeIcons: Record<AppTheme, string> = { system: 'brightness_auto', light: 'light_mode', dark: 'dark_mode' };
 
   private router = inject(Router);
 
@@ -234,19 +263,6 @@ export class TurnierNavbarComponent {
   logout(): void {
     this.auth.logout();
     void this.router.navigate(['/login']);
-  }
-
-  /** Beschriftung wie in RookHub — dieselben Schluessel, damit beide Seiten gleich sprechen. */
-  get themeLabel(): string {
-    const key = { system: 'nav.themeSystem', light: 'nav.themeLight', dark: 'nav.themeDark' }[this.theme.preference];
-    return this.translate.instant(key);
-  }
-
-  /** Sonne = hell, Mond = dunkel, Automatik = Systemvorgabe. */
-  get themeIcon(): string {
-    return this.theme.preference === 'light' ? 'light_mode'
-      : this.theme.preference === 'dark' ? 'dark_mode'
-      : 'brightness_auto';
   }
 
 }

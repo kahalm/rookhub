@@ -77,7 +77,7 @@ public sealed class GameRecapService
         if (rows.Count == 0) return null;
         var language = string.IsNullOrWhiteSpace(gameLanguage) ? null : GameMoveExplanationService.NormalizeLanguage(gameLanguage);
         var row = rows.FirstOrDefault(r => r.Language == language) ?? rows[0];
-        return new RecapView(PieceLetters.Convert(row.Text, "en", row.Language), row.Language, row.CreatedAt);
+        return new RecapView(Shown(row.Text, row.Language), row.Language, row.CreatedAt);
     }
 
     /// <summary>Stand für die eigene Partieseite; <c>null</c>, wenn es die Partie nicht gibt oder sie fremd ist.</summary>
@@ -144,8 +144,16 @@ public sealed class GameRecapService
         row.CreatedAt = DateTime.UtcNow;
         await _db.SaveChangesAsync(ct);
         _failures.Clear(gameId);
-        return new(PieceLetters.Convert(text, "en", language), null);
+        return new(Shown(text, language), null);
     }
+
+    /// <summary>Der gespeicherte Text, wie er gezeigt wird: Figurenbuchstaben der Sprache, Ergebnis mit Halbgeviertstrich
+    /// („1–0“, „½–½“) wie überall in der Oberfläche. Die Rochade (0-0) bleibt.</summary>
+    internal static string Shown(string text, string language)
+        => ResultPattern.Replace(PieceLetters.Convert(text, "en", language),
+            m => m.Value == "1/2-1/2" ? "½–½" : m.Value.Replace('-', '–'));
+
+    private static readonly Regex ResultPattern = new(@"(?<![\w\-–/])(?:1-0|0-1|1/2-1/2)(?![\w\-–/])", RegexOptions.Compiled);
 
     // ── Auftrag ────────────────────────────────────────────────────────────────────────────────────
 
@@ -162,7 +170,8 @@ public sealed class GameRecapService
         — do not guess it from the moves.
         Use ONLY the facts given. Mention at most three moves — the decisive ones, never a list of opening moves — exactly
         as given, in English algebraic notation with their move number (e.g. 23...Qh4). You may mention the accuracy, but
-        no engine evaluations and no winning chances.
+        no engine evaluations and no winning chances. Only moves that were played are the course of the game; a move
+        given as "better was" or "NOT played" was missed — never tell it as played.
         Return the JSON object {"{"}"recap": "..."{"}"}.
         """;
 
@@ -193,8 +202,9 @@ public sealed class GameRecapService
             foreach (var f in turning)
                 lines.Add($"- {MoveNumber(f.FenBefore, f.White)}{f.PlayedSan} by {(f.White ? "White" : "Black")} ({f.Class})"
                     + (f.BestSan != null ? $"; better was {MoveNumber(f.FenBefore, f.White)}{f.BestSan}" : "")
-                    + (f.Refutation.Count > 0 && ordered.FirstOrDefault(p => p.Ply == f.Ply + 1) is { } next
-                        ? $"; answered by {Numbered(next.Fen, f.Refutation.Take(3))}" : ""));
+                    + (GameFacts.Reply(f, ordered) is not { } reply ? ""
+                        : reply.Instead == null ? $"; answered by {Numbered(reply.Fen, reply.Played)}"
+                        : $"; in the game came {Numbered(reply.Fen, [reply.Instead])}; the strongest reply, NOT played, was {Numbered(reply.Fen, [reply.Best])}"));
         }
         lines.Add(Ending(game, ordered));
         return string.Join('\n', lines);

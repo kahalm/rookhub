@@ -45,6 +45,13 @@ describe('HelpHintComponent', () => {
     fixture.detectChanges();
   });
 
+  it('das Fragezeichen sitzt mittig im Knopf', () => {
+    const { btn } = render('Kurz.');
+    const b = btn.getBoundingClientRect(), i = btn.querySelector('mat-icon')!.getBoundingClientRect();
+    expect([i.width, i.height]).toEqual([18, 18]);
+    expect(Math.abs((i.top + i.bottom) / 2 - (b.top + b.bottom) / 2)).toBeLessThanOrEqual(0.5);
+  });
+
   it('die Grenze liegt bei 280 Zeichen: 279 → Tooltip, 280 → Dialog', () => {
     expect(HELP_DIALOG_MIN_CHARS).toBe(280);
     expect(render('x'.repeat(279)).fixture.componentInstance.long).toBeFalse();

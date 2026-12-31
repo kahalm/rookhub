@@ -39,7 +39,6 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
        das mat-card-margin der Elternseite ist kapselungsbedingt wirkungslos, wodurch
        die letzten drei Karten der Trainingsziele stumpf aneinanderstießen (0px Abstand). */
     :host { display: block; margin-bottom: 16px; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; }
     .small { font-size: .8rem; }
     .actions { display: flex; gap: 8px; margin-top: 8px; }
     .manual-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 8px 0; }
@@ -49,7 +48,7 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
     .manual-list .m-date { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .manual-list .m-kind { font-weight: 600; }
     .manual-list .m-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .manual-list .m-amount .unit { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-size: .8em; }
+    .manual-list .m-amount .unit { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .8em; }
     .manual-list .m-note { flex: 1; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); overflow-wrap: anywhere; }
     .manual-list .m-actions { display: flex; gap: 2px; margin-left: auto; }
     .manual-list .m-theme {

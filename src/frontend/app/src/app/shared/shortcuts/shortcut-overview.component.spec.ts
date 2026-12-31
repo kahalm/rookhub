@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { provideTranslateService } from '@ngx-translate/core';
+import { useRealTranslations } from '../../testing/real-translations';
 import { loadChosenKeys } from './shortcut-storage';
 import { SHORTCUTS, ShortcutId, applyChosenKeys, shortcutOf } from './shortcuts';
 import { ShortcutOverviewComponent } from './shortcut-overview.component';
@@ -24,6 +25,14 @@ describe('Übersicht der Tasten', () => {
     expect(rows(el.querySelector('.here')!)).toEqual([
       'shortcuts.action.first shortcuts.key.Shift+←|shortcuts.key.Home', 'shortcuts.action.advance shortcuts.key.Space|shortcuts.key.Enter', 'shortcuts.action.star *']);
     expect(el.querySelectorAll('.groups .entry').length).toBe(SHORTCUTS.length);
+  });
+
+  it('Taste P heißt wie der Schalter, den sie umlegt', async () => {
+    TestBed.configureTestingModule({ providers: [provideTranslateService()] });
+    for (const lang of ['en', 'de', 'hr', 'hu']) {
+      const t = await useRealTranslations(lang);
+      expect(t.instant('shortcuts.action.privateTry').startsWith(t.instant('analysisRoom.private.toggle'))).withContext(lang).toBeTrue();
+    }
   });
 
   it('unterscheidet „gerade nichts“ von „nicht eingetragen“', () => {

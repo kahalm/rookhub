@@ -103,6 +103,8 @@ const ROWS_PREVIEW = 8;
   styles: [`
     :host { display: block; }
     .choose { width: 100%; max-width: 520px; margin-bottom: 12px; }
+    /* Mit den 8 px der Zeile darüber 16: die Feldbeschriftung ragt über den Rahmen. */
+    @media (max-width: 768px) and (max-height: 720px) { .choose { margin-top: 8px; } }
     .chosen { margin-right: 10px; font-weight: 500; }
     .opt-n, .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .hint { margin: 2px 0 8px; font-size: 13px; }
@@ -112,10 +114,11 @@ const ROWS_PREVIEW = 8;
     th { font-weight: 400; }
     thead th { font-weight: 600; }
     thead th:first-child { font-size: 13px; font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    thead th:not(:first-child) { white-space: nowrap; }
     td { white-space: nowrap; font-variant-numeric: tabular-nums; }
     .hi { font-weight: 600; }
     .lo, .self { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .more { margin-left: -12px; }
+    button.more { margin-left: -8px; padding-left: 8px; }
     .cols { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 24px; margin-top: 16px; }
     section { min-width: 0; }
     h2 { margin: 0; font-size: 1.25rem; }

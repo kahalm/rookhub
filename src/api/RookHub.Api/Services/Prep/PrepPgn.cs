@@ -44,6 +44,14 @@ public static partial class PrepPgn
     {
         public short? Year => PlayedOn is { } d ? (short)(d / 10000) : null;
         public bool HasEvent => Event is not null || Site is not null;
+        /// <summary>Dieselbe Partie in einer zweiten Fassung: was hier fehlt, kommt aus ihr — Spieler (<see cref="Better"/>), Elo,
+        /// Turnier, Runde, ECO.</summary>
+        public Game FilledFrom(Game other) => this with
+        {
+            White = Better(other.White, White) ? other.White : White, Black = Better(other.Black, Black) ? other.Black : Black,
+            WhiteElo = WhiteElo ?? other.WhiteElo, BlackElo = BlackElo ?? other.BlackElo,
+            Event = HasEvent ? Event : other.Event, Site = HasEvent ? Site : other.Site, Round = Round ?? other.Round, Eco = Eco ?? other.Eco,
+        };
         public long EventHash => Hash((Event ?? "") + "\u001f" + (Site ?? ""));
     }
 
@@ -182,7 +190,131 @@ public static partial class PrepPgn
         return a.Surname.Length > 0 && a.Surname == b.Surname;
     }
 
-    /// <summary>Dieselbe Partie: gleiche Zugfolge UND dieselben zwei Spieler — kurze Remisen gibt es zwischen vielen Paaren.</summary>
+    /// <summary>Kennt die andere Fassung diese Seite besser? Nur sie nennt den Spieler, oder nur sie seine FIDE-ID.</summary>
+    internal static bool Better(Side? other, Side? own) =>
+        other is not null && (own is null || (own.FideId is null && other.FideId is not null));
+
+    /// <summary>Dieselbe Partie: gleiche Zugfolge UND dieselben zwei Spieler — kurze Remisen gibt es zwischen vielen Paaren.
+    /// Ab <see cref="LongGamePlies"/> Halbzügen siehe <see cref="SameLongGame"/>.</summary>
     public static bool SameGame(Game a, Game b) =>
-        a.MovesHash == b.MovesHash && a.Plies == b.Plies && SameSide(a.White, b.White) && SameSide(a.Black, b.Black);
+        a.MovesHash == b.MovesHash && a.Plies == b.Plies
+        && ((SameSide(a.White, b.White) && SameSide(a.Black, b.Black))
+            || SameLongGame(a.Plies, (a.PlayedOn, a.Result, a.White, a.Black), (b.PlayedOn, b.Result, b.White, b.Black)));
+
+    /// <summary>Ab dieser Länge wiederholt sich eine Partie nicht mehr am selben Tag (kurze Theorie-Remisen schon).</summary>
+    public const int LongGamePlies = 40;
+
+    /// <summary>Dieselbe Partie, obwohl EINE Seite anders heißt: Quellen schreiben denselben Spieler verschieden
+    /// („Vachier-Lagrave" / „Vachier Lagrave"). Gleiche lange Zugfolge (prüft der Aufrufer), gleicher Tag, gleiches Ergebnis und
+    /// die andere Seite gleich genügen — außer die abweichende Seite trägt zwei VERSCHIEDENE FIDE-IDs: dann nennt eine Quelle oft
+    /// den falschen Spieler, und dem richtigen fehlte die Partie. Dasselbe gilt für verschiedene Nach- oder Vornamen
+    /// (<see cref="SimilarName"/>), auf beiden Seiten, auch wenn nur eine Fassung eine FIDE-ID hat: ältere Spieler tragen oft eine fremde. Zwei
+    /// Zeilen sind das kleinere Übel, auch bei einem Namenswechsel.</summary>
+    public static bool SameLongGame(short plies, (int? PlayedOn, byte Result, Side? White, Side? Black) a,
+        (int? PlayedOn, byte Result, Side? White, Side? Black) b) =>
+        plies >= LongGamePlies && a.PlayedOn is { } day && day % 100 != 0 && a.PlayedOn == b.PlayedOn && a.Result == b.Result
+        && ((a.White is not null && SameSide(a.White, b.White) && MaybeSameSide(a.White, b.White, day) && MaybeSameSide(a.Black, b.Black, day))
+            || (a.Black is not null && SameSide(a.Black, b.Black) && MaybeSameSide(a.Black, b.Black, day) && MaybeSameSide(a.White, b.White, day)));
+
+    /// <summary>Kann die abweichende Seite derselbe Spieler sein? Eine unbekannte schon, zwei verschiedene FIDE-IDs nie, sonst
+    /// entscheidet der Name. Vor <see cref="FideIdSince"/> muss er bis auf Schreibzeichen gleich sein, wenn nur eine Fassung eine
+    /// FIDE-ID trägt: damals gab es keine, die Quelle hat sie nachträglich vergeben und dabei oft an einen Jüngeren mit ähnlichem Namen
+    /// („Petrovs, Vladimirs“, 1935, an „Petrov, Vladimir S.“).</summary>
+    private static bool MaybeSameSide(Side? a, Side? b, int playedOn)
+    {
+        if (a is null || b is null) return true;
+        if (a.FideId is not null && b.FideId is not null) return a.FideId == b.FideId;
+        return playedOn / 10000 < FideIdSince && (a.FideId is null) != (b.FideId is null)
+            ? NameParts(a.Name).All.Order().SequenceEqual(NameParts(b.Name).All.Order())
+            : SimilarName(a.Name, b.Name);
+    }
+
+    /// <summary>Ab diesem Jahr gilt eine FIDE-ID auch bei leicht abweichendem Namen.</summary>
+    private const int FideIdSince = 1970;
+
+    /// <summary>Derselbe Name, nur anders geschrieben? Der Nachname muss ähnlich sein (<see cref="SimilarSurname"/>) UND der Vorname
+    /// passen: „Gashimov, Vugar“ ist nicht „Gasimova, Fakhriyya“. Gleiche Umschrift, ein Tippfehler oder eine Kurzform („Alex“ /
+    /// „Alexander“) passen; ein einzelner Buchstabe zählt als Initiale des ersten Vornamens. Fehlt einer Fassung der Vorname,
+    /// entscheidet der Nachname allein. Vertauschte Namen passen, wenn alle Teile übereinstimmen.</summary>
+    public static bool SimilarName(string? a, string? b)
+    {
+        if (!SimilarSurname(a, b)) return false;
+        var (x, y) = (NameParts(a), NameParts(b));
+        if (x.All.Order().SequenceEqual(y.All.Order())) return true;
+        var (p, q) = (Given(x, y.Last), Given(y, x.Last));
+        if (p.Length == 0 || q.Length == 0) return true;
+        if ((p[0].Length == 1 || q[0].Length == 1) && Sound(p[0])[0] != Sound(q[0])[0]) return false;
+        return (p.Length <= q.Length && AllGivenIn(p, q, y.Last)) || (q.Length <= p.Length && AllGivenIn(q, p, x.Last));
+    }
+
+    /// <summary>Jeder Vorname muss in der anderen Fassung vorkommen (dort auch als Teil des Nachnamens): „Juan Ramon“ ist nicht
+    /// „Juan Pablo“, und ein gemeinsames „van der“ verbindet niemanden. Eine Initiale zählt nur an
+    /// derselben Stelle: „Chehlov, Aleksander“ ist nicht „Chekhov, Valery A“.</summary>
+    private static bool AllGivenIn(string[] few, string[] many, string[] manyLast) => few.Select((s, i) =>
+        many.Any(t => s.Length > 1 && t.Length > 1 && SameGiven(Sound(s), Sound(t)))
+        || (i < many.Length && (s.Length == 1 || many[i].Length == 1) && Sound(s)[0] == Sound(many[i])[0])
+        || (s.Length > 1 && manyLast.Any(t => SameGiven(Sound(s), Sound(t))))).All(fits => fits);
+
+    /// <summary>Die Vornamen. Ohne Komma steht nicht fest, welcher Teil der Nachname ist: dann der, den die andere Fassung so nennt,
+    /// sonst der erste.</summary>
+    private static string[] Given((string[] Last, string[] All, bool Comma) name, string[] otherLast)
+    {
+        if (name.Comma) return name.All[name.Last.Length..];
+        var last = otherLast.Select(Sound).ToHashSet();
+        var rest = name.All.Where(t => !last.Contains(Sound(t))).ToArray();
+        return rest.Length < name.All.Length ? rest : name.All[name.Last.Length..];
+    }
+
+    private static bool SameGiven(string s, string t)
+    {
+        var length = Math.Min(s.Length, t.Length);
+        if (length < 2) return false;
+        return s == t || (length >= 3 && (s.StartsWith(t, StringComparison.Ordinal) || t.StartsWith(s, StringComparison.Ordinal)))
+            || (length >= 4 && LeagueRosterIndex.Distance(s, t) <= 1);
+    }
+
+    [GeneratedRegex(@"[^\p{L}]+")]
+    private static partial Regex NotLetters();
+
+    /// <summary>Derselbe Nachname, nur anders geschrieben? Bindestrich und Leerzeichen („Muster-Beispiel“ / „Muster Beispiel“),
+    /// Umschrift und Tippfehler („Tschernow“ / „Chernov“), ein gemeinsamer Teil eines Doppelnamens oder Nach- und Vorname
+    /// vertauscht. Ein gleicher Vorname allein genügt nicht.</summary>
+    public static bool SimilarSurname(string? a, string? b)
+    {
+        var (x, y) = (NameParts(a), NameParts(b));
+        if (x.Last.Length == 0 || y.Last.Length == 0) return false;
+        var (p, q) = (Sound(string.Concat(x.Last)), Sound(string.Concat(y.Last)));
+        var length = Math.Min(p.Length, q.Length);
+        if (p == q || LeagueRosterIndex.Distance(p, q) <= (length >= 8 ? 2 : length >= 4 ? 1 : 0)) return true;
+        // Ab vier Buchstaben: „van“, „der“, „dos“ verbinden niemanden.
+        if (x.Last.Where(t => t.Length >= 4).Select(Sound).Intersect(y.Last.Where(t => t.Length >= 4).Select(Sound)).Any()) return true;
+        // Ohne Komma steht nicht fest, welcher Teil der Nachname ist: dann genügt eine Richtung.
+        var (xInY, yInX) = (x.Last.All(y.All.Contains), y.Last.All(x.All.Contains));
+        return (xInY && yInX) || (xInY && x.Comma && !y.Comma) || (yInX && y.Comma && !x.Comma);
+    }
+
+    private static (string[] Last, string[] All, bool Comma) NameParts(string? name)
+    {
+        // Der Punkt muss vor NameKey weg: es streicht ein Wort mit Punkt am Ende als Zusatz, auch die Initiale in „Van der Berg, G.“.
+        var n = LeagueRosterIndex.Fold(LeagueNames.NameKey(LeagueNames.StripTitles(name).Replace('.', ' ')), true);
+        string[] Tokens(string s) => NotLetters().Split(s).Where(t => t.Length > 0).ToArray();
+        var comma = n.IndexOf(',');
+        return (Tokens(comma >= 0 ? n[..comma] : n.Split(' ')[0]), Tokens(n), comma >= 0);
+    }
+
+    /// <summary>Gleicht verbreitete Umschriften an: tsch/tch/ch/cz → c, sch/sh/sz → s, w → v, y/j → i, Doppelbuchstaben → einer.</summary>
+    private static string Sound(string s)
+    {
+        foreach (var (from, to) in Sounds) s = s.Replace(from, to);
+        var sb = new StringBuilder(s.Length);
+        foreach (var c in s)
+            if (sb.Length == 0 || sb[^1] != c) sb.Append(c);
+        return sb.ToString();
+    }
+
+    private static readonly (string From, string To)[] Sounds =
+    [
+        ("tsch", "c"), ("tch", "c"), ("sch", "s"), ("ch", "c"), ("cz", "c"), ("sh", "s"), ("sz", "s"), ("zh", "z"), ("kh", "h"),
+        ("ph", "f"), ("ks", "x"), ("ck", "k"), ("w", "v"), ("y", "i"), ("j", "i"),
+    ];
 }

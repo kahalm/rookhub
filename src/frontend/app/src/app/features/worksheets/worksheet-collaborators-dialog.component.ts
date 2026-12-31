@@ -32,6 +32,7 @@ export class WorksheetCollaboratorsDialogComponent extends ShareWithFriendsDialo
   private worksheets = inject(WorksheetService);
 
   protected readonly i18nPrefix = 'worksheets.collab';
+  protected readonly titleKey = 'worksheets.collab.title';
   protected override readonly searchUsers = true;
   get targetName(): string { return this.data.worksheetName; }
 

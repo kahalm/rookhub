@@ -69,7 +69,7 @@
   <button mat-menu-item class="eb-engine-item" (click)="toggleEngine()" [disabled]="!legal()" role="menuitemcheckbox" [attr.aria-checked]="!!engine()">
     <mat-icon [class.eb-on]="!!engine()">memory</mat-icon><span>{{ (engine() ? 'ebooks.board.engineOff' : 'ebooks.board.engineOn') | translate }}</span>
   </button>
-  <button mat-menu-item (click)="flipped.set(!flipped())"><mat-icon>swap_vert</mat-icon><span>{{ 'ebooks.reader.flip' | translate }}</span></button>
+  <button mat-menu-item (click)="flipped.set(!flipped())"><mat-icon>cached</mat-icon><span>{{ 'ebooks.reader.flip' | translate }}</span></button>
   <button mat-menu-item (click)="copyFen()"><mat-icon>content_copy</mat-icon><span>{{ 'ebooks.reader.copyFen' | translate }}</span></button>
   @if (correctable) {
     <button mat-menu-item class="eb-correct-item" (click)="correct.emit()"><mat-icon>edit_square</mat-icon><span>{{ 'ebooks.board.correct' | translate }}</span></button>
@@ -208,11 +208,11 @@
         @if (hintTexts.length > 0 && canShowMoreHints) {
           <button mat-button type="button" class="eb-hint" (click)="showNextHint()">
             <mat-icon>tips_and_updates</mat-icon>{{ (hintLadder.level === 0 ? 'solver.hints.show' : 'solver.hints.next') | translate }}
-            @if (hintLadder.level > 0) { <span class="eb-hint-count" [attr.title]="'puzzles.hints.shownOf' | translate: { n: hintLadder.level, total: hintTexts.length }">{{ hintLadder.level }}/{{ hintTexts.length }}</span> }
+            ({{ hintLadder.level + 1 }}/{{ hintTexts.length }})
           </button>
         }
         @if (canResetSolve) {
-          <button mat-button type="button" class="eb-reset" (click)="reset()"><mat-icon>replay</mat-icon>{{ 'solver.actions.reset' | translate }}</button>
+          <button mat-button type="button" class="eb-reset" (click)="reset()"><mat-icon>replay</mat-icon>{{ 'common.reset' | translate }}</button>
         }
         @if (canMouseslip) {
           <button mat-button type="button" class="eb-mouseslip" (click)="mouseslip()"><mat-icon>mouse</mat-icon>{{ 'solver.actions.mouseslip' | translate }}</button>
@@ -248,10 +248,10 @@
         <!-- UI-Sweep 2026-11-10 (d10-rk-ebook-partiekopf-pgn-rohwerte): je Angabe ein span mit .rh-dots, Datum/Ergebnis aufbereitet. -->
         @if (gameHead.length) { <p class="eb-game-head rh-dots">@for (part of gameHead; track $index) { <span>{{ part }}</span> }</p> }
         <div class="eb-game-nav" role="group" [attr.aria-label]="'ebooks.board.gameNav' | translate">
-          <button mat-icon-button type="button" (click)="gameGo(0)" [disabled]="gamePly() === 0 && played().length === 0" [appIconLabel]="'ebooks.board.gameStart' | translate"><mat-icon>first_page</mat-icon></button>
+          <button mat-icon-button type="button" appConfirmJump="start" (jump)="gameGo(0)" [disabled]="gamePly() === 0 && played().length === 0" [appIconLabel]="'ebooks.board.gameStart' | translate"><mat-icon>first_page</mat-icon></button>
           <button mat-icon-button type="button" (click)="gameStep(-1)" [disabled]="gamePly() === 0 && played().length === 0" [appIconLabel]="'common.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
           <button mat-icon-button type="button" (click)="gameStep(1)" [disabled]="played().length > 0 || gamePly() >= (gameLine()?.sans?.length ?? 0)" [appIconLabel]="'common.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-          <button mat-icon-button type="button" (click)="gameGo(gameLine()?.sans?.length ?? 0)" [disabled]="played().length === 0 && gamePly() >= (gameLine()?.sans?.length ?? 0)" [appIconLabel]="'ebooks.board.gameEnd' | translate"><mat-icon>last_page</mat-icon></button>
+          <button mat-icon-button type="button" appConfirmJump="end" (jump)="gameGo(gameLine()?.sans?.length ?? 0)" [disabled]="played().length === 0 && gamePly() >= (gameLine()?.sans?.length ?? 0)" [appIconLabel]="'ebooks.board.gameEnd' | translate"><mat-icon>last_page</mat-icon></button>
           <!-- d9-rk-diagramm-knopf-gesperrt-ohne-grund: kein grauer Knopf auf der Diagrammstellung (DESIGN 2.8) — dort steht
                der Zustand als leise Marke, sonst der Knopf „Zum Diagramm“. -->
           @if (atGameDiagram()) {

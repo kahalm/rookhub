@@ -160,7 +160,7 @@ test('robots.txt erlaubt die Sitemap, jede Adresse darin und die Bilder der Seit
   assert.ok(locs.length > 2);
   const images = [...JSON.stringify(c.FEATURE_IMAGES).matchAll(/\/?landing\/[a-z0-9-]+\.(?:webp|png)/g)].map(m => '/' + m[0].replace(/^\//, ''));
   assert.ok(images.length > 0, 'keine Bilder in FEATURE_IMAGES gefunden');
-  for (const path of [sitemap, ...locs, ...images, '/og-image.png', '/favicon.ico', '/icons/icon.svg', '/fonts/fonts.css',
+  for (const path of [sitemap, ...locs, ...images, '/og-image.png', '/favicon.ico', '/icons/icon.svg', '/icons/app-icon.svg', '/fonts/fonts.css',
     '/i18n/en.json', '/main-B7XQXTAP.js', '/styles-ETOR4GN4.css', '/landing-gate.js', '/manifest.webmanifest']) {
     assert.ok(crawlAllowed(txt, path), path + ' ist gesperrt');
   }

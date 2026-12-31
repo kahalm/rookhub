@@ -10,6 +10,7 @@ import { routes } from '../../app.routes';
 import { MasterGameComponent, masterGameHeaders } from './master-game.component';
 import { plyOfFen } from './explorer-game.util';
 import { parseColor, resolveColor } from '../../testing/contrast';
+import { useRealTranslations } from '../../testing/real-translations';
 
 const PGN = `[Event "7. Sinquefield Cup 2019"]
 [Site "Saint Louis USA"]
@@ -150,6 +151,19 @@ describe('MasterGameComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('a.guess-list')?.getAttribute('href')).toBe('/guess');
     expect(el.querySelector('button.guess-request')).toBeNull();
+  });
+
+  it('Hinweis und Meldung nennen den Reiter, in dem die angeforderte Partie steht', async () => {
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      TestBed.resetTestingModule();
+      const { fixture, http, el } = render('NqQzxGhB', {}, { loggedIn: true, source: 'lichess' });
+      const t = await useRealTranslations(lang);
+      http.expectOne('/api/explorer-games/lichess/NqQzxGhB').flush({ id: 'NqQzxGhB', pgn: PGN, guess: none });
+      fixture.detectChanges();
+      const tab = t.instant('guess.ownGames');
+      expect(el.querySelector('.head-card')!.parentElement!.textContent).withContext(lang).toContain(tab);
+      for (const key of ['guess.library.queued', 'guess.library.intro']) expect(t.instant(key)).withContext(lang + ' ' + key).toContain(tab);
+    }
   });
 
   // d13-rk-lichess-partie-rohe-url: Site ist bei Lichess immer die Adresse der Partie.

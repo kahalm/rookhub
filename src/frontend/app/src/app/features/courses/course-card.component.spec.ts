@@ -35,7 +35,7 @@ describe('CourseCardComponent', () => {
  */
 describe('CourseCardComponent Showstopper-Markierung', () => {
   let lastFixture: { detectChanges(): void } | null = null;
-  async function render(needsReimport: boolean): Promise<HTMLElement> {
+  async function render(needsReimport: boolean, more: object = {}): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [CourseCardComponent],
       providers: [
@@ -49,7 +49,7 @@ describe('CourseCardComponent Showstopper-Markierung', () => {
     const fixture = TestBed.createComponent(CourseCardComponent);
     fixture.componentInstance.course = {
       bookId: 1, displayName: 'Kurs', puzzleCount: 10, solvedCount: 0, progressPercent: 0,
-      needsReimport,
+      needsReimport, ...more,
     } as never;
     fixture.detectChanges();
     lastFixture = fixture;
@@ -63,6 +63,25 @@ describe('CourseCardComponent Showstopper-Markierung', () => {
     expect(el.querySelector('[class*="stale-chip"]')).toBeNull();
     TestBed.resetTestingModule();
     expect((await render(false)).querySelector('app-stale-badge')).toBeNull();
+  });
+
+  it('der Rat hängt an der Herkunft: Chessable → RepCheck, PGN-Datei → neu hochladen', async () => {
+    const label = (el: HTMLElement) => el.querySelector('app-stale-badge button')!.getAttribute('aria-label');
+    expect(label(await render(true, { isChessableImport: true }))).toBe('reprocess.itemNeedsReimport.courses');
+    TestBed.resetTestingModule();
+    expect(label(await render(true))).toBe('reprocess.itemNeedsReimport.coursesPgn');
+  });
+
+  it('das Abzeichen steht vorn in der Unterzeile, ohne Trennpunkt danach und mit Abstand zum Balken', async () => {
+    const el = await render(false, { isCalculation: true, calcPoints: 1, calcMaxPoints: 5, difficulty: 'Leicht' });
+    const meta = el.querySelector('.card-meta')!;
+    const chip = meta.querySelector('.theme-chip')!, count = meta.querySelector(':scope > span:not(.theme-chips)')!;
+    expect(meta.firstElementChild!.getAttribute('role')).toBe('group');
+    expect(count.textContent).toContain('courses.puzzleCount');
+    const gap = count.getBoundingClientRect().left - chip.getBoundingClientRect().right;
+    expect(gap).toBeGreaterThanOrEqual(5);
+    expect(gap).toBeLessThanOrEqual(8);
+    expect(el.querySelector('.progress-row')!.getBoundingClientRect().top - chip.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(6);
   });
 });
 

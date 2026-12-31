@@ -384,13 +384,12 @@ html .mat-mdc-dialog-actions > .why:has(~ .mat-mdc-button-base ~ .mat-mdc-button
 
 /* PGN Viewer dialog: full-screen on mobile so board-wrap reaches screen edges */
 @media (max-width: 768px) {
-  .pgn-viewer-dialog.mat-mdc-dialog-panel {
+  body .pgn-viewer-dialog.cdk-overlay-pane.mat-mdc-dialog-panel {
     width: 100vw !important;
     max-width: 100vw !important;
+    max-height: 100% !important;
   }
-  .pgn-viewer-dialog .mat-mdc-dialog-container {
-    border-radius: 0 !important;
-  }
+  body .pgn-viewer-dialog .mat-mdc-dialog-container .mat-mdc-dialog-surface { max-height: none; border: 0; border-radius: 0; }
 }
 
 /* Anleitung „So geht’s“ (Endspieltrainer, DESIGN 8.1). Am Handy und in niedrigen Fenstern (quer, UI-Größe 200 % am Desktop) das
@@ -584,6 +583,9 @@ body.reading-frame-mode, body.learn-frame-mode {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Zahlen an Brettpfeilen: chessground trägt am <text> nur „Noto Sans“ ein — ohne diese Schrift am Gerät kam die Serifenschrift. */
+.cg-wrap svg text { font-family: Roboto, "Helvetica Neue", sans-serif; }
+
 /* Zug-Symbol am Brett (seit 0.559.0, Variante „D"): poppt nach der Ankunft der Figur kurz auf. Global, weil
    Chessground das SVG per innerHTML einsetzt (`move-badge.util.ts`, Klasse BADGE_POP_CLASS) — Komponenten-Styles
    erreichen es nicht. Chessground setzt ein Symbol nur neu ein, wenn es sich ändert; Pfeile schalten löst kein
@@ -635,9 +637,23 @@ body.reading-frame-mode, body.learn-frame-mode {
 }
 .empty-state > p { margin: 0.5rem 0; }
 .empty-state > mat-icon { display: block; margin: 0 auto 0.5rem; }
+.empty-state > app-gold-icon { margin: 0 auto 0.5rem; }
 
 /* Löschen im ⋮-Menü (docs/DESIGN.md 5.5): rotes Symbol aus dem Fehler-Token statt festem #e53935 je Komponente. */
 .mat-mdc-menu-item.delete-item mat-icon { color: var(--rh-error); }
+
+/* Menüs höchstens so hoch wie das Fenster minus 16 px, sie scrollen innen (docs/DESIGN.md 5.5): 100vh zählt am Handy die
+   Adressleiste mit. Die UI-Größe rechnet core/ui-zoom-viewport.ts in die dvh ein, hier nicht noch einmal teilen. `body` davor,
+   weil Materials Stil später lädt. */
+body .mat-mdc-menu-panel.mat-mdc-menu-panel { max-height: calc(100dvh - 16px); }
+
+/* Gesperrter Menüeintrag mit Grund (.why, docs/DESIGN.md 5.4): Material dämpft den ganzen Eintrag auf 38 %, der Grund war
+   damit unlesbar (d15-rk-menue-sperrgrund-zu-blass). Nur Symbol und Haupttext dämpfen. */
+.mat-mdc-menu-item[disabled]:has(.why) {
+  opacity: 1;
+  .mat-mdc-menu-item-text, mat-icon { color: color-mix(in srgb, var(--mat-sys-on-surface) 60%, transparent); }
+  .mat-mdc-menu-item-text .why { color: var(--mat-sys-on-surface-variant); font-size: 0.8rem; }
+}
 
 /* Trennpunkte zwischen Angaben (docs/DESIGN.md 5.13, d4-rk-brett-kopf-punkt-umbruch): EIN Muster statt Text-„ · “ je
    Komponente. Jede Angabe ist ein eigenes Kind; der Punkt sitzt als ::before des folgenden Kinds absolut mitten in der

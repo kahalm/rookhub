@@ -40,7 +40,8 @@ Kapitel. Festgehaltene Regeln gehören dem Konto: Besitzer und Empfänger haben 
 
 ## Antwort eines Kapitels
 
-- `lines[]`: `gameIndex`, `name`, `moves[]` mit `san` (englisch), `from`, `to`, `fen` (Figurenstellung NACH dem Zug).
+- `lines[]`: `gameIndex`, `number` (Platz im Kapitel ab 1 wie in der Linienliste, Erklär-Abschnitte zählen mit; Nebenvarianten
+  tragen die Nummer ihrer Linie), `name`, `moves[]` mit `san` (englisch), `from`, `to`, `fen` (Figurenstellung NACH dem Zug).
 - `commonPlies`: Halbzüge, die alle Linien gemeinsam haben. Regeln zählen erst danach.
 - `events[]`: jeder Zug der trainierten Seite, je Stellung davor EINMAL: `origin` (Ausgangsfeld der Figur in der
   Grundstellung, „der Springer von g8“), `piece`, `san`, `ply`, `first` (erster Zug dieser Figur), `lines[]`.

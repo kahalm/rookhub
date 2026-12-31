@@ -74,14 +74,22 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
   'src/app/features/repertoire/plans/plan-spot-card.component.ts': [
     { match: 'spotFen()', why: 'Mini-Vorschau einer Belegstelle, immer aus Sicht der trainierten Seite; groß und drehbar wird sie angepinnt' }],
   'src/app/features/training-videos/training-notebook.component.ts': [
-    { match: 'o.opening.fen', why: 'Mini-Vorschau (160 px) der Eröffnungsempfehlung', mini: true }],
+    { match: 'o.opening.fen', why: 'Mini-Vorschau (160 px) der Eröffnungsempfehlung' }],
   'src/app/features/training-videos/training-videos-list.component.ts': [
-    { match: 'boardFen(s.fen)', why: 'Mini-Vorschau (160 px) am Suchtreffer', mini: true }],
+    { match: 'boardFen(s.fen)', why: 'Mini-Vorschau (160 px) am Suchtreffer' }],
   'src-kidhub/app/features/stars/stars-play.component.ts': [
     { match: 'kidBoardSize', why: 'Kinderseite ohne Brettzeile (allowFullscreen aus), Kind sitzt immer unten' }],
   'src-kidhub/app/shared/kids-puzzle.component.ts': [
     { match: 'kidBoardSize', why: 'Kinderseite ohne Brettzeile (allowFullscreen aus), Kind sitzt immer unten' }],
 };
+
+/** Dateien mit seiteneigenem Drehknopf in RookHub; die Live-Bretter der Turnierseite behalten swap_vert (DESIGN 8.2). */
+const OWN_FLIP_ICON = [
+  'src/app/features/analysis/game-analysis-detail.component.ts',
+  'src/app/features/courses/calc/calculation.component.html',
+  'src/app/features/ebooks/ebook-board.component.html',
+  'src/app/features/training-videos/training-lesson.component.ts',
+];
 
 interface BoardTag { kind: 'chess' | 'puzzle' | 'analysis'; tag: string }
 
@@ -162,6 +170,10 @@ describe('Jedes Brett lässt sich drehen (oder steht begründet in der Ausnahmel
 
     const problems = [...sources].flatMap(([file, source]) => checkFile(file, source, EXCEPTIONS[file] ?? []));
     problems.push(...Object.keys(EXCEPTIONS).filter(f => !sources.has(f)).map(f => f + ': Datei gibt es nicht mehr'));
+    // d15-rk-brett-drehen-symbol-uneinheitlich (DESIGN 5.12): seiteneigene Drehknöpfe tragen dasselbe Symbol wie die Brettzeile.
+    for (const file of OWN_FLIP_ICON) {
+      expect(sources.get(file)).withContext(file + ': Drehknopf mit cached').toMatch(/flip[^>]*>\s*<mat-icon>cached<\/mat-icon>/i);
+    }
     expect(problems).withContext('Knopf anschalten oder mit Begründung in EXCEPTIONS eintragen').toEqual([]);
   }, 60_000);   // lädt alle Quelltexte; unter Last reichen die üblichen 5 s nicht
 });

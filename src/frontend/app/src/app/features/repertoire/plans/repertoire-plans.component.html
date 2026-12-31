@@ -23,7 +23,7 @@
         <mat-select [value]="selected()" (selectionChange)="choose($event.value)">
           @for (c of chapters()!.chapters; track c.name) {
             <mat-option [value]="c.name">
-              {{ chapterLabel(c) ?? ('plans.noChapter' | translate) }}
+              {{ chapterLabel(c) ?? ('repertoire.lines.noChapter' | translate) }}
               <span class="opt-n">({{ c.lines | count }})</span>
             </mat-option>
           }

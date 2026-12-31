@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -26,6 +28,7 @@ describe('PartEditorComponent', () => {
 
   it('blaettert per Leiste und meldet die Richtung', () => {
     const fixture = create({ plyShown: 1, plyTotal: 2, atEnd: false });
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
     const steps: PlyStep[] = [];
     fixture.componentInstance.goPly.subscribe(s => steps.push(s));
     const nav = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.ply-nav button'));
@@ -57,6 +60,20 @@ describe('PartEditorComponent', () => {
     area.value = 'e4 e5';
     area.dispatchEvent(new Event('input'));
     expect(typed).toEqual(['e4 e5']);
+  });
+
+  // d15-rk-rekonstruktion-zughinweis-ueberlappt: der mehrzeilige Hinweis lief am Handy in das Notizfeld.
+  it('mehrzeiliger Zughinweis lässt dem Notizfeld Platz', () => {
+    const fixture = create();
+    const el: HTMLElement = fixture.nativeElement;
+    el.style.display = 'block';
+    el.style.width = '358px';
+    const hint = el.querySelector<HTMLElement>('.moves-field mat-hint')!;
+    hint.textContent = 'Züge mit Leerzeichen getrennt, Nummern sind nicht nötig. Du kannst auch auf dem Brett ziehen oder eine Zugfolge einfügen.';
+    fixture.detectChanges();
+    const note = el.querySelector('input[maxlength="500"]')!.closest('mat-form-field')!;
+    expect(hint.getBoundingClientRect().height).toBeGreaterThan(20);
+    expect(hint.getBoundingClientRect().bottom + 8).toBeLessThanOrEqual(note.getBoundingClientRect().top);
   });
 
   it('Notiz zweiseitig', async () => {

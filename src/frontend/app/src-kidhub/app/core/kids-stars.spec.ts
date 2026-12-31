@@ -100,4 +100,11 @@ describe('kids-stars', () => {
   it('der Stern ist ein Polygon im Feldraster', () => {
     expect(STAR_SVG).toMatch(/^<polygon points="[\d., ]+"/);
   });
+
+  it('der Stern deckt den Zielpunkt des Bretts auch in den Einbuchtungen', () => {
+    const points = /points="([^"]+)"/.exec(STAR_SVG)![1].split(' ').map(p => p.split(',').map(Number));
+    const stroke = Number(/stroke-width="([\d.]+)"/.exec(STAR_SVG)![1]);
+    expect(points.length).toBe(10);
+    for (const [x, y] of points) expect(Math.hypot(x - 50, y - 50) + stroke / 2).toBeGreaterThanOrEqual(16.5);
+  });
 });

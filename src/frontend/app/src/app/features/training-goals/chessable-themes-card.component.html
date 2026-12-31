@@ -1,19 +1,30 @@
 <mat-card>
   <mat-card-header>
-    <mat-card-title>{{ 'trainingGoals.chessable.title' | translate }}</mat-card-title>
+    <mat-card-title>
+      {{ 'trainingGoals.chessable.title' | translate }}
+      <app-help-hint [text]="'trainingGoals.chessable.intro' | translate" />
+    </mat-card-title>
   </mat-card-header>
   <mat-card-content>
-    <p class="intro small">{{ 'trainingGoals.chessable.intro' | translate }}</p>
-    <label class="filter-toggle">
-      <input type="checkbox" [ngModel]="chessableUnassignedOnly"
-             (ngModelChange)="toggleUnassignedFilter($event)" />
-      {{ 'trainingGoals.chessable.unassignedOnly' | translate }}
-    </label>
+    @if (showFilter) {
+      <mat-checkbox class="filter-toggle" [checked]="chessableUnassignedOnly" (change)="toggleUnassignedFilter($event.checked)">
+        {{ 'trainingGoals.chessable.unassignedOnly' | translate }}
+      </mat-checkbox>
+    }
 
     @if (loadingCourses) {
       <app-loading-spinner />
+    } @else if (loadError) {
+      <app-load-error [error]="loadError" (retry)="loadChessableCourses()" />
+    } @else if (!chessableCourses.length && chessableUnassignedOnly) {
+      <p class="muted">{{ 'trainingGoals.chessable.noneUnassigned' | translate }}</p>
     } @else if (!chessableCourses.length) {
-      <p class="muted">{{ (chessableUnassignedOnly ? 'trainingGoals.chessable.noneUnassigned' : 'trainingGoals.chessable.none') | translate }}</p>
+      <div class="empty-state">
+        <p>{{ 'trainingGoals.chessable.none' | translate }}</p>
+        @if (canGetRepCheck) {
+          <a mat-stroked-button routerLink="/chessable">{{ 'courses.importHint.getRepCheck' | translate }}</a>
+        }
+      </div>
     } @else {
       <ul class="course-list">
         @for (c of chessableCourses; track c.courseId) {

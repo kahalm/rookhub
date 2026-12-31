@@ -128,7 +128,8 @@ describe('Seite „Entscheidungen“', () => {
   });
 
   it('Handy: Bretter als Reiter, nur die gewählte Karte, und die füllt ihren Platz', async () => {
-    spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: q === PHONE_QUERY, media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList);
+    spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: q === PHONE_QUERY, media: q, addEventListener: () => {}, removeEventListener: () => {},
+      addListener: () => {}, removeListener: () => {} /* so horcht das CDK; ohne die beiden brach der ganze Lauf ab */ }) as unknown as MediaQueryList);
     await open('?at=' + encodeURIComponent(KEY));
     const cards = all('app-fork-option'), room = el().querySelector<HTMLElement>('.compare')!;
     const shown = () => cards.map(c => getComputedStyle(c).display);
@@ -172,7 +173,8 @@ describe('Seite „Entscheidungen“', () => {
   });
 
   it('Handy, vom Lernen her: „Nächste Entscheidung“ statt „Weiter lernen“, sonst rutscht sie aus dem Bild', async () => {
-    spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: q === PHONE_QUERY, media: q, addEventListener: () => {}, removeEventListener: () => {} }) as unknown as MediaQueryList);
+    spyOn(window, 'matchMedia').and.callFake((q: string) => ({ matches: q === PHONE_QUERY, media: q, addEventListener: () => {}, removeEventListener: () => {},
+      addListener: () => {}, removeListener: () => {} /* so horcht das CDK; ohne die beiden brach der ganze Lauf ab */ }) as unknown as MediaQueryList);
     const c = await open(`?from=learn&at=${encodeURIComponent(KEY)}`);
     const shown = () => all('.footer .next, .footer a').map(b => b.textContent);
     expect(shown()).withContext('nichts mehr danach').toEqual(['repertoire.decisions.continueLearning']);

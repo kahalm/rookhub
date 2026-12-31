@@ -22,10 +22,15 @@ describe('Puzzle-Seiten: Kontrast von Tipp-Knopf, „Tags anzeigen", „Auto: �
   afterEach(() => { dispose?.(); dispose = undefined; setDarkTheme(wasDark); });
 
   const TIP = '<div class="board-hint"><button class="board-hint-tip"><span>Tipp (0/3)</span></button></div>';
+  const TOMOVE = '<div class="board-hint"><span class="board-hint-tomove">Weiß am Zug</span></div>';
   const cases: { name: string; cmp: unknown; html: string; target: string; card?: boolean }[] = [
     { name: 'Standard-Puzzle: Tipp-Knopf', cmp: PuzzleComponent, html: TIP, target: '.board-hint-tip' },
     { name: 'Buch/Tages/Wochenpost: Tipp-Knopf', cmp: BookBoardHintComponent, html: TIP, target: '.board-hint-tip' },
     { name: 'Endless: Tipp-Knopf', cmp: EndlessPuzzleComponent, html: TIP, target: '.board-hint-tip' },
+    // d15-rk-zugrecht-zeile-*: 60 % der Hinweiszeile mal 85 % der eigenen Regel ergaben im Hellen ≈ 3,9:1.
+    { name: 'Standard-Puzzle: Zugrecht', cmp: PuzzleComponent, html: TOMOVE, target: '.board-hint-tomove' },
+    { name: 'Buch/Tages/Wochenpost: Zugrecht', cmp: BookBoardHintComponent, html: TOMOVE, target: '.board-hint-tomove' },
+    { name: 'Endless: Zugrecht', cmp: EndlessPuzzleComponent, html: TOMOVE, target: '.board-hint-tomove' },
     { name: 'Buch: Buchname', cmp: BookContextCardComponent, card: true, target: '.book-name',
       html: '<div class="ctx-text"><p class="meta-chapter">Kapitel 1</p><span class="book-name">Buch</span></div>' },
     { name: 'Endless: „Auto: …"', cmp: EndlessConfigComponent, card: true, target: '.auto-hint',

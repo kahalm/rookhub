@@ -64,6 +64,7 @@ import { fromDto, mainline, parsePgnTree } from '../analysis/analysis-tree';
 import { PgnVariationMove } from '../../shared/pgn-viewer/pgn-variations';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { formatResult } from '../../shared/format/result';
+import { ConfirmJumpDirective } from '../../shared/move-nav/confirm-jump.directive';
 
 /** Ab so viel Bewegung (px) bzw. Dauer (ms) ist eine Berührung des Bretts kein Tipp mehr, sondern Ziehen/Halten. */
 const TAP_SLOP_PX = 10;
@@ -81,7 +82,7 @@ const TAP_MAX_MS = 500;
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-shared-game',
   standalone: true,
-  imports: [SpokenMovesDirective, IconLabelDirective,
+  imports: [SpokenMovesDirective, IconLabelDirective, ConfirmJumpDirective,
     CommonModule, RouterLink, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule, MatTooltipModule,
     TranslatePipe, ChessBoardComponent, MoveListComponent, ClockChartComponent, PositionRepertoiresComponent, GameReviewComponent,
     MistakesTrainerComponent, LiveEnginePanelComponent, PositionMenuComponent, MarkPositionButtonComponent, MatMenuModule, MatDialogModule,

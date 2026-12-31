@@ -61,6 +61,29 @@ describe('ReportEntryDialogComponent', () => {
     expect(getComputedStyle(hint).color).toBe(getComputedStyle(probe).color);
   });
 
+  // d15-t-melden-dialogtitel-eingerueckt, d15-t-melden-hilfezeichen-allein
+  it('Titel beginnt ohne Leerraum, das ? hängt mit U+00A0 am letzten Wort', () => {
+    setup();
+    const fixture = TestBed.createComponent(ReportEntryDialogComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    for (const sel of ['h2[mat-dialog-title]', 'h3.learn']) {
+      expect(el.querySelector(sel)!.textContent).withContext(sel).toMatch(/^\S/);
+      expect(el.querySelector(sel + ' .rh-nowrap > app-help-hint')).withContext(sel).not.toBeNull();
+      expect(el.querySelector(sel + ' .rh-nowrap')!.textContent!.startsWith('\xa0')).withContext(sel).toBeTrue();
+    }
+  });
+
+  it('E-Ink: der Kasten „Aktuell gespeichert“ hat einen Rahmen (d15-t-melden-eink-kasten-ohne-rahmen)', () => {
+    setup();
+    const fixture = TestBed.createComponent(ReportEntryDialogComponent);
+    fixture.detectChanges();
+    const box = fixture.nativeElement.querySelector('.current') as HTMLElement;
+    document.documentElement.classList.add('eink');
+    try { expect(parseFloat(getComputedStyle(box).borderTopWidth)).toBeGreaterThan(0); }
+    finally { document.documentElement.classList.remove('eink'); }
+  });
+
   /** Ein Knopfdruck ohne ein Wort ist eine gueltige Meldung („hier stimmt was nicht"). */
   it('sendet auch ohne jede Eingabe', () => {
     const component = setup();

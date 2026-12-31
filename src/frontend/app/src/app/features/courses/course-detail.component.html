@@ -160,7 +160,7 @@
                   [appIconLabel]="'common.moreActions' | translate">
             <mat-icon>more_vert</mat-icon>
           </button>
-          <mat-menu #moreMenu="matMenu">
+          <mat-menu #moreMenu="matMenu" class="nav-main-menu">
             <button mat-menu-item (click)="togglePin()">
               <mat-icon>push_pin</mat-icon>
               <span>{{ (d.isPinned ? 'courses.unpinTooltip' : 'courses.pinTooltip') | translate }}</span>

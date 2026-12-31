@@ -368,3 +368,27 @@ describe('AdminUsersTabComponent – Stile', () => {
     expect(css()).toMatch(/@media \(max-width: ?899\.98px\) ?\{[^@]*\.user-cards ?\{[^}]*margin-bottom: ?12px/);
   });
 });
+
+describe('AdminUsersTabComponent – Admin-Schild (d15)', () => {
+  it('sitzt in der Mitte seiner Tabellenzelle', async () => {
+    TestBed.configureTestingModule({
+      imports: [AdminUsersTabComponent],
+      providers: [
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), provideRouter([]),
+        { provide: AdminService, useValue: { getUsers: () => of({ items: [
+          { id: 1, username: 'chefin', email: 'chefin@example.test', isAdmin: true, groups: [], createdAt: '2026-01-01T00:00:00Z' },
+        ], totalCount: 1 }) } },
+        { provide: AuthService, useValue: { currentUser: { userId: 9 }, has: () => true, isAdminLive: true } },
+        { provide: MenuService, useValue: { refresh: () => {} } },
+      ],
+    });
+    const fixture = TestBed.createComponent(AdminUsersTabComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const badge = (fixture.nativeElement as HTMLElement).querySelector('td .admin-badge')!;
+    const mid = (e: Element) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+    expect(badge.getBoundingClientRect().height).toBe(20);
+    expect(Math.abs(mid(badge) - mid(badge.closest('td')!))).toBeLessThanOrEqual(1);
+  });
+});

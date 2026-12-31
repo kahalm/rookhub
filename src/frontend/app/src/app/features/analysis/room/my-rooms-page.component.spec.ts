@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
@@ -56,4 +56,31 @@ describe('MyRoomsPageComponent (1.103.0)', () => {
     const { fixture } = setup([]);
     expect((fixture.nativeElement as HTMLElement).querySelector('.empty')).not.toBeNull();
   });
+
+  it('Einleitung: ein Satz, die Aufbewahrung hinter dem ? (d15-rk-raeume-einleitung-zwei-saetze)', () => {
+    const intro = (setup([]).fixture.nativeElement as HTMLElement).querySelector('.intro')!;
+    expect(intro.firstChild!.textContent).toBe('analysisRoom.mine.intro');
+    expect(intro.querySelector('.rh-nowrap > app-help-hint button')!.getAttribute('aria-label')).toBe('analysisRoom.mine.introHelp');
+  });
+
+  // d15-rk-raeume-oeffnen-nicht-rechts
+  for (const [width, beside] of [[820, true], [390, false]] as const) {
+    it(`${width} px: „Öffnen“ und ⋮ ${beside ? 'rechts neben' : 'unter'} den Angaben, in der Karte`, () => {
+      const { fixture } = setup([item({})]);
+      const translate = TestBed.inject(TranslateService);
+      translate.setTranslation('en', { analysisRoom: { toBoard: 'Zum Analysebrett', mine: { open: 'Öffnen' } } });
+      translate.use('en');
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      el.style.cssText = `display: block; width: ${width}px`;
+      const rect = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+      const [info, actions, room] = [rect('.info'), rect('.actions'), rect('.room')];
+      if (beside) expect(actions.left).toBeGreaterThanOrEqual(info.right);
+      else expect(actions.top).toBeGreaterThanOrEqual(info.bottom);
+      expect(info.left).toBeGreaterThan(rect('.thumb').right);
+      expect(rect('.actions a').left).toBeGreaterThanOrEqual(info.left - 1);
+      expect(actions.right).toBeLessThanOrEqual(room.right);
+      expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+    });
+  }
 });

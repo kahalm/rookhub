@@ -25,6 +25,6 @@ export type MissedAnswer = 'diagram' | 'text' | undefined;
       <button mat-flat-button color="primary" [mat-dialog-close]="'diagram'" cdkFocusInitial><mat-icon>grid_on</mat-icon>{{ 'ebooks.reader.missedYes' | translate }}</button>
     </mat-dialog-actions>
   `,
-  styles: [`.hint { margin: 0; opacity: .8; }`],
+  styles: [`.hint { margin: 0; color: var(--mat-sys-on-surface-variant); }`],
 })
 export class EbookMissedDiagramDialogComponent {}

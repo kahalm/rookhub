@@ -173,11 +173,66 @@ describe('i18n Sprachdateien', () => {
     }
   });
 
+  /** d15-t-linkhinweis-gedankenstrich: am Handy begann die zweite Zeile des Feldhinweises mit dem Gedankenstrich. */
+  it('Turnierkalender-Hinweise: vor „—“ ein geschütztes Leerzeichen, kein normales', async () => {
+    for (const lang of FORMAT_LOCALES) {
+      const all = lang === 'en' ? en : await load(lang);
+      for (const key of ['tournamentDirectory.missing.linkHint', 'tournamentDirectory.pinsLocatedOnly']) {
+        expect(all[key]).withContext(`${lang} ${key}`).not.toMatch(/ [—–]/);
+      }
+    }
+    for (const lang of SUPPORTED_LANGS) {
+      expect((await load(lang))['tournamentDirectory.detail.notImportedHintGuest'] ?? '').withContext(lang).not.toMatch(/ [—–]/);
+    }
+  });
+
+  /** DESIGN 5.13: „(z.“ am Zeilenende, „B. 12345)“ in der nächsten; „0 =“ getrennt von „nie.“ */
+  it('de: „z. B.“ und in allen Sprachen „0 = nie“ mit geschütztem Leerzeichen', async () => {
+    const nbsp = String.fromCharCode(160);
+    const loose = Object.entries(await load('de')).filter(([, v]) => v.includes('z. B.')).map(([k]) => k);
+    expect(loose).toEqual([]);
+    for (const lang of SUPPORTED_LANGS) {
+      const hint = (await load(lang))['puzzles.settings.offPathWarnHint'];
+      if (hint) expect(hint).withContext(lang).toContain(`0${nbsp}=${nbsp}`);
+    }
+  });
+
+  /** d15-rk-duelle-leerzustand-ohne-weg (DESIGN 4.6): der Leersatz nennt den Knopf, mit dem ein Duell entsteht. */
+  it('„Noch keine Duelle verschickt“ nennt den Knopf aus dem Puzzle-Löser', async () => {
+    for (const lang of FORMAT_LOCALES) {
+      const all = lang === 'en' ? en : await load(lang);
+      expect(all['friends.challenges.emptySent']).withContext(lang).toContain(all['puzzles.actions.challengeFriend']);
+    }
+  });
+
   /** d14-rk-raum-ungueltig-tage-umbruch (DESIGN 5.13): „nach 7 / Tagen“ brach zwischen Zahl und Einheit um. */
   it('analysisRoom.notFound: nach der 7 ein geschütztes Leerzeichen, in allen Sprachen', async () => {
     for (const lang of SUPPORTED_LANGS) {
       const text = (await load(lang))['analysisRoom.notFound'];
       if (text) expect(text).withContext(lang).not.toContain('7 ');
+    }
+  });
+
+  it('Sternenjagd nennt eine Stufe wie die Stufenkarte, in allen Sprachen', async () => {
+    for (const lang of SUPPORTED_LANGS) {
+      const l = await load(lang);
+      if (!l['kids.stars.stage']) continue;
+      expect(l['kids.stars.stage'].replace('{{stage}}', '9')).withContext(lang).toBe(l['kids.levels.level'].replace('{{level}}', '9'));
+      expect(l['kids.stars.completed']).withContext(lang).toBe(l['kids.levels.completed']);
+    }
+  });
+
+  it('Endspiel-Bestwert: vor „+Zahl“ ein geschütztes Leerzeichen; Linkfeld der Live-Bretter kurz und ohne Klammer', async () => {
+    const nbsp = String.fromCharCode(160);
+    for (const lang of SUPPORTED_LANGS) {
+      const l = await load(lang);
+      const best = l['endgames.progress.best'];
+      if (best) expect(best).withContext(lang).toContain(`${nbsp}+{{count}}`);
+      const label = l['tournaments.live.linkLabel'];
+      if (label) {
+        expect(label).withContext(lang).not.toMatch(/[(（]/);
+        expect(label.length).withContext(lang).toBeLessThanOrEqual(32);
+      }
     }
   });
 
@@ -395,6 +450,10 @@ describe('i18n Sprachdateien', () => {
         expect(flat[`app.qs.${key}Desc`]).withContext(`${lang}: app.qs.${key}Desc`).toBeTruthy();
       }
     }
+    // Feste Zahl im Text: Tausendertrenner wie die Pipe `count` (DESIGN 5.13).
+    for (const [lang, count] of [['en', '4,462'], ['de', '4.462'], ['hr', '4.462']]) {
+      expect((await load(lang))['app.qs.mateDesc']).withContext(lang).toContain(count);
+    }
   });
 
   /**
@@ -428,14 +487,15 @@ describe('i18n Sprachdateien', () => {
       // 2026-12-23: kidPeriods, dataScoresheet, purposes auf Englisch nur anders formuliert (gleicher Sinn), Übersetzungen
       // geprüft (kidPeriods in ru/uk berichtigt) — daher neue Fingerabdrücke.
       // 2026-12-24 (Stapel-Uploads): vier neue Schlüssel (scoresheetBatch, scoresheetBatchAnon), in allen Sprachen übersetzt.
-      'legal.privacy.dataVisitorCountry': 'e782aab2', 'legal.privacy.kidVisitorCountry': 'dcc419d3',
+      // 2026-12-30 (d15, „Log in“ statt „Sign in“, „favourites“): in en nur Wortwahl, die Übersetzungen gelten weiter.
+      'legal.privacy.dataVisitorCountry': '6504b57c', 'legal.privacy.kidVisitorCountry': 'dcc419d3',
       'legal.privacy.periods.visitorCountry.data': 'e7946ec8', 'legal.privacy.periods.visitorCountry.period': '371f0e5e',
       'legal.privacy.title': '2526541f', 'legal.privacy.link': '37cb16ff',
       'legal.privacy.tocTitle': '871f67c3', 'legal.privacy.intro': '11947df0',
       'legal.privacy.introLeagueHub': '224174cf', 'legal.privacy.introClubHub': 'd18ff770',
       'legal.privacy.clubTitle': 'fcf9a7a9', 'legal.privacy.clubIntro': 'be1c669f',
       'legal.privacy.clubData': '799ac5b0', 'legal.privacy.clubContacts': 'b9f11796',
-      'legal.privacy.clubAttendance': 'beb9357d', 'legal.privacy.clubAccess': '7e7b20b0',
+      'legal.privacy.clubAttendance': 'beb9357d', 'legal.privacy.clubAccess': 'a4eb33a8',
       'legal.privacy.clubPhotos': '52884d4e', 'legal.privacy.clubLink': '213d90f5',
       'legal.privacy.clubRetention': '4b19fd84', 'legal.privacy.kidIntro': 'a830fd20',
       'legal.privacy.kidTitle': '6f142de8', 'legal.privacy.kidDevice': 'd46bd0f7',
@@ -504,12 +564,12 @@ describe('i18n Sprachdateien', () => {
       'legal.privacy.contactTitle': '73ac94c3', 'legal.privacy.contact': '36e2a115',
       'legal.privacy.back': '78247cd6', 'legal.privacy.introTurnier': '89ed1931',
       'legal.accountDeletion.title': '76a85421', 'legal.accountDeletion.intro': '815ca664',
-      'legal.accountDeletion.introPartner': '36cf5a6f', 'legal.accountDeletion.inAppTitle': '3220e42f',
-      'legal.accountDeletion.inApp': '7a81abf7', 'legal.accountDeletion.inPartner': '0e4430f5',
+      'legal.accountDeletion.introPartner': '0e0c63dd', 'legal.accountDeletion.inAppTitle': '3220e42f',
+      'legal.accountDeletion.inApp': '11010354', 'legal.accountDeletion.inPartner': 'd80e5ff6',
       'legal.accountDeletion.deleteNow': 'd22ea705', 'legal.accountDeletion.deleteOnRookHub': '97b78c6e',
       'legal.accountDeletion.backupTitle': 'fb8c1315', 'legal.accountDeletion.backup': '97cabfd2',
       'legal.accountDeletion.removedTitle': '835d70fd', 'legal.accountDeletion.removed1': '2d56c130',
-      'legal.accountDeletion.removedCourses': '5818c5f7', 'legal.accountDeletion.removed2': 'f583b311',
+      'legal.accountDeletion.removedCourses': '5818c5f7', 'legal.accountDeletion.removed2': '81be7724',
       'legal.accountDeletion.removedGames': '327e4077', 'legal.accountDeletion.removedShared': '7ad9db76',
       'legal.accountDeletion.removedKids': 'da6e53cb', 'legal.accountDeletion.removedConnections': '6f31a6f7',
       'legal.accountDeletion.removedLeague': 'e9febf67', 'legal.accountDeletion.keptTitle': '5398635d',

@@ -4,6 +4,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { OverlayContainer } from '@angular/cdk/overlay';
 import { AnalysisMoveTreeComponent } from './analysis-move-tree.component';
 import { AnalysisNode, createRoot, playSan } from './analysis-tree';
+import { inFrame } from '../../testing/phone-frame';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -185,6 +186,59 @@ describe('AnalysisMoveTreeComponent', () => {
     fixture.detectChanges();
     expect(c.items).not.toBe(before);
     expect(fixture.nativeElement.querySelectorAll('.row').length).toBe(3);
+  });
+
+  it('einspaltig läuft die Zugliste mit der Seite, ab 900 px rollt sie im Kasten mit Weiterscroll-Schatten', () => {
+    const root = createRoot(START);
+    const last = play(root, Array(22).fill('Nf3 Nf6 Ng1 Ng8').join(' '));
+    const { el } = make(root, last);
+    document.body.appendChild(el);
+    try {
+      const size = (r: HTMLElement) => { const t = r.querySelector<HTMLElement>('.tree')!; return [t.scrollHeight, t.clientHeight]; };
+      const [full, shown] = inFrame(el, 600, size);
+      expect(shown).toBe(full);
+      const [wideFull, wideShown] = inFrame(el, 1000, size);
+      expect(wideShown).toBe(420);
+      expect(wideFull).toBeGreaterThan(900);
+      expect(el.querySelector('.tree')!.classList).toContain('rh-scroll-hint-y');
+    } finally { el.remove(); }
+  });
+
+  it('einspaltig springt die Seite beim Blättern nicht', () => {
+    const root = createRoot(START);
+    const last = play(root, Array(22).fill('Nf3 Nf6 Ng1 Ng8').join(' '));
+    const { fixture, el } = make(root, last);
+    document.body.appendChild(el);
+    try {
+      const tree = el.querySelector<HTMLElement>('.tree')!;
+      tree.style.maxHeight = 'none';      // wie unter 900 px (Test darüber); das Testfenster ist breiter
+      tree.style.overflow = 'visible';
+      expect(document.documentElement.scrollHeight).withContext('Seite ist rollbar').toBeGreaterThan(window.innerHeight + 100);
+      window.scrollTo(0, 60);
+      for (const n of [root.children[0], last]) {
+        fixture.componentRef.setInput('current', n);
+        fixture.detectChanges();
+        expect(el.querySelector('.move.active')).not.toBeNull();
+        expect(window.scrollY).toBe(60);
+      }
+    } finally { el.remove(); window.scrollTo(0, 0); }
+  });
+
+  it('am Handy bricht ein langer Link im Variantenkommentar um, Züge bleiben ganz', () => {
+    const { root, ke7 } = screenshotTree();
+    ke7.comment = 'siehe https://example.org/' + 'studie'.repeat(20);
+    play(ke7, Array(5).fill('Nf3 Nf6 Ng1 Ng8').join(' '));
+    const { el } = make(root, root);
+    document.body.appendChild(el);
+    try {
+      inFrame(el, 390, r => {
+        const t = r.querySelector<HTMLElement>('.tree')!;
+        expect(t.scrollWidth).toBeLessThanOrEqual(t.clientWidth);
+        const moves = Array.from(r.querySelectorAll<HTMLElement>('.vmove')).filter(m => !m.querySelector('.cmt'));
+        expect(moves.length).toBeGreaterThan(3);
+        for (const m of moves) expect(m.getClientRects().length).withContext(m.textContent!).toBe(1);
+      });
+    } finally { el.remove(); }
   });
 
   // b1-rk-zugbaum-bewertung-aktiv-dunkel: die Bewertung im gewählten Zug war fest weiß — auf der hellblauen Markierung

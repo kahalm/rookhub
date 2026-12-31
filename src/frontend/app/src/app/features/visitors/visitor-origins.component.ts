@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth.service';
@@ -52,7 +53,7 @@ export const VISITOR_TOP = 10;
   selector: 'app-visitor-origins',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCardModule, MatChipsModule, MatIconModule, TranslatePipe, LoadErrorComponent, LoadingSpinnerComponent],
+  imports: [GoldIconComponent, MatButtonModule, MatCardModule, MatChipsModule, MatIconModule, TranslatePipe, LoadErrorComponent, LoadingSpinnerComponent],
   templateUrl: './visitor-origins.component.html',
   styleUrl: './visitor-origins.component.scss',
 })

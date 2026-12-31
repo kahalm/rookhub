@@ -84,4 +84,10 @@ describe('WeeklyScheduleFieldsComponent', () => {
     c.onDate(d);
     expect(c.dateValue).toBe(d);
   });
+
+  it('Datum und Uhrzeit sind als Pflichtfelder ausgezeichnet', () => {
+    const f = TestBed.createComponent(WeeklyScheduleFieldsComponent);
+    f.detectChanges();
+    expect([...(f.nativeElement as HTMLElement).querySelectorAll('input')].map(i => i.required)).toEqual([true, true]);
+  });
 });

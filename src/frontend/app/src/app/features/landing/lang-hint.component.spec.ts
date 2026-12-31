@@ -89,6 +89,27 @@ describe('Sprachhinweis (1.097.0)', () => {
       }
     });
 
+    it('d15: bündig mit dem Inhalt der Startseite (gleiche Breite, 2 × 16 px Polster abgezogen)', () => {
+      const fixture = mount();
+      const bar = fixture.nativeElement.querySelector('.rh-lang-hint') as HTMLElement;
+      const page = document.body.appendChild(document.createElement('div'));
+      page.style.cssText = 'max-width: min(var(--page-max-width, 1240px), 96vw); padding: 0 16px; margin: 0 auto; box-sizing: border-box';
+      const inner = page.appendChild(document.createElement('div'));
+      try {
+        const a = bar.getBoundingClientRect(), b = inner.getBoundingClientRect();
+        expect(Math.abs(a.left - b.left)).toBeLessThan(1);
+        expect(Math.abs(a.right - b.right)).toBeLessThan(1);
+      } finally { page.remove(); }
+    });
+
+    it('d15: 480 px breites, niedriges Fenster — Satz, Link und × passen weiter in eine Zeile', () => {
+      const bar = mount().nativeElement.querySelector('.rh-lang-hint') as HTMLElement;
+      bar.style.cssText = 'font-size: .875rem; padding: 0 0 0 12px; width: 428px';
+      const [text, link] = Array.from(bar.querySelectorAll('.rh-lang-hint-text, a')).map(e => e.getBoundingClientRect());
+      expect(link.top).toBeLessThan(text.bottom);
+      expect(link.left).toBeGreaterThan(text.right);
+    });
+
     it('Schließen blendet aus und merkt es sich', () => {
       const fixture = mount();
       (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();

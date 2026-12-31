@@ -168,4 +168,10 @@ describe('TrainingNotebookComponent', () => {
     expect(el.querySelector('app-load-error')).not.toBeNull();
     expect(el.querySelector('.empty-state')).toBeNull();
   });
+
+  it('d15: das kleine Vorschaubrett trägt keine Knopfzeile (DESIGN 5.12)', async () => {
+    const el: HTMLElement = (await render({ notebook: () => of(notebook()) })).nativeElement;
+    expect(el.querySelector('.mini-board app-chess-board')).not.toBeNull();
+    expect(el.querySelector('.mini-board app-board-fullscreen-button')).toBeNull();
+  });
 });

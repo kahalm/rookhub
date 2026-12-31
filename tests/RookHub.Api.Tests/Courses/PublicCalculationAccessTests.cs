@@ -596,7 +596,7 @@ public class PublicCalculationAccessTests : IDisposable
             nameof(BookPuzzleDto.BookRating), nameof(BookPuzzleDto.Tags), nameof(BookPuzzleDto.HintsFlagged), nameof(BookPuzzleDto.IsInfoOnly),
             nameof(BookPuzzleDto.SourceGame), nameof(BookPuzzleDto.TitleLabel), nameof(BookPuzzleDto.ChapterLabel),
             nameof(BookPuzzleDto.CommentLanguage), nameof(BookPuzzleDto.CommentLanguages), nameof(BookPuzzleDto.CommentMachine),
-            "NeedsShareLink",
+            "NeedsShareLink", nameof(BookPuzzleDto.CanBrowseBook),
         };
         var full = BookPuzzleService.MapToDto(line);
         var dto = (await new BookPuzzleService(_db, NullLogger<BookPuzzleService>.Instance, new NoOpTaskQueue()).GetByIdAsync(line.Id))!;

@@ -229,7 +229,7 @@ export class ShowTokenDialogComponent implements OnDestroy {
     .row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
     .what { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .name { overflow-wrap: anywhere; }
-    .meta { font-size: 0.85rem; color: var(--rh-text-secondary); }
+    .meta { font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .meta code, .when { white-space: nowrap; }
     .meta code { font-family: monospace; }
     .revoke { flex: none; margin-right: 4px; }   /* die 48-px-Tippfläche ragt 4 px über den Knopf */

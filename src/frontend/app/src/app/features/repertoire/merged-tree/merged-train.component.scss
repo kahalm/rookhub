@@ -16,7 +16,7 @@
 .wrong { color: var(--rh-error); }
 .hint { color: var(--rh-warn); }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
-.actions button, .actions a { min-height: 44px; }
+.actions button, .actions a, .empty-link { min-height: 44px; }
 .counts { display: flex; flex-wrap: wrap; gap: 16px; }
 .mistakes { list-style: none; margin: 0 0 8px; padding: 0; max-width: 520px; }
 .mistakes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px;

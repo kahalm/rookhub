@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { CatalogComponent, videoDuration } from './catalog.component';
 import { CatalogService } from './catalog.service';
@@ -11,6 +11,8 @@ import { AuthService } from '../../core/auth.service';
 import { AdminService } from '../../core/admin.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { FriendsService } from '../../core/friends.service';
+import { inFrame } from '../../testing/phone-frame';
+import { setDarkTheme, textContrast } from '../../testing/contrast';
 
 describe('CatalogComponent', () => {
   it('creates (template AOT-compiles + DI resolves)', async () => {
@@ -212,7 +214,7 @@ describe('CatalogComponent', () => {
       expect(videoDuration(2700)).toEqual({ key: 'catalog.videoMin', h: 0, m: 45 });
       expect(videoDuration(3599)).toEqual({ key: 'catalog.videoH', h: 1, m: 0 });      // nicht „0 h 60 min“
       expect(videoDuration(7200)).toEqual({ key: 'catalog.videoH', h: 2, m: 0 });
-      expect(videoDuration(12000)).toEqual({ key: 'catalog.videoHm', h: 3, m: 20 });
+      expect(videoDuration(12000)).toEqual({ key: 'common.durationHourMin', h: 3, m: 20 });
     });
 
     it('Zeile mit Videos zeigt die Länge, Zeile ohne Videos nichts', () => {
@@ -236,7 +238,7 @@ describe('CatalogComponent', () => {
       const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.item-row'));
       expect(rows.length).toBe(4);
       const video = rows.map(r => r.querySelector('.item-video'));
-      expect(video[0]?.textContent).toContain('catalog.videoHm');
+      expect(video[0]?.textContent).toContain('common.durationHourMin');
       expect(video[0]?.getAttribute('title')).toBe('catalog.videos');
       expect(video[1]?.textContent).toContain('catalog.videoMin');
       expect(video[1]?.getAttribute('title')).toBe('catalog.videosOne');
@@ -264,5 +266,84 @@ describe('CatalogComponent', () => {
     const link = el.querySelector('.catalog-empty a') as HTMLAnchorElement;
     expect(link.getAttribute('href')).toBe('/courses');
     expect(link.textContent).toContain('catalog.toCourses');
+  });
+
+  // Design-Durchsicht d15: Zeilen und Freigaben, gerendert gemessen.
+  describe('Darstellung', () => {
+    const LONG = 'Endspiele für Fortgeschrittene, Band 2: Türme, Läufer und viele weitere Stellungen aus der Turnierpraxis';
+    let host: HTMLElement;
+    let dark = false;
+
+    function render() {
+      TestBed.configureTestingModule({
+        imports: [CatalogComponent],
+        providers: [
+          provideNoopAnimations(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' }),
+          { provide: CatalogService, useValue: {
+            list: () => of([{ ownerUserId: 5, ownerName: 'coach', itemType: 'course', itemId: 1, name: LONG, status: 'pending' }]),
+            getGrants: () => of({ userIds: [], groupIds: [], users: [] }),
+            getRequests: () => of([{ id: 1, requesterName: 'anna', itemType: 'course', itemId: 2, itemName: LONG }]),
+          } },
+          { provide: AuthService, useValue: { isAdmin: true, has: () => true } },
+          { provide: AdminService, useValue: { getGroupOptions: () => of([]) } },
+          { provide: SnackbarService, useValue: { info: () => {} } },
+          { provide: FriendsService, useValue: { search: () => of([]) } },
+        ],
+      });
+      const t = TestBed.inject(TranslateService);
+      t.setTranslation('en', { friends: { searchUsers: 'Nutzer suchen' }, catalog: { pending: 'Angefragt', admin: { approve: 'Genehmigen', decline: 'Ablehnen' } } });
+      t.use('en');
+      const fixture = TestBed.createComponent(CatalogComponent);
+      host = fixture.nativeElement;
+      host.style.cssText = 'display:block;width:1200px';
+      document.body.appendChild(host);
+      fixture.detectChanges();
+    }
+    const mid = (e: Element) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+
+    beforeEach(() => { dark = setDarkTheme(false); });
+    afterEach(() => { setDarkTheme(dark); host?.remove(); });
+
+    it('Anforderung am Handy: Knöpfe unter dem Text, nichts läuft über', () => {
+      render();
+      inFrame(host, 390, root => {
+        root.style.width = 'auto';
+        const row = root.querySelector('.req-row')!;
+        expect(row.querySelector('.req-actions')!.getBoundingClientRect().top)
+          .toBeGreaterThanOrEqual(row.querySelector('.req-text')!.getBoundingClientRect().bottom);
+        expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
+      });
+    });
+
+    it('breit: 8 px zwischen „Genehmigen“ und „Ablehnen“, „Speichern“ auf Höhe des Felds', () => {
+      render();
+      const [a, b] = Array.from(host.querySelectorAll('.req-actions button')).map(x => x.getBoundingClientRect());
+      expect(b.left - a.right).toBeGreaterThanOrEqual(8);
+      const grants = host.querySelector('.grant-selects')!;
+      expect(Math.abs(mid(grants.querySelector('.mat-mdc-text-field-wrapper')!) - mid(grants.querySelector('button')!))).toBeLessThanOrEqual(1);
+    });
+
+    it('Suchfeld: kurze Beschriftung, die Suchfelder stehen als Zeile darunter', () => {
+      render();
+      inFrame(host, 390, root => {
+        root.style.width = 'auto';
+        const label = root.querySelector('.user-search mat-label')!.parentElement!;
+        expect(label.textContent).toContain('Nutzer suchen');
+        expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+        expect(root.querySelector('.search-hint')!.getBoundingClientRect().top)
+          .toBeGreaterThanOrEqual(root.querySelector('.user-search .mat-mdc-text-field-wrapper')!.getBoundingClientRect().bottom);
+      });
+    });
+
+    it('Status „Angefragt“: Symbol mittig zum Text, Kontrast hell und dunkel ≥ 4,5; Name mit vollem Text im Tooltip', () => {
+      render();
+      const pending = host.querySelector('.item-row .pending')!;
+      expect(Math.abs(mid(pending.querySelector('mat-icon')!) - mid(pending.querySelector('span')!))).toBeLessThanOrEqual(1);
+      for (const on of [false, true]) {
+        setDarkTheme(on);
+        expect(textContrast(pending)).withContext(on ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
+      }
+      expect(host.querySelector('.item-name')!.getAttribute('title')).toBe(LONG);
+    });
   });
 });

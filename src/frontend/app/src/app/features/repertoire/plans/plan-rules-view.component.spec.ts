@@ -3,6 +3,8 @@ import { By } from '@angular/platform-browser';
 import { provideTranslateService } from '@ngx-translate/core';
 import { signal } from '@angular/core';
 import { of } from 'rxjs';
+import { setDarkTheme, textContrast } from '../../../testing/contrast';
+import { useRealTranslations } from '../../../testing/real-translations';
 import { PlanOwnDrafts } from './plan-own-drafts.store';
 import { PlanReasonsStore } from './plan-reasons.store';
 import { RepertoirePlansService } from './plans.service';
@@ -85,11 +87,22 @@ describe('PlanRulesViewComponent', () => {
     expect(fixture.componentInstance.total()).toBe(0);
     const toggle = el.querySelector<HTMLButtonElement>('button.obvious')!;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    const left = el.getBoundingClientRect().left;
+    expect(toggle.getBoundingClientRect().left).toBeGreaterThanOrEqual(left - 8.5);
+    expect(Math.abs(toggle.querySelector('mat-icon')!.getBoundingClientRect().left - left)).withContext('Symbol an der Kante der Überschrift').toBeLessThanOrEqual(1);
     toggle.click();
     fixture.detectChanges();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     expect(count(el, 'app-plan-rule')).toBe(1);
     expect(el.querySelector('app-plan-rule')!.textContent).toContain('plans.stat.obvious');
+  });
+
+  it('Selbstverständliches: der Grund steht nur an der Regel, nicht noch einmal am Abschnitt', async () => {
+    const fixture = create(0, c => c.rules.filter(r => r.level <= 0).forEach(r => r.obvious = true));
+    await useRealTranslations('de');
+    fixture.nativeElement.querySelector('button.obvious').click();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.textContent.split('kostete eine Figur').length - 1).toBe(1);
   });
 
   it('klappt Belege und andere Fälle als Stellungen auf, immer nur eine Liste je Regel', () => {
@@ -101,8 +114,11 @@ describe('PlanRulesViewComponent', () => {
     fixture.detectChanges();
     expect(count(el, 'app-plan-spot-card')).toBe(2);
     expect(buttons[0].getAttribute('aria-expanded')).toBe('true');
+    const arrows = () => buttons.map(b => b.querySelector('mat-icon')!.textContent!.trim());
+    expect(arrows()).toEqual(['expand_less', 'expand_more']);
     buttons[1].click();
     fixture.detectChanges();
+    expect(arrows()).toEqual(['expand_more', 'expand_less']);
     expect(count(el, 'app-plan-spot-card')).toBe(1);
     buttons[1].click();
     fixture.detectChanges();
@@ -140,6 +156,37 @@ describe('PlanRulesViewComponent', () => {
     expect(c.current({ ...group, rules: group.rules.slice(0, 1) }).key).toBe('w|f8|Be7|o:Nc3|+');
   });
 
+  it('die geltende, gesperrte Begründung und ihre Zahlen bleiben lesbar', () => {
+    const fixture = create(0, c => c.rules.push(testRule({ key: 'w|f8|Be7|o:Nf3|-', group: 'w|f8|Be7', feature: 'o:Nf3', negated: true })));
+    const el: HTMLElement = fixture.nativeElement;
+    el.querySelector<HTMLButtonElement>('button.reasons')!.click();
+    fixture.detectChanges();
+    const locked = [...el.querySelectorAll('mat-checkbox')].find(b => b.querySelector<HTMLInputElement>('input')!.disabled)!;
+    const was = document.documentElement.classList.contains('dark-theme');
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        for (const sel of ['label', 'span.n']) expect(textContrast(locked.querySelector(sel)!)).withContext(`${sel} dunkel=${dark}`).toBeGreaterThanOrEqual(4.5);
+      }
+    } finally { setDarkTheme(was); }
+  });
+
+  it('Regelkasten: unten so viel sichtbares Polster wie oben, offene Belege und Felder behalten Luft', () => {
+    const fixture = create(0, undefined, fakeSavedStore());
+    const el: HTMLElement = fixture.nativeElement;
+    const gap = (sel: string) => el.querySelector('section.kind app-plan-rule')!.getBoundingClientRect().bottom
+      - el.querySelector(`section.kind app-plan-rule ${sel}`)!.getBoundingClientRect().bottom;
+    expect(gap('.tools')).toBeCloseTo(2, 0);
+    el.querySelector<HTMLButtonElement>('button.reword')!.click();
+    fixture.detectChanges();
+    expect(gap('form.edit button[type=submit]')).toBeGreaterThanOrEqual(10);
+    el.querySelector<HTMLButtonElement>('section.kind .tools > button')!.click();
+    fixture.detectChanges();
+    expect(gap('.cards')).toBeGreaterThanOrEqual(9.5);
+    const [tools, cards] = ['.tools', '.cards'].map(s => el.querySelector(`section.kind app-plan-rule ${s}`)!.getBoundingClientRect());
+    expect(cards.top - tools.bottom).toBeCloseTo(4, 0);
+  });
+
   it('bei nur einer Begründung gibt es nichts zu wählen', () => {
     expect(count(create(0).nativeElement, 'button.reasons')).toBe(0);
   });
@@ -171,6 +218,11 @@ describe('PlanRulesViewComponent', () => {
     };
     const submit = () => el.querySelector<HTMLButtonElement>('form.edit button[type=submit]')!.click();
     let area = await open();
+    expect(el.querySelector('button.keep')).withContext('nur noch das „Übernehmen“ im Formular').toBeNull();
+    [...el.querySelectorAll<HTMLButtonElement>('form.edit button')].at(-1)!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('button.keep')).not.toBeNull();
+    area = await open();
     expect(area.value).toBe(el.querySelector('.sentence')!.textContent!.trim());
     submit();
     expect(store.save.calls.mostRecent().args.slice(0, 2)).toEqual(['w|f8|Be7|o:Nc3|+', { dismissed: false, text: null }]);

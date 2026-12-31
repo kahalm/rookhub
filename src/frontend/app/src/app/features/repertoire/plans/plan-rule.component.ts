@@ -32,6 +32,7 @@ export function sentenceParts(template: string): { slot: 'a' | 'b' | 'c' | null;
       }}
     </p>
     <p class="stat rh-dots">
+      @if (rule().weak && rule().kind !== 'pair') { <span>{{ 'plans.stat.weak' | translate }}</span> }
       @switch (rule().kind) {
         @case ('where') {
           <span>{{ 'plans.stat.where' | translate: { hits: rule().hits | count, total: rule().total | count } }}</span>

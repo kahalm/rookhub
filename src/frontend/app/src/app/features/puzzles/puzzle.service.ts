@@ -110,6 +110,8 @@ export interface BookPuzzleDto {
   why?: LineWhy | null;
   /** Aufgabe aus einer eigenen Partie: geteilt wird sie nur über einen eigens erzeugten Link (`createBookShareToken`). */
   needsShareLink?: boolean;
+  /** Darf man das Buch dieser Aufgabe durchlaufen (nächste/zufällige)? Nur an der einzeln geöffneten Aufgabe gesetzt. */
+  canBrowseBook?: boolean | null;
 
   // --- Kurs-Übersetzung (0.547.0/0.549.0) — nur mit `?lang=` an den Kurs-/Buch-Endpunkten ---
   /** Übersetzter Linien-Titel; `null` = keine. `title` bleibt das Original — angezeigt wird

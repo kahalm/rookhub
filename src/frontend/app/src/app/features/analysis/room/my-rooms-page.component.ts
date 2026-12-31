@@ -13,6 +13,7 @@ import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { downloadBlob } from '../../../shared/download.util';
 import { pgnFileName } from '../../../shared/pgn-export.util';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.component';
@@ -44,7 +45,7 @@ export function fenAfter(startFen: string, path: readonly string[]): string {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, TranslatePipe, IconLabelDirective, LoadErrorComponent,
-    ChessBoardComponent],
+    ChessBoardComponent, HelpHintComponent],
   template: `
     <div class="rooms-page">
       <div class="header">
@@ -53,7 +54,7 @@ export function fenAfter(startFen: string, path: readonly string[]): string {
           <a mat-stroked-button routerLink="/analysis"><mat-icon>biotech</mat-icon> {{ 'analysisRoom.toBoard' | translate }}</a>
         </div>
       </div>
-      <p class="intro">{{ 'analysisRoom.mine.intro' | translate }}</p>
+      <p class="intro">{{ 'analysisRoom.mine.intro' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'analysisRoom.mine.introHelp' | translate" /></span></p>
       @if (error(); as e) {
         <app-load-error [error]="e" (retry)="load()" />
       } @else if (rooms(); as list) {
@@ -78,22 +79,22 @@ export function fenAfter(startFen: string, path: readonly string[]): string {
                   <span>{{ (r.moves === 1 ? 'analysisRoom.mine.movesOne' : 'analysisRoom.mine.moves') | translate: { count: r.moves } }}</span>
                   @if (!r.isOwner) { <span>{{ 'analysisRoom.mine.joined' | translate }}</span> }
                 </p>
-                <div class="actions">
-                  <a mat-flat-button color="primary" [routerLink]="['/analysis/room', r.token]"><mat-icon>login</mat-icon> {{ 'analysisRoom.mine.open' | translate }}</a>
-                  <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [appIconLabel]="'common.moreActions' | translate">
-                    <mat-icon>more_vert</mat-icon>
-                  </button>
-                  <mat-menu #menu="matMenu">
-                    <button mat-menu-item type="button" class="share-item" (click)="share(r)"><mat-icon>share</mat-icon> {{ 'analysisRoom.shareButton' | translate }}</button>
-                    <button mat-menu-item type="button" class="pgn-item" (click)="downloadPgn(r)"><mat-icon>download</mat-icon> {{ 'common.downloadPgn' | translate }}</button>
-                    @if (r.isOwner) {
-                      <button mat-menu-item type="button" class="rename-item" (click)="rename(r)"><mat-icon>edit</mat-icon> {{ 'analysisRoom.rename.title' | translate }}</button>
-                      <button mat-menu-item type="button" class="delete-item" (click)="remove(r)"><mat-icon>delete</mat-icon> {{ 'common.delete' | translate }}</button>
-                    } @else {
-                      <button mat-menu-item type="button" class="delete-item" (click)="remove(r)"><mat-icon>playlist_remove</mat-icon> {{ 'analysisRoom.mine.leave' | translate }}</button>
-                    }
-                  </mat-menu>
-                </div>
+              </div>
+              <div class="actions">
+                <a mat-flat-button color="primary" [routerLink]="['/analysis/room', r.token]"><mat-icon>login</mat-icon> {{ 'analysisRoom.mine.open' | translate }}</a>
+                <button mat-icon-button type="button" [matMenuTriggerFor]="menu" [appIconLabel]="'common.moreActions' | translate">
+                  <mat-icon>more_vert</mat-icon>
+                </button>
+                <mat-menu #menu="matMenu">
+                  <button mat-menu-item type="button" class="share-item" (click)="share(r)"><mat-icon>share</mat-icon> {{ 'analysisRoom.shareButton' | translate }}</button>
+                  <button mat-menu-item type="button" class="pgn-item" (click)="downloadPgn(r)"><mat-icon>download</mat-icon> {{ 'common.downloadPgn' | translate }}</button>
+                  @if (r.isOwner) {
+                    <button mat-menu-item type="button" class="rename-item" (click)="rename(r)"><mat-icon>edit</mat-icon> {{ 'analysisRoom.rename.title' | translate }}</button>
+                    <button mat-menu-item type="button" class="delete-item" (click)="remove(r)"><mat-icon>delete</mat-icon> {{ 'common.delete' | translate }}</button>
+                  } @else {
+                    <button mat-menu-item type="button" class="delete-item" (click)="remove(r)"><mat-icon>playlist_remove</mat-icon> {{ 'analysisRoom.mine.leave' | translate }}</button>
+                  }
+                </mat-menu>
               </div>
             </li>
           }
@@ -111,19 +112,25 @@ export function fenAfter(startFen: string, path: readonly string[]): string {
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .intro, .meta, .empty, .muted { color: var(--mat-sys-on-surface-variant); }
     .intro { margin: 8px 0 16px; }
-    .room-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
-    .room { display: flex; gap: 16px; align-items: flex-start; padding: 12px; border: 1px solid var(--mat-sys-outline-variant);
+    .room-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px;
+      container-type: inline-size; }
+    .room { --thumb: 120px; --gap: 16px; display: flex; gap: var(--gap); align-items: flex-start; padding: 12px; border: 1px solid var(--mat-sys-outline-variant);
       border-radius: 12px; }
-    .thumb { flex: none; width: 120px; display: block; }
-    .info { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+    .thumb { flex: none; width: var(--thumb); display: block; }
+    .info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
     .name { font-weight: 600; font-size: 1.05rem; color: inherit; text-decoration: none; overflow-wrap: anywhere; }
     .name:hover { text-decoration: underline; }
     .meta { margin: 0; font-size: 0.875rem; }
     .online { color: var(--rh-success); font-weight: 600; }
-    .actions { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+    .actions { flex: none; align-self: center; display: flex; align-items: center; gap: 8px; }
     .delete-item mat-icon { color: var(--rh-error); }
-    @media (max-width: 299.98px) { .room, .actions { flex-wrap: wrap; } .info { flex-basis: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
-    @media (max-width: 480px) { .thumb { width: 88px; } .room { gap: 12px; padding: 10px; } }
+    @media (max-width: 480px) { .room { --thumb: 88px; --gap: 12px; padding: 10px; } }
+    /* Fenster unter 600 px (Liste = Fenster − 32 px Rand): die Knöpfe unter dem Text, eingerückt auf die Textspalte. */
+    @container (max-width: 567.98px) {
+      .room { flex-wrap: wrap; row-gap: 8px; }
+      .actions { flex: 1 1 100%; flex-wrap: wrap; box-sizing: border-box; padding-left: calc(var(--thumb) + var(--gap)); }
+    }
+    @media (max-width: 299.98px) { .actions { padding-left: 0; } .info { flex-basis: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
   `],
 })
 export class MyRoomsPageComponent implements OnInit {
@@ -159,7 +166,8 @@ export class MyRoomsPageComponent implements OnInit {
   share(r: AnalysisRoomListItem): void {
     // Den Bearbeitungsschlüssel kennt nur der Browser, der den Raum angelegt bzw. per Link betreten hat.
     this.dialog.open(RoomShareDialogComponent, {
-      data: { token: r.token, editKey: this.roomsApi.storedKey(r.token), title: r.title }, autoFocus: false, maxWidth: '95vw',
+      data: { token: r.token, editKey: this.roomsApi.storedKey(r.token), canEdit: r.isOwner, title: r.title },
+      autoFocus: false, maxWidth: '95vw',
     });
   }
 

@@ -143,6 +143,17 @@ export function kidPageWidth(url: string): string {
   return KID_MAP_WIDTH;
 }
 
+/** Gesperrte Stufe (Stufen, Sternenjagd): Sperrsatz und Hauptknopf in einer weißen Karte wie die Fehlerkachel. */
+export const KID_LOCKED_CARD = `
+  .locked-card {
+    display: flex; flex-direction: column; align-items: center; gap: 14px; max-width: 420px; box-sizing: border-box;
+    margin: 12px auto; padding: 22px 18px; border-radius: 28px; background: var(--kid-card);
+    box-shadow: 0 6px 0 var(--kid-shadow); text-align: center;
+  }
+  .locked-card .info { margin: 0; font-weight: 700; }
+  .locked-card .buttons { margin: 0; }
+`;
+
 /**
  * Zähler im Seitenkopf (UI-Sweep 2026-10-11, r2-k-counter): Stufen „★ 14", Endlos „✓ 3", Sternenjagd „✓ 0/20" und das
  * freie Spiel „✓ 0" hatten vier verschiedene Formen (dunkler Text, blauer Text, grüne Pille). Jetzt EINE grüne Pille

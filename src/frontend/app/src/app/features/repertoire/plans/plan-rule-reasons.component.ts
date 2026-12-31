@@ -39,7 +39,11 @@ import { featureText } from './plans.util';
   `,
   styles: [`
     :host { display: contents; }
-    .list { flex: 1 0 100%; display: flex; flex-direction: column; padding-left: 4px; }
+    /* Eine gesperrte Begründung ist die geltende (oder die fünfte): der Text bleibt lesbar. */
+    .list { flex: 1 0 100%; display: flex; flex-direction: column; padding: 0 0 8px 4px;
+      --mat-checkbox-disabled-label-color: var(--mat-sys-on-surface);
+      --mat-checkbox-disabled-selected-icon-color: var(--mat-sys-on-surface-variant);
+      --mat-checkbox-disabled-unselected-icon-color: var(--mat-sys-on-surface-variant); }
     .n { font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     p.n { margin: 0 0 4px 8px; }
     span.n { margin-left: 6px; }

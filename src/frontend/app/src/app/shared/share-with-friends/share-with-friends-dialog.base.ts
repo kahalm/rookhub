@@ -42,7 +42,8 @@ export interface ShareBatchResult {
  * Dialog-Klasse (Kurs, Repertoire) referenziert sie in ihrem @Component. Wer stattdessen das
  * Markup kopiert, pflegt jede UI-Änderung doppelt; genau so sind die beiden Dialoge früher
  * auseinandergedriftet. Die i18n-Keys unterscheiden sich nur im Namensraum (`i18nPrefix`),
- * die Unterschlüssel (title/hint/sharedWith/…) heißen in allen Namensräumen gleich.
+ * die Unterschlüssel (hint/sharedWith/…) heißen in allen Namensräumen gleich; den kurzen Titel nennt `titleKey`,
+ * der Name des geteilten Objekts steht als Unterzeile darunter.
  */
 export const SHARE_DIALOG_IMPORTS = [
   CommonModule, MatDialogModule, MatButtonModule, MatIconModule, MatCheckboxModule, MatSlideToggleModule,
@@ -50,8 +51,9 @@ export const SHARE_DIALOG_IMPORTS = [
 ];
 
 export const SHARE_DIALOG_TEMPLATE = `
-    <h2 mat-dialog-title>{{ tk('title') | translate:{ name: targetName } }}</h2>
+    <h2 mat-dialog-title>{{ titleKey | translate }}</h2>
     <mat-dialog-content>
+      <p class="subtitle" [attr.title]="targetName">{{ targetName }}</p>
       @if (loading) {
         <div class="center"><mat-spinner diameter="32"></mat-spinner></div>
       } @else {
@@ -135,6 +137,8 @@ export const SHARE_DIALOG_TEMPLATE = `
 
 export const SHARE_DIALOG_STYLES = `
     .center { display: flex; justify-content: center; padding: 24px; }
+    .subtitle { margin: 0 0 8px; font-size: .9rem; color: var(--mat-sys-on-surface-variant);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .hint { margin: 0 0 12px; font-size: 0.88rem; color: var(--mat-sys-on-surface-variant); }
     .section { margin-bottom: 14px; min-width: min(360px, 80vw); }
     .section h3 { font-size: 0.85rem; font-weight: 600; margin: 0 0 6px; opacity: 0.75; }
@@ -184,7 +188,9 @@ export abstract class ShareWithFriendsDialogBase implements OnInit {
 
   /** i18n-Namensraum der Dialog-Texte, z. B. „courses.share". */
   protected abstract readonly i18nPrefix: string;
-  /** Name des geteilten Objekts (steht im Dialogtitel). */
+  /** Kurzer Dialogtitel (voller i18n-Key), ohne den Namen. */
+  protected abstract readonly titleKey: string;
+  /** Name des geteilten Objekts (Unterzeile unter dem Titel). */
   abstract get targetName(): string;
 
   protected abstract loadRecipients(): Observable<ShareRecipient[]>;

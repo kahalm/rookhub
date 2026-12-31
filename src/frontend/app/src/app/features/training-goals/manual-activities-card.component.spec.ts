@@ -1,6 +1,11 @@
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { SnackbarService } from '../../core/snackbar.service';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { TrainingGoalService } from './training-goals.service';
 import { registerFormatLocaleData } from '../../core/locale-data';
 import { ManualActivitiesCardComponent } from './manual-activities-card.component';
 
@@ -83,6 +88,33 @@ describe('ManualActivitiesCardComponent Art-Feld (d12-rk-offline-aktivitaet-art-
         expect(m.kindsShort[k].length).withContext(`${lang}.${k}`).toBeLessThanOrEqual(m.kinds[k].length);
         expect(m.kindsShort[k].length).withContext(`${lang}.${k} kurz`).toBeLessThanOrEqual(16);
       }
+    }
+  });
+});
+
+describe('ManualActivitiesCardComponent Anzahlfeld (d15-rk-aktivitaet-feldname-klein-en)', () => {
+  it('am Anzahlfeld steht je Art „Partien“ oder „Minuten“', () => {
+    registerFormatLocaleData();
+    for (const [kind, key] of [['OtbGame', 'amountGames'], ['OfflineStudy', 'amountMinutes']] as const) {
+      TestBed.configureTestingModule({
+        imports: [ManualActivitiesCardComponent],
+        providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), { provide: LOCALE_ID, useValue: 'de' },
+          { provide: TrainingGoalService, useValue: {} }, { provide: SnackbarService, useValue: {} }, { provide: ConfirmService, useValue: {} }],
+      });
+      const fixture = TestBed.createComponent(ManualActivitiesCardComponent);
+      fixture.componentInstance.manualEdit.kind = kind;
+      fixture.detectChanges();
+      const field = (fixture.nativeElement as HTMLElement).querySelector('input[type=number]')!.closest('mat-form-field')!;
+      expect(field.querySelector('mat-label')!.textContent!.trim()).withContext(kind).toBe('trainingGoals.manual.' + key);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('beide Feldnamen in jeder gepflegten Sprache großgeschrieben', async () => {
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      const res = await fetch(`/i18n/${lang}.json`).then(r => r.ok ? r : fetch(`/base/i18n/${lang}.json`));
+      const m = (await res.json()).trainingGoals.manual;
+      for (const v of [m.amountGames, m.amountMinutes] as string[]) expect(v).withContext(lang).toMatch(/^\p{Lu}/u);
     }
   });
 });

@@ -147,10 +147,12 @@
     "live_chesscom_unavailable": "chess.com no está disponible ahora mismo; inténtalo de nuevo en un minuto."
   },
   "common": {
+    "reset": "Restablecer",
     "optional": "Opcional",
     "pickFriendFirst": "Elige primero al menos un amigo.",
     "durationMinSec": "{{m}} min {{s}} s",
     "durationSec": "{{s}} s",
+    "openPuzzle": "Abrir ejercicio",
     "paginator": {
       "itemsPerPage": "Elementos por página:",
       "firstPage": "Primera página",
@@ -300,7 +302,7 @@
       "grantsTitle": "¿Quién puede ver mi catálogo?",
       "grantsHint": "Los usuarios seleccionados y los miembros de los grupos ven la lista de tus cursos y repertorios y pueden solicitar elementos sueltos.",
       "grantedUsers": "Usuarios con acceso",
-      "searchUsers": "Buscar usuarios (nombre, chess.com, lichess, FIDE…)",
+      "searchHint": "Nombre, chess.com, lichess, FIDE…",
       "noGrantedUsers": "Aún no hay usuarios individuales.",
       "noResults": "Sin coincidencias.",
       "add": "Conceder acceso",
@@ -345,9 +347,6 @@
     "stats": "Estadísticas",
     "trainingGoals": "Objetivos de entrenamiento",
     "installApp": "Install app (Android)",
-    "themeSystem": "Tema del sistema",
-    "themeLight": "Tema claro",
-    "themeDark": "Tema oscuro",
     "theme": "Tema",
     "help": "Ayuda",
     "chessable": "Chessable",
@@ -1210,7 +1209,6 @@
       "title": "Revanchas sobre tus ejercicios",
       "solved": "{{name}} resolvió el ejercicio que tú fallaste (rating {{rating}}) 😈",
       "failed": "{{name}} también falló tu ejercicio (rating {{rating}}) 😅",
-      "openPuzzle": "Abrir ejercicio",
       "empty": "Aún no hay intentos de revancha sobre tus ejercicios."
     },
     "errors": {
@@ -1318,7 +1316,7 @@
       "info": "Info",
       "infoTooltip": "Línea informativa: explicación para recorrer, el entrenador no la pregunta",
       "empty": "No se encontraron líneas en este repertorio.",
-      "noChapter": "(Sin capítulo)",
+      "noChapter": "Sin capítulo",
       "lineN": "Línea {{n}}",
       "toggleChapter": "Expandir / contraer capítulo",
       "showMore": "Mostrar {{count}} líneas más",
@@ -1391,12 +1389,12 @@
       "downloadFailed": "Error al descargar",
       "deleteConfirm": "¿Eliminar este archivo?",
       "splitLines": "Dividir variantes en líneas separadas",
-      "splitLinesHint": "Cada partida con variantes se convierte en una partida por línea (como en la importación de cursos). Se omiten las líneas duplicadas y las contenidas en otra más larga.",
+      "splitLinesHint": "Cada partida con variantes se convierte en una partida por línea (como en la importación de cursos).",
+      "splitLinesHelp": "Se omiten las líneas duplicadas y las contenidas en otra más larga.",
       "uploadSplit": "{{lines}} líneas ({{dropped}} duplicadas omitidas)"
     },
     "share": {
       "action": "Compartir",
-      "title": "Compartir “{{name}}”",
       "hint": "Elige amigos con los que compartir este repertorio. Podrán verlo, descargarlo y entrenarlo con su propio progreso, pero no editarlo ni volver a compartirlo. También ven los vídeos que hayas guardado de él.",
       "sharedWith": "Compartido con",
       "pickFriends": "Añadir amigos",
@@ -1618,9 +1616,6 @@
       "loadTeamDetailsFailed": "Error al cargar detalles del equipo",
       "groups": "Grupos de este evento"
     },
-    "public": {
-      "notFound": "Torneo no encontrado."
-    },
     "share": {
       "title": "Compartir torneo",
       "copyLink": "Copiar enlace",
@@ -1631,7 +1626,7 @@
       "title": "Tableros en directo",
       "back": "Volver al torneo",
       "notLinked": "No hay ninguna retransmisión de Lichess o chess.com vinculada a este torneo.",
-      "linkLabel": "Enlace de la retransmisión (Lichess o chess.com)",
+      "linkLabel": "Enlace de la retransmisión",
       "linkHint": "Enlace al torneo o a una ronda en lichess.org/broadcast o chess.com/events",
       "link": "Vincular retransmisión",
       "loginToLink": "Inicia sesión para vincular una retransmisión",
@@ -1771,7 +1766,7 @@
       "enPassantForced": "Captura al paso obligatoria",
       "enPassantForcedHint": "Tablero anarquía: cuando haya una captura al paso disponible, es obligatoria.",
       "offPathWarn": "Aviso de desvío",
-      "offPathWarnHint": "Tras esta cantidad de jugadas fuera de la solución (contra Stockfish), avisa si ya no estás claramente ganando (+2). 0 = nunca."
+      "offPathWarnHint": "Tras esta cantidad de jugadas fuera de la solución (contra Stockfish), avisa si ya no estás claramente ganando (+2). 0 = nunca."
     },
     "offPathWarning": "Puede que te hayas equivocado aquí: la posición ya no es claramente ganadora para ti. Plantéate reiniciar o rendirte.",
     "offPathWarningEqual": "Puede que te hayas equivocado aquí: la posición ya no está equilibrada. Plantéate reiniciar o rendirte.",
@@ -1959,6 +1954,7 @@
       "owned": "Curso propio",
       "pinFailed": "No se pudo cambiar el anclaje.",
       "plies": "{{count}} medias jugadas",
+      "pliesOne": "{{count}} media jugada",
       "positionLines": "Posiciones sin solución",
       "positionOnly": "Solo posición",
       "positions": "Posiciones (una por línea)",
@@ -2032,7 +2028,6 @@
     "sectionSharedWithMe": "Compartidos conmigo",
     "sectionSharedWithMeHint": "Cursos que otros miembros han compartido contigo.",
     "share": {
-      "title": "Compartir “{{name}}”",
       "tooltip": "Compartir curso",
       "hint": "Elige amigos con los que compartir este curso. Podrán trabajarlo con su propio progreso, pero no editarlo ni volver a compartirlo. También ven los vídeos que hayas guardado de él.",
       "sharedWith": "Compartido con",
@@ -2050,7 +2045,7 @@
       "loadFailed": "No se pudo cargar la información de uso compartido."
     },
     "link": {
-      "title": "Vincular “{{name}}”",
+      "title": "Vincular con curso",
       "hint": "Vincula este curso con otro (p. ej. su cuaderno de ejercicios) para cambiar rápidamente entre ellos al entrenar.",
       "currently": "Vinculado con: {{name}}",
       "unlink": "Quitar vínculo",
@@ -2072,7 +2067,8 @@
       "count": "{{count}} tarjetas",
       "countOne": "{{count}} tarjeta",
       "empty": "Nada que imprimir: no hay líneas seleccionadas.",
-      "duplexHint": "Imprime a doble cara (volteo por el borde largo): cada hoja trasera está reflejada para que anversos y reversos coincidan. NO hace falta activar la impresión de fondos.",
+      "duplexHint": "Imprime a doble cara (volteo por el borde largo).",
+      "duplexHelp": "Cada hoja trasera está reflejada para que anversos y reversos coincidan. No hace falta activar la impresión de fondos.",
       "fromWhite": "desde el lado de las blancas",
       "fromBlack": "desde el lado de las negras",
       "noText": "Sin descripción para esta línea.",
@@ -2595,8 +2591,7 @@
       "randomInBook": "Aleatorio del libro",
       "prevDaily": "Día anterior",
       "nextDaily": "Día siguiente",
-      "backToPuzzle": "Volver al ejercicio",
-      "prev": "Anterior"
+      "backToPuzzle": "Volver al ejercicio"
     },
     "course": {
       "completed": "¡Curso completado!",
@@ -2677,7 +2672,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Últimas 5 ejecuciones por repositorio · en vivo vía webhook, actualización cada 20 s (pulsa 👁 para vigilar un repositorio cada 10 s)",
+      "subtitle": "Últimas 5 ejecuciones por repositorio · en vivo vía webhook, actualización cada 20 s",
+      "subtitleHelp": "El ojo junto al nombre de un repositorio lo comprueba cada 10 s durante un minuto, o hasta que termine la ejecución en curso. Pulsa de nuevo para parar.",
       "updated": "actualizado",
       "runningBuild": "frontend en ejecución",
       "live": "en vivo",
@@ -2900,7 +2896,8 @@
     },
     "menu": {
       "title": "Visibilidad del menú",
-      "intro": "Decide quién ve cada entrada del menú. Las entradas ocultas también se bloquean al abrir directamente la URL de la página. Los administradores siempre lo ven todo.",
+      "intro": "Decide quién ve cada entrada del menú.",
+      "introHelp": "Las entradas ocultas también se bloquean al abrir directamente la URL de la página. Los administradores siempre lo ven todo.",
       "level": "Visibilidad",
       "groups": "Grupos",
       "saved": "Visibilidad del menú guardada.",
@@ -2985,7 +2982,8 @@
     "roles": {
       "title": "Roles y permisos",
       "systemBadge": "Sistema",
-      "intro": "Define roles a partir del conjunto fijo de permisos y asígnalos a usuarios. El rol “admin” es el superusuario (todos los permisos) y sigue al interruptor de admin de la pestaña Usuarios.",
+      "intro": "Define roles a partir del conjunto fijo de permisos y asígnalos a usuarios.",
+      "introHelp": "El rol “admin” es el superusuario (todos los permisos) y sigue al interruptor de admin de la pestaña Usuarios.",
       "members": "{{count}} miembros",
       "membersOne": "{{count}} miembro",
       "loadError": "No se pudieron cargar los roles.",
@@ -3035,7 +3033,8 @@
         "rct_access": "Real Chess Training: iniciar sesión allí con la cuenta de RookHub y abrir los capítulos del curso"
       },
       "groupTitle": "Asignar roles a un grupo",
-      "groupHint": "Todos los miembros del grupo tienen estos roles: quien se une obtiene los derechos de inmediato, quien sale los pierde. El rol admin y “Todos los usuarios registrados” no están disponibles aquí.",
+      "groupHint": "Todos los miembros del grupo tienen estos roles: quien se une obtiene los derechos de inmediato, quien sale los pierde.",
+      "groupHintHelp": "El rol admin y “Todos los usuarios registrados” no están disponibles aquí.",
       "rolesForGroup": "Roles del grupo {{name}}",
       "groups": "Grupos: {{names}}",
       "groupRolesSaved": "Roles del grupo guardados: se aplican de inmediato."
@@ -3647,6 +3646,7 @@
         "noneAnalysed": "Ninguna de estas partidas se ha analizado todavía. Abre una partida e inicia allí “Analizar partida”; después podrás repetir sus errores aquí.",
         "noGames": "No hay partidas para esta selección.",
         "sourceOne": "{{mistakes}} errores de 1 partida",
+        "sourceSingle": "1 error de 1 partida",
         "source": "{{mistakes}} errores de {{games}} partidas"
       },
       "compare": {
@@ -3826,7 +3826,6 @@
     "calculating": "Calculando…",
     "engineOff": "Motor apagado",
     "flip": "Girar tablero",
-    "reset": "Reiniciar",
     "noMoves": "Sin jugadas aún — juega en el tablero.",
     "fen": "FEN",
     "loadFen": "Cargar FEN",
@@ -4174,7 +4173,7 @@
       "title": "Cursos de Chessable",
       "intro": "Tu tiempo de entrenamiento en Chessable por curso. Asigna un tema a un curso para que su tiempo se cuente correctamente; útil cuando un curso no puede asociarse a un repertorio de RookHub.",
       "unassignedOnly": "Solo cursos sin tema",
-      "none": "Aún no hay cursos de Chessable registrados.",
+      "none": "Aún no hay tiempo de Chessable registrado: la extensión de navegador RepCheck lo cuenta mientras practicas en Chessable.",
       "noneUnassigned": "Todos los cursos tienen tema.",
       "course": "Curso de Chessable",
       "themeLabel": "Tema",
@@ -4604,7 +4603,6 @@
     "analysisTooltip": "Análisis en segundo plano de esta posición: mostrar tablero y estado actual",
     "selectAll": "Seleccionar todas sin trabajo ({{count}})",
     "selectedCount": "{{count}} seleccionadas",
-    "analyzeSelected": "Analizar",
     "clearSelection": "Borrar selección",
     "selectHint": "Marca posiciones y haz que se analicen juntas en segundo plano.",
     "selectForAnalysis": "Seleccionar para análisis"
@@ -4912,7 +4910,7 @@
       "askNone": "Ningún comentario coincide: prueba con otras palabras.",
       "open": "Solicitar una partida",
       "title": "Partidas magistrales comentadas",
-      "intro": "Elige una partida y haz que se calcule. Te espera en tus partidas cuando el motor haya terminado.",
+      "intro": "Elige una partida y haz que se calcule. Cuando el motor haya terminado, la encontrarás en «Tus propios análisis».",
       "search": "Buscar",
       "searchHint": "Jugador, evento o comentarista",
       "language": "Idioma",
@@ -4926,7 +4924,7 @@
       "empty": "Aún no hay ninguna colección aquí.",
       "commented": "{{plies}} comentadas",
       "request": "Solicitar",
-      "queued": "La partida se está calculando. Te espera en tus partidas en cuanto esté lista la primera posición.",
+      "queued": "La partida se está calculando. En cuanto esté lista la primera posición, la encontrarás aquí: Juego de puntos → «Tus propios análisis».",
       "alreadyThere": "Esa partida ya estaba calculada: puedes jugarla de inmediato.",
       "requestFailed": "No se pudo solicitar la partida.",
       "loadFailed": "No se pudo cargar la colección.",
@@ -4945,8 +4943,8 @@
       "open": "Filtrar por posición",
       "title": "Filtrar por posición",
       "startPosition": "Posición inicial",
-      "onlyPlayable": "solo calculadas",
-      "all": "todas las partidas",
+      "onlyPlayable": "Solo calculadas",
+      "all": "Todas las partidas",
       "total": "{{total}} partidas llegan a esta posición",
       "noMoves": "Aquí no hay continuación registrada.",
       "nonePlayable": "Aún ninguna partida calculada llega a esta posición.",
@@ -4981,7 +4979,7 @@
     "progress": {
       "none": "Aún sin resolver",
       "solved": "Resuelto: {{count}}×",
-      "best": "mejor resultado: mate más corto +{{count}}",
+      "best": "mejor resultado: mate más corto +{{count}}",
       "perfect": "mejor resultado: mate más corto"
     },
     "themes": {
@@ -5027,7 +5025,6 @@
     "from": "Desde",
     "to": "Hasta",
     "weekendOnly": "Fin de semana",
-    "reset": "Restablecer",
     "empty": "Ningún torneo coincide con estos filtros.",
     "count": "{{shown}} de {{total}} torneos",
     "loadMore": "Mostrar más",
@@ -5504,12 +5501,12 @@
       "title": "Caza de estrellas",
       "tileHint": "Una pieza, muchas estrellas",
       "intro": "Cómete todas las estrellas: ¡exactamente una en cada jugada!",
-      "stage": "Etapa {{stage}}",
+      "stage": "Nivel {{stage}}",
       "round": "Ejercicio {{n}} de {{total}}",
       "task": "Cómete todas las estrellas: ¡exactamente una en cada jugada!",
       "left": "Quedan {{count}} estrellas",
       "leftOne": "Queda {{count}} estrella",
-      "completed": "¡Etapa superada!",
+      "completed": "¡Nivel superado!",
       "piece": {
         "R": "Torre",
         "B": "Alfil",
@@ -5687,7 +5684,7 @@
     "sideToMove": "Juegan:",
     "sideWhite": "Blancas",
     "sideBlack": "Negras",
-    "plyPosition": "Jugada {{shown}} de {{total}}",
+    "plyPosition": "Media jugada {{shown}} de {{total}}",
     "continueHere": "Continuar desde aquí",
     "arrowHint": "Las flechas ← → recorren las jugadas. Si el cursor está en el campo de jugadas, haz clic primero en el tablero.",
     "generated": "generado",
@@ -6819,7 +6816,6 @@
       "showOriginalSolution": "Mostrar solución original",
       "share": "Compartir ejercicio",
       "reviewLast": "Analizar último ejercicio",
-      "reset": "Reiniciar",
       "mouseslip": "Error de ratón",
       "giveUp": "Rendirse"
     },
@@ -6857,7 +6853,8 @@
   "deviations": {
     "title": "Desviaciones de {{who}}",
     "threshold": "Buena hasta",
-    "thresholdTip": "Una respuesta cuenta como buena si es como mucho esta cantidad de centésimas de peón peor que la mejor jugada (motor).",
+    "thresholdTip": "Una respuesta cuenta como buena si es como mucho este valor (en peones) peor que la mejor jugada (motor).",
+    "thresholdValue": "{{value}} peones",
     "loadFailed": "No se pudieron cargar las desviaciones.",
     "none": "En las partidas de {{who}} no hay ninguna desviación de tu repertorio.",
     "done": "Hechas las {{n}} líneas: {{good}} respuestas buenas, {{bad}} no óptimas.",
@@ -6909,8 +6906,11 @@
     "backToWorld": "Volver al mundo",
     "kpi": {
       "users": "Usuarios únicos",
+      "usersOne": "Usuario único",
       "countries": "Países",
-      "hits": "Solicitudes"
+      "countriesOne": "País",
+      "hits": "Solicitudes",
+      "hitsOne": "Solicitud"
     },
     "mapLabel": "Mapa del mundo: usuarios únicos por país",
     "mapLabelContinent": "Mapa ({{continent}}): usuarios únicos por país",

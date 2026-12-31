@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { SwUpdate } from '@angular/service-worker';
 import { of, Subject } from 'rxjs';
+import { SUPPORTED_LANGS } from '@rh/core/locale.service';
 import { KidHubAppComponent } from './app.component';
 import { routes } from './app.routes';
 import { KidsApiService, KidsCourseLine, KidsLevelDetail } from './core/kids-api.service';
@@ -97,6 +98,39 @@ describe('KidHub: Tippziele', () => {
         expect(back).withContext(`${url} ${w}×${h}: Rueckweg fehlt`).toBeDefined();
         expect(back.height).withContext(`${url} ${w}×${h}: Hoehe`).toBeGreaterThanOrEqual(MIN_TARGET);
         expect(back.width).withContext(`${url} ${w}×${h}: Breite`).toBeGreaterThanOrEqual(MIN_TARGET);
+      }
+    });
+  }
+
+  for (const url of ['/levels/2', '/stars/9']) {
+    it(`${url} gesperrt: der Weg weiter ist ein Knopf von mindestens ${MIN_TARGET} px`, async () => {
+      const page = await renderPage(url);
+      for (const [w, h] of [[390, 844], [1280, 800]] as const) {
+        const [way] = boxesAt(page, w, h, '.locked-card a.btn.primary');
+        expect(way).withContext(`${url} ${w}×${h}`).toBeDefined();
+        expect(way.height).withContext(`${url} ${w}×${h}`).toBeGreaterThanOrEqual(MIN_TARGET);
+      }
+    });
+  }
+
+  for (const url of ['/levels', '/stars']) {
+    it(`${url}: Titel in der Mitte der Kopfzeile, am Handy kein Überlauf`, async () => {
+      const page = await renderPage(url);
+      const [head] = boxesAt(page, 1366, 768, '.head');
+      const [title] = boxesAt(page, 1366, 768, '.head h1');
+      expect(Math.abs((title.left + title.right) / 2 - (head.left + head.right) / 2)).toBeLessThanOrEqual(1);
+      // Hier stehen Schlüssel statt Texte — für die Breite am Handy die echten Texte aller Sprachen einsetzen.
+      const key = `kids.${url.slice(1)}.title`;
+      for (const lang of SUPPORTED_LANGS) {
+        const kids = (await (await fetch(`/i18n/${lang}.json`)).json()).kids;
+        const title: string | undefined = kids?.[url.slice(1)]?.title;
+        if (!title || !kids.back) continue;
+        const html = page.html.split(key).join(title).split('kids.back').join(kids.back);
+        for (const w of [390, 360]) {
+          const [box] = boxesAt({ ...page, html }, w, 844, '.head');
+          const [counter] = boxesAt({ ...page, html }, w, 844, '.head .kid-counter');
+          expect(counter.right).withContext(`${lang} ${w} px`).toBeLessThanOrEqual(box.right + 0.5);
+        }
       }
     });
   }

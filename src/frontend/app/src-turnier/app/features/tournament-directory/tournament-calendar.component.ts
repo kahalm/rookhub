@@ -5,6 +5,7 @@ import {
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { HelpHintComponent } from '@rh/shared/help-hint/help-hint.component';
 import { DirectoryCalendarDay, DirectoryEntry, isPlaceholderLocation } from './tournament-directory.model';
 import { DirectoryNamePipe } from './directory-name.pipe';
 
@@ -43,7 +44,7 @@ interface AgendaWeek {
   selector: 'app-tournament-calendar',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, MatButtonModule, MatIconModule, TranslatePipe, DirectoryNamePipe],
+  imports: [CommonModule, MatButtonModule, MatIconModule, TranslatePipe, HelpHintComponent, DirectoryNamePipe],
   templateUrl: './tournament-calendar.component.html',
   styleUrls: ['./tournament-calendar.component.scss'],
 })

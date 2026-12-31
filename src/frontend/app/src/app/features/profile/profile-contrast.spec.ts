@@ -45,6 +45,14 @@ describe('Profil-Karten: Kontrast im hellen Design (a1-rk-profile-hell-blass)', 
     expect(pick(OfflineSettingsCardComponent, 'offline-hint')).toBeGreaterThanOrEqual(55);
     expect(pick(DeleteAccountCardComponent, 'danger-hint')).toBeGreaterThanOrEqual(55);
     expect(pick(ProfileComponent, 'discord-hint')).toBeGreaterThanOrEqual(55);
+    expect(pick(SharedLinksCardComponent, 'hint')).toBeGreaterThanOrEqual(55);
+    expect(pick(SharedLinksCardComponent, 'meta')).toBeGreaterThanOrEqual(55);
+    expect(pick(ApiTokensComponent, 'meta')).toBeGreaterThanOrEqual(55);
+  });
+
+  // d15-rk-profil-teilen-leersatz-farbe: --rh-text-secondary ist nirgends definiert, die Zeile stand in voller Textfarbe.
+  it('Teilen-Links und API-Tokens nennen keine undefinierte Farbvariable', () => {
+    for (const cmp of [SharedLinksCardComponent, ApiTokensComponent]) expect(css(cmp)).not.toContain('--rh-text-secondary');
   });
 
   it('Zwischentitel h5 der Engine-Karte erben die Textfarbe; Titel/Elo über Tokens', () => {

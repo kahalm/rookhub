@@ -627,3 +627,39 @@ describe('ChessBoardComponent Brett-Einstellung', () => {
     expect(css).toMatch(/@mediaprint\{\.cb-flip-row(\[[^\]]*\])?\{display:none/);
   });
 });
+
+/**
+ * Brett im auffahrenden Dialog (1.243.4): Material beginnt bei `scale(0.8)`. Scrollt in dieser Zeit etwas auf der Seite
+ * (die Zugliste daneben), vergisst chessground sein Maß und merkt sich beim nächsten Zeichnen die verkleinerte Breite:
+ * Rahmen richtig, Figuren links oben zusammengeschoben.
+ */
+describe('ChessBoardComponent im auffahrenden Dialog', () => {
+  it('Scrollen während der Vergrößerung: danach stehen die Figuren wieder auf ihren Feldern', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ChessBoardComponent], providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(ChessBoardComponent);
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.cssText = 'display:block;width:320px';
+    document.body.appendChild(host);
+    try {
+      fixture.componentRef.setInput('fen', '8/8/8/8/8/8/8/8 w - - 0 1');               // die Partie wird noch gelesen
+      fixture.detectChanges();
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // aufgebaut und eingepasst
+      host.style.transform = 'scale(0.8)';
+      document.dispatchEvent(new Event('scroll'));
+      fixture.componentRef.setInput('fen', 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+      fixture.detectChanges();
+      await new Promise(r => setTimeout(r, 50));
+      host.style.transform = '';
+      await new Promise(r => setTimeout(r, 600));                                      // die Nachmess-Anläufe
+      const board = host.querySelector('cg-board')!.getBoundingClientRect();
+      const right = Math.max(...Array.from(host.querySelectorAll('cg-board piece')).map(p => p.getBoundingClientRect().right));
+      expect(board.width).toBeGreaterThan(300);
+      expect(Math.abs(right - board.right)).toBeLessThan(2);
+    } finally {
+      fixture.destroy();
+      host.remove();
+    }
+  });
+});

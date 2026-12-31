@@ -53,7 +53,9 @@ describe('ClubSideFormComponent', () => {
 
   it('Ergebnis „*" heißt „unbekannt"; das Jahr reicht bis nächstes Jahr', () => {
     const el = fixture.nativeElement as HTMLElement;
-    expect(Array.from(el.querySelectorAll('select option')).map(o => o.textContent?.trim())).toEqual(['1-0', '0-1', '1/2-1/2', 'unbekannt']);
+    const options = Array.from(el.querySelectorAll<HTMLOptionElement>('select option'));
+    expect(options.map(o => o.textContent?.trim())).toEqual(['1–0', '0–1', '½–½', 'unbekannt']);
+    expect(options.map(o => o.value)).toEqual(['1-0', '0-1', '1/2-1/2', '*']);   // gespeichert wird weiter die PGN-Schreibweise
     expect((el.querySelector('input[type=number]') as HTMLInputElement).max).toBe(String(new Date().getFullYear() + 1));
   });
 });

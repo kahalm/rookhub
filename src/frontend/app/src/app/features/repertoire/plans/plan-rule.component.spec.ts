@@ -11,7 +11,7 @@ const TEXTS = {
     stat: {
       where: 'holds in {{hits}} of {{total}} positions', whereMissed: 'also {{count}} times without', otherwise: 'otherwise {{moves}}',
       orderAll: 'in all {{total}} lines with {{move}}', linesWith: 'in {{hits}} of {{total}} lines with {{move}}',
-      inLines: '{{move}} is in {{count}} of {{total}} lines', reply: 'in {{hits}} of {{total}} positions', pairAlways: 'anyway',
+      inLines: '{{move}} is in {{count}} of {{total}} lines', reply: 'in {{hits}} of {{total}} positions', pairAlways: 'anyway', weak: 'not quite certain',
     },
   },
 };
@@ -55,6 +55,7 @@ describe('PlanRuleComponent', () => {
     const r = render(testRule({ san: 'Bf4', feature: 'z:c5', weak: true }), 'w');
     expect(r.sentence).toBe('Bf4, right after …c5.');
     expect(r.el.classList.contains('weak')).toBeTrue();
+    expect(r.stat[0]).withContext('nicht nur die Farbe sagt es').toBe('not quite certain');
   });
 
   it('Reihenfolge: beide Züge der eigenen Seite, ohne Ausnahme „in allen“', () => {

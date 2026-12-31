@@ -41,7 +41,7 @@ export interface WeeklyFromChapterDialogData {
       <div class="fc-form">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'weekly.fromChapter.book' | translate }}</mat-label>
-          <mat-select [(ngModel)]="bookId" (selectionChange)="onBookChange()" [disabled]="loadingBooks"
+          <mat-select required [(ngModel)]="bookId" (selectionChange)="onBookChange()" [disabled]="loadingBooks"
                       (openedChange)="onBookPanelToggle($event)">
             <div class="fc-search" (click)="$event.stopPropagation()">
               <mat-icon>search</mat-icon>
@@ -61,7 +61,7 @@ export interface WeeklyFromChapterDialogData {
 
         <mat-form-field appearance="outline">
           <mat-label>{{ 'weekly.fromChapter.chapter' | translate }}</mat-label>
-          <mat-select [(ngModel)]="chapterIndex" [disabled]="!bookId || loadingChapters"
+          <mat-select required [(ngModel)]="chapterIndex" [disabled]="!bookId || loadingChapters"
                       (openedChange)="onChapterPanelToggle($event)">
             @if (chapters.length > 6) {
               <div class="fc-search" (click)="$event.stopPropagation()">

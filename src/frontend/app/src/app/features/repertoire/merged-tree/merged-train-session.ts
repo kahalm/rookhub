@@ -80,6 +80,9 @@ export class MergedTrainSession {
   get playable(): boolean { return this.phase === 'ASK' || (this.phase === 'HINT' && !this.moveShown); }
   get canPractise(): boolean { return this.phase === 'DONE' && this.mistakes.length > 0; }
 
+  /** Schon an der Startstellung gibt es nichts zu fragen. */
+  get empty(): boolean { return this.phase === 'END' && !this.review && this.questions === 0 && this.path.length === 1; }
+
   start(fen: string, color: SolverColor, lastMove?: [Key, Key]): void {
     this.color = color;
     this.review = null;
@@ -196,6 +199,7 @@ export class MergedTrainSession {
 
   /** Tippen/Leertaste: true, wenn es in dieser Phase etwas bewirkt hat. */
   tap(): boolean {
+    if (this.empty) return false;
     if (this.phase === 'GOOD') { this.clearTimer(); this.advance(); }
     else if (this.phase === 'END' || (this.phase === 'WRONG' && this.solutions.length)) this.next();
     else if (this.phase === 'WRONG') this.retry();

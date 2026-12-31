@@ -125,7 +125,8 @@ def fmt(v):
 
 
 def ring_path(ring_lonlat):
-    """Ein Ring als Pfadstück(e); am 180. Längengrad aufgetrennt."""
+    """Ein Ring als Pfadstück(e); am 180. Längengrad aufgetrennt. Beginnt ein geschlossener Ring mitten auf einer Seite,
+    gehören erstes und letztes Stück zusammen — sonst schließt `z` beide quer durchs Land."""
     pieces, current, prev_lon = [], [], None
     for lon, lat in ring_lonlat:
         if prev_lon is not None and abs(lon - prev_lon) > 180:
@@ -134,6 +135,9 @@ def ring_path(ring_lonlat):
         current.append(project(lon, lat))
         prev_lon = lon
     pieces.append(current)
+    if len(pieces) > 1 and ring_lonlat[0] == ring_lonlat[-1]:
+        last = pieces.pop()
+        pieces[0] = last + pieces[0][1:]
     out = []
     for piece in pieces:
         pts = simplify(piece, TOLERANCE)

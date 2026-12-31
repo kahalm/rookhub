@@ -12,6 +12,8 @@ export interface ConfirmData {
   message: string;
   confirmLabel?: string;
   cancelLabel?: string;
+  /** Es geht nichts verloren (Sprung in der Partie): Bestätigen in der normalen statt der Gefahrfarbe. */
+  harmless?: boolean;
 }
 
 /**
@@ -45,7 +47,7 @@ export const CONFIRM_LABELS = new InjectionToken<{ confirm: string; cancel: stri
       <button mat-button [mat-dialog-close]="false">
         {{ data.cancelLabel || ('common.cancel' | translate) }}
       </button>
-      <button mat-flat-button color="warn" [mat-dialog-close]="true" cdkFocusInitial>
+      <button mat-flat-button [color]="data.harmless ? 'primary' : 'warn'" [mat-dialog-close]="true" cdkFocusInitial>
         {{ data.confirmLabel || ('common.ok' | translate) }}
       </button>
     </div>
@@ -95,13 +97,14 @@ export class ConfirmService {
   /** `messageKey` ist ein i18n-Schlüssel; ein bereits übersetzter Text geht genauso durch. `labels`: eigene Knopftexte
    *  (z. B. „Ersetzen"), sonst die der Oberfläche. Lösch-Rückfragen (Schlüssel `….delete…Confirm`) benennen die
    *  Handlung von selbst mit „Löschen“ statt „OK“ (b1-rk-games-loeschen-ok, DESIGN 5.6). */
-  ask(messageKey: string, params?: Record<string, unknown>, labels?: { confirm?: string; cancel?: string }): Observable<boolean> {
+  ask(messageKey: string, params?: Record<string, unknown>, labels?: { confirm?: string; cancel?: string; harmless?: boolean }): Observable<boolean> {
     const data: ConfirmData = {
       message: this.translate.instant(messageKey, params),
       confirmLabel: labels?.confirm
         ?? (isDeleteConfirmKey(messageKey) ? this.translate.instant('common.delete') : undefined)
         ?? this.labels?.confirm,
       cancelLabel: labels?.cancel ?? this.labels?.cancel,
+      ...(labels?.harmless ? { harmless: true } : {}),
     };
     const restore = this.intoModalDialog();
     return this.dialog.open(ConfirmDialogComponent, { data, maxWidth: '32rem' })

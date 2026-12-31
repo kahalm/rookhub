@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting, HttpTestingController } from '@angular/common/http/testing';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { applyTranslations, loadTranslations } from '../../testing/real-translations';
 import { AdminGithubActionsComponent, CiRun, CiRepo } from './admin-github-actions.component';
 
 function makeRun(partial: Partial<CiRun>): CiRun {
@@ -327,4 +328,46 @@ describe('AdminGithubActionsComponent live-Abzeichen', () => {
     expect(tag.getBoundingClientRect().right).toBeLessThanOrEqual(head.getBoundingClientRect().right + 1);
     discardPeriodicTasks();
   }));
+});
+
+/** Design-Check d15: kurze Kopfzeile mit Hilfe hinter dem ?, gelbe Zeilen fluchten mit den übrigen. */
+describe('AdminGithubActionsComponent Kopf und Zeilen (d15)', () => {
+  for (const lang of ['de', 'en', 'hr', 'hu']) {
+    it(`Kopf am Handy höchstens drei Zeilen, Beobachten-Hinweis hinter dem ? ohne Emoji; Statussymbole fluchten (${lang})`, async () => {
+      const json = await loadTranslations(lang);
+      const ci = (json as any).admin.ci;
+      expect(ci.subtitle + ci.subtitleHelp).not.toContain('👁');
+      fakeAsync(() => {
+        TestBed.configureTestingModule({
+          imports: [OnPushHostComponent],
+          providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],
+        });
+        applyTranslations(lang, json);
+        const fixture = TestBed.createComponent(OnPushHostComponent);
+        const el = fixture.nativeElement as HTMLElement;
+        el.style.cssText = 'display: block; width: 358px; font-family: Roboto, sans-serif';
+        const httpMock = TestBed.inject(HttpTestingController);
+        fixture.detectChanges();
+        tick(0);
+        httpMock.match('/build-info.json').forEach(r => r.flush({ sha: 'abcdef1234', ref: 'master' }));
+        httpMock.expectOne('/api/admin/ci/runs').flush({
+          configured: true, fetchedAt: '',
+          repos: [{ repo: 'rookhub', error: null, runningSha: 'abc', apiSha: 'abc',
+            runs: [makeRun({ headSha: 'abc' }), makeRun({ id: 2, headSha: 'def' })] }],
+        });
+        fixture.detectChanges();
+        const sub = el.querySelector<HTMLElement>('.ci-sub')!;
+        expect(sub.querySelector('app-help-hint')).not.toBeNull();
+        expect(sub.textContent).toContain(ci.subtitle);
+        expect(sub.textContent).not.toContain(ci.subtitleHelp);
+        const range = document.createRange();
+        range.selectNodeContents(sub);
+        expect(range.getBoundingClientRect().height).toBeLessThanOrEqual(3 * 24);
+        expect(el.querySelectorAll('.run-deployed').length).toBe(1);
+        const [live, plain] = [...el.querySelectorAll('.run-badge')].map(b => b.getBoundingClientRect().left);
+        expect(Math.abs(live - plain)).toBeLessThanOrEqual(0.5);
+        discardPeriodicTasks();
+      })();
+    });
+  }
 });

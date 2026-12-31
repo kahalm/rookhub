@@ -13,32 +13,33 @@
         <mat-icon inline>bookmark</mat-icon>{{ 'courses.flashcards.markedOnly' | translate }}
       </span>
     }
-    <span class="fc-spacer"></span>
     <!-- Leerer Stapel: keine Ansicht-/Misch-/Druck-Knöpfe, nur der Weg zum Markieren (v1-rk-flashcards-marked-leer). -->
     @if (!isEmpty) {
-      <button mat-stroked-button [class.fc-view-active]="view === 'digital'" (click)="view = 'digital'">
-        <mat-icon>style</mat-icon>{{ 'courses.flashcards.digital' | translate }}
-      </button>
-      <button mat-stroked-button [class.fc-view-active]="view === 'print'" (click)="view = 'print'">
-        <mat-icon>print</mat-icon>{{ 'courses.flashcards.printView' | translate }}
-      </button>
-      @if (view === 'digital') {
-        <button mat-icon-button (click)="toggleShuffle()" [disabled]="loading || cards.length < 2"
-                [class.fc-view-active]="shuffled"
-                [appIconLabel]="'courses.flashcards.shuffle' | translate">
-          <mat-icon>shuffle</mat-icon>
+      <div class="header-actions">
+        <button mat-stroked-button [class.fc-view-active]="view === 'digital'" (click)="view = 'digital'">
+          <mat-icon>style</mat-icon>{{ 'courses.flashcards.digital' | translate }}
         </button>
-      } @else {
-        <button mat-flat-button color="primary" (click)="print()" [disabled]="loading || cards.length === 0">
-          <mat-icon>print</mat-icon>{{ 'courses.flashcards.print' | translate }}
+        <button mat-stroked-button [class.fc-view-active]="view === 'print'" (click)="view = 'print'">
+          <mat-icon>print</mat-icon>{{ 'courses.flashcards.printView' | translate }}
         </button>
-      }
+        @if (view === 'digital') {
+          <button mat-icon-button (click)="toggleShuffle()" [disabled]="loading || cards.length < 2"
+                  [class.fc-view-active]="shuffled"
+                  [appIconLabel]="'courses.flashcards.shuffle' | translate">
+            <mat-icon>shuffle</mat-icon>
+          </button>
+        } @else {
+          <button mat-flat-button color="primary" (click)="print()" [disabled]="loading || cards.length === 0">
+            <mat-icon>print</mat-icon>{{ 'courses.flashcards.print' | translate }}
+          </button>
+        }
+      </div>
     }
   </div>
   <!-- Der Bedienhinweis gehört zu einem Stapel — im Leerzustand nicht. -->
   @if (!isEmpty) {
     @if (view === 'print') {
-      <p class="fc-hint">{{ 'courses.flashcards.duplexHint' | translate }}</p>
+      <p class="fc-hint">{{ 'courses.flashcards.duplexHint' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'courses.flashcards.duplexHelp' | translate" /></span></p>
     } @else {
       <!-- a1-rk-flashcards-tastaturhinweis-handy: Tastaturhinweis nur mit Maus/Trackpad (CSS, pointer: coarse aus). -->
       <p class="fc-hint fc-hint--keys">{{ 'courses.flashcards.digitalHint' | keyHint: 'previous' : 'next' : 'advance' }}</p>
@@ -52,7 +53,7 @@
   } @else if (cards.length === 0) {
     <!-- DESIGN 5.10 Leer: zentriert, Symbol, ein Satz, eine Aktion — dorthin, wo man Linien markiert. -->
     <div class="empty-state">
-      <mat-icon class="empty-icon" aria-hidden="true">{{ markedOnly ? 'bookmark_border' : 'style' }}</mat-icon>
+      <app-gold-icon [name]="markedOnly ? 'pin' : 'course'" />
       <p>{{ (markedOnly ? 'courses.flashcards.markedEmpty' : 'courses.flashcards.empty') | translate }}</p>
       <a mat-flat-button color="primary" [routerLink]="browseLink">
         <mat-icon>list</mat-icon>{{ 'courses.flashcards.browseLines' | translate }}
@@ -64,6 +65,7 @@
          Teilbaum — Karte + Flip/Blätter-Leiste + der Knopf zum Verlassen, sonst nichts. -->
     <div class="fc-study" #studyHost>
       @if (current; as card) {
+        @let heading = (card.heading | san:'text') || ('repertoire.lines.lineN' | translate: { n: card.lineNo });
         <app-board-fullscreen-button class="fc-fs-btn" [target]="studyHost" [look]="false"
                                      [flippable]="!flipped" (flip)="turnBoard()"
                                      (mousedown)="keepFocus($event)" />
@@ -73,8 +75,8 @@
           <div class="fc-flip" [class.fc-flip--flipped]="flipped" [class.fc-flip--noanim]="flipSnap">
             <div class="fc-flip-face fc-flip-front" [attr.aria-hidden]="flipped">
               <div class="fc-card-head">
-                <span class="fc-heading">{{ (card.heading | san:'text') || ('repertoire.lines.lineN' | translate: { n: card.lineNo }) }}</span>
-                @if (card.chapter) { <span class="fc-chapter">{{ card.chapter }}</span> }
+                <span class="fc-heading" [title]="heading">{{ heading }}</span>
+                @if (card.chapter) { <span class="fc-chapter" [title]="card.chapter">{{ card.chapter }}</span> }
               </div>
               <app-flashcard-board class="fc-study-board"
                 [fen]="card.frontFen" [orientation]="boardOrientation(card)"
@@ -86,8 +88,8 @@
             </div>
             <div class="fc-flip-face fc-flip-back" [attr.aria-hidden]="!flipped">
               <div class="fc-card-head">
-                <span class="fc-heading">{{ (card.heading | san:'text') || ('repertoire.lines.lineN' | translate: { n: card.lineNo }) }}</span>
-                @if (card.chapter) { <span class="fc-chapter">{{ card.chapter }}</span> }
+                <span class="fc-heading" [title]="heading">{{ heading }}</span>
+                @if (card.chapter) { <span class="fc-chapter" [title]="card.chapter">{{ card.chapter }}</span> }
               </div>
               <div class="fc-study-back">
                 @if (card.notation) { <p class="fc-notation">{{ card.notation | san:'text' }}</p> }

@@ -7,6 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { RepertoireTreeComponent } from './repertoire-tree.component';
 import { MoveTreeService } from './move-tree.service';
 import { setSanNotation } from '../../shared/chess/san-notation';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 describe('RepertoireTreeComponent', () => {
   it('creates (template AOT-compiles + DI resolves)', async () => {
@@ -195,6 +196,7 @@ describe('RepertoireTreeComponent', () => {
     fixture.componentRef.setInput('marks', new Map([['e4', { sign: null, evaluation: '±', split: [] }]]));
     fixture.detectChanges();
     const judgement = rowFor(fixture, 'e4').querySelector('.child-judgement')!;
+    expect(getComputedStyle(judgement).fontFamily).toContain('RookHub Symbols');
     judgement.scrollIntoView();
     const box = judgement.getBoundingClientRect();
     expect(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2)).toBe(judgement);
@@ -308,5 +310,28 @@ describe('RepertoireTreeComponent Pfadzeile (d12-rk-baum-start-trennlinie-dunkel
     const css = ((RepertoireTreeComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ');
     expect(css).not.toContain('#e0e0e0');
     expect(css).toMatch(/\.breadcrumbs[^{]*\{[^}]*border-bottom: 1px solid color-mix\(in srgb, currentColor 12%, transparent\)/);
+  });
+});
+
+describe('RepertoireTreeComponent Design-Durchsicht d15', () => {
+  it('zwei Zeilen: die Linienzahl ist so gut lesbar wie die Herkunft (≥ 4,5:1), auch beim Datenbankzug', () => {
+    for (const dark of [false, true]) {
+      const was = setDarkTheme(dark);
+      const cleanup = mountWithComponentStyles(RepertoireTreeComponent, `<div class="child-row two-lines d15"><div class="child-item database-only"></div>
+        <div class="child-origin"><span class="child-count">3 Linien</span></div></div>`, 'var(--mat-sys-surface)');
+      try {
+        expect(textContrast(document.querySelector('.d15 .child-count')!)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
+      } finally { cleanup(); setDarkTheme(was); }
+    }
+  });
+
+  it('die Zugliste neben dem Brett trägt den Weiterscroll-Schatten', async () => {
+    await TestBed.configureTestingModule({
+      imports: [RepertoireTreeComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(RepertoireTreeComponent);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.children-list')!.classList).toContain('rh-scroll-hint-y');
   });
 });

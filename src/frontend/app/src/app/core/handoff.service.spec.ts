@@ -579,6 +579,22 @@ describe('HandoffService', () => {
       drainPreferences();
     });
 
+    it('Umzugshinweis: alte Adresse → rookhub.org auf dieselbe Seite, die Anmeldung wird dort abgeholt', async () => {
+      auth.adoptSession(session);
+      const spy = at('https://rookhub.oberschmid.homes');
+      const go = spyOn(svc as unknown as { go: (url: string) => void }, 'go');
+
+      await svc.jumpToNewAddress('/courses/7?chapter=2#x');
+      expect(go).toHaveBeenCalledOnceWith('https://rookhub.org/courses/7?chapter=2&hs=rookhub#x');
+
+      go.calls.reset();
+      spy.and.returnValue('https://rookhub-dev.oberschmid.homes');   // Vorschau: nie ein Dev-Code nach Prod
+      await svc.jumpToNewAddress('/courses/7');
+      expect(go).toHaveBeenCalledOnceWith('https://rookhub.org/');
+      http.expectNone('/api/auth/handoff');
+      drainPreferences();
+    });
+
     it('ClubHub: derselbe Weg über die Domaingrenze', async () => {
       auth.adoptSession(session);
       at('https://rookhub.org');

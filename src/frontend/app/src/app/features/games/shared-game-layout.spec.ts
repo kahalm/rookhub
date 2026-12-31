@@ -1,5 +1,8 @@
 import { SharedGameComponent } from './shared-game.component';
 import { GameRecapComponent } from './game-recap.component';
+import { mountWithComponentStyles } from '../../testing/contrast';
+import { inFrame } from '../../testing/phone-frame';
+import { setEinkActive } from '../../core/eink';
 
 /** Stilregeln als Text (Karma läuft 1 400 px breit — Media-Query-Regeln lassen sich nur so prüfen). */
 function cssOf(cmp: unknown): string {
@@ -29,6 +32,21 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   const css = cssOf(SharedGameComponent);
   const base = baseOf(css);
 
+  it('E-Ink: „Zum Anfang“/„Zum Ende“ sind gesperrt so kräftig wie „Zurück“/„Vor“ (d15)', () => {
+    const unmount = mountWithComponentStyles(SharedGameComponent, '<div class="nav">' + ['start', 'prev', 'next', 'end']
+      .map(n => `<button class="mat-mdc-button-base mat-mdc-icon-button nav-${n}" disabled></button>`).join('') + '</div>');
+    const look = (n: string) => { const s = getComputedStyle(document.querySelector(`.nav > .nav-${n}`)!); return [s.opacity, s.outlineStyle, s.outlineColor, s.outlineWidth]; };
+    try {
+      expect(look('start')[0]).toBe('0.7');
+      setEinkActive(true);
+      expect(look('prev')).toEqual(['1', 'dashed', 'rgb(51, 51, 51)', '2px']);
+      for (const n of ['start', 'end']) expect(look(n)).withContext(n).toEqual(look('prev'));
+    } finally {
+      setEinkActive(false);
+      unmount();
+    }
+  });
+
   it('die Live-Leiste schrumpft in der scrollenden Spalte nicht unter ihren Inhalt', () => {
     const style = document.createElement('style');
     style.textContent = base;
@@ -52,8 +70,8 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
     expect(mobile).toContain(':has(> .analyze-wrap,');
   });
 
-  it('a1-rk-partie-kopf-tablet: 769–1279 px Knöpfe in eigener Zeile, Abzeichen brechen nicht in sich', () => {
-    const tablet = blockOf(css, '@media (min-width: 769px) and (max-width: 1279.98px)');
+  it('a1-rk-partie-kopf-tablet: 769–1439 px Knöpfe in eigener Zeile, Abzeichen brechen nicht in sich', () => {
+    const tablet = blockOf(css, '@media (min-width: 769px) and (max-width: 1439.98px)');
     expect(tablet).withContext('Tablet-Media-Query fehlt').not.toBe('');
     expect(tablet).toMatch(/\.header \{ ?grid-template-columns: auto minmax\(0, ?1fr\);/);
     expect(tablet).toMatch(/\.header-actions \{ ?grid-column: 1 \/ -1; justify-content: flex-start/);
@@ -61,7 +79,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   });
 
   it('d12-rk-analyse-kopfzeile-menue-allein-in-zeile: am Tablet steht das ⋮ fest oben rechts neben dem Titel', async () => {
-    const tablet = blockOf(css, '@media (min-width: 769px) and (max-width: 1279.98px)');
+    const tablet = blockOf(css, '@media (min-width: 769px) and (max-width: 1439.98px)');
     expect(tablet).toMatch(/\.header \{ ?position: relative; padding-right: 52px; ?\}/);
     expect(tablet).toMatch(/\.header \.game-menu \{ ?position: absolute; top: 0; right: 0; ?\}/);
     const inner = tablet.slice(tablet.indexOf('{') + 1, -1);
@@ -111,37 +129,81 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
     expect(baseOf(css.replace(wide, ''))).not.toContain('grid-template-rows: min-content 1fr');
   });
 
-  it('d5-rk-game-disabled-reason-narrow-wrap: am Tablet löst sich die Hülle, der Grund steht als eigene Zeile unter der Knopfreihe', () => {
-    const tablet = blockOf(css, '@media (min-width: 769px) and (max-width: 1279.98px)');
-    expect(tablet).toContain('.analyze-wrap { display: contents; }');
-    expect(tablet).toMatch(/\.analyze-no-engine \{ ?order: 99; flex: 1 1 100%; width: auto; min-width: 0; max-width: 60ch;/);
-    expect(tablet).toContain('.header-actions:has(.analyze-no-engine) { align-items: center; }');
-    expect(tablet).not.toContain('width: max-content');
-    // Außerhalb des Tablets bleibt die schmale Hülle (Laptop/PC rechts, Handy volle Breite).
-    expect(base).toMatch(/\.analyze-wrap \{ ?display: flex;/);
+  describe('Kopf im echten Fenster (d15)', () => {
+    const MENU = '<button class="game-menu" style="width:48px;height:48px">⋮</button>';
+    const btn = (cls: string, width: number) => `<button class="${cls}" style="width:${width}px;height:40px">x</button>`;
+    const REASON = '<p class="analyze-no-engine">Gerade steht keine Engine bereit — versuch es später noch einmal.</p>';
+    const PLAYERS = `<span class="pl"><strong>spielerin1</strong><span class="elo"> (Elo 1706)</span></span> –
+      <span class="pl"><strong>langername2024</strong><span class="elo"> (Elo 1689)</span></span>`;
+
+    /** Kopf samt „Kurz erzählt“-Kasten mit den Stilen der Seite, gemessen in einem Fenster der Breite `width`. */
+    function measure<T>(width: number, actions: string, read: (q: (s: string) => DOMRect, root: HTMLElement) => T): T {
+      const cleanup = mountWithComponentStyles(SharedGameComponent, `<div class="shared-page"><div class="viewer"><div class="header">
+        <a class="back" style="display:block;width:48px;height:48px"></a>
+        <div class="header-main"><span class="players">${PLAYERS}</span><span class="meta"><span>1-0</span></span></div>
+        <div class="header-actions">${actions}${MENU}</div></div><div class="kasten" style="margin:0 16px;height:40px"></div></div></div>`);
+      try {
+        const page = document.querySelector('.shared-page')!.parentElement as HTMLElement;
+        return inFrame(page, width, root => read(s => root.querySelector(s)!.getBoundingClientRect(), root), 900);
+      } finally { cleanup(); }
+    }
+
+    it('820 px: der Sperrgrund steht unter seinem Knopf, höchstens zweizeilig', () => {
+      const m = measure(820, btn('blind', 148) + btn('room', 220)
+        + `<div class="analyze-wrap">${btn('analyze', 181)}${REASON}</div>` + btn('sum', 230), q => ({ b: q('.analyze'), r: q('.analyze-no-engine') }));
+      expect(m.r.left).toBeCloseTo(m.b.left, 0);
+      expect(m.r.top).toBeGreaterThanOrEqual(m.b.bottom);
+      expect(m.r.height).toBeLessThanOrEqual(2 * 12 * 1.6);
+      expect(m.r.width).toBeLessThanOrEqual(280);
+    });
+
+    it('820 px: der wartende Status steht auf der Mitte der Knöpfe', () => {
+      const m = measure(820, btn('blind', 148) + '<span class="wait" style="display:inline-block;height:18px">Zusammenfassung …</span>',
+        q => ({ b: q('.blind'), w: q('.wait') }));
+      expect(Math.abs((m.b.top + m.b.bottom) / 2 - (m.w.top + m.w.bottom) / 2)).toBeLessThanOrEqual(1);
+    });
+
+    it('1366 px, vier Knöpfe: Titel einzeilig, ⋮ auf seiner Höhe, alle Knöpfe in einer Zeile', () => {
+      const m = measure(1366, btn('b1', 148) + btn('b2', 220) + btn('b3', 230) + btn('b4', 254),
+        (q, root) => ({ title: q('.players'), menu: q('.game-menu'),
+          tops: ['.b1', '.b2', '.b3', '.b4'].map(s => Math.round(root.querySelector(s)!.getBoundingClientRect().top)) }));
+      expect(m.title.height).toBeLessThan(40);
+      expect(m.menu.top).toBeLessThan(m.title.bottom);
+      expect(new Set(m.tops).size).toBe(1);
+      expect(m.tops[0]).toBeGreaterThanOrEqual(m.title.bottom);
+    });
+
+    it('1366 × 768, zwei Knöpfe: Kopf, Brett und Blätterleiste passen unter der Kopfleiste (64 px) ins Fenster', () => {
+      const cleanup = mountWithComponentStyles(SharedGameComponent, `<div class="shared-page"><div class="viewer"><div class="header">
+        <a class="back" style="display:block;width:48px;height:48px"></a>
+        <div class="header-main"><span class="players">${PLAYERS}</span><span class="meta"><span>1-0</span></span></div>
+        <div class="header-actions">${btn('b1', 148)}${btn('b2', 254)}${MENU}</div></div>
+        <div class="body"><div class="board-section"><div class="board-wrap" style="aspect-ratio:1"></div><div class="nav" style="height:44px"></div></div></div></div></div>`);
+      try {
+        const page = document.querySelector('.shared-page')!.parentElement as HTMLElement;
+        const m = inFrame(page, 1366, root => {
+          root.ownerDocument.body.style.margin = '64px 0 0';
+          return { board: root.querySelector('.board-wrap')!.getBoundingClientRect(), nav: root.querySelector('.nav')!.getBoundingClientRect() };
+        }, 768);
+        expect(m.board.width).toBeGreaterThanOrEqual(440);
+        expect(m.nav.bottom).toBeLessThanOrEqual(768);
+      } finally { cleanup(); }
+    });
+
+    for (const width of [320, 390]) {
+      it(`${width} px: der Hauptknopf reicht bis zur Kante des Textkastens und überdeckt das ⋮ nicht`, () => {
+        const m = measure(width, '<button class="mistakes" style="height:40px">Eigene Fehler nachspielen</button>',
+          q => ({ b: q('.mistakes'), k: q('.kasten'), menu: q('.game-menu') }));
+        expect(m.b.right).toBeCloseTo(m.k.right, 0);
+        expect(m.b.left).toBeCloseTo(m.k.left, 0);
+        expect(m.b.top).toBeGreaterThanOrEqual(m.menu.bottom);
+      });
+    }
   });
 
-  it('d5-rk-game-disabled-reason-narrow-wrap: bei 820 px bricht der Grund höchstens zweizeilig um', async () => {
-    const tablet = blockOf(css, '@media (min-width: 769px) and (max-width: 1279.98px)');
-    const inner = tablet.slice(tablet.indexOf('{') + 1, -1);
-    const style = document.createElement('style');
-    style.textContent = base + inner;
-    const host = document.createElement('div');
-    host.style.width = '820px';
-    host.innerHTML = `<div class="header-actions" style="font-size:14px">
-        <div class="analyze-wrap"><button class="analyze" style="width:180px">Partie analysieren</button>
-          <p class="analyze-no-engine">Gerade steht keine Engine bereit — versuch es später noch einmal.</p></div>
-        <button class="share" style="width:180px">Teilen-Link kopieren</button><button class="game-menu" style="width:40px">⋮</button></div>`;
-    document.head.appendChild(style);
-    document.body.appendChild(host);
-    const reason = host.querySelector('.analyze-no-engine') as HTMLElement;
-    const lh = parseFloat(getComputedStyle(reason).lineHeight) || 12 * 1.4;
-    expect(reason.offsetHeight).toBeLessThanOrEqual(2 * lh + 1);
-    const btn = (host.querySelector('.analyze') as HTMLElement).getBoundingClientRect();
-    const menu = (host.querySelector('.game-menu') as HTMLElement).getBoundingClientRect();
-    expect(reason.getBoundingClientRect().top).toBeGreaterThanOrEqual(btn.bottom - 4);
-    expect(Math.abs(menu.top - btn.top)).toBeLessThanOrEqual(2);
-    host.remove(); style.remove();
+  it('d15-rk-partieseite-seitenspalte-ohne-scrollhinweis: Schatten in Kartenfarbe ab 1280 px, darunter keiner', () => {
+    expect(blockOf(css, '@media (min-width: 1280px)')).toMatch(/\.side-section \{[^}]*--rh-scroll-bg: ?var\(--mat-sys-surface-container-low\)/);
+    expect(blockOf(css, '@media (max-width: 1279.98px)')).toMatch(/\.side-section \{ ?background: none/);
   });
 
   it('d14-rk-partiekopf-knopfluecke: ohne Grund ist die Hülle so breit wie der Knopf, mit Grund mindestens 220 px', () => {

@@ -3,6 +3,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { MapLegendComponent } from './map-legend.component';
 import { PinColourBy, legendOf } from './pin-palette';
 import { einkPinImage } from './pin-eink';
+import { contrast, parseColor, resolveColor, setDarkTheme } from '@rh/testing/contrast';
 import { isEinkActive, setEinkActive } from '@rh/core/eink';
 
 describe('MapLegendComponent', () => {
@@ -99,5 +100,19 @@ describe('MapLegendComponent', () => {
       open();
       expect(host.querySelector('.legend')).toBeNull();
     } finally { setEinkActive(before); }
+  });
+
+  // d15-t-legende-gemerkt-dunkel: der dunkle Ring war im Dunkeln auf der dunklen Fläche nicht zu sehen
+  it('„gemerkt“ hebt sich auch im Dunkeln ab: weiße Füllung gegen Ring und Fläche', () => {
+    const was = setDarkTheme(true);
+    try {
+      fixture.detectChanges();
+      open();
+      const s = getComputedStyle(host.querySelector('.legend i.marked')!);
+      const fill = parseColor(s.backgroundColor);
+      expect(contrast(fill, parseColor(s.borderTopColor))).toBeGreaterThanOrEqual(3);
+      expect(contrast(fill, resolveColor('var(--mat-sys-surface)'))).toBeGreaterThanOrEqual(3);
+      expect(s.boxShadow).not.toBe('none');
+    } finally { setDarkTheme(was); }
   });
 });

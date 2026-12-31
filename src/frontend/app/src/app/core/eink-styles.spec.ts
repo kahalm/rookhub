@@ -1,10 +1,13 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { provideTranslateService } from '@ngx-translate/core';
+import { BoardLookFieldsComponent } from '../shared/board-look/board-look-fields.component';
 import { setEinkActive } from './eink';
 import { FlashcardBoardComponent } from '../features/courses/flashcards/flashcard-board.component';
 import { BoardMarksComponent } from '../features/puzzles/board-marks.component';
-import { contrast, mountWithComponentStyles, parseColor } from '../testing/contrast';
+import { contrast, mountWithComponentStyles, parseColor, textContrast } from '../testing/contrast';
 
 /**
  * Globale E-Ink-Regeln (`src/_eink.scss`, am Ende von styles.scss geladen) — gemessen an berechneten Stilen mit der
@@ -46,6 +49,14 @@ describe('_eink.scss (E-Ink-Modus)', () => {
     expect(getComputedStyle(mark).color).toBe('rgb(0, 0, 0)');
     expect(getComputedStyle(mark).boxShadow).toContain('rgb(0, 0, 0)');
     expect(einkRuleText()).toMatch(/\.cg-custom-svgs circle\[stroke="white"\] \{ fill: rgb\(0, 0, 0\) !important; fill-opacity: 1 !important; \}/);
+  });
+
+  it('Zugwahl am Analysebrett: schwarzer Rahmen statt Schatten', () => {
+    const el = mount('<div class="next-choice" style="box-shadow: 0 0 8px red"></div>').firstElementChild as HTMLElement;
+    setEinkActive(true);
+    expect(getComputedStyle(el).boxShadow).toBe('none');
+    expect(getComputedStyle(el).borderTopWidth).toBe('2px');
+    expect(getComputedStyle(el).borderTopColor).toBe('rgb(0, 0, 0)');
   });
 
   it('Regeltext: Animationen, Übergänge und Smooth-Scroll für alle Elemente aus', () => {
@@ -141,13 +152,20 @@ describe('_eink.scss (E-Ink-Modus)', () => {
   });
 
   it('d3-rk-eink-wahlkachel-haarlinie: Wahlkacheln mit dickem schwarzem Rahmen auf Weiß, auch beim Überfahren', () => {
-    componentStyle('.sm-choice[x] { border: 1px solid rgba(0, 0, 0, 0.18); background: rgba(0, 0, 0, 0.04); }');
-    const tile = mount('<button x class="sm-choice">Trainingsmodus</button>').firstElementChild as HTMLElement;
+    componentStyle('button[x] { border: 1px solid rgba(0, 0, 0, 0.18); background: rgba(0, 0, 0, 0.04); }');
+    // d15: dieselbe Kachel in den Dialogen „Als Baum herunterladen“, Partie analysieren, „Dein Ergebnis“, Brett-Einstellungen
+    const host = mount(`<button x class="sm-choice">a</button><button x class="cg-option">b</button><button x class="cs-chip">c</button>
+      <app-tree-scope-dialog><button x class="option">d</button></app-tree-scope-dialog>
+      <app-analyze-choice-dialog><button x class="option">e</button></app-analyze-choice-dialog>`);
     setEinkActive(true);
-    const cs = getComputedStyle(tile);
-    expect(cs.borderTopWidth).toBe('2px');
-    expect(cs.borderTopColor).toBe('rgb(0, 0, 0)');
-    expect(cs.backgroundColor).toBe('rgb(255, 255, 255)');
+    const tiles = Array.from(host.querySelectorAll('button'));
+    expect(tiles.length).toBe(5);
+    for (const tile of tiles) {
+      const cs = getComputedStyle(tile);
+      expect(cs.borderTopWidth).withContext(tile.className).toBe('2px');
+      expect(cs.borderTopColor).withContext(tile.className).toBe('rgb(0, 0, 0)');
+      expect(cs.backgroundColor).withContext(tile.className).toBe('rgb(255, 255, 255)');
+    }
   });
 
   it('d3-rk-eink-sekundaertext-hellgrau: Zugrecht unter dem Puzzle-Brett in #333 statt doppelt abgeblasst', () => {
@@ -179,6 +197,7 @@ describe('_eink.scss (E-Ink-Modus)', () => {
   it('d4-rk-progress-bulb-light-red: „mit Tipp“-Farbe im Modus dunkelgrau (Bedeutung trägt das Symbol)', () => {
     setEinkActive(true);
     expect(getComputedStyle(document.documentElement).getPropertyValue('--rh-hint').trim()).toBe('#4d4d4d');
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--rh-gold-mid').trim()).toBe('#000');
   });
 
   it('d5-rk-eink-fokus-doppelrahmen: im Formularfeld ist der Feldrahmen der eine Fokusrahmen (3 px schwarz), kein Innenrahmen', () => {
@@ -265,6 +284,24 @@ describe('_eink.scss (E-Ink-Modus)', () => {
     expect(getComputedStyle(el.querySelector('svg')!).outlineWidth).toBe('2px');
   });
 
+  it('d15-rk-eink-brettvorschau-braun: Brett-Vorschau der Einstellungen weiß/grau mit Rahmen, nur im Modus', () => {
+    @Component({ standalone: true, imports: [BoardLookFieldsComponent], template: '<app-board-look-fields boardTheme="brown" pieceSet="cburnett" />' })
+    class LookHost {}
+    const fixture = TestBed.configureTestingModule({
+      imports: [LookHost], providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).createComponent(LookHost);
+    document.body.appendChild(fixture.nativeElement);
+    cleanup.push(() => { fixture.nativeElement.remove(); TestBed.resetTestingModule(); });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const bg = (sel: string) => getComputedStyle(el.querySelector(sel)!).backgroundColor;
+    expect(el.querySelectorAll('.blf-l').length).toBe(4);
+    expect(bg('.blf-l')).not.toBe('rgb(255, 255, 255)');
+    setEinkActive(true);
+    expect([bg('.blf-l'), bg('.blf-d')]).toEqual(['rgb(255, 255, 255)', 'rgb(163, 163, 163)']);
+    expect(getComputedStyle(el.querySelector('.blf-preview')!).boxShadow).toBe('rgb(0, 0, 0) 0px 0px 0px 2px');
+  });
+
   it('Zusammenfassung, verschmolzener Text: Zug mit Zugzeichen in Textfarbe, Zug am Brett mit Rahmen statt Akzentfläche', () => {
     const host = mount('<article class="summary-text"><p><button class="gt-mv gt-game gt-good" style="color: rgb(27, 94, 32)">Sc3!!</button>'
       + '<button class="gt-mv gt-game gt-bad" style="color: rgb(186, 26, 26)">Se2??</button>'
@@ -311,6 +348,150 @@ describe('_eink.scss (E-Ink-Modus)', () => {
     const cs = getComputedStyle(host.querySelector('button')!);
     expect(contrast(parseColor(cs.color)!, parseColor('rgb(255, 255, 255)')!)).toBeGreaterThanOrEqual(7);
     expect(cs.borderTopStyle).toBe('dashed');
+  });
+
+  it('d15-rk-eink-gesperrte-symbolknoepfe / -gesperrter-gefuellter-knopf: gesperrt = gestrichelter Umriss nach innen, Maße gleich', () => {
+    for (const cls of ['mat-mdc-icon-button', 'mat-mdc-unelevated-button', 'mat-mdc-raised-button']) {
+      const host = mount(`<button class="mat-mdc-button-base ${cls}" disabled>x</button>
+        <button class="mat-mdc-button-base ${cls}" aria-disabled="true">x</button><button class="mat-mdc-button-base ${cls}">x</button>`);
+      setEinkActive(true);
+      const [off, aria, on] = Array.from(host.querySelectorAll('button'));
+      for (const b of [off, aria]) {
+        const cs = getComputedStyle(b);
+        expect(cs.outlineStyle).withContext(cls).toBe('dashed');
+        expect(cs.outlineWidth).withContext(cls).toBe('2px');
+        expect(parseFloat(cs.outlineOffset)).withContext(cls).toBeLessThan(0);
+        expect(contrast(parseColor(cs.color), parseColor('rgb(255, 255, 255)'))).toBeGreaterThanOrEqual(7);
+        expect(b.offsetWidth).withContext(cls).toBe(on.offsetWidth);
+        if (cls !== 'mat-mdc-icon-button') expect(cs.backgroundColor).withContext(cls).toBe('rgb(255, 255, 255)');
+      }
+      expect(getComputedStyle(on).outlineStyle).withContext(cls).not.toBe('dashed');
+    }
+  });
+
+  it('d15-rk-eink-rueckblick-pfeil-gesperrt: gesperrter Pfeil der Bühne deckend und gestrichelt, nur im Modus', () => {
+    componentStyle('.step[x]:disabled, .edge[x]:disabled { opacity: 0.35; }');
+    const host = mount('<app-slide-deck><button x class="step" disabled>v</button><button x class="edge" disabled>w</button></app-slide-deck>');
+    const buttons = Array.from(host.querySelectorAll('button'));
+    for (const b of buttons) expect(getComputedStyle(b).opacity).toBe('0.35');
+    setEinkActive(true);
+    for (const b of buttons) {
+      expect(getComputedStyle(b).opacity).toBe('1');
+      expect(getComputedStyle(b).outlineStyle).toBe('dashed');
+    }
+  });
+
+  it('d15-rk-eink-brettrahmen-*: der Rahmen liegt am gezeichneten Brett, nicht an der größeren Hülle, und wird nicht beschnitten', () => {
+    componentStyle('.cg-wrap[x] { overflow: hidden; }');
+    const host = mount('<div x class="cg-wrap" style="width:339px;height:339px"><cg-container style="width:336px;height:336px"></cg-container></div>');
+    setEinkActive(true);
+    const wrap = getComputedStyle(host.querySelector('.cg-wrap')!);
+    const board = () => getComputedStyle(host.querySelector('cg-container')!).boxShadow;
+    expect(wrap.boxShadow).toBe('none');
+    expect(wrap.overflow).toBe('visible');
+    expect(board()).toBe('rgb(0, 0, 0) 0px 0px 0px 2px');
+    host.style.setProperty('--rh-ui-zoom', '1.5');   // cg-container ist dann um 1/1,5 verkleinert
+    expect(board()).toBe('rgb(0, 0, 0) 0px 0px 0px 3px');
+  });
+
+  it('d15-rk-eink-dialog-fokus-doppelrahmen: fokussierter Dialogbehälter ohne Umriss, ein Feld darin behält ihn', () => {
+    const host = mount('<label><input type="checkbox">x</label><div class="mat-mdc-dialog-container" tabindex="-1"><input></div>');
+    setEinkActive(true);
+    // Ein Klick auf eine Beschriftung zählt für Chrome als Mausfokus; danach zeigte focus() den Behälter nicht mehr als
+    // :focus-visible (so im Volllauf nach anderen Specs). Darum wird focusVisible unten ausdrücklich verlangt.
+    host.querySelector('label')!.click();
+    const input = host.querySelector<HTMLInputElement>('.mat-mdc-dialog-container input')!;
+    input.focus();   // Textfelder sind bei Fokus immer :focus-visible
+    expect(getComputedStyle(input).outlineWidth).toBe('3px');
+    const box = host.querySelector('.mat-mdc-dialog-container') as HTMLElement;
+    box.focus({ focusVisible: true } as FocusOptions);
+    expect(box.matches(':focus-visible')).toBeTrue();
+    expect(getComputedStyle(box).outlineStyle).toBe('none');
+  });
+
+  it('d15-rk-eink-explorer-chips-innenrahmen: gewählter Explorer-Chip weiß, Polster größer als der Innenrahmen', () => {
+    componentStyle('.chip[x] { padding: 2px 8px; } .chip.on[x] { background: rgb(23, 56, 107); color: rgb(255, 255, 255); }');
+    const host = mount('<app-opening-explorer><button x class="chip on" aria-pressed="true">2000</button></app-opening-explorer>');
+    setEinkActive(true);
+    const cs = getComputedStyle(host.querySelector('button')!);
+    expect(cs.backgroundColor).toBe('rgb(255, 255, 255)');
+    expect(cs.color).toBe('rgb(0, 0, 0)');
+    expect(cs.boxShadow).toContain('inset');
+    expect(parseFloat(cs.paddingTop)).toBeGreaterThan(3);
+  });
+
+  it('d15-rk-eink-zug-pillen-haarlinie / -markierdialog-gesperrt-blass: 2-px-Rahmen, gesperrt gestrichelt in #333', () => {
+    componentStyle('button[x] { border: 1px solid rgb(200, 200, 200); } button[x]:disabled { opacity: 0.4; }');
+    const host = mount(`<app-move-compare-dialog><button x class="mv">e4</button><button x class="mv" disabled>d4</button></app-move-compare-dialog>
+      <app-position-games><button x class="pg-chip">Lichess</button></app-position-games>
+      <button x class="mn-add">+</button><button x class="mn-add" disabled>+</button>`);
+    setEinkActive(true);
+    for (const b of Array.from(host.querySelectorAll('button'))) {
+      const cs = getComputedStyle(b);
+      expect(cs.borderTopWidth).toBe('2px');
+      expect(cs.opacity).toBe('1');
+      expect(cs.borderTopStyle).toBe(b.disabled ? 'dashed' : 'solid');
+      expect(cs.borderTopColor).toBe(b.disabled ? 'rgb(51, 51, 51)' : 'rgb(0, 0, 0)');
+      if (b.disabled) expect(cs.color).toBe('rgb(51, 51, 51)');
+    }
+  });
+
+  it('d15-rk-eink-plaene-kaesten-ohne-rahmen / -jahresrueckblick-einstieg-rahmen: eigene Kästen mit Rahmen, nur im Modus', () => {
+    const host = mount(`<app-plan-orphans><div class="orphan box">a</div></app-plan-orphans><app-plan-spot-card class="box">b</app-plan-spot-card>
+      <app-plan-pin-tray><div class="tray box">c</div></app-plan-pin-tray><app-plan-setups-view><article class="box">d</article></app-plan-setups-view>
+      <app-plan-piece-view><div class="note box">e</div></app-plan-piece-view><app-year-review-entry><a class="entry box">f</a></app-year-review-entry>`);
+    const boxes = Array.from(host.querySelectorAll('.box'));
+    expect(boxes.length).toBe(6);
+    for (const b of boxes) expect(getComputedStyle(b).borderTopStyle).toBe('none');
+    setEinkActive(true);
+    for (const b of boxes) {
+      expect(getComputedStyle(b).borderTopWidth).withContext(b.className).toBe('2px');
+      expect(getComputedStyle(b).borderTopColor).withContext(b.className).toBe('rgb(0, 0, 0)');
+    }
+  });
+
+  it('d15-rk-eink-lernkarte-rahmen: Lernkarte 2 px schwarz ohne Schatten, Nebentexte deckend ≥ 7:1', () => {
+    componentStyle(`.fc-flip-face[x] { border: 1px solid rgb(220, 220, 220); box-shadow: 0 2px 10px rgb(200, 200, 200); }
+      .fc-chapter[x] { opacity: 0.6; } .fc-turnhint[x] { opacity: 0.55; }`);
+    const host = mount(`<div class="fc-page"><div class="fc-study"><div x class="fc-flip-face"><span x class="fc-chapter">Kapitel</span>
+      <div x class="fc-turnhint">Karte umdrehen</div></div></div></div>`);
+    setEinkActive(true);
+    const face = getComputedStyle(host.querySelector('.fc-flip-face')!);
+    expect(face.borderTopWidth).toBe('2px');
+    expect(face.borderTopColor).toBe('rgb(0, 0, 0)');
+    expect(face.boxShadow).toBe('none');
+    for (const sel of ['.fc-chapter', '.fc-turnhint']) expect(textContrast(host.querySelector(sel)!)).withContext(sel).toBeGreaterThanOrEqual(7);
+  });
+
+  it('d15-rk-eink-fortschrittsbalken-bahn: bestimmte Leiste auf weißer Bahn mit schwarzem Umriss, unbestimmte wie bisher', () => {
+    const host = mount(`<mat-progress-bar class="mdc-linear-progress"></mat-progress-bar>
+      <mat-progress-bar class="mdc-linear-progress mdc-linear-progress--indeterminate"></mat-progress-bar>
+      <div class="eb-cover"><mat-progress-bar class="eb-progress"></mat-progress-bar></div>`);
+    setEinkActive(true);
+    const [bar, busy, cover] = Array.from(host.querySelectorAll('mat-progress-bar')).map(b => getComputedStyle(b));
+    expect(bar.getPropertyValue('--mat-progress-bar-track-color').trim()).toBe('#fff');
+    // Einzeln geprüft: die Kurzform `outline` liefert Chrome 159 in anderer Reihenfolge („1px solid rgb(0, 0, 0)“).
+    expect(bar.outlineStyle).toBe('solid');
+    expect(bar.outlineWidth).toBe('1px');
+    expect(bar.outlineColor).toBe('rgb(0, 0, 0)');
+    expect(busy.getPropertyValue('--mat-progress-bar-track-color').trim()).toBe('#d9d9d9');
+    expect(busy.outlineStyle).toBe('none');
+    expect(cover.outlineOffset).toBe('-1px');
+  });
+
+  it('d15-rk-eink-brett-auswahl-raender: zweizeilige Brett-Auswahl ohne Rundung an der Zeilennaht, Trennlinie schwarz', () => {
+    // Die Haarlinie aus worksheet-detail.component.scss, wie Angular sie kapselt: gleiche Spezifität, später geladen
+    componentStyle('.wd-density[x] mat-button-toggle[x]:not(.mat-button-toggle-checked) { box-shadow: 0 -1px 0 rgb(200, 200, 200); }');
+    const host = mount('<div x class="wd-density wd-board-theme"><div class="mat-button-toggle-group"><mat-button-toggle x class="mat-button-toggle mat-button-toggle-checked">A</mat-button-toggle>'
+      + '<mat-button-toggle x class="mat-button-toggle">B</mat-button-toggle></div></div>');
+    setEinkActive(true);
+    expect(getComputedStyle(host.querySelectorAll('.mat-button-toggle')[1]).boxShadow).toBe('rgb(0, 0, 0) 0px -1px 0px 0px');
+    expect(getComputedStyle(host.querySelector('.mat-button-toggle-checked')!).boxShadow).toContain('inset');
+    // Das Testfenster ist 1400 px breit, die schmale Regel also nur als Text prüfbar.
+    const narrow = einkRuleText().split('\n@media').find(r => r.includes('.wd-board-theme')) ?? '';
+    expect(narrow).toMatch(/max-width: 899\.98px/);
+    expect(narrow).toMatch(/:first-child \{ border-end-start-radius: 0px; \}/);
+    expect(narrow).toMatch(/:last-child \{ border-start-end-radius: 0px; \}/);
   });
 
   it('d12-rk-eink-schach-schein-boox: Schach als scharfer Doppelrahmen, kein Verlauf', () => {

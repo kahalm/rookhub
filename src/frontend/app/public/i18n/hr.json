@@ -19,6 +19,7 @@
     "evalMateAllowed": "Tvoj potez omogućuje protivniku forsirani mat.",
     "continue": "Nastavi",
     "tapToContinue": "Nastavak… (dodirni ili razmaknica za preskakanje)",
+    "tapToContinueTouch": "Nastavak… (dodirni za preskakanje)",
     "lineProgress": "Linija {{done}} od {{total}}",
     "streakTooltip": "Trenutačni niz točnih poteza · najbolji u ovoj sesiji: {{best}}",
     "movesInLine": "Potezi ove linije",
@@ -103,6 +104,7 @@
     "nothingToLearn": "Ovdje nema ništa novo za naučiti — svaka linija je već u bazenu.",
     "switchToQuiz": "Počni provjeru",
     "pressToContinue": "Dodirni ploču, pritisni razmaknicu ili Enter za nastavak",
+    "pressToContinueTouch": "Dodirni ploču za nastavak",
     "linePassDone": "Linija odigrana — odigraj je ponovno",
     "repeatLine": "Ponovno",
     "nextLine": "Sljedeća linija",
@@ -255,10 +257,13 @@
     "worksheet_conflict": "Netko drugi je u međuvremenu promijenio ovaj list. Ponovno je učitan — provjeri i pokušaj ponovno."
   },
   "common": {
+    "reset": "Poništi",
     "optional": "Neobavezno",
     "pickFriendFirst": "Najprije odaberi barem jednog prijatelja.",
+    "durationHourMin": "{{h}} h {{m}} min",
     "durationMinSec": "{{m}} min {{s}} s",
     "durationSec": "{{s}} s",
+    "openPuzzle": "Otvori zagonetku",
     "paginator": {
       "itemsPerPage": "Stavki po stranici:",
       "firstPage": "Prva stranica",
@@ -405,9 +410,7 @@
     "pending": "Zatraženo",
     "open": "Otvori",
     "videoMin": "{{m}} min",
-    "videoH": "{{h}} h",
-    "videoHm": "{{h}} h {{m}} min",
-    "videos": "Videozapisa: {{count}}",
+    "videoH": "{{h}} h",    "videos": "Videozapisa: {{count}}",
     "videosOne": "1 videozapis",
     "type": {
       "course": "Tečaj",
@@ -421,7 +424,7 @@
       "grantsTitle": "Tko smije vidjeti moj katalog?",
       "grantsHint": "Odabrani korisnici i članovi grupa vide popis tvojih tečajeva i repertoara te mogu zatražiti pojedine.",
       "grantedUsers": "Korisnici s pristupom",
-      "searchUsers": "Traži korisnike (ime, chess.com, lichess, FIDE …)",
+      "searchHint": "Pretražuje se po imenu, chess.com i Lichess imenu te FIDE ID-u.",
       "noGrantedUsers": "Još nema pojedinačnih korisnika.",
       "noResults": "Nema rezultata.",
       "add": "Odobri pristup",
@@ -467,9 +470,6 @@
     "stats": "Statistika",
     "trainingGoals": "Ciljevi treninga",
     "installApp": "Instaliraj aplikaciju",
-    "themeSystem": "Tema sustava",
-    "themeLight": "Svijetla tema",
-    "themeDark": "Tamna tema",
     "theme": "Tema",
     "help": "Pomoć",
     "chessable": "Chessable",
@@ -504,7 +504,7 @@
       "randomTitle": "Nasumične zagonetke",
       "randomDesc": "Nasumične taktičke zagonetke s tvojim osobnim rejtingom — svako rješenje prilagođava tvoj Elo za zagonetke.",
       "mateTitle": "Mat u 1/2/3",
-      "mateDesc": "Tečaj s 4462 matne zagonetke poredane po težini — od mata u 1 do mata u 3, jedna za drugom.",
+      "mateDesc": "Tečaj s 4.462 matne zagonetke poredane po težini — od mata u 1 do mata u 3, jedna za drugom.",
       "endlessTitle": "Beskonačno",
       "endlessDesc": "Niz sa sve težim zagonetkama — riješi ih što više i obori svoj rekord.",
       "dailyTitle": "Dnevna zagonetka",
@@ -529,6 +529,12 @@
     "updateAvailable": "Dostupna je nova verzija.",
     "offlineQueueFull": "Izvanmrežna memorija je puna — novi rezultati se više ne mogu spremiti za kasniji prijenos.",
     "reload": "Ponovno učitaj",
+    "moved": {
+      "title": "RookHub se preselio.",
+      "text": "Nova adresa je rookhub.org.",
+      "textSignedIn": "Nova adresa je rookhub.org. Ostaješ prijavljen; izvanmrežni sadržaj ondje preuzmi ponovno.",
+      "go": "Na rookhub.org"
+    },
     "apkUpdate": {
       "banner": "Dostupna je nova verzija aplikacije – molimo, instaliraj je ponovno.",
       "install": "Instaliraj sada"
@@ -866,7 +872,7 @@
     "fromYear": "Od godine",
     "any": "sve",
     "hint": {
-      "library": "Majstorska i sirova zbirka bodovne partije, pozicije do 15. poteza, i preko drugih redoslijeda poteza.",
+      "library": "Sve majstorske partije bodovne partije, i one koje još nisu analizirane; pozicije do 15. poteza, i preko drugih redoslijeda poteza.",
       "mine": "Tvoje spremljene partije koje su već analizirane.",
       "lichess": "Partije s lichess.org s ovom pozicijom (rejting i tempo po izboru).",
       "masters": "Majstorske partije iz Lichess baze s ovom pozicijom."
@@ -935,7 +941,9 @@
       "first": "Prvi potez",
       "previous": "Prethodni potez",
       "next": "Sljedeći potez",
-      "last": "Posljednji potez"
+      "last": "Posljednji potez",
+      "firstConfirm": "Zaista skočiti na sam početak?",
+      "lastConfirm": "Zaista skočiti na sam kraj?"
     },
     "clockChart": {
       "title": "Potrošnja vremena",
@@ -966,6 +974,7 @@
     "lichessUsername": "Lichess korisničko ime",
     "saving": "Spremanje...",
     "saved": "Profil spremljen",
+    "personTitle": "Ime i ID-ovi",
     "loadFailed": "Profil nije moguće učitati. Postavke uređaja ispod rade i bez veze.",
     "saveFailed": "Spremanje profila nije uspjelo",
     "searchFailed": "Pretraga nije uspjela",
@@ -1124,6 +1133,7 @@
       "done": "Lozinka uspješno promijenjena.",
       "wrongPassword": "Trenutna lozinka je netočna.",
       "mismatch": "Lozinke se ne podudaraju.",
+      "needsAll": "Ispuni sva tri polja.",
       "failed": "Nije moguće promijeniti lozinku."
     },
     "theme": {
@@ -1482,7 +1492,7 @@
       "toLine": "Za {{name}} · rejting {{rating}}",
       "solve": "Riješi",
       "emptyInbox": "Nema otvorenih izazova.",
-      "emptySent": "Još nema poslanih izazova.",
+      "emptySent": "Još nema poslanih izazova. Gumbom „Pošalji prijatelju“ uz zagonetku izazivaš nekoga.",
       "statusSolved": "riješeno za {{time}} s",
       "statusFailed": "neuspješno",
       "statusPending": "otvoreno"
@@ -1491,7 +1501,6 @@
       "title": "Osveta na tvojim zagonetkama",
       "solved": "{{name}} je riješio/la zagonetku koju ti nisi (rejting {{rating}}) 😈",
       "failed": "{{name}} također nije riješio/la tvoju zagonetku (rejting {{rating}}) 😅",
-      "openPuzzle": "Otvori zagonetku",
       "empty": "Još nema pokušaja osvete na tvojim zagonetkama."
     },
     "errors": {
@@ -1668,7 +1677,9 @@
       "color": "Boja",
       "colorAuto": "Automatski (prepoznato po poglavlju)",
       "colorOtherBlack": "Poglavlja prepoznata kao crna: {{count}}. Tada će vrijediti kao bijela.",
+      "colorOtherBlackOne": "Jedno poglavlje prepoznato je kao crno. Tada će vrijediti kao bijelo.",
       "colorOtherWhite": "Poglavlja prepoznata kao bijela: {{count}}. Tada će vrijediti kao crna.",
+      "colorOtherWhiteOne": "Jedno poglavlje prepoznato je kao bijelo. Tada će vrijediti kao crno.",
       "colorLostTargetBlack": "„{{name}}“ sada ima zadanu bijelu boju i zato više nije tvoj cilj zapisivanja za crnog.",
       "colorLostTargetWhite": "„{{name}}“ sada ima zadanu crnu boju i zato više nije tvoj cilj zapisivanja za bijelog.",
       "useForExtensionHint": "Kada je uključeno, RepCheck proširenje koristi ovaj repertoar za otkrivanje odstupanja, a priprema za igrača nudi njegove linije kao linije za trening protiv protivnika.",
@@ -1687,7 +1698,7 @@
       "info": "Info",
       "infoTooltip": "Info linija: objašnjenje za pregled, trener je ne ispituje",
       "empty": "U ovom repertoaru nema pronađenih linija.",
-      "noChapter": "(Bez poglavlja)",
+      "noChapter": "Bez poglavlja",
       "lineN": "Linija {{n}}",
       "toggleChapter": "Otvori / zatvori poglavlje",
       "showMore": "Prikaži još {{count}} linija",
@@ -1791,12 +1802,12 @@
       "uploadFailed": "Učitavanje nije uspjelo",
       "deleteFailed": "Datoteku nije moguće izbrisati.",
       "splitLines": "Podijeli varijante u zasebne linije",
-      "splitLinesHint": "Svaka partija s varijantama postaje jedna partija po liniji (kao kod uvoza tečaja). Duplikati i linije sadržane u duljoj liniji izostavljaju se.",
+      "splitLinesHint": "Svaka partija s varijantama postaje jedna partija po liniji (kao kod uvoza tečaja).",
+      "splitLinesHelp": "Duplikati i linije sadržane u duljoj liniji izostavljaju se.",
       "uploadSplit": "{{lines}} linija ({{dropped}} duplikata izostavljeno)"
     },
     "share": {
       "action": "Podijeli",
-      "title": "Podijeli „{{name}}“",
       "hint": "Odaberi prijatelje s kojima dijeliš ovaj repertoar. Mogu ga gledati, preuzeti i uvježbavati s vlastitim napretkom, ali ga ne mogu uređivati ni dalje dijeliti. Vide i tvoje spremljene videozapise uz njega.",
       "sharedWith": "Podijeljeno s",
       "pickFriends": "Dodaj prijatelje",
@@ -1904,6 +1915,7 @@
       "all": "Sve",
       "none": "Ništa",
       "create": "Izradi repertoar",
+      "needLines": "Odaberi barem jednu liniju.",
       "description": "Odabir od {{n}} linija iz „{{source}}“.",
       "created": "„{{name}}“ izrađen s {{n}} linija.",
       "open": "Otvori",
@@ -2058,6 +2070,7 @@
       "buttonShort": "{{selected}} od {{total}}",
       "choose": "Odaberi repertoare",
       "chooseHint": "Tvoji novi repertoari uključuju se sami. Podijeljene i pripreme dodaješ pojedinačno.",
+      "chooseHintTarget": "Cilj upisa uvijek je uključen.",
       "groupOwn": "Vlastiti",
       "groupPrep": "Pripreme",
       "prepBadge": "Prep",
@@ -2204,6 +2217,7 @@
         "next": "Dalje",
         "finish": "Završi",
         "pathEnd": "Ovdje put završava.",
+        "nothingHere": "Za ovu poziciju u tvom odabiru nema ništa za vježbanje.",
         "done": "Vježba je završena",
         "questions": "Pitanja: {{count}}",
         "mistakes": "Pogreške: {{count}}",
@@ -2323,9 +2337,6 @@
       "loadTeamDetailsFailed": "Učitavanje detalja ekipe nije uspjelo",
       "groups": "Skupine ovog događaja"
     },
-    "public": {
-      "notFound": "Turnir nije pronađen."
-    },
     "share": {
       "title": "Podijeli turnir",
       "copyLink": "Kopiraj poveznicu",
@@ -2354,9 +2365,10 @@
       "title": "Ploče uživo",
       "back": "Natrag na turnir",
       "notLinked": "Uz ovaj turnir nije povezan nijedan prijenos s Lichessa ili chess.coma.",
-      "linkLabel": "Poveznica prijenosa (Lichess ili chess.com)",
+      "linkLabel": "Poveznica prijenosa",
       "linkHint": "Poveznica na turnir ili kolo na lichess.org/broadcast ili chess.com/events",
       "link": "Poveži prijenos",
+      "linkFirst": "Najprije upiši poveznicu prijenosa.",
       "loginToLink": "Prijavi se za povezivanje prijenosa",
       "linked": "Prijenos povezan.",
       "linkFailed": "Prijenos nije moguće povezati.",
@@ -2460,6 +2472,8 @@
         "atLive": "Uživo",
         "atLiveTip": "Ploča prati partiju — novi potezi dolaze sami.",
         "toLive": "Natrag na uživo",
+        "atEnd": "Završna pozicija",
+        "toEnd": "Na završnu poziciju",
         "engine": "Engine",
         "lines": "Linije",
         "ownMoves": "Vlastiti potezi",
@@ -2548,7 +2562,7 @@
       "enPassantForced": "En passant obavezan",
       "enPassantForcedHint": "Anarchy ploča: kad je en passant moguć, obavezan je.",
       "offPathWarn": "Upozorenje na krivo skretanje",
-      "offPathWarnHint": "Nakon toliko poteza izvan rješenja (protiv Stockfisha) upozori ako više ne dobivaš jasno (+2). 0 = nikad."
+      "offPathWarnHint": "Nakon toliko poteza izvan rješenja (protiv Stockfisha) upozori ako više ne dobivaš jasno (+2). 0 = nikad."
     },
     "offPathWarning": "Možda si ovdje krivo skrenuo/la — pozicija više nije jasno u tvoju korist. Razmisli o resetu ili predaji.",
     "offPathWarningEqual": "Možda si ovdje krivo skrenuo — pozicija više nije izjednačena. Razmisli o resetu ili predaji.",
@@ -2765,6 +2779,7 @@
       "owned": "Vlastiti tečaj",
       "pinFailed": "Prikvačivanje nije bilo moguće promijeniti.",
       "plies": "Polupoteza: {{count}}",
+      "pliesOne": "{{count}} polupotez",
       "positionLines": "Pozicije bez rješenja",
       "positionOnly": "samo pozicija",
       "positions": "Pozicije (jedna po redu)",
@@ -2841,7 +2856,6 @@
     "sectionSharedWithMe": "Podijeljeno sa mnom",
     "sectionSharedWithMeHint": "Tečajevi koje su drugi članovi podijelili s tobom.",
     "share": {
-      "title": "Podijeli „{{name}}“",
       "tooltip": "Podijeli tečaj",
       "hint": "Odaberi prijatelje s kojima dijeliš ovaj tečaj. Mogu ga rješavati s vlastitim napretkom, ali ga ne mogu uređivati ni dalje dijeliti. Vide i tvoje spremljene videozapise uz njega.",
       "sharedWith": "Podijeljeno s",
@@ -2859,7 +2873,7 @@
       "loadFailed": "Podaci o dijeljenju nisu učitani."
     },
     "link": {
-      "title": "Poveži „{{name}}“",
+      "title": "Poveži tečaj",
       "hint": "Poveži ovaj tečaj s drugim (npr. njegovom radnom bilježnicom) za brzo prebacivanje tijekom vježbanja.",
       "currently": "Povezano s: {{name}}",
       "unlink": "Ukloni poveznicu",
@@ -2882,7 +2896,8 @@
       "count": "{{count}} kartica",
       "countOne": "1 kartica",
       "empty": "Nema ničega za ispis — nijedna linija nije odabrana.",
-      "duplexHint": "Ispiši obostrano (okretanje po dugom rubu): svaki list s poleđinama zrcaljen je pa se prednje i stražnje strane poklapaju. Opcija „Ispis pozadine“ NIJE potrebna.",
+      "duplexHint": "Ispiši obostrano, s okretanjem po dugom rubu.",
+      "duplexHelp": "Svaki list s poleđinama zrcaljen je pa se prednje i stražnje strane poklapaju. Opcija „Ispis pozadine“ nije potrebna.",
       "fromWhite": "iz perspektive bijelog",
       "fromBlack": "iz perspektive crnog",
       "noText": "Nema opisa za ovu liniju.",
@@ -3012,8 +3027,8 @@
     }
   },
   "calc": {
-    "annotate": "Ocjena",
-    "clearAnnotations": "Ukloni ocjene",
+    "annotate": "Bilješke",
+    "clearAnnotations": "Ukloni simbole",
     "comment": "Komentar",
     "commentPlaceholder": "Komentar…",
     "deleteFromCursor": "Potez natrag",
@@ -3285,7 +3300,7 @@
       "movesItem1": "<strong>Mat Stockfishu</strong> računa se kao alternativno rješenje — bez gubitka života!",
       "movesItem2": "<strong>Stockfish ti da mat</strong> — gubiš život",
       "movesItem3": "Igra protiv Stockfisha nastavlja se beskonačno do mata ili predaje",
-      "buttonsHeading": "Gumbi tijekom igre",
+      "buttonsHeading": "Gumbi tijekom niza",
       "buttonsShowEval": "<strong>Prikaži procjenu</strong> — Prikazuje Stockfish procjenu (Početak vs. Sada)",
       "buttonsReset": "<strong>Poništi</strong> — Vraća zagonetku na početak, ali košta život",
       "buttonsMouseslip": "<strong>Klizanje mišem</strong> — Poništava zadnji pogrešan potez (jednom po zagonetki, besplatno)",
@@ -3319,6 +3334,7 @@
       "themesHint": "Neobavezno — zagonetka treba samo jednu od tema.",
       "clearThemes": "Obriši sve",
       "thresholdExplain": "Rejtinzi pri kojima obično gubiš živote. Prilagodi da brže ili sporije preskačeš lakše zagonetke.",
+      "firstRunExplain": "Tvoj prvi niz brzo postaje teži. Nakon toga uspon prati tvoje nizove i možeš ga ovdje prilagoditi.",
       "firstThreshold": "1. prag",
       "secondThreshold": "2. prag",
       "auto": "Auto: {{value}}",
@@ -3354,7 +3370,7 @@
       "phaseLabel": "Faza {{phase}} (korak {{step}})"
     },
     "gameOver": {
-      "title": "Kraj igre",
+      "title": "Kraj niza",
       "wonTitle": "Pobjeda!",
       "wonSubtitle": "Prošao si cijeli lanac.",
       "wonText": "Lanac je svladan – pokreni novi niz za sljedeći izazov.",
@@ -3472,8 +3488,7 @@
       "randomInBook": "Slučajna iz knjige",
       "prevDaily": "Prethodni dan",
       "nextDaily": "Sljedeći dan",
-      "backToPuzzle": "Natrag na zagonetku",
-      "prev": "Natrag"
+      "backToPuzzle": "Natrag na zagonetku"
     },
     "course": {
       "backToCourse": "Na tečaj",
@@ -3610,7 +3625,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Zadnjih 5 izvođenja po repozitoriju · uživo preko webhooka, osvježavanje svakih 20 s (👁 = prati repo svakih 10 s)",
+      "subtitle": "Zadnjih 5 izvođenja po repozitoriju · uživo preko webhooka, inače svakih 20 s",
+      "subtitleHelp": "Oko pokraj naziva repozitorija provjerava taj repozitorij svakih 10 s tijekom jedne minute, odnosno do kraja izvođenja koje je u tijeku. Ponovni klik to zaustavlja.",
       "updated": "stanje",
       "runningBuild": "aktivni frontend",
       "live": "aktivno",
@@ -3840,7 +3856,8 @@
     },
     "menu": {
       "title": "Vidljivost izbornika",
-      "intro": "Odredi tko vidi svaku stavku izbornika. Skrivene stavke blokirane su i pri izravnom otvaranju URL-a stranice. Administratori uvijek vide sve.",
+      "intro": "Odredi tko vidi svaku stavku izbornika.",
+      "introHelp": "Skrivene stavke blokirane su i pri izravnom otvaranju URL-a stranice. Administratori uvijek vide sve.",
       "level": "Vidljivost",
       "groups": "Grupe",
       "saved": "Vidljivost izbornika je spremljena.",
@@ -3926,7 +3943,8 @@
     "roles": {
       "title": "Uloge i dozvole",
       "systemBadge": "Sustav",
-      "intro": "Definiraj uloge iz fiksnog skupa dozvola i dodijeli ih korisnicima. Uloga „admin“ je superkorisnik (sve dozvole) i prati administratorski prekidač na kartici Korisnici.",
+      "intro": "Definiraj uloge iz fiksnog skupa dozvola i dodijeli ih korisnicima.",
+      "introHelp": "Uloga „admin“ je superkorisnik (sve dozvole) i prati administratorski prekidač na kartici Korisnici.",
       "members": "{{count}} članova",
       "membersOne": "1 član",
       "loadError": "Nije moguće učitati uloge.",
@@ -3976,7 +3994,8 @@
         "rct_access": "Real Chess Training: ondje se prijaviti RookHub računom i otvoriti poglavlja tečaja"
       },
       "groupTitle": "Dodijeli uloge grupi",
-      "groupHint": "Svaki član grupe ima ove uloge — tko se pridruži, odmah dobiva prava, tko ode, gubi ih. Administratorska uloga i „Svi prijavljeni“ ovdje nisu dostupni.",
+      "groupHint": "Svaki član grupe ima ove uloge — tko se pridruži, odmah dobiva prava, tko ode, gubi ih.",
+      "groupHintHelp": "Administratorska uloga i „Svi prijavljeni“ ovdje nisu dostupni.",
       "rolesForGroup": "Uloge grupe {{name}}",
       "groups": "Grupe: {{names}}",
       "groupRolesSaved": "Uloge grupe spremljene — vrijede odmah."
@@ -4488,7 +4507,7 @@
       "help": "Pozicije u kojima je crni na potezu prikazuju se zrcaljeno po boji: ploča okrenuta odozgo prema dolje i boje zamijenjene, tako da posvuda vuče bijeli, a pješaci i dalje idu u pravom smjeru. Vrijedi za ovaj prikaz, ispis i podijeljenu poveznicu; spremljene pozicije ostaju nepromijenjene."
     },
     "collab": {
-      "title": "Zajednički uredi „{{name}}“",
+      "title": "Zajedničko uređivanje",
       "hint": "Suradnici mogu dodavati, slagati, mijenjati i ispisivati pozicije kao i ti. Samo ti možeš izbrisati list, uključiti javnu poveznicu i uređivati ovaj popis. Tvoju bilješku ne vide.",
       "sharedWith": "Suradnici",
       "pickFriends": "Dodaj prijatelje",
@@ -4755,6 +4774,7 @@
         "noneAnalysed": "Nijedna od ovih partija još nije analizirana. Otvori partiju i ondje pokreni „Analiziraj partiju“ – nakon toga ovdje možeš ponoviti njezine pogreške.",
         "noGames": "Za ovaj odabir nema partija.",
         "sourceOne": "{{mistakes}} pogrešaka iz 1 partije",
+        "sourceSingle": "1 pogreška iz 1 partije",
         "source": "{{mistakes}} pogrešaka iz {{games}} partija"
       },
       "compare": {
@@ -4947,7 +4967,7 @@
       "guessQueued": "Zatraženo, čeka na engine",
       "guessFailed": "Izračun ove partije nije uspio.",
       "guessRequest": "Zatraži za pogađanje",
-      "guessRequestHint": "Engine je izračunava u pozadini; zatim je među tvojim partijama.",
+      "guessRequestHint": "Engine je izračunava u pozadini; zatim je u bodovnoj partiji pod „Vlastite analize“.",
       "onLichess": "otvori na Lichessu"
     },
     "boardTime": {
@@ -4999,7 +5019,6 @@
     "calculating": "Računam…",
     "engineOff": "Engine isključen",
     "flip": "Okreni ploču",
-    "reset": "Poništi",
     "noMoves": "Još nema poteza — odigraj poteze na ploči.",
     "fen": "FEN",
     "loadFen": "Učitaj FEN",
@@ -5317,6 +5336,8 @@
       "title": "Unesi offline aktivnost",
       "intro": "Trenirao si izvan ekrana? Unesi OTB partije, proučavanje na ploči, rješavanje zadataka ili sate s trenerom — ubrajaju se u tvoje ciljeve kao i online aktivnost.",
       "kind": "Vrsta",
+      "amountGames": "Partije",
+      "amountMinutes": "Minute",
       "note": "Bilješka",
       "add": "Dodaj",
       "saved": "Aktivnost spremljena",
@@ -5448,7 +5469,7 @@
       "title": "Chessable tečajevi",
       "intro": "Tvoje Chessable vrijeme treniranja po tečaju. Dodijeli tečaju temu kako bi se njegovo vrijeme ispravno brojilo — korisno kada se tečaj ne može povezati s RookHub repertoarom.",
       "unassignedOnly": "Samo tečajevi bez teme",
-      "none": "Još nema zabilježenih Chessable tečajeva.",
+      "none": "Još nema zabilježenog Chessable vremena: broji ga proširenje preglednika RepCheck dok vježbaš na Chessableu.",
       "noneUnassigned": "Svi tečajevi imaju temu.",
       "course": "Chessable tečaj",
       "themeLabel": "Tema",
@@ -5478,7 +5499,7 @@
   },
   "install": {
     "pageTitle": "Instaliraj RookHub",
-    "pageIntro": "Instaliraj RookHub kao aplikaciju na svoj uređaj. Najjednostavnije je kao web-aplikacija izravno iz preglednika – bez preuzimanja i bez sigurnosnog upozorenja.",
+    "pageIntro": "Najjednostavnije je kao web-aplikacija izravno iz preglednika – bez preuzimanja i bez sigurnosnog upozorenja.",
     "apk": {
       "title": "Android aplikacija (APK)",
       "desc": "Preuzmi nativnu Android aplikaciju kao APK datoteku i instaliraj je ručno.",
@@ -5863,6 +5884,7 @@
     },
     "itemNeedsReimport": {
       "courses": "Ovaj tečaj potječe iz starije obrade i ovdje se ne može ažurirati. Dohvati ga ponovno pomoću proširenja RepCheck kako bi bio aktualan.",
+      "coursesPgn": "Ovaj tečaj potječe iz starije obrade i ovdje se ne može ažurirati. Za aktualno stanje ponovno učitaj PGN datoteku.",
       "repertoires": "Ovaj repertoar potječe iz starije obrade i ovdje se ne može ažurirati. Dohvati ga ponovno pomoću proširenja RepCheck kako bi bio aktualan."
     },
     "update": "Ažuriraj ({{count}})",
@@ -5893,7 +5915,6 @@
     "analysisTooltip": "Pozadinska analiza ove pozicije — prikaži ploču i trenutno stanje",
     "selectAll": "Odaberi sve bez zadatka ({{count}})",
     "selectedCount": "Odabrano: {{count}}",
-    "analyzeSelected": "Analiziraj",
     "clearSelection": "Poništi odabir",
     "selectHint": "Označi pozicije i daj ih zajedno analizirati u pozadini.",
     "selectForAnalysis": "Odaberi za analizu"
@@ -5943,6 +5964,7 @@
     "noResult": "Još nema rezultata — zadatak još nije računao.",
     "openInBoard": "Otvori na ploči za analizu",
     "apply": "Primijeni",
+    "changeFirst": "Najprije promijeni neku postavku.",
     "moreLinesHint": "Više varijanti = pretraga kreće iznova; dosadašnji rezultat ostaje vidljiv dok nova pretraga ne bude dublja.",
     "houseEngineHint": "Ovaj zadatak radi na zajedničkom kućnom engineu — dubinu, varijante i engine određuje analiza partije, a mijenjati ih može samo administrator.",
     "created": "Zadatak dodan — kreće čim pozadinski engine bude slobodan.",
@@ -6129,6 +6151,12 @@
     "reply": "Odgovor: {{move}}",
     "evalAfter": "Pozicija nakon toga: {{eval}}",
     "finished": "Prolaz završen",
+    "reviewCol": {
+      "move": "Potez",
+      "game": "Partija",
+      "you": "Ti",
+      "points": "Bodovi"
+    },
     "review": "Pregled",
     "playingWhite": "Igraš bijelim",
     "playingBlack": "Igraš crnim",
@@ -6227,7 +6255,7 @@
       "askNone": "Nijedan komentar ne odgovara — pokušaj drugim riječima.",
       "open": "Zatraži partiju",
       "title": "Komentirane majstorske partije",
-      "intro": "Odaberi partiju i daj je izračunati. Nakon toga čeka među tvojim partijama.",
+      "intro": "Odaberi partiju i daj je izračunati. Nakon toga nalazi se pod „Vlastite analize“.",
       "search": "Pretraga",
       "searchHint": "Igrač, turnir ili komentator",
       "language": "Jezik",
@@ -6241,7 +6269,7 @@
       "empty": "Ovdje još nema zbirke.",
       "commented": "{{plies}} komentirano",
       "request": "Zatraži",
-      "queued": "Partija se računa. Čeka među tvojim partijama čim prva pozicija bude gotova.",
+      "queued": "Partija se računa. Čim prva pozicija bude gotova, nalazi se u bodovnoj partiji pod „Vlastite analize“.",
       "alreadyThere": "Ta je partija već izračunata — možeš je odmah igrati.",
       "requestFailed": "Partiju nije bilo moguće zatražiti.",
       "loadFailed": "Zbirku nije bilo moguće učitati.",
@@ -6260,8 +6288,8 @@
       "open": "Filtriraj po poziciji",
       "title": "Filtriraj po poziciji",
       "startPosition": "Početna pozicija",
-      "onlyPlayable": "samo izračunate",
-      "all": "sve partije",
+      "onlyPlayable": "Samo izračunate",
+      "all": "Sve partije",
       "total": "{{total}} partija dolazi do ove pozicije",
       "noMoves": "Ovdje nema zabilježenog nastavka.",
       "nonePlayable": "Nijedna izračunata partija još ne dolazi do ove pozicije.",
@@ -6328,7 +6356,7 @@
     "progress": {
       "none": "Još nije riješeno",
       "solved": "Riješeno: {{count}}×",
-      "best": "najbolji rezultat: najkraći mat +{{count}}",
+      "best": "najbolji rezultat: najkraći mat +{{count}}",
       "perfect": "najbolji rezultat: najkraći mat"
     },
     "themes": {
@@ -6544,6 +6572,7 @@
     "ecoHint": "npr. B90, B9 ili C60-C99",
     "sort": "Poredak",
     "sortBest": "Najbolje komentirane",
+    "sortBestShort": "Najbolje prvo",
     "sortNewest": "Najnovije prvo",
     "sortOldest": "Najstarije prvo",
     "reset": "Poništi filtre",
@@ -6588,7 +6617,6 @@
     "from": "Od",
     "to": "Do",
     "weekendOnly": "Vikend",
-    "reset": "Poništi",
     "empty": "Nema turnira za ove filtre.",
     "count": "{{shown}} od {{total}} turnira",
     "loadMore": "Prikaži više",
@@ -6600,7 +6628,7 @@
     "cancelled": "Otkazano",
     "approximate": "Samo približno locirano: mjesto igranja nije prepoznato, točka pokazuje sredinu regije.",
     "pins": "{{count}} turnira u prikazu",
-    "pinsLocatedOnly": "samo turniri s poznatim mjestom održavanja — ostali su na popisu",
+    "pinsLocatedOnly": "samo turniri s poznatim mjestom održavanja — ostali su na popisu",
     "mapTruncated": "Previše turnira u ovom prikazu — najkasniji nedostaju. Približi kartu ili skrati razdoblje da vidiš sve.",
     "calendarTruncated": "Ovaj mjesec ima više turnira nego što kalendar može prikazati odjednom — neki nedostaju. Suzi filtar da vidiš sve.",
     "bookmark": "Zabilježi",
@@ -6639,7 +6667,7 @@
       "director": "Vodstvo turnira",
       "results": "Sudionici i rezultati",
       "notImportedHint": "Sudionici, parovi i tablica još nisu na RookHubu. Zabilježi turnir i bit će odmah dohvaćeni.",
-      "notImportedHintGuest": "Sudionici, parovi i tablica još nisu na RookHubu. „Sudionici i rezultati“ ih preuzima — to traje do dvije minute.",
+      "notImportedHintGuest": "Sudionici, parovi i tablica još nisu na RookHubu. „Sudionici i rezultati“ ih preuzima — to traje do dvije minute.",
       "venueMap": "Mjesto održavanja",
       "importing": "Turnir se dohvaća…",
       "importDone": "Turnir dohvaćen — sudionici i rezultati su tu.",
@@ -6790,7 +6818,7 @@
       "lead": "Najviše pomaže link na službenu stranicu na kojoj su navedeni tvoji turniri.",
       "leadMore": "Ovaj imenik puni se iz turnirskih stranica koje objavljuju svoje kalendare — tko objavljuje drugdje, ovdje se ne pojavljuje. Službena stranica može se redovno čitati, i od tada se pojavljuju svi tvoji turniri.",
       "link": "Link na službenu stranicu",
-      "linkHint": "Kalendar saveza, stranica kluba, stranica serije turnira — što službenije, to bolje",
+      "linkHint": "Kalendar saveza, stranica kluba, stranica serije turnira — što službenije, to bolje",
       "linkRequired": "Navedi potpuni link koji počinje s http:// ili https://.",
       "message": "Napomena",
       "messagePlaceholder": "Još nešto što bismo trebali znati?",
@@ -6865,7 +6893,7 @@
     "brand": "Turniri",
     "toRookHub": "Na RookHub",
     "authIntro": {
-      "login": "Kalendar turnira s pretragom po udaljenosti i obavijestima o novim turnirima u blizini, favoriti i tvoji odigrani turniri – besplatno. Već imaš RookHub račun? Prijavi se njime.",
+      "login": "Kalendar turnira s pretragom po udaljenosti, obavijestima i favoritima – besplatno. Tvoj RookHub račun vrijedi i ovdje.",
       "loginShort": "Besplatno – tvoj RookHub račun vrijedi i ovdje.",
       "register": "Tvoj račun vrijedi i za RookHub – zagonetke, tečajevi i analiza s istom prijavom."
     },
@@ -7189,6 +7217,7 @@
     "notFoundPrivate": "Ova rekonstrukcija ne postoji ili pripada nekom drugom – rekonstrukcije su privatne, zatraži poveznicu za dijeljenje ({{link}}).",
     "backToList": "Na moje rekonstrukcije",
     "editHead": "Uredi podatke",
+    "editPart": "Uredi dio {{n}}",
     "white": "Bijeli",
     "black": "Crni",
     "event": "Turnir",
@@ -7230,6 +7259,7 @@
       "intro": "Partija složena po sjećanju: potezi, pojedine pozicije i praznine između njih.",
       "introKeys": "Klikni za listanje ili koristi tipke ← →.",
       "position": "Zapamćena pozicija",
+      "stepPosition": "Korak {{shown}} od {{total}}",
       "nothing": "Za ovu partiju još ništa nije zabilježeno.",
       "gapToPosition": "put do zapamćene pozicije nije poznat",
       "gapToMoves": "potezi između nisu poznati"
@@ -7294,7 +7324,7 @@
     "sideToMove": "Na potezu:",
     "sideWhite": "Bijeli",
     "sideBlack": "Crni",
-    "plyPosition": "Potez {{shown}} od {{total}}",
+    "plyPosition": "Polupotez {{shown}} od {{total}}",
     "continueHere": "Nastavi odavde",
     "arrowHint": "Strelice ← → listaju kroz poteze. Ako je pokazivač u polju s potezima, prvo klikni na ploču.",
     "generated": "generirano",
@@ -7468,6 +7498,10 @@
     "gamesOne": "{{n}} partija",
     "noGames": "Nisu pronađene partije",
     "notFound": "Nisu pronađene partije.",
+    "srcMega": "ChessBase Megabase",
+    "srcLumbra": "Lumbrina GigaBase",
+    "srcMegaLumbra": "u objema",
+    "srcLumbraResults": "Lumbra i chess-results",
     "fideProfile": "FIDE profil",
     "photos": "📷 Fotografije",
     "photosTitle": "Sve fotografije ovog igrača na stranici s fotografijama lige (samo administratori)",
@@ -7562,6 +7596,8 @@
     "recentHint": "— klikni za ponovni pregled",
     "noGamesWhite": "Nema partija s bijelima.",
     "noGamesBlack": "Nema partija s crnima.",
+    "asWhite": "s bijelima",
+    "asBlack": "s crnima",
     "replayAria": "Pregledaj partiju protiv igrača {{name}}",
     "accountsTitle": "Online računi",
     "blitzRapid": "Blitz/rapid",
@@ -8040,7 +8076,8 @@
       "languageChip": "Jezik: {{lang}}",
       "translatedInto": "Prijevod: {{lang}}",
       "allLanguages": "Svi jezici",
-      "readableHint": "Samo knjige na tvom jeziku i engleskom ili s gotovim prijevodom na njih"
+      "readableHint": "Samo knjige na tvom jeziku i engleskom ili s gotovim prijevodom na njih",
+      "readableOne": "{{lang}} + prevedene"
     },
     "empty": "Još nema e-knjiga – prenesi prvu.",
     "emptyFiltered": "Ništa ne odgovara ovom filtru.",
@@ -8803,7 +8840,6 @@
       "showOriginalSolution": "Prikaži izvorno rješenje",
       "share": "Podijeli zagonetku",
       "reviewLast": "Analiziraj zadnju zagonetku",
-      "reset": "Poništi",
       "mouseslip": "Klizanje mišem",
       "mouseslipFree": "Klizanje mišem: ne računa se kao greška (jednom po zadatku)",
       "giveUp": "Predaj se"
@@ -8844,7 +8880,8 @@
     "title": "Odstupanja igrača {{who}}",
     "titleNoName": "Odstupanja tvog protivnika",
     "threshold": "Dobro do",
-    "thresholdTip": "Odgovor je dobar ako je najviše toliko stotinki pješaka lošiji od najboljeg poteza (engine).",
+    "thresholdTip": "Odgovor je dobar ako je najviše za ovu vrijednost (u pješacima) lošiji od najboljeg poteza (engine).",
+    "thresholdValue": "{{value}} pješaka",
     "loadFailed": "Odstupanja se nisu mogla učitati.",
     "none": "U partijama igrača {{who}} nema odstupanja od tvog repertoara.",
     "done": "Svih {{n}} varijanti gotovo — {{good}} dobrih odgovora, {{bad}} nije optimalno.",
@@ -8899,8 +8936,11 @@
     "backToWorld": "Natrag na svijet",
     "kpi": {
       "users": "Jedinstveni korisnici",
+      "usersOne": "Jedinstveni korisnik",
       "countries": "Zemlje",
-      "hits": "Pozivi"
+      "countriesOne": "Zemlja",
+      "hits": "Pozivi",
+      "hitsOne": "Poziv"
     },
     "mapLabel": "Karta svijeta: jedinstveni korisnici po zemlji",
     "mapLabelContinent": "Karta ({{continent}}): jedinstveni korisnici po zemlji",
@@ -9119,6 +9159,7 @@
   "analysisRoom": {
     "deletedAccount": "Izbrisan račun",
     "start": "Analiziraj zajedno",
+    "applyPositionFirst": "Najprije primijeni poziciju.",
     "title": "Zajednička analiza",
     "createFailed": "Soba se nije mogla stvoriti.",
     "opFailed": "Nije uspjelo — ploča opet prikazuje trenutačno stanje.",
@@ -9131,6 +9172,7 @@
       "view": "Samo gledaj",
       "editHint": "Tko ima ovu poveznicu, može igrati poteze i mijenjati stablo.",
       "viewHint": "Tko ima ovu poveznicu, može samo gledati.",
+      "keyElsewhere": "Poveznicu za sudjelovanje zna samo uređaj na kojem si otvorio sobu.",
       "link": "Poveznica na sobu",
       "copied": "Poveznica kopirana",
       "open": "Otvori sobu"
@@ -9156,6 +9198,7 @@
       "free": "Slobodno",
       "follow": "Prati",
       "freeHint": "Slobodno: sam se krećeš kroz zajedničko stablo. Prati: tvoja ploča prikazuje ono što prikazuje voditelj.",
+      "viewerHint": "Za promjenu zajedničkog stabla trebaš poveznicu za sudjelovanje.",
       "sharedToggle": "Zajednička ploča za sve"
     },
     "movedBy": "{{name}} je odigrao potez",
@@ -9217,7 +9260,7 @@
       "title": "Preimenuj sobu",
       "failed": "Sobu nije bilo moguće preimenovati."
     },
-    "viewOnlyLocal": "Gledaš: tvoji potezi ostaju samo na tvojoj ploči. Za promjenu zajedničkog stabla trebaš poveznicu za sudjelovanje.",
+    "viewOnlyLocal": "Tvoji potezi ostaju samo na tvojoj ploči.",
     "local": {
       "onlyYou": "Samo kod tebe — te poteze nitko drugi ne vidi.",
       "detached": "Trenutno istražuješ sam i više ne pratiš.",
@@ -9242,7 +9285,8 @@
     "mine": {
       "link": "Moje sobe",
       "title": "Moje sobe za analizu",
-      "intro": "Sobe koje si otvorio ili u koje si ušao sa svojim računom. Ostaju dok ih vlasnik ne izbriše.",
+      "intro": "Sobe koje si otvorio ili u koje si ušao sa svojim računom.",
+      "introHelp": "Ostaju dok ih vlasnik ne izbriše.",
       "empty": "Još nema soba. Otvori jednu s „Analiziraj zajedno“ na bilo kojoj ploči.",
       "created": "Stvoreno {{date}}",
       "active": "zadnja aktivnost {{date}}",
@@ -9294,9 +9338,8 @@
       "text": "Trening, rejtinzi i partije na slajdovima za dijeljenje"
     },
     "empty": {
-      "text": "Za {{year}}. još ništa nije zabilježeno. Slajdovi se pune riješenim zadacima, linijama tečajeva, ručno unesenim treningom i partijama.",
-      "puzzles": "Rješavaj zadatke",
-      "courses": "Na tečajeve"
+      "text": "Za {{year}}. još ništa nije zabilježeno: slajdove pune zadaci, linije tečajeva, ručno uneseni trening i partije.",
+      "puzzles": "Rješavaj zadatke"
     },
     "external": {
       "pending": "Rejtinzi i partije se dohvaćaju. Pojavit će se ovdje sami.",
@@ -9570,7 +9613,7 @@
       "tree": "Prikaži poziciju u stablu",
       "reading": "Prikaz za čitanje uklj./isklj.",
       "star": "Zvjezdica uklj./isklj. (analiza)",
-      "privateTry": "Isprobaj za sebe (soba za analizu)",
+      "privateTry": "Isprobaj privatno (soba za analizu)",
       "photo": "Druga fotografija (zapisnik partije)",
       "help": "Ovaj pregled",
       "note": "Napiši komentar"
@@ -9609,7 +9652,6 @@
     "help": "Odaberi poglavlje i pogledaj kamo ide svaka tvoja figura i kada.\n\nPravila su prijedlozi izbrojeni iz tvojih linija: svako pokazuje koliko često vrijedi i gdje ne vrijedi.\n\nPreuzeta pravila ostaju u tvom računu, samo za tebe, i broje se iznova pri svakom otvaranju.",
     "empty": "Ovaj repertoar nema poglavlja s linijama.",
     "chapter": "Poglavlje repertoara",
-    "noChapter": "(bez poglavlja)",
     "lines": "linija: {{count}}",
     "linesOne": "1 linija",
     "positions": "pozicija: {{count}}",
@@ -9620,9 +9662,7 @@
     "skipped": "izostavljeno linija (vlastita početna pozicija ili nema čitljivog poteza): {{count}}",
     "skippedOne": "izostavljena 1 linija (vlastita početna pozicija ili nema čitljivog poteza)",
     "truncated": "brojeno samo prvih linija: {{count}}",
-    "emptyChapter": "Ovo poglavlje nema linija koje počinju iz početne pozicije.",
-    "noLineName": "(linija bez naziva)",
-    "pieces": {
+    "emptyChapter": "Ovo poglavlje nema linija koje počinju iz početne pozicije.",    "pieces": {
       "choose": "Odaberi figuru",
       "hint": "Klikni jednu svoju figuru. Plave strelice: kamo ide prvi put, s brojem pozicija. Žuto: njezini kasniji potezi.",
       "firstIn": "prvi potez, pozicija: {{count}}",
@@ -9664,6 +9704,7 @@
       "inLines": "{{move}} je u {{count}} od {{total}} linija",
       "reply": "u {{hits}} od {{total}} pozicija",
       "pairAlways": "taj potez ionako igraš u gotovo svakoj liniji",
+      "weak": "nije posve sigurno",
       "otherwise": "inače {{moves}}",
       "obvious": "Samo po sebi jasno: inače {{move}} ne bi bilo moguće ili bi stajalo figuru."
     },
@@ -9773,11 +9814,11 @@
       "counter": "Ostali slučajevi ({{count}})",
       "reasons": "Obrazloženja ({{count}})",
       "shownOf": "Prikazano: {{shown}} od {{total}}",
-      "reasonsHint": "Označi što je za tebe razlog. Više njih vrijedi zajedno.",
+      "reasonsHint": "Označi što je za tebe razlog. Više njih vrijedi zajedno; jedan uvijek ostaje označen, najviše četiri.",
       "reasonsFailed": "Obrazloženja se nisu mogla zajedno procijeniti.",
       "emptyTaken": "Uz ovu postavku nema daljnjih prijedloga: sve je preuzeto ili odbačeno.",
       "obvious": "Samo po sebi jasno ({{count}})",
-      "obviousDesc": "Inače potez ne bi bio moguć ili bi stajao figuru. To ne treba posebno pamtiti."
+      "obviousDesc": "To ne treba posebno pamtiti."
     },
     "pins": {
       "title": "Jedno uz drugo",
@@ -9804,6 +9845,7 @@
       "textHint": "Prazno: predložena rečenica.",
       "note": "Bilješka",
       "dismissedCount": "Odbačeno ({{count}})",
+      "empty": "Još nema. „Preuzmi“ sprema pravilo ovamo.",
       "gone": "Više se ne javlja u ovom poglavlju.",
       "loadFailed": "Tvoja pravila nije bilo moguće učitati.",
       "saveFailed": "Pravilo nije bilo moguće spremiti."
@@ -9839,6 +9881,9 @@
       "text": "Tvoje pravilo",
       "attach": "Priloži prikvačene ploče ({{count}})",
       "attachHint": "Prikvači ploče na ovoj stranici da ih priložiš kao primjere.",
+      "attachAll": "Sve prikvačene ploče već su priložene.",
+      "attachFull": "Više od {{max}} ploča nije moguće.",
+      "textRequired": "Najprije napiši svoje pravilo.",
       "detach": "Ukloni prilog",
       "boardGone": "Ove pozicije više nema u prikazanim linijama.",
       "boardsLeft": "u prikazanim linijama još ima priloženih ploča: {{hits}} od {{total}}",

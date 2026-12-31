@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Injector, OnInit, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
@@ -30,7 +31,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-worksheet-list',
   standalone: true,
-  imports: [IconLabelDirective, HelpHintComponent,
+  imports: [GoldIconComponent, IconLabelDirective, HelpHintComponent,
     CommonModule, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule,
     MatIconModule, MatInputModule, MatMenuModule, MatProgressSpinnerModule, MatTooltipModule,
     TranslatePipe,
@@ -52,6 +53,8 @@ export class WorksheetListComponent implements OnInit {
   /** Aktives Themen-Filter; `null` = alle Blätter. */
   themeFilter: string | null = null;
 
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+  private readonly injector = inject(Injector);
   private worksheets = inject(WorksheetService);
   private router = inject(Router);
   private snackbar = inject(SnackbarService);
@@ -121,6 +124,12 @@ export class WorksheetListComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** „Leeres Blatt“: Namensfeld aufklappen und gleich hineinspringen (der Knopf verschwindet, der Fokus ginge verloren). */
+  openEmptyForm(): void {
+    this.emptyFormOpen.set(true);
+    afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
   }
 
   /** Leeres Blatt anlegen (wenn man von vornherein weiß, wie es heißen soll). */

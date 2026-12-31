@@ -324,10 +324,14 @@ export class TournamentHistoryComponent implements OnInit {
    */
   openEloCalculator(): void {
     const me = this.auth.currentUser?.userId ?? null;
+    const meKey = me === null ? null : accountKey(me);
     const data: EloCalcDialogData = {
-      players: this.tabs().filter(t => t.enabled)
-        .map(t => ({ key: t.key, kind: t.kind, id: t.id, label: t.label })),
-      meKey: me === null ? null : accountKey(me),
+      // Der eigene Reiter heißt „Nur ich“ — im Rechner steht dort der Name.
+      players: this.tabs().filter(t => t.enabled).map(t => ({
+        key: t.key, kind: t.kind, id: t.id,
+        label: t.key === meKey ? this.loaded()[t.key]?.displayName || this.auth.currentUser?.username || t.label : t.label,
+      })),
+      meKey,
       loaded: this.loaded(),
     };
     this.dialog.open(EloCalculatorDialogComponent, { data, width: '760px', maxWidth: '96vw', autoFocus: 'dialog' });

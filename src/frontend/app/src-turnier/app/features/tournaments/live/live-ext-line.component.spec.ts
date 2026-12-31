@@ -47,4 +47,14 @@ describe('LiveExtLineComponent', () => {
     el().querySelector('button')!.click();
     expect(removed).toHaveBeenCalledTimes(1);
   });
+
+  // d15-t-live-extern-symbol-abgesetzt: das Symbol stand bei umbrochenem Text abgesetzt in der Mitte rechts
+  it('langer Titel: das Symbol steht am Ende der letzten Zeile', () => {
+    show({ title: 'Internationales Schnellschachturnier der Musterstadt · Runde 7 von 9', url: 'https://example.org/r7' });
+    el().style.cssText = 'display: block; width: 250px';
+    const link = el().querySelector('a')!;
+    expect(link.getClientRects().length).toBeGreaterThan(1);
+    const icon = el().querySelector('.inline-icon')!.getBoundingClientRect();
+    expect(Math.abs(icon.bottom - link.getBoundingClientRect().bottom)).toBeLessThanOrEqual(6);
+  });
 });

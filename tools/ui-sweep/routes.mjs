@@ -108,7 +108,7 @@ export const ROUTES = [
   r('rookhub', '/forgot-password', 'anon', { main: AUTH_FORM }),
   r('rookhub', '/reset-password?token=ui-sweep', 'anon', { main: AUTH_FORM }),
   r('rookhub', '/dashboard', 'user', { main: ['.dashboard-grid > mat-card', '.dashboard-grid'] }),
-  r('rookhub', '/profile', 'user', { main: ['app-theme-card .theme-section', '.profile-form', '.profile-container .retry-btn', '.profile-container mat-card'] }),
+  r('rookhub', '/profile', 'user', { main: ['app-theme-card .theme-section', '.profile-form', '.profile-container app-load-error', '.profile-container mat-card'] }),
   // „Konto löschen …“ aus den Rechtsseiten (UX-023): `?section=delete` klappt die Karte auf und scrollt zu ihr — ein Sprungziel
   // weit unten, die Falz-Messung (Seite oben) passt nicht: Ausnahme.
   r('rookhub', '/profile?section=delete', 'user', { label: 'profile-konto-loeschen', main: ['app-delete-account-card mat-card', 'app-delete-account-card'], foldExempt: true }),
@@ -121,10 +121,13 @@ export const ROUTES = [
   r('rookhub', '/repertoires/tree', 'user', { label: 'repertoires-merged-tree', main: ['.merged-tree .viewer app-chess-board', '.merged-tree .empty-state'] }),
   r('rookhub', '/repertoires/tree/train', 'user', { main: ['.merged-train .play app-chess-board', '.merged-train .summary'] }),
   r('rookhub', '/repertoires/check', 'user', { main: ['.game-check .settings'] }),
+  // „Diese Stellen wiederholen“: ohne Prüfergebnis im Speicher führt die Seite zurück zur Prüfung.
+  r('rookhub', '/repertoires/check/train', 'user', { main: ['.merged-train .play app-chess-board', '.merged-train .summary', '.game-check .settings'] }),
   r('rookhub', '/repertoires/{repertoireId}', 'user', { main: ['.viewer-layout app-chess-board', '.edit-panel app-repertoire-edit', '.detail-header .train-btn'] }),
   r('rookhub', '/repertoires/{repertoireId}/train', 'user', { main: ['.play app-puzzle-board', 'mat-card.msg'] }),
   r('rookhub', '/repertoires/{repertoireId}/plans', 'user', { main: ['.plans app-plan-piece-view app-chess-board', '.plans .empty-state'] }),
   r('rookhub', '/repertoires/{repertoireId}/flashcards', 'user', { main: ['.fc-study-card', '.fc-sheet .fc-card', '.fc-center'] }),
+  r('rookhub', '/repertoires/{repertoireId}/decisions', 'user', { main: ['app-repertoire-decisions .header', 'app-repertoire-decisions'] }),
   // Repertoire in allen Ansichten: Baum, Lochfinder, Bearbeiten, Lernmodus — dazu je ein Schwarz- und ein Endspiel-Repertoire.
   r('rookhub', '/repertoires/tree?only={repertoireId}', 'user', { label: 'repertoires-tree', main: ['.merged-tree .viewer app-chess-board', '.merged-tree .empty-state'] }),
   r('rookhub', '/repertoires/{repertoireId}?mode=holes', 'user', { label: 'repertoires-holes', main: ['.viewer-layout app-repertoire-holes', '.viewer-layout app-chess-board'] }),
@@ -372,12 +375,12 @@ export const ROUTES = [
   r('rookhub', '/diese-seite-gibt-es-nicht/xyz', 'any', { label: 'not-found', main: ['section.not-found .nf-actions a', 'section.not-found'], expectedFailures: [/^GET \/api\/courses\/by-slug\/[^ ]+ → 404$/] }),
 
   // ---------------------------------------------------------------- Turnierseite
-  r('turnier', '/tournaments/calendar', 'any', { main: ['mat-card.entry-card', 'p.empty-state', 'app-loading-spinner'] }),
+  r('turnier', '/tournaments/calendar', 'any', { main: ['mat-card.entry-card', 'p.empty-state', 'app-loading-spinner', 'app-tournament-map'] }),
   // 404 auf /api/tournaments/{chessResultsId} = Turnier noch nicht importiert (tournament-directory-detail.component.ts,
   // lookupImported fängt es ab und zeigt dann „Importieren").
   r('turnier', '/tournaments/calendar/{directoryId}', 'any', { main: ['mat-card.detail-card', 'mat-card.load-failed'],
     expectedFailures: [/^GET \/api\/tournaments\/\d+ → 404$/] }),
-  r('turnier', '/tournaments/{tournamentId}', 'any', { main: ['app-tournament-tables tr.mat-mdc-row', 'app-tournament-tables .player-card', 'app-tournament-tables p.empty-state', 'mat-card.load-failed'] }),
+  r('turnier', '/tournaments/{tournamentId}', 'any', { main: ['app-tournament-tables tr.mat-mdc-row', 'app-tournament-tables .player-card', 'app-tournament-tables p.empty-state', 'mat-card.load-failed', 'app-share-unavailable'] }),
   // Live-Bretter (1.014.0): ohne verknüpfte Übertragung der Hinweis, sonst die Bretter (SSE-Strom bleibt offen).
   r('turnier', '/tournaments/{tournamentId}/live', 'any', { main: ['app-live-board-card', 'section.live-hint', 'app-load-error', 'p.muted'] }),
   // Live-Bretter einer verknüpften Übertragung (1.025.0–1.033.0, seed.mjs `liveTournamentId`: 1. Bundesliga, FERTIGE Runde):

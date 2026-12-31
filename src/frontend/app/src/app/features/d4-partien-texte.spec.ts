@@ -1,4 +1,4 @@
-import { FORMAT_LOCALES } from '../core/locale.service';
+import { FORMAT_LOCALES, SUPPORTED_LANGS } from '../core/locale.service';
 
 /**
  * Design-Runde d4 · Partien/Texte (DESIGN 6, 5.13): Prüfungen über Sprachdateien und Quelltexte, die keiner einzelnen
@@ -55,6 +55,7 @@ describe('Design-Runde d4 · Partien/Texte', () => {
     expect(en['dashboard.puzzles.solve']).toBe('Solve puzzles');
     expect(en['nav.puzzleHistory']).toBe('Puzzle history');
     expect(en['nav.trainingGoals']).toBe('Training goals');
+    expect(en['repertoire.dialog.chessableCourseId']).toBe('Chessable course ID');
     expect(en['legal.privacy.link']).toBe('Privacy policy');
     // Seitentitel darf Title Case behalten.
     expect(en['legal.privacy.title']).toBe('Privacy Policy');
@@ -65,6 +66,13 @@ describe('Design-Runde d4 · Partien/Texte', () => {
     expect(bad).toEqual([]);
   });
 
+  it('Umschalter des Stellungsfilters beginnen groß (gepflegte Sprachen)', async () => {
+    for (const lang of FORMAT_LOCALES) {
+      const all = lang === 'en' ? en : await load(lang);
+      for (const key of ['guess.tree.onlyPlayable', 'guess.tree.all']) expect(all[key]).withContext(`${lang} ${key}`).toMatch(/^[A-Z]/);
+    }
+  });
+
   // d4-rk-en-analyse-analyze-uneinheitlich: dieselbe Aktion hieß „Analyse game“ und „Analyze“. Britisch wie die Mehrheit.
   it('englisch durchgehend britisch „analyse/analysed“ (Platzhalter ausgenommen)', () => {
     const bad = Object.entries(en)
@@ -73,6 +81,53 @@ describe('Design-Runde d4 · Partien/Texte', () => {
     expect(bad).toEqual([]);
     expect(en['dashboard.analysis.subtitle']).toBe('Analyse a position');
     expect(en['solver.actions.analyze']).toBe('Analyse');
+  });
+
+  // d15-rk-en-amerikanische-schreibweise u. a. (DESIGN 6): „Customize“, „Favorites“, „Color“ standen neben „Analyse“ und „centre“.
+  it('englisch britisch: favourite, colour, customise, visualisation, organiser, catalogue', () => {
+    const bad = Object.entries(en)
+      .filter(([, v]) => /favorit|\bcolor|customiz|visualiz|organiz|catalog(?!ue)/i.test(v.replace(/\{\{[^}]*\}\}|<[^>]*>/g, '')))
+      .map(([k, v]) => `${k} = ${v}`);
+    expect(bad).toEqual([]);
+  });
+
+  // d15-rk-en-sign-in-statt-log-in, d15-rk-en-logout-log-out u. a. (DESIGN 6, Glossar): eine Form für An- und Abmelden.
+  it('englisch „Log in“ / „Log out“, nie „Sign in“ / „Logout“', () => {
+    const bad = Object.entries(en)
+      .filter(([, v]) => /\bsign(ed|ing|s)?[ -](in|out)\b|\blogout\b/i.test(v.replace(/\{\{[^}]*\}\}/g, '')))
+      .map(([k, v]) => `${k} = ${v}`);
+    expect(bad).toEqual([]);
+    expect(en['nav.login']).toBe('Log in');
+    expect(en['nav.logout']).toBe('Log out');
+    expect(en['ebooks.anonymous.signIn']).toBe(en['nav.login']);
+    expect(en['guess.library.requestNeedsLogin']).toBe('Log in to request');
+  });
+
+  // d15-rk-en-weekly-weekly-post, d15-t-en-follow-track, d15-t-en-entries-players: eine Form je Begriff.
+  it('englisch eine Form je Begriff: „Weekly post“, „follow“, „players“', () => {
+    for (const key of ['nav.weekly', 'weekly.title', 'dashboard.weekly.title', 'admin.menu.items.weekly']) {
+      expect(en[key]).withContext(key).toBe('Weekly post');
+    }
+    const track = Object.entries(en).filter(([k, v]) => (k.startsWith('turnier.history.track.') || k === 'turnier.history.help') && /track/i.test(v)).map(([k]) => k);
+    expect(track).toEqual([]);
+    for (const key of ['tournamentDirectory.minPlayers', 'tournamentDirectory.profile.minPlayers']) {
+      expect(en[key]).withContext(key).toMatch(/players$/);
+    }
+  });
+
+  // d15: common.reset beschriftet auch „Filter zurücksetzen“ und das Analysebrett — nicht „neu anfangen“ / „nochmal“.
+  it('„Zurücksetzen“ in den Teilübersetzungen neutral, nicht „neu beginnen“', async () => {
+    const expected: Flat = { it: 'Azzera', nl: 'Resetten', id: 'Atur ulang', pt: 'Repor', es: 'Restablecer' };
+    for (const [code, text] of Object.entries(expected)) expect((await load(code))['common.reset']).withContext(code).toBe(text);
+  });
+
+  it('Chessable-Zeit: der Leerhinweis nennt RepCheck in jeder Sprache', async () => {
+    for (const code of SUPPORTED_LANGS) expect((await load(code))['trainingGoals.chessable.none']).withContext(code).toContain('RepCheck');
+  });
+
+  it('ungarisch heißt die Punktepartie überall „pontjátszma“', async () => {
+    const bad = Object.entries(await load('hu')).filter(([, v]) => /pontjáték/i.test(v)).map(([k]) => k);
+    expect(bad).toEqual([]);
   });
 
   // d4-rk-beschriftung-uhr-symbol-hinweis: der Leerhinweis schickte zu einem Uhr-Symbol, das es am Brett nicht gibt —

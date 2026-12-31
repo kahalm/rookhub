@@ -298,4 +298,41 @@ describe('PublicTournamentComponent', () => {
     expect(c.split()).toBeTrue();
     expect((fixture.nativeElement as HTMLElement).querySelector('.split-tables .split-pairings')).not.toBeNull();
   });
+
+  // ----- d15-t-turnier-t-nicht-gefunden: 404 und Ladefehler sind zweierlei -----
+
+  async function renderFailing(status: number) {
+    await TestBed.configureTestingModule({
+      imports: [PublicTournamentComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ id }) } } },
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(PublicTournamentComponent);
+    const http = TestBed.inject(HttpTestingController);
+    fixture.detectChanges();
+    http.expectOne(`/api/tournaments/${id}`).flush('x', { status, statusText: 'x' });
+    fixture.detectChanges();
+    return { fixture, http, page: fixture.nativeElement as HTMLElement };
+  }
+
+  it('404: Karte „nicht gefunden“ mit Weg zum Turnierkalender', async () => {
+    const { page } = await renderFailing(404);
+    expect(page.querySelector('[role="alert"] app-share-unavailable')?.textContent).toContain('tournaments.detail.notFound');
+    expect(page.querySelector('app-share-unavailable a[href="/tournaments/calendar"]')).toBeTruthy();
+    expect(page.querySelector('app-load-error')).toBeNull();
+  });
+
+  it('Serverfehler: Ladefehler mit „Erneut versuchen“, das neu lädt', async () => {
+    const { fixture, http, page } = await renderFailing(500);
+    expect(page.querySelector('app-share-unavailable')).toBeNull();
+    expect(page.querySelector('.load-failed a[href="/tournaments/calendar"]')).toBeTruthy();
+    page.querySelector<HTMLButtonElement>('app-load-error button.retry')!.click();
+    http.expectOne(`/api/tournaments/${id}`).flush({ id: 1, name: 'Open', chessResultsId: id, totalRounds: 0 });
+    fixture.detectChanges();
+    expect(page.querySelector('app-load-error')).toBeNull();
+    expect(page.textContent).toContain('Open');
+  });
 });

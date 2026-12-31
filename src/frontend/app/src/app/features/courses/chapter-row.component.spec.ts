@@ -227,4 +227,17 @@ describe('ChapterRowComponent', () => {
       expect(cmp.someSelected()).toBeFalse();
     });
   });
+
+  it('d15: das ⋮ trägt nav-main-menu (am Handy eine Fläche mit „An Aufgabenblatt senden“, DESIGN 5.5)', async () => {
+    const { fixture, el } = await render();
+    (el.querySelector('.chapter-actions button.mat-mdc-menu-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(document.querySelector('.cdk-overlay-container .nav-main-menu.mat-mdc-menu-panel')).not.toBeNull();
+  });
+
+  it('ein Halbzug in der Einzahl', async () => {
+    const { el } = await render({ expanded: true, lines: [line({ moveCount: 1 }), line({ id: 12, moveCount: 2 })] });
+    expect(Array.from(el.querySelectorAll('.line-tile .pill')).map(p => p.textContent!.trim()))
+      .toEqual(['courses.detail.pliesOne', 'courses.detail.plies']);
+  });
 });

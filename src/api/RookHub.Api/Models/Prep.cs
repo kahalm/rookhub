@@ -41,7 +41,8 @@ public class PrepEvent
 
 /// <summary>
 /// Eine Partie — EINE Zeile, auch wenn Megabase und Lumbra sie beide führen (<see cref="Sources"/>).
-/// Dieselbe Partie = gleiche Zugfolge (<see cref="MovesHash"/>) UND dieselben zwei Spieler.
+/// Dieselbe Partie = gleiche Zugfolge (<see cref="MovesHash"/>) UND dieselben zwei Spieler; lange Partien siehe
+/// <c>PrepPgn.SameLongGame</c>.
 /// </summary>
 public class PrepGame
 {

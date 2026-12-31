@@ -413,3 +413,55 @@ describe('AdminGroupsTabComponent – Darstellung', () => {
     expect(cards[1].classList).toContain('selected-group');
   });
 });
+
+describe('AdminGroupsTabComponent – Nutzer hinzufügen am Handy (d15)', () => {
+  it('Datum und Gruppen bleiben links vom Knopf, Weiterscroll-Schatten, Zielfelder untereinander', async () => {
+    TestBed.configureTestingModule({
+      imports: [AdminGroupsTabComponent],
+      providers: [
+        AdminGroupsStore,
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), provideRouter([]),
+        { provide: AdminService, useValue: {
+          getUsers: () => of({ items: [
+            { id: 1, username: 'ohne-gruppe', createdAt: '2026-09-28T17:01:31Z', groups: [] },
+            { id: 2, username: 'mit-gruppe', createdAt: '2026-09-27T17:01:31Z', groups: ['Eine Gruppe mit sehr langem Namen', 'Nochlängereszusammengesetztesgruppenwort'] },
+          ], totalCount: 2 }),
+          getGroups: () => of([{ id: 1, name: 'Alpha', memberCount: 0 }]),
+          getGroupMembers: () => of([]),
+          getGroupTrainingGoal: () => of({ source: 'none', dailyMinutes: 0, playGames: 0, weeklyDaysTarget: 0 }),
+        } },
+        { provide: AuthService, useValue: { currentUser: { userId: 9 }, has: () => true, isAdminLive: true } },
+      ],
+    });
+    TestBed.inject(AdminGroupsStore).loadGroups();
+    const fixture = TestBed.createComponent(AdminGroupsTabComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.selectGroup(fixture.componentInstance.groups()[0]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const list = el.querySelector<HTMLElement>('ul.member-candidates')!;
+    expect(list.classList).toContain('rh-scroll-hint-y');
+    const card = getComputedStyle(list.closest('mat-card')!).backgroundColor;
+    const probe = document.createElement('span');
+    probe.style.backgroundColor = 'var(--rh-scroll-bg)';
+    list.appendChild(probe);
+    expect(getComputedStyle(probe).backgroundColor).withContext('Schatten auf der Kartenfläche').toBe(card);
+    probe.remove();
+
+    list.style.width = '326px';
+    const rows = [...list.querySelectorAll('li')];
+    expect(rows.length).toBe(2);
+    for (const li of rows) {
+      const range = document.createRange();
+      range.selectNodeContents(li.querySelector('.cand-meta')!);
+      expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(li.querySelector('button')!.getBoundingClientRect().left);
+    }
+    expect(list.scrollWidth).toBeLessThanOrEqual(list.clientWidth);
+
+    const goals = el.querySelector<HTMLElement>('.goal-fields')!;
+    goals.style.width = '326px';
+    expect(new Set([...goals.children].map(c => c.getBoundingClientRect().left)).size).toBe(1);
+  });
+});

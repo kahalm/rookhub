@@ -64,6 +64,15 @@ describe('Fenstermaße unter zoom', () => {
     expect(layoutViewport().w).toBe(w);
   });
 
+  it('Menüs sind bei jeder UI-Größe so hoch wie das Fenster minus 16 px, nicht durch den Faktor doppelt geteilt (d15)', () => {
+    const panel = add(Object.assign(document.createElement('div'), { className: 'mat-mdc-menu-panel' }));
+    const maxHeight = () => parseFloat(getComputedStyle(panel).maxHeight);
+    expect(maxHeight()).toBeCloseTo(window.innerHeight - 16, 0);
+    applyUiScale(200);
+    expect(currentUiScaleMode()).toBe('zoom');
+    expect(maxHeight()).toBeCloseTo(window.innerHeight / 2 - 16, 0);
+  });
+
   it('bei 100 % wird kein Stylesheet angefasst', () => {
     const s = style('.zv-c { width: 60vw; }');
     applyUiScale(100);

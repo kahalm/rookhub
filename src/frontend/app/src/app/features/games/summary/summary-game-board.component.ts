@@ -8,6 +8,7 @@ import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../../shared/
 import { OpenRoomButtonComponent } from '../../analysis/room/open-room-button.component';
 import { RoomLaunch, pgnRoomTitle } from '../../analysis/room/room-launch';
 import { MoveListComponent } from '../../../shared/pgn-viewer/move-list.component';
+import { mediaSignal } from '../../../shared/layout/wide-media';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
 import { PreferencesService } from '../../../core/preferences.service';
 import { SanPipe } from '../../../shared/chess/san.pipe';
@@ -20,6 +21,7 @@ import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
 import { SummaryEvalIndex, evalAt } from './summary-evals.util';
 import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
 import { shortcutOf } from '../../../shared/shortcuts/shortcuts';
+import { ConfirmJumpDirective } from '../../../shared/move-nav/confirm-jump.directive';
 
 /** Sprung, mit dem ein Brett startet (Blatt am Handy): Halbzug der Partie oder Zugfolge ab Partieanfang wie `showLine`. */
 export type SummaryJump = { ply: number; flipped?: boolean } | { line: LiveMove[]; at: number; flipped?: boolean };
@@ -52,8 +54,8 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
   selector: 'app-summary-game-board',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpokenMovesDirective, EngineLineComponent, ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, OpenRoomButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
-  host: { '[class.in-sheet]': 'inSheet()', '[class.flow]': 'flow()' },
+  imports: [SpokenMovesDirective, ConfirmJumpDirective, EngineLineComponent, ChessBoardComponent, SummaryEvalFrameComponent, MoveListComponent, MarkPositionButtonComponent, OpenRoomButtonComponent, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, SanPipe],
+  host: { '[class.in-sheet]': 'inSheet()', '[class.flow]': 'pageFlow()' },
   template: `
     <mat-card class="side-card" [attr.aria-label]="'playerCard.replayGame' | translate">
       <div class="board-box">
@@ -65,13 +67,13 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
         </app-summary-eval-frame>
       </div>
       <div class="nav" role="group" [attr.aria-label]="'playerCard.movesGroup' | translate">
-        <button mat-icon-button type="button" class="nav-start" [disabled]="variation() ? variation()!.at === 0 : ply() === 0" (click)="toStart()"
+        <button mat-icon-button type="button" class="nav-start" [disabled]="variation() ? variation()!.at === 0 : ply() === 0" appConfirmJump="start" (jump)="toStart()"
                 [attr.aria-label]="'playerCard.toStart' | translate"><mat-icon>first_page</mat-icon></button>
         <button mat-icon-button type="button" class="nav-back" [disabled]="!variation() && ply() === 0" (click)="back()"
                 [attr.aria-label]="'playerCard.stepBack' | translate"><mat-icon>chevron_left</mat-icon></button>
         <button mat-icon-button type="button" class="nav-forward" [disabled]="atEnd()" (click)="forward()"
                 [attr.aria-label]="'playerCard.stepForward' | translate"><mat-icon>chevron_right</mat-icon></button>
-        <button mat-icon-button type="button" class="nav-end" [disabled]="atEnd()" (click)="toEnd()"
+        <button mat-icon-button type="button" class="nav-end" [disabled]="atEnd()" appConfirmJump="end" (jump)="toEnd()"
                 [attr.aria-label]="'playerCard.toEnd' | translate"><mat-icon>last_page</mat-icon></button>
         <button mat-icon-button type="button" class="nav-engine" [class.on]="engineOn()" (click)="toggleEngine()"
                 [attr.aria-pressed]="engineOn()" [attr.aria-label]="'games.live.toggle' | translate"
@@ -109,7 +111,7 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
           <button mat-button type="button" class="var-exit" (click)="exitVariation()"><mat-icon>undo</mat-icon> {{ 'games.summary.backToGame' | translate }}</button>
         </div>
       }
-      <div class="moves" [class.rh-scroll-hint-y]="!flow()">
+      <div class="moves" [class.rh-scroll-hint-y]="!pageFlow()">
         <app-move-list [moves]="moves()" [currentMoveIndex]="ply() - 1" (moveClicked)="goTo($event + 1)" />
       </div>
     </mat-card>
@@ -149,6 +151,8 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
       :host(:not(.in-sheet)) { position: sticky; top: 12px; align-self: start; margin-top: 0; }
       :host(:not(.in-sheet)) .side-card { max-height: calc(100vh - 24px); box-sizing: border-box; }
       :host(:not(.in-sheet)) .board-box { width: min(100%, max(240px, calc(100vh - 250px))); flex: 0 0 auto; }
+      /* Einspaltig steht die Kopfkarte darüber: Brett kleiner, damit die Knopfleiste im Bild bleibt (DESIGN 5.12). */
+      :host(.flow:not(.in-sheet)) .board-box { width: min(100%, max(240px, calc(100vh - 320px))); }
       :host(:not(.in-sheet)) .nav { flex: 0 0 auto; }
       :host(:not(.in-sheet)) .moves { flex: 0 1 auto; min-height: 72px; max-height: none; }
     }
@@ -185,6 +189,9 @@ export class SummaryGameBoardComponent implements OnInit {
   readonly inSheet = input(false);
   /** Einspaltige Seite: nicht kleben, Zugliste ohne eigenen Rollkasten. */
   readonly flow = input(false);
+  private readonly narrow = mediaSignal('(max-width: 899.98px)');
+  /** Die Zugliste läuft mit der Seite: einspaltige Seite, oder unter 900 px, wo das Brett unter dem Text steht. */
+  readonly pageFlow = computed(() => this.flow() || (!this.inSheet() && this.narrow()));
   /** Startstellung (Blatt am Handy), wie `showPly` bzw. `showLine`. */
   readonly jump = input<SummaryJump | null>(null);
   /** Engine schon beim Start an (Blatt am Handy). */

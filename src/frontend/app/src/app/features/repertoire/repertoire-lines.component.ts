@@ -268,7 +268,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
     .sr-add:disabled { cursor: default; opacity: .5; }
     .line-opening { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 12px; margin-top: 2px; }
     .line-summary { font-family: 'Roboto Mono', monospace; font-size: 12px;
-      color: color-mix(in srgb, var(--rh-ink) 47%, transparent); margin-top: 4px;
+      color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-top: 4px;
       white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sr-badge { flex: 0 0 auto; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px;
       background: color-mix(in srgb, currentColor 12%, transparent); color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
@@ -278,7 +278,7 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
     /* d3-rk-info-abzeichen-kontrast-dunkel: Token statt festem Grau (#616161 war im dunklen Design ≈ 2,5:1). */
     .sr-badge.own { font-weight: 500; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); }
     .sr-badge.info { background: color-mix(in srgb, currentColor 12%, transparent); color: var(--mat-sys-on-surface-variant); }
-    .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
+    .empty-state { color: var(--mat-sys-on-surface-variant); }
   `],
 })
 export class RepertoireLinesComponent implements OnInit, OnChanges {
@@ -539,7 +539,7 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     if (repId == null || !keys.length || !this.confirm) return;
     const chapter = this.chapterLabel(group.chapter) || this.translate?.instant('repertoire.lines.noChapter');
     this.confirm.ask(keys.length === 1 ? 'repertoire.lines.sr.resetChapterConfirmOne' : 'repertoire.lines.sr.resetChapterConfirm',
-      { chapter, count: keys.length }).subscribe(ok => {
+      { chapter, count: keys.length }, { confirm: this.translate?.instant('common.reset') }).subscribe(ok => {
       if (!ok) return;
       this.busy = true;
       this.training.resetLines(repId, keys).subscribe({

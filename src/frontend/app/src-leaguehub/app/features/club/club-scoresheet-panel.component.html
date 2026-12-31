@@ -125,7 +125,7 @@
         <li>
           <span>{{ store().title(o.scan) }}</span>
           <span class="muted">{{ store().stateText(o.scan) }}@if (store().isOpen(o.scan)) {<span class="scan-clock">&nbsp;· {{ store().clockOf(o.scan) }}</span>}&nbsp;· {{
-            o.viaShareLink ? 'über Teilen-Link' : 'mit Konto' }}&nbsp;· <span class="scan-when">{{ store().when(o.scan.createdAt) }}</span></span>
+            o.viaShareLink ? 'über Teilen-Link' : 'mit Konto' }}@if (o.scan.white || o.scan.black) {&nbsp;· <span class="scan-when">{{ store().when(o.scan.createdAt) }}</span>}</span>
           @if (o.scan.status === 'done') { <a class="btn-sec" [routerLink]="['/verein/formular', o.scan.id]">Prüfen und übernehmen</a> }
           <button type="button" class="btn-link" (click)="store().discardOther(o)">Verwerfen</button>
         </li>

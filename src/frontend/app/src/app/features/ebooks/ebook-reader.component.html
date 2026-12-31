@@ -7,7 +7,7 @@
     <!-- c1-eb-reader-404-misleading: gelöscht/nicht freigegeben ist kein Netzfehler — Klartext und Weg zurück. -->
     <div class="rd-pad">
       <div class="empty-state rd-missing">
-        <mat-icon>menu_book</mat-icon>
+        <app-gold-icon name="book" />
         <p>{{ 'ebooks.reader.notFound' | translate }}</p>
         <a mat-flat-button color="primary" routerLink="/ebooks"><mat-icon>arrow_back</mat-icon>{{ 'ebooks.reader.back' | translate }}</a>
       </div>
@@ -36,7 +36,7 @@
       @if (readable && isEpub) {
         <div class="rd-pages">
           <button mat-icon-button (click)="epubPrev()" [appIconLabel]="'common.paginator.previousPage' | translate"><mat-icon>chevron_left</mat-icon></button>
-          <span class="rd-page-count">{{ epubPercent() }}&nbsp;%</span>
+          <span class="rd-page-count">{{ epubPercent() | pct }}</span>
           <button mat-icon-button (click)="epubNext()" [appIconLabel]="'common.paginator.nextPage' | translate"><mat-icon>chevron_right</mat-icon></button>
           @if (epubToc().length > 0) {
             <button mat-icon-button class="rd-toc" [matMenuTriggerFor]="tocMenu" [appIconLabel]="'ebooks.reader.toc' | translate"><mat-icon>toc</mat-icon></button>
@@ -97,10 +97,10 @@
         <mat-icon>more_vert</mat-icon>
       </button>
       <!-- Inhaltsverzeichnis außerhalb der @if-Blöcke: Knopf in der Leiste UND Eintrag im ⋮ (unter 1100 px) öffnen es. -->
-      <mat-menu #tocMenu="matMenu">
+      <mat-menu #tocMenu="matMenu" class="nav-submenu">
         @for (t of epubToc(); track t.href) { <button mat-menu-item (click)="epubGo(t.href)">{{ t.label }}</button> }
       </mat-menu>
-      <mat-menu #moreMenu="matMenu">
+      <mat-menu #moreMenu="matMenu" class="nav-main-menu">
         <!-- d9-rk-reader-titel-abgeschnitten: unter 1100 px stehen „Inhalt“ und Schrift/Zoom nicht in der Leiste (dort blieben
              am Tablet ≈ 40 px für den Titel), sondern hier oben im ⋮ (.rd-more-narrow, breiter per CSS aus). -->
         @if (readable && isEpub) {
@@ -165,7 +165,7 @@
           <div class="rd-split" role="separator" aria-orientation="vertical" tabindex="0"
                [attr.aria-label]="'ebooks.reader.resize' | translate" [attr.title]="'ebooks.reader.resize' | translate"
                (pointerdown)="startResize($event)" (keydown)="resizeKey($event)" (dblclick)="resetPanelWidth()"></div>
-          <aside class="rd-panel" [attr.aria-label]="'ebooks.reader.boardPanel' | translate">
+          <aside class="rd-panel rh-scroll-hint-y" [attr.aria-label]="'ebooks.reader.boardPanel' | translate">
             <div class="rd-panel-head">
               <button mat-icon-button class="rd-jump" (click)="jumpDiagram('first')" [appIconLabel]="'ebooks.reader.firstDiagram' | translate"><mat-icon>first_page</mat-icon></button>
               <button mat-icon-button (click)="step(-1)" [appIconLabel]="'ebooks.reader.prevDiagram' | translate"><mat-icon>chevron_left</mat-icon></button>
@@ -205,7 +205,7 @@
                                [correctable]="loggedIn" (correct)="correctPosition(d)" />
             } @else {
               <div class="empty-state rd-panel-empty">
-                <mat-icon>touch_app</mat-icon>
+                <app-gold-icon name="target" [size]="40" />
                 <p>{{ 'ebooks.reader.pickHint' | translate }}</p>
               </div>
             }
@@ -215,7 +215,7 @@
     } @else {
       <div class="rd-pad">
         <div class="empty-state rd-download">
-          <mat-icon>download</mat-icon>
+          <app-gold-icon name="cloud-download" />
           <p>{{ 'ebooks.reader.notViewable' | translate }}</p>
           <div class="rd-download-actions">
             @for (f of ebook.files; track f.id) {

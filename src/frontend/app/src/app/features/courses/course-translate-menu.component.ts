@@ -33,7 +33,7 @@ import { CourseService, CourseTranslationJob, CourseTranslations } from './cours
       <span>{{ 'courses.translations.menu' | translate }}</span>
     </button>
 
-    <mat-menu #trMenu="matMenu" class="ctm-menu">
+    <mat-menu #trMenu="matMenu" class="ctm-menu nav-submenu">
       @if (overview(); as o) {
         @for (job of openJobs(); track job.id) {
           <button mat-menu-item type="button" disabled class="ctm-job" [attr.data-job]="job.id">

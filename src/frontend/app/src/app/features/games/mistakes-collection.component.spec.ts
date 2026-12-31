@@ -10,6 +10,9 @@ import { MistakesCollectionComponent } from './mistakes-collection.component';
 import { GamesService, SavedGame } from './games.service';
 import { MistakeJudgeService } from './mistake-judge.service';
 import { SnackbarService } from '../../core/snackbar.service';
+import { MistakesSession } from './mistakes-session';
+import { Mistake } from './mistakes.util';
+import { inFrame } from '../../testing/phone-frame';
 
 /** UI-Sweep 2026-10-11: Grund unter „Starten", Einzahl, Material-Filter auf /games/mistakes. */
 describe('MistakesCollectionComponent (UI-Sweep 2026-10-11)', () => {
@@ -99,6 +102,67 @@ describe('MistakesCollectionComponent (UI-Sweep 2026-10-11)', () => {
     expect(navigate).toHaveBeenCalled();
     const extras = navigate.calls.mostRecent().args[1]!;
     expect(extras.queryParams).toEqual(jasmine.objectContaining({ c1: 'Landesliga' }));
+  });
+});
+
+describe('MistakesCollectionComponent: Training (d15)', () => {
+  const task = (ply: number): Mistake => ({
+    ply, white: true, cls: 'blunder', fenBefore: 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', playedSan: 'Qh5', playedUci: 'd1h5',
+    bestUci: 'g1f3', bestSan: 'Nf3', acceptUci: ['g1f3'], acceptSan: ['Nf3'], checkUnlisted: false,
+    evalBefore: { cp: 30 }, evalAfter: { cp: -250 }, lostPercent: 24.3, candidates: [],
+  });
+
+  function train(count: number, games: number, width = '') {
+    TestBed.configureTestingModule({
+      imports: [MistakesCollectionComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: GamesService, useValue: { list: () => of([]) } }, { provide: MistakeJudgeService, useValue: {} },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({}) } } },
+      ],
+    });
+    const fixture = TestBed.createComponent(MistakesCollectionComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.width = width;
+    document.body.appendChild(el);
+    fixture.componentInstance.sessionGames.set(games);
+    fixture.componentInstance.training.set(new MistakesSession({ white: Array.from({ length: count }, (_, i) => task(2 + i * 2)), black: [] }, 'white'));
+    fixture.detectChanges();
+    return el;
+  }
+
+  it('der Seitentitel steht nur einmal, der Trainer trägt kein title-Attribut', () => {
+    const el = train(2, 1);
+    expect(el.textContent!.split('games.mistakes.collection.title').length - 1).toBe(1);
+    expect(el.querySelector('app-mistakes-trainer')!.hasAttribute('title')).toBeFalse();
+    expect(el.querySelector('app-mistakes-trainer .close')).not.toBeNull();
+    el.remove();
+  });
+
+  it('Quellenzeile: ein Fehler, mehrere aus einer Partie, mehrere Partien', () => {
+    for (const [count, games, key] of [[1, 1, 'sourceSingle'], [2, 1, 'sourceOne'], [2, 2, 'source']] as const) {
+      const el = train(count, games);
+      expect(el.querySelector('.source')!.textContent!.trim()).toBe('games.mistakes.collection.' + key);
+      el.remove();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('ab 900 px steht der Trainer neben dem Brett, das Brett passt ins Fenster', () => {
+    const el = train(2, 1);
+    const board = el.querySelector('.board-wrap')!.getBoundingClientRect();
+    const trainer = el.querySelector('app-mistakes-trainer')!.getBoundingClientRect();
+    expect(window.innerWidth).toBeGreaterThanOrEqual(900);
+    expect(trainer.left).toBeGreaterThanOrEqual(board.right);
+    expect(trainer.top).toBeLessThan(board.bottom);
+    expect(trainer.width).toBeGreaterThanOrEqual(320);
+    expect(board.width).toBeLessThanOrEqual(560);
+    expect(el.querySelector('.source')!.getBoundingClientRect().top).toBeGreaterThanOrEqual(trainer.bottom);
+    // Niedriges Fenster: das Brett richtet sich nach der Höhe (Fenster − 190 px), nicht nach der 560-px-Grenze.
+    const low = inFrame(el, 1366, root => root.querySelector('.board-wrap')!.getBoundingClientRect().width, 600);
+    expect(low).toBeLessThanOrEqual(410);
+    expect(low).toBeGreaterThanOrEqual(300);
+    el.remove();
   });
 });
 

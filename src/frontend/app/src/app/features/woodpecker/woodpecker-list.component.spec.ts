@@ -1,4 +1,5 @@
 import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { inFrame } from '../../testing/phone-frame';
 import { WoodpeckerTogetherComponent } from './woodpecker-together.component';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
@@ -124,6 +125,22 @@ describe('WoodpeckerListComponent', () => {
     expect(bar.getAttribute('aria-label')).toBe('woodpecker.timeBar');
     // der Satz-Text steht darüber, ohne eigenen Balken
     expect(kids.indexOf(state.querySelector('p')!)).toBeLessThan(kids.indexOf(deadline));
+  });
+
+  it('Angaben der Karte: Trennpunkte aus .rh-dots, das Abzeichen steht daneben; umgebrochen beginnt jede Zeile bündig', () => {
+    const { el } = render([plan({ cycles: [cycle({ colorsSwapped: true })] })]);
+    const meta = el.querySelector('.plan .meta')!, dots = meta.querySelector('.rh-dots')!;
+    expect([...dots.children].map(c => c.textContent!.trim())).toEqual(['woodpecker.cycleOf', 'woodpecker.target', 'woodpecker.swap.badge']);
+    expect(meta.querySelector(':scope > .chip')).not.toBeNull();
+    expect(el.querySelector('.deadline.rh-dots')!.children.length).toBe(2);
+    expect(el.querySelector('.plan')!.textContent).not.toContain('·');
+    inFrame(el, 330, root => {
+      const row = root.querySelector('.plan .meta .rh-dots')!, left = row.getBoundingClientRect().left;
+      const items = [...row.children].map(c => c.getBoundingClientRect());
+      const starts = items.filter((r, i) => i === 0 || r.top > items[i - 1].top + 2);
+      expect(starts.length).withContext('bricht hier um').toBeGreaterThan(1);
+      for (const r of starts) expect(Math.abs(r.left - left)).toBeLessThan(1);
+    });
   });
 
   it('laufender Zyklus 1: „Weiter lösen“ führt zum Löser, Fortschritt nach Satzgröße', () => {

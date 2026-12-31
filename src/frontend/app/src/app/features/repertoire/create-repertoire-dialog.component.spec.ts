@@ -160,6 +160,25 @@ describe('CreateRepertoireDialogComponent Sperre', () => {
     expect(close.calls.mostRecent().args[0].ownEditsLocked).toBeFalse();
   });
 
+  it('Häkchen und Schalter stehen an einer Kante', () => {
+    const { el } = render(rep());
+    const left = (sel: string) => el.querySelector(sel)!.getBoundingClientRect().left;
+    expect(Math.abs(left('.mdc-checkbox__background') - left('.mdc-switch'))).toBeLessThanOrEqual(1);
+  });
+
+  it('Farbhinweis: ein Kapitel in der Einzahl, mehrere in der Mehrzahl', () => {
+    for (const [color, key] of [['w', 'colorOtherBlack'], ['b', 'colorOtherWhite']] as const) {
+      for (const n of [1, 2]) {
+        TestBed.resetTestingModule();
+        const { f, el } = render(rep({ color }));
+        f.componentInstance.detected.set({ white: n, black: n });
+        f.changeDetectorRef.markForCheck();
+        f.detectChanges();
+        expect(el.querySelector('.color-other')!.textContent!.trim()).toBe(`repertoire.dialog.${key}${n === 1 ? 'One' : ''}`);
+      }
+    }
+  });
+
   it('Chessable-Repertoire: Hinweis unter dem Schalter', () => {
     const { el } = render(rep({ chessableCourseId: '5' }));
     expect(el.textContent).toContain('repertoire.lock.chessableHint');

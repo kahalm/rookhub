@@ -16,6 +16,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subscription as RxSubscription } from 'rxjs';
 import { LoadingSpinnerComponent } from '@rh/shared/loading-spinner/loading-spinner.component';
 import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
+import { ShareUnavailableComponent } from '@rh/shared/share-unavailable/share-unavailable.component';
 import { ShareTournamentDialogComponent } from './share-tournament-dialog.component';
 import { TeamPlayersDialogComponent } from './team-players-dialog.component';
 import { openPlayerEncounters } from './player-encounters-dialog.component';
@@ -38,7 +39,7 @@ import { LiveStatus } from './live/live-boards.models';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-tournament-detail',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule, MatIconModule, IconLabelDirective, MatMenuModule, MatProgressBarModule, MatDialogModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, TournamentTablesComponent],
+  imports: [CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule, MatIconModule, IconLabelDirective, MatMenuModule, MatProgressBarModule, MatDialogModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, ShareUnavailableComponent, TournamentTablesComponent],
   templateUrl: './tournament-detail.component.html',
   styleUrls: ['./tournament-detail.component.scss'],
 })

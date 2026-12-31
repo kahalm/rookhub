@@ -6,6 +6,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { AdminService } from '../../../core/admin.service';
 import { AuthService } from '../../../core/auth.service';
+import { registerFormatLocaleData } from '../../../core/locale-data';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
@@ -375,5 +376,80 @@ describe('AdminBooksTabComponent Filterleiste (d12-rk-admin-books-filterlabel-ab
     expect(css).toMatch(/mat-form-field\.bf-group\{width:auto;min-width:200px;?\}/);
     const r = await fetch('/base/src/app/features/admin/tabs/admin-books-tab.component.html');
     expect(await r.text()).toMatch(/class="bf-group">\s*<mat-label>\{\{ 'admin\.books\.columns\.visibleFor'/);
+  });
+});
+
+describe('AdminBooksTabComponent – Zeilen (d15)', () => {
+  async function render() {
+    confirmStub.ask = jasmine.createSpy('ask').and.returnValue(of(false));
+    TestBed.configureTestingModule({
+      imports: [AdminBooksTabComponent],
+      providers: [
+        AdminGroupsStore,
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), provideRouter([]),
+        { provide: AdminService, useValue: { getBooks: () => of([
+          { id: 1, displayName: 'Endgame', fileName: 'e.pgn', kind: 'Puzzle', puzzleCount: 1036, accessGroupIds: [], isPublic: true, forKids: true },
+          { id: 2, displayName: 'Tactics', fileName: 't.pgn', kind: 'Study', puzzleCount: 9, accessGroupIds: [], ownerUserId: 1, ownerName: 'ich' },
+        ]) } },
+        { provide: AuthService, useValue: { currentUser: { userId: 1 }, has: () => true, isAdminLive: true } },
+        { provide: ConfirmService, useValue: confirmStub },
+      ],
+    });
+    registerFormatLocaleData();
+    TestBed.inject(TranslateService).use('de');
+    const fixture = TestBed.createComponent(AdminBooksTabComponent);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('Filter „Kinder“: Feld im Filterkasten, filtert die Tabelle, der Chip nimmt ihn zurück', async () => {
+    const { fixture, el } = await render();
+    const draw = async () => { fixture.detectChanges(); await fixture.whenStable(); fixture.detectChanges(); };
+    const toggle = el.querySelector<HTMLButtonElement>('.filters-toggle')!;
+    toggle.click();
+    await draw();
+    const field = [...el.querySelectorAll('.book-filters mat-form-field')]
+      .find(f => f.querySelector('mat-label')?.textContent === 'admin.books.columns.kids')!;
+    field.querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+    await draw();
+    const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
+    expect(options.map(o => o.textContent!.trim())).toEqual(['all', 'yes', 'no'].map(k => 'admin.books.filters.' + k));
+    options[1].click();
+    toggle.click();
+    await draw();
+    expect([...el.querySelectorAll('.book-name')].map(n => n.textContent)).toEqual(['Endgame']);
+    const chip = el.querySelector<HTMLButtonElement>('.filter-chip')!;
+    expect(chip.textContent).toContain('admin.books.columns.kids: admin.books.filters.yes');
+    chip.click();
+    await draw();
+    expect(el.querySelector('.filter-chip')).toBeNull();
+    expect(el.querySelectorAll('.book-name').length).toBe(2);
+  });
+
+  it('die Puzzle-Anzahl trägt den Tausendertrenner, auch in der Lösch-Rückfrage', async () => {
+    const { fixture, el } = await render();
+    expect(el.querySelector('td.mat-column-puzzleCount')!.textContent).toBe('1.036');
+    fixture.componentInstance.deleteBook(fixture.componentInstance.books()[0]);
+    expect(confirmStub.ask).toHaveBeenCalledWith('admin.books.deleteConfirm', { name: 'Endgame', count: '1.036' });
+  });
+
+  it('der Stift steht mittig neben dem Buchtitel', async () => {
+    const { el } = await render();
+    const mid = (e: Element) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+    const heads = [...el.querySelectorAll('.book-head')];
+    expect(heads.length).toBe(2);
+    for (const h of heads) expect(Math.abs(mid(h.querySelector('mat-icon')!) - mid(h.querySelector('.book-name')!))).toBeLessThanOrEqual(1);
+  });
+
+  it('Felder und Schalter halten Abstand zu den Zeilenlinien', async () => {
+    const { el } = await render();
+    const items = [...el.querySelectorAll('td :is(mat-form-field, mat-slide-toggle, .slug-input)')];
+    expect(el.querySelector('td .slug-input')).not.toBeNull();
+    for (const item of items) {
+      const [box, cell] = [item.getBoundingClientRect(), item.closest('td')!.getBoundingClientRect()];
+      expect(Math.min(box.top - cell.top, cell.bottom - box.bottom)).withContext(item.closest('td')!.className).toBeGreaterThanOrEqual(4);
+    }
   });
 });

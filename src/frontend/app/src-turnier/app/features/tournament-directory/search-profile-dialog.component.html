@@ -1,7 +1,5 @@
 <!-- d8-t-dialog-titel-fett: Titel, Inhalt und Knöpfe aus dem Baukasten (DESIGN 5.6) statt eigener .dialog-title/-actions -->
-<h2 mat-dialog-title>
-  {{ (data.profile ? 'tournamentDirectory.profile.editTitle' : 'tournamentDirectory.profile.newTitle') | translate }}
-</h2>
+<h2 mat-dialog-title>{{ (data.profile ? 'tournamentDirectory.profile.editTitle' : 'tournamentDirectory.profile.newTitle') | translate }}</h2>
 
 <mat-dialog-content class="form rh-scroll-hint">
   <mat-form-field appearance="outline" subscriptSizing="dynamic">

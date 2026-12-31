@@ -177,13 +177,14 @@ describe('LeagueHubAppComponent Umschalter zwischen Vereinen', () => {
 
 /** Vereine verwalten (0.700.0): der Reiter „Vereine" nur für Admins mit league.manage — der Server verlangt beides. */
 describe('LeagueHubAppComponent Reiter „Vereine"', () => {
-  async function tabs(isAdmin: boolean, manage: boolean): Promise<string[]> {
+  let nav: Element | null = null;
+  async function tabs(isAdmin: boolean, manage: boolean, has = (p: string) => p !== 'league.manage' || manage): Promise<string[]> {
     const user = { userId: 7, username: 'patrik' };
     TestBed.configureTestingModule({
       imports: [LeagueHubAppComponent],
       providers: [
         provideRouter([{ path: '**', component: StubPageComponent }]),
-        { provide: AuthService, useValue: { currentUser$: of(user), currentUser: user, isAdmin, has: (p: string) => p !== 'league.manage' || manage, logout: () => {} } },
+        { provide: AuthService, useValue: { currentUser$: of(user), currentUser: user, isAdmin, has, logout: () => {} } },
         { provide: HandoffService, useValue: { consumeIncoming: () => Promise.resolve(false) } },
         { provide: LocaleService, useValue: { init: () => {}, applyUnsaved: () => {} } },
         { provide: ThemeService, useValue: {} },
@@ -195,8 +196,18 @@ describe('LeagueHubAppComponent Reiter „Vereine"', () => {
     fixture.detectChanges();
     await fixture.whenStable();
     fixture.detectChanges();
+    nav = (fixture.nativeElement as HTMLElement).querySelector('nav.tabs');
     return Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('nav.tabs a')).map(a => a.textContent!.trim());
   }
+
+  // d15-l-leere-reiterleiste
+  it('ohne jedes LeagueHub-Recht keine leere Reiterleiste, mit league.view schon eine', async () => {
+    await tabs(false, false, () => false);
+    expect(nav).toBeNull();
+    TestBed.resetTestingModule();
+    expect(await tabs(false, false, p => p === 'league.view')).toContain('Prognosen');
+    expect(nav).not.toBeNull();
+  });
 
   it('Admin mit league.manage sieht ihn, ein Verwalter ohne Admin nicht', async () => {
     expect(await tabs(true, true)).toContain('Vereine');

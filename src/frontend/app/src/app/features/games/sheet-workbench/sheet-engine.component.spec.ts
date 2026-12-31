@@ -120,6 +120,28 @@ describe('SheetEngineComponent', () => {
     expect(readScanEngineChoice()).toEqual({ on: true, engine: 'rhe_lc0' });
   });
 
+  it('material: „Stockfish (in the browser)“ steht ungekürzt im Feld, breit und am Handy (d15)', async () => {
+    const f = create();
+    const tr = TestBed.inject(TranslateService);
+    tr.setTranslation('en', { sheetEdit: { engine: { title: 'Engine', pick: 'Choose engine', browser: 'Stockfish (in the browser)' } } });
+    tr.use('en');
+    f.componentRef.setInput('material', true);
+    const el = f.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    for (const width of [600, 358]) {
+      el.style.width = `${width}px`;
+      f.detectChanges();
+      await f.whenStable();
+      f.detectChanges();
+      const value = el.querySelector<HTMLElement>('.mat-mdc-select-value')!;
+      expect(value.textContent).toContain('Stockfish (in the browser)');
+      expect(value.scrollWidth).withContext(`${width} px`).toBeLessThanOrEqual(value.clientWidth);
+      expect(value.clientWidth).withContext(`${width} px`).toBeGreaterThan(200);   // vorher 182 px, je nach Schrift abgeschnitten
+      expect(el.scrollWidth).toBeLessThanOrEqual(width);
+    }
+    el.remove();
+  });
+
   it('ohne material (LeagueHub) bleiben die nativen Felder', () => {
     const el = create().nativeElement as HTMLElement;
     expect(el.querySelector('select.se-pick')).toBeTruthy();

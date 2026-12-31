@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { textContrast } from '../../../testing/contrast';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -46,5 +47,13 @@ describe('MergedTreeSelectDialogComponent', () => {
     f.detectChanges();
     expect([...f.componentInstance.selected()]).toEqual([2]);
     expect([...el.querySelectorAll<HTMLInputElement>('input[type=checkbox]')].map(i => i.disabled)).toEqual([false, true]);
+  });
+
+  it('das feste Kästchen des Schreibziels bleibt lesbar und der Hinweis nennt den Grund — nur mit Schreibziel', () => {
+    const { el } = make([rep(1, false, false), rep(2, false, false)], [1, 2], 2);
+    expect(el.querySelector('.hint')!.textContent).toContain('repertoire.mergedTree.chooseHintTarget');
+    expect(textContrast(el.querySelector('.mdc-checkbox--disabled ~ label, .rep:last-of-type label')!)).toBeGreaterThanOrEqual(4.5);
+    TestBed.resetTestingModule();
+    expect(make([rep(1, false, false)], [1]).el.querySelector('.hint')!.textContent).not.toContain('chooseHintTarget');
   });
 });

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CountPipe } from '../../../shared/format/count';
 import { PlanChapter, PlanRule } from './plans.models';
@@ -17,12 +18,13 @@ const PANELS: readonly RulePanel[] = ['evidence', 'exceptions', 'counter'];
   selector: 'app-plan-rule-spots',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, TranslatePipe, CountPipe, PlanSpotCardComponent],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, CountPipe, PlanSpotCardComponent],
   template: `
     <div class="tools">
       @for (p of panels; track p) {
         @if (rule()[p].length) {
           <button mat-button type="button" [attr.aria-expanded]="open() === p" (click)="toggle(p)">
+            <mat-icon>{{ open() === p ? 'expand_less' : 'expand_more' }}</mat-icon>
             {{ 'plans.rules.' + p | translate: { count: total(p) | count } }}
           </button>
         }
@@ -42,11 +44,12 @@ const PANELS: readonly RulePanel[] = ['evidence', 'exceptions', 'counter'];
   `,
   styles: [`
     :host { display: block; }
-    .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 4px 0 0 -12px; }
-    .some { margin: 4px 0 0; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 199px)); gap: 10px; margin-top: 4px; }
+    .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; margin: 4px 0 -8px -12px; }
+    .some { margin: 12px 0 0; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 199px)); gap: 10px; margin-top: 12px; }
+    .some + .cards { margin-top: 4px; }
     @media (max-width: 599.98px) {
-      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .cards { grid-template-columns: repeat(2, minmax(0, 199px)); }
     }
   `],
 })

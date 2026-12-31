@@ -1,3 +1,9 @@
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
+import { OfflineQueueService } from '../../core/offline-queue.service';
+import { OfflineService } from '../../core/offline.service';
+import { SnackbarService } from '../../core/snackbar.service';
 import { OfflineSettingsCardComponent } from './offline-settings-card.component';
 
 function make(offlineOverride?: any) {
@@ -67,5 +73,22 @@ describe('OfflineSettingsCardComponent cacheDetail', () => {
     c.offlineBooks = 0;
     c.offlineRepertoires = 0;
     expect(c.cacheDetail).toBe('');
+  });
+});
+
+describe('OfflineSettingsCardComponent Abstand (d15-rk-profil-offline-feld-klebt)', () => {
+  it('20 px zwischen Erklärsatz und erstem Feld — die schwebende Beschriftung klebt nicht am Satz', () => {
+    const { offline } = make();
+    TestBed.configureTestingModule({
+      imports: [OfflineSettingsCardComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: OfflineService, useValue: offline }, { provide: OfflineQueueService, useValue: { pendingCount: () => 0 } },
+        { provide: SnackbarService, useValue: {} }],
+    });
+    const fixture = TestBed.createComponent(OfflineSettingsCardComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const gap = el.querySelector('mat-form-field')!.getBoundingClientRect().top - el.querySelector('.offline-hint')!.getBoundingClientRect().bottom;
+    expect(Math.round(gap)).toBe(20);
   });
 });

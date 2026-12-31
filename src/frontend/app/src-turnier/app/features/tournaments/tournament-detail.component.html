@@ -156,17 +156,23 @@
     } @else {
       <!-- Kein Turnier: sagen warum, und einen Weg weiter anbieten — vorher blieb die Seite leer. -->
       <div class="detail-container">
-        <mat-card class="load-failed">
-          @if (loadFailure === 'notFound') {
-            <p role="alert">{{ 'tournaments.detail.notFound' | translate }}</p>
-          } @else {
-            <app-load-error messageKey="tournaments.detail.loadTournamentFailed" [error]="loadError" (retry)="loadTournament()" />
-          }
-          <div class="load-failed-actions">
-            <a mat-stroked-button routerLink="/tournaments/calendar">
-              <mat-icon>event</mat-icon> {{ 'nav.tournamentCalendar' | translate }}
-            </a>
+        @if (loadFailure === 'notFound') {
+          <div role="alert">
+            <app-share-unavailable textKey="tournaments.detail.notFound" [showHome]="false">
+              <a mat-stroked-button routerLink="/tournaments/calendar">
+                <mat-icon>event</mat-icon> {{ 'nav.tournamentCalendar' | translate }}
+              </a>
+            </app-share-unavailable>
           </div>
-        </mat-card>
+        } @else {
+          <mat-card class="load-failed">
+            <app-load-error messageKey="tournaments.detail.loadTournamentFailed" [error]="loadError" (retry)="loadTournament()" />
+            <div class="load-failed-actions">
+              <a mat-stroked-button routerLink="/tournaments/calendar">
+                <mat-icon>event</mat-icon> {{ 'nav.tournamentCalendar' | translate }}
+              </a>
+            </div>
+          </mat-card>
+        }
       </div>
     }

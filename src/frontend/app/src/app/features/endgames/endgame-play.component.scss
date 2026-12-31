@@ -26,6 +26,10 @@
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .stages { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
 .stages mat-button-toggle-group { flex-wrap: wrap; max-width: 100%; }
+// Fünf Startstellungen passen mit weniger Polster in eine Zeile; bricht es doch um (lange Sprache, schmal), füllen die Segmente ihre Zeile (wie .wd-density).
+.kinds ::ng-deep .mat-button-toggle-label-content { padding: 0 8px; }
+.stages mat-button-toggle { flex: 1 0 auto; max-width: 100%; }
+.stages mat-button-toggle:not(.mat-button-toggle-checked) { box-shadow: 0 -1px 0 color-mix(in srgb, currentColor 30%, transparent); }
 .moves { display: flex; flex-wrap: wrap; gap: 4px 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .pair { white-space: nowrap; }
 .computing { text-align: center; }
@@ -39,6 +43,10 @@
 @media (min-width: 560px) and (max-height: 599.98px) {
   .board-section { width: min(50vw, calc(100vh - 156px)); min-width: min(160px, 100%); }
 }
+// Neben dem Brett bricht die Reihe der Startstellungen auch am Tablet und im kleinen Laptopfenster um (DESIGN 5.12): 12 px Radius statt der Pille.
+@media (max-width: 1199.98px) {
+  .stages .kinds { border-radius: 12px; }
+}
 // Einspaltig lässt das Brett unter sich Platz für die Karte.
 @media (max-width: 559.98px), (max-width: 899.98px) and (orientation: portrait) {
   .play-layout { flex-direction: column; gap: 12px; }
@@ -49,18 +57,20 @@
   // Titel und „So geht’s“ in einer Zeile, das Brett soll nicht nach unten rutschen.
   .header h1 { font-size: 1.2rem; }
   .header app-endgame-guide-button { margin-left: auto; }
+  .kinds ::ng-deep .mat-button-toggle-label-content { padding: 0 6px; }
 }
-// UI-Größe ab 125 % am Handy: der Titel bekommt die Zeile, „So geht’s“ und (?) stehen darunter. Sonst steht er buchstabenweise da (DESIGN 3.7).
+// UI-Größe ab 125 % am Handy: der Titel bekommt die Zeile, „So geht’s“ steht darunter. Sonst steht er buchstabenweise da (DESIGN 3.7).
 @media (max-width: 359.98px) {
   .header { flex-wrap: wrap; }
   .header h1 { flex: 1 1 calc(100% - 52px); }
   .header app-endgame-guide-button { margin-left: 12px; }
-  .header app-help-hint { order: 1; }
+  .stages mat-button-toggle-group { border-radius: 12px; }
   // Zweizeiliger Kopf und mehr Umbrüche in der Karte: Am kleinen Handy (320 × 640) bliebe der Hauptknopf sonst unter dem Bild.
   .board-section { width: min(100%, calc(100vh - 440px)); min-width: min(200px, 100%); }
 }
 @media (pointer: coarse) {
   .actions button { min-height: 44px; }
+  .stages mat-button-toggle-group { --mat-button-toggle-height: 44px; }
 }
 @media (min-width: 2400px) {
   .play-page { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }

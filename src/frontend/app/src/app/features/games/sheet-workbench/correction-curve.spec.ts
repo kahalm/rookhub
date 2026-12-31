@@ -21,6 +21,7 @@ describe('correctionCurve', () => {
     expect(c.curve.every(v => v != null)).toBeTrue();
     expect(c.same).toBe(6);
     expect(c.marks.some(m => m.ply === 3)).toBeTrue();      // 2…Nc6 verschenkt
+    expect(c.marks.every(m => ['?', '??', '✗'].includes(m.symbol!))).toBeTrue();
   });
 
   it('bricht ab der ersten Änderung ab — die Analyse gehört zur gespeicherten Partie', () => {

@@ -133,7 +133,11 @@ export function isHomeUrl(url: string): boolean {
          Platz fuer die Spalte daneben. Hier statt im Brett, damit die Titelzeile genauso breit wird
          (--kid-row = Brett + Abstand 28px + Spalte 400px). Die Ansichten stehen in shared/kids-layout.ts. */
       --kid-vh: 1vh;
-      --kid-board: max(min(calc(var(--kid-vh) * 100 - 170px), calc(100vw - 500px), 820px), 300px);
+      --kid-board-max: max(min(calc(var(--kid-vh) * 100 - 170px), calc(100vw - 500px), 820px), 300px);
+      /* chessground zeichnet das Brett auf ganze Vielfache von 8 px abgerundet; der Rahmen nimmt dieselbe Breite, sonst bleibt
+         rechts und unten ein heller Streifen (d15-k-brett-schmaler-als-rahmen). Die Ansichten unten setzen nur
+         --kid-board-max. Ohne round() (Chromium < 125, Boox) gilt der ungerundete Wert. */
+      --kid-board: var(--kid-board-max);
       --kid-row: calc(var(--kid-board) + 428px);
       display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh;
       background: radial-gradient(circle at 10% 0%, #fff7d6 0, transparent 40%), var(--kid-bg);
@@ -141,6 +145,10 @@ export function isHomeUrl(url: string): boolean {
     }
     @supports (height: 100svh) {
       :host { --kid-vh: 1svh; }
+    }
+    /* 1vw in der Abfrage: Sass rechnet round() mit festen px-Werten sonst schon beim Bauen aus. */
+    @supports (width: round(down, 1vw, 8px)) {
+      :host { --kid-board: round(down, var(--kid-board-max), 8px); }
     }
     /* Breitbild-Stufe (DESIGN 4.1, a1-k-ultrawide-board-small): ab 2400 px waechst das Brett bis zur Fensterhoehe
        (hoechstens 1240 px statt 820), --kid-row, Kopfzeile und Koordinaten wachsen mit. Startseite und Karten nehmen
@@ -151,7 +159,7 @@ export function isHomeUrl(url: string): boolean {
        Seite bei 3440×1440 1462 px hoch, die Fußzeile 22 px unter der Falz (b1-Nachprüfung). */
     @media (min-width: 2400px) {
       :host {
-        --kid-board: max(min(calc(var(--kid-vh) * 100 - 230px), calc(100vw - 600px), 1240px), 300px);
+        --kid-board-max: max(min(calc(var(--kid-vh) * 100 - 230px), calc(100vw - 600px), 1240px), 300px);
         --kid-side: 480px;
         --kid-row: calc(var(--kid-board) + 508px);
         --kid-wide-max: 1880px;
@@ -161,11 +169,11 @@ export function isHomeUrl(url: string): boolean {
        Titelzeile dort nicht um —, dazu der Schatten unter dem Brett), daneben die Spalte mit ihrer Mindestbreite
        (280px + Abstand + Rand = 340px). Ohne Untergrenze — 300px liefen bei 390px Fensterhoehe unten aus dem Bild. */
     @media ${KID_SHORT} {
-      :host { --kid-board: min(calc(var(--kid-vh) * 100 - 116px), calc(100vw - 340px)); }
+      :host { --kid-board-max: min(calc(var(--kid-vh) * 100 - 116px), calc(100vw - 340px)); }
     }
     /* Untereinander: das Brett so breit wie moeglich, die Titelzeile genauso breit wie das Brett. */
     @media ${KID_STACKED} {
-      :host { --kid-board: min(92vw, 70vh, 640px); --kid-row: var(--kid-board); }
+      :host { --kid-board-max: min(92vw, 70vh, 640px); --kid-row: var(--kid-board); }
     }
     .top { box-sizing: border-box; width: 100%; max-width: var(--kid-page-width, 980px); margin: 0 auto;
            padding: 10px 16px; display: flex; align-items: center; justify-content: space-between;

@@ -20,6 +20,7 @@ import { localizeSan } from '../../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../../shared/chess/san-notation';
 import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
 import { ShortcutKeyPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
+import { ConfirmJumpDirective } from '../../../shared/move-nav/confirm-jump.directive';
 
 /** Der Ausschnitt im Prüfteil: aus welchem Foto, und woher die Markierung stammt (1.146.0). */
 export interface CheckCrop {
@@ -51,7 +52,7 @@ export interface CheckCrop {
   selector: 'app-sheet-workbench',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpokenMovesDirective, NgClass, TranslatePipe, ShortcutKeyPipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent],
+  imports: [SpokenMovesDirective, ConfirmJumpDirective, NgClass, TranslatePipe, ShortcutKeyPipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent],
   templateUrl: './sheet-workbench.component.html',
   styleUrl: './sheet-workbench.component.scss',
 })

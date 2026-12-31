@@ -86,8 +86,11 @@ export const SCROLL_FROM_LEVEL = 5;
   `,
   styles: [KID_BACK, KID_COUNTER, `
     :host { display: block; max-width: ${KID_MAP_WIDTH}; box-sizing: border-box; margin: 0 auto; padding: 16px; }
-    .head { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
-    .head h1 { flex: 1; margin: 0; font-size: 1.9rem; color: var(--kid-title); text-align: center; }
+    /* Aeussere Spalten gleich breit: der Titel steht mittig, egal wie breit Pille und Zaehler sind (wie /courses). */
+    .head { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; margin-bottom: 16px; }
+    .head .back { justify-self: start; }
+    .head .kid-counter { justify-self: end; }
+    .head h1 { margin: 0; font-size: 1.9rem; color: var(--kid-title); text-align: center; }
     .info { text-align: center; font-size: 1.2rem; }
     .grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px;
             grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); }
@@ -132,6 +135,9 @@ export const SCROLL_FROM_LEVEL = 5;
     }
     /* UI-Sweep 2026-10-11 (r2-k-map-cols): am Handy drei statt zwei Spalten — 40 Stufen waren 20 Reihen, 3 300 px Wischen. */
     @media (max-width: 479.98px) {
+      /* Lange Titel („Csillagvadászat") duerfen trennen, statt den Zaehler aus dem Bild zu schieben. */
+      .head { gap: 8px; }
+      .head h1 { font-size: 1.4rem; hyphens: auto; overflow-wrap: anywhere; }
       .grid { gap: 10px; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
       .level { min-height: 118px; padding: 12px 4px 8px; border-radius: 20px; }
       .icon { font-size: 2.1rem; }

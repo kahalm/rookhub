@@ -77,19 +77,32 @@
               <p class="status wrong" role="status"><mat-icon>cancel</mat-icon>{{ 'repertoire.mergedTree.train.wrong' | translate }}</p>
             }
           }
-          @case ('END') { <p class="status" role="status"><mat-icon>flag</mat-icon>{{ 'repertoire.mergedTree.train.pathEnd' | translate }}</p> }
+          @case ('END') {
+            @if (session.empty) {
+              <div class="empty-state">
+                @if (emptyKey; as key) { <p role="status">{{ key | translate }}</p> }
+                @if (emptyKey === 'repertoire.mergedTree.noRepertoires') {
+                  <a mat-stroked-button class="empty-link" routerLink="/repertoires">{{ 'repertoire.detail.backToList' | translate }}</a>
+                } @else {
+                  <a mat-stroked-button class="empty-link" [routerLink]="['/repertoires/tree']" [queryParams]="treeQuery">{{ 'repertoire.mergedTree.train.back' | translate }}</a>
+                }
+              </div>
+            } @else {
+              <p class="status" role="status"><mat-icon>flag</mat-icon>{{ 'repertoire.mergedTree.train.pathEnd' | translate }}</p>
+            }
+          }
           @case ('ERROR') {
             <app-load-error [error]="failure" messageKey="repertoire.mergedTree.loadFailed" (retry)="session.retry()" />
           }
         }
         @if (mobile()) {
           <ng-container [ngTemplateOutlet]="notes" />
-        } @else {
+        } @else if (!session.empty) {
           <ng-container [ngTemplateOutlet]="actions" />
         }
       </div>
     </div>
-    @if (mobile()) {
+    @if (mobile() && !session.empty) {
       <div class="bar" appTreeFrameBar><ng-container [ngTemplateOutlet]="actions" /></div>
     }
   }

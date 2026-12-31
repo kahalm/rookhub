@@ -60,7 +60,7 @@ describe('PrepPlayerComponent', () => {
     expect(dlg.classList).toContain('inline');
     expect((dlg as HTMLDialogElement).open).toBeTrue();
     expect(el().querySelector('h2')?.textContent).toContain('Carlsen, Magnus');
-    expect(el().querySelector('.card-meta')?.textContent).toContain('Mega 300');            // die Quellen
+    expect(el().querySelector('.card-meta')?.textContent).toContain('playerCard.srcMega 300');            // die Quellen
     expect(el().querySelector('.card-meta a')?.getAttribute('href')).toBe('https://ratings.fide.com/profile/1503014');
     expect(el().querySelector('.prep-scope')?.textContent).toContain('prep.loadedPartial');
     expect(el().querySelector('.prep-scope button')?.textContent).toContain('prep.loadAll');
@@ -153,6 +153,120 @@ describe('PrepPlayerComponent', () => {
     box.click();
     await settle();
     expect(api.card).toHaveBeenCalledWith(31252, { all: false, twin: true, years: 10 });
+  });
+
+  it('Verlaufseintrag einer Partie von vor dem Neuladen der Seite: wird übersprungen (1.241.1)', async () => {
+    history.pushState({ ...(history.state ?? {}), rhCardGame: 'alt' }, '');
+    const done = new Promise<void>(r => window.addEventListener('popstate', () => r(), { once: true }));
+    await create(card());
+    await done;
+    expect(history.state?.rhCardGame).toBeUndefined();
+    expect(el().querySelector('h2')?.textContent).toContain('Carlsen, Magnus');
+  });
+
+  describe('Partie nachspielen und zurück (1.241.1)', () => {
+    const GAME = { date: '2025.07.29', vs: 'Duda, Jan-Krzysztof', color: 's' as const,
+      pgn: '[White "Duda, Jan-Krzysztof"]\n[Black "Carlsen, Magnus"]\n[Result "1/2-1/2"]\n\n1. e4 e5 2. Nf3 Nc6 1/2-1/2\n' };
+    const RECENT = Array.from({ length: 8 }, (_, i) => ({ ...GAME, date: `2025.07.${10 + i}`, event: 'Test', vs_elo: '2700', score: 0.5, opening: '1.e4 e5' }));
+    const replay = () => el().querySelector('lh-game-replay');
+    const rows = () => el().querySelectorAll<HTMLElement>('table.recent tr');
+    let spacer: HTMLElement;
+    let before: unknown;
+
+    /** history.back()/forward() wirken erst mit dem popstate-Ereignis. */
+    async function moved(act: () => void): Promise<void> {
+      const done = new Promise<void>(r => window.addEventListener('popstate', () => r(), { once: true }));
+      act();
+      await done;
+      await settle();
+    }
+
+    async function openRow(i: number): Promise<void> {
+      rows()[i].click();
+      await settle();
+      expect(replay()).not.toBeNull();
+    }
+
+    beforeEach(async () => {
+      before = history.state;
+      await create(card({ recent: RECENT }));
+      api.recent.and.resolveTo({ fide: '1503014', games: RECENT.map(r => ({ ...GAME, date: r.date })) });
+      spacer = document.createElement('div');                                     // Seite sicher höher als das Fenster
+      spacer.style.height = '3000px';
+      document.body.appendChild(spacer);
+    });
+
+    afterEach(async () => {
+      if (history.state?.rhCardGame) await moved(() => history.back());
+      spacer.remove();
+      window.scrollTo(0, 0);
+    });
+
+    it('„Zurück“ im Browser führt zur Karte, an dieselbe Stelle der Liste; „Vorwärts“ zeigt die Partie wieder', async () => {
+      window.scrollTo(0, 400);
+      await openRow(5);
+      expect(history.state?.rhCardGame).toBeTruthy();
+      window.scrollTo(0, 0);
+      await moved(() => history.back());
+      expect(replay()).toBeNull();
+      expect(history.state).toEqual(before);
+      expect(window.scrollY).toBe(400);
+      expect(document.activeElement).toBe(rows()[5]);
+      await moved(() => history.forward());
+      expect(replay()).not.toBeNull();
+    });
+
+    it('„Zurück zur Karte“ nimmt den Verlaufseintrag mit weg und stellt Rollposition und Fokus wieder her', async () => {
+      window.scrollTo(0, 300);
+      await openRow(2);
+      window.scrollTo(0, 0);
+      await moved(() => (Array.from(el().querySelectorAll('button')).find(b => b.textContent?.includes('playerCard.backToCard')) as HTMLButtonElement).click());
+      expect(replay()).toBeNull();
+      expect(history.state?.rhCardGame).toBeUndefined();
+      expect(window.scrollY).toBe(300);
+      expect(document.activeElement).toBe(rows()[2]);
+    });
+
+    it('zweimal schnell auf „Zurück zur Karte“ verlässt die Seite nicht', async () => {
+      await openRow(1);
+      const back = spyOn(history, 'back').and.callThrough();
+      const button = Array.from(el().querySelectorAll('button')).find(b => b.textContent?.includes('playerCard.backToCard')) as HTMLButtonElement;
+      await moved(() => { button.click(); button.click(); });
+      expect(back).toHaveBeenCalledTimes(1);
+      expect(replay()).toBeNull();
+    });
+
+    it('Seite verlassen, während die Partie noch lädt: kein Verlaufseintrag auf der nächsten Seite', async () => {
+      let answer!: (r: { fide: string; games: typeof GAME[] }) => void;
+      api.recent.and.returnValue(new Promise(r => { answer = r; }) as never);
+      rows()[0].click();
+      const push = spyOn(history, 'pushState').and.callThrough();
+      harness.fixture.destroy();
+      answer({ fide: '1503014', games: RECENT.map(r => ({ ...GAME, date: r.date })) });
+      await new Promise(r => setTimeout(r));
+      expect(push).not.toHaveBeenCalled();
+    });
+
+    it('steht darüber inzwischen weniger (Eröffnungsbaum lädt neu), bleibt trotzdem die Zeile an ihrem Platz', async () => {
+      const above = document.createElement('div');
+      above.style.height = '500px';
+      document.body.prepend(above);
+      window.scrollTo(0, 600);
+      const top = rows()[4].getBoundingClientRect().top;
+      await openRow(4);
+      above.style.height = '200px';
+      await moved(() => history.back());
+      expect(rows()[4].getBoundingClientRect().top).toBeCloseTo(top, 0);
+      above.remove();
+    });
+
+    it('Karte neu geladen, während die Partie offen ist: kein toter Verlaufseintrag', async () => {
+      await openRow(0);
+      await moved(() => harness.routeDebugElement!.componentInstance.setTwin(true));
+      expect(replay()).toBeNull();
+      expect(history.state?.rhCardGame).toBeUndefined();
+      expect(rows().length).toBe(8);
+    });
   });
 
   it('Konten erscheinen, wenn die API sie liefert; ohne FIDE-ID kein FIDE-Link', async () => {

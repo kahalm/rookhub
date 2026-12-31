@@ -334,6 +334,27 @@ describe('WorksheetSolveComponent Ladefehler', () => {
     expect(el.querySelector('app-share-unavailable')?.textContent).toContain('worksheets.solve.notFound');
     expect(el.querySelector('app-share-unavailable a.to-home')?.getAttribute('href')).toBe('/');
     expect(el.querySelector('app-load-error')).toBeNull();
+    // d15-rk-w-ungueltig-seitenrand-12px (DESIGN 5.10)
+    expect(getComputedStyle(el.querySelector('.wsv-page')!).paddingLeft).toBe('16px');
+  });
+
+  it('Aufgabe: Tipp nennt die Stufe, die der Klick aufdeckt; „Weiter“ steht rechts, auch nach dem Umbruch', async () => {
+    const { fixture, el, request } = await open();
+    request().flush({ name: 'Mittwoch', boardTheme: null, items: [item()] });
+    fixture.detectChanges();
+    expect(getComputedStyle(el.querySelector('.wsv-page')!).paddingLeft).toBe('12px');
+    const hint = () => el.querySelector<HTMLButtonElement>('[data-testid="wsv-hint"]')!;
+    expect(hint().textContent).toContain('solver.hints.show');
+    expect(hint().textContent).toContain('(1/3)');
+    hint().click();
+    fixture.detectChanges();
+    expect(hint().textContent).toContain('solver.hints.next');
+    expect(hint().textContent).toContain('(2/3)');
+    for (const width of ['366px', '900px']) {
+      const row = el.querySelector('.wsv-actions') as HTMLElement;
+      row.style.width = width;
+      expect(el.querySelector('.wsv-next')!.getBoundingClientRect().right).withContext(width).toBeCloseTo(row.getBoundingClientRect().right, 0);
+    }
   });
 
   for (const status of [500, 429, 0]) {

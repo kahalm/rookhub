@@ -145,7 +145,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
               <div class="board-bar">
                 <span class="board-hint">{{ (whiteMoves() ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</span>
                 <button mat-icon-button type="button" (click)="flipped.set(!flipped())" [appIconLabel]="'trainingVideos.flip' | translate">
-                  <mat-icon>swap_vert</mat-icon>
+                  <mat-icon>cached</mat-icon>
                 </button>
               </div>
             </div>
@@ -234,7 +234,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .part-label { font-weight: 400; font-size: .7em; color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
     .meta { font-size: .85rem; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
-    .summary { margin: 0 0 16px; overflow-wrap: anywhere; }
+    .summary { margin: 0 0 16px; max-width: 75ch; overflow-wrap: anywhere; }
     .clamp-more { background: none; border: 0; padding: 0 2px; color: var(--rh-accent); cursor: pointer; font: inherit; text-decoration: underline; }
     .empty-state { text-align: center; padding: 2rem 1rem; }
     .guest-note { margin: 0 0 8px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }

@@ -15,7 +15,7 @@ import { UserVideosService } from '../features/user-videos/user-videos.service';
 import { MenuService } from '../core/menu.service';
 import { InAppNotificationService } from '../core/in-app-notification.service';
 import { MessageService } from '../core/message.service';
-import { LocaleService } from '../core/locale.service';
+import { LocaleService, SUPPORTED_LANGS } from '../core/locale.service';
 import { ThemeService } from '../core/theme.service';
 import { EinkService } from '../core/eink.service';
 import { HandoffService } from '../core/handoff.service';
@@ -24,6 +24,7 @@ import { MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
 import { DISCORD_INVITE_URL, FEEDBACK_URL, KOFI_URL } from '../core/community';
 import { environment } from '../../environments/environment';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../testing/contrast';
 
 /** Video-Archiv-Zähler ohne Netz (HttpClient ist in Angular 22 im Root vorhanden — ohne Stub ginge eine echte Anfrage raus). */
 const USER_VIDEOS_STUB = { provide: UserVideosService, useValue: { count$: of(0), refreshCount: () => {}, resetCount: () => {} } };
@@ -166,7 +167,7 @@ describe('NavbarComponent', () => {
 
 describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
   let themeMock: { preference: string; isDark: boolean; toggle: () => void; setPreference: jasmine.Spy };
-  function render(opts: { loggedIn?: boolean; keys?: string[]; perms?: string[]; eink?: boolean; theme?: string; leagueHub?: string | null; clubHub?: string | null } = {}) {
+  function render(opts: { loggedIn?: boolean; keys?: string[]; perms?: string[]; eink?: boolean; theme?: string; languages?: { code: string; label: string }[]; leagueHub?: string | null; clubHub?: string | null } = {}) {
     themeMock = { preference: opts.theme ?? 'system', isDark: false, toggle: () => {}, setPreference: jasmine.createSpy('setPreference') };
     TestBed.configureTestingModule({
       imports: [NavbarComponent],
@@ -184,7 +185,7 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
         { provide: MenuService, useValue: { visible$: of(new Set<string>(opts.keys ?? [])) } },
         { provide: InAppNotificationService, useValue: { unseenCount$: of(0), refreshCount: () => {}, reset: () => {}, list: () => of([]), markAllSeen: () => of(null) } },
         { provide: MessageService, useValue: { userUnread$: of(0), refreshUserUnread: () => {}, reset: () => {} } },
-        { provide: LocaleService, useValue: { languages: [], current: 'en', use: () => {} } },
+        { provide: LocaleService, useValue: { languages: opts.languages ?? [], current: 'en', use: () => {} } },
         { provide: ThemeService, useValue: themeMock },
         { provide: EinkService, useValue: { enabled: signal(!!opts.eink) } },
         // Nur wo ein Test die LeagueHub-Adresse vorgibt: sonst der echte Dienst (im Testlauf localhost → keine Adresse).
@@ -454,6 +455,51 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     expect(getComputedStyle(note).opacity).toBe('1');
     close();
   });
+
+  const LANGS = SUPPORTED_LANGS.map(code => ({ code, label: code === 'ar' ? 'العربية' : 'Sprache ' + code }));
+  function openLanguages(fixture: ReturnType<typeof render>): { panel: HTMLElement; close: () => void } {
+    const close = openMenu(fixture);
+    document.querySelector<HTMLElement>('.cdk-overlay-container button.lang-item')!.click();
+    fixture.detectChanges();
+    return { panel: document.querySelector<HTMLElement>('.cdk-overlay-container .nav-submenu.mat-mdc-menu-panel')!, close };
+  }
+
+  it('Sprachmenü: höchstens Fensterhöhe minus 16 px, scrollt innen, die letzte Sprache ist erreichbar', () => {
+    const fixture = render({ loggedIn: false, keys: ['puzzles'], languages: LANGS });
+    const { panel, close } = openLanguages(fixture);
+    expect(getComputedStyle(panel).maxHeight).toBe(`${window.innerHeight - 16}px`);
+    expect(panel.offsetHeight).toBeLessThanOrEqual(window.innerHeight - 16);
+    expect(panel.scrollHeight).withContext('Test braucht mehr Sprachen als Platz').toBeGreaterThan(panel.clientHeight);
+    panel.scrollTop = 99999;
+    const items = panel.querySelectorAll('.lang-partial-item');
+    expect(items[items.length - 1].getBoundingClientRect().bottom).toBeLessThanOrEqual(panel.getBoundingClientRect().bottom);
+    close();
+  });
+
+  it('Sprachmenü: Häkchen nur an der aktiven Sprache, sonst kein Symbol; Texte fluchten; Name getrennt vom Anteil (rechts nach links)', () => {
+    const fixture = render({ loggedIn: false, keys: ['puzzles'], languages: LANGS });
+    const { panel, close } = openLanguages(fixture);
+    const items = Array.from(panel.querySelectorAll<HTMLElement>('button[role="menuitemradio"]'));
+    expect(items.length).toBe(LANGS.length);
+    expect(items.filter(i => i.getAttribute('aria-checked') === 'true').map(i => i.textContent!.trim())).toEqual(['checkSprache en']);
+    expect(new Set(items.map(i => i.querySelector('mat-icon')!.textContent!.trim()))).toEqual(new Set(['check', '']));
+    expect(new Set(items.map(i => Math.round(i.querySelector('mat-icon + * span, span')!.getBoundingClientRect().left))).size).toBe(1);
+    expect(items.find(i => i.textContent!.includes('العربية'))!.querySelector('bdi')!.textContent).toBe('العربية');
+    close();
+  });
+
+  for (const dark of [false, true]) {
+    it(`Überschriften in Glocke und Untermenüs ≥ 4,5:1 (${dark ? 'dunkel' : 'hell'})`, () => {
+      const was = setDarkTheme(dark);
+      const cleanup = mountWithComponentStyles(NavbarComponent,
+        '<div class="lang-menu-label">Sprache</div><span class="notif-header-title">Titel</span>', 'var(--mat-sys-surface-container)');
+      try {
+        for (const sel of ['.lang-menu-label', '.notif-header-title']) {
+          expect(textContrast(document.querySelector(sel)!)).withContext(sel).toBeGreaterThanOrEqual(4.5);
+        }
+      } finally { cleanup(); setDarkTheme(was); }
+    });
+  }
 
   // Impressum/Datenschutz standen nur unter der Anmeldekarte — eingeloggt nie erreichbar, am Handy (Fusszeile aus)
   // auch abgemeldet nicht (UX-017). mat-menu-item ist 48 px hoch, also ein volles Beruehrziel.

@@ -3,6 +3,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
+import { mountWithComponentStyles } from '../../testing/contrast';
 import { LeaderboardsComponent } from './leaderboards.component';
 import { LeaderboardService, Leaderboards } from './leaderboard.service';
 
@@ -17,6 +18,15 @@ function data(period: string): Leaderboards {
 }
 
 describe('LeaderboardsComponent', () => {
+  it('Trennlinie der Zeilen ist gerade (kein Eckenradius)', () => {
+    const clean = mountWithComponentStyles(LeaderboardsComponent, '<div class="lb-row probe">x</div><div class="lb-row">y</div>');
+    try {
+      const cs = getComputedStyle(document.querySelector('.lb-row.probe')!);
+      expect(cs.borderBottomLeftRadius).toBe('0px');
+      expect(cs.borderBottomWidth).toBe('1px');
+    } finally { clean(); }
+  });
+
   it('loads the default period (weekly) on init', () => {
     const svc: any = { get: jasmine.createSpy('get').and.callFake((p: string) => of(data(p))) };
     const c = new LeaderboardsComponent(svc);

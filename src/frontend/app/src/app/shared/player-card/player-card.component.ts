@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { AuthService } from '@rh/core/auth.service';
 import { PLAYER_CARD_API } from './player-card-api';
 import { MyGamesService } from '@lh/core/my-games.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SPEED } from '@lh/core/league-format';
-import { cardDate, cardLang, cardPct, cardSanText } from './card-lang';
+import { cardCount, cardDate, cardLang, cardPct, cardSanText } from './card-lang';
 import { OpeningStats, PlayerCard, ProfileView, RecentGame, TreeFilter } from '@lh/core/league.models';
 import { TREE_FILTER_KEY, effectiveTreeFilter, normalizeTreeFilter, openingTreeFilter } from './tree-filter';
 import { localStore, readJson, writeJson } from '@rh/core/local-json-store';
@@ -19,6 +19,11 @@ import { copyText } from '../clipboard.util';
 import { familyHost } from '../../core/partner-site';
 
 type Show = 'w' | 's' | 'b';
+
+/** Partiequellen, wie der Server sie nennt → Sprachschlüssel („beide“ = Lumbra und chess-results). */
+const SOURCE_NAMES: Record<string, string> = {
+  Mega: 'playerCard.srcMega', Lumbra: 'playerCard.srcLumbra', 'Mega+Lumbra': 'playerCard.srcMegaLumbra', beide: 'playerCard.srcLumbraResults',
+};
 
 /** Eröffnungsnamen zum ersten Zug (Sprachschlüssel, e1-rk-prep-card-german); ohne Namen steht der Zug selbst da. */
 const OPENINGS_WHITE: Record<string, string> = {
@@ -44,6 +49,7 @@ const OPENINGS_VS_D4: Record<string, string> = {
   selector: 'lh-player-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:popstate)': 'historyMoved()' },
   template: `
     <dialog #dlg class="card" [class.inline]="inline()" aria-labelledby="card-name" (click)="backdrop($event)" (close)="onClosed()">
       <div class="card-head">
@@ -51,7 +57,7 @@ const OPENINGS_VS_D4: Record<string, string> = {
           <h2 id="card-name">{{ card()?.name || (loading() ? '…' : '') }}</h2>
           @if (card(); as c) {
             <p class="card-meta">
-              @if (c.n) { {{ (c.n === 1 ? 'playerCard.gamesOne' : 'playerCard.games') | translate: { n: c.n } }} @if (c.years) { ({{ c.years[0] }}–{{ c.years[1] }}) } }
+              @if (c.n) { {{ (c.n === 1 ? 'playerCard.gamesOne' : 'playerCard.games') | translate: { n: cnt(c.n) } }} @if (c.years) { ({{ c.years[0] }}–{{ c.years[1] }}) } }
               @else { {{ 'playerCard.noGames' | translate }} }
               <span class="muted">{{ srcText(c) }}</span>@if (c.fide) { –
               <a [href]="'https://ratings.fide.com/profile/' + c.fide" target="_blank" rel="noopener">{{ 'playerCard.fideProfile' | translate }}</a> }
@@ -69,7 +75,7 @@ const OPENINGS_VS_D4: Record<string, string> = {
         @if (card(); as c) {
           @if (replay(); as r) {
             <div class="actions">
-              <button type="button" class="btn-sec" (click)="replay.set(null)">{{ 'playerCard.backToCard' | translate }}</button>
+              <button type="button" class="btn-sec" (click)="backToCard()">{{ 'playerCard.backToCard' | translate }}</button>
               @if (myGames.available) {
                 <!-- Wunsch 2026-10-05 (0.663.0): die Partie gleich analysiert ansehen, wie auf RookHubs Partieseite -->
                 <button type="button" class="btn-pri" [disabled]="gameBusy()" (click)="analyzeGame(r.pgn)"
@@ -114,7 +120,7 @@ const OPENINGS_VS_D4: Record<string, string> = {
                         [title]="'playerCard.tools' | translate" (click)="toolsOpen.set(!toolsOpen())">⋮</button>
               }
               @if (c.n) {
-                <button type="button" class="btn-sec" (click)="download(c)">{{ (c.n === 1 ? 'playerCard.downloadPgnOne' : 'playerCard.downloadPgn') | translate: { n: c.n } }}</button>
+                <button type="button" class="btn-sec" (click)="download(c)">{{ (c.n === 1 ? 'playerCard.downloadPgnOne' : 'playerCard.downloadPgn') | translate: { n: cnt(c.n) } }}</button>
               }
               <button type="button" class="btn-sec tree-toggle" [attr.aria-expanded]="treeOpen()" (click)="treeOpen.set(!treeOpen())">
                 {{ (treeOpen() ? 'playerCard.treeHide' : 'playerCard.treeShow') | translate }}</button>
@@ -123,7 +129,7 @@ const OPENINGS_VS_D4: Record<string, string> = {
                                 [unsureGames]="c.onlineUnsure ?? 0" [token]="token" [unsure]="unsureAllowed()" (changed)="setFilter($event)" />
             @if (!storedProfile()) {
               <p class="muted small filtered" role="status">
-                @if (profile(); as p) { {{ (p.n === 1 ? 'playerCard.filteredOne' : 'playerCard.filtered') | translate: { n: p.n } }}@if (p.online) { {{ 'playerCard.filteredSplit' | translate: { board: p.board, online: p.online } }}}
+                @if (profile(); as p) { {{ (p.n === 1 ? 'playerCard.filteredOne' : 'playerCard.filtered') | translate: { n: cnt(p.n) } }}@if (p.online) { {{ 'playerCard.filteredSplit' | translate: { board: cnt(p.board), online: cnt(p.online) } }}}
                   @if (p.years) { · {{ p.years[0] }}–{{ p.years[1] }} } }
                 @if (profileLoading()) { {{ 'playerCard.loadingShort' | translate }} }
                 @if (profileError(); as e) { <span class="err">{{ e | translate }}</span> }
@@ -151,22 +157,22 @@ const OPENINGS_VS_D4: Record<string, string> = {
               <div class="sides">
               @if (show() !== 's') {
                 <div class="side side-white">
-                <h3>{{ 'playerCard.withWhite' | translate }} <span class="muted">({{ (sec.white?.n === 1 ? 'playerCard.gamesOne' : 'playerCard.games') | translate: { n: sec.white?.n || 0 } }})</span></h3>
+                <h3>{{ 'playerCard.withWhite' | translate }} <span class="muted">({{ (sec.white?.n === 1 ? 'playerCard.gamesOne' : 'playerCard.games') | translate: { n: cnt(sec.white?.n) } }})</span></h3>
                 <ng-container *ngTemplateOutlet="first; context: { s: sec.white, names: OPENINGS_WHITE }" />
                 </div>
               }
               @if (show() !== 'w') {
                 <div class="side side-black">
-                <h3>{{ 'playerCard.vsE4' | translate }} <span class="muted">({{ sec.black_e4?.n || 0 }})</span></h3>
+                <h3>{{ 'playerCard.vsE4' | translate }} <span class="muted">({{ cnt(sec.black_e4?.n) }})</span></h3>
                 <ng-container *ngTemplateOutlet="first; context: { s: sec.black_e4, names: OPENINGS_VS_E4 }" />
                 </div>
                 <div class="side side-black">
-                <h3>{{ 'playerCard.vsD4' | translate }} <span class="muted">({{ sec.black_d4?.n || 0 }})</span></h3>
+                <h3>{{ 'playerCard.vsD4' | translate }} <span class="muted">({{ cnt(sec.black_d4?.n) }})</span></h3>
                 <ng-container *ngTemplateOutlet="first; context: { s: sec.black_d4, names: OPENINGS_VS_D4 }" />
                 </div>
                 @if (sec.black_other?.n) {
                   <div class="side side-black">
-                  <h3>{{ 'playerCard.vsOther' | translate }} <span class="muted">({{ sec.black_other?.n }})</span></h3>
+                  <h3>{{ 'playerCard.vsOther' | translate }} <span class="muted">({{ cnt(sec.black_other?.n) }})</span></h3>
                   <ng-container *ngTemplateOutlet="first; context: { s: sec.black_other, names: null }" />
                   </div>
                 }
@@ -188,13 +194,15 @@ const OPENINGS_VS_D4: Record<string, string> = {
             <table class="recent">
               @for (g of recentShown() ?? []; track $index) {
                 <tr tabindex="0" role="button" [class.busy]="replayLoading()"
-                    [attr.aria-label]="'playerCard.replayAria' | translate: { name: g.vs || '?' }"
+                    [attr.aria-label]="('playerCard.replayAria' | translate: { name: g.vs || '?' }) + (show() === 'b' ? ', ' + ((g.color === 'w' ? 'playerCard.asWhite' : 'playerCard.asBlack') | translate) : '')"
                     (click)="openGame(c, $index)" (keydown.enter)="openGame(c, $index)">
-                  <td class="num muted">{{ date(g.date) }}</td>
-                  <td><span class="sq mini" [class.w]="g.color === 'w'" [class.s]="g.color === 's'"
-                            [attr.aria-label]="(g.color === 'w' ? 'playerCard.white' : 'playerCard.black') | translate"></span>{{ g.vs || '?' }}
+                  <!-- Farbe des Spielers der Karte, deshalb nicht am Namen des Gegners; bei „Weiß“/„Schwarz“ sagt sie die Überschrift (d15) -->
+                  <td class="num muted">@if (show() === 'b') {<span class="sq mini" [class.w]="g.color === 'w'" [class.s]="g.color === 's'" role="img"
+                            [attr.title]="(g.color === 'w' ? 'playerCard.asWhite' : 'playerCard.asBlack') | translate"
+                            [attr.aria-label]="(g.color === 'w' ? 'playerCard.asWhite' : 'playerCard.asBlack') | translate"></span>}{{ date(g.date) }}</td>
+                  <td>{{ g.vs || '?' }}
                     @if (g.vs_elo) { <span class="muted">{{ g.vs_elo }}</span> }
-                    <br><span class="muted">{{ g.event }}</span>
+                    @if (g.event && g.event !== '?') { <br><span class="muted">{{ g.event }}</span> }
                     @if (speed(g.event ?? "")) { <span class="tag">{{ 'playerCard.blitzRapid' | translate }}</span> }</td>
                   <td class="muted opening">{{ moves(g.opening) }}</td>
                   <td class="num"><b>{{ g.score === null ? '–' : g.score === 0.5 ? '½' : g.score }}</b></td>
@@ -220,15 +228,16 @@ const OPENINGS_VS_D4: Record<string, string> = {
       @else {
         <table class="stats">
           @for (r of s.first; track r[0]) {
-            <tr><td>@if (names?.[r[0]]; as k) { {{ k | translate }} } @else { {{ firstMove(names, r[0]) }} }</td><td class="num">{{ pct(share(r[1], s.n)) }}</td>
-              <td class="num muted">{{ r[1] }}×</td><td class="num muted">{{ r[2] === null ? '' : ('playerCard.score' | translate: { p: pct(r[2]) }) }}</td></tr>
+            @let opening = names?.[r[0]] ? (names[r[0]] | translate) : firstMove(names, r[0]);
+            <tr><td class="opening-name" [title]="opening">{{ opening }}</td><td class="num">{{ pct(share(r[1], s.n)) }}</td>
+              <td class="num muted">{{ cnt(r[1]) }}×</td><td class="num muted">{{ r[2] === null ? '' : ('playerCard.score' | translate: { p: pct(r[2]) }) }}</td></tr>
           }
         </table>
         @if (s.lines?.length) {
           <p class="muted sub">{{ 'playerCard.frequentLines' | translate }}</p>
           <table class="stats">
             @for (l of s.lines.slice(0, 4); track l[0]) {
-              <tr><td>{{ moves(l[0]) }}</td><td class="num muted">{{ l[1] }}×</td><td class="num muted">{{ l[2] === null ? '' : pct(l[2]) }}</td></tr>
+              <tr><td>{{ moves(l[0]) }}</td><td class="num muted">{{ cnt(l[1]) }}×</td><td class="num muted">{{ l[2] === null ? '' : pct(l[2]) }}</td></tr>
             }
           </table>
         }
@@ -286,6 +295,15 @@ export class PlayerCardComponent {
   private profileKey = '';
   /** Die gerade nachgespielte Partie (statt der Karte). */
   readonly replay = signal<{ pgn: string; flipped: boolean } | null>(null);
+  /** Eingebettet (`inline`): Kennung des Verlaufseintrags der offenen Partie — „Zurück“ im Browser führt zur Karte statt von der Seite. */
+  private gameEntry: string | null = null;
+  /** Die zuletzt nachgespielte Partie: „Vorwärts“ zeigt sie wieder. */
+  private lastReplay: { pgn: string; flipped: boolean } | null = null;
+  /** `history.back()` ist unterwegs (wirkt erst mit `popstate`): kein zweites Mal, sonst ginge es von der Seite. */
+  private leaving = false;
+  /** Wo die angeklickte Zeile im Fenster stand, als die Partie aufging, und zu welcher Liste sie gehört. */
+  private listPlace: { top: number; row: number; show: Show } | null = null;
+  private readonly injector = inject(Injector);
   readonly replayLoading = signal(false);
   readonly replayError = signal<string | null>(null);
   /** „Zu meinen Partien" / „Partie teilen" läuft gerade bzw. was dabei herauskam. */
@@ -309,6 +327,8 @@ export class PlayerCardComponent {
   });
 
   constructor() {
+    // Seite verlassen, während eine Partie noch lädt: die späte Antwort legt dort keinen Verlaufseintrag mehr an.
+    inject(DestroyRef).onDestroy(() => { this.seq++; });
     // Filter gesetzt: das Profil über die gefilterten Partien holen — je Karte und Filter einmal.
     effect(() => {
       const c = this.card(), f = this.active(), stored = this.storedProfile();
@@ -388,6 +408,7 @@ export class PlayerCardComponent {
     return this.moves(names === OPENINGS_WHITE ? `1.${san}` : names ? `1…${san}` : san);
   }
   pct(p: number): string { return cardPct(p, this.lang); }
+  cnt(n: number | null | undefined): string { return cardCount(n ?? 0, this.lang); }
   date(d: string | null | undefined): string { return cardDate(d, this.lang); }
   readonly speed = (e: string) => SPEED.test(e || '');
 
@@ -406,7 +427,7 @@ export class PlayerCardComponent {
     this.profile.set(null);
     this.profileError.set(null);
     this.profileLoading.set(false);
-    this.replay.set(null);
+    this.forgetGame();
     this.replayLoading.set(false);
     this.replayError.set(null);
     this.gameNote.set(null);
@@ -447,9 +468,75 @@ export class PlayerCardComponent {
   onClosed(): void {
     this.seq++;
     this.card.set(null);
-    this.replay.set(null);
+    this.forgetGame();
     this.replayLoading.set(false);
     this.loading.set(false);
+  }
+
+  /** Partie statt der Karte zeigen. Eingebettet bekommt sie einen Verlaufseintrag mit derselben Adresse (der Router bleibt stehen). */
+  private showGame(game: { pgn: string; flipped: boolean }, row: number): void {
+    this.gameNote.set(null);
+    this.listPlace = { top: this.recentRow(row)?.getBoundingClientRect().top ?? 0, row, show: this.show() };
+    this.lastReplay = game;
+    this.replay.set(game);
+    if (!this.inline()) return;
+    this.leaving = false;
+    this.gameEntry = `${Date.now()}-${Math.random()}`;
+    history.pushState({ ...(history.state ?? {}), rhCardGame: this.gameEntry }, '');
+  }
+
+  /** Steht der Verlauf gerade auf dem Eintrag der offenen Partie? */
+  private onGameEntry(): boolean {
+    return this.gameEntry !== null && history.state?.rhCardGame === this.gameEntry;
+  }
+
+  private recentRow(i: number): HTMLElement | undefined {
+    return this.dlg().nativeElement.querySelectorAll<HTMLElement>('table.recent tr')[i];
+  }
+
+  private leaveEntry(): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    history.back();
+  }
+
+  /** „Zurück zur Karte“: nimmt den Verlaufseintrag der Partie mit weg, geschlossen wird sie dann in {@link historyMoved}. */
+  backToCard(): void {
+    if (this.onGameEntry()) this.leaveEntry(); else this.closeGame();
+  }
+
+  /** Zurück/Vorwärts im Browser. */
+  historyMoved(): void {
+    this.leaving = false;
+    if (this.onGameEntry()) { if (!this.replay() && this.card()) this.replay.set(this.lastReplay); }
+    else if (this.gameEntry !== null) this.closeGame();
+  }
+
+  /** Wieder die Karte: die Zeile, von der die Partie kam, steht wo sie war — an ihr gemessen, nicht an der Rollhöhe, denn ein offener
+   *  Eröffnungsbaum darüber entsteht neu und ist anfangs niedriger. */
+  private closeGame(): void {
+    if (!this.replay()) return;
+    this.replay.set(null);
+    const place = this.listPlace;
+    if (!place || place.show !== this.show()) return;
+    afterNextRender(() => {
+      const row = this.recentRow(place.row);
+      if (!row) return;
+      row.focus({ preventScroll: true });
+      const by = row.getBoundingClientRect().top - place.top;
+      if (this.inline()) window.scrollBy(0, by); else this.dlg().nativeElement.scrollTop += by;
+    }, { injector: this.injector });
+  }
+
+  /** Karte (neu) geladen oder geschlossen: die Partie ist weg, ihr Verlaufseintrag auch — ebenso einer von vor dem Neuladen der
+   *  Seite. Erst nach einer laufenden Navigation. */
+  private forgetGame(): void {
+    const entry: unknown = this.inline() ? history.state?.rhCardGame : undefined;
+    this.gameEntry = null;
+    this.lastReplay = null;
+    this.listPlace = null;
+    this.replay.set(null);
+    if (entry) setTimeout(() => { if (history.state?.rhCardGame === entry) this.leaveEntry(); });
   }
 
   /** Eine der letzten Partien nachspielen. Gefunden wird sie über Datum, Gegner und Farbe — die Liste zum Nachspielen
@@ -458,8 +545,7 @@ export class PlayerCardComponent {
     // Nach Farbe gefiltert: die Zeile bringt ihr PGN schon mit.
     const shown = this.recentShown()?.[i];
     if (shown && 'pgn' in shown && shown.pgn) {
-      this.gameNote.set(null);
-      this.replay.set({ pgn: shown.pgn, flipped: shown.color === 's' });
+      this.showGame({ pgn: shown.pgn, flipped: shown.color === 's' }, i);
       return;
     }
     const want = c.recent?.[i];
@@ -483,8 +569,7 @@ export class PlayerCardComponent {
     const list = this.recentGames;
     const hit = list[i] && same(list[i]) ? list[i] : list.find(same);
     if (!hit) { this.replayError.set('playerCard.gameGone'); return; }
-    this.gameNote.set(null);
-    this.replay.set({ pgn: hit.pgn, flipped: hit.color === 's' });
+    this.showGame({ pgn: hit.pgn, flipped: hit.color === 's' }, i);
   }
 
   /** In RookHubs „Meine Partien" legen und gleich dorthin springen (Wunsch 2026-09-28). */
@@ -596,9 +681,15 @@ export class PlayerCardComponent {
   }
 
   srcText(c: PlayerCard): string {
-    const parts = Object.entries(c.src || {}).map(([k, v]) => `${k} ${v}`);
-    if (c.online) parts.push(`online ${c.online}`);                       // nur im Eröffnungsbaum gezählt
+    const parts = Object.entries(c.src || {}).map(([k, v]) => `${this.srcName(k)} ${this.cnt(v)}`);
+    if (c.online) parts.push(`online ${this.cnt(c.online)}`);                       // nur im Eröffnungsbaum gezählt
     return parts.length ? ` – ${parts.join(', ')}` : '';
+  }
+
+  /** Bekannte Kürzel des Servers beim Namen; alles andere steht, wie es heißt. */
+  private srcName(source: string): string {
+    const key = SOURCE_NAMES[source];
+    return key && this.translate ? this.translate.instant(key) : source;
   }
 
   async download(c: PlayerCard): Promise<void> {

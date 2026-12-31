@@ -224,6 +224,10 @@ public class BookPuzzleDto
     /// die blanke Nummer öffnet sie nur mit Leserecht am Buch.</summary>
     public bool NeedsShareLink { get; set; }
 
+    /// <summary>Darf der Aufrufer das Buch ab hier durchlaufen (<c>/next</c>, <c>/random</c>)? <c>null</c> = an diesem Endpunkt
+    /// nicht bestimmt (Kurs, Offline-Buch, Tagespuzzle).</summary>
+    public bool? CanBrowseBook { get; set; }
+
     // --- Kurs-Übersetzung (0.547.0, nur mit ?lang= an den Kurs-Endpunkten, siehe CourseCommentLocalizer) ---
 
     /// <summary>Übersetzter Linien-Titel; <c>null</c> = keine (aktuelle) Übersetzung. <see cref="Title"/> bleibt

@@ -31,7 +31,7 @@ describe('solver-actions.util', () => {
   it('all three solvers label the same action with the same key', () => {
     for (const mode of ['standard', 'endless', 'book'] as const) {
       expect(SOLVER_ACTION_KEYS[mode]).withContext(mode).toEqual({
-        reset: 'solver.actions.reset', mouseslip: 'solver.actions.mouseslip', giveUp: 'solver.actions.giveUp',
+        reset: 'common.reset', mouseslip: 'solver.actions.mouseslip', giveUp: 'solver.actions.giveUp',
       });
       expect(SOLVER_EVAL_KEYS[mode]).withContext(mode).toEqual({
         show: 'solver.eval.show', hide: 'solver.eval.hide', start: 'solver.eval.start', now: 'solver.eval.now',

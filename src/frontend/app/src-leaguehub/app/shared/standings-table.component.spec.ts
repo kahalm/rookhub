@@ -228,4 +228,17 @@ describe('StandingsTableComponent', () => {
     expect(Math.abs(mid(btn) - mid(row.querySelector('td.team')!))).toBeLessThanOrEqual(2);
     expect(Math.abs(mid(btn) - mid(row.querySelector('td')!))).toBeLessThanOrEqual(2);
   });
+
+  it('Erklärsatz: der Gedankenstrich bricht nie an den Zeilenanfang um', () => {
+    expect(render(OPEN).querySelector('.st-note')!.textContent).toContain('Saisonende\xa0— Bereich');
+  });
+
+  it('Platzspalte nur so breit wie ihr Inhalt, auch mit aufgeklappter Verteilung', () => {
+    const el = render(OPEN, 1200);
+    const width = () => el.querySelector('thead th')!.getBoundingClientRect().width;
+    expect(width()).toBeLessThanOrEqual(48);
+    (el.querySelector('.fc-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(width()).toBeLessThanOrEqual(48);
+  });
 });

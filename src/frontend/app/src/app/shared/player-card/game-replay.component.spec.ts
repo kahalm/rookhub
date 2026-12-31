@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { ConfirmService } from '../confirm-dialog/confirm-dialog.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -29,6 +31,7 @@ describe('GameReplayComponent', () => {
 
   it('zeigt Kopf und Züge deutsch; Knöpfe, Pfeiltasten und Klick blättern', () => {
     const c = create(PGN);
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
     expect(el().querySelector('.replay-head')?.textContent).toContain('Oberschmid, Patrik – Hengl, Philip');
     expect(el().querySelector('.replay-head')?.textContent).toContain('TMM Landesliga · 12.05.2024');
     expect(Array.from(el().querySelectorAll('.mv')).map(b => b.textContent)).toEqual(['e4', 'c5', 'Sf3', 'd6', 'd4', 'cxd4', 'Sxd4', 'Sf6']);

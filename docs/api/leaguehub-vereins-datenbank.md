@@ -756,7 +756,9 @@ sie erst beim ersten Klick und findet die Zeile über Datum + Gegner + Farbe wie
 nachgespielt wird in der Karte selbst (`shared/game-replay.component.ts`: Brett aus Sicht des Spielers, Züge deutsch, Knöpfe,
 Pfeiltasten, Pos1/Ende). **Nach Farbe** (0.592.0): ist oben Weiß oder Schwarz gewählt (aus einer Brett-Zeile geöffnet von
 selbst), holt die Karte `…/recent?color=w|s` — die letzten acht Partien DIESER Farbe samt PGN und denselben Angaben wie die
-Karte (`LeagueProfileBuilder.RecentEntry`); acht gemischte zu filtern ließe oft nur drei übrig. „Beide" zeigt die Liste der Karte. Angemeldet stehen darüber „Zu meinen Partien“ und „Partie teilen“ (0.587.0,
+Karte (`LeagueProfileBuilder.RecentEntry`); acht gemischte zu filtern ließe oft nur drei übrig. „Beide" zeigt die Liste der Karte; auch die
+rechnet `LeagueService.CardAsync` frisch, das gespeicherte `recent` gilt nicht mehr (alte Karten behielten ihre Reihenfolge, Partien ohne
+Datum stehen unten). Angemeldet stehen darüber „Zu meinen Partien“ und „Partie teilen“ (0.587.0,
 `core/my-games.service.ts`): beide legen die Partie über `POST /api/games/import` in RookHubs „Meine Partien“ (eine schon
 vorhandene wird nicht doppelt angelegt, die Id kommt trotzdem zurück); „Zu meinen Partien“ springt dann per Einmal-Code
 nach RookHub auf `/games/{id}` (`HandoffService.jumpToRookHub`), „Partie teilen“ holt den Teilen-Token (`GET /api/games/{id}`)

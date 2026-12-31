@@ -11,9 +11,8 @@
 /* Handy: nur das Symbol, damit der Titel Platz behält (Name bleibt per aria-label) */
 @media (max-width: 479px) { .live-share { min-width: 48px; padding: 0 12px; } .live-share .live-share-label { display: none; } .live-share mat-icon { margin: 0; } }
 .live-title { margin: 0; font-size: 1.4rem; font-weight: 500; }
-.live-source { display: inline-flex; align-items: center; gap: 2px; font-size: 0.9rem; color: var(--rh-accent);
-  overflow-wrap: anywhere; }
-.inline-icon { font-size: 16px; width: 16px; height: 16px; }
+.live-source { font-size: 0.9rem; color: var(--rh-accent); overflow-wrap: anywhere; }
+.inline-icon { font-size: 16px; width: 16px; height: 16px; margin-inline-start: 2px; vertical-align: -3px; }
 .live-hint { display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px; border-radius: 8px;
   border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
 .live-hint > mat-icon { color: var(--mat-sys-on-surface-variant); flex: 0 0 auto; }
@@ -22,7 +21,8 @@
 .live-hint p { margin: 0 0 12px; }
 .link-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .link-field { flex: 1 1 280px; min-width: 0; }
-.link-form button { margin-top: 8px; }
+.link-go { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 280px; margin-top: 8px; }
+.link-go .why { font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
 .live-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
 .round-field { width: 12rem; }
 .team-field { flex: 0 1 18rem; min-width: 10rem; }

@@ -51,6 +51,7 @@ export const HELP_DIALOG_MIN_CHARS = 280;
       cursor: pointer;
       font-size: 18px;
     }
+    .hh-btn mat-icon { width: 18px; height: 18px; line-height: 18px; }
     .hh-btn:hover, .hh-btn:focus-visible { opacity: 1; }
     /* Touch: 22px sind ohne Hover der EINZIGE Zugang zum Tipp — daneben getippt passiert
        nichts. Das unsichtbare Pseudo-Element hebt die Trefferflaeche auf 34x34px, ohne Layout,

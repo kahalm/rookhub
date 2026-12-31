@@ -32,8 +32,9 @@ export interface LinkCourseDialogData {
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatSelectModule, IconLabelDirective, TranslatePipe],
   template: `
-    <h2 mat-dialog-title>{{ 'courses.link.title' | translate:{ name: data.displayName } }}</h2>
+    <h2 mat-dialog-title>{{ 'courses.link.title' | translate }}</h2>
     <mat-dialog-content>
+      <p class="subtitle">{{ data.displayName }}</p>
       <p class="hint">{{ 'courses.link.hint' | translate }}</p>
 
       @if (data.currentLinkedBookId) {
@@ -52,7 +53,7 @@ export interface LinkCourseDialogData {
       } @else {
         <mat-form-field appearance="outline" class="picker">
           <mat-label>{{ 'courses.link.pick' | translate }}</mat-label>
-          <mat-select [(ngModel)]="selected">
+          <mat-select [(ngModel)]="selected" required>
             @for (c of data.candidates; track c.bookId) {
               <mat-option [value]="c.bookId">{{ c.displayName }}</mat-option>
             }
@@ -75,6 +76,7 @@ export interface LinkCourseDialogData {
     </mat-dialog-actions>
   `,
   styles: [`
+    .subtitle { margin: 0 0 8px; font-size: .9rem; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
     .hint { margin: 0 0 12px; font-size: 0.88rem; color: var(--mat-sys-on-surface-variant); }
     .current { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; min-width: min(360px, 80vw); }
     .current mat-icon { color: var(--mat-sys-primary); }

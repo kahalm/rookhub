@@ -7,7 +7,7 @@ import { KidsProgressStore, starsFor } from '../../core/kids-progress.store';
 import { KidsTask, splitMoves } from '../../core/kids-solver';
 import { themeIcon, themeNameKey, themeTaskKey } from '../../core/kids-themes';
 import { KidsHintCost, KidsPuzzleComponent } from '../../shared/kids-puzzle.component';
-import { KID_BACK, KID_SHORT, KID_STACKED } from '../../shared/kids-layout';
+import { KID_BACK, KID_LOCKED_CARD, KID_SHORT, KID_STACKED } from '../../shared/kids-layout';
 import { isAdvanceKey } from '../../core/kids-keys';
 import { KidsErrorComponent } from '../../shared/kids-error.component';
 
@@ -41,8 +41,10 @@ import { KidsErrorComponent } from '../../shared/kids-error.component';
     @if (failed()) {
       <kid-error (retry)="retry()" />
     } @else if (locked()) {
-      <p class="info">🔒 {{ 'kids.levels.lockedHint' | translate }}</p>
-      <p class="info"><a routerLink="/levels">{{ 'kids.levels.title' | translate }}</a></p>
+      <section class="locked-card">
+        <p class="info">🔒 {{ 'kids.levels.lockedHint' | translate }}</p>
+        <div class="buttons"><a class="btn primary" routerLink="/levels">{{ 'kids.levels.title' | translate }}</a></div>
+      </section>
     } @else if (detail(); as d) {
       @if (finished() === null) {
         @if (task(); as t) {
@@ -73,7 +75,7 @@ import { KidsErrorComponent } from '../../shared/kids-error.component';
       <p class="info">{{ 'kids.loading' | translate }}</p>
     }
   `,
-  styles: [KID_BACK, `
+  styles: [KID_BACK, KID_LOCKED_CARD, `
     /* max(): ab 2400 px waechst --kid-row (Brett bis 1240 px + Spalte) ueber 1320 px hinaus (a1-k-ultrawide-board-small);
        darunter bleibt es bei 1320 px. */
     :host { display: block; max-width: max(1320px, calc(var(--kid-row, 1068px) + 32px)); margin: 0 auto; padding: 8px 16px 24px; }

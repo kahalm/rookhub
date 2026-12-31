@@ -27,8 +27,8 @@ export interface ExtRoundLine { roundId: string; title: string | null; url: stri
     }
   `,
   styles: [`
-    .ext-link { display: inline-flex; align-items: center; gap: 2px; color: var(--rh-accent); overflow-wrap: anywhere; }
-    .inline-icon { font-size: 16px; width: 16px; height: 16px; }
+    .ext-link { color: var(--rh-accent); overflow-wrap: anywhere; }
+    .inline-icon { font-size: 16px; width: 16px; height: 16px; margin-inline-start: 2px; vertical-align: -3px; }
     .muted { color: var(--mat-sys-on-surface-variant); }
   `],
 })

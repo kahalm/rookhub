@@ -57,7 +57,7 @@ describe('Endspieltrainer: Seiten', () => {
   it('zeigt eine Stellung mit dem Nutzer am Zug, noch ohne Zurücknehmen und ohne Primärknopf', async () => {
     const { el, cmp } = await open();
     expect(load).toHaveBeenCalledOnceWith('q');
-    expect(text(el.querySelector('h1'))).toBe('König und Dame');
+    expect(el.querySelector('h1')!.firstChild!.textContent).toBe('König und Dame');
     expect(text(el.querySelector('.status'))).toBe('Du bist am Zug: Setz den schwarzen König matt.');
     expect(cmp.view()!.dests.size).toBeGreaterThan(0);
     expect(el.querySelector('.back')).toBeNull();
@@ -416,5 +416,27 @@ describe('Endspieltrainer: Seiten', () => {
       expect(text(h.routeNativeElement!.querySelector('app-endgame-progress'))).toContain('Gelöst: 7×');
       expect(text(h.routeNativeElement!.querySelector('.duels app-endgame-progress'))).toContain('2×');
     });
+  });
+
+  it('d15: Übersicht — gemeinsame Textkante je Abschnitt, Fortschrittszeilen fluchten, Trennpunkt statt Doppelpunkt-Kette', async () => {
+    localStorage.setItem(KEY, JSON.stringify({ themes: { 'bishop-knight-corner': { solved: 5, best: 1 } } }));
+    const h = await RouterTestingHarness.create();
+    await h.navigateByUrl('/endgames');
+    await h.fixture.whenStable(); h.detectChanges();
+    const el = h.routeNativeElement!;
+    const m = inFrame(el, 390, root => {
+      const left = (e: Element) => Math.round(e.getBoundingClientRect().left);
+      const tiles = Array.from(root.querySelectorAll('.theme')).map(t => ({ title: left(t.querySelector('h3')!), done: !!t.querySelector('.done'),
+        lines: Array.from(t.querySelectorAll('app-endgame-progress > span')).map(left) }));
+      return { sections: Array.from(root.querySelectorAll('.themes')).map(s => new Set(Array.from(s.querySelectorAll('h3')).map(left)).size), tiles, wide: root.scrollWidth > root.clientWidth };
+    });
+    expect(m.sections).toEqual([1, 1]);
+    expect(m.wide).toBeFalse();
+    const solved = m.tiles.filter(t => t.done);
+    expect(solved.length).toBe(1);
+    expect(solved[0].lines.length).toBeGreaterThan(1);
+    expect(new Set(solved[0].lines).size).toBe(1);
+    for (const t of m.tiles.filter(x => !x.done)) expect(t.lines.every(l => l === t.title)).toBeTrue();
+    expect(text(el.querySelector('app-endgame-progress:not(.open) > span'))).toMatch(/^[^:]+ · Gelöst: 5×/);
   });
 });

@@ -182,4 +182,15 @@ describe('LiveAddBoardDialogComponent', () => {
     expect(c.canAddExt('Round005')).toBeFalse();
     expect(c.canAddExt('Round001')).toBeTrue();
   });
+
+  // d15-t-live-dialog-spielername-gekuerzt
+  it('schmal: lange Spielernamen brechen um statt mit „…“ zu enden', async () => {
+    await setup({ rows: [{ ...rows[0], white: 'Mustermann-Beispielsberger, Maximilian', black: 'Gastspieler-Langenname, Alexander' }], added: [], ext: [] });
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.cssText = 'display: block; width: 300px';
+    const names = host.querySelector<HTMLElement>('.ab-players')!;
+    expect(getComputedStyle(names).textOverflow).not.toBe('ellipsis');
+    expect(names.scrollWidth).toBeLessThanOrEqual(names.clientWidth);
+    expect(names.clientHeight).toBeGreaterThan(30);
+  });
 });

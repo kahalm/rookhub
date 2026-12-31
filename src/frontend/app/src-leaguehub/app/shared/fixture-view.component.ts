@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { LeagueApiService } from '../core/league-api.service';
 import { ShareRef, ShareRevokeFailures } from '../core/share-revoke-failures';
-import { PHASE_TEXT, pct, shareText, shortTeam, tn } from '../core/league-format';
+import { PHASE_TEXT, boardResult, pct, shareText, shortTeam, tn } from '../core/league-format';
 import { Board, Candidate, Fixture, FixturePairing, ForecastSide, ForecastStats, ForecastTally, GameSources } from '../core/league.models';
 import { GameSourcesComponent } from './game-sources.component';
 import { thousands } from '../core/game-sources';
@@ -78,9 +78,9 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                   @let sd = sides(p, e.status === 'played' ? 'nicht besetzt' : 'offen');
                   <td class="pw"><span class="sq mini" [class.w]="sd.leftWhite" [class.s]="!sd.leftWhite" role="img"
                         [attr.aria-label]="sd.leftWhite ? 'Weiß' : 'Schwarz'"></span>{{ sd.left }}@if (sd.leftElo) { <span class="muted elo"> {{ sd.leftElo }}</span>}</td>
-                  <td class="pr">{{ sd.result }}</td>
-                  <td class="pb">{{ sd.right }}@if (sd.rightElo) { <span class="muted elo"> {{ sd.rightElo }}</span>}<span class="sq mini pb-sq"
-                        [class.w]="!sd.leftWhite" [class.s]="sd.leftWhite" role="img" [attr.aria-label]="sd.leftWhite ? 'Schwarz' : 'Weiß'"></span></td>
+                  <td class="pr">{{ boardResult(sd.result) }}</td>
+                  <td class="pb"><span class="pb-in">{{ sd.right }}@if (sd.rightElo) { <span class="muted elo"> {{ sd.rightElo }}</span>}<span class="sq mini pb-sq"
+                        [class.w]="!sd.leftWhite" [class.s]="sd.leftWhite" role="img" [attr.aria-label]="sd.leftWhite ? 'Schwarz' : 'Weiß'"></span></span></td>
                   <td class="pg">
                     <!-- 0.679.2 (Wunsch 2026-10-06): „Analyse" als Symbol, der Rest im ⋮ dahinter. An einer Vereinspartie
                          dieselben Wege wie in der Vereinsliste — angemeldet; über einen Teilen-Link seit 0.838.3 auch „Analyse"
@@ -208,7 +208,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                   @if (f.status === 'played') { Pro Brett oben, wer tatsächlich gespielt hat, darunter die Prognose, die vor der Runde galt. }
                   @else { Prognose für {{ tn(f.opp) }}: pro Brett die drei wahrscheinlichsten {{ ownView() ? 'eigenen ' : '' }}Spieler. }
                   @if (f.hit) { In alten Saisonen lagen in dieser Lage ({{ phaseText() }}) im Schnitt {{ hitText() }} von {{ f.boards?.length }} vorhergesagten Spielern richtig. }
-                  Der Kreis neben der Brettnummer zeigt die Farbe {{ ownView() ? 'der eigenen Mannschaft' : 'des Gegners' }}. In Klammer hinter dem Namen: Partien im Bestand.
+                  Der Kreis neben der Brettnummer zeigt die Farbe {{ ownView() ? 'der eigenen Mannschaft' : 'des Gegners' }}. Bei jedem Namen steht, wie viele seiner Partien im Bestand sind.
                 </p>
                 @if (f.eval; as v) {
                   @if (v.top1 != null) {
@@ -326,7 +326,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                           @if (c.fide || c.key) { <button type="button" class="pl" (click)="openCard((c.fide || c.key)!, b.opp_color, b.board)"><span class="pl-t">{{ c.n }}</span></button> }
                           @else { <span class="pl-t">{{ c.n }}</span> }
                           @if (c.g) { <span class="g muted" [attr.title]="thousands(c.g) + ' Partien im Bestand'">({{ thousands(c.g) }})</span> }
-                          @if (b.actual?.n === c.n) { <span class="hit">gespielt</span> }
+                          @if (b.actual?.rank === i + 1) { <span class="hit">gespielt</span> }
                         </span>
                         <span class="elo">{{ c.elo ?? '–' }}</span>
                         <!-- am Handy statt Elo-Spalte und „(n)": eine kleine Zeile unter dem Namen (UI-Sweep 2026-10-10, l-names-mobile) -->
@@ -344,7 +344,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
               <summary>Alle Gemeldeten von {{ tn(f.opp) }} mit Einsatz-Wahrscheinlichkeit</summary>
               <div class="roster-scroll"><table class="rtable">
                 <thead><tr><th class="num">Meld.</th><th>Spieler</th><th class="num">Elo</th><th class="num">spielt</th>
-                  <th class="num">Partien</th><th>Online</th><th class="hide-s">Vorsaison (Partien/Runden)</th><th class="hide-s">diese Saison</th></tr></thead>
+                  <th class="num">Partien</th>@if (anyAccounts()) { <th>Online</th> }<th class="hide-s">Vorsaison (Partien/Runden)</th><th class="hide-s">diese Saison</th></tr></thead>
                 <tbody>
                   @for (r of f.roster; track $index) {
                     <tr>
@@ -353,11 +353,11 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                       <td class="num">{{ r.elo ?? '–' }}</td>
                       <td class="num"><b>{{ pct(r.p) }}</b></td>
                       <td class="num">{{ r.g ? thousands(r.g) : '–' }}</td>
-                      <td class="small acc-cell">
+                      @if (anyAccounts()) { <td class="small acc-cell">
                         @for (a of r.acc; track a.url) {
                           <a [href]="a.url" target="_blank" rel="noopener" [attr.title]="a.site + ': ' + a.user + ' (' + a.conf + ')'">{{ a.site }}{{ a.conf === 'sicher' ? '' : '?' }}</a>{{ ' ' }}
                         } @empty { – }
-                      </td>
+                      </td> }
                       <td class="small hide-s">{{ r.prev || '–' }}</td>
                       <td class="small hide-s">{{ r.cur || '–' }}</td>
                     </tr>
@@ -418,6 +418,7 @@ export class FixtureViewComponent {
 
   readonly tn = tn;
   readonly pct = pct;
+  readonly boardResult = boardResult;
   /** b1-l-partienzahl-format: „(3.115)“ hinter dem Namen wie „3.115 Partien“ am Handy. */
   readonly thousands = thousands;
 
@@ -448,6 +449,8 @@ export class FixtureViewComponent {
   });
   /** Wessen Farbe der Kreis am Brett zeigt. */
   readonly sideName = computed(() => (this.ownView() ? 'Eigene Mannschaft' : 'Gegner'));
+  /** Spalte „Online“ der Meldeliste nur, wenn jemand ein Konto hat. */
+  readonly anyAccounts = computed(() => !!(this.shown() ?? this.fixture())?.roster?.some(r => r.acc.length > 0));
   readonly phaseText = computed(() => PHASE_TEXT[this.shown()?.phase ?? 'R1'] ?? this.shown()?.phase);
   readonly hitText = computed(() => String(this.shown()?.hit ?? '').replace('.', ','));
 
@@ -633,8 +636,10 @@ export class FixtureViewComponent {
     return `${this.sideName()} hat ${b.opp_color === 'w' ? 'Weiß' : 'Schwarz'}`;
   }
 
+  /** Über den Rang des Servers, nicht über den Namen: Spielbericht und Meldeliste schreiben ihn verschieden („… Mag.“). */
   inTop(b: Board): boolean {
-    return b.cand.some(c => c.n === b.actual?.n);
+    const rank = b.actual?.rank;
+    return rank != null && rank <= b.cand.length;
   }
 
   openCard(fide: string, color: 'w' | 's' | null, board: number | null): void {

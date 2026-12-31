@@ -37,6 +37,8 @@ describe('MissingTournamentDialogComponent', () => {
     const fixture = TestBed.createComponent(MissingTournamentDialogComponent);
     fixture.detectChanges();
     expect((fixture.nativeElement as HTMLElement).querySelector('mat-dialog-content')?.classList).toContain('rh-scroll-hint');
+    // d15-t-dialogtitel-eingerueckt
+    expect((fixture.nativeElement as HTMLElement).querySelector('h2[mat-dialog-title]')!.textContent).toMatch(/^\S/);
   });
 
   it('sendet Link und Nachricht', () => {
@@ -136,7 +138,8 @@ describe('MissingTournamentDialogComponent', () => {
     const de = await load('de');
     const en = await load('en');
     expect(de.cta).toBe('Dein Turnier fehlt? Quelle vorschlagen');
-    expect(en.cta).toBe('Your event missing? Suggest a source');
+    expect(en.cta).toBe('Is your tournament missing? Suggest a source');
+    expect(en.blurb).toBe('Not every organiser publishes in the places this directory checks. You can suggest a link to an official page.');
     expect(en.title).toBe('Suggest a missing tournament source');
     for (const m of [de, en]) {
       expect(m.cta).not.toMatch(/eintragen|add it/i);

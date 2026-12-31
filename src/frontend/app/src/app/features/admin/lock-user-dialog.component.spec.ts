@@ -52,9 +52,26 @@ describe('LockUserDialogComponent', () => {
     }
   });
 
-  it('unbefristet liefert until = null, ohne Datumsfeld', () => {
+  it('d15: genau zwei Material-Knöpfe in einer benannten Gruppe; ein change des Datumsfelds ändert die Auswahl nicht', async () => {
+    const { c, el, fixture } = render();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const group = el.querySelector('mat-radio-group')!;
+    expect(group.getAttribute('aria-label')).toBe('admin.users.lock.title');
+    const buttons = [...el.querySelectorAll('mat-radio-button')];
+    expect(buttons.length).toBe(2);
+    expect(buttons.every(b => group.contains(b))).toBeTrue();
+    expect(el.querySelectorAll('input[type=radio]').length).toBe(2);
+    expect(buttons[0].querySelector('input')!.checked).toBeTrue();
+    for (const b of buttons) expect(b.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    el.querySelector('app-iso-date-field input')!.dispatchEvent(new Event('change', { bubbles: true }));
+    expect(c.mode()).toBe('until');
+  });
+
+  it('unbefristet liefert until = null, ohne Datumsfeld', async () => {
     const { c, close, el, fixture } = render();
-    (el.querySelector('input[value=indefinite]') as HTMLInputElement).click();
+    await fixture.whenStable();
+    el.querySelectorAll('mat-radio-button')[1].querySelector('input')!.click();
     fixture.detectChanges();
     expect(el.querySelector('app-iso-date-field')).toBeNull();
     c.submit();

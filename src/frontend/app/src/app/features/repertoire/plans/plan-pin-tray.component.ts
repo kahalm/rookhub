@@ -30,7 +30,7 @@ import { diffSquares, fenAt, lastMoveAt, sequence } from './plans.util';
           @for (b of boards(); track b.line) {
             <div class="pin">
               <div class="pin-head">
-                <span class="name" [attr.title]="b.name">{{ b.name || ('plans.noLineName' | translate) }}</span>
+                <span class="name" [attr.title]="b.name">{{ b.name || ('repertoire.lines.lineN' | translate: { n: b.number }) }}</span>
                 <button mat-icon-button type="button" class="small" (click)="pins.remove($index)"
                         [appIconLabel]="'plans.pins.remove' | translate"><mat-icon>close</mat-icon></button>
               </div>
@@ -69,11 +69,12 @@ import { diffSquares, fenAt, lastMoveAt, sequence } from './plans.util';
     .nav { display: flex; align-items: flex-start; gap: 4px; margin-top: 4px; }
     .seq { flex: 1 1 auto; min-width: 0; padding-top: 10px; font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
     .hit { padding: 0 4px; border-radius: 4px; font-weight: 600; background: color-mix(in srgb, var(--rh-accent) 22%, transparent); }
-    /* Handy: drei Bretter nebeneinander wären je gut 100 px breit. Sie bleiben groß und werden im Kasten seitlich
+    /* 2 px Polster an den Seiten: Im E-Ink-Modus liegt der Brettrahmen als Schatten außerhalb des Bretts.
+       Handy: drei Bretter nebeneinander wären je gut 100 px breit. Sie bleiben groß und werden im Kasten seitlich
        gewischt (der Kasten rollt, nicht die Seite); das nächste Brett schaut am Rand hervor. */
     @media (max-width: 599.98px) {
       .boards { grid-template-columns: repeat(var(--n), min(78%, 300px)); overflow-x: auto; scroll-snap-type: x proximity;
-        overscroll-behavior-x: contain; padding-bottom: 4px; }
+        overscroll-behavior-x: contain; padding: 0 2px 4px; margin-inline: -2px; scroll-padding-inline: 2px; }
       .pin { scroll-snap-align: start; }
     }
   `],
@@ -91,7 +92,7 @@ export class PlanPinTrayComponent {
       const name = c.lines[p.line].name;
       const marks: BoardArrow[] = i === 0 ? [] : diffSquares(first, fen).map(sq => ({ from: sq, to: sq, brush: 'yellow' }));
       return {
-        line: p.line, ply: p.ply, fen, marks, name: name === '?' ? '' : name,
+        line: p.line, ply: p.ply, fen, marks, name: name === '?' ? '' : name, number: c.lines[p.line].number ?? p.line + 1,
         lastMove: lastMoveAt(c, p.line, p.ply), last: c.lines[p.line].moves.length - 1,
         parts: sequence(c, p.line, Math.min(c.commonPlies, p.ply), p.ply),
       };

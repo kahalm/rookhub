@@ -126,7 +126,7 @@
   margin-top: 6px;
   /* Ein Punkt kann ueber hundert Turniere tragen — das Popup darf davon nicht zerrissen
      werden. */
-  max-height: 38vh;
+  max-height: min(38vh, calc(var(--map-h, 100vh) - 110px));
   overflow-y: auto;
   /* Weiterscroll-Schatten wie rh-scroll-hint (styles.scss), Deckfarbe = Popup-Flaeche. */
   background:

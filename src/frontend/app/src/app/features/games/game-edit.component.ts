@@ -216,6 +216,12 @@ import { formatResult } from '../../shared/format/result';
     .tag-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 1.1rem; line-height: 1; padding: 0 6px; }
     .comment { width: 100%; }
     .photo-tools { display: inline-flex; }
+    /* Niedrige Fenster (DESIGN 4.6): Vorlauf vor dem Brett höchstens 40 % der Höhe. */
+    @media (max-width: 768px) and (max-height: 720px) {
+      .edit-page { padding-top: 4px; }
+      .header { margin-bottom: 4px; }
+      .headers { margin-bottom: 4px; }
+    }
   `],
 })
 export class GameEditComponent implements OnInit, OnDestroy, LeaveConfirm {

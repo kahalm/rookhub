@@ -1,5 +1,5 @@
 import { atWindowWidth } from '@rh/testing/window-width';
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -8,7 +8,10 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { HandoffService } from '@rh/core/handoff.service';
 import { AuthService } from '@rh/core/auth.service';
+import { EinkService } from '@rh/core/eink.service';
 import { LocaleService } from '@rh/core/locale.service';
+import { ThemeService } from '@rh/core/theme.service';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '@rh/testing/contrast';
 import { TurnierNavbarComponent } from './turnier-navbar.component';
 
 /**
@@ -24,7 +27,7 @@ describe('TurnierNavbarComponent', () => {
   const PARTNER = 'https://rookhub.test';
 
   /** loggedIn: die drei Wege gibt es nur angemeldet (UX-038); ausgeloggt steht „Anmelden“ als Textknopf in der Zeile. */
-  function setup(partnerUrl: string | null, loggedIn = false): ComponentFixture<TurnierNavbarComponent> {
+  function setup(partnerUrl: string | null, loggedIn = false, eink = false): ComponentFixture<TurnierNavbarComponent> {
     localStorage.clear();
     TestBed.configureTestingModule({
       imports: [TurnierNavbarComponent],
@@ -33,6 +36,7 @@ describe('TurnierNavbarComponent', () => {
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         // Auf localhost gibt es keine Schwesterseite — mit Partner ist die Zeile am laengsten.
         { provide: HandoffService, useValue: { partnerUrl, jump: () => Promise.resolve() } },
+        ...(eink ? [{ provide: EinkService, useValue: { enabled: signal(true) } }] : []),
         ...(loggedIn ? [{ provide: AuthService, useValue:
           { isLoggedIn: true, isAdmin: false, currentUser: { username: 'tester' }, logout: () => {} } }] : []),
       ],
@@ -118,8 +122,8 @@ describe('TurnierNavbarComponent', () => {
     // Uebersetzungen sind im Test nicht geladen — die Pipe liefert die Schluessel.
     expect(texts.some(t => t.includes('turnier.toRookHub'))).withContext('RookHub-Sprung').toBeTrue();
     expect(texts.some(t => t.includes('nav.language'))).withContext('Sprache als Untermenue').toBeTrue();
-    // Design-Umschalter: das Symbol richtet sich nach der Vorgabe des ThemeService.
-    expect(texts.some(t => /brightness_auto|light_mode|dark_mode/.test(t))).withContext('Design').toBeTrue();
+    // Design als Untermenü: benannt nach der Sache, nicht nach dem Zustand; das Symbol zeigt die geltende Vorgabe.
+    expect(texts.some(t => /(brightness_auto|light_mode|dark_mode)\s*nav\.theme/.test(t))).withContext('Design').toBeTrue();
     // Anmelden gehoert NICHT ins Menue — es bleibt als Knopf in der Zeile.
     expect(hrefs).not.toContain('/login');
 
@@ -196,6 +200,67 @@ describe('TurnierNavbarComponent', () => {
       locale.applyUnsaved('en');
     }
   });
+
+  it('Sprachmenue: Haken als gewaehlter Eintrag gemeldet, kein Symbol an den uebrigen, Name getrennt vom Anteil', () => {
+    const fixture = setup(null);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('mat-toolbar button.wide[aria-label="nav.language"]')!.click();
+    fixture.detectChanges();
+    const items = overlayItems();
+    expect(items.every(i => i.getAttribute('role') === 'menuitemradio')).toBeTrue();
+    expect(items.filter(i => i.getAttribute('aria-checked') === 'true').length).toBe(1);
+    expect(new Set(items.map(i => i.querySelector('mat-icon')!.textContent!.trim()))).toEqual(new Set(['check', '']));
+    expect(items.filter(i => i.classList.contains('lang-partial-item')).every(i => !!i.querySelector('bdi')?.textContent)).toBeTrue();
+  });
+
+  it('Design: Knopf in der Leiste oeffnet System/Hell/Dunkel mit Haken, die Wahl gilt sofort', () => {
+    const fixture = setup(null);
+    const theme = TestBed.inject(ThemeService);
+    const set = spyOn(theme, 'setPreference');
+    const btn = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('mat-toolbar button.theme-icon')!;
+    expect(btn.getAttribute('aria-label')).toBe('nav.theme');
+    btn.click();
+    fixture.detectChanges();
+    const options = overlayItems();
+    expect(options.map(o => o.querySelector('span')!.textContent!.trim()))
+      .toEqual(['profile.theme.system', 'profile.theme.light', 'profile.theme.dark']);
+    const checked = options.filter(o => o.getAttribute('aria-checked') === 'true');
+    expect(checked.map(o => o.textContent)).toEqual([jasmine.stringContaining('profile.theme.' + theme.preference)]);
+    options[1].click();
+    expect(set).toHaveBeenCalledOnceWith('light');
+  });
+
+  it('E-Ink-Modus: keine Design-Wahl, im ☰ steht der Grund', () => {
+    const fixture = setup(null, false, true);
+    const host = fixture.nativeElement as HTMLElement;
+    expect(host.querySelector('button.theme-icon')).toBeNull();
+    host.querySelector<HTMLButtonElement>('button.narrow')!.click();
+    fixture.detectChanges();
+    expect(document.querySelector('.cdk-overlay-container .theme-menu-trigger')).toBeNull();
+    expect(document.querySelector('.cdk-overlay-container .theme-eink-note')!.textContent).toContain('profile.theme.einkForcesLight');
+  });
+
+  it('Konto-Menue: der Benutzername ist kein gesperrter Eintrag', () => {
+    const fixture = setup(null, true);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button[aria-label="nav.account"]')!.click();
+    fixture.detectChanges();
+    const who = document.querySelector('.cdk-overlay-container .who')!;
+    expect(who.textContent).toBe('tester');
+    expect(who.hasAttribute('mat-menu-item')).toBeFalse();
+    expect(overlayItems().some(i => i.getAttribute('aria-disabled') === 'true')).toBeFalse();
+  });
+
+  for (const dark of [false, true]) {
+    it(`Benutzername und Menue-Ueberschriften ≥ 4,5:1 (${dark ? 'dunkel' : 'hell'})`, () => {
+      const was = setDarkTheme(dark);
+      const cleanup = mountWithComponentStyles(TurnierNavbarComponent,
+        '<div class="who">tester</div><div class="lang-menu-label">Design</div>', 'var(--mat-sys-surface-container)');
+      try {
+        for (const sel of ['.who', '.lang-menu-label']) {
+          expect(textContrast(document.querySelector(sel)!)).withContext(sel).toBeGreaterThanOrEqual(4.5);
+        }
+      } finally { cleanup(); setDarkTheme(was); }
+    });
+  }
 
   /**
    * UX-038: Links, die fuer Gaeste nur auf die Anmeldemaske fuehren, wirken tot — „Gemerkt" und „Meine Turniere"

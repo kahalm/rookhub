@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -46,7 +47,7 @@ import { formatResult } from '../../shared/format/result';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-game-analyses',
   standalone: true,
-  imports: [IconLabelDirective, CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule,
+  imports: [GoldIconComponent, IconLabelDirective, CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule,
     MatTooltipModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule,
     TextFieldModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent],
   template: `
@@ -84,6 +85,7 @@ import { formatResult } from '../../shared/format/result';
         <app-load-error messageKey="gameAnalysis.loadFailed" (retry)="load()" />
       } @else if (!loading && analyses.length === 0) {
         <mat-card class="empty-card"><mat-card-content class="empty-state">
+          <app-gold-icon name="analysis" />
           <p>{{ 'gameAnalysis.empty' | translate }}</p>
         </mat-card-content></mat-card>
       }
@@ -196,10 +198,10 @@ import { formatResult } from '../../shared/format/result';
                 </div>
               </div>
               <mat-progress-bar mode="determinate" [value]="percent(a)"></mat-progress-bar>
-              <div class="ga-foot muted small">
+              <div class="ga-foot rh-dots muted small">
                 <span>{{ 'gameAnalysis.progress' | translate:{ done: a.analyzedPlies, total: a.plyCount } }}</span>
-                @if (formatResult(a.result); as r) { <span>· {{ r }}</span> }
-                @if (a.lastError) { <span class="err">· {{ a.lastError }}</span> }
+                @if (formatResult(a.result); as r) { <span>{{ r }}</span> }
+                @if (a.lastError) { <span class="err">{{ a.lastError }}</span> }
               </div>
             </mat-card-content>
           </mat-card>
@@ -249,11 +251,13 @@ import { formatResult } from '../../shared/format/result';
     .ga-actions { flex: none; display: flex; align-items: center; }
     .ga-title { font-weight: 600; text-decoration: none; color: inherit; min-width: 0; overflow-wrap: anywhere; }
     .ga-title:hover { text-decoration: underline; }
-    .chip { font-size: .72rem; padding: 2px 8px; border-radius: 10px; border: 1px solid currentColor; }
-    .st-done { color: var(--rh-success); }
-    .st-failed { color: var(--rh-error); }
-    .st-running, .st-pending { color: var(--rh-accent); }
-    .ga-foot { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    /* Status-Abzeichen wie auf der Schwesterseite Analyse-Aufträge (.status). */
+    .chip { font-size: .72rem; font-weight: 700; padding: 1px 8px; border-radius: 999px; text-transform: uppercase;
+      background: color-mix(in srgb, currentColor 12%, transparent); }
+    .st-running { background: color-mix(in srgb, var(--rh-success) 18%, transparent); color: var(--rh-success); }
+    .st-done { background: color-mix(in srgb, var(--rh-info) 15%, transparent); color: var(--rh-info); }
+    .st-failed { background: color-mix(in srgb, var(--rh-error) 15%, transparent); color: var(--rh-error); }
+    .ga-foot { margin-top: 6px; }
     .err { color: var(--rh-error); }
     .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: .8rem; }

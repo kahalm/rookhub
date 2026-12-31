@@ -26,6 +26,16 @@ describe('GameSourcesComponent', () => {
     expect(bars.map(b => b.style.width)).toEqual(['75%', '25%', '100%']);
     expect(bars.map(b => b.classList.contains('top'))).toEqual([true, false, true]);
     expect(el().querySelectorAll('.src-group').length).toBe(2);
+    expect(el().querySelector('.src-scroll')!.classList).toContain('rh-scroll-hint-x');
+  });
+
+  it('nur Liga: die Spalte bleibt am Handy, mit Begegnung weicht sie ihr (Kopf, Gruppen, Zeilen)', () => {
+    const block = { players: 8, board: { Lumbra: 7 }, boardTotal: 7, online: {}, onlineTotal: 0, onlineAccounts: 0 };
+    render({ ...S, league: block }, null);
+    expect(el().querySelector('.hide-s')).toBeNull();
+    render({ ...S, league: block, opponent: block }, 'Bergheim');
+    expect(el().querySelectorAll('.hide-s').length).toBe(el().querySelectorAll('tr').length);
+    expect(Array.from(el().querySelectorAll('tr')).every(r => r.children[2].classList.contains('hide-s'))).toBeTrue();
   });
 
   it('Liga und Begegnung: Name und Spielerzahl unter der Überschrift (ohne Schrägstrich am Ende), „–“ mit Erklärung', () => {

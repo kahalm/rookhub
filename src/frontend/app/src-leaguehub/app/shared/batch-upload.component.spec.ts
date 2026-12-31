@@ -36,6 +36,23 @@ describe('BatchUploadComponent', () => {
     expect(el.textContent).toContain('Nicht hochgeladen: b.txt (nur Bilder oder PDF)');
   });
 
+  it('Knopf wie die übrigen; gesperrt nennt er den Grund, mit Datei fällt der Hinweis weg, beim Hochladen aria-busy', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    const button = () => el.querySelector<HTMLButtonElement>('.actions button')!;
+    expect(button().className).toBe('btn-sec');
+    expect(button().disabled).toBeTrue();
+    expect(el.querySelector('#batch-why')?.textContent).toBe('Erst Bilder oder PDF wählen.');
+    expect(button().getAttribute('aria-describedby')).toBe('batch-why');
+    fixture.componentInstance.files.set([file('a.jpg')]);
+    fixture.detectChanges();
+    expect(button().disabled).toBeFalse();
+    expect(el.querySelector('#batch-why')).toBeNull();
+    expect(button().hasAttribute('aria-describedby')).toBeFalse();
+    fixture.componentInstance.busy.set(true);
+    fixture.detectChanges();
+    expect(button().getAttribute('aria-busy')).toBe('true');
+  });
+
   it('Tagesdeckel bricht ab; kein Bild durch → Fehlermeldung statt Dank', async () => {
     client.batchFile.and.rejectWith(new HttpErrorResponse({ status: 400, error: { reason: 'dailyLimit' } }));
     client.batchFinish.and.rejectWith(new HttpErrorResponse({ status: 400, error: { reason: 'empty' } }));

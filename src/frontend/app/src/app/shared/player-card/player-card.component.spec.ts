@@ -107,14 +107,71 @@ describe('PlayerCardComponent', () => {
     expect(el().querySelector('table.recent td.opening')?.textContent).toContain('2.Sf3');
   });
 
+  it('Zahlen mit Tausenderpunkt (Kopf, Quellen, PGN-Knopf, Eröffnungen), Quellen beim Namen, unbekannte bleiben', async () => {
+    api.card.and.resolveTo({ ...CARD, n: 3115, online: 8530, src: { Mega: 1110, Lumbra: 900, 'Mega+Lumbra': 80, beide: 25, Verein: 1000 },
+      white: { n: 2000, first: [['e4', 1282, 57]], lines: [['1.e4 c5', 1001, 50]] } });
+    await fixture.componentInstance.open('1606921', null, null, null);
+    fixture.detectChanges();
+    const meta = el().querySelector('.card-meta')!.textContent!.replace(/\s+/g, ' ');
+    expect(meta).toContain('3.115 Partien (2019–2026)');
+    expect(meta).toContain('– ChessBase-Megabase 1.110, Lumbras GigaBase 900, in beiden 80, Lumbra und chess-results 25, Verein 1.000, online 8.530');
+    expect(buttonText('3.115')?.textContent).toContain('PGN');
+    expect(headings().some(h => h.includes('(2.000 Partien)'))).toBeTrue();
+    const stats = Array.from(el().querySelectorAll('table.stats')).map(t => t.textContent!);
+    expect(stats[0]).toContain('1.282×');
+    expect(stats[1]).toContain('1.001×');
+    await useRealTranslations('en');
+    fixture.detectChanges();
+    expect(el().querySelector('.card-meta')!.textContent).toContain('3,115 games');
+    expect(el().querySelector('.card-meta')!.textContent).toContain('ChessBase Megabase 1,110');
+  });
+
+  it('letzte Partien: unbekanntes Turnier („?“ oder leer) steht nicht da, ein bekanntes schon', async () => {
+    const g = CARD.recent![0];
+    api.card.and.resolveTo({ ...CARD, recent: [{ ...g, event: '?' }, { ...g, event: '' }, g] });
+    await fixture.componentInstance.open('1606921', null, null, null);
+    fixture.detectChanges();
+    const cells = Array.from(el().querySelectorAll('table.recent tr')).map(r => r.children[1]);
+    expect(cells.map(c => !!c.querySelector('br'))).toEqual([false, false, true]);
+    expect(cells[0].textContent).not.toContain('?');
+    expect(cells[2].textContent).toContain('TMM Landesliga');
+  });
+
+  it('Farbpunkt nur bei „Beide“, vor dem Datum statt am Gegner, mit „mit Weiß“/„mit Schwarz“ (d15)', async () => {
+    const g = { ...CARD.recent![0], pgn: '' };
+    api.card.and.resolveTo({ ...CARD, recent: [g, { ...g, color: 's' }] });
+    api.recent.and.resolveTo({ fide: '1606921', games: [g] });
+    await fixture.componentInstance.open('1606921', null, null, null);
+    fixture.detectChanges();
+    const rows = Array.from(el().querySelectorAll('table.recent tr'));
+    const dots = rows.map(r => r.children[0].firstElementChild!);
+    expect(dots.map(d => d.className)).toEqual(['sq mini w', 'sq mini s']);
+    expect(dots.map(d => d.getAttribute('aria-label'))).toEqual(['mit Weiß', 'mit Schwarz']);
+    expect(dots.map(d => d.getAttribute('title'))).toEqual(['mit Weiß', 'mit Schwarz']);
+    expect(rows.every(r => r.children[1].querySelector('.sq') === null)).toBeTrue();
+    // Die Zeile ist ein Knopf mit eigenem Namen: die Farbe muss dort stehen, sonst liest sie niemand vor.
+    expect(rows.map(r => r.getAttribute('aria-label')!.split(', ').pop())).toEqual(['mit Weiß', 'mit Schwarz']);
+    for (const color of ['w', 's'] as const) {
+      fixture.componentInstance.show.set(color);
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(el().querySelectorAll('table.recent tr').length).withContext(color).toBeGreaterThan(0);
+      expect(el().querySelector('table.recent .sq')).withContext(color).toBeNull();
+    }
+  });
+
   it('eine der letzten Partien anklicken spielt sie nach; zurück zur Karte', async () => {
     api.recent.and.resolveTo({ fide: '1606921', games: [{ date: '2026.04.12', vs: 'Kleissl, Helmut', color: 'w',
       pgn: '[White "Oberschmid, Patrik"]\n[Black "Kleissl, Helmut"]\n[Result "1/2-1/2"]\n\n1. e4 c5 2. Nf3 d6 1/2-1/2\n' }] });
     await fixture.componentInstance.open('1606921', null, null, 'TOKEN');
     fixture.detectChanges();
+    const entries = history.length;
     (el().querySelector('table.recent tr') as HTMLElement).click();
     await fixture.whenStable();
     fixture.detectChanges();
+    expect(history.length).toBe(entries);                                          // als Dialog (LeagueHub) kein Verlaufseintrag
+    expect(history.state?.rhCardGame).toBeUndefined();
     expect(api.recent).toHaveBeenCalledWith('1606921', 'TOKEN');
     expect(el().querySelector('.replay-head')?.textContent).toContain('Oberschmid, Patrik – Kleissl, Helmut');
     expect(el().querySelector('.replay-moves')?.textContent).toContain('Sf3');

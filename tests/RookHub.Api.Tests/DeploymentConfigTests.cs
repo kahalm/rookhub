@@ -1814,4 +1814,19 @@ public class DeploymentConfigTests
         foreach (var d in new[] { "/**", "!/**/*.*", "!/**/*__*", "!/**/*__*/**" })
             Assert.Contains(d, urls);
     }
+
+    /// <summary>Android-App (ab 1.3.0): alle Adressen auf der Hauptadresse; die alte bleibt vertraut (sonst Adressleiste).</summary>
+    [Fact]
+    public void AndroidApp_UsesMainAddress_AndTrustsLegacyHost()
+    {
+        using var twa = JsonDocument.Parse(ReadRepoFile("twa/twa-manifest.json"));
+        var m = twa.RootElement;
+        Assert.Equal("rookhub.org", m.GetProperty("host").GetString());
+        foreach (var key in new[] { "iconUrl", "maskableIconUrl", "webManifestUrl", "fullScopeUrl" })
+            Assert.StartsWith("https://rookhub.org/", m.GetProperty(key).GetString());
+        Assert.Equal("https://rookhub.org/api/scoresheets/share", m.GetProperty("shareTarget").GetProperty("action").GetString());
+        var trusted = m.GetProperty("additionalTrustedOrigins").EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Contains("rookhub.oberschmid.homes", trusted);
+        Assert.Contains("tournament.oberschmid.homes", trusted);
+    }
 }

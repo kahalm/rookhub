@@ -5,7 +5,7 @@
 
 `MoveListComponent.scrollToActive` benutzte `scrollIntoView({ block: 'nearest' })` — und das scrollt JEDEN
 scrollbaren Vorfahren mit, das Dokument eingeschlossen. Am Handy steht die Zugliste unter dem Brett
-(`.moves-section` mit `max-height: 40vh`), der aktive Zug liegt beim Blättern oft unter dem Bildschirmrand, und
+(`.moves-section`, bis 1.232.0 mit `max-height: 40vh`; seither läuft sie einspaltig ohne eigenen Kasten mit der Seite), der aktive Zug liegt beim Blättern oft unter dem Bildschirmrand, und
 jeder Zug schob die ganze Seite samt Brett nach oben (gemeldet 2026-09-23: „das Brett wandert immer weiter nach
 oben"). `scrollIntoContainer(el)` (in `move-list.component.ts`) sucht den NÄCHSTEN Vorfahren, der wirklich
 scrollt (`overflow-y: auto|scroll` UND Überhang; `html`/`body` zählen nie) und setzt nur dessen `scrollTop` —

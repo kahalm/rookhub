@@ -28,6 +28,11 @@ describe('EndlessHelpDialogComponent', () => {
     expect(items).toContain('P3 ab 26 (+15)');
     expect(el.querySelector('button[mat-dialog-close]')!.getAttribute('aria-label')).toBe('common.close');
   });
+  it('englische Hilfe nennt die Knöpfe in Satzschreibung (d15-rk-endlos-hilfe-en-give-up)', async () => {
+    const res = await fetch('/i18n/en.json').then(r => r.ok ? r : fetch('/base/i18n/en.json'));
+    const help = JSON.stringify((await res.json()).endless.help);
+    expect(help).not.toMatch(/Give Up|Show Eval|Start Rating/);
+  });
   it('kein Leerband unter dem Titel: Inhalt ohne Polster oben, erste Überschrift ohne Abstand (d7-rk-hilfe-dialog-leerraum-unter-titel)', () => {
     TestBed.configureTestingModule({
       imports: [EndlessHelpDialogComponent],

@@ -18,6 +18,12 @@ Ohne Rückfrage machbar, je etwa eine Stunde oder weniger.
 
 Derzeit keine; die nächste freie Nummer ist K43.
 
+- [ ] **K-E2E · Acht veraltete E2E-Tests nachziehen** (rot seit dem Lauf vom 31.12.2026)
+  Die Oberfläche hat sich mit den PRs 69, 82, 92 und 94 gewollt geändert, die Tests suchen noch den alten Stand:
+  `board-flip.spec.ts` (Partieansicht, geteilte Partie breit und am Handy: gemeinsamer Drehknopf statt `swap_vert`),
+  `repertoire.spec.ts` (Zugliste der Linie, Lernen wartet auf „Weiter“, „Zurück“ im Gesamtbaum) und
+  `share-links.spec.ts` (Zugliste der geteilten Linie und des Kapitels).
+
 ## 2. Größere klare Punkte
 
 Klar, aber eigene Runde mit Messung, Tests oder mehreren Repos.
@@ -260,10 +266,6 @@ _Nutzen mittel_
       In `/opt/stacks/log-watcher-schach/config.yaml` fehlt bei `rookhub-prod` und `rookhub-dev`
       `message_field: labels.MessageTemplate` (bei piratechess gesetzt). Neue Fehler und Top-Fehler bleiben dort leer.
       Zusammen mit dem Log-Schema erledigen.
-- [ ] **B7 · Engine-Broker über `rookhub.org` freigeben**
-      `https://rookhub.org/api/external-engine` und `/work` liefern 404: Die Host-Wache in NPMs
-      `custom/server_proxy.conf` (Z. 9 und 25) lässt nur `*.oberschmid.homes` durch, die Anleitungen empfehlen aber
-      `rookhub.org`. In beiden Wachen ergänzen, NPM neu laden; Probe: 401, nicht 301 oder 404.
 - [ ] **B8 · NPM glaubt `X-Real-IP` aus allen privaten Netzen (A10-002)**
       In NPMs `custom/server_proxy.conf` `set_real_ip_from` auf `127.0.0.1` einschränken und den API-Port der
       Prod-Compose über `API_BIND` binden. Nicht einfach `127.0.0.1`: Bot, LeagueHub-nginx und ein NPM-Host nutzen

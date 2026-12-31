@@ -374,6 +374,37 @@ describe('BookPuzzleComponent direkt geteiltes Einzel-Puzzle (single)', () => {
     c.singlePuzzle = false;
     expect(c.browseInBook).toBeTrue();   // standalone, kein Daily/Kurs/Weekly
   });
+
+  // d15-rk-buchaufgabe-ohne-leserecht-weiter-tut-nichts: /next antwortete 404, der Knopf tat nichts.
+  it('ohne Leserecht am Buch: kein Durchlaufen, kein Weiter, kein Countdown', () => {
+    const c = makeComponent();
+    const next = spyOn(c.book as any, 'next');
+    const countdown = spyOn(c as any, 'startSolvedCountdown');
+    for (const m of ['enterSolutionReview', 'updateBoard', 'stopTimer']) spyOn(c as any, m);
+    for (const part of [c.book, c.course, c.weekly]) spyOn(part as any, 'recordAttempt');
+    for (const open of [undefined, null, true]) {
+      c.puzzle = { id: 7, fen: FEN, moves: 'e2e4 e7e5', bookFileName: 'b', canBrowseBook: open };
+      expect(c.browseInBook).withContext(String(open)).toBeTrue();
+    }
+    c.puzzle = { ...c.puzzle, canBrowseBook: false };
+    expect(c.browseInBook).toBeFalse();
+    (c as any).handleSolved();
+    (c as any).solvedAutoNext();
+    c.failedNext();
+    expect(next).not.toHaveBeenCalled();
+    expect(countdown).not.toHaveBeenCalled();
+    c.inCourse = true;                   // im Kurs entscheidet der Kurs-Zugang
+    expect(c.bookLocked).toBeFalse();
+  });
+
+  it('Durchsicht springt an Anfang und Ende', () => {
+    const c = makeComponent();
+    const step = spyOn(c, 'reviewStep');
+    c.reviewIndex = 1;
+    c.reviewLast();
+    c.reviewFirst();
+    expect(step.calls.allArgs()).toEqual([[c.reviewTotal - 1], [-1]]);
+  });
 });
 
 describe('BookPuzzleComponent track solves', () => {

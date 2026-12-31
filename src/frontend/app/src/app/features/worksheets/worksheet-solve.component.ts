@@ -6,6 +6,7 @@ import { Key } from 'chessground/types';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -147,7 +148,7 @@ export class WorksheetTask {
   selector: 'app-worksheet-solve',
   standalone: true,
   imports: [
-    CommonModule, MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatProgressBarModule,
+    GoldIconComponent, CommonModule, MatButtonModule, MatButtonToggleModule, MatCardModule, MatIconModule, MatProgressBarModule,
     MatProgressSpinnerModule, TranslatePipe, PuzzleBoardComponent, LoadErrorComponent, ShareUnavailableComponent,
   ],
   templateUrl: './worksheet-solve.component.html',

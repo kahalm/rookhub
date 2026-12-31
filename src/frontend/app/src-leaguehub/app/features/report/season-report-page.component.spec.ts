@@ -190,6 +190,32 @@ describe('SeasonReportPageComponent', () => {
     expect(await measure()).toBeLessThanOrEqual(200);
   });
 
+  it('Eröffnungen: Zugfolge nur einmal, „nach Zug 15“ nur mit Bewertung', async () => {
+    const game = (id: number, evalCp: number | null) => ({ clubGameId: id, round: 1, board: id, player: 'Ackermann, Anna', oppPlayer: 'Brunner, Bert',
+      score: 0.5, evalCp, evalMate: null, moves: [] });
+    const row = (key: string, name: string | null) => ({ key, ownWhite: true, eco: null, name, line: '1.e4 c5', games: 2, points: 1, worse: 0,
+      items: [game(1, 35), game(2, null)] });
+    const el = await create(report({ openings: [row('a', null), row('b', 'Sizilianisch')] }));
+    const items = Array.from(el.querySelectorAll('li')).filter(li => li.querySelector(':scope > .b') && li.textContent!.includes('1.e4 c5'));
+    expect(items.length).toBe(2);
+    expect(items[0].textContent!.match(/1\.e4 c5/g)!.length).toBe(1);
+    expect(items[1].querySelector('.b')!.textContent).toContain('Sizilianisch');
+    expect(items[1].querySelector('.muted.small')!.textContent).toBe('1.e4 c5');
+    const games = Array.from(items[1].querySelectorAll('li')).map(li => li.textContent!.replace(/\s+/g, ' '));
+    expect(games[0]).toContain('· nach Zug 15 +0,35');
+    expect(games[1]).not.toContain('nach Zug 15');
+  });
+
+  it('Ausblick: Brettnummer links vor dem Kandidaten; öffentliche Fassung: Punkt mit Abstand', async () => {
+    const el = await create();
+    const no = el.querySelector('.sr-fboards .sr-no')!;
+    expect(no.getAttribute('aria-label')).toBe('Brett 1');
+    expect(no.getBoundingClientRect().right).toBeLessThan(el.querySelector('.sr-fboards .sr-cand')!.getBoundingClientRect().left);
+    (Array.from(el.querySelectorAll('.sr-edition button')).find(b => b.textContent?.includes('Öffentlich')) as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(parseFloat(getComputedStyle(el.querySelector('.sr-sub .sr-dot')!).marginLeft)).toBeGreaterThan(2);
+  });
+
   it('jede Partie: Analyse ohne Engine mit PGN, Zusammenfassung nur wenn fertig — sonst ausgegraut', async () => {
     const el = await create();
     const boards = el.querySelectorAll('.sr-board');

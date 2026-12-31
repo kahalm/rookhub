@@ -237,7 +237,7 @@ Analyse. Drei Stile (Wunsch des Nutzers): `friendly`, `cheeky`, `russian` — de
 Kraftausdrücken, hinterfragt offen die geistige Kapazität („free for all"); die EINE Grenze im Auftrag: keine Angriffe auf
 Herkunft, Nationalität, Religion, Geschlecht, Sexualität, Behinderung — der Text wird geteilt. Fakten: Kopfdaten, Ergebnis
 aus Sicht des Spielers (`OwnerSide`), Genauigkeit je Seite, die fünf schlimmsten eigenen Züge mit besserem Zug und
-Widerlegung (`GameMistakes`); genannte Züge müssen in der Partie oder diesen Linien stehen
+Widerlegung (`GameMistakes`, gespielte und nicht gespielte Antwort getrennt wie bei „Kurz erzählt“); genannte Züge müssen in der Partie oder diesen Linien stehen
 (`GameMoveExplanationService.MentionsOnly`, eine Nachfrage). Synchron (ein Aufruf, Sekunden), je Partie/Sprache/Stil ein
 Text („Neu würfeln" ersetzt), `MaxPerDay` 60 je Nutzer. Nichts wird automatisch veröffentlicht: Kopieren (mit Partie-Link)
 bzw. Teilen-Blatt des Geräts. **„Partie mit diesem Roast teilen" (0.742.0)** gibt GENAU diesen Text frei (`SharedAt`) und
@@ -253,7 +253,12 @@ geschrieben vom Modell auf eigener Hardware (`IsLocal`), im Muster des Roasts. R
   winning"); ein Abschnitt aus EINEM Halbzug zwischen zwei gleichen fällt weg (Schlagen vor dem Zurückschlagen), mehr als
   `MaxCourseSegments` (8) = Anfang + die letzten. Dazu Kopfdaten, Eröffnungsname aus `[Opening]` bzw. chess.coms
   `[ECOUrl]`, die ersten zehn Halbzüge, Genauigkeit, die drei schwersten Fehler/Misses beider Seiten mit NUMMERIERTEM
-  Bestzug und Widerlegung (`Numbered`), das Ende (Matt auf dem Brett > `[Termination]` außer „Normal" > nur das Ergebnis).
+  Bestzug und Antwort (`Numbered`), das Ende (Matt auf dem Brett > `[Termination]` außer „Normal" > nur das Ergebnis).
+* **Antwort nur, wenn sie gespielt wurde** (`GameFacts.Reply`, auch im Roast): „answered by …“ nennt nur die Züge der Widerlegung,
+  die wirklich aufs Brett kamen; ging die Partie anders weiter, stehen der gespielte Zug und getrennt davon „the strongest
+  reply, NOT played, was …“ da. Vorher erzählte das Modell die Engine-Linie als Partieverlauf. Ältere Texte bleiben, bis sie
+  neu geschrieben werden.
+* **Ergebnis mit Halbgeviertstrich** — „1–0“, „½–½“ setzt erst das Lesen (`GameRecapService.Shown`), die Rochade bleibt „0-0“.
 * **Dritte Person mit Namen** — den Text liest, wer den Link bekommt. Genannte Züge müssen in der Partie oder den
   Engine-Linien stehen (`MentionsOnly`, eine Nachfrage, sonst kein Text). Gespeichert in englischer SAN; die
   Figurenbuchstaben der Sprache setzt erst das Lesen (`CurrentAsync` → `PieceLetters.Convert`, Regel unten bei den Erklärungen).

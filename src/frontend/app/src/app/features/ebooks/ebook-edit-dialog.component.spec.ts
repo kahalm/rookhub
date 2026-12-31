@@ -95,9 +95,12 @@ describe('EbookEditDialogComponent', () => {
     expect(edit.blockReason).toBe('ebooks.dialog.needTitle');
   });
 
-  it('c1-eb-upload-disabled-no-reason: Scrollkante sichtbar, Autor + Jahr am Handy nebeneinander', () => {
+  it('c1-eb-upload-disabled-no-reason: Weiterscroll-Schatten, Autor + Jahr am Handy nebeneinander', async () => {
+    await make({ ebook: null, groups: [], maxFileBytes: 10_000 });
+    const fixture = TestBed.createComponent(EbookEditDialogComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('mat-dialog-content').classList).toContain('rh-scroll-hint');
     const css = (((EbookEditDialogComponent as unknown as { ɵcmp: { styles?: string[] } }).ɵcmp.styles) ?? []).join('\n').replace(/%NS%/g, '').replace(/\s/g, '');
-    expect(css).toMatch(/mat-dialog-content(\[[^\]]*\])?\{[^}]*border-bottom:1pxsolidvar\(--mat-sys-outline-variant\)/);
     expect(css.slice(css.indexOf('@media(max-width:480px)'))).toMatch(/\.two(\[[^\]]*\])?\{grid-template-columns:1frminmax\(88px,110px\)/);
   });
   it('c2-eb-upload-limit-315-300: Grenze oben und im Hinweis ohne Konto aus derselben Zahl (300 MiB = „300 MB“)', async () => {

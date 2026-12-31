@@ -43,9 +43,13 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
   let ownD4: boolean;
   /** Repertoire 7 hat an der Grundstellung e4 und d4. */
   let twoInOne: boolean;
+  /** Der Baum kennt keinen Zug. */
+  let noMoves: boolean;
+  /** Die Repertoires der Antwort; sonst ein gewähltes. */
+  let reps: MergedTreeRepertoire[] | null;
 
   /** Weiß: e4, Schwarz: e5, danach Ende. */
-  const movesFor = (fen: string): MergedTreeMove[] => twoInOne && fen.includes('PPPPPPPP')
+  const movesFor = (fen: string): MergedTreeMove[] => noMoves ? [] : twoInOne && fen.includes('PPPPPPPP')
     ? [['e4', 'e2e4'], ['d4', 'd2d4']].map(([san, uci]) => mv(san, uci, { repertoires: [{ id: 7, lineCount: 1, transposition: false }] })) :
     fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4'), ...(ownD4 ? [mv('d4', 'd2d4', { own: true })] : [])] : fen.includes(' b ') ? [mv('e5', 'e7e5')] : [];
 
@@ -58,7 +62,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
         if (r.request.url.endsWith('/training/decisions')) { r.flush(decisions); continue; }
         bodies.push(r.request.body);
         if (failing) { r.flush('kaputt', { status: 500, statusText: 'Server Error' }); continue; }
-        r.flush({ known: true, moves: movesFor(r.request.body.fen), repertoires: [rep({ pending })] });
+        r.flush({ known: true, moves: movesFor(r.request.body.fen), repertoires: reps ?? [rep({ pending })] });
       }
       tick();
     }
@@ -99,7 +103,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     return event;
   }
 
-  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; ownD4 = false; reviewFens = []; narrow.set(false); });
+  beforeEach(() => { urls = []; bodies = []; pending = false; failing = false; ownD4 = false; reviewFens = []; noMoves = false; reps = null; narrow.set(false); });
 
   it('„Diese Stellen wiederholen“: nur diese Stellungen, Farbe je Stellung, kein Lernstand, Rückweg zur Prüfung', fakeAsync(() => {
     reviewFens = ['rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'];
@@ -283,4 +287,31 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     harness.fixture.destroy();
     expect(framed()).toBeFalse();
   }));
+
+  describe('nichts zu üben: Grund und ein Weg weiter statt „Ende des Wegs“', () => {
+    const P = 'repertoire.mergedTree.';
+    const cases: [string, string, () => void, string | null, string][] = [
+      ['kein Repertoire', '?color=w', () => (reps = []), P + 'noRepertoires', '/repertoires'],
+      ['keins ausgewählt', '?color=w', () => (reps = [rep({ selected: false })]), P + 'noneSelected', '/repertoires/tree?color=w'],
+      ['keine Linien für Schwarz', '?color=b', () => {}, P + 'noLinesBlack', '/repertoires/tree?color=b'],
+      ['Stellung ohne Zug', '?moves=e4&color=w', () => {}, P + 'train.nothingHere', '/repertoires/tree?moves=e4&color=w'],
+      ['wird noch eingelesen', '?color=w', () => (pending = true), null, '/repertoires/tree?color=w'],
+    ];
+    for (const [name, query, given, key, href] of cases) {
+      for (const phone of [false, true]) {
+        it(name + (phone ? ' (Handy)' : ''), fakeAsync(() => {
+          noMoves = true;
+          given();
+          narrow.set(phone);
+          open(query);
+          const box = el().querySelector('.empty-state')!;
+          expect(box.querySelector('p')?.textContent ?? null).toBe(key);
+          expect(box.querySelector('a')!.getAttribute('href')).toBe(href);
+          expect(el().textContent).not.toContain('train.pathEnd');
+          expect(el().querySelector('.next, .finish, .bar')).toBeNull();
+          expect(!!el().querySelector('.note.pending')).toBe(key === null);
+        }));
+      }
+    }
+  });
 });
