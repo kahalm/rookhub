@@ -1,5 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { ExternalEngineInfo, ExternalEngineService } from '../analysis/external-engine.service';
+import { UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { ANALYSIS_PROVIDER_KEY } from '../analysis/analysis-settings';
 import { LiveEngineSession, LiveMove } from './live-engine-session';
 import { MistakesSession } from './mistakes-session';
@@ -14,6 +15,8 @@ export interface GameEngineHost {
   /** Laufendes Fehler-Training (`null` = die Seite zeigt die Partie). */
   training(): MistakesSession | null;
   loggedIn(): boolean;
+  /** Bleibt eine Variante stehen, wenn die Live-Engine ausgeschaltet wird? (Eigene Partie: sie ist gespeichert.) */
+  keepLine?(): boolean;
 }
 
 /** „Analysieren" im Fehler-Training: Sitzung, Ausgangsstellung und die Aufgabe, zu der sie gehört. */
@@ -48,9 +51,9 @@ export class GameEngineController {
   readonly liveEngines = signal<ExternalEngineInfo[]>([]);
 
   /**
-   * Die Sitzung trägt NUR eine angeklickte Engine-Linie (1.107.0): die Live-Engine war aus, also rechnet nichts (angehalten),
+   * Die Sitzung trägt NUR Züge — eine angeklickte Engine-Linie (1.107.0) oder eigene: die Live-Engine war aus, also rechnet nichts (angehalten),
    * und die Live-Leiste bleibt weg. Zurück zur Partie bzw. Blättern in der Partie beendet die Sitzung wieder; wer die
-   * Live-Engine einschaltet oder selbst zieht, übernimmt die Linie in die normale Live-Engine.
+   * Live-Engine einschaltet, übernimmt die Linie in die normale Live-Engine.
    */
   readonly lineOnly = signal(false);
   /** Live-Engine wirklich an (nicht nur als Träger einer Engine-Linie). */
@@ -65,6 +68,11 @@ export class GameEngineController {
       this.lineOnly.set(false);
       current.setPaused(false);
       this.useStoredRemoteEngine(current);
+      return;
+    }
+    if (current && this.host.keepLine?.() && this.inVariation()) {
+      current.setPaused(true);
+      this.lineOnly.set(true);
       return;
     }
     if (current) { this.stopLive(); return; }
@@ -87,18 +95,27 @@ export class GameEngineController {
    */
   showEngineLine(base: string, moves: LiveMove[], at: number, branchBack = 0, source: 'engine' | 'saved' = 'engine'): void {
     if (!moves.length || this.host.training()) return;
-    let session = this.live();
-    if (!session) {
-      session = this.host.createSession();
-      session.setPaused(true);
-      session.sync(this.host.currentMoveIndex(), this.host.currentFen());
-      this.live.set(session);
-      this.lineOnly.set(true);
-    } else {
-      // Der Aufrufer kann eben in der Partie gesprungen sein: sonst hielte der nächste Abgleich das für Blättern und verwürfe die Linie.
-      session.sync(this.host.currentMoveIndex(), this.host.currentFen());
-    }
+    const session = this.carrier();
+    // Der Aufrufer kann eben in der Partie gesprungen sein: sonst hielte der nächste Abgleich das für Blättern und verwürfe die Linie.
+    session.sync(this.host.currentMoveIndex(), this.host.currentFen());
     session.load(base, moves, at, { source, branchBack });
+  }
+
+  /** Eigener Zug auf dem Brett. Er schaltet die Live-Engine NIE ein; läuft sie, rechnet sie mit. */
+  play(move: UserBoardMove): void {
+    this.carrier().play(move, this.host.currentFen());
+  }
+
+  /** Die laufende Sitzung, sonst eine angehaltene, die nur die Züge trägt ({@link lineOnly}). */
+  private carrier(): LiveEngineSession {
+    const current = this.live();
+    if (current) return current;
+    const session = this.host.createSession();
+    session.setPaused(true);
+    session.sync(this.host.currentMoveIndex(), this.host.currentFen());
+    this.live.set(session);
+    this.lineOnly.set(true);
+    return session;
   }
 
   /** „Zurück zur Partie" / Esc: Variante weg; trug die Sitzung nur die Engine-Linie, endet sie ganz. */
@@ -134,7 +151,7 @@ export class GameEngineController {
   /** Die gerade gewaehlte Live-Engine: die der laufenden Sitzung, sonst die gemerkte Wahl; `null` = Browser. */
   currentEngineId(): string | null {
     const session = this.live();
-    if (session) return session.engineId();
+    if (session && !this.lineOnly()) return session.engineId();
     try {
       const stored = localStorage.getItem(ANALYSIS_PROVIDER_KEY);
       return stored && stored !== 'wasm' ? stored : null;
@@ -148,7 +165,7 @@ export class GameEngineController {
   chooseLiveEngine(e: ExternalEngineInfo | null): void {
     try { localStorage.setItem(ANALYSIS_PROVIDER_KEY, e?.id ?? 'wasm'); } catch { /* kein Speicher: gilt nur jetzt */ }
     const session = this.live();
-    if (!session) { this.toggleLive(); return; }
+    if (!session || this.lineOnly()) { this.toggleLive(); return; }
     if (e) session.useRemote(e, (id, work) => this.externalEngines.analyse(id, work));
     else session.useBrowser();
   }

@@ -50,7 +50,7 @@ export interface MoveListMark {
             @if (it.kind === 'move') {
               <button type="button" class="var-move" [class.active]="it === variationAt() || (it === activeVariationMove && variationPreviewActive())"
                       [attr.aria-label]="figurine() ? (it.label | san:'spokenText') : null"
-                      (click)="onVariationMove(it)">{{ it.label | san:'text' }}</button>
+                      (click)="onVariationMove(it)">{{ it.label | san:'text' }}</button>@if (it.mark; as m) {<span class="mark" [style.background]="m.color" [style.color]="markText(m.color)">{{ m.symbol }}</span>}@if (it.evalText) {<span class="var-eval">{{ it.evalText }}</span>}
             } @else if (it.kind === 'comment') {
               <span class="var-cmt">{{ it.text }}</span>
             } @else {
@@ -210,6 +210,7 @@ export interface MoveListMark {
     .var-move:hover { background: color-mix(in srgb, var(--rh-accent) 16%, transparent); }
     .var-move:focus-visible { outline: 2px solid currentColor; outline-offset: 0; }
     .var-move.active { background: var(--rh-accent); color: var(--mat-sys-on-primary); text-decoration: none; }
+    .var-eval { margin: 0 3px; font-size: 11px; font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 62%, transparent); }
     .var-cmt {
       font-style: italic; margin: 0 4px;
       color: var(--mat-sys-on-surface-variant, color-mix(in srgb, var(--rh-ink) 70%, transparent));
