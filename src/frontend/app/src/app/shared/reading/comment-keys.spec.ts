@@ -1,7 +1,7 @@
 import { Chess } from 'chess.js';
 import type { ShortcutId } from '../shortcuts/shortcuts';
 import { commentKey, commentShortcuts } from './comment-keys';
-import type { CommentPart } from './comment-lines';
+import type { CommentPart } from './reading.util';
 
 describe('commentKey', () => {
   const line = (...sans: string[]): CommentPart[] => { const c = new Chess(); return sans.map(s => { const m = c.move(s); return { move: s, fen: c.fen(), from: m.from, to: m.to }; }); };

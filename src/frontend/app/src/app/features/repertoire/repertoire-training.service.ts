@@ -6,6 +6,7 @@ import { Observable, map } from 'rxjs';
 import { isTransientHttpStatus, OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { RepertoireService } from '../../core/repertoire.service';
+import type { RepertoireDecisions } from './decisions/repertoire-decisions';
 import type { LineOrder } from './repertoire-line-order';
 import { ChapterColorChoice, readChapterChoices, setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
 
@@ -40,6 +41,10 @@ export interface SrConfigDto {
   hasOpponent?: boolean;
   /** Eigene Trainingsfarben je Kapitel im Konto (1.020.2); `null` = keine. */
   chapterColors?: Record<string, string> | null;
+  /** Kapitel, die beim Lernen ausgelassen werden; `null`/fehlend = keine. */
+  skippedChapters?: string[] | null;
+  /** Entscheidungen zwischen mehreren eigenen Zügen; `null`/fehlend = keine. */
+  decisions?: RepertoireDecisions | null;
   /** Vom Besitzer festgelegte Farbe des Repertoires, `null` = automatisch. */
   repertoireColor?: 'w' | 'b' | null;
 }
@@ -64,6 +69,7 @@ export interface RepertoireOpponent {
 export interface RepertoireMeta {
   name: string | null;
   opponent: RepertoireOpponent | null;
+  isOwner?: boolean;
 }
 
 const chapterColorsUrl = (repertoireId: number) => `/api/repertoires/${repertoireId}/training/chapter-colors`;
@@ -118,8 +124,8 @@ export class RepertoireTrainingService {
 
   /** Name + gespeicherter Gegner eines „Prep: …"-Repertoires (0.894.0) aus `GET /api/repertoires/{id}` — EIN Abruf für den Trainer. */
   getRepertoireMeta(repertoireId: number): Observable<RepertoireMeta> {
-    return this.http.get<{ name?: string | null; opponent?: RepertoireOpponent | null }>(`/api/repertoires/${repertoireId}`)
-      .pipe(map(r => ({ name: r?.name?.trim() || null, opponent: r?.opponent ?? null })));
+    return this.http.get<{ name?: string | null; opponent?: RepertoireOpponent | null; isOwner?: boolean }>(`/api/repertoires/${repertoireId}`)
+      .pipe(map(r => ({ name: r?.name?.trim() || null, opponent: r?.opponent ?? null, isOwner: r?.isOwner })));
   }
 
   /** SR-Zustände aller (schon gelernten/pausierten) Linien. */
@@ -172,6 +178,26 @@ export class RepertoireTrainingService {
    *  geteiltes fremdes Repertoire — jeder hat seine eigene). 400 bei einem Wert außerhalb von `LINE_ORDERS`. */
   setLineOrder(repertoireId: number, order: LineOrder): Observable<void> {
     return this.http.put<void>(`/api/repertoires/${repertoireId}/training/line-order`, { order });
+  }
+
+  /** Kapitel, die der Trainer beim Lernen auslässt (ersetzt die Liste; leer = alle lernen). */
+  setSkippedChapters(repertoireId: number, chapters: string[]): Observable<void> {
+    return this.http.put<void>(`/api/repertoires/${repertoireId}/training/skipped-chapters`, { chapters });
+  }
+
+  /** Entscheidungen zwischen mehreren eigenen Zügen (ersetzt die gespeicherten). */
+  setDecisions(repertoireId: number, decisions: RepertoireDecisions): Observable<void> {
+    return this.http.put<void>(`/api/repertoires/${repertoireId}/training/decisions`, decisions);
+  }
+
+  /** Nur diese Stellungen ändern (`null` = wieder offen), die übrigen Entscheidungen bleiben. */
+  patchDecisions(repertoireId: number, choices: Record<string, string | null>): Observable<void> {
+    return this.http.patch<void>(`/api/repertoires/${repertoireId}/training/decisions`, { choices });
+  }
+
+  /** Alle eigenen Entscheidungen, je Repertoire-Id. */
+  getAllDecisions(): Observable<Record<number, RepertoireDecisions>> {
+    return this.http.get<Record<number, RepertoireDecisions>>('/api/repertoires/training/decisions');
   }
 
   /** Pro-Repertoire-Override setzen (levels=null → Override löschen = globale Defaults). */

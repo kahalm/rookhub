@@ -211,7 +211,7 @@ public class RepertoirePositionIndexer
             var clock = Stopwatch.StartNew();
             var rep = await _db.Repertoires.AsNoTracking()
                 .Where(r => r.Id == repertoireId)
-                .Select(r => new { r.UpdatedAt, Files = r.Files.OrderBy(f => f.Id).Select(f => new { f.PgnContent, f.IsOwnLines }).ToList() })
+                .Select(r => new { r.UpdatedAt, Files = r.Files.OrderBy(f => f.IsOwnLines).ThenBy(f => f.Id).Select(f => new { f.PgnContent, f.IsOwnLines }).ToList() })
                 .FirstOrDefaultAsync(ct);
             if (rep == null)
             {
@@ -287,7 +287,7 @@ public class RepertoirePositionIndexer
         try
         {
             var rep = await _db.Repertoires.AsNoTracking().Where(r => r.Id == repertoireId)
-                .Select(r => new { r.UpdatedAt, Pgns = r.Files.OrderBy(f => f.Id).Select(f => f.PgnContent).ToList() })
+                .Select(r => new { r.UpdatedAt, Pgns = r.Files.OrderBy(f => f.IsOwnLines).ThenBy(f => f.Id).Select(f => f.PgnContent).ToList() })
                 .FirstOrDefaultAsync(ct);
             if (rep == null) return IndexOutcome.Postponed;   // gelöscht: der Aufräumlauf nimmt auch die Zeichen mit
             var marks = RepertoireMarkIndex.Build(repertoireId, rep.Pgns, ct: ct);

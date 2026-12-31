@@ -1,9 +1,10 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input, linkedSignal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, TemplateRef, afterNextRender, computed, effect, inject, input, linkedSignal } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { SanPipe } from '../chess/san.pipe';
 import { scrollIntoContainer } from '../pgn-viewer/move-list.component';
+import { showCalmly } from './calm-scroll';
 import { CommentTextComponent } from './comment-text.component';
 import { ReadingCursor } from './reading-cursor';
 import { CommentSplitter, ReadingLine, firstComment, lineStart, moveLabel } from './reading.util';
@@ -15,19 +16,21 @@ type Piece = { kind: 'move'; index: number; number: boolean } | { kind: 'text'; 
 /**
  * Die Notation. `single`: nur die Linie, in der man steht (Handy). Sonst die Hauptlinie, Varianten zugeklappt unter ihrem Zug.
  * `inText`: Kommentare an ihrer Stelle; sonst nur ein Punkt am Zug.
+ * `flow`: ein Lesetext, Züge laufen in der Zeile und Kommentare stehen als Absatz darunter.
  */
 @Component({
   selector: 'app-reading-moves',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.flow]': 'flow()' },
   imports: [NgTemplateOutlet, MatIconModule, TranslatePipe, SanPipe, CommentTextComponent],
   template: `
     <ng-template #mv let-id="id" let-i="i" let-number="number">
       @let m = cursor().lines()[id].moves[i];
       @let here = id === cursor().lineId() && i === cursor().index();
-      <button type="button" class="m" [class.active]="here" [attr.aria-current]="here ? 'true' : null" (click)="cursor().goTo(id, i)">
+      <button type="button" class="m" [class.active]="here" [class.old]="id === 0 && known()?.[i]" [class.branch]="id === 0 && i === firstNew()" [attr.aria-current]="here ? 'true' : null" (click)="cursor().goTo(id, i)">
         {{ (number === null ? m.san : label(m, number)) | san:'text' }}
-        @if (m.comment && !inText()) { <i class="dot" role="img" [attr.aria-label]="'reading.hasComment' | translate"></i> }
+        @if (m.comment && !comments()) { <i class="dot" role="img" [attr.aria-label]="'reading.hasComment' | translate"></i> }
         @if (single() && m.alternatives.length) { <span class="fork"><mat-icon aria-hidden="true">call_split</mat-icon>{{ m.alternatives.length }}</span> }
       </button>
     </ng-template>
@@ -56,6 +59,14 @@ type Piece = { kind: 'move'; index: number; number: boolean } | { kind: 'text'; 
       </div>
     </ng-template>
 
+    @if (flow()) {
+      @for (b of paragraphs(); track $index) {
+        @if (b.moves.length) { <div class="line">@for (p of b.moves; track p.index) { <ng-container *ngTemplateOutlet="mv; context: { id: shownId(), i: p.index, number: p.number }" /> }
+          @if (note() && notes()?.has(b.last)) { <ng-container *ngTemplateOutlet="note()!; context: { $implicit: notes()!.get(b.last) }" /> }</div> }
+        @if (b.text) { <p class="comment" [class.old]="b.index >= 0 && known()?.[b.index]"><app-comment-text [cursor]="cursor()" [split]="split()" [text]="b.text" [line]="shownId()" [index]="b.index" /></p> }
+        @for (id of b.lines; track id) { <ng-container *ngTemplateOutlet="block; context: { id }" /> }
+      }
+    } @else {
     @if (inText() && shown().intro) { <p class="comment"><app-comment-text [cursor]="cursor()" [split]="split()" [text]="shown().intro" [line]="shownId()" [index]="-1" /></p> }
     @for (id of shown().loose; track id) { <ng-container *ngTemplateOutlet="block; context: { id }" /> }
     @for (r of rows(); track $index) {
@@ -67,9 +78,16 @@ type Piece = { kind: 'move'; index: number; number: boolean } | { kind: 'text'; 
       @if (r.text) { <p class="comment"><app-comment-text [cursor]="cursor()" [split]="split()" [text]="r.text" [line]="shownId()" [index]="(r.black ?? r.white)!" /></p> }
       @for (id of r.lines; track id) { <ng-container *ngTemplateOutlet="block; context: { id }" /> }
     }
+    }
   `,
   styles: [`
     :host { display: block; overflow-wrap: anywhere; }
+    .line { margin-left: -5px; }
+    .line .m { min-height: 28px; padding: 1px 5px; }
+    .line + .line { margin-top: 4px; }
+    :host(.flow) .comment { margin-bottom: 8px; padding: 0; color: inherit; }
+    :host(.flow) .comment.old { color: var(--mat-sys-on-surface-variant); }
+    :host(.flow) .variation { margin-left: 0; }
     .row { display: grid; grid-template-columns: 40px 1fr 1fr; align-items: center; }
     .no, .gap { color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; }
     .gap { padding: 0 8px; }
@@ -77,6 +95,8 @@ type Piece = { kind: 'move'; index: number; number: boolean } | { kind: 'text'; 
       font-weight: 500; text-align: left; cursor: pointer; }
     .m:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .m.active { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
+    .m.old:not(.active) { opacity: 0.6; }
+    .m.branch { font-weight: 700; text-decoration: underline 2px var(--rh-info); text-underline-offset: 4px; }
     .dot { display: inline-block; width: 6px; height: 6px; margin-left: 4px; border-radius: 50%; background: var(--mat-sys-primary); vertical-align: middle; }
     .m.active .dot { background: currentColor; }
     .fork { margin-left: 6px; font-size: 0.75rem; color: var(--mat-sys-on-surface-variant); }
@@ -103,6 +123,14 @@ export class ReadingMovesComponent {
   readonly split = input<CommentSplitter>(text => [{ text }]);
   readonly inText = input(false);
   readonly single = input(false);
+  readonly flow = input(false);
+  /** Kommentare stehen im Text. */
+  readonly comments = computed(() => this.flow() || this.inText());
+  readonly known = input<readonly boolean[] | null>(null);
+  /** Nur mit `flow`: Zusatz direkt hinter einem Zug der Hauptlinie (Index → Wert für die Vorlage). */
+  readonly notes = input<ReadonlyMap<number, unknown> | null>(null);
+  readonly note = input<TemplateRef<{ $implicit: unknown }> | null>(null);
+  readonly firstNew = computed(() => this.known()?.indexOf(false) ?? -1);
 
   readonly label = moveLabel;
   readonly start = lineStart;
@@ -110,6 +138,23 @@ export class ReadingMovesComponent {
 
   readonly shownId = computed(() => (this.single() ? this.cursor().lineId() : 0));
   readonly shown = computed(() => this.cursor().lines()[this.shownId()]);
+  /** Fließtext: Züge am Stück, bis ein Kommentar oder eine Variante dazwischenkommt. */
+  readonly paragraphs = computed(() => {
+    const out: { moves: { index: number; number: boolean }[]; text: string; index: number; last: number; lines: readonly number[] }[] = [];
+    const start = () => out[out.push({ moves: [], text: '', index: -1, last: -1, lines: [] }) - 1];
+    const { intro, loose, moves } = this.shown();
+    if (intro || loose.length) Object.assign(start(), { text: intro, lines: loose });
+    let open: (typeof out)[number] | null = null;
+    moves.forEach((m, index) => {
+      open ??= start();
+      open.moves.push({ index, number: !open.moves.length });
+      open.last = index;
+      if (!m.comment && !m.alternatives.length && !this.notes()?.has(index)) return;
+      Object.assign(open, { text: m.comment, index, lines: m.alternatives });
+      open = null;
+    });
+    return out;
+  });
   readonly rows = computed(() => {
     const { moves } = this.shown();
     const inText = this.inText();
@@ -151,12 +196,12 @@ export class ReadingMovesComponent {
 
   pieces(line: ReadingLine): Piece[] {
     const out: Piece[] = [];
-    if (this.inText() && line.intro) out.push({ kind: 'text', text: line.intro, index: -1 });
+    if (this.comments() && line.intro) out.push({ kind: 'text', text: line.intro, index: -1 });
     let number = true;
     line.moves.forEach((m, index) => {
       out.push({ kind: 'move', index, number });
       number = false;
-      if (this.inText() && m.comment) { out.push({ kind: 'text', text: m.comment, index }); number = true; }
+      if (this.comments() && m.comment) { out.push({ kind: 'text', text: m.comment, index }); number = true; }
       if (m.alternatives.length) { out.push({ kind: 'lines', ids: m.alternatives }); number = true; }
     });
     return out;
@@ -164,15 +209,28 @@ export class ReadingMovesComponent {
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const injector = inject(Injector);
+    const injector = inject(Injector), destroyRef = inject(DestroyRef);
+    // Der gezeigte Zug steht in einem Kommentar außerhalb dieses Textes.
+    const elsewhere = () => this.cursor().lead().includes(this.cursor().parts()) && !!this.cursor().part();
+    const show = () => { const active = host.querySelector<HTMLElement>('.cmt-move.active') ?? (elsewhere() ? null : host.querySelector<HTMLElement>('.m.active')); if (active) showCalmly(active, host); };
     effect(() => {
       this.cursor().lineId();
       this.cursor().index();
       this.inText();
+      this.cursor().lines();
+      const part = this.cursor().part();
       afterNextRender(() => {
-        const active = host.querySelector<HTMLElement>('.m.active');
+        if (this.flow()) { show(); return; }
+        const active = part ? null : host.querySelector<HTMLElement>('.m.active');
         if (active) scrollIntoContainer(active);
       }, { injector });
+    });
+    // Wächst der Fuß darunter erst danach, deckte er den Zug sonst zu.
+    afterNextRender(() => {
+      if (!this.flow() || !host.parentElement) return;
+      const resized = new ResizeObserver(show);
+      resized.observe(host.parentElement);
+      destroyRef.onDestroy(() => resized.disconnect());
     });
   }
 }

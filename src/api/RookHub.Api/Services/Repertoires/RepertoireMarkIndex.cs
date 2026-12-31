@@ -28,7 +28,7 @@ internal static class RepertoireMarkIndex
     }
 
     private static IEnumerable<string> Sections(string pgn) =>
-        PgnMoveTree.EventHeaderSplit.Split(RepertoirePgnCleanup.WithoutHidden(pgn)).Where(s => !string.IsNullOrWhiteSpace(s));
+        PgnMoveTree.EventHeaderSplit.Split(RepertoirePgnCleanup.WithoutHidden(pgn)).Where(s => !string.IsNullOrWhiteSpace(s) && !OwnLineNotes.IsNoteLine(s));
 
     private static IEnumerable<RepertoireIndexMark> Of(int repertoireId, int gameIndex, string section, ReplayBudget? budget)
     {

@@ -1,21 +1,16 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, effect, inject, input } from '@angular/core';
+import { CommentPartsComponent } from './comment-parts.component';
 import { ReadingCursor } from './reading-cursor';
-import { CommentSplitter, ucisTo } from './reading.util';
+import { CommentSplitter } from './reading.util';
+import { showCalmly } from './calm-scroll';
 
 /** Ein Kommentar; Züge darin zeigen auf Antippen ihre Stellung ({@link ReadingCursor.show}). */
 @Component({
   selector: 'app-comment-text',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `@for (p of parts(); track $index) {@if (p.move) {<button type="button" class="cmt-move" (click)="cursor().show(p)">{{ p.move }}</button>} @else {<span [class.heading]="p.heading">{{ p.text }}</span>}}`,
-  styles: [`
-    :host { white-space: pre-line; }
-    .heading { display: block; font-weight: 600; }
-    .cmt-move { display: inline; padding: 0 4px; border: 0; border-radius: 4px; font: inherit; color: inherit; cursor: pointer;
-      background: color-mix(in srgb, currentColor 12%, transparent); }
-    .cmt-move:hover { background: color-mix(in srgb, currentColor 22%, transparent); }
-    .cmt-move:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 1px; }
-  `],
+  imports: [CommentPartsComponent],
+  template: `<app-comment-parts [parts]="parts()" [active]="cursor().part()" (pick)="cursor().show($event, { parts: parts(), index: index(), line: line() })" />`,
 })
 export class CommentTextComponent {
   readonly cursor = input.required<ReadingCursor>();
@@ -25,9 +20,14 @@ export class CommentTextComponent {
   readonly line = input.required<number>();
   readonly index = input.required<number>();
 
-  readonly parts = computed(() => {
-    const lines = this.cursor().lines();
-    const ucis = ucisTo(lines, this.line());
-    return this.split()(this.text(), lines[0].startFen, ucis, ucis.length - lines[this.line()].moves.length + this.index() + 1);
-  });
+  readonly parts = computed(() => this.text() ? this.cursor().partsAt(this.split(), this.line(), this.index()) : []);
+
+  constructor() {
+    // Im Lesetext rückt `app-reading-moves` selbst nach.
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement, injector = inject(Injector);
+    effect(() => {
+      const part = this.cursor().part();
+      if (part && this.parts().includes(part)) afterNextRender(() => { const active = host.querySelector<HTMLElement>('.active'); if (active && !host.closest('app-reading-moves.flow')) showCalmly(active); }, { injector });
+    });
+  }
 }

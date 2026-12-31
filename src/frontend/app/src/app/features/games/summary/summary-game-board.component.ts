@@ -19,6 +19,7 @@ import { MarkOrigin } from '../../../shared/mark-position/marked-positions.servi
 import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
 import { SummaryEvalIndex, evalAt } from './summary-evals.util';
 import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
+import { shortcutOf } from '../../../shared/shortcuts/shortcuts';
 
 /** Sprung, mit dem ein Brett startet (Blatt am Handy): Halbzug der Partie oder Zugfolge ab Partieanfang wie `showLine`. */
 export type SummaryJump = { ply: number; flipped?: boolean } | { line: LiveMove[]; at: number; flipped?: boolean };
@@ -357,13 +358,14 @@ export class SummaryGameBoardComponent implements OnInit {
 
   @HostListener('document:keydown', ['$event'])
   onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape' && this.variation() && isBoardHotkey(event, this.inSheet() ? this.host.nativeElement : null)) {
+    const id = shortcutOf(event);
+    if (id === 'out' && this.variation() && isBoardHotkey(event, this.inSheet() ? this.host.nativeElement : null)) {
       // Esc: aus der Variante zurück zur Partie (1.107.0) — im Blatt nicht, dort schließt Esc das Blatt.
       if (this.inSheet()) return;
       event.preventDefault(); this.exitVariation(); return;
     }
-    if ((event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') || !isBoardHotkey(event, this.inSheet() ? this.host.nativeElement : null)) return;
+    if ((id !== 'previous' && id !== 'next') || !isBoardHotkey(event, this.inSheet() ? this.host.nativeElement : null)) return;
     event.preventDefault();
-    if (event.key === 'ArrowLeft') this.back(); else this.forward();
+    if (id === 'previous') this.back(); else this.forward();
   }
 }

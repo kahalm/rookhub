@@ -187,6 +187,8 @@
             (statsSettings)="chooseStatistics()"
             [playAlsoBusy]="saveBusy() || loading()"
             (playAlso)="playAlso($event)"
+            [roleBusy]="roles.busy()"
+            (roleChange)="setMoveRole($event)"
             [emptyKey]="null"
             (nodeSelected)="play($event)">
             @if (gamesShown()) {
@@ -228,6 +230,7 @@
         @case ('lines') {
           @if (canShowComments()) {
             <app-position-comments class="comments-tab" [embedded]="true" [fen]="fen()" [scope]="scope()" />
+            <ng-container [ngTemplateOutlet]="courseNote" />
           }
           @if (canShowLines()) {
             @if (canShowComments()) { <h2 class="lines-title">{{ 'repertoire.tree.filterLines' | translate }}</h2> }
@@ -346,8 +349,29 @@
       <mat-icon>delete_outline</mat-icon>
       <span class="label">{{ (mobile() ? 'repertoire.mergedTree.remove' : 'common.remove') | translate }}</span>
     </button>
-  } @else if (notRemovable(); as reason) {
+  } @else {
+  @if (!mobile()) { <ng-container [ngTemplateOutlet]="courseNote" /> }
+  @if (notRemovable(); as reason) {
     <p class="note uploaded-only"><mat-icon>info</mat-icon>{{ (reason === 'uploadedOnly' ? 'repertoire.mergedTree.uploadedOnly' : 'repertoire.mergedTree.otherOrderOnly') | translate }}</p>
+  }
+  }
+</ng-template>
+
+<!-- Zug des Kurses: die Notiz kommt in die Ergänzungen; steht er in mehreren Repertoires, wählt man eines. -->
+<ng-template #courseNote>
+  @if (noteHomes(); as homes) {
+    @if (homes.length === 1) {
+      <button mat-stroked-button type="button" class="note-course" [disabled]="moveNotes.busy()" [attr.aria-label]="'repertoire.mergedTree.note.button' | translate" (click)="editCourseNote(homes[0].id)">
+        <mat-icon>rate_review</mat-icon><span class="label">{{ 'repertoire.mergedTree.note.button' | translate }}</span>
+      </button>
+    } @else if (homes.length) {
+      <button mat-stroked-button type="button" class="note-course" [disabled]="moveNotes.busy()" [attr.aria-label]="'repertoire.mergedTree.note.button' | translate" [matMenuTriggerFor]="noteMenu">
+        <mat-icon>rate_review</mat-icon><span class="label">{{ 'repertoire.mergedTree.note.button' | translate }}</span>
+      </button>
+      <mat-menu #noteMenu="matMenu">
+        @for (r of homes; track r.id) { <button mat-menu-item type="button" (click)="editCourseNote(r.id)">{{ r.name }}</button> }
+      </mat-menu>
+    }
   }
 </ng-template>
 

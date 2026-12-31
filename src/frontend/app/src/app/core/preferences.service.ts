@@ -11,6 +11,7 @@ import {
 import { localStore, readRaw, writeRaw } from './local-json-store';
 import { registerLogoutFlush } from './logout-flush';
 import { MoveNotation, isMoveNotation, sanNotation, setSanNotation } from '../shared/chess/san-notation';
+import { loadChosenKeys } from '../shared/shortcuts/shortcut-storage';
 
 const BOARD_THEME_KEY = 'rookhub_board_theme';
 const PIECE_SET_KEY = 'rookhub_piece_set';
@@ -148,6 +149,7 @@ export class PreferencesService {
     try { this.pieceSet = localStorage.getItem(PIECE_SET_KEY) || 'cburnett'; } catch {}
     const n = readRaw(localStore(), MOVE_NOTATION_KEY);
     setSanNotation(isMoveNotation(n) ? n : 'language');
+    loadChosenKeys();
     try {
       const tm = localStorage.getItem(THEME_MODE_KEY);
       if (tm === 'fixed' || tm === 'random' || tm === 'crazy') this.themeMode = tm;

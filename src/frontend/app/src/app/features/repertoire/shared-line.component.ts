@@ -8,6 +8,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { ParsedGame, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
+import { readingKey } from '../../shared/reading/reading-keys';
 import { ReadingCursor } from '../../shared/reading/reading-cursor';
 import { readingOf } from '../../shared/reading/reading.util';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
@@ -15,13 +16,13 @@ import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { splitLineComment } from './reading-comment.util';
 import { RepertoireService, SharedLine } from '../../core/repertoire.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
+import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { AuthService } from '../../core/auth.service';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../shared/chess/san-notation';
-import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
 
 /** Öffentliche Nur-Ansehen-Seite einer geteilten Repertoire-Linie (Route <c>/l/:token</c>, kein Login nötig), in der Leseansicht. */
 @Component({
@@ -170,18 +171,21 @@ export class SharedLineComponent implements OnInit {
     });
   }
 
+  shortcuts(): ShortcutId[] {
+    return available([this.index < this.games.length - 1, 'nextLine'], [this.index > 0, 'previousLine']);
+  }
+
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event)) return;
     const id = shortcutOf(event), by = id === 'variantUp' || id === 'previousLine' ? -1 : id === 'variantDown' || id === 'nextLine' ? 1 : 0;
-    if (!by || this.games.length < 2) return;   // Züge blättert die Leseansicht
+    // Bild↓/Bild↑ rollen hier weiter den Text.
+    if (!by || this.games.length < 2 || event.key.startsWith('Page')) return;
+    if (id === 'previousLine' || id === 'nextLine') { event.preventDefault(); this.pickLine(this.index + by); return; }
+    // Varianten gehen vor wie überall; die Linie wechselt nur, wer in keiner steht.
+    if (this.reading.away()) return;
     event.preventDefault();
-    this.pickLine(this.index + by);
-  }
-
-  shortcuts(): ShortcutId[] {
-    const at = this.index, count = this.games.length;
-    return available([!!this.line, 'previous', 'next', 'first', 'last'], [at < count - 1, 'nextLine'], [count > 1 && at > 0, 'previousLine']);
+    if (!readingKey(id, this.reading, splitLineComment)) this.pickLine(this.index + by);
   }
 
   /** Linie eines geteilten Kapitels wählen (außerhalb des Bereichs: nichts). */

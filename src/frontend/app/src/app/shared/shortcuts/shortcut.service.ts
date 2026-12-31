@@ -1,22 +1,35 @@
-import { Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, inject } from '@angular/core';
 import { MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { isBoardHotkey } from '../keyboard.util';
 import { HasShortcuts, ShortcutId, shortcutOf } from './shortcuts';
+
+interface Offer { host: Element; keys: () => readonly ShortcutId[] }
 
 /** Übersicht der Tasten (#89): weiß, welche Seite offen ist, und zeigt, was dort gerade geht. */
 @Injectable({ providedIn: 'root' })
 export class ShortcutService {
   private readonly dialog = inject(MatDialog);
+  private readonly offers = new Set<Offer>();
   private open_: MatDialogRef<unknown> | null = null;
   private opening = false;
 
   /** Die Seite im `router-outlet`; setzt die App-Hülle. */
   page: unknown = null;
 
-  /** Was gerade geht; `null` = die Seite sagt es nicht. Unter einem offenen Fenster gelten ihre Tasten nicht. */
+  /** Ein Baustein mit eigenen Tasten (Leseansicht), egal auf welcher Seite oder in welchem Fenster er steht. */
+  offer(host: Element, keys: () => readonly ShortcutId[], destroyRef: DestroyRef): void {
+    const offer = { host, keys };
+    this.offers.add(offer);
+    destroyRef.onDestroy(() => this.offers.delete(offer));
+  }
+
+  /** Was gerade geht; `null` = die Seite sagt es nicht. Unter einem offenen Fenster zählt nur, was darin steht. */
   here(): ReadonlySet<ShortcutId> | null {
-    const page = this.dialog.openDialogs.length ? null : this.page as Partial<HasShortcuts> | null;
-    return page?.shortcuts ? new Set(page.shortcuts()) : null;
+    const inDialog = this.dialog.openDialogs.length > 0;
+    const offers = [...this.offers].filter(o => !inDialog || !!o.host.closest('.cdk-overlay-container'));
+    const page = inDialog ? null : this.page as Partial<HasShortcuts> | null;
+    if (!offers.length && !page?.shortcuts) return null;
+    return new Set([...page?.shortcuts?.() ?? [], ...offers.flatMap(o => o.keys())]);
   }
 
   onKey(e: KeyboardEvent): void {

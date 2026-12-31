@@ -55,7 +55,7 @@ import { AuthService } from '../../../core/auth.service';
 import { CourseLanguageService, CourseRef } from '../course-language.service';
 import { CourseLangPickerComponent, MachineNoteComponent } from '../course-lang-picker.component';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
-import { ShortcutId } from '../../../shared/shortcuts/shortcuts';
+import { ShortcutId, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import {
   CalcPositionGroup,
 } from './calc-chapters.util';
@@ -854,11 +854,11 @@ export class CalculationComponent implements OnInit, OnDestroy {
   onKeydown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event)) return;
 
-    switch (event.key) {
-      case 'ArrowLeft': this.goBack(); break;
-      case 'ArrowRight': this.goForward(); break;
-      case 'ArrowUp': this.switchLine(-1); break;
-      case 'ArrowDown': this.switchLine(1); break;
+    switch (shortcutOf(event)) {
+      case 'previous': this.goBack(); break;
+      case 'next': this.goForward(); break;
+      case 'variantUp': this.switchLine(-1); break;
+      case 'variantDown': this.switchLine(1); break;
       default: return;
     }
     event.preventDefault();

@@ -17,9 +17,10 @@ import { FlashcardBoardComponent } from './flashcard-board.component';
 import { BoardFullscreenButtonComponent } from '../../../shared/fullscreen/board-fullscreen-button.component';
 import { CourseLanguageService } from '../course-language.service';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
-import { ShortcutId } from '../../../shared/shortcuts/shortcuts';
+import { ShortcutId, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { pgnHeaderText } from '../../../shared/pgn-viewer/pgn-header.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
+import { KeyHintPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
 
 /**
  * Druckansicht „Flashcards": je Kurs-Linie eine Karteikarte — VORN die Endstellung mit den
@@ -42,7 +43,7 @@ import { SanPipe } from '../../../shared/chess/san.pipe';
   standalone: true,
   imports: [
     CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
-    IconLabelDirective, TranslatePipe, SanPipe, FlashcardBoardComponent, BoardFullscreenButtonComponent,
+    IconLabelDirective, KeyHintPipe, TranslatePipe, SanPipe, FlashcardBoardComponent, BoardFullscreenButtonComponent,
   ],
   templateUrl: './flashcards.component.html',
   styleUrls: ['./flashcards.component.scss'],
@@ -270,10 +271,11 @@ export class FlashcardsComponent implements OnInit {
   onKey(event: KeyboardEvent): void {
     if (this.view !== 'digital' || this.loading || !this.cards.length) return;
     if (!isBoardHotkey(event)) return;
-    if (event.key === 'ArrowRight') { this.next(); event.preventDefault(); }
-    else if (event.key === 'ArrowLeft') { this.prev(); event.preventDefault(); }
+    const id = shortcutOf(event);
+    if (id === 'next') { this.next(); event.preventDefault(); }
+    else if (id === 'previous') { this.prev(); event.preventDefault(); }
     // Fokus auf „Brett drehen“: Leertaste/Enter gehören dem Knopf, nicht der Karte.
     else if ((event.target as Partial<Element> | null)?.closest?.('app-board-tools')) return;
-    else if (event.key === ' ' || event.key === 'Enter') { this.flip(); event.preventDefault(); }
+    else if (id === 'advance') { this.flip(); event.preventDefault(); }
   }
 }

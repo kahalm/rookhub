@@ -69,7 +69,7 @@ describe('RepertoireTrainerComponent (gerendert, Kommentare zeigen)', () => {
     play();
     const box = el.querySelector('.played-comment.ctx-comment')!;
     expect(box).not.toBeNull();
-    expect(box.textContent).toContain('1. e4');
+    expect(box.textContent).toContain('1.e4');
     expect(box.textContent).toContain('Zentrum.');
     expect(box.textContent).not.toContain('[%');
     expect(fixture.componentInstance.phase).toBe('FEEDBACK');        // läuft normal weiter (kein COMMENT-Halt)

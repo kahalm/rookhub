@@ -699,7 +699,7 @@ describe('RepertoireListComponent Sperre eigener Änderungen', () => {
   function lockVia(r: Awaited<ReturnType<typeof render>>, after: unknown): void {
     openMenu(r.fixture)!.click();
     const put = r.http.expectOne(q => q.method === 'PUT' && q.url === '/api/repertoires/1');
-    expect(put.request.body).toEqual({ ownEditsLocked: true });
+    expect(put.request.body).toEqual({ ownEditsLocked: true, ownLinesAllowed: true });
     put.flush({});
     r.http.expectOne(q => q.method === 'GET' && q.url === '/api/repertoires').flush([after]);
     r.fixture.detectChanges();

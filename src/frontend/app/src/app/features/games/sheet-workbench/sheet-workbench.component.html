@@ -76,9 +76,9 @@
           @if (ph().viewNumbers().length > 1 && s().entryIndex() !== null) {
             <div class="crop-bar">
               <div class="seg crop-views" role="group" [attr.aria-label]="'sheetEdit.photosLabel' | translate"
-                   [title]="'sheetEdit.viewKey' | translate">
+                   [title]="'sheetEdit.viewKey' | translate: { key: 'photo' | shortcutKey }">
                 @for (v of ph().viewNumbers(); track v) {
-                  <button type="button" [attr.aria-pressed]="ph().shownView() === v" aria-keyshortcuts="F"
+                  <button type="button" [attr.aria-pressed]="ph().shownView() === v" [attr.aria-keyshortcuts]="'photo' | shortcutKey: true"
                           (click)="ph().showView(v)">{{ 'sheetEdit.photo' | translate: { n: v + 1 } }}</button>
                 }
               </div>

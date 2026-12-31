@@ -12,6 +12,10 @@ public class OwnLineDto
     /// <summary>Trainingsfarbe der Linie: <c>w</c> oder <c>b</c>.</summary>
     [Required, RegularExpression("^[wb]$")]
     public string Color { get; set; } = string.Empty;
+
+    /// <summary>„Ergänzung“: in die eigene Datei genau dieses Repertoires, auch wenn es nicht das Schreibziel ist. Steht die Linie
+    /// schon im Kurs, bleibt alles, wie es ist.</summary>
+    public bool Supplement { get; set; }
 }
 
 /// <summary>Eingabe von <c>POST /api/repertoires/{id}/own-lines</c>.</summary>
@@ -71,4 +75,5 @@ public record OwnLineRemovalDto(int RemovedLines, OwnLinesUndoDto? Undo);
 /// <summary>Stand der eigenen Datei vor dem Entfernen; kommt unverändert als Eingabe zurück.</summary>
 /// <param name="Pgn">Text der eigenen Datei vorher.</param>
 /// <param name="UpdatedAt"><c>Repertoire.UpdatedAt</c> NACH dem Entfernen.</param>
-public record OwnLinesUndoDto(string Pgn, DateTime UpdatedAt);
+/// <param name="Supplement">Wie <see cref="OwnLineDto.Supplement"/> beim Entfernen.</param>
+public record OwnLinesUndoDto(string Pgn, DateTime UpdatedAt, bool Supplement = false);

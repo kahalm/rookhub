@@ -1,8 +1,9 @@
 import { ShortcutId, available } from '../shortcuts/shortcuts';
-import { CommentPart, commentLines } from './comment-lines';
+import { commentLines } from './comment-lines';
+import type { CommentPart } from './reading.util';
 
 /**
- * Tasten für die Varianten in einem Kommentar mit Zug-Knöpfen (Kursansicht, Puzzles).
+ * Dieselben Variantentasten wie `readingKey`, für Seiten, die nur einen Kommentar mit Zug-Knöpfen haben (Kursansicht, Puzzles).
  * Liefert den Zug, der jetzt gezeigt wird; `null` = zurück in die Linie, `undefined` = die Taste bleibt der Seite.
  */
 export function commentKey<T extends CommentPart>(id: ShortcutId | null, blocks: readonly (readonly T[])[], active: T | null): T | null | undefined {

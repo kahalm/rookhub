@@ -214,4 +214,21 @@ public class RepertoireColorTests : IDisposable
         Assert.Equal("added", OwnLinesMerger.Merge(Request(null), course, null, none).Outcome);
         Assert.Equal("unchanged", OwnLinesMerger.Merge(Request('b'), course, null, none).Outcome);
     }
+
+    [Fact]
+    public async Task DetectedColors_PrivateSupplement_CountsOnlyForTheOwner()
+    {
+        var user = await UserAsync();
+        var friend = await UserAsync("friend");
+        var rep = await RepertoireAsync(user, Line("1. e4 e5", "A", "white"));
+        var own = Line("1. e4 c5", "B", "black");
+        _db.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep, FileName = "own.pgn", PgnContent = own, FileSize = own.Length, IsOwnLines = true });
+        (await _db.Repertoires.SingleAsync()).OwnLinesPrivate = true;
+        _db.RepertoireShares.Add(new RepertoireShare { RepertoireId = rep, OwnerId = user, RecipientId = friend });
+        await _db.SaveChangesAsync();
+        await new RepertoirePositionIndexer(_db).IndexAsync(rep, CancellationToken.None);
+
+        Assert.Equal(new DetectedColorsDto(1, 1), await _service.DetectedColorsAsync(rep, user));
+        Assert.Equal(new DetectedColorsDto(1, 0), await _service.DetectedColorsAsync(rep, friend));
+    }
 }

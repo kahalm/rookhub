@@ -92,13 +92,33 @@ describe('SharedLineComponent Kapitel', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.header .title')!.textContent!.trim()).toBe('1. e4 e5 2. Sf3');
   });
 
+  it('Pfeil hoch/runter: Varianten zuerst, die Linie wechselt nur ohne Variante', async () => {
+    const { c } = await setup();
+    c.loadPgn('[Event "a"]\n\n1. e4 e5 (1... c5) (1... e6) 2. Nf3 *\n\n[Event "b"]\n\n1. d4 *');
+    const press = (key: string) => window.dispatchEvent(new KeyboardEvent('keydown', { key, cancelable: true }));
+    c.reading.goTo(0, 1);
+    press('ArrowDown'); press('ArrowDown');
+    expect([c.index, c.reading.move()?.san]).toEqual([0, 'e6']);
+    press('ArrowDown');
+    expect(c.index).withContext('aus der letzten Variante springt nichts weg').toBe(0);
+    press('Escape');
+    expect([c.reading.lineId(), c.reading.index()]).toEqual([0, 1]);
+    press('ArrowDown');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', shiftKey: true, cancelable: true }));
+    expect(c.index).withContext('Umschalt+↓ wechselt auch aus der Variante').toBe(1);
+    c.pickLine(0);
+    c.reading.goTo(0, 0);
+    press('ArrowDown');
+    expect(c.index).toBe(1);
+  });
+
   it('vor/zurück und Pfeil runter wechseln die Linie, nie über den Rand', async () => {
     const { c } = await setup();
     c.pickLine(-1);
     expect(c.index).toBe(0);
     c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowDown', cancelable: true }));
     expect(c.index).toBe(1);
-    expect(c.shortcuts()).toEqual(['previous', 'next', 'first', 'last', 'nextLine', 'previousLine']);
+    expect(c.shortcuts()).withContext('das Blättern in der Linie meldet die Leseansicht').toEqual(['nextLine', 'previousLine']);
     c.onKeyDown(new KeyboardEvent('keydown', { key: 'ArrowUp', shiftKey: true, cancelable: true }));
     expect(c.index).withContext('Umschalt+↑').toBe(0);
     c.pickLine(2);

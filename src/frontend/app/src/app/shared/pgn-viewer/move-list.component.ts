@@ -441,7 +441,7 @@ export function scrollIntoContainer(el: HTMLElement): void {
 }
 
 /** Der nächste Vorfahre, der wirklich scrollt (overflow auto/scroll UND Überhang) — nie `html`/`body`. */
-function scrollParentOf(el: HTMLElement): HTMLElement | null {
+export function scrollParentOf(el: HTMLElement): HTMLElement | null {
   for (let p = el.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
     const overflowY = getComputedStyle(p).overflowY;
     if ((overflowY === 'auto' || overflowY === 'scroll') && p.scrollHeight > p.clientHeight) return p;

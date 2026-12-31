@@ -122,6 +122,23 @@ describe('ReadingViewComponent', () => {
     expect(cursor.position().fen).toBe(cursor.move()!.fen);
   });
 
+  it('↓/↑ gehen durch die Varianten eines Zugs, Esc zurück in die Linie; ohne Variante bleiben die Tasten der Seite', () => {
+    const { cursor, fixture } = make();
+    const press = (key: string) => { const e = new KeyboardEvent('keydown', { key, cancelable: true }); window.dispatchEvent(e); fixture.detectChanges(); return e.defaultPrevented; };
+    cursor.goTo(0, 0);
+    expect([press('ArrowDown'), press('ArrowUp'), press('Escape')]).toEqual([false, false, false]);
+    cursor.goTo(1, 0); cursor.leave();
+    const at = cursor.index();
+    expect(press('ArrowDown')).toBeTrue();
+    expect(cursor.preview() || cursor.lineId()).toBeTruthy();
+    expect([press('Escape'), cursor.lineId(), cursor.index(), cursor.preview()]).toEqual([true, 0, at, null]);
+    cursor.last();
+    press('ArrowDown');
+    expect(cursor.preview()?.lastMove).toEqual(['g8', 'f6']);
+    press('ArrowLeft');
+    expect([cursor.preview(), cursor.atEnd()]).withContext('vor dem ersten Zug der Variante').toEqual([null, true]);
+  });
+
   it('auch im Text der Notation zeigt ein Zug im Kommentar seine Stellung', () => {
     const { cursor, click } = make();
     click('.beside');
@@ -168,7 +185,7 @@ describe('ReadingViewComponent', () => {
   it('alle Symbolknöpfe der Zugleiste tragen einen Namen', () => {
     const { el } = make();
     expect([...el.querySelectorAll('.nav button')].map(b => b.getAttribute('aria-label')))
-      .toEqual(['reading.commentBeside', 'pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last']);
+      .toEqual(['reading.commentBeside', 'pgnViewer.nav.first (shortcuts.key.Shift+←)', 'pgnViewer.nav.previous (←)', 'pgnViewer.nav.next (→)', 'pgnViewer.nav.last (shortcuts.key.Shift+→)']);
   });
 
   it('ohne Kommentare entfallen Kasten, Schalter und am Handy der Reiter', () => {

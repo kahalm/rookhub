@@ -66,7 +66,7 @@ public static class OwnLinesMerger
             .Where(l => (l.Own || !request.Course) && !l.Info && l.FromStart && l.Sans.Count >= moves.Count && OfColor(l) && Common(l.Sans) == moves.Count)
             .OrderBy(l => l.Sans.Count)
             .FirstOrDefault();
-        bool Ours(Line l) => IsOurs(l, color, OfColor);
+        bool Ours(Line l) => IsOurs(l, color, OfColor) || IsNote(l, color);
         if (containing != null)
         {
             // Die Züge gibt es schon, die Notizen vielleicht nicht.
@@ -107,9 +107,9 @@ public static class OwnLinesMerger
     }
 
     /// <summary>Trägt eine der Linien genau die ersten <paramref name="plies"/> Halbzüge, also deren Schlüssel? Er hängt nur an
-    /// den Zügen, die Farbe zählt nicht.</summary>
+    /// den Zügen, die Farbe zählt nicht. Eine Notiz-Partie ist keine Linie.</summary>
     private static bool Carried(List<Line> lines, Func<List<string>, int> common, int plies) =>
-        lines.Any(l => l.Sans.Count == plies && common(l.Sans) == plies);
+        lines.Any(l => !OwnLineNotes.IsNoteLine(l.Raw) && l.Sans.Count == plies && common(l.Sans) == plies);
 
     /// <param name="RemovedLines">Eigene Linien, die den Zug enthalten; 0 = keine, dann ist <paramref name="OwnPgn"/> unverändert.</param>
     /// <param name="OwnPgn">Neuer Text der eigenen Datei, leer = keine Linie mehr.</param>
@@ -121,10 +121,10 @@ public static class OwnLinesMerger
     /// Entfernt den letzten Zug von <see cref="Request.Moves"/> und alles dahinter aus allen eigenen Linien der Farbe, die
     /// so beginnen. Ihr gemeinsamer Rest (die Züge davor) bleibt als EINE Linie im Kapitel der ersten (zuerst: in einem der Farbe) — außer er ist leer
     /// oder Anfang einer anderen Linie des Repertoires, bei einem Kurs: einer anderen eigenen.
-    /// Alle übrigen Partien bleiben wörtlich.
+    /// Alle übrigen Partien bleiben wörtlich. Mit <paramref name="whole"/> fällt genau die Linie mit diesen Zügen ganz weg, ohne Rest.
     /// </summary>
     public static Removal Remove(Request request, IEnumerable<string> coursePgns, string? ownPgn,
-        IReadOnlyDictionary<string, char> chapterColors)
+        IReadOnlyDictionary<string, char> chapterColors, bool whole = false)
     {
         var moves = request.Moves;
         var color = request.Color;
@@ -134,12 +134,13 @@ public static class OwnLinesMerger
         bool OfColor(Line l) => colors.TryGetValue(l.Chapter, out var c) && c == color;
 
         // Wegnehmen auch nach dem Kopf der Linie: der Nutzer kann ihr Kapitel umgefärbt haben.
-        var hit = lines.Where(l => IsOurs(l, color, OfColor) && l.Sans.Count >= moves.Count && common(l.Sans) == moves.Count).ToList();
+        var hit = lines.Where(l => IsOurs(l, color, OfColor) && l.Sans.Count >= moves.Count && common(l.Sans) == moves.Count
+            && (!whole || l.Sans.Count == moves.Count)).ToList();
         if (hit.Count == 0) return new Removal(0, ownPgn ?? string.Empty, null, []);
 
         var rest = moves.Count - 1;
         // Decken kann nur, was im Gesamtbaum denselben Status gibt: Linien der Kapitelfarbe, bei einem Kurs nur eigene.
-        var covered = rest == 0
+        var covered = whole || rest == 0
             || lines.Any(l => (l.Own || !request.Course) && !l.Info && l.FromStart && OfColor(l)
                               && !hit.Contains(l, ReferenceEqualityComparer.Instance) && common(l.Sans) >= rest);
         // Der Rest gehört in ein Kapitel der Farbe, wenn eine der Linien in einem steht.
@@ -162,16 +163,19 @@ public static class OwnLinesMerger
     /// ihn enthalten. <c>null</c> = keine enthält ihn. <c>OwnPgn</c> ist <c>null</c>, wenn sich nichts ändert. <c>Path</c> = beim Lesen die Notizen des
     /// ganzen Wegs, je Halbzug ab 0.
     /// </summary>
+    /// <param name="course">Auch Kurszüge: ihre Notiz bekommt eine eigene Partie (<see cref="OwnLineNotes.NoteTag"/>), der Kurs bleibt, wie er ist.</param>
     public static (MoveNote Note, string? OwnPgn, IReadOnlyDictionary<int, MoveNote> Path)? Note(Request request, IEnumerable<string> coursePgns, string? ownPgn,
-        IReadOnlyDictionary<string, char> chapterColors, MoveNote? note = null)
+        IReadOnlyDictionary<string, char> chapterColors, MoveNote? note = null, bool course = false)
     {
         var moves = request.Moves;
         var lines = AllLines(coursePgns, ownPgn);
         var common = CommonPrefixWith(moves);
         var colors = ColorsOf(lines, chapterColors, request.RepertoireColor);
         bool OfColor(Line l) => colors.TryGetValue(l.Chapter, out var c) && c == request.Color;
-        var hit = lines.Where(l => IsOurs(l, request.Color, OfColor) && common(l.Sans) == moves.Count).ToHashSet<Line>(ReferenceEqualityComparer.Instance);
-        if (hit.Count == 0) return null;
+        var hit = lines.Where(l => (IsOurs(l, request.Color, OfColor) || IsNote(l, request.Color)) && common(l.Sans) == moves.Count)
+            .ToHashSet<Line>(ReferenceEqualityComparer.Instance);
+        var source = course ? lines.FirstOrDefault(l => !l.Own && l.FromStart && (l.Info || OfColor(l)) && common(l.Sans) == moves.Count) : null;
+        if (hit.Count == 0 && source == null) return null;
 
         var at = moves.Count - 1;
         if (note == null)
@@ -181,7 +185,11 @@ public static class OwnLinesMerger
         }
         var changes = new Dictionary<int, MoveNote> { [at] = note };
         var games = lines.Where(l => l.Own).Select(l => (l.Raw, New: hit.Contains(l) ? WithNotes(l, moves.Count, changes) : l.Raw)).ToList();
-        return (note, games.Any(g => g.New != g.Raw) ? Join(games.Select(g => g.New)) : null, NoNotes);
+        if (source != null && note != MoveNote.Empty && !hit.Any(l => l.Info))
+            games.Add(("", Game(request, Clean(source.Chapter) ?? DefaultChapter, changes, onlyNotes: true)));
+        if (games.All(g => g.New == g.Raw)) return (note, null, NoNotes);
+        var kept = games.Select(g => g.New).Where(g => !OwnLineNotes.IsNoteLine(g) || OwnLineNotes.Split(g).MoveText.AsSpan().IndexOfAny('{', '$') >= 0).ToList();
+        return (note, kept.Count == 0 ? string.Empty : Join(kept), NoNotes);
     }
 
     private static readonly IReadOnlyDictionary<int, MoveNote> NoNotes = new Dictionary<int, MoveNote>();
@@ -189,6 +197,8 @@ public static class OwnLinesMerger
     /// <summary>Eigene Linie dieser Farbe, nach ihrem Kapitel oder ihrem Kopf: der Nutzer kann das Kapitel umgefärbt haben.</summary>
     private static bool IsOurs(Line l, char color, Func<Line, bool> ofColor) =>
         l.Own && !l.Info && l.FromStart && (ofColor(l) || l.Section.ChessableColor == color);
+
+    private static bool IsNote(Line l, char color) => l.Own && l.Info && l.FromStart && l.Section.ChessableColor == color && OwnLineNotes.IsNoteLine(l.Raw);
 
     /// <summary>Was an den ersten <paramref name="common"/> Zügen der Linien steht; je Zug zählt die erste mit einer Notiz.</summary>
     private static Dictionary<int, MoveNote> NotesOf(IEnumerable<Line> lines, Func<List<string>, int> common)
@@ -217,7 +227,8 @@ public static class OwnLinesMerger
         return (headers + "\n\n" + OwnLineNotes.MoveText(moves, notes)).Trim();
     }
 
-    private static string Join(IEnumerable<string> games) => string.Join("\n\n", games) + "\n";
+    /// <summary>Notizen an Kurszügen zuletzt: der Index überspringt sie, die Nummern der Linien davor müssen stimmen.</summary>
+    private static string Join(IEnumerable<string> games) => string.Join("\n\n", games.OrderBy(OwnLineNotes.IsNoteLine)) + "\n";
 
     private static List<Line> AllLines(IEnumerable<string> coursePgns, string? ownPgn) =>
         coursePgns.SelectMany(p => LinesOf(p, own: false)).Concat(LinesOf(ownPgn, own: true)).ToList();
@@ -262,15 +273,16 @@ public static class OwnLinesMerger
     private static string KeyOf(List<string> sans, string? startFen) =>
         ChessableTrainedLineService.LineKeyFromSans(ChessableTrainedLineService.BoardCanonicalSans(sans, startFen) ?? sans);
 
-    private static string Game(Request request, string chapter, IReadOnlyDictionary<int, MoveNote> notes)
+    private static string Game(Request request, string chapter, IReadOnlyDictionary<int, MoveNote> notes, bool onlyNotes = false)
     {
         var name = PgnWriter.MoveText(request.Moves, result: null);
         if (name.Length > MaxLineNameLength) name = "…" + name[^(MaxLineNameLength - 1)..];
         return PgnWriter.Tag("Event", Clean(request.RepertoireName) ?? "Repertoire")
-            + PgnWriter.Tag("White", name)
+            + PgnWriter.Tag("White", onlyNotes ? "Info | " + name : name)
             + PgnWriter.Tag("Black", chapter)
             + PgnWriter.Tag("Result", "*")
             + PgnWriter.Tag("ChessableColor", request.Color == 'w' ? "white" : "black")
+            + (onlyNotes ? PgnWriter.Tag(OwnLineNotes.NoteTag, "1") : "")
             + "\n" + OwnLineNotes.MoveText(request.Moves, notes);
     }
 

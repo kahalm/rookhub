@@ -5,6 +5,7 @@ import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
 import { Observable, Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, of, switchMap } from 'rxjs';
@@ -44,7 +45,7 @@ export interface ShareBatchResult {
  * die Unterschlüssel (title/hint/sharedWith/…) heißen in allen Namensräumen gleich.
  */
 export const SHARE_DIALOG_IMPORTS = [
-  CommonModule, MatDialogModule, MatButtonModule, MatIconModule, MatCheckboxModule,
+  CommonModule, MatDialogModule, MatButtonModule, MatIconModule, MatCheckboxModule, MatSlideToggleModule,
   MatProgressSpinnerModule, IconLabelDirective, TranslatePipe,
 ];
 
@@ -112,6 +113,10 @@ export const SHARE_DIALOG_TEMPLATE = `
               <p class="empty-state">{{ tk('searchNone') | translate }}</p>
             }
           </div>
+        }
+        @if (option; as o) {
+          <mat-slide-toggle class="share-option" [checked]="o.on" [disabled]="busy" (change)="setOption($event.checked)">{{ tk(o.key) | translate }}</mat-slide-toggle>
+          <p class="hint">{{ tk(o.key + 'Hint') | translate }}</p>
         }
       }
     </mat-dialog-content>
@@ -281,6 +286,26 @@ export abstract class ShareWithFriendsDialogBase implements OnInit {
         this.busy = false;
         this.cdr.markForCheck();
         this.snackbar.info(err?.error?.message || this.translate.instant(this.tk('failed')), { action: 'common.ok', duration: 3000 });
+      },
+    });
+  }
+
+  /** Zusätzlicher Schalter des Dialogs (Texte `<key>` und `<key>Hint`), sofort gespeichert. */
+  protected readonly option: { key: string; on: boolean } | null = null;
+  protected saveOption(_on: boolean): Observable<unknown> { return of(null); }
+
+  setOption(on: boolean): void {
+    if (!this.option || this.busy) return;
+    const option = this.option;
+    option.on = on;
+    this.busy = true;
+    this.saveOption(on).subscribe({
+      next: () => { this.busy = false; this.cdr.markForCheck(); },
+      error: () => {
+        option.on = !on;
+        this.busy = false;
+        this.cdr.markForCheck();
+        this.snackbar.info(this.translate.instant(this.tk('optionFailed')), { action: 'common.ok', duration: 3000 });
       },
     });
   }

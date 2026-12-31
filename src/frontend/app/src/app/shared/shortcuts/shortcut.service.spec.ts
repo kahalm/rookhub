@@ -1,3 +1,4 @@
+import { DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatDialog } from '@angular/material/dialog';
 import { Subject } from 'rxjs';
@@ -20,14 +21,27 @@ describe('ShortcutService', () => {
     return e.defaultPrevented;
   };
 
-  it('fragt die offene Seite; ohne Auskunft oder unter einem Fenster bleibt es offen', () => {
+  it('fragt die offene Seite und eingebaute Leseansichten; ohne Auskunft bleibt es offen', () => {
     expect(service.here()).toBeNull();
     service.page = {};
     expect(service.here()).toBeNull();
     service.page = { shortcuts: () => ['skip', 'next'] };
+    let gone = () => {};
+    service.offer(document.body, () => ['next', 'engine'], { onDestroy: (f: () => void) => gone = f } as unknown as DestroyRef);
+    expect([...service.here()!]).toEqual(['skip', 'next', 'engine']);
+    gone();
     expect([...service.here()!]).toEqual(['skip', 'next']);
+  });
+
+  it('unter einem Fenster zählt nur, was darin steht', () => {
+    service.page = { shortcuts: () => ['skip'] };
+    const overlay = document.createElement('div'), inside = overlay.appendChild(document.createElement('div'));
+    overlay.className = 'cdk-overlay-container';
+    const ref = { onDestroy: () => {} } as unknown as DestroyRef;
+    service.offer(document.body, () => ['engine'], ref);
+    service.offer(inside, () => ['next'], ref);
     openDialogs.push({});
-    expect(service.here()).toBeNull();
+    expect([...service.here()!]).toEqual(['next']);
   });
 
   it('? öffnet und schließt die Übersicht, nicht beim Tippen und nicht im Menü', async () => {

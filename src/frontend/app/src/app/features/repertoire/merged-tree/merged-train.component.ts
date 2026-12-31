@@ -1,3 +1,4 @@
+import { ShortcutId, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, HostListener, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
@@ -20,8 +21,8 @@ import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
 import { MergedTrainMistake, MergedTrainSession } from './merged-train-session';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
 import { DEFAULT_SCOPE, movesParam, parseColor, parseOnly, replayMoves } from './merged-tree.util';
+import { TreeRolesService } from './tree-roles.service';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
-import type { ShortcutId } from '../../../shared/shortcuts/shortcuts';
 
 /**
  * „Stellungen üben“ `/repertoires/tree/train?moves=…&color=…` (C-005): ab der Stellung des Gesamtbaums quer durch alle
@@ -39,7 +40,7 @@ import type { ShortcutId } from '../../../shared/shortcuts/shortcuts';
     RouterLink, MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent,
     ChessBoardComponent, NgTemplateOutlet, TreeFrameBarDirective,
   ],
-  providers: [MergedTreePrefsService],
+  providers: [MergedTreePrefsService, TreeRolesService],
   templateUrl: './merged-train.component.html',
   styleUrls: ['./merged-train.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -68,7 +69,12 @@ export class MergedTrainComponent implements OnInit {
   /** Unter 600 px: fester Rahmen wie im Gesamtbaum, die Aktionen stehen in der Leiste unten. */
   readonly mobile = inject(TREE_NARROW);
 
-  constructor() { useTreeFrame(this.mobile); }
+  constructor() {
+    useTreeFrame(this.mobile);
+    const roles = inject(TreeRolesService);
+    roles.load();
+    this.session.resting = (result, color, fen) => roles.resting({ result, color, fen });
+  }
 
   ngOnInit(): void {
     this.destroyRef.onDestroy(() => this.session.dispose());
@@ -128,12 +134,12 @@ export class MergedTrainComponent implements OnInit {
 
   onBoardMove(move: UserBoardMove): void { this.session.onMove(move.from, move.to, move.promotion); }
 
+  /** Leertaste/Enter = weiter bzw. nochmal, einmal je Tastendruck. Hat ein Knopf oder Link den Fokus, gilt dessen Aktion. */
   shortcuts(): ShortcutId[] { return ['advance']; }
 
-  /** Leertaste/Enter = weiter bzw. nochmal, einmal je Tastendruck. Hat ein Knopf oder Link den Fokus, gilt dessen Aktion. */
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
-    if (event.ctrlKey || event.metaKey || event.altKey || (event.key !== ' ' && event.key !== 'Enter')) return;
+    if (shortcutOf(event) !== 'advance') return;
     if (this.advanceKey.isRepeat(event)) return;
     if (!isBoardHotkey(event) || (event.target as Partial<Element> | null)?.closest?.('button, a')) return;
     this.advanceKey.press(event, () => this.session.tap());

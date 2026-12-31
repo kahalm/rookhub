@@ -20,6 +20,12 @@ public static partial class OwnLineNotes
 {
     public const int MaxCommentLength = 2000;
 
+    /// <summary>Kopfzeile einer Notiz an einem Kurszug: eine Partie, die nur Zeichen und Kommentare trägt. Als Info-Linie
+    /// (<see cref="RepertoireChapterColors.IsInfo"/>) fragt sie niemand ab, und in den Stellungsindex kommt sie nicht. Steht immer am Ende der eigenen Datei.</summary>
+    public const string NoteTag = "RookHubNote";
+
+    public static bool IsNoteLine(string game) => game.Contains($"[{NoteTag} \"", StringComparison.Ordinal);
+
     [GeneratedRegex(@"\{(?<c>[^}]*)\}|\$(?<n>\d{1,9})|(?<t>[^\s{}]+)|(?<x>[{}])", RegexOptions.NonBacktracking)]
     private static partial Regex Token();
 

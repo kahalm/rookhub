@@ -12,6 +12,9 @@ export type AnalysisHotkey =
   | { kind: 'node'; node: AnalysisNode }
   | { kind: 'prev' | 'next' | 'first' | 'last' | 'star' };
 
+/** Selbst gewählte Tasten bedienen auch die Zugwahl. */
+const CHOICE_KEYS: Record<string, string> = { previous: 'ArrowLeft', next: 'ArrowRight', variantUp: 'ArrowUp', variantDown: 'ArrowDown' };
+
 /**
  * Taste → Handlung; `null` = nicht unsere, sie bleibt der Seite. Rein, ohne Angular: eine offene Zugwahl hat Vorrang, → fragt
  * bei mehreren Fortsetzungen erst nach (Wunsch 2026-10-27) statt still der Linie zu folgen, ↑/↓ wechseln die Nachbarlinie
@@ -21,7 +24,7 @@ export function analysisHotkey(e: Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrl
                                node: AnalysisNode, canStar: boolean): AnalysisHotkey | null {
   const id = shortcutOf(e);
   if (choice && id !== 'first' && id !== 'last') {
-    const r = nextMoveKey(choice, e.key);
+    const r = nextMoveKey(choice, CHOICE_KEYS[id ?? ''] ?? e.key);
     if (r.kind === 'select') return { kind: 'choice', choice: r.choice };
     if (r.kind === 'pick') return r;
     if (r.kind === 'close') return { kind: 'choice', choice: null };

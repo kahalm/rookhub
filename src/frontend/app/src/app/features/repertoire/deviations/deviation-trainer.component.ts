@@ -32,6 +32,7 @@ import { DeviationSession, linesOf } from './deviation-session';
 import { titleHintQuery } from '../../analysis/analysis-title.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { MoveNavComponent } from '../../../shared/move-nav/move-nav.component';
+import { KeyHintPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
 
 /** Schwelle „gut" in Zentibauern — je Gerät (Vorgabe 30). */
 export const DEVIATION_THRESHOLD_KEY = 'rookhub_deviation_threshold';
@@ -52,7 +53,7 @@ function readThreshold(): number {
   selector: 'app-deviation-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, SanPipe, PuzzleBoardComponent, LoadErrorComponent, MoveNavComponent],
+  imports: [RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatFormFieldModule, MatSelectModule, MatTooltipModule, TranslatePipe, KeyHintPipe, SanPipe, PuzzleBoardComponent, LoadErrorComponent, MoveNavComponent],
   templateUrl: './deviation-trainer.component.html',
   styleUrls: ['./deviation-trainer.component.scss'],
 })
@@ -320,7 +321,7 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
       e.preventDefault();
       return;
     }
-    if ((e.key === ' ' || e.key === 'Enter') && this.s.tap()) e.preventDefault();
+    if (id === 'advance' && this.s.tap()) e.preventDefault();
   }
 }
 

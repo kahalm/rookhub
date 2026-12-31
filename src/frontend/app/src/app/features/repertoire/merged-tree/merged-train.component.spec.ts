@@ -41,9 +41,12 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
   let reviewFens: string[];
   /** An der Grundstellung steht neben e4 ein eigener Zug d4: e4 ist verdrängt. */
   let ownD4: boolean;
+  /** Repertoire 7 hat an der Grundstellung e4 und d4. */
+  let twoInOne: boolean;
 
   /** Weiß: e4, Schwarz: e5, danach Ende. */
-  const movesFor = (fen: string): MergedTreeMove[] =>
+  const movesFor = (fen: string): MergedTreeMove[] => twoInOne && fen.includes('PPPPPPPP')
+    ? [['e4', 'e2e4'], ['d4', 'd2d4']].map(([san, uci]) => mv(san, uci, { repertoires: [{ id: 7, lineCount: 1, transposition: false }] })) :
     fen.includes('PPPPPPPP') ? [mv('e4', 'e2e4'), ...(ownD4 ? [mv('d4', 'd2d4', { own: true })] : [])] : fen.includes(' b ') ? [mv('e5', 'e7e5')] : [];
 
   function answer(): void {
@@ -52,6 +55,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
       for (const r of open) {
         urls.push(r.request.url);
         if (r.request.url.includes('view-state')) { r.flush({ color: 'w', include: [7], exclude: [8] }); continue; }
+        if (r.request.url.endsWith('/training/decisions')) { r.flush(decisions); continue; }
         bodies.push(r.request.body);
         if (failing) { r.flush('kaputt', { status: 500, statusText: 'Server Error' }); continue; }
         r.flush({ known: true, moves: movesFor(r.request.body.fen), repertoires: [rep({ pending })] });
@@ -59,6 +63,8 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
       tick();
     }
   }
+  let decisions: Record<number, unknown>;
+  beforeEach(() => { decisions = {}; twoInOne = false; });
   function settle(ms = 0): void { tick(ms); answer(); harness.detectChanges(); }
   const el = () => harness.routeNativeElement as HTMLElement;
   const click = (selector: string) => { el().querySelector<HTMLElement>(selector)!.click(); settle(); };
@@ -103,7 +109,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     move('e7', 'e5');
     settle(ADVANCE_MS.correct);
     expect(page.session.phase).toBe('DONE');
-    expect(urls.every(u => !u.includes('training'))).toBeTrue();
+    expect(urls.filter(u => u.includes('training/') && u !== '/api/repertoires/training/decisions')).toEqual([]);   // Entscheidungen werden nur gelesen
   }));
 
   it('ohne Ergebnis (neu geladen) geht es zurück zur Prüfung', fakeAsync(() => {
@@ -121,6 +127,15 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     }
     expect(press({ key: 'Enter' }).defaultPrevented).toBeTrue();
     expect(page.session.phase).toBe('ASK');
+  }));
+
+  it('als Alternative gewählter Zug: Hinweis statt Fehler', fakeAsync(() => {
+    twoInOne = true;
+    decisions = { 7: { lines: {}, choices: { 'w|rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq': 'e2e4' } } };
+    open('?color=w');
+    move('d2', 'd4');
+    expect([page.session.phase, page.session.hint, page.session.ownMoves]).toEqual(['HINT', 'displaced', ['e4']]);
+    settle(HINT_PLAYED_MS);
   }));
 
   it('verdrängter Kurszug: eigener Hinweistext, nicht der für Varianten', fakeAsync(() => {
@@ -186,7 +201,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     expect(el().querySelector('.back-link')!.getAttribute('href')).toBe('/repertoires/tree?moves=e4&color=w&only=2,3');
   }));
 
-  it('eine ganze Sitzung fragt nur den Baum ab, nie training/, und sagt das auch', fakeAsync(() => {
+  it('eine ganze Sitzung fragt nur Baum und Entscheidungen ab, nie den Lernstand, und sagt das auch', fakeAsync(() => {
     open('?color=w');
     expect(el().textContent).toContain('repertoire.mergedTree.train.noProgress');
     move('d2', 'd4');
@@ -202,7 +217,7 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     click('.practise-again');
     expect(page.session.phase).toBe('ASK');
     expect(urls.length).toBeGreaterThan(1);
-    expect(urls.filter(u => u.includes('training/'))).toEqual([]);
+    expect(urls.filter(u => u.includes('training/') && u !== '/api/repertoires/training/decisions')).toEqual([]);
   }));
 
   it('sagt, wenn ein gewähltes Repertoire noch eingelesen wird', fakeAsync(() => {

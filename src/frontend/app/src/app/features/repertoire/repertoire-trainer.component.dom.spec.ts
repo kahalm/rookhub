@@ -1,3 +1,4 @@
+import { DEFAULT_LEARN_SETTINGS, LEARN_SETTINGS_KEY, saveLearnSettings } from './repertoire-learn-settings';
 import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpErrorResponse, provideHttpClient } from '@angular/common/http';
@@ -18,7 +19,7 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
   let lastFixture: ComponentFixture<RepertoireTrainerComponent> | null = null;
   afterEach(() => localStorage.removeItem('rookhub_rep_train_chaptercolor_1'));
 
-  async function render(pgn: string): Promise<HTMLElement> {
+  async function render(pgn: string, learned: string[] = []): Promise<HTMLElement> {
     localStorage.setItem('rookhub_rep_train_chaptercolor_1', JSON.stringify({ 'Chapter A': 'w', '?': 'w' }));
     await TestBed.configureTestingModule({
       imports: [RepertoireTrainerComponent],
@@ -30,7 +31,8 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
           paramMap: { get: () => '1' },
           queryParamMap: { get: (k: string) => k === 'mode' ? 'learn' : null },
         } } },
-        { provide: RepertoireTrainingService, useValue: { getPgn: () => of(pgn), getLineStates: () => of([]) } },
+        { provide: RepertoireTrainingService, useValue: { getPgn: () => of(pgn), getLineStates: () => of(learned.map(sans => ({ lineKey: lineKeyFromSans(sans.split(' ')), level: 1, reps: 1, lapses: 0,
+          dueAt: '2100-01-01T00:00:00Z', lastReviewedAt: null, inPool: true, paused: false }))) } },
         { provide: StockfishService, useValue: { init: () => Promise.resolve(), getEval: () => Promise.resolve('') } },
         { provide: RepertoireExplorerService, useValue: { run: () => EMPTY, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } },
       ],
@@ -43,22 +45,89 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
-  it('zeigt den Kommentar zum vorgezeigten Zug nur einmal (Kontextkarte), nicht noch als Kommentarbox', async () => {
+  it('zeigt den Kommentar zum vorgezeigten Zug nur einmal, im Text unter dem Zug', async () => {
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Weiß besetzt das Zentrum.} e5 2. Nf3 *');
-    expect(el.querySelectorAll('.ctx-comment').length).toBe(1);
-    expect(el.querySelector('.ctx-comment')!.textContent).toContain('Weiß besetzt das Zentrum.');
-    expect(el.querySelectorAll('.comment-box').length).toBe(0);
-    expect(el.querySelector('.tap-hint')).not.toBeNull();   // Halt bis zum Weitertippen bleibt
+    expect([...el.querySelectorAll('.text-box .comment')].map(c => c.textContent!.trim())).toEqual(['Weiß besetzt das Zentrum.']);
+    expect(el.querySelector('.ctx-comment, .comment-box')).toBeNull();
+    expect(el.querySelector('.learn-continue')).not.toBeNull();   // Halt bis zum Weitertippen bleibt
+  });
+
+  it('Züge im Kommentar sind Knöpfe: der Tipp zeigt ihre Stellung, der Kommentar bleibt stehen, und das Lernen geht danach dort weiter', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 *');
+    const c = lastFixture!.componentInstance, card = el.querySelector('.text-box .comment')!, before = c.fen;
+    const moves = [...card.querySelectorAll<HTMLButtonElement>('.cmt-move')];
+    expect(moves.map(m => m.textContent)).toEqual(['1...c5', '2.Nf3']);
+    moves[1].click(); lastFixture!.detectChanges();
+    expect(c.fen.split(' ')[0]).toBe('rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R');
+    expect([c.isPlayable, el.querySelector('.text-box .comment') === card, moves[1].classList.contains('active')]).toEqual([false, true, true]);
+    el.querySelector<HTMLButtonElement>('.peek-end')!.click(); lastFixture!.detectChanges();
+    expect([c.peek.isOpen, c.phase, c.fen]).toEqual([false, 'LEARN_SHOW', before]);
+  });
+
+  it('Halt beim Kommentar des Gegnerzugs: nur dieser Kommentar, der nächste eigene Zug bleibt verdeckt', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 e5 {Hält das Zentrum.} 2. Nf3 {Greift e5 an.} *');
+    const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; holdComment: string; currentPly: number } }).session;
+    s.phase = 'COMMENT'; s.holdComment = 'Hält das Zentrum.'; s.currentPly = 2;
+    lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+    expect([...el.querySelectorAll('.text-box .comment')].map(c => c.textContent!.trim())).toEqual(['Hält das Zentrum.']);
+    expect(el.querySelector('.side')!.textContent).not.toContain('Greift e5 an.');
+    expect(el.querySelector('.text-box')!.textContent).not.toContain('Nf3');
+    expect(el.querySelector('.text-box .m.active')!.textContent!.trim()).toBe('e5');
+    expect(el.querySelector('.prompt')).withContext('noch nichts zu ziehen').toBeNull();
+    expect(el.querySelector('.side-task .comment-hold button')).not.toBeNull();
+  });
+
+  it('Lernen grenzt ab: bekannte Züge blass, der erste neue markiert; die Alternativen zeigen ihren Lernstand und lassen sich ansehen', async () => {
+    const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
+    const el = await render(`${kopf}1. e4 c5 2. Nf3 *\n\n${kopf}1. e4 e5 {Hält das Zentrum.} 2. Nf3 *\n`, ['e4 c5 Nf3']);
+    expect(el.querySelector('app-line-branches')).withContext('der neue Zug ist noch nicht gespielt').toBeNull();
+    const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; currentPly: number; reviewPly: number } }).session;
+    s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 3;
+    lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+    expect([...el.querySelectorAll('.text-box .m')].map(m => m.classList.contains('old'))).toEqual([true, false, false]);
+    const rows = () => [...el.querySelectorAll<HTMLButtonElement>('.branch-move')];
+    expect(rows().map(b => [b.querySelector('.san')!.textContent, b.classList.contains('done'), b.classList.contains('open'), b.getAttribute('aria-current')]))
+      .toEqual([['c5', true, false, null], ['e5', false, true, 'true']]);
+    expect(rows()[1].querySelector('.san')!.parentElement!.innerText.replace('e5', '')).withContext('keine Zahlen in der Zeile').not.toMatch(/\d/);
+    const c = lastFixture!.componentInstance;
+    rows()[0].click(); lastFixture!.detectChanges();
+    expect([c.peek.other, c.fen.split(' ')[0]]).toEqual([true, 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR']);
+    expect(el.querySelector('.peek-learn')).not.toBeNull();
+    expect([...el.querySelectorAll('.text-box .m')].map(m => m.textContent!.trim())).toEqual(['1.e4', 'c5']);
+    rows()[1].click(); lastFixture!.detectChanges();
+    expect(c.peek.isOpen).withContext('der Zug der laufenden Linie führt zurück').toBeFalse();
+  });
+
+  it('„Zug zurück“ steht unter dem Brett immer da, am Anfang gesperrt: der Tipp darauf heißt nicht „Weiter“; „vor“ schon', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 *');
+    const nav = (c: string) => el.querySelector<HTMLButtonElement>(`.board-nav .${c}`)!;
+    expect(nav('nav-prev').getAttribute('aria-disabled')).toBe('true');
+    nav('nav-prev').click();
+    expect(lastFixture!.componentInstance.phase).toBe('LEARN_SHOW');
+    nav('nav-next').click();
+    expect(lastFixture!.componentInstance.phase).toBe('PLAYING');
+  });
+
+  it('Leseansicht: derselbe Kopf, dieselben Alternativen, derselbe Schalter und ein Hauptknopf wie beim Lernen', async () => {
+    const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
+    const el = await render(`${kopf}1. e4 {Zentrum.} e5 *\n\n${kopf}1. d4 d5 *\n`), f = lastFixture!;
+    const shared = () => ['.lead', 'app-line-branches', '.reading-switch'].map(q => el.querySelector(q)?.textContent?.trim());
+    const lernen = shared();
+    expect(lernen.every(t => !!t)).withContext(String(lernen)).toBeTrue();
+    el.querySelector<HTMLButtonElement>('.reading-switch')!.click(); f.detectChanges(); f.detectChanges();
+    expect(el.querySelector('app-reading-view')).not.toBeNull();
+    expect(shared()).toEqual(lernen);
+    expect(el.querySelectorAll('.mat-mdc-unelevated-button').length).toBe(1);
+    el.querySelector<HTMLButtonElement>('.side-task .reading-next')!.click(); f.detectChanges();
+    expect([el.querySelector('app-reading-view'), f.componentInstance.phase]).toEqual([null, 'LEARN_SHOW']);
   });
 
   // d4-rk-lernen-anweisung-widerspruch
-  it('LEARN_SHOW (Trainer spielt vor, Brett gesperrt): Überschrift ohne „spiel …“-Imperativ', async () => {
+  it('LEARN_SHOW (Trainer spielt vor, Brett gesperrt): kein „spiel …“-Imperativ', async () => {
     // Mit Kommentar hält LEARN_SHOW bis zum Weitertippen (ohne springt es nach 1 s zurück).
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 *');
     expect(el.querySelector('.feedback.learn')).withContext('LEARN_SHOW erwartet').not.toBeNull();
-    const prompt = el.querySelector('.prompt')!.textContent!;
-    expect(prompt).toContain('repertoireTrainer.whiteToMoveLearn');
-    expect(prompt).not.toMatch(/repertoireTrainer\.whiteToMove(?!Learn)/);
+    expect(el.querySelector('.prompt')).toBeNull();
   });
 
   it('Figurenbuchstaben der Oberflächensprache: Zugliste, Kommentar-Überschrift und vorgezeigter Zug', async () => {
@@ -67,9 +136,8 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     tr.setTranslation('de', { repertoireTrainer: { learnShow: 'Merke: {{move}}' } });
     tr.use('de');
     lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
-    expect(el.querySelector('.line-moves .mv')!.textContent!.trim()).toBe('Sf3');
+    expect(el.querySelector('.text-box .m')!.textContent!.trim()).toBe('1.Sf3');
     expect(el.querySelector('.feedback.learn')!.textContent).toContain('Merke: Sf3');
-    expect(el.querySelector('.ctx-comment')!.parentElement!.textContent).toContain('1. Sf3');
   });
 
   it('richtiger Zug: kein Rückmeldungs-Kasten (nur der Zähler); geduldeter Zug behält seinen', async () => {
@@ -84,10 +152,52 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect((fixture.nativeElement as HTMLElement).querySelector('.feedback.tolerated')).not.toBeNull();
   });
 
+  it('Linie fertig: keine Zugaufforderung, „Nächste Linie“ steht vor der Nachbetrachtung', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 e5 2. Nf3 *');
+    const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; currentPly: number } }).session;
+    s.phase = 'LINE_DONE'; s.currentPly = 3;
+    lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+    expect(el.querySelector('.prompt')).toBeNull();
+    const weiter = el.querySelector('.line-done > button')!;
+    expect(weiter.compareDocumentPosition(el.querySelector('.review')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('ein PGN-Platzhalter „?" als Linienname erscheint nicht', async () => {
     const el = await render('[Event "?"]\n[White "?"]\n[Black "?"]\n\n1. e4 e5 2. Nf3 *');
-    expect(el.querySelector('.line-label')).toBeNull();
-    expect(el.querySelector('.line-moves')).not.toBeNull();
+    expect(el.querySelector('.learn-head')!.textContent).not.toContain('?');
+    expect(el.querySelector('.title-chapter')).toBeNull();
+  });
+
+  it('Portion lesen: der Text endet mit der Portion, der Hauptknopf nennt die Zahl der Züge, danach wächst derselbe Text beim Spielen', async () => {
+    saveLearnSettings({ ...DEFAULT_LEARN_SETTINGS, size: 2 });
+    const el = await render('[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 *'), f = lastFixture!;
+    localStorage.removeItem(LEARN_SETTINGS_KEY);
+    f.detectChanges();
+    const text = () => [...el.querySelectorAll('app-reading-moves .m')].map(m => m.textContent!.trim());
+    expect([!!el.querySelector('app-reading-view'), text()]).toEqual([true, ['1.e4', '1…e5', '2.Nf3']]);
+    expect(el.querySelector('.reading-next')!.textContent).toContain('repertoireTrainer.playMoves');
+    expect([...el.querySelectorAll('.portions i')].map(i => i.className)).toEqual(['now', '']);
+    el.querySelector<HTMLButtonElement>('.reading-next')!.click(); f.detectChanges();
+    expect([f.componentInstance.phase, text(), !!el.querySelector('.show-move')]).toEqual(['PLAYING', [], true]);
+  });
+
+  it('Alternativen stehen in der Reihenfolge des Repertoires, nicht nach Zahl der Linien', async () => {
+    const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
+    const el = await render(['1. d4 d5', '1. e4 e5', '1. e4 c5', '1. e4 e6', '1. c4 e5'].map(m => `${kopf}${m} *\n`).join('\n'));
+    expect([...el.querySelectorAll('.branch-move')].map(b => b.getAttribute('aria-label')!.split(':')[0].replace(/^1\.\s*/, ''))).toEqual(['d4', 'e4', 'c4']);
+  });
+
+  it('viele Alternativen: die ersten und die eigene, der Rest auf Knopfdruck', async () => {
+    const kopf = '[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n';
+    const firsts = ['e4', 'd4', 'c4', 'Nf3', 'g3', 'b3', 'f4', 'Nc3', 'e3', 'd3'];
+    const el = await render(firsts.map(m => `${kopf}1. ${m} *\n`).join('\n')), f = lastFixture!;
+    const moves = () => el.querySelectorAll('.branch-move').length, more = () => el.querySelector<HTMLButtonElement>('app-line-branches .more')!;
+    const few = f.componentInstance.phone() ? 4 : 6;
+    expect([moves(), more().textContent!.trim(), !!el.querySelector('[aria-current].branch-move')]).toEqual([few, '+' + (10 - few), true]);
+    more().click(); f.detectChanges();
+    expect(moves()).toBe(10);
+    more().click(); f.detectChanges();
+    expect(moves()).toBe(few);
   });
 });
 
@@ -177,9 +287,9 @@ describe('RepertoireTrainerComponent Kopf + Leerzustand (d3)', () => {
     const at = css.indexOf('@media(max-width:599.98px)');
     expect(at).toBeGreaterThan(-1);
     const media = css.slice(at, css.indexOf('}}', at));
-    const rule = media.slice(media.indexOf('.more-solo'));
-    expect(rule).toContain('order:0');
-    expect(rule).toContain('margin-left:0');
+    // Kein `order`/`margin-left` fürs ⋮ am Handy: es bleibt vor der Moduswahl (order 1) in der Titelzeile.
+    expect(media).toContain('.mode-toggle[_ngcontent-%COMP%]{order:1');
+    expect(media).not.toContain('.more');
   });
 
   it('mit Linien im Pool sind der Knopf „Reihenfolge“ und „Fortschritt zurücksetzen“ da', async () => {
@@ -239,38 +349,22 @@ describe('RepertoireTrainerComponent Brettgröße (a1)', () => {
     return css.slice(at, css.indexOf('}}', at) + 2);
   }
 
-  // a1-rk-trainer-brett-hoehe
-  it('Laptop: Brett höchstens Fensterhöhe − 200 px (keine Mini-Scrollleiste)', () => {
-    expect(css).toMatch(/app-puzzle-board(\[[^\]]*\])?\{flex:101480px;max-width:min\(820px,(calc\()?100vh-200px\)?\)/);
+  // a1-rk-trainer-brett-hoehe, b1-rk-trainer-brett-1920
+  it('neben der Spalte: Brett bis Fensterhöhe − 250 px und 820 px, Leseansicht genauso breit, beides mittig', () => {
+    const w = block('@media(min-width:900px){');
+    expect(w).toMatch(/--trainer-board:max\(300px,min\(820px,(calc\()?100vh-250px\)?,calc\(100vw-var\(--beside,420px\)\)\)\)/);
+    expect(css).toMatch(/app-reading-view(\[[^\]]*\])?\{--reading-board:var\(--trainer-board\)/);
+    expect(css).toMatch(/\.play(\[[^\]]*\])?,app-reading-view(\[[^\]]*\])?:not\(\.columns\)(\[[^\]]*\])?\{max-width:calc\(var\(--trainer-board\)\+16px\+var\(--trainer-side\)\);margin:0auto/);
   });
 
-  // b1-rk-trainer-brett-1920
-  it('Brett wächst vor der Seitenspalte (bei 1 920 × 1 080 bis zum 820-px-Deckel), Gruppe mittig, Umbruchbasis unverändert', () => {
-    expect(css).toMatch(/\.side(\[[^\]]*\])?\{flex:11340px;min-width:min\(300px,100%\);max-width:520px/);
-    const play = /\.play(\[[^\]]*\])?\{([^}]*)\}/.exec(css)!;
-    expect(play[2]).toContain('justify-content:center');
-    expect(play[2]).toContain('flex-wrap:wrap');
-  });
-
-  // b1-rk-trainer-brett-handy-schmal
-  it('Handy: Brett volle Inhaltsbreite (der Höhenabzug − 540 px gilt nur 600–900 px)', () => {
-    const h = block('@media(max-width:599.98px){app-puzzle-board');
-    expect(h).toMatch(/app-puzzle-board(\[[^\]]*\])?\{max-width:100%;?\}/);
-    expect(css.indexOf('@media(max-width:599.98px){app-puzzle-board')).toBeGreaterThan(css.indexOf('@media(max-width:899.98px)'));
-  });
-
-  it('einspaltig: Brett volle Zeile bis Fensterhöhe − 540 px (Nachprüfung a1: Kommentar + Einprägen-Knopf über der Falz), Infospalte ohne 520-px-Deckel', () => {
-    const n = block('@media(max-width:899.98px)');
-    expect(n).toMatch(/app-puzzle-board(\[[^\]]*\])?\{flex-basis:100%;max-width:min\(100%,(calc\()?100vh-540px\)?\)/);
-    expect(n).toMatch(/\.side(\[[^\]]*\])?\{max-width:none/);
+  it('einspaltig: am Handy volle Inhaltsbreite, am Tablet bis Fensterhöhe − 540 px (Kommentar und Knopf über der Falz)', () => {
+    expect(css).toContain('--trainer-board:100%');
+    expect(css).toMatch(/@media\(min-width:600px\)and\(max-width:899\.98px\)\{[^{]*\{--trainer-board:max\(300px,(calc\()?100vh-540px\)?\)/);
   });
 
   // a1-rk-trainer-ultrawide-brett
-  it('ab 2400 px Brett bis Fensterhöhe (≤ 1 100 px), Seitenspalte ≤ 640 px, mittig', () => {
-    const w = block('@media(min-width:2400px)');
-    expect(w).toMatch(/app-puzzle-board(\[[^\]]*\])?\{flex:00auto;width:min\((calc\()?100vh-200px\)?,1100px\);max-width:none/);
-    expect(w).toMatch(/\.side(\[[^\]]*\])?\{max-width:640px/);
-    expect(w).toMatch(/\.play(\[[^\]]*\])?\{justify-content:center/);
+  it('ab 2400 px Brett bis Fensterhöhe (≤ 1 100 px), Seitenspalte ≤ 640 px', () => {
+    expect(css).toMatch(/--trainer-board:max\(400px,min\(1100px,(calc\()?100vh-250px\)?\)\);--trainer-side:640px/);
     expect(css.slice(0, css.indexOf('@media(min-width:2400px)'))).not.toContain('1100px');
   });
 });

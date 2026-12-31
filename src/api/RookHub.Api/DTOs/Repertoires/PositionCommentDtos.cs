@@ -53,6 +53,8 @@ public class PositionCommentPlaceDto
     public int RepertoireId { get; set; }
     public string RepertoireName { get; set; } = string.Empty;
     public bool Shared { get; set; }
+    /// <summary>Vom Nutzer selbst geschrieben, in den Ergänzungen dieses Repertoires.</summary>
+    public bool Own { get; set; }
     public string Chapter { get; set; } = string.Empty;
     /// <summary>Die erste Linie des Kapitels mit diesem Text, unter ihnen eine der besten Art.</summary>
     public string LineName { get; set; } = string.Empty;

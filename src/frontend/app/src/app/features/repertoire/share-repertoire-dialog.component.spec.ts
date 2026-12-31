@@ -20,7 +20,7 @@ describe('ShareRepertoireDialogComponent', () => {
   });
 
   beforeEach(async () => {
-    repertoireService = jasmine.createSpyObj('RepertoireService', ['getShareRecipients', 'share', 'unshare']);
+    repertoireService = jasmine.createSpyObj('RepertoireService', ['getShareRecipients', 'share', 'unshare', 'update']);
     friendsService = jasmine.createSpyObj('FriendsService', ['getFriends']);
     friendsService.getFriends.and.returnValue(of([friend(2, 'alice'), friend(3, 'bob')]));
     repertoireService.getShareRecipients.and.returnValue(of([]));
@@ -44,6 +44,21 @@ describe('ShareRepertoireDialogComponent', () => {
   it('loads friends and recipients on init', () => {
     expect(component.loading).toBeFalse();
     expect(component.selectableFriends.length).toBe(2);
+  });
+
+  it('„Ergänzungen mitgeben“: an nach Vorgabe, sofort gespeichert, nach einem Fehler zurück', () => {
+    const seen: boolean[] = [];
+    component.ownLinesChanged = p => seen.push(p);
+    const toggle = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.share-option button')!;
+    expect(toggle().getAttribute('aria-checked')).toBe('true');
+    repertoireService.update.and.returnValue(of({}) as never);
+    toggle().click();
+    expect(repertoireService.update).toHaveBeenCalledOnceWith(10, { ownLinesPrivate: true });
+    repertoireService.update.and.returnValue(throwError(() => new Error('x')));
+    component.setOption(true);
+    fixture.detectChanges();
+    expect(toggle().getAttribute('aria-checked')).toBe('false');
+    expect(seen).toEqual([true]);
   });
 
   it('excludes already-shared friends', () => {

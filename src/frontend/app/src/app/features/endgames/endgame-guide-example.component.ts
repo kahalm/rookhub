@@ -8,6 +8,7 @@ import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { GuideExample } from './endgame-guide';
+import type { ShortcutId } from '../../shared/shortcuts/shortcuts';
 
 interface Ply { ply: number; no: string; san: string; text?: string; mistake?: boolean; fen: string; lastMove: [string, string]; }
 
@@ -125,9 +126,9 @@ export class EndgameGuideExampleComponent {
   }
 
   /** Pos1/Ende rollen sonst den Dialog, deshalb nur mit dem Fokus im Beispiel. */
-  key(key: string): boolean {
-    const to = key === 'ArrowLeft' ? this.ply() - 1 : key === 'ArrowRight' ? this.ply() + 1
-      : !this.focused ? null : key === 'Home' ? 0 : key === 'End' ? this.plies().length : null;
+  key(id: ShortcutId | null): boolean {
+    const to = id === 'previous' ? this.ply() - 1 : id === 'next' ? this.ply() + 1
+      : !this.focused ? null : id === 'first' ? 0 : id === 'last' ? this.plies().length : null;
     if (to === null) return false;
     this.go(to);
     return true;

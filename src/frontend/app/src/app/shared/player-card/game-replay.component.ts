@@ -10,6 +10,7 @@ import { ParsedGame, START_FEN, parsePgnText } from '@rh/shared/pgn-viewer/pgn-p
 import { scrollIntoContainer } from '@rh/shared/pgn-viewer/move-list.component';
 import { cardDate, cardLang, cardSan } from './card-lang';
 import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
+import { ShortcutId, shortcutOf } from '../shortcuts/shortcuts';
 
 /**
  * Eine Partie nachspielen (Spielerkarte → „Letzte Partien", Wunsch 2026-09-28: „die letzten Partien sollen auch klickbar
@@ -283,11 +284,11 @@ export class GameReplayComponent implements OnChanges {
 
   key(ev: KeyboardEvent): void {
     const n = this.game()?.moves.length ?? 0;
-    const map: Record<string, () => void> = {
-      ArrowLeft: () => this.step(-1), ArrowRight: () => this.step(1),
-      Home: () => this.index.set(-1), End: () => this.index.set(n - 1),
+    const map: Partial<Record<ShortcutId, () => void>> = {
+      previous: () => this.step(-1), next: () => this.step(1),
+      first: () => this.index.set(-1), last: () => this.index.set(n - 1),
     };
-    const fn = map[ev.key];
+    const id = shortcutOf(ev), fn = id && map[id];
     if (!fn) return;
     ev.preventDefault();
     fn();

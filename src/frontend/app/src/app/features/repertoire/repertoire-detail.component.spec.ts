@@ -53,6 +53,14 @@ describe('RepertoireDetailComponent Rückwege', () => {
     expect(back.querySelector('mat-icon')?.textContent?.trim()).toBe('arrow_back');
   });
 
+  it('führt schon vor dem Lernen zu den Entscheidungen', async () => {
+    const { fixture, comp } = await make();
+    spyOn(comp as any, 'loadRepertoire');
+    Object.assign(comp, { repertoire: { id: 13, name: 'Französisch' }, loading: false });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.header-actions .decisions-btn')?.getAttribute('href')).toBe(`/repertoires/${comp.id}/decisions`);
+  });
+
   it('gibt jedem Ansichts-Umschalter einen Namen am fokussierbaren Knopf', async () => {
     const { fixture, comp } = await make();
     spyOn(comp as any, 'loadRepertoire');
@@ -600,15 +608,15 @@ describe('RepertoireDetailComponent Kopf', () => {
     expect(btn.querySelector('.train-label')?.textContent?.trim()).toBe('repertoireTrainer.modeQuiz');
   });
 
-  it('Handy: Kopfaktionen umbrechen nicht und stehen rechts; Abfragen-Beschriftung unter 600 px aus', async () => {
+  it('Tablet: Kopfaktionen umbrechen nicht und stehen rechts; Handy: Abfragen-Beschriftung unter 600 px aus', async () => {
     await render('tree');
     const actions = narrowRules('899.98px', '.header-actions');
     expect(actions.some(r => r.style.flexWrap === 'nowrap' && r.style.marginLeft === 'auto')).toBeTrue();
     const label = narrowRules('599.98px', '.train-label');
     expect(label.some(r => r.style.display === 'none')).toBeTrue();
-    // „Pläne“ ist dort ebenfalls nur das Symbol; unter 360 px bricht die Zeile um, statt die Seite zu verbreitern.
+    // „Pläne“ ist dort ebenfalls nur das Symbol; reicht der Platz nicht, bricht die Zeile um, statt die Seite zu verbreitern.
     expect(narrowRules('599.98px', '.plans-label').some(r => r.style.display === 'none')).toBeTrue();
-    expect(narrowRules('359.98px', '.header-actions').some(r => r.style.flexWrap === 'wrap')).toBeTrue();
+    expect(narrowRules('599.98px', '.header-actions').some(r => r.style.flexWrap === 'wrap')).toBeTrue();
   });
 
   it('Abfragen und Moduswahl stehen in derselben Zeile, der Kopf ist in Liste und Baum gleich hoch', async () => {

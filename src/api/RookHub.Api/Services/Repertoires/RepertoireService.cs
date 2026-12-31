@@ -98,6 +98,8 @@ public class RepertoireService
             throw new DomainValidationException($"PGN variations are nested too deeply (maximum {PgnMoveTree.MaxVariationDepth} levels).");
     }
 
+    private static readonly Regex OwnGameStart = new(@"^\[Event [^\r\n]*", RegexOptions.Compiled | RegexOptions.Multiline);
+
     public async Task<List<RepertoireDto>> GetAllAsync(int userId)
     {
         var owned = await _db.Repertoires
@@ -115,6 +117,8 @@ public class RepertoireService
                 UseForExtension = r.UseForExtension,
                 ChessableCourseId = r.ChessableCourseId,
                 OwnEditsLocked = r.OwnEditsLocked,
+                OwnLinesAllowed = r.OwnLinesAllowed,
+                OwnLinesPrivate = r.OwnLinesPrivate,
                 WriteTarget = r.WriteTarget,
                 Color = r.Color
             })
@@ -132,7 +136,7 @@ public class RepertoireService
                 Kind = s.Repertoire.Kind,
                 CreatedAt = s.Repertoire.CreatedAt,
                 UpdatedAt = s.Repertoire.UpdatedAt,
-                FileCount = s.Repertoire.Files.Count,
+                FileCount = s.Repertoire.Files.Count(f => !f.IsOwnLines || !s.Repertoire.OwnLinesPrivate),
                 UseForExtension = false, // Geteilte Repertoires werden NICHT von MEINER Extension analysiert.
                 ChessableCourseId = s.Repertoire.ChessableCourseId,
                 Color = s.Repertoire.Color,
@@ -205,14 +209,15 @@ public class RepertoireService
             .FirstOrDefaultAsync(r => r.Id == id)
             ?? throw new NotFoundException("Repertoire not found.");
         var files = await _db.RepertoireFiles.AsNoTracking()
-            .Where(f => f.RepertoireId == id)
+            .Where(f => f.RepertoireId == id && (!f.IsOwnLines || rep.UserId == userId || !rep.OwnLinesPrivate))
             .OrderBy(f => f.Id)
             .Select(f => new RepertoireFileDto
             {
                 Id = f.Id,
                 FileName = f.FileName,
                 FileSize = f.FileSize,
-                UploadedAt = f.UploadedAt
+                UploadedAt = f.UploadedAt,
+                IsOwnLines = f.IsOwnLines
             })
             .ToListAsync();
 
@@ -230,6 +235,8 @@ public class RepertoireService
             ChessableCourseId = rep.ChessableCourseId,
             IsOwner = rep.UserId == userId,
             OwnEditsLocked = rep.UserId == userId && rep.OwnEditsLocked,
+            OwnLinesAllowed = rep.UserId == userId && rep.OwnLinesAllowed,
+            OwnLinesPrivate = rep.UserId == userId && rep.OwnLinesPrivate,
             WriteTarget = rep.UserId == userId ? rep.WriteTarget : RepertoireWriteTarget.None,
             Color = rep.Color,
             Opponent = RepertoireOpponentDto.Parse(rep.OpponentJson),
@@ -318,7 +325,8 @@ public class RepertoireService
     {
         if (!await RepertoireAccess.CanReadAsync(_db, id, userId, ct)) return null;
         if (!await _db.RepertoireIndexStates.AnyAsync(s => s.RepertoireId == id && s.Complete, ct)) return new DetectedColorsDto(0, 0);
-        var lines = _db.RepertoireIndexLines.AsNoTracking().Where(l => l.RepertoireId == id && l.Color != null);
+        var ownHidden = await RepertoireAccess.OwnLinesHidden(_db, userId).AnyAsync(r => r == id, ct);
+        var lines = _db.RepertoireIndexLines.AsNoTracking().Where(l => l.RepertoireId == id && l.Color != null && !(l.IsOwn && ownHidden));
         // Binär: sonst fasste DISTINCT „Caro“ und „caro“ zusammen.
         var chapters = await (_db.Database.IsRelational()
             ? lines.Select(l => new { Chapter = EF.Functions.Collate(l.Chapter, "utf8mb4_bin"), l.Color })
@@ -382,7 +390,11 @@ public class RepertoireService
             rep.ChessableCourseId = courseId;
         }
         if (dto.OwnEditsLocked.HasValue) rep.OwnEditsLocked = dto.OwnEditsLocked.Value;
-        if (dto.OwnEditsLocked == true)
+        if (dto.OwnLinesAllowed.HasValue) rep.OwnLinesAllowed = dto.OwnLinesAllowed.Value;
+        var privateChanged = dto.OwnLinesPrivate.HasValue && dto.OwnLinesPrivate.Value != rep.OwnLinesPrivate;
+        if (dto.OwnLinesPrivate.HasValue) rep.OwnLinesPrivate = dto.OwnLinesPrivate.Value;
+        var lockedNow = rep.OwnLinesLocked && (dto.OwnEditsLocked.HasValue || dto.OwnLinesAllowed.HasValue);
+        if (lockedNow)
         {
             // Gesperrt ist kein Schreibziel. Immer mitschreiben, auch unverändert: eine gleichzeitige Wahl des Ziels
             // (RepertoireWriteTargetService) hätte sonst nach dem Laden hier Bestand.
@@ -391,21 +403,22 @@ public class RepertoireService
         }
         var colorChanged = dto.Color != null && FixedColor(dto.Color) != rep.Color;
         if (colorChanged) rep.Color = FixedColor(dto.Color);
-        if (colorChanged && rep.Color != null && dto.OwnEditsLocked != true)
+        if (colorChanged && rep.Color != null && !lockedNow)
         {
             // Wer auf eine Farbe festgelegt ist, kann nicht Schreibziel der anderen sein (mitschreiben wie bei der Sperre).
             rep.WriteTarget &= RepertoireSelection.TargetOf(rep.Color[0]);
             _db.Entry(rep).Property(r => r.WriteTarget).IsModified = true;
         }
         // Sperre, Schreibziel und Farbe ändern den Inhalt nicht: an UpdatedAt hängt der Stellungsindex.
-        if (dto.OwnEditsLocked is null && dto.Color is null || _db.Entry(rep).Properties.Any(p => p.IsModified
-                && p.Metadata.Name is not (nameof(Repertoire.OwnEditsLocked) or nameof(Repertoire.WriteTarget)
+        if (dto.OwnEditsLocked is null && dto.OwnLinesAllowed is null && dto.Color is null || _db.Entry(rep).Properties.Any(p => p.IsModified
+                && p.Metadata.Name is not (nameof(Repertoire.OwnEditsLocked) or nameof(Repertoire.OwnLinesAllowed) or nameof(Repertoire.WriteTarget)
                     or nameof(Repertoire.Color))))
             await SaveKeepingIndexAsync(rep);
         else
             await _db.SaveChangesAsync();
         if (kindChanged || extChanged) _analyzeCache.Invalidate(userId);
-        if (colorChanged) await InvalidateContentCachesAsync(userId, id);
+        // Mit neuem UpdatedAt: die Empfänger halten den Text sonst für unverändert.
+        if (colorChanged || privateChanged) await InvalidateContentCachesAsync(userId, id);
         // Stellungssuche zeigt Name/Kind je Treffer → auch bei Namens-/Kind-Änderung verwerfen
         // (eigener Cache + der aller Freigabe-Empfänger).
         if (kindChanged || nameChanged)
@@ -429,6 +442,8 @@ public class RepertoireService
             UseForExtension = rep.UseForExtension,
             ChessableCourseId = rep.ChessableCourseId,
             OwnEditsLocked = rep.OwnEditsLocked,
+            OwnLinesAllowed = rep.OwnLinesAllowed,
+            OwnLinesPrivate = rep.OwnLinesPrivate,
             WriteTarget = rep.WriteTarget,
             Color = rep.Color
         };
@@ -640,7 +655,8 @@ public class RepertoireService
     {
         // Lesend: Besitzer ODER Empfänger einer Freigabe (Regel zentral in RepertoireAccess).
         var file = await _db.RepertoireFiles
-            .FirstOrDefaultAsync(f => f.Id == fileId && f.RepertoireId == repertoireId);
+            .FirstOrDefaultAsync(f => f.Id == fileId && f.RepertoireId == repertoireId
+                && (!f.IsOwnLines || f.Repertoire.UserId == userId || !f.Repertoire.OwnLinesPrivate));
         if (file == null || !await RepertoireAccess.CanReadAsync(_db, repertoireId, userId))
             throw new NotFoundException("File not found.");
 
@@ -662,8 +678,14 @@ public class RepertoireService
         await InvalidateRecipientPositionCachesAsync(repertoireId);
     }
 
+    /// <summary>Kopfzeile, an der die Oberfläche eine Linie der eigenen Datei erkennt; steht nur in der Antwort, nie in der Datenbank.</summary>
+    public const string OwnLineTag = "[RookHubOwn \"1\"]";
+
     /// <param name="withoutOwnLines">Ohne die eigene Datei (<see cref="RepertoireFile.IsOwnLines"/>).</param>
-    public async Task<string> GetCombinedPgnAsync(int repertoireId, int userId, bool withoutOwnLines = false)
+    /// <param name="onlyOwnLines">Nur die eigene Datei.</param>
+    /// <param name="tagOwn">Ihre Linien mit <see cref="OwnLineTag"/> kennzeichnen, nur für den Besitzer.</param>
+    public async Task<string> GetCombinedPgnAsync(int repertoireId, int userId, bool withoutOwnLines = false, bool onlyOwnLines = false,
+        bool tagOwn = false)
     {
         // Lesend: Besitzer ODER Empfänger einer Freigabe (Recipient braucht das PGN zum Trainieren).
         // ZUERST prüfen, dann laden: sonst las jede Anfrage auf eine FREMDE Id den ganzen Dateibestand samt
@@ -671,14 +693,17 @@ public class RepertoireService
         if (!await CanAccessAsync(repertoireId, userId))
             throw new NotFoundException("Repertoire not found.");
         var pgns = await _db.RepertoireFiles.AsNoTracking()
-            .Where(f => f.RepertoireId == repertoireId && !(withoutOwnLines && f.IsOwnLines))
-            .OrderBy(f => f.Id)
-            .Select(f => f.PgnContent)
+            .Where(f => f.RepertoireId == repertoireId && !(withoutOwnLines && f.IsOwnLines) && !(onlyOwnLines && !f.IsOwnLines)
+                && (!f.IsOwnLines || f.Repertoire.UserId == userId || !f.Repertoire.OwnLinesPrivate))
+            .OrderBy(f => f.IsOwnLines).ThenBy(f => f.Id)
+            .Select(f => new { f.PgnContent, Mine = f.IsOwnLines && f.Repertoire.UserId == userId })
             .ToListAsync();
 
         // Ausgeblendete Altlasten (RepertoirePgnCleanup) nie ausliefern — gleich gefiltert und in derselben
-        // Reihenfolge (File.Id) wie RepertoireLineSource, damit gameIndex zwischen Server und Client dieselbe Linie meint.
-        return string.Join("\n\n", pgns.Select(RepertoirePgnCleanup.WithoutHidden));
+        // Reihenfolge (File.Id, eigene zuletzt) wie RepertoireLineSource, damit gameIndex zwischen Server und Client dieselbe Linie meint.
+        return string.Join("\n\n", pgns.Select(f => tagOwn && f.Mine
+            ? OwnGameStart.Replace(RepertoirePgnCleanup.WithoutHidden(f.PgnContent), "$0\n" + OwnLineTag)
+            : RepertoirePgnCleanup.WithoutHidden(f.PgnContent)));
     }
 
     /// <summary>

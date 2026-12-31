@@ -228,7 +228,7 @@ interface ChapterGroup {
                    App-Vollbild quer wird daraus die Spalte neben dem Brett. -->
               <div class="board-side">
               <div class="controls">
-                <app-move-nav [atStart]="plyIndex === 0" [atEnd]="plyIndex >= totalPlies" (first)="first()" (previous)="prevPly()" (next)="nextPly()" (last)="last()">
+                <app-move-nav keys [atStart]="plyIndex === 0" [atEnd]="plyIndex >= totalPlies" (first)="first()" (previous)="prevPly()" (next)="nextPly()" (last)="last()">
                   <span class="ply-count">{{ plyIndex }} / {{ totalPlies }}</span>
                 </app-move-nav>
                 <button mat-icon-button (click)="toggleAutoplay()"

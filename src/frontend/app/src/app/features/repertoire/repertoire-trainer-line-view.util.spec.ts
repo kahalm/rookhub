@@ -32,7 +32,7 @@ describe('repertoire-trainer-line-view.util', () => {
     expect(plyComment(line, 0)).toBe('');
     expect(commentParagraphs(plyComment(line, 1))).toEqual(['Erst e6,', 'dann d5.']);
     expect(commentParagraphs('')).toEqual([]);
-    expect(plyPrettyLabel(line, 1)).toBe('1… e6');
+    expect(plyPrettyLabel(line, 1)).toBe('1…e6');
     expect(plyPrettyLabel(line, 9)).toBe('');
   });
 });

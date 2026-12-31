@@ -1,3 +1,4 @@
+import { DEFAULT_LEARN_SETTINGS, LEARN_SETTINGS_KEY, saveLearnSettings } from './repertoire-learn-settings';
 import { fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { EMPTY, Subject, of, throwError } from 'rxjs';
 import { RepertoireTrainerComponent } from './repertoire-trainer.component';
@@ -61,6 +62,9 @@ function make(o: Opts = {}): RepertoireTrainerComponent {
 const mv = (orig: string, dest: string) => ({ orig: orig as any, dest: dest as any });
 
 describe('RepertoireTrainerComponent — Phasenfolge (Charakterisierung Z21)', () => {
+  // Zeitgesteuertes Vorführen; das Lesen im eigenen Tempo prüft repertoire-learn-settings.spec.ts.
+  beforeEach(() => saveLearnSettings({ ...DEFAULT_LEARN_SETTINGS, read: false }));
+  afterEach(() => localStorage.removeItem(LEARN_SETTINGS_KEY));
   afterEach(() => localStorage.removeItem('rookhub_rep_train_chaptercolor_1'));
 
   it('Schwarz-Linie: Start in PLAYING mit Gegnerzug-Fenster (oppMoving, keine Züge), nach 250 ms ist der Nutzer dran', fakeAsync(() => {
@@ -194,12 +198,12 @@ describe('RepertoireTrainerComponent — Phasenfolge (Charakterisierung Z21)', (
     const pgn = '[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 Nc6 *\n';
     const c = make({ pgn, states: [], query: { mode: 'learn' } });
     expect(c.phase).toBe('LEARN_SHOW');
-    expect(c.learnComment).toBe('Zentrum.');
+    expect((c as any).session.learnComment).toBe('Zentrum.');
     tick(5000);
     expect(c.phase).toBe('LEARN_SHOW');         // hält ohne Timer
     c.onPlayClick();
     expect(c.phase).toBe('PLAYING');
-    expect(c.learnComment).toBe('');
+    expect((c as any).session.learnComment).toBe('');
     expect(c.fen).toBe(START);
   }));
 
@@ -211,7 +215,7 @@ describe('RepertoireTrainerComponent — Phasenfolge (Charakterisierung Z21)', (
     tick(250);
     expect(c.phase).toBe('COMMENT');
     c.onPlayClick();
-    expect(c.holdComment).toBe('');
+    expect((c as any).session.holdComment).toBe('');
     expect(c.phase).toBe('LEARN_SHOW');         // nächster eigener Zug wird vorgezeigt
     tick(1000);
   }));

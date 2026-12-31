@@ -2,6 +2,8 @@
  * Hilfen für PGN-Downloads (Kurse, Repertoires).
  */
 
+import { withoutOwnLineTag } from './own-line-tag';
+
 /**
  * Entfernt die RookHub-internen Kommentar-Marker `[%alt …]` (von Chessable geduldete Züge) und `[%info]`
  * (Info-Linie) aus einem PGN, das heruntergeladen wird — ChessBase & Co. kennen sie nicht und zeigen sie als
@@ -28,7 +30,7 @@ export function repertoireDownloadPgn(pgn: string): string {
   if (!pgn) return pgn;
   // Eine Partie = Header-Block (Zeilen `[Tag "…"]`) + Zugtext bis zum nächsten Header-Block.
   const game = /((?:^[ \t]*\[[A-Za-z0-9_]+[ \t]+"[^\n]*\][ \t]*\r?(?:\n|$))+)([\s\S]*?)(?=^[ \t]*\[[A-Za-z0-9_]+[ \t]+"|(?![\s\S]))/gm;
-  const marked = pgn.replace(game, (_all, headers: string, moves: string) => {
+  const marked = withoutOwnLineTag(pgn).replace(game, (_all, headers: string, moves: string) => {
     if (!/\[%info\b/i.test(moves)) return headers + moves;
     return headers.replace(/^([ \t]*\[White[ \t]+")([^\n]*)("\][ \t]*)$/m, (m, open: string, name: string, close: string) =>
       name.startsWith(INFO_PREFIX) ? m : `${open}${INFO_PREFIX}${name}${close}`) + moves;

@@ -84,16 +84,16 @@ export class MoveNotesService {
     if ([...this.drafts().keys()].some(gone)) this.drafts.update(all => new Map([...all].filter(([k]) => !gone(k))));
   }
 
-  /** `stillThere`: steht die Seite noch dort, wo geklickt wurde? `changed`: der Baum muss neu geladen werden. */
-  editSaved(targetId: number, color: TrainColor, moves: readonly string[], stillThere: () => boolean, changed: () => void): void {
+  /** `supplement`: auch ein Zug des Kurses, die Notiz liegt in den Ergänzungen dieses Repertoires. `stillThere`: steht die Seite noch dort, wo geklickt wurde? `changed`: der Baum muss neu geladen werden. */
+  editSaved(targetId: number, color: TrainColor, moves: readonly string[], stillThere: () => boolean, changed: () => void, supplement = false): void {
     if (this.busy()) return;
     this.busy.set(true);
-    this.api.ownLineNote(targetId, moves, color).pipe(
+    this.api.ownLineNote(targetId, moves, color, ...(supplement ? [true] : [])).pipe(
       filter(stillThere),
       switchMap(before => openMoveNoteDialog(this.dialog, { san: moves.at(-1)!, note: before }).pipe(
         switchMap(note => {
           const same = note && ['sign', 'evaluation', 'comment'].every(k => (note[k as keyof MoveNote] || null) === (before[k as keyof MoveNote] || null));
-          return note && !same ? this.api.setOwnLineNote(targetId, { moves, color, note }) : EMPTY;
+          return note && !same ? this.api.setOwnLineNote(targetId, { moves, color, note, ...(supplement && { supplement }) }) : EMPTY;
         }))),
       finalize(() => this.busy.set(false)),
     ).subscribe({

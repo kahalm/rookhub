@@ -8459,6 +8459,12 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("OwnEditsLocked")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("OwnLinesAllowed")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("OwnLinesPrivate")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("SrIntervalsJson")
                         .HasColumnType("longtext");
 
@@ -8946,6 +8952,9 @@ namespace RookHub.Api.Migrations
                     b.Property<string>("ChapterColorsJson")
                         .HasColumnType("longtext");
 
+                    b.Property<string>("DecisionsJson")
+                        .HasColumnType("longtext");
+
                     b.Property<string>("LineOrder")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -8956,6 +8965,9 @@ namespace RookHub.Api.Migrations
 
                     b.Property<int>("RepertoireId")
                         .HasColumnType("int");
+
+                    b.Property<string>("SkippedChaptersJson")
+                        .HasColumnType("longtext");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime(6)");

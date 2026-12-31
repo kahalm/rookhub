@@ -28,7 +28,7 @@ describe('App-Vollbild hochkant: Brett über die volle Breite', () => {
       const b = portrait(cmp);
       for (const sel of b.match(/[^{}]+(?=\{)/g) ?? ['fehlt']) expect(sel).toContain('.app-fullscreen');
       expect(b).toContain(`${layout}{flex-direction:column`);
-      expect(b).toMatch(/(\.board-section|app-puzzle-board)\{width:min\(100%,/);
+      expect(b).toMatch(/((\.board-section|app-puzzle-board)\{width|--trainer-board):min\(100%,/);
       const all = css(cmp);
       expect(all.indexOf(COND)).toBeGreaterThan(all.lastIndexOf('100vh-1rem'));
     });

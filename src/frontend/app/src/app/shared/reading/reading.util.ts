@@ -114,10 +114,21 @@ export function firstComment(line: ReadingLine): string {
 
 /** Ein Stück Kommentar: Text oder ein Zug, dessen Stellung man sich ansehen kann. */
 export interface CommentPart {
+  /** Ab hier spricht der Nutzer selbst. */
+  own?: boolean;
   text?: string; move?: string; fen?: string; from?: string; to?: string; arrows?: ReadingArrow[]; heading?: boolean;
 }
 /** Zerlegt einen Kommentar; `ucis` sind die Züge von `startFen` bis ans Ende der Linie, er steht hinter den ersten `after`. */
 export type CommentSplitter = (text: string, startFen: string, ucis: string[], after: number) => CommentPart[];
+
+/** Trennt im Text eines Zugs den Kommentar des Kurses vom eigenen. */
+const OWN = '\uE000';
+export const withOwnComment = (course: string, own: string): string => course + OWN + own;
+/** Zerlegt beide für sich; vor dem eigenen steht ein Stück mit `own`. */
+export function splitOwnComment(text: string, split: (text: string) => CommentPart[]): CommentPart[] {
+  const [course, own] = text.split(OWN);
+  return own ? [...(course ? split(course) : []), { own: true, text: course ? '\n' : '' }, ...split(own)] : course ? split(course) : [];
+}
 
 /** Alle Züge von der Ausgangsstellung bis ans Ende einer Linie. */
 export function ucisTo(lines: readonly ReadingLine[], id: number): string[] {

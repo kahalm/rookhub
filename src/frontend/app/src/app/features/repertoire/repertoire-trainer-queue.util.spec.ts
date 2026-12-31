@@ -105,6 +105,12 @@ describe('orderLines', () => {
       expect(shuffle).not.toHaveBeenCalled();
     });
 
+    it('Abfragen mit `tiesInOrder`: Gleichstand in Repertoire-Reihenfolge, „Zufällig“ mischt trotzdem', () => {
+      expect(names(orderLines(MIXED, rule('leastTrained', 'quiz', { tiesInOrder: true })))).toBe('BDCFAE');
+      expect(names(orderLines(MIXED, rule('mostTrained', 'quiz', { tiesInOrder: true })))).toBe('AECFBD');
+      expect(names(orderLines(MIXED, rule('random', 'quiz', { tiesInOrder: true })))).toBe('FEDCBA');
+    });
+
     it('gleiche Stufe überall: Abfragen = die gemischte Reihenfolge unverändert, Lernen = Repertoire-Reihenfolge', () => {
       const same: L[] = [{ name: 'A', level: 3 }, { name: 'B', level: 3 }, { name: 'C', level: 3 }];
       expect(names(orderLines(same, rule('leastTrained', 'quiz')))).toBe('CBA');

@@ -55,6 +55,9 @@ export class MergedTrainSession {
   /** `HINT` bei `displaced`: die eigenen Züge (SAN). */
   ownMoves: string[] = [];
 
+  /** Züge, die an einer eigenen Stellung nicht zählen; die Seite nimmt die Entscheidungen dazu. */
+  resting: (answer: MergedTreeResult, color: SolverColor, fen: string) => readonly MergedTreeMove[] = (answer, color, fen) => displacedMoves(answer.moves, color, fen);
+
   private path: Node[] = [{ fen: this.fen }];
   private visited = new Set<string>();
   /** „Nochmal üben" und {@link startWith}: die abzufragenden Stellungen; sonst `null`. */
@@ -142,7 +145,7 @@ export class MergedTrainSession {
     const mv = chess.move({ from: orig, to: dest, promotion: promotion ?? 'q' });
     this.show({ fen: chess.fen(), lastMove: [mv.from as Key, mv.to as Key] });
     this.moveShown = true;
-    const displaced = displacedMoves(answer.moves, this.color, this.node.fen).some(m => sameMove(uci, m.uci));
+    const displaced = this.resting(answer, this.color, this.node.fen).some(m => sameMove(uci, m.uci));
     if (displaced || answer.moves.some(m => m.variationOnly && sameMove(uci, m.uci))) {
       this.hint = displaced ? 'displaced' : 'variationOnly';
       this.ownMoves = displaced ? solutions.map(m => m.san) : [];
@@ -311,7 +314,7 @@ export class MergedTrainSession {
   /** Ohne nur-Varianten und ohne verdrängte Züge. Steht der eigene Zug nur in einer Variante, ist er trotzdem richtig:
    *  verdrängen allein beendet keine eigene Stellung. */
   private acceptedOf(fen: string, answer: MergedTreeResult): MergedTreeMove[] {
-    const displaced = displacedMoves(answer.moves, this.color, fen);
+    const displaced = this.resting(answer, this.color, fen);
     const kept = answer.moves.filter(m => !displaced.includes(m));
     const main = kept.filter(m => !m.variationOnly);
     return main.length || !displaced.length ? main : kept;

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener, Optional } from '@angular/core';
+import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostBinding, HostListener, Optional, DoCheck } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -28,8 +28,37 @@ import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, hoursUntilReturnIfSolved, relDueLabel } from './repertoire-sr.util';
 import { OfflineTrainerSettings, getRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
+import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLearnOrder, readLegacyFrequencyOrder, readLineTies } from './repertoire-line-order';
+import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
+import { LearnSettings, SECOND_BOARD_BESIDE, SECOND_BOARD_WIDTHS, changesLearning, readLearnSettings } from './repertoire-learn-settings';
+import { TrainerVariants } from './repertoire-trainer-variants';
+import { VariationBoardComponent } from '../../shared/reading/variation-board.component';
+import type { SecondBoard } from '../../shared/reading/reading-view.component';
+import { TrainerReading } from './repertoire-trainer-reading';
+import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
+import { ReadingEngineDirective } from '../games/reading-engine.directive';
+import { TakeHome, injectMoveTaker } from './take/move-taker';
+import { OwnNotes, annotate, notesAlong, splitNotes, withNotes } from './take/own-notes';
+import type { TakeMovesResult } from './take/take-moves-dialog.component';
+import { withTaken } from './take/taken-line';
+import { isOwnLine } from '../../shared/own-line-tag';
+import { LineComments, splitLineComment } from './reading-comment.util';
+import { CommentPartsComponent } from '../../shared/reading/comment-parts.component';
+import type { CommentPart } from '../../shared/reading/reading.util';
+import { LearnedMoves, LineNovelty } from './repertoire-learned-moves';
+import { BranchMove, LineBranch, LineBranches } from './repertoire-line-branches';
+import { ReadingMovesComponent } from '../../shared/reading/reading-moves.component';
+import { LearnTextCursor, LineReadings } from './repertoire-trainer-text';
+import { LearnChapter, learnChapters, uniqueLines, withoutChapters } from './learn-chapters';
+import { openLearnChaptersDialog } from './learn-chapters-dialog.component';
+import { linesInChapter } from './repertoire-trainer.util';
+import { movesParam } from './merged-tree/merged-tree.util';
+import { mainPath, movesTo, pathInLine, pathInReading } from './shown-path';
+import { ForkNote, forkNotes } from './decisions/fork-notes';
+import { DecisionScope, Fork, NO_DECISIONS, RepertoireDecisions, forkKey, repertoireForks } from './decisions/repertoire-decisions';
+import { LineBranchesComponent } from './line-branches.component';
+import { TrainerPeek } from './repertoire-trainer-peek';
 import { isOfflineMode } from '../../core/offline-mode';
-import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLegacyFrequencyOrder } from './repertoire-line-order';
 import { openTrainOrderDialog } from './train-order-dialog.component';
 import { OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -46,7 +75,7 @@ import { RepertoireShareButtonComponent } from './share/repertoire-share-button.
 import { RepertoireShareTarget, lineShareTarget } from './share/repertoire-share.util';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { injectOptional } from '../../core/inject-optional';
-import { isBoardHotkey } from '../../shared/keyboard.util';
+import { handleTrainerKey, trainerShortcuts } from './repertoire-trainer-keys';
 import { TRAINER_PASS_THROUGH, TRAINING_LINES_ALL, TrainingLines, trainingLinesUrl } from '../../shared/player-card/training-lines';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import type { DrawShape } from 'chessground/draw';
@@ -62,8 +91,15 @@ import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util'
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
-import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { KeyHintPipe, ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
+import { EngineToggleComponent } from '../../shared/engine-toggle/engine-toggle.component';
+import { PHONE_QUERY, mediaSignal } from '../../shared/layout/wide-media';
+import { TrainerSteps } from './repertoire-trainer-steps';
 
+
+/** Hängt am `body`, solange das Lernen am Handy den festen Rahmen hat (Regeln in `styles.scss`). */
+const LEARN_FRAME = 'learn-frame-mode';
+const NO_BRANCHES: LineBranch[] = [];
 const NO_COMMENTS: PlayedComment[] = [];
 
 /** „Kommentare zeigen" (0.893.0) merkt sich ebenfalls das Gerät; Vorgabe aus. */
@@ -96,12 +132,12 @@ function saveShowComments(on: boolean): void {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [SpokenMovesDirective, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
-    MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent],
+    MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, ShortcutKeyPipe, KeyHintPipe, SanPipe, PuzzleBoardComponent,
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, VariationBoardComponent, ReadingEngineDirective, LineBranchesComponent, ReadingMovesComponent, CommentPartsComponent, EngineToggleComponent],
   templateUrl: './repertoire-trainer.component.html',
-  styleUrls: ['./repertoire-trainer.component.scss'],
+  styleUrls: ['./repertoire-trainer.component.scss', './repertoire-trainer-learn.scss'],
 })
-export class RepertoireTrainerComponent implements OnInit, OnDestroy {
+export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   repertoireId = 0;
   /** Effektive Trainingsfarbe je Kapitel (Auto-Erkennung + manuelle Overrides, siehe repertoire-color.util). */
   private chapterColors = new Map<string, TrainColor>();
@@ -129,22 +165,189 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   private readonly sr = new TrainerSrSync({
     repertoireId: () => this.repertoireId, training: () => this.training, queue: () => this.offlineQueue,
   });
+  private readonly readings = new LineReadings(line => this.rawByLine.get(line), (reading, line) => annotate(reading, line, this.ownNotes));
+  /** Eigene Zeichen und Kommentare aus den Ergänzungen. */
+  private ownNotes: OwnNotes = new Map();
+  readonly reading = new TrainerReading(() => this.session, this.readings);
+  readonly splitComment = splitLineComment;
   /** Das Abspielen der Linien (Phasen, Timer, Zugurteil). */
   readonly session = new TrainerSession({
-    changed: () => { this.syncReviewEngine(); this.cdr.markForCheck(); },
+    changed: () => { this.reading.sessionChanged(); this.syncReviewEngine(); this.cdr.markForCheck(); },
     colorOf: line => this.colorOf(line),
-    lineLearned: key => this.sr.promoteLearned(key),
+    lineLearned: key => {
+      this.sr.promoteLearned(key);
+      const line = this.s.currentLine;
+      void this.novelty;   // vor dem Eintragen festhalten
+      if (line) this.learnedMoves?.add(line, this.colorOf(line));
+      this.branchOf = null;
+    },
+    learnFrom: line => this.learnFrom(line),
+    enterAt: line => this.decided?.startOf(line) ?? 0,
     lineReviewed: req => this.sr.review(req, dueAt => this.session.showNextRepeat(dueAt)),
     wrongMove: (startFen, fenAfterPlayer, san, color) => this.evalCmp.start(startFen, fenAfterPlayer, san, color),
     retryAfterWrong: () => this.evalCmp.reset(),
   });
   private get s(): TrainerSession { return this.session; }
+  /** Züge der gelernten Linien dieses Repertoires; `null` = noch nicht gesammelt (erst beim Lernen nötig). */
+  private learnedMoves: LearnedMoves | null = null;
+  private noveltyOf: { line: ParsedGame; novelty: LineNovelty | null } | null = null;
+
+  private learned(): LearnedMoves {
+    if (!this.learnedMoves) {
+      this.learnedMoves = new LearnedMoves();
+      for (const l of this.allLines) if (this.sr.stateOf(lineKeyOf(l))?.inPool) this.learnedMoves.add(l, this.colorOf(l));
+    }
+    return this.learnedMoves;
+  }
+
+  /** Lernen: was an der Linie neu ist. Einmal je Linie bestimmt, damit sie sich nicht mit sich selbst vergleicht, sobald sie gelernt ist. */
+  get novelty(): LineNovelty | null {
+    const line = this.s.currentLine;
+    if (this.mode !== 'learn' || !line) return null;
+    if (this.noveltyOf?.line !== line) this.noveltyOf = { line, novelty: this.learned().novelty(line, this.colorOf(line)) };
+    return this.noveltyOf.novelty;
+  }
+
+  // ===== Alternativen und kurzes Ansehen (#88) =====
+
+  readonly peek = new TrainerPeek(() => this.session);
+  readonly steps = new TrainerSteps(() => this.session, this.peek, () => this.endPeek(), position => this.goToMove(position - 1));
+  readonly phone = mediaSignal(PHONE_QUERY);
+  private branches: LineBranches | null = null;
+  private branchOf: { line: ParsedGame; ply: number; path: LineBranch[] } | null = null;
+
+  /** Beim Lernen: die Stellen bis zum gezeigten Zug, an denen das Repertoire mehrere Züge hat; beim Lesen sonst die erste, die kommt. */
+  get branchPath(): LineBranch[] {
+    const line = this.shownLine;
+    if (this.mode !== 'learn' || !line) return NO_BRANCHES;
+    const ply = this.reading.isOpen ? this.reading.ply - 1 : this.peek.isOpen && !this.peek.inPlace ? this.peek.ply - 1
+      : this.canReview ? this.reviewPly - 1 : this.movesInLine.length - 1;
+    if (this.branchOf?.line !== line || this.branchOf.ply !== ply) {
+      this.branches ??= new LineBranches(uniqueLines(this.learnScope, l => this.colorOf(l)), l => this.colorOf(l), l => !!this.sr.stateOf(lineKeyOf(l))?.inPool,
+        uniqueLines(this.allLines, l => this.colorOf(l)));
+      this.branchOf = { line, ply, path: this.branches.path(line, ply, this.colorOf(line), this.s.currentLine, this.reading.isOpen) };
+    }
+    return this.branchOf.path;
+  }
+
+  /** Die Linie, um die es in Zugliste und Namen gerade geht. */
+  private get shownLine(): ParsedGame | undefined { return this.peek.line ?? this.s.currentLine; }
+  get shownChapter(): string { return lineChapterTitle(this.shownLine); }
+
+  /** Eine Linie wird gelernt: Text neben dem Brett statt einzelner Felder. */
+  get learning(): boolean { return this.mode === 'learn' && !!this.s.currentLine && !['LOADING', 'EMPTY', 'DONE'].includes(this.phase); }
+  /** Der Text beim Spielen; beim Lesen hat {@link reading} seinen eigenen. */
+  readonly text = new LearnTextCursor(this.readings, ply => this.goToMove(ply), (ply, parts, part) => this.showCommentMove(ply, parts, part));
+
+  /** Am Handy füllt das Lernen genau das Fenster, wie die Leseansicht. */
+  private framed = false;
+
+  ngDoCheck(): void {
+    const line = this.shownLine, learning = this.learning, framed = learning && this.phone();
+    if (framed !== this.framed) document.body.classList.toggle(LEARN_FRAME, this.framed = framed);
+    if (!learning || !line || this.reading.isOpen) return;
+    const moves = this.shownMoves.length;
+    const at = this.peek.isOpen ? this.peek.ply : this.canReview ? this.reviewPly : moves;
+    this.text.sync({ line, moves, index: at - 1, part: this.peek.commentMove });
+  }
+
+  get shownOwn(): boolean { return isOwnLine(this.shownLine); }
+  get shownLabel(): string { return lineLabel(this.shownLine); }
+  get shownMoves(): LineMoveToken[] { return this.peek.isOpen ? this.peek.moves : this.movesInLine; }
+  get shownNovelty(): LineNovelty | null { return this.peek.isOpen ? this.peek.novelty : this.novelty; }
+  /** Halbzug, dessen Stellung angesehen wird oder an dessen Kommentar das Lernen hält; -1 = keiner davon. */
+  get activePly(): number { return this.peek.isOpen ? this.peek.ply - 1 : this.canReview ? this.reviewPly - 1 : this.phase === 'COMMENT' ? this.s.currentPly - 1 : -1; }
+
+  /** Zug in der Zugliste angeklickt. */
+  goToMove(ply: number): void {
+    if (this.peek.isOpen) this.peek.to(ply + 1);
+    else if (this.canReview) this.reviewTo(ply + 1);
+    else this.peek.show(this.s.currentLine!, ply + 1, this.novelty);
+  }
+
+  private readonly newComments = () => new LineComments((line, ply) => notesAlong(line, this.ownNotes).get(ply));
+  private comments = this.newComments();
+  /** Kommentar zum Halbzug der gezeigten Linie, in Text und Züge zerlegt. */
+  commentParts(ply: number): readonly CommentPart[] { return this.comments.parts(this.shownLine, ply); }
+
+  /** Zug in einem Kommentar angeklickt. */
+  pickCommentMove(ply: number, part: CommentPart): void { this.showCommentMove(ply, this.commentParts(ply), part); }
+
+  private showCommentMove(ply: number, parts: readonly CommentPart[], part: CommentPart): void {
+    this.peek.showCommentMove(this.shownLine!, ply, parts, part, this.shownNovelty);
+    this.syncReviewEngine();
+  }
+
+  // ===== Varianten im Kommentar und zweites Brett (#88) =====
+
+  playVariation({ san, fen }: { san: string; fen: string }): void { this.variants.play(san, fen); this.cdr.markForCheck(); }
+
+  readonly variants = new TrainerVariants(this.peek, {
+    line: () => this.shownLine,
+    ply: () => this.activePly >= 0 || this.peek.isOpen || this.canReview ? this.activePly : this.learning ? this.movesInLine.length - 1 : -1,
+    parts: ply => this.learning ? this.text.partsAt(splitLineComment, 0, ply) : this.commentParts(ply),
+    show: (ply, parts, part) => this.showCommentMove(ply, parts, part), endPeek: () => this.endPeek(),
+  });
+  private readonly wideFor = new Map(SECOND_BOARD_WIDTHS.map(w => [w, mediaSignal(`(min-width: ${w}px)`)]));
+  /** Fenster breit genug für die Einstellung; dann ist das große Brett etwas kleiner, bei jeder Linie gleich. */
+  @HostBinding('class.two-boards') get twoBoards(): boolean { return this.learning && !!this.wideFor.get(this.s.learnSettings.secondBoard)?.(); }
+  /** Auch ohne Variante in der Linie: man kann dort selbst ziehen. */
+  get second(): SecondBoard {
+    return !this.shownLine || !this.twoBoards ? null : this.wideFor.get(SECOND_BOARD_BESIDE)!() ? 'beside' : 'pair';
+  }
+  /** Die Variante läuft auf dem zweiten Brett: das große bleibt bei der Linie. */
+  get apart(): boolean { return !!this.peek.commentMove && !!this.second; }
+  get boardFen(): string { return this.apart ? this.peek.lineFen ?? this.s.viewFen : this.fen; }
+  get boardLastMove(): [Key, Key] | undefined {
+    if (!this.apart) return this.lastMove;
+    if (this.peek.inPlace) return this.s.viewLastMove;
+    const m = this.peek.line?.moves[this.peek.ply - 1];
+    return m ? [m.from as Key, m.to as Key] : undefined;
+  }
+
+  /** Zug aus der Liste der Alternativen. */
+  pickBranch(m: BranchMove): void {
+    const reading = this.reading.isOpen;
+    if (m.current) {
+      if (reading) this.reading.cursor.goTo(0, m.ply); else this.goToMove(m.ply);
+      return;
+    }
+    if (reading) this.reading.suspend();
+    if (m.line === this.s.currentLine && this.peek.isOpen) this.endPeek();
+    else this.peek.show(m.line, m.ply + 1, this.learned().novelty(m.line, this.colorOf(m.line)), reading);
+    this.syncReviewEngine();
+  }
+
+  endPeek(): void {
+    const reading = this.peek.fromReading;
+    this.peek.close();
+    if (reading) this.reading.open();
+    this.syncReviewEngine();
+    this.cdr.markForCheck();
+  }
+
+  /** Die angesehene Linie jetzt lernen; die laufende kommt danach. */
+  learnPeeked(): void {
+    const line = this.peek.line;
+    this.peek.reset();
+    if (line) this.s.jumpTo(line);
+  }
+
+  private learnFrom(line: ParsedGame): number {
+    if (this.sr.stateOf(lineKeyOf(line))?.inPool) return 0;   // ausdrücklich noch einmal gelernt → ganz
+    return this.learned().startPly(line, this.colorOf(line));
+  }
+  get learnStatus(): TrainerSession['learnStatus'] { return this.s.learnStatus; }
+  get fromMemory(): boolean { return this.s.fromMemory; }
 
   /** Reihenfolge der Linien (0.996.0) — je Nutzer und Repertoire am Server gewählt (`GET …/training/config`), offline aus
    *  der Kopie; Vorgabe „Wenig trainierte zuerst". Bis die Einstellung da ist bzw. solange nichts gewählt wurde, gilt der
-   *  frühere Geräte-Schalter „Häufigste zuerst" weiter ({@link effectiveLineOrder}). Gilt für Abfragen und Lernen; die
+   *  frühere Geräte-Schalter „Häufigste zuerst" weiter ({@link effectiveLineOrder}). Gilt für Abfragen und Lernen ({@link orderApplies}); die
    *  Gegner-Sitzung und eine ausdrücklich gewählte Einzellinie berührt sie nicht. */
   lineOrder: LineOrder = effectiveLineOrder(null, readLegacyFrequencyOrder());
+  private lineTies = readLineTies();
+  private learnOrder = readLearnOrder();
+  private freqTried = false;
   /** Linien, Zustände und Einstellungen sind da (online oder aus der Offline-Kopie). Erst dann gibt es den Knopf
    *  „Reihenfolge": vorher stünde dort die Vorgabe statt der gespeicherten Wahl, und eine Wahl während des ersten Ladens
    *  würde von der eintreffenden Antwort wieder überschrieben. */
@@ -203,9 +406,9 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get queue(): ParsedGame[] { return this.s.queue; }
   get qIndex(): number { return this.s.qIndex; }
   /** Brett: beim Durchklicken der fertigen Linie deren Stellung (Nachbetrachtung, 0.890.0). */
-  get fen(): string { return this.s.viewFen; }
+  get fen(): string { return this.peek.isOpen ? this.peek.fen : this.s.viewFen; }
   get dests(): Map<Key, Key[]> { return this.s.dests; }
-  get lastMove(): [Key, Key] | undefined { return this.s.viewLastMove; }
+  get lastMove(): [Key, Key] | undefined { return this.peek.isOpen ? this.peek.lastMove : this.s.viewLastMove; }
   get correct(): number { return this.s.correct; }
   get wrong(): number { return this.s.wrong; }
   get currentStreak(): number { return this.s.currentStreak; }
@@ -214,20 +417,27 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get outcome(): TrainerOutcome { return this.s.outcome; }
   get expectedDisplay(): string { return this.s.expectedDisplay; }
   get wrongRevealed(): boolean { return this.s.wrongRevealed; }
-  get learnComment(): string { return this.s.learnComment; }
-  get holdComment(): string { return this.s.holdComment; }
+  get learnWaits(): boolean { return this.s.learnWaits; }
+  /** Hauptknopf der Leseansicht: weiter mit dem Lernen bzw. mit der nächsten Linie. */
+  get readingNextKey(): string {
+    if (this.phase === 'READ') return 'repertoireTrainer.' + (this.s.portionEnds.length < 2 ? 'playSelf' : this.s.portionMoves === 1 ? 'playMove' : 'playMoves');
+    return 'repertoireTrainer.' + (this.phase !== 'LINE_DONE' ? 'resumeLearning' : this.pendingRepeat ? 'repeatLine' : 'nextLine');
+  }
+  leaveReading(): void { if (this.phase === 'LINE_DONE') this.continueLine(); else this.toggleReading(); }
   get pendingRepeat(): boolean { return this.s.pendingRepeat; }
   get nextRepeatAt(): string | null { return this.s.nextRepeatAt; }
   get oppMoving(): boolean { return this.s.oppMoving; }
-  get isPlayable(): boolean { return this.s.isPlayable; }
-  get premovable(): boolean { return this.s.premovable; }
+  get isPlayable(): boolean { return !this.peek.isOpen && this.s.isPlayable; }
+  get premovable(): boolean { return !this.peek.isOpen && this.s.premovable; }
   get progressPct(): number { return this.s.progressPct; }
   get currentLineLabel(): string { return this.s.currentLineLabel; }
   get currentLineChapter(): string { return this.s.currentLineChapter; }
   get movesInLine(): LineMoveToken[] { return this.s.movesInLine; }
   get currentComment(): string { return this.s.currentComment; }
-  get currentCommentParagraphs(): string[] { return this.s.currentCommentParagraphs; }
   get currentMovePrettyLabel(): string { return this.s.currentMovePrettyLabel; }
+  get holdLabel(): string { return this.s.holdLabel; }
+  /** Wechselt mit jedem Zug und nach dem Halt beim Gegnerzug: der Kommentarbereich beginnt dann wieder oben. */
+  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}:${this.peek.isOpen && !this.peek.inPlace ? this.peek.ply : ''}`; }
   get userColorName(): 'white' | 'black' { return this.s.userColorName; }
   /** Die laufende Linie — zugleich die Kennung der Aufgabe fürs Brett (`[taskKey]`). */
   get currentLine() { return this.s.currentLine; }
@@ -250,7 +460,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get hintLevel(): number { return this.s.hintLevel; }
   get canHint(): boolean { return this.s.canHint; }
   get canSkip(): boolean { return this.s.canSkip; }
-  get boardShapes(): DrawShape[] { return this.s.boardShapes; }
+  get boardShapes(): DrawShape[] { return this.peek.isOpen ? [] : this.s.boardShapes; }
   /** Der Schalter „Kommentare zeigen" steht, solange eine Linie läuft (nicht im Lade-/Leer-/Fertig-Zustand). */
   get canToggleComments(): boolean { return !['LOADING', 'EMPTY', 'DONE'].includes(this.s.phase); }
   /** Kommentare der zuletzt gespielten Züge — nur mit „Kommentare zeigen". */
@@ -326,6 +536,18 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   reviewTo(ply: number): void { this.s.reviewTo(ply); }
   reviewStep(delta: number): void { this.s.reviewStep(delta); }
 
+  /** Leseansicht auf/zu (Taste R). */
+  toggleReading(): void {
+    if (this.peek.isOpen) {
+      const reading = this.peek.fromReading;
+      this.endPeek();
+      if (reading) return;   // von dort kam man
+    }
+    this.reading.toggle();
+    this.syncReviewEngine();
+    this.cdr.markForCheck();
+  }
+
   toggleReviewEngine(): void {
     if (!this.reviewEngineAvailable) return;
     this.reviewEngineOn = !this.reviewEngineOn;
@@ -336,16 +558,30 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Engine nur im „Linie fertig"-Kasten mit eingeschaltetem Schalter; sonst aus (bei jedem Zustandswechsel abgeglichen). */
   private syncReviewEngine(): void {
-    const want = this.s.canReview && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
+    const want = this.s.canReview && !this.reading.isOpen && !this.peek.isOpen && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
     this.reviewEngine.sync(want ? this.s.viewFen : null);
   }
 
   /** Die gespielte Linie im Analysebrett (neuer Tab): Ausgangsstellung + Züge als UCI, Brett aus Sicht der Trainingsfarbe. */
+  private treeOf: { line: ParsedGame; fen: string; link: string | null } | null = null;
+  /** Die gezeigte Stellung im Baum, nur dieses Repertoire. Wie die Leseansicht nicht mitten im Abfragen: der Baum zeigt die Lösung. */
+  get treeLink(): string | null {
+    const line = this.shownLine, reading = this.reading.isOpen;
+    if (!line || this.offlineSession || !(reading || this.reading.available)) return null;
+    const fen = reading ? this.reading.cursor.position().fen : this.fen;
+    if (this.treeOf?.line !== line || this.treeOf.fen !== fen) {
+      const sans = reading ? pathInReading(this.reading.cursor) : pathInLine(line, fen, this.s.currentPly, this.peek.commentMove, this.peek.commentParts);
+      const query = sans && new URLSearchParams({ moves: movesParam(sans), color: this.colorOf(line), only: `${this.repertoireId}` });
+      this.treeOf = { line, fen, link: query && `/repertoires/tree?${query}` };
+    }
+    return this.treeOf.link;
+  }
+
   get analysisLink(): string | null {
     const line = this.s.currentLine;
     if (!line) return null;
     const moves = line.moves.slice(0, this.s.currentPly).map(m => m.from + m.to + (m.promotion ?? ''));
-    const q = new URLSearchParams({ fen: line.fens[0], moves: moves.join(' '), orientation: this.userColorName });
+    const q = new URLSearchParams({ fen: line.fens[0], moves: moves.join(' '), orientation: this.userColorName, rep: `${this.repertoireId}` });
     // Kopf des Analysebretts (2026-11-29): oben das Repertoire, darunter Kapitel · Linie
     const chapter = lineChapterTitle(line), name = lineLabel(line);
     const title = this.repertoireName?.trim() ? titleHintQuery(this.repertoireName, joinTitleParts(chapter, name))
@@ -360,11 +596,12 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     const line = this.s.currentLine;
     if (!line) return null;
     return lineShareTarget({ repertoireId: this.repertoireId, repertoireName: this.repertoireName, game: line,
-      raw: this.rawByLine.get(line), ply: this.phase === 'LINE_DONE' ? this.reviewPly : this.s.currentPly,
+      raw: this.rawByLine.get(line), ply: this.reading.isOpen ? this.reading.ply : this.phase === 'LINE_DONE' ? this.reviewPly : this.s.currentPly,
       flipped: this.userColorName === 'black' });
   };
 
   ngOnInit(): void {
+    this.s.learnSettings = readLearnSettings();
     this.repertoireId = Number(this.route.snapshot.paramMap.get('id')) || 0;
     this.chapterFilter = this.route.snapshot.queryParamMap.get('chapter');
     this.s.mode = this.route.snapshot.queryParamMap.get('mode') === 'learn' ? 'learn' : 'quiz';
@@ -412,6 +649,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
       config: this.loadConfig(),
     }).subscribe({
       next: ({ pgn, states, meta, config }) => {
+        this.shared = meta?.isOwner === false;
         if (meta?.name && !this.repertoireName) this.repertoireName = meta.name;
         this.useStoredOpponent(meta?.opponent ?? null);
         // Eine vorhandene Offline-Kopie beim Online-Öffnen aktuell halten (No-op ohne Kopie) — samt den Einstellungen,
@@ -446,6 +684,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     this.sr.setSrLevels(cached.config);
     // Offline gibt es keine Gegner-Sitzung (die Reihung käme vom Server): ein gewähltes „Nach dem Gegner" fällt auf die Vorgabe.
     this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
+    this.skippedChapters = new Set(cached.skippedChapters);
+    this.decisions = cached.decisions ?? NO_DECISIONS;
     void this.initSession(pgn, cached.states);
   }
 
@@ -470,15 +710,21 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     if (!config) {
       // Server-Einstellungen nicht zu haben: was die Offline-Kopie weiß, sonst Vorgabe/Geräte-Schalter (steht schon).
       const cached = getRepertoireOffline(this.repertoireId);
-      if (cached) this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder(), this.storedOpponentSession);
+      if (cached) {
+        this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder(), this.storedOpponentSession);
+        this.skippedChapters = new Set(cached.skippedChapters);
+        this.decisions = cached.decisions ?? NO_DECISIONS;
+      }
       return {};
     }
     this.lineOrder = effectiveLineOrder(config.lineOrder, readLegacyFrequencyOrder(), this.storedOpponentSession);
+    this.skippedChapters = new Set(config.skippedChapters);
+    this.decisions = config.decisions ?? NO_DECISIONS;
     // Kapitelfarben aus dem Konto (1.020.2): nach dem Abmelden bzw. auf einem neuen Gerät sonst wieder die Auto-Erkennung.
     const recolored = storeRepertoireColor(this.repertoireId, config.repertoireColor);
     if ((mergeChapterColorsFromServer(this.repertoireId, config.chapterColors) || recolored) && this.allLines.length)
       this.chapterColors = chapterColorsOf(this.repertoireId, this.allLines);
-    return { ...this.useLevels(config), lineOrder: config.lineOrder ?? null };
+    return { ...this.useLevels(config), lineOrder: config.lineOrder ?? null, skippedChapters: config.skippedChapters ?? null, decisions: config.decisions ?? null };
   }
 
   /** Nur die effektiven Intervalle übernehmen (Reihenfolge nach Wiederkehr, lokales Fälligkeits-Rechnen). */
@@ -514,7 +760,9 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
       : [buildToleranceGraph(pgn), parsePgnTextWithSource(pgn)];
     if (this.destroyed) return;   // während des Zerlegens verlassen (F3-025)
     this.s.graph = graph;
-    this.allLines = parsed.filter(p => !isInfoLineGame(p.raw)).map(p => p.game);
+    const { lines, notes } = splitNotes(parsed);
+    this.ownNotes = notes;
+    this.allLines = lines.filter(p => !isInfoLineGame(p.raw)).map(p => p.game);
     this.rawByLine = new WeakMap(parsed.map(p => [p.game, p.raw] as [ParsedGame, string]));
     // Trainingsfarbe je Kapitel automatisch erkennen + manuelle Overrides drüberlegen. Dadurch
     // wird jede Linie aus der RICHTIGEN Seite abgefragt, auch wenn das Repertoire Kapitel beider
@@ -529,7 +777,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
       if (this.opponentStart) this.buildQueue();
       this.loadOpponentOrder(!this.opponentStart);
     }
-    else if (this.lineOrder === 'frequency' && !this.offlineSession) this.loadFrequencies();
+    else if (this.wantsFrequencies) this.loadFrequencies();
     else this.buildQueue();
   }
 
@@ -543,6 +791,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    document.body.classList.remove(LEARN_FRAME);
     this.destroyed = true;
     this.loadSub?.unsubscribe();
     this.s.clearTimers(); this.freq.dispose(); this.opponentSub?.unsubscribe(); this.positionFilter?.dispose();
@@ -603,8 +852,8 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     if (!this.opponent || this.offlineSession) return null;
     if (this.opponentRankState === 'failed') return 'repertoireTrainer.opponentFailed';
     if (this.opponentRankState !== 'loaded') return null;
-    if (!this.opponentStored || this.lineOrder === 'opponent') return 'repertoireTrainer.opponentOrder';
-    const effective = this.lineOrder === 'frequency' && !this.freq.available ? DEFAULT_LINE_ORDER : this.lineOrder;
+    if (!this.opponentStored || (this.lineOrder === 'opponent' && this.orderApplies)) return 'repertoireTrainer.opponentOrder';
+    const effective = !this.orderApplies ? 'repertoire' : this.lineOrder === 'frequency' && !this.freq.available ? DEFAULT_LINE_ORDER : this.lineOrder;
     return effective === 'leastTrained' || effective === 'mostTrained' ? 'repertoireTrainer.opponentPrepTies' : 'repertoireTrainer.opponentPrep';
   }
 
@@ -637,7 +886,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     this.extendOpponentQueue();
     // „Häufigste zuerst" gegen den gespeicherten Gegner: die Häufigkeiten im Hintergrund holen, ohne die laufende Linie
     // anzuhalten — danach wird nur der Rest neu gereiht ({@link frequenciesDone}).
-    if (this.storedOpponentSession && this.lineOrder === 'frequency' && !this.freq.available) {
+    if (this.storedOpponentSession && this.orderApplies && this.lineOrder === 'frequency' && !this.freq.available) {
       this.freq.load(this.repertoireId, Object.fromEntries(this.chapterColors));
     }
   }
@@ -654,13 +903,14 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   /** Die Reihung des Gegners ist da (oder gescheitert) und noch läuft nichts: aufbauen — „Häufigste zuerst" holt gegen den
    *  gespeicherten Gegner erst noch die Häufigkeiten (Ladeansicht mit „Überspringen" wie sonst). */
   private buildWhenOrderReady(): void {
-    if (this.storedOpponentSession && this.lineOrder === 'frequency' && !this.freq.available) this.loadFrequencies();
+    if (this.storedOpponentSession && this.orderApplies && this.lineOrder === 'frequency' && !this.freq.available) this.loadFrequencies();
     else this.buildQueue();
   }
 
   /** Die Häufigkeiten sind da (oder der Abruf ist beendet): aufbauen — außer sie kamen im Hintergrund, während gegen den
    *  gespeicherten Gegner schon eine Linie läuft; dann nur den Rest neu reihen. */
   private frequenciesDone(): void {
+    this.freqTried = true;
     if (this.s.phase !== 'LOADING' && this.storedOpponentSession && this.s.queue.length > 0) this.extendOpponentQueue();
     else this.buildQueue();
   }
@@ -669,15 +919,25 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
    *  ohne Häufigkeiten (offline, Abruf gescheitert) fällt auf die Vorgabe. Gegen den gespeicherten Gegner entscheidet bei
    *  Gleichstand seine Reihenfolge (solange sie fehlt: die des Repertoires). */
   private ordered(lines: ParsedGame[]): ParsedGame[] {
+    if (!this.orderApplies) return [...lines];
     const levels = this.sr.effectiveSrLevels();   // einmal je Warteschlange (liest ggf. die Offline-Kopie)
     const rank = this.opponentRank;
     return orderLines(lines, {
       order: this.lineOrder,
       mode: this.mode,
+      tiesInOrder: this.lineTies === 'repertoire',
       returnHours: l => hoursUntilReturnIfSolved(this.sr.stateOf(lineKeyOf(l)), levels),
       frequency: this.freq.available ? l => this.freq.freqOf(l) : null,
       ...(this.storedOpponentSession ? { opponent: { rank: rank ? (l: ParsedGame) => rank.get(lineKeyOf(l)) ?? UNRANKED : null } } : {}),
     });
+  }
+
+  /** Die Einstellung gilt; sonst kommen die Linien beim Lernen so, wie sie im Repertoire stehen ({@link learnOrder}). */
+  get orderApplies(): boolean { return this.mode === 'quiz' || this.learnOrder === 'same'; }
+
+  /** „Häufigste zuerst" gilt, und die Häufigkeiten sind noch nicht geholt. */
+  private get wantsFrequencies(): boolean {
+    return this.lineOrder === 'frequency' && this.orderApplies && !this.offlineSession && !this.freq.available && !this.freqTried;
   }
 
   /** Der Knopf „Reihenfolge" steht, sobald die Einstellung geladen ist — nicht im Leerzustand (nichts zu ordnen) und nicht
@@ -694,7 +954,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
   get opponentDueOnly(): boolean { return this.storedOpponentSession && this.mode === 'quiz' && !this.practiceAll; }
 
   /** i18n-Schlüssel der geltenden Reihenfolge — Beschriftung des Knopfs in der Kopfleiste. */
-  get lineOrderLabelKey(): string { return lineOrderLabelKey(this.lineOrder); }
+  get lineOrderLabelKey(): string { return lineOrderLabelKey(this.orderApplies ? this.lineOrder : 'repertoire'); }
 
   /** Knopf „Reihenfolge": der geteilte Dialog speichert die Wahl je Nutzer und Repertoire am Server (offline ausgeblendet,
    *  wie Intervalle und Zurücksetzen); danach wird die Sitzung in der neuen Reihenfolge aufgebaut. */
@@ -709,16 +969,149 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
 
   /** Reihenfolge wechseln — baut die Sitzung neu auf (wie ein Moduswechsel); „Häufigste zuerst" holt erst die Häufigkeiten. */
   private useLineOrder(order: LineOrder): void {
-    if (this.destroyed || order === this.lineOrder) return;
+    const ties = readLineTies(), learn = readLearnOrder();
+    if (this.destroyed || (order === this.lineOrder && ties === this.lineTies && learn === this.learnOrder)) return;
     this.lineOrder = order;
+    this.lineTies = ties;
+    this.learnOrder = learn;
     // Ein noch laufender Häufigkeits-Abruf baute sonst später ein zweites Mal neu auf — mitten in der Sitzung.
     if (order !== 'frequency') this.freq.cancel();
     // Gegen den gespeicherten Gegner wartet der Aufbau noch auf dessen Reihung: die Wahl nur merken — aufgebaut wird EINMAL,
     // wenn sie da ist ({@link buildWhenOrderReady}); sonst spränge die eben begonnene Linie beim Eintreffen der Reihung.
     if (this.opponentRankState === 'loading' && this.s.phase === 'LOADING') { this.cdr.markForCheck(); return; }
-    if (order === 'frequency' && !this.freq.available) this.loadFrequencies();
+    if (order === 'frequency' && this.orderApplies && !this.freq.available) this.loadFrequencies();
     else this.buildQueue();
     this.cdr.markForCheck();   // OnPush: die Antwort des Dialogs markiert diese Ansicht nicht
+  }
+
+  // ===== Kapitel zum Lernen (#88) =====
+
+  /** Beim Lernen ausgelassene Kapitel; ein ausdrücklich gewähltes Kapitel, eine Linie, Stellung oder ein Gegner geht vor. */
+  private skippedChapters: ReadonlySet<string> = new Set();
+  private get chaptersApply(): boolean { return this.mode === 'learn' && this.wholeRepertoire; }
+  private get wholeRepertoire(): boolean { return !this.chapterFilter && !this.singleLineKey && !this.positionFilter && !this.opponent; }
+
+  // ===== Entscheidungen zwischen mehreren eigenen Zügen (#88) =====
+
+  private decisions: RepertoireDecisions = NO_DECISIONS;
+  /** Einmal je Warteschlange; `undefined` = noch nicht bestimmt. */
+  private decidedScope: DecisionScope | null | undefined;
+
+  /** Was die Entscheidungen für die Linien heißen, beim Lernen und beim Abfragen; `null` = nichts entschieden oder ausdrücklich
+   *  etwas anderes gewählt (Kapitel, Linie, Stellung, Gegner). */
+  private get decided(): DecisionScope | null {
+    if (!this.wholeRepertoire || !(Object.keys(this.decisions.choices).length + Object.keys(this.decisions.lines).length)) return null;
+    return this.decidedScope ??= new DecisionScope([...this.forks.values()], l => this.colorOf(l), this.decisions);
+  }
+
+  private forksOf: ReadonlyMap<string, Fork> | null = null;
+  private get forks(): ReadonlyMap<string, Fork> {
+    return this.forksOf ??= new Map(repertoireForks(this.allLines, l => this.colorOf(l)).map(f => [f.key, f]));
+  }
+
+  private notesOf: { line: ParsedGame; notes: ReadonlyMap<number, ForkNote> } | null = null;
+  /** Beim Lernen im Text hinter dem eigenen Zug: die anderen, die das Repertoire hier hat, mit dem Weg zum Vergleich. */
+  get forkNotes(): ReadonlyMap<number, ForkNote> | null {
+    const line = this.shownLine;
+    if (this.mode !== 'learn' || !line || this.offlineSession) return null;
+    if (this.notesOf?.line !== line) this.notesOf = { line, notes: forkNotes(line, this.colorOf(line), this.forks, this.decisions, new Set(this.learnScope)) };
+    return this.notesOf.notes;
+  }
+
+  private shared = false;
+  private homeOf: { line: ParsedGame; home: TakeHome } | null = null;
+  /** Wohin „Bis … übernehmen“ an den ausprobierten Zügen gehört; offline geht es nicht. */
+  get takeHome(): TakeHome | null {
+    const line = this.shownLine;
+    if (!line || this.offlineSession) return null;
+    if (this.homeOf?.line !== line) this.homeOf = { line, home: { repertoireId: this.repertoireId, color: this.colorOf(line),
+      content: { lines: this.allLines, colorOf: l => this.colorOf(l), decisions: this.decisions } } };
+    return this.homeOf.home;
+  }
+
+  /** Züge übernehmen und Kommentare schreiben, in der Leseansicht wie beim Spielen. */
+  readonly taker = injectMoveTaker({
+    home: () => this.takeHome,
+    shared: () => this.shared,
+    path: onLine => {
+      if (this.reading.isOpen) return onLine ? mainPath(this.reading.cursor) : pathInReading(this.reading.cursor);
+      const line = this.shownLine, ply = this.variants.ply + 1, move = this.peek.commentMove;
+      if (!line) return null;
+      return onLine || !move ? movesTo({ startFen: line.fens[0], moves: line.moves }, ply) : pathInLine(line, move.fen!, ply, move, this.peek.commentParts);
+    },
+    taken: result => this.onMovesTaken(result),
+    noted: (moves, notes) => {
+      this.ownNotes = withNotes(this.ownNotes, moves, notes);
+      this.readings.clear();
+      this.comments = this.newComments();
+      this.reading.refresh();
+      this.text.reset();
+      this.cdr.markForCheck();
+    },
+  });
+
+  /** Der Text nennt die Alternative sofort; gelernt wird Neues ab dem nächsten Aufbau der Warteschlange. */
+  onMovesTaken(result: TakeMovesResult): void {
+    const line = this.shownLine;
+    if (!line || result.repertoireId !== this.repertoireId) return;
+    this.allLines = withTaken(this.allLines, line, result.moves);
+    if (result.choices) this.decisions = { ...this.decisions, choices: { ...this.decisions.choices, ...result.choices } };
+    updateRepertoireOfflineSettings(this.repertoireId, { decisions: this.decisions });
+    this.forksOf = this.notesOf = this.homeOf = null;
+    this.branches = this.branchOf = this.chaptersOf = null;
+    this.decidedScope = undefined;
+    this.cdr.markForCheck();
+  }
+
+  /** Beim Lernen: die Stellung der letzten Verzweigung, wenn dort eigene Züge zur Wahl stehen. */
+  get forkHere(): string | null {
+    const line = this.shownLine, ply = this.branchPath[this.branchPath.length - 1]?.ply;
+    if (!line || ply === undefined || this.offlineSession || (line.fens[ply].split(' ')[1] === 'b') !== (this.colorOf(line) === 'b')) return null;
+    return forkKey(line, ply, this.colorOf(line));
+  }
+
+  /** Die laufende Linie beginnt später, weil der Weg dorthin über einen abgewählten Zug ginge. */
+  get startsLater(): boolean { const line = this.s.currentLine; return !!line && !this.peek.other && !!this.decided?.startOf(line); }
+
+  /** Die Linien, um die es beim Lernen geht — aus ihnen kommen Warteschlange, Alternativen und deren Lernstand. */
+  private get learnScope(): ParsedGame[] {
+    const decided = this.decided;
+    if (this.chaptersApply || decided) {
+      const lines = this.chaptersApply ? withoutChapters(this.allLines, this.skippedChapters) : this.allLines;
+      return decided ? lines.filter(l => !decided.rests(l)) : lines;
+    }
+    return this.chapterFilter && !this.singleLineKey ? linesInChapter(this.allLines, this.chapterFilter) : this.allLines;
+  }
+
+  private isOpenLine(line: ParsedGame): boolean { return this.isLearnable(line) && !this.decided?.rests(line); }
+
+  private chaptersOf: LearnChapter[] | null = null;
+  private get chapters(): LearnChapter[] {
+    return this.chaptersOf ??= learnChapters(playableLines({ ...this.lineSet, chapter: null }), l => this.colorOf(l), l => this.isOpenLine(l));
+  }
+
+  /** Beschriftung des Knopfs „Kapitel zum Lernen“; `null` = kein Knopf (nur ein Kapitel, anderer Modus, Auswahl gilt nicht). */
+  get learnChaptersLabel(): { key: string; n: number; total: number } | null {
+    if (!this.sessionLoaded || this.offlineSession || !this.chaptersApply || this.chapters.length < 2) return null;
+    const total = this.chapters.length, n = this.chapters.filter(c => !this.skippedChapters.has(c.key)).length;
+    return { key: 'repertoireTrainer.learnChapters.' + (n === total || n === 0 ? 'allChapters' : 'some'), n: n || total, total };
+  }
+
+  /** In der Auswahl ist nichts mehr offen, in den ausgelassenen Kapiteln schon. */
+  get openElsewhere(): boolean {
+    return !!this.learnChaptersLabel && this.chapters.some(c => this.skippedChapters.has(c.key) && c.open > 0);
+  }
+
+  openLearnChapters(): void {
+    openLearnChaptersDialog(this.dialog, {
+      repertoireId: this.repertoireId, repertoireName: this.repertoireName, chapters: this.chapters, skipped: this.skippedChapters,
+      colorOf: l => this.colorOf(l), isOpen: l => this.isOpenLine(l),
+    }).subscribe(skipped => {
+      if (!skipped || this.destroyed) return;
+      this.skippedChapters = new Set(skipped);
+      this.buildQueue();
+      this.cdr.markForCheck();
+    });
   }
 
   /** Häufigkeiten holen — Runde um Runde, bis alles ausgewertet ist; dann die Sitzung aufbauen. */
@@ -753,8 +1146,14 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     this.singleLineKey = null;   // Moduswechsel hebt die Einzellinien-Beschränkung auf
     this.practiceAll = false;    // … und die ausdrückliche Wiederholung gegen den gespeicherten Gegner
     // Repertoire, Reihung des Gegners oder Häufigkeiten laden noch: nur merken — aufgebaut wird EINMAL, wenn sie da sind.
-    if (this.s.phase === 'LOADING') { this.cdr.markForCheck(); return; }
-    this.buildQueue();
+    if (this.s.phase === 'LOADING') {
+      // Nur auf Häufigkeiten gewartet, die das Lernen nicht braucht: sofort anfangen.
+      if (this.freqRunning && !this.orderApplies) { this.freq.cancel(); this.buildQueue(); }
+      this.cdr.markForCheck();
+      return;
+    }
+    if (this.wantsFrequencies) this.loadFrequencies();
+    else this.buildQueue();
   }
 
   /** Stabiler Linien-Schlüssel (identisch zur Linienliste) aus der SAN-Zugfolge. */
@@ -798,15 +1197,27 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
    * nie trainierte, beim Lernen alle — in der gewählten Reihenfolge ({@link storedOpponentQueue}).</p> */
   private buildQueue(): void {
     this.s.clearTimers();
+    this.learnedMoves = null;
+    this.noveltyOf = null;
+    this.branches = null;
+    this.branchOf = null;
+    this.chaptersOf = null;
+    this.decidedScope = undefined;
+    this.forksOf = null;
+    this.notesOf = this.homeOf = null;
+    this.peek.reset();
+    this.reading.reset();
     const now = Date.now();
-    const usable = playableLines(this.lineSet, this.singleLineKey);
+    // Dieselbe Linie in zwei Kapiteln (Kurzfassung und ausführlich) hat EINEN Lernstand und kommt je Sitzung einmal.
+    const unique = (lines: ParsedGame[]) => uniqueLines(lines, l => this.colorOf(l));
+    const usable = unique(playableLines({ ...this.lineSet, lines: this.learnScope }, this.singleLineKey));
     const againstOpponent = !!this.opponent && !this.offlineSession;
     const stored = this.storedOpponentSession;
     // Eine ausdrücklich gewählte (`?line=`) PAUSIERTE Linie wird trotzdem gezeigt — mit Hinweis „pausiert" (0.889.0).
     const explicitPaused = !!this.singleLineKey && usable.length === 1 && this.isPausedKey(this.singleLineKey);
     const queue = explicitPaused ? usable
       : this.positionFilter ? this.positionFilter.queue(this.lineSet, {
-        isPaused: k => this.isPausedKey(k), isDue: l => this.isDue(l, now), order: ls => this.ordered(ls) })
+        isPaused: k => this.isPausedKey(k), isDue: l => this.isDue(l, now), order: ls => this.ordered(unique(ls)) })
       : stored ? this.storedOpponentQueue(now)
       : againstOpponent
       ? this.opponentLines()                                       // der Reihe nach, unabhängig von Fälligkeit und Modus
@@ -896,6 +1307,21 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     });
   }
 
+  /** „Lernen einstellen": Portionen und Wiederholungen; gilt für alle Repertoires. */
+  openLearnSettings(): void {
+    this.dialog.open<LearnSettingsDialogComponent, void, LearnSettings>(LearnSettingsDialogComponent,
+      { width: '420px', maxWidth: '94vw', autoFocus: 'dialog' }).afterClosed().subscribe(s => {
+      if (!s || this.destroyed) return;
+      if (changesLearning(this.s.learnSettings, s)) {
+        if (this.peek.isOpen) this.endPeek();   // dieselbe Linie beginnt neu: der Blick bliebe sonst offen
+        this.reading.close();
+        this.s.useLearnSettings(s);
+      }
+      else this.s.learnSettings = s;
+      this.cdr.markForCheck();
+    });
+  }
+
   /** Intervall-Zyklen bearbeiten (global + pro-Repertoire-Override). */
   openConfig(): void {
     // Gespeicherte Intervalle gelten ab dem nächsten Aufbau der Warteschlange (Reihenfolge nach Wiederkehr) und fürs
@@ -967,6 +1393,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
    */
   pauseLine(): void {
     if (!this.canPause) return;
+    this.leaveViews();
     const line = this.s.pauseLine();
     if (!line) return;
     const key = this.lineKeyOf(line);
@@ -981,11 +1408,19 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     if (this.destroyed) return;
     this.sr.setPaused(this.lineKeyOf(line), false);
     if (this.opponent && !this.offlineSession) this.opponentTotal++;
+    this.leaveViews();
     this.s.reinsertLine(line);
+  }
+
+  /** Blick und Leseansicht hängen an der Linie: kommt sie wieder, stünden sie sonst noch offen. */
+  private leaveViews(): void {
+    this.peek.reset();
+    this.reading.reset();
   }
 
   /** Klick/Tippen aufs Brett = „Weiter" (Linie fertig, Kommentar, Vorzeigen mit Kommentar, Feedback überspringen). */
   onPlayClick(): void {
+    if (this.peek.isOpen) { this.endPeek(); return; }
     // Linie fertig: Klick ins Brett geht nur dann zur nächsten Linie, wenn nicht analysiert wird (Wunsch 2026-11-07) —
     // also weder die Engine zugeschaltet noch in der Zugliste von der Schlussstellung weggeblättert. Sonst bleibt der
     // Klick beim Brett; weiter geht es mit dem Knopf, Leertaste oder Enter.
@@ -998,38 +1433,7 @@ export class RepertoireTrainerComponent implements OnInit, OnDestroy {
     return this.s.reviewing || (this.reviewEngineOn && this.reviewEngineAvailable);
   }
 
-  /** Leertaste/Enter = „Weiter" (wie Klick/Tippen); „h" = Tipp, „s" = Linie überspringen, „p" = Linie pausieren,
-   *  „k" = Kommentare zeigen an/aus;
-   *  im „Linie fertig"-Kasten ←/→, Umschalt+←/→ (Pos1/Ende) = durch die Linie klicken. */
   @HostListener('window:keydown', ['$event'])
-  onKeyDown(e: KeyboardEvent): void {
-    if (!isBoardHotkey(e)) return;
-    const id = shortcutOf(e);
-    if (id && this.pressed(id)) e.preventDefault();
-  }
-
-  /** `true`, wenn die Taste etwas bewirkt hat. */
-  private pressed(id: ShortcutId): boolean {
-    const s = this.s;
-    switch (id) {
-      case 'previous': return s.canReview && (s.reviewStep(-1), true);
-      case 'next': return s.canReview && (s.reviewStep(1), true);
-      case 'first': return s.canReview && (s.reviewTo(0), true);
-      case 'last': return s.canReview && (s.reviewTo(s.currentPly), true);
-      case 'hint': return s.canHint && (s.hint(), true);
-      case 'skip': return s.canSkip && (s.skipLine(), true);
-      case 'pause': return this.canPause && (this.pauseLine(), true);
-      case 'comments': return this.canToggleComments && (this.toggleShowComments(), true);
-      case 'advance': return s.tap();
-      default: return false;
-    }
-  }
-
-  /** Für die Übersicht der Tasten: was gerade etwas tut. */
-  shortcuts(): ShortcutId[] {
-    const s = this.s, goesOn = s.phase === 'LINE_DONE' || s.phase === 'COMMENT' || (s.phase === 'LEARN_SHOW' && !!s.learnComment)
-      || (s.phase === 'FEEDBACK' && s.outcome === 'wrong' && s.wrongShown);
-    return available([s.canReview, 'previous', 'next', 'first', 'last'], [goesOn, 'advance'], [s.canHint, 'hint'], [s.canSkip, 'skip'],
-      [this.canPause, 'pause'], [this.canToggleComments, 'comments']);
-  }
+  onKeyDown(e: KeyboardEvent): void { handleTrainerKey(e, this.s, this); }
+  shortcuts() { return trainerShortcuts(this.s, this); }
 }

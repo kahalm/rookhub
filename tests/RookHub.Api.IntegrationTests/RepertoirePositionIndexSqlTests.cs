@@ -83,6 +83,46 @@ public class RepertoirePositionIndexSqlTests(RepertoirePositionIndexSqlFixture f
         }
     }
 
+    /// <summary>Baum und „Ähnlich“ lesen alle Linien samt eigener Datei; die Abfrage muss MariaDB übersetzen können. Fremde sehen
+    /// eigene Linien nur, wenn der Besitzer sie nicht für sich behält.</summary>
+    [MySqlFact]
+    public Task TreeAndSimilar_PrivateOwnLines_OnlyForTheOwner_OnMariaDb() => TreeAndSimilarAsync(ownLinesPrivate: true, linesForFriend: 1);
+
+    [MySqlFact]
+    public Task TreeAndSimilar_SharedOwnLines_ForTheFriendToo_OnMariaDb() => TreeAndSimilarAsync(ownLinesPrivate: false, linesForFriend: 2);
+
+    private async Task TreeAndSimilarAsync(bool ownLinesPrivate, int linesForFriend)
+    {
+        const string course = "[Event \"R\"]\n[White \"Kurs\"]\n[Black \"Sicilian\"]\n\n1. e4 c5 2. Nf3 d6 *\n";
+        const string own = "[Event \"R\"]\n[White \"Eigene\"]\n[Black \"Sicilian\"]\n\n1. e4 c5 2. Nf3 Nc6 *\n";
+        int ownerId, friendId;
+        await using (var db = fixture.Schema.NewContext())
+        {
+            var owner = new AppUser { Username = "owner", PasswordHash = "x" };
+            var friend = new AppUser { Username = "friend", PasswordHash = "x" };
+            var rep = new Repertoire { User = owner, Name = "Sic", Kind = RepertoireKind.Opening, OwnLinesPrivate = ownLinesPrivate };
+            rep.Files.Add(new RepertoireFile { FileName = "own.pgn", PgnContent = own, FileSize = own.Length, IsOwnLines = true });
+            rep.Files.Add(new RepertoireFile { FileName = "a.pgn", PgnContent = course, FileSize = course.Length });
+            db.RepertoireShares.Add(new RepertoireShare { Repertoire = rep, Owner = owner, Recipient = friend });
+            await db.SaveChangesAsync();
+            (ownerId, friendId) = (owner.Id, friend.Id);
+        }
+
+        foreach (var (userId, expected) in new[] { (ownerId, 2), (friendId, linesForFriend) })
+        {
+            await using var db = fixture.Schema.NewContext();
+            var source = new RepertoireLineSource(db, new MemoryCache(new MemoryCacheOptions()));
+            var games = await source.GetGamesAsync(userId, CancellationToken.None);
+            Assert.Equal(new[] { "Kurs", "Eigene" }.Take(expected), games.Select(g => g.LineName));   // die eigene Datei zählt zuletzt
+
+            var fen = FenAfter("e4", "c5", "Nf3");
+            var tree = await new RepertoirePositionLookupService(source, db, new RepertoirePositionIndexer(db)).TreeAsync(userId, fen, 5, CancellationToken.None);
+            Assert.Equal(expected, Assert.Single(tree.Repertoires).Occurrences);
+            var similar = await new RepertoireSimilarityService(source).FindAsync(userId, new SimilarPositionsRequestDto { Fen = fen }, CancellationToken.None);
+            Assert.NotEmpty(similar.Matches);
+        }
+    }
+
     /// <summary>Bricht das Schreiben der Zeichen nach der ersten Portion ab, gelten die halben nicht, und der Nachtrag ersetzt sie.</summary>
     [MySqlFact]
     public async Task IndexAsync_MarksHalfWritten_DoNotCount_AndAreReplaced_OnMariaDb()

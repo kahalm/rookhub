@@ -28,6 +28,7 @@
 | POST/DELETE | `/api/repertoires/{id:int}/flashcards/{lineKey}` | Flashcard-Markierung einer Linie setzen/entfernen (idempotent) → `{ marked }`; LineKey = Frontend-Linien-Hash (`repertoire-line-key.util.ts`, wie SR — Re-Import mit geänderter Zugfolge lässt Markierungen ins Leere laufen, gewollt). Frontend: Checkboxen der Linienliste + „(n)"-Knopf → `/repertoires/:id/flashcards?marked=1` |
 | GET | `/api/repertoires/{id:int}/training/config` | Trainer-Einstellungen dieses Repertoires für den anfragenden Nutzer: `{ effective[9], user[9], repertoire[9]?, source, lineOrder? }` — die effektiven SR-Intervalle (Override des Repertoires > global je Nutzer > Vorgabe) samt beider Ebenen und die gewählte Reihenfolge der Linien (`lineOrder`, `null` = nichts gewählt; siehe „Trainer: Reihenfolge der Linien“), seit 0.999.3 dazu `hasOpponent` (das Repertoire hat einen gespeicherten Gegner — nur dann steht `opponent` zur Wahl). Besitzer UND Freigabe-Empfänger; 404 ohne Lesezugriff |
 | PUT | `/api/repertoires/{id:int}/training/line-order` | Reihenfolge der Linien im Trainer setzen `{ order }` (0.996.0) — je Nutzer UND Repertoire, auch für ein geteiltes fremdes; `order` ∈ `leastTrained`/`mostTrained`/`random`/`repertoire`/`frequency`/`opponent` (`RepertoireLineOrders.All`; `opponent` nur für ein Repertoire mit gespeichertem Gegner). 204; 400 `{ message: "Line order is not available for this repertoire." }` bei jedem anderen Wert, 404 ohne Lesezugriff |
+| PUT | `/api/repertoires/{id:int}/training/skipped-chapters` | Kapitel, die der Trainer beim Lernen auslässt `{ chapters: [Name] }` — je Nutzer UND Repertoire (Besitzer ODER Freigabe-Empfänger), ersetzt die Liste, leer = alle lernen. Gelesen mit `GET …/training/config` (`skippedChapters`, `null` = keine). 204; 400 (über 1000 Kapitel, Name über 1000 Zeichen); 404 ohne Lesezugriff |
 | PUT | `/api/repertoires/{id}/training/chapter-colors` | Eigene Trainingsfarbe je Kapitel (Client: offline und bei 5xx über die Offline-Warteschlange; solange etwas wartet, gilt der Stand am Gerät; vorgemerkt wird nach einem Fehler die jetzige Wahl dieser Kapitel, nicht die gescheiterte) `{ colors: { Kapitel: "w"\|"b"\|"auto" } }` (1.020.2) — je Nutzer und Repertoire (Besitzer ODER Freigabe-Empfänger, Spalte `RepertoireTrainingPrefs.ChapterColorsJson`), übergebene Kapitel überschreiben, die übrigen bleiben; verwirft das Positions-Set der Erweiterungs-Prüfung (`RepertoireAnalyzeService` vergleicht je Farbe); gelesen mit `GET …/training/config` (`chapterColors`). 404 ohne Zugriff, 400 bei anderer Farbe, Name > 200 Zeichen, > 1000 Kapitel. Client: `repertoire-color.util.ts` schreibt weiter lokal und meldet jede Festlegung an den `RepertoireTrainingService` (`setChapterColorSink`); Trainer und Linienliste arbeiten beim Öffnen den Konto-Stand ein (`mergeChapterColorsFromServer`: Konto gewinnt, nur am Gerät Bekanntes geht hoch). `auto` = zurück auf „Automatisch“: bleibt als Wert im Konto stehen, damit ein anderes Gerät seine alte Festlegung verwirft statt sie wieder hochzuladen |
 | POST | `/api/repertoires/{id:int}/training/reset-lines` | Trainingsfortschritt einzelner Linien löschen `{ lineKeys }` → `{ deleted }` (Linienliste, Kapitelmenü „Fortschritt zurücksetzen“, mit Rückfrage). Nur die eigenen Zustände; Besitzer und Freigabe-Empfänger. Leere Liste = 400, NICHT „ganzer Kurs“ wie bei `make-due` — den ganzen Fortschritt löscht nur `DELETE …/training/reset`. 404 ohne Lesezugriff |
 | GET | `/api/repertoires/shared-lines` | „Meine Teilen-Links" (Codereview A2-006, 25.10.2026): eigene öffentliche Linien-Links `[{ id, shareToken, title, repertoireName, repertoireId, createdAt }]`, neueste zuerst (`repertoireId` null = aus RepCheck). Frontend: Karte `profile/shared-links-card.component.ts` im Profil |
@@ -154,6 +155,52 @@ chessable line".
   Enter überspringt.
 - Linien mit `[ChessableOid]` zeigen hinter dem Linienlabel einen Textlink „Chessable" (`https://www.chessable.com/variation/<oid>/`).
 
+## Trainer: Lernen in Portionen (#88)
+
+„Lernen einstellen“ (⋮ des Trainers und Statuszeile im Lern-Modus, `LearnSettingsDialogComponent`): `rookhub_rep_train_learn` =
+`{ size, even, passes, whole, onlyNew, read }`, gilt für alle Repertoires und wandert mit dem Konto. Vorgabe `size` 1 = Zug für Zug, drei Durchgänge.
+
+- Ab `size` 2 mit `read` (Vorgabe): Phase `READ`, die Leseansicht zeigt den Text bis zum Ende der Portion, `playPortion()` (Hauptknopf, Leertaste, R)
+  beginnt das Spielen; „L“ zeigt dabei den gesuchten Zug. Bei `size` 1 wartet der gezeigte Zug auf „Weiter“.
+- Ohne `read` führt der Trainer die Züge der Portion der Reihe nach vor (Kommentare halten an). Danach `passes`-mal aus dem Gedächtnis spielen, dann die nächste
+  Portion. Bei mehreren Portionen mit `whole` zum Schluss einmal alles am Stück; erst danach kommt sie in den Übungspool.
+- `learnPortions(moves, size, even)` zählt eigene Züge. Gleichmäßig bei 7: 8 → 4 + 4, 9 → 5 + 4, 15 → 5 + 5 + 5; sonst 9 → 7 + 2.
+- Beim Spielen aus dem Gedächtnis (`TrainerSession.fromMemory`, auch in den Wiederholungen Zug für Zug) stehen der gesuchte Zug und sein
+  Kommentar nicht da. Ein falscher Zug zeigt den richtigen noch einmal.
+- `onlyNew` (Vorgabe aus): die Linie beginnt mit dem Gegnerzug vor dem ersten eigenen Zug, den noch keine gelernte Linie (im Pool) dieses
+  Repertoires in derselben Stellung enthält (`LearnedMoves`, auch über Zugumstellungen); Wiederholungen und Schlussrunde bleiben in
+  diesem Teil. Sind alle eigenen Züge bekannt, bleibt der letzte. Eine Linie, die schon im Pool ist, wird ganz gelernt. Abfragen
+  fragt weiter die ganze Linie.
+- Neue Werte beginnen die laufende Linie von vorn.
+- **Zug zurück** (Leiste unter dem Brett, Taste ←; `TrainerSteps`, `TrainerSession.stepBack`): zum vorigen Halt, also zum vorigen eigenen Zug oder zum Kommentar der Antwort. Beim
+  Ansehen bleibt der Zug dann stehen, bis man weitertippt; aus dem Gedächtnis wird er noch einmal gespielt.
+- **Was ist neu** (`LearnedMoves.novelty`): Vergleich je Farbe und Stellung mit den Linien im Pool, auch über Zugumstellungen; einmal je Linie bestimmt.
+- **Alternativen** (`LineBranches`, `app-line-branches`): beim Lernen der Weg über die Verzweigungen bis zum gezeigten Zug (`path`) und die Züge der letzten, je mit Zahl der Linien und
+  der gelernten. Ein Klick zeigt die Stellung (`TrainerPeek`): die Sitzung ruht und geht danach dort weiter. „Diese Linie lernen“
+  (`TrainerSession.jumpTo`) zieht eine noch nicht gelernte Linie mit diesem Zug vor, die laufende kommt danach von vorn.
+- **Entscheidungen** (`/repertoires/:id/decisions`, `decisions/`): Stellungen, in denen das Repertoire mehrere eigene Züge hat, zum Vergleichen und Festlegen.
+  Gespeichert je Nutzer und Repertoire (`RepertoireTrainingPrefs.DecisionsJson`, auch in der Offline-Kopie): `PUT …/training/decisions`
+  `{ choices: { "w|Brett Zugrecht Rochade": "UCI" oder mehrere mit Leerzeichen (höchstens 8) }, lines: { Schlüssel: bool } }`, gelesen mit `decisions` aus `GET …/training/config`. Leer = alle lernen, mehrere = jeder davon gilt,
+  `lines` = Ausnahmen für einzelne Linien. 404 ohne Lesezugriff, 400 ungültig (höchstens 1000 Stellungen, 5000 Linien).
+  Ohne Entscheidung ändert sich nichts. Mit Entscheidung ruht beim Lernen UND Abfragen jede Linie mit einem abgewählten Zug, der Lernstand bleibt.
+  Ausnahme (`DecisionScope`): Entsteht eine spätere Stellung der Linie auch nach dem gewählten Zug (das Repertoire zeigt es, oder die beiden Züge lassen sich
+  binnen zwei Zügen tauschen) und kommt danach noch ein eigener Zug, beginnt die Linie dort (`enterAt`). Ein ausdrücklich gewähltes Kapitel, eine Linie,
+  Stellung oder ein Gegner geht vor. Empfehlung (`Fork.recommended`): die anderen Züge heißen im Titel „Alternative“ mit Zugnummer, sonst steht nur einer im Quickstarter.
+- **Kapitel zum Lernen** (`LearnChaptersDialogComponent`, `learn-chapters.ts`): Knopf in der Kopfleiste beim Lernen, unter 1120 px im ⋮. Gespeichert sind die
+  AUSGELASSENEN Kapitel je Nutzer und Repertoire (`RepertoireTrainingPrefs.SkippedChaptersJson`, auch in der Offline-Kopie): ein neues Kapitel wird
+  gelernt. Schnellwahl „Nur/Ohne Quickstarter“, wenn Kapitel so heißen. Gilt nur fürs Lernen; schon Gelerntes wird weiter abgefragt. `?chapter=`, `?line=`,
+  `?position=` und ein Gegner gehen vor. Die Alternativen und ihr Lernstand zählen nur, was gerade gelernt wird (`learnScope`);
+  eigene Züge von außerhalb (Kapitel ausgelassen, Linie ruht) stehen als `outside` dahinter, Gegnerzüge nicht.
+- **Gleiche Linie in zwei Kapiteln** (Kurzfassung und ausführlich): ein Lernstand, je Sitzung einmal, beim Lernen und beim Abfragen (`uniqueLines`,
+  Zugfolge und Farbe). Pausieren gilt deshalb für beide Stellen.
+- **Züge in Kommentaren** (`LineComments`, `app-comment-parts`): zerlegt wie in der Leseansicht (`splitLineComment`); ein Klick zeigt die Stellung über
+  `TrainerPeek.showCommentMove`, die Sitzung ruht so lange.
+- **Leseansicht** (`TrainerReading`): beim Lernen jederzeit, solange stehen die Timer; `TrainerSession.resume` macht dort weiter. Nach der gelernten
+  Linie von selbst, beim Abfragen nur auf Knopfdruck bei fertiger Linie.
+
+Tasten des Trainers (`repertoire-trainer-keys.ts`): Leertaste/Enter weiter, H Tipp, S überspringen, P pausieren, K Kommentare, nach einem Fehlzug
+M Mausrutscher und L Lösung zeigen, R Leseansicht, beim Lernen ← Zug zurück und → weiter, bei fertiger Linie ←/→/Pos1/Ende blättern, E Engine, A Analysebrett.
+
 ## Trainer: Reihenfolge der Linien (0.996.0)
 
 Wunsch des Users 19.11.: „wenn ich ein repo reviewe und er hat lines die schon 1 mal trainiert wurden und welche die noch
@@ -174,10 +221,12 @@ und nur für Repertoires mit gespeichertem Gegner — siehe „Trainer gegen den
 | `frequency` | Häufigste zuerst | absteigend nach Linien-Häufigkeit (Lichess-Explorer, `TrainerFrequencyLoader`), Linien ohne Wert zuletzt — der frühere Geräte-Schalter. OHNE Häufigkeiten (offline, kein Token, Abruf gescheitert) gilt die Vorgabe |
 | `opponent` | Nach dem Gegner | in der Reihenfolge des GESPEICHERTEN Gegners (wahrscheinlichste zuerst, was er nicht kennt dahinter in Repertoire-Reihenfolge). Nur wählbar, wenn das Repertoire einen gespeicherten Gegner hat (`GET …/training/config` → `hasOpponent`; der Server lehnt den Wert sonst mit 400 ab); OHNE Gegner-Sitzung (offline, Gegner inzwischen entfernt) gilt die Vorgabe |
 
-- **Gleichstand** (gleiche Wiederkehr bzw. Häufigkeit): beim Abfragen zufällig, beim Lernen in Repertoire-Reihenfolge.
+- **Gleichstand** (gleiche Wiederkehr bzw. Häufigkeit): beim Abfragen zufällig oder in Repertoire-Reihenfolge, „Bei Gleichstand“ im selben
+  Dialog (`rookhub_rep_train_ties`, für alle Repertoires, wandert mit dem Konto; Vorgabe zufällig).
   Die Sortierung ist stabil. Eine reine Funktion: `orderLines(lines, rule)` in `repertoire-trainer-queue.util.ts`.
-- **Geltung**: Abfragen (fällige Pool-Linien) UND Lernen (ungelernte Linien — sie haben keinen Trainingsstand, `leastTrained`/
-  `mostTrained` ergeben dort über die Gleichstand-Regel die Repertoire-Reihenfolge wie bisher). **Unberührt**: die
+- **Geltung**: Abfragen (fällige Pool-Linien) und Lernen (ungelernte Linien: `leastTrained`/`mostTrained` ergeben dort die
+  Repertoire-Reihenfolge). „Beim Lernen: Wie im Repertoire“ im selben Dialog nimmt das Lernen aus (`orderApplies`,
+  `rookhub_rep_train_learn_order`, gespeichert wie der Gleichstand; Vorgabe „Wie beim Abfragen“). **Unberührt**: die
   AUSDRÜCKLICHE Gegner-Sitzung (`?opponent=`, Reihenfolge des Gegners ohne Fälligkeit) und eine ausdrücklich gewählte
   Einzellinie (`?line=`). Gegen den GESPEICHERTEN Gegner eines „Prep: …“ gilt die Einstellung seit 0.999.3 (Abschnitt unten).
 - **Jeder Neuaufbau** geht durch dieselbe Stelle (`buildQueue` → `ordered`): Start, Moduswechsel, „Erneut trainieren“,

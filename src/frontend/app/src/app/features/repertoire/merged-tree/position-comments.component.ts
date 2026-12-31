@@ -44,7 +44,7 @@ export const PLACES_SHOWN = 3;
           @for (c of shown(); track keyOf(c); let i = $index) {
             @let open = expanded().has(keyOf(c));
             <div class="comment">
-              <p class="text" [class.short]="!open" [attr.data-index]="i">@if (c.moveBefore; as m) {<span class="move">{{ m | san:'text' }}</span>{{ glued(c.text) ? '' : ' ' }}}{{ c.text }}@if (c.moveAfter; as m) {{{ ' ' }}<span class="move">{{ m | san:'text' }}</span>}</p>
+              <p class="text" [class.short]="!open" [class.rh-own-comment]="own(c)" [attr.data-index]="i">@if (own(c)) {<mat-icon class="own" role="img" [attr.aria-label]="'reading.ownComment' | translate">edit_note</mat-icon>}@if (c.moveBefore; as m) {<span class="move">{{ m | san:'text' }}</span>{{ glued(c.text) ? '' : ' ' }}}{{ c.text }}@if (c.moveAfter; as m) {{{ ' ' }}<span class="move">{{ m | san:'text' }}</span>}</p>
               @let from = origin(c);
               @if (from.only; as p) {
                 <button type="button" class="origin only" [disabled]="opening() === p" (click)="openLine(p)">
@@ -104,6 +104,7 @@ export const PLACES_SHOWN = 3;
     .comment { padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .comment:last-child { border-bottom: 0; }
     .text { margin: 0; line-height: 1.45; overflow-wrap: anywhere; }
+    .own { width: 1.2em; height: 1.2em; margin-right: 4px; font-size: 1.2em; line-height: 1; vertical-align: text-bottom; }
     /* Vom Zug ergänzt, steht nicht im Kommentar selbst. */
     .move { font-weight: 500; white-space: nowrap; }
     .text.short { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
@@ -234,6 +235,8 @@ export class PositionCommentsComponent {
 
   /** Derselbe Text kann mit verschiedenen Zügen davor oder danach vorkommen. */
   keyOf(c: PositionComment): string { return [c.moveBefore, c.text, c.moveAfter].join('|'); }
+
+  own(c: PositionComment): boolean { return c.places.some(p => p.own); }
 
   /** Beginnt mit einem Satzzeichen, das ohne Leerzeichen an den Zug davor gehört. */
   glued(text: string): boolean { return /^[,;:.)]/.test(text); }

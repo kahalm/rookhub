@@ -1,7 +1,8 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, booleanAttribute, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { ShortcutKeyPipe } from '../shortcuts/shortcut-key.pipe';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
 
 /**
@@ -21,26 +22,27 @@ import { IconLabelDirective } from '../icon-label/icon-label.directive';
   selector: 'app-move-nav',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, ShortcutKeyPipe, IconLabelDirective],
   template: `
-    <button mat-icon-button type="button" class="nav-start" [disabledInteractive]="keepFocus()" [disabled]="atStart()" (click)="first.emit()" [appIconLabel]="'pgnViewer.nav.first' | translate">
+    <button mat-icon-button type="button" class="nav-start" [disabledInteractive]="keepFocus()" [disabled]="atStart()" (click)="first.emit()" [appIconLabel]="('pgnViewer.nav.first' | translate) + (keys() ? ' (' + ('first' | shortcutKey) + ')' : '')">
       <mat-icon>first_page</mat-icon>
     </button>
-    <button mat-icon-button type="button" class="nav-prev" [disabledInteractive]="keepFocus()" [disabled]="atStart()" (click)="previous.emit()" [appIconLabel]="'pgnViewer.nav.previous' | translate">
+    <button mat-icon-button type="button" class="nav-prev" [disabledInteractive]="keepFocus()" [disabled]="atStart()" (click)="previous.emit()" [appIconLabel]="('pgnViewer.nav.previous' | translate) + (keys() ? ' (' + ('previous' | shortcutKey) + ')' : '')">
       <mat-icon>chevron_left</mat-icon>
     </button>
     <ng-content />
-    <button mat-icon-button type="button" class="nav-next" [disabledInteractive]="keepFocus()" [disabled]="atEnd()" (click)="next.emit()" [appIconLabel]="'pgnViewer.nav.next' | translate">
+    <button mat-icon-button type="button" class="nav-next" [disabledInteractive]="keepFocus()" [disabled]="atEnd()" (click)="next.emit()" [appIconLabel]="('pgnViewer.nav.next' | translate) + (keys() ? ' (' + ('next' | shortcutKey) + ')' : '')">
       <mat-icon>chevron_right</mat-icon>
     </button>
-    <button mat-icon-button type="button" class="nav-end" [disabledInteractive]="keepFocus()" [disabled]="atEnd()" (click)="last.emit()" [appIconLabel]="'pgnViewer.nav.last' | translate">
+    <button mat-icon-button type="button" class="nav-end" [disabledInteractive]="keepFocus()" [disabled]="atEnd()" (click)="last.emit()" [appIconLabel]="('pgnViewer.nav.last' | translate) + (keys() ? ' (' + ('last' | shortcutKey) + ')' : '')">
       <mat-icon>last_page</mat-icon>
     </button>
   `,
   styles: [`
     :host { display: contents; }
     button { flex: none; --mat-icon-button-state-layer-size: 44px; }
-    @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: 48px; } }
+    /* --nav-finger: Leisten mit weiteren Schaltern machen die Knöpfe auf sehr schmalen Fenstern kleiner. */
+    @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: var(--nav-finger, 48px); } }
   `],
 })
 export class MoveNavComponent {
@@ -50,6 +52,8 @@ export class MoveNavComponent {
   readonly atEnd = input(false);
   /** Gesperrte Knöpfe behalten den Fokus: im Dialog fiele er sonst am Anfang und Ende heraus. */
   readonly keepFocus = input(false);
+  /** Die Seite blättert auch mit den Tasten der Liste (`shared/shortcuts`): dann stehen die Tasten im Hinweis. */
+  readonly keys = input(false, { transform: booleanAttribute });
   readonly first = output<void>();
   readonly previous = output<void>();
   readonly next = output<void>();

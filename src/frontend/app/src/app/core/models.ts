@@ -168,6 +168,10 @@ export interface Repertoire {
   lastTrainedAt?: string | null;
   /** „Eigene Änderungen sperren“: keine Dateien von Hand hochladen/löschen, nicht als Schreibziel wählbar. */
   ownEditsLocked?: boolean;
+  /** Trotz Sperre: eigene Züge gehen in die Ergänzung. */
+  ownLinesAllowed?: boolean;
+  /** Beim Teilen bleiben die Ergänzungen bei mir. */
+  ownLinesPrivate?: boolean;
   /** Für welche Farbe(n) das Repertoire Schreibziel im Gesamtbaum ist. */
   writeTarget?: RepertoireWriteTarget;
   /** Vom Besitzer festgelegte Trainingsfarbe, null = automatisch je Kapitel. */
@@ -193,6 +197,10 @@ export interface RepertoireDetail {
   /** true = Aufrufer ist Besitzer (darf bearbeiten); false = nur geteilt (nur ansehen/trainieren). */
   isOwner?: boolean;
   ownEditsLocked?: boolean;
+  /** Trotz Sperre: eigene Züge gehen in die Ergänzung. */
+  ownLinesAllowed?: boolean;
+  /** Beim Teilen bleiben die Ergänzungen bei mir. */
+  ownLinesPrivate?: boolean;
   color?: 'w' | 'b' | null;
 }
 
@@ -201,6 +209,8 @@ export interface RepertoireFile {
   fileName: string;
   fileSize: number;
   uploadedAt: string;
+  /** Die eigenen Züge („Ergänzungen“). */
+  isOwnLines?: boolean;
 }
 
 // ── Puzzle Stats ────────────────────────────────────────────────────────
