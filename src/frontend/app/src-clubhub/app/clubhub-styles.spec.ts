@@ -1,6 +1,13 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatButtonModule } from '@angular/material/button';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { provideRouter } from '@angular/router';
+import { provideTranslateService } from '@ngx-translate/core';
+import { LEGAL_SITE } from '@rh/core/legal-site';
+import { PrivacyComponent } from '@rh/features/legal/privacy.component';
+import { clubhubConfig } from './app.config';
 import { contrast, parseColor, resolveColor, setDarkTheme } from '@rh/testing/contrast';
 import { flexAlign } from '@rh/testing/flex-align';
 
@@ -230,6 +237,118 @@ describe('clubhub.scss', () => {
     } finally {
       restore();
     }
+  });
+
+  const rect = (sel: string) => host.querySelector(sel)!.getBoundingClientRect();
+
+  // d15-c-code-textknoepfe-kleben
+  it('zwei Textknöpfe nebeneinander: 8 px Abstand, Trefferflächen überlappen nicht, umgebrochen auf derselben Kante', () => {
+    mount(`<p id="p" class="small" style="width: 500px"><span class="link-pair"><button type="button" class="btn-link" id="a">Neuen Code erzeugen</button>
+      <button type="button" class="btn-link danger" id="b">Code verwerfen</button></span></p>`);
+    const reach = (id: string) => Math.abs(parseFloat(getComputedStyle(host.querySelector(id)!, '::after').left));
+    const gap = rect('#b').left - rect('#a').right;
+    expect(gap).toBeGreaterThanOrEqual(8);
+    expect(gap).toBeGreaterThanOrEqual(reach('#a') + reach('#b'));
+    host.querySelector<HTMLElement>('#p')!.style.width = '180px';
+    expect(rect('#b').left).toBeCloseTo(rect('#a').left, 0);
+    const mid = (r: DOMRect) => (r.top + r.bottom) / 2;
+    expect(mid(rect('#b')) - mid(rect('#a'))).toBeGreaterThanOrEqual(44);
+  });
+
+  // d15-c-gruppen-titel-wiederholt-reiter
+  it('Gruppenliste am Handy: Titel nur für Vorleser, Kopf ohne Knopf nimmt keinen Platz; ab 641 px sichtbar', async () => {
+    const html = `<div class="page-head groups-head" id="leer"><h1>Gruppen</h1></div>
+      <div class="page-head groups-head" id="voll"><h1>Gruppen</h1><button type="button" class="btn primary">Gruppe anlegen</button></div>`;
+    let restore = await narrow(390);
+    try {
+      mount(html);
+      expect(rect('#leer h1').width).toBeLessThanOrEqual(1);
+      expect(rect('#leer').height).toBe(0);
+      expect(getComputedStyle(host.querySelector('#leer')!).marginBottom).toBe('0px');
+      expect(rect('#voll').height).toBeGreaterThanOrEqual(44);
+    } finally { restore(); }
+    restore = await narrow(800);
+    try { expect(rect('#leer h1').height).toBeGreaterThan(20); } finally { restore(); }
+  });
+
+  // d15-c-gruppe-anlegen-formular-klebt
+  it('Anlegeformular steht 12 px über der ersten Gruppenkarte', () => {
+    mount(`<form class="sheet form new-group"><input></form><p class="err status-line"></p>
+      <ul class="groups"><li class="group"><h2>Anfänger</h2></li></ul>`);
+    expect(rect('.groups').top - rect('.new-group').bottom).toBeCloseTo(12, 0);
+  });
+
+  // d15-c-gemeinsam-analysieren-klebt
+  it('Abschnitt „Gemeinsam analysieren“: 16–24 px unter dem Fotohinweis', () => {
+    mount(`<section class="photos-section"><h2>Fotos</h2><p class="muted small photo-hint">Beim ersten Foto wird die Einheit gespeichert.</p></section>
+      <section class="room-section"><h2>Gemeinsam analysieren</h2></section>`);
+    const gap = rect('.room-section h2').top - rect('.photo-hint').bottom;
+    expect(gap).toBeGreaterThanOrEqual(16);
+    expect(gap).toBeLessThanOrEqual(24);
+  });
+
+  // d15-c-karteiblatt-abschnitt-luft-unten
+  it('Karteiblatt: endet ein Abschnitt mit einem Satz, bleiben unten 16 px', () => {
+    mount(`<article class="sheet"><section><h2>Kontakte</h2><p class="muted">Noch kein Kontakt eingetragen.</p></section></article>`);
+    expect(rect('.sheet section').bottom - rect('.sheet p').bottom).toBeCloseTo(16, 0);
+  });
+
+  // d15-c-verknuepfen-hinweis-am-kartenrand
+  it('Konto verknüpfen: Hinweis steht näher am Knopf als am unteren Kartenrand', async () => {
+    const restore = await narrow(390);
+    try {
+      mount(`<section class="sheet"><form class="form"><div class="code-row"><label class="field code-field"><span>Code</span><input class="code-input"></label>
+        <button type="button" class="btn primary">Konto verknüpfen</button></div><p class="err need">Bitte zuerst den Code eingeben.</p></form>
+        <p class="err status-line"></p></section>`);
+      const above = rect('.need').top - rect('.btn').bottom;
+      const below = rect('.sheet').bottom - rect('.need').bottom;
+      expect(above).toBeGreaterThanOrEqual(6);
+      expect(below).toBeGreaterThanOrEqual(14);
+      expect(below).toBeGreaterThan(above);
+    } finally { restore(); }
+  });
+
+  for (const dark of [false, true]) {
+    // d15-c-platzhalter-kontrast-dunkel
+    it(`Platzhalter in Feldern mindestens 4,5:1 (${dark ? 'dunkel' : 'hell'})`, () => {
+      const before = setDarkTheme(dark);
+      try {
+        const el = mount(`<label class="field"><input placeholder="x"></label><label class="field"><textarea placeholder="x"></textarea></label><input class="bare-input" placeholder="x">`);
+        for (const f of Array.from(el.querySelectorAll('input, textarea'))) {
+          const s = getComputedStyle(f, '::placeholder');
+          expect(s.opacity).toBe('1');
+          expect(contrast(parseColor(s.color), resolveColor('var(--card)'))).toBeGreaterThanOrEqual(4.5);
+        }
+      } finally { setDarkTheme(before); }
+    });
+
+    // d15-c-404-knopf-material
+    it(`Seite nicht gefunden (${dark ? 'dunkel' : 'hell'}): Knopf in Primärfarbe, Radius 8, 44 px`, () => {
+      const before = setDarkTheme(dark);
+      try {
+        const el = mount(`<ch-root><main class="wrap"><app-not-found><div class="nf-actions"></div></app-not-found></main></ch-root>`);
+        const s = getComputedStyle(el.querySelector('.nf-actions')!);
+        const v = (name: string) => s.getPropertyValue(`--mat-button-filled-${name}`).trim();
+        expect(v('container-color')).toBe(rootVar('--primary'));
+        expect(v('label-text-color')).toBe(rootVar('--primary-ink'));
+        expect(v('container-shape')).toBe('8px');
+        expect(v('container-height')).toBe('44px');
+        expect(v('label-text-font')).toContain('Atkinson Hyperlegible');
+      } finally { setDarkTheme(before); }
+    });
+  }
+
+  // d15-c-rechtsseiten-innenrand-rechts: mit der echten Seite — der Test oben misst nur die leere Karte.
+  it('Rechtsseiten: Text endet rechts so weit vor dem Kartenrand, wie er links beginnt', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+      provideTranslateService({ fallbackLang: 'de' }), ...clubhubConfig.providers.filter(p => (p as { provide?: unknown })?.provide === LEGAL_SITE)] });
+    mount('<ch-root><main class="wrap" style="width: 820px"><app-privacy></app-privacy></main></ch-root>');
+    const f = TestBed.createComponent(PrivacyComponent);
+    f.detectChanges();
+    host.querySelector('app-privacy')!.appendChild(f.nativeElement);
+    const card = rect('mat-card');
+    const p = rect('mat-card-content > p');
+    expect(Math.abs((p.left - card.left) - (card.right - p.right))).toBeLessThanOrEqual(2);
   });
 
   // UI-Sweep d2-c-kartei-lead: Suche, Gruppenchips und Archiv in einer Zeile (ab 641 px)

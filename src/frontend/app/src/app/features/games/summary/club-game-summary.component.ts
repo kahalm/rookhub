@@ -4,6 +4,7 @@ import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { GoldIconComponent } from '../../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -65,7 +66,7 @@ interface ResolvedDiagram {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [GameActionsService],
-  imports: [SpokenMovesDirective, SummaryLanguageBarComponent, DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, TranslatePipe, IconLabelDirective,
+  imports: [GoldIconComponent, SpokenMovesDirective, SummaryLanguageBarComponent, DatePipe, NgTemplateOutlet, RouterLink, MatButtonModule, MatCardModule, MatIconModule, MatMenuModule, MatProgressSpinnerModule, TranslatePipe, IconLabelDirective,
     ChessBoardComponent, LoadErrorComponent, ShareUnavailableComponent, ClubSummaryLinkComponent, SummaryGameBoardComponent, SummaryInlineBoardComponent, SummaryEvalFrameComponent, MaximNoteComponent, SanPipe],
   template: `
     <div class="summary-page" [class.with-board]="hasBoard()">
@@ -97,10 +98,9 @@ interface ResolvedDiagram {
             }
             <div class="head-main">
               <!-- Elo beider Spieler gleich oben (1.051.0, Wunsch 2026-11-29): „Binder, Moriz (2212) – Shengelia, David (2503)“. -->
-              <span class="players"><strong>{{ anonToken !== null ? ('games.review.white' | translate) : (g.white || '?') }}</strong>@if (eloOf(g, 'white'); as e) { <span class="elo"> ({{ e }})</span> } – <strong>{{ anonToken !== null ? ('games.review.black' | translate) : (g.black || '?') }}</strong>@if (eloOf(g, 'black'); as e) { <span class="elo"> ({{ e }})</span> }
+              <span class="players"><span class="pl"><strong>{{ anonToken !== null ? ('games.review.white' | translate) : (g.white || '?') }}</strong>@if (eloOf(g, 'white'); as e) {<span class="elo"> ({{ e }})</span>}</span> – <span class="pl"><strong>{{ anonToken !== null ? ('games.review.black' | translate) : (g.black || '?') }}</strong>@if (eloOf(g, 'black'); as e) {<span class="elo"> ({{ e }})</span>}</span>
                 @if (resultText(); as r) { <span class="result">{{ r }}</span> }</span>
-              <span class="meta">{{ 'games.summary.title' | translate }}
-                @if (summary()?.doneAt) { · {{ summary()!.doneAt | date:'mediumDate' }} }</span>
+              <span class="meta rh-dots"><span>{{ 'games.summary.title' | translate }}</span>@if (summary()?.doneAt) {<span>{{ summary()!.doneAt | date:'mediumDate' }}</span>}</span>
             </div>
             <div class="head-actions" [class.menu-only]="canShareClub() && !isAdmin">
               @if (anonToken === null) {
@@ -148,7 +148,7 @@ interface ResolvedDiagram {
           @if (!summary()?.markdown) {
             <!-- UI-Sweep 2026-11-10 (d10-rk-zusammenfassung-karte-ohne-polster): Leerzustand nach DESIGN 5.10 statt Fließtext an der Kante. -->
             <div class="empty-state empty">
-              <mat-icon>article</mat-icon>
+              <app-gold-icon name="analysis" />
               <p>{{ 'games.summary.none' | translate }}</p>
               @if (!readOnly) {
                 <app-club-summary-link [gameId]="gameId" [kind]="own ? 'own' : 'club'" [prominent]="true" />
@@ -333,6 +333,9 @@ interface ResolvedDiagram {
     .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
     .head-main { display: flex; flex-direction: column; flex: 1 1 240px; min-width: 0; }
     .players { font-size: 1.1rem; }
+    /* Name und Elo bleiben beieinander, umgebrochen wird vor dem Spieler (wie shared-game.styles.ts). */
+    .players .pl { display: inline-block; max-width: 100%; }
+    .players .elo { white-space: nowrap; }
     /* d12-rk-ergebnis-bricht-am-bindestrich: „0-1“ bricht nie am Bindestrich um. */
     .result { margin-left: 8px; white-space: nowrap; }
     .meta, .note { color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; }
@@ -371,7 +374,7 @@ interface ResolvedDiagram {
     .lnk.lnk-i { font-style: italic; }
     .mv.mv-b { font-weight: 700; }
     .mv.mv-i { font-style: italic; }
-    .to-ply { margin-left: auto; }
+    .to-ply { margin-left: auto; color: var(--rh-accent); text-decoration: underline; }
     /* Das ⋮ steht nie allein in einer Zeile (DESIGN 5.5): ab 600 px am Ende der Kopfzeile hinter den Knöpfen; darunter oben
        rechts neben den Namen, die Knöpfe bekommen die Zeile darunter (bei 320 px rutschte es sonst unter „Neu schreiben“). */
     .summary-menu { flex: 0 0 auto; margin-right: -8px; }

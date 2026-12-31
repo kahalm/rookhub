@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { MatMenuModule } from '@angular/material/menu';
 import { PlayerSearchComponent } from './player-search.component';
@@ -15,7 +15,7 @@ import { HandoffService, wantsNewTab } from '@rh/core/handoff.service';
 import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
 import { firstValueFrom } from 'rxjs';
 import { downloadBlob } from '@rh/shared/download.util';
-import { de } from '../../core/league-format';
+import { boardResult, de } from '../../core/league-format';
 import { PlayerCardComponent } from '@rh/shared/player-card/player-card.component';
 import { GameReplayComponent, ReplayMark } from '@rh/shared/player-card/game-replay.component';
 import { AccessGateComponent } from '../../shared/access-gate.component';
@@ -71,7 +71,7 @@ type Side = 'white' | 'black';
         <input #q type="search" name="q" placeholder="Spieler oder Veranstaltung" aria-label="Suchen" [value]="query()" />
         <button type="submit" class="btn-sec">Suchen</button>
         @if (query()) { <button type="button" class="btn-link" (click)="q.value = ''; search('')">Alle zeigen</button> }
-        @if (canContribute) { <a class="btn-pri search-add cg-wide" routerLink="/verein/neu">Partien hinzufügen</a> }
+        @if (canContribute) { <a class="search-add cg-wide" [class.btn-pri]="!editing()" [class.btn-sec]="!!editing()" routerLink="/verein/neu">Partien hinzufügen</a> }
       </form>
 
       <div class="stand club-stand">
@@ -79,7 +79,7 @@ type Side = 'white' | 'black';
         <!-- d2-l-vereinspartien-vorlauf: Herunterladen als Textknopf in der Zählerzeile; „Partien hinzufügen" am Handy nur „+"
              (der gleichnamige Reiter steht direkt darüber). -->
         @if (total()) { <button type="button" class="btn-link pgn-dl cg-narrow" [disabled]="downloading()" (click)="download()">PGN herunterladen</button> }
-        @if (canContribute) { <a class="btn-pri add-games cg-narrow" routerLink="/verein/neu" title="Partien hinzufügen"><span aria-hidden="true" class="add-plus">+</span><span class="add-label">Partien hinzufügen</span><span aria-hidden="true" class="add-short">Hinzufügen</span></a> }
+        @if (canContribute) { <a class="add-games cg-narrow" [class.btn-pri]="!editing()" [class.btn-sec]="!!editing()" routerLink="/verein/neu" title="Partien hinzufügen"><span aria-hidden="true" class="add-plus">+</span><span class="add-label">Partien hinzufügen</span><span aria-hidden="true" class="add-short">Hinzufügen</span></a> }
         <span class="update-msg" [class.err]="!!error() && !firstLoadFailed()" role="status">{{ (firstLoadFailed() ? null : error()) ?? notice() ?? '' }}</span>
       </div>
 
@@ -109,7 +109,7 @@ type Side = 'white' | 'black';
               <th class="acts"><span class="sr">Aktionen</span></th></tr></thead>
             <tbody>
               @for (g of items(); track g.id) {
-                <tr class="game">
+                <tr class="game" [attr.data-game]="g.id">
                   <td class="num">{{ g.year ?? '–' }}</td>
                   @for (k of sides; track k) {
                     <td class="side"><ng-container *ngTemplateOutlet="sideName; context: { $implicit: g, k: k }" /></td>
@@ -157,6 +157,9 @@ type Side = 'white' | 'black';
                       {{ confirming() === g.id ? 'Bestätige …' : 'Bestätigen' }}</button>
                   </td></tr>
                 }
+                @if (denied() === g.id) {
+                  <tr class="edit-row"><td colspan="9"><p class="err small" role="alert">Diese Partie darfst du nicht ändern.</p></td></tr>
+                }
                 @if (viewing(); as v) {
                   @if (v.id === g.id) {
                     <tr class="edit-row"><td colspan="9">
@@ -188,7 +191,7 @@ type Side = 'white' | 'black';
                           }
                           <label class="field narrow">Ergebnis
                             <select (change)="setResult($any($event.target).value)">
-                              @for (r of results; track r) { <option [value]="r" [selected]="e.result === r">{{ r === '*' ? 'unbekannt' : r }}</option> }
+                              @for (r of results; track r) { <option [value]="r" [selected]="e.result === r">{{ r === '*' ? 'unbekannt' : resultText(r) }}</option> }
                             </select>
                           </label>
                           @if (e.pairings?.length) {
@@ -307,11 +310,15 @@ export class ClubGamesPageComponent implements OnInit {
   readonly rookHub = rookHubUrlForLeagueHub();
   private readonly handoff = inject(HandoffService);
   private readonly route = inject(ActivatedRoute);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   readonly results = ['1-0', '0-1', '1/2-1/2', '*'];
   /** Die Partie, die gerade korrigiert wird — je Seite die Festlegung (fehlt = unverändert) und das Ergebnis. */
   /** `pairings` = Brettpaarungen zur Auswahl (0.678.0), `null` solange sie laden oder nicht zu holen waren. */
   readonly editing = signal<{ id: number; white: SideDecision | null; black: SideDecision | null; result: string;
     pairingId: number | null; pairings: ClubPairing[] | null } | null>(null);
+  /** Die Partie aus `?bearbeiten=`, die man nicht ändern darf — der Hinweis steht direkt unter ihr. */
+  readonly denied = signal<number | null>(null);
   readonly pairingText = pairingText;
   readonly saving = signal(false);
   readonly editError = signal<string | null>(null);
@@ -339,7 +346,19 @@ export class ClubGamesPageComponent implements OnInit {
       this.items.set([g, ...this.items()]);
     }
     if (g.canDelete) this.edit(g);
-    else this.error.set('Diese Partie darfst du nicht ändern.');
+    else this.denied.set(id);
+    afterNextRender(() => this.revealGame(id), { injector: this.injector });
+  }
+
+  /** Zur Partie rollen, wenn sie samt Formular bzw. Hinweis darunter nicht ganz im Bild steht — der klebende Tabellenkopf
+      verdeckt oben seine eigene Höhe (am Handy ausgeblendet = 0); den Abstand beim Rollen hält `scroll-margin-top`. */
+  private revealGame(id: number): void {
+    const row = this.host.nativeElement.querySelector<HTMLElement>(`tr.game[data-game="${id}"]`);
+    if (!row) return;
+    let last: Element = row;
+    while (last.nextElementSibling && !last.nextElementSibling.classList.contains('game')) last = last.nextElementSibling;
+    const head = row.closest('table')?.querySelector('thead th')?.getBoundingClientRect().height ?? 0;
+    if (row.getBoundingClientRect().top < head || last.getBoundingClientRect().bottom > window.innerHeight) row.scrollIntoView({ block: 'start' });
   }
 
   search(q: string): void {
@@ -376,7 +395,7 @@ export class ClubGamesPageComponent implements OnInit {
   }
 
   resultText(r: string): string {
-    return r === '1/2-1/2' ? '½–½' : r === '*' ? '–' : r.replace('-', '–');
+    return boardResult(r) || '–';
   }
 
   moves(g: ClubGame): number {

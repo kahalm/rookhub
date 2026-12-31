@@ -828,6 +828,8 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
 
   override reviewNext(): void { this.stopCountdown(); this.cancelAutoAdvance(); this.reviewGoTo(this.reviewIndex + 1); }
   override reviewPrev(): void { this.stopCountdown(); this.cancelAutoAdvance(); this.reviewGoTo(this.reviewIndex - 1); }
+  override reviewFirst(): void { this.cancelAutoAdvance(); super.reviewFirst(); }
+  override reviewLast(): void { this.cancelAutoAdvance(); super.reviewLast(); }
 
   /** Nach alternativem (eigenem) Mattweg die vom Puzzle vorgesehene Lösung von vorne durchspielen. */
   override showOriginalSolution(): void { this.stopCountdown(); this.cancelAutoAdvance(); this.playSolutionFromStart(); }

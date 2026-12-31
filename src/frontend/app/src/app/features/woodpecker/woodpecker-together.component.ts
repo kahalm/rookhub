@@ -42,7 +42,7 @@ import { WoodpeckerChallengeDetail, WoodpeckerChallenges, WoodpeckerCollection, 
         <details class="item challenge" (toggle)="open(c, $any($event.target).open)">
           <summary>{{ c.title }} <span class="quiet">· {{ (c.members === 1 ? 'woodpecker.share.membersOne' : 'woodpecker.share.members') | translate: { n: c.members } }}</span></summary>
           @if (details()[c.id]; as d) {
-            <div class="wrap"><table>
+            <div class="wrap rh-scroll-hint-x"><table>
               <thead><tr>
                 <th>{{ 'woodpecker.share.who' | translate }}</th><th class="num">{{ 'woodpecker.col.cycle' | translate }}</th>
                 <th class="num">{{ 'woodpecker.col.puzzles' | translate }}</th><th class="num">{{ 'woodpecker.col.solved' | translate }}</th>
@@ -52,14 +52,14 @@ import { WoodpeckerChallengeDetail, WoodpeckerChallenges, WoodpeckerCollection, 
                 @for (m of d.members; track m.username) {
                   @for (cy of m.cycles; track cy.number) {
                     <tr [class.me]="m.isMe">
-                      <td>{{ $first ? m.username : '' }}</td><td class="num">{{ cy.number }}</td>
+                      <td [attr.title]="$first ? m.username : null">{{ $first ? m.username : '' }}</td><td class="num">{{ cy.number }}</td>
                       <td class="num">{{ 'woodpecker.recap.of' | translate: { done: cy.attempted, total: cy.total } }}@if (cy.finished) { ✓ }</td>
                       <td class="num">{{ cy.attempted ? (100 * cy.solved / cy.attempted | pct) : '–' }}</td>
                       <td class="num">{{ clock(cy.timeSeconds) }}</td>
                       <td>@if (cy.versusMe; as v) { {{ (v.count === 1 ? 'woodpecker.share.commonOne' : 'woodpecker.share.common') | translate: { n: v.count } }}<br />{{ 100 * v.solved / v.count | pct }} : {{ 100 * v.thenSolved / v.count | pct }} · {{ clock(v.timeSeconds) }} : {{ clock(v.thenTimeSeconds) }} } @else { – }</td>
                     </tr>
                   } @empty {
-                    <tr [class.me]="m.isMe"><td>{{ m.username }}</td><td colspan="5" class="quiet">{{ 'woodpecker.share.notStarted' | translate }}</td></tr>
+                    <tr [class.me]="m.isMe"><td [attr.title]="m.username">{{ m.username }}</td><td colspan="5" class="quiet">{{ 'woodpecker.share.notStarted' | translate }}</td></tr>
                   }
                 }
               </tbody>
@@ -110,6 +110,9 @@ import { WoodpeckerChallengeDetail, WoodpeckerChallenges, WoodpeckerCollection, 
     table { border-collapse: collapse; font-size: .85rem; }
     th, td { padding: 4px 8px; text-align: left; white-space: nowrap; font-variant-numeric: tabular-nums; border-bottom: 1px solid var(--mat-sys-outline-variant); }
     th { font-weight: 500; color: var(--mat-sys-on-surface-variant); }
+    /* Der Name bleibt beim Wischen stehen (Seitenfläche als Grund, sonst scheinen die Zahlen durch). */
+    th:first-child, td:first-child { position: sticky; left: 0; z-index: 1; max-width: min(176px, 45vw); overflow: hidden; text-overflow: ellipsis;
+      background: var(--mat-sys-surface); }
     .num { text-align: right; }
     .me td:first-child { font-weight: 500; }
     .leave { margin-block: 8px; }

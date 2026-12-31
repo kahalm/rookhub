@@ -20,7 +20,7 @@ import { GameCheckService } from '../game-check/game-check.service';
 import { LIST_TIMEOUT_MS } from '../position-repertoires.component';
 import { MergedTrainMistake, MergedTrainSession } from './merged-train-session';
 import { MergedTreePrefsService } from './merged-tree-prefs.service';
-import { DEFAULT_SCOPE, movesParam, parseColor, parseOnly, replayMoves } from './merged-tree.util';
+import { DEFAULT_SCOPE, isStart, movesParam, parseColor, parseOnly, replayMoves } from './merged-tree.util';
 import { TreeRolesService } from './tree-roles.service';
 import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 
@@ -58,6 +58,8 @@ export class MergedTrainComponent implements OnInit {
   readonly scope = signal<RepertoireScope | null>(null);
   /** Gewählte Repertoires, die noch nicht im Stellungsindex stehen. Bleibt stehen: gemerkte Antworten sind ohne sie. */
   readonly pending = signal(0);
+  /** Antwort zur Startstellung, für den Grund des Leerzustands. */
+  private startAnswer: MergedTreeResult | null = null;
   /** Letzter Ladefehler, für die Ursache in `app-load-error`. */
   failure: unknown = null;
   readonly session = new MergedTrainSession(fen => this.load(fen), () => this.cdr.markForCheck());
@@ -98,6 +100,7 @@ export class MergedTrainComponent implements OnInit {
   private load(fen: string): Promise<MergedTreeResult> {
     return firstValueFrom(this.api.mergedTree(fen, { ...this.scope()!, color: this.session.color }).pipe(timeout(LIST_TIMEOUT_MS))).then(
       result => {
+        this.startAnswer ??= result;
         const pending = result.repertoires.filter(r => r.selected && r.pending).length;
         if (pending > this.pending()) this.pending.set(pending);
         return result;
@@ -112,6 +115,17 @@ export class MergedTrainComponent implements OnInit {
   get treeQuery(): { moves: string | null; color: string | null; only: string | null } {
     if (this.fromCheck) return { moves: null, color: null, only: null };
     return { moves: this.moves, color: this.scope()?.color ?? null, only: this.scope()?.only?.join(',') ?? null };
+  }
+
+  /** Warum es an der Startstellung nichts zu üben gibt; `null`, solange noch Repertoires eingelesen werden. */
+  get emptyKey(): string | null {
+    const answer = this.startAnswer;
+    if (!answer || this.pending() > 0) return null;
+    if (!answer.repertoires.length) return 'repertoire.mergedTree.noRepertoires';
+    if (!answer.repertoires.some(r => r.selected)) return 'repertoire.mergedTree.noneSelected';
+    if (isStart(this.session.fen) && !answer.moves.length)
+      return this.session.color === 'w' ? 'repertoire.mergedTree.noLinesWhite' : 'repertoire.mergedTree.noLinesBlack';
+    return 'repertoire.mergedTree.train.nothingHere';
   }
 
   san(moves: readonly string[]): string {

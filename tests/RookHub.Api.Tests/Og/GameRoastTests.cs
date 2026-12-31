@@ -123,6 +123,27 @@ public class GameRoastTests : IDisposable
     }
 
     [Fact]
+    public void Facts_StrongestReplyThatWasNotPlayed_IsNamedAsNotPlayed()
+    {
+        var positions = Plies.Select((p, i) => new GameAnalysisPosition
+        {
+            Ply = i, Fen = p.Fen, GameMoveUci = i == 6 ? "h5f3" : p.Uci, GameMoveSan = i == 6 ? "Qf3" : p.San,
+            CandidatesJson = i == 6 ? """[{"uci":"h5f7","mate":1,"pv":["h5f7"]},{"uci":"h5f3","cp":20}]""" : p.Cands, Depth = 20,
+        }).ToList();
+        var game = new RookHub.Api.DTOs.Games.SavedGameDetailDto { Pgn = "1. e4 *", White = "A", Black = "B", Result = "*", OwnerSide = "black" };
+        var flaws = GameMistakes.Find(positions, positions.Count);
+
+        var facts = GameRoastService.Facts(game, new GameAnalysis { PlyCount = positions.Count }, positions, flaws);
+        Assert.Contains("better was g6; in the game came Qf3; the strongest reply, NOT played, was Qxf7#", facts);
+        Assert.DoesNotContain("punished by", facts);
+
+        // Aufgegeben gleich nach dem Fehler: die Widerlegung kam nie aufs Brett.
+        var resigned = GameRoastService.Facts(game, new GameAnalysis { PlyCount = 6 }, positions.Take(6).ToList(), flaws);
+        Assert.Contains("better was g6; the strongest reply, NOT played, was Qxf7#", resigned);
+        Assert.Contains("never tell it as played", GameRoastService.SystemPrompt("cheeky", "de"));
+    }
+
+    [Fact]
     public async Task PieceLetters_StoredInEnglish_ShownInTheLanguage_WithoutConvertingTwice()
     {
         var (userId, gameId) = await SeedAsync();

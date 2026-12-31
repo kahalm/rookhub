@@ -290,7 +290,7 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
       faq: [
         { q: 'Can students solve a sheet without an account?',
           a: 'Yes. A shared sheet gets a link and a QR code. Whoever opens it can play the tasks on the board without '
-            + 'signing in. Keep in mind that the solutions are behind the link as well.' },
+            + 'logging in. Keep in mind that the solutions are behind the link as well.' },
         { q: 'How do I stop sharing?',
           a: 'Switch sharing off. The link stops working at once; sharing again creates a new link, so printed QR '
             + 'codes of the old one lead nowhere.' },
@@ -430,7 +430,7 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
       ],
       steps: [
         'Set the start rating and, if you like, themes such as fork or pin – or pick a quick preset like “Mate in 1” '
-          + 'or “Endgames”. The Stockfish depth sets how strongly the engine plays after a wrong move.',
+          + 'or “Endgames”. The computer search depth sets how strongly it plays after a wrong move.',
         'Start the run and play the solution on the board. In the classic mode the rating rises quickly at first, then '
           + 'more slowly between two thresholds that RookHub derives from your previous runs; you can adjust them.',
         'Switch on “Timed” to play against the clock: 3 or 5 minutes or a custom time from 1 to 30 minutes. Each '
@@ -464,7 +464,7 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
       ],
       images: [
         'Endless mode settings: timed run of 3 minutes with a Bronstein delay of 5 seconds.',
-        'A timed endless run with clock, rating level, three lives and the Stockfish depth.',
+        'A timed endless run with clock, rating level, three lives and the computer search depth.',
       ],
     },
     'live-boards': {
@@ -483,7 +483,7 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
           + 'match with its boards, and a click on a team shows only its boards.',
       ],
       steps: [
-        'Open a tournament on the tournament site. RookHub looks for a matching Lichess broadcast by itself; signed-in '
+        'Open a tournament on the tournament site. RookHub looks for a matching Lichess broadcast by itself; logged-in '
           + 'users can also link a broadcast by hand.',
         'Choose the round and, in team events, a team or a player. Every board shows names, ratings, clocks, the last '
           + 'move and the result.',
@@ -498,7 +498,7 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
       ],
       who: [
         'Club members following their team, parents watching their children’s games, and everyone who wants to see '
-          + 'several games of a round at once. Signed in, you also see live games of players you follow – yourself, '
+          + 'several games of a round at once. Logged in, you also see live games of players you follow – yourself, '
           + 'your friends or players you have added.',
       ],
       faq: [
@@ -762,8 +762,8 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
       ],
       steps: [
         'Stell die Start-Wertung ein und, wenn du willst, Themen wie Gabel oder Fesselung – oder nimm eine Schnellwahl '
-          + 'wie „Matt in 1“ oder „Endspiele“. Die Stockfish-Tiefe bestimmt, wie stark die Engine nach einem falschen '
-          + 'Zug spielt.',
+          + 'wie „Matt in 1“ oder „Endspiele“. Die Rechentiefe des Computers bestimmt, wie stark er nach einem '
+          + 'falschen Zug spielt.',
         'Starte den Lauf und spiel die Lösung am Brett. Im klassischen Modus steigt die Wertung zuerst schnell, dann '
           + 'langsamer zwischen zwei Schwellen, die RookHub aus deinen bisherigen Läufen ableitet; du kannst sie '
           + 'anpassen.',
@@ -800,7 +800,7 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
       ],
       images: [
         'Einstellungen des Endlos-Modus: Lauf auf Zeit mit 3 Minuten und 5 Sekunden Bronstein-Delay.',
-        'Ein Endlos-Lauf auf Zeit mit Uhr, Wertungsstufe, drei Leben und Stockfish-Tiefe.',
+        'Ein Endlos-Lauf auf Zeit mit Uhr, Wertungsstufe, drei Leben und der Rechentiefe des Computers.',
       ],
     },
     'live-boards': {

@@ -80,7 +80,7 @@ const CK = {
           <div class="psc-center">
             <p class="psc-text">{{ 'book.status.fullGame' | translate }}</p>
             <app-review-nav [currentIndex]="reviewIndex" [totalSteps]="reviewTotal"
-              (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" />
+              (first)="reviewFirst.emit()" (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" (last)="reviewLast.emit()" />
             <button mat-button (click)="exitReviewClicked.emit()">
               <mat-icon>close</mat-icon> {{ 'book.actions.backToPuzzle' | translate }}
             </button>
@@ -220,7 +220,7 @@ const CK = {
                   </p>
                 }
                 <app-review-nav [currentIndex]="reviewIndex" [totalSteps]="reviewTotal"
-                  (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" />
+                  (first)="reviewFirst.emit()" (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" (last)="reviewLast.emit()" />
                 <div class="psc-actions">
                   @if (alternativeSolve) {
                     <button mat-button (click)="showOriginalSolutionClicked.emit()">
@@ -286,7 +286,7 @@ const CK = {
                   <p class="psc-hint">{{ 'puzzles.result.matedHint' | translate }}</p>
                 } @else {
                   <app-review-nav [currentIndex]="reviewIndex" [totalSteps]="reviewTotal"
-                    (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" />
+                    (first)="reviewFirst.emit()" (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" (last)="reviewLast.emit()" />
                 }
                 <div class="psc-actions">
                   <button mat-button (click)="retryClicked.emit()"><mat-icon>replay</mat-icon> {{ 'common.retry' | translate }}</button>
@@ -416,8 +416,10 @@ export class PuzzleStatusCardComponent {
   /** „Gemeinsam analysieren“ nach dem Lösen anbieten (1.103.0, nur angemeldet). */
   readonly canRoom = input(false);
   @Output() roomClicked = new EventEmitter<void>();
+  @Output() reviewFirst = new EventEmitter<void>();
   @Output() reviewPrev = new EventEmitter<void>();
   @Output() reviewNext = new EventEmitter<void>();
+  @Output() reviewLast = new EventEmitter<void>();
   @Output() exitReviewClicked = new EventEmitter<void>();
   /** „Originale Lösung zeigen" — nur bei alternativem (eigenem) Mattweg sichtbar. */
   @Output() showOriginalSolutionClicked = new EventEmitter<void>();

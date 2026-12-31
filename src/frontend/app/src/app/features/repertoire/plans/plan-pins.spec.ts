@@ -3,6 +3,8 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { PlanPinTrayComponent } from './plan-pin-tray.component';
 import { PlanPins } from './plan-pins.store';
 import { PlanSpotCardComponent } from './plan-spot-card.component';
+import { inFrame } from '../../../testing/phone-frame';
+import { useRealTranslations } from '../../../testing/real-translations';
 import { diffSquares } from './plans.util';
 import { testChapter } from './plans.util.spec';
 
@@ -73,6 +75,47 @@ describe('Pläne: angepinnte Bretter', () => {
     el.querySelector<HTMLButtonElement>('.pin-head button')!.click();
     fixture.detectChanges();
     expect(el.querySelectorAll('.pin').length).toBe(1);
+  });
+
+  it('Linie ohne Namen heißt wie in der Linienliste, im Kasten und auf der Belegkarte', async () => {
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), PlanPins] });
+    await useRealTranslations('de');
+    TestBed.inject(PlanPins).toggle(spot(2, 7));
+    const tray = TestBed.createComponent(PlanPinTrayComponent);
+    tray.componentRef.setInput('chapter', testChapter());
+    tray.detectChanges();
+    expect(tray.nativeElement.querySelector('.name').textContent.trim()).toBe('Linie 3');
+    const card = TestBed.createComponent(PlanSpotCardComponent);
+    const chapter = testChapter();
+    chapter.lines[1].name = '';
+    card.componentRef.setInput('chapter', chapter);
+    for (const line of [1, 2]) {
+      card.componentRef.setInput('spot', spot(line, 7));
+      card.detectChanges();
+      expect(card.nativeElement.querySelector('.name').textContent.trim()).toBe(`Linie ${line + 1}`);
+    }
+    // Ältere Serverantwort ohne `number` (während des Ausrollens, Offline-Kopie): die Stelle im Kapitel zählt, nie „Linie {{n}}“.
+    const old = testChapter();
+    old.lines[1].name = '';
+    delete (old.lines[1] as { number?: number }).number;
+    card.componentRef.setInput('chapter', old);
+    card.componentRef.setInput('spot', spot(1, 7));
+    card.detectChanges();
+    expect(card.nativeElement.querySelector('.name').textContent.trim()).toBe('Linie 2');
+  });
+
+  it('Handy: das erste Brett lässt links Platz für den E-Ink-Rahmen, der außerhalb des Bretts liegt', () => {
+    TestBed.configureTestingModule({ providers: [provideTranslateService(), PlanPins] });
+    [0, 1, 2].forEach(line => TestBed.inject(PlanPins).toggle(spot(line, 7)));
+    const fixture = TestBed.createComponent(PlanPinTrayComponent);
+    fixture.componentRef.setInput('chapter', testChapter());
+    fixture.detectChanges();
+    inFrame(fixture.nativeElement, 390, root => {
+      const [boards, board, head] = ['.boards', '.board', '.head'].map(s => root.querySelector(s)!.getBoundingClientRect());
+      expect(board.left - boards.left).toBeGreaterThanOrEqual(2);
+      expect(board.left).withContext('bündig mit der Überschrift').toBeCloseTo(head.left, 0);
+      expect(root.ownerDocument.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    });
   });
 
   it('Belegkarte: Knopf pinnt an, ist bei drei Brettern gesperrt und fehlt ohne die Seite', () => {

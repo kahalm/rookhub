@@ -46,13 +46,13 @@ const valid = (d: Date | null): d is Date => !!d && !isNaN(d.getTime());
   template: `
     <mat-form-field appearance="outline" class="f-date">
       <mat-label>{{ 'weekly.fields.date' | translate }}</mat-label>
-      <input matInput [matDatepicker]="dp" [ngModel]="dateValue" (ngModelChange)="onDate($event)">
+      <input matInput required [matDatepicker]="dp" [ngModel]="dateValue" (ngModelChange)="onDate($event)">
       <mat-datepicker-toggle matIconSuffix [for]="dp" />
       <mat-datepicker #dp />
     </mat-form-field>
     <mat-form-field appearance="outline" class="f-time">
       <mat-label>{{ 'weekly.fields.time' | translate }}</mat-label>
-      <input matInput [matTimepicker]="tp" [ngModel]="timeValue" (ngModelChange)="onTime($event)">
+      <input matInput required [matTimepicker]="tp" [ngModel]="timeValue" (ngModelChange)="onTime($event)">
       <mat-timepicker-toggle matIconSuffix [for]="tp" />
       <mat-timepicker #tp interval="15m" />
     </mat-form-field>

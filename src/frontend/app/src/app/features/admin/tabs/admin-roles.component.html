@@ -1,6 +1,6 @@
 <div class="tab-content">
   <h2>{{ 'admin.roles.title' | translate }}</h2>
-  <p class="hint">{{ 'admin.roles.intro' | translate }}</p>
+  <p class="hint">{{ 'admin.roles.intro' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.roles.introHelp' | translate" /></span></p>
 
   @if (loading) {
     <app-loading-spinner />
@@ -39,11 +39,12 @@
 
           @if (editingId === role.id) {
             <!-- Bearbeiten -->
-            <mat-form-field appearance="outline" class="role-name-field">
+            <mat-form-field appearance="outline" class="role-name-field" subscriptSizing="dynamic">
               <mat-label>{{ 'admin.roles.nameLabel' | translate }}</mat-label>
               <input matInput [(ngModel)]="editName" maxlength="100" />
             </mat-form-field>
-            <div class="perm-grid">
+            <h4 [id]="'edit-role-perms-' + role.id">{{ 'admin.roles.permsTitle' | translate }}</h4>
+            <div class="perm-grid" role="group" [attr.aria-labelledby]="'edit-role-perms-' + role.id">
               @for (p of allPermissions; track p) {
                 <mat-checkbox [checked]="editPerms.has(p)" (change)="toggleEditPerm(p)">
                   {{ permKey(p) | translate }}
@@ -106,7 +107,7 @@
     <!-- Rollen einer Gruppe zuweisen (0.589.0): alle Mitglieder haben sie, live -->
     <div class="assign-roles group-roles">
       <h3>{{ 'admin.roles.groupTitle' | translate }}</h3>
-      <p class="hint">{{ 'admin.roles.groupHint' | translate }}</p>
+      <p class="hint">{{ 'admin.roles.groupHint' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.roles.groupHintHelp' | translate" /></span></p>
       <div class="user-results">
         @for (g of assignableGroups; track g.id) {
           <button type="button" class="user-chip" [class.active]="selectedGroup?.id === g.id" (click)="selectGroup(g)">

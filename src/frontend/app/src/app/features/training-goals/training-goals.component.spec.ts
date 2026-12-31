@@ -8,6 +8,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { setEinkActive } from '../../core/eink';
 import { registerFormatLocaleData } from '../../core/locale-data';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 import { TrainingGoalsComponent } from './training-goals.component';
 import { PeriodBreakdownCardComponent } from './period-breakdown-card.component';
 
@@ -367,5 +368,25 @@ describe('TrainingGoalsComponent Verlauf (d14)', () => {
     }
     const content = el.querySelector('.heatmap')!.closest('mat-card-content')!;
     expect(getComputedStyle(content).paddingTop).toBe('8px');
+  });
+});
+
+describe('TrainingGoalsComponent Darstellung (d15)', () => {
+  it('Leerhinweis und „noch offen“: mindestens 4,5:1 auf der Karte, hell und dunkel', () => {
+    const was = setDarkTheme(false);
+    const clean = mountWithComponentStyles(TrainingGoalsComponent,
+      '<div class="probe"><p class="muted">x</p><span class="weekly-tag">x</span></div>', 'var(--mat-sys-surface-container-low)');
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        for (const e of Array.from(document.querySelectorAll('.probe > *'))) expect(textContrast(e)).withContext(e.className).toBeGreaterThanOrEqual(4.5);
+      }
+    } finally { clean(); setDarkTheme(was); }
+  });
+
+  it('niedriges Fenster: der Untertitel wird nicht an den Titel hochgezogen', () => {
+    const css = ((TrainingGoalsComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join(' ')
+      .replace(/\[_ngcontent-%COMP%\]/g, '').replace(/\s+/g, ' ');
+    expect(css).toMatch(/@media \(max-width: ?768px\) and \(max-height: ?720px\) ?\{ ?\.intro ?\{ ?margin-top: ?4px/);
   });
 });

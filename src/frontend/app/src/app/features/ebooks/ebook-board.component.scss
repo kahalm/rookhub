@@ -81,7 +81,6 @@
 /* Aktionen des Puzzle-Lösers unter der Statuszeile (1.011.0): Textknöpfe, umbrechend; „Weiter“ rechts. */
 .eb-solve-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 .eb-next { margin-left: auto; }
-.eb-hint-count { margin-left: 4px; font-size: .75rem; color: var(--mat-sys-on-surface-variant); }
 .eb-hints { margin: 0; padding-left: 1.4em; font-size: .88rem; }
 /* Vollbild: aufgedeckte Tipps im schwarzen Balken (wie im Puzzle-Löser; nur im Vollbild sichtbar über [data-fs-only]). */
 .eb-hint-fs {

@@ -8,6 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { AdminService, GroupOption, MenuItemConfig, MenuVisibilityLevel } from '../../../core/admin.service';
 import { MenuService } from '../../../core/menu.service';
 
@@ -22,7 +23,7 @@ import { MenuService } from '../../../core/menu.service';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatSelectModule,
-    TranslatePipe, LoadingSpinnerComponent,
+    TranslatePipe, LoadingSpinnerComponent, HelpHintComponent,
   ],
   templateUrl: './admin-menu-visibility.component.html',
   styleUrl: './admin-menu-visibility.component.scss',

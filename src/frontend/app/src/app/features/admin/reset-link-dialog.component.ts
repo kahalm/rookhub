@@ -36,9 +36,9 @@ export interface ResetLinkDialogData {
           {{ 'common.copy' | translate }}
         </button>
       </div>
-      <p class="hint">{{ 'admin.users.resetLink.validity' | translate: { date: (data.expiresAt | date:'medium') } }}</p>
+      <p class="hint">{{ 'admin.users.resetLink.validity' | translate: { date: (data.expiresAt | date:'mediumDate') + ', ' + (data.expiresAt | date:'shortTime') } }}</p>
       <p class="hint">{{ 'admin.users.resetLink.selfService' | translate }}</p>
-      <p class="hint mail">{{ (data.hasEmail ? 'admin.users.resetLink.hasEmail' : 'admin.users.resetLink.noEmail') | translate }}</p>
+      <p class="hint">{{ (data.hasEmail ? 'admin.users.resetLink.hasEmail' : 'admin.users.resetLink.noEmail') | translate }}</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>{{ 'common.close' | translate }}</button>
@@ -50,10 +50,9 @@ export interface ResetLinkDialogData {
     .link-input {
       flex: 1 1 16rem; min-width: 0; padding: 0.5rem; border-radius: 4px; font-size: 0.85rem; color: inherit;
       border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-      background: var(--mat-sys-surface-container);
+      background: var(--mat-sys-surface-container); text-overflow: ellipsis;
     }
-    .hint { font-size: 0.875rem; margin: 0.75rem 0 0; }
-    .mail { opacity: 0.7; }
+    .hint { font-size: 0.875rem; margin: 0.75rem 0 0; color: var(--mat-sys-on-surface-variant); }
   `]
 })
 export class ResetLinkDialogComponent {

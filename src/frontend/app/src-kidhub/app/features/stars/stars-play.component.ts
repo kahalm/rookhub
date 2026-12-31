@@ -16,7 +16,7 @@ import {
 import { KidsStarsStore } from '../../core/kids-stars.store';
 import { isAdvanceKey } from '../../core/kids-keys';
 import { WRONG_HOLD_MS } from '../../shared/kids-puzzle.component';
-import { KID_BACK, KID_COUNTER, KID_COORDS, KID_SHORT, KID_SIDE_WIDE, KID_STACKED } from '../../shared/kids-layout';
+import { KID_BACK, KID_COUNTER, KID_COORDS, KID_LOCKED_CARD, KID_SHORT, KID_SIDE_WIDE, KID_STACKED } from '../../shared/kids-layout';
 
 /** Figurenzeichen fuer Stufenkarte und Kopfzeile (weisse Figuren, wie auf dem Brett). */
 export function pieceGlyph(piece: StarPiece): string {
@@ -76,8 +76,10 @@ export type StarsStatus = 'play' | 'good' | 'empty' | 'deadEnd' | 'solved';
     </header>
 
     @if (locked()) {
-      <p class="info">🔒 {{ 'kids.levels.lockedHint' | translate }}</p>
-      <p class="info"><a routerLink="/stars">{{ 'kids.stars.title' | translate }}</a></p>
+      <section class="locked-card">
+        <p class="info">🔒 {{ 'kids.levels.lockedHint' | translate }}</p>
+        <div class="buttons"><a class="btn primary" routerLink="/stars">{{ 'kids.stars.title' | translate }}</a></div>
+      </section>
     } @else if (complete()) {
       <section class="complete">
         <div class="confetti" aria-hidden="true">🌟</div>
@@ -189,7 +191,7 @@ export type StarsStatus = 'play' | 'good' | 'empty' | 'deadEnd' | 'solved';
             <p class="range">{{ 'kids.stars.free.range' | translate: { max: freeMax() } }}</p>
     </ng-template>
   `,
-  styles: [KID_BACK, KID_COUNTER, KID_COORDS, `
+  styles: [KID_BACK, KID_COUNTER, KID_COORDS, KID_LOCKED_CARD, `
     /* max(): ab 2400 px waechst --kid-row (Brett bis 1240 px + Spalte) ueber 1320 px hinaus (a1-k-ultrawide-board-small);
        darunter bleibt es bei 1320 px. */
     :host { display: block; max-width: max(1320px, calc(var(--kid-row, 1068px) + 32px)); margin: 0 auto; padding: 8px 16px 24px; }

@@ -290,6 +290,17 @@ describe('CourseListComponent sorting', () => {
       expect(comp.courses.length).toBe(1);
     });
 
+    it('Fortschritt zurücksetzen: der rote Knopf nennt die Handlung', () => {
+      const ask = jasmine.createSpy('ask').and.returnValue(of(false));
+      const courseService = { cachedCourses: () => null, getCourses: () => of([ item3({ bookId: 7 }) ]), reset: jasmine.createSpy('reset') } as any;
+      const comp = new CourseListComponent(courseService, snackbar, translate, {} as any, { isAdmin: false } as any, {} as any, courseLang(), { ask } as any);
+      comp.loadCourses();
+      comp.reset(comp.courses[0]);
+      expect(ask.calls.mostRecent().args[0]).toBe('courses.resetConfirm');
+      expect(ask.calls.mostRecent().args[2]).toEqual({ confirm: translate.instant('common.reset') });
+      expect(courseService.reset).not.toHaveBeenCalled();
+    });
+
     // „In Repertoire umwandeln" VERSCHIEBT einen eigenen Kurs: der Server löscht ihn danach samt
     // Fortschritt und Freigaben ALLER Nutzer — also dieselbe Rückfrage wie beim Löschen.
     describe('In Repertoire umwandeln', () => {

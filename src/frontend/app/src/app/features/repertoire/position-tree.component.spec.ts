@@ -1,4 +1,7 @@
 import { PositionTreeComponent } from './position-tree.component';
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
 import { PositionTreeNode } from '../../core/repertoire.service';
 
 describe('PositionTreeComponent', () => {
@@ -73,5 +76,18 @@ describe('PositionTreeComponent', () => {
     c.onMoveClick(d6, 0, ['d6']);
     expect(paths.length).toBe(1);                // kein weiteres Play
     expect(c.isOpen(d6, 0)).toBeFalse();         // stattdessen zugeklappt
+  });
+
+  it('„?“ aus dem PGN steht nicht da; die Aktionen der Linie bleiben', () => {
+    TestBed.configureTestingModule({ imports: [PositionTreeComponent], providers: [provideTranslateService(), provideNoopAnimations()] });
+    const f = TestBed.createComponent(PositionTreeComponent);
+    f.componentInstance.nodes = [
+      { ...node('d6'), chapter: '?', lineName: '?', gameIndex: 0 },
+      { ...node('g6'), chapter: 'Dragon', lineName: '?', gameIndex: 1 },
+    ];
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect([...el.querySelectorAll('.pt-line')].map(l => l.textContent)).toEqual(['positionInReps.unnamedLine', 'Dragon']);
+    expect(el.querySelectorAll('.pt-actions').length).toBe(2);
   });
 });

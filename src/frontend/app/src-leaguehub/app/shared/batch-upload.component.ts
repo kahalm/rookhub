@@ -48,8 +48,10 @@ export function batchErrorText(reason: string | undefined): string {
           <textarea rows="2" maxlength="1000" [disabled]="busy()" [value]="comment()" (input)="comment.set($any($event.target).value)"></textarea>
         </label>
         <div class="actions">
-          <button type="button" class="btn" [disabled]="busy() || !files().length" (click)="send()">
+          <button type="button" class="btn-sec" [disabled]="busy() || !files().length" [attr.aria-busy]="busy() || null"
+                  [attr.aria-describedby]="!files().length && !busy() ? 'batch-why' : null" (click)="send()">
             {{ files().length ? files().length + (files().length === 1 ? ' Bild' : ' Bilder') + ' hochladen' : 'Hochladen' }}</button>
+          @if (!files().length && !busy()) { <span class="muted small pick-reason" id="batch-why">Erst Bilder oder PDF wählen.</span> }
           @if (busy()) { <span class="small" role="status">{{ sent() }} von {{ files().length }} …</span> }
         </div>
         @if (error()) { <p class="small err" role="status">{{ error() }}</p> }

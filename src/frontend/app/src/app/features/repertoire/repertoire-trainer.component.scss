@@ -149,13 +149,16 @@
     .prompt { font-weight: 600; }
     .feedback { padding: 10px; border-radius: 8px; }
     .feedback p { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+    .feedback p mat-icon { flex: none; }
     .feedback.correct { background: rgba(46,125,50,.12); }
     .feedback.tolerated { background: rgba(255,160,0,.15); }
     .feedback.wrong { background: rgba(198,40,40,.12); }
     .feedback.learn { background: rgba(21,101,192,.12); }
     .line-done { display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .tap-hint { font-size: 12px; opacity: .7; margin: 0; }
-    @media (pointer: coarse) { .keys-hint { display: none; } }   /* Tastaturhinweis nur mit Maus/Trackpad (DESIGN 5.11) */
+    /* Tastaturhinweis nur mit Maus/Trackpad (DESIGN 5.11); wo der Satz auch das Tippen erklärt, steht am Touchgerät die Fassung ohne Tasten. */
+    p.tap-hint.touch-hint { display: none; }
+    @media (pointer: coarse) { p.tap-hint.keys-hint { display: none; } p.tap-hint.touch-hint { display: block; } }
     .repeat-due { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13px; color: var(--mat-sys-primary, #1565c0); }
     .repeat-due mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); display: flex; align-items: center; gap: 6px; }

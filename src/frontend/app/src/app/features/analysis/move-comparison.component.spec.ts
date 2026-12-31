@@ -69,8 +69,12 @@ describe('MoveComparisonComponent', () => {
     expect(c.weaker().map(w => w.san)).toEqual(['Nc3']);
     // Ohne Auswahl: je Kandidat ein Pfeil, der beste grün
     expect(c.boardArrows()).toEqual([
-      { from: 'e4', to: 'd5', brush: 'green' }, { from: 'b1', to: 'c3', brush: 'paleBlue' },
+      { from: 'e4', to: 'd5', brush: 'green', label: '1' }, { from: 'b1', to: 'c3', brush: 'paleBlue', lineWidth: 10, label: '2' },
     ]);
+    // Ohne fertige Rangfolge keine Ziffer (die Liste zeigt dort „·“)
+    c.data.set({ ...c.data()!, bestUci: null });
+    expect(c.boardArrows().some(a => 'label' in a)).toBeFalse();
+    c.data.set(comparison() as never);
 
     // Klick auf „Nf6 gegen exd5": Stellung nach 2.exd5 Nf6, Pfeil für die eigene Erwiderung c4
     const best = c.best()!;
@@ -101,7 +105,7 @@ describe('MoveComparisonComponent', () => {
     expect(sans).toEqual(['2.exd5', '2.Sc3']);
     expect(fixture.nativeElement.textContent).toContain('2...Sf6');
     expect(fixture.nativeElement.textContent).not.toContain('Nf6');
-    expect(c.boardArrows()).toContain({ from: 'b1', to: 'c3', brush: 'paleBlue' });
+    expect(c.boardArrows()).toContain({ from: 'b1', to: 'c3', brush: 'paleBlue', lineWidth: 10, label: '2' });
     tick(10_000);
     discardPeriodicTasks();
   }));

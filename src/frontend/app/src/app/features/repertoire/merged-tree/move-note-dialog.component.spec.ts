@@ -15,6 +15,8 @@ describe('MoveNoteDialogComponent', () => {
     const el = f.nativeElement as HTMLElement;
     const button = (text: string) => [...el.querySelectorAll<HTMLButtonElement>('.symbols button')].find(b => b.textContent!.trim() === text)!;
     const area = el.querySelector('textarea')!;
+    document.body.appendChild(el);
+    try { expect(getComputedStyle(button('⩲')).fontFamily).toContain('RookHub Symbols'); } finally { el.remove(); }
     expect(button('!').getAttribute('aria-pressed')).toBe('true');
     expect(area.value).toBe('Zentrum');
     button('!').click();

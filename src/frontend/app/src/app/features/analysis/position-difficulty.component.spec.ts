@@ -122,7 +122,7 @@ describe('PositionDifficultyComponent', () => {
     http.expectNone(URL);
     lines(W, 5, 10_000);
     http.expectOne(URL);
-    expect([0.004, 0.092, null].map(x => f.componentInstance.percent(x))).toEqual(['< 1', '9', '< 1']);
+    expect([0.004, 0.092, null].map(x => f.componentInstance.percent(x))).toEqual(['<\u00a01', '9', '<\u00a01']);
   });
 
   for (const [name, fail] of [['Maia aus', false], ['Serverfehler', true]] as const) {

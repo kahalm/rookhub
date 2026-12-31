@@ -151,7 +151,7 @@
     /* Das Symbol hat keine Schrift-Grundlinie und saß mit baseline 5 px zu hoch. Oben statt mittig: bei zweizeiligem Namen
        bleibt es neben der Nummer (erste Zeile). */
     .player-main .fav-icon-sm { align-self: flex-start; flex: none; }
-    .player-snr { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); min-width: 2rem; }
+    .player-snr { color: var(--mat-sys-on-surface-variant); min-width: 2rem; }
     .player-title { font-weight: 600; color: var(--rh-accent); }
     .player-name { font-weight: 500; }
     .player-details {
@@ -219,7 +219,10 @@
       .table-scroll { overflow-x: auto; }
       /* EINE Zeile: Suchfeld volle Breite, daneben der Sortier-/Filterknopf; „Nur Favoriten" steht im Menue. */
       .player-tools { flex-wrap: nowrap; gap: 0.5rem; }
+      @media (min-height: 720.02px) { .player-tools { padding-top: 0.5rem; } }
       .player-search { max-width: none; flex: 1 1 auto; min-width: 0; }
+      /* Material gibt dem Feld 180 px Mindestbreite: mit „Löschen“ und Suchtext schob es den Sortierknopf aus dem Bild. */
+      .player-search ::ng-deep .mat-mdc-form-field-infix { width: 0; }
       .player-menu-btn { display: inline-flex; flex: none; }
       @media (max-width: 380px) {
         .player-menu-btn { padding: 0 8px; }

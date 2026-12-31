@@ -180,6 +180,7 @@
             </div>
           }
         } @else {
+          <h2 class="editor-head">{{ editorHeadKey() | translate:{ n: editingNumber() } }}</h2>
           @if (hasPrevious()) {
             <mat-checkbox [(ngModel)]="editContinues">{{ 'reconstruct.continuesLabel' | translate }}</mat-checkbox>
             <p class="muted small">{{ 'reconstruct.continuesHint' | translate }}</p>

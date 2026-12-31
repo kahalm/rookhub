@@ -32,6 +32,8 @@ describe('admin-book-filter', () => {
     expect(ids('', { daily: 'yes' })).toEqual([1]);
     expect(ids('', { random: 'yes' })).toEqual([2]);
     expect(ids('', { blind: 'yes' })).toEqual([]);
+    expect(ids('', { kids: 'yes' })).toEqual([2]);
+    expect(ids('', { kids: 'no' })).toEqual([1]);
     expect(ids('', { group: 'none' })).toEqual([2]);
     expect(ids('', { group: 4 })).toEqual([1]);
     expect(ids('', { puzzlesMin: 100 })).toEqual([2]);
@@ -55,6 +57,7 @@ describe('admin-book-filter', () => {
     expect(hasActiveBookFilters({ ...emptyBookFilters(), difficulty: 'hard' })).toBeTrue();
     expect(hasActiveBookFilters({ ...emptyBookFilters(), eloMin: 0 })).toBeTrue();
     expect(hasActiveBookFilters({ ...emptyBookFilters(), group: 'none' })).toBeTrue();
+    expect(hasActiveBookFilters({ ...emptyBookFilters(), kids: 'no' })).toBeTrue();
   });
 
   it('emptyBookFilters liefert jedes Mal ein neues Objekt', () => {

@@ -124,7 +124,7 @@ export const TARGET_PREVIEW = 4;
     .pieces:not(:focus-within) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden;
       clip-path: inset(50%); white-space: nowrap; }
     .hint, .meta { margin: 6px 0 0; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .compare { margin-left: -12px; }
+    button.compare { margin-left: -8px; padding-left: 8px; }
     .info { min-width: 0; }
     h2 { margin: 0; font-size: 1.25rem; }
     h3 { margin: 0; font-size: 1.125rem; }
@@ -133,9 +133,9 @@ export const TARGET_PREVIEW = 4;
       display: flex; flex-direction: column; gap: 2px; margin: 8px 0; padding: 10px 12px; border-radius: 8px;
       border-left: 4px solid var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container);
     }
-    .rule-tools { display: flex; flex-wrap: wrap; align-items: center; margin: 4px 0 0 -12px; }
+    .rule-tools { display: flex; flex-wrap: wrap; align-items: center; margin: 4px 0 -8px -12px; }
     .rule-tools:empty { display: none; }
-    .note span { font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    .note > span { font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 199px)); gap: 10px; margin-top: 8px; }
     .more { margin-top: 4px; }
     .later { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
@@ -146,8 +146,8 @@ export const TARGET_PREVIEW = 4;
     @media (max-width: 899.98px) {
       .two { grid-template-columns: 1fr; gap: 12px; }
       .left { position: static; max-width: 360px; margin: 0 auto; width: 100%; }
-      .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    @media (max-width: 599.98px) { .cards { grid-template-columns: repeat(2, minmax(0, 199px)); } }
   `],
 })
 export class PlanPieceViewComponent {

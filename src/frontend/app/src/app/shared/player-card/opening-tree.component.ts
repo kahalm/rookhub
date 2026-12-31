@@ -3,7 +3,7 @@ import { Chess } from 'chess.js';
 import { ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
 import { PLAYER_CARD_API } from './player-card-api';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { cardLang, cardPct, cardSan } from './card-lang';
+import { cardCount, cardLang, cardPct, cardSan } from './card-lang';
 import { OpeningTree, TreeFilter } from '@lh/core/league.models';
 import { DEFAULT_TREE_FILTER } from './tree-filter';
 import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
@@ -43,8 +43,8 @@ export function fenAfter(line: readonly string[]): { fen: string; last?: [string
           <button type="button" [attr.aria-pressed]="color() === 'w'" (click)="setColor('w')">{{ 'playerCard.withWhite' | translate }}</button>
           <button type="button" [attr.aria-pressed]="color() === 's'" (click)="setColor('s')">{{ 'playerCard.withBlack' | translate }}</button>
         </div>
-        <span class="muted small" role="status">@if (loading()) { {{ 'common.loading' | translate }} } @else if (data(); as d) { {{ (d.total === 1 ? 'playerCard.treeTotalOne' : 'playerCard.treeTotal') | translate: { n: d.total } }}
-          @if (active().source === 'both' && d.online !== undefined) { {{ 'playerCard.treeSplit' | translate: { board: d.board ?? 0, online: d.online } }} } }</span>
+        <span class="muted small" role="status">@if (loading()) { {{ 'common.loading' | translate }} } @else if (data(); as d) { {{ (d.total === 1 ? 'playerCard.treeTotalOne' : 'playerCard.treeTotal') | translate: { n: cnt(d.total) } }}
+          @if (active().source === 'both' && d.online !== undefined) { {{ 'playerCard.treeSplit' | translate: { board: cnt(d.board ?? 0), online: cnt(d.online) } }} } }</span>
       </div>
       <nav class="crumbs" [attr.aria-label]="'playerCard.crumbs' | translate">
         <button type="button" class="btn-link" [disabled]="!line().length" (click)="back(0)">{{ 'playerCard.start' | translate }}</button>
@@ -69,7 +69,7 @@ export function fenAfter(line: readonly string[]): { fen: string; last?: [string
                     <tr>
                       <td><button type="button" class="pl" appSpokenMoves (click)="play(m.san)">{{ label(line().length, m.san) }}</button>
                         <span class="tbar"><i [style.width.%]="share(m.n, d.total)"></i></span></td>
-                      <td class="num">{{ m.n }} <span class="muted small">({{ pct(share(m.n, d.total)) }})</span></td>
+                      <td class="num">{{ cnt(m.n) }} <span class="muted small">({{ pct(share(m.n, d.total)) }})</span></td>
                       <td class="num">{{ m.score === null ? '–' : pct(m.score) }}</td>
                       <td class="num muted">{{ m.last ?? '' }}</td>
                     </tr>
@@ -79,7 +79,7 @@ export function fenAfter(line: readonly string[]): { fen: string; last?: [string
             } @else {
               <p class="muted small">{{ 'playerCard.noContinuation' | translate }}</p>
             }
-            @if (d.ended) { <p class="muted small">{{ (d.ended === 1 ? 'playerCard.endedOne' : 'playerCard.ended') | translate: { n: d.ended } }}</p> }
+            @if (d.ended) { <p class="muted small">{{ (d.ended === 1 ? 'playerCard.endedOne' : 'playerCard.ended') | translate: { n: cnt(d.ended) } }}</p> }
             <p class="muted small">{{ 'playerCard.scoreFrom' | translate: { name: d.name.split(',')[0] } }} {{ (color() === 'w' ? 'playerCard.whiteGames' : 'playerCard.blackGames') | translate }}
               @if (active().source !== 'board') { {{ 'playerCard.treeOnlineNote' | translate }} }</p>
           }
@@ -107,6 +107,7 @@ export class OpeningTreeComponent implements OnChanges {
   /** Zug mit Nummer in den Figurenbuchstaben der Kartensprache (RookHub: Oberfläche, LeagueHub: deutsch). */
   label(ply: number, san: string): string { return moveLabel(ply, san, cardLang(this.translate)); }
   pct(p: number): string { return cardPct(p, cardLang(this.translate)); }
+  cnt(n: number): string { return cardCount(n, cardLang(this.translate)); }
   private seq = 0;
 
   ngOnChanges(changes: SimpleChanges): void {

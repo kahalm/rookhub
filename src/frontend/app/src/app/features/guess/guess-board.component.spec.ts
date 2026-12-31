@@ -8,6 +8,7 @@ import { GuessBoardComponent } from './guess-board.component';
 import { GuessHistoryMove, GuessSession } from './guess.service';
 import { guessHistoryRows, skipReason } from './guess-history.util';
 import { AuthService } from '../../core/auth.service';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 function session(over: Partial<GuessSession> = {}): GuessSession {
   return {
@@ -165,6 +166,112 @@ describe('GuessBoardComponent', () => {
 
     expect(c.review.length).toBe(1);
     expect((fixture.nativeElement as HTMLElement).querySelectorAll('.rev-row').length).toBe(1);
+  });
+
+  const doneHistory = [
+    { ply: 0, moveNumber: 1, white: true, san: 'e4', uci: 'e2e4', fen: 'fen-1' },
+    { ply: 1, moveNumber: 1, white: false, san: 'e5', uci: 'e7e5', fen: 'fen-end' },
+  ] as GuessHistoryMove[];
+
+  it('beendeter Lauf: das Brett zeigt die Schlussstellung samt letztem Zug', () => {
+    const fixture = load({ status: 'done', position: null, history: doneHistory, movesPlayed: 1 });
+    http.expectOne(r => r.url === '/api/guess-sessions/3/review').flush([]);
+    expect(fixture.componentInstance.boardFen).toBe('fen-end');
+    expect(fixture.componentInstance.lastMove).toEqual(['e7', 'e5']);
+    expect(fixture.componentInstance.hasBoard).toBeTrue();
+  });
+
+  // Nach dem Schlusszug steht der eigene Zug auf dem Brett, der Verlauf reicht bis zum Ende der Partie.
+  describe('Blättern direkt nach dem Schlusszug', () => {
+    const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+    const full = [
+      { ply: 0, moveNumber: 1, white: true, san: 'e4', uci: 'e2e4', fen: 'fen-0' },
+      { ply: 1, moveNumber: 1, white: false, san: 'e5', uci: 'e7e5', fen: 'fen-1' },
+      { ply: 2, moveNumber: 2, white: true, san: 'Nf3', uci: 'g1f3', fen: 'fen-2' },
+      { ply: 3, moveNumber: 2, white: false, san: 'Nc6', uci: 'b8c6', fen: 'fen-3' },
+    ] as GuessHistoryMove[];
+
+    function finish(from: string, to: string, history: GuessHistoryMove[]) {
+      const fixture = load({ position: { ply: 2, moveNumber: 2, whiteToMove: true, fen: START } as GuessSession['position'] });
+      const c = fixture.componentInstance;
+      c.onMove({ from, to, san: 'N', fen: 'egal' });
+      http.expectOne(r => r.url === '/api/guess-sessions/3/guess').flush({
+        grade: 'similar', points: 1, playedSan: 'N', gameMoveSan: 'Nf3', gameMoveUci: 'g1f3', replySan: null, replyUci: null,
+        diffCp: 0, evalText: null, session: session({ status: 'done', position: null, movesPlayed: 1, history }),
+      });
+      http.expectOne(r => r.url === '/api/guess-sessions/3/review').flush([]);
+      return c;
+    }
+
+    it('zurück führt vor den letzten Rateversuch, vor und „Ende“ zur Schlussstellung', () => {
+      const c = finish('b1', 'c3', full);
+      expect(c.viewLastMove).withContext('eigener Zug').toEqual(['b1', 'c3']);
+      expect(c.atTask).withContext('dahinter geht die Partie weiter').toBeFalse();
+      c.step(-1);
+      expect(c.viewFen).toBe('fen-1');
+      c.step(1);
+      expect(c.viewFen).toBe('fen-2');
+      c.step(1);
+      expect(c.viewFen).toBe('fen-3');
+      expect(c.viewLastMove).toEqual(['b8', 'c6']);
+      expect(c.atTask).toBeTrue();
+      c.step(-1);
+      c.onKey(new KeyboardEvent('keydown', { key: 'End' }));
+      expect(c.viewFen).toBe('fen-3');
+    });
+
+    it('abweichender Zug am letzten Halbzug: „vor“ zeigt den Partiezug', () => {
+      const c = finish('b1', 'c3', full.slice(0, 3));
+      expect(c.atTask).toBeFalse();
+      c.step(1);
+      expect(c.viewFen).toBe('fen-2');
+      expect(c.atTask).toBeTrue();
+    });
+
+    it('Partiezug am letzten Halbzug: das Brett steht schon am Ende', () => {
+      expect(finish('g1', 'f3', full.slice(0, 3)).atTask).toBeTrue();
+    });
+  });
+
+  it('beendeter Lauf ohne gewerteten Zug: öffnet auf der Schlussstellung, nicht auf der Grundstellung', () => {
+    const fixture = load({ status: 'done', position: null, history: doneHistory, movesPlayed: 0 });
+    http.expectOne(r => r.url === '/api/guess-sessions/3/review').flush([]);
+    expect(fixture.componentInstance.viewFen).toBe('fen-end');
+    expect(fixture.componentInstance.atTask).toBeTrue();
+  });
+
+  it('beendeter Lauf ohne Verlauf (gelöschte Partie): kein Brett statt der Grundstellung', () => {
+    const fixture = load({ status: 'done', position: null, movesPlayed: 1 });
+    http.expectOne(r => r.url === '/api/guess-sessions/3/review').flush([]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('app-chess-board')).toBeNull();
+    expect(el.querySelector('.done')).not.toBeNull();
+  });
+
+  it('Rückblick: Spaltenköpfe Zug, Partie, Du, Punkte über denselben Spalten wie die Zeilen', () => {
+    const fixture = load({ status: 'done', position: null, movesPlayed: 1 });
+    http.expectOne(r => r.url === '/api/guess-sessions/3/review').flush([
+      { ply: 8, moveNumber: 5, white: true, gameSan: 'Re1', playedSan: 'd3', points: 1, grade: 'similar' }]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const head = el.querySelector('.review[role=table] .rev-head')!, row = el.querySelector('.rev-row')!;
+    expect(Array.from(head.querySelectorAll('[role=columnheader]')).map(x => x.textContent!.trim()))
+      .toEqual(['guess.reviewCol.move', 'guess.reviewCol.game', 'guess.reviewCol.you', 'guess.reviewCol.points']);
+    expect(row.children.length).toBe(head.children.length);
+    expect(getComputedStyle(row).gridTemplateColumns).toBe(getComputedStyle(head).gridTemplateColumns);
+  });
+
+  it('Punkte eines gleichwertigen Zugs: mindestens 4,5:1 auf der Karte, hell und dunkel', () => {
+    const was = setDarkTheme(false);
+    const clean = mountWithComponentStyles(GuessBoardComponent,
+      '<div class="rev-row g-similar"><span class="pts probe">+1</span></div>', 'var(--mat-sys-surface-container-low)');
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        expect(textContrast(document.querySelector('.pts.probe')!)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
+      }
+    } finally { clean(); setDarkTheme(was); }
   });
 
   it('holt fuer einen laufenden Lauf keinen Rueckblick', () => {

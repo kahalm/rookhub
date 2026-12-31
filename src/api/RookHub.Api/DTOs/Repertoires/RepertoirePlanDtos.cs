@@ -20,8 +20,9 @@ public sealed record MovePlanRulesRequest(string? From, string? To);
 /// <summary>Ein Halbzug einer Linie: SAN (englisch, ohne Zeichen), Felder und die Figurenstellung DANACH (erstes FEN-Feld).</summary>
 public sealed record PlanMoveDto(string San, string From, string To, string Fen);
 
-/// <summary><c>Variation</c>: eine Nebenvariante der Linie <c>GameIndex</c>, mit den Zügen davor.</summary>
-public sealed record PlanLineDto(int GameIndex, string Name, List<PlanMoveDto> Moves, bool Variation = false);
+/// <summary><c>Variation</c>: eine Nebenvariante der Linie <c>GameIndex</c>, mit den Zügen davor. <c>Number</c>: Platz der
+/// Linie im Kapitel ab 1, wie in der Linienliste (Erklär-Abschnitte zählen mit); eine Nebenvariante trägt die ihrer Linie.</summary>
+public sealed record PlanLineDto(int GameIndex, string Name, List<PlanMoveDto> Moves, bool Variation = false, int Number = 0);
 
 /// <summary>
 /// Ein Zug der trainierten Seite, je Stellung davor einmal gezählt. <c>Origin</c> = Ausgangsfeld der Figur in der

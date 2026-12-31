@@ -19,7 +19,7 @@ name: Build Android TWA (AAB)
 # `v<APP_VERSION>` gehängt und als "latest" markiert — damit der /install-Download-Link
 # (releases/latest/download/app-release-signed.apk) immer die aktuelle App liefert.
 #
-# Variant 'prod' → twa-manifest.json (rookhub.oberschmid.homes, Play-Store-App)
+# Variant 'prod' → twa-manifest.json (rookhub.org, Play-Store-App)
 # Variant 'dev'  → twa-manifest.dev.json (rookhub-dev.oberschmid.homes,
 #                                          separater packageId, parallel installierbar)
 #
@@ -116,7 +116,7 @@ jobs:
             echo "Using dev manifest (rookhub-dev.oberschmid.homes)"
             cp twa-manifest.dev.json twa-manifest.json
           else
-            echo "Using prod manifest (rookhub.oberschmid.homes)"
+            echo "Using prod manifest (rookhub.org)"
           fi
           cat twa-manifest.json | head -20
           # Teilen-Ziel: Chrome verlangt die VOLLE Adresse. Mit "/api/…" steht RookHub zwar im Teilen-Menü, öffnet aber nur

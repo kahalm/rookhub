@@ -5,7 +5,11 @@ export const OWN_GAME_STYLES = `
     @media (min-width: 769px) {
       .viewer.own {
         --moves-width: clamp(280px, 30vw, 520px); --side-width: 0px;
-        --board-size: clamp(360px, min(calc(100vh - 290px - var(--recap-room, 0px)), calc(96vw - var(--moves-width) - 100px)), var(--board-max, 760px));
+      }
+      /* Dieselbe Größe auch von 1280 bis 1439 px, wo die geteilte Partie wegen ihrer Knopfzeile kleiner rechnet; nur mit
+         „Partie analysieren“ hat auch der Kopf der eigenen Partie dort eine zweite Zeile (48 px). */
+      .viewer.own:has(.header-actions) {
+        --board-size: clamp(360px, min(calc(100vh - 290px - var(--head-row, 0px) - var(--recap-room, 0px)), calc(96vw - var(--moves-width) - 100px)), var(--board-max, 760px));
       }
       .own .body, .own .body.training {
         display: grid; gap: 0 20px; grid-template-columns: var(--board-size) var(--moves-width);
@@ -21,6 +25,7 @@ export const OWN_GAME_STYLES = `
       .own .body > .side-section.open { grid-row: 2 / -1; align-self: stretch; min-height: 264px; contain: size; }
       .own .side-section.open > .study-tabs { flex: 1; min-height: 0; }
     }
+    @media (min-width: 769px) and (max-width: 1439.98px) { .viewer.own:has(.analyze-wrap) { --head-row: 48px; } }
     .own .moves-top { border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-bottom: 0; border-radius: 10px 10px 0 0; }
     .own .moves-section { border-top: 0; border-radius: 0 0 10px 10px; }
     .own .body .study-tabs { border-radius: 0; border-bottom: 0; }

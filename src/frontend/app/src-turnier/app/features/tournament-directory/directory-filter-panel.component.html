@@ -126,6 +126,6 @@
       <input matInput type="number" min="0" [ngModel]="minPlayers()" (ngModelChange)="patch.emit({ minPlayers: $event })" (change)="reload.emit()" />
     </mat-form-field>
 
-    <button mat-button (click)="reset.emit()">{{ 'tournamentDirectory.reset' | translate }}</button>
+    <button mat-button (click)="reset.emit()">{{ 'common.reset' | translate }}</button>
   </div>
 </div>

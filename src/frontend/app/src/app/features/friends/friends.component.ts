@@ -9,6 +9,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatListModule } from '@angular/material/list';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -32,7 +33,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-friends',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatCardModule, MatListModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatTabsModule, IconLabelDirective, MatBadgeModule, MatMenuModule, TranslatePipe, LoadingSpinnerComponent, PuzzleThemePipe, LoadErrorComponent],
+  imports: [GoldIconComponent, CommonModule, FormsModule, RouterModule, MatCardModule, MatListModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatTabsModule, IconLabelDirective, MatBadgeModule, MatMenuModule, TranslatePipe, LoadingSpinnerComponent, PuzzleThemePipe, LoadErrorComponent],
   template: `
     <div class="friends-container">
       <h1>{{ 'friends.title' | translate }}</h1>
@@ -50,11 +51,12 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
           <mat-card-header><mat-card-title>{{ 'friends.searchResults' | translate }}</mat-card-title></mat-card-header>
           <mat-list>
             @for (user of searchResults; track user.userId) {
-              <mat-list-item>
+              <mat-list-item class="wrap-item">
                 <span matListItemTitle>{{ user.username }}</span>
                 <span matListItemLine>{{ user.displayName || '' }}</span>
-                @if (getChessIdentities(user)) {
-                  <span matListItemLine class="chess-identities">{{ getChessIdentities(user) }}</span>
+                @let ids = getChessIdentities(user);
+                @if (ids.length) {
+                  <span matListItemLine class="chess-identities wrap-text"><span class="rh-dots">@for (id of ids; track id) { <span>{{ id }}</span> }</span></span>
                 }
                 <button mat-icon-button (click)="sendRequest(user.userId)" matListItemMeta [appIconLabel]="'friends.aria.sendRequest' | translate">
                   <mat-icon>person_add</mat-icon>
@@ -102,7 +104,10 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
                   </div>
                 </mat-list-item>
               } @empty {
-                <p class="empty-state">{{ 'friends.empty.friends' | translate }}</p>
+                <div class="empty-state">
+                  <app-gold-icon name="community" />
+                  <p>{{ 'friends.empty.friends' | translate }}</p>
+                </div>
               }
             </mat-list>
           }
@@ -154,9 +159,9 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
           <h3 class="section-title">{{ 'friends.challenges.inbox' | translate }}</h3>
           <mat-list>
             @for (c of incoming; track c.id) {
-              <mat-list-item>
-                <span matListItemTitle>{{ 'friends.challenges.fromLine' | translate:{ name: c.fromDisplayName || c.fromUsername, rating: c.rating } }}</span>
-                <span matListItemLine class="themes">@if (c.title) { {{ c.title }} } @else { @for (t of themeList(c.themes); track t) { <span class="theme">{{ t | puzzleTheme }}</span> } }</span>
+              <mat-list-item class="wrap-item">
+                <span matListItemTitle class="wrap-text">{{ 'friends.challenges.fromLine' | translate:{ name: c.fromDisplayName || c.fromUsername, rating: c.rating } }}</span>
+                <span matListItemLine class="themes wrap-text">@if (c.title) { <span>{{ c.title }}</span> } @else { @for (t of themeList(c.themes); track t) { <span class="theme">{{ t | puzzleTheme }}</span> } }</span>
                 <!-- UI-Sweep 2026-10-11 (d1-rk-revenge-loesen-knopf-kaputt): matListItemMeta auf dem Container, nicht auf
                      dem Knopf — sonst übernimmt der Knopf Schrift/Farbe/Ausrichtung des Listen-Endbereichs. -->
                 <div matListItemMeta class="item-action">
@@ -177,13 +182,13 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
           <h3 class="section-title">{{ 'friends.challenges.sent' | translate }}</h3>
           <mat-list>
             @for (c of outgoing; track c.id) {
-              <mat-list-item>
-                <span matListItemTitle>{{ 'friends.challenges.toLine' | translate:{ name: c.toDisplayName || c.toUsername, rating: c.rating } }}</span>
+              <mat-list-item class="wrap-item">
+                <span matListItemTitle class="wrap-text">{{ 'friends.challenges.toLine' | translate:{ name: c.toDisplayName || c.toUsername, rating: c.rating } }}</span>
                 <span matListItemLine class="status" [class.solved]="c.status === 'Solved'" [class.failed]="c.status === 'Failed'">
                   @switch (c.status) {
-                    @case ('Solved') { ✓ {{ 'friends.challenges.statusSolved' | translate:{ time: c.timeSpentSeconds } }} }
-                    @case ('Failed') { ✗ {{ 'friends.challenges.statusFailed' | translate }} }
-                    @default { ⏳ {{ 'friends.challenges.statusPending' | translate }} }
+                    @case ('Solved') { <span>✓ {{ 'friends.challenges.statusSolved' | translate:{ time: c.timeSpentSeconds } }}</span> }
+                    @case ('Failed') { <span>✗ {{ 'friends.challenges.statusFailed' | translate }}</span> }
+                    @default { <span>⏳ {{ 'friends.challenges.statusPending' | translate }}</span> }
                   }
                 </span>
               </mat-list-item>
@@ -199,18 +204,18 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
           <h3 class="section-title">{{ 'friends.revengeNotifications.title' | translate }}</h3>
           <mat-list>
             @for (n of revengeNotifications; track n.id) {
-              <mat-list-item [class.unseen]="!n.seen">
-                <span matListItemTitle>
+              <mat-list-item class="wrap-item" [class.unseen]="!n.seen">
+                <span matListItemTitle class="wrap-text">
                   @if (n.solved) {
-                    {{ 'friends.revengeNotifications.solved' | translate:{ name: n.avengerDisplayName || n.avengerUsername, rating: n.rating } }}
+                    <span>{{ 'friends.revengeNotifications.solved' | translate:{ name: n.avengerDisplayName || n.avengerUsername, rating: n.rating } }}</span>
                   } @else {
-                    {{ 'friends.revengeNotifications.failed' | translate:{ name: n.avengerDisplayName || n.avengerUsername, rating: n.rating } }}
+                    <span>{{ 'friends.revengeNotifications.failed' | translate:{ name: n.avengerDisplayName || n.avengerUsername, rating: n.rating } }}</span>
                   }
                 </span>
                 <span matListItemLine class="when">{{ n.createdAt | date:'short' }}</span>
                 <button mat-icon-button matListItemMeta [routerLink]="['/puzzles', n.puzzleId]"
-                        [appIconLabel]="'friends.revengeNotifications.openPuzzle' | translate">
-                  <mat-icon>open_in_new</mat-icon>
+                        [appIconLabel]="'common.openPuzzle' | translate">
+                  <mat-icon>visibility</mat-icon>
                 </button>
               </mat-list-item>
             } @empty {
@@ -249,15 +254,23 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
       font-size: 0.75rem; line-height: 1.4; text-align: center;
       background: color-mix(in srgb, currentColor 14%, transparent);
     }
-    .chess-identities { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
+    /* Suchtreffer und Duelle: Texte brechen um statt mit „…“ zu enden, die Zeile wächst mit (Muster .rev-item der
+       Revanche-Seite; die Material-Liste setzt sonst nowrap und feste 64/88 px). */
+    .wrap-item.mat-mdc-list-item { height: auto; padding-top: 8px; padding-bottom: 8px; }
+    .wrap-item .wrap-text.mdc-list-item__primary-text, .wrap-item .wrap-text.mat-mdc-list-item-line {
+      white-space: normal; overflow: visible; text-overflow: clip; height: auto; overflow-wrap: anywhere;
+    }
+    .chess-identities { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    /* Materials Grundlinien-Stütze gäbe vor dem Flex-Kasten (.rh-dots) eine leere Zeile. */
+    .wrap-item .chess-identities.mat-mdc-list-item-line::before { display: none; }
     .section-title { margin: 8px 1rem 0; font-size: 0.95rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
-    .themes { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
+    .themes { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .theme + .theme::before { content: ', '; }
     .item-action { display: flex; align-items: center; height: 100%; }
     .status { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .status.solved { color: var(--rh-success); }
     .status.failed { color: var(--rh-error); }
-    .when { font-size: 0.72rem; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
+    .when { font-size: 0.72rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .unseen { background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); border-radius: 6px; }
     @media (max-width: 768px) {
       .friends-container { padding: 0.75rem; }
@@ -459,12 +472,12 @@ export class FriendsComponent implements OnInit {
     });
   }
 
-  getChessIdentities(user: UserSearchResult | Friend): string {
+  getChessIdentities(user: UserSearchResult | Friend): string[] {
     const parts: string[] = [];
     if (user.chessComUsername) parts.push(`chess.com: ${user.chessComUsername}`);
     if (user.lichessUsername) parts.push(`lichess: ${user.lichessUsername}`);
     if (user.fideId) parts.push(`FIDE: ${user.fideId}`);
     if (user.chessResultsId) parts.push(`CR: ${user.chessResultsId}`);
-    return parts.join(' | ');
+    return parts;
   }
 }

@@ -23,5 +23,7 @@ describe('WeeklyBreakdownDialogComponent', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(WeeklyBreakdownDialogComponent);
     expect(fixture.componentInstance).toBeTruthy();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('h2').textContent).toMatch(/^\S/);   // d15-t-dialogtitel-eingerueckt
   });
 });

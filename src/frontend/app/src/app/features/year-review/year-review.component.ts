@@ -68,7 +68,6 @@ const POLL_TRIES = 30;
         <app-slide-show [review]="o.review">
           <div empty class="empty-links">
             <a mat-flat-button routerLink="/puzzles">{{ 'yearReview.empty.puzzles' | translate }}</a>
-            <a mat-stroked-button routerLink="/courses">{{ 'yearReview.empty.courses' | translate }}</a>
           </div>
           <section class="share">
             <h2>{{ 'yearReview.link.title' | translate }}</h2>
@@ -104,6 +103,7 @@ const POLL_TRIES = 30;
     .share p { margin: 0; max-width: 70ch; }
     .link { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
     .link a { overflow-wrap: anywhere; }
+    .note a, .link a { color: var(--rh-accent); }
     .empty-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
   `],
 })

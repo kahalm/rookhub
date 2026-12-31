@@ -10,6 +10,8 @@ export interface EvalGraphMark {
   /** Wird CSS-Klasse des Punkts (`dot <kind>`) — Haken für Tests und Styling, keine Farbe. */
   kind: string;
   color: string;
+  /** Zeichen der Zug-Klasse („??“) — im E-Ink-Modus steht es im Punkt, sonst unterschiede ihn dort nur die Farbe. */
+  symbol?: string;
 }
 
 /** Breite des Koordinatensystems — die SVG wird per `preserveAspectRatio="none"` auf die Spalte
@@ -71,7 +73,7 @@ interface Pt { x: number; y: number; }
       </svg>
       <!-- Punkte als HTML: in einer verzerrten SVG (preserveAspectRatio="none") würden Kreise zu Ellipsen. -->
       @for (d of dots(); track d.ply) {
-        <span [class]="'dot ' + d.kind" [style.background]="d.color" [style.left.%]="d.left" [style.top.%]="d.top"></span>
+        <span [class]="'dot ' + d.kind" [class.has-symbol]="!!d.symbol" [style.background]="d.color" [style.left]="inside(d.left)" [style.top]="inside(d.top)">@if (d.symbol) {<span class="symbol" aria-hidden="true">{{ d.symbol }}</span>}</span>
       }
       @for (p of lonePoints(); track $index) {
         <span class="dot lone" [style.left.%]="p.left" [style.top.%]="p.top"></span>
@@ -81,6 +83,7 @@ interface Pt { x: number; y: number; }
   styles: [`
     :host { display: block; width: 100%; }
     .graph {
+      --dot-inset: 6px;   /* halber Punkt + Ring: so weit bleibt er vom Rand, sonst schnitte overflow ihn an */
       position: relative; height: 120px; cursor: pointer; overflow: hidden;
       background: #4a4a4a; border-radius: 4px;
       border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
@@ -97,6 +100,13 @@ interface Pt { x: number; y: number; }
       transform: translate(-50%, -50%); pointer-events: none;
       box-shadow: 0 0 0 1.5px rgba(0, 0, 0, 0.55);
     }
+    .symbol { display: none; }
+    :host-context(.eink) .graph { --dot-inset: 9px; }
+    :host-context(.eink) .dot.has-symbol {
+      width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid #000; background: #fff !important; box-shadow: none;
+      display: flex; align-items: center; justify-content: center;
+    }
+    :host-context(.eink) .symbol { display: block; color: #000; font-size: 10px; font-weight: 700; line-height: 1; }
     .dot.lone { width: 4px; height: 4px; background: #9e9e9e; box-shadow: none; }
   `],
 })
@@ -185,10 +195,13 @@ export class EvalGraphComponent {
     return this.marks()
       .filter(m => series[m.ply + 1] != null)
       .map(m => ({
-        ply: m.ply, kind: m.kind, color: m.color,
+        ply: m.ply, kind: m.kind, color: m.color, symbol: m.symbol,
         left: (this.x(m.ply + 1) / W) * 100, top: 100 - (series[m.ply + 1] as number),
       }));
   });
+
+  /** Lage eines Punkts in Prozent, aber immer ganz innerhalb der Kurve. */
+  inside(percent: number): string { return `clamp(var(--dot-inset), ${percent}%, calc(100% - var(--dot-inset)))`; }
 
   readonly cursorX = computed(() => {
     const n = this.plies();

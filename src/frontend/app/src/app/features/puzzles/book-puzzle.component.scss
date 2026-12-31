@@ -71,10 +71,6 @@
         mat-icon { color: var(--rh-info); }
       }
       .info-line-sub { margin: 0 0 0.5rem; opacity: 0.75; font-size: 0.95em; }
-      .info-line-nav {
-        display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-        .info-line-pos { font-variant-numeric: tabular-nums; min-width: 3.5rem; text-align: center; }
-      }
     }
 
     /* ===== App-Vollbild (Host-Klasse auf app-root) =====

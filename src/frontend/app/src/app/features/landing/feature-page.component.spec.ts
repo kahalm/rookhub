@@ -47,6 +47,15 @@ describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
     }
   });
 
+  it('nennt den Regler wie die App: „Rechentiefe des Computers“, nicht „Stockfish-Tiefe“', () => {
+    expect(JSON.stringify(FEATURE_PAGES)).not.toMatch(/Stockfish[- ](Tiefe|depth)/i);
+  });
+
+  // DESIGN 6, Glossar: diese Texte stehen im Quelltext, die Wache über en.json (d4-partien-texte.spec) sieht sie nicht.
+  it('englisch „log in“, nie „sign in“', () => {
+    expect(JSON.stringify(FEATURE_PAGES.en)).not.toMatch(/\bsign(ed|ing|s)?[ -](in|out)\b|\blogout\b/i);
+  });
+
   it('Angemeldete sehen am Ende genau einen Knopf zur Funktion, keine Konto-Aufforderung', () => {
     for (const lang of LANGS) {
       for (const slug of FEATURE_SLUGS) {

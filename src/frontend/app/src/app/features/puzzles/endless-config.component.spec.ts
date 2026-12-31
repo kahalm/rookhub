@@ -5,6 +5,7 @@ import { EndlessConfigComponent } from './endless-config.component';
 import { EndlessConfig } from './endless-storage.service';
 import { EndlessFasttrackState } from './endless-fasttrack-state';
 import { ThemePreset } from './puzzle-theme-presets';
+import { coarseRuleFor } from '../../testing/coarse-pointer-rules';
 
 /** Start-Bildschirm des Endlos-Modus (Zerlegung Z19); die Themen-Fälle stammen aus endless-puzzle.component.spec.ts. */
 describe('EndlessConfigComponent', () => {
@@ -377,6 +378,67 @@ describe('EndlessConfigComponent', () => {
       const t = (await (await fetch('/i18n/de.json')).json()).endless.timed;
       expect(t.rules.match(/[.!?](\s|$)/g).length).toBe(1);
       expect((t.rules + t.incrementHint + t.delayHint + t.livesHint).match(/drei Fehler/g).length).toBe(1);
+    });
+  });
+
+  describe('Design-Runde d15', () => {
+    afterEach(() => TestBed.resetTestingModule());
+
+    it('Schnellauswahl: grober Zeiger bekommt ≥ 36 px Höhe, 44 px Trefferfläche, ohne Überlappung', () => {
+      create({}, true);
+      const chip = coarseRuleFor('.theme-preset-chip')!;
+      expect(chip).toBeDefined();
+      const minH = parseFloat(chip.style.minHeight);
+      expect(minH).toBeGreaterThanOrEqual(36);
+      expect(parseFloat(chip.style.minWidth)).toBeGreaterThanOrEqual(44);
+      const grow = -parseFloat(coarseRuleFor('.theme-preset-chip', '::after')!.style.top) - 1;   // abzüglich 1 px Rahmen
+      expect(minH + 2 * grow).toBeGreaterThanOrEqual(44);
+      expect(parseFloat(coarseRuleFor('.theme-presets-chips')!.style.gap)).toBeGreaterThanOrEqual(2 * grow);
+    });
+
+    it('„Verlauf“: Symbol so groß und mit demselben Abstand wie bei „Lauf teilen“', () => {
+      const { fixture, el } = create();
+      fixture.componentRef.setInput('sessionCount', 3);
+      fixture.componentRef.setInput('isLoggedIn', true);
+      fixture.detectChanges();
+      const icon = (sel: string) => { const s = getComputedStyle(el.querySelector(sel + ' mat-icon')!); return [s.width, s.marginRight]; };
+      expect(icon('.history-link')).toEqual(icon('.share-run'));
+    });
+
+    it('der Fortsetzen-Kasten hat Abstand zum Untertitel', () => {
+      const { fixture, el } = create();
+      fixture.componentRef.setInput('activeGameState', { level: 0, solved: 0, lives: 3, maxRatingReached: 700 });
+      fixture.detectChanges();
+      expect(getComputedStyle(el.querySelector('.resume-banner')!).marginTop).toBe('12px');
+    });
+
+    it('Handy-Regel der Themenzeile steht hinter der Grundregel und gewinnt', () => {
+      const css = ((EndlessConfigComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ');
+      const media = css.search(/@media \(max-width: ?768px\)/);
+      expect(media).toBeGreaterThan(css.search(/\.themes-row[^{]*\{ ?display: ?flex/));
+      expect(css.slice(media)).toMatch(/\.themes-row[^{]*\{ ?flex-direction: ?column; ?align-items: ?stretch/);
+    });
+
+    it('erster Lauf: ein Satz statt der Schwellenfelder, danach die Felder', () => {
+      for (const first of [true, false]) {
+        const { c, fixture, el, fasttrack } = create();
+        fasttrack.phase1Step = 50;
+        c.showAdvanced.set(true);
+        fixture.componentRef.setInput('isFirstRun', first);
+        fixture.detectChanges();
+        expect(el.querySelector('.threshold-fields') === null).toBe(first);
+        expect(el.querySelector('.first-run-explain') !== null).toBe(first);
+        expect(el.querySelector('.fasttrack-preview')).not.toBeNull();
+        TestBed.resetTestingModule();
+      }
+    });
+
+    it('die Vorschau zeigt keine Wertung über dem Puzzle-Bestand', () => {
+      const { c, fixture, fasttrack } = create();
+      fasttrack.phase1Step = 50;
+      fixture.componentRef.setInput('isFirstRun', true);
+      fixture.componentRef.setInput('puzzleRange', { min: 400, max: 900 });
+      expect(Math.max(...c.chainPreview.map((p: { rating: number }) => p.rating))).toBe(900);
     });
   });
 });

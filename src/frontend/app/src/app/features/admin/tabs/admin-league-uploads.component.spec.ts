@@ -3,6 +3,8 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AdminLeagueUploadsComponent, LeagueUploadBatch, leagueHubScanUrl } from './admin-league-uploads.component';
+import { effectiveBackground, setDarkTheme, textContrast } from '../../../testing/contrast';
+import { useRealTranslations } from '../../../testing/real-translations';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { of } from 'rxjs';
@@ -131,6 +133,14 @@ describe('AdminLeagueUploadsComponent', () => {
     expect(items[0].disabled).toBeTrue();
     expect(items[0].textContent).toContain('admin.uploads.readOneTooMany');
     expect(items[1].disabled).toBeFalse();
+    // d15-rk-menue-sperrgrund-zu-blass: Materials 38 % Deckkraft trifft den Grund nicht mehr
+    expect(getComputedStyle(items[0]).opacity).toBe('1');
+    expect(getComputedStyle(items[1]).opacity).toBe('1');
+    const why = items[0].querySelector('.why')!;
+    for (const dark of [false, true]) {
+      const was = setDarkTheme(dark);
+      try { expect(textContrast(why)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5); } finally { setDarkTheme(was); }
+    }
   });
 
   // Wunsch 2026-11-08: „da wär auch ein Erledigt-Knopf gut (markiert als erledigt)"
@@ -175,5 +185,118 @@ describe('AdminLeagueUploadsComponent', () => {
   it('LeagueHub-Adresse der Einlesung aus der RookHub-Adresse', () => {
     expect(leagueHubScanUrl(5, 'https://rookhub.oberschmid.homes')).toBe('https://leaguehub.oberschmid.homes/verein/formular/5');
     expect(leagueHubScanUrl(5, 'http://rookhub-dev.oberschmid.homes')).toBe('http://leaguehub-dev.oberschmid.homes/verein/formular/5');
+  });
+
+  const doneBatch: LeagueUploadBatch = { ...batch, club: 'Testverein', doneAt: '2026-11-08T19:00:00Z', readQueuedAt: '2026-11-08T12:00:00Z', readScanIds: [101, 102] };
+
+  // d15-rk-admin-uploads-tabelle-schmal-abgeschnitten
+  for (const width of [390, 820]) {
+    it(`${width} px: Karten statt Tabelle, alle Aktionen im sichtbaren Bereich`, async () => {
+      await loaded([doneBatch, { ...batch, id: 4, files: 4, finishedAt: null }]);
+      const el = fixture.nativeElement as HTMLElement;
+      el.style.cssText = `display: block; width: ${width}px`;
+      expect(el.querySelector('.tbl-wrap')!.getBoundingClientRect().height).toBe(0);
+      expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+      const right = el.getBoundingClientRect().right;
+      const cards = Array.from(el.querySelectorAll('.up-card'));
+      expect(cards.length).toBe(2);
+      for (const card of cards) {
+        const buttons = Array.from(card.querySelectorAll('.acts-row button'));
+        expect(buttons.length).toBe(4);
+        for (const b of buttons) {
+          const r = b.getBoundingClientRect();
+          expect(r.width).toBeGreaterThan(0);
+          expect(r.right).toBeLessThanOrEqual(right);
+        }
+      }
+    });
+  }
+
+  it('ab 900 px die Tabelle im eigenen Scrollkasten, keine Karten', async () => {
+    await loaded();
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.cssText = 'display: block; width: 1200px';
+    expect(el.querySelector('.tbl-wrap.rh-scroll-hint-x')!.getBoundingClientRect().height).toBeGreaterThan(0);
+    expect(getComputedStyle(el.querySelector('.tbl-wrap')!).overflowX).toBe('auto');
+    expect(getComputedStyle(el.querySelector('.up-cards')!).display).toBe('none');
+  });
+
+  // d15-rk-admin-uploads-links-erledigt-kontrast
+  for (const dark of [false, true]) {
+    it(`erledigte Zeile bleibt lesbar (${dark ? 'dunkel' : 'hell'})`, async () => {
+      const was = setDarkTheme(dark);
+      try {
+        await loaded([doneBatch]);
+        const el = fixture.nativeElement as HTMLElement;
+        el.style.color = 'var(--mat-sys-on-surface)';
+        expect(effectiveBackground(el).length).toBe(4);
+        for (const sel of ['.read-mark a', '.done-mark', '.club', '.comment']) {
+          const cell = el.querySelector('tr.done ' + sel)!;
+          expect(textContrast(cell)).withContext(sel).toBeGreaterThanOrEqual(4.5);
+          expect(getComputedStyle(cell.closest('td')!).opacity).toBe('1');
+        }
+      } finally { setDarkTheme(was); }
+    });
+  }
+
+  for (const dark of [false, true]) {
+    it(`erledigte Zeile einheitlich gedämpft, Links in Akzentfarbe (${dark ? 'dunkel' : 'hell'})`, async () => {
+      const was = setDarkTheme(dark);
+      try {
+        await loaded([doneBatch]);
+        const el = fixture.nativeElement as HTMLElement;
+        const color = (e: Element) => getComputedStyle(e).color;
+        const accent = document.createElement('span');
+        accent.style.color = 'var(--rh-accent)';
+        el.appendChild(accent);
+        for (const root of ['tr.done', '.up-text.done']) {
+          const who = color(el.querySelector(root + ' .who > span')!);
+          for (const sel of ['.when > span', '.club', '.read-mark', '.done-mark', '.comment']) {
+            expect(color(el.querySelector(`${root} ${sel}`)!)).withContext(`${root} ${sel}`).toBe(who);
+          }
+          expect(color(el.querySelector(root + ' .read-mark a')!)).toBe(color(accent));
+        }
+      } finally { setDarkTheme(was); }
+    });
+  }
+
+  it('Knöpfe der Tabelle bleiben am Laptop einzeilig, die Tabelle passt', async () => {
+    await useRealTranslations('de');
+    await loaded([doneBatch, { ...batch, id: 4, comment: 'Runde 3, Bretter 1 bis 4 und die Nachtragspartie vom Dienstag' }]);
+    const el = fixture.nativeElement as HTMLElement;
+    for (const width of [1100, 1200, 1300]) {
+      el.style.cssText = `display: block; width: ${width}px`;
+      const labels = Array.from(el.querySelectorAll<HTMLElement>('td.acts .mdc-button__label'));
+      expect(labels.map(l => l.textContent!.trim())).toContain('Wieder öffnen');
+      for (const l of labels) {
+        expect(l.getBoundingClientRect().height).withContext(`${width} px: ${l.textContent}`).toBeLessThan(30);
+      }
+      const wrap = el.querySelector('.tbl-wrap')!;
+      expect(wrap.scrollWidth).withContext(`${width} px`).toBeLessThanOrEqual(wrap.clientWidth);
+    }
+  });
+
+  it('„Löschen“ steht nur im ⋮-Menü und fragt nach (d15-rk-admin-uploads-loeschen-nicht-rot)', async () => {
+    await loaded();
+    answer = false;
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).not.toContain('common.delete');
+    const more = el.querySelector('td.acts .more-btn') as HTMLButtonElement;
+    expect(more.getAttribute('aria-label')).toBe('common.moreActions');
+    more.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    (document.querySelector('.mat-mdc-menu-item.delete-item') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(asked).toEqual(['admin.uploads.deleteConfirm']);
+    http.expectNone('/api/admin/league-uploads/3');
+  });
+
+  it('Absender und Verein als eigene Angaben, kein Text-Trennpunkt (d15-rk-admin-uploads-trennpunkt-allein)', async () => {
+    await loaded([{ ...doneBatch, finishedAt: null }]);
+    const row = fixture.nativeElement.querySelector('tbody tr') as HTMLElement;
+    expect(Array.from(row.querySelectorAll('.who.rh-dots > span')).map(s => s.textContent)).toEqual(['kahalm', 'Testverein']);
+    expect(row.querySelectorAll('.when.rh-dots > span').length).toBe(2);
+    expect(row.textContent).not.toContain('·');
   });
 });

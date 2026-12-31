@@ -2,6 +2,7 @@ import { computed, signal } from '@angular/core';
 import { ClubClient } from '../../core/club-api.service';
 import { ClubPairing, LeagueScanState, RosterPerson, SideMatch } from '../../core/club.models';
 import { normalizeResult, presetYear } from '../../core/club-format';
+import { boardResult } from '../../core/league-format';
 import { pairingText } from './import-review';
 
 export type Side = 'white' | 'black';
@@ -63,7 +64,7 @@ export class ScanHeaderForm {
   /** Wie die Partie in der Datenbank steht (Jahr · Weiß – Schwarz · Ergebnis). */
   readonly preview = computed(() => {
     const shown = (k: Side) => this.replace(k)() ? this.opts.anon() : this.match(k)()?.name || this.name(k)().trim() || '?';
-    return [this.year() ?? 'ohne Jahr', `${shown('white')} – ${shown('black')}`, this.result() === '*' ? 'Ergebnis offen' : this.result()]
+    return [this.year() ?? 'ohne Jahr', `${shown('white')} – ${shown('black')}`, boardResult(this.result()) || 'Ergebnis offen']
       .join(' · ');
   });
 

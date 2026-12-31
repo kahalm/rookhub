@@ -24,4 +24,15 @@ describe('ShareLineDialogComponent', () => {
     const fixture = TestBed.createComponent(ShareLineDialogComponent);
     expect(fixture.componentInstance).toBeTruthy();
   });
+
+  it('Link endet mit „…“ statt mitten im Zeichen (d15-rk-kopierfeld-ohne-auslassung)', () => {
+    TestBed.configureTestingModule({
+      imports: [ShareLineDialogComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: MatDialogRef, useValue: { close: () => {} } }, { provide: MAT_DIALOG_DATA, useValue: { url: 'https://x.test/l/abc' } }],
+    });
+    const fixture = TestBed.createComponent(ShareLineDialogComponent);
+    fixture.detectChanges();
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.link-input')).textOverflow).toBe('ellipsis');
+  });
 });

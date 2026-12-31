@@ -118,8 +118,16 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
     return i !== null && i !== (this.session?.history.length ?? 0) - 1;
   }
 
-  /** Steht das Brett auf der Aufgabe (dann fuehrt „vor" nirgendwohin)? */
-  get atTask(): boolean { return !this.browsing; }
+  /**
+   * Steht das Brett auf der Aufgabe (dann fuehrt „vor" nirgendwohin)? Beendet gibt es keine Aufgabe mehr: das Ende
+   * ist die Schlussstellung, und der letzte Rateversuch auf dem Brett steht davor.
+   */
+  get atTask(): boolean {
+    if (this.session?.status !== 'done') return !this.browsing;
+    return this.browseIndex === null ? this.finishedAt === null : !this.browsing;
+  }
+  /** Beendet, der letzte Rateversuch steht noch auf dem Brett: sein Halbzug im Verlauf. `null` = Schlussstellung. */
+  private finishedAt: number | null = null;
   get atStart(): boolean { return this.browseIndex === -1; }
 
   /** Die Sprachen, in denen die Anmerkungen dieser Partie vorliegen. */
@@ -174,11 +182,11 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
   /**
    * Einen Halbzug vor (+1) oder zurueck (-1). Das ENDE ist der letzte Eintrag des Verlaufs, also die
    * Aufgabenstellung — weiter geht es nicht, und genau deshalb kann das Blaettern die Loesung nicht
-   * verraten.
+   * verraten. Nach dem Schlusszug zaehlt die Stelle des letzten Rateversuchs (`finishedAt`).
    */
   step(delta: number): void {
     const n = this.session?.history.length ?? 0;
-    const cur = this.browseIndex ?? n - 1;
+    const cur = this.browseIndex ?? this.finishedAt ?? n - 1;
     const next = cur + delta;
     if (next >= n - 1) { this.browse(null); return; }
     this.browse(Math.max(-1, next));
@@ -212,9 +220,10 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
     return this.lastMoveCache;
   }
 
-  /** Einen Eröffnungszug anschauen (`null` = zurück zur Aufgabe, `-1` = Grundstellung). */
+  /** Einen Eröffnungszug anschauen (`null` = zurück zur Aufgabe bzw. beendet zur Schlussstellung, `-1` = Grundstellung). */
   browse(index: number | null): void {
-    this.browseIndex = index;
+    const n = this.session?.history.length ?? 0;
+    this.browseIndex = index === null && n && this.session?.status === 'done' ? n - 1 : index;
     this.cdr.markForCheck();
   }
 
@@ -273,7 +282,7 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
         // Eine NEUE Sitzung faengt am Anfang der Partie an, damit man sich die Eroeffnung ansehen
         // kann; am letzten Eintrag des Verlaufs steht die Aufgabe, ab dort darf geraten werden.
         // Eine fortgesetzte Sitzung startet dagegen dort, wo man aufgehoert hat.
-        if (s.history.length && s.movesPlayed === 0) this.browseIndex = -1;
+        if (s.status === 'running' && s.history.length && s.movesPlayed === 0) this.browseIndex = -1;
         this.showOpeningNote(s);
         // Ein beendeter Lauf (aus „Deine Durchlaeufe" wieder geoeffnet) zeigt seinen Rueckblick
         // erneut — sonst gaebe es ihn nur direkt nach dem Schlusszug und nie wieder.
@@ -467,6 +476,10 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
     this.session = res.session;
     this.playback.dropHold();
     this.browseIndex = null;
+    const at = res.session.history.findIndex(h => h.ply === g.plyGuessed);
+    // Partiezug am Ende der Partie: das Brett zeigt schon die Schlussstellung, „vor" fuehrt nirgendwohin.
+    const atEnd = at === res.session.history.length - 1 && shownUci === res.gameMoveUci;
+    this.finishedAt = at < 0 || atEnd ? null : at;
     if (shown) {
       this.boardFen = shown;
       this.lastMove = [shownUci.slice(0, 2), shownUci.slice(2, 4)];
@@ -527,13 +540,26 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
   private apply(s: GuessSession): void {
     this.session = s;
     this.since = Date.now();
+    this.finishedAt = null;
     this.browseIndex = null;        // neue Aufgabe → Brett zurueck auf die Aufgabe
     if (s.position) {
       this.boardFen = s.position.fen;
       this.lastMove = s.position.lastMoveUci
         ? [s.position.lastMoveUci.slice(0, 2), s.position.lastMoveUci.slice(2, 4)]
         : undefined;
+      return;
     }
+    const last = s.history[s.history.length - 1];
+    if (s.status === 'done' && last) {
+      this.boardFen = last.fen;
+      this.lastMove = [last.uci.slice(0, 2), last.uci.slice(2, 4)];
+    }
+  }
+
+  /** Beendet und ohne Verlauf (gelöschte Partie): kein Brett statt einer Grundstellung, die nichts mit der Partie zu tun hat. */
+  get hasBoard(): boolean {
+    const s = this.session;
+    return !!s && (s.status === 'running' || s.history.length > 0 || !!this.last);
   }
 
   /** Gab es in dieser Stellung einen besseren Zug als den der Partie? Nur dann lohnt das ⓘ. */

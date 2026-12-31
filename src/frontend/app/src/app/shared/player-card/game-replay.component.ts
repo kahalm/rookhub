@@ -75,7 +75,7 @@ import { ShortcutId, shortcutOf } from '../shortcuts/shortcuts';
             </div>
           </div>
           <!-- Sprungmarken als eigene Zeile UNTER Brett und Zugliste, nicht im Rollkasten der Zugliste (LeagueHub
-               .replay-moves max-height 360px) — sonst lagen sie bei langen Partien unsichtbar am Kastenende (d8). -->
+               .replay-moves) — sonst lagen sie bei langen Partien unsichtbar am Kastenende (d8). -->
           @if (markList().length) {
             <div class="replay-marks" role="group" [attr.aria-label]="'playerCard.marksTitle' | translate">
               <span class="muted small">{{ 'playerCard.marksTitle' | translate }}:</span>

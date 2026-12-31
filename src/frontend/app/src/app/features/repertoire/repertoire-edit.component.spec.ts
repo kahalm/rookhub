@@ -292,3 +292,29 @@ describe('RepertoireEditComponent leeres Chessable-Repertoire (K9)', () => {
     expect(el.querySelector('.chessable-empty')).toBeNull();
   });
 });
+
+describe('RepertoireEditComponent Design-Durchsicht d15', () => {
+  function render() {
+    TestBed.configureTestingModule({
+      imports: [RepertoireEditComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(), provideTranslateService()],
+    });
+    const fixture = TestBed.createComponent(RepertoireEditComponent);
+    fixture.componentRef.setInput('ownEditsLocked', true);
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('„Varianten aufteilen“: ein Satz, der zweite steht hinter dem ⓘ', () => {
+    const hint = render().querySelector('.split-hint')!;
+    expect(hint.textContent).toContain('repertoire.edit.splitLinesHint');
+    expect(hint.textContent).not.toContain('repertoire.edit.splitLinesHelp');
+    expect(hint.querySelector('.rh-nowrap > app-help-hint button')!.getAttribute('aria-label')).toContain('repertoire.edit.splitLinesHelp');
+  });
+
+  it('Sperrhinweis: Schloss und erste Textzeile auf gleicher Höhe', () => {
+    const note = render().querySelector('.lock-note')!;
+    const mid = (e: Element) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+    expect(Math.abs(mid(note.querySelector('mat-icon')!) - mid(note.querySelector('span')!))).toBeLessThanOrEqual(1);
+  });
+});

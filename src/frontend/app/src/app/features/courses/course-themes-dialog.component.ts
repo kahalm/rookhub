@@ -49,7 +49,7 @@ export const ALL_THEMES = ['tactics', 'endgame', 'opening', 'middlegame', 'other
     </mat-dialog-actions>
   `,
   styles: [`
-    .hint { margin: 0 0 12px; font-size: .9rem; opacity: .85; }
+    .hint { margin: 0 0 12px; font-size: .9rem; color: var(--mat-sys-on-surface-variant); }
     .theme-list { display: flex; flex-direction: column; gap: 6px; }
   `],
 })

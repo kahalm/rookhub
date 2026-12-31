@@ -2,6 +2,8 @@ import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SanPipe } from '../chess/san.pipe';
+import { figurineNotation } from '../chess/san-notation';
 import type { CommentPart } from './reading.util';
 
 /** Ein zerlegter Kommentar; die Züge darin sind Knöpfe. Der Tipp darauf gilt nur dem Zug, nicht der Fläche darunter. */
@@ -9,8 +11,8 @@ import type { CommentPart } from './reading.util';
   selector: 'app-comment-parts',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [NgTemplateOutlet, MatIconModule, TranslatePipe],
-  template: `<ng-container [ngTemplateOutlet]="text" [ngTemplateOutletContext]="{ $implicit: split().course }" />@if (split().own; as own) {<span class="rh-own-comment"><mat-icon class="own" role="img" [attr.aria-label]="'reading.ownComment' | translate">edit_note</mat-icon><ng-container [ngTemplateOutlet]="text" [ngTemplateOutletContext]="{ $implicit: own }" /></span>}<ng-template #text let-list>@for (p of list; track $index) {@if (p.move) {<button type="button" class="cmt-move" [class.active]="p === active()" [attr.aria-current]="p === active() ? 'true' : null" (click)="pick.emit(p); $event.stopPropagation()">{{ p.move }}</button>} @else {<span [class.heading]="p.heading">{{ p.text }}</span>}}</ng-template>`,
+  imports: [NgTemplateOutlet, MatIconModule, TranslatePipe, SanPipe],
+  template: `<ng-container [ngTemplateOutlet]="text" [ngTemplateOutletContext]="{ $implicit: split().course }" />@if (split().own; as own) {<span class="rh-own-comment"><mat-icon class="own" role="img" [attr.aria-label]="'reading.ownComment' | translate">edit_note</mat-icon><ng-container [ngTemplateOutlet]="text" [ngTemplateOutletContext]="{ $implicit: own }" /></span>}<ng-template #text let-list>@for (p of list; track $index) {@if (p.move) {<button type="button" class="cmt-move" [class.active]="p === active()" [attr.aria-current]="p === active() ? 'true' : null" [attr.aria-label]="figurine() ? (p.move | san:'spokenText') : null" (click)="pick.emit(p); $event.stopPropagation()">{{ p.move | san:'text' }}</button>} @else {<span [class.heading]="p.heading">{{ p.text }}</span>}}</ng-template>`,
   styles: [`
     :host { white-space: pre-line; }
     .own { width: 1.2em; height: 1.2em; margin-right: 4px; font-size: 1.2em; line-height: 1; vertical-align: text-bottom; }
@@ -32,4 +34,6 @@ export class CommentPartsComponent {
   /** Der Zug, dessen Stellung gerade auf dem Brett steht. */
   readonly active = input<CommentPart | null>(null);
   readonly pick = output<CommentPart>();
+  /** Figurensymbole brauchen einen vorgelesenen Text am Zugknopf. */
+  readonly figurine = figurineNotation;
 }

@@ -9,7 +9,8 @@ import { parseColor } from '../testing/contrast';
  * (Browser-Leinwand), Karte und Dialog. Genau daran scheiterten die festen Hex-Werte im
  * Standard-Dunkelmodus (#c62828 ≈ 3:1, #1976d2 ≈ 3,6:1 auf #1e1e1e).
  */
-const TOKENS = ['--rh-error', '--rh-success', '--rh-warn', '--rh-info', '--rh-accent', '--rh-hint'] as const;
+const TOKENS = ['--rh-error', '--rh-success', '--rh-warn', '--rh-info', '--rh-accent', '--rh-hint',
+  '--rh-gold-light', '--rh-gold-mid', '--rh-gold-deep'] as const;
 
 /** Leinwand + die Material-Flaechen, auf denen Text steht (Seite, Karte, Dialog; ohne -highest). */
 const LIGHT_SURFACES = ['#ffffff', 'var(--mat-sys-surface)', 'var(--mat-sys-surface-container-low)',
@@ -120,6 +121,16 @@ describe('Design-Tokens (_tokens.scss)', () => {
     };
     const diff = Math.abs(hue(token('--rh-hint')!) - hue(token('--rh-error')!));
     expect(Math.min(diff, 360 - diff)).toBeGreaterThanOrEqual(25);
+  });
+
+  it('Balken der Trainingsziele (--rh-theme-bar): 3:1 gegen die Balkenbahn, hell und dunkel', () => {
+    for (const dark of [false, true]) {
+      setDark(dark);
+      const card = resolve('var(--mat-sys-surface-container-low)')!, ink = resolve('var(--mat-sys-on-surface)')!;
+      const track = card.map((c, i) => c * 0.9 + ink[i] * 0.1) as Rgb;
+      const ratio = contrast(token('--rh-theme-bar')!, track);
+      expect(ratio).withContext(`${dark ? 'dunkel' : 'hell'}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it('jeder Token wechselt mit dem Dunkelmodus', () => {

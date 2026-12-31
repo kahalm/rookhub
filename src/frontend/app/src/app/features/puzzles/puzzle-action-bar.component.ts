@@ -49,7 +49,7 @@ import { CourseTranslateMenuComponent } from '../courses/course-translate-menu.c
           <mat-icon>more_vert</mat-icon>
         </button>
       </span>
-      <mat-menu #moreMenu="matMenu">
+      <mat-menu #moreMenu="matMenu" class="nav-main-menu">
         @if (hasLast) {
           <button mat-menu-item (click)="reviewLastClicked.emit()">
             <mat-icon>history</mat-icon><span>{{ reviewLastKey | translate }}</span>

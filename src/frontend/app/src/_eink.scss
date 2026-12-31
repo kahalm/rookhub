@@ -49,6 +49,9 @@ html.eink {
   --rh-info: #0d3f80;
   // „mit Hilfe": dunkles Grau — die Bedeutung trägt das Symbol (Glühbirne), nicht der Farbton.
   --rh-hint: #4d4d4d;
+  --rh-gold-light: #000;
+  --rh-gold-mid: #000;
+  --rh-gold-deep: #000;
   --eink-line: 2px;
 }
 
@@ -82,6 +85,27 @@ html.eink .mat-mdc-snack-bar-container .mdc-snackbar__surface {
   box-shadow: none !important;
   border: var(--eink-line) solid #000;
 }
+// Zugwahl beim Blättern über dem Brett (Analysebrett): kein Material-Fenster, dieselbe Form.
+html.eink .next-choice {
+  box-shadow: none !important;
+  border: var(--eink-line) solid #000;
+}
+// Eigene Kästen, die keine mat-card sind: im Modus ist ihre getönte Fläche weiß, sie brauchen denselben Rahmen
+// (d15-rk-eink-plaene-kaesten-ohne-rahmen, d15-rk-eink-jahresrueckblick-einstieg-rahmen).
+html.eink app-year-review-entry .entry,
+html.eink app-plan-orphans .orphan,
+html.eink app-plan-spot-card,
+html.eink app-plan-pin-tray .tray,
+html.eink app-plan-setups-view article,
+html.eink app-plan-piece-view .note { border: var(--eink-line) solid #000; }
+html.eink app-plan-piece-view .note { border-left-width: 4px; }
+// Lernkarte (d15-rk-eink-lernkarte-rahmen): Rahmen in Schriftfarbe, weil das Karten-Vollbild auch im Modus dunkel bleibt.
+html.eink .fc-flip-face {
+  border: var(--eink-line) solid currentColor !important;
+  box-shadow: none !important;
+}
+html.eink .fc-page :is(.fc-chapter, .fc-turnhint) { opacity: 1; color: var(--mat-sys-on-surface-variant); }
+html.eink .fc-page .fc-study:fullscreen :is(.fc-chapter, .fc-turnhint) { color: inherit; }
 // d5-rk-guess-anon-liste-ohne-innenabstand: die Listenkarte von /guess ist sonst rahmenlos (im Reiter bzw. ohne Konto
 // bündig zur Seite, ohne Seitenpolster) — mit dem Kartenrahmen oben klebten Suchfeld, Titel und „Spielen“ am Rand.
 html.eink app-guess-list .lists .start-card { border: none; }
@@ -107,14 +131,23 @@ html.eink .mat-mdc-snack-bar-container .mdc-snackbar__actions .mat-mdc-button {
   font-weight: 700;
   text-decoration: underline;
 }
-// Wahlkacheln (Spielweise-Dialog, shared/solve-mode): sonst 1-px-Haarlinie mit 18 % auf 4-%-Grau — als Knöpfe kaum zu
+// Wahlkacheln (Spielweise, „Als Baum herunterladen“, Partie analysieren, „Dein Ergebnis“, Brett-Einstellungen): sonst 1-px-Haarlinie mit 18 % auf 4-%-Grau — als Knöpfe kaum zu
 // erkennen (d3-rk-eink-wahlkachel-haarlinie). Dicker schwarzer Rahmen, weiße Fläche, auch beim Überfahren.
-html.eink .sm-choice,
-html.eink .sm-choice:hover {
+html.eink :is(.sm-choice, .cg-option, .cs-chip, app-tree-scope-dialog .option, app-analyze-choice-dialog .option) {
   border: var(--eink-line) solid #000 !important;
   background: #fff !important;
 }
-html.eink .sm-choice:focus-visible { box-shadow: inset 0 0 0 3px #000; }
+html.eink :is(.sm-choice, .cg-option, .cs-chip, app-tree-scope-dialog .option, app-analyze-choice-dialog .option):focus-visible {
+  box-shadow: inset 0 0 0 3px #000;
+}
+// Wahl-Pillen und eigene Knöpfe am Analysebrett (d15-rk-eink-zug-pillen-haarlinie, d15-rk-eink-markierdialog-gesperrt-blass);
+// gesperrt wie jeder Rahmenknopf.
+html.eink :is(app-move-compare-dialog .mv, app-position-games .pg-chip, .mn-add) { border: var(--eink-line) solid #000 !important; }
+html.eink :is(app-move-compare-dialog .mv, .mn-add):disabled {
+  opacity: 1;
+  color: #333;
+  border: var(--eink-line) dashed #333 !important;
+}
 html.eink :focus-visible {
   outline: 3px solid #000 !important;
   outline-offset: 2px;
@@ -124,6 +157,9 @@ html.eink :focus-visible {
 // Dort ist der Feldrahmen selbst der EINE Fokusrahmen: 3 px schwarz, Beschriftung schwarz. Knöpfe im Feld (Passwort
 // zeigen …) behalten den Fokusrahmen oben.
 html.eink .mat-mdc-form-field :is(input, textarea, select, .mat-mdc-select):focus-visible { outline: none !important; }
+// Dialoge mit autoFocus 'dialog': der Behälter ist kein Bedienelement, seine Fläche hat schon den Rahmen
+// (d15-rk-eink-dialog-fokus-doppelrahmen).
+html.eink .mat-mdc-dialog-container:focus-visible { outline: none !important; }
 html.eink {
   --mat-form-field-outlined-focus-outline-width: 3px;
   --mat-form-field-outlined-focus-outline-color: #000;
@@ -145,10 +181,13 @@ html.eink [aria-selected='true'] {
 }
 // d5-rk-edit-umschalter-schwarz-gefuellt: die Segmente der Formular-Werkbank („Ersetzen | Davor einfügen“, Seiten, Fotos)
 // füllen „gewählt“ schwarz — im Modus wie jeder Umschalter weiß mit dem Innenrahmen darüber.
-html.eink app-sheet-workbench .seg button[aria-pressed='true'] {
+html.eink app-sheet-workbench .seg button[aria-pressed='true'],
+html.eink app-opening-explorer .chip[aria-pressed='true'] {
   background: #fff !important;
   color: #000 !important;
 }
+// Platz zwischen dem 3-px-Innenrahmen und der Schrift (d15-rk-eink-explorer-chips-innenrahmen).
+html.eink app-opening-explorer .chip { padding: 6px 12px; }
 // d4-rk-segment-innenrahmen-abgeschnitten: die Gruppe ist eine Pille mit overflow hidden, die einzelnen Segmente sind
 // eckig — der Innenrahmen des gewählten End-Segments wurde in der Rundung abgeschnitten. Die End-Segmente übernehmen die
 // Rundung der Gruppe, der Innenrahmen folgt ihr.
@@ -160,6 +199,14 @@ html.eink .mat-button-toggle-group:not(.mat-button-toggle-vertical) > .mat-butto
   border-start-end-radius: inherit;
   border-end-end-radius: inherit;
 }
+// d15-rk-eink-brett-auswahl-raender: die Brett-Auswahl am Aufgabenblatt (einzeilig ≈ 815 px, Seite 96vw minus 32 px) steht hier zweizeilig — unter dem ersten und über
+// dem letzten Segment schließt eine Zeile an, dort keine Rundung; Trennlinie der Zeilen schwarz statt Haarlinie.
+@media (max-width: 899.98px) {
+  html.eink .wd-board-theme .mat-button-toggle-group:not(.mat-button-toggle-vertical) > .mat-button-toggle:first-child { border-end-start-radius: 0; }
+  html.eink .wd-board-theme .mat-button-toggle-group:not(.mat-button-toggle-vertical) > .mat-button-toggle:last-child { border-start-end-radius: 0; }
+}
+// !important: die gekapselte Haarlinie der Komponente ist gleich spezifisch und lädt später.
+html.eink .wd-board-theme .mat-button-toggle:not(.mat-button-toggle-checked) { box-shadow: 0 -1px 0 #000 !important; }
 html.eink .mat-mdc-outlined-button:not(:disabled),
 html.eink .mat-button-toggle-group,
 html.eink .mat-button-toggle-standalone { border: var(--eink-line) solid #000 !important; }
@@ -176,6 +223,26 @@ html.eink .mat-mdc-button-base[aria-disabled="true"] {
 }
 html.eink .mat-mdc-outlined-button:disabled,
 html.eink .mat-mdc-outlined-button[aria-disabled="true"] { border: var(--eink-line) dashed #333 !important; }
+// Knöpfe ohne eigenen Rahmen bekommen dasselbe Zeichen als Umriss nach innen — die Maße bleiben gleich
+// (d15-rk-eink-gesperrte-symbolknoepfe, d15-rk-eink-gesperrter-gefuellter-knopf).
+html.eink :is(.mat-mdc-unelevated-button, .mat-mdc-raised-button):is(:disabled, [aria-disabled="true"]) {
+  background-color: #fff !important;
+  box-shadow: none !important;
+  outline: var(--eink-line) dashed #333;
+  outline-offset: -2px;
+}
+html.eink .mat-mdc-icon-button:is(:disabled, [aria-disabled="true"]) {
+  outline: var(--eink-line) dashed #333;
+  outline-offset: -4px;
+}
+// Partieseite: „Zum Anfang“/„Zum Ende“ sind sonst per Deckkraft gedämpft; im Modus so stark wie die Knöpfe daneben (d15).
+html.eink .nav :is(.nav-start, .nav-end) { opacity: 1 !important; }
+// Pfeile der Jahresrückblick-Bühne (eigene Knöpfe auf Schwarz): Umriss in ihrer Schriftfarbe.
+html.eink app-slide-deck :is(.step, .edge):disabled {
+  opacity: 1;
+  outline: var(--eink-line) dashed currentColor;
+  outline-offset: -4px;
+}
 html.eink .mdc-tab-indicator__content--underline { border-top-width: 4px !important; border-color: #000 !important; }
 html.eink mat-divider,
 html.eink .mat-divider { border-top-width: var(--eink-line) !important; border-top-color: #000 !important; }
@@ -195,6 +262,13 @@ html.eink .mat-mdc-progress-spinner.mdc-circular-progress--indeterminate::after 
 }
 // Unbestimmte Leiste: volle, gestrichelte Leiste statt laufender Balken.
 html.eink mat-progress-bar { --mat-progress-bar-track-color: #d9d9d9; }
+// Bestimmte Leiste: weiße, schwarz umrandete Bahn — auch bei 0 % zu sehen (d15-rk-eink-fortschrittsbalken-bahn).
+html.eink mat-progress-bar:not(.mdc-linear-progress--indeterminate) {
+  --mat-progress-bar-track-color: #fff;
+  outline: 1px solid #000;
+}
+// Am Titelbild (overflow: hidden) läge der Umriss außerhalb.
+html.eink .eb-cover .eb-progress { outline-offset: -1px; }
 html.eink .mdc-linear-progress--indeterminate .mdc-linear-progress__primary-bar {
   left: 0 !important;
   transform: none !important;
@@ -213,12 +287,21 @@ html.eink cg-board {
   background-size: 25% 25% !important;
   background-repeat: repeat !important;
 }
-html.eink .cg-wrap { box-shadow: 0 0 0 2px #000; }
+// Der Rahmen hängt am gezeichneten Brett: chessground rundet cg-container auf Vielfache von 8 Gerätepixeln ab, die Hülle
+// ist bis zu 7 px größer (d15-rk-eink-brettrahmen-luecke, DESIGN 5.12). cg-container hebt den UI-Zoom auf, daher der
+// Faktor; app-puzzle-board beschneidet die Hülle sonst.
+html.eink .cg-wrap { overflow: visible; }
+html.eink .cg-wrap cg-container { box-shadow: 0 0 0 calc(2px * var(--rh-ui-zoom, 1)) #000; }
 // SVG-Brett (Lernkarten, Aufgabenblatt, Rekonstruktion — `app-flashcard-board`): Felder per Klasse wie oben weiß/grau,
-// CSS schlägt das fill-Attribut (d3-rk-eink-flashcards-brett-farbig). Rahmen wie .cg-wrap.
+// CSS schlägt das fill-Attribut (d3-rk-eink-flashcards-brett-farbig). Rahmen wie cg-container.
 html.eink app-flashcard-board .fb-l { fill: #fff; }
 html.eink app-flashcard-board .fb-d { fill: #a3a3a3; }
 html.eink app-flashcard-board svg { outline: 2px solid #000; }
+// Brett-Vorschau in „Brett & Figuren“ und den Puzzle-Einstellungen: dieselben Felder, die das Brett im Modus zeigt.
+html.eink .blf-sq.blf-l { background-color: #fff !important; }
+html.eink .blf-sq.blf-d { background-color: #a3a3a3 !important; }
+// Der Rahmen liegt außen: 2 px Platz darüber, sonst schneidet ihn der rollende Dialoginhalt oben ab.
+html.eink app-board-look-fields .blf-preview { margin-top: 2px; box-shadow: 0 0 0 2px #000; }
 // Letzter Zug und Auswahl: Rahmen statt getönter Fläche.
 html.eink cg-board square.last-move {
   background: transparent !important;
@@ -271,7 +354,7 @@ html.eink .pv-zone:not(.pv-zone--active) {
 html.eink .pv-zone--active { animation: none !important; border-color: transparent !important; box-shadow: none !important; background: transparent !important; }
 
 // ── Zugrecht/Hinweiszeile unter dem Puzzle-Brett ─────────────────────────────────────────────────────────────────
-// `.board-hint` (60 %) und darin `.board-hint-tomove` (85 %) blassen doppelt ab (≈ 51 % Schwarz, ≈ 4:1) — das Zugrecht
+// `.board-hint` (60 %) ist auf E-Ink zu blass — das Zugrecht
 // ist eine Bedeutung und braucht Sekundärtext #333 (d3-rk-eink-sekundaertext-hellgrau). Spezifischer als die gekapselten
 // Komponentenregeln (puzzle/book-puzzle/endless-puzzle).
 html.eink .board-hint,

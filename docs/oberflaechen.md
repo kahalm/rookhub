@@ -37,7 +37,7 @@ Turniere laufen seit v0.409.0 als **eigene Seite** unter `turnier.oberschmid.hom
      merkt eine Abmeldung erst beim nächsten Laden — sie hält ihr eigenes JWT.
 - **Zwei Adressen von RookHub** (1.189.0): Hauptadresse `https://rookhub.org` (canonical, Sitemap, og:, Teilen-Links, Mails —
   Frontend `LANDING_SITE_URL`/`PUBLIC_SITE_URL`, Server `App:BaseUrl`), `www` leitet dorthin. Die alte Adresse
-  `rookhub.oberschmid.homes` bleibt OHNE Weiterleitung voll benutzbar: RepCheck, Android-App und Engine-Provider rufen dort
+  `rookhub.oberschmid.homes` bleibt OHNE Weiterleitung voll benutzbar: ältere RepCheck-, Android- (vor 1.3.0) und Engine-Installationen rufen dort
   die API auf, und localStorage/IndexedDB/Push-Abo/PWA hängen an ihr. Teilen-Links tragen auch dort die neue Adresse
   (`publicOrigin()`, nie `location.origin` direkt). Die Schwesterseiten bleiben unter `*.oberschmid.homes` und springen nach
   rookhub.org — außer der Tab kam von der alten Adresse (`rememberRookHubHome`, installierte App).

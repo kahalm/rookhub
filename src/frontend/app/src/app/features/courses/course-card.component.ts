@@ -48,7 +48,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
           @if (course.needsReimport) {
             <!-- Showstopper am KURS statt als anonyme Zahl im Banner (gemeldet 2026-09-20) — dieselbe Markierung wie an
                  der Repertoire-Karte (DESIGN 8, „Gleichartige Übersichten“, 30.11.2026). -->
-            <app-stale-badge section="courses" />
+            <app-stale-badge section="courses" [pgn]="!course.isChessableImport" />
           }
           </div>
           <!-- UI-Sweep 2026-10-11 (r2-rp-course-dupes): gleichnamige Kurse bekommen ihre Herkunft als Untertitel. -->
@@ -69,6 +69,13 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
             </a>
           }
           <div class="card-meta overview-card-meta">
+            @if (themeChipKeys.length) {
+              <span class="theme-chips" role="group" [attr.aria-label]="'courses.themes.tooltip' | translate">
+                @for (k of themeChipKeys; track k) {
+                  <span class="theme-chip overview-card-chip">{{ k | translate }}</span>
+                }
+              </span>
+            }
             @if (!isEmptyQuiz) {
               <span>{{ (course.puzzleCount === 1 ? 'courses.puzzleCountOne' : 'courses.puzzleCount') | translate:{ count: (course.puzzleCount | count) } }}</span>
             }
@@ -83,14 +90,6 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
               </span>
             }
           </div>
-
-          @if (themeChipKeys.length) {
-            <div class="theme-chips" [attr.aria-label]="'courses.themes.tooltip' | translate">
-              @for (k of themeChipKeys; track k) {
-                <span class="theme-chip overview-card-chip">{{ k | translate }}</span>
-              }
-            </div>
-          }
 
           @if (isEmptyQuiz) {
             <!-- UI-Sweep 2026-10-11 (r2-rp-empty-course): statt „0 Puzzles · 0/0" und grauer Knöpfe sagen,
@@ -343,6 +342,9 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
       margin-bottom: 8px;
     }
     .meta-sep { opacity: 0.5; }
+    .meta-sep:first-child, .theme-chips + .meta-sep { display: none; }
+    /* Abzeichen vorn in der Unterzeile wie an der Repertoire-Karte (6 px bis zum Text, DESIGN 8.1). */
+    .theme-chips { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-right: 2px; }
     .calc-points { font-variant-numeric: tabular-nums; font-weight: 600; }
     .progress-row { display: flex; align-items: center; gap: 8px; }
     .empty-note { margin: 4px 0 0; }
@@ -350,8 +352,6 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
     .progress-label { font-variant-numeric: tabular-nums; font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); white-space: nowrap; min-width: 46px; text-align: right; }
     .done-hint { display: flex; align-items: center; gap: 4px; color: var(--rh-success); font-size: 0.82rem; font-weight: 500; margin: 6px 0 0; }
     .done-hint mat-icon { font-size: 16px; width: 16px; height: 16px; }
-
-    .theme-chips { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 0; }
 
     .card-footer { padding: 0 16px 12px; border-top: 1px solid color-mix(in srgb, currentColor 8%, transparent); margin-top: 2px; }
     /* UI-Sweep z1 (z1-rk-course-card-buendig): Fuß so hoch wie mit Kapitel-Zeile — Aktionen beginnen in jeder Karte

@@ -9,6 +9,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { GameReviewComponent } from './game-review.component';
 import { GameEvals, GameEvalsStatus } from './game-review.util';
+import { textContrast } from '../../testing/contrast';
 
 describe('GameReviewComponent', () => {
   const url = '/api/games/4/evals';
@@ -83,6 +84,26 @@ describe('GameReviewComponent', () => {
     tick(GameReviewComponent.PollMs * 3);
     http.expectNone(url);
   }));
+
+  it('Schilder: Schrift Schwarz oder Weiß nach Kontrast, ohne Schatten; Umschalter mit Abstand (d15)', () => {
+    const { fixture, http, el } = setup();
+    fixture.componentRef.setInput('currentIndex', 1);
+    flushEvals(http, evals('done'));
+    fixture.detectChanges();
+    const badges = Array.from(el.querySelectorAll('.current .badge, .sym'));
+    expect(badges.length).toBeGreaterThan(5);
+    for (const b of badges) {
+      expect(textContrast(b)).withContext(b.className).toBeGreaterThanOrEqual(4.5);
+      expect(getComputedStyle(b).textShadow).toBe('none');
+    }
+    expect(getComputedStyle(el.querySelector('.sym.mistake')!).color).toBe('rgb(0, 0, 0)');
+    expect(getComputedStyle(el.querySelector('.sym.blunder')!).color).toBe('rgb(255, 255, 255)');
+    expect(fixture.componentInstance.marks().every(m => !!m.symbol)).toBeTrue();
+
+    const css = (GameReviewComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n').replace(/\s+/g, ' ');
+    expect(css).toMatch(/\.toggles[^{]*\{[^}]*gap: 4px/);
+    expect(css).toMatch(/@media \(pointer: coarse\) \{ ?\.toggle[^{]*\{[^}]*width: 44px; ?height: 44px/);
+  });
 
   it('ein Aussetzer beim Nachfragen bricht das Nachfragen nicht ab', fakeAsync(() => {
     const { http } = setup();

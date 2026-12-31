@@ -32,7 +32,7 @@ import { switchMap } from 'rxjs';
       }
       @if (canRequest()) {
         @if (s.status === 'requested' || s.status === 'running') {
-          <span class="summary-wait">
+          <span class="summary-wait" [class.short]="!prominent()">
             <mat-icon>hourglass_top</mat-icon>
             @if (waiting(); as w) {
               <!-- Angefordert, die Hintergrund-Rechnung läuft noch: kurz in der Kopfzeile, der Fortschritt hinter dem (i)
@@ -47,6 +47,13 @@ import { switchMap } from 'rxjs';
             } @else {
               <span class="wait-label">{{ phaseLabel() | translate }}</span>
               @if (elapsed(); as e) { <span class="summary-timer">{{ e }}</span> }
+              @if (!prominent()) {
+                <!-- Nur in niedrigen Fenstern, wo der Text daneben verborgen ist: antippen nennt den Stand. -->
+                <button type="button" class="wait-info low-only" #tip="matTooltip" (click)="tip.toggle()"
+                        [matTooltip]="phaseLabel() | translate" [attr.aria-label]="phaseLabel() | translate">
+                  <mat-icon>info_outline</mat-icon>
+                </button>
+              }
             }
           </span>
         } @else if (kind() === 'own' && s.quotaLeft === 0 && (!s.markdown || allowAgain())) {
@@ -61,9 +68,12 @@ import { switchMap } from 'rxjs';
               <mat-icon>auto_awesome</mat-icon> {{ 'games.summary.request' | translate }}
             </button>
           } @else {
-            <button mat-button class="summary-request" [disabled]="busy()" (click)="request()">
+            <!-- In der Kopfzeile der Partie bis 768 px nur das Symbol (DESIGN 4.6), auf der Zusammenfassungsseite immer mit Text. -->
+            @let label = (s.markdown ? 'games.summary.requestAgain' : 'games.summary.request') | translate;
+            <button mat-button class="summary-request" [class.compact]="!allowAgain() && !prominent()" [disabled]="busy()" (click)="request()"
+                    [attr.aria-label]="label" [attr.title]="allowAgain() || prominent() ? null : label">
               <mat-icon>auto_awesome</mat-icon>
-              {{ (s.markdown ? 'games.summary.requestAgain' : 'games.summary.request') | translate }}
+              <span class="request-label">{{ label }}</span>
             </button>
           }
         }
@@ -77,13 +87,23 @@ import { switchMap } from 'rxjs';
     .summary-wait mat-icon { font-size: 18px; width: 18px; height: 18px; flex: 0 0 auto; }
     .summary-timer { font-variant-numeric: tabular-nums; }
     .summary-wait { white-space: nowrap; }
-    .wait-info { all: unset; cursor: pointer; display: inline-flex; color: inherit; border-radius: 50%; }
+    .wait-info { all: unset; position: relative; cursor: pointer; display: inline-flex; color: inherit; border-radius: 50%; }
+    .wait-info::after { content: ''; position: absolute; inset: -13px; }   /* Tippfläche 44 px um das 18-px-Symbol */
+    .wait-info.low-only { display: none; }
+    @media (max-width: 768px) {
+      .summary-request.compact { width: 44px; min-width: 44px; height: 44px; padding: 0; }
+      .summary-request.compact mat-icon { margin: 0; }
+      .summary-request.compact .request-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+    }
     .wait-info:hover, .wait-info:focus-visible { color: var(--rh-accent, currentColor); }
     /* d12-rk-partie-boox-zusammenfassung-vorlauf-boox: in niedrigen Fenstern (Boox 480 × 640, DESIGN 4.6) nur Sanduhr, Uhr
        und ⓘ — der Text „Zusammenfassung angefordert“ belegte eine eigene Zeile und schob das Brett unter 40 % der Höhe.
-       Der Name bleibt für Vorleser da (sichtbar verborgen) und steht im ⓘ. */
+       Der Name bleibt für Vorleser da (sichtbar verborgen) und steht im ⓘ. Im Leerzustand der Zusammenfassungsseite
+       (prominent) bleibt der Text stehen. */
     @media (max-width: 768px) and (max-height: 720px) {
-      .wait-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+      .wait-info.low-only { display: inline-flex; }
+      .summary-wait.short .wait-label { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
         clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     }
   `],

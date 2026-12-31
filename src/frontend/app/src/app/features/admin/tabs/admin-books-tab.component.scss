@@ -8,9 +8,10 @@
 .books-table { min-width: 880px; background: transparent; }
 .books-table .mat-column-displayName { min-width: 240px; background: var(--mat-sys-surface); }
 .books-table .mat-mdc-cell:not(.mat-column-displayName) { isolation: isolate; }
+.books-table .mat-mdc-cell { padding-block: 6px; }
 .books-table .mat-column-elo { white-space: nowrap; }
 @media (max-width: 599.98px) {
-  .books-table .mat-column-displayName { min-width: min(176px, 45vw); max-width: min(176px, 45vw); padding: 0 8px; }
+  .books-table .mat-column-displayName { min-width: min(176px, 45vw); max-width: min(176px, 45vw); padding-inline: 8px; }
 }
 
 .book-upload {
@@ -72,5 +73,6 @@
 /* Besitzer privater Bücher (N9-010); fremde hervorgehoben, damit kein Fehlklick die falsche Kopie freigibt. */
 .book-owner { display: block; font-size: 0.75rem; opacity: 0.7; }
 .book-owner.foreign { opacity: 1; font-weight: 600; color: var(--mat-sys-error, #b3261e); }
-.book-rename-btn { flex: none; width: 30px; height: 30px; line-height: 30px; margin-left: 4px; }
+.book-rename-btn { --mat-icon-button-state-layer-size: 30px; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; padding: 0; line-height: 1; margin-left: 4px; }
 .book-rename-btn mat-icon { font-size: 17px; width: 17px; height: 17px; opacity: 0.6; }

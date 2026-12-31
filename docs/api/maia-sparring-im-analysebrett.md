@@ -63,7 +63,7 @@ die Fehler-Erklärungen neutral, das Fehler-Training nähme die Seite mit den me
 wirkt sofort (`refresh()`). Regeln, die nicht kippen dürfen:
 * **Stille Engine** (`sparringEngineQuiet` = Sparring UND einer der Schalter): nur die HAUPT-Engine rechnet (auch nach Tiefen-/
   Linienwechsel, `restartSearches`), nie die Vergleichs-Engine; Linien, Pfeile und Kandidaten bleiben LEER — sie verrieten den
-  besten Zug. Leiste und `node.evalText` nur mit „Bewertungsleiste anlassen"; ohne sie ist die Leiste neutral. Die Vorlage
+  besten Zug. Leiste und `node.evalText` nur mit „Bewertungsleiste anlassen"; ohne sie ist die Leiste leer (gestrichelter Rahmen). Die Vorlage
   bleibt: der Engine-Schalter ist gesperrt, „Engine pausiert während des Sparrings" stimmt für das, was man SIEHT.
 * **Jeder Zug bekommt seine Bewertung** (0.893.6): `node.evalText` wird nur geschrieben, solange die Stellung auf dem Brett
   steht. Mit „Bewertungsleiste anlassen" (ohne Zug-Prüfung) wartet Maias Antwort deshalb auf eine belastbare Bewertung der

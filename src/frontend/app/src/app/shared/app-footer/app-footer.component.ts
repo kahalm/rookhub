@@ -179,12 +179,12 @@ import { FooterPresenceService } from './footer-presence';
       /* nur background-color: die Kurzform löschte den Weiterscroll-Schatten (rh-scroll-hint, styles.scss) */
       background-color: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface);
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 28px; padding: 24px;
-      max-width: 500px; width: min(90%, calc(100vw - 32px)); max-height: 80vh; overflow-y: auto;
+      box-sizing: border-box; width: min(94vw, 550px); max-height: 80vh; overflow-y: auto;
     }
     .changelog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .changelog-header h3 { margin: 0; color: inherit; }
     .changelog-header button {
-      background: none; border: none; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-size: 1.5rem; cursor: pointer;
+      background: none; border: none; color: var(--mat-sys-on-surface-variant); font-size: 1.5rem; cursor: pointer;
     }
     .changelog-header button:hover { color: inherit; }
     .changelog-entry { margin-bottom: 12px; }

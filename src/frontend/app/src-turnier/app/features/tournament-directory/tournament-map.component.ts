@@ -216,6 +216,12 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
   /** Auf welchen Mittelpunkt zuletzt eingepasst wurde — verhindert das Zurueckspringen beim Zoomen. */
   private lastFitted: string | null = null;
 
+  /** Kartenhöhe für die Liste im Popup: sie bleibt damit auch auf einer niedrigen Karte innerhalb der Karte (scss, `--map-h`). */
+  private exposeHeight(): void {
+    const el = this.mapEl.nativeElement as HTMLElement;
+    if (el.clientHeight > 0) el.style.setProperty('--map-h', `${el.clientHeight}px`);
+  }
+
   ngAfterViewInit(): void {
     // Touch-Geraet? Dann zaehlt ein Tipp ein paar Pixel neben dem Pin noch als Treffer (siehe
     // Klassenkommentar). Defensiv: nicht jede Testumgebung kennt matchMedia.
@@ -268,6 +274,7 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
     // Die Karte wird in einem mat-tab gerendert und startet deshalb oft mit Hoehe 0.
     // Ohne invalidateSize bleibt sie danach grau.
     this.resizeObserver = new ResizeObserver(() => {
+      this.exposeHeight();
       this.map?.invalidateSize();
       // Und der Ausschnitt muss NACHGEHOLT werden: passt Leaflet auf eine 0x0-Flaeche ein,
       // rechnet es die groesstmoegliche Vergroesserung aus — man landet tief in einer Strasse
@@ -275,6 +282,7 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
       this.applyCentre();
     });
     this.resizeObserver.observe(this.mapEl.nativeElement);
+    this.exposeHeight();
 
     // Ohne das zieht ein Klick auf die Auswahl die Karte mit und das Rad darueber zoomt sie.
     L.DomEvent.disableClickPropagation(this.chromeEl.nativeElement);

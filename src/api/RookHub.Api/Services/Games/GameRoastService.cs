@@ -155,7 +155,8 @@ public sealed class GameRoastService
             {GameMoveExplanationService.LanguageName(lang)}, 3 to 6 sentences, at most 110 words, addressed to the player ("you").
             {tone}
             Use ONLY the facts given. Mention moves only exactly as given, in English algebraic notation (e.g. Nf3, Bxh7+);
-            no centipawn numbers. Return the JSON object {"{"}"roast": "..."{"}"}.
+            no centipawn numbers. Only moves that were played are the course of the game; a move given as "better was" or
+            "NOT played" was missed — never tell it as played. Return the JSON object {"{"}"roast": "..."{"}"}.
             """;
     }
 
@@ -180,7 +181,10 @@ public sealed class GameRoastService
             var number = (f.FenBefore.Split(' ') is { Length: >= 6 } parts ? parts[5] : "?") + (f.White ? "." : "...");
             lines.Add($"- {number} {f.PlayedSan} ({f.Class}, winning chance {Math.Round(f.WinBefore)} % → {Math.Round(f.WinAfter)} %)"
                 + (f.BestSan != null ? $"; better was {f.BestSan}" : "")
-                + (f.Refutation.Count > 0 ? $"; punished by {string.Join(' ', f.Refutation.Take(3))}" : ""));
+                + (f.Refutation.Count == 0 ? ""
+                    : GameFacts.Reply(f, positions) is not { } reply ? $"; the strongest reply, NOT played, was {f.Refutation[0]}"
+                    : reply.Instead == null ? $"; punished by {string.Join(' ', reply.Played)}"
+                    : $"; in the game came {reply.Instead}; the strongest reply, NOT played, was {reply.Best}"));
         }
         return string.Join('\n', lines);
     }

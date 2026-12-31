@@ -1,4 +1,5 @@
 import { ClubSummaryLinkComponent } from './games/summary/club-summary-link.component';
+import { GameEditComponent } from './games/game-edit.component';
 import { Type } from '@angular/core';
 import { GamesListComponent } from './games/games-list.component';
 import { MasterGamesComponent } from './master-games/master-games.component';
@@ -18,6 +19,7 @@ import { CourseDetailComponent } from './courses/course-detail.component';
 import { FlashcardsComponent } from './courses/flashcards/flashcards.component';
 import { NavbarComponent } from '../shell/navbar.component';
 import { RepertoireDetailComponent } from './repertoire/repertoire-detail.component';
+import { RepertoirePlansComponent } from './repertoire/plans/repertoire-plans.component';
 
 /**
  * 0.808.x · Boox 200 % Falz (DESIGN 4.6 „Niedrige Fenster“): Boox Tab X C mit UI-Größe 200 % rechnet 480 × 640 CSS-px —
@@ -143,7 +145,17 @@ describe('Niedrige Fenster (Boox 200 %): Seiten', () => {
 
   it('d12-rk-partie-boox-zusammenfassung-vorlauf-boox: Zusammenfassungs-Status nur Sanduhr + Uhr + ⓘ, Text sichtbar verborgen', () => {
     const b = lowBlocks(ClubSummaryLinkComponent);
-    expect(b).toMatch(/\.wait-label \{ ?position: absolute; width: 1px; height: 1px;/);
+    expect(b).toMatch(/\.summary-wait\.short \.wait-label \{ ?position: absolute; width: 1px; height: 1px;/);
+    expect(b).toMatch(/\.wait-info\.low-only \{ ?display: inline-flex/);
+    expect(lowAfterBase(ClubSummaryLinkComponent, '.wait-info.low-only')).toBeTrue();
+  });
+
+  it('d15-rk-korrektur-vorlauf-niedriges-fenster: Partie korrigieren mit 4 px vor dem Brett', () => {
+    const b = lowBlocks(GameEditComponent);
+    expect(b).toMatch(/\.edit-page \{ ?padding-top: 4px/);
+    expect(b).toMatch(/\.header \{ ?margin-bottom: 4px/);
+    expect(b).toMatch(/\.headers \{ ?margin-bottom: 4px/);
+    for (const s of ['.edit-page', '.header', '.headers']) expect(lowAfterBase(GameEditComponent, s)).toBeTrue();
   });
 
   it('Partieseite: Kopf 8 px Polster, „Kurz erzählt“ 0,875 rem mit 6 px Polster', () => {
@@ -225,6 +237,15 @@ describe('Niedrige Fenster (Boox 200 %): Seiten', () => {
     // Sass verkürzt `calc()` innerhalb von `min()` — beide Schreibweisen sind gleichwertig.
     expect(b).toMatch(/\.fc-study-card, \.fc-fs-btn \{ ?width: min\(92vw, (calc\()?100vh - 230px\)/);
     expect(b).toMatch(/\.fc-flip-face \{ ?min-height: min\(92vw, (calc\()?100vh - 230px\)/);
+  });
+
+  it('Pläne: Seitenrand, Leiste und Zählerzeile knapp', () => {
+    const b = lowBlocks(RepertoirePlansComponent);
+    expect(b).toMatch(/\.plans \{ ?padding-top: 4px/);
+    // 16 px über der Leiste: die Feldbeschriftung ragt rund 7 px über ihren Rahmen, so bleiben 8 px sichtbar (d15-Nachprüfung).
+    expect(b).toMatch(/\.bar \{ ?margin-top: 16px; row-gap: 4px/);
+    expect(b).toMatch(/\.facts \{ ?margin: 4px 0/);
+    expect(lowAfterBase(RepertoirePlansComponent, '.facts')).toBeTrue();
   });
 
   it('App-Kopf: Abzeichen an Glocke/Post rutschen in die 48-px-Leiste (nicht über den Fensterrand)', () => {

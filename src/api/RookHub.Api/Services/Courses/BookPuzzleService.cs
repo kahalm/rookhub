@@ -65,6 +65,7 @@ public class BookPuzzleService
         if (view == BookPuzzleView.None) return null;
         var dto = OwnGamePuzzles.Apply(MapToDto(puzzle), view);
         if (puzzle.Book?.IsCalculation == true) WithholdSolution(dto);
+        dto.CanBrowseBook = view == BookPuzzleView.Full && puzzle.Book?.IsCalculation != true;
         return dto;
     }
 
@@ -140,7 +141,7 @@ public class BookPuzzleService
                      ?? keys.Select(k => (int?)k.Id).FirstOrDefault();   // am Ende → erstes (Loop)
         if (nextId == null) throw new KeyNotFoundException("No puzzles in book.");
         var next = await BookSiblings(current).Include(bp => bp.Book).FirstAsync(bp => bp.Id == nextId.Value);
-        return MapToDto(next);
+        return Browsable(next);
     }
 
     /// <summary>Zufälliges Puzzle aus demselben Buch (möglichst nicht das aktuelle). Gegatet wie
@@ -156,9 +157,16 @@ public class BookPuzzleService
         var others = BookSiblings(current).Where(bp => bp.Id != current.Id && !bp.IsInfoOnly);
         var count = await others.CountAsync();
         if (count == 0)
-            return MapToDto(await BookSiblings(current).Include(bp => bp.Book).FirstAsync(bp => bp.Id == current.Id));
+            return Browsable(await BookSiblings(current).Include(bp => bp.Book).FirstAsync(bp => bp.Id == current.Id));
         var pick = await others.Include(bp => bp.Book).OrderBy(bp => bp.Id).Skip(Random.Shared.Next(count)).FirstAsync();
-        return MapToDto(pick);
+        return Browsable(pick);
+    }
+
+    private static BookPuzzleDto Browsable(BookPuzzle puzzle)
+    {
+        var dto = MapToDto(puzzle);
+        dto.CanBrowseBook = true;
+        return dto;
     }
 
     /// <summary>Wirft <see cref="KeyNotFoundException"/> (→404, kein Existenz-Orakel), wenn der Aufrufer

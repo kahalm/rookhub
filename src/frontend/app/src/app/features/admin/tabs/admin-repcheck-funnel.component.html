@@ -1,24 +1,40 @@
 <div class="funnel-page">
-  <div class="filters" role="group" [attr.aria-label]="'admin.repcheck.filters' | translate">
-    <app-iso-date-field class="f-date" [label]="'admin.repcheck.from' | translate" [value]="from()"
-                        [max]="to() || null" (valueChange)="setFrom($event)" data-testid="f-from" />
-    <app-iso-date-field class="f-date" [label]="'admin.repcheck.to' | translate" [value]="to()"
-                        [min]="from() || null" (valueChange)="setTo($event)" data-testid="f-to" />
-    <mat-button-toggle-group class="f-kind" [value]="kind()" (change)="setKind($event.value)" hideSingleSelectionIndicator
-                             [attr.aria-label]="'admin.repcheck.kindLabel' | translate" data-testid="f-kind">
-      @for (k of kinds; track k) {
-        <mat-button-toggle [value]="k" [attr.data-kind]="k">{{ 'admin.repcheck.kind.' + k | translate }}</mat-button-toggle>
+  <div class="filter-bar">
+    <button mat-stroked-button type="button" class="filters-toggle" [attr.aria-expanded]="filtersOpen()"
+            [attr.aria-controls]="filtersOpen() ? 'repcheck-funnel-filters' : null" (click)="filtersOpen.set(!filtersOpen())">
+      {{ 'games.filtersToggle' | translate }}@if (filterChips().length; as n) {&nbsp;({{ n }})} {{ filtersOpen() ? '▴' : '▾' }}
+    </button>
+    @if (!filtersOpen()) {
+      @for (c of filterChips(); track c.key) {
+        <button type="button" class="filter-chip" [attr.data-chip]="c.key" (click)="clearFilter(c.key)"
+                [attr.aria-label]="'games.filterRemove' | translate: { value: c.label }">
+          <span class="chip-label">{{ c.label }}</span> <span aria-hidden="true">✕</span>
+        </button>
       }
-    </mat-button-toggle-group>
-    <mat-form-field appearance="outline" class="f-browser" subscriptSizing="dynamic">
-      <mat-label>{{ 'admin.repcheck.browserLabel' | translate }}</mat-label>
-      <mat-select [value]="browser()" (selectionChange)="setBrowser($event.value)" data-testid="f-browser">
-        @for (b of browsers; track b) {
-          <mat-option [value]="b">{{ 'admin.repcheck.browser.' + b | translate }}</mat-option>
-        }
-      </mat-select>
-    </mat-form-field>
+    }
   </div>
+  @if (filtersOpen()) {
+    <div class="filters" id="repcheck-funnel-filters" role="group" [attr.aria-label]="'admin.repcheck.filters' | translate">
+      <app-iso-date-field class="f-date" [label]="'admin.repcheck.from' | translate" [value]="from()"
+                          [max]="to() || null" (valueChange)="setFrom($event)" data-testid="f-from" />
+      <app-iso-date-field class="f-date" [label]="'admin.repcheck.to' | translate" [value]="to()"
+                          [min]="from() || null" (valueChange)="setTo($event)" data-testid="f-to" />
+      <mat-button-toggle-group class="f-kind" [value]="kind()" (change)="setKind($event.value)" hideSingleSelectionIndicator
+                               [attr.aria-label]="'admin.repcheck.kindLabel' | translate" data-testid="f-kind">
+        @for (k of kinds; track k) {
+          <mat-button-toggle [value]="k" [attr.data-kind]="k">{{ 'admin.repcheck.kind.' + k | translate }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+      <mat-form-field appearance="outline" class="f-browser" subscriptSizing="dynamic">
+        <mat-label>{{ 'admin.repcheck.browserLabel' | translate }}</mat-label>
+        <mat-select [value]="browser()" (selectionChange)="setBrowser($event.value)" data-testid="f-browser">
+          @for (b of browsers; track b) {
+            <mat-option [value]="b">{{ 'admin.repcheck.browser.' + b | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+  }
 
   @if (error()) {
     <app-load-error [error]="error()" (retry)="load()" />

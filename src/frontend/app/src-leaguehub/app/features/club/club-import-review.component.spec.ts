@@ -77,7 +77,7 @@ describe('ClubImportReviewComponent', () => {
     expect(rows[2].textContent).toContain('nicht in Liga — anhaken zum Hinzufügen');
     expect((rows[2].querySelector('input[type=checkbox]') as HTMLInputElement).disabled).toBeFalse();
     expect(el.querySelector('.review-head')?.textContent).toContain('1 ohne Gegner aus der Liga');
-    const filters = Array.from(el.querySelectorAll('.seg button')).map(b => b.textContent!.trim());
+    const filters = Array.from(el.querySelectorAll('.seg button')).map(b => b.textContent!.trim().replace(/\xa0/g, ' '));
     expect(filters).toEqual(['Alle (3)', 'Nicht importiert (1)', 'Noch nicht vorhanden (3)', 'Nicht erkannt (1)']);
     (el.querySelectorAll('.seg button')[1] as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -88,6 +88,24 @@ describe('ClubImportReviewComponent', () => {
   it('eine einzelne Partie steht in der Einzahl', () => {
     const el = create({ truncated: false, games: [PREVIEW.games[0]] });
     expect(el.querySelector('.review-head')!.textContent!.replace(/\s+/g, ' ')).toContain('1 Partie gelesen — 1 wird importiert');
+  });
+
+  // d15-l-import-knopf-gesperrt-ohne-grund
+  it('gesperrter Import-Knopf nennt den Grund, eine Partie steht in der Einzahl', () => {
+    const btn = (el: HTMLElement) => el.querySelector('.actions .btn-pri') as HTMLButtonElement;
+    const why = (el: HTMLElement) => el.querySelector('.take-why')?.textContent?.replace(/\s+/g, ' ').trim();
+    let el = create({ truncated: false, games: [{ ...PREVIEW.games[0], duplicate: true }] });
+    expect(btn(el).disabled).toBeTrue();
+    expect(why(el)).toBe('Keine dieser Partien lässt sich importieren — der Grund steht beim Status.');
+    TestBed.resetTestingModule();
+
+    el = create({ truncated: false, games: [PREVIEW.games[0]] });
+    expect(why(el)).toBeUndefined();
+    expect(btn(el).textContent!.trim()).toBe('1 Partie importieren');
+    (el.querySelector('td.chk input') as HTMLInputElement).click();
+    fixture.detectChanges();
+    expect(btn(el).disabled).toBeTrue();
+    expect(why(el)).toBe('Keine Partie ausgewählt — hak mindestens eine an.');
   });
 
   it('am Handy (390 px) je Partie untereinander statt links-rechts scrollen', () => {

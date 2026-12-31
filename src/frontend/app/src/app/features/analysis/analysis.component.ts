@@ -136,6 +136,8 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   engineCandidates: { uci: string; evalText: string }[] = [];
   evalText = '0.00';
   whiteHeight = 50;
+  /** Gibt es einen Wert (Engine-Zeile oder Partie-Ende)? Sonst ist die Leiste ein leerer, gestrichelter Rahmen (d15). */
+  evalKnown = false;
   engineCrashed = false;
 
   fenInput = '';
@@ -788,6 +790,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   /** Bewertungsleiste setzen ({@link evalBar}). */
   private updateEval(best: AnalysisLine | null): void {
     ({ evalText: this.evalText, whiteHeight: this.whiteHeight } = evalBar(best, this.terminal));
+    this.evalKnown = !!best || !!this.terminal;
   }
 
   // ---- Controls / IO ----

@@ -5,6 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { timer, switchMap, catchError, of } from 'rxjs';
 
@@ -55,13 +56,13 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-admin-github-actions',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule, TranslatePipe],
+  imports: [CommonModule, MatIconModule, MatProgressSpinnerModule, MatTooltipModule, TranslatePipe, HelpHintComponent],
   template: `
     <div class="ci">
       <div class="ci-head">
         <h3>{{ 'admin.ci.title' | translate }}</h3>
         <span class="ci-sub">
-          {{ 'admin.ci.subtitle' | translate }}
+          {{ 'admin.ci.subtitle' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.ci.subtitleHelp' | translate" /></span>
           @if (lastUpdated) { · {{ 'admin.ci.updated' | translate }} {{ lastUpdated | date:'mediumTime' }} }
           @if (buildSha) { · {{ 'admin.ci.runningBuild' | translate }} {{ buildSha.slice(0, 7) }} }
           @if (apiSha) { · {{ 'admin.ci.runningApi' | translate }} {{ apiSha.slice(0, 7) }} }
@@ -166,10 +167,10 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
     @keyframes watch-pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
     .watch-btn.watching mat-icon { animation: watch-pulse 1.4s ease-in-out infinite; }
     .empty { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-style: italic; font-size: 0.82rem; margin: 2px 0; }
-    .run { display: flex; align-items: center; gap: 10px; padding: 5px 4px; border-radius: 6px; text-decoration: none; color: inherit; }
+    .run { display: flex; align-items: center; gap: 10px; padding: 5px 6px; border-left: 3px solid transparent; border-radius: 6px; text-decoration: none; color: inherit; }
     .run:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
     /* Deployter Build zusätzlich mit GELBEM Zeilen-Hintergrund markiert (nicht nur das Icon-Badge). */
-    .run.run-deployed { background: color-mix(in srgb, #f9a825 22%, transparent); border-left: 3px solid #f9a825; padding-left: 6px; }
+    .run.run-deployed { background: color-mix(in srgb, #f9a825 22%, transparent); border-left-color: #f9a825; }
     .run.run-deployed:hover { background: color-mix(in srgb, #f9a825 32%, transparent); }
     /* Farbschema: BLAU = baut (läuft), GRÜN = fertig gebaut (Erfolg), GELB = deployed (läuft im Stack).
        Der deployte Build wird durch das GELBE „live"-Badge markiert (run-live-tag) — klar unterscheidbar

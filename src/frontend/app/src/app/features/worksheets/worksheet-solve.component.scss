@@ -1,5 +1,7 @@
 /* Geteiltes Aufgabenblatt am Handy neben dem Papier: eine Spalte, Brett so groß wie möglich. */
 .wsv-page { max-width: 640px; margin: 0 auto; padding: 12px; }
+/* Sperr-/Fehlerkarte mit 16 px Seitenrand (DESIGN 5.10); die 12 px gelten der Brettkarte. */
+.wsv-page:has(> app-share-unavailable), .wsv-page:has(> .load-card) { padding: 16px; }
 .wsv-center { display: flex; justify-content: center; padding: 40px; }
 
 .wsv-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
@@ -27,11 +29,10 @@
 .wsv-status.wsv-bad { color: var(--mat-sys-error, #b3261e); }
 
 .wsv-actions { display: flex; align-items: center; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
-.wsv-spacer { flex: 1 1 auto; }
+.wsv-next { margin-left: auto; }
 /* Gesperrter Tipp-Knopf mit Grund darunter in eigener schmaler Spalte (DESIGN 5.4). */
 .wsv-why-col { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 280px; }
 .wsv-why { font-size: 0.75rem; padding: 0 12px; color: var(--mat-sys-on-surface-variant); }
-.wsv-hint-count { margin-left: 4px; font-size: 0.75rem; color: var(--mat-sys-on-surface-variant); }
 .wsv-hints { margin: 10px 0 0; padding-left: 1.4em; font-size: 0.9rem; }
 
 /* Brettfarbe: kleine Umschaltgruppe rechts über der Aufgabe; grober Zeiger ≥ 44 px (DESIGN 7). */
@@ -42,6 +43,5 @@
 
 .load-card { padding: 8px 24px; }
 .wsv-empty, .wsv-done { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 32px; text-align: center; }
-.wsv-empty mat-icon, .wsv-done mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.6; }
 .wsv-done h1 { margin: 0; font-size: 1.2rem; overflow-wrap: anywhere; }
 .wsv-score { margin: 0; font-size: 1.05rem; }

@@ -1,5 +1,6 @@
 import { Component, OnInit, ChangeDetectionStrategy, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@rh/core/auth.service';
 import { requireAccount } from '../../core/require-account';
@@ -16,6 +17,8 @@ import { Sort } from '@angular/material/sort';
 import { MatDialogModule, MatDialog } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LoadingSpinnerComponent } from '@rh/shared/loading-spinner/loading-spinner.component';
+import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
+import { ShareUnavailableComponent } from '@rh/shared/share-unavailable/share-unavailable.component';
 import { TeamPlayersDialogComponent } from './team-players-dialog.component';
 import { openPlayerEncounters } from './player-encounters-dialog.component';
 import { ShareTournamentDialogComponent } from './share-tournament-dialog.component';
@@ -30,7 +33,7 @@ import { LatestRequest } from '@rh/shared/latest-request.util';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-public-tournament',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatMenuModule, IconLabelDirective, MatDialogModule, TranslatePipe, LoadingSpinnerComponent, TournamentTablesComponent],
+  imports: [CommonModule, DatePipe, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatMenuModule, IconLabelDirective, MatDialogModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, ShareUnavailableComponent, TournamentTablesComponent],
   templateUrl: './public-tournament.component.html',
   styleUrls: ['./public-tournament.component.scss'],
 })
@@ -42,6 +45,9 @@ export class PublicTournamentComponent implements OnInit {
   rounds: number[] = [];
   selectedRound = 1;
   loading = true;
+  /** Warum kein Turnier da ist — wie in der Detailansicht: `notFound` (404) oder `error` (Server/Netz). */
+  loadFailure: 'notFound' | 'error' | null = null;
+  loadError: unknown = null;
   playersLoading = false;
   teamsLoading = false;
   pairingsLoading = false;
@@ -101,6 +107,13 @@ export class PublicTournamentComponent implements OnInit {
     this.loadLocalFavorites();
     this.loadSubscription();
     this.monitor.load();
+    this.loadTournament();
+  }
+
+  loadTournament(): void {
+    this.loading = true;
+    this.loadFailure = null;
+    this.loadError = null;
     this.tournaments.getTournament(this.id).subscribe({
       next: (t) => {
         this.tournament = t;
@@ -113,7 +126,11 @@ export class PublicTournamentComponent implements OnInit {
         this.loadTeams();
         if (this.pairingsShown) this.loadPairings();
       },
-      error: () => { this.loading = false; }
+      error: (err: unknown) => {
+        this.loading = false;
+        this.loadError = err;
+        this.loadFailure = err instanceof HttpErrorResponse && err.status === 404 ? 'notFound' : 'error';
+      }
     });
   }
 

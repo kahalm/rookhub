@@ -258,7 +258,7 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     it(`Kopf der Übung bei ${w} px: kein Titel in Buchstabenreihen, der Knopf passt in die Zeile`, async () => {
       const { el } = await open('/endgames/queen', EndgamePlayComponent);
       for (const title of ['König und Dame', 'Turm und Springer gegen Turm', 'König, Läufer und Springer']) {
-        el.querySelector('.header h1')!.textContent = title;
+        el.querySelector('.header h1')!.firstChild!.textContent = title;
         const m = inFrame(el.querySelector<HTMLElement>('.play-page')!, w, root => {
           const h1 = root.querySelector<HTMLElement>('h1')!, header = root.querySelector('.header')!.getBoundingClientRect();
           const word = h1.cloneNode() as HTMLElement;
@@ -278,6 +278,9 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     const { show } = await open('/endgames/queen', EndgamePlayComponent);
     await show();
     const m = inFrame(dialog().closest<HTMLElement>('.cdk-overlay-container')!, 195, root => {
+      // Material öffnet den Dialog von 80 % aus: unter Last fiel die Messung in die Bewegung (34,2 statt 36 px).
+      root.querySelectorAll<HTMLElement>('*').forEach(e => { e.style.transition = e.style.animation = 'none'; });
+      root.querySelectorAll<HTMLElement>('.mat-mdc-dialog-inner-container').forEach(e => { e.style.transform = 'none'; });
       // Chessground schreibt feste Pixelmaße, im Browser richtet sich das Brett nach seinem Kasten.
       root.querySelectorAll('app-chess-board, app-endgame-guide-diagram').forEach(b => b.replaceChildren());
       const g = root.querySelector<HTMLElement>('.guide')!, buttons = Array.from(root.querySelectorAll('.nav button')).map(b => b.getBoundingClientRect());

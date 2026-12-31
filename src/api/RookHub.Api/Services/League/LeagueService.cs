@@ -351,6 +351,13 @@ public sealed class LeagueService
             && (acc.Count == 0 || !prep && !await LeagueOnlineAccountService.LeagueKnowsAsync(_db, fide, ct))) return null;
         var card = noFide is not null ? new JsonObject { ["fide"] = "", ["key"] = fide, ["name"] = noFide.Name, ["n"] = 0 }
             : p is null ? new JsonObject { ["fide"] = fide, ["n"] = 0 } : JsonNode.Parse(p.ProfileJson)!.AsObject();
+        // „Letzte Partien“ nicht aus der gespeicherten Karte: die behielte ihre alte Reihenfolge bis zum nächsten Neurechnen, und
+        // der Klick sucht die Zeile in RecentAsync. Die Spielervorbereitung rechnet ihre eigenen.
+        if (p is not null && noFide is null && !prep && (await RecentAsync(fide, ct))?["games"] is JsonArray games)
+        {
+            foreach (var g in games) g!.AsObject().Remove("pgn");
+            card["recent"] = games.DeepClone();
+        }
         var shown = acc.Where(a => !onlySure || a.Confidence == LeagueOnlineAccountService.Sure).OrderBy(a => a.Id).ToList();
         // Minderjährige (0.610.0): angemeldet steht nur DASS es ein Konto gibt, über einen Teilen-Link gar nichts.
         var hidden = (await LeagueHiddenAccounts.FidesAsync(_db, new[] { fide }, ct)).Contains(fide);

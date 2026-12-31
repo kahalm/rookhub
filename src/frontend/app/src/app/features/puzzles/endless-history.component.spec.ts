@@ -7,7 +7,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { Injector, runInInjectionContext } from '@angular/core';
-import { EndlessHistoryComponent, durationText } from './endless-history.component';
+import { EndlessHistoryComponent } from './endless-history.component';
 import { registerFormatLocaleData } from '../../core/locale-data';
 import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
@@ -99,9 +99,10 @@ describe('EndlessHistoryComponent toRow precomputes display fields', () => {
 /** UI-Sweep b1 (b1-rk-endless-verlauf-dauer): Dauer über Übersetzungsschlüssel statt fest „21m 0s“. */
 describe('EndlessHistoryComponent Dauer in der App-Sprache', () => {
   it('wählt Minuten+Sekunden bzw. nur Sekunden, ohne Wert null', () => {
-    expect(durationText(1260)).toEqual({ key: 'common.durationMinSec', m: 21, s: 0 });
-    expect(durationText(42)).toEqual({ key: 'common.durationSec', m: 0, s: 42 });
-    expect(durationText(0)).toBeNull();
+    const dur = (durationSeconds: number) => (makeComponent() as any).toRow({ ...session(1500, '{}'), durationSeconds }).dur;
+    expect(dur(1260)).toEqual({ key: 'common.durationMinSec', m: 21, s: 0 });
+    expect(dur(42)).toEqual({ key: 'common.durationSec', m: 0, s: 42 });
+    expect(dur(0)).toBeNull();
   });
 });
 
@@ -140,9 +141,8 @@ describe('EndlessHistoryComponent UI-Sweep a1', () => {
     expect(css()).toMatch(/\.desktop-only[^{]*\{overflow-x:auto/);
   });
 
-  it('a1-rk-endless-verlauf-leer-kontrast: Leersatz im Sekundärtext-Token, Symbol 45 %', () => {
+  it('a1-rk-endless-verlauf-leer-kontrast: Leersatz im Sekundärtext-Token', () => {
     expect(css()).toMatch(/\.empty-state[^{]*p[^{]*\{color:var\(--mat-sys-on-surface-variant\)/);
-    expect(css()).toMatch(/var\(--rh-ink\)45%/);
   });
 
   it('a1-rk-endless-verlauf-handykarte: Beschriftung 0,75 rem in 65 %, Handy-Raster dreispaltig', () => {
@@ -234,6 +234,33 @@ describe('EndlessHistoryComponent Fehlerpfade (F1-004)', () => {
       expect(cells.length).toBe(3);
       cells.forEach(c => expect(getComputedStyle(c).textAlign).withContext(col).toBe('right'));
     }
+  });
+
+  it('d15: Spalte „Fehler“ nur, wenn ein Lauf einen Wert hat', async () => {
+    const { fixture, http, el } = await setup();
+    const row = { id: 4, timestamp: 0, totalSolved: 1, maxRating: 900, durationSeconds: 5, configJson: '{}', mistakeAtRatings: '', isArchived: false };
+    http.expectOne(r => r.url === '/api/endless/history').flush(page([row]));
+    fixture.detectChanges();
+    expect(el.querySelector('th.mat-column-solved')).not.toBeNull();
+    expect(el.querySelector('.mat-column-mistakes')).toBeNull();
+    fixture.componentInstance.loadPage();
+    http.expectOne(r => r.url === '/api/endless/history').flush(page([row, { ...row, id: 5, mistakeAtRatings: '1600' }]));
+    fixture.detectChanges();
+    expect(el.querySelector('th.mat-column-mistakes')).not.toBeNull();
+  });
+
+  it('d15: Handy-Karte — umgebrochenes „Archiviert“ beginnt unter dem Datum, nicht unter dem Ankreuzfeld', async () => {
+    const { fixture, http, el } = await setup();
+    TestBed.inject(TranslateService).setTranslation('en', { endless: { timed: { historyChip: '3 min + 5 s auf Zeit' }, history: { filterArchived: 'Archiviert' } } });
+    http.expectOne(r => r.url === '/api/endless/history').flush(page([{ id: 4, timestamp: 0, totalSolved: 1, maxRating: 900, durationSeconds: 5,
+      configJson: '{}', mistakeAtRatings: '', isArchived: true, timeLimitSeconds: 180, timeIncrementSeconds: 5 }]));
+    fixture.detectChanges();
+    (el.querySelector('.mobile-only') as HTMLElement).style.display = 'block';   // Karma 1 400 px
+    (el.querySelector('.session-card') as HTMLElement).style.width = '330px';
+    const date = el.querySelector('.session-date')!.getBoundingClientRect();
+    const chip = el.querySelector('.session-card .archived-chip')!.getBoundingClientRect();
+    expect(chip.top).withContext('bricht um').toBeGreaterThan(date.bottom - 2);
+    expect(chip.left).toBeGreaterThanOrEqual(date.left - 0.5);
   });
 
   for (const dark of [false, true]) {

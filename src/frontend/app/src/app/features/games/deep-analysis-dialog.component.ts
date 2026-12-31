@@ -107,7 +107,7 @@ class DeepSide {
       font-variant-numeric: tabular-nums; background: #403e3b; color: #fff; }
     .line-eval.white { background: #fff; color: #262421; box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }
     .line-san { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .muted { color: var(--mat-sys-on-surface-variant); }
     .small { font-size: .78rem; }
     .hint { font-size: .78rem; margin: 2px 0; }
     .error { color: var(--rh-error); font-size: .8rem; }

@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatRadioModule } from '@angular/material/radio';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { TranslatePipe } from '@ngx-translate/core';
 import { IsoDateFieldComponent } from '../../shared/date-field/iso-date-field.component';
@@ -25,25 +27,21 @@ export interface LockUserDialogResult {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-lock-user-dialog',
   standalone: true,
-  imports: [MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, IsoDateFieldComponent, TranslatePipe],
+  imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatRadioModule, IsoDateFieldComponent,
+    TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ 'admin.users.lock.title' | translate: { username: data.username } }}</h2>
     <mat-dialog-content>
       <p class="hint">{{ 'admin.users.lock.hint' | translate }}</p>
-      <fieldset class="mode">
-        <legend class="sr-only">{{ 'admin.users.lock.title' | translate: { username: data.username } }}</legend>
-        <label class="opt">
-          <input type="radio" name="lock-mode" value="until" [checked]="mode() === 'until'" (change)="mode.set('until')">
-          {{ 'admin.users.lock.modeUntil' | translate }}
-        </label>
+      <!-- ngModel statt (change): das native change-Ereignis des Datumsfelds in der Gruppe käme sonst als Auswahl an -->
+      <mat-radio-group class="mode" [ngModel]="mode()" (ngModelChange)="mode.set($event)"
+                       [attr.aria-label]="'admin.users.lock.title' | translate: { username: data.username }">
+        <mat-radio-button class="opt" value="until">{{ 'admin.users.lock.modeUntil' | translate }}</mat-radio-button>
         @if (mode() === 'until') {
           <app-iso-date-field class="date" [label]="'admin.users.lock.dateLabel' | translate" [min]="min" [value]="day()" (valueChange)="day.set($event)" />
         }
-        <label class="opt">
-          <input type="radio" name="lock-mode" value="indefinite" [checked]="mode() === 'indefinite'" (change)="mode.set('indefinite')">
-          {{ 'admin.users.lock.modeIndefinite' | translate }}
-        </label>
-      </fieldset>
+        <mat-radio-button class="opt" value="indefinite">{{ 'admin.users.lock.modeIndefinite' | translate }}</mat-radio-button>
+      </mat-radio-group>
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="reason">
         <mat-label>{{ 'admin.users.lock.reasonLabel' | translate }}</mat-label>
         <textarea matInput rows="2" maxlength="200" [value]="reason()" (input)="reason.set($any($event.target).value)"></textarea>
@@ -59,13 +57,11 @@ export interface LockUserDialogResult {
   styles: [`
     :host { display: block; max-width: 460px; }
     .hint { margin: 0 0 0.75rem; font-size: 0.875rem; }
-    .mode { border: 0; padding: 0; margin: 0 0 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; }
-    .opt { display: flex; align-items: center; gap: 0.5rem; min-height: 40px; cursor: pointer; }
-    .date { margin: 0 0 0.5rem 1.75rem; }
+    .mode { margin: 0 0 0.75rem; display: flex; flex-direction: column; gap: 0.25rem; }
+    .opt { display: flex; align-items: center; min-height: 44px; }
+    .date { margin: 0 0 0.5rem 40px; }
     .reason { width: 100%; }
-    .error { color: var(--rh-error, var(--mat-sys-error)); margin: 0.25rem 0 0; }
-    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  `],
+    .error { color: var(--rh-error, var(--mat-sys-error)); margin: 0.25rem 0 0; }  `],
 })
 export class LockUserDialogComponent {
   readonly data = inject<LockUserDialogData>(MAT_DIALOG_DATA);

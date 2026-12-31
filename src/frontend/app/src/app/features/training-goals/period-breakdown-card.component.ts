@@ -46,8 +46,8 @@ import { formatDuration } from './duration.util';
     .bd-label { flex: 0 0 32%; }
     .bd-bar { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
     .bd-fill { display: block; height: 100%; border-radius: 4px; }
-    .bd-fill.src { background: #1976d2; }
-    .bd-fill.thm { background: #6a1b9a; }
+    .bd-fill.src { background: var(--rh-info); }
+    .bd-fill.thm { background: var(--rh-theme-bar); }
     /* E-Ink (DESIGN 3.6): Balken als Graustufe auf weißer, umrandeter Bahn. */
     :host-context(html.eink) .bd-bar { background: white; outline: 1px solid black; }
     :host-context(html.eink) .bd-fill.src,

@@ -63,8 +63,12 @@ public static class LeagueProfileBuilder
             }
             else byKey[k] = g;
         }
-        return byKey.Values.OrderByDescending(g => H(g, "Date"), StringComparer.Ordinal).ToList();
+        return byKey.Values.OrderByDescending(g => SortDate(H(g, "Date")), StringComparer.Ordinal).ToList();
     }
+
+    /// <summary>PGN-Datum zum Sortieren: ein unbekannter Teil zählt als der älteste („?" läge als Zeichen über jeder Ziffer und
+    /// stellte Partien ohne Datum an den Anfang der „letzten Partien").</summary>
+    public static string SortDate(string date) => date.Replace('?', '0');
 
     /// <summary>Quelle einer gespeicherten Partie: Lumbra trägt FIDE-IDs im Kopf, chess-results nicht.</summary>
     /// <summary>Kopfzeile mit der Quelle einer nachträglich eingespielten Sammlung (z. B. „Mega" = ChessBase-Megabase,

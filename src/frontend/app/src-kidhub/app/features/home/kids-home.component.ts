@@ -159,6 +159,10 @@ export const KID_HOME_WIDE = '(width >= 900px) and (height >= 640px)';
       .name { font-size: 32px; }
       .meta { font-size: 1.15rem; }
     }
+    /* Vier Kacheln brauchen 1058 px Fensterbreite — darunter 2 × 2 statt „Kurse" allein in Zeile 2. */
+    @media (900px <= width < 1080px) {
+      .tiles:has(> .tile:nth-child(4)) { grid-template-columns: repeat(2, 1fr); }
+    }
     /* Großer Bildschirm: die Seite wächst bis 1520 px (KID_HOME_WIDTH), die Kacheln ≈ 360 × 260 px (z2-k-start-kacheln-breit). */
     @media ${KID_HOME_WIDE} and (width >= 1600px) {
       .tiles { gap: 28px; }

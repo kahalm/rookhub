@@ -137,6 +137,44 @@ public class GameRecapTests : IDisposable
         Assert.Equal(result.Text, (await GameRecapService.CurrentAsync(_db, gameId, "de"))!.Text);
     }
 
+    /// <summary>Weiß übersieht nach 3...Nf6 das Matt und spielt 4.Qf3: die Engine-Antwort ist kein Partiezug.</summary>
+    [Fact]
+    public void Facts_StrongestReplyThatWasNotPlayed_IsNamedAsNotPlayed()
+    {
+        var positions = Plies.Select((p, i) => new GameAnalysisPosition
+        {
+            Ply = i, Fen = p.Fen, GameMoveUci = i == 6 ? "h5f3" : p.Uci, GameMoveSan = i == 6 ? "Qf3" : p.San,
+            CandidatesJson = i == 6 ? """[{"uci":"h5f7","mate":1,"pv":["h5f7"]},{"uci":"h5f3","cp":20}]""" : p.Cands, Depth = 20,
+        }).ToList();
+        var game = new SavedGameDetailDto { Pgn = "1. e4 *", White = "A", Black = "B", Result = "*" };
+
+        var facts = GameRecapService.Facts(game, new GameAnalysis { PlyCount = positions.Count }, positions,
+            GameMistakes.Find(positions, positions.Count));
+
+        Assert.Contains("- 3...Nf6 by Black (blunder); better was 3...g6; in the game came 4.Qf3; the strongest reply, NOT played, was 4.Qxf7#", facts);
+        Assert.DoesNotContain("answered by", facts);
+        Assert.Contains("never tell it as played", GameRecapService.SystemPrompt("de"));
+    }
+
+    [Theory]
+    [InlineData("Endstand 1-0.", "Endstand 1–0.")]
+    [InlineData("Remis (1/2-1/2) nach 0-0-0 und 0-0", "Remis (½–½) nach 0-0-0 und 0-0")]
+    [InlineData("0-1", "0–1")]
+    [InlineData("im Jahr 2021-0 und 11-0", "im Jahr 2021-0 und 11-0")]
+    public void Shown_ResultWithEnDash_CastlingUntouched(string stored, string shown)
+        => Assert.Equal(shown, GameRecapService.Shown(stored, "de"));
+
+    [Fact]
+    public async Task Result_IsShownWithEnDash_ButStoredAsWritten()
+    {
+        var (userId, gameId) = await SeedAsync();
+        _llm.Answers.Enqueue("{\"recap\":\"Ich gewinnt 1-0.\"}");
+
+        Assert.Equal("Ich gewinnt 1–0.", (await Service().WriteAsync(userId, gameId, "de")).Text);
+        Assert.Equal("Ich gewinnt 1–0.", (await GameRecapService.CurrentAsync(_db, gameId, "de"))!.Text);
+        Assert.Equal("Ich gewinnt 1-0.", (await _db.GameRecaps.AsNoTracking().SingleAsync()).Text);
+    }
+
     [Fact]
     public async Task Write_KeepsAnExistingText_UnlessReplacing()
     {

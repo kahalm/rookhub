@@ -67,6 +67,15 @@ const ICONS: Record<LookupKind, string> = { reps: 'menu_book', games: 'format_li
     .plt-close { --mdc-icon-button-state-layer-size: 32px; --mdc-icon-button-icon-size: 16px; width: 32px; height: 32px; padding: 4px; }
     .plt-close mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .plt-panel { padding-top: 10px; }
+    /* Am Handy nur der Name, damit drei Reiter in einer Zeile auf der Grundlinie stehen; das Symbol trägt der Knopf darüber. */
+    @media (max-width: 599.98px) {
+      /* Der Rollkasten schneidet ab, was über ihn ragt: Höhe für 44 px Tippfläche, Fokusrahmen innen. */
+      .plt-tabs { flex-wrap: nowrap; gap: 2px; overflow-x: auto; overflow-y: hidden; margin-top: 4px; padding-top: 6px; }
+      .plt-tabs button:focus-visible { outline-offset: -3px !important; }
+      .plt-tab { flex: none; }
+      .plt-tab-label { white-space: nowrap; padding-left: 8px; min-height: 44px; }
+      .plt-tab-label mat-icon { display: none; }
+    }
   `],
 })
 export class PositionLookupTabsComponent {

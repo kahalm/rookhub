@@ -79,9 +79,15 @@ describe('UI-Sweep b1 — Partie-Seite (SharedGameComponent)', () => {
     expect(all).toMatch(/\.moves-section \{[^}]*overflow: auto/);
   });
 
-  it('b1-rk-partie-grund-unter-knopf (Nachprüfung, seit d5 abgelöst): am Tablet keine Hülle mehr, ⋮ ohne Sonderabstand', () => {
-    const tablet = block(all, '@media (min-width: 769px) and (max-width: 1279.98px)');
-    expect(tablet).toContain('.analyze-wrap { display: contents; }');
+  it('d15-rk-partieseite-zugliste-kasten-handy: einspaltig läuft die Zugliste ohne eigenen Kasten mit der Seite', () => {
+    const moves = block(all, '@media (max-width: 768px)').match(/\.moves-section \{[^}]*max-height[^}]*\}/)![0];
+    expect(moves).toContain('max-height: none; overflow: visible; background: none');
+    expect(moves).not.toMatch(/\d+d?vh/);
+  });
+
+  it('b1-rk-partie-grund-unter-knopf (Nachprüfung): ⋮ ohne Sonderabstand hinter der Hülle', () => {
+    const tablet = block(all, '@media (min-width: 769px) and (max-width: 1439.98px)');
+    expect(tablet).not.toBe('');
     expect(tablet).not.toContain('.analyze-wrap + .game-menu');
   });
 });

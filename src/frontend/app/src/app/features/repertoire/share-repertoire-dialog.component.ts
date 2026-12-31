@@ -32,6 +32,7 @@ export class ShareRepertoireDialogComponent extends ShareWithFriendsDialogBase {
   private repertoireService = inject(RepertoireService);
 
   protected readonly i18nPrefix = 'repertoire.share';
+  protected readonly titleKey = 'repertoire.share.action';
   get targetName(): string { return this.data.repertoireName; }
   /** Gemerkt für die Karte, aus der geteilt wird. */
   ownLinesChanged: (isPrivate: boolean) => void = () => { /* nur die Übersicht hört zu */ };

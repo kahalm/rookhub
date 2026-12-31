@@ -69,7 +69,7 @@
   <button mat-menu-item class="eb-engine-item" (click)="toggleEngine()" [disabled]="!legal()" role="menuitemcheckbox" [attr.aria-checked]="!!engine()">
     <mat-icon [class.eb-on]="!!engine()">memory</mat-icon><span>{{ (engine() ? 'ebooks.board.engineOff' : 'ebooks.board.engineOn') | translate }}</span>
   </button>
-  <button mat-menu-item (click)="flipped.set(!flipped())"><mat-icon>swap_vert</mat-icon><span>{{ 'ebooks.reader.flip' | translate }}</span></button>
+  <button mat-menu-item (click)="flipped.set(!flipped())"><mat-icon>cached</mat-icon><span>{{ 'ebooks.reader.flip' | translate }}</span></button>
   <button mat-menu-item (click)="copyFen()"><mat-icon>content_copy</mat-icon><span>{{ 'ebooks.reader.copyFen' | translate }}</span></button>
   @if (correctable) {
     <button mat-menu-item class="eb-correct-item" (click)="correct.emit()"><mat-icon>edit_square</mat-icon><span>{{ 'ebooks.board.correct' | translate }}</span></button>
@@ -208,11 +208,11 @@
         @if (hintTexts.length > 0 && canShowMoreHints) {
           <button mat-button type="button" class="eb-hint" (click)="showNextHint()">
             <mat-icon>tips_and_updates</mat-icon>{{ (hintLadder.level === 0 ? 'solver.hints.show' : 'solver.hints.next') | translate }}
-            @if (hintLadder.level > 0) { <span class="eb-hint-count" [attr.title]="'puzzles.hints.shownOf' | translate: { n: hintLadder.level, total: hintTexts.length }">{{ hintLadder.level }}/{{ hintTexts.length }}</span> }
+            ({{ hintLadder.level + 1 }}/{{ hintTexts.length }})
           </button>
         }
         @if (canResetSolve) {
-          <button mat-button type="button" class="eb-reset" (click)="reset()"><mat-icon>replay</mat-icon>{{ 'solver.actions.reset' | translate }}</button>
+          <button mat-button type="button" class="eb-reset" (click)="reset()"><mat-icon>replay</mat-icon>{{ 'common.reset' | translate }}</button>
         }
         @if (canMouseslip) {
           <button mat-button type="button" class="eb-mouseslip" (click)="mouseslip()"><mat-icon>mouse</mat-icon>{{ 'solver.actions.mouseslip' | translate }}</button>

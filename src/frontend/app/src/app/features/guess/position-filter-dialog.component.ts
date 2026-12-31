@@ -58,7 +58,7 @@ export interface PositionFilterDialogData {
          Groesse — bei JEDEM Zug. Der alte Stand bleibt jetzt stehen und wird nur abgeblendet. -->
     <mat-progress-bar mode="indeterminate" [class.hidden]="!busyAny()" />
 
-    <mat-dialog-content class="pf">
+    <mat-dialog-content class="pf rh-scroll-hint">
       <!-- Der Umschalter steht ueber der ganzen Breite, nicht in der Zugspalte: neben einem Brett
            passen seine zwei Schalter auf einem 400-px-Geraet nicht daneben, und sie koennen nicht
            schrumpfen — gemessen ragte er 42 px ueber den Dialogrand hinaus. -->
@@ -118,7 +118,7 @@ export interface PositionFilterDialogData {
             @if (!moves.length && !loadingTree) {
               <p class="muted small">{{ 'guess.tree.noMoves' | translate }}</p>
             }
-            <div class="mlist">
+            <div class="mlist rh-scroll-hint-y">
               @for (m of moves; track m.san) {
                 <button type="button" class="mv" appSpokenMoves (click)="play(m)" [disabled]="loadingTree">
                   <span class="san">{{ m.san | san }}</span>
@@ -200,18 +200,19 @@ export interface PositionFilterDialogData {
        darunter klaffte dieselbe Luecke. */
     .board { flex: 0 0 300px; }
     .nav { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
-    .line { font-family: monospace; font-size: .8rem; opacity: .75; overflow-wrap: anywhere; }
+    .line { font-size: .8rem; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
     .moves { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
     /* Nur so breit wie seine zwei Schalter — ueber die volle Breite sah der Umschalter aus wie
        ein Eingabefeld mit einem leeren dritten Feld dahinter. */
     .scope { margin-bottom: 10px; }
-    .mlist { display: flex; flex-direction: column; gap: 2px; max-height: 46vh; overflow-y: auto; }
+    .mlist { display: flex; flex-direction: column; gap: 2px; max-height: 46vh; overflow-y: auto;
+      --rh-scroll-bg: var(--mat-dialog-container-color, var(--mat-sys-surface)); }
     .mv { display: flex; align-items: center; gap: 8px; border: none; background: none; cursor: pointer;
           font: inherit; color: inherit; padding: 4px 6px; border-radius: 4px; text-align: left; }
     .mv:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
     .mv:disabled { cursor: default; }
     .san { font-weight: 600; min-width: 56px; }
-    .cnt { min-width: 56px; font-variant-numeric: tabular-nums; opacity: .7; font-size: .85rem; }
+    .cnt { min-width: 56px; font-variant-numeric: tabular-nums; color: var(--mat-sys-on-surface-variant); font-size: .85rem; }
     .bar { flex: 1 1 auto; height: 8px; border-radius: 4px;
            background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden; }
     .bar i { display: block; height: 100%; background: currentColor; opacity: .55; }
@@ -233,13 +234,16 @@ export interface PositionFilterDialogData {
     .row + .row { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .who { min-width: 0; }
     .spacer { flex: 1 1 auto; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .muted { color: var(--mat-sys-on-surface-variant); }
     .small { font-size: .8rem; }
     /* Handy: das Brett ist die Beigabe, der Baum der Inhalt. Mit 300 px Brett blieben auf einem
        400-px-Geraet genau zwei Zuege sichtbar. */
     @media (max-width: 599.98px) {
       .pf { min-width: 0; }
       .board { flex: 0 0 42%; }
+      /* Neben den Knöpfen blieben der Zugzeile 8 px — sie stand buchstabenweise untereinander. */
+      .nav { flex-wrap: wrap; column-gap: 0; }
+      .line { flex: 1 0 100%; }
       .mlist { max-height: 38vh; }
       .san { min-width: 44px; }
       .cnt { min-width: 46px; }

@@ -24,9 +24,12 @@ import { PLAN_TEXT_MAX } from './plans.models';
       @if (saved.isKept(ruleKey())) {
         <span class="kept"><mat-icon>bookmark_added</mat-icon>{{ 'plans.saved.isKept' | translate }}</span>
       } @else {
-        <button mat-button type="button" class="keep" [disabled]="saved.locked(ruleKey())" (click)="saved.keep(ruleKey())">
-          <mat-icon>bookmark_add</mat-icon>{{ 'plans.saved.keep' | translate }}
-        </button>
+        <!-- Offenes Formular: dort steht „Übernehmen“ mit dem eigenen Wortlaut. -->
+        @if (!draft()) {
+          <button mat-button type="button" class="keep" [disabled]="saved.locked(ruleKey())" (click)="saved.keep(ruleKey())">
+            <mat-icon>bookmark_add</mat-icon>{{ 'plans.saved.keep' | translate }}
+          </button>
+        }
         <button mat-button type="button" class="reword" [attr.aria-expanded]="draft() !== null" (click)="edit()">
           <mat-icon>edit</mat-icon>{{ 'plans.saved.reword' | translate }}
         </button>
@@ -50,10 +53,10 @@ import { PLAN_TEXT_MAX } from './plans.models';
   `,
   styles: [`
     :host { display: contents; }
-    .kept { display: inline-flex; align-items: center; gap: 4px; padding: 0 12px; font-size: 14px; color: var(--rh-success); --rh-ink: var(--rh-success); }
+    .kept { display: inline-flex; align-items: center; gap: 4px; margin-bottom: 8px; padding: 0 12px; font-size: 14px; color: var(--rh-success); --rh-ink: var(--rh-success); }
     .kept mat-icon { font-size: 18px; width: 18px; height: 18px; }
     /* Hinter allen Knöpfen der Zeile, auch hinter denen, die nach dieser Komponente kommen. */
-    .edit { order: 1; flex: 1 0 100%; box-sizing: border-box; padding: 8px 0 4px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .edit { order: 1; flex: 1 0 100%; box-sizing: border-box; padding: 8px 0 12px 12px; display: flex; flex-direction: column; gap: 8px; }
     .edit mat-form-field { width: 100%; }
   `],
 })

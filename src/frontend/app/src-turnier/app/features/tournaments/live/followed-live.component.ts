@@ -9,6 +9,7 @@ import { Subject, Subscription, catchError, of, startWith, switchMap, timer } fr
 import { AuthService } from '@rh/core/auth.service';
 import { EinkService } from '@rh/core/eink.service';
 import { partnerSiteUrl } from '@rh/core/partner-site';
+import { IconLabelDirective } from '@rh/shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
 import { LiveBoardCardComponent } from './live-board-card.component';
 import { LiveLostHint } from './live-lost-hint';
@@ -283,16 +284,23 @@ function roundLink(g: FollowedLiveGame): string {
   selector: 'app-followed-live-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, FollowedLiveComponent],
+  imports: [TranslatePipe, RouterLink, MatButtonModule, MatIconModule, IconLabelDirective, FollowedLiveComponent],
   template: `
     <div class="fl-pagewrap">
-      <h1>{{ 'tournaments.live.followed.title' | translate }}</h1>
+      <div class="fl-top">
+        <a mat-icon-button class="fl-back" routerLink="/tournaments/calendar" [appIconLabel]="'tournamentDirectory.title' | translate">
+          <mat-icon>arrow_back</mat-icon>
+        </a>
+        <h1>{{ 'tournaments.live.followed.title' | translate }}</h1>
+      </div>
       <app-followed-live [page]="true" />
     </div>
   `,
   styles: [`
     .fl-pagewrap { max-width: 1880px; margin: 0 auto; padding: 8px 16px 24px; box-sizing: border-box; }
-    h1 { margin: 8px 0 12px; }
+    .fl-top { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+    .fl-back { flex: none; }
+    h1 { margin: 0; min-width: 0; }
   `],
 })
 export class FollowedLivePageComponent {}

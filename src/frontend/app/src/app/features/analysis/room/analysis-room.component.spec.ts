@@ -6,6 +6,7 @@ import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/route
 import { provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Subject } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
+import { HandoffService } from '../../../core/handoff.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { EVENT_SOURCE_FACTORY } from '../../../core/event-source';
 import { FakeEventSource } from '../../../testing/fake-event-source';
@@ -34,7 +35,7 @@ describe('AnalysisRoomComponent', () => {
     analysis$: new Subject(), engineFatalError$: new BehaviorSubject<string | null>(null), setDepth: () => {}, setMultiPv: () => {}, analyze: (_fen: string) => Promise.resolve(), stop: () => {},
   };
 
-  async function setup(opts: { loggedIn?: boolean; guestName?: string | null; frag?: string | null } = {}): Promise<void> {
+  async function setup(opts: { loggedIn?: boolean; guestName?: string | null; frag?: string | null; club?: boolean } = {}): Promise<void> {
     FakeEventSource.reset();
     localStorage.removeItem(ROOM_KEYS_KEY);
     if (opts.guestName) localStorage.setItem(ROOM_NAME_KEY, opts.guestName); else localStorage.removeItem(ROOM_NAME_KEY);
@@ -46,7 +47,8 @@ describe('AnalysisRoomComponent', () => {
         provideTranslateService({ fallbackLang: 'en' }),
         { provide: EVENT_SOURCE_FACTORY, useValue: FakeEventSource.factory },
         { provide: AnalysisEngineService, useValue: engine },
-        { provide: AuthService, useValue: { isLoggedIn: !!opts.loggedIn, has: () => false } },
+        { provide: AuthService, useValue: { isLoggedIn: !!opts.loggedIn, has: () => !!opts.club } },
+        { provide: HandoffService, useValue: { leagueHubUrl: 'https://leaguehub.example' } },
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({ token: TOKEN }), get fragment() { return fragment; } } } },
       ],
     }).compileComponents();
@@ -121,6 +123,26 @@ describe('AnalysisRoomComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('analysisRoom.viewer');
     expect(fixture.nativeElement.querySelector('.local-bar')?.textContent).toContain('analysisRoom.local.onlyYou');
+  });
+
+  it('Zuschauer: ein kurzer Satz in der Karte, der Weg zum Mitmachen hinter dem ? (d15-rk-raum-zuschauerkarte-fliesstext)', async () => {
+    await setup({ guestName: 'Ben' });
+    load(dto({ canEdit: false }));
+    fixture.detectChanges();
+    const card = fixture.nativeElement.querySelector('.mode-card') as HTMLElement;
+    expect(Array.from(card.querySelectorAll('.lead')).map(p => p.textContent!.trim())).toEqual(['analysisRoom.viewOnlyLocal']);
+    expect(card.querySelector('.follow-row app-help-hint button')!.getAttribute('aria-label')).toContain('analysisRoom.mode.viewerHint');
+  });
+
+  it('höchstens drei Rahmenknöpfe zum Sichern, die Vereinsdatenbank im ⋮ (d15-rk-raum-vier-ausgabeknoepfe)', async () => {
+    await setup({ loggedIn: true, frag: `key=${KEY}`, club: true });
+    load(dto());
+    fixture.detectChanges();
+    const card = fixture.nativeElement.querySelector('.io-card') as HTMLElement;
+    expect(card.querySelectorAll('.mat-mdc-outlined-button').length).toBe(3);
+    expect(card.querySelector('.actions > .save-btn')).not.toBeNull();
+    expect(card.querySelector('.more-btn')).not.toBeNull();
+    expect(card.textContent).not.toContain('analysis.gameActions.club');
   });
 
   it('Folgen (1.103.0): eigener Zug löst vom Leiter, „Zurück zum Leiter“ holt die gemeinsame Stellung', async () => {
@@ -441,6 +463,29 @@ describe('AnalysisRoomComponent', () => {
       fixture.detectChanges();
       expect(notice()).toBeNull();
       expect(c.displayLines.length).toBe(1);
+      flush();
+    }));
+
+    it('Bewertungsleiste ohne Zeile leer und gestrichelt statt halb voll mit „0.00“; mit Zeile gefüllt (d15-rk-bewertungsleiste-engine-aus)', fakeAsync(() => {
+      const { state } = broken();
+      const bar = () => {
+        fixture.detectChanges();
+        const b = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.eval-bar')!;
+        return [b.title, b.querySelector<HTMLElement>('.eval-white')?.style.height ?? null, getComputedStyle(b).borderTopStyle];
+      };
+      const empty = ['analysis.evalPeek.failed', null, 'dashed'];
+      c.onEngineToggle(true);
+      flushMicrotasks();
+      expect(c.engineFailed).toBeTrue();
+      expect(bar()).withContext('Engine ausgefallen').toEqual(empty);
+      state.on = false;
+      c.retryEngine();
+      expect(bar()).withContext('Engine an, noch keine Zeile').toEqual(empty);
+      engine.analysis$.next({ fen: c.current.fen, depth: 9,
+        lines: [{ multipv: 1, depth: 9, scoreType: 'cp', score: 0, evalText: '0.00', pvUci: ['e7e5'] }] });
+      expect(bar()).withContext('echtes 0.00').toEqual(['0.00', '50%', 'solid']);
+      c.goToNode(c.root);
+      expect(bar()).withContext('andere Stellung').toEqual(empty);
       flush();
     }));
 

@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { SharedReconstructionComponent, buildRows } from './shared-reconstruction.component';
+import { inFrame } from '../../testing/phone-frame';
 import { PartKind, SharedReconstruction, SharedReconstructionPart } from './reconstruct.service';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -108,6 +109,8 @@ describe('SharedReconstructionComponent', () => {
     expect(c.rows.length).toBe(4);
     expect(c.steps.length).toBe(3);
     expect(c.boardFen()).toContain(' b ');             // nach 1.e4
+    // d15-rk-rekonstruktion-zaehler-halbzuege: hier zählen auch erinnerte Stellungen, also „Schritt“ statt „Halbzug“.
+    expect((fixture.nativeElement as HTMLElement).querySelector('.ply-count')!.textContent).toBe('reconstruct.shared.stepPosition');
 
     c.go('end');
     expect(c.boardFen()).toBe(MIDDLE);
@@ -122,6 +125,22 @@ describe('SharedReconstructionComponent', () => {
     tap('prev');
     tap('prev');
     expect(c.stepIndex).toBe(0);
+  });
+
+  it('d15: einspaltig läuft die Zugliste mit der Seite statt im Rollkasten', async () => {
+    const { fixture, http } = await setup();
+    fixture.detectChanges();
+    const moves = Array.from({ length: 80 }, (_, i) => i % 2 ? 'Ng1 Ng8' : 'Nf3 Nf6').join(' ');
+    http.expectOne(req => req.url.startsWith('/api/reconstructions/shared/')).flush(shared([part({ moves, startPly: 0 })]));
+    fixture.detectChanges();
+    for (const width of [390, 820]) {
+      inFrame(fixture.nativeElement, width, root => {
+        const box = root.querySelector('.moves-section')!;
+        expect(box.clientHeight).withContext(`${width}`).toBeGreaterThan(300);
+        expect(box.scrollWidth).withContext(`${width}`).toBeLessThanOrEqual(box.clientWidth + 1);
+        expect(box.scrollHeight).withContext(`${width}`).toBeLessThanOrEqual(box.clientHeight + 1);
+      }, 600);
+    }
   });
 
   // z2-rk-shared-recon-blaettern: die Brettgröße rechnet Kopf UND Blätter-Leiste ab (330 px), sonst lag die Leiste am

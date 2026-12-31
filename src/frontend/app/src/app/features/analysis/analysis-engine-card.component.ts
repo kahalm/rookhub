@@ -206,7 +206,7 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
       color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .remote-cut.final { color: var(--rh-warn); }
     .remote-cut mat-icon, .thinking mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; margin: 8px 0 0; }
+    .muted { color: var(--mat-sys-on-surface-variant); font-style: italic; margin: 8px 0 0; }
     .lines { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
     .line-row { display: flex; gap: 8px; font-size: .9rem; }
     /* d5-rk-analyse-pfeile-nur-farbe (DESIGN 3.6): die Marke trägt die Nummer der Linie — derselbe Text steht als

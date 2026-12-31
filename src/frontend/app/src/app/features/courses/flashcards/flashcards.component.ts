@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, HostListener, OnInit } from '@angul
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
@@ -21,6 +22,7 @@ import { ShortcutId, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { pgnHeaderText } from '../../../shared/pgn-viewer/pgn-header.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { KeyHintPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 
 /**
  * Druckansicht „Flashcards": je Kurs-Linie eine Karteikarte — VORN die Endstellung mit den
@@ -42,8 +44,9 @@ import { KeyHintPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
   selector: 'app-flashcards',
   standalone: true,
   imports: [
-    CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
+    GoldIconComponent, CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
     IconLabelDirective, KeyHintPipe, TranslatePipe, SanPipe, FlashcardBoardComponent, BoardFullscreenButtonComponent,
+    HelpHintComponent,
   ],
   templateUrl: './flashcards.component.html',
   styleUrls: ['./flashcards.component.scss'],

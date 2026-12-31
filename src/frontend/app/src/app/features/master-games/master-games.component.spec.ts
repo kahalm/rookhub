@@ -236,6 +236,39 @@ describe('MasterGamesComponent (1.038.0)', () => {
     http.expectNone(r => r.url.endsWith('/view'));
   });
 
+  it('d15: Trennlinie der Zeilen ist gerade (kein Eckenradius)', async () => {
+    const f = await create(true);
+    http.expectOne(r => r.url === '/api/library-games/search').flush(PAGE([GAME]));
+    await f.whenStable();
+    const cs = getComputedStyle((f.nativeElement as HTMLElement).querySelector('.game')!);
+    expect(cs.borderBottomLeftRadius).toBe('0px');
+    expect(cs.borderBottomWidth).toBe('1px');
+  });
+
+  it('d15: Sortierung geschlossen mit Kurznamen, in der Liste der volle Text', async () => {
+    const f = await create(true);
+    http.expectOne(r => r.url === '/api/library-games/search').flush(PAGE([GAME]));
+    await f.whenStable();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.sort mat-select')!.textContent).toContain('masterGames.sortBestShort');
+    (el.querySelector('.sort .mat-mdc-select-trigger') as HTMLElement).click();
+    await f.whenStable();
+    const first = document.querySelector('mat-option')!;
+    expect(first.textContent!.trim()).toBe('masterGames.sortBest');
+    (first as HTMLElement).click();
+    await f.whenStable();
+  });
+
+  it('d15: ohne Anmeldung mit Filter stehen vor der Liste nur 4-px-Abstände', async () => {
+    const f = await create(false, { player: 'Carlsen', result: 'white' });
+    http.expectOne(r => r.url === '/api/library-games/search').flush(PAGE([GAME]));
+    await f.whenStable();
+    const box = (s: string) => (f.nativeElement as HTMLElement).querySelector(s)!.getBoundingClientRect();
+    const gaps = (box('.login-note').top - box('.chip-row').bottom) + (box('.count').top - box('.login-note').bottom)
+      + (box('.games').top - box('.count').bottom);
+    expect(gaps).toBeLessThanOrEqual(10.5);
+  });
+
   it('Eröffnungsauswahl schreibt den ECO-Bereich', async () => {
     const f = await create(true);
     http.expectOne(r => r.url === '/api/library-games/search').flush(PAGE([]));

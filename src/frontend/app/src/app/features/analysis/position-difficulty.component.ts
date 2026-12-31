@@ -114,7 +114,7 @@ export class PositionDifficultyComponent implements OnDestroy {
 
   percent(loss: number | null): string {
     const p = (loss ?? 0) * 100;
-    return p < 1 ? '< 1' : String(Math.round(p));
+    return p < 1 ? '<\u00a01' : String(Math.round(p));
   }
 
   private async rate(fen: string, lines: RatedLine[], signal: AbortSignal): Promise<void> {

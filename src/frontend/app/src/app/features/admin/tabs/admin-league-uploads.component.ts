@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +8,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
+import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { formatBytes } from '../../../shared/format/bytes';
@@ -47,7 +48,8 @@ export function leagueHubScanUrl(scanId: number, origin: string = window.locatio
   selector: 'app-admin-league-uploads',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonModule, MatIconModule, MatMenuModule, TranslatePipe, LoadErrorComponent, HelpHintComponent],
+  imports: [DatePipe, NgTemplateOutlet, MatButtonModule, MatIconModule, MatMenuModule, TranslatePipe, IconLabelDirective, LoadErrorComponent,
+    HelpHintComponent],
   template: `
     <div class="uploads">
       <!-- d12-rk-admin-uploads-ohne-titel: Kopf + EIN Satz wie Menü/Nachrichten/Rollen (DESIGN 5.1/2.9), der Rest hinter dem ?. -->
@@ -59,45 +61,74 @@ export function leagueHubScanUrl(scanId: number, origin: string = window.locatio
         @if (!list.length) {
           <p class="empty-state">{{ 'admin.uploads.empty' | translate }}</p>
         } @else {
-          <table class="tbl">
-            <thead><tr>
-              <th>#</th><th>{{ 'admin.uploads.when' | translate }}</th><th>{{ 'admin.uploads.who' | translate }}</th>
-              <th class="num">{{ 'admin.uploads.files' | translate }}</th><th class="num">{{ 'admin.uploads.size' | translate }}</th>
-              <th>{{ 'admin.uploads.comment' | translate }}</th><th></th>
-            </tr></thead>
-            <tbody>
-              @for (b of list; track b.id) {
-                <tr [class.done]="!!b.doneAt">
-                  <td>{{ b.id }}</td>
-                  <td>{{ b.createdAt | date:'mediumDate' }}, {{ b.createdAt | date:'shortTime' }}@if (!b.finishedAt) { <span class="muted"> · {{ 'admin.uploads.open' | translate }}</span> }
-                    @if (b.readQueuedAt) {
-                      <div class="read-mark">{{ 'admin.uploads.readMark' | translate:{ when: (b.readQueuedAt | date:'short') } }}
-                        @for (sid of b.readScanIds ?? []; track sid; let last = $last) {
-                          <a [href]="scanUrl(sid)" target="_blank" rel="noopener">#{{ sid }}</a>@if (!last) {, }
-                        }
-                      </div>
-                    }
-                    @if (b.doneAt) { <div class="done-mark">✓ {{ 'admin.uploads.doneMark' | translate:{ when: (b.doneAt | date:'short') } }}</div> }
-                  </td>
-                  <td>{{ b.viaShare ? ('admin.uploads.viaShare' | translate) : b.user }}@if (b.club) { <span class="muted club"> · {{ b.club }}</span> }</td>
-                  <td class="num">{{ b.files }}</td>
-                  <td class="num">{{ mb(b.bytes) }}</td>
-                  <td class="comment">{{ b.comment }}</td>
-                  <td class="acts">
-                    <button mat-stroked-button type="button" [disabled]="busy() === b.id || !b.files || !b.finishedAt"
-                      [matMenuTriggerFor]="readMenu" [matMenuTriggerData]="{ b: b }">
-                      <mat-icon>document_scanner</mat-icon> {{ 'admin.uploads.read' | translate }}</button>
-                    <button mat-stroked-button type="button" [disabled]="busy() === b.id || !b.files" (click)="download(b)">
-                      <mat-icon>download</mat-icon> {{ 'admin.uploads.download' | translate }}</button>
-                    <button mat-stroked-button type="button" class="done-btn" [disabled]="busy() === b.id" (click)="toggleDone(b)">
-                      <mat-icon>{{ b.doneAt ? 'undo' : 'task_alt' }}</mat-icon> {{ (b.doneAt ? 'admin.uploads.reopen' : 'admin.uploads.done') | translate }}</button>
-                    <button mat-button type="button" color="warn" [disabled]="busy() === b.id" (click)="remove(b)">
-                      {{ 'common.delete' | translate }}</button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
+          <!-- Unter 900 px Karten statt der Tabelle (DESIGN 4.2, wie die Nutzerliste); Inhalt und Knöpfe aus denselben Vorlagen. -->
+          <ng-template #whenTpl let-b="b">
+            <div class="when rh-dots"><span>{{ b.createdAt | date:'mediumDate' }}, {{ b.createdAt | date:'shortTime' }}</span>@if (!b.finishedAt) { <span class="muted">{{ 'admin.uploads.open' | translate }}</span> }</div>
+            @if (b.readQueuedAt) {
+              <div class="read-mark">{{ 'admin.uploads.readMark' | translate:{ when: (b.readQueuedAt | date:'short') } }}
+                @for (sid of b.readScanIds ?? []; track sid; let last = $last) {
+                  <a [href]="scanUrl(sid)" target="_blank" rel="noopener">#{{ sid }}</a>@if (!last) {, }
+                }
+              </div>
+            }
+            @if (b.doneAt) { <div class="done-mark">✓ {{ 'admin.uploads.doneMark' | translate:{ when: (b.doneAt | date:'short') } }}</div> }
+          </ng-template>
+          <ng-template #whoTpl let-b="b">
+            <div class="who rh-dots"><span>{{ b.viaShare ? ('admin.uploads.viaShare' | translate) : b.user }}</span>@if (b.club) { <span class="muted club">{{ b.club }}</span> }</div>
+          </ng-template>
+          <ng-template #actsTpl let-b="b">
+            <button mat-stroked-button type="button" [disabled]="busy() === b.id || !b.files || !b.finishedAt"
+              [matMenuTriggerFor]="readMenu" [matMenuTriggerData]="{ b: b }">
+              <mat-icon>document_scanner</mat-icon> {{ 'admin.uploads.read' | translate }}</button>
+            <button mat-stroked-button type="button" [disabled]="busy() === b.id || !b.files" (click)="download(b)">
+              <mat-icon>download</mat-icon> {{ 'admin.uploads.download' | translate }}</button>
+            <button mat-stroked-button type="button" class="done-btn" [disabled]="busy() === b.id" (click)="toggleDone(b)">
+              <mat-icon>{{ b.doneAt ? 'undo' : 'task_alt' }}</mat-icon> {{ (b.doneAt ? 'admin.uploads.reopen' : 'admin.uploads.done') | translate }}</button>
+            <button mat-icon-button type="button" class="more-btn" [disabled]="busy() === b.id"
+              [matMenuTriggerFor]="moreMenu" [matMenuTriggerData]="{ b: b }" [appIconLabel]="'common.moreActions' | translate">
+              <mat-icon>more_vert</mat-icon></button>
+          </ng-template>
+          <div class="tbl-wrap rh-scroll-hint-x">
+            <table class="tbl">
+              <thead><tr>
+                <th>#</th><th>{{ 'admin.uploads.when' | translate }}</th><th>{{ 'admin.uploads.who' | translate }}</th>
+                <th class="num">{{ 'admin.uploads.files' | translate }}</th><th class="num">{{ 'admin.uploads.size' | translate }}</th>
+                <th>{{ 'admin.uploads.comment' | translate }}</th><th></th>
+              </tr></thead>
+              <tbody>
+                @for (b of list; track b.id) {
+                  <tr [class.done]="!!b.doneAt">
+                    <td>{{ b.id }}</td>
+                    <td><ng-container [ngTemplateOutlet]="whenTpl" [ngTemplateOutletContext]="{ b: b }" /></td>
+                    <td><ng-container [ngTemplateOutlet]="whoTpl" [ngTemplateOutletContext]="{ b: b }" /></td>
+                    <td class="num">{{ b.files }}</td>
+                    <td class="num">{{ mb(b.bytes) }}</td>
+                    <td class="comment">{{ b.comment }}</td>
+                    <td class="acts"><div class="acts-row"><ng-container [ngTemplateOutlet]="actsTpl" [ngTemplateOutletContext]="{ b: b }" /></div></td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+          <div class="up-cards">
+            @for (b of list; track b.id) {
+              <div class="up-card">
+                <div class="up-text" [class.done]="!!b.doneAt">
+                  <div class="up-who"><span class="up-id">#{{ b.id }}</span><ng-container [ngTemplateOutlet]="whoTpl" [ngTemplateOutletContext]="{ b: b }" /></div>
+                  <ng-container [ngTemplateOutlet]="whenTpl" [ngTemplateOutletContext]="{ b: b }" />
+                  <div class="rh-dots"><span>{{ 'admin.uploads.files' | translate }}: {{ b.files }}</span><span>{{ mb(b.bytes) }}</span></div>
+                  @if (b.comment) { <div class="comment">{{ b.comment }}</div> }
+                </div>
+                <div class="acts-row"><ng-container [ngTemplateOutlet]="actsTpl" [ngTemplateOutletContext]="{ b: b }" /></div>
+              </div>
+            }
+          </div>
+          <mat-menu #moreMenu="matMenu">
+            <ng-template matMenuContent let-b="b">
+              <button mat-menu-item type="button" class="delete-item" (click)="remove(b)">
+                <mat-icon>delete</mat-icon><span>{{ 'common.delete' | translate }}</span></button>
+            </ng-template>
+          </mat-menu>
           <mat-menu #readMenu="matMenu">
             <ng-template matMenuContent let-b="b">
               <button mat-menu-item type="button" [disabled]="b.files > maxPages" (click)="read(b, 'one')">
@@ -114,19 +145,33 @@ export function leagueHubScanUrl(scanId: number, origin: string = window.locatio
     </div>
   `,
   styles: [`
-    .uploads { padding: 16px 0; }
+    .uploads { padding: 16px 0; container-type: inline-size; }
     .intro { color: var(--mat-sys-on-surface-variant, #666); }
+    .tbl-wrap { overflow-x: auto; }
     .tbl { width: 100%; border-collapse: collapse; }
     .tbl th, .tbl td { text-align: left; padding: 6px 8px; border-bottom: 1px solid rgba(128,128,128,.25); vertical-align: middle; }
     .tbl .num { text-align: right; white-space: nowrap; }
     .comment { max-width: 32ch; overflow-wrap: anywhere; }
-    .acts { white-space: nowrap; }
-    .muted { opacity: .7; }
-    .acts button + button { margin-left: 4px; }
+    .acts-row { display: flex; align-items: center; gap: 8px; }
+    .acts-row button { flex: none; white-space: nowrap; }
+    .acts .acts-row { justify-content: flex-end; }
+    .up-cards { display: none; }
+    .up-card { border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; padding: 8px 12px; }
+    .up-text { display: flex; flex-direction: column; gap: 2px; overflow-wrap: anywhere; }
+    .up-who { display: flex; gap: 8px; font-weight: 500; }
+    .up-card .acts-row { flex-wrap: wrap; margin-top: 8px; }
+    @container (max-width: 899.98px) {
+      .tbl-wrap { display: none; }
+      .up-cards { display: flex; flex-direction: column; gap: 8px; }
+    }
+    .muted { color: var(--mat-sys-on-surface-variant); }
+    .read-mark a { color: var(--rh-accent); }
     .read-mark, .done-mark { font-size: .85em; color: var(--mat-sys-on-surface-variant); }
     /* Erledigt: gedämpft, aber lesbar und wieder zu öffnen */
-    tr.done td:not(.acts) { opacity: .55; }
-    .why { display: block; font-size: .8em; color: var(--mat-sys-on-surface-variant); }
+    tr.done td:not(.acts), .up-text.done { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
+    /* Nebenangaben erben die Dämpfung, sonst stünden sie kräftiger da als Absender und Datum. */
+    .done .muted, .done .read-mark, .done .done-mark { color: inherit; }
+    .why { display: block; font-size: .8rem; color: var(--mat-sys-on-surface-variant); }
   `],
 })
 export class AdminLeagueUploadsComponent implements OnInit {

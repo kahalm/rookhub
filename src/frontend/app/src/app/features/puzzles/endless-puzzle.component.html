@@ -188,8 +188,10 @@
                 (analyzeClicked)="analyzeCurrentPuzzle()"
                 [canRoom]="isLoggedIn"
                 (roomClicked)="openRoom()"
+                (reviewFirst)="reviewFirst()"
                 (reviewPrev)="reviewPrev()"
                 (reviewNext)="reviewNext()"
+                (reviewLast)="reviewLast()"
                 (showOriginalSolutionClicked)="showOriginalSolution()"
               />
               @if (shownHints.length && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {

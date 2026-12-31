@@ -647,6 +647,19 @@ export class ReconstructDetailComponent implements OnInit {
     return id ? (this.data()?.parts.find(p => p.id === id) ?? null) : null;
   }
 
+  /** Überschrift des Editors: ein neues Teil nennt seine Art, ein vorhandenes seine Nummer. */
+  editorHeadKey(): string {
+    if (this.editingId() !== 0) return 'reconstruct.editPart';
+    return this.editKind() === PartKind.Position ? 'reconstruct.addPosition' : 'reconstruct.addMoves';
+  }
+
+  /** Nummer des bearbeiteten Teils, wie sie links steht (ein ausgeblendeter Vorschlag zählt in der ganzen Liste). */
+  editingNumber(): number {
+    const id = this.editingId();
+    const shown = this.visibleParts().findIndex(p => p.id === id);
+    return (shown >= 0 ? shown : (this.data()?.parts ?? []).findIndex(p => p.id === id)) + 1;
+  }
+
   /** Wird gerade ein VORSCHLAG angesehen? Dann gibt es „stimmt" / „korrigieren" / „übernehmen". */
   editingGenerated(): boolean { return !!this.editingPart()?.generated; }
 

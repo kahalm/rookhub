@@ -95,5 +95,7 @@ test('pageChecks im Browser: Schlüssel in Attributen, überstehende Kante im Te
     assert.deepEqual(await detail(10, 420), ['div.b reicht bis 420px (Fenster 390px)']);
     assert.deepEqual(await detail(-4, 420), ['div.b beginnt bei -4px (links 4px außerhalb), reicht bis 420px (Fenster 390px)']);
     assert.deepEqual(await detail(-1, 391), [], 'Schwelle unverändert');
+    // Symbolknopf bündig am linken Rand: seine unsichtbare Tippfläche (48 px um 40 px) ragt 4 px hinaus, das ist kein Befund.
+    assert.deepEqual(of(await run('<button class="b" style="left:0;width:40px"><span class="mat-mdc-button-touch-target" style="position:absolute;left:-4px;width:48px;height:48px"></span></button>'), 'offscreen'), [], 'Tippfläche');
   } finally { await browser.close(); }
 });

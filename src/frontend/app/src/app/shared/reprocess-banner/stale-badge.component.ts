@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, Input, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
@@ -35,5 +35,11 @@ export class StaleBadgeComponent {
   /** Übersicht, an deren Karte die Markierung steht (wählt den Erklärtext). */
   @Input({ required: true }) section!: 'courses' | 'repertoires';
 
-  get key(): string { return `reprocess.itemNeedsReimport.${this.section}`; }
+  /** Kurs aus einer PGN-Datei: RepCheck hilft dort nicht, die Datei muss neu hochgeladen werden. */
+  readonly pgn = input(false);
+
+  get key(): string {
+    return this.section === 'courses' && this.pgn()
+      ? 'reprocess.itemNeedsReimport.coursesPgn' : `reprocess.itemNeedsReimport.${this.section}`;
+  }
 }

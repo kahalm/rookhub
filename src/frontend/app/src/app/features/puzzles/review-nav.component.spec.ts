@@ -31,6 +31,34 @@ describe('ReviewNavComponent', () => {
     const fixture = TestBed.createComponent(ReviewNavComponent);
     fixture.detectChanges();
     const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).map(b => b.getAttribute('aria-label'));
-    expect(labels).toEqual(['pgnViewer.nav.previous', 'pgnViewer.nav.next']);
+    expect(labels).toEqual(['pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last']);
+  });
+
+  // d15-rk-loesung-zugleiste-ohne-spruenge
+  it('Sprünge an Anfang/Ende: meldet alle vier Richtungen, am Rand gesperrt', async () => {
+    await TestBed.configureTestingModule({
+      imports: [ReviewNavComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(ReviewNavComponent);
+    const c = fixture.componentInstance;
+    const events: string[] = [];
+    c.first.subscribe(() => events.push('first'));
+    c.prev.subscribe(() => events.push('prev'));
+    c.next.subscribe(() => events.push('next'));
+    c.last.subscribe(() => events.push('last'));
+    const buttons = () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button'));
+    const at = (index: number) => {
+      fixture.componentRef.setInput('currentIndex', index);
+      fixture.componentRef.setInput('totalSteps', 4);
+      fixture.detectChanges();
+      return buttons().map(b => b.disabled);
+    };
+    expect(at(0)).toEqual([true, true, false, false]);
+    expect(at(4)).toEqual([false, false, true, true]);
+    expect(at(2)).toEqual([false, false, false, false]);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.review-counter')!.textContent).toBe('2 / 4');
+    buttons().forEach(b => b.click());
+    expect(events).toEqual(['first', 'prev', 'next', 'last']);
   });
 });

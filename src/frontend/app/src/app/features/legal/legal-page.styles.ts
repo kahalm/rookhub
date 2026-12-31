@@ -25,7 +25,9 @@ export const LEGAL_PAGE_STYLES = `
   .legal-container { padding: 2rem; display: flex; justify-content: center; }
   /* Bewusst schwach (ein Element + Attribut): KidHub, LeagueHub und ClubHub setzen ihre eigene Kartenbreite. */
   mat-card { max-width: calc(33em + 32px); width: 100%; }
-  .legal-container:not(.legal-kid) mat-card-content { max-width: 33em; }
+  /* content-box: ClubHub und LeagueHub setzen global border-box, dann steckten die 2 × 16 px Polster in den 33em und
+     rechts blieben 32 px mehr frei als links. */
+  .legal-container:not(.legal-kid) mat-card-content { max-width: 33em; box-sizing: content-box; }
   .legal-container:not(.legal-kid) mat-card-content > p,
   .legal-container:not(.legal-kid) mat-card-content > ul li { line-height: 1.55; }
   .legal-container:not(.legal-kid) mat-card-content > ul > li + li { margin-top: 0.5rem; }

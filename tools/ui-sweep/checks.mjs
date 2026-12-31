@@ -146,7 +146,8 @@ export function pageChecks(arg) {
   // 2. Sichtbare Elemente, die rechts/links aus dem Fenster ragen, ohne dass ein Vorfahre sie einfängt.
   const off = [];
   for (const el of document.body.querySelectorAll('*')) {
-    if (el.closest('.cdk-overlay-container, .cdk-visually-hidden, svg, cg-container, cg-board')) continue;
+    // Die unsichtbare 48-px-Tippfläche eines Symbolknopfs darf über den Rand reichen (Knopf bündig am Fensterrand).
+    if (el.closest('.cdk-overlay-container, .cdk-visually-hidden, svg, cg-container, cg-board, .mat-mdc-button-touch-target')) continue;
     const r = el.getBoundingClientRect();
     if (r.width === 0 || (r.right <= vw + 1 && r.left >= -1)) continue;
     if (!visible(el) || clippedByAncestor(el)) continue;

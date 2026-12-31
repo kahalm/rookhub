@@ -86,6 +86,11 @@ describe('TrainingLinesComponent', () => {
     localStorage.removeItem(TRAINING_LINES_KEY);
     localStorage.removeItem('rookhub_rep_train_chaptercolor_9');
   });
+  it('Zahlen in den Texten mit Tausenderpunkt', () => {
+    build();
+    expect(fixture.componentInstance.t('playerCard.lines.basisWhite', { n: 3115, who: 'Huber' })).toContain('3.115');
+  });
+
   it('Filter der Karte geändert, während der Abschnitt offen ist: neu geladen, bis dahin kein Anlegen', async () => {
     build();
     await openSection();

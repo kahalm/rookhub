@@ -40,6 +40,17 @@ describe('PuzzleStatusCardComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('app-review-nav')).not.toBeNull();
     expect(el.querySelector('.psc-show-solution')).toBeNull();
+
+    fixture.componentRef.setInput('reviewIndex', 1);
+    fixture.componentRef.setInput('reviewTotal', 3);
+    fixture.detectChanges();
+    const jumps: string[] = [];
+    fixture.componentInstance.reviewFirst.subscribe(() => jumps.push('first'));
+    fixture.componentInstance.reviewLast.subscribe(() => jumps.push('last'));
+    const nav = el.querySelectorAll<HTMLButtonElement>('app-review-nav button');
+    nav[0].click();
+    nav[3].click();
+    expect(jumps).toEqual(['first', 'last']);
   });
 
   it('d14: nach dem Aufgeben hat jeder Textknopf ein Symbol, auch „Wiederholen“', async () => {

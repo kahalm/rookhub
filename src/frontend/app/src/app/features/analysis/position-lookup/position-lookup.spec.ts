@@ -10,6 +10,8 @@ import { PositionSearchService, isStartPosition } from './position-search.servic
 import { RepertoireExplorerService } from '../../repertoire/repertoire-explorer.service';
 import { RepertoireService } from '../../../core/repertoire.service';
 import { AuthService } from '../../../core/auth.service';
+import { inFrame } from '../../../testing/phone-frame';
+import { useRealTranslations } from '../../../testing/real-translations';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4_C5 = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
@@ -98,6 +100,35 @@ describe('Stellungssuche am Analysebrett (Reiter)', () => {
     expect(el.querySelectorAll('.plt-close').length).toBe(2);
     expect(el.querySelector('app-position-books')).not.toBeNull();
     expect(el.querySelector('app-position-repertoires')).toBeNull();
+  });
+});
+
+describe('Stellungssuche am Handy', () => {
+  it('drei offene Reiter stehen in einer Zeile, ohne Symbol; der Name bleibt', async () => {
+    setup();
+    await useRealTranslations('de');
+    const f = TestBed.createComponent(PositionLookupTabsComponent);
+    f.componentRef.setInput('fen', AFTER_E4_C5);
+    f.componentInstance.open('reps'); f.componentInstance.open('books'); f.componentInstance.open('games');
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    try {
+      inFrame(el, 390, root => {
+        root.style.width = '310px';
+        const tabs = Array.from(root.querySelectorAll<HTMLElement>('.plt-tab'));
+        expect(tabs.length).toBe(3);
+        expect(new Set(tabs.map(t => Math.round(t.getBoundingClientRect().top))).size).toBe(1);
+        expect(getComputedStyle(tabs[0].querySelector('.plt-tab-label mat-icon')!).display).toBe('none');
+        const row = root.querySelector<HTMLElement>('.plt-tabs')!;
+        expect(row.scrollWidth).withContext('alle drei passen').toBeLessThanOrEqual(row.clientWidth);
+        // Der Rollkasten schneidet die Tippfläche des × nicht unter 44 px ab
+        const box = row.getBoundingClientRect();
+        const target = root.querySelector('.plt-close .mat-mdc-button-touch-target')!.getBoundingClientRect();
+        expect(Math.min(target.bottom, box.top + row.clientHeight) - Math.max(target.top, box.top)).toBeGreaterThanOrEqual(44);
+        expect(tabs[0].querySelector('.plt-tab-label')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+      });
+    } finally { el.remove(); }
   });
 });
 
@@ -242,6 +273,13 @@ describe('PositionBooksComponent', () => {
     expect(first.querySelector('.pb-games .pb-more')).not.toBeNull();     // 7 Treffer, 2 gezeigt
     expect(first.querySelector('.pb-spots')).toBeNull();                  // keine Diagramme
   }));
+
+  it('Hinweis unter den Meisterpartien nennt keinen internen Namen des Bestands', async () => {
+    setup();
+    for (const [lang, word] of [['de', /Rohbestand/], ['hr', /sirov/], ['hu', /nyers/]] as const) {
+      expect((await useRealTranslations(lang)).instant('positionGames.hint.library')).withContext(lang).not.toMatch(word);
+    }
+  });
 
   it('sagt, wenn Buchpartien noch eingelesen werden', fakeAsync(() => {
     const { api } = setup();

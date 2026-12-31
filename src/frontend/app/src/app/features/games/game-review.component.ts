@@ -18,6 +18,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EvalGraphComponent, EvalGraphMark } from '../../shared/pgn-viewer/eval-graph.component';
 import { formatEta } from '../../shared/eta.util';
+import { contrastText } from '../../shared/contrast-text.util';
 import { BoardArrow } from '../../shared/pgn-viewer/chess-board.component';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { bestMoveArrowAt, computerLinesAt } from './computer-lines.util';
@@ -188,7 +189,7 @@ const MATE_GAP_PAWNS = 100;
         @if (current(); as m) {
           @let tip = hint(m);
           <div [class]="'current ' + m.cls">
-            <span class="badge" [style.background]="color(m.cls)">{{ symbol(m.cls) }} {{ ('games.review.class.' + m.cls) | translate }}</span>
+            <span class="badge" [style.background]="color(m.cls)" [style.color]="ink(m.cls)">{{ symbol(m.cls) }} {{ ('games.review.class.' + m.cls) | translate }}</span>
             <span class="evals">{{ fmt(m.evalBefore) }} → {{ fmt(m.evalAfter) }}</span>
             <!-- Als Text, nicht als Tooltip: am Handy gibt es kein Hover, und WARUM ein Zug brillant war, ist
                  die Auskunft, für die man hinsieht. -->
@@ -236,11 +237,11 @@ const MATE_GAP_PAWNS = 100;
             @if (currentDisagreement(); as d) {
               <div class="dis-current">
                 <span>Stockfish</span>
-                <span class="sym" [style.background]="color(d.primary)">{{ symbol(d.primary) }}</span>
+                <span class="sym" [style.background]="color(d.primary)" [style.color]="ink(d.primary)">{{ symbol(d.primary) }}</span>
                 {{ ('games.review.class.' + d.primary) | translate }}
                 <span class="dis-sep">·</span>
                 <span class="alt-name">{{ altLabel() }}</span>
-                <span class="sym" [style.background]="color(d.alt)">{{ symbol(d.alt) }}</span>
+                <span class="sym" [style.background]="color(d.alt)" [style.color]="ink(d.alt)">{{ symbol(d.alt) }}</span>
                 {{ ('games.review.class.' + d.alt) | translate }}
               </div>
             }
@@ -248,9 +249,9 @@ const MATE_GAP_PAWNS = 100;
               @for (d of disagreements(); track d.ply) {
                 <button type="button" class="dis-chip" appSpokenMoves [class.on]="d.ply === currentIndex()" (click)="moveClicked.emit(d.ply)">
                   <span class="dis-move">{{ disagreeLabel(d.ply) | san:'text' }}</span>
-                  <span class="sym" [style.background]="color(d.primary)">{{ symbol(d.primary) }}</span>
+                  <span class="sym" [style.background]="color(d.primary)" [style.color]="ink(d.primary)">{{ symbol(d.primary) }}</span>
                   <span class="dis-vs">vs</span>
-                  <span class="sym" [style.background]="color(d.alt)">{{ symbol(d.alt) }}</span>
+                  <span class="sym" [style.background]="color(d.alt)" [style.color]="ink(d.alt)">{{ symbol(d.alt) }}</span>
                 </button>
               }
             </div>
@@ -268,11 +269,11 @@ const MATE_GAP_PAWNS = 100;
                 @for (c of classes; track c) {
                   <th>
                     @if (review().white.counts[c] + review().black.counts[c] > 0) {
-                      <button type="button" [class]="'sym jump ' + c" [style.background]="color(c)" (click)="jumpTo(c)"
+                      <button type="button" [class]="'sym jump ' + c" [style.background]="color(c)" [style.color]="ink(c)" (click)="jumpTo(c)"
                               [matTooltip]="('games.review.class.' + c) | translate"
                               [attr.aria-label]="('games.review.class.' + c) | translate">{{ symbol(c) }}</button>
                     } @else {
-                      <span [class]="'sym ' + c" [style.background]="color(c)"
+                      <span [class]="'sym ' + c" [style.background]="color(c)" [style.color]="ink(c)"
                             [matTooltip]="('games.review.class.' + c) | translate"
                             [attr.aria-label]="('games.review.class.' + c) | translate">{{ symbol(c) }}</span>
                     }
@@ -582,7 +583,7 @@ export class GameReviewComponent {
     const dis = new Set(this.disagreements().map(d => d.ply));
     const own = this.review().moves
       .filter((m): m is ReviewedMove => !!m && MARKED.has(m.cls) && !dis.has(m.ply))
-      .map(m => ({ ply: m.ply, kind: m.cls, color: MOVE_CLASS_COLORS[m.cls] }));
+      .map(m => ({ ply: m.ply, kind: m.cls, color: MOVE_CLASS_COLORS[m.cls], symbol: SYMBOLS[m.cls] }));
     return [...own, ...[...dis].map(ply => ({ ply, kind: 'disagree', color: GameReviewComponent.AltColor }))];
   });
 
@@ -895,6 +896,7 @@ export class GameReviewComponent {
 
   symbol(c: MoveClass): string { return SYMBOLS[c]; }
   color(c: MoveClass): string { return MOVE_CLASS_COLORS[c]; }
+  ink(c: MoveClass): string { return contrastText(MOVE_CLASS_COLORS[c]); }
 
   /**
    * Erklärung neben dem Abzeichen — bei den Sonderklassen sagt das Etikett allein nicht, WARUM: welche Figur

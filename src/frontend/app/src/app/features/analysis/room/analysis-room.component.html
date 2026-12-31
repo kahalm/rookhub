@@ -53,7 +53,10 @@
     <div class="room-layout">
       <div class="board-col" data-board-dims [class.fs-row]="fsRow">
         @if (engineActive) {
-          <div class="eval-bar" [attr.title]="evalText" aria-hidden="true"><div class="eval-white" [style.height.%]="whiteHeight"></div></div>
+          <!-- Ohne Wert (noch keine Zeile, Engine ausgefallen): leerer, gestrichelter Rahmen wie am Analysebrett (d15). -->
+          <div class="eval-bar" [class.empty]="!evalKnown" [attr.title]="evalKnown ? evalText : ('analysis.evalPeek.failed' | translate)" aria-hidden="true">
+            @if (evalKnown) { <div class="eval-white" [style.height.%]="whiteHeight"></div> }
+          </div>
         }
         <div class="board-wrap">
           <app-analysis-board [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor" [dests]="dests"
@@ -111,7 +114,7 @@
         <mat-card class="mode-card"><mat-card-content>
           @if (state.shared) {
             <p class="mode-line"><mat-icon aria-hidden="true">group</mat-icon> <strong>{{ 'analysisRoom.mode.shared' | translate }}</strong>
-              <app-help-hint [text]="'analysisRoom.mode.sharedHint' | translate" /></p>
+              <app-help-hint [text]="('analysisRoom.mode.sharedHint' | translate) + (state.canEdit ? '' : ' ' + ('analysisRoom.mode.viewerHint' | translate))" /></p>
             @if (state.lastMoveBy) { <p class="last-move" role="status">{{ 'analysisRoom.movedBy' | translate: { name: state.lastMoveBy } }}</p> }
           } @else {
             <div class="follow-row">
@@ -120,7 +123,7 @@
                 <mat-button-toggle value="free">{{ 'analysisRoom.mode.free' | translate }}</mat-button-toggle>
                 <mat-button-toggle value="follow">{{ 'analysisRoom.mode.follow' | translate }}</mat-button-toggle>
               </mat-button-toggle-group>
-              <app-help-hint [text]="'analysisRoom.mode.freeHint' | translate" />
+              <app-help-hint [text]="('analysisRoom.mode.freeHint' | translate) + (state.canEdit ? '' : ' ' + ('analysisRoom.mode.viewerHint' | translate))" />
             </div>
             <p class="leader-line">
               @if (state.isLeader) {
@@ -215,12 +218,13 @@
         }
 
         <mat-card class="io-card"><mat-card-content>
-          <app-analysis-game-actions [root]="root" [version]="treeVersion" [shapes]="pgnShapes" />
-          @if (auth.isLoggedIn) {
-            <button mat-stroked-button type="button" class="save-btn" [disabled]="saving || root.children.length === 0" (click)="saveAsAnalysis()">
-              <mat-icon>bookmark_add</mat-icon> {{ 'analysisRoom.saveAsAnalysis' | translate }}
-            </button>
-          }
+          <app-analysis-game-actions [root]="root" [version]="treeVersion" [shapes]="pgnShapes" [clubInMenu]="true">
+            @if (auth.isLoggedIn) {
+              <button gameAction mat-stroked-button type="button" class="save-btn" [disabled]="saving || root.children.length === 0" (click)="saveAsAnalysis()">
+                <mat-icon>bookmark_add</mat-icon> {{ 'analysisRoom.saveAsAnalysis' | translate }}
+              </button>
+            }
+          </app-analysis-game-actions>
         </mat-card-content></mat-card>
       </div>
     </div>

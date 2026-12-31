@@ -1,8 +1,9 @@
 // node --test tools/ui-sweep  — Katalog und Zustände passen zusammen, Brett-Koordinaten stimmen.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { ROUTES, areaOf, routeId, isExpectedConsole, isExpectedFailure } from './routes.mjs';
-import { STATES, withStates, squareCenter, writeDecision, stubBody } from './states.mjs';
+import { STATES, withStates, squareCenter, writeDecision, stubBody, mockFor, mockBody } from './states.mjs';
 
 test('jeder Zustand hängt an einer Katalog-Route, Ids sind eindeutig', () => {
   const derived = withStates(ROUTES, routeId);
@@ -226,4 +227,57 @@ test('gestellte Lese-Antworten (mock): nur GET, nur der passende Pfad, fest oder
     assert.equal(['body', 'patch', 'status'].filter(k => k in x).length, 1, `${routeId(d)}: genau eins von body, patch, status (Ausfall)`);
     assert.ok(!x.method || 'body' in x, `${routeId(d)}: schreibend nur mit festem body`);
   }
+});
+
+test('Selektoren der umgebauten Seiten: jede Klasse und jedes Element steht im Quelltext der Komponente', () => {
+  const app = new URL('../../src/frontend/app/', import.meta.url);
+  const read = (...files) => files.map(f => readFileSync(new URL(f, app), 'utf8')).join('\n');
+  const derived = new Map(withStates(ROUTES, routeId).map(d => [routeId(d), d]));
+  const loadError = 'src/app/shared/load-error/load-error.component.ts';
+  for (const [id, src] of [
+    ['rookhub__l-lineToken--kapitel', read('src/app/features/repertoire/shared-line.component.ts')],
+    ['rookhub__profile--laedt-nicht', read('src/app/features/profile/profile.component.ts', loadError)],
+    ['rookhub__admin-uploads--einlesen-menue', read('src/app/features/admin/tabs/admin-league-uploads.component.ts')],
+    ['rookhub__guess-guessId--beendet', read('src/app/features/guess/guess-board.component.html')],
+  ]) {
+    const d = derived.get(id);
+    for (const sel of [...d.steps.map(s => s.click ?? s.waitFor ?? s.select), d.expect]) {
+      const bare = sel.replace(/"[^"]*"/g, '');
+      for (const [, cls] of bare.matchAll(/\.([a-z][\w-]*)/g))
+        if (!/^(mat-mdc|cdk)-/.test(cls)) assert.match(src, new RegExp(`class="[^"]*(?<![\\w-])${cls}(?![\\w-])`), `${id}: .${cls} in „${sel}“`);
+      for (const [, el] of bare.matchAll(/(?:^|[\s(])([a-z][a-z-]*)(?=[\s.:[)]|$)/g))
+        assert.ok(new RegExp(`<${el}[\\s>]|selector: '${el}'`).test(src), `${id}: <${el}> in „${sel}“`);
+    }
+  }
+});
+
+test('Turnier unbekannt (404): beide Seiten warten auf den Zweig notFound, die Route kennt ihn als Hauptsache', () => {
+  const derived = new Map(withStates(ROUTES, routeId).map(d => [routeId(d), d]));
+  for (const [id, file] of [['turnier__tournaments-tournamentId--nicht-gefunden', 'tournament-detail'], ['turnier__t-tournamentId--nicht-gefunden', 'public-tournament']]) {
+    const html = readFileSync(new URL(`../../src/frontend/app/src-turnier/app/features/tournaments/${file}.component.html`, import.meta.url), 'utf8');
+    const branch = html.match(/@if \(loadFailure === 'notFound'\) \{([\s\S]*?)\} @else/)[1];
+    assert.match(branch, /<app-share-unavailable[\s\S]*routerLink="\/tournaments\/calendar"/, file);
+    const d = derived.get(id);
+    assert.equal(d.steps[0].waitFor, '.detail-container app-share-unavailable', id);
+    assert.equal(d.expect, '.detail-container app-share-unavailable a[href="/tournaments/calendar"]', id);
+  }
+  assert.ok(ROUTES.find(r => routeId(r) === 'turnier__tournaments-tournamentId').main.includes('app-share-unavailable'));
+  assert.ok(ROUTES.find(r => routeId(r) === 'rookhub__profile').main.includes('.profile-container app-load-error'));
+});
+
+test('Admin-Uploads: das Menü öffnet auch dort, wo Karten statt der Tabelle stehen', () => {
+  const d = withStates(ROUTES, routeId).find(x => routeId(x) === 'rookhub__admin-uploads--einlesen-menue');
+  assert.match(d.steps[0].click, /:visible/, 'die ausgeblendete Tabelle bleibt im DOM und wäre der erste Treffer');
+  assert.doesNotMatch(d.steps[0].click, /\btd\b/, 'die Karten haben keine Zellen');
+});
+
+test('Punktepartie beendet: Verlauf mit Schlussstellung gestellt, sonst fehlt das Brett', () => {
+  const d = withStates(ROUTES, routeId).find(x => routeId(x) === 'rookhub__guess-guessId--beendet');
+  const s = JSON.parse(mockBody(mockFor(d, 'GET', '/api/guess-sessions/7'), '{"id":7,"status":"running","history":[]}'));
+  const last = s.history.at(-1);
+  assert.match(last.fen, /^([1-8a-zA-Z]+\/){7}[1-8a-zA-Z]+ b /);
+  assert.match(last.uci, /^[a-h][1-8][a-h][1-8]$/);
+  const review = JSON.parse(mockBody(mockFor(d, 'GET', '/api/guess-sessions/7/review')));
+  for (const r of review) assert.equal(s.history[r.ply].san, r.gameSan, `Halbzug ${r.ply}`);
+  assert.match(d.expect, /app-chess-board/);
 });

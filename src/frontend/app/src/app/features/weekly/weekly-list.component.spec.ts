@@ -1,4 +1,5 @@
 import { of, throwError } from 'rxjs';
+import { inFrame } from '../../testing/phone-frame';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -386,5 +387,26 @@ describe('WeeklyListComponent: ganze Karte klickbar', () => {
     expect(card.querySelector('a.wp-play')).toBeNull();
     expectTileNotClickable(card, null);
     expect(went()).toEqual([]);
+  });
+
+  it('Stift und ⋮: breit ganz rechts hinter den Aktionen, am Handy neben dem Titel über den Aktionen', async () => {
+    const { fixture, card } = await render();
+    const host = fixture.nativeElement as HTMLElement;
+    const rects = (root: ParentNode) => ({
+      manage: root.querySelector('.wp-manage')!.getBoundingClientRect(), actions: root.querySelector('.wp-actions')!.getBoundingClientRect(),
+      title: root.querySelector('.wp-title')!.getBoundingClientRect() });
+    for (const width of [800, 1000]) {
+      host.style.cssText = `display: block; width: ${width}px`;
+      const r = rects(card);
+      expect(r.manage.left).withContext(String(width)).toBeGreaterThanOrEqual(r.actions.right);
+    }
+    host.style.cssText = '';
+    inFrame(host, 390, root => {
+      const r = rects(root);
+      expect(r.manage.top).toBeLessThan(r.title.bottom);
+      expect(r.manage.left).toBeGreaterThanOrEqual(r.title.right);
+      expect(r.manage.bottom).toBeLessThanOrEqual(r.actions.top);
+      expect(Math.abs(r.manage.right - r.actions.right)).toBeLessThan(1);
+    });
   });
 });

@@ -26,7 +26,7 @@ export function scheduleText(g: Pick<GroupRow, 'weekday' | 'schedule'>): string 
       <!-- UI-Sweep 2026-10-11 (r2-c-gate-deadend): gemeinsame Sperrkarte mit Weg zur Startseite -->
       <ch-gate area="Die Gruppen sehen nur Trainer und die Vereinsleitung." />
     } @else {
-      <div class="page-head">
+      <div class="page-head groups-head">
         <h1>Gruppen</h1>
         @if (manager && !adding()) { <button type="button" class="btn primary add-group" (click)="adding.set(true)">Gruppe anlegen</button> }
       </div>

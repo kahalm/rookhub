@@ -22,7 +22,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 
 /** Videolänge als Schlüssel + Werte: unter einer Stunde „45 min“, sonst „3 h 20 min“ bzw. glatt „2 h“. */
-export interface VideoDuration { key: 'catalog.videoMin' | 'catalog.videoH' | 'catalog.videoHm'; h: number; m: number; }
+export interface VideoDuration { key: 'catalog.videoMin' | 'catalog.videoH' | 'common.durationHourMin'; h: number; m: number; }
 
 /** Auf ganze Minuten gerundet (mindestens 1); ohne Video null. Erst runden, dann teilen — sonst stünde „0 h 60 min“ da. */
 export function videoDuration(seconds: number | null | undefined): VideoDuration | null {
@@ -30,7 +30,7 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
   const total = Math.max(1, Math.round(seconds / 60));
   const h = Math.floor(total / 60);
   const m = total % 60;
-  return { key: h === 0 ? 'catalog.videoMin' : m === 0 ? 'catalog.videoH' : 'catalog.videoHm', h, m };
+  return { key: h === 0 ? 'catalog.videoMin' : m === 0 ? 'catalog.videoH' : 'common.durationHourMin', h, m };
 }
 
 @Component({
@@ -63,7 +63,7 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
           @for (i of items; track i.itemType + i.itemId) {
             <div class="item-row">
               <mat-icon class="type-icon">{{ i.itemType === 'course' ? 'menu_book' : 'account_tree' }}</mat-icon>
-              <span class="item-name">{{ i.name }}</span>
+              <span class="item-name" [attr.title]="i.name">{{ i.name }}</span>
               <!-- Wie viel Video der Kurs mitbringt (die Videos, die der Besitzer dazu gesichert hat). -->
               @if (videoDuration(i.videoSeconds); as v) {
                 <span class="item-video" [attr.title]="(i.videoCount === 1 ? 'catalog.videosOne' : 'catalog.videos') | translate:{ count: i.videoCount }">
@@ -86,7 +86,7 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
                   }
                 }
                 @case ('pending') {
-                  <mat-chip disabled><mat-icon>hourglass_top</mat-icon> {{ 'catalog.pending' | translate }}</mat-chip>
+                  <span class="pending"><mat-icon aria-hidden="true">hourglass_top</mat-icon><span>{{ 'catalog.pending' | translate }}</span></span>
                 }
                 @default {
                   <button mat-flat-button color="primary" (click)="requestItem(i)" [disabled]="busyItem === (i.itemType + i.itemId)">
@@ -133,12 +133,13 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
         }
         <div class="user-search">
           <mat-form-field appearance="outline" class="search-field">
-            <mat-label>{{ 'catalog.admin.searchUsers' | translate }}</mat-label>
+            <mat-label>{{ 'friends.searchUsers' | translate }}</mat-label>
             <mat-icon matPrefix>search</mat-icon>
             <input matInput [(ngModel)]="searchQuery" (ngModelChange)="searchInput.next($event)" (keyup.enter)="search()">
           </mat-form-field>
           <button mat-stroked-button (click)="search()" [disabled]="searchQuery.trim().length < 2">{{ 'common.search' | translate }}</button>
         </div>
+        <p class="muted-line search-hint">{{ 'catalog.admin.searchHint' | translate }}</p>
         @if (searched) {
           @if (searchResults.length === 0) {
             <p class="muted-line">{{ 'catalog.admin.noResults' | translate }}</p>
@@ -165,7 +166,7 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
         }
 
         <div class="grant-selects">
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic">
             <mat-label>{{ 'catalog.admin.groups' | translate }}</mat-label>
             <mat-select multiple [(ngModel)]="grantGroupIds">
               @for (g of groups; track g.id) { <mat-option [value]="g.id">{{ g.isEveryone ? ('ebooks.visibility.everyone' | translate) : g.name }}</mat-option> }
@@ -240,13 +241,18 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
     .req-list, .item-list { display: flex; flex-direction: column; gap: 6px; }
     .req-row, .item-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px;
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; }
-    .req-text { flex: 1; min-width: 0; }
+    .req-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .req-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
     .item-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .item-owner { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.85rem; }
     .type-icon { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .item-video { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 0.85rem;
       color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .item-video mat-icon { font-size: 18px; width: 18px; height: 18px; }
+    .pending { display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; white-space: nowrap;
+      color: var(--mat-sys-on-surface-variant); background: color-mix(in srgb, currentColor 10%, transparent); }
+    .pending mat-icon { font-size: 16px; width: 16px; height: 16px; }
+    :host-context(html.eink) .pending { border: 1px solid currentColor; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     /* Am Handy steht der Name in einer eigenen Zeile (umbrechend); darunter links Videolänge und Besitzer untereinander,
        rechts der Knopf — neben vier Angaben bliebe sonst kein Platz für den Namen, und der Knopf spränge je nach Länge
@@ -257,11 +263,13 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
       .item-video { grid-column: 2; grid-row: 2; }
       .item-owner { grid-column: 2; grid-row: 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .item-name + .item-owner { grid-row: 2 / 4; }
-      .item-row > a, .item-row > button, .item-row > mat-chip { grid-column: 3; grid-row: 2 / 4; justify-self: end; }
+      .item-row > a, .item-row > button, .item-row > .pending { grid-column: 3; grid-row: 2 / 4; justify-self: end; }
+      .req-row { flex-wrap: wrap; }
+      .req-text, .req-actions { flex: 1 1 100%; }
     }
     /* Sehr schmal: der Knopf bekommt seine eigene Zeile, sonst reicht der Platz nicht für die Videolänge. */
     @media (max-width: 359px) {
-      .item-row > a, .item-row > button, .item-row > mat-chip { grid-column: 2 / 4; grid-row: 4; margin-top: 4px; }
+      .item-row > a, .item-row > button, .item-row > .pending { grid-column: 2 / 4; grid-row: 4; margin-top: 4px; }
     }
     mat-chip mat-icon { font-size: 16px; width: 16px; height: 16px; }
   `],

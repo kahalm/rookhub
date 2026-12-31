@@ -74,7 +74,9 @@ public class RepertoirePlanService(AppDbContext db)
         var (_, games, colors) = await LoadAsync(userId, repertoireId, ct);
         var all = games.Where(g => g.Chapter.Trim() == name).ToList();
         if (all.Count == 0) throw new NotFoundException("Chapter not found.");
-        var lines = all.Where(Usable).Select(g => new RepertoirePlanAnalysis.SourceLine(g.GameIndex, g.LineName, g.Moves)).ToList();
+        // Nummer vor dem Filter: Die Linienliste zählt auch Erklär-Abschnitte und Linien mit eigener Startstellung.
+        var lines = all.Select((g, i) => (Game: g, Number: i + 1)).Where(x => Usable(x.Game))
+            .Select(x => new RepertoirePlanAnalysis.SourceLine(x.Game.GameIndex, x.Game.LineName, x.Game.Moves, Number: x.Number)).ToList();
         var hasVariations = lines.Any(l => RepertoirePlanAnalysis.HasVariations(l.Moves));
         if (variations) lines = lines.SelectMany(RepertoirePlanAnalysis.WithVariations).Take(RepertoirePlanAnalysis.MaxLines + 1).ToList();
         var analysis = RepertoirePlanAnalysis.Build(lines, ColorOf(colors, name), new ReplayBudget(ct: ct));

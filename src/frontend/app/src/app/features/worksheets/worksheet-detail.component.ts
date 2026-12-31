@@ -11,6 +11,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatDialog } from '@angular/material/dialog';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
@@ -71,7 +72,7 @@ const rejected = (err: unknown) => { const s = (err as { status?: number } | nul
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-worksheet-detail',
   standalone: true,
-  imports: [IconLabelDirective,
+  imports: [GoldIconComponent, IconLabelDirective,
     CommonModule, FormsModule, RouterLink, DragDropModule, MatButtonModule, MatButtonToggleModule,
     MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule,
     MatProgressSpinnerModule, MatSlideToggleModule, MatTooltipModule, TranslatePipe, TextFieldModule,

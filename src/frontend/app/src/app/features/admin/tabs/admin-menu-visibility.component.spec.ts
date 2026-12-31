@@ -6,6 +6,7 @@ import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
+import { loadTranslations } from '../../../testing/real-translations';
 import { AdminMenuVisibilityComponent } from './admin-menu-visibility.component';
 import { Group, MenuItemConfig } from '../../../core/admin.service';
 
@@ -26,6 +27,16 @@ describe('AdminMenuVisibilityComponent', () => {
     }).compileComponents();
     const fixture = TestBed.createComponent(AdminMenuVisibilityComponent);
     expect(fixture.componentInstance).toBeTruthy();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.hint app-help-hint')).not.toBeNull();
+  });
+
+  it('d15: die Einleitung ist ein Satz, der Rest steht hinter dem ?', async () => {
+    for (const lang of ['en', 'de', 'hr', 'hu']) {
+      const menu = (await loadTranslations(lang) as any).admin.menu;
+      expect(menu.intro.match(/[.!?](?=\s|$)/g)?.length).withContext(lang).toBe(1);
+      expect(menu.introHelp).withContext(lang).toBeTruthy();
+    }
   });
 
   // F5-020: Der Tab bleibt nach dem ersten Öffnen bestehen, die Gruppenliste kommt von der Admin-Seite herein. Eine im

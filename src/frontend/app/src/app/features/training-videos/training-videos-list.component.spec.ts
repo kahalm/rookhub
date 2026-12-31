@@ -256,4 +256,14 @@ describe('TrainingVideosListComponent', () => {
       });
     }
   });
+
+  it('d15: das kleine Brett der Stellungssuche trägt keine Knopfzeile (DESIGN 5.12)', async () => {
+    const fixture = await render({ list: () => of([]), searchPosition: () => of({ hits: [], truncated: false }) });
+    fixture.componentInstance.query.set('8/8/8/8/8/8/8/K6k w - - 0 1');
+    fixture.componentInstance.submit();
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.mini-board app-chess-board')).not.toBeNull();
+    expect(el.querySelector('.mini-board app-board-fullscreen-button')).toBeNull();
+  });
 });

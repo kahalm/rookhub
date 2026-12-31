@@ -3,6 +3,7 @@ import { AuthService } from '@rh/core/auth.service';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { inFrame } from '@rh/testing/phone-frame';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { LiveBoardCardComponent } from './live-board-card.component';
 import { LiveGame } from './live-boards.models';
@@ -363,6 +364,28 @@ describe('LiveBoardCardComponent', () => {
     expect(Math.abs((bar.top + bar.height / 2) - (board.top + board.height / 2))).toBeLessThanOrEqual(1);
     el.remove();
   });
+  it('Ergebnis-Schleier deckt genau das gezeichnete Brett, auch wenn es mittig in seinem Platz sitzt (d15-Nachprüfung)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [LiveBoardCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(LiveBoardCardComponent);
+    (fixture.nativeElement as HTMLElement).style.width = '303px';     // kein Vielfaches von acht: das Brett ist schmaler als sein Platz
+    document.body.appendChild(fixture.nativeElement);
+    fixture.componentRef.setInput('game', { ...GAME, plies: 81, finished: true, result: '1-0' });
+    fixture.componentRef.setInput('board', 1);
+    fixture.autoDetectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    await new Promise(r => setTimeout(r, 700));                       // Brett misst bis 500 ms nach
+    fixture.componentInstance.measureBoard();
+    await fixture.whenStable();
+    const veil = el.querySelector('.lb-final')!.getBoundingClientRect();
+    const board = el.querySelector('cg-board')!.getBoundingClientRect();
+    expect(board.width).toBeGreaterThan(100);
+    expect(Math.abs(veil.left - board.left)).withContext('links').toBeLessThanOrEqual(0.6);
+    expect(Math.abs(veil.top - board.top)).withContext('oben').toBeLessThanOrEqual(0.6);
+    expect(Math.abs(veil.width - board.width)).withContext('Breite').toBeLessThanOrEqual(0.6);
+    el.remove();
+  });
   it('UI-Größe 150 %: Balken so hoch wie das Brett (war um die Hälfte zu hoch)', async () => {
     await TestBed.configureTestingModule({
       imports: [LiveBoardCardComponent], providers: [provideTranslateService({ fallbackLang: 'en' }), provideHttpClient(), provideHttpClientTesting()],
@@ -507,6 +530,22 @@ describe('LiveBoardCardComponent', () => {
       host.remove();
     });
 
+    // d15-t-live-anzeige-bei-beendeter-partie
+    it('beendete Partie: „Endstellung“ statt „Live“, der Knopf führt dorthin zurück', async () => {
+      const { fixture, host, c } = await open(390, 800);
+      fixture.componentRef.setInput('game', { ...GAME, finished: true, result: '1-0' });
+      fixture.detectChanges();
+      expect(host.querySelector('.ls-live')).toBeNull();
+      expect(host.querySelector('.ls-end')?.textContent).toContain('tournaments.live.fs.atEnd');
+      (host.querySelector('.ls-first') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      expect(host.querySelector('.ls-end')).toBeNull();
+      expect(host.querySelector('.ls-tolive')?.textContent).toContain('tournaments.live.fs.toEnd');
+      expect(host.querySelector('.ls-tolive mat-icon')?.textContent).toBe('last_page');
+      c.closeFs();
+      host.remove();
+    });
+
     it('breit (quer): Zugliste und Engine neben dem Brett, Brett so hoch wie möglich', async () => {
       const { host, c } = await open(1280, 720);
       expect(c.wide()).toBeTrue();
@@ -517,6 +556,47 @@ describe('LiveBoardCardComponent', () => {
       expect(side.left).toBeGreaterThanOrEqual(board.right);
       expect(board.width).toBeGreaterThan(200);
       c.closeFs();
+      host.remove();
+    });
+
+    // d15-Nachprüfung: die Zugliste nahm fast den ganzen Platz, vom Engine-Kasten blieb nur die Kopfzeile
+    it('Seitenteil: der Engine-Kasten zeigt alle Linien ganz, eine lange Zugliste rollt in ihrem Kasten', async () => {
+      const { fixture, host, c, http } = await open(1280, 720);
+      c.closeFs();
+      const long = Array.from({ length: 40 }, (_, i) => i % 2 ? `${i + 1}. Ng1 Ng8` : `${i + 1}. Nf3 Nf6`).join(' ');
+      fixture.componentRef.setInput('main', true);
+      fixture.componentRef.setInput('game', { ...GAME, fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 80 41', lastMove: 'f6g8', plies: 80, whiteToMove: true });
+      fixture.detectChanges();
+      http.expectOne('/api/live-boards/pgn/fnmEB1kH/g1').flush(`[Event "BL"]\n\n${long} *`);
+      c.wide.set(true);
+      const st = c.study()!;
+      st.engineOn.set(true);   // nur die Anzeige: ohne Stockfish-Worker, die Linien kommen von Hand
+      st.session.lines.set(['e4 e5', 'd4 d5', 'c4 c5'].map(san => ({ evalText: '+0.30', positive: true, san })) as never);
+      host.style.width = '';
+      fixture.detectChanges();
+      await fixture.whenStable();
+      fixture.detectChanges();
+      expect(host.querySelector('.lb-card')!.classList).toContain('lb-wide');
+      expect(host.querySelectorAll('.ls-moves .move').length).toBe(80);
+      for (const [width, height] of [[1366, 768], [1920, 1080]]) {
+        inFrame(host, width, root => {
+          const q = (s: string) => root.querySelector(s) as HTMLElement;
+          const at = `${width} × ${height}`;
+          const live = q('app-live-engine-panel .live');
+          const side = q('app-live-board-study').getBoundingClientRect();
+          const lines = Array.from(root.querySelectorAll('app-live-engine-panel .lines li'));
+          expect(lines.length).withContext(at).toBe(3);
+          expect(live.scrollHeight).withContext(`${at}: Engine-Kasten ohne Rollbalken`).toBeLessThanOrEqual(live.clientHeight + 1);
+          expect(lines[2].getBoundingClientRect().bottom).withContext(`${at}: dritte Linie im Bild`).toBeLessThanOrEqual(side.bottom + 1);
+          const moves = q('.ls-moves');
+          expect(moves.clientHeight).withContext(`${at}: Zugliste`).toBeGreaterThanOrEqual(118);
+          const scroller = [moves, ...Array.from(moves.querySelectorAll<HTMLElement>('*'))]
+            .find(e => e.scrollHeight > e.clientHeight + 1 && getComputedStyle(e).overflowY === 'auto');
+          expect(scroller).withContext(`${at}: Zugliste rollt in sich`).toBeDefined();
+          // d15-t-live-grosses-brett-platz-rechts: das Seitenteil reicht bis an den Kartenrand (12 px Polster + Rahmen)
+          expect(q('.lb-card').getBoundingClientRect().right - side.right).withContext(`${at}: Kartenrand`).toBeLessThan(15);
+        }, height);
+      }
       host.remove();
     });
 

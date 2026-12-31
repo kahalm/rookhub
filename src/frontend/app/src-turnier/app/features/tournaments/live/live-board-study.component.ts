@@ -35,12 +35,14 @@ import { LiveStudy, readLiveFsPrefs, writeLiveFsPrefs } from './live-study';
       <button mat-icon-button type="button" class="ls-nav ls-last" (click)="s.last()" [disabled]="s.atLive()"
               [attr.aria-label]="'pgnViewer.nav.last' | translate" [title]="'pgnViewer.nav.last' | translate"><mat-icon>last_page</mat-icon></button>
       <span class="ls-spacer"></span>
-      @if (s.atLive()) {
+      @if (s.atLive() && finished()) {
+        <span class="ls-end"><mat-icon aria-hidden="true">flag</mat-icon>{{ 'tournaments.live.fs.atEnd' | translate }}</span>
+      } @else if (s.atLive()) {
         <!-- Man folgt der Partie: Zustand als Symbol + Text, kein Knopf -->
         <span class="ls-live" [title]="'tournaments.live.fs.atLiveTip' | translate"><mat-icon aria-hidden="true">sensors</mat-icon>{{ 'tournaments.live.fs.atLive' | translate }}</span>
       } @else {
         <button mat-flat-button color="primary" type="button" class="ls-tolive" (click)="s.backToLive()">
-          <mat-icon>sensors</mat-icon>{{ 'tournaments.live.fs.toLive' | translate }}
+          <mat-icon>{{ finished() ? 'last_page' : 'sensors' }}</mat-icon>{{ (finished() ? 'tournaments.live.fs.toEnd' : 'tournaments.live.fs.toLive') | translate }}
         </button>
       }
     </div>
@@ -93,7 +95,8 @@ import { LiveStudy, readLiveFsPrefs, writeLiveFsPrefs } from './live-study';
     .ls-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .ls-spacer { flex: 1 1 auto; }
     .ls-live { display: inline-flex; align-items: center; gap: 4px; color: var(--rh-success); font-weight: 500; padding: 0 8px; }
-    .ls-live mat-icon { font-size: 20px; width: 20px; height: 20px; }
+    .ls-live mat-icon, .ls-end mat-icon { font-size: 20px; width: 20px; height: 20px; }
+    .ls-end { display: inline-flex; align-items: center; gap: 4px; color: var(--mat-sys-on-surface-variant); font-weight: 500; padding: 0 8px; }
     .ls-opts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     /* Schalterknöpfe: an = Akzentfarbe (wie der Engine-Knopf der Zusammenfassung), Zustand zusätzlich per aria-pressed */
     .ls-opts .on { color: var(--rh-accent); border-color: var(--rh-accent); background: color-mix(in srgb, var(--rh-accent) 10%, transparent); }
@@ -114,6 +117,8 @@ import { LiveStudy, readLiveFsPrefs, writeLiveFsPrefs } from './live-study';
     .ls-moves .ls-hint { padding: 8px; }
     /* Breit (Seitenteil neben dem Brett): die Zugliste nimmt die freie Höhe */
     :host-context(.lb-wide) .ls-moves { max-height: none; }
+    /* Der Engine-Kasten schrumpft nicht: seine Linien stehen ganz da, die Zugliste gibt nach und rollt in sich (d15) */
+    app-live-engine-panel { flex: 0 0 auto; }
   `],
 })
 export class LiveBoardStudyComponent {

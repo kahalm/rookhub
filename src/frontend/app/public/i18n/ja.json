@@ -147,10 +147,12 @@
     "live_chesscom_unavailable": "現在 chess.com に接続できません。1 分後にもう一度お試しください。"
   },
   "common": {
+    "reset": "リセット",
     "optional": "任意",
     "pickFriendFirst": "まずフレンドを1人以上選んでください。",
     "durationMinSec": "{{m}}分{{s}}秒",
     "durationSec": "{{s}}秒",
+    "openPuzzle": "パズルを開く",
     "paginator": {
       "itemsPerPage": "1ページあたりの件数:",
       "firstPage": "最初のページ",
@@ -300,7 +302,7 @@
       "grantsTitle": "誰がカタログを見られますか？",
       "grantsHint": "選択したユーザーとグループのメンバーは、あなたのコースとレパートリーの一覧を見て、個別にリクエストできます。",
       "grantedUsers": "アクセスできるユーザー",
-      "searchUsers": "ユーザーを検索（名前、chess.com、lichess、FIDE …）",
+      "searchHint": "名前、chess.com、lichess、FIDE …",
       "noGrantedUsers": "個別ユーザーはまだいません。",
       "noResults": "一致するものはありません。",
       "add": "アクセスを許可",
@@ -345,9 +347,6 @@
     "stats": "統計",
     "trainingGoals": "トレーニング目標",
     "installApp": "Install app (Android)",
-    "themeSystem": "システムテーマ",
-    "themeLight": "ライトテーマ",
-    "themeDark": "ダークテーマ",
     "theme": "テーマ",
     "help": "ヘルプ",
     "chessable": "Chessable",
@@ -1210,7 +1209,6 @@
       "title": "あなたのパズルへのリベンジ",
       "solved": "{{name}}さんがあなたの失敗したパズルを解きました（レーティング {{rating}}）😈",
       "failed": "{{name}}さんもあなたのパズルに失敗しました（レーティング {{rating}}）😅",
-      "openPuzzle": "パズルを開く",
       "empty": "あなたのパズルへのリベンジはまだありません。"
     },
     "errors": {
@@ -1318,7 +1316,7 @@
       "info": "情報",
       "infoTooltip": "情報ライン: クリックして読む解説で、トレーナーでは出題されません",
       "empty": "このレパートリーにラインが見つかりません。",
-      "noChapter": "（章なし）",
+      "noChapter": "章なし",
       "lineN": "ライン {{n}}",
       "toggleChapter": "章を展開 / 折りたたむ",
       "showMore": "さらにライン{{count}}本を表示",
@@ -1391,12 +1389,12 @@
       "downloadFailed": "ダウンロードに失敗しました",
       "deleteConfirm": "このファイルを削除しますか？",
       "splitLines": "変化を個別のラインに分割",
-      "splitLinesHint": "変化を含む各棋譜をライン1本ごとに1局へ分けます（コースのインポートと同じ）。重複するラインや、より長いラインに含まれるラインは省きます。",
+      "splitLinesHint": "変化を含む各棋譜をライン1本ごとに1局へ分けます（コースのインポートと同じ）。",
+      "splitLinesHelp": "重複するラインや、より長いラインに含まれるラインは省きます。",
       "uploadSplit": "{{lines}} ライン（重複 {{dropped}} 件を省略）"
     },
     "share": {
       "action": "共有",
-      "title": "「{{name}}」を共有",
       "hint": "このレパートリーを共有するフレンドを選んでください。フレンドは閲覧、ダウンロード、自分の進捗でのトレーニングができますが、編集や再共有はできません。あなたが保存した動画も見られます。",
       "sharedWith": "共有先",
       "pickFriends": "フレンドを追加",
@@ -1618,9 +1616,6 @@
       "loadTeamDetailsFailed": "チーム詳細の読み込みに失敗しました",
       "groups": "このイベントのグループ"
     },
-    "public": {
-      "notFound": "トーナメントが見つかりません。"
-    },
     "share": {
       "title": "トーナメントを共有",
       "copyLink": "リンクをコピー",
@@ -1631,7 +1626,7 @@
       "title": "ライブ盤面",
       "back": "大会に戻る",
       "notLinked": "この大会には Lichess または chess.com の中継がリンクされていません。",
-      "linkLabel": "中継のリンク（Lichess または chess.com）",
+      "linkLabel": "中継のリンク",
       "linkHint": "lichess.org/broadcast または chess.com/events の大会またはラウンドへのリンク",
       "link": "中継を紐付け",
       "loginToLink": "中継を紐付けるにはログインしてください",
@@ -1771,7 +1766,7 @@
       "enPassantForced": "アンパッサン強制",
       "enPassantForcedHint": "アナーキー盤：アンパッサンで取れるときは、必ず取らなければなりません。",
       "offPathWarn": "脱線警告",
-      "offPathWarnHint": "解答から（Stockfish と比べて）この手数だけ外れた後、明確に勝勢（+2）でなくなったら警告します。0 = 警告しない。"
+      "offPathWarnHint": "解答から（Stockfish と比べて）この手数だけ外れた後、明確に勝勢（+2）でなくなったら警告します。0 = 警告しない。"
     },
     "offPathWarning": "ここで間違えたかもしれません。局面はもう明確にあなたの勝勢ではありません。リセットするかギブアップを検討してください。",
     "offPathWarningEqual": "ここで間違えたかもしれません。局面はもう互角ではありません。リセットするかギブアップを検討してください。",
@@ -1959,6 +1954,7 @@
       "owned": "自分のコース",
       "pinFailed": "ピン留めを変更できませんでした。",
       "plies": "{{count}} 半手",
+      "pliesOne": "{{count}} 半手",
       "positionLines": "解答のない局面",
       "positionOnly": "局面のみ",
       "positions": "局面（1行に1つ）",
@@ -2032,7 +2028,6 @@
     "sectionSharedWithMe": "共有されたコース",
     "sectionSharedWithMeHint": "他のメンバーがあなたと共有したコース。",
     "share": {
-      "title": "「{{name}}」を共有",
       "tooltip": "コースを共有",
       "hint": "このコースを共有する友達を選んでください。友達は自分の進捗で取り組めますが、編集や再共有はできません。あなたが保存した動画も見られます。",
       "sharedWith": "共有先",
@@ -2050,7 +2045,7 @@
       "loadFailed": "共有情報を読み込めませんでした。"
     },
     "link": {
-      "title": "「{{name}}」をリンク",
+      "title": "コースとリンク",
       "hint": "このコースを別のコース（例: ワークブック）とリンクすると、トレーニング中にすばやく切り替えられます。",
       "currently": "リンク先: {{name}}",
       "unlink": "リンクを解除",
@@ -2072,7 +2067,8 @@
       "count": "{{count}} 枚のカード",
       "countOne": "{{count}} 枚のカード",
       "empty": "印刷するものがありません。ラインが選択されていません。",
-      "duplexHint": "両面印刷（長辺とじ）：裏面は表面と揃うように反転されています。背景の印刷を有効にする必要はありません。",
+      "duplexHint": "両面印刷（長辺とじ）。",
+      "duplexHelp": "裏面は表面と揃うように反転されています。背景の印刷を有効にする必要はありません。",
       "fromWhite": "白側から",
       "fromBlack": "黒側から",
       "noText": "このラインには説明がありません。",
@@ -2462,7 +2458,7 @@
       "open": "エンドレスモードのヘルプ",
       "gameplayHeading": "遊び方",
       "gameplayP1": "難易度が上がっていくチェスパズルを解きます。設定可能なレーティングからスタートします。レーティングは自動的に上昇し、最初は速く、後半はゆるやかになります（「難易度の上昇」を参照）。",
-      "gameplayP2": "<strong>3つのライフ</strong>があります。0になるとゲームオーバーです。",
+      "gameplayP2": "<strong>3つのライフ</strong>があります。0になるとラン終了です。",
       "movesHeading": "手と Stockfish",
       "movesP1": "各パズルには<strong>想定された解答</strong>（手の連続）があります。正しい手を指している限り、その解答ラインに沿って進みます。",
       "movesP2": "<strong>間違った手</strong>を指すと、<strong>Stockfish</strong>（チェスエンジン）が相手を引き継ぎます。その後、Stockfish に対して自由に指し続けます。強さは「コンピューターの探索深度」で設定できます。",
@@ -2513,8 +2509,8 @@
       "runLives": "ライフ {{lives}}",
       "runBest": "最高 {{max}}",
       "continue": "続ける",
-      "archiveAndNew": "アーカイブして新規ゲーム",
-      "newGame": "新規ゲーム",
+      "archiveAndNew": "アーカイブして新しいラン",
+      "newGame": "新しいラン",
       "start": "スタート",
       "advanced": "微調整"
     },
@@ -2532,7 +2528,7 @@
       "phaseLabel": "フェーズ {{phase}}（ステップ {{step}}）"
     },
     "gameOver": {
-      "title": "ゲームオーバー",
+      "title": "ラン終了",
       "wonTitle": "勝利！",
       "wonSubtitle": "ガントレットを制覇しました。",
       "wonText": "チェーンを打ち破りました — 次の挑戦のために新しいランを始めましょう。",
@@ -2595,8 +2591,7 @@
       "randomInBook": "ブックからランダム",
       "prevDaily": "前の日",
       "nextDaily": "次の日",
-      "backToPuzzle": "パズルに戻る",
-      "prev": "前へ"
+      "backToPuzzle": "パズルに戻る"
     },
     "course": {
       "completed": "コース完了！",
@@ -2677,7 +2672,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "リポジトリごとに直近5件の実行 · webhook でリアルタイム、20秒ごとに更新（👁 をクリックするとリポジトリを10秒ごとに監視）",
+      "subtitle": "リポジトリごとに直近5件の実行 · webhook でリアルタイム、20秒ごとに更新",
+      "subtitleHelp": "リポジトリ名の横の目のアイコンで、そのリポジトリを1分間（実行中の場合は終了まで）10秒ごとに確認します。もう一度クリックすると停止します。",
       "updated": "更新",
       "runningBuild": "稼働中のフロントエンド",
       "live": "ライブ",
@@ -2900,7 +2896,8 @@
     },
     "menu": {
       "title": "メニューの表示",
-      "intro": "各メニュー項目を誰に表示するかを決めます。非表示の項目は、ページ URL を直接開いた場合もブロックされます。管理者には常にすべて表示されます。",
+      "intro": "各メニュー項目を誰に表示するかを決めます。",
+      "introHelp": "非表示の項目は、ページ URL を直接開いた場合もブロックされます。管理者には常にすべて表示されます。",
       "level": "表示",
       "groups": "グループ",
       "saved": "メニューの表示設定を保存しました。",
@@ -2985,7 +2982,8 @@
     "roles": {
       "title": "ロールと権限",
       "systemBadge": "システム",
-      "intro": "固定の権限セットからロールを定義し、ユーザーに割り当てます。「admin」ロールはスーパーユーザー（全権限）で、「ユーザー」タブの管理者スイッチに連動します。",
+      "intro": "固定の権限セットからロールを定義し、ユーザーに割り当てます。",
+      "introHelp": "「admin」ロールはスーパーユーザー（全権限）で、「ユーザー」タブの管理者スイッチに連動します。",
       "members": "メンバー {{count}} 人",
       "membersOne": "メンバー {{count}} 人",
       "loadError": "ロールを読み込めませんでした。",
@@ -3035,7 +3033,8 @@
         "rct_access": "Real Chess Training: RookHubアカウントでログインし、コースの章を開く"
       },
       "groupTitle": "グループにロールを割り当て",
-      "groupHint": "グループの全メンバーがこれらのロールを持ちます。参加した人はすぐに権限を得て、抜けた人は失います。admin ロールと「サインイン済みの全ユーザー」はここでは使えません。",
+      "groupHint": "グループの全メンバーがこれらのロールを持ちます。",
+      "groupHintHelp": "参加した人はすぐに権限を得て、抜けた人は失います。admin ロールと「サインイン済みの全ユーザー」はここでは使えません。",
       "rolesForGroup": "グループ {{name}} のロール",
       "groups": "グループ: {{names}}",
       "groupRolesSaved": "グループのロールを保存しました。すぐに適用されます。"
@@ -3647,6 +3646,7 @@
         "noneAnalysed": "これらの対局はまだ解析されていません。対局を開いて「対局を解析」を開始すると、ここでミスを再挑戦できます。",
         "noGames": "この選択には対局がありません。",
         "sourceOne": "1 局から {{mistakes}} 件のミス",
+        "sourceSingle": "1 局から 1 件のミス",
         "source": "{{games}} 局から {{mistakes}} 件のミス"
       },
       "compare": {
@@ -3826,7 +3826,6 @@
     "calculating": "計算中…",
     "engineOff": "エンジン オフ",
     "flip": "盤を反転",
-    "reset": "リセット",
     "noMoves": "まだ手がありません — 盤上で手を指してください。",
     "fen": "FEN",
     "loadFen": "FEN を読み込む",
@@ -4174,7 +4173,7 @@
       "title": "Chessable コース",
       "intro": "コースごとの Chessable 練習時間です。コースにテーマを割り当てると時間が正しく集計されます。RookHub のレパートリーと対応付けられないコースに便利です。",
       "unassignedOnly": "テーマのないコースのみ",
-      "none": "まだ Chessable コースの記録がありません。",
+      "none": "まだ Chessable の時間の記録がありません。Chessable で練習すると、ブラウザ拡張機能 RepCheck が時間を計測します。",
       "noneUnassigned": "すべてのコースにテーマがあります。",
       "course": "Chessable コース",
       "themeLabel": "テーマ",
@@ -4604,7 +4603,6 @@
     "analysisTooltip": "この局面のバックグラウンド解析: 盤と現在の状態を表示",
     "selectAll": "ジョブのないものをすべて選択（{{count}}）",
     "selectedCount": "{{count}} 件選択中",
-    "analyzeSelected": "解析",
     "clearSelection": "選択を解除",
     "selectHint": "局面にチェックを入れて、まとめてバックグラウンドで解析させます。",
     "selectForAnalysis": "解析用に選択"
@@ -4912,7 +4910,7 @@
       "askNone": "一致する注釈はありません。別の言葉で試してください。",
       "open": "対局をリクエスト",
       "title": "注釈付きマスター対局",
-      "intro": "対局を選んで計算させます。エンジンが終わると、あなたの対局に表示されます。",
+      "intro": "対局を選んで計算させます。エンジンが終わると、「自分の解析」に表示されます。",
       "search": "検索",
       "searchHint": "プレイヤー、大会、注釈者",
       "language": "言語",
@@ -4926,7 +4924,7 @@
       "empty": "ここにはまだコレクションがありません。",
       "commented": "{{plies}} 件のコメント",
       "request": "リクエスト",
-      "queued": "対局を計算しています。最初の局面が終わると、あなたの対局に表示されます。",
+      "queued": "対局を計算しています。最初の局面が終わると、ポイントゲームの「自分の解析」に表示されます。",
       "alreadyThere": "この対局はすでに計算済みです。すぐに遊べます。",
       "requestFailed": "対局をリクエストできませんでした。",
       "loadFailed": "コレクションを読み込めませんでした。",
@@ -4981,7 +4979,7 @@
     "progress": {
       "none": "まだ解いていません",
       "solved": "解いた回数: {{count}}",
-      "best": "ベスト記録: 最短メイト +{{count}}",
+      "best": "ベスト記録: 最短メイト +{{count}}",
       "perfect": "ベスト記録: 最短メイト"
     },
     "themes": {
@@ -5027,7 +5025,6 @@
     "from": "開始",
     "to": "終了",
     "weekendOnly": "週末",
-    "reset": "リセット",
     "empty": "条件に合うトーナメントはありません。",
     "count": "{{shown}} / {{total}} 件のトーナメント",
     "loadMore": "さらに表示",
@@ -5504,12 +5501,12 @@
       "title": "ほしあつめ",
       "tileHint": "こま 1 つで、ほしがいっぱい",
       "intro": "ほしをぜんぶたべよう。1 手で 1 こずつ！",
-      "stage": "ステージ {{stage}}",
+      "stage": "レベル {{stage}}",
       "round": "パズル {{n}} / {{total}}",
       "task": "ほしをぜんぶたべよう。1 手で 1 こずつ！",
       "left": "のこりのほし {{count}} こ",
       "leftOne": "のこりのほし {{count}} こ",
-      "completed": "ステージクリア！",
+      "completed": "レベルクリア！",
       "piece": {
         "R": "ルーク",
         "B": "ビショップ",
@@ -5687,7 +5684,7 @@
     "sideToMove": "手番:",
     "sideWhite": "白",
     "sideBlack": "黒",
-    "plyPosition": "{{total}} 手中 {{shown}} 手目",
+    "plyPosition": "{{total}} 半手中 {{shown}} 半手目",
     "continueHere": "ここから続ける",
     "arrowHint": "矢印キー ← → で手を進めます。カーソルが手の入力欄にある場合は、先に盤をクリックしてください。",
     "generated": "生成",
@@ -6819,7 +6816,6 @@
       "showOriginalSolution": "元の解答を表示",
       "share": "パズルを共有",
       "reviewLast": "最後のパズルを解析",
-      "reset": "リセット",
       "mouseslip": "マウスミス",
       "giveUp": "あきらめる"
     },
@@ -6857,7 +6853,8 @@
   "deviations": {
     "title": "{{who}} の逸脱",
     "threshold": "良い手の上限",
-    "thresholdTip": "最善手（エンジン）よりも最大でこの数（ポーン単位の 1/100）だけ悪い応手は、良い手とみなされます。",
+    "thresholdTip": "最善手（エンジン）よりも最大でこの値（ポーン単位）だけ悪い応手は、良い手とみなされます。",
+    "thresholdValue": "{{value}} ポーン",
     "loadFailed": "逸脱を読み込めませんでした。",
     "none": "{{who}} の対局には、あなたのレパートリーからの逸脱はありません。",
     "done": "全 {{n}} ラインが完了: 良い応手 {{good}}、最善でない応手 {{bad}}。",
@@ -6909,8 +6906,11 @@
     "backToWorld": "世界に戻る",
     "kpi": {
       "users": "ユニークユーザー",
+      "usersOne": "ユニークユーザー",
       "countries": "国",
-      "hits": "リクエスト数"
+      "countriesOne": "国",
+      "hits": "リクエスト数",
+      "hitsOne": "リクエスト数"
     },
     "mapLabel": "世界地図：国ごとのユニークユーザー",
     "mapLabelContinent": "地図（{{continent}}）：国ごとのユニークユーザー",

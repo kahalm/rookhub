@@ -9,6 +9,10 @@
 - Daten über das Token `PLAYER_CARD_API` (`player-card-api.ts`); Vorgabe ist der `LeagueApiService`, die
   Spielervorbereitung stellt `PrepCardApi` bereit. `PlayerCard.key` ist der API-Schlüssel, wenn es nicht die FIDE-ID ist.
   Eingaben der Karte: `inline` (Teil einer Seite) und `note` (eigener Quellen-Hinweis); `tree-filter-bar` hat `unsure`.
+- Partie nachspielen (1.241.1): Die Partie ersetzt die Karte und hat keine eigene Adresse. Mit `inline` legt `showGame` einen
+  Verlaufseintrag mit derselben Adresse an (`history.state.rhCardGame` = Kennung), damit „Zurück“ im Browser zur Karte führt
+  und „Vorwärts“ die Partie wieder zeigt; „Zurück zur Karte“ geht über `history.back()`. Beim Schließen steht die angeklickte
+  Zeile wieder an ihrem Platz im Fenster und hat den Fokus (auch im Dialog von LeagueHub, der keinen Verlaufseintrag anlegt).
 - Prep-Oberfläche: `/prep` (Suche, `?q=`) und `/prep/:id` (`prep.view`, `permissionGuard`). Die Spielerseite stellt
   `PrepCardApi` (als `PLAYER_CARD_API`) und `PrepLeagueApi` (als `LeagueApiService`, `useExisting`) bereit:
   `PrepLeagueApi` lenkt Übernehmen/Verwerfen/(i) der geteilten Bausteine `lh-account-suggestions`/`lh-account-checks`

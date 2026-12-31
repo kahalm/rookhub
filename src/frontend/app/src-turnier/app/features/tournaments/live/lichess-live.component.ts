@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -8,8 +9,10 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Subscription, catchError, map, of, switchMap, timer } from 'rxjs';
+import { AuthService } from '@rh/core/auth.service';
 import { EinkService } from '@rh/core/eink.service';
 import { partnerSiteUrl } from '@rh/core/partner-site';
+import { IconLabelDirective } from '@rh/shared/icon-label/icon-label.directive';
 import { LoadingSpinnerComponent } from '@rh/shared/loading-spinner/loading-spinner.component';
 import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
 import { LiveBoardCardComponent } from './live-board-card.component';
@@ -39,12 +42,21 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
   selector: 'app-lichess-live',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
+  imports: [NgTemplateOutlet, IconLabelDirective, TranslatePipe, RouterLink, MatButtonModule, MatFormFieldModule, MatIconModule, MatSelectModule, MatSlideToggleModule,
     LoadingSpinnerComponent, LoadErrorComponent, LiveBoardCardComponent],
   template: `
+    <ng-template #back>
+      <a mat-icon-button class="ll-back" [routerLink]="loggedIn ? '/tournaments/history' : '/tournaments/calendar'"
+         [appIconLabel]="(loggedIn ? 'turnier.history.title' : 'tournamentDirectory.title') | translate">
+        <mat-icon>arrow_back</mat-icon>
+      </a>
+    </ng-template>
     <div class="ll">
       @if (page(); as p) {
-        <h1 class="ll-title">{{ p.tourName }}</h1>
+        <div class="ll-top">
+          <ng-container [ngTemplateOutlet]="back" />
+          <h1 class="ll-title">{{ p.tourName }}</h1>
+        </div>
         <div class="ll-head">
           @if (p.rounds.length > 1) {
             <mat-form-field appearance="outline" class="ll-round" subscriptSizing="dynamic">
@@ -105,7 +117,10 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
         }
       } @else if (notFound()) {
         <!-- d13-t-live-lichess-429-als-nicht-gefunden: Titel und EIN Weg weiter (der Turnierkalender ist öffentlich) -->
-        <h1 class="ll-title">{{ 'tournaments.live.lichess.title' | translate }}</h1>
+        <div class="ll-top">
+          <ng-container [ngTemplateOutlet]="back" />
+          <h1 class="ll-title">{{ 'tournaments.live.lichess.title' | translate }}</h1>
+        </div>
         <p class="ll-muted ll-empty"><mat-icon aria-hidden="true">live_tv</mat-icon>{{ 'tournaments.live.lichess.notFound' | translate }}</p>
         <a mat-stroked-button class="ll-calendar" routerLink="/tournaments/calendar">{{ 'tournamentDirectory.title' | translate }}</a>
       } @else if (loadError()) {
@@ -122,7 +137,9 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
   styles: [`
     :host { display: block; }
     .ll { max-width: 1880px; margin: 0 auto; padding: 8px 16px 24px; box-sizing: border-box; }
-    .ll-title { margin: 8px 0 8px; overflow-wrap: anywhere; }
+    .ll-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .ll-back { flex: none; }
+    .ll-title { margin: 0; min-width: 0; overflow-wrap: anywhere; }
     .ll-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 4px; }
     .ll-round { width: min(100%, 16rem); }
     .ll-round-name { font-weight: 500; }
@@ -154,6 +171,8 @@ export class LichessLiveComponent {
   private readonly api = inject(LiveBoardsService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  /** Ziel des Zurück-Pfeils: Angemeldete kommen aus dem Turnierverlauf, Gäste aus dem Kalender. */
+  readonly loggedIn = inject(AuthService).isLoggedIn;
   private readonly eink = inject(EinkService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly rookhub = partnerSiteUrl();

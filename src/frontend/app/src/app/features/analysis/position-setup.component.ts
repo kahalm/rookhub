@@ -141,14 +141,19 @@ export function composeFen(boardFen: string, side: 'w' | 'b'): string {
     .ps-editor { display: flex; flex-direction: column; gap: 8px; width: 100%; }
     /* --ps-board-size (d7, Dialog „Stellung korrigieren“): Brett und Figurenleisten schmaler als der Editor, damit die
        Werkzeugzeile darunter die volle Breite behält und nicht umbricht. Ohne Angabe 100 %. */
-    .ps-spares { display: flex; width: var(--ps-board-size, 100%); margin-inline: auto; }
+    /* --ps-tools-size: Breite von Werkzeugzeile, Fehlertext und Knöpfen; das Analysebrett setzt sie auf die Brettbreite,
+       damit alles an denselben Kanten steht. */
+    .ps-tools, .ps-error, .ps-actions { width: var(--ps-tools-size, 100%); margin-inline: auto; }
+    .ps-spares { display: flex; width: var(--ps-board-size, 100%); margin-inline: auto;
+      /* Fester Mittelton wie ein Brettfeld, hell und dunkel gleich: trägt schwarze UND weiße Figuren. */
+      background: var(--rh-board-gray-d); border-radius: 6px; }
     .sp {
       flex: 1 1 0; aspect-ratio: 1; cursor: pointer;
       background-size: 88%; background-repeat: no-repeat; background-position: center;
       border-radius: 6px; touch-action: none;
     }
-    .sp:hover { background-color: color-mix(in srgb, currentColor 8%, transparent); }
-    .sp.active { background-color: color-mix(in srgb, var(--rh-accent) 32%, transparent); }
+    .sp:hover { background-color: color-mix(in srgb, var(--rh-board-gray-l) 35%, transparent); }
+    .sp.active { background-color: var(--rh-board-gray-l); box-shadow: inset 0 0 0 3px black; }
     .ps-board-wrap { width: var(--ps-board-size, 100%); margin-inline: auto; }
     .ps-board { width: 100%; aspect-ratio: 1 / 1; }
     /* Je 4 px über/unter den 40-px-Symbolknöpfen: ihre Touch-Fläche (48 px) ragte sonst unter die Zeile — im Dialog
@@ -162,7 +167,7 @@ export function composeFen(boardFen: string, side: 'w' | 'b'): string {
     .ps-tools > button { margin-block: 4px; }
     .ps-tools .active { background: color-mix(in srgb, var(--rh-accent) 22%, transparent); border-radius: 50%; }
     .ps-spacer { flex: 1 1 auto; }
-    .ps-error { color: var(--rh-error); margin: 0; font-size: .85rem; }
+    .ps-error { color: var(--rh-error); margin-block: 0; font-size: .85rem; }
     .ps-actions { display: flex; gap: 8px; }
   `]
 })

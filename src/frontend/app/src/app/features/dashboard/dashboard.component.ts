@@ -25,6 +25,8 @@ import { chessableQueueLabel } from '../chessable/chessable-progress.util';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { ActivityTimerTileComponent } from '../training-goals/activity-timer-tile.component';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
+import { GoldIconName } from '../../shared/gold-icon/gold-icons';
 import { formatPct } from '../../shared/format/pct';
 import { CountPipe } from '../../shared/format/count';
 import { activeWoodpeckerPlan, shownCycle, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
@@ -54,7 +56,7 @@ export interface TileSubtitle {
 /** Definition einer Dashboard-Kachel (Modul). Inhalt/Eignung/Untertitel werden lazy ausgewertet. */
 interface TileDef {
   id: string;
-  icon: string;
+  icon: GoldIconName;
   titleKey: string;
   /** Ob die Kachel für diesen Nutzer überhaupt in Frage kommt (Menü-Sichtbarkeit / Admin). */
   eligible: () => boolean;
@@ -97,7 +99,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
   selector: 'app-dashboard',
   standalone: true,
   imports: [
-    CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
+    GoldIconComponent, CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
     MatListModule, MatProgressBarModule, IconLabelDirective, DragDropModule, TranslatePipe,
     ActivityTimerTileComponent, WoodpeckerTileComponent, YearReviewEntryComponent, CountPipe,
   ],
@@ -165,7 +167,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
               </div>
             }
             <mat-card-header>
-              <mat-icon mat-card-avatar>{{ tile.icon }}</mat-icon>
+              <app-gold-icon mat-card-avatar [name]="tile.icon" [size]="40" />
               <mat-card-title>{{ tile.titleKey | translate }}</mat-card-title>
               @if (sub.parts; as parts) {
                 <mat-card-subtitle>@for (p of parts; track p.key; let pFirst = $first) {@if (!pFirst) {&ngsp;}<span class="sub-part">{{ p.key | translate:p.params }}</span>}</mat-card-subtitle>
@@ -240,10 +242,10 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
         <h2>{{ 'dashboard.chessableQueue.heading' | translate }}</h2>
         <mat-list>
           @for (imp of chessableActive; track imp.id) {
-            <mat-list-item>
+            <mat-list-item class="imp-row">
               <mat-icon matListItemIcon>cloud_download</mat-icon>
-              <span matListItemTitle>{{ imp.courseName || imp.bid }} — {{ imp.username }}</span>
-              <span matListItemLine>{{ imp.statusLabel }}</span>
+              <span matListItemTitle class="imp-name" [title]="imp.courseName || imp.bid">{{ imp.courseName || imp.bid }}</span>
+              <span matListItemLine class="imp-meta rh-dots"><span>{{ imp.username }}</span><span>{{ imp.statusLabel }}</span></span>
               <button mat-icon-button color="warn" matListItemMeta (click)="cancelChessableImport(imp)"
                       [appIconLabel]="'dashboard.chessableQueue.cancel' | translate">
                 <mat-icon>cancel</mat-icon>
@@ -285,7 +287,6 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     @media (min-width: 2400px) {
       .dashboard-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
-    mat-icon[mat-card-avatar] { font-size: 40px; width: 40px; height: 40px; }
     /* b1-rk-dash-puzzles-pipe (DESIGN 5.13): Trenner „ · “ als ::before der folgenden Angabe; das Leerzeichen davor
        steht im Markup (&ngsp;), dort bricht die Zeile — der Punkt beginnt dann die neue Zeile, hängt nie am Ende. */
     .sub-part + .sub-part::before { content: '· '; }
@@ -309,16 +310,21 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     /* UI-Sweep z2 (z2-rk-dash-kurse-raster): auto-fit statt auto-fill — keine leere vierte Spur, die Kurse teilen sich die Breite. */
     mat-card.tile-wide .pinned-courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1rem 1.5rem; }
     mat-card.tile-wide .pinned-course + .pinned-course { border-top: none; padding-top: 0; }
-    /* Bearbeitungsmodus: gleiche Rasteransicht, nur Schild + Steuerelemente als Overlay. */
+    /* Bearbeitungsmodus: gleiche Rasteransicht, dazu das Schild als Overlay und die Steuerleiste in einer eigenen Zeile über dem Kopf. */
     mat-card.tile-editing { position: relative; }
-    mat-card.tile-off { opacity: 0.45; }
+    /* Ausgeblendet: gestrichelt und flach statt abgeblasst — Text und Knöpfe bleiben lesbar (DESIGN 7). */
+    mat-card.tile-off { border: 1px dashed var(--mat-sys-outline); background: var(--mat-sys-surface); box-shadow: none; }
+    mat-card.tile-off, .tile-off mat-card-title, .tile-off mat-card-subtitle { color: var(--mat-sys-on-surface-variant); }
+    /* Gemischte Töne im Inhalt (--rh-ink) rechnen von der vollen Textfarbe aus, sonst dämpfen sie doppelt (DESIGN 3.1). */
+    mat-card.tile-off { --rh-ink: var(--mat-sys-on-surface); }
+    .tile-off .pinned-empty, .tile-off .pc-prog:not(.pc-prog-done) { color: var(--mat-sys-on-surface-variant); }
     .tile-controls .tc-drag { cursor: grab; }
     .tile-controls .tc-drag:active { cursor: grabbing; }
     .cdk-drag-preview .tc-drag { cursor: grabbing; }
     /* Ebene 2: Materials Knopfbeschriftung liegt selbst auf z-index 1 — bei Gleichstand gewann sie (später im Markup),
        ein Klick genau auf den Knopftext navigierte trotz Schild. */
     .tile-shield { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
-    .tile-controls { position: absolute; top: 6px; right: 6px; z-index: 3; display: flex; align-items: center; gap: 0;
+    .tile-controls { position: relative; align-self: flex-end; margin: 6px 6px 0; z-index: 3; display: flex; align-items: center; gap: 0;
       background: color-mix(in srgb, var(--mat-sys-surface-container-high, #2a2a2a) 92%, transparent);
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
       border-radius: 999px; padding: 3px; box-shadow: 0 2px 6px rgba(0,0,0,0.22); }
@@ -339,6 +345,13 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     .dashboard-grid.cdk-drop-list-dragging mat-card:not(.cdk-drag-placeholder) { transition: transform 200ms cubic-bezier(0, 0, 0.2, 1); }
     .tournament-link { cursor: pointer; text-decoration: none; color: inherit; }
     .tournament-link:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
+    /* Chessable-Importe: der Kursname darf zwei Zeilen haben; Materials feste Zeilenhöhe und Grundlinien-Stützen entfallen dafür. */
+    .imp-row.mat-mdc-list-item { height: auto; min-height: 64px; }
+    .imp-row.mat-mdc-list-item .imp-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
+      overflow-wrap: anywhere; line-height: 1.3; margin: 12px 0 0; }
+    .imp-row.mat-mdc-list-item .imp-meta { display: flex; white-space: normal; margin-bottom: 10px; }
+    .imp-row.mat-mdc-list-item .imp-name::before, .imp-row.mat-mdc-list-item .imp-name::after,
+    .imp-row.mat-mdc-list-item .imp-meta::before { content: none; }
     /* Angepinnte-Kurse-Kachel: je Kurs Titel + Fortschrittsbalken + zwei Start-Buttons. */
     .pinned-courses { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 0.25rem; }
     .pinned-empty { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-style: italic; margin: 0; font-size: 0.9rem; }
@@ -404,7 +417,7 @@ export class DashboardComponent implements OnInit {
   /** Statische Kacheldefinitionen; Closures greifen lazy auf die Live-Felder zu. */
   private readonly tileMap: Record<string, TileDef> = {
     puzzles: {
-      id: 'puzzles', icon: 'extension', titleKey: 'dashboard.puzzles.title',
+      id: 'puzzles', icon: 'puzzle', titleKey: 'dashboard.puzzles.title',
       eligible: () => this.menuKeys.has('puzzles'),
       // a1-rk-dash-prozent-komma: Prozent in der Oberflächensprache („78,6 %“ / „78.6%“), nicht roh in den Text.
       // b1-rk-dash-puzzles-pipe: zwei Angaben statt „Elo … | … gelöst“ in einem Text — Trenner „ · “ per CSS.
@@ -433,14 +446,14 @@ export class DashboardComponent implements OnInit {
       buttons: [],   // eigener Inhalt via <app-activity-timer-tile>
     },
     courses: {
-      id: 'courses', icon: 'school', titleKey: 'dashboard.courses.title',
+      id: 'courses', icon: 'course', titleKey: 'dashboard.courses.title',
       eligible: () => this.menuKeys.has('courses'),
       // a1-rk-dash-mehrzahl: Einzahl über das Schlüsselpaar …/…One (DESIGN 5.13).
       subtitle: () => ({ key: this.courseCount === 1 ? 'dashboard.courses.countOne' : 'dashboard.courses.count', params: { count: this.courseCount } }),
       buttons: [{ labelKey: 'dashboard.courses.open', link: '/courses' }],
     },
     pinnedCourses: {
-      id: 'pinnedCourses', icon: 'push_pin', titleKey: 'dashboard.pinnedCourses.title',
+      id: 'pinnedCourses', icon: 'pin', titleKey: 'dashboard.pinnedCourses.title',
       // Zeigt sich normal nur, wenn ≥1 Kurs angepinnt ist; im Bearbeitungsmodus immer (positionierbar),
       // dann mit Leer-Hinweis. Inhalt wird im Template gesondert gerendert (Liste + je 2 Start-Buttons).
       eligible: () => this.menuKeys.has('courses') && (this.editing || this.pinnedCourses.length > 0),
@@ -450,7 +463,7 @@ export class DashboardComponent implements OnInit {
     woodpecker: {
       // Wie die angepinnten Kurse: sichtbar nur mit laufendem Training (im Anpassen-Modus immer, dann mit Leer-Satz).
       // Menüpunkt `woodpecker` aus → nie. Inhalt rendert <app-woodpecker-tile>.
-      id: 'woodpecker', icon: 'autorenew', titleKey: 'woodpecker.title',
+      id: 'woodpecker', icon: 'sync', titleKey: 'woodpecker.title',
       eligible: () => this.menuKeys.has('woodpecker') && (this.editing || this.woodpeckerPlan !== null),
       subtitle: () => {
         const p = this.woodpeckerPlan;
@@ -463,20 +476,20 @@ export class DashboardComponent implements OnInit {
       buttons: [],
     },
     leaderboards: {
-      id: 'leaderboards', icon: 'leaderboard', titleKey: 'dashboard.leaderboards.title',
+      id: 'leaderboards', icon: 'trophy', titleKey: 'dashboard.leaderboards.title',
       eligible: () => this.menuKeys.has('leaderboards'),
       subtitle: () => ({ key: 'dashboard.leaderboards.subtitle' }),
       buttons: [{ labelKey: 'dashboard.leaderboards.view', link: '/leaderboards' }],
     },
 
     friends: {
-      id: 'friends', icon: 'people', titleKey: 'dashboard.friends.title',
+      id: 'friends', icon: 'community', titleKey: 'dashboard.friends.title',
       eligible: () => this.menuKeys.has('friends'),
       subtitle: () => ({ key: this.friendCount === 1 ? 'dashboard.friends.countOne' : 'dashboard.friends.count', params: { count: this.friendCount } }),
       buttons: [{ labelKey: 'dashboard.friends.manage', link: '/friends' }],
     },
     repertoires: {
-      id: 'repertoires', icon: 'library_books', titleKey: 'dashboard.repertoires.title',
+      id: 'repertoires', icon: 'repertoire', titleKey: 'dashboard.repertoires.title',
       eligible: () => this.menuKeys.has('repertoires'),
       subtitle: () => ({ key: this.repertoireCount === 1 ? 'dashboard.repertoires.countOne' : 'dashboard.repertoires.count', params: { count: this.repertoireCount } }),
       buttons: [
@@ -485,38 +498,38 @@ export class DashboardComponent implements OnInit {
       ],
     },
     games: {
-      id: 'games', icon: 'sports_esports', titleKey: 'dashboard.games.title',
+      id: 'games', icon: 'rook', titleKey: 'dashboard.games.title',
       eligible: () => this.menuKeys.has('games'),
       subtitle: () => ({ key: 'dashboard.games.subtitle' }),
       buttons: [{ labelKey: 'dashboard.games.open', link: '/games' }],
     },
     favorites: {
-      id: 'favorites', icon: 'favorite', titleKey: 'dashboard.favorites.title',
+      id: 'favorites', icon: 'heart', titleKey: 'dashboard.favorites.title',
       eligible: () => this.menuKeys.has('favorites'),
       subtitle: () => ({ key: this.favoriteCount === 1 ? 'dashboard.favorites.countOne' : 'dashboard.favorites.count', params: { count: this.favoriteCount } }),
       buttons: [{ labelKey: 'dashboard.favorites.open', link: '/favorites' }],
     },
     weekly: {
-      id: 'weekly', icon: 'article', titleKey: 'dashboard.weekly.title',
+      id: 'weekly', icon: 'calendar', titleKey: 'dashboard.weekly.title',
       eligible: () => this.menuKeys.has('weekly'),
       subtitle: () => ({ key: 'dashboard.weekly.subtitle' }),
       buttons: [{ labelKey: 'dashboard.weekly.view', link: '/weekly' }],
     },
     stats: {
-      id: 'stats', icon: 'show_chart', titleKey: 'dashboard.stats.title',
+      id: 'stats', icon: 'analytics', titleKey: 'dashboard.stats.title',
       eligible: () => this.menuKeys.has('stats'),
       subtitle: () => ({ key: 'dashboard.stats.subtitle' }),
       buttons: [{ labelKey: 'dashboard.stats.view', link: '/stats' }],
     },
     analysis: {
-      id: 'analysis', icon: 'analytics', titleKey: 'dashboard.analysis.title',
+      id: 'analysis', icon: 'analysis', titleKey: 'dashboard.analysis.title',
       eligible: () => this.menuKeys.has('analysis'),
       subtitle: () => ({ key: 'dashboard.analysis.subtitle' }),
       buttons: [{ labelKey: 'dashboard.analysis.open', link: '/analysis' }],
     },
     guess: {
       // d3-rk-punktepartie-benennung: Zielscheibe wie das Menü (🎯) — sports_esports trägt schon die Kachel „Partien“.
-      id: 'guess', icon: 'track_changes', titleKey: 'dashboard.guess.title',
+      id: 'guess', icon: 'target', titleKey: 'dashboard.guess.title',
       eligible: () => this.menuKeys.has('guess'),
       subtitle: () => ({ key: 'dashboard.guess.subtitle' }),
       buttons: [{ labelKey: 'dashboard.guess.open', link: '/guess' }],
@@ -531,13 +544,13 @@ export class DashboardComponent implements OnInit {
       // Nur mit Zugriff auf LeagueHub: Recht `league.view` (Admins erfüllen jedes Recht; `has` liest den Live-Stand als
       // Signal, ein Entzug wirkt ohne neues Anmelden) — dieselbe Bedingung, mit der LeagueHub seine Seiten freigibt —
       // und nur, wo sich die Adresse bilden lässt (auf localhost/IP `null`, dann keine Kachel wie kein Menüeintrag).
-      id: 'leagueHub', icon: 'shield', titleKey: 'nav.leagueHub',
+      id: 'leagueHub', icon: 'verified', titleKey: 'nav.leagueHub',
       eligible: () => !!this.handoff.leagueHubUrl && this.auth.has('league.view'),
       subtitle: () => ({ key: 'dashboard.leagueHub.subtitle' }),
       buttons: [{ labelKey: 'dashboard.leagueHub.open', action: () => void this.handoff.jumpToLeagueHub() }],
     },
     chessableQueue: {
-      id: 'chessableQueue', icon: 'cloud_download', titleKey: 'dashboard.chessableQueue.title',
+      id: 'chessableQueue', icon: 'cloud-download', titleKey: 'dashboard.chessableQueue.title',
       eligible: () => this.auth.has('chessable.admin'),
       subtitle: () => ({
         key: this.chessableActive.length === 1 ? 'dashboard.chessableQueue.countOne' : 'dashboard.chessableQueue.count',

@@ -55,7 +55,9 @@ h1.only { display: flex; align-items: center; min-width: 0; font-size: 24px; }
 .info .engine-panel { min-width: 0; }
 @media (min-width: 900px) {
   .info:has(> .engine-panel) > .move-box.open { height: max(124px, calc(var(--board-size) * 0.24)); }
-  .stack:has(.engine-panel) .tree-panel { flex-basis: 160px; min-height: 160px; }
+  /* Der Kasten richtet sich nach seinem Inhalt (Schalterleiste, Spielerzeile, Liste) und schneidet nichts ab; niedriger wird nur die Liste. */
+  .stack:has(.engine-panel) .tree-panel { flex-basis: auto; min-height: 160px; }
+  .stack:has(.engine-panel) .tree-panel app-repertoire-tree { flex-basis: 160px; min-height: 160px; }
 }
 /* Höhe selbst gezogen (`app-height-handle`): die Zugliste behält mindestens 120 px und bleibt im Fenster. */
 @media (min-width: 900px) {
@@ -66,26 +68,31 @@ h1.only { display: flex; align-items: center; min-width: 0; font-size: 24px; }
   .info.sized:has(> .engine-panel) { min-height: 164px; }
   /* Nur die Engine: mehr als ihr Inhalt braucht, wäre leere Fläche. */
   .info.sized:not(:has(> .move-box.open)) { height: auto; min-height: 92px; max-height: var(--info-height); }
-  .stack:has(.info.sized) .tree-panel { flex-basis: 120px; min-height: 120px; }
+  .stack:has(.info.sized) .tree-panel { flex-basis: auto; min-height: 120px; }
+  .stack:has(.info.sized) .tree-panel app-repertoire-tree { flex-basis: 120px; min-height: 120px; }
 }
 .path-row, .move-box, .tree-panel, .lines-panel { border: 1px solid color-mix(in srgb, currentColor 15%, transparent); border-radius: 4px; }
 /* Feste Höhe, damit die Liste beim Durchklicken nicht springt. Ausgeblendet bleibt nur die Zeile mit den Knöpfen. */
 .move-box { container-type: inline-size; flex: none; display: flex; flex-direction: column; min-width: 0; background: color-mix(in srgb, var(--mat-sys-primary) 5%, transparent); }
 .move-box.open { height: max(168px, calc(var(--board-size) * 0.32)); }
-.move-text { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px; }
+.move-text { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 12px;
+  --rh-scroll-bg: color-mix(in srgb, var(--mat-sys-primary) 5%, var(--mat-sys-surface)); }
 .own-note { margin: 0; padding: 10px 0; line-height: 1.45; overflow-wrap: anywhere; }
+.own-note.none { padding: 8px 0; font-size: 0.85rem; line-height: normal; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
 .move-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 4px; padding: 0 4px 0 12px; }
 .move-box.open .move-actions:has(> *) { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); padding-block: 2px; }
 /* Flach wie die Knöpfe am Entwurf: drei Rahmen übereinander wären unruhig. */
 .move-actions .note-own, .move-actions .note-course, .move-actions .remove-own { border-color: transparent; padding: 0 12px; }
 .move-actions .own-move { margin-right: auto; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
-.move-actions .draft-bar { flex: 1; min-width: 0; padding: 0; border: 0; gap: 0 4px; }
-.move-actions .draft-text { flex-basis: 6rem; }
+.move-actions .draft-bar { flex: 1; justify-content: flex-end; min-width: 0; padding: 0; border: 0; gap: 0 4px; }
+/* 5rem: neben dem 640-px-Brett passt die englische Zeile mit „Choose target and save“ gerade noch in eine Zeile. */
+.move-actions .draft-text { flex-basis: 5rem; }
 .move-actions .note { flex: 1; padding: 6px 0; }
 /* Schmale Spalte (Tablet): nur Symbole, sonst bliebe für den Kommentar nichts. */
 @container (max-width: 439.98px) { .move-actions .label { display: none; } .move-actions mat-icon { margin: 0; } }
-.tree-panel { flex: 1 1 220px; min-height: 220px; display: flex; flex-direction: column; overflow: hidden; }
-.tree-panel app-repertoire-tree { flex: 1 1 0; min-height: 0; height: auto; display: flex; flex-direction: column; }
+/* Die 220 px gehören der Liste: der Kasten wächst mit seinen Kopfzeilen. */
+.tree-panel { flex: 1 0 auto; display: flex; flex-direction: column; overflow: hidden; }
+.tree-panel app-repertoire-tree { flex: 1 0 220px; min-height: 220px; height: auto; display: flex; flex-direction: column; }
 .train-here { flex: none; min-height: 44px; }
 .player-limited { flex: none; display: flex; align-items: flex-start; gap: 6px; margin: 0; padding: 4px 12px 8px; font-size: 0.8rem;
   background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); color: var(--rh-warn); }
@@ -121,7 +128,7 @@ h1.only { display: flex; align-items: center; min-width: 0; font-size: 24px; }
 .mobile .stack > .remove-own { align-self: flex-start; margin: 8px 12px 0; }
 .mobile .engine-panel { box-sizing: border-box; padding: 8px 12px 0; }
 .mobile .tree-panel { display: block; border: 0; min-height: 0; overflow: visible; }
-.mobile .tree-panel app-repertoire-tree { display: block; }
+.mobile .tree-panel app-repertoire-tree { display: block; min-height: 0; }
 .draft-target { flex: 1 1 100%; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0; border-radius: 4px;
   background: none; color: inherit; font: inherit; font-size: 0.9rem; text-align: left; cursor: pointer; }
 .draft-target span { flex: 1; min-width: 0; overflow-wrap: anywhere; }

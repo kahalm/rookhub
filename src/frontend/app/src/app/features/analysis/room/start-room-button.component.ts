@@ -19,13 +19,20 @@ import { RoomLauncherService } from './room-launcher.service';
     <button mat-stroked-button type="button" class="room-btn" (click)="start()" [disabled]="disabled()">
       <mat-icon>groups</mat-icon> {{ 'analysisRoom.start' | translate }}
     </button>
+    @if (disabled() && disabledReason(); as reason) { <span class="reason">{{ reason }}</span> }
   `,
+  styles: [`
+    :host { display: inline-flex; flex-direction: column; gap: 4px; max-width: 280px; }
+    .reason { font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
+  `],
 })
 export class StartRoomButtonComponent {
   private readonly injector = inject(Injector);
   readonly root = input.required<AnalysisNode>();
   readonly current = input.required<AnalysisNode>();
   readonly disabled = input(false);
+  /** Warum der Knopf gesperrt ist (übersetzt) — steht sichtbar darunter (DESIGN 5.4). */
+  readonly disabledReason = input<string | null>(null);
   /** Namensvorschlag (Überschrift des Analysebretts: „Weiß – Schwarz“, Kapitel …). */
   readonly title = input<string | null>(null);
 

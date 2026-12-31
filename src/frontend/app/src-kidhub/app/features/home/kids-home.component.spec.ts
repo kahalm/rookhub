@@ -394,6 +394,24 @@ describe('KidsHomeComponent', () => {
     expect(Math.abs(four.tiles[3].width - four.tiles[0].width)).withContext('gleich breit').toBeLessThanOrEqual(1);
   });
 
+  it('900–1079 px: vier Kacheln 2 × 2, drei in einer Reihe; ab 1080 px vier in einer Reihe', () => {
+    const rows = (r: { tiles: DOMRect[] }) => new Set(r.tiles.map(t => Math.round(t.top))).size;
+    const host = render(1);
+    for (const [w, h] of [[960, 1280], [1024, 768]]) {
+      const four = tilesAt(host, w, h);
+      expect(four.tiles.length).toBe(4);
+      expect(rows(four)).withContext(`${w} px`).toBe(2);
+      expect(Math.abs(four.tiles[3].width - four.tiles[0].width)).toBeLessThanOrEqual(1);
+    }
+    expect(rows(tilesAt(host, 1080, 800))).toBe(1);
+  });
+
+  it('960 px ohne Kurs: drei Kacheln in einer Reihe', () => {
+    const three = tilesAt(render(0), 960, 1280);
+    expect(three.tiles.length).toBe(3);
+    expect(new Set(three.tiles.map(t => Math.round(t.top))).size).toBe(1);
+  });
+
   it('am Tablet ohne Kurs: die dritte Kachel nimmt die ganze Zeile', () => {
     const three = tilesAt(render(0), 820, 1180);
     expect(three.tiles.length).toBe(3);

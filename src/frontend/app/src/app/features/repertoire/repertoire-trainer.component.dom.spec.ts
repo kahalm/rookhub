@@ -13,6 +13,7 @@ import { RepertoireTrainingService } from './repertoire-training.service';
 import { RepertoireExplorerService, DEFAULT_EXPLORER_SETTINGS } from './repertoire-explorer.service';
 import { StockfishService } from '../puzzles/stockfish.service';
 import { lineKeyFromSans } from './repertoire-line-key.util';
+import { inFrame } from '../../testing/phone-frame';
 
 /** Gerenderte Lern-Ansicht des Trainers (UI-Sweep 2026-10-12, v1-rk-trainer-learn-*). */
 describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
@@ -160,6 +161,33 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect(el.querySelector('.prompt')).toBeNull();
     const weiter = el.querySelector('.line-done > button')!;
     expect(weiter.compareDocumentPosition(el.querySelector('.review')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('Weitertippen: am Touchgerät ein Satz ohne Tasten (d15-rk-trainer-tastaturhinweis-handy)', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 e5 2. Nf3 *');
+    const visible = (finger: boolean) => inFrame(el, 390, root => Array.from(root.querySelectorAll('.tap-hint'))
+      .filter(p => getComputedStyle(p).display !== 'none').map(p => p.textContent!.trim()), 844, finger);
+    const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; outcome: string; currentPly: number; reviewPly: number } }).session;
+    const refresh = () => { lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges(); };
+    s.phase = 'FEEDBACK'; s.outcome = 'tolerated'; refresh();
+    expect(visible(false)).toEqual(['repertoireTrainer.tapToContinue']);
+    expect(visible(true)).toEqual(['repertoireTrainer.tapToContinueTouch']);
+
+    s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 3; refresh();
+    expect(visible(false)).toEqual(['repertoireTrainer.reviewKeys', 'repertoireTrainer.pressToContinue']);
+    expect(visible(true)).toEqual(['repertoireTrainer.pressToContinueTouch']);
+  });
+
+  it('Meldungssymbol wird nicht gestaucht, wenn der Satz umbricht (d15-rk-trainer-meldungssymbol-gequetscht)', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 e5 2. Nf3 *');
+    const s = (lastFixture!.componentInstance as unknown as { session: { phase: string; outcome: string } }).session;
+    s.phase = 'FEEDBACK'; s.outcome = 'tolerated';
+    lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+    const p = el.querySelector('.feedback.tolerated p') as HTMLElement;
+    p.lastChild!.textContent = ' Nicht im Repertoire — nochmal versuchen oder Lösung zeigen.';
+    p.style.width = '260px';
+    expect(p.offsetHeight).withContext('zweizeilig').toBeGreaterThan(30);
+    expect(p.querySelector('mat-icon')!.getBoundingClientRect().width).toBe(24);
   });
 
   it('ein PGN-Platzhalter „?" als Linienname erscheint nicht', async () => {

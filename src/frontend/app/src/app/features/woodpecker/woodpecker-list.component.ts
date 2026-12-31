@@ -89,13 +89,15 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                     <span class="chip" [class.done]="p.status === 'completed'">{{ ('woodpecker.status.' + p.status) | translate }}</span>
                     <!-- Bereit: Nummer und Zieldauer gehören zum Zyklus, den der Knopf startet. -->
                     @let target = p.status === 'ready' ? nextDays(p) : c.targetDays;
+                    <span class="rh-dots">
                     <span>{{ 'woodpecker.cycleOf' | translate: { n: shownCycle(p), max: p.maxCycles } }}</span>
                     @if (target !== null) {
-                      <span class="sep">{{ (target === 1 ? 'woodpecker.targetOne' : 'woodpecker.target') | translate: { days: target } }}</span>
+                      <span>{{ (target === 1 ? 'woodpecker.targetOne' : 'woodpecker.target') | translate: { days: target } }}</span>
                     } @else {
-                      <span class="sep">{{ 'woodpecker.fixed.fixedName' | translate }}</span>
+                      <span>{{ 'woodpecker.fixed.fixedName' | translate }}</span>
                     }
-                    @if (p.status === 'solving' && c.colorsSwapped) { <span class="sep swapped">{{ 'woodpecker.swap.badge' | translate }}</span> }
+                    @if (p.status === 'solving' && c.colorsSwapped) { <span class="swapped">{{ 'woodpecker.swap.badge' | translate }}</span> }
+                    </span>
                   </div>
                 </div>
                 <button mat-icon-button [matMenuTriggerFor]="menu" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
@@ -132,9 +134,9 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                     @if (c.deadline === null) {
                       <p class="deadline">@if (eta(p); as at) { {{ 'woodpecker.fixed.eta' | translate: { date: (at | date: 'mediumDate') } }} } @else { {{ 'woodpecker.fixed.noDeadline' | translate }} }</p>
                     } @else {
-                    <p class="deadline" [class.over]="overdue(c)">
-                      {{ (overdue(c) ? 'woodpecker.overdue' : (left(c) === 1 ? 'woodpecker.daysLeftOne' : 'woodpecker.daysLeft')) | translate: { days: left(c) } }}
-                      · {{ c.deadline | date: 'short' }}
+                    <p class="deadline rh-dots" [class.over]="overdue(c)">
+                      <span>{{ (overdue(c) ? 'woodpecker.overdue' : (left(c) === 1 ? 'woodpecker.daysLeftOne' : 'woodpecker.daysLeft')) | translate: { days: left(c) } }}</span>
+                      <span>{{ c.deadline | date: 'short' }}</span>
                     </p>
                     }
                     @if (p.deadlinePassed) {
@@ -209,8 +211,10 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                   <div class="plan-title">
                     <h3 [title]="p.name">{{ p.name }}</h3>
                     <div class="meta">
+                      <span class="rh-dots">
                       <span>{{ 'woodpecker.archivedAt' | translate: { at: (p.archivedAt | date: 'mediumDate') } }}</span>
-                      <span class="sep">{{ 'woodpecker.cycleOf' | translate: { n: current(p).number, max: p.maxCycles } }}</span>
+                      <span>{{ 'woodpecker.cycleOf' | translate: { n: current(p).number, max: p.maxCycles } }}</span>
+                      </span>
                       @if (p.completedAt) {
                         <span class="chip done">{{ 'woodpecker.status.completed' | translate }}</span>
                       }
@@ -293,9 +297,9 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
     .plan-title h2 { margin: 0; font-size: 1.1rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
       line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; text-wrap: balance; }
     .plan-head button { flex: none; }
-    .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
-    .sep::before { content: '· '; }
-    .chip { font-size: .72rem; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); }
+    .meta { display: flex; align-items: baseline; gap: 6px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
+    .meta .rh-dots { min-width: 0; }
+    .chip { flex: none; font-size: .72rem; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); }
     .chip.done { color: var(--rh-success); }
     .state p { margin: 4px 0; }
     .deadline { font-size: .85rem; color: var(--mat-sys-on-surface-variant); }

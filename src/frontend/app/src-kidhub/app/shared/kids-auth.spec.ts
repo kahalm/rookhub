@@ -40,6 +40,27 @@ describe('KID_AUTH_STYLES', () => {
   });
 });
 
+/** Hinweiskasten der Anmeldung und „Für Eltern“ der Registrierung an derselben Stelle der Maske. */
+@Component({
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  styles: [KID_AUTH_STYLES, ':host { --kid-sky: rgb(207, 233, 255); }'],
+  template: `<app-login><p class="auth-required">Hinweis</p></app-login><app-register><div class="kids-parents">Für Eltern</div></app-register>`,
+})
+class NoteHostComponent {}
+
+describe('KID_AUTH_STYLES — Hinweiskästen', () => {
+  it('„Für Eltern“ sieht aus wie der Hinweis der Anmeldung (Himmelblau, Radius 12)', () => {
+    const f = TestBed.createComponent(NoteHostComponent);
+    f.detectChanges();
+    for (const sel of ['.auth-required', '.kids-parents']) {
+      const s = getComputedStyle((f.nativeElement as HTMLElement).querySelector(sel)!);
+      expect(s.backgroundColor).withContext(sel).toBe('rgb(207, 233, 255)');
+      expect(s.borderTopLeftRadius).withContext(sel).toBe('12px');
+    }
+  });
+});
+
 /** Nachbau der Anmeldung: zwei Felder ohne Hinweis, ein Feld mit Hinweis — in den Stilen der KidHub-Hülle. */
 @Component({
   standalone: true,

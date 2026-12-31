@@ -711,6 +711,7 @@ describe('ClubAddPageComponent', () => {
     const done = (id: number, white: string) => ({ id, status: 'done', notationLanguage: 'de', createdAt: '2026-09-27T18:00:00', rounds: 1,
       moveCount: 40, uncertainCount: 0, unresolvedCount: 0, white, black: 'Hengl' });
     service.openScans.and.resolveTo([
+      { scan: { ...done(10, ''), white: null, black: null }, viaShareLink: false, mine: false },
       { scan: done(8, 'Fremd'), viaShareLink: true, mine: false },
       { scan: done(9, 'Meins'), viaShareLink: false, mine: true },
     ]);
@@ -724,6 +725,10 @@ describe('ClubAddPageComponent', () => {
     expect(text).toContain('über Teilen-Link');
     // schmaler Status: kein „· Datum“ am Zeilenanfang, Datum und Uhrzeit bleiben beisammen
     expect(el.querySelector('.scan-list li > span.muted:has(.scan-when)')?.textContent).toMatch(/\S\xa0· über Teilen-Link\xa0· \S/);
+    // ohne Namen steht das Datum schon als Titel da — nicht noch einmal in der Statuszeile
+    const nameless = el.querySelector('a[href="/verein/formular/10"]')!.closest('li')!;
+    expect(nameless.querySelector('.scan-when')).toBeNull();
+    expect(nameless.textContent!.match(/27\.0?9\./g)?.length).toBe(1);
     expect(text).not.toContain('Meins – Hengl');                                     // die eigenen stehen oben
     expect((el.querySelector('a[href="/verein/formular/8"]'))).not.toBeNull();
     (Array.from(el.querySelectorAll('button')).filter(b => b.textContent?.trim() === 'Verwerfen').pop() as HTMLButtonElement).click();

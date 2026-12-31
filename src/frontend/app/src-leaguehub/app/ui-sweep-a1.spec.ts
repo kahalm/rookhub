@@ -50,6 +50,15 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep a1', () => {
       expect(ratio(doc, 'sec', 'p')).toBeGreaterThanOrEqual(4.5);
     });
 
+    // d15-Nachprüfung: „.rtable .small“ färbte auch Fehlertexte grau
+    it(`${mode}: ein kleiner Fehlertext in einer Tabelle bleibt rot`, async () => {
+      const doc = await render(800, `<main class="wrap"><table class="rtable"><tr><td>
+        <p class="err small" id="e">Diese Partie darfst du nicht ändern.</p><span class="small" id="s">Hinweis</span>
+        <span id="red" style="color: var(--red)">x</span><span id="muted" style="color: var(--muted)">x</span></td></tr></table></main>`, dark);
+      expect(style(doc, 'e').color).toBe(style(doc, 'red').color);
+      expect(style(doc, 's').color).toBe(style(doc, 'muted').color);
+    });
+
     // a1-l-link-browserfarbe: Links ohne Klasse in --ink statt Browserblau (#0000ee) bzw. Lila
     it(`${mode}: Links ohne Klasse in Tinte, Bereichsregeln (Fuß) behalten ihre Farbe`, async () => {
       const doc = await render(800, `<lh-root><main class="wrap"><table class="rtable"><tr><td>

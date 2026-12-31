@@ -38,6 +38,7 @@ const NO_TAP: Readonly<Record<string, string>> = {
   'src/app/features/games/sheet-workbench/sheet-workbench.component.html': 'auf dem Brett wird gezogen',
   'src/app/features/games/summary/summary-game-board.component.ts': 'auf dem Brett wird gezogen',
   'src/app/features/guess/position-filter-dialog.component.ts': 'auf dem Brett wird gezogen',
+  'src/app/features/puzzles/book-puzzle.component.html': 'auf dem Brett wird gezogen',
   'src/app/features/reconstruct/part-editor.component.ts': 'auf dem Brett wird gezogen',
   'src/app/features/repertoire/deviations/deviation-trainer.component.html': 'auf dem Brett wird gezogen',
   'src/app/features/repertoire/repertoire-trainer.component.html': 'auf dem Brett wird gezogen',
@@ -45,10 +46,10 @@ const NO_TAP: Readonly<Record<string, string>> = {
   'src/app/features/training-videos/training-lesson.component.ts': 'keine Zugleiste: das Symbol gehört zum Video',
 };
 
-/** Ein Brett mit Zugleiste, aber ohne Tippzonen? */
+/** Ein Brett mit Zugleiste (`app-review-nav` kapselt sie), aber ohne Tippzonen? */
 export function lacksTap(source: string): boolean {
   const code = source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
-  return /<app-(chess|puzzle)-board\b/.test(code) && (/<app-move-nav\b/.test(code) || hasOwnNav(code)) && !/<app-board-tap\b/.test(code);
+  return /<app-(chess|puzzle)-board\b/.test(code) && (/<app-(move|review)-nav\b/.test(code) || hasOwnNav(code)) && !/<app-board-tap\b/.test(code);
 }
 
 describe('Unter jedem Brett dieselbe Zugleiste (oder begründet eine eigene)', () => {
@@ -64,6 +65,7 @@ describe('Unter jedem Brett dieselbe Zugleiste (oder begründet eine eigene)', (
   it('erkennt ein Brett mit Zugleiste ohne Tippzonen', () => {
     expect(lacksTap('<app-chess-board /><app-move-nav />')).toBeTrue();
     expect(lacksTap('<app-puzzle-board /><mat-icon>first_page</mat-icon><!-- <app-board-tap /> -->')).toBeTrue();
+    expect(lacksTap('<app-puzzle-board /><app-review-nav />')).toBeTrue();
     expect(lacksTap('<app-chess-board /><app-board-tap /><app-move-nav />')).toBeFalse();
     expect(lacksTap('<app-chess-board />')).toBeFalse();
   });

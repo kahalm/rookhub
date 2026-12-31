@@ -34,7 +34,9 @@ describe('AnalysisJobViewDialogComponent', () => {
     http.expectOne('/api/analysis-jobs/5').flush(job());
     fixture.detectChanges();
 
-    expect(c.arrows()).toEqual([{ from: 'e2', to: 'e4', brush: 'green' }, { from: 'd2', to: 'd4', brush: 'paleBlue' }]);
+    expect(c.arrows()).toEqual([
+      { from: 'e2', to: 'e4', brush: 'green', label: '1' }, { from: 'd2', to: 'd4', brush: 'paleBlue', label: '2', lineWidth: 10 },
+    ]);
     let text = fixture.nativeElement.textContent as string;
     expect(text).toContain('analysisJobs.status.running');
     expect(text).toContain('+0.25');

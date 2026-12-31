@@ -178,6 +178,18 @@ describe('KidHub: Aufgabenseite je Fenstergroesse', () => {
       .toBeLessThanOrEqual(2);
   }
 
+  /** chessground zeichnet nur ganze Vielfache von 8 px. */
+  const floor8 = (px: number): number => Math.floor(px / 8) * 8;
+
+  // d15-k-brett-schmaler-als-rahmen: sonst bleibt zwischen Brett und Rahmen rechts und unten ein heller Streifen.
+  it('der Rahmen des Bretts ist in jeder Ansicht ein Vielfaches von 8 px breit', async () => {
+    const page = await renderPage('/levels/1', 'de', {});
+    for (const [w, h] of [[390, 844], [360, 780], [812, 375], [844, 390], [820, 1180], [1280, 800], [1366, 768], [1920, 1080], [2560, 1300], [3440, 1440]] as const) {
+      const width = layoutAt(page, w, h).board.width;
+      expect(width).withContext(`${w}×${h}: ${width} px`).toBeCloseTo(floor8(width + 0.5), 1);
+    }
+  });
+
   /** Handy quer: Aufgabe neben dem Brett, die unterste Reihe im Bild, nichts ragt rechts hinaus. */
   function expectLandscape(l: Layout, w: number, h: number, label: string): void {
     expect(l.task.left).withContext(`${label}: Aufgabe rechts neben dem Brett`).toBeGreaterThanOrEqual(l.board.right);
@@ -224,7 +236,7 @@ describe('KidHub: Aufgabenseite je Fenstergroesse', () => {
     it(`Handy/schmal hochkant ${w}×${h}: untereinander wie bisher`, async () => {
       const l = layoutAt(await renderPage('/levels/1', 'de', {}), w, h);
       expect(l.task.bottom).toBeLessThanOrEqual(l.board.top);
-      expect(l.board.width).toBeCloseTo(Math.min(0.92 * w, 0.7 * h, 640), 0);
+      expect(l.board.width).toBeCloseTo(floor8(Math.min(0.92 * w, 0.7 * h, 640)), 0);
       expectHeadAligned(l, `${w}×${h}`);
     });
   }
@@ -299,8 +311,8 @@ describe('KidHub: Aufgabenseite je Fenstergroesse', () => {
     }
   });
 
-  for (const [w, h, board] of [[1024, 768, 524], [1280, 800, 630], [1440, 900, 730]] as const) {
-    it(`PC/Tablet quer ${w}×${h}: nebeneinander, Brett ${board} px wie bisher`, async () => {
+  for (const [w, h, board] of [[1024, 768, 520], [1280, 800, 624], [1440, 900, 728]] as const) {
+    it(`PC/Tablet quer ${w}×${h}: nebeneinander, Brett ${board} px`, async () => {
       const l = layoutAt(await renderPage('/levels/1', 'de', {}), w, h);
       expect(l.task.left).toBeGreaterThanOrEqual(l.board.right);
       expect(l.board.width).toBeCloseTo(board, 0);
@@ -310,7 +322,7 @@ describe('KidHub: Aufgabenseite je Fenstergroesse', () => {
 
   /**
    * Breitbild-Stufe (DESIGN 4.1, a1-k-ultrawide-board-small): bei 3440×1440 blieb das Brett 820 px, unter ihm ≈ 500 px
-   * leer. Ab 2400 px waechst es bis zur Fensterhoehe (hoechstens 1240 px); darunter (1920×1080) bleibt es bei 820 px.
+   * leer. Ab 2400 px waechst es bis zur Fensterhoehe (hoechstens 1240 px); darunter (1920×1080) bleibt es bei 816 px.
    */
   for (const url of ['/levels/1', '/endless']) {
     it(`Ultrawide 3440×1440, ${url}: Brett bis zur Fensterhoehe, Aufgabe daneben, nichts laeuft ueber`, async () => {
@@ -323,7 +335,7 @@ describe('KidHub: Aufgabenseite je Fenstergroesse', () => {
       expect(Math.max(l.task.right, l.head.right)).withContext('nichts ragt rechts hinaus').toBeLessThanOrEqual(3440);
       expectHeadAligned(l, '3440×1440');
       const wide = layoutAt(page, 1920, 1080);
-      expect(wide.board.width).withContext('1920×1080 wie bisher').toBeCloseTo(820, 0);
+      expect(wide.board.width).withContext('1920×1080').toBeCloseTo(816, 0);
       // b1-k-ultrawide-seitenspalte: Spalte wächst mit (480 statt 400 px, größere Schrift), Fußzeile über der Falz.
       expect(l.side!.width).withContext('Seitenspalte ab 2400 px').toBeCloseTo(480, 0);
       expect(l.bubbleFont).withContext('Eulen-Blase größer als am Laptop').toBeGreaterThan(wide.bubbleFont);
@@ -340,10 +352,10 @@ describe('KidHub: Aufgabenseite je Fenstergroesse', () => {
    */
   it('Ultrawide: Brett zieht ab 2400 px ≥ 225 px für Kopf und Fuß ab (ganze Seite in 1440 px Höhe)', () => {
     const css = (((KidHubAppComponent as unknown as { ɵcmp: { styles?: string[] } }).ɵcmp.styles) ?? []).join('\n').replace(/%NS%/g, '').replace(/\s/g, '');
-    const wide = css.match(/@media\(min-width:2400px\)\{[^{]*\{[^}]*--kid-board:max\(min\(calc\(var\(--kid-vh\)\*100-(\d+)px\)/);
-    expect(wide).withContext('2400-px-Block mit --kid-board').not.toBeNull();
+    const wide = css.match(/@media\(min-width:2400px\)\{[^{]*\{[^}]*--kid-board-max:max\(min\(calc\(var\(--kid-vh\)\*100-(\d+)px\)/);
+    expect(wide).withContext('2400-px-Block mit --kid-board-max').not.toBeNull();
     expect(Number(wide![1])).toBeGreaterThanOrEqual(225);
-    expect(css).toContain('--kid-board:max(min(calc(var(--kid-vh)*100-170px),calc(100vw-500px),820px),300px)');
+    expect(css).toContain('--kid-board-max:max(min(calc(var(--kid-vh)*100-170px),calc(100vw-500px),820px),300px)');
   });
 
   /** a1-k-ultrawide-raster: Startseite und Stufenkarte ab 2400 px 1880 px breit (--kid-wide-max), darunter wie bisher. */

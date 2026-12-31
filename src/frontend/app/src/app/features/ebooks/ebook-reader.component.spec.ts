@@ -3,7 +3,7 @@ import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Type } from '@angular/core';
@@ -1081,6 +1081,33 @@ describe('EbookReaderComponent', () => {
     c.appliedZoom.set(1.1);
     items[2].click();
     expect(c.zoom()).toBe(1.25);
+    fixture.destroy();
+  });
+
+  it('d15: Brettspalte mit Weiterscroll-Schatten, den keine background-Kurzform löscht', async () => {
+    const fixture = await make(book({ diagramState: 'done', diagramCount: 3 }));
+    const panel = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.rd-panel')!;
+    expect(panel.classList).toContain('rh-scroll-hint-y');
+    const css = ((EbookReaderComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('').replace(/\s/g, '');
+    expect(css).not.toMatch(/\.rd-panel(\[[^\]]*\])?\{[^}]*background:/);
+    fixture.destroy();
+  });
+
+  it('d15: EPUB — Lesestand in der Schreibweise der Sprache; ⋮ → Inhalt ist am Handy eine Fläche (nav-main-menu/nav-submenu)', async () => {
+    spyOn(EpubViewerComponent.prototype, 'ngAfterViewInit').and.resolveTo();
+    const fixture = await make(book({ primaryFormat: 'epub', files: [{ id: 2, format: 'epub', fileName: 'b.epub', sizeBytes: 5 }] }));
+    const c = fixture.componentInstance, el: HTMLElement = fixture.nativeElement;
+    c.epubPercent.set(52);
+    c.epubToc.set([{ label: 'Kapitel 1', href: 'k1' }]);
+    const count = (lang: string) => { TestBed.inject(TranslateService).use(lang); fixture.detectChanges(); return el.querySelector('.rd-page-count')!.textContent; };
+    expect(count('en')).toBe('52%');
+    expect(count('de')).toBe('52\xa0%');
+    el.querySelector<HTMLButtonElement>('.rd-more')!.click();
+    fixture.detectChanges(); await fixture.whenStable();
+    const container = TestBed.inject(OverlayContainer).getContainerElement();
+    container.querySelector<HTMLButtonElement>('.nav-main-menu .rd-more-narrow')!.click();
+    fixture.detectChanges(); await fixture.whenStable();
+    expect(container.querySelector('.nav-submenu')!.textContent).toContain('Kapitel 1');
     fixture.destroy();
   });
 });

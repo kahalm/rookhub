@@ -108,4 +108,18 @@ describe('Live-Brettkarte groß und klein', () => {
     expect(c.study()).toBeNull();
     expect(c.pinned.lineCount).toBe(2);
   });
+
+  // d15-t-live-grosses-brett-platz-rechts: die Zugliste endete bei 640 px, rechts blieb Platz leer
+  it('groß und breit: die Zugliste reicht bis an den rechten Kartenrand', async () => {
+    const { fixture, c, el } = await card({ main: true });
+    c.wide.set(true);
+    await fixture.whenStable();
+    for (const width of [1366, 1880]) {
+      el.style.cssText = `display: block; width: ${width}px`;
+      const box = el.querySelector<HTMLElement>('.lb-card')!;
+      const gap = box.getBoundingClientRect().right - el.querySelector('.lb-side')!.getBoundingClientRect().right;
+      expect(gap).withContext(`${width} px`).toBeLessThanOrEqual(16);
+      expect(box.scrollWidth).withContext(`${width} px`).toBeLessThanOrEqual(box.clientWidth);
+    }
+  });
 });

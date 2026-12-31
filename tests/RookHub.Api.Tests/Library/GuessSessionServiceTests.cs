@@ -724,6 +724,29 @@ public class GuessSessionServiceTests : IDisposable
         Assert.DoesNotContain("spanische", System.Text.Json.JsonSerializer.Serialize(dto));
     }
 
+    [Fact]
+    public async Task BeendeterLauf_liefertDieGanzePartieSamtSchlussstellung()
+    {
+        var (user, analysis) = await SeedAsync();
+        var owner = GuessOwner.ForUser(user.Id);
+        var session = await _svc.StartAsync(owner, new CreateGuessSessionRequest
+        {
+            GameAnalysisId = analysis.Id, GuessWhite = true, StartPly = 2,
+        });
+        Assert.Equal(new[] { 0, 1 }, session.History.Select(h => h.Ply));   // laufend: endet vor der Aufgabe
+
+        await _svc.GuessAsync(owner, session.Id, new GuessMoveRequest { Uci = "g1f3" });
+        await _svc.GuessAsync(owner, session.Id, new GuessMoveRequest { Uci = "f1b5" });
+        var state = (await _svc.GetAsync(owner, session.Id))!;
+
+        Assert.Equal("done", state.Status);
+        Assert.Null(state.Position);
+        Assert.NotNull(state.StartFen);
+        Assert.Equal(new[] { 0, 1, 2, 3, 4, 5 }, state.History.Select(h => h.Ply));
+        Assert.Equal("a7a6", state.History[^1].Uci);
+        Assert.StartsWith("r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq", state.History[^1].Fen);
+    }
+
     /// <summary>Eine Partie ohne Kommentare kostet nichts und liefert keine.</summary>
     [Fact]
     public async Task History_ohneKommentare_bleibtLeer()

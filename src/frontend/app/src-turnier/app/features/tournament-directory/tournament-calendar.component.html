@@ -4,6 +4,7 @@
     <mat-icon>chevron_left</mat-icon>
   </button>
   <span class="cal-month">{{ monthLabel }}</span>
+  <app-help-hint class="low-help" [text]="'tournamentDirectory.help' | translate" />
   <button mat-icon-button (click)="nextMonth()"
           [attr.aria-label]="'tournamentDirectory.calendar.nextMonth' | translate">
     <mat-icon>chevron_right</mat-icon>

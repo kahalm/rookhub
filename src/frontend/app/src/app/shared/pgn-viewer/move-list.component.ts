@@ -35,7 +35,8 @@ export interface MoveListMark {
     <ng-template #commentTpl let-idx>
       @for (seg of segmentsFor(idx); track $index) {
         @if (seg.move) {
-          <button type="button" class="cmt-move" (click)="commentMoveClicked.emit(seg)">{{ seg.move }}</button>
+          <button type="button" class="cmt-move" [attr.aria-label]="figurine() ? (seg.move | san:'spokenText') : null"
+                  (click)="commentMoveClicked.emit(seg)">{{ seg.move | san:'text' }}</button>
         } @else {
           <span>{{ seg.text }}</span>
         }
@@ -73,7 +74,7 @@ export interface MoveListMark {
       }
     </ng-template>
     <!-- F8-018: Liste mit EINER Tab-Station (roving tabindex) — Pfeiltasten wandern von Zug zu Zug, Enter/Leertaste wählt. -->
-    <div class="move-list" #moveListEl role="listbox" [attr.aria-label]="label()" (keydown)="onKeydown($event)">
+    <div class="move-list" [class.rh-scroll-hint-y]="scrollHint()" #moveListEl role="listbox" [attr.aria-label]="label()" (keydown)="onKeydown($event)">
       @if (comments[-1]) {
         <div class="comment-row comment-intro" role="none">
           <ng-container *ngTemplateOutlet="commentTpl; context: { $implicit: -1 }"></ng-container>
@@ -146,7 +147,7 @@ export interface MoveListMark {
     }
     .move-number {
       display: flex; align-items: center; justify-content: center;
-      color: color-mix(in srgb, var(--rh-ink) 45%, transparent);
+      color: var(--mat-sys-on-surface-variant);
       background: color-mix(in srgb, currentColor 4%, transparent);
       font-size: 12px;
       user-select: none;
@@ -252,6 +253,8 @@ export class MoveListComponent implements OnChanges {
   readonly variationAt = input<PgnVariationItem | null>(null);
   /** Optional: eigenes Zug-Symbol und Bewertung am Zug („!", „?! ±"), Schlüssel = Zugindex. */
   readonly notes = input<Readonly<Record<number, string>> | null>(null);
+  /** Weiterscroll-Schatten, wenn die Liste selbst der Rollkasten neben dem Brett ist (DESIGN 5.3). */
+  readonly scrollHint = input(false);
   @Output() moveClicked = new EventEmitter<number>();
   /** Ein Zug aus {@link variations} wurde gewählt. */
   @Output() variationClicked = new EventEmitter<PgnVariationMove>();
@@ -343,8 +346,8 @@ export class MoveListComponent implements OnChanges {
   }
 
   isRowActive(pair: { whiteIndex: number; blackIndex?: number }): boolean {
-    return pair.whiteIndex === this.currentMoveIndex ||
-      (pair.blackIndex !== undefined && pair.blackIndex === this.currentMoveIndex);
+    if (this.currentMoveIndex < 0) return false;   // Grundstellung: Zeilen ohne weißen Zug tragen ebenfalls -1
+    return pair.whiteIndex === this.currentMoveIndex || pair.blackIndex === this.currentMoveIndex;
   }
 
   /** Index des Kommentars, der unter dieser Zeile steht (Weiß vor Schwarz); `null` = keiner. Eine Zeile

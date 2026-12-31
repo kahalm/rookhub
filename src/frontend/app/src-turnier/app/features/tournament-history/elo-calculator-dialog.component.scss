@@ -39,7 +39,7 @@ h3 { margin: 0; font-size: 0.95rem; font-weight: 500; }
 .oesb-preview { align-self: flex-start; }
 
 /* Eigener Scrollkasten: fuenf Spalten sind am Handy breiter als der Dialog (DESIGN 4.4). */
-.table-scroll { overflow-x: auto; }
+.table-scroll { flex: none; overflow-x: auto; }
 .result { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .result th, .result td {
   padding: 0.35rem 0.5rem;

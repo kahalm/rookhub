@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { AuthService } from '@rh/core/auth.service';
 import { ClubOverview, GameMarkers, LineupBoard, LineupMatch, LineupsApiService, points, seatColor, seatText } from '../../core/lineups';
-import { tn } from '../../core/league-format';
+import { boardResult, tn } from '../../core/league-format';
 import { ownsTeam, ClubContextService } from '../../core/club-context.service';
 import { BoardGameComponent } from '../../shared/board-game.component';
 import { AccessGateComponent } from '../../shared/access-gate.component';
@@ -100,7 +100,7 @@ function storedNewestFirst(): boolean {
                             } @else { <span class="sq none" aria-hidden="true"></span> }
                             {{ seat(b, 'home') }}@if (b.homeElo) { <span class="muted lu-elo">{{ b.homeElo }}</span>}
                           </span>
-                          <span class="lu-res">{{ b.result || '–' }}</span>
+                          <span class="lu-res">{{ boardResult(b.result) || '–' }}</span>
                           <span class="lu-away">
                             @if (color(b, 'away'); as c) {
                               <span class="sq" [class.w]="c === 'w'" [class.s]="c === 's'" role="img" [attr.aria-label]="c === 's' ? 'Gast hat Schwarz' : 'Gast hat Weiß'"></span>
@@ -152,9 +152,9 @@ function storedNewestFirst(): boolean {
     .ov-round { margin: 6px 0 0; font: 600 17px/1.2 var(--cond); }
     .ov-plus { margin-left: 8px; font-size: 14px; }
     .lu-match { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px 6px; }
-    .lu-head { margin: 0 0 6px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font: 600 19px/1.2 var(--cond); }
-    .lu-teams { overflow-wrap: anywhere; }
-    .lu-score { font-weight: 700; white-space: nowrap; }
+    .lu-head { margin: 0 0 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; font: 600 19px/1.2 var(--cond); }
+    .lu-teams { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    .lu-score { flex: none; font-weight: 700; white-space: nowrap; }
     .lu-boards { list-style: none; margin: 0; padding: 0; }
     .lu-board { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto minmax(0, 1fr);
       grid-template-areas: "no home res away" ". moves moves moves"; gap: 2px 8px; align-items: baseline;
@@ -192,6 +192,7 @@ export class ClubOverviewPageComponent implements OnInit {
   /** Zugeklappte Ligen (Turniernummern). */
   readonly collapsed = signal<ReadonlySet<number>>(storedCollapsed());
   readonly tn = tn;
+  readonly boardResult = boardResult;
   readonly pts = points;
   /** „◆"/„!!" je Partie (`GameMarkers`, 0.850.0 geteilt mit den Aufstellungen einer Runde); „!!" füllt sich paketweise. */
   readonly markers = new GameMarkers(this.api);

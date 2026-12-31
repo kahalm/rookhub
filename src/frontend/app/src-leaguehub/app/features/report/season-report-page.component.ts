@@ -93,7 +93,7 @@ const KIND_PUBLIC: Record<string, string> = {
       } @else if (report(); as r) {
         <!-- Am Handy steht die Wahl schon in der Auswahlzeile, die Fassung im Schalter — übrig bleibt der Satz zum Entwurf (d13). -->
         <p class="sr-sub" [class.pub]="edition() === 'public'"><span class="sr-wide">{{ tn(r.team) }} · {{ r.league }} {{ r.season }} · nach Runde {{ r.played }} von {{ r.rounds }}</span>
-          @if (edition() === 'public') { <span class="muted"><span class="sr-wide">· öffentliche Fassung (</span>Entwurf, nur für Vereinsmitglieder sichtbar<span class="sr-wide">)</span></span> }</p>
+          @if (edition() === 'public') { <span class="muted"><span class="sr-wide sr-dot">· öffentliche Fassung (</span>Entwurf, nur für Vereinsmitglieder sichtbar<span class="sr-wide">)</span></span> }</p>
         <!-- UI-Sweep 2026-11-30 (d12-l-bericht-zu-lang-en): 16 Bildschirme ohne Gliederung — Sprungleiste zu jedem Abschnitt
              (Knöpfe statt href="#…": das würde gegen die base-URL zur Startseite navigieren). -->
         <nav class="sr-jump" aria-label="Zum Abschnitt springen">
@@ -233,13 +233,13 @@ const KIND_PUBLIC: Record<string, string> = {
                   @for (o of list; track o.key) {
                     <li>
                       <span class="b">@if (o.eco) {{{ o.eco }} }{{ o.name ?? de(o.line) }}</span>
-                      <span class="muted small">{{ de(o.line) }}</span>
+                      @if (o.name) { <span class="muted small">{{ de(o.line) }}</span> }
                       <span>{{ p(o.points) }}/{{ o.games }}@if (internal() && o.worse) { · <span class="down">{{ o.worse }}× nach Zug 15 schlechter</span>}</span>
                       @if (internal()) {
                         <ul class="sr-ogames">
                           @for (g of o.items; track g.clubGameId) {
                             <li class="small">R{{ g.round }}/{{ g.board }} {{ g.player }} – {{ g.oppPlayer ?? '?' }}: {{ p(g.score) }}
-                              <span [class.down]="worseAfter(g)" class="muted">· nach Zug 15 {{ evalText(g) }}</span>
+                              @if (g.evalCp != null || g.evalMate != null) { <span [class.down]="worseAfter(g)" class="muted">· nach Zug 15 {{ evalText(g) }}</span> }
                               @if (g.variation && g.variation !== o.name) { <span class="muted">· {{ g.eco }} {{ g.variation }}</span> }</li>
                           }
                         </ul>
@@ -287,7 +287,7 @@ const KIND_PUBLIC: Record<string, string> = {
                   <ol class="sr-fboards">
                     @for (b of f.boards; track b.board) {
                       <li>
-                        <span class="sr-no">{{ b.board }}</span>
+                        <span class="sr-no" [attr.aria-label]="'Brett ' + b.board">{{ b.board }}</span>
                         <span class="muted small">{{ b.oppWhite ? 'Gegner Weiß' : 'Gegner Schwarz' }}</span>
                         @for (c of b.candidates; track c.name; let top = $first) {
                           <div class="sr-cand">
@@ -371,6 +371,7 @@ const KIND_PUBLIC: Record<string, string> = {
     .sr-boards, .sr-fboards { list-style: none; margin: 0; padding: 0; }
     .sr-board { display: grid; grid-template-columns: 1.4em 14px minmax(0, 1fr) auto; grid-template-areas: "no sq names res" ". . links links";
       gap: 2px 8px; align-items: baseline; padding: 4px 0; font-size: 15px; }
+    .sr-dot { margin-left: .3em; }
     .sr-no { grid-area: no; color: var(--muted); text-align: right; }
     .sr-board .sq { grid-area: sq; display: inline-block; width: 11px; height: 11px; }
     .sr-names { grid-area: names; overflow-wrap: anywhere; }
@@ -399,6 +400,7 @@ const KIND_PUBLIC: Record<string, string> = {
     .sr-outlook[open] > summary::before, .sr-more[open] > summary::before { transform: rotate(90deg); }
     .sr-more > summary { list-style: none; cursor: pointer; color: var(--muted); min-height: 32px; display: flex; align-items: center; }
     .sr-fboards li { display: grid; grid-template-columns: 1.4em minmax(0, 1fr); gap: 2px 8px; padding: 4px 0; }
+    .sr-fboards .sr-no { grid-area: 1 / 1; }
     .sr-fboards li > .muted { grid-column: 2; }
     .sr-cand { grid-column: 2; overflow-wrap: anywhere; }
     .sr-ptext h3 { margin: 12px 0 2px; font: 600 16px/1.2 var(--cond); }

@@ -156,7 +156,7 @@
   "when": "Der König steht noch auf e1/e8, während Linien im Zentrum aufgehen oder der Gegner entwickelt ist; Rochade wurde verschleppt.",
   "textEn": "Fail to castle and you lose.",
   "categoryEn": "Opening",
-  "whenEn": "The king is still on e1/e8 while lines are opening in the center or the opponent is developed; castling has been put off.",
+  "whenEn": "The king is still on e1/e8 while lines are opening in the centre or the opponent is developed; castling has been put off.",
   "sources": [
    {
     "ebookId": 605,
@@ -313,9 +313,9 @@
   "text": "Wer das Zentrum beherrscht, sichert sich die Initiative.",
   "category": "Eröffnung",
   "when": "Ein Spieler überlässt dem Gegner kampflos das Zentrum (z. B. Randzüge statt e4/d4/c4/f4 oder Figurenkontrolle von d4/e4/d5/e5).",
-  "textEn": "Whoever controls the center secures the initiative.",
+  "textEn": "Whoever controls the centre secures the initiative.",
   "categoryEn": "Opening",
-  "whenEn": "A player gives up the center without a fight (e.g., moves on the edge of the board instead of e4/d4/c4/f4 or piece control of d4/e4/d5/e5).",
+  "whenEn": "A player gives up the centre without a fight (e.g., moves on the edge of the board instead of e4/d4/c4/f4 or piece control of d4/e4/d5/e5).",
   "sources": [
    {
     "ebookId": 1328,
@@ -718,9 +718,9 @@
   "text": "Hast du die Wahl, schlage mit dem Bauern zur Mitte hin.",
   "category": "Bauernstruktur",
   "when": "Bauernschlag mit Wahl (z. B. bxc oder dxc), bei dem vom Zentrum weg geschlagen wird und die Struktur ohne Not schlechter wird.",
-  "textEn": "Given the choice, capture toward the center with your pawn.",
+  "textEn": "Given the choice, capture towards the centre with your pawn.",
   "categoryEn": "Pawn structure",
-  "whenEn": "A pawn capture with a choice (e.g., bxc or dxc) that goes away from the center and needlessly worsens the structure.",
+  "whenEn": "A pawn capture with a choice (e.g., bxc or dxc) that goes away from the centre and needlessly worsens the structure.",
   "sources": [
    {
     "ebookId": 6625,
@@ -893,9 +893,9 @@
   "text": "Hast du einen Läufer, stell die Bauern auf die andere Farbe; hat ihn der Gegner, auf seine.",
   "category": "Figuren",
   "when": "Ein Spieler legt seine Bauern auf die Farbe seines einzigen Läufers fest (schlechter Läufer), oder er stellt sie (besonders vom König gestützte Freibauern) auf die Farbe, die der gegnerische Läufer nicht beherrscht — besonders beim Übergang ins Endspiel.",
-  "textEn": "If you have a bishop, put your pawns on the opposite color; if your opponent has one, on its color.",
+  "textEn": "If you have a bishop, put your pawns on the opposite colour; if your opponent has one, on its colour.",
   "categoryEn": "Pieces",
-  "whenEn": "A player fixes their pawns on the color of their only bishop (bad bishop), or places them (especially passed pawns supported by the king) on the color the enemy bishop does not control, particularly when heading into the endgame.",
+  "whenEn": "A player fixes their pawns on the colour of their only bishop (bad bishop), or places them (especially passed pawns supported by the king) on the colour the enemy bishop does not control, particularly when heading into the endgame.",
   "sources": [
    {
     "ebookId": 6636,
@@ -1323,9 +1323,9 @@
   "text": "Einen Flügelangriff beantwortet man am besten mit einem Gegenstoß im Zentrum.",
   "category": "Angriff/Verteidigung",
   "when": "Der Gegner greift am Flügel an, während das Zentrum offen oder beweglich ist; der Verteidiger reagiert nur passiv am Flügel.",
-  "textEn": "A wing attack is best met by a counterattack in the center.",
-  "categoryEn": "Attack/Defense",
-  "whenEn": "The opponent attacks on the wing while the center is open or mobile; the defender only reacts passively on the wing.",
+  "textEn": "A wing attack is best met by a counterattack in the centre.",
+  "categoryEn": "Attack/Defence",
+  "whenEn": "The opponent attacks on the wing while the centre is open or mobile; the defender only reacts passively on the wing.",
   "sources": [
    {
     "ebookId": 1023,
@@ -1371,7 +1371,7 @@
   "category": "Angriff/Verteidigung",
   "when": "Ein Spieler hat einen (oft vorübergehenden) Vorteil wie Entwicklungsvorsprung oder Initiative, spielt aber abwartend, bis der Vorteil verschwunden ist.",
   "textEn": "The player with the advantage is obliged to attack.",
-  "categoryEn": "Attack/Defense",
+  "categoryEn": "Attack/Defence",
   "whenEn": "A player has an (often temporary) advantage such as a lead in development or the initiative, but waits until the advantage has gone.",
   "sources": [
    {
@@ -1409,7 +1409,7 @@
   "category": "Angriff/Verteidigung",
   "when": "Züge wie h3/h6, g4/g5 oder f3/f6 vor dem eigenen rochierten König ohne Zwang, die Angriffsziele oder Löcher schaffen.",
   "textEn": "Don't move a pawn in front of your castled king without need.",
-  "categoryEn": "Attack/Defense",
+  "categoryEn": "Attack/Defence",
   "whenEn": "Moves like h3/h6, g4/g5, or f3/f6 in front of one's own castled king, made without compulsion, that create targets or holes.",
   "sources": [
    {
@@ -1456,7 +1456,7 @@
   "category": "Angriff/Verteidigung",
   "when": "Ungleichseitige Rochaden; ein Spieler verliert Zeit mit Verteidigungszügen oder zieht Bauern vor dem eigenen König, statt seinen Bauernsturm zu beschleunigen.",
   "textEn": "With opposite-side castling, the pawns storm the enemy king ruthlessly.",
-  "categoryEn": "Attack/Defense",
+  "categoryEn": "Attack/Defence",
   "whenEn": "Opposite-side castling; a player loses time on defensive moves or moves pawns in front of their own king instead of speeding up their pawn storm.",
   "sources": [
    {
@@ -1494,7 +1494,7 @@
   "category": "Angriff/Verteidigung",
   "when": "Der Angreifer häuft weitere Figuren an, statt einen Verteidiger des Ziels (König, schwacher Bauer, Feld) abzutauschen; oder der Verteidiger weicht dem Tausch gegen die gefährlichsten Angriffsfiguren aus.",
   "textEn": "The attacker trades off the defenders, the defender trades off the attackers.",
-  "categoryEn": "Attack/Defense",
+  "categoryEn": "Attack/Defence",
   "whenEn": "The attacker piles up more pieces instead of exchanging a defender of the target (king, weak pawn, square); or the defender avoids exchanging the most dangerous attacking pieces.",
   "sources": [
    {
@@ -1558,9 +1558,9 @@
   "text": "Ungleichfarbige Läufer helfen im Mittelspiel dem Angreifer, im Endspiel dem Verteidiger.",
   "category": "Angriff/Verteidigung",
   "when": "Bei ungleichfarbigen Läufern mit vielen Figuren unterschätzt ein Spieler den Angriff auf die Felder, die der gegnerische Läufer nicht decken kann; oder ein Spieler mit Mehrbauern tauscht in ein Endspiel mit ungleichfarbigen Läufern ab, bzw. der Verteidiger übersieht diese Rettung.",
-  "textEn": "Opposite-colored bishops help the attacker in the middlegame and the defender in the endgame.",
-  "categoryEn": "Attack/Defense",
-  "whenEn": "With opposite-colored bishops and many pieces on the board, a player underestimates the attack on the squares the enemy bishop cannot cover; or a player with extra pawns trades into an opposite-colored-bishop endgame, or the defender overlooks this saving resource.",
+  "textEn": "Opposite-coloured bishops help the attacker in the middlegame and the defender in the endgame.",
+  "categoryEn": "Attack/Defence",
+  "whenEn": "With opposite-coloured bishops and many pieces on the board, a player underestimates the attack on the squares the enemy bishop cannot cover; or a player with extra pawns trades into an opposite-coloured-bishop endgame, or the defender overlooks this saving resource.",
   "sources": [
    {
     "ebookId": 29,
@@ -1633,7 +1633,7 @@
   "category": "Angriff/Verteidigung",
   "when": "Der König steht hinter unbewegten Bauern (z. B. f2-g2-h2) und die Grundreihe ist nur schwach gedeckt; eine Grundreihen-Taktik wird möglich.",
   "textEn": "Make luft for your king in good time.",
-  "categoryEn": "Attack/Defense",
+  "categoryEn": "Attack/Defence",
   "whenEn": "The king stands behind unmoved pawns (e.g., f2-g2-h2) and the back rank is only weakly covered; a back-rank tactic becomes possible.",
   "sources": [
    {
@@ -1777,7 +1777,7 @@
   "when": "Nach dem Damentausch bleibt der König am Rand oder auf der Grundreihe, statt aktiv ins Zentrum oder zu den Bauern zu gehen.",
   "textEn": "In the endgame, the king is a strong piece.",
   "categoryEn": "Endgame",
-  "whenEn": "After the queens come off, the king stays on the edge or the back rank instead of heading actively to the center or the pawns.",
+  "whenEn": "After the queens come off, the king stays on the edge or the back rank instead of heading actively to the centre or the pawns.",
   "sources": [
    {
     "ebookId": 1265,
@@ -1907,7 +1907,7 @@
   "when": "Die stärkere Seite vermeidet Figurentausch oder tauscht Bauern ab; oder die schwächere Seite tauscht Figuren ab, statt Bauern abzutauschen und auf ein theoretisches Remis hinzuarbeiten.",
   "textEn": "The side with more material trades pieces; the side with less trades pawns.",
   "categoryEn": "Endgame",
-  "whenEn": "The stronger side avoids exchanging pieces or trades pawns; or the weaker side trades pieces instead of exchanging pawns and working toward a theoretical draw.",
+  "whenEn": "The stronger side avoids exchanging pieces or trades pawns; or the weaker side trades pieces instead of exchanging pawns and working towards a theoretical draw.",
   "sources": [
    {
     "ebookId": 605,

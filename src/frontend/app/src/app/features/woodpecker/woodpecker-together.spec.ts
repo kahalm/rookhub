@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { inFrame } from '../../testing/phone-frame';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -62,6 +63,21 @@ describe('Woodpecker gemeinsam', () => {
     const rows = [...el.querySelectorAll('.challenge tbody tr')].map(r => r.textContent!);
     expect(rows[0]).toContain('woodpecker.share.notStarted');
     expect(rows[1]).toMatch(/50.?% : 100.?%/);
+  });
+
+  it('Vergleich am Handy: der Name bleibt beim Wischen links stehen, der Kasten zeigt, dass es weitergeht', () => {
+    const { f, el } = setup({ running: [{ id: 1, title: 'Duell', isOwner: true, members: 2 }] });
+    f.componentInstance.open({ id: 1, title: 'Duell', isOwner: true, members: 2 }, true);
+    f.detectChanges();
+    el.querySelector<HTMLDetailsElement>('.challenge')!.open = true;
+    inFrame(el, 358, root => {
+      const wrap = root.querySelector<HTMLElement>('.wrap.rh-scroll-hint-x')!;
+      expect(wrap.scrollWidth).toBeGreaterThan(wrap.clientWidth);
+      wrap.scrollLeft = 80;
+      const name = [...root.querySelectorAll('tbody td:first-child')].find(td => td.textContent === 'ben')!;
+      expect(name.getAttribute('title')).toBe('ben');
+      expect(Math.abs(name.getBoundingClientRect().left - wrap.getBoundingClientRect().left)).toBeLessThan(1);
+    });
   });
 
   it('Herausfordern schlägt einen neutralen Titel vor, nicht den Sammlungsnamen', () => {

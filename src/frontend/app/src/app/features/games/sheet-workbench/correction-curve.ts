@@ -1,4 +1,5 @@
 import { EvalGraphMark } from '../../../shared/pgn-viewer/eval-graph.component';
+import { MOVE_CLASS_SYMBOLS } from '../move-badge.util';
 import { GameEvals, MOVE_CLASS_COLORS, MoveClass, reviewGame } from '../game-review.util';
 
 /** Diese Zug-Klassen bekommen einen Punkt auf der Kurve — beim Korrigieren zählen nur die Stellen, an denen etwas kippt. */
@@ -32,6 +33,6 @@ export function correctionCurve(evals: GameEvals | null | undefined, saved: read
   const curve: (number | null)[] = Array.from({ length: plies.length + 1 }, (_, j) => j <= n ? review.curve[j] ?? null : null);
   const marks = review.moves
     .filter((m): m is NonNullable<typeof m> => !!m && MARKED.has(m.cls))
-    .map(m => ({ ply: m.ply, kind: m.cls, color: MOVE_CLASS_COLORS[m.cls] }));
+    .map(m => ({ ply: m.ply, kind: m.cls, color: MOVE_CLASS_COLORS[m.cls], symbol: MOVE_CLASS_SYMBOLS[m.cls] }));
   return curve.some(v => v != null) ? { curve, marks, same } : null;
 }

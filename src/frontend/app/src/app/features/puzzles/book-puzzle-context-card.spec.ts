@@ -101,6 +101,22 @@ describe('BookPuzzleComponent Kontext-Card: ein „Nächstes Puzzle" (b1)', () =
     });
   }
 
+  // d15-rk-buchaufgabe-ohne-leserecht-weiter-tut-nichts
+  for (const state of ['SOLVED', 'FAILED'] as const) {
+    it(`einzelne Buchaufgabe ohne Leserecht ${state}: nirgends „Nächstes Puzzle"`, () => {
+      const el = render(c => { c.puzzle.canBrowseBook = false; c.state = state; });
+      expect(nextButtons(el).length).toBe(0);
+      const status = el.querySelector('app-puzzle-status-card') as any;
+      expect(status.showNext).toBeFalse();
+      expect(status.showFailedNext).toBeFalse();
+    });
+  }
+
+  it('Info-Linie: dieselbe Zugleiste wie die Lösungsdurchsicht', () => {
+    const el = render(c => { c.state = 'INFO'; });
+    expect(el.querySelector('app-review-nav')).not.toBeNull();
+  });
+
   it('Tagespuzzle gelöst: Datums-Navigation bleibt in der Kontext-Card', () => {
     const el = render(c => { c.daily.date = '20260714'; c.state = 'SOLVED'; });
     const nav = el.querySelector('.context-card .ctx-nav');

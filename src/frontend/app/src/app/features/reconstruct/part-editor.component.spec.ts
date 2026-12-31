@@ -59,6 +59,20 @@ describe('PartEditorComponent', () => {
     expect(typed).toEqual(['e4 e5']);
   });
 
+  // d15-rk-rekonstruktion-zughinweis-ueberlappt: der mehrzeilige Hinweis lief am Handy in das Notizfeld.
+  it('mehrzeiliger Zughinweis lässt dem Notizfeld Platz', () => {
+    const fixture = create();
+    const el: HTMLElement = fixture.nativeElement;
+    el.style.display = 'block';
+    el.style.width = '358px';
+    const hint = el.querySelector<HTMLElement>('.moves-field mat-hint')!;
+    hint.textContent = 'Züge mit Leerzeichen getrennt, Nummern sind nicht nötig. Du kannst auch auf dem Brett ziehen oder eine Zugfolge einfügen.';
+    fixture.detectChanges();
+    const note = el.querySelector('input[maxlength="500"]')!.closest('mat-form-field')!;
+    expect(hint.getBoundingClientRect().height).toBeGreaterThan(20);
+    expect(hint.getBoundingClientRect().bottom + 8).toBeLessThanOrEqual(note.getBoundingClientRect().top);
+  });
+
   it('Notiz zweiseitig', async () => {
     const fixture = create({ note: 'alt' });
     await fixture.whenStable();

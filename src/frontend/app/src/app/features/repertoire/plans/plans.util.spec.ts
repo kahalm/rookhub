@@ -12,7 +12,7 @@ export function testLine(gameIndex: number, name: string, sans: string): PlanLin
     const m = chess.move(san);
     return { san: m.san, from: m.from, to: m.to, fen: chess.fen().split(' ')[0] };
   });
-  return { gameIndex, name, moves };
+  return { gameIndex, number: gameIndex + 1, name, moves };
 }
 
 export function testRule(part: Partial<PlanRule>): PlanRule {

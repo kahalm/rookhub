@@ -15,6 +15,7 @@ import { ClubGameDetail, ClubSheetState, LeagueScanState } from '../../core/club
 import { alignSheetPlies, pliesOfPgn, toServer } from '@rh/features/games/game-edit.util';
 import { ClubContextService } from '../../core/club-context.service';
 import { SheetPgnInput, isTransientError, loadErrorText, reasonText } from '../../core/club-format';
+import { boardResult } from '../../core/league-format';
 import { rookHubUrlForLeagueHub } from '@rh/core/partner-site';
 import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
 import { firstValueFrom } from 'rxjs';
@@ -254,7 +255,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
       return;
     }
     if (!game.canDelete) { this.notFound.set(true); return; }
-    this.gameTitle.set(`${game.white} – ${game.black}${game.year ? ` (${game.year})` : ''} · ${game.result === '*' ? 'Ergebnis offen' : game.result}`);
+    this.gameTitle.set(`${game.white} – ${game.black}${game.year ? ` (${game.year})` : ''} · ${boardResult(game.result) || 'Ergebnis offen'}`);
     const fromPgn = pliesOfPgn(game.pgn);
     this.savedSans.set(fromPgn.map(p => p.san));
     void this.api.gameEvals(id).then(e => this.savedEvals.set(e), () => { /* ohne Analyse keine Kurve */ });

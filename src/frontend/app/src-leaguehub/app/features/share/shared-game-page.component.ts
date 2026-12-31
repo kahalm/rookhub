@@ -6,7 +6,7 @@ import { AuthService } from '@rh/core/auth.service';
 import { GameReplayComponent } from '@rh/shared/player-card/game-replay.component';
 import { LeagueApiService } from '../../core/league-api.service';
 import { SharedLeagueGame } from '../../core/league.models';
-import { leagueWithSeason, tn } from '../../core/league-format';
+import { boardResult, leagueWithSeason, tn } from '../../core/league-format';
 
 /** Geteilte Ligapartie (`/partie/:token`) — OHNE Anmeldung, nur lesend und nur diese eine Partie. 404 → „Link ungültig", alles andere „Neu laden". */
 @Component({
@@ -21,7 +21,7 @@ import { leagueWithSeason, tn } from '../../core/league-format';
         <p>Dieser Link ist abgelaufen oder die Partie ist nicht mehr verfügbar.</p>
         <!-- UI-Sweep 2026-11-10 (d10-l-partie-link-ungueltig-ohne-weg): Sperrkarte mit Weg zurück statt Sackgasse -->
         <div class="actions">
-          @if (loggedIn) {
+          @if (canView) {
             <a class="btn-sec" routerLink="/verein">← Zu den Vereinspartien</a>
           } @else {
             <a class="btn-sec" routerLink="/">← Zur Startseite</a>
@@ -39,7 +39,7 @@ import { leagueWithSeason, tn } from '../../core/league-format';
         <h2 class="match">
           <span>{{ g.white ?? '–' }}@if (g.whiteElo) { <span class="muted elo">{{ g.whiteElo }}</span>}</span><span class="vs">–</span>
           <span>{{ g.black ?? '–' }}@if (g.blackElo) { <span class="muted elo">{{ g.blackElo }}</span>}</span>
-          <span class="score">{{ g.result }}</span>
+          <span class="score">{{ result(g.result) }}</span>
         </h2>
         <p class="when">{{ leagueWithSeason(g.league, g.season) }} · Runde {{ g.round }}@if (g.board) { · Brett {{ g.board }}}</p>
         @if (g.home && g.away) { <p class="when">{{ tn(g.home) }} – {{ tn(g.away) }}</p> }
@@ -55,7 +55,8 @@ export class SharedGamePageComponent implements OnInit {
   private readonly api = inject(LeagueApiService);
   private readonly title = inject(Title);
   /** UI-Sweep 2026-11-10 (d10-l-partie-link-ungueltig-ohne-weg): wohin der Weg aus „Link ungültig“ führt. */
-  readonly loggedIn = inject(AuthService).isLoggedIn;
+  readonly canView = inject(AuthService).has('league.view');
+  readonly result = boardResult;
   private readonly token = inject(ActivatedRoute).snapshot.paramMap.get('token') ?? '';
 
   readonly game = signal<SharedLeagueGame | null>(null);

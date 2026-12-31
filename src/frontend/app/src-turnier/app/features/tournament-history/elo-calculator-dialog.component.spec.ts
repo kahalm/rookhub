@@ -179,4 +179,15 @@ describe('EloCalculatorDialogComponent', () => {
     expect(b.national()).toBeNull();
     expect(b.label()).toBe('Carlsen, Magnus');
   });
+
+  // d15-t-elo-rechner-ergebnis-zusammengedrueckt: in der Flex-Spalte schrumpfte die Tabelle zu einem eigenen Rollbereich
+  it('niedriges Fenster: die Ergebnistabelle behält ihre Höhe, gerollt wird das Fenster', async () => {
+    await mount({ players, meKey: 'u:1', loaded: { 'u:1': history() } });
+    const content = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-dialog-content')!;
+    content.style.maxHeight = content.style.height = '300px';
+    const table = content.querySelector<HTMLElement>('.table-scroll')!;
+    expect(table.clientHeight).toBeGreaterThan(40);
+    expect(table.scrollHeight).toBeLessThanOrEqual(table.clientHeight + 1);
+    expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+  });
 });

@@ -99,4 +99,14 @@ describe('TeamPlayersDialogComponent', () => {
     const fixture = TestBed.createComponent(TeamPlayersDialogComponent);
     expect(fixture.componentInstance).toBeTruthy();
   });
+
+  // d15-t-mannschaftsfenster-zahlen-links
+  it('Brettnummer und Elo rechtsbündig, Kopf wie Zellen', async () => {
+    const el = await render([{ boardNumber: 1, title: null, name: 'Eins', elo: 2100 }]);
+    for (const col of ['boardNumber', 'elo']) {
+      const cells = [...el.querySelectorAll(`.mat-column-${col}`)];
+      expect(cells.length).toBe(2);
+      for (const c of cells) expect(getComputedStyle(c).textAlign).withContext(col).toBe('right');
+    }
+  });
 });

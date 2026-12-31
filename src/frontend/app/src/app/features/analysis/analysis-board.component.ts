@@ -6,7 +6,7 @@ import { Chessground } from 'chessground';
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
 import { DrawBrush, DrawShape } from 'chessground/draw';
-import { BoardOverlayComponent, boardDimsTarget } from '../../shared/chess/board-overlay.component';
+import { BoardOverlayComponent, boardDimsTarget, snappedBoardWidth } from '../../shared/chess/board-overlay.component';
 import { PromotionPickerComponent, PromotionPiece } from '../../shared/promotion-picker/promotion-picker.component';
 import {
   BoardFullscreenButtonComponent,
@@ -42,7 +42,7 @@ import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bound
   styles: [`
     .ab-fs-host { width: 100%; }
     .ab-wrap { width: 100%; position: relative; }
-    .ab-board { width: 100%; aspect-ratio: 1 / 1; }
+    .ab-board { width: 100%; aspect-ratio: 1 / 1; margin: 0 auto; }
     /* Vollbild: die Größe des Vollbild-Elements erzwingt der Browser (UA-!important schlägt
        Author-!important) — zentriert wird darum das Brett DARIN, Quadrat aus der kleineren
        Bildschirmseite mit schwarzen Balken. Der Wrapper bleibt die Brettfläche; die
@@ -111,6 +111,7 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
   promo: { orig: Key; dest: Key; color: 'w' | 'b' } | null = null;
 
   ngOnInit(): void {
+    this.fitBoard();
     this.ground = Chessground(this.boardEl.nativeElement, {
       addDimensionsCssVarsTo: boardDimsTarget(this.boardEl.nativeElement),   // Maße für app-board-overlay und Bewertungsleiste
       fen: this.fen,
@@ -140,7 +141,7 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
     });
     this.offFreshBounds = refreshBoundsOnPointerDown(this.boardEl.nativeElement, () => this.ground);
     this.applyShapes();
-    requestAnimationFrame(() => this.ground?.redrawAll());
+    requestAnimationFrame(() => { this.fitBoard(); this.ground?.redrawAll(); });
 
     // chessground legt Figuren per Pixel-Transform ab: ändert sich die Brettgröße (Vollbild,
     // Fensterbreite), müssen sie neu gezeichnet werden — sonst kleben sie auf alten Koordinaten.
@@ -151,6 +152,7 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
       this.resizeRaf = requestAnimationFrame(() => { this.resizeRaf = undefined; this.onResize(); });
     });
     this.resizeObserver.observe(this.boardEl.nativeElement);
+    this.resizeObserver.observe(this.boardEl.nativeElement.parentElement!);   // schmaler um < 8 px merkt sonst nur die Hülle
   }
 
   /** Ein Bauer steht nach dem (von chessground bereits angewandten) Zug auf Reihe 1/8. */
@@ -163,18 +165,21 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
   private openPromotion(orig: Key, dest: Key): void {
     const piece = this.ground?.state.pieces.get(dest);
     this.promo = { orig, dest, color: piece?.color === 'black' ? 'b' : 'w' };
+    this.applyShapes();
   }
 
   confirmPromotion(piece: PromotionPiece): void {
     if (!this.promo) return;
     const { orig, dest } = this.promo;
     this.promo = null;
+    this.applyShapes();
     this.moveMade.emit({ orig, dest, promotion: piece });
   }
 
   /** Abbruch: den von chessground visuell vorweggenommenen Zug zurücksetzen. */
   cancelPromotion(): void {
     this.promo = null;
+    this.applyShapes();
     this.ground?.set({
       fen: this.fen,
       turnColor: this.turnColor,
@@ -250,7 +255,8 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
       this.boardMeasured = true;
     }
     this.shapesPending = false;
-    this.ground.setAutoShapes(this.shapes ?? []);
+    // Offene Umwandlungs-Auswahl: keine Pfeile, sie lägen neben und unter den vier Figuren.
+    this.ground.setAutoShapes(this.promo ? [] : this.shapes ?? []);
   }
 
   private onResize(): void {
@@ -264,9 +270,19 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
       this.boardMeasured = false;
       return;
     }
+    this.fitBoard();
     this.ground.redrawAll();
     this.boardMeasured = true;
     if (this.shapesPending) this.applyShapes();
+  }
+
+  /** Brett so breit, wie chessground zeichnet, als Abzug von 100 %: eine feste Breite hielte schrumpfende Spalten auf. */
+  private fitBoard(): void {
+    const el = this.boardEl.nativeElement;
+    const room = parseFloat(getComputedStyle(el.parentElement!).width);
+    const rest = room - snappedBoardWidth(room) - 1 / 32;
+    const width = rest > 0 ? `calc(100% - ${rest.toFixed(3)}px)` : '';
+    if (el.style.width !== width) el.style.width = width;
   }
 
   private boardWidth(): number {

@@ -34,13 +34,11 @@ describe('SharedLineComponent Layout', () => {
     const next = css.indexOf('@media', at + 6);
     return css.slice(at, next > -1 ? next : undefined);
   };
-  it('Datum ohne Umbruch, Trenner „·“ vor dem Datum; am Handy eine Zeile mit gekürztem Namen', () => {
+  it('Datum ohne Umbruch; am Handy bricht die Zeile um, statt den Namen zu kürzen', () => {
     const base = css.slice(0, css.indexOf('@media'));
     expect(base).toContain('.date{white-space:nowrap;}');
-    expect(base).toMatch(/\.rep\+\.date::before\{content:["']·["'];/);
-    const phone = block('max-width:768px');
-    expect(phone).toContain('.meta{flex-wrap:nowrap;}');
-    expect(phone).toContain('.rep{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}');
+    expect(css).not.toContain('.meta{flex-wrap:nowrap;}');
+    expect(css).not.toContain('text-overflow:ellipsis');
   });
   it('stapelt unter 900 px, Brett höchstens bis zur Fensterhöhe', () => {
     expect(block('max-width:899.98px')).toMatch(/--board-size:max\(360px,(calc\()?100vh-260px\)?\)/);
@@ -78,9 +76,36 @@ describe('SharedLineComponent Kapitel', () => {
 
   it('zeigt eine Auswahl mit allen Linien, letzter Zug unterscheidet gleiche Titel', async () => {
     const { fixture, c } = await setup();
-    const options = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.line-select option')).map(o => o.textContent?.trim());
-    expect(options).toEqual(['1. Najdorf — 2…d6', '2. Najdorf — 2…Nc6', '3. Alapin — 2. c3']);
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('select')).toBeNull();
+    expect(el.querySelector('.line-select')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(el.querySelector('mat-select')!.getAttribute('aria-label')).toBe('repertoire.shareLine.pickLine');
+    el.querySelector<HTMLElement>('.mat-mdc-select-trigger')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const options = Array.from(document.querySelectorAll<HTMLElement>('mat-option'));
+    expect(options.map(o => o.textContent?.trim())).toEqual(['1. Najdorf — 2…d6', '2. Najdorf — 2…Nc6', '3. Alapin — 2. c3']);
     expect(c.index).toBe(0);
+    options[2].click();
+    fixture.detectChanges();
+    expect(c.index).toBe(2);
+  });
+
+  it('langer Repertoirename steht auf 390 px ganz da, Datum und Gültigkeit bleiben je einzeilig', async () => {
+    const { fixture, c } = await setup();
+    c.line = { ...c.line!, repertoireName: 'Ein erfundenes Repertoire mit einem wirklich langen Namen gegen alles' };
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.cssText = 'display: block; width: 390px;';
+    const rep = el.querySelector<HTMLElement>('.rep')!;
+    expect(rep.scrollWidth).toBeLessThanOrEqual(rep.clientWidth);
+    expect(getComputedStyle(rep).whiteSpace).toBe('normal');
+    const dates = [...el.querySelectorAll<HTMLElement>('.date')];
+    expect(dates.length).toBe(2);
+    for (const d of dates) expect(d.offsetHeight).toBeLessThan(26);
+    expect(el.querySelector('.meta')!.classList).toContain('rh-dots');
   });
 
   it('Titel in der Notation der Oberfläche', async () => {

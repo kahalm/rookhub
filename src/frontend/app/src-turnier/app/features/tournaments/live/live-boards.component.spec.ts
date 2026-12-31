@@ -354,6 +354,21 @@ describe('LiveBoardsComponent', () => {
     expect(FakeEventSource.all.length).toBe(1);
   });
 
+  // d15-t-live-verknuepfen-ohne-grund (DESIGN 5.4)
+  it('„Übertragung verknüpfen“ gesperrt: der Grund steht darunter und geht mit dem ersten Zeichen', async () => {
+    signedIn = true;
+    await setup();
+    http.expectOne('/api/live-boards/1404438').flush({ ...STATUS, linked: false, rounds: [], currentRound: null });
+    await fixture.whenStable();
+    const button = el().querySelector<HTMLButtonElement>('.link-go button')!;
+    expect(button.disabled).toBeTrue();
+    expect(el().querySelector('.link-go .why[role="status"]')?.textContent).toBe('tournaments.live.linkFirst');
+    fixture.componentInstance.linkUrl.set('https://lichess.org/broadcast/x');
+    await fixture.whenStable();
+    expect(button.disabled).toBeFalse();
+    expect(el().querySelector('.link-go .why')).toBeNull();
+  });
+
   // Wunsch 2026-11-26: eine bestimmte Ansicht an Gäste teilen — der Link trägt Runde, Mannschaft, Spieler und Balken.
   it('Adresse ?eval=1: Balken an (Strom mit eval=true), ohne die Gerätevorliebe zu überschreiben', async () => {
     await setup({ eval: '1', round: '1' });

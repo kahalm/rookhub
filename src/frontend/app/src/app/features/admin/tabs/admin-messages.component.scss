@@ -18,7 +18,7 @@
 .msg-thread-preview { font-size: 0.82rem; opacity: 0.75; margin-top: 2px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .msg-thread-preview .msg-dir { font-weight: 600; opacity: 0.8; }
-.msg-thread-date { font-size: 0.72rem; opacity: 0.5; margin-top: 2px; }
+.msg-thread-date { font-size: 0.72rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin-top: 2px; }
 .msg-detail { flex: 1 1 auto; min-width: 0; }
 .msg-detail-header { display: flex; align-items: center; justify-content: space-between; }
 .msg-thread-view { display: flex; flex-direction: column; gap: 10px; padding: 8px 0; max-height: 50vh; overflow-y: auto; }
@@ -38,7 +38,8 @@
 /* --- Claim/Übernahme-Anzeige --- */
 .msg-thread-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 2px; }
 .msg-detail-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.msg-claim { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; opacity: 0.75; }
+.msg-claim { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; color: var(--mat-sys-on-surface-variant); }
 .msg-claim mat-icon { font-size: 15px; width: 15px; height: 15px; }
-.msg-claim.mine { color: var(--mat-sys-primary); opacity: 1; font-weight: 600; }
+.msg-claim.mine { color: var(--mat-sys-primary); font-weight: 600; }
 .msg-claim.unclaimed { color: var(--rh-warn); }
+.msg-thread-row.active .msg-claim.unclaimed { color: color-mix(in srgb, var(--rh-warn) 88%, var(--rh-ink)); }   /* 4,5:1 auf der getönten Karte */

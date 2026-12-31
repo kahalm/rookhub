@@ -16,6 +16,7 @@ export interface BookFilters {
   random: TriFilter;
   blind: TriFilter;
   public: TriFilter;
+  kids: TriFilter;
   group: '' | 'none' | number;
 }
 
@@ -33,6 +34,7 @@ export function emptyBookFilters(): BookFilters {
     random: '',
     blind: '',
     public: '',
+    kids: '',
     group: '',
   };
 }
@@ -63,6 +65,7 @@ export function filterBooks(books: readonly Book[], search: string, f: BookFilte
     if (!tri(f.random, b.forRandom)) return false;
     if (!tri(f.blind, b.forBlind)) return false;
     if (!tri(f.public, b.isPublic)) return false;
+    if (!tri(f.kids, b.forKids)) return false;
     if (f.group === 'none' && (b.accessGroupIds?.length ?? 0) > 0) return false;
     if (typeof f.group === 'number' && !(b.accessGroupIds ?? []).includes(f.group)) return false;
     return true;
@@ -73,5 +76,5 @@ export function filterBooks(books: readonly Book[], search: string, f: BookFilte
 export function hasActiveBookFilters(f: BookFilters): boolean {
   return !!(f.name || f.kind || f.difficulty || f.eloMin != null || f.eloMax != null ||
     f.puzzlesMin != null || f.puzzlesMax != null || f.daily || f.random || f.blind ||
-    f.public || f.group !== '');
+    f.public || f.kids || f.group !== '');
 }

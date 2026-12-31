@@ -64,6 +64,14 @@ describe('ClubOverviewPageComponent', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  it('Brettergebnisse „1–0“, „½–½“, kampflos „+ : −“, ohne Ergebnis „–“ (d15)', async () => {
+    const data = structuredClone(DATA);
+    const boards = data.leagues[0].rounds[0].matches[0].boards;
+    boards.push({ ...boards[0], board: 3, result: '+ - -', forfeit: 1, game: null });
+    const el = await createWith(data, {});
+    expect(Array.from(el.querySelectorAll('.lu-res')).map(r => r.textContent)).toEqual(['1–0', '½–½', '+\u00a0:\u00a0\u2212', '–']);
+  });
+
   // 0.848.0, Wunsch 2026-10-26: „Übersichtsseite für den Verein — alle Begegnungen + Partien + Marker neben Partien mit
   // interessanten Stellungen"
   it('zeigt Ligen, Runden, Begegnungen mit Brettern und Partien, Marker nur an Partien mit markierten Stellungen', async () => {
@@ -83,6 +91,23 @@ describe('ClubOverviewPageComponent', () => {
     // 0.851.1, Wunsch 2026-10-27: „da nur schreiben Partie vorhanden“ — ohne Halbzüge und erste Züge
     expect(boards[1].querySelector('.bg-what')?.textContent?.trim()).toBe('Partie vorhanden');
     expect(el.querySelector('.ov-filter')?.textContent).toContain('(2)');
+  });
+
+  it('Kopf der Begegnung am Handy: Ergebnis rechts in der ersten Titelzeile, auch bei langen Namen', async () => {
+    const data = structuredClone(DATA);
+    Object.assign(data.leagues[0].rounds[0].matches[0], { home: 'Spielgemeinschaft Oberbergheim/Seewinkel', away: 'Schachfreunde Testdorf am Berg' });
+    const el = await createWith(data, {});
+    document.body.appendChild(el);
+    for (const width of [330, 358]) {
+      const head = el.querySelector<HTMLElement>('.lu-head')!;
+      head.style.width = `${width}px`;
+      const score = head.querySelector('.lu-score')!.getBoundingClientRect(), box = head.getBoundingClientRect();
+      const lines = head.querySelector('.lu-teams')!.getClientRects();
+      const team = lines[0];
+      expect(box.height).withContext('Name bricht um').toBeGreaterThan(30);
+      expect(Math.abs(score.top - team.top)).toBeLessThanOrEqual(2);
+      expect(Math.abs(score.right - box.right)).toBeLessThanOrEqual(1);
+    }
   });
 
   // 0.862.0, Wunsch 2026-10-27: „je Runde und je Liga eine Anzeige +30, Klick bringt diese 30 Stellungen, jeweils mit

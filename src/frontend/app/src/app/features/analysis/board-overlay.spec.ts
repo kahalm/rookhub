@@ -10,6 +10,7 @@ import { Key } from 'chessground/types';
 import { AnalysisBoardComponent } from './analysis-board.component';
 import { SummaryEvalFrameComponent } from '../games/summary/summary-eval-frame.component';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
+import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 
 // 08.12.2026: chessground zeichnet bis zu 7 px kleiner als die Hülle — Auswahl und Leiste richten sich nach dem gezeichneten
 // Brett. Das Löser-Brett prüft puzzle-board.component.spec.ts.
@@ -69,4 +70,42 @@ describe('app-board-overlay: Auflagen und Leisten so groß wie das gezeichnete B
       }
     });
   }
+});
+
+describe('Brettgröße: mittig auf der gezeichneten Breite', () => {
+  // chessground rundet auf Vielfache von 8 Gerätepixeln ab; der Rest lag als Streifen nur rechts und unten.
+  @Component({
+    standalone: true, imports: [ChessBoardComponent, AnalysisBoardComponent, PuzzleBoardComponent], changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
+      <div class="chess" [style.width.px]="width()"><app-chess-board fullscreenMode="none" /></div>
+      <div class="analysis" [style.width.px]="width()"><app-analysis-board fen="4k3/8/8/8/8/8/8/4K3 w - - 0 1" /></div>
+      <div class="puzzle" [style.width.px]="width()"><app-puzzle-board fen="4k3/8/8/8/8/8/8/4K3 w - - 0 1" [allowFullscreen]="false" /></div>`,
+  })
+  class SizeHost { readonly width = signal(390); }
+
+  it('Hülle = gezeichnetes Brett, Rest links wie rechts, auch nach Größenänderung um wenige Pixel', async () => {
+    await TestBed.configureTestingModule({
+      imports: [SizeHost],
+      providers: [provideNoopAnimations(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(SizeHost);
+    fixture.autoDetectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    for (const width of [390, 421, 428, 423, 374]) {
+      fixture.componentInstance.width.set(width);
+      fixture.detectChanges();
+      await new Promise(r => setTimeout(r, 150));
+      for (const box of ['.chess', '.analysis', '.puzzle']) {
+        const what = `${box} ${width}`;
+        const room = el.querySelector(box)!.getBoundingClientRect();
+        const board = el.querySelector(`${box} cg-board`)!;
+        const cg = board.getBoundingClientRect(), wrap = board.closest('.cg-wrap')!.getBoundingClientRect();
+        expect(room.width).withContext(what).toBe(width);
+        expect(cg.width).withContext(what).toBeGreaterThan(width - 8);
+        expect(Math.abs(wrap.width - cg.width)).withContext(`${what} Hülle`).toBeLessThan(0.5);
+        expect(Math.abs((cg.left - room.left) - (room.right - cg.right))).withContext(`${what} Rand`).toBeLessThanOrEqual(1);
+      }
+    }
+  });
 });

@@ -74,11 +74,12 @@ export const SHARED_GAME_STYLES = `
     .analyze-no-engine { margin: 0; text-align: right; font-size: 12px; width: 0; min-width: 100%; text-wrap: balance;
       color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     /* a1-rk-partie-kopf-tablet: zwischen Handy und PC stehen die Knöpfe in einer eigenen Zeile unter dem Titel — als
-       dritte Rasterspalte fraßen sie fast die ganze Breite, der Titel brach Wort für Wort. */
-    @media (min-width: 769px) and (max-width: 1279.98px) {
+       dritte Rasterspalte fraßen sie fast die ganze Breite, der Titel brach Wort für Wort. Bis 1439.98 px (d15): am Laptop
+       passten vier Knöpfe und ⋮ nicht neben den Titel. */
+    @media (min-width: 769px) and (max-width: 1439.98px) {
       .header { grid-template-columns: auto minmax(0, 1fr); }
       .header:not(:has(.back)) { grid-template-columns: minmax(0, 1fr); }
-      .header-actions { grid-column: 1 / -1; justify-content: flex-start; align-items: flex-start; }
+      .header-actions { grid-column: 1 / -1; justify-content: flex-start; }
       /* Nachprüfung a1: steht dort nur das ⋮ (Vereinspartie), bleibt es rechts neben dem Titel statt eine eigene Zeile zu belegen. */
       .header:not(:has(.header-actions > :not(.game-menu, mat-menu))) { grid-template-columns: auto minmax(0, 1fr) auto; }
       .header:not(:has(.back)):not(:has(.header-actions > :not(.game-menu, mat-menu))) { grid-template-columns: minmax(0, 1fr) auto; }
@@ -89,12 +90,10 @@ export const SHARED_GAME_STYLES = `
          darunter enthält nur Knöpfe. */
       .header { position: relative; padding-right: 52px; }
       .header .game-menu { position: absolute; top: 0; right: 0; }
-      /* d5-rk-game-disabled-reason-narrow-wrap: in Knopfbreite (~180 px) brach der Grund dreizeilig um, obwohl rechts
-         ~350 px frei waren. Die Hülle löst sich auf: „Partie analysieren“, „Teilen-Link kopieren“ und ⋮ stehen in einer
-         Fluchtlinie, der Grund als eigene Zeile darunter (höchstens 60 Zeichen breit). */
-      .analyze-wrap { display: contents; }
-      .header-actions:has(.analyze-no-engine) { align-items: center; }
-      .analyze-no-engine { order: 99; flex: 1 1 100%; width: auto; min-width: 0; max-width: 60ch; text-align: left; margin-top: -4px; }
+      /* d15-rk-partiekopf-sperrgrund-tablet-falscher-knopf: der Grund bleibt in der Hülle unter seinem Knopf (DESIGN 5.4) —
+         als eigene Zeile stand er unter dem ersten Knopf der Reihe. */
+      .analyze-wrap { align-items: flex-start; }
+      .analyze-no-engine { text-align: left; }
     }
     .body { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
     .side-section { display: flex; flex-direction: column; gap: 12px; flex: 1 1 100%; min-width: 0; }
@@ -113,7 +112,10 @@ export const SHARED_GAME_STYLES = `
     .train-section {
       display: flex; flex-direction: column; gap: 8px; flex: 1 1 260px; min-width: 0; max-width: 680px; box-sizing: border-box;
     }
-    .side-section > .review-slot:empty, .side-section > .pr-slot:empty, .side-section > .tc-slot:empty { display: none; }
+    .side-section > .review-slot:empty, .side-section > .pr-slot:empty, .side-section > .tc-slot:empty,
+    .side-section > .clock-slot:empty { display: none; }
+    /* Unter 1280 px rollt die Spalte nicht: kein Weiterscroll-Schatten (rh-scroll-hint-y). */
+    @media (max-width: 1279.98px) { .side-section { background: none; } }
     /* Breit genug für drei Spalten: ein FESTES Raster (Brett | Zugliste | Auswertung). Die Spaltenbreiten hängen
        nicht am Inhalt — vorher wuchs die Karte, sobald die Auswertung erschien, und lange Linien wurden rechts
        abgeschnitten (gemeldet 2026-10-10). */
@@ -125,12 +127,18 @@ export const SHARED_GAME_STYLES = `
       }
       .side-section {
         max-height: calc(var(--board-size) + 56px); overflow-y: auto; overflow-x: hidden;
-        scrollbar-gutter: stable; padding-right: 2px;
+        scrollbar-gutter: stable; padding-right: 2px; --rh-scroll-bg: var(--mat-sys-surface-container-low);
       }
       /* Training: zwei Spalten, zusammen so breit wie die drei davor — die Karte springt beim Start nicht. Der Trainer
          ist höchstens so hoch wie das Brett und scrollt in sich (lange Erklärung), statt unter den Falz zu wachsen. */
       .body.training { grid-template-columns: var(--board-size) calc(var(--moves-width) + var(--side-width) + 20px); }
       .train-section { max-height: var(--board-size); overflow-y: auto; overflow-x: hidden; }
+    }
+    /* Knöpfe in eigener Zeile (bis 1439.98 px): Der Kopf ist 48 px höher, das Brett gibt sie ab, sonst liegt die Leiste unter der Falz (d15). */
+    @media (min-width: 1280px) and (max-width: 1439.98px) {
+      .viewer:has(.header-actions > :not(.game-menu, mat-menu)) {
+        --board-size: clamp(360px, min(calc(100vh - 298px - var(--recap-room, 0px)), calc(100vw - var(--moves-width) - var(--side-width) - 140px)), 760px);
+      }
     }
     /* u1-rk-partie-brett: ab 2400 px vier Spalten — Brett bis 1 080 px (höchstens Fensterhöhe), Zugliste 280 px, die
        Auswertung zweispaltig (Kurve/Fehler | Repertoire/Meisterpartien, je 400–520 px). Breite: Brett + Zugliste +
@@ -237,7 +245,8 @@ export const SHARED_GAME_STYLES = `
       .header { position: relative; grid-template-columns: auto minmax(0, 1fr); padding: 12px 52px 12px 16px; margin-bottom: 4px; }
       /* Eine Zeile statt einer 48-px-Zeile je Knopf (v1-rk-first-view-lead-long-mobile, DESIGN 4.6 Regel 3): das
          Brett begann sonst erst bei 49 % der Höhe. Selten Gebrauchtes steht am Handy im ⋮ (.wide-only, z. B. „Ohne Engine“). */
-      .header-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start; }
+      .header-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: flex-start;
+        margin-right: -36px; }   /* das 52-px-Polster gilt nur dem ⋮ neben dem Titel, die Zeile darunter endet am Textkasten (16 px) */
       .header-actions > .analyze-wrap, .header-actions > .mistakes { flex: 1 1 auto; }
       .analyze-wrap { align-items: stretch; max-width: none; }
       .wide-only { display: none; }
@@ -265,7 +274,8 @@ export const SHARED_GAME_STYLES = `
       .nav .nav-prev, .nav .nav-next { flex: 1 1 0; width: auto; height: 48px; }
       .nav .nav-prev mat-icon, .nav .nav-next mat-icon { font-size: 32px; width: 32px; height: 32px; }
       .moves-section {
-        width: 100%; height: auto; max-height: 40vh;
+        /* Einspaltig läuft die Zugliste mit der Seite, ohne Rollkasten und Schatten (DESIGN 5.3). */
+        width: 100%; height: auto; max-height: none; overflow: visible; background: none;
         border-left: none; border-right: none; border-radius: 0; border-bottom: none;
       }
     }

@@ -68,6 +68,10 @@ Rate-Limiter durchlaesst.
 die Partie dahinter ist dann leer (kein Name, kein PGN, keine Stellungen), laufende Durchläufe sind beendet. `TotalGuesses` ist nie
 kleiner als die Zahl der beantworteten Züge.
 
+**Beendeter Lauf**: `GET /api/guess-sessions/{id}` liefert `Position` = null, dafür `StartFen`, Kommentare und in `History` die
+ganze Partie samt Schlusszug (dessen Stellung wird aus `Fen` + Zug berechnet) — die Lösung ist dann kein Geheimnis mehr. Das Brett
+zeigt beim Wiederöffnen den letzten Eintrag; ohne Verlauf (gelöschte Partie) entfällt es. Ein laufender Lauf endet weiter vor der Aufgabe.
+
 **Eigene Partien einwerfen** (0.463.0, nur angemeldet): auf der Seite steht ein PGN-Feld, das eine
 `GameAnalysis` mit `Origin = Guess` anlegt — und zwar OHNE Tiefen- und Linien-Regler.
 `GameAnalysisDefaults.GuessTargetDepth` (20) setzt der Server; die Anfrage

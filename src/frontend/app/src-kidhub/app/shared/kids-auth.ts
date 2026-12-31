@@ -110,7 +110,7 @@ export const KID_AUTH_STYLES = `
     min-height: 44px; padding: 6px 16px; border: 2px solid var(--kid-title); background: var(--kid-card);
     box-shadow: 0 3px 0 var(--kid-shadow); margin: 0;
   }
-  :host ::ng-deep ${MASKS} .auth-required { border-left-color: var(--kid-title); background: var(--kid-sky); border-radius: 12px; }
+  :host ::ng-deep ${MASKS} :is(.auth-required, .kids-parents) { border-left-color: var(--kid-title); background: var(--kid-sky); border-radius: 12px; }
   /* d3-k-forgot-stacked-muted-paragraphs: Eltern-Hinweise zugeklappt — Aufklapper wie auf den Rechtsseiten
      (KID_PRIVACY_STYLES): Trennlinie, 44-px-Zeile, ▸-Marke, Beschriftung fett in --kid-title. */
   :host ::ng-deep ${MASKS} details.kid-parent { margin-top: 12px; border-top: 1px solid #dbe5f0; }

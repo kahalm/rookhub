@@ -46,7 +46,7 @@ public sealed partial class RepertoirePlanAnalysis
     private static readonly (int Lines, double Near, double Opponent)[] PairLevels =
         [(8, .9, .9), (6, .85, .8), (5, .8, .75), (4, .7, .65), (3, .6, .5)];
 
-    public sealed record SourceLine(int GameIndex, string Name, IReadOnlyList<PgnMove> Moves, bool Variation = false);
+    public sealed record SourceLine(int GameIndex, string Name, IReadOnlyList<PgnMove> Moves, bool Variation = false, int Number = 0);
 
     /// <summary>Welche Seite in einer Linie wie rochiert hat.</summary>
     [Flags]
@@ -54,7 +54,7 @@ public sealed partial class RepertoirePlanAnalysis
 
     /// <summary><c>Castled</c>: die Rochaden der Linie bis einschließlich dieses Zugs.</summary>
     private sealed record Mv(string San, string From, string To, string Fen, string Origin, char Piece, Castling Castled, string Name = "");
-    private sealed record Line(int GameIndex, string Name, List<Mv> Moves, bool Variation);
+    private sealed record Line(int GameIndex, string Name, List<Mv> Moves, bool Variation, int Number);
     private readonly record struct FirstMove(int Ply, string Origin);
 
     private sealed class Ev
@@ -96,7 +96,7 @@ public sealed partial class RepertoirePlanAnalysis
             if (a._lines.Count >= MaxLines) { a.Truncated = true; break; }
             var moves = Replay(src.Moves, budget);
             if (moves.Count == 0) { a.SkippedLines++; continue; }
-            a._lines.Add(new Line(src.GameIndex, src.Name, moves, src.Variation));
+            a._lines.Add(new Line(src.GameIndex, src.Name, moves, src.Variation, src.Number));
         }
         a.NameMoves();
         a.Index();
@@ -267,7 +267,7 @@ public sealed partial class RepertoirePlanAnalysis
             SkippedLines = SkippedLines,
             Truncated = Truncated,
             Lines = _lines.Select(l => new PlanLineDto(l.GameIndex, l.Name,
-                l.Moves.Select(m => new PlanMoveDto(m.San, m.From, m.To, m.Fen)).ToList(), l.Variation)).ToList(),
+                l.Moves.Select(m => new PlanMoveDto(m.San, m.From, m.To, m.Fen)).ToList(), l.Variation, l.Number)).ToList(),
             Events = _events.Select(e => new PlanEventDto(e.Origin, PieceOf(e.Origin), e.San, e.Ply, e.First, e.Lines)).ToList(),
             Rules = rules,
             Setups = Setups(),

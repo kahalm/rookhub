@@ -1,8 +1,8 @@
 <div class="wl-page">
   <div class="wl-head">
-    <h1><mat-icon>assignment</mat-icon> {{ 'worksheets.title' | translate }}</h1>
+    <h1 class="overview-title">{{ 'worksheets.title' | translate }}</h1>
     <!-- Ein Satz, der Rest hinter dem ⓘ (d2-rk-ws-list-clip). -->
-    <p class="wl-hint">{{ 'worksheets.list.hint' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'worksheets.list.hintMore' | translate" /></span></p>
+    <p class="wl-hint">{{ 'worksheets.list.hint' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint icon="info_outline" [text]="'worksheets.list.hintMore' | translate" /></span></p>
   </div>
 
   @if (loading) {
@@ -80,7 +80,7 @@
 
     @if (named.length === 0) {
       <mat-card class="wl-empty empty-state">
-        <mat-icon>assignment</mat-icon>
+        <app-gold-icon name="worksheet" />
         <p>{{ (themeFilter ? 'worksheets.themes.noMatch' : 'worksheets.list.empty') | translate: { theme: themeFilter } }}</p>
       </mat-card>
     } @else {

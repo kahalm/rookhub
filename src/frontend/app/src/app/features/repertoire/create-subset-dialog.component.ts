@@ -80,8 +80,9 @@ export interface CreateSubsetDialogResult {
       </div>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      @if (blockReason; as reason) { <span class="why" role="status">{{ reason | translate }}</span> }
       <button mat-button mat-dialog-close>{{ 'common.cancel' | translate }}</button>
-      <button mat-flat-button color="primary" [disabled]="!name.trim() || picked.size === 0" (click)="confirm()">
+      <button mat-flat-button color="primary" [disabled]="blockReason !== null" (click)="confirm()">
         {{ 'repertoire.subset.create' | translate }}
       </button>
     </mat-dialog-actions>
@@ -89,17 +90,17 @@ export interface CreateSubsetDialogResult {
   styles: [`
     .name-field { width: 100%; margin-top: 4px; }
     .pick-bar { display: flex; align-items: center; gap: 4px; margin: -8px 0 4px; }
-    .pick-bar .count { font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+    .pick-bar .count { font-size: 13px; color: var(--mat-sys-on-surface-variant); }
     .spacer { flex: 1; }
     @media (max-width: 299.98px) { .pick-bar { flex-wrap: wrap; margin-top: 0; } .pick-bar .count { flex: 1 0 100%; } .lines { padding-left: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .chapters { max-height: min(60vh, 520px); overflow-y: auto; }
     .chapter-row { display: flex; align-items: center; gap: 2px; }
     .chapter-name { font-weight: 500; }
-    .chapter-count { margin-left: auto; padding-left: 8px; font-size: 12px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .chapter-count { margin-left: auto; padding-left: 8px; font-size: 12px; color: var(--mat-sys-on-surface-variant); }
     .lines { display: flex; flex-direction: column; padding-left: 48px; }
     .line .line-title { display: block; }
     .line .line-summary { display: block; font-family: 'Roboto Mono', monospace; font-size: 12px;
-      color: color-mix(in srgb, var(--rh-ink) 60%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52ch; }
+      color: var(--mat-sys-on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 52ch; }
   `],
 })
 export class CreateSubsetDialogComponent {
@@ -153,9 +154,14 @@ export class CreateSubsetDialogComponent {
     this.open.has(c.chapter) ? this.open.delete(c.chapter) : this.open.add(c.chapter);
   }
 
+  /** Warum „Anlegen“ gesperrt ist, sonst `null`. */
+  get blockReason(): string | null {
+    if (!this.name.trim()) return 'repertoire.dialog.needName';
+    return this.picked.size === 0 ? 'repertoire.subset.needLines' : null;
+  }
+
   confirm(): void {
-    const name = this.name.trim();
-    if (!name || this.picked.size === 0) return;
-    this.dialogRef.close({ name, gameIndices: [...this.picked].sort((a, b) => a - b) });
+    if (this.blockReason) return;
+    this.dialogRef.close({ name: this.name.trim(), gameIndices: [...this.picked].sort((a, b) => a - b) });
   }
 }

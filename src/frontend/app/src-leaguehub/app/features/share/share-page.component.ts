@@ -90,7 +90,7 @@ import { AuthService } from '@rh/core/auth.service';
       }
       }
       <!-- d13-l-teilen-link-vorlauf-zu-hoch: hinter der Begegnung statt darüber — kostete oben ~30 px. -->
-      <p class="stand share-stand">Nur zum Ansehen<span class="desk-only"> · Stand der Daten: {{ d.generated }}</span> · <span class="desk-only">Link </span>gültig bis {{ until(d.expires) }}</p>
+      <p class="stand share-stand"><span class="desk-only">Stand der Daten: {{ d.generated }} · </span>Link gültig bis {{ until(d.expires) }}</p>
       <div class="foot-note">
         <p>Quelle: Paarungen und Meldelisten von chess-results.com bzw. dem Ligamanager des Bayerischen Schachbunds; Partien aus Lumbra's
           GigaBase, der ChessBase-Megabase, der Partiedatenbank von chess-results.com und den Vereinspartien{{ d.club ? ' von ' + d.club.name : '' }}.</p>

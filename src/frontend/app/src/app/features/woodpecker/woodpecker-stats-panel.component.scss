@@ -49,6 +49,10 @@
 .wps-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .wps-label { overflow: hidden; text-overflow: ellipsis; max-width: 16rem; }
 .wps-list a { color: var(--mat-sys-primary); }
+@media (pointer: coarse) {
+  .wps-list li { align-items: center; }
+  .wps-list a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+}
 /* Zeitstufen je Zyklus (04.12.2026): bis zu 7 Spalten — am Handy scrollt die Tabelle waagerecht im eigenen Kasten,
    die Zeilenbeschriftung klebt links (Hintergrund = Fensterfläche, sonst scheinen die Zahlen durch). Die Spalte des
    laufenden Zyklus halbfett mit „jetzt“ als zweiter Kopfzeile, damit die Kopfzellen schmal bleiben. */

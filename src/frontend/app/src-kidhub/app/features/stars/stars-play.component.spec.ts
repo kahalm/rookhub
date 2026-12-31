@@ -154,6 +154,9 @@ describe('StarsPlayComponent', () => {
     const f = TestBed.createComponent(StarsPlayComponent);
     f.detectChanges();
     expect(f.componentInstance.locked()).toBeTrue();
+    const way = (f.nativeElement as HTMLElement).querySelector('.locked-card a.btn.primary')!;
+    expect(way.getAttribute('href')).toBe('/stars');
+    expect(way.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 });
 

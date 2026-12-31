@@ -365,11 +365,12 @@ export function starFen(piece: StarPiece, square: number): string {
   return `${rows.join('/')} w - - 0 1`;
 }
 
-/** Ein Stern als SVG fuer Chessgrounds `customSvg` (Raster 0..100 ueber dem Feld). */
+/** Ein Stern als SVG fuer Chessgrounds `customSvg` (Raster 0..100 ueber dem Feld). Der Innenradius ist so gross, dass
+ *  der Stern den Zielpunkt des Bretts (Radius ≈ 16) auch in den Einbuchtungen ganz deckt. */
 export const STAR_SVG = (() => {
   const pts: string[] = [];
   for (let i = 0; i < 10; i++) {
-    const r = i % 2 === 0 ? 34 : 14;
+    const r = i % 2 === 0 ? 34 : 18;
     const a = -Math.PI / 2 + (i * Math.PI) / 5;
     pts.push(`${(50 + r * Math.cos(a)).toFixed(1)},${(53 + r * Math.sin(a)).toFixed(1)}`);
   }

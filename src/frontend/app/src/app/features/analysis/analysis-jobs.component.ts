@@ -24,6 +24,7 @@ import { EngineDisplayLine, formatElapsed, formatKiloNodes, formatKiloNps, mapBr
 import { ExternalEngineInfo, ExternalEngineService, engineTagKey } from './external-engine.service';
 import { JOB_DEPTH_OPTIONS, JOB_LINE_OPTIONS } from './analysis-job-dialog.component';
 import type { EngineAnalyseLine } from './external-engine.service';
+import { whiteToMove } from '../../shared/chess/fen-side';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
@@ -108,20 +109,23 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                     }
                   </div>
                 }
-                <div class="job-meta">
-                  {{ 'analysisJobs.depthOf' | translate:{ reached: job.reachedDepth, target: job.targetDepth } }}
-                  @if (job.status === 'running' && depthNowOf(job) > 0) {
-                    <span class="now">{{ 'analysisJobs.runningAt' | translate:{ depth: depthNowOf(job) } }}</span>
-                  }
-                  · {{ (job.multiPv === 1 ? 'analysisJobs.linesOne' : 'analysisJobs.lines') | translate:{ count: job.multiPv } }}
-                  · {{ elapsedOf(job) }}
-                  @if (speedOf(job); as sp) { · {{ sp }} }
-                  @if (evalOf(job); as ev) { · <span class="eval" [class.neg]="!ev.positive">{{ ev.evalText }}</span> }
+                <div class="job-meta rh-dots">
+                  <span>{{ 'analysisJobs.depthOf' | translate:{ reached: job.reachedDepth, target: job.targetDepth } }}
+                    @if (job.status === 'running' && depthNowOf(job) > 0) {
+                      <span class="now">{{ 'analysisJobs.runningAt' | translate:{ depth: depthNowOf(job) } }}</span>
+                    }
+                  </span>
+                  <span>{{ (job.multiPv === 1 ? 'analysisJobs.linesOne' : 'analysisJobs.lines') | translate:{ count: job.multiPv } }}</span>
+                  <span>{{ elapsedOf(job) }}</span>
+                  @if (speedOf(job); as sp) { <span>{{ sp }}</span> }
+                  @if (evalOf(job); as ev) { <span><span class="eval" [class.neg]="!ev.positive">{{ ev.evalText }}</span></span> }
                 </div>
                 @if (job.status === 'running' && livenessOf(job); as lv) {
                   <div class="job-liveness" data-testid="job-liveness"><mat-icon aria-hidden="true">hourglass_top</mat-icon>
-                    {{ 'analysisJobs.stillAt' | translate:{ depth: lv.depth, minutes: lv.minutes } }}
-                    @if (lv.signalSeconds != null) { · {{ 'analysisJobs.signal' | translate:{ seconds: lv.signalSeconds } }} }
+                    <span class="rh-dots">
+                      <span>{{ 'analysisJobs.stillAt' | translate:{ depth: lv.depth, minutes: lv.minutes } }}</span>
+                      @if (lv.signalSeconds != null) { <span>{{ 'analysisJobs.signal' | translate:{ seconds: lv.signalSeconds } }}</span> }
+                    </span>
                   </div>
                 }
                 @if (job.lastError) { <div class="job-error"><mat-icon>error_outline</mat-icon> {{ job.lastError }}</div> }
@@ -188,10 +192,12 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                       </button>
                     }
                   </div>
+                  <!-- Gesperrter Knopf sagt sichtbar, warum (DESIGN 5.4). -->
+                  @if (canTune(job) && !saving && !dirty(job)) { <p class="muted small reason">{{ 'analysisJobs.changeFirst' | translate }}</p> }
                   @if (job.hidden) { <p class="muted small hidden-hint">{{ 'analysisJobs.hiddenNoDelete' | translate }}</p> }
                   @if (nodesOf(job); as n) { <p class="muted small">{{ 'analysisJobs.nodes' | translate:{ nodes: n } }}</p> }
                   @if (editLines > job.multiPv) { <p class="muted small">{{ 'analysisJobs.moreLinesHint' | translate }}</p> }
-                  <p class="muted small fen">{{ job.fen }}</p>
+                  <p class="muted small side">{{ (whiteToMove(job.fen) ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</p>
                 </div>
               </div>
             }
@@ -215,12 +221,11 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .job-ref { font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin-top: 2px; }
     .job-ref a { color: var(--mat-sys-primary); }
     .no-delete { flex: 0 0 auto; width: 40px; }
-    .hidden-hint { margin: 8px 0 0; }
+    .hidden-hint, .reason { margin: 8px 0 0; }
     /* a1-rk-leer-hinweis-blass: der Leerzustand blasst schon auf 60 % ab — die Hinweiszeile nicht ein zweites Mal
        (sonst 36 %, hell ~2,5:1); sie unterscheidet sich über die Größe (DESIGN 5.10). */
     .empty-state .muted { color: inherit; font-size: .9em; }
     .small { font-size: .8rem; }
-    .fen { font-family: 'Roboto Mono', monospace; word-break: break-all; }
     .job { margin-bottom: 10px; }
     .job-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; --rh-tile-focus-offset: -2px; }
     /* Der Titel ist der echte Knopf; seine Fläche ist der ganze Kopf (rh-tile, DESIGN 5.2). */
@@ -244,7 +249,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     /* Bewertung aus den Zustands-Tokens (UX-015), wie am Analysebrett. */
     .eval, .line-eval { font-family: 'Roboto Mono', monospace; font-weight: 600; color: var(--rh-success); }
     .eval.neg, .line-eval.neg { color: var(--rh-error); }
-    .job-body { display: flex; gap: 16px; padding: 0 12px 12px 44px; align-items: flex-start; flex-wrap: wrap; }
+    .job-body { display: flex; gap: 16px; padding: 12px 12px 12px 44px; align-items: flex-start; flex-wrap: wrap; }
     .board { width: 260px; flex: 0 0 auto; }
     .board app-chess-board { display: block; width: 260px; }
     .detail { flex: 1; min-width: 260px; }
@@ -253,11 +258,11 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .line-eval { flex: 0 0 auto; min-width: 52px; }
     .line-san { font-family: 'Roboto Mono', monospace; }
     .edit { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-    .num { width: 120px; }
+    .num { width: 150px; }
     .engine { width: 220px; }
     .house-hint { display: flex; align-items: center; gap: 4px; margin: 0; flex: 1 1 240px; }
     .house-hint mat-icon { font-size: 16px; width: 16px; height: 16px; flex: 0 0 auto; }
-    @media (max-width: 768px) { .job-body { padding-left: 12px; } .board, .board app-chess-board { width: 100%; max-width: 320px; } }
+    @media (max-width: 768px) { .job-body { padding-left: 12px; } .num { width: calc(50% - 5px); max-width: 150px; } .board, .board app-chess-board { width: 100%; max-width: 320px; margin-inline: auto; } }
   `],
 })
 export class AnalysisJobsComponent implements OnInit, OnDestroy {
@@ -283,6 +288,7 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
   readonly depthOptions = JOB_DEPTH_OPTIONS;
   readonly lineOptions = JOB_LINE_OPTIONS;
   readonly formatElapsed = formatElapsed;
+  protected readonly whiteToMove = whiteToMove;
   private pollSub?: Subscription;
   private tick = 0;
   /** Laufender Stand je Auftrag (Sekundentakt); leer, solange nichts rechnet. */

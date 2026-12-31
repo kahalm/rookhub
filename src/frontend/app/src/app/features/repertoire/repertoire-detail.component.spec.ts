@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { inFrame } from '../../testing/phone-frame';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
@@ -528,7 +529,7 @@ describe('RepertoireDetailComponent: Baum öffnet den Gesamtbaum', () => {
 });
 
 describe('RepertoireDetailComponent Kopf', () => {
-  async function render(mode: 'lines' | 'tree' | 'holes'): Promise<HTMLElement> {
+  async function render(mode: 'lines' | 'tree' | 'holes' | 'edit', over: { files?: unknown[]; hasCopy?: boolean; offline?: boolean } = {}): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [RepertoireDetailComponent],
       providers: [
@@ -540,7 +541,9 @@ describe('RepertoireDetailComponent Kopf', () => {
     const comp = fixture.componentInstance;
     fixture.detectChanges();   // ngOnInit; die Lade-Anfrage bleibt unbeantwortet — der Kopf wird direkt befüllt
     comp.loading = false;
-    comp.repertoire = { id: 7, name: 'Testrepertoire', description: null, isOwner: true, files: [] } as any;
+    comp.repertoire = { id: 7, name: 'Testrepertoire', description: null, isOwner: true, files: over.files ?? [{ id: 1, fileName: 'a.pgn' }] } as any;
+    if (over.hasCopy !== undefined) comp.hasCopy = over.hasCopy;
+    if (over.offline) comp.offline = true;
     comp.mode = mode;
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
@@ -608,15 +611,49 @@ describe('RepertoireDetailComponent Kopf', () => {
     expect(btn.querySelector('.train-label')?.textContent?.trim()).toBe('repertoireTrainer.modeQuiz');
   });
 
-  it('Tablet: Kopfaktionen umbrechen nicht und stehen rechts; Handy: Abfragen-Beschriftung unter 600 px aus', async () => {
+  it('Handy: Kopfaktionen stehen rechts; Beschriftungen von Abfragen und Pläne unter 600 px aus', async () => {
     await render('tree');
     const actions = narrowRules('899.98px', '.header-actions');
-    expect(actions.some(r => r.style.flexWrap === 'nowrap' && r.style.marginLeft === 'auto')).toBeTrue();
+    expect(actions.some(r => r.style.flexWrap === 'wrap' && r.style.marginLeft === 'auto')).toBeTrue();
     const label = narrowRules('599.98px', '.train-label');
     expect(label.some(r => r.style.display === 'none')).toBeTrue();
-    // „Pläne“ ist dort ebenfalls nur das Symbol; reicht der Platz nicht, bricht die Zeile um, statt die Seite zu verbreitern.
     expect(narrowRules('599.98px', '.plans-label').some(r => r.style.display === 'none')).toBeTrue();
-    expect(narrowRules('599.98px', '.header-actions').some(r => r.style.flexWrap === 'wrap')).toBeTrue();
+  });
+
+  /** Um wie viele px ragt der Kopf aus dem Rahmen (nur der Kopf: die Brettkopie behält ihre feste Größe)? */
+  const headerOverflow = (root: HTMLElement, width: number) =>
+    Math.max(...[...root.querySelectorAll('.header-actions, .header-actions > *')].map(x => x.getBoundingClientRect().right)) - width;
+
+  it('Handy: Abfragen, Pläne, Teilen und Moduswahl stehen in einer Zeile, nichts verbreitert die Seite', async () => {
+    const el = await render('tree');
+    expect(el.querySelector('.header-actions app-repertoire-share-button')).not.toBeNull();
+    expect(el.querySelector('mat-button-toggle .mat-pseudo-checkbox')).withContext('kein Häkchen vor dem Symbol').toBeNull();
+    for (const width of [390, 360, 328]) {
+      inFrame(el, width, root => {
+        expect(headerOverflow(root, width)).withContext(String(width)).toBeLessThanOrEqual(0);
+        if (width < 390) return;
+        const mid = (s: string) => { const r = root.querySelector(s)!.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+        expect(Math.abs(mid('.header-actions .train-btn') - mid('.header-actions mat-button-toggle-group'))).toBeLessThan(3);
+      });
+    }
+  });
+
+  it('Handy mit Offline-Kopie (ein Knopf mehr): bricht höchstens um, verbreitert die Seite nicht', async () => {
+    const el = await render('tree', { hasCopy: true });
+    expect(el.querySelector('.go-offline')).not.toBeNull();
+    for (const width of [390, 328])
+      inFrame(el, width, root => expect(headerOverflow(root, width)).withContext(String(width)).toBeLessThanOrEqual(0));
+  });
+
+  it('ohne Datei fehlen Abfragen, Entscheidungen und Pläne; mit Datei oder offline ist Abfragen da', async () => {
+    const shown = (el: HTMLElement) => ['.train-btn', '.plans-btn'].map(s => el.querySelector('.header-actions ' + s) !== null);
+    expect(shown(await render('edit', { files: [] }))).toEqual([false, false]);
+    TestBed.resetTestingModule();
+    expect((await render('lines', { files: [] })).querySelector('.header-actions .decisions-btn, .header-actions .plans-btn')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(shown(await render('edit'))).toEqual([true, true]);
+    TestBed.resetTestingModule();
+    expect(shown(await render('tree', { files: [], offline: true }))).toEqual([true, false]);
   });
 
   it('Abfragen und Moduswahl stehen in derselben Zeile, der Kopf ist in Liste und Baum gleich hoch', async () => {

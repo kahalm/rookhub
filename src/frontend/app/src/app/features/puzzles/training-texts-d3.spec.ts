@@ -39,10 +39,30 @@ describe('Design-Runde d3 · Training (Texte und Vorlagen)', () => {
       'solver.actions.giveUp': 'Give up', 'solver.actions.nextPuzzle': 'Next puzzle',
       'solver.actions.share': 'Share puzzle', 'puzzles.actions.endlessMode': 'Endless mode',
       'solver.eval.show': 'Show eval', 'solver.eval.hide': 'Hide eval',
-      'endless.config.newGame': 'New game', 'endless.gameOver.playAgain': 'Play again',
+      'endless.config.newGame': 'New run', 'endless.gameOver.playAgain': 'Play again',
       'endless.config.viewHistory': 'View history', 'endless.history.startPlaying': 'Start playing',
     };
     for (const [k, v] of Object.entries(expected)) expect(en[k]).withContext(k).toBe(v);
+  });
+
+  // d15-rk-endlos-lauf-statt-spiel: Start- und Ergebnisseite sagten „Spiel“, alles übrige „Lauf“.
+  it('Endlos heißt durchgehend „Lauf“ / “run”', async () => {
+    for (const [code, word] of [['de', /Spiel(?! gegen)/], ['en', /\bgames?\b/i]] as const) {
+      const t = await lang(code);
+      expect(t['endless.config.archiveAndNew']).withContext(code).toContain(code === 'de' ? 'Lauf' : 'run');
+      for (const k of Object.keys(t).filter(k => k.startsWith('endless.config.') || k === 'endless.gameOver.title' || k === 'endless.help.gameplayP2' || k === 'endless.help.buttonsHeading')) {
+        expect(t[k]).withContext(`${code} ${k}`).not.toMatch(word);
+      }
+    }
+    expect((await lang('hr'))['endless.help.buttonsHeading']).toBe('Gumbi tijekom niza');
+  });
+
+  it('Endlos heißt ungarisch durchgehend „futam“, nie „menet“ („Munkamenet“ = Sitzung bleibt)', async () => {
+    const hu = await lang('hu');
+    const bad = Object.keys(hu).filter(k => k.startsWith('endless.') && /(?<!munka)menet/i.test(hu[k]));
+    expect(bad).toEqual([]);
+    expect(hu['help.s.endless.p.1']).not.toMatch(/menet/i);
+    expect(hu['endless.help.buttonsHeading']).toBe('Gombok a futam közben');
   });
 
   // d3-rk-bewertung-anzeigen-beschriftung

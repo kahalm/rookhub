@@ -5,7 +5,7 @@ import { ClubImportResult, ImportGameDecision, MineCopy, RosterPerson } from '..
 import { AUTO_MINE_MAX_GAMES, autoMineApplies, readAutoMine, withPlayers, writeAutoMine } from '../../core/auto-my-games';
 import { reasonText } from '../../core/club-format';
 import { ClubContextService } from '../../core/club-context.service';
-import { de } from '../../core/league-format';
+import { boardResult, de } from '../../core/league-format';
 import { ImportReview, ReviewFilter, ReviewGame, ReviewSide, SideKey, included, needsLook, optionalGame, pairingText, quickPicks, reviewStatus } from './import-review';
 import { PlayerSearchComponent } from './player-search.component';
 
@@ -33,7 +33,7 @@ interface Editing { index: number; side: SideKey; text: string }
       <div class="seg" role="group" aria-label="Anzeigen">
         @for (f of filters; track f.key) {
           <button type="button" [attr.aria-pressed]="review.filter() === f.key" (click)="review.filter.set(f.key)">
-            {{ f.label }} ({{ review.filterCounts()[f.key] }})</button>
+            {{ f.label }}&nbsp;({{ review.filterCounts()[f.key] }})</button>
         }
       </div>
     </div>
@@ -139,8 +139,13 @@ interface Editing { index: number; side: SideKey; text: string }
       <button type="button" class="btn-pri" [disabled]="importing() || !review.counts().take" (click)="run()">
         @if (importing()) { Importiere … @if (progress(); as pr) { {{ pr.done }} / {{ pr.total }} } }
         @else if (savedCount()) { Weiter importieren ({{ review.counts().take - savedCount() }} übrig) }
-        @else { {{ review.counts().take }} Partien importieren }</button>
+        @else { {{ review.counts().take }} {{ review.counts().take === 1 ? 'Partie' : 'Partien' }} importieren }</button>
       <button type="button" class="btn-link" [disabled]="importing()" (click)="cancel.emit()">Schließen</button>
+      @if (!importing() && !review.counts().take && review.games().length) {
+        <span class="small muted take-why">
+          @if (canTick()) { Keine Partie ausgewählt&nbsp;— hak mindestens eine an. }
+          @else { Keine dieser Partien lässt sich importieren&nbsp;— der Grund steht beim Status. }</span>
+      }
       <span class="update-msg" [class.err]="!!error()" role="status">{{ error() ?? '' }}</span>
     </div>
   `,
@@ -199,6 +204,11 @@ export class ClubImportReviewComponent {
   }
   private acc: ClubImportResult | null = null;
 
+  /** Gibt es eine Zeile, die sich anhaken lässt? Bestimmt den Satz neben dem gesperrten Import-Knopf. */
+  canTick(): boolean {
+    return this.review.games().some(r => reviewStatus(r).importable && !this.isSaved(r));
+  }
+
   /** „Automatisch zu meinen Partien hinzufügen": an, solange auf diesem Gerät nicht abgewählt (wie die Formular-Prüfseite). */
   readonly autoMine = signal(readAutoMine());
   setAutoMine(on: boolean): void {
@@ -253,7 +263,7 @@ export class ClubImportReviewComponent {
   }
 
   resultText(r: string): string {
-    return r === '1/2-1/2' ? '½–½' : r === '*' ? '–' : r.replace('-', '–');
+    return boardResult(r) || '–';
   }
 
   edit(r: ReviewGame, side: SideKey): void {

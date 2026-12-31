@@ -106,12 +106,78 @@ describe('ClubGamesPageComponent', () => {
     expect(c.editing()?.id).toBe(99);
   }));
 
-  it('?bearbeiten=<id> ohne Recht: nichts aufgeklappt, Hinweis', fakeAsync(() => {
-    create({}, { bearbeiten: '1' });
+  // d15-l-bearbeiten-link-ziel-nicht-sichtbar: der Satz stand über der Liste, ohne zu sagen, welche Partie gemeint ist.
+  it('?bearbeiten=<id> ohne Recht: nichts aufgeklappt, Hinweis direkt unter dieser Partie', fakeAsync(() => {
+    const el = create({}, { bearbeiten: '1' });
     flushMicrotasks();
+    fixture.detectChanges();
     const c = fixture.componentInstance as any;
     expect(c.editing()).toBeNull();
-    expect(c.error()).toContain('nicht ändern');
+    expect(el.querySelector('.update-msg')?.textContent?.trim()).toBe('');
+    const row = el.querySelector('tr.game[data-game="1"]')!;
+    expect(row.nextElementSibling?.classList).toContain('edit-row');
+    expect(row.nextElementSibling?.textContent).toContain('Diese Partie darfst du nicht ändern.');
+    expect(el.querySelectorAll('tr.edit-row').length).toBe(1);
+  }));
+
+  for (const [recht, id] of [['mit', '2'], ['ohne', '1']] as const) {
+    it(`?bearbeiten=<id> ${recht} Recht rollt zur Partie, wenn sie nicht ganz im Bild steht`, fakeAsync(() => {
+      const el = create({}, { bearbeiten: id });
+      el.style.display = 'block';
+      el.style.marginTop = '3000px';
+      const scroll = spyOn(Element.prototype, 'scrollIntoView');
+      flushMicrotasks();
+      fixture.detectChanges();
+      flush();
+      expect(scroll).toHaveBeenCalledOnceWith({ block: 'start' });
+      expect((scroll.calls.first().object as HTMLElement).dataset['game']).toBe(id);
+      discardPeriodicTasks();
+    }));
+  }
+
+  // Ab 641 px klebt der Tabellenkopf an der Fensteroberkante: er darf die Zeile mit den Spielernamen nicht verdecken.
+  it('?bearbeiten=<id>: die Zeile liegt nach dem Rollen unter dem klebenden Tabellenkopf', fakeAsync(() => {
+    const el = create({}, { bearbeiten: '2' });
+    el.style.cssText = 'display: block; margin: 3000px 0';
+    flushMicrotasks();
+    fixture.detectChanges();
+    flush();
+    const row = el.querySelector('tr.game[data-game="2"]')!.getBoundingClientRect();
+    const head = el.querySelector('thead th')!.getBoundingClientRect();
+    expect(head.height).toBeGreaterThan(0);
+    expect(row.top).toBeGreaterThanOrEqual(head.bottom);
+    expect(row.top).toBeLessThan(100);
+    window.scrollTo(0, 0);
+    discardPeriodicTasks();
+  }));
+
+  it('?bearbeiten=<id>: eine vom klebenden Kopf verdeckte Zeile gilt nicht als sichtbar', fakeAsync(() => {
+    const el = create({}, { bearbeiten: '1' });
+    el.style.cssText = 'display: block; margin: 3000px 0';
+    flushMicrotasks();
+    fixture.detectChanges();
+    flush();
+    window.scrollTo(0, window.scrollY + el.querySelector('tr.game[data-game="1"]')!.getBoundingClientRect().top - 5);
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    (fixture.componentInstance as any).revealGame(1);
+    expect(scroll).toHaveBeenCalledOnceWith({ block: 'start' });
+    window.scrollTo(0, 0);
+    discardPeriodicTasks();
+  }));
+
+  // d15-l-vereinspartien-zwei-hauptknoepfe (DESIGN 2 Nr. 1): eine primäre Aktion je Ansicht
+  it('mit offenem Formular ist nur „Speichern" gefüllt, danach wieder „Partien hinzufügen"', fakeAsync(() => {
+    const el = create({}, { bearbeiten: '2' });
+    flushMicrotasks();
+    fixture.detectChanges();
+    const filled = () => Array.from(el.querySelectorAll('.btn-pri')).map(b => b.textContent!.trim());
+    expect(filled()).toEqual(['Speichern']);
+    expect(el.querySelector('.add-games')?.classList).toContain('btn-sec');
+    (Array.from(el.querySelectorAll('.side-edit .btn-link')).find(b => b.textContent!.trim() === 'Abbrechen') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(filled().length).toBe(2);            // breite und schmale Fassung von „Partien hinzufügen"
+    expect(filled().every(t => t.includes('Partien hinzufügen'))).toBeTrue();
+    expect(el.querySelector('.add-games')?.classList).not.toContain('btn-sec');
   }));
 
   it('die Vereinspartien fragen alle ab', fakeAsync(() => {
@@ -229,6 +295,8 @@ describe('ClubGamesPageComponent', () => {
     const editRow = el.querySelector('tr.edit-row') as HTMLElement;
     expect(editRow.textContent).toContain('bleibt anonym');                        // Weiß = Testdorf: kein Suchfeld
     expect(editRow.querySelectorAll('lh-player-search').length).toBe(1);
+    const results = Array.from(editRow.querySelectorAll('option')).slice(0, 4);
+    expect(results.map(o => o.textContent?.trim())).toEqual(['1–0', '0–1', '½–½', 'unbekannt']);
     const c = fixture.componentInstance;
     c.picked('black', { name: 'Kinsiz, Onur', fide: '6301517', teams: [], club: false, league: false, source: 'mega' });
     c.setResult('0-1');

@@ -1,4 +1,4 @@
-import { de, leagueWithSeason, pct, pgnDate, roundLabel, shareText, shortTeam, tn, venueShort } from './league-format';
+import { boardResult, de, leagueWithSeason, pct, pgnDate, roundLabel, shareText, shortTeam, tn, venueShort } from './league-format';
 import { Fixture } from './league.models';
 
 describe('league-format', () => {
@@ -12,6 +12,14 @@ describe('league-format', () => {
   // d8-l-prozent-umbruch-allein: „%)“ brach am Tablet allein in die nächste Zeile
   it('pct hält Zahl und „%“ mit geschütztem Leerzeichen zusammen', () => {
     expect(pct(0.55)).toBe('55\u00a0%');
+  });
+
+  describe('boardResult (d15, DESIGN 8.4)', () => {
+    for (const [raw, shown] of [['1 - 0', '1–0'], ['0 - 1', '0–1'], ['½ - ½', '½–½'], ['1-0', '1–0'], ['1/2-1/2', '½–½'], ['0 - 0', '0–0'],
+      ['+ - -', '+\u00a0:\u00a0\u2212'], ['- - +', '\u2212\u00a0:\u00a0+'], ['- - -', '\u2212\u00a0:\u00a0\u2212'],
+      ['*', ''], ['', ''], [null, ''], ['spielfrei', 'spielfrei']] as [string | null, string][]) {
+      it(`„${raw}“ steht als „${shown}“ da`, () => expect(boardResult(raw)).toBe(shown));
+    }
   });
 
   it('schreibt SAN in deutscher Notation', () => {

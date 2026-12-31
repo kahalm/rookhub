@@ -119,7 +119,7 @@
                     [appIconLabel]="'common.moreActions' | translate">
               <mat-icon>more_vert</mat-icon>
             </button>
-            <mat-menu #gameMenu="matMenu">
+            <mat-menu #gameMenu="matMenu" class="nav-main-menu">
               <!-- d3-rk-spielmenue-reihenfolge-uneinheitlich (DESIGN 5.5): Öffnen/Bearbeiten → Engine → Aktionen → Teilen/Export
                    → Löschen, in derselben Reihenfolge wie das ⋮ der Partienliste. -->
               <button mat-menu-item class="to-analysis" (click)="openInAnalysis()">
@@ -260,7 +260,7 @@
                 </button>
               }
             </mat-menu>
-            <mat-menu #engineMenu="matMenu">
+            <mat-menu #engineMenu="matMenu" class="nav-submenu">
               <button mat-menu-item class="engine-choice" (click)="chooseLiveEngine(null)">
                 <mat-icon>{{ currentEngineId() === null ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
                 <span>{{ 'games.live.browser' | translate }}</span>
@@ -392,7 +392,7 @@
              Aufgaben (mistakesChange, auch für den Selbststart per ?train=), den Analysestand und die Lc0-Aktionen des ⋮ —
              neu aufgebaut lüde er nach dem Beenden alles noch einmal. Repertoires und Meisterpartien hängen an nichts
              und fallen ganz weg (keine Abfrage je Aufgabenstellung). -->
-        <div class="side-section" [class.open]="own && tabs.active() !== 'moves'">
+        <div class="side-section rh-scroll-hint-y" [class.open]="own && tabs.active() !== 'moves'">
           <!-- Live-Engine-Leiste (1.077.0, Wunsch 2026-12-01): oben in der Seitenspalte statt unter dem Brett — am PC steht sie
                so RECHTS neben dem Brett über der Auswertung (vorher unter dem Falz). Am Handy steht die Seitenspalte direkt
                unter dem Brett (order 1), die Leiste also wie bisher gleich darunter; im Training ist die Live-Engine aus. -->

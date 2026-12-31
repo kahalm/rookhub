@@ -111,6 +111,12 @@ export function dayText(iso: string): string {
   return d ? `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}` : '';
 }
 
+/** „Fr 25.09.2026" — für Listen, die über einen Jahreswechsel reichen können ({@link shortDate} nur für Tabellenköpfe). */
+export function weekdayDate(iso: string): string {
+  const d = parts(iso);
+  return d ? `${WEEKDAYS_SHORT[isoWeekday(d) - 1]} ${dayText(iso)}` : iso;
+}
+
 /** Ein getippter Tag („9.10.2026", „09.10.26" oder ISO) → yyyy-MM-dd; `null` = so nicht lesbar oder kein Tag. */
 export function parseDay(text: string): string | null {
   const short = /^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{2})$/.exec(text.trim());

@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, LOCALE_ID, OnInit, computed, inject, signal } from '@angular/core';
+import { DatePipe, formatDate } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
+import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -39,6 +40,9 @@ const ACTIVE_STAGES = ['active1', 'active7', 'active30'] as const;
 
 export type FunnelKind = 'all' | 'account' | 'guest';
 export type FunnelBrowser = 'all' | 'chrome' | 'firefox' | 'edge' | 'other';
+
+/** Ein von der Vorgabe abweichender Filter als Chip; der Zeitraum (von/bis) zählt als EINER. */
+export interface FunnelFilterChip { key: 'period' | 'kind' | 'browser'; label: string; }
 
 export interface FunnelUser {
   userId: number;
@@ -101,8 +105,8 @@ export function isoDay(d: Date): string {
   selector: 'app-admin-repcheck-funnel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatProgressBarModule,
-    MatSelectModule, MatTooltipModule, TranslatePipe, IsoDateFieldComponent, HelpHintComponent, LoadErrorComponent,
+  imports: [DatePipe, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule,
+    MatProgressBarModule, MatSelectModule, MatTooltipModule, TranslatePipe, IsoDateFieldComponent, HelpHintComponent, LoadErrorComponent,
     LoadingSpinnerComponent],
   templateUrl: './admin-repcheck-funnel.component.html',
   styleUrls: ['./admin-repcheck-funnel.component.scss'],
@@ -110,6 +114,7 @@ export function isoDay(d: Date): string {
 export class AdminRepcheckFunnelComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly translate = inject(TranslateService);
+  private readonly locale = inject(LOCALE_ID);
   private readonly latest = new LatestRequest();
 
   readonly browsers: readonly FunnelBrowser[] = ['all', 'chrome', 'firefox', 'edge', 'other'];
@@ -117,8 +122,12 @@ export class AdminRepcheckFunnelComponent implements OnInit {
   readonly timedStages = TIMED_STAGES;
   readonly activeStages = ACTIVE_STAGES;
 
-  readonly from = signal(isoDay(new Date(Date.now() - 90 * 86_400_000)));
-  readonly to = signal(isoDay(new Date()));
+  private readonly defaultFrom = isoDay(new Date(Date.now() - 90 * 86_400_000));
+  private readonly defaultTo = isoDay(new Date());
+  /** Filterkasten offen? Vorgabe zu, auf jeder Breite (DESIGN 4.6 Nr. 7). */
+  readonly filtersOpen = signal(false);
+  readonly from = signal(this.defaultFrom);
+  readonly to = signal(this.defaultTo);
   readonly kind = signal<FunnelKind>('all');
   readonly browser = signal<FunnelBrowser>('all');
 
@@ -173,6 +182,27 @@ export class AdminRepcheckFunnelComponent implements OnInit {
   setTo(v: string): void { this.to.set(v); this.load(); }
   setKind(v: FunnelKind): void { this.kind.set(v); this.load(); }
   setBrowser(v: FunnelBrowser): void { this.browser.set(v); this.load(); }
+
+  /** Abweichende Filter; ein leeres Datumsfeld ist die Vorgabe des Servers und zählt nicht. */
+  filterChips(): FunnelFilterChip[] {
+    const t = (key: string) => this.translate.instant('admin.repcheck.' + key) as string;
+    const out: FunnelFilterChip[] = [];
+    const day = (label: 'from' | 'to', value: string, standard: string) =>
+      value && value !== standard ? `${t(label)} ${formatDate(value, 'mediumDate', this.locale)}` : '';
+    const period = [day('from', this.from(), this.defaultFrom), day('to', this.to(), this.defaultTo)].filter(Boolean);
+    if (period.length) out.push({ key: 'period', label: period.join(', ') });
+    if (this.kind() !== 'all') out.push({ key: 'kind', label: `${t('kindLabel')}: ${t('kind.' + this.kind())}` });
+    if (this.browser() !== 'all') out.push({ key: 'browser', label: `${t('browserLabel')}: ${t('browser.' + this.browser())}` });
+    return out;
+  }
+
+  clearFilter(key: FunnelFilterChip['key']): void {
+    if (key === 'period') { this.from.set(this.defaultFrom); this.to.set(this.defaultTo); }
+    else if (key === 'kind') this.kind.set('all');
+    else this.browser.set('all');
+    this.load();
+  }
+
   toggleSort(): void { this.sortDesc.update(v => !v); }
 
   stamp(u: FunnelUser, field: typeof TIMED_STAGES[number]['field']): string | null {
