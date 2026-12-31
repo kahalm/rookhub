@@ -1105,8 +1105,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   darunter, QR-Code, Linkfeld + „Kopieren“ (nach dem Anlegen „Raum öffnen“ als Hauptknopf, Kopieren sekundär).
   Darf jemand den Raum bearbeiten, kennt dieses Gerät den Schlüssel aber nicht, steht statt der Wahl unter dem Hinweis der leise Satz „Den
   Link zum Mitmachen kennt nur das Gerät, auf dem du den Raum eröffnet hast.“; Zuschauer sehen ihn nicht (d15). Raumseite
-  wie das Analysebrett (Brett klebt ab 900 px, Seitenspalte ≤ 440 px): Hauptknopf „Link teilen“ im Kopf, darunter eine
-  leise Statuszeile mit Symbol + Text (verbunden/verbinde/unterbrochen, „Du schaust zu“ — nie nur Farbe). Modus-Karte:
+  im Rahmen der Partieseite (8.1) mit den Reitern „Züge | Raum“: Raumleiste zwischen Kopf und Brett, Anmerkungen aller unter dem
+  Brett, Engine und Hinweise über den Reitern. Verbindung steht mit Symbol + Text unter dem Titel (nie nur Farbe). Im Reiter „Raum“ die
+  Art mitzumachen, Anwesende und das Sichern. Modus-Karte:
   Umschaltgruppe „Frei | Folgen“ + ?, Zeile „Leitung: X“ mit Fahne, „Brett übernehmen“ (`mat-stroked-button`), für
   Leiter/Besitzer der Schalter „Gemeinsames Brett für alle“; im gemeinsamen Brett stattdessen „Gemeinsames Brett“ fett +
   ? und darunter leise „X hat gezogen“. Anwesende als Liste (≥ 44 px je Zeile, Symbol Konto/Gast mit Namen im
@@ -3195,6 +3196,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Schwierigkeit der Stellung in der Engine-Ansicht, auf Klick für beide Seiten, je mit Erklärung am „i“ (8.1) | Die Bewertung sagt nicht, ob man die Stellung leicht verdirbt; ohne Erklärung bliebe unklar, was der Wert ist | Issue #46 |
 | 2026-12-31 | offen | Eigene Partie (8.1): zwei Spalten statt drei; Kommentarzeile immer unter dem Brett, Reiter „Züge, Auswertung, Nachschlagen“ immer rechts; Zugliste über die volle Höhe, Live-Leiste knapp darüber | Mehr Platz für viele Varianten; die Auswertung drängt sich nicht auf | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Eigene Partie (8.1): Symbolknöpfe statt Text, Schalter „Bewertungen“ statt „Ohne Engine“, sichtbarer Speicherstand; Tasten `w` und Entf | Eigene Züge werden sofort gespeichert, ein Zug startet nie die Engine | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Analyseraum (5.12): Rahmen der Partieseite mit den Reitern „Züge, Raum“, Anmerkungen unter dem Brett, „Meine Räume“ als Symbol | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Analysebrett (5.12, 8.1): Rahmen der Partieseite mit Reitern „Züge, Stellung, Nachschlagen“, zweitem Brett und eigener Ansicht; Knopf „Ohne Engine“ wird zum Schalter „Bewertungen“, drei Spalten ab 2400 px entfallen | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Alle Partien (5.4, 8.1): geteilte, Vereins-, Meister- und Lichess-Partien in derselben Ansicht wie die eigene; „Ohne Engine“ samt Rückfrage entfällt, „Fehler nachspielen“ im Reiter „Auswertung“ | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Analyseraum (5.12): Raumleiste, Regeln beim Eröffnen und im Raum, neue Züge mit Punkt, Auswahl beim Beenden | Regeln statt verstreuter Schalter | Wunsch User |

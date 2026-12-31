@@ -34,7 +34,7 @@ import { RoomSettings } from './room-rules';
   `,
   styles: [`
     :host { display: block; }
-    .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 8px 12px; border-radius: 8px;
+    .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; padding: 4px 12px; border-radius: 8px;
       background: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface); border-inline-start: 4px solid var(--rh-accent); }
     .bar > mat-icon { flex: none; }
     .text { flex: 1 1 0; min-width: 0; }

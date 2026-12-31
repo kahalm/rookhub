@@ -1,19 +1,15 @@
 :host { display: block; }
-.room-page { max-width: var(--page-max-width, 1440px); margin: 0 auto; padding: 12px 16px 24px; box-sizing: border-box; }
-.header { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
-.title-block { flex: 1; min-width: 0; }
-.title-block h1 { margin: 0; }
+/* Den Rahmen stellt BOARD_FRAME_STYLES. Die Raumleiste steht zwischen Kopf und Brett, das Brett macht ihr Platz. */
+.viewer { --recap-room: 84px; }
 .room-title { display: flex; align-items: center; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
-.rename-btn { flex: none; }
-.room-meta { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); }
+.rename-btn { flex: none; --mat-icon-button-state-layer-size: 32px; width: 32px; height: 32px; padding: 4px; }
+@media (pointer: coarse) { .rename-btn { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 10px; } }
+.room-meta { margin: 0; font-size: 0.875rem; color: var(--mat-sys-on-surface-variant); }
 .room-meta > span { display: inline-flex; align-items: center; gap: 4px; }
 .room-meta .conn { font-size: 18px; width: 18px; height: 18px; }
 .room-meta .conn.live { color: var(--rh-success); }
-.header-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-@media (max-width: 599px) { .header { flex-wrap: wrap; } .header-actions { flex: 1 1 100%; justify-content: flex-start; } }
 /* Eigene Erkundung (1.103.0, DESIGN 5.11 Hinweisleiste): getönte Fläche, Symbol links, Text, Knopf rechts. */
-.local-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; margin-bottom: 12px;
-  border-radius: 8px; background: color-mix(in srgb, var(--rh-info) 14%, transparent); }
+.local-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; background: color-mix(in srgb, var(--rh-info) 14%, transparent); }
 .local-bar > mat-icon { flex: none; color: var(--rh-info); }
 .local-text { flex: 1 1 220px; min-width: 0; }
 .rejoin-btn { flex: none; margin-left: auto; }
@@ -21,30 +17,36 @@
 .private-actions { flex: none; display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .private-row { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
 
-.room-layout { display: flex; flex-direction: column; gap: 16px; }
-.board-col { display: flex; gap: 8px; align-items: stretch; width: 100%; max-width: 720px; margin: 0 auto; }
-.board-wrap { flex: 1; min-width: 0; position: relative; }
-/* So hoch wie das gezeichnete Brett (Maße von chessground an data-board-dims, shared/chess/board-overlay); ohne Maße auto = gestreckt. */
-.eval-bar { width: 14px; align-self: stretch; height: calc(var(---cg-height) / var(--rh-ui-zoom, 1)); background: rgb(58 58 58); border-radius: 3px; overflow: hidden; position: relative;
-  border: 1px solid var(--mat-sys-outline); box-sizing: border-box; }
-/* Ohne Bewertung leer und gestrichelt wie am Analysebrett (d15-rk-bewertungsleiste-engine-aus). */
+/* ---- Bewertungsleiste: im Rand der Karte links vom Brett wie am Analysebrett ---- */
+.eval-bar { position: absolute; left: -20px; bottom: 0; width: 14px; height: calc(var(---cg-height) / var(--rh-ui-zoom, 1)); background: rgb(58 58 58); border-radius: 3px;
+  overflow: hidden; border: 1px solid var(--mat-sys-outline); box-sizing: border-box; }
+/* Ohne Bewertung leer und gestrichelt (d15-rk-bewertungsleiste-engine-aus). */
 .eval-bar.empty { background: transparent; border-style: dashed; }
-.board-col.fs-row .eval-bar { margin-top: 24px; }
-:host-context(.app-fullscreen) .board-col.fs-row .eval-bar { margin-top: 0; }
 .eval-white { position: absolute; bottom: 0; left: 0; right: 0; background: rgb(245 245 245); }
-.side-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-/* Ohne Inhalt belegte die Karte sonst eine zweite Lücke (d14-rk-raum-engine-karte-doppelter-abstand). */
-.side-col > app-room-engine-card:empty { display: none; }
-
-/* Ab 900 px Brett und Seitenspalte nebeneinander, das Brett klebt (wie das Analysebrett, DESIGN 5.12). */
-@media (min-width: 900px) {
-  .room-layout { flex-direction: row; align-items: flex-start; }
-  .board-col { flex: 1 1 auto; max-width: min(760px, calc(100vh - 160px)); margin: 0; position: sticky; top: 72px; }
-  .side-col { flex: 0 1 440px; }
-  /* Niedrige Fenster begrenzen das Brett: die Seite wird so breit wie Brett + 16 + 440 + Polster 32, Kopf und Spalten enden
-     gemeinsam (d14-rk-raum-kopf-breiter-als-spalten). */
-  .room-page:has(> .room-layout) { max-width: min(var(--page-max-width, 1440px), calc(min(760px, 100vh - 160px) + 488px)); }
+@media (max-width: 768px) {
+  .board-wrap:not(.no-eval) { padding-left: 18px; box-sizing: border-box; }
+  .eval-bar { left: 1px; }
+  .header-main { padding-inline: 0; }
+  app-room-bar { margin-inline: 12px; }
 }
+/* Nur wenige Knöpfe: sie bleiben in einer Reihe. */
+.nav.controls .nav-break { flex: none; width: 1px; height: 24px; margin: 0 4px; }
+.flip-fs { display: none; }
+:host-context(.app-fullscreen) .flip-fs { display: inline-block; }
+
+/* ---- Über den Reitern: Hinweis, Name, Engine ---- */
+.moves-top { overflow: hidden; }
+.moves-top > * { display: block; }
+.moves-top > .local-bar { display: flex; }
+.moves-top > .name-card { padding: 12px; }
+.moves-top ::ng-deep > :is(app-analysis-engine-card, app-room-engine-card) > mat-card { background: transparent; box-shadow: none; border: 0; border-radius: 0; }
+@media (min-width: 769px) { .moves-top { max-height: 46vh; overflow-y: auto; } }
+.list-head { display: flex; align-items: center; gap: 8px; flex: none; min-height: 44px; padding: 2px 8px 2px 12px; box-sizing: border-box; font-size: 0.875rem;
+  border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+.list-head .title { flex: 1 1 auto; min-width: 0; font-weight: 600; }
+.moves-scroll > .muted { margin: 12px; }
+/* Im Reiter „Raum“ trennt eine Linie die Abschnitte. */
+.study-tabs section + section { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); padding-top: 12px; }
 
 .name-form { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .name-field { flex: 1 1 200px; }
@@ -56,10 +58,6 @@
 .lead-btn { margin-bottom: 8px; }
 .shared-toggle { display: block; margin-top: 4px; }
 
-.controls { display: flex; align-items: center; flex-wrap: wrap; }
-.controls .spacer { flex: 1; }
-.peek-row { margin: 4px 0 8px; }
-.movetree { display: block; }
 .muted { color: var(--mat-sys-on-surface-variant); }
 
 .card-title { font-size: 1rem; margin: 0 0 8px; }

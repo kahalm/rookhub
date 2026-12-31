@@ -1,6 +1,7 @@
-<div class="room-page">
+<div class="shared-page">
+<mat-card class="viewer">
   <div class="header">
-    <div class="title-block">
+    <div class="header-main">
       <h1 class="room-title">
         {{ state.title || ('analysisRoom.title' | translate) }}
         @if (loaded && state.isOwner) {
@@ -25,11 +26,20 @@
       }
     </div>
     @if (loaded) {
-      <span class="header-actions">
+      <div class="header-actions">
+        <button mat-icon-button type="button" class="present-btn wide-only" [class.on]="!!present.link()" [attr.aria-pressed]="!!present.link()" (click)="present.link() ? present.stop() : present.open()"
+                [attr.aria-keyshortcuts]="'present' | shortcutKey: true" [appIconLabel]="(present.link() ? 'present.end' : 'present.title') | translate"><mat-icon>present_to_all</mat-icon></button>
         @if (auth.isLoggedIn) {
-          <a mat-button routerLink="/analysis/rooms" class="mine-link"><mat-icon>list</mat-icon> {{ 'analysisRoom.mine.link' | translate }}</a>
+          <a mat-icon-button routerLink="/analysis/rooms" class="mine-link wide-only" [appIconLabel]="'analysisRoom.mine.link' | translate"><mat-icon>list</mat-icon></a>
         }
-      </span>
+        <button mat-icon-button type="button" class="game-menu narrow-only" [matMenuTriggerFor]="roomMenu" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
+        <mat-menu #roomMenu="matMenu">
+          <button mat-menu-item type="button" (click)="present.link() ? present.stop() : present.open()"><mat-icon>present_to_all</mat-icon><span>{{ (present.link() ? 'present.end' : 'present.title') | translate }}</span></button>
+          @if (auth.isLoggedIn) {
+            <a mat-menu-item routerLink="/analysis/rooms"><mat-icon>list</mat-icon><span>{{ 'analysisRoom.mine.link' | translate }}</span></a>
+          }
+        </mat-menu>
+      </div>
     }
   </div>
 
@@ -42,23 +52,41 @@
   } @else if (loaded) {
     <app-room-bar [people]="state.participants.length" [settings]="roomSettings" [leader]="leaderName" [canManage]="state.canManage"
                   [canEnd]="state.isOwner" (share)="share()" (rules)="changeRules()" (end)="end()" />
-    <div class="room-layout">
-      <div class="board-col" data-board-dims [class.fs-row]="fsRow">
-        @if (engineActive) {
-          <!-- Ohne Wert (noch keine Zeile, Engine ausgefallen): leerer, gestrichelter Rahmen wie am Analysebrett (d15). -->
-          <div class="eval-bar" [class.empty]="!evalKnown" [attr.title]="evalKnown ? evalText : ('analysis.evalPeek.failed' | translate)" aria-hidden="true">
-            @if (evalKnown) { <div class="eval-white" [style.height.%]="whiteHeight"></div> }
+    <div class="body">
+      <div class="board-section">
+        <div class="boards">
+          <div class="board-wrap" data-board-dims [class.fs-row]="fsRow" [class.no-eval]="!engineActive">
+            <span class="board-name">{{ current === root ? ('gameAnalysis.startPosition' | translate) : (currentLabel | san:'text') }}</span>
+            @if (engineActive) {
+              <!-- Ohne Wert (noch keine Zeile, Engine ausgefallen): leerer, gestrichelter Rahmen wie am Analysebrett (d15). -->
+              <div class="eval-bar" [class.empty]="!evalKnown" [attr.title]="evalKnown ? evalText : ('analysis.evalPeek.failed' | translate)" aria-hidden="true">
+                @if (evalKnown) { <div class="eval-white" [style.height.%]="whiteHeight"></div> }
+              </div>
+            }
+            <app-analysis-board [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor" [dests]="dests"
+                                [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes" (moveMade)="onMove($event)" [flippable]="true" (flip)="flip()"
+                                [userShapes]="userShapes" [drawColor]="color(state.me)" [extraBrushes]="extraBrushes"
+                                [drawEnabled]="state.canEdit && !onLocal && !state.privateTry" (userShapesChange)="onUserShapes($event)" />
           </div>
-        }
-        <div class="board-wrap">
-          <app-analysis-board [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor" [dests]="dests"
-                              [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes" (moveMade)="onMove($event)"
-                              [userShapes]="userShapes" [drawColor]="color(state.me)" [extraBrushes]="extraBrushes"
-                              [drawEnabled]="state.canEdit && !onLocal && !state.privateTry" (userShapesChange)="onUserShapes($event)" />
+        </div>
+        <div class="nav controls">
+          <app-move-nav keys [atStart]="ply === 0" [atEnd]="ply >= lineLength" (first)="goTo(0)" (previous)="prev()" (next)="next()" (last)="goTo(lineLength)" />
+          <span class="nav-break"></span>
+          @if (state.ownEngineAllowed) {
+            <button mat-icon-button type="button" class="nav-tool live-toggle" [class.on]="engineOn" [attr.aria-pressed]="engineOn" (click)="onEngineToggle(!engineOn)"
+                    [attr.aria-keyshortcuts]="'engine' | shortcutKey: true" [appIconLabel]="'analysis.engine' | translate"><mat-icon>memory</mat-icon></button>
+          }
+          <!-- Drehen steht in der Zeile über dem Brett; im App-Vollbild gibt es die nicht, nur dort hier. -->
+          <button mat-icon-button type="button" class="flip-fs" (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
         </div>
       </div>
-
-      <div class="side-col">
+      <app-room-notes-card class="notes-section" [class.tab-off]="!tabs.movesShown()" [isRoot]="current === root" [glyph]="current.glyph ?? null"
+        [comments]="currentComments" [colors]="state.colors" [canEdit]="state.canEdit && !onLocal && !state.privateTry" [mayModerate]="state.mayModerate"
+        [mayEdit]="mayEditComment" [hasMyShapes]="hasMyShapes" [hasShapes]="hasShapesHere"
+        (glyphPicked)="setGlyph($event)" (add)="addComment($event)" (edit)="editComment($event)" (remove)="deleteComment($event)"
+        (clearMine)="clearMyShapes()" (clearAll)="clearAllShapes()" />
+      @if (topShown) {
+      <div class="moves-top">
         @if (state.privateTry) {
           <!-- Privat ausprobieren (1.104.0): nur hier, die anderen bleiben bei der geteilten Stellung. -->
           <div class="local-bar private-bar" role="status">
@@ -89,7 +117,7 @@
           </div>
         }
         @if (needsName) {
-          <mat-card class="name-card"><mat-card-content>
+          <section class="name-card">
             <form class="name-form" (ngSubmit)="submitName()">
               <mat-form-field appearance="outline" subscriptSizing="dynamic" class="name-field">
                 <mat-label>{{ 'analysisRoom.name.label' | translate }}</mat-label>
@@ -100,66 +128,26 @@
               </button>
             </form>
             <p class="lead">{{ 'analysisRoom.name.hint' | translate }}</p>
-          </mat-card-content></mat-card>
+          </section>
         }
-
-        <mat-card class="mode-card"><mat-card-content>
-          @if (state.shared) {
-            <p class="mode-line"><mat-icon aria-hidden="true">group</mat-icon> <strong>{{ 'analysisRoom.mode.shared' | translate }}</strong>
-              <app-help-hint [text]="('analysisRoom.mode.sharedHint' | translate) + (state.canEdit ? '' : ' ' + ('analysisRoom.mode.viewerHint' | translate))" /></p>
-            @if (state.lastMoveBy) { <p class="last-move" role="status">{{ 'analysisRoom.movedBy' | translate: { name: state.lastMoveBy } }}</p> }
-          } @else {
-            @if (state.mustFollow) {
-              <p class="mode-line">{{ 'analysisRoom.rules.mustFollow' | translate }}</p>
-            } @else if (!state.isLeader) {
-            <div class="follow-row">
-              <mat-button-toggle-group [value]="state.follow ? 'follow' : 'free'" (change)="setFollow($event.value === 'follow')"
-                                       [attr.aria-label]="'analysisRoom.mode.own' | translate">
-                <mat-button-toggle value="free">{{ 'analysisRoom.mode.free' | translate }}</mat-button-toggle>
-                <mat-button-toggle value="follow">{{ 'analysisRoom.mode.follow' | translate }}</mat-button-toggle>
-              </mat-button-toggle-group>
-              <app-help-hint [text]="('analysisRoom.mode.freeHint' | translate) + (state.canEdit ? '' : ' ' + ('analysisRoom.mode.viewerHint' | translate))" />
-            </div>
-            }
-            <p class="leader-line">
-              @if (state.isLeader) {
-                <mat-icon aria-hidden="true">flag</mat-icon> {{ 'analysisRoom.youLead' | translate }}
-              } @else if (leaderName) {
-                <mat-icon aria-hidden="true">flag</mat-icon> {{ 'analysisRoom.leader' | translate: { name: leaderName } }}
-              } @else {
-                {{ 'analysisRoom.noLeader' | translate }}
-              }
-            </p>
-            @if (state.takesPart && !state.isLeader && !(state.leadLocked && state.rules.lead !== 'take')) {
-              <!-- Unter Engine-Sperre übernimmt nur, wer Besitzer ist oder wenn der Leiter weg ist (sonst holte sich jeder die Engine). -->
-              <button mat-stroked-button type="button" class="lead-btn" (click)="takeLead()" [disabled]="state.leadLocked">
-                <mat-icon>flag</mat-icon> {{ 'analysisRoom.takeLead' | translate }}
-              </button>
-              @if (state.leadLocked) { <p class="lead">{{ 'analysisRoom.engine.leadLocked' | translate }}</p> }
-            }
-          }
-          @if (state.mayTryPrivate || state.privateTry) {
-            <div class="private-row">
-              <mat-slide-toggle class="private-toggle" [checked]="state.privateTry" [disabled]="sharingLine"
-                                (change)="setPrivate($event.checked, $event.source)">
-                {{ 'analysisRoom.private.toggle' | translate }}
-              </mat-slide-toggle>
-              <app-help-hint [text]="'analysisRoom.private.hint' | translate" />
-            </div>
-          }
-          @if (state.leaderPrivate && leaderName) {
-            <p class="lead leader-private" role="status">{{ 'analysisRoom.private.leaderBusy' | translate: { name: leaderName } }}</p>
-          }
-          @if (!state.canEdit && !state.mustFollow) { <p class="lead">{{ 'analysisRoom.viewOnlyLocal' | translate }}</p> }
-        </mat-card-content></mat-card>
-
-        <mat-card class="moves-card"><mat-card-content>
-          <div class="controls">
-            <app-move-nav [atStart]="ply === 0" [atEnd]="ply >= lineLength" (first)="goTo(0)" (previous)="prev()" (next)="next()" (last)="goTo(lineLength)" />
-            <span class="spacer"></span>
-            <button mat-icon-button (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
-          </div>
-          @if (state.evalPeekAllowed) { <div class="peek-row"><app-eval-peek [fen]="boardFen" /></div> }
+        @if (engineActive || engineFailed) {
+        @if (engineFailed) { <app-load-error messageKey="analysis.engineCrashed" [error]="engineFailed" (retry)="retryEngine()" /> }
+        <app-analysis-engine-card
+          [engineOn]="engineOn" [depth]="depth" [depthSetting]="depthSetting" [depthOptions]="depthOptions" [linesCount]="linesCount"
+          [displayLines]="displayLines" [terminal]="terminal" mainEngineName="Stockfish"
+          (engineToggle)="onEngineToggle($event)" (depthChange)="onDepthChange($event)" (linesChange)="onLinesChange($event)" />
+        }
+        <app-room-engine-card [level]="state.engine" [canShare]="state.canShareEngine"
+          [sharing]="sharing" [ownEngineOn]="engineActive" [shared]="sharedHere" [lines]="sharedLinesView"
+          [sharingElsewhere]="sharedElsewhere" (shareChange)="setSharing($event)" />
+      </div>
+      }
+      <div class="moves-section" id="board-panel-moves" [class.tab-off]="!tabs.movesShown()" role="tabpanel" aria-labelledby="board-tab-moves">
+        <div class="list-head">
+          <span class="title">{{ 'games.study.tab.moves' | translate }}</span>
+          @if (state.evalPeekAllowed) { <app-eval-peek [fen]="boardFen" /> }
+        </div>
+        <div class="moves-scroll">
           @if (root.children.length === 0) {
             <p class="muted">{{ 'analysis.noMoves' | translate }}</p>
           } @else {
@@ -167,60 +155,96 @@
                                     [hideEngine]="true" [markers]="markers" [inlineComments]="true" (markerClick)="jumpToId($event)"
                                     (select)="goToNode($event)" (action)="onTreeAction($event)" />
           }
-        </mat-card-content></mat-card>
-
-        <app-room-notes-card [label]="currentLabel" [isRoot]="current === root" [glyph]="current.glyph ?? null"
-          [comments]="currentComments" [colors]="state.colors" [canEdit]="state.canEdit && !onLocal && !state.privateTry" [mayModerate]="state.mayModerate"
-          [mayEdit]="mayEditComment" [hasMyShapes]="hasMyShapes" [hasShapes]="hasShapesHere"
-          (glyphPicked)="setGlyph($event)" (add)="addComment($event)" (edit)="editComment($event)" (remove)="deleteComment($event)"
-          (clearMine)="clearMyShapes()" (clearAll)="clearAllShapes()" />
-
-        <mat-card class="people-card"><mat-card-content>
-          <h2 class="card-title">{{ 'analysisRoom.people.title' | translate: { count: state.participants.length } }}</h2>
-          <ul class="people">
-            @for (p of state.participants; track p.id) {
-              <li class="person" [class.me]="p.id === state.me">
-                <span class="swatch" [style.background-color]="color(p.id)" aria-hidden="true">{{ labels.get(p.id) }}</span>
-                <mat-icon class="kind" [attr.aria-label]="(p.user ? 'analysisRoom.people.account' : 'analysisRoom.people.guest') | translate">
-                  {{ p.user ? 'person' : 'person_outline' }}</mat-icon>
-                <span class="name">{{ p.name }}@if (p.id === state.me) { <span class="you"> ({{ 'analysisRoom.people.you' | translate }})</span> }</span>
-                @if (p.id === state.leader) { <span class="badge">{{ 'analysisRoom.people.leader' | translate }}</span> }
-                @if (p.private) { <span class="badge private-badge">{{ 'analysisRoom.private.badge' | translate }}</span> }
-                @if (state.canManage && !state.shared && p.id !== state.leader && state.leadCandidates.includes(p)) {
-                  <button mat-icon-button type="button" class="give-lead" (click)="giveLead(p.id)" [appIconLabel]="'analysisRoom.rules.give' | translate: { name: p.name }"><mat-icon>flag</mat-icon></button>
+        </div>
+      </div>
+      <div class="side-section rh-scroll-hint-y" [class.open]="!tabs.movesShown()">
+        <app-board-tabs class="study-tabs" [state]="tabs">
+          <ng-container ngProjectAs="[tab=room]">
+            <section class="mode-card">
+              @if (state.shared) {
+                <p class="mode-line"><mat-icon aria-hidden="true">group</mat-icon> <strong>{{ 'analysisRoom.mode.shared' | translate }}</strong>
+                  <app-help-hint [text]="('analysisRoom.mode.sharedHint' | translate) + (state.canEdit ? '' : ' ' + ('analysisRoom.mode.viewerHint' | translate))" /></p>
+                @if (state.lastMoveBy) { <p class="last-move" role="status">{{ 'analysisRoom.movedBy' | translate: { name: state.lastMoveBy } }}</p> }
+              } @else {
+                @if (state.mustFollow) {
+                  <p class="mode-line">{{ 'analysisRoom.rules.mustFollow' | translate }}</p>
+                } @else if (!state.isLeader) {
+                <div class="follow-row">
+                  <mat-button-toggle-group [value]="state.follow ? 'follow' : 'free'" (change)="setFollow($event.value === 'follow')"
+                                           [attr.aria-label]="'analysisRoom.mode.own' | translate">
+                    <mat-button-toggle value="free">{{ 'analysisRoom.mode.free' | translate }}</mat-button-toggle>
+                    <mat-button-toggle value="follow">{{ 'analysisRoom.mode.follow' | translate }}</mat-button-toggle>
+                  </mat-button-toggle-group>
+                  <app-help-hint [text]="('analysisRoom.mode.freeHint' | translate) + (state.canEdit ? '' : ' ' + ('analysisRoom.mode.viewerHint' | translate))" />
+                </div>
                 }
-                @if (p.id !== state.me && !state.shared && !state.mustFollow) {
-                  <button mat-button type="button" class="jump" (click)="jumpTo(p)">{{ 'analysisRoom.people.jump' | translate: { name: p.name } }}</button>
+                <p class="leader-line">
+                  @if (state.isLeader) {
+                    <mat-icon aria-hidden="true">flag</mat-icon> {{ 'analysisRoom.youLead' | translate }}
+                  } @else if (leaderName) {
+                    <mat-icon aria-hidden="true">flag</mat-icon> {{ 'analysisRoom.leader' | translate: { name: leaderName } }}
+                  } @else {
+                    {{ 'analysisRoom.noLeader' | translate }}
+                  }
+                </p>
+                @if (state.takesPart && !state.isLeader && !(state.leadLocked && state.rules.lead !== 'take')) {
+                  <!-- Unter Engine-Sperre übernimmt nur, wer Besitzer ist oder wenn der Leiter weg ist (sonst holte sich jeder die Engine). -->
+                  <button mat-stroked-button type="button" class="lead-btn" (click)="takeLead()" [disabled]="state.leadLocked">
+                    <mat-icon>flag</mat-icon> {{ 'analysisRoom.takeLead' | translate }}
+                  </button>
+                  @if (state.leadLocked) { <p class="lead">{{ 'analysisRoom.engine.leadLocked' | translate }}</p> }
                 }
-              </li>
-            } @empty {
-              <li class="muted">{{ 'analysisRoom.people.empty' | translate }}</li>
-            }
-          </ul>
-        </mat-card-content></mat-card>
-
-        <app-room-engine-card [level]="state.engine" [canShare]="state.canShareEngine"
-          [sharing]="sharing" [ownEngineOn]="engineActive" [shared]="sharedHere" [lines]="sharedLinesView"
-          [sharingElsewhere]="sharedElsewhere" (shareChange)="setSharing($event)" />
-
-        @if (state.ownEngineAllowed) {
-        @if (engineFailed) { <app-load-error messageKey="analysis.engineCrashed" [error]="engineFailed" (retry)="retryEngine()" /> }
-        <app-analysis-engine-card
-          [engineOn]="engineOn" [depth]="depth" [depthSetting]="depthSetting" [depthOptions]="depthOptions" [linesCount]="linesCount"
-          [displayLines]="displayLines" [terminal]="terminal" mainEngineName="Stockfish"
-          (engineToggle)="onEngineToggle($event)" (depthChange)="onDepthChange($event)" (linesChange)="onLinesChange($event)" />
-        }
-
-        <mat-card class="io-card"><mat-card-content>
-          <app-analysis-game-actions [root]="root" [version]="treeVersion" [shapes]="pgnShapes" [clubInMenu]="true">
-            @if (auth.isLoggedIn) {
-              <button gameAction mat-stroked-button type="button" class="save-btn" [disabled]="saving || root.children.length === 0" (click)="saveAsAnalysis()">
-                <mat-icon>bookmark_add</mat-icon> {{ 'analysisRoom.saveAsAnalysis' | translate }}
-              </button>
-            }
-          </app-analysis-game-actions>
-        </mat-card-content></mat-card>
+              }
+              @if (state.mayTryPrivate || state.privateTry) {
+                <div class="private-row">
+                  <mat-slide-toggle class="private-toggle" [checked]="state.privateTry" [disabled]="sharingLine"
+                                    (change)="setPrivate($event.checked, $event.source)">
+                    {{ 'analysisRoom.private.toggle' | translate }}
+                  </mat-slide-toggle>
+                  <app-help-hint [text]="'analysisRoom.private.hint' | translate" />
+                </div>
+              }
+              @if (state.leaderPrivate && leaderName) {
+                <p class="lead leader-private" role="status">{{ 'analysisRoom.private.leaderBusy' | translate: { name: leaderName } }}</p>
+              }
+              @if (!state.canEdit && !state.mustFollow) { <p class="lead">{{ 'analysisRoom.viewOnlyLocal' | translate }}</p> }
+            </section>
+            <section class="people-card">
+              <h2 class="card-title">{{ 'analysisRoom.people.title' | translate: { count: state.participants.length } }}</h2>
+              <ul class="people">
+                @for (p of state.participants; track p.id) {
+                  <li class="person" [class.me]="p.id === state.me">
+                    <span class="swatch" [style.background-color]="color(p.id)" aria-hidden="true">{{ labels.get(p.id) }}</span>
+                    <mat-icon class="kind" [attr.aria-label]="(p.user ? 'analysisRoom.people.account' : 'analysisRoom.people.guest') | translate">
+                      {{ p.user ? 'person' : 'person_outline' }}</mat-icon>
+                    <span class="name">{{ p.name }}@if (p.id === state.me) { <span class="you"> ({{ 'analysisRoom.people.you' | translate }})</span> }</span>
+                    @if (p.id === state.leader) { <span class="badge">{{ 'analysisRoom.people.leader' | translate }}</span> }
+                    @if (p.private) { <span class="badge private-badge">{{ 'analysisRoom.private.badge' | translate }}</span> }
+                    @if (state.canManage && !state.shared && p.id !== state.leader && state.leadCandidates.includes(p)) {
+                      <button mat-icon-button type="button" class="give-lead" (click)="giveLead(p.id)" [appIconLabel]="'analysisRoom.rules.give' | translate: { name: p.name }"><mat-icon>flag</mat-icon></button>
+                    }
+                    @if (p.id !== state.me && !state.shared && !state.mustFollow) {
+                      <button mat-button type="button" class="jump" (click)="jumpTo(p)">{{ 'analysisRoom.people.jump' | translate: { name: p.name } }}</button>
+                    }
+                  </li>
+                } @empty {
+                  <li class="muted">{{ 'analysisRoom.people.empty' | translate }}</li>
+                }
+              </ul>
+            </section>
+            <section class="io-card">
+              <app-analysis-game-actions [root]="root" [version]="treeVersion" [shapes]="pgnShapes" [clubInMenu]="true">
+                @if (auth.isLoggedIn) {
+                  <button gameAction mat-stroked-button type="button" class="save-btn" [disabled]="saving || root.children.length === 0" (click)="saveAsAnalysis()">
+                    <mat-icon>bookmark_add</mat-icon> {{ 'analysisRoom.saveAsAnalysis' | translate }}
+                  </button>
+                }
+              </app-analysis-game-actions>
+            </section>
+          </ng-container>
+        </app-board-tabs>
       </div>
     </div>
   }
+</mat-card>
 </div>

@@ -7,6 +7,7 @@ export const BOARD_TABS = {
   moves: { icon: 'account_tree', label: 'games.study.tab.moves', key: 'tabMoves' },
   review: { icon: 'insights', label: 'games.review.title', key: 'tabReview' },
   setup: { icon: 'grid_view', label: 'boardView.tabSetup', key: 'tabReview' },
+  room: { icon: 'groups', label: 'boardView.tabRoom', key: 'tabReview' },
   lookup: { icon: 'menu_book', label: 'games.study.tab.lookup', key: 'tabLookup' },
 } as const satisfies Record<string, { icon: string; label: string; key: ShortcutId }>;
 export type BoardTab = keyof typeof BOARD_TABS;

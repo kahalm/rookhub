@@ -1033,15 +1033,27 @@ describe('AnalysisRoomComponent', () => {
     it('Leiste und Seitenspalte enden an derselben Kante', async () => {
       await setup({ guestName: 'Ben' });
       show(dto());
-      expect(Math.abs(rect('app-room-bar').right - rect('.side-col').right)).toBeLessThanOrEqual(1);
+      expect(Math.abs(rect('app-room-bar').right - rect('.body').right)).toBeLessThanOrEqual(1);
     });
 
-    it('nichts zu zeigen: die Raum-Engine-Karte belegt keine zweite Lücke', async () => {
+    it('nichts zu zeigen: die Raum-Engine-Karte nimmt keinen Platz', async () => {
       await setup({ guestName: 'Ben' });
       show(dto({ canEdit: false }));
-      const people = el().querySelector('.people-card') ?? el().querySelector('.people')!.closest('mat-card')!;
-      expect(rect('app-analysis-engine-card').top - people.getBoundingClientRect().bottom).toBeCloseTo(12, 0);
-      expect(rect('app-room-engine-card').height).toBe(0);
+      expect(el().querySelector('app-room-engine-card')?.getBoundingClientRect().height ?? 0).toBe(0);
+    });
+
+    it('Tasten: 2 öffnet den Reiter „Raum“, 1 die Züge, e schaltet die eigene Engine', async () => {
+      await setup({ guestName: 'Ben' });
+      show(dto());
+      const press = (key: string) => c.onKey(new KeyboardEvent('keydown', { key }));
+      press('2');
+      fixture.detectChanges();
+      expect(rect('.people').height).toBeGreaterThan(0);
+      press('1');
+      expect(c.tabs.movesShown()).toBeTrue();
+      const on = c.engineOn;
+      press('e');
+      expect(c.engineOn).toBe(!on);
     });
 
     it('für die Leitung steht die Raum-Engine-Karte da', async () => {

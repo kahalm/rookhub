@@ -57,6 +57,13 @@ import { RoomSettings, rulesRequest, settingsOf } from './room-rules';
 import { RoomRulesDialogComponent, RoomRulesDialogData, RoomRulesResult } from './room-rules-dialog.component';
 import { RoomShareDialogComponent } from './room-share-dialog.component';
 import { MoveNavComponent } from '../../../shared/move-nav/move-nav.component';
+import { MatMenuModule } from '@angular/material/menu';
+import { SanPipe } from '../../../shared/chess/san.pipe';
+import { ShortcutKeyPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
+import { BOARD_FRAME_STYLES } from '../../../shared/board-view/board-frame.styles';
+import { BoardTabsComponent } from '../../../shared/board-view/board-tabs.component';
+import { BoardTabsState } from '../../../shared/board-view/board-tabs-state';
+import { PresentService } from '../../../shared/present/present.service';
 
 /** So oft meldet der Browser seine Stelle (freier Modus) höchstens. */
 export const ROOM_CURSOR_MS = 1500;
@@ -102,8 +109,9 @@ export function participantLabels(people: readonly { id: string; name: string }[
     FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatSlideToggleModule, TranslatePipe, IconLabelDirective, HelpHintComponent, LoadErrorComponent, ShareUnavailableComponent, AnalysisBoardComponent,
     AnalysisEngineCardComponent, AnalysisMoveTreeComponent, AnalysisGameActionsComponent, EvalPeekComponent,
-    RoomNotesCardComponent, RoomEngineCardComponent, MoveNavComponent, RoomBarComponent],
+    RoomNotesCardComponent, RoomEngineCardComponent, MoveNavComponent, RoomBarComponent, MatMenuModule, SanPipe, ShortcutKeyPipe, BoardTabsComponent],
   templateUrl: './analysis-room.component.html',
+  styles: [BOARD_FRAME_STYLES],
   styleUrl: './analysis-room.component.scss',
 })
 export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation {
@@ -111,6 +119,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
   private readonly router = inject(Router);
   private readonly rooms = inject(AnalysisRoomService);
   readonly auth = inject(AuthService);
+  readonly present = inject(PresentService);
+  readonly tabs = new BoardTabsState(['moves', 'room'], 'rookhub_room_tab');
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
   private readonly dialog = inject(MatDialog);
@@ -225,6 +235,11 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
   /** Läuft die eigene Engine wirklich? (eingeschaltet UND laut Engine-Stufe erlaubt) */
   /** Vollbild-Knopfzeile über dem Brett: die Bewertungsleiste beginnt erst darunter (wie das Analysebrett). */
   readonly fsRow = fullscreenSupported();
+  /** Über den Reitern: Hinweis, Name, Engine; ohne etwas davon entfällt die Zeile. */
+  get topShown(): boolean {
+    return this.state.privateTry || this.state.detached || this.onLocal || this.needsName || this.engineActive || !!this.engineFailed
+      || this.state.canShareEngine || !!this.sharedHere || this.sharedElsewhere || this.state.engine !== 'free';
+  }
   get engineActive(): boolean { return this.engineOn && this.state.ownEngineAllowed; }
   /** Geteilte Linien eines anderen zu genau dieser Stellung. */
   get sharedHere() { return this.state.sharedLinesAt(this.currentPath); }
@@ -1037,7 +1052,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
     };
   }
 
-  shortcuts(): ShortcutId[] { return available([this.loaded, 'previous', 'next'], [this.loaded && (this.state.mayTryPrivate || this.state.privateTry), 'privateTry']); }
+  shortcuts(): ShortcutId[] { return available([this.loaded, 'previous', 'next', 'tabMoves', 'tabReview'], [this.loaded && this.state.ownEngineAllowed, 'engine'], [this.loaded && (this.state.mayTryPrivate || this.state.privateTry), 'privateTry']); }
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
@@ -1045,6 +1060,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
     const id = shortcutOf(e);
     if (id === 'previous') { e.preventDefault(); this.prev(); }
     else if (id === 'next') { e.preventDefault(); this.next(); }
+    else if ((id === 'tabMoves' || id === 'tabReview') && this.tabs.selectByKey(id)) e.preventDefault();
+    else if (id === 'engine' && this.state.ownEngineAllowed) { e.preventDefault(); if (!e.repeat) this.onEngineToggle(!this.engineOn); }
     else if (isShortcut(e, 'privateTry') && (this.state.mayTryPrivate || this.state.privateTry)) {
       e.preventDefault();
       this.setPrivate(!this.state.privateTry);
