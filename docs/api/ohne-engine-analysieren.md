@@ -166,3 +166,9 @@ Engine) — ohne Engine will man die Partie aber von vorn durchdenken.
 
 Specs: `line-study.util.spec.ts` („wo ‚ohne Engine‘ beim Wiederöffnen steht“), `analysis.component.spec.ts` („wo das Brett
 beim Öffnen steht“).
+
+## Nachtrag — eigene Partien bleiben auf der Partieseite
+
+Für eigene Partien (`/games/:id`) entfällt der Wechsel aufs Analysebrett: eigene Züge, Symbole und Kommentare gehen dort in denselben Linien-Baum, statt „Ohne
+Engine“ gibt es den Schalter „Bewertungen“. `?blind=1`, `?ask=1` und `/analysis?game=/games/<id>` führen dorthin. Das Analysebrett bleibt für freie Stellungen;
+Vereinspartien laufen weiter wie oben. Einzelheiten: `docs/frontend/live-engine-eigene-zuege-auf-der-partieseite.md`, „Eigene Partie“.
