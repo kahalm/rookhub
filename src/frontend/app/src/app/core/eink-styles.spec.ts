@@ -179,6 +179,7 @@ describe('_eink.scss (E-Ink-Modus)', () => {
   it('d4-rk-progress-bulb-light-red: „mit Tipp“-Farbe im Modus dunkelgrau (Bedeutung trägt das Symbol)', () => {
     setEinkActive(true);
     expect(getComputedStyle(document.documentElement).getPropertyValue('--rh-hint').trim()).toBe('#4d4d4d');
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--rh-gold-mid').trim()).toBe('#000');
   });
 
   it('d5-rk-eink-fokus-doppelrahmen: im Formularfeld ist der Feldrahmen der eine Fokusrahmen (3 px schwarz), kein Innenrahmen', () => {

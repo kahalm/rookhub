@@ -25,6 +25,8 @@ import { chessableQueueLabel } from '../chessable/chessable-progress.util';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { ActivityTimerTileComponent } from '../training-goals/activity-timer-tile.component';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
+import { GoldIconName } from '../../shared/gold-icon/gold-icons';
 import { formatPct } from '../../shared/format/pct';
 import { CountPipe } from '../../shared/format/count';
 import { activeWoodpeckerPlan, shownCycle, WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.service';
@@ -54,7 +56,7 @@ export interface TileSubtitle {
 /** Definition einer Dashboard-Kachel (Modul). Inhalt/Eignung/Untertitel werden lazy ausgewertet. */
 interface TileDef {
   id: string;
-  icon: string;
+  icon: GoldIconName;
   titleKey: string;
   /** Ob die Kachel für diesen Nutzer überhaupt in Frage kommt (Menü-Sichtbarkeit / Admin). */
   eligible: () => boolean;
@@ -97,7 +99,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
   selector: 'app-dashboard',
   standalone: true,
   imports: [
-    CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
+    GoldIconComponent, CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule,
     MatListModule, MatProgressBarModule, IconLabelDirective, DragDropModule, TranslatePipe,
     ActivityTimerTileComponent, WoodpeckerTileComponent, YearReviewEntryComponent, CountPipe,
   ],
@@ -165,7 +167,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
               </div>
             }
             <mat-card-header>
-              <mat-icon mat-card-avatar>{{ tile.icon }}</mat-icon>
+              <app-gold-icon mat-card-avatar [name]="tile.icon" [size]="40" />
               <mat-card-title>{{ tile.titleKey | translate }}</mat-card-title>
               @if (sub.parts; as parts) {
                 <mat-card-subtitle>@for (p of parts; track p.key; let pFirst = $first) {@if (!pFirst) {&ngsp;}<span class="sub-part">{{ p.key | translate:p.params }}</span>}</mat-card-subtitle>
@@ -285,7 +287,6 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     @media (min-width: 2400px) {
       .dashboard-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
-    mat-icon[mat-card-avatar] { font-size: 40px; width: 40px; height: 40px; }
     /* b1-rk-dash-puzzles-pipe (DESIGN 5.13): Trenner „ · “ als ::before der folgenden Angabe; das Leerzeichen davor
        steht im Markup (&ngsp;), dort bricht die Zeile — der Punkt beginnt dann die neue Zeile, hängt nie am Ende. */
     .sub-part + .sub-part::before { content: '· '; }
@@ -404,7 +405,7 @@ export class DashboardComponent implements OnInit {
   /** Statische Kacheldefinitionen; Closures greifen lazy auf die Live-Felder zu. */
   private readonly tileMap: Record<string, TileDef> = {
     puzzles: {
-      id: 'puzzles', icon: 'extension', titleKey: 'dashboard.puzzles.title',
+      id: 'puzzles', icon: 'puzzle', titleKey: 'dashboard.puzzles.title',
       eligible: () => this.menuKeys.has('puzzles'),
       // a1-rk-dash-prozent-komma: Prozent in der Oberflächensprache („78,6 %“ / „78.6%“), nicht roh in den Text.
       // b1-rk-dash-puzzles-pipe: zwei Angaben statt „Elo … | … gelöst“ in einem Text — Trenner „ · “ per CSS.
@@ -433,14 +434,14 @@ export class DashboardComponent implements OnInit {
       buttons: [],   // eigener Inhalt via <app-activity-timer-tile>
     },
     courses: {
-      id: 'courses', icon: 'school', titleKey: 'dashboard.courses.title',
+      id: 'courses', icon: 'course', titleKey: 'dashboard.courses.title',
       eligible: () => this.menuKeys.has('courses'),
       // a1-rk-dash-mehrzahl: Einzahl über das Schlüsselpaar …/…One (DESIGN 5.13).
       subtitle: () => ({ key: this.courseCount === 1 ? 'dashboard.courses.countOne' : 'dashboard.courses.count', params: { count: this.courseCount } }),
       buttons: [{ labelKey: 'dashboard.courses.open', link: '/courses' }],
     },
     pinnedCourses: {
-      id: 'pinnedCourses', icon: 'push_pin', titleKey: 'dashboard.pinnedCourses.title',
+      id: 'pinnedCourses', icon: 'pin', titleKey: 'dashboard.pinnedCourses.title',
       // Zeigt sich normal nur, wenn ≥1 Kurs angepinnt ist; im Bearbeitungsmodus immer (positionierbar),
       // dann mit Leer-Hinweis. Inhalt wird im Template gesondert gerendert (Liste + je 2 Start-Buttons).
       eligible: () => this.menuKeys.has('courses') && (this.editing || this.pinnedCourses.length > 0),
@@ -450,7 +451,7 @@ export class DashboardComponent implements OnInit {
     woodpecker: {
       // Wie die angepinnten Kurse: sichtbar nur mit laufendem Training (im Anpassen-Modus immer, dann mit Leer-Satz).
       // Menüpunkt `woodpecker` aus → nie. Inhalt rendert <app-woodpecker-tile>.
-      id: 'woodpecker', icon: 'autorenew', titleKey: 'woodpecker.title',
+      id: 'woodpecker', icon: 'sync', titleKey: 'woodpecker.title',
       eligible: () => this.menuKeys.has('woodpecker') && (this.editing || this.woodpeckerPlan !== null),
       subtitle: () => {
         const p = this.woodpeckerPlan;
@@ -463,20 +464,20 @@ export class DashboardComponent implements OnInit {
       buttons: [],
     },
     leaderboards: {
-      id: 'leaderboards', icon: 'leaderboard', titleKey: 'dashboard.leaderboards.title',
+      id: 'leaderboards', icon: 'trophy', titleKey: 'dashboard.leaderboards.title',
       eligible: () => this.menuKeys.has('leaderboards'),
       subtitle: () => ({ key: 'dashboard.leaderboards.subtitle' }),
       buttons: [{ labelKey: 'dashboard.leaderboards.view', link: '/leaderboards' }],
     },
 
     friends: {
-      id: 'friends', icon: 'people', titleKey: 'dashboard.friends.title',
+      id: 'friends', icon: 'community', titleKey: 'dashboard.friends.title',
       eligible: () => this.menuKeys.has('friends'),
       subtitle: () => ({ key: this.friendCount === 1 ? 'dashboard.friends.countOne' : 'dashboard.friends.count', params: { count: this.friendCount } }),
       buttons: [{ labelKey: 'dashboard.friends.manage', link: '/friends' }],
     },
     repertoires: {
-      id: 'repertoires', icon: 'library_books', titleKey: 'dashboard.repertoires.title',
+      id: 'repertoires', icon: 'book', titleKey: 'dashboard.repertoires.title',
       eligible: () => this.menuKeys.has('repertoires'),
       subtitle: () => ({ key: this.repertoireCount === 1 ? 'dashboard.repertoires.countOne' : 'dashboard.repertoires.count', params: { count: this.repertoireCount } }),
       buttons: [
@@ -485,38 +486,38 @@ export class DashboardComponent implements OnInit {
       ],
     },
     games: {
-      id: 'games', icon: 'sports_esports', titleKey: 'dashboard.games.title',
+      id: 'games', icon: 'rook', titleKey: 'dashboard.games.title',
       eligible: () => this.menuKeys.has('games'),
       subtitle: () => ({ key: 'dashboard.games.subtitle' }),
       buttons: [{ labelKey: 'dashboard.games.open', link: '/games' }],
     },
     favorites: {
-      id: 'favorites', icon: 'favorite', titleKey: 'dashboard.favorites.title',
+      id: 'favorites', icon: 'heart', titleKey: 'dashboard.favorites.title',
       eligible: () => this.menuKeys.has('favorites'),
       subtitle: () => ({ key: this.favoriteCount === 1 ? 'dashboard.favorites.countOne' : 'dashboard.favorites.count', params: { count: this.favoriteCount } }),
       buttons: [{ labelKey: 'dashboard.favorites.open', link: '/favorites' }],
     },
     weekly: {
-      id: 'weekly', icon: 'article', titleKey: 'dashboard.weekly.title',
+      id: 'weekly', icon: 'calendar', titleKey: 'dashboard.weekly.title',
       eligible: () => this.menuKeys.has('weekly'),
       subtitle: () => ({ key: 'dashboard.weekly.subtitle' }),
       buttons: [{ labelKey: 'dashboard.weekly.view', link: '/weekly' }],
     },
     stats: {
-      id: 'stats', icon: 'show_chart', titleKey: 'dashboard.stats.title',
+      id: 'stats', icon: 'analytics', titleKey: 'dashboard.stats.title',
       eligible: () => this.menuKeys.has('stats'),
       subtitle: () => ({ key: 'dashboard.stats.subtitle' }),
       buttons: [{ labelKey: 'dashboard.stats.view', link: '/stats' }],
     },
     analysis: {
-      id: 'analysis', icon: 'analytics', titleKey: 'dashboard.analysis.title',
+      id: 'analysis', icon: 'analysis', titleKey: 'dashboard.analysis.title',
       eligible: () => this.menuKeys.has('analysis'),
       subtitle: () => ({ key: 'dashboard.analysis.subtitle' }),
       buttons: [{ labelKey: 'dashboard.analysis.open', link: '/analysis' }],
     },
     guess: {
       // d3-rk-punktepartie-benennung: Zielscheibe wie das Menü (🎯) — sports_esports trägt schon die Kachel „Partien“.
-      id: 'guess', icon: 'track_changes', titleKey: 'dashboard.guess.title',
+      id: 'guess', icon: 'target', titleKey: 'dashboard.guess.title',
       eligible: () => this.menuKeys.has('guess'),
       subtitle: () => ({ key: 'dashboard.guess.subtitle' }),
       buttons: [{ labelKey: 'dashboard.guess.open', link: '/guess' }],
@@ -531,13 +532,13 @@ export class DashboardComponent implements OnInit {
       // Nur mit Zugriff auf LeagueHub: Recht `league.view` (Admins erfüllen jedes Recht; `has` liest den Live-Stand als
       // Signal, ein Entzug wirkt ohne neues Anmelden) — dieselbe Bedingung, mit der LeagueHub seine Seiten freigibt —
       // und nur, wo sich die Adresse bilden lässt (auf localhost/IP `null`, dann keine Kachel wie kein Menüeintrag).
-      id: 'leagueHub', icon: 'shield', titleKey: 'nav.leagueHub',
+      id: 'leagueHub', icon: 'verified', titleKey: 'nav.leagueHub',
       eligible: () => !!this.handoff.leagueHubUrl && this.auth.has('league.view'),
       subtitle: () => ({ key: 'dashboard.leagueHub.subtitle' }),
       buttons: [{ labelKey: 'dashboard.leagueHub.open', action: () => void this.handoff.jumpToLeagueHub() }],
     },
     chessableQueue: {
-      id: 'chessableQueue', icon: 'cloud_download', titleKey: 'dashboard.chessableQueue.title',
+      id: 'chessableQueue', icon: 'cloud-download', titleKey: 'dashboard.chessableQueue.title',
       eligible: () => this.auth.has('chessable.admin'),
       subtitle: () => ({
         key: this.chessableActive.length === 1 ? 'dashboard.chessableQueue.countOne' : 'dashboard.chessableQueue.count',

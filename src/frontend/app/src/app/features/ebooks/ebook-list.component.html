@@ -182,7 +182,7 @@
 
     @if (items.length === 0) {
       <div class="empty-state eb-empty">
-        <mat-icon>menu_book</mat-icon>
+        <app-gold-icon name="book" />
         <p>{{ (filtered ? 'ebooks.emptyFiltered' : 'ebooks.empty') | translate }}</p>
         @if (filtered) {
           <!-- c1-eb-filter-empty-no-reset: der Leerzustand bietet immer einen Weg weiter (DESIGN 5.10). -->

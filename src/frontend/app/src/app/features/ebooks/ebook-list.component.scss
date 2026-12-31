@@ -56,8 +56,6 @@
 }
 
 .eb-empty { text-align: center; padding: 2rem 1rem; }
-/* Nur das Leerzustands-Symbol, nicht das im Knopf (c1-eb-empty-upload-icon, wie .empty-state > mat-icon). */
-.eb-empty > mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: .5; }
 .eb-empty p { margin: 8px 0 12px; }
 
 .eb-grid {

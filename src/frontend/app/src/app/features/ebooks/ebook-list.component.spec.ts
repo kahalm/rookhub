@@ -491,7 +491,6 @@ describe('EbookListComponent', () => {
 
   it('c1-eb-empty-upload-icon: das große Leerzustands-Symbol trifft nur das direkte Kind, nicht das im Knopf', () => {
     const css = compactCss(EbookListComponent);
-    expect(css).toMatch(/\.eb-empty(\[[^\]]*\])?>mat-icon(\[[^\]]*\])?\{font-size:40px/);
     expect(css).not.toMatch(/\.eb-empty(\[[^\]]*\])?mat-icon/);
   });
 

@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatInputModule } from '@angular/material/input';
@@ -68,7 +69,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
   standalone: true,
   // Je Seite bereitgestellt (wie auf der Partieseite): die Dialoge öffnen über den MatDialog dieser Seite.
   providers: [GameActionsService],
-  imports: [IconLabelDirective,
+  imports: [GoldIconComponent, IconLabelDirective,
     CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatInputModule, LoadErrorComponent,
     MatProgressSpinnerModule, MatCheckboxModule, MatMenuModule, MatDialogModule, MatFormFieldModule, MatSelectModule,
     TranslatePipe, PctPipe, HelpHintComponent, MatTabsModule,
@@ -221,7 +222,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
         <p class="kind-empty">{{ (mine() ? 'games.onlyMineEmpty' : kind() === 'online' ? 'games.kind.emptyOnline' : 'games.kind.emptyOtb') | translate }}</p>
       } @else if (games.length === 0) {
         <mat-card class="empty-state">
-          <mat-icon>sports_esports</mat-icon>
+          <app-gold-icon name="rook" />
           <!-- a1-rk-games-leer-zwei-saetze: ein Satz, eine Aktion (DESIGN 5.10); der RepCheck-Weg steht im .hint darüber. -->
           <p>{{ 'games.empty' | translate }}</p>
           <button mat-stroked-button class="empty-upload" (click)="uploadPgn()">
@@ -411,7 +412,6 @@ export type AnalysisState = 'none' | 'running' | 'done';
     .hint.has-games { display: none; }
     .center { display: flex; justify-content: center; padding: 40px; }
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
-    .empty-state > mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
     /* Turnier unter den Namen (0.954.0): eine Zeile, gekürzt; der volle Name im Tooltip. */
     .event { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem;
       line-height: 1.35; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }

@@ -635,6 +635,7 @@ body.reading-frame-mode, body.learn-frame-mode {
 }
 .empty-state > p { margin: 0.5rem 0; }
 .empty-state > mat-icon { display: block; margin: 0 auto 0.5rem; }
+.empty-state > app-gold-icon { margin: 0 auto 0.5rem; }
 
 /* Löschen im ⋮-Menü (docs/DESIGN.md 5.5): rotes Symbol aus dem Fehler-Token statt festem #e53935 je Komponente. */
 .mat-mdc-menu-item.delete-item mat-icon { color: var(--rh-error); }

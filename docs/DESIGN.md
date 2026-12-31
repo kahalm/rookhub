@@ -147,6 +147,11 @@ Dialoge: Material-Vorgabe; der Spielweise-Dialog 20 px, als Blatt am Handy `20px
 
 - Symbole: **Material Icons** (Ligaturen, `<mat-icon>`), ebenfalls selbst ausgeliefert. KidHub nutzt Emoji
   (🦉, 🌐, ★, ✓).
+- **Goldene Schmuck-Symbole** (`app-gold-icon`, `shared/gold-icon/`, 1.241.0): nur RookHub, nur **groß** — Startseiten-Kacheln
+  (40 px) und Leerzustände (56 px). In Menüs, Knöpfen und Listen bleiben Material Icons (die Linien laufen unter 40 px zu).
+  Verlauf aus `--rh-gold-light/-mid/-deep` (hell dunkleres Gold, E-Ink schwarz), kein Leuchten, rein dekorativ
+  (`aria-hidden`). Fehler- und Sperrzustände (`link_off`, `lock`, `cloud_off`) behalten Material. Neues Motiv: Raster 128,
+  Strich 6, Punkte 13, als Pfad in `gold-icons.ts`; auf der Startseite hat jede Kachel ein eigenes.
 - Kleintext in RookHub: 0.85rem / 0.8rem / 0.9rem am häufigsten; Abzeichen 0.72rem.
 - Zahlen in Tabellen: `font-variant-numeric: tabular-nums` (LeagueHub/ClubHub global auf `body`).
 - Codes, FEN, Formular-Rohtext: `ui-monospace, SFMono-Regular, Menlo, monospace`.
@@ -2817,6 +2822,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | 1.241.0 | RookHub: goldene Linien-Symbole auf den Startseiten-Kacheln und in sieben Leerzuständen (3.5) | Eigener Stil an großen Stellen; klein bleiben Material Icons lesbarer | Iconpack des Users, Wunsch 31.12. |
 | 2026-12-30 | 1.234.0 | RookHub, Gesamtbaum: Bewertungsfeld auch im ausgeglichenen Bereich gefüllt (grau, wie Remis im Balken); dritte Reihenfolge „Bewertung“ (8.1) | Nur mit Rahmen hatte das Feld die Grundfarbe des Designs und hob sich kaum von hell oder dunkel ab; den besten Zug ohne Suchen finden | Nutzerwunsch 30.12. |
 | 2026-12-28 | 1.238.0 | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile; der Kopf bricht am Handy um, wenn die Symbolknöpfe nicht in eine Zeile passen (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |
 | 2026-12-29 | 1.238.0 | RookHub, Leseansicht (8.1): aus der Engine-Linie angetippte Züge bleiben als „Eigene Züge“ stehen, ← geht Zug für Zug zurück | Die Züge waren nirgends zu sehen, und ← sprang in der Linie zurück | Wunsch User 29.12. |

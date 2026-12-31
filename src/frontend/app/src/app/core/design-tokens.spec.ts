@@ -9,7 +9,8 @@ import { parseColor } from '../testing/contrast';
  * (Browser-Leinwand), Karte und Dialog. Genau daran scheiterten die festen Hex-Werte im
  * Standard-Dunkelmodus (#c62828 ≈ 3:1, #1976d2 ≈ 3,6:1 auf #1e1e1e).
  */
-const TOKENS = ['--rh-error', '--rh-success', '--rh-warn', '--rh-info', '--rh-accent', '--rh-hint'] as const;
+const TOKENS = ['--rh-error', '--rh-success', '--rh-warn', '--rh-info', '--rh-accent', '--rh-hint',
+  '--rh-gold-light', '--rh-gold-mid', '--rh-gold-deep'] as const;
 
 /** Leinwand + die Material-Flaechen, auf denen Text steht (Seite, Karte, Dialog; ohne -highest). */
 const LIGHT_SURFACES = ['#ffffff', 'var(--mat-sys-surface)', 'var(--mat-sys-surface-container-low)',

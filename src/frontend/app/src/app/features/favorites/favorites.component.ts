@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -24,7 +25,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
   selector: 'app-favorites',
   standalone: true,
   imports: [
-    CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective,
+    GoldIconComponent, CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective,
     MatProgressSpinnerModule, TranslatePipe, LoadErrorComponent, RouterModule, PuzzleThemePipe, OpenRoomButtonComponent,
   ],
   template: `
@@ -44,7 +45,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
         <app-load-error (retry)="load()" />
       } @else if (favorites.length === 0) {
         <mat-card class="empty-state">
-          <mat-icon>favorite_border</mat-icon>
+          <app-gold-icon name="heart" />
           <p class="empty-title">{{ 'favorites.empty' | translate }}</p>
           <p class="empty-hint">{{ 'favorites.emptyHint' | translate }}</p>
           <a mat-flat-button color="primary" routerLink="/puzzles">
@@ -101,8 +102,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
     .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0; font-size: 0.9rem; }
     .center { display: flex; justify-content: center; padding: 40px; }
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
-    .empty-state mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
-    .empty-state a mat-icon { font-size: 20px; width: 20px; height: 20px; opacity: 1; }
+    .empty-state a mat-icon { font-size: 20px; width: 20px; height: 20px; }
     .empty-state p { margin: 0; }
     .empty-title { font-size: 1.05rem; }
     /* a1-rk-leer-hinweis-blass: .empty-state blasst schon auf 60 % ab — nicht ein zweites Mal (36 %, hell ~2,5:1). */

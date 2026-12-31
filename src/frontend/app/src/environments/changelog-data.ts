@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.241.0', date: '2026-12-31', changes: [
+      {
+        en: 'New golden line icons on the tiles of the start page and wherever a list is still empty (games, favourites, e-books, worksheets, leaderboards, videos, training history). They follow the light, dark and e-ink look.',
+        de: 'Neue goldene Linien-Symbole auf den Kacheln der Startseite und dort, wo eine Liste noch leer ist (Partien, Favoriten, E-Books, Aufgabenblätter, Bestenlisten, Videos, Trainingsverlauf). Sie passen sich hellem, dunklem und E-Ink-Design an.',
+      },
+    ],
+  },
+  {
     version: '1.240.1', date: '2026-12-31', changes: [
       {
         en: 'Player preparation: importing games is stricter about who played. An initial only counts when it stands in the same place as the first name, and games from before 1970 no longer move to a similarly named player just because one source gives a FIDE ID.',

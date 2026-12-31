@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
@@ -30,7 +31,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-worksheet-list',
   standalone: true,
-  imports: [IconLabelDirective, HelpHintComponent,
+  imports: [GoldIconComponent, IconLabelDirective, HelpHintComponent,
     CommonModule, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule,
     MatIconModule, MatInputModule, MatMenuModule, MatProgressSpinnerModule, MatTooltipModule,
     TranslatePipe,

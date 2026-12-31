@@ -705,7 +705,7 @@ describe('DashboardComponent a1 (Mehrzahl, Prozent, Knopfzeile)', () => {
     const icons = tiles.map(t => t.icon);
     const dup = icons.filter((ic, i) => icons.indexOf(ic) !== i);
     expect(dup).withContext(tiles.map(t => `${t.id}:${t.icon}`).join(', ')).toEqual([]);
-    expect(tiles.find(t => t.id === 'guess')!.icon).toBe('track_changes');
+    expect(tiles.find(t => t.id === 'guess')!.icon).toBe('target');
   });
 });
 
@@ -872,7 +872,7 @@ describe('DashboardComponent: ganze Kachel klickbar', () => {
     expectWholeTileClickable(card, open);
     clickFreeSpot(card, open);
     clickCenter(card.querySelector('mat-card-title')!);
-    clickCenter(card.querySelector('mat-icon[mat-card-avatar]')!);
+    clickCenter(card.querySelector('app-gold-icon[mat-card-avatar]')!);
     expect(went()).toEqual(['/courses', '/courses', '/courses']);
   });
 

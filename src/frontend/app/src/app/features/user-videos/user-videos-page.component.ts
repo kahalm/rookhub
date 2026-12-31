@@ -4,6 +4,7 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { combineLatest, filter, map, switchMap } from 'rxjs';
@@ -32,7 +33,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-user-videos-page',
   standalone: true,
-  imports: [DatePipe, RouterLink, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
+  imports: [GoldIconComponent, DatePipe, RouterLink, MatButtonModule, MatCardModule, MatIconModule, TranslatePipe, HelpHintComponent, IconLabelDirective,
     LoadErrorComponent, LoadingSpinnerComponent, UserVideoPlayerComponent, UserVideoDownloadMenuComponent],
   template: `
     <div class="page">
@@ -50,7 +51,7 @@ import {
                         (retry)="load()" />
       } @else if (videos().length === 0) {
         <div class="empty-state">
-          <mat-icon class="empty-icon" aria-hidden="true">video_library</mat-icon>
+          <app-gold-icon name="play" />
           <p>{{ 'userVideos.empty' | translate }}</p>
           <p class="empty-hint">{{ 'userVideos.emptyHint' | translate }}</p>
         </div>
@@ -152,7 +153,6 @@ import {
     .empty-state { text-align: center; padding: 2rem 1rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .empty-state p { margin: 0 0 .5rem; }
     .empty-hint { font-size: .9em; }
-    .empty-icon { font-size: 40px; width: 40px; height: 40px; }
     .missing { display: flex; align-items: center; gap: 8px; margin: 4px 0 1rem; color: var(--rh-error, var(--mat-sys-error)); }
     .missing mat-icon { flex: none; }
     .player-card { margin-bottom: 1.5rem; scroll-margin-top: 72px; }

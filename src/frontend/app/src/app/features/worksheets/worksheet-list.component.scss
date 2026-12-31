@@ -36,7 +36,6 @@
 /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
 @media (max-width: 299.98px) { .wl-sheet { flex-wrap: wrap; } .wl-meta { flex: 1 0 100%; } }
 .wl-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
-.wl-empty mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
 
 /* UI-Sweep a1 (a1-rk-ws-liste-aktionen-eigene-zeile): auch am Handy bleiben Stift/PDF/Löschen oben rechts in der
    Titelzeile (DESIGN 5.2) — Titel und Meta brechen in sich um, statt die Knöpfe in eine eigene Zeile zu schieben. */
