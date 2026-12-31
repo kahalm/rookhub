@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.239.0', date: '2026-12-31', changes: [
+      {
+        en: '“In which repertoires?”: “Go through all” opens the lines found one after another in the reading view, each starting at the position you searched for.',
+        de: '„In welchen Repertoires?“: „Alle durchgehen“ öffnet die gefundenen Linien nacheinander in der Leseansicht, jede ab der gesuchten Stellung.',
+      },
+      {
+        en: 'The tree view there has a button “Open in the repertoire tree” that leads to the same position. On the game page, “Flip board” is now above the board as everywhere else.',
+        de: 'In der Sicht „Baum“ führt „Im Gesamtbaum öffnen“ dort an dieselbe Stellung. Auf der Partieseite steht „Brett drehen“ jetzt wie überall über dem Brett.',
+      },
+    ],
+  },
+  {
     version: '1.238.0', date: '2026-12-31', changes: [
       {
         en: 'Learning in the repertoire trainer is rebuilt: moves and comments form one reading text, each portion is read at your own pace and then played. Every move now waits for “Continue”; portions, repetitions and chapters can be set under “Learning settings”. Variations can be played through on a second board.',
