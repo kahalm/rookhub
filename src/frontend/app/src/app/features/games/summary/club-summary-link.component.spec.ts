@@ -289,7 +289,10 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
     f.detectChanges();
     expect(el.querySelector('.summary-wait')?.textContent).toContain('games.summary.queued');
     expect(el.querySelector('.summary-timer')).toBeNull();
-    expect(el.querySelector('.wait-info')).toBeNull();
+    // d15: der ⓘ nennt den Stand in niedrigen Fenstern, wo der Text verborgen ist; sonst ist er aus.
+    const info = el.querySelector('.wait-info')!;
+    expect(info.getAttribute('aria-label')).toBe('games.summary.queued');
+    expect(getComputedStyle(info).display).toBe('none');
   });
 
   it('beim Schreiben immer „wird geschrieben“, auch wenn die Bereitschaft wieder kippt', () => {
@@ -299,7 +302,35 @@ describe('ClubSummaryLinkComponent (0.913.0)', () => {
     f.detectChanges();
     expect(el.querySelector('.summary-wait')?.textContent).toContain('games.summary.running');
     expect(el.querySelector('.summary-timer')?.textContent).toBe('0:04');
+    expect(el.querySelector('.wait-info')!.getAttribute('aria-label')).toBe('games.summary.running');
+  });
+
+  it('Leerzustand der Zusammenfassungsseite (prominent): der Text bleibt auch in niedrigen Fenstern stehen (d15)', () => {
+    const { f, http, el } = setup(true);
+    http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'requested', readiness: readinessDone });
+    f.detectChanges();
+    expect(el.querySelector('.summary-wait')!.classList).toContain('short');
+    f.componentRef.setInput('prominent', true);
+    f.detectChanges();
+    expect(el.querySelector('.summary-wait')!.classList).not.toContain('short');
     expect(el.querySelector('.wait-info')).toBeNull();
+  });
+
+  it('Anfordern in der Partie-Kopfzeile: bis 768 px Symbolknopf mit Namen, auf der Zusammenfassungsseite mit Text (d15)', () => {
+    const header = setup(true);
+    header.http.expectOne(byUrl('/api/league/club/games/236/summary')).flush(none);
+    header.f.detectChanges();
+    const btn = header.el.querySelector('.summary-request')!;
+    expect(btn.classList).toContain('compact');
+    expect(btn.getAttribute('aria-label')).toBe('games.summary.request');
+    expect(btn.getAttribute('title')).toBe('games.summary.request');
+    const css = (ClubSummaryLinkComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n').replace(/\s+/g, ' ');
+    expect(css).toMatch(/@media \(max-width: 768px\) \{ ?\.summary-request\.compact[^{]*\{ ?width: 44px; min-width: 44px; height: 44px/);
+    TestBed.resetTestingModule();
+    const page = setup(true, true);
+    page.http.expectOne(byUrl('/api/league/club/games/236/summary')).flush({ ...none, status: 'done', markdown: '# x' });
+    page.f.detectChanges();
+    expect(page.el.querySelector('.summary-request')!.classList).not.toContain('compact');
   });
 
   it('ohne Zeitangabe des Servers oder fertig: kein Zähler', () => {

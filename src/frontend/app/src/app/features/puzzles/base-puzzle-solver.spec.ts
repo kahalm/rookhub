@@ -768,6 +768,13 @@ describe('BasePuzzleSolver Durchsicht blättern (geteilte Vorgabe)', () => {
     solver.reviewNext();              // manuell → Wiedergabe stoppt
     tick(5000);
     expect(solver.reviewIndex).toBe(1);
+
+    solver.revealSolution();
+    solver.reviewLast();              // Sprung ans Ende stoppt die Wiedergabe ebenso
+    expect(solver.reviewIndex).toBe(solver.reviewTotal);
+    solver.reviewFirst();
+    tick(5000);
+    expect(solver.reviewIndex).toBe(0);
     solver.reviewMode = true;
     solver.exitReview();
     expect(solver.reviewMode).toBeFalse();

@@ -35,6 +35,7 @@ describe('BroadcastsPageComponent', () => {
   it('Hilfen: Termin, Stand, Absagen', () => {
     expect(broadcastDates(B())).toBe('22.08.–29.08.2026');
     expect(broadcastDates(B({ endsAt: '2026-08-22' }))).toBe('22.08.2026');
+    expect(broadcastDates(B({ startsAt: '2025-12-10', endsAt: '2026-04-19' }))).toBe('10.12.2025–19.04.2026');
     expect(broadcastDates(B({ startsAt: null }))).toBe('');
     expect(broadcastStatus(B())).toBe('fertig — 88 Partien mit Ligaspielern');
     expect(broadcastStatus(B({ finished: false, games: 1 }))).toBe('läuft — 1 Partie mit Ligaspielern, alle 6 Stunden nachgeholt');
@@ -134,6 +135,26 @@ describe('BroadcastsPageComponent', () => {
     (el().querySelector('.bc-page .bc-head .chk-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el().querySelector('.info-panel')?.textContent).toContain('FIDE-ID');
+  });
+
+  // d15-l-uebertragung-hinzufuegen-grund (DESIGN 5.4): gesperrter Knopf nennt seinen Grund
+  it('ohne Link ist „Hinzufügen und einspielen" gesperrt und nennt den Grund; mit Link frei, Grund weg', async () => {
+    api.broadcasts.and.resolveTo([B()]);
+    create();
+    await fixture.whenStable();
+    fixture.componentInstance.addOpen.set(true);
+    fixture.detectChanges();
+    const submit = el().querySelector('.bc-add button[type=submit]') as HTMLButtonElement;
+    expect(submit.disabled).toBeTrue();
+    expect(el().querySelector('.bc-add #bc-why')?.textContent).toContain('Erst den Link');
+    expect(submit.getAttribute('aria-describedby')).toBe('bc-why');
+    const input = el().querySelector('.bc-add input') as HTMLInputElement;
+    input.value = 'https://lichess.org/broadcast/open/abcdefgh';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(submit.disabled).toBeFalse();
+    expect(el().querySelector('#bc-why')).toBeNull();
+    expect(submit.hasAttribute('aria-describedby')).toBeFalse();
   });
 
   it('ohne Übertragungen bleibt „+ Hinzufügen" erreichbar', async () => {

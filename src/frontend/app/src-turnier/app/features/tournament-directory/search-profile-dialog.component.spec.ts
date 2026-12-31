@@ -70,6 +70,11 @@ describe('SearchProfileDialogComponent', () => {
     });
   }
 
+  it('Titel beginnt ohne führenden Leerraum (d15-t-dialogtitel-eingerueckt)', async () => {
+    await setup();
+    expect(fixture.nativeElement.querySelector('h2[mat-dialog-title]').textContent).toMatch(/^\S/);
+  });
+
   it('verweigert das Speichern ohne Namen', async () => {
     await setup();
     component.lat = 47.8;

@@ -625,7 +625,13 @@ describe('SharedGameComponent', () => {
       expect(Math.abs(moves.getBoundingClientRect().top - board.getBoundingClientRect().top)).toBeLessThan(2);
       // Auswertung: ab 1280 px eine dritte Spalte rechts der Zugliste, schmaler darunter.
       const side = (el.querySelector('.side-section') as HTMLElement).getBoundingClientRect();
-      if (wide) expect(side.left).toBeGreaterThanOrEqual(moves.getBoundingClientRect().right);
+      if (wide) {
+        expect(side.left).toBeGreaterThanOrEqual(moves.getBoundingClientRect().right);
+        // d15-rk-partieseite-seitenspalte-versetzt: die leere Zeitkurve hinterlässt keinen Abstand über der ersten Karte.
+        const first = Array.from(el.querySelectorAll('.side-section > *')).map(e => e.getBoundingClientRect()).find(r => r.height > 0)!;
+        expect(Math.abs(first.top - moves.getBoundingClientRect().top)).toBeLessThanOrEqual(1);
+        expect(el.querySelector('.side-section')!.classList).toContain('rh-scroll-hint-y');
+      }
       else expect(side.top).toBeGreaterThanOrEqual(board.getBoundingClientRect().bottom);
     } else {
       // Handy-Regeln: Brett volle Breite, Zugliste darunter.

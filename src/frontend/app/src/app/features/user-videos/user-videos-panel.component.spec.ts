@@ -126,4 +126,32 @@ describe('UserVideosPanelComponent', () => {
     await fixture.whenStable();
     expect(el.querySelector('.uv-watched-icon')).toBeNull();
   });
+
+  it('ohne Videos nimmt das Element keinen Platz (auch keinen Abstand der Seite) ein', async () => {
+    const fixture = await make();
+    const panel = (fixture.nativeElement as HTMLElement).querySelector('app-user-videos-panel')!;
+    expect(getComputedStyle(panel).display).toBe('none');
+    http.expectOne('/api/user-videos/for-course/12').flush([uvItem({ id: 1, lessonTitle: 'Eins' })]);
+    await fixture.whenStable();
+    expect(getComputedStyle(panel).display).toBe('block');
+    expect(getComputedStyle(panel.querySelector('.uv-panel')!).marginTop).toBe('0px');
+  });
+
+  it('die Dauer endet mit und ohne Download-Knopf an derselben Kante; nur Geteiltes hält keinen Platz frei', async () => {
+    const fixture = await make();
+    http.expectOne('/api/user-videos/for-course/12').flush([
+      uvItem({ id: 1, lessonNo: 1, lessonTitle: 'Eins', durationSec: 61, shared: true, createdAt: null }),
+      uvItem({ id: 2, lessonNo: 2, lessonTitle: 'Zwei', durationSec: 75 }),
+    ]);
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const [shared, own] = [...el.querySelectorAll('.uv-lesson-time')].map(t => t.getBoundingClientRect().right);
+    expect(Math.abs(shared - own)).toBeLessThan(1);
+    fixture.componentInstance.refId.set(13);
+    await fixture.whenStable();
+    http.expectOne('/api/user-videos/for-course/13').flush([uvItem({ id: 1, shared: true, createdAt: null })]);
+    await fixture.whenStable();
+    expect(el.querySelector('.uv-lesson-row')).not.toBeNull();
+    expect(el.querySelector('.uv-dl-gap')).toBeNull();
+  });
 });

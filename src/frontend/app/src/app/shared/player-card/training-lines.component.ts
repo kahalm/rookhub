@@ -8,7 +8,7 @@ import { HandoffService } from '@rh/core/handoff.service';
 import { localStore, readJson, readRaw, writeJson, writeRaw } from '@rh/core/local-json-store';
 import { readChapterColorOverrides } from '@rh/shared/repertoire/repertoire-color.util';
 import { PLAYER_CARD_API } from './player-card-api';
-import { cardDate, cardLang } from './card-lang';
+import { cardCount, cardDate, cardLang } from './card-lang';
 import { Deviations, deviationText } from './training-lines';
 import { spokenNotation } from '../chess/san-notation';
 import { ChapterColorOverrides, TRAINING_LINES_ALL, TRAINING_LINES_KEY, TRAINING_LINES_STEPS, TRAINING_LINES_TAKE_KEY, TrainingLine, TrainingRepertoireResult, chessableInfo, deviationLabel, plyLabel, TrainingLines, lineText, matchedUntil, percent, trainingFilterParams,
@@ -374,13 +374,14 @@ export class TrainingLinesComponent {
     const name = trainingRepertoireName(this.name());
     // „(bis zu n) Linien“ im Hinweis des Anlegen-Knopfs: die gewählte Zahl, bei „Alle“ bzw. weniger Linien so viele, wie es gibt
     const total = this.data()?.total;
-    const all = { name, max: total != null ? Math.min(this.take(), total) : this.take(), ...params };
+    const all: Record<string, unknown> = { name, max: total != null ? Math.min(this.take(), total) : this.take(), ...params };
+    for (const k of ['n', 'total', 'max', 'lines']) if (typeof all[k] === 'number') all[k] = cardCount(all[k] as number, this.lang);
     const full = key.includes('.') ? key : `prep.trainingRepertoire.${key}`;
     if (this.translate?.getCurrentLang()) {
       const v = this.translate.instant(full, all);
       if (v && v !== full) return v;
     }
-    return GERMAN[key]?.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(all[k as keyof typeof all] ?? '')) ?? key;
+    return GERMAN[key]?.replace(/\{\{(\w+)\}\}/g, (_m, k: string) => String(all[k] ?? '')) ?? key;
   }
 
   /** „Abbrechen" wie überall (common.cancel); in LeagueHub ohne Sprache deutsch. */

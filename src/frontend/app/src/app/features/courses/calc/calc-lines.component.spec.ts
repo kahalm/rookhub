@@ -34,7 +34,9 @@ describe('CalcLinesComponent', () => {
     fixture.componentRef.setInput('tree', tree);
     fixture.componentRef.setInput('startFen', START);
     const usable = () => [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].filter(b => !b.disabled).length;
+    tree.nodes[1].evaluation = '⯹';
     fixture.detectChanges();
+    expect(getComputedStyle((fixture.nativeElement as HTMLElement).querySelector('.cl-eval')!).fontFamily).toContain('RookHub Symbols');
     expect(usable()).toBeGreaterThan(3);
     fixture.componentRef.setInput('readOnly', true);
     fixture.detectChanges();

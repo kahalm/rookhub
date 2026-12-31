@@ -77,7 +77,7 @@ const MID_PAGES = /^\/(?:verein(?:\/neu|\/uebersicht)?|vereine|konten|uebertragu
       <!-- UI-Sweep 2026-10-11 (d2-l-kopf-lede-mobile, z3-l-kopf-lede-laptop): nur abgemeldet, in allen Breiten — Angemeldete
            kennen LeagueHub, der Satz kostete auf jeder Seite ~36–60 px über der Hauptsache. -->
       <p class="wrap lede" [class.work]="work()" [class.anon]="!user()" [class.wide]="wide()" [class.mid]="mid()">Wer sitzt euch gegenüber? Aufstellungs-Prognosen für eure Mannschaftskämpfe.</p>
-      @if (user()) {
+      @if (user() && (nav().view || nav().contribute || nav().manage)) {
         <nav class="wrap tabs" aria-label="Bereiche" [class.wide]="wide()" [class.mid]="mid()">
           @if (nav().view) {
             <!-- d8-l-start-reiter-ohne-aktiv: nur der Pfad exakt — „exact: true“ verglich auch ?liga=…&runde=…, „Prognosen“ war nie aktiv -->

@@ -242,17 +242,21 @@ describe('ProfileComponent (Template bei Ladefehler)', () => {
   it('zeigt Meldung, Erneut-Knopf und die Offline-/Design-Karten statt einer leeren Seite', () => {
     const fixture = render(jasmine.createSpy('getProfile').and.returnValue(throwError(() => ({ status: 0 }))));
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelector('.load-failed')?.textContent).toContain('profile.loadFailed');
+    expect(el.querySelector('app-load-error [role=alert]')?.textContent).toContain('profile.loadFailed');
+    const h1 = el.querySelectorAll('h1');
+    expect(h1.length).toBe(1);
+    expect(h1[0].textContent).toContain('nav.profile');
+    expect(h1[0].compareDocumentPosition(el.querySelector('mat-card')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(el.querySelector('app-offline-settings-card')).not.toBeNull();
     expect(el.querySelector('app-theme-card')).not.toBeNull();
-    expect(el.querySelector('.retry-btn')).not.toBeNull();
+    expect(el.querySelector('app-load-error .retry')).not.toBeNull();
   });
 
   it('Erneut-Knopf laedt das Profil nochmal', () => {
     const getProfile = jasmine.createSpy('getProfile').and.returnValues(
       throwError(() => ({ status: 0 })), throwError(() => ({ status: 500 })));
     const fixture = render(getProfile);
-    (fixture.nativeElement.querySelector('.retry-btn') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('app-load-error .retry') as HTMLButtonElement).click();
     expect(getProfile).toHaveBeenCalledTimes(2);
     expect(fixture.componentInstance.loading).toBeFalse();
   });
@@ -304,6 +308,9 @@ describe('ProfileComponent (Darstellung zuerst)', () => {
     expect(el.querySelector('form.profile-form')).withContext('Profil geladen').not.toBeNull();
     expect(firstChildTag(el)).toBe('app-theme-card');
     expect(el.querySelectorAll('app-theme-card').length).toBe(1);
+    const head = el.querySelector('form.profile-form')!.firstElementChild!;
+    expect(head.tagName).toBe('H4');
+    expect(head.textContent).toContain('profile.personTitle');
   });
 
   it('d3-rk-profil-titel-ohne-abstand: Titel ist ein h1-Seitenkopf ueber der Karte, kein mat-card-title', () => {

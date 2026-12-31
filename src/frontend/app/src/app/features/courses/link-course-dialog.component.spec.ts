@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { LinkCourseDialogComponent } from './link-course-dialog.component';
 
@@ -45,6 +45,17 @@ describe('LinkCourseDialogComponent', () => {
       fixture.detectChanges();
       expect(el.querySelector('mat-dialog-actions > .why[role="status"]')!.textContent).toContain('courses.link.needCourse');
       expect((el.querySelector('.link-btn') as HTMLButtonElement).disabled).toBeTrue();
+    });
+
+    it('Kursname unter dem Titel statt darin, Auswahl als Pflichtfeld', () => {
+      const { fixture, el } = render([{ bookId: 2, displayName: 'B' }]);
+      const t = TestBed.inject(TranslateService);
+      t.setTranslation('en', { courses: { link: { title: 'Link course' } } });
+      t.use('en');
+      fixture.detectChanges();
+      expect(el.querySelector('[mat-dialog-title]')!.textContent).toBe('Link course');
+      expect(el.querySelector('mat-dialog-content > .subtitle')!.textContent).toBe('A');
+      expect(el.querySelector('mat-select')!.getAttribute('aria-required')).toBe('true');
     });
 
     it('mit Auswahl weg, Knopf frei', () => {

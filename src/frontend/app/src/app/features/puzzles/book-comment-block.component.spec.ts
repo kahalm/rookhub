@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BookCommentBlockComponent } from './book-comment-block.component';
 import { CommentSegment } from './comment-variation.util';
 
@@ -12,7 +12,7 @@ describe('BookCommentBlockComponent (Zerlegung Z18)', () => {
     const fixture = TestBed.createComponent(BookCommentBlockComponent);
     for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
     fixture.detectChanges();
-    return { el: fixture.nativeElement as HTMLElement, c: fixture.componentInstance };
+    return { fixture, el: fixture.nativeElement as HTMLElement, c: fixture.componentInstance };
   }
   const seg: CommentSegment = { move: 'Nf3', fen: 'x', from: 'g1', to: 'f3' } as CommentSegment;
 
@@ -23,6 +23,14 @@ describe('BookCommentBlockComponent (Zerlegung Z18)', () => {
     (el.querySelector('.cmt-move') as HTMLButtonElement).click();
     expect(picked).toEqual([seg]);
     expect(el.querySelector('.ctx-comment-expand')).toBeNull();
+  });
+
+  it('Zugschild in der Notation der Oberfläche (d15)', () => {
+    const { fixture, el } = make({ hasLines: true, blocks: [[seg]] });
+    TestBed.inject(TranslateService).use('de');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(el.querySelector('.cmt-move')!.textContent!.trim()).toBe('Sf3');
   });
 
   it('langer Kommentar: gekürzt mit „Ganz lesen“; nur Offline-Hinweis ohne Zeilen', () => {

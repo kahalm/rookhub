@@ -58,13 +58,16 @@ import { ENDGAME_THEMES, progressKey } from './endgame-themes';
     .intro { margin: 4px 0 16px; max-width: 75ch; color: var(--mat-sys-on-surface-variant); }
     .themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
     .theme { display: flex; flex-direction: row; align-items: flex-start; gap: 12px; padding: 16px; }
-    .glyphs { flex: 0 0 auto; min-width: 2.2em; font-size: 2rem; line-height: 1.1; white-space: nowrap; }
+    .glyphs { flex: 0 0 auto; min-width: 2.75em; font-size: 2rem; line-height: 1.1; white-space: nowrap; }
+    .duels .glyphs { min-width: 3.6em; }
     .body { flex: 1 1 auto; min-width: 0; }
     .section { margin: 24px 0 12px; font-size: 1.25rem; line-height: 1.3; }
     h3 { margin: 0; font-size: 1.15rem; line-height: 1.3; }
     h3 a { color: inherit; text-decoration: none; }
     .body p { margin: 4px 0 8px; line-height: 1.4; }
-    @media (max-width: 299.98px) { .theme { flex-direction: column; } }
+    /* Hat eine Zeile der Kachel einen Haken (18 px + 6 px), rücken die ohne ein. */
+    .body:has(app-endgame-progress:not(.open)) app-endgame-progress.open { padding-inline-start: 24px; }
+    @media (max-width: 299.98px) { .theme { flex-direction: column; } .theme .glyphs { min-width: 0; } }
   `],
 })
 export class EndgamesComponent {

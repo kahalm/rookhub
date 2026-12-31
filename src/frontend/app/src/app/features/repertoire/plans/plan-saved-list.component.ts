@@ -68,6 +68,7 @@ import { PlanSavedStore } from './plan-saved.store';
             </app-plan-rule>
           }
         }
+        @if (store.ready() && !store.kept().length && !creating()) { <p class="none">{{ 'plans.saved.empty' | translate }}</p> }
     </section>
     @if (store.dismissed().length) {
       <section class="dismissed">
@@ -101,10 +102,11 @@ import { PlanSavedStore } from './plan-saved.store';
     .gone { margin: 4px 0 0; font-size: 13px; color: var(--rh-warn); --rh-ink: var(--rh-warn); }
     .edit { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; max-width: 640px; }
     .edit-actions { display: flex; gap: 8px; }
-    .dismissed { margin: 0 0 24px -12px; }
-    .dismissed app-plan-rule { margin-left: 12px; }
-    .off { opacity: .75; }
-    .back { margin: 4px 0 0 -12px; }
+    .none { margin: 2px 0 8px; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .dismissed { margin: 0 0 24px; }
+    .dismissed > button { margin-left: -8px; padding-left: 12px; }   /* das Symbol steht 4 px weiter links */
+    .dismissed app-plan-rule.off { border-left-color: var(--mat-sys-outline-variant); background: var(--mat-sys-surface-container); }
+    .back { margin: 4px 0 -8px -12px; }
   `],
 })
 export class PlanSavedListComponent {

@@ -22,7 +22,7 @@ import { GAMES_PAGE, TreePlayerGamesService } from './tree-player-games.service'
         <span class="count" role="status">{{ (svc.total() === 1 ? 'repertoire.tree.gamesOne' : 'repertoire.mergedTree.player.games.count') | translate: { count: svc.total() } }}</span>
       }
     </div>
-    <div class="list">
+    <div class="list rh-scroll-hint-y">
       @if (svc.error(); as err) {
         <app-load-error class="state" [error]="err" messageKey="repertoire.mergedTree.player.games.failed" (retry)="svc.retry()" />
       } @else if (svc.loaded() && svc.games().length === 0) {

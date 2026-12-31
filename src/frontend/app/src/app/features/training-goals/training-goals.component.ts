@@ -378,10 +378,12 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
       .tg-tabs ::ng-deep .mdc-tab { padding: 0 10px; min-width: 0; }
     }
     .intro { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-top: -8px; }
+    /* Dort kürzt styles.scss den h1-Rand auf 6 px — hochgezogen klebte der Satz am Titel. */
+    @media (max-width: 768px) and (max-height: 720px) { .intro { margin-top: 4px; } }
     mat-card { margin-bottom: 16px; }
     /* Abstand zwischen Kartentitel und Inhalt wie in /stats (d14-rk-trainingsziele-titel-klebt). */
     mat-card > mat-card-header + mat-card-content { padding-top: 8px; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; }
     .small { font-size: .8rem; }
     .today-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
     .day-star { font-size: 44px; width: 44px; height: 44px; }
@@ -396,7 +398,7 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .cat-row mat-icon.met { color: var(--rh-success); }
     .cat-name { flex: 1; }
     .cat-weekly { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); padding-top: 10px; }
-    .weekly-tag { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-size: .75rem; font-style: italic; }
+    .weekly-tag { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .75rem; font-style: italic; }
     /* Abstand + Trenner fest im Markup: Angular entfernt Leerraum zwischen Interpolation und @if, und „Spielennoch offen“
        stand zusammengeklebt da (UI-Sweep 2026-10-11, Nachprüfung Runde 3 — ohne Fund-ID). */
     .weekly-sep { display: inline-block; margin: 0 .4em; font-style: normal; }
@@ -415,8 +417,8 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .bd-label { flex: 0 0 32%; }
     .bd-bar { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
     .bd-fill { display: block; height: 100%; border-radius: 4px; }
-    .bd-fill.src { background: #1976d2; }
-    .bd-fill.thm { background: #6a1b9a; }
+    .bd-fill.src { background: var(--rh-info); }
+    .bd-fill.thm { background: var(--rh-theme-bar); }
     /* E-Ink (DESIGN 3.6): Balken als Graustufe auf weißer, umrandeter Bahn. */
     :host-context(html.eink) .bd-bar { background: white; outline: 1px solid black; }
     :host-context(html.eink) .bd-fill.src,
@@ -475,14 +477,14 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     table.history tbody tr { border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     table.history td { font-variant-numeric: tabular-nums; }
     table.history td.strong { font-weight: 600; }
-    table.history .unit { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-size: .8em; }
+    table.history .unit { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .8em; }
     .history-cards { display: none; list-style: none; margin: 0; padding: 0; }
     .hc { padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .hc-head { display: flex; justify-content: space-between; gap: 8px; font-variant-numeric: tabular-nums; }
     .hc-head .strong { font-weight: 600; }
     .hc-parts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .hc-part { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .history-cards .unit { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-size: .8em; }
+    .history-cards .unit { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .8em; }
     @media (max-width: 599.98px) {
       .history-wrap { display: none; }
       .history-cards { display: block; }

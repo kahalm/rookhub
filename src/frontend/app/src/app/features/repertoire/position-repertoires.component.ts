@@ -25,6 +25,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { pgnHeaderText } from '../../shared/pgn-viewer/pgn-header.util';
 
 type PanelMode = 'list' | 'tree' | 'similar';
 const MODE_KEY = 'rookhub_position_reps_mode';
@@ -220,10 +221,10 @@ export function isTimeoutError(err: unknown): boolean {
                   @if (isRepOpen(rep.repertoireId)) {
                     @for (ch of chaptersOf(rep); track ch.name) {
                       <div class="pr-chapter">
-                        @if (ch.name) { <div class="pr-chapter-name">{{ ch.name }}</div> }
+                        @if (shownName(ch.name); as name) { <div class="pr-chapter-name">{{ name }}</div> }
                         @for (line of ch.lines; track line.gameIndex) {
                           <div class="pr-line">
-                            <span class="pr-line-name">{{ (line.lineName | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
+                            <span class="pr-line-name">{{ (shownName(line.lineName) | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
                             <span class="pr-line-actions">
                               <button mat-icon-button (click)="train(rep, line)" [disabled]="busyLine === line.gameIndex + ':' + rep.repertoireId"
                                       [appIconLabel]="'positionInReps.train' | translate">
@@ -276,6 +277,8 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   readonly labelKey = input('positionInReps.button');
 
   readonly autoOpenMax = AUTO_OPEN_MAX;
+  /** PGN-Platzhalter („?“) zählen in der Anzeige als leer; an die Navigation geht der Rohwert. */
+  readonly shownName = pgnHeaderText;
   open = false;
   loading = false;
   error = false;

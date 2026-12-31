@@ -280,4 +280,26 @@ describe('DeviationTrainerComponent (Abweichungen trainieren, 0.892.0)', () => {
     host.remove();
     c.ngOnDestroy();
   });
+
+  it('Schwelle steht in Bauern statt in „cp“, gespeichert wird weiter in Zentibauern', async () => {
+    const c = setup({ deviations: 'prep:42', color: 'w' });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('de', { deviations: { thresholdValue: '{{value}} Bauern' } });
+    translate.use('de');
+    http.expectOne(() => true).flush(ANSWER);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const shown = () => el.querySelector('.threshold .mat-mdc-select-value')!.textContent!.trim();
+    await Promise.resolve();   // mat-select setzt seinen Wert im nächsten Mikrotask
+    fixture.detectChanges();
+    expect(shown()).toBe('0,3 Bauern');
+    el.querySelector<HTMLElement>('.threshold .mat-mdc-select-trigger')!.click();
+    fixture.detectChanges();
+    const options = [...document.querySelectorAll<HTMLElement>('mat-option')];
+    expect(options.map(o => o.textContent!.trim())).toEqual(['0,1 Bauern', '0,3 Bauern', '0,5 Bauern', '1,0 Bauern']);
+    options[2].click();
+    fixture.detectChanges();
+    expect(localStorage.getItem(DEVIATION_THRESHOLD_KEY)).toBe('50');
+    c.ngOnDestroy();
+  });
 });

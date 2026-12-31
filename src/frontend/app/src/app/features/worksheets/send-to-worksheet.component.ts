@@ -53,7 +53,8 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
       </button>
     }
 
-    <mat-menu #targetMenu="matMenu">
+    <!-- nav-submenu: am Handy EINE Fläche mit dem ⋮-Menü (DESIGN 5.5) — nur als Menüzeile, nicht am eigenen Knopf. -->
+    <mat-menu #targetMenu="matMenu" [class]="asButton ? '' : 'nav-submenu'">
       <button mat-menu-item (click)="pick.emit(null)">
         <mat-icon>content_paste</mat-icon>
         <span>{{ 'worksheets.clipboard' | translate }}</span>

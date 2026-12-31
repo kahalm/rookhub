@@ -12,6 +12,8 @@ import { FooterPresenceService } from '../../shared/app-footer/footer-presence';
 import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { Component } from '@angular/core';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 
 /** ActivatedRoute-Ersatz: die Komponente liest die Query laufend aus queryParamMap (UX-038). */
 function routeWith(queryParams: Record<string, string>): any {
@@ -377,6 +379,22 @@ describe('LoginComponent — Hinweis mit Ziel und Einleitung (UX-027)', () => {
       expect(el.querySelector('.auth-sub')).withContext(returnUrl).toBeNull();
       expect(el.textContent).withContext(returnUrl).not.toContain('FREE');
       expect(el.querySelector('.site-note')?.textContent).withContext(returnUrl).toContain('CLUB INTRO');
+    }
+  });
+
+  it('Turnierseite: die Einleitung ist am Handy höchstens drei Zeilen lang (DESIGN 4.6)', async () => {
+    await render({}, [{ provide: AUTH_INTRO, useValue: { login: 'turnier.authIntro.login' } }]);
+    const fixture = TestBed.createComponent(LoginComponent);
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      await useRealTranslations(lang);
+      fixture.detectChanges();
+      inFrame(fixture.nativeElement, 390, root => {
+        const range = root.ownerDocument.createRange();
+        range.selectNodeContents(root.querySelector('.site-note')!);
+        const lines = new Set([...range.getClientRects()].map(r => Math.round(r.top)));
+        expect(lines.size).withContext(lang).toBeGreaterThan(0);
+        expect(lines.size).withContext(lang).toBeLessThanOrEqual(3);
+      });
     }
   });
 

@@ -31,6 +31,7 @@ export class ShareCourseDialogComponent extends ShareWithFriendsDialogBase {
   private courseService = inject(CourseService);
 
   protected readonly i18nPrefix = 'courses.share';
+  protected readonly titleKey = 'courses.share.tooltip';
   get targetName(): string { return this.data.courseName; }
 
   protected loadRecipients(): Observable<ShareRecipient[]> {

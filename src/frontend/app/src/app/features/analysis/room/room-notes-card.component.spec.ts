@@ -3,6 +3,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { RoomNotesCardComponent } from './room-notes-card.component';
 import { RoomComment } from './analysis-room.models';
+import { inFrame } from '../../../testing/phone-frame';
 
 const mine: RoomComment = { id: 'c1', path: ['e2e4'], text: 'meins', by: 'me', name: 'Ich', at: '2026-12-01T10:00:00Z' };
 const theirs: RoomComment = { id: 'c2', path: ['e2e4'], text: 'fremd', by: 'ben', name: 'Ben', at: '2026-12-01T10:01:00Z', edited: '2026-12-01T10:02:00Z' };
@@ -85,5 +86,12 @@ describe('RoomNotesCardComponent', () => {
     const { el } = make({ isRoot: true, canEdit: true });
     expect(el.querySelector('button.glyph')).toBeNull();
     expect(el.querySelector('input')).not.toBeNull();
+  });
+
+  it('Zeichenhinweis (rechte Maustaste) nur mit Maus, nicht am Touch-Gerät', () => {
+    const { el } = make({ canEdit: true });
+    const shown = (finger: boolean) => inFrame(el, 390, root => getComputedStyle(root.querySelector('.draw-hint')!).display, 844, finger);
+    expect(shown(false)).toBe('block');
+    expect(shown(true)).toBe('none');
   });
 });

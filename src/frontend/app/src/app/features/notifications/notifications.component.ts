@@ -1,4 +1,4 @@
-import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnInit, ChangeDetectionStrategy, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
@@ -18,6 +18,7 @@ import { AuthService } from '../../core/auth.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { mediaSignal } from '../../shared/layout/wide-media';
 
 const HIDDEN_STORAGE_KEY = 'rookhub_notifications_hidden_categories';
 
@@ -40,8 +41,17 @@ const HIDDEN_STORAGE_KEY = 'rookhub_notifications_hidden_categories';
       } @else {
         @if (availableCategories.length > 0) {
           <div class="filter-bar">
-            <span class="filter-label">{{ 'notifications.filter.label' | translate }}</span>
-            <mat-chip-set aria-label="notifications.filter.label">
+            <!-- Am Handy zugeklappt wie bei den gespeicherten Partien (DESIGN 4.6 Nr. 7); ausgeblendete Kategorien bleiben als Chips sichtbar. -->
+            @if (narrow()) {
+              <button mat-stroked-button type="button" class="filters-toggle" [attr.aria-expanded]="filtersOpen()"
+                      [attr.aria-controls]="filtersOpen() ? 'notif-filters' : null" (click)="filtersOpen.set(!filtersOpen())">
+                {{ 'games.filtersToggle' | translate }} {{ filtersOpen() ? '▴' : '▾' }}
+              </button>
+            } @else {
+              <span class="filter-label">{{ 'notifications.filter.label' | translate }}</span>
+            }
+            @if (!narrow() || filtersOpen()) {
+            <mat-chip-set id="notif-filters" role="group" [attr.aria-label]="'notifications.filter.label' | translate">
               @for (cat of availableCategories; track cat) {
                 <mat-chip class="filter-chip" [class.chip-off]="isHidden(cat)"
                           (click)="toggleCategory(cat)"
@@ -52,7 +62,15 @@ const HIDDEN_STORAGE_KEY = 'rookhub_notifications_hidden_categories';
                 </mat-chip>
               }
             </mat-chip-set>
-            @if (hidden.size > 0) {
+            } @else {
+              @for (cat of hiddenCategories; track cat) {
+                <button type="button" class="hidden-chip" (click)="toggleCategory(cat)"
+                        [attr.title]="'notifications.filter.showTooltip' | translate">
+                  <mat-icon aria-hidden="true">visibility_off</mat-icon> {{ ('notifications.category.' + cat) | translate }}
+                </button>
+              }
+            }
+            @if (hidden.size > 0 && (!narrow() || filtersOpen())) {
               <button mat-button class="filter-reset" (click)="showAll()">
                 {{ 'notifications.filter.showAll' | translate }}
               </button>
@@ -135,6 +153,12 @@ const HIDDEN_STORAGE_KEY = 'rookhub_notifications_hidden_categories';
     .filter-label { font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .filter-chip { cursor: pointer; user-select: none; }
     .filter-chip.chip-off { opacity: 0.45; text-decoration: line-through; }
+    .filters-toggle { min-height: 44px; }
+    .hidden-chip { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 2px 10px;
+      border: 0; border-radius: 16px; font: inherit; font-size: .8rem; color: inherit; cursor: pointer;
+      background: color-mix(in srgb, currentColor 10%, transparent); }
+    .hidden-chip::after { content: ''; position: absolute; inset: -6px 0; }   /* Trefferfläche 44 px */
+    .hidden-chip mat-icon { width: 18px; height: 18px; font-size: 18px; }
     .filter-reset { min-width: 0; padding: 0 8px; font-size: 0.8rem; }
     .list { display: flex; flex-direction: column; padding: 4px 0; }
     .row { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left;
@@ -159,6 +183,8 @@ export class NotificationsComponent implements OnInit {
   loading = false;
   /** Ausgeblendete Kategorien (persistiert in localStorage). */
   hidden = new Set<NotificationCategory>();
+  narrow = mediaSignal('(max-width: 599.98px)');
+  readonly filtersOpen = signal(false);
   private page = 0;
   private readonly pageSize = 30;
   /** Letztes Seiten-Laden gescheitert — bei leerer Liste statt „keine Benachrichtigungen" angezeigt. */
@@ -251,6 +277,8 @@ export class NotificationsComponent implements OnInit {
     for (const n of this.items) seen.add(notificationCategory(n.type));
     return NOTIFICATION_CATEGORIES.filter(c => seen.has(c));
   }
+
+  get hiddenCategories(): NotificationCategory[] { return this.availableCategories.filter(c => this.hidden.has(c)); }
 
   /** Aktuell sichtbare Einträge (nach Kategoriefilter). */
   get visibleItems(): AppNotification[] {

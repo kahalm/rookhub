@@ -48,6 +48,30 @@ describe('AnalysisBoardComponent', () => {
     expect(fixture.nativeElement.querySelector('.ab-wrap .board-fs-btn')).toBeNull();
   });
 
+  it('Umwandlungs-Auswahl offen: keine Pfeile auf dem Brett, nach dem Abbruch wieder da', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AnalysisBoardComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AnalysisBoardComponent);
+    (fixture.nativeElement as HTMLElement).style.width = '400px';
+    fixture.componentRef.setInput('fen', '4k3/P7/8/8/8/8/8/4K3 w - - 0 1');
+    fixture.componentRef.setInput('shapes', [{ orig: 'a7', dest: 'a8', brush: 'green' }]);
+    fixture.detectChanges();
+    const arrows = async () => {
+      await new Promise(r => setTimeout(r, 60));
+      return (fixture.nativeElement as HTMLElement).querySelectorAll('svg line').length;
+    };
+    expect(await arrows()).toBe(1);
+    (fixture.componentInstance as unknown as { openPromotion(o: string, d: string): void }).openPromotion('a7', 'a8');
+    expect(await arrows()).toBe(0);
+    fixture.componentInstance.cancelPromotion();
+    expect(await arrows()).toBe(1);
+  });
+
   // a1-rk-svg-nan-pfeile: Engine-Pfeile auf ein noch ungemessenes/verborgenes Brett ergaben NaN-Koordinaten
   // („<line> attribute x1: Expected length, NaN“). Sie warten jetzt, bis das Brett eine Breite hat.
   it('setzt Pfeile erst, wenn das Brett eine Größe hat — nie mit NaN-Koordinaten', async () => {
@@ -177,5 +201,18 @@ describe('AnalysisBoardComponent', () => {
     c.userShapesChange.subscribe(x => drawn.push(x));
     ground.state.drawable.onChange!([{ orig: 'd2', brush: 'green' }]);
     expect(drawn.length).toBe(1);
+  });
+
+  // d15-rk-pfeilziffern-serifen: chessground trägt am <text> nur „Noto Sans“ ein, ohne Rückfallschrift
+  it('Zahlen an Brettpfeilen stehen in der App-Schrift', () => {
+    const wrap = document.createElement('div');
+    wrap.className = 'cg-wrap';
+    wrap.innerHTML = '<svg><g><text font-family="Noto Sans">1</text></g></svg>';
+    document.body.appendChild(wrap);
+    try {
+      const family = getComputedStyle(wrap.querySelector('text')!).fontFamily;
+      expect(family).toContain('Roboto');
+      expect(family).toMatch(/sans-serif$/);
+    } finally { wrap.remove(); }
   });
 });

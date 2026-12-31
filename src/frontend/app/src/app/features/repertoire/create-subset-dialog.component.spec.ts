@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -12,6 +12,7 @@ const line = (gameIndex: number, chapter: string): RepertoireLine => ({
 
 describe('CreateSubsetDialogComponent', () => {
   let close: jasmine.Spy;
+  let fixture: ComponentFixture<CreateSubsetDialogComponent>;
 
   function create(data: CreateSubsetDialogData): CreateSubsetDialogComponent {
     close = jasmine.createSpy('close');
@@ -23,9 +24,9 @@ describe('CreateSubsetDialogComponent', () => {
         { provide: MAT_DIALOG_DATA, useValue: data },
       ],
     });
-    const f = TestBed.createComponent(CreateSubsetDialogComponent);
-    f.detectChanges();
-    return f.componentInstance;
+    fixture = TestBed.createComponent(CreateSubsetDialogComponent);
+    fixture.detectChanges();
+    return fixture.componentInstance;
   }
 
   const lines = [line(0, 'A'), line(1, 'A'), line(2, 'B'), line(3, 'B'), line(4, '')];
@@ -70,5 +71,22 @@ describe('CreateSubsetDialogComponent', () => {
     expect(c.picked.size).toBe(5);
     c.setAll(false);
     expect(c.picked.size).toBe(0);
+  });
+
+  it('gesperrtes „Anlegen“ nennt den Grund: erst der Name, dann die Auswahl', () => {
+    const c = create({ repertoireName: 'R', lines, markedKeys: [] });
+    const el = fixture.nativeElement as HTMLElement;
+    const why = () => el.querySelector('mat-dialog-actions .why')?.textContent?.trim();
+    const submit = () => el.querySelector<HTMLButtonElement>('mat-dialog-actions button[color=primary]')!;
+    expect(why()).toBe('repertoire.subset.needLines');
+    expect(submit().disabled).toBeTrue();
+    c.name = ' ';
+    fixture.detectChanges();
+    expect(why()).toBe('repertoire.dialog.needName');
+    c.name = 'R';
+    c.setLine(lines[0], true);
+    fixture.detectChanges();
+    expect(why()).toBeUndefined();
+    expect(submit().disabled).toBeFalse();
   });
 });

@@ -92,17 +92,17 @@ describe('FixtureViewComponent', () => {
     const rows = el.querySelectorAll('.pairings tbody tr');
     expect(rows.length).toBe(2);
     expect(rows[0].textContent).toContain('Hess, Max');
-    expect(rows[0].textContent).toContain('½ - ½');
+    expect(rows[0].querySelector('.pr')!.textContent!.trim()).toBe('½–½');
     // 0.910.0, Wunsch 2026-11-08: Farbpunkte wie in der Vereinsübersicht — Weiß links vorn, Schwarz rechts hinten
     expect(rows[0].querySelector('.pw')!.firstElementChild!.matches('.sq.w[aria-label="Weiß"]')).toBeTrue();
-    expect(rows[0].querySelector('.pb')!.lastElementChild!.matches('.sq.s[aria-label="Schwarz"]')).toBeTrue();
+    expect(rows[0].querySelector('.pb-in')!.lastElementChild!.matches('.sq.s[aria-label="Schwarz"]')).toBeTrue();
     // 0.912.0, Wunsch 2026-11-08: Heim links, Gast rechts — an Brett 2 hatte Heim Schwarz: Ciolek links mit schwarzem Punkt,
-    // das Ergebnis aus Sicht Heim (Schwarz gewann → „1 - 0")
+    // das Ergebnis aus Sicht Heim (Schwarz gewann → „1–0“)
     expect(rows[1].querySelector('.pw')!.textContent).toContain('Ciolek, Andreas');
     expect(rows[1].querySelector('.pw')!.firstElementChild!.matches('.sq.s[aria-label="Schwarz"]')).toBeTrue();
     expect(rows[1].querySelector('.pb')!.textContent).toContain('Gruber, Michael');
-    expect(rows[1].querySelector('.pb')!.lastElementChild!.matches('.sq.w[aria-label="Weiß"]')).toBeTrue();
-    expect(rows[1].querySelector('.pr')!.textContent!.trim()).toBe('1 - 0');
+    expect(rows[1].querySelector('.pb-in')!.lastElementChild!.matches('.sq.w[aria-label="Weiß"]')).toBeTrue();
+    expect(rows[1].querySelector('.pr')!.textContent!.trim()).toBe('1–0');
     expect(rows[1].querySelector('.pg button')).toBeNull();
     // 0.679.2: „Analyse" nur als Symbol (ohne RookHub-Adresse in Tests nicht da), alles andere im ⋮
     expect(rows[0].querySelectorAll('.pg .icon-btn').length).toBe(0);
@@ -172,6 +172,20 @@ describe('FixtureViewComponent', () => {
       const art = host.querySelector('article.fixture') as HTMLElement;
       expect(art.scrollWidth).toBeLessThanOrEqual(art.clientWidth);
       const box = art.getBoundingClientRect();
+      // Farbpunkt des Gasts in seiner ersten Namenszeile, auf der Höhe des linken
+      const mid = (x: Element) => { const r = x.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+      const pb = host.querySelector('.pairings .pb-in')!, dot = pb.querySelector('.pb-sq')!;
+      expect(mid(dot)).toBeLessThan(pb.querySelector('.elo')!.getBoundingClientRect().top);
+      expect(dot.getBoundingClientRect().right).toBeCloseTo(pb.getBoundingClientRect().right, 0);
+      const row2 = host.querySelectorAll('.pairings tbody tr')[1];
+      const name = (cell: string) => { const n = Array.from(row2.querySelector(cell)!.childNodes).find(x => x.nodeType === 3 && x.textContent!.trim())!;
+        const r = document.createRange(); r.selectNodeContents(n); return r.getClientRects()[0]; };
+      const off = (dotSel: string, cell: string) => mid(row2.querySelector(dotSel)!) - name(cell).top;
+      const first = name('.pb-in');
+      expect(mid(row2.querySelector('.pb-sq')!)).toBeGreaterThan(first.top);
+      expect(mid(row2.querySelector('.pb-sq')!)).toBeLessThan(first.bottom);
+      // bei 328 px bricht links der lange Name schon hinter dem Punkt um
+      if (width > 328) expect(Math.abs(off('.pb-sq', '.pb-in') - off('.pw .sq', '.pw'))).toBeLessThanOrEqual(1);
       const btns = Array.from(host.querySelectorAll<HTMLElement>('.pairings td.pg .icon-btn, .pairings td.pg button.more-btn'));
       expect(btns.length).toBe(4);
       for (const b of btns) {
@@ -221,6 +235,31 @@ describe('FixtureViewComponent', () => {
     expect(res.textContent).toBe('1\u00a0:\u00a00');
     expect(getComputedStyle(res).whiteSpace).toBe('nowrap');
     expect(el.querySelector('.played')!.textContent).toContain('(1904)\u00a0– ');
+  });
+
+  it('Gespielt-Abgleich über den Rang des Servers: Titel im Namen stört nicht, „nicht besetzt“ zählt nicht', () => {
+    const actual = (n: string, rank: number | null) => ({ n, elo: 1904, rank, score: '1', own: '0', vs: 'Köll, Hannes', vs_elo: null });
+    const cand = OPEN.boards![0].cand.map((c, i) => (i ? c : { ...c, n: 'Baumgartner, Armin Mag.' }));
+    const el = render({ ...OPEN, status: 'played', boards: [
+      { ...OPEN.boards![0], cand, actual: actual('Baumgartner, Armin', 1), actual_p: 0.61 },
+      { ...OPEN.boards![0], board: 2, cand, actual: actual('Sailer, Hannes', 4), actual_p: 0.03 },
+      { ...OPEN.boards![0], board: 3, cand, actual: actual('nicht besetzt', null) },
+    ] });
+    const boards = Array.from(el.querySelectorAll('.board'));
+    expect(boards.map(b => b.querySelectorAll('.hit').length)).toEqual([1, 0, 0]);
+    expect(boards[0].querySelector('.cand.first .hit')?.textContent).toBe('gespielt');
+    expect(boards.map(b => b.querySelector('.miss')?.textContent ?? null)).toEqual([null, jasmine.stringContaining('nicht unter den Vorschlägen'), null]);
+  });
+
+  it('Meldeliste: Spalte „Online“ nur, wenn jemand ein Konto hat', () => {
+    const cols = (el: HTMLElement) => [el.querySelectorAll('.roster thead th').length, el.querySelectorAll('.roster tbody tr:first-child td').length];
+    const withAcc = render(OPEN);
+    expect(withAcc.querySelector('.roster thead')!.textContent).toContain('Online');
+    expect(cols(withAcc)).toEqual([8, 8]);
+    const without = render({ ...OPEN, roster: [{ ...OPEN.roster![0], acc: [] }] });
+    expect(without.querySelector('.roster thead')!.textContent).not.toContain('Online');
+    expect(without.querySelector('.acc-cell')).toBeNull();
+    expect(cols(without)).toEqual([7, 7]);
   });
 
   it('gespielte Runde: erste Züge je Brett aus den Aufstellungen, „Züge eingeben" wo erlaubt (2026-10-08)', async () => {
@@ -386,6 +425,7 @@ describe('FixtureViewComponent', () => {
     (el.querySelector('button[aria-label="Wie die Prognose zustande kommt"]') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelector('.info-panel .note')?.textContent).toContain('5,2 von 2');
+    expect(el.querySelector('.info-panel')!.textContent).not.toContain('In Klammer');
     // Partien im Bestand in Klammer hinter dem Namen (0.649.0); ohne Partien nichts
     expect(first.querySelector('.name .g')?.textContent?.trim()).toBe('(12)');
     expect(boards[0].querySelectorAll('.name .g').length).toBe(1);

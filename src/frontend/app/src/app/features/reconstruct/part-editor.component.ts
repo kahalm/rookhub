@@ -50,7 +50,7 @@ export type PlyStep = number | 'start' | 'end';
       }
     </div>
     <p class="muted small arrow-hint">{{ 'reconstruct.arrowHint' | keyHint: 'previous' : 'next' }}</p>
-    <mat-form-field appearance="outline" class="wide">
+    <mat-form-field appearance="outline" class="wide moves-field" subscriptSizing="dynamic">
       <mat-label>{{ 'reconstruct.movesLabel' | translate }}</mat-label>
       <textarea matInput rows="3" [ngModel]="moves()" (ngModelChange)="movesInput.emit($event)"
                 [placeholder]="'reconstruct.movesPlaceholder' | translate"></textarea>
@@ -87,6 +87,7 @@ export type PlyStep = number | 'start' | 'end';
     @media (pointer: coarse) { .arrow-hint { display: none; } }   /* DESIGN 5.11 */
     .muted { opacity: 0.75; }
     .wide { width: 100%; }
+    .moves-field { margin-bottom: 12px; }
 
     /* Das Brett ist QUADRATISCH: jede Breite ist auch eine Höhe. Ohne die Schranke gegen die
        Fensterhöhe füllte es auf einem breiten Bildschirm die halbe Seite und schob Zugfeld und

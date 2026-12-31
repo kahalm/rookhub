@@ -83,7 +83,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
             }
           </mat-form-field>
         }
-        <div class="header-actions">
+        <div class="header-actions" [class.two-actions]="loading || repertoires.length > 0">
           @if (!loading && !offlineList && repertoires.length > 0) {
             <!-- Am Handy nur das Symbol, damit Titel und beide Knöpfe in einer Zeile bleiben (DESIGN 5.4). -->
             <a mat-stroked-button class="merged-tree-link" [routerLink]="['/repertoires/tree']"
@@ -277,6 +277,21 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
                 <mat-icon>sort</mat-icon>
                 <span>{{ 'repertoire.trainOrder.title' | translate }}</span>
               </button>
+              @if (!rep.isShared) {
+                <button mat-menu-item (click)="openEditDialog(rep)">
+                  <mat-icon>edit</mat-icon>
+                  <span>{{ 'common.edit' | translate }}</span>
+                </button>
+                <button mat-menu-item class="lock-item" role="menuitemcheckbox" [attr.aria-checked]="!!rep.ownEditsLocked"
+                        (click)="toggleLock(rep)">
+                  <mat-icon>{{ rep.ownEditsLocked ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
+                  <span>{{ 'repertoire.lock.toggle' | translate }}</span>
+                </button>
+                <button mat-menu-item [disabled]="converting === rep.id" (click)="convertToCourse(rep)">
+                  <mat-icon>school</mat-icon>
+                  <span>{{ 'repertoire.list.convertToCourse' | translate }}</span>
+                </button>
+              }
               <!-- Zwei Downloads (1.172.0): wie gespeichert (eine Partie je Linie) oder als ein Zugbaum. -->
               <button mat-menu-item class="download-lines" (click)="downloadPgn(rep, 'lines')">
                 <mat-icon>download</mat-icon>
@@ -287,22 +302,9 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
                 <span>{{ 'common.downloadTree' | translate }}</span>
               </button>
               @if (!rep.isShared) {
-                <button mat-menu-item [disabled]="converting === rep.id" (click)="convertToCourse(rep)">
-                  <mat-icon>school</mat-icon>
-                  <span>{{ 'repertoire.list.convertToCourse' | translate }}</span>
-                </button>
                 <button mat-menu-item (click)="openShareDialog(rep)">
                   <mat-icon>group_add</mat-icon>
                   <span>{{ 'repertoire.share.action' | translate }}</span>
-                </button>
-                <button mat-menu-item (click)="openEditDialog(rep)">
-                  <mat-icon>edit</mat-icon>
-                  <span>{{ 'common.edit' | translate }}</span>
-                </button>
-                <button mat-menu-item class="lock-item" role="menuitemcheckbox" [attr.aria-checked]="!!rep.ownEditsLocked"
-                        (click)="toggleLock(rep)">
-                  <mat-icon>{{ rep.ownEditsLocked ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
-                  <span>{{ 'repertoire.lock.toggle' | translate }}</span>
                 </button>
                 <button mat-menu-item class="delete-item" (click)="deleteRepertoire(rep.id)">
                   <mat-icon>delete</mat-icon>
@@ -329,7 +331,7 @@ export function recentRepertoires(list: readonly Repertoire[], now: number): Rep
       .header-actions .mdc-button { min-width: 48px; }
     }
     /* Neben „Gesamtbaum“ passt der Kurztext bei Handybreite nicht mehr in die Titelzeile: nur „+“ (DESIGN 5.4). */
-    @media (max-width: 420px) { .new-short { display: none; } }
+    @media (max-width: 420px) { .two-actions .new-short { display: none; } }
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): oben 8 px wie bei den Kursen. */
     @media (max-width: 768px) and (max-height: 720px) {
       .repertoire-container { padding-top: 8px; }

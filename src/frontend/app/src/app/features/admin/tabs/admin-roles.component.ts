@@ -13,6 +13,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 import { AdminService, AdminUser, GroupOption, Role } from '../../../core/admin.service';
 import { apiErrorText } from '../../../core/api-error';
 
@@ -31,7 +32,7 @@ import { apiErrorText } from '../../../core/api-error';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
-    MatCheckboxModule, IconLabelDirective, TranslatePipe, LoadingSpinnerComponent,
+    MatCheckboxModule, IconLabelDirective, TranslatePipe, LoadingSpinnerComponent, HelpHintComponent,
   ],
   templateUrl: './admin-roles.component.html',
   styleUrl: './admin-roles.component.scss',

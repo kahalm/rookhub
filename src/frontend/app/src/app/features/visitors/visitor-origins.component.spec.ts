@@ -117,6 +117,13 @@ describe('VisitorOriginsComponent (/visitors, „RookHub weltweit“)', () => {
   });
 
 
+  it('Kennzahlen mit dem Wert 1 stehen in der Einzahl', async () => {
+    const one = origins({ admin: true, uniqueUsers: 1, unknownUsers: 0, hits: 1, byCountry: [{ country: 'AT', users: 1, hits: 1 }] });
+    await open('/visitors', one);
+    const label = (name: string) => el.querySelector(`.vo-kpi-${name} dt`)!.textContent!.trim();
+    expect(['users', 'countries', 'hits'].map(label)).toEqual(['visitors.kpi.usersOne', 'visitors.kpi.countriesOne', 'visitors.kpi.hitsOne']);
+  });
+
   it('„VPN“ (XV): steht als „VPN“ in der Rangliste, zählt nicht als Land, färbt nichts und verschiebt die Farbskala nicht', async () => {
     await open('/visitors', origins({
       uniqueUsers: 50, unknownUsers: 0,

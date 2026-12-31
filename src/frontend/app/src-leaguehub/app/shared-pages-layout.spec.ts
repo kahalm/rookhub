@@ -67,6 +67,15 @@ describe('LeagueHub: geteilte Anmelde- und Rechtsseiten in der Hülle (UX-068)',
     });
   }
 
+  // d15-c-rechtsseiten-innenrand-rechts: border-box der Hülle zog die Polster von der Textspalte ab.
+  it('Datenschutz: Text endet rechts so weit vor dem Kartenrand, wie er links beginnt', () => {
+    shell.style.width = '820px';
+    const el = mount(PrivacyComponent);
+    const card = el.querySelector('mat-card')!.getBoundingClientRect();
+    const p = el.querySelector('mat-card-content > p')!.getBoundingClientRect();
+    expect(Math.abs((p.left - card.left) - (card.right - p.right))).toBeLessThanOrEqual(2);
+  });
+
   // UI-Sweep z2 (z2-l-datenschutz-laenge, vom User freigegeben): am Handy 12 Bildschirme lang — Abschnitte ab dem dritten
   // als Aufklapper im LeagueHub-Look (roter Pfeil, Kopf in Barlow Condensed, 44-px-Zeile).
   it('Datenschutz am Handy: Abschnitte ab dem dritten zugeklappt, Kopfzeile ≥ 44 px mit rotem Pfeil', () => {

@@ -69,12 +69,13 @@ import { spotOfPlacement } from './plans.util';
             <button mat-stroked-button type="button" [disabled]="!attachable().length" (click)="attach()">
               <mat-icon>push_pin</mat-icon>{{ 'plans.own.attach' | translate: { count: attachable().length | count } }}
             </button>
-            @if (!attachable().length) { <span class="hint">{{ 'plans.own.attachHint' | translate }}</span> }
+            @if (!attachable().length) { <span class="hint">{{ attachHint() | translate: { max: positionsMax } }}</span> }
           </div>
           <div class="edit-actions">
             <button mat-flat-button color="primary" type="submit" [disabled]="!d.text.trim() || store.locked(d.key)">{{ 'common.save' | translate }}</button>
             <button mat-button type="button" (click)="cancel()">{{ 'common.cancel' | translate }}</button>
           </div>
+          @if (!d.text.trim()) { <span class="hint required" role="status">{{ 'plans.own.textRequired' | translate }}</span> }
         </form>
       }
     </div>
@@ -94,7 +95,7 @@ import { spotOfPlacement } from './plans.util';
     .attach { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
     .hint { font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .edit-actions { display: flex; gap: 8px; }
-    @media (max-width: 599.98px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 599.98px) { .cards { grid-template-columns: repeat(2, minmax(0, 199px)); } }
   `],
 })
 export class PlanOwnRuleComponent {
@@ -108,6 +109,7 @@ export class PlanOwnRuleComponent {
 
   readonly textMax = PLAN_TEXT_MAX;
   readonly noteMax = PLAN_NOTE_MAX;
+  readonly positionsMax = PLAN_POSITIONS_MAX;
   readonly draft = computed(() => this.drafts.get(this.chapter().chapter, this.item()));
   readonly editing = computed(() => this.draft() !== null);
   readonly positions = computed<readonly string[]>(() => this.draft()?.positions ?? []);
@@ -119,6 +121,10 @@ export class PlanOwnRuleComponent {
     const pinned = this.pins.pins().map((p: Pick<PlanSpot, 'line' | 'ply'>) => this.chapter().lines[p.line]?.moves[p.ply]?.fen);
     return [...new Set(pinned)].filter((f): f is string => !!f && !have.includes(f)).slice(0, Math.max(0, PLAN_POSITIONS_MAX - have.length));
   });
+
+  /** Warum es nichts anzuhängen gibt. */
+  readonly attachHint = computed(() => this.positions().length >= PLAN_POSITIONS_MAX ? 'plans.own.attachFull'
+    : this.pins.pins().length > 0 ? 'plans.own.attachAll' : 'plans.own.attachHint');
 
   edit(s: SavedPlanRule): void { this.drafts.open(this.chapter().chapter, s); }
   patch(change: { text?: string; note?: string; positions?: readonly string[] }): void { this.drafts.patch(this.chapter().chapter, this.item(), change); }

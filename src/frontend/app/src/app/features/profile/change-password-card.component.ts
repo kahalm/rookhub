@@ -9,6 +9,8 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { apiErrorCodeText } from '../../core/api-error';
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
+import { PasswordToggleComponent } from '../../shared/password-toggle/password-toggle.component';
+import { PASSWORD_MIN_LENGTH } from '../auth/register.component';
 
 /**
  * Karte „Passwort ändern". Aus <c>ProfileComponent</c> ausgegliedert; self-contained —
@@ -20,7 +22,7 @@ import { AuthService } from '../../core/auth.service';
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatFormFieldModule, MatInputModule,
-    MatButtonModule, MatIconModule, TranslatePipe,
+    MatButtonModule, MatIconModule, PasswordToggleComponent, TranslatePipe,
   ],
   template: `
     <div class="changepwd-section">
@@ -33,23 +35,30 @@ import { AuthService } from '../../core/auth.service';
         <div class="changepwd-form">
           <mat-form-field appearance="outline">
             <mat-label>{{ 'profile.changePwd.current' | translate }}</mat-label>
-            <input matInput type="password" [(ngModel)]="changePwdCurrent" name="cpwdCurrent" autocomplete="current-password">
+            <input matInput [type]="currentEye.type()" [(ngModel)]="changePwdCurrent" name="cpwdCurrent" autocomplete="current-password">
+            <app-password-toggle matSuffix #currentEye />
           </mat-form-field>
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="new-pwd">
             <mat-label>{{ 'profile.changePwd.new' | translate }}</mat-label>
-            <input matInput type="password" [(ngModel)]="changePwdNew" name="cpwdNew" autocomplete="new-password">
+            <input matInput [type]="newEye.type()" [(ngModel)]="changePwdNew" name="cpwdNew" autocomplete="new-password">
+            <app-password-toggle matSuffix #newEye />
+            <mat-hint>{{ 'auth.reset.passwordHint' | translate:{ min: passwordMin } }}</mat-hint>
           </mat-form-field>
           <mat-form-field appearance="outline">
             <mat-label>{{ 'profile.changePwd.confirm' | translate }}</mat-label>
-            <input matInput type="password" [(ngModel)]="changePwdConfirm" name="cpwdConfirm" autocomplete="new-password">
+            <input matInput [type]="confirmEye.type()" [(ngModel)]="changePwdConfirm" name="cpwdConfirm" autocomplete="new-password">
+            <app-password-toggle matSuffix #confirmEye />
           </mat-form-field>
           <div class="changepwd-actions">
             <button mat-button type="button" (click)="cancelChangePwd()">{{ 'common.cancel' | translate }}</button>
             <button mat-flat-button color="primary" type="button" (click)="changePassword()"
-              [disabled]="!changePwdCurrent || !changePwdNew || !changePwdConfirm || changingPwd">
+              [disabled]="!!blockedReason || changingPwd">
               {{ changingPwd ? ('profile.changePwd.saving' | translate) : ('profile.changePwd.save' | translate) }}
             </button>
           </div>
+          @if (blockedReason; as why) {
+            <p class="changepwd-why">{{ why | translate:{ min: passwordMin } }}</p>
+          }
         </div>
       }
     </div>
@@ -59,6 +68,8 @@ import { AuthService } from '../../core/auth.service';
     .changepwd-section h4 { margin: 0 0 0.5rem; color: var(--rh-accent); }
     .changepwd-form { display: flex; flex-direction: column; gap: 0.25rem; max-width: 360px; }
     .changepwd-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .new-pwd { margin-bottom: 1rem; }
+    .changepwd-why { margin: 0; text-align: end; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
   `]
 })
 export class ChangePasswordCardComponent {
@@ -67,6 +78,14 @@ export class ChangePasswordCardComponent {
   changePwdNew = '';
   changePwdConfirm = '';
   changingPwd = false;
+  readonly passwordMin = PASSWORD_MIN_LENGTH;
+
+  /** Warum „Passwort ändern“ gesperrt ist (Schlüssel, Platzhalter `min`) — steht sichtbar unter dem Knopf (DESIGN 5.4). */
+  get blockedReason(): string | null {
+    if (!this.changePwdCurrent || !this.changePwdNew || !this.changePwdConfirm) return 'profile.changePwd.needsAll';
+    if (this.changePwdNew.length < this.passwordMin) return 'auth.reset.passwordHint';
+    return this.changePwdNew !== this.changePwdConfirm ? 'profile.changePwd.mismatch' : null;
+  }
 
   constructor(
     private auth: AuthService,
@@ -82,9 +101,10 @@ export class ChangePasswordCardComponent {
   }
 
   changePassword(): void {
-    if (!this.changePwdCurrent || !this.changePwdNew || !this.changePwdConfirm || this.changingPwd) return;
-    if (this.changePwdNew !== this.changePwdConfirm) {
-      this.snackbar.info(this.translate.instant('profile.changePwd.mismatch'));
+    if (this.changingPwd) return;
+    const reason = this.blockedReason;
+    if (reason) {
+      this.snackbar.info(this.translate.instant(reason, { min: this.passwordMin }));
       return;
     }
     this.changingPwd = true;

@@ -3,7 +3,7 @@
 @media (min-width: 2400px) {
   .wl-page { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
 }
-.wl-head h1 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
+.wl-head h1 { margin: 0 0 4px; }
 .wl-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0 0 16px; font-size: 0.9rem; }
 .wl-center { display: flex; justify-content: center; padding: 40px; }
 

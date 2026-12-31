@@ -20,6 +20,7 @@ import { Deviations, TRAINER_PASS_THROUGH, deviationText, deviationsUrl, plyLabe
 import { readChapterColorOverrides } from '../../../shared/repertoire/repertoire-color.util';
 import { cardLang, cardSan } from '../../../shared/player-card/card-lang';
 import { spokenNotation } from '../../../shared/chess/san-notation';
+import { pctLocale } from '../../../shared/format/pct';
 import { localStore, readRaw, writeRaw } from '../../../core/local-json-store';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
 import { ShortcutId, available, shortcutOf } from '../../../shared/shortcuts/shortcuts';
@@ -82,6 +83,11 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
   }
   threshold = readThreshold();
   readonly thresholdOptions = THRESHOLD_OPTIONS;
+
+  /** Zentibauern als Bauern in der Schreibweise der Sprache (30 → „0,3“). */
+  pawns(cp: number): string {
+    return (cp / 100).toLocaleString(pctLocale(this.translate.currentLang()), { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  }
 
   private readonly judge: DeviationJudge | null;
   readonly session: DeviationSession;

@@ -21,6 +21,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { EBOOK_READ_LANG_KEY, READER_TOKEN_MIN_MS, Ebook, EbookDiagram, EbookFile, EbookService, EpubMissedSpot, READABLE_FORMATS, coarseCfi, ebookAuthorNames, ebookDisplayTitle } from './ebook.service';
 import { formatBytes } from '../../shared/format/bytes';
+import { PctPipe } from '../../shared/format/pct';
 import { PdfViewerComponent, PdfZone } from './pdf-viewer.component';
 import { EpubDiagramImage, EpubLayout, EpubLocation, EpubTocEntry, EpubViewerComponent } from './epub-viewer.component';
 import { readRaw, localStore, writeRaw } from '../../core/local-json-store';
@@ -59,7 +60,7 @@ export function epubCoversPdfDiagrams(list: readonly Pick<EbookDiagram, 'w' | 'i
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-ebook-reader',
   standalone: true,
-  imports: [GoldIconComponent, CommonModule, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe,
+  imports: [GoldIconComponent, CommonModule, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, PctPipe,
     IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PdfViewerComponent, EpubViewerComponent, EbookBoardComponent],
   templateUrl: './ebook-reader.component.html',
   styleUrls: ['./ebook-reader.component.scss'],

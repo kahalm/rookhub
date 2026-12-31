@@ -55,7 +55,7 @@
               [appIconLabel]="'common.moreActions' | translate">
         <mat-icon>more_vert</mat-icon>
       </button>
-      <mat-menu #chapterMenu="matMenu">
+      <mat-menu #chapterMenu="matMenu" class="nav-main-menu">
         @if (canManage()) {
           <button mat-menu-item (click)="addLines.emit()">
             <mat-icon>playlist_add</mat-icon>
@@ -165,7 +165,7 @@
               <span class="round">{{ line.round }}</span>
               @if (line.moveCount > 0) {
                 <span class="pill" [matTooltip]="'courses.detail.hasSolution' | translate">
-                  {{ 'courses.detail.plies' | translate:{ count: line.moveCount } }}
+                  {{ (line.moveCount === 1 ? 'courses.detail.pliesOne' : 'courses.detail.plies') | translate:{ count: line.moveCount } }}
                 </span>
               } @else {
                 <span class="pill pill--position">{{ 'courses.detail.positionOnly' | translate }}</span>

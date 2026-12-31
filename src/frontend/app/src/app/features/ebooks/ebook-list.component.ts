@@ -30,6 +30,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { mediaSignal } from '../../shared/layout/wide-media';
 import { Ebook, EbookGroupOption, EbookList, EbookService, EbookSort, READABLE_FORMATS, ebookAuthorNames, ebookDisplayTitle, ebookReadableLanguages } from './ebook.service';
 import { formatBytes } from '../../shared/format/bytes';
+import { formatCount } from '../../shared/format/count';
 import { EbookFilterPanelComponent, ebookLanguageLabel } from './ebook-filter-panel.component';
 import { EbookTagLabelPipe } from './ebook-tags';
 import { EbookEditDialogComponent, EbookEditDialogData } from './ebook-edit-dialog.component';
@@ -265,10 +266,8 @@ export class EbookListComponent implements OnInit, OnDestroy {
     return ebookLanguageLabel(code, this.translate, this.translate.currentLang() || 'en');
   }
 
-  /** Zahl in der Schreibweise der Oberflächensprache („1 234“ / „1,234“). */
-  num(n: number): string {
-    try { return n.toLocaleString(this.translate.currentLang() || 'en'); } catch { return String(n); }
-  }
+  /** Zahl in der Schreibweise der Oberflächensprache („1.234“ / „1,234“). */
+  num(n: number): string { return formatCount(n, this.translate.currentLang()); }
 
   /** Dateien je Format für die Gesamtzeile: „PDF 2 000 · EPUB 1 000“. */
   get formatSummary(): string {
@@ -440,7 +439,7 @@ export class EbookListComponent implements OnInit, OnDestroy {
   edit(book: Ebook): void {
     this.withGroups(groups => {
       const data: EbookEditDialogData = { ebook: book, groups, maxFileBytes: this.list?.maxFileBytes ?? 0, anonymous: this.anonymous };
-      this.dialog.open(EbookEditDialogComponent, { data, width: '560px', maxWidth: '94vw' })
+      this.dialog.open(EbookEditDialogComponent, { data, width: '560px', maxWidth: '94vw', autoFocus: 'dialog' })
         .afterClosed().subscribe((saved: Ebook | null | undefined) => { if (saved) this.load(); });
     });
   }

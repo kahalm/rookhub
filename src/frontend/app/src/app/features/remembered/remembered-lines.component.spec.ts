@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { RememberedLinesComponent } from './remembered-lines.component';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -150,5 +150,82 @@ describe('RememberedLinesComponent Leerzustand', () => {
     expect(getComputedStyle(link).alignSelf).toBe('center');
     expect(link.getBoundingClientRect().width).toBeLessThan(card.getBoundingClientRect().width - 40);
     fixture.nativeElement.remove();
+  });
+});
+
+/** Design-Durchsicht d15 (d15-rk-gemerkte-*). */
+describe('RememberedLinesComponent Karte (d15)', () => {
+  function render() {
+    TestBed.configureTestingModule({
+      imports: [RememberedLinesComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }), { provide: AuthService, useValue: { isLoggedIn: true } }],
+    });
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { reconstruct: { sideWhite: 'White', sideBlack: 'Black', posToMove: '{{side}} to move · move {{move}}' },
+      remembered: { analyze: 'Analysieren' } });
+    translate.use('en');
+    const fixture = TestBed.createComponent(RememberedLinesComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.cssText = 'display: block; width: 272px';   // Karte 240 px
+    fixture.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne(r => r.url.startsWith('/api/extension/remembered-lines')).flush([
+      { id: 1, fen: START.replace(' w ', ' b ').replace(/1$/, '5'), courseId: null, courseName: 'Kurs', sourceUrl: null, createdAt: '2026-08-26T10:11:12Z', analysis: null },
+    ]);
+    fixture.detectChanges();
+    return { fixture, el };
+  }
+
+  it('„Analysieren“ behält seine Breite, nichts überlappt und nichts ragt aus der Karte', () => {
+    const { el } = render();
+    const link = el.querySelector('.actions a') as HTMLElement;
+    expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth + 1);   // Rundung halber Pixel
+    const card = el.querySelector('.item')!.getBoundingClientRect();
+    expect(card.width).toBeCloseTo(240, 0);
+    const boxes = Array.from(el.querySelectorAll('.actions > a, .actions button')).map(b => b.getBoundingClientRect());
+    expect(boxes.length).toBe(5);
+    boxes.forEach((a, i) => {
+      expect(a.left).toBeGreaterThanOrEqual(card.left);
+      expect(a.right).toBeLessThanOrEqual(card.right);
+      for (const b of boxes.slice(i + 1)) {
+        expect(a.right <= b.left + 0.5 || b.right <= a.left + 0.5 || a.bottom <= b.top + 0.5 || b.bottom <= a.top + 0.5).toBeTrue();
+      }
+    });
+  });
+
+  it('die Symbole brechen nur gemeinsam um, nie eines allein', () => {
+    const { el } = render();
+    for (const width of [240, 255, 272, 300, 340, 420]) {
+      el.style.width = `${width + 32}px`;
+      const card = el.querySelector('.item')!.getBoundingClientRect();
+      const icons = Array.from(el.querySelectorAll('.actions button')).map(b => b.getBoundingClientRect());
+      expect(icons.length).toBe(4);
+      expect(new Set(icons.map(r => Math.round(r.top))).size).withContext(`${width} px`).toBe(1);
+      expect(icons[3].right).toBeLessThanOrEqual(card.right);
+      const link = el.querySelector('.actions a') as HTMLElement;
+      expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth + 1);
+    }
+  });
+
+  it('das Auswahl-Häkchen liegt neben dem Titel, nicht auf dem Brett', () => {
+    const { el } = render();
+    const pick = el.querySelector('.title-row mat-checkbox.pick')!.getBoundingClientRect();
+    expect(pick.top).toBeGreaterThanOrEqual(el.querySelector('app-chess-board')!.getBoundingClientRect().bottom);
+  });
+
+  it('Zugrecht statt roher FEN, Zeitpunkt ohne Sekunden, FEN kopieren bleibt', () => {
+    const { el } = render();
+    expect(el.querySelector('.to-move')!.textContent).toBe('Black to move · move 5');
+    expect(el.textContent).not.toContain('rnbqkbnr/');
+    expect(el.querySelector('.date')!.textContent).toMatch(/\d+:\d\d/);
+    expect(el.querySelector('.date')!.textContent).not.toMatch(/\d+:\d\d:\d\d/);
+    expect(el.querySelector('[aria-label="remembered.copyFen"]')).not.toBeNull();
+  });
+
+  it('der Hauptknopf der Auswahlleiste heißt wie die Einzelaktion „Im Hintergrund analysieren“', () => {
+    const { fixture, el } = render();
+    (el.querySelector('mat-checkbox.pick input') as HTMLInputElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.select-bar .mat-mdc-unelevated-button')!.textContent).toContain('analysis.queueBackground');
   });
 });

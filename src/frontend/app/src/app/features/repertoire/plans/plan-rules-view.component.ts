@@ -76,7 +76,7 @@ const isObvious = (g: RuleGroup): boolean => g.rules.every(r => !!r.obvious);
     h2 { margin: 0; font-size: 1.25rem; display: flex; align-items: baseline; gap: 8px; }
     .n { font-size: 13px; font-weight: 400; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .desc, .none { margin: 2px 0 8px; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .obvious { margin-left: -12px; }
+    button.obvious { margin-left: -8px; padding-left: 12px; }   /* das Symbol steht 4 px weiter links */
     .empty-state { text-align: center; padding: 2rem 1rem; }
   `],
 })

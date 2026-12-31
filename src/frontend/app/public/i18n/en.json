@@ -19,6 +19,7 @@
     "evalMateAllowed": "Your move allows a forced mate for the opponent.",
     "continue": "Continue",
     "tapToContinue": "Continuing… (tap or Space to skip)",
+    "tapToContinueTouch": "Continuing… (tap to skip)",
     "lineProgress": "Line {{done}} of {{total}}",
     "streakTooltip": "Current streak of correct moves · session best: {{best}}",
     "movesInLine": "Moves in this line",
@@ -103,6 +104,7 @@
     "nothingToLearn": "Nothing new to learn here — every line is already in your pool.",
     "switchToQuiz": "Start reviewing",
     "pressToContinue": "Tap the board, press Space or Enter to continue",
+    "pressToContinueTouch": "Tap the board to continue",
     "linePassDone": "Line done — play it through again",
     "repeatLine": "Again",
     "nextLine": "Next line",
@@ -176,7 +178,7 @@
   },
   "apiErrors": {
     "write_target_prep": "Opponent preparations cannot be a write target.",
-    "repertoire_color": "This repertoire is set to the other color and cannot be the target here.",
+    "repertoire_color": "This repertoire is set to the other colour and cannot be the target here.",
     "not_write_target": "This repertoire is not (or no longer) the write target for this colour. Please choose the target again.",
     "invalid_moves": "This move sequence cannot be saved (invalid or longer than 200 half-moves).",
     "not_own_line": "This move cannot be changed: no line in your own file starts with these moves. It comes from an uploaded file or was saved via a different move order.",
@@ -214,7 +216,7 @@
     "ebook_file_too_large": "The file is too large.",
     "ebook_file_empty": "The file is empty.",
     "ebook_quota_exceeded": "Your upload quota is used up. Delete an e-book or ask an admin.",
-    "ebook_anonymous_upload_disabled": "Uploading without an account is not possible right now – please sign in.",
+    "ebook_anonymous_upload_disabled": "Uploading without an account is not possible right now – please log in.",
     "ebook_reflow_unsupported": "A reflowable EPUB can only be made from a text PDF with recognised diagrams (no scan, no existing EPUB).",
     "ebook_duplicate_file": "This file is already in the library.",
     "ebook_duplicate_book": "This book is already in the library.",
@@ -253,10 +255,13 @@
     "worksheet_conflict": "Someone else changed this worksheet in the meantime. It has been reloaded — please check and try again."
   },
   "common": {
+    "reset": "Reset",
     "optional": "Optional",
     "pickFriendFirst": "Choose at least one friend first.",
+    "durationHourMin": "{{h}} h {{m}} min",
     "durationMinSec": "{{m}} min {{s}} s",
     "durationSec": "{{s}} s",
+    "openPuzzle": "Open puzzle",
     "paginator": {
       "itemsPerPage": "Items per page:",
       "firstPage": "First page",
@@ -340,7 +345,7 @@
       "course_shared": "{{username}} shared the course “{{courseName}}” with you",
       "calc_series_edition_released": "New calculation week available: “{{chapter}}” ({{book}})",
       "repertoire_shared": "{{username}} shared the repertoire “{{repertoireName}}” with you",
-      "catalog_request_received": "{{username}} requests “{{itemName}}” from your catalog",
+      "catalog_request_received": "{{username}} requests “{{itemName}}” from your catalogue",
       "catalog_request_approved": "Your request for “{{itemName}}” was approved",
       "catalog_request_declined": "Your request for “{{itemName}}” was declined",
       "tournament_nearby_new": "{{count}} new tournaments within {{radiusKm}} km of “{{profileName}}”, e.g. {{firstName}}",
@@ -392,9 +397,9 @@
     "markAllFailed": "The notifications could not be marked as read."
   },
   "catalog": {
-    "title": "Catalog",
+    "title": "Catalogue",
     "listTitle": "Available courses & repertoires",
-    "empty": "No catalog has been shared with you yet.",
+    "empty": "No catalogue has been shared with you yet.",
     "emptyHint": "Coaches can share their courses and repertoires with you – ask your coach.",
     "toCourses": "Go to my courses",
     "request": "Request",
@@ -403,9 +408,7 @@
     "pending": "Requested",
     "open": "Open",
     "videoMin": "{{m}} min",
-    "videoH": "{{h}} h",
-    "videoHm": "{{h}} h {{m}} min",
-    "videos": "{{count}} videos",
+    "videoH": "{{h}} h",    "videos": "{{count}} videos",
     "videosOne": "1 video",
     "type": {
       "course": "Course",
@@ -416,10 +419,10 @@
       "summaryUsers": "{{count}} users",
       "summaryUsersOne": "1 user",
       "summaryOpen": "{{count}} open",
-      "grantsTitle": "Who can see my catalog?",
+      "grantsTitle": "Who can see my catalogue?",
       "grantsHint": "Selected users and group members see the list of your courses & repertoires and can request individual items.",
       "grantedUsers": "Users with access",
-      "searchUsers": "Search users (name, Chess.com, Lichess, FIDE …)",
+      "searchHint": "Searches by name, Chess.com and Lichess username and FIDE ID.",
       "noGrantedUsers": "No individual users yet.",
       "noResults": "No matches.",
       "add": "Grant access",
@@ -435,21 +438,21 @@
   "nav": {
     "discord": "Discord community",
     "support": "Support the developer",
-    "catalog": "Catalog",
+    "catalog": "Catalogue",
     "dashboard": "Dashboard",
     "repertoires": "Repertoires",
     "tournaments": "Tournaments",
     "friends": "Friends",
     "puzzles": "Puzzles",
-    "favorites": "Favorites",
+    "favorites": "Favourites",
     "worksheets": "Worksheets",
-    "weekly": "Weekly",
+    "weekly": "Weekly post",
     "courses": "Courses",
     "admin": "Admin",
     "profile": "Profile",
     "puzzleHistory": "Puzzle history",
     "changelog": "Changelog",
-    "logout": "Logout",
+    "logout": "Log out",
     "login": "Log in",
     "register": "Create account",
     "language": "Language",
@@ -465,9 +468,6 @@
     "stats": "Statistics",
     "trainingGoals": "Training goals",
     "installApp": "Install app",
-    "themeSystem": "System theme",
-    "themeLight": "Light theme",
-    "themeDark": "Dark theme",
     "theme": "Theme",
     "help": "Help",
     "chessable": "Chessable",
@@ -565,13 +565,13 @@
       "submitting": "Logging in…",
       "registerLink": "New here? Create account",
       "failed": "Login failed",
-      "rateLimited": "Too many sign-in attempts. Please wait about {{seconds}} seconds, then try again.",
+      "rateLimited": "Too many login attempts. Please wait about {{seconds}} seconds, then try again.",
       "offline": "Can't reach the server. Check your internet connection and try again.",
       "required": "Please log in or create an account to continue.",
       "requiredFor": "Please log in or create an account – afterwards you’ll go straight to “{{area}}”.",
       "freeNote": "An account is free, and your email address is optional.",
       "forgotLink": "Forgot password?",
-      "leaguehubNote": "LeagueHub is for admins and the club groups of the participating clubs. Sign in with your RookHub account."
+      "leaguehubNote": "LeagueHub is for admins and the club groups of the participating clubs. Log in with your RookHub account."
     },
     "register": {
       "title": "Create account",
@@ -703,10 +703,10 @@
       "open": "Open games"
     },
     "favorites": {
-      "title": "Favorites",
+      "title": "Favourites",
       "count": "{{count}} loved puzzles",
       "countOne": "{{count}} loved puzzle",
-      "open": "Open favorites"
+      "open": "Open favourites"
     },
     "weekly": {
       "title": "Weekly post",
@@ -729,7 +729,7 @@
       "open": "Open messages"
     },
     "edit": {
-      "customize": "Customize",
+      "customize": "Customise",
       "done": "Done",
       "default": "Default",
       "hint": "Toggle the eye to show or hide a tile; reorder with the arrows or by drag & drop.",
@@ -964,6 +964,7 @@
     "lichessUsername": "Lichess username",
     "saving": "Saving…",
     "saved": "Profile saved",
+    "personTitle": "Name and IDs",
     "loadFailed": "Your profile could not be loaded. The device settings below work without a connection.",
     "saveFailed": "Failed to save profile",
     "searchFailed": "Search failed",
@@ -989,7 +990,7 @@
       "create": "Create token",
       "revoke": "Revoke token",
       "revokeConfirm": "Revoke token “{{name}}”? The client will no longer be able to connect.",
-      "revokeConfirmEngine": "Revoke token “{{name}}”? An engine that signed in with it gets no more work from now on; whatever it is calculating is stopped and passed on to another engine if there is one. Its entry under “External engine” stays. Once the computer signs in with a new token, the engine works again.",
+      "revokeConfirmEngine": "Revoke token “{{name}}”? An engine that logged in with it gets no more work from now on; whatever it is calculating is stopped and passed on to another engine if there is one. Its entry under “External engine” stays. Once the computer logs in with a new token, the engine works again.",
       "revokeFailed": "Revoke failed",
       "loadFailed": "Failed to load tokens",
       "createFailed": "Failed to create token",
@@ -1028,7 +1029,7 @@
     },
     "sharedLinks": {
       "title": "My share links",
-      "help": "Anyone with a link to a repertoire line can view it without signing in, for 30 days after sharing (sharing again renews it) or until you revoke it.\n\nRevoke game links in the game list: ⋮ → “Revoke share link”.",
+      "help": "Anyone with a link to a repertoire line can view it without logging in, for 30 days after sharing (sharing again renews it) or until you revoke it.\n\nRevoke game links in the game list: ⋮ → “Revoke share link”.",
       "empty": "You have not shared any line publicly.",
       "fromExtension": "from RepCheck",
       "open": "Open",
@@ -1122,6 +1123,7 @@
       "done": "Password changed successfully.",
       "wrongPassword": "Current password is incorrect.",
       "mismatch": "Passwords do not match.",
+      "needsAll": "Fill in all three fields.",
       "failed": "Could not change password."
     },
     "theme": {
@@ -1156,10 +1158,10 @@
     "accountDeletion": {
       "title": "Delete account",
       "intro": "This page explains how to delete your RookHub account and what happens to your data.",
-      "introPartner": "Your account here is a RookHub account (same sign-in details). This page explains how to delete it and what happens to your data.",
+      "introPartner": "Your account here is a RookHub account (same login details). This page explains how to delete it and what happens to your data.",
       "inAppTitle": "How to delete your account",
-      "inApp": "The button below opens the “Delete account” card in your profile – if you are not signed in, you sign in first. By hand: ☰ → Account → Profile, at the very bottom. Confirm with your password there. The account is deleted immediately.",
-      "inPartner": "You can delete the account only in RookHub: sign in there (same details) and go to ☰ → Account → Profile, at the very bottom “Delete account” – or use the button directly. Confirm with your password; the account is deleted immediately, for this site too.",
+      "inApp": "The button below opens the “Delete account” card in your profile – if you are not logged in, you log in first. By hand: ☰ → Account → Profile, at the very bottom. Confirm with your password there. The account is deleted immediately.",
+      "inPartner": "You can delete the account only in RookHub: log in there (same details) and go to ☰ → Account → Profile, at the very bottom “Delete account” – or use the button directly. Confirm with your password; the account is deleted immediately, for this site too.",
       "deleteNow": "Delete account…",
       "deleteOnRookHub": "Delete account in RookHub…",
       "backupTitle": "Back up first",
@@ -1167,7 +1169,7 @@
       "removedTitle": "What is removed",
       "removed1": "Your identity and personal data (username, email, display/real name, FIDE/ChessResults ID, Chess.com/Lichess name, Discord link) and login access.",
       "removedCourses": "Your own courses (imported or created yourself) – also for everyone you shared them with: shares, group access and other people's learning progress in these courses go with them.",
-      "removed2": "Personal content and links: repertoires, tournament subscriptions/favorites, friendships and group memberships.",
+      "removed2": "Personal content and links: repertoires, tournament subscriptions/favourites, friendships and group memberships.",
       "removedGames": "Saved games including scoresheet photos and reconstructions, game analyses, point game runs, analysis jobs, calculation trees and remembered positions.",
       "removedShared": "Worksheets and your share links: links to shared games, lines, reconstructions and worksheets (including the QR code on the printout) no longer open.",
       "removedKids": "Your KidHub progress (levels, stars, courses) – KidHub uses the same account.",
@@ -1197,7 +1199,7 @@
       "clubData": "Stored on a card: first name (required), last name, date or year of birth, level, FIDE ID and national player ID, the child's groups, optionally a photo with a marked face area for the portrait, and dated trainer notes on learning progress.",
       "clubContacts": "Contacts: phone numbers and email addresses, each with a note such as “mother” or “father”.",
       "clubAttendance": "Attendance per training session (present or absent), the topic and content of the session, and photos of the session.",
-      "clubAccess": "Only signed-in club accounts with the matching role see the card index: management sees everything, trainers only the children of their own groups. Nothing of it is reachable without signing in; the server logs contain only ID numbers, no names.",
+      "clubAccess": "Only logged-in club accounts with the matching role see the card index: management sees everything, trainers only the children of their own groups. Nothing of it is reachable without logging in; the server logs contain only ID numbers, no names.",
       "clubPhotos": "Whether photos of children may be taken and stored is agreed between the club and the parents; ClubHub does not record a consent.",
       "clubLink": "A child's own RookHub account is linked to its card only with a one-time code that the account itself redeems. The club then sees summarised training figures (puzzles, training goals, KidHub progress), no individual attempts. Both sides can remove the link.",
       "clubRetention": "The data is stored on the operator's server and is not cached on the device. Deleting a card removes its contacts, notes, photo and attendance. If a trainer's account is deleted, the cards and notes stay with the club, without the trainer's name.",
@@ -1416,7 +1418,7 @@
       "contact": "For privacy questions, reach us at",
       "back": "Back to login",
       "introTurnier": "The tournament site of RookHub shows public tournament data from chess-results.com and the tournaments you bookmark. It uses the same account as RookHub.",
-      "dataVisitorCountry": "Visitor origins: for the map “RookHub worldwide” we determine the country from the IP address, locally on our server with the country list of DB-IP (IP Geolocation by DB-IP, CC BY 4.0). Per day we store only a counter with a pseudonymous identifier, the country and the number of page requests; the IP address is not stored. Signed-in accounts only see how many users came from which country.",
+      "dataVisitorCountry": "Visitor origins: for the map “RookHub worldwide” we determine the country from the IP address, locally on our server with the country list of DB-IP (IP Geolocation by DB-IP, CC BY 4.0). Per day we store only a counter with a pseudonymous identifier, the country and the number of page requests; the IP address is not stored. Logged-in accounts only see how many users came from which country.",
       "kidVisitorCountry": "We count which countries visitors come from. Your internet address is not stored for this.",
       "dataRct": "Real Chess Training: if you have connected your RookHub account there, Real Chess Training (run by the same operator) tells us how many seconds you spent calculating each day, together with the number of your account. We count this as training time. Positions, moves and ratings are not transferred. Once you disconnect the accounts, nothing more is added.",
       "dataRepcheck": "RepCheck (browser extension): if RepCheck is connected to your account or to a guest profile, we store an installation ID with browser and version, the days on which you use RepCheck, and when you first used a feature (such as checking a game or fetching a course). Administrators see this per username. After uninstalling, a farewell page opens; we then store the ID, version, browser and language and, if you enter anything, the reason and text. If RepCheck was connected, this answer can be linked to your account through the ID.",
@@ -1480,7 +1482,7 @@
       "toLine": "To {{name}} · rating {{rating}}",
       "solve": "Solve",
       "emptyInbox": "No open challenges.",
-      "emptySent": "No challenges sent yet.",
+      "emptySent": "No challenges sent yet. Use “Send to a friend” on a puzzle to challenge someone.",
       "statusSolved": "solved in {{time}} s",
       "statusFailed": "failed",
       "statusPending": "pending"
@@ -1489,7 +1491,6 @@
       "title": "Revenge on your puzzles",
       "solved": "{{name}} solved the puzzle you failed (rating {{rating}}) 😈",
       "failed": "{{name}} also failed your puzzle (rating {{rating}}) 😅",
-      "openPuzzle": "Open puzzle",
       "empty": "No revenge attempts on your puzzles yet."
     },
     "errors": {
@@ -1663,14 +1664,16 @@
       "create": "Create",
       "editTitle": "Edit Repertoire",
       "useForExtension": "Use for RepCheck and preparation",
-      "color": "Color",
+      "color": "Colour",
       "colorAuto": "Automatic (detected per chapter)",
       "colorOtherBlack": "Chapters detected as Black: {{count}}. They will count as White.",
+      "colorOtherBlackOne": "One chapter is detected as Black. It will count as White.",
       "colorOtherWhite": "Chapters detected as White: {{count}}. They will count as Black.",
+      "colorOtherWhiteOne": "One chapter is detected as White. It will count as Black.",
       "colorLostTargetBlack": "“{{name}}” is now set to White and therefore no longer your write target for Black.",
       "colorLostTargetWhite": "“{{name}}” is now set to Black and therefore no longer your write target for White.",
       "useForExtensionHint": "When enabled, the RepCheck extension uses this repertoire for deviation detection, and player preparation offers its lines as training lines against an opponent.",
-      "chessableCourseId": "Chessable Course ID",
+      "chessableCourseId": "Chessable course ID",
       "chessableCourseIdHint": "Numeric course ID from the Chessable URL (e.g. 12345). Links this repertoire to a Chessable course.",
       "needName": "Enter a name first."
     },
@@ -1685,7 +1688,7 @@
       "info": "Info",
       "infoTooltip": "Info line: explanation to click through, not quizzed by the trainer",
       "empty": "No lines found in this repertoire.",
-      "noChapter": "(No chapter)",
+      "noChapter": "Without chapter",
       "lineN": "Line {{n}}",
       "toggleChapter": "Expand / collapse chapter",
       "showMore": "Show {{count}} more lines",
@@ -1789,12 +1792,12 @@
       "uploadFailed": "Upload failed",
       "deleteFailed": "The file could not be deleted.",
       "splitLines": "Split variations into separate lines",
-      "splitLinesHint": "Every game with variations becomes one game per line (like the course import). Duplicate lines and lines contained in a longer one are left out.",
+      "splitLinesHint": "Every game with variations becomes one game per line (like the course import).",
+      "splitLinesHelp": "Duplicate lines and lines contained in a longer one are left out.",
       "uploadSplit": "{{lines}} lines ({{dropped}} duplicates left out)"
     },
     "share": {
       "action": "Share",
-      "title": "Share “{{name}}”",
       "hint": "Choose friends to share this repertoire with. They can view, download and train it with their own progress, but cannot edit or re-share it. They also see the videos you saved for it.",
       "sharedWith": "Shared with",
       "pickFriends": "Add friends",
@@ -1902,6 +1905,7 @@
       "all": "All",
       "none": "None",
       "create": "Create repertoire",
+      "needLines": "Select at least one line.",
       "description": "Selection of {{n}} lines from “{{source}}”.",
       "created": "“{{name}}” created with {{n}} lines.",
       "open": "Open",
@@ -2056,6 +2060,7 @@
       "buttonShort": "{{selected}} of {{total}}",
       "choose": "Choose repertoires",
       "chooseHint": "New repertoires of your own are included automatically. Add shared ones and preparations individually.",
+      "chooseHintTarget": "The write target is always included.",
       "groupOwn": "Your own",
       "groupPrep": "Preparations",
       "prepBadge": "Prep",
@@ -2078,13 +2083,13 @@
       "evaluation": "Evaluation",
       "engine": "Engine",
       "note": {
-        "button": "Sign and comment",
-        "title": "Sign and comment for {{san}}",
-        "sign": "Move sign",
+        "button": "Symbols and comment",
+        "title": "Symbols and comment for {{san}}",
+        "sign": "Move symbol",
         "comment": "Comment",
         "done": "Apply",
         "saved": "Saved.",
-        "failed": "The sign and comment could not be saved.",
+        "failed": "The symbols and comment could not be saved.",
         "names": {
           "brilliant": "Brilliant move",
           "good": "Good move",
@@ -2202,6 +2207,7 @@
         "next": "Continue",
         "finish": "Finish",
         "pathEnd": "This path ends here.",
+        "nothingHere": "There is nothing to practise for this position in your selection.",
         "done": "Session finished",
         "questions": "Questions: {{count}}",
         "mistakes": "Mistakes: {{count}}",
@@ -2227,17 +2233,17 @@
       "teams": "Teams ({{count}})",
       "pairings": "Pairings"
     },
-    "favoritesOnly": "Favorites only",
+    "favoritesOnly": "Favourites only",
     "favoritesOnlyHint": "Star players or teams first, then this shows only them.",
     "favorites": {
-      "added": "{{name}} added to favorites",
-      "removed": "{{name}} removed from favorites",
-      "addedShort": "{{name}} favorited",
+      "added": "{{name}} added to favourites",
+      "removed": "{{name}} removed from favourites",
+      "addedShort": "{{name}} favourited",
       "removedShort": "{{name}} removed",
-      "toggleNameAria": "{{name}} as favorite",
-      "saveFailed": "Could not save the favorite {{name}} — please try again.",
-      "filterSaveFailed": "Could not save the favorites filter; it will reset on the next reload.",
-      "loadFailed": "Your favorites could not be loaded just now — so the stars do not show them."
+      "toggleNameAria": "{{name}} as favourite",
+      "saveFailed": "Could not save the favourite {{name}} — please try again.",
+      "filterSaveFailed": "Could not save the favourites filter; it will reset on the next reload.",
+      "loadFailed": "Your favourites could not be loaded just now — so the stars do not show them."
     },
     "players": {
       "snr": "No.",
@@ -2321,9 +2327,6 @@
       "loadTeamDetailsFailed": "Failed to load team details",
       "groups": "Groups of this event"
     },
-    "public": {
-      "notFound": "Tournament not found."
-    },
     "share": {
       "title": "Share tournament",
       "copyLink": "Copy link",
@@ -2352,10 +2355,11 @@
       "title": "Live boards",
       "back": "Back to the tournament",
       "notLinked": "No Lichess or chess.com broadcast is linked to this tournament.",
-      "linkLabel": "Broadcast link (Lichess or chess.com)",
+      "linkLabel": "Broadcast link",
       "linkHint": "Link to the tournament or a round on lichess.org/broadcast or chess.com/events",
       "link": "Link broadcast",
-      "loginToLink": "Sign in to link a broadcast",
+      "linkFirst": "Enter the broadcast link first.",
+      "loginToLink": "Log in to link a broadcast",
       "linked": "Broadcast linked.",
       "linkFailed": "Could not link the broadcast.",
       "ongoing": "in progress",
@@ -2408,11 +2412,11 @@
         "choose": "Fixed engine for this board",
         "none": "No engine",
         "shared": "shared with another board",
-        "loginForOwn": "Sign in to use your own engines",
+        "loginForOwn": "Log in to use your own engines",
         "waiting": "The engine is working on another board, this one is next.",
         "busy": "Engine busy or not responding. Trying again shortly.",
         "offline": "Engine not available (computer off?).",
-        "login": "Please sign in to use this engine.",
+        "login": "Please log in to use this engine.",
         "failed": "The browser engine does not start.",
         "position": "The engine from the link only analyses positions of the game.",
         "expired": "The engine link has expired.",
@@ -2458,6 +2462,8 @@
         "atLive": "Live",
         "atLiveTip": "The board follows the game — new moves appear automatically.",
         "toLive": "Back to live",
+        "atEnd": "Final position",
+        "toEnd": "To final position",
         "engine": "Engine",
         "lines": "Lines",
         "ownMoves": "Make moves",
@@ -2538,7 +2544,7 @@
       "modeRandom": "Switch randomly",
       "modeCrazy": "Crazy (anarchy)",
       "modeHint": "Changes pieces and board with every puzzle.",
-      "visualization": "Visualization",
+      "visualization": "Visualisation",
       "vizArrow": "Opponent move arrow",
       "stockfishDepth": "Computer search depth",
       "stockfishDepthHint": "Higher = stronger replies and a more precise check of your moves, but takes longer.",
@@ -2546,7 +2552,7 @@
       "enPassantForced": "En passant forced",
       "enPassantForcedHint": "Anarchy board: when an en passant capture is available, it's mandatory.",
       "offPathWarn": "Wrong-turn warning",
-      "offPathWarnHint": "After this many moves off the solution (vs. Stockfish), warn if you're no longer clearly winning (+2). 0 = never."
+      "offPathWarnHint": "After this many moves off the solution (vs. Stockfish), warn if you're no longer clearly winning (+2). 0 = never."
     },
     "offPathWarning": "You may have gone wrong here — the position isn't clearly winning for you anymore. Consider resetting or giving up.",
     "offPathWarningEqual": "You may have gone wrong here — the position is no longer balanced. Consider resetting or giving up.",
@@ -2763,6 +2769,7 @@
       "owned": "Own course",
       "pinFailed": "Could not change the pin.",
       "plies": "{{count}} plies",
+      "pliesOne": "{{count}} ply",
       "positionLines": "Positions without a solution",
       "positionOnly": "Position only",
       "positions": "Positions (one per line)",
@@ -2839,7 +2846,6 @@
     "sectionSharedWithMe": "Shared with me",
     "sectionSharedWithMeHint": "Courses other members have shared with you.",
     "share": {
-      "title": "Share “{{name}}”",
       "tooltip": "Share course",
       "hint": "Choose friends to share this course with. They can work through it with their own progress, but cannot edit or re-share it. They also see the videos you saved for it.",
       "sharedWith": "Shared with",
@@ -2857,7 +2863,7 @@
       "loadFailed": "Could not load sharing information."
     },
     "link": {
-      "title": "Link “{{name}}”",
+      "title": "Link course",
       "hint": "Link this course with another (e.g. its workbook) so you can switch between them quickly while training.",
       "currently": "Linked with: {{name}}",
       "unlink": "Remove link",
@@ -2880,7 +2886,8 @@
       "count": "{{count}} cards",
       "countOne": "1 card",
       "empty": "Nothing to print — no lines selected.",
-      "duplexHint": "Print double-sided (flip on long edge): each back sheet is mirrored so fronts and backs line up. Enabling background printing is NOT needed.",
+      "duplexHint": "Print double-sided, flip on the long edge.",
+      "duplexHelp": "Each back sheet is mirrored so fronts and backs line up. You don’t need to enable background printing.",
       "fromWhite": "from White’s side",
       "fromBlack": "from Black’s side",
       "noText": "No description for this line.",
@@ -2969,7 +2976,7 @@
       "requestFailed": "Could not request the translation.",
       "withdrawn": "Request withdrawn.",
       "withdrawFailed": "Could not withdraw the request.",
-      "loginHint": "Sign in to request a translation.",
+      "loginHint": "Log in to request a translation.",
       "unavailable": "Translations are not available right now.",
       "limit": "One request per person — yours is still open:",
       "limitHere": "Your request ({{language}}) is still open — one per person.",
@@ -3010,8 +3017,8 @@
     }
   },
   "calc": {
-    "annotate": "Annotation",
-    "clearAnnotations": "Remove annotations",
+    "annotate": "Annotations",
+    "clearAnnotations": "Remove symbols",
     "comment": "Comment",
     "commentPlaceholder": "Comment…",
     "deleteFromCursor": "Take back",
@@ -3112,9 +3119,9 @@
     "savedAt": "Saved {{time}}",
     "saving": "Saving…",
     "local": {
-      "notice": "Not signed in: your lines, choices, time and self-rating stay on this device only.",
+      "notice": "Not logged in: your lines, choices, time and self-rating stay on this device only.",
       "unavailable": "Nothing can be saved on this device right now (private window or storage full): your lines, choices, time and rating will be gone after a reload.",
-      "signIn": "Sign in to save",
+      "signIn": "Log in to save",
       "dismiss": "Hide this note",
       "hideForNow": "Hide for now (returns on the next failed save)"
     },
@@ -3167,7 +3174,7 @@
     }
   },
   "weekly": {
-    "title": "Weekly",
+    "title": "Weekly post",
     "intro": "The weekly chess posts to click through.",
     "play": "Play through",
     "empty": "No weekly posts yet.",
@@ -3255,7 +3262,7 @@
       "switchedEasy": "Easy mode — from the next puzzle on.",
       "split": "{{training}} training · {{easy}} easy"
     },
-    "titleLabel": "Weekly {{title}}",
+    "titleLabel": "Weekly post {{title}}",
     "puzzleCount": "{{count}} puzzles",
     "puzzleCountOne": "{{count}} puzzle",
     "schedulePreview": "Appears on {{date}} at {{time}} (local time)"
@@ -3276,20 +3283,20 @@
       "open": "Help on Endless mode",
       "gameplayHeading": "How it works",
       "gameplayP1": "You solve chess puzzles of increasing difficulty. You start at a configurable rating and work your way up. The rating rises automatically, quickly at first and more slowly later (see “Difficulty increase”).",
-      "gameplayP2": "You have <strong>3 lives</strong>. At 0 lives the game is over.",
+      "gameplayP2": "You have <strong>3 lives</strong>. At 0 lives the run is over.",
       "movesHeading": "Moves & Stockfish",
       "movesP1": "Each puzzle has an <strong>intended solution</strong> (a sequence of moves). As long as you play the right moves, you follow that solution line.",
       "movesP2": "If you play a <strong>wrong move</strong>, <strong>Stockfish</strong> (a chess engine) takes over the other side. You then play on freely against Stockfish. Its strength can be set via “Computer search depth”.",
       "movesItem1": "<strong>Checkmating Stockfish</strong> counts as an alternative solution — no life lost!",
       "movesItem2": "<strong>Stockfish checkmates you</strong> — you lose a life",
-      "movesItem3": "The game against Stockfish continues endlessly until checkmate or Give Up",
-      "buttonsHeading": "Buttons during the game",
-      "buttonsShowEval": "<strong>Show Eval</strong> — Shows the Stockfish evaluation (Start vs. Now)",
+      "movesItem3": "The game against Stockfish continues endlessly until checkmate or until you give up",
+      "buttonsHeading": "Buttons during the run",
+      "buttonsShowEval": "<strong>Show eval</strong> — Shows the Stockfish evaluation (Start vs. Now)",
       "buttonsReset": "<strong>Reset</strong> — Resets the puzzle, but costs a life",
       "buttonsMouseslip": "<strong>Mouseslip</strong> — Undoes the last wrong move (once per puzzle, free)",
-      "buttonsGiveUp": "<strong>Give Up</strong> — Concede, costs a life",
+      "buttonsGiveUp": "<strong>Give up</strong> — Concede, costs a life",
       "settingsHeading": "Settings",
-      "settingsStartRating": "<strong>Start Rating</strong> — The puzzle rating you start at",
+      "settingsStartRating": "<strong>Start rating</strong> — The puzzle rating you start at",
       "settingsStockfishDepth": "<strong>Computer search depth</strong> — Engine strength (1 = very weak, 24 = maximum strength)",
       "settingsThemes": "<strong>Themes</strong> — Optional: only certain tactical themes (e.g. “fork pin”)",
       "fasttrackHeading": "Difficulty increase",
@@ -3317,6 +3324,7 @@
       "themesHint": "Optional — a puzzle just needs one of the themes.",
       "clearThemes": "Clear all",
       "thresholdExplain": "Ratings where you typically lose lives. Adjust to skip easier puzzles faster or slower.",
+      "firstRunExplain": "Your first run gets harder quickly. After that the climb follows your runs, and you can adjust it here.",
       "firstThreshold": "1st threshold",
       "secondThreshold": "2nd threshold",
       "auto": "Auto: {{value}}",
@@ -3333,8 +3341,8 @@
       "runLives": "{{lives}} lives",
       "runBest": "best rating {{max}}",
       "continue": "Continue",
-      "archiveAndNew": "Archive & new game",
-      "newGame": "New game",
+      "archiveAndNew": "Archive & new run",
+      "newGame": "New run",
       "start": "Start",
       "advanced": "Fine-tuning"
     },
@@ -3352,7 +3360,7 @@
       "phaseLabel": "Phase {{phase}} (step {{step}})"
     },
     "gameOver": {
-      "title": "Game Over",
+      "title": "Run over",
       "wonTitle": "You win!",
       "wonSubtitle": "You cleared the entire gauntlet.",
       "wonText": "The gauntlet is beaten — start a new run for the next challenge.",
@@ -3470,8 +3478,7 @@
       "randomInBook": "Random from book",
       "prevDaily": "Previous day",
       "nextDaily": "Next day",
-      "backToPuzzle": "Back to puzzle",
-      "prev": "Previous"
+      "backToPuzzle": "Back to puzzle"
     },
     "course": {
       "backToCourse": "To the course",
@@ -3492,7 +3499,7 @@
       "restart": "Restart from scratch",
       "restarted": "Course reset — starting over",
       "restartFailed": "Reset failed",
-      "unavailable": "This course is not available without signing in.",
+      "unavailable": "This course is not available without logging in.",
       "wholeBook": "Whole book",
       "progressInfo": "Progress",
       "noChapter": "No chapter",
@@ -3608,7 +3615,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Last 5 runs per repo · live via webhook, refresh every 20 s (click 👁 to watch a repo every 10 s)",
+      "subtitle": "Last 5 runs per repo · live via webhook, otherwise every 20 s",
+      "subtitleHelp": "The eye next to a repo name checks that repo every 10 s for one minute, or until its current run ends. Click it again to stop.",
       "updated": "updated",
       "runningBuild": "running frontend",
       "live": "live",
@@ -3672,7 +3680,7 @@
         "action": "Lock …",
         "unlock": "Unlock",
         "title": "Lock {{username}}",
-        "hint": "Running sessions end at once, and signing in is impossible until the lock ends. The account and its data are kept.",
+        "hint": "Running sessions end at once, and logging in is impossible until the lock ends. The account and its data are kept.",
         "modeUntil": "Until a day",
         "modeIndefinite": "Indefinitely",
         "dateLabel": "Locked up to and including",
@@ -3725,9 +3733,9 @@
       },
       "publicHint": "Public: this course can be used without an account via its direct link. An anonymous visitor's progress stays local to the browser.",
       "kidsHint": "Kids: this course appears on the kids' site and can be played there without logging in (calculation books excluded). It only appears there once its comments are in German (translation finished).",
-      "confirmPublic": "Make the course “{{name}}” public? It can then be opened with its solutions without signing in.",
-      "confirmKids": "Put the course “{{name}}” on the kids' site? Its puzzles can be played there without signing in.",
-      "confirmForeign": "“{{name}}” is a private course of {{owner}}. Open it up anyway? Its content can then be reached without signing in.",
+      "confirmPublic": "Make the course “{{name}}” public? It can then be opened with its solutions without logging in.",
+      "confirmKids": "Put the course “{{name}}” on the kids' site? Its puzzles can be played there without logging in.",
+      "confirmForeign": "“{{name}}” is a private course of {{owner}}. Open it up anyway? Its content can then be reached without logging in.",
       "ownedBy": "private · {{name}}",
       "kidsTitles": "Titles on KidHub",
       "kidsTitlesHint": "Leave a field empty to show the book name in that language.",
@@ -3838,7 +3846,8 @@
     },
     "menu": {
       "title": "Menu visibility",
-      "intro": "Decide who sees each menu entry. Hidden entries are also blocked when the page URL is opened directly. Admins always see everything.",
+      "intro": "Decide who sees each menu entry.",
+      "introHelp": "Hidden entries are also blocked when the page URL is opened directly. Admins always see everything.",
       "level": "Visibility",
       "groups": "Groups",
       "saved": "Menu visibility saved.",
@@ -3873,14 +3882,14 @@
         "maxims": "Rules of thumb (chess maxims)",
         "visitors": "RookHub worldwide",
         "training-videos": "Coaching sessions",
-        "favorites": "Favorites",
+        "favorites": "Favourites",
         "guess": "Point game",
         "endgames": "Endgame trainer",
         "games": "Games",
         "master-games": "Master games",
         "reconstruct": "Reconstruct game",
         "remembered": "Remembered",
-        "catalog": "Catalog"
+        "catalog": "Catalogue"
       }
     },
     "messages": {
@@ -3924,7 +3933,8 @@
     "roles": {
       "title": "Roles & permissions",
       "systemBadge": "System",
-      "intro": "Define roles from the fixed permission set and assign them to users. The “admin” role is the superuser (all permissions) and follows the admin toggle on the Users tab.",
+      "intro": "Define roles from the fixed permission set and assign them to users.",
+      "introHelp": "The “admin” role is the superuser (all permissions) and follows the admin toggle on the Users tab.",
       "members": "{{count}} members",
       "membersOne": "1 member",
       "loadError": "Could not load roles.",
@@ -3960,7 +3970,7 @@
         "chessable_admin": "Chessable admin",
         "ci_view": "View CI / Actions",
         "menu_manage": "Manage menu visibility",
-        "catalog_manage": "Manage catalog grants",
+        "catalog_manage": "Manage catalogue grants",
         "roles_manage": "Manage roles & permissions",
         "tournaments_manage": "Manage tournament directory",
         "league_view": "LeagueHub: view forecasts and club games",
@@ -3971,10 +3981,11 @@
         "prep_view": "Player prep: search any player in the game database (Megabase, Lumbra)",
         "prep_manage": "Player prep: import the game database",
         "ebooks_manage": "E-book library: import the server library, manage every e-book",
-        "rct_access": "Real Chess Training: sign in there with the RookHub account and open the course chapters"
+        "rct_access": "Real Chess Training: log in there with the RookHub account and open the course chapters"
       },
       "groupTitle": "Assign roles to a group",
-      "groupHint": "Every member of the group has these roles — whoever joins has the rights at once, whoever leaves loses them. The admin role and “All signed-in users” are not available here.",
+      "groupHint": "Every member of the group has these roles — whoever joins has the rights at once, whoever leaves loses them.",
+      "groupHintHelp": "The admin role and “All logged-in users” are not available here.",
       "rolesForGroup": "Roles of the group {{name}}",
       "groups": "Groups: {{names}}",
       "groupRolesSaved": "Group roles saved — they apply immediately."
@@ -4324,17 +4335,17 @@
   "favorites": {
     "title": "Loved puzzles",
     "hint": "Puzzles you marked with the heart after solving or giving up land here — replay or analyse them anytime.",
-    "empty": "No favorites yet.",
+    "empty": "No favourites yet.",
     "rating": "Rating",
     "replay": "Solve again",
     "analyze": "Analyse",
-    "removeTooltip": "Remove from favorites",
-    "removeConfirm": "Remove this puzzle from your favorites?",
-    "removeError": "Could not remove favorite.",
+    "removeTooltip": "Remove from favourites",
+    "removeConfirm": "Remove this puzzle from your favourites?",
+    "removeError": "Could not remove favourite.",
     "sourceStandard": "Standard puzzle",
     "sourceBook": "Course / book puzzle",
-    "love": "Favorite",
-    "loved": "Favorited",
+    "love": "Favourite",
+    "loved": "Favourited",
     "loveLast": "Last puzzle",
     "emptyHint": "Tap the heart after a puzzle to collect it here.",
     "solvePuzzles": "Solve puzzles"
@@ -4392,7 +4403,7 @@
       "toggle": "Share this sheet (link + QR code)",
       "qr": "QR code",
       "short": "Share",
-      "hint": "Whoever opens the link can play the sheet through at the board without signing in. On the print-out it sits in the footer of every page as a QR code.\n\nThe link also carries the solutions — anyone who gets it can see them.",
+      "hint": "Whoever opens the link can play the sheet through at the board without logging in. On the print-out it sits in the footer of every page as a QR code.\n\nThe link also carries the solutions — anyone who gets it can see them.",
       "off": "Not shared — then the print-out carries no QR code.",
       "copy": "Copy link",
       "copied": "Link copied.",
@@ -4486,7 +4497,7 @@
       "help": "Positions with Black to move are shown colour-mirrored: board flipped top to bottom and colours swapped, so White moves everywhere and pawns still run the right way. Applies to this view, the printout and the shared link; the saved positions stay unchanged."
     },
     "collab": {
-      "title": "Edit “{{name}}” together",
+      "title": "Edit together",
       "hint": "Collaborators can add, sort, edit and print positions, just like you. Only you can delete the worksheet, switch the public link and manage this list. Your private note stays hidden from them.",
       "sharedWith": "Collaborators",
       "pickFriends": "Add friends",
@@ -4550,7 +4561,7 @@
     "analyzeHint": "Have the game analysed in the background — the evaluation graph with accuracy and move classes then appears below the board.",
     "analyzeNoEngine": "No engine is available right now — please try again later.",
     "listNoEngine": "Accuracy can’t be calculated right now — no engine is free.",
-    "analyzeLogin": "Sign in to have this game analysed.",
+    "analyzeLogin": "Log in to have this game analysed.",
     "loadError": "Could not load the game.",
     "notFound": "This game doesn't exist or was removed.",
     "clubNoAccess": "Only members of the club can see this club game.",
@@ -4753,6 +4764,7 @@
         "noneAnalysed": "None of these games has been analysed yet. Open a game and start “Analyse game” there – then you can replay its mistakes here.",
         "noGames": "There are no games for this selection.",
         "sourceOne": "{{mistakes}} mistakes from 1 game",
+        "sourceSingle": "1 mistake from 1 game",
         "source": "{{mistakes}} mistakes from {{games}} games"
       },
       "compare": {
@@ -4941,7 +4953,7 @@
       "guessQueued": "Requested, waiting for the engine",
       "guessFailed": "Analysing this game failed.",
       "guessRequest": "Request for guessing",
-      "guessRequestHint": "The engine computes it in the background; it then appears under your games.",
+      "guessRequestHint": "The engine computes it in the background; it then appears in the point game under “Your own analyses”.",
       "onLichess": "open on Lichess"
     },
     "boardTime": {
@@ -4993,7 +5005,6 @@
     "calculating": "Calculating…",
     "engineOff": "Engine off",
     "flip": "Flip board",
-    "reset": "Reset",
     "noMoves": "No moves yet — play moves on the board.",
     "fen": "FEN",
     "loadFen": "Load FEN",
@@ -5275,7 +5286,7 @@
     "level": "Level",
     "allLevels": "All",
     "noData": "No data yet.",
-    "perLevel": "Elo per visualization level",
+    "perLevel": "Elo per visualisation level",
     "vizLevel": "Level",
     "recentPuzzles": "Recent puzzles",
     "date": "Date",
@@ -5308,6 +5319,8 @@
       "title": "Log offline activity",
       "intro": "Trained away from the screen? Log OTB games, board study, puzzle work or lessons — they count toward your goals just like online activity.",
       "kind": "Type",
+      "amountGames": "Games",
+      "amountMinutes": "Minutes",
       "note": "Note",
       "add": "Add",
       "saved": "Activity saved",
@@ -5439,7 +5452,7 @@
       "title": "Chessable courses",
       "intro": "Your Chessable training time per course. Assign a theme to a course so its time is counted correctly — useful when a course can't be matched to a RookHub repertoire.",
       "unassignedOnly": "Only courses without a theme",
-      "none": "No Chessable courses recorded yet.",
+      "none": "No Chessable time recorded yet: the RepCheck browser extension counts it while you practise on Chessable.",
       "noneUnassigned": "All courses have a theme.",
       "course": "Chessable course",
       "themeLabel": "Theme",
@@ -5469,7 +5482,7 @@
   },
   "install": {
     "pageTitle": "Install RookHub",
-    "pageIntro": "Install RookHub as an app on your device. The easiest way is the web app straight from your browser — no download and no security warning.",
+    "pageIntro": "The easiest way is the web app straight from your browser — no download and no security warning.",
     "apk": {
       "title": "Android app (APK)",
       "desc": "Download the native Android app as an APK file and install it manually.",
@@ -5506,14 +5519,14 @@
         "t": "Welcome to RookHub",
         "p": [
           "RookHub is your central chess portal: puzzle training (standard, endless, daily puzzle), book courses and repertoires, the point game, your own games with engine review, worksheets, personal training goals, plus profile and friend features – all in one place. Tournaments have their own tournament site.",
-          "Much of it works without an account (puzzles, analysis, daily puzzle, point game). Sign in for personal progress, your games, friends and training goals – you then start on the dashboard, whose tiles you choose via “Customize”. Every area is reachable through the ☰ menu (grouped into Training, Analysis & collection, Community and Account); this page explains them – use the table of contents to jump directly."
+          "Much of it works without an account (puzzles, analysis, daily puzzle, point game). Log in for personal progress, your games, friends and training goals – you then start on the dashboard, whose tiles you choose via “Customise”. Every area is reachable through the ☰ menu (grouped into Training, Analysis & collection, Community and Account); this page explains them – use the table of contents to jump directly."
         ]
       },
       "account": {
-        "t": "Account & sign-in",
+        "t": "Account & login",
         "p": [
-          "You can register with a username and password; an email address is optional. Use “Create account” in the top bar (on a phone in the ☰ menu); you are signed in right away.",
-          "Tick “Stay logged in” at login to remain logged in for 90 days instead of 30. You can sign out any time via ☰ → Account → Logout."
+          "You can register with a username and password; an email address is optional. Use “Create account” in the top bar (on a phone in the ☰ menu); you are logged in right away.",
+          "Tick “Stay logged in” at login to remain logged in for 90 days instead of 30. You can log out any time via ☰ → Account → Log out."
         ]
       },
       "profile": {
@@ -5525,10 +5538,10 @@
         ]
       },
       "discord": {
-        "catalog": "Catalog",
+        "catalog": "Catalogue",
         "t": "Link Discord",
         "p": [
-          "If the chess bot is active in your Discord, you can link your RookHub account to Discord. The bot sends you a link with a token. When you open it, RookHub asks whether you want to link the accounts – if you are not logged in, after your next sign-in.",
+          "If the chess bot is active in your Discord, you can link your RookHub account to Discord. The bot sends you a link with a token. When you open it, RookHub asks whether you want to link the accounts – if you are not logged in, after your next login.",
           "Once linked, you appear in the daily puzzle and weekly post leaderboards with your Discord name, and the bot can show you your training progress. You can unlink it again any time in your profile.",
           "Beyond linking, everyone is welcome in our Discord community — join at https://discord.gg/wczc4BJtMf to chat, ask questions and follow announcements."
         ]
@@ -5543,7 +5556,7 @@
       "tournaments": {
         "t": "Tournaments",
         "p": [
-          "Tournaments – live data from chess-results.com, subscriptions, favorites and the round monitor – have their own tournament site. Signed in, you open it via ☰ → Community → Tournaments; your login is carried over."
+          "Tournaments – live data from chess-results.com, subscriptions, favourites and the round monitor – have their own tournament site. Logged in, you open it via ☰ → Community → Tournaments; your login is carried over."
         ]
       },
       "puzzles": {
@@ -5551,7 +5564,7 @@
         "p": [
           "The standard puzzle mode gives you tactical problems from a large pool. You play the solution right on the board; correct and wrong moves are reported instantly.",
           "Puzzles can be filtered by theme. When logged in, your progress including puzzle Elo is saved – without login you can still practise, but progress stays local on the device.",
-          "After solving (or giving up) a puzzle, tap the heart to keep it; your collection is under ☰ → Training → Favorites, ready to replay or analyse."
+          "After solving (or giving up) a puzzle, tap the heart to keep it; your collection is under ☰ → Training → Favourites, ready to replay or analyse."
         ]
       },
       "endless": {
@@ -5574,14 +5587,14 @@
         "p": [
           "Courses are chess books and PGN collections you work through puzzle by puzzle. You see your own courses and those shared with you or with your groups; administrators see all of them.",
           "You choose between book order (sequential) and random order. Your progress is saved per book and shared across both modes; you can reset a course's progress.",
-          "The “Courses” menu item appears once you are signed in.",
-          "In ☰ → Analysis & collection → Catalog, you see the courses and repertoires others have made available to you, and can “Request” individual ones."
+          "The “Courses” menu item appears once you are logged in.",
+          "In ☰ → Analysis & collection → Catalogue, you see the courses and repertoires others have made available to you, and can “Request” individual ones."
         ]
       },
       "weekly": {
         "t": "Weekly post",
         "p": [
-          "The weekly post mirrors the weekly chess-bot posts: a game or study with a date that you play through puzzle by puzzle. Via a post's link, reading and playing through also work without login; progress and the leaderboard only count signed-in attempts.",
+          "The weekly post mirrors the weekly chess-bot posts: a game or study with a date that you play through puzzle by puzzle. Via a post's link, reading and playing through also work without login; progress and the leaderboard only count logged-in attempts.",
           "“Done” means you have played all puzzles (solved or not). Giving up or resetting after a move counts as a failed attempt. A live leaderboard shows all participants."
         ]
       },
@@ -5603,7 +5616,7 @@
         "t": "Analysis",
         "p": [
           "By default, analysis runs in your browser via Stockfish (WebAssembly) – also offline. You get several main lines (MultiPV), evaluations for any position and an opening explorer. Analysis works without login; on first start the browser engine downloads about 7 MB once.",
-          "Signed in, you can add a stronger engine in your profile under “External engine” (e.g. one registered on your Lichess account) and compare two engines. With “Analyse in the background” (in the ⋮ menu of the position) you queue a position for the background engine; the results are listed under “Analysis jobs”."
+          "Logged in, you can add a stronger engine in your profile under “External engine” (e.g. one registered on your Lichess account) and compare two engines. With “Analyse in the background” (in the ⋮ menu of the position) you queue a position for the background engine; the results are listed under “Analysis jobs”."
         ]
       },
       "repertoires": {
@@ -5623,7 +5636,7 @@
       "settings": {
         "t": "Theme & language",
         "p": [
-          "Theme: without an account you switch between light, dark and system theme directly in the ☰ menu; signed in, you choose it in your profile under “Appearance”. Language: ☰ → Language (signed in: ☰ → Account → Language) – RookHub speaks 25 languages and your choice is saved."
+          "Theme: without an account you switch between light, dark and system theme directly in the ☰ menu; logged in, you choose it in your profile under “Appearance”. Language: ☰ → Language (logged in: ☰ → Account → Language) – RookHub speaks 25 languages and your choice is saved."
         ]
       },
       "tokens": {
@@ -5638,7 +5651,7 @@
         "p": [
           "RepCheck highlights, on Chess.com and lichess.org analysis pages, the move at which your game leaves your stored opening repertoire. The repertoire stays on the server – the extension only sends the current game’s move list and gets the deviation back.",
           "RepCheck is a browser extension, available in the [Chrome Web Store]({{chromeUrl}}) and as a [signed Firefox add-on]({{firefoxUrl}}). Besides the repertoire check it saves games to RookHub, brings your Chessable courses over and keeps positions via “Remember line”.",
-          "Setup: in the extension popup choose “Settings” → “Connect to RookHub” – RepCheck opens RookHub, waits for your sign-in and creates its access token itself. Entering a token by hand (created under “API tokens” in your profile, scope “RepCheck”) remains as a fallback.",
+          "Setup: in the extension popup choose “Settings” → “Connect to RookHub” – RepCheck opens RookHub, waits for your login and creates its access token itself. Entering a token by hand (created under “API tokens” in your profile, scope “RepCheck”) remains as a fallback.",
           "Source code, version history and details on [GitHub](https://github.com/kahalm/repcheck)."
         ]
       },
@@ -5658,7 +5671,7 @@
         "t": "Point game",
         "p": [
           "In the point game you guess an analysed game move by move: you take one side, play your move and get points at once – measured against the move that was actually played, rated by the engine.",
-          "The “Master games” are open to everyone, even without an account; there you play the winner's side. Signed in, you can also play your own games under “Your own analyses” and choose the side – add a game as PGN and it is analysed in the background."
+          "The “Master games” are open to everyone, even without an account; there you play the winner's side. Logged in, you can also play your own games under “Your own analyses” and choose the side – add a game as PGN and it is analysed in the background."
         ]
       },
       "endgames": {
@@ -5709,7 +5722,7 @@
       "chessable": {
         "t": "Chessable",
         "p": [
-          "Chessable courses come to RookHub via the RepCheck browser extension (see the RepCheck section) – it runs in your own, signed-in browser. Importing through RookHub itself is switched off: Chessable blocks data-centre IPs, and that pattern can get your Chessable account locked.",
+          "Chessable courses come to RookHub via the RepCheck browser extension (see the RepCheck section) – it runs in your own, logged-in browser. Importing through RookHub itself is switched off: Chessable blocks data-centre IPs, and that pattern can get your Chessable account locked.",
           "With “Remember line” in RepCheck you keep a position from chessable.com; you find it under ☰ → Analysis & collection → Remembered, where you can analyse it or queue it for background analysis. Your active training time on chessable.com counts towards your training goals."
         ]
       },
@@ -5717,8 +5730,8 @@
         "t": "E-books",
         "p": [
           "The e-book library holds chess books as PDF, EPUB, DJVU and comic archives. PDF and EPUB books open right in the browser: read, zoom or change the text size, and jump back to where you stopped – your place is remembered per book. Other formats are downloaded.",
-          "Anyone signed in can upload a book and decide who sees it: only you, one of your groups, or all signed-in users. The uploader (and admins) can edit title, author, year and tags, change the visibility later or delete the book.",
-          "If a diagram shows the wrong position, any signed-in reader can fix it: board menu ⋮ → “Correct position”. The correction applies to everyone right away; admins see who made it and can undo it."
+          "Anyone logged in can upload a book and decide who sees it: only you, one of your groups, or all logged-in users. The uploader (and admins) can edit title, author, year and tags, change the visibility later or delete the book.",
+          "If a diagram shows the wrong position, any logged-in reader can fix it: board menu ⋮ → “Correct position”. The correction applies to everyone right away; admins see who made it and can undo it."
         ]
       },
       "woodpecker": {
@@ -5854,6 +5867,7 @@
     },
     "itemNeedsReimport": {
       "courses": "This course comes from an older processing version and cannot be updated here. Fetch it again with the RepCheck extension to bring it up to date.",
+      "coursesPgn": "This course comes from an older processing version and cannot be updated here. Upload the PGN file again to bring it up to date.",
       "repertoires": "This repertoire comes from an older processing version and cannot be updated here. Fetch it again with the RepCheck extension to bring it up to date."
     },
     "update": "Update ({{count}})",
@@ -5884,7 +5898,6 @@
     "analysisTooltip": "Background analysis of this position — show board and current state",
     "selectAll": "Select all without a job ({{count}})",
     "selectedCount": "{{count}} selected",
-    "analyzeSelected": "Analyse",
     "clearSelection": "Clear selection",
     "selectHint": "Tick positions and have them analysed in the background together.",
     "selectForAnalysis": "Select for analysis"
@@ -5934,6 +5947,7 @@
     "noResult": "No result yet — this job has not run yet.",
     "openInBoard": "Open in analysis board",
     "apply": "Apply",
+    "changeFirst": "Change a setting first.",
     "moreLinesHint": "More lines = the search restarts; the current result stays visible until the new search is deeper.",
     "houseEngineHint": "This job runs on the shared house engine — the game analysis sets depth, lines and engine, and only an admin can change them.",
     "created": "Job queued — it runs as soon as the background engine is free.",
@@ -6120,6 +6134,12 @@
     "reply": "Reply: {{move}}",
     "evalAfter": "Position after: {{eval}}",
     "finished": "Run finished",
+    "reviewCol": {
+      "move": "Move",
+      "game": "Game",
+      "you": "You",
+      "points": "Points"
+    },
     "review": "Review",
     "playingWhite": "You play White",
     "playingBlack": "You play Black",
@@ -6218,7 +6238,7 @@
       "askNone": "No annotation matches that — try other words.",
       "open": "Request a game",
       "title": "Annotated master games",
-      "intro": "Pick a game and have it analysed. It waits under your games once the engine is through.",
+      "intro": "Pick a game and have it analysed. Once the engine is through, it appears under “Your own analyses”.",
       "search": "Search",
       "searchHint": "Player, event or annotator",
       "language": "Language",
@@ -6232,7 +6252,7 @@
       "empty": "There is no collection here yet.",
       "commented": "{{plies}} commented",
       "request": "Request",
-      "queued": "The game is being analysed. It waits under your games once the first position is done.",
+      "queued": "The game is being analysed. Once the first position is done, it appears in the point game under “Your own analyses”.",
       "alreadyThere": "That game has already been analysed — you can play it right away.",
       "requestFailed": "The game could not be requested.",
       "loadFailed": "The collection could not be loaded.",
@@ -6243,7 +6263,7 @@
         "fr": "French",
         "es": "Spanish"
       },
-      "requestNeedsLogin": "Sign in to request"
+      "requestNeedsLogin": "Log in to request"
     },
     "commentLanguage": "Language of the annotations",
     "commentOriginal": "Original",
@@ -6251,14 +6271,14 @@
       "open": "Filter by position",
       "title": "Filter by position",
       "startPosition": "Starting position",
-      "onlyPlayable": "analysed only",
-      "all": "all games",
+      "onlyPlayable": "Analysed only",
+      "all": "All games",
       "total": "{{total}} games reach this position",
       "noMoves": "No continuation recorded here.",
       "nonePlayable": "No analysed game reaches this position yet.",
       "moveFailed": "That move does not work in this position.",
       "games": "Games ({{count}})",
-      "anonHint": "You can browse without an account. Requesting an analysis needs a sign-in, because it uses someone's engine time.",
+      "anonHint": "You can browse without an account. Requesting an analysis needs a login, because it uses someone's engine time.",
       "fenButton": "Set position from FEN",
       "fenApply": "Apply",
       "fenInvalid": "That is not a valid FEN. Check the board, the side to move and the castling rights.",
@@ -6319,7 +6339,7 @@
     "progress": {
       "none": "Not solved yet",
       "solved": "Solved: {{count}}×",
-      "best": "best result: shortest mate +{{count}}",
+      "best": "best result: shortest mate +{{count}}",
       "perfect": "best result: shortest mate"
     },
     "themes": {
@@ -6535,10 +6555,11 @@
     "ecoHint": "e.g. B90, B9 or C60-C99",
     "sort": "Sort by",
     "sortBest": "Best annotated",
+    "sortBestShort": "Best first",
     "sortNewest": "Newest first",
     "sortOldest": "Oldest first",
     "reset": "Reset filters",
-    "loginToView": "Sign in to replay the games with their moves.",
+    "loginToView": "Log in to replay the games with their moves.",
     "found": "Games found: {{count}}",
     "ignored": "Not used for filtering (too short, too common or not understood): {{words}}",
     "capped": "Only the first {{count}} can be browsed — narrow the search to see more.",
@@ -6575,11 +6596,10 @@
   "tournamentDirectory": {
     "title": "Tournament calendar",
     "help": "Tournaments are read every night from the pages that publish their calendars — chess-results and the FIDE calendar today, more later. Save a search profile with your location and radius — the same profile drives the list, the map, the calendar and the notification about new tournaments nearby.",
-    "search": "Search name, venue, organizer",
+    "search": "Search name, venue, organiser",
     "from": "From",
     "to": "To",
     "weekendOnly": "Weekend",
-    "reset": "Reset",
     "empty": "No tournaments match these filters.",
     "count": "{{shown}} of {{total}} tournaments",
     "loadMore": "Show more",
@@ -6591,7 +6611,7 @@
     "cancelled": "Cancelled",
     "approximate": "Only roughly located: the venue could not be resolved, the pin shows the middle of the region.",
     "pins": "{{count}} tournaments in view",
-    "pinsLocatedOnly": "only tournaments with a known venue — the others are in the list",
+    "pinsLocatedOnly": "only tournaments with a known venue — the others are in the list",
     "mapTruncated": "Too many tournaments in this section — the latest ones are missing. Zoom in or shorten the period to see all of them.",
     "calendarTruncated": "This month has more tournaments than the calendar can show at once — some are missing. Narrow the filter to see all of them.",
     "bookmark": "Bookmark",
@@ -6623,14 +6643,14 @@
       "region": "Region",
       "timeControl": "Time control",
       "rounds": "Rounds",
-      "organizer": "Organizer",
+      "organizer": "Organiser",
       "arbiter": "Chief arbiter",
       "groups": "Groups",
       "back": "Back to the calendar",
       "director": "Tournament director",
       "results": "Entrants and results",
       "notImportedHint": "The entrants, pairings and standings are not on RookHub yet. Bookmark the tournament and they will be fetched right away.",
-      "notImportedHintGuest": "The entrants, pairings and standings are not on RookHub yet. “Entrants and results” fetches them — this takes up to two minutes.",
+      "notImportedHintGuest": "The entrants, pairings and standings are not on RookHub yet. “Entrants and results” fetches them — this takes up to two minutes.",
       "venueMap": "Venue on the map",
       "importing": "Fetching the tournament…",
       "importDone": "Tournament fetched — entrants and results are available.",
@@ -6668,7 +6688,7 @@
       "radius": "Radius: {{km}} km",
       "speeds": "Time controls",
       "speedsHint": "Empty = all time controls",
-      "minPlayers": "Minimum entries",
+      "minPlayers": "Minimum players",
       "weekendOnly": "Only tournaments starting on a weekend",
       "notifyNew": "Notify me about new tournaments in this radius",
       "errorName": "Please give the profile a name.",
@@ -6682,7 +6702,7 @@
     },
     "speedFilter": "Filter by time control",
     "moreFilters": "Filters",
-    "minPlayers": "Min. entries",
+    "minPlayers": "Min. players",
     "groupCount": "{{count}} groups",
     "tilesFailed": "Map tiles could not be loaded. The tournaments are placed correctly, only the background map is missing.",
     "tilesFailedOne": "Map tiles could not be loaded. The venue is marked correctly, only the background map is missing.",
@@ -6775,13 +6795,13 @@
     },
     "audienceHelp": "Individual or team comes from chess-results itself — and anything not recognised as a team event counts as individual.\n\nAge group and gender section do not come from a field: there is none, so they are read from the tournament name. That works where the name states the class (“U12 girls”, “UNDER 16 BOYS”) and not at all where it does not.\n\n“Adults only” hides everything with a youth marker in its name. Seniors stay — seniors’ chess is adult chess.\n\nA league is a team competition running a whole season, or one that says so in its name.\n\nSomething in the wrong category? A tournament page has “Report a wrong entry”, and it asks what tournaments of that kind are called in your region. That is what improves it for everyone.",
     "missing": {
-      "cta": "Your event missing? Suggest a source",
-      "blurb": "Not every organizer announces where this directory reads. A link to an official page can be added.",
+      "cta": "Is your tournament missing? Suggest a source",
+      "blurb": "Not every organiser publishes in the places this directory checks. You can suggest a link to an official page.",
       "title": "Suggest a missing tournament source",
       "lead": "What helps most is a link to an official page that lists your tournaments.",
       "leadMore": "This directory is filled from tournament sites that publish their calendars — whoever announces somewhere else does not appear here. An official page can be read regularly, so all your tournaments show up from then on.",
       "link": "Link to the official page",
-      "linkHint": "Association calendar, club page, series page — the more official, the better",
+      "linkHint": "Association calendar, club page, series page — the more official, the better",
       "linkRequired": "Please give a complete link starting with http:// or https://.",
       "message": "Note",
       "messagePlaceholder": "Anything else we should know?",
@@ -6849,16 +6869,16 @@
   },
   "clubhub": {
     "authIntro": {
-      "login": "Member records for club officials and coaches. Code from your coach? Redeem it after signing in."
+      "login": "Member records for club officials and coaches. Code from your coach? Redeem it after logging in."
     }
   },
   "turnier": {
     "brand": "Tournaments",
     "toRookHub": "To RookHub",
     "authIntro": {
-      "login": "Tournament calendar with radius search and alerts for new tournaments near you, favorites and your played tournaments – free. Already have a RookHub account? Sign in with it.",
+      "login": "Tournament calendar with radius search, alerts and favourites – free. Your RookHub account works here too.",
       "loginShort": "Free – your RookHub account works here too.",
-      "register": "Your account also works on RookHub – puzzles, courses and analysis with the same sign-in."
+      "register": "Your account also works on RookHub – puzzles, courses and analysis with the same login."
     },
     "profile": {
       "title": "My profile",
@@ -6874,7 +6894,7 @@
     },
     "history": {
       "title": "My tournaments",
-      "help": "Which tournaments you have played, which are still coming, and in the played ones your score, your place and your performance rating.\n\nThe data comes from chess-results, and it is looked up by NAME — so your last name has to be in your profile. A FIDE ID or chess-results ID decides which of your namesakes is you; without one, tournaments of other people with your name appear here.\n\nResults are fetched one tournament at a time and kept afterwards. The first look at a long history therefore fills up gradually.\n\nWith the plus you can track any player — someone without an account here: your child, a club mate, your next opponent. They get their own tab.",
+      "help": "Which tournaments you have played, which are still coming, and in the played ones your score, your place and your performance rating.\n\nThe data comes from chess-results, and it is looked up by NAME — so your last name has to be in your profile. A FIDE ID or chess-results ID decides which of your namesakes is you; without one, tournaments of other people with your name appear here.\n\nResults are fetched one tournament at a time and kept afterwards. The first look at a long history therefore fills up gradually.\n\nWith the plus you can follow any player — someone without an account here: your child, a club mate, your next opponent. They get their own tab.",
       "onlyMe": "Only me",
       "inexact": "no identifier",
       "pending": "fetching {{count}} results…",
@@ -6916,18 +6936,18 @@
       "allSpeeds": "All",
       "pointsTooltip": "Points from games played. The number of games comes from the player card, not from the tournament round count.",
       "track": {
-        "add": "Track player",
+        "add": "Follow player",
         "addError": "The player couldn't be added.",
-        "added": "{{name}} is now being tracked.",
+        "added": "You are now following {{name}}.",
         "help": "Follow any player: your child, a club mate, your next opponent — no account needed.",
         "lead": "Search on chess-results and FIDE. The last name is enough; a first name narrows it down.",
         "needLastName": "Enter a last name first (at least 2 letters), then you can search.",
-        "limitReached": "You can track at most {{count}} players. Remove one first.",
-        "remove": "Stop tracking",
+        "limitReached": "You can follow at most {{count}} players. Remove one first.",
+        "remove": "Stop following",
         "removeError": "The player couldn't be removed.",
-        "removed": "{{name}} is no longer tracked.",
+        "removed": "You are no longer following {{name}}.",
         "searchError": "The search failed. Please try again.",
-        "title": "Track a player"
+        "title": "Follow a player"
       },
       "friendNoName": "{{name}} has no name in their profile — chess-results is searched by name, so there is nothing to show here.",
       "pendingStopped": "{{count}} results are still missing — no longer checking.",
@@ -6991,7 +7011,7 @@
       "title": "KidHub",
       "subtitle": "Chess puzzles to crack – start really easy, level by level.",
       "savedAccount": "Your progress is saved in your account – the same on every device.",
-      "savedDevice": "Your progress stays on this device. Sign in to have it on every device.",
+      "savedDevice": "Your progress stays on this device. Log in to have it on every device.",
       "start": "Let's go: level {{level}}",
       "continue": "Continue with level {{level}}",
       "puzzleN": "puzzle {{n}}",
@@ -7102,12 +7122,12 @@
       "title": "Star Hunt",
       "tileHint": "One piece, many stars",
       "intro": "Eat all the stars – exactly one with every move!",
-      "stage": "Stage {{stage}}",
+      "stage": "Level {{stage}}",
       "round": "Puzzle {{n}} of {{total}}",
       "task": "Eat all the stars – exactly one with every move!",
       "left": "{{count}} stars left",
       "leftOne": "1 star left",
-      "completed": "Stage complete!",
+      "completed": "Level complete!",
       "piece": {
         "R": "Rook",
         "B": "Bishop",
@@ -7143,7 +7163,7 @@
     }
   },
   "turnierAdmin": {
-    "title": "Sign in as a user",
+    "title": "Log in as a user",
     "lead": "See the tournament site with someone else’s account; a red banner takes you back.",
     "leadMore": "The way to answer “why is their calendar empty?”. The red banner stays the whole time and takes you back to your own account. Everything else in administration stays in RookHub.",
     "none": "No account matches that.",
@@ -7152,7 +7172,7 @@
     "searchLabel": "Search users",
     "self": "Your account",
     "truncated": "Showing {{shown}} of {{total}} accounts — narrow it down with the search.",
-    "confirmAdmin": "“{{name}}” is an admin account. Sign in as this admin anyway?",
+    "confirmAdmin": "“{{name}}” is an admin account. Log in as this admin anyway?",
     "rookhubAdmin": "Go to the admin panel in RookHub"
   },
   "tournamentsMoved": {
@@ -7180,6 +7200,7 @@
     "notFoundPrivate": "This reconstruction does not exist or belongs to someone else – reconstructions are private, so ask for the share link ({{link}}).",
     "backToList": "To my reconstructions",
     "editHead": "Edit details",
+    "editPart": "Edit part {{n}}",
     "white": "White",
     "black": "Black",
     "event": "Event",
@@ -7221,6 +7242,7 @@
       "intro": "A game pieced together from memory: moves, single positions and the gaps in between.",
       "introKeys": "Click to step through, or use the arrow keys.",
       "position": "Remembered position",
+      "stepPosition": "Step {{shown}} of {{total}}",
       "nothing": "Nothing has been recorded for this game yet.",
       "gapToPosition": "the way to the remembered position is unknown",
       "gapToMoves": "the moves in between are unknown"
@@ -7285,7 +7307,7 @@
     "sideToMove": "To move:",
     "sideWhite": "White",
     "sideBlack": "Black",
-    "plyPosition": "Move {{shown}} of {{total}}",
+    "plyPosition": "Half-move {{shown}} of {{total}}",
     "continueHere": "Carry on from here",
     "arrowHint": "Arrow keys ← → step through the moves. If your cursor is in the move field, click the board first.",
     "generated": "generated",
@@ -7459,6 +7481,10 @@
     "gamesOne": "{{n}} game",
     "noGames": "No games found",
     "notFound": "No games found.",
+    "srcMega": "ChessBase Megabase",
+    "srcLumbra": "Lumbra’s GigaBase",
+    "srcMegaLumbra": "in both",
+    "srcLumbraResults": "Lumbra and chess-results",
     "fideProfile": "FIDE profile",
     "photos": "📷 Photos",
     "photosTitle": "All photos of this player on the league photo site (admins only)",
@@ -7553,6 +7579,8 @@
     "recentHint": "— click to replay",
     "noGamesWhite": "No games with White.",
     "noGamesBlack": "No games with Black.",
+    "asWhite": "with White",
+    "asBlack": "with Black",
     "replayAria": "Replay the game against {{name}}",
     "accountsTitle": "Online accounts",
     "blitzRapid": "Blitz/rapid",
@@ -7924,9 +7952,9 @@
   },
   "ebooks": {
     "anonymous": {
-      "banner": "Without signing in you only see the books shared with everyone.",
-      "signIn": "Sign in",
-      "uploadHint": "Without an account the book is visible only to you on this device (up to {{max}}). When you sign in, it moves into your account; otherwise it is deleted after 30 days."
+      "banner": "Without logging in you only see the books shared with everyone.",
+      "signIn": "Log in",
+      "uploadHint": "Without an account the book is visible only to you on this device (up to {{max}}). When you log in, it moves into your account; otherwise it is deleted after 30 days."
     },
     "board": {
       "drawNote": "Drawn position – this is only one way; every move that keeps the draw is fine.",
@@ -8031,7 +8059,8 @@
       "languageChip": "Language: {{lang}}",
       "translatedInto": "Translation: {{lang}}",
       "allLanguages": "All languages",
-      "readableHint": "Only books in your language and English, or with a finished translation into them"
+      "readableHint": "Only books in your language and English, or with a finished translation into them",
+      "readableOne": "{{lang}} + translated"
     },
     "empty": "No e-books yet – upload the first one.",
     "emptyFiltered": "Nothing matches this filter.",
@@ -8051,7 +8080,7 @@
     "visibilityLabel": "Visibility",
     "visibility": {
       "onlyMe": "Only me",
-      "everyone": "All signed-in users",
+      "everyone": "All logged-in users",
       "groups": "{{n}} groups",
       "groupsOne": "{{n}} group",
       "onlyMeHint": "No group ticked: only you (and admins) see this book.",
@@ -8794,7 +8823,6 @@
       "showOriginalSolution": "Show original solution",
       "share": "Share puzzle",
       "reviewLast": "Analyse last puzzle",
-      "reset": "Reset",
       "mouseslip": "Mouseslip",
       "mouseslipFree": "Mouseslip: does not count as a mistake (once per puzzle)",
       "giveUp": "Give up"
@@ -8835,7 +8863,8 @@
     "title": "Deviations of {{who}}",
     "titleNoName": "Your opponent’s deviations",
     "threshold": "Good up to",
-    "thresholdTip": "An answer counts as good if it is at most this many hundredths of a pawn worse than the best move (engine).",
+    "thresholdTip": "An answer counts as good if it is at most this much (in pawns) worse than the best move (engine).",
+    "thresholdValue": "{{value}} pawns",
     "loadFailed": "The deviations could not be loaded.",
     "none": "In the games of {{who}} there is no deviation from your repertoire.",
     "done": "All {{n}} lines done — {{good}} good answers, {{bad}} not optimal.",
@@ -8890,8 +8919,11 @@
     "backToWorld": "Back to the world",
     "kpi": {
       "users": "Unique users",
+      "usersOne": "Unique user",
       "countries": "Countries",
-      "hits": "Page requests"
+      "countriesOne": "Country",
+      "hits": "Page requests",
+      "hitsOne": "Page request"
     },
     "mapLabel": "World map: unique users per country",
     "mapLabelContinent": "Map of {{continent}}: unique users per country",
@@ -9084,7 +9116,7 @@
     },
     "share": {
       "title": "Share",
-      "hint": "Anyone with the link can view this entry without signing in: video, positions, comments, games and replay. Notes and your practice progress stay private.",
+      "hint": "Anyone with the link can view this entry without logging in: video, positions, comments, games and replay. Notes and your practice progress stay private.",
       "validity": "Valid for",
       "days": "{{count}} days",
       "daysOne": "1 day",
@@ -9110,6 +9142,7 @@
   "analysisRoom": {
     "deletedAccount": "Deleted account",
     "start": "Analyse together",
+    "applyPositionFirst": "Apply the position first.",
     "title": "Analyse together",
     "createFailed": "Could not create the room.",
     "opFailed": "That did not work — the board shows the current state again.",
@@ -9122,6 +9155,7 @@
       "view": "Watch only",
       "editHint": "Anyone with this link can make moves and change the tree.",
       "viewHint": "Anyone with this link can only watch.",
+      "keyElsewhere": "The link to join in is only known to the device on which you opened the room.",
       "link": "Link to the room",
       "copied": "Link copied",
       "open": "Open room"
@@ -9147,6 +9181,7 @@
       "free": "Free",
       "follow": "Follow",
       "freeHint": "Free: you move through the shared tree on your own. Follow: your board shows what the leader shows.",
+      "viewerHint": "To change the shared tree you need the link to join in.",
       "sharedToggle": "Shared board for everyone"
     },
     "movedBy": "{{name}} moved",
@@ -9208,7 +9243,7 @@
       "title": "Rename room",
       "failed": "Could not rename the room."
     },
-    "viewOnlyLocal": "You are watching: your own moves stay on your board only. To change the shared tree you need the link to join in.",
+    "viewOnlyLocal": "Your own moves stay on your board only.",
     "local": {
       "onlyYou": "Only on your board — nobody else sees these moves.",
       "detached": "You are exploring on your own and no longer following.",
@@ -9233,7 +9268,8 @@
     "mine": {
       "link": "My rooms",
       "title": "My analysis rooms",
-      "intro": "Rooms you opened or joined with your account. They stay until their owner deletes them.",
+      "intro": "Rooms you opened or joined with your account.",
+      "introHelp": "They stay until their owner deletes them.",
       "empty": "No rooms yet. Use “Analyse together” on any board to open one.",
       "created": "Created {{date}}",
       "active": "last active {{date}}",
@@ -9263,12 +9299,12 @@
     "hint": "Applies to every board on this device and in your account."
   },
   "connectRct": {
-    "title": "Sign in to Real Chess Training",
-    "asUser": "You sign in there as {{name}}. Only your username and account number are passed on, never your password.",
+    "title": "Log in to Real Chess Training",
+    "asUser": "You log in there as {{name}}. Only your username and account number are passed on, never your password.",
     "continue": "Continue",
     "notAllowed": "The account {{name}} has no access to Real Chess Training. A RookHub admin can enable it.",
-    "impersonating": "Not possible while you are signed in as another user.",
-    "unavailable": "Signing in to Real Chess Training with RookHub is not set up here.",
+    "impersonating": "Not possible while you are logged in as another user.",
+    "unavailable": "Logging in to Real Chess Training with RookHub is not set up here.",
     "invalid": "This link is incomplete. Start again from Real Chess Training.",
     "failed": "That did not work. Please try again.",
     "back": "Back to Real Chess Training"
@@ -9285,9 +9321,8 @@
       "text": "Training, ratings and games on slides to share"
     },
     "empty": {
-      "text": "Nothing has been recorded for {{year}} yet. The slides fill up with solved puzzles, course lines, manually added training and games.",
-      "puzzles": "Solve puzzles",
-      "courses": "Go to courses"
+      "text": "Nothing has been recorded for {{year}} yet: puzzles, course lines, manually added training and games fill the slides.",
+      "puzzles": "Solve puzzles"
     },
     "external": {
       "pending": "Ratings and games are being fetched. They will appear here on their own.",
@@ -9321,7 +9356,7 @@
     },
     "link": {
       "title": "Public link",
-      "text": "Anyone with the link sees exactly these slides, without signing in. You can switch it off at any time.",
+      "text": "Anyone with the link sees exactly these slides, without logging in. You can switch it off at any time.",
       "toggle": "Public link on",
       "copy": "Copy link",
       "copied": "Link copied",
@@ -9600,7 +9635,6 @@
     "help": "Pick a chapter and see where each of your pieces goes, and when.\n\nThe rules are suggestions counted from your own lines: each one shows how often it holds and where it does not.\n\nRules you keep stay in your account, for you only, and are counted again every time you open the page.",
     "empty": "This repertoire has no chapters with lines.",
     "chapter": "Chapter of the repertoire",
-    "noChapter": "(no chapter)",
     "lines": "{{count}} lines",
     "linesOne": "1 line",
     "positions": "{{count}} positions",
@@ -9611,9 +9645,7 @@
     "skipped": "{{count}} lines left out (own starting position or no readable move)",
     "skippedOne": "1 line left out (own starting position or no readable move)",
     "truncated": "only the first {{count}} lines counted",
-    "emptyChapter": "This chapter has no lines that start from the initial position.",
-    "noLineName": "(unnamed line)",
-    "pieces": {
+    "emptyChapter": "This chapter has no lines that start from the initial position.",    "pieces": {
       "choose": "Choose a piece",
       "hint": "Click one of your pieces. Blue arrows: where it goes first, with the number of positions. Yellow: its later moves.",
       "firstIn": "first move in {{count}} positions",
@@ -9655,6 +9687,7 @@
       "inLines": "{{move}} is in {{count}} of {{total}} lines",
       "reply": "in {{hits}} of {{total}} positions",
       "pairAlways": "you play this move in almost every line anyway",
+      "weak": "not quite certain",
       "otherwise": "otherwise {{moves}}",
       "obvious": "Self-evident: otherwise {{move}} would be impossible or would lose a piece."
     },
@@ -9764,11 +9797,11 @@
       "counter": "Other cases ({{count}})",
       "reasons": "Reasons ({{count}})",
       "shownOf": "Showing {{shown}} of {{total}}",
-      "reasonsHint": "Tick what the reason is for you. Several apply together.",
+      "reasonsHint": "Tick what the reason is for you. Several apply together; one always stays ticked, four at most.",
       "reasonsFailed": "The reasons could not be evaluated together.",
       "emptyTaken": "No further suggestions at this setting: you have kept or dismissed them all.",
       "obvious": "Self-evident ({{count}})",
-      "obviousDesc": "Otherwise the move would be impossible or would lose a piece. No need to memorise it."
+      "obviousDesc": "No need to memorise these."
     },
     "pins": {
       "title": "Side by side",
@@ -9795,6 +9828,7 @@
       "textHint": "Empty: the suggested sentence.",
       "note": "Note",
       "dismissedCount": "Dismissed ({{count}})",
+      "empty": "None yet. “Keep” puts a rule here.",
       "gone": "No longer occurs in this chapter.",
       "loadFailed": "Your saved rules could not be loaded.",
       "saveFailed": "The rule could not be saved."
@@ -9830,6 +9864,9 @@
       "text": "Your rule",
       "attach": "Attach pinned boards ({{count}})",
       "attachHint": "Pin boards on this page to attach them as evidence.",
+      "attachAll": "All pinned boards are already attached.",
+      "attachFull": "More than {{max}} boards are not possible.",
+      "textRequired": "Write your rule first.",
       "detach": "Detach",
       "boardGone": "This position is no longer in the lines shown.",
       "boardsLeft": "{{hits}} of {{total}} attached boards are still in the lines shown",

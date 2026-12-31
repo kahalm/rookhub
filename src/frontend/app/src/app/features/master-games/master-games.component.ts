@@ -35,6 +35,9 @@ export const MASTER_FIELD_MAX = 100;
 const CUSTOM_ECO = '__custom';
 const RESULT_LABEL = { white: 'resultWhite', black: 'resultBlack', draw: 'resultDraw' } as const;
 
+/** Geschlossenes Sortierfeld: „best“ als Kurzname, der volle Text steht in der Liste (DESIGN 5.6). */
+const SORT_LABEL = { best: 'masterGames.sortBestShort', newest: 'masterGames.sortNewest', oldest: 'masterGames.sortOldest' } as const;
+
 /** Ein gesetzter Filter als Chip neben „Filter ▾“ (zugeklappt); `patch` nimmt genau ihn zurück. */
 interface FilterChip { key: string; label: string; patch: Partial<MasterGameQuery>; }
 
@@ -66,6 +69,7 @@ type LoadState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kin
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sort">
           <mat-label>{{ 'masterGames.sort' | translate }}</mat-label>
           <mat-select name="sort" [ngModel]="query().sort ?? 'best'" (ngModelChange)="set({ sort: $event })">
+            <mat-select-trigger>{{ sortLabel[query().sort || 'best'] | translate }}</mat-select-trigger>
             <mat-option value="best">{{ 'masterGames.sortBest' | translate }}</mat-option>
             <mat-option value="newest">{{ 'masterGames.sortNewest' | translate }}</mat-option>
             <mat-option value="oldest">{{ 'masterGames.sortOldest' | translate }}</mat-option>
@@ -248,7 +252,7 @@ type LoadState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kin
       .filters .opening-field { grid-column: span 8; }
       .filters .eco-field { grid-column: span 4; }
     }
-    .chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+    .chip-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 4px; }
     .filter-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 2px 10px;
       border: 0; border-radius: 16px; font: inherit; font-size: .8rem; color: inherit; cursor: pointer;
       background: color-mix(in srgb, currentColor 10%, transparent); }
@@ -256,15 +260,16 @@ type LoadState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kin
     .reset { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 8px; border: 0; background: none;
       font: inherit; font-size: .875rem; font-weight: 500; color: var(--rh-accent); cursor: pointer; }
     .reset mat-icon { flex: none; width: 18px; height: 18px; font-size: 18px; }
-    .login-note { margin: 0 0 8px; color: var(--mat-sys-on-surface-variant); font-size: .9rem; }
+    .login-note { margin: 0 0 4px; color: var(--mat-sys-on-surface-variant); font-size: .9rem; }
     .login-note mat-icon { vertical-align: text-bottom; }
     /* Link im Satz; das senkrechte Polster vergrößert nur die Trefferfläche, nicht die Zeile. */
     .login { display: inline; margin: 0; padding: 8px 0; border: 0; background: none; font: inherit; font-weight: 500;
       color: var(--rh-accent); text-decoration: underline; cursor: pointer; }
     .count, .ignored, .capped { margin: 8px 0 4px; font-size: .875rem; color: var(--mat-sys-on-surface-variant); }
+    .count { margin: 4px 0 2px; }
     .empty-state { text-align: center; padding: 2rem 1rem; color: var(--mat-sys-on-surface-variant); }
     .games { list-style: none; margin: 0; padding: 0; }
-    .game { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 8px;
+    .game { display: flex; align-items: center; gap: 8px; padding: 10px 12px;
       border-bottom: 1px solid var(--mat-sys-outline-variant); }
     .game-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; min-height: 44px;
       justify-content: center; background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit;
@@ -305,6 +310,7 @@ export class MasterGamesComponent implements OnInit {
   private destroyRef = inject(DestroyRef);
 
   readonly openings = OPENING_GROUPS;
+  readonly sortLabel = SORT_LABEL;
   readonly custom = CUSTOM_ECO;
   readonly fieldMax = MASTER_FIELD_MAX;
 

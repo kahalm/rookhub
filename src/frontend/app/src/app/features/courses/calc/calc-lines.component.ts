@@ -174,7 +174,7 @@ import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directi
     }
     .cl-num { margin-right: 2px; opacity: 0.65; font-variant-numeric: tabular-nums; }
     .cl-glyph { font-weight: 700; }
-    .cl-eval { margin-left: 2px; }
+    .cl-eval { margin-left: 2px; font-family: Roboto, 'RookHub Symbols', sans-serif; }
     .cl-inline-comment { font-size: 0.85em; font-style: italic; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     /* Die beiden Knöpfe gehören zur ERSTEN Zugzeile, nicht zur ganzen (ggf. mehrzeiligen) Linie:
        oben ausrichten und so hoch wie eine Textzeile halten, sonst hängen sie sichtbar tiefer als

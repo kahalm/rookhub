@@ -137,7 +137,7 @@ public sealed class LeagueProfileStore
     }
 
     private static List<BoardGame> ByDate(IEnumerable<BoardGame> games) =>
-        games.OrderByDescending(b => b.Game.Headers.TryGetValue("Date", out var d) ? d : "", StringComparer.Ordinal).ToList();
+        games.OrderByDescending(b => LeagueProfileBuilder.SortDate(b.Game.Headers.TryGetValue("Date", out var d) ? d : ""), StringComparer.Ordinal).ToList();
 
     /// <summary>
     /// Alle Brettpartien der Karte: fremde + Vereinspartien (<see cref="WithClub(List{BoardGame}, IEnumerable{LeagueClubGame})"/>)

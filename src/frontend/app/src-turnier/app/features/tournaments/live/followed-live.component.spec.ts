@@ -5,7 +5,7 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '@rh/core/auth.service';
-import { FOLLOWED_POLL_MS, FollowedLiveComponent, boardNumber } from './followed-live.component';
+import { FOLLOWED_POLL_MS, FollowedLiveComponent, FollowedLivePageComponent, boardNumber } from './followed-live.component';
 import { EVENT_SOURCE_FACTORY } from './live-boards.service';
 import { FakeEventSource } from './fake-event-source';
 import { FollowedLiveResponse, LiveGame } from './live-boards.models';
@@ -197,4 +197,16 @@ describe('FollowedLiveComponent', () => {
     fixture.destroy();
     discardPeriodicTasks();
   }));
+
+  // d15-t-lichess-live-ohne-zurueck-pfeil
+  it('eigene Seite: Zurück-Pfeil zum Turnierkalender neben dem Titel', async () => {
+    await setup();
+    const page = TestBed.createComponent(FollowedLivePageComponent);
+    page.detectChanges();
+    const back = (page.nativeElement as HTMLElement).querySelector('.fl-top > a.fl-back')!;
+    expect(back.getAttribute('href')).toBe('/tournaments/calendar');
+    expect(back.getAttribute('aria-label')).toBe('tournamentDirectory.title');
+    expect(back.nextElementSibling?.tagName).toBe('H1');
+    page.destroy();
+  });
 });

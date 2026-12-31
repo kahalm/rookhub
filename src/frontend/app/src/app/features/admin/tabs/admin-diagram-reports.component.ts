@@ -71,7 +71,7 @@ export function positionKey(x: number, y: number): string {
           <div class="scroll rh-scroll-hint-x"><table class="tbl reports">
             <thead><tr>
               <th>{{ 'admin.diagrams.book' | translate }}</th><th class="num">{{ 'admin.diagrams.page' | translate }}</th>
-              <th>{{ 'analysis.boardPhoto.position' | translate }}</th><th>{{ 'admin.diagrams.note' | translate }}</th><th>{{ 'admin.diagrams.who' | translate }}</th>
+              <th>{{ 'analysis.boardPhoto.position' | translate }}</th>@if (reportsHaveNote()) { <th>{{ 'admin.diagrams.note' | translate }}</th> }<th>{{ 'admin.diagrams.who' | translate }}</th>
               <th>{{ 'admin.diagrams.when' | translate }}</th>
             </tr></thead>
             <tbody>
@@ -94,7 +94,7 @@ export function positionKey(x: number, y: number): string {
                         @if (r.fontFamily) { <div class="font">{{ r.fontFamily }}</div> }</figcaption>
                     </figure>
                   </td>
-                  <td class="note">{{ r.note }}</td>
+                  @if (reportsHaveNote()) { <td class="note">{{ r.note }}</td> }
                   <td>{{ r.username }}</td>
                   <td class="when">{{ r.createdAt | date:'short' }}</td>
                 </tr>
@@ -111,7 +111,7 @@ export function positionKey(x: number, y: number): string {
             <thead><tr>
               <th>{{ 'admin.diagrams.book' | translate }}</th><th class="num">{{ 'admin.diagrams.page' | translate }}</th>
               <th>{{ 'admin.diagrams.place' | translate }}</th><th>{{ 'admin.diagrams.answer' | translate }}</th>
-              <th>{{ 'admin.diagrams.note' | translate }}</th><th>{{ 'admin.diagrams.source' | translate }}</th>
+              @if (missedHaveNote()) { <th>{{ 'admin.diagrams.note' | translate }}</th> }<th>{{ 'admin.diagrams.source' | translate }}</th>
               <th>{{ 'admin.diagrams.when' | translate }}</th>
             </tr></thead>
             <tbody>
@@ -130,7 +130,7 @@ export function positionKey(x: number, y: number): string {
                       <span class="muted">{{ m.epubRef ?? m.epubChapter }}</span>
                     }</td>
                   <td>{{ (m.isDiagram ? 'admin.diagrams.yes' : 'admin.diagrams.no') | translate }}</td>
-                  <td class="note">{{ m.note }}</td>
+                  @if (missedHaveNote()) { <td class="note">{{ m.note }}</td> }
                   <td>{{ m.source ?? ('admin.diagrams.reader' | translate) }}@if (m.username) { <span class="muted"> · {{ m.username }}</span> }</td>
                   <td class="when">{{ m.createdAt | date:'short' }}</td>
                 </tr>
@@ -170,10 +170,11 @@ export function positionKey(x: number, y: number): string {
     .cap button { flex: none; }
     .font { overflow-wrap: anywhere; }
     .when, .place { white-space: nowrap; }
-    .muted { opacity: .7; }
-    /* Verwaiste Meldung bzw. Antwort „nein“: gedämpft, aber lesbar. In der klebenden Spalte nur der Inhalt, sonst
-       schiene der Text dahinter durch. Der Buchlink bleibt voll lesbar, er ist der Weg ins Buch. */
-    tr.gone td:not(:first-child), tr.gone td:first-child > :not(a) { opacity: .6; }
+    .muted { color: var(--mat-sys-on-surface-variant); }
+    /* Verwaiste Meldung bzw. Antwort „nein“: Text gedämpft, aber lesbar, Deckkraft nur am Brett (DESIGN 5.3). Buchlink
+       und Kopierknopf bleiben voll sichtbar. */
+    tr.gone td { color: var(--mat-sys-on-surface-variant); }
+    tr.gone app-chess-board, tr.gone .board-ph { opacity: .6; }
   `],
 })
 export class AdminDiagramReportsComponent implements OnInit {
@@ -198,6 +199,9 @@ export class AdminDiagramReportsComponent implements OnInit {
   private readonly correctionBooks = signal<ReadonlyMap<number, string>>(new Map());
   readonly shownReports = computed(() => this.only(this.reports() ?? []));
   readonly shownMissed = computed(() => this.only(this.missed() ?? []));
+  /** Spalte „Hinweis“ nur, wenn eine gezeigte Zeile einen trägt (DESIGN 5.3). */
+  readonly reportsHaveNote = computed(() => this.shownReports().some(r => !!r.note));
+  readonly missedHaveNote = computed(() => this.shownMissed().some(m => !!m.note));
 
   ngOnInit(): void {
     void this.load();

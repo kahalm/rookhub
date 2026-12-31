@@ -1,6 +1,6 @@
 <div class="tab-content">
   <h2>{{ 'admin.menu.title' | translate }}</h2>
-  <p class="hint">{{ 'admin.menu.intro' | translate }}</p>
+  <p class="hint">{{ 'admin.menu.intro' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.menu.introHelp' | translate" /></span></p>
   @if (menuLoading) {
     <app-loading-spinner />
   } @else {

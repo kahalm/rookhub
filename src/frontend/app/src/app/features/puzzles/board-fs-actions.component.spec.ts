@@ -66,7 +66,7 @@ describe('BoardFsActionsComponent', () => {
 
   it('uses the same translation keys in every mode (same buttons as the normal action row)', () => {
     const c = make();
-    expect(c.keys.reset).toBe('solver.actions.reset');
+    expect(c.keys.reset).toBe('common.reset');
     c.mode = 'endless';
     expect(c.keys.giveUp).toBe('solver.actions.giveUp');
     c.mode = 'book';

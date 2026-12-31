@@ -25,9 +25,7 @@ export interface WeeklyBreakdownDialogData {
   standalone: true,
   imports: [CommonModule, MatDialogModule, MatIconModule, MatButtonModule, TranslatePipe, LoadingSpinnerComponent],
   template: `
-    <h2 mat-dialog-title>
-      {{ 'weekly.breakdown.title' | translate:{ name: data.playerName } }}
-    </h2>
+    <h2 mat-dialog-title>{{ 'weekly.breakdown.title' | translate:{ name: data.playerName } }}</h2>
     <mat-dialog-content>
       @if (loading) {
         <app-loading-spinner />

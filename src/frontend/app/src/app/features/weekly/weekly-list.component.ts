@@ -138,41 +138,22 @@ interface WeeklyPostRow extends WeeklyPost {
                 </div>
               } @else {
                 <div class="wp-row">
-                  <div class="wp-head">
-                    <div class="wp-meta">
-                      <span class="wp-title">{{ titleLabel(r) }}</span>
-                      <span class="wp-sched">
-                        {{ displayTime(r) | date:'EEE' }}, {{ displayTime(r) | date:'mediumDate' }} · {{ displayTime(r) | date:'shortTime' }}@if (puzzleCount(r); as n) { · {{ (n === 1 ? 'weekly.puzzleCountOne' : 'weekly.puzzleCount') | translate:{ count: n } }}}
+                  <div class="wp-meta">
+                    <span class="wp-title">{{ titleLabel(r) }}</span>
+                    <span class="wp-sched">
+                      {{ displayTime(r) | date:'EEE' }}, {{ displayTime(r) | date:'mediumDate' }} · {{ displayTime(r) | date:'shortTime' }}@if (puzzleCount(r); as n) { · {{ (n === 1 ? 'weekly.puzzleCountOne' : 'weekly.puzzleCount') | translate:{ count: n } }}}
+                    </span>
+                    @if (r.description) { <span class="wp-desc">{{ r.description }}</span> }
+                    @if (prog[r.id]; as p) {
+                      <span class="wp-prog">
+                        <span class="wp-solved" [attr.title]="'weekly.progress.solvedLabel' | translate">✓ {{ p.solvedCount }}</span>
+                        <span class="wp-slash">/</span>
+                        <span class="wp-failed" [attr.title]="'weekly.progress.failedLabel' | translate">✗ {{ p.playedCount - p.solvedCount }}</span>
+                        <span class="wp-pct" [attr.title]="'weekly.progress.doneLabel' | translate">· {{ pct(p) | pct }}</span>
+                        @if (p.totalSeconds > 0) {
+                          <span class="wp-time" [attr.title]="'weekly.progress.timeLabel' | translate">· ⏱ {{ fmtTime(p.totalSeconds) }}</span>
+                        }
                       </span>
-                      @if (r.description) { <span class="wp-desc">{{ r.description }}</span> }
-                      @if (prog[r.id]; as p) {
-                        <span class="wp-prog">
-                          <span class="wp-solved" [attr.title]="'weekly.progress.solvedLabel' | translate">✓ {{ p.solvedCount }}</span>
-                          <span class="wp-slash">/</span>
-                          <span class="wp-failed" [attr.title]="'weekly.progress.failedLabel' | translate">✗ {{ p.playedCount - p.solvedCount }}</span>
-                          <span class="wp-pct" [attr.title]="'weekly.progress.doneLabel' | translate">· {{ pct(p) | pct }}</span>
-                          @if (p.totalSeconds > 0) {
-                            <span class="wp-time" [attr.title]="'weekly.progress.timeLabel' | translate">· ⏱ {{ fmtTime(p.totalSeconds) }}</span>
-                          }
-                        </span>
-                      }
-                    </div>
-                    @if (canManage) {
-                      <div class="wp-manage">
-                        <button mat-icon-button class="wp-edit-btn" (click)="startEdit(r)" [attr.aria-label]="'common.edit' | translate"
-                                [attr.title]="'common.edit' | translate">
-                          <mat-icon>edit</mat-icon>
-                        </button>
-                        <button mat-icon-button [matMenuTriggerFor]="more" [attr.aria-label]="'common.moreActions' | translate"
-                                [attr.title]="'common.moreActions' | translate">
-                          <mat-icon>more_vert</mat-icon>
-                        </button>
-                        <mat-menu #more="matMenu">
-                          <button mat-menu-item (click)="remove(r)">
-                            <mat-icon>delete</mat-icon> {{ 'common.delete' | translate }}
-                          </button>
-                        </mat-menu>
-                      </div>
                     }
                   </div>
                   <div class="wp-actions">
@@ -184,6 +165,23 @@ interface WeeklyPostRow extends WeeklyPost {
                       <mat-icon>{{ expandedId === r.id ? 'expand_less' : 'leaderboard' }}</mat-icon>
                     </button>
                   </div>
+                  @if (canManage) {
+                    <div class="wp-manage">
+                      <button mat-icon-button class="wp-edit-btn" (click)="startEdit(r)" [attr.aria-label]="'common.edit' | translate"
+                              [attr.title]="'common.edit' | translate">
+                        <mat-icon>edit</mat-icon>
+                      </button>
+                      <button mat-icon-button [matMenuTriggerFor]="more" [attr.aria-label]="'common.moreActions' | translate"
+                              [attr.title]="'common.moreActions' | translate">
+                        <mat-icon>more_vert</mat-icon>
+                      </button>
+                      <mat-menu #more="matMenu">
+                        <button mat-menu-item (click)="remove(r)">
+                          <mat-icon>delete</mat-icon> {{ 'common.delete' | translate }}
+                        </button>
+                      </mat-menu>
+                    </div>
+                  }
                 </div>
               }
 
@@ -259,8 +257,7 @@ interface WeeklyPostRow extends WeeklyPost {
     .wp-list { display: flex; flex-direction: column; gap: 8px; }
     .wp-card { padding: 12px 16px; }
     .wp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    /* Kopf: Titel/Termin links, Stift + ⋮ rechts daneben (Lesemodus; bearbeitet wird über den Stift) */
-    .wp-head { display: flex; align-items: flex-start; gap: 4px; flex: 1; min-width: 0; }
+    /* Breit: Titel/Termin, Aktionen, dann Stift + ⋮ ganz rechts. Am Handy Stift + ⋮ neben dem Titel, Aktionen darunter. */
     .wp-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
     .wp-manage { display: flex; align-items: center; flex-shrink: 0; }
     .wp-title { font-weight: 600; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; }
@@ -300,8 +297,10 @@ interface WeeklyPostRow extends WeeklyPost {
       .weekly-container { margin: 16px auto; }
       .upload-row { flex-direction: column; align-items: stretch; }
       .f-title { width: 100%; }
-      .wp-row { flex-direction: column; align-items: stretch; }
-      .wp-actions { justify-content: flex-end; }
+      .wp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 4px; }
+      .wp-meta { grid-area: 1 / 1; }
+      .wp-manage { grid-area: 1 / 2; }
+      .wp-actions { grid-area: 2 / 1 / auto / -1; justify-content: flex-end; }
       .wp-prog { white-space: nowrap; }
       .lb-table .lb-acc, .lb-table .lb-time { display: none; }
       .lb-sub { display: block; }

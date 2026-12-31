@@ -31,9 +31,10 @@ import { PuzzleThemePipe } from './puzzle-theme.pipe';
       font-size: 0.8em; color: var(--rh-accent); cursor: pointer; user-select: none;
     }
     .puzzle-tags-toggle:hover { text-decoration: underline; }
-    /* Grober Zeiger (Codereview UX-007): der 0.8em-Text allein ist kein Touch-Ziel — Innenabstand bis 44 px. */
+    /* Grober Zeiger (Codereview UX-007): der 0.8em-Text allein ist kein Touch-Ziel. Ohne
+       seitliches Polster, damit der Text mit der Kontextkarte fluchtet. */
     @media (pointer: coarse) {
-      .puzzle-tags-toggle { display: inline-flex; align-items: center; min-height: 44px; padding: 0 0.5rem; }
+      .puzzle-tags-toggle { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; }
     }
     .puzzle-tags-chips { display: flex; flex-wrap: wrap; gap: 0.25rem; }
     .puzzle-tags-chip {

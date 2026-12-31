@@ -5,6 +5,9 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { PositionSetupComponent } from './position-setup.component';
+import { useRealTranslations } from '../../testing/real-translations';
+import { inFrame } from '../../testing/phone-frame';
+import { contrast, mountWithComponentStyles, parseColor, setDarkTheme } from '../../testing/contrast';
 
 describe('PositionSetupComponent', () => {
   it('creates (template AOT-compiles + DI resolves)', async () => {
@@ -45,6 +48,53 @@ describe('PositionSetupComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('.ps-actions')).toBeNull();
   });
+
+  it('mit der Brettgröße des Analysebretts (Fensterhöhe) bleibt „Übernehmen“ bei 768 px Höhe über der Falz', async () => {
+    await TestBed.configureTestingModule({
+      imports: [PositionSetupComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
+    }).compileComponents();
+    await useRealTranslations('de');
+    const fixture = TestBed.createComponent(PositionSetupComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.setProperty('--ps-board-size', 'min(100%, max(20rem, calc((100vh - 17rem) * .75)))');
+    el.style.setProperty('--ps-tools-size', 'var(--ps-board-size)');
+    el.style.display = 'block';
+    document.body.appendChild(el);
+    try {
+      inFrame(el, 1366, root => {
+        root.style.width = '560px';
+        const top = root.getBoundingClientRect().top;
+        const actions = root.querySelector('.ps-actions')!.getBoundingClientRect();
+        expect(root.querySelector('.ps-board')!.getBoundingClientRect().width).toBeCloseTo(372, 0);
+        // Über dem Editor stehen 132 px (Kopfleiste, Überschrift).
+        expect(132 + actions.bottom - top).toBeLessThanOrEqual(768);
+        // Werkzeugzeile und Knöpfe stehen an den Kanten des Bretts, die Werkzeugzeile einzeilig.
+        const board = root.querySelector('.ps-board')!.getBoundingClientRect();
+        for (const sel of ['.ps-spares', '.ps-tools', '.ps-actions']) {
+          const r = root.querySelector(sel)!.getBoundingClientRect();
+          expect(r.left).withContext(sel).toBeCloseTo(board.left, 0);
+          expect(r.right).withContext(sel).toBeCloseTo(board.right, 0);
+        }
+        expect(root.querySelector('.ps-actions button')!.getBoundingClientRect().left).toBeCloseTo(board.left, 0);
+        expect(root.querySelector('.ps-tools')!.getBoundingClientRect().height).toBeLessThanOrEqual(56);
+      }, 768);
+    } finally { el.remove(); }
+  });
+
+  for (const dark of [true, false]) {
+    it(`Figurenleiste trägt schwarze und weiße Figuren: deckende Fläche mit mind. 3:1 (${dark ? 'dunkel' : 'hell'})`, () => {
+      const was = setDarkTheme(dark);
+      const dispose = mountWithComponentStyles(PositionSetupComponent, '<div class="ps-spares"><div class="sp"></div></div>');
+      try {
+        const bg = parseColor(getComputedStyle(document.querySelector('.ps-spares')!).backgroundColor);
+        expect(bg[3]).toBe(1);
+        expect(contrast([0, 0, 0, 1], bg)).toBeGreaterThanOrEqual(3);
+        expect(contrast([255, 255, 255, 1], bg)).toBeGreaterThanOrEqual(3);
+      } finally { dispose(); setDarkTheme(was); }
+    });
+  }
 
   // d8-rk-stellung-korrigieren-mobil-symbolzeile [d7 nicht behoben]: im Handy-Dialog bleiben ≈ 318 px — Papierkorb,
   // „Weiß | Schwarz“, Drehen und ⋮ stehen in EINER Zeile (Kurztexte), breit bleiben die Langtexte.

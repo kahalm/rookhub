@@ -129,6 +129,10 @@ export abstract class SolverReviewBase<S extends string = never> extends SolverA
   reviewNext(): void { this.stopCountdown(); this.clearSolutionPlay(); this.reviewGoTo(this.reviewIndex + 1); }
   /** Durchsicht einen Schritt zurück. */
   reviewPrev(): void { this.stopCountdown(); this.clearSolutionPlay(); this.reviewGoTo(this.reviewIndex - 1); }
+  /** Durchsicht an den Anfang (Aufgabenstellung). */
+  reviewFirst(): void { this.stopCountdown(); this.clearSolutionPlay(); this.reviewGoTo(0); }
+  /** Durchsicht ans Ende der Lösung. */
+  reviewLast(): void { this.stopCountdown(); this.clearSolutionPlay(); this.reviewGoTo(this.reviewTotal); }
   /** Durchsicht verlassen. */
   exitReview(): void { this.reviewMode = false; }
   /** Nach alternativem (eigenem) Mattweg die vom Puzzle vorgesehene Lösung von vorne durchspielen. */

@@ -8,24 +8,24 @@
    erlauben (Kopf, Paarung und Knopfleiste ≈ 300 px), nie kleiner als die 320 px der Listen. */
 @media (min-width: 600px) {
   lh-shared-game-page .replay-body { grid-template-columns: minmax(0, max(320px, min(640px, 55%, calc(100vh - 300px)))) minmax(0, 1fr); }
-  lh-shared-game-page .replay-moves { max-height: max(360px, min(640px, calc(100vh - 300px))); }
 }
 @media (min-width: 2400px) {
   lh-shared-game-page .replay-body { grid-template-columns: minmax(0, max(320px, min(960px, 55%, calc(100vh - 300px)))) minmax(0, 1fr); }
-  lh-shared-game-page .replay-moves { max-height: max(360px, min(960px, calc(100vh - 300px))); }
 }
-.replay-nav { display: flex; gap: 6px; margin-top: 8px; }
+/* Das Brett rastet auf ein Vielfaches von 8 px ein (chess-board.component, fitToHost) — die Leiste ebenso, sonst ragt sie bis zu
+   7 px darüber hinaus — und sitzt wie das Brett mittig. Browser ohne round() (Chromium < 125) behalten die volle Spaltenbreite. */
+.replay-nav { display: flex; gap: 6px; margin: 8px auto 0; max-width: round(down, 100%, 8px); }
 .replay-nav button { flex: 1; min-height: 40px; font-size: 16px; }
 /* d14-l-partie-zugliste-luecke: EINE Spalte, eine Zeile je Vollzug (DESIGN 5.3) — zweispaltig fehlten im Rollkasten die Züge am
-   Spaltenende. Weiterscroll-Schatten: rh-scroll-hint-y. */
-.replay-moves { max-height: 360px; overflow-y: auto; --rh-scroll-bg: var(--surface); }
+   Spaltenende. Weiterscroll-Schatten: rh-scroll-hint-y. Neben dem Brett gibt die Brettspalte die Höhe vor (contain: size wie in der
+   Formular-Werkbank), die Liste rollt darin; einspaltig läuft sie mit der Seite, kein Kasten im Kasten. */
+.replay-moves { --rh-scroll-bg: var(--surface); }
+@media (min-width: 600px) { .replay-moves { align-self: stretch; contain: size; min-height: 320px; overflow-y: auto; } }
 /* Vereinspartien: das Nachspielen steht in der grauen Zeile, nicht auf der Kartenfläche */
 .edit-row .replay-moves { --rh-scroll-bg: var(--paper); }
 .replay-moves ol { list-style: none; margin: 0; padding: 0; }
 .replay-moves li { display: grid; grid-template-columns: 2.6em minmax(0, 6em) minmax(0, 6em); align-items: baseline; padding: 1px 0;
   font-variant-numeric: tabular-nums; }
-/* einspaltig läuft sie mit der Seite, kein Kasten im Kasten */
-@media (max-width: 599.98px) { .replay-moves { max-height: none; overflow: visible; } }
 .replay-moves .mv { justify-self: start; white-space: nowrap; border: 0; background: none; padding: 1px 5px; border-radius: 4px; font: inherit; color: var(--ink); cursor: pointer; }
 .replay-moves .mv:hover { background: var(--paper); }
 .replay-moves .mv.on { background: var(--ink); color: var(--surface); }

@@ -147,6 +147,11 @@ import { KNOWN_MARK_TAGS, MAX_MARK_COMMENT_LENGTH, MAX_MARK_TAG_LENGTH, addMarkT
     .mn-hist-empty { font-size: 0.85rem; opacity: 0.75; margin: 4px 0 0; }
     .mn-other { margin: 0 0 6px; padding: 4px 10px; border-left: 3px solid color-mix(in srgb, currentColor 30%, transparent);
       white-space: pre-wrap; font-size: 0.88rem; }
+    /* Hinter den Grundregeln, sonst gewinnen deren Maße. */
+    @media (pointer: coarse) {
+      .mn-input, .mn-add, .mn-hist-toggle { min-height: 44px; }
+      .mn-pencil { width: 44px; height: 44px; margin-top: 0; }
+    }
   `],
 })
 export class MarkNotesEditorComponent implements OnInit {

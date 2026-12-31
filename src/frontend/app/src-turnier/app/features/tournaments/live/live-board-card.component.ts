@@ -131,7 +131,7 @@ import { analysisLinkTarget, evalText, isMated, lastMovePair, liveBestMove, live
             <!-- Fertig (Wunsch 2026-11-28): Brett abgedunkelt, Ergebnis groß darüber; Klicks gehen durch (pointer-events: none),
                  im Vollbild nicht — dort wird nachgespielt. -->
             <div class="lb-final" role="img" [attr.aria-label]="'tournaments.live.resultOverlay' | translate:{ result: resultText() }"
-                 [style.top.px]="boardBox()?.top" [style.height.px]="boardBox()?.height" [style.width.px]="boardBox()?.height">
+                 [style.top.px]="boardBox()?.top" [style.left.px]="boardBox()?.left" [style.height.px]="boardBox()?.height" [style.width.px]="boardBox()?.height">
               <span class="lb-final-text" aria-hidden="true">{{ resultText() }}</span>
             </div>
           }
@@ -274,7 +274,7 @@ import { analysisLinkTarget, evalText, isMated, lastMovePair, liveBestMove, live
     :host(.main) { grid-column: 1 / -1; }
     .lb-card.lb-main { padding: 8px 12px 12px; gap: 6px; }
     .lb-card.lb-main.lb-wide { display: grid; column-gap: 16px; row-gap: 4px; --lb-fs-board: clamp(320px, min(calc(100dvh - 300px), calc(100vw - 460px)), 760px);
-      grid-template-columns: calc(var(--lb-fs-board) + 14px) minmax(280px, 640px); grid-template-rows: repeat(5, auto); }
+      grid-template-columns: calc(var(--lb-fs-board) + 14px) minmax(280px, 1fr); grid-template-rows: repeat(5, auto); }
     .lb-main.lb-wide .lb-side { height: 0; min-height: 100%; }
     /* Kleines Brett: nur Namen, Uhren, Brett und Wert; der Knopf liegt über der ganzen Karte */
     .lb-compact { position: relative; padding: 6px; font-size: 0.8rem; }
@@ -447,7 +447,7 @@ export class LiveBoardCardComponent {
   readonly resultText = computed(() => resultLabel(this.game().result));
 
   /** Lage des gezeichneten Bretts (cg-board) in der Brettzeile — Balkenhöhe und -versatz. */
-  readonly boardBox = signal<{ top: number; height: number } | null>(null);
+  readonly boardBox = signal<{ top: number; left: number; height: number } | null>(null);
   private readonly cgHost = viewChild<ElementRef<HTMLElement>>('cg');
 
   constructor() {
@@ -613,9 +613,10 @@ export class LiveBoardCardComponent {
     // Gemessen wird in Bildschirm-px, gesetzt in CSS-px der (mit der UI-Größe gezoomten) Karte; auf 1/100 px statt ganze,
     // sonst stünde der Balken bei UI-Größe 200 % wieder bis zu 1 px daneben.
     const css = (px: number) => Math.round(px / uiZoomFactor() * 100) / 100;
-    const next = { top: css(h.top - row.top), height: css(h.height) };
+    // `left`: das Brett sitzt mittig in seinem Platz (snappedBoardWidth), der Schleier muss ihm folgen.
+    const next = { top: css(h.top - row.top), left: css(h.left - row.left), height: css(h.height) };
     const cur = this.boardBox();
-    if (!cur || cur.top !== next.top || cur.height !== next.height) this.boardBox.set(next);
+    if (!cur || cur.top !== next.top || cur.left !== next.left || cur.height !== next.height) this.boardBox.set(next);
   }
 
   title(p: LivePlayer): string | null { return chessTitle(p.title); }

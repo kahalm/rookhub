@@ -45,7 +45,7 @@ describe('Löser-Texte: ein Namensraum solver.* (F8-010)', () => {
   it('de: eine Formulierung je Knopf', async () => {
     const de = await lang('de');
     expect(de['solver.actions.mouseslip']).toBe('Mausrutscher');
-    expect(de['solver.actions.reset']).toBe('Zurücksetzen');
+    expect(de['common.reset']).toBe('Zurücksetzen');
     expect(de['solver.status.findBestMove']).toBe('Du bist am Zug! Finde den besten Zug.');
     expect(de['solver.status.loading']).toBe('Puzzle wird geladen…');
   });

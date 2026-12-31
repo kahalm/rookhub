@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.243.0', date: '2026-12-31', changes: [
+      {
+        en: 'Design review of all five sites (RookHub, tournament site, KidHub, LeagueHub, ClubHub): 526 corrections to spacing, alignment, wording, plurals, empty and error states, on phones, in the light theme, on e-ink readers and in English.',
+        de: 'Design-Durchsicht aller fünf Oberflächen (RookHub, Turnierseite, KidHub, LeagueHub, ClubHub): 526 Korrekturen an Abständen, Ausrichtung, Beschriftungen, Mehrzahlformen, Leer- und Fehlerzuständen, am Handy, im hellen Design, auf E-Ink-Lesern und auf Englisch.',
+      },
+      {
+        en: 'Fixed along the way: a finished “Guess the move” game reopened on the starting position; quick start was hard to read in the light theme and on e-ink; in the catalog on phones “Approve” and “Decline” covered the request; the position filter on phones broke the move row into single letters; the tick on saved positions covered the full-screen button of the board; the Elo calculator squeezed its result table; new game summaries no longer present an engine reply as a move that was played.',
+        de: 'Dabei behoben: Eine beendete Punktepartie öffnete sich wieder in der Grundstellung; der Schnellstart war im hellen Design und auf E-Ink kaum lesbar; im Katalog verdeckten am Handy „Genehmigen“ und „Ablehnen“ die Anforderung; der Stellungsfilter zerlegte am Handy die Zugzeile in einzelne Buchstaben; das Häkchen an gemerkten Stellungen verdeckte den Vollbild-Knopf des Bretts; der Elo-Rechner drückte seine Ergebnistabelle zusammen; neue Partie-Zusammenfassungen geben eine Engine-Antwort nicht mehr als gespielten Zug aus.',
+      },
+      {
+        en: 'Merged tree on tablets: the game list and the move list keep a usable height. Overview pages (worksheets, e-books, trainer lessons) explain themselves behind an info icon next to the title. Without an evaluation, the evaluation bar on the analysis board is an empty dashed frame instead of a 50:50 bar.',
+        de: 'Gesamtbaum am Tablet: Partienliste und Zugliste behalten eine brauchbare Höhe. Übersichten (Aufgabenblätter, E-Books, Trainerstunden) erklären sich über ein Info-Symbol neben dem Titel. Ohne Bewertung ist der Bewertungsbalken am Analysebrett ein leerer gestrichelter Rahmen statt eines 50:50-Balkens.',
+      },
+      {
+        en: 'LeagueHub: board results read “1–0”, “½–½” and “+ : −” everywhere; with club games on phones an opened form no longer breaks up the cards; “was not among the suggestions” no longer appears when the player was the first suggestion.',
+        de: 'LeagueHub: Brettergebnisse stehen überall als „1–0“, „½–½“ und „+ : −“; bei den Vereinspartien zerlegt ein aufgeklapptes Formular am Handy die Karten nicht mehr; „War nicht unter den Vorschlägen“ erscheint nicht mehr, wenn der Spieler der erste Vorschlag war.',
+      },
+      {
+        en: 'Internal: the UI sweep covers the new pages “Check games” training and “Decisions”, and its steps for the game window follow the reading view.',
+        de: 'Intern: Der UI-Sweep erfasst die neuen Seiten „Diese Stellen wiederholen“ und „Entscheidungen“, die Prüfschritte fürs Partiefenster folgen der Leseansicht.',
+      },
+    ],
+  },
+  {
     version: '1.242.0', date: '2026-12-31', changes: [
       {
         en: 'New golden rook as the icon in the browser tab and for the installed app. All remaining empty pages and training summaries now show golden icons too, and the preview image of shared links carries the new rook.',
@@ -121,7 +145,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.234.0', date: '2026-12-30', changes: [
       {
-        en: 'Combined tree: moves can now also be sorted by evaluation, best move for the side to move first; a move that mates is always on top. Evaluations up to 0.70 now have a grey field, so they stand out in light and dark mode.',
+        en: 'Merged tree: moves can now also be sorted by evaluation, best move for the side to move first; a move that mates is always on top. Evaluations up to 0.70 now have a grey field, so they stand out in light and dark mode.',
         de: 'Gesamtbaum: Die Züge lassen sich jetzt auch nach Bewertung sortieren, der beste Zug für die Seite am Zug steht oben; ein Zug, der matt setzt, immer zuerst. Bewertungen bis 0,70 haben jetzt ein graues Feld und heben sich im hellen und dunklen Design ab.',
       },
     ],
@@ -137,7 +161,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.233.3', date: '2026-12-30', changes: [
       {
-        en: 'Combined tree: if a position has both a finished game analysis and a value from the Lichess database, the deeper one is now shown.',
+        en: 'Merged tree: if a position has both a finished game analysis and a value from the Lichess database, the deeper one is now shown.',
         de: 'Gesamtbaum: Gibt es zu einer Stellung eine fertige Partie-Analyse und einen Wert aus der Lichess-Datenbank, zählt jetzt der tiefere.',
       },
     ],
@@ -145,11 +169,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.233.2', date: '2026-12-30', changes: [
       {
-        en: 'Combined tree: if a pawn can be captured en passant, the position now shows its own evaluation. Before, it could show the one for the same position without that capture.',
+        en: 'Merged tree: if a pawn can be captured en passant, the position now shows its own evaluation. Before, it could show the one for the same position without that capture.',
         de: 'Gesamtbaum: Kann ein Bauer en passant geschlagen werden, zeigt die Stellung jetzt ihre eigene Bewertung. Vorher konnte dort die der gleichen Stellung ohne diesen Zug stehen.',
       },
       {
-        en: 'Combined tree: the blunder risk next to the engine no longer stays empty now and then.',
+        en: 'Merged tree: the blunder risk next to the engine no longer stays empty now and then.',
         de: 'Gesamtbaum: Die Fehlergefahr neben der Engine bleibt nicht mehr hin und wieder leer.',
       },
     ],
@@ -157,7 +181,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.233.1', date: '2026-12-30', changes: [
       {
-        en: 'Internal: the automated screen check now also photographs the plans and the combined tree of a repertoire, the endgame trainer, “My videos”, the year in review and about 140 further views and dialogs. It also notices untranslated labels for screen readers.',
+        en: 'Internal: the automated screen check now also photographs the plans and the merged tree of a repertoire, the endgame trainer, “My videos”, the year in review and about 140 further views and dialogs. It also notices untranslated labels for screen readers.',
         de: 'Intern: Die automatische Bildschirmprüfung fotografiert jetzt auch die Pläne und den Gesamtbaum eines Repertoires, den Endspieltrainer, „Meine Videos“, den Jahresrückblick und rund 140 weitere Ansichten und Dialoge. Außerdem bemerkt sie unübersetzte Beschriftungen für Vorleseprogramme.',
       },
     ],
@@ -165,7 +189,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.233.0', date: '2026-12-30', changes: [
       {
-        en: 'Combined tree: evaluations can now come from the complete Lichess database. Positions it knows show their value right away instead of being calculated in your browser.',
+        en: 'Merged tree: evaluations can now come from the complete Lichess database. Positions it knows show their value right away instead of being calculated in your browser.',
         de: 'Gesamtbaum: Bewertungen können jetzt aus der gesamten Lichess-Datenbank kommen. Stellungen, die sie kennt, zeigen ihren Wert sofort, statt dass dein Browser rechnet.',
       },
     ],
@@ -173,23 +197,23 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.232.0', date: '2026-12-30', changes: [
       {
-        en: 'Combined tree: an engine can now run alongside the tree. It uses the engine and depth from the analysis board, and clicking a move in a line takes you there in the tree.',
+        en: 'Merged tree: an engine can now run alongside the tree. It uses the engine and depth from the analysis board, and clicking a move in a line takes you there in the tree.',
         de: 'Gesamtbaum: Neben dem Baum kann jetzt eine Engine mitlaufen, mit Engine und Tiefe aus dem Analysebrett. Ein Klick auf einen Zug einer Linie führt im Baum dorthin.',
       },
       {
-        en: 'Combined tree: below the engine lines you see how easy it is to go wrong in this position (low, medium, high), on request for both sides.',
+        en: 'Merged tree: below the engine lines you see how easy it is to go wrong in this position (low, medium, high), on request for both sides.',
         de: 'Gesamtbaum: Unter den Engine-Linien steht, wie leicht man in dieser Stellung einen Fehler macht (gering, mittel, hoch), auf Wunsch für beide Seiten.',
       },
       {
-        en: 'Combined tree: you can add symbols such as !? or ± and a comment to your own moves.',
+        en: 'Merged tree: you can add symbols such as !? or ± and a comment to your own moves.',
         de: 'Gesamtbaum: An eigene Züge kannst du Zeichen wie !? oder ± und einen Kommentar schreiben.',
       },
       {
-        en: 'Combined tree on wide screens: comments and engine have a fixed place next to the board, and each switch sits where it takes effect.',
+        en: 'Merged tree on wide screens: comments and engine have a fixed place next to the board, and each switch sits where it takes effect.',
         de: 'Gesamtbaum in der breiten Ansicht: Kommentar und Engine haben einen festen Platz neben dem Brett, und jeder Schalter steht dort, wo er wirkt.',
       },
       {
-        en: 'Combined tree: evaluations can also come from the Lichess database once the server has loaded them.',
+        en: 'Merged tree: evaluations can also come from the Lichess database once the server has loaded them.',
         de: 'Gesamtbaum: Bewertungen können auch aus der Lichess-Datenbank kommen, sobald sie auf dem Server eingespielt sind.',
       },
     ],
@@ -237,7 +261,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         de: 'Repertoires: Die neue Seite „Pläne“ zeigt je Kapitel, wohin deine Figuren meist gehen, in welcher Reihenfolge und worauf als Antwort. Diese Merkregeln kannst du festhalten, umformulieren, mit Notizen versehen und durch eigene ergänzen.',
       },
       {
-        en: 'Full repertoire tree: comments on the current position from all your repertoires, move marks such as ! and ?, the trend of recent years and an evaluation for each move.',
+        en: 'Merged tree: comments on the current position from all your repertoires, move marks such as ! and ?, the trend of recent years and an evaluation for each move.',
         de: 'Gesamtbaum: Kommentare zur aktuellen Stellung aus allen deinen Repertoires, Zeichen wie ! und ? an den Zügen, der Trend der letzten Jahre und eine Bewertung je Zug.',
       },
       {
@@ -1285,7 +1309,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.199.0', date: '2026-12-23', changes: [
       {
-        en: 'Combined tree: “Train from here” starts from the position shown. “Repeat lines” opens the trainer with the lines through this position, “Practise positions” asks positions across all chosen repertoires and repeats only the wrong ones. Lines you have already learned keep their review date when you learn them again.',
+        en: 'Merged tree: “Train from here” starts from the position shown. “Repeat lines” opens the trainer with the lines through this position, “Practise positions” asks positions across all chosen repertoires and repeats only the wrong ones. Lines you have already learned keep their review date when you learn them again.',
         de: 'Gesamtbaum: „Ab hier trainieren“ startet ab der gezeigten Stellung. „Linien wiederholen“ öffnet den Trainer mit den Linien durch diese Stellung, „Stellungen üben“ fragt Stellungen quer durch alle gewählten Repertoires ab und wiederholt auf Wunsch nur die falschen. Schon gelernte Linien behalten ihren Termin, wenn man sie noch einmal lernt.',
       },
     ],
@@ -1293,7 +1317,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.198.0', date: '2026-12-23', changes: [
       {
-        en: 'New page “Combined tree” (Repertoires, ☰ menu and dashboard): one move tree across all chosen repertoires of a colour. Each move shows which repertoires it comes from, transpositions between repertoires are found, and database moves can be shown to spot gaps. The position index is rebuilt once after the update; until then some repertoires are marked as still loading.',
+        en: 'New page “Merged tree” (Repertoires, ☰ menu and dashboard): one move tree across all chosen repertoires of a colour. Each move shows which repertoires it comes from, transpositions between repertoires are found, and database moves can be shown to spot gaps. The position index is rebuilt once after the update; until then some repertoires are marked as still loading.',
         de: 'Neue Seite „Gesamtbaum“ (Repertoires, ☰-Menü und Startseite): ein Zugbaum über alle gewählten Repertoires einer Farbe. Bei jedem Zug steht, aus welchen Repertoires er kommt, Zugumstellungen zwischen Repertoires werden gefunden, und mit den Datenbankzügen sieht man Lücken. Der Stellungsindex wird nach dem Update einmal neu aufgebaut; bis dahin sind einzelne Repertoires als „wird noch eingelesen“ gekennzeichnet.',
       },
     ],

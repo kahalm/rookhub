@@ -615,4 +615,8 @@ describe('Endspiele mit Figuren auf beiden Seiten', () => {
       expect(g.fen).toBe(start);
     });
   });
+
+  it('d15: die Figurenzeichen beider Seiten sind Umrisse, keine gefüllten (im dunklen Design sähen sie weiß aus)', () => {
+    for (const d of ENDGAME_DUELS) expect(d.glyphs).withContext(d.id).not.toMatch(/[♚-♟]/);
+  });
 });

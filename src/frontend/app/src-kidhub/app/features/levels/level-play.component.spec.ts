@@ -136,6 +136,9 @@ describe('LevelPlayComponent', () => {
     f.detectChanges();
     expect(f.componentInstance.locked()).toBeTrue();
     expect(api.level).not.toHaveBeenCalled();
+    const way = (f.nativeElement as HTMLElement).querySelector('.locked-card a.btn.primary')!;
+    expect(way.getAttribute('href')).toBe('/levels');
+    expect(way.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 
   it('„Nochmal" beginnt den Durchgang von vorn, die Sterne bleiben', () => {

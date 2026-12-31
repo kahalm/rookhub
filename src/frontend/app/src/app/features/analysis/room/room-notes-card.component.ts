@@ -89,7 +89,7 @@ export const ROOM_COMMENT_MAX = 500;
             }
           </div>
         }
-        <p class="hint">{{ 'analysisRoom.notes.drawHint' | translate }}</p>
+        <p class="hint draw-hint">{{ 'analysisRoom.notes.drawHint' | translate }}</p>
       }
     </mat-card-content></mat-card>
   `,
@@ -120,6 +120,7 @@ export const ROOM_COMMENT_MAX = 500;
       .glyph { min-width: 44px; min-height: 44px; }
       .write input { min-height: 44px; }
       .small { width: 44px; height: 44px; }
+      .draw-hint { display: none; }   /* rechte Maustaste nötig (DESIGN 5.11) */
     }
   `],
 })

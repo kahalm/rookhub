@@ -43,6 +43,19 @@ describe('AnalysisHistoryDialogComponent', () => {
     expect(c.fromStart(entry(1) as any)).toBeTrue();
   });
 
+  it('Zeitpunkt, Halbzüge und Variantenzüge stehen als eigene Angaben in der letzten Zeile, nicht im Kopf', () => {
+    const { fixture, http } = make();
+    http.expectOne('/api/analysis-history').flush([entry(1, { nodeCount: 5 })]);
+    fixture.detectChanges();
+    const pick = fixture.nativeElement.querySelector('.pick') as HTMLElement;
+    expect(pick.querySelector('.head')!.children.length).toBe(1);
+    const meta = Array.from(pick.querySelectorAll('.rh-dots > span')).map(s => s.textContent!.trim());
+    expect(meta.length).toBe(3);
+    expect(meta[0]).toContain('9/29/26');
+    expect(meta.slice(1)).toEqual(['analysis.history.moves', 'analysis.history.variationMoves']);
+    expect(pick.lastElementChild!.classList).toContain('rh-dots');
+  });
+
   // UI-Sweep 2026-11-10 (d10-rk-sanpipe-dialoge-ebook-zugliste): die Vorschau-Zugfolge läuft durch die SanPipe.
   it('shows the preview in the piece letters of the UI language (de: Sf3, Lb5)', () => {
     const { fixture, http } = make();

@@ -17,6 +17,7 @@ import { WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.serv
 import { HandoffService } from '../../core/handoff.service';
 import { Router } from '@angular/router';
 import { inFrame } from '../../testing/phone-frame';
+import { contrast, effectiveBackground, parseColor, setDarkTheme, textContrast } from '../../testing/contrast';
 import { clickCenter, clickFreeSpot, expectTileNotClickable, expectWholeTileClickable } from '../../testing/tile-hit';
 
 const MENU = new Set<string>([
@@ -632,6 +633,29 @@ describe('DashboardComponent admin cancel of a stuck Chessable import', () => {
   });
 });
 
+describe('DashboardComponent Zeile eines Chessable-Imports', () => {
+  it('Titel nur Kursname (am Handy bis zwei Zeilen), Konto und Zustand als Angaben darunter', () => {
+    const { component, fixture } = setup({ perms: ['chessable.admin'], template: true });
+    const name = '100 Endspiele, die Sie kennen müssen und jeden Tag üben';
+    component.chessableActive = [{ id: 5, bid: '1', courseName: name, username: 'bob', status: 'running', statusLabel: 'Kapitel 7/36' }] as never;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const row = (fixture.nativeElement as HTMLElement).querySelector('.imp-row')!;
+    const title = row.querySelector('.imp-name')!;
+    expect(title.textContent).toBe(name);
+    expect(title.getAttribute('title')).toBe(name);
+    expect(Array.from(row.querySelectorAll('.imp-meta.rh-dots > span')).map(x => x.textContent)).toEqual(['bob', 'Kapitel 7/36']);
+    inFrame(fixture.nativeElement, 390, root => {
+      const r = root.querySelector('.imp-row')!, t = root.querySelector<HTMLElement>('.imp-name')!, m = root.querySelector('.imp-meta')!;
+      expect(t.scrollWidth).toBeLessThanOrEqual(t.clientWidth);
+      expect(t.scrollHeight).toBeLessThanOrEqual(t.clientHeight + 1);
+      expect(t.clientHeight).toBeGreaterThan(30);   // zwei Zeilen
+      expect(m.getBoundingClientRect().top).toBeGreaterThanOrEqual(t.getBoundingClientRect().bottom - 1);
+      expect(m.getBoundingClientRect().bottom).toBeLessThanOrEqual(r.getBoundingClientRect().bottom);
+    });
+  });
+});
+
 /** UI-Sweep a1: Einzahl der Zähler-Kacheln, Prozent in der Oberflächensprache, Knopfzeile ohne Mindestbreite. */
 describe('DashboardComponent a1 (Mehrzahl, Prozent, Knopfzeile)', () => {
   beforeEach(() => localStorage.removeItem('rookhub_dashboard_layout_v2'));
@@ -923,6 +947,67 @@ describe('DashboardComponent: ganze Kachel klickbar', () => {
     component.toggleEdit();
     fixture.detectChanges();
     expectWholeTileClickable(tile('dashboard.courses.title'), tile('dashboard.courses.title').querySelector('mat-card-actions a')!);
+  });
+
+  it('Anpassen-Modus am Handy: die Steuerleiste steht über Titel und Untertitel, nicht darauf', () => {
+    const { fixture, component, host } = render();
+    component.toggleEdit();
+    fixture.detectChanges();
+    inFrame(host, 384, root => {
+      const cards = Array.from(root.querySelectorAll('.dashboard-grid > mat-card'));
+      expect(cards.length).toBeGreaterThan(3);
+      for (const card of cards) {
+        const bar = card.querySelector('.tile-controls')!.getBoundingClientRect();
+        expect(bar.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
+        for (const sel of ['mat-card-title', 'mat-card-subtitle']) {
+          expect(card.querySelector(sel)!.getBoundingClientRect().top).withContext(card.textContent!).toBeGreaterThanOrEqual(bar.bottom);
+        }
+      }
+    });
+  });
+
+  it('Anpassen-Modus: ausgeblendete Kachel gestrichelt statt abgeblasst, Text und Auge lesbar', () => {
+    const { fixture, component, host } = render();
+    component.toggleEdit();
+    fixture.detectChanges();
+    const off = host.querySelector<HTMLElement>('mat-card.tile-off')!;
+    document.body.appendChild(host);
+    const was = setDarkTheme(false);
+    try {
+      expect(getComputedStyle(off).opacity).toBe('1');
+      expect(getComputedStyle(off).borderTopStyle).toBe('dashed');
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        for (const sel of ['mat-card-title', 'mat-card-subtitle']) {
+          expect(textContrast(off.querySelector(sel)!)).withContext(sel + dark).toBeGreaterThanOrEqual(4.5);
+        }
+        const eye = off.querySelector('.tc-eye')!;
+        expect(contrast(parseColor(getComputedStyle(eye).color), effectiveBackground(eye))).withContext('Auge ' + dark).toBeGreaterThanOrEqual(3);
+      }
+    } finally { setDarkTheme(was); host.remove(); }
+  });
+
+  it('Anpassen-Modus: auch der Inhalt ausgeblendeter Kacheln bleibt lesbar (Trainings-Timer, angepinnte Kurse)', () => {
+    for (const courses of [[], [{ bookId: 58, displayName: 'Kurs', puzzleCount: 6, solvedCount: 1, progressPercent: 10, isPinned: true }]]) {
+      TestBed.resetTestingModule();
+      localStorage.removeItem('rookhub_dashboard_layout_v2');
+      const { fixture, component, host } = render({ courses });
+      component.toggleEdit();
+      component.toggle(component.tiles.find(t => t.id === 'pinnedCourses')!);
+      fixture.detectChanges();
+      document.body.appendChild(host);
+      const was = setDarkTheme(false);
+      try {
+        for (const dark of [false, true]) {
+          setDarkTheme(dark);
+          for (const sel of ['app-activity-timer-tile .hint', courses.length ? '.pc-prog' : '.pinned-empty']) {
+            const text = host.querySelector('mat-card.tile-off ' + sel)!;
+            expect(text).withContext(sel).not.toBeNull();
+            expect(textContrast(text)).withContext(sel + dark).toBeGreaterThanOrEqual(4.5);
+          }
+        }
+      } finally { setDarkTheme(was); host.remove(); }
+    }
   });
 
   it('angepinnte Kurse: jede Kurs-Zeile ist die Einheit (Ziel = Name), die Start-Knöpfe bleiben eigene Ziele, die Sammel-Kachel nicht', () => {

@@ -42,7 +42,7 @@ const LONG_PRESS_SLOP_PX = 10;
   template: `
     <!-- F2-012: Züge per Tab erreichbar (roving: der aktuelle Zug trägt tabindex 0), Enter/Leertaste wählt, Kontextmenü-Taste
          bzw. Umschalt+F10 öffnet die Varianten-Aktionen. -->
-    <div class="tree" #list role="group" [attr.aria-label]="'analysis.tree.label' | translate">
+    <div class="tree rh-scroll-hint-y" #list role="group" [attr.aria-label]="'analysis.tree.label' | translate">
       @if (markersAt(root).length > 0 || shown(root.comment)) {
         <!-- Ausgangsstellung: wer dort steht (Analyseraum) und der Kommentar zur Stellung vor dem ersten Zug. -->
         <div class="root-row">
@@ -83,6 +83,8 @@ const LONG_PRESS_SLOP_PX = 10;
                   } @else {
                     <span class="paren">)</span>
                   }
+                  <!-- Umbruch zwischen den Zügen, nicht mitten im Zug und nicht vor der schließenden Klammer -->
+                  @if (t.kind !== 'open' && line[$index + 1]?.kind !== 'close') { <wbr> }
                 }
               </div>
             }
@@ -156,13 +158,16 @@ const LONG_PRESS_SLOP_PX = 10;
   `,
   styles: [`
     :host { display: block; }
-    .tree { max-height: 420px; overflow-y: auto; border-radius: 4px; font-variant-numeric: tabular-nums; }
+    .tree { max-height: 420px; overflow-y: auto; border-radius: 4px; font-variant-numeric: tabular-nums;
+      --rh-scroll-bg: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
+    /* Einspaltig (Analysebrett und Analyseraum bis 899,98 px) läuft die Liste mit der Seite (DESIGN 5.3). */
+    @media (max-width: 899.98px) { .tree { max-height: none; overflow: visible; background: none; } }
     .row { display: grid; grid-template-columns: 2.6em 1fr 1fr; align-items: stretch; }
-    .no { color: color-mix(in srgb, var(--rh-ink) 45%, transparent); font-size: .85rem; padding: 4px 6px; text-align: center;
+    .no { color: var(--mat-sys-on-surface-variant); font-size: .85rem; padding: 4px 6px; text-align: center;
       background: color-mix(in srgb, currentColor 5%, transparent); }
     .cell { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; padding: 4px 8px; min-width: 0;
-      font-family: 'Courier New', monospace; }
-    .cell.gap { color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
+      font-family: 'Courier New', 'RookHub Symbols', monospace; }
+    .cell.gap { color: var(--mat-sys-on-surface-variant); }
     .move, .vmove { cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
       touch-action: manipulation; }
     .move:hover, .vmove:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
@@ -185,10 +190,10 @@ const LONG_PRESS_SLOP_PX = 10;
     .star { color: #f9a825; font-size: .75rem; margin-left: 2px; }
     .vars { padding: 4px 8px 6px 10px; border-left: 2px solid color-mix(in srgb, currentColor 18%, transparent);
       background: color-mix(in srgb, currentColor 4%, transparent); font-size: .88rem; }
-    .var-line { line-height: 1.8; }
+    .var-line { line-height: 1.8; overflow-wrap: anywhere; }
     .var-line + .var-line { border-top: 1px dashed color-mix(in srgb, currentColor 12%, transparent); }
-    .vmove { font-family: 'Courier New', monospace; padding: 1px 3px; border-radius: 3px; margin-right: .2em; }
-    .paren { color: color-mix(in srgb, var(--rh-ink) 45%, transparent); margin-right: .2em; }
+    .vmove { font-family: 'Courier New', 'RookHub Symbols', monospace; padding: 1px 3px; border-radius: 3px; margin-right: .2em; }
+    .paren { color: var(--mat-sys-on-surface-variant); margin-right: .2em; }
     .ctx-anchor { position: fixed; width: 0; height: 0; pointer-events: none; }
     .move:focus-visible, .vmove:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     /* Kommentar am Hauptzug: sichtbar nur als Symbol, für Vorleser als Text (F2-012). */

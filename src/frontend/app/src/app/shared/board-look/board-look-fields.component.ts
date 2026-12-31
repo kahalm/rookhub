@@ -16,7 +16,7 @@ import { BOARD_THEMES, PIECE_SETS, boardThemeColors, knownPieceSet } from './boa
   template: `
     <div class="blf-preview" data-testid="board-look-preview">
       @for (sq of previewSquares; track $index) {
-        <div class="blf-sq" [style.background-color]="sq.light ? colors().light : colors().dark">
+        <div class="blf-sq" [class.blf-l]="sq.light" [class.blf-d]="!sq.light" [style.background-color]="sq.light ? colors().light : colors().dark">
           <img class="blf-piece" [src]="'/piece/' + effectivePieceSet() + '/' + sq.piece + '.svg'" [alt]="sq.piece" loading="lazy">
         </div>
       }

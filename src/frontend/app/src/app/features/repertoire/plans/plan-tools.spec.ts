@@ -12,6 +12,7 @@ import { PlanPins } from './plan-pins.store';
 import { PlanSavedStore } from './plan-saved.store';
 import { PlanSetupsViewComponent } from './plan-setups-view.component';
 import { PlanChapter, PlanCompare, SavedPlanRule } from './plans.models';
+import { PlanSpotCardComponent } from './plan-spot-card.component';
 import { defaultComparison, moveGroups, spotOfPlacement } from './plans.util';
 import { testChapter } from './plans.util.spec';
 
@@ -50,6 +51,41 @@ describe('Pläne: eigene Regel, Aufbau, Zugvergleich', () => {
     expect(defaultComparison(c)).toEqual(['Be7', 'Bb4+']);
   });
 
+  it('Belegkarte: Fußzeile mit Trennpunkt, Name gekürzt, Fuß und Anpinn-Knopf in einer Reihe auf gleicher Höhe', () => {
+    const c = testChapter();
+    c.lines[1].name = 'Eine Linie mit einem sehr langen Namen, der nie in eine Karte passt';
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:160px 160px;gap:12px';
+    document.body.appendChild(grid);
+    const fixtures = [7, 4].map((ply, i) => {
+      const f = TestBed.createComponent(PlanSpotCardComponent);
+      f.componentRef.setInput('chapter', { ...c, commonPlies: i ? 4 : 0 });
+      f.componentRef.setInput('spot', { line: 1, ply, lines: 2 });
+      f.detectChanges();
+      return f;
+    });
+    fixtures.forEach(f => grid.appendChild(f.nativeElement));   // erst jetzt: createComponent räumt die vorige Wurzel ab
+    try {
+      const cards = fixtures.map(f => f.nativeElement as HTMLElement);
+      const box = (card: HTMLElement, sel: string) => card.querySelector(sel)!.getBoundingClientRect();
+      expect(box(cards[0], '.seq').height).withContext('Zugfolgen verschieden lang').toBeGreaterThan(box(cards[1], '.seq').height);
+      for (const card of cards) {
+        const foot = card.querySelector('.foot')!;
+        expect(foot.classList).toContain('rh-dots');
+        expect(foot.children.length).toBe(2);
+        expect(getComputedStyle(foot.children[1], '::before').content).toBe('"·"');
+        expect(getComputedStyle(foot.children[1]).overflow).toBe('visible');
+        expect(box(card, '.name').right).toBeLessThanOrEqual(box(card, '.pin').left + 4);
+        const mid = (r: DOMRect) => (r.top + r.bottom) / 2;
+        expect(Math.abs(mid(box(card, '.n')) - mid(box(card, '.pin')))).toBeLessThanOrEqual(4);
+      }
+      expect(box(cards[0], '.foot').bottom).toBeCloseTo(box(cards[1], '.foot').bottom, 0);
+    } finally {
+      fixtures.forEach(f => f.destroy());
+      grid.remove();
+    }
+  });
+
   function own(item: SavedPlanRule | null) {
     const fixture = TestBed.createComponent(PlanOwnRuleComponent);
     fixture.componentRef.setInput('chapter', testChapter());
@@ -78,6 +114,25 @@ describe('Pläne: eigene Regel, Aufbau, Zugvergleich', () => {
     expect(saves[0].change).toEqual({ dismissed: false, text: 'Erst der Läufer', note: null, positions: [c.lines[0].moves[1].fen] });
     expect(TestBed.inject(PlanOwnDrafts).get(c.chapter, null)).toBeNull();
     expect(newOwnKey()).not.toBe(newOwnKey());
+  });
+
+  it('eigene Regel: der gesperrte Knopf und der leere Anhang nennen ihren Grund', () => {
+    const c = testChapter();
+    TestBed.inject(PlanOwnDrafts).open(c.chapter, null);
+    const fixture = own(null);
+    const q = (sel: string) => fixture.nativeElement.querySelector(sel) as HTMLElement | null;
+    const hint = () => text(q('.attach .hint'));
+    expect(hint()).toBe('plans.own.attachHint');
+    expect(text(q('.hint.required'))).toBe('plans.own.textRequired');
+    TestBed.inject(PlanPins).toggle({ line: 0, ply: 1, lines: 1 });
+    fixture.componentInstance.attach();
+    fixture.componentInstance.patch({ text: 'Satz' });
+    fixture.detectChanges();
+    expect(q('.hint.required')).toBeNull();
+    expect(hint()).toBe('plans.own.attachAll');
+    fixture.componentInstance.patch({ positions: Array.from({ length: 12 }, (_, i) => `8/8/8/8/8/8/8/${i}`) });
+    fixture.detectChanges();
+    expect(hint()).toBe('plans.own.attachFull');
   });
 
   it('gespeicherte eigene Regel: zeigt Satz und fehlende Belege, bearbeiten behält die Bretter, löschen fragt nach', () => {
@@ -162,6 +217,8 @@ describe('Pläne: eigene Regel, Aufbau, Zugvergleich', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect([...el.querySelectorAll('tbody tr')].map(r => [...r.children].map(text))).toEqual([['plans.feature.white.N', '0 / 2', '1 / 1']]);
+    expect([...el.querySelectorAll('thead th')].map(h => getComputedStyle(h).whiteSpace)).toEqual(['normal', 'nowrap', 'nowrap']);
+    expect(el.querySelector('button.more')!.getBoundingClientRect().left).toBeGreaterThanOrEqual(el.getBoundingClientRect().left - 8.5);
     (el.querySelector('button.more') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('tbody tr').length).toBe(2);

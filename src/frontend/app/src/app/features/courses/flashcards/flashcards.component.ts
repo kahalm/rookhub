@@ -22,6 +22,7 @@ import { ShortcutId, shortcutOf } from '../../../shared/shortcuts/shortcuts';
 import { pgnHeaderText } from '../../../shared/pgn-viewer/pgn-header.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { KeyHintPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
+import { HelpHintComponent } from '../../../shared/help-hint/help-hint.component';
 
 /**
  * Druckansicht „Flashcards": je Kurs-Linie eine Karteikarte — VORN die Endstellung mit den
@@ -45,6 +46,7 @@ import { KeyHintPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
   imports: [
     GoldIconComponent, CommonModule, RouterLink, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
     IconLabelDirective, KeyHintPipe, TranslatePipe, SanPipe, FlashcardBoardComponent, BoardFullscreenButtonComponent,
+    HelpHintComponent,
   ],
   templateUrl: './flashcards.component.html',
   styleUrls: ['./flashcards.component.scss'],

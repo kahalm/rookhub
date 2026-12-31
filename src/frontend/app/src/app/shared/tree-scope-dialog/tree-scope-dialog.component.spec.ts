@@ -27,6 +27,12 @@ describe('askTreeScope', () => {
     expect(await pickAndRead('tree-scope-course', 'repertoire')).toBe('course');
   });
 
+  it('lässt am Handy einen Seitenrand (94 % der Breite) und liegt nicht mit Fokus auf der ersten Wahl', async () => {
+    const open = spyOn(TestBed.inject(MatDialog), 'open').and.callThrough();
+    await pickAndRead(null);
+    expect(open.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ width: '560px', maxWidth: '94vw', autoFocus: 'dialog' }));
+  });
+
   it('returns null when closed without a choice (nothing is downloaded)', async () => {
     expect(await pickAndRead(null)).toBeNull();
   });

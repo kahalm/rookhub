@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { PuzzleSettingsDialogComponent, PuzzleSettingsDialogData } from './puzzle-settings-dialog.component';
+import { setEinkActive } from '../../core/eink';
 import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 describe('PuzzleSettingsDialogComponent', () => {
@@ -68,6 +69,31 @@ describe('PuzzleSettingsDialogComponent', () => {
       expect(title.querySelector('button')).toBeNull();
       expect(el.querySelector('button[mat-dialog-close] mat-icon')).toBeNull();
       expect(el.querySelectorAll('mat-dialog-actions button').length).toBe(2);
+    });
+
+    it('E-Ink: der Rahmen der Brettvorschau ist auf allen vier Seiten zu sehen (d15)', async () => {
+      TestBed.configureTestingModule({ providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })] });
+      const ref = TestBed.inject(MatDialog).open(PuzzleSettingsDialogComponent, { width: '360px', data: {
+        mode: 'standard', boardTheme: 'brown', pieceSet: 'cburnett', themeMode: 'fixed', visualizationMode: 0, vizArrowEnabled: true } });
+      setEinkActive(true);
+      try {
+        await new Promise(r => setTimeout(r));
+        const content = document.querySelector<HTMLElement>('.psd-content')!;
+        const preview = content.querySelector('.blf-preview')!;
+        expect(getComputedStyle(preview).boxShadow).toBe('rgb(0, 0, 0) 0px 0px 0px 2px');
+        const box = content.getBoundingClientRect(), p = preview.getBoundingClientRect();
+        const below = preview.nextElementSibling!.getBoundingClientRect().top;
+        expect(p.top - box.top).withContext('oben').toBeGreaterThanOrEqual(2);
+        expect(p.left - box.left).withContext('links').toBeGreaterThanOrEqual(2);
+        expect(box.right - p.right).withContext('rechts').toBeGreaterThanOrEqual(2);
+        expect(below - p.bottom).withContext('unten').toBeGreaterThanOrEqual(2);
+      } finally {
+        setEinkActive(false);
+        const closed = new Promise<void>(r => ref.afterClosed().subscribe(() => r()));
+        ref.close();
+        await closed;
+        await Promise.resolve();
+      }
     });
 
     it('Erklär-Knöpfe zeigen das Standard-? statt ⓘ, mit Namen; die Rechentiefe erklärt sich in einer Unterzeile (d9-rk-einstellungen-info-statt-hilfesymbol)', () => {

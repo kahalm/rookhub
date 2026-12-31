@@ -500,7 +500,7 @@ export class CourseListComponent implements OnInit {
   }
 
   reset(course: CourseListItem): void {
-    this.confirm.ask('courses.resetConfirm', { name: course.displayName }).subscribe(ok => {
+    this.confirm.ask('courses.resetConfirm', { name: course.displayName }, { confirm: this.translate.instant('common.reset') }).subscribe(ok => {
       if (!ok) return;
       this.courseService.reset(course.bookId).subscribe({
         next: p => {

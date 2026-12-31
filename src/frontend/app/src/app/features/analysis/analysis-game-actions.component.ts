@@ -4,11 +4,13 @@ import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { HandoffService } from '../../core/handoff.service';
 import { SnackbarService } from '../../core/snackbar.service';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { downloadBlob } from '../../shared/download.util';
 import { GamesService } from '../games/games.service';
 import { AnalysisGameDialogComponent, ClubChoice, GameActionKind, GameDialogData, GameDialogResult } from './analysis-game-dialog.component';
@@ -31,7 +33,7 @@ interface LeagueMe { clubs: ClubChoice[]; current: number | null; }
   selector: 'app-analysis-game-actions',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe],
+  imports: [MatButtonModule, MatIconModule, MatMenuModule, TranslatePipe, IconLabelDirective],
   template: `
     @if (clubEntry()) {
       <p class="entry" role="status">{{ (canClub ? 'analysis.gameActions.entryHint' : 'analysis.gameActions.entryNoRight') | translate }}</p>
@@ -40,23 +42,36 @@ interface LeagueMe { clubs: ClubChoice[]; current: number | null; }
       @if (canClub && clubEntry()) {
         <button mat-flat-button color="primary" type="button" [disabled]="!clubReady()" (click)="run('club')"><mat-icon>groups</mat-icon> {{ 'analysis.gameActions.club' | translate }}</button>
       }
+      <ng-content select="[gameAction]" />
       <button mat-stroked-button type="button" [disabled]="!hasMoves()" (click)="run('download')"><mat-icon>download</mat-icon> {{ 'common.downloadPgn' | translate }}</button>
       @if (auth.isLoggedIn) {
         <button mat-stroked-button type="button" [disabled]="!hasMoves()" (click)="run('save')"><mat-icon>save</mat-icon> {{ 'analysis.gameActions.save' | translate }}</button>
       }
-      @if (canClub && !clubEntry()) {
+      @if (canClub && !clubEntry() && clubInMenu()) {
+        <button mat-icon-button type="button" class="more-btn" [matMenuTriggerFor]="moreMenu" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
+        <mat-menu #moreMenu="matMenu">
+          <button mat-menu-item type="button" class="club-item" [disabled]="!clubReady()" (click)="run('club')">
+            <mat-icon>groups</mat-icon>
+            <span class="item-text">{{ 'analysis.gameActions.club' | translate }}
+              @if (hasMoves() && !standardStart()) { <span class="why">{{ 'analysis.gameActions.clubNeedsStart' | translate }}</span> }
+            </span>
+          </button>
+        </mat-menu>
+      } @else if (canClub && !clubEntry()) {
         <button mat-stroked-button type="button" [disabled]="!clubReady()" (click)="run('club')"><mat-icon>groups</mat-icon> {{ 'analysis.gameActions.club' | translate }}</button>
       }
     </div>
     @if (!hasMoves()) {
       <p class="hint">{{ 'analysis.gameActions.needMoves' | translate }}</p>
-    } @else if (canClub && !standardStart()) {
+    } @else if (canClub && !standardStart() && !clubInMenu()) {
       <p class="hint">{{ 'analysis.gameActions.clubNeedsStart' | translate }}</p>
     }
   `,
   styles: [`
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
     .hint { color: var(--mat-sys-on-surface-variant); font-size: 13px; margin: 0 0 8px; }
+    .item-text { display: flex; flex-direction: column; line-height: 1.3; padding: 6px 0; }
+    .why { font-size: .8rem; color: var(--mat-sys-on-surface-variant); }
     .entry { margin: 0 0 8px; font-weight: 500; }
   `],
 })
@@ -77,6 +92,8 @@ export class AnalysisGameActionsComponent {
   readonly headers = input<Record<string, string> | null>(null);
   /** Aus LeagueHub gekommen (`?verein=1`): das Übernehmen steht vorn. */
   readonly clubEntry = input(false);
+  /** Das Übernehmen in die Vereinsdatenbank ins ⋮ legen (Analyseraum: höchstens drei Rahmenknöpfe, DESIGN 2.1). */
+  readonly clubInMenu = input(false);
   /** Verein, aus dem der Nutzer kam (`?club=`, Vorauswahl im Dialog). */
   readonly clubId = input<number | null>(null);
   /** Uhren der geladenen Partie (1.080.0): kommen als `[%clk]` mit ins PGN, soweit die Hauptlinie der Partie folgt. */

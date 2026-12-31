@@ -700,7 +700,10 @@ describe('TournamentDetailComponent', () => {
     expect(page.textContent).toContain('tournaments.detail.notFound');
     expect(page.textContent).not.toContain('tournaments.detail.loadTournamentFailed');
     expect(page.querySelector('app-load-error')).withContext('404 ist kein Ladefehler').toBeNull();
-    expect(page.querySelector('.load-failed a[href="/tournaments/calendar"]')).toBeTruthy();
+    // d15-t-detail-nicht-gefunden-ohne-muster: Karte mit Symbol wie bei den Teilen-Links
+    expect(page.querySelector('[role="alert"] app-share-unavailable mat-icon')?.textContent).toBe('link_off');
+    expect(page.querySelector('app-share-unavailable a[href="/tournaments/calendar"]')).toBeTruthy();
+    expect(page.querySelector('.to-home')).toBeNull();
     TestBed.inject(HttpTestingController).verify();
   });
 

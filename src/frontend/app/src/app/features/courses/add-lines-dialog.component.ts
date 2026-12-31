@@ -37,9 +37,7 @@ export interface AddLinesDialogData {
     MatInputModule, MatIconModule, MatProgressSpinnerModule, TranslatePipe,
   ],
   template: `
-    <h2 mat-dialog-title>
-      {{ (data.chapterLocked ? 'courses.detail.addLinesTitle' : 'courses.detail.addChapterTitle') | translate }}
-    </h2>
+    <h2 mat-dialog-title>{{ (data.chapterLocked ? 'courses.detail.addLinesTitle' : 'courses.detail.addChapterTitle') | translate }}</h2>
     <mat-dialog-content>
       @if (data.chapterLocked) {
         <p class="hint">{{ 'courses.detail.addLinesHint' | translate:{ chapter: chapterLabel } }}</p>
@@ -93,7 +91,7 @@ export interface AddLinesDialogData {
   `,
   styles: [`
     .full { width: 100%; }
-    .hint { margin: 6px 0 12px; font-size: .85rem; opacity: .8; }
+    .hint { margin: 6px 0 12px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
     .format { white-space: pre-line; font-size: .8rem; }
     textarea { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85rem; }
     .result { margin-top: 10px; }

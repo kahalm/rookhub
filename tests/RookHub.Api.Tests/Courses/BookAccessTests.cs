@@ -70,6 +70,37 @@ public class BookAccessTests : IDisposable
         return user;
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    public async Task GetByIdAsync_Anonymous_TellsWhetherBookCanBeBrowsed(bool isPublic, bool expected)
+    {
+        var book = await CreateBookAsync("book.pgn", ownerUserId: 42, isPublic: isPublic);
+        var puzzle = await AddPuzzleAsync(book, "book.pgn:001");
+        Assert.Equal(expected, (await _service.GetByIdAsync(puzzle.Id))!.CanBrowseBook);
+    }
+
+    /// <summary>Kalkulationsbuch: lesbar, aber /next und /random antworten 404 — also auch nicht zum Blättern anbieten.</summary>
+    [Fact]
+    public async Task GetByIdAsync_CalculationBook_CannotBeBrowsed()
+    {
+        var book = await CreateBookAsync("calc.pgn", isPublic: true);
+        book.IsCalculation = true;
+        await _db.SaveChangesAsync();
+        var puzzle = await AddPuzzleAsync(book, "calc.pgn:001");
+        Assert.False((await _service.GetByIdAsync(puzzle.Id))!.CanBrowseBook);
+    }
+
+    [Fact]
+    public async Task NextAndRandomInBook_AlwaysBrowsable()
+    {
+        var book = await CreateBookAsync("book.pgn", isPublic: true);
+        var puzzle = await AddPuzzleAsync(book, "book.pgn:001");
+        await AddPuzzleAsync(book, "book.pgn:002", "002");
+        Assert.True((await _service.GetNextInBookAsync(puzzle.Id, null, false)).CanBrowseBook);
+        Assert.True((await _service.GetRandomInBookAsync(puzzle.Id, null, false)).CanBrowseBook);
+    }
+
     // ---- CanReadAsync ---------------------------------------------------------------------------
 
     [Fact]

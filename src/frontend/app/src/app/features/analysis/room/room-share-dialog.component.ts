@@ -13,6 +13,8 @@ import { publicOrigin } from '../../../core/partner-site';
 export interface RoomShareData {
   token: string;
   editKey: string | null;
+  /** Darf der Nutzer den Raum bearbeiten? Ohne `editKey` (anderes Gerät) erklärt der Dialog, warum der Link zum Mitmachen fehlt. */
+  canEdit?: boolean;
   /** Gerade angelegt (vom Analysebrett): „Raum öffnen“ als Hauptknopf. */
   created?: boolean;
   /** Name des Raums (1.103.0), steht unter dem Titel. */
@@ -45,6 +47,7 @@ export function roomLink(origin: string, token: string, editKey: string | null):
         </mat-button-toggle-group>
       }
       <p class="hint">{{ (edit() ? 'analysisRoom.share.editHint' : 'analysisRoom.share.viewHint') | translate }}</p>
+      @if (data.canEdit && !data.editKey) { <p class="hint key-elsewhere">{{ 'analysisRoom.share.keyElsewhere' | translate }}</p> }
       <div class="qr"><app-qr-code [data]="url()" [width]="200" /></div>
       <div class="link-row">
         <input class="link-input" [value]="url()" readonly [attr.aria-label]="'analysisRoom.share.link' | translate" />
@@ -75,7 +78,7 @@ export function roomLink(origin: string, token: string, editKey: string | null):
     .qr { display: flex; justify-content: center; margin-bottom: 12px; }
     .link-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .link-input { flex: 1 1 200px; min-width: 0; padding: 8px; border: 1px solid var(--mat-sys-outline); border-radius: 4px;
-      font-size: 0.85rem; background: var(--mat-sys-surface-container); color: inherit; }
+      font-size: 0.85rem; background: var(--mat-sys-surface-container); color: inherit; text-overflow: ellipsis; }
   `],
 })
 export class RoomShareDialogComponent {

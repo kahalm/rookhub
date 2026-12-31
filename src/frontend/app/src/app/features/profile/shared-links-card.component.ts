@@ -67,7 +67,8 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
   `,
   styles: [`
     .shared-links h4 { margin: 0 0 0.5rem; color: var(--rh-accent); }
-    .hint { margin: 0.25rem 0; color: var(--rh-text-secondary); font-size: 0.9em; }
+    .hint { margin: 0 0 .5rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.85rem; }
+    .hint.error { color: var(--rh-error); }
     .list { list-style: none; margin: 0.5rem 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; container-type: inline-size; }
     .row { display: flex; align-items: center; gap: 0.5rem; }
     .actions { display: flex; align-items: center; gap: 4px; flex: none; align-self: flex-start; }
@@ -79,7 +80,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
     }
     .what { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
     .title { overflow-wrap: anywhere; }
-    .meta { font-size: 0.85em; color: var(--rh-text-secondary); }
+    .meta { font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .meta .when { white-space: nowrap; }
     .meta .expired { color: var(--rh-error); }
   `],

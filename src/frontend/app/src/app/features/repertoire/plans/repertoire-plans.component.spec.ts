@@ -8,6 +8,8 @@ import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.co
 import { PLANS_LEVEL_KEY, RepertoirePlansComponent } from './repertoire-plans.component';
 import { PlanChapters } from './plans.models';
 import { testChapter } from './plans.util.spec';
+import { inFrame } from '../../../testing/phone-frame';
+import { useRealTranslations } from '../../../testing/real-translations';
 
 const CHAPTERS: PlanChapters = {
   repertoireName: 'Erfundenes Repertoire',
@@ -124,6 +126,82 @@ describe('RepertoirePlansComponent', () => {
     fixture.detectChanges();
     expect(el.querySelectorAll('app-plan-pin-tray .pin').length).toBe(0);
     expect(el.querySelectorAll('app-plan-saved-list app-plan-rule').length).toBe(0);
+  });
+
+  it('das Wort zur Reglerstellung steht mittig unter dem Regler, breit und am Handy', () => {
+    const fixture = create({ view: 'rules' });
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const middle = (n: Element | Range) => { const r = n.getBoundingClientRect(); return r.left + r.width / 2; };
+    for (const width of [1300, 390]) {
+      el.style.width = `${width}px`;
+      for (const level of [-2, 0, 2]) {
+        fixture.componentInstance.setLevel(level);
+        fixture.detectChanges();
+        const word = document.createRange();
+        word.selectNodeContents(el.querySelector('.level-now')!);
+        expect(Math.abs(middle(word) - middle(el.querySelector('mat-slider')!))).withContext(`${width} px, Stufe ${level}`).toBeLessThanOrEqual(2);
+      }
+    }
+  });
+
+  /** Sichtbare Abstände (Text bzw. Kasten, nicht Zeilenkasten) im Rahmen, mit der Kopfleiste davor wie in der App. */
+  async function gaps(view: string, width: number, height: number) {
+    const fixture = create({ view });
+    await useRealTranslations('de');
+    http.expectOne('/api/repertoires/7/plans/chapters').flush({ ...CHAPTERS, orphans: [{ chapter: 'Alt', rules: 2 }] });
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    fixture.detectChanges();
+    http.match(r => r.url.endsWith('/plans/compare'));
+    await document.fonts.load('16px Roboto');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return inFrame(fixture.nativeElement, width, root => {
+      const doc = root.ownerDocument;
+      const main = doc.createElement('main');
+      doc.body.append(doc.createElement('app-navbar'), main);
+      main.append(root);
+      root.style.display = 'block';
+      const text = (sel: string) => { const r = doc.createRange(); r.selectNodeContents(root.querySelector(sel)!); return r.getBoundingClientRect(); };
+      const box = (sel: string) => root.querySelector(sel)!.getBoundingClientRect();
+      const facts = text('.facts');
+      const next = view === 'compare' ? text('app-plan-compare-view .choose mat-label') : box('.orphan');
+      return {
+        nameToChapter: text('.chapter mat-label').top - text('.sub').bottom,
+        barToFacts: facts.top - box('.bar').bottom,
+        factsToNext: next.top - facts.bottom,
+        lead: (view === 'compare' ? box('app-plan-compare-view .choose') : next).top - root.getBoundingClientRect().top,
+      };
+    }, height);
+  }
+
+  it('niedriges Fenster: 8 px zwischen Name, Kapitelfeld, Zeile „3 Linien“ und dem Kasten darunter (d15)', async () => {
+    for (const view of ['compare', 'rules']) for (const [w, h] of [[480, 640], [390, 640], [768, 700], [390, 844]]) {
+      const g = await gaps(view, w, h);
+      const where = `${view}, ${w} × ${h}: ${JSON.stringify(g)}`;
+      if (h <= 720) {
+        expect(g.nameToChapter).withContext(where).toBeGreaterThanOrEqual(8);
+        expect(g.factsToNext).withContext(where).toBeGreaterThanOrEqual(8);
+        // Vorlauf samt 48-px-Kopfleiste höchstens 40 % der Höhe (DESIGN 4.6)
+        if (view === 'compare') expect(g.lead + 48).withContext(where).toBeLessThanOrEqual(0.4 * h);
+      } else {
+        // d15-rk-plaene-handy-fold-lead: am hohen Handy bleibt der gekürzte Vorlauf
+        expect(g.lead).withContext(where).toBeLessThanOrEqual(view === 'compare' ? 194 : 251);
+      }
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('ein Kapitel ohne Namen heißt wie auf der Repertoire-Seite', async () => {
+    const fixture = create();
+    http.expectOne('/api/repertoires/7/plans/chapters').flush({ ...CHAPTERS, chapters: [CHAPTERS.chapters[1]] });
+    chapterRequest('?').flush({ ...testChapter(), chapter: '?' });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.chapter mat-select').textContent).toContain('repertoire.lines.noChapter');
   });
 
   it('Nebenvarianten: der Schalter steht nur, wenn es welche gibt, und lädt Kapitel und Regeln neu', () => {

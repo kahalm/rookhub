@@ -54,7 +54,7 @@ import { formatBytes } from '../../shared/format/bytes';
   styles: [`
     .offline-section h4 { margin: 0 0 0.25rem; color: var(--rh-accent); }
     .offline-hint { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; margin: 0 0 0.5rem; }
-    .offline-fields { display: flex; gap: 0.75rem; flex-wrap: wrap; }
+    .offline-fields { display: flex; gap: 0.75rem; flex-wrap: wrap; padding-top: 0.75rem; }
     .offline-fields mat-form-field { width: 200px; max-width: 100%; }
     .offline-cache { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .offline-size { color: color-mix(in srgb, var(--rh-ink) 80%, transparent); font-size: 0.9rem; }

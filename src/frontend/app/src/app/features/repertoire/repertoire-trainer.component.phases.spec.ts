@@ -51,7 +51,7 @@ function make(o: Opts = {}): RepertoireTrainerComponent {
   };
   const stockfish: any = o.stockfish ?? { init: () => Promise.resolve(), getEval: () => Promise.resolve('') };
   const c = new RepertoireTrainerComponent(route, training, { boardTheme: 'brown', pieceSet: 'cburnett' } as any,
-    { instant: (k: string) => k } as any, { markForCheck: () => {} } as any, stockfish, {} as any,
+    { instant: (k: string) => k, currentLang: () => 'en' } as any, { markForCheck: () => {} } as any, stockfish, {} as any,
     { enqueue: o.enqueue ?? (() => {}) } as any,
     { run: () => EMPTY, effectiveSettings: () => of(DEFAULT_EXPLORER_SETTINGS) } as any,
     { warn: () => ({}) } as any, { ask: () => of(true) } as any);

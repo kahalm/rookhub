@@ -156,6 +156,20 @@ describe('styles.scss — Dialoge (d7)', () => {
     box.remove();
   });
 
+  it('d15: Partiefenster bis 768 px ohne Rundung und Rahmen, so hoch wie das Fenster', () => {
+    const rules: string[] = [];
+    for (const sheet of Array.from(document.styleSheets)) {
+      let list: CSSRuleList;
+      try { list = sheet.cssRules; } catch { continue; }
+      for (const r of Array.from(list)) {
+        if (r instanceof CSSMediaRule && r.conditionText === '(max-width: 768px)' && r.cssText.includes('pgn-viewer-dialog')) rules.push(r.cssText);
+      }
+    }
+    const css = rules.join('\n').replace(/\s+/g, ' ');
+    expect(css).toMatch(/\.pgn-viewer-dialog \.mat-mdc-dialog-container \.mat-mdc-dialog-surface \{[^}]*max-height: none;[^}]*border-radius: 0px/);
+    expect(css).toMatch(/\.pgn-viewer-dialog\.cdk-overlay-pane\.mat-mdc-dialog-panel \{[^}]*max-height: 100% !important/);
+  });
+
   it('d7-rk-dialog-dunkel-kaum-abgesetzt: dunkel ist die Fläche heller als die Seite und hat einen 1-px-Rahmen', async () => {
     document.documentElement.classList.add('dark-theme');
     dialog.open(TextOnlyDialog);

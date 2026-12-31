@@ -18,8 +18,12 @@
   white-space: nowrap;
 }
 
-.fc-spacer { flex: 1; }
-.fc-hint { font-size: 0.85rem; opacity: 0.65; margin: 0.4rem 0 1rem; }
+/* Ansichts-, Misch- und Druckknopf brechen gemeinsam unter den Titel (DESIGN 5.1). */
+.header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-left: auto; }
+@media (max-width: 599.98px) { .header-actions { flex-basis: 100%; margin-left: 0; } }
+.fc-hint { font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); margin: 0.4rem 0 1rem; }
+/* Der ?-Knopf trägt selbst 55 % Deckkraft: auf on-surface-variant läge er hell unter 3:1. */
+.fc-hint app-help-hint { color: var(--mat-sys-on-surface); }
 /* a1-rk-flashcards-tastaturhinweis-handy: am Touch-Gerät gibt es weder Leertaste noch Pfeiltasten — Umdrehen und
    Blättern stehen als Knöpfe unter der Karte; der Satz verlängerte nur den Vorlauf. */
 @media (pointer: coarse) { .fc-hint--keys { display: none; } }
@@ -28,8 +32,12 @@
 .empty-state { text-align: center; padding: 2rem 1rem; }
 .empty-state p { margin: 0.5rem auto 1rem; max-width: 46ch; }
 
-/* 2×2-Raster je Blatt; Karte mit Schnittlinie. */
+/* 2×2-Raster je Blatt; Karte mit Schnittlinie. Weiß mit schwarzer Schrift wie .ws-sheet: im dunklen Design sähen Vorschau
+   und Ausdruck sonst verschieden aus, und Titel und Kapitel kämen hellgrau aufs Papier. */
 .fc-sheet {
+  background: white;
+  color: black;
+  color-scheme: light;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0;
@@ -51,6 +59,9 @@
 }
 .fc-heading { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .fc-chapter { opacity: 0.6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 45%; }
+/* Auf Papier gibt es keinen Tooltip: dort bricht der Kopf um, statt zu kürzen; das Kapitel rückt bei Platzmangel darunter. */
+.fc-sheet .fc-card-head { flex-wrap: wrap; align-items: baseline; }
+.fc-sheet .fc-heading, .fc-sheet .fc-chapter { min-width: 0; max-width: none; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .fc-board { width: 100%; max-width: 82mm; margin: 0 auto; }
 .fc-turnhint { text-align: center; font-size: 0.72rem; opacity: 0.55; margin-top: 1.5mm; }
 
@@ -59,7 +70,7 @@
   font-size: 0.82rem; line-height: 1.45; margin: 0 0 2mm; overflow-wrap: anywhere;
 }
 .fc-closing { font-size: 0.8rem; line-height: 1.45; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
-.fc-closing--empty { opacity: 0.5; font-style: italic; }
+.fc-closing--empty { opacity: 0.6; font-style: italic; }
 
 @media print {
   /* Nur die Blätter drucken; App-Chrome (Navbar/Footer blendet die Seite selbst aus). */
@@ -73,7 +84,6 @@
     grid-template-rows: 135mm 135mm;
   }
   .fc-card { border: 1px dashed #bbb; }
-  .fc-notation, .fc-closing { color: #000; }
 }
 
 /* Die Seite ist eine reine Druckvorlage — Navbar/Footer stören auch am Schirm nicht,

@@ -1,6 +1,7 @@
 import { ChangeDetectorRef, DestroyRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of, throwError } from 'rxjs';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../../testing/contrast';
 import { AdminMessagesComponent } from './admin-messages.component';
 
 /** Instanziierung im Injection-Context (die Komponente nutzt `inject(DestroyRef)` als Feld). */
@@ -129,5 +130,28 @@ describe('AdminMessagesComponent', () => {
     expect(c.selectedThreadUserId).toBe(9);
     expect(c.threadMessages).toEqual([]);
     expect(c.threadLoading).toBeFalse();
+  });
+});
+
+describe('AdminMessagesComponent Kontrast (d15)', () => {
+  it('Datum und Übernahme-Vermerk der Konversationskarten mindestens 4,5:1, auch in der gewählten Karte', () => {
+    const card = (active: string) => `<button class="msg-thread-row ${active}"><div class="msg-thread-foot"><div class="msg-thread-date">1.1.</div>
+      <span class="msg-claim">a</span><span class="msg-claim unclaimed">b</span><span class="msg-claim mine">c</span></div></button>`;
+    const cleanup = mountWithComponentStyles(AdminMessagesComponent, card('') + card('active'), 'var(--mat-sys-surface)');
+    const was = setDarkTheme(false);
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        const parts = [...document.querySelectorAll('.msg-thread-row .msg-thread-date, .msg-thread-row .msg-claim')];
+        expect(parts.length).toBe(8);
+        for (const p of parts) {
+          expect(textContrast(p)).withContext(`${dark ? 'dunkel' : 'hell'} ${p.closest('.msg-thread-row')!.className} ${p.className}`)
+            .toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    } finally {
+      setDarkTheme(was);
+      cleanup();
+    }
   });
 });

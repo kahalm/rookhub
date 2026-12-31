@@ -161,5 +161,14 @@ describe('MarkNotesDialogComponent', () => {
     expect(gap).toBeGreaterThanOrEqual(2 * grow);   // Nachbarzeilen überlappen nicht
     expect(coarseRuleFor('span.mn-chip')).toBeUndefined();
   });
+
+  it('Stift, Schlagwort-Feld, „Hinzufügen“ und Verlauf: unter grobem Zeiger 44 px', () => {
+    setup();
+    for (const sel of ['.mn-input', '.mn-add', '.mn-hist-toggle']) {
+      expect(coarseRuleFor(sel)?.style.minHeight).withContext(sel).toBe('44px');
+    }
+    const pencil = coarseRuleFor('.mn-pencil')!;
+    expect([pencil.style.width, pencil.style.height]).toEqual(['44px', '44px']);
+  });
   function coarsePointerAfter() { return coarseRuleFor('button.mn-chip', '::after'); }
 });

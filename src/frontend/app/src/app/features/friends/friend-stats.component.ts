@@ -184,30 +184,41 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
     /* a1-rk-freundesvergleich-spalte: mit der breiteren ersten Spalte keine harte Trennung mehr („Abzugsan-griff“);
        nur ein einzelnes überlanges Wort darf noch umbrechen. */
     .compare-table td.theme-cell { overflow-wrap: break-word; hyphens: manual; }
-    .compare-table col.num { width: 6rem; }
-    /* d12: die Freundesspalte wächst mit dem Namen (am Laptop passt „claude-dev-user“ ganz), am Handy bleibt 6 rem. */
-    .compare-table col.num.friend { width: clamp(6rem, 12ch + 1rem, 11rem); }
+    .compare-table col.num { width: 6.75rem; }
+    /* d12: die Freundesspalte wächst mit dem Namen (am Laptop passt „claude-dev-user“ ganz), am Handy bleibt sie schmal. */
+    .compare-table col.num.friend { width: clamp(6.75rem, 12ch + 1.9rem, 11.9rem); }
     .vs-title { overflow-wrap: anywhere; }
     /* b1-rk-freundesvergleich-kopf-naht: Trennlinie je Zeile in einer Farbe — je Zelle aus currentColor hatte sie in der
        70-%-Namensspalte einen anderen Ton als in den Wertespalten, an der Spaltengrenze entstand eine Naht (DESIGN 3.1). */
     .compare-table tr { border-bottom: 1px solid var(--mat-sys-outline-variant); }
-    .compare-table th, .compare-table td { padding: 0.6rem 0.5rem; text-align: right; }
+    .compare-table th, .compare-table td { padding: 0.6rem 0.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+    /* Rechts von jedem Wert Platz für das Dreieck des besseren — so enden markierte und unmarkierte Zahlen gleich. */
+    .compare-table :is(th, td):not(:first-child) { padding-right: 1.4rem; }
     .compare-table th { font-size: 0.8rem; font-weight: 600; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .compare-table th:first-child, .compare-table td.metric { text-align: left; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .you-col { color: var(--mat-sys-primary) !important; }
-    td.win { font-weight: 700; color: var(--mat-sys-primary); }
-    td.win::after { content: ' ▲'; font-size: 0.7em; }
+    td.win { position: relative; font-weight: 700; color: var(--mat-sys-primary); }
+    td.win::after { content: '▲'; position: absolute; right: 0.5rem; font-size: 0.7em; line-height: 2; }
     .sub { font-size: 0.75rem; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
     @media (max-width: 768px) {
       .fs-container { padding: 0.75rem; }
       .compare-table th, .compare-table td { padding: 0.5rem 0.35rem; }
+      .compare-table :is(th, td):not(:first-child) { padding-right: 1.2rem; }
+      td.win::after { right: 0.3rem; }
       .card-title { padding: 0 0.35rem; }
-      .compare-table col.num { width: 5.5rem; }
+      .compare-table col.num { width: 6.25rem; }
     }
+    /* Am Handy 5.75 rem je Zahlenspalte: „66,7 %“ passt neben das Dreieck, und die Themenspalte bleibt so breit wie vor dem
+       Dreieck-Platz — sonst bricht „Königsflügelangriff“ mitten im Wort um (d15-Nachprüfung). */
     @media (max-width: 599.98px) {
-      .compare-table col.num.friend { width: 6rem; }
+      .compare-table col.num, .compare-table col.num.friend { width: 5.75rem; }
+      /* Rechtsbündige Zahlen brauchen links keinen Rand; so bleibt „100 % (18)“ in der schmaleren Spalte einzeilig. */
+      .compare-table :is(th, td):not(:first-child) { padding-left: 0; padding-right: 1.05rem; }
+      td.win::after { right: 0.2rem; }
     }
-    @media (max-width: 299.98px) { .compare-table col.num, .compare-table col.num.friend { width: 30%; } .compare-table th, .compare-table td { padding-inline: 2px; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+    @media (max-width: 299.98px) { .compare-table col.num, .compare-table col.num.friend { width: 33%; } .compare-table th, .compare-table td { padding-inline: 2px; } .compare-table :is(th, td):not(:first-child) { padding-right: 0.6rem; } td.win::after { right: 0; }
+      /* 195 px (UI-Größe 200 %): kleinere Zahlen und Kartenpolster, damit „1510“ und „66,7 %“ neben dem Dreieck einzeilig bleiben. */
+      .compare-table td { font-size: 0.75rem; } mat-card { padding-inline: 0.5rem; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
   `]
 })
 export class FriendStatsComponent implements OnInit {

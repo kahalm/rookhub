@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, viewChild, viewChildren } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { HttpErrorResponse } from '@angular/common/http';
-import { shortTeam, tn } from '../core/league-format';
+import { boardResult, shortTeam, tn } from '../core/league-format';
 import { GameMarkers, LineupBoard, LineupMatch, LineupsApiService, MovesKey, RoundLineups, isBye, noLineup, points, seatColor, seatText } from '../core/lineups';
 import { BoardMovesComponent } from './board-moves.component';
 import { BoardGameComponent } from './board-game.component';
@@ -72,7 +72,7 @@ import { PlayerCardComponent } from '@rh/shared/player-card/player-card.componen
                         <button type="button" class="pl" (click)="openCard(b.homeFide, color(b, 'home'), b.board)">{{ seat(b, 'home') }}</button>
                       } @else { {{ seat(b, 'home') }} }@if (b.homeElo) { <span class="muted lu-elo">{{ b.homeElo }}</span>}
                     </span>
-                    <span class="lu-res">{{ b.result || '–' }}</span>
+                    <span class="lu-res">{{ boardResult(b.result) || '–' }}</span>
                     <span class="lu-away">
                       @if (color(b, 'away'); as c) {
                         <span class="sq" [class.w]="c === 'w'" [class.s]="c === 's'" role="img" [attr.aria-label]="c === 's' ? 'Gast hat Schwarz' : 'Gast hat Weiß'"></span>
@@ -131,9 +131,9 @@ import { PlayerCardComponent } from '@rh/shared/player-card/player-card.componen
     .lu-chip:hover { background: var(--paper); }
     .lu-chip.own { border: 2px solid var(--ink); font-weight: 600; }
     .lu-chip:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-    .lu-head { margin: 0 0 6px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; font: 600 19px/1.2 var(--cond); }
-    .lu-teams { overflow-wrap: anywhere; }
-    .lu-score { font-weight: 700; white-space: nowrap; }
+    .lu-head { margin: 0 0 6px; display: flex; align-items: baseline; justify-content: space-between; gap: 4px 12px; font: 600 19px/1.2 var(--cond); }
+    .lu-teams { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+    .lu-score { flex: none; font-weight: 700; white-space: nowrap; }
     .lu-none { margin: 0 0 8px; font-size: 15px; }
     .lu-boards { list-style: none; margin: 0; padding: 0; }
     .lu-board { display: grid; grid-template-columns: 1.6em minmax(0, 1fr) auto minmax(0, 1fr);
@@ -158,6 +158,13 @@ import { PlayerCardComponent } from '@rh/shared/player-card/player-card.componen
     }
     /* Tippziel ab 44 px (DESIGN 7) */
     @media (pointer: coarse), (max-width: 640px) { .lu-chip { min-height: 44px; } }
+    /* eine wischbare Zeile mit Maske rechts wie im Saisonbericht (DESIGN 8.4) */
+    @media (max-width: 640px) {
+      .lu-jump { flex-wrap: nowrap; min-width: 0; overflow-x: auto; scrollbar-width: none; margin: -5px; padding: 5px 28px 5px 5px;
+        -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); mask-image: linear-gradient(to right, black calc(100% - 28px), transparent); }
+      .lu-jump::-webkit-scrollbar { display: none; }
+      .lu-chip { flex: none; white-space: nowrap; }
+    }
   `],
 })
 export class RoundLineupsComponent {
@@ -182,6 +189,7 @@ export class RoundLineupsComponent {
   private loadedFor = '';
   readonly tn = tn;
   readonly short = shortTeam;
+  readonly boardResult = boardResult;
   readonly pts = points;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   /** Handy (wie die @media-Regel unten): fremde Begegnungen zugeklappt (d8). */

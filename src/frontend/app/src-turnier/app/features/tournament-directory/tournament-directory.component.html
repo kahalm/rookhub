@@ -168,6 +168,7 @@
                        Liste, 0 auf der Karte" wie ein Fehler (Codereview F6-007). -->
                   <span class="located-only">{{ 'tournamentDirectory.pinsLocatedOnly' | translate }}</span>
                   @if (mapLoading()) { <span>{{ 'common.loading' | translate }}</span> }
+                  <app-help-hint class="low-help" [text]="'tournamentDirectory.help' | translate" />
                 </p>
               }
             }

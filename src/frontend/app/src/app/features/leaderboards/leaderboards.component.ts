@@ -110,7 +110,7 @@ interface CategoryDef {
     .lb-card mat-card-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1em; }
     .lb-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
     /* a1-rk-bestenlisten-eigene-zeile: rechts 12 px Polster — die Einheit klebte an der Kante der getönten eigenen Zeile. */
-    .lb-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0.75rem 0.4rem 0.25rem; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 6px; }
+    .lb-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0.75rem 0.4rem 0.25rem; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .lb-row:last-child { border-bottom: none; }
     .lb-row.lb-me { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); font-weight: 600; }
     .lb-gap { text-align: center; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); letter-spacing: 0.2em; padding: 0.1rem 0; user-select: none; }

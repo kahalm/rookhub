@@ -454,7 +454,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   get evalLoading(): boolean { return this.evalCmp.loading; }
   get evalDeltaPawns(): number | null { return this.evalCmp.deltaPawns; }
   get evalMateNote(): 'missed' | 'allowed' | null { return this.evalCmp.mateNote; }
-  get evalDeltaAbsDisplay(): string { return this.evalCmp.deltaAbsDisplay; }
+  get evalDeltaAbsDisplay(): string { return this.evalCmp.deltaAbsDisplay(this.translate.currentLang()); }
   get evalFailed(): boolean { return this.evalCmp.failed; }
   get wrongShown(): boolean { return this.s.wrongShown; }
   get hints(): number { return this.s.hints; }
@@ -1338,7 +1338,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   /** Alle SM-2-Zustände dieses Repertoires löschen (Bestätigungs-Dialog vorher). */
   resetProgress(): void {
-    this.confirm.ask('repertoireTrainer.resetConfirm').subscribe(ok => {
+    this.confirm.ask('repertoireTrainer.resetConfirm', undefined, { confirm: this.translate.instant('common.reset') }).subscribe(ok => {
       if (!ok) return;
       this.resetting = true;
       this.cdr.markForCheck();   // OnPush: die Antwort des Dialogs markiert diese Ansicht nicht

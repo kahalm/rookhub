@@ -147,10 +147,12 @@
     "live_chesscom_unavailable": "chess.com sedang tidak dapat dijangkau — coba lagi dalam satu menit."
   },
   "common": {
+    "reset": "Atur ulang",
     "optional": "Opsional",
     "pickFriendFirst": "Pilih setidaknya satu teman terlebih dahulu.",
     "durationMinSec": "{{m}} mnt {{s}} dtk",
     "durationSec": "{{s}} dtk",
+    "openPuzzle": "Buka puzzle",
     "paginator": {
       "itemsPerPage": "Item per halaman:",
       "firstPage": "Halaman pertama",
@@ -300,7 +302,7 @@
       "grantsTitle": "Siapa yang bisa melihat katalog saya?",
       "grantsHint": "Pengguna terpilih dan anggota grup melihat daftar kursus & repertoir Anda dan dapat meminta item tertentu.",
       "grantedUsers": "Pengguna dengan akses",
-      "searchUsers": "Cari pengguna (nama, chess.com, lichess, FIDE …)",
+      "searchHint": "Nama, chess.com, lichess, FIDE …",
       "noGrantedUsers": "Belum ada pengguna individu.",
       "noResults": "Tidak ada yang cocok.",
       "add": "Beri akses",
@@ -345,9 +347,6 @@
     "stats": "Statistik",
     "trainingGoals": "Tujuan Latihan",
     "installApp": "Install app (Android)",
-    "themeSystem": "Tema sistem",
-    "themeLight": "Tema terang",
-    "themeDark": "Tema gelap",
     "theme": "Tema",
     "help": "Bantuan",
     "chessable": "Chessable",
@@ -1210,7 +1209,6 @@
       "title": "Balas dendam atas puzzle Anda",
       "solved": "{{name}} memecahkan puzzle yang Anda gagal (rating {{rating}}) 😈",
       "failed": "{{name}} juga gagal di puzzle Anda (rating {{rating}}) 😅",
-      "openPuzzle": "Buka puzzle",
       "empty": "Belum ada upaya balas dendam pada puzzle Anda."
     },
     "errors": {
@@ -1318,7 +1316,7 @@
       "info": "Info",
       "infoTooltip": "Lini info: penjelasan untuk diklik, tidak ditanyakan oleh pelatih",
       "empty": "Tidak ada baris dalam repertoir ini.",
-      "noChapter": "(Tanpa bab)",
+      "noChapter": "Tanpa bab",
       "lineN": "Lini {{n}}",
       "toggleChapter": "Bentangkan / ciutkan bab",
       "showMore": "Tampilkan {{count}} lini lagi",
@@ -1391,12 +1389,12 @@
       "downloadFailed": "Unduhan gagal",
       "deleteConfirm": "Hapus berkas ini?",
       "splitLines": "Pisahkan variasi menjadi baris tersendiri",
-      "splitLinesHint": "Setiap partai dengan variasi menjadi satu partai per baris (seperti impor kursus). Baris ganda dan baris yang termuat dalam baris lebih panjang dihilangkan.",
+      "splitLinesHint": "Setiap partai dengan variasi menjadi satu partai per baris (seperti impor kursus).",
+      "splitLinesHelp": "Baris ganda dan baris yang termuat dalam baris lebih panjang dihilangkan.",
       "uploadSplit": "{{lines}} baris ({{dropped}} duplikat dihilangkan)"
     },
     "share": {
       "action": "Bagikan",
-      "title": "Bagikan “{{name}}”",
       "hint": "Pilih teman untuk berbagi repertoir ini. Mereka dapat melihat, mengunduh, dan melatihnya dengan progres sendiri, tetapi tidak dapat mengedit atau membagikannya lagi. Mereka juga melihat video yang kamu simpan untuknya.",
       "sharedWith": "Dibagikan dengan",
       "pickFriends": "Tambah teman",
@@ -1618,9 +1616,6 @@
       "loadTeamDetailsFailed": "Gagal memuat detail tim",
       "groups": "Grup acara ini"
     },
-    "public": {
-      "notFound": "Turnamen tidak ditemukan."
-    },
     "share": {
       "title": "Bagikan turnamen",
       "copyLink": "Salin tautan",
@@ -1631,7 +1626,7 @@
       "title": "Papan langsung",
       "back": "Kembali ke turnamen",
       "notLinked": "Tidak ada siaran Lichess atau chess.com yang ditautkan ke turnamen ini.",
-      "linkLabel": "Tautan siaran (Lichess atau chess.com)",
+      "linkLabel": "Tautan siaran",
       "linkHint": "Tautan ke turnamen atau babak di lichess.org/broadcast atau chess.com/events",
       "link": "Tautkan siaran",
       "loginToLink": "Masuk untuk menautkan siaran",
@@ -1771,7 +1766,7 @@
       "enPassantForced": "En passant wajib",
       "enPassantForcedHint": "Papan anarki: jika ada tangkapan en passant, tangkapan itu wajib.",
       "offPathWarn": "Peringatan salah arah",
-      "offPathWarnHint": "Setelah sekian langkah keluar dari solusi (dibanding Stockfish), beri peringatan jika Anda tidak lagi jelas menang (+2). 0 = tidak pernah."
+      "offPathWarnHint": "Setelah sekian langkah keluar dari solusi (dibanding Stockfish), beri peringatan jika Anda tidak lagi jelas menang (+2). 0 = tidak pernah."
     },
     "offPathWarning": "Mungkin Anda salah arah di sini — posisinya tidak lagi jelas menang untuk Anda. Pertimbangkan untuk mengatur ulang atau menyerah.",
     "offPathWarningEqual": "Mungkin Anda salah arah di sini — posisinya tidak lagi seimbang. Pertimbangkan untuk mengatur ulang atau menyerah.",
@@ -1959,6 +1954,7 @@
       "owned": "Kursus sendiri",
       "pinFailed": "Sematan tidak dapat diubah.",
       "plies": "{{count}} setengah langkah",
+      "pliesOne": "{{count}} setengah langkah",
       "positionLines": "Posisi tanpa solusi",
       "positionOnly": "Hanya posisi",
       "positions": "Posisi (satu per baris)",
@@ -2032,7 +2028,6 @@
     "sectionSharedWithMe": "Dibagikan dengan saya",
     "sectionSharedWithMeHint": "Kursus yang dibagikan anggota lain dengan Anda.",
     "share": {
-      "title": "Bagikan “{{name}}”",
       "tooltip": "Bagikan kursus",
       "hint": "Pilih teman untuk berbagi kursus ini. Mereka dapat mengerjakannya dengan progres sendiri, tetapi tidak dapat mengedit atau membagikannya lagi. Mereka juga melihat video yang kamu simpan untuknya.",
       "sharedWith": "Dibagikan dengan",
@@ -2050,7 +2045,7 @@
       "loadFailed": "Informasi pembagian tidak dapat dimuat."
     },
     "link": {
-      "title": "Tautkan “{{name}}”",
+      "title": "Tautkan dengan kursus",
       "hint": "Tautkan kursus ini dengan kursus lain (mis. buku latihannya) agar Anda bisa berpindah cepat saat berlatih.",
       "currently": "Tertaut dengan: {{name}}",
       "unlink": "Hapus tautan",
@@ -2072,7 +2067,8 @@
       "count": "{{count}} kartu",
       "countOne": "{{count}} kartu",
       "empty": "Tidak ada yang dicetak — tidak ada lini yang dipilih.",
-      "duplexHint": "Cetak bolak-balik (balik di sisi panjang): setiap lembar belakang dicerminkan agar depan dan belakang sejajar. TIDAK perlu mengaktifkan cetak latar belakang.",
+      "duplexHint": "Cetak bolak-balik (balik di sisi panjang).",
+      "duplexHelp": "Setiap lembar belakang dicerminkan agar depan dan belakang sejajar. Tidak perlu mengaktifkan cetak latar belakang.",
       "fromWhite": "dari sisi Putih",
       "fromBlack": "dari sisi Hitam",
       "noText": "Tidak ada deskripsi untuk lini ini.",
@@ -2462,7 +2458,7 @@
       "open": "Bantuan mode Tanpa batas",
       "gameplayHeading": "Cara bermain",
       "gameplayP1": "Anda menyelesaikan puzzle catur dengan tingkat kesulitan yang meningkat. Anda mulai pada rating yang dapat dikonfigurasi dan terus naik. Rating naik otomatis, mula-mula cepat, kemudian lebih lambat (lihat “Peningkatan kesulitan”).",
-      "gameplayP2": "Anda memiliki <strong>3 nyawa</strong>. Permainan berakhir ketika nyawa habis.",
+      "gameplayP2": "Anda memiliki <strong>3 nyawa</strong>. Sesi berakhir ketika nyawa habis.",
       "movesHeading": "Langkah & Stockfish",
       "movesP1": "Setiap puzzle memiliki <strong>solusi yang dimaksud</strong> (urutan langkah). Selama Anda memainkan langkah yang benar, Anda mengikuti jalur solusi tersebut.",
       "movesP2": "Jika Anda memainkan <strong>langkah yang salah</strong>, <strong>Stockfish</strong> (mesin catur) mengambil alih sisi lain. Anda kemudian bermain bebas melawan Stockfish. Kekuatannya dapat diatur melalui “Kedalaman pencarian komputer”.",
@@ -2513,8 +2509,8 @@
       "runLives": "{{lives}} nyawa",
       "runBest": "{{max}} maks",
       "continue": "Lanjutkan",
-      "archiveAndNew": "Arsipkan & Permainan Baru",
-      "newGame": "Permainan Baru",
+      "archiveAndNew": "Arsipkan & Sesi Baru",
+      "newGame": "Sesi Baru",
       "start": "Mulai",
       "advanced": "Penyetelan halus"
     },
@@ -2532,7 +2528,7 @@
       "phaseLabel": "Fase {{phase}} (langkah {{step}})"
     },
     "gameOver": {
-      "title": "Permainan Selesai",
+      "title": "Sesi Selesai",
       "wonTitle": "Anda menang!",
       "wonSubtitle": "Anda menyelesaikan seluruh gauntlet.",
       "wonText": "Rantai berhasil dikalahkan – mulai sesi baru untuk tantangan berikutnya.",
@@ -2595,8 +2591,7 @@
       "randomInBook": "Acak dari buku",
       "prevDaily": "Hari sebelumnya",
       "nextDaily": "Hari berikutnya",
-      "backToPuzzle": "Kembali ke puzzle",
-      "prev": "Sebelumnya"
+      "backToPuzzle": "Kembali ke puzzle"
     },
     "course": {
       "completed": "Kursus selesai!",
@@ -2677,7 +2672,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "5 run terakhir per repo · langsung via webhook, disegarkan setiap 20 dtk (klik 👁 untuk memantau repo setiap 10 dtk)",
+      "subtitle": "5 run terakhir per repo · langsung via webhook, disegarkan setiap 20 dtk",
+      "subtitleHelp": "Ikon mata di samping nama repo memeriksanya setiap 10 dtk selama satu menit, atau sampai run yang sedang berjalan selesai. Klik lagi untuk berhenti.",
       "updated": "diperbarui",
       "runningBuild": "frontend berjalan",
       "live": "langsung",
@@ -2900,7 +2896,8 @@
     },
     "menu": {
       "title": "Visibilitas menu",
-      "intro": "Tentukan siapa yang melihat setiap entri menu. Entri tersembunyi juga diblokir saat URL halaman dibuka langsung. Admin selalu melihat semuanya.",
+      "intro": "Tentukan siapa yang melihat setiap entri menu.",
+      "introHelp": "Entri tersembunyi juga diblokir saat URL halaman dibuka langsung. Admin selalu melihat semuanya.",
       "level": "Visibilitas",
       "groups": "Grup",
       "saved": "Visibilitas menu disimpan.",
@@ -2985,7 +2982,8 @@
     "roles": {
       "title": "Peran & izin",
       "systemBadge": "Sistem",
-      "intro": "Tentukan peran dari kumpulan izin tetap dan tetapkan ke pengguna. Peran “admin” adalah superuser (semua izin) dan mengikuti sakelar admin di tab Pengguna.",
+      "intro": "Tentukan peran dari kumpulan izin tetap dan tetapkan ke pengguna.",
+      "introHelp": "Peran “admin” adalah superuser (semua izin) dan mengikuti sakelar admin di tab Pengguna.",
       "members": "{{count}} anggota",
       "membersOne": "{{count}} anggota",
       "loadError": "Peran tidak dapat dimuat.",
@@ -3035,7 +3033,8 @@
         "rct_access": "Real Chess Training: masuk di sana dengan akun RookHub dan membuka bab kursus"
       },
       "groupTitle": "Tetapkan peran ke grup",
-      "groupHint": "Setiap anggota grup memiliki peran ini — yang bergabung langsung mendapat haknya, yang keluar kehilangannya. Peran admin dan “Semua pengguna yang masuk” tidak tersedia di sini.",
+      "groupHint": "Setiap anggota grup memiliki peran ini — yang bergabung langsung mendapat haknya, yang keluar kehilangannya.",
+      "groupHintHelp": "Peran admin dan “Semua pengguna yang masuk” tidak tersedia di sini.",
       "rolesForGroup": "Peran grup {{name}}",
       "groups": "Grup: {{names}}",
       "groupRolesSaved": "Peran grup disimpan — langsung berlaku."
@@ -3647,6 +3646,7 @@
         "noneAnalysed": "Belum ada partai ini yang dianalisis. Buka partai dan mulai “Analisis partai” di sana – lalu Anda dapat mengulang kesalahannya di sini.",
         "noGames": "Tidak ada partai untuk pilihan ini.",
         "sourceOne": "{{mistakes}} kesalahan dari 1 partai",
+        "sourceSingle": "1 kesalahan dari 1 partai",
         "source": "{{mistakes}} kesalahan dari {{games}} partai"
       },
       "compare": {
@@ -3826,7 +3826,6 @@
     "calculating": "Menghitung…",
     "engineOff": "Mesin mati",
     "flip": "Balik papan",
-    "reset": "Ulang",
     "noMoves": "Belum ada langkah — mainkan langkah di papan.",
     "fen": "FEN",
     "loadFen": "Muat FEN",
@@ -4174,7 +4173,7 @@
       "title": "Kursus Chessable",
       "intro": "Waktu latihan Chessable Anda per kursus. Tetapkan tema ke kursus agar waktunya dihitung dengan benar — berguna jika kursus tidak dapat dicocokkan dengan repertoir RookHub.",
       "unassignedOnly": "Hanya kursus tanpa tema",
-      "none": "Belum ada kursus Chessable yang tercatat.",
+      "none": "Belum ada waktu Chessable yang tercatat: ekstensi browser RepCheck menghitungnya saat Anda berlatih di Chessable.",
       "noneUnassigned": "Semua kursus sudah punya tema.",
       "course": "Kursus Chessable",
       "themeLabel": "Tema",
@@ -4604,7 +4603,6 @@
     "analysisTooltip": "Analisis latar belakang posisi ini — tampilkan papan dan status saat ini",
     "selectAll": "Pilih semua yang belum punya tugas ({{count}})",
     "selectedCount": "{{count}} dipilih",
-    "analyzeSelected": "Analisis",
     "clearSelection": "Hapus pilihan",
     "selectHint": "Centang posisi dan minta semuanya dianalisis bersama di latar belakang.",
     "selectForAnalysis": "Pilih untuk analisis"
@@ -4912,7 +4910,7 @@
       "askNone": "Tidak ada anotasi yang cocok — coba kata lain.",
       "open": "Minta partai",
       "title": "Partai master beranotasi",
-      "intro": "Pilih partai dan minta dihitung. Partai menunggu di daftar partai Anda setelah mesin selesai.",
+      "intro": "Pilih partai dan minta dihitung. Setelah mesin selesai, partai ada di “Analisis Anda sendiri”.",
       "search": "Cari",
       "searchHint": "Pemain, acara, atau anotator",
       "language": "Bahasa",
@@ -4926,7 +4924,7 @@
       "empty": "Belum ada koleksi di sini.",
       "commented": "{{plies}} dikomentari",
       "request": "Minta",
-      "queued": "Partai sedang dihitung. Partai menunggu di daftar partai Anda setelah posisi pertama selesai.",
+      "queued": "Partai sedang dihitung. Setelah posisi pertama selesai, partai ada di sini: Permainan poin → “Analisis Anda sendiri”.",
       "alreadyThere": "Partai itu sudah dihitung — Anda bisa langsung memainkannya.",
       "requestFailed": "Partai tidak dapat diminta.",
       "loadFailed": "Koleksi tidak dapat dimuat.",
@@ -4945,8 +4943,8 @@
       "open": "Saring menurut posisi",
       "title": "Saring menurut posisi",
       "startPosition": "Posisi awal",
-      "onlyPlayable": "hanya yang sudah dihitung",
-      "all": "semua partai",
+      "onlyPlayable": "Hanya yang sudah dihitung",
+      "all": "Semua partai",
       "total": "{{total}} partai mencapai posisi ini",
       "noMoves": "Tidak ada lanjutan yang tercatat di sini.",
       "nonePlayable": "Belum ada partai terhitung yang mencapai posisi ini.",
@@ -4981,7 +4979,7 @@
     "progress": {
       "none": "Belum diselesaikan",
       "solved": "Selesai: {{count}}×",
-      "best": "hasil terbaik: mat terpendek +{{count}}",
+      "best": "hasil terbaik: mat terpendek +{{count}}",
       "perfect": "hasil terbaik: mat terpendek"
     },
     "themes": {
@@ -5027,7 +5025,6 @@
     "from": "Dari",
     "to": "Hingga",
     "weekendOnly": "Akhir pekan",
-    "reset": "Atur ulang",
     "empty": "Tidak ada turnamen yang cocok dengan filter ini.",
     "count": "{{shown}} dari {{total}} turnamen",
     "loadMore": "Tampilkan lebih banyak",
@@ -5078,7 +5075,7 @@
       "director": "Direktur turnamen",
       "results": "Peserta dan hasil",
       "notImportedHint": "Peserta, pasangan, dan klasemen belum ada di RookHub. Tandai turnamen ini dan semuanya akan segera diambil.",
-      "notImportedHintGuest": "Peserta, pasangan, dan klasemen belum ada di RookHub. “Peserta dan hasil” mengambilnya — ini butuh hingga dua menit.",
+      "notImportedHintGuest": "Peserta, pasangan, dan klasemen belum ada di RookHub. “Peserta dan hasil” mengambilnya — ini butuh hingga dua menit.",
       "venueMap": "Tempat",
       "importing": "Mengambil turnamen…",
       "importDone": "Turnamen diambil — peserta dan hasil tersedia.",
@@ -5504,12 +5501,12 @@
       "title": "Berburu Bintang",
       "tileHint": "Satu bidak, banyak bintang",
       "intro": "Makan semua bintang – tepat satu di setiap langkah!",
-      "stage": "Tahap {{stage}}",
+      "stage": "Level {{stage}}",
       "round": "Puzzle {{n}} dari {{total}}",
       "task": "Makan semua bintang – tepat satu di setiap langkah!",
       "left": "Sisa {{count}} bintang",
       "leftOne": "Sisa {{count}} bintang",
-      "completed": "Tahap selesai!",
+      "completed": "Level selesai!",
       "piece": {
         "R": "Benteng",
         "B": "Gajah",
@@ -5687,7 +5684,7 @@
     "sideToMove": "Giliran:",
     "sideWhite": "Putih",
     "sideBlack": "Hitam",
-    "plyPosition": "Langkah {{shown}} dari {{total}}",
+    "plyPosition": "Setengah langkah {{shown}} dari {{total}}",
     "continueHere": "Lanjutkan dari sini",
     "arrowHint": "Tombol panah ← → menelusuri langkah. Jika kursor Anda di kolom langkah, klik papan dulu.",
     "generated": "dihasilkan",
@@ -6819,7 +6816,6 @@
       "showOriginalSolution": "Tampilkan solusi asli",
       "share": "Bagikan Puzzle",
       "reviewLast": "Analisis puzzle terakhir",
-      "reset": "Ulang",
       "mouseslip": "Salah klik",
       "giveUp": "Menyerah"
     },
@@ -6857,7 +6853,8 @@
   "deviations": {
     "title": "Penyimpangan {{who}}",
     "threshold": "Bagus hingga",
-    "thresholdTip": "Jawaban dihitung bagus jika paling banyak sekian per seratus pion lebih buruk dari langkah terbaik (mesin).",
+    "thresholdTip": "Jawaban dihitung bagus jika paling banyak sekian pion lebih buruk dari langkah terbaik (mesin).",
+    "thresholdValue": "{{value}} pion",
     "loadFailed": "Penyimpangan tidak dapat dimuat.",
     "none": "Dalam partai {{who}} tidak ada penyimpangan dari repertoir Anda.",
     "done": "Semua {{n}} lini selesai — {{good}} jawaban bagus, {{bad}} tidak optimal.",
@@ -6909,8 +6906,11 @@
     "backToWorld": "Kembali ke dunia",
     "kpi": {
       "users": "Pengguna unik",
+      "usersOne": "Pengguna unik",
       "countries": "Negara",
-      "hits": "Permintaan"
+      "countriesOne": "Negara",
+      "hits": "Permintaan",
+      "hitsOne": "Permintaan"
     },
     "mapLabel": "Peta dunia: pengguna unik per negara",
     "mapLabelContinent": "Peta ({{continent}}): pengguna unik per negara",

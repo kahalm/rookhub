@@ -931,3 +931,27 @@ describe('findSection', () => {
   });
 });
 
+describe('PositionRepertoiresComponent PGN-Platzhalter', () => {
+  it('„?“ aus dem PGN steht nicht da; „Üben“ bekommt die Linie mit dem Rohwert', () => {
+    const line = { chapter: '?', lineName: '?', gameIndex: 0, ply: 2 };
+    TestBed.configureTestingModule({
+      imports: [PositionRepertoiresComponent],
+      providers: [provideNoopAnimations(), provideTranslateService(), provideRouter([]),
+        { provide: AuthService, useValue: { isLoggedIn: true } },
+        { provide: RepertoireService, useValue: { lookupPosition: () => of({
+          repertoires: [{ repertoireId: 7, repertoireName: 'R', kind: 'Opening', shared: false, lines: [line] }], totalLines: 1 }) } }],
+    });
+    const f = TestBed.createComponent(PositionRepertoiresComponent);
+    f.componentInstance.fen = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/5N2/PPPP1PPP/RNBQKB1R b KQkq - 1 2';
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    el.querySelector<HTMLElement>('.pr-toggle')!.click();
+    f.detectChanges();
+    expect(el.querySelector('.pr-chapter-name')).toBeNull();
+    expect(el.querySelector('.pr-line-name')!.textContent).toBe('positionInReps.unnamedLine');
+    const train = spyOn(f.componentInstance, 'train');
+    el.querySelector<HTMLElement>('.pr-line-actions button')!.click();
+    expect(train.calls.mostRecent().args[1].lineName).toBe('?');
+  });
+});
+

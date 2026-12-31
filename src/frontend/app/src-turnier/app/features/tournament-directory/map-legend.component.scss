@@ -57,7 +57,8 @@
 /* „Gemerkt" und „nur ungefaehr" sind KEINE Klassen des gewaehlten Merkmals, sondern liegen
    darueber — deshalb zeigen sie keine Farbe, sondern nur ihren eigenen Kanal: den dicken
    dunklen Ring bzw. die Abschwaechung. */
-.legend i.marked { background: transparent; border-color: #202124; }
+/* Weiße Füllung und Außenring: im Dunkeln stand der dunkle Ring sonst unsichtbar auf der dunklen Fläche. */
+.legend i.marked { background: white; border-color: #202124; box-shadow: 0 0 0 1px var(--mat-sys-outline); }
 .legend i.vague { background: color-mix(in srgb, currentColor 25%, transparent); }
 
 /* E-Ink: die Pins selbst statt Farbpunkten (pin-eink.ts). */

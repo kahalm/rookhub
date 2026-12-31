@@ -308,3 +308,67 @@ describe('NotificationsComponent Push-Bereich unter der Liste', () => {
     expect(el.querySelector('.list')!.compareDocumentPosition(card!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });
+
+describe('NotificationsComponent Filterleiste (d15)', () => {
+  const HIDDEN = 'rookhub_notifications_hidden_categories';
+  beforeEach(() => localStorage.removeItem(HIDDEN));
+  afterEach(() => localStorage.removeItem(HIDDEN));
+
+  async function render(narrow: boolean) {
+    const { TestBed } = await import('@angular/core/testing');
+    const { signal } = await import('@angular/core');
+    const { provideTranslateService, TranslateService } = await import('@ngx-translate/core');
+    const { provideNoopAnimations } = await import('@angular/platform-browser/animations');
+    const { InAppNotificationService } = await import('../../core/in-app-notification.service');
+    const { PushService } = await import('../../core/push.service');
+    const { AuthService } = await import('../../core/auth.service');
+    const { SnackbarService } = await import('../../core/snackbar.service');
+    const { Router } = await import('@angular/router');
+    TestBed.configureTestingModule({
+      imports: [NotificationsComponent],
+      providers: [
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: InAppNotificationService, useValue: makeService({ history: () => of({ items: [notif(1)], total: 1 }) }) },
+        { provide: PushService, useValue: { supported: false, permissionDenied: false } },
+        { provide: AuthService, useValue: { isAdmin: false, has: () => false } },
+        { provide: SnackbarService, useValue: {} },
+        { provide: Router, useValue: { navigateByUrl: () => {} } },
+      ],
+    });
+    TestBed.inject(TranslateService).setTranslation('en', { notifications: { filter: { label: 'Filter:' } } });
+    TestBed.inject(TranslateService).use('en');
+    const fixture = TestBed.createComponent(NotificationsComponent);
+    fixture.componentInstance.narrow = signal(narrow);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('breit: Chips stehen offen, die Gruppe trägt den übersetzten Namen', async () => {
+    const { el } = await render(false);
+    expect(el.querySelector('.filters-toggle')).toBeNull();
+    const set = el.querySelector('mat-chip-set')!;
+    expect(set.getAttribute('aria-label')).toBe('Filter:');
+    expect(set.getAttribute('role')).toBe('group');
+  });
+
+  it('schmal: zu, nach dem Klick die Chips; Ausgeblendetes bleibt zugeklappt als Chip und kommt per Klick zurück', async () => {
+    const { fixture, el } = await render(true);
+    const toggle = el.querySelector('.filters-toggle') as HTMLButtonElement;
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('mat-chip-set')).toBeNull();
+    expect(el.querySelector('.hidden-chip')).toBeNull();
+    toggle.click();
+    fixture.detectChanges();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    (el.querySelector('mat-chip-set .filter-chip') as HTMLElement).click();
+    toggle.click();
+    fixture.detectChanges();
+    expect(el.querySelector('mat-chip-set')).toBeNull();
+    const chip = el.querySelector('.hidden-chip') as HTMLButtonElement;
+    expect(chip.textContent).toContain('notifications.category.friends');
+    chip.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.hidden.size).toBe(0);
+    expect(el.querySelector('.hidden-chip')).toBeNull();
+  });
+});

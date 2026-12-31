@@ -415,7 +415,10 @@
               </div>
               <button *ngIf="wrongRevealed" mat-flat-button color="primary" (click)="continueAfterWrong(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('advance' | shortcutKey) }" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true">{{ 'repertoireTrainer.continue' | translate }}</button>
             </ng-container>
-            <p *ngIf="outcome !== 'wrong'" class="tap-hint">{{ 'repertoireTrainer.tapToContinue' | keyHint: 'advance' }}</p>
+            <ng-container *ngIf="outcome !== 'wrong'">
+              <p class="tap-hint keys-hint">{{ 'repertoireTrainer.tapToContinue' | keyHint: 'advance' }}</p>
+              <p class="tap-hint touch-hint">{{ 'repertoireTrainer.tapToContinueTouch' | translate }}</p>
+            </ng-container>
           </div>
           }
           @if (canHint || canSkip) {
@@ -466,7 +469,8 @@
               </div>
               <!-- Beim Analysieren (Engine an / weggeblättert) führt ein Tipp aufs Brett NICHT weiter — dann kein „Aufs Brett tippen". -->
               @if (!analysingLineEnd) {
-                <p class="tap-hint">{{ 'repertoireTrainer.pressToContinue' | keyHint: 'advance' }}</p>
+                <p class="tap-hint keys-hint">{{ 'repertoireTrainer.pressToContinue' | keyHint: 'advance' }}</p>
+                <p class="tap-hint touch-hint">{{ 'repertoireTrainer.pressToContinueTouch' | translate }}</p>
               }
             </div>
           }

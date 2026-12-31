@@ -74,16 +74,16 @@
     <dl class="vo-kpis">
       <div class="vo-kpi vo-kpi-users">
         <dd>{{ format(users()) }}</dd>
-        <dt>{{ 'visitors.kpi.users' | translate }}</dt>
+        <dt>{{ (users() === 1 ? 'visitors.kpi.usersOne' : 'visitors.kpi.users') | translate }}</dt>
       </div>
       <div class="vo-kpi vo-kpi-countries">
         <dd>{{ format(countryCount()) }}</dd>
-        <dt>{{ 'visitors.kpi.countries' | translate }}</dt>
+        <dt>{{ (countryCount() === 1 ? 'visitors.kpi.countriesOne' : 'visitors.kpi.countries') | translate }}</dt>
       </div>
       @if (admin() && view() === 'world' && data()?.hits !== null) {
         <div class="vo-kpi vo-kpi-hits">
           <dd>{{ format(data()?.hits) }}</dd>
-          <dt>{{ 'visitors.kpi.hits' | translate }}</dt>
+          <dt>{{ (data()?.hits === 1 ? 'visitors.kpi.hitsOne' : 'visitors.kpi.hits') | translate }}</dt>
         </div>
       }
     </dl>

@@ -127,7 +127,7 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
     .ab-row.on .ab-check { color: var(--rh-accent); }
     .ab-check { flex: none; }
     .ab-text { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; }
-    .ab-players { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .ab-players { overflow-wrap: anywhere; }
     .ab-meta, .ab-muted { font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
     .ab-muted { padding: 4px 8px; }
     .ab-link { display: flex; flex-wrap: nowrap; gap: 8px; align-items: flex-start; }

@@ -63,7 +63,8 @@ export function openMoveNoteDialog(dialog: MatDialog, data: MoveNoteDialogData):
     .signs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
     .evaluations { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     @media (max-width: 379.98px) { .signs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }   /* sonst unter 44 px breit */
-    .symbols button { min-width: 0; min-height: 44px; padding: 0; font-size: 1.1rem; font-weight: 600; }
+    .symbols button { min-width: 0; min-height: 44px; padding: 0; font-size: 1.1rem; font-weight: 600;
+      font-family: Roboto, 'RookHub Symbols', sans-serif; }
     .symbols [aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     .comment { width: 100%; margin-top: 4px; }
   `],

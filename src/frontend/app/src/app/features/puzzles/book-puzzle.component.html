@@ -10,9 +10,9 @@
       } @else {
       <!-- „Nächstes Puzzle“ einspaltig hinter dem Kommentar (Wunsch 2026-12-13, Boox): nach dem Lösen, im Rest nach
            dem „✔“ und ebenso nach „nicht gelöst“/„Aufgeben“. Dann fehlt er in der Status-Karte — nie zwei. Ein geteiltes
-           Einzel-Puzzle hat ihn wie in der Karte nur nach dem Scheitern. -->
+           Einzel-Puzzle hat ihn wie in der Karte nur nach dem Scheitern, ohne Leserecht am Buch fehlt er ganz. -->
       @let restOpen = restPhase && isSolving;
-      @let nextUnderBoard = singleColumn()
+      @let nextUnderBoard = singleColumn() && !bookLocked
         && ((restOpen && !singlePuzzle) || ((!reviewMode || solutionReview) && (state === 'FAILED' || (state === 'SOLVED' && !singlePuzzle))));
       <div class="puzzle-layout">
 
@@ -199,19 +199,14 @@
               <mat-card-content>
                 <p class="info-line-head"><mat-icon>info</mat-icon> {{ 'book.info.title' | translate }}</p>
                 <p class="info-line-sub">{{ 'book.info.subtitle' | translate }}</p>
-                <div class="info-line-nav">
-                  <button mat-icon-button (click)="reviewPrev()" [disabled]="reviewIndex === 0"
-                          [attr.aria-label]="'book.actions.prev' | translate"><mat-icon>chevron_left</mat-icon></button>
-                  <span class="info-line-pos">{{ reviewIndex }} / {{ reviewTotal }}</span>
-                  <button mat-icon-button (click)="reviewNext()" [disabled]="reviewIndex >= reviewTotal"
-                          [attr.aria-label]="'common.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-                </div>
+                <app-review-nav [currentIndex]="reviewIndex" [totalSteps]="reviewTotal"
+                  (first)="reviewFirst()" (prev)="reviewPrev()" (next)="reviewNext()" (last)="reviewLast()" />
               </mat-card-content>
             </mat-card>
           } @else if (state === 'QUIZ' && quizCtl.quiz) {
             <!-- Auswahl-/Felderfrage (Chessly-Quiz, 1.176.0): Antwort wählen bzw. Felder anklicken, Rückmeldung, weiter. -->
             <app-book-quiz-card [quiz]="quizCtl.quiz" [order]="quizCtl.order" [chosen]="quizCtl.chosen"
-              [answered]="quizCtl.answered" [picked]="quizCtl.picked" [squaresOk]="quizCtl.squaresOk" [showNext]="!singlePuzzle"
+              [answered]="quizCtl.answered" [picked]="quizCtl.picked" [squaresOk]="quizCtl.squaresOk" [showNext]="!singlePuzzle && !bookLocked"
               (optionPicked)="onQuizOption($event)" (squaresChecked)="onQuizCheck()" (squaresCleared)="quizCtl.clear()"
               (next)="failedNext()" />
           } @else if (puzzle || state === 'LOADING') {
@@ -239,8 +234,8 @@
               [hasMadeFirstMove]="hasMadeFirstMove"
               [alternativeSolve]="alternativeSolve"
               [solvedCountdown]="solvedCountdown"
-              [showNext]="!singlePuzzle && !nextUnderBoard"
-              [showFailedNext]="!nextUnderBoard"
+              [showNext]="!singlePuzzle && !bookLocked && !nextUnderBoard"
+              [showFailedNext]="!nextUnderBoard && !bookLocked"
               [reviewIndex]="reviewIndex"
               [reviewTotal]="reviewTotal"
               [fullGameReview]="reviewMode && !solutionReview"
@@ -259,8 +254,10 @@
               (analyzeClicked)="jump.current()"
               [canRoom]="isLoggedIn"
               (roomClicked)="jump.room()"
+              (reviewFirst)="reviewFirst()"
               (reviewPrev)="reviewPrev()"
               (reviewNext)="reviewNext()"
+              (reviewLast)="reviewLast()"
               (exitReviewClicked)="exitReview()"
               (showOriginalSolutionClicked)="showOriginalSolution()"
             />

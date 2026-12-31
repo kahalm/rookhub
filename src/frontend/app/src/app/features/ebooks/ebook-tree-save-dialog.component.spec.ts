@@ -2,6 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { inFrame } from '../../testing/phone-frame';
+import { applyTranslations, loadTranslations } from '../../testing/real-translations';
 import { EbookTreeSaveDialogComponent, EbookTreeSaveDialogData } from './ebook-tree-save-dialog.component';
 
 describe('EbookTreeSaveDialogComponent', () => {
@@ -14,7 +16,7 @@ describe('EbookTreeSaveDialogComponent', () => {
     });
     const f = TestBed.createComponent(EbookTreeSaveDialogComponent);
     f.detectChanges();
-    return { c: f.componentInstance, el: f.nativeElement as HTMLElement, close };
+    return { f, c: f.componentInstance, el: f.nativeElement as HTMLElement, close };
   }
   const data: EbookTreeSaveDialogData = { name: 'Buch – 3. c3', canHere: true, colors: { all: 'w', here: 'b' }, counts: { all: 900, here: 40 } };
 
@@ -39,5 +41,21 @@ describe('EbookTreeSaveDialogComponent', () => {
     c.name = '  ';
     c.submit();
     expect(close).not.toHaveBeenCalled();
+  });
+
+  it('d15: bricht der Umfang am Handy um, füllen beide Segmente ihre Zeile', async () => {
+    const de = await loadTranslations('de');
+    const { el, f } = make(data);
+    applyTranslations('de', de);
+    f.detectChanges();
+    const m = inFrame(el, 390, root => {
+      root.style.cssText = 'display:block;width:316px';
+      const right = (s: Element) => s.getBoundingClientRect().right;
+      const group = root.querySelector('.ets-scope')!;
+      const seg = Array.from(group.querySelectorAll('mat-button-toggle'));
+      return { group: right(group), segs: seg.map(right), rows: new Set(seg.map(s => s.getBoundingClientRect().top)).size };
+    });
+    expect(m.rows).withContext('umgebrochen').toBe(2);
+    for (const r of m.segs) expect(Math.abs(m.group - r)).toBeLessThanOrEqual(2);
   });
 });

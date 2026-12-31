@@ -64,6 +64,8 @@ import { chessTitle } from './tournament-table.util';
     /* d8-t-team-dialog-tabelle-kasten-dunkel: die Tabelle liegt ohne eigenen Grund auf der Dialogfläche — mat-table behielt
        sonst „surface“ (Seitenfarbe) und stand im Dunkeln als schwarzer Kasten auf dem helleren Dialog. */
     .full-width { width: 100%; --mat-table-background-color: transparent; }
+    .mat-column-boardNumber, .mat-column-elo { text-align: right; font-variant-numeric: tabular-nums; }
+    .mat-column-boardNumber { width: 3.5rem; }
     .player-link {
       background: none; border: 0; padding: 0; font: inherit; text-align: left; cursor: pointer;
       color: var(--rh-accent); text-decoration: none;

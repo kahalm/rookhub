@@ -26,7 +26,7 @@ describe('AnalysisGameActionsComponent', () => {
   let handoff: { leagueHubUrl: string | null; jumpToLeagueHub: jasmine.Spy };
   let onAction: Subject<void>;
 
-  function setup(opts: { loggedIn?: boolean; contribute?: boolean; root?: AnalysisNode; clubEntry?: boolean } = {}) {
+  function setup(opts: { loggedIn?: boolean; contribute?: boolean; root?: AnalysisNode; clubEntry?: boolean; clubInMenu?: boolean } = {}) {
     TestBed.configureTestingModule({
       imports: [AnalysisGameActionsComponent],
       providers: [provideTranslateService(), provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
@@ -42,6 +42,7 @@ describe('AnalysisGameActionsComponent', () => {
     if (!root) { root = createRoot(START); playSan(root, 'e4'); }
     fixture.componentRef.setInput('root', root);
     fixture.componentRef.setInput('clubEntry', opts.clubEntry ?? false);
+    fixture.componentRef.setInput('clubInMenu', opts.clubInMenu ?? false);
     fixture.detectChanges();
     return { fixture, el: fixture.nativeElement as HTMLElement, http: TestBed.inject(HttpTestingController) };
   }
@@ -89,6 +90,23 @@ describe('AnalysisGameActionsComponent', () => {
     const club = Array.from(el.querySelectorAll('button')).find(b => b.textContent!.includes('gameActions.club'))!;
     expect(club.disabled).toBeTrue();
     expect(el.textContent).toContain('analysis.gameActions.clubNeedsStart');
+  });
+
+  it('clubInMenu (Analyseraum): Vereinsdatenbank nur im ⋮-Menü, gesperrt mit Grund (d15-rk-raum-vier-ausgabeknoepfe)', async () => {
+    const root = createRoot('4k3/8/8/8/8/8/4P3/4K3 w - - 0 1');
+    playSan(root, 'e4');
+    const { fixture, el } = setup({ contribute: true, clubInMenu: true, root });
+    expect(el.textContent).not.toContain('gameActions.club');
+    expect(el.querySelectorAll('.mat-mdc-outlined-button').length).toBe(2);
+    const more = el.querySelector('.more-btn') as HTMLButtonElement;
+    expect(more.getAttribute('aria-label')).toBe('common.moreActions');
+    more.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const item = document.querySelector('.mat-mdc-menu-item.club-item') as HTMLButtonElement;
+    expect(item.textContent).toContain('analysis.gameActions.club');
+    expect(item.disabled).toBeTrue();
+    expect(item.querySelector('.why')!.textContent).toContain('clubNeedsStart');
   });
 
   it('Aufrufmodus aus LeagueHub stellt die Übernahme nach vorn', () => {

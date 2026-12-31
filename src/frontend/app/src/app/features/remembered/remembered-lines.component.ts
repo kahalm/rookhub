@@ -22,6 +22,8 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { AuthService } from '../../core/auth.service';
 import { RememberedService, RememberedPosition } from '../../core/remembered.service';
 import { copyText } from '../../shared/clipboard.util';
+import { whiteToMove } from '../../shared/chess/fen-side';
+import { fenMoveNumber } from '../reconstruct/reconstruct-moves.util';
 
 /** Auffrisch-Takt, solange ein Auftrag offen ist (wie auf der Auftragsseite). */
 const POLL_MS = 10_000;
@@ -61,7 +63,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
           @if (selected.size > 0) {
             <span class="sel-count">{{ 'remembered.selectedCount' | translate:{ count: selected.size } }}</span>
             <button mat-flat-button color="primary" (click)="queueSelected()">
-              <mat-icon>schedule</mat-icon> {{ 'remembered.analyzeSelected' | translate }}
+              <mat-icon>schedule</mat-icon> {{ 'analysis.queueBackground' | translate }}
             </button>
             <button mat-button (click)="selected.clear()">{{ 'remembered.clearSelection' | translate }}</button>
           } @else {
@@ -85,15 +87,11 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
         <div class="grid">
           @for (p of items; track p.id) {
             <mat-card class="item" [class.selected]="selected.has(p.id)">
-              @if (!p.analysis && auth.isLoggedIn) {
-                <mat-checkbox class="pick" [checked]="selected.has(p.id)" (change)="toggleOne(p, $event.checked)"
-                              [aria-label]="'remembered.selectForAnalysis' | translate" />
-              }
               <div class="board">
                 <app-chess-board [fen]="p.fen" />
               </div>
               <div class="meta">
-                <div class="course">
+                <div class="title-row"><div class="course">
                   @if (p.analysis) {
                     <button type="button" class="link" (click)="openJob(p)" [matTooltip]="'remembered.analysisTooltip' | translate">{{ labelOf(p) }}</button>
                   } @else if (p.sourceUrl && p.sourceUrl.startsWith('/')) {
@@ -104,7 +102,12 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
                     <span>{{ labelOf(p) }}</span>
                   }
                 </div>
-                <div class="date">{{ p.createdAt | date:'medium' }}</div>
+                @if (!p.analysis && auth.isLoggedIn) {
+                  <mat-checkbox class="pick" [checked]="selected.has(p.id)" (change)="toggleOne(p, $event.checked)"
+                                [aria-label]="'remembered.selectForAnalysis' | translate" />
+                }
+                </div>
+                <div class="date">{{ p.createdAt | date:'short' }}</div>
                 @if (p.analysis; as a) {
                   <button type="button" class="analysis" (click)="openJob(p)" [matTooltip]="'remembered.analysisTooltip' | translate">
                     <span class="status" [ngClass]="a.status">{{ ('analysisJobs.status.' + a.status) | translate }}</span>
@@ -112,12 +115,13 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
                     @if (a.evalText) { <span class="eval" [class.neg]="a.evalText.startsWith('-') || a.evalText.startsWith('#-')">{{ a.evalText }}</span> }
                   </button>
                 }
-                <div class="fen" [matTooltip]="p.fen">{{ p.fen }}</div>
+                <div class="to-move">{{ positionLine(p) }}</div>
               </div>
               <div class="actions">
                 <a mat-stroked-button routerLink="/analysis" [queryParams]="analysisParams(p)">
                   <mat-icon>science</mat-icon> {{ 'remembered.analyze' | translate }}
                 </a>
+                <span class="icon-acts">
                 <app-open-room-button kind="icon" [launch]="roomLaunch(p)" />
                 @if (!p.analysis && auth.isLoggedIn) {
                   <button mat-icon-button (click)="queueAnalysis(p)" [appIconLabel]="'analysis.queueBackground' | translate">
@@ -130,6 +134,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
                 <button mat-icon-button color="warn" (click)="remove(p)" [appIconLabel]="'remembered.delete' | translate">
                   <mat-icon>delete</mat-icon>
                 </button>
+                </span>
               </div>
             </mat-card>
           }
@@ -146,9 +151,10 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
     /* UI-Sweep z2 (z2-rk-remembered-knopf-breit): kompakt und mittig unter dem Satz, nicht über die ganze Kartenbreite. */
     .empty-state .setup-repcheck { align-self: center; margin-top: 8px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 16px; }
-    .item { padding: 10px; display: flex; flex-direction: column; gap: 8px; position: relative; }
+    .item { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
     .item.selected { outline: 2px solid var(--mat-sys-primary); }
-    .pick { position: absolute; top: 4px; right: 4px; z-index: 1; background: color-mix(in srgb, var(--mat-sys-surface, #fff) 80%, transparent); border-radius: 4px; }
+    .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .pick { flex: none; }
     .select-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 12px;
       border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); position: sticky; top: 0; z-index: 2; }
     .select-bar.active { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
@@ -157,14 +163,12 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
     .board { width: 100%; }
     .board app-chess-board { display: block; width: 100%; }
     .meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-    .course { font-weight: 500; }
+    .course { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
     .course a { display: inline-flex; align-items: center; gap: 3px; color: var(--rh-accent); text-decoration: none; }
     .course a:hover, .course .link:hover { text-decoration: underline; }
     .course .link { font: inherit; font-weight: 500; color: var(--rh-accent); background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
     .course .ext { font-size: 14px; width: 14px; height: 14px; }
-    .date { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .fen { font-family: monospace; font-size: 0.72rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .date, .to-move { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .analysis { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.8rem; margin-top: 2px;
       color: inherit; text-decoration: none; font-family: inherit; background: none; border: 0; padding: 0;
       cursor: pointer; text-align: left; }
@@ -177,8 +181,10 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
     .status.failed { background: color-mix(in srgb, var(--rh-error) 15%, transparent); color: var(--rh-error); }
     .eval { font-family: monospace; font-weight: 600; color: var(--rh-success); }
     .eval.neg { color: var(--rh-error); }
-    .actions { display: flex; align-items: center; gap: 4px; margin-top: auto; }
-    .actions a { flex: 1; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-top: auto; }
+    .actions a { flex: 1 0 auto; }
+    /* Die Symbole brechen nur gemeinsam um, nie der Papierkorb allein. */
+    .icon-acts { display: flex; flex: none; align-items: center; gap: 4px; }
   `]
 })
 export class RememberedLinesComponent implements OnInit {
@@ -253,6 +259,12 @@ export class RememberedLinesComponent implements OnInit {
     return fn;
   }
   private readonly roomLaunches = new Map<number, () => RoomLaunch>();
+
+  /** „Weiß am Zug · Zug 5“ statt der rohen FEN (DESIGN 5.12). */
+  positionLine(p: RememberedPosition): string {
+    const side = this.translate.instant(whiteToMove(p.fen) ? 'reconstruct.sideWhite' : 'reconstruct.sideBlack');
+    return this.translate.instant('reconstruct.posToMove', { side, move: fenMoveNumber(p.fen) });
+  }
 
   labelOf(p: RememberedPosition): string {
     if (p.courseName) return p.courseName;

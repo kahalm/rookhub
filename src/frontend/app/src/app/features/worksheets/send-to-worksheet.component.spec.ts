@@ -55,6 +55,20 @@ describe('SendToWorksheetComponent', () => {
     return { fixture, picked, items, openMenu };
   }
 
+  it('d15: als Menüzeile am Handy eine Fläche mit dem ⋮-Menü (nav-submenu), am eigenen Knopf nicht', () => {
+    for (const asButton of [false, true]) {
+      const fixture = TestBed.createComponent(SendToWorksheetComponent);
+      fixture.componentRef.setInput('asButton', asButton);
+      fixture.detectChanges();
+      (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
+      fixture.detectChanges();
+      http.match('/api/worksheets').forEach(r => r.flush([]));
+      const panels = document.querySelectorAll('.cdk-overlay-container .mat-mdc-menu-panel');
+      expect(panels[panels.length - 1].classList.contains('nav-submenu')).withContext(`asButton ${asButton}`).toBe(!asButton);
+      fixture.destroy();
+    }
+  });
+
   it('labeled: beschrifteter Hauptknopf mit demselben Ziel-Menü', () => {
     const fixture = TestBed.createComponent(SendToWorksheetComponent);
     fixture.componentRef.setInput('asButton', true);

@@ -8,6 +8,7 @@ import { TournamentPlayer, TournamentTeam } from '@rh/core/models';
 import { PLAYER_COLUMNS, TEAM_COLUMNS } from './tournament-table.util';
 import { TournamentTablesComponent } from './tournament-tables.component';
 import { setDarkTheme, textContrast } from '@rh/testing/contrast';
+import { inFrame } from '@rh/testing/phone-frame';
 import { flexAlign } from '@rh/testing/flex-align';
 
 describe('TournamentTablesComponent', () => {
@@ -95,7 +96,40 @@ describe('TournamentTablesComponent', () => {
 
     expect(cardNames()).toEqual([]);
     expect(fixture.nativeElement.querySelector('.search-none')).not.toBeNull();
+    // d15-t-suche-leer-tabellenkopf: kein Tabellenkopf ohne Zeilen
+    const table = fixture.nativeElement.querySelector('.table-scroll.desktop-only') as HTMLElement;
+    expect(getComputedStyle(table).display).toBe('none');
+    await type('');
+    expect(getComputedStyle(table).display).not.toBe('none');
   });
+
+  // d15-t-sortierknopf-handy-abgeschnitten
+  it('Handy: mit Suchtext bleibt der Sortierknopf in der Suchzeile', async () => {
+    liga();
+    fixture.detectChanges();
+    await type('Martinović, Saša');
+    for (const width of [320, 366, 390]) {
+      inFrame(fixture.nativeElement, width, root => {
+        const btn = root.querySelector('.player-menu-btn')!.getBoundingClientRect();
+        expect(btn.width).withContext(`${width} px`).toBeGreaterThan(0);
+        expect(btn.right).withContext(`${width} px`).toBeLessThanOrEqual(root.querySelector('.player-tools')!.getBoundingClientRect().right + 0.5);
+      });
+    }
+  });
+
+  // d15-t-startliste-nummer-blass
+  for (const dark of [false, true]) {
+    it(`Startliste: Nummer, Angaben und Verein >= 4,5:1 (${dark ? 'dunkel' : 'hell'})`, () => {
+      const was = setDarkTheme(dark);
+      try {
+        liga();
+        fixture.detectChanges();
+        for (const cls of ['.player-snr', '.player-details', '.player-club']) {
+          expect(textContrast(fixture.nativeElement.querySelector(cls))).withContext(cls).toBeGreaterThanOrEqual(4.5);
+        }
+      } finally { setDarkTheme(was); }
+    });
+  }
 
   it('bietet am Handy eine Sortierung an, Elo mit den Stärksten zuerst', () => {
     liga();

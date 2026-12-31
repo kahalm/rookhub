@@ -86,9 +86,9 @@ interface SearchState {
   template: `
     <div class="page">
       <div class="header">
-        <!-- d13-rk-trainerstunden-liste-vorlauf: Einleitung im ? am Titel; am Handy stehen alle Nebenknöpfe als Symbol
+        <!-- d13-rk-trainerstunden-liste-vorlauf: Einleitung im ⓘ am Titel; am Handy stehen alle Nebenknöpfe als Symbol
              in der Titel- bzw. Suchzeile (Name dann im aria-label/Tooltip, DESIGN 4.6). -->
-        <h1>{{ 'trainingVideos.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'trainingVideos.intro' | translate" /></span></h1>
+        <h1 class="overview-title">{{ 'trainingVideos.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint icon="info_outline" [text]="'trainingVideos.intro' | translate" /></span></h1>
         <div class="header-actions">
           <a mat-stroked-button routerLink="/training-videos/notebook" class="tv-notebook compact"
              [appIconLabel]="narrow() ? ('trainingVideos.notebook.open' | translate) : ''">
@@ -123,7 +123,7 @@ interface SearchState {
           <div class="results">
             @if (s.kind === 'position' && s.fen) {
               <div class="searched">
-                <div class="mini-board"><app-chess-board [fen]="boardFen(s.fen)" /></div>
+                <div class="mini-board"><app-chess-board fullscreenMode="none" [fen]="boardFen(s.fen)" /></div>
                 <div class="searched-meta">
                   <strong>{{ 'trainingVideos.search.position' | translate }}</strong>
                   <span>{{ (whiteMoves(s.fen) ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</span>
@@ -282,7 +282,7 @@ interface SearchState {
        Breite, also bei großer UI-Größe, brechen die Knöpfe um). Grenze wie das Signal narrow. */
     @media (max-width: 599.98px) {
       .header { gap: 8px; }
-      .header h1 { flex: 1 1 10rem; min-width: 0; font-size: 1.5rem; overflow-wrap: anywhere; }
+      .header h1 { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
       .header-actions { flex: none; }
       .q-field { flex: 1 1 8rem; }
       .search { margin-bottom: 12px; }

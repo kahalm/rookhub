@@ -1,8 +1,9 @@
 import { ChangeDetectorRef, Injector, runInInjectionContext } from '@angular/core';
-import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError, Subject } from 'rxjs';
+import { loadTranslations } from '../../../testing/real-translations';
 import { AdminRolesComponent } from './admin-roles.component';
 import { AdminService, Group, Role } from '../../../core/admin.service';
 
@@ -206,6 +207,8 @@ describe('AdminRolesComponent', () => {
 describe('AdminRolesComponent – Darstellung (d14)', () => {
   const LONG = 'perm.' + 'vereinspartien hinzufügen und korrigieren '.repeat(4).trim();
 
+  let lastFixture: ComponentFixture<AdminRolesComponent>;
+
   function render(width: number) {
     TestBed.configureTestingModule({
       imports: [AdminRolesComponent],
@@ -215,7 +218,7 @@ describe('AdminRolesComponent – Darstellung (d14)', () => {
           getPermissions: () => of(['a.b', LONG]),
         } }],
     });
-    const fixture = TestBed.createComponent(AdminRolesComponent);
+    const fixture = lastFixture = TestBed.createComponent(AdminRolesComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     el.style.display = 'block';
@@ -249,5 +252,32 @@ describe('AdminRolesComponent – Darstellung (d14)', () => {
     const label = boxes[0].querySelector('.mdc-label')!.getBoundingClientRect();   // einzeilig
     expect(Math.abs(mid(label) - mid(a))).toBeLessThan(2);
     expect(boxes[1].querySelector('.mdc-label')!.getBoundingClientRect().height).toBeGreaterThan(label.height);
+  });
+
+  it('d15: beim Bearbeiten steht „Rechte“ über den Häkchen und benennt die Gruppe', () => {
+    const el = render(700);
+    el.querySelector<HTMLButtonElement>('.role-actions button')!.click();
+    lastFixture.detectChanges();
+    const grid = el.querySelector('.role-card .perm-grid')!;
+    const title = grid.previousElementSibling!;
+    expect(title.tagName).toBe('H4');
+    expect(title.textContent).toBe('admin.roles.permsTitle');
+    expect(grid.getAttribute('role')).toBe('group');
+    expect(grid.getAttribute('aria-labelledby')).toBe(title.id);
+    const field = el.querySelector('.role-name-field')!.getBoundingClientRect();
+    expect(title.getBoundingClientRect().top - field.bottom).toBeCloseTo(12, 0);
+  });
+
+  it('d15: beide Einleitungen sind ein Satz mit ? dahinter', async () => {
+    const el = render(358);
+    expect(el.querySelector('h2 + .hint app-help-hint')).not.toBeNull();
+    expect(el.querySelector('.group-roles .hint app-help-hint')).not.toBeNull();
+    for (const lang of ['en', 'de', 'hr', 'hu']) {
+      const roles = (await loadTranslations(lang) as any).admin.roles;
+      for (const key of ['intro', 'groupHint']) {
+        expect(roles[key].match(/[.!?](?=\s|$)/g)?.length).withContext(`${lang} ${key}`).toBe(1);
+        expect(roles[key + 'Help']).withContext(`${lang} ${key}`).toBeTruthy();
+      }
+    }
   });
 });

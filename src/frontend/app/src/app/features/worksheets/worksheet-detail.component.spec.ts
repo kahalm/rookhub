@@ -783,6 +783,7 @@ describe('WorksheetDetailComponent Themen + Teilen als eine Zeile', () => {
     fixture.detectChanges();
     expect(el.querySelector('.wd-themes input')).not.toBeNull();
     expect(el.querySelector('app-qr-code')).not.toBeNull();
+    expect(getComputedStyle(el.querySelector('.wd-share-url')!).textOverflow).toBe('ellipsis');   // d15-rk-aufgabenblatt-link-ohne-auslassung
     // QR-Karte: kein Fließtext-Absatz mehr; die Warnung steht genau einmal, unter der Karte.
     const card = el.querySelector('.wd-share') as HTMLElement;
     expect(card.querySelectorAll('.wd-share-lines p').length).toBe(0);

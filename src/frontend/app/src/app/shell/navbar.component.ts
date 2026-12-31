@@ -347,17 +347,17 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
       <mat-menu #langMenu="matMenu" class="nav-submenu">
         <div class="lang-menu-label">{{ 'nav.language' | translate }}</div>
         @for (l of langGroups.full; track l.code) {
-          <button mat-menu-item (click)="locale.use(l.code)">
-            <mat-icon>{{ locale.current === l.code ? 'check' : 'translate' }}</mat-icon>
+          <button mat-menu-item role="menuitemradio" [attr.aria-checked]="locale.current === l.code" (click)="locale.use(l.code)">
+            <mat-icon aria-hidden="true">{{ locale.current === l.code ? 'check' : '' }}</mat-icon>
             <span>{{ l.label }}</span>
           </button>
         }
         <!-- F8-009: Teilübersetzungen mit Anteil, darunter fällt der Text auf Englisch zurück. -->
         <div class="lang-menu-label lang-partial">{{ 'nav.languagePartial' | translate }}</div>
         @for (l of langGroups.partial; track l.code) {
-          <button mat-menu-item class="lang-partial-item" (click)="locale.use(l.code)">
-            <mat-icon>{{ locale.current === l.code ? 'check' : 'translate' }}</mat-icon>
-            <span>{{ l.label }} ({{ l.coverage | pct }})</span>
+          <button mat-menu-item class="lang-partial-item" role="menuitemradio" [attr.aria-checked]="locale.current === l.code" (click)="locale.use(l.code)">
+            <mat-icon aria-hidden="true">{{ locale.current === l.code ? 'check' : '' }}</mat-icon>
+            <span><bdi>{{ l.label }}</bdi> ({{ l.coverage | pct }})</span>
           </button>
         }
       </mat-menu>
@@ -372,11 +372,11 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
       font-size: 0.875rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant);
     }
     .theme-eink-note mat-icon { flex: none; }
-    .lang-menu-label { padding: 8px 16px 4px; font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); text-transform: uppercase; }
+    .lang-menu-label { padding: 8px 16px 4px; font-size: 0.75rem; color: var(--mat-sys-on-surface-variant); text-transform: uppercase; }
     /* F8-009: Trennlinie vor den Teilübersetzungen. */
     .lang-menu-label.lang-partial { margin-top: 4px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
     .notif-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 8px 4px 16px; }
-    .notif-header-title { font-size: 0.75rem; font-weight: 600; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); text-transform: uppercase; }
+    .notif-header-title { font-size: 0.75rem; font-weight: 600; color: var(--mat-sys-on-surface-variant); text-transform: uppercase; }
     .notif-mark-all { width: 32px; height: 32px; line-height: 32px; padding: 0; }
     .notif-mark-all mat-icon { font-size: 19px; width: 19px; height: 19px; }
     .notif-empty { padding: 8px 16px 12px; font-size: 0.9rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }

@@ -99,8 +99,9 @@ public class OwnGamePuzzleAccessTests : IDisposable
             nameof(BookPuzzleDto.Id), nameof(BookPuzzleDto.Fen), nameof(BookPuzzleDto.Moves), nameof(BookPuzzleDto.StartPly),
             nameof(BookPuzzleDto.AltMoves), nameof(BookPuzzleDto.MoveShapes), nameof(BookPuzzleDto.Quiz), nameof(BookPuzzleDto.BookRating),
             nameof(BookPuzzleDto.HintsFlagged), nameof(BookPuzzleDto.IsInfoOnly), nameof(BookPuzzleDto.CommentMachine),
-            nameof(BookPuzzleDto.NeedsShareLink),
+            nameof(BookPuzzleDto.NeedsShareLink), nameof(BookPuzzleDto.CanBrowseBook),
         };
+        Assert.False(dto.CanBrowseBook);   // nur die eine Aufgabe, nie das Buch dahinter
         foreach (var f in typeof(BookPuzzleDto).GetProperties().Where(f => !task.Contains(f.Name)))
             Assert.True(f.GetValue(dto) is null or "", $"{f.Name} nennt die Herkunft und bleibt weg");
     }

@@ -504,7 +504,7 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     expect(TestBed.inject(Router).url).toBe('/endgames');
     const el = h.routeNativeElement!;
     expect(Array.from(el.querySelectorAll('.duels h3')).map(text)).toEqual(['Dame gegen Turm', 'Turm und Läufer gegen Turm', 'Turm und Springer gegen Turm']);
-    expect(Array.from(el.querySelectorAll('.duels app-endgame-progress')).map(text).slice(0, 2)).toEqual(['Dame: Noch nicht gelöst', 'Turm: Noch nicht gespielt']);
+    expect(Array.from(el.querySelectorAll('.duels app-endgame-progress')).map(text).slice(0, 2)).toEqual(['Dame · Noch nicht gelöst', 'Turm · Noch nicht gespielt']);
   });
 
   describe('mit Konto', () => {
@@ -562,5 +562,50 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
       cmp.newPosition();
       expect(now().slice(0, 2)).toEqual(['weak', 'philidor']);
     } finally { clear(); }
+  });
+
+  // ── Design-Check d15 ───────────────────────────────────────────────────────────────────────────
+
+  // Je Sprache ein eigener Test: alle vier in einem liefen unter Last in das 5-s-Limit.
+  for (const duel of ['rook-bishop', 'queen-rook']) for (const lang of ['en', 'hr', 'hu', 'de']) it(`d15 ${duel} (${lang}): die Startstellungen stehen breit und am Handy in einer Zeile; bei 320 px füllt jede Zeile die Gruppe`, async () => {
+    const { el, settle } = await open('/endgames/duel/' + duel);
+    const rows = (width: number, height = 1080) => inFrame(el, width, root => {
+      const group = root.querySelector('.kinds')!.getBoundingClientRect(), by = new Map<number, number>();
+      for (const t of Array.from(root.querySelectorAll('.kinds mat-button-toggle'))) { const b = t.getBoundingClientRect(); by.set(b.top, Math.max(by.get(b.top) ?? 0, b.right)); }
+      return { count: by.size, gaps: [...by.values()].map(r => group.right - r), radius: getComputedStyle(root.querySelector('.kinds')!).borderTopLeftRadius };
+    }, height);
+    {
+      applyTranslations(lang, await loadTranslations(lang)); await settle();
+      for (const w of [1920, 1366, 390]) expect(rows(w).count).withContext(`${lang} ${w}`).toBe(1);
+      // Schmale Seitenspalte neben dem Brett: eine Zeile, oder die Segmente füllen ihre Zeilen und die Gruppe ist keine Pille mehr.
+      for (const [w, h] of [[1024, 768], [1024, 1366], [1199, 1000], [1200, 1000], [1280, 1024]]) {
+        const m = rows(w, h), at = `${lang} ${w} × ${h}`;
+        if (m.count === 1) continue;
+        for (const g of m.gaps) expect(g).withContext(at).toBeLessThanOrEqual(2);
+        expect(m.radius).withContext(at).toBe('12px');
+      }
+    }
+    for (const g of rows(320).gaps) expect(g).toBeLessThanOrEqual(2);
+  });
+
+  it('d15: am Touchgerät sind die Umschalter 44 px hoch', async () => {
+    const { el } = await open('/endgames/duel/rook-knight');
+    const heights = inFrame(el, 820, root => Array.from(root.querySelectorAll('.stages .mat-button-toggle-button')).map(b => b.getBoundingClientRect().height), 1180, true);
+    expect(heights.length).toBeGreaterThan(0);
+    for (const h of heights) expect(h).toBeGreaterThanOrEqual(44);
+  });
+
+  it('d15: bricht der Titel am Handy um, steht das ? in seiner letzten Zeile direkt hinter dem Text', async () => {
+    const { el } = await open('/endgames/duel/rook-knight');
+    const m = inFrame(el, 390, root => {
+      const h1 = root.querySelector('.header h1')!, range = root.ownerDocument.createRange();
+      range.selectNodeContents(h1.firstChild!);
+      const lines = Array.from(range.getClientRects()), last = lines[lines.length - 1], q = h1.querySelector('app-help-hint')!.getBoundingClientRect();
+      return { lines: lines.length, middle: q.top + q.height / 2, top: last.top, bottom: last.bottom, gap: q.left - last.right };
+    });
+    expect(m.lines).toBeGreaterThan(1);
+    expect(m.middle).toBeGreaterThan(m.top);
+    expect(m.middle).toBeLessThan(m.bottom);
+    expect(m.gap).toBeLessThan(16);
   });
 });

@@ -1,12 +1,18 @@
-import { Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { MenuService } from '../../core/menu.service';
 import { SnackbarService } from '../../core/snackbar.service';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { TrainingGoalService, ChessableCourseSummary, ChessableTheme } from './training-goals.service';
 import { formatDuration } from './duration.util';
@@ -22,8 +28,8 @@ import { formatDuration } from './duration.util';
   selector: 'app-chessable-themes-card',
   standalone: true,
   imports: [
-    CommonModule, FormsModule, MatCardModule, MatFormFieldModule, MatSelectModule, MatTooltipModule,
-    TranslatePipe, LoadingSpinnerComponent,
+    CommonModule, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatTooltipModule,
+    TranslatePipe, HelpHintComponent, LoadErrorComponent, LoadingSpinnerComponent,
   ],
   templateUrl: './chessable-themes-card.component.html',
   styles: [`
@@ -33,19 +39,17 @@ import { formatDuration } from './duration.util';
     :host { display: block; margin-bottom: 16px; }
     /* Abstand zwischen Kartentitel und Inhalt wie auf der Seite darum (d14-rk-trainingsziele-titel-klebt). */
     mat-card-header + mat-card-content { padding-top: 8px; }
-    /* Kein negativer Rand: in der Karte (direkt unter mat-card-title) kollidierte der Text sonst
-       mit der Überschrift — die -8px stammen aus dem Seiten-Kontext unter einer h1. */
-    .intro { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-top: 0; }
-    .small { font-size: .8rem; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; }
-    .filter-toggle { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0; font-size: .9rem; cursor: pointer; }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; }
+    .filter-toggle { display: inline-flex; align-items: center; min-height: 44px; }
+    .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 2rem 1rem; }
+    .empty-state p { margin: 0; max-width: 60ch; }
     .course-list { list-style: none; padding: 0; margin: 8px 0 0; }
     .course-list li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent); }
     .course-list .c-main { flex: 1; min-width: 160px; display: flex; flex-direction: column; }
     .course-list .c-name { font-weight: 600; overflow-wrap: anywhere; }
-    .course-list .c-id { font-size: .72rem; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
+    .course-list .c-id { font-size: .72rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .course-list .c-time { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .course-list .c-time .unit { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-size: .8em; }
+    .course-list .c-time .unit { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .8em; }
     .course-list .c-lines { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .85em; }
     .course-list .c-auto { font-size: .75rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .course-list .c-unassigned { font-size: .72rem; padding: 2px 8px; border-radius: 999px; background: color-mix(in srgb, var(--rh-warn) 18%, transparent); color: var(--rh-warn); }
@@ -61,13 +65,21 @@ export class ChessableThemesCardComponent implements OnInit {
   chessableCourses: ChessableCourseSummary[] = [];
   chessableUnassignedOnly = false;
   loadingCourses = false;
+  loadError: unknown = null;
+  /** Erst mit der Antwort neu bestimmt: das angeklickte Kästchen bleibt beim Nachladen stehen und behält den Fokus. */
+  showFilter = false;
   savingCourseId: string | null = null;
+
+  private readonly menu = inject(MenuService);
 
   constructor(
     private service: TrainingGoalService,
     private snackbar: SnackbarService,
     private translate: TranslateService,
   ) {}
+
+  /** /chessable trägt menuGuard — ohne den Menüpunkt führte „RepCheck holen“ nur zurück. */
+  get canGetRepCheck(): boolean { return this.menu.isVisible('chessable'); }
 
   ngOnInit(): void {
     this.loadChessableCourses();
@@ -78,9 +90,14 @@ export class ChessableThemesCardComponent implements OnInit {
 
   loadChessableCourses(): void {
     this.loadingCourses = true;
+    this.loadError = null;
     this.service.listChessableCourses(this.chessableUnassignedOnly).subscribe({
-      next: list => { this.chessableCourses = list; this.loadingCourses = false; },
-      error: () => { this.loadingCourses = false; },
+      next: list => {
+        this.chessableCourses = list;
+        this.showFilter = list.length > 0 || this.chessableUnassignedOnly;
+        this.loadingCourses = false;
+      },
+      error: e => { this.loadError = e ?? true; this.loadingCourses = false; },
     });
   }
 

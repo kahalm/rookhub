@@ -11,6 +11,8 @@
 .overview-head h1 { margin: 0; }
 .overview-head .title-row { display: flex; align-items: center; gap: 4px; min-width: 0; }
 .overview-head .header-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+// Ohne Knöpfe (Offline-Liste) kein leerer Kasten: sein Abstand hielt die Suche 12 px vor der Inhaltskante.
+.overview-head .header-actions:not(:has(> *)) { display: none; }
 .overview-head .list-search { flex: 0 1 320px; margin: 0 0 0 auto; min-width: 200px; }
 @media (max-width: 1023.98px) {
   .overview-head .list-search { order: 3; flex: 1 1 100%; margin: 0; min-width: 0; }
@@ -24,12 +26,13 @@
   .overview-head .header-actions .mdc-button > .mat-icon { margin: 0; }
   .overview-head .header-actions .overview-short { margin-left: 4px; }
   // Titel einzeilig neben den Knöpfen (brach sonst zweizeilig um).
-  .overview-head h1 { font-size: 1.6rem; line-height: 1.2; }
+  // .overview-title: Übersichten mit eigenem Kopf (Aufgabenblätter, E-Books, Partien, Trainerstunden).
+  h1.overview-title, .overview-head h1 { font-size: 1.6rem; line-height: 1.2; }
 }
 // Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): weniger Vorlauf.
 @media (max-width: 768px) and (max-height: 720px) {
   .overview-head { margin-bottom: 8px; }
-  .overview-head h1 { font-size: 1.5rem; }
+  h1.overview-title, .overview-head h1 { font-size: 1.5rem; }
 }
 
 // Abschnittskopf: (Symbol) Überschrift ⓘ — die Erklärung steht im ⓘ, nie als Zeile darunter.

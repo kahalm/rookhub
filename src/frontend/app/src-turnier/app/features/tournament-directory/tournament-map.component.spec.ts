@@ -540,6 +540,15 @@ describe('TournamentMapComponent', () => {
     expect(style.backgroundAttachment).toBe('local, scroll');
   });
 
+  // d15-t-karten-popup-hoeher-als-karte: auf der 269 px hohen Karte (Boox 200 %) ragte das Popup oben und unten hinaus
+  it('Popup eines Bündels bleibt niedriger als eine niedrige Karte', () => {
+    component.height = '269px';
+    centredOn(...Array.from({ length: 15 }, (_, i) => entry(String(i + 1), 47.2178, 11.6411, 'Region')));
+    const popup = openGroupAtCentre();
+    expect(popup.closest<HTMLElement>('.leaflet-popup-content-wrapper')!.offsetHeight).toBeLessThan(269);
+    expect(popup.querySelector<HTMLElement>('.tm-group-list')!.clientHeight).toBeGreaterThan(60);
+  });
+
   it('führt von der Liste in die Kurzansicht und wieder zurück', () => {
     centredOn(entry('1', 47.2178, 11.6411, 'Region'),
               entry('2', 47.2178, 11.6411, 'Region'));

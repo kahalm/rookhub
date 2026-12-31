@@ -8,6 +8,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatListModule } from '@angular/material/list';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { forkJoin, of, catchError, map } from 'rxjs';
 import { RepertoireFile } from '../../core/models';
@@ -20,7 +21,7 @@ import { formatBytes } from '../../shared/format/bytes';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-edit',
   standalone: true,
-  imports: [CommonModule, MatIconModule, MatButtonModule, MatListModule, MatSlideToggleModule, TranslatePipe, IconLabelDirective, RouterLink],
+  imports: [CommonModule, MatIconModule, MatButtonModule, MatListModule, MatSlideToggleModule, TranslatePipe, IconLabelDirective, HelpHintComponent, RouterLink],
   template: `
     <div class="edit-container">
       @if (ownEditsLocked()) {
@@ -46,7 +47,7 @@ import { formatBytes } from '../../shared/format/bytes';
         <mat-slide-toggle [disabled]="ownEditsLocked()" [checked]="splitLines" (change)="splitLines = $event.checked" data-testid="split-lines">
           {{ 'repertoire.edit.splitLines' | translate }}
         </mat-slide-toggle>
-        <p class="split-hint">{{ 'repertoire.edit.splitLinesHint' | translate }}</p>
+        <p class="split-hint">{{ 'repertoire.edit.splitLinesHint' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'repertoire.edit.splitLinesHelp' | translate" /></span></p>
       </div>
       </div>
 
@@ -105,8 +106,8 @@ import { formatBytes } from '../../shared/format/bytes';
     .upload-area:hover, .upload-area.dragover { border-color: var(--mat-sys-primary); }
     .upload-area.disabled { cursor: default; opacity: 0.5; border-color: color-mix(in srgb, currentColor 50%, transparent); }
     .lock-note { display: flex; align-items: flex-start; gap: 8px; margin: 0 0 1rem; padding: 10px 12px; border-radius: 8px;
-      font-size: 0.9rem; background: color-mix(in srgb, currentColor 7%, transparent); grid-column: 1 / -1; }
-    .lock-note mat-icon { flex: 0 0 auto; }
+      font-size: 0.9rem; line-height: 20px; background: color-mix(in srgb, currentColor 7%, transparent); grid-column: 1 / -1; }
+    .lock-note mat-icon { flex: 0 0 auto; font-size: 20px; width: 20px; height: 20px; }
     .upload-area mat-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .files h3 { margin-top: 0; }
     /* Material setzt Symbol und Endbereich zweizeiliger Einträge oben an (für kurzen Text gedacht) — hier mittig zur Zeile. */
@@ -120,7 +121,7 @@ import { formatBytes } from '../../shared/format/bytes';
     @media (min-width: 900px) {
       .edit-container { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
     }
-    .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
+    .empty-state { color: var(--mat-sys-on-surface-variant); }
     .chessable-empty { line-height: 1.4; }
     .chessable-empty p { margin: 0 0 8px; }
     .chessable-empty ul { margin: 0 0 12px; padding-left: 1.4rem; }

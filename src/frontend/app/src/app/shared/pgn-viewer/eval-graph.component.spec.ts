@@ -1,6 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { EvalGraphComponent, EvalGraphMark } from './eval-graph.component';
 
+/** Der Prozentwert in „clamp(inset, 80%, …)“. */
+const percent = (css: string) => parseFloat(/, ?([\d.]+)%/.exec(css)![1]);
+
 describe('EvalGraphComponent', () => {
   function setup(series: (number | null)[], opts: { marks?: EvalGraphMark[]; currentIndex?: number } = {}) {
     TestBed.configureTestingModule({ imports: [EvalGraphComponent] });
@@ -73,9 +76,43 @@ describe('EvalGraphComponent', () => {
     });
     const blunder = el.querySelector('.dot.blunder') as HTMLElement;
     expect(blunder).not.toBeNull();
-    expect(parseFloat(blunder.style.left)).toBeCloseTo(66.667, 2);   // Stellung 2 von 3
-    expect(parseFloat(blunder.style.top)).toBe(80);                    // 100 − 20 %
+    expect(percent(blunder.style.left)).toBeCloseTo(66.667, 2);   // Stellung 2 von 3
+    expect(percent(blunder.style.top)).toBe(80);                    // 100 − 20 %
     expect(el.querySelectorAll('.dot.mistake').length).toBe(1);
+  });
+
+  const edgeMarks: EvalGraphMark[] = [
+    { ply: 0, kind: 'great', color: '#5b8fd6', symbol: '!' }, { ply: 1, kind: 'blunder', color: '#ca3431', symbol: '??' }];
+
+  function expectInside(el: HTMLElement): void {
+    const g = el.querySelector('.graph')!.getBoundingClientRect();
+    const dots = Array.from(el.querySelectorAll('.dot'));
+    expect(dots.length).toBe(2);
+    for (const d of dots) {
+      const r = d.getBoundingClientRect();
+      expect(r.top).toBeGreaterThanOrEqual(g.top);
+      expect(r.bottom).toBeLessThanOrEqual(g.bottom);
+      expect(r.right).toBeLessThanOrEqual(g.right);
+    }
+  }
+
+  it('Marken am oberen und unteren Anschlag liegen ganz in der Kurve (d15)', () => {
+    const { el } = setup([50, 100, 0], { marks: edgeMarks });
+    expectInside(el);
+    expect(getComputedStyle(el.querySelector('.dot.blunder .symbol')!).display).toBe('none');
+  });
+
+  it('E-Ink: die Marke zeigt ihr Zeichen, weiß mit schwarzem Rand (d15)', () => {
+    document.documentElement.classList.add('eink');
+    try {
+      const { el } = setup([50, 100, 0], { marks: edgeMarks });
+      const dot = el.querySelector('.dot.blunder')!;
+      expect(dot.textContent).toBe('??');
+      expect(getComputedStyle(dot.querySelector('.symbol')!).display).not.toBe('none');
+      expect(getComputedStyle(dot).backgroundColor).toBe('rgb(255, 255, 255)');
+      expect(getComputedStyle(dot).borderTopColor).toBe('rgb(0, 0, 0)');
+      expectInside(el);
+    } finally { document.documentElement.classList.remove('eink'); }
   });
 
   it('kein Punkt auf einer Lücke', () => {
@@ -94,7 +131,7 @@ describe('EvalGraphComponent', () => {
     expect((el.querySelector('.dot.brilliant') as HTMLElement).style.backgroundColor).toBe('rgb(38, 194, 163)');
     expect((el.querySelector('.dot.great') as HTMLElement).style.backgroundColor).toBe('rgb(91, 143, 214)');
     expect((el.querySelector('.dot.miss') as HTMLElement).style.backgroundColor).toBe('rgb(238, 107, 85)');
-    expect(parseFloat((el.querySelector('.dot.great') as HTMLElement).style.left)).toBe(50);   // Stellung 2 von 4
+    expect(percent((el.querySelector('.dot.great') as HTMLElement).style.left)).toBe(50);   // Stellung 2 von 4
   });
 
   it('Marke am aktuellen Zug (−1 = Startstellung ganz links)', () => {

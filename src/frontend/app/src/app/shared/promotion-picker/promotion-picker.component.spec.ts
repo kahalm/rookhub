@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideTranslateService } from '@ngx-translate/core';
 import { PromotionPickerComponent } from './promotion-picker.component';
 import { Key } from 'chessground/types';
+import { mountWithComponentStyles } from '../../testing/contrast';
 
 describe('PromotionPickerComponent', () => {
   function create(dest: Key, orientation: 'white' | 'black' = 'white', color: 'w' | 'b' = 'w'): PromotionPickerComponent {
@@ -158,5 +159,14 @@ describe('PromotionPickerComponent Tastatur (F8-018)', () => {
     expect(document.activeElement).not.toBe(opener);
     fixture.destroy();
     expect(document.activeElement).toBe(opener);
+  });
+});
+
+describe('PromotionPickerComponent Felder', () => {
+  it('sind deckend — Pfeile und Figuren darunter scheinen nicht durch', () => {
+    const cleanup = mountWithComponentStyles(PromotionPickerComponent, '<div class="promotion-piece"></div>');
+    try {
+      expect(getComputedStyle(document.querySelector('.promotion-piece')!).backgroundColor).toBe('rgb(255, 255, 255)');
+    } finally { cleanup(); }
   });
 });

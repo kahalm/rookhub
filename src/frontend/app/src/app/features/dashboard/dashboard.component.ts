@@ -242,10 +242,10 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
         <h2>{{ 'dashboard.chessableQueue.heading' | translate }}</h2>
         <mat-list>
           @for (imp of chessableActive; track imp.id) {
-            <mat-list-item>
+            <mat-list-item class="imp-row">
               <mat-icon matListItemIcon>cloud_download</mat-icon>
-              <span matListItemTitle>{{ imp.courseName || imp.bid }} — {{ imp.username }}</span>
-              <span matListItemLine>{{ imp.statusLabel }}</span>
+              <span matListItemTitle class="imp-name" [title]="imp.courseName || imp.bid">{{ imp.courseName || imp.bid }}</span>
+              <span matListItemLine class="imp-meta rh-dots"><span>{{ imp.username }}</span><span>{{ imp.statusLabel }}</span></span>
               <button mat-icon-button color="warn" matListItemMeta (click)="cancelChessableImport(imp)"
                       [appIconLabel]="'dashboard.chessableQueue.cancel' | translate">
                 <mat-icon>cancel</mat-icon>
@@ -310,16 +310,21 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     /* UI-Sweep z2 (z2-rk-dash-kurse-raster): auto-fit statt auto-fill — keine leere vierte Spur, die Kurse teilen sich die Breite. */
     mat-card.tile-wide .pinned-courses { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 1rem 1.5rem; }
     mat-card.tile-wide .pinned-course + .pinned-course { border-top: none; padding-top: 0; }
-    /* Bearbeitungsmodus: gleiche Rasteransicht, nur Schild + Steuerelemente als Overlay. */
+    /* Bearbeitungsmodus: gleiche Rasteransicht, dazu das Schild als Overlay und die Steuerleiste in einer eigenen Zeile über dem Kopf. */
     mat-card.tile-editing { position: relative; }
-    mat-card.tile-off { opacity: 0.45; }
+    /* Ausgeblendet: gestrichelt und flach statt abgeblasst — Text und Knöpfe bleiben lesbar (DESIGN 7). */
+    mat-card.tile-off { border: 1px dashed var(--mat-sys-outline); background: var(--mat-sys-surface); box-shadow: none; }
+    mat-card.tile-off, .tile-off mat-card-title, .tile-off mat-card-subtitle { color: var(--mat-sys-on-surface-variant); }
+    /* Gemischte Töne im Inhalt (--rh-ink) rechnen von der vollen Textfarbe aus, sonst dämpfen sie doppelt (DESIGN 3.1). */
+    mat-card.tile-off { --rh-ink: var(--mat-sys-on-surface); }
+    .tile-off .pinned-empty, .tile-off .pc-prog:not(.pc-prog-done) { color: var(--mat-sys-on-surface-variant); }
     .tile-controls .tc-drag { cursor: grab; }
     .tile-controls .tc-drag:active { cursor: grabbing; }
     .cdk-drag-preview .tc-drag { cursor: grabbing; }
     /* Ebene 2: Materials Knopfbeschriftung liegt selbst auf z-index 1 — bei Gleichstand gewann sie (später im Markup),
        ein Klick genau auf den Knopftext navigierte trotz Schild. */
     .tile-shield { position: absolute; inset: 0; z-index: 2; border-radius: inherit; }
-    .tile-controls { position: absolute; top: 6px; right: 6px; z-index: 3; display: flex; align-items: center; gap: 0;
+    .tile-controls { position: relative; align-self: flex-end; margin: 6px 6px 0; z-index: 3; display: flex; align-items: center; gap: 0;
       background: color-mix(in srgb, var(--mat-sys-surface-container-high, #2a2a2a) 92%, transparent);
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
       border-radius: 999px; padding: 3px; box-shadow: 0 2px 6px rgba(0,0,0,0.22); }
@@ -340,6 +345,13 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     .dashboard-grid.cdk-drop-list-dragging mat-card:not(.cdk-drag-placeholder) { transition: transform 200ms cubic-bezier(0, 0, 0.2, 1); }
     .tournament-link { cursor: pointer; text-decoration: none; color: inherit; }
     .tournament-link:hover { background: color-mix(in srgb, currentColor 4%, transparent); }
+    /* Chessable-Importe: der Kursname darf zwei Zeilen haben; Materials feste Zeilenhöhe und Grundlinien-Stützen entfallen dafür. */
+    .imp-row.mat-mdc-list-item { height: auto; min-height: 64px; }
+    .imp-row.mat-mdc-list-item .imp-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal;
+      overflow-wrap: anywhere; line-height: 1.3; margin: 12px 0 0; }
+    .imp-row.mat-mdc-list-item .imp-meta { display: flex; white-space: normal; margin-bottom: 10px; }
+    .imp-row.mat-mdc-list-item .imp-name::before, .imp-row.mat-mdc-list-item .imp-name::after,
+    .imp-row.mat-mdc-list-item .imp-meta::before { content: none; }
     /* Angepinnte-Kurse-Kachel: je Kurs Titel + Fortschrittsbalken + zwei Start-Buttons. */
     .pinned-courses { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 0.25rem; }
     .pinned-empty { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-style: italic; margin: 0; font-size: 0.9rem; }

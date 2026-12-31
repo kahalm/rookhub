@@ -102,6 +102,7 @@ public class GuessSessionDto
     /// plus alles, was seither gespielt wurde). Der LETZTE Eintrag erzeugt die Aufgabenstellung — die
     /// Liste endet also genau dort, wo die Lösung anfinge. Genau deshalb ist sie der Bewegungsraum der
     /// Blätter-Pfeile: weiter als bis hierhin kann man gar nicht kommen.
+    /// <para>Ist die Sitzung beendet, enthält sie die GANZE Partie samt Schlusszug.</para>
     /// <para>Nur in der Einzelansicht gefüllt, nicht in der Liste.</para>
     /// </summary>
     public List<GuessHistoryMoveDto> History { get; set; } = new();

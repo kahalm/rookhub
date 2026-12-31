@@ -263,6 +263,14 @@ describe('RegisterComponent — Datenschutz-Link an der Maske (UX-017)', () => {
     expect(link).not.toBeNull();
     expect(link.getAttribute('href')).toBe('/privacy');
     expect(link.textContent!.trim()).toBe('auth.register.privacyNote');
+    // Links unter dem Hauptknopf beginnen an einer Kante (Textanfang, nicht Kasten).
+    const textLeft = (a: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(a);
+      return range.getBoundingClientRect().left;
+    };
+    const login = fixture.nativeElement.querySelector('mat-card-actions a[href^="/login"] .mdc-button__label') as Element;
+    expect(Math.abs(textLeft(link) - textLeft(login))).toBeLessThanOrEqual(2);
   });
 });
 

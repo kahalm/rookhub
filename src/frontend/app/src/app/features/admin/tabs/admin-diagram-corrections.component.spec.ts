@@ -71,6 +71,19 @@ describe('AdminDiagramCorrectionsComponent', () => {
     expect(el.textContent).not.toContain('8/8/8/8');   // FEN nie roh
   });
 
+  it('d15: a reviewed row fades boards and texts, never the copy buttons or the book link', async () => {
+    await answer([row(1, { reviewedAt: '2026-12-14T10:00:00Z', reviewedBy: 'admin' })]);
+    const line = el.querySelector('.row.done')!;
+    for (const target of [...line.querySelectorAll('figcaption button'), line.querySelector('a.book')!]) {
+      for (let n: Element = target; n !== line.parentElement; n = n.parentElement!) {
+        expect(getComputedStyle(n).opacity).withContext(`${n.tagName}.${n.className}`).toBe('1');
+      }
+    }
+    for (const sel of ['app-chess-board', 'figcaption .cap', '.info .mark']) {
+      expect(getComputedStyle(line.querySelector(sel)!).opacity).withContext(sel).toBe('0.55');
+    }
+  });
+
   it('„Reviewed“ saves and reloads the list', async () => {
     await answer([row(1)]);
     (el.querySelector('.review-btn') as HTMLButtonElement).click();

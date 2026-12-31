@@ -82,7 +82,8 @@
   flex: 0 0 var(--rd-panel-w, clamp(300px, 32vw, 460px));
   display: flex; flex-direction: column; gap: 6px;
   padding: 4px 8px 8px;
-  background: var(--mat-sys-surface);
+  /* nur background-color: die Kurzform löschte den Weiterscroll-Schatten (rh-scroll-hint-y, styles.scss) */
+  background-color: var(--mat-sys-surface);
   overflow-y: auto;
 }
 

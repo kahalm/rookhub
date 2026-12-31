@@ -363,13 +363,17 @@ export class MoveComparisonComponent implements OnInit {
   });
   readonly boardFen = computed(() => this.view()?.fen ?? this.data()?.fen ?? new Chess().fen());
 
-  /** Ohne Auswahl: je Kandidat ein Pfeil — der beste grün, die übrigen blass. */
+  /** Ohne Auswahl: je Kandidat ein Pfeil — der beste grün, die übrigen blass, mit der Rangziffer der Liste. */
   readonly boardArrows = computed<BoardArrow[]>(() => {
     const v = this.view();
     if (v) return v.arrows;
     const d = this.data();
     if (!d) return [];
-    return d.candidates.map(c => ({ from: c.uci.slice(0, 2), to: c.uci.slice(2, 4), brush: c.isBest ? 'green' : 'paleBlue' }));
+    return d.candidates.map((c, i) => ({
+      from: c.uci.slice(0, 2), to: c.uci.slice(2, 4), brush: c.isBest ? 'green' : 'paleBlue',
+      ...(c.isBest ? {} : { lineWidth: 10 }),
+      ...(c.state === 'done' && d.bestUci ? { label: String(i + 1) } : {}),
+    }));
   });
 
   ngOnInit(): void {

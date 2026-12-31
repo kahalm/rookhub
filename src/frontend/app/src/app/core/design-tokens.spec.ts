@@ -123,6 +123,16 @@ describe('Design-Tokens (_tokens.scss)', () => {
     expect(Math.min(diff, 360 - diff)).toBeGreaterThanOrEqual(25);
   });
 
+  it('Balken der Trainingsziele (--rh-theme-bar): 3:1 gegen die Balkenbahn, hell und dunkel', () => {
+    for (const dark of [false, true]) {
+      setDark(dark);
+      const card = resolve('var(--mat-sys-surface-container-low)')!, ink = resolve('var(--mat-sys-on-surface)')!;
+      const track = card.map((c, i) => c * 0.9 + ink[i] * 0.1) as Rgb;
+      const ratio = contrast(token('--rh-theme-bar')!, track);
+      expect(ratio).withContext(`${dark ? 'dunkel' : 'hell'}: ${ratio.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it('jeder Token wechselt mit dem Dunkelmodus', () => {
     setDark(false);
     const light = TOKENS.map(token);

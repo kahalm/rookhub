@@ -19,7 +19,7 @@ export const SOLVING_STATES = ['AWAITING_USER_MOVE', 'THINKING', 'PLAYING'] as c
  * bleibt, damit die Aufrufer weiter `[mode]` nachschlagen.
  */
 const SHARED_ACTION_KEYS = {
-  reset: 'solver.actions.reset', mouseslip: 'solver.actions.mouseslip', giveUp: 'solver.actions.giveUp',
+  reset: 'common.reset', mouseslip: 'solver.actions.mouseslip', giveUp: 'solver.actions.giveUp',
 } as const;
 
 /** Tooltip des Mausrutschers, solange er den Fehlzug verzeiht (Woodpecker). */

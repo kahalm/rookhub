@@ -1,4 +1,5 @@
 import { of, throwError } from 'rxjs';
+import { inFrame } from '../../testing/phone-frame';
 import { ActivityPresetsCardComponent } from './activity-presets-card.component';
 
 function make() {
@@ -86,5 +87,20 @@ describe('ActivityPresetsCardComponent', () => {
     const el = (await render()).nativeElement as HTMLElement;
     expect(el.querySelector('mat-card-subtitle')).toBeNull();
     expect(el.querySelector('mat-card-title app-help-hint')).not.toBeNull();
+  });
+
+  it('Handy: „Vorlage anlegen“ steht einzeilig in einer Zeile über die ganze Formularbreite', async () => {
+    const fixture = await render();
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector('.actions button')!.lastChild!.textContent = 'Vorlage anlegen';
+    for (const width of [358, 390]) {
+      inFrame(el, width, root => {
+        const form = root.querySelector('.preset-form')!.getBoundingClientRect(), actions = root.querySelector('.preset-form .actions')!;
+        expect(actions.getBoundingClientRect().width).withContext(String(width)).toBeCloseTo(form.width, 0);
+        const button = actions.querySelector('button')!;
+        expect(getComputedStyle(button).whiteSpace).toBe('nowrap');
+        expect(button.getBoundingClientRect().right).withContext(String(width)).toBeLessThanOrEqual(form.right);
+      });
+    }
   });
 });

@@ -297,6 +297,6 @@ export class EndlessConfigComponent {
       ? [0, FIRST_RUN_ANCHOR1_INDEX, FIRST_RUN_ANCHOR2_INDEX, last]
       : [0, CHAIN_T1_INDEX, CHAIN_T2_INDEX, last];
     const marks = [...new Set(raw.map(i => Math.min(Math.max(i, 0), last)))].sort((a, b) => a - b);
-    return marks.map(i => ({ puzzle: i + 1, rating: chainRatingAt(i, s, t1, t2, fr) }));
+    return marks.map(i => ({ puzzle: i + 1, rating: Math.min(chainRatingAt(i, s, t1, t2, fr), this.puzzleRange().max) }));
   }
 }

@@ -304,18 +304,19 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     (trigger.nativeElement as HTMLElement).click();
     fixture.detectChanges();
 
+    // Einstellungen vor Export vor Teilen, Löschen zuletzt (DESIGN 5.5)
+    const order = ['repertoire.trainOrder.title', 'common.edit', 'repertoire.lock.toggle', 'repertoire.list.convertToCourse',
+      'common.downloadLines', 'common.downloadTree', 'repertoire.share.action', 'common.delete'];
     const labels = menuItemLabels();
-    expect(labels.length).toBe(8);
-    // Einstellung vor Export (DESIGN 5.5): „Reihenfolge im Training“ zuerst, Löschen zuletzt
-    expect(labels[0]).toContain('repertoire.trainOrder.title');
-    expect(labels[6]).toContain('repertoire.lock.toggle');
-    expect(labels[7]).toContain('common.delete');
-    expect(labels.join(' ')).toContain('common.downloadLines');
-    expect(labels.join(' ')).toContain('common.downloadTree');
-    expect(labels.join(' ')).toContain('repertoire.list.convertToCourse');
-    expect(labels.join(' ')).toContain('repertoire.share.action');
-    expect(labels.join(' ')).toContain('common.edit');
-    expect(labels.join(' ')).toContain('common.delete');
+    expect(labels.length).toBe(order.length);
+    order.forEach((key, i) => expect(labels[i]).toContain(key));
+  });
+
+  it('Handy: ohne Repertoire trägt „Neu“ seinen Kurztext, neben „Gesamtbaum“ nur das Symbol', async () => {
+    const shortText = (el: HTMLElement) => inFrame(el, 390, root => getComputedStyle(root.querySelector('.new-short')!).display);
+    expect(shortText((await render([])).nativeElement)).toBe('inline');
+    TestBed.resetTestingModule();
+    expect(shortText((await render([rep(1)])).nativeElement)).toBe('none');
   });
 
   // UI-Sweep 2026-10-11 (r2-rg-rep-cards): die API schickt die Art als NAMEN — „None" zeigt keine Marke mehr,

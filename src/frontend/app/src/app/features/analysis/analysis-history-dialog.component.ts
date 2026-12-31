@@ -38,10 +38,13 @@ const START_BOARD = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR';
                 <span class="head">
                   <span class="name">{{ e.title || (fromStart(e) ? ('analysis.history.fromStart' | translate) : ('analysis.history.fromPosition' | translate)) }}</span>
                   @if (e.starCount > 0) { <span class="stars">★ {{ e.starCount }}</span> }
-                  <span class="muted small">{{ e.updatedAt | date:'short' }}</span>
                 </span>
                 <span class="preview">{{ (e.preview | san:'text') || ('analysis.history.noMoves' | translate) }}</span>
-                <span class="muted small">{{ 'analysis.history.moves' | translate:{ count: e.moveCount } }}@if (e.nodeCount > e.moveCount) { · {{ 'analysis.history.variationMoves' | translate:{ count: e.nodeCount - e.moveCount } }}}</span>
+                <span class="muted small rh-dots">
+                  <span>{{ e.updatedAt | date:'short' }}</span>
+                  <span>{{ 'analysis.history.moves' | translate:{ count: e.moveCount } }}</span>
+                  @if (e.nodeCount > e.moveCount) { <span>{{ 'analysis.history.variationMoves' | translate:{ count: e.nodeCount - e.moveCount } }}</span> }
+                </span>
               </button>
               <button mat-icon-button type="button" (click)="remove(e)" [appIconLabel]="'common.delete' | translate">
                 <mat-icon>delete</mat-icon>

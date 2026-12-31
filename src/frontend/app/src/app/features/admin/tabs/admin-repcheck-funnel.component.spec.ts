@@ -123,6 +123,43 @@ describe('AdminRepcheckFunnelComponent (Admin „RepCheck-Trichter")', () => {
     await f.whenStable();
   });
 
+  it('Filterkasten ist zu; „Filter ▾“ öffnet ihn, Zahl und Chips zeigen abweichende Werte (d15)', async () => {
+    const f = await open();
+    pending().flush(sample());
+    await f.whenStable();
+    const toggle = el(f).querySelector<HTMLButtonElement>('.filters-toggle')!;
+    const chips = () => [...el(f).querySelectorAll<HTMLButtonElement>('.filter-chip')];
+    expect(el(f).querySelector('.filters')).toBeNull();
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.textContent).not.toContain('(');
+    expect(chips()).toEqual([]);
+    toggle.click();
+    await f.whenStable();
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.getAttribute('aria-controls')).toBe(el(f).querySelector('.filters')!.id);
+    expect(el(f).querySelectorAll('.filters app-iso-date-field').length).toBe(2);
+
+    comp(f).setKind('guest');
+    comp(f).setFrom('2026-01-01');
+    comp(f).setTo('2026-02-01');
+    http.match(r => r.url === REPCHECK_FUNNEL_URL).at(-1)!.flush(sample());
+    toggle.click();
+    await f.whenStable();
+    expect(toggle.textContent).toContain('(2)');                        // von/bis ist EIN Filter
+    expect(chips().map(c => c.dataset['chip'])).toEqual(['period', 'kind']);
+    expect(chips()[0].textContent).toContain('Feb 1, 2026');
+    chips()[0].click();
+    const req = pending();
+    expect(req.request.params.get('to')).toBe(isoDay(new Date()));
+    expect(req.request.params.get('kind')).toBe('guest');
+    req.flush(sample());
+    await f.whenStable();
+    expect(chips().map(c => c.dataset['chip'])).toEqual(['kind']);
+    comp(f).setFrom('');                                                 // leer = Vorgabe des Servers, kein Filter
+    pending().flush(sample());
+    expect(comp(f).filterChips().map(c => c.key)).toEqual(['kind']);
+  });
+
   it('Tabelle: Gäste gekennzeichnet, nach Verbindungsdatum sortierbar, erreichte Stufen mit Häkchen', async () => {
     const f = await open();
     pending().flush(sample());
@@ -174,6 +211,8 @@ describe('AdminRepcheckFunnelComponent (Admin „RepCheck-Trichter")', () => {
     el(f).style.display = 'block';
     el(f).style.width = '390px';
     pending().flush(sample());
+    await f.whenStable();
+    el(f).querySelector<HTMLButtonElement>('.filters-toggle')!.click();
     await f.whenStable();
     const wrap = el(f).querySelector('.table-scroll') as HTMLElement;
     expect(wrap.scrollWidth).toBeGreaterThan(wrap.clientWidth);

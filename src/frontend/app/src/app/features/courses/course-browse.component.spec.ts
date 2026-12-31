@@ -405,7 +405,7 @@ describe('CourseBrowseComponent Layout', () => {
   // b1-rk-browse-tablet-eng (DESIGN 4.2/5.12): einspaltig bis 899.98 px, Brett mittig bis Fensterhöhe.
   // b1-rk-browse-liste-kasten-einspaltig (DESIGN 5.3): einspaltig läuft die Liste mit der Seite, Kapitelköpfe kleben.
   it('einspaltig bis 899.98 px: Liste ohne eigenen Kasten, Brett bis Fensterhöhe, Kapitelköpfe kleben', () => {
-    const plain = css.replace(/\[_ngcontent-%COMP%\]/g, '');
+    const plain = css.replace(/\[_ngcontent-%COMP%\]/g, '').replace(/%NS%/g, '');
     const at = plain.indexOf('@media (max-width: 899.98px)');
     expect(at).toBeGreaterThan(-1);
     const single = plain.slice(at, plain.indexOf('@media', at + 10));
@@ -413,7 +413,7 @@ describe('CourseBrowseComponent Layout', () => {
     expect(single).toMatch(/\.line-list \{[^}]*max-height: none;[^}]*overflow: visible/);
     expect(single).not.toContain('260px');
     expect(single).toMatch(/\.chapter-head \{[^}]*position: sticky; top: 0/);
-    expect(single).toMatch(/\.board-wrap \{ ?max-width: min\(100%, max\(320px, (calc\()?100vh - 300px\)?\)\)/);
+    expect(single).toMatch(/\.board-pane \{ ?--browse-board: ?min\(100%, ?max\(320px, ?(calc\()?100vh - 300px\)?\)\)/);
     // die 768-px-Stufe stellt das Layout nicht mehr um
     const tab = plain.slice(plain.indexOf('@media (max-width: 768px)'));
     expect(tab.slice(0, tab.indexOf('}', tab.indexOf('}') + 1))).not.toContain('flex-direction');
@@ -526,7 +526,7 @@ describe('CourseBrowseComponent Layout', () => {
   // a1-rk-browse-laptop-linienknoepfe-falz: Untergrenze 400 px statt 560 px — am Laptop (768 px hoch) folgt das Brett
   // der Höhe, „Vorige/Nächste Linie“ bleiben über der Falz.
   it('bindet die Brettbreite an die Fensterhöhe (bis 820 px, Untergrenze 400 px)', () => {
-    expect(css).toMatch(/\.board-wrap[^{]*\{[^}]*max\(400px, (calc\()?100vh - 300px[^}]*820px/);
+    expect(css).toMatch(/\.board-pane[^{]*\{[^}]*browse-board: ?min\(60vw, ?max\(400px, ?(calc\()?100vh - 324px[^}]*820px/);
     expect(css).not.toContain('max(560px');
   });
   // a1-rk-zugnummer-allein: Zugnummer und weißer Zug in einem nicht umbrechenden Stück (DESIGN 5.13).
@@ -544,7 +544,7 @@ describe('CourseBrowseComponent Layout', () => {
     expect(at).toBeGreaterThan(-1);
     const wide = plain.slice(at);
     expect(wide).toMatch(/\.browse-container \{ ?max-width: min\(var\(--page-max-width-wide, 1880px\), 96vw\)/);
-    expect(wide).toMatch(/\.board-wrap, \.move-strip, \.comment-card \{ ?max-width: min\(60vw, (calc\()?100vh - 300px\)?\)/);
+    expect(wide).toMatch(/\.board-pane \{ ?--browse-board: ?min\(60vw, ?(calc\()?100vh - 324px\)?\)/);
     expect(plain.slice(0, at)).not.toContain('--page-max-width-wide');
   });
 
@@ -620,6 +620,19 @@ describe('CourseBrowseComponent Layout', () => {
     }
 
     afterEach(() => TestBed.resetTestingModule());
+
+    // d15-rk-browse-zugfolge-brettkante / -linienliste-ohne-weiterscroll-schatten
+    for (const [width, height] of [[820, 1180], [1366, 768], [1920, 1080]]) {
+      it(`${width} × ${height}: die Zugfolge beginnt und endet an der Brettkante; Schatten nur neben dem Brett`, () => {
+        const m = inFrame(render(), width, root => ({
+          board: root.querySelector('.board-wrap')!.getBoundingClientRect(), strip: root.querySelector('.move-strip')!.getBoundingClientRect(),
+          shadow: getComputedStyle(root.querySelector('aside.line-list.rh-scroll-hint-y')!).backgroundImage,
+        }), height);
+        expect(Math.abs(m.strip.left - m.board.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(m.strip.right - m.board.right)).toBeLessThanOrEqual(1);
+        if (width < 900) expect(m.shadow).toBe('none'); else expect(m.shadow).toContain('radial-gradient');
+      });
+    }
 
     it('Tippzonen am Handy genau über dem Brett, nicht über dem, was darunter steht', () => {
       const m = inFrame(render(), 390, root => {

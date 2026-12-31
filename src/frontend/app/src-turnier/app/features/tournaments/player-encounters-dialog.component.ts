@@ -48,10 +48,7 @@ const POLL_MS = 3000;
   standalone: true,
   imports: [MatDialogModule, RouterLink, MatButtonModule, MatIconModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, LocalScorePipe],
   template: `
-    <h2 mat-dialog-title class="enc-title">
-      @if (chessTitle(player().title); as t) { <span class="enc-ptitle">{{ t }}</span> }
-      {{ player().name }}
-    </h2>
+    <h2 mat-dialog-title class="enc-title">@if (chessTitle(player().title); as t) {<span class="enc-ptitle">{{ t }}</span>&nbsp;}{{ player().name }}</h2>
     <mat-dialog-content>
       <p class="enc-sub">
         @if (player().elo) { <span>{{ player().elo }}</span> }
@@ -145,7 +142,7 @@ const POLL_MS = 3000;
   `,
   styles: [`
     .enc-title { overflow-wrap: anywhere; }
-    .enc-ptitle { font-weight: 700; margin-right: 0.25rem; }
+    .enc-ptitle { font-weight: 700; }
     .enc-sub { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin: 0 0 0.5rem; color: var(--mat-sys-on-surface-variant); }
     .enc-points { font-weight: 500; color: var(--mat-sys-on-surface); }
     .enc-list { list-style: none; margin: 0; padding: 0; }
@@ -176,7 +173,7 @@ const POLL_MS = 3000;
     .enc-hint { color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; margin: 0.75rem 0 0.5rem; }
     .enc-error { color: var(--rh-error); }
     .enc-fetch { margin-top: 0.25rem; }
-    .empty-state { color: var(--mat-sys-on-surface-variant); }
+    .empty-state { margin: 0; padding: 8px 0 4px; text-align: left; color: var(--mat-sys-on-surface-variant); }
   `]
 })
 export class PlayerEncountersDialogComponent {

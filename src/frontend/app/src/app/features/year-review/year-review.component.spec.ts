@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { resolveColor, parseColor } from '../../testing/contrast';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -131,11 +132,17 @@ describe('Jahresrückblick: Seiten', () => {
     }
   });
 
-  it('ohne Daten: leerer Zustand mit Wegen weiter, kein Teilen', async () => {
+  it('ohne Daten: leerer Zustand mit genau einem Weg weiter, kein Teilen', async () => {
     const f = await own(sampleOwn({ review: emptyReview() }));
     expect(f.nativeElement.querySelector('.empty')).not.toBeNull();
-    expect(f.nativeElement.querySelector('a[href="/puzzles"]')).not.toBeNull();
+    expect([...f.nativeElement.querySelectorAll('.empty-links a')].map((a: Element) => a.getAttribute('href'))).toEqual(['/puzzles']);
     expect(f.nativeElement.querySelector('.link-toggle')).toBeNull();
+  });
+
+  it('Links im Hinweis und der Teilen-Link tragen den Akzent statt der Browserfarbe', async () => {
+    const f = await own(sampleOwn({ externalMissing: ['fide'], externalPending: false, shareToken: 'abc' }));
+    for (const sel of ['.note a', '.link a'])
+      expect(parseColor(getComputedStyle(f.nativeElement.querySelector(sel)).color)).withContext(sel).toEqual(resolveColor('var(--rh-accent)'));
   });
 
   it('Link einschalten zeigt ihn, Ausschalten nimmt ihn weg', async () => {

@@ -74,6 +74,8 @@ function readOpen(): boolean {
             <mat-button-toggle value="local">{{ 'repertoire.holes.sourceLocal' | translate }}</mat-button-toggle>
           </mat-button-toggle-group>
         }
+        <!-- Datenbank und ihr Filterknopf brechen nur gemeinsam um. -->
+        <span class="db-group">
         <mat-button-toggle-group class="small" [value]="settings().database" (change)="setDatabase($event.value)"
                                  hideSingleSelectionIndicator="true" [attr.aria-label]="'repertoire.holes.database' | translate">
           <mat-button-toggle value="lichess">Lichess</mat-button-toggle>
@@ -85,6 +87,7 @@ function readOpen(): boolean {
             <mat-icon>tune</mat-icon>
           </button>
         }
+        </span>
       }
     </div>
 
@@ -228,10 +231,17 @@ function readOpen(): boolean {
     .title { display: inline-flex; align-items: center; gap: 2px; font: inherit; font-weight: 600; color: inherit;
       background: none; border: 0; cursor: pointer; padding: 0; margin-right: auto; }
     .small { font-size: 12px; }
+    .db-group { display: inline-flex; align-items: center; gap: 6px; flex: none; }
     .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
     .chip { font: inherit; font-size: 12px; padding: 2px 8px; border-radius: 12px; cursor: pointer;
       border: 1px solid color-mix(in srgb, currentColor 30%, transparent); background: transparent; color: inherit; }
     .chip.on { background: var(--mat-sys-primary); color: var(--mat-sys-on-primary, #fff); border-color: transparent; }
+    /* Am Touch-Gerät sichtbar 36 px, Trefferfläche 44 px (DESIGN 7). */
+    @media (pointer: coarse) {
+      .chips { gap: 8px; margin-top: 8px; }
+      .chip { min-height: 36px; padding: 6px 12px; position: relative; }
+      .chip::after { content: ''; position: absolute; inset: -4px 0; }
+    }
     .bar-slot { height: 4px; margin: 6px 0 2px; }
     .note { font-size: 13px; margin: 6px 0; color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
     table.moves { width: 100%; border-collapse: collapse; font-size: 13px; }

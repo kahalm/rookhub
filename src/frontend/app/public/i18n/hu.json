@@ -78,10 +78,13 @@
     "worksheet_conflict": "Valaki más közben módosította ezt a lapot. Újratöltöttük — ellenőrizd, és próbáld újra."
   },
   "common": {
+    "reset": "Visszaállítás",
     "optional": "Nem kötelező",
     "pickFriendFirst": "Előbb válassz legalább egy barátot.",
+    "durationHourMin": "{{h}} ó {{m}} perc",
     "durationMinSec": "{{m}} perc {{s}} mp",
     "durationSec": "{{s}} mp",
+    "openPuzzle": "Feladvány megnyitása",
     "paginator": {
       "itemsPerPage": "Elem oldalanként:",
       "firstPage": "Első oldal",
@@ -169,9 +172,6 @@
     "stats": "Statisztikák",
     "trainingGoals": "Edzéscélok",
     "installApp": "Install app (Android)",
-    "themeSystem": "System theme",
-    "themeLight": "Light theme",
-    "themeDark": "Dark theme",
     "theme": "Téma",
     "chessable": "Chessable",
     "catalog": "Katalógus",
@@ -521,6 +521,7 @@
     "lichessUsername": "Lichess felhasználónév",
     "saving": "Mentés...",
     "saved": "Profil mentve",
+    "personTitle": "Név és azonosítók",
     "loadFailed": "Nem sikerült betölteni a profilodat. Az alábbi eszközbeállítások kapcsolat nélkül is működnek.",
     "saveFailed": "Nem sikerült menteni a profilt",
     "searchFailed": "Sikertelen keresés",
@@ -695,6 +696,7 @@
       "done": "A jelszó sikeresen megváltozott.",
       "wrongPassword": "A jelenlegi jelszó helytelen.",
       "mismatch": "A jelszavak nem egyeznek.",
+      "needsAll": "Töltsd ki mindhárom mezőt.",
       "failed": "A jelszót nem sikerült módosítani."
     },
     "displayNameHint": "Ez jelenik meg másoknak a „{{username}}” helyett.",
@@ -1047,7 +1049,7 @@
       "toLine": "Címzett: {{name}} · értékszám {{rating}}",
       "solve": "Megoldás",
       "emptyInbox": "Nincs nyitott kihívás.",
-      "emptySent": "Még nem küldtél kihívást.",
+      "emptySent": "Még nem küldtél kihívást. A feladványnál a „Küldés ismerősnek” gombbal hívhatsz ki valakit.",
       "statusSolved": "megoldva {{time}} mp alatt",
       "statusFailed": "elbukva",
       "statusPending": "nyitott"
@@ -1056,7 +1058,6 @@
       "title": "Revans a feladványaidon",
       "solved": "{{name}} megoldotta a feladványt, amelyen te elbuktál (értékszám {{rating}}) 😈",
       "failed": "{{name}} szintén elbukott a feladványodon (értékszám {{rating}}) 😅",
-      "openPuzzle": "Feladvány megnyitása",
       "empty": "Még nincs revans-próbálkozás a feladványaidon."
     },
     "aria": {
@@ -1216,7 +1217,9 @@
       "color": "Szín",
       "colorAuto": "Automatikus (fejezetenként felismerve)",
       "colorOtherBlack": "Sötétként felismert fejezetek: {{count}}. Ezután világosként számítanak.",
+      "colorOtherBlackOne": "Egy fejezet sötétként van felismerve. Ezután világosként számít.",
       "colorOtherWhite": "Világosként felismert fejezetek: {{count}}. Ezután sötétként számítanak.",
+      "colorOtherWhiteOne": "Egy fejezet világosként van felismerve. Ezután sötétként számít.",
       "colorLostTargetBlack": "A(z) „{{name}}” színe mostantól világos, ezért sötéttel már nem az írási célod.",
       "colorLostTargetWhite": "A(z) „{{name}}” színe mostantól sötét, ezért világossal már nem az írási célod.",
       "useForExtensionHint": "Ha be van kapcsolva, a RepCheck bővítmény ezt a repertoárt használja az eltérések felismerésére, a játékos-felkészülés pedig a vonalait edzésvonalként kínálja egy ellenfél ellen.",
@@ -1235,7 +1238,7 @@
       "info": "Info",
       "infoTooltip": "Info vonal: magyarázat átkattintáshoz, az edző nem kérdezi ki",
       "empty": "Nincs vonal ebben a repertoárban.",
-      "noChapter": "(Fejezet nélkül)",
+      "noChapter": "Fejezet nélkül",
       "lineN": "{{n}}. változat",
       "toggleChapter": "Fejezet ki-⁠/becsukása",
       "showMore": "További {{count}} vonal megjelenítése",
@@ -1339,7 +1342,8 @@
       "uploadFailed": "A feltöltés nem sikerült",
       "deleteFailed": "A fájlt nem sikerült törölni.",
       "splitLines": "Változatok szétbontása külön vonalakra",
-      "splitLinesHint": "Minden változatokat tartalmazó játszma vonalanként külön játszmává válik (mint a kurzusimportnál). Az ismétlődő vonalak és a hosszabbakban már benne lévők kimaradnak.",
+      "splitLinesHint": "Minden változatokat tartalmazó játszma vonalanként külön játszmává válik (mint a kurzusimportnál).",
+      "splitLinesHelp": "Az ismétlődő vonalak és a hosszabbakban már benne lévők kimaradnak.",
       "uploadSplit": "{{lines}} vonal ({{dropped}} ismétlődő kihagyva)"
     },
     "positionFilter": {
@@ -1351,7 +1355,6 @@
     },
     "share": {
       "action": "Megosztás",
-      "title": "„{{name}}” megosztása",
       "hint": "Válaszd ki, mely ismerőseiddel osztod meg ezt a repertoárt. Megnézhetik, letölthetik és saját haladással edzhetik, de nem szerkeszthetik és nem oszthatják tovább. A hozzá mentett videóidat is látják.",
       "sharedWith": "Megosztva vele",
       "pickFriends": "Ismerősök hozzáadása",
@@ -1459,6 +1462,7 @@
       "all": "Mind",
       "none": "Egyik sem",
       "create": "Repertoár létrehozása",
+      "needLines": "Válassz ki legalább egy változatot.",
       "description": "{{n}} változat kijelölése innen: „{{source}}”.",
       "created": "„{{name}}” létrehozva {{n}} változattal.",
       "open": "Megnyitás",
@@ -1613,6 +1617,7 @@
       "buttonShort": "{{selected}} / {{total}}",
       "choose": "Repertoárok kiválasztása",
       "chooseHint": "Az új saját repertoárjaid maguktól bekerülnek. A megosztottakat és a felkészüléseket egyenként adhatod hozzá.",
+      "chooseHintTarget": "Az írási cél mindig benne van.",
       "groupOwn": "Saját",
       "groupPrep": "Felkészülések",
       "prepBadge": "Prep",
@@ -1759,6 +1764,7 @@
         "next": "Tovább",
         "finish": "Befejezés",
         "pathEnd": "Itt véget ér az út.",
+        "nothingHere": "Ehhez az álláshoz nincs mit gyakorolni a kiválasztásodban.",
         "done": "A gyakorlás véget ért",
         "questions": "Kérdések: {{count}}",
         "mistakes": "Hibák: {{count}}",
@@ -1878,9 +1884,6 @@
       "loadTeamDetailsFailed": "Nem sikerült betölteni a csapat adatait",
       "groups": "Az esemény csoportjai"
     },
-    "public": {
-      "notFound": "A verseny nem található."
-    },
     "share": {
       "title": "Verseny megosztása",
       "copyLink": "Link másolása",
@@ -1909,9 +1912,10 @@
       "title": "Élő táblák",
       "back": "Vissza a versenyhez",
       "notLinked": "Ehhez a versenyhez nincs Lichess- vagy chess.com-közvetítés kapcsolva.",
-      "linkLabel": "A közvetítés linkje (Lichess vagy chess.com)",
+      "linkLabel": "A közvetítés linkje",
       "linkHint": "A verseny vagy egy forduló linkje a lichess.org/broadcast vagy a chess.com/events oldalon",
       "link": "Közvetítés kapcsolása",
+      "linkFirst": "Előbb add meg a közvetítés linkjét.",
       "loginToLink": "Jelentkezz be a közvetítés kapcsolásához",
       "linked": "Közvetítés kapcsolva.",
       "linkFailed": "A közvetítést nem sikerült kapcsolni.",
@@ -2015,6 +2019,8 @@
         "atLive": "Élő",
         "atLiveTip": "A tábla követi a játszmát — az új lépések maguktól megjelennek.",
         "toLive": "Vissza az élő állásra",
+        "atEnd": "Végállás",
+        "toEnd": "A végálláshoz",
         "engine": "Motor",
         "lines": "Változatok",
         "ownMoves": "Saját lépések",
@@ -2160,7 +2166,7 @@
       "enPassantForced": "Kötelező en passant",
       "enPassantForcedHint": "Anarchy-tábla: ha van en passant ütés, akkor kötelező eljátszani.",
       "offPathWarn": "Figyelmeztetés rossz elágazásnál",
-      "offPathWarnHint": "Ennyi lépés után a megoldáson kívül (Stockfish ellen) figyelmeztet, ha már nem nyersz egyértelműen (+2). 0 = soha."
+      "offPathWarnHint": "Ennyi lépés után a megoldáson kívül (Stockfish ellen) figyelmeztet, ha már nem nyersz egyértelműen (+2). 0 = soha."
     },
     "offPathWarning": "Lehet, hogy itt tévedtél — az állás már nem egyértelműen nyert számodra. Érdemes visszaállítani vagy feladni.",
     "offPathWarningEqual": "Lehet, hogy itt tévedtél — az állás már nem kiegyensúlyozott. Érdemes visszaállítani vagy feladni.",
@@ -2317,6 +2323,7 @@
       "owned": "Saját tanfolyam",
       "pinFailed": "A kitűzést nem sikerült módosítani.",
       "plies": "{{count}} féllépés",
+      "pliesOne": "{{count}} féllépés",
       "positionLines": "Megoldás nélküli állások",
       "positionOnly": "csak állás",
       "positions": "Állások (soronként egy)",
@@ -2370,7 +2377,6 @@
     "sectionSharedWithMe": "Velem megosztva",
     "sectionSharedWithMeHint": "Tanfolyamok, amelyeket más tagok megosztottak veled.",
     "share": {
-      "title": "A(z) „{{name}}” megosztása",
       "tooltip": "Tanfolyam megosztása",
       "hint": "Válaszd ki azokat az ismerősöket, akikkel megosztod ezt a tanfolyamot. Saját haladással dolgozhatják végig, de nem szerkeszthetik és nem oszthatják tovább. A hozzá mentett videóidat is látják.",
       "sharedWith": "Megosztva vele",
@@ -2388,7 +2394,7 @@
       "loadFailed": "A megosztási adatokat nem sikerült betölteni."
     },
     "link": {
-      "title": "A(z) „{{name}}” összekapcsolása",
+      "title": "Tanfolyam összekapcsolása",
       "hint": "Kapcsold össze ezt a tanfolyamot egy másikkal (pl. a hozzá tartozó munkafüzettel), hogy edzés közben gyorsan válthass köztük.",
       "currently": "Összekapcsolva ezzel: {{name}}",
       "unlink": "Kapcsolat megszüntetése",
@@ -2411,7 +2417,8 @@
       "count": "{{count}} kártya",
       "countOne": "1 kártya",
       "empty": "Nincs mit nyomtatni — nincs kiválasztott változat.",
-      "duplexHint": "Nyomtass kétoldalasan (a hosszú él mentén fordítva): minden hátoldali lap tükrözve van, így az elő- és hátoldalak fedik egymást. A hátterek nyomtatását NEM kell bekapcsolni.",
+      "duplexHint": "Nyomtass kétoldalasan, a hosszú él mentén fordítva.",
+      "duplexHelp": "Minden hátoldali lap tükrözve van, így az elő- és hátoldalak fedik egymást. A hátterek nyomtatását nem kell bekapcsolni.",
       "fromWhite": "világos szemszögéből",
       "fromBlack": "sötét szemszögéből",
       "noText": "Ehhez a változathoz nincs leírás.",
@@ -2667,14 +2674,14 @@
       "open": "Súgó a végtelen feladványmódhoz",
       "gameplayHeading": "Hogyan működik",
       "gameplayP1": "Növekvő nehézségű sakkfeladványokat oldasz meg. Egy beállítható értékelésen indulsz, és igyekszel minél feljebb jutni. Az értékelés közben magától emelkedik, eleinte gyorsan, később lassabban (lásd „Nehézségnövelés”).",
-      "gameplayP2": "<strong>3 életed</strong> van. Ha 0-ra csökken, a játék véget ér.",
+      "gameplayP2": "<strong>3 életed</strong> van. Ha 0-ra csökken, a futam véget ér.",
       "movesHeading": "Lépések és Stockfish",
       "movesP1": "Minden feladványnak van egy <strong>szándékolt megoldása</strong> (lépéssorozat). Amíg a helyes lépéseket játszod, követed a megoldásvonalat.",
       "movesP2": "Ha <strong>rossz lépést</strong> játszol, <strong>Stockfish</strong> (egy sakkmotor) átveszi a másik oldalt. Ezután szabadon játszol Stockfish ellen. Erősségét „A gép számítási mélysége” beállítással adhatod meg.",
       "movesItem1": "<strong>Stockfish mattolása</strong> alternatív megoldásnak számít – nem veszítesz életet!",
       "movesItem2": "<strong>Stockfish mattol téged</strong> – elveszítesz egy életet",
       "movesItem3": "A Stockfish elleni játék addig folytatódik, amíg matt vagy feladás nem következik be",
-      "buttonsHeading": "Gombok a játék közben",
+      "buttonsHeading": "Gombok a futam közben",
       "buttonsShowEval": "<strong>Értékelés mutatása</strong> – megmutatja a Stockfish értékelést (kezdet vs. most)",
       "buttonsReset": "<strong>Visszaállítás</strong> – visszaállítja a feladványt, de egy életet elvesz",
       "buttonsMouseslip": "<strong>Egércsúszás</strong> – visszavonja az utolsó hibás lépést (feladványonként egyszer, ingyen)",
@@ -2684,7 +2691,7 @@
       "settingsStockfishDepth": "<strong>A gép számítási mélysége</strong> – motor erőssége (1 = nagyon gyenge, 24 = maximális erő)",
       "settingsThemes": "<strong>Témák</strong> – opcionális: csak bizonyos taktikai témák (pl. \"villa szeg\")",
       "fasttrackHeading": "Nehézségnövelés",
-      "fasttrackP1": "A növekedés az eddigi teljesítményedhez igazodik: elemzi a közelmúlt meneteit, és kiszámítja azt az értékelést, ahol általában életet veszítesz.",
+      "fasttrackP1": "A növekedés az eddigi teljesítményedhez igazodik: elemzi a közelmúlt futamait, és kiszámítja azt az értékelést, ahol általában életet veszítesz.",
       "fasttrackPhase1": "<strong>1. fázis (1–{{p1End}}. feladvány)</strong> – Gyors növekedés az 1. küszöbig",
       "fasttrackPhase2": "<strong>2. fázis ({{p2Start}}–{{p2End}}. feladvány)</strong> – Növekedés az 1. és 2. küszöb között",
       "fasttrackPhase3": "<strong>3. fázis ({{p3Start}}. feladványtól)</strong> – Állandó lépésköz: {{flatStep}}",
@@ -2707,6 +2714,7 @@
       "themesPlaceholder": "pl. villa szeg",
       "themesHint": "Nem kötelező — a feladványhoz a témák közül egy is elég.",
       "thresholdExplain": "Értékelések, ahol általában életet veszítesz. Módosítsd, hogy gyorsabban vagy lassabban ugorj át a könnyebb feladványokon.",
+      "firstRunExplain": "Az első futamod gyorsan nehezedik. Utána az emelkedés a futamaidhoz igazodik, és itt módosíthatod.",
       "firstThreshold": "1. küszöb",
       "secondThreshold": "2. küszöb",
       "auto": "Auto: {{value}}",
@@ -2714,8 +2722,8 @@
       "curvePuzzle": "{{n}}. feladvány",
       "settings": "Beállítások",
       "highscore": "Csúcseredmény: {{rating}} értékelés",
-      "sessionsPlayed": "{{count}} menet játszva",
-      "sessionsPlayedOne": "{{count}} menet játszva",
+      "sessionsPlayed": "{{count}} futam játszva",
+      "sessionsPlayedOne": "{{count}} futam játszva",
       "viewHistory": "Előzmények megtekintése",
       "unfinishedRunTitle": "Befejezetlen futam:",
       "runLevel": "{{level}}. szint",
@@ -2723,8 +2731,8 @@
       "runLives": "{{lives}} élet",
       "runBest": "legjobb értékelés {{max}}",
       "continue": "Folytatás",
-      "archiveAndNew": "Archiválás és új játék",
-      "newGame": "Új játék",
+      "archiveAndNew": "Archiválás és új futam",
+      "newGame": "Új futam",
       "start": "Kezdés",
       "clearThemes": "Összes törlése",
       "advanced": "Finomhangolás"
@@ -2743,7 +2751,7 @@
       "phaseLabel": "{{phase}}. fázis ({{step}}. lépés)"
     },
     "gameOver": {
-      "title": "Játék vége",
+      "title": "Futam vége",
       "wonTitle": "Nyertél!",
       "wonSubtitle": "Teljesítetted az egész gauntletet.",
       "wonText": "A lánc le van győzve – indíts egy új futamot a következő kihívásért.",
@@ -2772,7 +2780,7 @@
     },
     "history": {
       "title": "Végtelen feladvány előzmények",
-      "noSessions": "Még nincs lejátszott menet.",
+      "noSessions": "Még nincs lejátszott futam.",
       "startPlaying": "Kezdj el játszani",
       "filterAll": "Összes",
       "filterActive": "Aktív",
@@ -2780,8 +2788,8 @@
       "selected": "{{count}} kiválasztva",
       "archive": "Archiválás",
       "unarchive": "Archiválás visszavonása",
-      "noArchivedSessions": "Nincsenek archivált menetek.",
-      "noActiveSessions": "Nincsenek aktív menetek.",
+      "noArchivedSessions": "Nincsenek archivált futamok.",
+      "noActiveSessions": "Nincsenek aktív futamok.",
       "colDate": "Dátum",
       "colMaxRating": "Max. értékelés",
       "colEloDelta": "Elo ±",
@@ -2857,8 +2865,7 @@
       "randomInBook": "Véletlenszerű a könyvből",
       "prevDaily": "Előző nap",
       "nextDaily": "Következő nap",
-      "backToPuzzle": "Vissza a feladványhoz",
-      "prev": "Vissza"
+      "backToPuzzle": "Vissza a feladványhoz"
     },
     "course": {
       "backToCourse": "A tanfolyamhoz",
@@ -3204,7 +3211,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Repónként az utolsó 5 futás · élőben webhookon át, frissítés 20 másodpercenként (👁 kattintás = a repó figyelése 10 másodpercenként)",
+      "subtitle": "Repónként az utolsó 5 futás · élőben webhookon át, egyébként 20 másodpercenként",
+      "subtitleHelp": "A repó neve melletti szem egy percen át 10 másodpercenként ellenőrzi a repót, futó folyamatnál annak végéig. Újabb kattintás leállítja.",
       "updated": "Frissítve",
       "runningBuild": "futó frontend",
       "live": "élő",
@@ -3238,7 +3246,8 @@
     },
     "menu": {
       "title": "Menü láthatósága",
-      "intro": "Határozd meg, ki melyik menüpontot látja. A rejtett bejegyzések akkor is le vannak tiltva, ha az oldal URL-jét közvetlenül nyitod meg. Az adminok mindig mindent látnak.",
+      "intro": "Határozd meg, ki melyik menüpontot látja.",
+      "introHelp": "A rejtett bejegyzések akkor is le vannak tiltva, ha az oldal URL-jét közvetlenül nyitod meg. Az adminok mindig mindent látnak.",
       "level": "Láthatóság",
       "groups": "Csoportok",
       "saved": "A menü láthatósága elmentve.",
@@ -3324,7 +3333,8 @@
     "roles": {
       "title": "Szerepkörök és jogosultságok",
       "systemBadge": "Rendszer",
-      "intro": "Definiálj szerepköröket a rögzített jogosultságkészletből, és rendeld hozzá őket a felhasználókhoz. Az „admin” szerepkör a szuperfelhasználó (minden jog), és a Felhasználók fülön lévő admin-kapcsolót követi.",
+      "intro": "Definiálj szerepköröket a rögzített jogosultságkészletből, és rendeld hozzá őket a felhasználókhoz.",
+      "introHelp": "Az „admin” szerepkör a szuperfelhasználó (minden jog), és a Felhasználók fülön lévő admin-kapcsolót követi.",
       "members": "{{count}} tag",
       "membersOne": "1 tag",
       "loadError": "A szerepköröket nem sikerült betölteni.",
@@ -3374,7 +3384,8 @@
         "rct_access": "Real Chess Training: bejelentkezés ott a RookHub-fiókkal és a tanfolyam fejezeteinek megnyitása"
       },
       "groupTitle": "Szerepkörök hozzárendelése egy csoporthoz",
-      "groupHint": "A csoport minden tagja megkapja ezeket a szerepköröket — aki csatlakozik, azonnal megkapja a jogokat, aki kilép, elveszíti őket. Az admin szerepkör és a „Minden bejelentkezett” itt nem érhető el.",
+      "groupHint": "A csoport minden tagja megkapja ezeket a szerepköröket — aki csatlakozik, azonnal megkapja a jogokat, aki kilép, elveszíti őket.",
+      "groupHintHelp": "Az admin szerepkör és a „Minden bejelentkezett” itt nem érhető el.",
       "rolesForGroup": "A(z) {{name}} csoport szerepkörei",
       "groups": "Csoportok: {{names}}",
       "groupRolesSaved": "A csoport szerepkörei elmentve — azonnal érvényesek."
@@ -3731,7 +3742,6 @@
     "calculating": "Számítás…",
     "engineOff": "Motor kikapcsolva",
     "flip": "Tábla megfordítása",
-    "reset": "Visszaállítás",
     "noMoves": "Még nincs lépés – játssz lépéseket a táblán.",
     "fen": "FEN",
     "loadFen": "FEN betöltése",
@@ -4040,6 +4050,8 @@
       "title": "Log offline activity",
       "intro": "Trained away from the screen? Log OTB games, board study, puzzle work or lessons — they count toward your goals just like online activity.",
       "kind": "Type",
+      "amountGames": "Játszmák",
+      "amountMinutes": "Percek",
       "note": "Megjegyzés",
       "add": "Add",
       "saved": "Activity saved",
@@ -4177,7 +4189,7 @@
       "title": "Chessable-tanfolyamok",
       "intro": "A Chessable-edzésidőd tanfolyamonként. Rendelj témát egy tanfolyamhoz, hogy az ideje helyesen számítson bele — hasznos, ha egy tanfolyam nem párosítható RookHub-repertoárhoz.",
       "unassignedOnly": "Csak téma nélküli tanfolyamok",
-      "none": "Még nincs rögzített Chessable-tanfolyam.",
+      "none": "Még nincs rögzített Chessable-idő: a RepCheck böngészőbővítmény méri, amikor a Chessable-n gyakorolsz.",
       "noneUnassigned": "Minden tanfolyamnak van témája.",
       "course": "Chessable-tanfolyam",
       "themeLabel": "Téma",
@@ -4325,6 +4337,7 @@
     "evalMateAllowed": "A lépésed kényszerített mattot enged az ellenfélnek.",
     "continue": "Tovább",
     "tapToContinue": "Tovább… (koppints vagy nyomj szóközt az átugráshoz)",
+    "tapToContinueTouch": "Tovább… (koppints az átugráshoz)",
     "lineProgress": "{{done}}. változat / {{total}}",
     "streakTooltip": "Helyes lépések aktuális sorozata · legjobb ebben a foglalkozásban: {{best}}",
     "movesInLine": "A változat lépései",
@@ -4409,6 +4422,7 @@
     "nothingToLearn": "Itt nincs új tanulnivaló — minden változat már a készletedben van.",
     "switchToQuiz": "Kérdezés indítása",
     "pressToContinue": "Koppints a táblára, vagy nyomj szóközt/entert a folytatáshoz",
+    "pressToContinueTouch": "Koppints a táblára a folytatáshoz",
     "linePassDone": "Változat lejátszva — játszd le még egyszer",
     "repeatLine": "Mégegyszer",
     "nextLine": "Következő változat",
@@ -4492,9 +4506,7 @@
     "pending": "Kérve",
     "open": "Megnyitás",
     "videoMin": "{{m}} perc",
-    "videoH": "{{h}} ó",
-    "videoHm": "{{h}} ó {{m}} perc",
-    "videos": "{{count}} videó",
+    "videoH": "{{h}} ó",    "videos": "{{count}} videó",
     "videosOne": "1 videó",
     "type": {
       "course": "Tanfolyam",
@@ -4508,7 +4520,7 @@
       "grantsTitle": "Ki láthatja a katalógusomat?",
       "grantsHint": "A kiválasztott felhasználók és csoporttagok látják a tanfolyamaid és repertoárjaid listáját, és egyesével kérhetnek belőlük.",
       "grantedUsers": "Hozzáféréssel rendelkező felhasználók",
-      "searchUsers": "Felhasználók keresése (név, chess.com, lichess, FIDE …)",
+      "searchHint": "Keresés név, chess.com- és Lichess-név, valamint FIDE-azonosító alapján.",
       "noGrantedUsers": "Még nincs egyéni felhasználó.",
       "noResults": "Nincs találat.",
       "add": "Hozzáférés megadása",
@@ -4636,7 +4648,7 @@
     "fromYear": "Évtől",
     "any": "mind",
     "hint": {
-      "library": "A pontjáték mester- és nyers állománya, állások a 30. féllépésig, más lépéssorrenden át is.",
+      "library": "A pontjátszma összes mesterjátszmája, a még nem elemzettek is; állások a 15. lépésig, más lépéssorrenden át is.",
       "mine": "Mentett játszmáid, amelyek már elemezve vannak.",
       "lichess": "Játszmák a lichess.org-ról ezzel az állással (értékszint és tempó választható).",
       "masters": "A Lichess-adatbázis mesterjátszmái ezzel az állással."
@@ -4650,7 +4662,7 @@
     "countOne": "{{count}} játszma",
     "countCapped": "Több mint {{count}} játszma",
     "more": "További játszmák",
-    "request": "Kiszámítatlan játszmák kérése a pontjátékban"
+    "request": "Kiszámítatlan játszmák kérése a pontjátszmában"
   },
   "positionBooks": {
     "hint": "E-könyvtárad könyvei, amelyekben ez az állás diagramként szerepel, vagy egy játszmájuk áthalad rajta.",
@@ -4676,8 +4688,8 @@
     "pending": "{{count}} könyvjátszma indexelése még folyamatban, a lista hiányos lehet."
   },
   "calc": {
-    "annotate": "Értékelés",
-    "clearAnnotations": "Értékelések eltávolítása",
+    "annotate": "Megjegyzések",
+    "clearAnnotations": "Jelek eltávolítása",
     "comment": "Megjegyzés",
     "commentPlaceholder": "Megjegyzés…",
     "deleteFromCursor": "Lépés vissza",
@@ -4997,7 +5009,7 @@
       "help": "Az olyan állások, ahol sötét lép, színtükrözve jelennek meg: a tábla fentről lefelé tükrözve és a színek felcserélve, így mindenhol világos lép, a gyalogok pedig továbbra is jó irányba haladnak. Érvényes erre a nézetre, a nyomtatásra és a megosztott linkre; a mentett állások változatlanok maradnak."
     },
     "collab": {
-      "title": "„{{name}}” közös szerkesztése",
+      "title": "Közös szerkesztés",
       "hint": "A társszerkesztők ugyanúgy hozzáadhatnak, rendezhetnek, módosíthatnak és nyomtathatnak állásokat, mint te. Csak te törölheted a lapot, kapcsolhatod a nyilvános linket és kezelheted ezt a listát. A jegyzetedet nem látják.",
       "sharedWith": "Társszerkesztők",
       "pickFriends": "Barátok hozzáadása",
@@ -5264,6 +5276,7 @@
         "noneAnalysed": "Ezek közül a partik közül még egyik sincs elemezve. Nyiss meg egy partit, és ott indítsd el a „Játszma elemzése” gombot – utána itt újrajátszhatod a hibáit.",
         "noGames": "Ehhez a kiválasztáshoz nincs parti.",
         "sourceOne": "{{mistakes}} hiba 1 partiból",
+        "sourceSingle": "1 hiba 1 partiból",
         "source": "{{mistakes}} hiba {{games}} partiból"
       },
       "compare": {
@@ -5452,7 +5465,7 @@
       "guessQueued": "Kérve, a motorra vár",
       "guessFailed": "A játszma kiszámítása nem sikerült.",
       "guessRequest": "Kérés kitalálásra",
-      "guessRequestHint": "A motor a háttérben számolja; utána a játszmáid között lesz.",
+      "guessRequestHint": "A motor a háttérben számolja; utána a pontjátszmában, a „Saját elemzések” alatt lesz.",
       "onLichess": "megnyitás a Lichessen"
     },
     "boardTime": {
@@ -5539,6 +5552,7 @@
     "noResult": "Még nincs eredmény — ez a feladat még nem futott.",
     "openInBoard": "Megnyitás az elemzőtáblán",
     "apply": "Átvétel",
+    "changeFirst": "Először módosíts egy beállítást.",
     "moreLinesHint": "Több változat = a keresés újraindul; az eddigi eredmény látható marad, amíg az új keresés mélyebbre nem jut.",
     "houseEngineHint": "Ez a feladat a közös házi motoron fut — a mélységet, a változatokat és a motort a játszma elemzése határozza meg, módosítani csak adminisztrátor tudja.",
     "created": "Feladat felvéve — amint a háttérmotor szabad, elkezd számolni.",
@@ -5701,6 +5715,12 @@
     "reply": "Válasz: {{move}}",
     "evalAfter": "Állás utána: {{eval}}",
     "finished": "A menet véget ért",
+    "reviewCol": {
+      "move": "Lépés",
+      "game": "Játszma",
+      "you": "Te",
+      "points": "Pont"
+    },
     "review": "Visszatekintés",
     "playingWhite": "Világossal játszol",
     "playingBlack": "Sötéttel játszol",
@@ -5799,7 +5819,7 @@
       "askNone": "Egyik megjegyzés sem illik ehhez — próbáld más szavakkal.",
       "open": "Játszma kérése",
       "title": "Kommentált mesterjátszmák",
-      "intro": "Válassz egy játszmát és számoltasd ki. Utána a játszmáid között vár.",
+      "intro": "Válassz egy játszmát és számoltasd ki. Utána a „Saját elemzések” alatt található.",
       "search": "Keresés",
       "searchHint": "Játékos, verseny vagy kommentátor",
       "language": "Nyelv",
@@ -5813,7 +5833,7 @@
       "empty": "Itt még nincs gyűjtemény.",
       "commented": "{{plies}} kommentált",
       "request": "Kérés",
-      "queued": "A játszma számítása folyik. Amint az első állás kész, a játszmáid között vár.",
+      "queued": "A játszma számítása folyik. Amint az első állás kész, a pontjátszmában, a „Saját elemzések” alatt található.",
       "alreadyThere": "Ez a játszma már kész — azonnal játszhatod.",
       "requestFailed": "A játszmát nem sikerült kérni.",
       "loadFailed": "A gyűjteményt nem sikerült betölteni.",
@@ -5832,8 +5852,8 @@
       "open": "Szűrés állás szerint",
       "title": "Szűrés állás szerint",
       "startPosition": "Alapállás",
-      "onlyPlayable": "csak a kiszámoltak",
-      "all": "minden játszma",
+      "onlyPlayable": "Csak a kiszámoltak",
+      "all": "Minden játszma",
       "total": "{{total}} játszma jut el ebbe az állásba",
       "noMoves": "Itt nincs rögzített folytatás.",
       "nonePlayable": "Még egyetlen kiszámolt játszma sem jut el ebbe az állásba.",
@@ -5900,7 +5920,7 @@
     "progress": {
       "none": "Még nincs megoldva",
       "solved": "Megoldva: {{count}}×",
-      "best": "legjobb eredmény: legrövidebb matt +{{count}}",
+      "best": "legjobb eredmény: legrövidebb matt +{{count}}",
       "perfect": "legjobb eredmény: legrövidebb matt"
     },
     "themes": {
@@ -6116,6 +6136,7 @@
     "ecoHint": "pl. B90, B9 vagy C60-C99",
     "sort": "Rendezés",
     "sortBest": "Legjobban elemzett",
+    "sortBestShort": "Legjobbak elöl",
     "sortNewest": "Legújabb elöl",
     "sortOldest": "Legrégebbi elöl",
     "reset": "Szűrők törlése",
@@ -6160,7 +6181,6 @@
     "from": "Ettől",
     "to": "Eddig",
     "weekendOnly": "Hétvége",
-    "reset": "Visszaállítás",
     "empty": "Ezekre a szűrőkre nincs verseny.",
     "count": "{{shown}} / {{total}} verseny",
     "loadMore": "Több megjelenítése",
@@ -6172,7 +6192,7 @@
     "cancelled": "Elmarad",
     "approximate": "Csak hozzávetőlegesen behatárolva: a játszóhelyet nem sikerült feloldani, a pont a régió közepét mutatja.",
     "pins": "{{count}} verseny a képkivágatban",
-    "pinsLocatedOnly": "csak az ismert helyszínű versenyek — a többi a listában szerepel",
+    "pinsLocatedOnly": "csak az ismert helyszínű versenyek — a többi a listában szerepel",
     "mapTruncated": "Túl sok verseny van ebben a képkivágatban — a legkésőbbiek hiányoznak. Nagyíts rá, vagy szűkítsd az időszakot, hogy mindet lásd.",
     "calendarTruncated": "Ebben a hónapban több verseny van, mint amennyit a naptár egyszerre meg tud mutatni — néhány hiányzik. Szűkítsd a szűrőt, hogy mindet lásd.",
     "bookmark": "Megjelölés",
@@ -6211,7 +6231,7 @@
       "director": "Versenyvezetés",
       "results": "Résztvevők és eredmények",
       "notImportedHint": "A résztvevők, a párosítások és a tabella még nincsenek fenn a RookHubon. Jelöld meg a versenyt, és rögtön lehívjuk őket.",
-      "notImportedHintGuest": "A résztvevők, a párosítások és a tabella még nincsenek a RookHubon. A „Résztvevők és eredmények“ letölti őket — ez legfeljebb két percig tart.",
+      "notImportedHintGuest": "A résztvevők, a párosítások és a tabella még nincsenek a RookHubon. A „Résztvevők és eredmények“ letölti őket — ez legfeljebb két percig tart.",
       "venueMap": "Rendezés helye",
       "importing": "A verseny lehívása folyik…",
       "importDone": "A verseny lehívva — a résztvevők és az eredmények elérhetők.",
@@ -6362,7 +6382,7 @@
       "lead": "A legtöbbet egy link segít egy hivatalos oldalra, amelyen a versenyeitek szerepelnek.",
       "leadMore": "Ez a jegyzék olyan versenyoldalakból töltődik fel, amelyek közzéteszik a naptárukat — aki máshol hirdet, az itt nem szerepel. Egy hivatalos oldal rendszeresen kiolvasható, és onnantól minden versenyetek megjelenik.",
       "link": "Link a hivatalos oldalra",
-      "linkHint": "Szövetségi naptár, klubhonlap, versenysorozat oldala — minél hivatalosabb, annál jobb",
+      "linkHint": "Szövetségi naptár, klubhonlap, versenysorozat oldala — minél hivatalosabb, annál jobb",
       "linkRequired": "Adj meg egy teljes linket, amely http:// vagy https:// kezdetű.",
       "message": "Megjegyzés",
       "messagePlaceholder": "Van még valami, amit tudnunk kellene?",
@@ -6437,7 +6457,7 @@
     "brand": "Versenyek",
     "toRookHub": "A RookHubra",
     "authIntro": {
-      "login": "Versenynaptár körzetkereséssel és értesítéssel a közeli új versenyekről, kedvencek és a lejátszott versenyeid – ingyen. Már van RookHub-fiókod? Jelentkezz be azzal.",
+      "login": "Versenynaptár körzetkereséssel, értesítésekkel és kedvencekkel – ingyen. A RookHub-fiókod itt is érvényes.",
       "loginShort": "Ingyenes – a RookHub-fiókod itt is érvényes.",
       "register": "A fiókod a RookHubon is érvényes – feladványok, kurzusok és elemzés ugyanazzal a bejelentkezéssel."
     },
@@ -6805,7 +6825,7 @@
         "t": "Végtelen mód",
         "p": [
           "A végtelen módban egyre nehezebb feladványok folyamatos sorozatát oldod meg, amíg túl sok hibát nem vétesz. A kezdő Elo értéket, a témákat, a küszöbértékeket és a gép számítási mélységét magad állítod be.",
-          "A rekordodat és a befejezett munkameneteket elmentjük; az előzményeket a ☰ → Fiók → Feladványelőzmények alatt látod, és a régi munkameneteket archiválhatod.",
+          "A rekordodat és a befejezett futamokat elmentjük; az előzményeket a ☰ → Fiók → Feladványelőzmények alatt látod, és a régi futamokat archiválhatod.",
           "Az „Időre” móddal az óra ellen játszol (3 vagy 5 perc, vagy saját idő): minden feladvány 40 ponttal nehezebb az előzőnél, és a futam három hiba után vagy az idő lejártakor ér véget. A legjobb eredményt időnként külön mentjük."
         ]
       },
@@ -7073,6 +7093,7 @@
     },
     "itemNeedsReimport": {
       "courses": "Ez a tanfolyam régebbi feldolgozásból származik, és itt nem frissíthető. Töltsd le újra a RepCheck bővítménnyel, hogy naprakész legyen.",
+      "coursesPgn": "Ez a tanfolyam régebbi feldolgozásból származik, és itt nem frissíthető. Töltsd fel újra a PGN-fájlt, hogy naprakész legyen.",
       "repertoires": "Ez a repertoár régebbi feldolgozásból származik, és itt nem frissíthető. Töltsd le újra a RepCheck bővítménnyel, hogy naprakész legyen."
     },
     "update": "Frissítés ({{count}})",
@@ -7103,7 +7124,6 @@
     "analysisTooltip": "Ennek az állásnak a háttérelemzése — tábla és aktuális állapot megjelenítése",
     "selectAll": "Összes kijelölése, amelyhez nincs feladat ({{count}})",
     "selectedCount": "{{count}} kijelölve",
-    "analyzeSelected": "Elemzés",
     "clearSelection": "Kijelölés megszüntetése",
     "selectHint": "Jelöld be az állásokat, és elemeztesd őket együtt a háttérben.",
     "selectForAnalysis": "Kijelölés elemzéshez"
@@ -7134,7 +7154,7 @@
   },
   "install": {
     "pageTitle": "RookHub telepítése",
-    "pageIntro": "Telepítsd a RookHubot appként az eszközödre. A legegyszerűbb webappként, közvetlenül a böngészőből – letöltés és biztonsági figyelmeztetés nélkül.",
+    "pageIntro": "A legegyszerűbb webappként, közvetlenül a böngészőből – letöltés és biztonsági figyelmeztetés nélkül.",
     "apk": {
       "title": "Android-app (APK)",
       "desc": "Töltsd le a natív Android-appot APK-fájlként, és telepítsd kézzel.",
@@ -7180,6 +7200,7 @@
     "notFoundPrivate": "Ez a rekonstrukció nem létezik, vagy valaki másé – a rekonstrukciók privátak, kérd el a megosztási linket ({{link}}).",
     "backToList": "Saját rekonstrukcióimhoz",
     "editHead": "Adatok szerkesztése",
+    "editPart": "{{n}}. rész szerkesztése",
     "white": "Világos",
     "black": "Sötét",
     "event": "Verseny",
@@ -7221,6 +7242,7 @@
       "intro": "Emlékezetből összerakott játszma: lépések, egyes állások és a köztük lévő hézagok.",
       "introKeys": "Kattints a lapozáshoz, vagy használd a ← → billentyűket.",
       "position": "Felidézett állás",
+      "stepPosition": "{{shown}}. elem a(z) {{total}}-ból",
       "nothing": "Ehhez a játszmához még nincs semmi rögzítve.",
       "gapToPosition": "az út a felidézett állásig ismeretlen",
       "gapToMoves": "a köztes lépések ismeretlenek"
@@ -7285,7 +7307,7 @@
     "sideToMove": "Lépésen:",
     "sideWhite": "Világos",
     "sideBlack": "Sötét",
-    "plyPosition": "{{shown}}. lépés a(z) {{total}}-ból",
+    "plyPosition": "{{shown}}. féllépés a(z) {{total}}-ból",
     "continueHere": "Folytatás innen",
     "arrowHint": "A ← → nyilakkal lépkedhetsz a lépések között. Ha a kurzor a lépésmezőben van, előbb kattints a táblára.",
     "generated": "generált",
@@ -7459,6 +7481,10 @@
     "gamesOne": "{{n}} parti",
     "noGames": "Nem található parti",
     "notFound": "Nem található parti.",
+    "srcMega": "ChessBase Megabase",
+    "srcLumbra": "Lumbra GigaBase",
+    "srcMegaLumbra": "mindkettőben",
+    "srcLumbraResults": "Lumbra és chess-results",
     "fideProfile": "FIDE-profil",
     "photos": "📷 Fotók",
     "photosTitle": "A játékos összes fotója a liga fotóoldalán (csak adminisztrátoroknak)",
@@ -7553,6 +7579,8 @@
     "recentHint": "— kattints a visszajátszáshoz",
     "noGamesWhite": "Nincs parti világossal.",
     "noGamesBlack": "Nincs parti sötéttel.",
+    "asWhite": "világossal",
+    "asBlack": "sötéttel",
     "replayAria": "A(z) {{name}} elleni parti visszajátszása",
     "accountsTitle": "Online fiókok",
     "blitzRapid": "Villám/rapid",
@@ -8031,7 +8059,8 @@
       "languageChip": "Nyelv: {{lang}}",
       "translatedInto": "Fordítás: {{lang}}",
       "allLanguages": "Minden nyelv",
-      "readableHint": "Csak a saját nyelveden és angolul írt vagy ezekre lefordított könyvek"
+      "readableHint": "Csak a saját nyelveden és angolul írt vagy ezekre lefordított könyvek",
+      "readableOne": "{{lang}} + lefordítottak"
     },
     "empty": "Még nincs e-könyv – töltsd fel az elsőt.",
     "emptyFiltered": "Ehhez a szűrőhöz semmi sem illik.",
@@ -8794,7 +8823,6 @@
       "showOriginalSolution": "Eredeti megoldás mutatása",
       "share": "Feladvány megosztása",
       "reviewLast": "Utolsó feladvány elemzése",
-      "reset": "Visszaállítás",
       "mouseslip": "Egércsúszás",
       "mouseslipFree": "Egércsúszás: nem számít hibának (feladványonként egyszer)",
       "giveUp": "Feladás"
@@ -8835,7 +8863,8 @@
     "title": "{{who}} eltérései",
     "titleNoName": "Az ellenfeled eltérései",
     "threshold": "Jó eddig",
-    "thresholdTip": "Egy válasz akkor jó, ha legfeljebb ennyi század gyaloggal rosszabb a legjobb lépésnél (motor).",
+    "thresholdTip": "Egy válasz akkor jó, ha legfeljebb ennyivel (gyalogban mérve) rosszabb a legjobb lépésnél (motor).",
+    "thresholdValue": "{{value}} gyalog",
     "loadFailed": "Az eltéréseket nem sikerült betölteni.",
     "none": "{{who}} játszmáiban nincs eltérés a repertoárodtól.",
     "done": "Mind a(z) {{n}} változat kész — {{good}} jó válasz, {{bad}} nem optimális.",
@@ -8890,8 +8919,11 @@
     "backToWorld": "Vissza a világtérképre",
     "kpi": {
       "users": "Egyedi felhasználók",
+      "usersOne": "Egyedi felhasználó",
       "countries": "Országok",
-      "hits": "Lekérések"
+      "countriesOne": "Ország",
+      "hits": "Lekérések",
+      "hitsOne": "Lekérés"
     },
     "mapLabel": "Világtérkép: egyedi felhasználók országonként",
     "mapLabelContinent": "Térkép ({{continent}}): egyedi felhasználók országonként",
@@ -9110,6 +9142,7 @@
   "analysisRoom": {
     "deletedAccount": "Törölt fiók",
     "start": "Közös elemzés",
+    "applyPositionFirst": "Előbb alkalmazd az állást.",
     "title": "Közös elemzés",
     "createFailed": "Nem sikerült létrehozni a szobát.",
     "opFailed": "Nem sikerült — a tábla ismét az aktuális állást mutatja.",
@@ -9122,6 +9155,7 @@
       "view": "Csak nézés",
       "editHint": "Aki ismeri ezt a linket, léphet és módosíthatja a fát.",
       "viewHint": "Aki ismeri ezt a linket, csak nézheti.",
+      "keyElsewhere": "A részvételi linket csak az az eszköz ismeri, amelyen a szobát megnyitottad.",
       "link": "Link a szobához",
       "copied": "Link másolva",
       "open": "Szoba megnyitása"
@@ -9147,6 +9181,7 @@
       "free": "Szabad",
       "follow": "Követés",
       "freeHint": "Szabad: magad mozogsz a közös fában. Követés: a táblád azt mutatja, amit a vezető.",
+      "viewerHint": "A közös fa módosításához a részvételi link kell.",
       "sharedToggle": "Közös tábla mindenkinek"
     },
     "movedBy": "{{name}} lépett",
@@ -9208,7 +9243,7 @@
       "title": "Szoba átnevezése",
       "failed": "Nem sikerült átnevezni a szobát."
     },
-    "viewOnlyLocal": "Nézőként vagy itt: a saját lépéseid csak a te tábládon maradnak. A közös fa módosításához a részvételi link kell.",
+    "viewOnlyLocal": "A saját lépéseid csak a te tábládon maradnak.",
     "local": {
       "onlyYou": "Csak nálad – ezeket a lépéseket senki más nem látja.",
       "detached": "Most magad nézelődsz, és már nem követsz.",
@@ -9233,7 +9268,8 @@
     "mine": {
       "link": "Szobáim",
       "title": "Elemzőszobáim",
-      "intro": "Az általad nyitott vagy fiókkal meglátogatott szobák. Addig maradnak, amíg a tulajdonosuk nem törli őket.",
+      "intro": "Az általad nyitott vagy fiókkal meglátogatott szobák.",
+      "introHelp": "Addig maradnak, amíg a tulajdonosuk nem törli őket.",
       "empty": "Még nincs szoba. Bármelyik táblánál a „Közös elemzés” gombbal nyithatsz egyet.",
       "created": "Létrehozva: {{date}}",
       "active": "utoljára aktív: {{date}}",
@@ -9285,9 +9321,8 @@
       "text": "Edzés, értékszámok és játszmák megosztható diákon"
     },
     "empty": {
-      "text": "{{year}}: még nincs rögzített adat. A diák megoldott feladatokkal, kurzusvonalakkal, kézzel felvett edzéssel és játszmákkal telnek meg.",
-      "puzzles": "Feladatok megoldása",
-      "courses": "Ugrás a kurzusokhoz"
+      "text": "{{year}}: még nincs rögzített adat – a diákat feladatok, kurzusvonalak, kézzel felvett edzés és játszmák töltik meg.",
+      "puzzles": "Feladatok megoldása"
     },
     "external": {
       "pending": "Az értékszámok és játszmák lekérése folyik. Maguktól megjelennek itt.",
@@ -9561,7 +9596,7 @@
       "tree": "Állás mutatása a fában",
       "reading": "Olvasónézet be/ki",
       "star": "Csillag be/ki (elemzés)",
-      "privateTry": "Próba magamnak (elemzőszoba)",
+      "privateTry": "Kipróbálás egyedül (elemzőszoba)",
       "photo": "Másik fotó (játszmalap)",
       "help": "Ez az áttekintés",
       "note": "Megjegyzés írása"
@@ -9600,7 +9635,6 @@
     "help": "Válassz egy fejezetet, és nézd meg, hová lép az egyes bábuid, és mikor.\n\nA szabályok javaslatok, a saját változataidból megszámolva: mindegyik mutatja, milyen gyakran igaz, és hol nem.\n\nA megtartott szabályok a fiókodban maradnak, csak neked, és minden megnyitáskor újraszámoljuk őket.",
     "empty": "Ebben a repertoárban nincs változatot tartalmazó fejezet.",
     "chapter": "A repertoár fejezete",
-    "noChapter": "(fejezet nélkül)",
     "lines": "{{count}} változat",
     "linesOne": "1 változat",
     "positions": "{{count}} állás",
@@ -9611,9 +9645,7 @@
     "skipped": "{{count}} változat kimaradt (saját kezdőállás vagy nincs olvasható lépés)",
     "skippedOne": "1 változat kimaradt (saját kezdőállás vagy nincs olvasható lépés)",
     "truncated": "csak az első {{count}} változat számít",
-    "emptyChapter": "Ebben a fejezetben nincs olyan változat, amely az alapállásból indul.",
-    "noLineName": "(névtelen változat)",
-    "pieces": {
+    "emptyChapter": "Ebben a fejezetben nincs olyan változat, amely az alapállásból indul.",    "pieces": {
       "choose": "Válassz bábut",
       "hint": "Kattints egy saját bábura. Kék nyilak: hová lép először, az állások számával. Sárga: a későbbi lépései.",
       "firstIn": "első lépés {{count}} állásban",
@@ -9655,6 +9687,7 @@
       "inLines": "{{move}}: {{total}} változatból {{count}}",
       "reply": "{{total}} állásból {{hits}} esetben",
       "pairAlways": "ezt a lépést szinte minden változatban megjátszod",
+      "weak": "nem teljesen biztos",
       "otherwise": "egyébként {{moves}}",
       "obvious": "Magától értetődő: különben {{move}} nem lenne lehetséges, vagy egy tisztbe kerülne."
     },
@@ -9764,11 +9797,11 @@
       "counter": "Egyéb esetek ({{count}})",
       "reasons": "Indokok ({{count}})",
       "shownOf": "Megjelenítve: {{shown}} / {{total}}",
-      "reasonsHint": "Jelöld be, mi az indok számodra. Több együtt érvényes.",
+      "reasonsHint": "Jelöld be, mi az indok számodra. Több együtt érvényes; egy mindig bejelölve marad, legfeljebb négy lehet.",
       "reasonsFailed": "Az indokokat nem sikerült együtt kiértékelni.",
       "emptyTaken": "Ennél a beállításnál nincs több javaslat: mindet megtartottad vagy elvetetted.",
       "obvious": "Magától értetődő ({{count}})",
-      "obviousDesc": "Különben a lépés nem lenne lehetséges, vagy egy tisztbe kerülne. Ezt nem kell külön megjegyezni."
+      "obviousDesc": "Ezt nem kell külön megjegyezni."
     },
     "pins": {
       "title": "Egymás mellett",
@@ -9795,6 +9828,7 @@
       "textHint": "Üresen: a javasolt mondat.",
       "note": "Jegyzet",
       "dismissedCount": "Elvetve ({{count}})",
+      "empty": "Még nincs. A „Megtartás” ide teszi a szabályt.",
       "gone": "Ebben a fejezetben már nem fordul elő.",
       "loadFailed": "A szabályaidat nem sikerült betölteni.",
       "saveFailed": "A szabályt nem sikerült menteni."
@@ -9830,6 +9864,9 @@
       "text": "A szabályod",
       "attach": "Kitűzött táblák csatolása ({{count}})",
       "attachHint": "Tűzz ki táblákat ezen az oldalon, hogy példaként csatolhasd őket.",
+      "attachAll": "Minden kitűzött tábla már csatolva van.",
+      "attachFull": "{{max}} táblánál több nem lehet.",
+      "textRequired": "Előbb írd le a szabályodat.",
       "detach": "Leválasztás",
       "boardGone": "Ez az állás már nem szerepel a mutatott változatokban.",
       "boardsLeft": "a csatolt {{total}} táblából {{hits}} szerepel még a mutatott változatokban",

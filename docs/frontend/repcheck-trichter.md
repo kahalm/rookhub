@@ -23,6 +23,7 @@ Server-Seite (Endpunkte, Stufen, Datenhaltung): `docs/api/repcheck-trichter.md`.
   in `ADMIN_TAB_PERMISSIONS`).
 - `GET /api/admin/repcheck/funnel?from&to&kind&browser`; Vorgabe der Felder: heute − 90 Tage bis heute (lokale
   Kalendertage), `kind=all`, `browser=all`. Leeres Datumsfeld entfällt in der Abfrage (Server nimmt seine Vorgabe).
+  Die Felder liegen im zugeklappten Kasten „Filter ▾“, abweichende Werte stehen als Chips daneben (von/bis = ein Filter).
   Jede Filteränderung lädt sofort (`LatestRequest`: eine spätere Antwort überschreibt nie die neuere).
 - Trichter: Stufen fest in `FUNNEL_STAGES`-Reihenfolge, fehlende zählen 0, Prozent = `count / total` (`stageShare`).
 - Nutzertabelle: Zeitpunkt-Stufen als Häkchen mit Tooltip, `active1/7/30` als Häkchen, sortierbar nach `connectedAt`

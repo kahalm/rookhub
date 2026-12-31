@@ -39,6 +39,15 @@ describe('Changelog als Daten, nicht im Bundle (F8-008)', () => {
     expect(importsChangelogData(`import { APP_VERSION } from './changelog';`)).toBeFalse();
   });
 
+  // d15-rk-changelog-en-gesamtbaum-name (DESIGN 6, Glossar): der Gesamtbaum heisst englisch immer "Merged tree".
+  it('englische Eintraege nennen den Gesamtbaum "Merged tree"', async () => {
+    const res = await fetch('/base/src/environments/changelog-data.ts');
+    expect(res.ok).withContext('changelog-data.ts nicht ausgeliefert').toBeTrue();
+    const en = (await res.text()).split('\n').filter(l => /^\s*(\{\s*)?en: /.test(l));
+    expect(en.length).toBeGreaterThan(3000);
+    expect(en.filter(l => /combined tree|full repertoire tree/i.test(l))).toEqual([]);
+  });
+
   it('kein Quelltext einer Oberflaeche importiert changelog-data.ts', async () => {
     const urls = sourceUrls();
     expect(urls.length).withContext('karma.conf.js liefert die Quelltexte nicht aus').toBeGreaterThan(500);

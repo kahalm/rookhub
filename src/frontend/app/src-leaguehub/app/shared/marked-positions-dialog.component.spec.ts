@@ -153,6 +153,34 @@ describe('MarkedPositionsDialogComponent', () => {
     expect(el.querySelector('.mp-board')).not.toBeNull();
   });
 
+  it('Zugangabe ohne Auslassungspunkte: nach Weiß- und Schwarzzug „nach Zug 6“', async () => {
+    const { c, el } = await setup({ clubGameMarks: () => Promise.resolve([{ ...MAIN, ply: 11 }, { ...MAIN, positionKey: 'k3', ply: 12 }]) });
+    expect(c.where()).toBe('nach Zug 6');
+    c.go(1);
+    expect(c.where()).toBe('nach Zug 6');
+    expect(getComputedStyle(el.querySelector('.mp-where')!, '::before').content).toContain('·');
+  });
+
+  it('Brett nach Fensterhöhe: bei 768 px höchstens 290 px, bei 1080 px 360 px', async () => {
+    const { el } = await setup({ clubGameMarks: () => Promise.resolve([MAIN]) });
+    const styles = Array.from(document.querySelectorAll('style')).map(n => `<style>${n.textContent}</style>`).join('');
+    const width = (height: number) => {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = `width:440px;height:${height}px`;
+      document.body.appendChild(frame);
+      const doc = frame.contentDocument!;
+      doc.open();
+      doc.write(`<!doctype html><html><head>${styles}</head><body>${el.outerHTML}</body></html>`);
+      doc.close();
+      const w = doc.querySelector('.mp-board')!.getBoundingClientRect().width;
+      frame.remove();
+      return w;
+    };
+    expect(width(768)).toBeLessThanOrEqual(290);
+    expect(width(768)).toBeGreaterThanOrEqual(240);
+    expect(width(1080)).toBe(360);
+  });
+
   it('Ladefehler → Meldung statt leerer Liste', async () => {
     const { el } = await setup({ clubGameMarks: () => Promise.reject(new Error('x')) });
     expect(el.querySelector('[role=alert]')?.textContent).toContain('nicht geladen');

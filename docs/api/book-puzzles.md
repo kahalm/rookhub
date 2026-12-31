@@ -4,7 +4,7 @@
 
 | Methode | Endpoint | Auth | Zweck |
 |---------|----------|------|-------|
-| GET | `/api/book-puzzles/{id}?share=` | AllowAnonymous | Puzzle by ID. Aufgaben aus eigenen Partien nur mit Leserecht, Teilen-Token o. Ä., sonst **404** (siehe „Aufgaben aus eigenen Partien“) |
+| GET | `/api/book-puzzles/{id}?share=` | AllowAnonymous | Puzzle by ID. Aufgaben aus eigenen Partien nur mit Leserecht, Teilen-Token o. Ä., sonst **404** (siehe „Aufgaben aus eigenen Partien“). `canBrowseBook` sagt, ob `/next` und `/random` dem Aufrufer offenstehen; bei `false` bietet der Löser kein „nächstes“ an |
 | POST | `/api/book-puzzles/{id}/share-link` | Auth | Token für den Teilen-Link einer Aufgabe aus eigenen Partien → `{ token }`; nur mit Leserecht am Buch, sonst 404 |
 | GET | `/api/book-puzzles/{id}/next` | AllowAnonymous | Nächstes Puzzle im selben Buch (Loop am Ende) — **buch-gegatet** (`BookAccess`); **Kalkulationsbücher → 404** (Solver-Weg, liefert `Moves`) |
 | GET | `/api/book-puzzles/{id}/random` | AllowAnonymous | Zufälliges Puzzle aus demselben Buch — **buch-gegatet** (`BookAccess`); **Kalkulationsbücher → 404** |

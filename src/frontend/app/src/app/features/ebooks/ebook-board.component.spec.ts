@@ -504,7 +504,7 @@ describe('EbookBoardComponent', () => {
     c.onBoardMove({ from: 'h8', to: 'h2', san: 'Rxh2+', fen: AFTER_RXH2 });
     fixture.detectChanges();
     const reset = el.querySelector<HTMLButtonElement>('.eb-reset')!;
-    expect(reset.textContent).toContain('solver.actions.reset');
+    expect(reset.textContent).toContain('common.reset');
     reset.click();
     expect(c.played()).toEqual([]);
     expect(c.solveState()).toBe('running');
@@ -751,10 +751,12 @@ describe('EbookBoardComponent', () => {
     fixture.detectChanges();
     const hintBtn = (): HTMLButtonElement | null => el.querySelector<HTMLButtonElement>('.eb-hint');
     expect(hintBtn()!.textContent).toContain('solver.hints.show');
+    expect(hintBtn()!.textContent).toContain('(1/3)');
     hintBtn()!.click();
     fixture.detectChanges();
     expect(c.shownHints).toEqual(['puzzles.hints.t1Check']);
     expect(hintBtn()!.textContent).toContain('solver.hints.next');
+    expect(hintBtn()!.textContent).toContain('(2/3)');
     expect(el.querySelectorAll('.eb-hints li').length).toBe(1);
     c.showNextHint();
     c.showNextHint();

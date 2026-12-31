@@ -159,6 +159,9 @@ describe('CourseListComponent', () => {
     const card = el.querySelector('.empty')!;
     expect(card.querySelector('.owl')?.textContent).toContain('🦉');
     expect(card.querySelector('h2')?.textContent).toContain('Hier kommen bald Kurse!');
+    el.style.setProperty('--kid-card', 'rgb(1, 2, 3)');
+    expect(getComputedStyle(card).backgroundColor).withContext('Kartengrund aus --kid-card').toBe('rgb(1, 2, 3)');
+    el.style.removeProperty('--kid-card');
     const links = Array.from(card.querySelectorAll<HTMLAnchorElement>('a.way'));
     expect(links.map(a => a.getAttribute('href'))).toEqual(['/levels', '/endless']);
     expect(links.map(a => a.textContent!.trim())).toEqual(['Stufen spielen', 'Endlos spielen']);

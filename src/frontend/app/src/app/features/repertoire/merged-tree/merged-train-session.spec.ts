@@ -465,4 +465,19 @@ describe('MergedTrainSession (Stellungen üben)', () => {
     settle();
     expect(s.phase).toBe('DONE');
   }));
+
+  it('ohne Zug an der Startstellung ist die Sitzung leer, Tippen tut nichts; ein Wegende nach einer Frage ist es nicht', fakeAsync(() => {
+    const none = setup({});
+    begin(none.s, 'w');
+    expect(none.s.phase).toBe('END');
+    expect(none.s.empty).toBeTrue();
+    expect(none.s.tap()).toBeFalse();
+    expect(none.s.phase).toBe('END');
+    const one = setup({ '': ['e4'] });
+    begin(one.s, 'w');
+    expect(one.s.empty).toBeFalse();
+    play(one.s, 'e4');
+    expect(one.s.phase).toBe('END');
+    expect(one.s.empty).toBeFalse();
+  }));
 });

@@ -5,6 +5,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PositionTreeNode } from '../../core/repertoire.service';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { pgnHeaderText } from '../../shared/pgn-viewer/pgn-header.util';
 import { figurineNotation } from '../../shared/chess/san-notation';
 
 /**
@@ -46,7 +47,7 @@ import { figurineNotation } from '../../shared/chess/san-notation';
         }
 
         @if (node.lineName || node.chapter) {
-          <span class="pt-line" [matTooltip]="node.chapter || ''">{{ (node.lineName | san:'text') || node.chapter }}</span>
+          <span class="pt-line" [matTooltip]="shownName(node.chapter)">{{ (shownName(node.lineName) | san:'text') || shownName(node.chapter) || ('positionInReps.unnamedLine' | translate) }}</span>
           <span class="pt-actions">
             <button class="pt-icon" type="button" (click)="train.emit(node)" [matTooltip]="'positionInReps.train' | translate">
               <mat-icon>fitness_center</mat-icon>
@@ -92,6 +93,8 @@ import { figurineNotation } from '../../shared/chess/san-notation';
 })
 export class PositionTreeComponent {
   readonly figurine = figurineNotation;
+  /** PGN-Platzhalter („?“) zählen in der Anzeige als leer; an die Navigation geht der Rohwert. */
+  readonly shownName = pgnHeaderText;
   @Input() nodes: PositionTreeNode[] = [];
   /** Zugnummer der Stellung (FEN-Feld 6) — für die Nummerierung im Baum. */
   @Input() startMoveNumber = 1;

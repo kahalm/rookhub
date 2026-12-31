@@ -15,6 +15,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatDividerModule } from '@angular/material/divider';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
+import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import {
   ProfileIdentityFormComponent, emailAnchorChanged,
 } from '../../shared/profile-identity-form/profile-identity-form.component';
@@ -58,7 +59,7 @@ interface Profile {
   standalone: true,
   imports: [CommonModule, FormsModule, MatCardModule, MatFormFieldModule, MatInputModule,
     MatButtonModule, MatProgressSpinnerModule, MatListModule,
-    MatIconModule, MatDividerModule, TranslatePipe, LoadingSpinnerComponent,
+    MatIconModule, MatDividerModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent,
     ApiTokensComponent, SharedLinksCardComponent, EngineCardComponent, AnalyzeChoiceCardComponent, SummaryLanguageCardComponent, MoveNotationCardComponent, OfflineSettingsCardComponent, ThemeCardComponent,
     ChangePasswordCardComponent, DeleteAccountCardComponent, ProfileIdentityFormComponent],
   template: `
@@ -79,6 +80,7 @@ interface Profile {
             <mat-divider class="discord-divider"></mat-divider>
 
             <form (ngSubmit)="save()" class="profile-form">
+              <h4>{{ 'profile.personTitle' | translate }}</h4>
               <!-- Name, Anzeigename, E-Mail und die Spielerkennungen samt Spielersuche stehen in
                    EINER Komponente, die auch die Turnierseite benutzt: sie gehen ohnehin ueber
                    denselben PUT /api/profile, waren aber zweimal getippt. -->
@@ -147,13 +149,15 @@ interface Profile {
       <!-- Profil nicht ladbar (z. B. offline): statt einer weissen Seite Meldung + Erneut-Knopf, und die
            netzunabhaengigen Karten (Offline-Cache, Design) bleiben erreichbar. -->
       <div class="profile-container">
+        <div class="header">
+          <h1>{{ 'nav.profile' | translate }}</h1>
+        </div>
         <mat-card>
           <mat-card-content>
             <app-theme-card></app-theme-card>
             <mat-divider class="discord-divider"></mat-divider>
 
-            <p class="load-failed">{{ 'profile.loadFailed' | translate }}</p>
-            <button mat-stroked-button type="button" class="retry-btn" (click)="load()">{{ 'common.retry' | translate }}</button>
+            <app-load-error messageKey="profile.loadFailed" [error]="loadError" (retry)="load()" />
 
             <mat-divider class="discord-divider"></mat-divider>
             <app-offline-settings-card></app-offline-settings-card>
@@ -168,7 +172,8 @@ interface Profile {
     .header { display: flex; align-items: center; gap: 12px; margin: 0 0 12px; }
     .header h1 { margin: 0; }
     /* a1-t-profil-feldabstaende: alle Felder subscriptSizing="dynamic", Abstand einheitlich 16 px. */
-    .profile-form { display: flex; flex-direction: column; gap: 16px; padding-top: 1rem; }
+    .profile-form { display: flex; flex-direction: column; gap: 16px; }
+    .profile-form h4 { margin: 0; color: var(--rh-accent); }
     mat-form-field { width: 100%; }
     .name-row { display: flex; gap: 0.5rem; align-items: flex-start; flex-wrap: wrap; }
     .name-row mat-form-field { flex: 1; min-width: 140px; }
@@ -198,7 +203,6 @@ interface Profile {
     .discord-name { font-weight: 500; }
     .discord-linked button { margin-left: auto; }
     .discord-hint { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; margin: 0; }
-    .load-failed { margin: 1rem 0 0.75rem; }
     @media (max-width: 768px) {
       .profile-container { padding: 0.75rem; }
       .name-row mat-form-field { min-width: 0; flex-basis: 100%; }
@@ -210,6 +214,8 @@ interface Profile {
 export class ProfileComponent implements OnInit {
   profile: Profile | null = null;
   loading = true;
+  /** Fehler des letzten Ladens — `app-load-error` nennt daraus die Ursache. */
+  loadError: unknown = null;
   saving = false;
   unlinking = false;
   /** Zuletzt gespeicherte E-Mail — Vergleichsstand fuer „Adresse geaendert, Passwort noetig". */
@@ -247,9 +253,10 @@ export class ProfileComponent implements OnInit {
   /** Profil holen; auch der Erneut-Knopf des Fehlerzustands. */
   load(): void {
     this.loading = true;
+    this.loadError = null;
     this.profileService.getProfile<Profile>().subscribe({
       next: (p) => { this.profile = p; this.savedEmail = p?.email ?? null; this.loading = false; },
-      error: () => { this.loading = false; }
+      error: (err) => { this.loadError = err; this.loading = false; }
     });
   }
 

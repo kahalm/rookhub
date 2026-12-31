@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { ClubClient } from '../../core/club-api.service';
+import { boardResult } from '../../core/league-format';
 import { PlayerSearchComponent } from './player-search.component';
 import { ScanHeaderForm, SIDES } from './scan-header-form';
 
@@ -43,7 +44,7 @@ import { ScanHeaderForm, SIDES } from './scan-header-form';
       </label>
       <label class="field narrow field-end">Ergebnis
         <select (change)="form().result.set($any($event.target).value)">
-          @for (r of results; track r) { <option [value]="r" [selected]="form().result() === r">{{ r === '*' ? 'unbekannt' : r }}</option> }
+          @for (r of results; track r) { <option [value]="r" [selected]="form().result() === r">{{ boardResult(r) || 'unbekannt' }}</option> }
         </select>
       </label>
       <label class="field wide">Veranstaltung <span class="muted small">(fällt weg, sobald jemand „{{ anon() }}“ heißt)</span>
@@ -83,6 +84,7 @@ export class ClubSideFormComponent {
   readonly clubName = input.required<string>();
 
   readonly results = ['1-0', '0-1', '1/2-1/2', '*'];
+  readonly boardResult = boardResult;
   readonly sides = SIDES;
   readonly maxYear = new Date().getFullYear() + 1;
 

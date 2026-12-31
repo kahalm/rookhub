@@ -60,7 +60,7 @@ describe('PrepPlayerComponent', () => {
     expect(dlg.classList).toContain('inline');
     expect((dlg as HTMLDialogElement).open).toBeTrue();
     expect(el().querySelector('h2')?.textContent).toContain('Carlsen, Magnus');
-    expect(el().querySelector('.card-meta')?.textContent).toContain('Mega 300');            // die Quellen
+    expect(el().querySelector('.card-meta')?.textContent).toContain('playerCard.srcMega 300');            // die Quellen
     expect(el().querySelector('.card-meta a')?.getAttribute('href')).toBe('https://ratings.fide.com/profile/1503014');
     expect(el().querySelector('.prep-scope')?.textContent).toContain('prep.loadedPartial');
     expect(el().querySelector('.prep-scope button')?.textContent).toContain('prep.loadAll');

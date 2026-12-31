@@ -62,7 +62,7 @@ export function ebookLanguageLabel(code: string | null | undefined, translate: P
           <!-- 0.896.0: Vorgabe nur lesbare Bücher (eigene Sprache + Englisch); „Alle Sprachen“ hebt das auf. -->
           <!-- UI-Sweep 2026-11-10 (d10-rk-ebook-sprachchips-doppelt-gewaehlt): bei gewählter Übersetzung ist nur deren Chip an. -->
           <button type="button" class="eb-chip" [class.eb-chip--on]="!allLanguages() && noSingleChoice()" [attr.aria-pressed]="!allLanguages() && noSingleChoice()"
-                  data-scope="readable" [matTooltip]="'ebooks.filter.readableHint' | translate" (click)="allLanguagesChange.emit(false)">{{ readableLabel() }}</button>
+                  data-scope="readable" [matTooltip]="'ebooks.filter.readableHint' | translate" (click)="allLanguagesChange.emit(false)">{{ readableNames().length === 1 ? ('ebooks.filter.readableOne' | translate: { lang: readableNames()[0] }) : readableNames().join(' + ') }}</button>
           <button type="button" class="eb-chip" [class.eb-chip--on]="allLanguages() && noSingleChoice()" [attr.aria-pressed]="allLanguages() && noSingleChoice()"
                   data-scope="all" (click)="allLanguagesChange.emit(true)">{{ 'ebooks.filter.allLanguages' | translate }}</button>
           @for (o of languageOptions(); track o.value) {
@@ -171,11 +171,8 @@ export class EbookFilterPanelComponent {
     return all.filter((t, i) => i < EBOOK_TAGS_COLLAPSED || t.tag === active);
   });
 
-  /** „Deutsch + Englisch“ in der Oberflächensprache. */
-  readonly readableLabel = computed(() => {
-    const lang = this.uiLang();
-    return this.readable().map(l => ebookLanguageLabel(l, this.translate, lang)).join(' + ');
-  });
+  /** „Deutsch + Englisch“ in der Oberflächensprache; bei nur einer Sprache „English + translated“, sonst hieße der Chip wie der Einzelsprach-Chip. */
+  readonly readableNames = computed(() => this.readable().map(l => ebookLanguageLabel(l, this.translate, this.uiLang())));
 
   readonly languageOptions = computed<EbookLanguageOption[]>(() => {
     const lang = this.uiLang();

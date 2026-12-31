@@ -5,7 +5,7 @@ import {
 import { injectBoardLook } from '../board-look/inject-board-look';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../chess/chessground-bounds';
-import { BoardOverlayComponent, boardDimsTarget } from '../chess/board-overlay.component';
+import { BoardOverlayComponent, boardDimsTarget, snappedBoardWidth } from '../chess/board-overlay.component';
 import { Api } from 'chessground/api';
 import { Config } from 'chessground/config';
 import { Key } from 'chessground/types';
@@ -87,7 +87,7 @@ export interface BoardCircle { square: string; brush: string; svg?: string; }
        chess-board.component per JS setzt oder ob die JS-Größenberechnung verpasst wird.
        Ohne aspect-ratio zieht Chessground die Squares horizontal, das Brett wirkt
        gequetscht (siehe Games-Dialog-Bug 0.244.x). */
-    .cg-square { aspect-ratio: 1 / 1; }
+    .cg-square { aspect-ratio: 1 / 1; margin: 0 auto; }
     /* Kleine Bretter in Texten und Berichten (flip): auf Papier dreht niemand. */
     @media print { .cb-flip-row { display: none; } }
     /* external: keine Knopfzeile im Fluss, nur der Ausgang im Brett-Vollbild. */
@@ -244,10 +244,10 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
       return;
     }
 
-    const size = hostWidth || 400;
+    const size = snappedBoardWidth(hostWidth || 400);
     el.style.width = `${size}px`;
     el.style.height = `${size}px`;
-    this.markMini(el, size);
+    this.markMini(el, hostWidth || 400);
 
     // WICHTIG: NICHT mit viewOnly:true initialisieren — Chessground bindet die
     // Maus-/Touch-Listener (inkl. Rechtsklick-Zeichnen) nur beim Init und
@@ -320,12 +320,13 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     // (die 240 aus der Einblendung) fuer immer stehen.
     if (w === this.appliedWidth && Math.abs(ist - w) <= 8) { this.flushPendingArrows(false); return; }
     this.appliedWidth = w;
-    el.style.width = `${w}px`;
-    el.style.height = `${w}px`;
+    const size = snappedBoardWidth(w);
+    el.style.width = `${size}px`;
+    el.style.height = `${size}px`;
     this.markMini(el, w);
     if (container) {
-      container.style.width = `${w}px`;
-      container.style.height = `${w}px`;
+      container.style.width = `${size}px`;
+      container.style.height = `${size}px`;
     }
     this.ground?.redrawAll();
     this.flushPendingArrows(true);

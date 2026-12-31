@@ -20,5 +20,14 @@ describe('StartRoomButtonComponent', () => {
     fixture.detectChanges();
     (fixture.nativeElement.querySelector('button') as HTMLButtonElement).click();
     expect(launcher.open).toHaveBeenCalledWith({ title: 'Anna – Ben', root, current: e4 });
+
+    // Gesperrt steht der Grund sichtbar darunter, frei nicht.
+    const reason = () => (fixture.nativeElement as HTMLElement).querySelector('.reason')?.textContent;
+    fixture.componentRef.setInput('disabledReason', 'Erst übernehmen.');
+    fixture.detectChanges();
+    expect(reason()).toBeUndefined();
+    fixture.componentRef.setInput('disabled', true);
+    fixture.detectChanges();
+    expect(reason()).toBe('Erst übernehmen.');
   });
 });

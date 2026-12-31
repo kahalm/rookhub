@@ -32,6 +32,8 @@ html {
   --rh-gold-light: #835a00;
   --rh-gold-mid: #744f00;
   --rh-gold-deep: #664400;
+  // Balken „Nach Thema“ (Trainingsziele): nur Fläche, 3:1 gegen die Balkenbahn.
+  --rh-theme-bar: #6a1b9a;
 }
 
 html.dark-theme {
@@ -44,6 +46,7 @@ html.dark-theme {
   --rh-gold-light: #ffe28a;
   --rh-gold-mid: #f6c84b;
   --rh-gold-deep: #d99a20;
+  --rh-theme-bar: #ba68c8;
 }
 
 // Ergebnisbalken Weiss/Remis/Schwarz (Eroeffnungs-Explorer, Gesamtbaum): Flaeche und Schrift, hell wie dunkel gleich.

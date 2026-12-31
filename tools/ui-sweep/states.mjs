@@ -53,6 +53,11 @@ const menuItem = icon => `.mat-mdc-menu-panel button.mat-mdc-menu-item:has(mat-i
 // Spielweise-Dialog (Trainings-/Einfachmodus): sweep.mjs belegt die Wahl vor; falls ein Bereich trotzdem fragt
 // (eigene Wahl je Kurs/Wochenpost), vor den eigentlichen Schritten wegklicken (Einfachmodus: schreibt nur localStorage).
 const EASY = { clickIf: '.solve-mode-panel .sm-choices > .sm-choice:nth-child(2)' };
+/** Verlauf der beendeten Punktepartie, passend zum gestellten Rückblick (Züge 6–9). Die Stellung steht nur am letzten Zug: mehr zeigt das Brett ohne Blättern nicht. */
+const GUESS_HISTORY = ('e4:e2e4 e5:e7e5 Nf3:g1f3 Nc6:b8c6 Bb5:f1b5 a6:a7a6 Ba4:b5a4 Nf6:g8f6 Qe2:d1e2 Be7:f8e7 '
+  + 'O-O:e1g1 O-O:e8g8 Re1:f1e1 d6:d7d6 c3:c2c3 Bd7:c8d7 h3:h2h3').split(' ').map((m, ply, all) => ({
+  ply, moveNumber: Math.floor(ply / 2) + 1, white: ply % 2 === 0, san: m.split(':')[0], uci: m.split(':')[1],
+  fen: ply === all.length - 1 ? 'r2q1rk1/1ppbbppp/p1np1n2/4p3/B3P3/2P2N1P/PP1PQPP1/RNB1R1K1 b - - 0 9' : '' }));
 /** Nach dem Aufgeben spielt die Lösung mit 0,9 s je Zug ab — bis zur Endstellung warten, sonst zeigt das Bild irgendeinen Zug. */
 const SOLUTION_PLAYED = { wait: 7000 };
 /** Aus der Grundstellung bis zur offenen Umwandlung (hxg8) — Eckspalte, dort ist ein Versatz am größten. */
@@ -330,8 +335,8 @@ export const STATES = [
   { of: 'rookhub__repertoires-repertoireId', name: 'linienmenue', auth: LOGGED_IN,
     steps: [{ click: 'app-repertoire-lines .line-item button.line-menu-btn' }], expect: MENU },
   { of: 'rookhub__repertoires-train-learn', name: 'weiter', auth: LOGGED_IN,
-    // „Diesen Zug einprägen“ steht beim Laden schon da; ohne Kommentar zum Zug geht es nach 1 s von selbst weiter.
-    steps: [{ press: 'Space' }, { waitFor: 'p.hint' }], expect: 'p.hint' },
+    // Lernen als Lesetext (1.238.0): jeder Zug wartet auf „Weiter“ (Leertaste), danach steht der nächste Zug im Text.
+    steps: [{ waitFor: '.learn-text app-reading-moves' }, { press: 'Space' }, { wait: 600 }], expect: '.learn-text app-reading-moves' },
 
   // Aktualisieren-Lauf (1.057.0/1.058.0): „Update läuft – noch N von M“ statt Knopf. Ohne echten Lauf auf Dev stellt der
   // Zustand die Status-Antwort (running/runTotal/runDone); das Banner fragt sie alle 3 s neu — immer dieselbe Zahl.
@@ -802,9 +807,9 @@ export const STATES = [
     steps: [{ waitFor: 'mat-slide-toggle.offline-mode' }], expect: '.offline-banner' },
 
   // ---- Ein Repertoire
-  // Linie geöffnet: Zugliste statt Linienliste, Blätterknöpfe unter dem Brett.
+  // Linie geöffnet: Leseansicht (1.236.0) statt Linienliste, Kommentar neben dem Brett, Züge im Lesetext.
   { of: 'rookhub__repertoires-repertoireId', name: 'linie-offen', auth: LOGGED_IN,
-    steps: [{ click: 'app-repertoire-lines .line-main' }], expect: 'app-repertoire-lines .move-view' },
+    steps: [{ click: 'app-repertoire-lines .line-main' }], expect: 'app-reading-view app-chess-board' },
   // Rückfrage „Trainingsfortschritt dieses Kapitels zurücksetzen“ (nie bestätigen).
   { of: 'rookhub__repertoires-repertoireId', name: 'kapitel-zuruecksetzen', auth: LOGGED_IN,
     steps: [{ click: '.chapter-head button.mat-mdc-menu-trigger' }, { click: '.mat-mdc-menu-panel button.chapter-reset' }],
@@ -833,7 +838,7 @@ export const STATES = [
     mock: [{ path: /^\/api\/repertoires\/shared-line\/[^/]+$/, patch: x => ({ ...x, title: 'Italienisch', isChapter: true, pgn: [
       '[Event "Italienisch"]\n[White "Giuoco Pianissimo"]\n[Black "Italienisch"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 *',
       '[Event "Italienisch"]\n[White "Zweispringerspiel"]\n[Black "Italienisch"]\n[Result "*"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bc4 Nf6 4. d3 Be7 5. O-O O-O *'].join('\n\n') }) }],
-    steps: [{ select: '.line-picker select.line-select', value: '1' }], expect: '.line-picker select.line-select' },   // der Zähler daneben fehlt am Handy
+    steps: [{ click: '.line-picker .line-select mat-select' }, { click: '.cdk-overlay-pane mat-option >> nth=1' }], expect: '.line-picker .line-select mat-select:has-text("O-O")' },   // der Zähler daneben fehlt am Handy
   // Gemerkte Stellungen: eine mit fertiger Analyse, eine zur Analyse angehakt (Auswahlleiste aktiv).
   { of: 'rookhub__remembered', name: 'auswahl', auth: LOGGED_IN,
     mock: [{ path: /^\/api\/extension\/remembered-lines$/, body: [
@@ -906,26 +911,26 @@ export const STATES = [
   // Fehler-Sammlung: gestartetes Training über mehrere Partien.
   { of: 'rookhub__games-mistakes', name: 'training', auth: LOGGED_IN, steps: [{ click: '.page button.start' }], expect: 'app-mistakes-trainer.trainer .prompt' },
   // Meisterpartie im Partiefenster; am Handy fester Rahmen mit Reitern unten (Kommentar vorne).
-  { of: 'rookhub__master-games', name: 'partiefenster', auth: LOGGED_IN, steps: [{ click: '.mg-page .game button.game-main' }], expect: 'app-pgn-viewer .board-section app-chess-board' },
+  { of: 'rookhub__master-games', name: 'partiefenster', auth: LOGGED_IN, steps: [{ click: '.mg-page .game button.game-main' }], expect: 'app-pgn-viewer .board-wrap app-chess-board' },
   // Dasselbe Fenster mit der Zugliste (am Handy hinter dem Reiter „Züge“, breit ohnehin sichtbar).
   { of: 'rookhub__master-games', name: 'partiefenster-zuege', auth: LOGGED_IN,
-    steps: [{ click: '.mg-page .game button.game-main' }, { waitFor: 'app-pgn-viewer .board-section app-chess-board' }, { clickIf: 'app-pgn-viewer button.tab-moves' }],
-    expect: 'app-pgn-viewer .moves-section app-move-list' },
+    steps: [{ click: '.mg-page .game button.game-main' }, { waitFor: 'app-pgn-viewer .board-wrap app-chess-board' }, { clickIf: 'app-pgn-viewer button.tab-moves' }],
+    expect: 'app-pgn-viewer .moves-box app-reading-moves' },
   // Spielervorbereitung: aufgeklappter Eröffnungsbaum mit Brett und Zugtabelle (braucht prep.view → nur Admin).
   { of: 'rookhub__prep-prepId', name: 'eroeffnungsbaum', auth: ['admin'], steps: [{ clickIf: 'button.ctl-tools' }, { click: 'button.tree-toggle' }], expect: 'lh-opening-tree .tree-board' },
   // Spielervorbereitung: letzte Partie auf dem Brett nachspielen.
   { of: 'rookhub__prep-prepId', name: 'partie-nachspielen', auth: ['admin'], steps: [{ click: 'table.recent tr[role="button"]' }], expect: 'lh-game-replay .replay-board' },
   // Punktepartie: Stellungsfilter mit Brett und Zugliste des Eröffnungsbaums.
   { of: 'rookhub__guess', name: 'stellungsfilter', steps: [{ click: '.header-actions button:has(mat-icon:text-is("account_tree"))' }], expect: dlg('app-position-filter-dialog', '.mlist') },
-  // Punktepartie beendet: Punktestand und Rückblick Zug für Zug.
+  // Punktepartie beendet: Schlussstellung, Punktestand und Rückblick Zug für Zug. Ohne Verlauf gäbe es kein Brett (hasBoard).
   { of: 'rookhub__guess-guessId', name: 'beendet', auth: LOGGED_IN,
-    mock: [{ path: /^\/api\/guess-sessions\/\d+$/, patch: s => ({ ...s, status: 'done', position: null, points: 7, maxPoints: 12, movesPlayed: 4, gameMoveHits: 2, totalGuesses: 4 }) },
+    mock: [{ path: /^\/api\/guess-sessions\/\d+$/, patch: s => ({ ...s, status: 'done', position: null, history: GUESS_HISTORY, points: 7, maxPoints: 12, movesPlayed: 4, gameMoveHits: 2, totalGuesses: 4 }) },
       { path: /^\/api\/guess-sessions\/\d+\/review$/, body: [
         { ply: 10, moveNumber: 6, white: true, gameSan: 'O-O', playedSan: 'O-O', grade: 'gameMove', points: 3, diffCp: 0, secondsSpent: 12, bestSan: 'O-O', bestEval: '+0.30', gameEval: '+0.30' },
         { ply: 12, moveNumber: 7, white: true, gameSan: 'Re1', playedSan: 'd3', grade: 'similar', points: 1, diffCp: 8, secondsSpent: 25, bestSan: 'Re1', bestEval: '+0.35', gameEval: '+0.35' },
         { ply: 14, moveNumber: 8, white: true, gameSan: 'c3', playedSan: 'd4', grade: 'better', points: 3, diffCp: -30, secondsSpent: 41, bestSan: 'd4', bestEval: '+0.80', gameEval: '+0.50' },
         { ply: 16, moveNumber: 9, white: true, gameSan: 'h3', playedSan: 'Ng5', grade: 'muchWorse', points: 0, diffCp: 210, secondsSpent: 18, bestSan: 'h3', bestEval: '+0.40', gameEval: '+0.40' }] }],
-    steps: [{ waitFor: 'mat-card.done' }], expect: '.review .rev-row' },
+    steps: [{ waitFor: 'mat-card.done' }], expect: '.body:has(.board-col app-chess-board) .review .rev-row' },
   // Rekonstruktion: neues Teil „Züge“ mit Brett zum Eingeben (nicht speichern).
   { of: 'rookhub__reconstruct-reconstructionId', name: 'zuege-eintippen', auth: LOGGED_IN, steps: [{ click: '.add-row button:has(mat-icon:text-is("timeline"))' }],
     expect: 'app-part-editor app-chess-board' },
@@ -1048,7 +1053,7 @@ export const STATES = [
   // Profil nicht ladbar: Design- und Offline-Karte bleiben, dazu Meldung mit „Erneut versuchen“.
   { of: 'rookhub__profile', name: 'laedt-nicht', auth: ['user'],
     mock: [{ path: /^\/api\/profile$/, status: 500 }], expectedFailures: [/^GET \/api\/profile → 500$/],
-    steps: [{ waitFor: '.profile-container .retry-btn' }], expect: '.profile-container .load-failed' },
+    steps: [{ waitFor: '.profile-container app-load-error .retry' }], expect: '.profile-container app-load-error .retry' },
   // Freunde: Trefferliste der Nutzersuche, mit und ohne Anzeigename/Schachkonten.
   { of: 'rookhub__friends', name: 'suche', auth: LOGGED_IN,
     mock: [{ path: /^\/api\/friends\/search$/, body: [
@@ -1078,7 +1083,9 @@ export const STATES = [
   { of: 'rookhub__ebooks-uebersetzt', name: 'inhalt',
     steps: [{ waitFor: '.rd-viewer iframe' }, { wait: 1500 },
       { click: '.rd-toolbar button.rd-toc:visible, .rd-toolbar:not(:has(button.rd-toc:visible)) button.rd-more' },
-      { hover: '.mat-mdc-menu-panel button.rd-more-narrow:has(mat-icon:text-is("toc")):visible, .mat-mdc-menu-panel:not(:has(mat-icon)) button.mat-mdc-menu-item' }],
+      // Schmal steht „Inhalt“ als erster Punkt im ⋮ und öffnet sein Untermenü. Per Taste: am Handy legt es sich deckungsgleich
+      // über den Punkt (DESIGN 5.5), Playwright wartet bei Hover/Klick dann vergeblich auf den verdeckten Punkt.
+      { press: 'ArrowRight' }, { wait: 400 }],
     expect: '.mat-mdc-menu-panel:not(:has(mat-icon)) button.mat-mdc-menu-item' },
   // Lösen „Einfach“: normales Löser-Brett. Ohne gemerkte Wahl gilt „Training“ (eingefrorenes Brett) — das zeigt schon --loesen.
   { of: 'rookhub__ebooks-diagramme', name: 'loesen-einfach', storage: { 'rh.ebooks.solveStyle': 'easy' },
@@ -1135,11 +1142,12 @@ export const STATES = [
     steps: [{ click: 'app-admin-diagram-corrections mat-button-toggle[value="all"] button' }],
     expect: 'app-admin-diagram-corrections li.row.done .mark' },
   // Admin → Uploads: Liga-Stapel (offen und erledigt) mit offenem Menü „Einlesen“ (alle eine Partie / jedes Bild einzeln).
+  // Unter 900 px Karten statt Tabelle (beide im DOM), deshalb `:visible`; „Einlesen“ ist in beiden der erste Menü-Auslöser.
   { of: 'rookhub__admin-uploads', name: 'einlesen-menue', auth: ['admin'],
     mock: [{ path: /^\/api\/admin\/league-uploads$/, body: [
       { id: 2, createdAt: '2026-10-12T08:00:00Z', finishedAt: '2026-10-12T08:01:00Z', user: 'anna.muster', viaShare: false, files: 5, bytes: 7340032, comment: 'Runde 3, Bretter 1–5', club: 'Musterstadt', readQueuedAt: null, readScanIds: null, doneAt: null },
       { id: 1, createdAt: '2026-10-05T08:00:00Z', finishedAt: '2026-10-05T08:01:00Z', user: null, viaShare: true, files: 2, bytes: 2097152, comment: null, club: 'Musterstadt', readQueuedAt: '2026-10-05T09:00:00Z', readScanIds: [101, 102], doneAt: '2026-10-06T08:00:00Z' }] }],
-    steps: [{ click: 'app-admin-league-uploads td.acts button.mat-mdc-menu-trigger >> nth=0' }], expect: '.mat-mdc-menu-panel .mode' },
+    steps: [{ click: 'app-admin-league-uploads .acts-row button.mat-mdc-menu-trigger:visible >> nth=0' }], expect: '.mat-mdc-menu-panel .mode' },
   // ---------------------------------------------------------------- Turnierseite, LeagueHub, ClubHub, KidHub
 // ---------------- TURNIERSEITE
 // Klick auf einen Spielernamen: Dialog mit allen Begegnungen (Runde, Gegner, Ergebnis). Alle Breiten.
@@ -1152,14 +1160,14 @@ export const STATES = [
 { of: 'turnier__tournaments-tournamentId', name: 'spieler-sortierung',
   steps: [{ clickIf: 'app-tournament-tables button.player-menu-btn' }],
   expect: '.mat-mdc-menu-panel .sort-item, app-tournament-tables tr.mat-mdc-header-row:visible' },
-// Turnier unbekannt: Fehlerkarte mit Weg zum Kalender.
+// Turnier unbekannt: Hinweiskarte mit Weg zum Kalender.
 { of: 'turnier__tournaments-tournamentId', name: 'nicht-gefunden', mock: [{ path: /^\/api\/tournaments\/\d+$/, status: 404 }],
   expectedFailures: [/^GET \/api\/tournaments\/\d+ → 404$/],
-  steps: [{ waitFor: 'mat-card.load-failed' }], expect: 'mat-card.load-failed .load-failed-actions a' },
-// Geteilter Turnier-Link ohne Turnier: nur ein Satz auf einer Karte. Auffällig: kein Weg weiter, anders als auf der Detailseite.
+  steps: [{ waitFor: '.detail-container app-share-unavailable' }], expect: '.detail-container app-share-unavailable a[href="/tournaments/calendar"]' },
+// Geteilter Turnier-Link ohne Turnier: dieselbe Hinweiskarte mit Weg zum Kalender.
 { of: 'turnier__t-tournamentId', name: 'nicht-gefunden', mock: [{ path: /^\/api\/tournaments\/\d+$/, status: 404 }],
   expectedFailures: [/^GET \/api\/tournaments\/\d+ → 404$/],
-  steps: [{ waitFor: '.detail-container mat-card mat-card-content p' }], expect: '.detail-container mat-card mat-card-content p' },
+  steps: [{ waitFor: '.detail-container app-share-unavailable' }], expect: '.detail-container app-share-unavailable a[href="/tournaments/calendar"]' },
 // Elo-Rechner als Dialog (zwei Spieler, FIDE und national).
 { of: 'turnier__tournaments-history', name: 'elo-rechner', auth: LOGGED_IN,
   steps: [{ click: 'button.elo-calc-open' }], expect: dlg('app-elo-calculator-dialog') },
@@ -1170,11 +1178,12 @@ export const STATES = [
   expect: 'app-map-legend ul.legend' },
 // Kalenderliste ohne Treffer: Leertext und Umkreis-Zeile.
 { of: 'turnier__tournaments-calendar', name: 'leer', mock: [{ path: /^\/api\/tournament-directory$/, patch: p => ({ ...p, items: [], total: 0, truncated: false }) }],
-  steps: [{ waitFor: 'p.empty-state' }], expect: 'p.empty-state' },
+  // Erst zur Liste: das Konto merkt sich die zuletzt gewählte Ansicht (Karte, Kalender), der Leertext steht nur in der Liste.
+  steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:nth-child(1)' }, { waitFor: 'p.empty-state' }], expect: 'p.empty-state' },
 // Kalenderliste nicht ladbar: Fehlerblock mit „Wiederholen“ statt Leertext.
 { of: 'turnier__tournaments-calendar', name: 'ladefehler', mock: [{ path: /^\/api\/tournament-directory$/, status: 504 }],
   expectedFailures: [/^GET \/api\/tournament-directory(\?[^ ]*)? → 504$/],
-  steps: [{ waitFor: 'app-load-error.load-failed' }], expect: 'app-load-error.load-failed' },
+  steps: [{ click: '.mat-mdc-tab-labels > [role="tab"]:nth-child(1)' }, { waitFor: 'app-load-error.load-failed' }], expect: 'app-load-error.load-failed' },
 // Kopfleiste: ≤ 768 px das ☰-Menü mit allen Wegen, breiter das Sprachmenü.
 { of: 'turnier__tournaments-calendar', name: 'kopfmenue',
   steps: [{ clickIf: 'mat-toolbar button.narrow' }, { clickIf: 'mat-toolbar button.wide:has(mat-icon:text-is("language"))' }], expect: MENU },

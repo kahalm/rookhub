@@ -4,6 +4,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { Subject, of } from 'rxjs';
 import { OpeningExplorerComponent } from './opening-explorer.component';
+import { coarseRuleFor } from '../../testing/coarse-pointer-rules';
 import { ExplorerGames, ExplorerPosition, ExplorerSources, RepertoireExplorerService } from '../repertoire/repertoire-explorer.service';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -260,6 +261,36 @@ describe('OpeningExplorerComponent', () => {
 
     expect(fixture.componentInstance.expanded()).toBeNull();
   }));
+
+  it('Datenbank-Umschalter und Filterknopf bleiben beim Umbruch in einer Zeile', fakeAsync(() => {
+    setup();
+    fixture.componentInstance.setDatabase('lichess');
+    setFen(START); tick(300); fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.width = '300px';
+    document.body.appendChild(el);
+    try {
+      const mid = (e: Element) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+      const group = el.querySelector('.db-group')!;
+      expect(mid(group)).withContext('Zeile 2').toBeGreaterThan(mid(el.querySelector('.title')!) + 10);
+      expect(Math.abs(mid(group.querySelector('mat-button-toggle-group')!) - mid(group.querySelector('button[mat-icon-button]')!))).toBeLessThan(2);
+    } finally { el.remove(); }
+  }));
+
+  it('Elo- und Tempo-Chips: unter grobem Zeiger mind. 36 px hoch, 44 px Trefferfläche, Nachbarzeilen überlappen nicht', () => {
+    setup();
+    fixture.detectChanges();
+    const own = (fixture.nativeElement as HTMLElement).getAttributeNames().find(n => n.startsWith('_nghost'))!.replace('_nghost', '_ngcontent');
+    const chip = coarseRuleFor('.chip[', own)!;
+    const hit = coarseRuleFor('.chip[', own, '::after')!;
+    const minH = parseFloat(chip.style.minHeight);
+    const grow = -parseFloat(hit.style.top || hit.style.inset.split(' ')[0]);
+    expect(minH).toBeGreaterThanOrEqual(36);
+    expect(minH + 2 * grow).toBeGreaterThanOrEqual(44);
+    const row = coarseRuleFor('.chips[', own)!;
+    expect(parseFloat(row.style.gap)).toBeGreaterThanOrEqual(2 * grow);
+    expect(parseFloat(row.style.marginTop)).toBeGreaterThanOrEqual(2 * grow);
+  });
 
   // UI-Sweep 2026-10-11 (r2-rg-explorer-cols): Anteil und Partien als eigene Spalten, Partien kurz.
   it('shows share and games in separate columns and shortens large counts', fakeAsync(() => {

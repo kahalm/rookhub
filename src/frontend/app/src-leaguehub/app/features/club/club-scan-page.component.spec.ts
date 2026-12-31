@@ -110,7 +110,7 @@ describe('ClubScanPageComponent', () => {
     expect(el.textContent).not.toContain('Ein Zug am Brett ersetzt');
     expect(el.querySelector('.club-intro .back-row button.to-save')?.textContent).toContain('Speichern ↓');
     // z2-l-korrigieren-kopfzeile: Partietitel in der Zeile der Überschrift
-    expect(el.querySelector('.club-intro .scan-head .game-title')?.textContent).toContain('Moser, Axel – Testdorf (2026)');
+    expect(el.querySelector('.club-intro .scan-head .game-title')?.textContent).toContain('Moser, Axel – Testdorf (2026) · ½–½');
     expect(el.querySelector('.scan-check .where .where-actions')?.textContent).toContain('Stimmt so');
     (el.querySelector('.club-intro .scan-head .chk-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
@@ -229,7 +229,7 @@ describe('ClubScanPageComponent', () => {
     expect(c.f.year()).toBe(2026);
     expect(c.f.result()).toBe('0-1');
     expect(el.querySelector('.where')?.textContent).toContain('Sf3');       // deutsche Figuren
-    expect(el.querySelector('.preview')?.textContent).toContain('2026 · Testdorf – Hengl, Philip · 0-1');
+    expect(el.querySelector('.preview')?.textContent).toContain('2026 · Testdorf – Hengl, Philip · 0–1');
     expect(el.textContent).toContain('Ligaspieler: Hengl, Philip');
     expect(el.textContent).not.toContain('Kein Ligaspieler erkannt');
   }));

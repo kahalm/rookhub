@@ -5,12 +5,14 @@ import { AuthService } from '@rh/core/auth.service';
 import { LeagueApiService } from '../../core/league-api.service';
 import { Broadcast } from '../../core/league.models';
 
-/** „22.08.–29.08.2026" bzw. ein Tag. */
+/** „22.08.–29.08.2026", über den Jahreswechsel „10.12.2025–19.04.2026", bzw. ein Tag. */
 export function broadcastDates(b: Broadcast): string {
   const f = (s: string | null) => s ? `${s.slice(8, 10)}.${s.slice(5, 7)}.` : '';
   if (!b.startsAt) return '';
   const year = b.startsAt.slice(0, 4);
-  return !b.endsAt || b.endsAt === b.startsAt ? `${f(b.startsAt)}${year}` : `${f(b.startsAt)}–${f(b.endsAt)}${b.endsAt.slice(0, 4)}`;
+  if (!b.endsAt || b.endsAt === b.startsAt) return `${f(b.startsAt)}${year}`;
+  const endYear = b.endsAt.slice(0, 4);
+  return `${f(b.startsAt)}${year === endYear ? '' : year}–${f(b.endsAt)}${endYear}`;
 }
 
 /** Stand in Worten: fertig, läuft, noch nicht begonnen, Fehler. */
@@ -91,7 +93,11 @@ export function broadcastErrorText(reason: string | undefined): string {
               <input type="url" autocomplete="off" placeholder="https://lichess.org/broadcast/…" [value]="link()"
                      (input)="link.set($any($event.target).value)" />
             </label>
-            <button type="submit" class="btn-pri" [disabled]="adding() || !link().trim()">{{ adding() ? 'Spielt ein …' : 'Hinzufügen und einspielen' }}</button>
+            <button type="submit" class="btn-pri" [disabled]="adding() || !link().trim()"
+                    [attr.aria-describedby]="!adding() && !link().trim() ? 'bc-why' : null">{{ adding() ? 'Spielt ein …' : 'Hinzufügen und einspielen' }}</button>
+            @if (!adding() && !link().trim()) {
+              <span class="muted small pick-reason" id="bc-why">Erst den Link einer Lichess-Übertragung einfügen.</span>
+            }
           </form>
         }
         @if (note(); as n) { <p class="small" [class.err]="n.err" role="status">{{ n.text }}</p> }

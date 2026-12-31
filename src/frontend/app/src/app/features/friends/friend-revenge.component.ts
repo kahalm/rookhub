@@ -107,7 +107,7 @@ export interface RevengeList {
     h1 + mat-card { margin-top: 0.75rem; }
     /* Themen umbrechen statt am Handy mit „…“ abzuschneiden — die Zeile wächst mit. */
     .rev-item.mat-mdc-list-item { height: auto; padding-top: 8px; padding-bottom: 8px; }
-    .themes { font-size: 0.8rem; white-space: normal; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
+    .themes { font-size: 0.8rem; white-space: normal; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     /* UI-Sweep z1 (z1-rk-revenge-themen-umbruch): die Zeilenregel der Material-Liste (nowrap + „…“) gezielt aufheben —
        das einfache white-space oben verlor gegen sie. */
     .rev-item .themes.mat-mdc-list-item-line {
@@ -115,7 +115,7 @@ export interface RevengeList {
     }
     .theme + .theme::before { content: ', '; }
     .rev-action { display: flex; align-items: center; height: 100%; }
-    .fail { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
+    .fail { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .done-title { font-size: 1.05rem; margin: 1.25rem 0 0.5rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .done-card { opacity: 0.85; }
     .done-icon { color: var(--rh-success); }
