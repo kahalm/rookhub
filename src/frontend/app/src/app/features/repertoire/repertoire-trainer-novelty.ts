@@ -7,6 +7,8 @@ export interface TrainerNoveltyDeps {
   lines(): readonly ParsedGame[];
   colorOf(line: ParsedGame): TrainColor;
   inPool(line: ParsedGame): boolean;
+  /** Der eigene Zug ist aus einer anderen (oder früheren) Linie bekannt. */
+  knowsMove(line: ParsedGame, ply: number): boolean;
 }
 
 /** Lernen (#88): welche Züge schon gelernt sind und was an einer Linie neu ist. Gesammelt wird erst beim ersten Bedarf. */
@@ -19,7 +21,7 @@ export class TrainerNovelty {
   /** Züge der gelernten Linien dieses Repertoires. */
   private get learned(): LearnedMoves {
     if (!this.moves) {
-      this.moves = new LearnedMoves();
+      this.moves = new LearnedMoves((line, ply) => this.deps.knowsMove(line, ply));
       for (const l of this.deps.lines()) if (this.deps.inPool(l)) this.moves.add(l, this.deps.colorOf(l));
     }
     return this.moves;

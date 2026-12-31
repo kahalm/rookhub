@@ -2,6 +2,7 @@ import { Key } from 'chessground/types';
 import type { DrawShape } from 'chessground/draw';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import type { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
+import type { MoveAnswer } from './repertoire-position-book';
 import type { LineReviewRequest } from './repertoire-training.service';
 import type { TrainColor } from '../../shared/repertoire/repertoire-color.util';
 import { RepertoireGraph, normFen } from './repertoire-tree.util';
@@ -29,6 +30,8 @@ export const ADVANCE_MS: Record<TrainerOutcome, number> = { correct: 300, tolera
 export const HINT_PLAYED_MS = 900;
 export const OPP_MOVE_DELAY_MS = 250;   // kurze Pause vor jedem automatischen Gegnerzug
 export const LEARN_SHOW_MS = 1000;      // Zug im Learn-Modus ohne Kommentar so lange zeigen, dann zurücknehmen
+/** Nur die Stellung abfragen: so schnell spielt das Brett den Weg dorthin vor. */
+export const LEAD_IN_MS = 150;
 export const LEARN_GAP_MS = 400;        // Learn: Pause zwischen Gegnerzug und dem Zeigen des eigenen Zugs (fühlte sich beim Wiederholen zu lang an, halbiert von 800)
 /** Portionen: so lange steht die letzte Stellung, bevor das Brett für den nächsten Durchgang zurückspringt. */
 export const LEARN_REWIND_MS = 900;
@@ -59,7 +62,11 @@ export interface TrainerSessionHooks {
   /** Halbzug, bei dem die Linie in jedem Modus beginnt (Entscheidungen); 0 = von vorn. */
   enterAt?(line: ParsedGame): number;
   /** Abfragen: Urteil über die Linie (fehlerfrei oder nicht). Die Fälligkeit kommt über {@link TrainerSession.showNextRepeat} zurück. */
-  lineReviewed(req: LineReviewRequest): void;
+  lineReviewed(req: LineReviewRequest, line: ParsedGame, answers: ReadonlyMap<number, MoveAnswer>): void;
+  /** Abfragen: nur diese Halbzüge fragen, den Rest vorspielen; `null` = die ganze Linie. */
+  askOnly?(line: ParsedGame): ReadonlySet<number> | null;
+  /** Abfragen: an dieser Linie ist nichts mehr zu tun, alles Fällige kam in einer anderen vor. */
+  settled?(line: ParsedGame): boolean;
   /** Fehlzug: Bewertungsvergleich Spielerzug ↔ Repertoirezug starten. */
   wrongMove(startFen: string, fenAfterPlayer: string, expectedSan: string, color: TrainColor): void;
   /** Neuversuch nach dem Fehlzug: laufenden Vergleich verwerfen. */
@@ -111,6 +118,12 @@ export abstract class TrainerSessionState {
   hints = 0;
   /** Die aktuelle Linie brauchte einen Tipp (SR: rückt nicht vor, `hinted`). */
   lineHadHint = false;
+  /** Urteil je abgefragtem Halbzug der aktuellen Linie. */
+  protected answers = new Map<number, MoveAnswer>();
+  /** Nur diese Halbzüge der Linie werden gefragt; `null` = alle. */
+  protected askOnly: ReadonlySet<number> | null = null;
+  /** Der gespielte Zug steht in diesem anderen Repertoire: kein Fehler, gefragt ist weiter der Zug dieses Repertoires. */
+  elsewhere: string | null = null;
   /** LINE_DONE (Abfragen): wann die gerade beendete Linie erneut fällig wird (ISO); null solange offen bzw. Lernen. */
   nextRepeatAt: string | null = null;
   /** true, während der Gegnerzug automatisch gespielt wird — erlaubt einen Premove. */
@@ -312,12 +325,18 @@ export abstract class TrainerSessionState {
 
   get currentLineChapter(): string { return lineChapterTitle(this.currentLine); }
 
-  /** Züge der aktuellen Linie fürs Template. Im Abfragen-Modus, solange der User seinen Zug noch SUCHT (PLAYING),
+  /** Züge der aktuellen Linie fürs Template. Im Abfragen-Modus, solange der User seinen Zug noch SUCHT (auch nach
+   *  einem Fehlzug oder geduldeten Zug),
    *  erscheint der aktuelle Halbzug NICHT — sonst stünde die Lösung in der Zugliste. */
   get movesInLine(): LineMoveToken[] {
     // COMMENT hält noch beim Gegnerzug — der nächste eigene Zug bleibt verdeckt.
-    const revealCurrent = this.phase !== 'COMMENT' && !this.recalling && (this.mode === 'learn' || this.phase !== 'PLAYING');
+    const revealCurrent = this.phase !== 'COMMENT' && !this.recalling && (this.mode === 'learn' || this.phase !== 'PLAYING' && !this.stillAsking);
     return lineMoveTokens(this.currentLine, this.currentPly, revealCurrent);
+  }
+
+  /** Nach einem Zug, der nicht der gesuchte war, ist die Lösung weiter offen. */
+  private get stillAsking(): boolean {
+    return this.phase === 'FEEDBACK' && (this.outcome === 'tolerated' || this.outcome === 'wrong' && !this.wrongRevealed);
   }
 
   /** Kommentar zum anstehenden Halbzug (Lern-Modus); leer beim Halt am Gegnerzug und wenn der Zug erinnert werden soll. */

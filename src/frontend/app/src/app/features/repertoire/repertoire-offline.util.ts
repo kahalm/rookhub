@@ -5,6 +5,7 @@ import { hasKey, keysWithPrefix, localStore, readJson, removeKey, writeJson } fr
 import { deleteOfflinePgns, getOfflinePgn, putOfflinePgn, sweepOfflinePgns } from '../../core/offline-pgn-store';
 import { Repertoire } from '../../core/models';
 import type { RepertoireDecisions } from './decisions/repertoire-decisions';
+import type { PackedPositions } from './repertoire-position-book';
 import { LineStateDto, SrLevel } from './repertoire-training.service';
 
 /**
@@ -20,6 +21,8 @@ export interface OfflineRepertoire {
   meta: Repertoire;
   pgn: string;
   states: LineStateDto[];
+  /** Stand je Stellung; fehlt bei Kopien von früher, dann zählt der Stand der Linien. */
+  positions?: PackedPositions | null;
   /** Effektive SR-Intervalle zum Download-Zeitpunkt; null → Client-Defaults. */
   config: SrLevel[] | null;
   /** Gewählte Reihenfolge der Linien im Trainer (`LineOrder`, 0.996.0) — wie der Server sie lieferte; `null`/fehlend
@@ -126,7 +129,7 @@ export function cachedRepertoires(): Repertoire[] {
 
 /** Die Trainer-Einstellungen in der Offline-Kopie: effektive Intervalle und gewählte Reihenfolge. Ein fehlendes Feld
  * heißt „nicht anfassen" — NICHT „zurücksetzen". */
-export type OfflineTrainerSettings = Partial<Pick<OfflineRepertoire, 'config' | 'lineOrder' | 'skippedChapters' | 'decisions'>>;
+export type OfflineTrainerSettings = Partial<Pick<OfflineRepertoire, 'config' | 'lineOrder' | 'skippedChapters' | 'decisions' | 'positions'>>;
 
 /** PGN + SR-Zustände einer bestehenden Offline-Kopie auffrischen (Meta bleibt), mit `settings` auch die Trainer-Einstellungen,
  * die der Server gerade lieferte (ohne: Config/Reihenfolge bleiben). Zustände und Einstellungen gelten sofort, die PGN, sobald
@@ -160,6 +163,6 @@ export function updateRepertoireOfflineSettings(id: number, settings: OfflineTra
 
 /** Nur die SR-Zustände einer bestehenden Offline-Kopie ersetzen (nach lokaler Bewertung).
  * No-op, wenn das Repertoire nicht heruntergeladen ist. */
-export function updateRepertoireOfflineStates(id: number, states: LineStateDto[]): void {
-  patchEntry(id, { states });
+export function updateRepertoireOfflineStates(id: number, states: LineStateDto[], positions?: () => PackedPositions): void {
+  if (hasRepertoireOffline(id)) patchEntry(id, positions ? { states, positions: positions() } : { states });
 }

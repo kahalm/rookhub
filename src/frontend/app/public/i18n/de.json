@@ -8,6 +8,7 @@
     "whiteToMove": "Weiß am Zug — spiel deinen Repertoirezug.",
     "blackToMove": "Schwarz am Zug — spiel deinen Repertoirezug.",
     "toleratedPlayable": "Auch spielbar — jetzt den Hauptzug.",
+    "elsewhere": "Der Zug steht in deinem Repertoire „{{name}}“ – hier ist ein anderer gesucht.",
     "wrong": "Nicht im Repertoire. Der Zug ist {{move}}.",
     "wrongNoHint": "Nicht im Repertoire — nochmal versuchen oder Lösung zeigen.",
     "mouseslip": "Mausrutscher",
@@ -1950,6 +1951,10 @@
       "failed": "Das Repertoire konnte nicht angelegt werden."
     },
     "trainOrder": {
+      "ask": "Abgefragt wird",
+      "askLine": "Ganze Linie",
+      "askPosition": "Nur die Stellung",
+      "askPositionHint": "Das Brett spielt den Weg bis zur fälligen Stellung vor.",
       "title": "Reihenfolge im Training",
       "change": "Reihenfolge der Linien ändern",
       "scope": "Die Reihenfolge gilt für dieses Repertoire, die Wahl darunter für alle – für dich, auf allen deinen Geräten.",

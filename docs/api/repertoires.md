@@ -298,17 +298,32 @@ Modus — und die Reihenfolge-Einstellung wirkte dort nicht. Seit 0.999.3 sind e
 
 ## Lernstand je Stellung und Zug
 
-Vorbereitung zu Issue #7, noch ohne sichtbare Wirkung: der Trainer bewertet und plant weiter ganze Linien (`RepertoireCardStates`).
-Deren Stand geht verloren, wenn sich die Linie ändert, und zählt je Linie und Repertoire getrennt. Deshalb hält
-`RepertoirePositionStates` ihn zusätzlich je Nutzer, Stellung und eigenem Zug fest.
+Der Trainer bewertet und plant je Nutzer, Stellung und eigenem Zug (Issue #7, `RepertoirePositionStates`), über alle Repertoires. Ein Fehler
+wirft nur seine Stellung zurück, und eine verlängerte Linie behält ihren Lernstand bis zum neuen Zug. Gespielt wird weiter die ganze Linie.
 
-- **Übernahme** (`RepertoirePositionTakeover`, `RepertoirePositionTakeoverWorker`): alle 15 min die Repertoires, die seit dem letzten
+- **Stand einer Linie** = Stufe ihrer schwächsten, Fälligkeit ihrer frühesten Stellung. Kennt der Nutzer jeden eigenen Zug, gilt sie als
+  gelernt, auch aus einem anderen Repertoire. Pause bleibt bei der Linie. Der Trainer rechnet das selbst (`PositionBook`), der Server
+  in `RepertoirePositionTraining`; beide halten dieselbe Regel.
+- **Bewerten**: `POST …/training/review` mit `positions` (alle eigenen Züge, höchstens 300): `wrong` → Stufe 1, `correct` rückt nur vor, was
+  neu oder fällig ist, `hinted` hält die Stufe, `keep` legt nur einen fehlenden Stand an (`level`/`dueAt` = bisheriger). Ohne `positions`
+  (ältere Oberfläche) zählt allein die Linie. Deren eigener Stand (`RepertoireCardStates`) läuft immer nach der alten Regel mit.
+- **`ByPosition`** an der Linie = jede ihrer Stellungen hat einen Stand; dann zählen Übersicht und Linienliste danach (`positionLevel`,
+  `positionDueAt`). `POST …/training/by-position` meldet Linien, die der Trainer beim Laden so vorfindet.
+- `GET …/training/positions` liefert die Stände der Stellungen dieses Repertoires; ohne sie (Ausfall, alte Offline-Kopie) zählt die Linie.
+- **In einer Sitzung** entfällt eine Linie, wenn alles, was in ihr fällig war, schon in einer anderen vorkam.
+- **Zug aus einem anderen eigenen Repertoire** derselben Farbe ist kein Fehler (`GET …/training/move-elsewhere?fen=&after=`): Hinweis mit dem
+  Namen, gefragt wird weiter. Ohne Netz bleibt er einer. Ein Zug aus einer anderen Linie desselben Repertoires bleibt ein Fehler.
+- **„Abgefragt wird“** im Dialog „Reihenfolge im Training“ (`rookhub_rep_train_ask`, Vorgabe „Ganze Linie“): bei „Nur die Stellung“ spielt das
+  Brett den Weg bis zur fälligen Stellung vor und hört danach auf.
+
+- **Übernahme** aus dem Stand der Linien (`RepertoirePositionTakeover`, `RepertoirePositionTakeoverWorker`): alle 15 min die Repertoires, die seit dem letzten
   Lauf trainiert wurden und seit einer Stunde ruhen. Was scheitert, ruht 30 min, nach jedem weiteren Fehler doppelt so lang, höchstens einen
   Tag; die übrigen laufen weiter. Farbe und Linien wie im Trainer: Hauptlinie, ohne Info-Linien.
+- **Im Trainer Bewertetes** (`FromCardKey` leer) fasst die Übernahme nicht mehr an.
 - **Bester Stand gewinnt.** Stufe, Fälligkeit und letztes Training kommen zusammen von der Linie mit der höchsten Stufe.
 - **Nach unten** geht ein Stand nur mit der Linie, von der er kommt (`FromRepertoireId`, `FromCardKey`). Gibt es sie nicht mehr
   (verlängert, neu importiert, Repertoire gelöscht), bleibt er, bis ein besserer kommt.
-- **Zurücksetzen** löscht die Stände dieser Linien; was andere Linien des Nutzers zu denselben Stellungen wissen, holt der nächste
+- **Zurücksetzen** löscht die Stände aller Stellungen dieser Linien, auch wenn andere Repertoires sie enthalten; was andere Linien des Nutzers zu denselben Stellungen wissen, holt der nächste
   Lauf zurück. Pause bleibt allein bei der Linie.
 
 ## Drei Schalter je Repertoire (Issue #1)
@@ -326,8 +341,9 @@ bei der Migration den Wert von `UseForExtension` bekommen, Wiederholen war über
 
 `GET /api/repertoires` liefert dazu `dueCount` (`null` = Wiederholen aus) und `lineColor` (`w`/`b`/`both`/`null`, festgelegte Farbe vor den
 Kapitelfarben). `dueCount` zählt Linien im Pool, nicht pausiert, fällig, und nur, wenn es die Linie noch gibt: `RepertoireIndexLines.LineKey` ist der
-Schlüssel des Lernstands. Bestehende Indizes bekommen ihn mit der Fassung 2 der Zeichen im Hintergrund, bis dahin zählt jeder Stand. Nicht
-berücksichtigt sind Linien, die eine Entscheidung zwischen mehreren eigenen Zügen ruhen lässt; der Trainer fragt dann weniger ab.
+Schlüssel des Lernstands. Bestehende Indizes bekommen ihn mit der Fassung 2 der Zeichen im Hintergrund, bis dahin zählt jeder Stand. Eine
+Linie mit `ByPosition` ist fällig, sobald eine ihrer Stellungen es ist. Nicht berücksichtigt sind Linien, die eine Entscheidung zwischen mehreren
+eigenen Zügen ruhen lässt; der Trainer fragt dann weniger ab.
 
 Die Übersicht gliedert danach: „Wiederholen“, „Alternativen“ (nicht wiederholen, aber RepCheck oder Vorbereitung), „Mit mir geteilt“,
 „Ablage“ (alles aus, zugeklappt; Suche und Farbfilter klappen sie auf).

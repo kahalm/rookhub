@@ -8,6 +8,7 @@
     "whiteToMove": "White to move — play your repertoire move.",
     "blackToMove": "Black to move — play your repertoire move.",
     "toleratedPlayable": "Also playable — now play the main move.",
+    "elsewhere": "That move is in your repertoire “{{name}}” – a different one is wanted here.",
     "wrong": "Not in the repertoire. The move is {{move}}.",
     "wrongNoHint": "Not in the repertoire — try again or reveal the solution.",
     "mouseslip": "Mouseslip",
@@ -1950,6 +1951,10 @@
       "failed": "Could not create the repertoire."
     },
     "trainOrder": {
+      "ask": "Quiz",
+      "askLine": "Whole line",
+      "askPosition": "Position only",
+      "askPositionHint": "The board plays up to the position that is due.",
       "title": "Training order",
       "change": "Change the order of the lines",
       "scope": "The order applies to this repertoire, the choices below it to all – for you, on all your devices.",

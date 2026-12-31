@@ -20,12 +20,13 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { CreateRepertoireDialogComponent } from './create-repertoire-dialog.component';
 import { ShareRepertoireDialogComponent, ShareRepertoireDialogData } from './share-repertoire-dialog.component';
 import { mergeChapterColorsFromServer, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
-import { EMPTY, Subscription, forkJoin, of, catchError, takeUntil } from 'rxjs';
+import { EMPTY, Subscription, forkJoin, of, catchError, map, takeUntil } from 'rxjs';
 import { Repertoire } from '../../core/models';
 import { RepertoireService } from '../../core/repertoire.service';
 import { RepertoireKind, REPERTOIRE_KIND_LABELS, toRepertoireKind } from '../../core/repertoire.types';
 import { ReprocessBannerComponent } from '../../shared/reprocess-banner/reprocess-banner.component';
 import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.component';
+import { packPositions } from './repertoire-position-book';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import { saveRepertoireOffline, hasRepertoireOffline, removeRepertoireOffline, cachedRepertoires, tidyRepertoireOffline } from './repertoire-offline.util';
 import { isOfflineMode, setOfflineMode } from '../../core/offline-mode';
@@ -571,12 +572,13 @@ export class RepertoireListComponent implements OnInit {
     forkJoin({
       pgn: this.repertoireService.getPgnText(rep.id),
       states: this.training.getLineStates(rep.id),
+      positions: (this.training.getPositionStates?.(rep.id) ?? of(null)).pipe(map(p => p && packPositions(p)), catchError(() => of(null))),
       // Config ist fürs Offline-Fälligkeits-Rechnen nice-to-have — ohne sie greifen die Defaults.
       config: this.training.getConfig(rep.id).pipe(catchError(() => of(null))),
     }).subscribe({
-      next: async ({ pgn, states, config }) => {
+      next: async ({ pgn, states, positions, config }) => {
         if (config) { storeRepertoireColor(rep.id, config.repertoireColor); mergeChapterColorsFromServer(rep.id, config.chapterColors); }
-        const ok = await saveRepertoireOffline({ meta: rep, pgn, states, config: config?.effective ?? null, lineOrder: config?.lineOrder ?? null, savedAt: new Date().toISOString() });
+        const ok = await saveRepertoireOffline({ meta: rep, pgn, states, positions, config: config?.effective ?? null, lineOrder: config?.lineOrder ?? null, savedAt: new Date().toISOString() });
         this.savingOffline = null;
         if (ok) this.hasCopies = true;
         const key = ok ? 'repertoire.list.offlineSaved' : 'repertoire.list.offlineFailed';
