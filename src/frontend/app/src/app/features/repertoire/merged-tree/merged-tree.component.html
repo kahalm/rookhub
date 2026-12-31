@@ -39,6 +39,10 @@
               }
             </button>
           }
+          @if (selectedIds().size > 0) {
+            <a mat-icon-button class="find-holes" [routerLink]="['/repertoires/holes']" [queryParams]="{ color: s.color, only: s.only?.join(',') ?? null }"
+               [appIconLabel]="'repertoire.detail.modeHoles' | translate"><mat-icon>travel_explore</mat-icon></a>
+          }
           @if (canFilterPlayer()) {
             <button mat-stroked-button type="button" class="choose-player" (click)="choosePlayer()">
               <mat-icon>person_search</mat-icon>
@@ -275,6 +279,10 @@
             (choosePlayer)="choosePlayer()"
             (roleChange)="setRole($event)"
             (toggleYears)="toggleAllYears()">
+            @if (selectedIds().size > 0) {
+              <a mat-icon-button class="find-holes" [routerLink]="['/repertoires/holes']" [queryParams]="{ color: scope()!.color, only: scope()!.only?.join(',') ?? null }"
+                 [appIconLabel]="'repertoire.detail.modeHoles' | translate"><mat-icon>travel_explore</mat-icon></a>
+            }
             @if (shareable(); as rep) { <app-repertoire-share-button kind="icon" [target]="shareTarget" [loading]="share.loading()" (opened)="share.load(rep.id)" /> }
           </app-tree-options>
         }

@@ -179,6 +179,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           <!-- Gesamtbaum: hängt am Recht der Repertoires, kein eigener Menüpunkt in der MenuRegistry. -->
           @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires/tree">{{ 'repertoire.mergedTree.title' | translate }}</button> }
           @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires/check">{{ 'repertoire.gameCheck.title' | translate }}</button> }
+          @if (can('repertoires')) { <button mat-menu-item routerLink="/repertoires/holes">{{ 'repertoire.detail.modeHoles' | translate }}</button> }
           @if (can('guess')) { <button mat-menu-item routerLink="/guess">{{ 'nav.guess' | translate }}</button> }
           @if (can('endgames')) { <button mat-menu-item routerLink="/endgames">{{ 'nav.endgames' | translate }}</button> }
           @if (can('favorites')) { <button mat-menu-item routerLink="/favorites">{{ 'nav.favorites' | translate }}</button> }

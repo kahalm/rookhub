@@ -1976,6 +1976,13 @@
       "missingInRoom": "Linije koje više ne stanu u sobu: {{n}}",
       "linkTooLarge": "Preveliko za poveznicu samo za gledanje. Ova poveznica otvara ploču za analizu s pozicijom."
     },
+    "mergedHoles": {
+      "back": "Natrag na zajedničko stablo",
+      "against": "Pretražuju se svi repertoari odabrani u zajedničkom stablu.",
+      "help": "Pretražuje više repertoara odjednom. Rupa je samo potez na koji nijedan odabrani repertoar nema odgovor, ni drugim redoslijedom poteza.\n\nKlik na rupu prikazuje je na ploči. „U zajedničkom stablu“ otvara poziciju prije nje, gdje možeš odigrati potez i odgovoriti na njega.",
+      "noLines": "Odabrani repertoari nemaju linija za ovu boju.",
+      "all": "Traži u svim repertoarima zajedno"
+    },
     "gameCheck": {
       "title": "Provjeri partije",
       "help": "Uspoređuje tvoje spremljene partije s tvojim repertoarom. Broji se pozicija, a ne redoslijed poteza: transpozicija nije odstupanje. Prikazuje se prvi potez nakon posljednje pozicije iz tvog repertoara.",

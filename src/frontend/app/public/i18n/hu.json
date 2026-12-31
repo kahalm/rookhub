@@ -1532,6 +1532,13 @@
       "missingInRoom": "Vonalak, amelyek már nem férnek a szobába: {{n}}",
       "linkTooLarge": "Túl nagy a csak megtekinthető linkhez. Ez a link az elemzőtáblát nyitja meg az állással."
     },
+    "mergedHoles": {
+      "back": "Vissza a közös fához",
+      "against": "A keresés a közös fában kiválasztott összes repertoárra kiterjed.",
+      "help": "Egyszerre több repertoárban keres. Lyuk csak az a lépés, amelyre egyik kiválasztott repertoár sem ad választ, más lépéssorrenddel sem.\n\nEgy lyukra kattintva megjelenik a táblán. „A közös fában” az előtte lévő állást nyitja meg, ott meglépheted és megválaszolhatod a lépést.",
+      "noLines": "A kiválasztott repertoárokban nincs ilyen színű változat.",
+      "all": "Keresés az összes repertoárban együtt"
+    },
     "gameCheck": {
       "title": "Játszmák ellenőrzése",
       "help": "Összeveti a mentett játszmáidat a repertoároddal. Az állás számít, nem a lépéssorrend: a lépéscsere nem eltérés. Az utolsó, repertoárodban szereplő állás utáni első lépést jelzi.",

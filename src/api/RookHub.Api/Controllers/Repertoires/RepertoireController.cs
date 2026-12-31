@@ -184,6 +184,17 @@ public class RepertoireController : BaseApiController
         return Ok(await explorer.AnalyzeAsync(GetUserId(), id, dto, ct));
     }
 
+    /// <summary>Lochfinder über die Auswahl des Gesamtbaums: welche häufigen Gegnerzüge beantwortet KEINES der gewählten Repertoires?
+    /// Ablauf in Runden wie bei einem einzelnen.</summary>
+    [HttpPost("explorer-analysis")]
+    public async Task<ActionResult<ExplorerAnalysisResultDto>> SelectionAnalysis(
+        [FromBody] SelectionAnalysisRequestDto dto, [FromServices] RepertoireExplorerService explorer, CancellationToken ct,
+        [FromServices] ExplorerOnlineQuota? quota = null)
+    {
+        if (quota is not null && await quota.RejectAsync(HttpContext, GetUserId(), dto.Source, ct)) return new EmptyResult();
+        return Ok(await explorer.AnalyzeSelectionAsync(GetUserId(), dto, ct));
+    }
+
     // ===== Repertoire-Trainer (Spaced Repetition, 9-Stufen-Leiter) =====
     // Brett-/Baumlogik + Linien-Schlüssel liegen im Frontend; hier nur der Linien-SR-Zustand
     // (Stufe/Fälligkeit) + die Intervall-Konfiguration (global + pro-Repertoire-Override).

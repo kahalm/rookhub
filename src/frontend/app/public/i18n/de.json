@@ -1976,6 +1976,13 @@
       "missingInRoom": "Linien, die nicht mehr in den Raum passen: {{n}}",
       "linkTooLarge": "Zu groß für einen Nur-Ansehen-Link. Dieser Link öffnet das Analysebrett mit der Stellung."
     },
+    "mergedHoles": {
+      "back": "Zurück zum Gesamtbaum",
+      "against": "Durchsucht werden alle Repertoires, die du im Gesamtbaum gewählt hast.",
+      "help": "Sucht über mehrere Repertoires zugleich. Ein Loch ist nur, was in keinem der gewählten Repertoires beantwortet wird, auch nicht über eine andere Zugfolge.\n\nEin Klick auf ein Loch zeigt es auf dem Brett. „Im Gesamtbaum“ öffnet die Stellung davor, dort kannst du den Zug spielen und beantworten.",
+      "noLines": "In den gewählten Repertoires gibt es keine Linien dieser Farbe.",
+      "all": "In allen Repertoires zusammen suchen"
+    },
     "gameCheck": {
       "title": "Partien prüfen",
       "help": "Vergleicht deine gespeicherten Partien mit deinem Repertoire. Es zählt die Stellung, nicht die Zugfolge: eine Zugumstellung ist keine Abweichung. Gemeldet wird der erste Zug nach der letzten Stellung, die in deinem Repertoire steht.",

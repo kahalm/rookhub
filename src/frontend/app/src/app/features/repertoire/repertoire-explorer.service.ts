@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { EMPTY, Observable, catchError, expand, map, of, shareReplay, switchMap, timer } from 'rxjs';
 import { Chess } from 'chess.js';
+import type { RepertoireScope } from '../../core/repertoire.service';
 import { START_FEN } from '../../shared/pgn-viewer/pgn-parser';
 import { startNumbering } from './repertoire-move-format.util';
 import { TrainColor } from '../../shared/repertoire/repertoire-color.util';
@@ -105,6 +106,8 @@ export interface ExplorerAnalysisResult {
   holes: RepertoireHole[];
   /** Endstellung einer Linie (erste drei FEN-Felder) → Häufigkeit 0…1. */
   lineFrequencies: Record<string, number> | null;
+  /** Nur über mehrere Repertoires: so viele der Auswahl haben Linien dieser Farbe. */
+  repertoires?: number;
 }
 
 /** Ein Zug im Eröffnungs-Explorer des Analysebretts (`GET /api/explorer/position`). */
@@ -290,8 +293,11 @@ export class RepertoireExplorerService {
     return this.sources().pipe(map(src => src.local ? fitToLocal(s, src) : { ...s, source: 'online' as const }));
   }
 
-  analyze(repertoireId: number, req: ExplorerAnalysisRequest): Observable<ExplorerAnalysisResult> {
-    return this.http.post<ExplorerAnalysisResult>(`/api/repertoires/${repertoireId}/explorer-analysis`, req);
+  /** `source`: ein Repertoire, oder die Auswahl des Gesamtbaums (dann rechnet der Server auch die Kapitelfarben). */
+  analyze(source: number | RepertoireScope, req: ExplorerAnalysisRequest): Observable<ExplorerAnalysisResult> {
+    return typeof source === 'number'
+      ? this.http.post<ExplorerAnalysisResult>(`/api/repertoires/${source}/explorer-analysis`, req)
+      : this.http.post<ExplorerAnalysisResult>('/api/repertoires/explorer-analysis', { ...req, ...source });
   }
 
   /** Zugstatistik einer Stellung — Elo/Tempo gehen nur bei der Lichess-Datenbank mit. */
@@ -319,15 +325,15 @@ export class RepertoireExplorerService {
   }
 
   /** Fragt Runde um Runde, bis {@link nextRoundDelayMs} aufhört; jede Antwort kommt heraus (Fortschritt). */
-  run(repertoireId: number, req: ExplorerAnalysisRequest): Observable<ExplorerAnalysisResult> {
+  run(source: number | RepertoireScope, req: ExplorerAnalysisRequest): Observable<ExplorerAnalysisResult> {
     let previous: ExplorerAnalysisResult | null = null;
     let rounds = 0;
-    return this.analyze(repertoireId, req).pipe(
+    return this.analyze(source, req).pipe(
       expand(res => {
         const delay = nextRoundDelayMs(res, previous);
         previous = res;
         if (delay === null || ++rounds >= RepertoireExplorerService.MaxRounds) return EMPTY;
-        return timer(delay).pipe(switchMap(() => this.analyze(repertoireId, req)));
+        return timer(delay).pipe(switchMap(() => this.analyze(source, req)));
       }),
     );
   }
