@@ -8,6 +8,10 @@ describe('Tastenliste', () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  it('Bewertungen auf w, eigene Variante löschen auf Entf', () => {
+    expect([id('w'), id('Delete')]).toEqual(['evals', 'removeLine']);
+  });
+
   it('Umschalt+Pfeil steht neben Pos1/Ende und Bild↑/Bild↓', () => {
     const shift = { shiftKey: true };
     expect([id('ArrowLeft', shift), id('ArrowRight', shift), id('ArrowUp', shift), id('ArrowDown', shift)]).toEqual(['first', 'last', 'previousLine', 'nextLine']);

@@ -3,6 +3,7 @@ import { UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { PgnVariationMove } from '../../shared/pgn-viewer/pgn-variations';
 import { pgnTitle } from '../analysis/analysis-title.util';
 import { AnalysisNode, addMove, mainline, parsePgnTree, pathTo, playUci, removeNode, rootOf } from '../analysis/analysis-tree';
+import { siblingLine } from '../analysis/next-move-choice';
 import { LineStudySession, LineStudyState } from '../analysis/line-study-session';
 import { LineStudyService, lineStudyKey } from '../analysis/line-study.service';
 import { gameNodes, isUntouchedGame } from '../analysis/line-study.util';
@@ -160,6 +161,14 @@ export class GameStudyController {
       this.show(node);
     };
   }
+
+  /** Nachbarlinie am letzten Abzweig (↑/↓ wie am Analysebrett); `null` = dort gibt es keine. */
+  neighbour(dir: 1 | -1): AnalysisNode | null {
+    const node = this.node();
+    return node && siblingLine(node, dir);
+  }
+
+  goTo(node: AnalysisNode): void { this.show(node); }
 
   canPromote(): boolean { return !!this.promotable(); }
 

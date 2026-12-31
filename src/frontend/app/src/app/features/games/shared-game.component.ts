@@ -1,6 +1,6 @@
 import { leagueHubUrl } from '../../core/partner-site';
 import {
-  Component, DoCheck, OnInit, HostListener, inject, ChangeDetectionStrategy, signal, viewChild, DestroyRef, Injector, ElementRef,
+  Component, DoCheck, afterNextRender, OnInit, HostListener, inject, ChangeDetectionStrategy, signal, viewChild, DestroyRef, Injector, ElementRef,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -63,14 +63,16 @@ import { GameStudyStatusComponent } from './game-study-status.component';
 import { GameStudyToolsComponent } from './game-study-tools.component';
 import { LineStudyService } from '../analysis/line-study.service';
 import { apiErrorText } from '../../core/api-error';
-import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
+import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
+import { GameReviewCardComponent } from './game-review-card.component';
+import { keepActiveMoveVisible } from '../../shared/pgn-viewer/move-list.component';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { formatResult } from '../../shared/format/result';
 
 /** Ab so viel Bewegung (px) bzw. Dauer (ms) ist eine Berührung des Bretts kein Tipp mehr, sondern Ziehen/Halten. */
 const TAP_SLOP_PX = 10;
 const TAP_MAX_MS = 500;
-const REVIEW_OPEN_KEY = 'rookhub_game_review_open';
+const NO_PROGRESS = { done: 0, total: 0 };
 
 /**
  * Nachspiel-Seite einer Partie — in ZWEI Rollen, dieselbe Ansicht:
@@ -89,7 +91,7 @@ const REVIEW_OPEN_KEY = 'rookhub_game_review_open';
     TranslatePipe, ChessBoardComponent, MoveListComponent, ClockChartComponent, PositionRepertoiresComponent, GameReviewComponent,
     MistakesTrainerComponent, LiveEnginePanelComponent, PositionMenuComponent, MarkPositionButtonComponent, MatMenuModule, MatDialogModule,
     SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ShareUnavailableComponent, ClubSummaryLinkComponent, TrainerCommentsComponent, SanPipe, BoardGameTimeComponent,
-    GameStudyStatusComponent, GameStudyToolsComponent,
+    GameStudyStatusComponent, GameStudyToolsComponent, GameReviewCardComponent, ShortcutKeyPipe,
   ],
   providers: [PgnViewerService, GameActionsService],
   templateUrl: './shared-game.component.html',
@@ -180,6 +182,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
   /** Stand der Kurve unter dem Brett (`none` = noch keine Analyse → Knopf anbieten). */
   readonly reviewStatus = signal<GameEvalsStatus>('none');
   private readonly review = viewChild(GameReviewComponent);
+  private readonly studyTools = viewChild(GameStudyToolsComponent);
   /** „Eigene Fehler nachspielen": Fehlerliste, Seite, Sitzung, Selbststart, Meldungen (Zerlegung Z26). */
   readonly trainer = new GameTrainingController({
     stopLive: () => this.stopLive(),
@@ -280,6 +283,11 @@ export class SharedGameComponent implements OnInit, DoCheck {
     saveFailed: err => this.studySaveFailed(err),
   }, this.engine, inject(LineStudyService));
   readonly annotating = signal(false);
+  /** Die Karte nimmt der Zugliste Platz weg — der Zug, den man anmerkt, bleibt im Blick. */
+  setAnnotating(on: boolean): void {
+    this.annotating.set(on);
+    afterNextRender(() => keepActiveMoveVisible((this.host.nativeElement as HTMLElement).querySelector('.moves-section')), { injector: this.injector });
+  }
   private left = false;
   private readonly cleanUp = inject(DestroyRef).onDestroy(() => { this.left = true; this.study.destroy(); this.engine.destroy(); });
 
@@ -301,13 +309,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
     this.study.setEvals(on);
   }
 
-  /** Bereich „Auswertung“ offen? Je Gerät gemerkt, anfangs zu. */
-  readonly reviewOpen = signal(readRaw(localStore(), REVIEW_OPEN_KEY) === '1');
-  toggleReview(): void {
-    this.reviewOpen.update(o => !o);
-    writeRaw(localStore(), REVIEW_OPEN_KEY, this.reviewOpen() ? '1' : '0');
-  }
-  reviewProgress(): { done: number; total: number } { return this.review()?.progress() ?? { done: 0, total: 0 }; }
+  reviewProgress(): { done: number; total: number } { return (this.analysisRunning() && this.review()?.progress()) || NO_PROGRESS; }
 
   goToMove(index: number): void { if (index < 0) this.service.goToStart(); else this.service.goToMove(index); }
 
@@ -828,7 +830,26 @@ export class SharedGameComponent implements OnInit, DoCheck {
 
   shortcuts(): ShortcutId[] {
     const t = this.training(), phase = t?.phase(), stepping = !t || !!this.trainingAnalysis(), inVariation = !t && !!this.inVariation();
-    return available([stepping, 'previous', 'next'], [inVariation, 'out'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
+    const own = !t && this.own && !!this.service.currentGame, study = own && this.study.active(), node = study ? this.study.node() : null;
+    return available([stepping, 'previous', 'next'], [own, 'first', 'last'], [inVariation, 'out'],
+      [study && !!this.study.neighbour(1), 'variantDown'], [study && !!this.study.neighbour(-1), 'variantUp'], [!!node && !this.study.isGame(node), 'removeLine'],
+      [own, 'engine', 'evals', 'analysis'], [!!node || (study && this.annotating()), 'note'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
+  }
+
+  /** Tasten nur der eigenen Partie; `false` = hier gibt es dafür gerade nichts, die Taste bleibt der Seite. */
+  private ownShortcut(id: ShortcutId): boolean {
+    if (id === 'out' || !this.shortcuts().includes(id)) return false;
+    switch (id) {
+      case 'first': this.navStart(); return true;
+      case 'last': this.navEnd(); return true;
+      case 'variantDown': case 'variantUp': this.study.goTo(this.study.neighbour(id === 'variantDown' ? 1 : -1)!); return true;
+      case 'engine': this.toggleLive(); return true;
+      case 'evals': this.setEvals(!this.evalsShown()); return true;
+      case 'analysis': this.openInAnalysis(); return true;
+      case 'removeLine': this.studyTools()?.remove(); return true;
+      case 'note': this.studyTools()?.toggle(); return true;
+      default: return false;
+    }
   }
 
   @HostListener('window:keydown', ['$event'])
@@ -859,5 +880,6 @@ export class SharedGameComponent implements OnInit, DoCheck {
     // wie gewohnt in der Partie.
     if (id === 'previous') { event.preventDefault(); this.navPrev(); }
     else if (id === 'next') { event.preventDefault(); this.navNext(); }
+    else if (this.own && id && this.ownShortcut(id)) event.preventDefault();
   }
 }

@@ -9576,6 +9576,7 @@
       "variantDown": "A változatokba, következő változat",
       "variantUp": "Előző változat, vissza a vonalba",
       "out": "Vissza a vonalba",
+      "removeLine": "Saját változat törlése innen",
       "advance": "Tovább (kártya: megfordítás)",
       "hint": "Tipp",
       "solution": "Megoldás mutatása",
@@ -9584,6 +9585,7 @@
       "pause": "Vonal szüneteltetése",
       "comments": "Megjegyzések be/ki",
       "engine": "Motor be/ki",
+      "evals": "Értékelések be/ki",
       "analysis": "Megnyitás az elemzőtáblán",
       "tree": "Állás mutatása a fában",
       "reading": "Olvasónézet be/ki",
@@ -9596,6 +9598,7 @@
     "key": {
       "Shift": "Shift",
       "Home": "Home",
+      "Delete": "Del",
       "End": "End",
       "PageUp": "Page Up",
       "PageDown": "Page Down",

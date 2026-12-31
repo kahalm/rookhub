@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
+import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { AnalysisNode, MAX_COMMENT_LENGTH } from '../analysis/analysis-tree';
 import { CalcAnnotateCardComponent } from '../courses/calc/calc-annotate-card.component';
@@ -16,7 +17,7 @@ import { GameStudyController } from './game-study-controller';
 @Component({
   selector: 'app-game-study-tools',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective, CalcAnnotateCardComponent],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective, ShortcutKeyPipe, CalcAnnotateCardComponent],
   template: `
     @let n = node();
     @if (open() && n) {
@@ -27,21 +28,23 @@ import { GameStudyController } from './game-study-controller';
     }
     <div class="row">
       @if (study().active()) {
-        <button mat-icon-button type="button" class="annotate" [class.on]="open()" [attr.aria-expanded]="open()" [disabled]="!n && !open()"
+        <button mat-icon-button type="button" class="annotate" [attr.aria-keyshortcuts]="'note' | shortcutKey: true" [class.on]="open()" [attr.aria-expanded]="open()" [disabled]="!n && !open()"
                 (click)="toggle()" [appIconLabel]="'games.study.annotate' | translate"><mat-icon>edit_note</mat-icon></button>
         <button mat-icon-button type="button" class="promote" [disabled]="!promotable()" (click)="study().promote()"
                 [appIconLabel]="'analysis.tree.promote' | translate"><mat-icon>arrow_upward</mat-icon></button>
-        <button mat-icon-button type="button" class="remove" [disabled]="!removable()" (click)="remove()"
+        <button mat-icon-button type="button" class="remove" [attr.aria-keyshortcuts]="'removeLine' | shortcutKey: true" [disabled]="!removable()" (click)="remove()"
                 [appIconLabel]="'analysis.tree.deleteFrom' | translate"><mat-icon>delete</mat-icon></button>
       }
-      <button mat-button type="button" class="to-analysis-btn" (click)="openAnalysis.emit()"><mat-icon>biotech</mat-icon> {{ 'games.openInAnalysis' | translate }}</button>
+      <button mat-icon-button type="button" class="to-analysis-btn" (click)="openAnalysis.emit()" [attr.aria-keyshortcuts]="'analysis' | shortcutKey: true"
+              [appIconLabel]="'games.openInAnalysis' | translate"><mat-icon>biotech</mat-icon></button>
     </div>
   `,
   styles: [`
-    :host { display: flex; flex-direction: column; width: 100%; max-height: 100%; }
+    :host { display: flex; flex-direction: column; width: 100%; }
     app-calc-annotate-card { flex: 0 1 auto; min-height: 0; }
     .row { display: flex; align-items: center; justify-content: center; flex: none; min-height: 44px; }
-    .row .to-analysis-btn { margin-left: auto; padding-inline: 8px; white-space: nowrap; }
+    .row .to-analysis-btn { margin-left: auto; }
+    @media (pointer: coarse) { .row button { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 10px; } }
     .annotate.on { color: var(--rh-accent); }
   `],
 })

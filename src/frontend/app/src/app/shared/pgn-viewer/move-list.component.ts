@@ -418,7 +418,8 @@ export class MoveListComponent implements OnChanges {
       if (!el) return;
       const active = el.querySelector('.move.active') as HTMLElement | null;
       if (!active) return;
-      scrollIntoContainer(active);
+      // Steht eine Variante auf dem Brett, zählt ihr Zug: der Partiezug davor kann weit darüber stehen.
+      scrollIntoContainer(el.querySelector<HTMLElement>('.var-move.active') ?? active);
       // Liegt der Fokus auf einem Zug DIESER Liste, folgt er dem aktiven Zug (F8-018, Nacharbeit) — sonst bliebe der
       // Fokusring beim zuerst angesprungenen Zug stehen, während → die Markierung weiterschiebt, und Enter/Leertaste
       // sprängen dorthin zurück. Fokus anderswo (Eingabefeld, Knopf außerhalb) bleibt unberührt; das Brett bewegt
@@ -446,9 +447,14 @@ export function scrollIntoContainer(el: HTMLElement): void {
   const c = container.getBoundingClientRect();
   const a = el.getBoundingClientRect();
   const bottom = c.bottom - (parseFloat(getComputedStyle(container).scrollPaddingBottom) || 0);   // klebende Fußzeile
-  const top = c.top + (parseFloat(getComputedStyle(container).scrollPaddingTop) || 0);   // klebende Kopfzeile
-  const delta = a.top < top ? a.top - top : a.bottom > bottom ? a.bottom - bottom : 0;
+  const delta = a.top < c.top ? a.top - c.top : a.bottom > bottom ? a.bottom - bottom : 0;
   if (delta !== 0) container.scrollTo({ top: container.scrollTop + delta, behavior: 'smooth' });
+}
+
+/** Zug auf dem Brett (Variantenzug vor Partiezug) im Kasten sichtbar halten, etwa wenn der Kasten kleiner geworden ist. */
+export function keepActiveMoveVisible(container: HTMLElement | null): void {
+  const el = container?.querySelector<HTMLElement>('.var-move.active') ?? container?.querySelector<HTMLElement>('.move.active');
+  if (el) scrollIntoContainer(el);
 }
 
 /** Der nächste Vorfahre, der wirklich scrollt (overflow auto/scroll UND Überhang) — nie `html`/`body`. */

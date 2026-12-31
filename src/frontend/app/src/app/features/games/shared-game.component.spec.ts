@@ -949,6 +949,53 @@ describe('SharedGameComponent', () => {
     }
   });
 
+  it('own game: icons with a name instead of text, only “analyze” keeps its text', async () => {
+    const { el } = await openOwn('ask');
+    for (const c of ['live-toggle', 'evals-toggle', 'nav-game', 'room-btn', 'to-analysis-btn', 'annotate', 'promote', 'remove']) {
+      const b = el.querySelector('button.' + c)!;
+      expect(b.querySelector('mat-icon')!.textContent!.trim()).withContext(c).toBe(b.textContent!.trim());
+      expect(b.getAttribute('aria-label')).withContext(c).toBeTruthy();
+    }
+    expect(el.querySelector('button.analyze')!.textContent).toContain('games.analyze');
+  });
+
+  it('own game: keys for engine, evaluations, lines, notes and deleting; none of them in a text field', async () => {
+    const { fixture, page, el } = await openOwn('ask', {}, {}, doneEvals);
+    const press = (key: string, target: EventTarget = document.body, more: KeyboardEventInit = {}) => {
+      const e = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more });
+      target.dispatchEvent(e);
+      fixture.detectChanges();
+      return e.defaultPrevented;
+    };
+    document.body.appendChild(fixture.nativeElement);
+    press('w');
+    expect(page.evalsShown()).toBeTrue();
+    press('End');
+    expect(page.service.currentMoveIndex).toBeGreaterThan(0);
+    press('ArrowLeft', document.body, { shiftKey: true });
+    expect(page.service.currentMoveIndex).toBe(-1);
+    expect(press('Delete')).withContext('Partiezüge sind nicht löschbar').toBeFalse();
+    expect(page.shortcuts()).not.toContain('removeLine');
+
+    page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' });
+    fixture.detectChanges();
+    expect(page.shortcuts()).toEqual(jasmine.arrayContaining(['out', 'variantUp', 'removeLine', 'note', 'engine', 'evals', 'analysis']));
+    press('ArrowUp');
+    expect([page.study.shown(), page.service.currentMoveIndex]).toEqual([null, 0]);
+    press('ArrowDown');
+    expect(page.study.shown()?.san).toBe('d4');
+    press('n');
+    const field = el.querySelector('app-calc-annotate-card textarea')!;
+    expect([press('w', field), press('Delete', field), page.evalsShown(), page.study.shown()?.san]).toEqual([false, false, true, 'd4']);
+    press('n');
+    expect(el.querySelector('app-calc-annotate-card')).toBeNull();
+    press('Delete');
+    expect(page.study.view()).toBeNull();
+    press('e');
+    expect(page.liveOn()).toBeTrue();
+    fixture.nativeElement.remove();
+  });
+
   it('own game: a move is saved as a variation without the engine; looking around saves nothing', async () => {
     const { fixture, http, page, el } = await openOwn('ask');
     http.expectNone(r => r.url.startsWith('/api/line-studies'));
@@ -1008,16 +1055,16 @@ describe('SharedGameComponent', () => {
 
   it('own game: the review is closed at first, remembers being opened and keeps the training going', async () => {
     const { fixture, page, el } = await openOwn('ask', {}, {}, doneEvals);
-    const body = () => el.querySelector('.rc-body') as HTMLElement;
+    const body = () => el.querySelector('.review-card .body') as HTMLElement;
     expect(body().hidden).toBeTrue();
     expect(el.querySelector('app-game-review .review')).withContext('bleibt im DOM').not.toBeNull();
     page.mistakes.set({ white: [{ ply: 1 } as never], black: [] });
-    (el.querySelector('.rc-head') as HTMLButtonElement).click();
+    (el.querySelector('.review-card .head') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(body().hidden).toBeFalse();
     expect(localStorage.getItem('rookhub_game_review_open')).toBe('1');
     expect(getComputedStyle(el.querySelector('app-game-review')!).display).withContext('Bewertungen aus').toBe('none');
-    expect(el.querySelector('.rc-body button.mistakes')).not.toBeNull();
+    expect(el.querySelector('.review-card .body button.mistakes')).not.toBeNull();
     (el.querySelector('.evals-show') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(getComputedStyle(el.querySelector('app-game-review')!).display).not.toBe('none');

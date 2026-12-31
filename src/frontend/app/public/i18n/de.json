@@ -9576,6 +9576,7 @@
       "variantDown": "In die Varianten, nächste Variante",
       "variantUp": "Vorige Variante, zurück in die Linie",
       "out": "Zurück in die Linie",
+      "removeLine": "Eigene Variante ab hier löschen",
       "advance": "Weiter (Karteikarte: umdrehen)",
       "hint": "Tipp",
       "solution": "Lösung zeigen",
@@ -9584,6 +9585,7 @@
       "pause": "Linie pausieren",
       "comments": "Kommentare an/aus",
       "engine": "Engine an/aus",
+      "evals": "Bewertungen ein/aus",
       "analysis": "Im Analysebrett öffnen",
       "tree": "Stellung im Baum zeigen",
       "reading": "Leseansicht an/aus",
@@ -9596,6 +9598,7 @@
     "key": {
       "Shift": "Umschalt",
       "Home": "Pos1",
+      "Delete": "Entf",
       "End": "Ende",
       "PageUp": "Bild↑",
       "PageDown": "Bild↓",

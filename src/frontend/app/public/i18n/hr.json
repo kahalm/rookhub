@@ -9576,6 +9576,7 @@
       "variantDown": "U varijante, sljedeća varijanta",
       "variantUp": "Prethodna varijanta, natrag u liniju",
       "out": "Natrag u liniju",
+      "removeLine": "Izbriši vlastitu varijantu odavde",
       "advance": "Dalje (kartica: okreni)",
       "hint": "Savjet",
       "solution": "Prikaži rješenje",
@@ -9584,6 +9585,7 @@
       "pause": "Pauziraj liniju",
       "comments": "Komentari uklj./isklj.",
       "engine": "Engine uklj./isklj.",
+      "evals": "Procjene uklj./isklj.",
       "analysis": "Otvori na ploči za analizu",
       "tree": "Prikaži poziciju u stablu",
       "reading": "Prikaz za čitanje uklj./isklj.",
@@ -9596,6 +9598,7 @@
     "key": {
       "Shift": "Shift",
       "Home": "Home",
+      "Delete": "Del",
       "End": "End",
       "PageUp": "Page Up",
       "PageDown": "Page Down",

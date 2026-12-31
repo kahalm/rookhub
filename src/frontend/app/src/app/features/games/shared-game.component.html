@@ -52,7 +52,9 @@
             </button>
           }
           <!-- „Gemeinsam analysieren“ (1.103.0): Raum mit der ganzen Partie an der Stelle des Bretts; am Handy im ⋮. -->
-          @if (game.pgn && loggedIn) {
+          @if (game.pgn && own) {
+            <button mat-icon-button class="room-btn wide-only" (click)="openRoom()" [appIconLabel]="'analysisRoom.start' | translate"><mat-icon>groups</mat-icon></button>
+          } @else if (game.pgn && loggedIn) {
             <button mat-stroked-button class="room-btn wide-only" (click)="openRoom()">
               <mat-icon>groups</mat-icon> {{ 'analysisRoom.start' | translate }}
             </button>
@@ -336,7 +338,7 @@
                     [attr.aria-label]="'pgnViewer.nav.last' | translate"><mat-icon>skip_next</mat-icon></button>
             @if (own) {
               <!-- Immer da und nur gesperrt: erschiene er erst in einer Variante, spränge die Leiste. -->
-              <button mat-icon-button class="nav-game" (click)="backToGame()" [disabled]="!inVariation()"
+              <button mat-icon-button class="nav-game" (click)="backToGame()" [disabled]="!inVariation()" [attr.aria-keyshortcuts]="'out' | shortcutKey: true"
                       [appIconLabel]="'games.live.backToGame' | translate"><mat-icon>keyboard_return</mat-icon></button>
             } @else {
             <button mat-icon-button class="live-toggle" [class.on]="liveOn()" (click)="toggleLive()"
@@ -350,17 +352,6 @@
             <!-- ⋮ für die Stellung auf dem Brett (0.527.0) — auch die einer eigenen Nebenvariante der Live-Engine. -->
             <app-position-menu class="nav-menu" [fen]="positionFen()" [orientation]="flipped !== turned ? 'black' : 'white'" [deep]="deepStored()" />
           </div>
-          @if (own) {
-            <!-- Zwei getrennte Schalter: die Live-Engine rechnet die Stellung, „Bewertungen“ zeigt die gespeicherte Auswertung. -->
-            <div class="study-switches">
-              <button mat-stroked-button class="live-toggle" [class.on]="liveOn()" [attr.aria-pressed]="liveOn()" (click)="toggleLive()">
-                <mat-icon>memory</mat-icon> {{ 'games.live.engineMenu' | translate }}
-              </button>
-              <button mat-stroked-button class="evals-toggle" [class.on]="evalsShown()" [attr.aria-pressed]="evalsShown()" (click)="setEvals(!evalsShown())">
-                <mat-icon>{{ evalsShown() ? 'visibility' : 'visibility_off' }}</mat-icon> {{ 'games.study.evals' | translate }}
-              </button>
-            </div>
-          }
           }
         </div>
         @if (training(); as t) {
@@ -390,7 +381,7 @@
                              [variationAt]="study.shown()" [variationPreviewActive]="false" (variationClicked)="study.showItem($event)" [marks]="moveMarks()" [clocks]="g.clocks ?? null" [timeControl]="g.headers['TimeControl']" (moveClicked)="goToMove($event)" />
               <!-- Direkt an der Zugliste und auf jeder Breite; im ⋮ bleibt der Eintrag. -->
               <div class="moves-foot">
-                <app-game-study-tools [study]="study" [node]="study.node()" [(open)]="annotating" (openAnalysis)="openInAnalysis()" />
+                <app-game-study-tools [study]="study" [node]="study.node()" [open]="annotating()" (openChange)="setAnnotating($event)" (openAnalysis)="openInAnalysis()" />
               </div>
             }
           </div>
@@ -403,6 +394,16 @@
              neu aufgebaut lüde er nach dem Beenden alles noch einmal. Repertoires und Meisterpartien hängen an nichts
              und fallen ganz weg (keine Abfrage je Aufgabenstellung). -->
         <div class="side-section">
+          @if (own && !training()) {
+            <!-- Zwei getrennte Schalter: die Live-Engine rechnet die Stellung, „Bewertungen“ zeigt die gespeicherte Auswertung.
+                 Am PC oben in der Seitenspalte (kostet das Brett keine Höhe), am Handy direkt unter der Brettleiste. -->
+            <div class="study-switches">
+              <button mat-icon-button class="live-toggle" [class.on]="liveOn()" [attr.aria-pressed]="liveOn()" (click)="toggleLive()"
+                      [attr.aria-keyshortcuts]="'engine' | shortcutKey: true" [appIconLabel]="'games.live.engineMenu' | translate"><mat-icon>memory</mat-icon></button>
+              <button mat-icon-button class="evals-toggle" [class.on]="evalsShown()" [attr.aria-pressed]="evalsShown()" (click)="setEvals(!evalsShown())"
+                      [attr.aria-keyshortcuts]="'evals' | shortcutKey: true" [appIconLabel]="'games.study.evals' | translate"><mat-icon>{{ evalsShown() ? 'visibility' : 'visibility_off' }}</mat-icon></button>
+            </div>
+          }
           <!-- Live-Engine-Leiste (1.077.0, Wunsch 2026-12-01): oben in der Seitenspalte statt unter dem Brett — am PC steht sie
                so RECHTS neben dem Brett über der Auswertung (vorher unter dem Falz). Am Handy steht die Seitenspalte direkt
                unter dem Brett (order 1), die Leiste also wie bisher gleich darunter; im Training ist die Live-Engine aus. -->
@@ -426,22 +427,7 @@
                              (storedChange)="reviewStored.set($event)" />
             </ng-template>
             @if (own) {
-              <section class="review-card">
-                <button type="button" class="rc-head" [attr.aria-expanded]="reviewOpen()" aria-controls="game-review-body" (click)="toggleReview()">
-                  <mat-icon aria-hidden="true">insights</mat-icon><span class="rc-title">{{ 'games.review.title' | translate }}</span>
-                  <span class="rc-state">
-                    @if (reviewStatus() === 'none') { {{ 'games.study.none' | translate }} }
-                    @else if (analysisRunning()) { {{ 'games.review.pending' | translate: reviewProgress() }} }
-                  </span>
-                  <mat-icon aria-hidden="true">{{ reviewOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
-                </button>
-                <div class="rc-body" id="game-review-body" [hidden]="!reviewOpen()">
-                  @if (reviewStatus() === 'none') {
-                    <p class="rc-note">{{ 'games.study.noneHint' | translate }}</p>
-                  } @else if (!evalsShown()) {
-                    <p class="rc-note">{{ 'games.study.evalsHidden' | translate }}</p>
-                    <button mat-stroked-button class="evals-show" (click)="setEvals(true)"><mat-icon>visibility</mat-icon> {{ 'games.study.evalsShow' | translate }}</button>
-                  }
+              <app-game-review-card class="review-card" [status]="reviewStatus()" [progress]="reviewProgress()" [evalsShown]="evalsShown()" (showEvals)="setEvals(true)">
                   <ng-container [ngTemplateOutlet]="reviewTpl" />
                   @if (mistakeTotal() > 0 && !training()) {
                     <button mat-flat-button color="primary" class="mistakes" (click)="trainMistakes()">
@@ -454,8 +440,7 @@
                       <mat-icon>visibility</mat-icon> {{ 'games.mistakes.restore' | translate: { count: dismissedPlies().length } }}
                     </button>
                   }
-                </div>
-              </section>
+              </app-game-review-card>
             } @else {
               <ng-container [ngTemplateOutlet]="reviewTpl" />
             }

@@ -9576,6 +9576,7 @@
       "variantDown": "Into the variations, next variation",
       "variantUp": "Previous variation, back to the line",
       "out": "Back to the line",
+      "removeLine": "Delete own line from here",
       "advance": "Continue (flashcard: flip)",
       "hint": "Hint",
       "solution": "Show solution",
@@ -9584,6 +9585,7 @@
       "pause": "Pause line",
       "comments": "Comments on/off",
       "engine": "Engine on/off",
+      "evals": "Evaluations on/off",
       "analysis": "Open in the analysis board",
       "tree": "Show position in the tree",
       "reading": "Reading view on/off",
@@ -9596,6 +9598,7 @@
     "key": {
       "Shift": "Shift",
       "Home": "Home",
+      "Delete": "Del",
       "End": "End",
       "PageUp": "Page Up",
       "PageDown": "Page Down",
