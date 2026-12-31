@@ -278,6 +278,9 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     const { show } = await open('/endgames/queen', EndgamePlayComponent);
     await show();
     const m = inFrame(dialog().closest<HTMLElement>('.cdk-overlay-container')!, 195, root => {
+      // Material öffnet den Dialog von 80 % aus: unter Last fiel die Messung in die Bewegung (34,2 statt 36 px).
+      root.querySelectorAll<HTMLElement>('*').forEach(e => { e.style.transition = e.style.animation = 'none'; });
+      root.querySelectorAll<HTMLElement>('.mat-mdc-dialog-inner-container').forEach(e => { e.style.transform = 'none'; });
       // Chessground schreibt feste Pixelmaße, im Browser richtet sich das Brett nach seinem Kasten.
       root.querySelectorAll('app-chess-board, app-endgame-guide-diagram').forEach(b => b.replaceChildren());
       const g = root.querySelector<HTMLElement>('.guide')!, buttons = Array.from(root.querySelectorAll('.nav button')).map(b => b.getBoundingClientRect());

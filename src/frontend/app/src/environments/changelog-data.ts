@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.241.2', date: '2026-12-31', changes: [
+      {
+        en: 'Internal: two automated checks of the endgame trainer no longer fail by chance on a busy machine.',
+        de: 'Intern: Zwei automatische Prüfungen des Endspieltrainers schlagen auf einem ausgelasteten Rechner nicht mehr zufällig fehl.',
+      },
+    ],
+  },
+  {
     version: '1.241.1', date: '2026-12-31', changes: [
       {
         en: 'Player preparation: after replaying a game, “Back to card” returns you to the same place in the list of games instead of the top of the page. The browser’s back button now also leads from the game to the player card, no longer straight to the search.',

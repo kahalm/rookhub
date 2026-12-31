@@ -97,6 +97,15 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     expect(JSON.parse(localStorage.getItem(KEY)!).stages['queen-rook:side']).toBe('weak');
   });
 
+  /** Bis der Nutzer wieder dran oder die Partie aus ist: ein fremder Timer gleicher Dauer darf den Zug des Bots nicht verdrängen. */
+  async function botTurn(cmp: EndgameDuelComponent, clock: { next(): number | undefined }, settle: () => Promise<void>): Promise<void> {
+    for (let i = 0; i < 50; i++) {
+      clock.next(); await settle();
+      if (cmp.view()!.end || (cmp.view()!.ready && cmp.view()!.userToMove)) return;
+    }
+    throw new Error('Der Bot hat nicht gezogen');
+  }
+
   it('verschenkter Gewinn: sofort gemeldet, der Bot wartet, „Noch einmal versuchen“ stellt die Stellung wieder her', async () => {
     const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
     const fen = `${QUEEN_ROOK_PHILIDOR} w - - 0 1`;
@@ -240,7 +249,7 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     for (let i = 0; i < 12 && !cmp.view()!.end; i++) {
       const [from, to] = [...cmp.view()!.dests].map(([o, d]) => [o, d[0]])[0];
       move(f, from, to);
-      clock.next(); await settle();
+      await botTurn(cmp, clock, settle);
     }
     expect(cmp.view()!.end?.result).toBe('lost');
     expect(cmp.view()!.goal).toBe('resist');
@@ -253,15 +262,15 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
   }, 20_000); // ganze Partie: unter Last länger als die üblichen 5 s
 
   it('fiel ein trickreicher Zug, zählt die Partie als gelöst, aber ohne Bestwert, auch wenn der Schalter am Ende aus ist', async () => {
-    const clock = handClock();
     const { cmp, f, el, settle } = await open('/endgames/duel/queen-rook');
+    const clock = handClock();
     cmp.setTricky(true);
     begin(cmp, { fen: `${QUEEN_ROOK_PHILIDOR} w - - 0 1`, user: 'w' }); await settle();
     const oracle = new TableOracle(tables);
     for (let i = 0; i < 30 && !cmp.view()!.end; i++) {
       const best = oracle.now(cmp.view()!.fen).moves.filter(m => m.outcome === 1).sort((a, b) => a.mate! - b.mate!)[0];
       move(f, best.from, best.to);
-      clock.next(); await settle();
+      await botTurn(cmp, clock, settle);
     }
     expect(cmp.view()!.end?.result).toBe('won');
     expect(cmp.view()!.tricked).toBeTrue();
