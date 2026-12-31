@@ -12,12 +12,17 @@ export interface PromptField {
   key: string;
   label: string;
   value?: string | null;
+  maxLength?: number;
+  /** Leer (oder nur Leerraum) sperrt den Speichern-Knopf. */
+  required?: boolean;
 }
 
 /** Was die Abfrage zeigt; Titel und Hinweis sind bereits übersetzt. */
 export interface PromptData {
   title?: string;
   hint?: string;
+  /** Beschriftung des Hauptknopfs, bereits übersetzt; ohne Angabe „Speichern“. */
+  saveLabel?: string;
   fields: PromptField[];
 }
 
@@ -46,13 +51,13 @@ export interface PromptData {
         @for (f of data.fields; track f.key) {
           <mat-form-field appearance="outline" class="prompt-field">
             <mat-label>{{ f.label }}</mat-label>
-            <input matInput [name]="f.key" [(ngModel)]="values[f.key]">
+            <input matInput [name]="f.key" [attr.maxlength]="f.maxLength ?? null" [(ngModel)]="values[f.key]">
           </mat-form-field>
         }
       </div>
       <div mat-dialog-actions align="end">
         <button mat-button type="button" [mat-dialog-close]="null">{{ 'common.cancel' | translate }}</button>
-        <button mat-flat-button color="primary" type="submit">{{ 'common.save' | translate }}</button>
+        <button mat-flat-button color="primary" type="submit" [disabled]="incomplete">{{ data.saveLabel ?? ('common.save' | translate) }}</button>
       </div>
     </form>
   `,
@@ -69,7 +74,10 @@ export class PromptDialogComponent {
   readonly values: Record<string, string> =
     Object.fromEntries(this.data.fields.map(f => [f.key, f.value ?? '']));
 
+  get incomplete(): boolean { return this.data.fields.some(f => f.required && !(this.values[f.key] ?? '').trim()); }
+
   submit(): void {
+    if (this.incomplete) return;
     this.ref.close({ ...this.values });
   }
 }

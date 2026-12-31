@@ -1464,6 +1464,7 @@
       "themes": "Usporedba tema",
       "vsTitle": "Ti vs. {{name}}",
       "theme": "Tema",
+      "inBrackets": "U zagradama: pokušaji",
       "noThemes": "Još nema zajedničkih podataka o temama.",
       "loadError": "Statistiku nije moguće učitati"
     },
@@ -9850,6 +9851,8 @@
       "failed": "Pravila nije bilo moguće promijeniti."
     },
     "variations": "Broji i sporedne varijante",
+    "variationsOn": "Sporedne varijante: uključene",
+    "variationsOff": "Sporedne varijante: isključene",
     "variationCount": "od toga sporednih varijanti: {{count}}",
     "variationOf": "Sporedna varijanta: {{name}}",
     "setups": {

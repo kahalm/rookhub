@@ -1464,6 +1464,7 @@
       "themes": "Theme comparison",
       "vsTitle": "You vs. {{name}}",
       "theme": "Theme",
+      "inBrackets": "In brackets: attempts",
       "noThemes": "No shared theme data yet.",
       "loadError": "Could not load stats"
     },
@@ -9850,6 +9851,8 @@
       "failed": "The rules could not be changed."
     },
     "variations": "Count side lines",
+    "variationsOn": "Side lines: on",
+    "variationsOff": "Side lines: off",
     "variationCount": "side lines among them: {{count}}",
     "variationOf": "Side line of {{name}}",
     "setups": {

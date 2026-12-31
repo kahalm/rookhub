@@ -148,11 +148,13 @@ describe('RepertoirePlansComponent', () => {
   });
 
   /** Sichtbare Abstände (Text bzw. Kasten, nicht Zeilenkasten) im Rahmen, mit der Kopfleiste davor wie in der App. */
-  async function gaps(view: string, width: number, height: number) {
+  async function gaps(view: string, width: number, height: number, level = 0, hasVariations = false, open = false) {
+    localStorage.setItem(PLANS_LEVEL_KEY, String(level));
     const fixture = create({ view });
     await useRealTranslations('de');
     http.expectOne('/api/repertoires/7/plans/chapters').flush({ ...CHAPTERS, orphans: [{ chapter: 'Alt', rules: 2 }] });
-    chapterRequest('Erfundenes Kapitel').flush(testChapter());
+    chapterRequest('Erfundenes Kapitel').flush({ ...testChapter(), hasVariations });
+    fixture.componentInstance.toolsOpen.set(open);
     fixture.detectChanges();
     http.match(r => r.url.endsWith('/plans/compare'));
     await document.fonts.load('16px Roboto');
@@ -167,12 +169,18 @@ describe('RepertoirePlansComponent', () => {
       const text = (sel: string) => { const r = doc.createRange(); r.selectNodeContents(root.querySelector(sel)!); return r.getBoundingClientRect(); };
       const box = (sel: string) => root.querySelector(sel)!.getBoundingClientRect();
       const facts = text('.facts');
-      const next = view === 'compare' ? text('app-plan-compare-view .choose mat-label') : box('.orphan');
+      const shown = (sel: string) => Array.from(root.querySelectorAll(sel)).filter(n => n.getClientRects().length > 0);
+      const main_ = { compare: 'app-plan-compare-view .choose', rules: '.orphan', pieces: '.start-board', setups: 'app-plan-setups-view' }[view]!;
+      const next = view === 'compare' ? text('app-plan-compare-view .choose mat-label') : box(main_);
+      const fold = shown('.fold')[0];
       return {
         nameToChapter: text('.chapter mat-label').top - text('.sub').bottom,
         barToFacts: facts.top - box('.bar').bottom,
         factsToNext: next.top - facts.bottom,
-        lead: (view === 'compare' ? box('app-plan-compare-view .choose') : next).top - root.getBoundingClientRect().top,
+        lead: box(main_).top - root.getBoundingClientRect().top,
+        fold: fold ? { text: fold.textContent!.replace(/\s+/g, ' ').trim(), height: fold.getBoundingClientRect().height,
+          right: fold.getBoundingClientRect().right, touchesNext: next.top < fold.getBoundingClientRect().bottom - 0.5 } : null,
+        sliders: shown('mat-slider').length, boxes: shown('mat-checkbox.variations').length,
       };
     }, height);
   }
@@ -192,6 +200,61 @@ describe('RepertoirePlansComponent', () => {
       }
       TestBed.resetTestingModule();
     }
+  });
+
+  // d15-rk-plaene-vorlauf-niedriges-fenster: vorher begann das Brett bei 480 × 640 erst bei rund 280 px.
+  it('niedriges Fenster: Regler und Ankreuzfeld hinter dem Knopf, der Vorlauf bleibt in jeder Ansicht bei höchstens 40 %', async () => {
+    for (const [view, level, variations, label] of [
+      ['pieces', 0, false, 'Vorschläge: üblich'], ['pieces', 2, true, 'Vorschläge: alle, auch unsichere'],
+      ['rules', 0, true, 'Vorschläge: üblich'], ['compare', 0, false, null], ['compare', 0, true, 'Nebenvarianten: aus'],
+      ['setups', 0, true, 'Nebenvarianten: aus'],
+    ] as const) {
+      const g = await gaps(view, 480, 640, level, variations);
+      const where = `${view}, Stufe ${level}, Nebenvarianten ${variations}: ${JSON.stringify(g)}`;
+      expect(g.lead + 48).withContext(where).toBeLessThanOrEqual(256);
+      expect(g.factsToNext).withContext(where).toBeGreaterThanOrEqual(8);
+      expect([g.sliders, g.boxes]).withContext(where).toEqual([0, 0]);
+      expect(g.fold?.text ?? null).withContext(where).toBe(label && `${label} expand_more`);
+      if (g.fold) {
+        expect(g.fold.height).withContext(where).toBeGreaterThanOrEqual(40);
+        expect(g.fold.right).withContext(where).toBeLessThanOrEqual(480);
+        expect(g.fold.touchesNext).withContext(where).toBeFalse();
+      }
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('niedriges Fenster aufgeklappt: Regler und Ankreuzfeld je einmal; sonst stehen sie ohne Knopf in der Leiste', async () => {
+    const low = await gaps('pieces', 480, 640, 0, true, true);
+    expect([low.sliders, low.boxes, low.fold?.text]).toEqual([1, 1, 'Vorschläge: üblich expand_less']);
+    TestBed.resetTestingModule();
+    for (const [w, h] of [[390, 844], [1300, 900]]) for (const open of [false, true]) {
+      const g = await gaps('pieces', w, h, 0, true, open);
+      expect([g.sliders, g.boxes, g.fold]).withContext(`${w} × ${h}`).toEqual([1, 1, null]);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('Aufklappknopf: aria-expanded und aria-controls, zeigt die Reglerstellung, bleibt beim Neuladen bedienbar', () => {
+    const fixture = create({ view: 'rules' });
+    http.expectOne('/api/repertoires/7/plans/chapters').flush(CHAPTERS);
+    chapterRequest('Erfundenes Kapitel').flush({ ...testChapter(), hasVariations: true });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const fold = el.querySelector<HTMLButtonElement>('button.fold')!;
+    expect([fold.getAttribute('aria-expanded'), fold.getAttribute('aria-controls')]).toEqual(['false', null]);
+    expect(fold.textContent).toContain('plans.level.value.2');
+    fold.click();
+    fixture.detectChanges();
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    expect(el.querySelector('#' + fold.getAttribute('aria-controls'))!.querySelector('mat-slider')).not.toBeNull();
+    fixture.componentInstance.setLevel(1);
+    fixture.detectChanges();
+    expect(fold.textContent).toContain('plans.level.value.3');
+    query.next(convertToParamMap({ view: 'rules', vars: '1' }));
+    fixture.detectChanges();
+    expect(el.querySelector('#plans-tools')!.closest('[inert]')).withContext('Fokus bliebe sonst nicht').toBeNull();
+    chapterRequest('Erfundenes Kapitel').flush(testChapter());
   });
 
   it('ein Kapitel ohne Namen heißt wie auf der Repertoire-Seite', async () => {

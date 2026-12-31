@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Subject, firstValueFrom, of } from 'rxjs';
+import { inFrame } from '../../testing/phone-frame';
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -338,9 +339,11 @@ describe('EbookListComponent', () => {
     expect(style('button.eb-folder-title')).toEqual(style('a.eb-title'));
   });
 
-  it('d14: ohne Einleitungssatz (Gast) klebt der Kopf nicht am nächsten Block', () => {
-    const el = render([book()], {}, undefined, false).nativeElement as HTMLElement;
-    expect(getComputedStyle(el.querySelector('.header')!).marginBottom).toBe('8px');
+  it('d14/d15: der Kopf klebt nicht am nächsten Block (Gast und angemeldet)', () => {
+    for (const loggedIn of [false, true]) {
+      const el = render([book()], {}, undefined, loggedIn).nativeElement as HTMLElement;
+      expect(getComputedStyle(el.querySelector('.header')!).marginBottom).toBe('8px');
+    }
   });
 
   it('0.877.0: Schlagwörter, Sprache und Elo nur hinter „Filter ▾“ (jede Breite), Zahl der aktiven Filter, Chips zugeklappt', () => {
@@ -415,10 +418,7 @@ describe('EbookListComponent', () => {
     // Der Lesen-Knopf trägt seinen Namen immer im aria-label (am Handy steht nur das Symbol).
     expect(el.querySelector('.eb-act')!.getAttribute('aria-label')).toBe('ebooks.read');
     const css = compactCss(EbookListComponent);
-    const base = css.slice(0, css.indexOf('@media(max-width:599.98px)'));
-    expect(base).toMatch(/\.eb-title-hint(\[[^\]]*\])?\{display:none/);
     const narrow = css.slice(css.indexOf('@media(max-width:599.98px)'));
-    expect(narrow).toMatch(/\.intro(\[[^\]]*\])?\{display:none/);
     expect(narrow).toMatch(/\.eb-grid(\[[^\]]*\])?\{grid-template-columns:minmax\(0,1fr\)/);
     expect(narrow).toMatch(/\.eb-card(\[[^\]]*\])?\{display:grid;grid-template-columns:64pxminmax\(0,1fr\)auto;grid-template-areas:"coverbodyactions"/);
     expect(narrow).toMatch(/\.eb-act(\[[^\]]*\])?\.eb-act-label(\[[^\]]*\])?\{display:none/);
@@ -574,23 +574,21 @@ describe('EbookListComponent', () => {
   });
 
   // ── Design-Runde d3 ─────────────────────────────────────────────────────────────────────────
-  it('d3-rk-ebooks-anon-vorlauf-zu-lang: ohne Anmeldung kein Einleitungssatz über dem Regal (Banner + ⓘ am Titel), angemeldet unverändert', () => {
-    const anon = render([book()], {}, null, false);
-    let el: HTMLElement = anon.nativeElement;
-    expect(el.querySelector('.intro')).toBeNull();
-    expect(el.querySelector('.eb-anon')).not.toBeNull();
-    const hint = el.querySelector<HTMLElement>('h1 app-help-hint.eb-title-hint')!;
-    expect(el.querySelector('.eb-page')!.classList).toContain('eb-page--anon');
-    expect(getComputedStyle(hint).display).not.toBe('none');   // im Flex-Titel wird inline-flex zu flex
-    anon.destroy();
-
-    const user = render([book()], {}, null, true);
-    el = user.nativeElement;
-    expect(el.querySelector('.intro')).not.toBeNull();
-    expect(el.querySelector('.eb-anon')).toBeNull();
-    expect(el.querySelector('.eb-page')!.classList).not.toContain('eb-page--anon');
-    if (window.innerWidth >= 600) expect(getComputedStyle(el.querySelector('h1 .eb-title-hint')!).display).toBe('none');
-    user.destroy();
+  it('d15: Einleitungssatz auf jeder Breite nur im ⓘ am Titel, mit und ohne Anmeldung; das Banner nur für Gäste', () => {
+    for (const loggedIn of [false, true]) {
+      const fixture = render([book()], {}, null, loggedIn);
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.textContent).not.toContain('ebooks.intro');
+      expect(!!el.querySelector('.eb-anon')).toBe(!loggedIn);
+      for (const width of [390, 1366]) {
+        inFrame(el, width, root => {
+          const hint = root.querySelector('h1 app-help-hint.eb-title-hint button')!;
+          expect(hint.getAttribute('aria-label')).toBe('ebooks.intro\n\nebooks.introMore');
+          expect(hint.getBoundingClientRect().width).withContext(`${loggedIn} ${width}`).toBeGreaterThan(0);
+        });
+      }
+      fixture.destroy();
+    }
   });
 
   it('d3-rk-ebooks-suchfeld-platzhalter-abgeschnitten: Suchfeld mit Basis 360 px — am Tablet bricht der Rest um, statt die Suche zu drücken', () => {

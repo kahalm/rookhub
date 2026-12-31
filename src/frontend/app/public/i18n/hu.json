@@ -1031,6 +1031,7 @@
       "themes": "Témák összehasonlítása",
       "vsTitle": "Te vs. {{name}}",
       "theme": "Téma",
+      "inBrackets": "Zárójelben: kísérletek",
       "noThemes": "Még nincsenek közös téma-adatok.",
       "loadError": "A statisztikát nem sikerült betölteni"
     },
@@ -9850,6 +9851,8 @@
       "failed": "A szabályokat nem sikerült módosítani."
     },
     "variations": "Mellékváltozatok is",
+    "variationsOn": "Mellékváltozatok: be",
+    "variationsOff": "Mellékváltozatok: ki",
     "variationCount": "ebből mellékváltozat: {{count}}",
     "variationOf": "Mellékváltozat: {{name}}",
     "setups": {

@@ -583,6 +583,35 @@ describe('ChessBoardComponent Brett-Einstellung', () => {
     expect((fixture.nativeElement.querySelector('.cg-square') as HTMLElement).classList).toContain('board-theme-blue');
   });
 
+  // d15-rk-koordinaten-kleine-bretter: auf 33 px breiten Feldern lagen die 11-px-Koordinaten auf den Figuren.
+  it('200 bis unter 300 px: Koordinaten 9 px dicht in der Ecke, im E-Ink-Modus keine; ab 300 px wie bisher', async () => {
+    const fixture = await render({ fullscreenMode: 'none' });
+    const host = fixture.nativeElement as HTMLElement;
+    const read = (px: number) => {
+      host.style.width = `${px}px`;
+      (fixture.componentInstance as unknown as { fitToHost(): void }).fitToHost();
+      const board = host.querySelector('cg-container')!.getBoundingClientRect();
+      const ranks = host.querySelector<HTMLElement>('coords.ranks')!, files = host.querySelector<HTMLElement>('coords.files')!;
+      const h = files.querySelector<HTMLElement>('coord:last-child')!;
+      return {
+        size: getComputedStyle(files).fontSize, rankSize: getComputedStyle(ranks).fontSize,
+        left: Math.round(ranks.getBoundingClientRect().left - board.left), bottom: Math.round(board.bottom - files.getBoundingClientRect().bottom),
+        pad: getComputedStyle(h).paddingRight, shown: [ranks, files].map(c => getComputedStyle(c).display !== 'none'),
+      };
+    };
+    const small = { size: '9px', rankSize: '9px', left: 1, bottom: 0, pad: '1px', shown: [true, true] };
+    const large = { size: '12px', rankSize: '12px', left: 3, bottom: 2, pad: '3px', shown: [true, true] };
+    for (const px of [200, 264, 299]) expect(read(px)).withContext(`${px} px`).toEqual(small);
+    for (const px of [300, 320]) expect(read(px)).withContext(`${px} px`).toEqual(large);
+    document.documentElement.classList.add('eink');
+    try {
+      expect(read(264).shown).withContext('E-Ink, 264 px').toEqual([false, false]);
+      expect(read(320).shown).withContext('E-Ink, 320 px').toEqual([true, true]);
+      host.style.setProperty('--rh-mini-coords', 'flex');
+      expect(read(264).shown).withContext('der Text nennt Felder').toEqual([true, true]);
+    } finally { document.documentElement.classList.remove('eink'); }
+  });
+
   // d13-rk-minibrett-koordinaten: auf 20 px breiten Feldern sind die Koordinaten nicht lesbar.
   it('unter 200 px Breite ohne Koordinaten, darüber mit', async () => {
     const fixture = await render({ fullscreenMode: 'none' });

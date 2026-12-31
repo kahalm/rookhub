@@ -43,6 +43,17 @@ export function snappedBoardWidth(width: number): number {
   return Number.isInteger(snapped) ? snapped : Math.min(width, snapped + SNAP_EPSILON);
 }
 
+/** Ab dieser Breite stehen die Koordinaten in voller Größe (DESIGN 5.12). */
+const SMALL_BOARD_BELOW = 300;
+
+/**
+ * Kleines Brett (200 bis unter 300 px): Klasse `cg-small` an der chessground-Hülle, Koordinaten dort 9 px und dicht in der
+ * Ecke, im E-Ink-Modus keine (styles.scss, _eink.scss; d15-rk-koordinaten-kleine-bretter).
+ */
+export function markSmallBoard(el: HTMLElement, width: number): void {
+  el.classList.toggle('cg-small', width >= 200 && width < SMALL_BOARD_BELOW);
+}
+
 /**
  * Element, an das chessground die Brettmaße schreibt: die Hülle des Bretts — oder ein Vorfahre mit `data-board-dims`, wenn
  * dort auch etwas NEBEN dem Brett so hoch sein soll wie das Brett (Bewertungsleiste). Ein solcher Vorfahre enthält genau

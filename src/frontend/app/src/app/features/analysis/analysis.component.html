@@ -174,8 +174,9 @@
                                [engines]="{ hasEngines: hasExternalEngines, hasBackground: backgroundEngineIds.length > 0 }" />
             }
           </div>
-          <!-- „Bewertung zeigen" (1.079.0): nur die Zahl der aktuellen Stellung, auch ohne Engine; nicht im Sparring. -->
-          @if (!spar.sparring && !editing) {
+          <!-- „Bewertung zeigen" (1.079.0): nur die Zahl der aktuellen Stellung, nur wo keine Engine sie schon zeigt
+               (d15-rk-bewertung-zeigen-neben-engine); nicht im Sparring. -->
+          @if (!spar.sparring && !editing && (blind || !engineOn)) {
             <div class="peek-row"><app-eval-peek [fen]="currentFen" /></div>
           }
           @if (starredList.length > 0 && !study) {

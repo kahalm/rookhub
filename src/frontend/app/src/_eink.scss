@@ -335,6 +335,9 @@ html.eink .cg-wrap .cg-custom-svgs circle[stroke="white"] { fill: #000 !importan
 html.eink .line-mark { background: #fff !important; color: #000 !important; box-shadow: 0 0 0 2px #000 !important; }
 // Gezogene Figur ohne halbe Deckkraft am Startfeld (Geisterbild).
 html.eink .cg-wrap piece.ghost { opacity: 0 !important; }
+// Kleine Bretter (200 bis unter 300 px) ohne Koordinaten: ohne Grautöne sind 9 px neben der Figur nicht zu lesen
+// (d15-rk-koordinaten-kleine-bretter); wo der Text Felder nennt, bleiben sie wie auf Mini-Brettern.
+html.eink .cg-wrap.cg-small coords { display: var(--rh-mini-coords, none); }
 // Koordinaten: schwarz mit weißem Hof auf beiden Feldfarben (≈ 8:1 auf dem Grau).
 html.eink .cg-wrap coords coord {
   color: #000 !important;

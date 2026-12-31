@@ -6,7 +6,7 @@ import { Chessground } from 'chessground';
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
 import { DrawBrush, DrawShape } from 'chessground/draw';
-import { BoardOverlayComponent, boardDimsTarget, snappedBoardWidth } from '../../shared/chess/board-overlay.component';
+import { BoardOverlayComponent, boardDimsTarget, markSmallBoard, snappedBoardWidth } from '../../shared/chess/board-overlay.component';
 import { PromotionPickerComponent, PromotionPiece } from '../../shared/promotion-picker/promotion-picker.component';
 import {
   BoardFullscreenButtonComponent,
@@ -283,6 +283,7 @@ export class AnalysisBoardComponent implements OnInit, OnChanges, OnDestroy {
     const rest = room - snappedBoardWidth(room) - 1 / 32;
     const width = rest > 0 ? `calc(100% - ${rest.toFixed(3)}px)` : '';
     if (el.style.width !== width) el.style.width = width;
+    markSmallBoard(el, room);
   }
 
   private boardWidth(): number {

@@ -1464,6 +1464,7 @@
       "themes": "Themen-Vergleich",
       "vsTitle": "Du vs. {{name}}",
       "theme": "Thema",
+      "inBrackets": "In Klammern: Versuche",
       "noThemes": "Noch keine gemeinsamen Themen-Daten.",
       "loadError": "Statistik konnte nicht geladen werden"
     },
@@ -9850,6 +9851,8 @@
       "failed": "Die Merkregeln konnten nicht geändert werden."
     },
     "variations": "Nebenvarianten mitzählen",
+    "variationsOn": "Nebenvarianten: an",
+    "variationsOff": "Nebenvarianten: aus",
     "variationCount": "davon Nebenvarianten: {{count}}",
     "variationOf": "Nebenvariante zu {{name}}",
     "setups": {

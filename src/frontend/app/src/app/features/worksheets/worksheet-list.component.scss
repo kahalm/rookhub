@@ -3,7 +3,21 @@
 @media (min-width: 2400px) {
   .wl-page { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
 }
-.wl-head h1 { margin: 0 0 4px; }
+/* Kopf nach DESIGN 5.1: der Hauptknopf bleibt auf jeder Breite in der Titelzeile, zu lange Titel brechen in sich um. */
+.header { display: flex; justify-content: space-between; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.header h1 { margin: 0; min-width: 0; }
+.header-actions { flex: none; }
+@media (max-width: 599.98px) {
+  .header { column-gap: 8px; }
+  .wl-new { min-width: 44px; height: 44px; padding: 0 12px; }
+  .wl-new mat-icon { margin: 0 4px 0 0; }
+}
+/* Ganz schmal nur das Symbol (DESIGN 5.4), der Name steht im aria-label. */
+@media (max-width: 380px) {
+  .wl-new-text { display: none; }
+  .wl-new mat-icon { margin: 0; }
+}
+/* Ladefehler. */
 .wl-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0 0 16px; font-size: 0.9rem; }
 .wl-center { display: flex; justify-content: center; padding: 40px; }
 
@@ -13,7 +27,7 @@
 .wl-count { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.9rem; }
 .wl-spacer { flex: 1 1 auto; }
 
-/* Namensfeld + die beiden Wege daraus: sichern (mit Inhalt) oder leeres Blatt anlegen. */
+/* Namensfeld + „Als Aufgabenblatt speichern“ (nur mit Stellungen in der Ablage). */
 .wl-save { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 0.75rem; }
 .wl-save mat-form-field { flex: 1 1 220px; }
 
@@ -34,7 +48,7 @@
 .wl-part { white-space: nowrap; }
 .wl-actions { display: flex; flex-shrink: 0; align-items: center; }
 /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
-@media (max-width: 299.98px) { .wl-sheet { flex-wrap: wrap; } .wl-meta { flex: 1 0 100%; } }
+@media (max-width: 299.98px) { .header { flex-wrap: wrap; } .wl-sheet { flex-wrap: wrap; } .wl-meta { flex: 1 0 100%; } }
 .wl-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
 
 /* UI-Sweep a1 (a1-rk-ws-liste-aktionen-eigene-zeile): auch am Handy bleiben Stift/PDF/Löschen oben rechts in der
@@ -61,10 +75,9 @@
 .wl-theme { font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): das erste Blatt begann bei 47 % der Höhe —
-   Seitenrand oben, Hinweis, Zwischenablage-Karte und Abschnittstitel mit 8 px statt 16 px Abstand. */
+   Seitenrand oben, Zwischenablage-Karte und Abschnittstitel mit 8 px statt 16 px Abstand. */
 @media (max-width: 768px) and (max-height: 720px) {
   .wl-page { padding-top: 8px; }
-  .wl-hint { margin-bottom: 8px; }
   .wl-clip { margin-bottom: 0.5rem; }
   .wl-clip .mat-mdc-card-content { padding-block: 10px; }
   .wl-section-title { margin: 0.5rem 0 0.375rem; }

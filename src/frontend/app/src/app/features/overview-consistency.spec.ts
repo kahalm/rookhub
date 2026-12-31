@@ -215,7 +215,7 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
     ['Repertoires', 'repertoire/repertoire-list.component.ts', ['repertoire.list.sectionRecentHint', 'repertoire.list.sectionOtherHint', 'repertoire.list.sectionSharedWithMeHint']],
     ['Kurse', 'courses/course-list.component.ts', ['courses.intro']],
     ['Partien', 'games/games-list.component.ts', ['games.hint']],
-    ['Aufgabenblätter', 'worksheets/worksheet-list.component.html', ['worksheets.list.hintMore']],
+    ['Aufgabenblätter', 'worksheets/worksheet-list.component.html', ['worksheets.list.hint', 'worksheets.list.hintMore']],
     ['E-Books', 'ebooks/ebook-list.component.html', ['ebooks.intro', 'ebooks.introMore']],
     ['Trainerstunden', 'training-videos/training-videos-list.component.ts', ['trainingVideos.intro']],
   ] as [string, string, string[]][]) {
@@ -226,6 +226,20 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
         expect(own.length).withContext(key).toBeGreaterThan(0);
         for (const h of own) expect(h).withContext(key).toContain('icon="info_outline"');
       }
+    });
+  }
+
+  // d15: Erklärsatz der Übersicht nur im Symbol am Titel (DESIGN 5.1), nie als Zeile darunter. Die leere Partienliste zeigt ihn.
+  for (const [name, url, key] of [
+    ['Kurse', 'courses/course-list.component.ts', 'courses.intro'],
+    ['Aufgabenblätter', 'worksheets/worksheet-list.component.html', 'worksheets.list.hint'],
+    ['E-Books', 'ebooks/ebook-list.component.html', 'ebooks.intro'],
+    ['Trainerstunden', 'training-videos/training-videos-list.component.ts', 'trainingVideos.intro'],
+  ]) {
+    it(`d15 ${name}: Erklärsatz nur im Hilfesymbol, nicht sichtbar`, async () => {
+      const src = await read('/base/src/app/features/' + url);
+      expect(src).toContain(`'${key}'`);
+      expect(src.replace(/<app-help-hint\b[^>]*>/g, '')).not.toContain(`'${key}'`);
     });
   }
 

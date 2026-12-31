@@ -5,21 +5,32 @@
 // Die Seite ist der Container: Karte und Rangliste stehen nebeneinander, sobald SIE breit genug ist (DESIGN 4.3).
 .vo-page { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 16px; container-type: inline-size; }
 .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.header h1 { margin: 0; }
+.header h1 { margin: 0; min-width: 0; }
 .intro { margin: 4px 0 16px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
 .vo-filters, .vo-viewbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 12px; }
 .vo-filters { padding-bottom: 12px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
-.vo-filterbar { display: none; }
+.vo-filter-toggle, .vo-active { display: none; }
 .vo-filter-count { margin-left: 4px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .vo-back { flex: none; }
+.vo-viewscroll { position: relative; min-width: 0; }
 // Handy: Tippziele 44 px (DESIGN 2, Grundsatz 5).
 @media (max-width: 599.98px) {
   .vo-chips { --mat-chip-container-height: 44px; }
-  .vo-back { min-height: 44px; }
-  .vo-filterbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 12px; }
-  .vo-filter-toggle { flex: none; min-height: 44px; }
+  // „Zurück zur Welt“ und der Chip „Welt“ tun dasselbe: hier genügt der Chip.
+  .vo-back { display: none; }
+  // Eine wischbare Zeile: die Leiste nimmt ihre volle Breite, der Kasten darum rollt (DESIGN 4.4).
+  .vo-viewscroll { overflow-x: auto; scrollbar-width: none; }
+  .vo-views { width: max-content; }
+  .vo-filter-toggle { display: inline-flex; flex: none; min-height: 44px; padding: 0 12px; }
+  .vo-active { display: block; margin-bottom: 12px; }
   .vo-filters:not(.vo-filters--open) { display: none; }
+}
+
+// Breit: Erdteil-Wahl und Kennzahlen in EINER umbrechenden Zeile, die Karte rückt eine Zeile höher.
+@container (min-width: 860px) {
+  .vo-lead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; margin-bottom: 16px; }
+  .vo-lead > .vo-viewbar, .vo-lead > .vo-kpis { margin: 0; }
 }
 
 .vo-kpis { display: flex; flex-wrap: wrap; gap: 8px 32px; margin: 0 0 16px; }

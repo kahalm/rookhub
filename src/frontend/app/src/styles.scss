@@ -132,6 +132,12 @@ html:root .tomove-dot.black { background: #000; border: 2px solid color-mix(in s
 .cg-wrap coords.files coord {
   padding-right: 3px;
 }
+/* Kleine Bretter, 200 bis unter 300 px (Klasse aus markSmallBoard): auf 25–37 px breiten Feldern reicht die Figur bis in die
+   Ecke, 11 px lagen auf ihr (d15-rk-koordinaten-kleine-bretter, DESIGN 5.12). Im E-Ink-Modus ganz ohne (_eink.scss). */
+.cg-wrap.cg-small coords { font-size: 9px; }
+.cg-wrap.cg-small coords.ranks { left: 1px !important; }
+.cg-wrap.cg-small coords.files { bottom: 0 !important; }
+.cg-wrap.cg-small coords.files coord { padding-right: 1px; }
 /* Lichthof (UI-Sweep z2, z2-rk-brett-koordinaten): am Handy liegen die Linienbuchstaben auf dem Fuss von Laeufer und
    Springer — ein schmaler Hof in der Gegenfarbe der Schrift haelt sie auch ueber einer Figur lesbar. Dieselbe
    Hell/Dunkel-Verteilung gilt in ALLEN Themen (siehe Farbregeln unten): dunkle Schrift → heller Hof, helle → dunkler. */
@@ -371,6 +377,18 @@ html .mat-mdc-dialog-actions > .why:has(~ .mat-mdc-button-base ~ .mat-mdc-button
 }
 @media (max-width: 479.98px) {
   html .mat-mdc-dialog-actions > .why { flex-basis: 100%; max-width: none; margin-right: 0; }
+  /* Drei oder mehr Knöpfe passen nicht nebeneinander: untereinander in voller Breite, der Hauptknopf oben, dann der
+     Nebenweg, „Abbrechen“ (im HTML zuerst) unten (d15-rk-woodpecker-dialoge-hauptknopf-zeile-zwei, DESIGN 5.6). Der Fokus
+     folgt der sichtbaren Reihenfolge, wo der Browser `reading-flow` kennt; sonst läuft er von unten nach oben. */
+  html .mat-mdc-dialog-actions:has(> .mat-mdc-button-base:not(.mat-mdc-icon-button) ~ .mat-mdc-button-base:not(.mat-mdc-icon-button)
+      ~ .mat-mdc-button-base:not(.mat-mdc-icon-button)) {
+    flex-flow: column-reverse nowrap; align-items: stretch; justify-content: flex-start; reading-flow: flex-visual;
+    > .mat-mdc-button-base { flex: none; margin-inline: 0; }
+    > .mat-mdc-outlined-button { order: 1; }
+    > :is(.mat-mdc-unelevated-button, .mat-mdc-raised-button) { order: 2; }
+    > .why { order: 3; flex: none; }
+    > .spacer { display: none; }
+  }
 }
 
 /* d7-rk-install-hilfesymbol-allein-in-zeile (DESIGN 5.11): `&nbsp;` vor dem ?-Symbol allein schützt nicht — app-help-hint

@@ -48,6 +48,28 @@ describe('AnalysisBoardComponent', () => {
     expect(fixture.nativeElement.querySelector('.ab-wrap .board-fs-btn')).toBeNull();
   });
 
+  it('200 bis unter 300 px: kleine Koordinaten (cg-small), ab 300 px nicht (d15-rk-koordinaten-kleine-bretter)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AnalysisBoardComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AnalysisBoardComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.display = 'block';
+    el.style.width = '264px';
+    fixture.detectChanges();
+    const small = async () => {
+      await new Promise(r => setTimeout(r, 80));
+      return [el.querySelector('.cg-wrap')!.classList.contains('cg-small'), getComputedStyle(el.querySelector('coords')!).fontSize];
+    };
+    expect(await small()).toEqual([true, '9px']);
+    el.style.width = '320px';
+    expect(await small()).toEqual([false, '12px']);
+  });
+
   it('Umwandlungs-Auswahl offen: keine Pfeile auf dem Brett, nach dem Abbruch wieder da', async () => {
     await TestBed.configureTestingModule({
       imports: [AnalysisBoardComponent],

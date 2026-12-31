@@ -223,7 +223,7 @@ RookHub und der Turnierseite (beide laden `src/styles.scss` und starten über `a
   Doppelrahmen (3 px schwarz · 3 px weiß · 3 px schwarz, d12 — der weiche Verlauf rasterte zu einem grauen Fleck);
   **aktuelle Figur** (Ein-Klick) 3 px schwarz gestrichelt, **vorgemerkter Zug** 4 px schwarz gepunktet statt Blauton (d13);
   Zielpunkte schwarz; Pfeile
-  volle Deckkraft; Koordinaten schwarz mit weißem Hof. Gilt auch fürs SVG-Brett `app-flashcard-board` (Lernkarten,
+  volle Deckkraft; Koordinaten schwarz mit weißem Hof, auf Brettern von 200 bis unter 300 px keine (5.12, d15). Gilt auch fürs SVG-Brett `app-flashcard-board` (Lernkarten,
   Aufgabenblatt, Rekonstruktion: Felder per Klasse `fb-l`/`fb-d`, 2-px-Rahmen). **Nachbild-Löscher:** bei einer ganz anderen Stellung (> 4
   Felder anders, `isBoardSwitch`) oder beim Drehen legt `flashEinkRefresh()` je 160 ms Schwarz, dann Weiß über das
   Brett — eine Webseite kann am Gerät keine Vollauffrischung anfordern, das Durchfahren beider Extreme ersetzt sie fürs
@@ -434,8 +434,8 @@ hochkant, Tablet und Laptop greifen nicht).
   steht im Satz, der Name bleibt für Vorleser; d13). Partieseite: der Zusammenfassungs-Status zeigt nur Sanduhr, Uhr und ⓘ, der Text
   ist sichtbar verborgen (bleibt für Vorleser; d12). Verborgen werden darf ein Statustext nur, wenn daneben in jedem Zustand ein ⓘ steht,
   das ihn beim Antippen nennt; im Leerzustand der Zusammenfassungsseite bleibt er immer stehen (d15).
-- **Pläne** (Ausnahme): Seitenrand oben, Abstand der Leiste und Zählerzeile je 4 px; der Vorlauf bleibt mit rund 280 px über den 256 px,
-  solange der Regler nicht eingeklappt wird. (d15)
+- **Pläne:** kein Seitenrand oben, Zeilenabstand der Leiste und Zählerzeile 4 px; Regler und Ankreuzfeld liegen hinter einem Aufklappknopf
+  rechts in der Zählerzeile (8.1). Zugeklappt beginnt das Brett bei 480 × 640 px in jeder Ansicht bei höchstens 256 px. (d15)
 - Prüfung: UI-Sweep `--viewport boox --theme eink --ui-scale 200`; Regeltexte in `features/low-window-fold.spec.ts`
   (samt Wirkung im 480 × 640-iframe), Turnier-Kopf in `tournament-detail.component.spec.ts`/`tournament-tables…spec.ts`.
 - Auch Filterkästen im Adminbereich sind auf jeder Breite zugeklappt (Bücherverwaltung wie Meisterpartien): Suche und
@@ -453,8 +453,11 @@ hochkant, Tablet und Laptop greifen nicht).
   <h1>{{ 'courses.title' | translate }}</h1>
   <div class="header-actions"> <!-- sekundär zuerst, primär zuletzt (rechts) --> </div>
 </div>
-<p class="intro">Ein Satz.</p>   <!-- mehr → app-help-hint -->
+<p class="intro">Ein Satz.</p>   <!-- mehr → app-help-hint; bei Übersichten entfällt die Zeile, siehe unten -->
 ```
+
+**Übersichten: Erklärsatz nur im Symbol am Titel** (`app-help-hint icon="info_outline"` im `h1`, auf jeder Breite); im
+Leerzustand darf er sichtbar sein. Gilt für Repertoires, Kurse, Partien, Aufgabenblätter, E-Books und Trainerstunden. (d15)
 
 `.header { display: flex; justify-content: space-between; align-items: center; gap: 12px }`,
 `.header h1 { margin: 0 }`, `.header-actions { display: flex; gap: .5rem; flex-wrap: wrap }`; am Handy bricht
@@ -547,7 +550,10 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   `min(176px, 45vw)`, gekürzt mit vollem Namen im `title`; 4.4, d15).
 - Spalten ohne Inhalt weglassen (Titelspalte nur, wenn jemand einen Titel hat, r2-t-title-empty / t-title-col).
 - Zellentext einzeilig mit `text-overflow: ellipsis`, voller Text im Tooltip (l-club-table).
-- Zahlen rechtsbündig, `tabular-nums`; Anteil und Anzahl als **getrennte** Spalten (r2-rg-explorer-cols).
+- Zahlen rechtsbündig, `tabular-nums`; Anteil und Anzahl als **getrennte** Spalten (r2-rg-explorer-cols). Gehören sie zu mehreren
+  Personen, steht je Person ein gemeinsamer Kopf über beiden Spalten (Themen-Vergleich im Freundesvergleich). Ausnahme am Handy:
+  Unter 600 px dürfen beide in einer Zelle stehen („71 % (7)“), wenn die Breite nicht reicht; eine leise Zeile unter dem Kartentitel
+  sagt dann, was die Klammer zählt („In Klammern: Versuche“). (d15)
 - Meta-Zeilen am Handy: „Wert · Wert“ kompakt unter dem Namen (l-names-mobile, r2-t-meta-dot).
 - Blätterleisten übersetzt (`core/translated-paginator-intl.ts`).
 - **Liste neben dem Brett** (Repertoire-Linien, a1-rk-linienliste-scrollkasten): zweispaltig darf sie in einem Kasten
@@ -814,7 +820,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - **Lange Optionstexte im `mat-select`:** geschlossen per `<mat-select-trigger>` nur der Kurzname, die Liste zeigt den
   vollen Text (Token-Bereich, d7).
 - **Entscheidungsfrage beim Einstieg** (Woodpecker „Zeit ist um“, 1.007.0, `woodpecker-deadline-dialog.component.ts`):
-  440 px, Titel nennt den Anlass, darunter der Stand in einem Satz und je Weg ein Abschnitt (`h3`) mit höchstens einem
+  560 px (d15: so passen die drei Knöpfe ab Tablet in eine Zeile), Titel nennt den Anlass, darunter der Stand in einem Satz und je Weg ein Abschnitt (`h3`) mit höchstens einem
   Feld und einem leisen Folgensatz; Knöpfe „Später“ (Text) · Nebenweg (stroked) · häufigerer Weg (Hauptknopf, nennt die
   Wahl: „Um 8 Tage verlängern“). Nicht blockierend; „Später“ fragt in der Sitzung nicht noch einmal von selbst, die Stelle,
   an der die Frage hängt, bietet sie als stroked-Knopf an. Gespeichert wird erst per Knopf, scheitert es (auch offline),
@@ -835,6 +841,10 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   verschwindet der Schatten. (d14)
 - Brechen die Knöpfe eines Dialogs in eine zweite Zeile um, stehen mindestens 8 px zwischen den Zeilen (`html
   .mat-mdc-dialog-actions { row-gap }` in styles.scss, gilt für alle Dialoge). (d14)
+- **Drei oder mehr Knöpfe unter 480 px Fensterbreite** stehen untereinander in voller Breite (global in styles.scss, Material-Knöpfe,
+  ohne Symbolknöpfe): der gefüllte Hauptknopf oben, dann der umrandete Nebenweg, dann die Textknöpfe in umgekehrter HTML-Reihenfolge, „Abbrechen“ also unten; ein Grund
+  (`.why`) steht über allen. Im HTML bleibt es bei Abbrechen · Nebenweg · Hauptknopf. Der Tabulator folgt der sichtbaren Reihenfolge, wo
+  der Browser `reading-flow` kennt, sonst läuft er von unten nach oben. Ein oder zwei Knöpfe stehen wie bisher nebeneinander. (d15)
 
 ### 5.7 Snackbars
 
@@ -1000,7 +1010,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   im Thema brown ist auch das dunkle Feld (#c0ae91) zu hell für helle Schrift — dort dunkle Schrift mit hellem Hof
   auf beiden Feldfarben (a1-rk-brett-koordinaten-dunkle-felder). **Bretter unter 200 px Breite ohne Koordinaten**
   (`.cg-mini`, setzt `app-chess-board` selbst; Ausnahme `--rh-mini-coords: flex`, wo der Text daneben Felder nennt); ist so ein Brett gedreht, steht „Weiß/Schwarz am Zug“ darunter
-  (d13-rk-minibrett-koordinaten).
+  (d13-rk-minibrett-koordinaten). **Kleine Bretter, 200 bis unter 300 px** (`.cg-small`, setzen alle drei Bretter über `markSmallBoard`): 9 px
+  und dichter in der Ecke (Linien unten 0, rechts 1 px; Ränge links 1 px), damit sie nicht auf den Figuren liegen; im E-Ink-Modus dort keine
+  Koordinaten, außer mit `--rh-mini-coords: flex`. KidHub behält seine Schriftgröße. (d15)
 - Brettthemen (`board-theme-*`) und Figurensätze (`piece-set-*`) nur über `styles.scss`.
 - **Auflagen decken das gezeichnete Brett** (1.122.1): Rahmen, Umwandlungs-Auswahl und Schleier liegen auf ≤ 1 px genau auf
   Brett bzw. Feld, Bewertungsleisten daneben haben dessen Ober- und Unterkante — bei jeder Breite und UI-Größe. Auflagen
@@ -1161,7 +1173,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   zwei leise `rh-dots`-Zeilen (angelegt · zuletzt aktiv; Teilnehmer · **online** · Züge), rechts Hauptknopf „Öffnen“ +
   ⋮ (Teilen, PGN, Umbenennen, Löschen bzw. „Aus meiner Liste nehmen“), unter 600 px darunter, eingerückt auf die Textspalte (d15). Im Menü unter „Analyse“, im Raumkopf Textknopf
   „Meine Räume“.
-- **„Bewertung zeigen“** (1.079.0, `app-eval-peek`, Raum und Analysebrett): `mat-stroked-button` (`balance`) in eigener Zeile
+- **„Bewertung zeigen“** (1.079.0, `app-eval-peek`, Raum und Analysebrett; am Analysebrett nur, wenn die Engine aus ist oder „Ohne Engine“
+  gilt, sonst steht der Wert schon da, d15): `mat-stroked-button` (`balance`) in eigener Zeile
   unter den Zugliste-Knöpfen; während der Suche Ladekreis + „Rechnet …“ (E-Ink: stehender Ring), danach statt des Knopfs
   die Zahl (600, `tabular-nums`) und eine quere Leiste 120 × 10 px (Farben wie die Leiste des Analysebretts, Rahmen
   `--mat-sys-outline`). Keine Linien, kein Bestzug, keine Pfeile; eine andere Stellung blendet sie aus.
@@ -1739,8 +1752,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   zweizeilig vor „…“); Seitenrand oben 16 px, `h1` am Handy 1,6 rem, im niedrigen Fenster 8 px bzw. 1,5 rem (d13); Übersichten mit eigenem Kopf
   (Aufgabenblätter, E-Books, Partien, Trainerstunden) nehmen dafür die Klasse `.overview-title`, vor dem Titel steht nirgends ein Symbol, und eine
   leere Knopfgruppe im Kopf hält keinen Platz frei: die Suche schließt bündig ab (d15); die Hilfe im Kopf von
-  Repertoires, Kursen, Partien, Aufgabenblättern, E-Books und Trainerstunden, am Titel, am Erklärsatz darunter oder am Abschnittskopf,
-  trägt das ⓘ (`icon="info_outline"`), Hilfe weiter unten auf der Seite das ? (5.11, d15);
+  Repertoires, Kursen, Partien, Aufgabenblättern, E-Books und Trainerstunden, am Titel oder am Abschnittskopf,
+  trägt das ⓘ (`icon="info_outline"`), Hilfe weiter unten auf der Seite das ? (5.11, d15); der Erklärsatz
+  der Übersicht steht nur in diesem Symbol, sichtbar allenfalls im Leerzustand (Partienliste; 5.1, d15); „Leeres Blatt“ der
+  Aufgabenblätter ist der gefüllte Hauptknopf rechts in der Titelzeile, auch am Handy (bis 380 px nur das Symbol), und fragt den Namen
+  im Dialog ab, die Zwischenablage-Karte trägt nur Zwischenablage-Aktionen (d15);
   `.overview-section-head` = (Symbol) `h2` 1,05 rem/600 ⓘ, 10 px vor den Karten — die Erklärung eines Abschnitts steht im ⓘ,
   nie als Zeile darunter (d13); `.overview-card-meta` = Unterzeile der Karte, 0,8 rem, 400, 60 % der Textfarbe (d13);
   `.overview-card-primary` = gefüllte Hauptaktion, 32 px hoch, 0,82 rem, bündig mit dem Titel (d13); Kartensymbole immer in
@@ -1854,8 +1870,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   „wenige … viele“ unter der Karte. Karte `role="img"` mit `aria-label` — sie ist Zeiger-Ergänzung, die Bedienung per
   Tastatur läuft über die Chips und die Tabelle. Kontinent-Wahl und Admin-Filter als `mat-chip-listbox` (einfach,
   `required`), Zustand in der URL (`?continent=`, Admin `?days=&surface=`); die Admin-Filter unter 600 px zugeklappt hinter
-  „Filter ▾“ mit Zahl, abweichende Werte als Chips daneben (4.6 Nr. 7, d13); in der Kontinent-Ansicht zusätzlich ein
-  Knopf „Zurück zur Welt“ vor den Chips, Länder anderer Kontinente blass (5 %). Karte neben Rangliste per
+  „Filter ▾“ mit Zahl rechts in der Titelzeile, abweichende Werte als Chips unter dem Satz (4.6 Nr. 7, d13, d15); in der
+  Kontinent-Ansicht ab 600 px zusätzlich ein Knopf „Zurück zur Welt“ vor den Chips, darunter genügt der Chip „Welt“; Länder anderer
+  Kontinente blass (5 %). Unter 600 px stehen die Erdteil-Chips in EINER seitlich wischbaren Zeile (eigener Rollkasten mit
+  `rh-scroll-hint-x`, der gewählte Chip rollt in die Mitte); ab 860 px Seitenbreite teilen sich Chips und Kennzahlen eine umbrechende
+  Zeile. Die Karte beginnt damit am Handy und am Laptop bei höchstens 40 % der Höhe (4.6 Nr. 3, d15). Karte neben Rangliste per
   **Containerabfrage** ab 860 px Seitenbreite (4.3), darunter untereinander; Kartenhöhe ≤ min(70vh, 560 px). Die
   Filterleiste sieht nur der Admin (der Server verwirft die Parameter anderer Konten). Leer: eine Leerkarte mit einem
   Satz (5.10). E-Ink: dieselben Stufen als Helligkeitstreppe Weiß → 22 → 36 → 58 → 80 % → Schwarz aus den
@@ -2334,6 +2353,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   in Worten mittig unter dem Regler, nicht unter der ganzen Zeile (d15) und nicht in der Blase, die nur kurze Zahlen fasst). Kapitel und Ansicht
   stehen in der Adresse. Im niedrigen Fenster (4.6) bleiben zwischen Repertoirename, Kapitelfeld, Zeile „3 Linien · …“ und dem Kasten
   oder Feld darunter 8 px sichtbar; über einem Feld sind das 16 px, weil seine Beschriftung über den Rahmen ragt (d15).
+  Regler und Ankreuzfeld stehen dort hinter einem Textknopf (≥ 40 px, `expand_more`/`expand_less`, `aria-expanded`) rechts in der Zeile
+  „3 Linien · …“. Er zeigt den geltenden Wert: „Vorschläge: üblich“, in Ansichten ohne Regler „Nebenvarianten: an/aus“; gibt es nichts
+  einzustellen, fehlt er. Aufgeklappt stehen beide unter der Zeile. Daneben bleibt der gemeinsame Anfang einzeilig („…“), aufgeklappt steht er ganz da (d15).
   Ein Kapitel ohne Namen heißt auf der ganzen Seite „Ohne Kapitel“, ohne Klammern (d15). Züge stehen in der gewählten Zugschreibweise (5.14), schwarze mit „…“ davor.
   - **Figur anklicken:** links die Grundstellung (höchstens 420 px, bleibt beim Scrollen stehen; unter 900 px oben), eine
     eigene Figur wählt man am Brett. Eine Chip-Liste darunter gibt es nur für Tastatur und Vorleser, sichtbar erst mit Fokus. Blaue Pfeile zeigen die ersten Züge der Figur mit der
@@ -3101,6 +3123,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | 1.245.0 · RookHub, Übersichten (d15) | Erklärsatz nur im Symbol am Titel, sichtbar allenfalls im Leerzustand (5.1, 8.1); „Leeres Blatt“ als Hauptknopf im Kopf der Aufgabenblätter mit Namensabfrage im Dialog, „Als Aufgabenblatt speichern“ umrandet (5.4, 8.1) | Fünf Übersichten, zwei Lagen für denselben Satz; das Anlegen saß in der Zwischenablage-Karte | Entscheidung User 31.12. |
+| 2026-12-31 | 1.245.0 · RookHub, Freundesvergleich (d15) | Themen-Vergleich ab 600 px mit Genauigkeit und Versuchen als eigenen Spalten unter einem Personenkopf; am Handy Klammer mit Erklärzeile (5.3) | Die Zahl in der Klammer war nirgends erklärt | Entscheidung User 31.12. |
+| 2026-12-31 | 1.245.0 · RookHub weltweit (d15) | Am Handy Erdteile in einer wischbaren Zeile, ohne „Zurück zur Welt“, Filter-Knopf in der Titelzeile; breit Chips und Kennzahlen in einer Zeile (8.1) | Die Karte begann erst bei 43 bis 56 % der Höhe | Entscheidung User 31.12. |
 | 2026-12-31 | 1.244.1 | Dialoge im Brett-Vollbild auch auf Turnierseite und KidHub im Vollbild-Element; Auftragstitel in der Notation des Lesers, Partien ohne Namen in Worten (5.14); Zurück-Pfeil der Partie führt in die verlassene Lasche (8.1) | Die Rückfrage „Zum Anfang“ war im Vollbild der Turnierseite nicht anklickbar; „15s Ne5“ und „? – ?“; die Lasche ging verloren | Durchklicken im Browser 31.12. |
 | 2026-12-31 | 1.244.0 | Umzugshinweis auf rookhub.oberschmid.homes mit Wechsel nach rookhub.org (5.11) | Eine Weiterleitung bräche ältere RepCheck-, Android- und Engine-Installationen | Nutzerwunsch 31.12. |
 | 2026-12-31 | 1.243.4 | Zugleisten: Knöpfe ganz an den Anfang und ganz ans Ende fragen vorher nach, Bestätigen in der normalen Farbe; Tasten springen ohne Frage (5.12) | Ein Fehlgriff neben „einen Zug weiter“ warf aus der Stellung | Nutzerwunsch 31.12. |
@@ -3570,3 +3595,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-30 | 1.243.0 · LeagueHub, Ergebnisse und Spielerkarte (d15) | Brettergebnisse überall „1–0“/„½–½“, kampflos „+ : −“ über `boardResult` (5.13, 8.4); Farbpunkt in „Letzte Partien“ nur bei „Beide“ und vor dem Datum (8.4) | Design-Durchsicht d15, 30.12.2026, Volllauf mit 14 392 Aufnahmen: drei Schreibweisen auf einer Seite, „+ - -“ unlesbar, Farbpunkt stand beim falschen Spieler | /ui-design-check d15 |
 
 | 2026-12-31 | 1.243.0 · Nachprüfung (d15) | Stellungs-Editor: Werkzeugzeile und Knöpfe an den Kanten des Bretts (5.12); Symbolknöpfe einer Karte brechen nur gemeinsam um, erledigte Zeile samt Nebenangaben einheitlich gedämpft (5.4); ausgeblendete Kacheln mit 4,5:1 auch im Inhalt, Autorennamen enden mit „…“ (8.1); E-Ink: „Zum Anfang“/„Zum Ende“ der Partieseite ohne Deckkraft, Brettvorschau mit Rahmen auf allen vier Seiten (3.6); Pläne im niedrigen Fenster mit 8 px sichtbarem Abstand um das Kapitelfeld und die Zeile darunter (8.1) | Nachprüfung der Design-Durchsicht d15: Papierkorb allein in Zeile 2, Kanten versetzt, Rangfolge umgekehrt | /ui-design-check d15 |
+| 2026-12-31 | 1.245.0 · Entscheidungen zu vier Fragen (d15) | „Bewertung zeigen“ am Analysebrett nur ohne laufende Engine (5.12); Bretter von 200 bis unter 300 px mit Koordinaten in 9 px dicht an der Ecke, im E-Ink-Modus ohne (3.6, 5.12); Dialoge mit drei oder mehr Knöpfen unter 480 px untereinander, Hauptknopf oben, „Zeit ist um“ 560 px breit (5.6); Pläne im niedrigen Fenster: Regler und Ankreuzfeld hinter einem Aufklappknopf in der Zählerzeile, Vorlauf höchstens 256 px (4.6, 8.1) | Der Knopf zeigte, was schon dastand; Koordinaten lagen auf den Figuren; Hauptknopf allein in Zeile 2; Brett begann erst unter 40 % der Höhe | Entscheidung des Users 31.12., /ui-design-check d15 |

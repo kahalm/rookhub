@@ -165,7 +165,7 @@ describe('Niedrige Fenster (Boox 200 %): Seiten', () => {
     expect(r).toMatch(/\.recap \{[^}]*padding-block: 6px[^}]*font-size: 0\.875rem/);
   });
 
-  it('Aufgabenblätter: Hinweis, Zwischenablage und Abschnittstitel mit 8 px Abstand', () => {
+  it('Aufgabenblätter: Zwischenablage und Abschnittstitel mit 8 px Abstand', () => {
     const b = lowBlocks(WorksheetListComponent);
     expect(b).toMatch(/\.wl-page \{ ?padding-top: 8px/);
     expect(b).toMatch(/\.wl-clip \{ ?margin-bottom: 0\.5rem/);
@@ -239,13 +239,15 @@ describe('Niedrige Fenster (Boox 200 %): Seiten', () => {
     expect(b).toMatch(/\.fc-flip-face \{ ?min-height: min\(92vw, (calc\()?100vh - 230px\)/);
   });
 
-  it('Pläne: Seitenrand, Leiste und Zählerzeile knapp', () => {
+  it('Pläne: Seitenrand, Leiste und Zählerzeile knapp, Regler und Ankreuzfeld hinter dem Knopf', () => {
     const b = lowBlocks(RepertoirePlansComponent);
-    expect(b).toMatch(/\.plans \{ ?padding-top: 4px/);
+    expect(b).toMatch(/\.plans \{ ?padding-top: 0/);
     // 16 px über der Leiste: die Feldbeschriftung ragt rund 7 px über ihren Rahmen, so bleiben 8 px sichtbar (d15-Nachprüfung).
     expect(b).toMatch(/\.bar \{ ?margin-top: 16px; row-gap: 4px/);
-    expect(b).toMatch(/\.facts \{ ?margin: 4px 0/);
-    expect(lowAfterBase(RepertoirePlansComponent, '.facts')).toBeTrue();
+    expect(b).toMatch(/\.facts \{[^}]*margin: 4px 0 8px/);
+    expect(b).toMatch(/\.wide-tools \{ ?display: none/);
+    expect(b).toMatch(/\.fold \{ ?display: inline-flex;[^}]*min-height: 40px/);
+    for (const s of ['.facts', '.wide-tools', '.fold, .low-tools']) expect(lowAfterBase(RepertoirePlansComponent, s)).withContext(s).toBeTrue();
   });
 
   it('App-Kopf: Abzeichen an Glocke/Post rutschen in die 48-px-Leiste (nicht über den Fensterrand)', () => {

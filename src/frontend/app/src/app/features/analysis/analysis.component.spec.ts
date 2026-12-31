@@ -3270,6 +3270,19 @@ describe('AnalysisComponent Bewertungsleiste ohne Bewertung (d15-rk-bewertungsle
     expect(bar().empty).toBeTrue();
   });
 
+  it('„Bewertung zeigen“ steht nur, wo keine Engine die Bewertung zeigt (d15-rk-bewertung-zeigen-neben-engine)', async () => {
+    const c = await render();
+    const peek = () => { bar(); return fixture.nativeElement.querySelector('app-eval-peek') !== null; };
+    expect(peek()).withContext('Engine aus').toBeTrue();
+    c.engineOn = true;
+    c.onEngineToggle();
+    expect(peek()).withContext('Engine an').toBeFalse();
+    c.setNoEngine(true);
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-eval-peek')).withContext('„Ohne Engine“').not.toBeNull();
+  });
+
   it('Engine aus, aber Matt auf dem Brett: das Ergebnis füllt die Leiste', async () => {
     await render({ fen: 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3' });
     const b = bar();

@@ -171,7 +171,7 @@ export class WoodpeckerDeadlinePrompt {
   open(plan: WoodpeckerPlan): Observable<WoodpeckerPlan | null> {
     this.asked.add(this.key(plan));
     return this.dialog.open<WoodpeckerDeadlineDialogComponent, WoodpeckerDeadlineDialogData, WoodpeckerPlan | undefined>(
-      WoodpeckerDeadlineDialogComponent, { data: { plan }, width: '440px', maxWidth: '94vw', autoFocus: 'dialog' },
+      WoodpeckerDeadlineDialogComponent, { data: { plan }, width: '560px', maxWidth: '94vw', autoFocus: 'dialog' },
     ).afterClosed().pipe(map(p => p ?? null));
   }
 }

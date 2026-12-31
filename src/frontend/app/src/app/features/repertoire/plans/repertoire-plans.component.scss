@@ -12,6 +12,8 @@
 .facts { margin: 10px 0 16px; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 .empty-state { text-align: center; padding: 2rem 1rem; }
 mat-progress-bar { margin-top: 8px; }
+.wide-tools { display: contents; }
+.fold, .low-tools { display: none; }
 .views { flex: none; }
 .level { display: grid; grid-template-columns: auto auto minmax(96px, 140px) auto; align-items: center; column-gap: 8px; min-width: 0; font-size: 13px; }
 .level-name { font-weight: 500; }
@@ -32,8 +34,15 @@ mat-progress-bar { margin-top: 8px; }
   .level { flex: 1 1 100%; grid-template-columns: auto auto minmax(0, 1fr) auto; }
 }
 @media (max-width: 768px) and (max-height: 720px) {
-  .plans { padding-top: 4px; }
+  .plans { padding-top: 0; }   /* der 48-px-Zurück-Knopf bringt seinen Rand mit */
   /* Die Feldbeschriftung ragt rund 7 px über den Rahmen: 16 px Abstand lassen 8 px sichtbar (DESIGN 3.2). */
   .bar { margin-top: 16px; row-gap: 4px; }
-  .facts { margin: 4px 0 8px; }
+  .facts { flex: 1 1 0; min-width: 0; margin: 4px 0 8px; }
+  /* Der gemeinsame Anfang bleibt neben dem Knopf einzeilig; aufgeklappt steht er ganz da. */
+  .facts-row:has(.fold[aria-expanded='false']) .after { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Regler und Ankreuzfeld hinter dem Knopf in der Zählerzeile: sonst beginnt das Brett erst unter 40 % der Höhe. */
+  .wide-tools { display: none; }
+  .facts-row { display: flex; align-items: center; gap: 8px; }
+  .fold { display: inline-flex; flex: none; min-height: 40px; }
+  .low-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-bottom: 8px; }
 }

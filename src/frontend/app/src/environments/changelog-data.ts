@@ -11,6 +11,42 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.245.0', date: '2026-12-31', changes: [
+      {
+        en: 'Worksheets: “Empty sheet” is now the main button at the top of the page and asks for the name in a dialog.',
+        de: 'Aufgabenblätter: „Leeres Blatt“ ist jetzt der Hauptknopf oben auf der Seite und fragt den Namen in einem Fenster ab.',
+      },
+      {
+        en: 'Worksheets and e-books: the explanation under the title moved behind the info symbol next to the title.',
+        de: 'Aufgabenblätter und E-Books: Der Erklärsatz unter dem Titel steht jetzt hinter dem Info-Symbol am Titel.',
+      },
+      {
+        en: 'Comparing statistics with a friend: on wide screens accuracy and attempts per theme have their own columns; on phones a line explains the number in brackets.',
+        de: 'Statistik-Vergleich mit Freunden: Auf breiten Bildschirmen haben Genauigkeit und Versuche je Thema eigene Spalten; am Handy erklärt eine Zeile die Zahl in Klammern.',
+      },
+      {
+        en: '“RookHub worldwide”: on phones the continents sit in one row you can swipe, so the map starts higher up.',
+        de: '„RookHub weltweit“: Am Handy stehen die Erdteile in einer Zeile zum Wischen, die Karte beginnt dadurch weiter oben.',
+      },
+      {
+        en: 'Analysis board and analysis rooms: “Show evaluation” only appears while the engine is off or you analyse without an engine.',
+        de: 'Analysebrett und Analyseräume: „Bewertung zeigen“ erscheint nur noch, wenn die Engine aus ist oder ohne Engine analysiert wird.',
+      },
+      {
+        en: 'Small boards (200 to 300 px wide) show smaller coordinates that no longer cover the pieces; in the e-ink display they are left out at that size.',
+        de: 'Kleine Bretter (200 bis 300 px breit) zeigen kleinere Koordinaten, die keine Figuren mehr verdecken; in der E-Ink-Darstellung entfallen sie bei dieser Größe.',
+      },
+      {
+        en: 'Dialogs with three or more buttons stack them at full width on phones, the main action on top. The Woodpecker dialog for an expired cycle is wider on tablets and desktops.',
+        de: 'Fenster mit drei oder mehr Knöpfen zeigen sie am Handy untereinander in voller Breite, die Hauptaktion oben. Das Woodpecker-Fenster „Zeit ist um“ ist auf Tablet und Rechner breiter.',
+      },
+      {
+        en: 'Plans in a repertoire: in low windows, for example on an e-ink tablet, the slider and “Count side lines” fold behind a button, so the board starts higher up.',
+        de: 'Pläne im Repertoire: In niedrigen Fenstern, etwa am E-Ink-Tablet, stecken der Regler und „Nebenvarianten mitzählen“ hinter einem Knopf, das Brett beginnt dadurch weiter oben.',
+      },
+    ],
+  },
+  {
     version: '1.244.1', date: '2026-12-31', changes: [
       {
         en: 'Fixed on the tournament site: with a live board in full screen, the question before jumping to the start or the end was visible but could not be clicked.',
