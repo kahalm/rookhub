@@ -161,6 +161,15 @@ public sealed class RepertoirePositionTakeover(AppDbContext db)
             && cards.TryGetValue(ChessableTrainedLineService.LineKeyFromSans(canonical), out card) ? (card, canonical) : null;
     }
 
+    /// <summary>Schlüssel, unter dem der Trainer den Stand dieser Linie führt; <c>null</c> = Info-Linie oder ohne Züge, also nie abgefragt.</summary>
+    internal static string? KeyOf(RepGame game)
+    {
+        var sans = game.Moves.Select(m => m.San).Where(s => !s.Contains('.')).ToList();
+        if (game.IsInfo || sans.Count == 0) return null;
+        return ChessableTrainedLineService.LineKeyFromSans(
+            sans.Any(s => Disambiguated.IsMatch(s)) ? ChessableTrainedLineService.BoardCanonicalSans(sans, game.StartFen) ?? sans : sans);
+    }
+
     /// <summary>Stellung und Zug jedes eigenen Zugs; ein unlesbarer Zug beendet die Linie.</summary>
     private static IEnumerable<(long, string)> OwnMoves(string? startFen, List<string> sans, char color)
     {

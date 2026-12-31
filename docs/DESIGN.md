@@ -2534,6 +2534,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste unten (≥ 44 px, nur Text) auf drei festen Plätzen, ein fehlender bleibt leer; die Zusammenfassung scrollt im Inhaltsbereich.
   Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
+- **Repertoire-Übersicht**: Abschnitte nach Zweck in fester Reihenfolge: Letzte Woche, Wiederholen, Alternativen, Mit mir geteilt, Ablage. Die Ablage steht unten
+  und ist zu; ihr Kopf ist der Knopf (44 px, Zahl dahinter), beim Suchen und Filtern ist sie offen. Neben „Öffnen“ führt ein Rahmenknopf
+  direkt ins Training: „14 fällig“, ohne fällige Linien „Trainieren“. Farbfilter Alle | Weiß | Schwarz über den Abschnitten, nur wenn es verschiedene
+  Farben gibt. Wofür ein Repertoire dient, steht als Symbol am Titel (`extension` RepCheck, `person_search` Gegnervorbereitung).
 - **Lochfinder über mehrere Repertoires** (`/repertoires/holes`): links Brett, rechts dasselbe Werkzeug wie im einzelnen Repertoire; darüber eine graue Zeile,
   dass die Auswahl des Gesamtbaums gilt, mit Link „Auswahl ändern“. „Im Gesamtbaum“ steht als Rahmenknopf unter dem Brett, erst mit gewähltem Loch.
   Unter 900 px untereinander, das Brett bis zum ersten gewählten Loch unten. Einstieg: ☰, Symbol `travel_explore` im Gesamtbaum (am Handy im Reiter „Optionen“)
@@ -3167,6 +3171,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | offen | RookHub, Repertoire-Übersicht nach Zweck gegliedert, Farbfilter, Zahl fälliger Linien; Bearbeiten-Dialog mit drei Schaltern „Verwenden für“ (8.1) | RepCheck und Vorbereitung hingen an einem Schalter, Fälliges war nicht zu sehen | Issue #1 |
 | 2026-12-31 | offen | RookHub, neue Seite „Lochfinder“ über mehrere Repertoires `/repertoires/holes` (8.1) | Das einzelne Repertoire meldete Löcher, die ein anderes beantwortet | Issue #6 |
 | 2026-12-31 | 1.245.3 · alle Oberflächen, Durchklicken | Platz der Rollleiste immer reserviert (4.4); „Zurück“ an dieselbe Stelle, Geöffnetes ins Bild rollen (4.6); Dialoge: Polster unten, Sperre erst ab der ersten Eingabe, Abgelehntes bleibt im Feld (5.6); Auswahl zeigt den geltenden Wert, abhängige Filter (5.8); Dezimalzeichen, ganze Züge, Einzahl, leere Balken (5.13); Lesebreite 75 Zeichen (8.1) | Springende Kopfzeile, verlorene Listenposition, unnötige Rollleisten in Dialogen, „1 neue Turniere“, „189.9 km“ | /ui-design-clicker 31.12. |
 | 2026-12-31 | 1.245.4 · Trainingsziele, Timer, Kurse, KidHub | Schmales Auswahlfeld mit langen Einträgen: Liste nach Inhalt breit (5.6); Zahlenfeld mit Grenzen speichert nie still einen anderen Wert (5.6); ein Feld, das ein Knopf aufklappt, bekommt den Cursor (5.6); der Name neben einem Aufklapp-Pfeil klappt mit auf (5.2) |

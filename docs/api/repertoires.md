@@ -311,6 +311,27 @@ Deren Stand geht verloren, wenn sich die Linie ändert, und zählt je Linie und 
 - **Zurücksetzen** löscht die Stände dieser Linien; was andere Linien des Nutzers zu denselben Stellungen wissen, holt der nächste
   Lauf zurück. Pause bleibt allein bei der Linie.
 
+## Drei Schalter je Repertoire (Issue #1)
+
+Unabhängig voneinander, im Bearbeiten-Dialog unter „Verwenden für“, neu angelegt alle an:
+
+| Feld | Oberfläche | Wirkung |
+|---|---|---|
+| `useForReview` | Wiederholen | Die Übersicht zeigt die Zahl fälliger Linien. Aus = keine Zahl; Lernstand und Training bleiben. |
+| `useForExtension` | RepCheck | Abgleich in der Browser-Erweiterung und das Zeichen „in deinem Repertoire“ in der Partie-Analyse |
+| `useForPreparation` | Gegnervorbereitung | Trainingslinien und Abweichungen gegen einen Gegner (`TrainingLinesService`) |
+
+`POST /api/repertoires` ohne `useForPreparation` übernimmt `useForExtension`; `PUT` ohne ein Feld lässt es, wie es ist. Bestand: die Vorbereitung hat
+bei der Migration den Wert von `UseForExtension` bekommen, Wiederholen war überall an.
+
+`GET /api/repertoires` liefert dazu `dueCount` (`null` = Wiederholen aus) und `lineColor` (`w`/`b`/`both`/`null`, festgelegte Farbe vor den
+Kapitelfarben). `dueCount` zählt Linien im Pool, nicht pausiert, fällig, und nur, wenn es die Linie noch gibt: `RepertoireIndexLines.LineKey` ist der
+Schlüssel des Lernstands. Bestehende Indizes bekommen ihn mit der Fassung 2 der Zeichen im Hintergrund, bis dahin zählt jeder Stand. Nicht
+berücksichtigt sind Linien, die eine Entscheidung zwischen mehreren eigenen Zügen ruhen lässt; der Trainer fragt dann weniger ab.
+
+Die Übersicht gliedert danach: „Wiederholen“, „Alternativen“ (nicht wiederholen, aber RepCheck oder Vorbereitung), „Mit mir geteilt“,
+„Ablage“ (alles aus, zugeklappt; Suche und Farbfilter klappen sie auf).
+
 ## Bereich „Letzte Woche" (0.888.0)
 
 `GET /api/repertoires` liefert je Eintrag `lastTrainedAt` = jüngstes `RepertoireCardState.LastReviewedAt` DES AUFRUFERS (eine

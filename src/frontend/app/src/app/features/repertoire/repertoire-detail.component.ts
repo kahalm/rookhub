@@ -849,7 +849,8 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
       const description = this.translate.instant('repertoire.subset.description', { source: source.name, n: count });
       this.repertoireService.create({
         name: result.name, description: description.slice(0, 1000), isPublic: false,
-        kind: source.kind, useForExtension: source.useForExtension, color: source.color ?? 'auto',
+        kind: source.kind, useForExtension: source.useForExtension, useForPreparation: source.useForPreparation,
+        useForReview: source.useForReview ?? true, color: source.color ?? 'auto',
       }).pipe(
         switchMap(created => {
           const newId = (created as { id: number }).id;

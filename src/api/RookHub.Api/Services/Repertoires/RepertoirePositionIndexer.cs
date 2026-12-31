@@ -118,6 +118,7 @@ public class RepertoirePositionIndexer
                 LineName = Clip(game.LineName),
                 Color = colors.TryGetValue(game.Chapter.Trim(), out var color) ? color.ToString() : common?.ToString().ToUpperInvariant(),
                 IsOwn = game.FileIndex == ownFile,
+                LineKey = RepertoirePositionTakeover.KeyOf(game),
             });
         }
 
@@ -279,7 +280,7 @@ public class RepertoirePositionIndexer
         }
     }
 
-    /// <summary>Trägt nur die Zeichen nach (<see cref="RepertoireMarkIndex"/>); die Stellungen bleiben unberührt und suchbar. Ändert sich das
+    /// <summary>Trägt nur die Zeichen und die Schlüssel der Linien nach (<see cref="RepertoireMarkIndex"/>); die Stellungen bleiben unberührt und suchbar. Ändert sich das
     /// Repertoire währenddessen, bleibt die Fassung offen und der nächste Lauf beginnt neu.</summary>
     public async Task<IndexOutcome> IndexMarksAsync(int repertoireId, CancellationToken ct)
     {
@@ -291,6 +292,7 @@ public class RepertoirePositionIndexer
                 .FirstOrDefaultAsync(ct);
             if (rep == null) return IndexOutcome.Postponed;   // gelöscht: der Aufräumlauf nimmt auch die Zeichen mit
             var marks = RepertoireMarkIndex.Build(repertoireId, rep.Pgns, ct: ct);
+            await WriteLineKeysAsync(repertoireId, rep.Pgns, ct);
             return await WriteMarksAsync(repertoireId, marks, rep.UpdatedAt, ct) ? IndexOutcome.Indexed : IndexOutcome.Postponed;
         }
         finally
@@ -298,6 +300,17 @@ public class RepertoirePositionIndexer
             Queue.EndBuild(repertoireId);
             _db.ChangeTracker.Clear();
         }
+    }
+
+    /// <summary>Trägt die Schlüssel der Linien in einen Bestand von vor <see cref="RepertoireIndexLine.LineKey"/> nach. Passt der Index nicht
+    /// mehr zum Text, baut ihn der nächste Lauf samt Schlüsseln neu.</summary>
+    private async Task WriteLineKeysAsync(int repertoireId, IEnumerable<string> pgns, CancellationToken ct)
+    {
+        var lines = await _db.RepertoireIndexLines.Where(l => l.RepertoireId == repertoireId).ToDictionaryAsync(l => l.GameIndex, ct);
+        foreach (var game in ParseRepertoire(repertoireId, string.Empty, string.Empty, shared: false, pgns))
+            if (lines.TryGetValue(game.GameIndex, out var line)) line.LineKey = RepertoirePositionTakeover.KeyOf(game);
+        await _db.SaveChangesAsync(ct);
+        _db.ChangeTracker.Clear();
     }
 
     /// <summary>Ersetzt die Zeichen, auch halb geschriebene eines Abbruchs, und erklärt sie erst danach für aktuell. <c>false</c> = das

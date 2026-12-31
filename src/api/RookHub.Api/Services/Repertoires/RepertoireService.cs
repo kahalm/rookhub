@@ -115,6 +115,8 @@ public class RepertoireService
                 UpdatedAt = r.UpdatedAt,
                 FileCount = r.Files.Count,
                 UseForExtension = r.UseForExtension,
+                UseForPreparation = r.UseForPreparation,
+                UseForReview = r.UseForReview,
                 ChessableCourseId = r.ChessableCourseId,
                 OwnEditsLocked = r.OwnEditsLocked,
                 OwnLinesAllowed = r.OwnLinesAllowed,
@@ -148,6 +150,8 @@ public class RepertoireService
         var all = owned.Concat(shared).ToList();
         await MarkNeedsReimportAsync(all);
         await FillLastTrainedAsync(all, userId);
+        await FillDueAsync(all, userId);
+        await FillLineColorsAsync(all, userId);
         return all;
     }
 
@@ -161,6 +165,38 @@ public class RepertoireService
             .Select(g => new { RepertoireId = g.Key, Last = g.Max(c => c.LastReviewedAt) })
             .ToDictionaryAsync(x => x.RepertoireId, x => x.Last);
         foreach (var i in items) i.LastTrainedAt = last.GetValueOrDefault(i.Id);
+    }
+
+    /// <summary>Jetzt fällige Linien je Repertoire, Regel wie im Trainer (im Pool, nicht pausiert). Ein Lernstand ohne Linie (geändert,
+    /// gelöscht) zählt nicht, sonst ginge die Zahl nie auf null; solange der Index die Schlüssel noch nicht trägt, zählt er mit.</summary>
+    private async Task FillDueAsync(List<RepertoireDto> items, int userId)
+    {
+        if (items.Count == 0) return;
+        var now = DateTime.UtcNow;
+        var due = await _db.RepertoireCardStates
+            .Where(c => c.UserId == userId && c.InPool && !c.Paused && c.DueAt <= now)
+            .Where(c => _db.RepertoireIndexLines.Any(l => l.RepertoireId == c.RepertoireId && l.LineKey == c.CardKey)
+                || !_db.RepertoireIndexStates.Any(s => s.RepertoireId == c.RepertoireId && s.MarksVersion == RepertoireMarkIndex.CurrentVersion))
+            .GroupBy(c => c.RepertoireId)
+            .Select(g => new { RepertoireId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.RepertoireId, x => x.Count);
+        foreach (var i in items) i.DueCount = i.UseForReview ? due.GetValueOrDefault(i.Id) : null;
+    }
+
+    private async Task FillLineColorsAsync(List<RepertoireDto> items, int userId)
+    {
+        foreach (var i in items) i.LineColor = i.Color;
+        var auto = items.Where(i => i.Color == null).Select(i => i.Id).ToList();
+        if (auto.Count == 0) return;
+        var chapters = await _db.RepertoireIndexLines.AsNoTracking().Where(l => auto.Contains(l.RepertoireId) && l.Color != null)
+            .Select(l => new { l.RepertoireId, l.Chapter, l.Color }).Distinct().ToListAsync();
+        if (chapters.Count == 0) return;
+        var own = await RepertoireChapterColors.OwnAsync(_db, userId, default);
+        var colors = chapters.GroupBy(c => c.RepertoireId).ToDictionary(g => g.Key, g => g
+            .Select(c => own.GetValueOrDefault(c.RepertoireId)?.TryGetValue(c.Chapter.Trim(), out var set) == true ? set : char.ToLowerInvariant(c.Color![0]))
+            .Distinct().ToList());
+        foreach (var i in items)
+            if (i.Color == null && colors.TryGetValue(i.Id, out var found)) i.LineColor = found is [var only] ? only.ToString() : "both";
     }
 
     /// <summary>
@@ -232,6 +268,8 @@ public class RepertoireService
             UpdatedAt = rep.UpdatedAt,
             Files = files,
             UseForExtension = rep.UseForExtension,
+            UseForPreparation = rep.UseForPreparation,
+            UseForReview = rep.UseForReview,
             ChessableCourseId = rep.ChessableCourseId,
             IsOwner = rep.UserId == userId,
             OwnEditsLocked = rep.UserId == userId && rep.OwnEditsLocked,
@@ -257,6 +295,8 @@ public class RepertoireService
             IsPublic = dto.IsPublic,
             Kind = dto.Kind,
             UseForExtension = dto.UseForExtension,
+            UseForPreparation = dto.UseForPreparation ?? dto.UseForExtension,
+            UseForReview = dto.UseForReview,
             ChessableCourseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId,
             Color = FixedColor(dto.Color)
         };
@@ -277,6 +317,8 @@ public class RepertoireService
             UpdatedAt = rep.UpdatedAt,
             FileCount = 0,
             UseForExtension = rep.UseForExtension,
+            UseForPreparation = rep.UseForPreparation,
+            UseForReview = rep.UseForReview,
             ChessableCourseId = rep.ChessableCourseId,
             Color = rep.Color
         };
@@ -381,6 +423,8 @@ public class RepertoireService
         // Aenderung am Extension-Flag aendert das analysierte Positions-Set → Cache verwerfen.
         var extChanged = dto.UseForExtension.HasValue && dto.UseForExtension.Value != rep.UseForExtension;
         if (dto.UseForExtension.HasValue) rep.UseForExtension = dto.UseForExtension.Value;
+        if (dto.UseForPreparation.HasValue) rep.UseForPreparation = dto.UseForPreparation.Value;
+        if (dto.UseForReview.HasValue) rep.UseForReview = dto.UseForReview.Value;
         if (dto.UpdateChessableCourseId)
         {
             var courseId = string.IsNullOrWhiteSpace(dto.ChessableCourseId) ? null : dto.ChessableCourseId;
@@ -440,6 +484,8 @@ public class RepertoireService
             UpdatedAt = rep.UpdatedAt,
             FileCount = fileCount,
             UseForExtension = rep.UseForExtension,
+            UseForPreparation = rep.UseForPreparation,
+            UseForReview = rep.UseForReview,
             ChessableCourseId = rep.ChessableCourseId,
             OwnEditsLocked = rep.OwnEditsLocked,
             OwnLinesAllowed = rep.OwnLinesAllowed,
@@ -747,7 +793,7 @@ public class RepertoireService
         var reps = await _db.Repertoires
             .Where(r => r.UserId == userId && list.Contains(r.Id) && r.Kind == RepertoireKind.Opening && !r.UseForExtension)
             .ToListAsync(ct);
-        foreach (var r in reps) r.UseForExtension = true;
+        foreach (var r in reps) r.UseForExtension = r.UseForPreparation = true;   // frisch angelegt: beides zusammen, wie beim Anlegen von Hand
         if (reps.Count == 0) return 0;
         await _db.SaveChangesAsync(ct);
         _analyzeCache.Invalidate(userId);

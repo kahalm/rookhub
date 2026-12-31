@@ -9,7 +9,7 @@ namespace RookHub.Api.Services.Prep;
 
 /// <summary>
 /// Nächtliches Vorrechnen der Schätzung (0.884.0, Prod 07.11.: ein Gegner mit 4 177 Lücken brauchte 162 s, jedes Deploy leerte den
-/// Speicher): für jeden Nutzer mit markierten Repertoires (<c>UseForExtension</c>) alle Stellungen, die eine Schätzung brauchen kann
+/// Speicher): für jeden Nutzer mit markierten Repertoires (<c>UseForPreparation</c>) alle Stellungen, die eine Schätzung brauchen kann
 /// (<see cref="TrainingLinesService.PrewarmPositionsAsync"/>), für JEDE Stufenkombination, die das Band ergeben kann
 /// (<see cref="TrainingExplorer.StageSets"/> aus <see cref="LocalExplorerClient.LocalRatings"/>), fehlende Werte aus dem lokalen
 /// Explorer holen und dauerhaft speichern (<see cref="ITrainingExplorer.PrewarmAsync"/>; vorhandene werden übersprungen — ein
@@ -39,7 +39,7 @@ public sealed class TrainingPrewarm(AppDbContext db, TrainingLinesService lines,
             var purged = await store.PurgeLocalAsync(ct);
             if (purged > 0) logger.LogInformation("Trainingslinien vorrechnen: {Count} abgelaufene Stellungen gelöscht", purged);
         }
-        var users = await db.Repertoires.AsNoTracking().Where(r => r.UseForExtension).Select(r => r.UserId).Distinct()
+        var users = await db.Repertoires.AsNoTracking().Where(r => r.UseForPreparation).Select(r => r.UserId).Distinct()
             .OrderBy(id => id).ToListAsync(ct);
         var sets = TrainingExplorer.StageSets(LocalExplorerClient.LocalRatings);
         var parallelism = Parallelism;

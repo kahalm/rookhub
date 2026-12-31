@@ -328,6 +328,8 @@ internal sealed class RepertoireIndexLineConfiguration : IEntityTypeConfiguratio
         e.Property(l => l.Chapter).HasMaxLength(300);
         e.Property(l => l.LineName).HasMaxLength(300);
         e.Property(l => l.Color).HasMaxLength(1);
+        e.Property(l => l.LineKey).HasMaxLength(120);
+        e.HasIndex(l => new { l.RepertoireId, l.LineKey });   // Zahl fälliger Linien: je Lernstand „gibt es die Linie noch?“
     }
 }
 

@@ -262,7 +262,7 @@ public class OpponentTrainingLinesTests
         public async Task<int> RepertoireAsync(int userId, string name, string pgn, bool forExtension = true)
         {
             if (!Ctx.AppUsers.Any(u => u.Id == userId)) Ctx.AppUsers.Add(new AppUser { Id = userId, Username = "u" + userId, PasswordHash = "x" });
-            var rep = new Repertoire { UserId = userId, Name = name, UseForExtension = forExtension };
+            var rep = new Repertoire { UserId = userId, Name = name, UseForPreparation = forExtension };
             Ctx.Repertoires.Add(rep);
             await Ctx.SaveChangesAsync();
             Ctx.RepertoireFiles.Add(new RepertoireFile { RepertoireId = rep.Id, FileName = "a.pgn", PgnContent = pgn, FileSize = pgn.Length });
@@ -418,7 +418,7 @@ public class OpponentTrainingLinesTests
         Assert.False(created.Replaced);
 
         var rep = db.Ctx.Repertoires.AsNoTracking().Single(r => r.Id == created.Id);
-        Assert.False(rep.UseForExtension);              // sonst wäre es selbst eine Quelle der Vorbereitung
+        Assert.False(rep.UseForPreparation);              // sonst wäre es selbst eine Quelle der Vorbereitung
         Assert.Equal(RepertoireKind.Opening, rep.Kind);
         Assert.Contains("Weiß-Repertoire", rep.Description);
         Assert.Contains("4 Partien", rep.Description);

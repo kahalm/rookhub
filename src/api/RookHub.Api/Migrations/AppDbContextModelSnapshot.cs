@@ -8474,6 +8474,12 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("UseForExtension")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("UseForPreparation")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("UseForReview")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
@@ -8688,12 +8694,18 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("IsOwn")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<string>("LineKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
                     b.Property<string>("LineName")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("varchar(300)");
 
                     b.HasKey("RepertoireId", "GameIndex");
+
+                    b.HasIndex("RepertoireId", "LineKey");
 
                     b.ToTable("RepertoireIndexLines");
                 });

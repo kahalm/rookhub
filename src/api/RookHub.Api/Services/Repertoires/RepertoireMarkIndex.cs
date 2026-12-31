@@ -12,8 +12,9 @@ namespace RookHub.Api.Services.Repertoires;
 /// </summary>
 internal static class RepertoireMarkIndex
 {
-    /// <summary>Erhöhen, wenn sich das Lesen der Zeichen ändert (<see cref="PositionCommentReader.Marks"/>): dann werden nur sie neu gelesen.</summary>
-    public const int CurrentVersion = 1;
+    /// <summary>Erhöhen, wenn sich das Lesen der Zeichen ändert (<see cref="PositionCommentReader.Marks"/>): dann werden nur sie neu gelesen.
+    /// 2 = im selben Lauf bekommen die Linien ihren Schlüssel (<see cref="RepertoireIndexLine.LineKey"/>).</summary>
+    public const int CurrentVersion = 2;
 
     private const int InsertBatch = 2_000;
 
