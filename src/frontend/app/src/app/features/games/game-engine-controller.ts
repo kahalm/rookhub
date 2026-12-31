@@ -85,7 +85,7 @@ export class GameEngineController {
    * laufen durch sie. `branchBack` = 1, wenn die Linie ab der Stellung VOR dem Partiezug läuft (Fehler-Erklärung).
    * Ist die Live-Engine aus, trägt eine angehaltene Sitzung die Linie ({@link lineOnly}) — es startet keine Engine.
    */
-  showEngineLine(base: string, moves: LiveMove[], at: number, branchBack = 0): void {
+  showEngineLine(base: string, moves: LiveMove[], at: number, branchBack = 0, source: 'engine' | 'saved' = 'engine'): void {
     if (!moves.length || this.host.training()) return;
     let session = this.live();
     if (!session) {
@@ -94,8 +94,11 @@ export class GameEngineController {
       session.sync(this.host.currentMoveIndex(), this.host.currentFen());
       this.live.set(session);
       this.lineOnly.set(true);
+    } else {
+      // Der Aufrufer kann eben in der Partie gesprungen sein: sonst hielte der nächste Abgleich das für Blättern und verwürfe die Linie.
+      session.sync(this.host.currentMoveIndex(), this.host.currentFen());
     }
-    session.load(base, moves, at, { source: 'engine', branchBack });
+    session.load(base, moves, at, { source, branchBack });
   }
 
   /** „Zurück zur Partie" / Esc: Variante weg; trug die Sitzung nur die Engine-Linie, endet sie ganz. */

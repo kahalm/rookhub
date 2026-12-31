@@ -44,8 +44,9 @@ export class LiveEngineSession {
   /** Gibt es hinter der Stellung noch eigene Züge (→ / „Zug vor")? */
   readonly canRedo = computed(() => this.cursor() < this.moves().length);
   /** Woher die Variante stammt (1.107.0): `own` = selbst gezogen bzw. aus einer Erklärung, `engine` = eine angeklickte
-   *  Engine-Linie — die Seite zeigt dann die Zeile „Variante: Engine-Linie" mit allen Zügen und „Zurück zur Partie". */
-  readonly source = signal<'own' | 'engine'>('own');
+   *  Engine-Linie, `saved` = eine Variante der gespeicherten eigenen Analyse — bei beiden zeigt die Seite die Zeile unter dem Brett
+   *  mit allen Zügen und „Zurück zur Partie". */
+  readonly source = signal<'own' | 'engine' | 'saved'>('own');
   /** Wie viele Halbzüge VOR dem Partiezug die Variante abzweigt (0 = an ihm; 1 = eine Linie der Fehler-Erklärung, die ab
    *  der Stellung vor dem Fehler läuft). Für „+"/Analyseraum, die den Abzweig als Halbzug der Partie brauchen. */
   readonly branchBack = signal(0);
@@ -153,7 +154,7 @@ export class LiveEngineSession {
   /** Eine ganze Zugfolge auf einmal (klickbarer Zug einer Fehler-Erklärung, 0.915.0): ab `gameFen`, man steht nach
    *  `cursor` Zügen; → läuft weiter durch die Folge. Gerechnet wird nur die eine Stellung. */
   load(gameFen: string, moves: LiveMove[], cursor: number,
-    opts: { source?: 'own' | 'engine'; branchBack?: number } = {}): void {
+    opts: { source?: 'own' | 'engine' | 'saved'; branchBack?: number } = {}): void {
     this.baseFen = gameFen;
     this.source.set(opts.source ?? 'own');
     this.branchBack.set(opts.branchBack ?? 0);

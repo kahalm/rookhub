@@ -194,10 +194,11 @@ export class GameActionsService {
     });
   }
 
-  /** Im Analysebrett öffnen — mit dem GANZEN PGN (Kopfdaten, Kommentare); „Zurück" führt nach `from`. */
-  openInAnalysis(pgn: string | null | undefined, from: string): void {
+  /** Im Analysebrett öffnen — mit dem GANZEN PGN (Kopfdaten, Kommentare); „Zurück" führt nach `from`. `ply` = Stellung nach so vielen
+   *  Halbzügen; ohne steht das Brett an der zuletzt gemerkten Stellung. */
+  openInAnalysis(pgn: string | null | undefined, from: string, ply?: number): void {
     if (!pgn) return;
-    void this.router.navigate(['/analysis'], { state: { pgn }, queryParams: { from } });
+    void this.router.navigate(['/analysis'], { state: ply ? { pgn, ply } : { pgn }, queryParams: { from } });
   }
 
   /** Listen-Variante von {@link openInAnalysis}: PGN der Partie erst nachladen (Übergabe via Router-State). */

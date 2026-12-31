@@ -133,6 +133,12 @@ describe('GameActionsService', () => {
     expect(snack.warn).toHaveBeenCalledWith('games.revokeShareError');
   });
 
+  it('oeffnet das Analysebrett am Zug auf dem Brett', () => {
+    const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+    actions.openInAnalysis('1. e4', '/games/4', 1);
+    expect(nav).toHaveBeenCalledOnceWith(['/analysis'], { state: { pgn: '1. e4', ply: 1 }, queryParams: { from: '/games/4' } });
+  });
+
   it('oeffnet das Analysebrett mit dem ganzen PGN', () => {
     const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
     actions.openInAnalysis(null, '/g/x');

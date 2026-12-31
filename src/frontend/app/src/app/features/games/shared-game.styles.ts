@@ -207,18 +207,25 @@ export const SHARED_GAME_STYLES = `
     .moves-section {
       width: var(--moves-width); height: var(--board-size); flex-shrink: 0; box-sizing: border-box;
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 10px; overflow: auto;
+      /* Fußzeile mit „In Analyse öffnen": klebt unten, der Schatten und das Nachscrollen zum aktiven Zug enden darüber. */
+      --moves-foot: 45px; scroll-padding-bottom: var(--moves-foot); display: flex; flex-direction: column;
       /* b1-rk-partie-zugliste-schatten: Weiterscroll-Schatten am unteren Rand, nur solange noch Züge folgen (DESIGN 5.3,
          skriptlos wie die Repertoire-Linienliste). Die Abdeckung (local) wandert mit dem Inhaltsende und hat die
          Kartenfarbe des .viewer; der Schatten (scroll) bleibt am Kastenrand. */
       background:
-        linear-gradient(to bottom, transparent, var(--mat-sys-surface-container-low) 70%) center bottom / 100% 32px no-repeat local,
+        linear-gradient(to bottom, transparent, var(--mat-sys-surface-container-low) 70%) left 0 bottom var(--moves-foot) / 100% 32px no-repeat local,
         radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent)
-          center bottom / 100% 14px no-repeat scroll;
+          left 0 bottom var(--moves-foot) / 100% 14px no-repeat scroll;
+    }
+    .moves-foot {
+      position: sticky; bottom: 0; z-index: 1; flex: none; height: var(--moves-foot); box-sizing: border-box;
+      display: flex; align-items: center; justify-content: center; background: var(--mat-sys-surface-container-low);
+      border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
     }
     /* b1-rk-partie-zugliste-schatten (Nachprüfung): die innere .move-list (height 100 %, overflow auto) war der eigentliche
        Scroller, der Schatten auf .moves-section griff so nur am Handy. Als Block ohne feste Höhe bleibt die Liste so hoch
        wie ihr Inhalt — es scrollt .moves-section samt Schattenmuster (Laptop, PC, Breitbild). */
-    .moves-section > app-move-list { display: block; }
+    .moves-section > app-move-list { display: block; flex: 1 0 auto; }
     @media (max-width: 768px) {
       .shared-page { padding: 0; }
       /* d5-rk-mobile-karte-randabstand: das randlose Polster gilt nur der Partieansicht — die Sperr-/Fehlerkarte behält

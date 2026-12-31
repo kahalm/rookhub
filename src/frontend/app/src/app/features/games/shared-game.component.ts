@@ -58,6 +58,10 @@ import { BoardGameTimeComponent } from './board-game-time.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { EngineLinePick } from './engine-line.component';
 import { numberedMoves } from './engine-line.util';
+import { OwnAnalysisView, ownAnalysisView } from './game-own-analysis';
+import { LineStudyService, lineStudyKey } from '../analysis/line-study.service';
+import { fromDto, mainline, parsePgnTree } from '../analysis/analysis-tree';
+import { PgnVariationMove } from '../../shared/pgn-viewer/pgn-variations';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { formatResult } from '../../shared/format/result';
 
@@ -225,6 +229,34 @@ export class SharedGameComponent implements OnInit, DoCheck {
   scanId: number | null = null;
   /** Eigene Analyse vorhanden: das ⋮ bietet „PGN mit Analyse“ an. */
   hasAnalysisTree = false;
+  /** Die eigene Analyse in der Zugliste: Varianten, Kommentare, Symbole. `null` = keine (oder noch nicht geladen). */
+  readonly ownAnalysis = signal<OwnAnalysisView | null>(null);
+  private readonly lineStudies = inject(LineStudyService);
+
+  /** Nur lesend, still bei Fehlern: ohne sie zeigt die Zugliste wie immer die gespielte Partie. */
+  private loadOwnAnalysis(): void {
+    const game = this.hasAnalysisTree ? parsePgnTree(this.game?.pgn ?? '') : null;
+    if (!game) return;
+    const ucis = mainline(game.root).map(n => n.uci);
+    this.lineStudies.get(lineStudyKey(game.root.fen, ucis), { analyze: false }).subscribe({
+      next: s => this.ownAnalysis.set(ownAnalysisView(fromDto(s.startFen, s.tree).root, ucis, this.service.currentGame?.comments ?? {})),
+      error: () => undefined,
+    });
+  }
+
+  /** Variantenzug der eigenen Analyse geklickt: die Partie an den Abzweig, die Variante aufs Brett. */
+  showOwnVariation(move: PgnVariationMove): void {
+    const l = this.ownAnalysis()?.lineOf(move);
+    if (!l) return;
+    if (l.index < 0) this.service.goToStart(); else this.service.goToMove(l.index);
+    this.engine.showEngineLine(l.fen, l.moves, l.at, 0, 'saved');
+  }
+
+  /** Der Variantenzug, den das Brett gerade zeigt. */
+  shownVariation(): PgnVariationMove | null {
+    const l = this.live();
+    return (l && this.ownAnalysis()?.itemOf(l.variation().at(-1))) ?? null;
+  }
   /** LeagueHub-Adresse für „Korrigieren" einer Vereinspartie (0.660.0); `null` außerhalb der Partner-Domains. */
   readonly leagueHub = leagueHubUrl();
   /** Pfeil für den besten Zug, geliefert vom Rückblick (Schalter dort); im Training leer. */
@@ -295,10 +327,10 @@ export class SharedGameComponent implements OnInit, DoCheck {
     this.live()?.play(move, this.service.currentFen);
   }
 
-  /** Die angeklickte Engine-Linie auf dem Brett (1.107.0) — `null`, wenn das Brett keine zeigt. */
+  /** Die angeklickte Engine-Linie (1.107.0) oder Variante der eigenen Analyse auf dem Brett — `null`, wenn es keine zeigt. */
   engineLine(): LiveEngineSession | null {
     const l = this.live();
-    return l && l.source() === 'engine' && l.allMoves().length ? l : null;
+    return l && l.source() !== 'own' && l.allMoves().length ? l : null;
   }
 
   /** Züge der Engine-Linie mit Zugnummer für die Zeile unter dem Brett. */
@@ -491,7 +523,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
       this.analyzeUrl = this.games.analyzeUrl(id);
       this.games.mistakes(id).subscribe(p => this.dismissedPlies.set(p?.dismissedPlies ?? []));
       this.games.get(id).subscribe({
-        next: g => { this.shareToken = g.shareToken; this.scanId = g.scanId ?? null; this.hasAnalysisTree = !!g.hasAnalysisTree; this.show(g); this.loadSharedRoast(g.shareToken); },
+        next: g => { this.shareToken = g.shareToken; this.scanId = g.scanId ?? null; this.hasAnalysisTree = !!g.hasAnalysisTree; this.show(g); this.loadOwnAnalysis(); this.loadSharedRoast(g.shareToken); },
         error: e => this.loadFailed(e),
       });
       return;
@@ -563,9 +595,9 @@ export class SharedGameComponent implements OnInit, DoCheck {
     if (this.gameId) this.actions.photo(this.gameId, download);
   }
 
-  /** Im Analysebrett öffnen — mit dem GANZEN PGN (Kopfdaten, Kommentare), nicht nur den Zügen (0.592.0); „Zurück" führt
-   *  hierher. Übergabe per Router-State wie aus der Partienliste. */
-  openInAnalysis(): void { this.actions.openInAnalysis(this.game?.pgn, this.router.url); }
+  /** Im Analysebrett öffnen — mit dem GANZEN PGN (Kopfdaten, Kommentare), nicht nur den Zügen (0.592.0), am Partiezug auf dem
+   *  Brett; „Zurück" führt hierher. Übergabe per Router-State wie aus der Partienliste. */
+  openInAnalysis(): void { this.actions.openInAnalysis(this.game?.pgn, this.router.url, this.service.currentMoveIndex + 1); }
 
   /**
    * „Gemeinsam analysieren“ (1.103.0): ganzer Baum der Partie in einen Raum, der Ersteller steht dort, wo das Brett gerade

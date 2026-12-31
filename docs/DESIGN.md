@@ -638,6 +638,9 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   bleiben „Ohne Engine“ (ab 600 px), „Zusammenfassung“ und „Fehler nachspielen“ — das wird der Hauptknopf (`mat-flat-button`),
   sobald es „Partie analysieren“ nicht mehr gibt (analysierte oder Vereinspartie); nie fünf gleichrangige Knöpfe
   (d10-rk-partiekopf-fuenf-sekundaerknoepfe). Am Handy steht „Ohne Engine“ nur im ⋮ (d10-rk-partie-handy-ohne-engine-eigene-zeile).
+  „In Analyse öffnen“ steht deshalb nicht im Kopf, sondern auf allen Breiten als Textknopf (`biotech`) in der klebenden Fußzeile der
+  Zugliste; der Eintrag im ⋮ bleibt. Die Varianten der eigenen Analyse stehen in der Zugliste (Aufbau wie in der Lesepartie), eigene
+  Symbole direkt hinter dem Zug; ein Klick zeigt die Variante auf dem Brett mit der Zeile „Eigene Analyse“ darunter.
 - Brett-Stellungen haben ein eigenes ⋮ (`features/analysis/position-menu.component.ts`).
 - **Untermenüs am Handy** (☰ → Konto usw., `class="nav-submenu"`): unter 600 px liegen sie deckungsgleich über dem
   Hauptmenü (8 px vom rechten Rand, mindestens 232 px breit), statt an den linken Rand geschoben das Hauptmenü
@@ -2876,6 +2879,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Zeichen, Bewertung und Kommentar an eigenen Zügen in einem Fenster, am Entwurf und nachträglich (8.1) | Festhalten, warum man einen Zug gewählt hat; ein Fenster statt Knöpfen im Kasten, dort ist am Handy kein Platz | Issue #39 |
 | 2026-12-26 | offen | RookHub, Gesamtbaum: die Zeile heißt „Fehlergefahr“ mit gering/mittel/hoch statt „Schwierigkeit“ mit leicht/mittel/schwer (8.1) | „Leicht“ las sich bei ruhigen, strategischen Stellungen falsch: dort verdirbt man wenig, einen guten Plan zu finden ist trotzdem nicht leicht | Nutzertest 26.12. |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Schwierigkeit der Stellung in der Engine-Ansicht, auf Klick für beide Seiten, je mit Erklärung am „i“ (8.1) | Die Bewertung sagt nicht, ob man die Stellung leicht verdirbt; ohne Erklärung bliebe unklar, was der Wert ist | Issue #46 |
+| 2026-12-31 | offen | Partieseite: Varianten, Kommentare und Symbole der eigenen Analyse in der Zugliste, „In Analyse öffnen“ als Fußzeile der Zugliste (Menüs, Partiekopf) | Hochgeladene Varianten waren gespeichert, aber nicht zu sehen; der Weg ins Analysebrett stand nur im ⋮ | Nutzerwunsch |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Engine-Ansicht zuschaltbar, Leiste der Partieseite über der Zugliste; Züge der Linie laufen im Baum (8.1) | Eine Stellung prüfen, ohne die Übersicht über die Repertoires zu verlieren | Issue #40 |
 | 2026-12-23 | offen | Einstellung „Zugschreibweise“ (wie die Sprache, Figurensymbole, Englisch) in „Brett & Figuren“ und im Profil; Vorleser hören bei Figurensymbolen Buchstaben (`appSpokenMoves`); im Fließtext kommt die Anzeige aus dem erkannten Zug (5.14) | Figurensymbole bzw. englische Kürzel sind vielen vertrauter als die der Oberflächensprache | Issue #11 |
 | 2026-12-25 | offen | RookHub, Repertoire: Tooltip der Farbmarke nennt die Herkunft; Snackbar, wenn die Farbe ein Schreibziel wegnimmt oder eine Kapitelfarbe nicht gespeichert wurde (8.1). LeagueHub, „Interessante Stellung“: Blättern stellt das Brett zurück (5.12) | „Automatisch erkannt“ stimmte nicht immer; nichts still ändern oder verlieren | Prüfung PR #26/#41 |
