@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.243.1', date: '2026-12-31', changes: [
+      {
+        en: 'Android app prepared for version 1.3.0: it will open rookhub.org and carry the golden rook. After that update you sign in once more.',
+        de: 'Android-App für Version 1.3.0 vorbereitet: Sie öffnet dann rookhub.org und trägt den goldenen Turm. Nach dem Update einmal neu anmelden.',
+      },
+    ],
+  },
+  {
     version: '1.243.0', date: '2026-12-31', changes: [
       {
         en: 'Design review of all five sites (RookHub, tournament site, KidHub, LeagueHub, ClubHub): 526 corrections to spacing, alignment, wording, plurals, empty and error states, on phones, in the light theme, on e-ink readers and in English.',

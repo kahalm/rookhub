@@ -179,6 +179,9 @@ Stand vor dem Bau; was daraus wurde, steht im nächsten Abschnitt.
 
 ## Erledigt oder hinfällig (geprüft 2026-12-24)
 
+- [x] **B7 · Engine-Broker über `rookhub.org` freigeben** — 31.12.2026: beide Host-Wachen in NPMs `custom/server_proxy.conf`
+  ergänzt und neu geladen, Probe 401.
+
 Mit dem Beleg der Prüfung. Die Kennung (A1 bis A66) verweist auf den alten Wortlaut weiter unten, B, G, K und so weiter
 auf `TODO.md`. Zeilennummern an Dateien gelten für den Quelltext vom 24.12.2026. Zeilennummern im alten Wortlaut selbst,
 etwa „s. Z. 161“, meinen Dateien in ihrem damaligen Stand und sind nicht nachgeführt.
