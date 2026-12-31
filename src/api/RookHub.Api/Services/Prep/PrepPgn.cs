@@ -207,8 +207,8 @@ public static partial class PrepPgn
     /// <summary>Dieselbe Partie, obwohl EINE Seite anders heißt: Quellen schreiben denselben Spieler verschieden
     /// („Vachier-Lagrave" / „Vachier Lagrave"). Gleiche lange Zugfolge (prüft der Aufrufer), gleicher Tag, gleiches Ergebnis und
     /// die andere Seite gleich genügen — außer die abweichende Seite trägt zwei VERSCHIEDENE FIDE-IDs: dann nennt eine Quelle oft
-    /// den falschen Spieler, und dem richtigen fehlte die Partie. Dasselbe gilt für ganz verschiedene Nachnamen
-    /// (<see cref="SimilarSurname"/>), auch wenn nur eine Fassung eine FIDE-ID hat: ältere Spieler tragen oft eine fremde. Zwei
+    /// den falschen Spieler, und dem richtigen fehlte die Partie. Dasselbe gilt für verschiedene Nach- oder Vornamen
+    /// (<see cref="SimilarName"/>), auch wenn nur eine Fassung eine FIDE-ID hat: ältere Spieler tragen oft eine fremde. Zwei
     /// Zeilen sind das kleinere Übel, auch bei einem Namenswechsel.</summary>
     public static bool SameLongGame(short plies, (int? PlayedOn, byte Result, Side? White, Side? Black) a,
         (int? PlayedOn, byte Result, Side? White, Side? Black) b) =>
@@ -217,9 +217,42 @@ public static partial class PrepPgn
             || (a.Black is not null && SameSide(a.Black, b.Black) && MaybeSameSide(a.White, b.White)));
 
     /// <summary>Kann die abweichende Seite derselbe Spieler sein? Eine unbekannte schon, zwei verschiedene FIDE-IDs nie, sonst
-    /// entscheidet der Nachname.</summary>
+    /// entscheidet der Name.</summary>
     private static bool MaybeSameSide(Side? a, Side? b) =>
-        a is null || b is null || (a.FideId is not null && b.FideId is not null ? a.FideId == b.FideId : SimilarSurname(a.Name, b.Name));
+        a is null || b is null || (a.FideId is not null && b.FideId is not null ? a.FideId == b.FideId : SimilarName(a.Name, b.Name));
+
+    /// <summary>Derselbe Name, nur anders geschrieben? Der Nachname muss ähnlich sein (<see cref="SimilarSurname"/>) UND der Vorname
+    /// passen: „Gashimov, Vugar“ ist nicht „Gasimova, Fakhriyya“. Gleiche Umschrift, ein Tippfehler oder eine Kurzform („Alex“ /
+    /// „Alexander“) passen; ein einzelner Buchstabe zählt als Initiale des ersten Vornamens. Fehlt einer Fassung der Vorname,
+    /// entscheidet der Nachname allein. Vertauschte Namen passen, wenn alle Teile übereinstimmen.</summary>
+    public static bool SimilarName(string? a, string? b)
+    {
+        if (!SimilarSurname(a, b)) return false;
+        var (x, y) = (NameParts(a), NameParts(b));
+        if (x.All.Order().SequenceEqual(y.All.Order())) return true;
+        var (p, q) = (Given(x, y.Last), Given(y, x.Last));
+        if (p.Length == 0 || q.Length == 0) return true;
+        if (p[0].Length == 1 || q[0].Length == 1) return Sound(p[0])[0] == Sound(q[0])[0];
+        return p.Any(s => q.Any(t => SameGiven(Sound(s), Sound(t))));
+    }
+
+    /// <summary>Die Vornamen. Ohne Komma steht nicht fest, welcher Teil der Nachname ist: dann der, den die andere Fassung so nennt,
+    /// sonst der erste.</summary>
+    private static string[] Given((string[] Last, string[] All, bool Comma) name, string[] otherLast)
+    {
+        if (name.Comma) return name.All[name.Last.Length..];
+        var last = otherLast.Select(Sound).ToHashSet();
+        var rest = name.All.Where(t => !last.Contains(Sound(t))).ToArray();
+        return rest.Length < name.All.Length ? rest : name.All[name.Last.Length..];
+    }
+
+    private static bool SameGiven(string s, string t)
+    {
+        var length = Math.Min(s.Length, t.Length);
+        if (length < 2) return false;
+        return s == t || (length >= 3 && (s.StartsWith(t, StringComparison.Ordinal) || t.StartsWith(s, StringComparison.Ordinal)))
+            || (length >= 4 && LeagueRosterIndex.Distance(s, t) <= 1);
+    }
 
     [GeneratedRegex(@"[^\p{L}]+")]
     private static partial Regex NotLetters();

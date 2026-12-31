@@ -241,6 +241,39 @@ public class PrepImportTests : IDisposable
         Assert.Equal(expected, PrepPgn.SimilarSurname(b, a));
     }
 
+    /// <summary>Ähnlicher Nachname, anderer Mensch: ohne passenden Vornamen verlöre einer seine Partien an den anderen mit FIDE-ID.</summary>
+    [Theory]
+    [InlineData("Gashimov, Vugar", "Gasimova, Fakhriyya", false)]
+    [InlineData("Nosenko, Alexander", "Nosengo, Paolo", false)]
+    [InlineData("Shabanov, Yuri", "Shabalov, Alexander", false)]
+    [InlineData("Johannessen, Svein", "Johansson, Gunnar", false)]
+    [InlineData("Von Scheve, Theodor", "Scheve, Pierre", false)]
+    [InlineData("Lynch, Robert", "Daniel Lynch", false)]
+    [InlineData("Koch, Peter Martin", "Ang Ang Koch", false)]
+    [InlineData("Taylor, Timothy", "Tylor, Theodore Henry", false)]
+    [InlineData("Lehmann, Heinz", "Lohmann, Heinrich", false)]
+    [InlineData("Bosch van Rosenthal, Jeroen", "Van den Bosch, Johannes", false)]
+    [InlineData("Hasin, Arman", "Khasin, Alexander", false)]
+    [InlineData("Pedersen, Rasmus Brandt", "Pederson, Roger", false)]
+    [InlineData("Ettinger, Amir", "Ettlinger, Alfred", false)]
+    [InlineData("Fernandez Gutierrez, Rafael", "Gutierrez Fernandez, Borja", false)]
+    [InlineData("Abinash Shaw", "Shaw, Jack F", false)]
+    [InlineData("Ivanov, Alexander", "Ivanova, Alexandra", false)]
+    [InlineData("Vachier-Lagrave, Maxime", "Vachier Lagrave, Maxime", true)]
+    [InlineData("Tschernow, Wadim", "Chernov, Vadim", true)]
+    [InlineData("Yang, Lu", "Lu, Yang", true)]
+    [InlineData("Abinash Shaw", "Shaw, Abinash", true)]
+    [InlineData("Khasin, A", "Hasin, Alexander", true)]
+    [InlineData("Khasin, B", "Hasin, Alexander", false)]
+    [InlineData("Khasin", "Hasin, Alexander", true)]
+    [InlineData("Meier, Alex", "Maier, Alexander", true)]
+    [InlineData("Garcia Lopez, Juan Carlos", "Garcia, Carlos", true)]
+    public void SimilarName_FirstNameMustFit(string a, string b, bool expected)
+    {
+        Assert.Equal(expected, PrepPgn.SimilarName(a, b));
+        Assert.Equal(expected, PrepPgn.SimilarName(b, a));
+    }
+
     /// <summary>Eine Fassung mit FIDE-ID, aber ganz anderem Namen: die ID gehört oft einem Fremden.</summary>
     [Fact]
     public async Task ImportChunk_LongGame_OtherSurnameWithOneFideId_BothStay()
