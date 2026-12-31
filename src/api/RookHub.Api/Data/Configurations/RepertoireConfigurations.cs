@@ -71,6 +71,7 @@ internal sealed class RepertoirePositionStateConfiguration : IEntityTypeConfigur
         e.HasKey(s => new { s.UserId, s.KeyHash, s.Move });
         e.Property(s => s.Move).HasMaxLength(5);
         e.Property(s => s.FromCardKey).HasMaxLength(120);
+        e.Property(s => s.Fen).HasMaxLength(90);
         e.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         // Zurücksetzen eines Repertoires.
         e.HasIndex(s => new { s.UserId, s.FromRepertoireId });

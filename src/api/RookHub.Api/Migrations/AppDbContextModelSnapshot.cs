@@ -8501,6 +8501,9 @@ namespace RookHub.Api.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<bool>("ByPosition")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<string>("CardKey")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -8865,8 +8868,16 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(5)
                         .HasColumnType("varchar(5)");
 
+                    b.Property<long>("AfterHash")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("DueAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Fen")
+                        .IsRequired()
+                        .HasMaxLength(90)
+                        .HasColumnType("varchar(90)");
 
                     b.Property<string>("FromCardKey")
                         .IsRequired()

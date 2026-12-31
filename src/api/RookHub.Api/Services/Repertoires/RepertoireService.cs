@@ -168,19 +168,21 @@ public class RepertoireService
     }
 
     /// <summary>Jetzt fällige Linien je Repertoire, Regel wie im Trainer (im Pool, nicht pausiert). Ein Lernstand ohne Linie (geändert,
-    /// gelöscht) zählt nicht, sonst ginge die Zahl nie auf null; solange der Index die Schlüssel noch nicht trägt, zählt er mit.</summary>
+    /// gelöscht) zählt nicht, sonst ginge die Zahl nie auf null; solange der Index die Schlüssel noch nicht trägt, zählt er mit. Linien, deren
+    /// Stellungen einen eigenen Stand haben, sind mit der ersten fälligen Stellung fällig.</summary>
     private async Task FillDueAsync(List<RepertoireDto> items, int userId)
     {
         if (items.Count == 0) return;
         var now = DateTime.UtcNow;
         var due = await _db.RepertoireCardStates
-            .Where(c => c.UserId == userId && c.InPool && !c.Paused && c.DueAt <= now)
+            .Where(c => c.UserId == userId && c.InPool && !c.Paused && !c.ByPosition && c.DueAt <= now)
             .Where(c => _db.RepertoireIndexLines.Any(l => l.RepertoireId == c.RepertoireId && l.LineKey == c.CardKey)
                 || !_db.RepertoireIndexStates.Any(s => s.RepertoireId == c.RepertoireId && s.MarksVersion == RepertoireMarkIndex.CurrentVersion))
             .GroupBy(c => c.RepertoireId)
             .Select(g => new { RepertoireId = g.Key, Count = g.Count() })
             .ToDictionaryAsync(x => x.RepertoireId, x => x.Count);
-        foreach (var i in items) i.DueCount = i.UseForReview ? due.GetValueOrDefault(i.Id) : null;
+        var byPosition = await new RepertoirePositionTraining(_db).DueLinesAsync(userId, now);
+        foreach (var i in items) i.DueCount = i.UseForReview ? due.GetValueOrDefault(i.Id) + byPosition.GetValueOrDefault(i.Id) : null;
     }
 
     private async Task FillLineColorsAsync(List<RepertoireDto> items, int userId)
