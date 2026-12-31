@@ -9309,8 +9309,7 @@
       "free": "Frei",
       "follow": "Folgen",
       "freeHint": "Frei: du bewegst dich selbst im gemeinsamen Baum. Folgen: dein Brett zeigt, was die Leitung zeigt.",
-      "viewerHint": "Um den gemeinsamen Baum zu ändern, brauchst du den Link zum Mitmachen.",
-      "sharedToggle": "Gemeinsames Brett für alle"
+      "viewerHint": "Um den gemeinsamen Baum zu ändern, brauchst du den Link zum Mitmachen."
     },
     "movedBy": "{{name}} hat gezogen",
     "youLead": "Du leitest",
@@ -9345,11 +9344,6 @@
     },
     "creating": "Raum wird angelegt …",
     "engine": {
-      "level": "Engine für die anderen",
-      "free": "Frei",
-      "eval": "Nur Bewertung",
-      "off": "Aus",
-      "levelHint": "Fürs Training: erst selbst denken. „Aus“ blendet Engine-Karte, Pfeile, Linien und „Bewertung zeigen“ bei allen außer der Leitung aus; „Nur Bewertung“ erlaubt noch „Bewertung zeigen“. Eine Anzeigeregel, kein Schutz gegen Schummeln.",
       "lockedOff": "Die Leitung hat die Engine für diesen Raum ausgeschaltet — erst selbst denken.",
       "lockedEval": "Die Leitung erlaubt in diesem Raum nur „Bewertung zeigen“.",
       "share": "Meine Engine zeigen",
@@ -9413,6 +9407,74 @@
       "deleteConfirm": "Den Raum „{{name}}“ für alle löschen? Zugbaum, Kommentare und Pfeile gehen verloren.",
       "leaveConfirm": "„{{name}}“ aus deiner Liste nehmen? Der Raum selbst bleibt.",
       "deleteFailed": "Das hat nicht geklappt."
+    },
+    "addedHere": "Im Raum hinzugefügt",
+    "rules": {
+      "change": "Regeln ändern",
+      "changeHint": "Gilt sofort für alle im Raum.",
+      "person": "Person",
+      "personLater": "Sobald die Person im Raum ist, gibst du ihr dort die Leitung. Bis dahin führst du.",
+      "nobody": "Noch ist niemand da, der mitmachen darf.",
+      "passOn": "Führung darf weitergegeben werden",
+      "give": "{{name}} die Leitung geben",
+      "mustFollow": "Alle folgen der Leitung.",
+      "lead": {
+        "question": "Wer führt?",
+        "me": "Nur ich",
+        "person": "Eine bestimmte Person",
+        "all": "Alle"
+      },
+      "follow": {
+        "question": "Müssen die anderen folgen?",
+        "fixed": "Ja, immer",
+        "loose": "Ja, dürfen sich aber lösen",
+        "free": "Nein, jeder zieht frei"
+      },
+      "engine": {
+        "question": "Engine",
+        "off": "Aus",
+        "eval": "Nur Bewertungen",
+        "free": "Frei für alle"
+      },
+      "write": {
+        "question": "Schreiben und zeichnen",
+        "leader": "Nur ich",
+        "link": "Wer den Mitmach-Link hat",
+        "all": "Alle"
+      }
+    },
+    "bar": {
+      "openOne": "Raum offen · 1 Person",
+      "open": "Raum offen · {{count}} Personen",
+      "lead": {
+        "all": "Alle führen"
+      },
+      "follow": {
+        "fixed": "Alle folgen",
+        "loose": "Lösen erlaubt",
+        "free": "Jeder zieht frei"
+      },
+      "engine": {
+        "off": "Engine aus",
+        "eval": "Nur Bewertungen",
+        "free": "Engine frei"
+      },
+      "write": {
+        "leader": "Nur die Leitung schreibt",
+        "link": "Schreiben mit Mitmach-Link",
+        "all": "Alle schreiben"
+      }
+    },
+    "end": {
+      "button": "Beenden",
+      "title": "Raum beenden",
+      "study": "Was soll in deine Analyse dieser Partie?",
+      "history": "Was willst du behalten? Es kommt als neue Analyse in deinen Verlauf.",
+      "nothing": "Im Raum ist nichts Neues entstanden.",
+      "stays": "Danach kannst nur noch du im Raum schreiben. Er bleibt unter „Meine Räume“.",
+      "stay": "Weiter im Raum",
+      "takeOver": "Übernehmen und beenden",
+      "done": "In deine Analyse übernommen"
     }
   },
   "moveNotation": {
@@ -9737,6 +9799,7 @@
       "privateTry": "Privat ausprobieren (Analyseraum)",
       "photo": "Anderes Foto (Partieformular)",
       "help": "Diese Übersicht",
+      "room": "Analyseraum eröffnen",
       "note": "Kommentar schreiben"
     },
     "key": {

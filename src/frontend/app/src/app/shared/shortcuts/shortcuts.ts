@@ -40,6 +40,7 @@ export const SHORTCUTS = [
   { id: 'note', group: 'board', keys: ['n'] },
   { id: 'star', group: 'board', keys: ['*'] },
   { id: 'present', group: 'other', keys: ['d'] },
+  { id: 'room', group: 'other', keys: ['g'] },
   { id: 'freeze', group: 'other', keys: ['i'] },
   { id: 'privateTry', group: 'other', keys: ['p'], own: true },
   { id: 'photo', group: 'other', keys: ['f'], own: true },

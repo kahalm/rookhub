@@ -737,6 +737,8 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
       white: g.white ?? h['White'], black: g.black ?? h['Black'], date: h['Date'] || g.playedAt || (g.year ? String(g.year) : null),
       event: h['Event'], round: h['Round'],
     }, this.translate.currentLang() || 'de', round => this.translate.instant('tournaments.pairings.roundLabel', { round }));
+    const study = this.own ? this.study.forRoom() : null;
+    if (study) { this.roomLauncher.open({ title, ...study, study: true }); return; }
     this.roomLauncher.open({
       title, pgn: g.pgn,
       ply: this.service.currentMoveIndex + 1 - (this.live()?.variation().length ? this.live()!.branchBack() : 0),
@@ -923,7 +925,7 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
     const own = !t && this.own && !!this.service.currentGame, study = own && this.study.active(), node = study ? this.study.node() : null;
     return available([stepping, 'previous', 'next'], [own, 'first', 'last'], [inVariation, 'out'],
       [study && !!this.study.neighbour(1), 'variantDown'], [study && !!this.study.neighbour(-1), 'variantUp'], [!!node && !this.study.isGame(node), 'removeLine'],
-      [own, 'engine', 'evals', 'split', 'pin', 'tabMoves', 'tabReview', 'tabLookup', 'customize', 'analysis'], [!!node, 'note'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
+      [own, 'engine', 'evals', 'split', 'pin', 'tabMoves', 'tabReview', 'tabLookup', 'customize', 'analysis'], [!!node, 'note'], [own && this.auth.isLoggedIn, 'room'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
   }
 
   private openNotes(): void {
@@ -956,6 +958,7 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
       case 'analysis': this.openInAnalysis(); return true;
       case 'removeLine': this.studyTools()?.remove(); return true;
       case 'note': this.openNotes(); return true;
+      case 'room': this.openRoom(); return true;
       default: return false;
     }
   }

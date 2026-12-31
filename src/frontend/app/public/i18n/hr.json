@@ -9309,8 +9309,7 @@
       "free": "Slobodno",
       "follow": "Prati",
       "freeHint": "Slobodno: sam se krećeš kroz zajedničko stablo. Prati: tvoja ploča prikazuje ono što prikazuje voditelj.",
-      "viewerHint": "Za promjenu zajedničkog stabla trebaš poveznicu za sudjelovanje.",
-      "sharedToggle": "Zajednička ploča za sve"
+      "viewerHint": "Za promjenu zajedničkog stabla trebaš poveznicu za sudjelovanje."
     },
     "movedBy": "{{name}} je odigrao potez",
     "youLead": "Ti vodiš",
@@ -9345,11 +9344,6 @@
     },
     "creating": "Soba se stvara …",
     "engine": {
-      "level": "Engine za ostale",
-      "free": "Slobodno",
-      "eval": "Samo ocjena",
-      "off": "Isključeno",
-      "levelHint": "Za trening: prvo sam razmisli. „Isključeno“ skriva karticu enginea, strelice, linije i „Prikaži ocjenu“ svima osim voditelju; „Samo ocjena“ još dopušta „Prikaži ocjenu“. Pravilo prikaza, ne zaštita od varanja.",
       "lockedOff": "Voditelj je isključio engine za ovu sobu — prvo sam razmisli.",
       "lockedEval": "Voditelj u ovoj sobi dopušta samo „Prikaži ocjenu“.",
       "share": "Prikaži moj engine",
@@ -9413,6 +9407,74 @@
       "deleteConfirm": "Izbrisati sobu „{{name}}“ za sve? Stablo, komentari i strelice se gube.",
       "leaveConfirm": "Ukloniti „{{name}}“ s popisa? Sama soba ostaje.",
       "deleteFailed": "To nije uspjelo."
+    },
+    "addedHere": "Dodano u sobi",
+    "rules": {
+      "change": "Promijeni pravila",
+      "changeHint": "Odmah vrijedi za sve u sobi.",
+      "person": "Osoba",
+      "personLater": "Kad osoba uđe u sobu, tamo joj predaješ vodstvo. Do tada vodiš ti.",
+      "nobody": "Još nema nikoga tko smije sudjelovati.",
+      "passOn": "Vodstvo se smije predati dalje",
+      "give": "Predaj vodstvo: {{name}}",
+      "mustFollow": "Svi prate vodstvo.",
+      "lead": {
+        "question": "Tko vodi?",
+        "me": "Samo ja",
+        "person": "Određena osoba",
+        "all": "Svi"
+      },
+      "follow": {
+        "question": "Moraju li ostali pratiti?",
+        "fixed": "Da, uvijek",
+        "loose": "Da, ali se smiju odvojiti",
+        "free": "Ne, svatko igra slobodno"
+      },
+      "engine": {
+        "question": "Engine",
+        "off": "Isključen",
+        "eval": "Samo ocjene",
+        "free": "Slobodan za sve"
+      },
+      "write": {
+        "question": "Pisanje i crtanje",
+        "leader": "Samo ja",
+        "link": "Tko ima poveznicu za sudjelovanje",
+        "all": "Svi"
+      }
+    },
+    "bar": {
+      "openOne": "Soba otvorena · 1 osoba",
+      "open": "Soba otvorena · osoba: {{count}}",
+      "lead": {
+        "all": "Svi vode"
+      },
+      "follow": {
+        "fixed": "Svi prate",
+        "loose": "Odvajanje dopušteno",
+        "free": "Svatko igra slobodno"
+      },
+      "engine": {
+        "off": "Engine isključen",
+        "eval": "Samo ocjene",
+        "free": "Engine slobodan"
+      },
+      "write": {
+        "leader": "Piše samo vodstvo",
+        "link": "Pisanje uz poveznicu za sudjelovanje",
+        "all": "Svi pišu"
+      }
+    },
+    "end": {
+      "button": "Završi",
+      "title": "Završi sobu",
+      "study": "Što treba ući u tvoju analizu ove partije?",
+      "history": "Što želiš zadržati? Dodaje se u tvoju povijest kao nova analiza.",
+      "nothing": "U sobi nije nastalo ništa novo.",
+      "stays": "Nakon toga samo ti možeš pisati u sobi. Ostaje pod „Moje sobe“.",
+      "stay": "Ostani u sobi",
+      "takeOver": "Preuzmi i završi",
+      "done": "Preuzeto u tvoju analizu"
     }
   },
   "moveNotation": {
@@ -9737,6 +9799,7 @@
       "privateTry": "Isprobaj privatno (soba za analizu)",
       "photo": "Druga fotografija (zapisnik partije)",
       "help": "Ovaj pregled",
+      "room": "Otvori sobu za analizu",
       "note": "Napiši komentar"
     },
     "key": {

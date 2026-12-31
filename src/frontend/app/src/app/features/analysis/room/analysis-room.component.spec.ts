@@ -2,9 +2,10 @@ import { ComponentFixture, TestBed, fakeAsync, tick, flush, flushMicrotasks } fr
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { BehaviorSubject, Subject } from 'rxjs';
+import { BehaviorSubject, Subject, of } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { HandoffService } from '../../../core/handoff.service';
 import { SnackbarService } from '../../../core/snackbar.service';
@@ -13,9 +14,11 @@ import { FakeEventSource } from '../../../testing/fake-event-source';
 import { AnalysisEngineService } from '../analysis-engine.service';
 import { AnalysisRoomComponent, ROOM_ENGINE_RETRY_MS, ROOM_GOTO_MS, ROOM_OP_TIMEOUT_MS, participantLabels } from './analysis-room.component';
 import { AnalysisRoomDto, RoomOpEvent } from './analysis-room.models';
-import { ROOM_KEYS_KEY, ROOM_NAME_KEY } from './analysis-room.service';
+import { ROOM_KEYS_KEY, ROOM_NAME_KEY, ROOM_PID_KEY } from './analysis-room.service';
 import { ANALYSIS_DEPTH_KEY, ANALYSIS_ENGINE_ON_KEY, ANALYSIS_LINES_KEY } from '../analysis-settings';
 import { uciPath } from './analysis-room-state';
+import { RoomEndService } from './room-end.service';
+import type { RoomRulesDialogData } from './room-rules-dialog.component';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const TOKEN = 'AbCdEfGhIj';
@@ -522,11 +525,65 @@ describe('AnalysisRoomComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('app-analysis-engine-card')).not.toBeNull();
     expect(c.engineActive).toBeTrue();
-    c.setEngineLevel('eval');
-    const req = http.expectOne(r => r.body?.op === 'engine');
-    expect(req.request.body.engine).toBe('eval');
-    req.flush(op(1, { kind: 'engine', engine: 'eval', leader: c.state.me }));
+    spyOn(TestBed.inject(MatDialog), 'open').and.returnValue({ afterClosed: () => of({ settings: { ...c.roomSettings, engine: 'eval' }, person: null }) } as never);
+    (el.querySelector('.rules-btn') as HTMLButtonElement).click();
+    const req = http.expectOne(r => r.body?.op === 'rules');
+    expect(req.request.body).toEqual(jasmine.objectContaining({ mode: 'free', engine: 'eval', rules: { lead: 'take', follow: 'free', write: 'link' } }));
+    req.flush(op(1, { kind: 'rules', engine: 'eval', leader: c.state.me }));
     expect(c.state.engine).toBe('eval');
+  });
+
+  it('„Ja, immer“ folgen: kein eigener Zug, kein Blättern, kein Umschalter — nur der Hinweis', async () => {
+    await setup({ guestName: 'Ben' });
+    load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }] }, pos: ['e2e4'], rules: { lead: 'fixed', follow: 'fixed', write: 'link' } }));
+    fixture.detectChanges();
+    const info = spyOn(TestBed.inject(SnackbarService), 'info');
+    c.prev();
+    c.onMove({ orig: 'e7', dest: 'e5' });
+    expect(uciPath(c.current)).toEqual(['e2e4']);
+    expect(info).toHaveBeenCalledTimes(2);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.follow-row')).toBeNull();
+  });
+
+  it('Regel „Nur die Leitung schreibt“: geführt wird mit vorhandenen Zügen, ein neuer bleibt bei einem selbst', fakeAsync(() => {
+    void setup({ guestName: 'Ben', frag: `key=${KEY}` });
+    flush();
+    load(dto({ mode: 'shared', tree: { n: [{ p: -1, u: 'e2e4' }] }, rules: { lead: 'give', follow: 'loose', write: 'leader' } }));
+    c.onMove({ orig: 'e2', dest: 'e4' });
+    tick(ROOM_GOTO_MS);
+    http.expectOne(r => r.body?.op === 'goto').flush(op(1, { kind: 'goto', mode: 'shared', path: ['e2e4'], pos: ['e2e4'] }));
+    c.onMove({ orig: 'e7', dest: 'e5' });
+    expect(c.onLocal).toBeTrue();
+    http.expectNone(r => r.body?.op === 'addMove');
+    flush();
+  }));
+
+  it('Regeln ändern: die ausgewählte Person bekommt die Leitung', async () => {
+    await setup({ guestName: 'Anna', frag: `key=${KEY}` });
+    load(dto({ isOwner: true, owned: true, leader: 'x', rules: { lead: 'give', follow: 'loose', write: 'link' } }));
+    c.state.participants = [{ id: 'benBenBen002', name: 'Ben', user: false, cursor: [], editor: true }, { id: 'cleoCleo0003', name: 'Cleo', user: false, cursor: [] }];
+    const open = spyOn(TestBed.inject(MatDialog), 'open').and.returnValue(
+      { afterClosed: () => of({ settings: { ...c.roomSettings, lead: 'person' }, person: 'benBenBen002' }) } as never);
+    c.changeRules();
+    expect((open.calls.mostRecent().args[1]!.data as RoomRulesDialogData).people.map(p => p.name)).toEqual(['Ben']);   // Cleo schaut nur zu
+    http.expectOne(r => r.body?.op === 'rules').flush(null);
+    expect(http.expectOne(r => r.body?.op === 'giveLead').request.body.to).toBe('benBenBen002');
+  });
+
+  it('Beenden: erst übernehmen, dann die Leitung holen, das Schreiben sperren und weg', async () => {
+    await setup({ guestName: 'Anna', frag: `key=${KEY}` });
+    load(dto({ isOwner: true, owned: true, rules: { lead: 'take', follow: 'free', write: 'all' } }));
+    fixture.detectChanges();
+    const go = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    const end = spyOn(TestBed.inject(RoomEndService), 'end').and.returnValue(of(false));
+    const button = (fixture.nativeElement as HTMLElement).querySelector('.end-btn') as HTMLButtonElement;
+    button.click();
+    http.expectNone(r => r.body?.op === 'rules');
+    end.and.returnValue(of(true));
+    button.click();
+    http.expectOne(r => r.body?.op === 'lead').flush(null);
+    expect(http.expectOne(r => r.body?.op === 'rules').request.body.rules).toEqual({ lead: 'fixed', follow: 'free', write: 'leader' });
+    expect(go).toHaveBeenCalledWith('/analysis/rooms');
   });
 
   it('Meine Engine zeigen: gedrosselt (1/s), nur bei neuer Tiefe/neuem Bestzug, mit dem Weg der Stellung; aus = Ende', fakeAsync(() => {
@@ -973,10 +1030,10 @@ describe('AnalysisRoomComponent', () => {
     }
     afterEach(() => el().remove());
 
-    it('Kopf und Seitenspalte enden an derselben Kante', async () => {
+    it('Leiste und Seitenspalte enden an derselben Kante', async () => {
       await setup({ guestName: 'Ben' });
       show(dto());
-      expect(Math.abs(rect('.header-actions').right - rect('.side-col').right)).toBeLessThanOrEqual(1);
+      expect(Math.abs(rect('app-room-bar').right - rect('.side-col').right)).toBeLessThanOrEqual(1);
     });
 
     it('nichts zu zeigen: die Raum-Engine-Karte belegt keine zweite Lücke', async () => {
@@ -987,9 +1044,9 @@ describe('AnalysisRoomComponent', () => {
       expect(rect('app-room-engine-card').height).toBe(0);
     });
 
-    it('für den Besitzer steht die Raum-Engine-Karte da', async () => {
+    it('für die Leitung steht die Raum-Engine-Karte da', async () => {
       await setup({ guestName: 'Ben' });
-      show(dto({ canEdit: true, isOwner: true }));
+      show(dto({ canEdit: true, leader: localStorage.getItem(ROOM_PID_KEY) }));
       expect(rect('app-room-engine-card').height).toBeGreaterThan(0);
     });
 

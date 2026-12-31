@@ -13,13 +13,15 @@ import { toDto } from '../analysis-tree';
 import { uciPath } from './analysis-room-state';
 import { AnalysisRoomService } from './analysis-room.service';
 import { RoomLaunch, seedFromLaunch } from './room-launch';
+import { rememberRoomSettings, rulesRequest, storedRoomSettings } from './room-rules';
+import { RoomRulesFormComponent } from './room-rules-form.component';
 
 /** Höchstlänge des Raumnamens (wie der Server). */
 export const ROOM_TITLE_MAX = 120;
 
 /**
  * „Gemeinsam analysieren“ — Raum eröffnen (1.103.0): ein Feld „Name des Raums“, vom Einstieg vorbelegt („Weiß – Schwarz,
- * Datum“, Buch + Kapitel …) und änderbar, darunter ein Satz, dann „Raum eröffnen“. Legt den Raum an (ganzer Baum, Stelle
+ * Datum“, Buch + Kapitel …) und änderbar, darunter die Regeln ({@link RoomRulesFormComponent}), dann „Raum eröffnen“. Legt den Raum an (ganzer Baum, Stelle
  * des Erstellers) und schließt mit der Raum-Kennung; der Aufrufer führt hinein. Fehler bleiben im Dialog stehen.
  */
 @Component({
@@ -27,7 +29,7 @@ export const ROOM_TITLE_MAX = 120;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, MatButtonModule, MatDialogModule, MatFormFieldModule, MatIconModule, MatInputModule, MatProgressSpinnerModule,
-    TranslatePipe],
+    TranslatePipe, RoomRulesFormComponent],
   template: `
     <h2 mat-dialog-title>{{ 'analysisRoom.title' | translate }}</h2>
     <form (ngSubmit)="create()">
@@ -38,6 +40,7 @@ export const ROOM_TITLE_MAX = 120;
           <mat-hint align="end">{{ title.length }} / {{ max }}</mat-hint>
         </mat-form-field>
         <p class="hint">{{ 'analysisRoom.create.hint' | translate }}</p>
+        <app-room-rules-form class="rules" [(settings)]="settings" />
         @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
       </mat-dialog-content>
       <mat-dialog-actions align="end">
@@ -52,6 +55,7 @@ export const ROOM_TITLE_MAX = 120;
   styles: [`
     .body { display: flex; flex-direction: column; min-width: min(360px, 78vw); padding-top: 8px; }
     .title-field { width: 100%; }
+    .rules { margin-top: 16px; }
     .hint { margin: 4px 0 0; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; max-width: 46ch; }
     .error { margin: 8px 0 0; color: var(--rh-error); }
     .create-btn mat-spinner { display: inline-block; margin-right: 8px; vertical-align: middle; }
@@ -65,6 +69,7 @@ export class RoomCreateDialogComponent {
   private readonly translate = inject(TranslateService);
   readonly max = ROOM_TITLE_MAX;
   title = (this.data.title ?? '').slice(0, ROOM_TITLE_MAX);
+  readonly settings = signal(storedRoomSettings());
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
 
@@ -75,8 +80,10 @@ export class RoomCreateDialogComponent {
     this.busy.set(true);
     this.error.set(null);
     const name = this.auth.isLoggedIn ? null : (this.rooms.guestName() || null);
-    this.rooms.create(seed.root.fen, toDto(seed.root).tree, uciPath(seed.current), name, this.title).subscribe({
+    this.rooms.create(seed.root.fen, toDto(seed.root).tree, uciPath(seed.current), name, this.title,
+      { ...rulesRequest(this.settings()), study: !!this.data.study }).subscribe({
       next: room => {
+        rememberRoomSettings(this.settings());
         if (room.editKey) this.rooms.rememberKey(room.token, room.editKey);
         this.ref.close({ token: room.token });
       },

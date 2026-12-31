@@ -23,6 +23,8 @@ export interface RoomLaunch {
   extraUci?: readonly string[] | null;
   root?: AnalysisNode | null;
   current?: AnalysisNode | null;
+  /** Die Seite führt zu dieser Partie eine eigene Analyse: beim Beenden kommt das Ausgewählte dorthin. */
+  study?: boolean;
 }
 
 /** Inhalt des neuen Raums: Ausgangsstellung + Baum und die Stelle, an der der Ersteller (= Leiter) steht. */

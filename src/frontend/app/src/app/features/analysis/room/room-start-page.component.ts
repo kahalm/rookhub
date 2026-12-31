@@ -20,6 +20,8 @@ import { uciPath } from './analysis-room-state';
 import { AnalysisRoomService } from './analysis-room.service';
 import { RoomLauncherService } from './room-launcher.service';
 import { RoomSeed, pgnRoomTitle } from './room-launch';
+import { rememberRoomSettings, rulesRequest, storedRoomSettings } from './room-rules';
+import { RoomRulesFormComponent } from './room-rules-form.component';
 
 export type { RoomSeed } from './room-launch';
 
@@ -55,7 +57,7 @@ export function seedFromPgn(pgn: string, ply: number | null): RoomSeed | null {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatProgressSpinnerModule, TranslatePipe],
+    MatProgressSpinnerModule, TranslatePipe, RoomRulesFormComponent],
   template: `
     <div class="start-page">
       <h1>{{ 'analysisRoom.title' | translate }}</h1>
@@ -75,6 +77,7 @@ export function seedFromPgn(pgn: string, ply: number | null): RoomSeed | null {
               <input matInput name="roomTitle" [(ngModel)]="title" maxlength="120" autocomplete="off">
             </mat-form-field>
             <p class="hint">{{ 'analysisRoom.create.hint' | translate }}</p>
+            <app-room-rules-form class="rules" [(settings)]="settings" />
             @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
             <span class="actions">
               <button mat-flat-button color="primary" type="submit" class="create-btn" [disabled]="busy()">
@@ -95,6 +98,7 @@ export function seedFromPgn(pgn: string, ply: number | null): RoomSeed | null {
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .title-field { width: 100%; }
     .hint { margin: 0 0 12px; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; }
+    .rules { margin-bottom: 16px; }
     .error { color: var(--rh-error); }
   `],
 })
@@ -110,6 +114,7 @@ export class RoomStartPageComponent implements OnInit {
   readonly seed = signal<RoomSeed | null>(null);
   readonly loadFailed = signal<string | null>(null);
   readonly error = signal<string | null>(null);
+  readonly settings = signal(storedRoomSettings());
   readonly busy = signal(false);
   title = '';
   private pgnTitle: string | null = null;
@@ -159,8 +164,10 @@ export class RoomStartPageComponent implements OnInit {
     this.busy.set(true);
     this.error.set(null);
     const name = this.auth.isLoggedIn ? null : (this.rooms.guestName() || null);
-    this.rooms.create(seed.root.fen, toDto(seed.root).tree, uciPath(seed.current), name, this.title).subscribe({
+    this.rooms.create(seed.root.fen, toDto(seed.root).tree, uciPath(seed.current), name, this.title,
+      { ...rulesRequest(this.settings()), study: false }).subscribe({
       next: room => {
+        rememberRoomSettings(this.settings());
         if (room.editKey) this.rooms.rememberKey(room.token, room.editKey);
         // Ersetzt diese Adresse: „Zurück“ legt keinen zweiten Raum an. Der Raum zeigt den Teilen-Dialog gleich beim Öffnen.
         void this.router.navigate(['/analysis/room', room.token], { replaceUrl: true, state: { share: true } });

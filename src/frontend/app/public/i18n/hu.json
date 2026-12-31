@@ -9309,8 +9309,7 @@
       "free": "Szabad",
       "follow": "Követés",
       "freeHint": "Szabad: magad mozogsz a közös fában. Követés: a táblád azt mutatja, amit a vezető.",
-      "viewerHint": "A közös fa módosításához a részvételi link kell.",
-      "sharedToggle": "Közös tábla mindenkinek"
+      "viewerHint": "A közös fa módosításához a részvételi link kell."
     },
     "movedBy": "{{name}} lépett",
     "youLead": "Te vezetsz",
@@ -9345,11 +9344,6 @@
     },
     "creating": "A szoba létrehozása …",
     "engine": {
-      "level": "Motor a többieknek",
-      "free": "Szabad",
-      "eval": "Csak értékelés",
-      "off": "Ki",
-      "levelHint": "Edzéshez: előbb gondolkodj magad. A „Ki” a vezetőn kívül mindenkinél elrejti a motor kártyát, a nyilakat, a változatokat és az „Értékelés mutatása” gombot; a „Csak értékelés” még engedi az „Értékelés mutatása” gombot. Megjelenítési szabály, nem véd a csalás ellen.",
       "lockedOff": "A vezető kikapcsolta a motort ebben a szobában — előbb gondolkodj magad.",
       "lockedEval": "A vezető ebben a szobában csak az „Értékelés mutatása” gombot engedi.",
       "share": "Mutasd a motoromat",
@@ -9413,6 +9407,74 @@
       "deleteConfirm": "Törlöd a(z) „{{name}}” szobát mindenki számára? A fa, a megjegyzések és a nyilak elvesznek.",
       "leaveConfirm": "Eltávolítod a(z) „{{name}}” szobát a listádról? Maga a szoba megmarad.",
       "deleteFailed": "Ez nem sikerült."
+    },
+    "addedHere": "A szobában hozzáadva",
+    "rules": {
+      "change": "Szabályok módosítása",
+      "changeHint": "Azonnal érvényes mindenkire a szobában.",
+      "person": "Személy",
+      "personLater": "Amint az illető a szobában van, ott adod át neki a vezetést. Addig te vezetsz.",
+      "nobody": "Még nincs itt senki, aki részt vehet.",
+      "passOn": "A vezetés továbbadható",
+      "give": "Vezetés átadása: {{name}}",
+      "mustFollow": "Mindenki követi a vezetőt.",
+      "lead": {
+        "question": "Ki vezet?",
+        "me": "Csak én",
+        "person": "Egy megadott személy",
+        "all": "Mindenki"
+      },
+      "follow": {
+        "question": "Követniük kell a többieknek?",
+        "fixed": "Igen, mindig",
+        "loose": "Igen, de leválhatnak",
+        "free": "Nem, mindenki szabadon lép"
+      },
+      "engine": {
+        "question": "Motor",
+        "off": "Ki",
+        "eval": "Csak értékelések",
+        "free": "Mindenkinek szabad"
+      },
+      "write": {
+        "question": "Írás és rajzolás",
+        "leader": "Csak én",
+        "link": "Akinek megvan a részvételi link",
+        "all": "Mindenki"
+      }
+    },
+    "bar": {
+      "openOne": "Szoba nyitva · 1 fő",
+      "open": "Szoba nyitva · {{count}} fő",
+      "lead": {
+        "all": "Mindenki vezet"
+      },
+      "follow": {
+        "fixed": "Mindenki követ",
+        "loose": "Leválás megengedett",
+        "free": "Mindenki szabadon lép"
+      },
+      "engine": {
+        "off": "Motor ki",
+        "eval": "Csak értékelések",
+        "free": "Motor szabad"
+      },
+      "write": {
+        "leader": "Csak a vezető ír",
+        "link": "Írás részvételi linkkel",
+        "all": "Mindenki ír"
+      }
+    },
+    "end": {
+      "button": "Befejezés",
+      "title": "Szoba befejezése",
+      "study": "Mi kerüljön a játszma saját elemzésébe?",
+      "history": "Mit szeretnél megtartani? Új elemzésként kerül az előzményeid közé.",
+      "nothing": "A szobában nem született semmi új.",
+      "stays": "Ezután csak te írhatsz a szobában. A „Szobáim” között marad.",
+      "stay": "Maradok a szobában",
+      "takeOver": "Átvétel és befejezés",
+      "done": "Átvéve az elemzésedbe"
     }
   },
   "moveNotation": {
@@ -9737,6 +9799,7 @@
       "privateTry": "Kipróbálás egyedül (elemzőszoba)",
       "photo": "Másik fotó (játszmalap)",
       "help": "Ez az áttekintés",
+      "room": "Elemzőszoba megnyitása",
       "note": "Megjegyzés írása"
     },
     "key": {

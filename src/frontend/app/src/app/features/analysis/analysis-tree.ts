@@ -26,6 +26,8 @@ export interface AnalysisNode {
   evaluation?: string;
   /** Eigener Kommentar zur Stellung nach dem Zug. */
   comment?: string;
+  /** Im Analyseraum hinzugefügt: Teilnehmer-Kennung. Bleibt im Raum, wird nirgends gespeichert. */
+  addedBy?: string;
   /** „Ohne Engine" nach dem Aufdecken (0.860.1): Klasse des eigenen Zugs ab Ungenauigkeit (?!, ?, ??) samt besserem Zug —
    *  gerechnet, nicht gespeichert. */
   verdict?: { symbol: string; color: string; better: string | null };
@@ -38,6 +40,8 @@ export interface AnalysisTreeNodeDto {
   p: number; u: string; s?: boolean | null; e?: string | null;
   /** Zug-Symbol, Stellungsbewertung, Kommentar (0.855.2). */
   g?: string | null; v?: string | null; c?: string | null;
+  /** Nur aus dem Analyseraum: wer den Zug dort hinzugefügt hat. */
+  b?: string | null;
 }
 /** `c` = Kommentar der AUSGANGSSTELLUNG (1.085.0; darf `[%cal]`/`[%csl]` tragen). */
 export interface AnalysisTreeDto { s?: boolean | null; c?: string | null; n?: AnalysisTreeNodeDto[] | null; }
@@ -223,6 +227,7 @@ export function fromDto(fen: string, tree: AnalysisTreeDto | null | undefined): 
     if (node && d.g) node.glyph = d.g;
     if (node && d.v) node.evaluation = d.v;
     if (node && d.c) node.comment = d.c;
+    if (node && d.b) node.addedBy = d.b;
     nodes.push(node);
   }
   return { root, nodes };

@@ -1,7 +1,7 @@
 import { AnalysisLineModel } from '../analysis-line-model';
 import { AnalysisNode, fromDto, isWithin, makeMainline, pathTo, playUci, promote, removeNode } from '../analysis-tree';
 import {
-  AnalysisRoomDto, RoomComment, RoomEngineLevel, RoomMode, RoomNotes, RoomOpEvent, RoomParticipant, RoomShape, RoomShapeSet, RoomSnapshot,
+  AnalysisRoomDto, RoomComment, RoomEngineLevel, RoomMode, RoomNotes, RoomOpEvent, RoomParticipant, RoomRules, RoomShape, RoomShapeSet, RoomSnapshot,
   SharedEngineLines,
 } from './analysis-room.models';
 
@@ -47,6 +47,9 @@ export function deepestOnPath(root: AnalysisNode, path: readonly string[]): Anal
 }
 
 /** Ergebnis beim Anwenden eines Ereignisses: übernommen, schon bekannt (doppelt) oder Lücke (neu verbinden). */
+/** Räume von vor den Regeln: jeder darf die Leitung nehmen, jeder bewegt sich frei, der Mitmach-Link erlaubt das Schreiben. */
+const OLD_RULES: RoomRules = { lead: 'take', follow: 'free', write: 'link' };
+
 export type ApplyResult = 'applied' | 'stale' | 'gap';
 
 /**
@@ -65,8 +68,14 @@ export class AnalysisRoomState {
   /** Gemeinsame Stellung laut Server. */
   roomPos: string[] = [];
   lastMoveBy: string | null = null;
-  canEdit = false;
+  /** Besitzer oder Mitmach-Link, laut Server. */
+  editor = false;
   isOwner = false;
+  /** Gehört der Raum einem Konto? */
+  owned = false;
+  rules: RoomRules = OLD_RULES;
+  /** Nur für den Besitzer: Hauptlinie beim Eröffnen (Raum von einer Seite mit eigener Analyse). */
+  sourceLine: string[] | null = null;
   /** „Folgen“ an (nur im freien Modus von Bedeutung; neue Räume starten frei). */
   follow = false;
   participants: RoomParticipant[] = [];
@@ -111,7 +120,21 @@ export class AnalysisRoomState {
   get isLeader(): boolean { return this.leader === this.me; }
   get shared(): boolean { return this.mode === 'shared'; }
   /** Bewegt die eigene Navigation die gemeinsame Stellung? (gemeinsames Brett: jeder Bearbeiter; frei: der Leiter) */
-  get drives(): boolean { return this.canEdit && (this.shared || this.isLeader); }
+  get drives(): boolean { return this.takesPart && (this.shared || this.isLeader); }
+  /** Darf mitmachen: führen, blättern, die Leitung bekommen. Ob man auch schreibt, sagt {@link canEdit}. */
+  get takesPart(): boolean { return this.editor || this.isOwner || this.rules.write === 'all'; }
+  /** Darf den gemeinsamen Baum ändern, kommentieren und zeichnen. */
+  get canEdit(): boolean { return this.takesPart && (this.rules.write !== 'leader' || this.isLeader || this.isOwner); }
+  /** Regeln ändern und die Leitung geben: der Besitzer, sonst die Leitung — außer sie ist ihr nur geliehen. */
+  get canManage(): boolean { return this.takesPart && (this.isOwner || (this.isLeader && (!this.owned || this.rules.lead !== 'fixed'))); }
+  /** „Ja, immer“: man darf sich nicht von der gemeinsamen Stellung lösen. Wer fährt, bestimmt sie selbst. */
+  get mustFollow(): boolean { return this.rules.follow === 'fixed' && !this.drives; }
+  /** „Privat ausprobieren“ — im gemeinsamen Brett mit festem Folgen nur für Leitung und Besitzer. */
+  get mayTryPrivate(): boolean { return this.drives && (this.rules.follow !== 'fixed' || this.isLeader || this.isOwner); }
+  /** Wem die Leitung gegeben werden kann. */
+  get leadCandidates(): RoomParticipant[] {
+    return this.participants.filter(p => p.id !== this.me && (p.editor || this.rules.write === 'all'));
+  }
   /** Bewegt die eigene Navigation die gemeinsame Stellung GERADE? (fährt und probiert nicht privat) */
   get broadcasts(): boolean { return this.drives && !this.privateTry; }
   /** Folgt die eigene Stelle der gemeinsamen? */
@@ -135,6 +158,16 @@ export class AnalysisRoomState {
     let n = node;
     while (n.parent && this.isLocal(n)) n = n.parent;
     return n;
+  }
+
+  /** Eigener Zug im gemeinsamen Baum, bevor der Server ihn bestätigt. */
+  playShared(parent: AnalysisNode, uci: string): AnalysisNode | null {
+    const known = parent.children.some(c => c.uci === uci), node = playUci(parent, uci);
+    if (!node) return null;
+    if (!known) node.addedBy = this.me;
+    this.model.treeVersion++;
+    this.model.goToNode(node);
+    return node;
   }
 
   /** Einen Zug nur hier eintragen (geht nicht an den Server). Steht er schon im Baum, wird nur dorthin gegangen. */
@@ -194,7 +227,7 @@ export class AnalysisRoomState {
 
   /** Privat ausprobieren einschalten — nur wer fährt (sonst ist man ohnehin „nur bei sich“). */
   startPrivate(): boolean {
-    if (!this.drives || this.privateTry) return false;
+    if (!this.mayTryPrivate || this.privateTry) return false;
     this.privateTry = true;
     return true;
   }
@@ -222,7 +255,7 @@ export class AnalysisRoomState {
    * Erkundung stehen (wie bei Folgenden), bis „Zurück zum Leiter“.
    */
   private settlePrivate(): void {
-    if (!this.privateTry || this.drives) return;
+    if (!this.privateTry || this.mayTryPrivate) return;
     this.privateTry = false;
     this.detached = true;
   }
@@ -251,14 +284,13 @@ export class AnalysisRoomState {
   get ownEngineAllowed(): boolean { return this.engine === 'free' || this.engineExempt; }
   /** „Bewertung zeigen“ erlaubt? (Stufe „eval“ lässt nur das zu) */
   get evalPeekAllowed(): boolean { return this.engine !== 'off' || this.engineExempt; }
-  /** Engine-Stufe umstellen: Leiter oder Besitzer (wie der Modus). */
-  get canSetEngine(): boolean { return this.canEdit && (this.isLeader || this.isOwner); }
   /** Eigene Engine an alle zeigen: nur der Leiter. */
-  get canShareEngine(): boolean { return this.canEdit && this.isLeader; }
-  /** Unter Sperre darf man die Leitung nur übernehmen, wenn der Leiter weg ist (oder als Besitzer) — der Server prüft. */
+  get canShareEngine(): boolean { return this.takesPart && this.isLeader; }
+  /** Darf man die Leitung gerade nicht nehmen? Sie wird nur gegeben, oder die Engine ist gesperrt und die Leitung da. Der Server prüft. */
   get leadLocked(): boolean {
-    return this.engine !== 'free' && !this.isOwner && !!this.leader && this.leader !== this.me
-      && this.participants.some(p => p.id === this.leader);
+    if (this.isOwner) return false;
+    const present = !!this.leader && this.leader !== this.me && this.participants.some(p => p.id === this.leader);
+    return this.rules.lead === 'take' ? this.engine !== 'free' && present : this.owned || present;
   }
 
   /** Die geteilten Linien eines ANDEREN zu genau dieser Stellung (Linien einer anderen Stellung zeigt niemand). */
@@ -289,18 +321,32 @@ export class AnalysisRoomState {
     this.lastMoveBy = s.lastMoveBy;
     this.engine = s.engine ?? 'free';
     this.title = s.title ?? null;
+    if ('canEdit' in s) {
+      this.editor = s.canEdit;
+      this.isOwner = s.isOwner;
+      this.owned = s.owned ?? s.isOwner;
+      this.sourceLine = s.sourceLine ?? null;
+    }
+    this.setRules(s.rules);
     this.localNodes.clear();
-    for (const { path, node } of graft) {
+    if (!this.mustFollow) for (const { path, node } of graft) {
       const parent = nodeAtUciPath(root, path);
       if (parent) this.graftLocal(parent, node);
     }
-    if ('canEdit' in s) { this.canEdit = s.canEdit; this.isOwner = s.isOwner; }
     this.loadNotes(s.notes ?? null);
     this.pendingIds.clear();
     this.pendingShapes.clear();
     this.settlePrivate();
     const target = keep && !this.follows ? deepestOnPath(root, keep) : deepestOnPath(root, this.roomPos);
     this.model.goToNode(target);
+  }
+
+  /** Neue Regeln: ab „alle folgen“ geht man mit, bei „immer“ auch, wer sich vorher gelöst hatte. */
+  private setRules(rules: RoomRules | null | undefined): void {
+    const before = this.rules.follow;
+    this.rules = rules ?? OLD_RULES;
+    if (this.rules.follow !== before) this.follow = this.rules.follow !== 'free';
+    if (this.mustFollow) { this.follow = true; this.detached = false; }
   }
 
   /** Eigenen Zug samt Folgezügen unter `parent` einhängen. Kennt der neue Stand ihn schon, ist er gemeinsam und nur seine
@@ -330,7 +376,8 @@ export class AnalysisRoomState {
       case 'addMove':
         // Hatte man denselben Zug schon nur bei sich gezogen, ist er ab jetzt gemeinsam.
         if (node && op.uci) {
-          const child = playUci(node, op.uci);
+          const known = node.children.find(c => c.uci === op.uci), child = playUci(node, op.uci);
+          if (child && (!known || this.isLocal(child))) child.addedBy = op.byId ?? undefined;
           // Beim Server steht er hinter den schon gemeinsamen — hier also auch, selbst wenn man ihn für sich nach vorn geholt hatte.
           if (child && this.localNodes.delete(child)) {
             node.children = [...node.children.filter(c => c !== child), child];
@@ -398,7 +445,9 @@ export class AnalysisRoomState {
     this.roomPos = [...op.pos];
     this.lastMoveBy = op.lastMoveBy;
     if (op.byId === this.me && op.clientOpId) this.pendingIds.delete(op.clientOpId);
+    if (op.rules) this.setRules(op.rules);
     this.settlePrivate();
+    if (this.mustFollow) { this.detached = false; this.dropLocal(); }
     this.syncPosition();
     return 'applied';
   }

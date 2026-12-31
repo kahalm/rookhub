@@ -9309,8 +9309,7 @@
       "free": "Free",
       "follow": "Follow",
       "freeHint": "Free: you move through the shared tree on your own. Follow: your board shows what the leader shows.",
-      "viewerHint": "To change the shared tree you need the link to join in.",
-      "sharedToggle": "Shared board for everyone"
+      "viewerHint": "To change the shared tree you need the link to join in."
     },
     "movedBy": "{{name}} moved",
     "youLead": "You are leading",
@@ -9345,11 +9344,6 @@
     },
     "creating": "Creating the room …",
     "engine": {
-      "level": "Engine for the others",
-      "free": "Free",
-      "eval": "Evaluation only",
-      "off": "Off",
-      "levelHint": "For training: think first. “Off” hides the engine card, arrows, lines and “Show evaluation” from everyone except the leader; “Evaluation only” still allows “Show evaluation”. This is a display rule, not protection against cheating.",
       "lockedOff": "The leader has switched the engine off for this room — think for yourself first.",
       "lockedEval": "The leader allows only “Show evaluation” in this room.",
       "share": "Show my engine",
@@ -9413,6 +9407,74 @@
       "deleteConfirm": "Delete the room “{{name}}” for everyone? The tree, comments and arrows are lost.",
       "leaveConfirm": "Remove “{{name}}” from your list? The room itself stays.",
       "deleteFailed": "That did not work."
+    },
+    "addedHere": "Added in the room",
+    "rules": {
+      "change": "Change rules",
+      "changeHint": "Applies to everyone in the room at once.",
+      "person": "Person",
+      "personLater": "Once they are in the room, you hand them the lead there. Until then you lead.",
+      "nobody": "Nobody who may take part is here yet.",
+      "passOn": "The lead may be passed on",
+      "give": "Give {{name}} the lead",
+      "mustFollow": "Everyone follows the leader.",
+      "lead": {
+        "question": "Who leads?",
+        "me": "Only me",
+        "person": "One particular person",
+        "all": "Everyone"
+      },
+      "follow": {
+        "question": "Do the others have to follow?",
+        "fixed": "Yes, always",
+        "loose": "Yes, but they may break away",
+        "free": "No, everyone moves freely"
+      },
+      "engine": {
+        "question": "Engine",
+        "off": "Off",
+        "eval": "Evaluations only",
+        "free": "Free for everyone"
+      },
+      "write": {
+        "question": "Writing and drawing",
+        "leader": "Only me",
+        "link": "Anyone with the join-in link",
+        "all": "Everyone"
+      }
+    },
+    "bar": {
+      "openOne": "Room open · 1 person",
+      "open": "Room open · {{count}} people",
+      "lead": {
+        "all": "Everyone leads"
+      },
+      "follow": {
+        "fixed": "Everyone follows",
+        "loose": "May break away",
+        "free": "Everyone moves freely"
+      },
+      "engine": {
+        "off": "Engine off",
+        "eval": "Evaluations only",
+        "free": "Engine free"
+      },
+      "write": {
+        "leader": "Only the leader writes",
+        "link": "Writing with the join-in link",
+        "all": "Everyone writes"
+      }
+    },
+    "end": {
+      "button": "End",
+      "title": "End room",
+      "study": "What should go into your analysis of this game?",
+      "history": "What do you want to keep? It is added to your history as a new analysis.",
+      "nothing": "Nothing new came up in the room.",
+      "stays": "After that only you can write in the room. It stays under “My rooms”.",
+      "stay": "Stay in the room",
+      "takeOver": "Take over and end",
+      "done": "Added to your analysis"
     }
   },
   "moveNotation": {
@@ -9737,6 +9799,7 @@
       "privateTry": "Try privately (analysis room)",
       "photo": "Other photo (scoresheet)",
       "help": "This overview",
+      "room": "Open an analysis room",
       "note": "Write a comment"
     },
     "key": {

@@ -103,6 +103,13 @@ export class GameStudyController {
     return node;
   }
 
+  /** Baum und Stelle für einen Analyseraum; `null`, wenn am Analysebrett eine Variante vor die Partie gestellt wurde: der Raum
+   *  fände am Ende nicht mehr zu dieser Analyse zurück. */
+  forRoom(): { root: AnalysisNode; current: AnalysisNode } | null {
+    if (!this.active() || lineStudyKey(this.root.fen, mainline(this.root).map(n => n.uci)) !== lineStudyKey(this.root.fen, this.ucis)) return null;
+    return { root: this.root, current: this.node() ?? this.gameNode(this.forkIndex()) ?? this.root };
+  }
+
   isGame(node: AnalysisNode): boolean { return node === this.root || this.game.has(node); }
 
   /** Zug auf dem Brett: der nächste Partiezug blättert, jeder andere wird zur Variante (samt der Engine-Linie davor). */

@@ -40,8 +40,8 @@ describe('Eigene Tasten', () => {
   afterEach(() => applyChosenKeys({}));
 
   it('ersetzt die Vorgabe, die zusätzliche Taste bleibt', () => {
-    expect(applied(changeKey('first', 'g'))).toEqual({ first: 'g' });
-    expect([id('g'), id('Home'), id('ArrowLeft', { shiftKey: true })]).toEqual(['first', 'first', null]);
+    expect(applied(changeKey('first', 'v'))).toEqual({ first: 'v' });
+    expect([id('v'), id('Home'), id('ArrowLeft', { shiftKey: true })]).toEqual(['first', 'first', null]);
     expect(applied(changeKey('first', 'Shift+ArrowLeft'))).withContext('Vorgabe steht nicht im Speicher').toEqual({});
   });
 

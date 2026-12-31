@@ -36,7 +36,7 @@ import { AnalysisMoveTreeComponent, MoveTreeAction, MoveTreeMarker } from '../an
 import { NodeShapes, PgnShape, treeWithShapes } from '../analysis-game-pgn';
 import { engineArrows, evalBar, legalDests, TerminalState, terminalStateOf } from '../analysis-readout';
 import { AnalysisSettings, DEPTH_OPTIONS } from '../analysis-settings';
-import { AnalysisNode, numberedSan, playUci, toDto, pathTo } from '../analysis-tree';
+import { AnalysisNode, numberedSan, toDto, pathTo } from '../analysis-tree';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { boardMove } from '../analysis-line-model';
@@ -45,12 +45,16 @@ import { EvalPeekComponent } from '../eval-peek.component';
 import { AnalysisRoomState, deepestOnPath, nodeAtUciPath, uciPath } from './analysis-room-state';
 import { AnalysisRoomService, randomId } from './analysis-room.service';
 import {
-  ROOM_PALETTE, RoomComment, RoomEngineLevel, RoomMode, RoomOpRequest, RoomParticipant, RoomShape, RoomStreamEvent, roomColor,
+  ROOM_PALETTE, RoomComment, RoomOpRequest, RoomParticipant, RoomShape, RoomStreamEvent, roomColor,
 } from './analysis-room.models';
 import { RoomNotesCardComponent } from './room-notes-card.component';
 import {
   RoomEngineCardComponent, sharedDisplayLines, sharedToAnalysisLines, toSharedLines,
 } from './room-engine-card.component';
+import { RoomBarComponent } from './room-bar.component';
+import { RoomEndService } from './room-end.service';
+import { RoomSettings, rulesRequest, settingsOf } from './room-rules';
+import { RoomRulesDialogComponent, RoomRulesDialogData, RoomRulesResult } from './room-rules-dialog.component';
 import { RoomShareDialogComponent } from './room-share-dialog.component';
 import { MoveNavComponent } from '../../../shared/move-nav/move-nav.component';
 
@@ -98,7 +102,7 @@ export function participantLabels(people: readonly { id: string; name: string }[
     FormsModule, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatSlideToggleModule, TranslatePipe, IconLabelDirective, HelpHintComponent, LoadErrorComponent, ShareUnavailableComponent, AnalysisBoardComponent,
     AnalysisEngineCardComponent, AnalysisMoveTreeComponent, AnalysisGameActionsComponent, EvalPeekComponent,
-    RoomNotesCardComponent, RoomEngineCardComponent, MoveNavComponent],
+    RoomNotesCardComponent, RoomEngineCardComponent, MoveNavComponent, RoomBarComponent],
   templateUrl: './analysis-room.component.html',
   styleUrl: './analysis-room.component.scss',
 })
@@ -115,6 +119,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly engine = inject(AnalysisEngineService);
   private readonly history = inject(AnalysisHistoryService);
+  private readonly ending = inject(RoomEndService);
 
   token = '';
   private key: string | null = null;
@@ -217,8 +222,6 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
   }
   /** Leiter ist nicht (mehr) da — „Brett übernehmen“ liegt dann nahe. */
   get leaderAway(): boolean { return !this.state.participants.some(p => p.id === this.state.leader); }
-  /** Modus umstellen dürfen Leiter und Besitzer-Konto. */
-  get canSetMode(): boolean { return this.state.canEdit && (this.state.isLeader || this.state.isOwner); }
   /** Läuft die eigene Engine wirklich? (eingeschaltet UND laut Engine-Stufe erlaubt) */
   /** Vollbild-Knopfzeile über dem Brett: die Bewertungsleiste beginnt erst darunter (wie das Analysebrett). */
   readonly fsRow = fullscreenSupported();
@@ -234,10 +237,16 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
 
   /** Gerade über `/analysis/room/new` angelegt: Teilen-Dialog gleich nach dem Laden zeigen (Link + QR-Code für die Gruppe). */
   private shareOnLoad = false;
+  /** Seite, auf der der Raum eröffnet wurde — dorthin führt das Beenden zurück. */
+  private cameFrom: string | null = null;
 
   ngOnInit(): void {
     this.token = this.route.snapshot.paramMap.get('token') ?? '';
-    try { this.shareOnLoad = !!(history.state as { share?: boolean } | null)?.share; } catch { /* egal */ }
+    try {
+      const from = history.state as { share?: boolean; from?: string } | null;
+      this.shareOnLoad = !!from?.share;
+      this.cameFrom = typeof from?.from === 'string' ? from.from : null;
+    } catch { /* egal */ }
     this.takeKeyFromFragment();
     this.key = this.rooms.storedKey(this.token);
     this.engine.setDepth(this.depthSetting);
@@ -425,8 +434,10 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
    */
   onMove(ev: { orig: Key; dest: Key; promotion?: string }): void {
     const r = boardMove(this.current.fen, ev);
-    if (r.kind !== 'ok') { this.refresh(); return; }
+    if (r.kind !== 'ok' || this.heldBack()) { this.refresh(); return; }
     const parent = this.current;
+    const known = parent.children.find(c => c.uci === r.move.uci);
+    if (known && !this.state.canEdit && this.state.broadcasts) { this.goToNode(known); return; }   // führen ohne zu schreiben
     // Auch, wenn man sich schon gelöst hat (Blättern): bis „Zurück zum Leiter“ bleiben eigene Züge bei einem selbst.
     const following = this.state.followsByMode && !this.state.drives;
     if (!this.state.canEdit || following || this.state.apart || this.state.isLocal(parent)) {
@@ -436,10 +447,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
       return;
     }
     const path = uciPath(parent);
-    const node = playUci(parent, r.move.uci);
+    const node = this.state.playShared(parent, r.move.uci);
     if (!node) { this.refresh(); return; }
-    this.state.model.treeVersion++;
-    this.state.model.goToNode(node);
     const id = randomId(12);
     if (this.state.drives) this.state.addPending(id);
     this.send({ op: 'addMove', path, uci: node.uci, clientOpId: id }, id);
@@ -448,10 +457,16 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
 
   /** Eigene Navigation (Zugliste, Pfeile, Knöpfe). Wer folgt und nicht fährt, löst sich damit vom Leiter (1.103.0). */
   goToNode(node: AnalysisNode): void {
-    if (node === this.current) return;
+    if (node === this.current || this.heldBack()) return;
     if (this.state.follows && !this.state.drives) this.state.detached = true;
     this.state.model.goToNode(node);
     this.afterNavigate(true);
+  }
+
+  /** „Ja, immer“ folgen: eigene Züge und Sprünge gehen nicht — sagen, warum. */
+  private heldBack(): boolean {
+    if (this.state.mustFollow) this.snackbar.info(this.translate.instant('analysisRoom.rules.mustFollow'));
+    return this.state.mustFollow;
   }
 
   goTo(ply: number): void {
@@ -667,17 +682,38 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
     });
   }
 
-  setMode(mode: RoomMode): void {
-    if (mode === this.state.mode) return;
-    this.send({ op: 'mode', mode });
+  // ── Regeln und Ende ─────────────────────────────────────────────────────────────────────────────────────────────
+
+  get roomSettings(): RoomSettings { return settingsOf(this.state); }
+
+  changeRules(): void {
+    const s = this.state;
+    const data: RoomRulesDialogData = { settings: this.roomSettings, people: s.leadCandidates, leader: s.leader, maySetPassOn: s.isOwner || !s.owned };
+    this.dialog.open(RoomRulesDialogComponent, { data, autoFocus: 'dialog', width: '480px', maxWidth: '95vw' })
+      .afterClosed().subscribe((r?: RoomRulesResult) => {
+        if (!r) return;
+        this.applyRules(r.settings);
+        if (r.person && r.person !== s.leader) this.giveLead(r.person);
+        else if (r.settings.lead === 'me' && !s.isLeader) this.takeLead();
+      });
   }
 
-  /** Engine-Stufe für alle anderen (Leiter/Besitzer). Der Server beendet dabei geteiltes Rechnen — wer trotzdem zeigen will,
-   *  schaltet „Meine Engine zeigen“ danach ausdrücklich wieder ein. */
-  setEngineLevel(engine: RoomEngineLevel): void {
-    if (engine === this.state.engine) return;
-    if (this.sharing) this.stopSharing(false);
-    this.send({ op: 'engine', engine });
+  /** Ändert sich die Engine-Stufe, beendet der Server geteiltes Rechnen — wer trotzdem zeigen will, schaltet es wieder ein. */
+  private applyRules(settings: RoomSettings): void {
+    if (this.sharing && settings.engine !== this.state.engine) this.stopSharing(false);
+    this.send({ op: 'rules', ...rulesRequest(settings) });
+  }
+
+  giveLead(to: string): void { this.send({ op: 'giveLead', to }); }
+
+  /** „Raum beenden“ (Besitzer): Ausgewähltes übernehmen, danach schreibt nur noch der Besitzer; der Raum bleibt unter „Meine Räume“. */
+  end(): void {
+    this.ending.end(this.state, this.pgnShapes).subscribe(done => {
+      if (!done) return;
+      if (!this.state.isLeader) this.send({ op: 'lead' });   // „nur die Leitung schreibt“ sperrt sonst die Falschen
+      this.applyRules({ ...this.roomSettings, lead: 'me', passOn: false, follow: 'free', write: 'leader' });
+      void this.router.navigateByUrl(this.cameFrom ?? '/analysis/rooms');   // die Reihe läuft auch danach zu Ende
+    });
   }
 
   // ── Engine teilen (Phase 3) ─────────────────────────────────────────────────────────────────────────────────────
@@ -813,7 +849,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
 
   share(): void {
     this.dialog.open(RoomShareDialogComponent, {
-      data: { token: this.token, editKey: this.state.canEdit ? this.key : null, canEdit: this.state.canEdit, title: this.state.title },
+      data: { token: this.token, editKey: this.state.takesPart ? this.key : null, canEdit: this.state.takesPart, title: this.state.title },
       autoFocus: false, maxWidth: '95vw',
     });
   }
@@ -1001,7 +1037,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
     };
   }
 
-  shortcuts(): ShortcutId[] { return available([this.loaded, 'previous', 'next'], [this.loaded && (this.state.drives || this.state.privateTry), 'privateTry']); }
+  shortcuts(): ShortcutId[] { return available([this.loaded, 'previous', 'next'], [this.loaded && (this.state.mayTryPrivate || this.state.privateTry), 'privateTry']); }
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
@@ -1009,7 +1045,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
     const id = shortcutOf(e);
     if (id === 'previous') { e.preventDefault(); this.prev(); }
     else if (id === 'next') { e.preventDefault(); this.next(); }
-    else if (isShortcut(e, 'privateTry') && (this.state.drives || this.state.privateTry)) {
+    else if (isShortcut(e, 'privateTry') && (this.state.mayTryPrivate || this.state.privateTry)) {
       e.preventDefault();
       this.setPrivate(!this.state.privateTry);
     }

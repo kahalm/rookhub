@@ -41,7 +41,9 @@ erhöht `Version` um 1 und verteilt das Ereignis an alle.
 | `promote` / `mainline` | `path` | eine Stufe hochstufen / zur Hauptvariante |
 | `goto` | `path` | Raumstellung setzen — im freien Modus nur der Leiter (sonst 409), im gemeinsamen Brett jeder Bearbeiter |
 | `mode` | `mode` = `free` \| `shared` | Modus des Raums — nur Leiter oder Besitzer-Konto |
-| `lead` | — | „Brett übernehmen“: dieser Teilnehmer wird Leiter |
+| `lead` | — | „Brett übernehmen“: dieser Teilnehmer wird Leiter, soweit die Regeln es erlauben (sonst 409) |
+| `giveLead` | `to` | Leitung an einen Anwesenden mit Bearbeitungsrecht geben (sonst 400) — wer die Regeln ändern darf |
+| `rules` | `rules` `{ lead?, follow?, write? }`, `mode?`, `engine?` | Regeln, Modus und Engine-Stufe in einem Schritt ändern; Ausgelassenes bleibt. Siehe „Regeln“ |
 | `cursor` | `path` | eigene Stelle im freien Modus (nur im Speicher, ohne Version, kein Recht nötig; nur wer gerade im Strom ist) |
 | `glyph` | `path`, `glyph` | Zug-Symbol `!` `?` `!!` `??` `!?` `?!` setzen, leer = löschen (Phase 2; nicht an der Ausgangsstellung). Steht im Baum (`g`) |
 | `comment` | `path`, `text` | Kommentar anlegen (auch an der Ausgangsstellung). Ereignis trägt `comment` `{ id, path, text, by, name, at, edited }` |
@@ -52,12 +54,38 @@ erhöht `Version` um 1 und verteilt das Ereignis an alle.
 | `join` | — | Teilnehmer-Token anmelden (Phase 3, ohne Version, ohne Bearbeitungsrecht; mit Schlüssel im Header bzw. als Besitzer gilt der Nachweis auch in einem vollen Raum). Antwort `{ proof }` für den Strom; 403 `room_participant_mismatch`, wenn die Kennung einem anderen Token gehört |
 | `lines` | `lines: { path, depth, lines: [{ cp?, mate?, pv[] }] }`, ohne = Ende | Engine-Ausgabe des Leiters an alle (Phase 3): nur im Speicher und im Strom, 204. Nur der Leiter, der gerade im Raum ist (sonst 409); ≤ 5 Linien, ≤ 24 Halbzüge (länger wird gekürzt), `cp` ODER `mate`; schneller als alle 900 ms → 429 `room_lines_throttled` |
 
-Alle Operationen außer `cursor` brauchen das Bearbeitungsrecht (Zuschauer zeichnen und kommentieren nicht) und zielen nur
+Alle Operationen außer `cursor` brauchen das Bearbeitungsrecht (Zuschauer zeichnen und kommentieren nicht; Schreiben zusätzlich nach der Regel `write`) und zielen nur
 auf bestehende Knoten (sonst 404 `room_node_not_found`).
 
 Jede Operation trägt `participantId` und optional `clientOpId`; seit Phase 3 dazu im Header `X-Analysis-Room-Participant` das
 geheime Teilnehmer-Token (siehe unten) (kommt im Ereignis zurück — der Browser erkennt daran
 seine eigene Bestätigung).
+
+## Regeln und Beenden
+
+Beim Eröffnen gewählt (`rules`, `mode`, `engine` im `POST`), im Raum mit „Regeln ändern“ umgestellt, in jedem `op`-Ereignis, im Vollstand
+und im GET (`rules`). Der Server prüft sie in `RoomRules`; Räume von davor verhalten sich wie `take`/`free`/`link`.
+
+| Regel | Werte |
+|---|---|
+| `lead` — wer nimmt die Leitung? | `take` jeder; `give` nur wer sie hat gibt sie weiter; `fixed` nur der Besitzer vergibt sie (wer sie bekommt, darf weder weitergeben noch Regeln ändern) |
+| `follow` — folgen die anderen? | `free` jeder für sich; `loose` alle folgen und dürfen sich lösen; `fixed` alle folgen |
+| `write` — wer ändert Baum, Kommentare, Zeichnungen? | `leader` Leitung und Besitzer; `link` wer den Mitmach-Link hat; `all` alle, auch mit dem Link zum Zusehen |
+
+- Der Besitzer holt sich die Leitung immer zurück. Ein Gast-Raum hat keinen: ist die Leitung weg, darf sie jeder nehmen.
+- **`follow` ist nur eine Anzeigeregel** wie die Engine-Sperre: der Browser hält sich daran, der Server erzwingt sie nicht.
+- Der Dialog fragt anders, als der Server speichert (`room-rules.ts`): „Alle führen“ + folgen = `mode: shared`, „Alle führen“ + frei =
+  `mode: free` mit `lead: take`. Die letzte Wahl merkt sich das Gerät (`rookhub_analysis_room_rules`).
+- `participants[].editor` sagt, wer die Leitung bekommen kann.
+
+**Was im Raum neu ist:** `tree.n[].b` = Teilnehmer, der den Zug hinzugefügt hat (nicht von außen setzbar), `comments[].seed` = stand schon beim
+Eröffnen da. Der Zugbaum markiert neue Züge mit einem Punkt.
+
+**„Beenden“** (nur Besitzer, `RoomEndService`): neue Varianten und Kommentare zum Abwählen. Ziel ist die eigene Analyse der Partie, wenn der
+Raum von einer Seite kam, die eine führt (`study: true` beim Anlegen; der Server merkt sich dann die Hauptlinie in `SourceLine` und zeigt sie
+nur dem Besitzer): `POST /api/line-studies/merge` mit den Partiezügen und dem Ausgewählten. Sonst entsteht ein Eintrag im Analyse-Verlauf mit allem von
+vorher und dem Ausgewählten. Zug-Symbole und Zeichnungen, die im Raum an Züge **von vorher** kamen, gehen nicht in die Partie zurück.
+Danach steht `write` auf `leader`: der Raum bleibt lesbar unter „Meine Räume“. Scheitert das Ablegen, bleibt man im Raum.
 
 ## Anmerkungen (Phase 2, 1.084.0)
 
@@ -130,8 +158,8 @@ schickt es mit jeder Operation im Header `X-Analysis-Room-Participant` — nie i
 
 ### Engine-Sperre (Training: erst selbst denken)
 
-Raumeinstellung `engine` (Spalte `AnalysisRooms.EngineMode`, Migration `AddAnalysisRoomEngineMode`, idempotent), umstellen
-Leiter oder Besitzer-Konto, wirkt sofort bei allen (jedes Ereignis trägt sie) und nach Neuladen (Vollstand):
+Raumeinstellung `engine` (Spalte `AnalysisRooms.EngineMode`, Migration `AddAnalysisRoomEngineMode`, idempotent), umgestellt über
+„Regeln ändern“, wirkt sofort bei allen (jedes Ereignis trägt sie) und nach Neuladen (Vollstand):
 
 | Stufe | Nicht-Leiter sehen |
 |---|---|
@@ -387,8 +415,8 @@ Später ohne Umbau: Chat (eigenes Ereignis) — der User will ihn vorerst nicht 
 - Analysebrett: Kopfknopf „Gemeinsam analysieren“ legt den Raum mit Ausgangsstellung, ganzem Baum und aktueller Stelle
   an und zeigt den Dialog mit Link (Mitmachen/Nur zusehen), QR-Code und Kopieren; „Raum öffnen“ führt hinein.
 - Raumseite: Brett (`app-analysis-board`), Zugbaum (`app-analysis-move-tree`, ohne Sterne), Engine-Karte
-  (`app-analysis-engine-card`, nur Stockfish im Browser), Modus-Karte (Frei/Folgen, Leitung, „Brett übernehmen“, Schalter
-  „Gemeinsames Brett für alle“), Anwesende („Zu X springen“), PGN herunterladen / In Meine Partien
+  (`app-analysis-engine-card`, nur Stockfish im Browser), Raumleiste (`app-room-bar`: Personen, Regeln, Link, Beenden), Modus-Karte (Frei/Folgen,
+  Leitung, „Brett übernehmen“), Anwesende („Zu X springen“), PGN herunterladen / In Meine Partien
   (`app-analysis-game-actions`), „Als Analyse speichern“ (Konto, legt einen Eintrag im Analyse-Verlauf an).
 - Zustand rein in `AnalysisRoomState` (Version, Lücken, Folgen-Regel, offene eigene Operationen), Strom in
   `AnalysisRoomService` (EventSource über `core/event-source.ts`, in Specs `testing/fake-event-source.ts`).
@@ -401,7 +429,7 @@ Später ohne Umbau: Chat (eigenes Ereignis) — der User will ihn vorerst nicht 
 Backend `tests/RookHub.Api.Tests/Engines/AnalysisRooms/` (Baum, Rechte, Legalität, Versionen, Modi, Nachschub, Ablauf;
 Phase 2 `AnalysisRoomNotesTests`, Phase 3 `AnalysisRoomPhase3Tests` — Token, Nachweis, Stufen, Übernehmen unter Sperre,
 geteilte Linien, Drosselung, Ausgangsstellung), Integration `AnalysisRoomApiTests` (MariaDB, echter Strom, NotesJson,
-EngineMode, `lines` im Strom), Frontend-Specs
+EngineMode, `lines` im Strom), Regeln `AnalysisRoomRulesTests`, Frontend-Specs
 unter `features/analysis/room/` (auch `room-notes-card`), `analysis-move-tree`/`analysis-board`/`analysis-game-pgn`-Specs
 und `eval-peek.component.spec.ts`, Playwright `e2e/analysis-room.spec.ts` (zwei Browser: Zug, Pfeil, Kommentar, Marke; Phase 3: A sperrt → B ohne Engine,
 A teilt → B sieht „Engine of Anna“; `/analysis/room/new` mit Teilen-Dialog). Neu im Frontend: `room-engine-card`,

@@ -60,7 +60,7 @@ import { MaiaSparring } from './maia/maia-sparring';
 import { MaiaSparringCardComponent } from './maia/maia-sparring-card.component';
 import { TablebasePanelComponent, TablebaseVerdict } from './tablebase-panel.component';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, available } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, isShortcut } from '../../shared/shortcuts/shortcuts';
 import { fullscreenSupported } from '../../shared/fullscreen/fullscreen.util';
 import { NextMoveChoice } from './next-move-choice';
 import { analysisHotkey } from './analysis-hotkeys';
@@ -614,6 +614,7 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
     this.goToNode(node);
   }
 
+  @ViewChild(StartRoomButtonComponent) private roomButton?: StartRoomButtonComponent;
   @ViewChild(AnalysisBoardComponent) private board?: AnalysisBoardComponent;
   presentView(): PresentView | null {
     if (this.editing) return null;
@@ -627,11 +628,12 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
 
   shortcuts(): ShortcutId[] {
     const n = this.currentNode;
-    return available([!!n.parent, 'previous', 'first'], [n.children.length > 0, 'next', 'last'], [!!siblingLine(n, 1), 'variantDown'], [!!siblingLine(n, -1), 'variantUp'], [!this.study, 'star']);
+    return available([!!n.parent, 'previous', 'first'], [n.children.length > 0, 'next', 'last'], [!!siblingLine(n, 1), 'variantDown'], [!!siblingLine(n, -1), 'variantUp'], [!this.study, 'star'], [!this.editing, 'room']);
   }
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
+    if (!this.editing && !e.repeat && isBoardHotkey(e) && isShortcut(e, 'room')) { e.preventDefault(); this.roomButton?.start(); return; }
     const k = isBoardHotkey(e) ? analysisHotkey(e, this.nextChoice, this.currentNode, !this.study) : null;
     if (!k) return;
     e.preventDefault();

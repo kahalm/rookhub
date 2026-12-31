@@ -7,8 +7,11 @@ import { AuthService } from '../../../core/auth.service';
 import { AnalysisRoomService } from './analysis-room.service';
 import { RoomCreateDialogComponent } from './room-create-dialog.component';
 import { RoomLaunch } from './room-launch';
+import { ROOM_RULES_KEY, storedRoomSettings } from './room-rules';
 
 describe('RoomCreateDialogComponent (1.103.0)', () => {
+  afterEach(() => localStorage.removeItem(ROOM_RULES_KEY));
+
   function setup(data: RoomLaunch, create = jasmine.createSpy('create').and.returnValue(of({ token: 'T1', editKey: 'K' }))) {
     const close = jasmine.createSpy('close');
     const remember = jasmine.createSpy('rememberKey');
@@ -29,9 +32,20 @@ describe('RoomCreateDialogComponent (1.103.0)', () => {
     expect(c.title).toBe('Anna – Ben, 05.12.2026');
     c.title = 'Mein Raum';
     (fixture.nativeElement.querySelector('.create-btn') as HTMLButtonElement).click();
-    expect(create).toHaveBeenCalledWith(jasmine.any(String), jasmine.any(Object), ['e2e4'], null, 'Mein Raum');
+    expect(create).toHaveBeenCalledWith(jasmine.any(String), jasmine.any(Object), ['e2e4'], null, 'Mein Raum',
+      { mode: 'free', engine: 'off', rules: { lead: 'give', follow: 'loose', write: 'link' }, study: false });
     expect(remember).toHaveBeenCalledWith('T1', 'K');
     expect(close).toHaveBeenCalledWith({ token: 'T1' });
+  });
+
+  it('gewählte Regeln gehen mit und gelten beim nächsten Raum als Vorschlag', () => {
+    const { fixture, c, create } = setup({ title: 'X', study: true });
+    c.settings.update(s => ({ ...s, lead: 'all', write: 'all' }));
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.rule-pass-on')).toBeNull();   // alle führen: nichts weiterzugeben
+    c.create();
+    expect(create.calls.mostRecent().args[5]).toEqual({ mode: 'shared', engine: 'off', rules: { lead: 'take', follow: 'loose', write: 'all' }, study: true });
+    expect(storedRoomSettings()).toEqual(jasmine.objectContaining({ lead: 'all', write: 'all' }));
   });
 
   it('Fehler bleiben im Dialog stehen; Unlesbares wird gar nicht erst geschickt', () => {

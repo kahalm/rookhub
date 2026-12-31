@@ -29,16 +29,6 @@
         @if (auth.isLoggedIn) {
           <a mat-button routerLink="/analysis/rooms" class="mine-link"><mat-icon>list</mat-icon> {{ 'analysisRoom.mine.link' | translate }}</a>
         }
-        <!-- Eine Hauptaktion je Ansicht (DESIGN 2.1): solange ein Gast erst seinen Namen eingibt, ist „Raum betreten“ die Hauptaktion. -->
-        @if (needsName) {
-          <button mat-stroked-button type="button" class="share-btn" (click)="share()">
-            <mat-icon>share</mat-icon> {{ 'analysisRoom.shareButton' | translate }}
-          </button>
-        } @else {
-          <button mat-flat-button color="primary" type="button" class="share-btn" (click)="share()">
-            <mat-icon>share</mat-icon> {{ 'analysisRoom.shareButton' | translate }}
-          </button>
-        }
       </span>
     }
   </div>
@@ -50,6 +40,8 @@
   } @else if (loadError) {
     <app-load-error [error]="loadError" (retry)="load()" />
   } @else if (loaded) {
+    <app-room-bar [people]="state.participants.length" [settings]="roomSettings" [leader]="leaderName" [canManage]="state.canManage"
+                  [canEnd]="state.isOwner" (share)="share()" (rules)="changeRules()" (end)="end()" />
     <div class="room-layout">
       <div class="board-col" data-board-dims [class.fs-row]="fsRow">
         @if (engineActive) {
@@ -117,14 +109,18 @@
               <app-help-hint [text]="('analysisRoom.mode.sharedHint' | translate) + (state.canEdit ? '' : ' ' + ('analysisRoom.mode.viewerHint' | translate))" /></p>
             @if (state.lastMoveBy) { <p class="last-move" role="status">{{ 'analysisRoom.movedBy' | translate: { name: state.lastMoveBy } }}</p> }
           } @else {
+            @if (state.mustFollow) {
+              <p class="mode-line">{{ 'analysisRoom.rules.mustFollow' | translate }}</p>
+            } @else if (!state.isLeader) {
             <div class="follow-row">
               <mat-button-toggle-group [value]="state.follow ? 'follow' : 'free'" (change)="setFollow($event.value === 'follow')"
-                                       [disabled]="state.isLeader" [attr.aria-label]="'analysisRoom.mode.own' | translate">
+                                       [attr.aria-label]="'analysisRoom.mode.own' | translate">
                 <mat-button-toggle value="free">{{ 'analysisRoom.mode.free' | translate }}</mat-button-toggle>
                 <mat-button-toggle value="follow">{{ 'analysisRoom.mode.follow' | translate }}</mat-button-toggle>
               </mat-button-toggle-group>
               <app-help-hint [text]="('analysisRoom.mode.freeHint' | translate) + (state.canEdit ? '' : ' ' + ('analysisRoom.mode.viewerHint' | translate))" />
             </div>
+            }
             <p class="leader-line">
               @if (state.isLeader) {
                 <mat-icon aria-hidden="true">flag</mat-icon> {{ 'analysisRoom.youLead' | translate }}
@@ -134,7 +130,7 @@
                 {{ 'analysisRoom.noLeader' | translate }}
               }
             </p>
-            @if (state.canEdit && !state.isLeader) {
+            @if (state.takesPart && !state.isLeader && !(state.leadLocked && state.rules.lead !== 'take')) {
               <!-- Unter Engine-Sperre übernimmt nur, wer Besitzer ist oder wenn der Leiter weg ist (sonst holte sich jeder die Engine). -->
               <button mat-stroked-button type="button" class="lead-btn" (click)="takeLead()" [disabled]="state.leadLocked">
                 <mat-icon>flag</mat-icon> {{ 'analysisRoom.takeLead' | translate }}
@@ -142,12 +138,7 @@
               @if (state.leadLocked) { <p class="lead">{{ 'analysisRoom.engine.leadLocked' | translate }}</p> }
             }
           }
-          @if (canSetMode) {
-            <mat-slide-toggle class="shared-toggle" [checked]="state.shared" (change)="setMode($event.checked ? 'shared' : 'free')">
-              {{ 'analysisRoom.mode.sharedToggle' | translate }}
-            </mat-slide-toggle>
-          }
-          @if (state.drives || state.privateTry) {
+          @if (state.mayTryPrivate || state.privateTry) {
             <div class="private-row">
               <mat-slide-toggle class="private-toggle" [checked]="state.privateTry" [disabled]="sharingLine"
                                 (change)="setPrivate($event.checked, $event.source)">
@@ -159,7 +150,7 @@
           @if (state.leaderPrivate && leaderName) {
             <p class="lead leader-private" role="status">{{ 'analysisRoom.private.leaderBusy' | translate: { name: leaderName } }}</p>
           }
-          @if (!state.canEdit) { <p class="lead">{{ 'analysisRoom.viewOnlyLocal' | translate }}</p> }
+          @if (!state.canEdit && !state.mustFollow) { <p class="lead">{{ 'analysisRoom.viewOnlyLocal' | translate }}</p> }
         </mat-card-content></mat-card>
 
         <mat-card class="moves-card"><mat-card-content>
@@ -195,7 +186,10 @@
                 <span class="name">{{ p.name }}@if (p.id === state.me) { <span class="you"> ({{ 'analysisRoom.people.you' | translate }})</span> }</span>
                 @if (p.id === state.leader) { <span class="badge">{{ 'analysisRoom.people.leader' | translate }}</span> }
                 @if (p.private) { <span class="badge private-badge">{{ 'analysisRoom.private.badge' | translate }}</span> }
-                @if (p.id !== state.me && !state.shared) {
+                @if (state.canManage && !state.shared && p.id !== state.leader && state.leadCandidates.includes(p)) {
+                  <button mat-icon-button type="button" class="give-lead" (click)="giveLead(p.id)" [appIconLabel]="'analysisRoom.rules.give' | translate: { name: p.name }"><mat-icon>flag</mat-icon></button>
+                }
+                @if (p.id !== state.me && !state.shared && !state.mustFollow) {
                   <button mat-button type="button" class="jump" (click)="jumpTo(p)">{{ 'analysisRoom.people.jump' | translate: { name: p.name } }}</button>
                 }
               </li>
@@ -205,9 +199,9 @@
           </ul>
         </mat-card-content></mat-card>
 
-        <app-room-engine-card [level]="state.engine" [canSetLevel]="state.canSetEngine" [canShare]="state.canShareEngine"
+        <app-room-engine-card [level]="state.engine" [canShare]="state.canShareEngine"
           [sharing]="sharing" [ownEngineOn]="engineActive" [shared]="sharedHere" [lines]="sharedLinesView"
-          [sharingElsewhere]="sharedElsewhere" (levelChange)="setEngineLevel($event)" (shareChange)="setSharing($event)" />
+          [sharingElsewhere]="sharedElsewhere" (shareChange)="setSharing($event)" />
 
         @if (state.ownEngineAllowed) {
         @if (engineFailed) { <app-load-error messageKey="analysis.engineCrashed" [error]="engineFailed" (retry)="retryEngine()" /> }
