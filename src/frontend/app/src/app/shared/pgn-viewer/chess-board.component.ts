@@ -318,7 +318,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     // das Nachmessen ruhig — ohne die Schranke rechnete jeder Anlauf 296 gegen 300 und zeichnete
     // das Brett endlos neu; ohne sie ganz wegzulassen bliebe ein wirklich verrutschtes Brett
     // (die 240 aus der Einblendung) fuer immer stehen.
-    if (w === this.appliedWidth && Math.abs(ist - w) <= 8) { this.flushPendingArrows(false); return; }
+    if (w === this.appliedWidth && Math.abs(ist - w) <= 8 && !this.measureStale()) { this.flushPendingArrows(false); return; }
     this.appliedWidth = w;
     const size = snappedBoardWidth(w);
     el.style.width = `${size}px`;
@@ -330,6 +330,26 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
     }
     this.ground?.redrawAll();
     this.flushPendingArrows(true);
+  }
+
+  /**
+   * Rechnet chessground noch mit einer anderen Brettbreite als der sichtbaren? Es merkt sich sein Maß und vergisst es bei
+   * jedem Scrollen auf der Seite: scrollt die Zugliste, während der Dialog noch auffährt (`scale(0.8)`), misst es die
+   * verkleinerte Breite. Der Rahmen stimmt dann, die Figuren stehen links oben zusammengeschoben (1.243.4, Meisterpartien).
+   * Geprüft wird auch ihre Lage selbst: ein weiteres Scrollen kann das Maß schon wieder berichtigt haben.
+   */
+  private measureStale(): boolean {
+    const board = this.boardEl.nativeElement.querySelector('cg-board');
+    const known = this.ground?.state.dom?.bounds?.().width;
+    if (!board || known === undefined) return false;
+    const r = board.getBoundingClientRect();
+    if (Math.abs(known - r.width) > 1) return true;
+    const white = this.viewColor === 'white';
+    return Array.from(board.querySelectorAll<HTMLElement & { cgKey?: string }>('piece:not(.anim):not(.dragging):not(.ghost):not(.fading)')).some(p => {
+      if (!p.cgKey) return false;
+      const file = p.cgKey.charCodeAt(0) - 97;
+      return Math.abs(p.getBoundingClientRect().left - r.left - (white ? file : 7 - file) * r.width / 8) > 2;
+    });
   }
 
   /** Mini-Brett (unter 200 px): ohne Koordinaten (`.cg-mini`, styles.scss) — auf 11–20 px breiten Feldern liegen sie

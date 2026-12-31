@@ -490,7 +490,9 @@
       "first": "Első lépés",
       "previous": "Előző lépés",
       "next": "Következő lépés",
-      "last": "Utolsó lépés"
+      "last": "Utolsó lépés",
+      "firstConfirm": "Biztosan a legelejére ugrasz?",
+      "lastConfirm": "Biztosan a legvégére ugrasz?"
     },
     "clockChart": {
       "title": "Időfelhasználás",

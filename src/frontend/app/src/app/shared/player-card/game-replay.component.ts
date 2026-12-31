@@ -11,6 +11,7 @@ import { scrollIntoContainer } from '@rh/shared/pgn-viewer/move-list.component';
 import { cardDate, cardLang, cardSan } from './card-lang';
 import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
 import { ShortcutId, shortcutOf } from '../shortcuts/shortcuts';
+import { ConfirmJumpDirective } from '../move-nav/confirm-jump.directive';
 
 /**
  * Eine Partie nachspielen (Spielerkarte → „Letzte Partien", Wunsch 2026-09-28: „die letzten Partien sollen auch klickbar
@@ -31,7 +32,7 @@ import { ShortcutId, shortcutOf } from '../shortcuts/shortcuts';
   selector: 'lh-game-replay',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpokenMovesDirective, BoardTapComponent, ChessBoardComponent, GameReviewComponent, TranslatePipe],
+  imports: [SpokenMovesDirective, BoardTapComponent, ChessBoardComponent, GameReviewComponent, TranslatePipe, ConfirmJumpDirective],
   template: `
     <div class="replay" #box tabindex="0" (keydown)="key($event)" [attr.aria-label]="'playerCard.replayGame' | translate">
       @if (showHead()) {
@@ -52,11 +53,11 @@ import { ShortcutId, shortcutOf } from '../shortcuts/shortcuts';
                   <button type="button" class="btn-link" (click)="side.set(null)">{{ 'playerCard.backToGame' | translate }}</button></p>
               }
               <div class="replay-nav" role="group" [attr.aria-label]="'playerCard.movesGroup' | translate">
-                <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.toStart' | translate" [disabled]="index() < 0" (click)="index.set(-1)">⏮</button>
+                <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.toStart' | translate" [disabled]="index() < 0" appConfirmJump="start" (jump)="index.set(-1)">⏮</button>
                 <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.stepBack' | translate" [disabled]="index() < 0" (click)="step(-1)">◀</button>
                 <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.stepForward' | translate" [disabled]="index() >= g.moves.length - 1" (click)="step(1)">▶</button>
                 <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.toEnd' | translate" [disabled]="index() >= g.moves.length - 1"
-                        (click)="index.set(g.moves.length - 1)">⏭</button>
+                        appConfirmJump="end" (jump)="index.set(g.moves.length - 1)">⏭</button>
               </div>
             </div>
             <div class="replay-moves rh-scroll-hint-y" #moveBox>

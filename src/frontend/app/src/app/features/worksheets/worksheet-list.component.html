@@ -32,7 +32,7 @@
               </button>
             } @else if (!emptyFormOpen()) {
               <!-- Leere Zwischenablage = eine Zeile (d2-rk-ws-list-clip); das Namensfeld klappt erst auf Tipp auf. -->
-              <button mat-stroked-button class="wl-new-empty" (click)="emptyFormOpen.set(true)">
+              <button mat-stroked-button class="wl-new-empty" (click)="openEmptyForm()">
                 <mat-icon>add</mat-icon>{{ 'worksheets.list.newEmpty' | translate }}
               </button>
             }
@@ -42,7 +42,7 @@
           <div class="wl-save">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>{{ 'worksheets.list.nameLabel' | translate }}</mat-label>
-              <input matInput [(ngModel)]="newName" maxlength="120"
+              <input #nameInput matInput [(ngModel)]="newName" maxlength="120"
                      (keyup.enter)="clip.itemCount > 0 ? saveClipboard() : createEmpty()" />
             </mat-form-field>
             @if (clip.itemCount > 0) {

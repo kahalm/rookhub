@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Injector, OnInit, afterNextRender, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -53,6 +53,8 @@ export class WorksheetListComponent implements OnInit {
   /** Aktives Themen-Filter; `null` = alle Blätter. */
   themeFilter: string | null = null;
 
+  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
+  private readonly injector = inject(Injector);
   private worksheets = inject(WorksheetService);
   private router = inject(Router);
   private snackbar = inject(SnackbarService);
@@ -122,6 +124,12 @@ export class WorksheetListComponent implements OnInit {
         this.cdr.markForCheck();
       },
     });
+  }
+
+  /** „Leeres Blatt“: Namensfeld aufklappen und gleich hineinspringen (der Knopf verschwindet, der Fokus ginge verloren). */
+  openEmptyForm(): void {
+    this.emptyFormOpen.set(true);
+    afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
   }
 
   /** Leeres Blatt anlegen (wenn man von vornherein weiß, wie es heißen soll). */

@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -58,6 +60,7 @@ describe('ReviewNavComponent', () => {
     expect(at(4)).toEqual([false, false, true, true]);
     expect(at(2)).toEqual([false, false, false, false]);
     expect((fixture.nativeElement as HTMLElement).querySelector('.review-counter')!.textContent).toBe('2 / 4');
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
     buttons().forEach(b => b.click());
     expect(events).toEqual(['first', 'prev', 'next', 'last']);
   });

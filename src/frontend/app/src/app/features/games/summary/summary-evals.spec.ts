@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -113,6 +114,7 @@ describe('Bewertung an den Brettern der Zusammenfassung', () => {
       providers: [provideHttpClient(), provideHttpClientTesting(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: AuthService, useValue: { currentUser: null, isLoggedIn: false } }, { provide: PreferencesService, useValue: prefs }],
     });
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
     const f = TestBed.createComponent(SummaryGameBoardComponent);
     f.componentRef.setInput('pgn', PGN);
     f.componentRef.setInput('evals', summaryEvalIndex(positions.fens, evals()));

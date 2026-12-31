@@ -9,6 +9,7 @@ import { LiveBoardPinComponent } from './live-board-pin.component';
 import { PinnedBoard } from './live-board-engines.service';
 import { LivePin, LivePinTarget } from './live-pins';
 import { LiveStudy, readLiveFsPrefs, writeLiveFsPrefs } from './live-study';
+import { ConfirmJumpDirective } from '@rh/shared/move-nav/confirm-jump.directive';
 
 /**
  * Seitenteil eines Live-Bretts im Vollbild (1.036.0): Blättern, „Zur Live-Stellung“, Engine an/aus + Linienzahl,
@@ -22,17 +23,17 @@ import { LiveStudy, readLiveFsPrefs, writeLiveFsPrefs } from './live-study';
   selector: 'app-live-board-study',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, SanPipe, MoveListComponent, LiveEnginePanelComponent, LiveBoardPinComponent],
+  imports: [ConfirmJumpDirective, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, MoveListComponent, LiveEnginePanelComponent, LiveBoardPinComponent],
   template: `
     @let s = study();
     <div class="ls-bar">
-      <button mat-icon-button type="button" class="ls-nav ls-first" (click)="s.first()" [disabled]="s.index() < 0 && !s.hasVariation()"
+      <button mat-icon-button type="button" class="ls-nav ls-first" appConfirmJump="start" (jump)="s.first()" [disabled]="s.index() < 0 && !s.hasVariation()"
               [attr.aria-label]="'pgnViewer.nav.first' | translate" [title]="'pgnViewer.nav.first' | translate"><mat-icon>first_page</mat-icon></button>
       <button mat-icon-button type="button" class="ls-nav ls-prev" (click)="s.prev()" [disabled]="s.index() < 0 && !s.session.variation().length"
               [attr.aria-label]="'pgnViewer.nav.previous' | translate" [title]="'pgnViewer.nav.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
       <button mat-icon-button type="button" class="ls-nav ls-next" (click)="s.next()" [disabled]="s.following() && !s.session.canRedo()"
               [attr.aria-label]="'pgnViewer.nav.next' | translate" [title]="'pgnViewer.nav.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-      <button mat-icon-button type="button" class="ls-nav ls-last" (click)="s.last()" [disabled]="s.atLive()"
+      <button mat-icon-button type="button" class="ls-nav ls-last" appConfirmJump="end" (jump)="s.last()" [disabled]="s.atLive()"
               [attr.aria-label]="'pgnViewer.nav.last' | translate" [title]="'pgnViewer.nav.last' | translate"><mat-icon>last_page</mat-icon></button>
       <span class="ls-spacer"></span>
       @if (s.atLive() && finished()) {

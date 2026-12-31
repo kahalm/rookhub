@@ -933,7 +933,9 @@
       "first": "First move",
       "previous": "Previous move",
       "next": "Next move",
-      "last": "Last move"
+      "last": "Last move",
+      "firstConfirm": "Really jump to the very beginning?",
+      "lastConfirm": "Really jump to the very end?"
     },
     "clockChart": {
       "title": "Time usage",

@@ -75,6 +75,10 @@ HTTPS bevorzugen: Über reines HTTP (außer `localhost`) fehlen Service Worker u
   500 px geht Chrome nicht: echte Handybreite (390) prüft der UI-Sweep, hier „schmal“ (~500) und „breit“ (≥ 1280).
 - Fehlgeschlagene Ladevorgänge stehen NICHT in der Konsole, nur in `read_network_requests` (Statuscodes ansehen).
 - `navigate` „back“ geht nur, wenn es einen Verlauf gibt. Die Zurück-Pfeile der App immer extra prüfen.
+- **„Zurück“ nur nach echten Mausklicks prüfen.** Ein Klick per Skript (`element.click()`) zählt für Chrome nicht als Bedienung:
+  Der Verlaufseintrag, der dabei entsteht, wird bei „Zurück“ übersprungen, und das sieht wie ein Fehler der App aus.
+- Fehler, die nur manchmal auftreten (Brett im Dialog, 1.243.4): Dialog mehrmals schließen und öffnen und messen statt nur
+  hinzusehen, dazu Fensterbreite und Zahl der Versuche notieren. Der User sieht im selben Tab mit und kann das Fenster ändern.
 - Native Dialoge (`alert`, `beforeunload`) legen den Tab lahm. Eigene ungespeicherte Eingaben erst speichern oder verwerfen.
 - Klemmt ein Werkzeug 2–3 Mal hintereinander: aufhören und dem User sagen, was klemmt.
 

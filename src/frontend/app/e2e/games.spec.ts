@@ -242,6 +242,7 @@ test.describe('Partie korrigieren', () => {
     await expect(move(page, 6)).toHaveText('d3');
     await expect(page.locator('.header .result')).toHaveText('½–½');
     await page.locator('.nav .nav-end').click();
+    await page.locator('app-confirm-dialog button').last().click();   // Rückfrage vor dem Sprung (1.243.4)
     await expectPosition(board(page), fenAfter(changed, 8));
     expect(await savedMoves(api, id)).toEqual(changed);
   });

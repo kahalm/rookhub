@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.243.4', date: '2026-12-31', changes: [
+      {
+        en: 'Playing through games, positions and lines: the buttons that jump to the very start or the very end now ask first. The Home and End keys still jump at once.',
+        de: 'Beim Durchspielen von Partien, Stellungen und Linien fragen die Knöpfe ganz an den Anfang und ganz ans Ende jetzt vorher nach. Die Tasten Pos1 und Ende springen weiterhin sofort.',
+      },
+      {
+        en: 'Fixed: in windows with a board, for example a master game, the pieces were sometimes shifted against the squares.',
+        de: 'Behoben: In Fenstern mit einem Brett, etwa bei einer Meisterpartie, saßen die Figuren manchmal neben ihren Feldern.',
+      },
+      {
+        en: 'Worksheets: “Empty sheet” puts the cursor straight into the name field, and a rejected FEN stays in the field so you can correct it.',
+        de: 'Aufgabenblätter: „Leeres Blatt“ setzt den Cursor gleich ins Namensfeld, und eine abgelehnte FEN bleibt zum Verbessern stehen.',
+      },
+    ],
+  },
+  {
     version: '1.243.3', date: '2026-12-31', changes: [
       {
         en: 'Internal: the date search engines see for the public start and feature pages now matches the texts changed in the design review.',
