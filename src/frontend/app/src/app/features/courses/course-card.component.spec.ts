@@ -489,6 +489,19 @@ describe('CourseCardComponent Design-Check d14', () => {
     expect((await render()).querySelector('.offline-toggle:not([disabled])')).not.toBeNull();
   });
 
+  it('ein Studienbuch ohne Aufgaben lässt sich herunterladen wie auf der Kursseite, ein leerer Kurs nicht', async () => {
+    const locked = async (over: Record<string, unknown>) => {
+      TestBed.resetTestingModule();
+      const el = await render(over);
+      (el.querySelector('button.mat-mdc-menu-trigger') as HTMLButtonElement).click();
+      await new Promise(r => setTimeout(r));
+      const items = ['.download-lines', '.download-tree'].map(s => document.querySelector(`.cdk-overlay-container ${s}`) as HTMLButtonElement);
+      return items.map(b => b.disabled);
+    };
+    expect(await locked({ puzzleCount: 0, infoLineCount: 3 })).toEqual([false, false]);
+    expect(await locked({ puzzleCount: 0, infoLineCount: 0 })).toEqual([true, true]);
+  });
+
   it('Herkunft und Satz ohne Aufgaben in der gemeinsamen Unterzeilen-Schrift', async () => {
     const el = await render({ puzzleCount: 0 }, { chessable: false, owner: 'anna' });
     const size = (s: string) => { const c = getComputedStyle(el.querySelector(s)!); return [c.fontSize, c.color]; };

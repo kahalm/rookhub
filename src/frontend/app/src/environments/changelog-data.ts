@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.245.7', date: '2026-12-31', changes: [
+      {
+        en: 'Courses: a study book without exercises can now be downloaded as lines or as a tree from the course list too, not only from the course page.',
+        de: 'Kurse: Ein Studienbuch ohne Aufgaben lässt sich jetzt auch in der Kursliste als Linien oder als Baum herunterladen, nicht nur auf der Kursseite.',
+      },
+    ],
+  },
+  {
     version: '1.245.6', date: '2026-12-31', changes: [
       {
         en: 'Confirmation questions: the button now names what it does (“Discard”, “Remove”, “Stop sharing”) instead of just “OK”, for example in the training timer, for friends, favourites, worksheets, shared links and imports.',

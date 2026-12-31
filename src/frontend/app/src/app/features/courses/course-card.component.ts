@@ -178,12 +178,12 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
                      Kalkulationsbüchern samt Lösung) — der Server sperrt beides dort (404). -->
                 @if (!course.isCalculation) {
                   <button mat-menu-item class="download-lines"
-                          [disabled]="course.puzzleCount === 0 || downloadingPgn" (click)="pgnDownload.emit('lines')">
+                          [disabled]="(course.puzzleCount === 0 && !hasInfoLines) || downloadingPgn" (click)="pgnDownload.emit('lines')">
                     <mat-icon>download</mat-icon>
                     <span>{{ 'common.downloadLines' | translate }}</span>
                   </button>
                   <button mat-menu-item class="download-tree"
-                          [disabled]="course.puzzleCount === 0 || downloadingPgn" (click)="pgnDownload.emit('tree')">
+                          [disabled]="(course.puzzleCount === 0 && !hasInfoLines) || downloadingPgn" (click)="pgnDownload.emit('tree')">
                     <mat-icon>account_tree</mat-icon>
                     <span>{{ 'common.downloadTree' | translate }}</span>
                   </button>
