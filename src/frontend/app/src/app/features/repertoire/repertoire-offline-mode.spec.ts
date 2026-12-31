@@ -63,7 +63,7 @@ describe('Repertoires offline', () => {
       fixture.detectChanges();
       expect(asked()).toEqual([]);
       expect(c.viewerService.lines.map(l => l.chapter)).toEqual(['Kapitel A']);
-      c.viewerService.selectLine(0);
+      c.onLineSelected(0);
       c.viewerService.goToMove(0);
       fixture.detectChanges();
       expect(el.textContent).toContain('Der Königsbauer.');

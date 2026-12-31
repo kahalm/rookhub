@@ -6,8 +6,12 @@ import { ViewStateService } from '../../core/view-state.service';
 import { mediaSignal } from '../layout/wide-media';
 
 /** Bereiche mit eigener Ansicht. Ein neuer Bereich ist nur eine weitere Kennung. */
-export type BoardArea = 'ownGames' | 'otherGames' | 'positions';
+export type BoardArea = 'ownGames' | 'otherGames' | 'positions' | 'repertoires' | 'courses';
 export type BoardDevice = 'pc' | 'phone';
+
+/** Eigene Züge im eigenen Repertoire: gleich in die Ergänzungen (Vorgabe) oder erst auf Knopfdruck. */
+export const OWN_MOVES_TO = ['supplement', 'ask'] as const;
+export type OwnMovesTo = typeof OWN_MOVES_TO[number];
 
 /** Was man an der Ansicht eines Bereichs einstellen kann; fehlt ein Wert, gilt die Vorgabe der Seite. */
 export interface BoardViewSettings {
@@ -20,18 +24,22 @@ export interface BoardViewSettings {
   /** Gezogene Brettbreite in px: ein Brett bzw. jedes von zweien. */
   size?: number;
   splitSize?: number;
+  /** Wohin eigene Züge gehen, nur in Repertoires. */
+  save?: OwnMovesTo;
 }
 type Stored = Partial<Record<BoardArea, Partial<Record<BoardDevice, BoardViewSettings>>>>;
 
 const VIEW_KEY = 'board.view';
 const LOCAL_KEY = 'rookhub_board_view';
-const AREAS: readonly BoardArea[] = ['ownGames', 'otherGames', 'positions'];
+const AREAS: readonly BoardArea[] = ['ownGames', 'otherGames', 'positions', 'repertoires', 'courses'];
 
 function parseSettings(raw: unknown): BoardViewSettings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, out: BoardViewSettings = {};
   for (const k of ['evals', 'split'] as const) if (typeof r[k] === 'boolean') out[k] = r[k];
   for (const k of ['size', 'splitSize'] as const) if (typeof r[k] === 'number' && r[k] > 0) out[k] = r[k];
   if (typeof r['tab'] === 'string') out.tab = r['tab'];
+  const save = OWN_MOVES_TO.find(t => t === r['save']);
+  if (save) out.save = save;
   return out;
 }
 

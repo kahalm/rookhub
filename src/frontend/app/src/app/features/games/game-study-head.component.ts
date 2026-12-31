@@ -16,7 +16,7 @@ const ICONS: Record<LineStudyState, string> = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule, TranslatePipe],
   template: `
-    <span class="title">{{ 'games.study.tab.moves' | translate }}@if (state()) {<span class="what"> · {{ 'games.ownAnalysis' | translate }}</span>}</span>
+    <span class="title">{{ 'games.study.tab.moves' | translate }}@if (state()) {<span class="what"> · {{ target() | translate }}</span>}</span>
     <span class="saving" role="status">
       @if (state(); as st) {
         @if (st === 'failed' || st === 'loadFailed') {
@@ -45,6 +45,8 @@ const ICONS: Record<LineStudyState, string> = {
 export class GameStudyHeadComponent {
   /** `null` = diese Partie hat keine eigene Analyse. */
   readonly state = input.required<LineStudyState | null>();
+  /** Wohin gespeichert wird. */
+  readonly target = input('games.ownAnalysis');
   readonly retry = output<void>();
   readonly icons = ICONS;
 }

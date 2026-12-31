@@ -62,10 +62,17 @@
     "area": {
       "ownGames": "vlastite partije",
       "otherGames": "tuđe partije",
-      "positions": "slobodne pozicije"
+      "positions": "slobodne pozicije",
+      "repertoires": "repertoari",
+      "courses": "tečajevi"
     },
     "evals": "Prikaži ocjene pri otvaranju",
     "evalsHint": "Gumb ispod ploče vrijedi samo za otvorenu partiju.",
+    "save": {
+      "title": "Vlastiti potezi u vlastitom repertoaru",
+      "supplement": "Odmah spremi u dopune",
+      "ask": "Spremi tek kad ih preuzmem"
+    },
     "split": "Druga ploča",
     "splitHint": "Prikazuje varijantu uz partiju ili zadržanu poziciju.",
     "tab": "Kartica pri otvaranju",
@@ -3013,14 +3020,12 @@
     "browse": {
       "title": "Pregled",
       "backToCourse": "Natrag na tečaj",
-      "allChapters": "Sva poglavlja",
       "noChapter": "Bez poglavlja",
       "lineCount": "Linija: {{count}}",
       "lineCountOne": "{{count}} linija",
       "empty": "Ovaj tečaj nema linija.",
       "line": "Linija",
       "infoLine": "Linija objašnjenja (bez kviza)",
-      "selectHint": "Odaberi liniju lijevo za pregled.",
       "play": "Automatska reprodukcija",
       "pause": "Pauza",
       "prevLine": "Prethodna linija",
@@ -9769,7 +9774,7 @@
       "split": "Druga ploča uklj./isklj.",
       "pin": "Zadrži poziciju",
       "tabMoves": "Kartica „Potezi“",
-      "tabReview": "Druga kartica („Pregled partije“, „Pozicija“ ili „Soba“)",
+      "tabReview": "Druga kartica („Pregled partije“, „Pozicija“, „Linije“ ili „Soba“)",
       "tabLookup": "Kartica „Pretraži“",
       "customize": "Prilagodi prikaz",
       "previous": "Potez natrag",

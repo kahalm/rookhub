@@ -45,6 +45,7 @@ const NO_TAP: Readonly<Record<string, string>> = {
   'src/app/features/games/sheet-workbench/sheet-workbench.component.html': 'auf dem Brett wird gezogen',
   'src/app/features/games/summary/summary-game-board.component.ts': 'auf dem Brett wird gezogen',
   'src/app/features/guess/position-filter-dialog.component.ts': 'auf dem Brett wird gezogen',
+  'src/app/features/lines/line-view.component.html': 'das Brett meldet den Tipp selbst (board-tapnav), ein Zug darauf wird eine eigene Variante',
   'src/app/features/puzzles/book-puzzle.component.html': 'auf dem Brett wird gezogen',
   'src/app/features/reconstruct/part-editor.component.ts': 'auf dem Brett wird gezogen',
   'src/app/features/repertoire/deviations/deviation-trainer.component.html': 'auf dem Brett wird gezogen',

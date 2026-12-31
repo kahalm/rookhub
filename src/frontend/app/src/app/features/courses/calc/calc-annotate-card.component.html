@@ -22,7 +22,7 @@
       </div>
       @if (!strip() || moreOpen()) {
       <div class="calc-symbols calc-evals">
-        @for (e of evals; track e) {
+        @for (e of evals(); track e) {
           <button type="button" class="calc-sym"
                   [class.calc-sym--on]="evaluation() === e"
                   [matTooltip]="evalTooltip(e)"

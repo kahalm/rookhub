@@ -1,25 +1,16 @@
-import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
-import { MatMenuModule } from '@angular/material/menu';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Key } from 'chessground/types';
-import { DrawShape } from 'chessground/draw';
 import { CourseService } from './course.service';
 import { BookPuzzleDto } from '../puzzles/puzzle.service';
 import { bookShareUrl } from '../puzzles/book-share-ref';
-import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
-import { parseMoveShapes } from '../puzzles/move-shapes.util';
-import { applyUci, fenSideToMove, moveNumberLabels, tryLoadFen } from '../../shared/chess/puzzle-move.util';
-import { CommentSegment } from '../puzzles/comment-variation.util';
-import { CommentBlockCache, lineStepAt } from '../puzzles/line-step.util';
-import { latestCommentUpTo } from '../puzzles/book-comment.util';
+import { fenSideToMove, tryLoadFen } from '../../shared/chess/puzzle-move.util';
 import { SnackbarService } from '../../core/snackbar.service';
 import { SendToWorksheetComponent } from '../worksheets/send-to-worksheet.component';
 import { WorksheetService } from '../worksheets/worksheet.service';
@@ -35,16 +26,18 @@ import { MarkSet } from '../../shared/lines/mark-set';
 import { CourseLanguageService, CourseRef } from './course-language.service';
 import { labelOr } from './course-language.util';
 import { CourseLangPickerComponent, MachineNoteComponent } from './course-lang-picker.component';
-import { commentKey, commentShortcuts, showActiveMove } from '../../shared/reading/comment-keys';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
-import { figurineNotation } from '../../shared/chess/san-notation';
-import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
+import { HasPresentation, PresentView } from '../../shared/present/present-frame';
+import { lineListKey } from '../../shared/reading/line-list-keys';
+import { pathOfCursor, placeOf } from '../../shared/reading/own-moves';
+import { ReadingCursor } from '../../shared/reading/reading-cursor';
+import { LineStore } from '../lines/line-store';
+import { injectLineStores } from '../lines/line-stores';
+import { LineViewComponent } from '../lines/line-view.component';
+import { courseReading, splitCourseComment } from './course-reading';
 import { publicOrigin } from '../../core/partner-site';
-import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
-import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
-import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 
 /** Eine Gruppe von Linien unter einem Kapitel (name=null → „ohne Kapitel"). Die Gruppierung selbst
  *  liegt in `shared/lines/chapter-groups.util` — sie teilt sich diese Ansicht mit der
@@ -58,268 +51,131 @@ interface ChapterGroup {
 }
 
 /**
- * „Durchsehen"-Ansicht eines Kurses: eine Liste ALLER Linien (optional auf ein Kapitel beschränkt)
- * links, rechts ein schreibgeschütztes Brett, auf dem die gewählte Linie Zug für Zug durchgeklickt
- * werden kann (◀/▶, Anfang/Ende, Auto-Wiedergabe, Pfeiltasten) — inkl. Zug-Kommentaren und
- * Chessable-Board-Annotationen wie in der Lösungs-Durchsicht des Buch-Puzzle-Solvers.
- *
- * Reines Ansehen: kein Quiz, kein Fortschritt, keine Zeitmessung. Stepping, Kommentar-Rückwärtssuche
- * und Kommentar-Segmente teilt sie sich mit dem Buch-Solver (`puzzles/line-step.util`,
- * `book-comment.util.latestCommentUpTo`) — ganze Linie ab FEN, Einleitung = Halbzug -1.
+ * „Durchsehen"-Ansicht eines Kurses: die gewählte Linie in der gemeinsamen Brettansicht (`app-line-view`), alle Linien
+ * (optional nur ein Kapitel) im Reiter „Linien“. Kein Quiz, kein Fortschritt, keine Zeitmessung; eigene Züge und
+ * Notizen landen in der „Eigenen Analyse“, der Kurs bleibt, wie er ist.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-course-browse',
   standalone: true,
   imports: [
-    SpokenMovesDirective, CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatMenuModule, IconLabelDirective,
-    MatDialogModule, TranslatePipe, PuzzleBoardComponent, LoadingSpinnerComponent,
-    SendToWorksheetComponent, CourseLangPickerComponent, MachineNoteComponent, SanPipe, LoadErrorComponent,
-    LineWhyComponent, BoardTapComponent, MoveNavComponent],
+    CommonModule, RouterModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective,
+    MatDialogModule, TranslatePipe, LoadingSpinnerComponent,
+    SendToWorksheetComponent, CourseLangPickerComponent, MachineNoteComponent, LoadErrorComponent,
+    LineWhyComponent, LineViewComponent],
   template: `
-    <div class="browse-container">
-      <div class="browse-head">
-        <!-- Eine Stufe hoch: zur Seite DIESES Kurses (Kapitel und Linien, ein Kapitel dort aufgeklappt), nicht zur
-             Kursliste — die erreicht man von dort (Nutzerwunsch 29.11.). Feste Route, trägt auch nach Direktaufruf. -->
-        <a mat-icon-button class="back-btn" [routerLink]="['/courses', bookId]" [queryParams]="backParams"
-           [appIconLabel]="'courses.browse.backToCourse' | translate">
-          <mat-icon>arrow_back</mat-icon>
-        </a>
-        <div class="head-text">
-          <h1>{{ bookTitle || ('courses.browse.title' | translate) }}</h1>
-          <p class="sub">
-            {{ chapterName !== undefined ? (chapterDisplay || ('courses.browse.noChapter' | translate)) : ('courses.browse.allChapters' | translate) }}
-            <span class="dot">·</span>{{ (lines.length === 1 ? 'courses.browse.lineCountOne' : 'courses.browse.lineCount') | translate:{ count: lines.length } }}
-          </p>
-        </div>
-        <span class="head-spacer"></span>
-        <app-course-lang-picker [languages]="courseLang.languages(langRef)"
-                                [value]="courseLang.effective(langRef)"
-                                (picked)="pickLanguage($event)" />
-        @if (marked.size > 0) {
-          <!-- UI-Sweep z1 (z1-rk-browse-titel): am Handy nur Symbol (Beschriftung als aria-label), damit der Kurstitel Platz hat. -->
-          <button mat-stroked-button class="fc-btn fc-btn--marked" (click)="openMarkedFlashcards()"
-                  [attr.aria-label]="('courses.flashcards.markedButton' | translate) + ' (' + marked.size + ')'"
-                  [matTooltip]="'courses.flashcards.markedTooltip' | translate">
-            <mat-icon>style</mat-icon>
-            <span class="fc-label">{{ 'courses.flashcards.markedButton' | translate }} </span>({{ marked.size }})
-          </button>
-        }
-        <button mat-stroked-button class="fc-btn" (click)="printFlashcards()" [disabled]="lines.length === 0"
-                [attr.aria-label]="'courses.flashcards.button' | translate"
-                [matTooltip]="'courses.flashcards.browseTooltip' | translate">
-          <mat-icon>style</mat-icon>
-          <span class="fc-label">{{ 'courses.flashcards.button' | translate }}</span>
-        </button>
-        <!-- UI-Sweep z3 (z3-rk-browse-symbolknopf): am Handy stehen die Flashcards-Aktionen ausgeschrieben im ⋮-Menü
-             statt als unbeschriftetes Symbol (das Symbol „style" war ohne Hover nicht zu deuten). -->
-        <button mat-icon-button class="fc-menu-btn" [matMenuTriggerFor]="fcMenu"
-                [attr.aria-label]="'common.moreActions' | translate">
-          <mat-icon>more_vert</mat-icon>
-        </button>
-        <mat-menu #fcMenu="matMenu" xPosition="before">
-          <button mat-menu-item class="fc-menu-all" (click)="printFlashcards()" [disabled]="lines.length === 0">
-            <mat-icon>style</mat-icon>
-            <span>{{ 'courses.flashcards.button' | translate }}</span>
-          </button>
-          @if (marked.size > 0) {
-            <button mat-menu-item class="fc-menu-marked" (click)="openMarkedFlashcards()">
-              <mat-icon>star</mat-icon>
-              <span>{{ 'courses.flashcards.markedButton' | translate }} ({{ marked.size }})</span>
-            </button>
-          }
-        </mat-menu>
+    @if (loading) {
+      <app-loading-spinner />
+    } @else if (loadError !== null || !selected || !store()) {
+      <div class="plain">
+        <a mat-button class="back-btn" [routerLink]="['/courses', bookId]" [queryParams]="backParams"><mat-icon>arrow_back</mat-icon>{{ 'courses.browse.backToCourse' | translate }}</a>
+        @if (loadError !== null) { <app-load-error [error]="loadError" messageKey="courses.browse.loadFailed" (retry)="retryLoad()" /> }
+        @else { <p class="empty-state">{{ 'courses.browse.empty' | translate }}</p> }
       </div>
-
-      @if (loading) {
-        <app-loading-spinner />
-      } @else if (loadError !== null) {
-        <app-load-error [error]="loadError" messageKey="courses.browse.loadFailed" (retry)="retryLoad()" />
-      } @else if (lines.length === 0) {
-        <p class="empty-state">{{ 'courses.browse.empty' | translate }}</p>
-      } @else {
-        <div class="browse-body">
-          <!-- Linien-Liste -->
-          <!-- Einfache Liste statt role=listbox (F1-016): die Zeilen tragen Kästchen und Knöpfe, eine Listbox darf nur
-               Optionen enthalten und verlangt Pfeiltasten-Bedienung. Die gewählte Linie meldet aria-current. -->
-          <aside class="line-list rh-scroll-hint-y" [attr.aria-label]="'courses.browse.lines' | translate">
-            @for (g of groups; track g.name) {
-              @if (chapterName === undefined && groups.length > 1) {
-                @if (foldChapters()) {
-                  <!-- Falz-Runde 16.10. (Handy 16–27 Bildschirme): einspaltig sind die Kapitel Aufklapper — offen ist das
-                       Kapitel der gewählten Linie, die übrigen zeigen nur Kopf + Linienzahl (4.6 Regel 11). -->
-                  <button type="button" class="chapter-head chapter-toggle" [attr.aria-expanded]="isChapterOpen(g)"
-                          (click)="toggleChapter(g)">
-                    <span class="chapter-name">{{ g.label || ('courses.browse.noChapter' | translate) }}</span>
-                    <span class="chapter-count">{{ (g.lines.length === 1 ? 'courses.browse.lineCountOne' : 'courses.browse.lineCount') | translate:{ count: g.lines.length } }}</span>
-                    <mat-icon aria-hidden="true">{{ isChapterOpen(g) ? 'expand_less' : 'expand_more' }}</mat-icon>
-                  </button>
-                } @else {
-                  <div class="chapter-head">{{ g.label || ('courses.browse.noChapter' | translate) }}</div>
-                }
-              }
-              @for (line of (chapterLinesShown(g)); track line.id) {
-                <div class="line-row" [class.active]="selected?.id === line.id">
-                  <!-- Persistente Flashcard-Markierung (Server, geräteübergreifend). -->
-                  <!-- Das Label ist die Trefferfläche (am Handy 44 × 44 px, d5-rk-browse-linienzeile-tippziel-klein). -->
-                  <label class="line-pick-hit">
-                    <input type="checkbox" class="line-pick" [checked]="marked.has(line.id)"
-                           (click)="toggleMark(line, $event)"
-                           [matTooltip]="'courses.flashcards.pick' | translate"
-                           [attr.aria-label]="'courses.flashcards.pick' | translate" />
-                  </label>
-                  <button type="button" class="line-item"
-                          [attr.aria-current]="selected?.id === line.id ? 'true' : null"
-                          (click)="selectLine(line)">
-                    @if (!line.isInfoOnly) {
-                      <span class="status-icon" [ngClass]="'status-' + lineStatus(line)">
-                        @if (lineStatus(line) === 'solved') {
-                          <mat-icon [matTooltip]="'courses.browse.solved' | translate">check_circle</mat-icon>
-                          <span class="sr-only">{{ 'courses.browse.solved' | translate }}</span>
-                        } @else if (lineStatus(line) === 'failed') {
-                          <mat-icon [matTooltip]="'courses.browse.failed' | translate">cancel</mat-icon>
-                          <span class="sr-only">{{ 'courses.browse.failed' | translate }}</span>
-                        }
-                      </span>
-                    }
-                    <span class="line-idx">{{ lineNumber(line) }}</span>
-                    <!-- UI-Sweep 2026-10-11 (r2-rp-browse-list): zweizeilig statt abgeschnitten, voller Titel im title. -->
-                    <span class="line-label" [attr.title]="lineTitle(line) || line.round || null">{{ lineTitle(line) || line.round || ('courses.browse.line' | translate) }}</span>
-                    @if (line.isInfoOnly) {
-                      <mat-icon class="info-badge" [matTooltip]="'courses.browse.infoLine' | translate">menu_book</mat-icon>
-                    }
-                  </button>
-                  <div class="line-actions">
-                    @if (isLoggedIn && !line.isInfoOnly) {
-                      <button mat-icon-button class="line-action" (click)="toggleFavorite(line, $event)"
-                              [class.faved]="isFavorite(line)"
-                              [appIconLabel]="(isFavorite(line) ? 'courses.browse.unfavorite' : 'courses.browse.favorite') | translate"
-                              [attr.aria-pressed]="isFavorite(line)">
-                        <mat-icon>{{ isFavorite(line) ? 'favorite' : 'favorite_border' }}</mat-icon>
-                      </button>
-                    }
-                    <button mat-icon-button class="line-action" (click)="shareLine(line, $event)"
-                            [appIconLabel]="'courses.browse.share' | translate">
-                      <mat-icon>share</mat-icon>
-                    </button>
-                  </div>
-                </div>
-              }
-            }
-          </aside>
-
-          <!-- Brett + Steuerung -->
-          <section class="board-pane">
-            @if (selected) {
-              <div class="board-wrap">
-                <app-puzzle-board
-                  [taskKey]="selected.id"
-                  [fen]="variationPreview ? variationPreview.fen : boardFen"
-                  [orientation]="orientation"
-                  [turnColor]="turnColor"
-                  [lastMove]="variationPreview ? variationPreview.lastMove : lastMove"
-                  [viewOnly]="true"
-                  [check]="variationPreview ? false : isCheck"
-                  [reviewShapes]="variationPreview ? [] : reviewShapes"
-                />
-                <app-board-tap (previous)="prevPly()" (next)="nextPly()" />
-              </div>
-
-              <!-- Alles zum Brett in EINER Hülle: sie hat normal keinen eigenen Kasten (display: contents), im
-                   App-Vollbild quer wird daraus die Spalte neben dem Brett. -->
-              <div class="board-side">
-              <div class="controls">
-                <app-move-nav keys [atStart]="plyIndex === 0" [atEnd]="plyIndex >= totalPlies" (first)="first()" (previous)="prevPly()" (next)="nextPly()" (last)="last()">
-                  <span class="ply-count">{{ plyIndex }} / {{ totalPlies }}</span>
-                </app-move-nav>
-                <button mat-icon-button (click)="toggleAutoplay()"
-                        [appIconLabel]="(autoplay ? 'courses.browse.pause' : 'courses.browse.play') | translate">
-                  <mat-icon>{{ autoplay ? 'pause' : 'play_arrow' }}</mat-icon>
-                </button>
-                <!-- Genau DIESE Stellung aufs Aufgabenblatt — auch mitten in der Linie. -->
-                <app-send-to-worksheet [asButton]="true" labelKey="worksheets.send.position"
-                                       (pick)="sendPositionToWorksheet($event)" />
-              </div>
-
-              @if (sanMoves.length) {
-                <div class="move-strip">
-                  @for (m of sanMoves; track $index) {
-                    <!-- a1-rk-zugnummer-allein: Zugnummer + weißer Zug als ein Stück — die Zeile bricht nie
-                         hinter „5.“ um (DESIGN 5.13). -->
-                    @if (moveNumbers[$index]; as no) {
-                      <span class="move-pair"><span class="move-no">{{ no }}</span><button class="san" appSpokenMoves [class.current]="plyIndex === $index + 1"
-                              (click)="goTo($index + 1)">{{ m | san }}</button></span>
-                    } @else {
-                      <button class="san" appSpokenMoves [class.current]="plyIndex === $index + 1"
-                              (click)="goTo($index + 1)">{{ m | san }}</button>
-                    }
-                  }
-                </div>
-              }
-
-              <!-- Persönliche Taktiken (1.001.0): warum die Linie zu ihrer Partie gehört. -->
-              <app-line-why class="browse-why" [why]="selected?.why ?? null" />
-              @if (comment) {
-                <mat-card class="comment-card">
-                  <mat-card-content>
-                    @for (block of commentBlocks; track $index) {
-                      <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" [class.active]="seg === activeMove" [attr.aria-current]="seg === activeMove ? 'true' : null" [attr.aria-label]="figurine() ? (seg.move | san:'spokenText') : null" (click)="previewVariationMove(seg)">{{ seg.move | san:'text' }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
-                    }
-                    @if (variationPreview) {
-                      <div class="cmt-variation-bar">
-                        <span>{{ (variationPreview.threat ? 'book.variation.previewingThreat' : 'book.variation.previewing') | translate }}</span>
-                        <button mat-stroked-button type="button" (click)="exitVariationPreview()">
-                          <mat-icon>undo</mat-icon> {{ 'common.back' | translate }}
-                        </button>
-                      </div>
-                    }
-                    @if (selected.commentMachine) {
-                      <app-machine-note [clickable]="!!courseLang.source(langRef)" (original)="showOriginal()" />
-                    }
-                  </mat-card-content>
-                </mat-card>
-              }
-
-              <div class="line-nav">
-                <button mat-stroked-button (click)="prevLine()" [disabled]="selectedIndex <= 0">
-                  <mat-icon>chevron_left</mat-icon>{{ 'courses.browse.prevLine' | translate }}
-                </button>
-                <button mat-stroked-button (click)="nextLine()" [disabled]="selectedIndex >= lines.length - 1">
-                  {{ 'courses.browse.nextLine' | translate }}<mat-icon>chevron_right</mat-icon>
-                </button>
-              </div>
-              </div>
-            } @else {
-              <p class="select-hint">{{ 'courses.browse.selectHint' | translate }}</p>
-            }
-          </section>
+    } @else {
+      <app-line-view with-lines area="courses" [cursor]="reading" [store]="store()!" [title]="lineTitle(selected) || selected.round || bookTitle" [chips]="chips"
+                     [flipped]="orientation === 'black'" [split]="splitComment" [playable]="playable">
+        <!-- Eine Stufe hoch: zur Seite DIESES Kurses, ein Kapitel dort aufgeklappt, nicht zur Kursliste (Nutzerwunsch 29.11.). -->
+        <a mat-icon-button class="back back-btn" [routerLink]="['/courses', bookId]" [queryParams]="backParams" [appIconLabel]="'courses.browse.backToCourse' | translate"><mat-icon>arrow_back</mat-icon></a>
+        <div line-actions class="line-step">
+          <button mat-icon-button type="button" class="prev-line" (click)="prevLine()" [disabled]="selectedIndex <= 0" [appIconLabel]="'courses.browse.prevLine' | translate"><mat-icon>chevron_left</mat-icon></button>
+          <span>{{ 'repertoire.shareLine.lineOf' | translate: { n: selectedIndex + 1, total: lines.length } }}</span>
+          <button mat-icon-button type="button" class="next-line" (click)="nextLine()" [disabled]="selectedIndex >= lines.length - 1" [appIconLabel]="'courses.browse.nextLine' | translate"><mat-icon>chevron_right</mat-icon></button>
+          <button mat-icon-button type="button" class="autoplay" (click)="toggleAutoplay()" [appIconLabel]="(autoplay() ? 'courses.browse.pause' : 'courses.browse.play') | translate">
+            <mat-icon>{{ autoplay() ? 'pause' : 'play_arrow' }}</mat-icon>
+          </button>
+          <!-- Genau DIESE Stellung aufs Aufgabenblatt, auch mitten in der Linie. -->
+          <app-send-to-worksheet [asButton]="true" labelKey="worksheets.send.position" (pick)="sendPositionToWorksheet($event)" />
         </div>
-      }
-    </div>
+        <!-- Persönliche Taktiken (1.001.0): warum die Linie zu ihrer Partie gehört. -->
+        <app-line-why line-lead class="browse-why" [why]="selected.why ?? null" />
+        @if (selected.commentMachine) { <app-machine-note line-foot [clickable]="!!courseLang.source(langRef)" (original)="showOriginal()" /> }
+        <section line-list class="line-list" [attr.aria-label]="'courses.browse.lines' | translate">
+          <div class="list-tools">
+            <app-course-lang-picker [languages]="courseLang.languages(langRef)" [value]="courseLang.effective(langRef)" (picked)="pickLanguage($event)" />
+            <button mat-stroked-button type="button" class="fc-btn" (click)="printFlashcards()" [matTooltip]="'courses.flashcards.browseTooltip' | translate"><mat-icon>style</mat-icon>{{ 'courses.flashcards.button' | translate }}</button>
+            @if (marked.size > 0) {
+              <button mat-stroked-button type="button" class="fc-btn fc-btn--marked" (click)="openMarkedFlashcards()" [matTooltip]="'courses.flashcards.markedTooltip' | translate"><mat-icon>star</mat-icon>{{ 'courses.flashcards.markedButton' | translate }} ({{ marked.size }})</button>
+            }
+          </div>
+          <!-- Einfache Liste statt role=listbox (F1-016): die Zeilen tragen Kästchen und Knöpfe, eine Listbox darf nur Optionen
+               enthalten und verlangt Pfeiltasten-Bedienung. Die gewählte Linie meldet aria-current. -->
+          @for (g of groups; track g.name) {
+            @if (chapterName === undefined && groups.length > 1) {
+              @if (foldChapters()) {
+                <!-- Falz-Runde 16.10. (Handy 16–27 Bildschirme): einspaltig sind die Kapitel Aufklapper — offen ist das
+                     Kapitel der gewählten Linie, die übrigen zeigen nur Kopf + Linienzahl (4.6 Regel 11). -->
+                <button type="button" class="chapter-head chapter-toggle" [attr.aria-expanded]="isChapterOpen(g)"
+                        (click)="toggleChapter(g)">
+                  <span class="chapter-name">{{ g.label || ('courses.browse.noChapter' | translate) }}</span>
+                  <span class="chapter-count">{{ (g.lines.length === 1 ? 'courses.browse.lineCountOne' : 'courses.browse.lineCount') | translate:{ count: g.lines.length } }}</span>
+                  <mat-icon aria-hidden="true">{{ isChapterOpen(g) ? 'expand_less' : 'expand_more' }}</mat-icon>
+                </button>
+              } @else {
+                <div class="chapter-head">{{ g.label || ('courses.browse.noChapter' | translate) }}</div>
+              }
+            }
+            @for (line of (chapterLinesShown(g)); track line.id) {
+              <div class="line-row" [class.active]="selected?.id === line.id">
+                <!-- Persistente Flashcard-Markierung (Server, geräteübergreifend). -->
+                <!-- Das Label ist die Trefferfläche (am Handy 44 × 44 px, d5-rk-browse-linienzeile-tippziel-klein). -->
+                <label class="line-pick-hit">
+                  <input type="checkbox" class="line-pick" [checked]="marked.has(line.id)"
+                         (click)="toggleMark(line, $event)"
+                         [matTooltip]="'courses.flashcards.pick' | translate"
+                         [attr.aria-label]="'courses.flashcards.pick' | translate" />
+                </label>
+                <button type="button" class="line-item"
+                        [attr.aria-current]="selected?.id === line.id ? 'true' : null"
+                        (click)="selectLine(line)">
+                  @if (!line.isInfoOnly) {
+                    <span class="status-icon" [ngClass]="'status-' + lineStatus(line)">
+                      @if (lineStatus(line) === 'solved') {
+                        <mat-icon [matTooltip]="'courses.browse.solved' | translate">check_circle</mat-icon>
+                        <span class="sr-only">{{ 'courses.browse.solved' | translate }}</span>
+                      } @else if (lineStatus(line) === 'failed') {
+                        <mat-icon [matTooltip]="'courses.browse.failed' | translate">cancel</mat-icon>
+                        <span class="sr-only">{{ 'courses.browse.failed' | translate }}</span>
+                      }
+                    </span>
+                  }
+                  <span class="line-idx">{{ lineNumber(line) }}</span>
+                  <!-- UI-Sweep 2026-10-11 (r2-rp-browse-list): zweizeilig statt abgeschnitten, voller Titel im title. -->
+                  <span class="line-label" [attr.title]="lineTitle(line) || line.round || null">{{ lineTitle(line) || line.round || ('courses.browse.line' | translate) }}</span>
+                  @if (line.isInfoOnly) {
+                    <mat-icon class="info-badge" [matTooltip]="'courses.browse.infoLine' | translate">menu_book</mat-icon>
+                  }
+                </button>
+                <div class="line-actions">
+                  @if (isLoggedIn && !line.isInfoOnly) {
+                    <button mat-icon-button class="line-action" (click)="toggleFavorite(line, $event)"
+                            [class.faved]="isFavorite(line)"
+                            [appIconLabel]="(isFavorite(line) ? 'courses.browse.unfavorite' : 'courses.browse.favorite') | translate"
+                            [attr.aria-pressed]="isFavorite(line)">
+                      <mat-icon>{{ isFavorite(line) ? 'favorite' : 'favorite_border' }}</mat-icon>
+                    </button>
+                  }
+                  <button mat-icon-button class="line-action" (click)="shareLine(line, $event)"
+                          [appIconLabel]="'courses.browse.share' | translate">
+                    <mat-icon>share</mat-icon>
+                  </button>
+                </div>
+              </div>
+            }
+          }
+        </section>
+      </app-line-view>
+    }
   `,
   styles: [`
-    /* App-Vollbild (Host-Klasse auf app-root): Seitenkopf weg — das Brett bekommt den Platz. */
-    :host-context(.app-fullscreen) .browse-head { display: none; }
-    .browse-container { max-width: min(var(--page-max-width), 96vw); margin: 16px auto; padding: 0 16px; }
-    .browse-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-    .head-spacer { flex: 1; }
+    .plain { max-width: min(var(--page-max-width), 96vw); margin: 16px auto; padding: 0 16px; box-sizing: border-box; }
+    .empty-state { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; }
+    .line-step { display: flex; align-items: center; font-size: 0.85rem; white-space: nowrap; }
+    .list-tools { display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 8px; }
     .line-pick-hit { display: inline-flex; align-items: center; justify-content: center; flex: none;
       align-self: stretch; padding: 0 2px 0 6px; cursor: pointer; }
     .line-pick { margin: 0; cursor: pointer; accent-color: var(--mat-sys-primary); }
-    .head-text { min-width: 0; }
-    .head-text h1 { margin: 0; font-size: 1.25rem; }
-    .sub { margin: 2px 0 0; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.85rem; }
-    .dot { margin: 0 6px; opacity: 0.5; }
-    .empty-state, .select-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; }
-    .select-hint { padding: 16px 0; }
-
-    .browse-body { display: flex; gap: 16px; align-items: flex-start; }
-    /* UI-Sweep 2026-10-11 (r2-rp-browse-list): Liste breiter (Titel wie „PATTERN 1 (#1) Increasing Pawn Power"
-       waren sonst nicht unterscheidbar), die Lücke zum Brett schrumpft dafür. */
-    .line-list {
-      flex: 0 0 clamp(300px, 34vw, 460px); max-height: calc(100vh - 160px); overflow-y: auto;
-      border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; padding: 4px;
-    }
     .chapter-head {
       font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
       color: color-mix(in srgb, var(--rh-ink) 55%, transparent); padding: 10px 8px 4px;
@@ -376,125 +232,9 @@ interface ChapterGroup {
       .line-pick { width: 20px; height: 20px; }
       .line-action { width: 44px; height: 44px; line-height: 44px; --mdc-icon-button-state-layer-size: 44px; }
     }
-
-    /* UI-Sweep 2026-10-11 (d2-rk-browse-gross-brett-klein): am großen Bildschirm wächst das Brett mit der Höhe
-       (bis 820 px), Zugleiste und Linienknöpfe bleiben über der Falz. a1-rk-browse-laptop-linienknoepfe-falz: die
-       Untergrenze 560 px schob „Vorige/Nächste Linie“ am Laptop (1366 × 768) unter die Falz — jetzt 400 px, sodass
-       das Brett dort der Höhe folgt (≈ 444 px). 324 px = 158 px darüber, 154 px Leiste, einzeilige Zugfolge und Linienknöpfe
-       darunter, 12 px Luft. --browse-board ist die EINE Breite für Brett, Zugfolge und Kommentar (d15-rk-browse-zugfolge-brettkante). */
-    .board-pane {
-      --browse-board: min(60vw, max(400px, calc(100vh - 324px)), 820px);
-      flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px;
-    }
-    .board-wrap { position: relative; width: 100%; max-width: var(--browse-board); }
-    .board-side { display: contents; }
-    .ply-count { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
-    /* Mit app-move-nav misst die Leiste 348 px (Maus) bzw. 364 px (Finger), ab 100 Halbzügen rund 13 px mehr. Schmale
-       Handys lassen zuerst den Abstand weg (Finger 328 px, passt bei 360 px Breite); was dann nicht passt, bricht um,
-       statt aus dem Fenster zu ragen. Die Tippflächen bleiben gleich groß. */
-    .controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; }
-    @media (max-width: 411.98px) { .controls { column-gap: 0; } }
-    .move-strip {
-      display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: baseline; width: 100%;
-      max-width: var(--browse-board); font-size: 0.85rem;
-    }
-    /* UI-Sweep v1 (v1-rk-browse-zugliste-handy-abgeschnitten): kein eigener Scrollkasten (DESIGN 5.11) — die
-       ganze Zugfolge bricht um, die Linienknöpfe rutschen nach unten statt eine halbe Zeile abzuschneiden. */
-    .move-no { opacity: 0.5; font-variant-numeric: tabular-nums; margin-left: 4px; }
-    .move-pair { display: inline-flex; align-items: baseline; white-space: nowrap; }
-    .san { background: none; border: none; cursor: pointer; color: inherit; padding: 1px 4px; border-radius: 4px; font-size: 0.85rem; }
-    .san:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-    .san.current { background: color-mix(in srgb, var(--mat-sys-primary, #1565c0) 22%, transparent); font-weight: 700; }
-    .comment-card, .browse-why { width: 100%; max-width: var(--browse-board); }
-    .comment-card p { margin: 0 0 6px; }
-    .comment-card p:last-child { margin-bottom: 0; }
-    .comment-card p.cmt-heading { font-weight: 700; margin-bottom: 2px; }
-    .cmt-move {
-      font: inherit; font-weight: 600; cursor: pointer;
-      color: var(--mat-sys-primary, #1565c0);
-      background: color-mix(in srgb, currentColor 10%, transparent);
-      border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-      border-radius: 4px; padding: 0 4px; margin: 0 1px; white-space: nowrap;
-    }
-    .cmt-move.active { scroll-margin: 16px; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
-    .cmt-move:not(.active):hover { background: color-mix(in srgb, currentColor 22%, transparent); }
-    .cmt-variation-bar {
-      display: flex; align-items: center; gap: 8px; margin-top: 6px;
-      font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 70%, transparent);
-    }
-    .line-nav { display: flex; gap: 8px; }
-    @media (max-width: 299.98px) { .line-nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
-
-    /* a1-rk-browse-breitstufe (DESIGN 4.1): Brettseite ab 2400 px im breiten Token; das Brett wächst nur bis zur
-       Fensterhöhe. */
-    @media (min-width: 2400px) {
-      .browse-container { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
-      .board-pane { --browse-board: min(60vw, calc(100vh - 324px)); }
-    }
-
-    /* Einspaltig bis 899.98 px (DESIGN 4.2/5.12, b1-rk-browse-tablet-eng): am Tablet stand sonst eine 300-px-Liste mit
-       gekappten Titeln neben einem 456-px-Brett. Das Brett steht mittig bis Fensterhöhe; die Liste läuft in voller
-       Breite mit der Seite — kein 260-px-Kasten im Kasten (DESIGN 5.3, b1-rk-browse-liste-kasten-einspaltig), die
-       Kapitelköpfe kleben beim Scrollen oben und halten die lange Liste einordenbar (4.6 Nr. 11/12). */
-    @media (max-width: 899.98px) {
-      .browse-body { flex-direction: column; }
-      .line-list { flex: none; width: 100%; max-height: none; overflow: visible; background: none; }
-      .chapter-head { position: sticky; top: 0; z-index: 1; background: var(--mat-sys-surface); }
-      /* UI-Sweep 2026-10-11 (d2-rk-browse-handy-liste-vor-brett): einspaltig ist das Brett die Hauptsache — es steht
-         vor der Linienliste. */
-      .board-pane { --browse-board: min(100%, max(320px, calc(100vh - 300px))); order: -1; align-self: stretch; }
-    }
-    @media (max-width: 768px) {
-      /* Der Titel bleibt einzeilig mit „…". */
-      .head-text h1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    }
-    /* App-Vollbild ab 900 px (Nutzermeldung 2026-12-13, Boox Tab X C): das Brett so groß, wie es die Fläche zulässt —
-       vorher blieb es neben der Linienliste bei 566 px (hochkant) bzw. 659 px (quer), und darunter war alles leer.
-       Quer: Brett links über die Höhe, rechts Steuerung, Züge, Kommentar und darunter die Liste. 370 px für die rechte
-       Spalte, davon bleiben ihr 342 px: die Steuerleiste misst ohne Abstand 328 px (Finger) bzw. 312 px (Maus), ab
-       100 Halbzügen rund 13 px mehr. Rechts oben Platz für die beiden Vollbild-Knöpfe. */
-    @media (min-width: 900px) and (orientation: landscape) {
-      :host-context(.app-fullscreen) {
-        .browse-container { max-width: none; margin: 0; padding: 0.5rem; }
-        .browse-body { display: grid; gap: 0.5rem 0.75rem; align-items: start; height: calc(100vh - 1rem);
-          grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-        .board-pane { display: contents; }
-        .board-wrap { grid-column: 1; grid-row: 1 / span 2; max-width: none; width: min(calc(100vh - 1rem), calc(100vw - 370px)); }
-        .board-side { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; align-items: center; gap: 12px;
-          max-height: calc(100vh - 1rem - 240px); overflow-y: auto; padding-top: 38px; }
-        .controls { column-gap: 0; }
-        .select-hint { grid-column: 2; grid-row: 1; }
-        .line-list { grid-column: 2; grid-row: 2; max-height: 100%; box-sizing: border-box; }
-        .move-strip, .comment-card, .browse-why { max-width: none; }
-      }
-    }
-    /* Hochkant: einspaltig wie unter 900 px — Brett über die volle Breite, Steuerung und Liste darunter. */
-    @media (min-width: 900px) and (orientation: portrait) {
-      :host-context(.app-fullscreen) {
-        .browse-container { max-width: none; margin: 0; padding: 42px 0.5rem 0.5rem; }
-        .browse-body { flex-direction: column; }
-        .board-pane { order: -1; align-self: stretch; }
-        .board-wrap { max-width: min(100%, calc(100vh - 42px - 14rem)); }
-        .move-strip, .comment-card, .browse-why { max-width: min(100%, calc(100vh - 42px - 14rem)); }
-        .line-list { flex: none; width: 100%; box-sizing: border-box; max-height: none; overflow: visible; background: none; }
-        .chapter-head { position: sticky; top: 0; z-index: 1; background: var(--mat-sys-surface); }
-      }
-    }
-    .fc-menu-btn { display: none; }
-    /* UI-Sweep z1 (z1-rk-browse-titel): am Handy darf der Kurstitel zwei Zeilen haben (sonst blieb nur „100 Endspiele, die …"),
-       der Flashcards-Knopf wird zum Symbolknopf. */
-    @media (max-width: 599.98px) {
-      .head-text { flex: 1 1 auto; }
-      .head-text h1 { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-        overflow: hidden; font-size: 1.1rem; line-height: 1.3; }
-      .head-spacer { display: none; }
-      .fc-btn { display: none; }
-      .fc-menu-btn { display: inline-flex; flex: 0 0 auto; }
-    }
   `]
 })
-export class CourseBrowseComponent implements OnInit, OnDestroy {
-  readonly figurine = figurineNotation;
+export class CourseBrowseComponent implements OnInit, OnDestroy, HasPresentation {
   bookId!: number;
   /** undefined = ganzes Buch; sonst der (aufgelöste) Kapitelname (null = „ohne Kapitel"). */
   chapterName: string | null | undefined = undefined;
@@ -524,31 +264,19 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   selected: BookPuzzleDto | null = null;
   selectedIndex = -1;
 
-  // Zug-Durchsicht-Zustand der aktuellen Linie
-  plyIndex = 0;
-  totalPlies = 0;
-  boardFen = '';
+  readonly reading = new ReadingCursor();
+  readonly splitComment = splitCourseComment;
+  readonly store = signal<LineStore | null>(null);
+  private readonly lineStores = injectLineStores(this.reading);
   orientation: 'white' | 'black' = 'white';
-  turnColor: 'white' | 'black' = 'white';
-  lastMove?: [Key, Key];
-  isCheck = false;
-  comment: string | null = null;
-  reviewShapes: DrawShape[] = [];
-  sanMoves: string[] = [];
-  /** Zugnummer vor jedem Halbzug des Streifens („23…"/„24." bzw. null) — aus Seite am Zug und
-   *  Vollzugzähler der Linien-FEN, nicht „Weiß ab 1." (Kurslinien beginnen oft mitten in der Partie). */
-  moveNumbers: (string | null)[] = [];
+  /** Muster-Diagramme, die keine Regelstellung sind, lassen sich nur ansehen. */
+  playable = true;
 
-
-  autoplay = false;
-
-  /** Brett-Vorschau eines angeklickten Kommentar-Zugs (überlagert boardFen/lastMove); null = aus. */
-  variationPreview: { fen: string; lastMove: [Key, Key]; threat?: boolean } | null = null;
-  private readonly cmtCache = new CommentBlockCache();
-
-  private uciMoves: string[] = [];
-  private shapesByPly: Record<number, DrawShape[]> = {};
+  readonly autoplay = signal(false);
   private autoplayTimer: ReturnType<typeof setInterval> | null = null;
+
+  private readonly lineView = viewChild(LineViewComponent);
+  presentView(): PresentView | null { return this.lineView()?.presentView() ?? null; }
 
   /** Bearbeitungsstatus je Linie (✓ gelöst / ✗ versucht-aber-nicht-gelöst) + favorisierte Linien. */
   private solvedIds = new Set<number>();
@@ -592,31 +320,10 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
 
   get isLoggedIn(): boolean { return this.auth.isLoggedIn; }
 
-  get commentLines(): string[] {
-    return (this.comment ?? '').split(/\n{2,}|\n/).map(s => s.trim()).filter(Boolean);
+  get chips(): string[] {
+    const line = this.selected;
+    return line ? [this.bookTitle, labelOr(line.chapterLabel, line.chapter) ?? ''].filter(Boolean) : [];
   }
-
-  /** {@link commentLines} in klickbare Segmente zerlegt (Text + spielbare Zug-Chips). Gecacht je
-   *  Linie + Kommentar-Inhalt — die Auflösung hängt nur von Linien-FEN/-Zügen ab, nicht vom Ply. */
-  get commentBlocks(): CommentSegment[][] {
-    return this.cmtCache.get(this.selected?.id ?? 0, this.commentLines, this.selected?.fen ?? '', () => this.uciMoves,
-      { moveComments: this.selected?.moveComments });
-  }
-
-  /** Spielt die angeklickte Variante bis zu diesem Zug als Brett-Vorschau (view-only). */
-  previewVariationMove(seg: CommentSegment): void {
-    if (!seg.fen || !seg.from || !seg.to) return;
-    this.stopAutoplay();
-    this.pickedMove = seg;
-    this.variationPreview = { fen: seg.fen, lastMove: [seg.from as Key, seg.to as Key], ...(seg.threat ? { threat: true } : {}) };
-  }
-
-  private pickedMove: CommentSegment | null = null;
-  /** Der Kommentarzug, dessen Stellung auf dem Brett steht. */
-  get activeMove(): CommentSegment | null { return this.variationPreview ? this.pickedMove : null; }
-
-  /** Vorschau beenden → zurück zur aktuellen Linien-Stellung. */
-  exitVariationPreview(): void { this.variationPreview = null; }
 
   ngOnInit(): void {
     this.bookId = Number(this.route.snapshot.paramMap.get('bookId'));
@@ -637,25 +344,25 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
    * man drucken will.
    */
   sendPositionToWorksheet(target: number | null): void {
-    const preview = this.variationPreview;
-    const fen = preview ? preview.fen : this.boardFen;
-    if (!fen || !this.selected) return;
+    const line = this.selected, c = this.reading;
+    if (!line) return;
+    // In einer Variante gibt es keine Lösung: dann bleibt die Aufgabe eine zum Rechnen.
+    const main = !c.away(), at = c.index() + 1, fen = c.position().fen;
     // Steht das Brett genau auf der Aufgabenstellung der Linie, kommt der Kommentar mit, den der Löser dort
     // vor dem ersten eigenen Zug zeigt (ohne Lösung) — mitten in der Linie passte er nicht zur Stellung.
-    const sp = typeof this.selected.startPly === 'number' ? this.selected.startPly : 0;
-    const text = !preview && this.plyIndex === Math.max(sp + 1, 0) ? preMoveComment(this.selected) : '';
+    const sp = typeof line.startPly === 'number' ? line.startPly : 0;
+    const text = main && at === Math.max(sp + 1, 0) ? preMoveComment(line) : '';
     this.worksheets.sendAndNotify(target, [{
       fen,
       ...(text ? { text } : {}),
       // Ausrichtung = wer HIER am Zug ist (nicht die Sicht der Linie): auf dem Blatt und hinter
       // dem geteilten Link löst diese Seite die Aufgabe.
-      orientation: this.turnColor,
-      // Lösung = der Rest der Linie ab dieser Stelle. In einer Varianten-Vorschau gibt es keine
-      // (die Züge stehen nur im Kommentar) — dann bleibt die Aufgabe eine zum Rechnen.
-      solutionMoves: preview ? '' : this.uciMoves.slice(this.plyIndex).join(' '),
-      sourceThemes: this.selected.tags ?? '',
+      orientation: fenSideToMove(fen) === 'w' ? 'white' : 'black',
+      // Der Rest der Kurslinie, ohne selbst angehängte Züge.
+      solutionMoves: main ? line.moves.split(' ').filter(Boolean).slice(at).join(' ') : '',
+      sourceThemes: line.tags ?? '',
       source: 'Book',
-      sourceId: this.selected.id,
+      sourceId: line.id,
       bookId: this.bookId,
     }]);
   }
@@ -680,6 +387,7 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.stopAutoplay();
+    this.closeLine();
   }
 
   /**
@@ -687,7 +395,7 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
    * dieselbe Linie und denselben Halbzug wieder aufschlagen (nur die Texte ändern sich).
    */
   private load(chapterIndex: number | null, keepPosition = false): void {
-    const keep = keepPosition && this.selected ? { id: this.selected.id, ply: this.plyIndex } : null;
+    const keep = keepPosition && this.selected ? { id: this.selected.id, path: pathOfCursor(this.reading) } : null;
     if (!keep) { this.loading = true; this.loadError = null; }
     // Sprachwechsel (keep): die Linien stehen schon — nur melden, nicht durch den Ladefehler ersetzen.
     const failed = (err: unknown) => {
@@ -730,13 +438,14 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   /** „Erneut versuchen“ des Ladefehlers. */
   retryLoad(): void { this.load(this.chapterIndex); }
 
-  private setLines(lines: BookPuzzleDto[], keep: { id: number; ply: number } | null = null): void {
+  private setLines(lines: BookPuzzleDto[], keep: { id: number; path: string[] } | null = null): void {
     this.lines = lines;
     this.groups = this.groupByChapter(lines);
     const again = keep ? lines.find(l => l.id === keep.id) : undefined;
     if (again) {
       this.selectLine(again);
-      this.goTo(keep!.ply);
+      const at = placeOf(this.reading.lines(), keep!.path);
+      if (at) this.reading.goTo(at.line, at.index);
     } else if (lines.length) {
       this.selectLine(lines[0]);
     }
@@ -843,64 +552,39 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     // Springt die Auswahl (Tasten, „Nächste Linie") in ein zugeklapptes Kapitel, klappt es auf.
     if (this.openChapters) this.openChapters.add(line.chapter || null);
     this.selectedIndex = this.lines.indexOf(line);
-    this.shapesByPly = parseMoveShapes(line.moveShapes);
-    this.uciMoves = (line.moves || '').split(' ').filter(Boolean);
-    this.totalPlies = this.uciMoves.length;
-    // SAN-Folge einmal aus der FEN ableiten (für den Zug-Streifen).
-    this.sanMoves = this.buildSan(line.fen, this.uciMoves);
-    this.moveNumbers = moveNumberLabels(line.fen, this.sanMoves.length);
-    // Orientierung aus der Seite am Zug in der Startstellung (wie Info-Durchsicht); bei einer von
-    // chess.js abgelehnten Diagramm-FEN direkt aus dem 2. FEN-Feld.
-    const chess = tryLoadFen(line.fen);
-    this.orientation = (chess ? chess.turn() : fenSideToMove(line.fen)) === 'w' ? 'white' : 'black';
-    this.goTo(0);
+    // Orientierung aus der Seite am Zug in der Startstellung.
+    this.orientation = fenSideToMove(line.fen) === 'w' ? 'white' : 'black';
+    this.playable = !!tryLoadFen(line.fen);
+    this.closeLine();
+    const base = courseReading(line), title = [this.bookTitle, this.lineTitle(line) || line.round].filter(Boolean).join(' · ');
+    const store = this.playable ? this.lineStores(base, title) : new LineStore(base);
+    this.reading.load(store.lines());
+    this.store.set(store);
   }
 
-  private buildSan(fen: string, ucis: string[]): string[] {
-    const chess = tryLoadFen(fen);
-    if (!chess) return [...ucis];   // illegale Diagramm-FEN → kein SAN ableitbar, roher UCI-Zug
-    const san: string[] = [];
-    for (const uci of ucis) {
-      try { san.push(applyUci(chess, uci).san); } catch { san.push(uci); }
-    }
-    return san;
+  private closeLine(): void {
+    const store = this.store();
+    this.store.set(null);
+    store?.destroy();
   }
 
-  /** Ganze Linie ab FEN durchklicken (index = Anzahl gespielter Halbzüge) — dieselbe Regel wie
-   *  der Buch-Solver (`lineStepAt`, inkl. Chessable-Muster-Diagrammen mit ILLEGALER FEN, die rein per
-   *  Koordinaten nachgespielt werden). */
-  goTo(index: number): void {
-    if (!this.selected) return;
-    this.variationPreview = null;   // Stellungswechsel → Varianten-Vorschau beenden
-    const step = lineStepAt(this.selected.fen, this.uciMoves, index);
-    this.plyIndex = step.index;
-    this.lastMove = step.lastMove;
-    this.boardFen = step.fen;
-    this.turnColor = step.turnColor;
-    this.isCheck = step.isCheck;
-    // Zuletzt kommentierter Halbzug im Bereich [-1 .. zuletzt gespielt] (-1 = Einleitung der Linie).
-    this.comment = latestCommentUpTo(this.selected.moveComments, -1, step.index - 1);
-    this.reviewShapes = this.shapesByPly[step.index - 1] ?? [];
-    if (this.autoplay && step.index >= this.totalPlies) this.stopAutoplay();
-  }
-
-  nextPly(): void { this.stopAutoplay(); this.goTo(this.plyIndex + 1); }
-  prevPly(): void { this.stopAutoplay(); this.goTo(this.plyIndex - 1); }
-  first(): void { this.stopAutoplay(); this.goTo(0); }
-  last(): void { this.stopAutoplay(); this.goTo(this.totalPlies); }
-
+  /** Spielt die Linie ab, in der man steht; wer selbst blättert, hält sie an. */
   toggleAutoplay(): void {
-    if (this.autoplay) { this.stopAutoplay(); return; }
-    if (this.plyIndex >= this.totalPlies) this.goTo(0);
-    this.autoplay = true;
+    if (this.autoplay()) { this.stopAutoplay(); return; }
+    const c = this.reading;
+    if (c.atEnd()) c.first();
+    this.autoplay.set(true);
+    let shown = c.position();
     this.autoplayTimer = setInterval(() => {
-      if (this.plyIndex >= this.totalPlies) { this.stopAutoplay(); return; }
-      this.goTo(this.plyIndex + 1);
+      if (c.position() !== shown || c.atEnd()) { this.stopAutoplay(); return; }
+      c.next();
+      shown = c.position();
+      if (c.atEnd()) this.stopAutoplay();
     }, 1100);
   }
 
   private stopAutoplay(): void {
-    this.autoplay = false;
+    this.autoplay.set(false);
     if (this.autoplayTimer) { clearInterval(this.autoplayTimer); this.autoplayTimer = null; }
   }
 
@@ -915,28 +599,15 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   onKeyDown(e: KeyboardEvent): void {
     // Nicht im offenen Menue („An Aufgabenblatt"): Pfeil runter waehlte dort das Ziel UND sprang zur naechsten
     // Linie — Enter schickte dann deren Stellung aufs Blatt.
-    if (!isBoardHotkey(e)) return;
-    if (!this.selected) return;
-    // Varianten im Kommentar gehen vor; ↓/↑ wechseln die Linie nur, wo der Kommentar keine hat. Umschalt+↓/↑ (und Bild↓/Bild↑) immer.
-    const id = shortcutOf(e), move = commentKey(id, this.commentBlocks, this.activeMove);
-    if (move !== undefined) {
-      e.preventDefault();
-      if (move) { this.previewVariationMove(move); showActiveMove(document); } else this.exitVariationPreview();
-      return;
-    }
-    const act: Partial<Record<ShortcutId, () => void>> = {
-      previous: () => this.prevPly(), next: () => this.nextPly(), first: () => this.first(), last: () => this.last(),
-      variantUp: () => this.prevLine(), previousLine: () => this.prevLine(), variantDown: () => this.nextLine(), nextLine: () => this.nextLine(),
-    };
-    const run = id && act[id];
-    if (!run) return;
+    if (!isBoardHotkey(e) || !this.selected) return;
+    const by = lineListKey(shortcutOf(e), this.reading, this.splitComment);
+    if (!by) return;
     e.preventDefault();
-    run();
+    if (by < 0) this.prevLine(); else this.nextLine();
   }
 
   shortcuts(): ShortcutId[] {
     if (!this.selected) return [];
-    return [...commentShortcuts(this.commentBlocks, this.activeMove), ...available([this.selectedIndex < this.lines.length - 1, 'nextLine'], [this.selectedIndex > 0, 'previousLine'],
-      [this.plyIndex > 0, 'previous', 'first'], [this.plyIndex < this.totalPlies, 'next', 'last'])];
+    return available([this.selectedIndex < this.lines.length - 1, 'nextLine'], [this.selectedIndex > 0, 'previousLine']);
   }
 }

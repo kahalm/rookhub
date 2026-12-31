@@ -3,12 +3,13 @@ import { ParsedGame, ParsedGameWithSource, START_FEN, parsePgnTextWithSource } f
 import { pgnHeaderText } from '../../shared/pgn-viewer/pgn-header.util';
 import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { ReadingCursor } from '../../shared/reading/reading-cursor';
-import { readingOf } from '../../shared/reading/reading.util';
+import type { OwnMoves } from '../../shared/reading/own-moves';
+import { ReadingLine, readingOf } from '../../shared/reading/reading.util';
 import { lineKeyFromSans } from './repertoire-line-key.util';
 import { parseChessableColor, sideOfLastMove, TrainColor } from '../../shared/repertoire/repertoire-color.util';
-import type { OwnLineNoteAt } from '../../core/repertoire.service';
 import { isInfoLineGame } from './repertoire-info-line.util';
-import { CourseNote, OwnNotes, annotate, splitNotes, withNotes } from './take/own-notes';
+import { CourseNote, OwnNotes, splitNotes } from './take/own-notes';
+import { ownMovesAt } from './take/own-at-line';
 import { isOwnLine } from '../../shared/own-line-tag';
 import { startNumbering } from './repertoire-move-format.util';
 
@@ -99,16 +100,17 @@ export class RepertoireViewerService {
     const line = this.lines[index];
     if (!line) return;
     this.selectedLineIndex = index;
-    this.reading.load(this.readingOf(line));
+    this.reading.load(this.baseOf(line));
   }
-  private readingOf({ gameIndex }: RepertoireLine) { return annotate(readingOf(this.games[gameIndex], this.rawGames[gameIndex]), this.games[gameIndex], this.ownNotes); }
 
-  /** Neue Notizen; man bleibt in der Linie stehen, wo man ist. */
-  noted(moves: readonly string[], notes: readonly OwnLineNoteAt[]): void {
-    this.ownNotes = withNotes(this.ownNotes, moves, notes);
-    const line = this.lines[this.selectedLineIndex];
-    if (line) this.reading.lines.set(this.readingOf(line));
+  /** Die Linie ohne eigene Züge und Notizen; in einer eigenen stünden die Notizen sonst doppelt da. */
+  baseOf({ gameIndex, own }: RepertoireLine): readonly ReadingLine[] {
+    const lines = readingOf(this.games[gameIndex], this.rawGames[gameIndex]);
+    return own ? lines.map(l => ({ ...l, moves: l.moves.map(m => ({ ...m, comment: '' })) })) : lines;
   }
+
+  /** Eigene Züge und Notizen, die bei dieser Linie zu zeigen sind. */
+  ownOf({ gameIndex }: RepertoireLine): OwnMoves { return ownMovesAt(this.games, gameIndex, this.ownNotes); }
 
   deselectLine(): void {
     this.selectedLineIndex = -1;

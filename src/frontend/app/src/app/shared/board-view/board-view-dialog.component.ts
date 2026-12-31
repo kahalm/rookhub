@@ -5,7 +5,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { TranslatePipe } from '@ngx-translate/core';
-import { BoardArea, BoardViewService, BoardViewSettings } from './board-view.service';
+import { BoardArea, BoardViewService, BoardViewSettings, OWN_MOVES_TO } from './board-view.service';
 
 /** Was der Dialog über die Seite wissen muss. */
 export interface BoardViewDialogData {
@@ -33,6 +33,17 @@ const LAST_TAB = '';
         <div class="row">
           <mat-slide-toggle [class]="'set-' + row.id" labelPosition="before" [checked]="current()[row.id]" (change)="toggle(row.id, $event.checked)">{{ row.label | translate }}</mat-slide-toggle>
           <small>{{ row.hint | translate }}@if (isChanged(row.id)) { <b class="changed">{{ 'boardView.changed' | translate }}</b> }</small>
+        </div>
+      }
+      @if (data.area === 'repertoires') {
+        <div class="row tab">
+          <mat-form-field subscriptSizing="dynamic">
+            <mat-label>{{ 'boardView.save.title' | translate }}</mat-label>
+            <mat-select class="set-save" [value]="own().save ?? saveTo[0]" (valueChange)="set({ save: $event === saveTo[0] ? undefined : $event })">
+              @for (to of saveTo; track to) { <mat-option [value]="to">{{ 'boardView.save.' + to | translate }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          @if (isChanged('save')) { <small><b class="changed">{{ 'boardView.changed' | translate }}</b></small> }
         </div>
       }
       <div class="row tab">
@@ -73,10 +84,12 @@ export class BoardViewDialogComponent {
   readonly data = inject<BoardViewDialogData>(MAT_DIALOG_DATA);
   readonly view = inject(BoardViewService);
   readonly last = LAST_TAB;
-  readonly switches = [
+  readonly saveTo = OWN_MOVES_TO;
+  /** Linien aus Repertoires und Kursen haben keine Bewertungen. */
+  readonly switches = ([
     { id: 'evals', label: 'boardView.evals', hint: 'boardView.evalsHint' },
     { id: 'split', label: 'boardView.split', hint: 'boardView.splitHint' },
-  ] as const;
+  ] as const).filter(s => s.id !== 'evals' || (this.data.area !== 'repertoires' && this.data.area !== 'courses'));
 
   readonly own = computed(() => this.view.settings(this.data.area));
   readonly current = computed(() => ({ ...this.data.defaults, ...this.own() }));

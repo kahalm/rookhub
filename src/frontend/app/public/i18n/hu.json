@@ -62,10 +62,17 @@
     "area": {
       "ownGames": "saját játszmák",
       "otherGames": "mások játszmái",
-      "positions": "szabad állások"
+      "positions": "szabad állások",
+      "repertoires": "repertoárok",
+      "courses": "kurzusok"
     },
     "evals": "Értékelések megjelenítése megnyitáskor",
     "evalsHint": "A tábla alatti gomb csak a megnyitott játszmára vonatkozik.",
+    "save": {
+      "title": "Saját lépések a saját repertoárban",
+      "supplement": "Mentés azonnal a kiegészítések közé",
+      "ask": "Mentés csak akkor, ha átveszem őket"
+    },
     "split": "Második tábla",
     "splitHint": "A változatot mutatja a játszma mellett, vagy egy rögzített állást.",
     "tab": "Fül megnyitáskor",
@@ -2544,14 +2551,12 @@
     "browse": {
       "title": "Átnézés",
       "backToCourse": "Vissza a tanfolyamhoz",
-      "allChapters": "Minden fejezet",
       "noChapter": "Fejezet nélkül",
       "lineCount": "{{count}} változat",
       "lineCountOne": "{{count}} változat",
       "empty": "Ennek a tanfolyamnak nincsenek változatai.",
       "line": "Változat",
       "infoLine": "Magyarázó változat (nincs kérdés)",
-      "selectHint": "Válassz balra egy változatot a megtekintéséhez.",
       "play": "Automatikus lejátszás",
       "pause": "Szünet",
       "prevLine": "Előző változat",
@@ -9769,7 +9774,7 @@
       "split": "Második tábla be/ki",
       "pin": "Állás rögzítése",
       "tabMoves": "„Lépések” fül",
-      "tabReview": "Második fül („Játszmaértékelés”, „Állás” vagy „Szoba”)",
+      "tabReview": "Második fül („Játszmaértékelés”, „Állás”, „Változatok” vagy „Szoba”)",
       "tabLookup": "„Keresés” fül",
       "customize": "Nézet testreszabása",
       "previous": "Egy lépés vissza",

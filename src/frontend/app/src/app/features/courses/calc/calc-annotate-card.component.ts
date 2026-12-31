@@ -46,7 +46,8 @@ export class CalcAnnotateCardComponent {
   readonly commentSaved = output<void>();
 
   readonly glyphs = CALC_GLYPHS;
-  readonly evals = CALC_EVALS;
+  /** Welche Bewertungen es gibt; die Ergänzungen eines Repertoires kennen nicht alle. */
+  readonly evals = input<readonly CalcEval[]>(CALC_EVALS);
 
   /**
    * Erklärung eines Symbols fürs Mouseover: erst was es bedeutet („Weiß gewinnt"), dann der

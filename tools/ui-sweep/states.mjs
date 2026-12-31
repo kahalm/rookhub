@@ -809,7 +809,7 @@ export const STATES = [
   // ---- Ein Repertoire
   // Linie geöffnet: Leseansicht (1.236.0) statt Linienliste, Kommentar neben dem Brett, Züge im Lesetext.
   { of: 'rookhub__repertoires-repertoireId', name: 'linie-offen', auth: LOGGED_IN,
-    steps: [{ click: 'app-repertoire-lines .line-main' }], expect: 'app-reading-view app-chess-board' },
+    steps: [{ click: 'app-repertoire-lines .line-main' }], expect: 'app-line-view app-chess-board' },
   // Rückfrage „Trainingsfortschritt dieses Kapitels zurücksetzen“ (nie bestätigen).
   { of: 'rookhub__repertoires-repertoireId', name: 'kapitel-zuruecksetzen', auth: LOGGED_IN,
     steps: [{ click: '.chapter-head button.mat-mdc-menu-trigger' }, { click: '.mat-mdc-menu-panel button.chapter-reset' }],

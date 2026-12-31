@@ -62,10 +62,17 @@
     "area": {
       "ownGames": "your own games",
       "otherGames": "other people’s games",
-      "positions": "free positions"
+      "positions": "free positions",
+      "repertoires": "repertoires",
+      "courses": "courses"
     },
     "evals": "Show evaluations when opening",
     "evalsHint": "The button below the board only affects the open game.",
+    "save": {
+      "title": "Your moves in your own repertoire",
+      "supplement": "Save to the additions right away",
+      "ask": "Save only when I add them"
+    },
     "split": "Second board",
     "splitHint": "Shows the variation next to the game, or a pinned position.",
     "tab": "Tab when opening",
@@ -77,7 +84,7 @@
     "changed": "Changed",
     "reset": "Reset to default",
     "notSaved": "The server cannot be reached. The change only applies on this device.",
-    "deviceOnly": "Without signing in, the change only applies on this device.",
+    "deviceOnly": "Unless you log in, the change only applies on this device.",
     "pin": "Pin the position",
     "game": "Game: {{move}}",
     "main": "Main line: {{move}}",
@@ -3013,14 +3020,12 @@
     "browse": {
       "title": "Browse",
       "backToCourse": "Back to the course",
-      "allChapters": "All chapters",
       "noChapter": "Without chapter",
       "lineCount": "{{count}} lines",
       "lineCountOne": "{{count}} line",
       "empty": "This course has no lines.",
       "line": "Line",
       "infoLine": "Explanation line (no quiz)",
-      "selectHint": "Pick a line on the left to view it.",
       "play": "Auto-play",
       "pause": "Pause",
       "prevLine": "Previous line",
@@ -9769,7 +9774,7 @@
       "split": "Second board on/off",
       "pin": "Pin the position",
       "tabMoves": "“Moves” tab",
-      "tabReview": "Second tab (“Game review”, “Position” or “Room”)",
+      "tabReview": "Second tab (“Game review”, “Position”, “Lines” or “Room”)",
       "tabLookup": "“Look up” tab",
       "customize": "Adjust the view",
       "previous": "Move back",

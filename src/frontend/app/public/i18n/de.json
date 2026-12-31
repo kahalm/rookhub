@@ -62,10 +62,17 @@
     "area": {
       "ownGames": "eigene Partien",
       "otherGames": "fremde Partien",
-      "positions": "freie Stellungen"
+      "positions": "freie Stellungen",
+      "repertoires": "Repertoires",
+      "courses": "Kurse"
     },
     "evals": "Bewertungen beim Öffnen zeigen",
     "evalsHint": "Der Knopf unter dem Brett gilt nur für die offene Partie.",
+    "save": {
+      "title": "Eigene Züge im eigenen Repertoire",
+      "supplement": "Gleich in den Ergänzungen speichern",
+      "ask": "Erst speichern, wenn ich sie übernehme"
+    },
     "split": "Zweites Brett",
     "splitHint": "Zeigt die Variante neben der Partie oder eine festgehaltene Stellung.",
     "tab": "Reiter beim Öffnen",
@@ -3013,14 +3020,12 @@
     "browse": {
       "title": "Durchsehen",
       "backToCourse": "Zurück zum Kurs",
-      "allChapters": "Alle Kapitel",
       "noChapter": "Ohne Kapitel",
       "lineCount": "{{count}} Linien",
       "lineCountOne": "{{count}} Linie",
       "empty": "Dieser Kurs hat keine Linien.",
       "line": "Linie",
       "infoLine": "Info-Linie (kein Quiz)",
-      "selectHint": "Wähle links eine Linie, um sie anzusehen.",
       "play": "Automatisch abspielen",
       "pause": "Pause",
       "prevLine": "Vorige Linie",
@@ -9769,7 +9774,7 @@
       "split": "Zweites Brett an/aus",
       "pin": "Stellung festhalten",
       "tabMoves": "Reiter „Züge“",
-      "tabReview": "Zweiter Reiter („Auswertung“, „Stellung“ oder „Raum“)",
+      "tabReview": "Zweiter Reiter („Auswertung“, „Stellung“, „Linien“ oder „Raum“)",
       "tabLookup": "Reiter „Nachschlagen“",
       "customize": "Ansicht anpassen",
       "previous": "Zug zurück",

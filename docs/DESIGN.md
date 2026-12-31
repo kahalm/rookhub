@@ -607,7 +607,7 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - Zuglisten: eine Zeile je Vollzug, nie mehrspaltig im Rollkasten. Neben dem Brett rollt die Liste im eigenen Kasten
   und trägt den Weiterscroll-Schatten unten (Klasse `rh-scroll-hint-y`, `--rh-scroll-bg` = Fläche des Behälters). Auf
   einspaltigen Seiten läuft sie ohne eigenen Kasten mit der Seite (Seitenbrett: `flow`). (d14)
-  - Einspaltig heißt: Partieseite bis 768 px, Zugbaum (Analysebrett, Analyseraum) und geteilte Rekonstruktion bis 899,98 px (die geteilte Linie ist seit 1.236.0 eine Leseansicht mit eigenen Regeln, siehe dort), Seitenbrett der Zusammenfassung unter
+  - Einspaltig heißt: Partieseite bis 768 px, Zugbaum (Analysebrett, Analyseraum) und geteilte Rekonstruktion bis 899,98 px (die geteilte Linie folgt der Linienansicht, 8.1), Seitenbrett der Zusammenfassung unter
     900 px; nur in deren Blatt am Handy rollt die Liste im eigenen Kasten. (d15)
   - Zweispaltig ist der Zugbaum höchstens 420 px hoch. Zugnummern, Lücken und Variantenklammern stehen in `on-surface-variant`
     (≥ 4,5:1). Auch andere rollende Seitenspalten und Listen neben dem Brett tragen `rh-scroll-hint-y`. (d15)
@@ -2464,7 +2464,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   „Repertoire · Kapitel“, Nebenvarianten mit kleinem Rahmen-Etikett. Sie öffnet die Linie im Repertoire an dieser Stelle. Drei Kommentare stehen da, „Alle N Kommentare
   anzeigen“ bringt den Rest. Reihenfolge: Kapitel, Einleitung, Nebenvariante. Beginnt oder endet ein Text mitten im Satz, steht der Zug
   davor bzw. danach halbfett mit dabei („**4.Sc3**, und das zählt, wenn Schwarz **4...d5**“).
-- **Leseansicht** (`app-reading-view`, `shared/reading/`; Repertoire-Linie, geteilte Linie und Partiefenster): eine Partie oder Linie mit
+- **Linienansicht** (`app-line-view`, `features/lines/`; Repertoire-Linie, geteilte Linie, Kurslinie): Rahmen, Knopfreihe, Reiter und Tasten der Partieansicht
+  (oben, `shared/board-view/`), je ein eigenes Einstellungsbündel für Repertoires und Kurse. Ein gezogener Zug wird sofort Variante und startet nie die Engine; Zeichen und Kommentar
+  stehen unter dem Brett, Löschen (`Entf`) gibt es nur an eigenen Zügen, mit „Rückgängig“. Wohin gespeichert wird, steht im Kopf der Zugliste:
+  im eigenen Repertoire „Ergänzungen“, sonst „Eigene Analyse“; ohne Konto bleibt es vorläufig. „Ansicht anpassen“ stellt für Repertoires auf „Erst speichern,
+  wenn ich sie übernehme“ um. Ein eigener Zug neben dem des Repertoires ist nur Alternative, das Training fragt weiter den bisherigen.
+  Bewertungen und Kurve gibt es hier nicht. Am Handy sitzt eine einzelne Symbolaktion neben dem ⋮ (`.beside-menu`). Im App-Vollbild hochkant nimmt das Brett die ganze Breite.
+- **Leseansicht** (`app-reading-view`, `shared/reading/`; Trainer, „In welchen Repertoires?“, Gesamtbaum und Partiefenster): eine Partie oder Linie mit
   Kommentaren und Varianten lesen. Breit steht rechts neben dem Brett oben der **Kommentar zum Zug auf
   dem Brett** an festem Platz (40 % der Höhe, mit Engine 28 %) und darunter die Notation; die Spalte ist so hoch wie Brett und Zugleiste, beide Kästen
   scrollen innen mit Weiterscroll-Schatten (`rh-scroll-hint-y`, d15). In der Notation zeigt ein Punkt „hat Kommentar“, Varianten sind zugeklappt (erste Züge, Kommentaranfang) und öffnen
@@ -2541,8 +2547,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - Karteikarten: Druckblätter (`.fc-sheet`) sind wie `.ws-sheet` immer weiß mit schwarzer Schrift (`color-scheme: light`), auch in der
   Vorschau im dunklen Design. Titel und Kapitel brechen dort um, statt mit „…“ zu enden; die digitale Lernkarte bleibt einzeilig mit
   vollem Text im `title`. (d15)
-- Linien durchsehen: Zugfolge, Kommentar und Warum-Zeile sind auf allen Breiten so breit wie das Brett (eine Variable
-  `--browse-board`). Neben der Liste lässt das Brett 324 px der Fensterhöhe frei. (d15)
+- Linien durchsehen: Linienansicht (oben) mit dem zusätzlichen Reiter „Linien“ (Kapitel, Stand, Häkchen, Herz, Teilen; darüber Kommentarsprache und
+  Flashcards). Im Kopf „‹ Linie 3 von 41 ›“, Abspielen und Aufgabenblatt. Der Kommentar des Kurses steht unter seinem Zug und läuft nicht mit.
+  Diagramme ohne Könige sind nur zum Ansehen: keine eigenen Züge, keine Kommentarzeile, kein Raum.
 - Endlos-Modus: Ein Durchgang heißt immer „Lauf“ (englisch „run“, ungarisch „futam“), nie „Spiel“: „Neuer Lauf“, „Archivieren & neuer Lauf“,
   „Lauf vorbei“. Einstellungen, die gerade nicht wirken, werden nicht gezeigt: Im ersten Lauf steht statt der Schwellenfelder ein Satz,
   die Vorschau der Wertungen bleibt. (d15)
@@ -3196,6 +3203,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Schwierigkeit der Stellung in der Engine-Ansicht, auf Klick für beide Seiten, je mit Erklärung am „i“ (8.1) | Die Bewertung sagt nicht, ob man die Stellung leicht verdirbt; ohne Erklärung bliebe unklar, was der Wert ist | Issue #46 |
 | 2026-12-31 | offen | Eigene Partie (8.1): zwei Spalten statt drei; Kommentarzeile immer unter dem Brett, Reiter „Züge, Auswertung, Nachschlagen“ immer rechts; Zugliste über die volle Höhe, Live-Leiste knapp darüber | Mehr Platz für viele Varianten; die Auswertung drängt sich nicht auf | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Eigene Partie (8.1): Symbolknöpfe statt Text, Schalter „Bewertungen“ statt „Ohne Engine“, sichtbarer Speicherstand; Tasten `w` und Entf | Eigene Züge werden sofort gespeichert, ein Zug startet nie die Engine | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Repertoire-, Kurs- und geteilte Linie (8.1): eine Linienansicht im Rahmen der Partieansicht, eigene Züge und Kommentare in Ergänzungen oder „Eigener Analyse“, Kursliste im Reiter „Linien“ | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Analyseraum (5.12): Rahmen der Partieseite mit den Reitern „Züge, Raum“, Anmerkungen unter dem Brett, „Meine Räume“ als Symbol | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Analysebrett (5.12, 8.1): Rahmen der Partieseite mit Reitern „Züge, Stellung, Nachschlagen“, zweitem Brett und eigener Ansicht; Knopf „Ohne Engine“ wird zum Schalter „Bewertungen“, drei Spalten ab 2400 px entfallen | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Alle Partien (5.4, 8.1): geteilte, Vereins-, Meister- und Lichess-Partien in derselben Ansicht wie die eigene; „Ohne Engine“ samt Rückfrage entfällt, „Fehler nachspielen“ im Reiter „Auswertung“ | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |

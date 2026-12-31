@@ -1,4 +1,4 @@
-import { Component, OnInit, HostListener, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, OnDestroy, OnInit, HostListener, ChangeDetectionStrategy, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,13 +8,14 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { SanPipe } from '../../shared/chess/san.pipe';
 import { ParsedGame, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
-import { readingKey } from '../../shared/reading/reading-keys';
+import { HasPresentation, PresentView } from '../../shared/present/present-frame';
+import { lineListKey } from '../../shared/reading/line-list-keys';
 import { ReadingCursor } from '../../shared/reading/reading-cursor';
 import { readingOf } from '../../shared/reading/reading.util';
-import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
-import { ReadingEngineDirective } from '../games/reading-engine.directive';
+import { LineStore } from '../lines/line-store';
+import { injectLineStores } from '../lines/line-stores';
+import { LineViewComponent } from '../lines/line-view.component';
 import { splitLineComment } from './reading-comment.util';
 import { RepertoireService, SharedLine } from '../../core/repertoire.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
@@ -33,10 +34,10 @@ import { spokenNotation } from '../../shared/chess/san-notation';
   standalone: true,
   imports: [
     CommonModule, MatButtonModule, MatIconModule, MatCardModule, MatFormFieldModule, MatProgressSpinnerModule, MatSelectModule,
-    TranslatePipe, SanPipe, RouterLink, ShareUnavailableComponent, LoadErrorComponent, ReadingEngineDirective, ReadingViewComponent,
+    TranslatePipe, RouterLink, ShareUnavailableComponent, LoadErrorComponent, LineViewComponent,
   ],
   template: `
-    <div class="shared-page">
+    <div class="page" [class.message]="!line">
       @if (loading) {
         <div class="center"><mat-spinner diameter="40"></mat-spinner></div>
       } @else if (loadFailed) {
@@ -48,78 +49,51 @@ import { spokenNotation } from '../../shared/chess/san-notation';
             <a mat-stroked-button routerLink="/repertoires" class="to-repertoires">{{ 'repertoire.list.title' | translate }}</a>
           }
         </app-share-unavailable>
-      } @else if (line) {
-        <mat-card class="viewer">
-          <div class="header">
-            <span class="title">{{ (line.title | san:'text') || ('repertoire.shareLine.defaultTitle' | translate) }}</span>
-            <span class="meta rh-dots">
-              @if (line.repertoireName) { <span class="rep" [attr.title]="line.repertoireName">{{ line.repertoireName }}</span> }
-              <span class="date">{{ line.createdAt | date:'mediumDate' }}</span>
-              @if (line.expiresAt) {
-                <span class="date">{{ 'repertoire.shareLine.validUntil' | translate: { date: (line.expiresAt | date:'mediumDate') } }}</span>
-              }
-            </span>
-            <!-- Geteiltes Kapitel: je Linie eine Partie im PGN → Linie wählen, vor/zurück. -->
-            @if (games.length > 1) {
-              <div class="line-picker">
-                <button mat-icon-button (click)="pickLine(index - 1)" [disabled]="index <= 0"
-                        [attr.aria-label]="'repertoire.shareLine.prevLine' | translate"><mat-icon>chevron_left</mat-icon></button>
-                <mat-form-field class="line-select" appearance="outline" subscriptSizing="dynamic">
-                  <mat-select [value]="index" (selectionChange)="pickLine($event.value)"
-                              [aria-label]="'repertoire.shareLine.pickLine' | translate">
-                    @for (g of games; track $index) {
-                      <mat-option [value]="$index">{{ lineLabel($index) }}</mat-option>
-                    }
-                  </mat-select>
-                </mat-form-field>
-                <button mat-icon-button (click)="pickLine(index + 1)" [disabled]="index >= games.length - 1"
-                        [attr.aria-label]="'repertoire.shareLine.nextLine' | translate"><mat-icon>chevron_right</mat-icon></button>
-                <span class="line-count">{{ 'repertoire.shareLine.lineOf' | translate: { n: index + 1, total: games.length } }}</span>
-              </div>
-            }
+      } @else if (line && store()) {
+        <app-line-view area="repertoires" [cursor]="reading" [store]="store()!" [title]="line.title || ('repertoire.shareLine.defaultTitle' | translate)" [split]="splitComment">
+          <ng-container line-meta>
+            @if (line.repertoireName) { <span class="rep">{{ line.repertoireName }}</span> }
+            <span class="date">{{ line.createdAt | date:'mediumDate' }}</span>
+            @if (line.expiresAt) { <span class="date">{{ 'repertoire.shareLine.validUntil' | translate: { date: (line.expiresAt | date:'mediumDate') } }}</span> }
+          </ng-container>
+          <!-- Geteiltes Kapitel: je Linie eine Partie im PGN → Linie wählen, vor/zurück. -->
+          @if (games.length > 1) {
+          <div line-actions class="line-picker">
+            <button mat-icon-button (click)="pickLine(index - 1)" [disabled]="index <= 0"
+                    [attr.aria-label]="'repertoire.shareLine.prevLine' | translate"><mat-icon>chevron_left</mat-icon></button>
+            <mat-form-field class="line-select" appearance="outline" subscriptSizing="dynamic">
+              <mat-select [value]="index" (selectionChange)="pickLine($event.value)"
+                          [aria-label]="'repertoire.shareLine.pickLine' | translate">
+                @for (g of games; track $index) {
+                  <mat-option [value]="$index">{{ lineLabel($index) }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+            <button mat-icon-button (click)="pickLine(index + 1)" [disabled]="index >= games.length - 1"
+                    [attr.aria-label]="'repertoire.shareLine.nextLine' | translate"><mat-icon>chevron_right</mat-icon></button>
+            <span class="line-count">{{ 'repertoire.shareLine.lineOf' | translate: { n: index + 1, total: games.length } }}</span>
           </div>
-          <app-reading-view appReadingEngine [cursor]="reading" [split]="splitComment" />
-        </mat-card>
+          }
+        </app-line-view>
       }
     </div>
   `,
   styles: [`
-    /* Brettgröße wie auf der geteilten Partie (d2-rk-shared-board-fixed): wächst mit dem Fenster statt fest 400 px. */
-    .shared-page { --board-size: clamp(360px, min(calc(100vh - 260px), calc(100vw - 520px)), 680px);
-      max-width: calc(var(--board-size) + 520px); margin: 0 auto; padding: 16px; }
+    .message { max-width: 1160px; margin: 0 auto; padding: 16px; }
     .center { display: flex; justify-content: center; padding: 40px; }
-    .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
-    .empty-state mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
-    .viewer { padding: 16px; }
-    .header { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
-    .title { font-weight: 600; font-size: 1.1rem; }
-    /* a1-rk-geteilte-linie-datum-handy: Datum bricht nie um; der Name steht ganz da, Datum und Gültigkeit rutschen als Ganzes. */
-    .meta { row-gap: 2px; min-width: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .rep { font-weight: 500; overflow-wrap: anywhere; }
-    .date { white-space: nowrap; }
-    .line-picker { display: flex; align-items: center; gap: 4px; margin-top: 4px; min-width: 0; }
-    .line-select { flex: 1 1 auto; min-width: 0; max-width: 420px; --mat-form-field-container-height: 44px; --mat-form-field-container-vertical-padding: 10px; }
-    .line-count { white-space: nowrap; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-left: 4px; }
-    app-reading-view { --reading-board: var(--board-size); }
-    @media (max-width: 2399.98px) { .shared-page:has(app-reading-view.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
-    @media (max-width: 899.98px) { .shared-page { --board-size: max(360px, calc(100vh - 260px)); } }
     .load-card { padding: 8px 24px; }
-    @media (max-width: 768px) {
-      /* Randlos nur der Betrachter — Fehler-/Leerkarte behält 16 px Seitenrand (d12-rk-l-invalid-karte-ohne-rand). */
-      .shared-page:has(> .viewer) { padding: 0; }
-      .viewer { padding: 0; border-radius: 0; }
-      .header { padding: 12px 16px; }
-      .line-picker { padding: 0; }
-      .line-count { display: none; }
-    }
-    /* a1-rk-geteilt-brett-ultrawide: Breitbild-Stufe (DESIGN 4.1) — Brett bis zur Fensterhöhe statt höchstens 680 px;
-       die Seite rechnet weiter Brett + 520 px. */
-    @media (min-width: 2400px) {
-      .shared-page { --board-size: clamp(360px, calc(100vh - 260px), 1080px); }
-    }
+    /* Der Name steht ganz da, Datum und Gültigkeit rutschen als Ganzes (a1-rk-geteilte-linie-datum-handy). */
+    .rep, .date { padding: 1px 8px; border-radius: 10px; background: color-mix(in srgb, currentColor 7%, transparent); color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
+    .rep { overflow-wrap: anywhere; }
+    .date { white-space: nowrap; }
+    .line-picker { display: flex; align-items: center; gap: 4px; min-width: 0; }
+    .line-select { flex: 1 1 260px; min-width: 0; max-width: 420px; --mat-form-field-container-height: 44px; --mat-form-field-container-vertical-padding: 10px; }
+    .line-count { white-space: nowrap; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-left: 4px; }
+    @media (max-width: 1150.98px) { .line-count { display: none; } }
+    @media (max-width: 768px) { .line-picker { width: 100%; } }
   `]
 })
-export class SharedLineComponent implements OnInit {
+export class SharedLineComponent implements OnInit, OnDestroy, HasPresentation {
   line: SharedLine | null = null;
   loading = true;
   notFound = false;
@@ -130,6 +104,10 @@ export class SharedLineComponent implements OnInit {
   private raw: string[] = [];
   index = 0;
   readonly reading = new ReadingCursor();
+  readonly store = signal<LineStore | null>(null);
+  private readonly lineStores = injectLineStores(this.reading);
+  private readonly lineView = viewChild(LineViewComponent);
+  presentView(): PresentView | null { return this.lineView()?.presentView() ?? null; }
   readonly splitComment = splitLineComment;
   private readonly auth = inject(AuthService);
   private readonly translate = inject(TranslateService);
@@ -174,21 +152,30 @@ export class SharedLineComponent implements OnInit {
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {
     if (!isBoardHotkey(event)) return;
-    const id = shortcutOf(event), by = id === 'variantUp' || id === 'previousLine' ? -1 : id === 'variantDown' || id === 'nextLine' ? 1 : 0;
     // Bild↓/Bild↑ rollen hier weiter den Text.
-    if (!by || this.games.length < 2 || event.key.startsWith('Page')) return;
-    if (id === 'previousLine' || id === 'nextLine') { event.preventDefault(); this.pickLine(this.index + by); return; }
-    // Varianten gehen vor wie überall; die Linie wechselt nur, wer in keiner steht.
-    if (this.reading.away()) return;
+    if (this.games.length < 2 || event.key.startsWith('Page')) return;
+    const by = lineListKey(shortcutOf(event), this.reading, splitLineComment);
+    if (!by) return;
     event.preventDefault();
-    if (!readingKey(id, this.reading, splitLineComment)) this.pickLine(this.index + by);
+    this.pickLine(this.index + by);
   }
+
+  private closeLine(): void {
+    const store = this.store();
+    this.store.set(null);
+    store?.destroy();
+  }
+
+  ngOnDestroy(): void { this.closeLine(); }
 
   /** Linie eines geteilten Kapitels wählen (außerhalb des Bereichs: nichts). */
   pickLine(index: number): void {
     if (index < 0 || index >= this.games.length) return;
     this.index = index;
-    this.reading.load(readingOf(this.games[index], this.raw[index]));
+    this.closeLine();
+    const store = this.lineStores(readingOf(this.games[index], this.raw[index]), this.line?.title ?? null);
+    this.reading.load(store.lines());
+    this.store.set(store);
   }
 
   /** Eintrag der Linienauswahl: „3. Sizilianisch, Najdorf — 6. Lg5“ (Titel + letzter Zug, damit gleiche Titel unterscheidbar sind). */

@@ -5,7 +5,7 @@ import { ShortcutKeyPipe } from '../shortcuts/shortcut-key.pipe';
 import { BOARD_TABS, BoardTab, BoardTabsState } from './board-tabs-state';
 
 /**
- * Reiter der Brettansicht: „Züge“ und je nach Seite „Auswertung“, „Stellung“, „Raum“, „Nachschlagen“. Die Auswahl hält {@link BoardTabsState};
+ * Reiter der Brettansicht: „Züge“ und je nach Seite „Auswertung“, „Stellung“, „Linien“, „Raum“, „Nachschlagen“. Die Auswahl hält {@link BoardTabsState};
  * die Zugliste selbst steht daneben im Raster der Seite, hier ist nur ihr Reiter. Inhalte: `<ng-container ngProjectAs="[tab=lookup]">`.
  *
  * Alle Inhalte bleiben im DOM: der Rückblick liefert der Partieseite auch ungewählt die Aufgaben, den
@@ -30,6 +30,9 @@ import { BOARD_TABS, BoardTab, BoardTabsState } from './board-tabs-state';
     }
     @if (state().ids.includes('setup')) {
       <div class="panel" role="tabpanel" id="board-panel-setup" aria-labelledby="board-tab-setup" [hidden]="state().active() !== 'setup'"><ng-content select="[tab=setup]" /></div>
+    }
+    @if (state().ids.includes('lines')) {
+      <div class="panel" role="tabpanel" id="board-panel-lines" aria-labelledby="board-tab-lines" [hidden]="state().active() !== 'lines'"><ng-content select="[tab=lines]" /></div>
     }
     @if (state().ids.includes('room')) {
       <div class="panel" role="tabpanel" id="board-panel-room" aria-labelledby="board-tab-room" [hidden]="state().active() !== 'room'"><ng-content select="[tab=room]" /></div>

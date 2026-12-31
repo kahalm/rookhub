@@ -91,7 +91,7 @@ const TG_TAB = ['.tg-tabs .mat-mdc-tab-body-active .tab-body > *', '.tg-containe
 const LIVE_BOARDS = ['.board-grid app-live-board-card', 'section.live-hint', 'app-share-unavailable', 'app-load-error', 'p.muted'];
 // Fertig, sobald der erste Schnappschuss des Stroms gezeichnet ist (oder ein Hinweis/Fehler steht).
 const LIVE_READY = ':is(.board-grid app-live-board-card, section.live-hint, app-share-unavailable, app-load-error, .live-page p.muted)';
-const COURSE_BROWSE = ['.browse-container .board-pane app-puzzle-board', '.browse-container .line-list .line-row', '.browse-container .empty-state', '.browse-container app-loading-spinner'];
+const COURSE_BROWSE = ['app-line-view app-chess-board', 'app-course-browse .empty-state', 'app-course-browse app-loading-spinner'];
 
 export const ROUTES = [
   // ---------------------------------------------------------------- RookHub
@@ -352,9 +352,9 @@ export const ROUTES = [
   r('rookhub', '/courses/{studyBookId}/browse', 'user', { label: 'courses-study-browse', main: COURSE_BROWSE }),
   r('rookhub', '/courses/{calcBookId}', 'user', { label: 'courses-calc-detail', main: ['.detail-page .head-card .actions button', '.detail-page .head-card', '.detail-page .center', '.detail-page > mat-card'] }),
   // Kurz-URL öffentlicher Kurse (/{slug}) leitet weiter; ein unbekannter einteiliger Alias zeigt „Seite nicht gefunden" (zweiteilig: not-found unten).
-  r('rookhub', '/{courseSlug}', 'any', { label: 'course-slug', main: PUZZLE_BOARD.concat(['.detail-page .head-card', '.browse-container']) }),
+  r('rookhub', '/{courseSlug}', 'any', { label: 'course-slug', main: PUZZLE_BOARD.concat(['.detail-page .head-card', 'app-course-browse app-line-view']) }),
   // Kapitel-Kurzlink /{slug}/{kapitel} (z. B. /noel/KW46): erstes Kapitel mit Aufgaben (Name aus seed.mjs).
-  r('rookhub', '/{courseSlug}/{courseSlugChapter}', 'any', { label: 'course-slug-chapter', main: PUZZLE_BOARD.concat(['.detail-page .head-card', '.browse-container']) }),
+  r('rookhub', '/{courseSlug}/{courseSlugChapter}', 'any', { label: 'course-slug-chapter', main: PUZZLE_BOARD.concat(['.detail-page .head-card', 'app-course-browse app-line-view']) }),
   r('rookhub', '/ui-sweep-gibt-es-nicht', 'any', { label: 'slug-not-found', main: ['section.not-found .nf-actions', 'section.not-found'], expectedFailures: [/^GET \/api\/courses\/by-slug\/[^ ]+ → 404$/] }),
   r('rookhub', '/chessable', 'user', { main: ['.extension-note .store-links', '.extension-note'] }),
   r('rookhub', '/admin', 'user', { main: ['.admin-container table.users-table tr.mat-mdc-row', '.admin-container .users-table-wrap', '.admin-container mat-tab-group'] }),

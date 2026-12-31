@@ -30,7 +30,7 @@ describe('CalcAnnotateCardComponent', () => {
   it('lässt keines der angebotenen Symbole ohne Erklärung', async () => {
     const { c } = await render();
     for (const g of c.glyphs) expect(c.glyphTooltip(g)).toContain('calc.glyph.');
-    for (const e of c.evals) expect(c.evalTooltip(e)).toContain('calc.eval.');
+    for (const e of c.evals()) expect(c.evalTooltip(e)).toContain('calc.eval.');
   });
 
   it('zeigt den Zug, markiert das gesetzte Symbol und meldet Klicks', async () => {
