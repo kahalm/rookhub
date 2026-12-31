@@ -961,6 +961,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   (Vorbild `shared/reprocess-banner/`); Offline-Banner, Impersonation-Banner (`shared/impersonation-banner/`, auf
   allen fünf Oberflächen; bei einer Impersonation aus einem Sprung zwei Knöpfe gleicher Art: „Zurück zu RookHub“ vor
   „Impersonation hier beenden“, 1.074.0).
+  Umzugshinweis der alten Adresse (`app-moved-banner`, 1.244.0): `--rh-info`, klebt nicht, ein gefüllter Knopf + ✕ (14 Tage Ruhe),
+  tritt hinter jedes andere Banner der App-Hülle zurück; am Handy der Knopf in der zweiten Zeile.
   Aktualisierungs- und Angebots-Banner tönen mit `--rh-info`, `--rh-warn` nur für echte Warnungen — hell liegt
   `--rh-warn` (#bf360c) im Ton fast auf `--rh-error` und wirkt als Fehler (d3-rk-update-banner-rot-hell).
   Läuft eine Aktualisierung, ersetzt die Laufanzeige Text UND Knopf: Kreisel statt Symbol, „Update läuft – noch N
@@ -1071,7 +1073,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   in dieser Reihenfolge, Namen und Tooltips aus `pgnViewer.nav.*`, Tippziel ≥ 44 px (Finger 48 px; Ausnahme: das
   Analysebrett nutzt bis 480 px Breite 36 px, weil dort acht Knöpfe und das ? in eine Zeile sollen). Reicht die Breite nicht, bricht die
   Zeile um, statt aus Fenster oder Spalte zu ragen. Am Anfang sind die ersten zwei gesperrt, am
-  Ende die letzten zwei. Was nur diese Seite braucht, steht in derselben Zeile dahinter; „Brett drehen“ gehört in die Brettzeile, nicht
+  Ende die letzten zwei. **Die Knöpfe ganz an den Anfang und ganz ans Ende fragen vorher nach** (`appConfirmJump`, 1.243.4; Bestätigen in der
+  normalen Farbe, nicht rot), auch in eigenen Leisten mit diesen beiden Knöpfen; Tasten springen ohne Frage. Was nur diese Seite braucht, steht in derselben Zeile dahinter; „Brett drehen“ gehört in die Brettzeile, nicht
   hierher. Eine Seite weicht nur mit fachlichem Grund ab, der in `move-nav-everywhere.spec.ts` steht.
   Auch die Lösungsdurchsicht aller Puzzle-Modi und die Info-Linie im Buch-Löser nutzen sie (`app-review-nav` mit `app-move-nav` darin):
   Anfang, zurück, Zähler, vor, Ende (d15).
@@ -3123,6 +3126,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 |---|---|---|---|---|
 | 2026-12-30 | offen | RookHub, Partienliste: Chip „Eigene Analyse“ und im ⋮ „PGN mit Analyse herunterladen“, nur an Partien mit eigener Analyse (8.1) | Gespeicherte Analysen waren in der Liste nicht zu erkennen; „PGN herunterladen“ bleibt die gespielte Partie | Nutzerwunsch 29.12. |
 | 2026-12-30 | offen | RookHub, Analysebrett: Kommentare der Hauptlinie als eigene Zeile unter dem Zug, Kommentarfeld wächst mit dem Text (8.1) | Kommentare aus einem PGN sind oft lang; der Tooltip an der Sprechblase ist am Handy nicht erreichbar | Nutzerwunsch 29.12. |
+| 2026-12-31 | 1.244.0 | Umzugshinweis auf rookhub.oberschmid.homes mit Wechsel nach rookhub.org (5.11) | Eine Weiterleitung bräche ältere RepCheck-, Android- und Engine-Installationen | Nutzerwunsch 31.12. |
+| 2026-12-31 | 1.243.4 | Zugleisten: Knöpfe ganz an den Anfang und ganz ans Ende fragen vorher nach, Bestätigen in der normalen Farbe; Tasten springen ohne Frage (5.12) | Ein Fehlgriff neben „einen Zug weiter“ warf aus der Stellung | Nutzerwunsch 31.12. |
 | 2026-12-31 | 1.242.0 | RookHub: Tab- und App-Symbol als goldener Turm auf fast schwarzem Grund; goldene Symbole in allen übrigen Leerzuständen und Schlussbildern, `search-empty` bei Suche ohne Treffer (3.5) | Passend zu den goldenen Symbolen der Seite | Iconpack v2 des Users, Wunsch 31.12. |
 | 2026-12-31 | 1.241.1 | Spielervorbereitung: „Zurück“ aus einer Partie führt zur Karte, an dieselbe Stelle der Partienliste (8.1) | Der Knopf sprang an den Seitenanfang, „Zurück“ im Browser bis zur Suche | Durchklicken im Browser 31.12. |
 | 2026-12-31 | 1.241.0 | RookHub: goldene Linien-Symbole auf den Startseiten-Kacheln und in sieben Leerzuständen (3.5) | Eigener Stil an großen Stellen; klein bleiben Material Icons lesbarer | Iconpack des Users, Wunsch 31.12. |

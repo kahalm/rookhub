@@ -7,6 +7,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
 import { NavbarComponent } from './shell/navbar.component';
+import { MovedBannerComponent } from './shell/moved-banner.component';
 import { DISCORD_SVG } from './core/community';
 import { ImpersonationBannerComponent } from './shared/impersonation-banner/impersonation-banner.component';
 import { ShortcutService } from './shared/shortcuts/shortcut.service';
@@ -37,7 +38,7 @@ import { APK_VERSION } from '../environments/changelog';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, NavbarComponent, TranslatePipe, A11yModule, MatIconModule, AppFooterComponent, ImpersonationBannerComponent, ServerRestartBannerComponent],
+  imports: [RouterOutlet, RouterLink, NavbarComponent, TranslatePipe, A11yModule, MatIconModule, AppFooterComponent, ImpersonationBannerComponent, ServerRestartBannerComponent, MovedBannerComponent],
   changeDetection: ChangeDetectionStrategy.Default,
   template: `
     @if (showApkUpdate) {
@@ -76,6 +77,7 @@ import { APK_VERSION } from '../environments/changelog';
       </div>
     }
     <app-impersonation-banner />
+    @if (showMoved()) { <app-moved-banner /> }
     <app-navbar (changelogClick)="footer.openChangelog()" (quickstartClick)="showQuickstart = true" (shortcutsClick)="shortcuts.open()" />
     @if (appFullscreen) {
       <!-- Im App-Vollbild sind Navbar + Fußzeile ausgeblendet (maximaler Platz fürs Brett) —
@@ -244,6 +246,11 @@ export class AppComponent implements OnInit {
   connBanner(): ConnectivityProblem {
     const p = this.connectivity.problem();
     return p === 'unreachable' && this.serverRestart.waiting() ? null : p;
+  }
+  /** Umzugshinweis der alten Adresse — nur, wenn oben sonst nichts steht (EIN Banner, DESIGN 4.6). */
+  showMoved(): boolean {
+    return !this.showApkUpdate && !this.connectivity.problem() && !this.serverRestart.waiting()
+      && !this.auth.isImpersonating && !this.appFullscreen;
   }
   private readonly APK_UPDATE_LS_KEY = 'rookhub_apk_seen_version';
 

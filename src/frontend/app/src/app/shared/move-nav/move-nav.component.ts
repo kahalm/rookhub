@@ -4,6 +4,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { ShortcutKeyPipe } from '../shortcuts/shortcut-key.pipe';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
+import { ConfirmJumpDirective } from './confirm-jump.directive';
 
 /**
  * DIE Zugleiste unter einem Brett: Anfang, zurück, vor, Ende (DESIGN 5.12). Überall dieselben Symbole, Namen und Tippflächen.
@@ -16,15 +17,16 @@ import { IconLabelDirective } from '../icon-label/icon-label.directive';
  *       <button mat-icon-button …>
  *     </div>
  *
+ * „Anfang“ und „Ende“ fragen beim Klick nach (`appConfirmJump`); `first`/`last` kommen erst nach dem Ja.
  * Wer eine eigene Leiste baut, begründet das in `move-nav-everywhere.spec.ts`.
  */
 @Component({
   selector: 'app-move-nav',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, ShortcutKeyPipe, IconLabelDirective],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, ShortcutKeyPipe, IconLabelDirective, ConfirmJumpDirective],
   template: `
-    <button mat-icon-button type="button" class="nav-start" [disabledInteractive]="keepFocus()" [disabled]="atStart()" (click)="first.emit()" [appIconLabel]="('pgnViewer.nav.first' | translate) + (keys() ? ' (' + ('first' | shortcutKey) + ')' : '')">
+    <button mat-icon-button type="button" class="nav-start" [disabledInteractive]="keepFocus()" [disabled]="atStart()" appConfirmJump="start" (jump)="first.emit()" [appIconLabel]="('pgnViewer.nav.first' | translate) + (keys() ? ' (' + ('first' | shortcutKey) + ')' : '')">
       <mat-icon>first_page</mat-icon>
     </button>
     <button mat-icon-button type="button" class="nav-prev" [disabledInteractive]="keepFocus()" [disabled]="atStart()" (click)="previous.emit()" [appIconLabel]="('pgnViewer.nav.previous' | translate) + (keys() ? ' (' + ('previous' | shortcutKey) + ')' : '')">
@@ -34,7 +36,7 @@ import { IconLabelDirective } from '../icon-label/icon-label.directive';
     <button mat-icon-button type="button" class="nav-next" [disabledInteractive]="keepFocus()" [disabled]="atEnd()" (click)="next.emit()" [appIconLabel]="('pgnViewer.nav.next' | translate) + (keys() ? ' (' + ('next' | shortcutKey) + ')' : '')">
       <mat-icon>chevron_right</mat-icon>
     </button>
-    <button mat-icon-button type="button" class="nav-end" [disabledInteractive]="keepFocus()" [disabled]="atEnd()" (click)="last.emit()" [appIconLabel]="('pgnViewer.nav.last' | translate) + (keys() ? ' (' + ('last' | shortcutKey) + ')' : '')">
+    <button mat-icon-button type="button" class="nav-end" [disabledInteractive]="keepFocus()" [disabled]="atEnd()" appConfirmJump="end" (jump)="last.emit()" [appIconLabel]="('pgnViewer.nav.last' | translate) + (keys() ? ' (' + ('last' | shortcutKey) + ')' : '')">
       <mat-icon>last_page</mat-icon>
     </button>
   `,

@@ -561,8 +561,9 @@ export class WorksheetDetailComponent implements OnInit {
     this.worksheets.addItems(this.sheet.id, [{ fen, orientation }]).subscribe({
       next: res => {
         this.busy = false;
-        this.newFen = '';
+        // Abgelehnt: die Eingabe bleibt zum Verbessern stehen.
         if (res.added === 0) this.snackbar.info(this.translate.instant('worksheets.detail.addRejected'));
+        else this.newFen = '';
         this.resync();
         this.cdr.markForCheck();
       },

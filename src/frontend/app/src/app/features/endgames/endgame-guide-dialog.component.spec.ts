@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideHttpClient } from '@angular/common/http';
@@ -112,6 +113,7 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
   it('Beispiel: vor, zurück, Anfang, Zug antippen; am Ende gesperrt, ohne den Fokus zu verlieren', async () => {
     const { show, settle } = await open('/endgames/queen', EndgamePlayComponent);
     await show();
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
     const press = async (cls: string) => { const b = dialog().querySelector<HTMLButtonElement>(`.nav .${cls}`)!; b.focus(); b.click(); await settle(); return b; };
     expect(text(dialog().querySelector('.comment'))).toBe('Weiß am Zug');
     expect((await press('nav-next')).getAttribute('aria-label')).toBe('Nächster Zug');

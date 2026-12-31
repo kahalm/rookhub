@@ -559,6 +559,12 @@
     "updateAvailable": "Dostupna je nova verzija.",
     "offlineQueueFull": "Izvanmrežna memorija je puna — novi rezultati se više ne mogu spremiti za kasniji prijenos.",
     "reload": "Ponovno učitaj",
+    "moved": {
+      "title": "RookHub se preselio.",
+      "text": "Nova adresa je rookhub.org.",
+      "textSignedIn": "Nova adresa je rookhub.org. Ostaješ prijavljen; izvanmrežni sadržaj ondje preuzmi ponovno.",
+      "go": "Na rookhub.org"
+    },
     "apkUpdate": {
       "banner": "Dostupna je nova verzija aplikacije – molimo, instaliraj je ponovno.",
       "install": "Instaliraj sada"
@@ -965,7 +971,9 @@
       "first": "Prvi potez",
       "previous": "Prethodni potez",
       "next": "Sljedeći potez",
-      "last": "Posljednji potez"
+      "last": "Posljednji potez",
+      "firstConfirm": "Zaista skočiti na sam početak?",
+      "lastConfirm": "Zaista skočiti na sam kraj?"
     },
     "clockChart": {
       "title": "Potrošnja vremena",

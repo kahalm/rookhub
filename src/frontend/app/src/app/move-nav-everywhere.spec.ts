@@ -31,6 +31,13 @@ export function hasOwnNav(source: string): boolean {
   return START_ICON.test(source.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, ''));
 }
 
+/** Eigene Leisten ohne Rückfrage am Anfang/Ende: ohne beide Knöpfe oder nicht für Züge. */
+const NO_CONFIRM = [
+  'src/app/features/ebooks/ebook-reader.component.html', 'src/app/features/ebooks/ebook-tree-panel.component.ts',
+  'src/app/features/guess/guess-history-panel.component.ts', 'src/app/features/guess/position-filter-dialog.component.ts',
+  'src/app/features/training-videos/training-lesson.component.ts',
+];
+
 /** Bretter mit Zugleiste ohne Tippzonen (`app-board-tap`), mit dem Grund. */
 const NO_TAP: Readonly<Record<string, string>> = {
   'src/app/features/ebooks/ebook-board.component.html': 'auf dem Brett wird gezogen',
@@ -75,16 +82,18 @@ describe('Unter jedem Brett dieselbe Zugleiste (oder begründet eine eigene)', (
     const urls = Object.keys(files).filter(u => /^\/base\/src[\w-]*\/.+\.(ts|html)$/.test(u) && !u.endsWith('.spec.ts')
       && !u.includes('/environments/changelog'));
     expect(urls.length).withContext('Quelltexte nicht ausgeliefert — files in karma.conf.js?').toBeGreaterThan(500);
-    const own: string[] = [], noTap: string[] = [];
+    const own: string[] = [], noTap: string[] = [], noConfirm: string[] = [];
     await Promise.all(urls.map(async url => {
       const res = await fetch(url);
       if (!res.ok) throw new Error(url + ': HTTP ' + res.status);
       const source = await res.text(), file = url.slice('/base/'.length);
       if (hasOwnNav(source)) own.push(file);
+      if (hasOwnNav(source) && !(source.includes('appConfirmJump="start"') && source.includes('appConfirmJump="end"'))) noConfirm.push(file);
       if (lacksTap(source)) noTap.push(file);
     }));
     expect(own.filter(f => !OWN[f])).withContext('app-move-nav benutzen oder mit Begründung in OWN eintragen').toEqual([]);
     expect(Object.keys(OWN).filter(f => !own.includes(f))).withContext('hat keine eigene Leiste mehr').toEqual([]);
+    expect(noConfirm.sort()).withContext('Anfang/Ende fragen nach: appConfirmJump (DESIGN 5.12)').toEqual([...NO_CONFIRM].sort());
     expect(noTap.filter(f => !NO_TAP[f])).withContext('app-board-tap über das Brett legen oder mit Begründung in NO_TAP eintragen').toEqual([]);
     expect(Object.keys(NO_TAP).filter(f => !noTap.includes(f))).withContext('hat Tippzonen oder keine Zugleiste mehr').toEqual([]);
   }, 60_000);

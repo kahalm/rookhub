@@ -248,10 +248,10 @@
         <!-- UI-Sweep 2026-11-10 (d10-rk-ebook-partiekopf-pgn-rohwerte): je Angabe ein span mit .rh-dots, Datum/Ergebnis aufbereitet. -->
         @if (gameHead.length) { <p class="eb-game-head rh-dots">@for (part of gameHead; track $index) { <span>{{ part }}</span> }</p> }
         <div class="eb-game-nav" role="group" [attr.aria-label]="'ebooks.board.gameNav' | translate">
-          <button mat-icon-button type="button" (click)="gameGo(0)" [disabled]="gamePly() === 0 && played().length === 0" [appIconLabel]="'ebooks.board.gameStart' | translate"><mat-icon>first_page</mat-icon></button>
+          <button mat-icon-button type="button" appConfirmJump="start" (jump)="gameGo(0)" [disabled]="gamePly() === 0 && played().length === 0" [appIconLabel]="'ebooks.board.gameStart' | translate"><mat-icon>first_page</mat-icon></button>
           <button mat-icon-button type="button" (click)="gameStep(-1)" [disabled]="gamePly() === 0 && played().length === 0" [appIconLabel]="'common.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
           <button mat-icon-button type="button" (click)="gameStep(1)" [disabled]="played().length > 0 || gamePly() >= (gameLine()?.sans?.length ?? 0)" [appIconLabel]="'common.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-          <button mat-icon-button type="button" (click)="gameGo(gameLine()?.sans?.length ?? 0)" [disabled]="played().length === 0 && gamePly() >= (gameLine()?.sans?.length ?? 0)" [appIconLabel]="'ebooks.board.gameEnd' | translate"><mat-icon>last_page</mat-icon></button>
+          <button mat-icon-button type="button" appConfirmJump="end" (jump)="gameGo(gameLine()?.sans?.length ?? 0)" [disabled]="played().length === 0 && gamePly() >= (gameLine()?.sans?.length ?? 0)" [appIconLabel]="'ebooks.board.gameEnd' | translate"><mat-icon>last_page</mat-icon></button>
           <!-- d9-rk-diagramm-knopf-gesperrt-ohne-grund: kein grauer Knopf auf der Diagrammstellung (DESIGN 2.8) — dort steht
                der Zustand als leise Marke, sonst der Knopf „Zum Diagramm“. -->
           @if (atGameDiagram()) {

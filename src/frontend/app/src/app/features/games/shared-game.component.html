@@ -328,13 +328,13 @@
             <!-- In einer eigenen Variante (Live-Engine) laufen alle vier durch SIE (0.667.0): ◀ ▶ einen Zug, ⏮ an ihren
                  Anfang (die Züge bleiben, ▶ holt sie wieder), ⏭ an ihr Ende. Erst am Anfang der Variante geht es in der
                  Partie weiter. Zurück zur Partie: Knopf in der Live-Leiste. -->
-            <button mat-icon-button class="nav-start" (click)="navStart()" [disabled]="!canNavBack()"
+            <button mat-icon-button class="nav-start" appConfirmJump="start" (jump)="navStart()" [disabled]="!canNavBack()"
                     [attr.aria-label]="'pgnViewer.nav.first' | translate"><mat-icon>skip_previous</mat-icon></button>
             <button mat-icon-button class="nav-prev" (click)="navPrev()" [disabled]="!canNavBack()"
                     [attr.aria-label]="'pgnViewer.nav.previous' | translate"><mat-icon>navigate_before</mat-icon></button>
             <button mat-icon-button class="nav-next" (click)="navNext()" [disabled]="!canNavForward()"
                     [attr.aria-label]="'pgnViewer.nav.next' | translate"><mat-icon>navigate_next</mat-icon></button>
-            <button mat-icon-button class="nav-end" (click)="navEnd()" [disabled]="!canNavForward()"
+            <button mat-icon-button class="nav-end" appConfirmJump="end" (jump)="navEnd()" [disabled]="!canNavForward()"
                     [attr.aria-label]="'pgnViewer.nav.last' | translate"><mat-icon>skip_next</mat-icon></button>
             @if (own) {
               <!-- Immer da und nur gesperrt: erschiene er erst in einer Variante, spränge die Leiste. -->

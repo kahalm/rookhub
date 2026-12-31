@@ -391,6 +391,17 @@ describe('WorksheetDetailComponent', () => {
     expect(worksheets.addItems).toHaveBeenCalledWith(4, [{ fen: '8/8/8/8/8/8/8/8 b - - 0 1', orientation: 'black' }]);
   });
 
+  it('abgelehnte Stellung: die Eingabe bleibt zum Verbessern stehen, übernommen wird sie geleert (1.243.4)', () => {
+    const c = make();
+    worksheets.addItems.and.returnValue(of({ added: 0 }));
+    c.newFen = 'quatsch';
+    c.addFen();
+    expect(c.newFen).toBe('quatsch');
+    worksheets.addItems.and.returnValue(of({ added: 1 }));
+    c.addFen();
+    expect(c.newFen).toBe('');
+  });
+
   // ===== Mitbearbeiter + Schutz vor stillem Überschreiben (1.144.0) =====
 
   it('Texte schicken den Stand mit; zwei schnell verlassene Felder melden sich nicht gegenseitig als Fremdänderung', () => {

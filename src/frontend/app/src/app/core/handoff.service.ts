@@ -4,7 +4,7 @@ import { Router, UrlTree } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AuthService, AuthResponse } from './auth.service';
 import { HandoffReady } from './handoff-ready';
-import { accountHomeUrl, clubHubUrl, crossSiteKey, crossSiteUrl, leagueHubUrl, partnerSiteUrl, rememberRookHubHome, rookHubUrlForLeagueHub } from './partner-site';
+import { LEGACY_SITE_URL, PUBLIC_SITE_URL, accountHomeUrl, clubHubUrl, crossSiteKey, crossSiteUrl, leagueHubUrl, partnerSiteUrl, rememberRookHubHome, rookHubUrlForLeagueHub } from './partner-site';
 import { sanitizeReturnUrl } from './return-url.util';
 
 /**
@@ -155,6 +155,16 @@ export class HandoffService {
   async jumpToAccountHome(path = '', newTab = false): Promise<void> {
     const base = this.accountHomeUrl;
     if (base) await this.jumpTo(base, path, newTab);
+  }
+
+  /**
+   * Von der alten Adresse nach rookhub.org, auf dieselbe Seite (Umzugshinweis). Von anderswo (Vorschau auf Dev) ohne
+   * Anmeldung: ein Code dieser Instanz gehoert nicht in eine Adresse einer anderen.
+   */
+  async jumpToNewAddress(path = location.pathname + location.search + location.hash): Promise<void> {
+    const target = PUBLIC_SITE_URL + path;
+    if (this.origin === LEGACY_SITE_URL) await this.jumpWithCode(target, url => this.go(url));
+    else this.go(PUBLIC_SITE_URL + '/');
   }
 
   private async jumpTo(base: string, path: string, newTab = false): Promise<void> {

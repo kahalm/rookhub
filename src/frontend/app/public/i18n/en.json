@@ -559,6 +559,12 @@
     "updateAvailable": "A new version is available.",
     "offlineQueueFull": "Offline storage is full — new results can no longer be saved for later upload.",
     "reload": "Reload",
+    "moved": {
+      "title": "RookHub has moved.",
+      "text": "The new address is rookhub.org.",
+      "textSignedIn": "The new address is rookhub.org. You stay logged in; download your offline content again there.",
+      "go": "Go to rookhub.org"
+    },
     "apkUpdate": {
       "banner": "New app version available – please reinstall.",
       "install": "Install now"
@@ -965,7 +971,9 @@
       "first": "First move",
       "previous": "Previous move",
       "next": "Next move",
-      "last": "Last move"
+      "last": "Last move",
+      "firstConfirm": "Really jump to the very beginning?",
+      "lastConfirm": "Really jump to the very end?"
     },
     "clockChart": {
       "title": "Time usage",

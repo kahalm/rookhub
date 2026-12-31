@@ -1,3 +1,5 @@
+import { of } from 'rxjs';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
@@ -26,6 +28,7 @@ describe('PartEditorComponent', () => {
 
   it('blaettert per Leiste und meldet die Richtung', () => {
     const fixture = create({ plyShown: 1, plyTotal: 2, atEnd: false });
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
     const steps: PlyStep[] = [];
     fixture.componentInstance.goPly.subscribe(s => steps.push(s));
     const nav = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.ply-nav button'));

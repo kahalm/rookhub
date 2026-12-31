@@ -11,6 +11,38 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.244.0', date: '2026-12-31', changes: [
+      {
+        en: 'On the old address rookhub.oberschmid.homes a notice now points to rookhub.org. The button takes you to the same page there and keeps you logged in. The old address keeps working.',
+        de: 'Auf der alten Adresse rookhub.oberschmid.homes weist jetzt ein Hinweis auf rookhub.org hin. Der Knopf führt dort auf dieselbe Seite, und du bleibst angemeldet. Die alte Adresse funktioniert weiter.',
+      },
+    ],
+  },
+  {
+    version: '1.243.4', date: '2026-12-31', changes: [
+      {
+        en: 'Playing through games, positions and lines: the buttons that jump to the very start or the very end now ask first. The Home and End keys still jump at once.',
+        de: 'Beim Durchspielen von Partien, Stellungen und Linien fragen die Knöpfe ganz an den Anfang und ganz ans Ende jetzt vorher nach. Die Tasten Pos1 und Ende springen weiterhin sofort.',
+      },
+      {
+        en: 'Fixed: in windows with a board, for example a master game, the pieces were sometimes shifted against the squares.',
+        de: 'Behoben: In Fenstern mit einem Brett, etwa bei einer Meisterpartie, saßen die Figuren manchmal neben ihren Feldern.',
+      },
+      {
+        en: 'Worksheets: “Empty sheet” puts the cursor straight into the name field, and a rejected FEN stays in the field so you can correct it.',
+        de: 'Aufgabenblätter: „Leeres Blatt“ setzt den Cursor gleich ins Namensfeld, und eine abgelehnte FEN bleibt zum Verbessern stehen.',
+      },
+    ],
+  },
+  {
+    version: '1.243.3', date: '2026-12-31', changes: [
+      {
+        en: 'Internal: the date search engines see for the public start and feature pages now matches the texts changed in the design review.',
+        de: 'Intern: Das Datum, das Suchmaschinen für die öffentliche Startseite und die Detailseiten sehen, passt wieder zu den Texten, die die Design-Durchsicht geändert hat.',
+      },
+    ],
+  },
+  {
     version: '1.243.2', date: '2026-12-31', changes: [
       {
         en: 'Internal: two automatic layout tests from the design review failed only in the newer browser of the build server; they now check the same thing in a way that holds in every browser version.',

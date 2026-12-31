@@ -1,5 +1,6 @@
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { signal } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { AnalysisEngineService, AnalysisState } from '../analysis/analysis-engine.service';
 import { LiveEngineSession } from './live-engine-session';
@@ -370,6 +371,7 @@ describe('SharedGameComponent', () => {
     btn('nav-prev').click(); fixture.detectChanges();
     expect(l.fen(START)).toBe(AFTER_E4);
     expect(btn('nav-next').disabled).toBeFalse();
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
     btn('nav-start').click(); fixture.detectChanges();
     expect(l.variation().length).toBe(0);
     expect(l.canRedo()).toBeTrue();                  // die Züge bleiben gemerkt

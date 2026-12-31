@@ -41,6 +41,9 @@ Turniere laufen seit v0.409.0 als **eigene Seite** unter `turnier.oberschmid.hom
   die API auf, und localStorage/IndexedDB/Push-Abo/PWA hängen an ihr. Teilen-Links tragen auch dort die neue Adresse
   (`publicOrigin()`, nie `location.origin` direkt). Die Schwesterseiten bleiben unter `*.oberschmid.homes` und springen nach
   rookhub.org — außer der Tab kam von der alten Adresse (`rememberRookHubHome`, installierte App).
+  **Umzugshinweis** (1.244.0, `shell/moved-banner.component.ts`): nur auf der alten Adresse, nicht in der installierten App; der
+  Knopf schickt Vorgemerktes ab und führt samt Anmeldung auf dieselbe Seite von rookhub.org (`HandoffService.jumpToNewAddress`,
+  Weg darunter). Weggeklickt bleibt er 14 Tage aus. Vorschau auf Dev/lokal: `?moved=1` (führt ohne Anmeldung nach rookhub.org).
 - **Sprung über die Domaingrenze** (rookhub.org ↔ `*.oberschmid.homes`, 1.189.0): kein gemeinsames Cookie, deshalb PKCE. Der
   Sprung hängt nur `?hs=<Quelle>` an (Impersonation `hsi`); das Ziel legt einen Prüfwert in den sessionStorage und schickt den
   Browser auf `<Quelle>/?hto=<Ziel>&hc=<S256>`; die Quelle holt `POST /api/auth/handoff { challenge }` und schickt mit `?h=<code>`

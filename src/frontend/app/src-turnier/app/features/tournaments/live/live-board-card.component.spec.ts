@@ -1,3 +1,5 @@
+import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
+import { of } from 'rxjs';
 import { applyUiScale, resetUiScaleForTests } from '@rh/core/ui-scale';
 import { AuthService } from '@rh/core/auth.service';
 import { provideHttpClient } from '@angular/common/http';
@@ -517,6 +519,7 @@ describe('LiveBoardCardComponent', () => {
       expect(host.querySelectorAll('app-live-board-study .move').length).toBe(2);
       expect(c.boardFen()).toBe(afterE5);
       // zurückblättern: Brett bleibt dort, auch wenn weitere Züge kommen; Live-Balkenwert gilt dann nicht
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
       (host.querySelector('.ls-first') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(c.boardFen()).toContain('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
@@ -537,6 +540,7 @@ describe('LiveBoardCardComponent', () => {
       fixture.detectChanges();
       expect(host.querySelector('.ls-live')).toBeNull();
       expect(host.querySelector('.ls-end')?.textContent).toContain('tournaments.live.fs.atEnd');
+      spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
       (host.querySelector('.ls-first') as HTMLButtonElement).click();
       fixture.detectChanges();
       expect(host.querySelector('.ls-end')).toBeNull();

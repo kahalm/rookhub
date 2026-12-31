@@ -118,6 +118,16 @@ describe('WorksheetListComponent Zwischenablage kompakt', () => {
     expect(el.querySelector('.wl-new-empty')).toBeNull();
   });
 
+  it('„Leeres Blatt“ setzt den Cursor ins aufgeklappte Namensfeld (1.243.4)', async () => {
+    const fixture = await render([summary({ id: 9, isClipboard: true, name: '', itemCount: 0 })]);
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    (el.querySelector('.wl-new-empty') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('.wl-save input'));
+  });
+
   it('mit Stellungen: Namensfeld und „Als Aufgabenblatt speichern“ stehen gleich da', async () => {
     const fixture = await render([summary({ id: 9, isClipboard: true, name: '', itemCount: 2 })]);
     const el = fixture.nativeElement as HTMLElement;

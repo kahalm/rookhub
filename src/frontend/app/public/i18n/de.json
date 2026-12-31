@@ -559,6 +559,12 @@
     "updateAvailable": "Eine neue Version ist verfügbar.",
     "offlineQueueFull": "Der Offline-Speicher ist voll — neue Ergebnisse können nicht mehr für die spätere Übertragung gemerkt werden.",
     "reload": "Neu laden",
+    "moved": {
+      "title": "RookHub ist umgezogen.",
+      "text": "Die neue Adresse ist rookhub.org.",
+      "textSignedIn": "Die neue Adresse ist rookhub.org. Du bleibst angemeldet; Offline-Inhalte lädst du dort neu herunter.",
+      "go": "Zu rookhub.org"
+    },
     "apkUpdate": {
       "banner": "Neue App-Version verfügbar – bitte neu installieren.",
       "install": "Jetzt installieren"
@@ -965,7 +971,9 @@
       "first": "Erster Zug",
       "previous": "Vorheriger Zug",
       "next": "Nächster Zug",
-      "last": "Letzter Zug"
+      "last": "Letzter Zug",
+      "firstConfirm": "Wirklich ganz an den Anfang springen?",
+      "lastConfirm": "Wirklich ganz ans Ende springen?"
     },
     "clockChart": {
       "title": "Zeitverbrauch",

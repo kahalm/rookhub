@@ -1,3 +1,4 @@
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ApplicationRef, signal } from '@angular/core';
 import { BreakpointObserver } from '@angular/cdk/layout';
@@ -95,6 +96,7 @@ describe('SummaryGameBoardComponent', () => {
   });
 
   it('blättert mit den Knöpfen und bleibt an den Enden stehen', () => {
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
     expect(c.ply()).toBe(0);
     expect(el().querySelector<HTMLButtonElement>('.nav-back')!.disabled).toBeTrue();
     click('.nav-forward');
