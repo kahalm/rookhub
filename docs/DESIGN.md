@@ -1247,7 +1247,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   ungültig = Satz in `--rh-error` unter dem Feld (`role="alert"`), kein Snackbar. Mit FEN zeigt die Zugzeile „Stellung aus
   FEN“, ein zweiter Symbolknopf `restart_alt` führt zur Grundstellung zurück. Nur das FEN-Feld steht in Monospace, die Zugzeile in der
   Dialogschrift; unter 600 px steht sie in voller Breite unter den Knöpfen statt daneben (d15).
-- Analysebrett: Kopfzeile rechts `.header-actions` — „Ohne Engine“/„Mit Engine“ (`mat-stroked-button`, Symbol
+- Analysebrett: Kopfzeile links „← Zurück“ (Rahmenknopf, nur mit `?from=`; unter 600 px nur das Symbol, 1.245.5), rechts `.header-actions` — „Ohne Engine“/„Mit Engine“ (`mat-stroked-button`, Symbol
   `visibility_off`/`visibility`, `aria-pressed`) vor „Verlauf“; auf dem freien Brett, nicht mit Linien-Baum (dort die
   Karte „Ohne Engine“). Die Adresse führt `?blind=1` mit (0.895.0). Seit 0.898.0 auch mit Linien-Baum (Partie): derselbe Knopf schaltet
   den Modus, die Leiste „Ohne Engine“ bleibt (Fortschritt, Zähler). Kam man von einer Partieseite (`?game=`), führt
@@ -3648,3 +3648,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | 2026-12-31 | 1.243.0 · Nachprüfung (d15) | Stellungs-Editor: Werkzeugzeile und Knöpfe an den Kanten des Bretts (5.12); Symbolknöpfe einer Karte brechen nur gemeinsam um, erledigte Zeile samt Nebenangaben einheitlich gedämpft (5.4); ausgeblendete Kacheln mit 4,5:1 auch im Inhalt, Autorennamen enden mit „…“ (8.1); E-Ink: „Zum Anfang“/„Zum Ende“ der Partieseite ohne Deckkraft, Brettvorschau mit Rahmen auf allen vier Seiten (3.6); Pläne im niedrigen Fenster mit 8 px sichtbarem Abstand um das Kapitelfeld und die Zeile darunter (8.1) | Nachprüfung der Design-Durchsicht d15: Papierkorb allein in Zeile 2, Kanten versetzt, Rangfolge umgekehrt | /ui-design-check d15 |
 | 2026-12-31 | 1.245.0 · Entscheidungen zu vier Fragen (d15) | „Bewertung zeigen“ am Analysebrett nur ohne laufende Engine (5.12); Bretter von 200 bis unter 300 px mit Koordinaten in 9 px dicht an der Ecke, im E-Ink-Modus ohne (3.6, 5.12); Dialoge mit drei oder mehr Knöpfen unter 480 px untereinander, Hauptknopf oben, „Zeit ist um“ 560 px breit (5.6); Pläne im niedrigen Fenster: Regler und Ankreuzfeld hinter einem Aufklappknopf in der Zählerzeile, Vorlauf höchstens 256 px (4.6, 8.1) | Der Knopf zeigte, was schon dastand; Koordinaten lagen auf den Figuren; Hauptknopf allein in Zeile 2; Brett begann erst unter 40 % der Höhe | Entscheidung des Users 31.12., /ui-design-check d15 |
+| 2026-12-31 | 1.245.5 | Analysebrett: „Zurück“ vorn im Kopf statt als Knopf in voller Breite über der Engine (8.1) | Regel „Zurück-Weg auf Unterseiten“; der Balken schob Engine und Züge nach unten | Durchklicken 31.12. |

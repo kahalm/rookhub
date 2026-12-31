@@ -174,7 +174,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                       @if (engines.length > 0) {
                         <mat-form-field appearance="outline" class="engine" subscriptSizing="dynamic">
                           <mat-label>{{ 'analysisJobs.engine' | translate }}</mat-label>
-                          <mat-select [(ngModel)]="editEngineId">
+                          <mat-select [(ngModel)]="editEngineId" panelWidth="">
                             @for (e of engines; track e.id) {
                               <mat-option [value]="e.id">{{ e.name }}@if (tagOf(e); as tag) { · {{ tag | translate }} }</mat-option>
                             }
@@ -288,7 +288,8 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
   private querySub?: Subscription;
   private readonly auth = inject(AuthService);
   private readonly confirm = inject(ConfirmService);
-  readonly depthOptions = JOB_DEPTH_OPTIONS;
+  /** Zieltiefen zur Auswahl, samt der des aufgeklappten Auftrags: Stapel-Analysen rechnen auf 22, das Feld stand sonst leer. */
+  depthOptions: readonly number[] = JOB_DEPTH_OPTIONS;
   readonly lineOptions = JOB_LINE_OPTIONS;
   readonly formatElapsed = formatElapsed;
   protected readonly whiteToMove = whiteToMove;
@@ -390,6 +391,7 @@ export class AnalysisJobsComponent implements OnInit, OnDestroy {
     if (this.expandedId === job.id) { this.expandedId = null; return; }
     this.expandedId = job.id;
     this.editDepth = job.targetDepth;
+    this.depthOptions = [...new Set([...JOB_DEPTH_OPTIONS, job.targetDepth])].sort((a, b) => a - b);
     this.editLines = job.multiPv;
     this.editEngineId = job.engineId;
   }

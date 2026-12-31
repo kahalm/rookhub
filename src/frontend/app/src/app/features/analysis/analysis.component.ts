@@ -283,7 +283,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit(): void {
-    const p = readAnalysisParams(this.route.snapshot.queryParamMap, fen => this.isValidFen(fen));
+    const p = this.readParams(this.route.snapshot.queryParamMap);
     this.clubEntry = p.clubEntry;
     this.clubEntryId = p.clubId;
     this.applyRouteParams(p);
@@ -306,7 +306,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     const key = analysisLoadKey(map);
     if (key === this.loadKey) return;
     this.loadKey = key;
-    const p = readAnalysisParams(map, fen => this.isValidFen(fen));
+    const p = this.readParams(map);
     this.historySaver.flush();
     this.historySaver.newSession();
     this.endStudy();
@@ -321,6 +321,16 @@ export class AnalysisComponent implements OnInit, OnDestroy {
     const state = this.router.currentNavigation?.()?.extras?.state ?? window.history.state;
     this.loadInitialPosition(p, titleHintFromState(state) ?? titleHintFromQuery(map));
     this.cdr.markForCheck();
+  }
+
+  /** Adresse lesen. Eine unlesbare `?fen=` wird gemeldet: Sonst steht statt der geteilten Stellung wortlos die Grundstellung da.
+   *  `get` statt `instant`: Beim Kaltstart über den Link ist die Sprachdatei noch unterwegs. */
+  private readParams(map: ParamMap): AnalysisRouteParams {
+    const p = readAnalysisParams(map, fen => this.isValidFen(fen));
+    if (map.get('fen')?.trim() && !p.fen) {
+      this.translate.get('analysis.invalidFen').subscribe((text: string) => this.snackbar.show(text, { action: 'common.ok', duration: 5000 }));
+    }
+    return p;
   }
 
   /** Vorgaben der Adresse übernehmen. Von der Auftragsseite: Engine + Suchparameter des Auftrags, damit hier

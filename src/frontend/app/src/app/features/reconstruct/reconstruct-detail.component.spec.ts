@@ -226,7 +226,10 @@ describe('ReconstructDetailComponent', () => {
     const c = fixture.componentInstance;
     const p = c.data()!.parts[0];
     expect(c.positionOrientation(p)).toBe('black');
-    expect(c.positionLine(p)).toBe('reconstruct.posToMove');      // ohne geladene Texte der Schlüssel
+    // ohne geladene Texte der Schlüssel; die Zugnummer steht hier schon im Kopf des Teils (startPly)
+    expect(c.positionLine(p)).toBe('common.blackToMove');
+    expect(c.positionLine({ ...p, startPly: null })).toBe('reconstruct.posToMove');
+    expect(c.positionLine({ ...p, startPly: null, fen: MIDDLE.replace(/3$/, '1') })).withContext('1 ist nur die Vorgabe der FEN').toBe('common.blackToMove');
     c.copyFen(p);
     expect(clipboard.writeText).toHaveBeenCalledWith(MIDDLE);
     await new Promise(r => setTimeout(r));                                    // Hinweis erst nach dem Kopieren, noch im Test
