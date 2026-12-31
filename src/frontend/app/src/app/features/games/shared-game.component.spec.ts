@@ -1075,8 +1075,6 @@ describe('SharedGameComponent', () => {
 
   it('own game: moves, review and lookup as tabs on the right; the comment line is no tab, the last tab is remembered', async () => {
     const { fixture, page, el } = await openOwn('ask', {}, {}, doneEvals);
-    page.tabs.place(0);
-    fixture.detectChanges();
     const tab = (id: string) => el.querySelector(`[role=tab][data-tab=${id}]`) as HTMLButtonElement;
     const panel = (id: string) => el.querySelector('#game-panel-' + id) as HTMLElement;
     const visible = (e: HTMLElement) => getComputedStyle(e).display !== 'none';
@@ -1108,27 +1106,12 @@ describe('SharedGameComponent', () => {
     localStorage.removeItem('rookhub_game_tab');
   });
 
-  it('own game: with room below the comment line the tabs move there – same elements, the draft stays, typing never moves them', async () => {
-    const { fixture, page, el } = await openOwn('ask');
-    page.tabs.place(0);
-    fixture.detectChanges();
-    const field = el.querySelector('app-calc-annotate-card textarea') as HTMLTextAreaElement;
-    const same = [field, el.querySelector('app-game-review'), el.querySelector('app-move-list')];
-    field.focus(); field.value = 'Entwurf'; field.dispatchEvent(new Event('input'));
-    const measured = spyOn(page.tabs, 'place').and.callThrough();
-    page.tabs.measure(el.querySelector('.body')!);
-    expect(measured).withContext('beim Tippen').not.toHaveBeenCalled();
-    page.tabs.place(190);
-    fixture.detectChanges();
-    expect(Array.from(el.querySelectorAll('[role=tab]')).map(t => t.getAttribute('data-tab'))).toEqual(['review', 'lookup']);
-    expect(el.querySelector('.body')!.classList).toContain('below');
-    expect(el.querySelector('.moves-section')!.classList).not.toContain('tab-off');
-    expect(field.value).toBe('Entwurf');
-    expect([el.querySelector('app-calc-annotate-card textarea'), el.querySelector('app-game-review'), el.querySelector('app-move-list')]).toEqual(same);
+  it('own game: the comment field takes several lines (Enter is a new line)', async () => {
+    const { el } = await openOwn('ask');
+    const field = el.querySelector('.notes-section app-calc-annotate-card textarea') as HTMLTextAreaElement;
     const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true });
     field.dispatchEvent(enter);
-    expect(enter.defaultPrevented).withContext('mehrzeilig').toBeFalse();
-    field.blur();
+    expect(enter.defaultPrevented).toBeFalse();
   });
 
   it('own game: switches and live engine sit above tabs and moves', async () => {

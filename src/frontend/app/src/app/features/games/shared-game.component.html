@@ -284,7 +284,7 @@
       <!-- Solange „Fehler nachspielen“ läuft (.training, 0.969.0): nur Brett + Trainer — Zugliste, Auswertung, Repertoires und
            Meisterpartien sind weg, am breiten Bildschirm steht der Trainer RECHTS neben dem Brett (vorher rutschte er
            darunter aus dem Bild), am Handy direkt darunter. -->
-      <div class="body" [class.training]="!!training()" [class.below]="tabs.below()">
+      <div class="body" [class.training]="!!training()">
         <div class="board-section">
           <div class="board-wrap">
             @if (training(); as t) {
@@ -369,11 +369,11 @@
                 <ng-container [ngTemplateOutlet]="livePanel" />
                 @if (engineLine()) { <ng-container [ngTemplateOutlet]="lineBar" /> }
             </div>
-            <!-- Immer am selben Platz, wo auch die Reiter stehen: ein angefangener Kommentar bleibt stehen. -->
+            <!-- Kein Reiter: Symbole und Kommentar stehen immer unter Brett und Knöpfen. -->
             @if (study.active()) { <app-game-study-notes class="notes-section" [class.tab-off]="!tabs.movesShown()" [study]="study" [node]="study.node()" /> }
           }
-          <div class="moves-section" id="game-panel-moves" [class.tab-off]="own && !tabs.movesShown()" [attr.role]="own && !tabs.below() ? 'tabpanel' : null"
-               [attr.aria-labelledby]="own && !tabs.below() ? 'game-tab-moves' : null">
+          <div class="moves-section" id="game-panel-moves" [class.tab-off]="own && !tabs.movesShown()" [attr.role]="own ? 'tabpanel' : null"
+               [attr.aria-labelledby]="own ? 'game-tab-moves' : null">
             @if (service.currentGame; as g) {
               @let mine = study.view();
               <app-move-list [onScreen]="own" [moves]="g.moves" [currentMoveIndex]="service.currentMoveIndex" [comments]="mine?.comments ?? g.comments" [variations]="mine?.variations ?? null" [notes]="mine?.notes ?? null"
@@ -412,7 +412,7 @@
                              (storedChange)="reviewStored.set($event)" />
             </ng-template>
             @if (own) {
-              <!-- Rechts über der Zugliste oder unter der Kommentarzeile: GameTabsState misst, das Raster (.own .body) stellt sie hin. -->
+              <!-- Immer rechts über der Zugliste (Raster .own .body). -->
               <app-game-study-tabs class="study-tabs" [state]="tabs" [progress]="reviewProgress()">
                 <ng-container ngProjectAs="[tab=review]">
                   @if (reviewStatus() === 'none') {

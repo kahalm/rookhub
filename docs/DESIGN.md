@@ -1137,9 +1137,9 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   hoch wie die linke Spalte: Kopf mit Live-Engine (`memory`), Bewertungen (`visibility`/`visibility_off`), „Eigene Analyse“ und Speicherstand; eingeschaltet
   die Live-Leiste (Bewertung und Tiefe im Kopf, je Linie eine Zeile, auf die beste einklappbar); die Reiter „Züge | Auswertung | Nachschlagen“; der gewählte
   Inhalt, der in sich scrollt. Fuß der Zugliste: hochstufen, löschen, „In Analyse öffnen“.
-  **Reiter nach Platz:** ab 190 px unter der Kommentarzeile (zurück erst unter 150 px, nie beim Tippen) stehen „Auswertung | Nachschlagen“ dort, rechts bleibt
-  allein die Zugliste. Reiter: `role="tab"`, Symbol + Name, bis 480 px Name unter dem Symbol, gewählt fett in `--rh-accent` mit Grund und Unterstrich; der
-  letzte wird je Gerät gemerkt. Handy: Brett → Kopf → Reiter → Zugliste (≤ 50 vh) → Kommentarzeile (Teil von „Züge“). Teilen-Link und Vereinspartie behalten die Seitenspalte.
+  Reiter: immer rechts, `role="tab"`, Symbol + Name, bis 480 px Name unter dem Symbol, gewählt fett in `--rh-accent` mit Grund und Unterstrich; anfangs
+  „Züge“, der letzte wird je Gerät gemerkt. Handy: Brett → Kopf → Reiter → Zugliste (≤ 50 vh) → Kommentarzeile (Teil von „Züge“). Teilen-Link und Vereinspartie
+  behalten die Seitenspalte.
 - **Symbole statt Text an der eigenen Partie:** Nebenaktionen und Schalter als Symbolknopf mit `appIconLabel`, Zustand über `aria-pressed` und Akzentgrund,
   44 px; Text behält nur die Hauptaktion „Partie analysieren“. „Zurück zur Partie“ steht immer in der Knopfleiste und ist in der Partie gesperrt, damit nichts springt.
 - **Speicherstand** (`cloud_sync`/`cloud_done`): solange alles gut geht nur ein Symbol mit Tooltip und Text für Vorleser; gescheitert ein Knopf mit Text
@@ -2898,7 +2898,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Zeichen, Bewertung und Kommentar an eigenen Zügen in einem Fenster, am Entwurf und nachträglich (8.1) | Festhalten, warum man einen Zug gewählt hat; ein Fenster statt Knöpfen im Kasten, dort ist am Handy kein Platz | Issue #39 |
 | 2026-12-26 | offen | RookHub, Gesamtbaum: die Zeile heißt „Fehlergefahr“ mit gering/mittel/hoch statt „Schwierigkeit“ mit leicht/mittel/schwer (8.1) | „Leicht“ las sich bei ruhigen, strategischen Stellungen falsch: dort verdirbt man wenig, einen guten Plan zu finden ist trotzdem nicht leicht | Nutzertest 26.12. |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Schwierigkeit der Stellung in der Engine-Ansicht, auf Klick für beide Seiten, je mit Erklärung am „i“ (8.1) | Die Bewertung sagt nicht, ob man die Stellung leicht verdirbt; ohne Erklärung bliebe unklar, was der Wert ist | Issue #46 |
-| 2026-12-31 | offen | Eigene Partie (8.1): zwei Spalten statt drei; Kommentarzeile immer unter dem Brett, Reiter „Züge, Auswertung, Nachschlagen“ rechts oder, wo links unten Platz ist, darunter; Zugliste über die volle Höhe, Live-Leiste knapp darüber | Mehr Platz für viele Varianten; die Auswertung drängt sich nicht auf | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Eigene Partie (8.1): zwei Spalten statt drei; Kommentarzeile immer unter dem Brett, Reiter „Züge, Auswertung, Nachschlagen“ immer rechts; Zugliste über die volle Höhe, Live-Leiste knapp darüber | Mehr Platz für viele Varianten; die Auswertung drängt sich nicht auf | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Eigene Partie (8.1): Symbolknöpfe statt Text, Schalter „Bewertungen“ statt „Ohne Engine“, sichtbarer Speicherstand; Tasten `w` und Entf | Eigene Züge werden sofort gespeichert, ein Zug startet nie die Engine | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Partieseite: Varianten, Kommentare und Symbole der eigenen Analyse in der Zugliste, „In Analyse öffnen“ als Fußzeile der Zugliste (Menüs, Partiekopf) | Hochgeladene Varianten waren gespeichert, aber nicht zu sehen; der Weg ins Analysebrett stand nur im ⋮ | Nutzerwunsch |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Engine-Ansicht zuschaltbar, Leiste der Partieseite über der Zugliste; Züge der Linie laufen im Baum (8.1) | Eine Stellung prüfen, ohne die Übersicht über die Repertoires zu verlieren | Issue #40 |

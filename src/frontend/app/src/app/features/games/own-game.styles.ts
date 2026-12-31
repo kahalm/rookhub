@@ -1,7 +1,7 @@
 /** Aufbau der eigenen Partie (`.own`) auf der Partieseite — steht hinter `SHARED_GAME_STYLES` und überschreibt dessen drei Spalten. */
 export const OWN_GAME_STYLES = `
     /* Eigene Partie: zwei Spalten statt drei (Nutzerwunsch 2026-12-31, wie bei Lichess). Links Brett und Kommentarzeile, rechts
-       Engine-Zeile, Reiter und Zugliste. Ist links unten Platz (.below, GameTabsState), stehen die Reiter dort. */
+       Engine-Zeile, Reiter und Zugliste. */
     @media (min-width: 769px) {
       .viewer.own {
         --moves-width: clamp(280px, 30vw, 520px); --side-width: 0px;
@@ -11,7 +11,6 @@ export const OWN_GAME_STYLES = `
         display: grid; gap: 0 20px; grid-template-columns: var(--board-size) var(--moves-width);
         grid-template-areas: "board top" "board tabs" "board list" "notes list"; grid-template-rows: auto auto 1fr auto;
       }
-      .own .body.below { grid-template-areas: "board top" "board list" "notes list" "tabs list"; grid-template-rows: auto 1fr auto auto; }
       .own .board-section { grid-area: board; }
       .own .moves-top { grid-area: top; }
       .own .notes-section { grid-area: notes; margin-top: 8px; }
@@ -19,14 +18,13 @@ export const OWN_GAME_STYLES = `
       /* Rechts immer so hoch wie links: viele Varianten brauchen Platz. Liste und Reiter-Inhalt zählen für die Höhe nicht. */
       .own .moves-section { grid-area: list; align-self: stretch; height: auto; min-height: 220px; contain: size; }
       .own .side-section { display: flex; grid-area: tabs; max-height: none; overflow: visible; padding: 0; }
-      .own .body:not(.below) > .side-section.open { grid-row: 2 / -1; align-self: stretch; min-height: 264px; contain: size; }
+      .own .body > .side-section.open { grid-row: 2 / -1; align-self: stretch; min-height: 264px; contain: size; }
       .own .side-section.open > .study-tabs { flex: 1; min-height: 0; }
-      .own .below > .side-section { margin-top: 8px; }
     }
     .own .moves-top { border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-bottom: 0; border-radius: 10px 10px 0 0; }
     .own .moves-section { border-top: 0; border-radius: 0 0 10px 10px; }
-    .own .body:not(.below) .study-tabs { border-radius: 0; border-bottom: 0; }
-    .own .body:not(.below) > .open > .study-tabs { border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 0 0 10px 10px; }
+    .own .body .study-tabs { border-radius: 0; border-bottom: 0; }
+    .own .body > .open > .study-tabs { border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 0 0 10px 10px; }
     .own .moves-section.tab-off { display: none; }
     .moves-head { flex: none; }
     .own .moves-top > .live-slot { padding: 6px; box-sizing: border-box; }

@@ -182,7 +182,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
   readonly reviewStatus = signal<GameEvalsStatus>('none');
   private readonly review = viewChild(GameReviewComponent);
   private readonly studyTools = viewChild(GameStudyToolsComponent);
-  /** Reiter der eigenen Partie: Platz und Auswahl. */
+  /** Reiter der eigenen Partie. */
   readonly tabs = new GameTabsState();
   private readonly cdr = inject(ChangeDetectorRef);
   /** Ausgeblendet verliert die Zugliste ihre Scroll-Stelle: beim Wiederzeigen zurück zum Zug auf dem Brett. */
