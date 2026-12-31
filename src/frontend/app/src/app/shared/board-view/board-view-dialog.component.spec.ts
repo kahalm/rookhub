@@ -8,12 +8,12 @@ import { BoardViewService, BoardViewSettings } from './board-view.service';
 import { moveName } from './move-name';
 
 describe('BoardViewDialogComponent', () => {
-  function render(own: BoardViewSettings) {
+  function render(own: BoardViewSettings, area = 'ownGames') {
     const state = signal(own), changed: BoardViewSettings[] = [];
     TestBed.configureTestingModule({ imports: [BoardViewDialogComponent], providers: [provideNoopAnimations(), provideTranslateService(),
       { provide: BoardViewService, useValue: { device: signal('pc'), notSaved: signal(false), settings: () => state(), reset: () => state.set({}),
         set: (_: string, p: BoardViewSettings) => state.update(s => ({ ...s, ...p })) } },
-      { provide: MAT_DIALOG_DATA, useValue: { area: 'ownGames', defaults: { evals: true, split: false }, tabs: [{ id: 'moves', label: 'm' }], changed: (p: BoardViewSettings) => changed.push(p) } }] });
+      { provide: MAT_DIALOG_DATA, useValue: { area, defaults: { evals: true, split: false }, tabs: [{ id: 'moves', label: 'm' }], changed: (p: BoardViewSettings) => changed.push(p) } }] });
     const f = TestBed.createComponent(BoardViewDialogComponent);
     f.detectChanges();
     const el = f.nativeElement as HTMLElement;
@@ -30,6 +30,16 @@ describe('BoardViewDialogComponent', () => {
     d.flip('evals');
     expect(d.el.querySelectorAll('.changed').length).withContext('wieder wie die Vorgabe').toBe(0);
     expect(d.reset().disabled).toBeTrue();
+  });
+
+  it('Repertoires: wohin eigene Züge gehen; bei „direkt“ steht, dass es nur für komplett eigene gilt', () => {
+    expect(render({}).el.querySelector('.set-save')).toBeNull();
+    TestBed.resetTestingModule();
+    const d = render({ save: 'direct' }, 'repertoires');
+    expect([!!d.el.querySelector('.set-save'), d.el.querySelector('.direct-hint')?.textContent]).toEqual([true, 'boardView.save.directHint']);
+    d.state.set({});
+    d.f.detectChanges();
+    expect(d.el.querySelector('.direct-hint')).toBeNull();
   });
 
   it('Zurücksetzen gilt auch für die gezogene Brettgröße', () => {

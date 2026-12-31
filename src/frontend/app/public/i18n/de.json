@@ -71,6 +71,9 @@
     "save": {
       "title": "Eigene Züge im eigenen Repertoire",
       "supplement": "Gleich in den Ergänzungen speichern",
+      "direct": "Direkt ins Repertoire speichern",
+      "directHint": "Nur bei komplett eigenen Repertoires. Bei Kursen gehen sie in die Ergänzungen.",
+      "inRepertoire": "Im Repertoire",
       "ask": "Erst speichern, wenn ich sie übernehme"
     },
     "split": "Zweites Brett",

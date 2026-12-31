@@ -1,5 +1,5 @@
 import type { MoveNote, OwnLineNoteAt } from '../../../core/repertoire.service';
-import { isOwnLine } from '../../../shared/own-line-tag';
+import { isWrittenLine } from '../../../shared/own-line-tag';
 import { ParsedGame, START_FEN, type ParsedGameWithSource } from '../../../shared/pgn-viewer/pgn-parser';
 import { ReadingLine, withOwnComment } from '../../../shared/reading/reading.util';
 import { TrainColor, parseChessableColor } from '../../../shared/repertoire/repertoire-color.util';
@@ -39,7 +39,7 @@ export function readNotes(raw: string): Map<number, MoveNote> {
 export function splitNotes(parsed: readonly ParsedGameWithSource[]): { lines: ParsedGameWithSource[]; notes: Map<string, MoveNote>; course: CourseNote[] } {
   const notes = new Map<string, MoveNote>(), course: CourseNote[] = [];
   for (const { game, raw } of parsed) {
-    if (!isOwnLine(game) && !isNoteLine(game) || !/[{$]/.test(raw)) continue;
+    if (!isWrittenLine(game) && !isNoteLine(game) || !/[{$]/.test(raw)) continue;
     const sans = game.moves.map(m => m.san);
     for (const [ply, note] of readNotes(raw)) {
       const moves = sans.slice(0, ply + 1);
@@ -72,7 +72,7 @@ export function notesAlong(line: ParsedGame, notes: OwnNotes): ReadonlyMap<numbe
 
 /** Der Lesetext einer Linie samt eigenen Notizen; in einer eigenen Linie steht der Kommentar schon da und wird durch die Notiz ersetzt. */
 export function annotate(reading: readonly ReadingLine[], line: ParsedGame, notes: OwnNotes): readonly ReadingLine[] {
-  const along = notesAlong(line, notes), own = isOwnLine(line);
+  const along = notesAlong(line, notes), own = isWrittenLine(line);
   if (!along.size) return reading;
   const [main, ...rest] = reading;
   return [{ ...main, moves: main.moves.map((m, i) => along.has(i) ? { ...m, comment: withOwnComment(own ? '' : m.comment, along.get(i)!) } : m) }, ...rest];

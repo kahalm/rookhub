@@ -2468,7 +2468,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (oben, `shared/board-view/`), je ein eigenes Einstellungsbündel für Repertoires und Kurse. Ein gezogener Zug wird sofort Variante und startet nie die Engine; Zeichen und Kommentar
   stehen unter dem Brett, Löschen (`Entf`) gibt es nur an eigenen Zügen, mit „Rückgängig“. Wohin gespeichert wird, steht im Kopf der Zugliste:
   im eigenen Repertoire „Ergänzungen“, sonst „Eigene Analyse“; ohne Konto bleibt es vorläufig. „Ansicht anpassen“ stellt für Repertoires auf „Erst speichern,
-  wenn ich sie übernehme“ um. Ein eigener Zug neben dem des Repertoires ist nur Alternative, das Training fragt weiter den bisherigen.
+  wenn ich sie übernehme“ oder „Direkt ins Repertoire“ um; direkt geht nur bei komplett eigenen, bei Kursen bleibt es bei den Ergänzungen. Ein eigener Zug neben dem des Repertoires ist nur Alternative, das Training fragt weiter den bisherigen.
   Bewertungen und Kurve gibt es hier nicht. Am Handy sitzt eine einzelne Symbolaktion neben dem ⋮ (`.beside-menu`). Im App-Vollbild hochkant nimmt das Brett die ganze Breite.
 - **Leseansicht** (`app-reading-view`, `shared/reading/`; Trainer, „In welchen Repertoires?“, Gesamtbaum und Partiefenster): eine Partie oder Linie mit
   Kommentaren und Varianten lesen. Breit steht rechts neben dem Brett oben der **Kommentar zum Zug auf

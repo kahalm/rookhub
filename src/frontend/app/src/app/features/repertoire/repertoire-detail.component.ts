@@ -947,7 +947,7 @@ export class RepertoireDetailComponent implements HasPresentation, OnInit, OnDes
     if (!r || this.offline || !this.auth.isLoggedIn) return new OfflineLines(base, own ?? v.ownOf(line));
     if (r.isOwner === false || locked || r.name.startsWith('Prep: ') || !fromStart) return this.lineStores(base, this.lineTitle || r.name);
     const home: SupplementHome = {
-      repertoireId: this.id, color: this.boardFlipped ? 'b' : 'w',
+      repertoireId: this.id, color: this.boardFlipped ? 'b' : 'w', direct: this.saveTo() === 'direct' && !!r.directAllowed,
       content: () => ({ lines: this.trainableGames, colorOf: this.lineColor }),
       saved: () => {
         // Kam die Antwort erst, als die Liste schon wieder dastand, ist sie veraltet.

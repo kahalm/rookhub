@@ -10,7 +10,7 @@ import { parseChessableColor, sideOfLastMove, TrainColor } from '../../shared/re
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { CourseNote, OwnNotes, splitNotes } from './take/own-notes';
 import { ownMovesAt } from './take/own-at-line';
-import { isOwnLine } from '../../shared/own-line-tag';
+import { isOwnLine, isWrittenLine } from '../../shared/own-line-tag';
 import { startNumbering } from './repertoire-move-format.util';
 
 export interface RepertoireLine {
@@ -104,9 +104,9 @@ export class RepertoireViewerService {
   }
 
   /** Die Linie ohne eigene Züge und Notizen; in einer eigenen stünden die Notizen sonst doppelt da. */
-  baseOf({ gameIndex, own }: RepertoireLine): readonly ReadingLine[] {
+  baseOf({ gameIndex }: RepertoireLine): readonly ReadingLine[] {
     const lines = readingOf(this.games[gameIndex], this.rawGames[gameIndex]);
-    return own ? lines.map(l => ({ ...l, moves: l.moves.map(m => ({ ...m, comment: '' })) })) : lines;
+    return isWrittenLine(this.games[gameIndex]) ? lines.map(l => ({ ...l, moves: l.moves.map(m => ({ ...m, comment: '' })) })) : lines;
   }
 
   /** Eigene Züge und Notizen, die bei dieser Linie zu zeigen sind. */

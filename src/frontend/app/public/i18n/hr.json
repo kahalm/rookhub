@@ -71,6 +71,9 @@
     "save": {
       "title": "Vlastiti potezi u vlastitom repertoaru",
       "supplement": "Odmah spremi u dopune",
+      "direct": "Spremi izravno u repertoar",
+      "directHint": "Samo za potpuno vlastite repertoare. Kod tečajeva idu u dopune.",
+      "inRepertoire": "U repertoaru",
       "ask": "Spremi tek kad ih preuzmem"
     },
     "split": "Druga ploča",

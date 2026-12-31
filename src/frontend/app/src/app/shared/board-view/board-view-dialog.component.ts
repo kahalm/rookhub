@@ -43,6 +43,7 @@ const LAST_TAB = '';
               @for (to of saveTo; track to) { <mat-option [value]="to">{{ 'boardView.save.' + to | translate }}</mat-option> }
             </mat-select>
           </mat-form-field>
+          @if (own().save === 'direct') { <small class="direct-hint">{{ 'boardView.save.directHint' | translate }}</small> }
           @if (isChanged('save')) { <small><b class="changed">{{ 'boardView.changed' | translate }}</b></small> }
         </div>
       }

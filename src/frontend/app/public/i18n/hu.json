@@ -71,6 +71,9 @@
     "save": {
       "title": "Saját lépések a saját repertoárban",
       "supplement": "Mentés azonnal a kiegészítések közé",
+      "direct": "Mentés közvetlenül a repertoárba",
+      "directHint": "Csak a teljesen saját repertoároknál. Kurzusoknál a kiegészítések közé kerülnek.",
+      "inRepertoire": "A repertoárban",
       "ask": "Mentés csak akkor, ha átveszem őket"
     },
     "split": "Második tábla",

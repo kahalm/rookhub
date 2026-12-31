@@ -16,6 +16,8 @@ export interface SupplementHome {
   color: TrainColor;
   /** Linien und Farben des Repertoires; die Entscheidungen lädt die Ablage selbst. */
   content(): Omit<TakeContent, 'decisions'>;
+  /** Direkt in die hochgeladene Datei statt in die Ergänzungen (nur komplett eigene Repertoires). */
+  direct?: boolean;
   /** Etwas wurde gespeichert: die Linienliste ist veraltet. */
   saved(own: OwnMoves): void;
   failed(err: unknown): void;
@@ -27,7 +29,7 @@ export interface SupplementHome {
  */
 export class SupplementStore extends LineStore {
   static readonly SaveDelayMs = 600;
-  override readonly target = 'repertoire.supplements.title';
+  override readonly target: string;
   override readonly startNote = false;
 
   private queue: Change[] = [];
@@ -39,6 +41,7 @@ export class SupplementStore extends LineStore {
 
   constructor(base: readonly ReadingLine[], own: OwnMoves, private readonly api: RepertoireService, private readonly training: RepertoireTrainingService, private readonly home: SupplementHome) {
     super(base);
+    this.target = home.direct ? 'boardView.save.inRepertoire' : 'repertoire.supplements.title';
     this.own.set(own);
     this.state.set('new');
     this.decisions = training.getConfig(home.repertoireId).pipe(map(c => c.decisions ?? NO_DECISIONS), shareReplay({ bufferSize: 1, refCount: false }));
@@ -90,7 +93,7 @@ export class SupplementStore extends LineStore {
   private send(change: Change): Observable<unknown> {
     const { repertoireId, color } = this.home, body = { moves: change.path, color, supplement: true };
     switch (change.kind) {
-      case 'play': return this.api.saveOwnLine(repertoireId, body).pipe(concatMap(() => this.keepTraining(change.path)));
+      case 'play': return this.api.saveOwnLine(repertoireId, this.home.direct ? { ...body, direct: true } : body).pipe(concatMap(() => this.keepTraining(change.path)));
       case 'note': return this.api.setOwnLineNote(repertoireId, { ...body, note: change.note }).pipe(map(() => true));
       // Die Züge gibt es am Server schon nicht mehr (anderes Gerät): dann ist nichts zu tun.
       case 'remove': return this.api.removeOwnLine(repertoireId, body).pipe(catchError(err => { if (err?.error?.code === 'not_own_line') return of(true); throw err; }));

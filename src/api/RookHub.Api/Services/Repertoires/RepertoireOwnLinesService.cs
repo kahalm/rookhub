@@ -50,6 +50,10 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             var removal = OwnLinesMerger.Remove(new OwnLinesMerger.Request(rep.Name, color, moves, null, !dto.Supplement && await IsCourseAsync(rep.Id, ct),
                 RepertoireChapterColors.Parse(rep.Color)),
                 Courses(files), own?.PgnContent, chapterColors, whole);
+            if (removal.RemovedLines == 0 && dto.Supplement
+                && await RemoveDirectAsync(rep, new OwnLinesMerger.Request(rep.Name, color, moves, null, RepertoireColor: RepertoireChapterColors.Parse(rep.Color)),
+                    files, chapterColors, dryRun, whole, ct) is { } direct)
+                return direct;
             if (own == null || removal.RemovedLines == 0)
                 throw new ConflictException("This move is not part of your own lines.") { Code = ApiErrorCodes.NotOwnLine };
             if (dryRun) return new OwnLineRemovalDto(removal.RemovedLines, null);
@@ -79,6 +83,12 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
             var moves = Canonical(dto.Moves);
             var (files, chapterColors) = await ContentAsync(rep, ct);
             var own = files.FirstOrDefault(f => f.IsOwnLines);
+            if (dto.Supplement && await NoteDirectAsync(rep, new OwnLinesMerger.Request(rep.Name, color, moves, null, RepertoireColor: RepertoireChapterColors.Parse(rep.Color)),
+                    files, chapterColors, wanted, ct) is { } direct)
+            {
+                written = direct.Written;
+                return direct.Result;
+            }
             var (note, pgn, path) = OwnLinesMerger.Note(
                     new OwnLinesMerger.Request(rep.Name, color, moves, null, RepertoireColor: RepertoireChapterColors.Parse(rep.Color)),
                     Courses(files), own?.PgnContent, chapterColors, wanted, course: dto.Supplement)
@@ -89,16 +99,73 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
                 await db.SaveChangesAsync(ct);
                 written = true;
             }
-            return new OwnLineNoteResultDto
-            {
-                Sign = note.Sign, Evaluation = note.Evaluation, Comment = note.Comment,
-                Path = path.OrderBy(n => n.Key)
-                    .Select(n => new OwnLineNoteAtDto { Ply = n.Key + 1, Sign = n.Value.Sign, Evaluation = n.Value.Evaluation, Comment = n.Value.Comment }).ToList(),
-            };
+            return NoteResult(note, path);
         }, ct);
 
         if (written) await repertoires.InvalidateContentCachesAsync(userId, repertoireId);
         return result;
+    }
+
+    private static OwnLineNoteResultDto NoteResult(MoveNote note, IReadOnlyDictionary<int, MoveNote> path) => new()
+    {
+        Sign = note.Sign, Evaluation = note.Evaluation, Comment = note.Comment,
+        Path = path.OrderBy(n => n.Key)
+            .Select(n => new OwnLineNoteAtDto { Ply = n.Key + 1, Sign = n.Value.Sign, Evaluation = n.Value.Evaluation, Comment = n.Value.Comment }).ToList(),
+    };
+
+    /// <summary>Die hochgeladene Datei für einen direkten Zug: die mit der ähnlichsten Linie, bei Gleichstand die älteste. <c>null</c> = nicht
+    /// erlaubt (Kurs, gesperrt) oder keine Datei da; dann bleibt es bei der Ergänzung.</summary>
+    private async Task<RepertoireFile?> DirectFileAsync(Repertoire rep, List<RepertoireFile> files, IReadOnlyList<string> moves, CancellationToken ct)
+    {
+        var uploaded = files.Where(f => !f.IsOwnLines).ToList();
+        if (uploaded.Count == 0 || rep.OwnEditsLocked || await RepertoireCourse.IsAsync(db, rep, uploaded.Select(f => f.FileName), ct)) return null;
+        return uploaded.Count == 1 ? uploaded[0] : uploaded.MaxBy(f => OwnLinesMerger.SharedWith(f.PgnContent, moves));
+    }
+
+    /// <summary>Alle Texte außer dem, was direkt in <paramref name="file"/> geschrieben wurde.</summary>
+    private static IEnumerable<string> Others(List<RepertoireFile> files, RepertoireFile file, string original) =>
+        files.Select(f => RepertoirePgnCleanup.WithoutHidden(ReferenceEquals(f, file) ? original : f.PgnContent));
+
+    /// <summary>Wie <see cref="RemoveAsync"/> für direkt Geschriebenes; <c>null</c> = der Zug steht dort nicht.</summary>
+    private async Task<OwnLineRemovalDto?> RemoveDirectAsync(Repertoire rep, OwnLinesMerger.Request request, List<RepertoireFile> files,
+        IReadOnlyDictionary<string, char> chapterColors, bool dryRun, bool whole, CancellationToken ct)
+    {
+        if (rep.OwnEditsLocked) return null;
+        var removed = 0;
+        foreach (var file in files.Where(f => !f.IsOwnLines))
+        {
+            var (original, own) = DirectLines.Split(file.PgnContent);
+            if (own.Length == 0) continue;
+            var removal = OwnLinesMerger.Remove(request, Others(files, file, original), own, chapterColors, whole);
+            removed += removal.RemovedLines;
+            if (dryRun || removal.RemovedLines == 0) continue;
+            Write(rep, file, DirectLines.Join(original, removal.OwnPgn));
+            if (removal.RestKey is { } restKey) await CopyLineStateAsync(rep, removal.RemovedKeys, restKey, ct);
+        }
+        if (removed == 0) return null;
+        if (!dryRun) await db.SaveChangesAsync(ct);
+        return new OwnLineRemovalDto(removed, null);
+    }
+
+    /// <summary>Wie <see cref="NoteAsync"/> an einem Zug, den es nur in direkt Geschriebenem gibt; <c>null</c> = keiner. Notizen an Zügen des
+    /// Originals gehen in die Ergänzungen, denn das Original bleibt wörtlich.</summary>
+    private async Task<(OwnLineNoteResultDto Result, bool Written)?> NoteDirectAsync(Repertoire rep, OwnLinesMerger.Request request, List<RepertoireFile> files,
+        IReadOnlyDictionary<string, char> chapterColors, MoveNote? wanted, CancellationToken ct)
+    {
+        if (rep.OwnEditsLocked) return null;
+        foreach (var file in files.Where(f => !f.IsOwnLines))
+        {
+            var (original, own) = DirectLines.Split(file.PgnContent);
+            if (own.Length == 0 || Others(files, file, original).Any(t => OwnLinesMerger.SharedWith(t, request.Moves) == request.Moves.Count)) continue;
+            if (OwnLinesMerger.Note(request, Others(files, file, original), own, chapterColors, wanted) is not { } found) continue;
+            if (found.OwnPgn != null)
+            {
+                Write(rep, file, DirectLines.Join(original, found.OwnPgn));
+                await db.SaveChangesAsync(ct);
+            }
+            return (NoteResult(found.Note, found.Path), found.OwnPgn != null);
+        }
+        return null;
     }
 
     /// <summary>Neuer Text mit denselben Zügen: ein gültiger Stellungsindex zieht mit, statt das ganze Repertoire neu einzulesen;
@@ -233,7 +300,7 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
         return own;
     }
 
-    /// <summary>Setzt den Text der eigenen Datei und den Stand des Repertoires (ohne zu speichern).</summary>
+    /// <summary>Setzt den Text der Datei und den Stand des Repertoires (ohne zu speichern).</summary>
     private static void Write(Repertoire rep, RepertoireFile own, string pgn)
     {
         own.FileSize = CheckSize(pgn);
@@ -260,18 +327,21 @@ public class RepertoireOwnLinesService(AppDbContext db, RepertoireService repert
 
         var (files, chapterColors) = await ContentAsync(rep, ct);
         var own = files.FirstOrDefault(f => f.IsOwnLines);
-        var merged = OwnLinesMerger.Merge(new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter, !dto.Supplement && await IsCourseAsync(rep.Id, ct),
-                RepertoireChapterColors.Parse(rep.Color), notes),
-            Courses(files), own?.PgnContent, chapterColors);
+        var request = new OwnLinesMerger.Request(rep.Name, color, moves, dto.Chapter, !dto.Supplement && await IsCourseAsync(rep.Id, ct),
+            RepertoireChapterColors.Parse(rep.Color), notes);
+        var direct = dto is { Supplement: true, Direct: true } ? await DirectFileAsync(rep, files, moves, ct) : null;
+        var (original, written) = direct == null ? ("", own?.PgnContent) : DirectLines.Split(direct.PgnContent);
+        var merged = OwnLinesMerger.Merge(request, direct == null ? Courses(files) : Others(files, direct, original), written, chapterColors);
         if (merged.OwnPgn is not { } pgn) return new OwnLineResultDto(merged.Outcome, merged.LineKey);
-        if (merged.Outcome == OwnLinesMerger.Unchanged)
+        if (direct == null && merged.Outcome == OwnLinesMerger.Unchanged)
         {
             await WriteNotesAsync(rep, own!, pgn, ct);
             await db.SaveChangesAsync(ct);
             return new OwnLineResultDto(merged.Outcome, merged.LineKey);
         }
 
-        Write(rep, own ?? NewOwnFile(rep.Id, files.Count), pgn);
+        if (direct != null) Write(rep, direct, DirectLines.Join(original, pgn));
+        else Write(rep, own ?? NewOwnFile(rep.Id, files.Count), pgn);
         if (merged.RetiredKeys.Count > 0)
             await MoveLineStateAsync(rep.Id, merged.RetiredKeys, merged.LineKey, merged.KeyInUse, rep.UpdatedAt, ct);
         await db.SaveChangesAsync(ct);

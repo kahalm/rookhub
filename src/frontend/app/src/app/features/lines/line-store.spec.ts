@@ -61,6 +61,20 @@ describe('SupplementStore', () => {
     expect(home.saved).toHaveBeenCalledTimes(1);
   });
 
+  it('„Direkt“ schreibt in die hochgeladene Datei; löschen und kommentieren findet der Server selbst', () => {
+    home.direct = true;
+    const s = make(SupplementStore, { paths: [['d4']], notes: new Map() });
+    s.play(['e4', 'c5']);
+    s.setNote(['e4', 'c5'], { sign: '!' });
+    s.remove(['d4']);
+    s.flush();
+    const body = { moves: ['e4', 'c5'], color: 'w', supplement: true };
+    expect(api.saveOwnLine.calls.allArgs() as unknown).toEqual([[7, { ...body, direct: true }]]);
+    expect(api.setOwnLineNote.calls.allArgs() as unknown).toEqual([[7, { ...body, note: { sign: '!' } }]]);
+    expect(api.removeOwnLine.calls.allArgs() as unknown).toEqual([[7, { ...body, moves: ['d4'] }]]);
+    expect(s.target).toBe('boardView.save.inRepertoire');
+  });
+
   it('ein eigener Zug neben dem des Repertoires bleibt Alternative: das Training fragt weiter nur den bisherigen', () => {
     const s = make();
     s.play(['e4', 'e5', 'Bc4']);

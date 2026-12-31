@@ -1,4 +1,4 @@
-import { isOwnLine } from '../../../shared/own-line-tag';
+import { isWrittenLine } from '../../../shared/own-line-tag';
 import { START_FEN, type ParsedGame } from '../../../shared/pgn-viewer/pgn-parser';
 import type { OwnMoves } from '../../../shared/reading/own-moves';
 import type { OwnNotes } from './own-notes';
@@ -17,10 +17,10 @@ export function ownMovesAt(games: readonly ParsedGame[], index: number, notes: O
   const line = games[index], paths: string[][] = [];
   if (line.fens[0] !== START_FEN) return { paths, notes: new Map() };
   games.forEach((own, i) => {
-    if (i === index || !isOwnLine(own)) return;
+    if (i === index || !isWrittenLine(own)) return;
     const here = shared(own, line);
     if (!here || own.headers['ChessableColor'] !== line.headers['ChessableColor'] && !!own.headers['ChessableColor'] && !!line.headers['ChessableColor']) return;
-    if (games.some((g, j) => j !== i && j !== index && !isOwnLine(g) && shared(own, g) > here)) return;
+    if (games.some((g, j) => j !== i && j !== index && !isWrittenLine(g) && shared(own, g) > here)) return;
     paths.push(own.moves.map(m => m.san));
   });
   return { paths, notes };

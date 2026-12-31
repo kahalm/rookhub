@@ -71,6 +71,9 @@
     "save": {
       "title": "Your moves in your own repertoire",
       "supplement": "Save to the additions right away",
+      "direct": "Save straight into the repertoire",
+      "directHint": "Only for repertoires that are entirely your own. For courses they go to the additions.",
+      "inRepertoire": "In the repertoire",
       "ask": "Save only when I add them"
     },
     "split": "Second board",

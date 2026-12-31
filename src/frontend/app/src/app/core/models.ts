@@ -196,6 +196,8 @@ export interface RepertoireDetail {
   chessableCourseId: string | null;
   /** true = Aufrufer ist Besitzer (darf bearbeiten); false = nur geteilt (nur ansehen/trainieren). */
   isOwner?: boolean;
+  /** Komplett eigenes Repertoire: eigene Züge dürfen direkt in die hochgeladene Datei. */
+  directAllowed?: boolean;
   ownEditsLocked?: boolean;
   /** Trotz Sperre: eigene Züge gehen in die Ergänzung. */
   ownLinesAllowed?: boolean;

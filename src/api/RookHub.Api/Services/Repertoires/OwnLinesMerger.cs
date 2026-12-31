@@ -106,6 +106,13 @@ public static class OwnLinesMerger
             Carried(remaining, Common, moves.Count));
     }
 
+    /// <summary>So viele der ersten <paramref name="moves"/> stehen am Anfang einer Linie dieses Textes.</summary>
+    public static int SharedWith(string? pgn, IReadOnlyList<string> moves)
+    {
+        var common = CommonPrefixWith(moves);
+        return LinesOf(pgn, own: false).Where(l => !l.Info && l.FromStart).Select(l => common(l.Sans)).DefaultIfEmpty(0).Max();
+    }
+
     /// <summary>Trägt eine der Linien genau die ersten <paramref name="plies"/> Halbzüge, also deren Schlüssel? Er hängt nur an
     /// den Zügen, die Farbe zählt nicht. Eine Notiz-Partie ist keine Linie.</summary>
     private static bool Carried(List<Line> lines, Func<List<string>, int> common, int plies) =>

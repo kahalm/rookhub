@@ -10,7 +10,7 @@ export type BoardArea = 'ownGames' | 'otherGames' | 'positions' | 'repertoires' 
 export type BoardDevice = 'pc' | 'phone';
 
 /** Eigene Züge im eigenen Repertoire: gleich in die Ergänzungen (Vorgabe) oder erst auf Knopfdruck. */
-export const OWN_MOVES_TO = ['supplement', 'ask'] as const;
+export const OWN_MOVES_TO = ['supplement', 'direct', 'ask'] as const;
 export type OwnMovesTo = typeof OWN_MOVES_TO[number];
 
 /** Was man an der Ansicht eines Bereichs einstellen kann; fehlt ein Wert, gilt die Vorgabe der Seite. */
