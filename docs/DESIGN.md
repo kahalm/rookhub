@@ -957,6 +957,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   (Vorbild `shared/reprocess-banner/`); Offline-Banner, Impersonation-Banner (`shared/impersonation-banner/`, auf
   allen fünf Oberflächen; bei einer Impersonation aus einem Sprung zwei Knöpfe gleicher Art: „Zurück zu RookHub“ vor
   „Impersonation hier beenden“, 1.074.0).
+  Umzugshinweis der alten Adresse (`app-moved-banner`, 1.244.0): `--rh-info`, klebt nicht, ein gefüllter Knopf + ✕ (14 Tage Ruhe),
+  tritt hinter jedes andere Banner der App-Hülle zurück; am Handy der Knopf in der zweiten Zeile.
   Aktualisierungs- und Angebots-Banner tönen mit `--rh-info`, `--rh-warn` nur für echte Warnungen — hell liegt
   `--rh-warn` (#bf360c) im Ton fast auf `--rh-error` und wirkt als Fehler (d3-rk-update-banner-rot-hell).
   Läuft eine Aktualisierung, ersetzt die Laufanzeige Text UND Knopf: Kreisel statt Symbol, „Update läuft – noch N
@@ -3095,6 +3097,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | 1.244.0 | Umzugshinweis auf rookhub.oberschmid.homes mit Wechsel nach rookhub.org (5.11) | Eine Weiterleitung bräche ältere RepCheck-, Android- und Engine-Installationen | Nutzerwunsch 31.12. |
 | 2026-12-31 | 1.243.4 | Zugleisten: Knöpfe ganz an den Anfang und ganz ans Ende fragen vorher nach, Bestätigen in der normalen Farbe; Tasten springen ohne Frage (5.12) | Ein Fehlgriff neben „einen Zug weiter“ warf aus der Stellung | Nutzerwunsch 31.12. |
 | 2026-12-31 | 1.242.0 | RookHub: Tab- und App-Symbol als goldener Turm auf fast schwarzem Grund; goldene Symbole in allen übrigen Leerzuständen und Schlussbildern, `search-empty` bei Suche ohne Treffer (3.5) | Passend zu den goldenen Symbolen der Seite | Iconpack v2 des Users, Wunsch 31.12. |
 | 2026-12-31 | 1.241.1 | Spielervorbereitung: „Zurück“ aus einer Partie führt zur Karte, an dieselbe Stelle der Partienliste (8.1) | Der Knopf sprang an den Seitenanfang, „Zurück“ im Browser bis zur Suche | Durchklicken im Browser 31.12. |

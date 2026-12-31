@@ -527,6 +527,12 @@
     "updateAvailable": "Eine neue Version ist verfügbar.",
     "offlineQueueFull": "Der Offline-Speicher ist voll — neue Ergebnisse können nicht mehr für die spätere Übertragung gemerkt werden.",
     "reload": "Neu laden",
+    "moved": {
+      "title": "RookHub ist umgezogen.",
+      "text": "Die neue Adresse ist rookhub.org.",
+      "textSignedIn": "Die neue Adresse ist rookhub.org. Du bleibst angemeldet; Offline-Inhalte lädst du dort neu herunter.",
+      "go": "Zu rookhub.org"
+    },
     "apkUpdate": {
       "banner": "Neue App-Version verfügbar – bitte neu installieren.",
       "install": "Jetzt installieren"

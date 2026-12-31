@@ -145,6 +145,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_deviation_threshold', 'Abweichungs-Trainer: Schwelle „gut“ in Zentibauern'),
   d('rookhub_scoresheet_', 'Formular-Upload: Sprache und Seite', true),
   d('rookhub_apk_seen_version', 'zuletzt gesehene App-Version'),
+  d('rookhub_moved_dismissed_at', 'Umzugshinweis der alten Adresse: wann weggeklickt'),
   d('rookhub_sw_recovery_reload', 'Service-Worker-Wiederanlauf (technisch)'),
   d('rh.ebooks.', 'E-Book-Leser: Breite, Schrift, Layout, Lösestil, Weiter', true),
   d('rh.reading.commentsInText', 'Leseansicht: Kommentare im Text statt neben dem Brett'),

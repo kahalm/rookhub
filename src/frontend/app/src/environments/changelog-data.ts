@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.244.0', date: '2026-12-31', changes: [
+      {
+        en: 'On the old address rookhub.oberschmid.homes a notice now points to rookhub.org. The button takes you to the same page there and keeps you logged in. The old address keeps working.',
+        de: 'Auf der alten Adresse rookhub.oberschmid.homes weist jetzt ein Hinweis auf rookhub.org hin. Der Knopf führt dort auf dieselbe Seite, und du bleibst angemeldet. Die alte Adresse funktioniert weiter.',
+      },
+    ],
+  },
+  {
     version: '1.243.4', date: '2026-12-31', changes: [
       {
         en: 'Playing through games, positions and lines: the buttons that jump to the very start or the very end now ask first. The Home and End keys still jump at once.',

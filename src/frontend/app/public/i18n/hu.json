@@ -238,6 +238,12 @@
       "guessDesc": "Vedd át egy kommentált mesterjátszma egyik oldalát, és találd ki lépésenként a folytatást — minden lépésre pont, a valóban játszott lépéshez mérve."
     },
     "offlineQueueFull": "Az offline tároló megtelt — az új eredményeket már nem lehet elmenteni a későbbi feltöltéshez.",
+    "moved": {
+      "title": "A RookHub elköltözött.",
+      "text": "Az új cím: rookhub.org.",
+      "textSignedIn": "Az új cím: rookhub.org. Bejelentkezve maradsz; az offline tartalmakat ott töltsd le újra.",
+      "go": "Tovább a rookhub.org oldalra"
+    },
     "apkUpdate": {
       "banner": "Új appverzió érhető el – telepítsd újra.",
       "install": "Telepítés most"
