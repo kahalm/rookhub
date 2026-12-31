@@ -122,6 +122,7 @@ public static partial class DomainServicesSetup
     {
         // Spielervorbereitung (Prep): Partiebestand aus Megabase + Lumbra paketweise einspielen, suchen, Karte.
         services.AddScoped<RookHub.Api.Services.Prep.PrepImportService>();
+        services.AddScoped<RookHub.Api.Services.Prep.PrepDedupeService>();
         services.AddScoped<RookHub.Api.Services.Prep.PrepPlayerSearch>();
         // „Frühere Vorbereitungen“ der Suchseite: die eigenen „Prep: …“-Repertoires, zum Spieler des Bestands aufgelöst.
         services.AddScoped<RookHub.Api.Services.Prep.PrepHistoryService>();
