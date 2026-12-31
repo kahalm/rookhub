@@ -37,6 +37,7 @@ import { PLAYER_YEARS, PlayerRole, TreePlayer } from './tree-player.util';
           <mat-icon>open_in_full</mat-icon>
         </button>
       }
+      <ng-content />
     </div>
     @if (total() > 0) {
       @let counts = { selected: selected(), total: total() };

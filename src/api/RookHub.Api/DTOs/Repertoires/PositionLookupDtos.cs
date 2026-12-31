@@ -23,12 +23,15 @@ public class PositionLookupRequestDto
     /// <summary>Optional: nur Linien dieser Trainingsfarbe (<c>w</c>/<c>b</c>), Regel wie im Gesamtbaum.</summary>
     public string? Color { get; set; }
     /// <summary>Optional: nur die Auswahl des Gesamtbaums durchsuchen (<see cref="MergedTreeRequestDto.Include"/>). Gilt, sobald
-    /// <see cref="Include"/> oder <see cref="Exclude"/> gesetzt ist, auch als leere Liste; ohne beide zählen alle lesbaren.</summary>
+    /// <see cref="Include"/>, <see cref="Exclude"/> oder <see cref="Only"/> gesetzt ist, auch als leere Liste; ohne sie zählen alle lesbaren.</summary>
     [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
     public List<int>? Include { get; set; }
     /// <inheritdoc cref="Include"/>
     [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
     public List<int>? Exclude { get; set; }
+    /// <inheritdoc cref="MergedTreeRequestDto.Only"/>
+    [MaxLength(MergedTreeRequestDto.MaxRepertoireIds)]
+    public List<int>? Only { get; set; }
 }
 
 /// <summary>Antwort: Treffer gruppiert nach Repertoire → Linie (Kapitel/Linienname).</summary>

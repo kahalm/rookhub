@@ -51,8 +51,8 @@ public class PositionCommentServiceTests : IDisposable
         return b.ToFen();
     }
 
-    private Task<PositionCommentsResultDto> AskAsync(int user, string fen, string color = "w", List<int>? include = null, List<int>? exclude = null) =>
-        _svc.GetAsync(user, new PositionCommentsRequestDto { Fen = fen, Color = color, Include = include, Exclude = exclude }, CancellationToken.None);
+    private Task<PositionCommentsResultDto> AskAsync(int user, string fen, string color = "w", List<int>? include = null, List<int>? exclude = null, List<int>? only = null) =>
+        _svc.GetAsync(user, new PositionCommentsRequestDto { Fen = fen, Color = color, Include = include, Exclude = exclude, Only = only }, CancellationToken.None);
 
     private static string[] Texts(PositionCommentsResultDto r) => r.Comments.Select(c => c.Text).ToArray();
 
@@ -260,6 +260,7 @@ public class PositionCommentServiceTests : IDisposable
         var res = await AskAsync(me, FenAfter("e4"), include: [shared, hidden]);
         Assert.Equal(["Geteilt.", "Meins."], Texts(res));
         Assert.True(res.Comments[0].Places[0].Shared);
+        Assert.Equal(["Geteilt."], Texts(await AskAsync(me, FenAfter("e4"), only: [shared])));
     }
 
     [Fact]

@@ -207,11 +207,11 @@ describe('RepertoireTrainerComponent (gerendert, Stellungsfilter)', () => {
     });
 
     it('nach dem letzten: Link zurück zum Gesamtbaum mit Zügen und Farbe', async () => {
-      const el = await render({ position: AFTER_NF3, color: 'w', next: '7', moves: 'm' }, training({
+      const el = await render({ position: AFTER_NF3, color: 'w', next: '7', moves: 'm', only: '7,8' }, training({
         getRepertoireMeta: (id: number) => id === 7 ? metaOf([7])(id) : metaOf([])(id) }));
       skipAll();
       expect(el.querySelector('.position-next')).toBeNull();
-      expect(el.querySelector('a.position-tree')!.getAttribute('href')).toBe('/repertoires/tree?moves=m&color=w');
+      expect(el.querySelector('a.position-tree')!.getAttribute('href')).toBe('/repertoires/tree?moves=m&color=w&only=7,8');
     });
 
     it('keine Linie mit der Stellung: eine Aktion, kein „in den Pool aufnehmen"', async () => {

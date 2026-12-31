@@ -195,6 +195,12 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     expect(el().querySelector('.back-link')!.getAttribute('href')).toBe('/repertoires/tree?moves=e4&color=w');
   }));
 
+  it('aus dem Baum eines einzelnen Repertoires: übt nur dieses und führt dorthin zurück', fakeAsync(() => {
+    open('?moves=e4&color=w&only=2,3');
+    expect(bodies[0]['only']).toEqual([2, 3]);
+    expect(el().querySelector('.back-link')!.getAttribute('href')).toBe('/repertoires/tree?moves=e4&color=w&only=2,3');
+  }));
+
   it('eine ganze Sitzung fragt nur Baum und Entscheidungen ab, nie den Lernstand, und sagt das auch', fakeAsync(() => {
     open('?color=w');
     expect(el().textContent).toContain('repertoire.mergedTree.train.noProgress');

@@ -337,6 +337,8 @@ Linie vorkommt, egal über welche Zugfolge.
 - **Auswahl**: Vorgabe sind die eigenen Repertoires; geteilte und Gegner-Vorbereitungen (`PrepHistoryService.IsPreparation`) sind
   abgewählt. `include`/`exclude` (je höchstens 2000 Ids) nennen nur die Abweichungen davon, neue Repertoires sind so von selbst
   dabei. Ids ohne Lesezugriff bleiben ohne Wirkung. `repertoires` nennt alle lesbaren, auch die abgewählten.
+- **`only`** (höchstens 2000 Ids, auch bei `position-lookup` und `position-comments`): genau diese Repertoires, `include`, `exclude` und
+  das Schreibziel zählen dann nicht.
 - **Schreibziel**: `writeTarget` je Repertoire, `own`/`ownFile` je Zug, das Ziel der Farbe ist immer ausgewählt
   (`schreib-repertoire.md`, „Im Gesamtbaum“).
 - **`lineCount`** zählt die Linien mit der Stellung nach dem Zug und kann nach einem Zug deshalb größer sein als davor.
@@ -371,6 +373,14 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
 - **Farbe und Auswahl** je Nutzer unter `repertoire.mergedTree` (`{ color, include, exclude }`, siehe
   `anzeige-zustand-einer-seite-je-nutzer.md`). `?color=` geht beim Öffnen vor. Ließ sich der Stand nicht lesen, wird in dieser
   Sitzung nichts gespeichert und die Seite sagt es. Ids gelöschter Repertoires fallen beim nächsten Speichern heraus.
+- **Baum eines einzelnen Repertoires**: `?only=12` zeigt nur dieses, dorthin führt „Baum“ auf der Repertoire-Seite (offline bleibt der Baum der Seite; Farbe aus den
+  Kapitelfarben, bei gemischten die häufigere). Im Fenster „Repertoires“ lassen sich weitere dazunehmen, sie stehen dahinter in der
+  Adresse (`?only=12,34`). Farbe und Auswahl gelten nur für den Aufruf, `repertoire.mergedTree` behält die des Gesamtbaums. Das
+  Schreibziel zählt erst mit, wenn dorthin gespeichert wurde. Training und der Weg zurück behalten `only`.
+  Beginnt keine Linie in der Grundstellung (Stellungssammlung), zeigt die Repertoire-Seite weiter ihren eigenen Baum, denn der
+  Gesamtbaum fängt dort an. Alte Links mit `?mode=tree` leiten um.
+- **Teilen** (`TreeShareService`), solange genau ein Repertoire gewählt und kein Entwurf offen ist: dieselben drei Wege wie auf der
+  Repertoire-Seite („Teilen aus den Ansichten“). Das PGN lädt erst, wenn das Menü aufgeht.
 - **Sortierung** der Züge: „Linien“ (Reihenfolge des Servers, Vorgabe), „Beliebtheit“ (Partien aus der Zugstatistik; Züge ohne
   Partien am Ende, ohne Statistik nach Linien) oder „Bewertung“ (bester Zug für die Seite am Zug zuerst, Züge ohne Wert am Ende; schaltet die
   Bewertungen ein, ohne sie gilt wieder „Linien“). Umsortiert wird im Browser, die Wahl liegt je Gerät in `rh.repertoire.treeSort`.
@@ -420,7 +430,7 @@ Startseiten-Kachel „Repertoires“, Eintrag im ☰-Menü unter Training (Menü
   nur-Varianten; der Gegner zieht zuerst die noch nicht gespielten Folgen. Am Ende: Fragen, Fehler, die falschen Stellungen und
   „Nochmal üben“. Ist ein gewähltes Repertoire noch `pending`, steht ein Hinweis auf den unvollständigen Baum auf der Seite.
 - **„Linien wiederholen“** öffnet den Trainer mit
-  `/repertoires/:id/train?position=<FEN>&color=w|b&next=<Id,Id…>&moves=<Zugpfad>`; `moves` reicht der Trainer nur durch, damit
+  `/repertoires/:id/train?position=<FEN>&color=w|b&next=<Id,Id…>&moves=<Zugpfad>`; `moves` und `only` reicht der Trainer nur durch, damit
   „Zurück zum Gesamtbaum“ wieder an derselben Stelle aufgeht. Angeboten werden die gewählten Repertoires mit `mainlineCount` > 0:
   bei einem startet der Trainer direkt, bei mehreren fragt ein Fenster, mit welchem, die übrigen stehen in `next`. Die Zahl dort
   heißt „bis zu N Linien“ (Obergrenze, siehe `mainlineCount`). 
@@ -480,7 +490,7 @@ Rochade, ohne e.p.-Feld und Zähler; Client-Spiegel `normalizeFen` in `position-
 
 ## Teilen aus den Ansichten (1.105.0)
 
-Knopf „Teilen“ (`features/repertoire/share/`) auf der Detailseite (gewählte Linie oder Baum) und im Trainer (Kasten „Linie
+Knopf „Teilen“ (`features/repertoire/share/`) auf der Detailseite (gewählte Linie oder Baum), im Baum eines Repertoires und im Trainer (Kasten „Linie
 fertig“). Was geteilt wird, beschreibt ein `RepertoireShareTarget`: Zugbaum + aktuelle Stelle. Linie = Originaltext mit
 Varianten (`repertoireDownloadPgn`, Marker raus) plus Kommentare der Hauptlinie (der Baum-Leser `parsePgnTree` übernimmt
 keinen Kommentartext); Baum = alle Linien durch die Stellung zusammengeführt, höchstens 2 500 Knoten (Raumgrenze 3 000).

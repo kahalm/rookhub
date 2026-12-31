@@ -49,7 +49,7 @@ public class MergedTreeService
         // nicht ablesen. Jede normale Linie beginnt in ihr, also ist sie bekannt und jeder Zug aus ihr geschrieben.
         var isStart = key == RepertoireReach.StandardStartKey;
 
-        var selection = new RepertoireSelection(request.Include, request.Exclude, color);
+        var selection = new RepertoireSelection(request.Include, request.Exclude, color, request.Only);
         var courses = _db.Repertoires.Where(RepertoireCourse.Rule);
         var readable = (await RepertoireAccess.ReadableBy(_db, userId).AsNoTracking()
                 .Select(r => new

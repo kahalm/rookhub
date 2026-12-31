@@ -1572,6 +1572,7 @@
       "back": "Vissza a játszmák ellenőrzéséhez"
     },
     "mergedTree": {
+      "only": {"title": "Csak „{{name}}”", "titleMore": "„{{name}}” + {{count}}", "back": "Vissza a repertoárhoz", "help": "A fa csak ezt a repertoárt mutatja. A „Repertoárok” gombbal továbbiakat adhatsz hozzá. Ez csak erre a megnyitásra érvényes, a közös fában beállított kiválasztásod változatlan marad.", "chooseHint": "Csak erre a megnyitásra érvényes. A közös fában beállított kiválasztásod változatlan marad."},
       "ownMove": "A te lépésed",
       "writeIn": "Ide írj: {{name}}",
       "writeNone": "Ide írj: még sehova",

@@ -888,7 +888,21 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     this.loadRepertoire();
   }
 
+  /**
+   * Der Baum eines Repertoires ist der Gesamtbaum mit nur diesem (#70). Er beginnt in der Grundstellung; fängt hier keine
+   * Linie dort an (Stellungssammlung), bleibt der Baum dieser Seite. `false` = bleibt.
+   */
+  private openTree(replaceUrl: boolean): boolean {
+    if (this.offline) return false;   // der Gesamtbaum braucht den Server
+    if (!this.viewerService.games.some(g => normalizeFen(g.fens[0]) === normalizeFen(START_FEN))) return false;
+    const black = this.trainableGames.filter(g => this.chapterColors.get((g.headers['Black'] || '').trim()) === 'b').length;
+    const color: TrainColor = black * 2 > this.trainableGames.length ? 'b' : 'w';
+    this.router.navigate(['/repertoires/tree'], { queryParams: { only: this.id, color }, replaceUrl });
+    return true;
+  }
+
   setMode(mode: ViewMode): void {
+    if (mode === 'tree' && this.openTree(false)) return;
     // Der Lochfinder wird beim Moduswechsel neu aufgebaut — sein Ergebnis und das gewählte Loch gehen mit.
     if (mode !== this.mode) { this.holeView = null; this.holesSearchActive = false; }
     this.mode = mode;
@@ -1057,7 +1071,8 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     this.trainableGames = this.viewerService.games.filter((_, i) => !isInfoLineGame(this.viewerService.rawGames[i]));
     this.applyTrainColor();
     this.refreshChapterColors();
-    this.loadTreePopularity();   // direkt im Baum geöffnet (?mode=tree)
+    if (this.mode === 'tree' && this.openTree(true)) return;   // alter Link mit ?mode=tree
+    this.loadTreePopularity();
     this.applyFocusLine();
     this.recomputeFilter();   // Filter-Treffer gegen den frischen Linien-Stand
   }

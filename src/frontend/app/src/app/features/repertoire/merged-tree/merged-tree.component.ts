@@ -58,7 +58,7 @@ import { openTrainLinesDialog } from './train-lines-dialog.component';
 import { WriteTargetRef, chooseWriteTarget } from './write-target-dialog.component';
 import {
   DEFAULT_SCOPE, TreeStep, isSelected, missingDatabaseMoves, movesParam, parseColor, pruneScope,
-  replayMoves, requestKey, scopeForSelection, sortByEvaluation, sortByPopularity, TrainMode, readTrainMode, writeTrainMode,
+  parseOnly, replayMoves, requestKey, scopeForSelection, sortByEvaluation, sortByPopularity, TrainMode, readTrainMode, writeTrainMode,
   writesColor, displacedLast, findMove, isPending, isStart,
 } from './merged-tree.util';
 import { PositionCommentsComponent } from './position-comments.component';
@@ -74,6 +74,8 @@ import { TREE_NARROW, TreeFrameBarDirective, useTreeFrame } from './tree-frame';
 import { TreeListBarComponent } from './tree-list-bar.component';
 import { TreeMoveRowComponent } from './tree-move-row.component';
 import { TreeOptionsComponent } from './tree-options.component';
+import { TreeShareService } from './tree-share.service';
+import { RepertoireShareButtonComponent } from '../share/repertoire-share-button.component';
 import { TreeGameReplayComponent } from './tree-game-replay.component';
 import { openTreePlayerDialog } from './tree-player-dialog.component';
 import { TreePlayerGamesComponent } from './tree-player-games.component';
@@ -98,6 +100,9 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
  * Der Zugpfad steht in der Adresse (`?moves=e4,c5`) und wird nur von dort gelesen; so geht Browser-Zurück einen Zug zurück.
  * Die Farbe aus der Adresse gilt beim Öffnen, danach die der Seite: sonst drehte Browser-Zurück über einen Farbwechsel
  * hinweg auch die Farbe zurück.
+ *
+ * Mit `?only=12` ist es der Baum eines einzelnen Repertoires (Knopf „Baum“ auf dessen Seite). Diese Auswahl gilt nur für den
+ * Aufruf; die gemerkte des Gesamtbaums bleibt, wie sie ist.
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -108,8 +113,9 @@ type View = 'loading' | 'error' | 'noRepertoires' | 'noneSelected' | 'noLines' |
     LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, RepertoireTreeComponent, PositionRepertoiresComponent, PositionCommentsComponent,
     NgTemplateOutlet, TreeBottomBarComponent, TreeFrameBarDirective, TreeListBarComponent, TreeMoveRowComponent, TreeOptionsComponent, TreePlayerRowComponent,
     TreePlayerGamesComponent, TreeGameReplayComponent, BoardEnginePanelComponent, EngineToggleComponent, HeightHandleComponent, BoardLayoutMenuComponent,
+    RepertoireShareButtonComponent,
   ],
-  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, BoardEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService, TreeRolesService],
+  providers: [TreePopularityService, MergedTreePrefsService, OwnLineRemovalService, TreePlayerGamesService, TreeEvaluationService, BoardEngineService, TreeDisplayService, StockfishService, PositionNotesService, MoveNotesService, TreeRolesService, TreeShareService],
   templateUrl: './merged-tree.component.html',
   styleUrls: ['./merged-tree.component.scss'],
   host: { '[class.frame]': 'mobile()' },
@@ -154,6 +160,22 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   readonly error = signal<unknown>(null);
   readonly display = inject(TreeDisplayService);
   readonly boardFullscreen = signal(false);
+  readonly share = inject(TreeShareService);
+
+  // ─── Baum eines einzelnen Repertoires ───
+
+  /** Das Repertoire, dessen Baum es ist; `null` = Gesamtbaum. */
+  readonly origin = computed(() => this.scope()?.only?.[0] ?? null);
+  readonly originName = computed(() => this.repertoires().find(r => r.id === this.origin())?.name ?? null);
+  /** Teilen geht nur mit genau einem Repertoire: ein öffentlicher Link gehört zu einem. */
+  readonly shareable = computed(() => {
+    const ids = this.selectedIds();
+    return ids.size === 1 && !this.draft() ? this.repertoires().find(r => ids.has(r.id))! : null;
+  });
+  readonly shareTarget = () => {
+    const rep = this.shareable();
+    return rep && this.share.target(rep, this.steps().map(s => s.san), this.fen(), this.scope()!.color === 'b');
+  };
 
   // ─── Entwurf und Schreibziel ───
 
@@ -363,7 +385,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     // Ein gerade gewählter Spieler beginnt mit den Zügen, auch wenn die Adresse noch `games=1` trägt.
     if ((!player || !this.player()) && this.playerGames.listOpen()) this.playerGames.drop('list');
     this.prefs.player.set(player);
-    this.prefs.save(scope);
+    if (scope.only) this.prefs.savePlayer(); else this.prefs.save(scope);
     this.loadPopularity();
   }
 
@@ -397,7 +419,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
 
   readonly selectedIds = computed((): ReadonlySet<number> => {
     const scope = this.scope();
-    const target = this.writeTarget()?.id;
+    const target = scope?.only ? undefined : this.writeTarget()?.id;   // das Schreibziel zählt im Gesamtbaum immer mit
     return new Set(scope ? this.repertoires().filter(r => r.id === target || isSelected(r, scope)).map(r => r.id) : []);
   });
 
@@ -546,11 +568,11 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     });
     this.roles.load();
     this.ownLines.changed.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.reload());
-    const urlColor = parseColor(this.route.snapshot.queryParamMap.get('color'));
+    const query = this.route.snapshot.queryParamMap, urlColor = parseColor(query.get('color')), only = parseOnly(query.get('only'));
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => this.onParams(p));
     this.prefs.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(saved => {
       const scope = saved ?? DEFAULT_SCOPE;
-      this.scope.set(urlColor ? { ...scope, color: urlColor } : scope);
+      this.scope.set({ ...scope, ...(urlColor && { color: urlColor }), ...(only && { only }) });
       this.refresh();
     });
   }
@@ -562,22 +584,26 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     const sans = steps.map(s => s.san);
     const path = movesParam(sans);
     this.target = sans;
-    if (path !== movesParam(this.steps().map(s => s.san))) {
+    const before = this.scope(), only = parseOnly(p.get('only'));
+    // Ein Link in den Gesamtbaum oder in den Baum eines anderen Repertoires, während diese Seite offen ist.
+    const other = before !== null && only?.[0] !== before.only?.[0];
+    if (other) this.scope.set({ ...this.prefs.saved, color: parseColor(p.get('color')) ?? this.prefs.saved.color, ...(only && { only }) });
+    if (other || path !== movesParam(this.steps().map(s => s.san))) {
       this.steps.set(steps);
       this.refresh();
     }
-    // Ungültiges aus der Adresse nehmen, ebenso die Farbe eines älteren Verlaufseintrags.
-    const color = this.scope()?.color;
-    if (raw !== path || (color && p.has('color') && p.get('color') !== color)) this.navigate(sans, true);
+    // Ungültiges aus der Adresse nehmen, ebenso Farbe und Auswahl eines älteren Verlaufseintrags.
+    const scope = this.scope(), stale = (key: string, now?: string) => now !== undefined && p.has(key) && p.get(key) !== now;
+    if (raw !== path || stale('color', scope?.color) || stale('only', scope?.only?.join(','))) this.navigate(sans, true);
   }
 
   private navigate(sans: readonly string[], replaceUrl = false): void {
     this.target = sans;
-    const color = this.scope()?.color;
+    const scope = this.scope();
     this.router.navigate([], {
       relativeTo: this.route,
       // Vor dem gespeicherten Stand ist die Farbe noch offen: die aus der Adresse bleibt dann stehen.
-      queryParams: { moves: movesParam(sans) || null, game: null, ...(color && { color }) },
+      queryParams: { moves: movesParam(sans) || null, game: null, ...(scope && { color: scope.color, only: scope.only?.join(',') ?? null }) },
       queryParamsHandling: 'merge',
       replaceUrl,
       scroll: 'manual',   // jeder Zug ist eine Navigation, die Seite soll dabei nicht nach oben springen
@@ -706,6 +732,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
           const keys = moves.map((_, i) => draftKey(color, moves.slice(0, i + 1)));
           this.forget(keys);
           this.moveNotes.forget(keys);
+          this.showAlso(target.id);
           this.changed();
         },
         error: err => {
@@ -713,6 +740,14 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
           if ((err as { status?: number }).status === 409) this.changed();   // Ziel oder Sperre sind inzwischen andere
         },
       });
+  }
+
+  /** Im Baum eines einzelnen Repertoires zählt das Schreibziel erst mit, wenn dorthin gespeichert wurde: sonst fehlte der neue Zug. */
+  private showAlso(id: number): void {
+    const scope = this.scope();
+    if (this.destroyed || !scope?.only || scope.only.includes(id)) return;
+    this.scope.set({ ...scope, only: [...scope.only, id] });
+    this.navigate(this.target, true);
   }
 
   /** „Aus meinem Repertoire entfernen“: den letzten Zug und alles dahinter; danach steht das Brett eine Stellung davor. */
@@ -808,12 +843,16 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   }
 
   chooseRepertoires(): void {
-    const all = this.repertoires();
-    openMergedTreeSelectDialog(this.dialog, { repertoires: all, selected: this.selectedIds(), writeTarget: this.writeTarget()?.id })
+    const all = this.repertoires(), origin = this.origin(), writeTarget = this.writeTarget()?.id;
+    openMergedTreeSelectDialog(this.dialog, { repertoires: all, selected: this.selectedIds(), writeTarget,
+      fixed: origin ?? writeTarget, ...(origin !== null && { hintKey: 'repertoire.mergedTree.only.chooseHint' }) })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(selected => {
         const scope = this.scope();
-        if (selected && scope) this.changeScope(scopeForSelection(all, selected, scope.color));
+        if (!selected || !scope) return;
+        if (origin === null) { this.changeScope(scopeForSelection(all, selected, scope.color)); return; }
+        this.changeScope({ ...scope, only: [origin, ...[...selected].filter(id => id !== origin)] });
+        this.navigate(this.target, true);
       });
   }
 
@@ -827,7 +866,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
   private practisePositions(): void {
     if (this.target.length !== this.steps().length) return;
     const moves = movesParam(this.steps().map(s => s.san)) || null;
-    this.router.navigate(['/repertoires/tree/train'], { queryParams: { moves, color: this.scope()!.color } });
+    this.router.navigate(['/repertoires/tree/train'], { queryParams: { moves, color: this.scope()!.color, ...this.onlyQuery() } });
   }
 
   /** „Linien wiederholen“: der Trainer mit den Linien durch diese Stellung; bei mehreren Repertoires wählt man das erste. */
@@ -837,18 +876,21 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     const position = this.fen(), color = this.scope()!.color, moves = movesParam(this.steps().map(s => s.san)) || null;
     const start = (id: number) => {
       const next = targets.filter(r => r.id !== id).map(r => r.id).join(',') || null;
-      this.router.navigate(['/repertoires', id, 'train'], { queryParams: { position, color, next, moves } });
+      this.router.navigate(['/repertoires', id, 'train'], { queryParams: { position, color, next, moves, ...this.onlyQuery() } });
     };
     if (targets.length === 1) { start(targets[0].id); return; }
     openTrainLinesDialog(this.dialog, targets).pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(id => { if (id !== null) start(id); });
   }
 
+  /** Damit der Weg zurück wieder in diesen Baum führt. */
+  private onlyQuery(): { only?: string } { const only = this.scope()?.only; return only ? { only: only.join(',') } : {}; }
+
   private changeScope(scope: RepertoireScope): void {
     // Ohne Liste (noch keine Antwort) ist nicht bekannt, welche Ids es gibt — dann nichts herausnehmen.
     const next = this.repertoires().length > 0 ? pruneScope(scope, this.repertoires()) : scope;
     this.scope.set(next);
-    this.prefs.save(next);
+    if (!next.only) this.prefs.save(next);
     this.refresh();
   }
 
@@ -868,6 +910,7 @@ export class MergedTreeComponent implements OnInit, LeaveConfirm {
     this.moveNotes.clearSaved();
     this.removal.clear();
     this.roles.load();
+    this.share.clear();
     this.scope.update(s => s && { ...s });   // „Linien dieser Stellung“ sucht bei neuem Objekt neu
     this.refresh();
   }
