@@ -79,7 +79,7 @@ export function mergeImports(before: PgnImportResult | undefined, now: PgnImport
     </div>
   `,
   styles: [`
-    .content { display: flex; flex-direction: column; gap: 8px; min-width: min(560px, 86vw); }
+    .content { display: flex; flex-direction: column; gap: 8px; }
     /* Im Dialog ist currentColor schon on-surface-variant — 65 % davon war doppelt abgeblasst (d8-rk-dialog-hinweis-kontrast). */
     .hint { margin: 0; font-size: 0.9rem; color: var(--mat-sys-on-surface-variant); }
     .file-name { font-size: 0.85rem; }

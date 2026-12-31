@@ -28,6 +28,14 @@ describe('ActivityPresetsCardComponent', () => {
     expect(service.addPreset).not.toHaveBeenCalled();
   });
 
+  it('savePreset sends nothing while a save is running (Enter twice)', () => {
+    const { c, service } = make();
+    c.presetEdit = { label: 'Taktik', kind: 'OfflinePuzzle', theme: null };
+    c.savingPreset = true;
+    c.savePreset();
+    expect(service.addPreset).not.toHaveBeenCalled();
+  });
+
   it('savePreset appends the created preset and resets the form', () => {
     const { c, service } = make();
     c.presetEdit = { label: 'Taktik 15m', kind: 'OfflinePuzzle', theme: null };

@@ -88,6 +88,14 @@ describe('KidHub-Huelle (UI-Sweep 2026-10-10)', () => {
     expect(top.style.getPropertyValue('--kid-page-width')).toContain('--kid-row');
   });
 
+  it('der Platz der Rollleiste trägt die Farbe der Hülle (Durchklicken 31.12.2026: heller Streifen rechts)', async () => {
+    const f = await at('/');
+    const bg = getComputedStyle(f.nativeElement as HTMLElement).getPropertyValue('--kid-bg').trim();
+    expect(bg).toMatch(/^#/);
+    const page = await (await fetch('/base/src-kidhub/index.html')).text();
+    expect(page).toContain(`<body style="background-color: ${bg}">`);
+  });
+
   it('k-lang-select: Pille mit Globus und eigenem Pfeil, das native select bleibt bedienbar', async () => {
     const f = await at('/');
     const el = f.nativeElement as HTMLElement;

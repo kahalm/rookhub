@@ -548,6 +548,8 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - **Aufklappen in einer Karte** ändert nur diese Karte: Solange in einem Kartenraster etwas offen ist, richtet es sich mit
   `align-items: start` aus (Kurskarten: `.overview-grid:has(> .chapters-open)`), sonst wächst die Nachbarkarte leer mit und
   ihre Knöpfe rutschen weg. (1.245.1)
+- **Name neben einem Aufklapp-Pfeil** klappt mit auf: als `<label for>` des Pfeil-Knopfs, der Knopf bleibt das eine Ziel für
+  Tastatur und Vorleser (Kapitelzeile im Kurs, 1.245.4).
 
 ### 5.3 Listen und Tabellen
 
@@ -827,7 +829,11 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - Felder mit Kopiertext (Teilen-Link): Fläche/Schrift/Rahmen aus Tokens ohne hellen Festwert, `text-overflow: ellipsis`; Dialog
   mit `autoFocus: 'dialog'`, damit das Feld nicht fokussiert ans Ende springt (d8).
 - **Lange Optionstexte im `mat-select`:** geschlossen per `<mat-select-trigger>` nur der Kurzname, die Liste zeigt den
-  vollen Text (Token-Bereich, d7).
+  vollen Text (Token-Bereich, d7). Ist das Feld schmaler als der volle Text, bekommt die Liste `panelWidth=""` (wächst mit dem
+  längsten Eintrag statt auf Feldbreite abzuschneiden; Offline-Aktivität „Art“, 1.245.4).
+- **Zahlenfeld mit Grenzen:** ein Wert außerhalb wird beim Speichern NICHT still ersetzt; der Fehlersatz am Feld nennt den
+  Bereich („1 bis 600“), der Knopf bleibt aktiv (Offline-Aktivität, 1.245.4).
+- **Eingabefeld, das ein Knopf aufklappt,** bekommt sofort den Cursor (FEN-Zeile im Stellungsfilter, 1.245.4).
 - **Entscheidungsfrage beim Einstieg** (Woodpecker „Zeit ist um“, 1.007.0, `woodpecker-deadline-dialog.component.ts`):
   560 px (d15: so passen die drei Knöpfe ab Tablet in eine Zeile), Titel nennt den Anlass, darunter der Stand in einem Satz und je Weg ein Abschnitt (`h3`) mit höchstens einem
   Feld und einem leisen Folgensatz; Knöpfe „Später“ (Text) · Nebenweg (stroked) · häufigerer Weg (Hauptknopf, nennt die
@@ -3158,6 +3164,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-31 | 1.245.3 · alle Oberflächen, Durchklicken | Platz der Rollleiste immer reserviert (4.4); „Zurück“ an dieselbe Stelle, Geöffnetes ins Bild rollen (4.6); Dialoge: Polster unten, Sperre erst ab der ersten Eingabe, Abgelehntes bleibt im Feld (5.6); Auswahl zeigt den geltenden Wert, abhängige Filter (5.8); Dezimalzeichen, ganze Züge, Einzahl, leere Balken (5.13); Lesebreite 75 Zeichen (8.1) | Springende Kopfzeile, verlorene Listenposition, unnötige Rollleisten in Dialogen, „1 neue Turniere“, „189.9 km“ | /ui-design-clicker 31.12. |
+| 2026-12-31 | 1.245.4 · Trainingsziele, Timer, Kurse, KidHub | Schmales Auswahlfeld mit langen Einträgen: Liste nach Inhalt breit (5.6); Zahlenfeld mit Grenzen speichert nie still einen anderen Wert (5.6); ein Feld, das ein Knopf aufklappt, bekommt den Cursor (5.6); der Name neben einem Aufklapp-Pfeil klappt mit auf (5.2) |
 | 2026-12-31 | 1.245.1 · RookHub, Durchklicken | Aufklappen in einer Karte lässt die Nachbarkarten, wie sie sind (5.2); Änderung einer Wertung „+12“/„−8“/„±0“ (5.13); Zugfelder in den Figurenbuchstaben der Sprache (5.14) | Knöpfe der Nachbarkarte rutschten weg; „0“ neben „+12“; Rekonstruktion lehnte „Sf3“ aus dem eigenen Platzhalter ab | /ui-design-clicker 31.12. |
 | 2026-12-31 | 1.245.0 · RookHub, Übersichten (d15) | Erklärsatz nur im Symbol am Titel, sichtbar allenfalls im Leerzustand (5.1, 8.1); „Leeres Blatt“ als Hauptknopf im Kopf der Aufgabenblätter mit Namensabfrage im Dialog, „Als Aufgabenblatt speichern“ umrandet (5.4, 8.1) | Fünf Übersichten, zwei Lagen für denselben Satz; das Anlegen saß in der Zwischenablage-Karte | Entscheidung User 31.12. |
 | 2026-12-31 | 1.245.0 · RookHub, Freundesvergleich (d15) | Themen-Vergleich ab 600 px mit Genauigkeit und Versuchen als eigenen Spalten unter einem Personenkopf; am Handy Klammer mit Erklärzeile (5.3) | Die Zahl in der Klammer war nirgends erklärt | Entscheidung User 31.12. |

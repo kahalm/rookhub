@@ -1,6 +1,6 @@
-import { Component, EventEmitter, Input, LOCALE_ID, Output, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, EventEmitter, ViewChild, Input, LOCALE_ID, Output, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgModel } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -89,6 +89,9 @@ export class ManualActivitiesCardComponent {
 
   /** Wird die aktuell gewählte Art in Minuten gemessen (sonst Partienzahl)? */
   get manualMinutes(): boolean { return isMinutesKind(this.manualEdit.kind); }
+  /** Größte zulässige Menge der gewählten Art (wie am Server). */
+  get amountMax(): number { return this.manualMinutes ? 600 : 50; }
+  @ViewChild('amount') private amountModel?: NgModel;
   isMinutes(kind: ManualActivityKind): boolean { return isMinutesKind(kind); }
 
   private emptyManual(): ManualActivityInput {
@@ -96,10 +99,17 @@ export class ManualActivitiesCardComponent {
   }
 
   saveManual(): void {
+    if (this.savingManual) return;
+    // Leer, 0 oder zu viel: der Satz am Feld nennt den Bereich, statt still einen anderen Wert zu speichern.
+    const amount = clampGoal(this.manualEdit.amount, Number.MAX_SAFE_INTEGER);
+    if (amount < 1 || amount > this.amountMax) {
+      this.amountModel?.control.markAsTouched();
+      return;
+    }
     const input: ManualActivityInput = {
       kind: this.manualEdit.kind,
       date: this.manualEdit.date || this.todayDate,
-      amount: clampGoal(this.manualEdit.amount, this.manualMinutes ? 600 : 50) || 1,
+      amount,
       note: this.manualEdit.note?.trim() || null,
       // Themen-Zuordnung ist bei OtbGame zeitunwirksam → nicht mitspeichern.
       theme: this.manualMinutes ? (this.manualEdit.theme ?? null) : null,

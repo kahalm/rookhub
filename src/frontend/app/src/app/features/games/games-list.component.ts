@@ -868,7 +868,7 @@ export class GamesListComponent implements OnInit {
 
   /** „PGN hochladen": Datei oder eingefügt; danach die Liste neu. Genau EINE neue Partie → gleich öffnen. */
   uploadPgn(): void {
-    const ref = this.dialog.open(PgnImportDialogComponent, { maxWidth: '96vw' });
+    const ref = this.dialog.open(PgnImportDialogComponent, { width: '608px', maxWidth: '96vw' });
     const dialog = ref.componentInstance;   // nach dem Schließen ist die Referenz leer
     ref.afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))

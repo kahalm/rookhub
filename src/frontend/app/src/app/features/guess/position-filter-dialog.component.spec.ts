@@ -284,6 +284,21 @@ describe('PositionFilterDialogComponent', () => {
     http.expectNone(r => r.url === '/api/guess-tree');
     expect((fixture.nativeElement as HTMLElement).querySelector('.fen-error')?.textContent).toContain('guess.tree.fenInvalid');
   });
+
+  it('eine Partie steht in der Einzahl, und der FEN-Knopf setzt den Cursor ins Feld (Durchklicken 31.12.2026)', async () => {
+    const fixture = TestBed.createComponent(PositionFilterDialogComponent);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/guess-tree').flush({ line: '', onlyPlayable: true, total: 1, moves: [] });
+    http.expectOne(r => r.url === '/api/game-analyses/public').flush([]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('guess.tree.totalOne');
+    (el.querySelector('.fen-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('input[name="fen"]'));
+  });
 });
 
 /** Der Sprung vom Analysebrett: `/guess?fen=…&scope=all` öffnet den Dialog mit Stellung und Quelle. */

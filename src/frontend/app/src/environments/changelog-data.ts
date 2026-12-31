@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.245.4', date: '2026-12-31', changes: [
+      {
+        en: 'Training goals: an offline activity with 0, no or too many minutes is no longer saved as a different value; the field states the allowed range. The list of activity types shows the full names, and Enter saves.',
+        de: 'Trainingsziele: Eine Offline-Aktivität mit 0, ohne oder mit zu vielen Minuten wird nicht mehr still mit einem anderen Wert gespeichert, das Feld nennt den erlaubten Bereich. Die Liste der Arten zeigt die vollen Namen, und Enter speichert.',
+      },
+      {
+        en: 'Training timer: the “Stop & save” dialog no longer cuts off its fields on the right, and the topic field is labelled correctly.',
+        de: 'Trainings-Timer: Im Fenster „Timer stoppen & speichern“ sind die Felder rechts nicht mehr abgeschnitten, und das Feld für das Thema ist richtig beschriftet.',
+      },
+      {
+        en: 'Guess the move: the “Filter by position” window keeps its width, its FEN field is ready for typing at once, and numbers of games are written with separators (“130,544”) and in the singular where needed. The PGN upload window no longer changes its width either.',
+        de: 'Punktepartie: Das Fenster „Nach Stellung filtern“ behält seine Breite, in das FEN-Feld lässt sich sofort tippen, und Partienzahlen stehen mit Tausenderpunkt („130.544“) und bei einer Partie in der Einzahl. Auch das Fenster zum Hochladen von PGN ändert seine Breite nicht mehr.',
+      },
+      {
+        en: 'Courses: clicking the name of a chapter opens it, not only the arrow. Autoplay is switched off for positions without moves.',
+        de: 'Kurse: Ein Klick auf den Kapitelnamen klappt das Kapitel auf, nicht nur der Pfeil. „Automatisch abspielen“ ist bei Stellungen ohne Züge ausgeschaltet.',
+      },
+      {
+        en: 'KidHub: no more pale strip on the right edge of short pages.',
+        de: 'KidHub: Auf kurzen Seiten steht rechts kein heller Streifen mehr.',
+      },
+    ],
+  },
+  {
     version: '1.245.3', date: '2026-12-31', changes: [
       {
         en: 'Going back to a list (browser or arrow in the app) returns you to the place you left, even if the list loads slowly.',

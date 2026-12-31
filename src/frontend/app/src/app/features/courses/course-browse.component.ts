@@ -232,7 +232,7 @@ interface ChapterGroup {
                 <app-move-nav keys [atStart]="plyIndex === 0" [atEnd]="plyIndex >= totalPlies" (first)="first()" (previous)="prevPly()" (next)="nextPly()" (last)="last()">
                   <span class="ply-count">{{ plyIndex }} / {{ totalPlies }}</span>
                 </app-move-nav>
-                <button mat-icon-button (click)="toggleAutoplay()"
+                <button mat-icon-button (click)="toggleAutoplay()" [disabled]="totalPlies === 0"
                         [appIconLabel]="(autoplay ? 'courses.browse.pause' : 'courses.browse.play') | translate">
                   <mat-icon>{{ autoplay ? 'pause' : 'play_arrow' }}</mat-icon>
                 </button>

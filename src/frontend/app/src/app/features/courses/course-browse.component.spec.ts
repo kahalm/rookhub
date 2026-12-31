@@ -475,6 +475,35 @@ describe('CourseBrowseComponent Layout', () => {
     TestBed.resetTestingModule();
   });
 
+  it('Stellung ohne Züge: „Automatisch abspielen“ ist aus (Durchklicken 31.12.2026)', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (k: string) => k === 'bookId' ? '5' : null } } } },
+        { provide: Router, useValue: {} },
+        { provide: CourseService, useValue: {
+          getBookPuzzles: () => of([{ id: 7, lineId: 'l', bookFileName: 'b.pgn', round: '1', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: '' }]),
+          getChapters: () => of([]), getLineStatus: () => of({ solvedIds: [], failedIds: [] }),
+          getFlashcardMarks: () => of({ lineIds: [] }), setFlashcardMark: () => of({ marked: true }) } },
+        { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+        { provide: SnackbarService, useValue: { info: () => {} } },
+        { provide: AuthService, useValue: { isLoggedIn: false } },
+        { provide: FavoritesService, useValue: { list: () => of([]) } },
+        { provide: MatDialog, useValue: { open: () => {} } },
+        { provide: WorksheetService, useValue: {} },
+      ],
+    });
+    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe, MatMenuModule, SanPipe], schemas: [NO_ERRORS_SCHEMA] } });
+    const fixture = TestBed.createComponent(CourseBrowseComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const play = el.querySelector('.controls > button') as HTMLButtonElement;
+    expect(play.querySelector('mat-icon')!.textContent).toContain('play_arrow');
+    expect(play.disabled).toBeTrue();
+    TestBed.resetTestingModule();
+  });
+
   // Delta-Review 2026-11-09, F1-016: role=listbox mit Kästchen/Knöpfen war ARIA-widrig, der Status nur ein aria-hidden-Symbol.
   it('Linienliste ohne listbox/option, gewählte Linie per aria-current, Status als Text (F1-016)', () => {
     TestBed.resetTestingModule();
