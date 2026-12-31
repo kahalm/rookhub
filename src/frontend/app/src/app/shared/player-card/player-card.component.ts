@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
 import { AuthService } from '@rh/core/auth.service';
 import { PLAYER_CARD_API } from './player-card-api';
@@ -44,6 +44,7 @@ const OPENINGS_VS_D4: Record<string, string> = {
   selector: 'lh-player-card',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:popstate)': 'historyMoved()' },
   template: `
     <dialog #dlg class="card" [class.inline]="inline()" aria-labelledby="card-name" (click)="backdrop($event)" (close)="onClosed()">
       <div class="card-head">
@@ -69,7 +70,7 @@ const OPENINGS_VS_D4: Record<string, string> = {
         @if (card(); as c) {
           @if (replay(); as r) {
             <div class="actions">
-              <button type="button" class="btn-sec" (click)="replay.set(null)">{{ 'playerCard.backToCard' | translate }}</button>
+              <button type="button" class="btn-sec" (click)="backToCard()">{{ 'playerCard.backToCard' | translate }}</button>
               @if (myGames.available) {
                 <!-- Wunsch 2026-10-05 (0.663.0): die Partie gleich analysiert ansehen, wie auf RookHubs Partieseite -->
                 <button type="button" class="btn-pri" [disabled]="gameBusy()" (click)="analyzeGame(r.pgn)"
@@ -286,6 +287,15 @@ export class PlayerCardComponent {
   private profileKey = '';
   /** Die gerade nachgespielte Partie (statt der Karte). */
   readonly replay = signal<{ pgn: string; flipped: boolean } | null>(null);
+  /** Eingebettet (`inline`): Kennung des Verlaufseintrags der offenen Partie — „Zurück“ im Browser führt zur Karte statt von der Seite. */
+  private gameEntry: string | null = null;
+  /** Die zuletzt nachgespielte Partie: „Vorwärts“ zeigt sie wieder. */
+  private lastReplay: { pgn: string; flipped: boolean } | null = null;
+  /** `history.back()` ist unterwegs (wirkt erst mit `popstate`): kein zweites Mal, sonst ginge es von der Seite. */
+  private leaving = false;
+  /** Wo die angeklickte Zeile im Fenster stand, als die Partie aufging, und zu welcher Liste sie gehört. */
+  private listPlace: { top: number; row: number; show: Show } | null = null;
+  private readonly injector = inject(Injector);
   readonly replayLoading = signal(false);
   readonly replayError = signal<string | null>(null);
   /** „Zu meinen Partien" / „Partie teilen" läuft gerade bzw. was dabei herauskam. */
@@ -309,6 +319,8 @@ export class PlayerCardComponent {
   });
 
   constructor() {
+    // Seite verlassen, während eine Partie noch lädt: die späte Antwort legt dort keinen Verlaufseintrag mehr an.
+    inject(DestroyRef).onDestroy(() => { this.seq++; });
     // Filter gesetzt: das Profil über die gefilterten Partien holen — je Karte und Filter einmal.
     effect(() => {
       const c = this.card(), f = this.active(), stored = this.storedProfile();
@@ -406,7 +418,7 @@ export class PlayerCardComponent {
     this.profile.set(null);
     this.profileError.set(null);
     this.profileLoading.set(false);
-    this.replay.set(null);
+    this.forgetGame();
     this.replayLoading.set(false);
     this.replayError.set(null);
     this.gameNote.set(null);
@@ -447,9 +459,75 @@ export class PlayerCardComponent {
   onClosed(): void {
     this.seq++;
     this.card.set(null);
-    this.replay.set(null);
+    this.forgetGame();
     this.replayLoading.set(false);
     this.loading.set(false);
+  }
+
+  /** Partie statt der Karte zeigen. Eingebettet bekommt sie einen Verlaufseintrag mit derselben Adresse (der Router bleibt stehen). */
+  private showGame(game: { pgn: string; flipped: boolean }, row: number): void {
+    this.gameNote.set(null);
+    this.listPlace = { top: this.recentRow(row)?.getBoundingClientRect().top ?? 0, row, show: this.show() };
+    this.lastReplay = game;
+    this.replay.set(game);
+    if (!this.inline()) return;
+    this.leaving = false;
+    this.gameEntry = `${Date.now()}-${Math.random()}`;
+    history.pushState({ ...(history.state ?? {}), rhCardGame: this.gameEntry }, '');
+  }
+
+  /** Steht der Verlauf gerade auf dem Eintrag der offenen Partie? */
+  private onGameEntry(): boolean {
+    return this.gameEntry !== null && history.state?.rhCardGame === this.gameEntry;
+  }
+
+  private recentRow(i: number): HTMLElement | undefined {
+    return this.dlg().nativeElement.querySelectorAll<HTMLElement>('table.recent tr')[i];
+  }
+
+  private leaveEntry(): void {
+    if (this.leaving) return;
+    this.leaving = true;
+    history.back();
+  }
+
+  /** „Zurück zur Karte“: nimmt den Verlaufseintrag der Partie mit weg, geschlossen wird sie dann in {@link historyMoved}. */
+  backToCard(): void {
+    if (this.onGameEntry()) this.leaveEntry(); else this.closeGame();
+  }
+
+  /** Zurück/Vorwärts im Browser. */
+  historyMoved(): void {
+    this.leaving = false;
+    if (this.onGameEntry()) { if (!this.replay() && this.card()) this.replay.set(this.lastReplay); }
+    else if (this.gameEntry !== null) this.closeGame();
+  }
+
+  /** Wieder die Karte: die Zeile, von der die Partie kam, steht wo sie war — an ihr gemessen, nicht an der Rollhöhe, denn ein offener
+   *  Eröffnungsbaum darüber entsteht neu und ist anfangs niedriger. */
+  private closeGame(): void {
+    if (!this.replay()) return;
+    this.replay.set(null);
+    const place = this.listPlace;
+    if (!place || place.show !== this.show()) return;
+    afterNextRender(() => {
+      const row = this.recentRow(place.row);
+      if (!row) return;
+      row.focus({ preventScroll: true });
+      const by = row.getBoundingClientRect().top - place.top;
+      if (this.inline()) window.scrollBy(0, by); else this.dlg().nativeElement.scrollTop += by;
+    }, { injector: this.injector });
+  }
+
+  /** Karte (neu) geladen oder geschlossen: die Partie ist weg, ihr Verlaufseintrag auch — ebenso einer von vor dem Neuladen der
+   *  Seite. Erst nach einer laufenden Navigation. */
+  private forgetGame(): void {
+    const entry: unknown = this.inline() ? history.state?.rhCardGame : undefined;
+    this.gameEntry = null;
+    this.lastReplay = null;
+    this.listPlace = null;
+    this.replay.set(null);
+    if (entry) setTimeout(() => { if (history.state?.rhCardGame === entry) this.leaveEntry(); });
   }
 
   /** Eine der letzten Partien nachspielen. Gefunden wird sie über Datum, Gegner und Farbe — die Liste zum Nachspielen
@@ -458,8 +536,7 @@ export class PlayerCardComponent {
     // Nach Farbe gefiltert: die Zeile bringt ihr PGN schon mit.
     const shown = this.recentShown()?.[i];
     if (shown && 'pgn' in shown && shown.pgn) {
-      this.gameNote.set(null);
-      this.replay.set({ pgn: shown.pgn, flipped: shown.color === 's' });
+      this.showGame({ pgn: shown.pgn, flipped: shown.color === 's' }, i);
       return;
     }
     const want = c.recent?.[i];
@@ -483,8 +560,7 @@ export class PlayerCardComponent {
     const list = this.recentGames;
     const hit = list[i] && same(list[i]) ? list[i] : list.find(same);
     if (!hit) { this.replayError.set('playerCard.gameGone'); return; }
-    this.gameNote.set(null);
-    this.replay.set({ pgn: hit.pgn, flipped: hit.color === 's' });
+    this.showGame({ pgn: hit.pgn, flipped: hit.color === 's' }, i);
   }
 
   /** In RookHubs „Meine Partien" legen und gleich dorthin springen (Wunsch 2026-09-28). */

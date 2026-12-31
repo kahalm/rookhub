@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.241.1', date: '2026-12-31', changes: [
+      {
+        en: 'Player preparation: after replaying a game, “Back to card” returns you to the same place in the list of games instead of the top of the page. The browser’s back button now also leads from the game to the player card, no longer straight to the search.',
+        de: 'Spielervorbereitung: Nach dem Nachspielen einer Partie führt „Zurück zur Karte“ wieder an dieselbe Stelle der Partienliste statt an den Seitenanfang. Auch „Zurück“ im Browser geht von der Partie zur Spielerkarte und nicht mehr gleich bis zur Suche.',
+      },
+    ],
+  },
+  {
     version: '1.241.0', date: '2026-12-31', changes: [
       {
         en: 'New golden line icons on the tiles of the start page and wherever a list is still empty (games, favourites, e-books, worksheets, leaderboards, videos, training history). They follow the light, dark and e-ink look.',

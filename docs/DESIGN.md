@@ -1760,6 +1760,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Eröffnungsbaum und Trainingslinien“; derselbe Hinweis steht in den Trainingslinien direkt über „Trainings-Repertoire
   anlegen“ (Randstrich + Text in Warnfarbe). „Alle laden“ gibt es nur noch, wenn die Vorgabe-Grenze kleiner eingestellt ist
   als die Obergrenze.
+- Spielervorbereitung, Partie nachspielen (1.241.1): „Zurück“ (Knopf „Zurück zur Karte“ und Browser) führt zur Karte an dieselbe
+  Stelle der Partienliste, Fokus auf der angeklickten Zeile.
 - Spielervorbereitung, Suchseite `/prep` (0.995.0): unter dem Suchfeld steht — nur solange NICHT gesucht wird (Feld leer
   oder unter zwei Zeichen) — der Abschnitt „Frühere Vorbereitungen“ (`h2` 1,1 rem): die eigenen „Prep: …“-Repertoires,
   jüngste zuerst, je Gegner eine Zeile im Stil der Trefferliste. Zeile = Name, darunter die Meta-Zeile als `.rh-dots`
@@ -2822,6 +2824,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | 1.241.1 | Spielervorbereitung: „Zurück“ aus einer Partie führt zur Karte, an dieselbe Stelle der Partienliste (8.1) | Der Knopf sprang an den Seitenanfang, „Zurück“ im Browser bis zur Suche | Durchklicken im Browser 31.12. |
 | 2026-12-31 | 1.241.0 | RookHub: goldene Linien-Symbole auf den Startseiten-Kacheln und in sieben Leerzuständen (3.5) | Eigener Stil an großen Stellen; klein bleiben Material Icons lesbarer | Iconpack des Users, Wunsch 31.12. |
 | 2026-12-30 | 1.234.0 | RookHub, Gesamtbaum: Bewertungsfeld auch im ausgeglichenen Bereich gefüllt (grau, wie Remis im Balken); dritte Reihenfolge „Bewertung“ (8.1) | Nur mit Rahmen hatte das Feld die Grundfarbe des Designs und hob sich kaum von hell oder dunkel ab; den besten Zug ohne Suchen finden | Nutzerwunsch 30.12. |
 | 2026-12-28 | 1.238.0 | RookHub, Repertoire: Seite „Entscheidungen“ mit Vergleich mehrerer eigener Züge, Weg dorthin aus dem Kopf der Repertoire-Seite und aus dem Lernen über `alt_route`, „Nächste Entscheidung“ in der Fußzeile; der Kopf bricht am Handy um, wenn die Symbolknöpfe nicht in eine Zeile passen (8.1) | Welchen von mehreren Zügen man spielt, lässt sich nur im direkten Vergleich entscheiden | Entwurf, Wunsch User 28.12. |

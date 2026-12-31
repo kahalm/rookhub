@@ -112,9 +112,12 @@ describe('PlayerCardComponent', () => {
       pgn: '[White "Oberschmid, Patrik"]\n[Black "Kleissl, Helmut"]\n[Result "1/2-1/2"]\n\n1. e4 c5 2. Nf3 d6 1/2-1/2\n' }] });
     await fixture.componentInstance.open('1606921', null, null, 'TOKEN');
     fixture.detectChanges();
+    const entries = history.length;
     (el().querySelector('table.recent tr') as HTMLElement).click();
     await fixture.whenStable();
     fixture.detectChanges();
+    expect(history.length).toBe(entries);                                          // als Dialog (LeagueHub) kein Verlaufseintrag
+    expect(history.state?.rhCardGame).toBeUndefined();
     expect(api.recent).toHaveBeenCalledWith('1606921', 'TOKEN');
     expect(el().querySelector('.replay-head')?.textContent).toContain('Oberschmid, Patrik – Kleissl, Helmut');
     expect(el().querySelector('.replay-moves')?.textContent).toContain('Sf3');
