@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.240.0', date: '2026-12-31', changes: [
+      {
+        en: 'Player preparation: when games are imported, the same game is now recognised even if two sources spell a player differently or only one of them knows the opponent. Missing ratings, event and round are filled in from the other source. Players with similar surnames but different first names stay separate. Contributed by joshovi.',
+        de: 'Spielervorbereitung: Beim Einlesen wird dieselbe Partie jetzt auch erkannt, wenn zwei Quellen einen Spieler verschieden schreiben oder nur eine den Gegner kennt. Fehlende Elo, Turnier und Runde kommen aus der anderen Quelle. Spieler mit ähnlichem Nachnamen, aber anderem Vornamen bleiben getrennt. Beigetragen von joshovi.',
+      },
+    ],
+  },
+  {
     version: '1.239.0', date: '2026-12-31', changes: [
       {
         en: '“In which repertoires?”: “Go through all” opens the lines found one after another in the reading view, each starting at the position you searched for.',
