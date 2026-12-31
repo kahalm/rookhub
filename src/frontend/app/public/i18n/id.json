@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} berkas",
       "fileCountOne": "{{count}} berkas",
       "public": "Publik",
-      "private": "Privat",
       "searchPlaceholder": "Cari repertoir…",
       "noMatch": "Tidak ada repertoir yang cocok dengan “{{query}}”.",
       "open": "Buka",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Hapus salinan offline",
       "offlineSaved": "“{{name}}” disimpan offline",
       "offlineRemoved": "“{{name}}” dihapus dari offline",
-      "offlineFailed": "Repertoir tidak dapat disimpan offline",
-      "sectionRecent": "Minggu lalu",
-      "sectionRecentHint": "Dilatih atau dibuat dalam 7 hari terakhir."
+      "offlineFailed": "Repertoir tidak dapat disimpan offline"
     },
     "detail": {
       "parsing": "Membaca repertoir … {{done}} dari {{total}} lini",
@@ -3431,7 +3428,6 @@
     "title": "Partai tersimpan",
     "hint": "Partai yang Anda simpan dari chess.com atau lichess dengan ekstensi browser RepCheck muncul di sini.",
     "empty": "Belum ada partai tersimpan.",
-    "replay": "Putar ulang",
     "openInAnalysis": "Buka di analisis",
     "share": "Salin tautan berbagi",
     "revokeShare": "Cabut tautan berbagi",
@@ -3634,7 +3630,6 @@
       "dismissHint": "Jangan tanyakan kesalahan ini lagi — mis. jika Anda tidak belajar apa pun darinya. Dapat ditampilkan lagi di halaman partai.",
       "restore": "{{count}} disembunyikan — tampilkan lagi",
       "collection": {
-        "short": "Ulangi kesalahan",
         "button": "Ulangi kesalahan dari beberapa partai",
         "title": "Ulangi kesalahan dari beberapa partai",
         "hint": "Pilih platform/liga dan/atau mode/musim: semua kesalahan terbuka dari partai Anda yang sudah dianalisis dalam pilihan itu muncul satu per satu di satu papan.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Pemain",
-      "result": "Hasil",
       "accuracy": "Akurasi",
       "moves": "Langkah",
       "date": "Tanggal"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN disalin",
     "pgnCopyFailed": "PGN tidak dapat disalin",
     "pgnUpload": {
-      "short": "Unggah",
       "button": "Unggah PGN",
       "title": "Unggah PGN",
       "hint": "Pilih file atau tempel PGN — beberapa partai sekaligus juga bisa.",

@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} ファイル",
       "fileCountOne": "{{count}} ファイル",
       "public": "公開",
-      "private": "非公開",
       "searchPlaceholder": "レパートリーを検索…",
       "noMatch": "「{{query}}」に一致するレパートリーはありません。",
       "open": "開く",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "オフラインコピーを削除",
       "offlineSaved": "「{{name}}」をオフライン保存しました",
       "offlineRemoved": "「{{name}}」をオフラインから削除しました",
-      "offlineFailed": "レパートリーをオフライン保存できませんでした",
-      "sectionRecent": "先週",
-      "sectionRecentHint": "過去7日間にトレーニングまたは作成したもの。"
+      "offlineFailed": "レパートリーをオフライン保存できませんでした"
     },
     "detail": {
       "parsing": "レパートリーを読み込み中 … ライン {{done}} / {{total}}",
@@ -3431,7 +3428,6 @@
     "title": "保存した対局",
     "hint": "RepCheck ブラウザ拡張機能で chess.com や lichess から保存した対局がここに表示されます。",
     "empty": "保存した対局はまだありません。",
-    "replay": "再生",
     "openInAnalysis": "解析で開く",
     "share": "共有リンクをコピー",
     "revokeShare": "共有リンクを取り消す",
@@ -3634,7 +3630,6 @@
       "dismissHint": "このミスを今後出題しません（例: 学ぶことがない場合）。対局ページで再表示できます。",
       "restore": "{{count}} 件非表示: 再表示",
       "collection": {
-        "short": "ミスを再挑戦",
         "button": "複数の対局のミスを再挑戦",
         "title": "複数の対局のミスを再挑戦",
         "hint": "プラットフォーム/リーグ、モード/シーズンを選択してください。選択内の解析済み対局の未解決ミスが、ひとつの盤で順番に出題されます。",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "プレイヤー",
-      "result": "結果",
       "accuracy": "精度",
       "moves": "手数",
       "date": "日付"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN をコピーしました",
     "pgnCopyFailed": "PGN をコピーできませんでした",
     "pgnUpload": {
-      "short": "アップロード",
       "button": "PGN をアップロード",
       "title": "PGN をアップロード",
       "hint": "ファイルを選ぶか PGN を貼り付けてください。複数の対局も一度に扱えます。",

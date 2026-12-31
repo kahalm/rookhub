@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} souborů",
       "fileCountOne": "{{count}} soubor",
       "public": "Veřejný",
-      "private": "Soukromý",
       "searchPlaceholder": "Hledat repertoáry…",
       "noMatch": "Hledání „{{query}}“ neodpovídá žádný repertoár.",
       "open": "Otevřít",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Odebrat offline kopii",
       "offlineSaved": "„{{name}}“ uložen offline",
       "offlineRemoved": "„{{name}}“ odebrán z offline",
-      "offlineFailed": "Repertoár se nepodařilo uložit offline",
-      "sectionRecent": "Poslední týden",
-      "sectionRecentHint": "Trénováno nebo vytvořeno za posledních 7 dní."
+      "offlineFailed": "Repertoár se nepodařilo uložit offline"
     },
     "detail": {
       "parsing": "Načítám repertoár … {{done}} z {{total}} variant",
@@ -3431,7 +3428,6 @@
     "title": "Uložené partie",
     "hint": "Zde se objeví partie, které uložíte z chess.com nebo lichess rozšířením prohlížeče RepCheck.",
     "empty": "Zatím žádné uložené partie.",
-    "replay": "Přehrát",
     "openInAnalysis": "Otevřít v analýze",
     "share": "Kopírovat odkaz ke sdílení",
     "revokeShare": "Zrušit odkaz ke sdílení",
@@ -3634,7 +3630,6 @@
       "dismissHint": "Na tuto chybu se už nikdy neptat — např. pokud se z ní nic nenaučíte. Na stránce partie ji lze znovu zobrazit.",
       "restore": "Skryté: {{count}} — znovu zobrazit",
       "collection": {
-        "short": "Přehrát chyby",
         "button": "Přehrát chyby z více partií",
         "title": "Přehrát chyby z více partií",
         "hint": "Zvolte platformu/soutěž a/nebo režim/sezonu: všechny otevřené chyby vašich analyzovaných partií v tomto výběru přijdou jedna po druhé na jedné šachovnici.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Hráči",
-      "result": "Výsledek",
       "accuracy": "Přesnost",
       "moves": "Tahy",
       "date": "Datum"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN zkopírováno",
     "pgnCopyFailed": "PGN se nepodařilo zkopírovat",
     "pgnUpload": {
-      "short": "Nahrát",
       "button": "Nahrát PGN",
       "title": "Nahrát PGN",
       "hint": "Vyberte soubor nebo vložte PGN — funguje i více partií najednou.",

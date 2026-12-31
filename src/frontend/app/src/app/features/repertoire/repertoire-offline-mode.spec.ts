@@ -229,7 +229,7 @@ describe('Repertoires offline', () => {
       expect([c.offlineList, isOfflineMode()]).toEqual([true, true]);
       expect(c.repertoires.map(r => r.id)).toEqual([5]);
       expect(el.querySelector('.offline-banner')!.textContent).toContain('repertoire.offline.listMode');
-      expect(Array.from(el.querySelectorAll('mat-card-actions a')).map(a => a.getAttribute('href')))
+      expect(Array.from(el.querySelectorAll('.rep-card a')).map(a => a.getAttribute('href')))
         .toEqual(['/repertoires/5', '/repertoires/5/train']);
     });
 

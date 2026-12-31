@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} archivos",
       "fileCountOne": "{{count}} archivo",
       "public": "Público",
-      "private": "Privado",
       "searchPlaceholder": "Buscar repertorios…",
       "noMatch": "Ningún repertorio coincide con “{{query}}”.",
       "open": "Abrir",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Eliminar copia sin conexión",
       "offlineSaved": "“{{name}}” guardado sin conexión",
       "offlineRemoved": "“{{name}}” eliminado del modo sin conexión",
-      "offlineFailed": "No se pudo guardar el repertorio sin conexión",
-      "sectionRecent": "Última semana",
-      "sectionRecentHint": "Entrenados o creados en los últimos 7 días."
+      "offlineFailed": "No se pudo guardar el repertorio sin conexión"
     },
     "detail": {
       "parsing": "Leyendo el repertorio … {{done}} de {{total}} líneas",
@@ -3431,7 +3428,6 @@
     "title": "Partidas guardadas",
     "hint": "Aquí aparecen las partidas que guardas desde chess.com o lichess con la extensión de navegador RepCheck.",
     "empty": "Aún no hay partidas guardadas.",
-    "replay": "Reproducir",
     "openInAnalysis": "Abrir en análisis",
     "share": "Copiar enlace para compartir",
     "revokeShare": "Revocar enlace para compartir",
@@ -3634,7 +3630,6 @@
       "dismissHint": "No volver a preguntar este error nunca, p. ej. si no aprendes nada de él. Se puede volver a mostrar en la página de la partida.",
       "restore": "{{count}} ocultos: mostrar de nuevo",
       "collection": {
-        "short": "Repetir errores",
         "button": "Repetir errores de varias partidas",
         "title": "Repetir errores de varias partidas",
         "hint": "Elige una plataforma/liga y/o modalidad/temporada: todos los errores pendientes de tus partidas analizadas de esa selección aparecen uno tras otro en un mismo tablero.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Jugadores",
-      "result": "Resultado",
       "accuracy": "Precisión",
       "moves": "Jugadas",
       "date": "Fecha"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN copiado",
     "pgnCopyFailed": "No se pudo copiar el PGN",
     "pgnUpload": {
-      "short": "Subir",
       "button": "Subir PGN",
       "title": "Subir PGN",
       "hint": "Elige un archivo o pega el PGN; también funcionan varias partidas a la vez.",

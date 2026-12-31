@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} plików",
       "fileCountOne": "{{count}} plik",
       "public": "Publiczny",
-      "private": "Prywatny",
       "searchPlaceholder": "Szukaj repertuarów…",
       "noMatch": "Żaden repertuar nie pasuje do „{{query}}”.",
       "open": "Otwórz",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Usuń kopię offline",
       "offlineSaved": "„{{name}}” zapisany offline",
       "offlineRemoved": "„{{name}}” usunięty z offline",
-      "offlineFailed": "Nie udało się zapisać repertuaru offline",
-      "sectionRecent": "Ostatni tydzień",
-      "sectionRecentHint": "Trenowane lub utworzone w ciągu ostatnich 7 dni."
+      "offlineFailed": "Nie udało się zapisać repertuaru offline"
     },
     "detail": {
       "parsing": "Wczytywanie repertuaru … {{done}} z {{total}} wariantów",
@@ -3431,7 +3428,6 @@
     "title": "Zapisane partie",
     "hint": "Pojawiają się tu partie zapisane z chess.com lub lichess rozszerzeniem przeglądarki RepCheck.",
     "empty": "Brak zapisanych partii.",
-    "replay": "Odtwórz",
     "openInAnalysis": "Otwórz w analizie",
     "share": "Kopiuj link udostępniania",
     "revokeShare": "Unieważnij link udostępniania",
@@ -3634,7 +3630,6 @@
       "dismissHint": "Nigdy więcej nie pytaj o ten błąd — np. jeśli nic z niego nie wynosisz. Na stronie partii można go znów pokazać.",
       "restore": "Ukryte: {{count}} — pokaż ponownie",
       "collection": {
-        "short": "Powtórz błędy",
         "button": "Powtórz błędy z kilku partii",
         "title": "Powtórz błędy z kilku partii",
         "hint": "Wybierz platformę/ligę i/lub tryb/sezon: wszystkie otwarte błędy twoich przeanalizowanych partii z tego wyboru pojawiają się jeden po drugim na jednej szachownicy.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Zawodnicy",
-      "result": "Wynik",
       "accuracy": "Dokładność",
       "moves": "Ruchy",
       "date": "Data"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN skopiowany",
     "pgnCopyFailed": "Nie udało się skopiować PGN",
     "pgnUpload": {
-      "short": "Prześlij",
       "button": "Prześlij PGN",
       "title": "Prześlij PGN",
       "hint": "Wybierz plik lub wklej PGN — działa też kilka partii naraz.",

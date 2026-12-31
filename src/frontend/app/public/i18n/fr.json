@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} fichiers",
       "fileCountOne": "{{count}} fichier",
       "public": "Public",
-      "private": "Privé",
       "searchPlaceholder": "Rechercher des répertoires…",
       "noMatch": "Aucun répertoire ne correspond à « {{query}} ».",
       "open": "Ouvrir",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Supprimer la copie hors ligne",
       "offlineSaved": "« {{name}} » enregistré hors ligne",
       "offlineRemoved": "« {{name}} » retiré du hors ligne",
-      "offlineFailed": "Impossible d'enregistrer le répertoire hors ligne",
-      "sectionRecent": "Semaine dernière",
-      "sectionRecentHint": "Entraînés ou créés au cours des 7 derniers jours."
+      "offlineFailed": "Impossible d'enregistrer le répertoire hors ligne"
     },
     "detail": {
       "parsing": "Lecture du répertoire … {{done}} sur {{total}} lignes",
@@ -3431,7 +3428,6 @@
     "title": "Parties enregistrées",
     "hint": "Les parties que vous enregistrez depuis chess.com ou lichess avec l'extension de navigateur RepCheck apparaissent ici.",
     "empty": "Aucune partie enregistrée pour l'instant.",
-    "replay": "Rejouer",
     "openInAnalysis": "Ouvrir dans l'analyse",
     "share": "Copier le lien de partage",
     "revokeShare": "Révoquer le lien de partage",
@@ -3634,7 +3630,6 @@
       "dismissHint": "Ne plus jamais proposer cette erreur — p. ex. si vous n'en apprenez rien. Elle peut être réaffichée sur la page de la partie.",
       "restore": "{{count}} masquées — réafficher",
       "collection": {
-        "short": "Rejouer les erreurs",
         "button": "Rejouer les erreurs de plusieurs parties",
         "title": "Rejouer les erreurs de plusieurs parties",
         "hint": "Choisissez une plateforme/ligue et/ou un mode/une saison : toutes les erreurs restantes de vos parties analysées de cette sélection défilent l'une après l'autre sur un même échiquier.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Joueurs",
-      "result": "Résultat",
       "accuracy": "Précision",
       "moves": "Coups",
       "date": "Date"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN copié",
     "pgnCopyFailed": "Impossible de copier le PGN",
     "pgnUpload": {
-      "short": "Téléverser",
       "button": "Téléverser un PGN",
       "title": "Téléverser un PGN",
       "hint": "Choisissez un fichier ou collez le PGN — plusieurs parties à la fois fonctionnent aussi.",

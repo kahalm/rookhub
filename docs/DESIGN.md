@@ -649,6 +649,18 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - Bestenliste am Handy: Der Name steht einzeilig mit „…“, Nebenwerte (Genauigkeit, Zeit) stehen als Unterzeile unter
   dem Namen statt in eigenen Spalten. (d14)
 
+**Listen-Seiten** (Repertoires, Partien; Issue #71): eine Seite, auf der man eigene Dinge wiederfindet und gleich etwas damit tut.
+- Zeilen statt Karten (`_row-list.scss`: `.row-item`), alle gleich hoch, Kennzahlen in festen Spalten mit Spaltenkopf. Keine
+  Brettbilder. Die Spalten setzt die Seite.
+- Die ganze Zeile öffnet (`rh-tile`), deshalb gibt es kein „Öffnen“ und kein ▶. Rechts stehen EIN Knopf mit dem nächsten sinnvollen
+  Schritt (`.row-action`) und das ⋮ mit allem Übrigen. Getönt (`matButton="tonal"`) = hier wartet etwas („14 fällig“, „Fehler“),
+  umrandet = geht jederzeit („Üben“, „Analysieren“). Ist nichts anzubieten, bleibt die Stelle leer.
+- Kopf: Titel, höchstens ein umrandeter und ein gefüllter Knopf. Darunter Reiter mit Zahl ohne Klammern (`.row-tabs`), darunter Suche und,
+  wenn es Filter gibt, „Filter“ (`.row-bar`). Die Filterfelder klappen auf jeder Breite erst auf Knopfdruck auf; gesetzte Filter stehen
+  als Chips mit ✕ neben dem Knopf.
+- Unter 768 px: kein Spaltenkopf, zwei bzw. drei Textzeilen (Name, darunter die Kennzahlen mit „ · “ in einer Zeile), Knopf und ⋮ rechts;
+  der umrandete Kopfknopf wandert ins ⋮ des Kopfs, der gefüllte zeigt nur sein Symbol.
+
 ### 5.4 Aktionen und Knöpfe
 
 | Rolle | RookHub/Turnierseite | Bestand (src) |
@@ -1915,20 +1927,18 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Satz (5.10). E-Ink: dieselben Stufen als Helligkeitstreppe Weiß → 22 → 36 → 58 → 80 % → Schwarz aus den
   Flächen-Tokens, Ländergrenzen als Linien, Auswahl gestrichelt umrandet, Balken dunkel auf umrandeter Bahn.
 - Partienliste, Weg zurück (1.244.1): Der Zurück-Pfeil einer Partie führt in die Lasche, aus der man kam, samt „Nur meine Partien“.
-- Partienliste `/games` (0.949.0): Laschen „Alle | Online | Am Brett“ als `mat-tab-nav-bar` mit `mat-tab-link` (die
-  Lasche ist ein Filter derselben Liste, kein eigener Inhalt — deshalb Links mit `?kind=`, nicht `mat-tab-group`), Zahl
-  des ganzen Kontos in Klammern hinter dem Namen, zwischen Seitenkopf und Suchfeld; nur sichtbar, wenn das Konto
-  Partien hat. Leere Lasche: ein Satz mit dem Weg dorthin (`.kind-empty`), nicht die Leerkarte des Kontos (5.10).
-  Vorlauf (d13): Erklärsatz bei gefüllter Liste auf jeder Breite im ⓘ am Titel (leer: sichtbar); Suche, „Nur meine Partien“
-  und Filter in EINER umbrechenden Leiste — ab 900 px in einer Zeile, am Handy Suche + „Filter ▾“, darunter Häkchen und Chips der
-  gesetzten Filter, „Nur Partien mit offenen Fehlern“ dort mit im Filterfeld (gesetzt als Chip). Der Hinweis „keine Engine
-  frei“ steht am Handy unter der Liste. Kopfknöpfe unter 900 px mit Kurztext, in niedrigen Fenstern nur als Symbol; das Hochladen
-  einer PGN ist der eine gefüllte Hauptknopf und steht ganz rechts (d15). In der schmalen Liste stehen Symbol, Namen und Ergebnis in Zeile 1,
-  alles Weitere beginnt darunter an der Namenskante; ein Platzhalter-Strich ohne Spaltenkopf entfällt (d15).
-  Seit 0.954.0: „Nur meine Partien“ als `mat-checkbox` (gilt in allen Laschen, `?mine=1`; am Handy nie im Filterfeld); je Zeile
-  Zusammenfassungs-Symbol vor ▶ (fertig `article` als Icon-Link, angefordert/beim Schreiben `hourglass_top` ohne Knopf,
-  sonst leerer 40-px-Platz — die Knöpfe springen nicht; in der schmalen Liste ohne Platz, d15), Turnier als gedämpfte dritte Zeile unter den Namen, einzeilig mit
-  „…“ und vollem Namen im Tooltip.
+- Partienliste `/games`: Listen-Seite nach 5.3. Reiter „Alle | Online | Am Brett“ (`?kind=`, Zahl des ganzen Kontos), nur wenn das Konto Partien
+  hat. Leerer Reiter: ein Satz mit dem Weg dorthin (`.kind-empty`), nicht die Leerkarte des Kontos (5.10). Erklärsatz bei gefüllter Liste im
+  ⓘ am Titel (leer: sichtbar).
+  Zeile: beide Spieler untereinander, das Ergebnis je Seite davor, der eigene Name fett; Quelle = Turnier, sonst Plattform und Modus, darunter
+  gedämpft Liga/Jahrgang (soweit das Turnier sie nicht nennt) und eigene Tags; Zeit, Genauigkeit „81 · 76 %“, Züge, Datum, Zusammenfassung
+  (`article` als Link, `hourglass_top` ohne Knopf).
+  Knopf der Zeile: „Analysieren“ (umrandet) → Prozent → „Fehler“ (umrandet, solange nie nachgespielt; getönt bei offenen Fehlern; startet
+  das Nachspielen der eigenen Seite) → „✓ Fehler nachgespielt“. Ohne freie Engine und ohne bekannte eigene Seite kein Knopf; der Hinweis
+  „keine Engine frei“ steht einmal über der Liste, am Handy darunter.
+  Unter 1100 px entfallen Zeit und Züge, der Knopf zeigt nur sein Symbol (voller Name im aria-label). Am Handy steht unter den Namen
+  „Datum · Quelle · Genauigkeit“, ohne Analyse statt ihrer die Zugzahl; die Zusammenfassung ist dort ein Eintrag im ⋮.
+  Filter: „Nur meine Partien“ (`?mine=1`, gilt in allen Reitern), „Nur Partien mit offenen Fehlern“, Plattform/Liga, Modus/Jahrgang, Tags.
 - Analyse-Aufträge `/analysis/jobs` (1.108.0): „Versteckte Aufträge einblenden (…)“ als `mat-checkbox` unter dem
   Einleitungssatz, ⓘ dahinter (U+00A0), Vorgabe aus, je Gerät gemerkt (`localStorage rookhub_analysis_jobs_show_hidden`).
   Eingeblendete Aufträge tragen ihre Art als umrandete Pille hinter dem Status (nicht farbig — der Status behält die
@@ -2536,10 +2546,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste unten (≥ 44 px, nur Text) auf drei festen Plätzen, ein fehlender bleibt leer; die Zusammenfassung scrollt im Inhaltsbereich.
   Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
-- **Repertoire-Übersicht**: Abschnitte nach Zweck in fester Reihenfolge: Letzte Woche, Wiederholen, Alternativen, Mit mir geteilt, Ablage. Die Ablage steht unten
-  und ist zu; ihr Kopf ist der Knopf (44 px, Zahl dahinter), beim Suchen und Filtern ist sie offen. Neben „Öffnen“ führt ein Rahmenknopf
-  direkt ins Training: „14 fällig“, ohne fällige Linien „Trainieren“. Farbfilter Alle | Weiß | Schwarz über den Abschnitten, nur wenn es verschiedene
-  Farben gibt. Wofür ein Repertoire dient, steht als Symbol am Titel (`extension` RepCheck, `person_search` Gegnervorbereitung).
+- **Repertoire-Übersicht**: Listen-Seite nach 5.3 mit den Reitern Alle | Weiß | Schwarz (nur wenn es verschiedene Farben gibt; „beide“ zählt zu
+  jeder). Abschnitte nach Zweck in fester Reihenfolge: Wiederholen, Alternativen, Mit mir geteilt, Ablage; darin zuletzt Geübtes oder
+  Angelegtes oben. Die Ablage steht unten und ist zu; ihr Kopf ist der Knopf (44 px, Zahl dahinter), beim Suchen und Filtern ist sie offen.
+  Zeile: Name (darunter Art, Freigabe, Beschreibung), Farbe, Symbole (`extension` RepCheck, `person_search` Gegnervorbereitung, `public`,
+  `lock`, `cloud_done` offline), „Zuletzt geübt“, Knopf „14 fällig“ (getönt) oder „Üben“ (umrandet). Offline speichern steht im ⋮.
 - **Lochfinder über mehrere Repertoires** (`/repertoires/holes`): links Brett, rechts dasselbe Werkzeug wie im einzelnen Repertoire; darüber eine graue Zeile,
   dass die Auswahl des Gesamtbaums gilt, mit Link „Auswahl ändern“. „Im Gesamtbaum“ steht als Rahmenknopf unter dem Brett, erst mit gewähltem Loch.
   Unter 900 px untereinander, das Brett bis zum ersten gewählten Loch unten. Einstieg: ☰, Symbol `travel_explore` im Gesamtbaum (am Handy im Reiter „Optionen“)
@@ -3173,6 +3184,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | offen | RookHub, Repertoire-Übersicht und Partienliste als Zeilen mit dem nächsten Schritt als Knopf (5.3 „Listen-Seiten“, 8.1); „Letzte Woche“ entfällt, Filter auf jeder Breite hinter einem Knopf | Karten verschieden hoch, Kennzahlen nicht vergleichbar, Üben erst nach dem Öffnen | Issue #71 |
 | 2026-12-31 | offen | RookHub, Repertoire-Trainer: „Abgefragt wird: Ganze Linie / Nur die Stellung“ im Dialog „Reihenfolge im Training“; Zug aus einem anderen eigenen Repertoire ist kein Fehler (8.1) | Der Lernstand hängt an der Stellung, nicht mehr an der Linie | Issue #7 |
 | 2026-12-31 | offen | RookHub, Repertoire-Übersicht nach Zweck gegliedert, Farbfilter, Zahl fälliger Linien; Bearbeiten-Dialog mit drei Schaltern „Verwenden für“ (8.1) | RepCheck und Vorbereitung hingen an einem Schalter, Fälliges war nicht zu sehen | Issue #1 |
 | 2026-12-31 | offen | RookHub, neue Seite „Lochfinder“ über mehrere Repertoires `/repertoires/holes` (8.1) | Das einzelne Repertoire meldete Löcher, die ein anderes beantwortet | Issue #6 |

@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} dosya",
       "fileCountOne": "{{count}} dosya",
       "public": "Herkese açık",
-      "private": "Gizli",
       "searchPlaceholder": "Repertuar ara…",
       "noMatch": "\"{{query}}\" ile eşleşen repertuar yok.",
       "open": "Aç",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Çevrimdışı kopyayı kaldır",
       "offlineSaved": "\"{{name}}\" çevrimdışı kaydedildi",
       "offlineRemoved": "\"{{name}}\" çevrimdışından kaldırıldı",
-      "offlineFailed": "Repertuar çevrimdışı kaydedilemedi",
-      "sectionRecent": "Geçen hafta",
-      "sectionRecentHint": "Son 7 günde çalışılan veya oluşturulan."
+      "offlineFailed": "Repertuar çevrimdışı kaydedilemedi"
     },
     "detail": {
       "parsing": "Repertuar okunuyor … {{total}} varyanttan {{done}}",
@@ -3431,7 +3428,6 @@
     "title": "Kayıtlı oyunlar",
     "hint": "RepCheck tarayıcı eklentisiyle chess.com veya lichess'ten kaydettiğiniz oyunlar burada görünür.",
     "empty": "Henüz kayıtlı oyun yok.",
-    "replay": "Tekrar oynat",
     "openInAnalysis": "Analizde aç",
     "share": "Paylaşım bağlantısını kopyala",
     "revokeShare": "Paylaşım bağlantısını iptal et",
@@ -3634,7 +3630,6 @@
       "dismissHint": "Bu hatayı bir daha sorma — ör. ondan bir şey öğrenmiyorsanız. Oyun sayfasında yeniden gösterilebilir.",
       "restore": "{{count}} gizli — yeniden göster",
       "collection": {
-        "short": "Hataları tekrar oyna",
         "button": "Birden fazla oyundaki hataları tekrar oyna",
         "title": "Birden fazla oyundaki hataları tekrar oyna",
         "hint": "Bir platform/lig ve/veya mod/sezon seçin: bu seçimdeki analiz edilmiş oyunlarınızın tüm açık hataları tek bir tahtada art arda gelir.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Oyuncular",
-      "result": "Sonuç",
       "accuracy": "İsabet",
       "moves": "Hamleler",
       "date": "Tarih"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN kopyalandı",
     "pgnCopyFailed": "PGN kopyalanamadı",
     "pgnUpload": {
-      "short": "Yükle",
       "button": "PGN yükle",
       "title": "PGN yükle",
       "hint": "Bir dosya seçin veya PGN'i yapıştırın — aynı anda birkaç oyun da olur.",

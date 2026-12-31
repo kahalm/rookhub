@@ -208,6 +208,7 @@ html.eink .mat-button-toggle-group:not(.mat-button-toggle-vertical) > .mat-butto
 // !important: die gekapselte Haarlinie der Komponente ist gleich spezifisch und lädt später.
 html.eink .wd-board-theme .mat-button-toggle:not(.mat-button-toggle-checked) { box-shadow: 0 -1px 0 #000 !important; }
 html.eink .mat-mdc-outlined-button:not(:disabled),
+html.eink .mat-tonal-button:not(:disabled),
 html.eink .mat-button-toggle-group,
 html.eink .mat-button-toggle-standalone { border: var(--eink-line) solid #000 !important; }
 // d12-rk-eink-gesperrte-knoepfe-hellgrau-boox: gesperrte Knöpfe nicht in hellem Grau (38 %) — die Beschriftung bleibt

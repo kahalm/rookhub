@@ -1650,7 +1650,6 @@
       "fileCount": "{{count}} files",
       "fileCountOne": "{{count}} file",
       "public": "Public",
-      "private": "Private",
       "searchPlaceholder": "Search repertoires…",
       "noMatch": "No repertoires match “{{query}}”.",
       "open": "Open",
@@ -1678,8 +1677,11 @@
       "offlineSaved": "“{{name}}” saved offline",
       "offlineRemoved": "“{{name}}” removed from offline",
       "offlineFailed": "Could not save repertoire offline",
-      "sectionRecent": "Last week",
-      "sectionRecentHint": "Trained or created in the last 7 days."
+      "colName": "Name",
+      "colTrained": "Last trained",
+      "neverTrained": "never",
+      "colorBoth": "White and Black",
+      "offlineBadge": "Saved offline"
     },
     "detail": {
       "parsing": "Reading the repertoire … {{done}} of {{total}} lines",
@@ -4594,7 +4596,6 @@
     "title": "Saved games",
     "hint": "Games you save from Chess.com or Lichess with the RepCheck browser extension show up here.",
     "empty": "No saved games yet.",
-    "replay": "Replay",
     "openInAnalysis": "Open in analysis",
     "share": "Copy share link",
     "revokeShare": "Revoke share link",
@@ -4802,7 +4803,6 @@
       "dismissHint": "Never ask this mistake again — e.g. if you learn nothing from it. It can be shown again on the game page.",
       "restore": "{{count}} hidden — show again",
       "collection": {
-        "short": "Replay mistakes",
         "button": "Replay mistakes from several games",
         "title": "Replay mistakes from several games",
         "hint": "Choose a platform/league and/or mode/season: all open mistakes of your analysed games in that selection come one after the other on one board.",
@@ -4846,10 +4846,11 @@
     },
     "col": {
       "players": "Players",
-      "result": "Result",
       "accuracy": "Accuracy",
       "moves": "Moves",
-      "date": "Date"
+      "date": "Date",
+      "source": "Source",
+      "time": "Time"
     },
     "tags": {
       "label": "Tags",
@@ -4912,7 +4913,6 @@
     "pgnCopied": "PGN copied",
     "pgnCopyFailed": "Could not copy the PGN",
     "pgnUpload": {
-      "short": "Upload",
       "button": "Upload PGN",
       "title": "Upload PGN",
       "hint": "Pick a file or paste the PGN — several games at once work too.",
@@ -5044,6 +5044,11 @@
       "auto": "Calculate automatically",
       "exclude": "Don't count",
       "saveError": "The training time couldn't be saved. Please try again."
+    },
+    "newestFirst": "Newest first",
+    "action": {
+      "analyze": "Analyse",
+      "mistakes": "Mistakes"
     }
   },
   "analysis": {

@@ -43,6 +43,8 @@ export interface SavedGame {
   tags?: string[];
   /** Turnier der Partie (0.954.0, vom Server gelesen: Liga der Vereinspartie, sonst PGN-Kopf), z. B. „TMM Landesliga 2025/2026 · R5“; `null` = keins. */
   event?: string | null;
+  /** Seite des Kontoinhabers (dieselbe Regel wie „Nur meine Partien“); `null` = nicht zuordenbar. Nur in der Liste. */
+  mySide?: 'white' | 'black' | null;
   /** Zusammenfassung zur Partie (0.954.0): eigene oder die der verbundenen Vereinspartie; `null` = keine. */
   summary?: SavedGameSummaryState | null;
 }

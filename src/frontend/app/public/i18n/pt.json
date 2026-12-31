@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} ficheiros",
       "fileCountOne": "{{count}} ficheiro",
       "public": "Público",
-      "private": "Privado",
       "searchPlaceholder": "Pesquisar repertórios…",
       "noMatch": "Nenhum repertório corresponde a “{{query}}”.",
       "open": "Abrir",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Remover cópia offline",
       "offlineSaved": "“{{name}}” guardado offline",
       "offlineRemoved": "“{{name}}” removido do modo offline",
-      "offlineFailed": "Não foi possível guardar o repertório offline",
-      "sectionRecent": "Última semana",
-      "sectionRecentHint": "Treinados ou criados nos últimos 7 dias."
+      "offlineFailed": "Não foi possível guardar o repertório offline"
     },
     "detail": {
       "parsing": "A ler o repertório … {{done}} de {{total}} linhas",
@@ -3431,7 +3428,6 @@
     "title": "Partidas guardadas",
     "hint": "As partidas que guarda do chess.com ou do lichess com a extensão de browser RepCheck aparecem aqui.",
     "empty": "Ainda sem partidas guardadas.",
-    "replay": "Reproduzir",
     "openInAnalysis": "Abrir na análise",
     "share": "Copiar link de partilha",
     "revokeShare": "Revogar link de partilha",
@@ -3634,7 +3630,6 @@
       "dismissHint": "Nunca mais perguntar este erro — por ex. se não aprender nada com ele. Pode ser mostrado de novo na página da partida.",
       "restore": "{{count}} ocultos — mostrar de novo",
       "collection": {
-        "short": "Repetir erros",
         "button": "Repetir erros de várias partidas",
         "title": "Repetir erros de várias partidas",
         "hint": "Escolha uma plataforma/liga e/ou modo/época: todos os erros em aberto das suas partidas analisadas nessa seleção surgem um após outro num só tabuleiro.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Jogadores",
-      "result": "Resultado",
       "accuracy": "Precisão",
       "moves": "Lances",
       "date": "Data"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN copiado",
     "pgnCopyFailed": "Não foi possível copiar o PGN",
     "pgnUpload": {
-      "short": "Carregar",
       "button": "Carregar PGN",
       "title": "Carregar PGN",
       "hint": "Escolha um ficheiro ou cole o PGN — também funcionam várias partidas de uma vez.",

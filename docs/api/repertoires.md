@@ -348,12 +348,11 @@ eigenen Zügen ruhen lässt; der Trainer fragt dann weniger ab.
 Die Übersicht gliedert danach: „Wiederholen“, „Alternativen“ (nicht wiederholen, aber RepCheck oder Vorbereitung), „Mit mir geteilt“,
 „Ablage“ (alles aus, zugeklappt; Suche und Farbfilter klappen sie auf).
 
-## Bereich „Letzte Woche" (0.888.0)
+## „Zuletzt geübt"
 
 `GET /api/repertoires` liefert je Eintrag `lastTrainedAt` = jüngstes `RepertoireCardState.LastReviewedAt` DES AUFRUFERS (eine
-gruppierte Abfrage, `RepertoireService.FillLastTrainedAsync`), `null` = nie trainiert. Die Liste zeigt ganz oben
-„Letzte Woche": Repertoires mit Aktivität (max(lastTrainedAt, createdAt)) in den letzten 7 Tagen, jüngste zuerst, höchstens 8
-(`recentRepertoires` in `repertoire-list.component.ts`); die Karten stehen zusätzlich in ihrem eigentlichen Bereich.
+gruppierte Abfrage, `RepertoireService.FillLastTrainedAsync`), `null` = nie trainiert. Die Liste zeigt es als Spalte und ordnet
+in jedem Bereich nach der jüngsten Aktivität (max(lastTrainedAt, createdAt), `byLastActivity` in `repertoire-list.component.ts`).
 
 **Mehrere Stellungen auf einmal** (`RepertoireBoardContinuations`, 0.987.0, kein eigener Endpunkt): das Trainer-Notizbuch
 fragt für alle Eröffnungsstellungen in EINEM Lauf über die eigenen Linien (geteilte zählen nicht), ob das Figurenfeld

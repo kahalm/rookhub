@@ -1650,7 +1650,6 @@
       "fileCount": "{{count}} datoteka",
       "fileCountOne": "{{count}} datoteka",
       "public": "Javno",
-      "private": "Privatno",
       "searchPlaceholder": "Pretraži repertoare…",
       "noMatch": "Nijedan repertoar ne odgovara „{{query}}“.",
       "open": "Otvori",
@@ -1678,8 +1677,11 @@
       "offlineSaved": "„{{name}}“ spremljeno offline",
       "offlineRemoved": "„{{name}}“ uklonjeno iz offline pohrane",
       "offlineFailed": "Spremanje repertoara offline nije uspjelo",
-      "sectionRecent": "Prošli tjedan",
-      "sectionRecentHint": "Trenirano ili izrađeno u zadnjih 7 dana."
+      "colName": "Naziv",
+      "colTrained": "Zadnje vježbano",
+      "neverTrained": "nikad",
+      "colorBoth": "Bijeli i crni",
+      "offlineBadge": "Spremljeno offline"
     },
     "detail": {
       "parsing": "Repertoar se učitava … {{done}} od {{total}} linija",
@@ -4594,7 +4596,6 @@
     "title": "Spremljene partije",
     "hint": "Partije koje spremiš s chess.com ili lichess pomoću RepCheck proširenja preglednika pojavljuju se ovdje.",
     "empty": "Još nema spremljenih partija.",
-    "replay": "Pregledaj",
     "openInAnalysis": "Otvori u analizi",
     "share": "Kopiraj poveznicu za dijeljenje",
     "revokeShare": "Opozovi poveznicu za dijeljenje",
@@ -4802,7 +4803,6 @@
       "dismissHint": "Nikad više ne pitaj ovu pogrešku — npr. ako iz nje ništa ne naučiš. Na stranici partije može se ponovno prikazati.",
       "restore": "{{count}} skriveno — prikaži ponovno",
       "collection": {
-        "short": "Ponovi pogreške",
         "button": "Ponovi pogreške iz više partija",
         "title": "Ponovi pogreške iz više partija",
         "hint": "Odaberi platformu/ligu i/ili način/sezonu: sve otvorene pogreške tvojih analiziranih partija iz tog odabira dolaze jedna za drugom na jednoj ploči.",
@@ -4846,10 +4846,11 @@
     },
     "col": {
       "players": "Igrači",
-      "result": "Rezultat",
       "accuracy": "Točnost",
       "moves": "Potezi",
-      "date": "Datum"
+      "date": "Datum",
+      "source": "Izvor",
+      "time": "Vrijeme"
     },
     "tags": {
       "label": "Oznake",
@@ -4912,7 +4913,6 @@
     "pgnCopied": "PGN kopiran",
     "pgnCopyFailed": "PGN se nije mogao kopirati",
     "pgnUpload": {
-      "short": "Učitaj",
       "button": "Učitaj PGN",
       "title": "Učitaj PGN",
       "hint": "Odaberi datoteku ili zalijepi PGN — može i više partija odjednom.",
@@ -5044,6 +5044,11 @@
       "auto": "Izračunaj automatski",
       "exclude": "Ne računaj",
       "saveError": "Vrijeme treninga nije spremljeno. Pokušaj ponovno."
+    },
+    "newestFirst": "Najnovije prvo",
+    "action": {
+      "analyze": "Analiziraj",
+      "mistakes": "Greške"
     }
   },
   "analysis": {

@@ -1650,7 +1650,6 @@
       "fileCount": "{{count}} Dateien",
       "fileCountOne": "{{count}} Datei",
       "public": "Öffentlich",
-      "private": "Privat",
       "searchPlaceholder": "Repertoires durchsuchen…",
       "noMatch": "Keine Repertoires passen zu „{{query}}“.",
       "open": "Öffnen",
@@ -1678,8 +1677,11 @@
       "offlineSaved": "„{{name}}“ offline gespeichert",
       "offlineRemoved": "„{{name}}“ aus dem Offline-Cache entfernt",
       "offlineFailed": "Repertoire konnte nicht offline gespeichert werden",
-      "sectionRecent": "Letzte Woche",
-      "sectionRecentHint": "In den letzten 7 Tagen trainiert oder angelegt."
+      "colName": "Name",
+      "colTrained": "Zuletzt geübt",
+      "neverTrained": "noch nie",
+      "colorBoth": "Weiß und Schwarz",
+      "offlineBadge": "Offline gespeichert"
     },
     "detail": {
       "parsing": "Repertoire wird gelesen … {{done}} von {{total}} Linien",
@@ -4594,7 +4596,6 @@
     "title": "Gespeicherte Partien",
     "hint": "Partien, die du auf chess.com oder lichess mit der RepCheck-Browser-Erweiterung speicherst, erscheinen hier.",
     "empty": "Noch keine gespeicherten Partien.",
-    "replay": "Nachspielen",
     "openInAnalysis": "In Analyse öffnen",
     "share": "Teilen-Link kopieren",
     "revokeShare": "Teilen-Link widerrufen",
@@ -4802,7 +4803,6 @@
       "dismissHint": "Diesen Fehler nie wieder abfragen — etwa, wenn du nichts daraus lernst. Auf der Partieseite lässt er sich wieder einblenden.",
       "restore": "{{count}} ausgeblendet — wieder zeigen",
       "collection": {
-        "short": "Fehler nachspielen",
         "button": "Fehler mehrerer Partien nachspielen",
         "title": "Fehler mehrerer Partien nachspielen",
         "hint": "Wähle Plattform/Liga und/oder Modus/Jahrgang: alle offenen Fehler deiner analysierten Partien dieser Auswahl kommen nacheinander auf einem Brett.",
@@ -4846,10 +4846,11 @@
     },
     "col": {
       "players": "Spieler",
-      "result": "Ergebnis",
       "accuracy": "Genauigkeit",
       "moves": "Züge",
-      "date": "Datum"
+      "date": "Datum",
+      "source": "Quelle",
+      "time": "Zeit"
     },
     "tags": {
       "label": "Tags",
@@ -4912,7 +4913,6 @@
     "pgnCopied": "PGN kopiert",
     "pgnCopyFailed": "PGN konnte nicht kopiert werden",
     "pgnUpload": {
-      "short": "Hochladen",
       "button": "PGN hochladen",
       "title": "PGN hochladen",
       "hint": "Eine Datei wählen oder das PGN einfügen — auch mehrere Partien auf einmal.",
@@ -5044,6 +5044,11 @@
       "auto": "Automatisch berechnen",
       "exclude": "Nicht mitzählen",
       "saveError": "Die Trainingszeit ließ sich nicht speichern. Bitte versuch es noch einmal."
+    },
+    "newestFirst": "Neueste zuerst",
+    "action": {
+      "analyze": "Analysieren",
+      "mistakes": "Fehler"
     }
   },
   "analysis": {

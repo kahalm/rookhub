@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}}개 파일",
       "fileCountOne": "{{count}}개 파일",
       "public": "공개",
-      "private": "비공개",
       "searchPlaceholder": "레퍼토리 검색…",
       "noMatch": "\"{{query}}\"와(과) 일치하는 레퍼토리가 없습니다.",
       "open": "열기",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "오프라인 사본 삭제",
       "offlineSaved": "\"{{name}}\" 오프라인 저장됨",
       "offlineRemoved": "\"{{name}}\" 오프라인에서 삭제됨",
-      "offlineFailed": "레퍼토리를 오프라인 저장할 수 없습니다",
-      "sectionRecent": "지난주",
-      "sectionRecentHint": "최근 7일 동안 훈련했거나 만든 것."
+      "offlineFailed": "레퍼토리를 오프라인 저장할 수 없습니다"
     },
     "detail": {
       "parsing": "레퍼토리를 읽는 중 … 라인 {{done}} / {{total}}",
@@ -3431,7 +3428,6 @@
     "title": "저장된 게임",
     "hint": "RepCheck 브라우저 확장으로 chess.com이나 lichess에서 저장한 게임이 여기에 표시됩니다.",
     "empty": "아직 저장된 게임이 없습니다.",
-    "replay": "다시 보기",
     "openInAnalysis": "분석에서 열기",
     "share": "공유 링크 복사",
     "revokeShare": "공유 링크 취소",
@@ -3634,7 +3630,6 @@
       "dismissHint": "이 실수를 다시 묻지 않습니다(예: 배울 것이 없을 때). 게임 페이지에서 다시 표시할 수 있습니다.",
       "restore": "{{count}}개 숨김: 다시 표시",
       "collection": {
-        "short": "실수 다시 풀기",
         "button": "여러 게임의 실수 다시 풀기",
         "title": "여러 게임의 실수 다시 풀기",
         "hint": "플랫폼/리그 및/또는 모드/시즌을 선택하세요. 선택 범위에서 분석된 게임의 남은 실수가 하나의 보드에서 차례로 나옵니다.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "플레이어",
-      "result": "결과",
       "accuracy": "정확도",
       "moves": "수",
       "date": "날짜"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN 복사됨",
     "pgnCopyFailed": "PGN을 복사할 수 없습니다",
     "pgnUpload": {
-      "short": "업로드",
       "button": "PGN 업로드",
       "title": "PGN 업로드",
       "hint": "파일을 고르거나 PGN을 붙여 넣으세요. 여러 게임도 한 번에 가능합니다.",

@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} 个文件",
       "fileCountOne": "{{count}} 个文件",
       "public": "公开",
-      "private": "私密",
       "searchPlaceholder": "搜索开局库…",
       "noMatch": "没有与“{{query}}”匹配的开局库。",
       "open": "打开",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "移除离线副本",
       "offlineSaved": "“{{name}}”已离线保存",
       "offlineRemoved": "“{{name}}”已从离线中移除",
-      "offlineFailed": "无法离线保存开局库",
-      "sectionRecent": "最近一周",
-      "sectionRecentHint": "最近 7 天内训练过或创建的。"
+      "offlineFailed": "无法离线保存开局库"
     },
     "detail": {
       "parsing": "正在读取开局库 … 第 {{done}} 条变化线，共 {{total}} 条",
@@ -3431,7 +3428,6 @@
     "title": "已保存的对局",
     "hint": "你用 RepCheck 浏览器扩展从 chess.com 或 lichess 保存的对局会显示在这里。",
     "empty": "还没有保存的对局。",
-    "replay": "回放",
     "openInAnalysis": "在分析中打开",
     "share": "复制分享链接",
     "revokeShare": "撤销分享链接",
@@ -3634,7 +3630,6 @@
       "dismissHint": "不再询问这个错误——例如你从中学不到东西时。可在对局页面重新显示。",
       "restore": "已隐藏 {{count}} 个——重新显示",
       "collection": {
-        "short": "重练错误",
         "button": "重练多局对局中的错误",
         "title": "重练多局对局中的错误",
         "hint": "选择平台/联赛和/或模式/赛季：该选择中你已分析对局的所有未完成错误会在同一棋盘上依次出现。",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "棋手",
-      "result": "结果",
       "accuracy": "准确度",
       "moves": "步数",
       "date": "日期"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN 已复制",
     "pgnCopyFailed": "无法复制 PGN",
     "pgnUpload": {
-      "short": "上传",
       "button": "上传 PGN",
       "title": "上传 PGN",
       "hint": "选择文件或粘贴 PGN——也可以一次上传多局对局。",

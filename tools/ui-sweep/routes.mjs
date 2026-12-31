@@ -117,7 +117,7 @@ export const ROUTES = [
   r('rookhub', '/friends?tab=challenges', 'user', { label: 'friends-challenges', main: ['.friends-tabs .mat-mdc-tab-body-active mat-list-item', '.friends-tabs .mat-mdc-tab-body-active .empty-state', '.friends-tabs'] }),
   r('rookhub', '/friends/{friendId}/stats', 'user', { main: ['.compare-card .compare-table tbody tr', '.compare-card'] }),
   r('rookhub', '/friends/{friendId}/revenge', 'user', { main: ['.rev-item', '.rev-container .empty-state'] }),
-  r('rookhub', '/repertoires', 'user', { main: ['.repertoire-grid .rep-card', '.repertoire-container .empty-state'] }),
+  r('rookhub', '/repertoires', 'user', { main: ['.repertoire-section .rep-card', '.repertoire-container .empty-state'] }),
   r('rookhub', '/repertoires/tree', 'user', { label: 'repertoires-merged-tree', main: ['.merged-tree .viewer app-chess-board', '.merged-tree .empty-state'] }),
   r('rookhub', '/repertoires/tree/train', 'user', { main: ['.merged-train .play app-chess-board', '.merged-train .summary'] }),
   r('rookhub', '/repertoires/holes', 'user', { main: ['.merged-holes .settings'] }),

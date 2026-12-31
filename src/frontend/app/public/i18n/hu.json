@@ -1198,7 +1198,6 @@
       "fileCount": "{{count}} fájl",
       "fileCountOne": "{{count}} fájl",
       "public": "Nyilvános",
-      "private": "Privát",
       "open": "Megnyitás",
       "empty": "Még nincsenek repertoárjaid. Hozz létre egyet a kezdéshez!",
       "loadFailed": "Nem sikerült betölteni a repertoárokat",
@@ -1226,8 +1225,11 @@
       "offlineSaved": "A „{{name}}” offline mentve",
       "offlineRemoved": "A „{{name}}” eltávolítva az offline tárból",
       "offlineFailed": "A repertoárt nem sikerült offline menteni",
-      "sectionRecent": "Múlt hét",
-      "sectionRecentHint": "Az elmúlt 7 napban gyakorolt vagy létrehozott."
+      "colName": "Név",
+      "colTrained": "Utoljára gyakorolva",
+      "neverTrained": "még soha",
+      "colorBoth": "Világos és sötét",
+      "offlineBadge": "Offline mentve"
     },
     "detail": {
       "parsing": "Repertoár beolvasása … {{done}} / {{total}} sor",
@@ -5109,7 +5111,6 @@
     "title": "Mentett játszmák",
     "hint": "Azok a játszmák, amelyeket a chess.com-on vagy a lichessen a RepCheck böngészőbővítménnyel mentesz, itt jelennek meg.",
     "empty": "Még nincsenek mentett játszmák.",
-    "replay": "Újrajátszás",
     "openInAnalysis": "Megnyitás az elemzésben",
     "share": "Megosztási link másolása",
     "revokeShare": "Megosztási link visszavonása",
@@ -5317,7 +5318,6 @@
       "dismissHint": "Ezt a hibát soha többé ne kérdezze — pl. ha semmit sem tanulsz belőle. A parti oldalán újra megjeleníthető.",
       "restore": "{{count}} elrejtve — mutasd újra",
       "collection": {
-        "short": "Hibák újrajátszása",
         "button": "Hibák újrajátszása több partiból",
         "title": "Hibák újrajátszása több partiból",
         "hint": "Válassz platformot/bajnokságot és/vagy módot/szezont: a kiválasztás elemzett partijainak összes nyitott hibája egymás után jön egy táblán.",
@@ -5361,10 +5361,11 @@
     },
     "col": {
       "players": "Játékosok",
-      "result": "Eredmény",
       "accuracy": "Pontosság",
       "moves": "Lépések",
-      "date": "Dátum"
+      "date": "Dátum",
+      "source": "Forrás",
+      "time": "Idő"
     },
     "tags": {
       "label": "Címkék",
@@ -5427,7 +5428,6 @@
     "pgnCopied": "PGN másolva",
     "pgnCopyFailed": "A PGN-t nem sikerült másolni",
     "pgnUpload": {
-      "short": "Feltöltés",
       "button": "PGN feltöltése",
       "title": "PGN feltöltése",
       "hint": "Válassz fájlt, vagy illeszd be a PGN-t — egyszerre több játszma is mehet.",
@@ -5559,6 +5559,11 @@
       "auto": "Automatikus számítás",
       "exclude": "Ne számítson",
       "saveError": "Az edzésidőt nem sikerült menteni. Próbáld újra."
+    },
+    "newestFirst": "Legújabb elöl",
+    "action": {
+      "analyze": "Elemzés",
+      "mistakes": "Hibák"
     }
   },
   "analysisJobs": {

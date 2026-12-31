@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} filer",
       "fileCountOne": "{{count}} fil",
       "public": "Offentlig",
-      "private": "Privat",
       "searchPlaceholder": "Sök repertoarer…",
       "noMatch": "Inga repertoarer matchar ”{{query}}”.",
       "open": "Öppna",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Ta bort offlinekopian",
       "offlineSaved": "”{{name}}” sparad offline",
       "offlineRemoved": "”{{name}}” borttagen från offline",
-      "offlineFailed": "Kunde inte spara repertoaren offline",
-      "sectionRecent": "Senaste veckan",
-      "sectionRecentHint": "Tränade eller skapade de senaste 7 dagarna."
+      "offlineFailed": "Kunde inte spara repertoaren offline"
     },
     "detail": {
       "parsing": "Läser repertoaren … {{done}} av {{total}} linjer",
@@ -3431,7 +3428,6 @@
     "title": "Sparade partier",
     "hint": "Partier du sparar från chess.com eller lichess med webbläsarutökningen RepCheck visas här.",
     "empty": "Inga sparade partier än.",
-    "replay": "Spela upp",
     "openInAnalysis": "Öppna i analys",
     "share": "Kopiera delningslänk",
     "revokeShare": "Återkalla delningslänk",
@@ -3634,7 +3630,6 @@
       "dismissHint": "Fråga aldrig om det här misstaget igen — t.ex. om du inte lär dig något av det. Det kan visas igen på partisidan.",
       "restore": "{{count}} dolda — visa igen",
       "collection": {
-        "short": "Spela om misstag",
         "button": "Spela om misstag från flera partier",
         "title": "Spela om misstag från flera partier",
         "hint": "Välj en plattform/liga och/eller läge/säsong: alla öppna misstag från dina analyserade partier i det urvalet kommer efter varandra på ett bräde.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Spelare",
-      "result": "Resultat",
       "accuracy": "Precision",
       "moves": "Drag",
       "date": "Datum"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN kopierad",
     "pgnCopyFailed": "Kunde inte kopiera PGN",
     "pgnUpload": {
-      "short": "Ladda upp",
       "button": "Ladda upp PGN",
       "title": "Ladda upp PGN",
       "hint": "Välj en fil eller klistra in PGN — flera partier på en gång fungerar också.",

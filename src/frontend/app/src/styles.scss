@@ -720,6 +720,9 @@ body .mat-mdc-menu-panel.mat-mdc-menu-panel { max-height: calc(100dvh - 16px); }
 /* Gleichartige Übersichten (docs/DESIGN.md 8.1): Kopf, Kartenraster, Kartentitel für /repertoires und /courses. */
 @include meta.load-css('overview');
 
+/* Listen als Zeilen (docs/DESIGN.md 5.3): Repertoires, Linien, eigene Partien. */
+@include meta.load-css('row-list');
+
 /* Handy mit UI-Größe ab 175 % (docs/DESIGN.md 3.7): Fenster unter 260 px. */
 @include meta.load-css('narrow');
 

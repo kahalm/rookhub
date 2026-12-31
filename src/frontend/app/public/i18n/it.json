@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} file",
       "fileCountOne": "{{count}} file",
       "public": "Pubblico",
-      "private": "Privato",
       "searchPlaceholder": "Cerca repertori…",
       "noMatch": "Nessun repertorio corrisponde a “{{query}}”.",
       "open": "Apri",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Rimuovi copia offline",
       "offlineSaved": "“{{name}}” salvato offline",
       "offlineRemoved": "“{{name}}” rimosso dall'offline",
-      "offlineFailed": "Impossibile salvare il repertorio offline",
-      "sectionRecent": "Ultima settimana",
-      "sectionRecentHint": "Allenati o creati negli ultimi 7 giorni."
+      "offlineFailed": "Impossibile salvare il repertorio offline"
     },
     "detail": {
       "parsing": "Lettura del repertorio … {{done}} di {{total}} linee",
@@ -3431,7 +3428,6 @@
     "title": "Partite salvate",
     "hint": "Qui compaiono le partite che salvi da chess.com o lichess con l'estensione del browser RepCheck.",
     "empty": "Ancora nessuna partita salvata.",
-    "replay": "Rigioca",
     "openInAnalysis": "Apri nell'analisi",
     "share": "Copia link di condivisione",
     "revokeShare": "Revoca link di condivisione",
@@ -3634,7 +3630,6 @@
       "dismissHint": "Non chiedere mai più questo errore — ad es. se non ti insegna nulla. Può essere mostrato di nuovo nella pagina della partita.",
       "restore": "{{count}} nascosti — mostra di nuovo",
       "collection": {
-        "short": "Rigioca errori",
         "button": "Rigioca errori da più partite",
         "title": "Rigioca errori da più partite",
         "hint": "Scegli piattaforma/lega e/o modalità/stagione: tutti gli errori aperti delle tue partite analizzate in quella selezione arrivano uno dopo l'altro su un'unica scacchiera.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Giocatori",
-      "result": "Risultato",
       "accuracy": "Precisione",
       "moves": "Mosse",
       "date": "Data"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN copiato",
     "pgnCopyFailed": "Impossibile copiare il PGN",
     "pgnUpload": {
-      "short": "Carica",
       "button": "Carica PGN",
       "title": "Carica PGN",
       "hint": "Scegli un file o incolla il PGN — funzionano anche più partite insieme.",

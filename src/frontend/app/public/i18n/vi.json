@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} tệp",
       "fileCountOne": "{{count}} tệp",
       "public": "Công khai",
-      "private": "Riêng tư",
       "searchPlaceholder": "Tìm repertoire…",
       "noMatch": "Không có repertoire nào khớp “{{query}}”.",
       "open": "Mở",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Xóa bản ngoại tuyến",
       "offlineSaved": "Đã lưu “{{name}}” ngoại tuyến",
       "offlineRemoved": "Đã xóa “{{name}}” khỏi ngoại tuyến",
-      "offlineFailed": "Không thể lưu repertoire ngoại tuyến",
-      "sectionRecent": "Tuần trước",
-      "sectionRecentHint": "Đã luyện hoặc tạo trong 7 ngày qua."
+      "offlineFailed": "Không thể lưu repertoire ngoại tuyến"
     },
     "detail": {
       "parsing": "Đang đọc repertoire … {{done}}/{{total}} biến",
@@ -3431,7 +3428,6 @@
     "title": "Ván đã lưu",
     "hint": "Các ván bạn lưu từ chess.com hoặc lichess bằng tiện ích trình duyệt RepCheck sẽ hiện ở đây.",
     "empty": "Chưa có ván nào được lưu.",
-    "replay": "Xem lại",
     "openInAnalysis": "Mở trong phân tích",
     "share": "Sao chép liên kết chia sẻ",
     "revokeShare": "Thu hồi liên kết chia sẻ",
@@ -3634,7 +3630,6 @@
       "dismissHint": "Không bao giờ hỏi lại lỗi này — ví dụ nếu bạn không học được gì từ nó. Có thể hiện lại trên trang ván cờ.",
       "restore": "{{count}} bị ẩn — hiện lại",
       "collection": {
-        "short": "Chơi lại lỗi",
         "button": "Chơi lại lỗi từ nhiều ván",
         "title": "Chơi lại lỗi từ nhiều ván",
         "hint": "Chọn nền tảng/giải và/hoặc chế độ/mùa: mọi lỗi chưa luyện trong các ván đã phân tích thuộc lựa chọn đó sẽ lần lượt hiện trên một bàn cờ.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Kỳ thủ",
-      "result": "Kết quả",
       "accuracy": "Độ chính xác",
       "moves": "Nước",
       "date": "Ngày"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "Đã sao chép PGN",
     "pgnCopyFailed": "Không thể sao chép PGN",
     "pgnUpload": {
-      "short": "Tải lên",
       "button": "Tải PGN lên",
       "title": "Tải PGN lên",
       "hint": "Chọn tệp hoặc dán PGN — nhiều ván cùng lúc cũng được.",

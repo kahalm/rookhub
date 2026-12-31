@@ -1260,7 +1260,6 @@
       "fileCount": "{{count}} bestanden",
       "fileCountOne": "{{count}} bestand",
       "public": "Openbaar",
-      "private": "Privé",
       "searchPlaceholder": "Repertoires zoeken…",
       "noMatch": "Geen repertoires komen overeen met \"{{query}}\".",
       "open": "Openen",
@@ -1286,9 +1285,7 @@
       "offlineRemoveTooltip": "Offline kopie verwijderen",
       "offlineSaved": "\"{{name}}\" offline opgeslagen",
       "offlineRemoved": "\"{{name}}\" uit offline verwijderd",
-      "offlineFailed": "Kon het repertoire niet offline opslaan",
-      "sectionRecent": "Afgelopen week",
-      "sectionRecentHint": "Getraind of aangemaakt in de laatste 7 dagen."
+      "offlineFailed": "Kon het repertoire niet offline opslaan"
     },
     "detail": {
       "parsing": "Repertoire inlezen … {{done}} van {{total}} lijnen",
@@ -3431,7 +3428,6 @@
     "title": "Opgeslagen partijen",
     "hint": "Partijen die je met de browserextensie RepCheck van chess.com of lichess opslaat, verschijnen hier.",
     "empty": "Nog geen opgeslagen partijen.",
-    "replay": "Naspelen",
     "openInAnalysis": "Openen in analyse",
     "share": "Deellink kopiëren",
     "revokeShare": "Deellink intrekken",
@@ -3634,7 +3630,6 @@
       "dismissHint": "Deze fout nooit meer vragen — bijv. als je er niets van leert. Hij kan op de partijpagina weer worden getoond.",
       "restore": "{{count}} verborgen — weer tonen",
       "collection": {
-        "short": "Fouten opnieuw spelen",
         "button": "Fouten uit meerdere partijen opnieuw spelen",
         "title": "Fouten uit meerdere partijen opnieuw spelen",
         "hint": "Kies een platform/competitie en/of modus/seizoen: alle open fouten van je geanalyseerde partijen in die selectie komen na elkaar op één bord.",
@@ -3672,7 +3667,6 @@
     },
     "col": {
       "players": "Spelers",
-      "result": "Uitslag",
       "accuracy": "Nauwkeurigheid",
       "moves": "Zetten",
       "date": "Datum"
@@ -3737,7 +3731,6 @@
     "pgnCopied": "PGN gekopieerd",
     "pgnCopyFailed": "Kon de PGN niet kopiëren",
     "pgnUpload": {
-      "short": "Uploaden",
       "button": "PGN uploaden",
       "title": "PGN uploaden",
       "hint": "Kies een bestand of plak de PGN — meerdere partijen tegelijk werkt ook.",
