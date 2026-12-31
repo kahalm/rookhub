@@ -261,7 +261,7 @@ export class AttendancePageComponent implements OnInit {
       this.open(value);
       return;
     }
-    void firstValueFrom(this.confirm.ask('Die Änderungen an dieser Einheit sind noch nicht gespeichert. Trotzdem zu einem anderen Tag wechseln?'))
+    void firstValueFrom(this.confirm.ask('Die Änderungen an dieser Einheit sind noch nicht gespeichert. Trotzdem zu einem anderen Tag wechseln?', undefined, { confirm: 'Wechseln' }))
       .then(ok => {
         if (ok) this.open(value);
         else if (input) input.value = input.type === 'date' ? this.date() : dayText(this.date());
@@ -438,7 +438,7 @@ export class AttendancePageComponent implements OnInit {
 
   async remove(s: SessionDetail): Promise<void> {
     const g = this.group();
-    if (!g || !(await firstValueFrom(this.confirm.ask(`Die Einheit vom ${longDate(s.date)} samt Anwesenheit löschen?`)))) return;
+    if (!g || !(await firstValueFrom(this.confirm.ask(`Die Einheit vom ${longDate(s.date)} samt Anwesenheit löschen?`, undefined, { confirm: 'Löschen' })))) return;
     this.busy.set(true);
     this.error.set(null);
     try {

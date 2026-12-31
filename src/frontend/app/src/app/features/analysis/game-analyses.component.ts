@@ -575,7 +575,7 @@ export class GameAnalysesComponent implements OnInit, OnDestroy {
   remove(a: GameAnalysis): void {
     const key = a.isPublic ? 'gameAnalysis.deleteConfirmPublic' : 'gameAnalysis.deleteConfirm';
     const title = this.title(a);
-    this.confirm.ask(key, { title }).subscribe(ok => {
+    this.confirm.ask(key, { title }, { confirm: this.translate.instant('common.delete') }).subscribe(ok => {
       if (!ok) return;
       this.service.delete(a.id).subscribe({
         next: () => {

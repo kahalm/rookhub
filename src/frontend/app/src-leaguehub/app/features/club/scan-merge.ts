@@ -9,7 +9,8 @@ export interface ScanMergeDeps {
   scans: () => Promise<ScanRef[]>;
   merge: (into: string, from: string) => Promise<unknown>;
   /** Rückfrage (ConfirmService) — `true` = ja. */
-  confirm: (text: string) => Promise<boolean>;
+  /** `action` ist die Beschriftung des Bestätigen-Knopfs (nie „OK“, DESIGN 5.6). */
+  confirm: (text: string, action: string) => Promise<boolean>;
   /** Nach dem Zusammenführen: die Einlesung neu laden (sie wird neu gelesen). */
   reload: () => void;
 }
@@ -44,7 +45,7 @@ export class ScanMerge {
 
   async merge(c: ScanRef): Promise<void> {
     const ok = await this.deps.confirm(`Einlesung #${c.ref} hier dazunehmen? Ihre Fotos werden weitere Fotos dieser `
-      + 'Einlesung, sie selbst wird geschlossen, und die Partie wird mit allen Fotos neu gelesen — Änderungen hier gehen dabei verloren.');
+      + 'Einlesung, sie selbst wird geschlossen, und die Partie wird mit allen Fotos neu gelesen — Änderungen hier gehen dabei verloren.', 'Dazunehmen');
     if (!ok) return;
     this.merging.set(true);
     this.mergeError.set(null);

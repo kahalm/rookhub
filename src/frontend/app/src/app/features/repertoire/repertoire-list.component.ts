@@ -608,7 +608,7 @@ export class RepertoireListComponent implements OnInit {
    *  verschiebt: das Repertoire wird danach samt Trainingsstand und Freigaben ALLER Nutzer gelöscht —
    *  deshalb vorher die Rückfrage wie beim Löschen. Nur mit eigenen Zügen aus dem Gesamtbaum bleibt es erhalten. */
   convertToCourse(rep: Repertoire): void {
-    this.confirm.ask('repertoire.list.convertMoveConfirm', { name: rep.name }).subscribe(ok => {
+    this.confirm.ask('repertoire.list.convertMoveConfirm', { name: rep.name }, { confirm: this.translate.instant('common.convert') }).subscribe(ok => {
       if (!ok) return;
       this.converting = rep.id;
       this.repertoireService.convertToCourse(rep.id).subscribe({

@@ -274,7 +274,7 @@ export class OnlineAccountsComponent {
     const question = a.hidden
       ? this.tx('playerCard.accounts.removeHiddenConfirm', 'Das verborgene Online-Konto entfernen? Die geholten Partien gehen mit.')
       : this.tx('playerCard.accounts.removeConfirm', `${site}-Konto „${user}“ entfernen? Die geholten Partien gehen mit.`, { site, user });
-    if (a.id === undefined || !(await firstValueFrom(this.confirm.ask(question)))) return;
+    if (a.id === undefined || !(await firstValueFrom(this.confirm.ask(question, undefined, { confirm: this.tx('common.remove', 'Entfernen') })))) return;
     await this.run(() => this.api.deleteAccount(a.id!));
   }
 

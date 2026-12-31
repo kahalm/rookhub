@@ -319,7 +319,7 @@ export class ClubsPageComponent implements OnInit {
     // Die Region nachträglich ändern: die Startseite des Vereins zeigt danach die Ligen der anderen Region.
     if (old && (old.region || 'tirol') !== input.region && !(await firstValueFrom(this.confirm.ask(
       `Region von „${old.name}“ auf ${clubRegionText(input.region)} umstellen? Die Startseite des Vereins zeigt dann ` +
-      `nur noch Ligen dieser Region, und „einer von uns“ wird dort gesucht. Vereinspartien und Formulare bleiben.`)))) return;
+      `nur noch Ligen dieser Region, und „einer von uns“ wird dort gesucht. Vereinspartien und Formulare bleiben.`, undefined, { confirm: 'Umstellen' })))) return;
     this.saving.set(true);
     this.formError.set(null);
     try {
@@ -359,7 +359,7 @@ export class ClubsPageComponent implements OnInit {
   async removeGroup(club: AdminClub, group: { id: number; name: string; members: number }): Promise<void> {
     if (!(await firstValueFrom(this.confirm.ask(
       `Gruppe „${group.name}“ von ${club.name} lösen? Ihre ${group.members} ${group.members === 1 ? 'Konto sieht' : 'Konten sehen'} ` +
-      `die Vereins-Datenbank dann nicht mehr, und die Freigabe des Taktik-Kurses fällt weg.`)))) return;
+      `die Vereins-Datenbank dann nicht mehr, und die Freigabe des Taktik-Kurses fällt weg.`, undefined, { confirm: 'Lösen' })))) return;
     this.busyGroup.set(group.id);
     this.msg.set(null);
     try {

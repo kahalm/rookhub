@@ -274,7 +274,7 @@ export class GroupPageComponent implements OnInit {
 
   async removeKid(memberId: number, firstName: string): Promise<void> {
     const g = this.group();
-    if (!g || !(await firstValueFrom(this.confirm.ask(`${firstName} aus der Gruppe nehmen? Das Blatt und die erfasste Anwesenheit bleiben.`)))) return;
+    if (!g || !(await firstValueFrom(this.confirm.ask(`${firstName} aus der Gruppe nehmen? Das Blatt und die erfasste Anwesenheit bleiben.`, undefined, { confirm: 'Herausnehmen' })))) return;
     await this.run(async () => this.show(await this.api.removeGroupMember(g.id, memberId)), 'Das hat nicht geklappt.');
   }
 
@@ -291,7 +291,7 @@ export class GroupPageComponent implements OnInit {
 
   async deleteGroup(): Promise<void> {
     const g = this.group();
-    if (!g || !(await firstValueFrom(this.confirm.ask(`Die Gruppe „${g.name}“ löschen — mit allen Einheiten und der Anwesenheit? Die Kinder bleiben in der Kartei.`)))) return;
+    if (!g || !(await firstValueFrom(this.confirm.ask(`Die Gruppe „${g.name}“ löschen — mit allen Einheiten und der Anwesenheit? Die Kinder bleiben in der Kartei.`, undefined, { confirm: 'Löschen' })))) return;
     await this.run(async () => {
       await this.api.deleteGroup(g.id);
       void this.router.navigateByUrl('/gruppen');

@@ -546,7 +546,7 @@ export class ClubGamesPageComponent implements OnInit {
   }
 
   async remove(g: ClubGame): Promise<void> {
-    if (!(await firstValueFrom(this.confirm.ask(`Partie ${g.white} – ${g.black}${g.year ? ` (${g.year})` : ''} aus der Vereins-Datenbank löschen?`)))) return;
+    if (!(await firstValueFrom(this.confirm.ask(`Partie ${g.white} – ${g.black}${g.year ? ` (${g.year})` : ''} aus der Vereins-Datenbank löschen?`, undefined, { confirm: 'Löschen' })))) return;
     this.deleting.set(g.id);
     try {
       await this.api.deleteGame(g.id);
@@ -594,7 +594,7 @@ export class ClubGamesPageComponent implements OnInit {
     const ids = g.duplicateIds ?? [];
     if (!ids.length) return;
     if (!(await firstValueFrom(this.confirm.ask(`Ältere Fassung${ids.length > 1 ? 'en' : ''} ${ids.map(i => '#' + i).join(', ')} von `
-      + `${g.white} – ${g.black} archivieren? Diese Partie (#${g.id}) bleibt.`)))) return;
+      + `${g.white} – ${g.black} archivieren? Diese Partie (#${g.id}) bleibt.`, undefined, { confirm: 'Archivieren' })))) return;
     this.archiving.set(g.id);
     this.error.set(null);
     try {

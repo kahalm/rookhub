@@ -367,7 +367,7 @@ describe('GameAnalysesComponent', () => {
 
     fixture.componentInstance.remove(fixture.componentInstance.analyses[0]);
 
-    expect(ask).toHaveBeenCalledWith('gameAnalysis.deleteConfirm', { title: 'A – B' });
+    expect(ask).toHaveBeenCalledWith('gameAnalysis.deleteConfirm', { title: 'A – B' }, { confirm: 'common.delete' });
     http.expectNone(r => r.method === 'DELETE');
     expect(fixture.componentInstance.analyses.length).toBe(1);
   });
@@ -392,7 +392,7 @@ describe('GameAnalysesComponent', () => {
 
     fixture.componentInstance.remove(fixture.componentInstance.analyses[0]);
 
-    expect(ask).toHaveBeenCalledWith('gameAnalysis.deleteConfirmPublic', { title: 'gameAnalysis.untitled' });
+    expect(ask).toHaveBeenCalledWith('gameAnalysis.deleteConfirmPublic', { title: 'gameAnalysis.untitled' }, { confirm: 'common.delete' });
     http.expectNone(r => r.method === 'DELETE');
   });
 

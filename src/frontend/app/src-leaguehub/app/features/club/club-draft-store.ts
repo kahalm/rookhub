@@ -17,7 +17,8 @@ export interface ClubDraftStoreDeps {
   allDrafts: () => Promise<ClubDraft[]>;
   savedGame: (id: number) => Promise<{ pgn: string }>;
   /** Rückfrage (ConfirmService) — `true` = ja. */
-  confirm: (text: string) => Promise<boolean>;
+  /** `action` ist die Beschriftung des Bestätigen-Knopfs (nie „OK“, DESIGN 5.6). */
+  confirm: (text: string, action: string) => Promise<boolean>;
   /** Warnung als Snackbar — ein gescheitertes Speichern des Entwurfs darf nicht still bleiben (F4-003). */
   warn?: (text: string) => void;
 }
@@ -191,7 +192,7 @@ export class ClubDraftStore {
 
   async discardDraft(d: ClubDraft): Promise<void> {
     const who = this.foreignOwner(d);
-    if (!(await this.deps.confirm(`Liste „${this.draftTitle(d)}“${who ? ` von ${who}` : ''} verwerfen? Schon importierte Partien bleiben, der Rest wird gelöscht.`))) return;
+    if (!(await this.deps.confirm(`Liste „${this.draftTitle(d)}“${who ? ` von ${who}` : ''} verwerfen? Schon importierte Partien bleiben, der Rest wird gelöscht.`, 'Verwerfen'))) return;
     try {
       await this.client.deleteDraft(d.ref);
       if (this.share) rememberDraftKey(this.share, d.ref, false);
@@ -206,7 +207,7 @@ export class ClubDraftStore {
    */
   async closeCurrent(): Promise<void> {
     const d = this.draft(), rv = this.review();
-    if (!d && rv && !(await this.deps.confirm('Die Liste liegt nicht online — schließt du die Übersicht, gehen deine Korrekturen verloren. Trotzdem schließen?'))) return;
+    if (!d && rv && !(await this.deps.confirm('Die Liste liegt nicht online — schließt du die Übersicht, gehen deine Korrekturen verloren. Trotzdem schließen?', 'Schließen'))) return;
     // Die letzte Korrektur wartet vielleicht noch auf die Drossel, oder die vorige Speicherung ist gescheitert — ERST
     // speichern, dann leeren. Scheitert es, bleiben Übersicht und Text stehen (F4-003: vorher waren sie weg, die
     // Korrekturen auch).

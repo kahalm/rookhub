@@ -160,7 +160,7 @@ export class ActivityTimerTileComponent implements OnInit, OnDestroy {
     if (this.busy) return;
     // Ersetzen (replace) nur nach ausdrücklicher Rückfrage — der Server verwirft einen laufenden Timer sonst nicht.
     const replace = !!this.running;
-    (replace ? this.confirm.ask('trainingGoals.timer.replaceConfirm') : of(true)).subscribe(ok => {
+    (replace ? this.confirm.ask('trainingGoals.timer.replaceConfirm', undefined, { confirm: this.translate.instant('trainingGoals.timer.replace') }) : of(true)).subscribe(ok => {
       if (!ok || this.busy) return;
       this.sendStart(preset, replace);
     });
@@ -181,7 +181,7 @@ export class ActivityTimerTileComponent implements OnInit, OnDestroy {
         if (runningElsewhere) {
           // Läuft schon (anderes Gerät, verpasster Poll): laufenden Timer zeigen und erst nach Rückfrage ersetzen.
           this.showTimer(runningElsewhere);
-          this.confirm.ask('trainingGoals.timer.replaceConfirm').subscribe(ok => {
+          this.confirm.ask('trainingGoals.timer.replaceConfirm', undefined, { confirm: this.translate.instant('trainingGoals.timer.replace') }).subscribe(ok => {
             if (ok && !this.busy) this.sendStart(preset, true);
           });
           return;

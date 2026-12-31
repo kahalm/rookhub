@@ -239,7 +239,7 @@ describe('OnlineAccountsComponent', () => {
     api.deleteAccount.and.resolveTo();
     button('Entfernen')!.click();
     await fixture.whenStable();
-    expect(confirmAsk).toHaveBeenCalledWith('Das verborgene Online-Konto entfernen? Die geholten Partien gehen mit.');
+    expect(confirmAsk).toHaveBeenCalledWith('Das verborgene Online-Konto entfernen? Die geholten Partien gehen mit.', undefined, { confirm: 'Entfernen' });
     expect(api.deleteAccount).toHaveBeenCalledWith(9);
   });
 });

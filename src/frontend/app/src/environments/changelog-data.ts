@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.245.8', date: '2026-12-31', changes: [
+      {
+        en: 'Confirmations: the confirm button now names the action everywhere, for example “Convert”, “Remove” or “Discard” instead of “OK”, also on the tournament site, LeagueHub and ClubHub.',
+        de: 'Rückfragen: Der Bestätigen-Knopf nennt jetzt überall die Handlung, zum Beispiel „Umwandeln“, „Entfernen“ oder „Verwerfen“ statt „OK“, auch auf der Turnierseite, im LeagueHub und im ClubHub.',
+      },
+      {
+        en: 'Training timer: the fields in the stop dialogue are evenly spaced.',
+        de: 'Trainings-Timer: Die Felder im Stopp-Dialog haben gleichmäßige Abstände.',
+      },
+      {
+        en: 'Puzzles: an address without a puzzle number, such as /puzzles/abc, now shows “Page not found” instead of a random puzzle.',
+        de: 'Puzzles: Eine Adresse ohne Puzzle-Nummer, etwa /puzzles/abc, zeigt jetzt „Seite nicht gefunden“ statt eines zufälligen Puzzles.',
+      },
+    ],
+  },
+  {
     version: '1.245.7', date: '2026-12-31', changes: [
       {
         en: 'Courses: a study book without exercises can now be downloaded as lines or as a tree from the course list too, not only from the course page.',

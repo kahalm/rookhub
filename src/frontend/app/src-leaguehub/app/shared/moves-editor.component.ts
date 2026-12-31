@@ -324,7 +324,7 @@ export class MovesEditorComponent implements OnInit, OnDestroy {
     if (this.dirty()) {
       this.asking = true;
       try {
-        if (!(await firstValueFrom(this.confirm.ask('Die eingegebenen Züge sind nicht gespeichert. Trotzdem schließen?'), { defaultValue: false }))) return;
+        if (!(await firstValueFrom(this.confirm.ask('Die eingegebenen Züge sind nicht gespeichert. Trotzdem schließen?', undefined, { confirm: 'Schließen' }), { defaultValue: false }))) return;
       } finally {
         this.asking = false;
       }

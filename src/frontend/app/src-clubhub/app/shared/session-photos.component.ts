@@ -107,7 +107,7 @@ export class SessionPhotosComponent {
   }
 
   async remove(p: Photo): Promise<void> {
-    if (!(await firstValueFrom(this.confirm.ask('Dieses Foto löschen?')))) return;
+    if (!(await firstValueFrom(this.confirm.ask('Dieses Foto löschen?', undefined, { confirm: 'Löschen' })))) return;
     this.busy.set(true);
     this.error.set(null);
     try {

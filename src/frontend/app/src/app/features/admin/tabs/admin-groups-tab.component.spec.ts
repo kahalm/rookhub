@@ -160,7 +160,7 @@ describe('AdminGroupsTabComponent', () => {
 
     c.removeMember({ userId: 9, username: 'bob' });
 
-    expect(confirmStub.ask).toHaveBeenCalledWith('admin.groups.removeMemberConfirm', { username: 'bob', group: 'Schwaz' });
+    expect(confirmStub.ask).toHaveBeenCalledWith('admin.groups.removeMemberConfirm', { username: 'bob', group: 'Schwaz' }, { confirm: 'common.remove' });
     expect(removeGroupMember).not.toHaveBeenCalled();
   });
 
@@ -208,7 +208,7 @@ describe('AdminGroupsTabComponent', () => {
 
     confirmStub.answer = false;
     c.removeInclusion(jugend);
-    expect(confirmStub.ask).toHaveBeenCalledWith('admin.groups.removeIncludeConfirm', { included: 'Jugend', group: 'Verein' });
+    expect(confirmStub.ask).toHaveBeenCalledWith('admin.groups.removeIncludeConfirm', { included: 'Jugend', group: 'Verein' }, { confirm: 'common.remove' });
     expect(removeGroupInclusion).not.toHaveBeenCalled();
 
     confirmStub.answer = true;

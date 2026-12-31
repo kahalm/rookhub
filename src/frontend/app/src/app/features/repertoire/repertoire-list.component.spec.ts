@@ -130,7 +130,7 @@ describe('RepertoireListComponent convertToCourse Rückfrage', () => {
   it('ohne Bestätigung wird nichts umgewandelt und das Repertoire bleibt', () => {
     const { comp, repertoireService, ask } = make(false);
     comp.convertToCourse(comp.repertoires[0]);
-    expect(ask).toHaveBeenCalledWith('repertoire.list.convertMoveConfirm', { name: 'Nimzo' });
+    expect(ask).toHaveBeenCalledWith('repertoire.list.convertMoveConfirm', { name: 'Nimzo' }, { confirm: 'common.convert' });
     expect(repertoireService.convertToCourse).not.toHaveBeenCalled();
     expect(comp.repertoires.map(r => r.id)).toEqual([7]);
     expect(comp.converting).toBeNull();

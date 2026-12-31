@@ -321,7 +321,7 @@ export class AdminGroupsTabComponent implements OnInit {
   removeInclusion(included: Group): void {
     const group = this.selectedGroup();
     if (!group) return;
-    this.confirm.ask('admin.groups.removeIncludeConfirm', { included: included.name, group: group.name }).subscribe(ok => {
+    this.confirm.ask('admin.groups.removeIncludeConfirm', { included: included.name, group: group.name }, { confirm: this.translate.instant('common.remove') }).subscribe(ok => {
       if (!ok) return;
       this.adminService.removeGroupInclusion(group.id, included.id).subscribe({
         next: () => {
@@ -337,7 +337,7 @@ export class AdminGroupsTabComponent implements OnInit {
   removeMember(member: GroupMember): void {
     const group = this.selectedGroup();
     if (!group) return;
-    this.confirm.ask('admin.groups.removeMemberConfirm', { username: member.username, group: group.name }).subscribe(ok => {
+    this.confirm.ask('admin.groups.removeMemberConfirm', { username: member.username, group: group.name }, { confirm: this.translate.instant('common.remove') }).subscribe(ok => {
       if (!ok) return;
       this.adminService.removeGroupMember(group.id, member.userId).subscribe({
         next: () => {

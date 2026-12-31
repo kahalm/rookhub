@@ -613,7 +613,7 @@ export class CourseListComponent implements OnInit {
    *  Repertoire an und löscht danach den Kurs samt Fortschritt und Freigaben ALLER Nutzer — deshalb
    *  vorher die Rückfrage wie beim Löschen. Geteilte Gruppen-/Admin-Kurse bleiben (Kopie, ohne Rückfrage). */
   convertToRepertoire(course: CourseListItem): void {
-    (course.isOwned ? this.confirm.ask('courses.convertMoveConfirm', { name: course.displayName }) : of(true)).subscribe(ok => {
+    (course.isOwned ? this.confirm.ask('courses.convertMoveConfirm', { name: course.displayName }, { confirm: this.translate.instant('common.convert') }) : of(true)).subscribe(ok => {
       if (!ok) return;
       this.converting = course.bookId;
       this.courseService.convertToRepertoire(course.bookId).subscribe({

@@ -333,7 +333,7 @@ export class EngineCardComponent implements OnInit, OnDestroy {
   /** Lichess-Token entfernen — erst nach Rückfrage (F5-016): der Server kennt nur die maskierte Form,
    *  zurück geht es nur mit einem neuen Token von Lichess. */
   remove(): void {
-    this.confirm.ask('profile.engine.removeTokenConfirm').subscribe(ok => {
+    this.confirm.ask('profile.engine.removeTokenConfirm', undefined, { confirm: this.translate.instant('common.delete') }).subscribe(ok => {
       if (!ok) return;
       this.externalEngines.deleteToken().subscribe({
         next: () => {

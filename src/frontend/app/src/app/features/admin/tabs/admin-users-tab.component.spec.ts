@@ -226,7 +226,7 @@ describe('AdminUsersTabComponent', () => {
 
       c.toggleAdmin(user);
 
-      expect(confirmStub.ask).toHaveBeenCalledWith('admin.users.confirmPromote', { username: 'bob' });
+      expect(confirmStub.ask).toHaveBeenCalledWith('admin.users.confirmPromote', { username: 'bob' }, { confirm: 'admin.users.promote' });
       expect(setAdmin).toHaveBeenCalledWith(4, true);
       expect(user.isAdmin).toBeTrue();
       expect(c.adminBusyId()).toBeNull();
@@ -239,7 +239,7 @@ describe('AdminUsersTabComponent', () => {
 
       c.toggleAdmin({ id: 4, username: 'bob', isAdmin: true } as any);
 
-      expect(confirmStub.ask).toHaveBeenCalledWith('admin.users.confirmDemote', { username: 'bob' });
+      expect(confirmStub.ask).toHaveBeenCalledWith('admin.users.confirmDemote', { username: 'bob' }, { confirm: 'admin.users.demote' });
       expect(setAdmin).not.toHaveBeenCalled();
     });
 

@@ -61,7 +61,7 @@ export interface StopDialogResult {
           <app-date-time-fields class="f-start" [value]="startLocal" (valueChange)="startLocal = $event; onStartChanged()" [max]="nowLocal"
                                 [dateLabel]="'trainingGoals.timer.startedAt' | translate" [timeLabel]="'weekly.fields.time' | translate" />
 
-          <mat-form-field appearance="outline">
+          <mat-form-field appearance="outline" class="f-duration" subscriptSizing="dynamic">
             <mat-label>{{ 'trainingGoals.timer.duration' | translate }}</mat-label>
             <input matInput type="number" min="1" max="600" step="1" [(ngModel)]="durationMin"
                    (ngModelChange)="onDurationChanged()">

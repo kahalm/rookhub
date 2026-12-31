@@ -87,12 +87,12 @@ export class LinkPageComponent implements OnInit {
     // Codereview F4-015 (Entscheidung E7): das Einlösen ist die Einwilligung — der Code kommt oft vorbefüllt über einen
     // Link, deshalb vorher ausdrücklich sagen, was freigegeben wird, und fragen. (Verein/Blatt schon VOR dem Einlösen zu
     // nennen bräuchte einen Vorschau-Endpunkt — offen, Umfang entscheidet der Betreiber.)
-    if (!(await firstValueFrom(this.confirm.ask(LINK_CONSENT_QUESTION)))) return;
+    if (!(await firstValueFrom(this.confirm.ask(LINK_CONSENT_QUESTION, undefined, { confirm: 'Verknüpfen', harmless: true })))) return;
     await this.run(async () => this.setState(await this.api.redeem(code)), 'Verknüpfen hat nicht geklappt.');
   }
 
   async unlink(): Promise<void> {
-    if (!(await firstValueFrom(this.confirm.ask('Die Verknüpfung trennen? Deine Trainer sehen deinen Trainingsstand dann nicht mehr.')))) return;
+    if (!(await firstValueFrom(this.confirm.ask('Die Verknüpfung trennen? Deine Trainer sehen deinen Trainingsstand dann nicht mehr.', undefined, { confirm: 'Trennen' })))) return;
     await this.run(async () => {
       await this.api.selfUnlink();
       this.setState({ linked: false });

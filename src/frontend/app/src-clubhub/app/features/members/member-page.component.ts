@@ -585,7 +585,7 @@ export class MemberPageComponent implements OnInit {
 
   async remove(): Promise<void> {
     const m = this.member();
-    if (!m || !(await firstValueFrom(this.confirm.ask(`Das Blatt von ${fullName(m)} löschen — mit Kontakten, Notizen und Anwesenheit? Das lässt sich nicht rückgängig machen.`)))) return;
+    if (!m || !(await firstValueFrom(this.confirm.ask(`Das Blatt von ${fullName(m)} löschen — mit Kontakten, Notizen und Anwesenheit? Das lässt sich nicht rückgängig machen.`, undefined, { confirm: 'Löschen' })))) return;
     await this.run(async () => {
       await this.api.deleteMember(m.id);
       void this.router.navigateByUrl('/');
@@ -609,7 +609,7 @@ export class MemberPageComponent implements OnInit {
 
   async deleteNote(noteId: number): Promise<void> {
     const m = this.member();
-    if (!m || !(await firstValueFrom(this.confirm.ask('Diese Notiz löschen?')))) return;
+    if (!m || !(await firstValueFrom(this.confirm.ask('Diese Notiz löschen?', undefined, { confirm: 'Löschen' })))) return;
     await this.run(async () => this.member.set(await this.api.deleteNote(m.id, noteId)), 'Die Notiz konnte nicht gelöscht werden.');
   }
 
@@ -624,7 +624,7 @@ export class MemberPageComponent implements OnInit {
 
   async unlink(): Promise<void> {
     const m = this.member();
-    if (!m || (m.linked && !(await firstValueFrom(this.confirm.ask('Die Verknüpfung mit dem Konto trennen? Der Lernstand aus dem Konto ist dann hier nicht mehr zu sehen.'))))) return;
+    if (!m || (m.linked && !(await firstValueFrom(this.confirm.ask('Die Verknüpfung mit dem Konto trennen? Der Lernstand aus dem Konto ist dann hier nicht mehr zu sehen.', undefined, { confirm: 'Trennen' }))))) return;
     await this.run(async () => this.show(await this.api.unlink(m.id)), 'Trennen hat nicht geklappt.');
   }
 
