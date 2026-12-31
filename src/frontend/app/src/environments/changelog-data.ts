@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.243.3', date: '2026-12-31', changes: [
+      {
+        en: 'Internal: the date search engines see for the public start and feature pages now matches the texts changed in the design review.',
+        de: 'Intern: Das Datum, das Suchmaschinen für die öffentliche Startseite und die Detailseiten sehen, passt wieder zu den Texten, die die Design-Durchsicht geändert hat.',
+      },
+    ],
+  },
+  {
     version: '1.243.2', date: '2026-12-31', changes: [
       {
         en: 'Internal: two automatic layout tests from the design review failed only in the newer browser of the build server; they now check the same thing in a way that holds in every browser version.',
