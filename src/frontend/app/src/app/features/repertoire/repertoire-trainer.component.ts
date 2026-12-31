@@ -46,7 +46,8 @@ import { isOwnLine } from '../../shared/own-line-tag';
 import { LineComments, splitLineComment } from './reading-comment.util';
 import { CommentPartsComponent } from '../../shared/reading/comment-parts.component';
 import type { CommentPart } from '../../shared/reading/reading.util';
-import { LearnedMoves, LineNovelty } from './repertoire-learned-moves';
+import type { LineNovelty } from './repertoire-learned-moves';
+import { TrainerNovelty } from './repertoire-trainer-novelty';
 import { BranchMove, LineBranch, LineBranches } from './repertoire-line-branches';
 import { ReadingMovesComponent } from '../../shared/reading/reading-moves.component';
 import { LearnTextCursor, LineReadings } from './repertoire-trainer-text';
@@ -178,35 +179,24 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     lineLearned: key => {
       this.sr.promoteLearned(key);
       const line = this.s.currentLine;
-      void this.novelty;   // vor dem Eintragen festhalten
-      if (line) this.learnedMoves?.add(line, this.colorOf(line));
+      if (line) this.news.add(line);
       this.branchOf = null;
     },
-    learnFrom: line => this.learnFrom(line),
+    learnFrom: line => this.news.learnFrom(line),
     enterAt: line => this.decided?.startOf(line) ?? 0,
     lineReviewed: req => this.sr.review(req, dueAt => this.session.showNextRepeat(dueAt)),
     wrongMove: (startFen, fenAfterPlayer, san, color) => this.evalCmp.start(startFen, fenAfterPlayer, san, color),
     retryAfterWrong: () => this.evalCmp.reset(),
   });
   private get s(): TrainerSession { return this.session; }
-  /** Züge der gelernten Linien dieses Repertoires; `null` = noch nicht gesammelt (erst beim Lernen nötig). */
-  private learnedMoves: LearnedMoves | null = null;
-  private noveltyOf: { line: ParsedGame; novelty: LineNovelty | null } | null = null;
+  private readonly news = new TrainerNovelty({
+    lines: () => this.allLines, colorOf: l => this.colorOf(l), inPool: l => !!this.sr.stateOf(lineKeyOf(l))?.inPool,
+  });
 
-  private learned(): LearnedMoves {
-    if (!this.learnedMoves) {
-      this.learnedMoves = new LearnedMoves();
-      for (const l of this.allLines) if (this.sr.stateOf(lineKeyOf(l))?.inPool) this.learnedMoves.add(l, this.colorOf(l));
-    }
-    return this.learnedMoves;
-  }
-
-  /** Lernen: was an der Linie neu ist. Einmal je Linie bestimmt, damit sie sich nicht mit sich selbst vergleicht, sobald sie gelernt ist. */
+  /** Lernen: was an der Linie neu ist. */
   get novelty(): LineNovelty | null {
     const line = this.s.currentLine;
-    if (this.mode !== 'learn' || !line) return null;
-    if (this.noveltyOf?.line !== line) this.noveltyOf = { line, novelty: this.learned().novelty(line, this.colorOf(line)) };
-    return this.noveltyOf.novelty;
+    return this.mode === 'learn' && line ? this.news.ofCurrent(line) : null;
   }
 
   // ===== Alternativen und kurzes Ansehen (#88) =====
@@ -315,7 +305,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     }
     if (reading) this.reading.suspend();
     if (m.line === this.s.currentLine && this.peek.isOpen) this.endPeek();
-    else this.peek.show(m.line, m.ply + 1, this.learned().novelty(m.line, this.colorOf(m.line)), reading);
+    else this.peek.show(m.line, m.ply + 1, this.news.of(m.line), reading);
     this.syncReviewEngine();
   }
 
@@ -334,10 +324,6 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     if (line) this.s.jumpTo(line);
   }
 
-  private learnFrom(line: ParsedGame): number {
-    if (this.sr.stateOf(lineKeyOf(line))?.inPool) return 0;   // ausdrücklich noch einmal gelernt → ganz
-    return this.learned().startPly(line, this.colorOf(line));
-  }
   get learnStatus(): TrainerSession['learnStatus'] { return this.s.learnStatus; }
   get fromMemory(): boolean { return this.s.fromMemory; }
 
@@ -1198,8 +1184,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
    * nie trainierte, beim Lernen alle — in der gewählten Reihenfolge ({@link storedOpponentQueue}).</p> */
   private buildQueue(): void {
     this.s.clearTimers();
-    this.learnedMoves = null;
-    this.noveltyOf = null;
+    this.news.reset();
     this.branches = null;
     this.branchOf = null;
     this.chaptersOf = null;
