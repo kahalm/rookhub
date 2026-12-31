@@ -8,14 +8,14 @@
       <mat-card class="load-card"><app-load-error [messageKey]="'games.loadError'" (retry)="reload()" /></mat-card>
     } @else {
       <app-share-unavailable [icon]="errorKind === 'locked' ? 'lock' : 'link_off'" [textKey]="notFoundKey" [showHome]="!own">
-        @if (own) { <a mat-stroked-button routerLink="/games" class="to-games">{{ 'games.toMyGames' | translate }}</a> }
+        @if (own) { <a mat-stroked-button routerLink="/games" [queryParams]="listQuery" class="to-games">{{ 'games.toMyGames' | translate }}</a> }
       </app-share-unavailable>
     }
   } @else if (game) {
     <mat-card class="viewer">
       <div class="header">
         @if (own) {
-          <a mat-icon-button routerLink="/games" class="back" [appIconLabel]="'common.back' | translate">
+          <a mat-icon-button routerLink="/games" [queryParams]="listQuery" class="back" [appIconLabel]="'common.back' | translate">
             <mat-icon>arrow_back</mat-icon>
           </a>
         }

@@ -17,6 +17,7 @@ import { registerFormatLocaleData } from '@rh/core/locale-data';
 import { LEGAL_SITE, LegalSite, defaultLegalSite } from '@rh/core/legal-site';
 import { AUTH_INTRO } from '@rh/features/auth/auth-intro';
 import { provideEinkMaterial } from '@rh/core/eink.service';
+import { provideFullscreenSafeOverlays } from '@rh/shared/fullscreen/fullscreen-overlay.service';
 
 registerFormatLocaleData();
 
@@ -45,6 +46,8 @@ export const turnierConfig: ApplicationConfig = {
     { provide: RouteReuseStrategy, useClass: ReloadOnParamChangeStrategy },
     provideRhHttpClient(),
     provideAnimationsAsync(),
+    // Dialoge, Menüs und Hinweise im Brett-Vollbild sichtbar UND anklickbar (wie in RookHub).
+    provideFullscreenSafeOverlays(),
     // Untermenüs am Handy erst beim Tipp öffnen, nicht schon beim simulierten Hover (sonst trifft der Tipp das Untermenü).
     provideTouchSubmenuGuard(),
     // E-Ink-Modus (docs/DESIGN.md 3.6): Ripples und Material-Animationen aus, solange er an ist.

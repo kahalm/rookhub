@@ -769,7 +769,8 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 - **Titel kurz**; lange Namen (Buchtitel) als kleine Zeile darunter (`subtitle`, r2-rp-mode-title). Teilen-Dialoge haben einen festen
   Titel; der Name des geteilten Objekts steht als einzeilige Unterzeile in Sekundärfarbe darunter (gekürzt, voller Name im `title`, d15).
 - Gleiche Frage = gleicher Dialog (Wochenpost nutzt `SolveModeService.openDialog`, r2-rk-weekly-mode-dialog).
-- Im Vollbild hängt `FullscreenOverlayService` die Overlays ins Vollbild-Element (`usePopover: false`).
+- Im Vollbild hängt `FullscreenOverlayService` die Overlays ins Vollbild-Element (`usePopover: false`). Jede Oberfläche mit
+  Brett-Vollbild bindet dafür `provideFullscreenSafeOverlays()` ein; ohne ihn sind Dialoge dort zu sehen, aber nicht anklickbar.
 - PGN-Viewer-Dialog: ohne Polster, ≤ 768 px randlos (`.pgn-viewer-dialog`, `styles.scss`); am Handy fester Rahmen mit Reitern (8.1 „Partiefenster“).
 - **Erstes Feld unter dem Titel:** 8 px Luft für die schwebende Beschriftung — global in `styles.scss`
   (`.mat-mdc-dialog-title + .mat-mdc-dialog-content:has(.mat-mdc-form-field) { padding-top: 8px }`); Material setzt dort
@@ -1598,6 +1599,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Fließtext mit Zügen** (Partie-Zusammenfassung) trägt schon die Buchstaben seiner Sprache: ein erkannter Zug wird aus dem
   Zug selbst angezeigt (`summaryMoveText`), nie durch die Pipe über den Text (ungarisch „Bb8“ ist der Turm).
 - **Nie** für Eingabe, Speicherung, PGN-Export oder Schlüssel — dort bleibt Englisch.
+- **Aufträge der Analyse**: der Zug im Titel steht als „15… Se5“ / „17. Sf6+“ (`jobTitleParts`), nie „15s Ne5“; eine Partie ohne
+  Namen heißt „Ohne Titel“ bzw. „ohne Namen“, nie „? – ?“.
 - Gilt für Zuglisten, Explorer, Repertoires, Punktepartie, Engine-Linien, Zugbaum, Analyse-Aufträge, Korrektur
   (0.750.0/0.750.1).
 - Züge in Texten von Trainer und Trainerstunde (Zusammenfassung, Kommentare, Suchtreffer, Notizen, Fragen) laufen über
@@ -1857,6 +1860,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Filterleiste sieht nur der Admin (der Server verwirft die Parameter anderer Konten). Leer: eine Leerkarte mit einem
   Satz (5.10). E-Ink: dieselben Stufen als Helligkeitstreppe Weiß → 22 → 36 → 58 → 80 % → Schwarz aus den
   Flächen-Tokens, Ländergrenzen als Linien, Auswahl gestrichelt umrandet, Balken dunkel auf umrandeter Bahn.
+- Partienliste, Weg zurück (1.244.1): Der Zurück-Pfeil einer Partie führt in die Lasche, aus der man kam, samt „Nur meine Partien“.
 - Partienliste `/games` (0.949.0): Laschen „Alle | Online | Am Brett“ als `mat-tab-nav-bar` mit `mat-tab-link` (die
   Lasche ist ein Filter derselben Liste, kein eigener Inhalt — deshalb Links mit `?kind=`, nicht `mat-tab-group`), Zahl
   des ganzen Kontos in Klammern hinter dem Namen, zwischen Seitenkopf und Suchfeld; nur sichtbar, wenn das Konto
@@ -3097,6 +3101,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | 1.244.1 | Dialoge im Brett-Vollbild auch auf Turnierseite und KidHub im Vollbild-Element; Auftragstitel in der Notation des Lesers, Partien ohne Namen in Worten (5.14); Zurück-Pfeil der Partie führt in die verlassene Lasche (8.1) | Die Rückfrage „Zum Anfang“ war im Vollbild der Turnierseite nicht anklickbar; „15s Ne5“ und „? – ?“; die Lasche ging verloren | Durchklicken im Browser 31.12. |
 | 2026-12-31 | 1.244.0 | Umzugshinweis auf rookhub.oberschmid.homes mit Wechsel nach rookhub.org (5.11) | Eine Weiterleitung bräche ältere RepCheck-, Android- und Engine-Installationen | Nutzerwunsch 31.12. |
 | 2026-12-31 | 1.243.4 | Zugleisten: Knöpfe ganz an den Anfang und ganz ans Ende fragen vorher nach, Bestätigen in der normalen Farbe; Tasten springen ohne Frage (5.12) | Ein Fehlgriff neben „einen Zug weiter“ warf aus der Stellung | Nutzerwunsch 31.12. |
 | 2026-12-31 | 1.242.0 | RookHub: Tab- und App-Symbol als goldener Turm auf fast schwarzem Grund; goldene Symbole in allen übrigen Leerzuständen und Schlussbildern, `search-empty` bei Suche ohne Treffer (3.5) | Passend zu den goldenen Symbolen der Seite | Iconpack v2 des Users, Wunsch 31.12. |

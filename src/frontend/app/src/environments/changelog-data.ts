@@ -11,6 +11,22 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.244.1', date: '2026-12-31', changes: [
+      {
+        en: 'Fixed on the tournament site: with a live board in full screen, the question before jumping to the start or the end was visible but could not be clicked.',
+        de: 'Behoben auf der Turnierseite: Bei einem Live-Brett im Vollbild war die Rückfrage vor dem Sprung an den Anfang oder ans Ende zu sehen, ließ sich aber nicht anklicken.',
+      },
+      {
+        en: 'Saved games: the back arrow of a game leads to the tab you came from (All, Online, Over the board), including “Only my games”.',
+        de: 'Gespeicherte Partien: Der Zurück-Pfeil einer Partie führt wieder in die Lasche, aus der man kam (Alle, Online, Am Brett), auch mit „Nur meine Partien“.',
+      },
+      {
+        en: 'Analysis jobs show the move in your notation, and book games without player names no longer appear as “? – ?”.',
+        de: 'Analyse-Aufträge zeigen den Zug in deiner Schreibweise, und Partien aus Büchern ohne Spielernamen heißen nicht mehr „? – ?“.',
+      },
+    ],
+  },
+  {
     version: '1.244.0', date: '2026-12-31', changes: [
       {
         en: 'On the old address rookhub.oberschmid.homes a notice now points to rookhub.org. The button takes you to the same page there and keeps you logged in. The old address keeps working.',

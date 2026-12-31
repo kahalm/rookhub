@@ -15,6 +15,7 @@ import { PreferencesService } from '../../core/preferences.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
+import { gamesListQuery } from './games-list-view';
 import { GamesService, SavedGame } from './games.service';
 import { distinctClassifiers, filterByClassifiers, hasUnclassified, NO_CLASSIFIER } from './classifier.util';
 import { Mistake } from './mistakes.util';
@@ -42,7 +43,7 @@ const LOAD_CONCURRENCY = 4;
   template: `
     <div class="page" [class.training]="!!training()">
       <div class="header">
-        <a mat-button routerLink="/games"><mat-icon>arrow_back</mat-icon> {{ 'games.title' | translate }}</a>
+        <a mat-button routerLink="/games" [queryParams]="listQuery"><mat-icon>arrow_back</mat-icon> {{ 'games.title' | translate }}</a>
         <h1>{{ 'games.mistakes.collection.title' | translate }}</h1>
       </div>
 
@@ -148,6 +149,8 @@ export class MistakesCollectionComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   readonly preferences = inject(PreferencesService);
 
+  /** Zurück in die Lasche der Partienliste, aus der man kam. */
+  readonly listQuery = gamesListQuery();
   readonly none = NO_CLASSIFIER;
   /** Die eigenen Partien (Liste ohne PGN); `null` = lädt noch. */
   readonly games = signal<SavedGame[] | null>(null);

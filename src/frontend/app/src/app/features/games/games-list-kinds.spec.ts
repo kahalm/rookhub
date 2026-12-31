@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { GamesListComponent, parseGameKind } from './games-list.component';
+import { gamesListQuery } from './games-list-view';
 
 /** Laschen Alle / Online / Am Brett (Wunsch 10.11.2026): Lasche ↔ Adresse (`?kind=`) ↔ Aufruf `GET /api/games?kind=`. */
 describe('GamesListComponent — Laschen', () => {
@@ -85,6 +86,7 @@ describe('GamesListComponent — Laschen', () => {
     tabs(el).find(a => a.dataset['kind'] === 'online')!.click();
     await harness.fixture.whenStable();
     expect(router.url).toBe('/games?kind=online');
+    expect(gamesListQuery()).toEqual({ kind: 'online' });   // der Zurück-Pfeil der Partie führt wieder hierher
     const online = http.expectOne(isList);
     expect(online.request.url).toBe('/api/games?take=200&kind=online');
     online.flush([game(1)]);

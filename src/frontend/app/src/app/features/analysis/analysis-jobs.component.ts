@@ -26,6 +26,8 @@ import { JOB_DEPTH_OPTIONS, JOB_LINE_OPTIONS } from './analysis-job-dialog.compo
 import type { EngineAnalyseLine } from './external-engine.service';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
+import { jobTitleParts } from './analysis-title.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
@@ -48,7 +50,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
   selector: 'app-analysis-jobs',
   standalone: true,
   imports: [IconLabelDirective, CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
-    MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule, MatCheckboxModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, SanPipe, HelpHintComponent],
+    MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule, MatCheckboxModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, SanPipe, SpokenMovesDirective, HelpHintComponent],
   template: `
     <div class="jobs-container">
       <div class="header">
@@ -93,8 +95,8 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
               <mat-icon class="chevron" aria-hidden="true">{{ expandedId === job.id ? 'expand_more' : 'chevron_right' }}</mat-icon>
               <div class="job-main">
                 <div class="job-title">
-                  <button type="button" class="job-open rh-tile-target" [attr.aria-expanded]="expandedId === job.id"
-                          (click)="toggle(job)">{{ job.title || ('analysisJobs.untitled' | translate) }}</button>
+                  <button type="button" appSpokenMoves class="job-open rh-tile-target" [attr.aria-expanded]="expandedId === job.id"
+                          (click)="toggle(job)">@if (job.title) { @let t = titleParts(job.title); {{ t.head }}{{ t.moves | san:'text' }} } @else { {{ 'analysisJobs.untitled' | translate }} }</button>
                   <span class="status" [ngClass]="job.status">{{ ('analysisJobs.status.' + job.status) | translate }}</span>
                   @if (job.hidden; as h) { <span class="kind">{{ ('analysisJobs.kind.' + h.kind) | translate }}</span> }
                 </div>
@@ -266,6 +268,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
   `],
 })
 export class AnalysisJobsComponent implements OnInit, OnDestroy {
+  readonly titleParts = jobTitleParts;
   jobs: AnalysisJob[] = [];
   loading = true;
   expandedId: number | null = null;

@@ -13,6 +13,7 @@ import { resolveStartupLocale } from '@rh/core/locale.service';
 import { registerFormatLocaleData } from '@rh/core/locale-data';
 import { LEGAL_SITE } from '@rh/core/legal-site';
 import { AUTH_INTRO } from '@rh/features/auth/auth-intro';
+import { provideFullscreenSafeOverlays } from '@rh/shared/fullscreen/fullscreen-overlay.service';
 
 registerFormatLocaleData();
 
@@ -31,6 +32,8 @@ export const kidhubConfig: ApplicationConfig = {
     provideChunkReload(),
     provideRhHttpClient(),
     provideAnimationsAsync(),
+    // Dialoge, Menüs und Hinweise im Brett-Vollbild sichtbar UND anklickbar (wie in RookHub).
+    provideFullscreenSafeOverlays(),
     // Untermenüs am Handy erst beim Tipp öffnen, nicht schon beim simulierten Hover (sonst trifft der Tipp das Untermenü).
     provideTouchSubmenuGuard(),
     // Kein Impressum auf der Kinderseite, eigene Adresse fuer Datenschutzfragen (Wunsch 2026-09-27); die

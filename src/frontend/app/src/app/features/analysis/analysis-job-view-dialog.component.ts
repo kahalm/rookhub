@@ -16,6 +16,7 @@ import { EngineDisplayLine, formatElapsed, formatKiloNodes, formatKiloNps, mapBr
 import type { EngineAnalyseLine } from './external-engine.service';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { livenessHint } from './job-liveness.util';
+import { jobTitleParts } from './analysis-title.util';
 
 export interface AnalysisJobViewData {
   jobId: number;
@@ -41,7 +42,7 @@ const JOB_REFRESH_TICKS = 5;
   imports: [NgClass, RouterLink, MatDialogModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
     TranslatePipe, ChessBoardComponent, SanPipe],
   template: `
-    <h2 mat-dialog-title>{{ (job()?.title || data.title) || ('remembered.analysisOrigin' | translate) }}</h2>
+    <h2 mat-dialog-title>@if (job()?.title || data.title; as title) { @let t = titleParts(title); {{ t.head }}{{ t.moves | san:'text' }} } @else { {{ 'remembered.analysisOrigin' | translate }} }</h2>
     <mat-dialog-content>
       @if (notFound()) {
         <p>{{ 'analysisJobs.view.notFound' | translate }}</p>
@@ -135,6 +136,7 @@ export class AnalysisJobViewDialogComponent implements OnInit {
   private readonly jobsApi = inject(AnalysisJobsService);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly titleParts = jobTitleParts;
   readonly job = signal<AnalysisJob | null>(null);
   /** Laufender Stand (Sekundentakt); null, solange der Auftrag nicht rechnet. */
   readonly live = signal<AnalysisJobLive | null>(null);

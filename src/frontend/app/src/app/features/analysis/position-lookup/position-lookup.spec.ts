@@ -266,7 +266,7 @@ describe('PositionBooksComponent', () => {
     expect(first.querySelector('.pb-badge')?.textContent?.trim()).toBe('7');
     expect((first.querySelector('.pb-title') as HTMLAnchorElement).getAttribute('href')).toBe('/ebooks/9?page=13&diagram=900');
     const games = Array.from(first.querySelectorAll('.pb-games a')) as HTMLAnchorElement[];
-    expect(games.map(a => a.textContent?.trim())).toEqual(['Linden – Maczuski', '? – Verlinsky']);
+    expect(games.map(a => a.textContent?.trim())).toEqual(['Linden – Maczuski', 'gameAnalysis.noName – Verlinsky']);
     expect(games[0].getAttribute('href')).toBe('/ebooks/9?page=13&diagram=900');
     expect(games[1].getAttribute('href')).toBe('/ebooks/9');
     expect(games[1].getAttribute('title')).toBeTruthy();

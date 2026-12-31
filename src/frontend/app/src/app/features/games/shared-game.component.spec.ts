@@ -4,6 +4,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { AnalysisEngineService, AnalysisState } from '../analysis/analysis-engine.service';
 import { LiveEngineSession } from './live-engine-session';
+import { GAMES_LIST_VIEW_KEY, rememberGamesListView } from './games-list-view';
 import { ANALYSIS_PROVIDER_KEY } from '../analysis/analysis-settings';
 import { TestBed } from '@angular/core/testing';
 import { OverlayContainer } from '@angular/cdk/overlay';
@@ -865,6 +866,7 @@ describe('SharedGameComponent', () => {
   // ----- Eigene Partie als Seite (/games/:id, seit 0.513.0 — vorher ein Dialog) -----
 
   it('own mode: loads the game by id, uses the own analyze/evals urls, offers back and share', async () => {
+    rememberGamesListView('online', false);
     const { fixture, http } = await setup(true, true);
     fixture.detectChanges();
     http.expectOne('/api/games/4').flush({
@@ -878,7 +880,8 @@ describe('SharedGameComponent', () => {
 
     const el: HTMLElement = fixture.nativeElement;
     expect(fixture.componentInstance.flipped).toBeTrue();
-    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/games');
+    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/games?kind=online');   // Lasche, aus der man kam
+    sessionStorage.removeItem(GAMES_LIST_VIEW_KEY);
     expect(el.querySelector('.header .analyze')).not.toBeNull();
 
     (el.querySelector('button.analyze') as HTMLButtonElement).click();

@@ -60,6 +60,15 @@ describe('AnalysisJobsComponent', () => {
     expect(c.expandedId).withContext('Löschen klappt nicht zu').toBe(1);
   });
 
+  it('Zug im Titel steht in der Schreibweise der Sprache, nicht englisch', async () => {
+    const { fixture, http } = await make();
+    await useRealTranslations('de');
+    http.expectOne('/api/analysis-jobs').flush([job(1, { title: 'Testdorf – Musterstadt · 15s Ne5' }), job(2)]);
+    fixture.detectChanges();
+    const titles = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button.job-open'), b => b.textContent!.replace(/\s+/g, ' ').trim());
+    expect(titles).toEqual(['Testdorf – Musterstadt · 15… Se5', 'Ohne Titel']);
+  });
+
   it('Antworten in umgekehrter Reihenfolge: es gilt die zuletzt gestellte Frage', async () => {
     const { c, http } = await make();
     http.expectOne('/api/analysis-jobs').flush([job(1)]);

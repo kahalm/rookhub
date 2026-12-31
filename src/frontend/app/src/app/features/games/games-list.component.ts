@@ -19,6 +19,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, Subscription, of, timer } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
+import { rememberGamesListView } from './games-list-view';
 import { GAME_KINDS, GameKind, GameKindCounts, GamesService, PgnImportResult, SavedGame, SavedGameSummaryState } from './games.service';
 import { PgnImportDialogComponent } from './pgn-import-dialog.component';
 import { formatTimeControl, TimeControlLabel } from './time-control.util';
@@ -782,6 +783,7 @@ export class GamesListComponent implements OnInit {
       first = false;
       this.kind.set(kind);
       this.mine.set(mine);
+      rememberGamesListView(kind, mine);
       this.reloadList();
       if (mineChanged) this.refreshCounts();
     });
