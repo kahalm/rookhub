@@ -13,15 +13,16 @@ export type DuelKind = 'philidor' | 'third' | 'cochrane' | 'second' | 'random' |
  */
 export interface EndgameDuel {
   id: string;
+  /** Beide Seiten mit denselben Umrisszeichen: gefüllte wirken im dunklen Design wie weiße Figuren. */
   glyphs: string;
   local: boolean;
   kinds: Readonly<Record<DuelSide, readonly DuelKind[]>>;
 }
 
 export const ENDGAME_DUELS: readonly EndgameDuel[] = [
-  { id: 'queen-rook', glyphs: '♕ : ♜', local: true, kinds: { strong: ['philidor', 'third', 'random', 'hard', 'critical'], weak: ['philidor', 'third', 'random', 'hard', 'critical'] } },
-  { id: 'rook-bishop', glyphs: '♖♗ : ♜', local: false, kinds: { strong: ['philidor', 'random', 'critical', 'anyway'], weak: ['cochrane', 'second', 'random', 'critical'] } },
-  { id: 'rook-knight', glyphs: '♖♘ : ♜', local: false, kinds: { strong: ['anyway'], weak: ['random', 'critical'] } },
+  { id: 'queen-rook', glyphs: '♕ : ♖', local: true, kinds: { strong: ['philidor', 'third', 'random', 'hard', 'critical'], weak: ['philidor', 'third', 'random', 'hard', 'critical'] } },
+  { id: 'rook-bishop', glyphs: '♖♗ : ♖', local: false, kinds: { strong: ['philidor', 'random', 'critical', 'anyway'], weak: ['cochrane', 'second', 'random', 'critical'] } },
+  { id: 'rook-knight', glyphs: '♖♘ : ♖', local: false, kinds: { strong: ['anyway'], weak: ['random', 'critical'] } },
 ];
 
 /** Hier darf der Bot danebengreifen, und seine Stärke ist wählbar: theoretisch remis, praktisch offen. */

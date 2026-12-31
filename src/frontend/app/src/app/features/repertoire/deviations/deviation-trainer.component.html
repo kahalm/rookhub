@@ -3,14 +3,14 @@
     <button mat-button (click)="back()"><mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}</button>
     <!-- UI-Sweep 2026-11-10 (d10-rk-abweichungen-von-des-gegners): ohne Namen eigener Titel statt „Abweichungen von des Gegners“ -->
     <span class="title">{{ titleText }}</span>
-    <!-- Schwelle „gut“ (Vorgabe 30 cp, je Gerät).
+    <!-- Schwelle „gut“ (Vorgabe 0,3 Bauern, je Gerät).
          UI-Sweep 2026-11-10 (d10-rk-abweichungen-schwelle-natives-select): Material-Auswahl mit 44-px-Tippziel statt winzigem nativem Select;
          UI-Sweep 2026-11-10 (d10-rk-abweichungen-ladefehler-ohne-erneut): ohne Linien (Ladefehler/leer) nichts zu bewerten → ausgeblendet -->
     @if (!loadError && s.phase !== 'EMPTY') {
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="threshold" [matTooltip]="'deviations.thresholdTip' | translate">
         <mat-label>{{ 'deviations.threshold' | translate }}</mat-label>
         <mat-select [value]="threshold" (selectionChange)="setThreshold($event.value)">
-          @for (o of thresholdOptions; track o) { <mat-option [value]="o">{{ o }} cp</mat-option> }
+          @for (o of thresholdOptions; track o) { <mat-option [value]="o">{{ 'deviations.thresholdValue' | translate: { value: pawns(o) } }}</mat-option> }
         </mat-select>
       </mat-form-field>
     }
@@ -34,7 +34,7 @@
         <mat-card class="msg"><app-load-error messageKey="deviations.loadFailed" [error]="loadFailure" (retry)="load()" /></mat-card>
       } @else {
         <mat-card class="msg">
-          <mat-icon>check_circle</mat-icon>
+          <app-gold-icon name="verified" />
           <p>{{ 'deviations.none' | translate: { who: who } }}</p>
           <button mat-stroked-button (click)="back()">{{ 'common.back' | translate }}</button>
         </mat-card>
@@ -42,7 +42,7 @@
     }
     @case ('DONE') {
       <mat-card class="msg">
-        <mat-icon>celebration</mat-icon>
+        <app-gold-icon name="trophy" />
         <p>{{ 'deviations.done' | translate: { n: s.queue.length, good: s.good, bad: s.bad } }}</p>
         <button mat-stroked-button (click)="back()">{{ 'common.back' | translate }}</button>
       </mat-card>

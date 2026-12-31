@@ -100,7 +100,7 @@
                          [placeholder]="'admin.groups.searchUser' | translate" />
                   <mat-icon matSuffix>search</mat-icon>
                 </mat-form-field>
-                <ul class="member-candidates">
+                <ul class="member-candidates rh-scroll-hint-y">
                   @for (u of memberCandidates(); track u.id) {
                     <li>
                       <span class="cand-name">{{ u.username }}</span>

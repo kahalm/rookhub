@@ -2,17 +2,17 @@
 
 RookHub ist eine installierbare PWA. Für Google Play wird sie als **TWA**
 (Trusted Web Activity, via [Bubblewrap](https://github.com/GoogleChromeLabs/bubblewrap))
-verpackt — eine schlanke Android-App, die `https://rookhub.oberschmid.homes`
+verpackt — eine schlanke Android-App, die `https://rookhub.org`
 ohne Browser-Leiste full-screen lädt.
 
 Quelle der Wahrheit sind die Manifest-Dateien:
-- **`twa-manifest.json`** — Produktion (`rookhub.oberschmid.homes`, Play-Store-App).
+- **`twa-manifest.json`** — Produktion (`rookhub.org`, Play-Store-App).
 - **`twa-manifest.dev.json`** — Dev-Variante (`rookhub-dev.oberschmid.homes`,
   separater `packageId` `…rookhub.dev`, parallel zur Prod-App installierbar).
 
-**Zwei Adressen (1.189.0):** `host` bleibt `rookhub.oberschmid.homes` — ein Wechsel auf `rookhub.org` wäre für installierte Apps
-ein neuer Ursprung (Anmeldung, Offline-Inhalte, Push-Erlaubnis weg). `rookhub.org` steht in `additionalTrustedOrigins` (ohne
-Leiste, wirkt erst mit einer neu gebauten APK).
+**Zwei Adressen (1.189.0):** ab App 1.3.0 (Versionscode 5) ist `host` `rookhub.org` (Entscheidung des Users, 31.12.2026). Für installierte Apps ist das ein
+neuer Ursprung: nach dem Update einmal neu anmelden, Offline-Inhalte neu laden, Push neu erlauben. Die alte Adresse
+`rookhub.oberschmid.homes` steht in `additionalTrustedOrigins`; ältere Apps laufen dort weiter.
 
 Das generierte Gradle-Projekt wird **nicht** committet (siehe `.gitignore`) —
 `bubblewrap update` erzeugt es aus dem jeweiligen Manifest. Beide Varianten signieren

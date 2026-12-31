@@ -29,6 +29,7 @@ import { defaults as chessgroundDefaults } from 'chessground/state';
 import { GamesService } from '../games/games.service';
 import { AnalyzeGameService } from '../games/analyze-game.service';
 import { inFrame } from '../../testing/phone-frame';
+import { setEinkActive } from '../../core/eink';
 
 /**
  * Fokussierter Test des Vorladens aus Query-Params (genutzt vom „Analysieren"-Button
@@ -275,6 +276,26 @@ describe('AnalysisComponent query-param preload', () => {
     expect(c.line.map((n: any) => n.san)).toEqual(['Kd2', 'Kd7', 'e4']);
     expect(c.dests.size).toBeGreaterThan(0);
     c.ngOnDestroy();
+  });
+
+  it('„Stellung aufbauen“ holt den Editor ins Bild, wenn man unten bei FEN und PGN steht', () => {
+    jasmine.clock().install();
+    const editor = document.body.appendChild(document.createElement('app-position-setup'));
+    const scroll = spyOn(editor, 'scrollIntoView');
+    const top = spyOn(editor, 'getBoundingClientRect').and.returnValue({ top: -600 } as DOMRect);
+    try {
+      const c = makeComponent({});
+      c.ngOnInit();
+      c.startEditing();
+      jasmine.clock().tick(1);
+      expect(c.editing).toBeTrue();
+      expect(scroll).toHaveBeenCalledTimes(1);
+      top.and.returnValue({ top: 150 } as DOMRect);   // schon sichtbar: nichts bewegen
+      c.startEditing();
+      jasmine.clock().tick(1);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      c.ngOnDestroy();
+    } finally { editor.remove(); jasmine.clock().uninstall(); }
   });
 
   it('von Hand geladen leert sich das PGN-Feld wie bisher', () => {
@@ -1774,7 +1795,7 @@ describe('AnalysisComponent Brett-Steuerknöpfe (zugänglicher Name)', () => {
     expect(buttons.length).toBe(7);
     expect(buttons.map(b => b.getAttribute('aria-label'))).toEqual([
       'pgnViewer.nav.first', 'pgnViewer.nav.previous', 'pgnViewer.nav.next', 'pgnViewer.nav.last',
-      'analysis.star.add', 'analysis.flip', 'analysis.reset',
+      'analysis.star.add', 'analysis.flip', 'common.reset',
     ]);
     const debugButtons = fixture.debugElement.queryAll(By.css('.moves-card .controls > button, .moves-card .controls > app-move-nav button'));
     expect(debugButtons.map(d => d.injector.get(MatTooltip).message)).toEqual(buttons.map(b => b.getAttribute('aria-label')!));
@@ -2767,7 +2788,11 @@ describe('AnalysisComponent Zurück-Knopf + Meldungen (übersetzt)', () => {
     c.snackbar = { show };
     c.fenInput = 'kein fen';
     c.loadFen();
-    expect(show).toHaveBeenCalledWith('analysis.invalidFen', { action: 'common.ok', duration: 2500 });
+    expect(show).toHaveBeenCalledWith('analysis.invalidFen', { action: 'common.ok', duration: 5000 });
+    c.fenInput = '4k3/8/8/8/8/8/8/K3R3 w - - 0 1';   // Schwarz steht im Schach, Weiß am Zug: die Engine hinge ewig
+    c.loadFen();
+    expect(show).toHaveBeenCalledWith('analysis.setup.wrongSideInCheck', { action: 'common.ok', duration: 5000 });
+    expect(c.fenInput).not.toBe('');
     c.pgnInput = 'kein PGN';
     c.loadPgn();
     expect(show).toHaveBeenCalledWith('analysis.invalidPgn', { action: 'common.ok', duration: 2500 });
@@ -3220,6 +3245,88 @@ describe('AnalysisComponent Bewertungsleiste fluchtet mit dem Brett (d9-rk-analy
     expect(Math.abs(bar.bottom - board.bottom)).toBeLessThanOrEqual(1);
     fixture.destroy();
     el.remove();
+  });
+});
+
+// d15-rk-bewertungsleiste-engine-aus: ohne Bewertung stand die Leiste halb voll mit „0.00“, als wäre die Stellung ausgeglichen.
+describe('AnalysisComponent Bewertungsleiste ohne Bewertung (d15-rk-bewertungsleiste-engine-aus)', () => {
+  const KEY = 'rookhub_analysis_engine';
+  let before: string | null;
+  let fixture: ComponentFixture<AnalysisComponent>;
+  beforeEach(() => { before = localStorage.getItem(KEY); localStorage.setItem(KEY, '0'); });
+  afterEach(() => {
+    if (before === null) localStorage.removeItem(KEY); else localStorage.setItem(KEY, before);
+    setEinkActive(false);
+    fixture.nativeElement.remove();
+    fixture.destroy();
+  });
+
+  async function render(params: Record<string, string> = {}): Promise<any> {
+    fixture = await renderAnalysis(params, 'de');
+    document.body.appendChild(fixture.nativeElement);
+    return fixture.componentInstance;
+  }
+  function bar() {
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const de = fixture.debugElement.query(By.css('.eval-bar'));
+    const el = de.nativeElement as HTMLElement;
+    return { el, empty: el.classList.contains('empty'), white: el.querySelector<HTMLElement>('.eval-white')?.style.height ?? null,
+      tip: de.injector.get(MatTooltip).message, label: el.getAttribute('aria-label'), css: getComputedStyle(el) };
+  }
+
+  it('Engine aus: leerer, gestrichelter Rahmen in gleicher Breite, „Keine Bewertung“ statt „0.00“', async () => {
+    const c = await render();
+    const off = bar();
+    expect([off.empty, off.white, off.tip, off.label]).toEqual([true, null, 'Keine Bewertung', 'Keine Bewertung']);
+    expect([off.css.borderTopStyle, off.css.backgroundColor, off.css.width]).toEqual(['dashed', 'rgba(0, 0, 0, 0)', '14px']);
+
+    // Mit Wert — auch einem echten 0.00 — wie bisher gefüllt; nach dem Ausschalten wieder leer.
+    c.engineOn = true;
+    c.onEngineToggle();
+    expect(bar().empty).withContext('noch keine Zeile').toBeTrue();
+    c.onEngineUpdate(c.currentFen, 20, [{ multipv: 1, depth: 20, scoreType: 'cp', score: 0, evalText: '0.00', pvUci: ['e2e4'] }]);
+    const on = bar();
+    expect([on.empty, on.white, on.tip, on.label]).toEqual([false, '50%', '0.00', 'Bewertung 0.00']);
+    expect([on.css.borderTopStyle, on.css.width]).toEqual(['solid', '14px']);
+    c.engineOn = false;
+    c.onEngineToggle();
+    expect(bar().empty).toBeTrue();
+  });
+
+  it('„Bewertung zeigen“ steht nur, wo keine Engine die Bewertung zeigt (d15-rk-bewertung-zeigen-neben-engine)', async () => {
+    const c = await render();
+    const peek = () => { bar(); return fixture.nativeElement.querySelector('app-eval-peek') !== null; };
+    expect(peek()).withContext('Engine aus').toBeTrue();
+    c.engineOn = true;
+    c.onEngineToggle();
+    expect(peek()).withContext('Engine an').toBeFalse();
+    c.setNoEngine(true);
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-eval-peek')).withContext('„Ohne Engine“').not.toBeNull();
+  });
+
+  it('Engine aus, aber Matt auf dem Brett: das Ergebnis füllt die Leiste', async () => {
+    await render({ fen: 'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3' });
+    const b = bar();
+    expect([b.empty, b.white, b.tip]).toEqual([false, '0%', '0-1']);
+  });
+
+  it('Engine aus, aber Tablebase-Ergebnis: nur für dessen Stellung gefüllt', async () => {
+    const c = await render();
+    c.tbVerdict = { fen: c.currentFen, whiteHeight: 100, text: '1-0 (TB)' };
+    const b = bar();
+    expect([b.empty, b.white, b.tip]).toEqual([false, '100%', '1-0 (TB)']);
+    c.tbVerdict = { fen: 'andere Stellung', whiteHeight: 100, text: '1-0 (TB)' };
+    expect(bar().empty).toBeTrue();
+  });
+
+  it('E-Ink: der gestrichelte Rahmen ist schwarz', async () => {
+    await render();
+    setEinkActive(true);
+    const { css } = bar();
+    expect([css.borderTopStyle, css.borderTopWidth, css.borderTopColor]).toEqual(['dashed', '1px', 'rgb(0, 0, 0)']);
   });
 });
 

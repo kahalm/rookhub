@@ -15,6 +15,7 @@ import { PreferencesService } from '../../core/preferences.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
+import { gamesListQuery } from './games-list-view';
 import { GamesService, SavedGame } from './games.service';
 import { distinctClassifiers, filterByClassifiers, hasUnclassified, NO_CLASSIFIER } from './classifier.util';
 import { Mistake } from './mistakes.util';
@@ -40,9 +41,9 @@ const LOAD_CONCURRENCY = 4;
     MatProgressSpinnerModule,
     TranslatePipe, ChessBoardComponent, MistakesTrainerComponent, LoadErrorComponent],
   template: `
-    <div class="page">
+    <div class="page" [class.training]="!!training()">
       <div class="header">
-        <a mat-button routerLink="/games"><mat-icon>arrow_back</mat-icon> {{ 'games.title' | translate }}</a>
+        <a mat-button routerLink="/games" [queryParams]="listQuery"><mat-icon>arrow_back</mat-icon> {{ 'games.title' | translate }}</a>
         <h1>{{ 'games.mistakes.collection.title' | translate }}</h1>
       </div>
 
@@ -102,8 +103,9 @@ const LOAD_CONCURRENCY = 4;
                              [playable]="t.playable()" (userMove)="t.onMove($event)" />
           </div>
           <app-mistakes-trainer class="trainer" [session]="t" [analyzable]="false"
-                                title="games.mistakes.collection.title" (closed)="stop()" />
-          <p class="source">{{ (sessionGames() === 1 ? 'games.mistakes.collection.sourceOne' : 'games.mistakes.collection.source')
+                                [showTitle]="false" (closed)="stop()" />
+          <p class="source">{{ (t.bySide.white.length === 1 ? 'games.mistakes.collection.sourceSingle'
+            : sessionGames() === 1 ? 'games.mistakes.collection.sourceOne' : 'games.mistakes.collection.source')
             | translate: { games: sessionGames(), mistakes: t.bySide.white.length } }}</p>
         </div>
       }
@@ -127,6 +129,14 @@ const LOAD_CONCURRENCY = 4;
     .board-wrap { width: 100%; max-width: 560px; margin: 0 auto; }
     .trainer { display: block; width: 100%; }
     .source { font-size: 0.8rem; margin: 0; }
+    .page.training { max-width: min(var(--page-max-width), 96vw); }
+    /* Training ab 900 px: Trainer neben dem Brett (wie die Partieseite, DESIGN 8.1), das Brett nie höher als das Fenster. */
+    @media (min-width: 900px) {
+      .body { display: grid; grid-template-columns: minmax(0, min(560px, max(300px, calc(100vh - 190px)))) minmax(320px, 1fr);
+        grid-template-rows: auto 1fr; gap: 8px 16px; align-items: start; }
+      .board-wrap { grid-row: 1 / span 2; margin: 0; }
+      .trainer { max-width: 680px; }
+    }
   `],
 })
 export class MistakesCollectionComponent implements OnInit {
@@ -139,6 +149,8 @@ export class MistakesCollectionComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   readonly preferences = inject(PreferencesService);
 
+  /** Zurück in die Lasche der Partienliste, aus der man kam. */
+  readonly listQuery = gamesListQuery();
   readonly none = NO_CLASSIFIER;
   /** Die eigenen Partien (Liste ohne PGN); `null` = lädt noch. */
   readonly games = signal<SavedGame[] | null>(null);

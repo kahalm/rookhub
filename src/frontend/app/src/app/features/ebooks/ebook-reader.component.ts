@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatMenuModule } from '@angular/material/menu';
 import { MatDialog } from '@angular/material/dialog';
@@ -20,6 +21,8 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
 import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-spinner.component';
 import { EBOOK_READ_LANG_KEY, READER_TOKEN_MIN_MS, Ebook, EbookDiagram, EbookFile, EbookService, EpubMissedSpot, READABLE_FORMATS, coarseCfi, ebookAuthorNames, ebookDisplayTitle } from './ebook.service';
 import { formatBytes } from '../../shared/format/bytes';
+import { CountPipe } from '../../shared/format/count';
+import { PctPipe } from '../../shared/format/pct';
 import { PdfViewerComponent, PdfZone } from './pdf-viewer.component';
 import { EpubDiagramImage, EpubLayout, EpubLocation, EpubTocEntry, EpubViewerComponent } from './epub-viewer.component';
 import { readRaw, localStore, writeRaw } from '../../core/local-json-store';
@@ -58,8 +61,8 @@ export function epubCoversPdfDiagrams(list: readonly Pick<EbookDiagram, 'w' | 'i
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-ebook-reader',
   standalone: true,
-  imports: [CommonModule, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe,
-    IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PdfViewerComponent, EpubViewerComponent, EbookBoardComponent],
+  imports: [GoldIconComponent, CommonModule, RouterLink, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, TranslatePipe, PctPipe,
+    CountPipe, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, PdfViewerComponent, EpubViewerComponent, EbookBoardComponent],
   templateUrl: './ebook-reader.component.html',
   styleUrls: ['./ebook-reader.component.scss'],
 })
@@ -691,10 +694,11 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
     });
   }
 
-  jump(raw: string): void {
-    const p = parsePageInput(raw, this.pageCount());
-    if (p == null) return;
-    this.viewer?.goTo(p);
+  jump(input: HTMLInputElement): void {
+    const p = parsePageInput(input.value, this.pageCount());
+    // Das Feld zeigt immer die Seite, die zu sehen ist (nicht die unbrauchbare Eingabe).
+    input.value = String(p ?? this.page());
+    if (p != null) this.viewer?.goTo(p);
   }
 
   zoomBy(direction: 1 | -1): void {

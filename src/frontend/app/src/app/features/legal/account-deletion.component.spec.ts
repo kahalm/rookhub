@@ -23,6 +23,13 @@ describe('AccountDeletionComponent', () => {
     expect(f.componentInstance).toBeTruthy();
   });
 
+  it('Textspalte rechnet mit content-box, auch wenn ein Hub global border-box setzt', () => {
+    TestBed.configureTestingModule({ imports: [AccountDeletionComponent], providers: base() });
+    const f = TestBed.createComponent(AccountDeletionComponent);
+    f.detectChanges();
+    expect(getComputedStyle((f.nativeElement as HTMLElement).querySelector('mat-card-content')!).boxSizing).toBe('content-box');
+  });
+
   it('nennt den Kontakt der Oberflaeche (KidHub: eigene Adresse)', () => {
     TestBed.configureTestingModule({
       imports: [AccountDeletionComponent],

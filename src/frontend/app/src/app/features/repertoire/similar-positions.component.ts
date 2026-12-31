@@ -6,6 +6,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { SimilarityPreset, SimilarPositionMatch } from '../../core/repertoire.service';
 import { longMoveLabel } from './similar-move.util';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { pgnHeaderText } from '../../shared/pgn-viewer/pgn-header.util';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 
 /** Ein auswählbares Repertoire im Filter (nur, was die Auswahl braucht). */
@@ -142,8 +143,8 @@ export const SIMILAR_PRESETS: SimilarityPreset[] = ['struktur', 'ausgewogen', 's
               }
             </span>
             <span class="sp-where sp-sub">
-              @if (m.chapter) { <span class="sp-chapter">{{ m.chapter }}</span><span class="sp-dot">·</span> }
-              <span class="sp-line">{{ (m.lineName | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
+              @if (shownName(m.chapter); as chapter) { <span class="sp-chapter">{{ chapter }}</span><span class="sp-dot">·</span> }
+              <span class="sp-line">{{ (shownName(m.lineName) | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
               <span class="sp-dot">·</span>
               @if (m.ply > 0) {
                 <span class="sp-move">{{ 'positionInReps.similar.atMove' | translate:{ move: moveLabel(m) } }}</span>
@@ -249,6 +250,8 @@ export class SimilarPositionsComponent {
   @Output() open = new EventEmitter<SimilarPositionMatch>();
 
   readonly presets = SIMILAR_PRESETS;
+  /** PGN-Platzhalter („?“) zählen in der Anzeige als leer; an die Navigation geht der Rohwert. */
+  readonly shownName = pgnHeaderText;
   readonly parts = SIMILAR_PARTS;
 
   get selectedCount(): number { return this.options.filter(o => this.selected.has(o.id)).length; }

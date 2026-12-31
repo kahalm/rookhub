@@ -177,6 +177,7 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
                  line-height: var(--mat-card-title-text-line-height, 1.75rem); font-weight: var(--mat-card-title-text-weight, 400); }
     .sec-toggle { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 44px; padding: 0;
                   border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+    .sec-icon { flex: none; width: 1.4em; text-align: center; }   /* Titel bündig: die Zeichen sind verschieden breit */
     .sec-name { flex: 1; min-width: 0; }
     .sec-toggle .chev { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .help-section:not(.open) mat-card-content { padding-bottom: 4px; }

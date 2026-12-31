@@ -8,6 +8,8 @@ import { Mistake } from './mistakes.util';
 import { AnalysisEngineService } from '../analysis/analysis-engine.service';
 import { MISTAKE_LIVE_ENGINE } from './mistake-live-eval.component';
 import { fakeLiveEngine } from './mistake-live-eval.component.spec';
+import { MOVE_CLASS_COLORS, MoveClass } from './game-review.util';
+import { setDarkTheme, textContrast } from '../../testing/contrast';
 
 describe('MistakesTrainerComponent', () => {
   const NACH_E4_E5 = 'rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
@@ -50,6 +52,91 @@ describe('MistakesTrainerComponent', () => {
     fixture.detectChanges();
     return { fixture, session, el: fixture.nativeElement as HTMLElement };
   }
+
+  it('„Überspringen“ bleibt rechts, auch wenn die Knöpfe umbrechen', () => {
+    const { fixture, el } = setup(task, () => undefined);
+    el.style.cssText = 'display: block; width: 380px';
+    document.body.append(el);
+    fixture.detectChanges();
+    const row = el.querySelector<HTMLElement>('.actions')!;
+    const skip = el.querySelector<HTMLElement>('.forward')!;
+    expect(skip.getBoundingClientRect().top).toBeGreaterThan(row.getBoundingClientRect().top + 20);   // umgebrochen
+    expect(Math.abs(skip.getBoundingClientRect().right - row.getBoundingClientRect().right)).toBeLessThan(2);
+  });
+
+  it('verlorene Gewinnchance mit dem Dezimalzeichen der Sprache', () => {
+    const { fixture } = setup();
+    expect(fixture.componentInstance.lost(task)).toBe('24.3');
+    TestBed.inject(TranslateService).use('de');
+    expect(fixture.componentInstance.lost(task)).toBe('24,3');
+  });
+
+  describe('Kopf und Farben (d15)', () => {
+    /** Beide Farben mit Aufgaben, lange Texte, im Dokument gemessen. */
+    function wide(width: string) {
+      const s = setup(task, () => undefined);
+      s.fixture.componentInstance.session = new MistakesSession({ white: [task], black: [{ ...task, white: false }] }, 'white', undefined, () => undefined);
+      s.fixture.componentInstance.title = 'Replay the mistakes of this very long game title';
+      s.el.style.width = width;
+      document.body.appendChild(s.el);
+      s.fixture.detectChanges();
+      return s;
+    }
+
+    it('Farbwahl und „Nicht mehr zeigen“: volle Deckkraft, mindestens 4,5:1 hell und dunkel, aria-pressed', () => {
+      const { el } = wide('600px');
+      const other = el.querySelector('.sides button:not(.active)')!;
+      expect(other.getAttribute('aria-pressed')).toBe('false');
+      expect(el.querySelector('.sides button.active')!.getAttribute('aria-pressed')).toBe('true');
+      for (const dark of [false, true]) {
+        const was = setDarkTheme(dark);
+        try {
+          for (const b of [other, el.querySelector('.dismiss')!]) {
+            expect(getComputedStyle(b).opacity).toBe('1');
+            expect(textContrast(b)).toBeGreaterThanOrEqual(4.5);
+          }
+        } finally { setDarkTheme(was); }
+      }
+      el.remove();
+    });
+
+    it('das Schild der Zug-Klasse ist in jeder Klasse lesbar: Schwarz oder Weiß ohne Schatten', () => {
+      const { fixture, session, el } = setup();
+      for (const cls of Object.keys(MOVE_CLASS_COLORS) as MoveClass[]) {
+        session.current()!.cls = cls;
+        fixture.changeDetectorRef.markForCheck();
+        fixture.detectChanges();
+        const badge = el.querySelector('.badge')!;
+        expect(textContrast(badge)).withContext(cls).toBeGreaterThanOrEqual(4.5);
+        expect(getComputedStyle(badge).textShadow).toBe('none');
+        if (cls === 'mistake') expect(getComputedStyle(badge).color).toBe('rgb(0, 0, 0)');
+        if (cls === 'blunder') expect(getComputedStyle(badge).color).toBe('rgb(255, 255, 255)');
+      }
+    });
+
+    it('schmal bricht nur der Text um: ✕ und „+“ bleiben neben der ersten Zeile', () => {
+      const { el } = wide('300px');
+      const box = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+      expect(box('.close').top).toBeLessThan(box('.title').bottom);
+      expect(box('.close').left).toBeGreaterThanOrEqual(box('.top-main').right);
+      expect(box('.head .mark').top).toBeLessThan(box('.progress').bottom);
+      expect(box('.head .mark').left).toBeGreaterThanOrEqual(box('.head-main').right);
+      expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+      el.remove();
+    });
+
+    it('ohne Titel steht das ✕ in der Zeile „Fehler 1 von n“ und schließt', () => {
+      const { fixture, el } = setup();
+      fixture.componentRef.setInput('showTitle', false);
+      fixture.detectChanges();
+      let closed = 0;
+      fixture.componentInstance.closed.subscribe(() => closed++);
+      expect(el.querySelector('.title')).toBeNull();
+      expect(el.querySelectorAll('.close').length).toBe(1);
+      el.querySelector<HTMLButtonElement>('.head .close')!.click();
+      expect(closed).toBe(1);
+    });
+  });
 
   it('Tipps wie beim Puzzle: Zugart → Figur → Zug, danach kein Knopf mehr', () => {
     const { fixture, el } = setup();

@@ -1,11 +1,12 @@
 <div class="cal-toolbar">
   <button mat-icon-button (click)="previousMonth()"
-          [attr.aria-label]="'tournamentDirectory.calendar.previousMonth' | translate">
+          [attr.aria-label]="'common.datePicker.prevMonthLabel' | translate">
     <mat-icon>chevron_left</mat-icon>
   </button>
   <span class="cal-month">{{ monthLabel }}</span>
+  <app-help-hint class="low-help" [text]="'tournamentDirectory.help' | translate" />
   <button mat-icon-button (click)="nextMonth()"
-          [attr.aria-label]="'tournamentDirectory.calendar.nextMonth' | translate">
+          [attr.aria-label]="'common.datePicker.nextMonthLabel' | translate">
     <mat-icon>chevron_right</mat-icon>
   </button>
   <button mat-stroked-button class="cal-today" (click)="today()">

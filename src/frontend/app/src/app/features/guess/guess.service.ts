@@ -61,7 +61,7 @@ export interface GuessSession {
   commentLanguage?: string | null;
   /**
    * Die Partie BIS HIERHIN: Eröffnungsvorlauf plus alles seither Gespielte. Der letzte Eintrag
-   * erzeugt die Aufgabenstellung — die Liste endet also genau vor der Lösung.
+   * erzeugt die Aufgabenstellung — die Liste endet also genau vor der Lösung. Beendet: die ganze Partie samt Schlusszug.
    */
   history: GuessHistoryMove[];
 }

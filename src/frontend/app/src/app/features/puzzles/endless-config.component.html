@@ -42,7 +42,7 @@
         </div>
       }
       <!-- b1-rk-endless-fortsetzen-kasten: bei offenem Lauf ist „Fortsetzen“ die eine Hauptaktion und
-           „Archivieren & neues Spiel“ der Weg zum Neustart — kein zweiter gefüllter Startknopf (DESIGN 5.4). -->
+           „Archivieren & neuer Lauf“ der Weg zum Neustart — kein zweiter gefüllter Startknopf (DESIGN 5.4). -->
       @if (!game || game.lives <= 0) {
         <button mat-flat-button color="primary" class="start-btn start-btn-top" (click)="start.emit()">
           <mat-icon>play_arrow</mat-icon>
@@ -139,7 +139,7 @@
              reservierten Einzeiler heraus und überlappte den „Alle löschen"-Knopf. -->
         <mat-form-field appearance="outline" class="themes-field" subscriptSizing="dynamic">
           <mat-label>{{ 'endless.config.themes' | translate }}</mat-label>
-          <mat-chip-grid #themeChips [disabled]="!!config().worstTags" aria-label="Themen">
+          <mat-chip-grid #themeChips [disabled]="!!config().worstTags" [attr.aria-label]="'endless.config.themes' | translate">
             @for (theme of selectedThemes; track theme) {
               <mat-chip-row (removed)="removeTheme(theme)" [removable]="!config().worstTags">
                 {{ theme | puzzleTheme }}
@@ -156,7 +156,7 @@
                    [matAutocomplete]="themeAuto"
                    [matChipInputSeparatorKeyCodes]="themeSeparatorKeys"
                    [disabled]="!!config().worstTags"
-                   [placeholder]="'endless.config.themesPlaceholder' | translate"
+                   [placeholder]="selectedThemes.length ? '' : ('endless.config.themesPlaceholder' | translate)"
                    (matChipInputTokenEnd)="onThemeInputTokenEnd($event)">
           </mat-chip-grid>
           <mat-autocomplete #themeAuto="matAutocomplete" (optionSelected)="onThemeSelected($event); themeInputEl.value = ''">
@@ -232,27 +232,32 @@
             </div>
           </div>
         } @else if (fasttrack().phase1Step > 0) {
-          <p class="threshold-explain">{{ 'endless.config.thresholdExplain' | translate }}</p>
-          <div class="threshold-fields">
-            <div class="threshold-field-wrap">
-              <mat-form-field appearance="outline">
-                <mat-label>{{ 'endless.config.firstThreshold' | translate }}</mat-label>
-                <input matInput type="number" [(ngModel)]="fasttrack().avgFirst" (ngModelChange)="thresholdChange.emit()" [min]="puzzleRange().min" [max]="puzzleRange().max" step="50">
-              </mat-form-field>
-              @if (fasttrack().avgFirst !== fasttrack().autoFirst) {
-                <button type="button" class="auto-hint" (click)="thresholdReset.emit(1)">{{ 'endless.config.auto' | translate:{ value: fasttrack().autoFirst } }}</button>
-              }
+          @if (isFirstRun()) {
+            <!-- Der erste Lauf folgt einer festen Kurve; die Schwellen wirken erst danach. -->
+            <p class="threshold-explain first-run-explain">{{ 'endless.config.firstRunExplain' | translate }}</p>
+          } @else {
+            <p class="threshold-explain">{{ 'endless.config.thresholdExplain' | translate }}</p>
+            <div class="threshold-fields">
+              <div class="threshold-field-wrap">
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ 'endless.config.firstThreshold' | translate }}</mat-label>
+                  <input matInput type="number" [(ngModel)]="fasttrack().avgFirst" (ngModelChange)="thresholdChange.emit()" [min]="puzzleRange().min" [max]="puzzleRange().max" step="50">
+                </mat-form-field>
+                @if (fasttrack().avgFirst !== fasttrack().autoFirst) {
+                  <button type="button" class="auto-hint" (click)="thresholdReset.emit(1)">{{ 'endless.config.auto' | translate:{ value: fasttrack().autoFirst } }}</button>
+                }
+              </div>
+              <div class="threshold-field-wrap">
+                <mat-form-field appearance="outline">
+                  <mat-label>{{ 'endless.config.secondThreshold' | translate }}</mat-label>
+                  <input matInput type="number" [(ngModel)]="fasttrack().avgSecond" (ngModelChange)="thresholdChange.emit()" [min]="puzzleRange().min" [max]="puzzleRange().max" step="50">
+                </mat-form-field>
+                @if (fasttrack().avgSecond !== fasttrack().autoSecond) {
+                  <button type="button" class="auto-hint" (click)="thresholdReset.emit(2)">{{ 'endless.config.auto' | translate:{ value: fasttrack().autoSecond } }}</button>
+                }
+              </div>
             </div>
-            <div class="threshold-field-wrap">
-              <mat-form-field appearance="outline">
-                <mat-label>{{ 'endless.config.secondThreshold' | translate }}</mat-label>
-                <input matInput type="number" [(ngModel)]="fasttrack().avgSecond" (ngModelChange)="thresholdChange.emit()" [min]="puzzleRange().min" [max]="puzzleRange().max" step="50">
-              </mat-form-field>
-              @if (fasttrack().avgSecond !== fasttrack().autoSecond) {
-                <button type="button" class="auto-hint" (click)="thresholdReset.emit(2)">{{ 'endless.config.auto' | translate:{ value: fasttrack().autoSecond } }}</button>
-              }
-            </div>
-          </div>
+          }
           <div class="fasttrack-preview">
             <p class="threshold-explain">{{ 'endless.config.curveHint' | translate }}</p>
             <div class="curve-points">

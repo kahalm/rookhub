@@ -2,7 +2,7 @@ import { AuthService } from '../../core/auth.service';
 import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
 import { joinRoomTitle, pgnDateText } from '../analysis/room/room-launch';
 import {
-  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, viewChild, Injector } from '@angular/core';
+  ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, viewChild, Injector, afterNextRender } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -145,7 +145,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
               <div class="board-bar">
                 <span class="board-hint">{{ (whiteMoves() ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</span>
                 <button mat-icon-button type="button" (click)="flipped.set(!flipped())" [appIconLabel]="'trainingVideos.flip' | translate">
-                  <mat-icon>swap_vert</mat-icon>
+                  <mat-icon>cached</mat-icon>
                 </button>
               </div>
             </div>
@@ -234,7 +234,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .part-label { font-weight: 400; font-size: .7em; color: var(--mat-sys-on-surface-variant); white-space: nowrap; }
     .meta { font-size: .85rem; color: var(--mat-sys-on-surface-variant); font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
-    .summary { margin: 0 0 16px; overflow-wrap: anywhere; }
+    .summary { margin: 0 0 16px; max-width: 75ch; overflow-wrap: anywhere; }
     .clamp-more { background: none; border: 0; padding: 0 2px; color: var(--rh-accent); cursor: pointer; font: inherit; text-decoration: underline; }
     .empty-state { text-align: center; padding: 2rem 1rem; }
     .guest-note { margin: 0 0 8px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
@@ -345,6 +345,7 @@ export class TrainingLessonComponent implements OnInit {
   readonly bands = computed(() => speakerBands(this.turns(), this.videoDuration() ?? this.lesson()?.durationSec ?? 0));
 
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
+  private readonly injector = inject(Injector);
   private readonly segList = viewChild<ElementRef<HTMLElement>>('segList');
   /** Sprung, der wartet, bis das Video seine Länge kennt (vorher ignorieren Browser `currentTime`). */
   private pendingSeek: { t: number; play: boolean } | null = null;
@@ -449,7 +450,10 @@ export class TrainingLessonComponent implements OnInit {
       this.pendingSeek = { t: Math.max(0, at), play: false };
       if (!s) { const a = activeSegmentAt(this.segments(), at); if (a) this.selectedId.set(a.id); }
     }
-    this.lastActiveId = this.selectedId();
+    const id = this.selectedId();
+    this.lastActiveId = id;
+    // Aus der Suche: die gewählte Stellung liegt oft weit unten in der Liste.
+    if (id != null) afterNextRender(() => this.scrollListTo(id), { injector: this.injector });
   }
 
   private loadVideo(): void {

@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { parseWhiteEval } from './repertoire-eval.util';
+import { pctLocale } from '../../shared/format/pct';
 import type { TrainColor } from '../../shared/repertoire/repertoire-color.util';
 
 /** Woher die Bewertungen kommen (im Trainer: `StockfishService`). */
@@ -48,10 +49,10 @@ export class EvalCompare {
     this.loading = false; this.failed = false; this.deltaPawns = null; this.mateNote = null; this.epoch++;
   }
 
-  /** Betrag des Unterschieds ohne überflüssige Nullen („0.5“, „1.25“); leer ohne Ergebnis. */
-  get deltaAbsDisplay(): string {
+  /** Betrag des Unterschieds in der Schreibweise von `lang`, ohne überflüssige Nullen („0,5“, „1.25“); leer ohne Ergebnis. */
+  deltaAbsDisplay(lang: string | null | undefined): string {
     if (this.deltaPawns === null) return '';
-    return Math.abs(this.deltaPawns).toFixed(2).replace(/\.?0+$/, '');
+    return Math.abs(this.deltaPawns).toLocaleString(pctLocale(lang), { maximumFractionDigits: 2 });
   }
 
   /** Vergleich starten: `startFen` + `expectedSan` ergibt die Stellung nach dem Repertoirezug. */

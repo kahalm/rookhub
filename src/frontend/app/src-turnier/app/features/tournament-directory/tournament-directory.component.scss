@@ -105,6 +105,7 @@
    .profile-line (Leerzustand) steht nichts davor, dort bleibt der Punkt weg. */
 .count > .profile-note::before { content: '·'; margin: 0 0.4rem; }
 .count > .low-help { display: none; }
+.map-count > .low-help::before { content: none; }
 .note-help-low { display: none; }
 
 /* d3-t-kalender-vorlauf-zu-hoch: in niedrigen Fenstern (Boox 200 % = 480 × 640) begann die erste Karte erst bei 48 %.
@@ -122,11 +123,13 @@
   .count:has(> .profile-note) > .low-help { display: none; }
   .count > .profile-note > .note-help { display: none; }
   .count > .profile-note > .note-help-low { display: inline-flex; }
+  .filter-bar > .filter-toggle { height: 44px; }
 }
 .link-btn {
-  padding: 0.25rem 0; border: 0; background: none; font: inherit; cursor: pointer;
+  position: relative; padding: 0.25rem 0; border: 0; background: none; font: inherit; cursor: pointer;
   color: var(--rh-accent); text-decoration: underline;
 }
+@media (pointer: coarse) { .link-btn::after { content: ''; position: absolute; inset: -10px 0; } }
 
 /* Wertechips unter der Leiste: nur am Handy (die Handy-Fassungen im Filterfeld: DirectoryFilterPanelComponent). */
 .bar-chips { display: none; }

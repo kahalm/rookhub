@@ -9,6 +9,7 @@ import { Subject, of } from 'rxjs';
 import { registerFormatLocaleData } from '../../core/locale-data';
 import { StatsComponent, buildEloCurve, buildOverlay } from './stats.component';
 import { setEinkActive } from '../../core/eink';
+import { contrast, effectiveBackground, mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 describe('StatsComponent', () => {
   it('creates (template AOT-compiles + DI resolves)', async () => {
@@ -201,6 +202,7 @@ describe('StatsComponent', () => {
     expect(item).toBeTruthy();
     expect(item.getAttribute('href')).toBe('/puzzles/1');
     expect(item.textContent).toContain('+28');
+    expect([0, -8].map(n => fixture.componentInstance.eloDelta(n))).toEqual(['±0', '−8']);
     // z2 (z2-rk-stats-letzte-liste): die Zahl ist als Puzzle-Wertung beschriftet, ein Pfeil zeigt die antippbare Zeile.
     expect(item.textContent).toContain('stats.puzzleRating');
     expect(item.querySelector('mat-icon.ri-go')?.textContent?.trim()).toBe('chevron_right');
@@ -210,7 +212,7 @@ describe('StatsComponent', () => {
     expect(title.textContent!.trim()).toBe('stats.puzzleRating');
     expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth + 1);
     const sub = item.querySelector('.ri-sub')!.textContent!;
-    expect(sub).toContain('common.durationSec');
+    expect(sub).toContain('common.durationMinSec');   // 64 s
     expect(sub).toContain('·');
     expect(sub).toMatch(/26/);   // Kurzdatum (10/11/26 …)
   });
@@ -462,7 +464,7 @@ describe('StatsComponent d4', () => {
     registerFormatLocaleData();
     TestBed.configureTestingModule({ providers: [{ provide: LOCALE_ID, useValue: 'de' }] });
     const { fixture, el } = renderFull();
-    TestBed.inject(TranslateService).setTranslation('en', { common: { durationSec: '{{s}} s' } });
+    TestBed.inject(TranslateService).setTranslation('en', { common: { durationSec: '{{s}} s', durationMinSec: '{{m}} min {{s}} s' } });
     const c = fixture.componentInstance as any;
     const pts = ['2026-12-03T12:00:00Z', '2026-12-21T12:00:00Z'].map((attemptedAt, i) => ({ attemptedAt, elo: 1500 + i, vizLevel: 0 })) as any;
     const axis = () => Array.from(el.querySelectorAll('.x-axis span')).map(s => s.textContent);
@@ -470,7 +472,7 @@ describe('StatsComponent d4', () => {
     c.overlay = buildOverlay(pts);
     fixture.detectChanges();
     expect(axis()).toEqual(['03.12.2026', '21.12.2026']);
-    expect(el.querySelector('td.mat-column-time')!.textContent).toBe('89 s');
+    expect(el.querySelector('td.mat-column-time')!.textContent).toBe('1 min 29 s');
     c.level = 0;
     c.curve = buildEloCurve(pts);
     fixture.detectChanges();
@@ -497,6 +499,29 @@ describe('StatsComponent d4', () => {
     expect(new Set(dashes).size).toBe(3);   // jede Stufe eine eigene Strichart
     const swatch = el.querySelector('.legend-swatch line')!;
     expect(getComputedStyle(swatch).strokeDasharray).toBe(dashes[0]);
+  });
+
+  it('d15 E-Ink: Rahmen der Säulenbahn liegt innen, der Scrollkasten schneidet ihn nicht ab', () => {
+    const { el } = renderFull();
+    setEinkActive(true);
+    expect(getComputedStyle(el.querySelector('.band-bar')!).outlineOffset).toBe('-1px');
+  });
+
+  it('d15 „Letzte Puzzles“: Minuten ab 60 s, Elo-Verlust mit „−“, benannter Pfeil statt „in neuem Tab“, Tabelle ohne eigenen Grund', () => {
+    const { fixture, el } = renderFull();
+    TestBed.inject(TranslateService).setTranslation('en', { common: { durationSec: '{{s}} s', durationMinSec: '{{m}} min {{s}} s' } });
+    const row = { rating: 1490, solved: false, attemptedAt: '2026-10-11T00:20:00Z', link: ['/puzzles', 1] };
+    (fixture.componentInstance as any).recentRows = [{ ...row, time: 89, eloChange: -52 }, { ...row, time: 58, eloChange: 28 }, { ...row, time: 0, eloChange: null }];
+    fixture.detectChanges();
+    const texts = (sel: string) => Array.from(el.querySelectorAll(sel)).map(e => e.textContent!.trim());
+    expect(texts('td.mat-column-time')).toEqual(['1 min 29 s', '58 s', '0 s']);
+    expect(texts('.ri-sub').map(t => t.split('·')[1].trim())).toEqual(['1 min 29 s', '58 s', '0 s']);
+    expect(texts('td.mat-column-elo')).toEqual(['−52', '+28', '–']);
+    expect(texts('.ri-res > span')).toEqual(['−52', '+28']);
+    const open = el.querySelector('td.mat-column-open a')!;
+    expect(open.getAttribute('aria-label')).toBe('common.openPuzzle');
+    expect(open.textContent!.trim()).toBe('chevron_right');
+    expect(getComputedStyle(el.querySelector('.recent-table')!).backgroundColor).toBe('rgba(0, 0, 0, 0)');
   });
 
   // d4-rk-stats-mobile-level-select-crowds-chart
@@ -530,5 +555,42 @@ describe('stats.puzzleRating (d5)', () => {
     for (const l of ['en', 'de', 'hr', 'hu']) {
       expect((await loadLang(l)).stats.puzzleRating).not.toMatch(/^(Puzzle|Zagonetka|Feladvány)/);
     }
+  });
+});
+
+describe('StatsComponent d15 (Kontrast, Aktivitäts-Raster)', () => {
+  const card = 'var(--mat-sys-surface-container-low)';
+  for (const dark of [false, true]) {
+    it(`Achsen, Wertungsbänder und Erklärsatz ≥ 4,5:1 (${dark ? 'dunkel' : 'hell'})`, () => {
+      const was = setDarkTheme(dark);
+      const done = mountWithComponentStyles(StatsComponent,
+        ['y-axis', 'x-axis', 'band-lbl', 'muted'].map(c => `<span class="${c} p">1</span>`).join(''), card);
+      try {
+        document.querySelectorAll('.p').forEach(e => expect(textContrast(e)).withContext(e.className).toBeGreaterThanOrEqual(4.5));
+      } finally { done(); setDarkTheme(was); }
+    });
+  }
+
+  it('dunkel: mehr Versuche = heller, schwächste Stufe klar über der leeren Zelle, stärkste ≥ 3:1 zur Karte', () => {
+    const was = setDarkTheme(true);
+    TestBed.configureTestingModule({
+      imports: [StatsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    });
+    const fixture = TestBed.createComponent(StatsComponent);
+    try {
+      fixture.detectChanges();
+      const c = fixture.componentInstance;
+      c.loading = false;
+      c.stats = { totalAttempts: 3, solved: 2, accuracy: 66, currentStreak: 1, bestStreak: 2, puzzleElo: 1510 } as never;
+      c.heatmap = [[0, 1, 2, 3, 4].map(level => ({ date: '2026-12-0' + (level + 1), count: level, level }))];
+      fixture.detectChanges();
+      const cells = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.hm-cell'));
+      const ground = effectiveBackground(cells[0].closest('mat-card')!);
+      const steps = cells.map(e => contrast(effectiveBackground(e), ground));
+      for (let i = 1; i < steps.length; i++) expect(steps[i] / steps[i - 1]).withContext(`Stufe ${i}: ${steps}`).toBeGreaterThan(1.25);
+      expect(steps[4]).toBeGreaterThanOrEqual(3);
+    } finally { fixture.destroy(); setDarkTheme(was); }
   });
 });

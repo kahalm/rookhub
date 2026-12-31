@@ -3,6 +3,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { figurineNotation } from '../../shared/chess/san-notation';
+import { SanPipe } from '../../shared/chess/san.pipe';
 import { CommentSegment } from './comment-variation.util';
 
 /** Ab dieser Länge (Zeichen aller Absätze zusammen) bietet der Löser den Kommentar zusätzlich im Fenster an —
@@ -33,7 +35,7 @@ export interface CommentDialogData {
   selector: 'app-comment-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe],
+  imports: [MatDialogModule, MatButtonModule, MatIconModule, TranslatePipe, SanPipe],
   template: `
     <div class="cd-head">
       <div class="cd-titles">
@@ -46,7 +48,7 @@ export interface CommentDialogData {
     </div>
     <mat-dialog-content class="cd-body">
       @for (block of data.blocks; track $index) {
-        <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" (click)="pick(seg)">{{ seg.move }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
+        <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" [attr.aria-label]="figurine() ? (seg.move | san:'spokenText') : null" (click)="pick(seg)">{{ seg.move | san:'text' }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
       }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
@@ -59,7 +61,8 @@ export interface CommentDialogData {
     .cd-titles { flex: 1; min-width: 0; }
     .cd-title { margin: 0; font-size: 1.25rem; font-weight: 600; }
     .cd-sub { margin: 0.15rem 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
-    .cd-body { max-width: 68ch; }
+    /* Schriftgröße hier, damit ch zur Zeile passt; das Fenster (660 px) ist so breit wie die Textspalte. */
+    .cd-body { font-size: 1rem; max-width: 68ch; }
     .cd-body p { margin: 0 0 0.9rem; font-size: 1rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: break-word; }
     .cd-body p.cmt-heading { font-weight: 700; margin-bottom: 0.3rem; }
     .cd-hint { flex: 1; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
@@ -72,6 +75,7 @@ export interface CommentDialogData {
   `],
 })
 export class CommentDialogComponent {
+  readonly figurine = figurineNotation;
   readonly data = inject<CommentDialogData>(MAT_DIALOG_DATA);
   private readonly ref = inject(MatDialogRef<CommentDialogComponent, CommentSegment | undefined>);
   readonly hasMoves = this.data.blocks.some(b => b.some(s => !!s.move));

@@ -1,6 +1,6 @@
-import { Component, EventEmitter, Input, LOCALE_ID, Output, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, EventEmitter, ViewChild, Input, LOCALE_ID, Output, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgModel } from '@angular/forms';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -39,7 +39,6 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
        das mat-card-margin der Elternseite ist kapselungsbedingt wirkungslos, wodurch
        die letzten drei Karten der Trainingsziele stumpf aneinanderstießen (0px Abstand). */
     :host { display: block; margin-bottom: 16px; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; }
     .small { font-size: .8rem; }
     .actions { display: flex; gap: 8px; margin-top: 8px; }
     .manual-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 8px 0; }
@@ -49,7 +48,7 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
     .manual-list .m-date { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .manual-list .m-kind { font-weight: 600; }
     .manual-list .m-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
-    .manual-list .m-amount .unit { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); font-size: .8em; }
+    .manual-list .m-amount .unit { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .8em; }
     .manual-list .m-note { flex: 1; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); overflow-wrap: anywhere; }
     .manual-list .m-actions { display: flex; gap: 2px; margin-left: auto; }
     .manual-list .m-theme {
@@ -90,6 +89,9 @@ export class ManualActivitiesCardComponent {
 
   /** Wird die aktuell gewählte Art in Minuten gemessen (sonst Partienzahl)? */
   get manualMinutes(): boolean { return isMinutesKind(this.manualEdit.kind); }
+  /** Größte zulässige Menge der gewählten Art (wie am Server). */
+  get amountMax(): number { return this.manualMinutes ? 600 : 50; }
+  @ViewChild('amount') private amountModel?: NgModel;
   isMinutes(kind: ManualActivityKind): boolean { return isMinutesKind(kind); }
 
   private emptyManual(): ManualActivityInput {
@@ -97,10 +99,17 @@ export class ManualActivitiesCardComponent {
   }
 
   saveManual(): void {
+    if (this.savingManual) return;
+    // Leer, 0 oder zu viel: der Satz am Feld nennt den Bereich, statt still einen anderen Wert zu speichern.
+    const amount = clampGoal(this.manualEdit.amount, Number.MAX_SAFE_INTEGER);
+    if (amount < 1 || amount > this.amountMax) {
+      this.amountModel?.control.markAsTouched();
+      return;
+    }
     const input: ManualActivityInput = {
       kind: this.manualEdit.kind,
       date: this.manualEdit.date || this.todayDate,
-      amount: clampGoal(this.manualEdit.amount, this.manualMinutes ? 600 : 50) || 1,
+      amount,
       note: this.manualEdit.note?.trim() || null,
       // Themen-Zuordnung ist bei OtbGame zeitunwirksam → nicht mitspeichern.
       theme: this.manualMinutes ? (this.manualEdit.theme ?? null) : null,

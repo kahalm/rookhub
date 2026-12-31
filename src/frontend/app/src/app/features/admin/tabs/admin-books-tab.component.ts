@@ -16,6 +16,7 @@ import { apiErrorText } from '../../../core/api-error';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
+import { CountPipe, formatCount } from '../../../shared/format/count';
 import { AdminGroupsStore } from '../admin-groups.store';
 import { BookFilters, emptyBookFilters, filterBooks, hasActiveBookFilters } from './admin-book-filter';
 
@@ -33,7 +34,7 @@ export interface BookFilterChip { key: string; label: string; patch: Partial<Boo
   standalone: true,
   imports: [
     CommonModule, FormsModule, MatTableModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule,
-    MatSelectModule, MatSlideToggleModule, TranslatePipe, LoadingSpinnerComponent,
+    MatSelectModule, MatSlideToggleModule, TranslatePipe, LoadingSpinnerComponent, CountPipe,
   ],
   templateUrl: './admin-books-tab.component.html',
   styleUrl: './admin-books-tab.component.scss',
@@ -104,7 +105,7 @@ export class AdminBooksTabComponent implements OnInit {
     if (f.difficulty) add('difficulty', `${t('columns.difficulty')}: ${f.difficulty}`, { difficulty: '' });
     range('puzzles', f.puzzlesMin, f.puzzlesMax, { puzzlesMin: null, puzzlesMax: null });
     range('elo', f.eloMin, f.eloMax, { eloMin: null, eloMax: null });
-    for (const k of ['daily', 'random', 'blind', 'public'] as const) {
+    for (const k of ['daily', 'random', 'blind', 'public', 'kids'] as const) {
       if (f[k]) add(k, `${t('columns.' + k)}: ${t('filters.' + f[k])}`, { [k]: '' });
     }
     if (f.group !== '') {
@@ -246,7 +247,9 @@ export class AdminBooksTabComponent implements OnInit {
   }
 
   deleteBook(book: Book): void {
-    this.confirm.ask(book.puzzleCount === 1 ? 'admin.books.deleteConfirmOne' : 'admin.books.deleteConfirm', { name: book.displayName, count: book.puzzleCount }).subscribe(ok => {
+    this.confirm.ask(book.puzzleCount === 1 ? 'admin.books.deleteConfirmOne' : 'admin.books.deleteConfirm', {
+      name: book.displayName, count: formatCount(book.puzzleCount, this.translate.currentLang()),
+    }).subscribe(ok => {
       if (!ok) return;
 
       this.adminService.deleteBook(book.id).subscribe({

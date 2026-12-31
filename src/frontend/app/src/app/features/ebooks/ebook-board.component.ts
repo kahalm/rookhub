@@ -52,6 +52,7 @@ import { EbookGameLine, ebookGamePgn, ebookResultLabel, gameRows, numberedSans, 
 import { copyText } from '../../shared/clipboard.util';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { ConfirmJumpDirective } from '../../shared/move-nav/confirm-jump.directive';
 
 export { ebookResultLabel, type EbookGameLine } from './ebook-board.util';
 
@@ -88,7 +89,7 @@ export type EbookSolveSource = 'stored' | 'engine';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-ebook-board',
   standalone: true,
-  imports: [SpokenMovesDirective, RouterLink, NgTemplateOutlet, MatButtonModule, MatIconModule, MatMenuModule, MatProgressBarModule,
+  imports: [SpokenMovesDirective, ConfirmJumpDirective, RouterLink, NgTemplateOutlet, MatButtonModule, MatIconModule, MatMenuModule, MatProgressBarModule,
     TranslatePipe, IconLabelDirective, ChessBoardComponent, PuzzleBoardComponent, CalcLinesComponent, LiveEnginePanelComponent, HelpHintComponent,
     EbookTreePanelComponent, SanPipe, BoardFsActionsComponent],
   templateUrl: './ebook-board.component.html',

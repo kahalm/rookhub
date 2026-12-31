@@ -11,6 +11,294 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.245.4', date: '2026-12-31', changes: [
+      {
+        en: 'Training goals: an offline activity with 0, no or too many minutes is no longer saved as a different value; the field states the allowed range. The list of activity types shows the full names, and Enter saves.',
+        de: 'Trainingsziele: Eine Offline-Aktivität mit 0, ohne oder mit zu vielen Minuten wird nicht mehr still mit einem anderen Wert gespeichert, das Feld nennt den erlaubten Bereich. Die Liste der Arten zeigt die vollen Namen, und Enter speichert.',
+      },
+      {
+        en: 'Training timer: the “Stop & save” dialog no longer cuts off its fields on the right, and the topic field is labelled correctly.',
+        de: 'Trainings-Timer: Im Fenster „Timer stoppen & speichern“ sind die Felder rechts nicht mehr abgeschnitten, und das Feld für das Thema ist richtig beschriftet.',
+      },
+      {
+        en: 'Guess the move: the “Filter by position” window keeps its width, its FEN field is ready for typing at once, and numbers of games are written with separators (“130,544”) and in the singular where needed. The PGN upload window no longer changes its width either.',
+        de: 'Punktepartie: Das Fenster „Nach Stellung filtern“ behält seine Breite, in das FEN-Feld lässt sich sofort tippen, und Partienzahlen stehen mit Tausenderpunkt („130.544“) und bei einer Partie in der Einzahl. Auch das Fenster zum Hochladen von PGN ändert seine Breite nicht mehr.',
+      },
+      {
+        en: 'Courses: clicking the name of a chapter opens it, not only the arrow. Autoplay is switched off for positions without moves.',
+        de: 'Kurse: Ein Klick auf den Kapitelnamen klappt das Kapitel auf, nicht nur der Pfeil. „Automatisch abspielen“ ist bei Stellungen ohne Züge ausgeschaltet.',
+      },
+      {
+        en: 'KidHub: no more pale strip on the right edge of short pages.',
+        de: 'KidHub: Auf kurzen Seiten steht rechts kein heller Streifen mehr.',
+      },
+    ],
+  },
+  {
+    version: '1.245.3', date: '2026-12-31', changes: [
+      {
+        en: 'Going back to a list (browser or arrow in the app) returns you to the place you left, even if the list loads slowly.',
+        de: 'Beim Zurückgehen zu einer Liste (Browser oder Pfeil in der App) stehst du wieder an der Stelle, die du verlassen hast, auch wenn die Liste langsam lädt.',
+      },
+      {
+        en: 'The page no longer jumps sideways when a dialog opens or a page is short. Several dialogs no longer show a scroll bar without need.',
+        de: 'Die Seite springt nicht mehr zur Seite, wenn sich ein Dialog öffnet oder eine Seite kurz ist. Mehrere Dialoge zeigen keine unnötige Rollleiste mehr.',
+      },
+      {
+        en: 'Upload PGN: a game pasted as a single line is read correctly. After a correction you can try again in the same dialog.',
+        de: 'PGN hochladen: Eine Partie, die in einer einzigen Zeile eingefügt wird, wird richtig gelesen. Nach einer Korrektur kannst du es im selben Dialog noch einmal versuchen.',
+      },
+      {
+        en: 'Analysis board: impossible positions are rejected with a reason, and the position editor scrolls into view when you open it.',
+        de: 'Analysebrett: Unmögliche Stellungen werden mit Begründung abgelehnt, und der Stellungseditor rückt beim Öffnen ins Bild.',
+      },
+      {
+        en: 'Courses: when you paste positions, the result comes into view, lines that could not be read stay in the field for correction, and an empty board is no longer accepted. The comment on a pasted position now appears when you browse the lines.',
+        de: 'Kurse: Beim Einfügen von Stellungen rückt das Ergebnis ins Bild, nicht lesbare Zeilen bleiben zum Korrigieren im Feld, und ein leeres Brett wird nicht mehr angenommen. Der Kommentar einer eingefügten Stellung steht jetzt auch beim Durchsehen der Linien.',
+      },
+      {
+        en: 'Games: the “Moves” column counts full moves. Calendars and decimal numbers follow the language of the app.',
+        de: 'Partien: Die Spalte „Züge“ zählt ganze Züge. Kalender und Dezimalzahlen folgen der Sprache der App.',
+      },
+      {
+        en: 'Lessons: long texts are easier to read, the raw quote is folded away, and in the notebook the game filter only offers games of the chosen type.',
+        de: 'Trainerstunden: Lange Texte sind besser lesbar, das Rohzitat ist zugeklappt, und im Notizbuch bietet der Partiefilter nur Partien der gewählten Art an.',
+      },
+      {
+        en: 'Tournament site: the radius of a saved search is shown correctly, “My tournaments” shows rating changes with decimals, and dates come from the tournament calendar where available.',
+        de: 'Turnierseite: Der Umkreis einer gespeicherten Suche wird richtig angezeigt, „Meine Turniere“ zeigt Wertungsänderungen mit Nachkommastellen, und Termine kommen, wo vorhanden, aus dem Turnierkalender.',
+      },
+      {
+        en: 'Reconstruct a game: if a gap cannot be closed, the message now also names an impossible move before it as a cause. “Position from image” closes with Escape as long as no image has been chosen. In the e-book reader, a page number beyond the end goes to the last page.',
+        de: 'Partie rekonstruieren: Lässt sich eine Lücke nicht schließen, nennt der Hinweis nun auch einen unmöglichen Zug davor als Ursache. „Stellung aus Bild“ schließt mit Escape, solange kein Bild gewählt ist. Im E-Book-Leser führt eine zu große Seitenzahl zur letzten Seite.',
+      },
+      {
+        en: 'E-books: the upload dialog closes with Escape as long as nothing has been entered. A notification about a single new tournament reads correctly.',
+        de: 'E-Books: Der Dialog zum Hochladen schließt mit Escape, solange nichts eingegeben ist. Die Benachrichtigung über ein einzelnes neues Turnier ist richtig formuliert.',
+      },
+      {
+        en: 'Course comments no longer show a space between a move and the comma after it. In the list of maxims, chapter and position in the book are separated.',
+        de: 'In Kurs-Kommentaren steht kein Leerzeichen mehr zwischen einem Zug und dem Komma danach. Bei den Merksätzen sind Kapitel und Stelle im Buch getrennt.',
+      },
+      {
+        en: 'Friends: a search without results says so, and people you are already friends with, or have already asked, no longer show an “add” button.',
+        de: 'Freunde: Eine Suche ohne Treffer sagt das jetzt, und bei Personen, mit denen du schon befreundet bist oder denen du schon eine Anfrage geschickt hast, steht kein Knopf zum Hinzufügen mehr.',
+      },
+    ],
+  },
+  {
+    version: '1.245.2', date: '2026-12-31', changes: [
+      {
+        en: 'Internal: the UI sweep (tools/ui-sweep) writes every finished shot to a run log and can continue an interrupted run with “--resume” instead of starting over.',
+        de: 'Intern: Der UI-Sweep (tools/ui-sweep) schreibt jede fertige Aufnahme in ein Laufprotokoll und setzt einen abgebrochenen Lauf mit „--resume“ fort, statt neu zu beginnen.',
+      },
+    ],
+  },
+  {
+    version: '1.245.1', date: '2026-12-31', changes: [
+      {
+        en: 'Reconstruct a game: the move field accepts moves in your language (for example “Sf3” in German), as its own example suggests. Moves played on the board appear in the same notation.',
+        de: 'Partie rekonstruieren: Das Zugfeld nimmt Züge mit deutschen Buchstaben an („Sf3“), so wie es sein eigenes Beispiel zeigt. Am Brett gespielte Züge stehen dort in derselben Schreibweise.',
+      },
+      {
+        en: 'Endless mode: the clock starts only after you have chosen how to play. In a time race, time used to run out behind the dialog.',
+        de: 'Endlos-Modus: Die Uhr startet erst, wenn die Spielweise gewählt ist. Im Zeitrennen lief sie bisher schon hinter dem Fenster.',
+      },
+      {
+        en: 'Lessons: a text search now stays in the address, so going back from a lesson shows the results again. An empty search field ends the search.',
+        de: 'Trainerstunden: Die Textsuche steht jetzt in der Adresse, beim Zurückgehen aus einer Stunde sind die Treffer wieder da. Ein leeres Suchfeld beendet die Suche.',
+      },
+      {
+        en: 'Courses: opening the chapters of a course no longer stretches the card next to it, and the line list no longer scrolls sideways.',
+        de: 'Kurse: Beim Aufklappen der Kapitel wächst die Karte daneben nicht mehr mit, und die Linienliste rollt nicht mehr seitwärts.',
+      },
+      {
+        en: 'Puzzles: the hint for quiet moves is worded more neutrally, puzzle themes are translated everywhere, and the heart menu says what it does with the last puzzle.',
+        de: 'Puzzles: Der Tipp zu ruhigen Zügen ist neutraler formuliert, Puzzle-Themen sind überall übersetzt, und das Herz-Menü sagt, was mit dem letzten Puzzle geschieht.',
+      },
+      {
+        en: 'Opponent preparation: with the opening tree open, “Training lines” scrolls to the lines instead of opening them below the screen.',
+        de: 'Gegnervorbereitung: Bei offenem Eröffnungsbaum springt „Trainingslinien“ zu den Linien, statt sie unterhalb des Bildschirms zu öffnen.',
+      },
+      {
+        en: 'Tidied up: rating changes read “+12”, “−8” or “±0” everywhere, favourites are aligned to the left, and a run without mistakes no longer lists lives lost at “0”.',
+        de: 'Aufgeräumt: Wertungsänderungen heißen überall „+12“, „−8“ oder „±0“, Favoriten stehen linksbündig, und ein Lauf ohne Fehler nennt keine verlorenen Leben bei „0“ mehr.',
+      },
+    ],
+  },
+  {
+    version: '1.245.0', date: '2026-12-31', changes: [
+      {
+        en: 'Worksheets: “Empty sheet” is now the main button at the top of the page and asks for the name in a dialog.',
+        de: 'Aufgabenblätter: „Leeres Blatt“ ist jetzt der Hauptknopf oben auf der Seite und fragt den Namen in einem Fenster ab.',
+      },
+      {
+        en: 'Worksheets and e-books: the explanation under the title moved behind the info symbol next to the title.',
+        de: 'Aufgabenblätter und E-Books: Der Erklärsatz unter dem Titel steht jetzt hinter dem Info-Symbol am Titel.',
+      },
+      {
+        en: 'Comparing statistics with a friend: on wide screens accuracy and attempts per theme have their own columns; on phones a line explains the number in brackets.',
+        de: 'Statistik-Vergleich mit Freunden: Auf breiten Bildschirmen haben Genauigkeit und Versuche je Thema eigene Spalten; am Handy erklärt eine Zeile die Zahl in Klammern.',
+      },
+      {
+        en: '“RookHub worldwide”: on phones the continents sit in one row you can swipe, so the map starts higher up.',
+        de: '„RookHub weltweit“: Am Handy stehen die Erdteile in einer Zeile zum Wischen, die Karte beginnt dadurch weiter oben.',
+      },
+      {
+        en: 'Analysis board and analysis rooms: “Show evaluation” only appears while the engine is off or you analyse without an engine.',
+        de: 'Analysebrett und Analyseräume: „Bewertung zeigen“ erscheint nur noch, wenn die Engine aus ist oder ohne Engine analysiert wird.',
+      },
+      {
+        en: 'Small boards (200 to 300 px wide) show smaller coordinates that no longer cover the pieces; in the e-ink display they are left out at that size.',
+        de: 'Kleine Bretter (200 bis 300 px breit) zeigen kleinere Koordinaten, die keine Figuren mehr verdecken; in der E-Ink-Darstellung entfallen sie bei dieser Größe.',
+      },
+      {
+        en: 'Dialogs with three or more buttons stack them at full width on phones, the main action on top. The Woodpecker dialog for an expired cycle is wider on tablets and desktops.',
+        de: 'Fenster mit drei oder mehr Knöpfen zeigen sie am Handy untereinander in voller Breite, die Hauptaktion oben. Das Woodpecker-Fenster „Zeit ist um“ ist auf Tablet und Rechner breiter.',
+      },
+      {
+        en: 'Plans in a repertoire: in low windows, for example on an e-ink tablet, the slider and “Count side lines” fold behind a button, so the board starts higher up.',
+        de: 'Pläne im Repertoire: In niedrigen Fenstern, etwa am E-Ink-Tablet, stecken der Regler und „Nebenvarianten mitzählen“ hinter einem Knopf, das Brett beginnt dadurch weiter oben.',
+      },
+    ],
+  },
+  {
+    version: '1.244.1', date: '2026-12-31', changes: [
+      {
+        en: 'Fixed on the tournament site: with a live board in full screen, the question before jumping to the start or the end was visible but could not be clicked.',
+        de: 'Behoben auf der Turnierseite: Bei einem Live-Brett im Vollbild war die Rückfrage vor dem Sprung an den Anfang oder ans Ende zu sehen, ließ sich aber nicht anklicken.',
+      },
+      {
+        en: 'Saved games: the back arrow of a game leads to the tab you came from (All, Online, Over the board), including “Only my games”.',
+        de: 'Gespeicherte Partien: Der Zurück-Pfeil einer Partie führt wieder in die Lasche, aus der man kam (Alle, Online, Am Brett), auch mit „Nur meine Partien“.',
+      },
+      {
+        en: 'Analysis jobs show the move in your notation, and book games without player names no longer appear as “? – ?”.',
+        de: 'Analyse-Aufträge zeigen den Zug in deiner Schreibweise, und Partien aus Büchern ohne Spielernamen heißen nicht mehr „? – ?“.',
+      },
+    ],
+  },
+  {
+    version: '1.244.0', date: '2026-12-31', changes: [
+      {
+        en: 'On the old address rookhub.oberschmid.homes a notice now points to rookhub.org. The button takes you to the same page there and keeps you logged in. The old address keeps working.',
+        de: 'Auf der alten Adresse rookhub.oberschmid.homes weist jetzt ein Hinweis auf rookhub.org hin. Der Knopf führt dort auf dieselbe Seite, und du bleibst angemeldet. Die alte Adresse funktioniert weiter.',
+      },
+    ],
+  },
+  {
+    version: '1.243.4', date: '2026-12-31', changes: [
+      {
+        en: 'Playing through games, positions and lines: the buttons that jump to the very start or the very end now ask first. The Home and End keys still jump at once.',
+        de: 'Beim Durchspielen von Partien, Stellungen und Linien fragen die Knöpfe ganz an den Anfang und ganz ans Ende jetzt vorher nach. Die Tasten Pos1 und Ende springen weiterhin sofort.',
+      },
+      {
+        en: 'Fixed: in windows with a board, for example a master game, the pieces were sometimes shifted against the squares.',
+        de: 'Behoben: In Fenstern mit einem Brett, etwa bei einer Meisterpartie, saßen die Figuren manchmal neben ihren Feldern.',
+      },
+      {
+        en: 'Worksheets: “Empty sheet” puts the cursor straight into the name field, and a rejected FEN stays in the field so you can correct it.',
+        de: 'Aufgabenblätter: „Leeres Blatt“ setzt den Cursor gleich ins Namensfeld, und eine abgelehnte FEN bleibt zum Verbessern stehen.',
+      },
+    ],
+  },
+  {
+    version: '1.243.3', date: '2026-12-31', changes: [
+      {
+        en: 'Internal: the date search engines see for the public start and feature pages now matches the texts changed in the design review.',
+        de: 'Intern: Das Datum, das Suchmaschinen für die öffentliche Startseite und die Detailseiten sehen, passt wieder zu den Texten, die die Design-Durchsicht geändert hat.',
+      },
+    ],
+  },
+  {
+    version: '1.243.2', date: '2026-12-31', changes: [
+      {
+        en: 'Internal: two automatic layout tests from the design review failed only in the newer browser of the build server; they now check the same thing in a way that holds in every browser version.',
+        de: 'Intern: Zwei automatische Layout-Tests aus der Design-Durchsicht fielen nur im neueren Browser des Bauservers aus; sie prüfen jetzt dasselbe so, dass es in jeder Browser-Fassung gilt.',
+      },
+    ],
+  },
+  {
+    version: '1.243.1', date: '2026-12-31', changes: [
+      {
+        en: 'Android app prepared for version 1.3.0: it will open rookhub.org and carry the golden rook. After that update you sign in once more.',
+        de: 'Android-App für Version 1.3.0 vorbereitet: Sie öffnet dann rookhub.org und trägt den goldenen Turm. Nach dem Update einmal neu anmelden.',
+      },
+    ],
+  },
+  {
+    version: '1.243.0', date: '2026-12-31', changes: [
+      {
+        en: 'Design review of all five sites (RookHub, tournament site, KidHub, LeagueHub, ClubHub): 526 corrections to spacing, alignment, wording, plurals, empty and error states, on phones, in the light theme, on e-ink readers and in English.',
+        de: 'Design-Durchsicht aller fünf Oberflächen (RookHub, Turnierseite, KidHub, LeagueHub, ClubHub): 526 Korrekturen an Abständen, Ausrichtung, Beschriftungen, Mehrzahlformen, Leer- und Fehlerzuständen, am Handy, im hellen Design, auf E-Ink-Lesern und auf Englisch.',
+      },
+      {
+        en: 'Fixed along the way: a finished “Guess the move” game reopened on the starting position; quick start was hard to read in the light theme and on e-ink; in the catalog on phones “Approve” and “Decline” covered the request; the position filter on phones broke the move row into single letters; the tick on saved positions covered the full-screen button of the board; the Elo calculator squeezed its result table; new game summaries no longer present an engine reply as a move that was played.',
+        de: 'Dabei behoben: Eine beendete Punktepartie öffnete sich wieder in der Grundstellung; der Schnellstart war im hellen Design und auf E-Ink kaum lesbar; im Katalog verdeckten am Handy „Genehmigen“ und „Ablehnen“ die Anforderung; der Stellungsfilter zerlegte am Handy die Zugzeile in einzelne Buchstaben; das Häkchen an gemerkten Stellungen verdeckte den Vollbild-Knopf des Bretts; der Elo-Rechner drückte seine Ergebnistabelle zusammen; neue Partie-Zusammenfassungen geben eine Engine-Antwort nicht mehr als gespielten Zug aus.',
+      },
+      {
+        en: 'Merged tree on tablets: the game list and the move list keep a usable height. Overview pages (worksheets, e-books, trainer lessons) explain themselves behind an info icon next to the title. Without an evaluation, the evaluation bar on the analysis board is an empty dashed frame instead of a 50:50 bar.',
+        de: 'Gesamtbaum am Tablet: Partienliste und Zugliste behalten eine brauchbare Höhe. Übersichten (Aufgabenblätter, E-Books, Trainerstunden) erklären sich über ein Info-Symbol neben dem Titel. Ohne Bewertung ist der Bewertungsbalken am Analysebrett ein leerer gestrichelter Rahmen statt eines 50:50-Balkens.',
+      },
+      {
+        en: 'LeagueHub: board results read “1–0”, “½–½” and “+ : −” everywhere; with club games on phones an opened form no longer breaks up the cards; “was not among the suggestions” no longer appears when the player was the first suggestion.',
+        de: 'LeagueHub: Brettergebnisse stehen überall als „1–0“, „½–½“ und „+ : −“; bei den Vereinspartien zerlegt ein aufgeklapptes Formular am Handy die Karten nicht mehr; „War nicht unter den Vorschlägen“ erscheint nicht mehr, wenn der Spieler der erste Vorschlag war.',
+      },
+      {
+        en: 'Internal: the UI sweep covers the new pages “Check games” training and “Decisions”, and its steps for the game window follow the reading view.',
+        de: 'Intern: Der UI-Sweep erfasst die neuen Seiten „Diese Stellen wiederholen“ und „Entscheidungen“, die Prüfschritte fürs Partiefenster folgen der Leseansicht.',
+      },
+    ],
+  },
+  {
+    version: '1.242.0', date: '2026-12-31', changes: [
+      {
+        en: 'New golden rook as the icon in the browser tab and for the installed app. All remaining empty pages and training summaries now show golden icons too, and the preview image of shared links carries the new rook.',
+        de: 'Neuer goldener Turm als Symbol im Browser-Tab und für die installierte App. Auch alle übrigen leeren Seiten und Trainings-Abschlüsse zeigen jetzt goldene Symbole, und das Vorschaubild geteilter Links trägt den neuen Turm.',
+      },
+    ],
+  },
+  {
+    version: '1.241.2', date: '2026-12-31', changes: [
+      {
+        en: 'Internal: two automated checks of the endgame trainer no longer fail by chance on a busy machine.',
+        de: 'Intern: Zwei automatische Prüfungen des Endspieltrainers schlagen auf einem ausgelasteten Rechner nicht mehr zufällig fehl.',
+      },
+    ],
+  },
+  {
+    version: '1.241.1', date: '2026-12-31', changes: [
+      {
+        en: 'Player preparation: after replaying a game, “Back to card” returns you to the same place in the list of games instead of the top of the page. The browser’s back button now also leads from the game to the player card, no longer straight to the search.',
+        de: 'Spielervorbereitung: Nach dem Nachspielen einer Partie führt „Zurück zur Karte“ wieder an dieselbe Stelle der Partienliste statt an den Seitenanfang. Auch „Zurück“ im Browser geht von der Partie zur Spielerkarte und nicht mehr gleich bis zur Suche.',
+      },
+    ],
+  },
+  {
+    version: '1.241.0', date: '2026-12-31', changes: [
+      {
+        en: 'New golden line icons on the tiles of the start page and wherever a list is still empty (games, favourites, e-books, worksheets, leaderboards, videos, training history). They follow the light, dark and e-ink look.',
+        de: 'Neue goldene Linien-Symbole auf den Kacheln der Startseite und dort, wo eine Liste noch leer ist (Partien, Favoriten, E-Books, Aufgabenblätter, Bestenlisten, Videos, Trainingsverlauf). Sie passen sich hellem, dunklem und E-Ink-Design an.',
+      },
+    ],
+  },
+  {
+    version: '1.240.1', date: '2026-12-31', changes: [
+      {
+        en: 'Player preparation: importing games is stricter about who played. An initial only counts when it stands in the same place as the first name, and games from before 1970 no longer move to a similarly named player just because one source gives a FIDE ID.',
+        de: 'Spielervorbereitung: Beim Einlesen wird genauer geprüft, wer gespielt hat. Eine Initiale zählt nur, wenn sie an derselben Stelle wie der Vorname steht, und Partien vor 1970 wandern nicht mehr zu einem ähnlich benannten Spieler, nur weil eine Quelle eine FIDE-ID nennt.',
+      },
+    ],
+  },
+  {
+    version: '1.240.0', date: '2026-12-31', changes: [
+      {
+        en: 'Player preparation: when games are imported, the same game is now recognised even if two sources spell a player differently or only one of them knows the opponent. Missing ratings, event and round are filled in from the other source. Players with similar surnames but different first names stay separate. Contributed by joshovi.',
+        de: 'Spielervorbereitung: Beim Einlesen wird dieselbe Partie jetzt auch erkannt, wenn zwei Quellen einen Spieler verschieden schreiben oder nur eine den Gegner kennt. Fehlende Elo, Turnier und Runde kommen aus der anderen Quelle. Spieler mit ähnlichem Nachnamen, aber anderem Vornamen bleiben getrennt. Beigetragen von joshovi.',
+      },
+    ],
+  },
+  {
     version: '1.239.0', date: '2026-12-31', changes: [
       {
         en: '“In which repertoires?”: “Go through all” opens the lines found one after another in the reading view, each starting at the position you searched for.',
@@ -73,7 +361,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.234.0', date: '2026-12-30', changes: [
       {
-        en: 'Combined tree: moves can now also be sorted by evaluation, best move for the side to move first; a move that mates is always on top. Evaluations up to 0.70 now have a grey field, so they stand out in light and dark mode.',
+        en: 'Merged tree: moves can now also be sorted by evaluation, best move for the side to move first; a move that mates is always on top. Evaluations up to 0.70 now have a grey field, so they stand out in light and dark mode.',
         de: 'Gesamtbaum: Die Züge lassen sich jetzt auch nach Bewertung sortieren, der beste Zug für die Seite am Zug steht oben; ein Zug, der matt setzt, immer zuerst. Bewertungen bis 0,70 haben jetzt ein graues Feld und heben sich im hellen und dunklen Design ab.',
       },
     ],
@@ -89,7 +377,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.233.3', date: '2026-12-30', changes: [
       {
-        en: 'Combined tree: if a position has both a finished game analysis and a value from the Lichess database, the deeper one is now shown.',
+        en: 'Merged tree: if a position has both a finished game analysis and a value from the Lichess database, the deeper one is now shown.',
         de: 'Gesamtbaum: Gibt es zu einer Stellung eine fertige Partie-Analyse und einen Wert aus der Lichess-Datenbank, zählt jetzt der tiefere.',
       },
     ],
@@ -97,11 +385,11 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.233.2', date: '2026-12-30', changes: [
       {
-        en: 'Combined tree: if a pawn can be captured en passant, the position now shows its own evaluation. Before, it could show the one for the same position without that capture.',
+        en: 'Merged tree: if a pawn can be captured en passant, the position now shows its own evaluation. Before, it could show the one for the same position without that capture.',
         de: 'Gesamtbaum: Kann ein Bauer en passant geschlagen werden, zeigt die Stellung jetzt ihre eigene Bewertung. Vorher konnte dort die der gleichen Stellung ohne diesen Zug stehen.',
       },
       {
-        en: 'Combined tree: the blunder risk next to the engine no longer stays empty now and then.',
+        en: 'Merged tree: the blunder risk next to the engine no longer stays empty now and then.',
         de: 'Gesamtbaum: Die Fehlergefahr neben der Engine bleibt nicht mehr hin und wieder leer.',
       },
     ],
@@ -109,7 +397,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.233.1', date: '2026-12-30', changes: [
       {
-        en: 'Internal: the automated screen check now also photographs the plans and the combined tree of a repertoire, the endgame trainer, “My videos”, the year in review and about 140 further views and dialogs. It also notices untranslated labels for screen readers.',
+        en: 'Internal: the automated screen check now also photographs the plans and the merged tree of a repertoire, the endgame trainer, “My videos”, the year in review and about 140 further views and dialogs. It also notices untranslated labels for screen readers.',
         de: 'Intern: Die automatische Bildschirmprüfung fotografiert jetzt auch die Pläne und den Gesamtbaum eines Repertoires, den Endspieltrainer, „Meine Videos“, den Jahresrückblick und rund 140 weitere Ansichten und Dialoge. Außerdem bemerkt sie unübersetzte Beschriftungen für Vorleseprogramme.',
       },
     ],
@@ -117,7 +405,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.233.0', date: '2026-12-30', changes: [
       {
-        en: 'Combined tree: evaluations can now come from the complete Lichess database. Positions it knows show their value right away instead of being calculated in your browser.',
+        en: 'Merged tree: evaluations can now come from the complete Lichess database. Positions it knows show their value right away instead of being calculated in your browser.',
         de: 'Gesamtbaum: Bewertungen können jetzt aus der gesamten Lichess-Datenbank kommen. Stellungen, die sie kennt, zeigen ihren Wert sofort, statt dass dein Browser rechnet.',
       },
     ],
@@ -125,23 +413,23 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.232.0', date: '2026-12-30', changes: [
       {
-        en: 'Combined tree: an engine can now run alongside the tree. It uses the engine and depth from the analysis board, and clicking a move in a line takes you there in the tree.',
+        en: 'Merged tree: an engine can now run alongside the tree. It uses the engine and depth from the analysis board, and clicking a move in a line takes you there in the tree.',
         de: 'Gesamtbaum: Neben dem Baum kann jetzt eine Engine mitlaufen, mit Engine und Tiefe aus dem Analysebrett. Ein Klick auf einen Zug einer Linie führt im Baum dorthin.',
       },
       {
-        en: 'Combined tree: below the engine lines you see how easy it is to go wrong in this position (low, medium, high), on request for both sides.',
+        en: 'Merged tree: below the engine lines you see how easy it is to go wrong in this position (low, medium, high), on request for both sides.',
         de: 'Gesamtbaum: Unter den Engine-Linien steht, wie leicht man in dieser Stellung einen Fehler macht (gering, mittel, hoch), auf Wunsch für beide Seiten.',
       },
       {
-        en: 'Combined tree: you can add symbols such as !? or ± and a comment to your own moves.',
+        en: 'Merged tree: you can add symbols such as !? or ± and a comment to your own moves.',
         de: 'Gesamtbaum: An eigene Züge kannst du Zeichen wie !? oder ± und einen Kommentar schreiben.',
       },
       {
-        en: 'Combined tree on wide screens: comments and engine have a fixed place next to the board, and each switch sits where it takes effect.',
+        en: 'Merged tree on wide screens: comments and engine have a fixed place next to the board, and each switch sits where it takes effect.',
         de: 'Gesamtbaum in der breiten Ansicht: Kommentar und Engine haben einen festen Platz neben dem Brett, und jeder Schalter steht dort, wo er wirkt.',
       },
       {
-        en: 'Combined tree: evaluations can also come from the Lichess database once the server has loaded them.',
+        en: 'Merged tree: evaluations can also come from the Lichess database once the server has loaded them.',
         de: 'Gesamtbaum: Bewertungen können auch aus der Lichess-Datenbank kommen, sobald sie auf dem Server eingespielt sind.',
       },
     ],
@@ -189,7 +477,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         de: 'Repertoires: Die neue Seite „Pläne“ zeigt je Kapitel, wohin deine Figuren meist gehen, in welcher Reihenfolge und worauf als Antwort. Diese Merkregeln kannst du festhalten, umformulieren, mit Notizen versehen und durch eigene ergänzen.',
       },
       {
-        en: 'Full repertoire tree: comments on the current position from all your repertoires, move marks such as ! and ?, the trend of recent years and an evaluation for each move.',
+        en: 'Merged tree: comments on the current position from all your repertoires, move marks such as ! and ?, the trend of recent years and an evaluation for each move.',
         de: 'Gesamtbaum: Kommentare zur aktuellen Stellung aus allen deinen Repertoires, Zeichen wie ! und ? an den Zügen, der Trend der letzten Jahre und eine Bewertung je Zug.',
       },
       {
@@ -1237,7 +1525,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.199.0', date: '2026-12-23', changes: [
       {
-        en: 'Combined tree: “Train from here” starts from the position shown. “Repeat lines” opens the trainer with the lines through this position, “Practise positions” asks positions across all chosen repertoires and repeats only the wrong ones. Lines you have already learned keep their review date when you learn them again.',
+        en: 'Merged tree: “Train from here” starts from the position shown. “Repeat lines” opens the trainer with the lines through this position, “Practise positions” asks positions across all chosen repertoires and repeats only the wrong ones. Lines you have already learned keep their review date when you learn them again.',
         de: 'Gesamtbaum: „Ab hier trainieren“ startet ab der gezeigten Stellung. „Linien wiederholen“ öffnet den Trainer mit den Linien durch diese Stellung, „Stellungen üben“ fragt Stellungen quer durch alle gewählten Repertoires ab und wiederholt auf Wunsch nur die falschen. Schon gelernte Linien behalten ihren Termin, wenn man sie noch einmal lernt.',
       },
     ],
@@ -1245,7 +1533,7 @@ export const CHANGELOG: ChangelogEntry[] = [
   {
     version: '1.198.0', date: '2026-12-23', changes: [
       {
-        en: 'New page “Combined tree” (Repertoires, ☰ menu and dashboard): one move tree across all chosen repertoires of a colour. Each move shows which repertoires it comes from, transpositions between repertoires are found, and database moves can be shown to spot gaps. The position index is rebuilt once after the update; until then some repertoires are marked as still loading.',
+        en: 'New page “Merged tree” (Repertoires, ☰ menu and dashboard): one move tree across all chosen repertoires of a colour. Each move shows which repertoires it comes from, transpositions between repertoires are found, and database moves can be shown to spot gaps. The position index is rebuilt once after the update; until then some repertoires are marked as still loading.',
         de: 'Neue Seite „Gesamtbaum“ (Repertoires, ☰-Menü und Startseite): ein Zugbaum über alle gewählten Repertoires einer Farbe. Bei jedem Zug steht, aus welchen Repertoires er kommt, Zugumstellungen zwischen Repertoires werden gefunden, und mit den Datenbankzügen sieht man Lücken. Der Stellungsindex wird nach dem Update einmal neu aufgebaut; bis dahin sind einzelne Repertoires als „wird noch eingelesen“ gekennzeichnet.',
       },
     ],

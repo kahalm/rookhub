@@ -1,8 +1,8 @@
-<div class="eb-page" [class.eb-page--anon]="anonymous">
+<div class="eb-page">
   <div class="header">
-    <!-- Falz-Runde 16.10.: am Handy steht der Einleitungssatz nur im ⓘ am Titel (drei Zeilen über dem Regal). -->
-    <h1><mat-icon>menu_book</mat-icon> {{ 'ebooks.title' | translate }}
-      <app-help-hint class="eb-title-hint" [text]="('ebooks.intro' | translate) + '\n\n' + ('ebooks.introMore' | translate)" /></h1>
+    <!-- Erklärsatz auf jeder Breite nur im ⓘ am Titel, wie bei allen Übersichten (DESIGN 5.1). -->
+    <h1 class="overview-title">{{ 'ebooks.title' | translate }}
+      <app-help-hint class="eb-title-hint" icon="info_outline" [text]="('ebooks.intro' | translate) + '\n\n' + ('ebooks.introMore' | translate)" /></h1>
     <div class="header-actions">
       @if (!anonymous && (list?.canManageAll || manageable.length > 0)) {
         <button mat-stroked-button type="button" (click)="toggleSelecting()" [attr.aria-pressed]="selecting()">
@@ -37,11 +37,7 @@
       }
     </div>
   </div>
-  <!-- d3-rk-ebooks-anon-vorlauf-zu-lang: ohne Anmeldung erklärt das Banner, was man sieht — der Einleitungssatz steht
-       dann nur im ⓘ am Titel (wie am Handy), das Regal rückt ≈ 32 px höher. -->
-  @if (!anonymous) {
-    <p class="intro">{{ 'ebooks.intro' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'ebooks.introMore' | translate" /></span></p>
-  } @else {
+  @if (anonymous) {
     <div class="eb-anon" role="note">
       <mat-icon>person_outline</mat-icon>
       <span>{{ 'ebooks.anonymous.banner' | translate }}</span>
@@ -148,7 +144,7 @@
         <button mat-icon-button type="button" (click)="closeCollection()" [appIconLabel]="'ebooks.collection.back' | translate"><mat-icon>arrow_back</mat-icon></button>
         <mat-icon class="eb-coll-icon">folder_open</mat-icon>
         <h2>{{ coll.name }}</h2>
-        <span class="eb-coll-count">{{ (coll.bookCount === 1 ? 'ebooks.collection.countOne' : 'ebooks.collection.count') | translate: { n: coll.bookCount } }}</span>
+        <span class="eb-coll-count">{{ (coll.bookCount === 1 ? 'ebooks.collection.countOne' : 'ebooks.collection.count') | translate: { n: num(coll.bookCount) } }}</span>
         @if (list.canManageAll) {
           <span class="eb-spacer"></span>
           <button mat-icon-button type="button" [matMenuTriggerFor]="collMenu" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
@@ -182,7 +178,7 @@
 
     @if (items.length === 0) {
       <div class="empty-state eb-empty">
-        <mat-icon>menu_book</mat-icon>
+        <app-gold-icon name="book" />
         <p>{{ (filtered ? 'ebooks.emptyFiltered' : 'ebooks.empty') | translate }}</p>
         @if (filtered) {
           <!-- c1-eb-filter-empty-no-reset: der Leerzustand bietet immer einen Weg weiter (DESIGN 5.10). -->
@@ -199,11 +195,11 @@
             <mat-card class="eb-card eb-card--folder rh-tile">
               <button type="button" class="eb-cover eb-folder" (click)="openCollection(coll.id)" [attr.aria-label]="coll.name">
                 @if (coverUrl(book); as url) { <img [src]="url" [alt]="''" loading="lazy" decoding="async" /> }
-                <span class="eb-folder-badge"><mat-icon>folder</mat-icon>{{ coll.bookCount }}</span>
+                <span class="eb-folder-badge"><mat-icon>folder</mat-icon>{{ num(coll.bookCount) }}</span>
               </button>
               <mat-card-content class="eb-body">
                 <button type="button" class="eb-title eb-folder-title rh-tile-target" (click)="openCollection(coll.id)">{{ coll.name }}</button>
-                <div class="eb-meta"><span>{{ (coll.bookCount === 1 ? 'ebooks.collection.countOne' : 'ebooks.collection.count') | translate: { n: coll.bookCount } }}</span></div>
+                <div class="eb-meta"><span>{{ (coll.bookCount === 1 ? 'ebooks.collection.countOne' : 'ebooks.collection.count') | translate: { n: num(coll.bookCount) } }}</span></div>
               </mat-card-content>
               <div class="eb-actions">
                 <button mat-flat-button color="primary" class="eb-act" type="button" (click)="openCollection(coll.id)"
@@ -221,7 +217,7 @@
                 <img [src]="url" [alt]="''" loading="lazy" decoding="async" />
               } @else {
                 <span class="eb-cover-fallback" aria-hidden="true">
-                  <mat-icon>{{ readable(book) ? 'picture_as_pdf' : 'book' }}</mat-icon>
+                  <app-gold-icon name="book" [size]="40" />
                   <span class="eb-cover-title">{{ bookTitle(book) }}</span>
                 </span>
               }
@@ -239,24 +235,25 @@
                 @if (book.author) {
                   <span class="eb-author">
                     @for (n of authorNames(book.author); track n; let last = $last) {
-                      <button type="button" class="eb-author-link rh-tile-above" [matTooltip]="'ebooks.filter.byAuthor' | translate: { name: n }"
-                              (click)="setAuthor(n)">{{ n }}</button>@if (!last) {<span>, </span>}
+                      <!-- span statt button: Browser setzen Knöpfe als unteilbaren Block, „…“ kann sie nicht mitten im Namen kürzen. -->
+                      <span role="button" tabindex="0" class="eb-author-link rh-tile-above" [matTooltip]="'ebooks.filter.byAuthor' | translate: { name: n }"
+                            (click)="setAuthor(n)" (keydown.enter)="setAuthor(n)" (keydown.space)="$event.preventDefault(); setAuthor(n)">{{ n }}</span>@if (!last) {<span>, </span>}
                     }
                   </span>
                 }
-                @if (book.year) { <span class="eb-sep">·</span><span>{{ book.year }}</span> }
+                @if (book.year) { <span class="eb-sep">·</span><span class="eb-year">{{ book.year }}</span> }
               </div>
               <div class="eb-badges">
                 @for (f of formats(book); track f.label) {
                   <span class="chip eb-format" [matTooltip]="f.n > 1 ? ('ebooks.formatFiles' | translate: { n: f.n }) : ''">{{ f.label }}</span>
                 }
                 @if (book.targetMinElo != null) { <span class="chip eb-elo-badge" [matTooltip]="'ebooks.eloHint' | translate">{{ 'ebooks.eloBadge' | translate: { n: book.targetMinElo } }}</span> }
-                @if (book.pageCount) { <span class="chip">{{ (book.pageCount === 1 ? 'ebooks.pagesOne' : 'ebooks.pages') | translate: { n: book.pageCount } }}</span> }
+                @if (book.pageCount) { <span class="chip">{{ (book.pageCount === 1 ? 'ebooks.pagesOne' : 'ebooks.pages') | translate: { n: num(book.pageCount) } }}</span> }
                 @if (book.processing) { <span class="chip eb-processing" [matTooltip]="'ebooks.processingHint' | translate"><mat-icon>hourglass_top</mat-icon>{{ 'ebooks.processing' | translate }}</span> }
                 @if (book.translations?.length) {
                   <span class="chip" [matTooltip]="'ebooks.translation.badgeHint' | translate"><mat-icon>translate</mat-icon>{{ book.translations!.join(' ').toUpperCase() }}</span>
                 }
-                @if (book.diagramCount > 0) { <span class="chip"><mat-icon>grid_on</mat-icon>{{ (book.diagramCount === 1 ? 'ebooks.diagramsOne' : 'ebooks.diagrams') | translate: { n: book.diagramCount } }}</span> }
+                @if (book.diagramCount > 0) { <span class="chip"><mat-icon>grid_on</mat-icon>{{ (book.diagramCount === 1 ? 'ebooks.diagramsOne' : 'ebooks.diagrams') | translate: { n: num(book.diagramCount) } }}</span> }
                 @if (book.canManage) {
                   <span class="chip eb-vis" [matTooltip]="'ebooks.visibilityLabel' | translate">
                     <mat-icon>{{ visibilityKey(book) === 'onlyMe' ? 'lock' : visibilityKey(book) === 'everyone' ? 'public' : 'group' }}</mat-icon>
@@ -279,7 +276,6 @@
                   <mat-icon>download</mat-icon><span class="eb-act-label">{{ 'ebooks.download' | translate }}</span>
                 </a>
               }
-              <span class="eb-spacer"></span>
               <button mat-icon-button [matMenuTriggerFor]="cardMenu" [appIconLabel]="'common.moreActions' | translate">
                 <mat-icon>more_vert</mat-icon>
               </button>

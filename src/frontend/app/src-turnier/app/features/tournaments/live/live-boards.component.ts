@@ -117,9 +117,14 @@ interface ShownMatch { match: LiveMatchSlot; home: string; away: string; boards:
                          placeholder="lichess.org/broadcast/… · chess.com/events/…" autocomplete="off" />
                   <mat-hint>{{ 'tournaments.live.linkHint' | translate }}</mat-hint>
                 </mat-form-field>
-                <button mat-flat-button type="submit" [disabled]="linking() || !linkUrl().trim()">
-                  {{ 'tournaments.live.link' | translate }}
-                </button>
+                <div class="link-go">
+                  <button mat-flat-button type="submit" [disabled]="linking() || !linkUrl().trim()">
+                    {{ 'tournaments.live.link' | translate }}
+                  </button>
+                  @if (!linking() && !linkUrl().trim()) {
+                    <span class="why" role="status">{{ 'tournaments.live.linkFirst' | translate }}</span>
+                  }
+                </div>
               </form>
             } @else {
               <button mat-stroked-button type="button" (click)="loginToLink()">{{ 'tournaments.live.loginToLink' | translate }}</button>

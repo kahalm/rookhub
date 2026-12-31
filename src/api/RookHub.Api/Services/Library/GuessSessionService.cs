@@ -623,7 +623,10 @@ public class GuessSessionService
             TotalGuesses = Math.Max(totalGuesses ?? await CountGuessablePliesAsync(session, ct), moves.Count),
         };
 
-        if (withPosition && session.Status == GuessSessionStatus.Running)
+        if (!withPosition) return dto;
+
+        var done = session.Status == GuessSessionStatus.Done;
+        if (!done)
         {
             var pos = await _db.GameAnalysisPositions.AsNoTracking()
                 .FirstOrDefaultAsync(p => p.GameAnalysisId == session.GameAnalysisId && p.GameMoveUci != "" && p.Ply == session.CurrentPly, ct);
@@ -640,42 +643,50 @@ public class GuessSessionService
                     LastMoveUci = previous?.GameMoveUci,
                 };
             }
+        }
 
-            // Die Partie bis zur aktuellen Aufgabe zum Durchblättern. Je Zug wird die Stellung DANACH
-            // geliefert — das ist die `Fen` des FOLGENDEN Halbzugs (eine Stellungszeile hält immer
-            // die Stellung VOR ihrem Zug). Für den letzten Eintrag ist das die AUFGABENSTELLUNG; die
-            // Liste hört damit genau vor der Lösung auf und kann sie nicht verraten.
-            if (session.CurrentPly > 0)
+        // Die Partie bis zur aktuellen Aufgabe zum Durchblättern. Je Zug wird die Stellung DANACH
+        // geliefert — das ist die `Fen` des FOLGENDEN Halbzugs (eine Stellungszeile hält immer
+        // die Stellung VOR ihrem Zug). Für den letzten Eintrag ist das die AUFGABENSTELLUNG; die
+        // Liste hört damit genau vor der Lösung auf und kann sie nicht verraten. Ist der Lauf beendet,
+        // gibt es nichts mehr zu verraten: dann kommt die ganze Partie samt Schlusszug.
+        if (done || session.CurrentPly > 0)
+        {
+            var end = done ? int.MaxValue : session.CurrentPly;
+            var played = await _db.GameAnalysisPositions.AsNoTracking()
+                .Where(p => p.GameAnalysisId == session.GameAnalysisId && p.GameMoveUci != "" && p.Ply <= end)
+                .OrderBy(p => p.Ply)
+                // `Analyzed` statt der Kandidatenliste selbst: die ist LONGTEXT und wuerde hier
+                // fuer JEDEN gespielten Halbzug mitgelesen, nur um ein Ja/Nein zu bekommen.
+                .Select(p => new { p.Ply, p.Fen, p.GameMoveSan, p.GameMoveUci, Analyzed = p.CandidatesJson != null })
+                .ToListAsync(ct);
+            var answered = moves.Select(m => m.Ply).ToHashSet();
+            if (played.Count > 0)
             {
-                var played = await _db.GameAnalysisPositions.AsNoTracking()
-                    .Where(p => p.GameAnalysisId == session.GameAnalysisId && p.GameMoveUci != "" && p.Ply <= session.CurrentPly)
-                    .OrderBy(p => p.Ply)
-                    // `Analyzed` statt der Kandidatenliste selbst: die ist LONGTEXT und wuerde hier
-                    // fuer JEDEN gespielten Halbzug mitgelesen, nur um ein Ja/Nein zu bekommen.
-                    .Select(p => new { p.Ply, p.Fen, p.GameMoveSan, p.GameMoveUci, Analyzed = p.CandidatesJson != null })
-                    .ToListAsync(ct);
-                var answered = moves.Select(m => m.Ply).ToHashSet();
-                if (played.Count > 0)
+                var comments = await _comments.ForAnalysisAsync(session.GameAnalysisId, language, ct);
+                dto.CommentLanguages = comments.Languages.ToList();
+                dto.CommentLanguage = comments.Language;
+                dto.StartFen = played[0].Fen;
+                for (var i = 0; i < played.Count && played[i].Ply < end; i++)
                 {
-                    var comments = await _comments.ForAnalysisAsync(session.GameAnalysisId, language, ct);
-                    dto.CommentLanguages = comments.Languages.ToList();
-                    dto.CommentLanguage = comments.Language;
-                    dto.StartFen = played[0].Fen;
-                    for (var i = 0; i + 1 < played.Count && played[i].Ply < session.CurrentPly; i++)
-                        dto.History.Add(new GuessHistoryMoveDto
-                        {
-                            Ply = played[i].Ply,
-                            MoveNumber = played[i].Ply / 2 + 1,
-                            White = played[i].Ply % 2 == 0,
-                            San = played[i].GameMoveSan,
-                            Uci = played[i].GameMoveUci,
-                            Fen = played[i + 1].Fen,
-                            Comment = comments.ByPly.TryGetValue(played[i].Ply, out var c) ? c.Text : null,
-                            CommentLanguage = comments.ByPly.TryGetValue(played[i].Ply, out var cl)
-                                && !string.Equals(cl.Language, comments.Language, StringComparison.OrdinalIgnoreCase)
-                                    ? cl.Language : null,
-                            Skipped = SkipReason(session, played[i].Ply, played[i].Analyzed, answered),
-                        });
+                    // Hinter dem Schlusszug steht keine Stellungszeile mehr — seine Stellung wird ausgespielt.
+                    var after = i + 1 < played.Count ? played[i + 1].Fen
+                        : done ? MoveComparisonBoard.PlayUci(played[i].Fen, played[i].GameMoveUci) : null;
+                    if (after is null) break;
+                    dto.History.Add(new GuessHistoryMoveDto
+                    {
+                        Ply = played[i].Ply,
+                        MoveNumber = played[i].Ply / 2 + 1,
+                        White = played[i].Ply % 2 == 0,
+                        San = played[i].GameMoveSan,
+                        Uci = played[i].GameMoveUci,
+                        Fen = after,
+                        Comment = comments.ByPly.TryGetValue(played[i].Ply, out var c) ? c.Text : null,
+                        CommentLanguage = comments.ByPly.TryGetValue(played[i].Ply, out var cl)
+                            && !string.Equals(cl.Language, comments.Language, StringComparison.OrdinalIgnoreCase)
+                                ? cl.Language : null,
+                        Skipped = SkipReason(session, played[i].Ply, played[i].Analyzed, answered),
+                    });
                 }
             }
         }

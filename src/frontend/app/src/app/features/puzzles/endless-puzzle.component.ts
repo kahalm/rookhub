@@ -485,18 +485,21 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     // Verlassen, darf kein unsichtbarer Lauf mehr beginnen (und kein Dialog über der nächsten Seite aufgehen).
     if (this.destroyed) return;
     ++this.run.runGeneration;   // laufenden Hintergrund-Prefetch für diesen Run entwerten
-    this.view.askSolveMode();   // Spielweise gilt für den ganzen LAUF, nicht je Puzzle
-    this.run.profile.clampConfig();
-    this.saveConfig();
-    this.previousPuzzleId = null;
-    this.run.start();
+    // Spielweise gilt für den ganzen LAUF, nicht je Puzzle; der Lauf (und seine Uhr) beginnt erst nach der Wahl.
+    this.view.askSolveMode(() => {
+      this.run.profile.clampConfig();
+      this.saveConfig();
+      this.previousPuzzleId = null;
+      this.run.start();
+      this.requestRender();
+    });
   }
 
   resumeGame(): void {
     if (!this.run.activeGameState()) return;
     ++this.run.runGeneration;   // laufenden Hintergrund-Prefetch entwerten
-    this.view.askSolveMode();   // fortgesetzter Lauf ist derselbe Bereich → nach der ersten Wahl stumm
-    this.run.resume();
+    // Fortgesetzter Lauf ist derselbe Bereich → nach der ersten Wahl stumm.
+    this.view.askSolveMode(() => { this.run.resume(); this.requestRender(); });
   }
 
   archiveAndStartNew(): void {
@@ -828,6 +831,8 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
 
   override reviewNext(): void { this.stopCountdown(); this.cancelAutoAdvance(); this.reviewGoTo(this.reviewIndex + 1); }
   override reviewPrev(): void { this.stopCountdown(); this.cancelAutoAdvance(); this.reviewGoTo(this.reviewIndex - 1); }
+  override reviewFirst(): void { this.cancelAutoAdvance(); super.reviewFirst(); }
+  override reviewLast(): void { this.cancelAutoAdvance(); super.reviewLast(); }
 
   /** Nach alternativem (eigenem) Mattweg die vom Puzzle vorgesehene Lösung von vorne durchspielen. */
   override showOriginalSolution(): void { this.stopCountdown(); this.cancelAutoAdvance(); this.playSolutionFromStart(); }

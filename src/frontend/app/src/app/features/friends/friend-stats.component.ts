@@ -131,7 +131,37 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
         <mat-card class="themes-card">
           <h2 class="card-title">{{ 'friends.stats.themes' | translate }}</h2>
           @if (themeRows.length > 0) {
-            <table class="compare-table">
+            <!-- d15: ab 600 px Genauigkeit und Versuche als eigene Spalten je Person (DESIGN 5.3), am Handy reicht die
+                 Breite dafür nicht: dort „71 % (7)“ mit Erklärzeile. Beide Fassungen im Markup, CSS schaltet. -->
+            <table class="compare-table themes-wide">
+              <colgroup><col><col class="acc"><col class="att"><col class="acc"><col class="att"></colgroup>
+              <thead>
+                <tr class="person-row">
+                  <th rowspan="2" scope="col">{{ 'friends.stats.theme' | translate }}</th>
+                  <th colspan="2" scope="colgroup" class="person you-col">{{ 'friends.stats.you' | translate }}</th>
+                  <th colspan="2" scope="colgroup" class="person friend-col" [matTooltip]="friend.displayName || friend.username">{{ friend.displayName || friend.username }}</th>
+                </tr>
+                <tr>
+                  <th scope="col">{{ 'stats.accuracy' | translate }}</th>
+                  <th scope="col" class="att">{{ 'stats.attempts' | translate }}</th>
+                  <th scope="col">{{ 'stats.accuracy' | translate }}</th>
+                  <th scope="col" class="att">{{ 'stats.attempts' | translate }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (t of themeRows; track t.theme) {
+                  <tr>
+                    <td class="metric theme-cell">{{ t.theme | puzzleTheme }}</td>
+                    <td [class.win]="t.winner === 'mine'">@if (t.mine) { {{ t.mine.acc | pct }} } @else { – }</td>
+                    <td class="att">@if (t.mine) { {{ t.mine.attempts }} } @else { – }</td>
+                    <td [class.win]="t.winner === 'theirs'">@if (t.theirs) { {{ t.theirs.acc | pct }} } @else { – }</td>
+                    <td class="att">@if (t.theirs) { {{ t.theirs.attempts }} } @else { – }</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <p class="bracket-note">{{ 'friends.stats.inBrackets' | translate }}</p>
+            <table class="compare-table themes-phone">
               <colgroup><col><col class="num"><col class="num friend"></colgroup>
               <thead>
                 <tr>
@@ -184,30 +214,59 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
     /* a1-rk-freundesvergleich-spalte: mit der breiteren ersten Spalte keine harte Trennung mehr („Abzugsan-griff“);
        nur ein einzelnes überlanges Wort darf noch umbrechen. */
     .compare-table td.theme-cell { overflow-wrap: break-word; hyphens: manual; }
-    .compare-table col.num { width: 6rem; }
-    /* d12: die Freundesspalte wächst mit dem Namen (am Laptop passt „claude-dev-user“ ganz), am Handy bleibt 6 rem. */
-    .compare-table col.num.friend { width: clamp(6rem, 12ch + 1rem, 11rem); }
+    .compare-table col.num { width: 6.75rem; }
+    .compare-table col.acc { width: 7.25rem; }
+    .compare-table col.att { width: 5.5rem; }
+    /* d12: die Freundesspalte wächst mit dem Namen (am Laptop passt „claude-dev-user“ ganz), am Handy bleibt sie schmal. */
+    .compare-table col.num.friend { width: clamp(6.75rem, 12ch + 1.9rem, 11.9rem); }
     .vs-title { overflow-wrap: anywhere; }
     /* b1-rk-freundesvergleich-kopf-naht: Trennlinie je Zeile in einer Farbe — je Zelle aus currentColor hatte sie in der
        70-%-Namensspalte einen anderen Ton als in den Wertespalten, an der Spaltengrenze entstand eine Naht (DESIGN 3.1). */
     .compare-table tr { border-bottom: 1px solid var(--mat-sys-outline-variant); }
-    .compare-table th, .compare-table td { padding: 0.6rem 0.5rem; text-align: right; }
+    .compare-table th, .compare-table td { padding: 0.6rem 0.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+    /* Rechts von jedem Wert Platz für das Dreieck des besseren — so enden markierte und unmarkierte Zahlen gleich. */
+    .compare-table :is(th, td):not(:first-child) { padding-right: 1.4rem; }
     .compare-table th { font-size: 0.8rem; font-weight: 600; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .compare-table th:first-child, .compare-table td.metric { text-align: left; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .you-col { color: var(--mat-sys-primary) !important; }
-    td.win { font-weight: 700; color: var(--mat-sys-primary); }
-    td.win::after { content: ' ▲'; font-size: 0.7em; }
+    td.win { position: relative; font-weight: 700; color: var(--mat-sys-primary); }
+    td.win::after { content: '▲'; position: absolute; right: 0.5rem; font-size: 0.7em; line-height: 2; }
+    /* Themen-Vergleich ab 600 px: Personenkopf über zwei Spalten. Versuche tragen nie ein Dreieck, also auch keinen Platz dafür. */
+    .themes-phone, .bracket-note { display: none; }
+    .themes-wide .person-row { border-bottom: 0; }
+    .themes-wide .person-row th { vertical-align: bottom; }
+    .themes-wide th.person { text-align: center; padding-inline: 0.5rem; padding-bottom: 0; }
+    /* Erste Zelle der zweiten Kopfzeile ist eine Zahlenspalte, nicht die Themenspalte: rechtsbündig mit Dreieck-Platz. */
+    .themes-wide tr:nth-child(2) > th:first-child { padding-right: 1.4rem; text-align: right; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .themes-wide .att { padding-inline: 0 0.5rem; }
+    .themes-wide td.att { color: var(--mat-sys-on-surface-variant); }
+    .bracket-note { margin: -4px 0 8px; padding: 0 0.35rem; font-size: 0.8rem; color: var(--mat-sys-on-surface-variant); }
     .sub { font-size: 0.75rem; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
     @media (max-width: 768px) {
       .fs-container { padding: 0.75rem; }
       .compare-table th, .compare-table td { padding: 0.5rem 0.35rem; }
+      .compare-table :is(th, td):not(:first-child) { padding-right: 1.2rem; }
+      td.win::after { right: 0.3rem; }
       .card-title { padding: 0 0.35rem; }
-      .compare-table col.num { width: 5.5rem; }
+      .compare-table col.num { width: 6.25rem; }
+      .themes-wide tr:nth-child(2) > th:first-child { padding-right: 1.2rem; }
+      .compare-table col.acc { width: 6.75rem; }
+      .compare-table col.att { width: 5rem; }
     }
+    /* Am Handy 5.75 rem je Zahlenspalte: „66,7 %“ passt neben das Dreieck, und die Themenspalte bleibt so breit wie vor dem
+       Dreieck-Platz — sonst bricht „Königsflügelangriff“ mitten im Wort um (d15-Nachprüfung). */
     @media (max-width: 599.98px) {
-      .compare-table col.num.friend { width: 6rem; }
+      .themes-wide { display: none; }
+      .themes-phone { display: table; }
+      .bracket-note { display: block; }
+      .compare-table col.num, .compare-table col.num.friend { width: 5.75rem; }
+      /* Rechtsbündige Zahlen brauchen links keinen Rand; so bleibt „100 % (18)“ in der schmaleren Spalte einzeilig. */
+      .compare-table :is(th, td):not(:first-child) { padding-left: 0; padding-right: 1.05rem; }
+      td.win::after { right: 0.2rem; }
     }
-    @media (max-width: 299.98px) { .compare-table col.num, .compare-table col.num.friend { width: 30%; } .compare-table th, .compare-table td { padding-inline: 2px; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+    @media (max-width: 299.98px) { .compare-table col.num, .compare-table col.num.friend { width: 33%; } .compare-table th, .compare-table td { padding-inline: 2px; } .compare-table :is(th, td):not(:first-child) { padding-right: 0.6rem; } td.win::after { right: 0; }
+      /* 195 px (UI-Größe 200 %): kleinere Zahlen und Kartenpolster, damit „1510“ und „66,7 %“ neben dem Dreieck einzeilig bleiben. */
+      .compare-table td { font-size: 0.75rem; } mat-card { padding-inline: 0.5rem; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
   `]
 })
 export class FriendStatsComponent implements OnInit {

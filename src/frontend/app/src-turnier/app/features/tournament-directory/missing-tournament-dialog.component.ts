@@ -27,10 +27,7 @@ import { TournamentDirectoryService } from './tournament-directory.service';
   ],
   template: `
     <!-- UI-Sweep 2026-11-10 (d10-t-melden-dialog-einleitung-absatz): ein Satz Einleitung, die Erklaerung hinter dem ?. -->
-    <h2 mat-dialog-title>
-      {{ 'tournamentDirectory.missing.title' | translate }}
-      <app-help-hint [text]="'tournamentDirectory.missing.leadMore' | translate" />
-    </h2>
+    <h2 mat-dialog-title>{{ 'tournamentDirectory.missing.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'tournamentDirectory.missing.leadMore' | translate" /></span></h2>
 
     <!-- d8-t-dialog-scroll-hint-fehlt: scrollt am Laptop/Handy/Boox — Weiterscroll-Schatten (DESIGN 5.6) -->
     <mat-dialog-content class="rh-scroll-hint">

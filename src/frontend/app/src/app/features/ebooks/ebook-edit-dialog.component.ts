@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DoCheck, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { HttpEventType } from '@angular/common/http';
@@ -40,7 +40,7 @@ export interface EbookEditDialogData {
     MatInputModule, MatProgressBarModule, TextFieldModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ (isNew ? 'ebooks.dialog.uploadTitle' : 'ebooks.dialog.editTitle') | translate }}</h2>
-    <mat-dialog-content>
+    <mat-dialog-content class="rh-scroll-hint">
       @if (isNew) {
         <div class="file-row">
           <input #fileInput type="file" [accept]="accept" hidden (change)="onFile($event)" />
@@ -118,8 +118,7 @@ export interface EbookEditDialogData {
     </mat-dialog-actions>
   `,
   styles: [`
-    /* Scrollkante sichtbar (c1-eb-upload-disabled-no-reason): was unter der Linie liegt, ist nur weggescrollt. */
-    mat-dialog-content { display: flex; flex-direction: column; gap: 4px; max-height: 70vh; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+    mat-dialog-content { display: flex; flex-direction: column; gap: 4px; max-height: 70vh; }
     /* Knopfleiste mit Grund (.why): global in styles.scss (DESIGN 5.6, d8-rk-dialog-aktionen-umbruch). */
     .full { width: 100%; }
     /* Dynamischer Hinweisbereich reserviert unten nichts — 12 px Luft bis zur schwebenden Beschriftung des nächsten Felds. */
@@ -127,7 +126,7 @@ export interface EbookEditDialogData {
     .two { display: grid; grid-template-columns: 1fr minmax(110px, 140px); gap: 8px; }
     .file-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
     .file-name { flex: 1 1 160px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .9rem; }
-    .hint { margin: 0 0 8px; font-size: .85rem; opacity: .7; }
+    .hint { margin: 0 0 8px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
     .groups { display: flex; flex-direction: column; margin-top: 4px; }
     .anon-hint { display: flex; align-items: flex-start; gap: 6px; mat-icon { flex: 0 0 auto; font-size: 18px; width: 18px; height: 18px; } }
     .groups-title { font-weight: 500; margin-bottom: 2px; }
@@ -139,7 +138,7 @@ export interface EbookEditDialogData {
     @media (max-width: 480px) { .two { grid-template-columns: 1fr minmax(88px, 110px); } }
   `],
 })
-export class EbookEditDialogComponent {
+export class EbookEditDialogComponent implements DoCheck {
   readonly data = inject<EbookEditDialogData>(MAT_DIALOG_DATA);
   private ref = inject(MatDialogRef<EbookEditDialogComponent, Ebook | null>);
   private ebooks = inject(EbookService);
@@ -164,6 +163,12 @@ export class EbookEditDialogComponent {
     ...(this.data.ebook?.hasTree || this.data.ebook?.defaultBoardMode === 'tree' ? ['tree'] : [])];
   readonly busy = signal(false);
   readonly progress = signal<number | null>(null);
+
+  /** Escape und Klick daneben schließen, solange nichts verloren geht: nichts eingegeben, nichts unterwegs. */
+  private readonly initial = JSON.stringify(this.meta());
+  ngDoCheck(): void {
+    this.ref.disableClose = this.busy() || this.file != null || JSON.stringify(this.meta()) !== this.initial;
+  }
 
   get canSave(): boolean {
     return this.title.trim().length > 0 && (!this.isNew || this.file != null);

@@ -32,6 +32,7 @@ h3 { margin: 0; font-size: 0.95rem; font-weight: 500; }
 .name { overflow-wrap: anywhere; }
 
 .source { margin: 0; font-size: 0.85rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; }
+.source.rh-dots { column-gap: 0.7em; }
 .inline-spinner { display: inline-block; }
 .muted { color: var(--mat-sys-on-surface-variant); }
 .error { color: var(--mat-sys-error); margin: 0; }
@@ -39,7 +40,7 @@ h3 { margin: 0; font-size: 0.95rem; font-weight: 500; }
 .oesb-preview { align-self: flex-start; }
 
 /* Eigener Scrollkasten: fuenf Spalten sind am Handy breiter als der Dialog (DESIGN 4.4). */
-.table-scroll { overflow-x: auto; }
+.table-scroll { flex: none; overflow-x: auto; }
 .result { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
 .result th, .result td {
   padding: 0.35rem 0.5rem;

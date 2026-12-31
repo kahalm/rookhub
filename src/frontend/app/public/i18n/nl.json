@@ -147,10 +147,17 @@
     "live_chesscom_unavailable": "chess.com is nu niet bereikbaar — probeer het over een minuut opnieuw."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Kalender",
+      "prevMonthLabel": "Vorige maand",
+      "nextMonthLabel": "Volgende maand"
+    },
+    "reset": "Resetten",
     "optional": "Optioneel",
     "pickFriendFirst": "Kies eerst minstens één vriend.",
     "durationMinSec": "{{m}} min {{s}} s",
     "durationSec": "{{s}} s",
+    "openPuzzle": "Puzzel openen",
     "paginator": {
       "itemsPerPage": "Items per pagina:",
       "firstPage": "Eerste pagina",
@@ -235,6 +242,7 @@
       "catalog_request_approved": "Je aanvraag voor \"{{itemName}}\" is goedgekeurd",
       "catalog_request_declined": "Je aanvraag voor \"{{itemName}}\" is afgewezen",
       "tournament_nearby_new": "{{count}} nieuwe toernooien binnen {{radiusKm}} km van \"{{profileName}}\", bijv. {{firstName}}",
+      "tournament_nearby_new_one": "Nieuw toernooi binnen {{radiusKm}} km van \"{{profileName}}\": {{firstName}}",
       "tournament_changed": "\"{{tournamentName}}\" is gewijzigd: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "\"{{tournamentName}}\" ({{date}}) is van chess-results verdwenen — waarschijnlijk geannuleerd",
       "game_analysis_finished": "Analyse voltooid: {{white}} – {{black}} is volledig geanalyseerd",
@@ -300,7 +308,7 @@
       "grantsTitle": "Wie kan mijn catalogus zien?",
       "grantsHint": "Geselecteerde gebruikers en groepsleden zien de lijst van je cursussen & repertoires en kunnen afzonderlijke items aanvragen.",
       "grantedUsers": "Gebruikers met toegang",
-      "searchUsers": "Gebruikers zoeken (naam, chess.com, lichess, FIDE …)",
+      "searchHint": "Naam, chess.com, lichess, FIDE …",
       "noGrantedUsers": "Nog geen afzonderlijke gebruikers.",
       "noResults": "Geen resultaten.",
       "add": "Toegang verlenen",
@@ -345,9 +353,6 @@
     "stats": "Statistieken",
     "trainingGoals": "Trainingsdoelen",
     "installApp": "Install app (Android)",
-    "themeSystem": "Systeemthema",
-    "themeLight": "Licht thema",
-    "themeDark": "Donker thema",
     "theme": "Thema",
     "help": "Help",
     "chessable": "Chessable",
@@ -1157,6 +1162,9 @@
     "title": "Vrienden",
     "searchUsers": "Gebruikers zoeken",
     "searchResults": "Zoekresultaten",
+    "searchNone": "Niemand gevonden.",
+    "searchShort": "Voer minstens 2 tekens in.",
+    "alreadyFriends": "Al bevriend",
     "tabs": {
       "friends": "Vrienden",
       "requests": "Verzoeken"
@@ -1210,7 +1218,6 @@
       "title": "Wraak op je puzzels",
       "solved": "{{name}} heeft de puzzel opgelost die jij miste (rating {{rating}}) 😈",
       "failed": "{{name}} heeft je puzzel ook gemist (rating {{rating}}) 😅",
-      "openPuzzle": "Puzzel openen",
       "empty": "Nog geen wraakpogingen op je puzzels."
     },
     "errors": {
@@ -1318,7 +1325,7 @@
       "info": "Info",
       "infoTooltip": "Infolijn: uitleg om door te klikken, wordt niet overhoord door de trainer",
       "empty": "Geen lijnen gevonden in dit repertoire.",
-      "noChapter": "(Geen hoofdstuk)",
+      "noChapter": "Geen hoofdstuk",
       "lineN": "Lijn {{n}}",
       "toggleChapter": "Hoofdstuk uit-/inklappen",
       "showMore": "Nog {{count}} lijnen tonen",
@@ -1391,12 +1398,12 @@
       "downloadFailed": "Downloaden mislukt",
       "deleteConfirm": "Dit bestand verwijderen?",
       "splitLines": "Varianten opsplitsen in afzonderlijke lijnen",
-      "splitLinesHint": "Elke partij met varianten wordt één partij per lijn (zoals bij de cursusimport). Dubbele lijnen en lijnen die in een langere vervat zitten, vallen weg.",
+      "splitLinesHint": "Elke partij met varianten wordt één partij per lijn (zoals bij de cursusimport).",
+      "splitLinesHelp": "Dubbele lijnen en lijnen die in een langere vervat zitten, vallen weg.",
       "uploadSplit": "{{lines}} lijnen ({{dropped}} dubbele weggelaten)"
     },
     "share": {
       "action": "Delen",
-      "title": "\"{{name}}\" delen",
       "hint": "Kies vrienden om dit repertoire mee te delen. Ze kunnen het bekijken, downloaden en ermee trainen met hun eigen voortgang, maar het niet bewerken of verder delen. Ze zien ook de video’s die je erbij hebt opgeslagen.",
       "sharedWith": "Gedeeld met",
       "pickFriends": "Vrienden toevoegen",
@@ -1618,9 +1625,6 @@
       "loadTeamDetailsFailed": "Teamdetails laden mislukt",
       "groups": "Groepen van dit evenement"
     },
-    "public": {
-      "notFound": "Toernooi niet gevonden."
-    },
     "share": {
       "title": "Toernooi delen",
       "copyLink": "Link kopiëren",
@@ -1631,7 +1635,7 @@
       "title": "Live borden",
       "back": "Terug naar het toernooi",
       "notLinked": "Aan dit toernooi is geen uitzending van Lichess of chess.com gekoppeld.",
-      "linkLabel": "Link van de uitzending (Lichess of chess.com)",
+      "linkLabel": "Link van de uitzending",
       "linkHint": "Link naar het toernooi of een ronde op lichess.org/broadcast of chess.com/events",
       "link": "Uitzending koppelen",
       "loginToLink": "Log in om een uitzending te koppelen",
@@ -1771,7 +1775,7 @@
       "enPassantForced": "En passant verplicht",
       "enPassantForcedHint": "Anarchiebord: als een en-passantslag mogelijk is, is die verplicht.",
       "offPathWarn": "Waarschuwing bij verkeerde afslag",
-      "offPathWarnHint": "Na zoveel zetten buiten de oplossing (vs. Stockfish) waarschuwen als je niet meer duidelijk wint (+2). 0 = nooit."
+      "offPathWarnHint": "Na zoveel zetten buiten de oplossing (vs. Stockfish) waarschuwen als je niet meer duidelijk wint (+2). 0 = nooit."
     },
     "offPathWarning": "Je bent hier misschien de fout in gegaan — de stelling is niet meer duidelijk gewonnen voor je. Overweeg te resetten of op te geven.",
     "offPathWarningEqual": "Je bent hier misschien de fout in gegaan — de stelling is niet meer in evenwicht. Overweeg te resetten of op te geven.",
@@ -1827,7 +1831,7 @@
     "hints": {
       "t1Check": "Forcerende zet — begin met de schaakjes (checklist: schaakjes, slagen, dreigingen).",
       "t1Capture": "Een slag is de sleutel — werk de checklist af: schaakjes, slagen, dreigingen.",
-      "t1Quiet": "Geen schaak of slag — vind de stille zet die een beslissende dreiging maakt (de \"D\" van schaakjes–slagen–dreigingen).",
+      "t1Quiet": "Geen schaak of slag — de sleutel is een stille zet. Vraag je af wat hij dreigt, verhindert of voorbereidt.",
       "t2Piece": "Zet je {{piece}}.",
       "t3Move": "Speel {{move}}.",
       "flagTitle": "Deze hints als slecht markeren",
@@ -1959,6 +1963,7 @@
       "owned": "Eigen cursus",
       "pinFailed": "Kon het vastzetten niet wijzigen.",
       "plies": "{{count}} halve zetten",
+      "pliesOne": "{{count}} halve zet",
       "positionLines": "Stellingen zonder oplossing",
       "positionOnly": "Alleen stelling",
       "positions": "Stellingen (één per regel)",
@@ -2032,7 +2037,6 @@
     "sectionSharedWithMe": "Met mij gedeeld",
     "sectionSharedWithMeHint": "Cursussen die andere leden met je hebben gedeeld.",
     "share": {
-      "title": "\"{{name}}\" delen",
       "tooltip": "Cursus delen",
       "hint": "Kies vrienden om deze cursus mee te delen. Ze kunnen hem doorwerken met hun eigen voortgang, maar hem niet bewerken of verder delen. Ze zien ook de video’s die je erbij hebt opgeslagen.",
       "sharedWith": "Gedeeld met",
@@ -2050,7 +2054,7 @@
       "loadFailed": "Kon de deelinformatie niet laden."
     },
     "link": {
-      "title": "\"{{name}}\" koppelen",
+      "title": "Koppelen aan cursus",
       "hint": "Koppel deze cursus aan een andere (bijv. het bijbehorende werkboek) zodat je tijdens het trainen snel kunt wisselen.",
       "currently": "Gekoppeld aan: {{name}}",
       "unlink": "Koppeling verwijderen",
@@ -2072,7 +2076,8 @@
       "count": "{{count}} kaarten",
       "countOne": "{{count}} kaart",
       "empty": "Niets af te drukken — geen lijnen geselecteerd.",
-      "duplexHint": "Dubbelzijdig afdrukken (omslaan langs de lange kant): elke achterkant is gespiegeld zodat voor- en achterkant op elkaar aansluiten. Achtergronden afdrukken inschakelen is NIET nodig.",
+      "duplexHint": "Dubbelzijdig afdrukken (omslaan langs de lange kant).",
+      "duplexHelp": "Elke achterkant is gespiegeld zodat voor- en achterkant op elkaar aansluiten. Achtergronden afdrukken inschakelen is niet nodig.",
       "fromWhite": "vanuit de kant van wit",
       "fromBlack": "vanuit de kant van zwart",
       "noText": "Geen beschrijving voor deze lijn.",
@@ -2462,7 +2467,7 @@
       "open": "Hulp bij de modus Eindeloos",
       "gameplayHeading": "Hoe het werkt",
       "gameplayP1": "Je lost schaakpuzzels op van toenemende moeilijkheid. Je begint bij een instelbare rating en werkt je omhoog. De rating stijgt vanzelf, eerst snel, later langzamer (zie ‘Moeilijkheidstoename’).",
-      "gameplayP2": "Je hebt <strong>3 levens</strong>. Bij 0 levens is het spel voorbij.",
+      "gameplayP2": "Je hebt <strong>3 levens</strong>. Bij 0 levens is de sessie voorbij.",
       "movesHeading": "Zetten & Stockfish",
       "movesP1": "Elke puzzel heeft een <strong>bedoelde oplossing</strong> (een reeks zetten). Zolang je de juiste zetten speelt, volg je die oplossingslijn.",
       "movesP2": "Als je een <strong>verkeerde zet</strong> speelt, neemt <strong>Stockfish</strong> (een schaakprogramma) de andere kant over. Je speelt dan vrij verder tegen Stockfish. De sterkte is instelbaar via de ‘Zoekdiepte van de computer’.",
@@ -2513,8 +2518,8 @@
       "runLives": "{{lives}} levens",
       "runBest": "{{max}} max",
       "continue": "Doorgaan",
-      "archiveAndNew": "Archiveren & nieuw spel",
-      "newGame": "Nieuw spel",
+      "archiveAndNew": "Archiveren & nieuwe sessie",
+      "newGame": "Nieuwe sessie",
       "start": "Starten",
       "advanced": "Fijnafstelling"
     },
@@ -2532,7 +2537,7 @@
       "phaseLabel": "Fase {{phase}} (stap {{step}})"
     },
     "gameOver": {
-      "title": "Spel voorbij",
+      "title": "Sessie voorbij",
       "wonTitle": "Je hebt gewonnen!",
       "wonSubtitle": "Je hebt de volledige gauntlet doorstaan.",
       "wonText": "De keten is verslagen — start een nieuwe sessie voor de volgende uitdaging.",
@@ -2595,8 +2600,7 @@
       "randomInBook": "Willekeurig uit boek",
       "prevDaily": "Vorige dag",
       "nextDaily": "Volgende dag",
-      "backToPuzzle": "Terug naar puzzel",
-      "prev": "Vorige"
+      "backToPuzzle": "Terug naar puzzel"
     },
     "course": {
       "completed": "Cursus voltooid!",
@@ -2677,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Laatste 5 runs per repo · live via webhook, vernieuwen elke 20 s (klik 👁 om een repo elke 10 s te volgen)",
+      "subtitle": "Laatste 5 runs per repo · live via webhook, vernieuwen elke 20 s",
+      "subtitleHelp": "Het oog naast de naam van een repo controleert die repo een minuut lang elke 10 s, of tot de lopende run klaar is. Klik nogmaals om te stoppen.",
       "updated": "bijgewerkt",
       "runningBuild": "draaiende frontend",
       "live": "live",
@@ -2900,7 +2905,8 @@
     },
     "menu": {
       "title": "Menuzichtbaarheid",
-      "intro": "Bepaal wie elk menu-item ziet. Verborgen items worden ook geblokkeerd als de pagina-URL direct wordt geopend. Beheerders zien altijd alles.",
+      "intro": "Bepaal wie elk menu-item ziet.",
+      "introHelp": "Verborgen items worden ook geblokkeerd als de pagina-URL direct wordt geopend. Beheerders zien altijd alles.",
       "level": "Zichtbaarheid",
       "groups": "Groepen",
       "saved": "Menuzichtbaarheid opgeslagen.",
@@ -2985,7 +2991,8 @@
     "roles": {
       "title": "Rollen & rechten",
       "systemBadge": "Systeem",
-      "intro": "Definieer rollen uit de vaste set rechten en wijs ze toe aan gebruikers. De rol \"admin\" is de superuser (alle rechten) en volgt de beheerdersschakelaar op het tabblad Gebruikers.",
+      "intro": "Definieer rollen uit de vaste set rechten en wijs ze toe aan gebruikers.",
+      "introHelp": "De rol \"admin\" is de superuser (alle rechten) en volgt de beheerdersschakelaar op het tabblad Gebruikers.",
       "members": "{{count}} leden",
       "membersOne": "{{count}} lid",
       "loadError": "Kon de rollen niet laden.",
@@ -3035,7 +3042,8 @@
         "rct_access": "Real Chess Training: daar inloggen met het RookHub-account en de cursushoofdstukken openen"
       },
       "groupTitle": "Rollen toewijzen aan een groep",
-      "groupHint": "Elk lid van de groep heeft deze rollen — wie erbij komt heeft meteen de rechten, wie vertrekt verliest ze. De rol admin en \"Alle ingelogde gebruikers\" zijn hier niet beschikbaar.",
+      "groupHint": "Elk lid van de groep heeft deze rollen — wie erbij komt heeft meteen de rechten, wie vertrekt verliest ze.",
+      "groupHintHelp": "De rol admin en \"Alle ingelogde gebruikers\" zijn hier niet beschikbaar.",
       "rolesForGroup": "Rollen van de groep {{name}}",
       "groups": "Groepen: {{names}}",
       "groupRolesSaved": "Groepsrollen opgeslagen — ze gelden meteen."
@@ -3647,6 +3655,7 @@
         "noneAnalysed": "Geen van deze partijen is al geanalyseerd. Open een partij en start daar \"Partij analyseren\" – daarna kun je de fouten hier opnieuw spelen.",
         "noGames": "Er zijn geen partijen voor deze selectie.",
         "sourceOne": "{{mistakes}} fouten uit 1 partij",
+        "sourceSingle": "1 fout uit 1 partij",
         "source": "{{mistakes}} fouten uit {{games}} partijen"
       },
       "compare": {
@@ -3826,7 +3835,6 @@
     "calculating": "Berekenen…",
     "engineOff": "Motor uit",
     "flip": "Bord omdraaien",
-    "reset": "Opnieuw",
     "noMoves": "Nog geen zetten — speel zetten op het bord.",
     "fen": "FEN",
     "loadFen": "FEN laden",
@@ -4174,7 +4182,7 @@
       "title": "Chessable-cursussen",
       "intro": "Je Chessable-trainingstijd per cursus. Wijs een thema toe aan een cursus zodat de tijd correct wordt geteld — handig als een cursus niet aan een RookHub-repertoire kan worden gekoppeld.",
       "unassignedOnly": "Alleen cursussen zonder thema",
-      "none": "Nog geen Chessable-cursussen geregistreerd.",
+      "none": "Nog geen Chessable-tijd geregistreerd: de browserextensie RepCheck telt die mee terwijl je op Chessable oefent.",
       "noneUnassigned": "Alle cursussen hebben een thema.",
       "course": "Chessable-cursus",
       "themeLabel": "Thema",
@@ -4604,7 +4612,6 @@
     "analysisTooltip": "Achtergrondanalyse van deze stelling — bord en huidige stand tonen",
     "selectAll": "Alles zonder taak selecteren ({{count}})",
     "selectedCount": "{{count}} geselecteerd",
-    "analyzeSelected": "Analyseren",
     "clearSelection": "Selectie wissen",
     "selectHint": "Vink stellingen aan en laat ze samen op de achtergrond analyseren.",
     "selectForAnalysis": "Selecteren voor analyse"
@@ -4612,7 +4619,7 @@
   "solveMode": {
     "title": "Hoe wil je hier spelen?",
     "titleFor": "Hoe wil je \"{{scope}}\" spelen?",
-    "intro": "Je keuze wordt op dit apparaat onthouden.",
+    "intro": "Je keuze wordt onthouden.",
     "training": "Trainingsmodus",
     "trainingDesc": "De stukken blijven staan: je tikt het begin- en doelveld aan en speelt de zetten in je hoofd verder.",
     "easy": "Makkelijke modus",
@@ -4912,7 +4919,7 @@
       "askNone": "Geen commentaar komt overeen — probeer andere woorden.",
       "open": "Een partij aanvragen",
       "title": "Becommentarieerde meesterpartijen",
-      "intro": "Kies een partij en laat hem berekenen. Hij wacht bij je partijen zodra de engine klaar is.",
+      "intro": "Kies een partij en laat hem berekenen. Zodra de engine klaar is, staat hij onder “Je eigen analyses”.",
       "search": "Zoeken",
       "searchHint": "Speler, evenement of annotator",
       "language": "Taal",
@@ -4926,7 +4933,7 @@
       "empty": "Er is hier nog geen verzameling.",
       "commented": "{{plies}} becommentarieerd",
       "request": "Aanvragen",
-      "queued": "De partij wordt berekend. Hij wacht bij je partijen zodra de eerste stelling klaar is.",
+      "queued": "De partij wordt berekend. Zodra de eerste stelling klaar is, vind je hem hier: Puntenspel → “Je eigen analyses”.",
       "alreadyThere": "Die partij is al berekend — je kunt hem meteen spelen.",
       "requestFailed": "De partij kon niet worden aangevraagd.",
       "loadFailed": "De verzameling kon niet worden geladen.",
@@ -4945,8 +4952,8 @@
       "open": "Filteren op stelling",
       "title": "Filteren op stelling",
       "startPosition": "Beginstelling",
-      "onlyPlayable": "alleen berekende",
-      "all": "alle partijen",
+      "onlyPlayable": "Alleen berekende",
+      "all": "Alle partijen",
       "total": "{{total}} partijen bereiken deze stelling",
       "noMoves": "Hier is geen vervolg vastgelegd.",
       "nonePlayable": "Nog geen berekende partij bereikt deze stelling.",
@@ -4981,7 +4988,7 @@
     "progress": {
       "none": "Nog niet opgelost",
       "solved": "Opgelost: {{count}}×",
-      "best": "beste resultaat: kortste mat +{{count}}",
+      "best": "beste resultaat: kortste mat +{{count}}",
       "perfect": "beste resultaat: kortste mat"
     },
     "themes": {
@@ -5027,7 +5034,6 @@
     "from": "Van",
     "to": "Tot",
     "weekendOnly": "Weekend",
-    "reset": "Resetten",
     "empty": "Geen toernooien komen overeen met deze filters.",
     "count": "{{shown}} van {{total}} toernooien",
     "loadMore": "Meer tonen",
@@ -5056,8 +5062,7 @@
     "tabs": {
       "list": "Lijst",
       "listAndMap": "Lijst & kaart",
-      "map": "Kaart",
-      "calendar": "Kalender"
+      "map": "Kaart"
     },
     "speed": {
       "Standard": "Klassiek",
@@ -5078,7 +5083,7 @@
       "director": "Toernooidirecteur",
       "results": "Deelnemers en uitslagen",
       "notImportedHint": "De deelnemers, indelingen en standen staan nog niet op RookHub. Markeer het toernooi en ze worden meteen opgehaald.",
-      "notImportedHintGuest": "De deelnemers, indelingen en standen staan nog niet op RookHub. \"Deelnemers en uitslagen\" haalt ze op — dat duurt tot twee minuten.",
+      "notImportedHintGuest": "De deelnemers, indelingen en standen staan nog niet op RookHub. \"Deelnemers en uitslagen\" haalt ze op — dat duurt tot twee minuten.",
       "venueMap": "Locatie",
       "importing": "Toernooi ophalen…",
       "importDone": "Toernooi opgehaald — deelnemers en uitslagen zijn beschikbaar.",
@@ -5093,8 +5098,6 @@
       "loadFailed": "Het toernooi kon nu niet worden geladen. Controleer je verbinding en probeer het opnieuw."
     },
     "calendar": {
-      "previousMonth": "Vorige maand",
-      "nextMonth": "Volgende maand",
       "today": "Vandaag",
       "more": "+{{count}} meer",
       "week": "Wk {{week}}",
@@ -5262,7 +5265,6 @@
       "implausible": "Onwaarschijnlijke data",
       "short": {
         "bookmarked": "Opgeslagen",
-        "calendar": "Agenda",
         "hide": "Verbergen",
         "show": "Tonen",
         "report": "Melden"
@@ -5504,12 +5506,12 @@
       "title": "Sterrenjacht",
       "tileHint": "Eén stuk, veel sterren",
       "intro": "Eet alle sterren op – precies één bij elke zet!",
-      "stage": "Etappe {{stage}}",
+      "stage": "Niveau {{stage}}",
       "round": "Puzzel {{n}} van {{total}}",
       "task": "Eet alle sterren op – precies één bij elke zet!",
       "left": "Nog {{count}} sterren",
       "leftOne": "Nog {{count}} ster",
-      "completed": "Etappe klaar!",
+      "completed": "Niveau klaar!",
       "piece": {
         "R": "Toren",
         "B": "Loper",
@@ -5667,7 +5669,7 @@
       "unreachable": "Geen weg leidt van de vorige stelling naar deze — stukken kunnen niet uit het niets verschijnen.",
       "tooFar": "De twee stellingen liggen meer dan {{count}} halve zetten uit elkaar, dus de zoekopdracht kan het niet overbruggen.",
       "samePosition": "Beide stellingen zijn hetzelfde — er is geen gat.",
-      "noAnchor": "De stelling vóór het gat is onbekend. Sluit eerst het eerdere gat.",
+      "noAnchor": "De stelling vóór het gat is onbekend. Herstel eerst het deel ervoor: een zet daarin is niet mogelijk, of er zit nog een gat voor.",
       "noGap": "Dit deel sluit al aan op het vorige.",
       "noPrevious": "Dit is het eerste deel — er staat niets voor.",
       "targetNotAPosition": "De zoekopdracht heeft een STELLING als doel nodig; een zetreeks na een gat heeft geen eigen bekende beginstelling.",
@@ -5687,7 +5689,7 @@
     "sideToMove": "Aan zet:",
     "sideWhite": "Wit",
     "sideBlack": "Zwart",
-    "plyPosition": "Zet {{shown}} van {{total}}",
+    "plyPosition": "Halve zet {{shown}} van {{total}}",
     "continueHere": "Hier verdergaan",
     "arrowHint": "Pijltjestoetsen ← → stappen door de zetten. Als je cursor in het zetveld staat, klik dan eerst op het bord.",
     "generated": "gegenereerd",
@@ -6436,7 +6438,6 @@
       "lastDiagram": "Laatste diagram",
       "diagramNo": "Diagram {{n}}",
       "diagramAt": "Diagram op pagina {{page}}",
-      "diagramCount": "{{n}} diagrammen",
       "pickHint": "Dubbelklik op een diagram in het boek om het hier op te zetten.",
       "sideUnknown": "Wie aan zet is, is onbekend",
       "analyse": "Analyseren",
@@ -6819,7 +6820,6 @@
       "showOriginalSolution": "Originele oplossing tonen",
       "share": "Puzzel delen",
       "reviewLast": "Laatste puzzel analyseren",
-      "reset": "Opnieuw",
       "mouseslip": "Muisfout",
       "giveUp": "Opgeven"
     },
@@ -6857,7 +6857,8 @@
   "deviations": {
     "title": "Afwijkingen van {{who}}",
     "threshold": "Goed tot",
-    "thresholdTip": "Een antwoord telt als goed als het hoogstens zoveel honderdsten van een pion slechter is dan de beste zet (engine).",
+    "thresholdTip": "Een antwoord telt als goed als het hoogstens zoveel (in pionnen) slechter is dan de beste zet (engine).",
+    "thresholdValue": "{{value}} pion",
     "loadFailed": "De afwijkingen konden niet worden geladen.",
     "none": "In de partijen van {{who}} is er geen afwijking van je repertoire.",
     "done": "Alle {{n}} lijnen klaar — {{good}} goede antwoorden, {{bad}} niet optimaal.",
@@ -6909,8 +6910,11 @@
     "backToWorld": "Terug naar de wereld",
     "kpi": {
       "users": "Unieke gebruikers",
+      "usersOne": "Unieke gebruiker",
       "countries": "Landen",
-      "hits": "Aanvragen"
+      "countriesOne": "Land",
+      "hits": "Aanvragen",
+      "hitsOne": "Aanvraag"
     },
     "mapLabel": "Wereldkaart: unieke gebruikers per land",
     "mapLabelContinent": "Kaart ({{continent}}): unieke gebruikers per land",
@@ -7035,7 +7039,7 @@
       "answerLine": "Lijn",
       "listen": "Uitleg beluisteren",
       "stop": "Stoppen",
-      "audioOnly": "alleen geluid",
+      "audioOnly": "Alleen geluid",
       "clipFailed": "Het fragment kon niet worden afgespeeld.",
       "saveFailed": "Resultaat niet opgeslagen.",
       "done": "Klaar!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Alle soorten",
       "gameLabel": "Partij",
       "gameAll": "Alle partijen",
-      "listen": "beluisteren",
+      "listen": "Beluisteren",
       "quote": "Letterlijk citaat",
       "cat": {
         "schwaeche": "Zwaktes",

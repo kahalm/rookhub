@@ -145,6 +145,22 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep b1', () => {
     expect(style(wide, 'sub').display).toBe('block');
   });
 
+  it('„Partien im Bestand“ am Handy: Begegnung ganz im Bild, die Liga-Spalte weicht; breit stehen beide', async () => {
+    const body = `<main class="wrap"><article class="fixture"><div class="info-panel"><div class="src-scroll rh-scroll-hint-x" id="s"><table class="src-tbl">
+      <caption>Partien im Bestand</caption><thead><tr><th>Quelle</th><th class="num">Gesamt<span class="src-sub">alle Ligen</span></th>
+      <th class="num hide-s" id="l">Liga<span class="src-sub">Landesliga · 177 Spieler</span></th>
+      <th class="num" id="b">Begegnung<span class="src-sub">Freibauer Innsbruck · 18 Spieler</span></th></tr></thead><tbody>
+      <tr><td><div class="src-share">Lichess-Übertragungen</div></td><td class="num">1.234.567</td><td class="num hide-s">12.345</td><td class="num">1.620</td></tr>
+      </tbody></table></div></div></article></main>`;
+    for (const w of [360, 390]) {
+      const doc = await render(w, body);
+      expect(el(doc, 's').scrollWidth).withContext(`${w}`).toBeLessThanOrEqual(el(doc, 's').clientWidth);
+      expect(style(doc, 'l').display).toBe('none');
+      expect(box(doc, 'b').right).toBeLessThanOrEqual(box(doc, 's').right + 0.5);
+    }
+    expect(style(await render(1000, body), 'l').display).toBe('table-cell');
+  });
+
   // b1-l-hinzufuegen-info-abgesetzt: ⓘ am Satzende statt als eigene Spalte am rechten Rand
   it('„Partien hinzufügen“ am Handy: Einleitung als Absatz, ⓘ direkt hinter dem Satz', async () => {
     const doc = await render(390, `<main class="wrap mid"><section class="club-intro">
@@ -217,6 +233,15 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep b1', () => {
       <span class="g muted" id="g">(3.115)</span></span></div>`);
     expect(parseFloat(style(doc, 'g').marginLeft)).toBeGreaterThanOrEqual(3.5);   // .3em bei 13 px
     expect(box(doc, 'g').left - box(doc, 'n').right).toBeGreaterThanOrEqual(3.5);
+  });
+
+  // d15-l-info-symbol-zu-tief
+  it('ⓘ am Satzende auf der Mitte der Textzeile, die Zeile wächst kaum', async () => {
+    const doc = await render(1000, `<p class="info-inline" id="p" style="font-size:15px;margin:0">Antippen für die <span class="info-tail"><span id="w">Verteilung</span><button
+      type="button" class="chk-btn" id="b">i</button></span></p>`);
+    const mid = (id: string) => (box(doc, id).top + box(doc, id).bottom) / 2;
+    expect(Math.abs(mid('b') - mid('w'))).toBeLessThanOrEqual(2);
+    expect(box(doc, 'p').height).toBeLessThanOrEqual(26);
   });
 
   // b1-l-404-knopf-material: „Zur Startseite“ als LeagueHub-Knopf, Kopf in --cond (schlägt die gekapselte Regel)

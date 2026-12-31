@@ -6,7 +6,7 @@ import { MatExpansionModule } from '@angular/material/expansion';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
-import { ChessMaxim, ChessMaximSource, ChessMaximsService, localizeMaxim, readerJump } from '../../shared/maxims/chess-maxims.service';
+import { ChessMaxim, ChessMaximsService, localizeMaxim, readerJump, sourcePlace } from '../../shared/maxims/chess-maxims.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 
 /**
@@ -112,8 +112,5 @@ export class MaximsComponent {
   });
 
   readonly jump = readerJump;
-
-  where(s: ChessMaximSource): string {
-    return (s.location ?? '').replace(/;?\s*E-Book ohne Seitenzahlen, bei ca\.\s*(\d+)\s*%/, (_m, p) => ` ~${p} %`).trim();
-  }
+  readonly where = sourcePlace;
 }

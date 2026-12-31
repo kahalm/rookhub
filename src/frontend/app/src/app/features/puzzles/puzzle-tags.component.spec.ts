@@ -33,6 +33,11 @@ describe('PuzzleTagsComponent', () => {
     fixture.componentRef.setInput('tags', 'fork pin');
     fixture.detectChanges();   // erzeugt die Komponente → ihre Stile hängen im Dokument
     expect(fixture.nativeElement.querySelector('.puzzle-tags-toggle')).not.toBeNull();
-    expect(coarseRuleFor('.puzzle-tags-toggle')?.style.minHeight).toBe('44px');
+    const rule = coarseRuleFor('.puzzle-tags-toggle')!.style;
+    expect(rule.minHeight).toBe('44px');
+    expect(rule.minWidth).toBe('44px');
+    // d15-rk-tags-anzeigen-eingerueckt: seitliches Polster rückte den Text gegen die Kontextkarte ein.
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.puzzle-tags-toggle')).paddingLeft).toBe('0px');
+    expect(rule.paddingLeft).toBe('');
   });
 });

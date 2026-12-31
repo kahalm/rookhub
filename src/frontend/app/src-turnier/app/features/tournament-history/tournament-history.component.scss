@@ -86,7 +86,9 @@ h3 {
    zwischen 769 px und der Tabellenbreite), scrollt sie in sich statt die SEITE zu verbreitern —
    sonst positionieren sich die CDK-Overlays gegen das verbreiterte Dokument. Am Handy braucht es
    das nicht mehr: dort sind die Zeilen zweizeilig (siehe den Handy-Block unten). */
-.rows-scroll { overflow-x: auto; }
+/* `auto hidden`: mit `overflow-x: auto` allein wird auch overflow-y auto, und das 48-px-Berührziel des letzten
+   Link-Symbols (ragt über seine Zeile) holte beide Rollleisten in die Tabelle. */
+.rows-scroll { overflow: auto hidden; }
 
 .rows { display: flex; flex-direction: column; }
 

@@ -40,6 +40,8 @@ import { activityKindIcon } from './activity-timer-tile.component';
     mat-card-header + mat-card-content { padding-top: 8px; }
     .preset-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: start; }
     .preset-form .actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+    .preset-form .actions button { white-space: nowrap; }
+    @media (max-width: 599.98px) { .preset-form .actions { grid-column: 1 / -1; } }
     /* Grund des gesperrten Knopfs: eigene Zeile darunter. */
     .why { flex: 1 0 100%; font-size: 0.8rem; color: var(--mat-sys-on-surface-variant); }
     .preset-list { list-style: none; padding: 0; margin: 12px 0 0; }
@@ -89,7 +91,7 @@ export class ActivityPresetsCardComponent implements OnInit {
 
   savePreset(): void {
     const label = (this.presetEdit.label ?? '').trim();
-    if (!label) return;
+    if (!label || this.savingPreset) return;
     this.savingPreset = true;
     const payload: ActivityPresetInput = { label, kind: this.presetEdit.kind, theme: this.presetEdit.theme ?? null };
     const req = this.editingPresetId

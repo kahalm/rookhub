@@ -43,7 +43,10 @@ describe('ChapterRowComponent', () => {
     fixture.componentInstance.expandToggle.subscribe(() => toggled++);
     (el.querySelector('button.expander') as HTMLButtonElement).click();
     expect(toggled).toBe(1);
+    (el.querySelector('.chapter-name') as HTMLElement).click(); // der Name klappt ebenso auf (Durchklicken 31.12.2026)
+    expect(toggled).toBe(2);
     expect(el.querySelector('button.expander')!.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('button.expander')!.getAttribute('aria-label')).toBe(el.querySelector('.chapter-name')!.textContent);
   });
 
   it('aufgeklappt: Linien als Diagramm-Kacheln statt FEN-Text, Löschen nur für Verwalter', async () => {
@@ -226,5 +229,18 @@ describe('ChapterRowComponent', () => {
       expect(cmp.allSelected()).toBeTrue();
       expect(cmp.someSelected()).toBeFalse();
     });
+  });
+
+  it('d15: das ⋮ trägt nav-main-menu (am Handy eine Fläche mit „An Aufgabenblatt senden“, DESIGN 5.5)', async () => {
+    const { fixture, el } = await render();
+    (el.querySelector('.chapter-actions button.mat-mdc-menu-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(document.querySelector('.cdk-overlay-container .nav-main-menu.mat-mdc-menu-panel')).not.toBeNull();
+  });
+
+  it('ein Halbzug in der Einzahl', async () => {
+    const { el } = await render({ expanded: true, lines: [line({ moveCount: 1 }), line({ id: 12, moveCount: 2 })] });
+    expect(Array.from(el.querySelectorAll('.line-tile .pill')).map(p => p.textContent!.trim()))
+      .toEqual(['courses.detail.pliesOne', 'courses.detail.plies']);
   });
 });

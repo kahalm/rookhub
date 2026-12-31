@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatChipsModule } from '@angular/material/chips';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth.service';
@@ -52,7 +53,7 @@ export const VISITOR_TOP = 10;
   selector: 'app-visitor-origins',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatCardModule, MatChipsModule, MatIconModule, TranslatePipe, LoadErrorComponent, LoadingSpinnerComponent],
+  imports: [GoldIconComponent, MatButtonModule, MatCardModule, MatChipsModule, MatIconModule, TranslatePipe, LoadErrorComponent, LoadingSpinnerComponent],
   templateUrl: './visitor-origins.component.html',
   styleUrl: './visitor-origins.component.scss',
 })
@@ -193,7 +194,15 @@ export class VisitorOriginsComponent {
     return safe(() => new Intl.DateTimeFormat(this.lang(), { dateStyle: 'medium' }).format(date)) ?? since;
   });
 
+  private readonly viewScroll = viewChild<ElementRef<HTMLElement>>('viewScroll');
+
   constructor() {
+    // Am Handy liegen die Erdteile in einer wischbaren Zeile: den gewählten Chip in die Mitte holen, ohne die Seite zu bewegen.
+    afterRenderEffect(() => {
+      const box = this.viewScroll()?.nativeElement;
+      const chip = box?.querySelectorAll<HTMLElement>('mat-chip-option')[VISITOR_VIEWS.indexOf(this.view())];
+      if (box && chip) box.scrollLeft = chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2;
+    });
     // Neu laden, wenn der Admin Zeitraum oder Oberfläche wechselt (die Kontinent-Wahl lädt nichts).
     effect(() => {
       const days = this.days();

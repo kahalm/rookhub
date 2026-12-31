@@ -9,6 +9,7 @@ import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatListModule } from '@angular/material/list';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
@@ -32,7 +33,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-friends',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, MatCardModule, MatListModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatTabsModule, IconLabelDirective, MatBadgeModule, MatMenuModule, TranslatePipe, LoadingSpinnerComponent, PuzzleThemePipe, LoadErrorComponent],
+  imports: [GoldIconComponent, CommonModule, FormsModule, RouterModule, MatCardModule, MatListModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, MatTabsModule, IconLabelDirective, MatBadgeModule, MatMenuModule, TranslatePipe, LoadingSpinnerComponent, PuzzleThemePipe, LoadErrorComponent],
   template: `
     <div class="friends-container">
       <h1>{{ 'friends.title' | translate }}</h1>
@@ -45,20 +46,33 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
         <button mat-flat-button color="primary" (click)="search()">{{ 'common.search' | translate }}</button>
       </mat-card>
 
+      @if (searchNote) {
+        <p class="search-note" role="status">{{ (searchNote === 'short' ? 'friends.searchShort' : 'friends.searchNone') | translate }}</p>
+      }
       @if (searchResults.length > 0) {
         <mat-card>
           <mat-card-header><mat-card-title>{{ 'friends.searchResults' | translate }}</mat-card-title></mat-card-header>
           <mat-list>
             @for (user of searchResults; track user.userId) {
-              <mat-list-item>
+              <mat-list-item class="wrap-item">
                 <span matListItemTitle>{{ user.username }}</span>
                 <span matListItemLine>{{ user.displayName || '' }}</span>
-                @if (getChessIdentities(user)) {
-                  <span matListItemLine class="chess-identities">{{ getChessIdentities(user) }}</span>
+                @let ids = getChessIdentities(user);
+                @if (ids.length) {
+                  <span matListItemLine class="chess-identities wrap-text"><span class="rh-dots">@for (id of ids; track id) { <span>{{ id }}</span> }</span></span>
                 }
-                <button mat-icon-button (click)="sendRequest(user.userId)" matListItemMeta [appIconLabel]="'friends.aria.sendRequest' | translate">
-                  <mat-icon>person_add</mat-icon>
-                </button>
+                @let relation = relationTo(user.userId);
+                @if (relation === 'none') {
+                  <button mat-icon-button (click)="sendRequest(user.userId)" matListItemMeta [appIconLabel]="'friends.aria.sendRequest' | translate">
+                    <mat-icon>person_add</mat-icon>
+                  </button>
+                } @else if (relation === 'incoming') {
+                  <button mat-icon-button color="primary" (click)="acceptFrom(user.userId)" matListItemMeta [appIconLabel]="'friends.aria.accept' | translate">
+                    <mat-icon>check</mat-icon>
+                  </button>
+                } @else {
+                  <span matListItemMeta class="status relation">{{ (relation === 'friend' ? 'friends.alreadyFriends' : 'friends.requests.awaiting') | translate }}</span>
+                }
               </mat-list-item>
             }
           </mat-list>
@@ -102,7 +116,10 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
                   </div>
                 </mat-list-item>
               } @empty {
-                <p class="empty-state">{{ 'friends.empty.friends' | translate }}</p>
+                <div class="empty-state">
+                  <app-gold-icon name="community" />
+                  <p>{{ 'friends.empty.friends' | translate }}</p>
+                </div>
               }
             </mat-list>
           }
@@ -154,9 +171,9 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
           <h3 class="section-title">{{ 'friends.challenges.inbox' | translate }}</h3>
           <mat-list>
             @for (c of incoming; track c.id) {
-              <mat-list-item>
-                <span matListItemTitle>{{ 'friends.challenges.fromLine' | translate:{ name: c.fromDisplayName || c.fromUsername, rating: c.rating } }}</span>
-                <span matListItemLine class="themes">@if (c.title) { {{ c.title }} } @else { @for (t of themeList(c.themes); track t) { <span class="theme">{{ t | puzzleTheme }}</span> } }</span>
+              <mat-list-item class="wrap-item">
+                <span matListItemTitle class="wrap-text">{{ 'friends.challenges.fromLine' | translate:{ name: c.fromDisplayName || c.fromUsername, rating: c.rating } }}</span>
+                <span matListItemLine class="themes wrap-text">@if (c.title) { <span>{{ c.title }}</span> } @else { @for (t of themeList(c.themes); track t) { <span class="theme">{{ t | puzzleTheme }}</span> } }</span>
                 <!-- UI-Sweep 2026-10-11 (d1-rk-revenge-loesen-knopf-kaputt): matListItemMeta auf dem Container, nicht auf
                      dem Knopf — sonst übernimmt der Knopf Schrift/Farbe/Ausrichtung des Listen-Endbereichs. -->
                 <div matListItemMeta class="item-action">
@@ -177,13 +194,13 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
           <h3 class="section-title">{{ 'friends.challenges.sent' | translate }}</h3>
           <mat-list>
             @for (c of outgoing; track c.id) {
-              <mat-list-item>
-                <span matListItemTitle>{{ 'friends.challenges.toLine' | translate:{ name: c.toDisplayName || c.toUsername, rating: c.rating } }}</span>
+              <mat-list-item class="wrap-item">
+                <span matListItemTitle class="wrap-text">{{ 'friends.challenges.toLine' | translate:{ name: c.toDisplayName || c.toUsername, rating: c.rating } }}</span>
                 <span matListItemLine class="status" [class.solved]="c.status === 'Solved'" [class.failed]="c.status === 'Failed'">
                   @switch (c.status) {
-                    @case ('Solved') { ✓ {{ 'friends.challenges.statusSolved' | translate:{ time: c.timeSpentSeconds } }} }
-                    @case ('Failed') { ✗ {{ 'friends.challenges.statusFailed' | translate }} }
-                    @default { ⏳ {{ 'friends.challenges.statusPending' | translate }} }
+                    @case ('Solved') { <span>✓ {{ 'friends.challenges.statusSolved' | translate:{ time: c.timeSpentSeconds } }}</span> }
+                    @case ('Failed') { <span>✗ {{ 'friends.challenges.statusFailed' | translate }}</span> }
+                    @default { <span>⏳ {{ 'friends.challenges.statusPending' | translate }}</span> }
                   }
                 </span>
               </mat-list-item>
@@ -199,18 +216,18 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
           <h3 class="section-title">{{ 'friends.revengeNotifications.title' | translate }}</h3>
           <mat-list>
             @for (n of revengeNotifications; track n.id) {
-              <mat-list-item [class.unseen]="!n.seen">
-                <span matListItemTitle>
+              <mat-list-item class="wrap-item" [class.unseen]="!n.seen">
+                <span matListItemTitle class="wrap-text">
                   @if (n.solved) {
-                    {{ 'friends.revengeNotifications.solved' | translate:{ name: n.avengerDisplayName || n.avengerUsername, rating: n.rating } }}
+                    <span>{{ 'friends.revengeNotifications.solved' | translate:{ name: n.avengerDisplayName || n.avengerUsername, rating: n.rating } }}</span>
                   } @else {
-                    {{ 'friends.revengeNotifications.failed' | translate:{ name: n.avengerDisplayName || n.avengerUsername, rating: n.rating } }}
+                    <span>{{ 'friends.revengeNotifications.failed' | translate:{ name: n.avengerDisplayName || n.avengerUsername, rating: n.rating } }}</span>
                   }
                 </span>
                 <span matListItemLine class="when">{{ n.createdAt | date:'short' }}</span>
                 <button mat-icon-button matListItemMeta [routerLink]="['/puzzles', n.puzzleId]"
-                        [appIconLabel]="'friends.revengeNotifications.openPuzzle' | translate">
-                  <mat-icon>open_in_new</mat-icon>
+                        [appIconLabel]="'common.openPuzzle' | translate">
+                  <mat-icon>visibility</mat-icon>
                 </button>
               </mat-list-item>
             } @empty {
@@ -240,6 +257,7 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
     /* mat-card ist von Haus aus eine Spalte — ausdrücklich Zeile, sonst schrumpft das Feld auf Inhaltsbreite. */
     .search-card { display: flex; flex-direction: row; align-items: center; gap: 1rem; padding: 8px 12px; margin-bottom: 8px; }
     .search-field { flex: 1; min-width: 0; }
+    .search-note { margin: 0 0 8px; padding: 0 12px; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     /* Das Polster der Leerzeile reicht; der Absatzrand käme obendrauf (Vorlauf, DESIGN 4.6). */
     .friends-tabs .empty-state { margin: 0; }
     .search-card button { flex: none; }
@@ -249,15 +267,23 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
       font-size: 0.75rem; line-height: 1.4; text-align: center;
       background: color-mix(in srgb, currentColor 14%, transparent);
     }
-    .chess-identities { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
+    /* Suchtreffer und Duelle: Texte brechen um statt mit „…“ zu enden, die Zeile wächst mit (Muster .rev-item der
+       Revanche-Seite; die Material-Liste setzt sonst nowrap und feste 64/88 px). */
+    .wrap-item.mat-mdc-list-item { height: auto; padding-top: 8px; padding-bottom: 8px; }
+    .wrap-item .wrap-text.mdc-list-item__primary-text, .wrap-item .wrap-text.mat-mdc-list-item-line {
+      white-space: normal; overflow: visible; text-overflow: clip; height: auto; overflow-wrap: anywhere;
+    }
+    .chess-identities { font-size: 0.75rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    /* Materials Grundlinien-Stütze gäbe vor dem Flex-Kasten (.rh-dots) eine leere Zeile. */
+    .wrap-item .chess-identities.mat-mdc-list-item-line::before { display: none; }
     .section-title { margin: 8px 1rem 0; font-size: 0.95rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
-    .themes { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }
+    .themes { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .theme + .theme::before { content: ', '; }
     .item-action { display: flex; align-items: center; height: 100%; }
     .status { font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .status.solved { color: var(--rh-success); }
     .status.failed { color: var(--rh-error); }
-    .when { font-size: 0.72rem; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
+    .when { font-size: 0.72rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .unseen { background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent); border-radius: 6px; }
     @media (max-width: 768px) {
       .friends-container { padding: 0.75rem; }
@@ -280,6 +306,8 @@ export class FriendsComponent implements OnInit {
   private highlightPending = false;
   sentRequests: SentFriendRequest[] = [];
   searchResults: UserSearchResult[] = [];
+  /** Rückmeldung statt Treffern: Eingabe zu kurz oder niemand gefunden. */
+  searchNote: 'short' | 'none' | null = null;
   incoming: IncomingChallenge[] = [];
   outgoing: OutgoingChallenge[] = [];
   /** Ladefehler je Liste (G3-006): dann steht dort app-load-error statt des Leerzustands „keine …“. */
@@ -312,7 +340,7 @@ export class FriendsComponent implements OnInit {
       switchMap(q => this.friendsService.search(q).pipe(
         catchError(() => { this.snackbar.info(this.translate.instant('friends.errors.search')); return of(null); })
       )),
-      tap(r => { if (r) this.searchResults = r; }),
+      tap(r => { if (r) { this.searchResults = r; this.searchNote = r.length ? null : 'none'; } }),
       takeUntilDestroyed(this.destroyRef)
     ).subscribe();
     // Neue Benachrichtigung (z. B. Anfrage angenommen) → Listen still nachladen (ohne Spinner-Flackern).
@@ -414,13 +442,30 @@ export class FriendsComponent implements OnInit {
   }
 
   search(): void {
-    if (this.searchQuery.length < 2) return;
+    this.searchNote = null;
+    if (this.searchQuery.trim().length < 2) {
+      this.searchResults = [];
+      this.searchNote = 'short';
+      return;
+    }
     this.searchTrigger.next(this.searchQuery);
+  }
+
+  /** Wie stehe ich zu diesem Treffer? Nur bei `none` ergibt eine Anfrage Sinn. */
+  relationTo(userId: number): 'friend' | 'sent' | 'incoming' | 'none' {
+    if (this.friends.some(f => f.userId === userId)) return 'friend';
+    if (this.sentRequests.some(r => r.addresseeId === userId)) return 'sent';
+    return this.requests.some(r => r.requesterId === userId) ? 'incoming' : 'none';
+  }
+
+  acceptFrom(userId: number): void {
+    const req = this.requests.find(r => r.requesterId === userId);
+    if (req) this.acceptRequest(req.friendshipId);
   }
 
   sendRequest(userId: number): void {
     this.friendsService.sendRequest(userId).subscribe({
-      next: () => this.snackbar.success(this.translate.instant('friends.requestSent')),
+      next: () => { this.snackbar.success(this.translate.instant('friends.requestSent')); this.loadData(true); },
       error: (err) => this.snackbar.info(apiErrorText(err, this.translate, 'friends.errors.sendRequest'))
     });
   }
@@ -459,12 +504,12 @@ export class FriendsComponent implements OnInit {
     });
   }
 
-  getChessIdentities(user: UserSearchResult | Friend): string {
+  getChessIdentities(user: UserSearchResult | Friend): string[] {
     const parts: string[] = [];
     if (user.chessComUsername) parts.push(`chess.com: ${user.chessComUsername}`);
     if (user.lichessUsername) parts.push(`lichess: ${user.lichessUsername}`);
     if (user.fideId) parts.push(`FIDE: ${user.fideId}`);
     if (user.chessResultsId) parts.push(`CR: ${user.chessResultsId}`);
-    return parts.join(' | ');
+    return parts;
   }
 }

@@ -8,13 +8,14 @@ import { ThemeProgress } from './endgame-progress';
   selector: 'app-endgame-progress',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule, TranslatePipe],
+  host: { '[class.open]': '!progress().solved' },
   template: `
     @if (progress().solved) {
       <mat-icon class="done" aria-hidden="true">check_circle</mat-icon>
-      <span>@if (label()) {{{ label() }}: }{{ 'endgames.' + texts() + '.solved' | translate: { count: progress().solved } }}@if (progress().best !== null) {
+      <span>@if (label()) {{{ label() }} · }{{ 'endgames.' + texts() + '.solved' | translate: { count: progress().solved } }}@if (progress().best !== null) {
         · {{ ('endgames.' + texts() + (progress().best ? '.best' : '.perfect')) | translate: { count: progress().best } }}}</span>
     } @else {
-      <span>@if (label()) {{{ label() }}: }{{ 'endgames.' + texts() + '.none' | translate }}</span>
+      <span>@if (label()) {{{ label() }} · }{{ 'endgames.' + texts() + '.none' | translate }}</span>
     }
   `,
   styles: [`

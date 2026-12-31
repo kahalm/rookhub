@@ -62,6 +62,10 @@ export interface EbookTreeSaveDialogResult { name: string; color: 'w' | 'b'; sco
     mat-form-field { width: 100%; }
     .ets-label { font-size: .875rem; color: var(--mat-sys-on-surface-variant); margin-top: 4px; }
     .ets-toggle { align-self: flex-start; max-width: 100%; flex-wrap: wrap; }
+    /* Bricht der Umfang um, füllen die Segmente ihre Zeile, der Schatten zieht die Linie dazwischen (wie .wd-density). */
+    .ets-scope mat-button-toggle { flex: 1 0 auto; max-width: 100%; }
+    .ets-scope mat-button-toggle:not(.mat-button-toggle-checked) { box-shadow: 0 -1px 0 color-mix(in srgb, currentColor 30%, transparent); }
+    @media (max-width: 599.98px) { .ets-scope { align-self: stretch; border-radius: 12px; } }
   `],
 })
 export class EbookTreeSaveDialogComponent {

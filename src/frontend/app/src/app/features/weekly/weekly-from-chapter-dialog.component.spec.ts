@@ -1,4 +1,11 @@
 import { of } from 'rxjs';
+import { TestBed } from '@angular/core/testing';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
+import { CourseService } from '../courses/course.service';
+import { SnackbarService } from '../../core/snackbar.service';
+import { WeeklyService } from './weekly.service';
 import { WeeklyFromChapterDialogComponent } from './weekly-from-chapter-dialog.component';
 
 describe('WeeklyFromChapterDialogComponent search filters', () => {
@@ -140,5 +147,20 @@ describe('WeeklyFromChapterDialogComponent Grund für gesperrtes Anlegen', () =>
     expect(de.weekly.fields.title).toBe('Titel');
     expect(de.weekly.fields.description).toBe('Beschreibung');
     expect(en.weekly.fields.title).toBe('Title');
+  });
+});
+
+describe('WeeklyFromChapterDialogComponent Pflichtfelder', () => {
+  it('Buch und Kapitel sind als Pflichtfelder ausgezeichnet', () => {
+    TestBed.configureTestingModule({
+      imports: [WeeklyFromChapterDialogComponent],
+      providers: [provideNoopAnimations(), provideTranslateService(),
+        { provide: MatDialogRef, useValue: { close: () => {} } }, { provide: MAT_DIALOG_DATA, useValue: { date: '2026-07-10', time: '19:00' } },
+        { provide: CourseService, useValue: { getCourses: () => of([]) } }, { provide: WeeklyService, useValue: {} },
+        { provide: SnackbarService, useValue: {} }],
+    });
+    const f = TestBed.createComponent(WeeklyFromChapterDialogComponent);
+    f.detectChanges();
+    expect([...(f.nativeElement as HTMLElement).querySelectorAll('mat-select')].map(s => s.getAttribute('aria-required'))).toEqual(['true', 'true']);
   });
 });

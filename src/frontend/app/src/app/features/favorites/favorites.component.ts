@@ -6,6 +6,7 @@ import { CommonModule } from '@angular/common';
 import { Router, RouterModule } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -24,7 +25,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
   selector: 'app-favorites',
   standalone: true,
   imports: [
-    CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective,
+    GoldIconComponent, CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective,
     MatProgressSpinnerModule, TranslatePipe, LoadErrorComponent, RouterModule, PuzzleThemePipe, OpenRoomButtonComponent,
   ],
   template: `
@@ -44,7 +45,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
         <app-load-error (retry)="load()" />
       } @else if (favorites.length === 0) {
         <mat-card class="empty-state">
-          <mat-icon>favorite_border</mat-icon>
+          <app-gold-icon name="heart" />
           <p class="empty-title">{{ 'favorites.empty' | translate }}</p>
           <p class="empty-hint">{{ 'favorites.emptyHint' | translate }}</p>
           <a mat-flat-button color="primary" routerLink="/puzzles">
@@ -101,14 +102,14 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
     .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0; font-size: 0.9rem; }
     .center { display: flex; justify-content: center; padding: 40px; }
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
-    .empty-state mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
-    .empty-state a mat-icon { font-size: 20px; width: 20px; height: 20px; opacity: 1; }
+    .empty-state a mat-icon { font-size: 20px; width: 20px; height: 20px; }
     .empty-state p { margin: 0; }
     .empty-title { font-size: 1.05rem; }
     /* a1-rk-leer-hinweis-blass: .empty-state blasst schon auf 60 % ab — nicht ein zweites Mal (36 %, hell ~2,5:1). */
     .empty-hint { font-size: 0.85rem; color: inherit; }
     .list { display: flex; flex-direction: column; gap: 8px; }
-    .fav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; }
+    /* flex-direction: mat-card stellt sich selbst auf column — ohne row standen Text und Knöpfe mittig untereinander. */
+    .fav { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 12px; }
     .info { display: flex; align-items: center; gap: 12px; min-width: 0; }
     .src { flex-shrink: 0; opacity: 0.7; }
     .meta { display: flex; flex-direction: column; min-width: 0; gap: 2px; }
@@ -116,7 +117,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
     .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 40ch; }
     .rating { font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .themes { display: flex; gap: 4px; flex-wrap: wrap; }
-    .chip { font-size: 0.72rem; padding: 1px 7px; border-radius: 10px; text-transform: capitalize; background: color-mix(in srgb, currentColor 10%, transparent); }
+    .chip { font-size: 0.72rem; padding: 1px 7px; border-radius: 10px; background: color-mix(in srgb, currentColor 10%, transparent); }
     .date { font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .actions { display: flex; flex-shrink: 0; }
     @media (max-width: 599.98px) {

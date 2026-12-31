@@ -4,8 +4,11 @@ import { Router, provideRouter } from '@angular/router';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
+import { PromptService } from '../../shared/prompt-dialog/prompt-dialog.component';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 import { WorksheetListComponent } from './worksheet-list.component';
 import { WorksheetService, WorksheetSummary } from './worksheet.service';
 import { clickCenter, clickFreeSpot, expectWholeTileClickable, recordNavigation } from '../../testing/tile-hit';
@@ -88,15 +91,18 @@ describe('WorksheetListComponent', () => {
 });
 
 // d2-rk-ws-list-clip: die LEERE Zwischenablage stand in voller Größe (Hinweis, Namensfeld, zwei gesperrte Knöpfe) vor der
-// Blätterliste. Leer ist sie jetzt eine Zeile mit „＋ Leeres Blatt“; das Namensfeld kommt erst nach dem Tipp.
+// Blätterliste. Leer ist sie jetzt eine Zeile; „Leeres Blatt“ steht seit d15 im Seitenkopf.
 describe('WorksheetListComponent Zwischenablage kompakt', () => {
+  const ask = jasmine.createSpy('ask'), create = jasmine.createSpy('create');
   async function render(list: WorksheetSummary[]) {
+    ask.calls.reset(); create.calls.reset();
     TestBed.resetTestingModule();
     await TestBed.configureTestingModule({
       imports: [WorksheetListComponent],
       providers: [
         provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
-        { provide: WorksheetService, useValue: { list: () => of(list) } },
+        { provide: WorksheetService, useValue: { list: () => of(list), create } },
+        { provide: PromptService, useValue: { ask } },
         { provide: SnackbarService, useValue: { warn: () => {} } },
         { provide: ConfirmService, useValue: { ask: () => of(false) } },
       ],
@@ -106,24 +112,62 @@ describe('WorksheetListComponent Zwischenablage kompakt', () => {
     return fixture;
   }
 
-  it('leer: eine Zeile, das Namensfeld erst nach „Leeres Blatt“', async () => {
+  it('leer: eine Zeile ohne Namensfeld und ohne Knopf', async () => {
     const fixture = await render([summary({ id: 9, isClipboard: true, name: '', itemCount: 0 })]);
-    const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.wl-save')).toBeNull();
-    const btn = el.querySelector('.wl-new-empty') as HTMLButtonElement;
-    expect(btn).not.toBeNull();
-    btn.click();
-    fixture.detectChanges();
-    expect(el.querySelector('.wl-save input')).not.toBeNull();
-    expect(el.querySelector('.wl-new-empty')).toBeNull();
+    const clip = (fixture.nativeElement as HTMLElement).querySelector('.wl-clip')!;
+    expect(clip.querySelector('.wl-save')).toBeNull();
+    expect(clip.querySelector('button.mat-mdc-outlined-button, button.mat-mdc-unelevated-button')).toBeNull();
   });
 
-  it('mit Stellungen: Namensfeld und „Als Aufgabenblatt speichern“ stehen gleich da', async () => {
+  it('mit Stellungen: Namensfeld und nur „Als Aufgabenblatt speichern“', async () => {
+    const fixture = await render([summary({ id: 9, isClipboard: true, name: '', itemCount: 2 })]);
+    const save = (fixture.nativeElement as HTMLElement).querySelector('.wl-save')!;
+    expect(save.querySelector('input')).not.toBeNull();
+    expect(Array.from(save.querySelectorAll('button')).map(b => b.textContent)).toEqual([jasmine.stringContaining('worksheets.list.saveClipboard')]);
+  });
+
+  it('d15: „Leeres Blatt“ ist der einzige gefüllte Knopf, steht im Kopf und legt mit dem Namen aus dem Dialog an', async () => {
     const fixture = await render([summary({ id: 9, isClipboard: true, name: '', itemCount: 2 })]);
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.wl-save input')).not.toBeNull();
-    expect(el.querySelector('.wl-new-empty')).toBeNull();
+    const filled = Array.from(el.querySelectorAll<HTMLButtonElement>('.mat-mdc-unelevated-button'));
+    expect(filled).toEqual([el.querySelector<HTMLButtonElement>('.header .header-actions .wl-new')!]);
+    const navigate = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+
+    ask.and.returnValue(of(null));   // Abbrechen
+    filled[0].click();
+    expect(create).not.toHaveBeenCalled();
+
+    ask.and.returnValue(of({ name: '  Gabeln ' }));
+    create.and.returnValue(throwError(() => new Error('500')));
+    filled[0].click();
+    expect(create).toHaveBeenCalledOnceWith('Gabeln');
+    expect(navigate).not.toHaveBeenCalled();
+
+    create.and.returnValue(of(summary({ id: 5 })));
+    filled[0].click();   // nach dem Fehler ist der Name vorbelegt
+    expect(ask.calls.mostRecent().args[0].fields[0]).toEqual(jasmine.objectContaining({ value: 'Gabeln', maxLength: 120, required: true }));
+    expect(navigate).toHaveBeenCalledOnceWith(['/worksheets', 5]);
   });
+
+  for (const lang of ['de', 'en', 'hr', 'hu']) {
+    it(`d15: am Handy (390 und 360 px) bleibt der Knopf neben dem einzeiligen Titel (${lang})`, async () => {
+      const fixture = await render([]);
+      await useRealTranslations(lang);
+      fixture.detectChanges();
+      for (const width of [390, 360]) {
+        inFrame(fixture.nativeElement, width, root => {
+          const h1 = root.querySelector('h1')!.getBoundingClientRect(), btn = root.querySelector('.wl-new')!.getBoundingClientRect();
+          expect(h1.height).withContext(`${width}: Titel einzeilig`).toBeLessThan(45);
+          expect(btn.left).withContext(`${width}`).toBeGreaterThanOrEqual(h1.right);
+          expect(btn.top).toBeLessThan(h1.bottom);
+          expect(btn.bottom).toBeGreaterThan(h1.top);
+          expect(btn.right).toBeLessThanOrEqual(width - 15.5);
+          expect(btn.height).toBeGreaterThanOrEqual(44);
+          expect(root.querySelector('.wl-new-text')!.getBoundingClientRect().width > 0).toBe(width > 380);
+        });
+      }
+    });
+  }
 
   // Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört der ersten Aktion (Blatt öffnen); PDF und ⋮ bleiben eigene Ziele.
   it('Blatt-Karte als Ganzes klickbar: Fläche → Blatt öffnen; PDF, ⋮ und die Teilen-Marke treffen sich selbst', async () => {
@@ -145,10 +189,11 @@ describe('WorksheetListComponent Zwischenablage kompakt', () => {
     expect(went().length).toBe(4);
   });
 
-  it('der Erklärtext ist ein Satz, der Rest steht hinter dem ⓘ', async () => {
+  it('d15: der Erklärtext steht ganz im ⓘ am Titel, keine Zeile darunter', async () => {
     const fixture = await render([]);
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.wl-head app-help-hint button')?.getAttribute('aria-label')).toBe('worksheets.list.hintMore');
+    expect(el.querySelector('h1 app-help-hint button')?.getAttribute('aria-label')).toBe('worksheets.list.hint\n\nworksheets.list.hintMore');
+    expect(el.textContent).not.toContain('worksheets.list.hint');
   });
 });
 

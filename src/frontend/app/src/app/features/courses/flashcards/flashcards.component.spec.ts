@@ -13,6 +13,9 @@ import { CourseService } from '../course.service';
 import { RepertoireTrainingService } from '../../repertoire/repertoire-training.service';
 import { PreferencesService } from '../../../core/preferences.service';
 import { BookPuzzleDto } from '../../puzzles/puzzle.service';
+import { contrast, effectiveBackground, over, parseColor, setDarkTheme, textContrast } from '../../../testing/contrast';
+import { inFrame } from '../../../testing/phone-frame';
+import { loadTranslations } from '../../../testing/real-translations';
 import { lineKeyFromSans } from '../../repertoire/repertoire-line-key.util';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -554,5 +557,104 @@ describe('FlashcardsComponent: Brett drehen', () => {
   it('CSS: grober Zeiger hält Abstand zwischen Werkzeugleiste und Knopfzeile (Trefferflächen)', () => {
     const css = (FlashcardsComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('').replace(/\s/g, '');
     expect(css).toMatch(/@media\(pointer:coarse\)\{\.fc-study(\[[^\]]*\])?\{margin-top:16px/);
+  });
+});
+
+// Design-Durchsicht d15: Druckblätter (Kopf bricht um, weißes Papier), gemeinsame Aktionsgruppe, kurzer Duplex-Hinweis.
+describe('FlashcardsComponent Druckansicht und Kopf', () => {
+  const LONG = 'Abtauschvariante mit frühem Damenausfall und Gegenspiel am Damenflügel';
+  let host: HTMLElement;
+  let dark = false;
+
+  function render(view: 'digital' | 'print') {
+    const fixture = make([puzzle(1, { title: LONG, chapter: LONG }), puzzle(2)], {});
+    fixture.componentInstance.view = view;
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    host = fixture.nativeElement;
+    host.style.display = 'block';
+    document.body.appendChild(host);
+    return fixture;
+  }
+  beforeEach(() => { dark = setDarkTheme(false); });
+  afterEach(() => { setDarkTheme(dark); host?.remove(); });
+
+  it('Blattkarte: langer Titel und langes Kapitel brechen um statt zu kürzen', () => {
+    render('print');
+    inFrame(host, 360, root => {
+      for (const sel of ['.fc-heading', '.fc-chapter']) {
+        const e = root.querySelector('.fc-sheet .fc-card ' + sel) as HTMLElement;
+        expect(getComputedStyle(e).textOverflow).withContext(sel).toBe('clip');
+        expect(getComputedStyle(e).whiteSpace).withContext(sel).toBe('normal');
+        expect(e.scrollWidth).withContext(sel).toBeLessThanOrEqual(e.clientWidth);
+      }
+      const head = root.querySelector('.fc-sheet .fc-card-head')!;
+      expect(head.scrollWidth).toBeLessThanOrEqual(head.clientWidth);
+    });
+  });
+
+  it('digitale Karte: einzeilig, voller Text im Tooltip', () => {
+    render('digital');
+    const head = host.querySelector('.fc-study .fc-card-head')!;
+    expect(head.querySelector('.fc-heading')!.getAttribute('title')).toBe(LONG);
+    expect(head.querySelector('.fc-chapter')!.getAttribute('title')).toBe(LONG);
+  });
+
+  it('dunkles Design: Blatt weiß, Titel, Kapitel und Sichtangabe dunkel darauf', () => {
+    render('print');
+    setDarkTheme(true);
+    expect(effectiveBackground(host.querySelector('.fc-sheet')!).slice(0, 3)).toEqual([255, 255, 255]);
+    for (const sel of ['.fc-heading', '.fc-chapter', '.fc-turnhint']) {
+      expect(textContrast(host.querySelector('.fc-sheet ' + sel)!)).withContext(sel).toBeGreaterThanOrEqual(4.5);
+    }
+    host.remove();
+    const empty = make([puzzle(1, { moves: '' })], {});
+    empty.componentInstance.view = 'print';
+    empty.changeDetectorRef.markForCheck();
+    empty.detectChanges();
+    host = empty.nativeElement;
+    document.body.appendChild(host);
+    expect(textContrast(host.querySelector('.fc-sheet .fc-closing--empty')!)).withContext('ohne Text').toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('Ansichts- und Aktionsknöpfe in einer Gruppe, bei 480 px in einer Zeile', () => {
+    for (const view of ['digital', 'print'] as const) {
+      const fixture = render(view);
+      const t = TestBed.inject(TranslateService);
+      t.setTranslation('de', { courses: { flashcards: { title: 'Karteikarten', digital: 'Digital', printView: 'Druckvorschau', print: 'Drucken' } }, common: { back: 'Zurück' } });
+      t.use('de');
+      fixture.detectChanges();
+      inFrame(host, 480, root => {
+        const buttons = Array.from(root.querySelectorAll('.fc-toolbar .header-actions button'));
+        expect(buttons.length).withContext(view).toBe(3);
+        expect(root.querySelectorAll('.fc-toolbar button').length).withContext(view).toBe(3);
+        const mids = buttons.map(b => { const r = b.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); });
+        expect(new Set(mids).size).withContext(view + ' ' + mids).toBe(1);
+      });
+      host.remove();
+    }
+  });
+
+  it('Duplex-Hinweis: Zusatz hinter dem ?-Symbol', () => {
+    render('print');
+    const hint = host.querySelector('.fc-hint')!;
+    expect(hint.textContent).toContain('courses.flashcards.duplexHint');
+    expect(hint.querySelector('app-help-hint')).not.toBeNull();
+    // Der Absatz blasst nicht über die Deckkraft ab: sonst läge das ?-Symbol (selbst 55 %) unter 3:1
+    expect(getComputedStyle(hint).opacity).toBe('1');
+    for (const dark of [false, true]) {
+      setDarkTheme(dark);
+      expect(textContrast(hint)).toBeGreaterThanOrEqual(4.5);
+      const btn = hint.querySelector('.hh-btn')!, bg = effectiveBackground(btn), style = getComputedStyle(btn);
+      const [r, g, b] = parseColor(style.color);
+      expect(contrast(over([r, g, b, +style.opacity], bg), bg)).withContext('?-Symbol, dunkel: ' + dark).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it('Duplex-Hinweis bleibt am Handy bei höchstens drei Zeilen (≤ 145 Zeichen)', async () => {
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      const all = await loadTranslations(lang) as any;
+      expect(all.courses.flashcards.duplexHint.length).withContext(lang).toBeLessThanOrEqual(145);
+    }
   });
 });

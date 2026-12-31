@@ -56,7 +56,7 @@ import { KID_BACK, KID_PAGE_WIDTH } from '../../shared/kids-layout';
     .head h1 { margin: 0; font-size: 1.9rem; color: var(--kid-title); text-align: center; }
     .empty {
       display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 26px 18px 30px;
-      border-radius: 24px; background: #eef4fb; color: #23344a; box-shadow: 0 5px 0 var(--kid-shadow);
+      border-radius: 24px; background: var(--kid-card); color: #23344a; box-shadow: 0 5px 0 var(--kid-shadow);
     }
     .empty .owl { font-size: 4rem; line-height: 1.1; }
     .empty h2 { margin: 0; font-size: 1.6rem; font-weight: 800; }

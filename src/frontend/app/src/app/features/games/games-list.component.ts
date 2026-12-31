@@ -6,6 +6,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatTabsModule } from '@angular/material/tabs';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatInputModule } from '@angular/material/input';
@@ -18,6 +19,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, Subscription, of, timer } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
+import { rememberGamesListView } from './games-list-view';
 import { GAME_KINDS, GameKind, GameKindCounts, GamesService, PgnImportResult, SavedGame, SavedGameSummaryState } from './games.service';
 import { PgnImportDialogComponent } from './pgn-import-dialog.component';
 import { formatTimeControl, TimeControlLabel } from './time-control.util';
@@ -46,6 +48,9 @@ export function parseGameKind(value: string | null | undefined): GameKind {
   return (GAME_KINDS as readonly string[]).includes(value ?? '') ? value as GameKind : 'all';
 }
 
+/** `moveCount` zählt Halbzüge; „Züge“ sind überall ganze Züge (4 Halbzüge = 2 Züge, 5 = 3). */
+export function fullMoves(plies: number): number { return Math.ceil(plies / 2); }
+
 /** `?mine=` der Adresse → „Nur meine Partien“; nur `1` (und `true`) schaltet ein, Vorgabe aus. */
 export function parseMine(value: string | null | undefined): boolean {
   return value === '1' || value === 'true';
@@ -68,7 +73,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
   standalone: true,
   // Je Seite bereitgestellt (wie auf der Partieseite): die Dialoge öffnen über den MatDialog dieser Seite.
   providers: [GameActionsService],
-  imports: [IconLabelDirective,
+  imports: [GoldIconComponent, IconLabelDirective,
     CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, MatInputModule, LoadErrorComponent,
     MatProgressSpinnerModule, MatCheckboxModule, MatMenuModule, MatDialogModule, MatFormFieldModule, MatSelectModule,
     TranslatePipe, PctPipe, HelpHintComponent, MatTabsModule,
@@ -80,19 +85,8 @@ export type AnalysisState = 'none' | 'running' | 'done';
         <div class="header">
           <!-- d13-rk-gespeicherte-partien-vorlauf: der Erklärsatz steht auf jeder Breite im ⓘ am Titel (DESIGN 4.6) — nur
                bei gefüllter Liste; im Leerzustand bleibt er sichtbar (er nennt den RepCheck-Weg). -->
-          <h1>{{ 'games.title' | translate }}@if (hasGames()) { <app-help-hint class="hint-i" icon="info_outline" [text]="'games.hint' | translate" />}</h1>
+          <h1 class="overview-title">{{ 'games.title' | translate }}@if (hasGames()) { <app-help-hint class="hint-i" icon="info_outline" [text]="'games.hint' | translate" />}</h1>
           <div class="header-actions">
-            <!-- d3-rk-games-leer-pgn-doppelt: im Leerzustand steht die eine Aktion in der Leerkarte (DESIGN 5.10). -->
-            @if (loading || hasGames()) {
-              <button mat-stroked-button class="pgn-upload" (click)="uploadPgn()"
-                      [attr.aria-label]="'games.pgnUpload.button' | translate" [attr.title]="'games.pgnUpload.button' | translate">
-                <mat-icon>upload_file</mat-icon>
-                <!-- Am Handy Kurztext, damit beide Kopfknöpfe in eine Zeile passen (v1-rk-games-mobile-fold-lead-filters-open);
-                     in niedrigen Fenstern nur das Symbol. Der volle Name steht immer im aria-label/title. -->
-                <span class="label-long">{{ 'games.pgnUpload.button' | translate }}</span>
-                <span class="label-short" aria-hidden="true">{{ 'games.pgnUpload.short' | translate }}</span>
-              </button>
-            }
             <!-- Fehler mehrerer Partien am Stück (0.748.0) — übernimmt die gewählte Liga/Saison. -->
             @if (hasGames()) {
               <a mat-stroked-button class="mistakes-collection" routerLink="/games/mistakes" [queryParams]="collectionParams()"
@@ -101,6 +95,17 @@ export type AnalysisState = 'none' | 'running' | 'done';
                 <span class="label-long">{{ 'games.mistakes.collection.button' | translate }}</span>
                 <span class="label-short" aria-hidden="true">{{ 'games.mistakes.collection.short' | translate }}</span>
               </a>
+            }
+            <!-- d3-rk-games-leer-pgn-doppelt: im Leerzustand steht die eine Aktion in der Leerkarte (DESIGN 5.10). -->
+            @if (loading || hasGames()) {
+              <button mat-flat-button color="primary" class="pgn-upload" (click)="uploadPgn()"
+                      [attr.aria-label]="'games.pgnUpload.button' | translate" [attr.title]="'games.pgnUpload.button' | translate">
+                <mat-icon>upload_file</mat-icon>
+                <!-- Am Handy Kurztext, damit beide Kopfknöpfe in eine Zeile passen (v1-rk-games-mobile-fold-lead-filters-open);
+                     in niedrigen Fenstern nur das Symbol. Der volle Name steht immer im aria-label/title. -->
+                <span class="label-long">{{ 'games.pgnUpload.button' | translate }}</span>
+                <span class="label-short" aria-hidden="true">{{ 'games.pgnUpload.short' | translate }}</span>
+              </button>
             }
           </div>
         </div>
@@ -221,7 +226,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
         <p class="kind-empty">{{ (mine() ? 'games.onlyMineEmpty' : kind() === 'online' ? 'games.kind.emptyOnline' : 'games.kind.emptyOtb') | translate }}</p>
       } @else if (games.length === 0) {
         <mat-card class="empty-state">
-          <mat-icon>sports_esports</mat-icon>
+          <app-gold-icon name="rook" />
           <!-- a1-rk-games-leer-zwei-saetze: ein Satz, eine Aktion (DESIGN 5.10); der RepCheck-Weg steht im .hint darüber. -->
           <p>{{ 'games.empty' | translate }}</p>
           <button mat-stroked-button class="empty-upload" (click)="uploadPgn()">
@@ -308,7 +313,8 @@ export type AnalysisState = 'none' | 'running' | 'done';
                 }
               </div>
               <!-- Am Handy fehlt die Spaltenüberschrift — dort steht die Zahl mit „Züge" dahinter. -->
-              <div class="moves mid"><span class="moves-num">{{ g.moveCount }}</span><span class="moves-label">{{ (g.moveCount === 1 ? 'games.movesCountOne' : 'games.movesCount') | translate:{ count: g.moveCount } }}</span></div>
+              @let moves = fullMoves(g.moveCount);
+              <div class="moves mid"><span class="moves-num">{{ moves }}</span><span class="moves-label">{{ (moves === 1 ? 'games.movesCountOne' : 'games.movesCount') | translate:{ count: moves } }}</span></div>
               <div class="date">{{ (g.playedAt || g.createdAt) | date:'mediumDate' }}</div>
               <div class="actions">
                 <!-- Zusammenfassung (0.954.0): fertig = Link dorthin, angefordert/beim Schreiben = Sanduhr (kein Knopf). Eigene
@@ -417,7 +423,6 @@ export type AnalysisState = 'none' | 'running' | 'done';
     .hint.has-games { display: none; }
     .center { display: flex; justify-content: center; padding: 40px; }
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
-    .empty-state > mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
     /* Turnier unter den Namen (0.954.0): eine Zeile, gekürzt; der volle Name im Tooltip. */
     .event { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.78rem;
       line-height: 1.35; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
@@ -446,7 +451,8 @@ export type AnalysisState = 'none' | 'running' | 'done';
       .controls { gap: 8px; margin: 4px 0 12px; }
       /* Suche und „Filter ▾“ in einer Zeile, darunter Häkchen und die Chips der gesetzten Filter — so bleibt die erste
          Partie auch mit Filter über 40 % der Höhe. Die Hülle zählt fürs Umbrechen nicht. */
-      .games-search { flex: 1 1 160px; max-width: none; order: -2; }
+      /* Basis = Zeile minus „Filter ▾“: das Häkchen passt nie mit hinein (bei 480 px drückte es das Feld auf 176 px). */
+      .games-search { flex: 1 1 calc(100% - 140px); max-width: none; order: -2; }
       .filters-bar { display: contents; }
       .filters-toggle { margin-left: auto; order: -1; }
       .classifier-filters:not(.open) { display: none; }
@@ -557,16 +563,20 @@ export type AnalysisState = 'none' | 'running' | 'done';
     /* Am Handy gibt es keine Spalten mehr: dieselben Teile umbrechen, Zahl und Datum rutschen
        in die zweite Reihe. Die Kopfzeile faellt weg — sie beschriftete Spalten, die es nicht gibt. */
     @media (max-width: 768px) {
-      .row { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 10px 8px; }
+      /* Der Einzug (Typspalte 56 + 10 px) hängt an der Zeile: Jede umbrechende Angabe beginnt an der Namenskante, nur das Symbol steht davor. */
+      .row { display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 10px 8px 10px 74px; }
       /* MIT .row davor: beide Regeln haetten sonst dieselbe Spezifitaet, und die spaetere gewinnt —
          die Kopfzeile stand dann als Wortreihe ueber der Liste (im Bild nachgemessen). */
       .row.head-row { display: none; }
       /* d3-rk-games-liste-mobile-namen-versetzt: feste Typspalte, Tempo unter dem Symbol — die Namen beginnen in jeder
          Zeile an derselben Stelle (vorher x≈58 bei PGN, x≈90 mit „3 + 2“). */
-      .kind { flex: 0 0 56px; flex-direction: column; align-items: center; gap: 0; }
+      .kind { flex: 0 0 56px; margin-left: -66px; flex-direction: column; align-items: center; gap: 0; }
       .tc { font-size: 0.7rem; white-space: normal; text-align: center; line-height: 1.15; }
-      .players { flex: 1 1 55%; }
-      .acc-cell { margin-left: auto; }
+      /* Zeile 1 = Symbol, Namen, Ergebnis (Namen + Ergebnis zusammen genau 100 %); der Rest beginnt darunter. */
+      .players { flex: 1 1 calc(100% - 34px); }
+      .score { flex: 0 0 24px; }
+      /* Ohne Spaltenkopf las sich der „–“ als Teil des Ergebnisses; den Grund nennt die Zeile „keine Engine frei“. */
+      .acc-cell:has(> .no-analysis), .summary-none { display: none; }
       /* Ohne Spaltenüberschrift als Etikett „♔ 85 % · ♚ 79 %" — eine nackte Zahl las sich nicht als Genauigkeit. */
       .accuracy { flex-direction: row; gap: 5px; text-align: left; font-size: 0.75rem; padding: 2px 8px; border-radius: 10px;
         background: color-mix(in srgb, var(--rh-accent) 16%, transparent); }
@@ -589,6 +599,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
   `]
 })
 export class GamesListComponent implements OnInit {
+  readonly fullMoves = fullMoves;
   games: SavedGame[] = [];
   loading = true;
   /** Filter „nur mit offenen Fehlern" — bewusst NICHT gemerkt: er beantwortet eine Frage von jetzt. */
@@ -783,6 +794,7 @@ export class GamesListComponent implements OnInit {
       first = false;
       this.kind.set(kind);
       this.mine.set(mine);
+      rememberGamesListView(kind, mine);
       this.reloadList();
       if (mineChanged) this.refreshCounts();
     });
@@ -862,9 +874,12 @@ export class GamesListComponent implements OnInit {
 
   /** „PGN hochladen": Datei oder eingefügt; danach die Liste neu. Genau EINE neue Partie → gleich öffnen. */
   uploadPgn(): void {
-    this.dialog.open(PgnImportDialogComponent, { maxWidth: '96vw' }).afterClosed()
+    const ref = this.dialog.open(PgnImportDialogComponent, { width: '608px', maxWidth: '96vw' });
+    const dialog = ref.componentInstance;   // nach dem Schließen ist die Referenz leer
+    ref.afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((r: PgnImportResult | undefined) => {
+      .subscribe((closed: PgnImportResult | undefined) => {
+        const r = closed ?? dialog?.outcome();   // Escape / Klick daneben liefert nichts, übernommen ist es trotzdem
         if (!r) return;
         this.snackbar.info(this.translate.instant('games.pgnUpload.summary',
           { imported: r.imported, duplicates: r.duplicates, failed: r.failed.length }));

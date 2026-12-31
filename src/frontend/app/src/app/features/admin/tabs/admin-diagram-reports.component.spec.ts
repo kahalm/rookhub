@@ -5,6 +5,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { parseColor, setDarkTheme, textContrast } from '../../../testing/contrast';
 import { renderAfterHttpInterceptor } from '../../../core/render-after-http.interceptor';
 import {
   AdminDiagramReportsComponent, EbookDiagramReportRow, EbookMissedDiagramRow, positionKey,
@@ -105,7 +106,7 @@ describe('AdminDiagramReportsComponent', () => {
     expect(el.querySelector('p.intro app-help-hint')).not.toBeNull();
   });
 
-  it('d13: a gone row fades the content of the sticky cell, not the cell itself (text behind would shine through)', async () => {
+  it('d15: a gone row fades only the board; text, note and copy button stay readable, the sticky cell stays opaque', async () => {
     const el = await answer([{ ...report(1, 7, 'Silman', null), diagramExists: false }], []);
     const row = el.querySelector('table.reports tbody tr')!;
     expect(getComputedStyle(row.querySelector('td.book')!).opacity).toBe('1');
@@ -116,8 +117,34 @@ describe('AdminDiagramReportsComponent', () => {
     probe.style.color = 'var(--rh-accent)';
     el.appendChild(probe);
     expect(getComputedStyle(link).color).toBe(getComputedStyle(probe).color);
-    expect(getComputedStyle(row.querySelector('td.book .gone-note')!).opacity).toBe('0.6');
-    expect(getComputedStyle(row.querySelector('td.position')!).opacity).toBe('0.6');
+    for (const sel of ['td.book .gone-note', 'td.position', 'figure', 'figcaption', 'figcaption .cap', 'figcaption button']) {
+      expect(getComputedStyle(row.querySelector(sel)!).opacity).withContext(sel).toBe('1');
+    }
+    expect(getComputedStyle(row.querySelector('td.position :is(app-chess-board, .board-ph)')!).opacity).toBe('0.6');
+    expect(parseColor(getComputedStyle(row.querySelector('td.book')!).backgroundColor)[3]).toBe(1);
+    const was = setDarkTheme(false);
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        for (const sel of ['.gone-note', 'figcaption .cap span']) {
+          expect(textContrast(row.querySelector(sel)!)).withContext(`${sel} ${dark ? 'dunkel' : 'hell'}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    } finally {
+      setDarkTheme(was);
+    }
+  });
+
+  it('d15: the note column is there only when a shown row has a note', async () => {
+    const el = await answer([report(1, 7, 'Silman', null), report(2, 8, 'Nunn', 'Dame fehlt')], [missed(3, 7, 'Silman', null, null)]);
+    const head = (t: string) => el.querySelectorAll(`table.${t} thead th`).length;
+    const rowCells = (t: string) => [...el.querySelectorAll(`table.${t} tbody tr`)].map(r => r.querySelectorAll('td').length);
+    expect([head('reports'), rowCells('reports')]).toEqual([6, [6, 6]]);
+    expect([head('missed'), rowCells('missed')]).toEqual([6, [6]]);
+    (fixture.debugElement.children[0].componentInstance as AdminDiagramReportsComponent).bookId.set(7);
+    await fixture.whenStable();
+    flushCorrections();
+    expect([head('reports'), rowCells('reports')]).toEqual([5, [5]]);
   });
 
   it('d14: the book filter shows „all books“ while nothing is chosen', async () => {

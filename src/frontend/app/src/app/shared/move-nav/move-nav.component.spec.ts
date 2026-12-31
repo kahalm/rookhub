@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { BoardTapComponent } from './board-tap.component';
+import { of } from 'rxjs';
+import { ConfirmService } from '../confirm-dialog/confirm-dialog.component';
 import { MoveNavComponent } from './move-nav.component';
 
 @Component({
@@ -35,8 +37,30 @@ describe('Zugleiste und Tippzonen', () => {
     expect(buttons().map(b => b.querySelector('mat-icon')!.textContent!.trim())).toEqual(['first_page', 'chevron_left', 'chevron_right', 'last_page']);
     expect(buttons().map(b => b.getAttribute('aria-label')))
       .toEqual(['first', 'previous', 'next', 'last'].map(k => 'pgnViewer.nav.' + k));
+    const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));
     buttons().forEach(b => b.click());
     expect(host.log).toEqual(['first', 'previous', 'next', 'last']);
+    expect(ask.calls.allArgs().map(a => a[0])).toEqual(['pgnViewer.nav.firstConfirm', 'pgnViewer.nav.lastConfirm']);
+  });
+
+  it('Anfang und Ende fragen nach: ohne Ja kein Sprung, einen Zug weiter ohne Frage (1.243.4)', async () => {
+    const { fixture, host, buttons } = create();
+    const answer = async (pick: number): Promise<void> => {
+      await fixture.whenStable();
+      const dialog = document.querySelector('app-confirm-dialog')!;
+      expect(dialog.textContent).toContain('Confirm');
+      dialog.querySelectorAll('button')[pick].click();
+      await fixture.whenStable();
+    };
+    buttons()[0].click();
+    expect(host.log).toEqual([]);
+    await answer(0);
+    expect(host.log).toEqual([]);
+    buttons()[3].click();
+    await answer(1);
+    expect(host.log).toEqual(['last']);
+    buttons()[1].click();
+    expect(host.log).toEqual(['last', 'previous']);
   });
 
   it('am Anfang und am Ende sind die Knöpfe gesperrt, die nirgends hinführen', () => {

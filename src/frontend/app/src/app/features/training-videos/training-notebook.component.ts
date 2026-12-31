@@ -111,7 +111,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
               @for (o of visibleOpenings(); track o.opening.noteId) {
                 <li class="opening">
                   @if (o.opening.fen) {
-                    <div class="mini-board"><app-chess-board [fen]="o.opening.fen" [flipped]="!whiteMoves(o.opening.fen)" />
+                    <div class="mini-board"><app-chess-board fullscreenMode="none" [fen]="o.opening.fen" [flipped]="!whiteMoves(o.opening.fen)" />
                       <!-- Das Brett ist zur Seite am Zug gedreht und trägt so klein keine Koordinaten (DESIGN 5.12). -->
                       <p class="to-move">{{ (whiteMoves(o.opening.fen) ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</p></div>
                   }
@@ -171,7 +171,7 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
             <button mat-stroked-button type="submit" class="nb-search"><mat-icon>search</mat-icon>{{ 'common.search' | translate }}</button>
             <mat-form-field appearance="outline" class="sel" subscriptSizing="dynamic">
               <mat-label>{{ 'trainingVideos.notebook.kindLabel' | translate }}</mat-label>
-              <mat-select [value]="kind()" (selectionChange)="kind.set($event.value)">
+              <mat-select [value]="kind()" (selectionChange)="setKind($event.value)">
                 <mat-option value="all">{{ 'trainingVideos.notebook.kindAll' | translate }}</mat-option>
                 <mat-option value="own">{{ 'trainingVideos.kind.own' | translate }}</mat-option>
                 <mat-option value="lesson">{{ 'trainingVideos.kind.lesson' | translate }}</mat-option>
@@ -284,6 +284,8 @@ interface SearchState { q: string; ids: ReadonlySet<number> | null; truncated: b
     .note { padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); min-width: 0; }
     .note:last-child { border-bottom: 0; }
     .note-text { margin: 0 0 2px; overflow-wrap: anywhere; }
+    /* Fließtext in lesbarer Zeilenlänge (DESIGN 5: höchstens 75ch), nicht über die ganze Seite. */
+    .theme-text, .note-text, .quote { max-width: 75ch; }
     .note-meta a { color: var(--rh-accent); }
     .note-actions, .actions { display: flex; flex-wrap: wrap; gap: 4px; }
     .quote { margin: 4px 0 8px; padding: 6px 10px; border-left: 3px solid var(--mat-sys-outline); color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
@@ -364,15 +366,21 @@ export class TrainingNotebookComponent implements OnInit {
   }
   readonly visibleOpenings = computed(() => this.allOpenings() ? this.openings() : this.openings().slice(0, OPENINGS_FIRST));
 
-  /** Partien für den Filter: je Partie einmal, nach Namen. */
+  /** Partien für den Filter: je Partie einmal, nach Namen — nur solche der gewählten Art, sonst führte die Auswahl ins Leere. */
   readonly games = computed(() => {
     const seen = new Map<string, string>();
-    for (const n of this.data()?.notes ?? []) {
+    for (const n of filterNotes(this.data()?.notes ?? [], { kind: this.kind(), game: null, ids: null })) {
       const key = notebookGameKey(n);
       if (key && !seen.has(key)) seen.set(key, this.gameName(n));
     }
     return [...seen].map(([key, label]) => ({ key, label })).sort((a, b) => a.label.localeCompare(b.label));
   });
+
+  /** Eine andere Art verwirft die gewählte Partie, wenn sie nicht dazugehört. */
+  setKind(kind: NotebookKindFilter): void {
+    this.kind.set(kind);
+    if (!this.games().some(g => g.key === this.game())) this.game.set(null);
+  }
 
   readonly filtered = computed(() => filterNotes(this.data()?.notes ?? [],
     { kind: this.kind(), game: this.game(), ids: this.search()?.error ? null : this.search()?.ids ?? null }));

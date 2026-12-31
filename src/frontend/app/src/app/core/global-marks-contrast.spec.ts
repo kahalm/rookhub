@@ -60,5 +60,14 @@ describe('styles.scss: Fortschrittsspur und „am Zug“-Punkt (UI-Sweep a1)', (
         if (dark) expect(ring).withContext(`Ring ${ring.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
       });
     }
+
+    // d15-rk-zugrecht-kreis-weiss-hell: weiß auf der hellen Seite — nur der Rand zeigt den Kreis.
+    it(`${(cmp as { name: string }).name}: weißer Punkt mit sichtbarem Rand (hell)`, () => {
+      setDarkTheme(false);
+      dispose = mountWithComponentStyles(cmp, '<div class="board-hint"><span class="board-hint-tomove"><span class="tomove-dot"></span>Weiß am Zug</span></div>', 'var(--mat-sys-surface)');
+      const dot = document.querySelector('.tomove-dot')!;
+      const ring = contrast(parseColor(getComputedStyle(dot).borderTopColor), effectiveBackground(dot.parentElement!));
+      expect(ring).withContext(`Rand ${ring.toFixed(2)}:1`).toBeGreaterThanOrEqual(3);
+    });
   }
 });

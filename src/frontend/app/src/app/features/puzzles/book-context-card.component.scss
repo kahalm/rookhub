@@ -27,7 +27,7 @@
 /* Wochenpost: Umschaltknopf unter der Fortschrittszeile mit Luft (a1-rk-wochenpost-fortschritt-klebt, Raster 8 px). */
 .context-card .ctx-progress .ctx-mode-btn { margin-top: 8px; }
 .context-card .ctx-done { display: flex; align-items: center; gap: 4px; color: var(--rh-success); font-weight: 600; margin: 0.5rem 0 0; }
-.context-card .ctx-done mat-icon { font-size: 20px; width: 20px; height: 20px; }
+.context-card .ctx-done mat-icon { flex: none; font-size: 20px; width: 20px; height: 20px; }
 .context-card .ctx-nav { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
 
 /* Puzzle-Metadaten */

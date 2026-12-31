@@ -7,6 +7,7 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { catchError, of } from 'rxjs';
 import { PositionComment, PositionCommentPlace, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { SanPipe } from '../../../shared/chess/san.pipe';
+import { pgnHeaderText } from '../../../shared/pgn-viewer/pgn-header.util';
 import { LatestRequest } from '../../../shared/latest-request.util';
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { PENDING_POLL_MAX, PENDING_POLL_MS } from '../position-repertoires.component';
@@ -48,7 +49,7 @@ export const PLACES_SHOWN = 3;
               @let from = origin(c);
               @if (from.only; as p) {
                 <button type="button" class="origin only" [disabled]="opening() === p" (click)="openLine(p)">
-                  <span class="line">{{ (p.lineName | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
+                  <span class="line">{{ (shownName(p.lineName) | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
                   @if (p.kind === 'variation') { <span class="mark">{{ 'repertoire.mergedTree.comments.variation' | translate }}</span> }
                   <span class="common">{{ where(p) }}</span>
                   @if (opening() === p) { <mat-spinner diameter="14" /> }
@@ -65,7 +66,7 @@ export const PLACES_SHOWN = 3;
                 @for (p of open ? c.places : c.places.slice(0, placesShown); track $index) {
                   <li>
                     <button type="button" class="place" [disabled]="opening() === p" (click)="openLine(p)">
-                      <span class="line">{{ (p.lineName | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
+                      <span class="line">{{ (shownName(p.lineName) | san:'text') || ('positionInReps.unnamedLine' | translate) }}</span>
                       @if (p.lineCount > 1) { <span class="others">{{ 'repertoire.mergedTree.comments.otherLines' | translate: { count: p.lineCount - 1 } }}</span> }
                       @if (p.kind === 'variation') { <span class="mark">{{ 'repertoire.mergedTree.comments.variation' | translate }}</span> }
                       @if (opening() === p) { <mat-spinner diameter="14" /> }
@@ -154,6 +155,8 @@ export class PositionCommentsComponent {
   readonly placesShown = PLACES_SHOWN;
   /** Gilt für alle Kommentare und bleibt beim Weiterklicken. */
   readonly placesOn = signal(readCommentPlacesOn());
+  /** PGN-Platzhalter („?“) zählen in der Anzeige als leer; an die Navigation geht der Rohwert. */
+  readonly shownName = pgnHeaderText;
   /** Stellung, für die der Knopf gedrückt wurde. */
   readonly asked = signal<string | null>(null);
   readonly active = computed(() => !this.lazy() || this.asked() === this.fen());
@@ -270,5 +273,5 @@ export class PositionCommentsComponent {
     });
   }
 
-  where(p: PositionCommentPlace): string { return [p.repertoireName, p.chapter].filter(Boolean).join(' · '); }
+  where(p: PositionCommentPlace): string { return [p.repertoireName, pgnHeaderText(p.chapter)].filter(Boolean).join(' · '); }
 }

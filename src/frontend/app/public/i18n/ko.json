@@ -147,10 +147,17 @@
     "live_chesscom_unavailable": "지금은 chess.com에 연결할 수 없습니다. 1분 후에 다시 시도해 주세요."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "캘린더",
+      "prevMonthLabel": "이전 달",
+      "nextMonthLabel": "다음 달"
+    },
+    "reset": "초기화",
     "optional": "선택 사항",
     "pickFriendFirst": "먼저 친구를 한 명 이상 선택하세요.",
     "durationMinSec": "{{m}}분 {{s}}초",
     "durationSec": "{{s}}초",
+    "openPuzzle": "퍼즐 열기",
     "paginator": {
       "itemsPerPage": "페이지당 항목 수:",
       "firstPage": "첫 페이지",
@@ -235,6 +242,7 @@
       "catalog_request_approved": "\"{{itemName}}\" 요청이 승인되었습니다",
       "catalog_request_declined": "\"{{itemName}}\" 요청이 거절되었습니다",
       "tournament_nearby_new": "\"{{profileName}}\" 반경 {{radiusKm}} km 내 새 대회 {{count}}개, 예: {{firstName}}",
+      "tournament_nearby_new_one": "\"{{profileName}}\" 반경 {{radiusKm}} km 내 새 대회: {{firstName}}",
       "tournament_changed": "\"{{tournamentName}}\"이(가) 변경되었습니다: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "\"{{tournamentName}}\" ({{date}})이(가) chess-results에서 사라졌습니다 — 취소된 것 같습니다",
       "game_analysis_finished": "분석 완료: {{white}} – {{black}} 분석이 모두 끝났습니다",
@@ -300,7 +308,7 @@
       "grantsTitle": "누가 내 카탈로그를 볼 수 있나요?",
       "grantsHint": "선택한 사용자와 그룹 구성원은 내 코스와 레퍼토리 목록을 보고 개별 항목을 요청할 수 있습니다.",
       "grantedUsers": "접근 권한이 있는 사용자",
-      "searchUsers": "사용자 검색(이름, chess.com, lichess, FIDE …)",
+      "searchHint": "이름, chess.com, lichess, FIDE …",
       "noGrantedUsers": "아직 개별 사용자가 없습니다.",
       "noResults": "일치하는 항목이 없습니다.",
       "add": "접근 권한 부여",
@@ -345,9 +353,6 @@
     "stats": "통계",
     "trainingGoals": "훈련 목표",
     "installApp": "Install app (Android)",
-    "themeSystem": "시스템 테마",
-    "themeLight": "라이트 테마",
-    "themeDark": "다크 테마",
     "theme": "테마",
     "help": "도움말",
     "chessable": "Chessable",
@@ -1157,6 +1162,9 @@
     "title": "친구",
     "searchUsers": "사용자 검색",
     "searchResults": "검색 결과",
+    "searchNone": "아무도 찾지 못했습니다.",
+    "searchShort": "2자 이상 입력하세요.",
+    "alreadyFriends": "이미 친구입니다",
     "tabs": {
       "friends": "친구",
       "requests": "요청"
@@ -1210,7 +1218,6 @@
       "title": "내 퍼즐에 대한 복수",
       "solved": "{{name}}님이 내가 실패한 퍼즐을 풀었습니다(레이팅 {{rating}}) 😈",
       "failed": "{{name}}님도 내 퍼즐에 실패했습니다(레이팅 {{rating}}) 😅",
-      "openPuzzle": "퍼즐 열기",
       "empty": "아직 내 퍼즐에 대한 복수 시도가 없습니다."
     },
     "errors": {
@@ -1318,7 +1325,7 @@
       "info": "정보",
       "infoTooltip": "정보 라인: 클릭하며 보는 설명이며, 트레이너에서 문제로 나오지 않습니다",
       "empty": "이 레퍼토리에 라인이 없습니다.",
-      "noChapter": "(챕터 없음)",
+      "noChapter": "챕터 없음",
       "lineN": "라인 {{n}}",
       "toggleChapter": "챕터 펼치기 / 접기",
       "showMore": "라인 {{count}}개 더 보기",
@@ -1391,12 +1398,12 @@
       "downloadFailed": "다운로드 실패",
       "deleteConfirm": "이 파일을 삭제할까요?",
       "splitLines": "변화를 개별 라인으로 나누기",
-      "splitLinesHint": "변화가 있는 각 게임을 라인마다 하나의 게임으로 나눕니다(코스 가져오기와 동일). 중복 라인과 더 긴 라인에 포함된 라인은 제외됩니다.",
+      "splitLinesHint": "변화가 있는 각 게임을 라인마다 하나의 게임으로 나눕니다(코스 가져오기와 동일).",
+      "splitLinesHelp": "중복 라인과 더 긴 라인에 포함된 라인은 제외됩니다.",
       "uploadSplit": "{{lines}}개 라인 (중복 {{dropped}}개 제외)"
     },
     "share": {
       "action": "공유",
-      "title": "\"{{name}}\" 공유",
       "hint": "이 레퍼토리를 공유할 친구를 선택하세요. 친구는 보기, 다운로드, 자기 진행 상황으로 훈련할 수 있지만 편집하거나 다시 공유할 수는 없습니다. 저장해 둔 동영상도 볼 수 있습니다.",
       "sharedWith": "공유 대상",
       "pickFriends": "친구 추가",
@@ -1618,9 +1625,6 @@
       "loadTeamDetailsFailed": "팀 상세 정보 로드 실패",
       "groups": "이 행사의 그룹"
     },
-    "public": {
-      "notFound": "대회를 찾을 수 없습니다."
-    },
     "share": {
       "title": "대회 공유",
       "copyLink": "링크 복사",
@@ -1631,7 +1635,7 @@
       "title": "실시간 보드",
       "back": "대회로 돌아가기",
       "notLinked": "이 대회에는 Lichess 또는 chess.com 중계가 연결되어 있지 않습니다.",
-      "linkLabel": "중계 링크(Lichess 또는 chess.com)",
+      "linkLabel": "중계 링크",
       "linkHint": "lichess.org/broadcast 또는 chess.com/events의 대회나 라운드 링크",
       "link": "중계 연결",
       "loginToLink": "중계를 연결하려면 로그인하세요",
@@ -1771,7 +1775,7 @@
       "enPassantForced": "앙파상 강제",
       "enPassantForcedHint": "아나키 보드: 앙파상으로 잡을 수 있으면 반드시 잡아야 합니다.",
       "offPathWarn": "이탈 경고",
-      "offPathWarnHint": "해답에서(Stockfish 기준) 이만큼 수를 벗어난 뒤 더 이상 확실히 우세(+2)하지 않으면 경고합니다. 0 = 경고 안 함."
+      "offPathWarnHint": "해답에서(Stockfish 기준) 이만큼 수를 벗어난 뒤 더 이상 확실히 우세(+2)하지 않으면 경고합니다. 0 = 경고 안 함."
     },
     "offPathWarning": "여기서 잘못 둔 것 같습니다. 포지션이 더 이상 확실히 우세하지 않습니다. 초기화하거나 포기하는 것을 고려하세요.",
     "offPathWarningEqual": "여기서 잘못 둔 것 같습니다. 포지션이 더 이상 균형을 이루지 않습니다. 초기화하거나 포기하는 것을 고려하세요.",
@@ -1827,7 +1831,7 @@
     "hints": {
       "t1Check": "강제 수. 체크부터 보세요(체크리스트: 체크, 잡기, 위협).",
       "t1Capture": "잡기가 핵심입니다. 체크리스트대로: 체크, 잡기, 위협.",
-      "t1Quiet": "체크도 잡기도 없습니다. 결정적인 위협을 만드는 조용한 수를 찾으세요(체크–잡기–위협의 \"위협\").",
+      "t1Quiet": "체크도 잡기도 없습니다. 열쇠는 조용한 수입니다. 그 수가 무엇을 위협하고, 막고, 준비하는지 생각해 보세요.",
       "t2Piece": "{{piece}}을(를) 움직이세요.",
       "t3Move": "{{move}}을(를) 두세요.",
       "flagTitle": "이 힌트를 부적절로 표시",
@@ -1959,6 +1963,7 @@
       "owned": "내 코스",
       "pinFailed": "고정을 변경할 수 없습니다.",
       "plies": "{{count}}반수",
+      "pliesOne": "{{count}}반수",
       "positionLines": "해답이 없는 포지션",
       "positionOnly": "포지션만",
       "positions": "포지션(한 줄에 하나)",
@@ -2032,7 +2037,6 @@
     "sectionSharedWithMe": "나와 공유됨",
     "sectionSharedWithMeHint": "다른 회원이 나와 공유한 코스.",
     "share": {
-      "title": "\"{{name}}\" 공유",
       "tooltip": "코스 공유",
       "hint": "이 코스를 공유할 친구를 선택하세요. 친구는 자신의 진행 상황으로 학습할 수 있지만 편집하거나 다시 공유할 수는 없습니다. 저장해 둔 동영상도 볼 수 있습니다.",
       "sharedWith": "공유 대상",
@@ -2050,7 +2054,7 @@
       "loadFailed": "공유 정보를 불러올 수 없습니다."
     },
     "link": {
-      "title": "\"{{name}}\" 연결",
+      "title": "코스와 연결",
       "hint": "이 코스를 다른 코스(예: 연습 교재)와 연결하면 훈련 중에 빠르게 전환할 수 있습니다.",
       "currently": "연결됨: {{name}}",
       "unlink": "연결 해제",
@@ -2072,7 +2076,8 @@
       "count": "카드 {{count}}장",
       "countOne": "카드 {{count}}장",
       "empty": "인쇄할 내용이 없습니다. 선택된 라인이 없습니다.",
-      "duplexHint": "양면 인쇄(긴 쪽 넘김): 앞뒷면이 맞도록 뒷면이 반전되어 있습니다. 배경 인쇄를 켤 필요는 없습니다.",
+      "duplexHint": "양면 인쇄(긴 쪽 넘김).",
+      "duplexHelp": "앞뒷면이 맞도록 뒷면이 반전되어 있습니다. 배경 인쇄를 켤 필요는 없습니다.",
       "fromWhite": "백 시점",
       "fromBlack": "흑 시점",
       "noText": "이 라인에는 설명이 없습니다.",
@@ -2462,7 +2467,7 @@
       "open": "무한 모드 도움말",
       "gameplayHeading": "진행 방식",
       "gameplayP1": "난이도가 점점 높아지는 체스 퍼즐을 풉니다. 설정 가능한 레이팅에서 시작하여 올라갑니다. 레이팅은 자동으로 올라가며, 처음에는 빠르게, 나중에는 더 천천히 오릅니다(‘난이도 상승’ 참조).",
-      "gameplayP2": "<strong>목숨 3개</strong>가 있습니다. 0이 되면 게임이 끝납니다.",
+      "gameplayP2": "<strong>목숨 3개</strong>가 있습니다. 0이 되면 기록이 종료됩니다.",
       "movesHeading": "수와 Stockfish",
       "movesP1": "각 퍼즐에는 <strong>의도된 해답</strong>(수의 연속)이 있습니다. 올바른 수를 두는 한 해답 라인을 따라갑니다.",
       "movesP2": "<strong>틀린 수</strong>를 두면 <strong>Stockfish</strong>(체스 엔진)이 상대편을 맡습니다. 이후 Stockfish를 상대로 자유롭게 두게 됩니다. 강도는 ‘컴퓨터 탐색 깊이’로 설정할 수 있습니다.",
@@ -2513,8 +2518,8 @@
       "runLives": "목숨 {{lives}}",
       "runBest": "최고 {{max}}",
       "continue": "계속",
-      "archiveAndNew": "보관 후 새 게임",
-      "newGame": "새 게임",
+      "archiveAndNew": "보관 후 새 기록",
+      "newGame": "새 기록",
       "start": "시작",
       "advanced": "세부 조정"
     },
@@ -2532,7 +2537,7 @@
       "phaseLabel": "{{phase}}단계 (스텝 {{step}})"
     },
     "gameOver": {
-      "title": "게임 오버",
+      "title": "기록 종료",
       "wonTitle": "승리!",
       "wonSubtitle": "전체 가로막기를 클리어했습니다.",
       "wonText": "챌린지를 완주했습니다 — 다음 도전을 위해 새 기록을 시작하세요.",
@@ -2595,8 +2600,7 @@
       "randomInBook": "교재에서 랜덤",
       "prevDaily": "이전 날",
       "nextDaily": "다음 날",
-      "backToPuzzle": "퍼즐로 돌아가기",
-      "prev": "이전"
+      "backToPuzzle": "퍼즐로 돌아가기"
     },
     "course": {
       "completed": "코스 완료!",
@@ -2677,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "저장소별 최근 5회 실행 · webhook으로 실시간, 20초마다 새로 고침(👁을 클릭하면 저장소를 10초마다 감시)",
+      "subtitle": "저장소별 최근 5회 실행 · webhook으로 실시간, 20초마다 새로 고침",
+      "subtitleHelp": "저장소 이름 옆의 눈 아이콘은 해당 저장소를 1분 동안, 또는 진행 중인 실행이 끝날 때까지 10초마다 확인합니다. 다시 클릭하면 멈춥니다.",
       "updated": "업데이트됨",
       "runningBuild": "실행 중인 프런트엔드",
       "live": "라이브",
@@ -2900,7 +2905,8 @@
     },
     "menu": {
       "title": "메뉴 표시",
-      "intro": "각 메뉴 항목을 누가 볼지 정합니다. 숨긴 항목은 페이지 URL을 직접 열어도 차단됩니다. 관리자는 항상 모두 볼 수 있습니다.",
+      "intro": "각 메뉴 항목을 누가 볼지 정합니다.",
+      "introHelp": "숨긴 항목은 페이지 URL을 직접 열어도 차단됩니다. 관리자는 항상 모두 볼 수 있습니다.",
       "level": "표시",
       "groups": "그룹",
       "saved": "메뉴 표시 설정이 저장되었습니다.",
@@ -2985,7 +2991,8 @@
     "roles": {
       "title": "역할과 권한",
       "systemBadge": "시스템",
-      "intro": "고정된 권한 집합으로 역할을 정의하고 사용자에게 할당합니다. \"admin\" 역할은 슈퍼유저(모든 권한)이며 사용자 탭의 관리자 스위치를 따릅니다.",
+      "intro": "고정된 권한 집합으로 역할을 정의하고 사용자에게 할당합니다.",
+      "introHelp": "\"admin\" 역할은 슈퍼유저(모든 권한)이며 사용자 탭의 관리자 스위치를 따릅니다.",
       "members": "회원 {{count}}명",
       "membersOne": "회원 {{count}}명",
       "loadError": "역할을 불러올 수 없습니다.",
@@ -3035,7 +3042,8 @@
         "rct_access": "Real Chess Training: RookHub 계정으로 로그인하고 코스 챕터 열기"
       },
       "groupTitle": "그룹에 역할 할당",
-      "groupHint": "그룹의 모든 회원이 이 역할을 가집니다. 가입하면 즉시 권한을 얻고, 나가면 잃습니다. admin 역할과 \"로그인한 모든 사용자\"는 여기서 사용할 수 없습니다.",
+      "groupHint": "그룹의 모든 회원이 이 역할을 가집니다.",
+      "groupHintHelp": "가입하면 즉시 권한을 얻고, 나가면 잃습니다. admin 역할과 \"로그인한 모든 사용자\"는 여기서 사용할 수 없습니다.",
       "rolesForGroup": "그룹 {{name}}의 역할",
       "groups": "그룹: {{names}}",
       "groupRolesSaved": "그룹 역할이 저장되었습니다. 즉시 적용됩니다."
@@ -3647,6 +3655,7 @@
         "noneAnalysed": "이 게임들은 아직 분석되지 않았습니다. 게임을 열고 거기서 “게임 분석”을 시작하세요. 그러면 여기서 실수를 다시 풀 수 있습니다.",
         "noGames": "이 선택 범위에 게임이 없습니다.",
         "sourceOne": "1개 게임에서 {{mistakes}}개 실수",
+        "sourceSingle": "1개 게임에서 1개 실수",
         "source": "{{games}}개 게임에서 {{mistakes}}개 실수"
       },
       "compare": {
@@ -3826,7 +3835,6 @@
     "calculating": "계산 중…",
     "engineOff": "엔진 꺼짐",
     "flip": "보드 뒤집기",
-    "reset": "초기화",
     "noMoves": "아직 수가 없습니다 — 보드에서 수를 두세요.",
     "fen": "FEN",
     "loadFen": "FEN 불러오기",
@@ -4174,7 +4182,7 @@
       "title": "Chessable 코스",
       "intro": "코스별 Chessable 훈련 시간입니다. 코스에 테마를 지정하면 시간이 올바르게 집계됩니다. RookHub 레퍼토리와 연결할 수 없는 코스에 유용합니다.",
       "unassignedOnly": "테마 없는 코스만",
-      "none": "아직 기록된 Chessable 코스가 없습니다.",
+      "none": "아직 기록된 Chessable 시간이 없습니다. Chessable에서 훈련하면 브라우저 확장 프로그램 RepCheck가 시간을 집계합니다.",
       "noneUnassigned": "모든 코스에 테마가 있습니다.",
       "course": "Chessable 코스",
       "themeLabel": "테마",
@@ -4604,7 +4612,6 @@
     "analysisTooltip": "이 포지션의 백그라운드 분석: 보드와 현재 상태 보기",
     "selectAll": "작업 없는 항목 모두 선택({{count}})",
     "selectedCount": "{{count}}개 선택됨",
-    "analyzeSelected": "분석",
     "clearSelection": "선택 해제",
     "selectHint": "포지션을 선택해 백그라운드에서 함께 분석하세요.",
     "selectForAnalysis": "분석할 항목 선택"
@@ -4612,7 +4619,7 @@
   "solveMode": {
     "title": "여기서 어떻게 두시겠습니까?",
     "titleFor": "“{{scope}}”를 어떻게 두시겠습니까?",
-    "intro": "선택은 이 기기에 기억됩니다.",
+    "intro": "선택은 기억됩니다.",
     "training": "훈련 모드",
     "trainingDesc": "기물은 제자리에 있습니다. 출발 칸과 도착 칸을 탭하고 머릿속으로 수를 이어 갑니다.",
     "easy": "쉬운 모드",
@@ -4912,7 +4919,7 @@
       "askNone": "일치하는 주석이 없습니다. 다른 단어로 시도해 보세요.",
       "open": "게임 요청",
       "title": "주석이 있는 마스터 게임",
-      "intro": "게임을 골라 계산하게 하세요. 엔진이 끝나면 내 게임에서 기다립니다.",
+      "intro": "게임을 골라 계산하게 하세요. 엔진이 끝나면 \"내 분석\"에 표시됩니다.",
       "search": "검색",
       "searchHint": "플레이어, 대회 또는 주석자",
       "language": "언어",
@@ -4926,7 +4933,7 @@
       "empty": "아직 여기에 컬렉션이 없습니다.",
       "commented": "{{plies}}개 코멘트",
       "request": "요청",
-      "queued": "게임을 계산하고 있습니다. 첫 포지션이 끝나면 내 게임에서 기다립니다.",
+      "queued": "게임을 계산하고 있습니다. 첫 포지션이 끝나면 포인트 게임의 \"내 분석\"에 표시됩니다.",
       "alreadyThere": "이 게임은 이미 계산되었습니다. 바로 플레이할 수 있습니다.",
       "requestFailed": "게임을 요청할 수 없습니다.",
       "loadFailed": "컬렉션을 불러올 수 없습니다.",
@@ -4981,7 +4988,7 @@
     "progress": {
       "none": "아직 풀지 않음",
       "solved": "푼 횟수: {{count}}",
-      "best": "최고 기록: 가장 짧은 메이트 +{{count}}",
+      "best": "최고 기록: 가장 짧은 메이트 +{{count}}",
       "perfect": "최고 기록: 가장 짧은 메이트"
     },
     "themes": {
@@ -5027,7 +5034,6 @@
     "from": "시작",
     "to": "종료",
     "weekendOnly": "주말",
-    "reset": "초기화",
     "empty": "이 필터에 맞는 대회가 없습니다.",
     "count": "대회 {{total}}개 중 {{shown}}개",
     "loadMore": "더 보기",
@@ -5056,8 +5062,7 @@
     "tabs": {
       "list": "목록",
       "listAndMap": "목록 및 지도",
-      "map": "지도",
-      "calendar": "캘린더"
+      "map": "지도"
     },
     "speed": {
       "Standard": "클래식",
@@ -5093,8 +5098,6 @@
       "loadFailed": "지금은 대회를 불러올 수 없습니다. 연결을 확인하고 다시 시도하세요."
     },
     "calendar": {
-      "previousMonth": "이전 달",
-      "nextMonth": "다음 달",
       "today": "오늘",
       "more": "+{{count}}개 더",
       "week": "{{week}}주차",
@@ -5262,7 +5265,6 @@
       "implausible": "비정상적인 날짜",
       "short": {
         "bookmarked": "저장됨",
-        "calendar": "캘린더",
         "hide": "숨기기",
         "show": "표시",
         "report": "신고"
@@ -5504,12 +5506,12 @@
       "title": "별 사냥",
       "tileHint": "기물 하나, 별은 잔뜩",
       "intro": "별을 모두 먹어요. 한 수에 꼭 하나씩!",
-      "stage": "스테이지 {{stage}}",
+      "stage": "레벨 {{stage}}",
       "round": "퍼즐 {{n}} / {{total}}",
       "task": "별을 모두 먹어요. 한 수에 꼭 하나씩!",
       "left": "별 {{count}}개 남았어요",
       "leftOne": "별 {{count}}개 남았어요",
-      "completed": "스테이지 완료!",
+      "completed": "레벨 완료!",
       "piece": {
         "R": "룩",
         "B": "비숍",
@@ -5667,7 +5669,7 @@
       "unreachable": "이전 포지션에서 이 포지션으로 가는 경로가 없습니다. 기물이 갑자기 나타날 수는 없습니다.",
       "tooFar": "두 포지션이 반수 {{count}}개보다 멀리 떨어져 있어 탐색할 수 없습니다.",
       "samePosition": "두 포지션이 같습니다. 빈칸이 없습니다.",
-      "noAnchor": "빈칸 앞의 포지션을 알 수 없습니다. 먼저 앞의 빈칸을 메우세요.",
+      "noAnchor": "빈칸 앞의 포지션을 알 수 없습니다. 먼저 앞부분을 고치세요. 둘 수 없는 수가 있거나 그 앞에 빈칸이 또 있습니다.",
       "noGap": "이 파트는 이미 이전 파트에서 이어집니다.",
       "noPrevious": "첫 번째 파트입니다. 앞에는 아무것도 없습니다.",
       "targetNotAPosition": "탐색의 목표는 포지션이어야 합니다. 빈칸 뒤의 수순에는 자체적으로 알려진 시작 포지션이 없습니다.",
@@ -5687,7 +5689,7 @@
     "sideToMove": "차례:",
     "sideWhite": "백",
     "sideBlack": "흑",
-    "plyPosition": "{{total}}수 중 {{shown}}수",
+    "plyPosition": "반수 {{total}}개 중 {{shown}}번째",
     "continueHere": "여기서 계속",
     "arrowHint": "화살표 키 ← →로 수를 넘깁니다. 커서가 수 입력란에 있다면 먼저 보드를 클릭하세요.",
     "generated": "생성됨",
@@ -6436,7 +6438,6 @@
       "lastDiagram": "마지막 다이어그램",
       "diagramNo": "다이어그램 {{n}}",
       "diagramAt": "{{page}}페이지의 다이어그램",
-      "diagramCount": "다이어그램 {{n}}개",
       "pickHint": "교재의 다이어그램을 더블 클릭하면 여기에 배치됩니다.",
       "sideUnknown": "둘 차례 알 수 없음",
       "analyse": "분석",
@@ -6819,7 +6820,6 @@
       "showOriginalSolution": "원래 해답 보기",
       "share": "퍼즐 공유",
       "reviewLast": "마지막 퍼즐 분석",
-      "reset": "초기화",
       "mouseslip": "실수 취소",
       "giveUp": "포기"
     },
@@ -6857,7 +6857,8 @@
   "deviations": {
     "title": "{{who}}의 이탈",
     "threshold": "좋음 기준",
-    "thresholdTip": "최선의 수(엔진)보다 최대 이만큼(폰의 1/100 단위) 나쁜 응수는 좋은 응수로 인정됩니다.",
+    "thresholdTip": "최선의 수(엔진)보다 최대 이만큼(폰 단위) 나쁜 응수는 좋은 응수로 인정됩니다.",
+    "thresholdValue": "{{value}} 폰",
     "loadFailed": "이탈을 불러올 수 없습니다.",
     "none": "{{who}}의 게임에는 내 레퍼토리에서 벗어난 곳이 없습니다.",
     "done": "라인 {{n}}개 모두 완료 - 좋은 응수 {{good}}개, 최적이 아닌 응수 {{bad}}개.",
@@ -6909,8 +6910,11 @@
     "backToWorld": "세계로 돌아가기",
     "kpi": {
       "users": "순 사용자",
+      "usersOne": "순 사용자",
       "countries": "국가",
-      "hits": "요청 수"
+      "countriesOne": "국가",
+      "hits": "요청 수",
+      "hitsOne": "요청 수"
     },
     "mapLabel": "세계 지도: 국가별 순 사용자",
     "mapLabelContinent": "지도({{continent}}): 국가별 순 사용자",

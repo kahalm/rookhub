@@ -4,7 +4,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../../shared/chess/chessground-bounds';
-import { BoardOverlayComponent, boardDimsTarget } from '../../shared/chess/board-overlay.component';
+import { BoardOverlayComponent, boardDimsTarget, markSmallBoard, snappedBoardWidth } from '../../shared/chess/board-overlay.component';
 import { Api } from 'chessground/api';
 import { Color, Key } from 'chessground/types';
 import { DrawShape } from 'chessground/draw';
@@ -110,6 +110,7 @@ interface KeyboardFeedback { key: string; params?: Record<string, string>; }
     .cg-wrap {
       position: relative;
       display: block;
+      margin-inline: auto;
       overflow: hidden;
     }
     /* Zug-Eingabe per Tastatur (F2-004): versteckt wie ein Sprunglink, sichtbar sobald sie den Fokus hat. */
@@ -841,9 +842,10 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
       return;
     }
 
-    const size = hostWidth || 400;
+    const size = snappedBoardWidth(hostWidth || 400);
     el.style.width = `${size}px`;
     el.style.height = `${size}px`;
+    markSmallBoard(el, hostWidth || 400);
 
     // VOR Chessground() anlegen: ResizeObserver melden in Anlegereihenfolge, dieser also vor chessgrounds eigenem.
     // Schrumpft das Brett auf 0 (verborgen, Umbau des Layouts beim Fensterwechsel), rechnet chessground `0 / 0` und
@@ -922,10 +924,12 @@ export class PuzzleBoardComponent implements AfterViewInit, OnChanges, OnDestroy
         if (this.destroyed) return;
         const hostEl = el.parentElement as HTMLElement;
         const w = hostEl?.clientWidth || el.clientWidth;
-        if (w > 0 && w !== el.clientWidth) {
-          el.style.width = `${w}px`;
-          el.style.height = `${w}px`;
+        const size = snappedBoardWidth(w);
+        if (w > 0 && Math.abs(size - parseFloat(el.style.width)) > 0.01) {
+          el.style.width = `${size}px`;
+          el.style.height = `${size}px`;
         }
+        if (w > 0) markSmallBoard(el, w);
         this.redrawBoard();
       });
     });

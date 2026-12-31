@@ -1308,6 +1308,7 @@ describe('EndlessPuzzleComponent a11y: Auto-Knopf und Leben (UX-047)', () => {
     const el = render(x => {
       c = x;
       c.showAdvanced = true;
+      c.run.profile.sessionHistory.set([{}]);   // nicht der erste Lauf: der zeigt statt der Felder einen Satz
       Object.assign(c.fasttrack, { phase1Step: 50, avgFirst: 1200, autoFirst: 1000, avgSecond: 1500, autoSecond: 1500 });
     });
     const hints = el.querySelectorAll('.auto-hint');
@@ -1414,7 +1415,7 @@ describe('EndlessPuzzleComponent b1 (Fortsetzen, Phase)', () => {
   it('b1-rk-endless-fortsetzen-kasten: bei offenem Lauf kein zweiter gefüllter Startknopf', () => {
     const el = renderEndless(c => { c.run.activeGameState.set({ level: 0, solved: 4, lives: 2, maxRatingReached: 1720 }); });
     expect(el.querySelector('.resume-banner')).not.toBeNull();
-    expect(el.querySelector('.start-btn-top')).withContext('„Neues Spiel“ nur über „Archivieren & neues Spiel“').toBeNull();
+    expect(el.querySelector('.start-btn-top')).withContext('„Neuer Lauf“ nur über „Archivieren & neuer Lauf“').toBeNull();
     expect(el.querySelectorAll('.resume-actions button').length).toBe(2);
   });
 
@@ -1512,6 +1513,22 @@ describe('EndlessPuzzleComponent d4 (Kennzahlen-Leiste, Tiefen-Regler)', () => {
     expect(label.querySelector('.depth-label')!.textContent!.trim()).toBe('endless.config.stockfishDepth');
     expect(label.getAttribute('title')).toBe('endless.config.stockfishDepthHint');
     expect(label.querySelector('mat-icon')).toBeNull();
+  });
+
+  // d15-rk-endlos-tiefenregler-browserfarbe
+  it('der Tiefen-Regler trägt die Themenfarbe statt der Browserfarbe', () => {
+    const input = renderEndless(running).querySelector('.stats-card input[type="range"]')!;
+    expect(getComputedStyle(input).accentColor).not.toBe('auto');
+  });
+
+  it('Sprung an Anfang/Ende der Lösung bricht das automatische Weiter ab', () => {
+    const c = makeComponent();
+    const cancel = spyOn(c, 'cancelAutoAdvance');
+    const goTo = spyOn(c, 'reviewGoTo');
+    c.reviewLast();
+    c.reviewFirst();
+    expect(cancel).toHaveBeenCalledTimes(2);
+    expect(goTo.calls.allArgs()).toEqual([[c.reviewTotal], [0]]);
   });
 });
 
@@ -1698,7 +1715,7 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
     expect(c.archiveAndStartNew).toHaveBeenCalled();
   });
 
-  it('Startbildschirm mit beendetem Lauf (0 Leben): Startknopf heißt „Neues Spiel“', () => {
+  it('Startbildschirm mit beendetem Lauf (0 Leben): Startknopf heißt „Neuer Lauf“', () => {
     const el = renderEndless(c => { c.run.activeGameState.set({ level: 2, solved: 3, lives: 0, maxRatingReached: 1400 }); });
     expect(el.querySelector('.resume-banner')).toBeNull();
     expect(el.querySelector('.start-btn-top')!.textContent).toContain('endless.config.newGame');
@@ -1710,6 +1727,7 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
       c = x;
       c.showAdvanced = true;
       c.config.startElo = 700;
+      c.run.profile.sessionHistory.set([{}]);   // nicht der erste Lauf: der zeigt statt der Felder einen Satz
       Object.assign(c.fasttrack, { phase1Step: 50, avgFirst: 1200, autoFirst: 1200, avgSecond: 1500, autoSecond: 1500 });
     });
     expect(el.querySelector('.threshold-fields')).not.toBeNull();
@@ -2250,10 +2268,27 @@ it('EndlessPuzzleComponent: verlassen, während die Spielweise noch auf das Prof
   const ask = new Subject<any>();
   const c = makeComponent({}, { ...makeSolveMode(), ensure: () => ask });
   c.view.askSuppressed = false;
-  c.view.askSolveMode();
+  const begin = jasmine.createSpy('begin');
+  c.view.askSolveMode(begin);
   expect(ask.observed).toBeTrue();
   c.ngOnDestroy();
   expect(ask.observed).withContext('abgemeldet').toBeFalse();
+  expect(begin).not.toHaveBeenCalled();
+});
+
+// Durchklicken 31.12.2026: Lauf und Uhr liefen schon, während der Dialog nach der Spielweise fragte (Zeitrennen: verlorene Zeit).
+it('EndlessPuzzleComponent: der Lauf beginnt erst nach der Wahl der Spielweise', () => {
+  const ask = new Subject<any>();
+  const c = makeComponent({}, { ...makeSolveMode(), ensure: () => ask });
+  const start = spyOn(c.run, 'start');
+  c.startGame();
+  c.startGame();   // Doppelklick, während noch auf das Profil gewartet wird
+  expect(start).not.toHaveBeenCalled();
+  expect(c.state).toBe('CONFIG');
+  ask.next('easy');
+  expect(c.visualizationMode).toBe(0);
+  expect(start).toHaveBeenCalledTimes(1);
+  c.ngOnDestroy();
 });
 
 /** K13: Der Start hängt an einer Antwort (Rating-Spanne bei ?start=1, Archivieren des offenen Laufs); kommt sie erst nach

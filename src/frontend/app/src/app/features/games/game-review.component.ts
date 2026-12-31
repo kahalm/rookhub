@@ -17,6 +17,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { EvalGraphComponent, EvalGraphMark } from '../../shared/pgn-viewer/eval-graph.component';
 import { formatEta } from '../../shared/eta.util';
+import { contrastText } from '../../shared/contrast-text.util';
 import { BoardArrow } from '../../shared/pgn-viewer/chess-board.component';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { bestMoveArrowAt, computerLinesAt } from './computer-lines.util';
@@ -185,7 +186,7 @@ const MATE_GAP_PAWNS = 100;
         @if (current(); as m) {
           @let tip = hint(m);
           <div [class]="'current ' + m.cls">
-            <span class="badge" [style.background]="color(m.cls)">{{ symbol(m.cls) }} {{ ('games.review.class.' + m.cls) | translate }}</span>
+            <span class="badge" [style.background]="color(m.cls)" [style.color]="ink(m.cls)">{{ symbol(m.cls) }} {{ ('games.review.class.' + m.cls) | translate }}</span>
             <span class="evals">{{ fmt(m.evalBefore) }} → {{ fmt(m.evalAfter) }}</span>
             <!-- Als Text, nicht als Tooltip: am Handy gibt es kein Hover, und WARUM ein Zug brillant war, ist
                  die Auskunft, für die man hinsieht. -->
@@ -233,11 +234,11 @@ const MATE_GAP_PAWNS = 100;
             @if (currentDisagreement(); as d) {
               <div class="dis-current">
                 <span>Stockfish</span>
-                <span class="sym" [style.background]="color(d.primary)">{{ symbol(d.primary) }}</span>
+                <span class="sym" [style.background]="color(d.primary)" [style.color]="ink(d.primary)">{{ symbol(d.primary) }}</span>
                 {{ ('games.review.class.' + d.primary) | translate }}
                 <span class="dis-sep">·</span>
                 <span class="alt-name">{{ altLabel() }}</span>
-                <span class="sym" [style.background]="color(d.alt)">{{ symbol(d.alt) }}</span>
+                <span class="sym" [style.background]="color(d.alt)" [style.color]="ink(d.alt)">{{ symbol(d.alt) }}</span>
                 {{ ('games.review.class.' + d.alt) | translate }}
               </div>
             }
@@ -245,9 +246,9 @@ const MATE_GAP_PAWNS = 100;
               @for (d of disagreements(); track d.ply) {
                 <button type="button" class="dis-chip" appSpokenMoves [class.on]="d.ply === currentIndex()" (click)="moveClicked.emit(d.ply)">
                   <span class="dis-move">{{ disagreeLabel(d.ply) | san:'text' }}</span>
-                  <span class="sym" [style.background]="color(d.primary)">{{ symbol(d.primary) }}</span>
+                  <span class="sym" [style.background]="color(d.primary)" [style.color]="ink(d.primary)">{{ symbol(d.primary) }}</span>
                   <span class="dis-vs">vs</span>
-                  <span class="sym" [style.background]="color(d.alt)">{{ symbol(d.alt) }}</span>
+                  <span class="sym" [style.background]="color(d.alt)" [style.color]="ink(d.alt)">{{ symbol(d.alt) }}</span>
                 </button>
               }
             </div>
@@ -265,11 +266,11 @@ const MATE_GAP_PAWNS = 100;
                 @for (c of classes; track c) {
                   <th>
                     @if (review().white.counts[c] + review().black.counts[c] > 0) {
-                      <button type="button" [class]="'sym jump ' + c" [style.background]="color(c)" (click)="jumpTo(c)"
+                      <button type="button" [class]="'sym jump ' + c" [style.background]="color(c)" [style.color]="ink(c)" (click)="jumpTo(c)"
                               [matTooltip]="('games.review.class.' + c) | translate"
                               [attr.aria-label]="('games.review.class.' + c) | translate">{{ symbol(c) }}</button>
                     } @else {
-                      <span [class]="'sym ' + c" [style.background]="color(c)"
+                      <span [class]="'sym ' + c" [style.background]="color(c)" [style.color]="ink(c)"
                             [matTooltip]="('games.review.class.' + c) | translate"
                             [attr.aria-label]="('games.review.class.' + c) | translate">{{ symbol(c) }}</span>
                     }
@@ -319,7 +320,7 @@ const MATE_GAP_PAWNS = 100;
     .progress .jobs-link { color: inherit; text-decoration: underline; }
     /* Reihenfolge: Überschrift + Schalter in der ersten Zeile, der Engine-Umschalter (und wie weit die zweite Engine
        gerechnet hat) darf darunter umbrechen — nebeneinander passte es in die Seitenspalte nicht (gemeldet 2026-10-10). */
-    .toggles { display: inline-flex; margin-left: auto; order: 1; }
+    .toggles { display: inline-flex; gap: 4px; margin-left: auto; order: 1; }
     /* Umschalter Stockfish | Lc0 | beide: klein, damit er in die Seitenspalte passt. */
     .engine-view { --mat-button-toggle-height: 28px; font-size: 0.78rem; order: 2; }
     .lines-label { font-size: 0.72rem; font-weight: 600; opacity: 0.7; margin: 4px 0 1px; }
@@ -328,6 +329,7 @@ const MATE_GAP_PAWNS = 100;
     .alt-nodes { font-size: 0.75rem; color: #ff9800; font-variant-numeric: tabular-nums; white-space: nowrap; order: 3; margin-left: auto; }
     .toggle { opacity: 0.45; --mat-icon-button-state-layer-size: 30px; width: 30px; height: 30px; padding: 3px; }
     .toggle mat-icon { font-size: 20px; width: 20px; height: 20px; }
+    @media (pointer: coarse) { .toggle { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 12px; } }
     /* b1-rk-auswertung-hell-kontrast: Zustandsfarbe aus dem Token (hell #1b5e20, dunkel #81c784) — fest #81b64c stand hell bei ≈ 2,2:1. */
     .toggle.on { opacity: 1; color: var(--rh-success); }
     .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.82rem; }
@@ -354,11 +356,8 @@ const MATE_GAP_PAWNS = 100;
     .explain-master q { display: block; margin: 4px 0 0 1.2em; font-style: italic; }
     .explain-btn { align-self: flex-start; }
     .explaining { font-size: 0.85rem; }
-    /* Die chess.com-Farben sind hell (Gelb, Hellgrün) — ein Schatten hält die weiße Schrift darauf lesbar. */
-    .current .badge {
-      padding: 1px 8px; border-radius: 10px; color: #fff; font-weight: 600; white-space: nowrap;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
-    }
+    /* Schriftfarbe je Klasse Schwarz oder Weiß nach Kontrast (ink, DESIGN 5.3). */
+    .current .badge { padding: 1px 8px; border-radius: 10px; font-weight: 600; white-space: nowrap; }
     .current .evals { font-variant-numeric: tabular-nums; color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
     /* Eigenes overflow-x: auf einem schmalen Handy darf die Tabelle nicht die ganze Seite verbreitern. */
     .table-wrap { overflow-x: auto; }
@@ -401,8 +400,7 @@ const MATE_GAP_PAWNS = 100;
     .summary .count.zero { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .sym {
       display: inline-block; min-width: 18px; padding: 0 2px; border-radius: 9px; box-sizing: border-box;
-      color: #fff; font-weight: 700; font-size: 0.7rem; line-height: 18px; cursor: default;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+      font-weight: 700; font-size: 0.7rem; line-height: 18px; cursor: default;
     }
   `],
 })
@@ -676,7 +674,7 @@ export class GameReviewComponent {
     const dis = new Set(this.disagreements().map(d => d.ply));
     const own = this.review().moves
       .filter((m): m is ReviewedMove => !!m && MARKED.has(m.cls) && !dis.has(m.ply))
-      .map(m => ({ ply: m.ply, kind: m.cls, color: MOVE_CLASS_COLORS[m.cls] }));
+      .map(m => ({ ply: m.ply, kind: m.cls, color: MOVE_CLASS_COLORS[m.cls], symbol: SYMBOLS[m.cls] }));
     return [...own, ...[...dis].map(ply => ({ ply, kind: 'disagree', color: GameReviewComponent.AltColor }))];
   });
 
@@ -989,6 +987,7 @@ export class GameReviewComponent {
 
   symbol(c: MoveClass): string { return SYMBOLS[c]; }
   color(c: MoveClass): string { return MOVE_CLASS_COLORS[c]; }
+  ink(c: MoveClass): string { return contrastText(MOVE_CLASS_COLORS[c]); }
 
   /**
    * Erklärung neben dem Abzeichen — bei den Sonderklassen sagt das Etikett allein nicht, WARUM: welche Figur

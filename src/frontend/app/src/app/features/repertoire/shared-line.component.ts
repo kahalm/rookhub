@@ -4,7 +4,9 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { ParsedGame, parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
@@ -30,7 +32,7 @@ import { spokenNotation } from '../../shared/chess/san-notation';
   selector: 'app-shared-line',
   standalone: true,
   imports: [
-    CommonModule, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule,
+    CommonModule, MatButtonModule, MatIconModule, MatCardModule, MatFormFieldModule, MatProgressSpinnerModule, MatSelectModule,
     TranslatePipe, SanPipe, RouterLink, ShareUnavailableComponent, LoadErrorComponent, ReadingEngineDirective, ReadingViewComponent,
   ],
   template: `
@@ -50,7 +52,7 @@ import { spokenNotation } from '../../shared/chess/san-notation';
         <mat-card class="viewer">
           <div class="header">
             <span class="title">{{ (line.title | san:'text') || ('repertoire.shareLine.defaultTitle' | translate) }}</span>
-            <span class="meta">
+            <span class="meta rh-dots">
               @if (line.repertoireName) { <span class="rep" [attr.title]="line.repertoireName">{{ line.repertoireName }}</span> }
               <span class="date">{{ line.createdAt | date:'mediumDate' }}</span>
               @if (line.expiresAt) {
@@ -62,12 +64,14 @@ import { spokenNotation } from '../../shared/chess/san-notation';
               <div class="line-picker">
                 <button mat-icon-button (click)="pickLine(index - 1)" [disabled]="index <= 0"
                         [attr.aria-label]="'repertoire.shareLine.prevLine' | translate"><mat-icon>chevron_left</mat-icon></button>
-                <select class="line-select" [value]="index" (change)="pickLine(+$any($event.target).value)"
-                        [attr.aria-label]="'repertoire.shareLine.pickLine' | translate">
-                  @for (g of games; track $index) {
-                    <option [value]="$index" [selected]="$index === index">{{ lineLabel($index) }}</option>
-                  }
-                </select>
+                <mat-form-field class="line-select" appearance="outline" subscriptSizing="dynamic">
+                  <mat-select [value]="index" (selectionChange)="pickLine($event.value)"
+                              [aria-label]="'repertoire.shareLine.pickLine' | translate">
+                    @for (g of games; track $index) {
+                      <mat-option [value]="$index">{{ lineLabel($index) }}</mat-option>
+                    }
+                  </mat-select>
+                </mat-form-field>
                 <button mat-icon-button (click)="pickLine(index + 1)" [disabled]="index >= games.length - 1"
                         [attr.aria-label]="'repertoire.shareLine.nextLine' | translate"><mat-icon>chevron_right</mat-icon></button>
                 <span class="line-count">{{ 'repertoire.shareLine.lineOf' | translate: { n: index + 1, total: games.length } }}</span>
@@ -89,15 +93,12 @@ import { spokenNotation } from '../../shared/chess/san-notation';
     .viewer { padding: 16px; }
     .header { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
     .title { font-weight: 600; font-size: 1.1rem; }
-    /* a1-rk-geteilte-linie-datum-handy: Datum bricht nie um, Trenner „ · “ als ::before des Datums (DESIGN 5.13). */
-    .meta { display: flex; flex-wrap: wrap; row-gap: 2px; min-width: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .rep { font-weight: 500; }
+    /* a1-rk-geteilte-linie-datum-handy: Datum bricht nie um; der Name steht ganz da, Datum und Gültigkeit rutschen als Ganzes. */
+    .meta { row-gap: 2px; min-width: 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .rep { font-weight: 500; overflow-wrap: anywhere; }
     .date { white-space: nowrap; }
-    .rep + .date::before { content: '·'; margin: 0 6px; }
-    .date + .date::before { content: '·'; margin: 0 6px; }
     .line-picker { display: flex; align-items: center; gap: 4px; margin-top: 4px; min-width: 0; }
-    .line-select { flex: 1 1 auto; min-width: 0; max-width: 420px; padding: 6px 8px; border-radius: 4px; font: inherit;
-      border: 1px solid color-mix(in srgb, currentColor 20%, transparent); background: var(--mat-sys-surface-container); color: inherit; }
+    .line-select { flex: 1 1 auto; min-width: 0; max-width: 420px; --mat-form-field-container-height: 44px; --mat-form-field-container-vertical-padding: 10px; }
     .line-count { white-space: nowrap; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-left: 4px; }
     app-reading-view { --reading-board: var(--board-size); }
     @media (max-width: 2399.98px) { .shared-page:has(app-reading-view.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
@@ -108,14 +109,9 @@ import { spokenNotation } from '../../shared/chess/san-notation';
       .shared-page:has(> .viewer) { padding: 0; }
       .viewer { padding: 0; border-radius: 0; }
       .header { padding: 12px 16px; }
-      /* Handy: „Name · Datum“ in EINER Zeile, der Name kürzt mit „…“ (5.3), das Datum bleibt ganz. */
-      .meta { flex-wrap: nowrap; }
       .line-picker { padding: 0; }
       .line-count { display: none; }
-      .rep { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .date { flex: none; }
     }
-    @media (max-width: 299.98px) { .meta { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     /* a1-rk-geteilt-brett-ultrawide: Breitbild-Stufe (DESIGN 4.1) — Brett bis zur Fensterhöhe statt höchstens 680 px;
        die Seite rechnet weiter Brett + 520 px. */
     @media (min-width: 2400px) {

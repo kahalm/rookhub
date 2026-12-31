@@ -59,7 +59,7 @@ export type PromotionPiece = 'q' | 'r' | 'b' | 'n';
     .promotion-piece {
       border: 0; padding: 0; margin: 0; font: inherit;
       width: 100%; aspect-ratio: 1;
-      background: rgba(255,255,255,0.9);
+      background: white;
       cursor: pointer;
       display: flex; align-items: center; justify-content: center;
       transition: background 0.1s;
@@ -68,7 +68,7 @@ export type PromotionPiece = 'q' | 'r' | 'b' | 'n';
     .promotion-piece:last-child { border-radius: 0 0 4px 4px; }
     .promotion-choices.from-bottom .promotion-piece:first-child { border-radius: 0 0 4px 4px; }
     .promotion-choices.from-bottom .promotion-piece:last-child { border-radius: 4px 4px 0 0; }
-    .promotion-piece:hover { background: rgba(200,220,255,0.95); }
+    .promotion-piece:hover { background: rgb(200, 220, 255); }
     .promotion-piece:focus-visible { outline: 3px solid var(--rh-accent); outline-offset: -3px; }
     .piece-icon {
       display: block;

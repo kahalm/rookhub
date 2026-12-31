@@ -396,7 +396,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     if (!this.detail) return;
     const ref = this.dialog.open(AddLinesDialogComponent, {
       data: { bookId: this.bookId, displayName: this.detail.displayName, ...part } as AddLinesDialogData,
-      autoFocus: 'first-tabbable',
+      width: '600px', maxWidth: '94vw', autoFocus: 'first-tabbable',
     });
     this.subs.add(ref.afterClosed().subscribe(changed => {
       if (changed) {
@@ -473,7 +473,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
   // ===== Eigener Fortschritt ================================================
 
   resetChapter(chapter: CourseManageChapter): void {
-    this.confirm.ask('courses.detail.resetChapterConfirm', { name: this.chapterLabel(chapter) }).subscribe(ok => {
+    this.confirm.ask('courses.detail.resetChapterConfirm', { name: this.chapterLabel(chapter) }, { confirm: this.translate.instant('common.reset') }).subscribe(ok => {
       if (!ok) return;
       this.busy = true;
       this.subs.add(this.courses.resetChapter(this.bookId, chapter.name).subscribe({
@@ -489,7 +489,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
 
   resetCourse(): void {
     if (!this.detail) return;
-    this.confirm.ask('courses.detail.resetCourseConfirm', { name: this.detail.displayName }).subscribe(ok => {
+    this.confirm.ask('courses.detail.resetCourseConfirm', { name: this.detail.displayName }, { confirm: this.translate.instant('common.reset') }).subscribe(ok => {
       if (!ok) return;
       this.busy = true;
       this.subs.add(this.courses.reset(this.bookId).subscribe({

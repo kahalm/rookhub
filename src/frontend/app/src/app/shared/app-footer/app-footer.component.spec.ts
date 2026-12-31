@@ -11,6 +11,7 @@ import { environment } from '../../../environments/environment';
 import { registerFormatLocaleData } from '../../core/locale-data';
 import { LEGAL_SITE } from '../../core/legal-site';
 import { setDarkTheme, textContrast } from '../../testing/contrast';
+import { inFrame } from '../../testing/phone-frame';
 import { FooterPresenceService } from './footer-presence';
 
 /** Ein Changelog wie /assets/changelog.json — neueste Version zuerst. */
@@ -134,6 +135,27 @@ describe('AppFooterComponent', () => {
     expect(getComputedStyle(overlay!).position).toBe('fixed');
 
     await answerChangelog(fixture.componentInstance);   // Anfrage nicht offen lassen
+  });
+
+  it('Changelog: Schließen-Knopf ≥ 4,5:1 hell und dunkel; Kasten samt Innenabstand schmaler als ein 390-px-Handy', async () => {
+    const fixture = buildFixture();
+    fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.version-link') as HTMLElement).click();
+    fixture.detectChanges();
+    await answerChangelog(fixture.componentInstance);
+    const root = fixture.nativeElement as HTMLElement;
+    const was = setDarkTheme(false);
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        expect(textContrast(root.querySelector('.changelog-header button')!)).withContext(`dunkel ${dark}`).toBeGreaterThanOrEqual(4.5);
+      }
+    } finally { setDarkTheme(was); }
+    inFrame(root, 390, frame => {
+      const box = frame.querySelector('.changelog-content')!.getBoundingClientRect();
+      expect(box.left).toBeGreaterThanOrEqual(8);
+      expect(box.right).toBeLessThanOrEqual(382);
+    });
   });
 
   // ----- Kontrast der Markenlinks (UX-055) ---------------------------------------------------

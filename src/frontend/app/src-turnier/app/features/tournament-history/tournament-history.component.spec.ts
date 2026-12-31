@@ -390,6 +390,29 @@ describe('TournamentHistoryComponent', () => {
     expect(zelle.textContent.replace(/\s/g, '')).toBe('2/5');
   });
 
+  it('schreibt Punkte und Elo-Änderung mit dem Dezimalzeichen der Sprache und echtem Minus', async () => {
+    const req = await setup();
+    TestBed.inject(TranslateService).use('de');
+    req.flush([history({ entries: [
+      played({ chessResultsId: '1', points: 1.5, gamesPlayed: 3, ratingChange: -28.4 }),
+      played({ chessResultsId: '2', points: 2, gamesPlayed: 3, ratingChange: 0 }),
+      played({ chessResultsId: '3', points: 3, gamesPlayed: 3, ratingChange: 12 }),
+    ] })]);
+    fixture.detectChanges();
+    const texts = (sel: string) => [...fixture.nativeElement.querySelectorAll(sel)].map((e: Element) => e.textContent!.trim());
+    expect(texts('.row-num.pts')).toEqual(['1,5/3', '2/3', '3/3']);
+    expect(texts('.row-num.change')).toEqual(['−28,4', '±0,0', '+12,0']);
+  });
+
+  it('zeigt in den Tabellen keine senkrechte Rollleiste', async () => {
+    const req = await setup();
+    req.flush([history({ entries: [played()] })]);
+    fixture.detectChanges();
+    const scroll = getComputedStyle(fixture.nativeElement.querySelector('.rows-scroll'));
+    expect(scroll.overflowX).toBe('auto');
+    expect(scroll.overflowY).toBe('hidden');
+  });
+
   it('laesst den Nenner weg, solange die Partienzahl fehlt', async () => {
     // Erfundene Nenner sind schlimmer als eine blanke Punktzahl.
     const req = await setup();

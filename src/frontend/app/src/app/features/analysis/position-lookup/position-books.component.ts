@@ -3,11 +3,12 @@ import { RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Subject, catchError, debounceTime, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PositionBook, PositionBookGame, PositionBooksResult, PositionSearchService, isStartPosition } from './position-search.service';
 import { GAMES_DEBOUNCE_MS } from './position-games.component';
+import { analysisTitle } from '../analysis-title.util';
 
 /**
  * „In welchen Büchern?" am Analysebrett (1.139.0): Bücher der E-Book-Bibliothek, in denen die Stellung als erkanntes
@@ -103,6 +104,7 @@ import { GAMES_DEBOUNCE_MS } from './position-games.component';
 export class PositionBooksComponent {
   readonly fen = input('');
   private readonly api = inject(PositionSearchService);
+  private readonly translate = inject(TranslateService);
 
   readonly result = signal<PositionBooksResult | null>(null);
   readonly loading = signal(false);
@@ -138,8 +140,10 @@ export class PositionBooksComponent {
     return null;
   }
 
-  /** „Weiß – Schwarz“; fehlt ein Name, steht „?“. */
+  /** „Weiß – Schwarz“; fehlt ein Name, steht „ohne Name“, fehlen beide, „Ohne Titel“ (wie bei den Partie-Analysen). */
   players(g: PositionBookGame): string {
-    return `${g.white || '?'} – ${g.black || '?'}`;
+    return analysisTitle(`${g.white || '?'} – ${g.black || '?'}`, {
+      untitled: this.translate.instant('gameAnalysis.untitled'), noName: this.translate.instant('gameAnalysis.noName'),
+    });
   }
 }

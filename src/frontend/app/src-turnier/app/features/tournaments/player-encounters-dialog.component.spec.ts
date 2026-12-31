@@ -57,6 +57,21 @@ describe('PlayerEncountersDialogComponent', () => {
     expect(el.querySelector('.enc-fetch')).toBeNull();
   });
 
+  // d15-t-begegnungen-titel-eingerueckt, d15-t-begegnungen-leerzustand-zentriert
+  for (const [title, want] of [[null, 'Anna'], ['FM', 'FM\xa0Anna']] as const) {
+    it(`Titel ohne führenden Leerraum (${title ?? 'ohne'} FIDE-Titel), Leersatz linksbündig`, () => {
+      const me = player(1, 'Anna', { title });
+      const fixture = create({ tournamentId: '10', chessResultsId: null, player: me, players: [me] });
+      http.expectOne('/api/tournaments/10/pairings').flush([]);
+      fixture.detectChanges();
+      const el = fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('h2')!.textContent).toBe(want);
+      const empty = getComputedStyle(el.querySelector('.empty-state')!);
+      expect(empty.textAlign).toBe('left');
+      expect(empty.paddingLeft).toBe('0px');
+    });
+  }
+
   it('Klick auf den Gegner wechselt auf dessen Begegnungen, ohne die Paarungen neu zu laden', () => {
     const players = [player(1, 'Anna'), player(2, 'Bert')];
     const fixture = create({ tournamentId: '10', chessResultsId: null, player: players[0], players });

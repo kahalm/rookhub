@@ -882,7 +882,7 @@ describe('ClubGameSummaryComponent — roter Faden oben', () => {
 describe('ClubGameSummaryComponent — Elo im Kopf', () => {
   function render(game: Record<string, unknown>, data: Record<string, string> = {}, params: Record<string, string> = { id: '292' }): HTMLElement {
     const g = () => of({ pgn: '1. d4 Nf6 0-1', result: '0-1', ...game });
-    const s = () => of({ status: 'done', markdown: 'Text.' });
+    const s = () => of({ status: 'done', markdown: '```diagram\nply: 0\n```', doneAt: '2026-12-01T10:00:00Z' });
     TestBed.configureTestingModule({
       imports: [ClubGameSummaryComponent],
       providers: [
@@ -906,6 +906,36 @@ describe('ClubGameSummaryComponent — Elo im Kopf', () => {
   it('zeigt beide Elo hinter den Namen', () => {
     const el = render({ white: 'Binder, Moriz', black: 'Shengelia, David', whiteElo: 2212, blackElo: 2503 }, { mode: 'club-link' }, { token: 'abc' });
     expect(players(el)).toContain('Binder, Moriz (2212) – Shengelia, David (2503)');
+  });
+
+  it('Name und Elo brechen nur zusammen um, Titel und Datum über rh-dots (d15)', () => {
+    const el = render({ white: 'Mustermann, Weiss', black: 'Musterfrau, Schwarz', whiteElo: 2212, blackElo: 2503 });
+    document.body.appendChild(el);
+    const box = el.querySelector<HTMLElement>('.players')!;
+    const pl = Array.from(box.querySelectorAll('.pl'));
+    expect(pl.length).toBe(2);
+    for (let w = 180; w <= 420; w += 20) {
+      box.style.width = `${w}px`;
+      for (const p of pl) {
+        const name = Array.from(p.querySelector('strong')!.getClientRects()).at(-1)!;
+        const elo = p.querySelector('.elo')!.getClientRects();
+        expect(elo.length).withContext(`${w} px`).toBe(1);
+        if (p.getBoundingClientRect().width < w) expect(Math.abs(name.bottom - elo[0].bottom)).withContext(`${w} px`).toBeLessThan(4);
+      }
+    }
+    const meta = el.querySelector('.meta')!;
+    expect(meta.classList).toContain('rh-dots');
+    expect(meta.children.length).toBe(2);
+    expect(meta.textContent).not.toContain('·');
+    el.remove();
+  });
+
+  it('„In der Partie zeigen“ und „Am Brett zeigen“ in derselben Farbe (d15)', () => {
+    const el = render({ white: 'A', black: 'B' });
+    document.body.appendChild(el);
+    const color = (sel: string) => getComputedStyle(el.querySelector(sel)!).color;
+    expect(color('.to-ply')).toBe(color('.to-board'));
+    el.remove();
   });
 
   it('ohne Elo nichts, auch keine leeren Klammern', () => {

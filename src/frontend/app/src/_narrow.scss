@@ -40,6 +40,6 @@
   body .mat-mdc-dialog-container :is(.mat-mdc-dialog-title, .mat-mdc-dialog-actions) { flex: none; }
   body .mat-mdc-dialog-container .mat-mdc-table :is(.mat-mdc-cell, .mat-mdc-header-cell) { padding-inline: 4px; }
   body .mat-mdc-dialog-container app-qr-code canvas { max-width: 100%; height: auto !important; }
-  body .mat-mdc-menu-panel.mat-mdc-menu-panel { max-width: calc(100vw - 24px); max-height: calc(100dvh - 16px); }
+  body .mat-mdc-menu-panel.mat-mdc-menu-panel { max-width: calc(100vw - 24px); }
   body .mat-mdc-slider { min-width: 0; max-width: calc(100% - 16px); }
 }

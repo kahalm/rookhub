@@ -4,6 +4,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -56,7 +57,7 @@ export function readUninstallParams(q: { get(name: string): string | null }): Un
   selector: 'app-repcheck-bye',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
+  imports: [GoldIconComponent, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatProgressSpinnerModule, MatRadioModule, TranslatePipe],
   template: `
     <div class="bye-page">
@@ -100,7 +101,7 @@ export function readUninstallParams(q: { get(name: string): string | null }): Un
           </form>
         } @else {
           <div class="done" data-testid="bye-done">
-            <mat-icon class="done-icon" aria-hidden="true">favorite</mat-icon>
+            <app-gold-icon name="heart" />
             <h1 class="bye-title">{{ 'repcheckBye.thanksTitle' | translate }}</h1>
             <p class="bye-lead">{{ 'repcheckBye.thanksText' | translate }}</p>
           </div>
@@ -129,7 +130,6 @@ export function readUninstallParams(q: { get(name: string): string | null }): Un
     .actions { display: flex; justify-content: flex-end; margin-top: 12px; }
     .actions mat-spinner { display: inline-block; margin-right: 8px; vertical-align: middle; }
     .done { text-align: center; padding: 8px 0; }
-    .done-icon { width: 40px; height: 40px; font-size: 40px; color: var(--mat-sys-primary); }
     .privacy-note { display: flex; align-items: flex-start; gap: 8px; margin: 20px 0 0; font-size: .85rem;
       color: var(--mat-sys-on-surface-variant); }
     .privacy-note mat-icon { flex: none; width: 18px; height: 18px; font-size: 18px; }

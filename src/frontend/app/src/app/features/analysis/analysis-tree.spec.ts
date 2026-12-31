@@ -189,6 +189,14 @@ describe('analysis-tree', () => {
     expect(parsePgnTree('1. e4 {Plan\n[%cal Ge2e4]\nfertig} *')!.root.children[0].comment).toBe('Plan [%cal Ge2e4] fertig');
   });
 
+  it('PGN in einer einzigen Zeile: Namen, Ergebnis und Ausgangsstellung bleiben erhalten', () => {
+    const t = parsePgnTree('[White "Eva"] [Black "Max"] [Result "1-0"] [FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"] 1. e4 {gut [%csl Ge4]} Kd7 1-0')!;
+    expect(t.headers['White']).toBe('Eva');
+    expect(t.headers['Result']).toBe('1-0');
+    expect(t.root.fen).toContain('4k3/8/8/8/8/8/4P3/4K3 w');
+    expect(mainline(t.root).map(n => n.san)).toEqual(['e4', 'Kd7']);
+  });
+
   it('PGN: nur die erste Partie, Wörter ohne Zug überlesen, Rochade mit Nullen, FEN-Kopfzeile', () => {
     const two = '[White "A"]\n\n1. e4 e5 2. Nf3 1-0\n\n[White "B"]\n\n1. d4 d5 0-1';
     const t = parsePgnTree(two)!;

@@ -10,9 +10,8 @@ function css(cmp: Type<unknown>): string {
 }
 
 describe('Nachprüfung a1 (0.763.1)', () => {
-  it('Partien-Leerkarte: nur das große Symbol oben wird 40 px, nicht das Symbol im Knopf', () => {
+  it('Partien-Leerkarte: keine Regel vergrößert das Symbol im Knopf (oben steht app-gold-icon)', () => {
     const c = css(GamesListComponent);
-    expect(c).toMatch(/\.empty-state(\[[^\]]*\])?>mat-icon(\[[^\]]*\])?\{font-size:40px/);
     expect(c).not.toMatch(/\.empty-state(\[[^\]]*\])?mat-icon/);
   });
 

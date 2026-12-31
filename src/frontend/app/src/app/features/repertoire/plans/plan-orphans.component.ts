@@ -58,7 +58,7 @@ export class PlanOrphansComponent {
   private readonly destroyRef = inject(DestroyRef);
 
   /** PGN-Platzhalter („?“, leer) nie zeigen (DESIGN 6). */
-  name(chapter: string): string { return chapter && chapter !== '?' ? chapter : this.translate.instant('plans.noChapter'); }
+  name(chapter: string): string { return chapter && chapter !== '?' ? chapter : this.translate.instant('repertoire.lines.noChapter'); }
 
   move(o: PlanOrphan): void {
     const to = this.chapter();

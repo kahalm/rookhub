@@ -1,6 +1,7 @@
 import { formatDate } from '@angular/common';
 import { TranslateService } from '@ngx-translate/core';
 import { FORMAT_LOCALES } from '@rh/core/locale.service';
+import { formatCount } from '@rh/shared/format/count';
 import { formatPct } from '@rh/shared/format/pct';
 import { localizeSan, localizeSanText } from '@rh/shared/chess/keyboard-move.util';
 import { MoveNotation } from '@rh/shared/chess/san-notation';
@@ -35,6 +36,11 @@ export function cardSan(san: string, lang: string, notation?: MoveNotation): str
  */
 export function cardPct(value: number, lang: string, digits = 0): string {
   return formatPct(value, cardFormatLocale(lang), digits);
+}
+
+/** Anzahl mit Tausendertrenner der Sprache: de „3.115", en „3,115". */
+export function cardCount(value: number, lang: string): string {
+  return formatCount(value, cardFormatLocale(lang));
 }
 
 /**

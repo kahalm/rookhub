@@ -16,7 +16,7 @@ describe('EbookFilterPanelComponent', () => {
     const translate = TestBed.inject(TranslateService);
     translate.setTranslation('en', { ebooks: {
       tags: { opening: 'Opening', endgame: 'Endgame', tactics: 'Tactics', strategy: 'Strategy' },
-      filter: { languageUnknown: 'Unknown', translatedInto: 'Translation: {{lang}}', allLanguages: 'All languages' },
+      filter: { languageUnknown: 'Unknown', translatedInto: 'Translation: {{lang}}', allLanguages: 'All languages', readableOne: '{{lang}} + translated' },
     } });
     translate.setTranslation('de', { ebooks: {
       tags: { opening: 'Eröffnung', endgame: 'Endspiel', tactics: 'Taktik', strategy: 'Strategie' },
@@ -152,5 +152,12 @@ describe('EbookFilterPanelComponent', () => {
     document.body.appendChild(host);
     expect(host.scrollWidth).toBeLessThanOrEqual(host.clientWidth);
     host.remove();
+  });
+
+  it('d15: nur eine lesbare Sprache → der Vorgabe-Chip heißt anders als der Einzelsprach-Chip', async () => {
+    const fixture = await render({ languages: [{ language: 'en', count: 2 }], readable: ['en'] });
+    const el: HTMLElement = fixture.nativeElement;
+    expect(chipTexts(el, '[data-scope="readable"]')).toEqual(['English + translated']);
+    expect(chipTexts(el, '[data-lang="en"]')).toEqual(['English']);
   });
 });

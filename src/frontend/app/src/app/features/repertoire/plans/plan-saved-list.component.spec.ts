@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { setDarkTheme, textContrast } from '../../../testing/contrast';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { PlanSavedListComponent } from './plan-saved-list.component';
 import { PlanSavedStore } from './plan-saved.store';
@@ -36,6 +37,44 @@ describe('PlanSavedListComponent', () => {
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('app-plan-own-rule form')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('button.add')).toBeNull();
+  });
+
+  it('leer sagt ein Satz, wie eine Regel hierher kommt; nicht vor dem Laden, nicht beim Formular, nicht mit einer Regel', () => {
+    const store = fakeSavedStore();
+    store.ready.set(false);
+    const fixture = create(store);
+    const none = () => fixture.nativeElement.querySelector('.none');
+    expect(none()).toBeNull();
+    store.ready.set(true);
+    fixture.detectChanges();
+    expect(text(none())).toBe('plans.saved.empty');
+    fixture.nativeElement.querySelector('button.add').click();
+    fixture.detectChanges();
+    expect(none()).toBeNull();
+    TestBed.inject(PlanOwnDrafts).close(testChapter().chapter, null);
+    store.items.set([savedRule({})]);
+    fixture.detectChanges();
+    expect(none()).toBeNull();
+  });
+
+  it('Verworfenes steht im neutralen Kasten: Zahlen und „Zurückholen“ bleiben lesbar, nichts ragt über den Rand', () => {
+    const fixture = create(fakeSavedStore([savedRule({ dismissed: true })]));
+    const el: HTMLElement = fixture.nativeElement;
+    const toggle = el.querySelector<HTMLButtonElement>('.dismissed > button')!;
+    toggle.click();
+    fixture.detectChanges();
+    const left = el.getBoundingClientRect().left;
+    expect(toggle.getBoundingClientRect().left).toBeGreaterThanOrEqual(left - 8.5);
+    expect(Math.abs(toggle.querySelector('mat-icon')!.getBoundingClientRect().left - left)).toBeLessThanOrEqual(1);
+    expect(el.querySelector('.dismissed')!.getBoundingClientRect().left).toBeCloseTo(left, 0);
+    expect(getComputedStyle(el.querySelector('app-plan-rule.off')!).opacity).toBe('1');
+    const was = document.documentElement.classList.contains('dark-theme');
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        for (const sel of ['.off .stat', '.back button']) expect(textContrast(el.querySelector(sel)!)).withContext(`${sel} dunkel=${dark}`).toBeGreaterThanOrEqual(4.5);
+      }
+    } finally { setDarkTheme(was); }
   });
 
   it('solange die Regeln nicht geladen sind, legt der Knopf nichts Neues an', () => {

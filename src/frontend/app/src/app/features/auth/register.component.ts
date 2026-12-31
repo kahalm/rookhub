@@ -161,7 +161,7 @@ const ERROR_KEYS: Record<RegisterError, string> = {
     .site-note { margin: 0.5rem 0 0; padding: 0.6rem 0.8rem; border-radius: 4px; font-size: 0.9rem;
                  background: color-mix(in srgb, var(--mat-sys-primary) 10%, transparent);
                  border-left: 3px solid var(--mat-sys-primary); }
-    .privacy-note { margin: 16px 0 0; font-size: 0.8rem; text-align: center; }
+    .privacy-note { margin: 16px 0 0; font-size: 0.8rem; }
     /* Wie die Rechtslinks unter der Anmeldekarte: Theme-Farbe, Beruehrflaeche mindestens 44px (UX-017) ohne Layoutsprung. */
     .privacy-note a { color: var(--mat-sys-primary); display: inline-block; padding: 15px 4px; margin: -15px 0; }
   `]

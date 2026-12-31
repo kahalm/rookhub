@@ -92,7 +92,7 @@ describe('RoundLineupsComponent', () => {
     const first = matches[0].querySelector('.lu-board')!;
     expect(first.querySelector('.lu-home')?.textContent).toContain('FM Ackermann, Anna');
     expect(first.querySelector('.lu-home')?.textContent).toContain('2201');
-    expect(first.querySelector('.lu-res')?.textContent).toContain('0 - 1');
+    expect(first.querySelector('.lu-res')?.textContent).toBe('0–1');
     expect(first.querySelector('.lu-away')?.textContent).toContain('Brunner, Bert');
     expect(first.querySelector('.sq.w')).toBeTruthy();
   });
@@ -131,8 +131,10 @@ describe('RoundLineupsComponent', () => {
 
     it('„offen“ ohne Ergebnis, „nicht besetzt“ mit Ergebnis', async () => {
       withBoards([{ awayPlayer: null }, { board: 2, awayPlayer: null, result: '+ - -', forfeit: 1 }]);
-      const seats = Array.from((await render()).querySelectorAll('.lu-away')).map(s => s.textContent!.trim());
+      const el = await render();
+      const seats = Array.from(el.querySelectorAll('.lu-away')).map(s => s.textContent!.trim());
       expect(seats).toEqual(['offen', 'nicht besetzt']);
+      expect(el.querySelectorAll('.lu-res')[1].textContent).toBe('+\u00a0:\u00a0\u2212');
     });
 
     it('Farbe unbekannt: kein Punkt; bekannt: Gast mit der Gegenfarbe', async () => {
@@ -147,7 +149,7 @@ describe('RoundLineupsComponent', () => {
     it('am Handy beginnen beide Namen auf derselben Linie, Sprungchips ≥ 44 px; breit ohne Punkt beim Gast', async () => {
       withBoards([{}]);
       const one = await api.lineups(4711, 2);
-      api.lineups.and.resolveTo({ ...one, matches: [...one.matches, DATA.matches[1]] });   // Chips erst ab zwei Begegnungen
+      api.lineups.and.resolveTo({ ...one, matches: [...one.matches, DATA.matches[1], DATA.matches[2], DATA.matches[1]] });   // Chips erst ab zwei Begegnungen
       const el = await render();
       const measure = async (width: number) => {
         const frame = document.createElement('iframe');
@@ -158,7 +160,7 @@ describe('RoundLineupsComponent', () => {
           n instanceof HTMLLinkElement ? `<link rel="stylesheet" href="${n.href}">` : `<style>${n.textContent}</style>`).join('');
         const loaded = new Promise(r => frame.addEventListener('load', r, { once: true }));
         doc.open();
-        doc.write(`<!doctype html><html><head>${styles}</head><body>${el.outerHTML}</body></html>`);
+        doc.write(`<!doctype html><html><head>${styles}</head><body><main class="wrap">${el.outerHTML}</main></body></html>`);
         doc.close();
         await loaded;
         const nameLeft = (sel: string) => {
@@ -169,7 +171,11 @@ describe('RoundLineupsComponent', () => {
           r.setEnd(text, at + 1);
           return r.getBoundingClientRect().left;
         };
-        const res = { home: nameLeft('.lu-home'), away: nameLeft('.lu-away'), dot: getComputedStyle(doc.querySelector('.lu-away .sq')!).display,
+        void doc.body.offsetHeight;
+        await doc.fonts.ready;
+        const chips = Array.from(doc.querySelectorAll('.lu-chip')).map(c => c.getBoundingClientRect());
+        const res = { tops: new Set(chips.map(c => Math.round(c.top))).size, jump: doc.querySelector('.lu-jump')!.getBoundingClientRect().height,
+          over: doc.documentElement.scrollWidth - doc.documentElement.clientWidth, home: nameLeft('.lu-home'), away: nameLeft('.lu-away'), dot: getComputedStyle(doc.querySelector('.lu-away .sq')!).display,
           chip: doc.querySelector('.lu-chip')!.getBoundingClientRect().height };
         frame.remove();
         return res;
@@ -177,6 +183,9 @@ describe('RoundLineupsComponent', () => {
       const phone = await measure(390);
       expect(Math.abs(phone.home - phone.away)).toBeLessThanOrEqual(1);
       expect(phone.chip).toBeGreaterThanOrEqual(44);
+      expect(phone.tops).withContext('eine wischbare Zeile').toBe(1);
+      expect(phone.jump).toBeLessThanOrEqual(56);
+      expect(phone.over).toBeLessThanOrEqual(0);
       expect((await measure(1000)).dot).toBe('none');
     });
   });

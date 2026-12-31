@@ -3,8 +3,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
+import { atWindowWidth } from '../../testing/window-width';
 import { PositionFilterDialogComponent } from './position-filter-dialog.component';
 
 /**
@@ -282,6 +284,21 @@ describe('PositionFilterDialogComponent', () => {
     http.expectNone(r => r.url === '/api/guess-tree');
     expect((fixture.nativeElement as HTMLElement).querySelector('.fen-error')?.textContent).toContain('guess.tree.fenInvalid');
   });
+
+  it('eine Partie steht in der Einzahl, und der FEN-Knopf setzt den Cursor ins Feld (Durchklicken 31.12.2026)', async () => {
+    const fixture = TestBed.createComponent(PositionFilterDialogComponent);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/guess-tree').flush({ line: '', onlyPlayable: true, total: 1, moves: [] });
+    http.expectOne(r => r.url === '/api/game-analyses/public').flush([]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('guess.tree.totalOne');
+    (el.querySelector('.fen-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(document.activeElement).toBe(el.querySelector('input[name="fen"]'));
+  });
 });
 
 /** Der Sprung vom Analysebrett: `/guess?fen=…&scope=all` öffnet den Dialog mit Stellung und Quelle. */
@@ -309,5 +326,73 @@ describe('PositionFilterDialogComponent mit Ausgangsstellung', () => {
     expect(fixture.componentInstance.fenMode).toBeTrue();
     http.verify();
     TestBed.resetTestingModule();
+  });
+});
+
+describe('PositionFilterDialogComponent Darstellung (d15)', () => {
+  function render() {
+    TestBed.configureTestingModule({
+      imports: [PositionFilterDialogComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }), provideRouter([]),
+        { provide: MatDialogRef, useValue: { close: () => {} } },
+      ],
+    });
+    const http = TestBed.inject(HttpTestingController);
+    TestBed.inject(TranslateService).setTranslation('en', { guess: { tree: { startPosition: 'Grundstellung' } } });
+    TestBed.inject(TranslateService).use('en');
+    const fixture = TestBed.createComponent(PositionFilterDialogComponent);
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/guess-tree').flush({ line: '', onlyPlayable: true, total: 2, moves: [{ san: 'e4', games: 2 }] });
+    http.expectOne(r => r.url === '/api/game-analyses/public').flush([]);
+    fixture.componentInstance.fenOpen = true;
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('Dialoginhalt und Zugliste tragen den Weiterscroll-Schatten', () => {
+    const el = render().nativeElement as HTMLElement;
+    expect(el.querySelector('mat-dialog-content')!.classList).toContain('rh-scroll-hint');
+    expect(el.querySelector('.mlist')!.classList).toContain('rh-scroll-hint-y');
+    expect(getComputedStyle(el.querySelector('.mlist')!).backgroundImage).toContain('gradient');
+  });
+
+  it('nur das FEN-Feld steht in Schreibmaschinenschrift, die Zugzeile in der Schrift des Dialogs', () => {
+    const el = render().nativeElement as HTMLElement;
+    expect(getComputedStyle(el.querySelector('.line')!).fontFamily).toBe(getComputedStyle(el.querySelector('.nav')!).fontFamily);
+    expect(getComputedStyle(el.querySelector('.fen-field input')!).fontFamily).toContain('monospace');
+  });
+
+  it('am Handy steht die Zugzeile in voller Brettbreite unter den Knöpfen, am PC daneben', () => {
+    const fixture = render();
+    const el = fixture.nativeElement as HTMLElement;
+    const box = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+    expect(box('.line').top).toBeLessThan(box('.nav button').bottom);
+    el.style.cssText = 'display: block; width: 340px';
+    for (const plies of [[], ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5']]) {
+      fixture.componentInstance.plies = plies;
+      fixture.detectChanges();
+      atWindowWidth(390, () => {
+        expect(box('.line').top).toBeGreaterThanOrEqual(box('.nav button').bottom - 0.5);
+        expect(Math.abs(box('.line').width - box('.nav').width)).toBeLessThan(1);
+        expect(box('.line').height).withContext('höchstens zwei Zeilen').toBeLessThan(45);
+      });
+    }
+  });
+
+  it('Hinweise, Zähler und Zugzeile: mindestens 4,5:1 auf der Dialogfläche, hell und dunkel', () => {
+    const was = setDarkTheme(false);
+    const clean = mountWithComponentStyles(PositionFilterDialogComponent,
+      '<div class="probe"><p class="muted">x</p><span class="cnt">2</span><span class="line">x</span></div>',
+      'var(--mat-sys-surface-container-high)');
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        for (const e of Array.from(document.querySelectorAll('.probe > *'))) {
+          expect(textContrast(e)).withContext(`${e.className} ${dark ? 'dunkel' : 'hell'}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+    } finally { clean(); setDarkTheme(was); }
   });
 });

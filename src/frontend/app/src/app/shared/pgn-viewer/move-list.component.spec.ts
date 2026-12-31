@@ -3,6 +3,8 @@ import { Chess } from 'chess.js';
 import { MoveListCommentSegment, MoveListComponent } from './move-list.component';
 import { parseGameVariations, parsePgnTextWithSource } from './pgn-parser';
 import { setSanNotation } from '../chess/san-notation';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 function build(component: MoveListComponent, fen: string, sans: string[]) {
   const chess = new Chess(fen);
@@ -482,5 +484,63 @@ describe('MoveListComponent Vorleser bei Figurensymbolen', () => {
     const knight = render();
     expect(knight().textContent).toContain('♘f3');
     expect(knight().getAttribute('aria-label')).toBe('Nf3!');
+  });
+});
+
+describe('MoveListComponent Design-Durchsicht d15', () => {
+  const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  function render(inputs: Record<string, unknown>, lang?: string) {
+    TestBed.configureTestingModule({ imports: [MoveListComponent], providers: [provideTranslateService({ fallbackLang: 'en' })] });
+    if (lang) TestBed.inject(TranslateService).use(lang);
+    const fixture = TestBed.createComponent(MoveListComponent);
+    const chess = new Chess(START_FEN);
+    ['e4', 'e6', 'Nf3', 'd5'].forEach(s => chess.move(s));
+    fixture.componentRef.setInput('moves', chess.history({ verbose: true }));
+    for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  it('Grundstellung: keine Zeile aktiv, auch nicht die mit nur einem schwarzen Zug', () => {
+    const { fixture, el } = render({ comments: { 0: 'Kommentar' }, currentMoveIndex: -1 });
+    expect(el.querySelectorAll('.row-active').length).toBe(0);
+    fixture.componentRef.setInput('currentMoveIndex', 1);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.row-active').length).toBe(1);
+    expect(el.querySelector('.row-active')!.textContent).toContain('e6');
+  });
+
+  it('Zugschild im Kommentar in der Notation der Oberfläche; der Klick meldet das Stück unverändert', () => {
+    const seg = { move: '3.Nf3', fen: 'x', from: 'g1', to: 'f3' };
+    for (const [lang, shown] of [['de', '3.Sf3'], ['en', '3.Nf3']]) {
+      const { fixture, el } = render({ comments: { 0: 'x' }, commentSegments: { 0: [seg] } }, lang);
+      const clicked: unknown[] = [];
+      fixture.componentInstance.commentMoveClicked.subscribe(s => clicked.push(s));
+      const chip = el.querySelector<HTMLButtonElement>('.cmt-move')!;
+      expect(chip.textContent!.trim()).toBe(shown);
+      chip.click();
+      expect(clicked).toEqual([seg]);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('Zugnummern haben hell und dunkel mindestens 4,5:1', () => {
+    for (const dark of [false, true]) {
+      const was = setDarkTheme(dark);
+      const cleanup = mountWithComponentStyles(MoveListComponent, '<div class="move-row"><span class="move-number">1.</span></div>',
+        'var(--mat-sys-surface-container-low)');
+      try {
+        expect(textContrast(document.querySelector('.move-row > .move-number')!)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
+      } finally { cleanup(); setDarkTheme(was); }
+    }
+  });
+
+  it('Weiterscroll-Schatten nur auf Wunsch', () => {
+    const { fixture, el } = render({});
+    expect(el.querySelector('.move-list')!.classList).not.toContain('rh-scroll-hint-y');
+    fixture.componentRef.setInput('scrollHint', true);
+    fixture.detectChanges();
+    expect(el.querySelector('.move-list')!.classList).toContain('rh-scroll-hint-y');
   });
 });

@@ -16,6 +16,7 @@ import { EngineDisplayLine, formatElapsed, formatKiloNodes, formatKiloNps, mapBr
 import type { EngineAnalyseLine } from './external-engine.service';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { livenessHint } from './job-liveness.util';
+import { jobTitleParts } from './analysis-title.util';
 
 export interface AnalysisJobViewData {
   jobId: number;
@@ -41,7 +42,7 @@ const JOB_REFRESH_TICKS = 5;
   imports: [NgClass, RouterLink, MatDialogModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
     TranslatePipe, ChessBoardComponent, SanPipe],
   template: `
-    <h2 mat-dialog-title>{{ (job()?.title || data.title) || ('remembered.analysisOrigin' | translate) }}</h2>
+    <h2 mat-dialog-title>@if (job()?.title || data.title; as title) { @let t = titleParts(title); {{ t.head }}{{ t.moves | san:'text' }} } @else { {{ 'remembered.analysisOrigin' | translate }} }</h2>
     <mat-dialog-content>
       @if (notFound()) {
         <p>{{ 'analysisJobs.view.notFound' | translate }}</p>
@@ -108,7 +109,7 @@ const JOB_REFRESH_TICKS = 5;
     .detail { flex: 1; min-width: 240px; }
     .head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-weight: 500; }
     .stats { display: flex; gap: 14px; flex-wrap: wrap; font-size: .85rem; margin: 6px 0; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .muted { color: var(--mat-sys-on-surface-variant); }
     .small { font-size: .8rem; }
     .keeps { display: flex; align-items: center; gap: 4px; }
     .keeps mat-icon, .error mat-icon { font-size: 16px; width: 16px; height: 16px; flex: 0 0 auto; }
@@ -135,6 +136,7 @@ export class AnalysisJobViewDialogComponent implements OnInit {
   private readonly jobsApi = inject(AnalysisJobsService);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly titleParts = jobTitleParts;
   readonly job = signal<AnalysisJob | null>(null);
   /** Laufender Stand (Sekundentakt); null, solange der Auftrag nicht rechnet. */
   readonly live = signal<AnalysisJobLive | null>(null);
@@ -166,10 +168,13 @@ export class AnalysisJobViewDialogComponent implements OnInit {
     return j ? toDisplayLines(j.fen, this.mapped(), 14) : [];
   });
 
-  /** Erster Zug jeder Linie als Pfeil — der beste kräftig, die übrigen blass. */
+  /** Erster Zug jeder Linie als Pfeil — der beste kräftig, die übrigen blass, mit dem Rang der Linie als Ziffer. */
   readonly arrows = computed<BoardArrow[]>(() => this.mapped()
     .filter(l => (l.pvUci[0]?.length ?? 0) >= 4)
-    .map((l, i) => ({ from: l.pvUci[0].slice(0, 2), to: l.pvUci[0].slice(2, 4), brush: i === 0 ? 'green' : 'paleBlue' })));
+    .map((l, i) => ({
+      from: l.pvUci[0].slice(0, 2), to: l.pvUci[0].slice(2, 4), brush: i === 0 ? 'green' : 'paleBlue', label: String(i + 1),
+      ...(i === 0 ? {} : { lineWidth: 10 }),
+    })));
 
   readonly depthNow = computed(() => this.live()?.depth || this.job()?.currentDepth || 0);
 

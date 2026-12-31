@@ -11,6 +11,7 @@ import { RepertoireTrainingService } from './repertoire-training.service';
 import { RepertoireLinesComponent } from './repertoire-lines.component';
 import { RepertoireLine, RepertoireViewerService, linePlayers } from './repertoire-viewer.service';
 import { setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
@@ -484,7 +485,7 @@ describe('RepertoireLinesComponent „Fortschritt zurücksetzen" im Kapitelmenü
     (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.chapter-head button[mat-icon-button]')!.click();
     fixture.detectChanges();
     document.querySelector<HTMLElement>('.chapter-reset')!.click();
-    expect(ask).toHaveBeenCalledOnceWith('repertoire.lines.sr.resetChapterConfirm', { chapter: 'A', count: 2 });
+    expect(ask).toHaveBeenCalledOnceWith('repertoire.lines.sr.resetChapterConfirm', { chapter: 'A', count: 2 }, { confirm: 'common.reset' });
     expect(training.resetLines).toHaveBeenCalledOnceWith(3, ['k0', 'k1']);
     expect(training.getLineStates).withContext('Zustände neu geladen').toHaveBeenCalled();
   });
@@ -492,7 +493,7 @@ describe('RepertoireLinesComponent „Fortschritt zurücksetzen" im Kapitelmenü
   it('ohne Bestätigung und ohne übbare Linien passiert nichts', async () => {
     const { c, training, ask } = await make(false);
     c.resetChapter(c.chapterGroups()[1]);
-    expect(ask).toHaveBeenCalledOnceWith('repertoire.lines.sr.resetChapterConfirmOne', { chapter: 'B', count: 1 });
+    expect(ask).toHaveBeenCalledOnceWith('repertoire.lines.sr.resetChapterConfirmOne', { chapter: 'B', count: 1 }, { confirm: 'common.reset' });
     c.resetChapter({ chapter: 'leer', lines: [{ ...line('leer', 9), isInfo: true }], expanded: true });
     expect(ask).toHaveBeenCalledTimes(1);
     expect(training.resetLines).not.toHaveBeenCalled();
@@ -549,5 +550,17 @@ describe('RepertoireLinesComponent Design-Check d14', () => {
     const icons = Array.from(document.querySelectorAll('.mat-mdc-menu-item mat-icon')).map(i => i.textContent!.trim());
     expect(icons).toEqual(['school', 'playlist_add', 'bolt', 'pause_circle', 'share', 'download']);
     document.querySelectorAll('.cdk-overlay-container').forEach(o => o.innerHTML = '');
+  });
+});
+
+describe('RepertoireLinesComponent Design-Durchsicht d15', () => {
+  it('Zugvorschau unter dem Liniennamen hat hell und dunkel mindestens 4,5:1', () => {
+    for (const dark of [false, true]) {
+      const was = setDarkTheme(dark);
+      const cleanup = mountWithComponentStyles(RepertoireLinesComponent, '<div class="line-summary d15">1. e4 e5</div>', 'var(--mat-sys-surface)');
+      try {
+        expect(textContrast(document.querySelector('.line-summary.d15')!)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
+      } finally { cleanup(); setDarkTheme(was); }
+    }
   });
 });

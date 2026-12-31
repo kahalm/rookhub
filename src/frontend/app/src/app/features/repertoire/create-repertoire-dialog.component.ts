@@ -47,14 +47,15 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
             @if (onlyColor() !== 'w') { <mat-option value="b">{{ 'repertoire.holes.black' | translate }}</mat-option> }
           </mat-select>
           @if (otherChapters(); as n) {
-            <mat-hint class="color-other">{{ (color === 'w' ? 'repertoire.dialog.colorOtherBlack' : 'repertoire.dialog.colorOtherWhite') | translate: { count: n } }}</mat-hint>
+            <mat-hint class="color-other">{{ (n === 1 ? (color === 'w' ? 'repertoire.dialog.colorOtherBlackOne' : 'repertoire.dialog.colorOtherWhiteOne')
+              : (color === 'w' ? 'repertoire.dialog.colorOtherBlack' : 'repertoire.dialog.colorOtherWhite')) | translate: { count: n } }}</mat-hint>
           }
         </mat-form-field>
         <!-- subscriptSizing="dynamic": der dreizeilige Hinweis bekommt seinen Platz im Fluss, statt (feste Unterzeile)
              über die Checkbox darunter zu laufen (gemeldet 2026-10-07). -->
         <mat-form-field appearance="outline" subscriptSizing="dynamic" class="course-id">
           <mat-label>{{ 'repertoire.dialog.chessableCourseId' | translate }}</mat-label>
-          <input matInput [(ngModel)]="chessableCourseId" name="chessableCourseId" maxlength="32" placeholder="z. B. 12345">
+          <input matInput [(ngModel)]="chessableCourseId" name="chessableCourseId" maxlength="32" placeholder="12345">
           <mat-hint>{{ 'repertoire.dialog.chessableCourseIdHint' | translate }}</mat-hint>
         </mat-form-field>
         <mat-checkbox [(ngModel)]="isPublic" name="isPublic">{{ 'repertoire.dialog.public' | translate }}</mat-checkbox>
@@ -91,8 +92,10 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
   // currentColor schon on-surface-variant, 60 % davon lagen bei ≈ 3,1:1 (d7-rk-dialog-hint-kontrast).
   styles: [`.dialog-form { display: flex; flex-direction: column; gap: 0.5rem; min-width: min(300px, 78vw); }
     mat-form-field { width: 100%; }
+    /* Innenabstand der 40-px-Trefferfläche: Kästchen, Schalter und Felder stehen an einer Kante. */
+    mat-checkbox { margin-left: -11px; }
     .color, .course-id { margin-bottom: 0.75rem; }
-    .ext-note { margin: 0 0 0.25rem 30px; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
+    .ext-note { margin: 0 0 0.25rem 33px; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
     .own-lines-toggle { margin-left: 24px; }
     .lock-hint { margin: 0; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
     .scroll-cue {

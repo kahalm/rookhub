@@ -13,7 +13,7 @@ const GAME: SharedLeagueGame = { league: 'Landesliga', season: '2026/27', round:
 
 describe('SharedGamePageComponent', () => {
   let api: jasmine.SpyObj<LeagueApiService>;
-  let auth: { isLoggedIn: boolean };
+  let auth: { has: (p: string) => boolean };
 
   async function create() {
     TestBed.configureTestingModule({ imports: [SharedGamePageComponent], providers: [provideRouter([]), provideTranslateService({ fallbackLang: 'de' }),
@@ -26,7 +26,7 @@ describe('SharedGamePageComponent', () => {
     return f.nativeElement as HTMLElement;
   }
 
-  beforeEach(() => { api = jasmine.createSpyObj<LeagueApiService>('LeagueApiService', ['sharedGame']); auth = { isLoggedIn: false }; });
+  beforeEach(() => { api = jasmine.createSpyObj<LeagueApiService>('LeagueApiService', ['sharedGame']); auth = { has: () => false }; });
 
   it('zeigt die eine Partie samt Nachspielen, nur lesend', async () => {
     api.sharedGame.and.resolveTo(GAME);
@@ -48,6 +48,13 @@ describe('SharedGamePageComponent', () => {
     expect(el.querySelector('.match .elo')!.textContent).toBe('1800');
   });
 
+  for (const [raw, shown] of [['1 - 0', '1–0'], ['½ - ½', '½–½'], ['+ - -', '+\u00a0:\u00a0\u2212']]) {
+    it(`Ergebnis „${raw}“ steht als „${shown}“ da`, async () => {
+      api.sharedGame.and.resolveTo({ ...GAME, result: raw });
+      expect((await create()).querySelector('.score')!.textContent).toBe(shown);
+    });
+  }
+
   it('anonymisierte Partie: ohne Brett und Mannschaften', async () => {
     api.sharedGame.and.resolveTo({ ...GAME, board: null, home: null, away: null, white: 'Testdorf' });
     const el = await create();
@@ -66,14 +73,14 @@ describe('SharedGamePageComponent', () => {
   });
 
   // UI-Sweep 2026-11-10 (d10-l-partie-link-ungueltig-ohne-weg): „Link ungültig“ bietet immer einen Weg zurück.
-  it('„Link ungültig“: angemeldet zu den Vereinspartien, abgemeldet zur Startseite', async () => {
+  it('„Link ungültig“: mit Leserecht zu den Vereinspartien, sonst zur Startseite', async () => {
     api.sharedGame.and.rejectWith(new HttpErrorResponse({ status: 404 }));
-    auth.isLoggedIn = true;
+    auth.has = p => p === 'league.view';
     let a = (await create()).querySelector<HTMLAnchorElement>('.gate .actions a.btn-sec');
     expect(a?.textContent).toContain('Zu den Vereinspartien');
     expect(a?.getAttribute('href')).toBe('/verein');
     TestBed.resetTestingModule();
-    auth.isLoggedIn = false;
+    auth.has = () => false;
     a = (await create()).querySelector<HTMLAnchorElement>('.gate .actions a.btn-sec');
     expect(a?.textContent).toContain('Zur Startseite');
     expect(a?.getAttribute('href')).toBe('/');

@@ -2,6 +2,13 @@
 .review-head { display: grid; gap: 8px; margin-bottom: 10px; }
 .review-head p { margin: 0; }
 .review-head .seg { justify-self: start; max-width: 100%; }
+/* Am Handy 2 × 2 statt vier gestauchter Knöpfe in einer Reihe; die Spalten richten sich nach der längsten Beschriftung. */
+@media (max-width: 640px) {
+  .review-head .seg { display: grid; grid-template-columns: auto auto; justify-self: stretch; }
+  .review-head .seg button { font-size: 14px; padding: 8px; }
+  .review-head .seg button:nth-child(odd) { border-left: 0; }
+  .review-head .seg button:nth-child(n + 3) { border-top: 1.5px solid var(--ink); }
+}
 .review-table td { vertical-align: top; }
 .review-table tr.off td { color: var(--muted); }
 .review-table input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }

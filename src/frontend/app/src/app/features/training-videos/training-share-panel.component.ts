@@ -43,7 +43,7 @@ import { copyText } from '../../shared/clipboard.util';
         <ul class="links">
           @for (s of shares(); track s.id) {
             <li class="link">
-              <span class="expires">{{ 'trainingVideos.share.expires' | translate: { date: (s.expiresAt | date: 'medium') } }}</span>
+              <span class="expires">{{ 'trainingVideos.share.expires' | translate: { date: (s.expiresAt | date: 'mediumDate') + ', ' + (s.expiresAt | date: 'shortTime') } }}</span>
               <code class="url">{{ url(s) }}</code>
               <span class="actions">
                 <button mat-stroked-button type="button" class="tv-share-copy" (click)="copy(s)">

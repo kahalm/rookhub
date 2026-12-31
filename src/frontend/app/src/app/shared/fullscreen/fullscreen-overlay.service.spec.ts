@@ -24,6 +24,14 @@ describe('provideFullscreenSafeOverlays', () => {
     TestBed.configureTestingModule({ providers: [provideFullscreenSafeOverlays()] });
     expect(hostPopoverAttr()).toBeNull();
   });
+
+  // Turnierseite 1.243.4: der Dienst lief nur in RookHub (AppComponent) — der Dialog blieb dort außerhalb des Vollbilds.
+  it('der Provider startet auch den Dienst, der den Container ins Vollbild-Element hängt', () => {
+    const add = spyOn(document, 'addEventListener').and.callThrough();
+    TestBed.configureTestingModule({ providers: [provideFullscreenSafeOverlays()] });
+    TestBed.inject(Injector);
+    expect(add.calls.allArgs().map(a => a[0] as string)).toContain('fullscreenchange');
+  });
 });
 
 describe('FullscreenOverlayService', () => {

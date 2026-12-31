@@ -50,6 +50,7 @@ import { ShortcutId, available, isFirstKey, shortcutOf } from '../../shared/shor
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SHARED_GAME_STYLES } from './shared-game.styles';
 import { gameSourceLabel } from './game-source';
+import { gamesListQuery } from './games-list-view';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { MenuService } from '../../core/menu.service';
@@ -64,6 +65,7 @@ import { fromDto, mainline, parsePgnTree } from '../analysis/analysis-tree';
 import { PgnVariationMove } from '../../shared/pgn-viewer/pgn-variations';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { formatResult } from '../../shared/format/result';
+import { ConfirmJumpDirective } from '../../shared/move-nav/confirm-jump.directive';
 
 /** Ab so viel Bewegung (px) bzw. Dauer (ms) ist eine Berührung des Bretts kein Tipp mehr, sondern Ziehen/Halten. */
 const TAP_SLOP_PX = 10;
@@ -81,7 +83,7 @@ const TAP_MAX_MS = 500;
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-shared-game',
   standalone: true,
-  imports: [SpokenMovesDirective, IconLabelDirective,
+  imports: [SpokenMovesDirective, IconLabelDirective, ConfirmJumpDirective,
     CommonModule, RouterLink, MatButtonModule, MatIconModule, MatCardModule, MatProgressSpinnerModule, MatTooltipModule,
     TranslatePipe, ChessBoardComponent, MoveListComponent, ClockChartComponent, PositionRepertoiresComponent, GameReviewComponent,
     MistakesTrainerComponent, LiveEnginePanelComponent, PositionMenuComponent, MarkPositionButtonComponent, MatMenuModule, MatDialogModule,
@@ -116,6 +118,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
   turned = false;
   /** Eigene Partie (`/games/:id`) statt Teilen-Link — entscheidet Datenquelle, Adressen und Kopfzeile. */
   own = false;
+  /** Wege zurück zur Partienliste: in die Lasche, aus der man kam. */
+  readonly listQuery = gamesListQuery();
   /** Vereinspartie aus LeagueHub (`/club-games/:id`, 0.653.0): Bewertungen aus der Hintergrund-Analyse des Vereins,
    *  kein „Partie analysieren" (die rechnet von selbst), keine Erklärungen (die gibt es dort nicht). */
   club = false;
@@ -667,7 +671,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
   remove(): void {
     const id = this.gameId;
     if (!this.own || !id) return;
-    this.actions.deleteGame(id).subscribe(() => void this.router.navigate(['/games']));
+    this.actions.deleteGame(id).subscribe(() => void this.router.navigate(['/games'], { queryParams: this.listQuery }));
   }
 
   /** Das PGN als Datei „Weiß_Schwarz_Datum.pgn". */

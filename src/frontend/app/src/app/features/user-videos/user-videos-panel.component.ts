@@ -80,7 +80,7 @@ import { applyProgressChange, chapterHeading, formatDuration, groupByChapter, le
                     }
                     @if (duration(v.durationSec); as d) { <span class="uv-lesson-time">{{ d }}</span> }
                   </button>
-                  @if (!v.shared) { <app-user-video-download-menu [video]="v" [label]="label(v)" /> }
+                  @if (!v.shared) { <app-user-video-download-menu [video]="v" [label]="label(v)" /> } @else if (hasOwn()) { <span class="uv-dl-gap" aria-hidden="true"></span> }
                 </li>
               }
             </ul>
@@ -91,12 +91,11 @@ import { applyProgressChange, chapterHeading, formatDuration, groupByChapter, le
   `,
   styles: [`
     :host { display: block; }
-    .uv-panel { margin-top: 1rem; }
     .uv-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .uv-panel-title { margin: 0; font-size: 1.125rem; display: flex; align-items: center; gap: 8px; }
+    .uv-panel-title { margin: 0; font-size: 1rem; font-weight: 600; display: flex; align-items: center; gap: 8px; }
     .uv-count {
-      font-size: .75rem; font-weight: 600; padding: 1px 8px; border-radius: 999px;
-      background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent);
+      font-size: .72rem; font-weight: 700; padding: 1px 7px; border-radius: 10px;
+      background: color-mix(in srgb, currentColor 12%, transparent);
     }
     .uv-panel-player { margin: 8px 0 12px; }
     .uv-panel-player-head { display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; margin-bottom: 6px; }
@@ -121,8 +120,12 @@ import { applyProgressChange, chapterHeading, formatDuration, groupByChapter, le
       background: color-mix(in srgb, currentcolor 14%, transparent); outline: 1px solid color-mix(in srgb, currentcolor 22%, transparent);
     }
     .uv-bar-fill { display: block; height: 100%; background: var(--mat-sys-primary); }
+    /* Platz des Download-Knopfs (40 px), damit die Dauer in allen Zeilen an derselben Kante endet. */
+    .uv-dl-gap { flex: none; width: 40px; }
     .uv-lesson-time { flex: none; font-size: .8rem; font-variant-numeric: tabular-nums; color: var(--mat-sys-on-surface-variant); }
   `],
+  // Ohne Videos nimmt das Element auch keinen Abstand der Seite (gap, margin) ein.
+  host: { '[style.display]': "videos().length ? null : 'none'" },
 })
 export class UserVideosPanelComponent {
   private readonly svc = inject(UserVideosService);

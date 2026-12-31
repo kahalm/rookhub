@@ -74,7 +74,7 @@ export interface StopDialogResult {
         <p class="hint-small">{{ 'trainingGoals.timer.startEndHint' | translate }}</p>
 
         <mat-form-field appearance="outline">
-          <mat-label>{{ 'trainingGoals.presets.kindLabel' | translate }}</mat-label>
+          <mat-label>{{ 'trainingGoals.theme.label' | translate }}</mat-label>
           <mat-select canSelectNullableOptions [(ngModel)]="theme">
             <mat-option [value]="null">{{ 'trainingGoals.theme.unset' | translate }}</mat-option>
             @for (t of themes; track t) {
@@ -101,7 +101,7 @@ export interface StopDialogResult {
     </mat-dialog-actions>
   `,
   styles: [`
-    .dialog-form { display: flex; flex-direction: column; gap: 0.6rem; min-width: min(420px, 92vw); }
+    .dialog-form { display: flex; flex-direction: column; gap: 0.6rem; } /* Breite gibt der Aufrufer (460 px); eine Mindestbreite hier rollte neben der senkrechten Leiste waagrecht. */
     .label { margin: 0; font-weight: 600; font-size: 1rem; }
     .hint { margin: 0; color: var(--mat-sys-on-surface-variant); font-size: 0.87rem; }
     .hint-small { margin: -2px 0 0; color: var(--mat-sys-on-surface-variant); font-size: 0.78rem; }

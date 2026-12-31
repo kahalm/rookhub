@@ -45,6 +45,13 @@ describe('TreeFilterBarComponent', () => {
     expect(emitted.at(-1)).toEqual({ ...both, withUnsure: true });
   });
 
+  // d15-l-spielerkarte-tausenderpunkt: wie die übrigen Partiezahlen der Karte
+  it('Zahl der unsicheren Partien mit Tausenderpunkt', () => {
+    const both: TreeFilter = { ...BOARD, source: 'both' };
+    const el = create({ filter: both, active: both, boardGames: 4, onlineGames: 3000, unsureGames: 1234 });
+    expect(el.querySelector('.check')?.textContent).toContain('(1.234 Partien)');
+  });
+
   it('nur Online-Konten: „Brett" gesperrt; über einen Teilen-Link kein Schalter für unsichere', () => {
     const online: TreeFilter = { ...BOARD, source: 'online' };
     const el = create({ active: online, boardGames: 0, onlineGames: 8, token: 'TOK' });

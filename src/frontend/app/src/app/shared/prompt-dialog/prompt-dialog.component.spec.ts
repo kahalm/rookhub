@@ -49,6 +49,23 @@ describe('PromptDialogComponent', () => {
     expect(ref.close).toHaveBeenCalledOnceWith({ de: 'Alt', en: 'Checkmate', hr: '' });
   });
 
+  it('Pflichtfeld: Knopf gesperrt, solange der Name leer ist; eigene Beschriftung und Höchstlänge', async () => {
+    const { fixture, ref, el } = render({ saveLabel: 'Anlegen', fields: [{ key: 'name', label: 'Name', required: true, maxLength: 120 }] });
+    await fixture.whenStable();
+    const save = el.querySelector<HTMLButtonElement>('button[type=submit]')!, input = el.querySelector('input')!;
+    expect(save.textContent!.trim()).toBe('Anlegen');
+    expect(input.maxLength).toBe(120);
+    expect(save.disabled).toBeTrue();
+    fixture.componentInstance.submit();
+    expect(ref.close).not.toHaveBeenCalled();
+    input.value = 'Gabeln';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(save.disabled).toBeFalse();
+    save.click();
+    expect(ref.close).toHaveBeenCalledOnceWith({ name: 'Gabeln' });
+  });
+
   it('Abbrechen schliesst mit null und schickt das Formular nicht ab', () => {
     const { ref, el } = render({ fields: [{ key: 'name', label: 'Name', value: 'x' }] });
     el.querySelector<HTMLButtonElement>('button[type=button]')!.click();

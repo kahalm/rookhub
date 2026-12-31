@@ -26,6 +26,19 @@ export function analysisTitle(title: string | null | undefined, texts: AnalysisT
   return `${wMissing ? texts.noName : white} – ${bMissing ? texts.noName : black}${suffix}`;
 }
 
+/** Zug-Zusatz am Titel eines Analyse-Auftrags: „… · 15s Ne5" (Partie-Analyse) oder „… · 17...Nf8 / e5" (Fehler-Vergleich). */
+const JOB_MOVE = /^(.* · )(\d+)(w|s|\.\.\.|\.) ?(\S+(?: \/ \S+)?)$/;
+
+/**
+ * Titel eines Analyse-Auftrags zum Anzeigen, geteilt in den festen Teil und die Züge (DESIGN 5.14): gespeichert sind sie
+ * englisch, `moves` läuft in der Vorlage durch `san:'text'`. Ein frei getippter Titel bleibt unverändert in `head`.
+ */
+export function jobTitleParts(title: string): { head: string; moves: string } {
+  const m = JOB_MOVE.exec(title);
+  if (!m) return { head: title, moves: '' };
+  return { head: m[1], moves: `${m[2]}${m[3] === 'w' || m[3] === '.' ? '.' : '…'} ${m[4]}` };
+}
+
 /** Titel eines geladenen PGN für den Verlauf: „Weiß – Schwarz" aus den Kopfdaten (ohne „?"), sonst einer der Namen
  *  oder das Turnier; null, wenn nichts da ist. */
 export function pgnTitle(h: Record<string, string>): string | null {

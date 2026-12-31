@@ -25,6 +25,7 @@ import { RookHubLinkComponent } from '../../shell/rookhub-link.component';
 import { HISTORY_SPEEDS, HistoryFriend, HistorySpeed, PlayerBroadcast, PlayerBroadcasts, PlayerHistory, PlayerHistoryEntry, SpeedSummary, TrackedPlayer } from './tournament-history.model';
 import { BroadcastMerge, broadcastLivePath, broadcastScore, mergeBroadcasts } from './history-broadcasts';
 import { TournamentHistoryService } from './tournament-history.service';
+import { formatChange } from './elo-calc';
 import { TrackPlayerDialogComponent } from './track-player-dialog.component';
 import { chessResultsCardUrl, fideProfileUrl, oesbEloPreviewUrl } from './history-links';
 import { EloCalcDialogData, EloCalculatorDialogComponent } from './elo-calculator-dialog.component';
@@ -324,10 +325,14 @@ export class TournamentHistoryComponent implements OnInit {
    */
   openEloCalculator(): void {
     const me = this.auth.currentUser?.userId ?? null;
+    const meKey = me === null ? null : accountKey(me);
     const data: EloCalcDialogData = {
-      players: this.tabs().filter(t => t.enabled)
-        .map(t => ({ key: t.key, kind: t.kind, id: t.id, label: t.label })),
-      meKey: me === null ? null : accountKey(me),
+      // Der eigene Reiter heißt „Nur ich“ — im Rechner steht dort der Name.
+      players: this.tabs().filter(t => t.enabled).map(t => ({
+        key: t.key, kind: t.kind, id: t.id,
+        label: t.key === meKey ? this.loaded()[t.key]?.displayName || this.auth.currentUser?.username || t.label : t.label,
+      })),
+      meKey,
       loaded: this.loaded(),
     };
     this.dialog.open(EloCalculatorDialogComponent, { data, width: '760px', maxWidth: '96vw', autoFocus: 'dialog' });
@@ -505,8 +510,15 @@ export class TournamentHistoryComponent implements OnInit {
   }
 
   broadcastScore(b: PlayerBroadcast): string | null {
-    return broadcastScore(b);
+    return broadcastScore(b, this.lang());
   }
+
+  /** Punkte und Elo-Änderung mit dem Dezimalzeichen der Sprache („4,5“, „−28,4“, „±0,0“). */
+  pointsText(points: number | null): string {
+    return points === null ? '' : points.toLocaleString(this.lang());
+  }
+  changeText(change: number): string { return formatChange(change, this.lang()); }
+  private lang(): string { return this.translate.currentLang() || 'en'; }
 
   /** Übertragung desselben Turniers zu einer chess-results-Zeile (Live-Link daneben). */
   linkedBroadcast(entry: PlayerHistoryEntry): PlayerBroadcast | null {

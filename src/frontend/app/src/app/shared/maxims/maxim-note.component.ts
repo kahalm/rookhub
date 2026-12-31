@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { ChessMaxim, ChessMaximSource, ChessMaximsService, localizeMaxim, readerJump } from './chess-maxims.service';
+import { ChessMaxim, ChessMaximsService, localizeMaxim, readerJump, sourcePlace } from './chess-maxims.service';
 
 /**
  * Der Merksatz unter einer Erklärung (0.917.0, Wunsch 2026-11-09: „mach dahinter immer ein (i), mit dem du auf die
@@ -72,9 +72,5 @@ export class MaximNoteComponent {
   });
 
   readonly jump = readerJump;
-
-  /** Stellenangabe eines EPUBs (Kapitel, ~Anteil) ohne den Hinweis auf fehlende Seitenzahlen. */
-  where(s: ChessMaximSource): string {
-    return (s.location ?? '').replace(/;?\s*E-Book ohne Seitenzahlen, bei ca\.\s*(\d+)\s*%/, (_m, p) => ` ~${p} %`).trim();
-  }
+  readonly where = sourcePlace;
 }

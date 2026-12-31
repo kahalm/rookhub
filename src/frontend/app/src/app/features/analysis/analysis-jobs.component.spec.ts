@@ -9,6 +9,8 @@ import { AnalysisJobsComponent } from './analysis-jobs.component';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { AuthService } from '../../core/auth.service';
 import { SHOW_HIDDEN_JOBS_KEY } from './analysis-jobs.component';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 import { clickCenter, clickFreeSpot, expectWholeTileClickable } from '../../testing/tile-hit';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -56,6 +58,15 @@ describe('AnalysisJobsComponent', () => {
     clickCenter(heads[0].querySelectorAll('button:not(.job-open)')[1]);
     expect(remove).toHaveBeenCalledTimes(1);
     expect(c.expandedId).withContext('Löschen klappt nicht zu').toBe(1);
+  });
+
+  it('Zug im Titel steht in der Schreibweise der Sprache, nicht englisch', async () => {
+    const { fixture, http } = await make();
+    await useRealTranslations('de');
+    http.expectOne('/api/analysis-jobs').flush([job(1, { title: 'Testdorf – Musterstadt · 15s Ne5' }), job(2)]);
+    fixture.detectChanges();
+    const titles = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button.job-open'), b => b.textContent!.replace(/\s+/g, ' ').trim());
+    expect(titles).toEqual(['Testdorf – Musterstadt · 15… Se5', 'Ohne Titel']);
   });
 
   it('Antworten in umgekehrter Reihenfolge: es gilt die zuletzt gestellte Frage', async () => {
@@ -123,9 +134,59 @@ describe('AnalysisJobsComponent', () => {
     expect(c.jobs.length).toBe(2);
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('analysisJobs.status.paused');
+    const meta = fixture.nativeElement.querySelector('.job-meta') as HTMLElement;
+    expect(meta.classList).toContain('rh-dots');
+    expect(meta.textContent).not.toContain('·');
+    expect(Array.from(meta.children).map(x => x.textContent!.trim()))
+      .toEqual(['analysisJobs.depthOf', 'analysisJobs.lines', '2:05', '20 kN/s', '+0.25']);
     expect(text).toContain('+0.25');          // Bewertung der Hauptvariante aus der gespeicherten Zeile
     expect(text).toContain('2:05');           // 125 s Rechenzeit
     expect(c.evalOf(c.jobs[1])).toBeNull();   // ohne Ergebnis keine Bewertung
+  });
+
+  for (const lang of ['en', 'de', 'hr', 'hu']) {
+    it(`aufgeklappt (${lang}): Zugrecht statt FEN, Grund am gesperrten Knopf, Luft unter dem Kopf, Beschriftungen ungekürzt`, async () => {
+      const { fixture, c, http } = await make();
+      const tr = await useRealTranslations(lang);
+      http.expectOne('/api/analysis-jobs').flush([job(1)]);
+      http.expectOne('/api/engine/external').flush({ hasCredentials: false, tokenInvalid: false, engines: [] });
+      c.toggle(c.jobs[0]);
+      const el = fixture.nativeElement as HTMLElement;
+      document.body.appendChild(el);
+      try {
+        const refresh = async () => { fixture.componentRef.changeDetectorRef.markForCheck(); fixture.detectChanges(); await Promise.resolve(); fixture.detectChanges(); };
+        await refresh();
+        expect(el.textContent).not.toContain(START);
+        expect(el.querySelector('.side')!.textContent).toBe(tr.instant('common.whiteToMove'));
+        const apply = Array.from(el.querySelectorAll<HTMLButtonElement>('.edit button')).find(x => x.textContent!.includes(tr.instant('analysisJobs.apply')))!;
+        expect(el.querySelector('.reason')!.textContent).toBe(tr.instant('analysisJobs.changeFirst'));
+        expect(apply.disabled).toBeTrue();
+        const head = el.querySelector('.job-head')!.getBoundingClientRect().bottom;
+        for (const sel of ['.board', '.detail']) {
+          expect(el.querySelector(sel)!.getBoundingClientRect().top - head).withContext(sel).toBeGreaterThanOrEqual(11);
+        }
+        const labels = Array.from(el.querySelectorAll<HTMLElement>('.num mat-label')).map(l => l.closest('label')!);
+        expect(labels.length).toBe(2);
+        for (const l of labels) expect(l.scrollWidth).withContext(`${lang}: ${l.textContent}`).toBeLessThanOrEqual(l.clientWidth);
+        inFrame(el, 360, root => {
+          const nums = Array.from(root.querySelectorAll<HTMLElement>('.num'));
+          expect(nums.length).toBe(2);
+          expect(nums[0].getBoundingClientRect().top).withContext('nebeneinander bei 360 px').toBe(nums[1].getBoundingClientRect().top);
+          for (const l of nums.map(n => n.querySelector('mat-label')!.closest('label')!)) {
+            expect(l.scrollWidth).withContext(`360 px ${lang}: ${l.textContent}`).toBeLessThanOrEqual(l.clientWidth);
+          }
+        });
+        c.editDepth = 40;
+        await refresh();
+        expect(el.querySelector('.reason')).toBeNull();
+        expect(apply.disabled).toBeFalse();
+      } finally { el.remove(); }
+    });
+  }
+
+  it('einspaltig steht das Brett mittig', () => {
+    const css = ((AnalysisJobsComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('').replace(/\s/g, '');
+    expect(css.slice(css.indexOf('@media(max-width:768px)'))).toMatch(/max-width:320px;margin-inline:auto/);
   });
 
   it('shows speed in kN/s, offers engine switch + restart, and hands engine/params to the board', async () => {

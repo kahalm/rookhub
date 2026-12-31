@@ -40,7 +40,12 @@ describe('EvalCompare', () => {
     flushMicrotasks();
     expect(cmp.loading).toBeFalse();
     expect(cmp.deltaPawns).toBeCloseTo(-0.5, 6);
-    expect(cmp.deltaAbsDisplay).toBe('0.5');
+    expect(cmp.deltaAbsDisplay('en')).toBe('0.5');
+    expect(cmp.deltaAbsDisplay('de')).toBe('0,5');
+    cmp.deltaPawns = -1.25;
+    expect(cmp.deltaAbsDisplay('de')).toBe('1,25');
+    cmp.deltaPawns = 2;
+    expect(cmp.deltaAbsDisplay('de')).toBe('2');
     expect(changed).toHaveBeenCalledTimes(1);
   }));
 
@@ -72,7 +77,7 @@ describe('EvalCompare', () => {
     expect(cmp.deltaPawns).toBeNull();
     expect(cmp.loading).toBeFalse();
     expect(changed).not.toHaveBeenCalled();
-    expect(cmp.deltaAbsDisplay).toBe('');
+    expect(cmp.deltaAbsDisplay('de')).toBe('');
   }));
 
   it('Engine-Fehler je Stellung zählt als leere Bewertung', fakeAsync(() => {

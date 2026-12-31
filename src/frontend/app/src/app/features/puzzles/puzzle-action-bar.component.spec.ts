@@ -76,6 +76,20 @@ describe('PuzzleActionBarComponent', () => {
     fixture.detectChanges();
     const panel = openMenu(fixture);
     expect(panel.querySelector('.ctm-trigger')?.textContent).toContain('courses.translations.menu');
+    // d15 (DESIGN 5.5): ⋮ und Untermenü sind am Handy eine Fläche
+    expect(panel.classList).toContain('nav-main-menu');
+    (panel.querySelector('.ctm-trigger') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(document.querySelector('.ctm-menu.mat-mdc-menu-panel')!.classList).toContain('nav-submenu');
+  });
+
+  it('⋮-Menü: das Herz sagt, was es mit dem letzten Puzzle tut', () => {
+    const add = make({ hasLast: true, canLoveLast: true });
+    expect(openMenu(add).querySelector('.pab-love')?.textContent).toContain('favorites.loveLast');
+    add.destroy();
+    const remove = make({ hasLast: true, canLoveLast: true, lastLoved: true });
+    expect([...document.querySelectorAll('.pab-love'), ...openMenu(remove).querySelectorAll('.pab-love')].pop()?.textContent)
+      .toContain('favorites.unloveLast');
   });
 
   it('⋮-Menü-Einträge feuern die Outputs', () => {

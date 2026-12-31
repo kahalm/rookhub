@@ -265,6 +265,9 @@ describe('HelpComponent', () => {
       const head = card.querySelector<HTMLElement>('.sec-head')!;
       expect(Math.round(toggle.getBoundingClientRect().width)).toBe(Math.round(head.getBoundingClientRect().width - 32));
       expect(Math.round(chev.getBoundingClientRect().right)).toBe(Math.round(toggle.getBoundingClientRect().right));
+      // Titel untereinander bündig, auch wenn das Zeichen davor schmaler ist (♟ und ♾ rückten bis zu 12 px nach links).
+      const lefts = Array.from(el.querySelectorAll('.sec-name')).map(n => Math.round(n.getBoundingClientRect().left));
+      expect(new Set(lefts).size).toBe(1);
       host.remove();
     });
 

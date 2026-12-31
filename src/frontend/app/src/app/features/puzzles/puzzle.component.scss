@@ -12,7 +12,7 @@
     /* „Fehler nachspielen“ (1.081.0): Zusammenfassung der Übungsrunde, mittig wie das Ergebnis eines Laufs. */
     .practice-summary { max-width: 500px; margin: 2rem auto 0; text-align: center; }
     .practice-summary h2 { margin: 0.25rem 0; }
-    .practice-summary-icon { font-size: 48px; width: 48px; height: 48px; color: var(--mat-sys-primary); }
+    .practice-summary-icon { margin: 0 auto; }
     .practice-summary-text { font-size: 1.1em; margin: 0 0 1rem; }
     .practice-summary-actions { display: flex; flex-direction: column; gap: 0.5rem; }
     /* Brett wächst bis knapp Viewport-Höhe (Chessable-artig) — chess-board's aspect-ratio 1/1
@@ -77,7 +77,7 @@
     .solved-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
     .theme-filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.85em; }
     .theme-filter-bar mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
-    .theme-chip { padding: 2px 8px; border-radius: 10px; text-transform: capitalize; background: color-mix(in srgb, currentColor 10%, transparent); transition: background 0.2s, color 0.2s; }
+    .theme-chip { padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, currentColor 10%, transparent); transition: background 0.2s, color 0.2s; }
     .theme-chip.matched { background: #2e7d32; color: #fff; font-weight: 600; }
     .status-card { position: relative; }
     .settings-gear { position: absolute; top: 4px; right: 4px; z-index: 2; }
@@ -92,10 +92,10 @@
 
     /* Hinweiszeile unter dem Brett: Grundregel `.board-hint` global in styles.scss (d4-rk-hint-chip-schriftgroesse-buchmodus). */
     .board-hint-countdown { color: var(--rh-warn); font-weight: 500; }
-    .board-hint-tomove { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 500; color: color-mix(in srgb, var(--rh-ink) 85%, transparent); }
+    .board-hint-tomove { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 500; color: var(--mat-sys-on-surface-variant); }
     .tomove-dot {
       width: 0.8em; height: 0.8em; border-radius: 50%; flex: 0 0 auto;
-      background: #fff; border: 1px solid color-mix(in srgb, currentColor 45%, transparent);
+      background: #fff; border: 1px solid var(--mat-sys-outline);
       box-shadow: 0 0 0 1px rgba(0,0,0,0.15);
     }
     .board-hint-show {

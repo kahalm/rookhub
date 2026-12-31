@@ -61,6 +61,21 @@ describe('AnalysisComponent Tablet-Brett (a1-rk-analyse-tablet-brett)', () => {
     expect(tab).toMatch(/width:min\(100%,(calc\()?100vh-170px\)?\)/);
     expect(tab).not.toContain('sticky');
   });
+
+  it('Stellungs-Editor: einspaltig volle Breite bis 560 px und mittig, ab 900 px nach der Fensterhöhe', () => {
+    const base = css.search(/\.board-col\.editing(\[[^\]]*\])?\{display:block;width:min\(64vw,560px\)/);
+    const single = css.search(/@media\(max-width:899\.98px\)\{\.board-col\.editing(\[[^\]]*\])?\{width:min\(100%,560px\);min-width:0;margin-inline:auto/);
+    expect(base).toBeGreaterThan(-1);
+    expect(single).withContext('steht hinter der Grundregel').toBeGreaterThan(base);
+    expect(css).toMatch(/@media\(min-width:900px\)\{\.editor-full(\[[^\]]*\])?\{--ps-board-size:min\(100%,max\(20rem,(calc)?\(*100vh-17rem\)\*0?\.75\)/);
+    expect(css).toMatch(/--ps-tools-size:var\(--ps-board-size\)/);
+  });
+
+  it('Zugwahl beginnt unter der Knopfzeile über dem Brett, im App-Vollbild bei 8 px', () => {
+    const top = (px: number) => css.search(new RegExp(`\\.board-col\\.fs-row(\\[[^\\]]*\\])?\\.next-choice(\\[[^\\]]*\\])?\\{top:${px}px`));
+    expect(top(28)).toBeGreaterThan(-1);
+    expect(top(8)).toBeGreaterThan(top(28));
+  });
 });
 
 // a1-rk-evalbar-hell: im hellen Design verschwand der weiße Teil der Bewertungsleiste auf der hellen Seite.

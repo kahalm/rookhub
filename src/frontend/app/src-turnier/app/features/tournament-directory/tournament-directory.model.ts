@@ -53,6 +53,15 @@ export function directoryPageSize(
  */
 export const DIRECTORY_RADII: number[] = [10, 25, 50, 100, 200, 500];
 
+/**
+ * Die Stufen samt dem geltenden Umkreis: ein Suchprofil bringt einen freien Wert mit (Schieber, z. B. 205 km). Fehlt er
+ * in der Liste, bleibt die Auswahl leer, obwohl nach ihm gefiltert wird.
+ */
+export function radiusOptions(current: number | null | undefined): number[] {
+  return !current || DIRECTORY_RADII.includes(current) ? DIRECTORY_RADII
+    : [...DIRECTORY_RADII, current].sort((a, b) => a - b);
+}
+
 export interface DirectoryEntry {
   /**
    * Die IDENTITAET dieses Turniers — der Wert in der Adresse, beim Ausblenden und beim Melden.
@@ -385,10 +394,13 @@ export const CHESS_RESULTS_NAME_CAP = 50;
 /**
  * Der Name zur Anzeige: von chess-results genau auf {@link CHESS_RESULTS_NAME_CAP} Zeichen gekappt → mit „…" (DESIGN 5.2).
  * Ein zufällig genau 50 Zeichen langer vollständiger Name bekommt ebenfalls „…" — das ist der kleinere Fehler.
+ * Mehrzeilige Namen liefert chess-results ohne Zwischenraum („Open 2027Swiss Alpine Open", „Open 2027(A-Turnier)"):
+ * hinter einer Jahreszahl wird er wieder eingesetzt.
  */
 export function displayName(entry: Pick<DirectoryEntry, 'name' | 'chessResultsId'>): string {
   const name = entry.name ?? '';
-  return entry.chessResultsId && name.length === CHESS_RESULTS_NAME_CAP ? name.trimEnd() + '…' : name;
+  const shown = entry.chessResultsId && name.length === CHESS_RESULTS_NAME_CAP ? name.trimEnd() + '…' : name;
+  return shown.replace(/\b((?:19|20)\d\d)(?=\(|\p{Lu}\p{L})/gu, '$1 ');
 }
 
 /**

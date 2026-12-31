@@ -1,3 +1,4 @@
+import { eloDeltaText } from '../../shared/elo-delta.util';
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { formatPuzzleTime } from './puzzle-format.util';
 import { CommonModule } from '@angular/common';
@@ -80,7 +81,7 @@ const CK = {
           <div class="psc-center">
             <p class="psc-text">{{ 'book.status.fullGame' | translate }}</p>
             <app-review-nav [currentIndex]="reviewIndex" [totalSteps]="reviewTotal"
-              (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" />
+              (first)="reviewFirst.emit()" (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" (last)="reviewLast.emit()" />
             <button mat-button (click)="exitReviewClicked.emit()">
               <mat-icon>close</mat-icon> {{ 'book.actions.backToPuzzle' | translate }}
             </button>
@@ -207,9 +208,9 @@ const CK = {
                 }
                 @if (lastEloChange != null) {
                   @if (lastEloChange < 0) {
-                    <span class="psc-elo psc-elo-down">{{ lastEloChange }}</span>
+                    <span class="psc-elo psc-elo-down">{{ eloDelta(lastEloChange) }}</span>
                   } @else {
-                    <span class="psc-elo psc-elo-up">+{{ lastEloChange }}</span>
+                    <span class="psc-elo psc-elo-up">{{ eloDelta(lastEloChange) }}</span>
                   }
                 }
                 @if (elapsedSeconds !== null) {
@@ -220,7 +221,7 @@ const CK = {
                   </p>
                 }
                 <app-review-nav [currentIndex]="reviewIndex" [totalSteps]="reviewTotal"
-                  (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" />
+                  (first)="reviewFirst.emit()" (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" (last)="reviewLast.emit()" />
                 <div class="psc-actions">
                   @if (alternativeSolve) {
                     <button mat-button (click)="showOriginalSolutionClicked.emit()">
@@ -279,14 +280,14 @@ const CK = {
                   <p class="psc-hint">{{ ck.gaveUpSubtext | translate }}</p>
                 }
                 @if (lastEloChange != null) {
-                  <span class="psc-elo psc-elo-down">{{ lastEloChange }}</span>
+                  <span class="psc-elo psc-elo-down">{{ eloDelta(lastEloChange) }}</span>
                 }
                 @if (solutionHidden) {
                   <!-- Matt nach Fehlzug: das Matt bleibt stehen, die Lösung erst auf Wunsch (2026-10-23). -->
                   <p class="psc-hint">{{ 'puzzles.result.matedHint' | translate }}</p>
                 } @else {
                   <app-review-nav [currentIndex]="reviewIndex" [totalSteps]="reviewTotal"
-                    (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" />
+                    (first)="reviewFirst.emit()" (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" (last)="reviewLast.emit()" />
                 }
                 <div class="psc-actions">
                   <button mat-button (click)="retryClicked.emit()"><mat-icon>replay</mat-icon> {{ 'common.retry' | translate }}</button>
@@ -378,6 +379,7 @@ export class PuzzleStatusCardComponent {
   @Input() hasMadeFirstMove = false;
   @Input() alternativeSolve = false;
   @Input() lastEloChange: number | null = null;
+  readonly eloDelta = eloDeltaText;
   @Input() solvedCountdown = 0;
   /** „Weiter"-Knopf im Gelöst-Zustand zeigen. Aus für direkt geteilte Einzel-Puzzles (stehen bleiben). */
   @Input() showNext = true;
@@ -416,8 +418,10 @@ export class PuzzleStatusCardComponent {
   /** „Gemeinsam analysieren“ nach dem Lösen anbieten (1.103.0, nur angemeldet). */
   readonly canRoom = input(false);
   @Output() roomClicked = new EventEmitter<void>();
+  @Output() reviewFirst = new EventEmitter<void>();
   @Output() reviewPrev = new EventEmitter<void>();
   @Output() reviewNext = new EventEmitter<void>();
+  @Output() reviewLast = new EventEmitter<void>();
   @Output() exitReviewClicked = new EventEmitter<void>();
   /** „Originale Lösung zeigen" — nur bei alternativem (eigenem) Mattweg sichtbar. */
   @Output() showOriginalSolutionClicked = new EventEmitter<void>();

@@ -9,7 +9,8 @@
     <div class="manual-fields">
       <mat-form-field appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ 'trainingGoals.manual.kind' | translate }}</mat-label>
-        <mat-select [(ngModel)]="manualEdit.kind">
+        <!-- Feld ~150 px: Liste nach ihrem Inhalt breit, sonst wird der volle Text abgeschnitten (DESIGN 5.6). -->
+        <mat-select panelWidth="" [(ngModel)]="manualEdit.kind">
           <!-- d12-rk-offline-aktivitaet-art-abgeschnitten: geschlossen der Kurzname (DESIGN 5.6), die Liste zeigt den vollen Text. -->
           <mat-select-trigger>{{ ('trainingGoals.manual.kindsShort.' + manualEdit.kind) | translate }}</mat-select-trigger>
           @for (k of manualKinds; track k.kind) {
@@ -19,9 +20,11 @@
       </mat-form-field>
       <!-- b1-rk-edit-datum-us-format: Datum in der App-Sprache statt im Browserformat (DESIGN 5.13). -->
       <app-iso-date-field [label]="'trainingGoals.dateCol' | translate" [max]="todayDate" [(value)]="manualEdit.date" />
-      <mat-form-field appearance="outline" subscriptSizing="dynamic">
-        <mat-label>{{ (manualMinutes ? 'trainingGoals.min' : 'trainingGoals.games') | translate }}</mat-label>
-        <input matInput type="number" min="1" [max]="manualMinutes ? 600 : 50" [(ngModel)]="manualEdit.amount" />
+      <mat-form-field appearance="outline" subscriptSizing="dynamic" hideRequiredMarker>
+        <mat-label>{{ (manualMinutes ? 'trainingGoals.manual.amountMinutes' : 'trainingGoals.manual.amountGames') | translate }}</mat-label>
+        <input matInput type="number" required min="1" [max]="amountMax" step="1" [(ngModel)]="manualEdit.amount" #amount="ngModel"
+               (keydown.enter)="saveManual()" />
+        <mat-error>{{ 'trainingGoals.manual.amountRange' | translate: { max: amountMax } }}</mat-error>
       </mat-form-field>
       @if (manualMinutes) {
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
@@ -36,7 +39,7 @@
       }
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="note-field">
         <mat-label>{{ 'trainingGoals.manual.note' | translate }}</mat-label>
-        <input matInput maxlength="200" [(ngModel)]="manualEdit.note" />
+        <input matInput maxlength="200" [(ngModel)]="manualEdit.note" (keydown.enter)="saveManual()" />
         <mat-hint>{{ 'common.optional' | translate }}</mat-hint>
       </mat-form-field>
     </div>

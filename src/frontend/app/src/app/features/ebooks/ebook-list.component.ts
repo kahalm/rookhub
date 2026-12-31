@@ -9,6 +9,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
@@ -29,6 +30,7 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { mediaSignal } from '../../shared/layout/wide-media';
 import { Ebook, EbookGroupOption, EbookList, EbookService, EbookSort, READABLE_FORMATS, ebookAuthorNames, ebookDisplayTitle, ebookReadableLanguages } from './ebook.service';
 import { formatBytes } from '../../shared/format/bytes';
+import { formatCount } from '../../shared/format/count';
 import { EbookFilterPanelComponent, ebookLanguageLabel } from './ebook-filter-panel.component';
 import { EbookTagLabelPipe } from './ebook-tags';
 import { EbookEditDialogComponent, EbookEditDialogData } from './ebook-edit-dialog.component';
@@ -89,7 +91,7 @@ export function ebookFormats(files: readonly { format: string; derived?: boolean
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-ebook-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatDialogModule,
+  imports: [GoldIconComponent, CommonModule, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatCheckboxModule, MatDialogModule,
     MatFormFieldModule, MatIconModule, MatInputModule, MatMenuModule, MatPaginatorModule, MatProgressBarModule, MatSelectModule,
     MatTooltipModule, TranslatePipe, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent,
     EbookFilterPanelComponent, EbookTagLabelPipe],
@@ -264,10 +266,8 @@ export class EbookListComponent implements OnInit, OnDestroy {
     return ebookLanguageLabel(code, this.translate, this.translate.currentLang() || 'en');
   }
 
-  /** Zahl in der Schreibweise der Oberflächensprache („1 234“ / „1,234“). */
-  num(n: number): string {
-    try { return n.toLocaleString(this.translate.currentLang() || 'en'); } catch { return String(n); }
-  }
+  /** Zahl in der Schreibweise der Oberflächensprache („1.234“ / „1,234“). */
+  num(n: number): string { return formatCount(n, this.translate.currentLang()); }
 
   /** Dateien je Format für die Gesamtzeile: „PDF 2 000 · EPUB 1 000“. */
   get formatSummary(): string {
@@ -426,7 +426,7 @@ export class EbookListComponent implements OnInit, OnDestroy {
     }
     this.withGroups(groups => {
       const data: EbookEditDialogData = { ebook: null, groups, maxFileBytes: this.list?.maxFileBytes ?? 0, anonymous: this.anonymous };
-      this.dialog.open(EbookEditDialogComponent, { data, width: '560px', maxWidth: '94vw', disableClose: true })
+      this.dialog.open(EbookEditDialogComponent, { data, width: '560px', maxWidth: '94vw' })
         .afterClosed().subscribe((saved: Ebook | null | undefined) => {
           if (!saved) return;
           // Verarbeitung dauert (Titelbild, DJVU→PDF, Diagramme, Lösungen, Stockfish) — sagen, dass eine Meldung kommt.
@@ -439,7 +439,7 @@ export class EbookListComponent implements OnInit, OnDestroy {
   edit(book: Ebook): void {
     this.withGroups(groups => {
       const data: EbookEditDialogData = { ebook: book, groups, maxFileBytes: this.list?.maxFileBytes ?? 0, anonymous: this.anonymous };
-      this.dialog.open(EbookEditDialogComponent, { data, width: '560px', maxWidth: '94vw' })
+      this.dialog.open(EbookEditDialogComponent, { data, width: '560px', maxWidth: '94vw', autoFocus: 'dialog' })
         .afterClosed().subscribe((saved: Ebook | null | undefined) => { if (saved) this.load(); });
     });
   }

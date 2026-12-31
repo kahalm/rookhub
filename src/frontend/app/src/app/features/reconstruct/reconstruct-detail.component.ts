@@ -82,7 +82,7 @@ export class ReconstructDetailComponent implements OnInit {
   readonly editingId = signal<number | null>(null);
   readonly editKind = signal<PartKind>(PartKind.Moves);
   /** Die bearbeitete Zugfolge (Text, Ausgangsstellung, Blätter-Stand) — siehe {@link ReconstructMovesDraft}. */
-  readonly draft = new ReconstructMovesDraft();
+  readonly draft = new ReconstructMovesDraft(() => this.translate.currentLang());
   /** Die bearbeitete Stellung (Stellungs-Teil). */
   editFen = START_FEN;
   editNote = '';
@@ -212,7 +212,13 @@ export class ReconstructDetailComponent implements OnInit {
                  errorKey: (reason: string | undefined) => string = () => 'reconstruct.saveFailed'): void {
     this.busy.set(true);
     call.subscribe({
-      next: data => { this.busy.set(false); this.apply(data); after?.(); },
+      next: data => {
+        this.busy.set(false);
+        this.apply(data);
+        // Das Ergebnis der letzten Suche galt für den Stand davor (z. B. „Stellung vor der Lücke unbekannt“ nach der Korrektur).
+        if (!this.gapSearching()) this.hideGap();
+        after?.();
+      },
       error: err => {
         this.busy.set(false);
         this.snackbar.warn(this.translate.instant(errorKey(err?.error?.reason)));
@@ -290,7 +296,7 @@ export class ReconstructDetailComponent implements OnInit {
     // Das Brett steht am ANFANG des Teils, nicht am Ende: man klickt es an, um zu sehen, wo es
     // losgeht, und blättert dann mit den Pfeiltasten durch.
     this.draft.ply.set(0);
-    this.draft.setText(part.moves ?? '');
+    this.draft.load(part.moves ?? '');
     if (part.kind === PartKind.Moves) this.focusBoard();
   }
 
@@ -327,7 +333,7 @@ export class ReconstructDetailComponent implements OnInit {
     const kind = this.editKind();
     const input: PartInput = {
       kind,
-      moves: kind === PartKind.Moves ? this.draft.text : null,
+      moves: kind === PartKind.Moves ? this.draft.english() : null,
       fen: kind === PartKind.Position ? this.editFen : null,
       fromPly: this.editFromPly ?? null,
       continuesPrevious: this.editContinues,
@@ -645,6 +651,19 @@ export class ReconstructDetailComponent implements OnInit {
   editingPart(): ReconstructionPart | null {
     const id = this.editingId();
     return id ? (this.data()?.parts.find(p => p.id === id) ?? null) : null;
+  }
+
+  /** Überschrift des Editors: ein neues Teil nennt seine Art, ein vorhandenes seine Nummer. */
+  editorHeadKey(): string {
+    if (this.editingId() !== 0) return 'reconstruct.editPart';
+    return this.editKind() === PartKind.Position ? 'reconstruct.addPosition' : 'reconstruct.addMoves';
+  }
+
+  /** Nummer des bearbeiteten Teils, wie sie links steht (ein ausgeblendeter Vorschlag zählt in der ganzen Liste). */
+  editingNumber(): number {
+    const id = this.editingId();
+    const shown = this.visibleParts().findIndex(p => p.id === id);
+    return (shown >= 0 ? shown : (this.data()?.parts ?? []).findIndex(p => p.id === id)) + 1;
   }
 
   /** Wird gerade ein VORSCHLAG angesehen? Dann gibt es „stimmt" / „korrigieren" / „übernehmen". */

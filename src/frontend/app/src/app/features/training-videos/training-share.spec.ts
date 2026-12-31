@@ -206,6 +206,20 @@ describe('Trainerstunden teilen', () => {
       expect(c.backLink()).toEqual(['/tl', 'tok']);
     });
 
+    it('Rohzitat steht zugeklappt unter dem Trainerkommentar — „Weiter“ blieb sonst weit unter dem Rand', async () => {
+      const l = lesson();
+      l.segments[0].quote = 'Also, ja, ich weiß nicht. '.repeat(100);
+      setup({ getShared: () => of(l) }, routeFor({ token: 'tok' }, { mode: 'share' }));
+      const fixture = TestBed.createComponent(TrainingDrillComponent);
+      fixture.autoDetectChanges();
+      await fixture.whenStable();
+      fixture.componentInstance.skip();
+      await fixture.whenStable();
+      const raw = (fixture.nativeElement as HTMLElement).querySelector<HTMLDetailsElement>('details.raw')!;
+      expect(raw.open).toBeFalse();
+      expect(raw.offsetHeight).toBeLessThan(60);
+    });
+
     // d12-rk-tl-link-abgelaufen-ohne-leerseite: toter Link → derselbe Zustand wie /tl/:token, ohne Kopf und Zurück-Pfeil.
     it('abgelaufener Link zeigt Symbol, Titel, Satz und „Zur Startseite“, keinen Zurück-Pfeil', async () => {
       setup({ getShared: () => throwError(() => new HttpErrorResponse({ status: 410 })) }, routeFor({ token: 'weg' }, { mode: 'share' }));

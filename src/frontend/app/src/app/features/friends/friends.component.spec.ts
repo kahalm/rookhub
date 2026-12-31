@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, Router, convertToParamMap, provideRouter } from '@angular/router';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
 import { FriendsComponent } from './friends.component';
@@ -10,6 +10,7 @@ import { RevengeService } from '../../core/revenge.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { InAppNotificationService } from '../../core/in-app-notification.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 describe('FriendsComponent search race', () => {
   let component: FriendsComponent;
@@ -55,11 +56,24 @@ describe('FriendsComponent search race', () => {
     expect(component.searchResults[0].username).toBe('abc');
   });
 
-  it('ignores queries shorter than 2 chars (no request)', () => {
-    component.searchQuery = 'a';
+  it('ignores queries shorter than 2 chars (no request) and says why', () => {
+    component.searchResults = [{ userId: 1, username: 'old' } as any];
+    component.searchQuery = 'a ';
     component.search();
     httpMock.expectNone(r => r.url.includes('/friends/search'));
     expect(component.searchResults).toEqual([]);
+    expect(component.searchNote).toBe('short');
+  });
+
+  it('reports a search without hits and clears the note with the next hit', () => {
+    component.searchQuery = 'zzz';
+    component.search();
+    httpMock.expectOne(r => r.url.endsWith('q=zzz')).flush([]);
+    expect(component.searchNote).toBe('none');
+    component.searchQuery = 'abc';
+    component.search();
+    httpMock.expectOne(r => r.url.endsWith('q=abc')).flush([{ userId: 1, username: 'abc' } as any]);
+    expect(component.searchNote).toBeNull();
   });
 
   it('keeps openRevengeCount from the friends payload (drives the red revenge icon)', () => {
@@ -525,4 +539,124 @@ describe('FriendsComponent Ladefehler je Liste (G3-006)', () => {
     expect(el.textContent).not.toContain('friends.requests.emptySent');
     http.verify();
   });
+});
+
+/** Design-Runde d15: Suchtreffer und Duelle am Handy vollständig, Trennpunkte statt „|“, Text ohne Einzug. */
+describe('FriendsComponent d15 (Suchtreffer, Duelle)', () => {
+  let host: HTMLElement;
+  afterEach(() => host?.remove());
+
+  function render(tab: string, data: { incoming?: unknown[]; outgoing?: unknown[]; revenge?: unknown[]; hits?: unknown[] }) {
+    TestBed.configureTestingModule({
+      imports: [FriendsComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ChallengeService, useValue: { getIncoming: () => of(data.incoming ?? []), getOutgoing: () => of(data.outgoing ?? []) } },
+        { provide: RevengeService, useValue: { getNotifications: () => of(data.revenge ?? []), markSeen: () => of(null) } },
+        { provide: SnackbarService, useValue: { info: () => {}, success: () => {} } },
+        { provide: ActivatedRoute, useValue: { snapshot: { queryParamMap: convertToParamMap({ tab }) } } },
+      ],
+    });
+    TestBed.inject(TranslateService).setTranslation('en', { friends: {
+      challenges: { fromLine: '{{name}} hat dir ein Puzzle geschickt (Wertung {{rating}})', solve: 'Lösen',
+        statusSolved: 'gelöst in {{time}} s', statusFailed: 'gescheitert', statusPending: 'offen' },
+      revengeNotifications: { solved: '{{name}} hat das Puzzle gelöst, an dem du gescheitert bist (Wertung {{rating}})',
+        failed: '{{name}} ist auch an dem Puzzle gescheitert, das du nicht lösen konntest (Wertung {{rating}})' },
+    } });
+    const fixture = TestBed.createComponent(FriendsComponent);
+    host = fixture.nativeElement as HTMLElement;
+    host.style.display = 'block';
+    host.style.width = '390px';
+    document.body.appendChild(host);
+    fixture.detectChanges();
+    fixture.componentInstance.searchResults = (data.hits ?? []) as never;
+    fixture.detectChanges();
+    return fixture;
+  }
+  const bottom = (e: Element) => e.getBoundingClientRect().bottom;
+  const top = (e: Element) => e.getBoundingClientRect().top;
+  /** Unterkante der Schrift (Range), nicht des Kastens — Materials Grundlinien-Stützen ragen aus ihm heraus. */
+  const text = (e: Element) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+
+  it('Suchtreffer: je Konto eine Angabe in .rh-dots, alles in der Zeile sichtbar, kein „|“', () => {
+    const hit = { username: 'mustername', displayName: 'Muster', chessComUsername: 'mustername_chesscom', lichessUsername: 'mustername_lichess', fideId: '1600000' };
+    const fixture = render('friends', { hits: [{ ...hit, userId: 1 }, { ...hit, userId: 2 }] });
+    expect(fixture.componentInstance.getChessIdentities(hit as never))
+      .toEqual(['chess.com: mustername_chesscom', 'lichess: mustername_lichess', 'FIDE: 1600000']);
+    const [a, b] = Array.from(host.querySelectorAll('mat-list-item'));
+    const line = a.querySelector('.chess-identities') as HTMLElement;
+    expect(line.textContent).not.toContain('|');
+    const ids = Array.from(line.querySelectorAll('.rh-dots > *'));
+    expect(ids.length).toBe(3);
+    expect(line.scrollWidth).toBeLessThanOrEqual(line.clientWidth);
+    ids.forEach(i => expect(bottom(i)).toBeLessThanOrEqual(bottom(a)));
+    expect(top(ids[0]) - top(line)).withContext('keine leere Zeile davor').toBeLessThan(4);
+    expect(top(b)).toBeGreaterThanOrEqual(bottom(a) - 1);
+  });
+
+  it('Suchtreffer: Anfrage-Knopf nur bei Fremden, sonst der Stand (befreundet, wartet, annehmen)', () => {
+    const hits = [1, 2, 3, 4].map(userId => ({ userId, username: 'u' + userId, displayName: null }));
+    const fixture = render('friends', { hits });
+    const c = fixture.componentInstance;
+    c.friends = [{ friendshipId: 11, userId: 1, username: 'u1' }] as never;
+    c.sentRequests = [{ friendshipId: 12, addresseeId: 2, addresseeUsername: 'u2' }] as never;
+    c.requests = [{ friendshipId: 13, requesterId: 3, requesterUsername: 'u3' }] as never;
+    const accept = spyOn(c, 'acceptRequest');
+    fixture.detectChanges();
+    const rows = Array.from(host.querySelectorAll('mat-card mat-list-item'));
+    expect(rows.map(r => r.querySelector('button mat-icon')?.textContent?.trim() ?? r.querySelector('.relation')?.textContent?.trim()))
+      .toEqual(['friends.alreadyFriends', 'friends.requests.awaiting', 'check', 'person_add']);
+    (rows[2].querySelector('button') as HTMLButtonElement).click();
+    expect(accept).toHaveBeenCalledOnceWith(13);
+  });
+
+  it('Suchtreffer ohne Konten: keine Kontozeile', () => {
+    render('friends', { hits: [{ userId: 1, username: 'mustername', displayName: null }] });
+    expect(host.querySelector('.chess-identities')).toBeNull();
+  });
+
+  it('Duelle: langer Titel bricht um, die Nebenzeile steht darunter; Texte beginnen ohne Leerzeichen', () => {
+    const duel = { id: 1, puzzleId: 7, rating: 1545, themes: 'fork', createdAt: '2026-10-01T00:00:00Z', fromUsername: 'mustername', toUsername: 'mustername' };
+    const note = { avengerUsername: 'mustername', rating: 1545, puzzleId: 77, createdAt: '2026-10-01T00:00:00Z' };
+    render('challenges', {
+      incoming: [{ ...duel, title: 'Übung 12' }],
+      outgoing: ['Solved', 'Failed', 'Pending'].map((status, id) => ({ ...duel, id, status, timeSpentSeconds: 12 })),
+      revenge: [{ ...note, id: 1, solved: true, seen: false }, { ...note, id: 2, solved: false, seen: true }],
+    });
+    const items = Array.from(host.querySelectorAll('mat-list-item'));
+    expect(items.length).toBe(6);
+    for (const item of items) {
+      const title = item.querySelector('.mdc-list-item__primary-text') as HTMLElement;
+      const line = item.querySelector('.mat-mdc-list-item-line') as HTMLElement;
+      const what = title.textContent!;
+      expect(title.scrollWidth).withContext(what).toBeLessThanOrEqual(title.clientWidth);
+      expect(text(line).top).withContext('Nebenzeile unter dem Titel: ' + what).toBeGreaterThanOrEqual(text(title).bottom - 3);
+      expect(text(line).bottom).withContext('in der Zeile: ' + what).toBeLessThanOrEqual(bottom(item));
+      for (const e of [title, line]) expect(e.textContent).not.toMatch(/^\s/);
+    }
+    expect(text(items[0].querySelector('.mdc-list-item__primary-text')!).height).withContext('zweizeilig').toBeGreaterThan(30);
+  });
+
+  it('Revanche-Meldung: Auge statt „extern öffnen“, Ziel in der App, beschriftet', () => {
+    render('challenges', { revenge: [{ id: 1, avengerUsername: 'mustername', rating: 1545, puzzleId: 77, solved: true, seen: true, createdAt: '2026-10-01T00:00:00Z' }] });
+    const btn = host.querySelector('mat-list-item button[mat-icon-button]') as HTMLElement;
+    expect(btn.textContent!.trim()).toBe('visibility');
+    expect(btn.getAttribute('aria-label')).toBe('common.openPuzzle');
+    const go = spyOn(TestBed.inject(Router), 'navigateByUrl').and.resolveTo(true);
+    btn.click();
+    expect(String(go.calls.mostRecent().args[0])).toBe('/puzzles/77');
+  });
+
+  for (const dark of [false, true]) {
+    it(`Nebenzeilen ≥ 4,5:1 (${dark ? 'dunkel' : 'hell'})`, () => {
+      const was = setDarkTheme(dark);
+      const done = mountWithComponentStyles(FriendsComponent,
+        '<p class="chess-identities p">x</p><p class="themes p">x</p><div class="unseen"><p class="when p">x</p></div>',
+        'var(--mat-sys-surface-container-low)');
+      try {
+        document.querySelectorAll('.p').forEach(e => expect(textContrast(e)).withContext(e.className).toBeGreaterThanOrEqual(4.5));
+      } finally { done(); setDarkTheme(was); }
+    });
+  }
 });

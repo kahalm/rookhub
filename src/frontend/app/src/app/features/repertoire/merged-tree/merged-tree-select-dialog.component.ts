@@ -50,7 +50,7 @@ export function openMergedTreeSelectDialog(dialog: MatDialog, data: MergedTreeSe
           }
         </section>
       }
-      <p class="hint">{{ (data.hintKey ?? 'repertoire.mergedTree.chooseHint') | translate }}</p>
+      <p class="hint">{{ (data.hintKey ?? 'repertoire.mergedTree.chooseHint') | translate }}@if (data.writeTarget != null && !data.hintKey) { {{ ' ' }}{{ 'repertoire.mergedTree.chooseHintTarget' | translate }}}</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>{{ 'common.cancel' | translate }}</button>
@@ -63,7 +63,7 @@ export function openMergedTreeSelectDialog(dialog: MatDialog, data: MergedTreeSe
     section { margin-bottom: 12px; }
     .group-head { display: flex; align-items: center; gap: 4px; }
     .group-head h3 { flex: 1; margin: 0; font-size: 1rem; font-weight: 600; }
-    .rep { display: block; }
+    .rep { display: block; --mat-checkbox-disabled-label-color: var(--mat-sys-on-surface-variant); }
     .name { overflow-wrap: anywhere; }
     .badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 0.72rem; white-space: nowrap;
       background: color-mix(in srgb, currentColor 10%, transparent); }

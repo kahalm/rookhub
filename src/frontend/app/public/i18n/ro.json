@@ -147,10 +147,17 @@
     "live_chesscom_unavailable": "chess.com nu poate fi accesat acum — încearcă din nou peste un minut."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Calendar",
+      "prevMonthLabel": "Luna anterioară",
+      "nextMonthLabel": "Luna următoare"
+    },
+    "reset": "Resetează",
     "optional": "Opțional",
     "pickFriendFirst": "Alege mai întâi cel puțin un prieten.",
     "durationMinSec": "{{m}} min {{s}} s",
     "durationSec": "{{s}} s",
+    "openPuzzle": "Deschide problema",
     "paginator": {
       "itemsPerPage": "Elemente pe pagină:",
       "firstPage": "Prima pagină",
@@ -235,6 +242,7 @@
       "catalog_request_approved": "Solicitarea ta pentru „{{itemName}}” a fost aprobată",
       "catalog_request_declined": "Solicitarea ta pentru „{{itemName}}” a fost refuzată",
       "tournament_nearby_new": "{{count}} turnee noi pe o rază de {{radiusKm}} km de „{{profileName}}”, de ex. {{firstName}}",
+      "tournament_nearby_new_one": "Turneu nou pe o rază de {{radiusKm}} km de „{{profileName}}”: {{firstName}}",
       "tournament_changed": "„{{tournamentName}}” s-a schimbat: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "„{{tournamentName}}” ({{date}}) a dispărut de pe chess-results — probabil anulat",
       "game_analysis_finished": "Analiză încheiată: {{white}} – {{black}} este complet analizată",
@@ -300,7 +308,7 @@
       "grantsTitle": "Cine îmi poate vedea catalogul?",
       "grantsHint": "Utilizatorii selectați și membrii grupurilor văd lista cursurilor și repertoriilor tale și pot solicita elemente individuale.",
       "grantedUsers": "Utilizatori cu acces",
-      "searchUsers": "Caută utilizatori (nume, chess.com, lichess, FIDE …)",
+      "searchHint": "Nume, chess.com, lichess, FIDE …",
       "noGrantedUsers": "Încă nu există utilizatori individuali.",
       "noResults": "Niciun rezultat.",
       "add": "Acordă acces",
@@ -345,9 +353,6 @@
     "stats": "Statistici",
     "trainingGoals": "Obiective de antrenament",
     "installApp": "Install app (Android)",
-    "themeSystem": "Tema sistemului",
-    "themeLight": "Temă luminoasă",
-    "themeDark": "Temă întunecată",
     "theme": "Temă",
     "help": "Ajutor",
     "chessable": "Chessable",
@@ -1157,6 +1162,9 @@
     "title": "Prieteni",
     "searchUsers": "Caută utilizatori",
     "searchResults": "Rezultate căutare",
+    "searchNone": "Nu a fost găsit nimeni.",
+    "searchShort": "Introdu cel puțin 2 caractere.",
+    "alreadyFriends": "Sunteți deja prieteni",
     "tabs": {
       "friends": "Prieteni",
       "requests": "Cereri"
@@ -1210,7 +1218,6 @@
       "title": "Răzbunări pe problemele tale",
       "solved": "{{name}} a rezolvat problema pe care ai ratat-o (rating {{rating}}) 😈",
       "failed": "{{name}} a ratat și el problema ta (rating {{rating}}) 😅",
-      "openPuzzle": "Deschide problema",
       "empty": "Încă nu există încercări de răzbunare pe problemele tale."
     },
     "errors": {
@@ -1318,7 +1325,7 @@
       "info": "Info",
       "infoTooltip": "Variantă informativă: explicație de parcurs, nu este testată de antrenor",
       "empty": "Nicio linie găsită în acest repertoriu.",
-      "noChapter": "(Fără capitol)",
+      "noChapter": "Fără capitol",
       "lineN": "Varianta {{n}}",
       "toggleChapter": "Extinde / restrânge capitolul",
       "showMore": "Arată încă {{count}} variante",
@@ -1391,12 +1398,12 @@
       "downloadFailed": "Descărcarea a eșuat",
       "deleteConfirm": "Ștergi acest fișier?",
       "splitLines": "Împarte variantele în linii separate",
-      "splitLinesHint": "Fiecare partidă cu variante devine câte o partidă pe linie (ca la importul cursurilor). Liniile duplicate și cele cuprinse într-una mai lungă sunt omise.",
+      "splitLinesHint": "Fiecare partidă cu variante devine câte o partidă pe linie (ca la importul cursurilor).",
+      "splitLinesHelp": "Liniile duplicate și cele cuprinse într-una mai lungă sunt omise.",
       "uploadSplit": "{{lines}} linii ({{dropped}} duplicate omise)"
     },
     "share": {
       "action": "Partajează",
-      "title": "Partajează „{{name}}”",
       "hint": "Alege prietenii cu care vrei să partajezi acest repertoriu. Îl pot vedea, descărca și antrena cu propriul progres, dar nu îl pot edita sau repartaja. Văd și videoclipurile pe care le-ai salvat pentru el.",
       "sharedWith": "Partajat cu",
       "pickFriends": "Adaugă prieteni",
@@ -1618,9 +1625,6 @@
       "loadTeamDetailsFailed": "Încărcarea detaliilor echipei a eșuat",
       "groups": "Grupele acestui eveniment"
     },
-    "public": {
-      "notFound": "Turneul nu a fost găsit."
-    },
     "share": {
       "title": "Distribuie turneul",
       "copyLink": "Copiază link",
@@ -1631,7 +1635,7 @@
       "title": "Table în direct",
       "back": "Înapoi la turneu",
       "notLinked": "Nicio transmisiune de pe Lichess sau chess.com nu este legată de acest turneu.",
-      "linkLabel": "Linkul transmisiunii (Lichess sau chess.com)",
+      "linkLabel": "Linkul transmisiunii",
       "linkHint": "Link către turneu sau o rundă pe lichess.org/broadcast sau chess.com/events",
       "link": "Leagă transmisia",
       "loginToLink": "Autentifică-te pentru a lega o transmisie",
@@ -1771,7 +1775,7 @@
       "enPassantForced": "En passant obligatoriu",
       "enPassantForcedHint": "Tablă anarhică: când o captură en passant este posibilă, este obligatorie.",
       "offPathWarn": "Avertizare la abatere",
-      "offPathWarnHint": "După atâtea mutări în afara soluției (contra Stockfish), avertizează dacă nu mai câștigi clar (+2). 0 = niciodată."
+      "offPathWarnHint": "După atâtea mutări în afara soluției (contra Stockfish), avertizează dacă nu mai câștigi clar (+2). 0 = niciodată."
     },
     "offPathWarning": "Poate ai greșit drumul aici — poziția nu mai e clar câștigată pentru tine. Gândește-te să resetezi sau să abandonezi.",
     "offPathWarningEqual": "Poate ai greșit drumul aici — poziția nu mai este echilibrată. Gândește-te să resetezi sau să abandonezi.",
@@ -1827,7 +1831,7 @@
     "hints": {
       "t1Check": "Mutare forțată — începe cu șahurile (listă: șahuri, capturi, amenințări).",
       "t1Capture": "O captură este cheia — parcurge lista: șahuri, capturi, amenințări.",
-      "t1Quiet": "Fără șah sau captură — găsește mutarea liniștită care creează o amenințare decisivă („A” din șahuri–capturi–amenințări).",
+      "t1Quiet": "Fără șah sau captură — cheia este o mutare liniștită. Întreabă-te ce amenință, ce împiedică sau ce pregătește.",
       "t2Piece": "Mută piesa: {{piece}}.",
       "t3Move": "Joacă {{move}}.",
       "flagTitle": "Marchează aceste indicii ca proaste",
@@ -1959,6 +1963,7 @@
       "owned": "Curs propriu",
       "pinFailed": "Fixarea nu a putut fi schimbată.",
       "plies": "{{count}} semimutări",
+      "pliesOne": "{{count}} semimutare",
       "positionLines": "Poziții fără soluție",
       "positionOnly": "Doar poziția",
       "positions": "Poziții (una pe rând)",
@@ -2032,7 +2037,6 @@
     "sectionSharedWithMe": "Partajate cu mine",
     "sectionSharedWithMeHint": "Cursuri pe care alți membri ți le-au partajat.",
     "share": {
-      "title": "Partajează „{{name}}”",
       "tooltip": "Partajează cursul",
       "hint": "Alege prietenii cu care vrei să partajezi acest curs. Îl pot parcurge cu propriul progres, dar nu îl pot edita sau repartaja. Văd și videoclipurile pe care le-ai salvat pentru el.",
       "sharedWith": "Partajat cu",
@@ -2050,7 +2054,7 @@
       "loadFailed": "Informațiile de partajare nu au putut fi încărcate."
     },
     "link": {
-      "title": "Asociază „{{name}}”",
+      "title": "Asociază cu cursul",
       "hint": "Asociază acest curs cu altul (de ex. caietul lui de exerciții) ca să poți comuta rapid între ele la antrenament.",
       "currently": "Asociat cu: {{name}}",
       "unlink": "Elimină asocierea",
@@ -2072,7 +2076,8 @@
       "count": "{{count}} cartonașe",
       "countOne": "{{count}} cartonaș",
       "empty": "Nimic de tipărit — nicio variantă selectată.",
-      "duplexHint": "Tipărește față-verso (întoarcere pe latura lungă): fiecare verso este oglindit ca fețele să se suprapună. NU este nevoie să activezi tipărirea fundalului.",
+      "duplexHint": "Tipărește față-verso (întoarcere pe latura lungă).",
+      "duplexHelp": "Fiecare verso este oglindit ca fețele să se suprapună. Nu este nevoie să activezi tipărirea fundalului.",
       "fromWhite": "din partea Albului",
       "fromBlack": "din partea Negrului",
       "noText": "Nicio descriere pentru această variantă.",
@@ -2462,7 +2467,7 @@
       "open": "Ajutor pentru modul Fără sfârșit",
       "gameplayHeading": "Cum funcționează",
       "gameplayP1": "Rezolvi probleme de șah cu dificultate crescătoare. Pornești de la un rating configurabil și urci treptat. Ratingul crește automat, la început repede, apoi mai încet (vezi „Creșterea dificultății”).",
-      "gameplayP2": "Ai <strong>3 vieți</strong>. La 0 vieți jocul se termină.",
+      "gameplayP2": "Ai <strong>3 vieți</strong>. La 0 vieți run-ul se termină.",
       "movesHeading": "Mutări și Stockfish",
       "movesP1": "Fiecare problemă are o <strong>soluție intenționată</strong> (o secvență de mutări). Cât timp joci mutările corecte, urmezi linia soluției.",
       "movesP2": "Dacă joci o <strong>mutare greșită</strong>, <strong>Stockfish</strong> (un motor de șah) preia cealaltă parte. Joci liber împotriva Stockfish. Puterea acestuia se setează prin „Adâncimea de căutare a computerului”.",
@@ -2513,8 +2518,8 @@
       "runLives": "{{lives}} vieți",
       "runBest": "{{max}} max",
       "continue": "Continuă",
-      "archiveAndNew": "Arhivează și joc nou",
-      "newGame": "Joc nou",
+      "archiveAndNew": "Arhivează și run nou",
+      "newGame": "Run nou",
       "start": "Început",
       "advanced": "Reglaj fin"
     },
@@ -2532,7 +2537,7 @@
       "phaseLabel": "Faza {{phase}} (pas {{step}})"
     },
     "gameOver": {
-      "title": "Joc terminat",
+      "title": "Run terminat",
       "wonTitle": "Ai câștigat!",
       "wonSubtitle": "Ai parcurs întregul gauntlet.",
       "wonText": "Lanțul a fost bătut — pornește un run nou pentru următoarea provocare.",
@@ -2595,8 +2600,7 @@
       "randomInBook": "Aleatorie din carte",
       "prevDaily": "Ziua anterioară",
       "nextDaily": "Ziua următoare",
-      "backToPuzzle": "Înapoi la problemă",
-      "prev": "Anterior"
+      "backToPuzzle": "Înapoi la problemă"
     },
     "course": {
       "completed": "Curs finalizat!",
@@ -2677,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Ultimele 5 rulări pe repo · live prin webhook, reîmprospătare la 20 s (dă clic pe 👁 ca să urmărești un repo la fiecare 10 s)",
+      "subtitle": "Ultimele 5 rulări pe repo · live prin webhook, reîmprospătare la 20 s",
+      "subtitleHelp": "Ochiul de lângă numele unui repo îl verifică la fiecare 10 s timp de un minut sau până la sfârșitul rulării în curs. Dă clic din nou ca să oprești.",
       "updated": "actualizat",
       "runningBuild": "frontend în funcțiune",
       "live": "live",
@@ -2900,7 +2905,8 @@
     },
     "menu": {
       "title": "Vizibilitatea meniului",
-      "intro": "Decide cine vede fiecare intrare de meniu. Intrările ascunse sunt blocate și când adresa paginii este deschisă direct. Adminii văd mereu tot.",
+      "intro": "Decide cine vede fiecare intrare de meniu.",
+      "introHelp": "Intrările ascunse sunt blocate și când adresa paginii este deschisă direct. Adminii văd mereu tot.",
       "level": "Vizibilitate",
       "groups": "Grupuri",
       "saved": "Vizibilitatea meniului a fost salvată.",
@@ -2985,7 +2991,8 @@
     "roles": {
       "title": "Roluri și permisiuni",
       "systemBadge": "Sistem",
-      "intro": "Definește roluri din setul fix de permisiuni și atribuie-le utilizatorilor. Rolul „admin” este superutilizatorul (toate permisiunile) și urmează comutatorul de admin din fila Utilizatori.",
+      "intro": "Definește roluri din setul fix de permisiuni și atribuie-le utilizatorilor.",
+      "introHelp": "Rolul „admin” este superutilizatorul (toate permisiunile) și urmează comutatorul de admin din fila Utilizatori.",
       "members": "{{count}} membri",
       "membersOne": "{{count}} membru",
       "loadError": "Rolurile nu au putut fi încărcate.",
@@ -3035,7 +3042,8 @@
         "rct_access": "Real Chess Training: autentificare acolo cu contul RookHub și deschiderea capitolelor cursului"
       },
       "groupTitle": "Atribuie roluri unui grup",
-      "groupHint": "Fiecare membru al grupului are aceste roluri — cine intră are drepturile imediat, cine pleacă le pierde. Rolul de admin și „Toți utilizatorii conectați” nu sunt disponibile aici.",
+      "groupHint": "Fiecare membru al grupului are aceste roluri — cine intră are drepturile imediat, cine pleacă le pierde.",
+      "groupHintHelp": "Rolul de admin și „Toți utilizatorii conectați” nu sunt disponibile aici.",
       "rolesForGroup": "Rolurile grupului {{name}}",
       "groups": "Grupuri: {{names}}",
       "groupRolesSaved": "Rolurile grupului au fost salvate — se aplică imediat."
@@ -3647,6 +3655,7 @@
         "noneAnalysed": "Niciuna dintre aceste partide nu a fost încă analizată. Deschide o partidă și pornește acolo „Analizează partida” – apoi îi poți rejuca greșelile aici.",
         "noGames": "Nu există partide pentru această selecție.",
         "sourceOne": "{{mistakes}} greșeli din 1 partidă",
+        "sourceSingle": "1 greșeală din 1 partidă",
         "source": "{{mistakes}} greșeli din {{games}} partide"
       },
       "compare": {
@@ -3826,7 +3835,6 @@
     "calculating": "Se calculează…",
     "engineOff": "Motor oprit",
     "flip": "Întoarce tabla",
-    "reset": "Resetează",
     "noMoves": "Nicio mutare încă — joacă mutări pe tablă.",
     "fen": "FEN",
     "loadFen": "Încarcă FEN",
@@ -4174,7 +4182,7 @@
       "title": "Cursuri Chessable",
       "intro": "Timpul tău de antrenament pe Chessable pentru fiecare curs. Atribuie o temă unui curs ca timpul lui să fie numărat corect — util când un curs nu poate fi asociat unui repertoriu RookHub.",
       "unassignedOnly": "Doar cursurile fără temă",
-      "none": "Încă nu au fost înregistrate cursuri Chessable.",
+      "none": "Încă nu a fost înregistrat timp pe Chessable: extensia de browser RepCheck îl numără în timp ce exersezi pe Chessable.",
       "noneUnassigned": "Toate cursurile au o temă.",
       "course": "Curs Chessable",
       "themeLabel": "Temă",
@@ -4604,7 +4612,6 @@
     "analysisTooltip": "Analiza în fundal a acestei poziții — arată tabla și starea actuală",
     "selectAll": "Selectează toate fără analiză ({{count}})",
     "selectedCount": "{{count}} selectate",
-    "analyzeSelected": "Analizează",
     "clearSelection": "Golește selecția",
     "selectHint": "Bifează poziții și pune-le să fie analizate împreună în fundal.",
     "selectForAnalysis": "Selectează pentru analiză"
@@ -4612,7 +4619,7 @@
   "solveMode": {
     "title": "Cum vrei să joci aici?",
     "titleFor": "Cum vrei să joci „{{scope}}”?",
-    "intro": "Alegerea ta este memorată pe acest dispozitiv.",
+    "intro": "Alegerea ta este memorată.",
     "training": "Mod antrenament",
     "trainingDesc": "Piesele rămân pe loc: atingi câmpul de plecare și cel de sosire și continui mutările în minte.",
     "easy": "Mod ușor",
@@ -4912,7 +4919,7 @@
       "askNone": "Nicio adnotare nu corespunde — încearcă alte cuvinte.",
       "open": "Solicită o partidă",
       "title": "Partide de maeștri comentate",
-      "intro": "Alege o partidă și pune-o la calculat. Apare printre partidele tale după ce motorul termină.",
+      "intro": "Alege o partidă și pune-o la calculat. După ce motorul termină, o găsești la „Analizele tale”.",
       "search": "Caută",
       "searchHint": "Jucător, eveniment sau comentator",
       "language": "Limbă",
@@ -4926,7 +4933,7 @@
       "empty": "Încă nu există o colecție aici.",
       "commented": "{{plies}} comentate",
       "request": "Solicită",
-      "queued": "Partida este calculată. Apare printre partidele tale imediat ce prima poziție e gata.",
+      "queued": "Partida este calculată. Imediat ce prima poziție e gata, o găsești aici: Joc pe puncte → „Analizele tale”.",
       "alreadyThere": "Partida a fost deja calculată — o poți juca imediat.",
       "requestFailed": "Partida nu a putut fi solicitată.",
       "loadFailed": "Colecția nu a putut fi încărcată.",
@@ -4945,8 +4952,8 @@
       "open": "Filtrează după poziție",
       "title": "Filtrează după poziție",
       "startPosition": "Poziția inițială",
-      "onlyPlayable": "doar calculate",
-      "all": "toate partidele",
+      "onlyPlayable": "Doar calculate",
+      "all": "Toate partidele",
       "total": "{{total}} partide ajung în această poziție",
       "noMoves": "Nicio continuare înregistrată aici.",
       "nonePlayable": "Încă nicio partidă calculată nu ajunge în această poziție.",
@@ -4981,7 +4988,7 @@
     "progress": {
       "none": "Încă nerezolvat",
       "solved": "Rezolvat: {{count}}×",
-      "best": "cel mai bun rezultat: cel mai scurt mat +{{count}}",
+      "best": "cel mai bun rezultat: cel mai scurt mat +{{count}}",
       "perfect": "cel mai bun rezultat: cel mai scurt mat"
     },
     "themes": {
@@ -5027,7 +5034,6 @@
     "from": "De la",
     "to": "Până la",
     "weekendOnly": "Weekend",
-    "reset": "Resetează",
     "empty": "Niciun turneu nu corespunde acestor filtre.",
     "count": "{{shown}} din {{total}} turnee",
     "loadMore": "Arată mai multe",
@@ -5056,8 +5062,7 @@
     "tabs": {
       "list": "Listă",
       "listAndMap": "Listă și hartă",
-      "map": "Hartă",
-      "calendar": "Calendar"
+      "map": "Hartă"
     },
     "speed": {
       "Standard": "Clasic",
@@ -5078,7 +5083,7 @@
       "director": "Director de turneu",
       "results": "Participanți și rezultate",
       "notImportedHint": "Participanții, împerecherile și clasamentele nu sunt încă în RookHub. Marchează turneul și vor fi preluate imediat.",
-      "notImportedHintGuest": "Participanții, împerecherile și clasamentele nu sunt încă în RookHub. „Participanți și rezultate” le preia — durează până la două minute.",
+      "notImportedHintGuest": "Participanții, împerecherile și clasamentele nu sunt încă în RookHub. „Participanți și rezultate” le preia — durează până la două minute.",
       "venueMap": "Loc",
       "importing": "Se preia turneul…",
       "importDone": "Turneu preluat — participanții și rezultatele sunt disponibile.",
@@ -5093,8 +5098,6 @@
       "loadFailed": "Turneul nu a putut fi încărcat acum. Verifică conexiunea și încearcă din nou."
     },
     "calendar": {
-      "previousMonth": "Luna anterioară",
-      "nextMonth": "Luna următoare",
       "today": "Azi",
       "more": "+încă {{count}}",
       "week": "Săpt. {{week}}",
@@ -5262,7 +5265,6 @@
       "implausible": "Date neplauzibile",
       "short": {
         "bookmarked": "Salvat",
-        "calendar": "Calendar",
         "hide": "Ascunde",
         "show": "Arată",
         "report": "Raportează"
@@ -5504,12 +5506,12 @@
       "title": "Vânătoarea de stele",
       "tileHint": "O piesă, multe stele",
       "intro": "Mănâncă toate stelele – exact una la fiecare mutare!",
-      "stage": "Etapa {{stage}}",
+      "stage": "Nivelul {{stage}}",
       "round": "Problema {{n}} din {{total}}",
       "task": "Mănâncă toate stelele – exact una la fiecare mutare!",
       "left": "Stele rămase: {{count}}",
       "leftOne": "Stele rămase: {{count}}",
-      "completed": "Etapă terminată!",
+      "completed": "Nivel terminat!",
       "piece": {
         "R": "Turn",
         "B": "Nebun",
@@ -5667,7 +5669,7 @@
       "unreachable": "Niciun drum nu duce de la poziția anterioară la aceasta — piesele nu pot apărea din nimic.",
       "tooFar": "Cele două poziții sunt la mai mult de {{count}} semimutări distanță, așa că nu pot fi acoperite de căutare.",
       "samePosition": "Ambele poziții sunt la fel — nu există gol.",
-      "noAnchor": "Poziția dinaintea golului este necunoscută. Închide mai întâi golul anterior.",
+      "noAnchor": "Poziția dinaintea golului este necunoscută. Corectează mai întâi partea anterioară: o mutare din ea nu este posibilă sau mai există un gol înaintea ei.",
       "noGap": "Această parte o continuă deja pe cea dinainte.",
       "noPrevious": "Aceasta este prima parte — nu există nimic înaintea ei.",
       "targetNotAPosition": "Căutarea are nevoie de o POZIȚIE ca țintă; o secvență de mutări după un gol nu are o poziție de plecare cunoscută proprie.",
@@ -5687,7 +5689,7 @@
     "sideToMove": "La mutare:",
     "sideWhite": "Alb",
     "sideBlack": "Negru",
-    "plyPosition": "Mutarea {{shown}} din {{total}}",
+    "plyPosition": "Semimutarea {{shown}} din {{total}}",
     "continueHere": "Continuă de aici",
     "arrowHint": "Tastele săgeți ← → parcurg mutările. Dacă cursorul e în câmpul de mutări, dă mai întâi clic pe tablă.",
     "generated": "generat",
@@ -6436,7 +6438,6 @@
       "lastDiagram": "Ultima diagramă",
       "diagramNo": "Diagrama {{n}}",
       "diagramAt": "Diagramă la pagina {{page}}",
-      "diagramCount": "{{n}} diagrame",
       "pickHint": "Dă dublu clic pe o diagramă din carte ca s-o așezi aici.",
       "sideUnknown": "Partea la mutare necunoscută",
       "analyse": "Analizează",
@@ -6819,7 +6820,6 @@
       "showOriginalSolution": "Arată soluția originală",
       "share": "Distribuie problema",
       "reviewLast": "Analizează ultima problemă",
-      "reset": "Resetează",
       "mouseslip": "Alunecare mouse",
       "giveUp": "Renunță"
     },
@@ -6857,7 +6857,8 @@
   "deviations": {
     "title": "Abaterile lui {{who}}",
     "threshold": "Bun până la",
-    "thresholdTip": "Un răspuns contează ca bun dacă este cu cel mult atâtea sutimi de pion mai slab decât cea mai bună mutare (motor).",
+    "thresholdTip": "Un răspuns contează ca bun dacă este cu cel mult această valoare (în pioni) mai slab decât cea mai bună mutare (motor).",
+    "thresholdValue": "{{value}} pioni",
     "loadFailed": "Abaterile nu au putut fi încărcate.",
     "none": "În partidele lui {{who}} nu există nicio abatere de la repertoriul tău.",
     "done": "Toate cele {{n}} variante gata — {{good}} răspunsuri bune, {{bad}} neoptime.",
@@ -6909,8 +6910,11 @@
     "backToWorld": "Înapoi la lume",
     "kpi": {
       "users": "Utilizatori unici",
+      "usersOne": "Utilizator unic",
       "countries": "Țări",
-      "hits": "Accesări"
+      "countriesOne": "Țară",
+      "hits": "Accesări",
+      "hitsOne": "Accesare"
     },
     "mapLabel": "Harta lumii: utilizatori unici pe țară",
     "mapLabelContinent": "Hartă ({{continent}}): utilizatori unici pe țară",
@@ -7035,7 +7039,7 @@
       "answerLine": "Linie",
       "listen": "Ascultă explicația",
       "stop": "Oprește",
-      "audioOnly": "doar sunet",
+      "audioOnly": "Doar sunet",
       "clipFailed": "Fragmentul nu a putut fi redat.",
       "saveFailed": "Rezultatul nu a fost salvat.",
       "done": "Gata!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Toate tipurile",
       "gameLabel": "Partidă",
       "gameAll": "Toate partidele",
-      "listen": "ascultă",
+      "listen": "Ascultă",
       "quote": "Citat original",
       "cat": {
         "schwaeche": "Slăbiciuni",

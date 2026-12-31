@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { By } from '@angular/platform-browser';
 import { GameReviewComponent } from './game-review.component';
@@ -82,6 +82,38 @@ describe('PgnViewerComponent', () => {
     fixture.componentInstance.selectGame(1);
     fixture.detectChanges();
     expect(el.querySelector('.game-info .result')).toBeNull();
+  });
+
+  it('d15: Kopf „Weiß – Schwarz“, Datum in der App-Sprache, unbekanntes Datum gar nicht', async () => {
+    const head = (name: string, date: string) => `[Event "x"]\n[White "${name}"]\n[Black "b"]\n[Date "${date}"]\n\n1. e4 *`;
+    const fixture = await setup({ pgn: [head('a', '2024.01.28'), head('c', '????.??.??')].join('\n\n') });
+    TestBed.inject(TranslateService).use('de');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.players')!.textContent!.replace(/\s+/g, ' ').trim()).toBe('a – b');
+    expect(el.querySelector('.game-info .date')!.textContent).toBe('28.01.2024');
+    fixture.componentInstance.selectGame(1);
+    fixture.detectChanges();
+    expect(el.querySelector('.game-info .date')).toBeNull();
+  });
+
+  it('d15: neben dem Brett rollt die Zugliste im Kasten mit Weiterscroll-Schatten, der aktive Zug kommt ins Bild', async () => {
+    const shuffle = Array.from({ length: 60 }, (_, i) => `${i + 1}. ${i % 2 ? 'Ng1 Ng8' : 'Nf3 Nf6'}`).join(' ');
+    const fixture = await setup({ pgn: `[White "a"]\n[Black "b"]\n\n${shuffle} *` });
+    document.body.appendChild(fixture.nativeElement);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const box = el.querySelector<HTMLElement>('.moves-box')!;
+    expect(box.classList).toContain('rh-scroll-hint-y');
+    expect(getComputedStyle(box).overflowY).toBe('auto');
+    expect(box.scrollHeight).toBeGreaterThan(box.clientHeight);
+    expect(box.getBoundingClientRect().bottom).toBeLessThanOrEqual(el.querySelector('.viewer-body')!.getBoundingClientRect().bottom);
+    fixture.componentInstance.reading.last();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    for (let i = 0; i < 60 && box.scrollTop === 0; i++) await new Promise(r => setTimeout(r, 50));
+    expect(box.scrollTop).toBeGreaterThan(0);
+    el.remove();
   });
 
   // ----- Bewertungskurve + „Partie analysieren" (eigene Partie aus /games, seit 0.512.0) -----
@@ -250,6 +282,7 @@ describe('PgnViewerComponent', () => {
     expect(document.body.classList).not.toContain(READING_FRAME);
     expect(tabs.map(b => b.querySelector('span')!.textContent!.trim())).toEqual(['pgnViewer.tabs.comment', 'pgnViewer.tabs.moves', 'pgnViewer.tabs.more']);
     expect(visible()).toEqual(['comment-box']);
+    expect(el.querySelector('.comment-box')!.classList).toContain('rh-scroll-hint-y');
     const before = top();
     tabs[1].click(); fixture.detectChanges();
     expect(visible()).toEqual(['moves-box']);
@@ -259,6 +292,7 @@ describe('PgnViewerComponent', () => {
     expect(top()).toBe(before);
 
     const frame = el.querySelector('.viewer-container')!.getBoundingClientRect();
+    expect(frame.height).toBe(window.innerHeight);   // d15: randlos, so hoch wie das Fenster
     const area = el.querySelector('.extras')!.getBoundingClientRect();
     const bar = el.querySelector('app-bottom-tabs')!.getBoundingClientRect();
     expect(area.height).toBeGreaterThanOrEqual(90);

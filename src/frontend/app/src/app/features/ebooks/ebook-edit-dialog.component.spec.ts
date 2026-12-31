@@ -34,6 +34,23 @@ describe('EbookEditDialogComponent', () => {
     expect(c.canSave).toBeTrue();
   });
 
+  // Durchklicken 31.12.2026: Escape tat auch im leeren Dialog nichts.
+  it('Escape schließt den unberührten Dialog, nicht aber einen mit Eingaben oder laufendem Hochladen', async () => {
+    const c = await make({ ebook: null, groups: [{ id: 7, name: 'G', isEveryone: false }], maxFileBytes: 10_000 });
+    const ref = TestBed.inject(MatDialogRef);
+    const blocked = () => { c.ngDoCheck(); return ref.disableClose; };
+    expect(blocked()).toBeFalse();
+    c.title = 'Neu';
+    expect(blocked()).toBeTrue();
+    c.title = '';
+    c.toggle(7, true);
+    expect(blocked()).toBeTrue();
+    c.toggle(7, false);
+    expect(blocked()).toBeFalse();
+    c.busy.set(true);
+    expect(blocked()).toBeTrue();
+  });
+
   it('eine zu große Datei wird nicht übernommen', async () => {
     const c = await make({ ebook: null, groups: [], maxFileBytes: 5 });
     const input = document.createElement('input');
@@ -95,9 +112,12 @@ describe('EbookEditDialogComponent', () => {
     expect(edit.blockReason).toBe('ebooks.dialog.needTitle');
   });
 
-  it('c1-eb-upload-disabled-no-reason: Scrollkante sichtbar, Autor + Jahr am Handy nebeneinander', () => {
+  it('c1-eb-upload-disabled-no-reason: Weiterscroll-Schatten, Autor + Jahr am Handy nebeneinander', async () => {
+    await make({ ebook: null, groups: [], maxFileBytes: 10_000 });
+    const fixture = TestBed.createComponent(EbookEditDialogComponent);
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('mat-dialog-content').classList).toContain('rh-scroll-hint');
     const css = (((EbookEditDialogComponent as unknown as { ɵcmp: { styles?: string[] } }).ɵcmp.styles) ?? []).join('\n').replace(/%NS%/g, '').replace(/\s/g, '');
-    expect(css).toMatch(/mat-dialog-content(\[[^\]]*\])?\{[^}]*border-bottom:1pxsolidvar\(--mat-sys-outline-variant\)/);
     expect(css.slice(css.indexOf('@media(max-width:480px)'))).toMatch(/\.two(\[[^\]]*\])?\{grid-template-columns:1frminmax\(88px,110px\)/);
   });
   it('c2-eb-upload-limit-315-300: Grenze oben und im Hinweis ohne Konto aus derselben Zahl (300 MiB = „300 MB“)', async () => {

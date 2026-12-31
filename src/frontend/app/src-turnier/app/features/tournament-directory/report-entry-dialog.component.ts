@@ -40,10 +40,7 @@ export interface ReportEntryDialogData {
   ],
   template: `
     <!-- UI-Sweep 2026-11-10 (d10-t-melden-dialog-einleitung-absatz): ein Satz Einleitung, der Rest hinter dem ?. -->
-    <h2 mat-dialog-title>
-      {{ 'tournamentDirectory.report.title' | translate }}
-      <app-help-hint [text]="'tournamentDirectory.report.leadMore' | translate" />
-    </h2>
+    <h2 mat-dialog-title>{{ 'tournamentDirectory.report.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'tournamentDirectory.report.leadMore' | translate" /></span></h2>
 
     <!-- d8-t-dialog-scroll-hint-fehlt: scrollt am Laptop/Handy/Boox — Weiterscroll-Schatten (DESIGN 5.6) -->
     <mat-dialog-content class="rh-scroll-hint">
@@ -60,10 +57,7 @@ export interface ReportEntryDialogData {
       </mat-form-field>
 
       <!-- UI-Sweep 2026-11-10 (d10-t-melden-dialog-einleitung-absatz): Erklaerabsatz gekuerzt, das Tirol-Beispiel hinter dem ?. -->
-      <h3 class="learn">
-        {{ 'tournamentDirectory.report.learnTitle' | translate }}
-        <app-help-hint [text]="'tournamentDirectory.report.namePatternMore' | translate" />
-      </h3>
+      <h3 class="learn">{{ 'tournamentDirectory.report.learnTitle' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'tournamentDirectory.report.namePatternMore' | translate" /></span></h3>
 
       <!-- d13-t-melden-dialog-feldbeschriftung-abgeschnitten: die Frage als Text (bricht um), am Feld ein kurzer Name -->
       <p class="learn-hint">{{ 'tournamentDirectory.report.namePattern' | translate }}</p>
@@ -114,6 +108,8 @@ export interface ReportEntryDialogData {
       background: var(--mat-sys-surface-container-low);
       font-size: 0.82rem;
     }
+    /* E-Ink: surface-container-low ist dort weiß, der Kasten braucht einen Rahmen (wie der Umkreis-Regler, DESIGN 8.2). */
+    :host-context(html.eink) .current { border: 2px solid var(--mat-sys-outline); }
 
     .full { width: 100%; }
 

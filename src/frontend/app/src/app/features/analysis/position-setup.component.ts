@@ -13,6 +13,7 @@ import { Color, Key, Role, Piece } from 'chessground/types';
 import { Chess } from 'chess.js';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { sideToMove } from '../../shared/chess/fen-side';
+import { wrongSideInCheck } from '../../shared/chess/legal-moves';
 import { injectBoardLook } from '../../shared/board-look/inject-board-look';
 import { knownPieceSet } from '../../shared/board-look/board-look';
 
@@ -141,14 +142,19 @@ export function composeFen(boardFen: string, side: 'w' | 'b'): string {
     .ps-editor { display: flex; flex-direction: column; gap: 8px; width: 100%; }
     /* --ps-board-size (d7, Dialog „Stellung korrigieren“): Brett und Figurenleisten schmaler als der Editor, damit die
        Werkzeugzeile darunter die volle Breite behält und nicht umbricht. Ohne Angabe 100 %. */
-    .ps-spares { display: flex; width: var(--ps-board-size, 100%); margin-inline: auto; }
+    /* --ps-tools-size: Breite von Werkzeugzeile, Fehlertext und Knöpfen; das Analysebrett setzt sie auf die Brettbreite,
+       damit alles an denselben Kanten steht. */
+    .ps-tools, .ps-error, .ps-actions { width: var(--ps-tools-size, 100%); margin-inline: auto; }
+    .ps-spares { display: flex; width: var(--ps-board-size, 100%); margin-inline: auto;
+      /* Fester Mittelton wie ein Brettfeld, hell und dunkel gleich: trägt schwarze UND weiße Figuren. */
+      background: var(--rh-board-gray-d); border-radius: 6px; }
     .sp {
       flex: 1 1 0; aspect-ratio: 1; cursor: pointer;
       background-size: 88%; background-repeat: no-repeat; background-position: center;
       border-radius: 6px; touch-action: none;
     }
-    .sp:hover { background-color: color-mix(in srgb, currentColor 8%, transparent); }
-    .sp.active { background-color: color-mix(in srgb, var(--rh-accent) 32%, transparent); }
+    .sp:hover { background-color: color-mix(in srgb, var(--rh-board-gray-l) 35%, transparent); }
+    .sp.active { background-color: var(--rh-board-gray-l); box-shadow: inset 0 0 0 3px black; }
     .ps-board-wrap { width: var(--ps-board-size, 100%); margin-inline: auto; }
     .ps-board { width: 100%; aspect-ratio: 1 / 1; }
     /* Je 4 px über/unter den 40-px-Symbolknöpfen: ihre Touch-Fläche (48 px) ragte sonst unter die Zeile — im Dialog
@@ -162,7 +168,7 @@ export function composeFen(boardFen: string, side: 'w' | 'b'): string {
     .ps-tools > button { margin-block: 4px; }
     .ps-tools .active { background: color-mix(in srgb, var(--rh-accent) 22%, transparent); border-radius: 50%; }
     .ps-spacer { flex: 1 1 auto; }
-    .ps-error { color: var(--rh-error); margin: 0; font-size: .85rem; }
+    .ps-error { color: var(--rh-error); margin-block: 0; font-size: .85rem; }
     .ps-actions { display: flex; gap: 8px; }
   `]
 })
@@ -315,21 +321,19 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
   applyPosition(): void {
     if (!this.ground) return;
     const fen = composeFen(this.ground.getFen(), this.side);
-    if (!this.requireLegal) {
-      const placement = fen.split(' ')[0];
-      const kings = (k: string) => placement.split('').filter(ch => ch === k).length;
-      if (kings('K') !== 1 || kings('k') !== 1) { this.error = this.translate.instant('analysis.setup.needKings'); return; }
-      this.error = '';
-      this.apply.emit(fen);
-      return;
-    }
-    try {
-      new Chess(fen);   // wirft bei ungültiger Stellung (z.B. König fehlt)
-    } catch (e: any) {
-      this.error = (e?.message as string) || 'Invalid position';
-      return;
+    const placement = fen.split(' ')[0];
+    const kings = (k: string) => placement.split('').filter(ch => ch === k).length;
+    if (kings('K') !== 1 || kings('k') !== 1) { this.fail('analysis.setup.needKings'); return; }
+    if (this.requireLegal) {
+      // Eigene Texte statt der englischen Meldung von chess.js („Invalid FEN: some pawns are on the edge rows“).
+      const ranks = placement.split('/');
+      if (/p/i.test(ranks[0] + ranks[7])) { this.fail('analysis.setup.pawnsOnEdge'); return; }
+      try { new Chess(fen); } catch { this.fail('analysis.invalidFen'); return; }
+      if (wrongSideInCheck(fen)) { this.fail('analysis.setup.wrongSideInCheck'); return; }
     }
     this.error = '';
     this.apply.emit(fen);
   }
+
+  private fail(key: string): void { this.error = this.translate.instant(key); }
 }

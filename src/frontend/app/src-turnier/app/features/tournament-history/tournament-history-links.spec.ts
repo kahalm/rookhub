@@ -118,6 +118,8 @@ describe('TournamentHistoryComponent — Links', () => {
     expect(component).toBe(EloCalculatorDialogComponent);
     const data = config?.data as EloCalcDialogData;
     expect(data.meKey).toBe('u:1');
+    // d15-t-elo-rechner-nur-ich-als-name: der Name, nicht die Beschriftung des Reiters
+    expect(data.players.find(p => p.key === 'u:1')?.label).toBe(history().displayName);
     expect(data.loaded['u:1']?.fideId).toBe('1693034');
   });
 });

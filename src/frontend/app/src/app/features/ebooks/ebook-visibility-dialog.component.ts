@@ -48,7 +48,7 @@ export interface EbookVisibilityDialogData {
   `,
   styles: [`
     .groups { display: flex; flex-direction: column; }
-    .hint { margin: 0 0 8px; font-size: .85rem; opacity: .7; }
+    .hint { margin: 0 0 8px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
   `],
 })
 export class EbookVisibilityDialogComponent {

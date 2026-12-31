@@ -21,6 +21,7 @@ import { boardChecks, BOARD_TOLERANCE_PX } from './board-checks.mjs';
 import { withStates, runSteps, writeDecision, stubBody, mockFor, mockBody } from './states.mjs';
 import { themeSetup, storageFor } from './themes.mjs';
 import { STABLE, stableBrowser, ruleFor, applyRule, holdStopwatches, StaleFixture } from './stable.mjs';
+import { JOURNAL, appendShot, loadJournal, resumeState } from './journal.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
@@ -122,6 +123,9 @@ const HELP = `UI-Sweep — Screenshots aller Seiten + automatische Prüfung + Ve
   --no-states            ohne die Zustände aus states.mjs (Menüs, Dialoge, Reiter … nach einer Bedienung)
   --states-only          NUR die Zustände (ohne die bloßen Seiten)
   --name text            Zusatz am Ordnernamen des Laufs
+  --resume lauf          einen abgebrochenen Lauf fortsetzen (Ordnername unter runs/, mit denselben übrigen Optionen):
+                         fertige Aufnahmen samt Befunden kommen aus dem Protokoll shots.jsonl, nur der Rest wird
+                         aufgenommen; Aufnahmen mit Fehler werden neu versucht
   --browser b            chromium (Vorgabe, lokal), webkit (Safari-Engine) oder firefox. webkit/firefox laufen im
                          offiziellen Playwright-Docker-Image (mcr.microsoft.com/playwright, passend zu playwright-core) —
                          lokal fehlen dafür Systembibliotheken. Firefox kennt keine Handy-Emulation (isMobile): dort nur
@@ -165,6 +169,7 @@ function parseArgs(argv) {
       case '--no-states': o.states = 'none'; break;
       case '--states-only': o.states = 'only'; break;
       case '--name': o.name = v(); break;
+      case '--resume': o.resume = v(); break;
       case '--browser': o.browser = v(); break;
       default: throw new Error(`Unbekannte Option ${a} (--help)`);
     }
@@ -421,8 +426,12 @@ async function main() {
 
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '_').slice(0, 13);
   const runName = `${stamp}${opts.env === 'prod' ? '_prod' : ''}${opts.local ? '_local' : ''}${opts.fast ? '_fast' : ''}${opts.liveData ? '_livedata' : ''}${opts.browser === 'chromium' ? '' : '_' + opts.browser}${opts.name ? '_' + opts.name : ''}`;
-  const runDir = path.join(RUNS, runName);
+  const runDir = path.join(RUNS, opts.resume ?? runName);
+  if (opts.resume && !fs.existsSync(path.join(runDir, JOURNAL))) throw new Error(`--resume: ${path.join(runDir, JOURNAL)} fehlt — dieser Lauf lässt sich nicht fortsetzen`);
+  if (opts.resume && fs.existsSync(path.join(runDir, 'report.json'))) throw new Error(`--resume: ${opts.resume} ist schon fertig (report.json vorhanden)`);
   fs.mkdirSync(path.join(runDir, 'shots'), { recursive: true });
+  // Fortsetzen: fertige Aufnahmen aus dem Protokoll übernehmen, nur den Rest aufnehmen (journal.mjs).
+  const resumed = opts.resume ? resumeState(jobs, loadJournal(runDir)) : { kept: [], todo: jobs };
 
   const appBases = opts.local ? startLocalServers([...new Set(jobs.map(j => j.route.app))]) : null;
   const base = app => appBases?.[app] ?? remoteBase(app);
@@ -459,8 +468,8 @@ async function main() {
     : await dockerBrowser(opts.browser);
   // Firefox kann keine Handy-Emulation (isMobile wirft) — dort nur Breite und Touch.
   const canMobile = opts.browser !== 'firefox';
-  const shots = [];
-  let done = 0;
+  const shots = [...resumed.kept];
+  let done = shots.length;
   const started = Date.now();
 
   // Wartet, bis seit QUIET_MS keine Anfrage mehr läuft — Poller (Glocke, Analyse) halten das Netz nie ganz still,
@@ -792,6 +801,7 @@ async function main() {
     }
     for (const record of records) {
       shots.push(record);
+      appendShot(runDir, record);
       done++;
       const marks = record.error ? 'FEHLER' : record.findings.length ? `${record.findings.length} Funde` : '';
       process.stdout.write(`\r[${done}/${jobs.length}] ${job.id} ${job.auth}/${record.viewport}/${job.theme}/${job.lang} ${marks}`.padEnd(110));
@@ -803,7 +813,7 @@ async function main() {
   const units = [];
   if (opts.fast) {
     const byPage = new Map();
-    for (const j of jobs) {
+    for (const j of resumed.todo) {
       // Zustände nicht zusammenlegen: Umstellen der Breite schließt Menüs/Dialoge oder verschiebt sie.
       if (j.route.steps) { units.push({ ...j, viewports: [j.viewport] }); continue; }
       const key = `${j.id}|${j.auth}|${j.theme}|${j.lang}`;
@@ -812,9 +822,10 @@ async function main() {
     }
     for (const u of units) u.viewports.sort((a, b) => VIEWPORTS[a].width - VIEWPORTS[b].width);
   } else {
-    for (const j of jobs) units.push({ ...j, viewports: [j.viewport] });
+    for (const j of resumed.todo) units.push({ ...j, viewports: [j.viewport] });
   }
   let pauses429 = 0;
+  if (opts.resume) console.log(`Fortsetzung von ${opts.resume}: ${resumed.kept.length} Aufnahmen aus dem Protokoll, ${resumed.todo.length} noch offen.`);
   console.log(`${jobs.length} Aufnahmen${opts.fast ? ` aus ${units.length} Seitenladungen (--fast: Handy-Ansicht nur über die Breite, ohne Touch)` : ''}, `
     + `${opts.concurrency} gleichzeitig, höchstens ${opts.rate} API-Anfragen/min`);
   const queue = [...units];
@@ -840,13 +851,13 @@ async function main() {
   process.stdout.write('\n');
 
   // ------------------------------------------------------------------------------------- Vergleich
-  const compareName = opts.compare === 'none' ? null : opts.compare ?? previousRun(runName);
+  const compareName = opts.compare === 'none' ? null : opts.compare ?? previousRun(opts.resume ?? runName);
   if (compareName) compareWith(path.join(RUNS, compareName), runDir, shots);
 
   shots.sort((a, b) => jobs.findIndex(j => j.id === a.id) - jobs.findIndex(j => j.id === b.id)
     || a.auth.localeCompare(b.auth) || a.viewport.localeCompare(b.viewport) || a.theme.localeCompare(b.theme) || (a.lang ?? '').localeCompare(b.lang ?? ''));
   const report = {
-    run: runName, env: opts.env, local: !!opts.local, fast: !!opts.fast, rate: opts.rate, concurrency: opts.concurrency,
+    run: opts.resume ?? runName, ...(opts.resume ? { resumed: true } : {}), env: opts.env, local: !!opts.local, fast: !!opts.fast, rate: opts.rate, concurrency: opts.concurrency,
     cache: !opts.noCache, stable: opts.liveData ? null : STABLE, apiCalls: shots.reduce((n, s) => n + (s.apiCalls ?? 0), 0), cacheHits: shots.reduce((n, s) => n + (s.cacheHits ?? 0), 0),
     pauses429, startedAt: new Date(started).toISOString(),
     seconds: Math.round((Date.now() - started) / 1000), matrix: { viewport: opts.viewport, theme: opts.theme, lang: opts.lang, auth: opts.auth, uiScale: opts.uiScale },

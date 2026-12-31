@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Subject, firstValueFrom, of } from 'rxjs';
+import { inFrame } from '../../testing/phone-frame';
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -338,9 +339,11 @@ describe('EbookListComponent', () => {
     expect(style('button.eb-folder-title')).toEqual(style('a.eb-title'));
   });
 
-  it('d14: ohne Einleitungssatz (Gast) klebt der Kopf nicht am nächsten Block', () => {
-    const el = render([book()], {}, undefined, false).nativeElement as HTMLElement;
-    expect(getComputedStyle(el.querySelector('.header')!).marginBottom).toBe('8px');
+  it('d14/d15: der Kopf klebt nicht am nächsten Block (Gast und angemeldet)', () => {
+    for (const loggedIn of [false, true]) {
+      const el = render([book()], {}, undefined, loggedIn).nativeElement as HTMLElement;
+      expect(getComputedStyle(el.querySelector('.header')!).marginBottom).toBe('8px');
+    }
   });
 
   it('0.877.0: Schlagwörter, Sprache und Elo nur hinter „Filter ▾“ (jede Breite), Zahl der aktiven Filter, Chips zugeklappt', () => {
@@ -415,10 +418,7 @@ describe('EbookListComponent', () => {
     // Der Lesen-Knopf trägt seinen Namen immer im aria-label (am Handy steht nur das Symbol).
     expect(el.querySelector('.eb-act')!.getAttribute('aria-label')).toBe('ebooks.read');
     const css = compactCss(EbookListComponent);
-    const base = css.slice(0, css.indexOf('@media(max-width:599.98px)'));
-    expect(base).toMatch(/\.eb-title-hint(\[[^\]]*\])?\{display:none/);
     const narrow = css.slice(css.indexOf('@media(max-width:599.98px)'));
-    expect(narrow).toMatch(/\.intro(\[[^\]]*\])?\{display:none/);
     expect(narrow).toMatch(/\.eb-grid(\[[^\]]*\])?\{grid-template-columns:minmax\(0,1fr\)/);
     expect(narrow).toMatch(/\.eb-card(\[[^\]]*\])?\{display:grid;grid-template-columns:64pxminmax\(0,1fr\)auto;grid-template-areas:"coverbodyactions"/);
     expect(narrow).toMatch(/\.eb-act(\[[^\]]*\])?\.eb-act-label(\[[^\]]*\])?\{display:none/);
@@ -491,7 +491,6 @@ describe('EbookListComponent', () => {
 
   it('c1-eb-empty-upload-icon: das große Leerzustands-Symbol trifft nur das direkte Kind, nicht das im Knopf', () => {
     const css = compactCss(EbookListComponent);
-    expect(css).toMatch(/\.eb-empty(\[[^\]]*\])?>mat-icon(\[[^\]]*\])?\{font-size:40px/);
     expect(css).not.toMatch(/\.eb-empty(\[[^\]]*\])?mat-icon/);
   });
 
@@ -575,23 +574,21 @@ describe('EbookListComponent', () => {
   });
 
   // ── Design-Runde d3 ─────────────────────────────────────────────────────────────────────────
-  it('d3-rk-ebooks-anon-vorlauf-zu-lang: ohne Anmeldung kein Einleitungssatz über dem Regal (Banner + ⓘ am Titel), angemeldet unverändert', () => {
-    const anon = render([book()], {}, null, false);
-    let el: HTMLElement = anon.nativeElement;
-    expect(el.querySelector('.intro')).toBeNull();
-    expect(el.querySelector('.eb-anon')).not.toBeNull();
-    const hint = el.querySelector<HTMLElement>('h1 app-help-hint.eb-title-hint')!;
-    expect(el.querySelector('.eb-page')!.classList).toContain('eb-page--anon');
-    expect(getComputedStyle(hint).display).not.toBe('none');   // im Flex-Titel wird inline-flex zu flex
-    anon.destroy();
-
-    const user = render([book()], {}, null, true);
-    el = user.nativeElement;
-    expect(el.querySelector('.intro')).not.toBeNull();
-    expect(el.querySelector('.eb-anon')).toBeNull();
-    expect(el.querySelector('.eb-page')!.classList).not.toContain('eb-page--anon');
-    if (window.innerWidth >= 600) expect(getComputedStyle(el.querySelector('h1 .eb-title-hint')!).display).toBe('none');
-    user.destroy();
+  it('d15: Einleitungssatz auf jeder Breite nur im ⓘ am Titel, mit und ohne Anmeldung; das Banner nur für Gäste', () => {
+    for (const loggedIn of [false, true]) {
+      const fixture = render([book()], {}, null, loggedIn);
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.textContent).not.toContain('ebooks.intro');
+      expect(!!el.querySelector('.eb-anon')).toBe(!loggedIn);
+      for (const width of [390, 1366]) {
+        inFrame(el, width, root => {
+          const hint = root.querySelector('h1 app-help-hint.eb-title-hint button')!;
+          expect(hint.getAttribute('aria-label')).toBe('ebooks.intro\n\nebooks.introMore');
+          expect(hint.getBoundingClientRect().width).withContext(`${loggedIn} ${width}`).toBeGreaterThan(0);
+        });
+      }
+      fixture.destroy();
+    }
   });
 
   it('d3-rk-ebooks-suchfeld-platzhalter-abgeschnitten: Suchfeld mit Basis 360 px — am Tablet bricht der Rest um, statt die Suche zu drücken', () => {
@@ -667,5 +664,71 @@ describe('EbookListComponent', () => {
     second.next(list([book({ id: 2, title: 'Neu' })]));
     first.next(list([book({ id: 1, title: 'Alt' })]));
     expect(c.items.map(b => b.id)).toEqual([2]);
+  });
+
+  // ── Design-Check d15 ─────────────────────────────────────────────────────────────────────────
+
+  it('d15: Buchkarte — Hauptknopf reicht bis ans ⋮, das Jahr bleibt neben langen Autoren ganz sichtbar', () => {
+    const fixture = render([book({ author: 'Langername, Maximiliane; Nochlängername, Bartholomäus', year: 2019 })]);
+    const el = fixture.nativeElement as HTMLElement;
+    const card = el.querySelector<HTMLElement>('.eb-card')!;
+    card.style.width = '197px';
+    const box = (s: string) => card.querySelector(s)!.getBoundingClientRect();
+    const gap = box('.eb-actions button').left - box('.eb-act').right;
+    expect(gap).toBeGreaterThanOrEqual(0);
+    expect(gap).toBeLessThanOrEqual(8);
+    card.style.width = '170px';
+    const author = card.querySelector<HTMLElement>('.eb-author')!;
+    expect(author.scrollWidth).toBeGreaterThan(author.clientWidth);
+    expect(box('.eb-year').width).toBeGreaterThan(0);
+    expect(box('.eb-year').right).toBeLessThanOrEqual(box('.eb-meta').right + 0.5);
+  });
+
+  it('d15: Autorennamen laufen als Text und enden mit „…“, das Jahr schließt an; Enter und Leertaste filtern', () => {
+    const fixture = render([book({ author: 'Langername, Maximiliane; Nochlängername, Bartholomäus', year: 2019 })]);
+    const setAuthor = spyOn(fixture.componentInstance, 'setAuthor');
+    const card = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.eb-card')!;
+    card.style.width = '170px';
+    const author = card.querySelector<HTMLElement>('.eb-author')!;
+    expect(getComputedStyle(author).textOverflow).toBe('ellipsis');
+    const links = Array.from(author.querySelectorAll<HTMLElement>('.eb-author-link'));
+    expect(links.length).toBeGreaterThan(1);
+    for (const l of links) {   // ein <button> bleibt trotz display: inline ein unteilbarer Block
+      expect(l.tagName).toBe('SPAN');
+      expect(getComputedStyle(l).display).toBe('inline');
+      expect(l.tabIndex).toBe(0);
+      expect(l.getAttribute('role')).toBe('button');
+    }
+    expect(card.querySelector('.eb-sep')!.getBoundingClientRect().left - author.getBoundingClientRect().right).toBeLessThanOrEqual(5);
+    links[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    links[0].dispatchEvent(new KeyboardEvent('keydown', { key: ' ', cancelable: true }));
+    expect(setAuthor.calls.allArgs()).toEqual([[links[0].textContent!], [links[0].textContent!]]);
+  });
+
+  it('d15: Zahlen der Karten mit Tausendertrenner in der Sprache der Oberfläche', () => {
+    const fixture = render([book({ pageCount: 3232, diagramCount: 3741 }),
+      book({ id: 3, collectionStub: true, collection: { id: 9, name: 'Sammlung', bookCount: 1234 } })]);
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('de', { ebooks: { pages: '{{n}} Seiten', diagrams: '{{n}} Diagramme', collection: { count: '{{n}} Bücher' } } });
+    translate.use('de');
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.eb-badges')!.textContent).toContain('3.232 Seiten');
+    expect(el.querySelector('.eb-badges')!.textContent).toContain('3.741 Diagramme');
+    expect(el.querySelector('.eb-folder-badge')!.textContent).toContain('1.234');
+    expect(el.querySelector('.eb-card--folder .eb-meta')!.textContent).toContain('1.234 Bücher');
+  });
+
+  it('d15: „Bearbeiten“ öffnet ohne Fokus im Titelfeld (sonst stand am Handy nur das Ende des Titels da)', () => {
+    const c = make([book()]);
+    const open = spyOn(TestBed.inject(MatDialog), 'open').and.callThrough();
+    c.edit(c.items[0]);
+    expect(open.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ autoFocus: 'dialog' }));
+  });
+
+  it('d15: am Handy sind alle Chips der Seite 44 px hoch; Titel ohne Symbol davor', () => {
+    const css = compactCss(EbookListComponent);
+    expect(css.slice(css.indexOf('@media(max-width:599.98px)'))).toMatch(/\.eb-chip(\[[^\]]*\])?\{min-height:44px/);
+    expect((render([book()]).nativeElement as HTMLElement).querySelector('h1 > mat-icon')).toBeNull();
   });
 });

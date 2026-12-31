@@ -95,7 +95,7 @@ describe('TournamentDirectoryComponent Filterfeld (UI-Sweep b1)', () => {
     expect(el().querySelectorAll('.toggle-row mat-slide-toggle').length).toBeGreaterThanOrEqual(3);
     const end = el().querySelector('.end-row')!;
     expect(end.querySelector('.players-field')).not.toBeNull();
-    expect(end.lastElementChild!.textContent).toContain('tournamentDirectory.reset');
+    expect(end.lastElementChild!.textContent).toContain('common.reset');
   });
 
   it('b1-t-filter-feldbreiten: Feldbreiten nach Inhalt, Zeitraum/Umkreis am Handy nur nebeneinander, wenn beide passen', () => {

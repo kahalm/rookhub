@@ -406,7 +406,7 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
     const doc = await render(390, `<main class="wrap"><section class="cta" id="cta"><div class="cta-head"><h2>In der Runde gespielt? Partien hochladen</h2>
       <button class="chk-btn">i</button></div><div class="cta-actions"><a class="btn-pri" id="a1">Formular fotografieren</a><a class="btn-sec" id="a2">PGN</a></div></section>
       <article class="fixture" id="fx"></article>
-      <p class="stand share-stand" id="st">Nur zum Ansehen<span class="desk-only"> · Stand der Daten: 27.09.2026 21:00</span> · <span class="desk-only">Link </span>gültig bis 14.11.2026</p></main>`);
+      <p class="stand share-stand" id="st"><span class="desk-only">Stand der Daten: 27.09.2026 21:00 · </span>Link gültig bis 14.11.2026</p></main>`);
     expect(box(doc, 'cta').height).toBeLessThanOrEqual(130);
     expect(box(doc, 'st').top).toBeGreaterThanOrEqual(box(doc, 'fx').bottom + 8);   // d13: hinter der Begegnung, kein negativer Abstand
     expect(box(doc, 'a2').top).toBe(box(doc, 'a1').top);
@@ -532,18 +532,49 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
   });
 
   // UI-Sweep 2026-12-25 (d14)
-  const longReplay = `<div class="replay-body"><div class="replay-board" style="height:320px"></div><div class="replay-moves rh-scroll-hint-y" id="mv"><ol>${
+  const longReplay = `<div class="replay-body"><div class="replay-board" id="rb"><div style="height:392px"></div></div><div class="replay-moves rh-scroll-hint-y" id="mv"><ol>${
     Array.from({ length: 46 }, (_, i) => `<li id="m${i}"><span class="muted">${i + 1}.</span> <button type="button" class="mv">Sf3</button> <button type="button" class="mv" id="b${i}">Sf6</button></li>`).join('')}</ol></div></div>`;
 
   it('Nachspielen: eine Zeile je Vollzug untereinander, breit im Rollkasten, am Handy ohne', async () => {
     const desk = await render(1000, longReplay);
     for (let i = 1; i < 46; i++) expect(box(desk, `m${i}`).top).toBeGreaterThanOrEqual(box(desk, `m${i - 1}`).bottom - 0.5);
     expect(Math.abs(box(desk, 'b0').top - box(desk, 'm0').top)).toBeLessThan(6);      // Schwarz in derselben Zeile
-    expect(box(desk, 'mv').height).toBeLessThanOrEqual(360);
+    expect(Math.abs(box(desk, 'mv').bottom - box(desk, 'rb').bottom)).toBeLessThanOrEqual(1);
+    expect(desk.getElementById('mv')!.scrollHeight).toBeGreaterThan(desk.getElementById('mv')!.clientHeight);
     frame!.remove();
     const phone = await render(390, longReplay);
     expect(phone.getElementById('mv')!.scrollHeight).toBe(phone.getElementById('mv')!.clientHeight);
     expect(box(phone, 'm45').bottom).toBeLessThanOrEqual(box(phone, 'mv').bottom + 1);
+  });
+
+  it('Geteilte Partie: Zugliste endet mit der Brettspalte, auch bei großem Brett', async () => {
+    for (const [w, h] of [[1366, 768], [1920, 1080]]) {
+      const doc = await render(w, `<main class="wrap mid"><lh-shared-game-page>${longReplay.replace('height:392px', 'aspect-ratio:1;border-bottom:72px solid')}</lh-shared-game-page></main>`);
+      frame!.style.height = `${h}px`;
+      expect(Math.abs(box(doc, 'mv').bottom - box(doc, 'rb').bottom)).toBeLessThanOrEqual(1);
+      expect(box(doc, 'mv').height).toBeGreaterThanOrEqual(box(doc, 'rb').width - 1);
+      frame!.remove();
+    }
+  });
+
+  it('Nachspielen: Blätterknöpfe nie breiter als das auf 8 px eingerastete Brett', async () => {
+    const nav = (id: string, w: number) => `<div style="width:${w}px"><div class="replay-nav" id="${id}"><button>◀</button><button>▶</button></div></div>`;
+    const doc = await render(1000, nav('a', 468) + nav('b', 640));
+    expect(box(doc, 'a').width).toBe(464);
+    expect(box(doc, 'b').width).toBe(640);
+    // mittig wie das Brett (.cg-square { margin: 0 auto }): der Rest verteilt sich links und rechts gleich
+    const col = doc.getElementById('a')!.parentElement!.getBoundingClientRect();
+    expect(box(doc, 'a').left - col.left).toBe(2);
+    expect(col.right - box(doc, 'a').right).toBe(2);
+  });
+
+  // d15-l-gesamtzeile-erw-versalien: nur die Gesamtzeile schrieb „ERW. 35 %“
+  it('Trefferquoten: „erw. 35 %“ in der Gesamtzeile ohne Versalien, ihr Titel weiter in Versalien', async () => {
+    const doc = await render(1000, `<table class="src-tbl stats-tbl"><tbody><tr class="src-group total"><th scope="row" id="t">Gesamt</th>
+      <td class="num">40 %<span class="exp" id="e">erw. 35 %</span></td></tr></tbody></table>`);
+    expect(style(doc, 'e').textTransform).toBe('none');
+    expect(style(doc, 'e').letterSpacing).toMatch(/^(normal|0px)$/);
+    expect(style(doc, 't').textTransform).toBe('uppercase');
   });
 
   it('Formularliste: langer Status bricht um, die Knöpfe bleiben in derselben Zeile rechts', async () => {
@@ -584,5 +615,79 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
     expect(style(doc, 'td').borderTopLeftRadius).toBe('0px');
     expect(style(doc, 'sec').borderTopLeftRadius).toBe('6px');
     expect(box(doc, 'seg').width).toBeLessThan(box(doc, 'rh').width / 2);
+  });
+
+  // UI-Sweep 2026-12-30 (d15)
+  it('Import-Übersicht am Handy: Filter 2 × 2, einzeilig, je ≥ 44 px', async () => {
+    const labels = ['Alle', 'Nicht importiert', 'Noch nicht vorhanden', 'Nicht erkannt'];
+    const doc = await render(390, `<main class="wrap"><section class="panel"><div class="review-head"><div class="seg" id="seg">${
+      labels.map((l, i) => `<button type="button" id="f${i}">${l}&nbsp;(12)</button>`).join('')}</div></div></section></main>`);
+    void doc.body.offsetWidth;
+    await doc.fonts.ready;
+    expect(box(doc, 'f1').top).toBe(box(doc, 'f0').top);
+    expect(box(doc, 'f3').top).toBe(box(doc, 'f2').top);
+    expect(box(doc, 'f2').top).toBeGreaterThanOrEqual(box(doc, 'f0').bottom);
+    for (const i of [0, 1, 2, 3]) {
+      expect(lines(doc, `f${i}`)).withContext(labels[i]).toBe(1);
+      expect(box(doc, `f${i}`).height).toBeGreaterThanOrEqual(44);
+    }
+    expect(doc.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+  });
+
+  it('Spielerkarte: Weiterscroll-Schatten auf deckender Fläche, eingebettet ohne', async () => {
+    const doc = await render(1000, '<dialog class="card" id="c" open></dialog><dialog class="card inline" id="i" open></dialog><article class="fixture" id="fx"></article>');
+    expect(style(doc, 'c').backgroundAttachment).toBe('local, scroll');
+    expect(style(doc, 'c').backgroundColor).toBe(style(doc, 'fx').backgroundColor);
+    expect(style(doc, 'c').backgroundImage).toContain('radial-gradient');
+    expect(style(doc, 'i').backgroundImage).toBe('none');
+    expect(style(doc, 'i').backgroundColor).toBe(style(doc, 'fx').backgroundColor);
+  });
+
+  /** Senkrechte Mitte des Textes in einem Element. */
+  const textMid = (doc: Document, id: string) => {
+    const r = doc.createRange();
+    r.selectNodeContents(doc.getElementById(id)!);
+    const b = r.getBoundingClientRect();
+    return (b.top + b.bottom) / 2;
+  };
+
+  it('Vereinspartien: „Partien hinzufügen“ in der Suchzeile senkrecht mittig beschriftet', async () => {
+    const doc = await render(1000, `<main class="wrap mid"><div class="club-search"><input type="search"><button class="btn-sec">Suchen</button>
+      <a class="btn-pri search-add cg-wide" id="add" href="#">Partien hinzufügen</a></div></main>`);
+    const b = box(doc, 'add');
+    expect(Math.abs(textMid(doc, 'add') - (b.top + b.bottom) / 2)).toBeLessThanOrEqual(1);
+  });
+
+  it('Vereinspartien am Handy: aufgeklappte Zeilen (colspan) zerlegen die Karten nicht', async () => {
+    const extra = (c: string) => `<tr class="${c}"><td colspan="9" id="${c}">Inhalt</td></tr>`;
+    const doc = await render(390, `<main class="wrap"><div class="roster-scroll club-scroll" id="s"><table class="rtable club-table"><tbody>
+      <tr class="game"><td class="num">2026</td><td class="card-cell" id="card"><div class="gc-head"><span class="gc-names" id="names"><span class="gc-side">Muster, Anna</span>
+        <span class="gc-vs">–</span><span class="gc-side">Beispiel, Bernd</span></span><b class="gc-result" id="res">1–0</b></div>
+        <div class="gc-foot"><div class="gc-meta muted small">2026 · 1.d4 Sf6 2.Sc3 d5 3.Lf4 Lf5 4.e3 e6 5.Sf3 c5</div>
+        <div class="row-acts gc-acts" id="acts"><button class="btn-link">Nachspielen</button><button class="btn-link more-btn">⋮</button></div></div></td></tr>
+      ${extra('dup-row')}${extra('prov-row')}${extra('edit-row')}</tbody></table></div></main>`);
+    const s = box(doc, 's');
+    for (const id of ['card', 'dup-row', 'prov-row', 'edit-row']) expect(Math.abs(box(doc, id).width - s.width)).withContext(id).toBeLessThanOrEqual(1);
+    expect(box(doc, 'res').left).toBeGreaterThanOrEqual(box(doc, 'names').right);
+    expect(box(doc, 'acts').right).toBeLessThanOrEqual(box(doc, 'card').right);
+    expect(doc.getElementById('s')!.scrollWidth).toBeLessThanOrEqual(doc.getElementById('s')!.clientWidth);
+  });
+
+  it('Partieformular: erster Satz ohne zusätzlichen Absatzabstand über sich', async () => {
+    const doc = await render(1000, '<section class="panel" id="p"><p class="small muted info-inline scan-intro" id="i">Claude liest das Foto.</p></section>');
+    expect(box(doc, 'i').top - box(doc, 'p').top).toBeLessThanOrEqual(18);
+  });
+
+  it('Verein ändern: Felder und Gruppensuche enden an derselben Kante', async () => {
+    const doc = await render(1200, `<main class="wrap mid"><section class="panel club-edit"><form><label class="field">Name <input id="n"></label></form>
+      <label class="field group-search">Gruppe hinzufügen <input type="search" id="g"></label></section></main>`);
+    expect(Math.abs(box(doc, 'n').right - box(doc, 'g').right)).toBeLessThanOrEqual(1);
+    expect(box(doc, 'n').width).toBeLessThanOrEqual(570);
+  });
+
+  it('Vereine-Tabelle: „Bearbeiten“ auf der Linie des Zeilentexts', async () => {
+    const doc = await render(1200, `<table class="rtable clubs-tbl"><tbody><tr><td class="club-name">SK Testdorf</td><td id="d">30.12.2026</td>
+      <td><button type="button" class="btn-link" id="e">Bearbeiten</button></td></tr></tbody></table>`);
+    expect(Math.abs(textMid(doc, 'd') - textMid(doc, 'e'))).toBeLessThanOrEqual(1);
   });
 });

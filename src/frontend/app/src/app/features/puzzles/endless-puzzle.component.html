@@ -147,7 +147,7 @@
                   </div>
                 </div>
                 @if (activeFilterThemes.length) {
-                  <div class="theme-filter-bar" [title]="'puzzles.filters.worstTags' | translate">
+                  <div class="theme-filter-bar" [title]="(config.worstTags ? 'puzzles.filters.worstTags' : 'endless.config.themes') | translate">
                     <mat-icon>filter_alt</mat-icon>
                     @for (t of activeFilterThemes; track t) { <span class="theme-chip" [class.matched]="themeMatched(t)">{{ t | puzzleTheme }}</span> }
                   </div>
@@ -188,8 +188,10 @@
                 (analyzeClicked)="analyzeCurrentPuzzle()"
                 [canRoom]="isLoggedIn"
                 (roomClicked)="openRoom()"
+                (reviewFirst)="reviewFirst()"
                 (reviewPrev)="reviewPrev()"
                 (reviewNext)="reviewNext()"
+                (reviewLast)="reviewLast()"
                 (showOriginalSolutionClicked)="showOriginalSolution()"
               />
               @if (shownHints.length && !reviewMode && (state === 'AWAITING_USER_MOVE' || state === 'THINKING' || state === 'PLAYING')) {

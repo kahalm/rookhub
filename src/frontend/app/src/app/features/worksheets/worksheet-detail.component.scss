@@ -67,7 +67,6 @@
 .wd-save-row mat-form-field { flex: 1 1 240px; }
 
 .wd-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
-.wd-empty mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
 
 .wd-list { display: flex; flex-direction: column; gap: 8px; }
 /* `flex-direction: row` MUSS hier stehen: eine mat-card ist selbst ein Flex-Container mit
@@ -148,7 +147,7 @@
 .wd-share-url {
   flex: 1 1 auto; min-width: 0; padding: 0.45rem; border-radius: 4px; font-size: 0.85rem;
   border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
-  background: var(--mat-sys-surface-container, #f5f5f5); color: inherit;
+  background: var(--mat-sys-surface-container, #f5f5f5); color: inherit; text-overflow: ellipsis;
 }
 /* d6-rk-blatt-qr-karte-fliesstext: die Lösungswarnung steht als kurzer Satz IN der QR-Karte unter dem Link. */
 .wd-warn { margin: 0.5rem 0 0; font-size: 0.8rem; }

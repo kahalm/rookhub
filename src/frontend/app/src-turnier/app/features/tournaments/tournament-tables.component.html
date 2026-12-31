@@ -126,7 +126,7 @@
       </div>
     }
     <!-- Desktop: full table -->
-    <div class="table-scroll desktop-only">
+    <div class="table-scroll desktop-only" [hidden]="!!playerQuery.trim() && shownPlayers.length === 0">
       <table mat-table [dataSource]="visiblePlayers" matSort (matSortChange)="onDesktopPlayerSort($event)" class="full-width">
         <ng-container matColumnDef="fav">
           <th mat-header-cell *matHeaderCellDef></th>

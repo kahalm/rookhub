@@ -10,8 +10,8 @@ export interface PlanOrphan { chapter: string; rules: number; }
 
 /** Ein Halbzug: SAN (englisch), Felder und die Figurenstellung DANACH (erstes FEN-Feld). */
 export interface PlanMove { san: string; from: string; to: string; fen: string; }
-/** `variation`: Nebenvariante der Linie, mit den Zügen davor. */
-export interface PlanLine { gameIndex: number; name: string; moves: PlanMove[]; variation?: boolean; }
+/** `number`: Platz im Kapitel ab 1, wie in der Linienliste. `variation`: Nebenvariante der Linie, mit den Zügen davor. */
+export interface PlanLine { gameIndex: number; number: number; name: string; moves: PlanMove[]; variation?: boolean; }
 
 /** Ein Zug der trainierten Seite, je Stellung davor einmal. `origin` = Ausgangsfeld der Figur in der Grundstellung. */
 export interface PlanEvent { origin: string; piece: string; san: string; ply: number; first: boolean; lines: number[]; }

@@ -7,13 +7,13 @@
     <app-share-unavailable textKey="worksheets.solve.notFound" />
   } @else if (total === 0) {
     <mat-card class="wsv-empty empty-state">
-      <mat-icon>assignment</mat-icon>
+      <app-gold-icon name="worksheet" />
       <p>{{ 'worksheets.detail.empty' | translate }}</p>
     </mat-card>
   } @else if (done) {
     <!-- Schlussbild: was auf Anhieb saß. Kein Konto, kein Server — nur diese Sitzung. -->
     <mat-card class="wsv-done">
-      <mat-icon>flag</mat-icon>
+      <app-gold-icon name="trophy" />
       <h1>{{ sheet.name }}</h1>
       <p class="wsv-score">{{ 'worksheets.solve.score' | translate: { solved: solvedCount, total: total } }}</p>
       <button mat-flat-button color="primary" (click)="restart()">
@@ -97,7 +97,7 @@
         } @else if (hintTexts.length > 0 && canShowMoreHints) {
           <button mat-button type="button" (click)="showNextHint()" data-testid="wsv-hint">
             <mat-icon>tips_and_updates</mat-icon>{{ (t.hints.level === 0 ? 'solver.hints.show' : 'solver.hints.next') | translate }}
-            @if (t.hints.level > 0) { <span class="wsv-hint-count" [attr.title]="'puzzles.hints.shownOf' | translate: { n: t.hints.level, total: hintTexts.length }">{{ t.hints.level }}/{{ hintTexts.length }}</span> }
+            ({{ t.hints.level + 1 }}/{{ hintTexts.length }})
           </button>
         }
         @if (t.solution.length > 0 && !t.finished) {
@@ -105,8 +105,7 @@
             <mat-icon>visibility</mat-icon>{{ 'worksheets.solve.showSolution' | translate }}
           </button>
         }
-        <span class="wsv-spacer"></span>
-        <button mat-flat-button color="primary" (click)="next()">
+        <button mat-flat-button color="primary" class="wsv-next" (click)="next()">
           {{ (atEnd ? 'worksheets.solve.finish' : 'common.next') | translate }}
           <mat-icon>chevron_right</mat-icon>
         </button>

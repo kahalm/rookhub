@@ -19,6 +19,23 @@ export const leagueWithSeason = (name: string | null | undefined, season: string
 /** Für Nachrichten: „Spg Fügen-Mayrhofen/Zillertal/" → „Fügen-Mayrhofen/Zillertal". */
 export const shortTeam = (s: string | null | undefined): string => tn(s).replace(/^Spg\.?\s+/i, '');
 
+/**
+ * Brettergebnis zur Anzeige (DESIGN 8.4, d15): „1–0“, „0–1“, „½–½“ mit Halbgeviertstrich, kampflos „+ : −“, „− : +“, „− : −“
+ * (Minuszeichen U+2212, geschützte Leerzeichen). Leer und „*“ ergeben einen leeren Text, Unbekanntes bleibt, wie es kam.
+ * Nur Anzeige: Die Quelle liefert „1 - 0“ bzw. „+ - -“, zerlegt und getauscht wird immer der Rohwert.
+ */
+export function boardResult(r: string | null | undefined): string {
+  const raw = String(r ?? '').trim();
+  if (raw === '*') return '';
+  const compact = raw.replace(/\s+/g, '').replace(/1\/2/g, '½');
+  const points = /^([01½])[-–:]([01½])$/.exec(compact);
+  if (points) return `${points[1]}–${points[2]}`;
+  const forfeit = /^([-+−])[-–:]([-+−])$/.exec(compact);
+  if (!forfeit) return raw;
+  const sign = (s: string) => s === '+' ? '+' : '\u2212';
+  return `${sign(forfeit[1])}\u00a0:\u00a0${sign(forfeit[2])}`;
+}
+
 const DE: Record<string, string> = { N: 'S', B: 'L', R: 'T', Q: 'D', K: 'K' };
 
 /** SAN englisch → deutsch (S, L, T, D): „1.e4 c5 2.Nf3" → „1.e4 c5 2.Sf3". */

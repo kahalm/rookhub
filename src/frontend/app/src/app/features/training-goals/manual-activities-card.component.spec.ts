@@ -1,6 +1,13 @@
 import { LOCALE_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
+import { By } from '@angular/platform-browser';
+import { MatSelect } from '@angular/material/select';
 import { of } from 'rxjs';
+import { SnackbarService } from '../../core/snackbar.service';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { TrainingGoalService } from './training-goals.service';
 import { registerFormatLocaleData } from '../../core/locale-data';
 import { ManualActivitiesCardComponent } from './manual-activities-card.component';
 
@@ -84,5 +91,75 @@ describe('ManualActivitiesCardComponent Art-Feld (d12-rk-offline-aktivitaet-art-
         expect(m.kindsShort[k].length).withContext(`${lang}.${k} kurz`).toBeLessThanOrEqual(16);
       }
     }
+  });
+});
+
+describe('ManualActivitiesCardComponent Anzahlfeld (d15-rk-aktivitaet-feldname-klein-en)', () => {
+  it('am Anzahlfeld steht je Art „Partien“ oder „Minuten“', () => {
+    registerFormatLocaleData();
+    for (const [kind, key] of [['OtbGame', 'amountGames'], ['OfflineStudy', 'amountMinutes']] as const) {
+      TestBed.configureTestingModule({
+        imports: [ManualActivitiesCardComponent],
+        providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), { provide: LOCALE_ID, useValue: 'de' },
+          { provide: TrainingGoalService, useValue: {} }, { provide: SnackbarService, useValue: {} }, { provide: ConfirmService, useValue: {} }],
+      });
+      const fixture = TestBed.createComponent(ManualActivitiesCardComponent);
+      fixture.componentInstance.manualEdit.kind = kind;
+      fixture.detectChanges();
+      const field = (fixture.nativeElement as HTMLElement).querySelector('input[type=number]')!.closest('mat-form-field')!;
+      expect(field.querySelector('mat-label')!.textContent!.trim()).withContext(kind).toBe('trainingGoals.manual.' + key);
+      TestBed.resetTestingModule();
+    }
+  });
+
+  it('beide Feldnamen in jeder gepflegten Sprache großgeschrieben', async () => {
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      const res = await fetch(`/i18n/${lang}.json`).then(r => r.ok ? r : fetch(`/base/i18n/${lang}.json`));
+      const m = (await res.json()).trainingGoals.manual;
+      for (const v of [m.amountGames, m.amountMinutes] as string[]) expect(v).withContext(lang).toMatch(/^\p{Lu}/u);
+    }
+  });
+});
+
+describe('ManualActivitiesCardComponent Mengenfeld und Artliste', () => {
+  function render() {
+    registerFormatLocaleData();
+    const service = { addManual: jasmine.createSpy('addManual').and.returnValue(of({})) };
+    TestBed.configureTestingModule({
+      imports: [ManualActivitiesCardComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }), { provide: LOCALE_ID, useValue: 'de' },
+        { provide: TrainingGoalService, useValue: service }, { provide: SnackbarService, useValue: { success: () => {} } }, { provide: ConfirmService, useValue: {} }],
+    });
+    const fixture = TestBed.createComponent(ManualActivitiesCardComponent);
+    document.body.appendChild(fixture.nativeElement);
+    fixture.componentInstance.manualEdit.kind = 'OfflineStudy';
+    fixture.detectChanges();
+    return { fixture, service, host: fixture.nativeElement as HTMLElement };
+  }
+
+  it('0, leer und zu viel werden nicht gespeichert, der Satz am Feld nennt den Bereich; 45 geht mit Enter durch', async () => {
+    const { fixture, service, host } = render();
+    await fixture.whenStable();
+    const input = host.querySelector('input[type=number]') as HTMLInputElement;
+    for (const bad of ['0', '', '601']) {
+      input.value = bad;
+      input.dispatchEvent(new Event('input'));
+      fixture.componentInstance.saveManual();
+      fixture.detectChanges();
+      expect(service.addManual).withContext(bad).not.toHaveBeenCalled();
+      expect(host.querySelector('mat-error')?.textContent).withContext(bad).toContain('trainingGoals.manual.amountRange');
+    }
+    input.value = '45';
+    input.dispatchEvent(new Event('input'));
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    expect(service.addManual).toHaveBeenCalledOnceWith(jasmine.objectContaining({ amount: 45, kind: 'OfflineStudy' }));
+    host.remove();
+  });
+
+  it('die aufgeklappte Artliste wächst mit dem Text statt auf Feldbreite abzuschneiden', () => {
+    const { fixture, host } = render();
+    const select = fixture.debugElement.query(By.directive(MatSelect)).componentInstance as MatSelect;
+    expect(select.panelWidth).toBe('');
+    host.remove();
   });
 });

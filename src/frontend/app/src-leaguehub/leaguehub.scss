@@ -168,20 +168,20 @@ main.wrap.mid > lh-club-add-page:has(lh-club-import-review) { max-width: 1440px;
 .stand .add-games { margin-left: auto; }
 .add-games .add-plus, .add-games .add-short { display: none; }
 @media (max-width: 640px) {
-  .btn-pri.add-games { min-width: 44px; text-align: center; white-space: nowrap; }
+  .stand .add-games { min-width: 44px; text-align: center; white-space: nowrap; }
   .add-games .add-plus { display: inline; margin-right: 4px; }
   .add-games .add-short { display: inline; }
   .add-games .add-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 380px) {
-  .btn-pri.add-games { font-size: 22px; padding-top: 10px; padding-bottom: 10px; }   /* 22 + 20 + Rand ≥ 44 */
+  .stand .add-games { font-size: 22px; padding-top: 10px; padding-bottom: 10px; }   /* 22 + 20 + Rand ≥ 44 */
   .add-games .add-plus { margin-right: 0; }
   .add-games .add-short { display: none; }
 }
 /* z2-l-verein-steuerzeilen: ab 641 px Anzahl + „PGN herunterladen" neben der Überschrift, „Partien hinzufügen" am Ende der
    Suchzeile; die Zählerzeile bleibt nur für Meldungen (leer = weg). Am Handy umgekehrt (.cg-wide / .cg-narrow). */
 .club-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; }
-.club-search .search-add { margin-left: auto; }
+.club-search .search-add { margin-left: auto; display: inline-flex; align-items: center; }
 @media (min-width: 641px) {
   .cg-narrow { display: none !important; }
   .club-stand:not(:has(.update-msg:not(:empty))) { display: none; }
@@ -232,6 +232,9 @@ main.wrap.mid > lh-club-add-page:has(lh-club-import-review) { max-width: 1440px;
   .pairings .num { width: 1.4em; }
   .pairings .pw, .pairings .pb { overflow-wrap: anywhere; }
   .pairings .elo { display: block; }
+  .pairings .pb-in { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px; align-items: baseline; }
+  .pairings .pb-in .elo { grid-column: 1; grid-row: 2; }
+  .pairings .pb-in .pb-sq { grid-column: 2; grid-row: 1; margin-left: 0; position: relative; top: 1px; }
   .pairings .pg .pg-acts { flex-direction: column; gap: 2px; }
   .pairings .pg lh-game-badges { flex-direction: column; margin-right: 0; }
   /* d9-l-prognose-brettpaarung-handy-namen-umbruch: die unsichtbaren Platzhalter `.gb-slot` halten nur in breiten Tabellen
@@ -316,12 +319,17 @@ details.roster summary { cursor: pointer; font: 600 17px/1.3 var(--cond); }
 /* z1-l-uebertragungen-kopf: die Unterlinie als Schatten — border-bottom am th klebt bei border-collapse nicht mit. */
 .rtable thead th { position: sticky; top: 0; z-index: 2; background: var(--paper); box-shadow: inset 0 -1px 0 var(--line); }
 .panel .rtable thead th, .fixture .rtable thead th, .card .rtable thead th { background: var(--surface); }
-@media (min-width: 641px) { .roster-scroll.club-scroll { overflow-x: visible; } }
+@media (min-width: 641px) {
+  .roster-scroll.club-scroll { overflow-x: visible; }
+  .club-table tr.game { scroll-margin-top: 40px; }   /* ?bearbeiten= rollt zur Zeile: unter dem klebenden Kopf (≈ 29 px) */
+}
 /* Übertragungen bleiben auch am Handy eine Tabelle („Ort" ausgeblendet, passt) — Kopf klebt in allen Breiten. */
 .roster-scroll.bc-scroll { overflow-x: visible; }
 .rtable td { padding: 6px 6px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .rtable td.num, .rtable th.num { text-align: right; white-space: nowrap; }
 .rtable .small { color: var(--muted); font-size: 14px; }
+/* Ein Fehler bleibt auch klein und in der Tabelle rot (d15-Nachprüfung: „Diese Partie darfst du nicht ändern.“ stand grau da). */
+.rtable .small.err { color: var(--red); }
 .acc-cell a { color: inherit; }
 
 /* Leerzustände, Anmeldung */
@@ -443,7 +451,7 @@ lh-game-sources { display: block; }
 .stats-tbl .src-sub { margin-left: 0; max-width: none; }
 .stats-tbl tr.mine td { font-weight: 600; }
 .stats-tbl .total th { text-align: left; }
-.src-scroll { overflow-x: auto; max-width: 720px; }
+.src-scroll { overflow-x: auto; max-width: 720px; --rh-scroll-bg: var(--surface); }
 .src-tbl { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
 .src-tbl caption { text-align: left; font: 600 13px/1.3 var(--cond); letter-spacing: .03em; text-transform: uppercase; color: var(--muted); padding-bottom: 4px; }
 .src-tbl thead th { font: 600 12px/1.2 var(--cond); letter-spacing: .04em; text-transform: uppercase; color: var(--muted); text-align: left;
@@ -460,7 +468,7 @@ lh-game-sources { display: block; }
 .src-share i { display: block; height: 4px; border-radius: 2px; background: var(--track); overflow: hidden; }
 .src-share i b { display: block; height: 100%; min-width: 1px; background: var(--bar); }
 .src-share i b.top { background: var(--red); }
-@media (max-width: 479.98px) { .src-tbl { font-size: 13px; } .src-tbl td, .src-tbl thead th { padding: 4px 6px; } }
+@media (max-width: 479.98px) { .src-tbl { min-width: 0; font-size: 13px; } .src-tbl .hide-s { display: none; } .src-tbl td, .src-tbl thead th { padding: 4px 6px; } }
 /* b1-l-prognose-info-tabellen-handy: Treffer- und Kalibrierungstabelle am Handy ohne 440-px-Mindestbreite — Top 2/Top 3 und
    „eingetroffen“ lagen sonst ungesehen rechts im waagrecht scrollenden Kasten. Weg fallen die Nebenangaben: die Rundenzeile
    unter dem Liganamen (steht oben „Je Runde“) und die Spalte „Prognosen“ (Anzahl). */
@@ -513,15 +521,20 @@ button.pl {
 button.pl:hover { text-decoration-color: var(--ink); }
 .card {
   width: min(680px, calc(100vw - 24px)); max-height: calc(100vh - 32px); padding: 0;
-  border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 10px; background-color: var(--surface); color: var(--ink);
+  /* Weiterscroll-Schatten wie .rh-scroll-hint (DESIGN 5.6): der Dialog rollt selbst */
+  background-image: linear-gradient(to bottom, transparent, var(--surface) 70%),
+    radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent);
+  background-position: center bottom; background-size: 100% 32px, 100% 14px; background-repeat: no-repeat; background-attachment: local, scroll;
 }
+.card.inline { background-image: none; }
 .card::backdrop { background: rgb(10 14 20 / .55); }
 /* z-index: der klebende Kopf liegt über positionierten Inhalten der Karte (am Handy Spielernamen im Eröffnungsbaum mit ihrer
    Trefferfläche, UX-069; Brett-Figuren) — ohne malten sie beim Scrollen über Kopf und ✕ und fingen dort die Tipps ab. */
 .card-head { display: flex; justify-content: space-between; gap: 12px; padding: 16px 18px 8px; position: sticky; top: 0; z-index: 20; background: var(--surface); border-bottom: 1px solid var(--line); }
 .card-head h2 { margin: 0; font: 600 24px/1.15 var(--cond); }
 .card-meta { margin: 4px 0 6px; color: var(--muted); font-size: 15px; }
-.card-meta a { color: inherit; }
+.card-meta a { color: inherit; white-space: nowrap; }   /* „FIDE-Profil“ bricht nicht am Bindestrich um (d15) */
 .card-close { font-size: 20px; line-height: 1; background: none; border: 0; color: var(--muted); cursor: pointer; padding: 4px 6px; height: fit-content; }
 .card-body { padding: 8px 18px 18px; }
 .card h3 { margin: 16px 0 6px; font: 600 18px/1.2 var(--cond); }
@@ -533,6 +546,10 @@ button.pl:hover { text-decoration-color: var(--ink); }
    lagen sonst 200–300 px Leerraum dazwischen). */
 .card table.stats { max-width: 640px; }
 .card table.stats td.num { width: 1%; padding-left: 14px; }
+/* Eröffnungsname einzeilig, zu lange kürzen mit „…“: max-width 0 lässt der Spalte nur den Platz, den die Zahlen übrig lassen.
+   Am Handy rücken die Zahlen zusammen, damit „Englisch (1.c4)“ auch neben vierstelligen Zahlen ganz dasteht. (d15) */
+.card table.stats td.opening-name { width: 97%; max-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) { .card table.stats td.num { padding-left: 6px; } }
 .card .tag { font-size: 12px; border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; margin-left: 6px; color: var(--muted); white-space: nowrap; }
 .card .acc a { color: var(--ink); font-weight: 600; }
 .card .actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 10px; }
@@ -622,6 +639,7 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .club-intro p { margin: 0 0 14px; max-width: 70ch; }
 .club-h3 { margin: 16px 0 8px; font: 600 18px/1.2 var(--cond); }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; min-width: 0; }
+.panel > .scan-intro { margin-top: 0; }
 .panel .actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 12px; }
 /* „Zug löschen" abgesetzt von „Stimmt so" (UX-070): rot, ganz rechts in der Zeile. */
 .actions .btn-link.del { color: var(--red); margin-left: auto; }
@@ -718,8 +736,9 @@ button.pl:hover { text-decoration-color: var(--ink); }
   .club-table thead { display: none; }
   .club-table tr.game > td { display: none; }
   .club-table tr.game > td.card-cell { display: block; padding: 10px 2px 4px; }
-  /* Absicherung (d6): die Karten-Tabelle ist nie breiter als ihr Container, egal was eine Karte enthält. */
-  .club-table { table-layout: fixed; }
+  /* Als Blöcke, nicht als Tabelle: eine Zeile mit colspan (Formular, Nachspielen, Hinweise) spannte sonst neun Spalten auf, und die
+     Karte bekam nur eine davon. So ist die Karte auch nie breiter als ihr Container (d6). */
+  .club-table, .club-table > tbody, .club-table > tbody > tr, .club-table > tbody > tr:not(.game) > td { display: block; }
 }
 /* a1-l-vereinspartien-tablet-eroeffnung: am Tablet (Tabelle 641–960 px) nahmen die einzeiligen Namen samt Elo den Platz und die
    Eröffnung schrumpfte auf „1.d4 Sf…" — sie behält ≥ 14ch. b1-l-vereinspartien-tablet-namen: der Name ist die Hauptinformation
@@ -856,6 +875,7 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .bc-page .bc-head h2 { margin: 0; }
 .bc-add { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin: 12px 0; }
 .bc-add .field { flex: 1 1 320px; margin: 0; }
+.bc-add .pick-reason { flex: 1 1 100%; }
 /* Kompakte Zeilen statt Karten (UI-Sweep 2026-10-10, l-broadcasts). */
 .bc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 4px; }
 .bc-only { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
@@ -914,7 +934,8 @@ lh-claim-prompt { display: block; }
 .claim { margin: 12px 0 0; padding: 12px 14px; border: 1.5px solid var(--ink); border-radius: 8px; }
 .claim p { margin: 0 0 10px; }
 .claim-done { margin: 12px 0 0; color: var(--ok); }
-.stats-tbl .exp { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+/* text-transform: die Gesamtzeile (.src-group) steht in Versalien, „erw. 35 %“ darin nicht. */
+.stats-tbl .exp { display: block; font-size: 11px; color: var(--muted); font-weight: 400; text-transform: none; letter-spacing: 0; }
 .cal-h { margin-top: 14px !important; }
 
 /* Vereine verwalten (0.700.0, /vereine) */
@@ -922,11 +943,12 @@ lh-claim-prompt { display: block; }
 /* a1-l-vereine-einleitung-info: ein Absatz statt Flex-Zeile (.info-line) — kein Umbruch in 72ch, das ⓘ am Satzende.
    b1-l-hinzufuegen-info-abgesetzt: allgemein als .info-inline (auch „Partien hinzufügen“). */
 .clubs-help, .info-inline { display: block; max-width: none; }
-:is(.clubs-help, .info-inline) .chk-btn { display: inline-flex; align-items: center; justify-content: center; vertical-align: -3px; margin-left: 6px; }
+:is(.clubs-help, .info-inline) .chk-btn { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; position: relative; top: -1px; margin-left: 6px; }
 /* d3-l-info-icon-allein-handy: das ⓘ nimmt sein letztes Wort mit in die nächste Zeile, statt allein darin zu hängen. */
 .info-inline .info-tail { white-space: nowrap; }
 .clubs-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 12px 0 4px; }
 .clubs-tbl { table-layout: auto; }
+.clubs-tbl tbody td { vertical-align: baseline; }   /* „Bearbeiten“ (.btn-link mit Polster) auf der Linie des Zeilentexts */
 .clubs-tbl .club-name { font-weight: 600; overflow-wrap: anywhere; }
 /* UI-Sweep 2026-10-10 (l-clubs-table): Namen nicht umbrechen, Region schmal mit der Quelle als grauer zweiter Zeile. */
 @media (min-width: 641px) { .clubs-tbl .club-name, .clubs-tbl .nowrap, .clubs-tbl th { white-space: nowrap; overflow-wrap: normal; } }
@@ -934,8 +956,7 @@ lh-claim-prompt { display: block; }
 .clubs-tbl .region-src { display: block; color: var(--muted); font-size: 12px; }
 .clubs-tbl .show-s { display: none; font-weight: 400; }
 .clubs-tbl tr.sel td { background: var(--paper); }
-.club-edit { margin-top: 16px; max-width: 760px; }
-.club-edit form { max-width: 560px; }
+.club-edit { margin-top: 16px; max-width: 600px; }
 .field-hint { font: 400 13px/1.35 var(--body); color: var(--muted); }
 .club-groups, .group-hits { list-style: none; margin: 0 0 8px; padding: 0; }
 .club-groups li, .group-hits li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px;

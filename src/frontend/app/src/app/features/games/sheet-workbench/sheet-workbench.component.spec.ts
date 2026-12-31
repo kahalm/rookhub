@@ -79,6 +79,26 @@ describe('SheetWorkbenchComponent', () => {
     expect(getComputedStyle(el.querySelector('.scan-side')!).display).toBe('none');
   });
 
+  it('Blätterknöpfe und Umschalter unter dem Brett am Handy ≥ 44 px, breit ohne Mindesthöhe', () => {
+    const css = ((SheetWorkbenchComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
+      .replace(/\[_ngcontent-[^\]]*\]/g, '');
+    const heights = (width: number) => {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = `width:${width}px;height:844px`;
+      document.body.appendChild(frame);
+      const doc = frame.contentDocument!;
+      doc.open();
+      doc.write(`<!doctype html><html><head><style>${css}</style></head><body><div class="board-nav"><button class="btn-sec">›</button></div>
+        <div class="board-nav"><div class="seg"><button aria-pressed="true">Lesart</button></div></div></body></html>`);
+      doc.close();
+      const h = Array.from(doc.querySelectorAll('button')).map(b => b.getBoundingClientRect().height);
+      frame.remove();
+      return h;
+    };
+    for (const h of heights(390)) expect(h).toBeGreaterThanOrEqual(44);
+    for (const h of heights(1000)) expect(h).toBeLessThan(44);
+  });
+
   // b1-l-korrigieren-zugliste-kasten (aus LeagueHub übernommen): einspaltig läuft die Zugliste mit der Seite, zweispaltig Kasten.
   it('Zugliste einspaltig ohne eigenen Rollbereich, sonst als Kasten; Brett höchstens 62vh', () => {
     const css = ((SheetWorkbenchComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')

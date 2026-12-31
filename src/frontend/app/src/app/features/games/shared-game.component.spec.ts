@@ -1,8 +1,10 @@
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { signal } from '@angular/core';
-import { BehaviorSubject } from 'rxjs';
+import { BehaviorSubject, of } from 'rxjs';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { AnalysisEngineService, AnalysisState } from '../analysis/analysis-engine.service';
 import { LiveEngineSession } from './live-engine-session';
+import { GAMES_LIST_VIEW_KEY, rememberGamesListView } from './games-list-view';
 import { ANALYSIS_PROVIDER_KEY } from '../analysis/analysis-settings';
 import { TestBed } from '@angular/core/testing';
 import { OverlayContainer } from '@angular/cdk/overlay';
@@ -369,6 +371,7 @@ describe('SharedGameComponent', () => {
     btn('nav-prev').click(); fixture.detectChanges();
     expect(l.fen(START)).toBe(AFTER_E4);
     expect(btn('nav-next').disabled).toBeFalse();
+    spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(true));   // Rückfrage vor Anfang/Ende (1.243.4)
     btn('nav-start').click(); fixture.detectChanges();
     expect(l.variation().length).toBe(0);
     expect(l.canRedo()).toBeTrue();                  // die Züge bleiben gemerkt
@@ -615,18 +618,34 @@ describe('SharedGameComponent', () => {
       // Brett | Zugliste (280) | Auswertung (clamp(420, 30vw, 520)), Brett = min(100vh − 250, 100vw − 280 − Auswertung − 140)
       // (0.735.0). „Kurz erzählt" über dem Brett zieht 80 px Höhe ab.
       const wide = window.innerWidth >= 1280;
+      // 100vw gemessen statt `innerWidth`: mit fest freigehaltener Rollleiste (styles.scss) zählt Chrome sie nicht mit.
+      const ruler = document.body.appendChild(document.createElement('div'));
+      ruler.style.width = '100vw';
+      const vw = ruler.getBoundingClientRect().width;
+      ruler.remove();
       const recap = el.querySelector('.recap') ? 80 : 0;
-      const sideWidth = Math.min(520, Math.max(420, window.innerWidth * 0.3));
+      // d15: von 1280 bis unter 1440 px stehen die Kopf-Knöpfe in einer eigenen Zeile, das Brett gibt dafür 48 px Höhe ab
+      // (298 statt 250). Sichtbar wird das nur, wenn die Höhe das Brett begrenzt: im Chrome der CI ist das Fenster
+      // innen niedriger als in der lokalen Headless-Shell, dort war dieser Spec deshalb rot (1.243.0).
+      const ownRow = wide && window.innerWidth < 1440 && !!el.querySelector('.header-actions > :not(.game-menu, mat-menu)');
+      const headRoom = ownRow ? 298 : 250;
+      const sideWidth = Math.min(520, Math.max(420, vw * 0.3));
       const expected = Math.min(760, Math.max(360, wide
-        ? Math.min(window.innerHeight - 250 - recap, window.innerWidth - 280 - sideWidth - 140)
-        : Math.min(window.innerHeight - 260 - recap, window.innerWidth - 440)));
+        ? Math.min(window.innerHeight - headRoom - recap, vw - 280 - sideWidth - 140)
+        : Math.min(window.innerHeight - 260 - recap, vw - 440)));
       expect(Math.abs(board.getBoundingClientRect().width - expected)).toBeLessThan(2);
       expect(Math.round(moves.getBoundingClientRect().width)).toBe(280);
       // Zugliste NEBEN dem Brett (gleiche Oberkante), nicht darunter.
       expect(Math.abs(moves.getBoundingClientRect().top - board.getBoundingClientRect().top)).toBeLessThan(2);
       // Auswertung: ab 1280 px eine dritte Spalte rechts der Zugliste, schmaler darunter.
       const side = (el.querySelector('.side-section') as HTMLElement).getBoundingClientRect();
-      if (wide) expect(side.left).toBeGreaterThanOrEqual(moves.getBoundingClientRect().right);
+      if (wide) {
+        expect(side.left).toBeGreaterThanOrEqual(moves.getBoundingClientRect().right);
+        // d15-rk-partieseite-seitenspalte-versetzt: die leere Zeitkurve hinterlässt keinen Abstand über der ersten Karte.
+        const first = Array.from(el.querySelectorAll('.side-section > *')).map(e => e.getBoundingClientRect()).find(r => r.height > 0)!;
+        expect(Math.abs(first.top - moves.getBoundingClientRect().top)).toBeLessThanOrEqual(1);
+        expect(el.querySelector('.side-section')!.classList).toContain('rh-scroll-hint-y');
+      }
       else expect(side.top).toBeGreaterThanOrEqual(board.getBoundingClientRect().bottom);
     } else {
       // Handy-Regeln: Brett volle Breite, Zugliste darunter.
@@ -853,6 +872,7 @@ describe('SharedGameComponent', () => {
   // ----- Eigene Partie als Seite (/games/:id, seit 0.513.0 — vorher ein Dialog) -----
 
   it('own mode: loads the game by id, uses the own analyze/evals urls, offers back and share', async () => {
+    rememberGamesListView('online', false);
     const { fixture, http } = await setup(true, true);
     fixture.detectChanges();
     http.expectOne('/api/games/4').flush({
@@ -866,7 +886,8 @@ describe('SharedGameComponent', () => {
 
     const el: HTMLElement = fixture.nativeElement;
     expect(fixture.componentInstance.flipped).toBeTrue();
-    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/games');
+    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/games?kind=online');   // Lasche, aus der man kam
+    sessionStorage.removeItem(GAMES_LIST_VIEW_KEY);
     expect(el.querySelector('.header .analyze')).not.toBeNull();
 
     (el.querySelector('button.analyze') as HTMLButtonElement).click();

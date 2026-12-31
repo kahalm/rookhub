@@ -33,7 +33,7 @@
            gar keinen Wert, nur „Umkreis" als Platzhalter — man sah nicht, dass gerade „Überall" gilt. -->
       <mat-select [ngModel]="filter.radiusKm ?? 0" (ngModelChange)="onRadiusChange($event)">
         <mat-option [value]="0">{{ 'tournamentDirectory.radius.any' | translate }}</mat-option>
-        @for (km of radii; track km) {
+        @for (km of radiusOptions(filter.radiusKm); track km) {
           <mat-option [value]="km">{{ 'tournamentDirectory.radius.km' | translate: { km: km } }}</mat-option>
         }
       </mat-select>
@@ -168,6 +168,7 @@
                        Liste, 0 auf der Karte" wie ein Fehler (Codereview F6-007). -->
                   <span class="located-only">{{ 'tournamentDirectory.pinsLocatedOnly' | translate }}</span>
                   @if (mapLoading()) { <span>{{ 'common.loading' | translate }}</span> }
+                  <app-help-hint class="low-help" [text]="'tournamentDirectory.help' | translate" />
                 </p>
               }
             }
@@ -176,7 +177,7 @@
       </div>
     </mat-tab>
 
-    <mat-tab [label]="'tournamentDirectory.tabs.calendar' | translate">
+    <mat-tab [label]="'common.datePicker.calendarLabel' | translate">
       <div class="tab-body">
         @if (tab === 'calendar') {
           @if (calendarFailed()) {

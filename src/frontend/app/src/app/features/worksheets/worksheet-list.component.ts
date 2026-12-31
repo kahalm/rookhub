@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCardModule } from '@angular/material/card';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatMenuModule } from '@angular/material/menu';
@@ -13,6 +14,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { PromptService } from '../../shared/prompt-dialog/prompt-dialog.component';
 import { WorksheetService, WorksheetSummary } from './worksheet.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
@@ -30,7 +32,7 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-worksheet-list',
   standalone: true,
-  imports: [IconLabelDirective, HelpHintComponent,
+  imports: [GoldIconComponent, IconLabelDirective, HelpHintComponent,
     CommonModule, FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule,
     MatIconModule, MatInputModule, MatMenuModule, MatProgressSpinnerModule, MatTooltipModule,
     TranslatePipe,
@@ -44,10 +46,10 @@ export class WorksheetListComponent implements OnInit {
   error = false;
   busy = false;
 
-  /** Name für „Zwischenablage als Aufgabenblatt speichern" bzw. für ein neues leeres Blatt. */
+  /** Name für „Zwischenablage als Aufgabenblatt speichern". */
   newName = '';
-  /** Leere Zwischenablage: Namensfeld für „Leeres Blatt“ erst nach Tipp (d2-rk-ws-list-clip). */
-  readonly emptyFormOpen = signal(false);
+  /** Name eines leeren Blatts, dessen Anlegen scheiterte — der nächste Dialog zeigt ihn wieder. */
+  private failedName = '';
 
   /** Aktives Themen-Filter; `null` = alle Blätter. */
   themeFilter: string | null = null;
@@ -58,6 +60,7 @@ export class WorksheetListComponent implements OnInit {
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
   private confirm = inject(ConfirmService);
+  private prompt = inject(PromptService);
 
   get clipboard(): WorksheetSummary | undefined { return this.sheets.find(s => s.isClipboard); }
 
@@ -123,15 +126,25 @@ export class WorksheetListComponent implements OnInit {
     });
   }
 
+  /** „Leeres Blatt“ im Seitenkopf: Name im Dialog, danach anlegen. */
+  newSheet(): void {
+    this.prompt.ask({
+      title: this.translate.instant('worksheets.list.newEmpty'),
+      saveLabel: this.translate.instant('worksheets.list.createEmpty'),
+      fields: [{ key: 'name', label: this.translate.instant('worksheets.list.nameLabel'), value: this.failedName, maxLength: 120, required: true }],
+    }).subscribe(values => { if (values) this.createEmpty(values['name']); });
+  }
+
   /** Leeres Blatt anlegen (wenn man von vornherein weiß, wie es heißen soll). */
-  createEmpty(): void {
-    const name = this.newName.trim();
+  createEmpty(rawName: string): void {
+    const name = rawName.trim();
     if (!name || this.busy) return;
     this.busy = true;
     this.worksheets.create(name).subscribe({
-      next: sheet => { this.busy = false; this.newName = ''; this.router.navigate(['/worksheets', sheet.id]); },
+      next: sheet => { this.busy = false; this.failedName = ''; this.router.navigate(['/worksheets', sheet.id]); },
       error: () => {
         this.busy = false;
+        this.failedName = name;
         this.snackbar.warn(this.translate.instant('worksheets.list.saveError'));
         this.cdr.markForCheck();
       },

@@ -16,6 +16,7 @@ export function inFrame<T>(el: HTMLElement, width: number, measure: (root: HTMLE
     }).join('\n').replaceAll('(pointer: coarse)', finger ? '(min-width: 0px)' : '(pointer: coarse)');
     if (finger) style.textContent += '\n* { scrollbar-width: none !important; }';
     doc.head.appendChild(style);
+    doc.documentElement.style.setProperty('scrollbar-gutter', 'auto');
     doc.body.style.overflow = 'hidden';   // kein Platz für einen Rollbalken, wie am Handy
     doc.documentElement.className = document.documentElement.className;
     doc.body.appendChild(doc.importNode(el, true));

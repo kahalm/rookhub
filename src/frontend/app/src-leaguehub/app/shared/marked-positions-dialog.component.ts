@@ -96,13 +96,15 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
     .mp-nav:not(:disabled):hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .mp-nav:focus-visible { outline: 2px solid currentColor; }
     .mp-sub { font-size: 0.85rem; opacity: 0.75; text-align: center; margin-bottom: 6px; }
-    .mp-meta { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; font-size: 0.88rem; margin-bottom: 6px; }
+    .mp-meta { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; font-size: 0.88rem; margin-bottom: 6px; }
     .mp-turn { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
     .mp-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--sq-white); border: 1.5px solid var(--sq-border); box-sizing: border-box; }
     .mp-dot.black { background: var(--sq-black); }
     .mp-where { opacity: 0.75; }
+    .mp-where::before { content: '· '; }
     .mp-count { margin-left: auto; opacity: 0.75; }
-    .mp-board { width: min(360px, 100%); aspect-ratio: 1; margin: 0 auto; }
+    /* nach Fensterhöhe, damit Klassifizierung und Bemerkung im Inhalt (65vh) sichtbar sind */
+    .mp-board { width: min(360px, 100%, max(240px, calc(65vh - 220px))); aspect-ratio: 1; margin: 0 auto; }
     .mp-msg { margin: 8px 0; }
     .mp-msg.err { color: var(--red); }
     .spacer { flex: 1; }
@@ -131,11 +133,11 @@ export class MarkedPositionsDialogComponent {
   readonly current = computed<Item | null>(() => this.items()[this.index()] ?? null);
   readonly mark = computed(() => this.current()?.mark ?? null);
   readonly whiteToMove = computed(() => (this.mark()?.fen.split(' ')[1] ?? 'w') !== 'b');
-  /** „nach 12. …" (Hauptlinie) bzw. „Variante ab Zug 9" — Zugnummern aus den Halbzügen. */
+  /** „nach Zug 12" (Hauptlinie; wer am Zug ist, steht davor) bzw. „Variante ab Zug 9" — Zugnummern aus den Halbzügen. */
   readonly where = computed(() => {
     const m = this.mark();
     if (!m) return '';
-    if (m.ply != null) return m.ply === 0 ? 'Ausgangsstellung' : `nach Zug ${Math.ceil(m.ply / 2)}${m.ply % 2 ? '' : ' …'}`;
+    if (m.ply != null) return m.ply === 0 ? 'Ausgangsstellung' : `nach Zug ${Math.ceil(m.ply / 2)}`;
     return m.variationFromPly != null ? `Variante ab Zug ${Math.floor(m.variationFromPly / 2) + 1}` : 'Variante';
   });
   readonly dirty = computed(() => {

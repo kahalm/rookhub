@@ -1,6 +1,13 @@
 /* Admin „RepCheck-Trichter" (DESIGN 8.1, Admin-Seiten 1400 px über die Admin-Seite) */
 /* Containerabfrage (DESIGN 4.3): der Reiter ist so schmal wie sein Platz, nicht wie das Fenster */
 .funnel-page { padding: 16px 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; container-type: inline-size; }
+.filter-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.filters-toggle { flex: none; min-height: 44px; }
+.filter-chip { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-height: 32px; padding: 2px 10px;
+  border: 0; border-radius: 16px; font: inherit; font-size: .8rem; color: inherit; cursor: pointer;
+  background: color-mix(in srgb, currentColor 10%, transparent); }
+@media (pointer: coarse) { .filter-chip { min-height: 44px; } }
+.chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .f-date { flex: 0 1 180px; }
 .f-browser { flex: 0 1 180px; }
@@ -15,7 +22,8 @@
 .stage { display: contents; }
 .stage-label { min-width: 0; overflow-wrap: anywhere; }
 .bar-track { height: 14px; border-radius: 7px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
-.bar { display: block; height: 100%; border-radius: 7px; background: var(--mat-sys-primary); min-width: 2px; }
+.bar { display: block; height: 100%; border-radius: 7px; background: var(--mat-sys-primary); min-width: 2px; }   /* auch ein sehr kleiner Anteil bleibt sichtbar */
+.bar.none { min-width: 0; }
 .bar.out { background: var(--rh-warn); }
 .stage-count, .stage-pct { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stage-pct { color: var(--mat-sys-on-surface-variant); }

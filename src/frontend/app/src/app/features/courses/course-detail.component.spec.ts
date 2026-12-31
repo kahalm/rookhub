@@ -12,6 +12,7 @@ import { inFrame } from '../../testing/phone-frame';
 import { useRealTranslations } from '../../testing/real-translations';
 import { saveBookOffline } from '../puzzles/book-offline.util';
 import { AuthService } from '../../core/auth.service';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 /** Echte Sprachwahl mit fester Oberflächensprache — `getDetail` bekommt damit ein `lang`. */
 function courseLang(ui = 'de'): CourseLanguageService {
@@ -60,7 +61,7 @@ function make(api: Record<string, unknown> = {}, dialogResult: unknown = false,
   const calls: string[] = [];
   const warnings: string[] = [];
   /** Rückfrage (ConfirmService): antwortet sofort; Vorgabe „ja", ein Test stellt `answer` um. */
-  const confirm: { answer: boolean; ask: () => Observable<boolean> } = { answer: true, ask: () => of(confirm.answer) };
+  const confirm: { answer: boolean; ask: jasmine.Spy } = { answer: true, ask: jasmine.createSpy('ask').and.callFake(() => of(confirm.answer)) };
   const courses = {
     getDetail: () => { calls.push('getDetail'); return of(detail(detailOver)); },
     getChapterLines: () => { calls.push('getChapterLines'); return of([line()]); },
@@ -352,13 +353,15 @@ describe('CourseDetailComponent Löschen & Zurücksetzen (mit Rückfrage)', () =
     confirm.answer = true;
     component.resetChapter(chapter());
     expect(calls).toContain('resetChapter');
+    expect(confirm.ask.calls.mostRecent().args[2]).withContext('Knopf nennt die Handlung').toEqual({ confirm: 'common.reset' });
   });
 
   it('setzt den ganzen Kurs nur nach Bestätigung zurück', () => {
-    const { component, calls } = make();
+    const { component, calls, confirm } = make();
     component.ngOnInit();
     component.resetCourse();
     expect(calls).toContain('reset');
+    expect(confirm.ask.calls.mostRecent().args[2]).toEqual({ confirm: 'common.reset' });
   });
 });
 
@@ -701,6 +704,14 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     expect((p.querySelector('.desc-more') as HTMLElement).hidden).toBeTrue();
   });
 
+  it('d15: das ⋮ trägt nav-main-menu (am Handy eine Fläche mit „An Aufgabenblatt senden“, DESIGN 5.5)', async () => {
+    const { el, detect } = await render({});
+    const more = Array.from(el.querySelectorAll<HTMLButtonElement>('button.mat-mdc-menu-trigger')).find(b => b.textContent!.includes('more_vert'))!;
+    more.click();
+    detect();
+    expect(document.querySelector('.cdk-overlay-container .nav-main-menu.mat-mdc-menu-panel')).not.toBeNull();
+  });
+
   it('kurze Beschreibung ohne „Mehr"', async () => {
     const { el } = await render({ description: 'Kurz und knapp.' });
     expect(el.querySelector('p.description .clamp-text')!.textContent!.trim()).toBe('Kurz und knapp.');
@@ -823,6 +834,13 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     expect(el.querySelector('.head-card .actions .browse-btn')!.hasAttribute('mat-flat-button')).toBeTrue();
   });
 
+  // Durchklicken 31.12.2026: auf der Kursseite stand „Linien auf der Kursseite hinzufügen“.
+  it('eigener leerer Kurs: der Kopf verweist nicht auf die Seite, auf der man schon ist', async () => {
+    const empty = { puzzleCount: 0, solvedCount: 0, progressPercent: 0, totalLines: 0, infoLineCount: 0, chapters: [] };
+    expect((await render({ ...empty, canManage: true })).el.querySelector('.head-card .empty-note')).toBeNull();
+    TestBed.resetTestingModule();
+    expect((await render({ ...empty, canManage: false })).el.querySelector('.head-card .empty-note')!.textContent).toContain('courses.emptyCourse.noLines');
+  });
 
   it('Kurs mit Aufgaben: Fortschritt und „Sequenziell" als Hauptknopf bleiben', async () => {
     const { el } = await render({ chapters: [chapter({ quizCount: 3 }), chapter({ name: 'Info', quizCount: 0 })] });
@@ -1027,5 +1045,17 @@ describe('CourseDetailComponent Linien auswählen → Aufgabenblatt', () => {
     component.setLineSelected([line({ id: 1 })], true);
     component.sendSelectedToWorksheet(null);
     expect(warnings).toContain('worksheets.send.error');
+  });
+});
+
+describe('CourseDetailComponent Fortschrittshinweis (d15-rk-kurs-fortschrittshinweis-blass)', () => {
+  it('hat hell und dunkel mindestens 4,5:1', () => {
+    for (const dark of [false, true]) {
+      const was = setDarkTheme(dark);
+      const cleanup = mountWithComponentStyles(CourseDetailComponent, '<p class="progress-note d15">Fortschritt</p>', 'var(--mat-sys-surface-container-low)');
+      try {
+        expect(textContrast(document.querySelector('.progress-note.d15')!)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
+      } finally { cleanup(); setDarkTheme(was); }
+    }
   });
 });

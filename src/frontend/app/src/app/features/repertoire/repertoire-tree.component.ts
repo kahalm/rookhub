@@ -124,7 +124,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
       <!-- Zustände der Seite (Ladefehler, nichts ausgewählt …) stehen dort, wo sonst die Züge stehen. -->
       <ng-content />
 
-      <div class="children-list">
+      <div class="children-list rh-scroll-hint-y">
         @for (child of children; track child.san) {
           @let evaluation = evaluationOf(child);
           @let mark = markOf(child);
@@ -327,6 +327,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
     .pop-settings { flex: none; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
     .pop-source.note { color: var(--mat-sys-error, #b00020); }
     .child-count { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 13px; }
+    .child-origin .child-count { color: inherit; }   /* die Zeile ist schon gedämpft — doppelt gemischt blieben ~39 % (DESIGN 3.1) */
     /* Gesamtbaum: Zug und Herkunft bilden eine Zeile, die Trennlinie steht darunter. */
     .child-item.has-origin { border-bottom: 0; padding-bottom: 2px; }
     .child-item.variation-only .child-san { font-weight: 400; font-style: italic; }
@@ -358,9 +359,9 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
     .origin-list { flex: 1 0 100%; list-style: none; margin: 0; padding: 0; }
     .origin-list li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
     .origin-count { margin-left: auto; white-space: nowrap; }
-    .child-judgement, .split-sign { font-weight: 600; color: var(--rh-ink); }
+    .child-judgement, .split-sign { font-weight: 600; color: var(--rh-ink); font-family: Roboto, 'RookHub Symbols', sans-serif; }
     .split-sign { min-width: 32px; }
-    .empty-state { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
+    .empty-state { color: var(--mat-sys-on-surface-variant); }
   `]
 })
 export class RepertoireTreeComponent implements OnChanges {

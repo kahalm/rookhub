@@ -77,7 +77,7 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
               <mat-select [ngModel]="selectedEngineId" (ngModelChange)="engineSelect.emit($event)">
                 <mat-option value="wasm">{{ 'analysis.engineBrowser' | translate }}</mat-option>
                 @for (e of engines; track e.id) {
-                  <mat-option [value]="e.id">{{ e.name }}@if (tagOf(e); as tag) { <span class="engine-tag">· {{ tag | translate }}</span> }</mat-option>
+                  <mat-option [value]="e.id">{{ e.name }}@if (tagOf(e); as tag) { <span class="engine-tag">&ngsp;· {{ tag | translate }}</span> }</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -100,7 +100,7 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
               <mat-label>{{ 'analysis.compareWith' | translate }}</mat-label>
               <mat-select [ngModel]="compareEngineId" (ngModelChange)="compareEngineSelect.emit($event)">
                 @for (c of engineChoices; track c.id) {
-                  <mat-option [value]="c.id" [disabled]="c.id === selectedEngineId">{{ c.name }}@if (c.tag) { <span class="engine-tag">· {{ c.tag | translate }}</span> }</mat-option>
+                  <mat-option [value]="c.id" [disabled]="c.id === selectedEngineId">{{ c.name }}@if (c.tag) { <span class="engine-tag">&ngsp;· {{ c.tag | translate }}</span> }</mat-option>
                 }
               </mat-select>
             </mat-form-field>
@@ -206,7 +206,7 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
       color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .remote-cut.final { color: var(--rh-warn); }
     .remote-cut mat-icon, .thinking mat-icon { font-size: 18px; width: 18px; height: 18px; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; margin: 8px 0 0; }
+    .muted { color: var(--mat-sys-on-surface-variant); font-style: italic; margin: 8px 0 0; }
     .lines { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
     .line-row { display: flex; gap: 8px; font-size: .9rem; }
     /* d5-rk-analyse-pfeile-nur-farbe (DESIGN 3.6): die Marke trägt die Nummer der Linie — derselbe Text steht als

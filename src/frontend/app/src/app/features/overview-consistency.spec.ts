@@ -6,6 +6,7 @@ import { ReprocessBannerComponent } from '../shared/reprocess-banner/reprocess-b
 import { TestBed } from '@angular/core/testing';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
+import { inFrame } from '../testing/phone-frame';
 import { StaleBadgeComponent } from '../shared/reprocess-banner/stale-badge.component';
 
 /**
@@ -194,5 +195,69 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
     const low = text.findIndex(t => /@media \(max-width: 768px\) and \(max-height: 720px\).*\.overview-head h1 \{[^}]*font-size: 1\.5rem/.test(t));
     expect(phone).toBeGreaterThan(-1);
     expect(low).withContext('hinter der Handy-Regel').toBeGreaterThan(phone);
+  });
+
+  // d15: Übersichten mit eigenem Kopf teilen Titelgröße und „kein Symbol vor dem Titel“ über .overview-title.
+  for (const [name, url, cssUrl] of [
+    ['Aufgabenblätter', 'worksheets/worksheet-list.component.html', 'worksheets/worksheet-list.component.scss'],
+    ['E-Books', 'ebooks/ebook-list.component.html', 'ebooks/ebook-list.component.scss'],
+    ['Partien', 'games/games-list.component.ts', 'games/games-list.component.ts'],
+    ['Trainerstunden', 'training-videos/training-videos-list.component.ts', 'training-videos/training-videos-list.component.ts'],
+  ]) {
+    it(`d15 ${name}: h1.overview-title ohne eigene Schriftgröße und ohne Symbol davor`, async () => {
+      expect(await read('/base/src/app/features/' + url)).toMatch(/<h1 class="overview-title">\{\{/);
+      expect(await read('/base/src/app/features/' + cssUrl)).not.toMatch(/\bh1 \{[^}]*font-size/);
+    });
+  }
+
+  // d15: Die Hilfe des Seitenkopfs trägt auf diesen sechs Seiten (DESIGN 8.1) das ⓘ, nie das Standard-?.
+  for (const [name, url, keys] of [
+    ['Repertoires', 'repertoire/repertoire-list.component.ts', ['repertoire.list.sectionRecentHint', 'repertoire.list.sectionOtherHint', 'repertoire.list.sectionSharedWithMeHint']],
+    ['Kurse', 'courses/course-list.component.ts', ['courses.intro']],
+    ['Partien', 'games/games-list.component.ts', ['games.hint']],
+    ['Aufgabenblätter', 'worksheets/worksheet-list.component.html', ['worksheets.list.hint', 'worksheets.list.hintMore']],
+    ['E-Books', 'ebooks/ebook-list.component.html', ['ebooks.intro', 'ebooks.introMore']],
+    ['Trainerstunden', 'training-videos/training-videos-list.component.ts', ['trainingVideos.intro']],
+  ] as [string, string, string[]][]) {
+    it(`d15 ${name}: Hilfe im Seitenkopf mit icon="info_outline"`, async () => {
+      const hints = (await read('/base/src/app/features/' + url)).match(/<app-help-hint\b[^>]*>/g) ?? [];
+      for (const key of keys) {
+        const own = hints.filter(h => h.includes(`'${key}'`));
+        expect(own.length).withContext(key).toBeGreaterThan(0);
+        for (const h of own) expect(h).withContext(key).toContain('icon="info_outline"');
+      }
+    });
+  }
+
+  // d15: Erklärsatz der Übersicht nur im Symbol am Titel (DESIGN 5.1), nie als Zeile darunter. Die leere Partienliste zeigt ihn.
+  for (const [name, url, key] of [
+    ['Kurse', 'courses/course-list.component.ts', 'courses.intro'],
+    ['Aufgabenblätter', 'worksheets/worksheet-list.component.html', 'worksheets.list.hint'],
+    ['E-Books', 'ebooks/ebook-list.component.html', 'ebooks.intro'],
+    ['Trainerstunden', 'training-videos/training-videos-list.component.ts', 'trainingVideos.intro'],
+  ]) {
+    it(`d15 ${name}: Erklärsatz nur im Hilfesymbol, nicht sichtbar`, async () => {
+      const src = await read('/base/src/app/features/' + url);
+      expect(src).toContain(`'${key}'`);
+      expect(src.replace(/<app-help-hint\b[^>]*>/g, '')).not.toContain(`'${key}'`);
+    });
+  }
+
+  it('d15: h1.overview-title am Handy 1,6 rem, im niedrigen Fenster 1,5 rem', () => {
+    const h1 = document.createElement('h1');
+    h1.className = 'overview-title';
+    const size = (w: number, h: number) => inFrame(h1, w, e => parseFloat(e.ownerDocument.defaultView!.getComputedStyle(e).fontSize), h);
+    expect(size(390, 844)).toBeCloseTo(25.6, 1);
+    expect(size(480, 640)).toBeCloseTo(24, 1);
+    expect(size(1200, 844)).toBeCloseTo(32, 1);
+  });
+
+  it('d15: leere Knopfgruppe im Kopf hält keinen Abstand (Offline-Liste), mit Knopf ist sie da', () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<div class="overview-head"><div class="header-actions"><!----></div></div><div class="overview-head"><div class="header-actions"><button>x</button></div></div>';
+    document.body.appendChild(host);
+    try {
+      expect(Array.from(host.querySelectorAll('.header-actions')).map(e => getComputedStyle(e).display)).toEqual(['none', 'flex']);
+    } finally { host.remove(); }
   });
 });

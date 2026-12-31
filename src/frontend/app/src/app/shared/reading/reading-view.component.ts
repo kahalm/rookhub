@@ -120,7 +120,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
       @if (!phone() && !flow() && layout() === 'beside' && ((commented() && !inText()) || engine()?.on())) { <app-height-handle [box]="info" [withEngine]="!!engine()?.on()" /> }
       @if (!phone() || shownTab() === 'moves') {
         <div class="moves-row" [class.two]="second() === 'beside'">
-        <div class="box moves-box">
+        <div class="box moves-box rh-scroll-hint-y">
           @if (lead(); as before) { <ng-container [ngTemplateOutlet]="before" /> }
           <app-reading-moves [notes]="notes()" [note]="note()" [cursor]="c" [known]="known()" [split]="split()" [flow]="flow()" [inText]="!phone() && inText()" [single]="phone() && !flow()" />
         </div>
@@ -137,7 +137,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     }
     <ng-template #commentBox>
       @if (!flow() && (phone() ? shownTab() === 'comment' : commented() && !inText())) {
-        <div class="box comment-box" #comment><app-reading-comment [cursor]="c" [split]="split()" /></div>
+        <div class="box comment-box rh-scroll-hint-y" #comment><app-reading-comment [cursor]="c" [split]="split()" /></div>
       }
     </ng-template>
     <ng-template #engineBox>
@@ -149,6 +149,8 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
   styles: [`
     /* --reading-board: Brettbreite, von der Seite gesetzt; --reading-phone-board: Höchstmaß am Handy, wenn der Rahmen nicht das Fenster ist. */
     :host { display: grid; grid-template-columns: var(--reading-board, 480px) minmax(0, 1fr); gap: 16px; }
+    /* Weiterscroll-Schatten der Kästen: Grund ist die Seite, in einer Karte deren Fläche; ein Dialog setzt ihn selbst. */
+    :host-context(mat-card) { --rh-scroll-bg: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
     .board-col { min-width: 0; }
     .board-wrap { position: relative; }
     app-chess-board { display: block; width: 100%; }

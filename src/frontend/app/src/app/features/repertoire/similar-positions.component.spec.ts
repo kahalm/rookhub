@@ -1,4 +1,7 @@
 import { SimilarPositionsComponent } from './similar-positions.component';
+import { TestBed } from '@angular/core/testing';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { provideTranslateService } from '@ngx-translate/core';
 import { SimilarPositionMatch } from '../../core/repertoire.service';
 
 describe('SimilarPositionsComponent', () => {
@@ -114,5 +117,15 @@ describe('SimilarPositionsComponent', () => {
     expect(c.moveLabel(match({ ply: 3 }))).toBe('2.');
     expect(c.moveLabel(match({ ply: 12 }))).toBe('6…');
     expect(c.moveLabel(match({ ply: 0 }))).toBe('1.'); // Template zeigt hier „Ausgangsstellung"
+  });
+
+  it('„?“ aus dem PGN steht nicht da: kein Kapitel, Linie „unbenannt“', () => {
+    TestBed.configureTestingModule({ imports: [SimilarPositionsComponent], providers: [provideTranslateService(), provideNoopAnimations()] });
+    const f = TestBed.createComponent(SimilarPositionsComponent);
+    f.componentInstance.matches = [match({ chapter: '?', lineName: '?' })];
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('.sp-chapter')).toBeNull();
+    expect(el.querySelector('.sp-line')!.textContent).toBe('positionInReps.unnamedLine');
   });
 });

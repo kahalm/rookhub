@@ -1,6 +1,9 @@
 import { AnalysisEngineCardComponent } from './analysis-engine-card.component';
+import { AnalysisComponent } from './analysis.component';
 import { AnalysisJobsComponent } from './analysis-jobs.component';
 import { AnalysisJobViewDialogComponent } from './analysis-job-view-dialog.component';
+import { AnalysisMoveTreeComponent } from './analysis-move-tree.component';
+import { setEinkActive } from '../../core/eink';
 import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 const CARD = 'var(--mat-sys-surface-container-low)';
@@ -40,6 +43,33 @@ describe('Engine-Bewertungen in Theme-Farben: Analysebrett, Auftragsliste, Auftr
           expect(ratio).withContext(`${el.className} „${el.textContent}": ${ratio.toFixed(2)}:1`)
             .toBeGreaterThanOrEqual(4.5);
         }
+      });
+    }
+  }
+});
+
+describe('Leise Texte am Analysebrett: Hinweiszeilen, Zugnummern, Klammern (d15)', () => {
+  let wasDark: boolean;
+  let dispose: (() => void) | undefined;
+  beforeEach(() => { wasDark = document.documentElement.classList.contains('dark-theme'); });
+  afterEach(() => { dispose?.(); dispose = undefined; setEinkActive(false); setDarkTheme(wasDark); });
+
+  const cases: { name: string; cmp: unknown; html: string; sel: string }[] = [
+    { name: '„Noch keine Züge“', cmp: AnalysisComponent, html: '<p class="muted">x</p>', sel: '.muted' },
+    { name: '„Engine aus“', cmp: AnalysisEngineCardComponent, html: '<p class="muted">x</p>', sel: '.muted' },
+    { name: 'Zugbaum', cmp: AnalysisMoveTreeComponent, sel: '.no, .gap, .paren',
+      html: '<div class="tree"><div class="row"><span class="no">1</span><span class="cell gap">…</span></div>'
+        + '<div class="vars"><span class="paren">(</span></div></div>' },
+  ];
+  for (const c of cases) {
+    for (const [mode, min] of [['hell', 4.5], ['dunkel', 4.5], ['E-Ink', 7]] as const) {
+      it(`${c.name} (${mode}): mindestens ${min}:1`, () => {
+        setDarkTheme(mode === 'dunkel');
+        setEinkActive(mode === 'E-Ink');
+        dispose = mountWithComponentStyles(c.cmp, c.html, CARD);
+        const els = Array.from(document.querySelectorAll(c.sel));
+        expect(els.length).toBe(c.sel.split(',').length);
+        for (const el of els) expect(textContrast(el)).withContext(el.className).toBeGreaterThanOrEqual(min);
       });
     }
   }

@@ -47,6 +47,11 @@ public class ChessMaximsTests
     }
 
     [Fact]
+    public void Englische_Fassung_in_britischer_Schreibweise()
+        => Assert.All(ChessMaxims.All, m =>
+            Assert.DoesNotMatch(@"(?i)\b(centers?|colors?|colored|defense|toward|analyzed?|favorable)\b", $"{m.TextEn} {m.WhenEn} {m.CategoryEn}"));
+
+    [Fact]
     public void Canonicalize_Kennung_wird_Wortlaut_Erfundenes_faellt_weg()
     {
         var m = ChessMaxims.ById("raum-und-tausch")!;

@@ -126,7 +126,7 @@ interface CorrectionPage { items: EbookDiagramCorrectionRow[]; total: number; op
     .muted, .mark { font-size: .85em; color: var(--mat-sys-on-surface-variant); }
     .acts { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
     /* Erledigtes gedämpft, die Knöpfe nicht (DESIGN 5.4 „Erledigt markieren“) */
-    .row.done .boards, .row.done .info { opacity: .55; }
+    .row.done app-chess-board, .row.done figcaption .cap, .row.done .info > :not(a) { opacity: .55; }
   `],
 })
 export class AdminDiagramCorrectionsComponent {

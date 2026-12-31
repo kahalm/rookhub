@@ -49,6 +49,15 @@ describe('ActivityTimerStopDialogComponent', () => {
     expect(inputs.length).toBe(1);
     expect(inputs[0].getAttribute('maxlength')).toBe('97');
 
+    // Der Inhalt passt in jede Breite des Aufrufers (460 px minus Polster und Rollleiste), und das Auswahlfeld heißt „Thema“.
+    const host = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(host);
+    host.style.cssText = 'display:block;width:390px';
+    const form = host.querySelector('.dialog-form') as HTMLElement;
+    expect(form.getBoundingClientRect().right).toBeLessThanOrEqual(host.getBoundingClientRect().right);
+    expect(host.querySelector('mat-select')!.closest('mat-form-field')!.querySelector('mat-label')!.textContent).toBe('trainingGoals.theme.label');
+    host.remove();
+
     // Die Grenze steht sichtbar unter dem Feld, statt dass die Eingabe still abbricht.
     const hint = fixture.nativeElement.querySelector('mat-hint.note-count') as HTMLElement;
     expect(hint).toBeTruthy();

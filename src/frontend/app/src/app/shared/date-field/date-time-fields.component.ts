@@ -1,11 +1,11 @@
 import { ChangeDetectionStrategy, Component, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DateAdapter, MAT_DATE_FORMATS, MatDateFormats } from '@angular/material/core';
+import { MAT_DATE_FORMATS, MatDateFormats } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTimepickerModule } from '@angular/material/timepicker';
-import { LOCALE_DATE_FORMATS, LocaleNativeDateAdapter, formatYmd, parseYmd } from './locale-date-adapter';
+import { LOCALE_DATE_FORMATS, LOCALE_DATE_PROVIDERS, formatYmd, parseYmd } from './locale-date-adapter';
 
 /** Datum in der App-Sprache, Uhrzeit zweistellig (24 h, wo die Sprache es so schreibt). */
 export const DATE_TIME_FORMATS: MatDateFormats = {
@@ -39,7 +39,7 @@ export function splitLocalDateTime(s: string | null | undefined): [string, strin
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatTimepickerModule],
   providers: [
-    { provide: DateAdapter, useClass: LocaleNativeDateAdapter },
+    ...LOCALE_DATE_PROVIDERS,
     { provide: MAT_DATE_FORMATS, useValue: DATE_TIME_FORMATS },
   ],
   template: `

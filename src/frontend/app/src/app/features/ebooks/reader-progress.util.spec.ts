@@ -47,10 +47,10 @@ describe('reader-progress.util', () => {
     expect([...pagesToRender(99999, 800, tops, heights, 0)]).toEqual([5]);   // nie leer
   });
 
-  it('parsePageInput nimmt nur Zahlen im Bereich', () => {
+  it('parsePageInput nimmt nur Seitenzahlen; zu große gehen zur letzten Seite', () => {
     expect(parsePageInput(' 12 ', 100)).toBe(12);
     expect(parsePageInput('0', 100)).toBeNull();
-    expect(parsePageInput('101', 100)).toBeNull();
+    expect(parsePageInput('101', 100)).toBe(100);
     expect(parsePageInput('abc', 100)).toBeNull();
     expect(parsePageInput('1', 0)).toBe(1);
   });

@@ -14,6 +14,7 @@ import { GeolocationService } from '../../core/geolocation.service';
 import { TournamentDirectoryComponent } from './tournament-directory.component';
 import { DirectoryEntry, SearchProfile } from './tournament-directory.model';
 import { TournamentMapComponent } from './tournament-map.component';
+import { coarseRuleFor } from '@rh/testing/coarse-pointer-rules';
 
 function profile(id: number, name: string): SearchProfile {
   return {
@@ -1029,6 +1030,59 @@ describe('TournamentDirectoryComponent', () => {
       [frame!.style.width, frame!.style.height] = prev;
     }
     http.verify();
+  });
+
+  // d15-t-seitenhilfe-karte-kalender-niedrig, d15-t-kalender-filterknopf-hoehe-boox
+  for (const [tab, name] of [[1, 'Karte'], [2, 'Kalender']] as const) {
+    it(`niedriges Fenster: ${name} zeigt genau ein Seiten-ⓘ, der Filterknopf ist 44 px hoch`, async () => {
+      const frame = window.frameElement as HTMLElement | null;
+      if (!frame) pending('Karma läuft nicht im iframe');
+      TestBed.overrideComponent(TournamentDirectoryComponent, {
+        remove: { imports: [TournamentMapComponent] },
+        add: { imports: [MapStubComponent] },
+      });
+      await setup();
+      flushProfiles([profile(1, 'Zuhause')]);
+      flushList([entry('1')], 10);
+      const settle = async () => {
+        fixture.detectChanges();
+        await fixture.whenStable();
+        http.match(r => r.url === '/api/tournament-directory/calendar').filter(r => !r.cancelled)
+          .forEach(r => r.flush({ tournaments: [], days: [] }));
+        fixture.detectChanges();
+      };
+      component.onTabChange(tab);
+      await settle();
+      await settle();
+      const el = fixture.nativeElement as HTMLElement;
+      const shown = () => [...el.querySelectorAll<HTMLElement>('app-help-hint')]
+        .filter(h => h.getClientRects().length > 0 && h.querySelector('[aria-label]')?.getAttribute('aria-label')?.includes('tournamentDirectory.help'));
+      const prev = [frame!.style.width, frame!.style.height];
+      try {
+        frame!.style.width = '480px';
+        frame!.style.height = '640px';
+        await new Promise<void>(r => requestAnimationFrame(() => r()));
+        expect(shown().length).toBe(1);
+        expect(shown()[0].classList).toContain('low-help');
+        expect(getComputedStyle(shown()[0], '::before').content).toBe('none');
+        expect(el.querySelector('.filter-bar > .filter-toggle')!.getBoundingClientRect().height).toBe(44);
+        const toolbar = el.querySelector('.cal-toolbar');
+        if (toolbar) expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
+        frame!.style.height = '900px';
+        await new Promise<void>(r => requestAnimationFrame(() => r()));
+        expect(shown().map(h => h.classList.contains('low-help'))).toEqual([false]);
+      } finally {
+        [frame!.style.width, frame!.style.height] = prev;
+      }
+    });
+  }
+
+  // d15-t-kalender-textlink-tippziel
+  it('Textlinks in der Trefferzeile: mit dem Finger mindestens 44 px hoch', async () => {
+    await setup();
+    const rule = coarseRuleFor('.link-btn', '::after');
+    expect(rule?.style.position).toBe('absolute');
+    expect(rule?.style.inset).toBe('-10px 0px');
   });
 
   /** d2-t-calendar-filter-mobile: am Handy EINE Filterzeile; Zeitraum und Umkreis im Filterfeld, ihre Werte als Chips. */

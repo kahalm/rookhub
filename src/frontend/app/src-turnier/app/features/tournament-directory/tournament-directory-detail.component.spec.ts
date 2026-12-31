@@ -449,7 +449,7 @@ describe('TournamentDirectoryDetailComponent', () => {
     fixture.detectChanges();
     const icons = [...fixture.nativeElement.querySelectorAll('.icon-actions > *')] as HTMLElement[];
     expect(icons.map(b => b.querySelector('.short')!.textContent!.trim())).toEqual([
-      'tournamentDirectory.card.short.calendar', 'tournamentDirectory.source.ChessResults', 'tournamentDirectory.card.short.report']);
+      'common.datePicker.calendarLabel', 'tournamentDirectory.source.ChessResults', 'tournamentDirectory.card.short.report']);
     expect(icons.map(b => b.getAttribute('aria-label'))).toEqual([
       'tournamentDirectory.detail.toCalendar', 'tournamentDirectory.openChessResults', 'tournamentDirectory.report.cta']);
     expect(fixture.nativeElement.querySelector('.detail-actions .bookmark-primary')?.textContent).toContain('tournamentDirectory.bookmark');

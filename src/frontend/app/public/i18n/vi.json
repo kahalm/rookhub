@@ -147,10 +147,17 @@
     "live_chesscom_unavailable": "Hiện không thể kết nối tới chess.com — vui lòng thử lại sau một phút."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Lịch",
+      "prevMonthLabel": "Tháng trước",
+      "nextMonthLabel": "Tháng sau"
+    },
+    "reset": "Đặt lại",
     "optional": "Tùy chọn",
     "pickFriendFirst": "Hãy chọn ít nhất một người bạn trước.",
     "durationMinSec": "{{m}} phút {{s}} giây",
     "durationSec": "{{s}} giây",
+    "openPuzzle": "Mở bài tập",
     "paginator": {
       "itemsPerPage": "Mục mỗi trang:",
       "firstPage": "Trang đầu",
@@ -235,6 +242,7 @@
       "catalog_request_approved": "Yêu cầu “{{itemName}}” của bạn đã được duyệt",
       "catalog_request_declined": "Yêu cầu “{{itemName}}” của bạn đã bị từ chối",
       "tournament_nearby_new": "{{count}} giải đấu mới trong bán kính {{radiusKm}} km quanh “{{profileName}}”, ví dụ {{firstName}}",
+      "tournament_nearby_new_one": "Giải đấu mới trong bán kính {{radiusKm}} km quanh “{{profileName}}”: {{firstName}}",
       "tournament_changed": "“{{tournamentName}}” đã thay đổi: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "“{{tournamentName}}” ({{date}}) đã biến mất khỏi chess-results — có lẽ đã bị hủy",
       "game_analysis_finished": "Phân tích xong: {{white}} – {{black}} đã được phân tích đầy đủ",
@@ -300,7 +308,7 @@
       "grantsTitle": "Ai có thể xem danh mục của tôi?",
       "grantsHint": "Người dùng được chọn và thành viên nhóm thấy danh sách khóa học & repertoire của bạn và có thể yêu cầu từng mục.",
       "grantedUsers": "Người dùng có quyền truy cập",
-      "searchUsers": "Tìm người dùng (tên, chess.com, lichess, FIDE …)",
+      "searchHint": "Tên, chess.com, lichess, FIDE …",
       "noGrantedUsers": "Chưa có người dùng riêng lẻ nào.",
       "noResults": "Không có kết quả.",
       "add": "Cấp quyền truy cập",
@@ -345,9 +353,6 @@
     "stats": "Thống kê",
     "trainingGoals": "Mục tiêu luyện tập",
     "installApp": "Install app (Android)",
-    "themeSystem": "Giao diện hệ thống",
-    "themeLight": "Giao diện sáng",
-    "themeDark": "Giao diện tối",
     "theme": "Giao diện",
     "help": "Trợ giúp",
     "chessable": "Chessable",
@@ -1157,6 +1162,9 @@
     "title": "Bạn bè",
     "searchUsers": "Tìm kiếm người dùng",
     "searchResults": "Kết quả tìm kiếm",
+    "searchNone": "Không tìm thấy ai.",
+    "searchShort": "Nhập ít nhất 2 ký tự.",
+    "alreadyFriends": "Đã là bạn bè",
     "tabs": {
       "friends": "Bạn bè",
       "requests": "Lời mời"
@@ -1210,7 +1218,6 @@
       "title": "Phục thù trên bài tập của bạn",
       "solved": "{{name}} đã giải được bài bạn giải sai (xếp hạng {{rating}}) 😈",
       "failed": "{{name}} cũng giải sai bài của bạn (xếp hạng {{rating}}) 😅",
-      "openPuzzle": "Mở bài tập",
       "empty": "Chưa có lượt phục thù nào trên bài tập của bạn."
     },
     "errors": {
@@ -1318,7 +1325,7 @@
       "info": "Thông tin",
       "infoTooltip": "Biến thông tin: phần giải thích để bấm xem, không bị hỏi khi luyện",
       "empty": "Không tìm thấy đường nước nào trong repertoire này.",
-      "noChapter": "(Không có chương)",
+      "noChapter": "Không có chương",
       "lineN": "Biến {{n}}",
       "toggleChapter": "Mở rộng / thu gọn chương",
       "showMore": "Hiện thêm {{count}} biến",
@@ -1391,12 +1398,12 @@
       "downloadFailed": "Tải xuống thất bại",
       "deleteConfirm": "Xóa tệp này?",
       "splitLines": "Tách biến thể thành các dòng riêng",
-      "splitLinesHint": "Mỗi ván có biến thể sẽ thành một ván cho mỗi dòng (giống nhập khóa học). Các dòng trùng và dòng nằm trong một dòng dài hơn bị bỏ qua.",
+      "splitLinesHint": "Mỗi ván có biến thể sẽ thành một ván cho mỗi dòng (giống nhập khóa học).",
+      "splitLinesHelp": "Các dòng trùng và dòng nằm trong một dòng dài hơn bị bỏ qua.",
       "uploadSplit": "{{lines}} dòng (bỏ qua {{dropped}} dòng trùng)"
     },
     "share": {
       "action": "Chia sẻ",
-      "title": "Chia sẻ “{{name}}”",
       "hint": "Chọn bạn bè để chia sẻ repertoire này. Họ có thể xem, tải xuống và luyện với tiến độ riêng, nhưng không thể chỉnh sửa hay chia sẻ lại. Họ cũng xem được các video bạn đã lưu cho repertoire này.",
       "sharedWith": "Đã chia sẻ với",
       "pickFriends": "Thêm bạn",
@@ -1618,9 +1625,6 @@
       "loadTeamDetailsFailed": "Không thể tải chi tiết đội",
       "groups": "Các bảng của sự kiện này"
     },
-    "public": {
-      "notFound": "Không tìm thấy giải đấu."
-    },
     "share": {
       "title": "Chia sẻ giải đấu",
       "copyLink": "Sao chép liên kết",
@@ -1631,7 +1635,7 @@
       "title": "Bàn cờ trực tiếp",
       "back": "Quay lại giải đấu",
       "notLinked": "Giải đấu này chưa được liên kết với buổi phát sóng nào của Lichess hoặc chess.com.",
-      "linkLabel": "Liên kết phát sóng (Lichess hoặc chess.com)",
+      "linkLabel": "Liên kết phát sóng",
       "linkHint": "Liên kết tới giải đấu hoặc một vòng trên lichess.org/broadcast hoặc chess.com/events",
       "link": "Liên kết buổi phát",
       "loginToLink": "Đăng nhập để liên kết buổi phát",
@@ -1771,7 +1775,7 @@
       "enPassantForced": "Bắt buộc bắt tốt qua đường",
       "enPassantForcedHint": "Bàn cờ hỗn loạn: khi có thể bắt tốt qua đường thì bắt buộc phải bắt.",
       "offPathWarn": "Cảnh báo đi lạc",
-      "offPathWarnHint": "Sau từng này nước lệch khỏi lời giải (so với Stockfish), cảnh báo nếu bạn không còn thắng rõ (+2). 0 = không bao giờ."
+      "offPathWarnHint": "Sau từng này nước lệch khỏi lời giải (so với Stockfish), cảnh báo nếu bạn không còn thắng rõ (+2). 0 = không bao giờ."
     },
     "offPathWarning": "Có thể bạn đã đi lạc ở đây — thế cờ không còn thắng rõ cho bạn. Hãy cân nhắc đặt lại hoặc bỏ cuộc.",
     "offPathWarningEqual": "Có thể bạn đã đi lạc ở đây — thế cờ không còn cân bằng. Hãy cân nhắc đặt lại hoặc bỏ cuộc.",
@@ -1827,7 +1831,7 @@
     "hints": {
       "t1Check": "Nước ép buộc — bắt đầu với các nước chiếu (danh sách: Chiếu, Ăn quân, Đe dọa).",
       "t1Capture": "Một nước ăn quân là chìa khóa — hãy đi theo danh sách: Chiếu, Ăn quân, Đe dọa.",
-      "t1Quiet": "Không chiếu cũng không ăn quân — hãy tìm nước êm tạo ra đe dọa quyết định (“Đe dọa” trong Chiếu–Ăn quân–Đe dọa).",
+      "t1Quiet": "Không chiếu cũng không ăn quân — chìa khóa là một nước êm. Hãy tự hỏi nó đe dọa, ngăn chặn hay chuẩn bị điều gì.",
       "t2Piece": "Đi quân {{piece}} của bạn.",
       "t3Move": "Đi {{move}}.",
       "flagTitle": "Đánh dấu các gợi ý này là kém",
@@ -1959,6 +1963,7 @@
       "owned": "Khóa học của bạn",
       "pinFailed": "Không thể thay đổi ghim.",
       "plies": "{{count}} nửa nước",
+      "pliesOne": "{{count}} nửa nước",
       "positionLines": "Thế cờ không có lời giải",
       "positionOnly": "Chỉ thế cờ",
       "positions": "Thế cờ (mỗi dòng một)",
@@ -2032,7 +2037,6 @@
     "sectionSharedWithMe": "Được chia sẻ với tôi",
     "sectionSharedWithMeHint": "Khóa học mà các thành viên khác đã chia sẻ với bạn.",
     "share": {
-      "title": "Chia sẻ “{{name}}”",
       "tooltip": "Chia sẻ khóa học",
       "hint": "Chọn bạn bè để chia sẻ khóa học này. Họ có thể học với tiến độ riêng, nhưng không thể chỉnh sửa hay chia sẻ lại. Họ cũng xem được các video bạn đã lưu cho khóa học này.",
       "sharedWith": "Đã chia sẻ với",
@@ -2050,7 +2054,7 @@
       "loadFailed": "Không tải được thông tin chia sẻ."
     },
     "link": {
-      "title": "Liên kết “{{name}}”",
+      "title": "Liên kết với khóa học",
       "hint": "Liên kết khóa học này với một khóa khác (vd. sách bài tập đi kèm) để chuyển nhanh giữa chúng khi luyện tập.",
       "currently": "Đã liên kết với: {{name}}",
       "unlink": "Gỡ liên kết",
@@ -2072,7 +2076,8 @@
       "count": "{{count}} thẻ",
       "countOne": "{{count}} thẻ",
       "empty": "Không có gì để in — chưa chọn biến nào.",
-      "duplexHint": "In hai mặt (lật theo cạnh dài): mỗi mặt sau được lật gương để mặt trước và sau khớp nhau. KHÔNG cần bật in nền.",
+      "duplexHint": "In hai mặt (lật theo cạnh dài).",
+      "duplexHelp": "Mỗi mặt sau được lật gương để mặt trước và sau khớp nhau. Không cần bật in nền.",
       "fromWhite": "từ phía Trắng",
       "fromBlack": "từ phía Đen",
       "noText": "Biến này không có mô tả.",
@@ -2462,7 +2467,7 @@
       "open": "Trợ giúp chế độ Vô tận",
       "gameplayHeading": "Cách thức hoạt động",
       "gameplayP1": "Bạn giải các bài tập cờ vua với độ khó tăng dần. Bạn bắt đầu ở xếp hạng có thể cấu hình và tiến dần lên. Xếp hạng tự động tăng, lúc đầu nhanh, về sau chậm hơn (xem “Tăng độ khó”).",
-      "gameplayP2": "Bạn có <strong>3 mạng</strong>. Khi hết mạng, trò chơi kết thúc.",
+      "gameplayP2": "Bạn có <strong>3 mạng</strong>. Khi hết mạng, lần chơi kết thúc.",
       "movesHeading": "Nước đi & Stockfish",
       "movesP1": "Mỗi bài tập có một <strong>lời giải dự kiến</strong> (một chuỗi nước đi). Miễn là bạn đi đúng, bạn đang theo dõi đường lời giải đó.",
       "movesP2": "Nếu bạn đi <strong>nước sai</strong>, <strong>Stockfish</strong> (một công cụ cờ vua) tiếp quản bên kia. Bạn sau đó chơi tự do chống lại Stockfish. Sức mạnh của nó được đặt qua “Độ sâu tìm kiếm của máy”.",
@@ -2513,8 +2518,8 @@
       "runLives": "{{lives}} mạng",
       "runBest": "{{max}} tối đa",
       "continue": "Tiếp tục",
-      "archiveAndNew": "Lưu trữ & Trò chơi mới",
-      "newGame": "Trò chơi mới",
+      "archiveAndNew": "Lưu trữ & Lần chơi mới",
+      "newGame": "Lần chơi mới",
       "start": "Bắt đầu",
       "advanced": "Tinh chỉnh"
     },
@@ -2532,7 +2537,7 @@
       "phaseLabel": "Giai đoạn {{phase}} (bước {{step}})"
     },
     "gameOver": {
-      "title": "Trò chơi kết thúc",
+      "title": "Lần chơi kết thúc",
       "wonTitle": "Bạn thắng!",
       "wonSubtitle": "Bạn đã vượt qua toàn bộ thử thách.",
       "wonText": "Chuỗi đã bị đánh bại – hãy bắt đầu lần chơi mới cho thử thách tiếp theo.",
@@ -2595,8 +2600,7 @@
       "randomInBook": "Ngẫu nhiên từ sách",
       "prevDaily": "Ngày trước",
       "nextDaily": "Ngày tiếp theo",
-      "backToPuzzle": "Quay lại bài tập",
-      "prev": "Trước"
+      "backToPuzzle": "Quay lại bài tập"
     },
     "course": {
       "completed": "Đã hoàn thành khóa học!",
@@ -2677,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "5 lượt chạy gần nhất mỗi repo · trực tiếp qua webhook, làm mới mỗi 20 giây (bấm 👁 để theo dõi một repo mỗi 10 giây)",
+      "subtitle": "5 lượt chạy gần nhất mỗi repo · trực tiếp qua webhook, làm mới mỗi 20 giây",
+      "subtitleHelp": "Biểu tượng con mắt cạnh tên repo kiểm tra repo đó mỗi 10 giây trong một phút, hoặc đến khi lượt chạy hiện tại kết thúc. Bấm lại để dừng.",
       "updated": "đã cập nhật",
       "runningBuild": "frontend đang chạy",
       "live": "trực tiếp",
@@ -2900,7 +2905,8 @@
     },
     "menu": {
       "title": "Hiển thị menu",
-      "intro": "Quyết định ai thấy từng mục menu. Mục bị ẩn cũng bị chặn khi mở trực tiếp URL trang. Quản trị viên luôn thấy mọi thứ.",
+      "intro": "Quyết định ai thấy từng mục menu.",
+      "introHelp": "Mục bị ẩn cũng bị chặn khi mở trực tiếp URL trang. Quản trị viên luôn thấy mọi thứ.",
       "level": "Hiển thị",
       "groups": "Nhóm",
       "saved": "Đã lưu hiển thị menu.",
@@ -2985,7 +2991,8 @@
     "roles": {
       "title": "Vai trò & quyền",
       "systemBadge": "Hệ thống",
-      "intro": "Định nghĩa vai trò từ bộ quyền cố định và gán cho người dùng. Vai trò “admin” là siêu người dùng (mọi quyền) và theo công tắc quản trị ở thẻ Người dùng.",
+      "intro": "Định nghĩa vai trò từ bộ quyền cố định và gán cho người dùng.",
+      "introHelp": "Vai trò “admin” là siêu người dùng (mọi quyền) và theo công tắc quản trị ở thẻ Người dùng.",
       "members": "{{count}} thành viên",
       "membersOne": "{{count}} thành viên",
       "loadError": "Không tải được vai trò.",
@@ -3035,7 +3042,8 @@
         "rct_access": "Real Chess Training: đăng nhập ở đó bằng tài khoản RookHub và mở các chương khóa học"
       },
       "groupTitle": "Gán vai trò cho nhóm",
-      "groupHint": "Mọi thành viên của nhóm đều có các vai trò này — ai gia nhập sẽ có quyền ngay, ai rời đi sẽ mất. Vai trò admin và “Mọi người dùng đã đăng nhập” không có ở đây.",
+      "groupHint": "Mọi thành viên của nhóm đều có các vai trò này — ai gia nhập sẽ có quyền ngay, ai rời đi sẽ mất.",
+      "groupHintHelp": "Vai trò admin và “Mọi người dùng đã đăng nhập” không có ở đây.",
       "rolesForGroup": "Vai trò của nhóm {{name}}",
       "groups": "Nhóm: {{names}}",
       "groupRolesSaved": "Đã lưu vai trò nhóm — áp dụng ngay."
@@ -3647,6 +3655,7 @@
         "noneAnalysed": "Chưa ván nào trong số này được phân tích. Hãy mở một ván và bấm “Phân tích ván cờ” ở đó – sau đó bạn có thể chơi lại lỗi của nó ở đây.",
         "noGames": "Không có ván nào cho lựa chọn này.",
         "sourceOne": "{{mistakes}} lỗi từ 1 ván",
+        "sourceSingle": "1 lỗi từ 1 ván",
         "source": "{{mistakes}} lỗi từ {{games}} ván"
       },
       "compare": {
@@ -3826,7 +3835,6 @@
     "calculating": "Đang tính toán…",
     "engineOff": "Công cụ tắt",
     "flip": "Lật bàn cờ",
-    "reset": "Đặt lại",
     "noMoves": "Chưa có nước đi — hãy đi nước trên bàn cờ.",
     "fen": "FEN",
     "loadFen": "Tải FEN",
@@ -4174,7 +4182,7 @@
       "title": "Khóa học Chessable",
       "intro": "Thời gian luyện Chessable của bạn theo từng khóa học. Gán chủ đề cho khóa học để thời gian được tính đúng — hữu ích khi khóa học không khớp với repertoire nào trong RookHub.",
       "unassignedOnly": "Chỉ khóa học chưa có chủ đề",
-      "none": "Chưa ghi nhận khóa học Chessable nào.",
+      "none": "Chưa ghi nhận thời gian Chessable nào: tiện ích trình duyệt RepCheck sẽ tính khi bạn luyện tập trên Chessable.",
       "noneUnassigned": "Mọi khóa học đều đã có chủ đề.",
       "course": "Khóa học Chessable",
       "themeLabel": "Chủ đề",
@@ -4604,7 +4612,6 @@
     "analysisTooltip": "Phân tích nền cho thế cờ này — hiện bàn cờ và trạng thái hiện tại",
     "selectAll": "Chọn tất cả chưa có tác vụ ({{count}})",
     "selectedCount": "Đã chọn {{count}}",
-    "analyzeSelected": "Phân tích",
     "clearSelection": "Bỏ chọn",
     "selectHint": "Đánh dấu các thế cờ và cho phân tích chúng cùng lúc ở chế độ nền.",
     "selectForAnalysis": "Chọn để phân tích"
@@ -4612,7 +4619,7 @@
   "solveMode": {
     "title": "Bạn muốn chơi ở đây thế nào?",
     "titleFor": "Bạn muốn chơi “{{scope}}” thế nào?",
-    "intro": "Lựa chọn của bạn được ghi nhớ trên thiết bị này.",
+    "intro": "Lựa chọn của bạn được ghi nhớ.",
     "training": "Chế độ luyện tập",
     "trainingDesc": "Quân cờ đứng yên: bạn chạm ô xuất phát và ô đích rồi tiếp tục đi các nước trong đầu.",
     "easy": "Chế độ dễ",
@@ -4912,7 +4919,7 @@
       "askNone": "Không có chú giải nào khớp — hãy thử từ khác.",
       "open": "Yêu cầu một ván",
       "title": "Ván danh thủ có chú giải",
-      "intro": "Chọn một ván và cho tính. Nó sẽ chờ trong danh sách ván của bạn khi công cụ xong.",
+      "intro": "Chọn một ván và cho tính. Khi công cụ xong, ván nằm trong “Phân tích của riêng bạn”.",
       "search": "Tìm",
       "searchHint": "Kỳ thủ, sự kiện hoặc người chú giải",
       "language": "Ngôn ngữ",
@@ -4926,7 +4933,7 @@
       "empty": "Ở đây chưa có bộ sưu tập nào.",
       "commented": "{{plies}} có bình luận",
       "request": "Yêu cầu",
-      "queued": "Ván đang được tính. Nó sẽ chờ trong danh sách ván của bạn khi thế cờ đầu tiên xong.",
+      "queued": "Ván đang được tính. Khi thế cờ đầu tiên xong, ván nằm ở đây: Trò chơi tính điểm → “Phân tích của riêng bạn”.",
       "alreadyThere": "Ván đó đã được tính — bạn có thể chơi ngay.",
       "requestFailed": "Không thể yêu cầu ván.",
       "loadFailed": "Không tải được bộ sưu tập.",
@@ -4945,8 +4952,8 @@
       "open": "Lọc theo thế cờ",
       "title": "Lọc theo thế cờ",
       "startPosition": "Thế ban đầu",
-      "onlyPlayable": "chỉ ván đã tính",
-      "all": "mọi ván",
+      "onlyPlayable": "Chỉ ván đã tính",
+      "all": "Mọi ván",
       "total": "{{total}} ván đạt tới thế cờ này",
       "noMoves": "Không có nước tiếp theo nào được ghi ở đây.",
       "nonePlayable": "Chưa có ván đã tính nào đạt tới thế cờ này.",
@@ -4981,7 +4988,7 @@
     "progress": {
       "none": "Chưa giải",
       "solved": "Đã giải: {{count}}×",
-      "best": "kết quả tốt nhất: chiếu hết ngắn nhất +{{count}}",
+      "best": "kết quả tốt nhất: chiếu hết ngắn nhất +{{count}}",
       "perfect": "kết quả tốt nhất: chiếu hết ngắn nhất"
     },
     "themes": {
@@ -5027,7 +5034,6 @@
     "from": "Từ",
     "to": "Đến",
     "weekendOnly": "Cuối tuần",
-    "reset": "Đặt lại",
     "empty": "Không có giải nào khớp các bộ lọc này.",
     "count": "{{shown}}/{{total}} giải đấu",
     "loadMore": "Hiện thêm",
@@ -5056,8 +5062,7 @@
     "tabs": {
       "list": "Danh sách",
       "listAndMap": "Danh sách & bản đồ",
-      "map": "Bản đồ",
-      "calendar": "Lịch"
+      "map": "Bản đồ"
     },
     "speed": {
       "Standard": "Tiêu chuẩn",
@@ -5078,7 +5083,7 @@
       "director": "Giám đốc giải",
       "results": "Người tham gia và kết quả",
       "notImportedHint": "Người tham gia, bốc thăm và bảng xếp hạng chưa có trên RookHub. Hãy đánh dấu giải và chúng sẽ được lấy về ngay.",
-      "notImportedHintGuest": "Người tham gia, bốc thăm và bảng xếp hạng chưa có trên RookHub. “Người tham gia và kết quả” sẽ lấy về — mất tối đa hai phút.",
+      "notImportedHintGuest": "Người tham gia, bốc thăm và bảng xếp hạng chưa có trên RookHub. “Người tham gia và kết quả” sẽ lấy về — mất tối đa hai phút.",
       "venueMap": "Địa điểm",
       "importing": "Đang lấy giải đấu…",
       "importDone": "Đã lấy giải — có người tham gia và kết quả.",
@@ -5093,8 +5098,6 @@
       "loadFailed": "Hiện không tải được giải. Hãy kiểm tra kết nối rồi thử lại."
     },
     "calendar": {
-      "previousMonth": "Tháng trước",
-      "nextMonth": "Tháng sau",
       "today": "Hôm nay",
       "more": "+{{count}} nữa",
       "week": "T{{week}}",
@@ -5262,7 +5265,6 @@
       "implausible": "Ngày bất thường",
       "short": {
         "bookmarked": "Đã lưu",
-        "calendar": "Lịch",
         "hide": "Ẩn",
         "show": "Hiện",
         "report": "Báo"
@@ -5504,12 +5506,12 @@
       "title": "Săn sao",
       "tileHint": "Một quân cờ, nhiều ngôi sao",
       "intro": "Ăn hết các ngôi sao – mỗi nước đúng một ngôi!",
-      "stage": "Chặng {{stage}}",
+      "stage": "Cấp {{stage}}",
       "round": "Bài {{n}}/{{total}}",
       "task": "Ăn hết các ngôi sao – mỗi nước đúng một ngôi!",
       "left": "Còn {{count}} ngôi sao",
       "leftOne": "Còn {{count}} ngôi sao",
-      "completed": "Hoàn thành chặng!",
+      "completed": "Hoàn thành cấp!",
       "piece": {
         "R": "Xe",
         "B": "Tượng",
@@ -5667,7 +5669,7 @@
       "unreachable": "Không có đường nào từ thế cờ trước tới thế này — quân cờ không thể tự nhiên xuất hiện.",
       "tooFar": "Hai thế cờ cách nhau hơn {{count}} nửa nước, nên tìm kiếm không bao quát được.",
       "samePosition": "Hai thế cờ giống nhau — không có khoảng trống.",
-      "noAnchor": "Không rõ thế cờ trước khoảng trống. Hãy lấp khoảng trống trước đó trước.",
+      "noAnchor": "Không rõ thế cờ trước khoảng trống. Hãy sửa phần trước đó trước: có một nước đi không thể thực hiện, hoặc phía trước còn một khoảng trống khác.",
       "noGap": "Phần này đã nối tiếp phần trước.",
       "noPrevious": "Đây là phần đầu tiên — trước nó không có gì.",
       "targetNotAPosition": "Tìm kiếm cần một THẾ CỜ làm đích; một chuỗi nước sau khoảng trống không có thế xuất phát riêng đã biết.",
@@ -5687,7 +5689,7 @@
     "sideToMove": "Lượt đi:",
     "sideWhite": "Trắng",
     "sideBlack": "Đen",
-    "plyPosition": "Nước {{shown}}/{{total}}",
+    "plyPosition": "Nửa nước {{shown}}/{{total}}",
     "continueHere": "Tiếp tục từ đây",
     "arrowHint": "Phím mũi tên ← → để duyệt các nước. Nếu con trỏ đang ở ô nước đi, hãy bấm vào bàn cờ trước.",
     "generated": "được tạo",
@@ -6436,7 +6438,6 @@
       "lastDiagram": "Sơ đồ cuối cùng",
       "diagramNo": "Sơ đồ {{n}}",
       "diagramAt": "Sơ đồ ở trang {{page}}",
-      "diagramCount": "{{n}} sơ đồ",
       "pickHint": "Nhấp đúp một sơ đồ trong sách để xếp nó ở đây.",
       "sideUnknown": "Không rõ bên đi",
       "analyse": "Phân tích",
@@ -6819,7 +6820,6 @@
       "showOriginalSolution": "Hiện lời giải gốc",
       "share": "Chia sẻ bài tập",
       "reviewLast": "Phân tích bài tập trước",
-      "reset": "Đặt lại",
       "mouseslip": "Trượt chuột",
       "giveUp": "Bỏ cuộc"
     },
@@ -6857,7 +6857,8 @@
   "deviations": {
     "title": "Các chỗ lệch của {{who}}",
     "threshold": "Tốt nếu không kém quá",
-    "thresholdTip": "Nước đáp được tính là tốt nếu kém nước tốt nhất (công cụ) không quá chừng này phần trăm tốt.",
+    "thresholdTip": "Nước đáp được tính là tốt nếu kém nước tốt nhất (công cụ) không quá giá trị này (tính theo tốt).",
+    "thresholdValue": "{{value}} tốt",
     "loadFailed": "Không tải được các chỗ lệch.",
     "none": "Trong các ván của {{who}} không có chỗ nào lệch khỏi repertoire của bạn.",
     "done": "Xong cả {{n}} biến — {{good}} nước đáp tốt, {{bad}} chưa tối ưu.",
@@ -6909,8 +6910,11 @@
     "backToWorld": "Quay lại thế giới",
     "kpi": {
       "users": "Người dùng duy nhất",
+      "usersOne": "Người dùng duy nhất",
       "countries": "Quốc gia",
-      "hits": "Lượt truy vấn"
+      "countriesOne": "Quốc gia",
+      "hits": "Lượt truy vấn",
+      "hitsOne": "Lượt truy vấn"
     },
     "mapLabel": "Bản đồ thế giới: người dùng duy nhất theo quốc gia",
     "mapLabelContinent": "Bản đồ ({{continent}}): người dùng duy nhất theo quốc gia",
@@ -7035,7 +7039,7 @@
       "answerLine": "Đường đi",
       "listen": "Nghe giải thích",
       "stop": "Dừng",
-      "audioOnly": "chỉ âm thanh",
+      "audioOnly": "Chỉ âm thanh",
       "clipFailed": "Không phát được đoạn trích.",
       "saveFailed": "Chưa lưu kết quả.",
       "done": "Xong!",
@@ -7077,7 +7081,7 @@
       "kindAll": "Mọi loại",
       "gameLabel": "Ván cờ",
       "gameAll": "Mọi ván",
-      "listen": "nghe",
+      "listen": "Nghe",
       "quote": "Trích nguyên văn",
       "cat": {
         "schwaeche": "Điểm yếu",

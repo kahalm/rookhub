@@ -6,6 +6,7 @@ import { FriendRevengeComponent, RevengeList } from './friend-revenge.component'
 import { FriendsService } from '../../core/friends.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { puzzleThemeList } from '../puzzles/puzzle-theme.pipe';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 describe('puzzleThemeList', () => {
   it('returns an empty list for null/empty input', () => {
@@ -115,6 +116,17 @@ describe('FriendRevengeComponent (UI-Sweep 2026-10-11)', () => {
     expect(parseFloat(getComputedStyle(card).marginTop)).toBeGreaterThanOrEqual(12);
     none.remove();
   });
+
+  for (const dark of [false, true]) {
+    it(`d15: Themen und „gescheitert“ ≥ 4,5:1 (${dark ? 'dunkel' : 'hell'})`, () => {
+      const was = setDarkTheme(dark);
+      const done = mountWithComponentStyles(FriendRevengeComponent, '<p class="themes p">x</p><p class="fail p">x</p>',
+        'var(--mat-sys-surface-container-low)');
+      try {
+        document.querySelectorAll('.p').forEach(e => expect(textContrast(e)).withContext(e.className).toBeGreaterThanOrEqual(4.5));
+      } finally { done(); setDarkTheme(was); }
+    });
+  }
 });
 
 /** Sprachdatei wie im Browser laden (Karma liefert public/ unter / oder /base/). */

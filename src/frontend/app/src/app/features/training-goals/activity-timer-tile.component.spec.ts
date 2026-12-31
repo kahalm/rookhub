@@ -103,4 +103,23 @@ describe('ActivityTimerTileComponent', () => {
     expect(c.running?.label).toBe('Coaching');
     c.ngOnDestroy();
   });
+
+  it('Vorlagen-Knopf: links vor dem Symbol so viel Luft wie rechts hinter dem Text', () => {
+    const goals = { getTimer: () => of(null), listPresets: () => of([preset]) };
+    TestBed.configureTestingModule({
+      imports: [ActivityTimerTileComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: TrainingGoalService, useValue: goals }, { provide: ConfirmService, useValue: {} }],
+    });
+    const fixture = TestBed.createComponent(ActivityTimerTileComponent);
+    const c = fixture.componentInstance;
+    c.loading = false;
+    c.presets = [preset];
+    fixture.changeDetectorRef.detectChanges();
+    const icon = (fixture.nativeElement as HTMLElement).querySelector('.preset-chip mat-icon')!;
+    document.body.appendChild(fixture.nativeElement);
+    expect(getComputedStyle(icon).marginLeft).toBe('0px');
+    fixture.nativeElement.remove();
+    fixture.destroy();
+  });
 });

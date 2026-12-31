@@ -20,6 +20,8 @@ import { ThemeService } from './core/theme.service';
 import { DISCORD_INVITE_URL } from './core/community';
 import { environment } from '../environments/environment';
 import { APK_VERSION } from '../environments/changelog';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from './testing/contrast';
+import { inFrame } from './testing/phone-frame';
 
 // Sichert das v0.181.1-Refactoring ab: die langlebigen Root-Subscriptions
 // (router.events, swUpdate.versionUpdates/unrecoverable) hängen jetzt an
@@ -76,7 +78,28 @@ describe('AppComponent lifecycle', () => {
     ]);
     // Sequenziell ist Absicht: die Mattaufgaben stehen im Kurs nach Schwierigkeit.
     expect(items.find(i => i.key === 'mate')!.link).toContain('/sequential');
-    expect(items.every(i => i.icon.length > 0)).toBeTrue();
+    expect(items.every(i => /^[a-z_]+$/.test(i.icon))).withContext('Material-Symbole statt Emojis').toBeTrue();
+  });
+
+  it('Schnellstart und Changelog: lesbar in hell und dunkel (≥ 4,5:1), Kasten bei 390 px mit Seitenrand', () => {
+    const cleanup = mountWithComponentStyles(AppComponent, `<div class="changelog-overlay"><div class="changelog-content">
+      <div class="changelog-header"><button>x</button></div>
+      <a class="qs-item"><mat-icon class="qs-icon">today</mat-icon><div><strong>Titel</strong><div class="qs-desc">Text</div></div></a>
+    </div></div>`, 'var(--mat-sys-surface-container-high)');
+    const was = setDarkTheme(false);
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        for (const sel of ['.changelog-header button', '.qs-icon', '.qs-item strong', '.qs-desc']) {
+          expect(textContrast(document.querySelector(sel)!)).withContext(`${sel} dunkel=${dark}`).toBeGreaterThanOrEqual(4.5);
+        }
+      }
+      inFrame(document.querySelector<HTMLElement>('.changelog-overlay')!, 390, root => {
+        const box = root.querySelector('.changelog-content')!.getBoundingClientRect();
+        expect(box.left).toBeGreaterThanOrEqual(8);
+        expect(box.right).toBeLessThanOrEqual(382);
+      });
+    } finally { setDarkTheme(was); cleanup(); }
   });
 
   it('tears down its root-level subscriptions on destroy', () => {

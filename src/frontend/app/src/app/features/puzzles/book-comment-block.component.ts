@@ -3,6 +3,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { MachineNoteComponent } from '../courses/course-lang-picker.component';
+import { figurineNotation } from '../../shared/chess/san-notation';
+import { SanPipe } from '../../shared/chess/san.pipe';
 import { showActiveMove } from '../../shared/reading/comment-keys';
 import { CommentSegment } from './comment-variation.util';
 
@@ -13,12 +15,13 @@ import { CommentSegment } from './comment-variation.util';
  */
 @Component({
   selector: 'app-book-comment-block',
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, MachineNoteComponent],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, SanPipe, MachineNoteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './book-comment-block.component.html',
   styleUrl: './book-comment-block.component.scss',
 })
 export class BookCommentBlockComponent {
+  readonly figurine = figurineNotation;
   /** Gibt es Kommentarzeilen? Sonst steht nur der Offline-Hinweis. */
   readonly hasLines = input(false);
   /** Die Kommentarzeilen, in klickbare Segmente zerlegt (Text + spielbare Zug-Chips). */

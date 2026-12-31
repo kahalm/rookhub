@@ -77,7 +77,7 @@
           <button mat-icon-button type="button" class="arrows-toggle" [attr.aria-pressed]="display.arrowsOn()" [appIconLabel]="'repertoire.tree.arrows' | translate" (click)="display.toggleArrows()">
             <mat-icon>north_east</mat-icon>
           </button>
-          <span class="board-hint">{{ 'repertoire.tree.dragHint' | translate }}</span>
+          <span class="board-hint">@if (selectedIds().size > 0) { {{ 'repertoire.tree.dragHint' | translate }} }</span>
           @if (trainModes().length > 0) {
             <button mat-flat-button color="primary" type="button" class="train-here" [matMenuTriggerFor]="trainMenu">
               <mat-icon>fitness_center</mat-icon>
@@ -407,11 +407,11 @@
     @if (display.commentsOn() || moveActions()) {
       <section class="move-box" [class.open]="display.commentsOn()" [attr.aria-label]="'repertoire.mergedTree.comments.title' | translate">
         @if (display.commentsOn()) {
-          <div class="move-text">
+          <div class="move-text rh-scroll-hint-y">
             @if (canShowComments()) {
               <app-position-comments [fen]="fen()" [scope]="scope()" [lazy]="atStart()" />
             } @else if (!loading()) {
-              <p class="own-note">{{ draftNote() ?? ('repertoire.mergedTree.comments.none' | translate) }}</p>
+              <p class="own-note" [class.none]="!draftNote()">{{ draftNote() ?? ('repertoire.mergedTree.comments.none' | translate) }}</p>
             }
           </div>
         }

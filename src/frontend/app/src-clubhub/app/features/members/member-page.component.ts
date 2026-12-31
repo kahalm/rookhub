@@ -9,7 +9,7 @@ import { Contact, ContactKind, GroupRow, Member, MemberInput, Progress } from '.
 import { DEFAULT_FACE, Face } from '../../core/face';
 import { FacePickerComponent } from '../../shared/face-picker.component';
 import { MemberPhotoComponent } from '../../shared/member-photo.component';
-import { STATUS_LABEL, ageClass, attendanceText, emptyInput, formatBirth, formatLinkCode, fullName, parseBirth, shortDate, telHref, toInput } from '../../core/club-format';
+import { STATUS_LABEL, ageClass, attendanceText, emptyInput, formatBirth, formatLinkCode, fullName, parseBirth, telHref, toInput, weekdayDate } from '../../core/club-format';
 import { ClubGateComponent } from '../../shared/club-gate.component';
 
 /** Felder, unter denen das Formular selbst einen Hinweis zeigt (Wert = `name` des Eingabefelds). */
@@ -236,7 +236,7 @@ function orNull(value: string | null | undefined): string | null {
               @for (a of m.attendance.recent; track a.sessionId) {
                 <!-- UI-Sweep 2026-10-11 (r2-c-attendance-da): der Stand nur als Zeichen (Klartext im aria-label), Gruppe abgesetzt -->
                 <li><span class="cell" [class]="a.status" role="img" [attr.aria-label]="label(a.status)">{{ mark(a.status) }}</span>
-                  {{ short(a.date) }} <span class="muted">· {{ a.group }}{{ a.topic ? ' — ' + a.topic : '' }}</span></li>
+                  {{ weekdayDate(a.date) }} <span class="muted">· {{ a.group }}{{ a.topic ? ' — ' + a.topic : '' }}</span></li>
               }
             </ul>
           } @else { <p class="muted">Noch keine Einheit erfasst.</p> }
@@ -256,15 +256,15 @@ function orNull(value: string | null | undefined): string | null {
                 @if (p.kidsLevelsDone) { <div><dd>{{ p.kidsLevelsDone }}</dd><dt>KidHub-Stufen geschafft</dt></div> }
                 @if (p.kidsCourseLines) { <div><dd>{{ p.kidsCourseLines }}</dd><dt>KidHub-Kursaufgaben</dt></div> }
               </dl>
-              <p class="muted small">{{ p.lastActive ? 'Zuletzt trainiert am ' + short(p.lastActive) : 'In den letzten 4 Wochen nicht trainiert.' }}</p>
+              <p class="muted small">{{ p.lastActive ? 'Zuletzt trainiert am ' + weekdayDate(p.lastActive) : 'In den letzten 4 Wochen nicht trainiert.' }}</p>
             }
           } @else if (m.linkCode) {
             <p>Das Kind meldet sich mit seinem RookHub- oder KidHub-Konto hier an und gibt unter „Konto verknüpfen“ diesen Code ein:</p>
             <p><span class="code">{{ code(m.linkCode) }}</span></p>
             <p class="small">Oder es öffnet diesen Link: <a [href]="linkUrl(m.linkCode)">{{ linkUrl(m.linkCode) }}</a></p>
             <p class="muted small">Gültig bis {{ day(m.linkCodeExpires) }}, einmal einlösbar.
-              <button type="button" class="btn-link" [disabled]="busy()" (click)="newCode()">Neuen Code erzeugen</button>
-              <button type="button" class="btn-link danger" [disabled]="busy()" (click)="unlink()">Code verwerfen</button></p>
+              <span class="link-pair"><button type="button" class="btn-link" [disabled]="busy()" (click)="newCode()">Neuen Code erzeugen</button>
+              <button type="button" class="btn-link danger" [disabled]="busy()" (click)="unlink()">Code verwerfen</button></span></p>
           } @else {
             <p>Hat das Kind ein RookHub- oder KidHub-Konto? Mit einem Code verknüpft es sich selbst — danach steht hier, wie viel es trainiert.</p>
             <button type="button" class="btn slim new-code" [disabled]="busy()" (click)="newCode()">Code erzeugen</button>
@@ -344,7 +344,7 @@ export class MemberPageComponent implements OnInit {
 
   readonly tel = telHref;
   readonly day = formatDay;
-  readonly short = shortDate;
+  readonly weekdayDate = weekdayDate;
   readonly code = formatLinkCode;
 
   constructor() {

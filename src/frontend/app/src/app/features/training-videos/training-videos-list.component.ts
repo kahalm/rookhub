@@ -7,6 +7,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -80,14 +81,14 @@ interface SearchState {
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-training-videos-list',
   standalone: true,
-  imports: [DatePipe, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
+  imports: [GoldIconComponent, DatePipe, RouterLink, MatButtonModule, MatButtonToggleModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
     MatProgressBarModule, TranslatePipe, ClampMoreDirective, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, ChessBoardComponent, SanPipe],
   template: `
     <div class="page">
       <div class="header">
-        <!-- d13-rk-trainerstunden-liste-vorlauf: Einleitung im ? am Titel; am Handy stehen alle Nebenknöpfe als Symbol
+        <!-- d13-rk-trainerstunden-liste-vorlauf: Einleitung im ⓘ am Titel; am Handy stehen alle Nebenknöpfe als Symbol
              in der Titel- bzw. Suchzeile (Name dann im aria-label/Tooltip, DESIGN 4.6). -->
-        <h1>{{ 'trainingVideos.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'trainingVideos.intro' | translate" /></span></h1>
+        <h1 class="overview-title">{{ 'trainingVideos.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint icon="info_outline" [text]="'trainingVideos.intro' | translate" /></span></h1>
         <div class="header-actions">
           <a mat-stroked-button routerLink="/training-videos/notebook" class="tv-notebook compact"
              [appIconLabel]="narrow() ? ('trainingVideos.notebook.open' | translate) : ''">
@@ -122,7 +123,7 @@ interface SearchState {
           <div class="results">
             @if (s.kind === 'position' && s.fen) {
               <div class="searched">
-                <div class="mini-board"><app-chess-board [fen]="boardFen(s.fen)" /></div>
+                <div class="mini-board"><app-chess-board fullscreenMode="none" [fen]="boardFen(s.fen)" /></div>
                 <div class="searched-meta">
                   <strong>{{ 'trainingVideos.search.position' | translate }}</strong>
                   <span>{{ (whiteMoves(s.fen) ? 'common.whiteToMove' : 'common.blackToMove') | translate }}</span>
@@ -152,7 +153,7 @@ interface SearchState {
                       }
                     </div>
                     @if (h.move || h.text) {
-                      <p class="snippet">@if (h.move) {<strong>{{ h.move | san }}</strong> }{{ h.text | san: 'text' }}</p>
+                      <p class="snippet">@if (h.move) {<strong>{{ h.move | san }}</strong>&ngsp;}{{ h.text | san: 'text' }}</p>
                     }
                     <div class="hit-actions">
                       <a mat-button class="tv-hit-watch rh-tile-target" [routerLink]="['/training-videos', h.lessonId]" [queryParams]="hitParams(h)">
@@ -178,7 +179,10 @@ interface SearchState {
       } @else if (loadFailed()) {
         <app-load-error (retry)="load()" />
       } @else if (lessons().length === 0) {
-        <p class="empty-state">{{ 'trainingVideos.empty' | translate }}</p>
+        <div class="empty-state">
+          <app-gold-icon name="video-lesson" />
+          <p>{{ 'trainingVideos.empty' | translate }}</p>
+        </div>
       } @else {
         <mat-button-toggle-group class="parts" [value]="part()" (change)="selectPart($event.value)"
                                  [attr.aria-label]="'trainingVideos.part.label' | translate">
@@ -278,7 +282,7 @@ interface SearchState {
        Breite, also bei großer UI-Größe, brechen die Knöpfe um). Grenze wie das Signal narrow. */
     @media (max-width: 599.98px) {
       .header { gap: 8px; }
-      .header h1 { flex: 1 1 10rem; min-width: 0; font-size: 1.5rem; overflow-wrap: anywhere; }
+      .header h1 { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
       .header-actions { flex: none; }
       .q-field { flex: 1 1 8rem; }
       .search { margin-bottom: 12px; }
@@ -324,8 +328,9 @@ export class TrainingVideosListComponent implements OnInit {
 
   /** `null` = keine Suche (bricht auch eine laufende ab). */
   private readonly searches = new Subject<{ kind: 'text' | 'position'; value: string } | null>();
-  /** Stellung in der Adresse, wie zuletzt gesehen. */
+  /** Stellung bzw. Suchwort in der Adresse, wie zuletzt gesehen. */
   private urlFen: string | null = null;
+  private urlQ: string | null = null;
 
   ngOnInit(): void {
     this.load();
@@ -351,15 +356,20 @@ export class TrainingVideosListComponent implements OnInit {
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
       this.requestedPart.set(p.get('part'));
-      const fen = p.get('fen'), before = this.urlFen;
-      if (fen === before) return;   // nur der Teil hat gewechselt
+      const fen = p.get('fen'), q = p.get('q'), before = this.urlFen ?? this.urlQ;
+      if (fen === this.urlFen && q === this.urlQ) return;   // nur der Teil hat gewechselt
       this.urlFen = fen;
+      this.urlQ = q;
       if (fen && looksLikeFen(fen)) {
         this.query.set(fen);
         this.hint.set(null);
         this.searches.next({ kind: 'position', value: fen.trim() });
+      } else if (q) {
+        this.query.set(q);
+        this.hint.set(null);
+        this.searches.next({ kind: 'text', value: q });
       } else if (this.query() === before) {
-        // Zurück zur Adresse ohne Stellung (nach einer Textsuche steht im Feld schon etwas anderes)
+        // Zurück zur Adresse ohne Suche (steht im Feld schon etwas anderes, bleibt es stehen)
         this.query.set('');
         this.searches.next(null);
       }
@@ -378,19 +388,24 @@ export class TrainingVideosListComponent implements OnInit {
   submit(): void {
     const q = this.query().trim();
     if (looksLikeFen(q)) { this.runPosition(q); return; }
+    if (!q && this.search()) { this.hint.set(null); this.clear(); return; }
     const letters = q.replace(/[^\p{L}\p{N}]/gu, '');
     if (letters.length < 3) { this.hint.set('trainingVideos.search.tooShort'); return; }
     this.hint.set(null);
-    this.searches.next({ kind: 'text', value: q });
-    this.dropUrlFen(false);
+    this.runSearch('text', q);
   }
 
-  /** Stellungssuche — über die Adresse (`?fen=`), damit Zurück und Teilen dieselbe Suche zeigen. */
   private runPosition(fen: string): void {
     this.hint.set(null);
-    const current = this.route.snapshot.queryParamMap.get('fen');
-    if (current === fen) { this.searches.next({ kind: 'position', value: fen }); return; }
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { fen }, queryParamsHandling: 'merge', replaceUrl: false });
+    this.runSearch('position', fen);
+  }
+
+  /** Suche über die Adresse (`?q=` bzw. `?fen=`), damit Zurück aus einer Stunde und Teilen dieselbe Suche zeigen. */
+  private runSearch(kind: 'text' | 'position', value: string): void {
+    const key = kind === 'text' ? 'q' : 'fen';
+    if (this.route.snapshot.queryParamMap.get(key) === value) { this.searches.next({ kind, value }); return; }
+    const queryParams = { q: null, fen: null, [key]: value };
+    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: false });
   }
 
   openSetup(): void {
@@ -408,13 +423,10 @@ export class TrainingVideosListComponent implements OnInit {
   clear(): void {
     this.query.set('');
     this.searches.next(null);
-    this.dropUrlFen(true);
-  }
-
-  /** Die Adresse nennt eine Stellung, nach der nicht mehr gesucht wird: herausnehmen, der Teil bleibt. */
-  private dropUrlFen(replaceUrl: boolean): void {
-    if (!this.route.snapshot.queryParamMap.has('fen')) return;
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { fen: null }, queryParamsHandling: 'merge', replaceUrl });
+    // Die Adresse nennt sonst eine Suche, die nicht mehr läuft; der Teil bleibt.
+    const p = this.route.snapshot.queryParamMap;
+    if (!p.has('fen') && !p.has('q')) return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { fen: null, q: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   /** Teil wählen — über die Adresse, damit Zurück aus einer Stunde in derselben Gruppe landet. */

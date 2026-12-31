@@ -9,6 +9,7 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.compo
 import { GameAnalysesComponent } from './game-analyses.component';
 import { SnackbarService } from '../../core/snackbar.service';
 import { GameAnalysis } from './game-analysis.service';
+import { parseColor, resolveColor } from '../../testing/contrast';
 import { clickCenter, clickFreeSpot, expectWholeTileClickable, recordNavigation } from '../../testing/tile-hit';
 
 function analysis(over: Partial<GameAnalysis> = {}): GameAnalysis {
@@ -70,6 +71,25 @@ describe('GameAnalysesComponent', () => {
     expect(restart).toHaveBeenCalledTimes(1);
     expect(remove).toHaveBeenCalledTimes(1);
     expect(went().length).toBe(2);
+  });
+
+  it('Status-Abzeichen wie bei den Aufträgen (Fläche statt Rahmen, Info-Farbe); Fußzeile mit rh-dots ohne Text-Punkt', () => {
+    const fixture = TestBed.createComponent(GameAnalysesComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/game-analyses?includeSavedGames=true').flush([analysis({ status: 'done', lastError: 'Engine weg' })]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    try {
+      const chip = getComputedStyle(el.querySelector('.chip')!);
+      expect(chip.borderTopStyle).toBe('none');
+      expect(chip.textTransform).toBe('uppercase');
+      expect(parseColor(chip.backgroundColor)[3]).toBeGreaterThan(0);
+      expect(parseColor(chip.color)).toEqual(resolveColor('var(--rh-info)'));
+      const foot = el.querySelector('.ga-foot')!;
+      expect(foot.classList).toContain('rh-dots');
+      expect(Array.from(foot.children).map(c => c.textContent!.trim())).toEqual(['gameAnalysis.progress', '1–0', 'Engine weg']);
+    } finally { el.remove(); }
   });
 
   it('zeigt den Fortschritt je Partie in Prozent', () => {

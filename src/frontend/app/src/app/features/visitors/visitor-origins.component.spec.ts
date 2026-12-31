@@ -9,6 +9,8 @@ import { firstValueFrom } from 'rxjs';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { renderAfterHttpInterceptor } from '../../core/render-after-http.interceptor';
 import { setEinkActive } from '../../core/eink';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 import { VisitorOriginsComponent } from './visitor-origins.component';
 import { VisitorOrigins, WorldMap } from './visitor-origins.service';
 
@@ -116,6 +118,13 @@ describe('VisitorOriginsComponent (/visitors, „RookHub weltweit“)', () => {
     expect(el.textContent).not.toContain('visitors.since');
   });
 
+
+  it('Kennzahlen mit dem Wert 1 stehen in der Einzahl', async () => {
+    const one = origins({ admin: true, uniqueUsers: 1, unknownUsers: 0, hits: 1, byCountry: [{ country: 'AT', users: 1, hits: 1 }] });
+    await open('/visitors', one);
+    const label = (name: string) => el.querySelector(`.vo-kpi-${name} dt`)!.textContent!.trim();
+    expect(['users', 'countries', 'hits'].map(label)).toEqual(['visitors.kpi.usersOne', 'visitors.kpi.countriesOne', 'visitors.kpi.hitsOne']);
+  });
 
   it('„VPN“ (XV): steht als „VPN“ in der Rangliste, zählt nicht als Land, färbt nichts und verschiebt die Farbskala nicht', async () => {
     await open('/visitors', origins({
@@ -325,7 +334,7 @@ describe('VisitorOriginsComponent (/visitors, „RookHub weltweit“)', () => {
     toggle.click();
     harness.detectChanges();
     expect(getComputedStyle(panel).display).toBe('flex');
-    expect(getComputedStyle(el.querySelector('.vo-filterbar')!).display).toBe('none');
+    expect(getComputedStyle(el.querySelector('.vo-filter-toggle')!).display).toBe('none');
     const styles = Array.from(document.querySelectorAll('style')).map(s => s.textContent ?? '').join('\n').replace(/\[_ng[^\]]*\]/g, '').replace(/\s+/g, ' ');
     expect(styles).toMatch(/\.vo-filters:not\(\.vo-filters--open\) \{ ?display: none/);
   });
@@ -421,6 +430,97 @@ describe('VisitorOriginsComponent (/visitors, „RookHub weltweit“)', () => {
       expect(box.right).withContext(sel).toBeLessThanOrEqual(page.getBoundingClientRect().right + 0.5);
     }
     el.style.cssText = '';
+  });
+
+  // ── d15: Vorlauf ≤ 40 % (DESIGN 4.6 Nr. 3) ──────────────────────────────────────────────────────
+
+  /** Oberkante der Karte samt App-Kopf (56 px am Handy, sonst 64 px). */
+  const mapTop = (root: HTMLElement, width: number) =>
+    root.querySelector('.vo-map')!.getBoundingClientRect().top - root.getBoundingClientRect().top + (width < 600 ? 56 : 64);
+
+  for (const [name, url, admin] of [
+    ['Welt', '/visitors', false], ['Welt, Admin', '/visitors', true], ['Europa', '/visitors?continent=eu', false],
+    ['Europa, Admin', '/visitors?continent=eu', true],
+  ] as [string, string, boolean][]) {
+    it(`d15: Karte beginnt bei höchstens 40 % der Höhe (${name})`, async () => {
+      await open(url, origins({ admin, hits: admin ? 480 : null }));
+      await useRealTranslations('de');
+      harness.detectChanges();
+      for (const [w, h] of [[390, 844], [1366, 768]]) {
+        inFrame(el, w, root => {
+          const top = mapTop(root, w);
+          expect(top / h).withContext(`${w}×${h}: ${top}`).toBeLessThanOrEqual(0.4);
+        }, h);
+      }
+    });
+  }
+
+  it('d15: am Handy eine wischbare Erdteil-Zeile ohne „Zurück zur Welt“, die Seite wird nicht breiter', async () => {
+    await open('/visitors?continent=eu');
+    await useRealTranslations('de');
+    harness.detectChanges();
+    inFrame(el, 390, root => {
+      const box = root.querySelector<HTMLElement>('.vo-viewscroll')!;
+      const chips = Array.from(box.querySelectorAll('mat-chip-option')).map(c => c.getBoundingClientRect());
+      expect(new Set(chips.map(c => Math.round(c.top))).size).toBe(1);
+      expect(chips[0].height).toBeGreaterThanOrEqual(44);
+      expect(box.scrollWidth).toBeGreaterThan(box.clientWidth);
+      expect(root.scrollWidth).toBeLessThanOrEqual(390);
+      expect(root.querySelector<HTMLElement>('.vo-back')!.offsetHeight).toBe(0);
+    });
+    inFrame(el, 700, root => expect(root.querySelector<HTMLElement>('.vo-back')!.offsetHeight).toBeGreaterThan(0));
+  });
+
+  it('d15: der gewählte Erdteil rollt in seiner Zeile ins Bild, die Seite bleibt stehen', async () => {
+    await open('/visitors');
+    await useRealTranslations('de');
+    // Das Karma-Fenster ist breit: die Handyzeile nachstellen.
+    const box = el.querySelector<HTMLElement>('.vo-viewscroll')!;
+    box.style.cssText = 'width:300px;overflow-x:auto';
+    box.querySelector<HTMLElement>('.vo-views')!.style.width = 'max-content';
+    harness.detectChanges();
+    const selected = () => {
+      const c = box.querySelector('.mat-mdc-chip-selected')!.getBoundingClientRect(), b = box.getBoundingClientRect();
+      return c.left >= b.left - 1 && c.right <= b.right + 1;
+    };
+    const y = window.scrollY;
+    for (const v of ['oc', 'as', 'eu']) {
+      await harness.navigateByUrl('/visitors?continent=' + v, VisitorOriginsComponent);
+      harness.detectChanges();
+      await harness.fixture.whenStable();
+      expect(selected()).withContext(v).toBeTrue();
+      if (v === 'oc') expect(box.scrollLeft).toBeGreaterThan(100);
+    }
+    expect(window.scrollY).toBe(y);
+  });
+
+  it('d15: Filter-Knopf am Handy rechts in der Titelzeile, gesetzte Werte als Chips darunter', async () => {
+    await open('/visitors?days=30&surface=leaguehub', origins({ admin: true, days: 30, surface: 'leaguehub', hits: 10 }));
+    await useRealTranslations('de');
+    harness.detectChanges();
+    inFrame(el, 390, root => {
+      const h1 = root.querySelector('h1')!.getBoundingClientRect(), btn = root.querySelector('.header .vo-filter-toggle')!.getBoundingClientRect();
+      expect(h1.height).withContext('Titel einzeilig').toBeLessThan(45);
+      expect(btn.left).toBeGreaterThanOrEqual(h1.right);
+      expect(btn.top).toBeLessThan(h1.bottom);
+      expect(btn.right).toBeCloseTo(390 - 16, 0);
+      expect(btn.height).toBeGreaterThanOrEqual(44);
+      const chips = root.querySelector('.vo-active')!.getBoundingClientRect();
+      expect(chips.height).toBeGreaterThan(0);
+      expect(chips.top).toBeGreaterThanOrEqual(btn.bottom);
+    });
+  });
+
+  it('d15: am Laptop teilen sich Erdteil-Wahl und Kennzahlen eine Zeile, schmaler stehen sie untereinander', async () => {
+    await open('/visitors');
+    await useRealTranslations('de');
+    harness.detectChanges();
+    const lines = (w: number) => inFrame(el, w, root => {
+      const a = root.querySelector('.vo-viewbar')!.getBoundingClientRect(), b = root.querySelector('.vo-kpis')!.getBoundingClientRect();
+      return b.top < a.bottom ? 1 : 2;
+    });
+    expect(lines(1366)).toBe(1);
+    expect(lines(800)).toBe(2);
   });
 
   it('E-Ink: Stufen als Helligkeitstreppe aus den Flächen-Tokens, Grenzen als Linien (DESIGN 3.6)', async () => {

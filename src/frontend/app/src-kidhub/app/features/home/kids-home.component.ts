@@ -52,8 +52,8 @@ export const KID_HOME_WIDE = '(width >= 900px) and (height >= 640px)';
           <!-- z3-k-start-kachel-umbruch: Stand und Sterne als eigene Blöcke — bricht es um, dann zwischen ihnen
                (vorher stand „⭐ 0" verwaist in Zeile 2). -->
           <span class="meta">
-            <!-- e1-k-start-levels-done-stars-glued: &ngsp; hält das Leerzeichen (reiner Zeilenumbruch fällt weg), der Trenner
-                 kommt als ::before von .nw. -->
+            <!-- e1-k-start-levels-done-stars-glued: &ngsp; hält das Leerzeichen für Vorleseprogramme; die Sterne stehen
+                 in einer eigenen Zeile. -->
             <span class="done">{{ 'kids.home.levelsDone' | translate: { done: done(), total: levels().length } }}</span>&ngsp;<span class="nw">⭐ {{ progress.totalStars() }}</span>
           </span>
         }
@@ -133,8 +133,8 @@ export const KID_HOME_WIDE = '(width >= 900px) and (height >= 640px)';
     .name { font-size: 1.7rem; font-weight: 800; }
     .meta { font-size: 1.05rem; opacity: .85; text-align: center; text-wrap: balance; }
     .meta .done { display: inline-block; max-width: 100%; }
-    .meta .nw { white-space: nowrap; }
-    .meta .nw::before { content: '· '; }
+    /* Eigene Zeile ohne Trenner: bei 265 px Kachelbreite brach es immer um, und Zeile 2 begann mit „· ⭐ 0". */
+    .meta .nw { display: block; white-space: nowrap; }
     /* Dünner Fortschrittsbalken der Kurs-Kachel (r2-k-course-tile). */
     /* d3-k-kurskachel-balken-feste-breite: Spur und Füllung wie auf der Kurse-Liste (kräftiger auf Pfirsich); die Breite
        bleibt, weil die Kachel mittig gesetzt ist. */
@@ -158,6 +158,10 @@ export const KID_HOME_WIDE = '(width >= 900px) and (height >= 640px)';
       .icon { font-size: 64px; }
       .name { font-size: 32px; }
       .meta { font-size: 1.15rem; }
+    }
+    /* Vier Kacheln brauchen 1058 px Fensterbreite — darunter 2 × 2 statt „Kurse" allein in Zeile 2. */
+    @media (900px <= width < 1080px) {
+      .tiles:has(> .tile:nth-child(4)) { grid-template-columns: repeat(2, 1fr); }
     }
     /* Großer Bildschirm: die Seite wächst bis 1520 px (KID_HOME_WIDTH), die Kacheln ≈ 360 × 260 px (z2-k-start-kacheln-breit). */
     @media ${KID_HOME_WIDE} and (width >= 1600px) {

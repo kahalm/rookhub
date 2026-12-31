@@ -258,7 +258,7 @@ export type GuessSort = 'title' | 'short' | 'long' | 'event';
                   </p>
                   <mat-form-field appearance="outline" class="full">
                     <mat-label>{{ 'guess.upload.pgnLabel' | translate }}</mat-label>
-                    <textarea matInput rows="4" [(ngModel)]="pgn" [disabled]="uploading"
+                    <textarea matInput rows="4" spellcheck="false" [(ngModel)]="pgn" [disabled]="uploading"
                               [placeholder]="'guess.upload.placeholder' | translate"></textarea>
                   </mat-form-field>
                   <div class="upload-row">
@@ -827,7 +827,7 @@ export class GuessListComponent implements OnInit, OnDestroy {
    */
   openLibrary(): void {
     import('./library-dialog.component').then(m => {
-      const ref = this.dialog.open(m.LibraryDialogComponent, { maxWidth: '96vw' });
+      const ref = this.dialog.open(m.LibraryDialogComponent, { width: '768px', maxWidth: '96vw' });
       ref.afterClosed().subscribe((analysisId?: number) => {
         if (analysisId) this.start({ id: analysisId } as GameAnalysis);
         else if (this.loggedIn) this.loadOwnGames();   // ohne Konto gibt es keine eigenen Partien
@@ -842,7 +842,7 @@ export class GuessListComponent implements OnInit, OnDestroy {
   openPositionFilter(fen?: string, onlyPlayable?: boolean): void {
     import('./position-filter-dialog.component').then(m => {
       const data: PositionFilterDialogData = { fen: fen ?? null, onlyPlayable };
-      const ref = this.dialog.open(m.PositionFilterDialogComponent, { maxWidth: '96vw', data });
+      const ref = this.dialog.open(m.PositionFilterDialogComponent, { width: '820px', maxWidth: '96vw', data });
       ref.afterClosed().subscribe((analysisId?: number) => {
         // Die Stellung aus der Adresse gilt nur für dieses eine Öffnen — sonst öffnete jedes Neuladen den Dialog erneut.
         if (fen && !analysisId) this.router.navigate([], { relativeTo: this.route, queryParams: { fen: null, scope: null },

@@ -169,6 +169,11 @@ describe('FavoritesComponent: ganze Karte klickbar', () => {
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('mat-card.fav'));
     expect(cards.length).toBe(2);
     const replay = cards[1].querySelector<HTMLElement>('button.fav-replay')!;
+    // Durchklicken 31.12.2026: Text links, Knöpfe rechts daneben (mat-card stellte beides mittig untereinander).
+    const box = (s: string): DOMRect => cards[1].querySelector(s)!.getBoundingClientRect();
+    expect(box('.info').left - cards[1].getBoundingClientRect().left).toBeLessThan(20);
+    expect(cards[1].getBoundingClientRect().right - box('.actions').right).toBeLessThan(20);
+    expect(box('.actions').top).toBeLessThan(box('.info').bottom);
     for (const card of cards) expectWholeTileClickable(card, card.querySelector('button.fav-replay')!);
     clickFreeSpot(cards[1], replay);
     clickCenter(cards[1].querySelector('.title')!);

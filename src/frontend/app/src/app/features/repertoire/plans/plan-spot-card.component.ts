@@ -29,11 +29,11 @@ import { fenAt, lastMoveAt, sequence } from './plans.util';
         <span [class.hit]="p.ply === spot().ply">{{ p.text }}{{ p.san | san }}</span>{{ ' ' }}
       }
     </div>
-    <div class="foot">
+    <div class="foot rh-dots">
       <span class="n">{{ (spot().lines === 1 ? 'plans.linesOne' : 'plans.lines') | translate: { count: spot().lines | count } }}</span>
-      @let name = lineName() || ('plans.noLineName' | translate);
+      @let name = lineName() || ('repertoire.lines.lineN' | translate: { n: lineNumber() });
       @let shown = variation() ? ('plans.variationOf' | translate: { name }) : name;
-      <span class="name" [attr.title]="shown">{{ shown }}</span>
+      <span class="line"><span class="name" [attr.title]="shown">{{ shown }}</span></span>
     </div>
     @if (pins) {
       <button mat-icon-button type="button" class="pin" [class.on]="pins.isAt(spot())" [attr.aria-pressed]="pins.isAt(spot())"
@@ -45,7 +45,7 @@ import { fenAt, lastMoveAt, sequence } from './plans.util';
   `,
   styles: [`
     :host {
-      display: block; min-width: 0; padding: 8px; border-radius: 12px;
+      display: flex; flex-direction: column; min-width: 0; padding: 8px; border-radius: 12px;
       background: var(--mat-sys-surface-container); position: relative;
     }
     .board { width: 100%; aspect-ratio: 1; }
@@ -57,15 +57,17 @@ import { fenAt, lastMoveAt, sequence } from './plans.util';
       background: color-mix(in srgb, var(--rh-accent) 22%, transparent);
     }
     .foot {
-      display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 12px;
+      flex-wrap: nowrap; margin-top: auto; padding-top: 6px; font-size: 12px;
       color: color-mix(in srgb, var(--rh-ink) 60%, transparent);
     }
-    .foot { padding-right: 40px; min-height: 20px; }
+    .foot { padding-right: 40px; min-height: 26px; }
     /* 4 px Abstand: Die Tippfläche (48 px) ragt so weit über den Knopf (40 px) und schöbe am Handy sonst die Seite quer. */
     .pin { position: absolute; right: 4px; bottom: 4px; --mat-icon-button-state-layer-size: 40px; padding: 8px; }
     .pin mat-icon { font-size: 20px; width: 20px; height: 20px; }
     .pin.on { color: var(--rh-accent); }
     .n { flex: none; }
+    /* Der Trennpunkt hängt links außerhalb von .line; gekürzt wird deshalb erst innen. */
+    .line { display: flex; }
     .name { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   `],
 })
@@ -84,5 +86,7 @@ export class PlanSpotCardComponent {
     const name = this.chapter().lines[this.spot().line]?.name ?? '';
     return name === '?' ? '' : name;
   });
+  /** Nummer der Linie; liefert der Server sie (noch) nicht, zählt die Stelle im Kapitel — nie „Linie {{n}}“. */
+  readonly lineNumber = computed(() => this.chapter().lines[this.spot().line]?.number ?? this.spot().line + 1);
   readonly variation = computed(() => this.chapter().lines[this.spot().line]?.variation === true);
 }

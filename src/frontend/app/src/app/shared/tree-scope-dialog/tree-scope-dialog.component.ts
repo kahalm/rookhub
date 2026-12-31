@@ -59,6 +59,6 @@ export class TreeScopeDialogComponent {
  *  eines Dienstes mit `inject()`: die Aufrufer haben ihren MatDialog schon, und ihre Specs bauen sie mit `new`. */
 export function askTreeScope(dialog: MatDialog, kind: 'course' | 'repertoire'): Observable<TreeScope | null> {
   return dialog.open<TreeScopeDialogComponent, { kind: 'course' | 'repertoire' }, TreeScope>(
-    TreeScopeDialogComponent, { data: { kind }, maxWidth: '32rem' })
+    TreeScopeDialogComponent, { data: { kind }, width: '560px', maxWidth: '94vw', autoFocus: 'dialog' })
     .afterClosed().pipe(map(r => r === 'course' || r === 'chapter' ? r : null));
 }

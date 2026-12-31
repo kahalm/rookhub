@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
+import { loadTranslations } from '../../../testing/real-translations';
 import { CalcAnnotateCardComponent } from './calc-annotate-card.component';
 
 describe('CalcAnnotateCardComponent', () => {
@@ -43,6 +44,15 @@ describe('CalcAnnotateCardComponent', () => {
     (el.querySelectorAll('.calc-symbols')[0].querySelector('.calc-sym') as HTMLButtonElement).click();
     (el.querySelector('.calc-sym--clear') as HTMLButtonElement).click();
     expect(picked).toEqual([c.glyphs[0], 'clear']);
+  });
+
+  it('heißt wie die Karte im Analyseraum, nicht wie die Engine-Bewertung', async () => {
+    const { el } = await render();
+    expect(el.textContent).toContain('calc.annotate');
+    for (const lang of ['de', 'hr', 'hu']) {
+      const all = await loadTranslations(lang) as any;
+      expect(all.calc.annotate).withContext(lang).toBe(all.analysisRoom.notes.title);
+    }
   });
 
   it('commentOnly (Ausgangsstellung): nur das Kommentarfeld, keine Symbole (K28)', async () => {

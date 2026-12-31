@@ -160,6 +160,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   depth = 0;
   displayLines: EngineDisplayLine[] = [];
   evalText = '0.00';
+  /** Gibt es einen Wert (Engine-Zeile oder Partie-Ende)? Sonst ist die Leiste ein leerer, gestrichelter Rahmen (d15). */
+  evalKnown = false;
   whiteHeight = 50;
   private readonly settings = new AnalysisSettings();
 
@@ -810,8 +812,8 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
 
   share(): void {
     this.dialog.open(RoomShareDialogComponent, {
-      data: { token: this.token, editKey: this.state.canEdit ? this.key : null, title: this.state.title }, autoFocus: false,
-      maxWidth: '95vw',
+      data: { token: this.token, editKey: this.state.canEdit ? this.key : null, canEdit: this.state.canEdit, title: this.state.title },
+      autoFocus: false, maxWidth: '95vw',
     });
   }
 
@@ -884,6 +886,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     this.depth = depth;
     this.displayLines = toDisplayLines(fen, lines, 12);
     const bar = evalBar(lines[0] ?? null, this.terminal);
+    this.evalKnown = !!lines[0] || !!this.terminal;
     this.evalText = bar.evalText;
     this.whiteHeight = bar.whiteHeight;
     this.engineShapes = engineArrows(lines, arrowBrush);
@@ -939,6 +942,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
     this.displayLines = [];
     this.depth = 0;
     const bar = evalBar(null, this.terminal);
+    this.evalKnown = !!this.terminal;
     this.evalText = bar.evalText;
     this.whiteHeight = bar.whiteHeight;
   }

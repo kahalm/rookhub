@@ -118,6 +118,28 @@ describe('TrainingVideosListComponent', () => {
       expect(c.query()).toBe('Läufer');
     });
 
+    it('Textsuche steht in der Adresse: Zurück aus einer Stunde zeigt sie wieder; leeres Feld beendet sie', async () => {
+      const searchText = jasmine.createSpy('searchText').and.returnValue(of({ hits: [hit({ move: 'Nf3', text: 'Der Plan' })], truncated: false }));
+      const fixture = await render({ list: () => of([]), searchText });
+      const c = fixture.componentInstance;
+      c.query.set('Läufer');
+      c.submit();
+      await fixture.whenStable();
+      expect(TestBed.inject(Router).parseUrl(url()).queryParams['q']).toBe('Läufer');
+      expect(searchText).toHaveBeenCalledTimes(1);
+      expect((fixture.nativeElement as HTMLElement).querySelector('.snippet')!.textContent).toContain('Nf3 Der Plan');
+      c.query.set('');
+      c.submit();
+      await fixture.whenStable();
+      expect(c.search()).toBeNull();
+      expect(c.hint()).toBeNull();
+      expect(url()).not.toContain('q=');
+      await TestBed.inject(Router).navigateByUrl('/?q=Turm');
+      await fixture.whenStable();
+      expect(searchText).toHaveBeenCalledWith('Turm');
+      expect(c.query()).toBe('Turm');
+    });
+
     it('Suche geleert, während sie noch läuft: ihre Treffer erscheinen nicht mehr, der Teil bleibt', async () => {
       const hits$ = new Subject<{ hits: TrainingSearchHit[]; truncated: boolean }>();
       const fixture = await render({ list: () => of([]), searchPosition: () => hits$ });
@@ -255,5 +277,15 @@ describe('TrainingVideosListComponent', () => {
         expect(r[3].right).toBeLessThanOrEqual(el.getBoundingClientRect().right);
       });
     }
+  });
+
+  it('d15: das kleine Brett der Stellungssuche trägt keine Knopfzeile (DESIGN 5.12)', async () => {
+    const fixture = await render({ list: () => of([]), searchPosition: () => of({ hits: [], truncated: false }) });
+    fixture.componentInstance.query.set('8/8/8/8/8/8/8/K6k w - - 0 1');
+    fixture.componentInstance.submit();
+    await fixture.whenStable();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.mini-board app-chess-board')).not.toBeNull();
+    expect(el.querySelector('.mini-board app-board-fullscreen-button')).toBeNull();
   });
 });

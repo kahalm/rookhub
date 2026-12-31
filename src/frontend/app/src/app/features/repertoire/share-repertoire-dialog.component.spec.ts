@@ -86,9 +86,11 @@ describe('ShareRepertoireDialogComponent', () => {
 
   // Template/Logik teilt er sich mit dem Kurs-Dialog — nur der i18n-Namensraum unterscheidet sie.
   it('uses the repertoire i18n namespace in the shared template', () => {
-    expect(component.tk('title')).toBe('repertoire.share.title');
-    expect((fixture.nativeElement as HTMLElement).querySelector('h2')?.textContent)
-      .toContain('repertoire.share.title');   // ohne geladene Übersetzung liefert die Pipe den Key
+    expect(component.tk('hint')).toBe('repertoire.share.hint');
+    const el = fixture.nativeElement as HTMLElement;
+    // Kurzer Titel, der Name steht als Unterzeile (ohne geladene Übersetzung liefert die Pipe den Key).
+    expect(el.querySelector('h2')?.textContent?.trim()).toBe('repertoire.share.action');
+    expect(el.querySelector('.subtitle')?.textContent).toBe('X');
   });
 
   it('closes when loading fails', () => {

@@ -1,3 +1,4 @@
+import { eloDeltaText } from '../../shared/elo-delta.util';
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -18,6 +19,8 @@ import { LoadingSpinnerComponent } from '../../shared/loading-spinner/loading-sp
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { LatestRequest } from '../../shared/latest-request.util';
 import { PctPipe } from '../../shared/format/pct';
+import { durationText } from '../../shared/format/duration';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { PuzzleThemePipe } from '../puzzles/puzzle-theme.pipe';
 import { heatmapWeeksFor } from '../../shared/heatmap.util';
 import { ScrollEndDirective } from '../../shared/scroll-end.directive';
@@ -191,14 +194,14 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
   standalone: true,
   imports: [
     CommonModule, FormsModule, RouterModule, MatCardModule, MatIconModule,
-    MatFormFieldModule, MatSelectModule, MatButtonModule, MatButtonToggleModule, MatTableModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, PuzzleThemePipe, PctPipe, YearReviewEntryComponent, ScrollEndDirective
+    MatFormFieldModule, MatSelectModule, MatButtonModule, MatButtonToggleModule, MatTableModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, PuzzleThemePipe, PctPipe, YearReviewEntryComponent, ScrollEndDirective, IconLabelDirective
   ],
   template: `
     <div class="stats-container">
       <h1>{{ 'stats.title' | translate }}</h1>
       <app-year-review-entry [year]="reviewYear" />
 
-      <mat-button-toggle-group class="mode-toggle" [(ngModel)]="mode" (change)="onModeChange()" aria-label="Modus">
+      <mat-button-toggle-group class="mode-toggle" [(ngModel)]="mode" (change)="onModeChange()" [attr.aria-label]="'stats.title' | translate">
         <mat-button-toggle value="standard">{{ 'stats.modeStandard' | translate }}</mat-button-toggle>
         <mat-button-toggle value="course">{{ 'stats.modeCourse' | translate }}</mat-button-toggle>
       </mat-button-toggle-group>
@@ -413,16 +416,16 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
                 <ng-container matColumnDef="elo">
                   <th mat-header-cell *matHeaderCellDef>Δ Elo</th>
                   <td mat-cell *matCellDef="let a" [class.pos]="(a.eloChange ?? 0) >= 0" [class.neg]="(a.eloChange ?? 0) < 0">
-                    {{ a.eloChange != null ? ((a.eloChange >= 0 ? '+' : '') + a.eloChange) : '–' }}
+                    {{ a.eloChange != null ? eloDelta(a.eloChange) : '–' }}
                   </td>
                 </ng-container>
                 <ng-container matColumnDef="time">
                   <th mat-header-cell *matHeaderCellDef>{{ 'stats.time' | translate }}</th>
-                  <td mat-cell *matCellDef="let a">{{ 'common.durationSec' | translate:{ s: a.time } }}</td>
+                  <td mat-cell *matCellDef="let a">@let d = durationText(a.time);{{ d.key | translate: d }}</td>
                 </ng-container>
                 <ng-container matColumnDef="open">
                   <th mat-header-cell *matHeaderCellDef></th>
-                  <td mat-cell *matCellDef="let a"><a mat-icon-button [routerLink]="a.link"><mat-icon>open_in_new</mat-icon></a></td>
+                  <td mat-cell *matCellDef="let a"><a mat-icon-button [routerLink]="a.link" [appIconLabel]="'common.openPuzzle' | translate"><mat-icon>chevron_right</mat-icon></a></td>
                 </ng-container>
                 <tr mat-header-row *matHeaderRowDef="cols"></tr>
                 <tr mat-row *matRowDef="let row; columns: cols;"></tr>
@@ -441,11 +444,12 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
                       <span class="ri-title">{{ mode === 'course'
                         ? (a.label || (a.rating ? ('stats.puzzleRating' | translate: { rating: a.rating }) : ('stats.courseTask' | translate)))
                         : ('stats.puzzleRating' | translate: { rating: a.rating || '–' }) }}</span>
-                      <span class="ri-sub">{{ a.attemptedAt | date:'short' }} · {{ 'common.durationSec' | translate:{ s: a.time } }}</span>
+                      @let d = durationText(a.time);
+                      <span class="ri-sub">{{ a.attemptedAt | date:'short' }} · {{ d.key | translate: d }}</span>
                     </span>
                     <span class="ri-res" [class.res-ok]="a.solved" [class.res-fail]="!a.solved">
                       <mat-icon [attr.aria-label]="'stats.result' | translate">{{ a.solved ? 'check_circle' : 'cancel' }}</mat-icon>
-                      @if (a.eloChange != null) { <span>{{ (a.eloChange >= 0 ? '+' : '−') + (a.eloChange >= 0 ? a.eloChange : -a.eloChange) }}</span> }
+                      @if (a.eloChange != null) { <span>{{ eloDelta(a.eloChange) }}</span> }
                       <mat-icon class="ri-go" aria-hidden="true">chevron_right</mat-icon>
                     </span>
                   </a>
@@ -491,20 +495,20 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
     .level-link { background: none; border: none; padding: 0; font: inherit; cursor: pointer; text-decoration: underline;
       color: var(--mat-sys-primary, #1976d2); }
     .chart { display: flex; gap: 6px; height: 180px; }
-    .y-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: .7rem; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
+    .y-axis { display: flex; flex-direction: column; justify-content: space-between; font-size: .7rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .svg { flex: 1; height: 180px; background: color-mix(in srgb, currentColor 6%, transparent); border-radius: 4px; }
-    .x-axis { display: flex; justify-content: space-between; font-size: .7rem; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); margin-top: 2px; }
+    .x-axis { display: flex; justify-content: space-between; font-size: .7rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-top: 2px; }
     .legend { display: flex; flex-wrap: wrap; gap: 10px 16px; margin-top: 8px; }
     .legend-item { display: inline-flex; align-items: center; gap: 5px; font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .legend-swatch { width: 16px; height: 4px; display: inline-block; overflow: visible; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; }
+    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; }
     .perlevel { display: flex; flex-wrap: wrap; gap: 12px; }
     .pl { display: flex; flex-direction: column; align-items: center; padding: 6px 12px; background: color-mix(in srgb, currentColor 6%, transparent); border-radius: 6px; }
     .pl-lvl { font-size: .75rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .pl-elo { font-size: 1.1rem; font-weight: 600; }
     .full-width { width: 100%; }
     .recent-scroll { overflow-x: auto; }
-    .recent-table { min-width: 480px; }
+    .recent-table { min-width: 480px; --mat-table-background-color: transparent; }
     .recent-list { display: none; }
     .recent-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 4px;
       min-height: 44px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); color: inherit; text-decoration: none; }
@@ -556,7 +560,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
     .band-lbl, .band-cnt, .band-acc { white-space: nowrap; }
     .band-bar { width: 60%; flex: 1; display: flex; align-items: flex-end; background: color-mix(in srgb, currentColor 8%, transparent); border-radius: 3px; }
     .band-fill { width: 100%; background: #43a047; border-radius: 3px; min-height: 2px; }
-    .band-lbl { font-size: .65rem; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); }
+    .band-lbl { font-size: .65rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .band-cnt { font-size: .75rem; font-weight: 600; }
     .band-acc { font-size: .65rem; color: var(--mat-sys-on-surface-variant); }
     .heatmap { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 4px;
@@ -569,6 +573,11 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
     .hm-cell.lvl2 { background: #7bc96f; }
     .hm-cell.lvl3 { background: #239a3b; }
     .hm-cell.lvl4 { background: #196127; }
+    /* Dunkel läuft die Treppe andersherum: viel = hell, sonst verschwände der stärkste Tag in der Karte (DESIGN 3.1). */
+    :host-context(html.dark-theme) .hm-cell.lvl1 { background: color-mix(in srgb, var(--rh-success) 35%, transparent); }
+    :host-context(html.dark-theme) .hm-cell.lvl2 { background: color-mix(in srgb, var(--rh-success) 55%, transparent); }
+    :host-context(html.dark-theme) .hm-cell.lvl3 { background: color-mix(in srgb, var(--rh-success) 77%, transparent); }
+    :host-context(html.dark-theme) .hm-cell.lvl4 { background: var(--rh-success); }
     /* d3-rk-eink-aktivitaet-heatmap-hellgrau (DESIGN 3.6): im E-Ink-Modus keine Stufen in Grüntönen/10-%-Grau — jede Zelle
        schwarz umrandet, leerer Tag weiß, dann eine Helligkeitstreppe bis Schwarz (auch in Graustufen unterscheidbar).
        Elo-Verlauf: weiße Fläche mit Rahmen, Linie schwarz und kräftiger. */
@@ -591,6 +600,8 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
     :host-context(html.eink) .overlay-line.lv4 { stroke-dasharray: 4 6; }
     :host-context(html.eink) .theme-bar,
     :host-context(html.eink) .band-bar { background: #fff; outline: 1px solid #000; }
+    /* Innen, sonst schneidet der Scrollkasten (.bands) die obere Linie ab. */
+    :host-context(html.eink) .band-bar { outline-offset: -1px; }
     :host-context(html.eink) .theme-fill,
     :host-context(html.eink) .band-fill { background: #333; }
     :host-context(html.eink) .theme-fill.warn { background: repeating-linear-gradient(45deg, #000 0 3px, #fff 3px 6px); }
@@ -767,6 +778,13 @@ export class StatsComponent implements OnInit {
     this.maxBandSolved = Math.max(1, ...this.ratingBands.map(b => b.solved));
     this.heatmap = breakdown.activity.length
       ? buildHeatmap(breakdown.activity, new Date(), heatmapWeeksFor(layoutViewport().w)) : [];
+  }
+
+  readonly durationText = durationText;
+
+  /** Elo-Änderung mit Vorzeichen; Verlust mit echtem Minuszeichen „−“. */
+  eloDelta(n: number): string {
+    return eloDeltaText(n);
   }
 
   acc(solved: number, attempts: number): number {

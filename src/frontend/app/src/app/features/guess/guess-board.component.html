@@ -33,6 +33,7 @@
     </div>
 
     <div class="body">
+      @if (hasBoard) {
       <div class="board-col">
         <app-chess-board [fen]="viewFen" [lastMove]="viewLastMove" [flipped]="!session.guessWhite"
                          [playable]="canGuess" (userMove)="onMove($event)" />
@@ -103,6 +104,7 @@
 
         <!-- Die Partie bis hierhin (Eröffnung + gelöste Züge): blättern oder direkt anklicken. -->
       </div>
+      }
 
       <div class="side-col">
         @if (session.status === 'done') {
@@ -118,17 +120,24 @@
             <mat-card>
               <mat-card-content>
                 <h3>{{ 'guess.review' | translate }}</h3>
-                <div class="review">
+                <div class="review" role="table" [attr.aria-label]="'guess.review' | translate">
+                  <div class="rev-head" role="row">
+                    <span role="columnheader">{{ 'guess.reviewCol.move' | translate }}</span>
+                    <span role="columnheader">{{ 'guess.reviewCol.game' | translate }}</span>
+                    <span role="columnheader">{{ 'guess.reviewCol.you' | translate }}</span>
+                    <span role="columnheader" class="pts">{{ 'guess.reviewCol.points' | translate }}</span>
+                    <span aria-hidden="true"></span>
+                  </div>
                   @for (r of review; track r.ply) {
-                    <div class="rev-row" [class]="'g-' + (r.grade || 'skipped')">
-                      <span class="no">{{ r.moveNumber }}{{ r.white ? '.' : '…' }}</span>
-                      <span class="game">{{ r.gameSan | san }}</span>
-                      <span class="yours">{{ (r.playedSan | san) || '–' }}</span>
-                      <span class="pts">{{ r.points > 0 ? '+' : '' }}{{ r.points }}</span>
+                    <div class="rev-row" role="row" [class]="'g-' + (r.grade || 'skipped')">
+                      <span class="no" role="cell">{{ r.moveNumber }}{{ r.white ? '.' : '…' }}</span>
+                      <span class="game" role="cell">{{ r.gameSan | san }}</span>
+                      <span class="yours" role="cell">{{ (r.playedSan | san) || '–' }}</span>
+                      <span class="pts" role="cell">{{ r.points > 0 ? '+' : '' }}{{ r.points }}</span>
                       <!-- Nur wo es etwas Besseres gab als den Partiezug. -->
                       @if (hasBetter(r)) {
-                        <app-help-hint [text]="infoText(r)" icon="info_outline" />
-                      } @else { <span></span> }
+                        <app-help-hint role="cell" [text]="infoText(r)" icon="info_outline" />
+                      } @else { <span aria-hidden="true"></span> }
                     </div>
                   }
                 </div>

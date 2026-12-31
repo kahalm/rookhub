@@ -13,7 +13,8 @@ type Served = { __karma__?: { files?: Record<string, unknown> } };
 
 const DATE_PIPE = /\|\s*date\s*:\s*(['"])([^'"]*)\1/g;
 const FIXED_PART = /d|M|y|H|h|m/;
-const NAMED = new Set(['short', 'medium', 'long', 'full', 'shortDate', 'mediumDate', 'longDate', 'fullDate',
+// `medium` fehlt bewusst: es zeigt Sekunden (d15-rk-ablaufzeit-mit-sekunden) — `short` oder `mediumDate` + `shortTime`.
+const NAMED = new Set(['short', 'long', 'full', 'shortDate', 'mediumDate', 'longDate', 'fullDate',
   'shortTime', 'mediumTime', 'longTime', 'fullTime']);
 
 /** Feste DatePipe-Muster im Quelltext (benannte Locale-Formate zählen nicht). */
@@ -34,6 +35,7 @@ function sourceUrls(): string[] {
 describe('Datumsformate (DESIGN 5.13)', () => {
   it('erkennt feste Muster und lässt Locale-Formate und den Wochentag durch', () => {
     expect(fixedDatePatterns(`{{ a | date:'dd.MM. HH:mm' }} {{ b | date: 'HH:mm' }}`)).toEqual(['dd.MM. HH:mm', 'HH:mm']);
+    expect(fixedDatePatterns(`{{ a | date:'medium' }}`)).toEqual(['medium']);
     expect(fixedDatePatterns(`{{ a | date:'EEE' }}, {{ a | date:'mediumDate' }} · {{ a | date:'shortTime' }} {{ c | date:'short' }}`))
       .toEqual([]);
   });

@@ -24,6 +24,11 @@ import { TranslatePipe } from '@ngx-translate/core';
     .entry:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
     mat-icon { flex: none; }
     .text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    /* Niedrige Fenster (DESIGN 4.6): flacher Streifen, damit der Inhalt früher beginnt. */
+    @media (max-width: 768px) and (max-height: 720px) {
+      .entry { padding-block: 8px; margin-block: 8px; }
+      .text > span { font-size: .875rem; }
+    }
   `],
 })
 export class YearReviewEntryComponent {

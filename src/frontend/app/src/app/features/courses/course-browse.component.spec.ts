@@ -159,6 +159,8 @@ describe('CourseBrowseComponent', () => {
   });
 
   it('steps through the line and resolves comments backwards; orientation from the start FEN', () => {
+    // Durchklicken 31.12.2026: der Kommentar einer von Hand eingefügten Stellung war nirgends zu sehen.
+    expect(build([line({ id: 1, moves: '', comment: 'Matt in 1' })]).comment).toBe('Matt in 1');
     const comp = build([line({ id: 1, moveComments: { '-1': 'intro', '0': 'good' } })]);
     expect(comp.orientation).toBe('white'); // white to move in the start position
 
@@ -396,6 +398,9 @@ describe('CourseBrowseComponent', () => {
 /** UI-Sweep 2026-10-11 (d2-rk-browse-*): Brett ist die Hauptsache — am Handy vor der Liste, groß mit der Höhe wachsend. */
 describe('CourseBrowseComponent Layout', () => {
   const css = ((CourseBrowseComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ');
+  it('Linienliste rollt nie waagrecht', () => {
+    expect(css).toMatch(/\.line-list[^{]*\{[^}]*overflow: hidden auto/);
+  });
   it('stellt einspaltig das Brett vor die Linienliste und kürzt am Handy den Titel', () => {
     const single = css.slice(css.indexOf('@media (max-width: 899.98px)'));
     expect(single).toMatch(/\.board-pane[^{]*\{ ?order: -1/);
@@ -405,7 +410,7 @@ describe('CourseBrowseComponent Layout', () => {
   // b1-rk-browse-tablet-eng (DESIGN 4.2/5.12): einspaltig bis 899.98 px, Brett mittig bis Fensterhöhe.
   // b1-rk-browse-liste-kasten-einspaltig (DESIGN 5.3): einspaltig läuft die Liste mit der Seite, Kapitelköpfe kleben.
   it('einspaltig bis 899.98 px: Liste ohne eigenen Kasten, Brett bis Fensterhöhe, Kapitelköpfe kleben', () => {
-    const plain = css.replace(/\[_ngcontent-%COMP%\]/g, '');
+    const plain = css.replace(/\[_ngcontent-%COMP%\]/g, '').replace(/%NS%/g, '');
     const at = plain.indexOf('@media (max-width: 899.98px)');
     expect(at).toBeGreaterThan(-1);
     const single = plain.slice(at, plain.indexOf('@media', at + 10));
@@ -413,7 +418,7 @@ describe('CourseBrowseComponent Layout', () => {
     expect(single).toMatch(/\.line-list \{[^}]*max-height: none;[^}]*overflow: visible/);
     expect(single).not.toContain('260px');
     expect(single).toMatch(/\.chapter-head \{[^}]*position: sticky; top: 0/);
-    expect(single).toMatch(/\.board-wrap \{ ?max-width: min\(100%, max\(320px, (calc\()?100vh - 300px\)?\)\)/);
+    expect(single).toMatch(/\.board-pane \{ ?--browse-board: ?min\(100%, ?max\(320px, ?(calc\()?100vh - 300px\)?\)\)/);
     // die 768-px-Stufe stellt das Layout nicht mehr um
     const tab = plain.slice(plain.indexOf('@media (max-width: 768px)'));
     expect(tab.slice(0, tab.indexOf('}', tab.indexOf('}') + 1))).not.toContain('flex-direction');
@@ -467,6 +472,35 @@ describe('CourseBrowseComponent Layout', () => {
     expect(hit.querySelector('input.line-pick')).not.toBeNull();
     hit.click();
     expect(setMark).toHaveBeenCalledTimes(1);
+    TestBed.resetTestingModule();
+  });
+
+  it('Stellung ohne Züge: „Automatisch abspielen“ ist aus (Durchklicken 31.12.2026)', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (k: string) => k === 'bookId' ? '5' : null } } } },
+        { provide: Router, useValue: {} },
+        { provide: CourseService, useValue: {
+          getBookPuzzles: () => of([{ id: 7, lineId: 'l', bookFileName: 'b.pgn', round: '1', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: '' }]),
+          getChapters: () => of([]), getLineStatus: () => of({ solvedIds: [], failedIds: [] }),
+          getFlashcardMarks: () => of({ lineIds: [] }), setFlashcardMark: () => of({ marked: true }) } },
+        { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+        { provide: SnackbarService, useValue: { info: () => {} } },
+        { provide: AuthService, useValue: { isLoggedIn: false } },
+        { provide: FavoritesService, useValue: { list: () => of([]) } },
+        { provide: MatDialog, useValue: { open: () => {} } },
+        { provide: WorksheetService, useValue: {} },
+      ],
+    });
+    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe, MatMenuModule, SanPipe], schemas: [NO_ERRORS_SCHEMA] } });
+    const fixture = TestBed.createComponent(CourseBrowseComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const play = el.querySelector('.controls > button') as HTMLButtonElement;
+    expect(play.querySelector('mat-icon')!.textContent).toContain('play_arrow');
+    expect(play.disabled).toBeTrue();
     TestBed.resetTestingModule();
   });
 
@@ -526,7 +560,7 @@ describe('CourseBrowseComponent Layout', () => {
   // a1-rk-browse-laptop-linienknoepfe-falz: Untergrenze 400 px statt 560 px — am Laptop (768 px hoch) folgt das Brett
   // der Höhe, „Vorige/Nächste Linie“ bleiben über der Falz.
   it('bindet die Brettbreite an die Fensterhöhe (bis 820 px, Untergrenze 400 px)', () => {
-    expect(css).toMatch(/\.board-wrap[^{]*\{[^}]*max\(400px, (calc\()?100vh - 300px[^}]*820px/);
+    expect(css).toMatch(/\.board-pane[^{]*\{[^}]*browse-board: ?min\(60vw, ?max\(400px, ?(calc\()?100vh - 324px[^}]*820px/);
     expect(css).not.toContain('max(560px');
   });
   // a1-rk-zugnummer-allein: Zugnummer und weißer Zug in einem nicht umbrechenden Stück (DESIGN 5.13).
@@ -544,7 +578,7 @@ describe('CourseBrowseComponent Layout', () => {
     expect(at).toBeGreaterThan(-1);
     const wide = plain.slice(at);
     expect(wide).toMatch(/\.browse-container \{ ?max-width: min\(var\(--page-max-width-wide, 1880px\), 96vw\)/);
-    expect(wide).toMatch(/\.board-wrap, \.move-strip, \.comment-card \{ ?max-width: min\(60vw, (calc\()?100vh - 300px\)?\)/);
+    expect(wide).toMatch(/\.board-pane \{ ?--browse-board: ?min\(60vw, ?(calc\()?100vh - 324px\)?\)/);
     expect(plain.slice(0, at)).not.toContain('--page-max-width-wide');
   });
 
@@ -620,6 +654,19 @@ describe('CourseBrowseComponent Layout', () => {
     }
 
     afterEach(() => TestBed.resetTestingModule());
+
+    // d15-rk-browse-zugfolge-brettkante / -linienliste-ohne-weiterscroll-schatten
+    for (const [width, height] of [[820, 1180], [1366, 768], [1920, 1080]]) {
+      it(`${width} × ${height}: die Zugfolge beginnt und endet an der Brettkante; Schatten nur neben dem Brett`, () => {
+        const m = inFrame(render(), width, root => ({
+          board: root.querySelector('.board-wrap')!.getBoundingClientRect(), strip: root.querySelector('.move-strip')!.getBoundingClientRect(),
+          shadow: getComputedStyle(root.querySelector('aside.line-list.rh-scroll-hint-y')!).backgroundImage,
+        }), height);
+        expect(Math.abs(m.strip.left - m.board.left)).toBeLessThanOrEqual(1);
+        expect(Math.abs(m.strip.right - m.board.right)).toBeLessThanOrEqual(1);
+        if (width < 900) expect(m.shadow).toBe('none'); else expect(m.shadow).toContain('radial-gradient');
+      });
+    }
 
     it('Tippzonen am Handy genau über dem Brett, nicht über dem, was darunter steht', () => {
       const m = inFrame(render(), 390, root => {

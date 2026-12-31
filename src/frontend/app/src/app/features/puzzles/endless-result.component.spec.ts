@@ -30,6 +30,14 @@ describe('EndlessResultComponent', () => {
     expect([again, shared, back]).toEqual([1, 1, 1]);
   });
 
+  it('der Kopf der Karte steht mittig wie ihr Inhalt', () => {
+    const { el } = render({ kind: 'gameover', maxRating: 1650, solved: 4, level: 6, sessionSeconds: 45 });
+    document.body.appendChild(el);
+    const middle = (sel: string) => { const r = el.querySelector(sel)!.getBoundingClientRect(); return r.left + r.width / 2; };
+    expect(Math.abs(middle('.mat-mdc-card-header-text') - middle('.gameover-card'))).toBeLessThan(2);
+    el.remove();
+  });
+
   it('Game Over: Stufe, Fehler-Ratings, je Puzzle „nochmal spielen“ und „analysieren“', () => {
     const { el, cmp } = render({
       kind: 'gameover', maxRating: 1650, solved: 4, level: 6, sessionSeconds: 45, mistakes: [1500, 1600],

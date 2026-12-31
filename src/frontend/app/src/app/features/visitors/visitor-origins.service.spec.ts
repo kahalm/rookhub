@@ -130,4 +130,16 @@ describe('Karten-Asset world-countries.json', () => {
     for (const id of ['AT', 'CH', 'BE', 'NL']) expect(points(id)).withContext(id).toBeGreaterThanOrEqual(12);
     expect(points('LU')).toBeGreaterThanOrEqual(4);
   });
+
+  // d15-rk-visitors-karte-datumsgrenze: Russlands Festland war in zwei Stücke geteilt, deren Schlusslinien quer durchs Land liefen
+  it('keine Schlusslinie quer durch ein Land', () => {
+    for (const c of map.countries) {
+      for (const sub of c.d.split('z').filter(Boolean)) {
+        const pairs = [...sub.matchAll(/(-?[\d.]+),(-?[\d.]+)/g)].slice(1);
+        const dx = pairs.reduce((s, m) => s + Number(m[1]), 0);
+        const dy = pairs.reduce((s, m) => s + Number(m[2]), 0);
+        expect(Math.hypot(dx, dy)).withContext(c.id).toBeLessThan(60);
+      }
+    }
+  });
 });

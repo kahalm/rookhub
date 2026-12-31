@@ -128,7 +128,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                  Linienleiste neben „Lernen“ — hier nur in Baum/Lochfinder, wo es die Leiste nicht gibt.
                  UI-Sweep 2026-10-12 (v1-rk-repertoire-abfragen-knopf-wandert): rechts neben der Moduswahl statt als
                  dritte Zeile unter dem Untertitel — der Kopf bleibt in allen Modi gleich hoch, Brett und Panel springen nicht. -->
-            @if (mode !== 'lines') {
+            @if (mode !== 'lines' && hasContent) {
               <!-- Nachrunde: am Handy nur das Symbol (Beschriftung als aria-label/Tooltip), damit Knopf und
                    Moduswahl in EINER Zeile stehen und der Kopf in allen Modi gleich hoch bleibt. -->
               <!-- UI-Sweep a1 (a1-rk-holes-zwei-hauptknoepfe): im Lochfinder ist „Löcher suchen“ die Hauptaktion —
@@ -147,14 +147,14 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                 </a>
               }
             }
-            @if (!offline && mode === 'lines') {
+            @if (!offline && mode === 'lines' && hasContent) {
               <a mat-stroked-button class="decisions-btn" [routerLink]="['/repertoires', id, 'decisions']"
                  [attr.aria-label]="'repertoire.decisions.title' | translate" [attr.title]="'repertoire.decisions.compare' | translate">
                 <mat-icon>alt_route</mat-icon><span class="train-label">{{ 'repertoire.decisions.title' | translate }}</span>
               </a>
             }
             <!-- „Pläne“ (#72): eigene Seite je Repertoire; am Handy wie „Abfragen“ nur das Symbol. Rechnet der Server, offline also weg. -->
-            @if (!offline) {
+            @if (!offline && hasContent) {
               <a mat-stroked-button class="plans-btn" [routerLink]="['/repertoires', id, 'plans']"
                  [attr.aria-label]="'plans.title' | translate" [attr.title]="'plans.title' | translate">
                 <mat-icon>lightbulb</mat-icon><span class="plans-label">{{ 'plans.title' | translate }}</span>
@@ -168,7 +168,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
             }
             @if (!offline && shareable) { <app-repertoire-share-button class="compact" [target]="shareTarget" /> }
             <!-- [aria-label] als Eingabe: nur so landet der Name am inneren Knopf, [attr.aria-label] bliebe am Host hängen. -->
-            <mat-button-toggle-group [value]="mode" (change)="setMode($event.value)" appearance="standard">
+            <mat-button-toggle-group [value]="mode" (change)="setMode($event.value)" appearance="standard" hideSingleSelectionIndicator="true">
               <mat-button-toggle value="lines" [aria-label]="'repertoire.detail.modeLines' | translate" [attr.title]="'repertoire.detail.modeLines' | translate">
                 <mat-icon>list</mat-icon>
               </mat-button-toggle>
@@ -412,7 +412,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       app-reading-view { --reading-board: min(640px, max(300px, calc(100vh - 400px))); }
       /* Moduswahl (und in Baum/Lochfinder der Abfragen-Knopf) rechtsbündig in EINER Zeile — in allen Modi an derselben
          Stelle und gleich hoch (v1-rk-repertoire-abfragen-knopf-wandert, Nachrunde). */
-      .header-actions { flex-wrap: nowrap; margin-left: auto; }
+      .header-actions { flex-wrap: wrap; margin-left: auto; }
       .viewer-layout {
         flex-direction: column;
         align-items: center;
@@ -430,11 +430,8 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       /* a1-rk-holes-handy-brett-vor-werkzeug: Lochfinder ohne gewähltes Loch — Werkzeug vor dem leeren Brett. */
       .viewer-layout.holes-idle .side-panel { order: -1; }
     }
-    /* Am Handy stehen „Entscheidungen“ (bzw. „Abfragen“), „Pläne“ und die Moduswahl ab 360 px in einer Zeile (Abstand 4 px).
-       Kommt mit einer Offline-Kopie deren Knopf dazu, reicht der Platz auch bei 390 px nicht: dann bricht die Zeile um,
-       statt die Seite zu verbreitern (4.4). */
-    @media (max-width: 599.98px) { .header-actions { flex-wrap: wrap; } }
-    /* Mit großer UI-Größe (DESIGN 3.7) ebenso; narrow-window.spec.ts sucht die Regel in diesem Block. */
+    /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen;
+       narrow-window.spec.ts sucht die Regel in diesem Block. */
     @media (max-width: 319.98px) { .header-actions { flex-wrap: wrap; } }
     /* Falz-Runde 16.10. (Baum am Tablet 73 %: 640-px-Brett über dem Baum): im Baum-Modus stehen Brett und Baum ab
        600 px nebeneinander — der Baum ist schmal (Zug, Prozent, Linienzahl) und braucht keine volle Breite (4.6 Regel 4). */
@@ -481,7 +478,10 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       .plans-btn { min-width: 44px; padding: 0 10px; }
       .plans-btn mat-icon { margin: 0; }
     }
-    @media (max-width: 379.98px) { .header-actions { gap: 4px; } }
+    /* Vier Dinge in der Zeile (Abfragen bzw. Entscheidungen, Pläne, Teilen, Moduswahl), mit Offline-Kopie fünf: der enge Abstand hält sie am Handy
+       nebeneinander; was nicht passt, bricht um statt die Seite zu verbreitern (4.4). */
+    @media (max-width: 599.98px) { .header-actions { gap: 4px; } }
+    app-user-videos-panel { margin-top: 1rem; }
   `]
 })
 export class RepertoireDetailComponent implements OnInit, OnDestroy {
@@ -745,6 +745,9 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   }
 
   readonly board = viewChild(ChessBoardComponent);
+
+  /** Es gibt etwas abzufragen: ohne Datei fehlen „Abfragen“, „Entscheidungen“ und „Pläne“. Fehlt die Dateiliste, bleiben sie. */
+  get hasContent(): boolean { return this.offline || this.repertoire?.files?.length !== 0; }
 
   constructor(
     private route: ActivatedRoute,

@@ -1,6 +1,6 @@
 <div class="chapter-row">
-  <button class="expander" (click)="expandToggle.emit()"
-          [attr.aria-expanded]="expanded() === true">
+  <button class="expander" [id]="expanderId" (click)="expandToggle.emit()"
+          [attr.aria-expanded]="expanded() === true" [attr.aria-label]="label()">
     <mat-icon>{{ expanded() ? 'expand_less' : 'expand_more' }}</mat-icon>
   </button>
 
@@ -10,7 +10,8 @@
     <button mat-button (click)="commitRename.emit()" [disabled]="busy()">{{ 'common.save' | translate }}</button>
     <button mat-button (click)="cancelRename.emit()">{{ 'common.cancel' | translate }}</button>
   } @else {
-    <span class="chapter-name" [class.chapter-name--none]="!chapter().name">{{ label() }}</span>
+    <!-- Beschriftung des Pfeils: ein Klick auf den Namen klappt das Kapitel auf. -->
+    <label class="chapter-name" [attr.for]="expanderId" [class.chapter-name--none]="!chapter().name">{{ label() }}</label>
     <span class="chapter-counts">
       {{ (chapter().lineCount === 1 ? 'courses.detail.lineCountOne' : 'courses.detail.lineCount') | translate:{ count: (chapter().lineCount | count) } }}
       @if (chapter().quizCount > 0 && chapter().quizCount !== chapter().lineCount) {
@@ -55,7 +56,7 @@
               [appIconLabel]="'common.moreActions' | translate">
         <mat-icon>more_vert</mat-icon>
       </button>
-      <mat-menu #chapterMenu="matMenu">
+      <mat-menu #chapterMenu="matMenu" class="nav-main-menu">
         @if (canManage()) {
           <button mat-menu-item (click)="addLines.emit()">
             <mat-icon>playlist_add</mat-icon>
@@ -165,7 +166,7 @@
               <span class="round">{{ line.round }}</span>
               @if (line.moveCount > 0) {
                 <span class="pill" [matTooltip]="'courses.detail.hasSolution' | translate">
-                  {{ 'courses.detail.plies' | translate:{ count: line.moveCount } }}
+                  {{ (line.moveCount === 1 ? 'courses.detail.pliesOne' : 'courses.detail.plies') | translate:{ count: line.moveCount } }}
                 </span>
               } @else {
                 <span class="pill pill--position">{{ 'courses.detail.positionOnly' | translate }}</span>

@@ -27,7 +27,7 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
     <section class="panel lh-standings" [attr.aria-label]="'Tabelle' + (st.after ? ' nach Runde ' + st.after : '')">
       <h2 class="st-head">Tabelle@if (st.after) {<span class="muted"> nach Runde {{ st.after }}</span>}</h2>
       @if (forecast()) {
-        <p class="info-inline st-note">„Prognose“: geschätzter Endplatz am Saisonende — Bereich und Ø, danach sortiert; antippen für die
+        <p class="info-inline st-note">„Prognose“: geschätzter Endplatz am Saisonende&nbsp;— Bereich und Ø, danach sortiert; antippen für die
           <span class="info-tail">Verteilung<button type="button" class="chk-btn" [attr.aria-expanded]="info()" aria-controls="st-info"
             aria-label="Wie die Endplatz-Prognose zustande kommt" title="Wie die Endplatz-Prognose zustande kommt"
             (click)="info.set(!info())">i</button></span></p>
@@ -110,6 +110,8 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
     .st-table { margin-top: 4px; }
     /* der 44-px-Knopf der Prognose rückte seinen Text tiefer — alle Werte einer Zeile auf einer Grundlinie (d14) */
     .st-table tbody tr:not(.fc-row) td { vertical-align: baseline; }
+    /* die Platzspalte nur so breit wie ihr Inhalt, bündig mit Überschrift und Erklärsatz */
+    .st-table th:first-child, .st-table tbody tr:not(.fc-row) td:first-child { width: 1%; white-space: nowrap; padding-left: 0; }
     .st-table td.team { overflow-wrap: anywhere; }
     .st-table tr.own td { font-weight: 700; }
     .st-table td.fc { white-space: nowrap; }

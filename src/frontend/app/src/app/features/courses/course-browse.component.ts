@@ -38,6 +38,7 @@ import { CourseLangPickerComponent, MachineNoteComponent } from './course-lang-p
 import { commentKey, commentShortcuts, showActiveMove } from '../../shared/reading/comment-keys';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { figurineNotation } from '../../shared/chess/san-notation';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
 import { publicOrigin } from '../../core/partner-site';
@@ -141,7 +142,7 @@ interface ChapterGroup {
           <!-- Linien-Liste -->
           <!-- Einfache Liste statt role=listbox (F1-016): die Zeilen tragen Kästchen und Knöpfe, eine Listbox darf nur
                Optionen enthalten und verlangt Pfeiltasten-Bedienung. Die gewählte Linie meldet aria-current. -->
-          <aside class="line-list" [attr.aria-label]="'courses.browse.lines' | translate">
+          <aside class="line-list rh-scroll-hint-y" [attr.aria-label]="'courses.browse.lines' | translate">
             @for (g of groups; track g.name) {
               @if (chapterName === undefined && groups.length > 1) {
                 @if (foldChapters()) {
@@ -231,7 +232,7 @@ interface ChapterGroup {
                 <app-move-nav keys [atStart]="plyIndex === 0" [atEnd]="plyIndex >= totalPlies" (first)="first()" (previous)="prevPly()" (next)="nextPly()" (last)="last()">
                   <span class="ply-count">{{ plyIndex }} / {{ totalPlies }}</span>
                 </app-move-nav>
-                <button mat-icon-button (click)="toggleAutoplay()"
+                <button mat-icon-button (click)="toggleAutoplay()" [disabled]="totalPlies === 0"
                         [appIconLabel]="(autoplay ? 'courses.browse.pause' : 'courses.browse.play') | translate">
                   <mat-icon>{{ autoplay ? 'pause' : 'play_arrow' }}</mat-icon>
                 </button>
@@ -262,7 +263,7 @@ interface ChapterGroup {
                 <mat-card class="comment-card">
                   <mat-card-content>
                     @for (block of commentBlocks; track $index) {
-                      <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" [class.active]="seg === activeMove" [attr.aria-current]="seg === activeMove ? 'true' : null" (click)="previewVariationMove(seg)">{{ seg.move }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
+                      <p [class.cmt-heading]="block[0]?.heading">@for (seg of block; track $index) {@if (seg.move) {<button type="button" class="cmt-move" [class.active]="seg === activeMove" [attr.aria-current]="seg === activeMove ? 'true' : null" [attr.aria-label]="figurine() ? (seg.move | san:'spokenText') : null" (click)="previewVariationMove(seg)">{{ seg.move | san:'text' }}</button>} @else {<span>{{ seg.text }}</span>}}</p>
                     }
                     @if (variationPreview) {
                       <div class="cmt-variation-bar">
@@ -316,8 +317,10 @@ interface ChapterGroup {
     /* UI-Sweep 2026-10-11 (r2-rp-browse-list): Liste breiter (Titel wie „PATTERN 1 (#1) Increasing Pawn Power"
        waren sonst nicht unterscheidbar), die Lücke zum Brett schrumpft dafür. */
     .line-list {
-      flex: 0 0 clamp(300px, 34vw, 460px); max-height: calc(100vh - 160px); overflow-y: auto;
-      border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; padding: 4px;
+      flex: 0 0 clamp(300px, 34vw, 460px); max-height: calc(100vh - 160px);
+      overflow: hidden auto;   /* waagrecht nie: die 48-px-Tippflächen der Symbolknöpfe ragen 4 px über den Rand */
+      border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px;
+      padding: 4px 4px 10px;   /* unten mehr: die Tippflächen der letzten Zeile machten sonst schon bei zwei Linien eine Rollleiste */
     }
     .chapter-head {
       font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
@@ -376,12 +379,16 @@ interface ChapterGroup {
       .line-action { width: 44px; height: 44px; line-height: 44px; --mdc-icon-button-state-layer-size: 44px; }
     }
 
-    .board-pane { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; }
     /* UI-Sweep 2026-10-11 (d2-rk-browse-gross-brett-klein): am großen Bildschirm wächst das Brett mit der Höhe
        (bis 820 px), Zugleiste und Linienknöpfe bleiben über der Falz. a1-rk-browse-laptop-linienknoepfe-falz: die
        Untergrenze 560 px schob „Vorige/Nächste Linie“ am Laptop (1366 × 768) unter die Falz — jetzt 400 px, sodass
-       das Brett dort der Höhe folgt (≈ 468 px). */
-    .board-wrap { position: relative; width: 100%; max-width: min(60vw, max(400px, calc(100vh - 300px)), 820px); }
+       das Brett dort der Höhe folgt (≈ 444 px). 324 px = 158 px darüber, 154 px Leiste, einzeilige Zugfolge und Linienknöpfe
+       darunter, 12 px Luft. --browse-board ist die EINE Breite für Brett, Zugfolge und Kommentar (d15-rk-browse-zugfolge-brettkante). */
+    .board-pane {
+      --browse-board: min(60vw, max(400px, calc(100vh - 324px)), 820px);
+      flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    .board-wrap { position: relative; width: 100%; max-width: var(--browse-board); }
     .board-side { display: contents; }
     .ply-count { min-width: 56px; text-align: center; font-variant-numeric: tabular-nums; }
     /* Mit app-move-nav misst die Leiste 348 px (Maus) bzw. 364 px (Finger), ab 100 Halbzügen rund 13 px mehr. Schmale
@@ -391,7 +398,7 @@ interface ChapterGroup {
     @media (max-width: 411.98px) { .controls { column-gap: 0; } }
     .move-strip {
       display: flex; flex-wrap: wrap; gap: 2px 4px; align-items: baseline; width: 100%;
-      max-width: 560px; font-size: 0.85rem;
+      max-width: var(--browse-board); font-size: 0.85rem;
     }
     /* UI-Sweep v1 (v1-rk-browse-zugliste-handy-abgeschnitten): kein eigener Scrollkasten (DESIGN 5.11) — die
        ganze Zugfolge bricht um, die Linienknöpfe rutschen nach unten statt eine halbe Zeile abzuschneiden. */
@@ -400,8 +407,7 @@ interface ChapterGroup {
     .san { background: none; border: none; cursor: pointer; color: inherit; padding: 1px 4px; border-radius: 4px; font-size: 0.85rem; }
     .san:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .san.current { background: color-mix(in srgb, var(--mat-sys-primary, #1565c0) 22%, transparent); font-weight: 700; }
-    .comment-card { width: 100%; max-width: 560px; }
-    .browse-why { width: 100%; max-width: 560px; }
+    .comment-card, .browse-why { width: 100%; max-width: var(--browse-board); }
     .comment-card p { margin: 0 0 6px; }
     .comment-card p:last-child { margin-bottom: 0; }
     .comment-card p.cmt-heading { font-weight: 700; margin-bottom: 2px; }
@@ -422,11 +428,10 @@ interface ChapterGroup {
     @media (max-width: 299.98px) { .line-nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
 
     /* a1-rk-browse-breitstufe (DESIGN 4.1): Brettseite ab 2400 px im breiten Token; das Brett wächst nur bis zur
-       Fensterhöhe, Zugleiste und Kommentar so breit wie das Brett. Darunter ändert sich nichts. */
+       Fensterhöhe. */
     @media (min-width: 2400px) {
       .browse-container { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
-      .board-wrap, .move-strip, .comment-card { max-width: min(60vw, calc(100vh - 300px)); }
-      .browse-why { max-width: min(60vw, calc(100vh - 300px)); }
+      .board-pane { --browse-board: min(60vw, calc(100vh - 324px)); }
     }
 
     /* Einspaltig bis 899.98 px (DESIGN 4.2/5.12, b1-rk-browse-tablet-eng): am Tablet stand sonst eine 300-px-Liste mit
@@ -435,12 +440,11 @@ interface ChapterGroup {
        Kapitelköpfe kleben beim Scrollen oben und halten die lange Liste einordenbar (4.6 Nr. 11/12). */
     @media (max-width: 899.98px) {
       .browse-body { flex-direction: column; }
-      .line-list { flex: none; width: 100%; max-height: none; overflow: visible; }
+      .line-list { flex: none; width: 100%; max-height: none; overflow: visible; background: none; }
       .chapter-head { position: sticky; top: 0; z-index: 1; background: var(--mat-sys-surface); }
-      .board-wrap { max-width: min(100%, max(320px, calc(100vh - 300px))); }
       /* UI-Sweep 2026-10-11 (d2-rk-browse-handy-liste-vor-brett): einspaltig ist das Brett die Hauptsache — es steht
          vor der Linienliste. */
-      .board-pane { order: -1; align-self: stretch; }
+      .board-pane { --browse-board: min(100%, max(320px, calc(100vh - 300px))); order: -1; align-self: stretch; }
     }
     @media (max-width: 768px) {
       /* Der Titel bleibt einzeilig mit „…". */
@@ -474,7 +478,7 @@ interface ChapterGroup {
         .board-pane { order: -1; align-self: stretch; }
         .board-wrap { max-width: min(100%, calc(100vh - 42px - 14rem)); }
         .move-strip, .comment-card, .browse-why { max-width: min(100%, calc(100vh - 42px - 14rem)); }
-        .line-list { flex: none; width: 100%; box-sizing: border-box; max-height: none; overflow: visible; }
+        .line-list { flex: none; width: 100%; box-sizing: border-box; max-height: none; overflow: visible; background: none; }
         .chapter-head { position: sticky; top: 0; z-index: 1; background: var(--mat-sys-surface); }
       }
     }
@@ -492,6 +496,7 @@ interface ChapterGroup {
   `]
 })
 export class CourseBrowseComponent implements OnInit, OnDestroy {
+  readonly figurine = figurineNotation;
   bookId!: number;
   /** undefined = ganzes Buch; sonst der (aufgelöste) Kapitelname (null = „ohne Kapitel"). */
   chapterName: string | null | undefined = undefined;
@@ -876,7 +881,8 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     this.turnColor = step.turnColor;
     this.isCheck = step.isCheck;
     // Zuletzt kommentierter Halbzug im Bereich [-1 .. zuletzt gespielt] (-1 = Einleitung der Linie).
-    this.comment = latestCommentUpTo(this.selected.moveComments, -1, step.index - 1);
+    // Von Hand eingefügte Stellungen tragen nur den Linien-Kommentar.
+    this.comment = latestCommentUpTo(this.selected.moveComments, -1, step.index - 1) ?? (step.index === 0 ? this.selected.comment ?? null : null);
     this.reviewShapes = this.shapesByPly[step.index - 1] ?? [];
     if (this.autoplay && step.index >= this.totalPlies) this.stopAutoplay();
   }

@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed, fakeAsync, tick } from '@angular/core/testin
 import { NoopAnimationsModule } from '@angular/platform-browser/animations';
 import { Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
-import { Subject, throwError } from 'rxjs';
+import { Subject, of, throwError } from 'rxjs';
 import { PositionComment, PositionCommentPlace, PositionCommentsResult, RepertoireScope, RepertoireService } from '../../../core/repertoire.service';
 import { PENDING_POLL_MS } from '../position-repertoires.component';
 import { lineKeyFromSans } from '../repertoire-line-key.util';
@@ -246,4 +246,16 @@ describe('PositionCommentsComponent', () => {
     tick(PENDING_POLL_MS * 2);
     expect(api.positionComments).toHaveBeenCalledTimes(3);
   }));
+
+  it('„?“ aus dem PGN steht nicht an der Fundstelle, die Linie wird mit dem Rohwert gesucht', () => {
+    create(true);
+    const p = place({ chapter: '?', lineName: '?' });
+    answer(result([comment('Eins', { places: [p] })]));
+    // Eine einzige Fundstelle steht direkt unter dem Kommentar (.origin.only), nicht in der aufklappbaren Liste.
+    expect(el().querySelector('.origin.only .line')!.textContent).toBe('positionInReps.unnamedLine');
+    expect(el().querySelector('.origin.only .common')!.textContent).toBe('Testrepertoire');
+    const resolve = spyOn(fixture.componentInstance['lineKeys'], 'resolve').and.returnValue(of('k'));
+    el().querySelector<HTMLButtonElement>('.origin.only')!.click();
+    expect(resolve.calls.mostRecent().args[1]).toBe(p);
+  });
 });

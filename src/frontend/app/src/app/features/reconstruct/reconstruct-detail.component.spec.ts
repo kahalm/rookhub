@@ -92,6 +92,26 @@ describe('ReconstructDetailComponent', () => {
     expect(fixture.componentInstance.data()!.parts[0].firstBadMove).toBe('Nd5');
   });
 
+  // d15-rk-rekonstruktion-editor-ohne-kopf
+  it('der Editor sagt oben, was bearbeitet wird', () => {
+    const tr = TestBed.inject(TranslateService);
+    tr.setTranslation('en', { reconstruct: { editPart: 'Edit part {{n}}', addMoves: 'Add moves', addPosition: 'Add position' } });
+    tr.use('en');
+    const fixture = TestBed.createComponent(ReconstructDetailComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/reconstructions/5').flush(data([part({ id: 7 }), part({ id: 9, ordinal: 1 })]));
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const head = () => { fixture.detectChanges(); return (fixture.nativeElement as HTMLElement).querySelector('.editor h2')?.textContent?.trim(); };
+    expect(head()).toBeUndefined();
+    c.edit(c.data()!.parts[1]);
+    expect(head()).toBe('Edit part 2');
+    c.startNew(PartKind.Moves);
+    expect(head()).toBe('Add moves');
+    c.startNew(PartKind.Position);
+    expect(head()).toBe('Add position');
+  });
+
   it('ein Teil ist ganz klickbar und per Tastatur erreichbar; ✓, FEN kopieren und ⋮ bleiben eigene Ziele (K14)', () => {
     const fixture = TestBed.createComponent(ReconstructDetailComponent);
     fixture.detectChanges();
@@ -472,6 +492,11 @@ describe('ReconstructDetailComponent', () => {
 
     // „gibt es nicht" und „nicht gefunden" sind verschiedene Auskünfte und haben eigene Texte.
     expect(c.gapMessageKey()).toBe('reconstruct.gap.unreachable');
+
+    // Nach einer Änderung an den Teilen gilt die Auskunft nicht mehr.
+    c.toggleCertain(position);
+    http.expectOne({ url: '/api/reconstructions/5/parts/2', method: 'PUT' }).flush(data([part({ id: 1 }), position]));
+    expect(c.gapMessageKey()).toBeNull();
   });
 
   it('springt am Ende einer Linie zum nächsten Teil und am Anfang zum vorigen', () => {

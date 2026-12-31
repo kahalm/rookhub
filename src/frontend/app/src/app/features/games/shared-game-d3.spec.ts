@@ -135,6 +135,10 @@ describe('SharedGameComponent (Design-Runde d3)', () => {
     const items = Array.from(overlay.querySelectorAll('.mat-mdc-menu-panel .mat-mdc-menu-item-text')).map(x => x.textContent!.trim());
     expect(items).toEqual(['games.openInAnalysis', 'analysisRoom.start', 'games.openOriginal', 'games.edit.menu', 'games.live.engineMenu',
       'games.analyzeChoice.blind', 'games.roast.menu', 'games.share', 'games.pgnCopy', 'common.downloadPgn', 'common.delete']);
+    // d15 (DESIGN 5.5): ⋮ and engine submenu form one surface on the phone
+    (overlay.querySelector('.nav-main-menu .live-engine-menu') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(overlay.querySelector('.nav-submenu.mat-mdc-menu-panel .engine-choice')).not.toBeNull();
   });
 
   // d4-rk-partie-menue-loeschen-fehlt-partieseite: „Löschen“ auch im ⋮ der Partieseite (rot, zuletzt) — Rückfrage, danach
@@ -151,7 +155,7 @@ describe('SharedGameComponent (Design-Runde d3)', () => {
     fixture.componentInstance.remove();
     expect(ask).toHaveBeenCalledWith('games.deleteConfirm');
     http.expectOne(r => r.method === 'DELETE' && r.url === '/api/games/4').flush(null);
-    expect(nav).toHaveBeenCalledWith(['/games']);
+    expect(nav).toHaveBeenCalledWith(['/games'], { queryParams: {} });
   });
 
   // d4-rk-engine-hinweis-jargon: ohne Engine nannte der Tooltip „eingeworfene Partien“ (Punktepartie-Text).

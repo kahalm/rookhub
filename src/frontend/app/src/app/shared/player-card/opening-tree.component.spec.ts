@@ -74,6 +74,16 @@ describe('OpeningTreeComponent', () => {
     expect(api.tree).toHaveBeenCalledWith('222', 's', [], 'TOK', BOARD);
   }));
 
+  it('Partiezahlen mit Tausenderpunkt', fakeAsync(() => {
+    api = jasmine.createSpyObj<LeagueApiService>('LeagueApiService', ['tree']);
+    api.tree.and.resolveTo({ ...TREE('', [{ san: 'e4', n: 1282, score: 50, last: '2026' }], 3115), board: 2115, online: 1000, ended: 1200 });
+    const el = create({ fide: '222', filter: { ...BOARD, source: 'both' } });
+    expect(el.querySelector('[role=status]')?.textContent).toContain('3.115');
+    expect(el.querySelector('[role=status]')?.textContent).toContain('davon 2.115 am Brett, 1.000 online');
+    expect(el.querySelector('tbody tr')?.textContent).toContain('1.282 (41');
+    expect(el.textContent).toContain('1.200');
+  }));
+
   it('fragt mit dem Filter der Karte und lädt bei neuem Filter in derselben Stellung neu (0.617.0)', fakeAsync(() => {
     api = jasmine.createSpyObj<LeagueApiService>('LeagueApiService', ['tree']);
     api.tree.and.resolveTo({ ...TREE('', [{ san: 'e4', n: 9, score: 50, last: '2026' }], 9), board: 4, online: 5 });

@@ -46,10 +46,10 @@ import { SanPipe } from '../../shared/chess/san.pipe';
     .qr-container { display: flex; justify-content: center; margin-bottom: 1rem; }
     .link-row { display: flex; align-items: center; gap: 0.5rem; }
     .link-input {
-      flex: 1; padding: 0.5rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 4px;
-      font-size: 0.85rem; background: var(--mat-sys-surface-container); color: inherit;
+      flex: 1; min-width: 0; padding: 0.5rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 4px;
+      font-size: 0.85rem; background: var(--mat-sys-surface-container); color: inherit; text-overflow: ellipsis;
     }
-    .hint { font-size: 0.8rem; opacity: 0.65; margin: 0.75rem 0 0; }
+    .hint { font-size: 0.8rem; color: var(--mat-sys-on-surface-variant); margin: 0.75rem 0 0; }
     .hint.expires { margin-top: 0.25rem; }
     .dialog-actions { display: flex; align-items: center; margin-top: 1rem; }
     .dialog-actions .spacer { flex: 1; }

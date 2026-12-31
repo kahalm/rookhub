@@ -8,14 +8,14 @@
       <mat-card class="load-card"><app-load-error [messageKey]="'games.loadError'" (retry)="reload()" /></mat-card>
     } @else {
       <app-share-unavailable [icon]="errorKind === 'locked' ? 'lock' : 'link_off'" [textKey]="notFoundKey" [showHome]="!own">
-        @if (own) { <a mat-stroked-button routerLink="/games" class="to-games">{{ 'games.toMyGames' | translate }}</a> }
+        @if (own) { <a mat-stroked-button routerLink="/games" [queryParams]="listQuery" class="to-games">{{ 'games.toMyGames' | translate }}</a> }
       </app-share-unavailable>
     }
   } @else if (game) {
     <mat-card class="viewer">
       <div class="header">
         @if (own) {
-          <a mat-icon-button routerLink="/games" class="back" [appIconLabel]="'common.back' | translate">
+          <a mat-icon-button routerLink="/games" [queryParams]="listQuery" class="back" [appIconLabel]="'common.back' | translate">
             <mat-icon>arrow_back</mat-icon>
           </a>
         }
@@ -121,7 +121,7 @@
                     [appIconLabel]="'common.moreActions' | translate">
               <mat-icon>more_vert</mat-icon>
             </button>
-            <mat-menu #gameMenu="matMenu">
+            <mat-menu #gameMenu="matMenu" class="nav-main-menu">
               <!-- d3-rk-spielmenue-reihenfolge-uneinheitlich (DESIGN 5.5): Öffnen/Bearbeiten → Engine → Aktionen → Teilen/Export
                    → Löschen, in derselben Reihenfolge wie das ⋮ der Partienliste. -->
               <button mat-menu-item class="to-analysis" (click)="openInAnalysis()">
@@ -262,7 +262,7 @@
                 </button>
               }
             </mat-menu>
-            <mat-menu #engineMenu="matMenu">
+            <mat-menu #engineMenu="matMenu" class="nav-submenu">
               <button mat-menu-item class="engine-choice" (click)="chooseLiveEngine(null)">
                 <mat-icon>{{ currentEngineId() === null ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
                 <span>{{ 'games.live.browser' | translate }}</span>
@@ -341,13 +341,13 @@
             <!-- In einer eigenen Variante (Live-Engine) laufen alle vier durch SIE (0.667.0): ◀ ▶ einen Zug, ⏮ an ihren
                  Anfang (die Züge bleiben, ▶ holt sie wieder), ⏭ an ihr Ende. Erst am Anfang der Variante geht es in der
                  Partie weiter. Zurück zur Partie: Knopf in der Live-Leiste. -->
-            <button mat-icon-button class="nav-start" (click)="navStart()" [disabled]="!canNavBack()"
+            <button mat-icon-button class="nav-start" appConfirmJump="start" (jump)="navStart()" [disabled]="!canNavBack()"
                     [attr.aria-label]="'pgnViewer.nav.first' | translate"><mat-icon>skip_previous</mat-icon></button>
             <button mat-icon-button class="nav-prev" (click)="navPrev()" [disabled]="!canNavBack()"
                     [attr.aria-label]="'pgnViewer.nav.previous' | translate"><mat-icon>navigate_before</mat-icon></button>
             <button mat-icon-button class="nav-next" (click)="navNext()" [disabled]="!canNavForward()"
                     [attr.aria-label]="'pgnViewer.nav.next' | translate"><mat-icon>navigate_next</mat-icon></button>
-            <button mat-icon-button class="nav-end" (click)="navEnd()" [disabled]="!canNavForward()"
+            <button mat-icon-button class="nav-end" appConfirmJump="end" (jump)="navEnd()" [disabled]="!canNavForward()"
                     [attr.aria-label]="'pgnViewer.nav.last' | translate"><mat-icon>skip_next</mat-icon></button>
             <button mat-icon-button class="live-toggle" [class.on]="liveOn()" (click)="toggleLive()"
                     [attr.aria-pressed]="liveOn()"
@@ -392,7 +392,7 @@
              Aufgaben (mistakesChange, auch für den Selbststart per ?train=), den Analysestand und die Lc0-Aktionen des ⋮ —
              neu aufgebaut lüde er nach dem Beenden alles noch einmal. Repertoires und Meisterpartien hängen an nichts
              und fallen ganz weg (keine Abfrage je Aufgabenstellung). -->
-        <div class="side-section">
+        <div class="side-section rh-scroll-hint-y">
           <!-- Live-Engine-Leiste (1.077.0, Wunsch 2026-12-01): oben in der Seitenspalte statt unter dem Brett — am PC steht sie
                so RECHTS neben dem Brett über der Auswertung (vorher unter dem Falz). Am Handy steht die Seitenspalte direkt
                unter dem Brett (order 1), die Leiste also wie bisher gleich darunter; im Training ist die Live-Engine aus. -->

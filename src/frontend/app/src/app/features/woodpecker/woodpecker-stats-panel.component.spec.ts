@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
+import { coarseRuleFor } from '../../testing/coarse-pointer-rules';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -465,5 +466,13 @@ describe('WoodpeckerStatsPanelComponent (0.957.0, Übersicht 2026-11-18)', () =>
       advance(restart(), 60_000);
       http.expectNone(r => r.url === '/api/woodpecker/3/stats');
     }));
+  });
+
+  it('„Ansehen“ in den Listen ist bei grobem Zeiger mindestens 44 × 44 px groß', () => {
+    make(plan(73));
+    http.match(() => true);
+    const rule = coarseRuleFor('.wps-list', ' a');
+    expect(rule?.style.minHeight).toBe('44px');
+    expect(rule?.style.minWidth).toBe('44px');
   });
 });

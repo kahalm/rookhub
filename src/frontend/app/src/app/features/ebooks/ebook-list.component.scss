@@ -1,15 +1,9 @@
 /* E-Book-Übersicht: Seitenkopf nach DESIGN.md 5.1, Karten als Regal (Titelbild 2:3), Chips nach 5.9. */
 .eb-page { max-width: var(--page-max-width, 1240px); margin: 0 auto; padding: 1rem; }
 
-.header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
 .header h1 { margin: 0; display: flex; align-items: center; gap: 8px; }
 .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
-.intro { margin: 4px 0 12px; opacity: .8; }
-/* Das ⓘ am Titel gibt es nur am Handy — breit steht der Satz samt ⓘ in der Einleitung (Falz-Runde 16.10.). */
-.eb-title-hint { display: none; }
-.eb-page--anon .eb-title-hint { display: inline-flex; }
-/* Ohne Einleitungssatz (Gast, Handy) bringt der Kopf den Abstand selbst mit (d14-rk-ebooks-kopf-klebt-am-naechsten-block). */
-.eb-page--anon .header { margin-bottom: 8px; }
 /* Ohne Anmeldung (0.778.0): Banner nach DESIGN 5.11 — getönt, Symbol links, Text flexibel, ein Knopf rechts. */
 .eb-anon {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; padding: 8px 12px; border-radius: 8px;
@@ -35,7 +29,7 @@
 .eb-totals { margin: 0 0 12px; font-size: .85rem; opacity: .75; }
 .eb-author-filter { display: flex; margin-bottom: 12px; }
 /* Autorennamen unter dem Titel: wie Text, unterstrichen erst beim Darüberfahren (0.796.0). */
-.eb-author-link { all: unset; cursor: pointer; border-radius: 2px; }
+.eb-author-link { cursor: pointer; border-radius: 2px; }
 .eb-author-link:hover { text-decoration: underline; }
 .eb-author-link:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 1px; }
 
@@ -56,8 +50,6 @@
 }
 
 .eb-empty { text-align: center; padding: 2rem 1rem; }
-/* Nur das Leerzustands-Symbol, nicht das im Knopf (c1-eb-empty-upload-icon, wie .empty-state > mat-icon). */
-.eb-empty > mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: .5; }
 .eb-empty p { margin: 8px 0 12px; }
 
 .eb-grid {
@@ -79,7 +71,6 @@
 .eb-cover-fallback {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 8px; padding: 12px; text-align: center;
-  mat-icon { font-size: 36px; width: 36px; height: 36px; opacity: .5; }
 }
 .eb-cover-title {
   font-size: .85rem; line-height: 1.25; opacity: .8;
@@ -96,7 +87,10 @@
 }
 /* Abgetönt über die Farbe, nicht über `opacity`: die würde einen eigenen Stapel bilden, in dem die Autoren-Knöpfe unter
    der Klickfläche der Karte gefangen wären (DESIGN 5.2; Sekundärtext nach 3.1). */
-.eb-meta { font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 75%, transparent); margin-top: 2px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.eb-meta { font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 75%, transparent); margin-top: 2px; display: flex; white-space: nowrap; }
+/* Gekürzt wird der Autor, nie das Jahr dahinter. */
+.eb-meta > span { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.eb-meta > .eb-sep, .eb-meta > .eb-year { flex: none; }
 .eb-sep { margin: 0 4px; }
 .eb-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
 .chip {
@@ -111,7 +105,6 @@
 .eb-act { flex: 1 1 auto; min-width: 0; white-space: nowrap; padding-inline: 12px 14px; }
 /* Material legt den Text in EIN .mdc-button__label (eigene Ansicht des Knopfs) — das muss schrumpfen dürfen. */
 .eb-act ::ng-deep .mdc-button__label { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.eb-spacer { flex: 1; }
 
 /* Breitbild-Stufe (DESIGN 4.1, c1-eb-ultrawide-not-wide): das Regal ist eine Rasterseite. Der Leerzustand bleibt schmal. */
 @media (min-width: 2400px) {
@@ -130,19 +123,16 @@
   .eb-upload mat-icon { margin: 0; }
   /* Handy (DESIGN 4.6 Nr. 7): Suche + „Filter ▾“ in einer Zeile, der Rest zugeklappt; aktive Filter als Chips. */
   .eb-search { flex: 1 1 0; min-width: 0; max-width: none; }
-  .eb-chip.eb-filter-toggle { min-height: 44px; }
+  .eb-chip { min-height: 44px; }
   .eb-totals-formats { display: none; }
   /* Download nur als Symbol (der Name steht im aria-label): „Herunterladen“ passt nicht in 110 px. */
   .eb-act--download .eb-act-label { display: none; }
   .eb-act--download mat-icon { margin: 0; }
 
-  /* Falz-Runde 16.10. (Regal am Handy 16–17 Bildschirme bei 60 Büchern je Seite): Einleitung nur im ⓘ am Titel; jedes Buch
+  /* Falz-Runde 16.10. (Regal am Handy 16–17 Bildschirme bei 60 Büchern je Seite): jedes Buch
      als kompakte Zeile — Titelbild 64 px links, Titel/Angaben in der Mitte, Lesen/Herunterladen als Symbol + ⋮ rechts
      übereinander (Titelbild und Titel führen ebenfalls in den Leser; der Name steht im aria-label). ≈ 9 statt 16
      Bildschirme; Gliederung über die Seitenwahl (4.6 Regel 11). */
-  .intro { display: none; }
-  .header { margin-bottom: 8px; }
-  .eb-title-hint { display: inline-flex; }
   .eb-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .eb-card {
     display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; grid-template-areas: "cover body actions";
@@ -154,7 +144,6 @@
   .eb-folder-badge { right: 2px; bottom: 2px; padding: 0 4px; font-size: .75rem; mat-icon { font-size: 14px; width: 14px; height: 14px; } }
   .eb-body { grid-area: body; padding: 0 !important; }
   .eb-actions { grid-area: actions; flex-direction: column; gap: 0; padding: 0; }
-  .eb-actions .eb-spacer { display: none; }
   .eb-act { flex: none; min-width: 44px; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
   .eb-act .eb-act-label { display: none; }
   .eb-act mat-icon { margin: 0; }

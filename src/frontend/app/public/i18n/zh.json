@@ -147,10 +147,17 @@
     "live_chesscom_unavailable": "目前无法连接 chess.com，请一分钟后再试。"
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "日历",
+      "prevMonthLabel": "上个月",
+      "nextMonthLabel": "下个月"
+    },
+    "reset": "重置",
     "optional": "可选",
     "pickFriendFirst": "请先至少选择一位好友。",
     "durationMinSec": "{{m}} 分 {{s}} 秒",
     "durationSec": "{{s}} 秒",
+    "openPuzzle": "打开题目",
     "paginator": {
       "itemsPerPage": "每页条数：",
       "firstPage": "第一页",
@@ -235,6 +242,7 @@
       "catalog_request_approved": "你对“{{itemName}}”的申请已获批准",
       "catalog_request_declined": "你对“{{itemName}}”的申请被拒绝",
       "tournament_nearby_new": "“{{profileName}}”周边 {{radiusKm}} 公里内有 {{count}} 个新比赛，例如 {{firstName}}",
+      "tournament_nearby_new_one": "“{{profileName}}”周边 {{radiusKm}} 公里内有新比赛：{{firstName}}",
       "tournament_changed": "“{{tournamentName}}”已变更：{{oldDate}} → {{newDate}}，{{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "“{{tournamentName}}”（{{date}}）已从 chess-results 上消失 — 可能已取消",
       "game_analysis_finished": "分析完成：{{white}} – {{black}} 已全部分析",
@@ -300,7 +308,7 @@
       "grantsTitle": "谁可以看到我的目录？",
       "grantsHint": "选中的用户和群组成员可以看到你的课程和开局库列表，并可以申请单个项目。",
       "grantedUsers": "有访问权限的用户",
-      "searchUsers": "搜索用户（名称、chess.com、lichess、FIDE …）",
+      "searchHint": "名称、chess.com、lichess、FIDE …",
       "noGrantedUsers": "还没有单独的用户。",
       "noResults": "没有匹配项。",
       "add": "授予访问权限",
@@ -345,9 +353,6 @@
     "stats": "统计",
     "trainingGoals": "训练目标",
     "installApp": "Install app (Android)",
-    "themeSystem": "跟随系统主题",
-    "themeLight": "浅色主题",
-    "themeDark": "深色主题",
     "theme": "主题",
     "help": "帮助",
     "chessable": "Chessable",
@@ -1157,6 +1162,9 @@
     "title": "好友",
     "searchUsers": "搜索用户",
     "searchResults": "搜索结果",
+    "searchNone": "未找到任何人。",
+    "searchShort": "请至少输入 2 个字符。",
+    "alreadyFriends": "已是好友",
     "tabs": {
       "friends": "好友",
       "requests": "请求"
@@ -1210,7 +1218,6 @@
       "title": "对你的战术题的复仇",
       "solved": "{{name}} 解出了你做错的题（评分 {{rating}}）😈",
       "failed": "{{name}} 也做错了你的题（评分 {{rating}}）😅",
-      "openPuzzle": "打开题目",
       "empty": "还没有人对你的战术题复仇。"
     },
     "errors": {
@@ -1318,7 +1325,7 @@
       "info": "信息",
       "infoTooltip": "信息变化线：可点击浏览的讲解，训练时不会考查",
       "empty": "此开局库中未找到变化线。",
-      "noChapter": "（无章节）",
+      "noChapter": "无章节",
       "lineN": "变化线 {{n}}",
       "toggleChapter": "展开 / 折叠章节",
       "showMore": "再显示 {{count}} 条变化线",
@@ -1391,12 +1398,12 @@
       "downloadFailed": "下载失败",
       "deleteConfirm": "删除此文件？",
       "splitLines": "将变着拆分为单独的线路",
-      "splitLinesHint": "每盘带变着的棋局按每条线路拆成一盘（与课程导入相同）。重复的线路以及包含在更长线路中的线路将被省略。",
+      "splitLinesHint": "每盘带变着的棋局按每条线路拆成一盘（与课程导入相同）。",
+      "splitLinesHelp": "重复的线路以及包含在更长线路中的线路将被省略。",
       "uploadSplit": "{{lines}} 条线路（省略 {{dropped}} 条重复）"
     },
     "share": {
       "action": "分享",
-      "title": "分享“{{name}}”",
       "hint": "选择要分享此开局库的好友。他们可以查看、下载并以自己的进度训练，但不能编辑或再次分享。他们也能看到你为它保存的视频。",
       "sharedWith": "已分享给",
       "pickFriends": "添加好友",
@@ -1618,9 +1625,6 @@
       "loadTeamDetailsFailed": "加载队伍详情失败",
       "groups": "本赛事的组别"
     },
-    "public": {
-      "notFound": "未找到比赛。"
-    },
     "share": {
       "title": "分享比赛",
       "copyLink": "复制链接",
@@ -1631,7 +1635,7 @@
       "title": "实时棋盘",
       "back": "返回比赛",
       "notLinked": "此赛事尚未关联 Lichess 或 chess.com 的直播。",
-      "linkLabel": "直播链接（Lichess 或 chess.com）",
+      "linkLabel": "直播链接",
       "linkHint": "lichess.org/broadcast 或 chess.com/events 上赛事或某一轮的链接",
       "link": "关联直播",
       "loginToLink": "登录后可关联直播",
@@ -1771,7 +1775,7 @@
       "enPassantForced": "强制吃过路兵",
       "enPassantForcedHint": "无政府棋盘：只要能吃过路兵，就必须吃。",
       "offPathWarn": "走偏警告",
-      "offPathWarnHint": "偏离解法（对照 Stockfish）这么多步后，如果你不再明显占优（+2），就发出警告。0 = 从不。"
+      "offPathWarnHint": "偏离解法（对照 Stockfish）这么多步后，如果你不再明显占优（+2），就发出警告。0 = 从不。"
     },
     "offPathWarning": "你可能在这里走错了——局面对你已不再明显占优。可以考虑重置或放弃。",
     "offPathWarningEqual": "你可能在这里走错了——局面已不再均衡。可以考虑重置或放弃。",
@@ -1827,7 +1831,7 @@
     "hints": {
       "t1Check": "强制着法——先看将军（检查顺序：将军、吃子、威胁）。",
       "t1Capture": "关键是吃子——按检查顺序来：将军、吃子、威胁。",
-      "t1Quiet": "没有将军也没有吃子——找出制造决定性威胁的安静着法（将军–吃子–威胁中的“威胁”）。",
+      "t1Quiet": "没有将军也没有吃子——关键是一步安静的着法。想一想它威胁什么、阻止什么或准备什么。",
       "t2Piece": "走你的{{piece}}。",
       "t3Move": "走 {{move}}。",
       "flagTitle": "将这些提示标记为不好",
@@ -1959,6 +1963,7 @@
       "owned": "自己的课程",
       "pinFailed": "无法更改置顶。",
       "plies": "{{count}} 个半回合",
+      "pliesOne": "{{count}} 个半回合",
       "positionLines": "无解法的局面",
       "positionOnly": "仅局面",
       "positions": "局面（每行一个）",
@@ -2032,7 +2037,6 @@
     "sectionSharedWithMe": "与我共享",
     "sectionSharedWithMeHint": "其他成员与你共享的课程。",
     "share": {
-      "title": "分享“{{name}}”",
       "tooltip": "分享课程",
       "hint": "选择要分享此课程的好友。他们可以用自己的进度练习，但不能编辑或再次分享。他们也能看到你为它保存的视频。",
       "sharedWith": "已分享给",
@@ -2050,7 +2054,7 @@
       "loadFailed": "无法加载分享信息。"
     },
     "link": {
-      "title": "关联“{{name}}”",
+      "title": "关联课程",
       "hint": "将此课程与另一课程（例如其练习册）关联，以便训练时快速切换。",
       "currently": "已关联：{{name}}",
       "unlink": "移除关联",
@@ -2072,7 +2076,8 @@
       "count": "{{count}} 张卡片",
       "countOne": "{{count}} 张卡片",
       "empty": "没有可打印的内容——未选择变化线。",
-      "duplexHint": "双面打印（长边翻转）：每张背面都已镜像，使正反面对齐。无需开启背景打印。",
+      "duplexHint": "双面打印（长边翻转）。",
+      "duplexHelp": "每张背面都已镜像，使正反面对齐。无需开启背景打印。",
       "fromWhite": "从白方视角",
       "fromBlack": "从黑方视角",
       "noText": "此变化线没有描述。",
@@ -2462,7 +2467,7 @@
       "open": "无尽模式帮助",
       "gameplayHeading": "玩法说明",
       "gameplayP1": "你将解答难度不断上升的国际象棋战术题。从可配置的评分开始逐步提升。评分会自动上涨，先快后慢（见“难度递增”）。",
-      "gameplayP2": "你有 <strong>3 条命</strong>。命数归零时游戏结束。",
+      "gameplayP2": "你有 <strong>3 条命</strong>。命数归零时本局结束。",
       "movesHeading": "走法与 Stockfish",
       "movesP1": "每道题都有<strong>预期解法</strong>（一系列走法）。只要你走出正确的走法，就会沿着该解法线推进。",
       "movesP2": "如果你走出<strong>错误走法</strong>，<strong>Stockfish</strong>（国际象棋引擎）将接管另一方。你可以自由对弈 Stockfish，其棋力可通过“电脑搜索深度”来设置。",
@@ -2513,8 +2518,8 @@
       "runLives": "{{lives}} 条命",
       "runBest": "最高 {{max}}",
       "continue": "继续",
-      "archiveAndNew": "归档并开始新游戏",
-      "newGame": "新游戏",
+      "archiveAndNew": "归档并开始新一局",
+      "newGame": "新一局",
       "start": "开始",
       "advanced": "微调"
     },
@@ -2532,7 +2537,7 @@
       "phaseLabel": "阶段 {{phase}}（步长 {{step}}）"
     },
     "gameOver": {
-      "title": "游戏结束",
+      "title": "本局结束",
       "wonTitle": "你赢了！",
       "wonSubtitle": "你通关了整个挑战赛。",
       "wonText": "挑战已完成——开始新一局迎接下一个挑战。",
@@ -2595,8 +2600,7 @@
       "randomInBook": "书中随机题",
       "prevDaily": "前一天",
       "nextDaily": "后一天",
-      "backToPuzzle": "返回题目",
-      "prev": "上一个"
+      "backToPuzzle": "返回题目"
     },
     "course": {
       "completed": "课程已完成！",
@@ -2677,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "每个仓库最近 5 次运行 · 通过 webhook 实时更新，每 20 秒刷新（点击 👁 每 10 秒监视某个仓库）",
+      "subtitle": "每个仓库最近 5 次运行 · 通过 webhook 实时更新，每 20 秒刷新",
+      "subtitleHelp": "仓库名称旁的眼睛图标会在一分钟内（若有运行中的任务则直到其结束）每 10 秒检查该仓库。再次点击即可停止。",
       "updated": "已更新",
       "runningBuild": "运行中的前端",
       "live": "在线",
@@ -2900,7 +2905,8 @@
     },
     "menu": {
       "title": "菜单可见性",
-      "intro": "决定谁能看到每个菜单项。直接打开页面 URL 时，隐藏的项也会被阻止。管理员始终能看到所有内容。",
+      "intro": "决定谁能看到每个菜单项。",
+      "introHelp": "直接打开页面 URL 时，隐藏的项也会被阻止。管理员始终能看到所有内容。",
       "level": "可见性",
       "groups": "群组",
       "saved": "菜单可见性已保存。",
@@ -2985,7 +2991,8 @@
     "roles": {
       "title": "角色与权限",
       "systemBadge": "系统",
-      "intro": "从固定权限集中定义角色并分配给用户。“admin”角色是超级用户（所有权限），并随“用户”标签页上的管理员开关变化。",
+      "intro": "从固定权限集中定义角色并分配给用户。",
+      "introHelp": "“admin”角色是超级用户（所有权限），并随“用户”标签页上的管理员开关变化。",
       "members": "{{count}} 位成员",
       "membersOne": "{{count}} 位成员",
       "loadError": "无法加载角色。",
@@ -3035,7 +3042,8 @@
         "rct_access": "Real Chess Training：用 RookHub 账号登录并打开课程章节"
       },
       "groupTitle": "为群组分配角色",
-      "groupHint": "群组的每个成员都拥有这些角色——加入者立即获得权限，离开者失去权限。admin 角色和“所有已登录用户”在此不可用。",
+      "groupHint": "群组的每个成员都拥有这些角色——加入者立即获得权限，离开者失去权限。",
+      "groupHintHelp": "admin 角色和“所有已登录用户”在此不可用。",
       "rolesForGroup": "群组 {{name}} 的角色",
       "groups": "群组：{{names}}",
       "groupRolesSaved": "群组角色已保存——立即生效。"
@@ -3647,6 +3655,7 @@
         "noneAnalysed": "这些对局都尚未分析。打开一局对局并在那里启动“分析对局”——之后就能在这里重练其中的错误。",
         "noGames": "此选择中没有对局。",
         "sourceOne": "来自 1 局对局的 {{mistakes}} 个错误",
+        "sourceSingle": "来自 1 局对局的 1 个错误",
         "source": "来自 {{games}} 局对局的 {{mistakes}} 个错误"
       },
       "compare": {
@@ -3826,7 +3835,6 @@
     "calculating": "计算中…",
     "engineOff": "引擎已关闭",
     "flip": "翻转棋盘",
-    "reset": "重置",
     "noMoves": "尚无走法——请在棋盘上落子。",
     "fen": "FEN",
     "loadFen": "加载 FEN",
@@ -4174,7 +4182,7 @@
       "title": "Chessable 课程",
       "intro": "你在每门 Chessable 课程上的训练时间。为课程指定主题，以便正确统计其时间——适用于无法匹配到 RookHub 开局库的课程。",
       "unassignedOnly": "仅显示没有主题的课程",
-      "none": "尚未记录任何 Chessable 课程。",
+      "none": "尚未记录任何 Chessable 时间：你在 Chessable 上练习时，浏览器扩展 RepCheck 会统计时间。",
       "noneUnassigned": "所有课程都有主题。",
       "course": "Chessable 课程",
       "themeLabel": "主题",
@@ -4604,7 +4612,6 @@
     "analysisTooltip": "此局面的后台分析——显示棋盘和当前状态",
     "selectAll": "全选无任务的局面（{{count}}）",
     "selectedCount": "已选 {{count}} 个",
-    "analyzeSelected": "分析",
     "clearSelection": "清除选择",
     "selectHint": "勾选局面，让它们一起在后台分析。",
     "selectForAnalysis": "选中以分析"
@@ -4612,7 +4619,7 @@
   "solveMode": {
     "title": "你想在这里怎么下？",
     "titleFor": "你想怎么下“{{scope}}”？",
-    "intro": "你的选择会在此设备上记住。",
+    "intro": "你的选择会被记住。",
     "training": "训练模式",
     "trainingDesc": "棋子保持原位：你点击起点和终点格，并在脑中继续走棋。",
     "easy": "简易模式",
@@ -4912,7 +4919,7 @@
       "askNone": "没有匹配的注释——换个说法试试。",
       "open": "申请对局",
       "title": "有注释的大师对局",
-      "intro": "选择一局对局并让引擎计算。引擎完成后，它会出现在你的对局下等待。",
+      "intro": "选择一局对局并让引擎计算。引擎完成后，它会出现在“你自己的分析”中。",
       "search": "搜索",
       "searchHint": "棋手、赛事或注释者",
       "language": "语言",
@@ -4926,7 +4933,7 @@
       "empty": "这里还没有收藏。",
       "commented": "{{plies}} 个已评注",
       "request": "申请",
-      "queued": "正在计算这局对局。第一个局面完成后，它会出现在你的对局下等待。",
+      "queued": "正在计算这局对局。第一个局面完成后，它会出现在“猜着法得分”的“你自己的分析”中。",
       "alreadyThere": "这局对局已计算过——你可以立即开始玩。",
       "requestFailed": "无法申请这局对局。",
       "loadFailed": "无法加载收藏。",
@@ -4981,7 +4988,7 @@
     "progress": {
       "none": "尚未完成",
       "solved": "已完成：{{count}} 次",
-      "best": "最佳成绩：最短将死 +{{count}}",
+      "best": "最佳成绩：最短将死 +{{count}}",
       "perfect": "最佳成绩：最短将死"
     },
     "themes": {
@@ -5027,7 +5034,6 @@
     "from": "从",
     "to": "至",
     "weekendOnly": "周末",
-    "reset": "重置",
     "empty": "没有符合这些筛选条件的比赛。",
     "count": "{{shown}} / {{total}} 场比赛",
     "loadMore": "显示更多",
@@ -5056,8 +5062,7 @@
     "tabs": {
       "list": "列表",
       "listAndMap": "列表和地图",
-      "map": "地图",
-      "calendar": "日历"
+      "map": "地图"
     },
     "speed": {
       "Standard": "慢棋",
@@ -5093,8 +5098,6 @@
       "loadFailed": "目前无法加载比赛。请检查网络连接后重试。"
     },
     "calendar": {
-      "previousMonth": "上个月",
-      "nextMonth": "下个月",
       "today": "今天",
       "more": "+{{count}} 场",
       "week": "第 {{week}} 周",
@@ -5262,7 +5265,6 @@
       "implausible": "日期不合理",
       "short": {
         "bookmarked": "已保存",
-        "calendar": "日历",
         "hide": "隐藏",
         "show": "显示",
         "report": "报告"
@@ -5504,12 +5506,12 @@
       "title": "摘星星",
       "tileHint": "一个棋子，很多星星",
       "intro": "吃掉所有星星——每一步正好吃一颗！",
-      "stage": "第 {{stage}} 阶段",
+      "stage": "第 {{stage}} 关",
       "round": "第 {{n}} 题，共 {{total}} 题",
       "task": "吃掉所有星星——每一步正好吃一颗！",
       "left": "还剩 {{count}} 颗星星",
       "leftOne": "还剩 {{count}} 颗星星",
-      "completed": "阶段完成！",
+      "completed": "过关啦！",
       "piece": {
         "R": "车",
         "B": "象",
@@ -5667,7 +5669,7 @@
       "unreachable": "从之前的局面无法到达此局面——棋子不会凭空出现。",
       "tooFar": "两个局面相距超过 {{count}} 个半回合，搜索无法覆盖。",
       "samePosition": "两个局面相同——没有空缺。",
-      "noAnchor": "空缺之前的局面未知。请先补全前面的空缺。",
+      "noAnchor": "空缺之前的局面未知。请先修正前面的部分：其中有一步无法走，或者它前面还有空缺。",
       "noGap": "此部分已经接续上一部分。",
       "noPrevious": "这是第一部分——前面没有内容。",
       "targetNotAPosition": "搜索需要一个局面作为目标；空缺之后的着法序列本身没有已知的起始局面。",
@@ -5687,7 +5689,7 @@
     "sideToMove": "轮到：",
     "sideWhite": "白方",
     "sideBlack": "黑方",
-    "plyPosition": "第 {{shown}} 步，共 {{total}} 步",
+    "plyPosition": "第 {{shown}} 个半回合，共 {{total}} 个",
     "continueHere": "从这里继续",
     "arrowHint": "方向键 ← → 逐步浏览着法。如果光标在着法输入框中，请先点击棋盘。",
     "generated": "已生成",
@@ -6436,7 +6438,6 @@
       "lastDiagram": "最后一张图",
       "diagramNo": "图 {{n}}",
       "diagramAt": "第 {{page}} 页的图",
-      "diagramCount": "{{n}} 张图",
       "pickHint": "双击书中的图即可在这里摆出局面。",
       "sideUnknown": "轮到哪方走未知",
       "analyse": "分析",
@@ -6819,7 +6820,6 @@
       "showOriginalSolution": "显示原始答案",
       "share": "分享题目",
       "reviewLast": "分析上一题",
-      "reset": "重置",
       "mouseslip": "误操作",
       "giveUp": "放弃"
     },
@@ -6857,7 +6857,8 @@
   "deviations": {
     "title": "{{who}} 的偏离",
     "threshold": "良好上限",
-    "thresholdTip": "如果一个应着比最佳着法（引擎）差不超过这么多百分之一兵值，就算作良好。",
+    "thresholdTip": "如果一个应着比最佳着法（引擎）差不超过这个数值（以兵为单位），就算作良好。",
+    "thresholdValue": "{{value}} 兵",
     "loadFailed": "无法加载偏离。",
     "none": "在 {{who}} 的对局中没有偏离你开局库的情况。",
     "done": "全部 {{n}} 条变化线已完成——{{good}} 个良好应着，{{bad}} 个不是最佳。",
@@ -6909,8 +6910,11 @@
     "backToWorld": "返回世界",
     "kpi": {
       "users": "独立用户",
+      "usersOne": "独立用户",
       "countries": "国家",
-      "hits": "请求数"
+      "countriesOne": "国家",
+      "hits": "请求数",
+      "hitsOne": "请求数"
     },
     "mapLabel": "世界地图：各国独立用户",
     "mapLabelContinent": "地图（{{continent}}）：各国独立用户",

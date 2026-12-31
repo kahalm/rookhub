@@ -7,6 +7,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
 import { NavbarComponent } from './shell/navbar.component';
+import { MovedBannerComponent } from './shell/moved-banner.component';
 import { DISCORD_SVG } from './core/community';
 import { ImpersonationBannerComponent } from './shared/impersonation-banner/impersonation-banner.component';
 import { ShortcutService } from './shared/shortcuts/shortcut.service';
@@ -37,7 +38,7 @@ import { APK_VERSION } from '../environments/changelog';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, NavbarComponent, TranslatePipe, A11yModule, MatIconModule, AppFooterComponent, ImpersonationBannerComponent, ServerRestartBannerComponent],
+  imports: [RouterOutlet, RouterLink, NavbarComponent, TranslatePipe, A11yModule, MatIconModule, AppFooterComponent, ImpersonationBannerComponent, ServerRestartBannerComponent, MovedBannerComponent],
   changeDetection: ChangeDetectionStrategy.Default,
   template: `
     @if (showApkUpdate) {
@@ -76,6 +77,7 @@ import { APK_VERSION } from '../environments/changelog';
       </div>
     }
     <app-impersonation-banner />
+    @if (showMoved()) { <app-moved-banner /> }
     <app-navbar (changelogClick)="footer.openChangelog()" (quickstartClick)="showQuickstart = true" (shortcutsClick)="shortcuts.open()" />
     @if (appFullscreen) {
       <!-- Im App-Vollbild sind Navbar + Fußzeile ausgeblendet (maximaler Platz fürs Brett) —
@@ -98,7 +100,7 @@ import { APK_VERSION } from '../environments/changelog';
           </div>
           @for (item of quickstartItems; track item.key) {
             <a class="qs-item" [routerLink]="item.link" (click)="showQuickstart = false">
-              <span class="qs-icon" aria-hidden="true">{{ item.icon }}</span>
+              <mat-icon class="qs-icon" aria-hidden="true">{{ item.icon }}</mat-icon>
               <div>
                 <strong>{{ 'app.qs.' + item.key + 'Title' | translate }}</strong><br>
                 <span class="qs-desc">{{ 'app.qs.' + item.key + 'Desc' | translate }}</span>
@@ -172,12 +174,12 @@ import { APK_VERSION } from '../environments/changelog';
       /* d12-rk-changelog-dunkel-im-hellen-design: Dialogfläche aus Tokens (DESIGN 3.1/5.6), hell und dunkel */
       background-color: var(--mat-sys-surface-container-high); color: var(--mat-sys-on-surface);
       border: 1px solid var(--mat-sys-outline-variant); border-radius: 28px; padding: 24px;
-      max-width: 500px; width: 90%; max-height: 80vh; overflow-y: auto;
+      box-sizing: border-box; width: min(94vw, 550px); max-height: 80vh; overflow-y: auto;
     }
     .changelog-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
     .changelog-header h3 { margin: 0; color: inherit; }
     .changelog-header button {
-      background: none; border: none; color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-size: 1.5rem; cursor: pointer;
+      background: none; border: none; color: var(--mat-sys-on-surface-variant); font-size: 1.5rem; cursor: pointer;
     }
     .changelog-header button:hover { color: inherit; }
     .changelog-entry { margin-bottom: 12px; }
@@ -193,12 +195,12 @@ import { APK_VERSION } from '../environments/changelog';
       border-radius: 6px; border: 1px solid transparent;
     }
     .qs-item:hover, .qs-item:focus-visible {
-      background: rgba(255,255,255,0.06); border-color: rgba(255,255,255,0.18);
+      background: color-mix(in srgb, currentColor 6%, transparent); border-color: color-mix(in srgb, currentColor 18%, transparent);
     }
-    .qs-item:focus-visible { outline: 2px solid #90caf9; outline-offset: 1px; }
-    .qs-item strong { color: #90caf9; }
-    .qs-icon { font-size: 1.4rem; min-width: 28px; text-align: center; }
-    .qs-desc { font-size: 0.85rem; color: #aaa; }
+    .qs-item:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 1px; }
+    .qs-item strong, .qs-icon { color: var(--rh-accent); }
+    .qs-icon { flex: none; }
+    .qs-desc { font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
   `]
 })
 export class AppComponent implements OnInit {
@@ -225,12 +227,12 @@ export class AppComponent implements OnInit {
   static readonly MateCourseBookId = 340;
 
   readonly quickstartItems: { key: string; icon: string; link: string }[] = [
-    { key: 'random',  icon: '\u{1F3B2}', link: '/puzzles' },
-    { key: 'mate',    icon: '\u265B',    link: `/courses/${AppComponent.MateCourseBookId}/sequential` },
-    { key: 'endless', icon: '\u267E',    link: '/puzzles/endless' },
-    { key: 'guess',   icon: '\u{1F3AF}', link: '/guess' },
-    { key: 'daily',   icon: '\u{1F4C5}', link: '/puzzles/daily/today' },
-    { key: 'weekly',  icon: '\u{1F4F0}', link: '/weekly' },
+    { key: 'random',  icon: 'casino', link: '/puzzles' },
+    { key: 'mate',    icon: 'school', link: `/courses/${AppComponent.MateCourseBookId}/sequential` },
+    { key: 'endless', icon: 'all_inclusive', link: '/puzzles/endless' },
+    { key: 'guess',   icon: 'track_changes', link: '/guess' },
+    { key: 'daily',   icon: 'today', link: '/puzzles/daily/today' },
+    { key: 'weekly',  icon: 'article', link: '/weekly' },
   ];
 
   showApkUpdate = false;
@@ -244,6 +246,11 @@ export class AppComponent implements OnInit {
   connBanner(): ConnectivityProblem {
     const p = this.connectivity.problem();
     return p === 'unreachable' && this.serverRestart.waiting() ? null : p;
+  }
+  /** Umzugshinweis der alten Adresse — nur, wenn oben sonst nichts steht (EIN Banner, DESIGN 4.6). */
+  showMoved(): boolean {
+    return !this.showApkUpdate && !this.connectivity.problem() && !this.serverRestart.waiting()
+      && !this.auth.isImpersonating && !this.appFullscreen;
   }
   private readonly APK_UPDATE_LS_KEY = 'rookhub_apk_seen_version';
 

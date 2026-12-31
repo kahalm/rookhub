@@ -100,11 +100,12 @@
 .scan-board app-chess-board, .scan-board .eval-curve { width: min(100%, 62vh); }
 @container (max-width: 720px) {
   // UX-036: Brett = Inhaltsbreite, höchstens so hoch, dass es mit den Knöpfen darunter in den sichtbaren Bereich passt.
-  .scan-board app-chess-board, .scan-board .eval-curve { width: min(100%, calc(100svh - 160px)); }
+  .scan-board app-chess-board, .scan-board .eval-curve { width: min(100%, calc(100svh - 182px)); }
 }
 .scan-board .eval-curve p { margin: 4px 0 0; }
 .board-nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .board-nav .btn-sec { min-width: 44px; }
+@media (pointer: coarse), (max-width: 640px) { .board-nav .btn-sec, .board-nav .seg button { min-height: 44px; } }
 
 // ── Prüfen ──
 .cursor-panel { display: grid; gap: 8px; }

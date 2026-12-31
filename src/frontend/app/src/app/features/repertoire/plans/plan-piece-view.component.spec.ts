@@ -4,6 +4,8 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.component';
 import { of } from 'rxjs';
 import { PlanPieceViewComponent } from './plan-piece-view.component';
+import { PlanOwnRuleComponent } from './plan-own-rule.component';
+import { PlanRuleSpotsComponent } from './plan-rule-spots.component';
 import { PlanReasonsStore } from './plan-reasons.store';
 import { RepertoirePlansService } from './plans.service';
 import { testChapter } from './plans.util.spec';
@@ -96,6 +98,32 @@ describe('PlanPieceViewComponent', () => {
     fixture.nativeElement.querySelectorAll('mat-checkbox input')[0].click();
     fixture.detectChanges();
     expect(c.ruleFor(target)!.feature).toBe('m:Pe6');
+  });
+
+  it('Belegkarten bleiben höchstens 199 px breit, der Vergleichen-Knopf ragt höchstens 8 px über den Rand', () => {
+    const fixture = create();
+    const el = fixture.nativeElement as HTMLElement;
+    for (const width of [788, 460]) {
+      el.style.width = `${width}px`;
+      for (const card of el.querySelectorAll('app-plan-spot-card')) expect(card.getBoundingClientRect().width).withContext(`${width}`).toBeLessThanOrEqual(199.5);
+    }
+    for (const cmp of [PlanPieceViewComponent, PlanRuleSpotsComponent, PlanOwnRuleComponent]) {
+      const css = (cmp as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles.join('\n').replace(/\[_ngcontent-%COMP%\]/g, '').replace(/\s+/g, ' ');
+      const rules = [...css.matchAll(/\.cards \{[^}]*grid-template-columns:[^}]*\}/g)].map(m => m[0]);
+      expect(rules.length).toBe(2);
+      for (const r of rules) expect(r).not.toContain('1fr');
+    }
+    const button = el.querySelector('button.compare')!;
+    expect(button.getBoundingClientRect().left).toBeGreaterThanOrEqual(el.querySelector('.info')!.getBoundingClientRect().left - 8.5);
+  });
+
+  it('der Satz „Immer …“ steht so groß wie in den anderen Kästen, nur die Begründung klein', () => {
+    const fixture = create();
+    fixture.componentInstance.pick('g8');
+    fixture.detectChanges();
+    const size = (sel: string) => getComputedStyle(fixture.nativeElement.querySelector(sel)).fontSize;
+    expect(size('.note b span')).toBe('16px');
+    expect(size('.note > span')).toBe('13px');
   });
 
   it('klappt lange Listen erst auf Wunsch ganz auf', () => {

@@ -9,6 +9,7 @@ import { LiveBoardPinComponent } from './live-board-pin.component';
 import { PinnedBoard } from './live-board-engines.service';
 import { LivePin, LivePinTarget } from './live-pins';
 import { LiveStudy, readLiveFsPrefs, writeLiveFsPrefs } from './live-study';
+import { ConfirmJumpDirective } from '@rh/shared/move-nav/confirm-jump.directive';
 
 /**
  * Seitenteil eines Live-Bretts im Vollbild (1.036.0): Blättern, „Zur Live-Stellung“, Engine an/aus + Linienzahl,
@@ -22,25 +23,27 @@ import { LiveStudy, readLiveFsPrefs, writeLiveFsPrefs } from './live-study';
   selector: 'app-live-board-study',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, SanPipe, MoveListComponent, LiveEnginePanelComponent, LiveBoardPinComponent],
+  imports: [ConfirmJumpDirective, MatButtonModule, MatIconModule, TranslatePipe, SanPipe, MoveListComponent, LiveEnginePanelComponent, LiveBoardPinComponent],
   template: `
     @let s = study();
     <div class="ls-bar">
-      <button mat-icon-button type="button" class="ls-nav ls-first" (click)="s.first()" [disabled]="s.index() < 0 && !s.hasVariation()"
+      <button mat-icon-button type="button" class="ls-nav ls-first" appConfirmJump="start" (jump)="s.first()" [disabled]="s.index() < 0 && !s.hasVariation()"
               [attr.aria-label]="'pgnViewer.nav.first' | translate" [title]="'pgnViewer.nav.first' | translate"><mat-icon>first_page</mat-icon></button>
       <button mat-icon-button type="button" class="ls-nav ls-prev" (click)="s.prev()" [disabled]="s.index() < 0 && !s.session.variation().length"
               [attr.aria-label]="'pgnViewer.nav.previous' | translate" [title]="'pgnViewer.nav.previous' | translate"><mat-icon>chevron_left</mat-icon></button>
       <button mat-icon-button type="button" class="ls-nav ls-next" (click)="s.next()" [disabled]="s.following() && !s.session.canRedo()"
               [attr.aria-label]="'pgnViewer.nav.next' | translate" [title]="'pgnViewer.nav.next' | translate"><mat-icon>chevron_right</mat-icon></button>
-      <button mat-icon-button type="button" class="ls-nav ls-last" (click)="s.last()" [disabled]="s.atLive()"
+      <button mat-icon-button type="button" class="ls-nav ls-last" appConfirmJump="end" (jump)="s.last()" [disabled]="s.atLive()"
               [attr.aria-label]="'pgnViewer.nav.last' | translate" [title]="'pgnViewer.nav.last' | translate"><mat-icon>last_page</mat-icon></button>
       <span class="ls-spacer"></span>
-      @if (s.atLive()) {
+      @if (s.atLive() && finished()) {
+        <span class="ls-end"><mat-icon aria-hidden="true">flag</mat-icon>{{ 'tournaments.live.fs.atEnd' | translate }}</span>
+      } @else if (s.atLive()) {
         <!-- Man folgt der Partie: Zustand als Symbol + Text, kein Knopf -->
         <span class="ls-live" [title]="'tournaments.live.fs.atLiveTip' | translate"><mat-icon aria-hidden="true">sensors</mat-icon>{{ 'tournaments.live.fs.atLive' | translate }}</span>
       } @else {
         <button mat-flat-button color="primary" type="button" class="ls-tolive" (click)="s.backToLive()">
-          <mat-icon>sensors</mat-icon>{{ 'tournaments.live.fs.toLive' | translate }}
+          <mat-icon>{{ finished() ? 'last_page' : 'sensors' }}</mat-icon>{{ (finished() ? 'tournaments.live.fs.toEnd' : 'tournaments.live.fs.toLive') | translate }}
         </button>
       }
     </div>
@@ -93,7 +96,8 @@ import { LiveStudy, readLiveFsPrefs, writeLiveFsPrefs } from './live-study';
     .ls-bar { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
     .ls-spacer { flex: 1 1 auto; }
     .ls-live { display: inline-flex; align-items: center; gap: 4px; color: var(--rh-success); font-weight: 500; padding: 0 8px; }
-    .ls-live mat-icon { font-size: 20px; width: 20px; height: 20px; }
+    .ls-live mat-icon, .ls-end mat-icon { font-size: 20px; width: 20px; height: 20px; }
+    .ls-end { display: inline-flex; align-items: center; gap: 4px; color: var(--mat-sys-on-surface-variant); font-weight: 500; padding: 0 8px; }
     .ls-opts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     /* Schalterknöpfe: an = Akzentfarbe (wie der Engine-Knopf der Zusammenfassung), Zustand zusätzlich per aria-pressed */
     .ls-opts .on { color: var(--rh-accent); border-color: var(--rh-accent); background: color-mix(in srgb, var(--rh-accent) 10%, transparent); }
@@ -114,6 +118,8 @@ import { LiveStudy, readLiveFsPrefs, writeLiveFsPrefs } from './live-study';
     .ls-moves .ls-hint { padding: 8px; }
     /* Breit (Seitenteil neben dem Brett): die Zugliste nimmt die freie Höhe */
     :host-context(.lb-wide) .ls-moves { max-height: none; }
+    /* Der Engine-Kasten schrumpft nicht: seine Linien stehen ganz da, die Zugliste gibt nach und rollt in sich (d15) */
+    app-live-engine-panel { flex: 0 0 auto; }
   `],
 })
 export class LiveBoardStudyComponent {

@@ -1,9 +1,11 @@
+import { eloDeltaText } from '../../shared/elo-delta.util';
 import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { HttpClient } from '@angular/common/http';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTableModule } from '@angular/material/table';
 import { MatPaginatorModule, PageEvent } from '@angular/material/paginator';
@@ -18,6 +20,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { apiErrorText } from '../../core/api-error';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
+import { DurationText, durationText } from '../../shared/format/duration';
 import { timedLabel } from './endless-prefetch.util';
 
 interface EndlessSessionDto {
@@ -57,16 +60,6 @@ interface SessionRow extends EndlessSessionDto {
   timed: { key: string; params: { n: number; inc: number } } | null;
 }
 
-export interface DurationText { key: 'common.durationMinSec' | 'common.durationSec'; m: number; s: number; }
-
-/** b1-rk-endless-verlauf-dauer: Dauer in der App-Sprache („21 min 0 s“) statt fest „21m 0s“ (im Deutschen „m“ = Meter). */
-export function durationText(seconds: number): DurationText | null {
-  if (!seconds) return null;
-  const m = Math.floor(seconds / 60);
-  const s = seconds % 60;
-  return { key: m > 0 ? 'common.durationMinSec' : 'common.durationSec', m, s };
-}
-
 interface EndlessHistoryResponse {
   items: EndlessSessionDto[];
   totalCount: number;
@@ -79,7 +72,7 @@ interface EndlessHistoryResponse {
   selector: 'app-endless-history',
   standalone: true,
   imports: [
-    CommonModule, MatCardModule, MatButtonModule, MatIconModule,
+    GoldIconComponent, CommonModule, MatCardModule, MatButtonModule, MatIconModule,
     MatTableModule, MatPaginatorModule, MatProgressSpinnerModule,
     MatCheckboxModule, MatButtonToggleModule, MatTooltipModule, TranslatePipe, LoadErrorComponent, RouterLink,
     IconLabelDirective
@@ -100,7 +93,7 @@ interface EndlessHistoryResponse {
             <app-load-error [error]="loadError" (retry)="loadPage()" />
           } @else if (totalCount === 0 && archiveFilter === null) {
             <div class="empty-state">
-              <mat-icon class="empty-icon">sports_esports</mat-icon>
+              <app-gold-icon name="puzzle" />
               <p>{{ 'endless.history.noSessions' | translate }}</p>
               <button mat-flat-button color="primary" (click)="router.navigate(['/puzzles/endless'])">
                 <mat-icon>play_arrow</mat-icon> {{ 'endless.history.startPlaying' | translate }}
@@ -144,14 +137,15 @@ interface EndlessHistoryResponse {
                       <mat-checkbox
                         (change)="$event ? toggleAllRows() : null"
                         [checked]="selection.hasValue() && isAllSelected()"
-                        [indeterminate]="selection.hasValue() && !isAllSelected()">
+                        [indeterminate]="selection.hasValue() && !isAllSelected()"
+                        [aria-label]="'puzzles.challenge.selectAll' | translate">
                       </mat-checkbox>
                     </th>
                     <td mat-cell *matCellDef="let s">
                       <mat-checkbox
                         (click)="$event.stopPropagation()"
                         (change)="$event ? selection.toggle(s) : null"
-                        [checked]="selection.isSelected(s)">
+                        [checked]="selection.isSelected(s)" [aria-label]="s.dateText">
                       </mat-checkbox>
                     </td>
                   </ng-container>
@@ -180,10 +174,10 @@ interface EndlessHistoryResponse {
                   </ng-container>
                   <ng-container matColumnDef="duration">
                     <th mat-header-cell *matHeaderCellDef>{{ 'endless.history.colDuration' | translate }}</th>
-                    <td mat-cell *matCellDef="let s">{{ s.dur ? (s.dur.key | translate: s.dur) : '-' }}</td>
+                    <td mat-cell *matCellDef="let s">{{ s.dur ? (s.dur.key | translate: s.dur) : '–' }}</td>
                   </ng-container>
                   <ng-container matColumnDef="config">
-                    <!-- UI-Sweep z1 (z1-rk-endless-history-config): Spalte heißt „Start-Rating“, fehlt es: „-“ wie bei den
+                    <!-- UI-Sweep z1 (z1-rk-endless-history-config): Spalte heißt „Start-Rating“, fehlt es: „–“ wie bei den
                          übrigen Spalten; die Schwellen stehen nur noch im Tooltip (statt Fachkürzel T1/T2). -->
                     <th mat-header-cell *matHeaderCellDef>{{ 'endless.config.startRating' | translate }}</th>
                     <!-- Mit Tooltip liegt die Zelle über der Zeilenfläche (rh-tile) — sie öffnet den Lauf deshalb selbst. -->
@@ -210,15 +204,17 @@ interface EndlessHistoryResponse {
                       <mat-checkbox
                         (click)="$event.stopPropagation()"
                         (change)="$event ? selection.toggle(s) : null"
-                        [checked]="selection.isSelected(s)">
+                        [checked]="selection.isSelected(s)" [aria-label]="s.dateText">
                       </mat-checkbox>
-                      <span class="session-date">{{ s.dateText }}</span>
-                      @if (s.timed; as t) {
-                        <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ time: (t.key | translate:t.params) } }}</span>
-                      }
-                      @if (s.isArchived) {
-                        <span class="timed-chip archived-chip"><mat-icon aria-hidden="true">archive</mat-icon>{{ 'endless.history.filterArchived' | translate }}</span>
-                      }
+                      <div class="session-head-text">
+                        <span class="session-date">{{ s.dateText }}</span>
+                        @if (s.timed; as t) {
+                          <span class="timed-chip"><mat-icon aria-hidden="true">timer</mat-icon>{{ 'endless.timed.historyChip' | translate:{ time: (t.key | translate:t.params) } }}</span>
+                        }
+                        @if (s.isArchived) {
+                          <span class="timed-chip archived-chip"><mat-icon aria-hidden="true">archive</mat-icon>{{ 'endless.history.filterArchived' | translate }}</span>
+                        }
+                      </div>
                     </div>
                     <div class="session-card-stats">
                       <div class="session-stat">
@@ -234,7 +230,7 @@ interface EndlessHistoryResponse {
                         <span class="session-stat-label">{{ 'endless.history.colSolved' | translate }}</span>
                       </div>
                       <div class="session-stat">
-                        <span class="session-stat-value">{{ s.dur ? (s.dur.key | translate: s.dur) : '-' }}</span>
+                        <span class="session-stat-value">{{ s.dur ? (s.dur.key | translate: s.dur) : '–' }}</span>
                         <span class="session-stat-label">{{ 'endless.history.colDuration' | translate }}</span>
                       </div>
                       <div class="session-stat">
@@ -242,7 +238,7 @@ interface EndlessHistoryResponse {
                         <span class="session-stat-label">{{ 'endless.config.startRating' | translate }}</span>
                       </div>
                     </div>
-                    @if (s.mistakesText !== '-') {
+                    @if (s.mistakesText !== '–') {
                       <div class="session-mistakes">
                         <mat-icon>heart_broken</mat-icon>
                         <span>{{ s.mistakesText }}</span>
@@ -278,7 +274,6 @@ interface EndlessHistoryResponse {
     .empty-state { text-align: center; padding: 3rem 1rem; }
     /* UI-Sweep a1 (a1-rk-endless-verlauf-leer-kontrast): der Satz erklärt die ganze Seite → Sekundärtext-Token
        (≥ 4,5:1 hell und dunkel); das Symbol ist Schmuck und darf leiser bleiben, aber sichtbar. */
-    .empty-icon { font-size: 48px; width: 48px; height: 48px; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); }
     .empty-state p { color: var(--mat-sys-on-surface-variant); margin: 1rem 0; }
     /* a1-rk-endless-verlauf-tabelle-datum: Zellen einzeilig, eine zu breite Tabelle scrollt in ihrem Kasten (4.4). */
     /* d13-rk-endless-verlauf-scrollhinweis: Weiterscroll-Schatten (rh-scroll-hint-x) in Kartenfarbe; die Tabelle ohne
@@ -318,8 +313,10 @@ interface EndlessHistoryResponse {
       padding: 0.75rem; border-bottom: 1px solid color-mix(in srgb, currentColor 8%, transparent);
     }
     .session-card-header {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;
+      display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;
     }
+    /* Abzeichen brechen unter dem Datum um, nicht unter dem Ankreuzfeld. */
+    .session-head-text { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; flex: 1; min-width: 0; }
     .session-card-header .timed-chip { margin-left: 0; }
     .session-date { font-weight: 500; font-size: 0.9rem; }
     /* Lauf auf Zeit (1.049.0): Abzeichen neben dem Datum, damit er nicht mit klassischen Läufen verwechselt wird. */
@@ -359,7 +356,8 @@ export class EndlessHistoryComponent implements OnInit {
   /** Fehler des letzten Ladens (F1-004): dann `app-load-error` statt „Noch keine Läufe“. */
   loadError: unknown = null;
   archiveFilter: boolean | null = null;
-  displayedColumns = ['select', 'date', 'maxRating', 'elo', 'solved', 'duration', 'config', 'mistakes'];
+  /** „Fehler“ nur, wenn ein geladener Lauf einen Wert hat (DESIGN 5.3: Spalten ohne Inhalt weglassen). */
+  displayedColumns: string[] = [];
   selection = new SelectionModel<SessionRow>(true, []);
 
   private readonly snackbar = inject(SnackbarService);
@@ -390,6 +388,8 @@ export class EndlessHistoryComponent implements OnInit {
     this.http.get<EndlessHistoryResponse>('/api/endless/history', { params }).subscribe({
       next: (res) => {
         this.sessions = res.items.map(s => this.toRow(s));
+        this.displayedColumns = ['select', 'date', 'maxRating', 'elo', 'solved', 'duration', 'config',
+          ...(this.sessions.some(s => s.mistakesText !== '–') ? ['mistakes'] : [])];
         this.totalCount = res.totalCount;
         this.page = res.page;
         this.pageSize = res.pageSize;
@@ -455,7 +455,7 @@ export class EndlessHistoryComponent implements OnInit {
    */
   formatDate(timestamp: number): string {
     const d = new Date(timestamp);
-    if (isNaN(d.getTime())) return '-';
+    if (isNaN(d.getTime())) return '–';
     const cur = this.locale.current;
     return formatDate(d, 'short', FORMAT_LOCALES.includes(cur) ? cur : 'en');
   }
@@ -470,7 +470,7 @@ export class EndlessHistoryComponent implements OnInit {
       mistakesText: this.formatMistakes(s.mistakeAtRatings),
       eloText: this.formatEloDelta(s),
       eloClass: this.eloDeltaClass(s),
-      dur: durationText(s.durationSeconds),
+      dur: s.durationSeconds ? durationText(s.durationSeconds) : null,
       timed: s.timeLimitSeconds ? timedLabel(s.timeLimitSeconds, s.timeIncrementSeconds, s.timeIncrementMode) : null,
     };
   }
@@ -479,9 +479,9 @@ export class EndlessHistoryComponent implements OnInit {
   formatConfig(configJson: string): string {
     try {
       const c = JSON.parse(configJson);
-      return typeof c?.startElo === 'number' ? `${c.startElo}` : '-';
+      return typeof c?.startElo === 'number' ? `${c.startElo}` : '–';
     } catch {
-      return '-';
+      return '–';
     }
   }
 
@@ -508,10 +508,7 @@ export class EndlessHistoryComponent implements OnInit {
 
   formatEloDelta(s: EndlessSessionDto): string {
     const d = this.eloDelta(s);
-    if (d === null) return '-';
-    if (d > 0) return `+${d}`;
-    if (d < 0) return `−${-d}`; // echtes Minus-Zeichen (−)
-    return '±0'; // ±0
+    return d === null ? '–' : eloDeltaText(d);
   }
 
   eloDeltaClass(s: EndlessSessionDto): string {
@@ -521,8 +518,8 @@ export class EndlessHistoryComponent implements OnInit {
   }
 
   formatMistakes(mistakeAtRatings: string): string {
-    if (!mistakeAtRatings) return '-';
+    if (!mistakeAtRatings) return '–';
     const ratings = mistakeAtRatings.split(',').filter(r => r.trim());
-    return ratings.length > 0 ? ratings.join(', ') : '-';
+    return ratings.length > 0 ? ratings.join(', ') : '–';
   }
 }

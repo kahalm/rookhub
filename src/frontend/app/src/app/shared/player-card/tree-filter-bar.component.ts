@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
-import { TranslatePipe } from '@ngx-translate/core';
+import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { TreeFilter, TreeSource } from '@lh/core/league.models';
+import { cardCount, cardLang } from './card-lang';
 import { TREE_SPEEDS, TREE_YEARS, normalizeTreeFilter, toggleSpeed } from './tree-filter';
 
 /**
@@ -32,7 +33,7 @@ import { TREE_SPEEDS, TREE_YEARS, normalizeTreeFilter, toggleSpeed } from './tre
           </div>
           @if (!token && unsure) {
             <label class="check small" [title]="'playerCard.unsureTitle' | translate"><input type="checkbox" [checked]="active.withUnsure" (change)="setWithUnsure($any($event.target).checked)" />
-              {{ 'playerCard.unsure' | translate }}@if (unsureGames > 0) { ({{ (unsureGames === 1 ? 'playerCard.gamesOne' : 'playerCard.games') | translate: { n: unsureGames } }}) }</label>
+              {{ 'playerCard.unsure' | translate }}@if (unsureGames > 0) { ({{ (unsureGames === 1 ? 'playerCard.gamesOne' : 'playerCard.games') | translate: { n: cnt(unsureGames) } }}) }</label>
           }
         }
       }
@@ -48,6 +49,7 @@ import { TREE_SPEEDS, TREE_YEARS, normalizeTreeFilter, toggleSpeed } from './tre
   `,
 })
 export class TreeFilterBarComponent {
+  private readonly translate = inject(TranslateService, { optional: true });
   /** Der gemerkte Filter — Änderungen setzen darauf auf. */
   @Input({ required: true }) filter!: TreeFilter;
   /** Der wirksame (ohne Online-Partien nur Brett, ohne Brettpartien gleich online) — den zeigt die Leiste. */
@@ -67,6 +69,8 @@ export class TreeFilterBarComponent {
   ];
   readonly speedOptions = TREE_SPEEDS;
   readonly yearOptions = TREE_YEARS;
+
+  cnt(n: number): string { return cardCount(n, cardLang(this.translate)); }
 
   setSource(source: TreeSource): void { this.emit({ ...this.filter, source }); }
   setSpeeds(speeds: string[]): void { this.emit({ ...this.filter, speeds }); }

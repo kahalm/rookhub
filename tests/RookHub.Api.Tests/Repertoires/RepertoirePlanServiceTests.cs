@@ -95,6 +95,19 @@ public class RepertoirePlanServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task ChapterAsync_NumbersLinesLikeTheLineList_CountingExplanations()
+    {
+        var user = await CreateUserAsync("a");
+        var info = "[Event \"?\"]\n[White \"Info | Vorwort\"]\n[Black \"Erstes\"]\n\n1. d4 d5 *\n\n";
+        var rep = await CreateRepertoireAsync(user, PlanTestLines.Pgn("Zweites", PlanTestLines.Pair) + info
+            + PlanTestLines.Pgn("Erstes", ("?", "1. e4 e5 (1... c5 2. Nf3 d6) 2. Nf3 Nc6"), ("?", "1. e4 e6 2. d4 d5")));
+
+        var dto = await _service.ChapterAsync(user, rep.Id, "Erstes", default, variations: true);
+
+        Assert.Equal([(2, false), (2, true), (3, false)], dto.Lines.Select(l => (l.Number, l.Variation)));
+    }
+
+    [Fact]
     public async Task ChapterAsync_StartPositionAsFenHeader_IsAnOrdinaryLine()
     {
         var user = await CreateUserAsync("a");

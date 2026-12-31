@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatButtonModule } from '@angular/material/button';
@@ -26,13 +27,13 @@ interface CategoryDef {
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-leaderboards',
   standalone: true,
-  imports: [CommonModule, MatCardModule, MatIconModule, MatButtonToggleModule, MatButtonModule, RouterLink, TranslatePipe,
+  imports: [GoldIconComponent, CommonModule, MatCardModule, MatIconModule, MatButtonToggleModule, MatButtonModule, RouterLink, TranslatePipe,
     LoadingSpinnerComponent],
   template: `
     <div class="lb-page">
       <h1 class="lb-title"><mat-icon>leaderboard</mat-icon> {{ 'leaderboards.title' | translate }}</h1>
 
-      <mat-button-toggle-group class="lb-period" [value]="period" (change)="onPeriod($event.value)" aria-label="Period">
+      <mat-button-toggle-group class="lb-period" [value]="period" (change)="onPeriod($event.value)" [attr.aria-label]="'leaderboards.title' | translate">
         <mat-button-toggle value="weekly">{{ 'leaderboards.period.weekly' | translate }}</mat-button-toggle>
         <mat-button-toggle value="monthly">{{ 'leaderboards.period.monthly' | translate }}</mat-button-toggle>
         <mat-button-toggle value="alltime">{{ 'leaderboards.period.alltime' | translate }}</mat-button-toggle>
@@ -47,7 +48,7 @@ interface CategoryDef {
              (DESIGN 5.10), statt vier Karten mit „Noch keine Einträge.“. -->
         <mat-card class="lb-empty-all">
           <mat-card-content class="empty-state">
-            <mat-icon>leaderboard</mat-icon>
+            <app-gold-icon name="trophy" />
             <p>{{ 'leaderboards.emptyAll.' + period | translate }}</p>
             <a mat-flat-button color="primary" routerLink="/puzzles">{{ 'leaderboards.emptyAction' | translate }}</a>
           </mat-card-content>
@@ -109,7 +110,7 @@ interface CategoryDef {
     .lb-card mat-card-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.1em; }
     .lb-list { list-style: none; margin: 0.5rem 0 0; padding: 0; }
     /* a1-rk-bestenlisten-eigene-zeile: rechts 12 px Polster — die Einheit klebte an der Kante der getönten eigenen Zeile. */
-    .lb-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0.75rem 0.4rem 0.25rem; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 6px; }
+    .lb-row { display: flex; align-items: center; gap: 0.75rem; padding: 0.4rem 0.75rem 0.4rem 0.25rem; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .lb-row:last-child { border-bottom: none; }
     .lb-row.lb-me { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); font-weight: 600; }
     .lb-gap { text-align: center; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); letter-spacing: 0.2em; padding: 0.1rem 0; user-select: none; }
@@ -120,7 +121,6 @@ interface CategoryDef {
     .lb-count small { font-weight: 400; opacity: 0.6; }
     .lb-error { color: var(--rh-error); }
     .lb-empty-all .empty-state { text-align: center; padding: 2rem 1rem; }
-    .lb-empty-all .empty-state > mat-icon { font-size: 40px; width: 40px; height: 40px; opacity: 0.5; }
   `],
 })
 export class LeaderboardsComponent implements OnInit {

@@ -102,7 +102,7 @@ const KNOWN_REASONS = new Set(['too-many-open', 'no-engine', 'too-many-jobs', 'i
   styles: [`
     .to-profile a { color: var(--mat-sys-primary); }
     .hint { margin: 0 0 8px; }
-    .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .muted { color: var(--mat-sys-on-surface-variant); }
     .small { font-size: .8rem; margin: 2px 0; }
     .warn { display: flex; align-items: center; gap: 6px; color: var(--rh-warn); font-size: .85rem; }
     .warn mat-icon { font-size: 18px; width: 18px; height: 18px; flex: 0 0 auto; }

@@ -3,7 +3,7 @@ import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of, throwError } from 'rxjs';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Type } from '@angular/core';
@@ -108,6 +108,23 @@ describe('EbookReaderComponent', () => {
       fixture.componentInstance.setReadLang('fr');
       expect(fixture.componentInstance.readLang()).toBe('original');
     });
+  });
+
+  it('Seitenfeld: zu große Zahl geht zur letzten Seite, Unlesbares zeigt wieder die aktuelle', async () => {
+    const c = (await make(book())).componentInstance;
+    const viewer = { goTo: jasmine.createSpy('goTo') };
+    (c as unknown as { viewer: unknown }).viewer = viewer;
+    c.onPageChange(17);
+    c.pageCount.set(100);
+    const input = document.createElement('input');
+    input.value = '9999';
+    c.jump(input);
+    expect([input.value, viewer.goTo.calls.mostRecent().args[0]]).toEqual(['100', 100]);
+    viewer.goTo.calls.reset();
+    input.value = '';
+    c.jump(input);
+    expect(input.value).toBe('17');
+    expect(viewer.goTo).not.toHaveBeenCalled();
   });
 
   it('öffnet mit einem Ausweis großer Restlaufzeit; Seitenfehler danach: einmal neuer Ausweis, Leser an derselben Seite neu (F2-005)', async () => {
@@ -388,6 +405,21 @@ describe('EbookReaderComponent', () => {
     expect(service.diagrams).not.toHaveBeenCalled();
     expect(fixture.componentInstance.hasDiagrams).toBeFalse();
     expect(fixture.nativeElement.querySelector('.rd-panel')).toBeNull();
+  });
+
+  // Durchklicken 31.12.2026: „3741 Diagramme“ ohne Tausendertrenner, bei einem Diagramm „1 Diagramme“.
+  it('Zahl der Diagramme mit Tausendertrenner und eigener Einzahl', async () => {
+    const many = Array.from({ length: 1234 }, (_, i) => ({ ...DIAGRAMS[0], id: i + 1 }));
+    const head = async (items: EbookDiagram[]) => {
+      TestBed.resetTestingModule();
+      const fixture = await make(book({ diagramState: 'done', diagramCount: items.length }), new Map(), items);
+      TestBed.inject(TranslateService).setTranslation('en', { ebooks: { diagrams: '{{n}} diagrams', diagramsOne: '1 diagram' } });
+      fixture.componentInstance.panelOpen.set(true);
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.rd-panel-no')!.textContent.trim();
+    };
+    expect(await head(many)).toBe('1,234 diagrams');
+    expect(await head([DIAGRAMS[0]])).toBe('1 diagram');
   });
 
   it('mit Diagrammen: Zonen je Diagramm, Doppelklick stellt auf, Schwarz am Zug dreht das Brett', async () => {
@@ -1081,6 +1113,33 @@ describe('EbookReaderComponent', () => {
     c.appliedZoom.set(1.1);
     items[2].click();
     expect(c.zoom()).toBe(1.25);
+    fixture.destroy();
+  });
+
+  it('d15: Brettspalte mit Weiterscroll-Schatten, den keine background-Kurzform löscht', async () => {
+    const fixture = await make(book({ diagramState: 'done', diagramCount: 3 }));
+    const panel = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.rd-panel')!;
+    expect(panel.classList).toContain('rh-scroll-hint-y');
+    const css = ((EbookReaderComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('').replace(/\s/g, '');
+    expect(css).not.toMatch(/\.rd-panel(\[[^\]]*\])?\{[^}]*background:/);
+    fixture.destroy();
+  });
+
+  it('d15: EPUB — Lesestand in der Schreibweise der Sprache; ⋮ → Inhalt ist am Handy eine Fläche (nav-main-menu/nav-submenu)', async () => {
+    spyOn(EpubViewerComponent.prototype, 'ngAfterViewInit').and.resolveTo();
+    const fixture = await make(book({ primaryFormat: 'epub', files: [{ id: 2, format: 'epub', fileName: 'b.epub', sizeBytes: 5 }] }));
+    const c = fixture.componentInstance, el: HTMLElement = fixture.nativeElement;
+    c.epubPercent.set(52);
+    c.epubToc.set([{ label: 'Kapitel 1', href: 'k1' }]);
+    const count = (lang: string) => { TestBed.inject(TranslateService).use(lang); fixture.detectChanges(); return el.querySelector('.rd-page-count')!.textContent; };
+    expect(count('en')).toBe('52%');
+    expect(count('de')).toBe('52\xa0%');
+    el.querySelector<HTMLButtonElement>('.rd-more')!.click();
+    fixture.detectChanges(); await fixture.whenStable();
+    const container = TestBed.inject(OverlayContainer).getContainerElement();
+    container.querySelector<HTMLButtonElement>('.nav-main-menu .rd-more-narrow')!.click();
+    fixture.detectChanges(); await fixture.whenStable();
+    expect(container.querySelector('.nav-submenu')!.textContent).toContain('Kapitel 1');
     fixture.destroy();
   });
 });
