@@ -365,6 +365,8 @@ export function byLastActivity(list: readonly Repertoire[]): Repertoire[] {
       .merged-tree-link { display: none; }
       .rep-desc { display: none; }
     }
+    /* Handy mit UI-Größe ab 150 % (DESIGN 3.7): der Name über die ganze Breite, Knopf und ⋮ darunter. */
+    @media (max-width: 299.98px) { .rep-row { grid-template-columns: minmax(0, 1fr) 48px; } .rep-row .row-main { grid-column: 1 / -1; } }
     /* „1.234 fällig“ und ein langer Name: am schmalsten Handy ohne Symbol. */
     @media (max-width: 359.98px) { .rep-due mat-icon { display: none; } }
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): oben 8 px wie bei den Kursen. */

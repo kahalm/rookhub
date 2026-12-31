@@ -420,6 +420,13 @@ export type NextStep = 'analyze' | 'running' | 'mistakes' | 'replayed' | null;
     .no-engine { display: flex; align-items: center; gap: 8px; margin: 8px 0 4px; font-size: 0.875rem; color: var(--mat-sys-on-surface-variant); }
     .no-engine mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
 
+    /* Niedrige Fenster (Boox 200 %, 4.6): der Vorlauf knapper; die Leiste regelt _row-list.scss. */
+    @media (max-width: 768px) and (max-height: 720px) {
+      .games-page { padding-top: 8px; }
+      .hint { margin-bottom: 8px; }
+      .no-engine { margin: 4px 0; font-size: .8125rem; }
+    }
+
     /* Spalten: Partie | Woher | Zeit | Genauigkeit | Züge | Datum | Zusammenfassung | nächster Schritt | ⋮ (Rest: _row-list.scss). */
     .row { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) 80px 88px 44px 104px 40px 140px 48px; }
     .players { display: block; color: inherit; text-decoration: none; }
@@ -475,6 +482,8 @@ export type NextStep = 'analyze' | 'running' | 'mistakes' | 'replayed' | null;
       /* b1-rk-breitstufe-zeilen-auseinander: die Zahlenspalten wachsen mit, die Zeile bleibt verfolgbar. */
       .row { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.2fr) minmax(80px, .5fr) minmax(88px, .5fr) minmax(44px, .4fr) minmax(104px, .5fr) 40px 148px 48px; }
     }
+    /* Handy mit UI-Größe ab 150 % (DESIGN 3.7): die Partie über die ganze Breite, Knopf und ⋮ darunter. */
+    @media (max-width: 299.98px) { .header { flex-wrap: wrap; } .row { grid-template-columns: minmax(0, 1fr) 48px; } .row .row-main { grid-column: 1 / -1; } }
   `]
 })
 export class GamesListComponent implements OnInit {

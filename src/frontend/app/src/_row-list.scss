@@ -39,3 +39,5 @@
   .row-bar .list-search { flex: 1 1 200px; }
   .row-tabs .mat-mdc-tab-link { padding: 0 10px; }
 }
+// Niedrige Fenster (Boox 200 %, DESIGN 4.6).
+@media (max-width: 768px) and (max-height: 720px) { .row-bar { gap: 4px 8px; margin: 6px 0; } }

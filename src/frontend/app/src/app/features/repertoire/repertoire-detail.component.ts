@@ -1,11 +1,13 @@
 import { ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { RepertoireService } from '../../core/repertoire.service';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { FormsModule } from '@angular/forms';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
@@ -42,24 +44,24 @@ import { formatResult } from '../../shared/format/result';
 import { splitLineComment } from './reading-comment.util';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { turnColorOf } from '../../shared/pgn-viewer/board-moves.util';
-import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
+import { RepertoireDetailHeadComponent, ViewMode } from './repertoire-detail-head.component';
+import { LineSearch } from './line-search.util';
+import { readLinesBoardOpen, writeLinesBoardOpen } from './repertoire-lines-board.util';
 import { RepertoireShareTarget, lineShareTarget, treeShareTarget } from './share/repertoire-share.util';
 import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../shared/chess/san-notation';
 
-type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
-
 @Component({
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-repertoire-detail',
   standalone: true,
   imports: [IconLabelDirective,
-    CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatButtonToggleModule,
+    CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatFormFieldModule, MatInputModule, FormsModule,
     TranslatePipe, SanPipe, LoadingSpinnerComponent, LoadErrorComponent, ChessBoardComponent,
     RepertoireLinesComponent, RepertoireTreeComponent, RepertoireEditComponent, RepertoireHolesComponent,
-    RepertoireShareButtonComponent, UserVideosPanelComponent, ReadingEngineDirective, RepertoireSupplementsComponent, ReadingViewComponent,
+    RepertoireDetailHeadComponent, UserVideosPanelComponent, ReadingEngineDirective, RepertoireSupplementsComponent, ReadingViewComponent,
   ],
   // Komponenten-bezogen (nicht providedIn:'root') — jede Instanz hat ihren eigenen
   // Viewer-/Tree-Zustand; per DI statt `new` für Testbarkeit.
@@ -100,88 +102,28 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
             </button>
           </div>
         }
-        <div class="detail-header" [class.reading-hide]="reading">
-          <div class="title-wrap">
-            <!-- Zurück zur Repertoire-Liste (Nutzerwunsch 29.11.: Linie → „Alle Linien“ → Liste aller Repertoires).
-                 Feste Route statt history.back — trägt auch nach Direktaufruf/Deep-Link (?line=…). -->
-            <a mat-icon-button class="back-btn" [routerLink]="['/repertoires']"
-               [appIconLabel]="'repertoire.detail.backToList' | translate">
-              <mat-icon>arrow_back</mat-icon>
-            </a>
-            <div class="header-info">
-              <h2 [attr.title]="repertoire.name">{{ repertoire.name }}</h2>
-              <!-- b1-rk-keine-beschreibung: Untertitel nur mit Inhalt (keine Füllzeile „Keine Beschreibung“). -->
-              @if (repertoire.description) {
-                <span class="subtitle">{{ repertoire.description }}</span>
+        <app-repertoire-detail-head [reading]="reading" [repertoire]="repertoire" [id]="id" [mode]="mode"
+          [lineCount]="viewerService.lines.length" [hasContent]="hasContent" [offline]="offline" [copy]="!offline && hasCopy"
+          [shareTarget]="!offline && shareable ? shareTarget : null" [list]="lineList()"
+          (modeChange)="setMode($event)" (openCopy)="switchOfflineMode(true)" (createSubset)="onCreateSubset($event)">
+        @if (mode === 'lines' && !reading && viewerService.lines.length > 0) {
+          <div class="row-bar">
+            <mat-form-field appearance="outline" class="list-search" subscriptSizing="dynamic">
+              <mat-icon matPrefix>search</mat-icon>
+              <input matInput [(ngModel)]="lineSearch" [placeholder]="'repertoire.lines.searchPlaceholder' | translate"
+                     [attr.aria-label]="'repertoire.lines.searchPlaceholder' | translate">
+              @if (lineSearch) {
+                <button matSuffix mat-icon-button (click)="lineSearch = ''" [attr.aria-label]="'common.clear' | translate">
+                  <mat-icon>close</mat-icon>
+                </button>
               }
-            </div>
+            </mat-form-field>
+            <!-- Am Handy beginnt die Liste sofort; das Brett zum Eingrenzen kommt auf Tipp dazu. -->
+            <button mat-stroked-button type="button" class="board-toggle phone-only" [attr.aria-pressed]="boardOpen" (click)="toggleBoard()">
+              <mat-icon>grid_on</mat-icon>{{ 'repertoire.mergedTree.boardRow' | translate }}
+            </button>
           </div>
-          <div class="header-actions">
-            <!-- UI-Sweep z1 (z1-rk-rep-abfragen-doppelt): in der Linien-Ansicht steht „Abfragen“ als Hauptknopf in der
-                 Linienleiste neben „Lernen“ — hier nur in Baum/Lochfinder, wo es die Leiste nicht gibt.
-                 UI-Sweep 2026-10-12 (v1-rk-repertoire-abfragen-knopf-wandert): rechts neben der Moduswahl statt als
-                 dritte Zeile unter dem Untertitel — der Kopf bleibt in allen Modi gleich hoch, Brett und Panel springen nicht. -->
-            @if (mode !== 'lines' && hasContent) {
-              <!-- Nachrunde: am Handy nur das Symbol (Beschriftung als aria-label/Tooltip), damit Knopf und
-                   Moduswahl in EINER Zeile stehen und der Kopf in allen Modi gleich hoch bleibt. -->
-              <!-- UI-Sweep a1 (a1-rk-holes-zwei-hauptknoepfe): im Lochfinder ist „Löcher suchen“ die Hauptaktion —
-                   „Abfragen“ tritt dort als Rahmenknopf zurück (5.4: genau ein Primärknopf je Ansicht). -->
-              @if (mode === 'holes') {
-                <a mat-stroked-button class="train-btn" [routerLink]="['/repertoires', id, 'train']"
-                   [attr.aria-label]="'repertoireTrainer.modeQuiz' | translate"
-                   [attr.title]="'repertoireTrainer.modeQuiz' | translate">
-                  <mat-icon>replay</mat-icon><span class="train-label">{{ 'repertoireTrainer.modeQuiz' | translate }}</span>
-                </a>
-              } @else {
-                <a mat-flat-button color="primary" class="train-btn" [routerLink]="['/repertoires', id, 'train']"
-                   [attr.aria-label]="'repertoireTrainer.modeQuiz' | translate"
-                   [attr.title]="'repertoireTrainer.modeQuiz' | translate">
-                  <mat-icon>replay</mat-icon><span class="train-label">{{ 'repertoireTrainer.modeQuiz' | translate }}</span>
-                </a>
-              }
-            }
-            @if (!offline && mode === 'lines' && hasContent) {
-              <a mat-stroked-button class="decisions-btn" [routerLink]="['/repertoires', id, 'decisions']"
-                 [attr.aria-label]="'repertoire.decisions.title' | translate" [attr.title]="'repertoire.decisions.compare' | translate">
-                <mat-icon>alt_route</mat-icon><span class="train-label">{{ 'repertoire.decisions.title' | translate }}</span>
-              </a>
-            }
-            <!-- „Pläne“ (#72): eigene Seite je Repertoire; am Handy wie „Abfragen“ nur das Symbol. Rechnet der Server, offline also weg. -->
-            @if (!offline && hasContent) {
-              <a mat-stroked-button class="plans-btn" [routerLink]="['/repertoires', id, 'plans']"
-                 [attr.aria-label]="'plans.title' | translate" [attr.title]="'plans.title' | translate">
-                <mat-icon>lightbulb</mat-icon><span class="plans-label">{{ 'plans.title' | translate }}</span>
-              </a>
-            }
-            @if (!offline && hasCopy) {
-              <button mat-icon-button type="button" class="go-offline" (click)="switchOfflineMode(true)"
-                      [appIconLabel]="'repertoire.offline.openCopy' | translate">
-                <mat-icon>cloud_off</mat-icon>
-              </button>
-            }
-            @if (!offline && shareable) { <app-repertoire-share-button class="compact" [target]="shareTarget" /> }
-            <!-- [aria-label] als Eingabe: nur so landet der Name am inneren Knopf, [attr.aria-label] bliebe am Host hängen. -->
-            <mat-button-toggle-group [value]="mode" (change)="setMode($event.value)" appearance="standard" hideSingleSelectionIndicator="true">
-              <mat-button-toggle value="lines" [aria-label]="'repertoire.detail.modeLines' | translate" [attr.title]="'repertoire.detail.modeLines' | translate">
-                <mat-icon>list</mat-icon>
-              </mat-button-toggle>
-              <mat-button-toggle value="tree" [aria-label]="'repertoire.detail.modeTree' | translate" [attr.title]="'repertoire.detail.modeTree' | translate">
-                <mat-icon>account_tree</mat-icon>
-              </mat-button-toggle>
-              @if (!offline) {
-              <mat-button-toggle value="holes" [aria-label]="'repertoire.detail.modeHoles' | translate" [attr.title]="'repertoire.detail.modeHoles' | translate">
-                <mat-icon>travel_explore</mat-icon>
-              </mat-button-toggle>
-              }
-              @if (!offline && repertoire.isOwner !== false) {
-                <mat-button-toggle value="edit" [aria-label]="'common.edit' | translate" [attr.title]="'common.edit' | translate">
-                  <mat-icon>edit</mat-icon>
-                </mat-button-toggle>
-              }
-            </mat-button-toggle-group>
-          </div>
-        </div>
-
+        }
         @if (mode === 'edit') {
           <div class="edit-panel">
             <app-repertoire-edit
@@ -208,7 +150,8 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
             <app-reading-view appReadingEngine [taker]="offline ? null : taker" [cursor]="viewerService.reading" [flipped]="boardFlipped" [split]="splitComment" />
           }
           <!-- Beim Lesen nur ausgeblendet: „Alle Linien“ kommt auf dieselben offenen Kapitel zurück. -->
-          <div class="viewer-layout" [class.off]="reading" [class.holes-idle]="mode === 'holes' && !holeView" [class.viewer-layout--tree]="mode === 'tree'">
+          <div class="viewer-layout" [class.off]="reading" [class.holes-idle]="mode === 'holes' && !holeView" [class.viewer-layout--tree]="mode === 'tree'"
+               [class.viewer-layout--lines]="mode === 'lines'" [class.board-off]="mode === 'lines' && !boardOpen" [class.has-position]="filterStack.length > 0">
             @if (!reading) {<div class="board-section">
               <app-chess-board
                 [fen]="boardFen"
@@ -257,7 +200,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                   }
                 </div>
                 @if (filterStack.length > 0) {
-                  <div class="filter-count">{{ (visibleLines.length === 1 ? 'repertoire.positionFilter.matchesOne' : 'repertoire.positionFilter.matches') | translate:{ count: visibleLines.length } }}</div>
+                  <div class="filter-count">{{ (filteredLines.length === 1 ? 'repertoire.positionFilter.matchesOne' : 'repertoire.positionFilter.matches') | translate:{ count: filteredLines.length } }}</div>
                 }
               }
             </div>}
@@ -269,14 +212,13 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
                 @if (!offline && repertoire.isOwner !== false) { <app-repertoire-supplements [repertoire]="repertoire" [games]="trainableGames" [notes]="viewerService.courseNotes" [colorOf]="lineColor" (changed)="refreshContent()" /> }
                 <app-repertoire-lines
                   [lines]="visibleLines"
-                  [filtered]="filterStack.length > 0"
+                  [filtered]="filterStack.length > 0 || !!lineSearch.trim()"
                   [repertoireId]="id"
                   [offline]="offline"
                   (lineSelected)="onLineSelected($event)"
                   (shareLine)="onShareLine($event)"
                   (shareChapter)="onShareChapter($event)"
                   (downloadLine)="onDownloadLine($event)"
-                  (createSubset)="onCreateSubset($event)"
                   (chapterColorChanged)="refreshChapterColors()" />
               } @else if (mode === 'holes') {
                 <app-repertoire-holes
@@ -300,6 +242,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
             </div>
           </div>
         }
+        </app-repertoire-detail-head>
         @if (!offline) { <app-user-videos-panel [class.reading-hide]="reading" kind="repertoire" [refId]="id" /> }
       </div>
     }
@@ -314,20 +257,6 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .parse-progress mat-icon { font-size: 18px; width: 18px; height: 18px; }
     .detail-container { padding: 1rem; max-width: min(var(--page-max-width), 96vw); margin: 0 auto; }
-    .detail-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 1rem;
-      gap: 1rem;
-    }
-    .title-wrap { display: flex; align-items: center; gap: 4px; min-width: 0; }
-    .back-btn { flex: none; margin-left: -8px; }
-    .header-info { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
-    .header-info h2 { margin: 0; }
-    .subtitle { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 14px; }
-    .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-
     /* UI-Sweep z1 (z1-rk-rep-brett-gross): das Brett wächst mit der Fensterhöhe (400–640 px) statt fest 400 px. */
     .viewer-layout {
       --board-size: clamp(400px, calc(100vh - 300px), 640px);
@@ -338,7 +267,6 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
     }
     .viewer-layout.off { display: none; }
     /* Beim Lesen einer Linie gehört das Fenster Brett und Text; „Alle Linien“ bringt den Kopf zurück. */
-    .detail-header.reading-hide { display: none; }
     @media (max-width: 2399.98px) { .detail-container:has(app-reading-view.columns) { max-width: min(var(--page-max-width-columns), 96vw); } }
     :host { --reading-around: 300px; }
     :host-context(.app-fullscreen) { --reading-around: 210px; }
@@ -401,11 +329,7 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
        (ab 900 px zweispaltig, siehe repertoire-edit). */
 
     @media (max-width: 899.98px) {
-      .detail-header { flex-wrap: wrap; }
       app-reading-view { --reading-board: min(640px, max(300px, calc(100vh - 400px))); }
-      /* Moduswahl (und in Baum/Lochfinder der Abfragen-Knopf) rechtsbündig in EINER Zeile — in allen Modi an derselben
-         Stelle und gleich hoch (v1-rk-repertoire-abfragen-knopf-wandert, Nachrunde). */
-      .header-actions { flex-wrap: wrap; margin-left: auto; }
       .viewer-layout {
         flex-direction: column;
         align-items: center;
@@ -423,9 +347,6 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       /* a1-rk-holes-handy-brett-vor-werkzeug: Lochfinder ohne gewähltes Loch — Werkzeug vor dem leeren Brett. */
       .viewer-layout.holes-idle .side-panel { order: -1; }
     }
-    /* Unter 320 px (Handy mit UI-Größe 125–200 %, DESIGN 3.7) bricht die Leiste um, statt aus dem Fenster zu ragen;
-       narrow-window.spec.ts sucht die Regel in diesem Block. */
-    @media (max-width: 319.98px) { .header-actions { flex-wrap: wrap; } }
     /* Falz-Runde 16.10. (Baum am Tablet 73 %: 640-px-Brett über dem Baum): im Baum-Modus stehen Brett und Baum ab
        600 px nebeneinander — der Baum ist schmal (Zug, Prozent, Linienzahl) und braucht keine volle Breite (4.6 Regel 4). */
     @media (min-width: 600px) and (max-width: 899.98px) {
@@ -433,24 +354,29 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       .viewer-layout--tree .board-section { width: min(56%, calc(100vh - 300px)); max-width: none; flex-shrink: 0; }
       .viewer-layout--tree .side-panel { flex: 1 1 0; width: auto; min-width: 0; height: max(400px, calc(100vh - 300px)); }
     }
+    /* Linien-Seite (5.3 „Listen-Seiten“): offene Liste ohne Kasten; am Tablet Brett und Liste nebeneinander, am Handy kommt das
+       Brett erst auf Tipp dazu. Eine gesetzte Stellung bleibt auch bei zugeklapptem Brett sichtbar, sie grenzt ja weiter ein. */
+    .viewer-layout--lines .side-panel { border: 0; }
+    @media (min-width: 768px) and (max-width: 899.98px) {
+      .viewer-layout--lines { flex-direction: row; align-items: flex-start; }
+      .viewer-layout--lines .board-section { width: min(44%, max(300px, calc(100vh - 320px))); max-width: none; flex-shrink: 0; }
+      .viewer-layout--lines .side-panel { flex: 1 1 0; width: auto; }
+    }
+    @media (max-width: 767.98px) {
+      .viewer-layout--lines { gap: 0; }
+      .row-bar .list-search { flex-basis: 150px; }
+      .viewer-layout--lines.board-off app-chess-board, .viewer-layout--lines.board-off:not(.has-position) .board-section { display: none; }
+      .board-toggle[aria-pressed='true'] { border-color: currentColor; background: var(--mat-sys-secondary-container); }
+    }
     /* Leseansicht am Handy randlos wie die geteilte Linie (PHONE_QUERY). */
     @media (max-width: 768px) and (min-height: 560px) {
-      .detail-container:has(> app-reading-view) { padding: 0; }
+      .detail-container:has(app-reading-view) { padding: 0; }
       .line-head { margin: 0; padding: 0 12px 0 0; }
     }
     /* Niedrige Fenster (DESIGN 4.6, d4-rk-repertoire-brett-winzig): Brett ≈ Fensterhöhe − 300 px (Boox 480 × 640 →
        340 px), der Baum beginnt darunter; nie unter 300 px. */
     @media (max-width: 768px) and (max-height: 720px) {
       .board-section { max-width: min(100%, max(300px, calc(100vh - 300px))); }
-    }
-    /* Am Handy der Titel in EINER Zeile (ganzer Name im title-Attribut): ein zweizeiliger Repertoirename schob Brett
-       und Baum um eine Zeile nach unten (Falz-Runde 16.10.). */
-    @media (max-width: 599.98px) {
-      .title-wrap { flex: 1 1 100%; }
-      .header-info { flex: 1 1 auto; }
-      .header-info h2 { font-size: 1.15rem; line-height: 1.3; max-width: 100%;
-        white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-      .detail-header { margin-bottom: .5rem; row-gap: .5rem; }
     }
     /* u1-rk-repertoire-brett: ab 2400 px die gemeinsame Breitbild-Breite (1 880 px) und ein Brett bis 1 040 px
        (höchstens Fensterhöhe) — vorher 640 px in 1 240 px, 64 % der Fläche leer. Die Seitenspalte behält ≈ 790 px. */
@@ -461,19 +387,6 @@ type ViewMode = 'lines' | 'tree' | 'holes' | 'edit';
       .side-panel { min-width: 480px; }
     }
     .own-line { flex: none; padding: 1px 8px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 999px; font-size: 0.75rem; }
-    /* Abfragen ist am Handy ein Symbolknopf; der Name steht im aria-label. */
-    .train-label { margin-left: 4px; }
-    @media (max-width: 599.98px) {
-      .train-label { display: none; }
-      .train-btn, .decisions-btn { min-width: 48px; padding: 0 12px; }
-      .train-btn mat-icon, .decisions-btn mat-icon { margin: 0; }
-      .plans-label { display: none; }
-      .plans-btn { min-width: 44px; padding: 0 10px; }
-      .plans-btn mat-icon { margin: 0; }
-    }
-    /* Vier Dinge in der Zeile (Abfragen bzw. Entscheidungen, Pläne, Teilen, Moduswahl), mit Offline-Kopie fünf: der enge Abstand hält sie am Handy
-       nebeneinander; was nicht passt, bricht um statt die Seite zu verbreitern (4.4). */
-    @media (max-width: 599.98px) { .header-actions { gap: 4px; } }
     app-user-videos-panel { margin-top: 1rem; }
   `]
 })
@@ -514,7 +427,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   /** Stellungs-Filter der Linien-Ansicht: auf dem Brett gespielte Züge (jeweils Stellung DANACH). */
   filterStack: { san: string; fen: string; lastMove: [string, string] }[] = [];
   /** Linien, die die aktuelle Filter-Stellung enthalten (nur gültig solange filterStack nicht leer). */
-  private filteredLines: RepertoireLine[] = [];
+  filteredLines: RepertoireLine[] = [];
   /** Je gameIndex der Halbzug (fens-Index) des Treffers — fürs Vorspulen beim Anwählen. */
   private filterPlyByGame = new Map<number, number>();
 
@@ -590,10 +503,22 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   /** Linien ohne Info-Linien — für die Farbe je Kapitel im Lochfinder (dieselbe Auswahl wie im Trainer). */
   trainableGames: ParsedGame[] = [];
 
-  /** Rechts angezeigte Linien: bei aktivem Filter nur die Treffer, sonst alle. */
+  /** Die Linienliste, solange sie zu sehen ist (Sammelaktionen im ⋮ des Kopfs). */
+  readonly lineList = viewChild(RepertoireLinesComponent);
+  lineSearch = '';
+  private readonly searcher = new LineSearch(line => this.viewerService.games[line.gameIndex]?.moves.map(m => m.san) ?? []);
+
+  /** Brett neben der Suche am Handy (gemerkt je Gerät); breiter ist es immer da. */
+  boardOpen = readLinesBoardOpen();
+  toggleBoard(): void {
+    this.boardOpen = !this.boardOpen;
+    writeLinesBoardOpen(this.boardOpen);
+  }
+
+  /** Rechts angezeigte Linien: die Stellung auf dem Brett und die Suche grenzen gemeinsam ein. */
   get visibleLines(): RepertoireLine[] {
-    if (!this.filterStack.length || this.viewerService.selectedLineIndex >= 0) return this.viewerService.lines;
-    return this.filteredLines;
+    const lines = !this.filterStack.length || this.viewerService.selectedLineIndex >= 0 ? this.viewerService.lines : this.filteredLines;
+    return this.searcher.apply(lines, this.lineSearch, this.translate.currentLang() ?? null);
   }
 
   get filterMovesText(): string {

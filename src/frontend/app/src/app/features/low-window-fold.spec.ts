@@ -117,14 +117,14 @@ describe('Niedrige Fenster (Boox 200 %): gemeinsame Regel in styles.scss', () =>
 });
 
 describe('Niedrige Fenster (Boox 200 %): Seiten', () => {
-  it('Gespeicherte Partien: oben 8 px, Hinweis und Filterleiste knapper, Kopfknöpfe nur als Symbol (d13)', () => {
+  it('Gespeicherte Partien: oben 8 px, Hinweis und Leiste knapper (d13)', () => {
     const b = lowBlocks(GamesListComponent);
     expect(b).toMatch(/\.games-page \{ ?padding-top: 8px/);
     expect(b).toMatch(/\.hint \{ ?margin-bottom: 8px/);
-    expect(b).toMatch(/\.controls \{ ?gap: 4px 8px; margin-bottom: 8px/);
-    expect(b).toMatch(/\.pgn-upload, \.mistakes-collection \{ ?min-width: 44px/);
-    expect(b).toMatch(/\.label-long, \.label-short \{ ?display: none/);
-    expect(lowAfterBase(GamesListComponent, '.controls')).toBeTrue();
+    // Die Leiste teilen sich die Listen-Seiten (_row-list.scss).
+    const shared = Array.from(document.styleSheets).flatMap(s => { try { return Array.from(s.cssRules); } catch { return []; } })
+      .filter(r => r instanceof CSSMediaRule && /max-height: 720px/.test(r.conditionText)).map(r => r.cssText.replace(/\s+/g, ' ')).join(' ');
+    expect(shared).toMatch(/\.row-bar \{ ?gap: 4px 8px; margin: 6px 0/);
     expect(lowAfterBase(GamesListComponent, '.hint')).toBeTrue();
   });
 

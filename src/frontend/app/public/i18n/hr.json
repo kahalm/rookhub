@@ -1746,7 +1746,6 @@
       },
       "sr": {
         "reviewAll": "Provjeri dospjele linije",
-        "reviewShort": "Ponovi",
         "learnShort": "Uči",
         "flashcardsShort": "Kartice",
         "learnAll": "Uči nove linije",
@@ -1757,12 +1756,8 @@
         "review": "Provjera",
         "addToPool": "U bazen za vježbanje",
         "makeDue": "Učini dospjelim sada",
-        "makeAllDue": "Učini sve dospjelim",
-        "addAll": "Sve u bazen",
         "pause": "Pauziraj",
         "resume": "Nastavi",
-        "pauseAll": "Pauziraj sve",
-        "resumeAll": "Nastavi sve",
         "resetChapter": "Poništi napredak",
         "resetChapterConfirm": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu bit će izbrisani (broj linija: {{count}}), a linije će se opet smatrati novima.",
         "resetChapterConfirmOne": "Poništiti napredak u poglavlju „{{chapter}}“? Podaci o treningu ove linije bit će izbrisani i opet će se smatrati novom.",
@@ -1772,8 +1767,23 @@
           "scheduled": "U bazenu — zakazano",
           "paused": "Pauzirano"
         },
-        "addShort": "Vježbaj"
-      }
+        "addShort": "Vježbaj",
+        "scopeAll": "Sve linije ({{count}})",
+        "scopeFound": "Pronađene linije ({{count}})",
+        "state": {
+          "new": "novo",
+          "due": "dospjelo",
+          "scheduled": "naučeno",
+          "paused": "pauzirano"
+        }
+      },
+      "searchPlaceholder": "Pretraži linije…",
+      "noMatch": "Nema odgovarajućih linija.",
+      "pickStart": "Odaberi linije za kartice",
+      "pickDone": "Završi odabir",
+      "pickCount": "Odabrano: {{count}}",
+      "marked": "Odabrano za kartice",
+      "unmark": "Ukloni iz kartica"
     },
     "tree": {
       "start": "Početak",

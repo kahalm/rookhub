@@ -1746,7 +1746,6 @@
       },
       "sr": {
         "reviewAll": "Fällige Linien abfragen",
-        "reviewShort": "Abfragen",
         "learnShort": "Lernen",
         "flashcardsShort": "Flashcards",
         "learnAll": "Neue Linien lernen",
@@ -1757,12 +1756,8 @@
         "review": "Abfragen",
         "addToPool": "In den Übungspool",
         "makeDue": "Jetzt fällig machen",
-        "makeAllDue": "Alle fällig machen",
-        "addAll": "Alle in den Pool",
         "pause": "Pausieren",
         "resume": "Fortsetzen",
-        "pauseAll": "Alle pausieren",
-        "resumeAll": "Alle fortsetzen",
         "resetChapter": "Fortschritt zurücksetzen",
         "resetChapterConfirm": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten von {{count}} Linien werden gelöscht, sie gelten danach wieder als neu.",
         "resetChapterConfirmOne": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten der Linie werden gelöscht, sie gilt danach wieder als neu.",
@@ -1772,8 +1767,23 @@
           "scheduled": "Im Pool — geplant",
           "paused": "Pausiert"
         },
-        "addShort": "Üben"
-      }
+        "addShort": "Üben",
+        "scopeAll": "Alle Linien ({{count}})",
+        "scopeFound": "Gefundene Linien ({{count}})",
+        "state": {
+          "new": "neu",
+          "due": "fällig",
+          "scheduled": "gelernt",
+          "paused": "pausiert"
+        }
+      },
+      "searchPlaceholder": "Linien durchsuchen…",
+      "noMatch": "Keine Linie passt dazu.",
+      "pickStart": "Linien für Flashcards auswählen",
+      "pickDone": "Auswahl beenden",
+      "pickCount": "{{count}} ausgewählt",
+      "marked": "Für Flashcards ausgewählt",
+      "unmark": "Auswahl für Flashcards aufheben"
     },
     "tree": {
       "start": "Start",

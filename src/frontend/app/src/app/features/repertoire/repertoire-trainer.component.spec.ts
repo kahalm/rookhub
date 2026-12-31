@@ -1309,6 +1309,19 @@ describe('RepertoireTrainerComponent: Linie pausieren (Taste p, 0.889.0)', () =>
     expect(c.canSkip).toBeTrue();
   });
 
+  // „Üben“ in der Linienliste gibt es an jeder gelernten Linie, nicht nur an fälligen.
+  it('?line= auf eine gelernte, noch nicht fällige Linie: wird gezeigt; ohne ?line= bleibt sie weg', () => {
+    const later = Date.now() + 86_400_000;
+    const states = [state(KEY_A, PAST()), state(KEY_B, later)];
+    expect(setup({ line: KEY_B }, states).c.queue.length).toBe(1);
+    const { c } = setup({}, states);
+    expect([c.queue.length, key(c)]).toEqual([1, KEY_A]);
+  });
+
+  it('?line= auf eine noch nicht gelernte Linie fragt sie nicht ab', () => {
+    expect(setup({ line: KEY_B }, [state(KEY_A, PAST())]).c.phase).toBe('EMPTY');
+  });
+
   describe('Gegner-Modus', () => {
     const answer = (keys: string[]) => ({
       repertoires: [], repertoire: 1, color: 'w', colors: ['w', 'b'], games: 9, total: keys.length, more: 0,

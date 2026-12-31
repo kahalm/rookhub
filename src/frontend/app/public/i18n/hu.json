@@ -1294,7 +1294,6 @@
       },
       "sr": {
         "reviewAll": "Esedékes változatok ismétlése",
-        "reviewShort": "Ismétlés",
         "learnShort": "Tanulás",
         "flashcardsShort": "Kártyák",
         "learnAll": "Új változatok tanulása",
@@ -1305,12 +1304,8 @@
         "review": "Ismétlés",
         "addToPool": "Gyakorlókészletbe",
         "makeDue": "Legyen most esedékes",
-        "makeAllDue": "Mind legyen most esedékes",
-        "addAll": "Mind a készletbe",
         "pause": "Szünet",
         "resume": "Folytatás",
-        "pauseAll": "Mind szüneteltetése",
-        "resumeAll": "Mind folytatása",
         "resetChapter": "Előrehaladás törlése",
         "resetChapterConfirm": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? {{count}} változat gyakorlási adatai elvesznek, és ezek újra újnak számítanak.",
         "resetChapterConfirmOne": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? A változat gyakorlási adatai elvesznek, és újra újnak számít.",
@@ -1320,8 +1315,23 @@
           "scheduled": "A készletben — ütemezve",
           "paused": "Szüneteltetve"
         },
-        "addShort": "Gyakorlás"
-      }
+        "addShort": "Gyakorlás",
+        "scopeAll": "Összes változat ({{count}})",
+        "scopeFound": "Talált változatok ({{count}})",
+        "state": {
+          "new": "új",
+          "due": "esedékes",
+          "scheduled": "megtanulva",
+          "paused": "szünetel"
+        }
+      },
+      "searchPlaceholder": "Változatok keresése…",
+      "noMatch": "Nincs megfelelő változat.",
+      "pickStart": "Változatok kijelölése tanulókártyának",
+      "pickDone": "Kijelölés befejezése",
+      "pickCount": "{{count}} kijelölve",
+      "marked": "Tanulókártyának kijelölve",
+      "unmark": "Eltávolítás a tanulókártyák közül"
     },
     "tree": {
       "start": "Kezdet",

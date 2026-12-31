@@ -124,7 +124,7 @@ export const ROUTES = [
   r('rookhub', '/repertoires/check', 'user', { main: ['.game-check .settings'] }),
   // „Diese Stellen wiederholen“: ohne Prüfergebnis im Speicher führt die Seite zurück zur Prüfung.
   r('rookhub', '/repertoires/check/train', 'user', { main: ['.merged-train .play app-chess-board', '.merged-train .summary', '.game-check .settings'] }),
-  r('rookhub', '/repertoires/{repertoireId}', 'user', { main: ['.viewer-layout app-chess-board', '.edit-panel app-repertoire-edit', '.detail-header .train-btn'] }),
+  r('rookhub', '/repertoires/{repertoireId}', 'user', { main: ['.viewer-layout .line-item', '.edit-panel app-repertoire-edit', '.detail-header .train-btn'] }),
   r('rookhub', '/repertoires/{repertoireId}/train', 'user', { main: ['.play app-puzzle-board', 'mat-card.msg'] }),
   r('rookhub', '/repertoires/{repertoireId}/plans', 'user', { main: ['.plans app-plan-piece-view app-chess-board', '.plans .empty-state'] }),
   r('rookhub', '/repertoires/{repertoireId}/flashcards', 'user', { main: ['.fc-study-card', '.fc-sheet .fc-card', '.fc-center'] }),
@@ -134,9 +134,9 @@ export const ROUTES = [
   r('rookhub', '/repertoires/{repertoireId}?mode=holes', 'user', { label: 'repertoires-holes', main: ['.viewer-layout app-repertoire-holes', '.viewer-layout app-chess-board'] }),
   r('rookhub', '/repertoires/{repertoireId}?mode=edit', 'user', { label: 'repertoires-edit', main: ['.edit-panel app-repertoire-edit', '.detail-header .train-btn'] }),
   r('rookhub', '/repertoires/{repertoireId}/train?mode=learn', 'user', { label: 'repertoires-train-learn', main: ['.play app-puzzle-board', 'mat-card.msg'] }),
-  r('rookhub', '/repertoires/{repertoireBlackId}', 'user', { label: 'repertoires-black', main: ['.viewer-layout app-chess-board', '.detail-header .train-btn'] }),
+  r('rookhub', '/repertoires/{repertoireBlackId}', 'user', { label: 'repertoires-black', main: ['.viewer-layout .line-item', '.detail-header .train-btn'] }),
   r('rookhub', '/repertoires/{repertoireBlackId}/train', 'user', { label: 'repertoires-black-train', main: ['.play app-puzzle-board', 'mat-card.msg'] }),
-  r('rookhub', '/repertoires/{repertoireEndgameId}', 'user', { label: 'repertoires-endgame', main: ['.viewer-layout app-chess-board', '.detail-header .train-btn'] }),
+  r('rookhub', '/repertoires/{repertoireEndgameId}', 'user', { label: 'repertoires-endgame', main: ['.viewer-layout .line-item', '.detail-header .train-btn'] }),
   r('rookhub', '/repertoires/{repertoireEndgameId}/train', 'user', { label: 'repertoires-endgame-train', main: ['.play app-puzzle-board', 'mat-card.msg'] }),
   // Pläne: die drei übrigen Ansichten (die nackte Route zeigt „Figur anklicken“) und ein Schwarz-Repertoire (Bretter gedreht).
   r('rookhub', '/repertoires/{repertoireId}/plans?view=rules', 'user', { label: 'repertoires-plans-regeln', main: ['.plans app-plan-rules-view', '.plans .empty-state'] }),

@@ -79,7 +79,7 @@ Spalte `Repertoires.Color` (`w`/`b`, leer = automatisch). Es gilt überall diese
 ## Neues Repertoire aus Auswahl (0.809.0)
 
 Wunsch 2026-10-19: „mehrere kapitel oder/und lines markieren und ein neues repertoir daraus machen". Linienliste →
-⋮ der Leiste → „Neues Repertoire aus Auswahl…" öffnet `CreateSubsetDialogComponent`: Kapitel ankreuzen (= alle seine
+⋮ im Kopf der Seite → „Neues Repertoire aus Auswahl…" öffnet `CreateSubsetDialogComponent`: Kapitel ankreuzen (= alle seine
 Linien, dreistufig) und/oder einzelne Linien; vorgewählt sind die als Flashcard **markierten** Linien (die Markierung
 selbst bleibt unberührt). Reine Client-Sache, kein neuer Endpunkt: `POST /api/repertoires` (Name, Beschreibung
 „Auswahl von n Linien aus …", **privat**, `kind` und `useForExtension` wie die Quelle) + `POST /api/repertoires/{id}/files`
@@ -143,7 +143,8 @@ chessable line".
   aktuelle Stelle. Lokal sofort gespiegelt (Offline-Kopie, `applyPause`), offline/bei Fehler über die Offline-Queue; eine
   Bewertungsantwort dreht die lokale Pause nicht zurück. Pausierte Linien fehlen in Abfragen, Lernen UND der
   Gegner-Reihenfolge; nur eine ausdrücklich gewählte (`?line=` bzw. Gegner-Einstieg) erscheint, mit Hinweis „pausiert"
-  (dann kein Pausieren-Knopf). „Überspringen" lässt Pool/Pause unverändert — die Linie kommt in der nächsten Runde wieder.
+  (dann kein Pausieren-Knopf). Ebenso zeigt das Abfragen mit `?line=` eine gelernte Linie, die noch
+  nicht fällig ist („Üben“ in der Linienliste); zählt der Stand nach Stellungen, ändert eine richtige Antwort dort nichts am Plan, eine falsche zählt. „Überspringen" lässt Pool/Pause unverändert — die Linie kommt in der nächsten Runde wieder.
 - Nachbetrachtung (0.890.0): im „Linie fertig"-Kasten (`LINE_DONE`, alle Modi) durch die gespielte Linie klicken —
   `TrainerSessionState.reviewPly` (0 … `currentPly`), Brett/letzter Zug/Formen/Kommentar über `viewFen`/`viewLastMove`/
   `annotationShapes`/`reviewComment`; ◀ ▶-Knöpfe, ←/→/Pos1/Ende (nur dort, lösen kein „Weiter" aus), Klick auf einen Zug.
@@ -245,7 +246,7 @@ und nur für Repertoires mit gespeichertem Gegner — siehe „Trainer gegen den
   nicht (kein Knopf) — die Wahl liegt am Server.
 - **Oberfläche**: EIN Dialog `TrainOrderDialogComponent` (`openTrainOrderDialog`) — (a) Knopf mit der geltenden Reihenfolge in
   der Kopfleiste des Trainers (wo der Umschalter saß; die Wahl baut die Sitzung neu auf, ein laufender Häufigkeits-Abruf wird
-  abgebrochen), (b) „Reihenfolge im Training“ im ⋮ der Linienleiste der Detailseite, (c) erster Eintrag im ⋮ der
+  abgebrochen), (b) „Reihenfolge im Training“ im ⋮ im Kopf der Detailseite, (c) erster Eintrag im ⋮ der
   Repertoire-Karte (auch geteilte Repertoires). Speichern scheitert → Snackbar, Dialog bleibt offen. Gestaltung: `docs/DESIGN.md` 5.6/8.1.
 - **Kein zweiter Ort** reiht fällige Repertoire-Linien: kein Backend-Endpunkt gibt eine Reihenfolge vor
   (`GET …/training/lines` liefert Zustände ungeordnet), es gibt keine Abfrage über mehrere Repertoires und keinen

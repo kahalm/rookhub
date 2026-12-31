@@ -1746,7 +1746,6 @@
       },
       "sr": {
         "reviewAll": "Review due lines",
-        "reviewShort": "Review",
         "learnShort": "Learn",
         "flashcardsShort": "Flashcards",
         "learnAll": "Learn new lines",
@@ -1757,12 +1756,8 @@
         "review": "Review",
         "addToPool": "Add to practice pool",
         "makeDue": "Make due now",
-        "makeAllDue": "Make all due now",
-        "addAll": "Add all to pool",
         "pause": "Pause",
         "resume": "Resume",
-        "pauseAll": "Pause all",
-        "resumeAll": "Resume all",
         "resetChapter": "Reset progress",
         "resetChapterConfirm": "Reset progress in the chapter “{{chapter}}”? The training data of {{count}} lines will be deleted; they count as new again.",
         "resetChapterConfirmOne": "Reset progress in the chapter “{{chapter}}”? The training data of this line will be deleted; it counts as new again.",
@@ -1772,8 +1767,23 @@
           "scheduled": "In pool — scheduled",
           "paused": "Paused"
         },
-        "addShort": "Practice"
-      }
+        "addShort": "Practice",
+        "scopeAll": "All lines ({{count}})",
+        "scopeFound": "Lines found ({{count}})",
+        "state": {
+          "new": "new",
+          "due": "due",
+          "scheduled": "learned",
+          "paused": "paused"
+        }
+      },
+      "searchPlaceholder": "Search lines…",
+      "noMatch": "No matching lines.",
+      "pickStart": "Select lines for flashcards",
+      "pickDone": "Finish selecting",
+      "pickCount": "{{count}} selected",
+      "marked": "Selected for flashcards",
+      "unmark": "Remove from flashcards"
     },
     "tree": {
       "start": "Start",

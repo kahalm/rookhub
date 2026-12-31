@@ -1244,8 +1244,10 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     const againstOpponent = !!this.opponent && !this.offlineSession;
     const stored = this.storedOpponentSession;
     // Eine ausdrücklich gewählte (`?line=`) PAUSIERTE Linie wird trotzdem gezeigt — mit Hinweis „pausiert" (0.889.0).
-    const explicitPaused = !!this.singleLineKey && usable.length === 1 && this.isPausedKey(this.singleLineKey);
-    const queue = explicitPaused ? usable
+    // Ebenso beim Abfragen eine gelernte, die noch nicht fällig ist („Üben“ in der Linienliste): richtig ändert dann nichts am Plan.
+    const only = usable.length === 1 ? this.singleLineKey : null;
+    const explicit = !!only && (this.isPausedKey(only) || (this.mode === 'quiz' && !!this.sr.stateOf(only)?.inPool));
+    const queue = explicit ? usable
       : this.positionFilter ? this.positionFilter.queue(this.lineSet, {
         isPaused: k => this.isPausedKey(k), isDue: l => this.isDue(l, now), order: ls => this.ordered(unique(ls)) })
       : stored ? this.storedOpponentQueue(now)

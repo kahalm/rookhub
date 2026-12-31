@@ -73,6 +73,14 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
       expect(order[0]).withContext(url).toBeGreaterThan(-1);
       expect(order).withContext(url).toEqual([...order].sort((a, b) => a - b));
     }
+    // Die Linien-Seite verteilt dieselben Bausteine auf Kopf, Seite und Liste.
+    for (const [url, ...parts] of [['repertoire-detail-head', 'row-tabs', 'tab-count'], ['repertoire-detail', 'app-repertoire-detail-head', 'row-bar', 'list-search', 'app-repertoire-lines'],
+      ['repertoire-lines', 'row-item rh-tile', 'rh-tile-target', 'row-title', 'row-meta', 'row-action']]) {
+      const t = template(await read(`/base/src/app/features/repertoire/${url}.component.ts`));
+      const order = parts.map(x => t.indexOf(x));
+      expect(order[0]).withContext(url).toBeGreaterThan(-1);
+      expect(order).withContext(url).toEqual([...order].sort((a, b) => a - b));
+    }
   });
 
   for (const [name, url] of sources) {
