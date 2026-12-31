@@ -46,6 +46,8 @@ public sealed class AnalysisRoomHub
         public List<string> Cursor { get; set; } = [];
         /// <summary>Probiert gerade privat aus (1.104.0): die anderen sehen nur den Hinweis, keine Züge.</summary>
         public bool Private { get; set; }
+        /// <summary>Hat das Bearbeitungsrecht (Besitzer oder Mitmach-Link) — nur dann kann er die Leitung bekommen.</summary>
+        public bool Editor { get; set; }
     }
 
     internal sealed class Known
@@ -246,7 +248,7 @@ public sealed class AnalysisRoomHub
             }
     }
 
-    public static void Join(Room room, string id, string name, bool user, string? leader, int color = 0)
+    public static void Join(Room room, string id, string name, bool user, string? leader, int color = 0, bool editor = false)
     {
         lock (room.People)
         {
@@ -255,6 +257,7 @@ public sealed class AnalysisRoomHub
             p.Name = name;
             p.User = user;
             p.Color = color;
+            p.Editor = editor;
             p.Connections++;
         }
         Broadcast(room, PresenceFrame(room));
@@ -284,6 +287,12 @@ public sealed class AnalysisRoomHub
     public static bool IsPresent(Room room, string id)
     {
         lock (room.People) return room.People.ContainsKey(id);
+    }
+
+    /// <summary>Gerade im Raum und mit Bearbeitungsrecht?</summary>
+    public static bool IsEditorPresent(Room room, string id)
+    {
+        lock (room.People) return room.People.GetValueOrDefault(id) is { Editor: true };
     }
 
     /// <summary>Ist <paramref name="id"/> Leiter UND gerade im Raum?</summary>
@@ -514,7 +523,7 @@ public sealed class AnalysisRoomHub
     {
         lock (room.People)
             return [.. room.People.Values.OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(p => new AnalysisRoomParticipantDto(p.Id, p.Name, p.User, p.Cursor, p.Color, p.Private))];
+                .Select(p => new AnalysisRoomParticipantDto(p.Id, p.Name, p.User, p.Cursor, p.Color, p.Private, p.Editor))];
     }
 
     private static string PresenceFrame(Room room)

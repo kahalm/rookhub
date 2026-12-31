@@ -21,6 +21,8 @@ public sealed class RoomComment
     public string Name { get; set; } = string.Empty;
     public DateTime At { get; set; }
     public DateTime? Edited { get; set; }
+    /// <summary>Stand schon beim Eröffnen da (aus dem Baum des Bretts).</summary>
+    public bool? Seed { get; set; }
 }
 
 /// <summary>Die Formen EINES Teilnehmers an EINEM Knoten (Pfeile und Kreise, wie chessground sie zeichnet).</summary>
@@ -222,5 +224,5 @@ public sealed partial class RoomNotes
         Colors.TryGetValue(pid, out var c) ? c : Math.Abs(StringComparer.Ordinal.GetHashCode(pid)) % Palette;
 
     public static RoomCommentDto ToDto(RoomComment c) =>
-        new(c.Id, RoomTree.ParseKey(c.Path), c.Text, c.By, c.Name, c.At, c.Edited);
+        new(c.Id, RoomTree.ParseKey(c.Path), c.Text, c.By, c.Name, c.At, c.Edited, c.Seed == true);
 }

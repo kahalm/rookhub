@@ -315,12 +315,26 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("varchar(8)")
                         .HasDefaultValue("free");
 
+                    b.Property<string>("FollowRule")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasDefaultValue("free");
+
                     b.Property<DateTime>("LastActivityAt")
                         .HasColumnType("datetime(6)");
 
                     b.Property<string>("LastMoveBy")
                         .HasMaxLength(40)
                         .HasColumnType("varchar(40)");
+
+                    b.Property<string>("LeadRule")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasDefaultValue("take");
 
                     b.Property<string>("LeaderId")
                         .HasMaxLength(32)
@@ -344,6 +358,9 @@ namespace RookHub.Api.Migrations
                     b.Property<int>("SizeBytes")
                         .HasColumnType("int");
 
+                    b.Property<string>("SourceLine")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("StartFen")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -364,6 +381,13 @@ namespace RookHub.Api.Migrations
 
                     b.Property<int>("Version")
                         .HasColumnType("int");
+
+                    b.Property<string>("WriteRule")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(8)
+                        .HasColumnType("varchar(8)")
+                        .HasDefaultValue("link");
 
                     b.HasKey("Id");
 

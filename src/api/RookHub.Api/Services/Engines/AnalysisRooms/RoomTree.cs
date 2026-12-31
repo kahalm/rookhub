@@ -20,6 +20,8 @@ public sealed class RoomNode
     public string? G { get; set; }
     public string? V { get; set; }
     public string? C { get; set; }
+    /// <summary>Im Raum hinzugefügt: Kennung des Teilnehmers; ohne = stand schon beim Eröffnen im Baum.</summary>
+    public string? B { get; set; }
 
     public RoomNode? Child(string uci) => Children.Find(c => c.Uci == uci);
 }
@@ -90,6 +92,7 @@ public sealed class RoomTree
                     {
                         Uci = uci, Parent = p.Item1, S = d.S == true ? true : null, E = Cap(d.E, 16), G = Cap(d.G, 4),
                         V = Cap(d.V, 4), C = Cap(d.C, MaxComment),
+                        B = startFen is null ? d.B : null,   // von außen zählt die Angabe nicht
                     };
                     p.Item1.Children.Add(node);
                     tree.Count++;
@@ -113,7 +116,7 @@ public sealed class RoomTree
         {
             var (n, p) = stack.Pop();
             var index = list.Count;
-            list.Add(new AnalysisTreeNodeDto { P = p, U = n.Uci, S = n.S, E = n.E, G = n.G, V = n.V, C = n.C });
+            list.Add(new AnalysisTreeNodeDto { P = p, U = n.Uci, S = n.S, E = n.E, G = n.G, V = n.V, C = n.C, B = n.B });
             for (var i = n.Children.Count - 1; i >= 0; i--) stack.Push((n.Children[i], index));
         }
         return new AnalysisTreeDto { S = Root.S, N = list };
@@ -146,6 +149,14 @@ public sealed class RoomTree
         return n;
     }
 
+    /// <summary>Weg der Hauptlinie.</summary>
+    public List<string> Mainline()
+    {
+        var path = new List<string>();
+        for (var n = Root; n.Children.Count > 0;) path.Add((n = n.Children[0]).Uci);
+        return path;
+    }
+
     public static List<string> PathOf(RoomNode node)
     {
         var path = new List<string>();
@@ -161,10 +172,10 @@ public sealed class RoomTree
         string.IsNullOrWhiteSpace(key) ? [] : [.. key.Split(' ', StringSplitOptions.RemoveEmptyEntries)];
 
     /// <summary>Zug unter <paramref name="parent"/> einhängen (gibt es ihn schon, der vorhandene).</summary>
-    public RoomNode Add(RoomNode parent, string uci)
+    public RoomNode Add(RoomNode parent, string uci, string? by = null)
     {
         if (parent.Child(uci) is { } existing) return existing;
-        var node = new RoomNode { Uci = uci, Parent = parent };
+        var node = new RoomNode { Uci = uci, Parent = parent, B = by };
         parent.Children.Add(node);
         Count++;
         return node;
