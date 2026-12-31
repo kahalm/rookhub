@@ -18,11 +18,20 @@ UI_SWEEP_PORT=18400 ./sweep.sh --local …        # zweiter --local-Lauf paralle
 ./sweep.sh --no-strips                        # ohne „Gescrollt"-Streifen (schneller; Falz-Messung + Erster Blick bleiben)
 ./sweep.sh --live-data                        # ohne feste Testdaten (echte Uhr, echter Zufall) — siehe „Feste Testdaten“
 ./sweep.sh --list                             # Katalog + aufgelöste Adressen, kein Browser
+./sweep.sh <dieselben Optionen> --resume <lauf>   # abgebrochenen Lauf fortsetzen — siehe „Abgebrochener Lauf“
 ./sweep.sh --help
 ```
 
 Ergebnis in `runs/<Zeitpunkt>[_name]/`: **`index.html`** (Übersicht, Filter „nur Auffällige" / „nur Veränderte" /
 „nur Falz-Befunde"), `report.json`, `fold-summary.json`, `shots/*.png`, `diff/*.png`. `runs/` ist nicht im Repo.
+
+**Abgebrochener Lauf.** Der Bericht entsteht erst am Ende. Damit ein Abbruch (Speichermangel, Absturz des Rechners)
+nicht alles kostet, schreibt der Sweep jede fertige Aufnahme samt ihren Befunden sofort als Zeile nach
+`runs/<lauf>/shots.jsonl` (`journal.mjs`). `--resume <lauf>` mit denselben übrigen Optionen übernimmt diese Aufnahmen und
+macht nur den Rest; Aufnahmen mit Fehler und solche ohne Bild werden neu versucht, der Bericht trägt `resumed: true`.
+Grenzen: `api-calls.json` enthält nur die Anfragen ab der Fortsetzung, `seconds` nur deren Dauer; ein Lauf mit
+`report.json` gilt als fertig und lässt sich nicht fortsetzen. Läufe ohne `shots.jsonl` (vor 1.245.2): Skill
+`/ui-design-check`, „Abbruch nach den Aufnahmen“.
 
 Je Aufnahme entstehen bis zu drei Arten Bilder (alle in `shots/`):
 

@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.245.2', date: '2026-12-31', changes: [
+      {
+        en: 'Internal: the UI sweep (tools/ui-sweep) writes every finished shot to a run log and can continue an interrupted run with “--resume” instead of starting over.',
+        de: 'Intern: Der UI-Sweep (tools/ui-sweep) schreibt jede fertige Aufnahme in ein Laufprotokoll und setzt einen abgebrochenen Lauf mit „--resume“ fort, statt neu zu beginnen.',
+      },
+    ],
+  },
+  {
     version: '1.245.1', date: '2026-12-31', changes: [
       {
         en: 'Reconstruct a game: the move field accepts moves in your language (for example “Sf3” in German), as its own example suggests. Moves played on the board appear in the same notation.',

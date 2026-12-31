@@ -83,6 +83,13 @@ Im Hintergrund starten (`run_in_background`), **NIE mit `timeout` o. ä.** — d
 entsteht erst ganz am Ende; ein Abbruch kostet alle Einzelheiten (16.10.2026: 3,5 h Lauf, Bericht weg). Ergebnis aus der
 letzten Zeile („Fertig in …s: N Aufnahmen …"). Unauflösbare Routen (fehlende Testdaten) im Bericht nennen, nicht als Fund.
 
+**Abbruch WÄHREND der Aufnahmen** (kein `report.json`, aber `shots.jsonl` im Laufordner; 31.12.2026: Claude Code hat den
+Volllauf nach 5 598 von 14 424 Aufnahmen beendet, weil andere Sitzungen den Speicher brauchten): NICHT neu beginnen,
+sondern mit denselben Optionen und `--resume <lauf-ordnername>` fortsetzen (statt `--name`) — fertige Aufnahmen samt Befunden
+kommen aus dem Protokoll, nur der Rest wird aufgenommen (`tools/ui-sweep/README.md`, „Abgebrochener Lauf“). Vorher
+`free -h` prüfen wie beim Start. Liegt zwischen Abbruch und Fortsetzung ein Deploy auf Dev, neu beginnen: sonst zeigt
+der Lauf zwei Stände.
+
 **Abbruch NACH den Aufnahmen** (shots/ vollständig — Zahl der Bilder stimmt mit `--list` überein —, `diff/` angefangen,
 kein `report.json`; 10.11.2026: Claude Code hat den Sweep bei Speicherknappheit des Rechners in der Vergleichsphase
 beendet, die Vergleichsphase selbst hält alle Bilder eines 7 000er-Laufs im Speicher): NICHT neu laufen lassen, sondern
