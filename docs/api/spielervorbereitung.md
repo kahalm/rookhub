@@ -17,7 +17,7 @@ liefert seine Zähler mit `already: true`, 409 `chunkMismatch` bei anderer erste
 → Pakete + Summen. Dubletten: gleicher Zug-Hash + Halbzüge + je Seite FIDE-ID bzw. Nachname; ab 40 Halbzügen
 genügt eine gleiche Seite, wenn Tag und Ergebnis übereinstimmen und die Gegenseite unbekannt oder ihr Name ähnlich ist
 (`PrepPgn.SimilarName`: Nachname in Umschrift, mit Tippfehler, Bindestrich, als Teil eines Doppelnamens oder vertauscht, UND ein
-passender Vorname, eine Initiale genügt; fehlt er in einer Fassung, zählt der Nachname allein). Trägt die
+passender Vorname, eine Initiale genügt; fehlt er in einer Fassung, zählt der Nachname allein; der Vorname zählt auch auf der gleichen Seite). Trägt die
 Gegenseite zwei verschiedene FIDE-IDs oder verschiedene Nach- oder Vornamen, bleiben beide Partien: eine Quelle nennt dann oft den
 falschen Spieler (Namenswechsel bleiben deshalb doppelt). Kennt nur die Dublette den Spieler oder seine FIDE-ID, holt sie die
 Partie zu ihm; fehlende Elo, Turnier, Runde und ECO trägt sie nach. Skript `scripts/prep-import.py` (7z über Docker-Named-Pipe, `--every/--offset`

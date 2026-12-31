@@ -268,10 +268,36 @@ public class PrepImportTests : IDisposable
     [InlineData("Khasin", "Hasin, Alexander", true)]
     [InlineData("Meier, Alex", "Maier, Alexander", true)]
     [InlineData("Garcia Lopez, Juan Carlos", "Garcia, Carlos", true)]
+    [InlineData("Martinez Abarca, Juan Pablo", "Martinez, Juan Ramon", false)]
+    [InlineData("Mena Crespo, Carlos E", "Mena Lopez, Carlos Alejandro", false)]
+    [InlineData("Silva, Camila Evaristo", "Silva Carrasco, Camila Helena", false)]
+    [InlineData("Gomez, Guillermo Anibal", "Gomez Pilozo, Guillermo Alejandro", false)]
+    [InlineData("Portnoy, Ivan Alberto", "Portnoy Cruz, Ivan Adolfo", false)]
+    [InlineData("Berg, Hans van der", "Berg, Piet van der", false)]
+    [InlineData("Van den Berg, Ad", "Van der Berg, G.", false)]
+    [InlineData("Unzicker, Ferdinand, Dr.", "Unzicker, Wolfgang", false)]
+    [InlineData("Garcia-Parrado Boo, Carlos", "Garcia Parado, Boo Carlos", true)]
+    [InlineData("Van der Berg, G.", "Van den Berg, Gerard", true)]
+    [InlineData("Garcia, J.P.", "Garcia Lopez, Juan Pablo", true)]
     public void SimilarName_FirstNameMustFit(string a, string b, bool expected)
     {
         Assert.Equal(expected, PrepPgn.SimilarName(a, b));
         Assert.Equal(expected, PrepPgn.SimilarName(b, a));
+    }
+
+    /// <summary>Auch auf der Seite mit gleichem Nachnamen zählt der Vorname, solange nicht beide Fassungen dieselbe FIDE-ID nennen.</summary>
+    [Theory]
+    [InlineData("Unzicker, Ferdinand", null, false)]
+    [InlineData("Unzicker, W.", null, true)]
+    [InlineData("Unzicker, Ferdinand", "4600001", true)]
+    public void SameLongGame_EqualSurnameSide_FirstNameMustFitToo(string name, string? fide, bool expected)
+    {
+        static PrepPgn.Side Side(string n, string? id) => new(n, n.ToLowerInvariant(), id, n.Split(',')[0].ToLowerInvariant());
+        var a = (PlayedOn: (int?)20050809, Result: (byte)1, White: (PrepPgn.Side?)Side("Unzicker, Wolfgang", "4600001"), Black: (PrepPgn.Side?)Side("Kortschnoj, Viktor", null));
+        var b = a with { White = Side(name, fide), Black = Side("Korchnoj, Viktor", null) };
+
+        Assert.Equal(expected, PrepPgn.SameLongGame(60, a, b));
+        Assert.Equal(expected, PrepPgn.SameLongGame(60, b, a));
     }
 
     /// <summary>Eine Fassung mit FIDE-ID, aber ganz anderem Namen: die ID gehört oft einem Fremden.</summary>

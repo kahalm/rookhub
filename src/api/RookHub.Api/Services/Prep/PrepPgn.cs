@@ -208,13 +208,13 @@ public static partial class PrepPgn
     /// („Vachier-Lagrave" / „Vachier Lagrave"). Gleiche lange Zugfolge (prüft der Aufrufer), gleicher Tag, gleiches Ergebnis und
     /// die andere Seite gleich genügen — außer die abweichende Seite trägt zwei VERSCHIEDENE FIDE-IDs: dann nennt eine Quelle oft
     /// den falschen Spieler, und dem richtigen fehlte die Partie. Dasselbe gilt für verschiedene Nach- oder Vornamen
-    /// (<see cref="SimilarName"/>), auch wenn nur eine Fassung eine FIDE-ID hat: ältere Spieler tragen oft eine fremde. Zwei
+    /// (<see cref="SimilarName"/>), auf beiden Seiten, auch wenn nur eine Fassung eine FIDE-ID hat: ältere Spieler tragen oft eine fremde. Zwei
     /// Zeilen sind das kleinere Übel, auch bei einem Namenswechsel.</summary>
     public static bool SameLongGame(short plies, (int? PlayedOn, byte Result, Side? White, Side? Black) a,
         (int? PlayedOn, byte Result, Side? White, Side? Black) b) =>
         plies >= LongGamePlies && a.PlayedOn is { } day && day % 100 != 0 && a.PlayedOn == b.PlayedOn && a.Result == b.Result
-        && ((a.White is not null && SameSide(a.White, b.White) && MaybeSameSide(a.Black, b.Black))
-            || (a.Black is not null && SameSide(a.Black, b.Black) && MaybeSameSide(a.White, b.White)));
+        && ((a.White is not null && SameSide(a.White, b.White) && MaybeSameSide(a.White, b.White) && MaybeSameSide(a.Black, b.Black))
+            || (a.Black is not null && SameSide(a.Black, b.Black) && MaybeSameSide(a.Black, b.Black) && MaybeSameSide(a.White, b.White)));
 
     /// <summary>Kann die abweichende Seite derselbe Spieler sein? Eine unbekannte schon, zwei verschiedene FIDE-IDs nie, sonst
     /// entscheidet der Name.</summary>
@@ -232,9 +232,15 @@ public static partial class PrepPgn
         if (x.All.Order().SequenceEqual(y.All.Order())) return true;
         var (p, q) = (Given(x, y.Last), Given(y, x.Last));
         if (p.Length == 0 || q.Length == 0) return true;
-        if (p[0].Length == 1 || q[0].Length == 1) return Sound(p[0])[0] == Sound(q[0])[0];
-        return p.Any(s => q.Any(t => SameGiven(Sound(s), Sound(t))));
+        if ((p[0].Length == 1 || q[0].Length == 1) && Sound(p[0])[0] != Sound(q[0])[0]) return false;
+        return (p.Length <= q.Length && AllGivenIn(p, q, y.Last)) || (q.Length <= p.Length && AllGivenIn(q, p, x.Last));
     }
+
+    /// <summary>Jeder Vorname muss in der anderen Fassung vorkommen (dort auch als Teil des Nachnamens): „Juan Ramon“ ist nicht
+    /// „Juan Pablo“, und ein gemeinsames „van der“ verbindet niemanden.</summary>
+    private static bool AllGivenIn(string[] few, string[] many, string[] manyLast) => few.All(s =>
+        many.Any(t => s.Length == 1 || t.Length == 1 ? Sound(s)[0] == Sound(t)[0] : SameGiven(Sound(s), Sound(t)))
+        || (s.Length > 1 && manyLast.Any(t => SameGiven(Sound(s), Sound(t)))));
 
     /// <summary>Die Vornamen. Ohne Komma steht nicht fest, welcher Teil der Nachname ist: dann der, den die andere Fassung so nennt,
     /// sonst der erste.</summary>
@@ -276,7 +282,8 @@ public static partial class PrepPgn
 
     private static (string[] Last, string[] All, bool Comma) NameParts(string? name)
     {
-        var n = LeagueRosterIndex.Fold(LeagueNames.NameKey(LeagueNames.StripTitles(name)), true);
+        // Der Punkt muss vor NameKey weg: es streicht ein Wort mit Punkt am Ende als Zusatz, auch die Initiale in „Van der Berg, G.“.
+        var n = LeagueRosterIndex.Fold(LeagueNames.NameKey(LeagueNames.StripTitles(name).Replace('.', ' ')), true);
         string[] Tokens(string s) => NotLetters().Split(s).Where(t => t.Length > 0).ToArray();
         var comma = n.IndexOf(',');
         return (Tokens(comma >= 0 ? n[..comma] : n.Split(' ')[0]), Tokens(n), comma >= 0);
