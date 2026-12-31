@@ -90,10 +90,12 @@ const MATE_GAP_PAWNS = 100;
       <section class="review">
         <div class="head">
           <!-- Die Kurve ist standardmäßig zu (gewünscht 2026-09-24) — ein Klick auf die Überschrift klappt sie auf. -->
-          <button type="button" class="title" (click)="toggleGraph()" [attr.aria-expanded]="graphOpen()">
-            {{ 'games.review.title' | translate }}
-            <mat-icon class="chevron">{{ graphOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
-          </button>
+          @if (!framed()) {
+            <button type="button" class="title" (click)="toggleGraph()" [attr.aria-expanded]="graphOpen()">
+              {{ 'games.review.title' | translate }}
+              <mat-icon class="chevron">{{ graphOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+            </button>
+          }
           @if (running()) {
             <!-- „8 von 47" allein sagt nicht, wie lange noch — die Restdauer rechnet der Server. -->
             <span class="progress">
@@ -179,7 +181,7 @@ const MATE_GAP_PAWNS = 100;
             }
           </ol>
         }
-        @if (graphOpen()) {
+        @if (framed() || graphOpen()) {
           <app-eval-graph [series]="review().curve" [overlay]="overlay()" [marks]="marks()" [currentIndex]="currentIndex()"
                           (moveClicked)="moveClicked.emit($event)" />
         }
@@ -331,6 +333,8 @@ export class GameReviewComponent {
 
   /** Kurve und Computer-Linien gleich offen (Korrekturseite, 0.672.5: dort sucht man gerade nach Fehlern). */
   expanded = input<boolean>(false);
+  /** Steht in einem zuklappbaren Bereich der Seite, der den Titel trägt: eigener Titel weg, Kurve immer da. */
+  readonly framed = input<boolean>(false);
 
   /** Im Fehler-Training: keine Computer-Linien und kein Pfeil — sie verrieten die Lösung. */
   engineHidden = input<boolean>(false);

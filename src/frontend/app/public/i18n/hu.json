@@ -703,7 +703,7 @@
     "analyzeChoice": {
       "title": "Játszma elemzése",
       "ask": "Mindig kérdezzen",
-      "hint": "Mit tegyen a „Játszma elemzése“ — kérdezzen, mindig motorral vagy mindig motor nélkül. Minden eszközödön érvényes."
+      "hint": "A játszmáid látható értékelésekkel vagy nélkülük nyíljanak-e meg; a „Mindig kérdezzen“ beállításnál ott csak akkor jelennek meg, ha bekapcsolod őket. A játszmalistában és a megosztott játszmáknál azt is eldönti, mit tesz a „Játszma elemzése“. Minden eszközödön érvényes."
     },
     "summaryLanguage": {
       "title": "A játszma-összefoglaló nyelve",
@@ -5283,7 +5283,25 @@
     },
     "engineLine": {
       "label": "Változat: motorvonal",
-      "show": "A lépés utáni állás mutatása"
+      "show": "A lépés utáni állás mutatása",
+      "own": "Saját változat (nincs mentve)"
+    },
+    "study": {
+      "evals": "Értékelések",
+      "evalsHidden": "Az értékelések el vannak rejtve.",
+      "evalsShow": "Értékelések megjelenítése",
+      "none": "még nincs",
+      "noneHint": "Indítsd el a „Játszma elemzése“ funkciót – utána itt jelenik meg a görbe, a lépésosztályok, a pontosság és a hibáid.",
+      "annotate": "Lépés megjegyzése",
+      "removed": "Változat törölve",
+      "state": {
+        "new": "A saját lépéseidet elmentjük",
+        "loading": "Betöltés …",
+        "saving": "Mentés …",
+        "saved": "Mentve",
+        "failed": "Nincs mentve – próbáld újra",
+        "loadFailed": "Nincs betöltve – próbáld újra"
+      }
     },
     "live": {
       "toggle": "Élő motor — próbáld ki a saját lépéseidet",

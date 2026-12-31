@@ -1146,7 +1146,7 @@
     "analyzeChoice": {
       "title": "Analyse game",
       "ask": "Ask every time",
-      "hint": "What “Analyse game” does — ask, always with or always without engine. Applies on all your devices."
+      "hint": "Whether your games open with or without visible evaluations; with “Ask every time” they appear there only when you switch them on. In the games list and on shared games it also decides what “Analyse game” does. Applies on all your devices."
     },
     "summaryLanguage": {
       "title": "Language of game summaries",
@@ -4769,7 +4769,25 @@
     },
     "engineLine": {
       "label": "Variation: engine line",
-      "show": "Show the position after this move"
+      "show": "Show the position after this move",
+      "own": "Your variation (not saved)"
+    },
+    "study": {
+      "evals": "Evaluations",
+      "evalsHidden": "Evaluations are hidden.",
+      "evalsShow": "Show evaluations",
+      "none": "none yet",
+      "noneHint": "Start “Analyse game” – the graph, move classes, accuracy and your mistakes then appear here.",
+      "annotate": "Annotate move",
+      "removed": "Variation deleted",
+      "state": {
+        "new": "Your moves are saved",
+        "loading": "Loading …",
+        "saving": "Saving …",
+        "saved": "Saved",
+        "failed": "Not saved – try again",
+        "loadFailed": "Not loaded – try again"
+      }
     },
     "live": {
       "toggle": "Live engine — try your own moves",

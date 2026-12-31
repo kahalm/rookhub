@@ -32,6 +32,8 @@ export class GameStudyController {
   /** Varianten, Kommentare und Symbole für die Zugliste; `null` = noch nichts Eigenes. */
   readonly view = signal<OwnAnalysisView | null>(null);
   readonly state = signal<LineStudyState>('new');
+  /** Zählt jede Änderung am Baum — die Knoten selbst sind veränderlich. */
+  readonly revision = signal(0);
   /** Die Partie hat einen Baum — ohne lesbares PGN bleiben eigene Züge vorläufig. */
   readonly active = signal(false);
 
@@ -196,6 +198,7 @@ export class GameStudyController {
     this.game = gameNodes(this.root, this.ucis);
     this.full = ownAnalysisView(this.root, this.ucis, this.host.gameComments(), { evals: this.evals, live: this.moves });
     this.view.set(isUntouchedGame(this.root, this.pgnRoot) ? null : this.full);
+    this.revision.update(r => r + 1);
   }
 
   /** Der gespeicherte Baum (nach dem Laden): steht eine eigene Variante auf dem Brett, bleibt sie dort. */

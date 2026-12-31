@@ -446,7 +446,8 @@ export function scrollIntoContainer(el: HTMLElement): void {
   const c = container.getBoundingClientRect();
   const a = el.getBoundingClientRect();
   const bottom = c.bottom - (parseFloat(getComputedStyle(container).scrollPaddingBottom) || 0);   // klebende Fußzeile
-  const delta = a.top < c.top ? a.top - c.top : a.bottom > bottom ? a.bottom - bottom : 0;
+  const top = c.top + (parseFloat(getComputedStyle(container).scrollPaddingTop) || 0);   // klebende Kopfzeile
+  const delta = a.top < top ? a.top - top : a.bottom > bottom ? a.bottom - bottom : 0;
   if (delta !== 0) container.scrollTo({ top: container.scrollTop + delta, behavior: 'smooth' });
 }
 

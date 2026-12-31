@@ -1146,7 +1146,7 @@
     "analyzeChoice": {
       "title": "Analiziraj partiju",
       "ask": "Pitaj svaki put",
-      "hint": "Što radi „Analiziraj partiju“ — pitaj, uvijek s engineom ili uvijek bez. Vrijedi na svim tvojim uređajima."
+      "hint": "Otvaraju li se tvoje partije s vidljivim ocjenama ili bez njih; uz „Pitaj svaki put“ ondje se prikazuju tek kad ih uključiš. Na popisu partija i kod podijeljenih partija određuje i što radi „Analiziraj partiju“. Vrijedi na svim tvojim uređajima."
     },
     "summaryLanguage": {
       "title": "Jezik sažetka partije",
@@ -4769,7 +4769,25 @@
     },
     "engineLine": {
       "label": "Varijanta: linija enginea",
-      "show": "Prikaži poziciju nakon ovog poteza"
+      "show": "Prikaži poziciju nakon ovog poteza",
+      "own": "Vlastita varijanta (nije spremljena)"
+    },
+    "study": {
+      "evals": "Ocjene",
+      "evalsHidden": "Ocjene su skrivene.",
+      "evalsShow": "Prikaži ocjene",
+      "none": "još nema",
+      "noneHint": "Pokreni „Analiziraj partiju“ – zatim se ovdje pojavljuju graf, klase poteza, točnost i tvoje greške.",
+      "annotate": "Označi potez",
+      "removed": "Varijanta obrisana",
+      "state": {
+        "new": "Tvoji se potezi spremaju",
+        "loading": "Učitavanje …",
+        "saving": "Spremanje …",
+        "saved": "Spremljeno",
+        "failed": "Nije spremljeno – pokušaj ponovno",
+        "loadFailed": "Nije učitano – pokušaj ponovno"
+      }
     },
     "live": {
       "toggle": "Engine uživo — isprobaj vlastite poteze",

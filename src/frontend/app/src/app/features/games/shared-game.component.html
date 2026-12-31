@@ -12,7 +12,7 @@
       </app-share-unavailable>
     }
   } @else if (game) {
-    <mat-card class="viewer">
+    <mat-card class="viewer" [class.own]="own">
       <div class="header">
         @if (own) {
           <a mat-icon-button routerLink="/games" class="back" [appIconLabel]="'common.back' | translate">
@@ -45,7 +45,8 @@
                (dort zurück hierher). -->
           <!-- UI-Sweep 2026-11-10 (d10-rk-partie-handy-ohne-engine-eigene-zeile): am Handy im ⋮ — allein in einer eigenen
                Zeile schob der Knopf das Brett über 40 % der Höhe (DESIGN 4.6 Regel 3). -->
-          @if (game.pgn) {
+          <!-- Eigene Partie: dafür gibt es dort den Schalter „Bewertungen“ unter dem Brett. -->
+          @if (game.pgn && !own) {
             <button mat-stroked-button class="blind-btn wide-only" (click)="analyzeWithoutEngine()">
               <mat-icon>visibility_off</mat-icon> {{ 'analysis.withoutEngine' | translate }}
             </button>
@@ -95,24 +96,19 @@
           <!-- „Eigene Fehler nachspielen" (0.516.0) — erscheint erst, wenn die Analyse Aufgaben hergibt.
                Seit 0.518.1 auf dem Brett DIESER Seite; solange das Training läuft, steht die Leiste neben
                (am Handy unter) dem Brett und der Knopf entfällt. -->
-          @if (mistakeTotal() > 0 && !training()) {
+          <!-- Eigene Partie: beides steht im Bereich „Auswertung“. -->
+          @if (!own && mistakeTotal() > 0 && !training()) {
             <!-- d3-rk-eigene-fehler-fremde-partie: „Eigene …“ nur für den Besitzer; sonst nennt der Knopf, wessen Fehler. -->
             @if (club || reviewStatus() === 'done') {
               <!-- UI-Sweep 2026-11-10 (d10-rk-partiekopf-fuenf-sekundaerknoepfe): ohne „Partie analysieren“ ist das Nachspielen die Hauptaktion. -->
               <button mat-flat-button color="primary" class="mistakes" (click)="trainMistakes()">
-                <mat-icon>replay</mat-icon> {{ (own ? 'games.mistakes.button' : 'games.mistakes.buttonSide') | translate: { count: mistakeTotal(), player: sidePlayer(mistakeSide()) } }}
+                <mat-icon>replay</mat-icon> {{ 'games.mistakes.buttonSide' | translate: { count: mistakeTotal(), player: sidePlayer(mistakeSide()) } }}
               </button>
             } @else {
               <button mat-stroked-button class="mistakes" (click)="trainMistakes()">
-                <mat-icon>replay</mat-icon> {{ (own ? 'games.mistakes.button' : 'games.mistakes.buttonSide') | translate: { count: mistakeTotal(), player: sidePlayer(mistakeSide()) } }}
+                <mat-icon>replay</mat-icon> {{ 'games.mistakes.buttonSide' | translate: { count: mistakeTotal(), player: sidePlayer(mistakeSide()) } }}
               </button>
             }
-          }
-          <!-- Ausgeblendete Fehler („nicht mehr zeigen", 0.748.0) lassen sich hier alle wieder einblenden. -->
-          @if (own && dismissedPlies().length > 0 && !training()) {
-            <button mat-button class="restore-dismissed" (click)="restoreDismissed()">
-              <mat-icon>visibility</mat-icon> {{ 'games.mistakes.restore' | translate: { count: dismissedPlies().length } }}
-            </button>
           }
           <!-- ⋮: PGN kopieren/herunterladen für JEDEN Betrachter (das PGN liegt ohnehin im Browser, 0.553.0);
                für die eigene Partie dazu korrigieren, Roast und — bei einer eingelesenen — das Formular-Foto. -->
@@ -157,7 +153,7 @@
                 </button>
               }
               <!-- UI-Sweep 2026-11-10 (d10-rk-partie-handy-ohne-engine-eigene-zeile): auch ohne Anmeldung — am Handy der einzige Weg, der Kopfknopf ist dort aus. -->
-              @if (game.pgn) {
+              @if (game.pgn && !own) {
                 <!-- „Ohne Engine analysieren" (0.855.0, Engine-Gruppe der Menüordnung DESIGN 5.5): eigene Linien ohne Bewertung, aufgedeckt wird später. -->
                 <button mat-menu-item class="without-engine" (click)="analyzeWithoutEngine()">
                   <mat-icon>visibility_off</mat-icon><span>{{ 'games.analyzeChoice.blind' | translate }}</span>
@@ -242,7 +238,7 @@
               <button mat-menu-item (click)="downloadPgn()">
                 <mat-icon>file_download</mat-icon><span>{{ 'common.downloadPgn' | translate }}</span>
               </button>
-              @if (own && gameId && hasAnalysisTree) {
+              @if (own && gameId && (hasAnalysisTree || study.view())) {
                 <button mat-menu-item class="pgn-analysis" (click)="downloadAnalysisPgn()">
                   <mat-icon>account_tree</mat-icon><span>{{ 'games.pgnWithAnalysis' | translate }}</span>
                 </button>
@@ -278,8 +274,11 @@
         </div>
       </div>
       <!-- „Kurz erzählt" bzw. der geteilte Roast über dem Brett (eigene Komponente, holt den Text selbst nach). -->
+      <!-- Eigene Partie: der Satz stammt aus der Analyse und verriete sie — nur mit eingeschalteten Bewertungen. -->
+      @if (evalsShown() || sharedRoast()) {
       <app-game-recap [text]="game.recap" [roast]="sharedRoast()" [own]="own" [gameId]="gameId"
                       [analysisDone]="reviewStatus() === 'done'" />
+      }
       <!-- Solange „Fehler nachspielen“ läuft (.training, 0.969.0): nur Brett + Trainer — Zugliste, Auswertung, Repertoires und
            Meisterpartien sind weg, am breiten Bildschirm steht der Trainer RECHTS neben dem Brett (vorher rutschte er
            darunter aus dem Bild), am Handy direkt darunter. -->
@@ -302,7 +301,7 @@
                    über dem Brett und schluckten jeden Zug. Der blaue Pfeil ist der beste Zug der Live-Engine. -->
               <app-chess-board [(turned)]="turned" [fenTool]="false" class="board-tapnav" [fen]="l.fen(service.currentFen)" [lastMove]="l.lastMove() ?? service.lastMove"
                                [flipped]="flipped" [playable]="true" [clickToMove]="!coarsePointer"
-                               (userMove)="onLiveMove($event)"
+                               (userMove)="onBoardMove($event)"
                                (pointerdown)="onBoardPointerDown($event)" (pointerup)="onBoardTap($event)"
                                (pointercancel)="tapStart = null"
                                [arrows]="l.arrows()" />
@@ -310,7 +309,7 @@
               <!-- Tipp oder Zug (0.654.0, Wunsch 2026-10-04: „erkennst du den Unterschied zwischen Tippen und Ziehen?"):
                    vorher lagen links/rechts unsichtbare Tippzonen ÜBER dem Brett und schluckten jede Berührung. Jetzt
                    ist das Brett spielbar; ein kurzer Tipp ohne Bewegung auf das linke/rechte Fünftel-Paar blättert
-                   (onBoardTap), ein gezogener Zug startet die eigene Variante mit der Live-Engine (onBoardMove). Am
+                   (onBoardTap), ein gezogener Zug beginnt eine eigene Variante, ohne Engine (onBoardMove). Am
                    Handy nur Ziehen — sonst wäre ein Tipp auf eine Figur „auswählen" statt „blättern". -->
               <app-chess-board [(turned)]="turned" [fenTool]="false" class="board-tapnav" [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped"
                                [arrows]="bestArrows()" [badge]="moveBadge()" [playable]="true" [clickToMove]="!coarsePointer"
@@ -320,21 +319,7 @@
             }
           </div>
           @if (!training()) {
-            @if (engineLine(); as el) {
-              <!-- Angeklickte Engine-Linie (1.107.0, Wunsch 2026-12-05): direkt unter dem Brett, damit klar ist, dass das Brett
-                   eine Variante zeigt — alle Züge der Linie, der auf dem Brett hervorgehoben; Esc und „Zurück zur Partie“ führen
-                   an den Partiezug zurück. Muster wie die Variantenzeile der Zusammenfassung. -->
-              <div class="engine-line-bar" role="group" [attr.aria-label]="(el.source() === 'saved' ? 'games.ownAnalysis' : 'games.engineLine.label') | translate">
-                <span class="el-label"><mat-icon aria-hidden="true">alt_route</mat-icon>{{ (el.source() === 'saved' ? 'games.ownAnalysis' : 'games.engineLine.label') | translate }}</span>
-                @for (m of engineLineMoves(el); track $index) {
-                  <button type="button" class="el-move" appSpokenMoves [class.on]="$index + 1 === el.at()" [attr.aria-current]="$index + 1 === el.at() ? 'step' : null"
-                          (click)="el.goTo($index + 1, service.currentFen)">{{ m.number }}{{ m.san | san }}</button>
-                }
-                <button mat-button type="button" class="el-back" (click)="backToGame()" [attr.title]="'Esc'">
-                  <mat-icon>undo</mat-icon> {{ 'games.live.backToGame' | translate }}
-                </button>
-              </div>
-            }
+            @if (!own && engineLine()) { <ng-container [ngTemplateOutlet]="lineBar" /> }
           <div class="nav">
             <!-- Am Handy (siehe @media): Zurück/Vor breit in der Mitte, Anfang/Ende mit Abstand an den Rand —
                  dicht nebeneinander traf man statt „einen Zug" oft „ganz an den Anfang/das Ende" (2026-09-24). -->
@@ -349,16 +334,33 @@
                     [attr.aria-label]="'pgnViewer.nav.next' | translate"><mat-icon>navigate_next</mat-icon></button>
             <button mat-icon-button class="nav-end" (click)="navEnd()" [disabled]="!canNavForward()"
                     [attr.aria-label]="'pgnViewer.nav.last' | translate"><mat-icon>skip_next</mat-icon></button>
+            @if (own) {
+              <!-- Immer da und nur gesperrt: erschiene er erst in einer Variante, spränge die Leiste. -->
+              <button mat-icon-button class="nav-game" (click)="backToGame()" [disabled]="!inVariation()"
+                      [appIconLabel]="'games.live.backToGame' | translate"><mat-icon>keyboard_return</mat-icon></button>
+            } @else {
             <button mat-icon-button class="live-toggle" [class.on]="liveOn()" (click)="toggleLive()"
                     [attr.aria-pressed]="liveOn()"
                     [appIconLabel]="'games.live.toggle' | translate">
               <mat-icon>memory</mat-icon>
             </button>
+            }
             <!-- „+" (0.749.0): besonders gute Stellung markieren — auch in einer eigenen Nebenvariante der Live-Engine. -->
             <app-mark-position-button class="nav-mark" [fen]="positionFen()" [origin]="markOrigin()" />
             <!-- ⋮ für die Stellung auf dem Brett (0.527.0) — auch die einer eigenen Nebenvariante der Live-Engine. -->
             <app-position-menu class="nav-menu" [fen]="positionFen()" [orientation]="flipped !== turned ? 'black' : 'white'" [deep]="deepStored()" />
           </div>
+          @if (own) {
+            <!-- Zwei getrennte Schalter: die Live-Engine rechnet die Stellung, „Bewertungen“ zeigt die gespeicherte Auswertung. -->
+            <div class="study-switches">
+              <button mat-stroked-button class="live-toggle" [class.on]="liveOn()" [attr.aria-pressed]="liveOn()" (click)="toggleLive()">
+                <mat-icon>memory</mat-icon> {{ 'games.live.engineMenu' | translate }}
+              </button>
+              <button mat-stroked-button class="evals-toggle" [class.on]="evalsShown()" [attr.aria-pressed]="evalsShown()" (click)="setEvals(!evalsShown())">
+                <mat-icon>{{ evalsShown() ? 'visibility' : 'visibility_off' }}</mat-icon> {{ 'games.study.evals' | translate }}
+              </button>
+            </div>
+          }
           }
         </div>
         @if (training(); as t) {
@@ -374,13 +376,21 @@
             }
           </div>
         } @else {
-          <div class="moves-section">
+          <div class="moves-section" [class.annotating]="annotating()">
             @if (service.currentGame; as g) {
-              <app-move-list [moves]="g.moves" [currentMoveIndex]="service.currentMoveIndex" [comments]="ownAnalysis()?.comments ?? g.comments" [variations]="ownAnalysis()?.variations ?? null" [notes]="ownAnalysis()?.notes ?? null"
-                             [variationAt]="shownVariation()" [variationPreviewActive]="false" (variationClicked)="showOwnVariation($event)" [marks]="moveMarks()" [clocks]="g.clocks ?? null" [timeControl]="g.headers['TimeControl']" (moveClicked)="service.goToMove($event)" />
+              @let mine = study.view();
+              @if (study.active() || (own && engineLine())) {
+                <div class="moves-head">
+                  @if (study.active()) { <app-game-study-status [state]="study.state()" (retry)="study.retry()" /> }
+                  <!-- Hier statt unter dem Brett: so verschiebt eine angeklickte Linie weder Brett noch Knöpfe. -->
+                  @if (engineLine()) { <ng-container [ngTemplateOutlet]="lineBar" /> }
+                </div>
+              }
+              <app-move-list [moves]="g.moves" [currentMoveIndex]="service.currentMoveIndex" [comments]="mine?.comments ?? g.comments" [variations]="mine?.variations ?? null" [notes]="mine?.notes ?? null"
+                             [variationAt]="study.shown()" [variationPreviewActive]="false" (variationClicked)="study.showItem($event)" [marks]="moveMarks()" [clocks]="g.clocks ?? null" [timeControl]="g.headers['TimeControl']" (moveClicked)="goToMove($event)" />
               <!-- Direkt an der Zugliste und auf jeder Breite; im ⋮ bleibt der Eintrag. -->
               <div class="moves-foot">
-                <button mat-button class="to-analysis-btn" (click)="openInAnalysis()"><mat-icon>biotech</mat-icon> {{ 'games.openInAnalysis' | translate }}</button>
+                <app-game-study-tools [study]="study" [node]="study.node()" [(open)]="annotating" (openAnalysis)="openInAnalysis()" />
               </div>
             }
           </div>
@@ -400,19 +410,55 @@
             @if (liveOn() && live(); as l) {
               <!-- Eine angeklickte Engine-Linie zeigt die Zeile unter dem Brett — die Leiste zeigt sie nicht noch einmal. -->
               <app-live-engine-panel class="live-slot" [session]="l" [gameFen]="service.currentFen" [steps]="false"
-                                     [showVariation]="!engineLine()" (closed)="stopLive()" />
+                                     [showVariation]="!engineLine() && !study.active()" [player]="playMove" (closed)="toggleLive()" />
             }
           }
           @if (service.currentGame; as g) {
-            <app-game-review class="review-slot" [evalsUrl]="evalsUrl" [withExplanations]="!club" [jobsLink]="own" [fens]="g.fens" [moves]="g.moves"
-                             [currentIndex]="service.currentMoveIndex" [engineHidden]="!!training()" [liveEngine]="liveOn()" [offGame]="offGame()" [activeLine]="live()?.activeLine() ?? null" [withAlternatives]="loggedIn" [sharedToken]="publicToken"
+            <ng-template #reviewTpl>
+            <app-game-review class="review-slot" [class.off]="!evalsShown()" [framed]="own" [evalsUrl]="evalsUrl" [withExplanations]="!club" [jobsLink]="own" [fens]="g.fens" [moves]="g.moves"
+                             [currentIndex]="service.currentMoveIndex" [engineHidden]="!!training() || !evalsShown()" [liveEngine]="liveOn()" [offGame]="offGame()" [activeLine]="live()?.activeLine() ?? null" [withAlternatives]="loggedIn" [sharedToken]="publicToken"
                              (arrowsChange)="bestArrows.set($event)" (badgeChange)="moveBadge.set($event)" (moveMarksChange)="moveMarks.set($event)"
-                             (moveClicked)="service.goToMove($event)"
+                             (moveClicked)="goToMove($event)"
                              (lineClicked)="showEngineLine($event)"
                              (statusChange)="reviewStatus.set($event)"
                              (comparisonsSettled)="loadComparisons()"
                              (mistakesChange)="mistakes.set($event)"
                              (storedChange)="reviewStored.set($event)" />
+            </ng-template>
+            @if (own) {
+              <section class="review-card">
+                <button type="button" class="rc-head" [attr.aria-expanded]="reviewOpen()" aria-controls="game-review-body" (click)="toggleReview()">
+                  <mat-icon aria-hidden="true">insights</mat-icon><span class="rc-title">{{ 'games.review.title' | translate }}</span>
+                  <span class="rc-state">
+                    @if (reviewStatus() === 'none') { {{ 'games.study.none' | translate }} }
+                    @else if (analysisRunning()) { {{ 'games.review.pending' | translate: reviewProgress() }} }
+                  </span>
+                  <mat-icon aria-hidden="true">{{ reviewOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
+                </button>
+                <div class="rc-body" id="game-review-body" [hidden]="!reviewOpen()">
+                  @if (reviewStatus() === 'none') {
+                    <p class="rc-note">{{ 'games.study.noneHint' | translate }}</p>
+                  } @else if (!evalsShown()) {
+                    <p class="rc-note">{{ 'games.study.evalsHidden' | translate }}</p>
+                    <button mat-stroked-button class="evals-show" (click)="setEvals(true)"><mat-icon>visibility</mat-icon> {{ 'games.study.evalsShow' | translate }}</button>
+                  }
+                  <ng-container [ngTemplateOutlet]="reviewTpl" />
+                  @if (mistakeTotal() > 0 && !training()) {
+                    <button mat-flat-button color="primary" class="mistakes" (click)="trainMistakes()">
+                      <mat-icon>replay</mat-icon> {{ 'games.mistakes.button' | translate: { count: mistakeTotal() } }}
+                    </button>
+                  }
+                  <!-- Ausgeblendete Fehler („nicht mehr zeigen", 0.748.0) lassen sich hier alle wieder einblenden. -->
+                  @if (dismissedPlies().length > 0 && !training()) {
+                    <button mat-button class="restore-dismissed" (click)="restoreDismissed()">
+                      <mat-icon>visibility</mat-icon> {{ 'games.mistakes.restore' | translate: { count: dismissedPlies().length } }}
+                    </button>
+                  }
+                </div>
+              </section>
+            } @else {
+              <ng-container [ngTemplateOutlet]="reviewTpl" />
+            }
             @if (!training()) {
               <!-- Zeitverbrauch (1.015.0): Restzeit je Seite aus den [%clk] der Partie (auch notierte Zeiten eines
                    Formulars), erst ab genug Uhrenständen; Klick springt zum Zug. -->
@@ -432,6 +478,23 @@
           }
         </div>
       </div>
+    <ng-template #lineBar>
+    @if (engineLine(); as el) {
+      <!-- Angeklickte Engine-Linie (1.107.0, Wunsch 2026-12-05): direkt unter dem Brett, damit klar ist, dass das Brett
+           eine Variante zeigt — alle Züge der Linie, der auf dem Brett hervorgehoben; Esc und „Zurück zur Partie“ führen
+           an den Partiezug zurück. Muster wie die Variantenzeile der Zusammenfassung. -->
+      <div class="engine-line-bar" role="group" [attr.aria-label]="(el.source() === 'own' ? 'games.engineLine.own' : 'games.engineLine.label') | translate">
+        <span class="el-label"><mat-icon aria-hidden="true">alt_route</mat-icon>{{ (el.source() === 'own' ? 'games.engineLine.own' : 'games.engineLine.label') | translate }}</span>
+        @for (m of engineLineMoves(el); track $index) {
+          <button type="button" class="el-move" appSpokenMoves [class.on]="$index + 1 === el.at()" [attr.aria-current]="$index + 1 === el.at() ? 'step' : null"
+                  (click)="el.goTo($index + 1, service.currentFen)">{{ m.number }}{{ m.san | san }}</button>
+        }
+        <button mat-button type="button" class="el-back" (click)="backToGame()" [attr.title]="'Esc'">
+          <mat-icon>undo</mat-icon> {{ 'games.live.backToGame' | translate }}
+        </button>
+      </div>
+    }
+    </ng-template>
     </mat-card>
   }
 </div>

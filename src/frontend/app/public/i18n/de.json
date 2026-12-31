@@ -1146,7 +1146,7 @@
     "analyzeChoice": {
       "title": "Partie analysieren",
       "ask": "Jedes Mal fragen",
-      "hint": "Was „Partie analysieren“ tut — fragen, immer mit oder immer ohne Engine. Gilt auf allen deinen Geräten."
+      "hint": "Ob deine Partien mit oder ohne sichtbare Bewertungen öffnen; „Jedes Mal fragen“ zeigt sie dort erst auf Knopfdruck. In der Partienliste und an geteilten Partien entscheidet es auch, was „Partie analysieren“ tut. Gilt auf allen deinen Geräten."
     },
     "summaryLanguage": {
       "title": "Sprache der Partie-Zusammenfassung",
@@ -4769,7 +4769,25 @@
     },
     "engineLine": {
       "label": "Variante: Engine-Linie",
-      "show": "Stellung nach diesem Zug zeigen"
+      "show": "Stellung nach diesem Zug zeigen",
+      "own": "Eigene Variante (nicht gespeichert)"
+    },
+    "study": {
+      "evals": "Bewertungen",
+      "evalsHidden": "Die Bewertungen sind ausgeblendet.",
+      "evalsShow": "Bewertungen einblenden",
+      "none": "noch keine",
+      "noneHint": "Starte „Partie analysieren“ – danach stehen hier Kurve, Zug-Klassen, Genauigkeit und deine Fehler.",
+      "annotate": "Zug anmerken",
+      "removed": "Variante gelöscht",
+      "state": {
+        "new": "Eigene Züge werden gespeichert",
+        "loading": "Lädt …",
+        "saving": "Speichert …",
+        "saved": "Gespeichert",
+        "failed": "Nicht gespeichert – erneut versuchen",
+        "loadFailed": "Nicht geladen – erneut versuchen"
+      }
     },
     "live": {
       "toggle": "Live-Engine — eigene Züge ausprobieren",

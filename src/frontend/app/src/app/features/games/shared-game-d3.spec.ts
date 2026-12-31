@@ -112,9 +112,9 @@ describe('SharedGameComponent (Design-Runde d3)', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.analyze-no-engine')).not.toBeNull();
     const btn = (el.querySelector('button.analyze') as HTMLElement).getBoundingClientRect();
-    // Teilen steht seit d10-rk-partiekopf-fuenf-sekundaerknoepfe im ⋮ — Nachbar ist jetzt „Ohne Engine“.
-    const blind = (el.querySelector('button.blind-btn') as HTMLElement).getBoundingClientRect();
-    expect(Math.abs(btn.top - blind.top)).toBeLessThanOrEqual(2);
+    // Teilen steht seit d10-rk-partiekopf-fuenf-sekundaerknoepfe im ⋮, „Ohne Engine“ entfällt an der eigenen Partie.
+    const room = (el.querySelector('button.room-btn') as HTMLElement).getBoundingClientRect();
+    expect(Math.abs(btn.top - room.top)).toBeLessThanOrEqual(2);
     fixture.nativeElement.remove();
   });
 
@@ -134,7 +134,7 @@ describe('SharedGameComponent (Design-Runde d3)', () => {
     const overlay = TestBed.inject(OverlayContainer).getContainerElement();
     const items = Array.from(overlay.querySelectorAll('.mat-mdc-menu-panel .mat-mdc-menu-item-text')).map(x => x.textContent!.trim());
     expect(items).toEqual(['games.openInAnalysis', 'analysisRoom.start', 'games.openOriginal', 'games.edit.menu', 'games.live.engineMenu',
-      'games.analyzeChoice.blind', 'games.roast.menu', 'games.share', 'games.pgnCopy', 'common.downloadPgn', 'common.delete']);
+      'games.roast.menu', 'games.share', 'games.pgnCopy', 'common.downloadPgn', 'common.delete']);
   });
 
   // d4-rk-partie-menue-loeschen-fehlt-partieseite: „Löschen“ auch im ⋮ der Partieseite (rot, zuletzt) — Rückfrage, danach

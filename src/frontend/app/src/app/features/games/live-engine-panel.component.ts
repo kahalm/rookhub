@@ -8,6 +8,7 @@ import { LiveEngineSession } from './live-engine-session';
 import { TablebasePanelComponent } from '../analysis/tablebase-panel.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { EngineLineComponent, EngineLinePick } from './engine-line.component';
+import { UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 
 /**
@@ -130,6 +131,8 @@ export class LiveEnginePanelComponent {
   readonly external = input(false);
   /** Mit {@link external}: die Züge (SAN) ab der Stellung auf dem Brett bis zum angeklickten. */
   readonly movesPicked = output<string[]>();
+  /** Spielt einen Zug der Tablebase-Liste anstelle der Sitzung (eigene Partie: er wird gespeichert). */
+  readonly player = input<((move: UserBoardMove) => void) | null>(null);
   /** Nur die beste Linie: am Handy bleiben sonst kaum Züge zu sehen. */
   readonly compact = input(false);
   /** Feste Zeilenzahl der Linienliste (siehe Template) — so viele, wie die Sitzung rechnet (Vorgabe LIVE_LINES). */
@@ -148,7 +151,9 @@ export class LiveEnginePanelComponent {
     try {
       const c = new Chess(s.fen(this.gameFen()));
       const m = c.move(san);
-      s.play({ from: m.from, to: m.to, san: m.san, fen: c.fen(), promotion: m.promotion as never }, this.gameFen());
+      const move: UserBoardMove = { from: m.from, to: m.to, san: m.san, fen: c.fen(), promotion: m.promotion as never };
+      const player = this.player();
+      if (player) player(move); else s.play(move, this.gameFen());
     } catch { /* Zug passt nicht mehr zur Stellung (inzwischen weitergeklickt) — nichts tun */ }
   }
 }

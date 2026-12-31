@@ -18,7 +18,7 @@ export const SHARED_GAME_STYLES = `
     .viewer {
       /* 400 px = Zugliste 280 + Abstand 20 + Kartenpolster 48 + Seitenpolster 32 + Rollbalken ≈ 20 (a1-rk-partie-tablet-brett:
          mit 440 px blieb das Brett am Tablet bei ~380 px und rechts ein Streifen der Karte leer). */
-      --board-size: clamp(360px, min(calc(100vh - 260px - var(--recap-room, 0px)), calc(100vw - 400px)), 760px);
+      --board-size: clamp(360px, min(calc(100vh - 260px - var(--recap-room, 0px) - var(--switch-room, 0px)), calc(100vw - 400px)), 760px);
       --moves-width: 280px;
       --side-width: clamp(420px, 30vw, 520px);
       width: fit-content; max-width: 100%; margin: 0 auto; padding: 18px 24px 22px; box-sizing: border-box;
@@ -117,13 +117,13 @@ export const SHARED_GAME_STYLES = `
        nicht am Inhalt — vorher wuchs die Karte, sobald die Auswertung erschien, und lange Linien wurden rechts
        abgeschnitten (gemeldet 2026-10-10). */
     @media (min-width: 1280px) {
-      .viewer { --board-size: clamp(360px, min(calc(100vh - 250px - var(--recap-room, 0px)), calc(100vw - var(--moves-width) - var(--side-width) - 140px)), 760px); }
+      .viewer { --board-size: clamp(360px, min(calc(100vh - 250px - var(--recap-room, 0px) - var(--switch-room, 0px)), calc(100vw - var(--moves-width) - var(--side-width) - 140px)), 760px); }
       .body {
         display: grid; flex-wrap: nowrap; gap: 20px;
         grid-template-columns: var(--board-size) var(--moves-width) var(--side-width);
       }
       .side-section {
-        max-height: calc(var(--board-size) + 56px); overflow-y: auto; overflow-x: hidden;
+        max-height: calc(var(--board-size) + 56px + var(--switch-room, 0px)); overflow-y: auto; overflow-x: hidden;
         scrollbar-gutter: stable; padding-right: 2px;
       }
       /* Training: zwei Spalten, zusammen so breit wie die drei davor — die Karte springt beim Start nicht. Der Trainer
@@ -138,7 +138,7 @@ export const SHARED_GAME_STYLES = `
       .shared-page { max-width: min(2560px, 96vw); }
       .viewer {
         --side-width: clamp(400px, 16vw, 520px);
-        --board-size: clamp(360px, min(calc(100vh - 250px - var(--recap-room, 0px)), calc(96vw - var(--moves-width) - 2 * var(--side-width) - 140px)), 1080px);
+        --board-size: clamp(360px, min(calc(100vh - 250px - var(--recap-room, 0px) - var(--switch-room, 0px)), calc(96vw - var(--moves-width) - 2 * var(--side-width) - 140px)), 1080px);
       }
       .body { grid-template-columns: var(--board-size) var(--moves-width) calc(2 * var(--side-width) + 20px); }
       /* Zweite Zeile flexibel (a1-rk-ultrawide-seitenspalten): die Überhöhe der überspannenden Auswertung geht in sie,
@@ -148,7 +148,7 @@ export const SHARED_GAME_STYLES = `
         align-content: start; align-items: start; gap: 12px 20px;
       }
       .body.training { grid-template-columns: var(--board-size) calc(var(--moves-width) + 2 * var(--side-width) + 40px); }
-      .side-section > .review-slot { grid-column: 1; grid-row: 1 / span 2; }
+      .side-section > .review-slot, .side-section > .review-card { grid-column: 1; grid-row: 1 / span 2; }
       .side-section > .pr-slot, .side-section > .similar-slot { grid-column: 2; }
       /* Noch keine Auswertung: Repertoire und Meisterpartien nebeneinander statt einer leeren linken Hälfte. */
       .side-section:has(> .review-slot:empty) > .pr-slot,
@@ -157,8 +157,30 @@ export const SHARED_GAME_STYLES = `
       .side-section > .live-slot { grid-column: 1 / -1; }
       /* Rechte Spalte wie ohne Leiste: Zeitkurve (oft leer), Repertoire, Meisterpartien — die letzte Zeile schluckt die Überhöhe. */
       .side-section:has(> .live-slot) { grid-template-rows: min-content min-content min-content 1fr; }
-      .side-section:has(> .live-slot) > .review-slot { grid-row: 2 / span 3; }
+      .side-section:has(> .live-slot) > .review-slot, .side-section:has(> .live-slot) > .review-card { grid-row: 2 / span 3; }
     }
+    /* Eigene Partie: Zeile mit den zwei Schaltern unter der Brettleiste (48 px, gehen von der Höhe ab). */
+    .viewer.own { --switch-room: 48px; --moves-head: 37px; }
+    .study-switches { display: flex; justify-content: center; gap: 8px; width: 100%; box-sizing: border-box; }
+    .study-switches button { flex: 0 1 200px; min-width: 0; padding-inline: 12px; white-space: nowrap; }
+    .study-switches button.on { background: color-mix(in srgb, var(--rh-accent) 16%, transparent); border-color: var(--rh-accent); }
+    .moves-head { position: sticky; top: 0; z-index: 1; flex: none; background: var(--mat-sys-surface-container-low);
+      border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+    .moves-head .engine-line-bar { width: auto; margin: 0; border-radius: 0; }
+    .own .moves-section.annotating { --moves-foot: min(250px, 70%); }
+    .own .moves-foot { padding: 0 4px; align-items: flex-end; }
+    /* Zuklappbare Auswertung: Kopfzeile immer da, der Inhalt bleibt im DOM (Aufgaben und Stand kommen von dort). */
+    .side-section > .review-card { box-sizing: border-box; border-radius: 10px; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
+    .rc-head { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 0 14px; border: 0; background: none;
+      color: inherit; font: inherit; text-align: left; cursor: pointer; border-radius: 10px; }
+    .rc-head:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+    .rc-head .rc-title { font-weight: 600; }
+    .rc-head .rc-state { flex: 1; min-width: 0; font-size: 0.8rem; color: var(--mat-sys-on-surface-variant); }
+    .rc-body { display: flex; flex-direction: column; gap: 10px; padding: 2px 14px 12px; }
+    .rc-body[hidden], .rc-body > .review-slot.off { display: none; }
+    .rc-body > .review-slot:empty { display: none; }
+    .rc-note { margin: 0; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
+    .rc-body > button { align-self: flex-start; }
     .board-section { width: var(--board-size); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
     .board-wrap { position: relative; width: var(--board-size); }
     .board-wrap app-chess-board { display: block; width: var(--board-size); }
@@ -175,7 +197,7 @@ export const SHARED_GAME_STYLES = `
     .nav .nav-prev { order: 2; }
     .nav .nav-next { order: 3; }
     .nav .nav-end { order: 4; margin-left: clamp(6px, calc(var(--board-size) / 10 - 30px), 20px); opacity: 0.7; }
-    .nav .live-toggle { order: 5; }
+    .nav .live-toggle, .nav .nav-game { order: 5; }
     .nav .nav-menu { order: 6; }
     .nav .nav-prev, .nav .nav-next {
       flex: 0 1 64px; width: 64px; min-width: 44px; height: 44px; border-radius: 10px; overflow: hidden;
@@ -208,7 +230,7 @@ export const SHARED_GAME_STYLES = `
       width: var(--moves-width); height: var(--board-size); flex-shrink: 0; box-sizing: border-box;
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 10px; overflow: auto;
       /* Fußzeile mit „In Analyse öffnen": klebt unten, der Schatten und das Nachscrollen zum aktiven Zug enden darüber. */
-      --moves-foot: 45px; scroll-padding-bottom: var(--moves-foot); display: flex; flex-direction: column;
+      --moves-foot: 45px; scroll-padding-bottom: var(--moves-foot); scroll-padding-top: var(--moves-head, 0px); display: flex; flex-direction: column;
       /* b1-rk-partie-zugliste-schatten: Weiterscroll-Schatten am unteren Rand, nur solange noch Züge folgen (DESIGN 5.3,
          skriptlos wie die Repertoire-Linienliste). Die Abdeckung (local) wandert mit dem Inhaltsende und hat die
          Kartenfarbe des .viewer; der Schatten (scroll) bleibt am Kastenrand. */
@@ -252,6 +274,13 @@ export const SHARED_GAME_STYLES = `
       /* Trainer am Handy direkt unter dem Brett, volle Breite (flex-basis wäre in der Spalte eine HÖHE). */
       .train-section { flex: 0 0 auto; max-width: none; }
       .moves-section { order: 2; }
+      /* Eigene Partie: Live-Leiste direkt unter dem Brett, dann die eigenen Züge, dann der Rest der Seitenspalte. */
+      .own .body:not(.training) > .side-section { display: contents; }
+      .own .side-section > * { order: 3; width: auto; margin-inline: 12px; }
+      .own .side-section > .live-slot { order: 1; }
+      .own .moves-section.annotating { max-height: 75vh; --moves-foot: min(270px, 60vh); }
+      .study-switches { padding: 0 8px; }
+      .study-switches button { flex: 1 1 0; min-height: 44px; }
       .board-section { width: 100%; max-width: 100%; align-items: center; }
       .board-wrap { width: 100%; }
       .board-wrap app-chess-board { width: 100%; }
