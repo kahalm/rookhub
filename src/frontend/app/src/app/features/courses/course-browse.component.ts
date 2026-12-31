@@ -317,7 +317,8 @@ interface ChapterGroup {
     /* UI-Sweep 2026-10-11 (r2-rp-browse-list): Liste breiter (Titel wie „PATTERN 1 (#1) Increasing Pawn Power"
        waren sonst nicht unterscheidbar), die Lücke zum Brett schrumpft dafür. */
     .line-list {
-      flex: 0 0 clamp(300px, 34vw, 460px); max-height: calc(100vh - 160px); overflow-y: auto;
+      flex: 0 0 clamp(300px, 34vw, 460px); max-height: calc(100vh - 160px);
+      overflow: hidden auto;   /* waagrecht nie: die 48-px-Tippflächen der Symbolknöpfe ragen 4 px über den Rand */
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; padding: 4px;
     }
     .chapter-head {

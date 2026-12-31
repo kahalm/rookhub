@@ -2620,7 +2620,7 @@
     "hints": {
       "t1Check": "Forcierender Zug — fang bei den Schachgeboten an (Checkliste: Schach, Schlagen, Drohung).",
       "t1Capture": "Ein Schlagzug ist der Schlüssel — geh die Checkliste durch: Schach, Schlagen, Drohung.",
-      "t1Quiet": "Kein Schach, kein Schlag — finde den ruhigen Zug mit einer entscheidenden Drohung (das „D“ der Checkliste Schach–Schlagen–Drohung).",
+      "t1Quiet": "Kein Schach, kein Schlag — der Schlüssel ist ein ruhiger Zug. Frag dich, was er droht, verhindert oder vorbereitet.",
       "t2Piece": "Es zieht {{piece}}.",
       "t3Move": "Spiel {{move}}.",
       "flagTitle": "Diese Tipps als schlecht markieren",
@@ -4355,7 +4355,8 @@
     "sourceBook": "Kurs-⁠/Buch-Puzzle",
     "love": "Zu Favoriten",
     "loved": "In Favoriten",
-    "loveLast": "Letztes Puzzle",
+    "loveLast": "Letztes Puzzle zu Favoriten",
+    "unloveLast": "Letztes Puzzle aus Favoriten entfernen",
     "emptyHint": "Tippe nach einem Puzzle aufs Herz, um es hier zu sammeln.",
     "solvePuzzles": "Puzzles lösen"
   },
@@ -5914,7 +5915,7 @@
   "solveMode": {
     "title": "Wie möchtest du hier spielen?",
     "titleFor": "Wie möchtest du „{{scope}}“ spielen?",
-    "intro": "Die Wahl wird auf diesem Gerät gemerkt.",
+    "intro": "Die Wahl wird gemerkt.",
     "training": "Trainingsmodus",
     "trainingDesc": "Die Figuren bleiben stehen: Du tippst Start- und Zielfeld an und spielst die Züge im Kopf weiter. Während der Gegner antwortet, kannst du deinen nächsten Zug schon vormerken.",
     "easy": "Einfachmodus",

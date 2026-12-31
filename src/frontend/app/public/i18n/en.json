@@ -2620,7 +2620,7 @@
     "hints": {
       "t1Check": "Forcing move — start with the checks (checklist: Checks, Captures, Threats).",
       "t1Capture": "A capture is the key — work the checklist: Checks, Captures, Threats.",
-      "t1Quiet": "No check or capture — find the quiet move that makes a decisive threat (the “T” in Checks–Captures–Threats).",
+      "t1Quiet": "No check or capture — the key is a quiet move. Ask what it threatens, prevents or prepares.",
       "t2Piece": "Move your {{piece}}.",
       "t3Move": "Play {{move}}.",
       "flagTitle": "Mark these hints as bad",
@@ -4355,7 +4355,8 @@
     "sourceBook": "Course / book puzzle",
     "love": "Favourite",
     "loved": "Favourited",
-    "loveLast": "Last puzzle",
+    "loveLast": "Add last puzzle to favourites",
+    "unloveLast": "Remove last puzzle from favourites",
     "emptyHint": "Tap the heart after a puzzle to collect it here.",
     "solvePuzzles": "Solve puzzles"
   },
@@ -5914,7 +5915,7 @@
   "solveMode": {
     "title": "How do you want to play here?",
     "titleFor": "How do you want to play “{{scope}}”?",
-    "intro": "Your choice is remembered on this device.",
+    "intro": "Your choice is remembered.",
     "training": "Training mode",
     "trainingDesc": "The pieces stay where they are: you tap the start and target square and keep playing the moves in your head. While your opponent replies, you can already queue your next move.",
     "easy": "Easy mode",

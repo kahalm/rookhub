@@ -1,3 +1,4 @@
+import { eloDeltaText } from '../../shared/elo-delta.util';
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -200,7 +201,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
       <h1>{{ 'stats.title' | translate }}</h1>
       <app-year-review-entry [year]="reviewYear" />
 
-      <mat-button-toggle-group class="mode-toggle" [(ngModel)]="mode" (change)="onModeChange()" aria-label="Modus">
+      <mat-button-toggle-group class="mode-toggle" [(ngModel)]="mode" (change)="onModeChange()" [attr.aria-label]="'stats.title' | translate">
         <mat-button-toggle value="standard">{{ 'stats.modeStandard' | translate }}</mat-button-toggle>
         <mat-button-toggle value="course">{{ 'stats.modeCourse' | translate }}</mat-button-toggle>
       </mat-button-toggle-group>
@@ -783,7 +784,7 @@ export class StatsComponent implements OnInit {
 
   /** Elo-Änderung mit Vorzeichen; Verlust mit echtem Minuszeichen „−“. */
   eloDelta(n: number): string {
-    return (n < 0 ? '−' : '+') + Math.abs(n);
+    return eloDeltaText(n);
   }
 
   acc(solved: number, attempts: number): number {

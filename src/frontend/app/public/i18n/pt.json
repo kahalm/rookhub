@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Lance forçado — comece pelos xeques (lista: Xeques, Capturas, Ameaças).",
       "t1Capture": "Uma captura é a chave — siga a lista: Xeques, Capturas, Ameaças.",
-      "t1Quiet": "Nem xeque nem captura — encontre o lance tranquilo que cria uma ameaça decisiva (o “A” de Xeques–Capturas–Ameaças).",
+      "t1Quiet": "Nem xeque nem captura — a chave é um lance tranquilo. Pergunte-se o que ele ameaça, impede ou prepara.",
       "t2Piece": "Mova o seu {{piece}}.",
       "t3Move": "Jogue {{move}}.",
       "flagTitle": "Marcar estas dicas como más",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Como quer jogar aqui?",
     "titleFor": "Como quer jogar “{{scope}}”?",
-    "intro": "A sua escolha fica memorizada neste dispositivo.",
+    "intro": "A sua escolha fica memorizada.",
     "training": "Modo de treino",
     "trainingDesc": "As peças ficam onde estão: toca na casa de partida e na de destino e continua a jogar os lances de cabeça.",
     "easy": "Modo fácil",

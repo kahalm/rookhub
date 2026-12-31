@@ -525,6 +525,19 @@ describe('CourseListComponent Sektion „Eigene Kurse"', () => {
     ]);
     expect(sections.map(s => s.querySelectorAll('.course-grid app-course-card').length)).toEqual([1, 1, 1, 2]);
     expect(sections.every(s => !!s.querySelector('.overview-section-head app-help-hint'))).toBeTrue();
+
+    // Durchklicken 31.12.2026: Kapitel von „Eigen A“ offen → „Eigen B“ daneben behält seine Höhe (Knöpfe rutschten weg).
+    const grid = sections[3].querySelector<HTMLElement>('.course-grid')!;
+    grid.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; width: 700px';
+    const neighbour = (): number => grid.querySelectorAll('app-course-card')[1].getBoundingClientRect().height;
+    const before = neighbour();
+    const c = fixture.componentInstance;
+    c.chaptersByBook[4] = Array.from({ length: 12 }, (_, i) => ({ index: i, name: 'K' + i, label: null, puzzleCount: 5, solvedCount: 0, progressPercent: 0, infoCount: 0 }));
+    c.toggleChapters(list[3]);
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(grid.querySelectorAll('.chapter-list .chapter-row').length).toBe(12);
+    expect(neighbour()).toBeLessThanOrEqual(before + 1);
   });
 
   it('blendet leere Abschnitte ganz aus (Charakterisierung F3-023)', async () => {

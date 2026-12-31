@@ -137,7 +137,7 @@ export interface CourseSection {
               </div>
               <div class="course-grid overview-grid">
                 @for (c of s.items; track c.bookId) {
-                  <app-course-card [course]="c" [origin]="originOf(c)"
+                  <app-course-card [class.chapters-open]="expandedBook === c.bookId" [course]="c" [origin]="originOf(c)"
                     [pinning]="pinning === c.bookId"
                     [savingOffline]="savingOffline === c.bookId"
                     [downloadingPgn]="downloadingPgn === c.bookId"
@@ -195,6 +195,8 @@ export interface CourseSection {
                       color: color-mix(in srgb, var(--rh-ink) 80%, transparent); }
     .offline-banner mat-icon { flex: 0 0 auto; opacity: 0.7; }
     /* UI-Sweep z1: die Unterzeile je Abschnitt steht im ⓘ des Abschnittskopfs (.overview-section-head, src/_overview.scss). */
+    /* Kapitel aufgeklappt: Nachbarkarten behalten ihre Höhe, sonst rutschen ihre Knöpfe unter die Kapitelliste. */
+    .overview-grid:has(> .chapters-open) { align-items: start; }
     /* Kartenraster: .overview-grid (src/_overview.scss) — dieselben Spalten wie /repertoires (d12-rk-uebersichten-kartenraster). */
     /* Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6 „Niedrige Fenster“): der erste Kurs begann bei 47 % der Höhe —
        oben 8 statt 16 px wie bei den Repertoires; Kopf und Abschnittskopf knapper in src/_overview.scss. */

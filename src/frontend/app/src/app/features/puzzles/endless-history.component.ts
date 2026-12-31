@@ -1,3 +1,4 @@
+import { eloDeltaText } from '../../shared/elo-delta.util';
 import { Component, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule, formatDate } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -506,10 +507,7 @@ export class EndlessHistoryComponent implements OnInit {
 
   formatEloDelta(s: EndlessSessionDto): string {
     const d = this.eloDelta(s);
-    if (d === null) return '-';
-    if (d > 0) return `+${d}`;
-    if (d < 0) return `−${-d}`; // echtes Minus-Zeichen (−)
-    return '±0'; // ±0
+    return d === null ? '-' : eloDeltaText(d);
   }
 
   eloDeltaClass(s: EndlessSessionDto): string {

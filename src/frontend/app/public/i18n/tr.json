@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Zorlayıcı hamle — şahlarla başlayın (kontrol listesi: Şahlar, Almalar, Tehditler).",
       "t1Capture": "Anahtar bir alma — kontrol listesini izleyin: Şahlar, Almalar, Tehditler.",
-      "t1Quiet": "Şah veya alma yok — kesin bir tehdit yaratan sessiz hamleyi bulun (Şahlar–Almalar–Tehditler'deki “T”).",
+      "t1Quiet": "Şah veya alma yok — anahtar sessiz bir hamle. Neyi tehdit ettiğini, neyi önlediğini veya neyi hazırladığını düşünün.",
       "t2Piece": "{{piece}} ile oynayın.",
       "t3Move": "{{move}} oynayın.",
       "flagTitle": "Bu ipuçlarını kötü olarak işaretle",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Burada nasıl oynamak istersiniz?",
     "titleFor": "“{{scope}}” için nasıl oynamak istersiniz?",
-    "intro": "Seçiminiz bu cihazda hatırlanır.",
+    "intro": "Seçiminiz hatırlanır.",
     "training": "Antrenman modu",
     "trainingDesc": "Taşlar yerinde kalır: başlangıç ve hedef kareye dokunur, hamleleri kafanızda oynamaya devam edersiniz.",
     "easy": "Kolay mod",

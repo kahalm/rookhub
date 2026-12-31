@@ -59,7 +59,7 @@ import { CourseTranslateMenuComponent } from '../courses/course-translate-menu.c
           <button mat-menu-item class="pab-love" [class.pab-loved]="lastLoved"
                   (click)="loveLastClicked.emit()">
             <mat-icon>{{ lastLoved ? 'favorite' : 'favorite_border' }}</mat-icon>
-            <span>{{ 'favorites.loveLast' | translate }}</span>
+            <span>{{ (lastLoved ? 'favorites.unloveLast' : 'favorites.loveLast') | translate }}</span>
           </button>
         }
         @if (hasLast && canWorksheetLast) {

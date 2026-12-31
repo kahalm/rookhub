@@ -7,7 +7,7 @@ Privat je Konto, Menüpunkt `training-videos` (Vorgabe Admin-Stufe, `MenuRegistr
 
 | Weg | Komponente | Zweck |
 |---|---|---|
-| `/training-videos` | `TrainingVideosListComponent` | Einträge + Suche; `?part=private\|general` wählt die Gruppe, `?fen=` startet die Stellungssuche |
+| `/training-videos` | `TrainingVideosListComponent` | Einträge + Suche; `?part=private\|general` wählt die Gruppe, `?fen=` startet die Stellungssuche, `?q=` die Textsuche |
 | `/training-videos/notebook` | `TrainingNotebookComponent` | Trainer-Notizbuch (0.987.0): Themen, Eröffnungsempfehlungen, alle Notizen |
 | `/training-videos/questions` | `TrainingDrillComponent` (`data.source = 'questions'`) | Fragen-Satz über alle Stunden |
 | `/training-videos/:id/drill` | `TrainingDrillComponent` | Nachspielen einer Stunde, `?seg=` = Startstellung |

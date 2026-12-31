@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Forcerende zet — begin met de schaakjes (checklist: schaakjes, slagen, dreigingen).",
       "t1Capture": "Een slag is de sleutel — werk de checklist af: schaakjes, slagen, dreigingen.",
-      "t1Quiet": "Geen schaak of slag — vind de stille zet die een beslissende dreiging maakt (de \"D\" van schaakjes–slagen–dreigingen).",
+      "t1Quiet": "Geen schaak of slag — de sleutel is een stille zet. Vraag je af wat hij dreigt, verhindert of voorbereidt.",
       "t2Piece": "Zet je {{piece}}.",
       "t3Move": "Speel {{move}}.",
       "flagTitle": "Deze hints als slecht markeren",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Hoe wil je hier spelen?",
     "titleFor": "Hoe wil je \"{{scope}}\" spelen?",
-    "intro": "Je keuze wordt op dit apparaat onthouden.",
+    "intro": "Je keuze wordt onthouden.",
     "training": "Trainingsmodus",
     "trainingDesc": "De stukken blijven staan: je tikt het begin- en doelveld aan en speelt de zetten in je hoofd verder.",
     "easy": "Makkelijke modus",

@@ -86,6 +86,21 @@ describe('TrainingLinesComponent', () => {
     localStorage.removeItem(TRAINING_LINES_KEY);
     localStorage.removeItem('rookhub_rep_train_chaptercolor_9');
   });
+  // Durchklicken 31.12.2026: bei offenem Eröffnungsbaum ging der Abschnitt unterhalb des Fensters auf, der Klick wirkte folgenlos.
+  it('Öffnen holt den Abschnitt ins Bild, wenn er sonst unter dem Rand läge', async () => {
+    build();
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    await openSection();
+    expect(scroll).withContext('schon sichtbar').not.toHaveBeenCalled();
+    await openSection();   // zu
+    const above = document.createElement('div');
+    above.style.height = '3000px';
+    el().prepend(above);
+    await openSection();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect((scroll.calls.mostRecent().object as HTMLElement).className).toBe('tl');
+  });
+
   it('Zahlen in den Texten mit Tausenderpunkt', () => {
     build();
     expect(fixture.componentInstance.t('playerCard.lines.basisWhite', { n: 3115, who: 'Huber' })).toContain('3.115');

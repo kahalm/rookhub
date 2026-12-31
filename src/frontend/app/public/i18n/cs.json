@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Vynucený tah — začněte šachy (kontrolní seznam: šachy, braní, hrozby).",
       "t1Capture": "Klíčem je braní — projděte seznam: šachy, braní, hrozby.",
-      "t1Quiet": "Žádný šach ani braní — najděte tichý tah s rozhodující hrozbou („H“ v šachy–braní–hrozby).",
+      "t1Quiet": "Žádný šach ani braní — klíčem je tichý tah. Ptejte se, čím hrozí, čemu brání nebo co připravuje.",
       "t2Piece": "Táhněte figurou: {{piece}}.",
       "t3Move": "Zahrajte {{move}}.",
       "flagTitle": "Označit tyto nápovědy jako špatné",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Jak tu chcete hrát?",
     "titleFor": "Jak chcete hrát „{{scope}}“?",
-    "intro": "Vaše volba se v tomto zařízení zapamatuje.",
+    "intro": "Vaše volba se zapamatuje.",
     "training": "Tréninkový režim",
     "trainingDesc": "Figury zůstávají na místě: klepnete na výchozí a cílové pole a tahy dál hrajete v hlavě.",
     "easy": "Snadný režim",

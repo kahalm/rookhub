@@ -153,7 +153,7 @@ interface SearchState {
                       }
                     </div>
                     @if (h.move || h.text) {
-                      <p class="snippet">@if (h.move) {<strong>{{ h.move | san }}</strong> }{{ h.text | san: 'text' }}</p>
+                      <p class="snippet">@if (h.move) {<strong>{{ h.move | san }}</strong>&ngsp;}{{ h.text | san: 'text' }}</p>
                     }
                     <div class="hit-actions">
                       <a mat-button class="tv-hit-watch rh-tile-target" [routerLink]="['/training-videos', h.lessonId]" [queryParams]="hitParams(h)">
@@ -328,8 +328,9 @@ export class TrainingVideosListComponent implements OnInit {
 
   /** `null` = keine Suche (bricht auch eine laufende ab). */
   private readonly searches = new Subject<{ kind: 'text' | 'position'; value: string } | null>();
-  /** Stellung in der Adresse, wie zuletzt gesehen. */
+  /** Stellung bzw. Suchwort in der Adresse, wie zuletzt gesehen. */
   private urlFen: string | null = null;
+  private urlQ: string | null = null;
 
   ngOnInit(): void {
     this.load();
@@ -355,15 +356,20 @@ export class TrainingVideosListComponent implements OnInit {
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
       this.requestedPart.set(p.get('part'));
-      const fen = p.get('fen'), before = this.urlFen;
-      if (fen === before) return;   // nur der Teil hat gewechselt
+      const fen = p.get('fen'), q = p.get('q'), before = this.urlFen ?? this.urlQ;
+      if (fen === this.urlFen && q === this.urlQ) return;   // nur der Teil hat gewechselt
       this.urlFen = fen;
+      this.urlQ = q;
       if (fen && looksLikeFen(fen)) {
         this.query.set(fen);
         this.hint.set(null);
         this.searches.next({ kind: 'position', value: fen.trim() });
+      } else if (q) {
+        this.query.set(q);
+        this.hint.set(null);
+        this.searches.next({ kind: 'text', value: q });
       } else if (this.query() === before) {
-        // Zurück zur Adresse ohne Stellung (nach einer Textsuche steht im Feld schon etwas anderes)
+        // Zurück zur Adresse ohne Suche (steht im Feld schon etwas anderes, bleibt es stehen)
         this.query.set('');
         this.searches.next(null);
       }
@@ -382,19 +388,24 @@ export class TrainingVideosListComponent implements OnInit {
   submit(): void {
     const q = this.query().trim();
     if (looksLikeFen(q)) { this.runPosition(q); return; }
+    if (!q && this.search()) { this.hint.set(null); this.clear(); return; }
     const letters = q.replace(/[^\p{L}\p{N}]/gu, '');
     if (letters.length < 3) { this.hint.set('trainingVideos.search.tooShort'); return; }
     this.hint.set(null);
-    this.searches.next({ kind: 'text', value: q });
-    this.dropUrlFen(false);
+    this.runSearch('text', q);
   }
 
-  /** Stellungssuche — über die Adresse (`?fen=`), damit Zurück und Teilen dieselbe Suche zeigen. */
   private runPosition(fen: string): void {
     this.hint.set(null);
-    const current = this.route.snapshot.queryParamMap.get('fen');
-    if (current === fen) { this.searches.next({ kind: 'position', value: fen }); return; }
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { fen }, queryParamsHandling: 'merge', replaceUrl: false });
+    this.runSearch('position', fen);
+  }
+
+  /** Suche über die Adresse (`?q=` bzw. `?fen=`), damit Zurück aus einer Stunde und Teilen dieselbe Suche zeigen. */
+  private runSearch(kind: 'text' | 'position', value: string): void {
+    const key = kind === 'text' ? 'q' : 'fen';
+    if (this.route.snapshot.queryParamMap.get(key) === value) { this.searches.next({ kind, value }); return; }
+    const queryParams = { q: null, fen: null, [key]: value };
+    void this.router.navigate([], { relativeTo: this.route, queryParams, queryParamsHandling: 'merge', replaceUrl: false });
   }
 
   openSetup(): void {
@@ -412,13 +423,10 @@ export class TrainingVideosListComponent implements OnInit {
   clear(): void {
     this.query.set('');
     this.searches.next(null);
-    this.dropUrlFen(true);
-  }
-
-  /** Die Adresse nennt eine Stellung, nach der nicht mehr gesucht wird: herausnehmen, der Teil bleibt. */
-  private dropUrlFen(replaceUrl: boolean): void {
-    if (!this.route.snapshot.queryParamMap.has('fen')) return;
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { fen: null }, queryParamsHandling: 'merge', replaceUrl });
+    // Die Adresse nennt sonst eine Suche, die nicht mehr läuft; der Teil bleibt.
+    const p = this.route.snapshot.queryParamMap;
+    if (!p.has('fen') && !p.has('q')) return;
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { fen: null, q: null }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   /** Teil wählen — über die Adresse, damit Zurück aus einer Stunde in derselben Gruppe landet. */

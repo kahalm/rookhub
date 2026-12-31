@@ -11,6 +11,38 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.245.1', date: '2026-12-31', changes: [
+      {
+        en: 'Reconstruct a game: the move field accepts moves in your language (for example “Sf3” in German), as its own example suggests. Moves played on the board appear in the same notation.',
+        de: 'Partie rekonstruieren: Das Zugfeld nimmt Züge mit deutschen Buchstaben an („Sf3“), so wie es sein eigenes Beispiel zeigt. Am Brett gespielte Züge stehen dort in derselben Schreibweise.',
+      },
+      {
+        en: 'Endless mode: the clock starts only after you have chosen how to play. In a time race, time used to run out behind the dialog.',
+        de: 'Endlos-Modus: Die Uhr startet erst, wenn die Spielweise gewählt ist. Im Zeitrennen lief sie bisher schon hinter dem Fenster.',
+      },
+      {
+        en: 'Lessons: a text search now stays in the address, so going back from a lesson shows the results again. An empty search field ends the search.',
+        de: 'Trainerstunden: Die Textsuche steht jetzt in der Adresse, beim Zurückgehen aus einer Stunde sind die Treffer wieder da. Ein leeres Suchfeld beendet die Suche.',
+      },
+      {
+        en: 'Courses: opening the chapters of a course no longer stretches the card next to it, and the line list no longer scrolls sideways.',
+        de: 'Kurse: Beim Aufklappen der Kapitel wächst die Karte daneben nicht mehr mit, und die Linienliste rollt nicht mehr seitwärts.',
+      },
+      {
+        en: 'Puzzles: the hint for quiet moves is worded more neutrally, puzzle themes are translated everywhere, and the heart menu says what it does with the last puzzle.',
+        de: 'Puzzles: Der Tipp zu ruhigen Zügen ist neutraler formuliert, Puzzle-Themen sind überall übersetzt, und das Herz-Menü sagt, was mit dem letzten Puzzle geschieht.',
+      },
+      {
+        en: 'Opponent preparation: with the opening tree open, “Training lines” scrolls to the lines instead of opening them below the screen.',
+        de: 'Gegnervorbereitung: Bei offenem Eröffnungsbaum springt „Trainingslinien“ zu den Linien, statt sie unterhalb des Bildschirms zu öffnen.',
+      },
+      {
+        en: 'Tidied up: rating changes read “+12”, “−8” or “±0” everywhere, favourites are aligned to the left, and a run without mistakes no longer lists lives lost at “0”.',
+        de: 'Aufgeräumt: Wertungsänderungen heißen überall „+12“, „−8“ oder „±0“, Favoriten stehen linksbündig, und ein Lauf ohne Fehler nennt keine verlorenen Leben bei „0“ mehr.',
+      },
+    ],
+  },
+  {
     version: '1.245.0', date: '2026-12-31', changes: [
       {
         en: 'Worksheets: “Empty sheet” is now the main button at the top of the page and asks for the name in a dialog.',

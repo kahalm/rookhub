@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Nước ép buộc — bắt đầu với các nước chiếu (danh sách: Chiếu, Ăn quân, Đe dọa).",
       "t1Capture": "Một nước ăn quân là chìa khóa — hãy đi theo danh sách: Chiếu, Ăn quân, Đe dọa.",
-      "t1Quiet": "Không chiếu cũng không ăn quân — hãy tìm nước êm tạo ra đe dọa quyết định (“Đe dọa” trong Chiếu–Ăn quân–Đe dọa).",
+      "t1Quiet": "Không chiếu cũng không ăn quân — chìa khóa là một nước êm. Hãy tự hỏi nó đe dọa, ngăn chặn hay chuẩn bị điều gì.",
       "t2Piece": "Đi quân {{piece}} của bạn.",
       "t3Move": "Đi {{move}}.",
       "flagTitle": "Đánh dấu các gợi ý này là kém",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Bạn muốn chơi ở đây thế nào?",
     "titleFor": "Bạn muốn chơi “{{scope}}” thế nào?",
-    "intro": "Lựa chọn của bạn được ghi nhớ trên thiết bị này.",
+    "intro": "Lựa chọn của bạn được ghi nhớ.",
     "training": "Chế độ luyện tập",
     "trainingDesc": "Quân cờ đứng yên: bạn chạm ô xuất phát và ô đích rồi tiếp tục đi các nước trong đầu.",
     "easy": "Chế độ dễ",

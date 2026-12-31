@@ -33,7 +33,7 @@ interface CategoryDef {
     <div class="lb-page">
       <h1 class="lb-title"><mat-icon>leaderboard</mat-icon> {{ 'leaderboards.title' | translate }}</h1>
 
-      <mat-button-toggle-group class="lb-period" [value]="period" (change)="onPeriod($event.value)" aria-label="Period">
+      <mat-button-toggle-group class="lb-period" [value]="period" (change)="onPeriod($event.value)" [attr.aria-label]="'leaderboards.title' | translate">
         <mat-button-toggle value="weekly">{{ 'leaderboards.period.weekly' | translate }}</mat-button-toggle>
         <mat-button-toggle value="monthly">{{ 'leaderboards.period.monthly' | translate }}</mat-button-toggle>
         <mat-button-toggle value="alltime">{{ 'leaderboards.period.alltime' | translate }}</mat-button-toggle>

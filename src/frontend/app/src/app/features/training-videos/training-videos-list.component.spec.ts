@@ -118,6 +118,28 @@ describe('TrainingVideosListComponent', () => {
       expect(c.query()).toBe('Läufer');
     });
 
+    it('Textsuche steht in der Adresse: Zurück aus einer Stunde zeigt sie wieder; leeres Feld beendet sie', async () => {
+      const searchText = jasmine.createSpy('searchText').and.returnValue(of({ hits: [hit({ move: 'Nf3', text: 'Der Plan' })], truncated: false }));
+      const fixture = await render({ list: () => of([]), searchText });
+      const c = fixture.componentInstance;
+      c.query.set('Läufer');
+      c.submit();
+      await fixture.whenStable();
+      expect(TestBed.inject(Router).parseUrl(url()).queryParams['q']).toBe('Läufer');
+      expect(searchText).toHaveBeenCalledTimes(1);
+      expect((fixture.nativeElement as HTMLElement).querySelector('.snippet')!.textContent).toContain('Nf3 Der Plan');
+      c.query.set('');
+      c.submit();
+      await fixture.whenStable();
+      expect(c.search()).toBeNull();
+      expect(c.hint()).toBeNull();
+      expect(url()).not.toContain('q=');
+      await TestBed.inject(Router).navigateByUrl('/?q=Turm');
+      await fixture.whenStable();
+      expect(searchText).toHaveBeenCalledWith('Turm');
+      expect(c.query()).toBe('Turm');
+    });
+
     it('Suche geleert, während sie noch läuft: ihre Treffer erscheinen nicht mehr, der Teil bleibt', async () => {
       const hits$ = new Subject<{ hits: TrainingSearchHit[]; truncated: boolean }>();
       const fixture = await render({ list: () => of([]), searchPosition: () => hits$ });

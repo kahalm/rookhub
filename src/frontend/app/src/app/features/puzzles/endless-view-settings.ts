@@ -127,15 +127,16 @@ export class EndlessViewSettings {
 
   /** Fragt beim ERSTEN Lauf nach der Spielweise; danach gilt die gemerkte Wahl ohne Dialog
    *  (SolveModeService). Ein Endless-Lauf ist eine Einheit → gefragt wird beim Start/Fortsetzen
-   *  eines Laufs, nicht bei jedem Puzzle darin. Steht das erste Puzzle schon, wird es mit der
-   *  frisch gewählten Spielweise neu aufgesetzt. */
-  askSolveMode(): void {
-    if (this.askSuppressed) return;
+   *  eines Laufs, nicht bei jedem Puzzle darin. `begin` (Lauf starten/fortsetzen) kommt erst NACH der
+   *  Wahl: vorher lief die Uhr hinter dem Dialog mit, im Zeitrennen auf Kosten des Laufs. */
+  askSolveMode(begin: () => void): void {
+    if (this.askSuppressed) { begin(); return; }
+    this.asking?.unsubscribe();   // zweiter Klick, während noch auf das Profil gewartet wird
     this.asking = this.h.solveMode.ensure(SOLVE_SCOPE, { scopeLabel: this.h.translate.instant('solveMode.scope.endless') })
       .subscribe(mode => {
         this.solveModeChoice = mode;
         this.applySolveModeLevel();
-        if (this.h.puzzle && this.h.isSolving) this.h.setupPuzzle(this.h.puzzle);
+        begin();
       });
   }
 

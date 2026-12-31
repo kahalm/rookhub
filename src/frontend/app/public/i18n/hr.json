@@ -2620,7 +2620,7 @@
     "hints": {
       "t1Check": "Forsirajući potez — počni od šahova (lista: šah, uzimanje, prijetnja).",
       "t1Capture": "Uzimanje je ključ — prođi listu: šah, uzimanje, prijetnja.",
-      "t1Quiet": "Nema šaha ni uzimanja — pronađi tihi potez s odlučujućom prijetnjom („P“ s liste šah–uzimanje–prijetnja).",
+      "t1Quiet": "Nema šaha ni uzimanja — ključ je tihi potez. Zapitaj se čime prijeti, što sprječava ili priprema.",
       "t2Piece": "Na potezu je {{piece}}.",
       "t3Move": "Igraj {{move}}.",
       "flagTitle": "Označi ove savjete kao loše",
@@ -4355,7 +4355,8 @@
     "sourceBook": "Zagonetka tečaja / knjige",
     "love": "U favorite",
     "loved": "U favoritima",
-    "loveLast": "Zadnja zagonetka",
+    "loveLast": "Zadnju zagonetku u favorite",
+    "unloveLast": "Ukloni zadnju zagonetku iz favorita",
     "emptyHint": "Nakon zagonetke dodirni srce da je spremiš ovdje.",
     "solvePuzzles": "Rješavaj zagonetke"
   },
@@ -5914,7 +5915,7 @@
   "solveMode": {
     "title": "Kako želiš igrati ovdje?",
     "titleFor": "Kako želiš igrati „{{scope}}“?",
-    "intro": "Odabir se pamti na ovom uređaju.",
+    "intro": "Odabir se pamti.",
     "training": "Trening način",
     "trainingDesc": "Figure ostaju na mjestu: dodirneš polazno i ciljno polje, a poteze nastavljaš igrati u glavi. Dok protivnik odgovara, već možeš unaprijed zadati svoj sljedeći potez.",
     "easy": "Jednostavan način",

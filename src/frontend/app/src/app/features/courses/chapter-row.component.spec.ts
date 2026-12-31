@@ -44,6 +44,7 @@ describe('ChapterRowComponent', () => {
     (el.querySelector('button.expander') as HTMLButtonElement).click();
     expect(toggled).toBe(1);
     expect(el.querySelector('button.expander')!.getAttribute('aria-expanded')).toBe('false');
+    expect(el.querySelector('button.expander')!.getAttribute('aria-label')).toBe(el.querySelector('.chapter-name')!.textContent);
   });
 
   it('aufgeklappt: Linien als Diagramm-Kacheln statt FEN-Text, Löschen nur für Verwalter', async () => {

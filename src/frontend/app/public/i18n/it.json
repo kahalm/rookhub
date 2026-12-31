@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Mossa forzante — inizia dagli scacchi (checklist: scacchi, prese, minacce).",
       "t1Capture": "La chiave è una presa — segui la checklist: scacchi, prese, minacce.",
-      "t1Quiet": "Niente scacco né presa — trova la mossa tranquilla che crea una minaccia decisiva (la “M” di scacchi–prese–minacce).",
+      "t1Quiet": "Niente scacco né presa — la chiave è una mossa tranquilla. Chiediti che cosa minaccia, impedisce o prepara.",
       "t2Piece": "Muovi il tuo {{piece}}.",
       "t3Move": "Gioca {{move}}.",
       "flagTitle": "Segnala questi suggerimenti come scadenti",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Come vuoi giocare qui?",
     "titleFor": "Come vuoi giocare “{{scope}}”?",
-    "intro": "La tua scelta viene ricordata su questo dispositivo.",
+    "intro": "La tua scelta viene ricordata.",
     "training": "Modalità allenamento",
     "trainingDesc": "I pezzi restano dove sono: tocchi la casa di partenza e quella di arrivo e continui a giocare le mosse a mente.",
     "easy": "Modalità facile",

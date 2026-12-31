@@ -539,6 +539,9 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
     Kalenderfenster (Name → Detailseite, 8.2) und die Zeilen der Merkliste. ClubHub — Karteizeilen (Name → Karteiblatt,
     die Telefonnummer bleibt eigenes Ziel) und Gruppenkarten (Name → Gruppenseite, 8.5). KidHubs Kacheln sind selbst
     Links; LeagueHub hat keine Kachel mit einem einzelnen Hauptziel.
+- **Aufklappen in einer Karte** ändert nur diese Karte: Solange in einem Kartenraster etwas offen ist, richtet es sich mit
+  `align-items: start` aus (Kurskarten: `.overview-grid:has(> .chapters-open)`), sonst wächst die Nachbarkarte leer mit und
+  ihre Knöpfe rutschen weg. (1.245.1)
 
 ### 5.3 Listen und Tabellen
 
@@ -1535,6 +1538,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   de „130.544“, en „130,544“; nie die rohe Zahl in den Text geben. Die Spielerkarte (LeagueHub und Spielervorbereitung) nutzt
   `cardCount` (`shared/player-card/card-lang.ts`) in der Kartensprache für alle Partiezahlen, auch Quellen, Eröffnungsbaum und
   Trainingslinien; Jahre und Elo nicht (d15).
+- **Änderung einer Wertung** mit Vorzeichen über `eloDeltaText` (`shared/elo-delta.util.ts`): „+12“, „−8“ (echtes Minuszeichen),
+  unverändert „±0“ statt „0“ oder „+0“. (1.245.1)
 - **Datum/Uhrzeit** in der App-Sprache (Locale-Daten für `en/de/hr/hu` registriert, `core/locale-data.ts`):
   deutsch „16.07.2026, 21:00“; Zeiträume „… – …“ (Halbgeviertstrich, r2-t-date-format); ClubHub TT.MM.JJJJ.
   **Datumsfelder** nie als `<input type="date">` (formatiert nach der Browsersprache: „10/10/2026“ in der deutschen
@@ -1611,7 +1616,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   `appSpokenMoves` (`shared/chess/spoken-moves.directive.ts`) am Knopf.
 - **Fließtext mit Zügen** (Partie-Zusammenfassung) trägt schon die Buchstaben seiner Sprache: ein erkannter Zug wird aus dem
   Zug selbst angezeigt (`summaryMoveText`), nie durch die Pipe über den Text (ungarisch „Bb8“ ist der Turm).
-- **Nie** für Eingabe, Speicherung, PGN-Export oder Schlüssel — dort bleibt Englisch.
+- **Nie** für Speicherung, PGN-Export oder Schlüssel — dort bleibt Englisch.
+- **Eingabefelder für Züge** nehmen die Figurenbuchstaben der Oberflächensprache und zeigen sie auch (Platzhalter, geladene und
+  am Brett gespielte Züge in EINER Schreibweise, nie Figurensymbole); englische Buchstaben gelten weiter, wo die Sprache sie
+  nicht selbst belegt. Vor Brett und Server übersetzt `englishMoves` (`shared/chess/keyboard-move.util.ts`). (1.245.1)
 - **Aufträge der Analyse**: der Zug im Titel steht als „15… Se5“ / „17. Sf6+“ (`jobTitleParts`), nie „15s Ne5“; eine Partie ohne
   Namen heißt „Ohne Titel“ bzw. „ohne Namen“, nie „? – ?“.
 - Gilt für Zuglisten, Explorer, Repertoires, Punktepartie, Engine-Linien, Zugbaum, Analyse-Aufträge, Korrektur
@@ -3123,6 +3131,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | 1.245.1 · RookHub, Durchklicken | Aufklappen in einer Karte lässt die Nachbarkarten, wie sie sind (5.2); Änderung einer Wertung „+12“/„−8“/„±0“ (5.13); Zugfelder in den Figurenbuchstaben der Sprache (5.14) | Knöpfe der Nachbarkarte rutschten weg; „0“ neben „+12“; Rekonstruktion lehnte „Sf3“ aus dem eigenen Platzhalter ab | /ui-design-clicker 31.12. |
 | 2026-12-31 | 1.245.0 · RookHub, Übersichten (d15) | Erklärsatz nur im Symbol am Titel, sichtbar allenfalls im Leerzustand (5.1, 8.1); „Leeres Blatt“ als Hauptknopf im Kopf der Aufgabenblätter mit Namensabfrage im Dialog, „Als Aufgabenblatt speichern“ umrandet (5.4, 8.1) | Fünf Übersichten, zwei Lagen für denselben Satz; das Anlegen saß in der Zwischenablage-Karte | Entscheidung User 31.12. |
 | 2026-12-31 | 1.245.0 · RookHub, Freundesvergleich (d15) | Themen-Vergleich ab 600 px mit Genauigkeit und Versuchen als eigenen Spalten unter einem Personenkopf; am Handy Klammer mit Erklärzeile (5.3) | Die Zahl in der Klammer war nirgends erklärt | Entscheidung User 31.12. |
 | 2026-12-31 | 1.245.0 · RookHub weltweit (d15) | Am Handy Erdteile in einer wischbaren Zeile, ohne „Zurück zur Welt“, Filter-Knopf in der Titelzeile; breit Chips und Kennzahlen in einer Zeile (8.1) | Die Karte begann erst bei 43 bis 56 % der Höhe | Entscheidung User 31.12. |

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, NgZone, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, NgZone, afterNextRender, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { TranslateService } from '@ngx-translate/core';
 import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
@@ -442,6 +442,8 @@ export class TrainingLinesComponent {
   private autoTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly destroyRef = inject(DestroyRef);
   private readonly zone = inject(NgZone);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly stopAuto = this.destroyRef.onDestroy(() => this.clearAuto());
 
   private clearAuto(): void {
@@ -461,7 +463,14 @@ export class TrainingLinesComponent {
     this.open.update(o => !o);
     if (this.open()) {
       if (this.stale()) void this.load({ repertoire: this.rememberedRepertoire(), color: this.wanted() });
+      afterNextRender(() => this.reveal(), { injector: this.injector });
     }
+  }
+
+  /** Der Knopf steht oben in der Karte, der Abschnitt unter dem Eröffnungsbaum: ist der offen, läge er sonst unter dem Rand. */
+  private reveal(): void {
+    const section = this.host.nativeElement.querySelector('.tl');
+    if (section && section.getBoundingClientRect().top > window.innerHeight * 0.75) section.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }
 
   /** Filter: '' = alle markierten (Vorgabe), sonst ein Repertoire. Die Farbe bleibt, wenn es sie dort gibt. */

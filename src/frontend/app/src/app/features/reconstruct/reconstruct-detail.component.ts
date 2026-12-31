@@ -82,7 +82,7 @@ export class ReconstructDetailComponent implements OnInit {
   readonly editingId = signal<number | null>(null);
   readonly editKind = signal<PartKind>(PartKind.Moves);
   /** Die bearbeitete Zugfolge (Text, Ausgangsstellung, Blätter-Stand) — siehe {@link ReconstructMovesDraft}. */
-  readonly draft = new ReconstructMovesDraft();
+  readonly draft = new ReconstructMovesDraft(() => this.translate.currentLang());
   /** Die bearbeitete Stellung (Stellungs-Teil). */
   editFen = START_FEN;
   editNote = '';
@@ -290,7 +290,7 @@ export class ReconstructDetailComponent implements OnInit {
     // Das Brett steht am ANFANG des Teils, nicht am Ende: man klickt es an, um zu sehen, wo es
     // losgeht, und blättert dann mit den Pfeiltasten durch.
     this.draft.ply.set(0);
-    this.draft.setText(part.moves ?? '');
+    this.draft.load(part.moves ?? '');
     if (part.kind === PartKind.Moves) this.focusBoard();
   }
 
@@ -327,7 +327,7 @@ export class ReconstructDetailComponent implements OnInit {
     const kind = this.editKind();
     const input: PartInput = {
       kind,
-      moves: kind === PartKind.Moves ? this.draft.text : null,
+      moves: kind === PartKind.Moves ? this.draft.english() : null,
       fen: kind === PartKind.Position ? this.editFen : null,
       fromPly: this.editFromPly ?? null,
       continuesPrevious: this.editContinues,

@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Ruch wymuszający — zacznij od szachów (lista: szachy, bicia, groźby).",
       "t1Capture": "Kluczem jest bicie — przejdź listę: szachy, bicia, groźby.",
-      "t1Quiet": "Bez szacha i bicia — znajdź cichy ruch, który stwarza decydującą groźbę („G” w: szachy–bicia–groźby).",
+      "t1Quiet": "Bez szacha i bicia — kluczem jest cichy ruch. Zastanów się, czym grozi, czemu zapobiega lub co przygotowuje.",
       "t2Piece": "Rusz figurą: {{piece}}.",
       "t3Move": "Zagraj {{move}}.",
       "flagTitle": "Oznacz te podpowiedzi jako złe",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Jak chcesz tu grać?",
     "titleFor": "Jak chcesz grać „{{scope}}”?",
-    "intro": "Twój wybór jest zapamiętywany na tym urządzeniu.",
+    "intro": "Twój wybór jest zapamiętywany.",
     "training": "Tryb treningowy",
     "trainingDesc": "Figury zostają na miejscu: stukasz pole startowe i docelowe, a ruchy rozgrywasz dalej w głowie.",
     "easy": "Tryb łatwy",

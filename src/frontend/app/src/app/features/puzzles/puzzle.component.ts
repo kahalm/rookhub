@@ -21,6 +21,7 @@ import { PuzzleStatusCardComponent } from './puzzle-status-card.component';
 import { ChallengeFriendsComponent } from './challenge-friends.component';
 import { SharePuzzleDialogComponent } from './share-puzzle-dialog.component';
 import { PuzzleService, PuzzleDto, PuzzleStatsDto } from './puzzle.service';
+import { PuzzleThemePipe } from './puzzle-theme.pipe';
 import { OfflineService } from '../../core/offline.service';
 import { OfflineQueueService } from '../../core/offline-queue.service';
 import { PuzzleDifficulty, StandardViewSettings } from './standard-view-settings';
@@ -66,7 +67,7 @@ export type PuzzleEndState = 'SOLVED' | 'FAILED' | 'ERROR';
   imports: [
     GoldIconComponent, CommonModule, FormsModule, MatCardModule, MatButtonModule, MatIconModule,
     MatProgressSpinnerModule, MatMenuModule, MatDialogModule, TranslatePipe, SanPipe, PuzzleBoardComponent, BoardFsActionsComponent,
-    PuzzleActionBarComponent, PuzzleStatusCardComponent, ChallengeFriendsComponent, PctPipe, IconLabelDirective
+    PuzzleActionBarComponent, PuzzleStatusCardComponent, ChallengeFriendsComponent, PctPipe, IconLabelDirective, PuzzleThemePipe
   ],
   templateUrl: './puzzle.component.html',
   styleUrls: ['./puzzle.component.scss'],

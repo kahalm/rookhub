@@ -1,4 +1,4 @@
-import { localizeSan, localizeSanText, parseKeyboardMove, pieceLettersFor } from './keyboard-move.util';
+import { englishMoves, localizeSan, localizeSanText, parseKeyboardMove, pieceLettersFor } from './keyboard-move.util';
 import { setSanNotation } from './san-notation';
 
 /** Codereview F2-004: getippte Züge — literale Stellungen, literale Erwartungen. */
@@ -136,6 +136,15 @@ describe('Zugschreibweise', () => {
     expect(localizeSanText('40.e8=N# und Kxe2.', 'de', 'figurine')).toBe('40.e8=♘# und ♔xe2.');
     for (const w of ['Bauer', 'Remis', 'R4', 'König', 'Kb', 'K.o.', 'O-O'])
       expect(localizeSanText(w, 'de', 'figurine')).withContext(w).toBe(w);
+  });
+
+  it('getippte Zugfolge wird englisch', () => {
+    expect(englishMoves('1. e4 e5 2. Sf3 Lc5 3.Dxf7+ Sbd7 e8=D Txa8D', 'de')).toBe('1. e4 e5 2. Nf3 Bc5 3.Qxf7+ Nbd7 e8=Q Rxa8Q');
+    expect(englishMoves('Nf3 O-O 1-0', 'de')).toBe('Nf3 O-O 1-0');
+    expect(englishMoves('♘f3', 'de')).toBe('Nf3');
+    expect(englishMoves('Be1 Fc4 Hf3', 'hu')).toBe('Re1 Bc4 Nf3');
+    expect(englishMoves('Bc4 Hf3', 'hu', 'english')).toBe('Bc4 Nf3');
+    expect(englishMoves('Der Bauer', 'de')).toBe('Der Bauer');
   });
 
   it('Englisch lässt alles stehen', () => {

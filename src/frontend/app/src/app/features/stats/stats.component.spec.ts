@@ -202,6 +202,7 @@ describe('StatsComponent', () => {
     expect(item).toBeTruthy();
     expect(item.getAttribute('href')).toBe('/puzzles/1');
     expect(item.textContent).toContain('+28');
+    expect([0, -8].map(n => fixture.componentInstance.eloDelta(n))).toEqual(['±0', '−8']);
     // z2 (z2-rk-stats-letzte-liste): die Zahl ist als Puzzle-Wertung beschriftet, ein Pfeil zeigt die antippbare Zeile.
     expect(item.textContent).toContain('stats.puzzleRating');
     expect(item.querySelector('mat-icon.ri-go')?.textContent?.trim()).toBe('chevron_right');

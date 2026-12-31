@@ -1,3 +1,4 @@
+import { eloDeltaText } from '../../shared/elo-delta.util';
 import { Component, Input, Output, EventEmitter, ChangeDetectionStrategy, input, output } from '@angular/core';
 import { formatPuzzleTime } from './puzzle-format.util';
 import { CommonModule } from '@angular/common';
@@ -207,9 +208,9 @@ const CK = {
                 }
                 @if (lastEloChange != null) {
                   @if (lastEloChange < 0) {
-                    <span class="psc-elo psc-elo-down">{{ lastEloChange }}</span>
+                    <span class="psc-elo psc-elo-down">{{ eloDelta(lastEloChange) }}</span>
                   } @else {
-                    <span class="psc-elo psc-elo-up">+{{ lastEloChange }}</span>
+                    <span class="psc-elo psc-elo-up">{{ eloDelta(lastEloChange) }}</span>
                   }
                 }
                 @if (elapsedSeconds !== null) {
@@ -279,7 +280,7 @@ const CK = {
                   <p class="psc-hint">{{ ck.gaveUpSubtext | translate }}</p>
                 }
                 @if (lastEloChange != null) {
-                  <span class="psc-elo psc-elo-down">{{ lastEloChange }}</span>
+                  <span class="psc-elo psc-elo-down">{{ eloDelta(lastEloChange) }}</span>
                 }
                 @if (solutionHidden) {
                   <!-- Matt nach Fehlzug: das Matt bleibt stehen, die Lösung erst auf Wunsch (2026-10-23). -->
@@ -378,6 +379,7 @@ export class PuzzleStatusCardComponent {
   @Input() hasMadeFirstMove = false;
   @Input() alternativeSolve = false;
   @Input() lastEloChange: number | null = null;
+  readonly eloDelta = eloDeltaText;
   @Input() solvedCountdown = 0;
   /** „Weiter"-Knopf im Gelöst-Zustand zeigen. Aus für direkt geteilte Einzel-Puzzles (stehen bleiben). */
   @Input() showNext = true;

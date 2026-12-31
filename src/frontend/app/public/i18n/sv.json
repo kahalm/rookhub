@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Forcerande drag — börja med schackerna (checklista: schackar, slag, hot).",
       "t1Capture": "Ett slag är nyckeln — gå igenom checklistan: schackar, slag, hot.",
-      "t1Quiet": "Ingen schack eller slag — hitta det tysta draget som skapar ett avgörande hot (”H” i schackar–slag–hot).",
+      "t1Quiet": "Ingen schack eller slag — nyckeln är ett tyst drag. Fråga dig vad det hotar, hindrar eller förbereder.",
       "t2Piece": "Flytta din {{piece}}.",
       "t3Move": "Spela {{move}}.",
       "flagTitle": "Markera de här ledtrådarna som dåliga",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Hur vill du spela här?",
     "titleFor": "Hur vill du spela ”{{scope}}”?",
-    "intro": "Ditt val sparas på den här enheten.",
+    "intro": "Ditt val sparas.",
     "training": "Träningsläge",
     "trainingDesc": "Pjäserna står kvar: du trycker på start- och målrutan och fortsätter spela dragen i huvudet.",
     "easy": "Lätt läge",

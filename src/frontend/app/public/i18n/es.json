@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Jugada forzante: empieza por los jaques (lista: jaques, capturas, amenazas).",
       "t1Capture": "Una captura es la clave: sigue la lista: jaques, capturas, amenazas.",
-      "t1Quiet": "Ni jaque ni captura: encuentra la jugada tranquila que crea una amenaza decisiva (la “A” de jaques–capturas–amenazas).",
+      "t1Quiet": "Ni jaque ni captura: la clave es una jugada tranquila. Pregúntate qué amenaza, qué impide o qué prepara.",
       "t2Piece": "Mueve tu {{piece}}.",
       "t3Move": "Juega {{move}}.",
       "flagTitle": "Marcar estas pistas como malas",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "¿Cómo quieres jugar aquí?",
     "titleFor": "¿Cómo quieres jugar “{{scope}}”?",
-    "intro": "Tu elección se recuerda en este dispositivo.",
+    "intro": "Tu elección se recuerda.",
     "training": "Modo entrenamiento",
     "trainingDesc": "Las piezas se quedan donde están: tocas la casilla de origen y la de destino y sigues haciendo las jugadas mentalmente.",
     "easy": "Modo fácil",

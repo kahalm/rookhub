@@ -2196,7 +2196,7 @@
     "hints": {
       "t1Check": "Kényszerítő lépés — kezdd a sakkokkal (ellenőrzőlista: sakk, ütés, fenyegetés).",
       "t1Capture": "Egy ütés a kulcs — vedd végig az ellenőrzőlistát: sakk, ütés, fenyegetés.",
-      "t1Quiet": "Nincs sakk, nincs ütés — találd meg a csendes lépést, amely döntő fenyegetést hoz (a sakk–ütés–fenyegetés lista „F”-je).",
+      "t1Quiet": "Nincs sakk, nincs ütés — a kulcs egy csendes lépés. Kérdezd meg magadtól, mit fenyeget, mit akadályoz meg vagy mit készít elő.",
       "t2Piece": "A {{piece}} lép.",
       "t3Move": "Játszd: {{move}}.",
       "flagTitle": "Jelöld meg rossznak ezeket a tippeket",
@@ -4867,7 +4867,8 @@
     "sourceBook": "Tanfolyam-⁠/könyvfeladvány",
     "love": "Kedvencekhez",
     "loved": "Kedvenc",
-    "loveLast": "Utolsó feladvány",
+    "loveLast": "Utolsó feladvány a kedvencekhez",
+    "unloveLast": "Utolsó feladvány törlése a kedvencekből",
     "emptyHint": "Egy feladvány után koppints a szívre, hogy itt gyűjtsd.",
     "solvePuzzles": "Feladványok megoldása"
   },
@@ -7140,7 +7141,7 @@
   "solveMode": {
     "title": "Hogyan szeretnél itt játszani?",
     "titleFor": "Hogyan szeretnéd játszani ezt: „{{scope}}”?",
-    "intro": "A választásodat ezen az eszközön megjegyezzük.",
+    "intro": "A választásodat megjegyezzük.",
     "training": "Edzésmód",
     "trainingDesc": "A bábuk a helyükön maradnak: megérinted a kiinduló és a célmezőt, a lépéseket pedig fejben játszod tovább. Amíg az ellenfél válaszol, már előre megadhatod a következő lépésedet.",
     "easy": "Egyszerű mód",

@@ -396,6 +396,9 @@ describe('CourseBrowseComponent', () => {
 /** UI-Sweep 2026-10-11 (d2-rk-browse-*): Brett ist die Hauptsache — am Handy vor der Liste, groß mit der Höhe wachsend. */
 describe('CourseBrowseComponent Layout', () => {
   const css = ((CourseBrowseComponent as any).ɵcmp.styles as string[]).join('\n').replace(/\s+/g, ' ');
+  it('Linienliste rollt nie waagrecht', () => {
+    expect(css).toMatch(/\.line-list[^{]*\{[^}]*overflow: hidden auto/);
+  });
   it('stellt einspaltig das Brett vor die Linienliste und kürzt am Handy den Titel', () => {
     const single = css.slice(css.indexOf('@media (max-width: 899.98px)'));
     expect(single).toMatch(/\.board-pane[^{]*\{ ?order: -1/);

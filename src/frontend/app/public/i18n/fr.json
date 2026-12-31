@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Coup forcing — commencez par les échecs (checklist : échecs, prises, menaces).",
       "t1Capture": "Une prise est la clé — suivez la checklist : échecs, prises, menaces.",
-      "t1Quiet": "Ni échec ni prise — trouvez le coup tranquille qui crée une menace décisive (le « M » de échecs–prises–menaces).",
+      "t1Quiet": "Ni échec ni prise — la clé est un coup tranquille. Demandez-vous ce qu'il menace, empêche ou prépare.",
       "t2Piece": "Jouez votre {{piece}}.",
       "t3Move": "Jouez {{move}}.",
       "flagTitle": "Signaler ces indices comme mauvais",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Comment voulez-vous jouer ici ?",
     "titleFor": "Comment voulez-vous jouer « {{scope}} » ?",
-    "intro": "Votre choix est mémorisé sur cet appareil.",
+    "intro": "Votre choix est mémorisé.",
     "training": "Mode entraînement",
     "trainingDesc": "Les pièces restent en place : vous touchez la case de départ et d'arrivée et continuez à jouer les coups de tête.",
     "easy": "Mode facile",

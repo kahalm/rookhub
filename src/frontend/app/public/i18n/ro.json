@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Mutare forțată — începe cu șahurile (listă: șahuri, capturi, amenințări).",
       "t1Capture": "O captură este cheia — parcurge lista: șahuri, capturi, amenințări.",
-      "t1Quiet": "Fără șah sau captură — găsește mutarea liniștită care creează o amenințare decisivă („A” din șahuri–capturi–amenințări).",
+      "t1Quiet": "Fără șah sau captură — cheia este o mutare liniștită. Întreabă-te ce amenință, ce împiedică sau ce pregătește.",
       "t2Piece": "Mută piesa: {{piece}}.",
       "t3Move": "Joacă {{move}}.",
       "flagTitle": "Marchează aceste indicii ca proaste",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Cum vrei să joci aici?",
     "titleFor": "Cum vrei să joci „{{scope}}”?",
-    "intro": "Alegerea ta este memorată pe acest dispozitiv.",
+    "intro": "Alegerea ta este memorată.",
     "training": "Mod antrenament",
     "trainingDesc": "Piesele rămân pe loc: atingi câmpul de plecare și cel de sosire și continui mutările în minte.",
     "easy": "Mod ușor",

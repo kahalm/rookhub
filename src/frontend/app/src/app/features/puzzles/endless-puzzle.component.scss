@@ -90,7 +90,7 @@
     }
     .theme-filter-bar mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .theme-chip {
-      padding: 2px 8px; border-radius: 10px; text-transform: capitalize;
+      padding: 2px 8px; border-radius: 10px;
       background: color-mix(in srgb, currentColor 10%, transparent);
       transition: background 0.2s, color 0.2s;
     }

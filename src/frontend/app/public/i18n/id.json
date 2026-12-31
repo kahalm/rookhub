@@ -1822,7 +1822,7 @@
     "hints": {
       "t1Check": "Langkah memaksa — mulai dengan skak (daftar periksa: Skak, Tangkapan, Ancaman).",
       "t1Capture": "Sebuah tangkapan adalah kuncinya — ikuti daftar periksa: Skak, Tangkapan, Ancaman.",
-      "t1Quiet": "Tanpa skak atau tangkapan — temukan langkah tenang yang membuat ancaman menentukan (“A” dalam Skak–Tangkapan–Ancaman).",
+      "t1Quiet": "Tanpa skak atau tangkapan — kuncinya langkah tenang. Tanyakan apa yang diancam, dicegah, atau dipersiapkannya.",
       "t2Piece": "Gerakkan {{piece}} Anda.",
       "t3Move": "Mainkan {{move}}.",
       "flagTitle": "Tandai petunjuk ini sebagai buruk",
@@ -4610,7 +4610,7 @@
   "solveMode": {
     "title": "Bagaimana Anda ingin bermain di sini?",
     "titleFor": "Bagaimana Anda ingin memainkan “{{scope}}”?",
-    "intro": "Pilihan Anda diingat di perangkat ini.",
+    "intro": "Pilihan Anda diingat.",
     "training": "Mode latihan",
     "trainingDesc": "Bidak tetap di tempatnya: Anda mengetuk petak awal dan tujuan dan terus memainkan langkah di kepala.",
     "easy": "Mode mudah",
