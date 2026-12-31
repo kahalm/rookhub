@@ -4781,7 +4781,7 @@
       "foreignLine": "This line is not part of your analysis yet. Play a move of your own in it to annotate it.",
       "tab": {
         "label": "Game sections",
-        "comment": "Comment",
+        "moves": "Moves",
         "lookup": "Look up"
       },
       "state": {

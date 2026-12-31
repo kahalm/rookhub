@@ -49,10 +49,17 @@ export function notesOf(root: AnalysisNode): Map<AnalysisNode, Notes> {
  */
 export function graft(own: AnalysisNode, into: AnalysisNode, before: ReadonlyMap<AnalysisNode, Notes>): Map<AnalysisNode, AnalysisNode> {
   const at = new Map<AnalysisNode, AnalysisNode>([[own, into]]);
+  const place = (n: AnalysisNode): AnalysisNode => {
+    let target = at.get(n);
+    if (!target) at.set(n, target = addMove(place(n.parent!), n));
+    return target;
+  };
   for (const n of [own, ...flatNodes(own)]) {
-    const target = n === own ? into : addMove(at.get(n.parent!)!, n);
-    at.set(n, target);
     const old = before.get(n);
+    // Nur aus dem PGN und im gespeicherten Baum nicht (mehr) da: dort gelöscht — es kommt nur zurück, wenn Eigenes daran hängt.
+    const kept = n === own || at.get(n.parent!)?.children.some(c => c.uci === n.uci);
+    if (old && !kept && n.glyph === old.glyph && n.evaluation === old.evaluation && n.comment === old.comment) continue;
+    const target = place(n);
     if (n.glyph && n.glyph !== old?.glyph) target.glyph = n.glyph;
     if (n.evaluation && n.evaluation !== old?.evaluation) target.evaluation = n.evaluation;
     if (n.comment && n.comment !== old?.comment && n.comment !== target.comment) {

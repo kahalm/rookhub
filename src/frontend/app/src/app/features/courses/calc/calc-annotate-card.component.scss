@@ -37,7 +37,7 @@
   line-height: 1.2;
   cursor: pointer;
 
-  &:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
+  &:hover:not(.calc-sym--on) { background: color-mix(in srgb, currentColor 10%, transparent); }
 
   mat-icon { font-size: 16px; width: 16px; height: 16px; vertical-align: middle; }
 }
@@ -70,6 +70,15 @@
     color: inherit;
     font: inherit;
   }
+}
+
+/* Leiste unter dem Brett der Partieseite: Symbole in einer Reihe, darunter das Feld bis etwa acht Zeilen. */
+.strip {
+  box-shadow: none; background: none; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 10px;
+  mat-card-content { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; }
+  .calc-symbols { display: contents; }
+  .calc-sym { min-width: 1.9rem; }
+  .calc-comment-row { flex: 1 1 100%; margin: 0; textarea { min-height: 36px; max-height: 12.5em; line-height: 1.4; overflow: auto; } }
 }
 
 /* d12-rk-live-bewertung-tippziele-klein: am Touch-Gerät Symbolknöpfe und Kommentarfeld mindestens 44 × 44 px (DESIGN 2/7) —

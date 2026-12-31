@@ -224,37 +224,6 @@ export const SHARED_GAME_STYLES = `
       display: flex; align-items: center; justify-content: center; background: var(--mat-sys-surface-container-low);
       border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent);
     }
-    /* Eigene Partie: zwei Spalten statt drei (Nutzerwunsch 2026-12-31, wie bei Lichess) — Brett | Engine-Zeile und Zugliste,
-       alles Weitere in Reitern. Ihr Platz steht NUR in grid-template-areas: „tabs“ unter „moves“ statt unter „board“, und sie
-       sitzen rechts. */
-    @media (min-width: 769px) {
-      .viewer.own {
-        --moves-width: clamp(280px, 30vw, 520px); --side-width: 0px;
-        --board-size: clamp(360px, min(calc(100vh - 250px - var(--recap-room, 0px)), calc(96vw - var(--moves-width) - 100px)), var(--board-max, 760px));
-      }
-      .own .body, .own .body.training {
-        display: grid; gap: 12px 20px; align-items: start; grid-template-columns: var(--board-size) var(--moves-width);
-        grid-template-areas: "board moves" "tabs moves"; grid-template-rows: min-content 1fr;
-      }
-      .own .board-section { grid-area: board; }
-      .own .moves-section, .own .train-section { grid-area: moves; }
-      /* Immer so hoch wie die linke Spalte samt Reitern: viele Varianten brauchen Platz. Die Liste selbst zählt für die Höhe nicht. */
-      .own .moves-section { align-self: stretch; height: auto; min-height: var(--board-size); contain: size; }
-      .own .side-section { display: block; grid-area: tabs; max-height: none; overflow: visible; padding: 0; }
-    }
-    .moves-head { flex: none; }
-    .own .moves-section > .live-slot { flex: 0 1 auto; padding: 6px; box-sizing: border-box; }
-    .own .engine-line-bar { flex: none; width: auto; margin: 0; border-radius: 0; }
-    /* Eigene Partie: nur die Liste scrollt, Kopf und Fuß stehen fest daneben. So bleiben die Schalter beim Blättern
-       erreichbar, und die Live-Leiste nimmt nur der Liste Platz weg. */
-    .own .moves-section { overflow: hidden; background: none; }
-    .own .moves-section > app-move-list {
-      display: grid; grid-auto-rows: max-content; flex: 1 1000 auto; min-height: 96px; overflow: auto; scroll-padding-bottom: 30px;
-      background:
-        linear-gradient(to bottom, transparent, var(--mat-sys-surface-container-low) 70%) left 0 bottom / 100% 32px no-repeat local,
-        radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent) left 0 bottom / 100% 14px no-repeat scroll;
-    }
-    .own .moves-foot { position: static; height: auto; min-height: 45px; padding: 0 4px; }
     /* b1-rk-partie-zugliste-schatten (Nachprüfung): die innere .move-list (height 100 %, overflow auto) war der eigentliche
        Scroller, der Schatten auf .moves-section griff so nur am Handy. Als Block ohne feste Höhe bleibt die Liste so hoch
        wie ihr Inhalt — es scrollt .moves-section samt Schattenmuster (Laptop, PC, Breitbild). */
@@ -285,8 +254,6 @@ export const SHARED_GAME_STYLES = `
       /* Trainer am Handy direkt unter dem Brett, volle Breite (flex-basis wäre in der Spalte eine HÖHE). */
       .train-section { flex: 0 0 auto; max-width: none; }
       .moves-section { order: 2; }
-      /* Eigene Partie: Brett, Engine-Zeile mit den Zügen, dann die Reiter. */
-      .own .side-section { order: 3; }
       .board-section { width: 100%; max-width: 100%; align-items: center; }
       .board-wrap { width: 100%; }
       .board-wrap app-chess-board { width: 100%; }
@@ -301,7 +268,6 @@ export const SHARED_GAME_STYLES = `
         width: 100%; height: auto; max-height: 40vh;
         border-left: none; border-right: none; border-radius: 0; border-bottom: none;
       }
-      .own .moves-section { max-height: 60vh; }
     }
     /* a1-rk-brettleiste-plus: am Handy rücken die Nebenknöpfe auf 36 px zusammen (wie im Analysebrett), damit ◀ ▶ je
        ≥ 56 px breit bleiben — mit dem „+" waren es bei 390 px nur ~30 px. */

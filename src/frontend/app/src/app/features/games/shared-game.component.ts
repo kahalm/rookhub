@@ -1,7 +1,5 @@
 import { leagueHubUrl } from '../../core/partner-site';
-import {
-  Component, DoCheck, OnInit, HostListener, inject, ChangeDetectionStrategy, signal, viewChild, DestroyRef, Injector, ElementRef,
-} from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, DestroyRef, DoCheck, ElementRef, HostListener, Injector, OnInit, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -11,7 +9,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
-import { MoveListComponent, MoveListMark } from '../../shared/pgn-viewer/move-list.component';
+import { MoveListComponent, MoveListMark, scrollIntoContainer } from '../../shared/pgn-viewer/move-list.component';
 import { ClockChartComponent } from '../../shared/pgn-viewer/clock-chart.component';
 import { PgnViewerService } from '../../shared/pgn-viewer/pgn-viewer.service';
 import { PreferencesService } from '../../core/preferences.service';
@@ -49,6 +47,7 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ShortcutId, available, isFirstKey, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SHARED_GAME_STYLES } from './shared-game.styles';
+import { OWN_GAME_STYLES } from './own-game.styles';
 import { gameSourceLabel } from './game-source';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
@@ -66,6 +65,7 @@ import { apiErrorText } from '../../core/api-error';
 import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 import { GameStudyNotesComponent } from './game-study-notes.component';
 import { GameStudyTabsComponent } from './game-study-tabs.component';
+import { GameTabsState } from './game-tabs-state';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { formatResult } from '../../shared/format/result';
 
@@ -94,7 +94,7 @@ const TAP_MAX_MS = 500;
   ],
   providers: [PgnViewerService, GameActionsService],
   templateUrl: './shared-game.component.html',
-  styles: [SHARED_GAME_STYLES]
+  styles: [SHARED_GAME_STYLES, OWN_GAME_STYLES]
 })
 export class SharedGameComponent implements OnInit, DoCheck {
   protected readonly formatResult = formatResult;
@@ -182,7 +182,16 @@ export class SharedGameComponent implements OnInit, DoCheck {
   readonly reviewStatus = signal<GameEvalsStatus>('none');
   private readonly review = viewChild(GameReviewComponent);
   private readonly studyTools = viewChild(GameStudyToolsComponent);
-  private readonly studyTabs = viewChild(GameStudyTabsComponent);
+  /** Reiter der eigenen Partie: Platz und Auswahl. */
+  readonly tabs = new GameTabsState();
+  private readonly cdr = inject(ChangeDetectorRef);
+  /** Ausgeblendet verliert die Zugliste ihre Scroll-Stelle: beim Wiederzeigen zurück zum Zug auf dem Brett. */
+  private readonly movesBack = afterRenderEffect(() => {
+    if (!this.tabs.movesShown() || !this.own) return;
+    const list = (this.host.nativeElement as HTMLElement).querySelector('.moves-section app-move-list');
+    const active = list?.querySelector<HTMLElement>('.var-move.active') ?? list?.querySelector<HTMLElement>('.move.active');
+    if (active) scrollIntoContainer(active, true);
+  });
   private readonly studyNotes = viewChild(GameStudyNotesComponent);
   /** „Eigene Fehler nachspielen": Fehlerliste, Seite, Sitzung, Selbststart, Meldungen (Zerlegung Z26). */
   readonly trainer = new GameTrainingController({
@@ -311,7 +320,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
   /** Tab verborgen oder geschlossen: der gedrosselte Stand geht sofort hinaus. */
   @HostListener('document:visibilitychange')
   @HostListener('window:pagehide')
-  flushStudy(): void { this.study.flush(); }
+  flushStudy(): void { this.studyNotes()?.saveComment(); this.study.flush(); }
 
   /** Grobe Zeiger (Handy, Tablet): dort heißt ein Tipp aufs Brett „blättern", gezogen wird per Drag. */
   readonly coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
@@ -832,8 +841,15 @@ export class SharedGameComponent implements OnInit, DoCheck {
   }
 
   private openNotes(): void {
-    this.studyTabs()?.show('comment');
+    if (this.studyNotes()?.focus() !== false) return;
+    this.tabs.select('moves');   // am Handy gehört die Kommentarzeile zum Reiter „Züge“
+    this.cdr.detectChanges();
     this.studyNotes()?.focus();
+  }
+
+  /** Gehalten wiederholt sich nur das Blättern — Entf löschte sonst Zug um Zug die ganze Variante. */
+  private heldSwitch(event: KeyboardEvent, id: ShortcutId): boolean {
+    return event.repeat && !['first', 'last', 'variantUp', 'variantDown'].includes(id) && this.shortcuts().includes(id);
   }
 
   /** Tasten nur der eigenen Partie; `false` = hier gibt es dafür gerade nichts, die Taste bleibt der Seite. */
@@ -880,6 +896,6 @@ export class SharedGameComponent implements OnInit, DoCheck {
     // wie gewohnt in der Partie.
     if (id === 'previous') { event.preventDefault(); this.navPrev(); }
     else if (id === 'next') { event.preventDefault(); this.navNext(); }
-    else if (this.own && id && this.ownShortcut(id)) event.preventDefault();
+    else if (this.own && id && (this.heldSwitch(event, id) || this.ownShortcut(id))) event.preventDefault();
   }
 }

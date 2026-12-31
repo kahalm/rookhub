@@ -4781,7 +4781,7 @@
       "foreignLine": "Diese Linie gehört noch nicht zu deiner Analyse. Zieh darin einen eigenen Zug, dann kannst du sie anmerken.",
       "tab": {
         "label": "Bereiche zur Partie",
-        "comment": "Kommentar",
+        "moves": "Züge",
         "lookup": "Nachschlagen"
       },
       "state": {

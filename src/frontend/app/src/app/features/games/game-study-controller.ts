@@ -139,10 +139,20 @@ export class GameStudyController {
   setEvaluation(evaluation: string): void { this.annotate(n => { n.evaluation = n.evaluation === evaluation ? undefined : evaluation; }); }
   clearNotes(): void { this.annotate(n => { n.glyph = undefined; n.evaluation = undefined; }); }
 
+  /** Derselbe Zug im heutigen Baum — der gespeicherte kann inzwischen eingetroffen sein. */
+  resolve(node: AnalysisNode): AnalysisNode | null {
+    if (!this.active()) return null;
+    let at: AnalysisNode | null = this.root;
+    if (rootOf(node) === at) return node;
+    for (const n of pathTo(node)) at = at?.children.find(c => c.uci === n.uci) ?? null;
+    return at;
+  }
+
   setComment(node: AnalysisNode, comment: string): void {
     const text = comment.trim() || undefined;
-    if (text === node.comment || rootOf(node) !== this.root) return;
-    node.comment = text;
+    const at = this.resolve(node);
+    if (!at || text === at.comment) return;
+    at.comment = text;
     this.changed();
   }
 
@@ -154,7 +164,7 @@ export class GameStudyController {
     this.changed();
     this.show(parent);
     return () => {
-      if (rootOf(parent) !== this.root || parent.children.some(c => c.uci === node.uci)) return;
+      if (!this.session || rootOf(parent) !== this.root || parent.children.some(c => c.uci === node.uci)) return;
       node.parent = parent;
       parent.children.splice(at, 0, node);
       this.changed();

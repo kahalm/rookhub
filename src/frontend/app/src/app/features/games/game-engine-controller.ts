@@ -165,7 +165,11 @@ export class GameEngineController {
   chooseLiveEngine(e: ExternalEngineInfo | null): void {
     try { localStorage.setItem(ANALYSIS_PROVIDER_KEY, e?.id ?? 'wasm'); } catch { /* kein Speicher: gilt nur jetzt */ }
     const session = this.live();
-    if (!session || this.lineOnly()) { this.toggleLive(); return; }
+    if (!session || this.lineOnly()) {
+      if (!e) session?.useBrowser();   // die angehaltene Sitzung kann noch an einer externen Engine hängen
+      this.toggleLive();
+      return;
+    }
     if (e) session.useRemote(e, (id, work) => this.externalEngines.analyse(id, work));
     else session.useBrowser();
   }

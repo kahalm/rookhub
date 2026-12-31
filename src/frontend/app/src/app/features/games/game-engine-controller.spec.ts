@@ -112,6 +112,13 @@ describe('GameEngineController', () => {
     expect(sessions.length).toBe(1);
   });
 
+  it('Engine-Wahl „Browser“ löst eine angehaltene Sitzung von der externen Engine', () => {
+    ctl.play({ from: 'e2', to: 'e4', san: 'e4', fen: 'x' } as never);
+    ctl.chooseLiveEngine(null);
+    expect(sessions[0].useBrowser).toHaveBeenCalled();
+    expect(ctl.liveOn()).toBeTrue();
+  });
+
   it('listet Live-Engines nur angemeldet und ohne Hintergrund-Engines', () => {
     ctl.loadLiveEngines();
     expect(engines.listEngines).not.toHaveBeenCalled();

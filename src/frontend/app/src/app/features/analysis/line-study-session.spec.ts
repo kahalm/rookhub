@@ -267,6 +267,33 @@ describe('LineStudySession (ohne Engine, 0.855.0)', () => {
       expect(saveErrors).toEqual([]);
     });
 
+    it('im gespeicherten Baum gelöschte PGN-Variante kommt beim Einmischen nicht zurück, außer es hängt Eigenes daran', fakeAsync(() => {
+      const c5 = playUci(root.children[0], 'c7c5')!, d5 = playUci(root.children[0], 'd7d5')!;
+      const answer = new Subject<LineStudy>();
+      api.get = () => answer;
+      const s = lazy();
+      s.start(true);
+      current = playUci(d5, 'e4d5')!;
+      s.schedule();
+      answer.next({ ...study, tree: { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }] } });
+      expect(c5.parent).toBeTruthy();
+      expect(ucis(0).sort()).toEqual(['d7d5', 'e2e4', 'e4d5', 'e7e5']);
+      s.destroy();
+    }));
+
+    it('ohne sichtbare Bewertungen keine Dauerabfrage', fakeAsync(() => {
+      const asked = spyOn(api, 'evals').and.callThrough();
+      api.get = () => of({ ...study, tree: { n: [{ p: -1, u: 'e2e4' }] } });
+      const s = lazy();
+      s.start(true);
+      tick(3 * LineStudySession.PollMs);
+      expect(asked).not.toHaveBeenCalled();
+      evals = { revealed: true, analyzed: 3, total: 3, nodes: [] };
+      s.revealWhenReady();
+      expect(asked).toHaveBeenCalledTimes(1);
+      s.destroy();
+    }));
+
     it('Züge während des Ladens und nach einem Ladefehler gehen nicht verloren', fakeAsync(() => {
       api.get = () => throwError(() => ({ status: 500 }));
       const s = lazy();

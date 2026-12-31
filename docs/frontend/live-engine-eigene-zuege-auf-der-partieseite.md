@@ -53,9 +53,13 @@ Gilt nur für die eigene Partie. Teilen-Link und Vereinspartie: eigene Züge ble
 - **Bewertungen** (`evalsShown`): aus, bis die Vorgabe des Nutzers da ist (`analyze.choice`: `engine` = an, sonst aus), damit nichts aufblitzt. Der Schalter
   gilt für Kurve, Klassen, Pfeil, Symbol an der Figur, „Kurz erzählt“ und die Werte an eigenen Zügen; er wird nicht gemerkt.
 - **„Partie analysieren“** startet ohne Rückfrage und ändert den Schalter nicht. Die Partienliste fragt weiter.
-- **Aufbau**: `game-study-head` (Schalter, Speicherstand), `app-move-list`, `game-study-tools` (Fuß), `game-study-tabs` mit `game-study-notes` (Karte des
-  Kalkulations-Modus). Der Platz der Reiter steht NUR in `grid-template-areas` (`shared-game.styles.ts`): `"tabs moves"` legt sie unter das Brett. Alle Reiter
-  bleiben im DOM, weil der Rückblick der Seite die Fehler und den Analysestand liefert.
+- **Aufbau**: `game-study-head` (Schalter, Speicherstand), `game-study-notes` (Kommentarzeile unter dem Brett, Karte des Kalkulations-Modus mit `strip`),
+  `game-study-tabs` (Reiter), `app-move-list`, `game-study-tools` (Fuß). Wo die Reiter stehen und welcher offen ist, hält `GameTabsState`
+  (`game-tabs-state.ts`): gemessen wird der Platz unter der Knopfleiste abzüglich einer FESTEN Höhe für die Kommentarzeile, und nie, solange ein Textfeld den
+  Fokus hat. Umgestellt wird nur das Raster (`.below`, `own-game.styles.ts`); kein Element wird umgehängt oder neu gebaut. Alle Reiter bleiben im DOM, weil
+  der Rückblick der Seite die Fehler und den Analysestand liefert.
+- **Kommentar-Entwurf**: gehört dem Zug, an dem er begonnen wurde. Gesichert wird beim Verlassen des Felds, beim Tippen an einem anderen Zug und beim Schließen
+  der Seite; trifft inzwischen der gespeicherte Baum ein, findet `resolve()` denselben Zug darin.
 - **Alte Adressen**: `?blind=1` und `?ask=1` bleiben auf der Seite und fallen aus der Adresse (`blind` = Bewertungen aus). `/analysis?game=/games/<id>` führt
   über `own-game-redirect.guard.ts` hierher.
 - **Tasten**: `e` Engine, `w` Bewertungen, `a` Analysebrett, `n` Kommentar, ↑/↓ Nachbarlinie, Pos1/Ende, Esc zurück zur Partie, Entf löscht die eigene Variante ab hier.

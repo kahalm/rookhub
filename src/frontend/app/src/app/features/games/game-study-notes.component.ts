@@ -5,15 +5,15 @@ import { CalcAnnotateCardComponent } from '../courses/calc/calc-annotate-card.co
 import { CalcEval, CalcGlyph } from '../courses/calc/calc-tree.util';
 import { GameStudyController } from './game-study-controller';
 
-/** Symbole und Kommentar zum Zug auf dem Brett (Karte des Kalkulations-Modus) — Inhalt des Reiters „Kommentar“. */
+/** Symbole und Kommentar zum Zug auf dem Brett (Karte des Kalkulations-Modus): eine breite Zeile unter Brett und Knöpfen. */
 @Component({
   selector: 'app-game-study-notes',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, CalcAnnotateCardComponent],
   template: `
     @if (node(); as n) {
-      <app-calc-annotate-card [san]="n.san" [commentOnly]="!n.parent" [glyph]="notes().glyph" [evaluation]="notes().evaluation"
-                              [comment]="comment()" (commentChange)="draft = { node: n, text: $event }" [commentMaxLength]="maxComment"
+      <app-calc-annotate-card [strip]="true" [san]="n.san" [commentOnly]="!n.parent" [glyph]="notes().glyph" [evaluation]="notes().evaluation"
+                              [comment]="comment()" (commentChange)="type(n, $event)" [commentMaxLength]="maxComment"
                               (glyphPicked)="study().setGlyph($event)" (evalPicked)="study().setEvaluation($event)"
                               (cleared)="study().clearNotes()" (commentSaved)="saveComment()" />
     } @else {
@@ -42,7 +42,13 @@ export class GameStudyNotesComponent implements OnDestroy {
 
   comment(): string {
     const n = this.node();
-    return this.draft?.node === n ? this.draft?.text ?? '' : n?.comment ?? '';
+    return this.draft && this.study().resolve(this.draft.node) === n ? this.draft.text : n?.comment ?? '';
+  }
+
+  /** Ein Zug auf dem Brett nimmt dem Feld den Fokus nicht: den Entwurf zum Zug davor erst sichern. */
+  type(node: AnalysisNode, text: string): void {
+    if (this.draft && this.study().resolve(this.draft.node) !== node) this.saveComment();
+    this.draft = { node, text };
   }
 
   saveComment(): void {
@@ -51,7 +57,13 @@ export class GameStudyNotesComponent implements OnDestroy {
     if (d) this.study().setComment(d.node, d.text);
   }
 
-  focus(): void { this.host.nativeElement.querySelector('textarea')?.focus(); }
+  /** `false`, wenn das Feld gerade nicht zu sehen ist (Handy, anderer Reiter). */
+  focus(): boolean {
+    const field = this.host.nativeElement.querySelector('textarea');
+    if (!field?.offsetParent) return false;
+    field.focus();
+    return true;
+  }
 
   ngOnDestroy(): void { this.saveComment(); }
 }

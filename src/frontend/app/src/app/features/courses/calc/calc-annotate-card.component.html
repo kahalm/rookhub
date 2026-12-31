@@ -1,9 +1,11 @@
-<mat-card class="calc-annotate">
+<mat-card class="calc-annotate" [class.strip]="strip()">
   <mat-card-content>
+    @if (!strip()) {
     <div class="calc-annotate-head">
       <span>{{ (commentOnly() ? 'calc.comment' : 'calc.annotate') | translate }}</span>
       <span class="calc-annotate-target">{{ san() | san:'text' }}</span>
     </div>
+    }
     @if (!commentOnly()) {
       <div class="calc-symbols">
         @for (g of glyphs; track g) {
@@ -29,8 +31,8 @@
     <div class="calc-comment-row">
       <textarea rows="1" [ngModel]="comment()" (ngModelChange)="comment.set($event)" [attr.maxlength]="commentMaxLength()"
                 [placeholder]="'calc.commentPlaceholder' | translate" [attr.aria-label]="'calc.comment' | translate"
-                (blur)="commentSaved.emit()" (keydown.enter)="$event.preventDefault(); commentSaved.emit()"></textarea>
-      <button mat-button (click)="commentSaved.emit()">{{ 'common.save' | translate }}</button>
+                (blur)="commentSaved.emit()" (keydown.enter)="onEnter($event)"></textarea>
+      @if (!strip()) { <button mat-button (click)="commentSaved.emit()">{{ 'common.save' | translate }}</button> }
     </div>
   </mat-card-content>
 </mat-card>

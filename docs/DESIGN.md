@@ -1132,12 +1132,14 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Knopfleiste unter dem Brett nie breiter als das Brett** (`max-width: 100%`, ◀ ▶ schrumpfen bis 44 px, Abstände
   wachsen mit dem Brett); am Handy (≤ 480 px) Nebenknöpfe 36 px, damit ◀ ▶ je ≥ 56 px bleiben (Partieseite,
   a1-rk-brettleiste-plus; die 36 px auch im Analysebrett).
-- **Eigene Partie (`/games/:id`): zwei Spalten und Reiter** (statt Brett | Zugliste | Auswertung): links Brett, Knopfleiste und darunter die Reiter
-  „Kommentar | Auswertung | Nachschlagen“ (`role="tab"`, Symbol + Name, bis 480 px Name unter dem Symbol; gewählter Reiter fett in `--rh-accent` mit
-  Grund und Unterstrich). Anfangs „Kommentar“, der letzte wird je Gerät gemerkt. Rechts die Zugliste, so hoch wie die linke Spalte, nur die Liste scrollt.
-  Ihr Kopf: Live-Engine (`memory`), Bewertungen (`visibility`/`visibility_off`), „Eigene Analyse“, Speicherstand; ihr Fuß: hochstufen, löschen, „In Analyse
-  öffnen“. Eingeschaltet steht die Live-Leiste zwischen Kopf und Liste: Bewertung und Tiefe im Kopf, je Linie eine Zeile, auf die beste einklappbar.
-  Am Handy Brett → Zugliste (≤ 60 vh) → Reiter. Teilen-Link und Vereinspartie behalten die Seitenspalte.
+- **Eigene Partie (`/games/:id`): zwei Spalten** (statt Brett | Zugliste | Auswertung). Links Brett, Knopfleiste und immer die Kommentarzeile: alle Symbole
+  in einer umbrechenden Reihe, darunter ein mehrzeiliges Feld, das bis etwa 8 Zeilen mitwächst (Enter = neue Zeile, gesichert beim Verlassen). Rechts, so
+  hoch wie die linke Spalte: Kopf mit Live-Engine (`memory`), Bewertungen (`visibility`/`visibility_off`), „Eigene Analyse“ und Speicherstand; eingeschaltet
+  die Live-Leiste (Bewertung und Tiefe im Kopf, je Linie eine Zeile, auf die beste einklappbar); die Reiter „Züge | Auswertung | Nachschlagen“; der gewählte
+  Inhalt, der in sich scrollt. Fuß der Zugliste: hochstufen, löschen, „In Analyse öffnen“.
+  **Reiter nach Platz:** ab 190 px unter der Kommentarzeile (zurück erst unter 150 px, nie beim Tippen) stehen „Auswertung | Nachschlagen“ dort, rechts bleibt
+  allein die Zugliste. Reiter: `role="tab"`, Symbol + Name, bis 480 px Name unter dem Symbol, gewählt fett in `--rh-accent` mit Grund und Unterstrich; der
+  letzte wird je Gerät gemerkt. Handy: Brett → Kopf → Reiter → Zugliste (≤ 50 vh) → Kommentarzeile (Teil von „Züge“). Teilen-Link und Vereinspartie behalten die Seitenspalte.
 - **Symbole statt Text an der eigenen Partie:** Nebenaktionen und Schalter als Symbolknopf mit `appIconLabel`, Zustand über `aria-pressed` und Akzentgrund,
   44 px; Text behält nur die Hauptaktion „Partie analysieren“. „Zurück zur Partie“ steht immer in der Knopfleiste und ist in der Partie gesperrt, damit nichts springt.
 - **Speicherstand** (`cloud_sync`/`cloud_done`): solange alles gut geht nur ein Symbol mit Tooltip und Text für Vorleser; gescheitert ein Knopf mit Text
@@ -1676,7 +1678,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   „Erklärung hören“**: ein umrandeter Knopf (Text wechselt zu „Anhalten“, `aria-pressed`), Zeitspanne daneben,
   Schalter „nur Ton“ (Bild aus, Ton läuft; Vorgabe AN im E-Ink-Modus), kompaktes Video ≤ 360 px nur bei „nur Ton“ aus;
   hält am Ende des Ausschnitts selbst an. Endbild: ✓/✗-Zähler als Text, „Falsche wiederholen“ primär.
-  **Trainerkommentar an der Partie** (`/games/:id`, nur eigene Partie): eigene Karte im Reiter „Kommentar“, früher in der Seitenspalte VOR den
+  **Trainerkommentar an der Partie** (`/games/:id`, nur eigene Partie): eigene Karte im Reiter „Nachschlagen“, früher in der Seitenspalte VOR den
   Repertoires, sichtbar getrennt von der Engine-Erklärung („Warum war das ein Fehler?“, 💬) — Rahmen `--mat-sys-outline`,
   4-px-Kante + 6-%-Fläche `--rh-info`, Überschrift „🎓 Trainerkommentar · Datum“; Nebenvariante mit eigenem Mini-Brett
   (120 px); Links „▶ im Video ab 0:12:10“ (nur mit Video) und „Nachspielen“. Darüber eine leise Sprungzeile
@@ -2896,7 +2898,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Zeichen, Bewertung und Kommentar an eigenen Zügen in einem Fenster, am Entwurf und nachträglich (8.1) | Festhalten, warum man einen Zug gewählt hat; ein Fenster statt Knöpfen im Kasten, dort ist am Handy kein Platz | Issue #39 |
 | 2026-12-26 | offen | RookHub, Gesamtbaum: die Zeile heißt „Fehlergefahr“ mit gering/mittel/hoch statt „Schwierigkeit“ mit leicht/mittel/schwer (8.1) | „Leicht“ las sich bei ruhigen, strategischen Stellungen falsch: dort verdirbt man wenig, einen guten Plan zu finden ist trotzdem nicht leicht | Nutzertest 26.12. |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Schwierigkeit der Stellung in der Engine-Ansicht, auf Klick für beide Seiten, je mit Erklärung am „i“ (8.1) | Die Bewertung sagt nicht, ob man die Stellung leicht verdirbt; ohne Erklärung bliebe unklar, was der Wert ist | Issue #46 |
-| 2026-12-31 | offen | Eigene Partie (8.1): zwei Spalten mit Reitern „Kommentar, Auswertung, Nachschlagen“ statt dritter Spalte, Zugliste über die volle Höhe, Live-Leiste knapp darüber | Mehr Platz für viele Varianten; die Auswertung drängt sich nicht auf | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Eigene Partie (8.1): zwei Spalten statt drei; Kommentarzeile immer unter dem Brett, Reiter „Züge, Auswertung, Nachschlagen“ rechts oder, wo links unten Platz ist, darunter; Zugliste über die volle Höhe, Live-Leiste knapp darüber | Mehr Platz für viele Varianten; die Auswertung drängt sich nicht auf | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Eigene Partie (8.1): Symbolknöpfe statt Text, Schalter „Bewertungen“ statt „Ohne Engine“, sichtbarer Speicherstand; Tasten `w` und Entf | Eigene Züge werden sofort gespeichert, ein Zug startet nie die Engine | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Partieseite: Varianten, Kommentare und Symbole der eigenen Analyse in der Zugliste, „In Analyse öffnen“ als Fußzeile der Zugliste (Menüs, Partiekopf) | Hochgeladene Varianten waren gespeichert, aber nicht zu sehen; der Weg ins Analysebrett stand nur im ⋮ | Nutzerwunsch |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Engine-Ansicht zuschaltbar, Leiste der Partieseite über der Zugliste; Züge der Linie laufen im Baum (8.1) | Eine Stellung prüfen, ohne die Übersicht über die Repertoires zu verlieren | Issue #40 |

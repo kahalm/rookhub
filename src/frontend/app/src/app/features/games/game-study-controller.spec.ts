@@ -1,6 +1,6 @@
 import { fakeAsync, tick } from '@angular/core/testing';
 import { Chess } from 'chess.js';
-import { NEVER, of, throwError } from 'rxjs';
+import { NEVER, Subject, of, throwError } from 'rxjs';
 import { AnalysisTreeDto } from '../analysis/analysis-tree';
 import { ExternalEngineService } from '../analysis/external-engine.service';
 import { LineStudyService } from '../analysis/line-study.service';
@@ -135,6 +135,33 @@ describe('GameStudyController', () => {
     expect(engine.live()).toBeNull();
     expect(index).toBe(1);
     tick(1000);
+  }));
+
+  it('nach dem Verlassen tut „Rückgängig“ nichts mehr und startet keine neue Sitzung', fakeAsync(() => {
+    study.open(PGN, false);
+    drag('Bc4');
+    const undo = study.remove()!;
+    study.destroy(); engine.destroy();
+    const before = saved.length;
+    undo();
+    tick(GameStudyController.SaveDelayMs);
+    expect(saved.length).toBe(before);
+    expect(engine.live()).toBeNull();
+  }));
+
+  it('Kommentar, begonnen bevor der gespeicherte Baum da war, landet am selben Zug darin', fakeAsync(() => {
+    const late = new Subject<unknown>();
+    (api as { get: unknown }).get = () => late;
+    study.open(PGN, true);
+    const node = study.node()!;
+    stored = saved[0]?.tree ?? stored;
+    drag('Bc4');
+    late.error({ status: 404 });
+    tick(GameStudyController.SaveDelayMs);
+    expect(study.resolve(node)!.san).toBe(node.san);
+    study.setComment(node, 'spät');
+    expect(study.node()!.parent!.comment).toBe('spät');
+    tick(GameStudyController.SaveDelayMs);
   }));
 
   it('hochstufen: erst innerhalb der Variante, dann vor die übrigen Varianten, nie vor den Partiezug', fakeAsync(() => {

@@ -32,6 +32,9 @@ export class CalcAnnotateCardComponent {
   /** Nur das Kommentarfeld: die Ausgangsstellung hat keinen Zug, an dem ein Symbol stehen könnte (K28). */
   readonly commentOnly = input(false);
 
+  /** Schmale Leiste ohne Kopf und Speichern-Knopf; das Feld ist mehrzeilig (Enter = neue Zeile), gesichert wird beim Verlassen. */
+  readonly strip = input(false);
+
   readonly glyphPicked = output<CalcGlyph>();
   readonly evalPicked = output<CalcEval>();
   readonly cleared = output<void>();
@@ -51,6 +54,12 @@ export class CalcAnnotateCardComponent {
 
   evalTooltip(evaluation: CalcEval): string {
     return this.symbolTooltip(evalNameKey(evaluation));
+  }
+
+  onEnter(e: Event): void {
+    if (this.strip()) return;
+    e.preventDefault();
+    this.commentSaved.emit();
   }
 
   private symbolTooltip(nameKey: string): string {

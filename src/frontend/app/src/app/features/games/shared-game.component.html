@@ -284,7 +284,7 @@
       <!-- Solange „Fehler nachspielen“ läuft (.training, 0.969.0): nur Brett + Trainer — Zugliste, Auswertung, Repertoires und
            Meisterpartien sind weg, am breiten Bildschirm steht der Trainer RECHTS neben dem Brett (vorher rutschte er
            darunter aus dem Bild), am Handy direkt darunter. -->
-      <div class="body" [class.training]="!!training()">
+      <div class="body" [class.training]="!!training()" [class.below]="tabs.below()">
         <div class="board-section">
           <div class="board-wrap">
             @if (training(); as t) {
@@ -298,23 +298,16 @@
                 <app-chess-board [taskKey]="t.current()" [fen]="t.boardFen()" [lastMove]="t.lastMove()" [flipped]="t.flipped()"
                                  [playable]="t.playable()" (userMove)="onTrainingMove($event)" />
               }
-            } @else if (live(); as l) {
-              <!-- Live-Engine: das Brett ist spielbar (eigene Nebenvariante), die Tippzonen fallen weg — sie lägen
-                   über dem Brett und schluckten jeden Zug. Der blaue Pfeil ist der beste Zug der Live-Engine. -->
-              <app-chess-board [(turned)]="turned" [fenTool]="false" class="board-tapnav" [fen]="l.fen(service.currentFen)" [lastMove]="l.lastMove() ?? service.lastMove"
-                               [flipped]="flipped" [playable]="true" [clickToMove]="!coarsePointer"
-                               (userMove)="onBoardMove($event)"
-                               (pointerdown)="onBoardPointerDown($event)" (pointerup)="onBoardTap($event)"
-                               (pointercancel)="tapStart = null"
-                               [arrows]="l.arrows()" />
             } @else {
-              <!-- Tipp oder Zug (0.654.0, Wunsch 2026-10-04: „erkennst du den Unterschied zwischen Tippen und Ziehen?"):
-                   vorher lagen links/rechts unsichtbare Tippzonen ÜBER dem Brett und schluckten jede Berührung. Jetzt
-                   ist das Brett spielbar; ein kurzer Tipp ohne Bewegung auf das linke/rechte Fünftel-Paar blättert
-                   (onBoardTap), ein gezogener Zug beginnt eine eigene Variante, ohne Engine (onBoardMove). Am
-                   Handy nur Ziehen — sonst wäre ein Tipp auf eine Figur „auswählen" statt „blättern". -->
-              <app-chess-board [(turned)]="turned" [fenTool]="false" class="board-tapnav" [fen]="service.currentFen" [lastMove]="service.lastMove" [flipped]="flipped"
-                               [arrows]="bestArrows()" [badge]="moveBadge()" [playable]="true" [clickToMove]="!coarsePointer"
+              <!-- EIN Brett für Partie und Variante: neu gezeichnet fiele es bei jedem eigenen Zug aus dem Vollbild.
+                   Tipp oder Zug (0.654.0, Wunsch 2026-10-04): ein kurzer Tipp ohne Bewegung auf das linke/rechte Fünftel-Paar
+                   blättert (onBoardTap), ein gezogener Zug beginnt eine eigene Variante, ohne Engine (onBoardMove). Am Handy
+                   nur Ziehen — sonst wäre ein Tipp auf eine Figur „auswählen" statt „blättern". Läuft die Live-Engine, ist der
+                   blaue Pfeil ihr bester Zug. -->
+              @let l = live();
+              <app-chess-board [(turned)]="turned" [fenTool]="false" class="board-tapnav" [fen]="l ? l.fen(service.currentFen) : service.currentFen"
+                               [lastMove]="l?.lastMove() ?? service.lastMove" [flipped]="flipped" [playable]="true" [clickToMove]="!coarsePointer"
+                               [arrows]="l ? l.arrows() : bestArrows()" [badge]="l ? null : moveBadge()"
                                (userMove)="onBoardMove($event)"
                                (pointerdown)="onBoardPointerDown($event)" (pointerup)="onBoardTap($event)"
                                (pointercancel)="tapStart = null" />
@@ -367,17 +360,22 @@
             }
           </div>
         } @else {
-          <div class="moves-section">
-            @if (service.currentGame; as g) {
-              @let mine = study.view();
-              @if (own) {
+          @if (own && service.currentGame) {
+            <div class="moves-top">
                 <!-- Engine-Zeile wie bei Lichess über der Zugliste: die Live-Engine rechnet die Stellung, „Bewertungen“ zeigt die
                      gespeicherte Auswertung. Leiste und Linie stehen darunter, so rührt sich weder Brett noch Schalter. -->
                 <app-game-study-head class="moves-head" [state]="study.active() ? study.state() : null" [live]="liveOn()" [evals]="evalsShown()"
                                      (toggleLive)="toggleLive()" (toggleEvals)="setEvals(!evalsShown())" (retry)="study.retry()" />
                 <ng-container [ngTemplateOutlet]="livePanel" />
                 @if (engineLine()) { <ng-container [ngTemplateOutlet]="lineBar" /> }
-              }
+            </div>
+            <!-- Immer am selben Platz, wo auch die Reiter stehen: ein angefangener Kommentar bleibt stehen. -->
+            @if (study.active()) { <app-game-study-notes class="notes-section" [class.tab-off]="!tabs.movesShown()" [study]="study" [node]="study.node()" /> }
+          }
+          <div class="moves-section" id="game-panel-moves" [class.tab-off]="own && !tabs.movesShown()" [attr.role]="own && !tabs.below() ? 'tabpanel' : null"
+               [attr.aria-labelledby]="own && !tabs.below() ? 'game-tab-moves' : null">
+            @if (service.currentGame; as g) {
+              @let mine = study.view();
               <app-move-list [onScreen]="own" [moves]="g.moves" [currentMoveIndex]="service.currentMoveIndex" [comments]="mine?.comments ?? g.comments" [variations]="mine?.variations ?? null" [notes]="mine?.notes ?? null"
                              [variationAt]="study.shown()" [variationPreviewActive]="false" (variationClicked)="study.showItem($event)" [marks]="moveMarks()" [clocks]="g.clocks ?? null" [timeControl]="g.headers['TimeControl']" (moveClicked)="goToMove($event)" />
               <!-- Direkt an der Zugliste und auf jeder Breite; im ⋮ bleibt der Eintrag. -->
@@ -394,7 +392,7 @@
              Aufgaben (mistakesChange, auch für den Selbststart per ?train=), den Analysestand und die Lc0-Aktionen des ⋮ —
              neu aufgebaut lüde er nach dem Beenden alles noch einmal. Repertoires und Meisterpartien hängen an nichts
              und fallen ganz weg (keine Abfrage je Aufgabenstellung). -->
-        <div class="side-section">
+        <div class="side-section" [class.open]="own && tabs.active() !== 'moves'">
           <!-- Live-Engine-Leiste (1.077.0, Wunsch 2026-12-01): oben in der Seitenspalte statt unter dem Brett — am PC steht sie
                so RECHTS neben dem Brett über der Auswertung (vorher unter dem Falz). Am Handy steht die Seitenspalte direkt
                unter dem Brett (order 1), die Leiste also wie bisher gleich darunter; im Training ist die Live-Engine aus. -->
@@ -414,12 +412,8 @@
                              (storedChange)="reviewStored.set($event)" />
             </ng-template>
             @if (own) {
-              <!-- Wo die Reiter stehen, sagt allein das Raster (.own .body in den Stilen). -->
-              <app-game-study-tabs class="study-tabs" [withComment]="study.active()" [progress]="reviewProgress()">
-                <ng-container ngProjectAs="[tab=comment]">
-                  <app-game-study-notes [study]="study" [node]="study.node()" />
-                  @if (gameId && trainingVideos() && !training()) { <ng-container [ngTemplateOutlet]="trainerNotes" /> }
-                </ng-container>
+              <!-- Rechts über der Zugliste oder unter der Kommentarzeile: GameTabsState misst, das Raster (.own .body) stellt sie hin. -->
+              <app-game-study-tabs class="study-tabs" [state]="tabs" [progress]="reviewProgress()">
                 <ng-container ngProjectAs="[tab=review]">
                   @if (reviewStatus() === 'none') {
                     <p class="tab-note">{{ 'games.study.noneHint' | translate }}</p>
@@ -442,6 +436,7 @@
                   @if (!training()) { <ng-container [ngTemplateOutlet]="clockTpl" /> }
                 </ng-container>
                 <ng-container ngProjectAs="[tab=lookup]">
+                  @if (gameId && trainingVideos() && !training()) { <ng-container [ngTemplateOutlet]="trainerNotes" /> }
                   @if (!training()) { <ng-container [ngTemplateOutlet]="lookupTpl" /> }
                 </ng-container>
               </app-game-study-tabs>

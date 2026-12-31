@@ -290,7 +290,7 @@ export class LineStudySession {
 
   /** Fortschritt (und nach dem Einschalten die Bewertungen) holen; solange noch gerechnet wird, alle 15 s wieder. */
   private refreshEvals(): void {
-    if (this.id == null || this.destroyed) return;
+    if (this.id == null || this.destroyed || (this.options.lazy && !this.revealed)) return;   // Partieseite: erst mit sichtbaren Bewertungen
     this.pollSub?.unsubscribe();
     this.api.evals(this.id).subscribe({
       next: e => {

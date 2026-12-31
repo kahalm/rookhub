@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, inject, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
@@ -32,7 +32,7 @@ import { GameStudyController } from './game-study-controller';
     @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: 44px; width: 44px; height: 44px; padding: 10px; } }
   `],
 })
-export class GameStudyToolsComponent {
+export class GameStudyToolsComponent implements OnDestroy {
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
 
@@ -44,9 +44,15 @@ export class GameStudyToolsComponent {
   readonly removable = computed(() => { this.study().revision(); const n = this.node(); return !!n && !this.study().isGame(n); });
   readonly promotable = computed(() => { this.study().revision(); return !!this.node() && this.study().canPromote(); });
 
+  private undoBar?: ReturnType<SnackbarService['show']>;
+
   remove(): void {
     const undo = this.study().remove();
     if (!undo) return;
-    this.snackbar.show(this.translate.instant('games.study.removed'), { action: 'common.undo', duration: 6000 }).onAction().subscribe(undo);
+    this.undoBar = this.snackbar.show(this.translate.instant('games.study.removed'), { action: 'common.undo', duration: 6000 });
+    this.undoBar.onAction().subscribe(undo);
   }
+
+  /** „Rückgängig“ gilt nur, solange die Partie offen ist. */
+  ngOnDestroy(): void { this.undoBar?.dismiss(); }
 }

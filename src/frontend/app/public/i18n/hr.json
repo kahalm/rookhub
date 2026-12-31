@@ -4781,7 +4781,7 @@
       "foreignLine": "Ova linija još nije dio tvoje analize. Odigraj u njoj vlastiti potez pa je možeš komentirati.",
       "tab": {
         "label": "Odjeljci partije",
-        "comment": "Komentar",
+        "moves": "Potezi",
         "lookup": "Pretraži"
       },
       "state": {

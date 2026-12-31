@@ -988,6 +988,8 @@ describe('SharedGameComponent', () => {
     const field = el.querySelector('app-calc-annotate-card textarea')!;
     expect(document.activeElement).withContext('n geht ins Kommentarfeld').toBe(field);
     expect([press('w', field), press('Delete', field), page.evalsShown(), page.study.shown()?.san]).toEqual([false, false, true, 'd4']);
+    press('Delete', document.body, { repeat: true });
+    expect(page.study.shown()?.san).withContext('gehaltene Taste löscht nicht weiter').toBe('d4');
     press('Delete');
     expect(page.study.view()).toBeNull();
     press('e');
@@ -1043,26 +1045,52 @@ describe('SharedGameComponent', () => {
     expect(el.querySelector('.var-cmt')!.textContent).toBe('Mein Plan');
     (el.querySelector('.var-move') as HTMLButtonElement).click();
     fixture.detectChanges();
-    const snack = spyOn(TestBed.inject(SnackbarService), 'show').and.returnValue({ onAction: () => new BehaviorSubject(undefined) } as never);
+    const snack = spyOn(TestBed.inject(SnackbarService), 'show').and.returnValue({ onAction: () => new BehaviorSubject(undefined), dismiss: () => undefined } as never);
     btn('remove').click();
     fixture.detectChanges();
     expect(snack).toHaveBeenCalledWith('games.study.removed', jasmine.objectContaining({ action: 'common.undo' }));
     expect(el.querySelector('.var-move')).withContext('gleich zurückgenommen').not.toBeNull();
   });
 
-  it('own game: tabs instead of a third column – the review is not chosen at first, the last tab is remembered', async () => {
+  it('own game: a comment draft survives a move on the board and leaving; the board stays the same element', async () => {
+    const { fixture, http, page, el } = await openOwn('ask');
+    page.service.goToStart();
+    fixture.detectChanges();
+    const board = el.querySelector('.board-wrap app-chess-board');
+    const move = (from: string, to: string, san: string, fen: string) => { page.onBoardMove({ from, to, san, fen }); fixture.detectChanges(); };
+    const type = (t: string) => {
+      const f = el.querySelector('app-calc-annotate-card textarea') as HTMLTextAreaElement;
+      f.value = t; f.dispatchEvent(new Event('input')); fixture.detectChanges();
+    };
+    move('d2', 'd4', 'd4', 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1');
+    expect(el.querySelector('.board-wrap app-chess-board')).toBe(board);
+    type('erster');
+    move('d7', 'd5', 'd5', 'rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2');   // ohne blur
+    type('zweiter');
+    page.flushStudy();
+    const tree = JSON.stringify(http.expectOne({ method: 'PUT', url: '/api/line-studies' }).request.body.tree);
+    expect(tree).toContain('erster');
+    expect(tree).toContain('zweiter');
+  });
+
+  it('own game: moves, review and lookup as tabs on the right; the comment line is no tab, the last tab is remembered', async () => {
     const { fixture, page, el } = await openOwn('ask', {}, {}, doneEvals);
+    page.tabs.place(0);
+    fixture.detectChanges();
     const tab = (id: string) => el.querySelector(`[role=tab][data-tab=${id}]`) as HTMLButtonElement;
     const panel = (id: string) => el.querySelector('#game-panel-' + id) as HTMLElement;
-    const chosen = () => ['comment', 'review', 'lookup'].filter(id => tab(id).getAttribute('aria-selected') === 'true' && !panel(id).hidden);
-    expect(chosen()).toEqual(['comment']);
-    expect(panel('comment').querySelector('app-calc-annotate-card')).not.toBeNull();
+    const visible = (e: HTMLElement) => getComputedStyle(e).display !== 'none';
+    const chosen = () => ['moves', 'review', 'lookup'].filter(id => tab(id).getAttribute('aria-selected') === 'true' && visible(panel(id)));
+    expect(chosen()).toEqual(['moves']);
+    expect(el.querySelector('app-game-study-tabs app-calc-annotate-card')).toBeNull();
     expect(panel('lookup').querySelector('app-similar-games')).not.toBeNull();
     expect(el.querySelector('app-game-review .review')).withContext('bleibt im DOM').not.toBeNull();
     page.mistakes.set({ white: [{ ply: 1 } as never], black: [] });
     tab('review').click();
     fixture.detectChanges();
     expect(chosen()).toEqual(['review']);
+    expect(visible(panel('moves'))).toBeFalse();
+    expect((el.querySelector('app-calc-annotate-card textarea') as HTMLElement).offsetParent).withContext('am PC immer da').not.toBeNull();
     expect(localStorage.getItem('rookhub_game_tab')).toBe('review');
     expect(getComputedStyle(el.querySelector('app-game-review')!).display).withContext('Bewertungen aus').toBe('none');
     expect(panel('review').querySelector('button.mistakes')).not.toBeNull();
@@ -1080,16 +1108,35 @@ describe('SharedGameComponent', () => {
     localStorage.removeItem('rookhub_game_tab');
   });
 
-  it('own game: the live engine sits between switches and moves; the place of the tabs hangs on one grid line', async () => {
+  it('own game: with room below the comment line the tabs move there – same elements, the draft stays, typing never moves them', async () => {
+    const { fixture, page, el } = await openOwn('ask');
+    page.tabs.place(0);
+    fixture.detectChanges();
+    const field = el.querySelector('app-calc-annotate-card textarea') as HTMLTextAreaElement;
+    const same = [field, el.querySelector('app-game-review'), el.querySelector('app-move-list')];
+    field.focus(); field.value = 'Entwurf'; field.dispatchEvent(new Event('input'));
+    const measured = spyOn(page.tabs, 'place').and.callThrough();
+    page.tabs.measure(el.querySelector('.body')!);
+    expect(measured).withContext('beim Tippen').not.toHaveBeenCalled();
+    page.tabs.place(190);
+    fixture.detectChanges();
+    expect(Array.from(el.querySelectorAll('[role=tab]')).map(t => t.getAttribute('data-tab'))).toEqual(['review', 'lookup']);
+    expect(el.querySelector('.body')!.classList).toContain('below');
+    expect(el.querySelector('.moves-section')!.classList).not.toContain('tab-off');
+    expect(field.value).toBe('Entwurf');
+    expect([el.querySelector('app-calc-annotate-card textarea'), el.querySelector('app-game-review'), el.querySelector('app-move-list')]).toEqual(same);
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true });
+    field.dispatchEvent(enter);
+    expect(enter.defaultPrevented).withContext('mehrzeilig').toBeFalse();
+    field.blur();
+  });
+
+  it('own game: switches and live engine sit above tabs and moves', async () => {
     const { fixture, el } = await openOwn('ask');
     (el.querySelector('.moves-head button.live-toggle') as HTMLButtonElement).click();
     fixture.detectChanges();
-    const order = Array.from(el.querySelector('.moves-section')!.children).map(x => x.tagName.toLowerCase());
-    expect(order.indexOf('app-live-engine-panel')).toBe(1);
-    expect(order.indexOf('app-move-list')).toBe(2);
+    expect(Array.from(el.querySelector('.moves-top')!.children).map(x => x.tagName.toLowerCase()).slice(0, 2)).toEqual(['app-game-study-head', 'app-live-engine-panel']);
     expect(el.querySelector('.side-section > app-live-engine-panel')).toBeNull();
-    const css = ((SharedGameComponent as any).ɵcmp.styles as string[]).join('\n');
-    expect(css.match(/"tabs /g)?.length).toBe(1);
   });
 
   // Partie mit Varianten hochgeladen: die Zugliste zeigte nur die gespielten Züge und einen Weg in die Analyse gab es nur im ⋮

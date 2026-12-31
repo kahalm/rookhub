@@ -5295,7 +5295,7 @@
       "foreignLine": "Ez a vonal még nem része az elemzésednek. Lépj benne egy sajátot, és utána megjegyzést fűzhetsz hozzá.",
       "tab": {
         "label": "A játszma részei",
-        "comment": "Megjegyzés",
+        "moves": "Lépések",
         "lookup": "Keresés"
       },
       "state": {
