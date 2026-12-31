@@ -38,7 +38,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, shortcutOf, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { RepertoireSupplementsComponent } from './supplements/supplements.component';
@@ -947,6 +947,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   }
 
   shortcuts(): ShortcutId[] { return available([this.mode === 'tree', 'previous']); }
+  laterShortcuts(): LaterShortcuts | null { return this.mode === 'tree' ? null : { when: 'tree', keys: ['previous'] }; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {

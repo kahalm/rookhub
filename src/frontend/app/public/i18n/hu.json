@@ -9600,6 +9600,14 @@
     "all": "Minden billentyű",
     "none": "Itt most egyik billentyű sem működik.",
     "unknown": "Ehhez az oldalhoz nincsenek felsorolt billentyűk.",
+    "later": {
+      "solved": "A megoldás után:",
+      "firstMove": "Az első lépés után:",
+      "editing": "Egy rész szerkesztése közben:",
+      "line": "Ha meg van nyitva egy változat:",
+      "digital": "A digitális nézetben:",
+      "tree": "A fanézetben:"
+    },
     "or": "vagy",
     "group": {
       "moves": "Lépések és változatok",

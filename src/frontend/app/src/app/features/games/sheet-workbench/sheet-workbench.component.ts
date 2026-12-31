@@ -6,7 +6,8 @@ import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../../shared/
 import { EvalGraphComponent } from '../../../shared/pgn-viewer/eval-graph.component';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
-import { ShortcutId, isShortcut, shortcutOf } from '../../../shared/shortcuts/shortcuts';
+import { isShortcut, shortcutOf } from '../../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../../shared/shortcuts/shortcut.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { GameEvals } from '../game-review.util';
 import { SheetEditSession } from '../sheet-edit-session';
@@ -133,6 +134,7 @@ export class SheetWorkbenchComponent {
   });
 
   constructor() {
+    offerShortcuts(() => ['previous', 'next', 'photo']);
     effect(() => { this.s().cursor(); untracked(() => this.clockError.set(false)); });
     // Der gewählte Zug steht auf einer anderen Seite des Formulars: dorthin blättern (von Hand blättern bleibt, bis er wechselt).
     effect(() => {
@@ -209,8 +211,6 @@ export class SheetWorkbenchComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(ok => { if (ok) s.endHere(); });
   }
-
-  shortcuts(): ShortcutId[] { return ['previous', 'next', 'photo']; }
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {

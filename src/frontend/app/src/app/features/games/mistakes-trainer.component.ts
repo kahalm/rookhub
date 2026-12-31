@@ -20,6 +20,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { sanNotation } from '../../shared/chess/san-notation';
 import { isFirstKey } from '../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../shared/shortcuts/shortcut.service';
 import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 import { contrastText } from '../../shared/contrast-text.util';
 import { formatDecimal } from '../../shared/format/count';
@@ -208,6 +209,8 @@ export class MistakesTrainerComponent {
   private readonly translate = inject(TranslateService);
   /** Die drei Tipp-Stufen je Aufgabe — einmal gerechnet (die Vorlage fragt bei jeder Prüfung). */
   private readonly hintCache = new Map<string, string[]>();
+
+  constructor() { offerShortcuts(() => this.session?.phase() === 'wrong' ? ['advance'] : []); }
 
   @Input({ required: true }) session!: MistakesSession;
   /** Training beenden — die Seite zeigt wieder die Partie. */

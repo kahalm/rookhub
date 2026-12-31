@@ -1,3 +1,4 @@
+import { ShortcutService } from '../../../shared/shortcuts/shortcut.service';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
@@ -186,6 +187,7 @@ describe('SheetWorkbenchComponent', () => {
     f.detectChanges();
     expect(h.ph.shownView()).toBe(1);
 
+    expect([...TestBed.inject(ShortcutService).here()!.now]).withContext('Übersicht der Tasten').toEqual(['previous', 'next', 'photo']);
     // F (nicht im Eingabefeld) wechselt zurück
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
     f.detectChanges();

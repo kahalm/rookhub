@@ -760,7 +760,9 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
 
 - **Tasten** (RookHub, #89): Jede Taste hat EINE Bedeutung, sie steht in `shared/shortcuts/shortcuts.ts`; Seiten fragen `shortcutOf(event)` nach der Aktion und
   nennen in `shortcuts()`, was gerade geht. `?` öffnet die Übersicht (720 px): oben „Hier wirksam“, darunter alle nach Gruppen, Tasten als Schild mit 1-px-Rahmen.
-  „Tastenkürzel“ steht nur an Geräten mit Maus oder Touchpad: im Menü und über 768 px als Tastatur-Symbol links vom Vollbild-Knopf (nicht in der angedockten Leiste). Gleiche Tasten in allen Sprachen, übersetzt wird die Beschreibung.
+  „Tastenkürzel“ steht nur an Geräten mit Maus oder Touchpad: im Menü und über 768 px als Tastatur-Symbol links vom Vollbild-Knopf (nicht in der angedockten Leiste).
+  Das Symbol ist nur zu sehen, solange auf der Seite wirklich eine Taste wirkt (Puzzle: erst nach dem Lösen); auf Seiten mit Tasten bleibt sein Platz frei, damit die Leiste nicht springt. Menüeintrag und `?` gehen überall.
+  Wirkt gerade nichts, nennt die Übersicht über `laterShortcuts()`, was später geht („Nach dem Lösen:“). Bausteine, die selbst auf Tasten hören, melden sie mit `offerShortcuts(…)`. Gleiche Tasten in allen Sprachen, übersetzt wird die Beschreibung.
 - **Tasten einstellen** (RookHub, #89): Unter „Alle Tasten“ ist das Tastenschild der Knopf: antippen, neue Taste drücken, sie gilt sofort (gestrichelter Rahmen in Primär, solange
   gewartet wird; Esc bricht ab). Ist sie belegt, steht die Rückfrage in der Zeile selbst, mit „Tauschen“ oder „Übernehmen“; ohne Antwort ändert sich nichts. Geänderte Zeilen
   tragen einen Rückgängig-Pfeil, „Alle zurücksetzen“ steht unten links. Hinweise an Knöpfen nennen immer die geltende Taste (`shortcutKey`, `keyHint`), nie eine feste.
@@ -3164,6 +3166,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2026-12-31 | 1.246.0 | RookHub: Tastatur-Symbol in der Leiste nur, solange auf der Seite eine Taste wirkt; die Übersicht nennt sonst, was später geht (5.6) | Das Symbol stand überall und führte beim Puzzle zu „Im Moment wirkt hier keine Taste“ | Nutzerwunsch 31.12. |
 | 2026-12-31 | 1.245.3 · alle Oberflächen, Durchklicken | Platz der Rollleiste immer reserviert (4.4); „Zurück“ an dieselbe Stelle, Geöffnetes ins Bild rollen (4.6); Dialoge: Polster unten, Sperre erst ab der ersten Eingabe, Abgelehntes bleibt im Feld (5.6); Auswahl zeigt den geltenden Wert, abhängige Filter (5.8); Dezimalzeichen, ganze Züge, Einzahl, leere Balken (5.13); Lesebreite 75 Zeichen (8.1) | Springende Kopfzeile, verlorene Listenposition, unnötige Rollleisten in Dialogen, „1 neue Turniere“, „189.9 km“ | /ui-design-clicker 31.12. |
 | 2026-12-31 | 1.245.4 · Trainingsziele, Timer, Kurse, KidHub | Schmales Auswahlfeld mit langen Einträgen: Liste nach Inhalt breit (5.6); Zahlenfeld mit Grenzen speichert nie still einen anderen Wert (5.6); ein Feld, das ein Knopf aufklappt, bekommt den Cursor (5.6); der Name neben einem Aufklapp-Pfeil klappt mit auf (5.2) |
 | 2026-12-31 | 1.245.1 · RookHub, Durchklicken | Aufklappen in einer Karte lässt die Nachbarkarten, wie sie sind (5.2); Änderung einer Wertung „+12“/„−8“/„±0“ (5.13); Zugfelder in den Figurenbuchstaben der Sprache (5.14) | Knöpfe der Nachbarkarte rutschten weg; „0“ neben „+12“; Rekonstruktion lehnte „Sf3“ aus dem eigenen Platzhalter ab | /ui-design-clicker 31.12. |

@@ -9600,6 +9600,14 @@
     "all": "All shortcuts",
     "none": "No shortcut does anything here right now.",
     "unknown": "No shortcuts are listed for this page.",
+    "later": {
+      "solved": "Once the puzzle is solved:",
+      "firstMove": "After the first move:",
+      "editing": "While editing a part:",
+      "line": "Once a line is open:",
+      "digital": "In the digital view:",
+      "tree": "In the tree view:"
+    },
     "or": "or",
     "group": {
       "moves": "Moves and lines",

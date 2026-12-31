@@ -51,7 +51,8 @@ import { treeAnalysisPgn } from './ebook-tree.util';
 import { EbookGameLine, ebookGamePgn, ebookResultLabel, gameRows, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
 import { copyText } from '../../shared/clipboard.util';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
-import { shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { shortcutOf, available } from '../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../shared/shortcuts/shortcut.service';
 import { ConfirmJumpDirective } from '../../shared/move-nav/confirm-jump.directive';
 
 export { ebookResultLabel, type EbookGameLine } from './ebook-board.util';
@@ -373,6 +374,9 @@ export class EbookBoardComponent implements OnChanges {
       if (s && fen) untracked(() => s.sync(++this.engineIndex, fen));
     });
 
+    offerShortcuts(() => available(
+      [(this.mode() === 'tree' && this.treeState() === 'ready') || (this.mode() === 'game' && this.gameState() === 'ready'), 'previous', 'next'],
+      [this.canGoNext(), 'advance']));
     this.calcSync.replaced$.pipe(takeUntilDestroyed()).subscribe(r => this.calc.replace(r.diagramId, r.tree));
     inject(DestroyRef).onDestroy(() => {
       this.clearTimer();
@@ -841,11 +845,16 @@ export class EbookBoardComponent implements OnChanges {
    *  Leser (Blättern); ein fokussierter Knopf oder Link behält seine Taste. */
   @HostListener('document:keydown', ['$event'])
   onNextKey(e: KeyboardEvent): void {
-    if (this.mode() !== 'solve' || (this.solveState() !== 'solved' && this.solveState() !== 'failed') || !this.hasNext()) return;
+    if (!this.canGoNext()) return;
     if (shortcutOf(e) !== 'advance' || !isBoardHotkey(e)) return;
     if ((e.target as HTMLElement | null)?.closest?.('button, a, [role="button"], [role^="menuitem"]')) return;
     e.preventDefault();
     this.goNext();
+  }
+
+  /** Aufgabe fertig und noch eine danach: die Leertaste geht weiter. */
+  private canGoNext(): boolean {
+    return this.mode() === 'solve' && (this.solveState() === 'solved' || this.solveState() === 'failed') && this.hasNext();
   }
 
   private static isMate(fen: string): boolean { try { return new Chess(fen).isCheckmate(); } catch { return false; } }

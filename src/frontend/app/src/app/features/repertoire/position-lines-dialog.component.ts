@@ -14,7 +14,8 @@ import { PHONE_QUERY, mediaSignal } from '../../shared/layout/wide-media';
 import { ReadingCursor } from '../../shared/reading/reading-cursor';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingLine, readingOf } from '../../shared/reading/reading.util';
-import { shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { shortcutOf, available } from '../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../shared/shortcuts/shortcut.service';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { splitLineComment } from './reading-comment.util';
 import type { LineKeyResolver } from './repertoire-line-link';
@@ -119,6 +120,8 @@ export class PositionLinesDialogComponent implements OnInit, OnDestroy {
   private readonly rep = signal<RepertoirePositionMatch | null>(null);
   readonly origin = computed(() => [this.rep()?.repertoireName, this.line()?.chapter].filter(Boolean).join(' · '));
   private loading: Subscription | null = null;
+
+  constructor() { offerShortcuts(() => available([this.index() < this.total - 1, 'nextLine'], [this.index() > 0, 'previousLine'])); }
 
   ngOnInit(): void { this.open(0); }
   ngOnDestroy(): void { this.loading?.unsubscribe(); }

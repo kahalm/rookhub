@@ -20,7 +20,8 @@ import { MarkOrigin } from '../../../shared/mark-position/marked-positions.servi
 import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
 import { SummaryEvalIndex, evalAt } from './summary-evals.util';
 import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
-import { shortcutOf } from '../../../shared/shortcuts/shortcuts';
+import { shortcutOf, available } from '../../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../../shared/shortcuts/shortcut.service';
 import { ConfirmJumpDirective } from '../../../shared/move-nav/confirm-jump.directive';
 
 /** Sprung, mit dem ein Brett startet (Blatt am Handy): Halbzug der Partie oder Zugfolge ab Partieanfang wie `showLine`. */
@@ -265,6 +266,7 @@ export class SummaryGameBoardComponent implements OnInit {
     // Die Stellung auf dem Brett rechnen — ohne eigene Nebenvariante der Sitzung heißt `sync` genau „rechne diese FEN“.
     effect(() => { const s = this.engine(); const fen = this.currentFen(); if (s && fen) s.sync(0, fen); });
     inject(DestroyRef).onDestroy(() => this.engine()?.destroy());
+    offerShortcuts(() => available([true, 'previous', 'next'], [!!this.variation() && !this.inSheet(), 'out']));
   }
 
   ngOnInit(): void {

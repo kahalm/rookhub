@@ -9600,6 +9600,14 @@
     "all": "Svi prečaci",
     "none": "Trenutačno ovdje ne djeluje nijedna tipka.",
     "unknown": "Za ovu stranicu nema upisanih prečaca.",
+    "later": {
+      "solved": "Nakon rješavanja:",
+      "firstMove": "Nakon prvog poteza:",
+      "editing": "Pri uređivanju dijela:",
+      "line": "Kad je otvorena linija:",
+      "digital": "U digitalnom prikazu:",
+      "tree": "U prikazu stabla:"
+    },
     "or": "ili",
     "group": {
       "moves": "Potezi i linije",

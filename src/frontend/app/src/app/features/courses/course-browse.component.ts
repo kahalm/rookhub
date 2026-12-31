@@ -37,7 +37,7 @@ import { labelOr } from './course-language.util';
 import { CourseLangPickerComponent, MachineNoteComponent } from './course-lang-picker.component';
 import { commentKey, commentShortcuts, showActiveMove } from '../../shared/reading/comment-keys';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, shortcutOf, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { figurineNotation } from '../../shared/chess/san-notation';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
@@ -949,4 +949,5 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     return [...commentShortcuts(this.commentBlocks, this.activeMove), ...available([this.selectedIndex < this.lines.length - 1, 'nextLine'], [this.selectedIndex > 0, 'previousLine'],
       [this.plyIndex > 0, 'previous', 'first'], [this.plyIndex < this.totalPlies, 'next', 'last'])];
   }
+  laterShortcuts(): LaterShortcuts | null { return this.selected ? null : { when: 'line', keys: ['previous', 'next', 'first', 'last', 'nextLine', 'previousLine'] }; }
 }

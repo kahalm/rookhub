@@ -47,7 +47,7 @@ import { epForcedHintTexts, offPathHintTexts, offPathWarningText } from './solve
 import { LongSolveService } from './long-solve.service';
 import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { PctPipe } from '../../shared/format/pct';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
@@ -582,6 +582,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
   }
 
   shortcuts(): ShortcutId[] { return this.state === 'SOLVED' || this.state === 'FAILED' ? this.reviewShortcuts() : []; }
+  laterShortcuts(): LaterShortcuts { return { when: 'solved', keys: ['previous', 'next'] }; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {

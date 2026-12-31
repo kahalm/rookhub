@@ -11,6 +11,7 @@ import { scrollIntoContainer } from '@rh/shared/pgn-viewer/move-list.component';
 import { cardDate, cardLang, cardSan } from './card-lang';
 import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
 import { ShortcutId, shortcutOf } from '../shortcuts/shortcuts';
+import { offerShortcuts } from '../shortcuts/shortcut.service';
 import { ConfirmJumpDirective } from '../move-nav/confirm-jump.directive';
 
 /**
@@ -204,6 +205,7 @@ export class GameReplayComponent implements OnChanges {
   });
 
   constructor() {
+    offerShortcuts(() => this.game()?.moves.length ? ['previous', 'next', 'first', 'last'] : []);
     effect(() => {
       const start = this.startAt(), g = this.game(), marks = this.marks();
       if (!start || !g || start === this.startDone) return;

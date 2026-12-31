@@ -9600,6 +9600,14 @@
     "all": "Alle Tasten",
     "none": "Im Moment wirkt hier keine Taste.",
     "unknown": "Für diese Seite sind keine Tasten eingetragen.",
+    "later": {
+      "solved": "Nach dem Lösen:",
+      "firstMove": "Nach dem ersten Zug:",
+      "editing": "Beim Bearbeiten eines Teils:",
+      "line": "Sobald eine Linie offen ist:",
+      "digital": "In der digitalen Ansicht:",
+      "tree": "In der Baumansicht:"
+    },
     "or": "oder",
     "group": {
       "moves": "Züge und Linien",

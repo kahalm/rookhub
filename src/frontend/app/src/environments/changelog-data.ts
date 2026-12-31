@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.246.0', date: '2027-01-01', changes: [
+      {
+        en: 'Keyboard shortcuts: the keyboard icon in the top bar only appears while a key actually does something on the page, for puzzles only after solving. The menu entry and the ? key still work everywhere.',
+        de: 'Tastenkürzel: Das Tastatur-Symbol in der Leiste erscheint nur noch, solange auf der Seite wirklich eine Taste wirkt, bei Puzzles also erst nach dem Lösen. Der Menüeintrag und die Taste ? gehen weiter überall.',
+      },
+      {
+        en: 'Keyboard shortcuts: if no key works yet, the overview now says which ones will work later, for example after solving. It also lists keys that were missing so far, such as the space bar after a quiz answer in course puzzles, and the keys of the board in the e-book reader and of the score sheet editor.',
+        de: 'Tastenkürzel: Wirkt noch keine Taste, nennt die Übersicht jetzt, welche später gehen, zum Beispiel nach dem Lösen. Außerdem stehen bisher fehlende Tasten darin, etwa die Leertaste nach einer Quizantwort in Kursen und die Tasten am Brett im E-Book-Leser und beim Bearbeiten eines Partieformulars.',
+      },
+    ],
+  },
+  {
     version: '1.245.8', date: '2026-12-31', changes: [
       {
         en: 'Confirmations: the confirm button now names the action everywhere, for example “Convert”, “Remove” or “Discard” instead of “OK”, also on the tournament site, LeagueHub and ClubHub.',

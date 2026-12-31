@@ -36,6 +36,7 @@ import {
 import { trackNavEdge } from '../shared/navbar/nav-edge';
 import { LanguageMenu, languageMenu } from '../core/language-menu';
 import { PctPipe } from '../shared/format/pct';
+import { ShortcutService } from '../shared/shortcuts/shortcut.service';
 import { ShortcutKeyPipe } from '../shared/shortcuts/shortcut-key.pipe';
 
 /** Body-Klasse: die Seite hat eine eigene Werkzeugleiste, die Kopfleiste dockt oben rechts darauf an (0.785.x). */
@@ -69,8 +70,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         <!-- UI-Entrümpelung Navbar: 3 Icons — Vollbild (oft benutzt), Glocke, Menü.
              Nachrichten + alles andere (auch das Konto) liegen im einen ☰-Menü;
              ungelesene Nachrichten färben das ☰ und tragen ein Badge. -->
-        @if (keyboard) {
-          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
+        @if (keyboard && shortcuts.hasKeys()) {
+          <button mat-icon-button class="shortcuts-icon" [class.idle]="!shortcuts.active()" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
                   [appIconLabel]="('shortcuts.title' | translate) + ' (' + ('help' | shortcutKey) + ')'">
             <mat-icon>keyboard</mat-icon>
           </button>
@@ -261,8 +262,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         @if (can('analysis')) { <a mat-button class="nav-anon" routerLink="/analysis">{{ 'nav.analysis' | translate }}</a> }
         <!-- Auf den Anmelde-/Passwortseiten kein Vollbild (nutzt dort nichts) und unten keine Kopie der Karten-Links
              „Anmelden"/„Konto anlegen" — auf /register standen sonst zwei gleiche Knoepfe (Codereview W5 UX-052). -->
-        @if (keyboard && !onAuthPage) {
-          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
+        @if (keyboard && !onAuthPage && shortcuts.hasKeys()) {
+          <button mat-icon-button class="shortcuts-icon" [class.idle]="!shortcuts.active()" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
                   [appIconLabel]="('shortcuts.title' | translate) + ' (' + ('help' | shortcutKey) + ')'">
             <mat-icon>keyboard</mat-icon>
           </button>
@@ -398,6 +399,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.28); }
     }
+    /* Gerade wirkt keine Taste: das Symbol fehlt, sein Platz bleibt, damit die Leiste nicht springt. */
+    .shortcuts-icon.idle { visibility: hidden; }
     @media (prefers-reduced-motion: reduce) {
       .notif-bell.has-unseen ::ng-deep .mat-badge-content { animation: none; }
     }
@@ -531,6 +534,8 @@ export class NavbarComponent implements OnInit {
   @Output() changelogClick = new EventEmitter<void>();
   @Output() quickstartClick = new EventEmitter<void>();
   @Output() shortcutsClick = new EventEmitter<void>();
+  /** Das Tastatur-Symbol steht nur, solange auf der Seite eine Taste wirkt; der Eintrag im ☰ und `?` gehen überall. */
+  protected readonly shortcuts = inject(ShortcutService);
   /** Nur mit Maus oder Touchpad, also wohl auch einer Tastatur: am Handy wäre „Tastenkürzel“ ein leerer Eintrag. */
   readonly keyboard = window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
 

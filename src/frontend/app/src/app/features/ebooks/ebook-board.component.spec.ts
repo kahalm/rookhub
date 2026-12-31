@@ -1,3 +1,4 @@
+import { ShortcutService } from '../../shared/shortcuts/shortcut.service';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -1602,6 +1603,8 @@ describe('EbookBoardComponent', () => {
       const { fixture } = makeTree();
       const c = fixture.componentInstance;
       const key = (k: string) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); fixture.nativeElement.dispatchEvent(e); return e; };
+      const keys = () => [...TestBed.inject(ShortcutService).here()!.now];
+      expect(keys()).toEqual(['previous', 'next']);
       expect(key('ArrowRight').defaultPrevented).toBeTrue();
       expect(c.treeCursor()).toBe(3);
       key('ArrowRight');
@@ -1610,6 +1613,7 @@ describe('EbookBoardComponent', () => {
       expect(c.treeCursor()).toBe(2);
       c.setMode('view');
       expect(key('ArrowLeft').defaultPrevented).toBeFalse();
+      expect(keys()).toEqual([]);
     });
 
     // Wunsch 2026-12-04: „Wenn ich in einem Buch den Treemodus aktiviere und dann auf Analyse klicke, soll das PGN mitgeschickt werden.“

@@ -49,7 +49,7 @@ import { EndlessLastSolved, endlessAnalysisQuery } from './endless-last-solved';
 import { configOverridesFromQuery } from './endless-profile';
 import { endlessShareUrl, isEndlessShareLink, shareEndlessLink } from './endless-share-link';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
 import { publicOrigin } from '../../core/partner-site';
 import { SanPipe } from '../../shared/chess/san.pipe';
@@ -844,6 +844,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   }
 
   shortcuts(): ShortcutId[] { return this.state === 'SOLVED' || this.state === 'FAILED' ? this.reviewShortcuts() : []; }
+  laterShortcuts(): LaterShortcuts { return { when: 'solved', keys: ['previous', 'next'] }; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {

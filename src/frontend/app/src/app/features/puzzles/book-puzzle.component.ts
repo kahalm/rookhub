@@ -50,7 +50,7 @@ import { WeeklyService } from '../weekly/weekly.service';
 import { SolveMode, SolveModeService } from '../../core/solve-mode.service';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AdvanceKey, isBoardHotkey, isSpaceInEmptyMoveInput } from '../../shared/keyboard.util';
-import { ShortcutId, isFirstKey, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, isFirstKey, shortcutOf, LaterShortcuts, available } from '../../shared/shortcuts/shortcuts';
 import { BookEndState, BookModeHost, BookModeStrategy } from './book-mode-host';
 import { BookCourseMode } from './book-course-mode';
 import { BookContextCardComponent } from './book-context-card.component';
@@ -1023,9 +1023,19 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
 
   /** Vor der Lösung keine: sie verrieten sie. */
   shortcuts(): ShortcutId[] {
-    if (this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return [];
-    return [...this.comments.shortcuts(), ...this.reviewShortcuts(), ...(this.standalone && !this.browseInBook ? [] : ['advance' as const])];
+    const advance = available([this.canAdvance, 'advance']);
+    if (this.state === 'QUIZ') return this.quizCtl.answered ? advance : [];
+    if (this.state !== 'SOLVED' && this.state !== 'FAILED' && !this.reviewMode) return this.restPhase && this.restScored ? advance : [];
+    return [...this.comments.shortcuts(), ...this.reviewShortcuts(), ...advance];
   }
+
+  laterShortcuts(): LaterShortcuts | null {
+    const keys = available([this.state !== 'QUIZ', 'previous', 'next'], [this.canAdvance, 'advance']);
+    return keys.length ? { when: 'solved', keys } : null;
+  }
+
+  /** Führt die Leertaste hier zum nächsten Puzzle? Nicht beim Tagespuzzle und beim geteilten Einzel-Puzzle. */
+  private get canAdvance(): boolean { return !this.standalone || this.browseInBook; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {
@@ -1051,7 +1061,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
   /** Löst die primäre „Weiter/nächstes Puzzle"-Aktion des aktuellen Kontexts aus (Kurs/Wochenpost/
    *  Buch-Blättern), passend zum jeweils angezeigten Primär-Knopf. Liefert true, wenn etwas passierte. */
   private advanceKeyAction(): boolean {
-    if (this.standalone && !this.browseInBook) return false;   // Tagespuzzle, geteiltes Einzel-Puzzle
+    if (!this.canAdvance) return false;
     this.skipRest();
     // failedNext hält auch den Countdown an: sonst spränge das Auto-Weiter bei langsamem Laden ein zweites Mal.
     if (!this.standalone || !this.book.navLoading) this.failedNext();

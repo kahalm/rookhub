@@ -1,3 +1,4 @@
+import { ShortcutService } from '../../shared/shortcuts/shortcut.service';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -308,6 +309,7 @@ describe('MistakesTrainerComponent', () => {
       const { fixture, session, el } = setup();
       wrongMove(session); fixture.detectChanges();
       expect(session.phase()).toBe('wrong');
+      expect([...TestBed.inject(ShortcutService).here()!.now]).withContext('Übersicht der Tasten').toEqual(['advance']);
       expect(el.querySelector('button.retry')).not.toBeNull();
       const e = space();
       expect(e.defaultPrevented).toBeTrue();
