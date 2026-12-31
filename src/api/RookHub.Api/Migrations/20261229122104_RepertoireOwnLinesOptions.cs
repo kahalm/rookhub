@@ -10,19 +10,9 @@ namespace RookHub.Api.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<bool>(
-                name: "OwnLinesAllowed",
-                table: "Repertoires",
-                type: "tinyint(1)",
-                nullable: false,
-                defaultValue: false);
-
-            migrationBuilder.AddColumn<bool>(
-                name: "OwnLinesPrivate",
-                table: "Repertoires",
-                type: "tinyint(1)",
-                nullable: false,
-                defaultValue: false);
+            // Idempotent (MariaDB-DDL ist nicht transaktional): ein abgebrochener Start darf den nächsten nicht sperren.
+            migrationBuilder.Sql("ALTER TABLE `Repertoires` ADD COLUMN IF NOT EXISTS `OwnLinesAllowed` tinyint(1) NOT NULL DEFAULT FALSE;");
+            migrationBuilder.Sql("ALTER TABLE `Repertoires` ADD COLUMN IF NOT EXISTS `OwnLinesPrivate` tinyint(1) NOT NULL DEFAULT FALSE;");
 
             // Die eigene Datei kommt seither immer als letzte: Indizes, in denen danach noch eine Datei kam, neu bauen (Hintergrunddienst).
             migrationBuilder.Sql(@"UPDATE `RepertoireIndexStates` SET `Version` = 0 WHERE `RepertoireId` IN

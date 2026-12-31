@@ -1058,6 +1058,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     if (result.choices) this.decisions = { ...this.decisions, choices: { ...this.decisions.choices, ...result.choices } };
     updateRepertoireOfflineSettings(this.repertoireId, { decisions: this.decisions });
     this.forksOf = this.notesOf = this.homeOf = null;
+    this.branches = this.branchOf = this.chaptersOf = null;
     this.decidedScope = undefined;
     this.cdr.markForCheck();
   }
@@ -1311,7 +1312,11 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.dialog.open<LearnSettingsDialogComponent, void, LearnSettings>(LearnSettingsDialogComponent,
       { width: '420px', maxWidth: '94vw', autoFocus: 'dialog' }).afterClosed().subscribe(s => {
       if (!s || this.destroyed) return;
-      if (changesLearning(this.s.learnSettings, s)) { this.reading.close(); this.s.useLearnSettings(s); }
+      if (changesLearning(this.s.learnSettings, s)) {
+        if (this.peek.isOpen) this.endPeek();   // dieselbe Linie beginnt neu: der Blick bliebe sonst offen
+        this.reading.close();
+        this.s.useLearnSettings(s);
+      }
       else this.s.learnSettings = s;
       this.cdr.markForCheck();
     });
@@ -1388,6 +1393,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
    */
   pauseLine(): void {
     if (!this.canPause) return;
+    this.leaveViews();
     const line = this.s.pauseLine();
     if (!line) return;
     const key = this.lineKeyOf(line);
@@ -1402,7 +1408,14 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     if (this.destroyed) return;
     this.sr.setPaused(this.lineKeyOf(line), false);
     if (this.opponent && !this.offlineSession) this.opponentTotal++;
+    this.leaveViews();
     this.s.reinsertLine(line);
+  }
+
+  /** Blick und Leseansicht hängen an der Linie: kommt sie wieder, stünden sie sonst noch offen. */
+  private leaveViews(): void {
+    this.peek.reset();
+    this.reading.reset();
   }
 
   /** Klick/Tippen aufs Brett = „Weiter" (Linie fertig, Kommentar, Vorzeigen mit Kommentar, Feedback überspringen). */

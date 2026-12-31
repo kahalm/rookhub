@@ -424,4 +424,23 @@ public class RepertoireGameCheckServiceTests : IDisposable
         await Assert.ThrowsAsync<DomainValidationException>(() =>
             _svc.SetHiddenAsync(user, new GameCheckHideDto { Color = "x", Fen = FenAfter(), Uci = "e2e4", Hidden = true }, CancellationToken.None));
     }
+
+    [Fact]
+    public async Task Check_PrivateSupplementOfASharedRepertoire_CountsOnlyForTheOwner()
+    {
+        var owner = await CreateUserAsync("besitzer");
+        var friend = await CreateUserAsync("freund");
+        var rep = await RepertoireAsync(owner, "R", Line("1. e4 e5 2. Nf3"), Line("1. e4 e5 2. Nc3 Nf6"));
+        (await _db.RepertoireFiles.OrderBy(f => f.Id).LastAsync()).IsOwnLines = true;
+        (await _db.Repertoires.SingleAsync()).OwnLinesPrivate = true;
+        _db.RepertoireShares.Add(new RepertoireShare { RepertoireId = rep, OwnerId = owner, RecipientId = friend });
+        await _db.SaveChangesAsync();
+        foreach (var user in new[] { owner, friend }) await GameAsync(user, "1. e4 e5 2. Bc4");
+
+        async Task<string[]> Expected(int user) =>
+            [.. Assert.Single((await CheckAsync(user, include: [rep])).Spots).Expected.Select(m => m.San).Order()];
+
+        Assert.Equal(["Nc3", "Nf3"], await Expected(owner));
+        Assert.Equal(["Nf3"], await Expected(friend));
+    }
 }

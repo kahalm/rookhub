@@ -1,3 +1,4 @@
+using System.Data;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using RookHub.Api.Data;
@@ -260,11 +261,30 @@ public class RepertoireTrainingService
             throw new DbUpdateException("Training preference could not be saved.");
     }
 
-    /// <summary>false = der Insert stieß auf die Zeile eines parallelen Aufrufs.</summary>
+    /// <summary>Lesen und Schreiben unter der Zeilensperre: was ein paralleler Aufruf in dieselbe Zeile schrieb, bleibt.
+    /// false = der Insert stieß auf die Zeile eines parallelen Aufrufs.</summary>
     private async Task<bool> TrySavePrefAsync(int userId, int repertoireId, Action<RepertoireTrainingPref> set, CancellationToken ct)
     {
-        var pref = await _db.RepertoireTrainingPrefs
-            .FirstOrDefaultAsync(p => p.UserId == userId && p.RepertoireId == repertoireId, ct);
+        if (!_db.Database.IsRelational())
+            return await WritePrefAsync(await _db.RepertoireTrainingPrefs
+                .FirstOrDefaultAsync(p => p.UserId == userId && p.RepertoireId == repertoireId, ct), userId, repertoireId, set, ct);
+
+        return await _db.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
+        {
+            _db.ChangeTracker.Clear();
+            // READ COMMITTED: fehlt die Zeile noch, sperrte FOR UPDATE sonst die Lücke, und zwei erste Aufrufe verklemmten sich.
+            await using var tx = await _db.Database.BeginTransactionAsync(IsolationLevel.ReadCommitted, ct);
+            var rows = await _db.RepertoireTrainingPrefs
+                .FromSqlInterpolated($"SELECT * FROM RepertoireTrainingPrefs WHERE UserId = {userId} AND RepertoireId = {repertoireId} FOR UPDATE")
+                .ToListAsync(ct);
+            var saved = await WritePrefAsync(rows.FirstOrDefault(), userId, repertoireId, set, ct);
+            if (saved) await tx.CommitAsync(ct);
+            return saved;
+        });
+    }
+
+    private async Task<bool> WritePrefAsync(RepertoireTrainingPref? pref, int userId, int repertoireId, Action<RepertoireTrainingPref> set, CancellationToken ct)
+    {
         var isNew = pref == null;
         if (pref == null) _db.RepertoireTrainingPrefs.Add(pref = new RepertoireTrainingPref { UserId = userId, RepertoireId = repertoireId });
         set(pref);

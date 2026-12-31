@@ -86,6 +86,25 @@ describe('Züge übernehmen: Knöpfe', () => {
     expect([host.taker.canNote(true), host.taker.canNote()]).withContext('mit mir geteilt').toEqual([false, false]);
   });
 
+  it('nach der Übernahme in ein anderes Repertoire: Züge der Linie und vor der Abzweigung bleiben beim eigenen', () => {
+    const f = TestBed.createComponent(Host), host = f.componentInstance, [p] = parsePgnTextWithSource('[Event "T"]\n\n1. e4 e5 2. Nf3 *\n');
+    host.cursor.load(readingOf(p.game, p.raw), 1);
+    host.cursor.explore(['Nc3']);
+    open.and.returnValue(of({ ...result(['e4', 'e5', 'Nc3']), repertoireId: 9 }));
+    host.taker.take();
+    api.ownLineNote.and.returnValue(of({}));
+    api.setOwnLineNote.and.returnValue(of({}));
+    dialog.and.returnValue({ comment: 'x' });
+    const target = () => api.setOwnLineNote.calls.mostRecent().args.slice(0, 2).map((a: any) => a.moves?.join(' ') ?? a);
+    host.taker.note();
+    expect(target()).withContext('der übernommene Zug').toEqual([9, 'e4 e5 Nc3']);
+    host.taker.note(true);
+    expect(target()).withContext('Zug der Linie').toEqual([7, 'e4 e5']);
+    host.cursor.goTo(0, 0);
+    host.taker.note();
+    expect(target()).withContext('vor der Abzweigung').toEqual([7, 'e4']);
+  });
+
   it('Analyse: nur ab der Grundstellung, Farbe fragt das Fenster', () => {
     const f = TestBed.createComponent(AnalysisTakeButtonComponent), root = createRoot('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
     const node = playUci(playUci(root, 'e2e4')!, 'e7e5')!, button = () => (f.nativeElement as HTMLElement).querySelector('button');

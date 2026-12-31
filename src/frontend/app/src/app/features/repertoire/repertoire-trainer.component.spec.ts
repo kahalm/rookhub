@@ -1216,7 +1216,7 @@ describe('RepertoireTrainerComponent: Linie pausieren (Taste p, 0.889.0)', () =>
   }
   const key = (c: RepertoireTrainerComponent) => c.lineKeyOf((c as any).session.currentLine);
 
-  afterEach(() => localStorage.removeItem('rookhub_rep_train_chaptercolor_1'));
+  afterEach(() => { localStorage.removeItem('rookhub_rep_train_chaptercolor_1'); localStorage.removeItem(LEARN_SETTINGS_KEY); });
 
   it('pausieren ruft setPaused(repId, [lineKey], true), nimmt die Linie aus der Warteschlange und springt zur nächsten', () => {
     const { c, setPaused, reviewLine, snackbar } = setup();
@@ -1245,6 +1245,31 @@ describe('RepertoireTrainerComponent: Linie pausieren (Taste p, 0.889.0)', () =>
     expect(c.queue.length).toBe(3);
     c.restart();
     expect(c.queue.map(l => c.lineKeyOf(l))).toContain(first);
+  });
+
+  it('ein offener Blick endet mit dem Pausieren und mit „Rückgängig“: er steht nicht wieder da, wenn die Linie wiederkommt', () => {
+    const { c, undo } = setup();
+    const look = () => { c.peek.show((c as any).session.currentLine, 0, null); expect(c.peek.isOpen).toBeTrue(); };
+    look();
+    c.pauseLine();
+    look();   // an der nächsten Linie
+    undo.next();
+    expect(c.peek.isOpen).withContext('pausierte Linie wieder da').toBeFalse();
+    c.skipLine();
+    expect(c.peek.isOpen).withContext('die nächste wieder dran').toBeFalse();
+  });
+
+  it('beim Lesen kurz weg, pausiert und zurückgeholt: der Text steht wieder da', () => {
+    saveLearnSettings({ ...DEFAULT_LEARN_SETTINGS, size: 2 });
+    const { c, undo } = setup({ mode: 'learn' }, []);
+    c.skipLine(); c.skipLine();
+    expect(c.phase as string).toBe('READ');
+    c.reading.suspend();
+    c.peek.show((c as any).session.currentLine, 0, null, true);
+    c.pauseLine();
+    expect(c.phase as string).toBe('DONE');
+    undo.next();
+    expect([c.phase as string, c.peek.isOpen, c.reading.isOpen]).toEqual(['READ', false, true]);
   });
 
   it('Überspringen lässt den Pool unverändert: kein setPaused/promote, Zustand gleich, kommt in der nächsten Runde wieder', () => {

@@ -56,7 +56,7 @@ public class MigrationsTests
         await using var db = schema.NewContext();
         await db.Database.MigrateAsync();
         var alle = db.Database.GetMigrations().ToList();
-        string[] namen = ["RepertoirePositionStates", "RepertoireIndexMarks"];
+        string[] namen = ["RepertoirePositionStates", "RepertoireIndexMarks", "RepertoireSkippedChapters", "RepertoireDecisions", "RepertoireOwnLinesOptions"];
 
         foreach (var id in namen.Select(n => alle.Single(m => m.EndsWith("_" + n, StringComparison.Ordinal))))
             await db.Database.ExecuteSqlRawAsync("DELETE FROM `__EFMigrationsHistory` WHERE `MigrationId` = {0}", id);
