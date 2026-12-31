@@ -27,9 +27,9 @@ Engine per Fabrik — in Tests ein Fake), Leiste in `live-engine-panel.component
   die Aufgabenstellung, dort zeigte die Engine Pfeil und Linien des gesuchten Zugs (gemeldet 2026-09-24);
   endet per `ngDoCheck`, sobald Aufgabe, Seite oder Phase wechselt. ← → laufen durch die Variante, die Leertaste
   springt nach der Lösung (right/shown) zur nächsten Aufgabe (Fokus vorher weg vom Knopf, sonst zweiter Klick).
-- **Navigation am Handy** (0.525.1, ≤ 768 px): Drehen · Anfang ‖ ◀ ▶ ‖ Ende · Live — Zurück/Vor als breite 48-px-Knöpfe
+- **Navigation am Handy** (0.525.1, ≤ 768 px): Anfang ‖ ◀ ▶ ‖ Ende · Live — Zurück/Vor als breite 48-px-Knöpfe
   in der Mitte (`nav-prev`/`nav-next`), Anfang/Ende mit 14 px Abstand und blasser am Rand. Dicht nebeneinander traf man
-  statt „einen Zug" oft „ganz an den Anfang/das Ende" (gemeldet 2026-09-24). Am PC unverändert.
+  statt „einen Zug" oft „ganz an den Anfang/das Ende" (gemeldet 2026-09-24). Am PC unverändert. Gedreht wird in der Brettzeile (`turned`, gilt mit und ohne Live-Engine).
 - Tippzonen fallen im Live-Modus weg (sie lägen über dem spielbaren Brett), Computer-Linien/Pfeil der gespeicherten
   Analyse ebenso (`engineHidden`), und das Fehler-Training schaltet die Live-Engine ab.
 

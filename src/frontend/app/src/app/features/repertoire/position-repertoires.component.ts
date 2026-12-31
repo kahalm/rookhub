@@ -2,6 +2,7 @@ import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -10,10 +11,12 @@ import { Subscription, TimeoutError, timeout } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import {
   RepertoireService, RepertoirePositionMatch, RepertoireLineMatch,
-  RepertoirePositionTree, PositionTreeNode, RepertoireScope,
+  RepertoirePositionTree, PositionTreeNode, PositionTreeResult, RepertoireScope,
   SimilarPositionMatch,
 } from '../../core/repertoire.service';
 import { ChapterGroup, LineKeyResolver, chapterGroups, treeAsMatch, treeNodeAsLine } from './repertoire-line-link';
+import { movesParam } from './merged-tree/merged-tree.util';
+import type { PositionLinesData, PositionLinesResult } from './position-lines-dialog.component';
 import { PositionTreeComponent } from './position-tree.component';
 import { SimilarPositionsPanelComponent } from './similar-positions-panel.component';
 import { SimilarPositionsSearch } from './similar-positions-search';
@@ -153,6 +156,11 @@ export function isTimeoutError(err: unknown): boolean {
                 <div class="pr-muted">{{ 'positionInReps.none' | translate }}</div>
               } @else {
                 <div class="pr-count">{{ (trees.length === 1 ? 'positionInReps.repsCountOne' : 'positionInReps.repsCount') | translate:{ count: trees.length } }} · {{ (totalOccurrences === 1 ? 'positionInReps.tree.occurrencesCountOne' : 'positionInReps.tree.occurrencesCount') | translate:{ count: totalOccurrences } }}</div>
+                @for (path of treePaths; track path.color) {
+                  <button mat-button type="button" class="pr-overview" (click)="openOverview(path)">
+                    <mat-icon>account_tree</mat-icon> {{ (treePaths.length === 1 ? 'positionInReps.tree.overview' : path.color === 'w' ? 'positionInReps.tree.overviewWhite' : 'positionInReps.tree.overviewBlack') | translate }}
+                  </button>
+                }
                 @for (tree of trees; track tree.repertoireId) {
                   <div class="pr-rep">
                     <button class="pr-rep-head" (click)="toggleRep(tree.repertoireId)">
@@ -195,6 +203,9 @@ export function isTimeoutError(err: unknown): boolean {
               } @else {
                 <div class="pr-count">{{ (repertoires.length === 1 ? 'positionInReps.repsCountOne' : 'positionInReps.repsCount') | translate:{ count: repertoires.length } }} · {{ (totalLines === 1 ? 'positionInReps.linesCountOne' : 'positionInReps.linesCount') | translate:{ count: totalLines } }}</div>
               }
+              <button mat-button type="button" class="pr-walk" (click)="walkLines()">
+                <mat-icon>auto_stories</mat-icon> {{ 'positionInReps.walk' | translate }}
+              </button>
               @if (repertoires.length > autoOpenMax) {
                 <div class="pr-muted pr-note">{{ 'positionInReps.collapsedHint' | translate }}</div>
               }
@@ -249,6 +260,8 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   @Input() fen = '';
   /** `button` = umrandeter Knopf (Vorgabe), `row` = Zeile mit Pfeil für eine Seitenspalte mit eigenem Rahmen. */
   @Input() appearance: 'button' | 'row' = 'button';
+  /** Ausrichtung des Bretts der Seite, für „Alle durchgehen“. */
+  readonly flipped = input(false);
   /** Feuert vor jeder Navigation — z. B. damit ein umschließender Dialog sich schließt. */
   @Output() navigated = new EventEmitter<void>();
   /** Baummodus: SAN-Zugfolge ab der aktuellen Stellung, die aufs Brett gespielt werden soll.
@@ -281,6 +294,8 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   mode: PanelMode = 'list';
   repertoires: RepertoirePositionMatch[] = [];
   trees: RepertoirePositionTree[] = [];
+  /** Wege in den Gesamtbaum, je Farbe einer. */
+  treePaths: NonNullable<PositionTreeResult['paths']> = [];
   totalLines = 0;
   /** Lesbare Repertoires des Nutzers (Server) — für „in allen N Repertoires". */
   readableRepertoires = 0;
@@ -296,6 +311,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
   /** Unter einer OnPush-Seite (Gesamtbaum) zeichnet eine Antwort das Panel sonst nicht neu. */
   private readonly cdr = inject(ChangeDetectorRef, { optional: true });
   private readonly translate = inject(TranslateService, { optional: true });
+  private readonly dialog = inject(MatDialog);
   /** Die laufende Anfrage — eine neue Stellung bestellt sie ab (siehe Klassen-Doku). */
   private pending: Subscription | null = null;
   /** lineKey einer gemeldeten Linie aus dem (gecachten) Repertoire-PGN. */
@@ -413,6 +429,7 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
         next: (res) => {
           if (myReq !== this.reqId) return; // veraltete Antwort verwerfen
           this.trees = res.repertoires ?? [];
+          this.treePaths = res.paths ?? [];
           this.truncated = res.truncated === true;
           this.totalOccurrences = this.trees.reduce((s, r) => s + r.occurrences, 0);
           this.openReps = autoOpen(this.trees.map(r => r.repertoireId));
@@ -533,12 +550,28 @@ export class PositionRepertoiresComponent implements OnChanges, OnDestroy {
     this.navigateToLine(rep, line, 'view');
   }
 
+  /** Alle Linien der Liste nacheinander ansehen, ohne die Seite zu verlassen. */
+  async walkLines(): Promise<void> {
+    const data: PositionLinesData = {
+      fen: this.loadedFen, repertoires: this.repertoires, sections: this.lineKeys, scope: this.scope(), flipped: this.flipped(),
+    };
+    const { PositionLinesDialogComponent } = await import('./position-lines-dialog.component');
+    this.dialog.open<unknown, PositionLinesData, PositionLinesResult>(PositionLinesDialogComponent, { data, maxWidth: '96vw', panelClass: 'pgn-viewer-dialog' })
+      .afterClosed().subscribe(res => { if (res) this.navigateToLine(res.rep, res.line, res.target); });
+  }
+
   /** Baummodus: Trainieren/Ansehen für einen Knoten, der eindeutig zu EINER Linie gehört. */
   trainNode(tree: RepertoirePositionTree, node: PositionTreeNode): void {
     this.navigateToLine(treeAsMatch(tree), treeNodeAsLine(node), 'train');
   }
   viewNode(tree: RepertoirePositionTree, node: PositionTreeNode): void {
     this.navigateToLine(treeAsMatch(tree), treeNodeAsLine(node), 'view');
+  }
+
+  /** Die Stellung im Gesamtbaum, über alle dort gewählten Repertoires dieser Farbe. */
+  openOverview(path: { color: string; moves: readonly string[] }): void {
+    this.navigated.emit();
+    this.router.navigate(['/repertoires/tree'], { queryParams: { moves: movesParam(path.moves) || null, color: path.color } });
   }
 
   private navigateToLine(rep: RepertoirePositionMatch, line: RepertoireLineMatch, target: 'train' | 'view'): void {

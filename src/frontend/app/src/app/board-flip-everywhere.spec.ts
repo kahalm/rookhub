@@ -35,9 +35,6 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'eb-frozen', why: 'Eintrag im ⋮-Menü des Bretts', ownButton: '(click)="flipped.set(!flipped())"' },
     { match: 'eb-solve-board', why: 'Eintrag im ⋮-Menü des Bretts', ownButton: '(click)="flipped.set(!flipped())"' },
     { match: '[playable]="playable()"', why: 'Eintrag im ⋮-Menü des Bretts', ownButton: '(click)="flipped.set(!flipped())"' }],
-  'src/app/features/games/shared-game.component.html': [
-    { match: 'l.fen(service.currentFen)', why: 'Live-Engine: Knopf in der Zugleiste', ownButton: 'class="nav-flip"' },
-    { match: '[fen]="service.currentFen"', why: 'Knopf in der Zugleiste', ownButton: 'class="nav-flip"' }],
   'src/app/features/games/sheet-workbench/sheet-workbench.component.html': [
     { match: 'cursorFen', why: 'Knopf ⇅ unter dem Brett', ownButton: '(click)="flipped.set(!flipped())"' }],
   'src/app/features/games/summary/summary-inline-board.component.ts': [

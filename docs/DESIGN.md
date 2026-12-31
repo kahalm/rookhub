@@ -536,6 +536,9 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   eine leise Zeile „Zum Ansehen … aufklappen“), darunter je Gruppe ein Textknopf „Weitere … zeigen (20 von 1 678)“, der
   seitenweise nachlädt (Spinner im Knopf). Steht der Treffer in JEDER Gruppe (Grundstellung), sagt der Kopf fett
   „In allen N …“ statt einer Aufzählung, sonst „N von M …“. Grund: 63 000 Zeilen legten den Tab 16 s lahm.
+  Unter der Zählzeile steht der Textknopf „Alle durchgehen“ (`auto_stories`): ein Fenster zeigt die Linien nacheinander in der
+  Leseansicht, jede ab der gesuchten Stellung; oben ‹ „Linie 2 von 14“ ›, Name und Herkunft, Trainieren, Ansehen, Schließen.
+  In der Sicht „Baum“ steht dort „Im Gesamtbaum öffnen“ (`account_tree`); gibt es die Stellung in beiden Farben, je Farbe ein Knopf.
 - **Treffer aus zwei Quellen je Eintrag** („In welchen Büchern?“, 1.142.0: Diagramme + Buchpartien): EINE Zähler-Pille
   mit der Summe (danach sortiert), darunter eine leise Zeile „2 Diagramme · 74 Partien“ (fehlende Quelle weggelassen),
   dann je Quelle die ersten fünf: Fundstellen als Linkzeile („S. 12 (Nr. 3)“), Partien als Liste „Weiß – Schwarz“ +
@@ -2860,6 +2863,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-26 | 1.217.0 | RookHub, Endspieltrainer: Etappen als Umschalter über der Karte (8.1) | Drei Etappen gehören zu einem Endspiel, nicht zu drei Kacheln | Issue #32, Claude |
 | 2026-12-27 | 1.229.0 | RookHub, Repertoires: Schalter „Offline-Modus“ in der Liste, Symbolknopf und Banner im Repertoire (8.1); offline führt die Karte zu „Öffnen“ statt „Trainieren“ (5.2) | Bei schlechtem Netz gilt das Gerät als online, die Kopie war nicht erreichbar | Issue #76 |
 | 2026-12-26 | 1.216.0 | RookHub, Endspieltrainer: gesperrte Felder als kleine Kreuze (8.1) | 25 und mehr Kreise verdecken das Brett, Farbflächen verschwinden auf E-Ink | Issue #31, Claude |
+| 2026-12-30 | 1.239.0 | RookHub, „In welchen Repertoires?“, Sicht „Baum“: Textknopf „Im Gesamtbaum öffnen“ an derselben Stellung (5.3) | Der Baum dort zeigt nur den Weg ab der Stellung, Statistik, Kommentare und Engine stehen im Gesamtbaum | Nutzerwunsch 30.12. |
+| 2026-12-30 | 1.239.0 | RookHub, „In welchen Repertoires?“: Textknopf „Alle durchgehen“ öffnet die Treffer nacheinander in der Leseansicht (5.3) | Jede Linie einzeln öffnen verließ die Partie | Nutzerwunsch 30.12. |
+| 2026-12-30 | 1.239.0 | RookHub, Partieseite: „Brett drehen“ in der Brettzeile statt ⇅ in der Zugleiste (5.12) | Überall sonst steht der Knopf über dem Brett | Nutzerwunsch 30.12. |
 | 2026-12-26 | 1.215.0 | RookHub, Endspieltrainer: Aufbau von Übersicht und Übung, ein Primärknopf je Ausgang (8.1) | Nach einem Patt ist „noch einmal versuchen“ die Hauptsache, nach dem Matt die nächste Stellung | Issue #30, Claude |
 | 2026-12-26 | 1.212.5 | ClubHub: Rahmen von Eingabefeldern in eigener Farbe `--field-line` mit mindestens 3:1, Trennlinien bleiben in `--line` (7, 8.5); Bestenlisten ohne Gastprofile | Feldrahmen mit 1,3–1,4:1 kaum zu sehen; „gast-…“ sagt anderen nichts und belegte einen Platz | vom User entschieden; d14-c-feldrahmen-kontrast, d14-rk-bestenlisten-gastprofil-kennung |
 | 2026-12-26 | 1.212.0 | Design-Durchsicht d14: 165 Funde umgesetzt; neue oder genauere Regeln in 3.5, 4.6, 5.1, 5.3, 5.4, 5.6, 5.8, 5.10, 5.12–5.14, 6 und 8.1–8.6, jeweils mit „(d14)“ markiert | Volle Durchsicht aller 1 228 geänderten Aufnahmen; gleiche Dinge sollen überall gleich aussehen und heißen | /ui-design-check d14 |
