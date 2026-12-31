@@ -1,32 +1,39 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
-import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
-import { GAME_TABS, GAME_TAB_INFO, GameTabsState } from './game-tabs-state';
+import { ShortcutKeyPipe } from '../shortcuts/shortcut-key.pipe';
+import { BOARD_TABS, BoardTab, BoardTabsState } from './board-tabs-state';
 
 /**
- * Reiter der eigenen Partie: Züge | Auswertung | Nachschlagen. Die Auswahl hält {@link GameTabsState}; die Zugliste selbst steht
- * daneben im Raster der Seite, hier ist nur ihr Reiter.
+ * Reiter der Brettansicht: „Züge“ und je nach Seite „Auswertung“, „Stellung“, „Nachschlagen“. Die Auswahl hält {@link BoardTabsState};
+ * die Zugliste selbst steht daneben im Raster der Seite, hier ist nur ihr Reiter. Inhalte: `<ng-container ngProjectAs="[tab=lookup]">`.
  *
- * Alle Inhalte bleiben im DOM: der Rückblick liefert der Seite auch ungewählt die Aufgaben, den
+ * Alle Inhalte bleiben im DOM: der Rückblick liefert der Partieseite auch ungewählt die Aufgaben, den
  * Analysestand und die Zeichen der Zugliste, und Eingaben überstehen den Wechsel.
  */
 @Component({
-  selector: 'app-game-study-tabs',
+  selector: 'app-board-tabs',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MatIconModule, TranslatePipe, ShortcutKeyPipe],
   template: `
     <div class="tabs" role="tablist" [attr.aria-label]="'games.study.tab.label' | translate" (keydown)="onKeydown($event)">
-      @for (id of ids; track id) {
-        <button type="button" role="tab" [id]="'game-tab-' + id" [attr.aria-controls]="'game-panel-' + id" [attr.aria-selected]="state().active() === id"
+      @for (id of state().ids; track id) {
+        <button type="button" role="tab" [id]="'board-tab-' + id" [attr.aria-controls]="'board-panel-' + id" [attr.aria-selected]="state().active() === id"
                 [attr.tabindex]="state().active() === id ? 0 : -1" [attr.data-tab]="id" [attr.aria-keyshortcuts]="info[id].key | shortcutKey: true" (click)="state().select(id)">
           <mat-icon aria-hidden="true">{{ info[id].icon }}</mat-icon><span class="name">{{ info[id].label | translate }}</span>
           @if (id === 'review' && progress(); as p) { <span class="count">{{ p.done }}/{{ p.total }}</span> }
         </button>
       }
     </div>
-    <div class="panel" role="tabpanel" id="game-panel-review" aria-labelledby="game-tab-review" [hidden]="state().active() !== 'review'"><ng-content select="[tab=review]" /></div>
-    <div class="panel" role="tabpanel" id="game-panel-lookup" aria-labelledby="game-tab-lookup" [hidden]="state().active() !== 'lookup'"><ng-content select="[tab=lookup]" /></div>
+    @if (state().ids.includes('review')) {
+      <div class="panel" role="tabpanel" id="board-panel-review" aria-labelledby="board-tab-review" [hidden]="state().active() !== 'review'"><ng-content select="[tab=review]" /></div>
+    }
+    @if (state().ids.includes('setup')) {
+      <div class="panel" role="tabpanel" id="board-panel-setup" aria-labelledby="board-tab-setup" [hidden]="state().active() !== 'setup'"><ng-content select="[tab=setup]" /></div>
+    }
+    @if (state().ids.includes('lookup')) {
+      <div class="panel" role="tabpanel" id="board-panel-lookup" aria-labelledby="board-tab-lookup" [hidden]="state().active() !== 'lookup'"><ng-content select="[tab=lookup]" /></div>
+    }
   `,
   styles: [`
     :host { display: flex; flex-direction: column; min-width: 0; box-sizing: border-box; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 10px; overflow: hidden; }
@@ -49,18 +56,17 @@ import { GAME_TABS, GAME_TAB_INFO, GameTabsState } from './game-tabs-state';
     @container (max-width: 380px) { .tabs button { flex-direction: column; gap: 0; font-size: 0.75rem; } }
   `],
 })
-export class GameStudyTabsComponent {
+export class BoardTabsComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
-  readonly state = input.required<GameTabsState>();
+  readonly state = input.required<BoardTabsState>();
   /** Laufende Partie-Analyse: der Fortschritt steht am Reiter, auch wenn ein anderer gewählt ist. */
   readonly progress = input<{ done: number; total: number } | null>(null);
-  readonly ids = GAME_TABS;
-  readonly info = GAME_TAB_INFO;
+  readonly info = BOARD_TABS;
 
   /** ←/→, Pos1/Ende zwischen den Reitern; die Taste blättert dann nicht zusätzlich in der Partie. */
   onKeydown(e: KeyboardEvent): void {
-    const ids = GAME_TABS, at = ids.indexOf(this.state().active()), n = ids.length;
+    const ids: readonly BoardTab[] = this.state().ids, at = ids.indexOf(this.state().active()), n = ids.length;
     const to = { ArrowRight: (at + 1) % n, ArrowLeft: (at + n - 1) % n, Home: 0, End: n - 1 }[e.key];
     if (to === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();

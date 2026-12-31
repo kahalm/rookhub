@@ -162,7 +162,7 @@ describe('MasterGameComponent', () => {
       http.expectOne('/api/explorer-games/lichess/NqQzxGhB').flush({ id: 'NqQzxGhB', pgn: PGN, guess: none });
       fixture.detectChanges();
       const tab = t.instant('guess.ownGames');
-      expect(el.querySelector('#game-panel-review')!.textContent).withContext(lang).toContain(tab);
+      expect(el.querySelector('#board-panel-review')!.textContent).withContext(lang).toContain(tab);
       for (const key of ['guess.library.queued', 'guess.library.intro']) expect(t.instant(key)).withContext(lang + ' ' + key).toContain(tab);
     }
   });

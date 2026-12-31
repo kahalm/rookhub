@@ -21,6 +21,14 @@ function blockOf(css: string, query: string): string {
   return '';
 }
 
+/** Alle Handy-Regeln: erst die des Rahmens, danach die der Partieseite. */
+function phoneRules(css: string): string {
+  const query = '@media (max-width: 768px) {';
+  let out = '';
+  for (let i = css.indexOf(query); i >= 0; i = css.indexOf(query, i + 1)) out += blockOf(css.slice(i), query);
+  return out;
+}
+
 /** Regeln außerhalb aller @media-Blöcke. */
 function baseOf(css: string): string {
   let out = css;
@@ -64,7 +72,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   it('a1-rk-shared-kopf-grund: Knopf + Grund in einer schmalen Hülle, der Grund ist keine 100-%-Zeile mehr', () => {
     expect(base).toMatch(/\.analyze-wrap \{ ?display: flex; flex-direction: column; align-items: flex-end;[^}]*max-width: 280px/);
     expect(base).not.toMatch(/\.analyze-no-engine \{[^}]*flex: 1 1 100%/);
-    const mobile = blockOf(css, '@media (max-width: 768px)');
+    const mobile = phoneRules(css);
     expect(mobile).toContain('.header-actions > .analyze-wrap');
     // Nur das ⋮: die Hülle zählt als Knopf (sonst rückte die Zeile fälschlich hoch).
     expect(mobile).toContain(':has(> .analyze-wrap,');
@@ -85,7 +93,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   it('a1-rk-brettleiste-plus: am Handy Nebenknöpfe 36 px, Sprung-Abstände 6 px', () => {
     const phone = blockOf(css, '@media (max-width: 480px)');
     expect(phone).toMatch(/\.nav \.mat-mdc-icon-button:not\(\.nav-prev\):not\(\.nav-next\) \{ ?width: 36px; height: 36px/);
-    const mobile = blockOf(css, '@media (max-width: 768px)');
+    const mobile = phoneRules(css);
     expect(mobile).toContain('.nav .nav-start { margin-right: 6px; }');
     expect(mobile).toContain('.nav .nav-end { margin-left: 6px; }');
   });
@@ -181,7 +189,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   });
 
   it('d5-rk-mobile-karte-randabstand: am Handy behält die Sperr-/Fehlerkarte 16 px Polster, die Partieansicht bleibt randlos', () => {
-    const mobile = blockOf(css, '@media (max-width: 768px)');
+    const mobile = phoneRules(css);
     expect(mobile).toContain('.shared-page { padding: 0; }');
     expect(mobile).toMatch(/\.shared-page:has\(> ?app-share-unavailable, ?> ?\.load-card\) \{ ?max-width: none; padding: 16px; ?\}/);
     // Nach der randlosen Regel, damit sie gewinnt.
@@ -220,7 +228,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   });
 
   it('d10-rk-partie-handy-ohne-engine-eigene-zeile: am Handy ist „Ohne Engine“ (.wide-only) ausgeblendet', () => {
-    const mobile = blockOf(css, '@media (max-width: 768px)');
+    const mobile = phoneRules(css);
     expect(mobile).toMatch(/\.wide-only \{ ?display: none; ?\}/);
     expect(base).not.toMatch(/\.wide-only \{ ?display: none/);
   });
@@ -230,7 +238,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
     expect(base).toMatch(/\.train-section \{[^}]*flex: 1 1 260px; min-width: 0; max-width: 680px/);
     expect(css).toMatch(/\.train-section \{ ?grid-column: 2; grid-row: 1 \/ -1/);
     expect(blockOf(css, '@media (min-width: 1280px)')).toMatch(/\.train-section \{ ?max-height: var\(--board-size\); overflow-y: auto/);
-    const mobile = blockOf(css, '@media (max-width: 768px)');
+    const mobile = phoneRules(css);
     expect(mobile).toMatch(/\.train-section \{ ?flex: 0 0 auto; max-width: none; ?\}/);
   });
 

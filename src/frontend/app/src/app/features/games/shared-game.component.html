@@ -355,7 +355,7 @@
               </app-game-study-notes>
             }
           }
-          <div class="moves-section" id="game-panel-moves" [class.tab-off]="!tabs.movesShown()" role="tabpanel" aria-labelledby="game-tab-moves">
+          <div class="moves-section" id="board-panel-moves" [class.tab-off]="!tabs.movesShown()" role="tabpanel" aria-labelledby="board-tab-moves">
             @if (service.currentGame; as g) {
               @let mine = study.view();
                 <app-game-study-head [state]="study.active() ? study.state() : null" (retry)="study.retry()">
@@ -377,7 +377,7 @@
         <div class="side-section rh-scroll-hint-y" [class.open]="tabs.active() !== 'moves'">
           @if (service.currentGame; as g) {
               <!-- Immer rechts über der Zugliste (Raster .body). -->
-              <app-game-study-tabs class="study-tabs" [state]="tabs" [progress]="reviewProgress()">
+              <app-board-tabs class="study-tabs" [state]="tabs" [progress]="reviewProgress()">
                 <ng-container ngProjectAs="[tab=review]">
                   @if (analyzeUrl && reviewStatus() !== 'done') { <div class="narrow-only"><ng-container [ngTemplateOutlet]="analyzeTpl" /></div> }
                   <ng-content select="[review-note]" />
@@ -414,7 +414,7 @@
                   @if (gameId && trainingVideos() && !training()) { <ng-container [ngTemplateOutlet]="trainerNotes" /> }
                   @if (!training()) { <ng-container [ngTemplateOutlet]="lookupTpl" /> }
                 </ng-container>
-              </app-game-study-tabs>
+              </app-board-tabs>
             <ng-template #clockTpl>
               <!-- Zeitverbrauch (1.015.0): Restzeit je Seite aus den [%clk] der Partie (auch notierte Zeiten eines
                    Formulars), erst ab genug Uhrenständen; Klick springt zum Zug. -->

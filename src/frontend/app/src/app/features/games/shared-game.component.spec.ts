@@ -1102,11 +1102,11 @@ describe('SharedGameComponent', () => {
   it('own game: moves, review and lookup as tabs on the right; the comment line is no tab, the last tab is remembered', async () => {
     const { fixture, page, el } = await openOwn('ask', {}, {}, doneEvals);
     const tab = (id: string) => el.querySelector(`[role=tab][data-tab=${id}]`) as HTMLButtonElement;
-    const panel = (id: string) => el.querySelector('#game-panel-' + id) as HTMLElement;
+    const panel = (id: string) => el.querySelector('#board-panel-' + id) as HTMLElement;
     const visible = (e: HTMLElement) => getComputedStyle(e).display !== 'none';
     const chosen = () => ['moves', 'review', 'lookup'].filter(id => tab(id).getAttribute('aria-selected') === 'true' && visible(panel(id)));
     expect(chosen()).toEqual(['moves']);
-    expect(el.querySelector('app-game-study-tabs app-calc-annotate-card')).toBeNull();
+    expect(el.querySelector('app-board-tabs app-calc-annotate-card')).toBeNull();
     expect(panel('lookup').querySelector('app-similar-games')).not.toBeNull();
     expect(el.querySelector('app-game-review .review')).withContext('bleibt im DOM').not.toBeNull();
     page.mistakes.set({ white: [{ ply: 1 } as never], black: [] });
@@ -1134,7 +1134,7 @@ describe('SharedGameComponent', () => {
 
   it('own game: in a narrow column the tab names stand below their icon instead of breaking inside a word', async () => {
     const { el } = await openOwn('ask');
-    const tabs = el.querySelector('app-game-study-tabs') as HTMLElement, button = el.querySelector('[data-tab=lookup]') as HTMLElement;
+    const tabs = el.querySelector('app-board-tabs') as HTMLElement, button = el.querySelector('[data-tab=lookup]') as HTMLElement;
     tabs.style.width = '280px';
     expect(getComputedStyle(button).flexDirection).toBe('column');
     tabs.style.width = '410px';

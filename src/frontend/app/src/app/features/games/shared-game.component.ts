@@ -47,6 +47,7 @@ import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ShortcutId, available, isFirstKey, shortcutOf } from '../../shared/shortcuts/shortcuts';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SHARED_GAME_STYLES } from './shared-game.styles';
+import { BOARD_FRAME_STYLES } from '../../shared/board-view/board-frame.styles';
 import { gameSourceLabel } from './game-source';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
@@ -63,9 +64,10 @@ import { LineStudyService } from '../analysis/line-study.service';
 import { apiErrorText } from '../../core/api-error';
 import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 import { GameStudyNotesComponent } from './game-study-notes.component';
-import { GameStudyTabsComponent } from './game-study-tabs.component';
+import { BoardTabsComponent } from '../../shared/board-view/board-tabs.component';
+import { BoardTabsState } from '../../shared/board-view/board-tabs-state';
 import { map, of } from 'rxjs';
-import { GameViewController, ShownPosition } from './game-view-controller';
+import { BoardViewController, ShownPosition } from '../../shared/board-view/board-view-controller';
 import { MatDialog } from '@angular/material/dialog';
 import { BoardGripComponent } from '../../shared/board-view/board-grip.component';
 import { BoardViewService } from '../../shared/board-view/board-view.service';
@@ -101,11 +103,11 @@ const TAP_MAX_MS = 500;
     TranslatePipe, ChessBoardComponent, MoveListComponent, ClockChartComponent, PositionRepertoiresComponent, GameReviewComponent,
     MistakesTrainerComponent, LiveEnginePanelComponent, PositionMenuComponent, MarkPositionButtonComponent, MatMenuModule, MatDialogModule,
     SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ShareUnavailableComponent, ClubSummaryLinkComponent, TrainerCommentsComponent, SanPipe, BoardGameTimeComponent,
-    GameStudyHeadComponent, GameStudyToolsComponent, GameStudyNotesComponent, GameStudyTabsComponent, ShortcutKeyPipe, BoardGripComponent, SecondBoardComponent,
+    GameStudyHeadComponent, GameStudyToolsComponent, GameStudyNotesComponent, BoardTabsComponent, ShortcutKeyPipe, BoardGripComponent, SecondBoardComponent,
   ],
   providers: [PgnViewerService, GameActionsService],
   templateUrl: './shared-game.component.html',
-  styles: [SHARED_GAME_STYLES]
+  styles: [BOARD_FRAME_STYLES, SHARED_GAME_STYLES]
 })
 export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
   protected readonly formatResult = formatResult;
@@ -198,12 +200,12 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
   private readonly studyTools = viewChild(GameStudyToolsComponent);
   private readonly cdr = inject(ChangeDetectorRef);
   /** Reiter, zweites Brett und eigene Einstellungen der Ansicht, für eigene und fremde Partien getrennt. */
-  readonly view: GameViewController = new GameViewController({
+  readonly view: BoardViewController = new BoardViewController({
     area: () => this.own ? 'ownGames' : 'otherGames',
     shown: () => this.shownPosition(),
     setEvals: on => this.setEvals(on),
     dialogClosed: () => this.cdr.markForCheck(),
-  }, inject(BoardViewService), inject(MatDialog));
+  }, inject(BoardViewService), inject(MatDialog), new BoardTabsState(['moves', 'review', 'lookup'], 'rookhub_game_tab'));
   readonly tabs = this.view.tabs;
   /** Ausgeblendet verliert die Zugliste ihre Scroll-Stelle: beim Wiederzeigen zurück zum Zug auf dem Brett. */
   private readonly movesBack = afterRenderEffect(() => {
@@ -925,9 +927,7 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
       case 'evals': this.setEvals(!this.evalsShown()); return true;
       case 'split': this.view.toggleSplit(); return true;
       case 'pin': this.view.pin(); return true;
-      case 'tabMoves': this.tabs.select('moves'); return true;
-      case 'tabReview': this.tabs.select('review'); return true;
-      case 'tabLookup': this.tabs.select('lookup'); return true;
+      case 'tabMoves': case 'tabReview': case 'tabLookup': return this.tabs.selectByKey(id);
       case 'customize': this.view.customize(); return true;
       case 'analysis': this.openInAnalysis(); return true;
       case 'removeLine': this.studyTools()?.remove(); return true;

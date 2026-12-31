@@ -1,17 +1,16 @@
 import { computed, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Observable, forkJoin } from 'rxjs';
-import { BoardViewDialogComponent, BoardViewDialogData } from '../../shared/board-view/board-view-dialog.component';
-import { BoardArea, BoardViewService, BoardViewSettings } from '../../shared/board-view/board-view.service';
-import { SecondBoardMode } from '../../shared/board-view/second-board.component';
-import { GAME_TABS, GAME_TAB_INFO, GameTab, GameTabsState } from './game-tabs-state';
+import { BoardViewDialogComponent, BoardViewDialogData } from './board-view-dialog.component';
+import { BoardArea, BoardViewService, BoardViewSettings } from './board-view.service';
+import { SecondBoardMode } from './second-board.component';
+import { BOARD_TABS, BoardTabsState } from './board-tabs-state';
 
 /** Eine Stellung mit dem Zug, der zu ihr geführt hat. */
 export interface ShownPosition { fen: string; lastMove?: [string, string]; name: string }
 
-/** Ansicht einer Partie: Reiter, zweites Brett, Brettgröße und die eigenen Einstellungen dazu ({@link BoardViewService}). */
-export class GameViewController {
-  readonly tabs = new GameTabsState();
+/** Ansicht einer Seite mit Brett: Reiter, zweites Brett, Brettgröße und die eigenen Einstellungen dazu ({@link BoardViewService}). */
+export class BoardViewController {
   readonly split = signal(false);
   readonly mode = signal<SecondBoardMode>('line');
   readonly pinned = signal<ShownPosition | null>(null);
@@ -25,7 +24,7 @@ export class GameViewController {
   });
 
   constructor(private readonly host: { area(): BoardArea; shown(): ShownPosition; setEvals(on: boolean): void; dialogClosed(): void },
-    private readonly settings: BoardViewService, private readonly dialog: MatDialog) {}
+    private readonly settings: BoardViewService, private readonly dialog: MatDialog, readonly tabs: BoardTabsState) {}
 
   /** Einstellungen holen und die Seite danach öffnen. `evalsDefault` = Vorgabe aus dem Profil; `ready` meldet, ob Bewertungen gezeigt werden. */
   open(evalsDefault: Observable<boolean>, ready: (evals: boolean) => void): void {
@@ -33,7 +32,7 @@ export class GameViewController {
       this.evalsDefault = evals;
       const s = this.settings.settings(this.host.area());
       if (s.split) this.split.set(true);
-      this.openTab(s.tab);
+      this.tabs.open(s.tab);
       ready(s.evals ?? evals);
     });
   }
@@ -62,7 +61,7 @@ export class GameViewController {
     this.dialog.open<BoardViewDialogComponent, BoardViewDialogData>(BoardViewDialogComponent, {
       width: '480px', maxWidth: '94vw', autoFocus: 'dialog',
       data: {
-        area: this.host.area(), defaults: { evals: this.evalsDefault, split: false }, tabs: GAME_TABS.map(id => ({ id, label: GAME_TAB_INFO[id].label })),
+        area: this.host.area(), defaults: { evals: this.evalsDefault, split: false }, tabs: this.tabs.ids.map(id => ({ id, label: BOARD_TABS[id].label })),
         changed: patch => this.apply(patch),
       },
     }).afterClosed().subscribe(() => this.host.dialogClosed());
@@ -71,10 +70,7 @@ export class GameViewController {
   private apply(patch: BoardViewSettings): void {
     if (patch.evals !== undefined) this.host.setEvals(patch.evals);
     if (patch.split !== undefined) this.split.set(patch.split);
-    this.openTab(patch.tab);
+    this.tabs.open(patch.tab);
   }
 
-  private openTab(tab: string | undefined): void {
-    if (GAME_TABS.includes(tab as GameTab)) this.tabs.open(tab as GameTab);
-  }
 }

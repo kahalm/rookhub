@@ -68,7 +68,7 @@ describe('SharedGameComponent (Design-Runde d10)', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.header-actions .mistakes')).toBeNull();
-    expect(el.querySelector('#game-panel-review button.mistakes')!.classList).toContain('mat-mdc-unelevated-button');
+    expect(el.querySelector('#board-panel-review button.mistakes')!.classList).toContain('mat-mdc-unelevated-button');
     expect(el.querySelector('.blind-btn')).toBeNull();
   });
 
@@ -79,7 +79,7 @@ describe('SharedGameComponent (Design-Runde d10)', () => {
     const el = fixture.nativeElement as HTMLElement, actions = el.querySelector('.header-actions') as HTMLElement;
     expect(actions.querySelectorAll('.mat-mdc-unelevated-button, .mat-mdc-outlined-button, .mat-mdc-button').length).toBe(1);
     expect(actions.querySelector('button.analyze')!.classList).toContain('mat-mdc-unelevated-button');
-    expect(el.querySelector('#game-panel-review button.mistakes')!.textContent).toContain('games.mistakes.buttonSide');
+    expect(el.querySelector('#board-panel-review button.mistakes')!.textContent).toContain('games.mistakes.buttonSide');
     fixture.componentInstance.reviewStatus.set('done');
     fixture.detectChanges();
     expect(actions.querySelector('button.analyze')).toBeNull();
