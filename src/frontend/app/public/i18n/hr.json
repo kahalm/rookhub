@@ -2011,6 +2011,7 @@
       "back": "Natrag na „Provjeri partije“"
     },
     "mergedTree": {
+      "only": {"title": "Samo „{{name}}“", "titleMore": "„{{name}}“ + {{count}}", "back": "Natrag na repertoar", "help": "Stablo prikazuje samo ovaj repertoar. Pod „Repertoari“ dodaješ druge. To vrijedi samo za ovaj posjet, tvoj odabir u zajedničkom stablu ostaje kakav jest.", "chooseHint": "Vrijedi samo za ovaj posjet. Tvoj odabir u zajedničkom stablu ostaje kakav jest."},
       "ownMove": "Tvoj potez",
       "writeIn": "Upisuj u: {{name}}",
       "writeNone": "Upisuj u: još ništa",

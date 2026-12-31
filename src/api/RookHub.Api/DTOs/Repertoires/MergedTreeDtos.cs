@@ -22,6 +22,10 @@ public class MergedTreeRequestDto
     /// <summary>Abgewählte eigene Repertoires.</summary>
     [MaxLength(MaxRepertoireIds)]
     public List<int>? Exclude { get; set; }
+
+    /// <summary>Genau diese Repertoires; <see cref="Include"/>, <see cref="Exclude"/> und das Schreibziel zählen dann nicht.</summary>
+    [MaxLength(MaxRepertoireIds)]
+    public List<int>? Only { get; set; }
 }
 
 public class MergedTreeResultDto
