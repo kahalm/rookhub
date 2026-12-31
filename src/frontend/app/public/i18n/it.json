@@ -910,11 +910,6 @@
       "uiScaleDiag": "Verifica dispositivo: metodo {{mode}}, layout {{layout}} px su schermo da {{screen}} px, ingrandimento applicato: {{ok}}"
     },
     "displayNameHint": "Mostrato agli altri al posto di “{{username}}”.",
-    "analyzeChoice": {
-      "title": "Analizza partita",
-      "ask": "Chiedi ogni volta",
-      "hint": "Cosa fa “Analizza partita” — chiedere, sempre con o sempre senza motore. Vale su tutti i tuoi dispositivi."
-    },
     "summaryLanguage": {
       "title": "Lingua dei riassunti di partita",
       "sameAsUi": "Come l'interfaccia",
@@ -2091,14 +2086,12 @@
     "calculate": "Calcola",
     "browse": {
       "title": "Sfoglia",
-      "allChapters": "Tutti i capitoli",
       "noChapter": "Senza capitolo",
       "lineCount": "{{count}} linee",
       "lineCountOne": "{{count}} linea",
       "empty": "Questo corso non ha linee.",
       "line": "Linea",
       "infoLine": "Linea esplicativa (senza quiz)",
-      "selectHint": "Scegli una linea a sinistra per vederla.",
       "play": "Riproduzione automatica",
       "pause": "Pausa",
       "prevLine": "Linea precedente",
@@ -3761,12 +3754,8 @@
     },
     "clubImport": "Aggiungi al database del club (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analizza partita",
       "engine": "Con motore",
-      "engineDesc": "Grafico di valutazione, classi di mossa e i tuoi errori — come prima.",
-      "blind": "Senza motore",
-      "blindDesc": "Scorri la partita e le tue linee senza valutazione. Vengono salvate per te e analizzate in background (non nella precisione della partita); attiva e disattiva il motore quando vuoi.",
-      "remember": "Ricorda la mia scelta (modificabile nel profilo)"
+      "blind": "Senza motore"
     },
     "summary": {
       "title": "Riepilogo della partita",
@@ -4011,8 +4000,6 @@
       "progressShort": "{{done}}/{{total}} analizzate",
       "bestShort": "{{best}}/{{rated}} migliori"
     },
-    "withoutEngine": "Senza motore",
-    "withEngine": "Con motore",
     "liveLoadFailed": "Impossibile caricare la partita in diretta.",
     "nodesProgress": "{{nodes}}/{{goal}} nodi",
     "nodes": "Nodi"

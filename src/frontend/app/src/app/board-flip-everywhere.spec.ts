@@ -27,8 +27,6 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
   // ── eigener Drehknopf der Seite ──
   'src/app/features/analysis/game-analysis-detail.component.ts': [
     { match: 'currentFen', why: 'Knopf in der Zugleiste', ownButton: '(click)="flipped = !flipped"' }],
-  'src/app/features/analysis/room/analysis-room.component.html': [
-    { match: 'boardFen', why: 'Knopf in der Zugleiste', ownButton: '(click)="flip()"' }],
   'src/app/features/courses/calc/calculation.component.html': [
     { match: 'startFen', why: 'Knopf in der Kopfzeile', ownButton: '(click)="flipBoard()"' }],
   'src/app/features/ebooks/ebook-board.component.html': [

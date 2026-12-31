@@ -910,11 +910,6 @@
       "uiScaleDiag": "设备检查：方式 {{mode}}，布局 {{layout}} px / 屏幕 {{screen}} px，放大已生效：{{ok}}"
     },
     "displayNameHint": "向他人显示，代替“{{username}}”。",
-    "analyzeChoice": {
-      "title": "分析对局",
-      "ask": "每次询问",
-      "hint": "“分析对局”的行为 — 询问、始终使用引擎或始终不用引擎。适用于你的所有设备。"
-    },
     "summaryLanguage": {
       "title": "对局总结的语言",
       "sameAsUi": "与界面相同",
@@ -2091,14 +2086,12 @@
     "calculate": "计算",
     "browse": {
       "title": "浏览",
-      "allChapters": "所有章节",
       "noChapter": "无章节",
       "lineCount": "{{count}} 条变化线",
       "lineCountOne": "{{count}} 条变化线",
       "empty": "本课程没有变化线。",
       "line": "变化线",
       "infoLine": "讲解变化线（不出题）",
-      "selectHint": "在左侧选择一条变化线查看。",
       "play": "自动播放",
       "pause": "暂停",
       "prevLine": "上一条变化线",
@@ -3761,12 +3754,8 @@
     },
     "clubImport": "添加到俱乐部数据库（LeagueHub）",
     "analyzeChoice": {
-      "title": "分析对局",
       "engine": "使用引擎",
-      "engineDesc": "评估曲线、着法分类和你的错误——与以前一样。",
-      "blind": "不使用引擎",
-      "blindDesc": "浏览对局和你自己的变化线，不显示评估。它们会为你保存并在后台分析（不计入对局准确度）；随时可以开关引擎。",
-      "remember": "记住我的选择（可在个人资料中更改）"
+      "blind": "不使用引擎"
     },
     "summary": {
       "title": "对局总结",
@@ -4011,8 +4000,6 @@
       "progressShort": "已分析 {{done}}/{{total}}",
       "bestShort": "{{best}}/{{rated}} 为最佳"
     },
-    "withoutEngine": "不使用引擎",
-    "withEngine": "使用引擎",
     "liveLoadFailed": "无法加载直播对局。",
     "nodesProgress": "{{nodes}}/{{goal}} 节点",
     "nodes": "节点数"

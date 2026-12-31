@@ -910,11 +910,6 @@
       "uiScaleDiag": "Kontrola urządzenia: metoda {{mode}}, układ {{layout}} px z {{screen}} px ekranu, powiększenie zadziałało: {{ok}}"
     },
     "displayNameHint": "Pokazywana innym zamiast „{{username}}”.",
-    "analyzeChoice": {
-      "title": "Analizuj partię",
-      "ask": "Pytaj za każdym razem",
-      "hint": "Co robi „Analizuj partię” — pyta, zawsze z silnikiem lub zawsze bez. Obowiązuje na wszystkich twoich urządzeniach."
-    },
     "summaryLanguage": {
       "title": "Język podsumowań partii",
       "sameAsUi": "Jak język interfejsu",
@@ -2091,14 +2086,12 @@
     "calculate": "Licz",
     "browse": {
       "title": "Przeglądaj",
-      "allChapters": "Wszystkie rozdziały",
       "noChapter": "Bez rozdziału",
       "lineCount": "Warianty: {{count}}",
       "lineCountOne": "{{count}} wariant",
       "empty": "Ten kurs nie ma wariantów.",
       "line": "Wariant",
       "infoLine": "Wariant objaśniający (bez pytań)",
-      "selectHint": "Wybierz wariant po lewej, aby go zobaczyć.",
       "play": "Autoodtwarzanie",
       "pause": "Pauza",
       "prevLine": "Poprzedni wariant",
@@ -3761,12 +3754,8 @@
     },
     "clubImport": "Dodaj do bazy klubowej (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analizuj partię",
       "engine": "Z silnikiem",
-      "engineDesc": "Wykres oceny, klasy ruchów i twoje błędy — jak dotąd.",
-      "blind": "Bez silnika",
-      "blindDesc": "Przeklikaj partię i własne warianty bez oceny. Są zapisywane dla ciebie i analizowane w tle (nie wchodzą do dokładności partii); silnik włączasz i wyłączasz w każdej chwili.",
-      "remember": "Zapamiętaj mój wybór (zmienisz go w profilu)"
+      "blind": "Bez silnika"
     },
     "summary": {
       "title": "Podsumowanie partii",
@@ -4011,8 +4000,6 @@
       "progressShort": "{{done}}/{{total}} przeanalizowane",
       "bestShort": "{{best}}/{{rated}} najlepsze"
     },
-    "withoutEngine": "Bez silnika",
-    "withEngine": "Z silnikiem",
     "liveLoadFailed": "Nie udało się wczytać partii na żywo.",
     "nodesProgress": "{{nodes}}/{{goal}} węzłów",
     "nodes": "Węzły"

@@ -49,7 +49,7 @@ export const BOARD_FRAME_STYLES = `
     .nav ::ng-deep .nav-next { order: 3; }
     .nav ::ng-deep .nav-end { order: 4; margin-left: clamp(6px, calc(var(--board-size) / 10 - 30px), 20px); opacity: 0.7; }
     .nav ::ng-deep .nav-prev, .nav ::ng-deep .nav-next {
-      flex: 0 1 64px; width: 64px; min-width: 44px; height: 44px; border-radius: 10px; overflow: hidden;
+      flex: 0 1 64px; display: inline-flex; align-items: center; justify-content: center; padding: 0; width: 64px; min-width: 44px; height: 44px; border-radius: 10px; overflow: hidden;
       background: color-mix(in srgb, currentColor 8%, transparent);
     }
     .nav ::ng-deep .nav-prev mat-icon, .nav ::ng-deep .nav-next mat-icon { font-size: 30px; width: 30px; height: 30px; }
