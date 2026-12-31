@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnDestroy, computed, inject, input } from '@angular/core';
 import { TranslatePipe } from '@ngx-translate/core';
 import { AnalysisNode, MAX_COMMENT_LENGTH } from '../analysis/analysis-tree';
+import { SanPipe } from '../../shared/chess/san.pipe';
+import { moveName } from '../../shared/board-view/move-name';
 import { CalcAnnotateCardComponent } from '../courses/calc/calc-annotate-card.component';
 import { CalcEval, CalcGlyph } from '../courses/calc/calc-tree.util';
 import { GameStudyController } from './game-study-controller';
@@ -9,13 +11,13 @@ import { GameStudyController } from './game-study-controller';
 @Component({
   selector: 'app-game-study-notes',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TranslatePipe, CalcAnnotateCardComponent],
+  imports: [TranslatePipe, SanPipe, CalcAnnotateCardComponent],
   template: `
     @if (node(); as n) {
-      <app-calc-annotate-card [strip]="true" [san]="n.san" [commentOnly]="!n.parent" [glyph]="notes().glyph" [evaluation]="notes().evaluation"
+      <app-calc-annotate-card [strip]="true" [san]="n.san" [placeholder]="n.parent ? ('games.study.commentTo' | translate: { move: name(n) | san:'text' }) : ('games.study.commentStart' | translate)" [commentOnly]="!n.parent" [glyph]="notes().glyph" [evaluation]="notes().evaluation"
                               [comment]="comment()" (commentChange)="type(n, $event)" [commentMaxLength]="maxComment"
                               (glyphPicked)="study().setGlyph($event)" (evalPicked)="study().setEvaluation($event)"
-                              (cleared)="study().clearNotes()" (commentSaved)="saveComment()" />
+                              (cleared)="study().clearNotes()" (commentSaved)="saveComment()"><ng-content /></app-calc-annotate-card>
     } @else {
       <p>{{ 'games.study.foreignLine' | translate }}</p>
     }
@@ -39,6 +41,8 @@ export class GameStudyNotesComponent implements OnDestroy {
     const n = this.node();
     return { glyph: (n?.glyph ?? null) as CalcGlyph | null, evaluation: (n?.evaluation ?? null) as CalcEval | null };
   });
+
+  name(n: AnalysisNode): string { return moveName(n.fen, n.san); }
 
   comment(): string {
     const n = this.node();

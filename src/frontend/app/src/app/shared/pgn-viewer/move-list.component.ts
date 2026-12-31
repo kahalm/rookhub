@@ -1,6 +1,6 @@
 import {
   Component, Input, Output, EventEmitter, OnChanges,
-  SimpleChanges, ElementRef, ViewChild, ChangeDetectionStrategy, input, inject } from '@angular/core';
+  SimpleChanges, ElementRef, ViewChild, ChangeDetectionStrategy, input, inject, computed } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Move } from 'chess.js';
 import { TranslateService } from '@ngx-translate/core';
@@ -89,7 +89,7 @@ export interface MoveListMark {
         <div class="move-row" role="none" [class.row-active]="isRowActive(pair)">
           <span class="move-number" role="none">{{ pair.number }}.</span>
           @if (pair.white !== undefined) {
-            <button type="button" class="move" role="option" [class.active]="pair.whiteIndex === currentMoveIndex"
+            <button type="button" class="move" role="option" [class.active]="pair.whiteIndex === currentMoveIndex" [class.fork]="onVariation()"
                     [attr.data-index]="pair.whiteIndex" [attr.tabindex]="pair.whiteIndex === tabStop() ? 0 : -1"
                     [attr.aria-selected]="pair.whiteIndex === currentMoveIndex"
                     [attr.aria-current]="pair.whiteIndex === currentMoveIndex ? 'true' : null"
@@ -99,7 +99,7 @@ export interface MoveListMark {
             <span class="move-empty" role="none"></span>
           }
           @if (pair.black) {
-            <button type="button" class="move" role="option" [class.active]="pair.blackIndex === currentMoveIndex"
+            <button type="button" class="move" role="option" [class.active]="pair.blackIndex === currentMoveIndex" [class.fork]="onVariation()"
                     [attr.data-index]="pair.blackIndex" [attr.tabindex]="pair.blackIndex === tabStop() ? 0 : -1"
                     [attr.aria-selected]="pair.blackIndex === currentMoveIndex"
                     [attr.aria-current]="pair.blackIndex === currentMoveIndex ? 'true' : null"
@@ -166,6 +166,8 @@ export interface MoveListMark {
     /* Sichtbarer Fokus (F8-018) in der Schriftfarbe — auf dem farbigen aktiven Zug also hell. */
     .move:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
     .move.active { background: var(--rh-accent); color: var(--mat-sys-on-primary, #fff); --rh-ink: var(--mat-sys-on-primary, #fff); }
+    /* Steht eine Variante auf dem Brett, ist ihr Zug der kräftige; der Partiezug davor bleibt nur blass markiert. */
+    .move.active.fork { background: color-mix(in srgb, var(--rh-accent) 22%, transparent); color: inherit; --rh-ink: var(--mat-sys-on-surface); }
     .move-empty { display: block; }
     /* Zug-Klasse aus der Engine-Auswertung (0.836.0): kleines farbiges Schild hinter dem Zug, die Schrift schwarz oder
        weiß je nach Schildfarbe (markText) — lesbar auf hellem, dunklem und dem farbigen aktiven Grund. */
@@ -251,6 +253,7 @@ export class MoveListComponent implements OnChanges {
   readonly variationPreviewActive = input(true);
   /** Optional: Variantenzug, den das Brett gerade zeigt — markiert auch beim Weiterblättern (statt des zuletzt angeklickten). */
   readonly variationAt = input<PgnVariationItem | null>(null);
+  readonly onVariation = computed(() => !!this.variationAt() || this.variationPreviewActive());
   /** Optional: eigenes Zug-Symbol und Bewertung am Zug („!", „?! ±"), Schlüssel = Zugindex. */
   readonly notes = input<Readonly<Record<number, string>> | null>(null);
   /** Weiterscroll-Schatten, wenn die Liste selbst der Rollkasten neben dem Brett ist (DESIGN 5.3). */

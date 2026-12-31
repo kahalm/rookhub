@@ -1,4 +1,34 @@
 {
+  "boardView": {
+    "title": "Ansicht anpassen",
+    "scope": {
+      "pc": "Gilt für {{area}} am PC. Am Handy kann es anders sein.",
+      "phone": "Gilt für {{area}} am Handy. Am PC kann es anders sein."
+    },
+    "area": {
+      "ownGames": "eigene Partien"
+    },
+    "evals": "Bewertungen beim Öffnen zeigen",
+    "evalsHint": "Der Knopf unter dem Brett gilt nur für die offene Partie.",
+    "split": "Zweites Brett",
+    "splitHint": "Zeigt die Variante neben der Partie oder eine festgehaltene Stellung.",
+    "tab": "Reiter beim Öffnen",
+    "tabLast": "Zuletzt gewählter",
+    "size": "Brettgröße: Zieh die Linie zwischen Brett und Zügen. Ein Doppelklick setzt sie zurück.",
+    "resize": "Brettgröße ziehen, Doppelklick setzt zurück",
+    "changed": "Geändert",
+    "reset": "Auf Vorgabe zurücksetzen",
+    "notSaved": "Der Server ist nicht erreichbar. Die Änderung gilt nur auf diesem Gerät.",
+    "pin": "Stellung festhalten",
+    "game": "Partie: {{move}}",
+    "line": "Variante: {{move}}",
+    "lineEmpty": "Hier läuft die Variante",
+    "second": {
+      "what": "Inhalt des zweiten Bretts",
+      "line": "Variante",
+      "pin": "Festgehalten"
+    }
+  },
   "repertoireTrainer": {
     "resetProgress": "Fortschritt zurücksetzen",
     "train": "Trainieren",
@@ -3019,6 +3049,7 @@
     }
   },
   "calc": {
+    "moreSymbols": "Weitere Zeichen",
     "annotate": "Anmerkungen",
     "clearAnnotations": "Symbole entfernen",
     "comment": "Kommentar",
@@ -4785,6 +4816,8 @@
       "own": "Eigene Variante (nicht gespeichert)"
     },
     "study": {
+      "commentTo": "Kommentar zu {{move}}",
+      "commentStart": "Kommentar zur Ausgangsstellung",
       "evals": "Bewertungen",
       "evalsHidden": "Die Bewertungen sind ausgeblendet.",
       "evalsShow": "Bewertungen einblenden",
@@ -9608,6 +9641,12 @@
       "other": "Sonstiges"
     },
     "action": {
+      "split": "Zweites Brett an/aus",
+      "pin": "Stellung festhalten",
+      "tabMoves": "Reiter „Züge“",
+      "tabReview": "Reiter „Auswertung“",
+      "tabLookup": "Reiter „Nachschlagen“",
+      "customize": "Ansicht anpassen",
       "previous": "Zug zurück",
       "next": "Zug vor",
       "first": "An den Anfang",

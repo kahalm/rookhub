@@ -14,8 +14,11 @@ Spalte ist `text`, nicht `varchar(8192)`: letzteres zaehlt in utf8mb4 mit 32 KB 
 64-KB-Zeilenlimit von MariaDB.
 
 **`ViewKey` ist eine ERLAUBTE Kennung** (`ViewStateService.AllowedKeys`:
-`turnier.directory`, `guess.list`, `analyze.choice`, `repertoire.mergedTree`, `repertoire.gameCheck`) — ohne diese Liste waere der Endpunkt ein Schluessel-Wert-Speicher je Nutzer
+`turnier.directory`, `guess.list`, `analyze.choice`, `repertoire.mergedTree`, `repertoire.gameCheck`, `board.view`) — ohne diese Liste waere der Endpunkt ein Schluessel-Wert-Speicher je Nutzer
 fuer beliebige Inhalte.
+
+`board.view` hält die Ansicht der Brettseiten: `{bereich: {pc|phone: {evals, split, tab, size, splitSize}}}`, nur Abweichungen von der Vorgabe
+(`shared/board-view/board-view.service.ts`).
 
 Frontend (`core/view-state.service.ts` + `TournamentDirectoryComponent`, Ablauf seit der Zerlegung Z28 in
 `directory-view-state-sync.ts` — `DirectoryViewStateSync`): beim Oeffnen gilt ZUERST

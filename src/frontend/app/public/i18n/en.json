@@ -1,4 +1,34 @@
 {
+  "boardView": {
+    "title": "Adjust the view",
+    "scope": {
+      "pc": "Applies to {{area}} on a PC. It can differ on your phone.",
+      "phone": "Applies to {{area}} on your phone. It can differ on a PC."
+    },
+    "area": {
+      "ownGames": "your own games"
+    },
+    "evals": "Show evaluations when opening",
+    "evalsHint": "The button below the board only affects the open game.",
+    "split": "Second board",
+    "splitHint": "Shows the variation next to the game, or a pinned position.",
+    "tab": "Tab when opening",
+    "tabLast": "Last one used",
+    "size": "Board size: drag the line between board and moves. Double-click resets it.",
+    "resize": "Drag to resize the board, double-click resets",
+    "changed": "Changed",
+    "reset": "Reset to default",
+    "notSaved": "The server cannot be reached. The change only applies on this device.",
+    "pin": "Pin the position",
+    "game": "Game: {{move}}",
+    "line": "Variation: {{move}}",
+    "lineEmpty": "The variation runs here",
+    "second": {
+      "what": "Content of the second board",
+      "line": "Variation",
+      "pin": "Pinned"
+    }
+  },
   "repertoireTrainer": {
     "resetProgress": "Reset progress",
     "train": "Train",
@@ -3019,6 +3049,7 @@
     }
   },
   "calc": {
+    "moreSymbols": "More symbols",
     "annotate": "Annotations",
     "clearAnnotations": "Remove symbols",
     "comment": "Comment",
@@ -4785,6 +4816,8 @@
       "own": "Your variation (not saved)"
     },
     "study": {
+      "commentTo": "Comment on {{move}}",
+      "commentStart": "Comment on the starting position",
       "evals": "Evaluations",
       "evalsHidden": "Evaluations are hidden.",
       "evalsShow": "Show evaluations",
@@ -9608,6 +9641,12 @@
       "other": "Other"
     },
     "action": {
+      "split": "Second board on/off",
+      "pin": "Pin the position",
+      "tabMoves": "“Moves” tab",
+      "tabReview": "“Game review” tab",
+      "tabLookup": "“Look up” tab",
+      "customize": "Adjust the view",
       "previous": "Move back",
       "next": "Move forward",
       "first": "To the start",

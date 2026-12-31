@@ -1,4 +1,34 @@
 {
+  "boardView": {
+    "title": "Nézet testreszabása",
+    "scope": {
+      "pc": "Számítógépen érvényes, erre: {{area}}. Telefonon más lehet.",
+      "phone": "Telefonon érvényes, erre: {{area}}. Számítógépen más lehet."
+    },
+    "area": {
+      "ownGames": "saját játszmák"
+    },
+    "evals": "Értékelések megjelenítése megnyitáskor",
+    "evalsHint": "A tábla alatti gomb csak a megnyitott játszmára vonatkozik.",
+    "split": "Második tábla",
+    "splitHint": "A változatot mutatja a játszma mellett, vagy egy rögzített állást.",
+    "tab": "Fül megnyitáskor",
+    "tabLast": "Utoljára választott",
+    "size": "Táblaméret: húzd a tábla és a lépések közötti vonalat. Dupla kattintás visszaállítja.",
+    "resize": "Húzással méretezhető, dupla kattintás visszaállítja",
+    "changed": "Módosítva",
+    "reset": "Alapértelmezés visszaállítása",
+    "notSaved": "A szerver nem érhető el. A módosítás csak ezen az eszközön érvényes.",
+    "pin": "Állás rögzítése",
+    "game": "Játszma: {{move}}",
+    "line": "Változat: {{move}}",
+    "lineEmpty": "Itt fut a változat",
+    "second": {
+      "what": "A második tábla tartalma",
+      "line": "Változat",
+      "pin": "Rögzített"
+    }
+  },
   "apiErrors": {
     "line_study_limit": "Már 5000 saját elemzéssel rendelkező játszmád van. Ez az elemzés nem lett elmentve, de semmi sem törlődött.",
     "line_study_too_large": "Az elemzés több mint 1500 lépésből állna, ezért nem lett elmentve. A korábban mentett elemzés változatlan marad.",
@@ -4693,6 +4723,7 @@
     "pending": "{{count}} könyvjátszma indexelése még folyamatban, a lista hiányos lehet."
   },
   "calc": {
+    "moreSymbols": "További jelek",
     "annotate": "Megjegyzések",
     "clearAnnotations": "Jelek eltávolítása",
     "comment": "Megjegyzés",
@@ -5300,6 +5331,8 @@
       "own": "Saját változat (nincs mentve)"
     },
     "study": {
+      "commentTo": "Megjegyzés ehhez: {{move}}",
+      "commentStart": "Megjegyzés a kiinduló álláshoz",
       "evals": "Értékelések",
       "evalsHidden": "Az értékelések el vannak rejtve.",
       "evalsShow": "Értékelések megjelenítése",
@@ -9608,6 +9641,12 @@
       "other": "Egyéb"
     },
     "action": {
+      "split": "Második tábla be/ki",
+      "pin": "Állás rögzítése",
+      "tabMoves": "„Lépések” fül",
+      "tabReview": "„Játszmaértékelés” fül",
+      "tabLookup": "„Keresés” fül",
+      "customize": "Nézet testreszabása",
       "previous": "Egy lépés vissza",
       "next": "Egy lépés előre",
       "first": "Az elejére",

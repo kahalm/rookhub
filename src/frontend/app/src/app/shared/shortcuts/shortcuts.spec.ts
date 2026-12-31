@@ -10,6 +10,7 @@ describe('Tastenliste', () => {
 
   it('Bewertungen auf w, eigene Variante löschen auf Entf', () => {
     expect([id('w'), id('Delete')]).toEqual(['evals', 'removeLine']);
+    expect(['z', 'x', '1', '2', '3', 'o'].map(k => id(k))).toEqual(['split', 'pin', 'tabMoves', 'tabReview', 'tabLookup', 'customize']);
   });
 
   it('Umschalt+Pfeil steht neben Pos1/Ende und Bild↑/Bild↓', () => {

@@ -12,7 +12,8 @@
       </app-share-unavailable>
     }
   } @else if (game) {
-    <mat-card class="viewer" [class.own]="own">
+    <mat-card class="viewer" [class.own]="own" [class.split]="splitShown()" [class.hand]="own && !training() && view.size() !== null"
+              [style.--hand]="view.size() === null ? null : view.size() + 'px'">
       <div class="header">
         @if (own) {
           <a mat-icon-button routerLink="/games" class="back" [appIconLabel]="'common.back' | translate">
@@ -54,6 +55,7 @@
           <!-- „Gemeinsam analysieren“ (1.103.0): Raum mit der ganzen Partie an der Stelle des Bretts; am Handy im ⋮. -->
           @if (game.pgn && own) {
             <button mat-icon-button class="room-btn wide-only" (click)="openRoom()" [appIconLabel]="'analysisRoom.start' | translate"><mat-icon>groups</mat-icon></button>
+            <button mat-icon-button class="view-btn wide-only" (click)="view.customize()" [attr.aria-keyshortcuts]="'customize' | shortcutKey: true" [appIconLabel]="'boardView.title' | translate"><mat-icon>tune</mat-icon></button>
           } @else if (game.pgn && loggedIn) {
             <button mat-stroked-button class="room-btn wide-only" (click)="openRoom()">
               <mat-icon>groups</mat-icon> {{ 'analysisRoom.start' | translate }}
@@ -64,20 +66,7 @@
                der Knopf bleibt sichtbar, damit man weiß, dass es den Weg gibt. Ist die Kurve fertig, entfällt
                er; solange sie rechnet, ist er gesperrt und sagt es. -->
           @if (!club && reviewStatus() !== 'done') {
-            <!-- Knopf und Grund in einer eigenen Hülle (a1-rk-shared-kopf-grund): als 100-%-Zeile im Aktionsblock
-                 schob der Grund das ⋮ allein in eine dritte Zeile und machte die Kopfspalte so breit wie den Satz. -->
-            <div class="analyze-wrap">
-              <button mat-flat-button color="primary" class="analyze" (click)="analyze()"
-                      [disabled]="analyzing() || analysisRunning() || uploadStatus()?.engineAvailable === false"
-                      [matTooltip]="analyzeTooltip() | translate">
-                <mat-icon>{{ analyzing() ? 'hourglass_top' : 'insights' }}</mat-icon> {{ 'games.analyze' | translate }}
-              </button>
-              <!-- UI-Sweep 2026-10-11 (r2-rg-analyze-disabled): der Grund steht sichtbar unter dem gesperrten Knopf —
-                   am Handy gibt es keinen Tooltip, der graue Knopf wirkte kaputt. -->
-              @if (uploadStatus()?.engineAvailable === false && !analysisRunning()) {
-                <p class="analyze-no-engine">{{ 'games.analyzeNoEngine' | translate }}</p>
-              }
-            </div>
+            <ng-container [ngTemplateOutlet]="analyzeTpl" />
           }
           <!-- Zusammenfassung von Claude (0.913.0): Link zur eigenen Seite, Admins fordern sie hier an. Nur angemeldet. -->
           @if (clubComparisonGameId !== null) {
@@ -132,6 +121,11 @@
               }
               <!-- „Original öffnen“ steht auf allen Breiten hier (v1-rk-first-view-lead-long-mobile, seit UI-Sweep 2026-11-10
                    d10-rk-partiekopf-fuenf-sekundaerknoepfe auch am PC). -->
+              @if (own) {
+                <button mat-menu-item class="view-item" (click)="view.customize()">
+                  <mat-icon>tune</mat-icon><span>{{ 'boardView.title' | translate }}</span>
+                </button>
+              }
               @if (game.sourceUrl) {
                 <a mat-menu-item class="original-item" [href]="game.sourceUrl" target="_blank" rel="noopener">
                   <mat-icon>open_in_new</mat-icon><span>{{ 'games.openOriginal' | translate }}</span>
@@ -286,7 +280,12 @@
            darunter aus dem Bild), am Handy direkt darunter. -->
       <div class="body" [class.training]="!!training()">
         <div class="board-section">
-          <div class="board-wrap">
+          <div class="boards">
+          <div class="board-wrap" #firstBoard>
+            @if (own && !training()) {
+              <!-- Ein Brett: in der Zeile der Brettwerkzeuge, kostet also keine Höhe. Zwei: eigene Kopfzeile auf Höhe der des zweiten. -->
+              <span class="board-name">{{ splitShown() && view.mode() === 'line' ? ('boardView.game' | translate: { move: positionName(true) | san:'text' }) : (positionName() | san:'text') }}</span>
+            }
             @if (training(); as t) {
               @if (trainingAnalysis(); as a) {
                 <!-- „Analysieren" im Training: frei weiterrechnen ab der Aufgabe, mit der Live-Engine (blauer Pfeil). -->
@@ -305,13 +304,21 @@
                    nur Ziehen — sonst wäre ein Tipp auf eine Figur „auswählen" statt „blättern". Läuft die Live-Engine, ist der
                    blaue Pfeil ihr bester Zug. -->
               @let l = live();
-              <app-chess-board [(turned)]="turned" [fenTool]="false" class="board-tapnav" [fen]="l ? l.fen(service.currentFen) : service.currentFen"
-                               [lastMove]="l?.lastMove() ?? service.lastMove" [flipped]="flipped" [playable]="true" [clickToMove]="!coarsePointer"
-                               [arrows]="l ? l.arrows() : bestArrows()" [badge]="l ? null : moveBadge()"
-                               (userMove)="onBoardMove($event)"
+              @let gameOnly = splitShown() && view.mode() === 'line' && !!l?.variation()?.length;
+              <app-chess-board [(turned)]="turned" [fenTool]="false" class="board-tapnav" [fen]="l && !gameOnly ? l.fen(service.currentFen) : service.currentFen"
+                               [lastMove]="(gameOnly ? null : l?.lastMove()) ?? service.lastMove" [flipped]="flipped" [playable]="true" [clickToMove]="!coarsePointer"
+                               [arrows]="l && !gameOnly ? l.arrows() : bestArrows()" [badge]="l ? null : moveBadge()"
+                               (userMove)="onFirstBoardMove($event)"
                                (pointerdown)="onBoardPointerDown($event)" (pointerup)="onBoardTap($event)"
                                (pointercancel)="tapStart = null" />
             }
+          </div>
+          @if (splitShown()) {
+            @let second = secondPosition();
+            <app-second-board [title]="secondTitle()" [fen]="second.fen" [lastMove]="second.lastMove" [flipped]="flipped" [(turned)]="turned" [clickToMove]="!coarsePointer"
+                              [arrows]="view.mode() === 'line' ? live()?.arrows() ?? [] : []" [mode]="view.mode()" (modeChange)="view.setMode($event)" (pin)="view.pin()"
+                              (userMove)="onBoardMove($event)" />
+          }
           </div>
           @if (!training()) {
             @if (!own && engineLine()) { <ng-container [ngTemplateOutlet]="lineBar" /> }
@@ -333,6 +340,13 @@
               <!-- Immer da und nur gesperrt: erschiene er erst in einer Variante, spränge die Leiste. -->
               <button mat-icon-button class="nav-game" (click)="backToGame()" [disabled]="!inVariation()" [attr.aria-keyshortcuts]="'out' | shortcutKey: true"
                       [appIconLabel]="'games.live.backToGame' | translate"><mat-icon>keyboard_return</mat-icon></button>
+              <span class="nav-break"></span>
+              <button mat-icon-button class="nav-tool live-toggle" [class.on]="liveOn()" [attr.aria-pressed]="liveOn()" (click)="toggleLive()"
+                      [attr.aria-keyshortcuts]="'engine' | shortcutKey: true" [appIconLabel]="'games.live.engineMenu' | translate"><mat-icon>memory</mat-icon></button>
+              <button mat-icon-button class="nav-tool evals-toggle" [class.on]="evalsShown()" [attr.aria-pressed]="evalsShown()" (click)="setEvals(!evalsShown())"
+                      [attr.aria-keyshortcuts]="'evals' | shortcutKey: true" [appIconLabel]="'games.study.evals' | translate"><mat-icon>{{ evalsShown() ? 'visibility' : 'visibility_off' }}</mat-icon></button>
+              <button mat-icon-button class="nav-tool split-toggle" [class.on]="view.split()" [attr.aria-pressed]="view.split()" (click)="view.toggleSplit()"
+                      [attr.aria-keyshortcuts]="'split' | shortcutKey: true" [appIconLabel]="'boardView.split' | translate"><mat-icon>splitscreen</mat-icon></button>
             } @else {
             <button mat-icon-button class="live-toggle" [class.on]="liveOn()" (click)="toggleLive()"
                     [attr.aria-pressed]="liveOn()"
@@ -361,27 +375,41 @@
           </div>
         } @else {
           @if (own && service.currentGame) {
-            <div class="moves-top">
-                <!-- Engine-Zeile wie bei Lichess über der Zugliste: die Live-Engine rechnet die Stellung, „Bewertungen“ zeigt die
-                     gespeicherte Auswertung. Leiste und Linie stehen darunter, so rührt sich weder Brett noch Schalter. -->
-                <app-game-study-head class="moves-head" [state]="study.active() ? study.state() : null" [live]="liveOn()" [evals]="evalsShown()"
-                                     (toggleLive)="toggleLive()" (toggleEvals)="setEvals(!evalsShown())" (retry)="study.retry()" />
+            <app-board-grip class="grip" [board]="firstBoard" [boards]="splitShown() ? 2 : 1" (sizing)="view.sizing($event)" (sized)="view.sized($event)" />
+            <!-- Live-Leiste und Engine-Linie über den Reitern; ein gescheitertes Speichern auch dann, wenn die Zugliste gerade zu ist. -->
+            @let unsaved = !tabs.movesShown() && study.active() && (study.state() === 'failed' || study.state() === 'loadFailed');
+            @if (liveOn() || engineLine() || unsaved) {
+              <div class="moves-top">
                 <ng-container [ngTemplateOutlet]="livePanel" />
                 @if (engineLine()) { <ng-container [ngTemplateOutlet]="lineBar" /> }
-            </div>
+                @if (unsaved) { <app-game-study-head [state]="study.state()" (retry)="study.retry()" /> }
+              </div>
+            }
             <!-- Kein Reiter: Symbole und Kommentar stehen immer unter Brett und Knöpfen. -->
-            @if (study.active()) { <app-game-study-notes class="notes-section" [class.tab-off]="!tabs.movesShown()" [study]="study" [node]="study.node()" /> }
+            @if (study.active()) {
+              <app-game-study-notes class="notes-section" [class.tab-off]="!tabs.movesShown()" [study]="study" [node]="study.node()">
+                <app-game-study-tools [study]="study" [node]="study.node()" />
+              </app-game-study-notes>
+            }
           }
           <div class="moves-section" id="game-panel-moves" [class.tab-off]="own && !tabs.movesShown()" [attr.role]="own ? 'tabpanel' : null"
                [attr.aria-labelledby]="own ? 'game-tab-moves' : null">
             @if (service.currentGame; as g) {
               @let mine = study.view();
+              @if (own) {
+                <app-game-study-head [state]="study.active() ? study.state() : null" (retry)="study.retry()">
+                  <button mat-icon-button type="button" class="to-analysis-btn" (click)="openInAnalysis()" [attr.aria-keyshortcuts]="'analysis' | shortcutKey: true"
+                          [appIconLabel]="'games.openInAnalysis' | translate"><mat-icon>biotech</mat-icon></button>
+                </app-game-study-head>
+              }
               <app-move-list [onScreen]="own" [moves]="g.moves" [currentMoveIndex]="service.currentMoveIndex" [comments]="mine?.comments ?? g.comments" [variations]="mine?.variations ?? null" [notes]="mine?.notes ?? null"
                              [variationAt]="study.shown()" [variationPreviewActive]="false" (variationClicked)="study.showItem($event)" [marks]="moveMarks()" [clocks]="g.clocks ?? null" [timeControl]="g.headers['TimeControl']" (moveClicked)="goToMove($event)" />
               <!-- Direkt an der Zugliste und auf jeder Breite; im ⋮ bleibt der Eintrag. -->
-              <div class="moves-foot">
-                <app-game-study-tools [study]="study" [node]="study.node()" (openAnalysis)="openInAnalysis()" />
-              </div>
+              @if (!own) {
+                <div class="moves-foot">
+                  <button mat-button class="to-analysis-btn" (click)="openInAnalysis()"><mat-icon>biotech</mat-icon> {{ 'games.openInAnalysis' | translate }}</button>
+                </div>
+              }
             }
           </div>
         }
@@ -415,6 +443,7 @@
               <!-- Immer rechts über der Zugliste (Raster .own .body). -->
               <app-game-study-tabs class="study-tabs" [state]="tabs" [progress]="reviewProgress()">
                 <ng-container ngProjectAs="[tab=review]">
+                  @if (reviewStatus() !== 'done') { <div class="narrow-only"><ng-container [ngTemplateOutlet]="analyzeTpl" /></div> }
                   @if (reviewStatus() === 'none') {
                     <p class="tab-note">{{ 'games.study.noneHint' | translate }}</p>
                   } @else if (!evalsShown()) {
@@ -461,6 +490,22 @@
           }
         </div>
       </div>
+    <ng-template #analyzeTpl>
+      <!-- Knopf und Grund in einer eigenen Hülle (a1-rk-shared-kopf-grund): als 100-%-Zeile im Aktionsblock
+           schob der Grund das ⋮ allein in eine dritte Zeile und machte die Kopfspalte so breit wie den Satz. -->
+      <div class="analyze-wrap" [class.wide-only]="own">
+        <button mat-flat-button color="primary" class="analyze" (click)="analyze()"
+                [disabled]="analyzing() || analysisRunning() || uploadStatus()?.engineAvailable === false"
+                [matTooltip]="analyzeTooltip() | translate">
+          <mat-icon>{{ analyzing() ? 'hourglass_top' : 'insights' }}</mat-icon> {{ 'games.analyze' | translate }}
+        </button>
+        <!-- UI-Sweep 2026-10-11 (r2-rg-analyze-disabled): der Grund steht sichtbar unter dem gesperrten Knopf —
+             am Handy gibt es keinen Tooltip, der graue Knopf wirkte kaputt. -->
+        @if (uploadStatus()?.engineAvailable === false && !analysisRunning()) {
+          <p class="analyze-no-engine">{{ 'games.analyzeNoEngine' | translate }}</p>
+        }
+      </div>
+    </ng-template>
     <ng-template #livePanel>
     @if (liveOn() && live(); as l) {
       <!-- Eine angeklickte Engine-Linie zeigt die Zeile unter dem Brett — die Leiste zeigt sie nicht noch einmal. -->

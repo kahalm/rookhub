@@ -65,7 +65,13 @@ import { apiErrorText } from '../../core/api-error';
 import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 import { GameStudyNotesComponent } from './game-study-notes.component';
 import { GameStudyTabsComponent } from './game-study-tabs.component';
-import { GameTabsState } from './game-tabs-state';
+import { map } from 'rxjs';
+import { GameViewController, ShownPosition } from './game-view-controller';
+import { MatDialog } from '@angular/material/dialog';
+import { BoardGripComponent } from '../../shared/board-view/board-grip.component';
+import { BoardViewService } from '../../shared/board-view/board-view.service';
+import { SecondBoardComponent } from '../../shared/board-view/second-board.component';
+import { moveName } from '../../shared/board-view/move-name';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { formatResult } from '../../shared/format/result';
 
@@ -90,7 +96,7 @@ const TAP_MAX_MS = 500;
     TranslatePipe, ChessBoardComponent, MoveListComponent, ClockChartComponent, PositionRepertoiresComponent, GameReviewComponent,
     MistakesTrainerComponent, LiveEnginePanelComponent, PositionMenuComponent, MarkPositionButtonComponent, MatMenuModule, MatDialogModule,
     SimilarGamesComponent, GameRecapComponent, LoadErrorComponent, ShareUnavailableComponent, ClubSummaryLinkComponent, TrainerCommentsComponent, SanPipe, BoardGameTimeComponent,
-    GameStudyHeadComponent, GameStudyToolsComponent, GameStudyNotesComponent, GameStudyTabsComponent, ShortcutKeyPipe,
+    GameStudyHeadComponent, GameStudyToolsComponent, GameStudyNotesComponent, GameStudyTabsComponent, ShortcutKeyPipe, BoardGripComponent, SecondBoardComponent,
   ],
   providers: [PgnViewerService, GameActionsService],
   templateUrl: './shared-game.component.html',
@@ -182,9 +188,14 @@ export class SharedGameComponent implements OnInit, DoCheck {
   readonly reviewStatus = signal<GameEvalsStatus>('none');
   private readonly review = viewChild(GameReviewComponent);
   private readonly studyTools = viewChild(GameStudyToolsComponent);
-  /** Reiter der eigenen Partie. */
-  readonly tabs = new GameTabsState();
   private readonly cdr = inject(ChangeDetectorRef);
+  /** Reiter, zweites Brett und eigene Einstellungen der Ansicht (eigene Partie). */
+  readonly view: GameViewController = new GameViewController({
+    shown: () => this.shownPosition(),
+    setEvals: on => this.setEvals(on),
+    dialogClosed: () => this.cdr.markForCheck(),
+  }, inject(BoardViewService), inject(MatDialog));
+  readonly tabs = this.view.tabs;
   /** Ausgeblendet verliert die Zugliste ihre Scroll-Stelle: beim Wiederzeigen zurück zum Zug auf dem Brett. */
   private readonly movesBack = afterRenderEffect(() => {
     if (!this.tabs.movesShown() || !this.own) return;
@@ -350,6 +361,36 @@ export class SharedGameComponent implements OnInit, DoCheck {
   onBoardMove(move: UserBoardMove): void {
     if (this.study.active()) this.study.play(move); else this.engine.play(move);
   }
+  /** Das erste Brett zeigt neben dem zweiten die Partie: ein Zug dort beginnt eine neue Variante, statt die laufende fortzusetzen. */
+  onFirstBoardMove(move: UserBoardMove): void {
+    if (this.splitShown() && this.view.mode() === 'line' && this.live()?.variation().length) this.backToGame();
+    this.onBoardMove(move);
+  }
+
+  splitShown(): boolean { return this.own && this.view.split() && !this.training(); }
+
+  /** Die Stellung auf dem Brett, in einer Variante deren Zug. */
+  private shownPosition(): ShownPosition {
+    const l = this.live();
+    return { fen: this.positionFen(), lastMove: l?.lastMove() ?? this.service.lastMove, name: this.positionName() };
+  }
+
+  /** „3.Bc4“ zum Zug auf dem Brett bzw. (`gameOnly`) zum Partiezug; ohne Zug die Ausgangsstellung. */
+  positionName(gameOnly = false): string {
+    const own = gameOnly ? undefined : this.live()?.variation().at(-1);
+    return moveName(own?.fen ?? this.service.currentFen, own?.san ?? this.service.currentGame?.moves[this.service.currentMoveIndex]?.san)
+      || this.translate.instant('gameAnalysis.startPosition');
+  }
+
+  secondPosition(): ShownPosition {
+    return (this.view.mode() === 'pin' ? this.view.pinned() : null) ?? this.shownPosition();
+  }
+
+  secondTitle(): string {
+    if (this.view.mode() === 'pin') return this.view.pinned()?.name ?? '';
+    return this.translate.instant(this.live()?.variation().length ? 'boardView.line' : 'boardView.lineEmpty', { move: this.positionName() });
+  }
+
   readonly playMove = (move: UserBoardMove) => this.onBoardMove(move);
 
   /** Die Linie für die Variantenzeile: eine angeklickte Engine-Linie oder vorläufige eigene Züge, solange keine Live-Leiste sie
@@ -604,11 +645,11 @@ export class SharedGameComponent implements OnInit, DoCheck {
     if (blind || q?.has('ask')) {
       void this.router.navigate([], { relativeTo: this.route, queryParams: { blind: null, ask: null }, queryParamsHandling: 'merge', replaceUrl: true });
     }
-    if (blind) { this.setEvals(false); return; }
-    this.analyzeGame.loadMode().subscribe(mode => {
+    if (blind) this.setEvals(false);
+    this.view.open(this.analyzeGame.loadMode().pipe(map(mode => mode === 'engine')), evals => {
       if (this.evalsChosen || this.left) return;
-      this.evalsShown.set(mode === 'engine');
-      this.study.setEvals(mode === 'engine');
+      this.evalsShown.set(evals);
+      this.study.setEvals(evals);
     });
   }
 
@@ -837,7 +878,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
     const own = !t && this.own && !!this.service.currentGame, study = own && this.study.active(), node = study ? this.study.node() : null;
     return available([stepping, 'previous', 'next'], [own, 'first', 'last'], [inVariation, 'out'],
       [study && !!this.study.neighbour(1), 'variantDown'], [study && !!this.study.neighbour(-1), 'variantUp'], [!!node && !this.study.isGame(node), 'removeLine'],
-      [own, 'engine', 'evals', 'analysis'], [!!node, 'note'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
+      [own, 'engine', 'evals', 'split', 'pin', 'tabMoves', 'tabReview', 'tabLookup', 'customize', 'analysis'], [!!node, 'note'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
   }
 
   private openNotes(): void {
@@ -861,6 +902,12 @@ export class SharedGameComponent implements OnInit, DoCheck {
       case 'variantDown': case 'variantUp': this.study.goTo(this.study.neighbour(id === 'variantDown' ? 1 : -1)!); return true;
       case 'engine': this.toggleLive(); return true;
       case 'evals': this.setEvals(!this.evalsShown()); return true;
+      case 'split': this.view.toggleSplit(); return true;
+      case 'pin': this.view.pin(); return true;
+      case 'tabMoves': this.tabs.select('moves'); return true;
+      case 'tabReview': this.tabs.select('review'); return true;
+      case 'tabLookup': this.tabs.select('lookup'); return true;
+      case 'customize': this.view.customize(); return true;
       case 'analysis': this.openInAnalysis(); return true;
       case 'removeLine': this.studyTools()?.remove(); return true;
       case 'note': this.openNotes(); return true;

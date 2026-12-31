@@ -73,13 +73,19 @@
   }
 }
 
-/* Leiste unter dem Brett der Partieseite: Symbole in einer Reihe, darunter das Feld bis etwa acht Zeilen. */
+.calc-tail { display: flex; }
+.calc-tail:empty { display: none; }
+
+/* Leiste unter dem Brett der Partieseite: Zug-Symbole, Feld (wächst bis etwa acht Zeilen) und Knöpfe in EINER Reihe, die
+   Einschätzungen aufgeklappt darunter. */
 .strip {
   box-shadow: none; background: none; border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 10px;
-  mat-card-content { display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; }
-  .calc-symbols { display: contents; }
-  .calc-sym { min-width: 1.9rem; }
-  .calc-comment-row { flex: 1 1 100%; margin: 0; textarea { min-height: 36px; max-height: 12.5em; line-height: 1.4; overflow: auto; } }
+  mat-card-content { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 6px; padding: 6px; }
+  .calc-symbols { flex: none; flex-wrap: nowrap; gap: 2px; margin: 0; }
+  .calc-evals { flex: 1 1 100%; flex-wrap: wrap; gap: 4px; order: 3; }
+  .calc-sym { min-width: 28px; min-height: 36px; padding: 0 3px; }
+  .calc-sym:not(.calc-sym--on):not(:hover) { border-color: transparent; }
+  .calc-comment-row { flex: 1 1 110px; min-width: 0; margin: 0; textarea { width: 0; min-width: 0; min-height: 36px; max-height: 12.5em; line-height: 1.4; overflow: auto; &::placeholder { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } } }
 }
 
 /* d12-rk-live-bewertung-tippziele-klein: am Touch-Gerät Symbolknöpfe und Kommentarfeld mindestens 44 × 44 px (DESIGN 2/7) —
@@ -88,4 +94,14 @@
   .calc-symbols { gap: 6px; }
   .calc-sym { min-width: 44px; min-height: 44px; }
   .calc-comment-row textarea { min-height: 44px; }
+  .strip .calc-symbols { gap: 2px; }
+  .strip .calc-sym { min-width: 40px; }
+}
+
+/* Am Handy das Feld über die volle Breite, darunter die Symbole. */
+@media (max-width: 768px) {
+  .strip { border: 0; border-radius: 0; }
+  .strip mat-card-content { padding: 6px 0; }
+  .strip .calc-sym { min-width: 34px; }
+  .strip .calc-comment-row { flex: 1 1 100%; order: -1; }
 }

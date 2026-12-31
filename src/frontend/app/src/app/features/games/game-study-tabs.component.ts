@@ -1,13 +1,8 @@
 import { ChangeDetectionStrategy, Component, ElementRef, inject, input } from '@angular/core';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
-import { GAME_TABS, GameTab, GameTabsState } from './game-tabs-state';
-
-const TABS: Record<GameTab, { icon: string; label: string }> = {
-  moves: { icon: 'account_tree', label: 'games.study.tab.moves' },
-  review: { icon: 'insights', label: 'games.review.title' },
-  lookup: { icon: 'menu_book', label: 'games.study.tab.lookup' },
-};
+import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
+import { GAME_TABS, GAME_TAB_INFO, GameTabsState } from './game-tabs-state';
 
 /**
  * Reiter der eigenen Partie: Züge | Auswertung | Nachschlagen. Die Auswahl hält {@link GameTabsState}; die Zugliste selbst steht
@@ -19,12 +14,12 @@ const TABS: Record<GameTab, { icon: string; label: string }> = {
 @Component({
   selector: 'app-game-study-tabs',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatIconModule, TranslatePipe],
+  imports: [MatIconModule, TranslatePipe, ShortcutKeyPipe],
   template: `
     <div class="tabs" role="tablist" [attr.aria-label]="'games.study.tab.label' | translate" (keydown)="onKeydown($event)">
       @for (id of ids; track id) {
         <button type="button" role="tab" [id]="'game-tab-' + id" [attr.aria-controls]="'game-panel-' + id" [attr.aria-selected]="state().active() === id"
-                [attr.tabindex]="state().active() === id ? 0 : -1" [attr.data-tab]="id" (click)="state().select(id)">
+                [attr.tabindex]="state().active() === id ? 0 : -1" [attr.data-tab]="id" [attr.aria-keyshortcuts]="info[id].key | shortcutKey: true" (click)="state().select(id)">
           <mat-icon aria-hidden="true">{{ info[id].icon }}</mat-icon><span class="name">{{ info[id].label | translate }}</span>
           @if (id === 'review' && progress(); as p) { <span class="count">{{ p.done }}/{{ p.total }}</span> }
         </button>
@@ -61,7 +56,7 @@ export class GameStudyTabsComponent {
   /** Laufende Partie-Analyse: der Fortschritt steht am Reiter, auch wenn ein anderer gewählt ist. */
   readonly progress = input<{ done: number; total: number } | null>(null);
   readonly ids = GAME_TABS;
-  readonly info = TABS;
+  readonly info = GAME_TAB_INFO;
 
   /** ←/→, Pos1/Ende zwischen den Reitern; die Taste blättert dann nicht zusätzlich in der Partie. */
   onKeydown(e: KeyboardEvent): void {

@@ -51,16 +51,22 @@ Gilt nur für die eigene Partie. Teilen-Link und Vereinspartie: eigene Züge ble
   nächste eigene Zug.
 - **Eine angeklickte Engine-Linie** gehört erst zur Analyse, wenn man in ihr zieht; dann wird sie bis dorthin mitgespeichert.
 - **Bewertungen** (`evalsShown`): aus, bis die Vorgabe des Nutzers da ist (`analyze.choice`: `engine` = an, sonst aus), damit nichts aufblitzt. Der Schalter
-  gilt für Kurve, Klassen, Pfeil, Symbol an der Figur, „Kurz erzählt“ und die Werte an eigenen Zügen; er wird nicht gemerkt.
+  gilt für Kurve, Klassen, Pfeil, Symbol an der Figur, „Kurz erzählt“ und die Werte an eigenen Zügen, nur für die offene Partie. Was beim Öffnen gilt, steht in
+  „Ansicht anpassen“ und geht der Profilvorgabe vor.
 - **„Partie analysieren“** startet ohne Rückfrage und ändert den Schalter nicht. Die Partienliste fragt weiter.
-- **Aufbau**: `game-study-head` (Schalter, Speicherstand), `game-study-notes` (Kommentarzeile unter dem Brett, Karte des Kalkulations-Modus mit `strip`),
-  `game-study-tabs` (Reiter), `app-move-list`, `game-study-tools` (Fuß). Den Platz vergibt das Raster in `own-game.styles.ts`,
+- **Aufbau**: Schalter in der Knopfreihe unter dem Brett, `game-study-head` (Kopf der Zugliste, Speicherstand), `game-study-notes` (Kommentarzeile unter dem Brett, Karte des Kalkulations-Modus mit `strip`),
+  `game-study-tabs` (Reiter), `app-move-list`, `game-study-tools` (Hochstufen, Löschen; in der Kommentarzeile, nur in der eigenen Variante). Den Platz vergibt das Raster in `own-game.styles.ts`,
   welcher Reiter offen ist, hält `GameTabsState`. Alle Reiter bleiben im DOM, weil der Rückblick der Seite die Fehler und den Analysestand liefert.
+- **Ansicht** (`game-view-controller.ts`): zweites Brett, festgehaltene Stellung, Brettgröße und die Vorgaben beim Öffnen. Die Bausteine in `shared/board-view/`
+  kennen keine Partie und sind für die anderen Bereiche gedacht: `BoardViewService` (am Konto unter `board.view`, Kopie in `rookhub_board_view`, je Bereich und
+  Gerät; schreibt nur den eigenen Teil), `app-board-grip`, `app-second-board`, `app-board-view-dialog`, `moveName`. Neuer Bereich = Eintrag in `BoardArea`.
+- **Zweites Brett**: `LiveEngineSession` bleibt die eine Stellung, in der gezogen wird; bei „Variante“ zeigt das erste Brett den Abzweig, ein Zug dort beginnt eine
+  neue Variante. Das erste Brett bleibt beim Umschalten dasselbe Element.
 - **Kommentar-Entwurf**: gehört dem Zug, an dem er begonnen wurde. Gesichert wird beim Verlassen des Felds, beim Tippen an einem anderen Zug und beim Schließen
   der Seite; trifft inzwischen der gespeicherte Baum ein, findet `resolve()` denselben Zug darin.
 - **Alte Adressen**: `?blind=1` und `?ask=1` bleiben auf der Seite und fallen aus der Adresse (`blind` = Bewertungen aus). `/analysis?game=/games/<id>` führt
   über `own-game-redirect.guard.ts` hierher.
-- **Tasten**: `e` Engine, `w` Bewertungen, `a` Analysebrett, `n` Kommentar, ↑/↓ Nachbarlinie, Pos1/Ende, Esc zurück zur Partie, Entf löscht die eigene Variante ab hier.
+- **Tasten**: `e` Engine, `w` Bewertungen, `z` zweites Brett, `x` Stellung festhalten, `1` `2` `3` Reiter, `o` Ansicht anpassen, `a` Analysebrett, `n` Kommentar, ↑/↓ Nachbarlinie, Pos1/Ende, Esc zurück zur Partie, Entf löscht die eigene Variante ab hier.
 
 ## Eigene Züge in der Zugliste
 
@@ -69,4 +75,4 @@ Gilt nur für die eigene Partie. Teilen-Link und Vereinspartie: eigene Züge ble
   gegen die GESPIELTEN Züge: auch eine zur Hauptvariante gemachte Variante steht als Variante da. Kommentare aus der Analyse gehen denen des
   PGN vor (das hochgeladene PGN trägt eine Variante hinter einem Kommentar als Text). Klick auf einen Variantenzug: die Partie springt an den Abzweig,
   die Variante steht wie eine Engine-Linie auf dem Brett (`source: 'saved'`, Zeile „Eigene Analyse“), ohne eine Engine zu starten.
-- **„In Analyse öffnen“** steht in der Fußzeile der Zugliste (an der eigenen Partie als Symbol) und weiter im ⋮; das Analysebrett beginnt am Partiezug auf dem Brett (`ply`).
+- **„In Analyse öffnen“** steht in der Fußzeile der Zugliste (an der eigenen Partie als Symbol in ihrem Kopf) und weiter im ⋮; das Analysebrett beginnt am Partiezug auf dem Brett (`ply`).

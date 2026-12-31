@@ -1,4 +1,34 @@
 {
+  "boardView": {
+    "title": "Prilagodi prikaz",
+    "scope": {
+      "pc": "Vrijedi za {{area}} na računalu. Na mobitelu može biti drukčije.",
+      "phone": "Vrijedi za {{area}} na mobitelu. Na računalu može biti drukčije."
+    },
+    "area": {
+      "ownGames": "vlastite partije"
+    },
+    "evals": "Prikaži ocjene pri otvaranju",
+    "evalsHint": "Gumb ispod ploče vrijedi samo za otvorenu partiju.",
+    "split": "Druga ploča",
+    "splitHint": "Prikazuje varijantu uz partiju ili zadržanu poziciju.",
+    "tab": "Kartica pri otvaranju",
+    "tabLast": "Zadnja odabrana",
+    "size": "Veličina ploče: povuci crtu između ploče i poteza. Dvostruki klik je vraća.",
+    "resize": "Povuci za veličinu ploče, dvostruki klik vraća",
+    "changed": "Promijenjeno",
+    "reset": "Vrati na zadano",
+    "notSaved": "Poslužitelj nije dostupan. Promjena vrijedi samo na ovom uređaju.",
+    "pin": "Zadrži poziciju",
+    "game": "Partija: {{move}}",
+    "line": "Varijanta: {{move}}",
+    "lineEmpty": "Ovdje se odvija varijanta",
+    "second": {
+      "what": "Sadržaj druge ploče",
+      "line": "Varijanta",
+      "pin": "Zadržano"
+    }
+  },
   "repertoireTrainer": {
     "resetProgress": "Poništi napredak",
     "train": "Treniraj",
@@ -3019,6 +3049,7 @@
     }
   },
   "calc": {
+    "moreSymbols": "Više simbola",
     "annotate": "Bilješke",
     "clearAnnotations": "Ukloni simbole",
     "comment": "Komentar",
@@ -4785,6 +4816,8 @@
       "own": "Vlastita varijanta (nije spremljena)"
     },
     "study": {
+      "commentTo": "Komentar uz {{move}}",
+      "commentStart": "Komentar uz početnu poziciju",
       "evals": "Ocjene",
       "evalsHidden": "Ocjene su skrivene.",
       "evalsShow": "Prikaži ocjene",
@@ -9608,6 +9641,12 @@
       "other": "Ostalo"
     },
     "action": {
+      "split": "Druga ploča uklj./isklj.",
+      "pin": "Zadrži poziciju",
+      "tabMoves": "Kartica „Potezi“",
+      "tabReview": "Kartica „Pregled partije“",
+      "tabLookup": "Kartica „Pretraži“",
+      "customize": "Prilagodi prikaz",
       "previous": "Potez natrag",
       "next": "Potez naprijed",
       "first": "Na početak",
