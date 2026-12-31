@@ -19,7 +19,7 @@ import { AnalyzeGameService, AnalyzeMode } from '../games/analyze-game.service';
       <h4 id="analyze-choice-label">{{ 'profile.analyzeChoice.title' | translate }}</h4>
       <mat-button-toggle-group class="analyze-choice-toggle" aria-labelledby="analyze-choice-label" hideSingleSelectionIndicator
                                [value]="analyze.mode()" (change)="set($event.value)">
-        <mat-button-toggle value="ask"><mat-icon>help_outline</mat-icon> {{ 'profile.analyzeChoice.ask' | translate }}</mat-button-toggle>
+        <mat-button-toggle value="ask"><mat-icon>tune</mat-icon> {{ 'profile.analyzeChoice.ask' | translate }}</mat-button-toggle>
         <mat-button-toggle value="engine"><mat-icon>insights</mat-icon> {{ 'games.analyzeChoice.engine' | translate }}</mat-button-toggle>
         <mat-button-toggle value="blind"><mat-icon>visibility_off</mat-icon> {{ 'games.analyzeChoice.blind' | translate }}</mat-button-toggle>
       </mat-button-toggle-group>

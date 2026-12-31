@@ -60,7 +60,8 @@
       "phone": "Gilt für {{area}} am Handy. Am PC kann es anders sein."
     },
     "area": {
-      "ownGames": "eigene Partien"
+      "ownGames": "eigene Partien",
+      "otherGames": "fremde Partien"
     },
     "evals": "Bewertungen beim Öffnen zeigen",
     "evalsHint": "Der Knopf unter dem Brett gilt nur für die offene Partie.",
@@ -73,6 +74,7 @@
     "changed": "Geändert",
     "reset": "Auf Vorgabe zurücksetzen",
     "notSaved": "Der Server ist nicht erreichbar. Die Änderung gilt nur auf diesem Gerät.",
+    "deviceOnly": "Ohne Anmeldung gilt die Änderung nur auf diesem Gerät.",
     "pin": "Stellung festhalten",
     "game": "Partie: {{move}}",
     "line": "Variante: {{move}}",
@@ -1238,9 +1240,9 @@
     },
     "displayNameHint": "Wird anderen statt „{{username}}“ angezeigt.",
     "analyzeChoice": {
-      "title": "Partie analysieren",
-      "ask": "Jedes Mal fragen",
-      "hint": "Ob deine Partien mit oder ohne sichtbare Bewertungen öffnen; „Jedes Mal fragen“ zeigt sie dort erst auf Knopfdruck. An geteilten Partien entscheidet es auch, was „Partie analysieren“ tut. Gilt auf allen deinen Geräten."
+      "title": "Bewertungen beim Öffnen",
+      "ask": "Je nach Partie",
+      "hint": "Ob Partien mit oder ohne sichtbare Bewertungen öffnen. „Je nach Partie“: eigene ohne, fremde mit. Gilt auf allen deinen Geräten."
     },
     "summaryLanguage": {
       "title": "Sprache der Partie-Zusammenfassung",
@@ -4884,6 +4886,7 @@
       "evalsHidden": "Die Bewertungen sind ausgeblendet.",
       "evalsShow": "Bewertungen einblenden",
       "noneHint": "Starte „Partie analysieren“ – danach stehen hier Kurve, Zug-Klassen, Genauigkeit und deine Fehler.",
+      "noneClub": "Diese Partie ist noch nicht analysiert. Der Verein lässt sie von selbst rechnen, dann stehen hier Kurve, Zug-Klassen und Genauigkeit.",
       "removed": "Variante gelöscht",
       "foreignLine": "Diese Linie gehört noch nicht zu deiner Analyse. Zieh darin einen eigenen Zug, dann kannst du sie anmerken.",
       "tab": {
@@ -5011,12 +5014,8 @@
     },
     "clubImport": "In die Vereins-Datenbank (LeagueHub)",
     "analyzeChoice": {
-      "title": "Partie analysieren",
       "engine": "Mit Engine",
-      "engineDesc": "Bewertungskurve, Zug-Klassen und deine Fehler — wie bisher.",
-      "blind": "Ohne Engine",
-      "blindDesc": "Partie und eigene Linien ohne jede Bewertung durchklicken. Sie werden für dich gespeichert und im Hintergrund bewertet (nicht in der Genauigkeit der Partie); die Engine schaltest du jederzeit ein und wieder aus.",
-      "remember": "Entscheidung merken (im Profil änderbar)"
+      "blind": "Ohne Engine"
     },
     "summary": {
       "title": "Zusammenfassung der Partie",
@@ -5073,7 +5072,7 @@
     "masterGame": {
       "title": "Meisterpartie",
       "notFound": "Diese Meisterpartie gibt es im Explorer nicht.",
-      "lichessTitle": "Lichess-Partie",
+      "guessReady": "Schon gerechnet: Mit „Zug raten“ errätst du die Partie Zug für Zug.",
       "guessRunning": "Wird noch gerechnet — du kannst schon anfangen.",
       "guessQueued": "Angefordert, wartet auf die Engine",
       "guessFailed": "Das Rechnen dieser Partie ist fehlgeschlagen.",

@@ -48,7 +48,7 @@ const LAST_TAB = '';
       @if (view.device() === 'pc') {
         <p class="size">{{ 'boardView.size' | translate }}@if (isChanged('size') || isChanged('splitSize')) { <b class="changed">{{ 'boardView.changed' | translate }}</b> }</p>
       }
-      @if (view.notSaved()) { <p class="not-saved" role="status">{{ 'boardView.notSaved' | translate }}</p> }
+      @if (view.deviceOnly || view.notSaved()) { <p class="not-saved" role="status">{{ (view.deviceOnly ? 'boardView.deviceOnly' : 'boardView.notSaved') | translate }}</p> }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button type="button" class="reset" [disabled]="!anyChange()" (click)="reset()">{{ 'boardView.reset' | translate }}</button>

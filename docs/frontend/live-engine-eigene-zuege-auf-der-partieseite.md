@@ -37,9 +37,19 @@ Engine per Fabrik — in Tests ein Fake), Leiste in `live-engine-panel.component
 
 - **Platz der Leiste** (1.077.0, Wunsch 2026-12-01): `app-live-engine-panel` steht oben in `.side-section` (nicht mehr in `.board-section`) — am PC (ab 1 280 px) rechts neben dem Brett über der Auswertung, am Handy direkt unter dem Brett (Seitenspalte `order: 1`), 769–1 279 px unter Brett + Zugliste. Ab 2 400 px über beide Seitenspalten (`grid-column: 1 / -1`, Auswertung `grid-row: 2 / span 3`). `toggleLive()` scrollt die Seitenspalte an ihren Anfang. Die „Analysieren“-Leiste im Fehler-Training bleibt in `.train-section`.
 
-## Eigene Partie (`/games/:id`): eine Ansicht zum Nachspielen, Analysieren und Notieren
+## Jede Partie: eine Ansicht zum Nachspielen, Analysieren und Notieren
 
-Gilt nur für die eigene Partie. Teilen-Link und Vereinspartie: eigene Züge bleiben vorläufig, Aufbau wie oben beschrieben.
+Gilt für `/games/:id`, `/g/:token`, `/club-games/:id`, `/cg/:token`, `/s/:token/club-games/:id` und die Partien des Explorers
+(`/explorer/game/masters|lichess/:id`). Unterschiede stehen als Einstellung, nicht als eigener Aufbau:
+
+| | eigene Partie | fremde Partie, angemeldet | ohne Konto |
+|---|---|---|---|
+| eigene Züge | Linien-Baum | Linien-Baum (nur für einen selbst) | vorläufig |
+| Bewertungen beim Öffnen | nur mit Vorgabe „Mit Engine“ | an, außer mit Vorgabe „Ohne Engine“ | an |
+| „Ansicht anpassen“ | Bereich `games` | Bereich `otherGames` | nur am Gerät |
+
+`MasterGameComponent` lädt die Partie und reicht sie als `[given]` an `SharedGameComponent`; `[header-action]` (Knopf im Kopf) und `[review-note]`
+(Satz im Reiter „Auswertung“) nehmen auf, was nur sie hat.
 
 - **Ein Zug startet nie die Live-Engine**, auf keiner Partieseite. `GameEngineController.play` hängt ihn an einen Träger ohne Engine; gerechnet wird
   nur nach Klick auf den Schalter (oder `e`).
@@ -50,12 +60,12 @@ Gilt nur für die eigene Partie. Teilen-Link und Vereinspartie: eigene Züge ble
 - **Partiezüge stehen fest**: sie lassen sich anmerken, aber weder löschen noch hinter eine Variante stellen. Fehlt einer im gespeicherten Baum, ergänzt ihn der
   nächste eigene Zug.
 - **Eine angeklickte Engine-Linie** gehört erst zur Analyse, wenn man in ihr zieht; dann wird sie bis dorthin mitgespeichert.
-- **Bewertungen** (`evalsShown`): aus, bis die Vorgabe des Nutzers da ist (`analyze.choice`: `engine` = an, sonst aus), damit nichts aufblitzt. Der Schalter
+- **Bewertungen** (`evalsShown`): aus, bis die Vorgabe des Nutzers da ist (`analyze.choice`, Tabelle oben), damit nichts aufblitzt. Der Schalter
   gilt für Kurve, Klassen, Pfeil, Symbol an der Figur, „Kurz erzählt“ und die Werte an eigenen Zügen, nur für die offene Partie. Was beim Öffnen gilt, steht in
   „Ansicht anpassen“ und geht der Profilvorgabe vor.
 - **„Partie analysieren“** startet hier und in der Partienliste ohne Rückfrage und ändert den Schalter nicht.
 - **Aufbau**: Schalter in der Knopfreihe unter dem Brett, `game-study-head` (Kopf der Zugliste, Speicherstand), `game-study-notes` (Kommentarzeile unter dem Brett, Karte des Kalkulations-Modus mit `strip`),
-  `game-study-tabs` (Reiter), `app-move-list`, `game-study-tools` (Hochstufen, Löschen; in der Kommentarzeile, nur in der eigenen Variante). Den Platz vergibt das Raster in `own-game.styles.ts`,
+  `game-study-tabs` (Reiter), `app-move-list`, `game-study-tools` (Hochstufen, Löschen; in der Kommentarzeile, nur in der eigenen Variante). Den Platz vergibt das Raster in `shared-game.styles.ts`,
   welcher Reiter offen ist, hält `GameTabsState`. Alle Reiter bleiben im DOM, weil der Rückblick der Seite die Fehler und den Analysestand liefert.
 - **Ansicht** (`game-view-controller.ts`): zweites Brett, festgehaltene Stellung, Brettgröße und die Vorgaben beim Öffnen. Die Bausteine in `shared/board-view/`
   kennen keine Partie und sind für die anderen Bereiche gedacht: `BoardViewService` (am Konto unter `board.view`, Kopie in `rookhub_board_view`, je Bereich und
@@ -64,8 +74,8 @@ Gilt nur für die eigene Partie. Teilen-Link und Vereinspartie: eigene Züge ble
   neue Variante. Das erste Brett bleibt beim Umschalten dasselbe Element.
 - **Kommentar-Entwurf**: gehört dem Zug, an dem er begonnen wurde. Gesichert wird beim Verlassen des Felds, beim Tippen an einem anderen Zug und beim Schließen
   der Seite; trifft inzwischen der gespeicherte Baum ein, findet `resolve()` denselben Zug darin.
-- **Alte Adressen**: `?blind=1` und `?ask=1` bleiben auf der Seite und fallen aus der Adresse (`blind` = Bewertungen aus). `/analysis?game=/games/<id>` führt
-  über `own-game-redirect.guard.ts` hierher.
+- **Alte Adressen**: `?blind=1` und `?ask=1` bleiben auf der Seite und fallen aus der Adresse (`blind` = Bewertungen aus). `/analysis?game=<Partieseite>` führt
+  über `game-redirect.guard.ts` hierher.
 - **Tasten**: `e` Engine, `w` Bewertungen, `z` zweites Brett, `x` Stellung festhalten, `1` `2` `3` Reiter, `o` Ansicht anpassen, `a` Analysebrett, `n` Kommentar, ↑/↓ Nachbarlinie, Pos1/Ende, Esc zurück zur Partie, Entf löscht die eigene Variante ab hier.
 
 ## Eigene Züge in der Zugliste
@@ -75,4 +85,4 @@ Gilt nur für die eigene Partie. Teilen-Link und Vereinspartie: eigene Züge ble
   gegen die GESPIELTEN Züge: auch eine zur Hauptvariante gemachte Variante steht als Variante da. Kommentare aus der Analyse gehen denen des
   PGN vor (das hochgeladene PGN trägt eine Variante hinter einem Kommentar als Text). Klick auf einen Variantenzug: die Partie springt an den Abzweig,
   die Variante steht wie eine Engine-Linie auf dem Brett (`source: 'saved'`, Zeile „Eigene Analyse“), ohne eine Engine zu starten.
-- **„In Analyse öffnen“** steht in der Fußzeile der Zugliste (an der eigenen Partie als Symbol in ihrem Kopf) und weiter im ⋮; das Analysebrett beginnt am Partiezug auf dem Brett (`ply`).
+- **„In Analyse öffnen“** steht in der Kopfzeile der Zugliste (Symbol) und weiter im ⋮; das Analysebrett beginnt am Partiezug auf dem Brett (`ply`).

@@ -1,22 +1,23 @@
 import { TestBed } from '@angular/core/testing';
 import { Observable, Subject, of } from 'rxjs';
+import { AuthService } from '../../core/auth.service';
 import { ViewStateService } from '../../core/view-state.service';
 import { BoardViewService } from './board-view.service';
 
 describe('BoardViewService', () => {
   const LOCAL = 'rookhub_board_view';
-  let server: unknown, get: () => Observable<unknown>, saved: unknown[], ok: boolean;
+  let server: unknown, get: () => Observable<unknown>, saved: unknown[], ok: boolean, isLoggedIn: boolean;
 
   function create(): BoardViewService {
     TestBed.resetTestingModule();
-    TestBed.configureTestingModule({ providers: [{ provide: ViewStateService, useValue: {
+    TestBed.configureTestingModule({ providers: [{ provide: AuthService, useValue: { isLoggedIn } }, { provide: ViewStateService, useValue: {
       get: (key: string) => { expect(key).toBe('board.view'); return get(); },
       save: (_: string, state: unknown) => { saved.push(state); if (ok) server = state; return of(ok); },
     } }] });
     return TestBed.inject(BoardViewService);
   }
 
-  beforeEach(() => { localStorage.removeItem(LOCAL); server = null; saved = []; ok = true; get = () => of(server); });
+  beforeEach(() => { localStorage.removeItem(LOCAL); server = null; saved = []; ok = true; isLoggedIn = true; get = () => of(server); });
   afterEach(() => localStorage.removeItem(LOCAL));
 
   it('speichert nur den eigenen Teil: Handy und fremde Bereiche am Konto bleiben', () => {
@@ -58,6 +59,17 @@ describe('BoardViewService', () => {
     get = () => of(null);
     view.set('ownGames', { size: undefined });
     expect([view.notSaved(), view.settings('ownGames')]).toEqual([false, {}]);
+  });
+
+  it('ohne Konto bleiben die Einstellungen auf dem Gerät, der Server wird nicht gefragt', () => {
+    isLoggedIn = false;
+    get = () => { throw new Error('Anfrage ohne Konto'); };
+    const view = create();
+    let done = false;
+    view.load().subscribe(() => done = true);
+    view.set('otherGames', { split: true });
+    expect([done, saved.length, view.notSaved(), view.deviceOnly]).toEqual([true, 0, false, true]);
+    expect(create().settings('otherGames')).toEqual({ split: true });
   });
 
   it('Unbrauchbares aus dem Speicher bleibt außen vor', () => {

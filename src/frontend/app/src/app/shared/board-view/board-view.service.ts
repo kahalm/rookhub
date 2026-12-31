@@ -1,11 +1,12 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, Subject, concatMap, map, of, switchMap, tap } from 'rxjs';
 import { localStore, readJson, writeJson } from '../../core/local-json-store';
+import { AuthService } from '../../core/auth.service';
 import { ViewStateService } from '../../core/view-state.service';
 import { mediaSignal } from '../layout/wide-media';
 
 /** Bereiche mit eigener Ansicht. Ein neuer Bereich ist nur eine weitere Kennung. */
-export type BoardArea = 'ownGames';
+export type BoardArea = 'ownGames' | 'otherGames';
 export type BoardDevice = 'pc' | 'phone';
 
 /** Was man an der Ansicht eines Bereichs einstellen kann; fehlt ein Wert, gilt die Vorgabe der Seite. */
@@ -24,7 +25,7 @@ type Stored = Partial<Record<BoardArea, Partial<Record<BoardDevice, BoardViewSet
 
 const VIEW_KEY = 'board.view';
 const LOCAL_KEY = 'rookhub_board_view';
-const AREAS: readonly BoardArea[] = ['ownGames'];
+const AREAS: readonly BoardArea[] = ['ownGames', 'otherGames'];
 
 function parseSettings(raw: unknown): BoardViewSettings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, out: BoardViewSettings = {};
@@ -51,12 +52,15 @@ function parse(raw: unknown): Stored {
 @Injectable({ providedIn: 'root' })
 export class BoardViewService {
   private readonly api = inject(ViewStateService);
+  private readonly auth = inject(AuthService);
   private readonly phone = mediaSignal('(max-width: 768px)');
   private readonly all = signal<Stored>(parse(readJson(localStore(), LOCAL_KEY)));
   private readonly changes = new Subject<{ area: BoardArea; device: BoardDevice }>();
   private changed = false;
 
   readonly device = computed<BoardDevice>(() => this.phone() ? 'phone' : 'pc');
+  /** Ohne Konto bleiben die Einstellungen auf diesem Gerät. */
+  get deviceOnly(): boolean { return !this.auth.isLoggedIn; }
   /** Die letzte Änderung gilt nur auf diesem Gerät: der Server war nicht erreichbar. */
   readonly notSaved = signal(false);
 
@@ -68,6 +72,7 @@ export class BoardViewService {
 
   /** Serverstand holen; ohne Antwort bleibt die lokale Kopie. Wer inzwischen etwas geändert hat, behält es. */
   load(): Observable<void> {
+    if (this.deviceOnly) return of(undefined);
     return this.api.get<unknown>(VIEW_KEY).pipe(
       tap(s => { if (s !== undefined && !this.changed) this.keep(parse(s)); }),
       map(() => undefined),
@@ -94,6 +99,7 @@ export class BoardViewService {
   }
 
   private push(area: BoardArea, device: BoardDevice): Observable<boolean> {
+    if (this.deviceOnly) return of(true);
     return this.api.get<unknown>(VIEW_KEY).pipe(switchMap(server => {
       if (server === undefined) return of(false);
       // Bereiche, die diese Fassung nicht kennt, bleiben stehen.

@@ -70,44 +70,12 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
     expect(mobile).toContain(':has(> .analyze-wrap,');
   });
 
-  it('a1-rk-partie-kopf-tablet: 769–1439 px Knöpfe in eigener Zeile, Abzeichen brechen nicht in sich', () => {
-    const tablet = blockOf(css, '@media (min-width: 769px) and (max-width: 1439.98px)');
-    expect(tablet).withContext('Tablet-Media-Query fehlt').not.toBe('');
-    expect(tablet).toMatch(/\.header \{ ?grid-template-columns: auto minmax\(0, ?1fr\);/);
-    expect(tablet).toMatch(/\.header-actions \{ ?grid-column: 1 \/ -1; justify-content: flex-start/);
-    expect(base).toMatch(/\.meta > span \{ ?white-space: nowrap;/);
-  });
-
-  it('d12-rk-analyse-kopfzeile-menue-allein-in-zeile: am Tablet steht das ⋮ fest oben rechts neben dem Titel', async () => {
-    const tablet = blockOf(css, '@media (min-width: 769px) and (max-width: 1439.98px)');
-    expect(tablet).toMatch(/\.header \{ ?position: relative; padding-right: 52px; ?\}/);
-    expect(tablet).toMatch(/\.header \.game-menu \{ ?position: absolute; top: 0; right: 0; ?\}/);
-    const inner = tablet.slice(tablet.indexOf('{') + 1, -1);
-    const style = document.createElement('style');
-    style.textContent = base + inner;
-    const host = document.createElement('div');
-    host.style.width = '820px';
-    host.innerHTML = `<div class="header"><div class="title"><h1 style="margin:0;font-size:20px">A – B</h1></div>
-      <div class="header-actions" style="display:flex;flex-wrap:wrap;gap:8px">
-        <button style="width:160px">Ohne Engine</button><span style="white-space:nowrap;width:330px;display:inline-block">Zusammenfassung angefordert … 48:45</span>
-        <button style="width:240px">Eigene Fehler nachspielen (1)</button><button class="game-menu" style="width:40px;height:40px">⋮</button></div></div>`;
-    document.head.appendChild(style);
-    document.body.appendChild(host);
-    try {
-      const title = (host.querySelector('h1') as HTMLElement).getBoundingClientRect();
-      const menu = (host.querySelector('.game-menu') as HTMLElement).getBoundingClientRect();
-      expect(Math.abs(menu.top - title.top)).toBeLessThan(16);
-    } finally { host.remove(); style.remove(); }
-  });
-
   it('a1-rk-elo-verwaist: Name und Elo als Einheit, „(Elo n)" ohne Umbruch', () => {
     expect(base).toMatch(/\.players \.pl \{ ?display: inline-block; max-width: 100%/);
     expect(base).toMatch(/\.players \.elo \{[^}]*white-space: nowrap/);
   });
 
-  it('a1-rk-partie-tablet-brett: Brett rechnet mit 400 px Abzug, Brettleiste nie breiter als das Brett', () => {
-    expect(base).toContain('calc(100vw - 400px)');
-    expect(base).not.toContain('100vw - 440px');
+  it('a1-rk-partie-tablet-brett: Brettleiste nie breiter als das Brett', () => {
     expect(base).toMatch(/\.board-section \{[^}]*min-width: 0/);
     expect(base).toMatch(/\.nav \{[^}]*max-width: 100%; box-sizing: border-box/);
     expect(base).toMatch(/\.nav \.nav-prev, \.nav \.nav-next \{ ?flex: 0 1 64px; width: 64px; min-width: 44px/);
@@ -120,13 +88,6 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
     const mobile = blockOf(css, '@media (max-width: 768px)');
     expect(mobile).toContain('.nav .nav-start { margin-right: 6px; }');
     expect(mobile).toContain('.nav .nav-end { margin-left: 6px; }');
-  });
-
-  it('a1-rk-ultrawide-seitenspalten: ab 2400 px zweite Rasterzeile flexibel (Meisterpartien direkt unter Repertoires)', () => {
-    const wide = blockOf(css, '@media (min-width: 2400px)');
-    expect(wide).toContain('grid-template-rows: min-content 1fr');
-    expect(wide).not.toContain('grid-auto-rows: min-content');
-    expect(baseOf(css.replace(wide, ''))).not.toContain('grid-template-rows: min-content 1fr');
   });
 
   describe('Kopf im echten Fenster (d15)', () => {
@@ -163,14 +124,13 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
       expect(Math.abs((m.b.top + m.b.bottom) / 2 - (m.w.top + m.w.bottom) / 2)).toBeLessThanOrEqual(1);
     });
 
-    it('1366 px, vier Knöpfe: Titel einzeilig, ⋮ auf seiner Höhe, alle Knöpfe in einer Zeile', () => {
-      const m = measure(1366, btn('b1', 148) + btn('b2', 220) + btn('b3', 230) + btn('b4', 254),
+    it('1366 px: Titel, Symbole, „Partie analysieren“ und ⋮ stehen in einer Zeile', () => {
+      const m = measure(1366, btn('b1', 48) + btn('b2', 48) + btn('b3', 48) + `<div class="analyze-wrap">${btn('b4', 181)}</div>`,
         (q, root) => ({ title: q('.players'), menu: q('.game-menu'),
-          tops: ['.b1', '.b2', '.b3', '.b4'].map(s => Math.round(root.querySelector(s)!.getBoundingClientRect().top)) }));
+          mids: ['.b1', '.b2', '.b3', '.b4', '.game-menu'].map(s => { const r = root.querySelector(s)!.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); }) }));
       expect(m.title.height).toBeLessThan(40);
       expect(m.menu.top).toBeLessThan(m.title.bottom);
-      expect(new Set(m.tops).size).toBe(1);
-      expect(m.tops[0]).toBeGreaterThanOrEqual(m.title.bottom);
+      expect(new Set(m.mids).size).toBe(1);
     });
 
     it('1366 × 768, zwei Knöpfe: Kopf, Brett und Blätterleiste passen unter der Kopfleiste (64 px) ins Fenster', () => {
@@ -199,11 +159,6 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
         expect(m.b.top).toBeGreaterThanOrEqual(m.menu.bottom);
       });
     }
-  });
-
-  it('d15-rk-partieseite-seitenspalte-ohne-scrollhinweis: Schatten in Kartenfarbe ab 1280 px, darunter keiner', () => {
-    expect(blockOf(css, '@media (min-width: 1280px)')).toMatch(/\.side-section \{[^}]*--rh-scroll-bg: ?var\(--mat-sys-surface-container-low\)/);
-    expect(blockOf(css, '@media (max-width: 1279.98px)')).toMatch(/\.side-section \{ ?background: none/);
   });
 
   it('d14-rk-partiekopf-knopfluecke: ohne Grund ist die Hülle so breit wie der Knopf, mit Grund mindestens 220 px', () => {
@@ -273,14 +228,8 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   it('Fehler nachspielen (0.969.0): Auswertungsspalte versteckt, Trainer am PC als zweite Spalte, am Handy unter dem Brett', () => {
     expect(base).toMatch(/\.body\.training > \.side-section \{ ?display: none; ?\}/);
     expect(base).toMatch(/\.train-section \{[^}]*flex: 1 1 260px; min-width: 0; max-width: 680px/);
-    const pc = blockOf(css, '@media (min-width: 1280px)');
-    expect(pc).toContain('.body.training { grid-template-columns: var(--board-size) calc(var(--moves-width) + var(--side-width) + 20px); }');
-    expect(pc).toMatch(/\.train-section \{ ?max-height: var\(--board-size\); overflow-y: auto/);
-    // Nach der Drei-Spalten-Regel, damit sie gewinnt.
-    expect(pc.indexOf('.body.training {')).toBeGreaterThan(pc.indexOf('.body {'));
-    const wide = blockOf(css, '@media (min-width: 2400px)');
-    expect(wide).toContain('.body.training { grid-template-columns: var(--board-size) calc(var(--moves-width) + 2 * var(--side-width) + 40px); }');
-    expect(wide.indexOf('.body.training {')).toBeGreaterThan(wide.indexOf('.body {'));
+    expect(css).toMatch(/\.train-section \{ ?grid-column: 2; grid-row: 1 \/ -1/);
+    expect(blockOf(css, '@media (min-width: 1280px)')).toMatch(/\.train-section \{ ?max-height: var\(--board-size\); overflow-y: auto/);
     const mobile = blockOf(css, '@media (max-width: 768px)');
     expect(mobile).toMatch(/\.train-section \{ ?flex: 0 0 auto; max-width: none; ?\}/);
   });

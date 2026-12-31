@@ -289,9 +289,9 @@ describe('SharedGameComponent', () => {
     expect(board().playable).toBeTrue();
     expect(el.querySelectorAll('app-chess-board.board-tapnav').length).toBe(1);   // auch das Live-Brett blättert per Tipp (0.667.0)
     expect(el.querySelector('app-live-engine-panel')).not.toBeNull();
-    // 1.077.0 (Wunsch 2026-12-01): die Leiste steht oben in der Seitenspalte (am PC rechts neben dem Brett), nicht darunter.
+    // 1.077.0 (Wunsch 2026-12-01): die Leiste steht neben dem Brett über den Reitern, nicht darunter.
     expect(el.querySelector('.board-section app-live-engine-panel')).toBeNull();
-    expect(el.querySelector('.side-section > app-live-engine-panel:first-child')).not.toBeNull();
+    expect(el.querySelector('.moves-top > app-live-engine-panel')).not.toBeNull();
     expect(analyzed.length).toBeGreaterThan(0);
 
     (el.querySelector('button.live-toggle') as HTMLButtonElement).click();
@@ -593,14 +593,7 @@ describe('SharedGameComponent', () => {
     expect(fixture.componentInstance.flipped).toBeFalse();
   });
 
-  // Gemeldet 2026-09-23: am PC stand ein 400-px-Brett auf einer 900-px-Karte, die Zugliste füllte den Rest mit
-  // einer Handbreit Luft zwischen den Spalten, „Partie im Original öffnen" lag als kartenbreite Zeile darunter.
-  // Jetzt wächst das Brett mit dem Fenster, die Zugliste hat eine feste Breite neben ihm, und der Knopf steht
-  // in der Kopfzeile. Welche Regeln gelten, entscheidet der VIEWPORT des Karma-Browsers (Media-Query bei
-  // 768 px): der Launcher stellt 1400 × 900 ein (karma.conf.js); ohne die Angabe war der CI-Browser schmaler
-  // und dieser Spec dort rot — deshalb prüft er in beiden Fällen das jeweils richtige Layout, statt eines
-  // davon vorauszusetzen.
-  it('uses the desktop space: board grows past 400px, move list keeps a fixed width beside it, link sits in the header', async () => {
+  it('uses the desktop space: moves beside the board, on phones below it; the link sits in the ⋮', async () => {
     const { fixture, http } = await setup();
     fixture.detectChanges();
     http.expectOne(req => req.url.startsWith('/api/games/shared/'))
@@ -614,34 +607,12 @@ describe('SharedGameComponent', () => {
     expect(el.querySelector('.header .original')).toBeNull();
 
     if (window.innerWidth > 768) {
-      // Brett hängt am Fenster: schmal clamp(360, min(100vh − 260, 100vw − 440), 760); ab 1280 px ein festes Raster
-      // Brett | Zugliste (280) | Auswertung (clamp(420, 30vw, 520)), Brett = min(100vh − 250, 100vw − 280 − Auswertung − 140)
-      // (0.735.0). „Kurz erzählt" über dem Brett zieht 80 px Höhe ab.
-      const wide = window.innerWidth >= 1280;
-      const recap = el.querySelector('.recap') ? 80 : 0;
-      // d15: von 1280 bis unter 1440 px stehen die Kopf-Knöpfe in einer eigenen Zeile, das Brett gibt dafür 48 px Höhe ab
-      // (298 statt 250). Sichtbar wird das nur, wenn die Höhe das Brett begrenzt: im Chrome der CI ist das Fenster
-      // innen niedriger als in der lokalen Headless-Shell, dort war dieser Spec deshalb rot (1.243.0).
-      const ownRow = wide && window.innerWidth < 1440 && !!el.querySelector('.header-actions > :not(.game-menu, mat-menu)');
-      const headRoom = ownRow ? 298 : 250;
-      const sideWidth = Math.min(520, Math.max(420, window.innerWidth * 0.3));
-      const expected = Math.min(760, Math.max(360, wide
-        ? Math.min(window.innerHeight - headRoom - recap, window.innerWidth - 280 - sideWidth - 140)
-        : Math.min(window.innerHeight - 260 - recap, window.innerWidth - 440)));
-      expect(Math.abs(board.getBoundingClientRect().width - expected)).toBeLessThan(2);
-      expect(Math.round(moves.getBoundingClientRect().width)).toBe(280);
-      // Zugliste NEBEN dem Brett (gleiche Oberkante), nicht darunter.
-      expect(Math.abs(moves.getBoundingClientRect().top - board.getBoundingClientRect().top)).toBeLessThan(2);
-      // Auswertung: ab 1280 px eine dritte Spalte rechts der Zugliste, schmaler darunter.
-      const side = (el.querySelector('.side-section') as HTMLElement).getBoundingClientRect();
-      if (wide) {
-        expect(side.left).toBeGreaterThanOrEqual(moves.getBoundingClientRect().right);
-        // d15-rk-partieseite-seitenspalte-versetzt: die leere Zeitkurve hinterlässt keinen Abstand über der ersten Karte.
-        const first = Array.from(el.querySelectorAll('.side-section > *')).map(e => e.getBoundingClientRect()).find(r => r.height > 0)!;
-        expect(Math.abs(first.top - moves.getBoundingClientRect().top)).toBeLessThanOrEqual(1);
-        expect(el.querySelector('.side-section')!.classList).toContain('rh-scroll-hint-y');
-      }
-      else expect(side.top).toBeGreaterThanOrEqual(board.getBoundingClientRect().bottom);
+      expect(board.getBoundingClientRect().width).toBeGreaterThanOrEqual(360);
+      expect(moves.getBoundingClientRect().left).toBeGreaterThan(board.getBoundingClientRect().right);
+      expect(moves.getBoundingClientRect().width).toBeGreaterThanOrEqual(280);
+      const tabs = (el.querySelector('.study-tabs') as HTMLElement).getBoundingClientRect();
+      expect(Math.abs(tabs.top - board.getBoundingClientRect().top)).toBeLessThan(2);
+      expect(moves.getBoundingClientRect().top).toBeGreaterThanOrEqual(tabs.bottom - 1);
     } else {
       // Handy-Regeln: Brett volle Breite, Zugliste darunter.
       const section = el.querySelector('.board-section') as HTMLElement;
@@ -696,12 +667,36 @@ describe('SharedGameComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(page.liveOn()).toBeFalse();
     expect(el.querySelector('app-live-engine-panel')).toBeNull();
-    expect(el.querySelector('.board-section .engine-line-bar')!.textContent).toContain('games.engineLine.own');
+    expect(el.querySelector('.moves-top .engine-line-bar')!.textContent).toContain('games.engineLine.own');
     http.expectNone(r => r.url.startsWith('/api/line-studies'));
     (el.querySelector('.el-back') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(page.live()).toBeNull();
     expect(el.querySelector('.engine-line-bar')).toBeNull();
+  });
+
+  it('shared game, signed in: own moves are saved in the own analysis of the game; the old addresses stay here', async () => {
+    localStorage.removeItem('rookhub_board_view');
+    for (const [query, mode, shown] of [[{}, 'ask', true], [{}, 'blind', false], [{ ask: '1' }, 'engine', true], [{ blind: '1' }, 'engine', false]] as const) {
+      const route = { snapshot: { paramMap: convertToParamMap({ token: 'tok' }), queryParamMap: convertToParamMap(query), data: {} } };
+      const { fixture, http } = await setup(true, false, [{ provide: ActivatedRoute, useValue: route }]);
+      const page = fixture.componentInstance, nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);
+      spyOn(page as never, 'createLiveSession' as never).and.callFake(fakeLive as never);
+      fixture.detectChanges();
+      http.expectOne('/api/games/shared/tok').flush({ ...sharedGame('white'), pgn: '1. e4 e5 *' });
+      expect(page.evalsShown()).withContext('bis die Vorgabe da ist').toBeFalse();
+      http.expectOne(r => r.method === 'GET' && r.url === '/api/line-studies').flush(null, { status: 404, statusText: 'Not Found' });
+      http.expectOne('/api/view-state/analyze.choice').flush({ mode });
+      http.expectOne('/api/view-state/board.view').flush(null);
+      expect(page.evalsShown()).withContext(JSON.stringify(query) + mode).toBe(shown);
+      expect(nav).toHaveBeenCalledTimes(Object.keys(query).length);
+      if (Object.keys(query).length) expect(nav.calls.first().args[0]).toEqual([]);
+      page.service.goToStart();
+      page.onBoardMove({ from: 'd2', to: 'd4', san: 'd4', fen: 'rnbqkbnr/pppppppp/8/8/3P4/8/PPP1PPPP/RNBQKBNR b KQkq - 0 1' });
+      page.flushStudy();
+      expect(http.expectOne(r => r.method === 'PUT' && r.url === '/api/line-studies').request.body.tree.n.at(-1)).toEqual({ p: -1, u: 'd2d4' });
+      TestBed.resetTestingModule();
+    }
   });
 
   it('analyze without login: no request, goes to the login page and comes back here afterwards', async () => {
@@ -866,7 +861,7 @@ describe('SharedGameComponent', () => {
     const kids = Array.from(nav.children).map(c => c.getBoundingClientRect()).filter(r => r.width > 0);
     expect(Math.min(...kids.map(r => r.left))).toBeGreaterThanOrEqual(wrap.left - 0.5);
     expect(Math.max(...kids.map(r => r.right))).toBeLessThanOrEqual(wrap.right + 0.5);
-    expect(Math.max(...kids.map(r => r.top))).toBeLessThan(Math.min(...kids.map(r => r.bottom)));   // eine Zeile
+    expect(new Set(kids.filter(r => r.height > 1).map(r => Math.round((r.top + r.bottom) / 2))).size).withContext('höchstens zwei Zeilen').toBeLessThanOrEqual(2);
     const prev = (nav.querySelector('.nav-prev') as HTMLElement).getBoundingClientRect();
     expect(prev.width).toBeGreaterThanOrEqual(44);
     fixture.nativeElement.remove();
@@ -1645,9 +1640,6 @@ describe('SharedGameComponent Layout', () => {
   it('puts the header actions in one row on phones and moves rare ones to the ⋮', () => {
     expect(mobile).toMatch(/\.header-actions \{ ?grid-column: 1 \/ -1; flex-direction: row;/);
     expect(mobile).toMatch(/\.wide-only \{ ?display: none/);
-    // UI-Sweep 2026-11-10 (d10-rk-partiekopf-fuenf-sekundaerknoepfe): Original/Teilen stehen überall im ⋮. .narrow-only gibt es nur an der
-    // eigenen Partie („Partie analysieren“ im Reiter Auswertung).
-    expect(css.replaceAll('.own .narrow-only', '')).not.toContain('.narrow-only');
     expect(desk).not.toMatch(/\.wide-only \{ ?display: none/);
     // „Kurz erzählt" kürzt seit der Nachrunde gemessen auf drei Zeilen (game-recap.component.spec.ts).
   });

@@ -177,8 +177,6 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   /** „Ohne Engine“ auf dem freien Brett (0.895.0, `?blind=1` ohne Partie): dasselbe Ausblenden, aber ohne Linien-Baum —
    *  oben umschaltbar ({@link toggleNoEngine}), die Adresse zieht mit. */
   noEngine = false;
-  /** Partieseite der Partie (`?game=`, 0.900.0): „Mit Engine“ oben führt dorthin (Kurve, Klassen), statt hier aufzudecken. */
-  gamePage: string | null = null;
   /** Repertoire, aus dem man kommt (`?rep=`). */
   repertoireId: number | null = null;
   /** Engine-Schalter vor „Ohne Engine“ — beim Zurückschalten wieder so (die gespeicherte Einstellung bleibt unberührt). */
@@ -329,7 +327,6 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
     this.model.root = createRoot(p.fen ?? START_FEN);
     if (p.orientation) this.orientation = p.orientation;
     if (p.returnTo) this.returnTo = p.returnTo;
-    this.gamePage = p.gamePage;
     this.repertoireId = p.repertoireId;
     if (p.engine) this.picker.requestedId = p.engine;
     if (p.depth != null) this.depthSetting = p.depth;
@@ -480,11 +477,7 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
 
   /** Oben „Ohne Engine“ / „Mit Engine“ (0.895.0, mit Linien-Baum seit 0.898.0): umschalten und `?blind=1` in der Adresse
    *  mitführen (ersetzt den Eintrag; der Router-State mit der Partie bleibt fürs Neuladen erhalten). */
-  toggleNoEngine(here = false): void {
-    // Ohne Engine, von einer Partieseite gekommen: „Mit Engine“ oben = zurück auf die Partieseite (Wunsch 2026-11-08). Die
-    // Linien speichert die Sitzung beim Verlassen (ngOnDestroy → flush). Die Leiste deckt dagegen HIER auf (`here`) — für die
-    // Bewertungen der eigenen Linien.
-    if (this.blind && this.gamePage && !here) { void this.router.navigateByUrl(this.gamePage); return; }
+  toggleNoEngine(): void {
     if (this.study) {
       if (this.studyEngineHidden) this.revealStudy(); else this.hideStudyEngine();
     } else {
@@ -591,7 +584,6 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   private setTree(root: AnalysisNode, current: AnalysisNode = root): void {
     if (this.study && !this.study.takes(root)) {
       this.endStudy();
-      this.gamePage = null;   // die Partieseite gehörte zur Partie davor
       this.startPly = null;
     }
     this.spar.onNewTree();   // beendet ein Sparring (Maia-Regel 9), „Partie analysieren" verfällt

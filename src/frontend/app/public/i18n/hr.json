@@ -60,7 +60,8 @@
       "phone": "Vrijedi za {{area}} na mobitelu. Na računalu može biti drukčije."
     },
     "area": {
-      "ownGames": "vlastite partije"
+      "ownGames": "vlastite partije",
+      "otherGames": "tuđe partije"
     },
     "evals": "Prikaži ocjene pri otvaranju",
     "evalsHint": "Gumb ispod ploče vrijedi samo za otvorenu partiju.",
@@ -73,6 +74,7 @@
     "changed": "Promijenjeno",
     "reset": "Vrati na zadano",
     "notSaved": "Poslužitelj nije dostupan. Promjena vrijedi samo na ovom uređaju.",
+    "deviceOnly": "Bez prijave promjena vrijedi samo na ovom uređaju.",
     "pin": "Zadrži poziciju",
     "game": "Partija: {{move}}",
     "line": "Varijanta: {{move}}",
@@ -1238,9 +1240,9 @@
     },
     "displayNameHint": "Prikazuje se drugima umjesto „{{username}}“.",
     "analyzeChoice": {
-      "title": "Analiziraj partiju",
-      "ask": "Pitaj svaki put",
-      "hint": "Otvaraju li se tvoje partije s vidljivim ocjenama ili bez njih; uz „Pitaj svaki put“ ondje se prikazuju tek kad ih uključiš. Kod podijeljenih partija određuje i što radi „Analiziraj partiju“. Vrijedi na svim tvojim uređajima."
+      "title": "Ocjene pri otvaranju",
+      "ask": "Ovisno o partiji",
+      "hint": "Otvaraju li se partije s vidljivim ocjenama ili bez njih. „Ovisno o partiji“: vlastite bez, tuđe s ocjenama. Vrijedi na svim tvojim uređajima."
     },
     "summaryLanguage": {
       "title": "Jezik sažetka partije",
@@ -4884,6 +4886,7 @@
       "evalsHidden": "Ocjene su skrivene.",
       "evalsShow": "Prikaži ocjene",
       "noneHint": "Pokreni „Analiziraj partiju“ – zatim se ovdje pojavljuju graf, klase poteza, točnost i tvoje greške.",
+      "noneClub": "Ova partija još nije analizirana. Klub je analizira automatski, a zatim se ovdje pojavljuju graf, klase poteza i točnost.",
       "removed": "Varijanta obrisana",
       "foreignLine": "Ova linija još nije dio tvoje analize. Odigraj u njoj vlastiti potez pa je možeš komentirati.",
       "tab": {
@@ -5011,12 +5014,8 @@
     },
     "clubImport": "Dodaj u klupsku bazu (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analiziraj partiju",
       "engine": "S engineom",
-      "engineDesc": "Graf ocjene, klase poteza i tvoje greške — kao do sada.",
-      "blind": "Bez enginea",
-      "blindDesc": "Prođi partiju i vlastite varijante bez ikakve ocjene. Spremaju se za tebe i ocjenjuju u pozadini (ne ulaze u točnost partije); engine uključuješ i isključuješ kad god želiš.",
-      "remember": "Zapamti moj izbor (može se promijeniti u profilu)"
+      "blind": "Bez enginea"
     },
     "summary": {
       "title": "Sažetak partije",
@@ -5073,7 +5072,7 @@
     "masterGame": {
       "title": "Majstorska partija",
       "notFound": "Ove majstorske partije nema u exploreru.",
-      "lichessTitle": "Partija s Lichessa",
+      "guessReady": "Već izračunato: s „Pogodi potez“ pogađaš partiju potez po potez.",
       "guessRunning": "Još se izračunava — već možeš početi.",
       "guessQueued": "Zatraženo, čeka na engine",
       "guessFailed": "Izračun ove partije nije uspio.",

@@ -60,7 +60,8 @@
       "phone": "Telefonon érvényes, erre: {{area}}. Számítógépen más lehet."
     },
     "area": {
-      "ownGames": "saját játszmák"
+      "ownGames": "saját játszmák",
+      "otherGames": "mások játszmái"
     },
     "evals": "Értékelések megjelenítése megnyitáskor",
     "evalsHint": "A tábla alatti gomb csak a megnyitott játszmára vonatkozik.",
@@ -73,6 +74,7 @@
     "changed": "Módosítva",
     "reset": "Alapértelmezés visszaállítása",
     "notSaved": "A szerver nem érhető el. A módosítás csak ezen az eszközön érvényes.",
+    "deviceOnly": "Bejelentkezés nélkül a módosítás csak ezen az eszközön érvényes.",
     "pin": "Állás rögzítése",
     "game": "Játszma: {{move}}",
     "line": "Változat: {{move}}",
@@ -795,9 +797,9 @@
     },
     "displayNameHint": "Ez jelenik meg másoknak a „{{username}}” helyett.",
     "analyzeChoice": {
-      "title": "Játszma elemzése",
-      "ask": "Mindig kérdezzen",
-      "hint": "A játszmáid látható értékelésekkel vagy nélkülük nyíljanak-e meg; a „Mindig kérdezzen“ beállításnál ott csak akkor jelennek meg, ha bekapcsolod őket. A megosztott játszmáknál azt is eldönti, mit tesz a „Játszma elemzése“. Minden eszközödön érvényes."
+      "title": "Értékelések megnyitáskor",
+      "ask": "Játszmától függően",
+      "hint": "Látható értékelésekkel vagy nélkülük nyíljanak-e meg a játszmák. „Játszmától függően”: a sajátok nélkül, a másokéi értékelésekkel. Minden eszközödön érvényes."
     },
     "summaryLanguage": {
       "title": "A játszma-összefoglaló nyelve",
@@ -5399,6 +5401,7 @@
       "evalsHidden": "Az értékelések el vannak rejtve.",
       "evalsShow": "Értékelések megjelenítése",
       "noneHint": "Indítsd el a „Játszma elemzése“ funkciót – utána itt jelenik meg a görbe, a lépésosztályok, a pontosság és a hibáid.",
+      "noneClub": "Ezt a játszmát még nem elemezték. A klub automatikusan elemzi, utána itt jelenik meg a görbe, a lépésosztályok és a pontosság.",
       "removed": "Változat törölve",
       "foreignLine": "Ez a vonal még nem része az elemzésednek. Lépj benne egy sajátot, és utána megjegyzést fűzhetsz hozzá.",
       "tab": {
@@ -5526,12 +5529,8 @@
     },
     "clubImport": "Hozzáadás a klub adatbázisához (LeagueHub)",
     "analyzeChoice": {
-      "title": "Játszma elemzése",
       "engine": "Motorral",
-      "engineDesc": "Értékelési görbe, lépésosztályok és a hibáid — mint eddig.",
-      "blind": "Motor nélkül",
-      "blindDesc": "Kattints végig a játszmán és a saját változataidon értékelés nélkül. Elmentjük neked és a háttérben értékeljük (nem számít bele a játszma pontosságába); a motort bármikor be- és kikapcsolhatod.",
-      "remember": "Emlékezz a döntésemre (a profilban módosítható)"
+      "blind": "Motor nélkül"
     },
     "summary": {
       "title": "A játszma összefoglalója",
@@ -5588,7 +5587,7 @@
     "masterGame": {
       "title": "Mesterjátszma",
       "notFound": "Ez a mesterjátszma nincs meg az explorerben.",
-      "lichessTitle": "Lichess-játszma",
+      "guessReady": "Már kiszámítva: a „Találd ki a lépést” funkcióval lépésről lépésre kitalálhatod a játszmát.",
       "guessRunning": "Még számolás alatt — már elkezdheted.",
       "guessQueued": "Kérve, a motorra vár",
       "guessFailed": "A játszma kiszámítása nem sikerült.",

@@ -8,6 +8,8 @@ Partie-Analyse läuft im Hintergrund und bleibt dabei verdeckt; EIN Baum je Part
 
 ## Ablauf
 
+> Punkt 1 ist überholt, siehe den letzten Nachtrag; Punkte 2 bis 4 gelten weiter für `LineStudySession`.
+
 1. **Auswahl** — `AnalyzeGameService.analyze(url, status, pgn)` (geteilte und Vereinspartie, Nachspiel-Dialog; Partienliste und eigene Partie rechnen ohne Rückfrage, `submit`) fragt über
    `AnalyzeChoiceDialogComponent` „Mit Engine“ / „Ohne Engine“ mit Kästchen „Entscheidung merken“. Die Vorgabe
    (`ask` | `engine` | `blind`) liegt im Anzeige-Zustand je Nutzer (`/api/view-state/analyze.choice`, erlaubter Schlüssel in
@@ -167,8 +169,10 @@ Engine) — ohne Engine will man die Partie aber von vorn durchdenken.
 Specs: `line-study.util.spec.ts` („wo ‚ohne Engine‘ beim Wiederöffnen steht“), `analysis.component.spec.ts` („wo das Brett
 beim Öffnen steht“).
 
-## Nachtrag — eigene Partien bleiben auf der Partieseite
+## Nachtrag — jede Partie bleibt auf der Partieseite
 
-Für eigene Partien (`/games/:id`) entfällt der Wechsel aufs Analysebrett: eigene Züge, Symbole und Kommentare gehen dort in denselben Linien-Baum, statt „Ohne
-Engine“ gibt es den Schalter „Bewertungen“. `?blind=1`, `?ask=1` und `/analysis?game=/games/<id>` führen dorthin. Das Analysebrett bleibt für freie Stellungen;
-Vereinspartien laufen weiter wie oben. Einzelheiten: `docs/frontend/live-engine-eigene-zuege-auf-der-partieseite.md`, „Eigene Partie“.
+Der Wechsel aufs Analysebrett entfällt für alle Partien (eigene, geteilte, Vereins-, Meisterpartie): eigene Züge, Symbole und Kommentare gehen auf
+der Partieseite in denselben Linien-Baum, statt „Ohne Engine“ gibt es den Schalter „Bewertungen“. Die Rückfrage mit/ohne Engine
+(`AnalyzeChoiceDialogComponent`, `analyze`, `startWithoutEngine`) ist weg; „Partie analysieren“ rechnet überall sofort (`submit`). Die Vorgabe im Profil
+(`analyze.choice`) heißt „Bewertungen beim Öffnen“. `?blind=1`, `?ask=1` und `/analysis?game=<Partieseite>` führen dorthin. Das Analysebrett bleibt für
+freie Stellungen. Einzelheiten: `docs/frontend/live-engine-eigene-zuege-auf-der-partieseite.md`.

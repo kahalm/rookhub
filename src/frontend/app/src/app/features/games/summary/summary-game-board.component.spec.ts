@@ -59,17 +59,6 @@ describe('SummaryGameBoardComponent', () => {
     fixture.detectChanges();
   });
 
-  it('Zugliste als Rollkasten mit Weiterscroll-Schatten, einspaltig (flow) ohne beides (d14)', () => {
-    const box = el().querySelector<HTMLElement>('.moves')!;
-    expect(box.classList).toContain('rh-scroll-hint-y');
-    expect(getComputedStyle(box).overflowY).toBe('auto');
-    fixture.componentRef.setInput('flow', true);
-    fixture.detectChanges();
-    expect(box.classList).not.toContain('rh-scroll-hint-y');
-    expect(getComputedStyle(box).overflowY).toBe('visible');
-    expect(getComputedStyle(box).maxHeight).toBe('none');
-  });
-
   it('unter 900 px läuft die Zugliste mit der Seite, im Blatt bleibt der Rollkasten (d15)', () => {
     const real = window.matchMedia.bind(window);
     spyOn(window, 'matchMedia').and.callFake((q: string) => q === '(max-width: 899.98px)'
@@ -86,13 +75,17 @@ describe('SummaryGameBoardComponent', () => {
     expect(box.classList).toContain('rh-scroll-hint-y');
   });
 
-  it('einspaltig (flow): das Brett lässt Platz für die Knopfleiste, höchstens Fensterhöhe − 320 px (d15)', () => {
-    document.body.appendChild(el());
-    fixture.componentRef.setInput('flow', true);
-    fixture.detectChanges();
-    const w = el().querySelector('.board-box')!.getBoundingClientRect().width;
+  it('einspaltig: das Brett lässt Platz für die Knopfleiste, höchstens Fensterhöhe − 320 px (d15)', () => {
+    const real = window.matchMedia.bind(window);
+    spyOn(window, 'matchMedia').and.callFake((q: string) => q === '(max-width: 899.98px)'
+      ? { matches: true, media: q, addEventListener() {}, removeEventListener() {} } as unknown as MediaQueryList : real(q));
+    const f = TestBed.createComponent(SummaryGameBoardComponent);
+    f.componentRef.setInput('pgn', PGN);
+    document.body.appendChild(f.nativeElement);
+    f.detectChanges();
+    const w = f.nativeElement.querySelector('.board-box')!.getBoundingClientRect().width;
     expect(Math.round(w)).toBe(Math.max(240, window.innerHeight - 320));
-    el().remove();
+    f.nativeElement.remove();
   });
 
   it('blättert mit den Knöpfen und bleibt an den Enden stehen', () => {

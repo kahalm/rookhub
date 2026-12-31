@@ -9,6 +9,7 @@ export function gameSourceLabel(source: string | null | undefined, translate: Tr
   switch (source) {
     case 'scoresheet': return translate.instant('games.source.scoresheet');
     case 'pgn': return translate.instant('games.source.pgn');
+    case 'master': return translate.instant('games.masterGame.title');
     case 'lichess': return 'Lichess';
     case 'chess.com': case 'chesscom': return 'Chess.com';
     default: return source ?? '';

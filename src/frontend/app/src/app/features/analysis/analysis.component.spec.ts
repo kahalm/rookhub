@@ -511,20 +511,6 @@ describe('AnalysisComponent freies Brett ohne Engine (0.895.0)', () => {
   });
 });
 
-describe('AnalysisComponent Rücksprung auf die Partieseite (0.900.0)', () => {
-  it('ohne Engine mit ?game=: „Mit Engine“ oben führt zur Partieseite, die Leiste deckt hier auf', () => {
-    const c = makeComponent({ blind: '1', game: '/club-games/236' });
-    c.ngOnInit();
-    expect(c.blind).toBeTrue();
-    c.toggleNoEngine();
-    expect(c.__router.navigateByUrl).toHaveBeenCalledWith('/club-games/236');
-    expect(c.blind).toBeTrue();
-    c.toggleNoEngine(true);
-    expect(c.blind).toBeFalse();
-    c.ngOnDestroy();
-  });
-});
-
 // Wunsch 2026-12-04: Buchleser im Modus „Baum“ → „Analysieren“ schickt das PGN mit und landet auf der gewählten Stellung
 describe('AnalysisComponent Router-State ply (Baum des Buchlesers)', () => {
   const pgn = '[Event "Danish Dynamite"]\n[Result "*"]\n\n1. e4 e5 2. d4 (2. Nf3 Nc6) 2... exd4 *\n';

@@ -72,30 +72,20 @@ describe('SharedGameComponent (Design-Runde d10)', () => {
     expect(el.querySelector('.blind-btn')).toBeNull();
   });
 
-  // d10-rk-partiekopf-fuenf-sekundaerknoepfe: fünf gleichrangige Rahmen-/Textknöpfe, keine Hauptaktion (DESIGN 2/5.4).
-  it('analysed game: one primary button (replay mistakes), at most three secondary ones, original and share only in the ⋮', async () => {
+  // d10-rk-partiekopf-fuenf-sekundaerknoepfe: im Kopf nur Symbole und höchstens ein Knopf mit Text (DESIGN 2/5.4).
+  it('shared game: “Analyse game” is the only text button; mistakes sit in the review area with the player’s name', async () => {
     const { fixture } = await sharedGame();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement, actions = el.querySelector('.header-actions') as HTMLElement;
+    expect(actions.querySelectorAll('.mat-mdc-unelevated-button, .mat-mdc-outlined-button, .mat-mdc-button').length).toBe(1);
+    expect(actions.querySelector('button.analyze')!.classList).toContain('mat-mdc-unelevated-button');
+    expect(el.querySelector('#game-panel-review button.mistakes')!.textContent).toContain('games.mistakes.buttonSide');
     fixture.componentInstance.reviewStatus.set('done');
     fixture.detectChanges();
-    const actions = (fixture.nativeElement as HTMLElement).querySelector('.header-actions') as HTMLElement;
-    const primary = actions.querySelectorAll('.mat-mdc-unelevated-button');
-    expect(primary.length).toBe(1);
-    expect(primary[0].classList).toContain('mistakes');
-    expect(actions.querySelectorAll('.mat-mdc-outlined-button, .mat-mdc-button').length).toBeLessThanOrEqual(3);
-    expect(actions.querySelector('a.original')).toBeNull();
-    expect(actions.querySelector('button.share')).toBeNull();
+    expect(actions.querySelector('button.analyze')).toBeNull();
   });
 
-  it('not yet analysed: “Analyse game” stays the primary button, replaying mistakes is secondary', async () => {
-    const { fixture } = await sharedGame();
-    fixture.detectChanges();
-    const actions = (fixture.nativeElement as HTMLElement).querySelector('.header-actions') as HTMLElement;
-    expect(actions.querySelector('button.analyze')!.classList).toContain('mat-mdc-unelevated-button');
-    expect(actions.querySelector('button.mistakes')!.classList).toContain('mat-mdc-outlined-button');
-  });
-
-  // d10-rk-partie-handy-ohne-engine-eigene-zeile: am Handy steht „Ohne Engine“ im ⋮ — dort auch für Gäste.
-  it('“Without engine” is a wide-only header button and is in the ⋮ even without signing in', async () => {
+  it('guest on a shared link: same view, no “without engine”, no room, no saving; settings stay on the device', async () => {
     const { fixture, http } = await setup(false, false);
     fixture.detectChanges();
     const { id: _id, ...shared } = game();
@@ -104,12 +94,16 @@ describe('SharedGameComponent (Design-Runde d10)', () => {
     http.match(r => r.url.includes('/evals')).forEach(r => r.flush(none));
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.header-actions > button.blind-btn')!.classList).toContain('wide-only');
+    expect(fixture.componentInstance.evalsShown()).toBeTrue();
+    expect(el.querySelectorAll('[role=tab]').length).toBe(3);
+    expect(el.querySelector('.split-toggle')).not.toBeNull();
+    expect(el.querySelector('.room-btn')).toBeNull();
+    http.expectNone(r => r.url.includes('/view-state/') || r.url.includes('/line-studies'));
     (el.querySelector('.game-menu') as HTMLButtonElement).click();
     fixture.detectChanges();
     http.match('/api/engine/external').forEach(r => r.flush({ engines: [] }));
     const overlay = TestBed.inject(OverlayContainer).getContainerElement();
-    expect(overlay.querySelector('button.without-engine')).not.toBeNull();
+    expect(overlay.querySelector('button.without-engine')).toBeNull();
     expect(overlay.querySelector('a.original-item')).not.toBeNull();
   });
 });

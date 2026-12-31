@@ -132,8 +132,10 @@ export interface SharedGame {
   ownGameId?: number | null;
   /** „Kurz erzählt" (0.541.0): die Partie in zwei, drei Sätzen — dieselbe Zeile steht in der Link-Vorschau. */
   recap?: string | null;
-  /** Vereinspartie (0.653.0): nur das Jahr ist bekannt, kein Datum. */
+  /** Statt eines Datums nur das Jahr (Vereins- und Meisterpartien); `null` = unbekannt. */
   year?: number | null;
+  /** Turnier und Ort einer Meisterpartie. */
+  event?: string | null;
 }
 
 /** Eine Partie der LeagueHub-Vereins-Datenbank, wie `GET /api/league/club/games/{id}` sie liefert (nur, was die Seite braucht). */

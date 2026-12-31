@@ -2,16 +2,14 @@ import { computed, signal } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { Observable, forkJoin } from 'rxjs';
 import { BoardViewDialogComponent, BoardViewDialogData } from '../../shared/board-view/board-view-dialog.component';
-import { BoardViewService, BoardViewSettings } from '../../shared/board-view/board-view.service';
+import { BoardArea, BoardViewService, BoardViewSettings } from '../../shared/board-view/board-view.service';
 import { SecondBoardMode } from '../../shared/board-view/second-board.component';
 import { GAME_TABS, GAME_TAB_INFO, GameTab, GameTabsState } from './game-tabs-state';
-
-const AREA = 'ownGames';
 
 /** Eine Stellung mit dem Zug, der zu ihr geführt hat. */
 export interface ShownPosition { fen: string; lastMove?: [string, string]; name: string }
 
-/** Ansicht der eigenen Partie: Reiter, zweites Brett, Brettgröße und die eigenen Einstellungen dazu ({@link BoardViewService}). */
+/** Ansicht einer Partie: Reiter, zweites Brett, Brettgröße und die eigenen Einstellungen dazu ({@link BoardViewService}). */
 export class GameViewController {
   readonly tabs = new GameTabsState();
   readonly split = signal(false);
@@ -22,18 +20,18 @@ export class GameViewController {
 
   /** Gezogene Brettbreite; `null` = die Seite rechnet selbst. */
   readonly size = computed(() => {
-    const s = this.settings.settings(AREA);
+    const s = this.settings.settings(this.host.area());
     return this.dragged() ?? (this.split() ? s.splitSize : s.size) ?? null;
   });
 
-  constructor(private readonly host: { shown(): ShownPosition; setEvals(on: boolean): void; dialogClosed(): void },
+  constructor(private readonly host: { area(): BoardArea; shown(): ShownPosition; setEvals(on: boolean): void; dialogClosed(): void },
     private readonly settings: BoardViewService, private readonly dialog: MatDialog) {}
 
   /** Einstellungen holen und die Seite danach öffnen. `evalsDefault` = Vorgabe aus dem Profil; `ready` meldet, ob Bewertungen gezeigt werden. */
   open(evalsDefault: Observable<boolean>, ready: (evals: boolean) => void): void {
     forkJoin([evalsDefault, this.settings.load()]).subscribe(([evals]) => {
       this.evalsDefault = evals;
-      const s = this.settings.settings(AREA);
+      const s = this.settings.settings(this.host.area());
       if (s.split) this.split.set(true);
       this.openTab(s.tab);
       ready(s.evals ?? evals);
@@ -57,14 +55,14 @@ export class GameViewController {
 
   sized(px: number | null): void {
     this.dragged.set(null);
-    this.settings.set(AREA, { [this.split() ? 'splitSize' : 'size']: px ?? undefined });
+    this.settings.set(this.host.area(), { [this.split() ? 'splitSize' : 'size']: px ?? undefined });
   }
 
   customize(): void {
     this.dialog.open<BoardViewDialogComponent, BoardViewDialogData>(BoardViewDialogComponent, {
       width: '480px', maxWidth: '94vw', autoFocus: 'dialog',
       data: {
-        area: AREA, defaults: { evals: this.evalsDefault, split: false }, tabs: GAME_TABS.map(id => ({ id, label: GAME_TAB_INFO[id].label })),
+        area: this.host.area(), defaults: { evals: this.evalsDefault, split: false }, tabs: GAME_TABS.map(id => ({ id, label: GAME_TAB_INFO[id].label })),
         changed: patch => this.apply(patch),
       },
     }).afterClosed().subscribe(() => this.host.dialogClosed());
