@@ -1067,8 +1067,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   „Löschen“. Übersicht: eigener Abschnitt „Mit mir geteilt“ unter den eigenen Blättern, Karte mit Besitzer-Zeile; eigene
   Karten mit Mitbearbeitern zeigen „n Mitbearbeiter“. Hat jemand dazwischen geändert: Warn-Snackbar + Neuladen.
 - **Eine Zugleiste für alle Bretter** (`app-move-nav`, `shared/move-nav/`): `first_page`, `chevron_left`, `chevron_right`, `last_page`
-  in dieser Reihenfolge, Namen und Tooltips aus `pgnViewer.nav.*`, Tippziel ≥ 44 px (Finger 48 px; Ausnahme: das
-  Analysebrett nutzt bis 480 px Breite 36 px, weil dort acht Knöpfe und das ? in eine Zeile sollen). Reicht die Breite nicht, bricht die
+  in dieser Reihenfolge, Namen und Tooltips aus `pgnViewer.nav.*`, Tippziel ≥ 44 px (Finger 48 px; am
+  Analysebrett nach den Regeln der Partieseite). Reicht die Breite nicht, bricht die
   Zeile um, statt aus Fenster oder Spalte zu ragen. Am Anfang sind die ersten zwei gesperrt, am
   Ende die letzten zwei. **Die Knöpfe ganz an den Anfang und ganz ans Ende fragen vorher nach** (`appConfirmJump`, 1.243.4; Bestätigen in der
   normalen Farbe, nicht rot), auch in eigenen Leisten mit diesen beiden Knöpfen; Tasten springen ohne Frage. Was nur diese Seite braucht, steht in derselben Zeile dahinter; „Brett drehen“ gehört in die Brettzeile, nicht
@@ -1100,8 +1100,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Das leere Kommentarfeld auf `/games/:id/edit` ist dort eine Zeile hoch und wächst mit dem Text. Vorlauf bis zum Brett ≤ 40 % (4.6).
   Blätterknöpfe und Umschalter unter dem Brett (`.board-nav`) sind auf Touch und bis 640 px ≥ 44 px hoch; das Brett zieht am Handy dafür
   182 px von der Bildschirmhöhe ab (d15).
-- **Gemeinsam analysieren** (1.079.0, `/analysis/room/:token`): Kopfknopf „Gemeinsam analysieren“ (`mat-stroked-button`,
-  `groups`) im Analysebrett neben „Ohne Engine“; Teilen-Dialog mit Umschaltgruppe „Mitmachen | Nur zusehen“, ein Satz
+- **Gemeinsam analysieren** (1.079.0, `/analysis/room/:token`): Symbolknopf „Gemeinsam analysieren“
+  (`groups`) im Kopf des Analysebretts; Teilen-Dialog mit Umschaltgruppe „Mitmachen | Nur zusehen“, ein Satz
   darunter, QR-Code, Linkfeld + „Kopieren“ (nach dem Anlegen „Raum öffnen“ als Hauptknopf, Kopieren sekundär).
   Darf jemand den Raum bearbeiten, kennt dieses Gerät den Schlüssel aber nicht, steht statt der Wahl unter dem Hinweis der leise Satz „Den
   Link zum Mitmachen kennt nur das Gerät, auf dem du den Raum eröffnet hast.“; Zuschauer sehen ihn nicht (d15). Raumseite
@@ -1188,8 +1188,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Anmeldung bei Real Chess Training** (`/connect/rct`): schmale Seite (520 px), Titel, EIN Satz mit dem Kontonamen und dem, was
   übergeben wird, darunter „Weiter“ (gefüllt) und „Abbrechen“ (Text). Ohne Recht, während einer Impersonation oder bei einem
   unvollständigen Link: Karte mit Symbol und Grund, darunter umrandet „Zurück zu Real Chess Training“.
-- Analysebrett: Zusatzkarten unter der Zugliste starten zugeklappt — der Eröffnungs-Explorer zeigt nur die Kopfzeile
-  (Titel + Aufklapp-Pfeil) und fragt erst aufgeklappt; ein auf dem Gerät gemerkter Zustand gilt weiter (0.760.0).
+- Analysebrett: der Eröffnungs-Explorer steht im Reiter „Nachschlagen“ und fragt erst, wenn der Reiter offen ist.
 - **„Zug raten“ an der Stellung** (1.136.0, `app-guess-position-link`): unter der Kopfzeile des Eröffnungs-Explorers, auch
   zugeklappt, ein `mat-stroked-button` mit `track_changes` (Symbol der Punktepartie) „Zug raten“ → `/guess?fen=…`, daneben
   leise (12 px, on-surface-variant, `.rh-dots`) „N spielbar · N im Bestand“. Geht keine Partie durch die Stellung, steht
@@ -1207,14 +1206,13 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   ungültig = Satz in `--rh-error` unter dem Feld (`role="alert"`), kein Snackbar. Mit FEN zeigt die Zugzeile „Stellung aus
   FEN“, ein zweiter Symbolknopf `restart_alt` führt zur Grundstellung zurück. Nur das FEN-Feld steht in Monospace, die Zugzeile in der
   Dialogschrift; unter 600 px steht sie in voller Breite unter den Knöpfen statt daneben (d15).
-- Analysebrett: Kopfzeile rechts `.header-actions` — „Ohne Engine“/„Mit Engine“ (`mat-stroked-button`, Symbol
-  `visibility_off`/`visibility`, `aria-pressed`) vor „Verlauf“; auf dem freien Brett, nicht mit Linien-Baum (dort die
-  Karte „Ohne Engine“). Die Adresse führt `?blind=1` mit (0.895.0). Seit 0.898.0 auch mit Linien-Baum (Partie): derselbe Knopf schaltet
-  den Modus, die Leiste „Ohne Engine“ bleibt (Fortschritt, Zähler). Partien (`?game=`) öffnen
-  stattdessen die Partieseite, dort heißt der Schalter „Bewertungen“. Die Karte „Deine Linien mit Engine“ hat
-  nur „Engine einschalten“ zum Aufdecken; zurück führt allein „Ohne Engine“ im Kopf — ein Weg je Richtung (1.155.0).
-  Partietitel und Unterzeile links davon brechen auf höchstens zwei Zeilen um (nie einzeilig mit „…“, am Touch fehlt der
-  Tooltip), der Titel unter 1200 px in 1,375 rem (d13-rk-analyse-partietitel-gekappt).
+- **Analysebrett** (`/analysis`): derselbe Rahmen wie die Partieseite (8.1, `shared/board-view/`), Reiter „Züge | Stellung | Nachschlagen“
+  (Nachschlagen nur mit Konto). „Stellung“ hält FEN, PGN, Brett-Editor, Foto, Partie-Aktionen und „Zurücksetzen“. Im Kopf nur Symbole
+  (Raum, Präsentieren, Ansicht, Verlauf), am Handy im ⋮. Engine, Bewertungen und zweites Brett schaltet die Knopfreihe unter dem
+  Brett; ohne Bewertungen trägt die Adresse `?blind=1`. Über den Reitern stehen Engine, Tablebase, Fortschritt der Linien und das
+  Sparring; kommt die Partie aus LeagueHub, auch das Übernehmen. Eigenes Einstellungsbündel „freie Stellungen“. Partien (`?game=`)
+  öffnen die Partieseite. Partietitel und Unterzeile brechen auf höchstens zwei Zeilen um (nie einzeilig mit „…“, am Touch fehlt
+  der Tooltip; d13-rk-analyse-partietitel-gekappt).
 - **Vorzug im Trainingsmodus** (1.059.0, `PuzzleBoardComponent`, Viz-Brett mit `premovable`): ein Zug, der während der
   Gegnerantwort angetippt/gezogen wird, tönt Start- und Zielfeld flächig in `--rh-info` (Deckkraft 0,45, wie chessgrounds
   Premove-Feld) und wird gespielt, sobald der Löser am Zug ist; Antippen, Rechtsklick oder Escape heben ihn auf.
@@ -1241,8 +1239,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   an der Spitze tragen (`label`, eine Zahl: wie oft), gleiches Start- und Zielfeld zeichnet einen Kreis ums Feld, und auch
   ein reines Anzeige-Brett meldet das angetippte Feld (`squareSelect`), damit man darauf eine Figur wählen kann. Die Wahl
   gibt es immer auch ohne Brett (Chip-Liste), weil ein Feld kein Tastaturziel ist.
-- Analysebrett: Brettspalte klebt erst ab **900 px**, wo Brett und Seitenspalte sicher nebeneinander stehen (Brettspalte
-  lässt dort 300 px frei); 769–899 px steht das Brett mittig einspaltig und scrollt mit. Bewertungsleiste mit 1-px-Rahmen
+- Analysebrett: Die Bewertungsleiste steht im Rand der Karte links vom Brett und kostet keine Brettbreite, am Handy neben dem Brett; mit 1-px-Rahmen
   `--mat-sys-outline` (Weißanteil sonst im hellen Design unsichtbar). Ohne Bewertung (Engine aus oder noch kein Wert, keine
   Tablebase, kein Partie-Ende) ist sie ein leerer, gestrichelter Rahmen in gleicher Größe wie an den Live-Brettern (8.2), Tooltip
   und Name „Keine Bewertung“ — nie halb gefüllt mit „0.00“; „Ohne Engine“ blendet sie ganz aus. Im Analyseraum ebenso, solange die Engine keine Zeile liefert oder ausgefallen ist. (d15) Pfeile (autoShapes) erst auf ein gemessenes Brett
@@ -1530,7 +1527,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   entfällt die Klammer mit den Bewertungen. (d14)
 - Tippzone „Zug zurück“ am Handy liegt über der Bewertungsleiste; fehlt die Leiste („Ohne Engine“), bekommt sie eine
   eigene Spalte neben dem Brett und liegt nie auf der a-Linie. (d14)
-- **Stellungs-Editor** am Analysebrett: unter 900 px volle Breite bis 560 px, mittig; ab 900 px richtet sich das Brett nach der Fensterhöhe,
+- **Stellungs-Editor** am Analysebrett: volle Breite bis 560 px, mittig; ab 769 px richtet sich das Brett nach der Fensterhöhe,
   damit „Übernehmen“ bei 768 px Höhe über der Falz bleibt; Werkzeugzeile und Knöpfe stehen an denselben Kanten wie das Brett
   (`--ps-tools-size`). Die Figurenleiste liegt hell wie dunkel auf demselben festen Mittelton
   (`--rh-board-gray-d`, ≥ 3:1 zu schwarzen und weißen Figuren), die gewählte Figur auf `--rh-board-gray-l` mit schwarzem Innenrahmen. (d15)
@@ -3198,6 +3195,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Schwierigkeit der Stellung in der Engine-Ansicht, auf Klick für beide Seiten, je mit Erklärung am „i“ (8.1) | Die Bewertung sagt nicht, ob man die Stellung leicht verdirbt; ohne Erklärung bliebe unklar, was der Wert ist | Issue #46 |
 | 2026-12-31 | offen | Eigene Partie (8.1): zwei Spalten statt drei; Kommentarzeile immer unter dem Brett, Reiter „Züge, Auswertung, Nachschlagen“ immer rechts; Zugliste über die volle Höhe, Live-Leiste knapp darüber | Mehr Platz für viele Varianten; die Auswertung drängt sich nicht auf | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Eigene Partie (8.1): Symbolknöpfe statt Text, Schalter „Bewertungen“ statt „Ohne Engine“, sichtbarer Speicherstand; Tasten `w` und Entf | Eigene Züge werden sofort gespeichert, ein Zug startet nie die Engine | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Analysebrett (5.12, 8.1): Rahmen der Partieseite mit Reitern „Züge, Stellung, Nachschlagen“, zweitem Brett und eigener Ansicht; Knopf „Ohne Engine“ wird zum Schalter „Bewertungen“, drei Spalten ab 2400 px entfallen | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Alle Partien (5.4, 8.1): geteilte, Vereins-, Meister- und Lichess-Partien in derselben Ansicht wie die eigene; „Ohne Engine“ samt Rückfrage entfällt, „Fehler nachspielen“ im Reiter „Auswertung“ | Eine Ansicht statt mehrerer Eigenbauten | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Analyseraum (5.12): Raumleiste, Regeln beim Eröffnen und im Raum, neue Züge mit Punkt, Auswahl beim Beenden | Regeln statt verstreuter Schalter | Wunsch User |
 | 2026-12-31 | offen | Präsentation (5.12): Leiste über allen Seiten, schwarze Seite `/present` fürs Publikum, Aufgaben ohne Lösung bis „Lösung zeigen“ | Vortrag am Beamer, auch vom Handy gesteuert | Wunsch User |

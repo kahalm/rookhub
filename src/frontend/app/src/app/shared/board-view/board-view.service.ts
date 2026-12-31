@@ -6,7 +6,7 @@ import { ViewStateService } from '../../core/view-state.service';
 import { mediaSignal } from '../layout/wide-media';
 
 /** Bereiche mit eigener Ansicht. Ein neuer Bereich ist nur eine weitere Kennung. */
-export type BoardArea = 'ownGames' | 'otherGames';
+export type BoardArea = 'ownGames' | 'otherGames' | 'positions';
 export type BoardDevice = 'pc' | 'phone';
 
 /** Was man an der Ansicht eines Bereichs einstellen kann; fehlt ein Wert, gilt die Vorgabe der Seite. */
@@ -25,7 +25,7 @@ type Stored = Partial<Record<BoardArea, Partial<Record<BoardDevice, BoardViewSet
 
 const VIEW_KEY = 'board.view';
 const LOCAL_KEY = 'rookhub_board_view';
-const AREAS: readonly BoardArea[] = ['ownGames', 'otherGames'];
+const AREAS: readonly BoardArea[] = ['ownGames', 'otherGames', 'positions'];
 
 function parseSettings(raw: unknown): BoardViewSettings {
   const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>, out: BoardViewSettings = {};

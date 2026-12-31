@@ -176,3 +176,9 @@ der Partieseite in denselben Linien-Baum, statt „Ohne Engine“ gibt es den Sc
 (`AnalyzeChoiceDialogComponent`, `analyze`, `startWithoutEngine`) ist weg; „Partie analysieren“ rechnet überall sofort (`submit`). Die Vorgabe im Profil
 (`analyze.choice`) heißt „Bewertungen beim Öffnen“. `?blind=1`, `?ask=1` und `/analysis?game=<Partieseite>` führen dorthin. Das Analysebrett bleibt für
 freie Stellungen. Einzelheiten: `docs/frontend/live-engine-eigene-zuege-auf-der-partieseite.md`.
+
+## Nachtrag — Analysebrett im Rahmen der Partieseite
+
+`/analysis` nutzt die Bausteine aus `shared/board-view/`. Der Schalter „Bewertungen“ (`w`) unter dem Brett ersetzt den Kopfknopf „Ohne
+Engine“/„Mit Engine“; `?blind=1` bleibt. FEN, PGN und „Zurücksetzen“ stehen im Reiter „Stellung“ und sind auch ohne Bewertungen da.
+Die Vorgabe beim Öffnen steht in „Ansicht anpassen“ (Bereich `positions`), die Adresse geht vor.

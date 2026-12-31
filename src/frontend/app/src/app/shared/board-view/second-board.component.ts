@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, input, model, output } from '@angul
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
+import { SanPipe } from '../chess/san.pipe';
 import { IconLabelDirective } from '../icon-label/icon-label.directive';
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../pgn-viewer/chess-board.component';
 import { ShortcutKeyPipe } from '../shortcuts/shortcut-key.pipe';
@@ -13,10 +14,10 @@ export type SecondBoardMode = 'line' | 'pin';
 @Component({
   selector: 'app-second-board',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective, ShortcutKeyPipe, ChessBoardComponent],
+  imports: [MatButtonModule, MatIconModule, TranslatePipe, IconLabelDirective, ShortcutKeyPipe, SanPipe, ChessBoardComponent],
   template: `
     <div class="head">
-      <span class="name">{{ title() }}</span>
+      <span class="name">{{ title() | san:'text' }}</span>
       <select [attr.aria-label]="'boardView.second.what' | translate" (change)="mode.set($any($event.target).value)">
         <option value="line" [selected]="mode() === 'line'">{{ 'boardView.second.line' | translate }}</option>
         <option value="pin" [selected]="mode() === 'pin'">{{ 'boardView.second.pin' | translate }}</option>

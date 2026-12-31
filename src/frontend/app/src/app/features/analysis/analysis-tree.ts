@@ -91,6 +91,13 @@ export function lineThrough(node: AnalysisNode): AnalysisNode[] {
   return line;
 }
 
+/** Wo die Variante, in der `node` steht, die Hauptvariante verlässt; auf ihr der Zug selbst. */
+export function branchPoint(node: AnalysisNode): AnalysisNode {
+  let at = node;
+  for (let n = node; n.parent; n = n.parent) if (n.parent.children[0] !== n) at = n.parent;
+  return at;
+}
+
 export function mainline(root: AnalysisNode): AnalysisNode[] {
   const out: AnalysisNode[] = [];
   for (let n = root.children[0]; n; n = n.children[0]) out.push(n);

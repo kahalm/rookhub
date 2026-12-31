@@ -61,7 +61,8 @@
     },
     "area": {
       "ownGames": "your own games",
-      "otherGames": "other people’s games"
+      "otherGames": "other people’s games",
+      "positions": "free positions"
     },
     "evals": "Show evaluations when opening",
     "evalsHint": "The button below the board only affects the open game.",
@@ -78,6 +79,8 @@
     "deviceOnly": "Without signing in, the change only applies on this device.",
     "pin": "Pin the position",
     "game": "Game: {{move}}",
+    "main": "Main line: {{move}}",
+    "backToMain": "Back to the main line",
     "line": "Variation: {{move}}",
     "lineEmpty": "The variation runs here",
     "second": {
@@ -5319,8 +5322,6 @@
       "loadFailed": "Your saved lines for this game could not be loaded. Nothing is saved until a retry succeeds.",
       "saveFailed": "Your lines could not be saved — the next move tries again."
     },
-    "withoutEngine": "Without engine",
-    "withEngine": "With engine",
     "liveLoadFailed": "The live game could not be loaded.",
     "from": {
       "puzzle": "Puzzle #{{id}}",
@@ -9270,7 +9271,6 @@
   "analysisRoom": {
     "deletedAccount": "Deleted account",
     "start": "Analyse together",
-    "applyPositionFirst": "Apply the position first.",
     "title": "Analyse together",
     "createFailed": "Could not create the room.",
     "opFailed": "That did not work — the board shows the current state again.",

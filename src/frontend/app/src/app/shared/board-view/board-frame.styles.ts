@@ -16,6 +16,7 @@ export const BOARD_FRAME_STYLES = `
     }
     .header:not(:has(.back)) { grid-template-columns: minmax(min(100%, 280px), 1fr) auto; }
     .header-main { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .header h1 { margin: 0; font-size: 1.2rem; line-height: 1.3; }
     .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 0.82rem; }
     /* nowrap: „1-0" und das Datum brachen am Tablet in sich um (a1-rk-partie-kopf-tablet). */
     .meta > span {
@@ -35,7 +36,7 @@ export const BOARD_FRAME_STYLES = `
     }
     .board-section { width: var(--board-size); min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; flex-shrink: 0; }
     .board-wrap { position: relative; width: var(--board-size); }
-    .board-wrap app-chess-board { display: block; width: var(--board-size); }
+    .board-wrap :is(app-chess-board, app-analysis-board) { display: block; width: var(--board-size); }
     /* Reihenfolge überall (seit 0.667.0 auch am PC, vorher nur am Handy): Drehen · Anfang ‖ ◀ ▶ ‖ Ende · Live · ⋮ —
        die häufigen Knöpfe groß in der Mitte, die Sprünge mit Abstand daneben: dicht nebeneinander traf man statt
        „einen Zug" oft „ganz an den Anfang/das Ende" (gemeldet 2026-09-24 am Handy, 2026-10-05 am PC). */
@@ -43,15 +44,15 @@ export const BOARD_FRAME_STYLES = `
        das Brett: ◀ ▶ dürfen bis 44 px schrumpfen, die Sprung-Abstände wachsen mit dem Brett (6–20 px). Rechnung mit den
        40-px-Nebenknöpfen (Material, Tippfläche 48 px): 6 × 40 + 2 × 44 + 2 × 6 + 7 × 2 = 354 px ≤ Brett ab 360 px. */
     .nav { display: flex; align-items: center; justify-content: center; gap: 2px; max-width: 100%; box-sizing: border-box; }
-    .nav .nav-start { order: 1; margin-right: clamp(6px, calc(var(--board-size) / 10 - 30px), 20px); opacity: 0.7; }
-    .nav .nav-prev { order: 2; }
-    .nav .nav-next { order: 3; }
-    .nav .nav-end { order: 4; margin-left: clamp(6px, calc(var(--board-size) / 10 - 30px), 20px); opacity: 0.7; }
-    .nav .nav-prev, .nav .nav-next {
+    .nav ::ng-deep .nav-start { order: 1; margin-right: clamp(6px, calc(var(--board-size) / 10 - 30px), 20px); opacity: 0.7; }
+    .nav ::ng-deep .nav-prev { order: 2; }
+    .nav ::ng-deep .nav-next { order: 3; }
+    .nav ::ng-deep .nav-end { order: 4; margin-left: clamp(6px, calc(var(--board-size) / 10 - 30px), 20px); opacity: 0.7; }
+    .nav ::ng-deep .nav-prev, .nav ::ng-deep .nav-next {
       flex: 0 1 64px; width: 64px; min-width: 44px; height: 44px; border-radius: 10px; overflow: hidden;
       background: color-mix(in srgb, currentColor 8%, transparent);
     }
-    .nav .nav-prev mat-icon, .nav .nav-next mat-icon { font-size: 30px; width: 30px; height: 30px; }
+    .nav ::ng-deep .nav-prev mat-icon, .nav ::ng-deep .nav-next mat-icon { font-size: 30px; width: 30px; height: 30px; }
     .moves-section {
       width: var(--moves-width); flex-shrink: 0; box-sizing: border-box; display: flex; flex-direction: column; overflow: hidden;
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-top: 0; border-radius: 0 0 10px 10px;
@@ -74,14 +75,14 @@ export const BOARD_FRAME_STYLES = `
       .body { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
       .board-section { width: 100%; max-width: 100%; align-items: center; }
       .board-wrap { width: 100%; }
-      .board-wrap app-chess-board { width: 100%; }
+      .board-wrap :is(app-chess-board, app-analysis-board) { width: 100%; }
       /* Reihenfolge am Handy: Drehen · Anfang ‖ ◀ ▶ ‖ Ende · Live — die häufigen Knöpfe groß in der Mitte, die
          Sprünge an den Rand mit Abstand, damit ein daneben getroffener Tipp nicht die ganze Partie überspringt. */
       .nav { width: 100%; box-sizing: border-box; padding: 6px 8px; }
-      .nav .nav-start { margin-right: 6px; }
-      .nav .nav-end { margin-left: 6px; }
-      .nav .nav-prev, .nav .nav-next { flex: 1 1 0; width: auto; height: 48px; }
-      .nav .nav-prev mat-icon, .nav .nav-next mat-icon { font-size: 32px; width: 32px; height: 32px; }
+      .nav ::ng-deep .nav-start { margin-right: 6px; }
+      .nav ::ng-deep .nav-end { margin-left: 6px; }
+      .nav ::ng-deep .nav-prev, .nav ::ng-deep .nav-next { flex: 1 1 0; width: auto; height: 48px; }
+      .nav ::ng-deep .nav-prev mat-icon, .nav ::ng-deep .nav-next mat-icon { font-size: 32px; width: 32px; height: 32px; }
       .moves-section { width: 100%; border-left: none; border-right: none; border-radius: 0; border-bottom: none; }
     }
     /* a1-rk-brettleiste-plus: am Handy rücken die Nebenknöpfe auf 36 px zusammen (wie im Analysebrett), damit ◀ ▶ je
@@ -169,7 +170,7 @@ export const BOARD_FRAME_STYLES = `
     .moves-section.tab-off { display: none; }
     .moves-section > app-game-study-head { flex: none; }
     /* Nur die Liste scrollt, der Kopf steht fest darüber. Die Live-Leiste nimmt nur der Liste Platz weg. */
-    .moves-section > app-move-list {
+    .moves-section > :is(app-move-list, .moves-scroll) {
       display: grid; grid-auto-rows: max-content; flex: 1 1000 auto; min-height: 96px; overflow: auto; scroll-padding-bottom: 30px;
       background:
         linear-gradient(to bottom, transparent, var(--mat-sys-surface-container-low) 70%) left 0 bottom / 100% 32px no-repeat local,
@@ -179,12 +180,12 @@ export const BOARD_FRAME_STYLES = `
     .board-section { container-type: inline-size; }
     .nav { flex-wrap: wrap; row-gap: 4px; }
     .nav > * { order: 6; }
-    .nav .nav-start { order: 1; } .nav .nav-prev { order: 2; } .nav .nav-next { order: 3; } .nav .nav-end { order: 4; }
+    .nav ::ng-deep .nav-start { order: 1; } .nav ::ng-deep .nav-prev { order: 2; } .nav ::ng-deep .nav-next { order: 3; } .nav ::ng-deep .nav-end { order: 4; }
     .nav .nav-break { order: 5; width: 1px; height: 24px; margin: 0 4px; background: color-mix(in srgb, currentColor 16%, transparent); }
     .nav .split-toggle mat-icon { transform: rotate(90deg); }   /* nebeneinander, nicht übereinander */
     @container (max-width: 530px) {
-      .nav > .nav-prev, .nav > .nav-next { flex: 0 0 44px; }
-      .nav > .nav-start { margin-right: 6px; } .nav > .nav-end { margin-left: 6px; }
+      .nav ::ng-deep .nav-prev, .nav ::ng-deep .nav-next { flex: 0 0 44px; }
+      .nav ::ng-deep .nav-start { margin-right: 6px; } .nav ::ng-deep .nav-end { margin-left: 6px; }
       .nav .nav-break { margin: 0; }
     }
     @container (max-width: 446px) { .nav .nav-break { width: auto; height: 0; margin: 0; flex: 0 0 100%; } }
@@ -196,8 +197,9 @@ export const BOARD_FRAME_STYLES = `
       .split .boards { padding: 0 8px; box-sizing: border-box; }
       .boards > * { flex: 1 1 0; width: auto; min-width: 0; }
       .split .board-name { height: 44px; line-height: 44px; }
+      .split .board-wrap { min-width: 0; }
       .nav-break { flex-basis: 100%; }
-      .nav > .nav-prev, .nav > .nav-next { flex: 1 1 0; }
+      .nav ::ng-deep .nav-prev, .nav ::ng-deep .nav-next { flex: 1 1 0; }
       .nav .nav-tool, .nav .nav-game { width: 48px; }
       .grip { display: none; }
       .narrow-only { display: block; }

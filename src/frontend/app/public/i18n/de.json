@@ -61,7 +61,8 @@
     },
     "area": {
       "ownGames": "eigene Partien",
-      "otherGames": "fremde Partien"
+      "otherGames": "fremde Partien",
+      "positions": "freie Stellungen"
     },
     "evals": "Bewertungen beim Öffnen zeigen",
     "evalsHint": "Der Knopf unter dem Brett gilt nur für die offene Partie.",
@@ -78,6 +79,8 @@
     "deviceOnly": "Ohne Anmeldung gilt die Änderung nur auf diesem Gerät.",
     "pin": "Stellung festhalten",
     "game": "Partie: {{move}}",
+    "main": "Hauptvariante: {{move}}",
+    "backToMain": "Zurück zur Hauptvariante",
     "line": "Variante: {{move}}",
     "lineEmpty": "Hier läuft die Variante",
     "second": {
@@ -5319,8 +5322,6 @@
       "loadFailed": "Deine gespeicherten Linien zu dieser Partie konnten nicht geladen werden. Bis zum erfolgreichen Neuversuch wird nichts gespeichert.",
       "saveFailed": "Deine Linien konnten nicht gespeichert werden — der nächste Zug versucht es erneut."
     },
-    "withoutEngine": "Ohne Engine",
-    "withEngine": "Mit Engine",
     "liveLoadFailed": "Die Live-Partie konnte nicht geladen werden.",
     "from": {
       "puzzle": "Puzzle #{{id}}",
@@ -9270,7 +9271,6 @@
   "analysisRoom": {
     "deletedAccount": "Gelöschtes Konto",
     "start": "Gemeinsam analysieren",
-    "applyPositionFirst": "Erst die Stellung übernehmen.",
     "title": "Gemeinsam analysieren",
     "createFailed": "Der Raum konnte nicht angelegt werden.",
     "opFailed": "Das hat nicht geklappt — das Brett zeigt wieder den aktuellen Stand.",

@@ -61,7 +61,8 @@
     },
     "area": {
       "ownGames": "saját játszmák",
-      "otherGames": "mások játszmái"
+      "otherGames": "mások játszmái",
+      "positions": "szabad állások"
     },
     "evals": "Értékelések megjelenítése megnyitáskor",
     "evalsHint": "A tábla alatti gomb csak a megnyitott játszmára vonatkozik.",
@@ -78,6 +79,8 @@
     "deviceOnly": "Bejelentkezés nélkül a módosítás csak ezen az eszközön érvényes.",
     "pin": "Állás rögzítése",
     "game": "Játszma: {{move}}",
+    "main": "Főváltozat: {{move}}",
+    "backToMain": "Vissza a főváltozathoz",
     "line": "Változat: {{move}}",
     "lineEmpty": "Itt fut a változat",
     "second": {
@@ -4028,8 +4031,6 @@
       "loadFailed": "Az ehhez a játszmához mentett változataidat nem sikerült betölteni. A sikeres újrapróbálkozásig semmi sem kerül mentésre.",
       "saveFailed": "A változataidat nem sikerült menteni — a következő lépés újra megpróbálja."
     },
-    "withoutEngine": "Motor nélkül",
-    "withEngine": "Motorral",
     "liveLoadFailed": "Az élő játszmát nem sikerült betölteni.",
     "from": {
       "puzzle": "Feladvány #{{id}}",
@@ -9270,7 +9271,6 @@
   "analysisRoom": {
     "deletedAccount": "Törölt fiók",
     "start": "Közös elemzés",
-    "applyPositionFirst": "Előbb alkalmazd az állást.",
     "title": "Közös elemzés",
     "createFailed": "Nem sikerült létrehozni a szobát.",
     "opFailed": "Nem sikerült — a tábla ismét az aktuális állást mutatja.",

@@ -69,7 +69,7 @@ describe('UI-Sweep b1 — Partie-Seite (SharedGameComponent)', () => {
   });
 
   it('b1-rk-partie-zugliste-schatten: Zugliste mit Weiterscroll-Schatten in der Kartenfarbe (local + scroll)', () => {
-    const list = all.match(/\.moves-section > app-move-list(\[[^\]]*\])? \{[^}]*\}/)![0];
+    const list = all.match(/\.moves-section(\[[^\]]*\])? > :is\(app-move-list[^{]*\{[^}]*\}/)![0];
     expect(list).toContain('var(--mat-sys-surface-container-low) 70%) left 0 bottom / 100% 32px no-repeat local');
     expect(list).toMatch(/radial-gradient\(farthest-side at 50% 100%, color-mix\(in srgb, currentColor 30%, transparent\), transparent\) left 0 bottom \/ 100% 14px no-repeat scroll/);
   });

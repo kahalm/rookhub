@@ -61,7 +61,8 @@
     },
     "area": {
       "ownGames": "vlastite partije",
-      "otherGames": "tuđe partije"
+      "otherGames": "tuđe partije",
+      "positions": "slobodne pozicije"
     },
     "evals": "Prikaži ocjene pri otvaranju",
     "evalsHint": "Gumb ispod ploče vrijedi samo za otvorenu partiju.",
@@ -78,6 +79,8 @@
     "deviceOnly": "Bez prijave promjena vrijedi samo na ovom uređaju.",
     "pin": "Zadrži poziciju",
     "game": "Partija: {{move}}",
+    "main": "Glavna varijanta: {{move}}",
+    "backToMain": "Natrag na glavnu varijantu",
     "line": "Varijanta: {{move}}",
     "lineEmpty": "Ovdje se odvija varijanta",
     "second": {
@@ -5319,8 +5322,6 @@
       "loadFailed": "Tvoje spremljene varijante za ovu partiju nije bilo moguće učitati. Ništa se ne sprema dok ponovni pokušaj ne uspije.",
       "saveFailed": "Tvoje varijante nije bilo moguće spremiti — sljedeći potez pokušava ponovno."
     },
-    "withoutEngine": "Bez enginea",
-    "withEngine": "S engineom",
     "liveLoadFailed": "Partija uživo nije se mogla učitati.",
     "from": {
       "puzzle": "Zadatak #{{id}}",
@@ -9270,7 +9271,6 @@
   "analysisRoom": {
     "deletedAccount": "Izbrisan račun",
     "start": "Analiziraj zajedno",
-    "applyPositionFirst": "Najprije primijeni poziciju.",
     "title": "Zajednička analiza",
     "createFailed": "Soba se nije mogla stvoriti.",
     "opFailed": "Nije uspjelo — ploča opet prikazuje trenutačno stanje.",

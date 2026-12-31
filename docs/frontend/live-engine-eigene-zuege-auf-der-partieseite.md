@@ -65,9 +65,9 @@ Gilt für `/games/:id`, `/g/:token`, `/club-games/:id`, `/cg/:token`, `/s/:token
   „Ansicht anpassen“ und geht der Profilvorgabe vor.
 - **„Partie analysieren“** startet hier und in der Partienliste ohne Rückfrage und ändert den Schalter nicht.
 - **Aufbau**: Schalter in der Knopfreihe unter dem Brett, `game-study-head` (Kopf der Zugliste, Speicherstand), `game-study-notes` (Kommentarzeile unter dem Brett, Karte des Kalkulations-Modus mit `strip`),
-  `game-study-tabs` (Reiter), `app-move-list`, `game-study-tools` (Hochstufen, Löschen; in der Kommentarzeile, nur in der eigenen Variante). Den Platz vergibt das Raster in `shared-game.styles.ts`,
-  welcher Reiter offen ist, hält `GameTabsState`. Alle Reiter bleiben im DOM, weil der Rückblick der Seite die Fehler und den Analysestand liefert.
-- **Ansicht** (`game-view-controller.ts`): zweites Brett, festgehaltene Stellung, Brettgröße und die Vorgaben beim Öffnen. Die Bausteine in `shared/board-view/`
+  `app-board-tabs` (Reiter), `app-move-list`, `game-study-tools` (Hochstufen, Löschen; in der Kommentarzeile, nur in der eigenen Variante). Den Platz vergibt das Raster in `shared-game.styles.ts`,
+  welcher Reiter offen ist, hält `BoardTabsState`. Alle Reiter bleiben im DOM, weil der Rückblick der Seite die Fehler und den Analysestand liefert.
+- **Ansicht** (`shared/board-view/board-view-controller.ts`): zweites Brett, festgehaltene Stellung, Brettgröße und die Vorgaben beim Öffnen. Die Bausteine in `shared/board-view/`
   kennen keine Partie und sind für die anderen Bereiche gedacht: `BoardViewService` (am Konto unter `board.view`, Kopie in `rookhub_board_view`, je Bereich und
   Gerät; schreibt nur den eigenen Teil), `app-board-grip`, `app-second-board`, `app-board-view-dialog`, `moveName`. Neuer Bereich = Eintrag in `BoardArea`.
 - **Zweites Brett**: `LiveEngineSession` bleibt die eine Stellung, in der gezogen wird; bei „Variante“ zeigt das erste Brett den Abzweig, ein Zug dort beginnt eine
