@@ -470,7 +470,10 @@ describe('_eink.scss (E-Ink-Modus)', () => {
     setEinkActive(true);
     const [bar, busy, cover] = Array.from(host.querySelectorAll('mat-progress-bar')).map(b => getComputedStyle(b));
     expect(bar.getPropertyValue('--mat-progress-bar-track-color').trim()).toBe('#fff');
-    expect(bar.outline).toBe('rgb(0, 0, 0) solid 1px');
+    // Einzeln geprüft: die Kurzform `outline` liefert Chrome 159 in anderer Reihenfolge („1px solid rgb(0, 0, 0)“).
+    expect(bar.outlineStyle).toBe('solid');
+    expect(bar.outlineWidth).toBe('1px');
+    expect(bar.outlineColor).toBe('rgb(0, 0, 0)');
     expect(busy.getPropertyValue('--mat-progress-bar-track-color').trim()).toBe('#d9d9d9');
     expect(busy.outlineStyle).toBe('none');
     expect(cover.outlineOffset).toBe('-1px');

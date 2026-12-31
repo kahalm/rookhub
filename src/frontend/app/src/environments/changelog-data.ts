@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.243.2', date: '2026-12-31', changes: [
+      {
+        en: 'Internal: two automatic layout tests from the design review failed only in the newer browser of the build server; they now check the same thing in a way that holds in every browser version.',
+        de: 'Intern: Zwei automatische Layout-Tests aus der Design-Durchsicht fielen nur im neueren Browser des Bauservers aus; sie prüfen jetzt dasselbe so, dass es in jeder Browser-Fassung gilt.',
+      },
+    ],
+  },
+  {
     version: '1.243.1', date: '2026-12-31', changes: [
       {
         en: 'Android app prepared for version 1.3.0: it will open rookhub.org and carry the golden rook. After that update you sign in once more.',

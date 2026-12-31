@@ -616,9 +616,14 @@ describe('SharedGameComponent', () => {
       // (0.735.0). „Kurz erzählt" über dem Brett zieht 80 px Höhe ab.
       const wide = window.innerWidth >= 1280;
       const recap = el.querySelector('.recap') ? 80 : 0;
+      // d15: von 1280 bis unter 1440 px stehen die Kopf-Knöpfe in einer eigenen Zeile, das Brett gibt dafür 48 px Höhe ab
+      // (298 statt 250). Sichtbar wird das nur, wenn die Höhe das Brett begrenzt: im Chrome der CI ist das Fenster
+      // innen niedriger als in der lokalen Headless-Shell, dort war dieser Spec deshalb rot (1.243.0).
+      const ownRow = wide && window.innerWidth < 1440 && !!el.querySelector('.header-actions > :not(.game-menu, mat-menu)');
+      const headRoom = ownRow ? 298 : 250;
       const sideWidth = Math.min(520, Math.max(420, window.innerWidth * 0.3));
       const expected = Math.min(760, Math.max(360, wide
-        ? Math.min(window.innerHeight - 250 - recap, window.innerWidth - 280 - sideWidth - 140)
+        ? Math.min(window.innerHeight - headRoom - recap, window.innerWidth - 280 - sideWidth - 140)
         : Math.min(window.innerHeight - 260 - recap, window.innerWidth - 440)));
       expect(Math.abs(board.getBoundingClientRect().width - expected)).toBeLessThan(2);
       expect(Math.round(moves.getBoundingClientRect().width)).toBe(280);
