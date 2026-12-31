@@ -1178,7 +1178,7 @@
     "analyzeChoice": {
       "title": "Partie analysieren",
       "ask": "Jedes Mal fragen",
-      "hint": "Ob deine Partien mit oder ohne sichtbare Bewertungen öffnen; „Jedes Mal fragen“ zeigt sie dort erst auf Knopfdruck. In der Partienliste und an geteilten Partien entscheidet es auch, was „Partie analysieren“ tut. Gilt auf allen deinen Geräten."
+      "hint": "Ob deine Partien mit oder ohne sichtbare Bewertungen öffnen; „Jedes Mal fragen“ zeigt sie dort erst auf Knopfdruck. An geteilten Partien entscheidet es auch, was „Partie analysieren“ tut. Gilt auf allen deinen Geräten."
     },
     "summaryLanguage": {
       "title": "Sprache der Partie-Zusammenfassung",

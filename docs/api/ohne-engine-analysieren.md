@@ -8,7 +8,7 @@ Partie-Analyse läuft im Hintergrund und bleibt dabei verdeckt; EIN Baum je Part
 
 ## Ablauf
 
-1. **Auswahl** — `AnalyzeGameService.analyze(url, status, pgn)` (Partienliste, Partieseite, Nachspiel-Dialog) fragt über
+1. **Auswahl** — `AnalyzeGameService.analyze(url, status, pgn)` (geteilte und Vereinspartie, Nachspiel-Dialog; Partienliste und eigene Partie rechnen ohne Rückfrage, `submit`) fragt über
    `AnalyzeChoiceDialogComponent` „Mit Engine“ / „Ohne Engine“ mit Kästchen „Entscheidung merken“. Die Vorgabe
    (`ask` | `engine` | `blind`) liegt im Anzeige-Zustand je Nutzer (`/api/view-state/analyze.choice`, erlaubter Schlüssel in
    `ViewStateService.AllowedKeys`) und gilt auf allen Geräten; umstellbar im Profil (`AnalyzeChoiceCardComponent`).

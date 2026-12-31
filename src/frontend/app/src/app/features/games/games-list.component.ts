@@ -826,13 +826,13 @@ export class GamesListComponent implements OnInit {
     return value == null ? '—' : formatPct(Math.round(value), this.translate.currentLang() || null);
   }
 
-  /** Die Partie rechnen lassen — siehe {@link AnalyzeGameService}. Das PGN braucht es dafür nicht mehr,
-   *  der Server hat es; er rechnet auch nur, wenn es noch keine brauchbare Analyse gibt. Danach holt
+  /** Die Partie rechnen lassen — siehe {@link AnalyzeGameService}. Ohne Rückfrage: ob man Bewertungen sieht, entscheidet
+   *  die Partieseite. Das PGN hat der Server; er rechnet auch nur, wenn es noch keine brauchbare Analyse gibt. Danach holt
    *  die Liste den Stand: der Knopf wird zum Fortschritt, man bleibt hier. */
   analyze(g: SavedGame): void {
     if (this.analyzingId !== null) return;
     this.analyzingId = g.id;
-    this.analyzeGame.analyze(this.service.analyzeUrl(g.id), this.uploadStatus, () => this.service.get(g.id).pipe(map(d => d.pgn)))
+    this.analyzeGame.submit(this.service.analyzeUrl(g.id), this.uploadStatus)
       .subscribe(started => { this.analyzingId = null; if (started) this.refresh(); });
   }
 

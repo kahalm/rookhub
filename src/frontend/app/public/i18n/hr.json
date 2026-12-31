@@ -1178,7 +1178,7 @@
     "analyzeChoice": {
       "title": "Analiziraj partiju",
       "ask": "Pitaj svaki put",
-      "hint": "Otvaraju li se tvoje partije s vidljivim ocjenama ili bez njih; uz „Pitaj svaki put“ ondje se prikazuju tek kad ih uključiš. Na popisu partija i kod podijeljenih partija određuje i što radi „Analiziraj partiju“. Vrijedi na svim tvojim uređajima."
+      "hint": "Otvaraju li se tvoje partije s vidljivim ocjenama ili bez njih; uz „Pitaj svaki put“ ondje se prikazuju tek kad ih uključiš. Kod podijeljenih partija određuje i što radi „Analiziraj partiju“. Vrijedi na svim tvojim uređajima."
     },
     "summaryLanguage": {
       "title": "Jezik sažetka partije",

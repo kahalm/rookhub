@@ -53,7 +53,7 @@ Gilt nur für die eigene Partie. Teilen-Link und Vereinspartie: eigene Züge ble
 - **Bewertungen** (`evalsShown`): aus, bis die Vorgabe des Nutzers da ist (`analyze.choice`: `engine` = an, sonst aus), damit nichts aufblitzt. Der Schalter
   gilt für Kurve, Klassen, Pfeil, Symbol an der Figur, „Kurz erzählt“ und die Werte an eigenen Zügen, nur für die offene Partie. Was beim Öffnen gilt, steht in
   „Ansicht anpassen“ und geht der Profilvorgabe vor.
-- **„Partie analysieren“** startet ohne Rückfrage und ändert den Schalter nicht. Die Partienliste fragt weiter.
+- **„Partie analysieren“** startet hier und in der Partienliste ohne Rückfrage und ändert den Schalter nicht.
 - **Aufbau**: Schalter in der Knopfreihe unter dem Brett, `game-study-head` (Kopf der Zugliste, Speicherstand), `game-study-notes` (Kommentarzeile unter dem Brett, Karte des Kalkulations-Modus mit `strip`),
   `game-study-tabs` (Reiter), `app-move-list`, `game-study-tools` (Hochstufen, Löschen; in der Kommentarzeile, nur in der eigenen Variante). Den Platz vergibt das Raster in `own-game.styles.ts`,
   welcher Reiter offen ist, hält `GameTabsState`. Alle Reiter bleiben im DOM, weil der Rückblick der Seite die Fehler und den Analysestand liefert.

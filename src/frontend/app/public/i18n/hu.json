@@ -735,7 +735,7 @@
     "analyzeChoice": {
       "title": "Játszma elemzése",
       "ask": "Mindig kérdezzen",
-      "hint": "A játszmáid látható értékelésekkel vagy nélkülük nyíljanak-e meg; a „Mindig kérdezzen“ beállításnál ott csak akkor jelennek meg, ha bekapcsolod őket. A játszmalistában és a megosztott játszmáknál azt is eldönti, mit tesz a „Játszma elemzése“. Minden eszközödön érvényes."
+      "hint": "A játszmáid látható értékelésekkel vagy nélkülük nyíljanak-e meg; a „Mindig kérdezzen“ beállításnál ott csak akkor jelennek meg, ha bekapcsolod őket. A megosztott játszmáknál azt is eldönti, mit tesz a „Játszma elemzése“. Minden eszközödön érvényes."
     },
     "summaryLanguage": {
       "title": "A játszma-összefoglaló nyelve",
