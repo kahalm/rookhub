@@ -2540,6 +2540,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   und ist zu; ihr Kopf ist der Knopf (44 px, Zahl dahinter), beim Suchen und Filtern ist sie offen. Neben „Öffnen“ führt ein Rahmenknopf
   direkt ins Training: „14 fällig“, ohne fällige Linien „Trainieren“. Farbfilter Alle | Weiß | Schwarz über den Abschnitten, nur wenn es verschiedene
   Farben gibt. Wofür ein Repertoire dient, steht als Symbol am Titel (`extension` RepCheck, `person_search` Gegnervorbereitung).
+- **Partien als Wiederholung** (`/repertoires/check/counted`): oben der Schalter, darunter ein Satz, ab wann gezählt wird; Bedenkzeiten, Plattformen und Repertoires erst,
+  wenn er an ist. Jede Änderung gilt sofort, ohne „Speichern“. Je Partie eine Zeile „n richtig“ (`check`, `--rh-success`) und „n falsch“ (`close`, `--rh-error`), darunter
+  jeder Fehler mit gespieltem und gelerntem Zug und „Stufe 6 → 1“; Vorgerücktes nur als Zahl. „Nicht werten“ dämpft die Zeile, der Knopf heißt dann „Doch werten“ und
+  bleibt ungedämpft (5.4). Einstieg als Link unter den Einstellungen von „Partien prüfen“.
 - **Lochfinder über mehrere Repertoires** (`/repertoires/holes`): links Brett, rechts dasselbe Werkzeug wie im einzelnen Repertoire; darüber eine graue Zeile,
   dass die Auswahl des Gesamtbaums gilt, mit Link „Auswahl ändern“. „Im Gesamtbaum“ steht als Rahmenknopf unter dem Brett, erst mit gewähltem Loch.
   Unter 900 px untereinander, das Brett bis zum ersten gewählten Loch unten. Einstieg: ☰, Symbol `travel_explore` im Gesamtbaum (am Handy im Reiter „Optionen“)
@@ -3173,6 +3177,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2027-01-01 | offen | RookHub, Seite „Partien als Wiederholung“ mit Schalter, gewerteten Partien und Rücknahme (8.1) | Wer etwas automatisch ändert, muss zeigen, was, und es zurücknehmen lassen | Issue #91 |
 | 2026-12-31 | offen | RookHub, Repertoire-Trainer: „Abgefragt wird: Ganze Linie / Nur die Stellung“ im Dialog „Reihenfolge im Training“; Zug aus einem anderen eigenen Repertoire ist kein Fehler (8.1) | Der Lernstand hängt an der Stellung, nicht mehr an der Linie | Issue #7 |
 | 2026-12-31 | offen | RookHub, Repertoire-Übersicht nach Zweck gegliedert, Farbfilter, Zahl fälliger Linien; Bearbeiten-Dialog mit drei Schaltern „Verwenden für“ (8.1) | RepCheck und Vorbereitung hingen an einem Schalter, Fälliges war nicht zu sehen | Issue #1 |
 | 2026-12-31 | offen | RookHub, neue Seite „Lochfinder“ über mehrere Repertoires `/repertoires/holes` (8.1) | Das einzelne Repertoire meldete Löcher, die ein anderes beantwortet | Issue #6 |

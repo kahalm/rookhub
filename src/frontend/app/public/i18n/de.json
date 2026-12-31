@@ -2267,7 +2267,41 @@
       }
     },
     "take": {"button": "Bis {{move}} ins Repertoire", "title": "Züge übernehmen", "target": "Speichern in", "targetHint": "Kommt zu deinen Ergänzungen, das Original bleibt unverändert.", "beside": "{{move}} steht neben deinem {{others}}.", "alternative": "Als Alternative merken", "alternativeHint": "Gelernt wird weiter {{others}}.", "both": "Beide lernen", "bothHint": "Beim Abfragen zählt jeder der Züge.", "play": "Künftig {{move}} spielen", "playHint": "{{others}} ruht. Nichts wird gelöscht.", "wholeLine": "Gilt für die ganze Folge ab diesem Zug.", "extends": "Bis {{move}} steht schon alles da. Die Züge dahinter kommen dazu.", "newLine": "Das ist eine neue Linie.", "known": "Diese Züge stehen dort schon.", "none": "Du hast kein Repertoire, das diese Züge aufnehmen kann.", "homeShared": "„{{name}}“ ist mit dir geteilt, deshalb gehen die Züge in ein eigenes Repertoire.", "homeLocked": "„{{name}}“ ist auch für Ergänzungen gesperrt.", "savedAlternative": "{{move}} als Alternative in „{{name}}“ gespeichert.", "savedUndecided": "In „{{name}}“ gespeichert, aber deine Wahl nicht. Du kannst sie unter „Entscheidungen“ treffen.", "withComments": "Deine Kommentare zu diesen Zügen werden mitgespeichert."},
-    "supplements": {"row": "Ergänzungen ({{count}})", "hintOne": "1 Hinweis", "hints": "{{count}} Hinweise", "title": "Ergänzungen", "intro": "Deine eigenen Linien und Kommentare zu „{{name}}“. Das Original bleibt unverändert, auch wenn es aktualisiert wird.", "inCourse": "Steht jetzt auch im Original", "lost": "Dein gewählter Zug {{move}} steht nicht mehr im Repertoire.", "lostOpen": "Dein gewählter Zug {{move}} steht nicht mehr im Repertoire. Bis du neu entscheidest, lernst du dort alle Züge.", "empty": "Noch keine Ergänzungen.", "original": "Original", "supplement": "Ergänzungen", "both": "Beides", "commentRemoved": "Kommentar entfernt"}
+    "supplements": {"row": "Ergänzungen ({{count}})", "hintOne": "1 Hinweis", "hints": "{{count}} Hinweise", "title": "Ergänzungen", "intro": "Deine eigenen Linien und Kommentare zu „{{name}}“. Das Original bleibt unverändert, auch wenn es aktualisiert wird.", "inCourse": "Steht jetzt auch im Original", "lost": "Dein gewählter Zug {{move}} steht nicht mehr im Repertoire.", "lostOpen": "Dein gewählter Zug {{move}} steht nicht mehr im Repertoire. Bis du neu entscheidest, lernst du dort alle Züge.", "empty": "Noch keine Ergänzungen.", "original": "Original", "supplement": "Ergänzungen", "both": "Beides", "commentRemoved": "Kommentar entfernt"},
+    "countedGames": {
+      "title": "Partien als Wiederholung",
+      "link": "Partien als Wiederholung zählen",
+      "help": "Spielst du in einer Partie den gelernten Zug, gilt die Stellung als richtig wiederholt. Weichst du ab, wird nur diese Stellung zurückgestuft. Nicht gewertet wird, was du nie gelernt oder pausiert hast, was in einem anderen deiner Repertoires steht und was der Gegner anders spielt.",
+      "enabled": "Partien zählen als Wiederholung",
+      "off": "Ausgeschaltet: Partien ändern deinen Lernstand nicht. Nach dem Einschalten zählen Partien ab diesem Tag.",
+      "since": "Gezählt werden Partien ab {{date}}.",
+      "repertoires": "Repertoires",
+      "all": "Alle",
+      "nothingLearned": "Du hast noch keine Linie gelernt, die wiederholt wird.",
+      "run": "Jetzt abgleichen",
+      "running": "Partien werden abgeglichen …",
+      "ran": "{{count}} Partien gewertet.",
+      "ranOne": "1 Partie gewertet.",
+      "ranNone": "Keine neue Partie zu werten.",
+      "pending": "{{count}} Repertoires werden noch eingelesen. Gewertet wird danach.",
+      "pendingOne": "1 Repertoire wird noch eingelesen. Gewertet wird danach.",
+      "runFailed": "Die Partien konnten nicht abgeglichen werden.",
+      "failed": "Die gewerteten Partien konnten nicht geladen werden.",
+      "listTitle": "Gewertete Partien",
+      "empty": "Noch keine Partie gewertet. Neue Partien werden etwa jede halbe Stunde abgeglichen.",
+      "right": "{{count}} richtig",
+      "wrong": "{{count}} falsch",
+      "insteadOf": "statt",
+      "level": "Stufe {{from}} → {{to}}",
+      "advanced": "{{count}} fällige Stellungen eine Stufe weiter",
+      "advancedOne": "1 fällige Stellung eine Stufe weiter",
+      "notCounted": "nicht gewertet",
+      "uncount": "Nicht werten",
+      "recount": "Doch werten",
+      "kept": "{{count}} Stellungen blieben, wie sie sind: du hast sie seither geübt.",
+      "keptOne": "1 Stellung blieb, wie sie ist: du hast sie seither geübt.",
+      "more": "Weitere zeigen"
+    }
   },
   "tournaments": {
     "actions": {

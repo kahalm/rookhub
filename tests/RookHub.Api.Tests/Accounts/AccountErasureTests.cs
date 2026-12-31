@@ -115,12 +115,18 @@ public class AccountErasureTests : IDisposable
     {
         var (owner, other) = (await UserAsync("besitzer"), await UserAsync("anderer"));
         foreach (var id in new[] { owner.Id, other.Id })
+        {
             _db.RepertoireGameCheckHides.Add(new RepertoireGameCheckHide { UserId = id, Color = "w", KeyHash = 1, Uci = "e2e4" });
+            _db.RepertoireGameCountSettings.Add(new RepertoireGameCountSettings { UserId = id, Enabled = true });
+            _db.RepertoireCountedGames.Add(new RepertoireCountedGame { UserId = id, GameKey = "saved#1", Source = "pgn", Color = "w" });
+        }
         await _db.SaveChangesAsync();
 
         await _profile.EraseUserAsync(owner.Id);
 
         Assert.Equal(other.Id, (await _db.RepertoireGameCheckHides.AsNoTracking().SingleAsync()).UserId);
+        Assert.Equal(other.Id, (await _db.RepertoireGameCountSettings.AsNoTracking().SingleAsync()).UserId);
+        Assert.Equal(other.Id, (await _db.RepertoireCountedGames.AsNoTracking().SingleAsync()).UserId);
     }
 
     /// <summary>Ein zweites, noch angemeldetes Gerät schreibt nach der Löschung nichts mehr.</summary>

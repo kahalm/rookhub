@@ -123,6 +123,7 @@ export const ROUTES = [
   r('rookhub', '/repertoires/holes', 'user', { main: ['.merged-holes .settings'] }),
   r('rookhub', '/repertoires/check', 'user', { main: ['.game-check .settings'] }),
   // „Diese Stellen wiederholen“: ohne Prüfergebnis im Speicher führt die Seite zurück zur Prüfung.
+  r('rookhub', '/repertoires/check/counted', 'user', { main: ['.counted-games .settings'] }),
   r('rookhub', '/repertoires/check/train', 'user', { main: ['.merged-train .play app-chess-board', '.merged-train .summary', '.game-check .settings'] }),
   r('rookhub', '/repertoires/{repertoireId}', 'user', { main: ['.viewer-layout app-chess-board', '.edit-panel app-repertoire-edit', '.detail-header .train-btn'] }),
   r('rookhub', '/repertoires/{repertoireId}/train', 'user', { main: ['.play app-puzzle-board', 'mat-card.msg'] }),

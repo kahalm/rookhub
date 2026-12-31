@@ -24,6 +24,8 @@ internal static class RepertoireDataEraser
         // Reihenfolge im Trainer je Repertoire — auch die zu FREMDEN (geteilten) Repertoires, die oben nicht mitgehen.
         db.RepertoireTrainingPrefs.RemoveRange(await db.RepertoireTrainingPrefs.Where(x => x.UserId == userId).ToListAsync());
         db.RepertoireGameCheckHides.RemoveRange(await db.RepertoireGameCheckHides.Where(x => x.UserId == userId).ToListAsync());
+        db.RepertoireGameCountSettings.RemoveRange(await db.RepertoireGameCountSettings.Where(x => x.UserId == userId).ToListAsync());
+        db.RepertoireCountedGames.RemoveRange(await db.RepertoireCountedGames.Where(x => x.UserId == userId).ToListAsync());
         // Festgehaltene Merkregeln der Seite „Pläne“ — ebenfalls auch die zu geteilten fremden Repertoires.
         db.RepertoirePlanRules.RemoveRange(await db.RepertoirePlanRules.Where(x => x.UserId == userId).ToListAsync());
     }

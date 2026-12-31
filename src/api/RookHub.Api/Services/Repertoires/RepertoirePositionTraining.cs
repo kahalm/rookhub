@@ -12,7 +12,7 @@ namespace RookHub.Api.Services.Repertoires;
 /// </summary>
 internal sealed class RepertoirePositionTraining(AppDbContext db)
 {
-    private static readonly long StartHash = RepertoirePositionIndexer.HashKey(RepertoireReach.StandardStartKey);
+    public static readonly long StartHash = RepertoirePositionIndexer.HashKey(RepertoireReach.StandardStartKey);
 
     // ─── Lesen ──────────────────────────────────────────────────────────
 
@@ -30,6 +30,8 @@ internal sealed class RepertoirePositionTraining(AppDbContext db)
     /// <summary>Eine Linie mit Lernstand und einer ihrer Stellungen.</summary>
     private sealed class LinePosition
     {
+        public long KeyHash { get; init; }
+        public string Move { get; init; } = string.Empty;
         public int RepertoireId { get; init; }
         public string LineKey { get; init; } = string.Empty;
         public string Chapter { get; init; } = string.Empty;
@@ -40,8 +42,9 @@ internal sealed class RepertoirePositionTraining(AppDbContext db)
         public DateTime DueAt { get; init; }
     }
 
-    /// <summary>Linien mit Lernstand nach Stellungen (<see cref="RepertoireCardState.ByPosition"/>), je Zeile eine Stellung. Die Farbe ist noch nicht geprüft.</summary>
-    private IQueryable<LinePosition> Lines(int userId) =>
+    /// <summary>Linien im Training mit ihren gelernten Stellungen, je Zeile eine. Die Farbe ist noch nicht geprüft.</summary>
+    /// <param name="byPosition">Nur Linien, die nach Stellungen zählen (<see cref="RepertoireCardState.ByPosition"/>).</param>
+    private IQueryable<LinePosition> Lines(int userId, bool byPosition = true) =>
         from s in db.RepertoirePositionStates.AsNoTracking()
         where s.UserId == userId && s.Fen != ""
         join a in db.RepertoireIndexPositions on s.AfterHash equals a.KeyHash
@@ -50,10 +53,10 @@ internal sealed class RepertoirePositionTraining(AppDbContext db)
         join l in db.RepertoireIndexLines on new { a.RepertoireId, a.GameIndex } equals new { l.RepertoireId, l.GameIndex }
         join r in db.Repertoires on l.RepertoireId equals r.Id
         where l.LineKey != null
-            && db.RepertoireCardStates.Any(c => c.UserId == userId && c.RepertoireId == l.RepertoireId && c.CardKey == l.LineKey && c.ByPosition && c.InPool && !c.Paused)
+            && db.RepertoireCardStates.Any(c => c.UserId == userId && c.RepertoireId == l.RepertoireId && c.CardKey == l.LineKey && (c.ByPosition || !byPosition) && c.InPool && !c.Paused)
         select new LinePosition
         {
-            RepertoireId = l.RepertoireId, LineKey = l.LineKey!, Chapter = l.Chapter, Color = l.Color, RepertoireColor = r.Color,
+            KeyHash = s.KeyHash, Move = s.Move, RepertoireId = l.RepertoireId, LineKey = l.LineKey!, Chapter = l.Chapter, Color = l.Color, RepertoireColor = r.Color,
             White = s.Fen.Contains(" w "), Level = s.Level, DueAt = s.DueAt,
         };
 
@@ -94,6 +97,37 @@ internal sealed class RepertoirePositionTraining(AppDbContext db)
             .Select(g => new { g.Key.LineKey, g.Key.Chapter, g.Key.Color, g.Key.White, Level = g.Min(l => l.Level), DueAt = g.Min(l => l.DueAt) }).ToListAsync(ct);
         return rows.Where(l => !ids.Contains(repertoireId) || (l.White ? white : black).Matches(repertoireId, l.Chapter, l.Color))
             .GroupBy(l => l.LineKey).ToDictionary(g => g.Key, g => (g.Min(l => l.Level), g.Min(l => l.DueAt)));
+    }
+
+    /// <summary>Welche gelernten Züge gehören an diesen Stellungen zum Training, und zu welchem dieser Repertoires (bei mehreren das älteste)?
+    /// Pausierte Linien fehlen.</summary>
+    public async Task<Dictionary<(long KeyHash, string Move), int>> InTrainingAsync(int userId, IReadOnlyCollection<long> hashes,
+        IReadOnlyCollection<int> repertoires, char color, RepertoireColorFilter filter, CancellationToken ct)
+    {
+        var white = color == 'w';
+        var lines = Lines(userId, byPosition: false)
+            .Where(l => hashes.Contains(l.KeyHash) && repertoires.Contains(l.RepertoireId) && l.White == white);
+        // Binär wie in MergedTreeService: sonst fasste DISTINCT Kapitel zusammen, die sich nur in Groß/klein unterscheiden.
+        var rows = await (db.Database.IsRelational()
+                ? lines.Select(l => new { l.KeyHash, l.Move, l.RepertoireId, Chapter = EF.Functions.Collate(l.Chapter, "utf8mb4_bin"), l.Color })
+                : lines.Select(l => new { l.KeyHash, l.Move, l.RepertoireId, l.Chapter, l.Color }))
+            .Distinct().ToListAsync(ct);
+        return rows.Where(l => filter.Matches(l.RepertoireId, l.Chapter, l.Color)).GroupBy(l => (l.KeyHash, l.Move))
+            .ToDictionary(g => g.Key, g => g.Min(l => l.RepertoireId));
+    }
+
+    /// <summary>Welche dieser Stellungen stehen in einem der Repertoires, auch nur in einer Variante, in einem Kapitel dieser Farbe?</summary>
+    public async Task<HashSet<long>> KnownAsync(IReadOnlyCollection<long> hashes, IReadOnlyCollection<int> repertoires, RepertoireColorFilter filter,
+        CancellationToken ct)
+    {
+        var lines = from p in db.RepertoireIndexPositions.AsNoTracking()
+                    where hashes.Contains(p.KeyHash) && repertoires.Contains(p.RepertoireId)
+                    join l in db.RepertoireIndexLines on new { p.RepertoireId, p.GameIndex } equals new { l.RepertoireId, l.GameIndex }
+                    select new { p.KeyHash, l.RepertoireId, l.Chapter, l.Color };
+        var rows = await (db.Database.IsRelational()
+                ? lines.Select(l => new { l.KeyHash, l.RepertoireId, Chapter = EF.Functions.Collate(l.Chapter, "utf8mb4_bin"), l.Color })
+                : lines).Distinct().ToListAsync(ct);
+        return rows.Where(l => filter.Matches(l.RepertoireId, l.Chapter, l.Color)).Select(l => l.KeyHash).ToHashSet();
     }
 
     /// <summary>Name eines ANDEREN eigenen Repertoires, das diesen Zug für die Seite am Zug vorsieht; sonst <c>null</c>.</summary>

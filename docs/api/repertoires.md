@@ -510,6 +510,38 @@ Knopfdruck. `RepertoireGameCheckController`, Dienst `RepertoireGameCheckService`
   geht es zurück zur Prüfung.
 - Datum, Bedenkzeiten und den Schalter merkt sich die Anzeige je Nutzer (`repertoire.gameCheck`), beim ersten Mal 30 Tage zurück und alles außer Bullet.
 
+## Partien als Wiederholung (Issue #91)
+
+Seite `/repertoires/check/counted` (`game-check/counted-games.component.ts`), erreichbar aus „Partien prüfen“. Freiwillig, Vorgabe aus. Was in einer
+eigenen Partie gespielt wurde, ändert den Lernstand der Stellung (`RepertoirePositionStates`), als wäre sie zum Zeitpunkt der Partie abgefragt worden.
+`RepertoireCountedGamesController`, Dienst `RepertoireCountedGamesService`:
+
+| Methode | Route | Beschreibung |
+|---|---|---|
+| GET/PUT | `/api/repertoires/counted-games/settings` | `{ enabled, speeds, online, excluded }` → Einstellung samt `since` und wählbaren `repertoires` |
+| POST | `/api/repertoires/counted-games/run` | gleich werten → `{ games, pending, online[] }`; Policy `RepertoireScanPolicy` |
+| GET | `/api/repertoires/counted-games?skip=` | gewertete Partien, jüngste zuerst, je 20 → `{ total, games[] }` |
+| PUT | `/api/repertoires/counted-games/{id}` | `{ counted }`: „Nicht werten“ / „Doch werten“ → die Partie, `kept` = unverändert gebliebene Stellungen |
+
+| In der Partie | Wertung |
+|---|---|
+| gelernter Zug gespielt | richtig: fällig (zum Zeitpunkt der Partie) → eine Stufe vor, sonst unverändert |
+| anderer Zug | nur diese Stellung auf Stufe 1, auch wenn sie nicht fällig war |
+| Zug führt in eine Stellung aus einem eigenen oder trainierten Repertoire derselben Farbe, auch nur aus einer Variante | keine |
+| Abweichung ist unter „Partien prüfen“ ausgeblendet | keine |
+| Stellung nie gelernt, Linie pausiert, Repertoire abgewählt oder „Wiederholen“ aus | keine |
+| Stellung nach der Partie schon geübt | keine: der jüngere Stand gilt |
+
+- **Welche Partien**: eigene gespeicherte, auch Turnierpartien, ab dem Tag des Einschaltens (`Since`, UTC), höchstens 90 Tage zurück. Vorgabe ohne Bullet und ohne
+  Fernpartien. Mit `online` auch die von Lichess und chess.com, ohne sie zu speichern (`OnlineGameFetcher`). Aus- und wieder Einschalten setzt den Tag neu.
+- **Jede zählt einmal** (`RepertoireCountedGames`, `GameKey` = Quelle und fremde Kennung, sonst die der gespeicherten Partie), auch wenn man sie nach dem
+  Werten speichert.
+- **`RepertoireCountedGamesWorker`** alle 30 min, die Plattformen je Konto höchstens alle 3 h, je Lauf 100 Partien, die ältesten zuerst. Fehlt einem Repertoire der
+  Stellungsindex, wartet der ganze Lauf (`pending`): sonst sähe ein Zug daraus wie ein Fehler aus.
+- **Rücknahme** stellt Stufe, Fälligkeit und Zähler von davor her. Eine seither geübte Stellung bleibt, wie sie ist.
+- Gewertet wird die Stellung, nicht die Linie: Übersicht und Linienliste zeigen die Änderung bei Linien mit `ByPosition`, bei den übrigen, sobald der Trainer sie
+  das nächste Mal geladen hat.
+
 ## Stellungssuche: nur die Stellung zählt (1.050.0)
 
 Wunsch 29.11. („Überall, wo man Stellungen in seinem Repertoire suchen kann, soll nur die Stellung (FEN) zählen, nicht die

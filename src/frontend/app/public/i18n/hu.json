@@ -1822,7 +1822,41 @@
       }
     },
     "take": {"button": "Eddig a repertoárba: {{move}}", "title": "Lépések átvétele", "target": "Mentés ide", "targetHint": "A kiegészítéseidhez kerül, az eredeti nem változik.", "beside": "{{move}} a te lépésed mellé kerül: {{others}}.", "alternative": "Megjegyzés alternatívaként", "alternativeHint": "Továbbra is ezt tanulod: {{others}}.", "both": "Mindkettőt tanulom", "bothHint": "Kikérdezéskor bármelyik lépés jó.", "play": "Mostantól ezt játszom: {{move}}", "playHint": "{{others}} pihen. Semmi sem törlődik.", "wholeLine": "Az egész folytatásra érvényes ettől a lépéstől.", "extends": "Eddig már minden megvan: {{move}}. Az utána következő lépések kerülnek hozzá.", "newLine": "Ez egy új változat.", "known": "Ezek a lépések már ott vannak.", "none": "Nincs olyan repertoárod, amely befogadhatná ezeket a lépéseket.", "homeShared": "A(z) „{{name}}” veled megosztott, ezért a lépések saját repertoárba kerülnek.", "homeLocked": "A(z) „{{name}}” a kiegészítések elől is zárolva van.", "savedAlternative": "{{move}} alternatívaként mentve ide: „{{name}}”.", "savedUndecided": "Mentve ide: „{{name}}”, de a választásod nem. A „Döntések” alatt megadhatod.", "withComments": "Az ezekhez a lépésekhez írt megjegyzéseid is mentésre kerülnek."},
-    "supplements": {"row": "Kiegészítések ({{count}})", "hintOne": "1 megjegyzés", "hints": "{{count}} megjegyzés", "title": "Kiegészítések", "intro": "Saját változataid és megjegyzéseid ehhez: „{{name}}”. Az eredeti nem változik, a frissítések nem érintik a változataidat.", "inCourse": "Már az eredetiben is szerepel", "lost": "A választott lépésed ({{move}}) már nincs a repertoárban.", "lostOpen": "A választott lépésed ({{move}}) már nincs a repertoárban. Amíg nem döntesz újra, ott minden lépést tanulsz.", "empty": "Még nincs kiegészítés.", "original": "Eredeti", "supplement": "Kiegészítések", "both": "Mindkettő", "commentRemoved": "Megjegyzés eltávolítva"}
+    "supplements": {"row": "Kiegészítések ({{count}})", "hintOne": "1 megjegyzés", "hints": "{{count}} megjegyzés", "title": "Kiegészítések", "intro": "Saját változataid és megjegyzéseid ehhez: „{{name}}”. Az eredeti nem változik, a frissítések nem érintik a változataidat.", "inCourse": "Már az eredetiben is szerepel", "lost": "A választott lépésed ({{move}}) már nincs a repertoárban.", "lostOpen": "A választott lépésed ({{move}}) már nincs a repertoárban. Amíg nem döntesz újra, ott minden lépést tanulsz.", "empty": "Még nincs kiegészítés.", "original": "Eredeti", "supplement": "Kiegészítések", "both": "Mindkettő", "commentRemoved": "Megjegyzés eltávolítva"},
+    "countedGames": {
+      "title": "Játszmák ismétlésként",
+      "link": "Játszmák beszámítása ismétlésként",
+      "help": "Ha a megtanult lépést játszod, az állás helyes ismétlésnek számít. Ha eltérsz, csak ez az állás kerül vissza. Nem számít, amit sosem tanultál vagy szüneteltetsz, ami egy másik repertoárodban szerepel, és amiben az ellenfél tér el.",
+      "enabled": "A játszmák ismétlésnek számítanak",
+      "off": "Kikapcsolva: a játszmák nem változtatják a haladásodat. Bekapcsolás után az aznapi és későbbi játszmák számítanak.",
+      "since": "A(z) {{date}} óta játszott partik számítanak.",
+      "repertoires": "Repertoárok",
+      "all": "Mind",
+      "nothingLearned": "Még nincs megtanult, ismétlésre váró vonalad.",
+      "run": "Összevetés most",
+      "running": "Játszmák összevetése …",
+      "ran": "{{count}} játszma beszámítva.",
+      "ranOne": "1 játszma beszámítva.",
+      "ranNone": "Nincs új beszámítható játszma.",
+      "pending": "{{count}} repertoár beolvasása még tart. A beszámítás utána következik.",
+      "pendingOne": "1 repertoár beolvasása még tart. A beszámítás utána következik.",
+      "runFailed": "A játszmákat nem sikerült összevetni.",
+      "failed": "A beszámított játszmákat nem sikerült betölteni.",
+      "listTitle": "Beszámított játszmák",
+      "empty": "Még nincs beszámított játszma. Az új játszmákat nagyjából félóránként vetjük össze.",
+      "right": "{{count}} helyes",
+      "wrong": "{{count}} hibás",
+      "insteadOf": "ehelyett:",
+      "level": "Szint: {{from}} → {{to}}",
+      "advanced": "{{count}} esedékes állás egy szinttel feljebb lépett",
+      "advancedOne": "1 esedékes állás egy szinttel feljebb lépett",
+      "notCounted": "nem számít",
+      "uncount": "Ne számítson",
+      "recount": "Mégis számítson",
+      "kept": "{{count}} állás változatlan maradt: azóta gyakoroltad őket.",
+      "keptOne": "1 állás változatlan maradt: azóta gyakoroltad.",
+      "more": "Továbbiak"
+    }
   },
   "tournaments": {
     "actions": {

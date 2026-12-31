@@ -364,3 +364,31 @@ internal sealed class RepertoireGameCheckHideConfiguration : IEntityTypeConfigur
         e.HasOne(h => h.User).WithMany().HasForeignKey(h => h.UserId).OnDelete(DeleteBehavior.Cascade);
     }
 }
+
+internal sealed class RepertoireGameCountSettingsConfiguration : IEntityTypeConfiguration<RepertoireGameCountSettings>
+{
+    public void Configure(EntityTypeBuilder<RepertoireGameCountSettings> e)
+    {
+        e.HasKey(s => s.UserId);
+        e.Property(s => s.UserId).ValueGeneratedNever();
+        e.Property(s => s.Speeds).HasMaxLength(100);
+        e.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}
+
+internal sealed class RepertoireCountedGameConfiguration : IEntityTypeConfiguration<RepertoireCountedGame>
+{
+    public void Configure(EntityTypeBuilder<RepertoireCountedGame> e)
+    {
+        e.Property(g => g.GameKey).HasMaxLength(160);
+        e.Property(g => g.Url).HasMaxLength(300);
+        e.Property(g => g.White).HasMaxLength(200);
+        e.Property(g => g.Black).HasMaxLength(200);
+        e.Property(g => g.Result).HasMaxLength(20);
+        e.Property(g => g.Source).HasMaxLength(30);
+        e.Property(g => g.Color).HasMaxLength(1);
+        e.HasIndex(g => new { g.UserId, g.GameKey }).IsUnique();
+        e.HasIndex(g => new { g.UserId, g.PlayedAt });
+        e.HasOne(g => g.User).WithMany().HasForeignKey(g => g.UserId).OnDelete(DeleteBehavior.Cascade);
+    }
+}

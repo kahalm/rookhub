@@ -2267,7 +2267,41 @@
       }
     },
     "take": {"button": "Do {{move}} u repertoar", "title": "Preuzmi poteze", "target": "Spremi u", "targetHint": "Ide u tvoje dopune, izvornik ostaje nepromijenjen.", "beside": "{{move}} stoji uz tvoj {{others}}.", "alternative": "Zapamti kao alternativu", "alternativeHint": "I dalje učiš {{others}}.", "both": "Uči oba", "bothHint": "Pri ispitivanju vrijedi svaki od poteza.", "play": "Ubuduće igraj {{move}}", "playHint": "{{others}} miruje. Ništa se ne briše.", "wholeLine": "Vrijedi za cijeli niz od ovog poteza.", "extends": "Sve do {{move}} već postoji. Dodaju se potezi nakon toga.", "newLine": "Ovo je nova linija.", "known": "Ovi potezi ondje već postoje.", "none": "Nemaš repertoar koji može primiti ove poteze.", "homeShared": "„{{name}}“ je podijeljen s tobom, zato potezi idu u tvoj vlastiti repertoar.", "homeLocked": "„{{name}}“ je zaključan i za dopune.", "savedAlternative": "{{move}} spremljen kao alternativa u „{{name}}“.", "savedUndecided": "Spremljeno u „{{name}}“, ali tvoj odabir nije. Možeš ga napraviti pod „Odluke“.", "withComments": "Tvoji komentari uz ove poteze spremaju se zajedno s njima."},
-    "supplements": {"row": "Dopune ({{count}})", "hintOne": "1 napomena", "hints": "Napomene: {{count}}", "title": "Dopune", "intro": "Tvoje vlastite linije i komentari uz „{{name}}“. Izvornik ostaje nepromijenjen, a ažuriranja ne diraju tvoje linije.", "inCourse": "Sada je i u izvorniku", "lost": "Tvoj odabrani potez {{move}} više nije u repertoaru.", "lostOpen": "Tvoj odabrani potez {{move}} više nije u repertoaru. Dok ponovno ne odlučiš, ondje učiš sve poteze.", "empty": "Još nema dopuna.", "original": "Izvornik", "supplement": "Dopune", "both": "Oboje", "commentRemoved": "Komentar uklonjen"}
+    "supplements": {"row": "Dopune ({{count}})", "hintOne": "1 napomena", "hints": "Napomene: {{count}}", "title": "Dopune", "intro": "Tvoje vlastite linije i komentari uz „{{name}}“. Izvornik ostaje nepromijenjen, a ažuriranja ne diraju tvoje linije.", "inCourse": "Sada je i u izvorniku", "lost": "Tvoj odabrani potez {{move}} više nije u repertoaru.", "lostOpen": "Tvoj odabrani potez {{move}} više nije u repertoaru. Dok ponovno ne odlučiš, ondje učiš sve poteze.", "empty": "Još nema dopuna.", "original": "Izvornik", "supplement": "Dopune", "both": "Oboje", "commentRemoved": "Komentar uklonjen"},
+    "countedGames": {
+      "title": "Partije kao ponavljanje",
+      "link": "Računaj partije kao ponavljanje",
+      "help": "Odigraš li naučeni potez, pozicija se računa kao točno ponovljena. Odstupiš li, vraća se samo ta pozicija. Ne računa se ono što nikad nisi naučio ili si pauzirao, potezi iz drugog tvog repertoara i odstupanja protivnika.",
+      "enabled": "Partije se računaju kao ponavljanje",
+      "off": "Isključeno: partije ne mijenjaju tvoj napredak. Nakon uključivanja računaju se partije od tog dana.",
+      "since": "Računaju se partije od {{date}}.",
+      "repertoires": "Repertoari",
+      "all": "Svi",
+      "nothingLearned": "Još nisi naučio nijednu liniju za ponavljanje.",
+      "run": "Usporedi sada",
+      "running": "Uspoređujem partije …",
+      "ran": "Obračunato partija: {{count}}.",
+      "ranOne": "Obračunata 1 partija.",
+      "ranNone": "Nema novih partija za obračun.",
+      "pending": "Broj repertoara koji se još učitavaju: {{count}}. Obračun slijedi nakon toga.",
+      "pendingOne": "1 repertoar se još učitava. Obračun slijedi nakon toga.",
+      "runFailed": "Partije se nisu mogle usporediti.",
+      "failed": "Obračunate partije nisu se mogle učitati.",
+      "listTitle": "Obračunate partije",
+      "empty": "Još nema obračunatih partija. Nove se partije uspoređuju otprilike svakih pola sata.",
+      "right": "{{count}} točno",
+      "wrong": "{{count}} pogrešno",
+      "insteadOf": "umjesto",
+      "level": "Razina {{from}} → {{to}}",
+      "advanced": "Dospjele pozicije podignute za jednu razinu: {{count}}",
+      "advancedOne": "1 dospjela pozicija podignuta za jednu razinu",
+      "notCounted": "nije obračunato",
+      "uncount": "Ne računaj",
+      "recount": "Ipak računaj",
+      "kept": "Broj pozicija koje su ostale nepromijenjene, jer si ih u međuvremenu vježbao: {{count}}.",
+      "keptOne": "1 pozicija ostala je nepromijenjena: u međuvremenu si je vježbao.",
+      "more": "Prikaži još"
+    }
   },
   "tournaments": {
     "actions": {

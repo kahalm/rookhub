@@ -2267,7 +2267,41 @@
       }
     },
     "take": {"button": "Up to {{move}} into the repertoire", "title": "Take over moves", "target": "Save in", "targetHint": "Goes into your additions, the original stays unchanged.", "beside": "{{move}} stands next to your {{others}}.", "alternative": "Remember as an alternative", "alternativeHint": "You keep learning {{others}}.", "both": "Learn both", "bothHint": "Each of the moves counts when you are quizzed.", "play": "Play {{move}} from now on", "playHint": "{{others}} rests. Nothing is deleted.", "wholeLine": "Applies to the whole line from this move on.", "extends": "Everything up to {{move}} is already there. The moves after it are added.", "newLine": "This is a new line.", "known": "These moves are already there.", "none": "You have no repertoire that can take these moves.", "homeShared": "“{{name}}” is shared with you, so the moves go into a repertoire of your own.", "homeLocked": "“{{name}}” is locked for additions too.", "savedAlternative": "Saved {{move}} as an alternative in “{{name}}”.", "savedUndecided": "Saved in “{{name}}”, but your choice was not. You can make it under “Decisions”.", "withComments": "Your comments on these moves are saved with them."},
-    "supplements": {"row": "Additions ({{count}})", "hintOne": "1 note", "hints": "{{count}} notes", "title": "Additions", "intro": "Your own lines and comments for “{{name}}”. The original stays unchanged, and updates to it keep your lines.", "inCourse": "Now also in the original", "lost": "Your chosen move {{move}} is no longer in the repertoire.", "lostOpen": "Your chosen move {{move}} is no longer in the repertoire. Until you decide again, you learn every move there.", "empty": "No additions yet.", "original": "Original", "supplement": "Additions", "both": "Both", "commentRemoved": "Comment removed"}
+    "supplements": {"row": "Additions ({{count}})", "hintOne": "1 note", "hints": "{{count}} notes", "title": "Additions", "intro": "Your own lines and comments for “{{name}}”. The original stays unchanged, and updates to it keep your lines.", "inCourse": "Now also in the original", "lost": "Your chosen move {{move}} is no longer in the repertoire.", "lostOpen": "Your chosen move {{move}} is no longer in the repertoire. Until you decide again, you learn every move there.", "empty": "No additions yet.", "original": "Original", "supplement": "Additions", "both": "Both", "commentRemoved": "Comment removed"},
+    "countedGames": {
+      "title": "Games as reviews",
+      "link": "Count games as reviews",
+      "help": "If you play the move you learned, the position counts as reviewed correctly. If you deviate, only that position is moved back. Not counted: positions you never learned or paused, moves from another of your repertoires, and deviations by your opponent.",
+      "enabled": "Games count as reviews",
+      "off": "Off: games do not change your progress. Once switched on, games from that day on count.",
+      "since": "Games from {{date}} on are counted.",
+      "repertoires": "Repertoires",
+      "all": "All",
+      "nothingLearned": "You have not learned any lines for review yet.",
+      "run": "Compare now",
+      "running": "Comparing games …",
+      "ran": "{{count}} games counted.",
+      "ranOne": "1 game counted.",
+      "ranNone": "No new games to count.",
+      "pending": "{{count}} repertoires are still being read. Games are counted afterwards.",
+      "pendingOne": "1 repertoire is still being read. Games are counted afterwards.",
+      "runFailed": "The games could not be compared.",
+      "failed": "The counted games could not be loaded.",
+      "listTitle": "Counted games",
+      "empty": "No games counted yet. New games are compared about every half hour.",
+      "right": "{{count}} correct",
+      "wrong": "{{count}} wrong",
+      "insteadOf": "instead of",
+      "level": "Level {{from}} → {{to}}",
+      "advanced": "{{count}} due positions moved up one level",
+      "advancedOne": "1 due position moved up one level",
+      "notCounted": "not counted",
+      "uncount": "Do not count",
+      "recount": "Count again",
+      "kept": "{{count}} positions were left as they are: you have practised them since.",
+      "keptOne": "1 position was left as it is: you have practised it since.",
+      "more": "Show more"
+    }
   },
   "tournaments": {
     "actions": {

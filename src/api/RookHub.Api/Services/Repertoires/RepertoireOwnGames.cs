@@ -10,7 +10,7 @@ using RookHub.Api.Services.Prep;
 namespace RookHub.Api.Services.Repertoires;
 
 /// <summary>Die eigenen Partien eines Nutzers als Folge von Stellungen: gespeicherte und auf Wunsch die von Lichess und chess.com. Gebraucht
-/// für „Partien prüfen“ (<see cref="RepertoireGameCheckService"/>).</summary>
+/// für „Partien prüfen“ (<see cref="RepertoireGameCheckService"/>) und „Partien als Wiederholung“ (<see cref="RepertoireCountedGamesService"/>).</summary>
 internal sealed class RepertoireOwnGames(AppDbContext db, OnlineGameFetcher online)
 {
     /// <summary>So weit wird eine Partie verglichen (Halbzüge).</summary>
