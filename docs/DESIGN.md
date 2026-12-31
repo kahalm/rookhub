@@ -1269,6 +1269,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   zieht, beginnt eine neue. „Festgehalten“: rechts bleibt die mit der Nadel gemerkte Stellung stehen. Über jedem Brett steht, was es zeigt. Bis 1150 px stehen
   die Züge unter den Brettern, am Handy sind beide Bretter halb so breit.
 - **Brettgröße ziehen** (`board-grip`): Griff zwischen Brett und Zügen, nur Maus und Tastatur (←/→), Doppelklick = Vorgabe. Mit einem und mit zwei Brettern getrennt gemerkt.
+- **Präsentation** (`shared/present/`, `features/present/`): `present_to_all` im Kopf der eigenen Partie (am Handy im ⋮), sonst „Präsentieren“ im ☰-Menü, Taste `d`. Solange sie läuft,
+  steht über jeder Seite eine Leiste: kleines Brett mit dem Bild des Publikums (nicht am Handy), Stand in Worten, Symbolschalter „Publikum sieht“, Einfrieren (`i`), „Beenden“. Farbkante links in
+  Akzentfarbe, eingefroren in `--rh-warn`. An einer Aufgabe kommen „Lösung zeigen“ (Hauptknopf) und der Schalter „Aufgaben werten“ dazu.
+  Die Seite fürs Publikum (`/present`) ist immer schwarz, ohne Kopf- und Fußzeile und ohne Bedienung außer Vollbild; Schrift in Anteilen der Fensterhöhe, damit sie aus der letzten Reihe lesbar ist.
 - **„Ansicht anpassen“** (`tune` im Kopf, am Handy im ⋮): Bewertungen, zweites Brett und Reiter beim Öffnen, je Bereich und Gerät (PC/Handy) am Konto. Abweichungen
   tragen „Geändert“, „Auf Vorgabe zurücksetzen“ steht im Fuß. Die Knöpfe unter dem Brett gelten nur für die offene Partie.
 - **Symbole statt Text an der eigenen Partie:** Nebenaktionen und Schalter als Symbolknopf mit `appIconLabel`, Zustand über `aria-pressed` und Akzentgrund,
@@ -3193,6 +3197,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Schwierigkeit der Stellung in der Engine-Ansicht, auf Klick für beide Seiten, je mit Erklärung am „i“ (8.1) | Die Bewertung sagt nicht, ob man die Stellung leicht verdirbt; ohne Erklärung bliebe unklar, was der Wert ist | Issue #46 |
 | 2026-12-31 | offen | Eigene Partie (8.1): zwei Spalten statt drei; Kommentarzeile immer unter dem Brett, Reiter „Züge, Auswertung, Nachschlagen“ immer rechts; Zugliste über die volle Höhe, Live-Leiste knapp darüber | Mehr Platz für viele Varianten; die Auswertung drängt sich nicht auf | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Eigene Partie (8.1): Symbolknöpfe statt Text, Schalter „Bewertungen“ statt „Ohne Engine“, sichtbarer Speicherstand; Tasten `w` und Entf | Eigene Züge werden sofort gespeichert, ein Zug startet nie die Engine | Nutzerwunsch 31.12. |
+| 2026-12-31 | offen | Präsentation (5.12): Leiste über allen Seiten, schwarze Seite `/present` fürs Publikum, Aufgaben ohne Lösung bis „Lösung zeigen“ | Vortrag am Beamer, auch vom Handy gesteuert | Wunsch User |
 | 2026-12-31 | offen | Eigene Partie (8.1): zweites Brett (Variante oder festgehaltene Stellung), Brettgröße ziehbar, „Ansicht anpassen“ je Bereich und Gerät am Konto; Schalter in der Knopfreihe unter dem Brett, Kommentarzeile einzeilig, Zug über dem Brett | Variante und Partie gleichzeitig sehen, ohne dass die Vorgabe mehr Knöpfe zeigt | Nutzerwunsch 31.12. |
 | 2026-12-31 | offen | Partieseite: Varianten, Kommentare und Symbole der eigenen Analyse in der Zugliste, „In Analyse öffnen“ als Fußzeile der Zugliste (Menüs, Partiekopf) | Hochgeladene Varianten waren gespeichert, aber nicht zu sehen; der Weg ins Analysebrett stand nur im ⋮ | Nutzerwunsch |
 | 2026-12-25 | offen | RookHub, Gesamtbaum: Engine-Ansicht zuschaltbar, Leiste der Partieseite über der Zugliste; Züge der Linie laufen im Baum (8.1) | Eine Stellung prüfen, ohne die Übersicht über die Repertoires zu verlieren | Issue #40 |

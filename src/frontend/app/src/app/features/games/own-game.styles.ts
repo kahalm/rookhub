@@ -9,7 +9,7 @@ export const OWN_GAME_STYLES = `
     .own.split .board-name { position: static; height: 36px; line-height: 36px; text-align: left; }
     .own app-second-board { width: var(--board-size); }
     .own .narrow-only { display: none; }
-    .own .nav-tool.on { color: var(--rh-accent); background: color-mix(in srgb, var(--rh-accent) 16%, transparent); }
+    .own .nav-tool.on, .own .present-btn.on { color: var(--rh-accent); background: color-mix(in srgb, var(--rh-accent) 16%, transparent); }
     /* Eigene Partie: zwei Spalten statt drei (Nutzerwunsch 2026-12-31, wie bei Lichess). Links Brett, Knöpfe und Kommentarzeile, rechts
        Live-Leiste, Reiter und Zugliste. */
     .viewer.own { --board-gap: 16px; --boards: var(--board-size); }
@@ -21,7 +21,7 @@ export const OWN_GAME_STYLES = `
         /* Das Brett lässt rechts mindestens --moves-min; was übrig bleibt, bekommt die Zugliste, bis 760 px. */
         --moves-min: clamp(280px, 30vw, 520px); --moves-width: clamp(280px, calc(var(--page) - 84px - var(--board-gap) - var(--boards)), 760px);
         --side-width: 0px; --page: min(96vw, 1760px); --used: 312px;
-        --room: calc(100vh - var(--used) - var(--recap-room, 0px));
+        --room: calc(100vh - var(--used) - var(--recap-room, 0px) - var(--present-room, 0px));
       }
       /* :has(.header-actions) nur, damit die Größe der eigenen Partie vor denen der geteilten gilt. */
       .viewer.own:has(.header-actions) { --board-size: clamp(360px, min(var(--room), calc(var(--page) - var(--moves-min) - 100px)), var(--board-max, 760px)); }

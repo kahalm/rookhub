@@ -38,6 +38,17 @@ describe('EndlessSessionRecorder', () => {
       .toEqual([[1, 1, true, 500, 900, 'fork'], [2, 2, false, 1500, 1500, 'fork']]);
   });
 
+  it('ein präsentierter Lauf wird nicht aufgezeichnet, auch nach dem Fortsetzen nicht', () => {
+    const { storage, calls } = makeStorage(), r = new EndlessSessionRecorder(storage);
+    r.unscored = true;
+    const saved = r.activeGame(RUN);
+    r.startFresh();
+    expect(r.unscored).withContext('neuer Lauf').toBeFalse();
+    r.resumeFrom(saved);
+    expect(r.recordOnce(() => { throw new Error('nicht nötig'); }, [], () => {})).toBeNull();
+    expect([calls['record'].length, r.recorded]).toEqual([0, true]);
+  });
+
   it('activeGame: resumeAt verschiebt Kettenposition und Stufe, Themen gehören nicht in den Spielstand', () => {
     const r = new EndlessSessionRecorder(makeStorage().storage);
     r.addMistake(1100);

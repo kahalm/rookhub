@@ -93,6 +93,9 @@ export const routes: Routes = [
   { path: 'analysis/games/:id', loadComponent: () => import('./features/analysis/game-analysis-detail.component').then(m => m.GameAnalysisDetailComponent), canActivate: [authGuard] },
   { path: 'analysis/games', loadComponent: () => import('./features/analysis/game-analyses.component').then(m => m.GameAnalysesComponent), canActivate: [authGuard] },
   { path: 'analysis/jobs', loadComponent: () => import('./features/analysis/analysis-jobs.component').then(m => m.AnalysisJobsComponent), canActivate: [authGuard] },
+  // Präsentation: Bildschirm fürs Publikum (ohne Konto) und das Ziel seines QR-Codes.
+  { path: 'present', pathMatch: 'full', loadComponent: () => import('./features/present/present-screen.component').then(m => m.PresentScreenComponent) },
+  { path: 'present/connect', loadComponent: () => import('./features/present/present-connect.component').then(m => m.PresentConnectComponent), canActivate: [authGuard] },
   // „Gemeinsam analysieren" (1.079.0): Raum über den Link, auch ohne Konto und ohne Menü-Freigabe (eingeladen).
   // Literal vor Parameter: Raum anlegen und hinein (Einstieg aus Live-Brettern und ClubHub, 1.085.0).
   // „Meine Analyseräume“ (1.103.0): eigene und beigetretene Räume.

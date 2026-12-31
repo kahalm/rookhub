@@ -16,6 +16,9 @@ export class ShortcutService {
   /** Die Seite im `router-outlet`; setzt die App-Hülle. */
   page: unknown = null;
 
+  /** Tasten, die auf jeder Seite gelten (Präsentation); setzt die App-Hülle. */
+  global: () => readonly ShortcutId[] = () => [];
+
   /** Ein Baustein mit eigenen Tasten (Leseansicht), egal auf welcher Seite oder in welchem Fenster er steht. */
   offer(host: Element, keys: () => readonly ShortcutId[], destroyRef: DestroyRef): void {
     const offer = { host, keys };
@@ -29,7 +32,7 @@ export class ShortcutService {
     const offers = [...this.offers].filter(o => !inDialog || !!o.host.closest('.cdk-overlay-container'));
     const page = inDialog ? null : this.page as Partial<HasShortcuts> | null;
     if (!offers.length && !page?.shortcuts) return null;
-    return new Set([...page?.shortcuts?.() ?? [], ...offers.flatMap(o => o.keys())]);
+    return new Set([...page?.shortcuts?.() ?? [], ...offers.flatMap(o => o.keys()), ...inDialog ? [] : this.global()]);
   }
 
   onKey(e: KeyboardEvent): void {

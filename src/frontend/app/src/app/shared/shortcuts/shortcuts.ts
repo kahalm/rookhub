@@ -39,6 +39,8 @@ export const SHORTCUTS = [
   { id: 'reading', group: 'board', keys: ['r'] },
   { id: 'note', group: 'board', keys: ['n'] },
   { id: 'star', group: 'board', keys: ['*'] },
+  { id: 'present', group: 'other', keys: ['d'] },
+  { id: 'freeze', group: 'other', keys: ['i'] },
   { id: 'privateTry', group: 'other', keys: ['p'], own: true },
   { id: 'photo', group: 'other', keys: ['f'], own: true },
   { id: 'help', group: 'other', keys: ['?'] },

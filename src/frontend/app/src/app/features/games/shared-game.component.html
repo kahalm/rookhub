@@ -55,6 +55,8 @@
           <!-- „Gemeinsam analysieren“ (1.103.0): Raum mit der ganzen Partie an der Stelle des Bretts; am Handy im ⋮. -->
           @if (game.pgn && own) {
             <button mat-icon-button class="room-btn wide-only" (click)="openRoom()" [appIconLabel]="'analysisRoom.start' | translate"><mat-icon>groups</mat-icon></button>
+            <button mat-icon-button class="present-btn wide-only" [class.on]="!!present.link()" [attr.aria-pressed]="!!present.link()" (click)="present.link() ? present.stop() : present.open()"
+                    [attr.aria-keyshortcuts]="'present' | shortcutKey: true" [appIconLabel]="(present.link() ? 'present.end' : 'present.title') | translate"><mat-icon>present_to_all</mat-icon></button>
             <button mat-icon-button class="view-btn wide-only" (click)="view.customize()" [attr.aria-keyshortcuts]="'customize' | shortcutKey: true" [appIconLabel]="'boardView.title' | translate"><mat-icon>tune</mat-icon></button>
           } @else if (game.pgn && loggedIn) {
             <button mat-stroked-button class="room-btn wide-only" (click)="openRoom()">
@@ -117,6 +119,11 @@
               @if (game.pgn && loggedIn) {
                 <button mat-menu-item class="room-item" (click)="openRoom()">
                   <mat-icon>groups</mat-icon><span>{{ 'analysisRoom.start' | translate }}</span>
+                </button>
+              }
+              @if (game.pgn && !present.link()) {
+                <button mat-menu-item class="present-item" (click)="present.open()">
+                  <mat-icon>present_to_all</mat-icon><span>{{ 'present.title' | translate }}</span>
                 </button>
               }
               <!-- „Original öffnen“ steht auf allen Breiten hier (v1-rk-first-view-lead-long-mobile, seit UI-Sweep 2026-11-10
@@ -307,7 +314,7 @@
               @let gameOnly = splitShown() && view.mode() === 'line' && !!l?.variation()?.length;
               <app-chess-board [(turned)]="turned" [fenTool]="false" class="board-tapnav" [fen]="l && !gameOnly ? l.fen(service.currentFen) : service.currentFen"
                                [lastMove]="(gameOnly ? null : l?.lastMove()) ?? service.lastMove" [flipped]="flipped" [playable]="true" [clickToMove]="!coarsePointer"
-                               [arrows]="l && !gameOnly ? l.arrows() : bestArrows()" [badge]="l ? null : moveBadge()"
+                               [arrows]="gameOnly ? bestArrows() : boardArrows(l ? l.arrows() : bestArrows())" [badge]="l ? null : moveBadge()"
                                (userMove)="onFirstBoardMove($event)"
                                (pointerdown)="onBoardPointerDown($event)" (pointerup)="onBoardTap($event)"
                                (pointercancel)="tapStart = null" />

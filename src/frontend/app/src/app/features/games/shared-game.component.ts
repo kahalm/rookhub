@@ -71,6 +71,9 @@ import { MatDialog } from '@angular/material/dialog';
 import { BoardGripComponent } from '../../shared/board-view/board-grip.component';
 import { BoardViewService } from '../../shared/board-view/board-view.service';
 import { SecondBoardComponent } from '../../shared/board-view/second-board.component';
+import { PresentView, HasPresentation, movesText, shapeArrows } from '../../shared/present/present-frame';
+import { PresentService } from '../../shared/present/present.service';
+import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
 import { moveName } from '../../shared/board-view/move-name';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { formatResult } from '../../shared/format/result';
@@ -103,7 +106,7 @@ const TAP_MAX_MS = 500;
   templateUrl: './shared-game.component.html',
   styles: [SHARED_GAME_STYLES, OWN_GAME_STYLES]
 })
-export class SharedGameComponent implements OnInit, DoCheck {
+export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
   protected readonly formatResult = formatResult;
   private auth = inject(AuthService);
   private handoff = inject(HandoffService);
@@ -366,6 +369,47 @@ export class SharedGameComponent implements OnInit, DoCheck {
   onFirstBoardMove(move: UserBoardMove): void {
     if (this.splitShown() && this.view.mode() === 'line' && this.live()?.variation().length) this.backToGame();
     this.onBoardMove(move);
+  }
+
+  readonly present = inject(PresentService);
+  private readonly board = viewChild(ChessBoardComponent);
+  presentView(): PresentView | null {
+    const board = this.board(), pgn = this.service.currentGame, g = this.game;
+    if (!board || !pgn || !g) return null;
+    const flipped = board.viewColor === 'black', drawn = shapeArrows(board.drawn());
+    const t = this.training(), a = this.trainingAnalysis();
+    if (t) {
+      const m = t.current();
+      return { fen: a ? a.session.fen(a.base) : t.boardFen(), lastMove: a ? a.session.lastMove() ?? a.lastMove : t.lastMove(), flipped, arrows: drawn,
+        engineArrows: a?.session.arrows().map(x => ({ ...x, color: x.brush })), task: m && { key: `${this.gameId}:${m.ply}`, fen: m.fenBefore } };
+    }
+    const l = this.live(), line = l?.variation() ?? [], shown = this.shownPosition(), at = this.service.currentMoveIndex;
+    return {
+      fen: shown.fen, lastMove: shown.lastMove, flipped, title: `${g.white || '?'} – ${g.black || '?'}`, move: line.length || at >= 0 ? shown.name : null,
+      arrows: [...this.noteArrows().map(x => ({ from: x.from, to: x.to, color: x.brush })), ...drawn],
+      engineArrows: (l ? l.arrows() : this.evalsShown() ? this.bestArrows() : []).map(x => ({ from: x.from, to: x.to, color: x.brush })),
+      moves: movesText(pgn.fens[0], [...pgn.moves.slice(0, at + 1), ...line].map(m => m.san)),
+      comment: this.shownComment(),
+      evaluation: this.liveOn() ? l?.lines()[0]?.evalText : this.evalsShown() && !line.length ? this.review()?.storedHere().sf?.lines[0]?.evalText : null,
+    };
+  }
+
+  private noteMemo: { text: string; arrows: BoardArrow[] } = { text: '', arrows: [] };
+  /** Pfeile und Kreise aus dem Kommentar zum Zug auf dem Brett; dieselbe Liste, solange er sich nicht ändert (Brett-Eingabe). */
+  noteArrows(): BoardArrow[] {
+    const text = this.shownComment() ?? '';
+    if (this.noteMemo.text !== text) this.noteMemo = { text, arrows: parseCalCsl(text).map(s => ({ from: s.orig, to: s.dest ?? s.orig, brush: s.brush })) };
+    return this.noteMemo.arrows;
+  }
+  private shownComment(): string | null | undefined {
+    return this.study.active() ? this.study.node()?.comment : this.live()?.variation().length ? null : this.service.currentGame?.comments?.[this.service.currentMoveIndex];
+  }
+  private boardMemo: { note: BoardArrow[]; engine: BoardArrow[]; all: BoardArrow[] } | null = null;
+  boardArrows(engine: BoardArrow[]): BoardArrow[] {
+    const note = this.noteArrows(), m = this.boardMemo;
+    if (m?.note === note && m.engine === engine) return m.all;
+    this.boardMemo = { note, engine, all: note.length ? [...note, ...engine] : engine };
+    return this.boardMemo.all;
   }
 
   splitShown(): boolean { return this.own && this.view.split() && !this.training(); }

@@ -940,6 +940,17 @@ describe('SharedGameComponent', () => {
     expect((await openOwn('blind', {}, {}, doneEvals)).page.evalsShown()).toBeFalse();
   });
 
+  it('own game: arrows in a comment show on the board and for the audience, only at their move', async () => {
+    const { page } = await openOwn(null, {}, { pgn: '1. e4 {Gut. [%cal Gd2d4] [%csl Re4]} e5 2. Nf3 Nc6 *' });
+    page.goToMove(0);
+    const engine: never[] = [];
+    expect(page.boardArrows(engine)).toEqual([{ from: 'd2', to: 'd4', brush: 'green' }, { from: 'e4', to: 'e4', brush: 'red' }]);
+    expect(page.boardArrows(engine)).withContext('dieselbe Liste').toBe(page.boardArrows(engine));
+    expect(page.presentView()?.arrows).toEqual([{ from: 'd2', to: 'd4', color: 'green' }, { from: 'e4', to: 'e4', color: 'red' }]);
+    page.goToMove(1);
+    expect(page.boardArrows(engine)).toBe(engine);
+  });
+
   it('own game: evaluations stay off until the profile setting has arrived', async () => {
     const { fixture, http } = await setup(true, true);
     const page = fixture.componentInstance;

@@ -1,3 +1,6 @@
+import type { DrawShape } from 'chessground/draw';
+import { presentScores } from '../../shared/present/present-scores';
+import { PresentTask, PresentView, shapeArrows } from '../../shared/present/present-frame';
 import { Chess } from 'chess.js';
 import { Key } from 'chessground/types';
 import { applyUci, tryFreeMove } from './puzzle-move.util';
@@ -38,6 +41,10 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
   /** Kennung der aufgesetzten Aufgabe fürs Brett (`[taskKey]`): wechselt sie, löscht das Brett die Feld-Auswahl des
    *  Trainingsmodus (grüner Ring). „Nochmal“ an derselben Aufgabe ergibt dieselbe Kennung. */
   boardTaskKey = '';
+  /** Die Aufgabe für eine Präsentation: ihre Stellung steht erst, wenn gelöst werden kann. `null` = nichts zu lösen (Info-Linie). */
+  private presentTask: PresentTask | null = null;
+  /** Aufgabe, die während einer Präsentation auf dem Brett stand und deshalb nicht zählt. */
+  private unscoredTask: string | null = null;
   /** Selbst zu Ende gelöst, aber zu einem Zug alle drei Tipps geholt ({@link HintLadder.failsSolve}): gewertet als
    *  nicht gelöst (FAILED), die Statuskarte zeigt trotzdem „Correct (kind of)“ (Wunsch 2026-11-23). */
   solvedWithAllHints = false;
@@ -315,6 +322,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
   /** Neue Aufgabe fürs Brett vermerken (siehe `boardTaskKey`); auch für Aufgaben ohne Lös-Automat (Info-Linien). */
   protected markBoardTask(fen: string, movesStr: string, startPly = 0): void {
     this.boardTaskKey = `${fen}|${movesStr}|${startPly}`;
+    this.presentTask = null;
   }
 
   protected setupSolver(fen: string, movesStr: string, startPly = 0): void {
@@ -329,6 +337,7 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
     this.reviewMode = false;
     this.solverEpoch++;
     this.markBoardTask(fen, movesStr, startPly);
+    this.presentTask = { key: this.boardTaskKey, fen: null };
     this.solutionMoves = movesStr.split(' ');
     this.startPly = clampStartPly(startPly, this.solutionMoves.length);
     this.moveIndex = 0;
@@ -403,7 +412,23 @@ export abstract class BasePuzzleSolver<S extends string = never> extends SolverR
   /** Trainingsstellung merken, dann den Hook der Komponente rufen. */
   private solvingBegins(): void {
     this.initialFen = this.chess.fen();
+    this.presentTask = { key: this.boardTaskKey, fen: this.initialFen, lastMove: this.lastMove };
     this.onSolvingBegins();
+  }
+
+  /** Zählt das Ergebnis der Aufgabe? Was das Publikum mitgelöst hat, zählt auch nach dem Ende der Präsentation nicht. */
+  protected scored(): boolean {
+    if (!presentScores()) this.unscoredTask = this.boardTaskKey;
+    return this.unscoredTask !== this.boardTaskKey;
+  }
+
+  /** Eigene Pfeile auf dem Brett der Seite. */
+  protected drawnShapes(): readonly DrawShape[] { return []; }
+
+  presentView(): PresentView | null {
+    return this.boardTaskKey ? {
+      fen: this.actualFen, flipped: this.orientation === 'black', lastMove: this.lastMove, arrows: shapeArrows(this.drawnShapes()), task: this.presentTask,
+    } : null;
   }
 
   protected beginSolving(): void {

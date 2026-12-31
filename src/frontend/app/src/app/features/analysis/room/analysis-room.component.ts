@@ -1,3 +1,4 @@
+import { HasPresentation, PresentView, movesText, shapeArrows } from '../../../shared/present/present-frame';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -35,7 +36,7 @@ import { AnalysisMoveTreeComponent, MoveTreeAction, MoveTreeMarker } from '../an
 import { NodeShapes, PgnShape, treeWithShapes } from '../analysis-game-pgn';
 import { engineArrows, evalBar, legalDests, TerminalState, terminalStateOf } from '../analysis-readout';
 import { AnalysisSettings, DEPTH_OPTIONS } from '../analysis-settings';
-import { AnalysisNode, numberedSan, playUci, toDto } from '../analysis-tree';
+import { AnalysisNode, numberedSan, playUci, toDto, pathTo } from '../analysis-tree';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { boardMove } from '../analysis-line-model';
@@ -101,7 +102,7 @@ export function participantLabels(people: readonly { id: string; name: string }[
   templateUrl: './analysis-room.component.html',
   styleUrl: './analysis-room.component.scss',
 })
-export class AnalysisRoomComponent implements OnInit, OnDestroy {
+export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly rooms = inject(AnalysisRoomService);
@@ -984,6 +985,20 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   retryEngine(): void {
     if (this.engineActive && !this.terminal) this.startEngine();
     this.cdr.markForCheck();
+  }
+
+  presentView(): PresentView | null {
+    if (!this.loaded) return null;
+    // Farben der Teilnehmer (`p0` …) kennt nur der Raum: fürs Publikum die nächste gewöhnliche.
+    const plain = (brush?: string) => brush?.startsWith('p') ? { B: 'blue', R: 'red', G: 'green', Y: 'yellow' }[ROOM_PGN_COLORS[Number(brush.slice(1))]] : brush;
+    const engine = (s: DrawShape) => !!s.brush?.startsWith('eng-');
+    return {
+      fen: this.boardFen, flipped: this.orientation === 'black', title: this.state.title, move: this.currentLabel, lastMove: this.lastMove,
+      arrows: shapeArrows([...this.shapes.filter(s => !engine(s)), ...this.userShapes].map(s => ({ ...s, brush: plain(s.brush) }))),
+      engineArrows: shapeArrows(this.shapes.filter(engine).map(s => ({ ...s, brush: s.brush!.slice(4) }))),
+      moves: movesText(this.root.fen, pathTo(this.current).map(n => n.san)), comment: this.currentComments.map(c => c.text).join('\n'),
+      evaluation: this.evalKnown && this.engineActive ? this.evalText : null,
+    };
   }
 
   shortcuts(): ShortcutId[] { return available([this.loaded, 'previous', 'next'], [this.loaded && (this.state.drives || this.state.privateTry), 'privateTry']); }
