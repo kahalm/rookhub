@@ -47,6 +47,8 @@
 
 .quiz-count { margin-left: 2px; }
 
+.solved { width: 18px; height: 18px; font-size: 18px; color: var(--rh-success, var(--mat-sys-primary)); }
+
 /* Calc-Serie (Noel): Ausgabe-Marker im Kapitel-Kopf. */
 .calc-series-video {
   margin-left: 4px;
@@ -133,6 +135,8 @@
   font-size: 0.82rem;
 }
 
+.line-grid--edit { grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }   /* vier Aktionen je Kachel */
+
 .line-tile {
   display: flex;
   flex-direction: column;
@@ -196,7 +200,7 @@
 
 @media (max-width: 599.98px) {
   .lines { padding-left: 0; }
-  .line-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .line-grid, .line-grid--edit { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 }
 
 .pill {

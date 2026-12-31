@@ -132,6 +132,11 @@
                   <mat-icon>groups</mat-icon><span>{{ 'analysisRoom.start' | translate }}</span>
                 </button>
               }
+              @if (game.pgn && loggedIn) {
+                <button mat-menu-item class="to-course" (click)="toCourse()">
+                  <mat-icon>library_add</mat-icon><span>{{ 'courses.take.action' | translate }}</span>
+                </button>
+              }
               <!-- „Original öffnen“ steht auf allen Breiten hier (v1-rk-first-view-lead-long-mobile, seit UI-Sweep 2026-11-10
                    d10-rk-partiekopf-fuenf-sekundaerknoepfe auch am PC). -->
               @if (game.sourceUrl) {

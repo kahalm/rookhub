@@ -336,6 +336,7 @@ export const ROUTES = [
     expectedFailures: [/^GET \/api\/woodpecker\/\d+\/recaps\/0\/next(\?\S*)? → 404$/] }),
   r('rookhub', '/catalog', 'user', { main: ['.catalog .item-list .item-row', '.catalog .catalog-empty', '.catalog mat-card:not(.admin-card) .empty-state', '.catalog mat-card:not(.admin-card) app-load-error', '.catalog mat-card:not(.admin-card) p.empty'] }),
   r('rookhub', '/courses/{bookId}', 'user', { main: ['.detail-page .head-card .actions button', '.detail-page .head-card', '.detail-page .center', '.detail-page > mat-card'] }),
+  r('rookhub', '/courses/{bookId}/lines/new', 'user', { main: ['.editor .board', '.editor .header'] }),
   r('rookhub', '/courses/{bookId}/browse', 'user', { main: COURSE_BROWSE }),
   r('rookhub', '/courses/{bookId}/flashcards', 'user', { main: ['.fc-study .fc-study-card', '.fc-sheets:not(.fc-sheets--screen-hidden) .fc-card', '.fc-page .fc-center'] }),
   r('rookhub', '/courses/{bookId}/sequential', 'user', { main: PUZZLE_BOARD }),

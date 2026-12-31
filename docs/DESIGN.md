@@ -2278,6 +2278,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   „Speichern“, ohne Tempo gesperrt mit Grund in der Knopfleiste (`.why`).
 
 - `index.html` theme-color `#3f51b5`.
+- **Linien-Editor** (`/courses/:id/lines/…`): Brett links, rechts Zugfolge, „Ab dieser Stellung lösen“, Kommentar zur gezeigten Stellung, Titel und
+  Kapitel; am Handy untereinander, das Brett zuerst. „Speichern“ steht im Kopf und ist ohne Änderung gesperrt; warum es sonst nicht geht, sagt eine
+  leise Zeile darunter. Löserzüge halbfett, der Beginn der Aufgabe mit Fähnchen, Alternativen als „oder …“ mit ✕ hinter ihrem Zug. Ein
+  abweichender Zug wird nie still übernommen, über der Zugfolge steht die Wahl „Auch richtig“ / „Ab hier damit weiter“.
+- **Zeichnen auf dem Brett** ohne rechte Maustaste: Schalter `draw` in der Zugleiste, darunter vier Farbfelder (40 px, Finger 48 px) in den Farben
+  der Pfeile; Ziehen = Pfeil, Tippen = Feld, noch einmal = weg. Solange der Schalter an ist, zieht das Brett keine Figuren.
+- **Gelöst von Hand:** an der Linienkachel ein Haken `check_circle` in `--rh-success`; Kapitelmenü „Als gelöst markieren“ mit Rückfrage und Zahl, in
+  der Auswahlleiste „Gelöst“/„Ungelöst“ ohne Rückfrage. Danach immer eine Meldung mit „Rückgängig“ (10 s).
 - Kurs-Detailseite, aufgeklapptes Kapitel (1.089.0): Linien als Raster kleiner Diagramme statt FEN-Text (5.12 „FEN nie roh
   anzeigen“) — statisches SVG (`app-flashcard-board`, Brett-Design des Nutzers als flaches Thema, Figurensatz), Seite am Zug
   unten; `auto-fill` ≥ 132 px, am Handy zwei Spalten ohne Einzug; Kachel umrandet (Radius 8) und als Ganzes Link zur Linie
@@ -3642,3 +3650,4 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2026-12-31 | 1.245.0 · Entscheidungen zu vier Fragen (d15) | „Bewertung zeigen“ am Analysebrett nur ohne laufende Engine (5.12); Bretter von 200 bis unter 300 px mit Koordinaten in 9 px dicht an der Ecke, im E-Ink-Modus ohne (3.6, 5.12); Dialoge mit drei oder mehr Knöpfen unter 480 px untereinander, Hauptknopf oben, „Zeit ist um“ 560 px breit (5.6); Pläne im niedrigen Fenster: Regler und Ankreuzfeld hinter einem Aufklappknopf in der Zählerzeile, Vorlauf höchstens 256 px (4.6, 8.1) | Der Knopf zeigte, was schon dastand; Koordinaten lagen auf den Figuren; Hauptknopf allein in Zeile 2; Brett begann erst unter 40 % der Höhe | Entscheidung des Users 31.12., /ui-design-check d15 |
 | 2026-12-31 | 1.245.5 | Analysebrett: „Zurück“ vorn im Kopf statt als Knopf in voller Breite über der Engine (8.1) | Regel „Zurück-Weg auf Unterseiten“; der Balken schob Engine und Züge nach unten | Durchklicken 31.12. |
 | 2026-12-31 | 1.245.6 · Rückfragen, Timer | Bestätigen-Knopf übernimmt das Wort des auslösenden Knopfs, auch bei Timer, Freunden, Favoriten, Aufgabenblättern, Teilen-Links, Importen (5.6); Einheit im Feld als `matTextSuffix` (5.6) | Die Rückfragen zeigten nur „OK“ | Durchklicken 31.12. |
+| 2027-01-01 | Kurs-Editor | Linien-Editor, Zeichenmodus am Brett, „gelöst“ von Hand mit „Rückgängig“ (8.1) | Eigene Kurse ließen sich nur als Stellungsliste oder PGN füllen | Nutzerwunsch |

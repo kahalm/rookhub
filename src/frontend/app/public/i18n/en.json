@@ -252,7 +252,10 @@
     "room_participant_mismatch": "This participant belongs to another browser — reload the page.",
     "room_lines_throttled": "Engine lines are being sent too often.",
     "room_not_owner": "Only the owner of the room can do this.",
-    "worksheet_conflict": "Someone else changed this worksheet in the meantime. It has been reloaded — please check and try again."
+    "worksheet_conflict": "Someone else changed this worksheet in the meantime. It has been reloaded — please check and try again.",
+    "course_line_invalid": "This line cannot be saved like this: a move, an alternative or an arrow is not valid.",
+    "course_line_changed": "This line was changed elsewhere in the meantime.",
+    "course_not_editable": "The lines of this course cannot be changed. Copy the course first."
   },
   "common": {
     "datePicker": {
@@ -3040,6 +3043,96 @@
       "download": "Download as e-book (EPUB)",
       "generating": "Creating e-book …",
       "failed": "Could not create the e-book."
+    },
+    "editor": {
+      "titleNew": "Add line",
+      "titleEdit": "Edit line",
+      "newShort": "Line",
+      "back": "Back to the course",
+      "try": "Try it",
+      "another": "Next line in this chapter",
+      "start": "Start",
+      "moves": "Moves of the line",
+      "noMoves": "Play the moves on the board.",
+      "notLegal": "This diagram is not a legal position: only texts and arrows can be changed.",
+      "solveFrom": "solve from here",
+      "solveHere": "Solve from this position",
+      "infoOnly": "Show only",
+      "solveHelp": "The moves before this point are played for the learner, the rest is asked. The bold moves are the ones to find. “Show only” makes the line an explanation without a task.",
+      "needsSolution": "After the start of the task there is no move to solve yet.",
+      "intro": "Introduction (before the first move)",
+      "commentAfter": "Comment after {{move}}",
+      "name": "Title",
+      "chapter": "Chapter",
+      "altOr": "or {{move}}",
+      "altRemove": "Stop accepting {{move}}",
+      "cut": "Delete moves from here",
+      "cutConfirm": "Delete all moves after this position, with their comments and arrows?",
+      "choice": {
+        "title": "{{move}} is not the move of this line.",
+        "alt": "Also correct",
+        "replace": "Continue with it from here"
+      },
+      "draw": {
+        "toggle": "Draw arrows and squares",
+        "hint": "Drag = arrow, tap = square",
+        "clear": "Remove arrows and squares",
+        "green": "Green",
+        "red": "Red",
+        "blue": "Blue",
+        "yellow": "Yellow"
+      },
+      "position": {
+        "title": "Starting position",
+        "fen": "Paste a FEN",
+        "badFen": "This is not a legal position.",
+        "confirm": "A new starting position removes all moves, comments and arrows of this line. Continue?"
+      },
+      "saved": "Line saved.",
+      "saveFailed": "The line could not be saved.",
+      "conflict": "This line was changed elsewhere in the meantime.",
+      "conflictReload": "Load the other version",
+      "conflictOverwrite": "Keep mine",
+      "solvedBefore": "You have already solved this line, and its task is different now. Mark it as unsolved?",
+      "keepSolved": "Keep as solved",
+      "discard": "There are unsaved changes. Leave anyway?",
+      "empty": "This course is still empty. Create a line with “Add line” or paste positions with “Add chapter”."
+    },
+    "solved": {
+      "markSolved": "Mark as solved",
+      "markUnsolved": "Mark as unsolved",
+      "short": "Solved",
+      "shortNot": "Unsolved",
+      "isSolved": "Solved",
+      "confirm": "Mark the {{count}} open lines of the chapter “{{name}}” as solved?",
+      "confirmOne": "Mark the {{count}} open line of the chapter “{{name}}” as solved?",
+      "done": "{{count}} lines marked as solved.",
+      "doneOne": "{{count}} line marked as solved.",
+      "undone": "{{count}} lines marked as unsolved.",
+      "undoneOne": "{{count}} line marked as unsolved.",
+      "nothing": "Nothing to change.",
+      "undoFailed": "This can no longer be undone.",
+      "failed": "The progress could not be changed."
+    },
+    "copy": {
+      "menu": "Copy as my own course",
+      "menuEdit": "Copy and edit",
+      "title": "Copy course",
+      "hint": "In the copy you can change every line. This course stays as it is.",
+      "withProgress": "Take my progress along",
+      "defaultName": "{{name}} (copy)",
+      "done": "Course “{{name}}” created.",
+      "failed": "The course could not be copied."
+    },
+    "take": {
+      "action": "Into a course",
+      "title": "Take into a course",
+      "hint": "The line opens in the editor, where you can check it before saving.",
+      "target": "Course",
+      "newCourse": "New course …",
+      "button": "Continue",
+      "noMoves": "There are no moves to take over.",
+      "createFailed": "The course could not be created."
     }
   },
   "calc": {

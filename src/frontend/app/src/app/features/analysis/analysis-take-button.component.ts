@@ -5,10 +5,13 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import type { TakeMovesResult } from '../repertoire/take/take-moves-dialog.component';
 import { TakeMovesService } from '../repertoire/take/take-moves.service';
+import { draftFromNode } from '../courses/line-editor/take-to-course.util';
+import { TakeToCourseService } from '../courses/line-editor/take-to-course.service';
 import { isStandardStart } from './analysis-game-pgn';
 import { AnalysisNode, numberedSan, pathTo } from './analysis-tree';
 
-/** „Bis … ins Repertoire“: die Züge ab der Grundstellung bis zur gezeigten Stellung übernehmen. */
+/** „Bis … ins Repertoire“: die Züge ab der Grundstellung bis zur gezeigten Stellung übernehmen. „In einen Kurs“: die ganze Linie durch
+ *  die gezeigte Stellung, aus jeder Ausgangsstellung. */
 @Component({
   selector: 'app-analysis-take-button',
   standalone: true,
@@ -19,8 +22,9 @@ import { AnalysisNode, numberedSan, pathTo } from './analysis-tree';
       @if (saved(); as name) { <p role="status"><mat-icon aria-hidden="true">check</mat-icon>{{ 'reading.second.taken' | translate: { name } }}</p> }
       @else { <button mat-stroked-button type="button" (click)="take(path)"><mat-icon>playlist_add</mat-icon>{{ 'repertoire.take.button' | translate: { move: (last() | san:'text') } }}</button> }
     }
+    @if (hasLine()) { <button mat-button type="button" class="to-course" (click)="toCourse()"><mat-icon>library_add</mat-icon>{{ 'courses.take.action' | translate }}</button> }
   `,
-  styles: [`:host:empty { display: none; } :host { display: block; margin-top: 8px; } p { display: flex; align-items: center; gap: 4px; min-height: 40px; margin: 0; font-size: 0.875rem; }`],
+  styles: [`:host:empty { display: none; } :host { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 8px; } p { display: flex; align-items: center; gap: 4px; min-height: 40px; margin: 0; font-size: 0.875rem; }`],
 })
 export class AnalysisTakeButtonComponent {
   private readonly service = inject(TakeMovesService);
@@ -30,6 +34,10 @@ export class AnalysisTakeButtonComponent {
   readonly side = input<'white' | 'black'>('white');
   /** Repertoire, aus dem man kommt. */
   readonly home = input<number | null>(null);
+
+  private readonly courseTarget = inject(TakeToCourseService);
+  readonly hasLine = computed(() => { this.version(); const n = this.node(); return !!n.parent || n.children.length > 0; });
+  toCourse(): void { void this.courseTarget.open(draftFromNode(this.node())); }
 
   private readonly path = computed(() => { this.version(); return pathTo(this.node()); });
   readonly moves = computed(() => {

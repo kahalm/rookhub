@@ -57,7 +57,7 @@ let linkResult: { ebookId: number | null; ebookTitle: string | null; linked: num
 function make(api: Record<string, unknown> = {}, dialogResult: unknown = false,
               detailOver: Partial<CourseDetail> = {},
               series: { calc?: Record<string, unknown>; calcEditions?: Record<string, unknown> } = {},
-              query: Record<string, string> = {}) {
+              query: Record<string, string> = {}, extra: Record<string, unknown> = {}) {
   const calls: string[] = [];
   const warnings: string[] = [];
   /** Rückfrage (ConfirmService): antwortet sofort; Vorgabe „ja", ein Test stellt `answer` um. */
@@ -101,6 +101,8 @@ function make(api: Record<string, unknown> = {}, dialogResult: unknown = false,
     confirm as never,
     { has: (perm: string) => perm === 'weeklyposts.manage' } as never,
     { getAll: () => { calls.push('weeklyList'); return of([{ scheduledAt: '2026-10-09T17:00:00Z' }]); } } as never,
+    { mark: (id: number, solved: boolean, target: unknown) => { calls.push(`mark:${id}:${solved}:${JSON.stringify(target)}`); return of(undefined); } } as never,
+    { copyCourse: (id: number, name: string, p: boolean) => { calls.push(`copy:${id}:${name}:${p}`); return of({ bookId: 99, displayName: name }); }, ...extra } as never,
   );
   return { component, calls, warnings, confirm };
 }
@@ -115,6 +117,29 @@ describe('CourseDetailComponent', () => {
     const before = calls.length;
     await component.createWeeklyFromChapter({ name: 'Stellungen', solverIndex: null } as never);
     expect(calls.length).toBe(before);
+  });
+
+  it('Kapitel und Auswahl von Hand als gelöst markieren: Rückfrage nur beim Kapitel, danach frisch laden', () => {
+    const { component, calls, confirm } = make({}, false, { isCalculation: false });
+    component.ngOnInit();
+    component.markChapterSolved(chapter({ quizCount: 5, solvedCount: 2 }));
+    expect(confirm.ask.calls.mostRecent().args[1]).toEqual({ name: 'Kapitel 1', count: 3 });
+    expect(calls).toContain('mark:58:true:{"chapter":"Kapitel 1"}');
+    expect(calls.filter(c => c === 'getDetail').length).toBe(2);
+    component.toggleSelecting();
+    component.setLineSelected([line({ id: 11 }), line({ id: 12 })], true);
+    component.markSelected(false);
+    expect(calls).toContain('mark:58:false:{"lineIds":[11,12]}');
+    expect(component.selecting).toBeFalse();
+    expect(confirm.ask).toHaveBeenCalledTimes(1);
+  });
+
+  it('Kurs kopieren: Name aus dem Dialog, danach zur Kopie', async () => {
+    const { component, calls } = make({}, { name: 'Meins', withProgress: true }, { isCalculation: false });
+    component.ngOnInit();
+    await component.copyCourse();
+    expect(calls).toContain('copy:58:Meins:true');
+    expect(component.busy).toBeFalse();
   });
 
   it('„Als Baum herunterladen“ fragt erst nach dem Umfang; Abbrechen lädt nichts (1.175.0)', () => {

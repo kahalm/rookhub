@@ -157,6 +157,9 @@ export const routes: Routes = [
   { path: 'courses/:bookId/browse', loadComponent: () => import('./features/courses/course-browse.component').then(m => m.CourseBrowseComponent), canActivate: [authGuard, menuGuard('courses'), courseLanguageReadyGuard] },
   { path: 'courses/:bookId', loadComponent: () => import('./features/courses/course-detail.component').then(m => m.CourseDetailComponent), canActivate: [authGuard, menuGuard('courses'), courseLanguageReadyGuard] },
   // MUSS vor der :mode-Route stehen, sonst landet „calc" im Buch-Puzzle-Solver.
+  // Vor `courses/:bookId/:mode` und den Kapitel-Routen: `lines` ist kein Modus.
+  { path: 'courses/:bookId/lines/new', loadComponent: () => import('./features/courses/line-editor/line-editor.component').then(m => m.LineEditorComponent), canActivate: [authGuard, menuGuard('courses')], canDeactivate: [unsavedChangesGuard] },
+  { path: 'courses/:bookId/lines/:lineId/edit', loadComponent: () => import('./features/courses/line-editor/line-editor.component').then(m => m.LineEditorComponent), canActivate: [authGuard, menuGuard('courses')], canDeactivate: [unsavedChangesGuard] },
   { path: 'courses/:bookId/flashcards', loadComponent: () => import('./features/courses/flashcards/flashcards.component').then(m => m.FlashcardsComponent), canActivate: [authGuard, menuGuard('courses'), courseLanguageReadyGuard] },
   { path: 'courses/:bookId/calc', loadComponent: () => import('./features/courses/calc/calculation.component').then(m => m.CalculationComponent), canActivate: [coursePlayGuard, courseLanguageReadyGuard] },
   { path: 'courses/:bookId/chapter/:chapterIndex/:mode', loadComponent: () => import('./features/puzzles/book-puzzle.component').then(m => m.BookPuzzleComponent), canActivate: [coursePlayGuard, courseLanguageReadyGuard] },

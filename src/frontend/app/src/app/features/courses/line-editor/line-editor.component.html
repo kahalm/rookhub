@@ -1,0 +1,124 @@
+<div class="editor">
+  <div class="header">
+    <a mat-icon-button class="back" [routerLink]="['/courses', bookId]" [queryParams]="backParams()" [appIconLabel]="'courses.editor.back' | translate"><mat-icon>arrow_back</mat-icon></a>
+    <div class="title">
+      <h1>{{ (lineId() ? 'courses.editor.titleEdit' : 'courses.editor.titleNew') | translate }}</h1>
+      @if (courseName()) { <span class="sub" [attr.title]="courseName()">{{ courseName() }}</span> }
+    </div>
+    @if (draft()) {
+      @if (lineId() && !dirty()) {
+        <a mat-icon-button class="try" [routerLink]="['/puzzles/book', lineId()]" [appIconLabel]="'courses.editor.try' | translate"><mat-icon>play_arrow</mat-icon></a>
+        <button mat-icon-button type="button" class="another" (click)="another()" [appIconLabel]="'courses.editor.another' | translate"><mat-icon>add</mat-icon></button>
+      }
+      <div class="save-wrap">
+        <button mat-flat-button color="primary" type="button" class="save" [disabled]="saving() || !dirty() || !!problem()" (click)="save()">
+          <mat-icon>check</mat-icon>{{ 'common.save' | translate }}
+        </button>
+      </div>
+    }
+  </div>
+
+  @if (loadError() !== null) {
+    <app-load-error [error]="loadError()" (retry)="load()" />
+  } @else if (!draft()) {
+    <app-loading-spinner />
+  } @else {
+    @let d = draft()!;
+    @if (problem(); as why) { <p class="why" role="status">{{ why | translate }}</p> }
+    @if (conflict()) {
+      <div class="notice" role="alert">
+        <span>{{ 'courses.editor.conflict' | translate }}</span>
+        <button mat-button type="button" (click)="reload()">{{ 'courses.editor.conflictReload' | translate }}</button>
+        <button mat-button type="button" (click)="overwrite()">{{ 'courses.editor.conflictOverwrite' | translate }}</button>
+      </div>
+    }
+    <div class="layout">
+      <section class="board-col">
+        <div class="board">
+          <app-analysis-board [fen]="position().fen" [orientation]="orientation()" [turnColor]="turn()" [dests]="dests()" [lastMove]="lastMove()" [check]="check()"
+                              [flippable]="true" (flip)="flip()" [userShapes]="shapes()" (userShapesChange)="onShapes($event)" (moveMade)="onMove($event)" />
+          @if (color()) { <app-board-draw-layer [orientation]="orientation()" (drawn)="onDrawn($event)" /> }
+        </div>
+        <div class="nav">
+          <app-move-nav [atStart]="ply() === 0" [atEnd]="ply() === d.moves.length" (first)="go(0)" (previous)="go(ply() - 1)" (next)="go(ply() + 1)" (last)="go(d.moves.length)" />
+          <button mat-icon-button type="button" class="draw" [class.on]="color()" [attr.aria-pressed]="!!color()" (click)="toggleDraw()" [appIconLabel]="'courses.editor.draw.toggle' | translate"><mat-icon>draw</mat-icon></button>
+          <button mat-icon-button type="button" class="more" [matMenuTriggerFor]="more" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
+          <mat-menu #more="matMenu">
+            <button mat-menu-item type="button" class="setup" (click)="setPosition()"><mat-icon>grid_on</mat-icon><span>{{ 'courses.editor.position.title' | translate }}</span></button>
+            <button mat-menu-item type="button" class="clear-shapes" [disabled]="!shapes().length" (click)="onShapes([])"><mat-icon>ink_eraser</mat-icon><span>{{ 'courses.editor.draw.clear' | translate }}</span></button>
+            <button mat-menu-item type="button" class="cut" [disabled]="ply() === d.moves.length" (click)="cutHere()"><mat-icon>content_cut</mat-icon><span>{{ 'courses.editor.cut' | translate }}</span></button>
+          </mat-menu>
+        </div>
+        @if (color(); as active) {
+          <div class="palette" role="group" [attr.aria-label]="'courses.editor.draw.toggle' | translate">
+            @for (c of colors; track c) {
+              <button type="button" [class]="'swatch ' + c" [attr.aria-pressed]="c === active" [attr.aria-label]="'courses.editor.draw.' + c | translate" (click)="color.set(c)">
+                @if (c === active) { <mat-icon>check</mat-icon> }
+              </button>
+            }
+            <span class="hint">{{ 'courses.editor.draw.hint' | translate }}</span>
+          </div>
+        }
+      </section>
+
+      <section class="side">
+        @if (choice(); as c) {
+          <div class="choice" role="group" [attr.aria-label]="'courses.editor.choice.title' | translate: { move: (c.san | san) }">
+            <p>{{ 'courses.editor.choice.title' | translate: { move: (c.san | san) } }}</p>
+            @if (canAlt()) {
+              <button mat-stroked-button type="button" class="as-alt" (click)="chooseAlt()"><mat-icon>done_all</mat-icon>{{ 'courses.editor.choice.alt' | translate }}</button>
+            }
+            <button mat-stroked-button type="button" class="as-main" (click)="chooseMain()"><mat-icon>content_cut</mat-icon>{{ 'courses.editor.choice.replace' | translate }}</button>
+            <button mat-button type="button" (click)="choice.set(null)">{{ 'common.cancel' | translate }}</button>
+          </div>
+        }
+        <div class="moves" [attr.aria-label]="'courses.editor.moves' | translate" role="group">
+          <button type="button" class="mv root" [class.active]="ply() === 0" [attr.aria-current]="ply() === 0 ? 'true' : null" (click)="go(0)">
+            {{ 'courses.editor.start' | translate }}@if (d.comments[-1] || d.shapes[-1]) { <mat-icon class="mark" aria-hidden="true">notes</mat-icon> }
+          </button>
+          @if (solves() && d.startPly === -1) { <ng-container [ngTemplateOutlet]="startMark" /> }
+          @for (m of line(); track $index) {
+            <span class="item">
+              @if (m.number) { <span class="no">{{ m.number }}</span> }
+              <button type="button" class="mv" [class.active]="ply() === $index + 1" [class.solve]="m.solve" [attr.aria-current]="ply() === $index + 1 ? 'true' : null" (click)="go($index + 1)">
+                {{ m.san | san }}@if (m.noted) { <mat-icon class="mark" aria-hidden="true">notes</mat-icon> }
+              </button>
+              @for (a of m.alts; track a.uci) {
+                <button type="button" class="alt" (click)="removeAlt(m.index, a.uci)" [attr.aria-label]="'courses.editor.altRemove' | translate: { move: (a.san | san: 'spoken') }">
+                  {{ 'courses.editor.altOr' | translate: { move: (a.san | san) } }}<mat-icon aria-hidden="true">close</mat-icon>
+                </button>
+              }
+            </span>
+            @if (solves() && d.startPly === $index) { <ng-container [ngTemplateOutlet]="startMark" /> }
+          } @empty {
+            <span class="hint">{{ (legal() ? 'courses.editor.noMoves' : 'courses.editor.notLegal') | translate }}</span>
+          }
+          <ng-template #startMark><span class="start-mark"><mat-icon aria-hidden="true">flag</mat-icon>{{ 'courses.editor.solveFrom' | translate }}</span></ng-template>
+        </div>
+
+        <div class="start-row">
+          <button mat-stroked-button type="button" class="solve-here" [disabled]="!d.moves.length || (solves() && d.startPly === ply() - 1)" (click)="solveHere()"><mat-icon>flag</mat-icon>{{ 'courses.editor.solveHere' | translate }}</button>
+          <span class="info-wrap"><mat-slide-toggle class="info" [checked]="d.isInfoOnly" (change)="patch({ isInfoOnly: $event.checked })">{{ 'courses.editor.infoOnly' | translate }}</mat-slide-toggle>
+          <app-help-hint [text]="'courses.editor.solveHelp' | translate" /></span>
+        </div>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="comment">
+          <mat-label>@if (ply() === 0) { {{ 'courses.editor.intro' | translate }} } @else { {{ 'courses.editor.commentAfter' | translate: { move: currentMove() | san: 'text' } }} }</mat-label>
+          <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="3" cdkAutosizeMaxRows="10" maxlength="4000" [value]="d.comments[ply() - 1] ?? ''" (input)="setComment($any($event.target).value)"></textarea>
+        </mat-form-field>
+
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="line-title">
+          <mat-label>{{ 'courses.editor.name' | translate }}</mat-label>
+          <input matInput maxlength="300" autocomplete="off" [value]="d.title ?? ''" (input)="patch({ title: $any($event.target).value || null })">
+        </mat-form-field>
+        <mat-form-field appearance="outline" subscriptSizing="dynamic" class="chapter">
+          <mat-label>{{ 'courses.editor.chapter' | translate }}</mat-label>
+          <input matInput maxlength="200" autocomplete="off" [matAutocomplete]="chapterList" [value]="d.chapter ?? ''" (input)="patch({ chapter: $any($event.target).value || null })">
+          <mat-autocomplete #chapterList="matAutocomplete" (optionSelected)="patch({ chapter: $event.option.value })">
+            @for (c of chapterMatches(); track c) { <mat-option [value]="c">{{ c }}</mat-option> }
+          </mat-autocomplete>
+        </mat-form-field>
+      </section>
+    </div>
+  }
+</div>

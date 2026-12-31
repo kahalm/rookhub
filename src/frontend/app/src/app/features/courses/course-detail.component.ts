@@ -41,6 +41,9 @@ import { setThemeKeys } from './course-themes.util';
 import { ClampMoreDirective } from '../../shared/clamp-more/clamp-more.directive';
 import { ChapterRowComponent } from './chapter-row.component';
 import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.component';
+import { CourseSolvedActions } from './course-solved.actions';
+import { CourseAuthoringApi } from './course-authoring-api';
+import type { CopyCourseDialogData, CopyCourseDialogResult } from './copy-course-dialog.component';
 import { copyText } from '../../shared/clipboard.util';
 import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-scope-dialog.component';
 
@@ -107,6 +110,8 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     private confirm: ConfirmService,
     private auth: AuthService,
     private weekly: WeeklyService,
+    private solvedActions: CourseSolvedActions,
+    private authoring: CourseAuthoringApi,
   ) {
     const page = this;
     this.series = new CalcSeriesController({
@@ -201,6 +206,18 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     const ch = this.route.snapshot.queryParamMap?.get('chapter');
     this.pendingChapter = ch != null && ch !== '' && Number.isInteger(Number(ch)) ? Number(ch) : null;
     this.load();
+    // Von Kurs zu Kurs (Kopie, verknüpfter Kurs) behält der Router diese Seite.
+    this.subs.add(this.route.paramMap?.subscribe(p => {
+      const id = Number(p.get('bookId'));
+      if (!id || id === this.bookId) return;
+      this.bookId = id;
+      this.detail = null;
+      this.linesByChapter = {};
+      this.expanded = {};
+      this.selecting = false;
+      this.selectedLineIds = new Set<number>();
+      this.load();
+    }));
   }
 
   /** Solver-Index des Kapitels aus `?chapter=`, das nach dem ersten Laden aufgeklappt wird (danach null). */
@@ -485,6 +502,46 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
         error: () => { this.busy = false; this.fail('courses.detail.resetChapterFailed'); },
       }));
     });
+  }
+
+  /** Kapitel, das man schon kennt: alle offenen Aufgaben auf einmal als gelöst führen. */
+  markChapterSolved(chapter: CourseManageChapter): void {
+    const count = chapter.quizCount - chapter.solvedCount;
+    this.confirm.ask(count === 1 ? 'courses.solved.confirmOne' : 'courses.solved.confirm', { name: this.chapterLabel(chapter), count },
+      { confirm: this.translate.instant('courses.solved.markSolved'), harmless: true }).subscribe(ok => { if (ok) this.mark(true, { chapter: chapter.name }); });
+  }
+
+  /** Die angekreuzten Linien; die Auswahl ist danach erledigt. */
+  markSelected(solved: boolean): void { this.mark(solved, { lineIds: [...this.selectedLineIds] }); }
+
+  private mark(solved: boolean, target: { lineIds: number[] } | { chapter: string | null }): void {
+    this.busy = true;
+    this.subs.add(this.solvedActions.mark(this.bookId, solved, target).subscribe({
+      next: () => { this.busy = false; if (this.selecting) this.toggleSelecting(); this.load(); },
+      error: () => { this.busy = false; },
+    }));
+  }
+
+  /** Eigene, bearbeitbare Fassung dieses Kurses anlegen und dorthin wechseln. */
+  async copyCourse(): Promise<void> {
+    const d = this.detail;
+    if (!d) return;
+    const { CopyCourseDialogComponent } = await import('./copy-course-dialog.component');
+    const data: CopyCourseDialogData = { name: this.translate.instant('courses.copy.defaultName', { name: d.displayName }).slice(0, 200), hasProgress: d.solvedCount > 0 };
+    this.subs.add(this.dialog.open<unknown, CopyCourseDialogData, CopyCourseDialogResult>(CopyCourseDialogComponent, { data, width: '480px', maxWidth: '95vw' })
+      .afterClosed().subscribe(r => {
+        if (!r) return;
+        this.busy = true;
+        // Nicht an die Seite gebunden: die Kopie entsteht auch, wenn man inzwischen weggeht.
+        this.authoring.copyCourse(this.bookId, r.name, r.withProgress).subscribe({
+          next: copy => {
+            this.busy = false;
+            this.snackbar.success(this.translate.instant('courses.copy.done', { name: copy.displayName }));
+            void this.router.navigate(['/courses', copy.bookId]);
+          },
+          error: e => { this.busy = false; this.snackbar.warn(apiErrorText(e, this.translate, 'courses.copy.failed')); },
+        });
+      }));
   }
 
   resetCourse(): void {

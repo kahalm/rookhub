@@ -1,4 +1,4 @@
-import { Component, Input, Output, EventEmitter, OnChanges, OnInit, computed, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnChanges, OnInit, computed, signal, Optional, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MatListModule } from '@angular/material/list';
@@ -8,7 +8,9 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
-import { RepertoireLine } from './repertoire-viewer.service';
+import { RepertoireLine, RepertoireViewerService } from './repertoire-viewer.service';
+import { TakeToCourseService } from '../courses/line-editor/take-to-course.service';
+import { draftFromPgn } from '../courses/line-editor/take-to-course.util';
 import { getRepertoireOffline } from './repertoire-offline.util';
 import { RepertoireTrainingService, LineStateDto } from './repertoire-training.service';
 import {
@@ -190,6 +192,9 @@ type LineStatus = 'new' | 'due' | 'scheduled' | 'paused';
                           }
                         }
                         @if (!offline) {
+                          <button mat-menu-item class="to-course" (click)="toCourse(line)"><mat-icon>library_add</mat-icon>{{ 'courses.take.action' | translate }}</button>
+                        }
+                        @if (!offline) {
                           <button mat-menu-item (click)="shareLine.emit(line)"><mat-icon>share</mat-icon>{{ 'repertoire.shareLine.action' | translate }}</button>
                         }
                         <button mat-menu-item (click)="downloadLine.emit(line)"><mat-icon>download</mat-icon>{{ 'repertoire.downloadLine' | translate }}</button>
@@ -343,7 +348,16 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
   /** Manuelle Trainingsfarb-Overrides je Kapitel (localStorage, pro Gerät). */
   private colorOverrides = signal<Record<string, TrainColor>>({});
 
-  constructor(private training: RepertoireTrainingService) {}
+  constructor(private training: RepertoireTrainingService, @Optional() private viewer?: RepertoireViewerService, @Optional() private courseTarget?: TakeToCourseService) {}
+
+  /** „In einen Kurs“: gelöst wird die eigene Farbe, von der Ausgangsstellung an. */
+  toCourse(line: RepertoireLine): void {
+    const raw = this.viewer?.rawGames[line.gameIndex];
+    const draft = raw ? draftFromPgn(raw, 0, line.opening || null) : null;
+    const own = line.headerColor ?? line.lastMoveSide;
+    const first = draft?.fen.split(' ')[1] ?? 'w';
+    void this.courseTarget?.open(draft && own && own !== first && draft.moves.length > 1 ? { ...draft, startPly: 0 } : draft);
+  }
 
   /** Für den Dialog „Reihenfolge im Training"; `null` nur in Specs, die die Komponente mit `new` bauen. */
   private readonly dialog = injectOptional(MatDialog);

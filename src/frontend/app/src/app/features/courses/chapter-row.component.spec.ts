@@ -49,6 +49,23 @@ describe('ChapterRowComponent', () => {
     expect(el.querySelector('button.expander')!.getAttribute('aria-label')).toBe(el.querySelector('.chapter-name')!.textContent);
   });
 
+  it('Stift nur, wo der Linien-Editor geht, nie an Quizfragen; gelöste Linien tragen einen Haken', async () => {
+    const lines = [line({ id: 11, solved: true }), line({ id: 12, isQuiz: true })];
+    const { fixture, el } = await render({ expanded: true, lines, canManage: true });
+    expect(el.querySelector('.edit-line')).toBeNull();
+    fixture.componentRef.setInput('canEditLines', true);
+    fixture.detectChanges();
+    expect(Array.from(el.querySelectorAll('.edit-line')).map(a => a.getAttribute('href'))).toEqual(['/courses/58/lines/11/edit']);
+    expect(el.querySelectorAll('.solved').length).toBe(1);
+    (el.querySelector('.chapter-actions button:last-of-type') as HTMLElement).click();
+    fixture.detectChanges();
+    expect(document.querySelector('.new-line')!.getAttribute('href')).toBe('/courses/58/lines/new?chapter=Pins');
+    let marked = 0;
+    fixture.componentInstance.markSolved.subscribe(() => marked++);
+    (document.querySelector('.mark-solved') as HTMLElement).click();
+    expect(marked).toBe(1);
+  });
+
   it('aufgeklappt: Linien als Diagramm-Kacheln statt FEN-Text, Löschen nur für Verwalter', async () => {
     const { fixture, el } = await render({ expanded: true, lines: [line(), line({ id: 12, moveCount: 0 })] });
     expect(el.querySelectorAll('.line-grid .line-tile').length).toBe(2);

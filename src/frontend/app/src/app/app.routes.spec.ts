@@ -103,6 +103,8 @@ describe('app.routes', () => {
     expect(await matchedPath('/l/abc')).toBe('l/:token');
     expect(await matchedPath('/friends/3/stats')).toBe('friends/:userId/stats');
     expect(await matchedPath('/courses/403/calc')).toBe('courses/:bookId/calc');
+    expect(await matchedPath('/courses/403/lines/new')).toBe('courses/:bookId/lines/new');
+    expect(await matchedPath('/courses/403/lines/7/edit')).toBe('courses/:bookId/lines/:lineId/edit');
     expect(await matchedPath('/courses/403/flashcards')).toBe('courses/:bookId/flashcards');
     expect(await matchedPath('/prep/31252')).toBe('prep/:id');
   });

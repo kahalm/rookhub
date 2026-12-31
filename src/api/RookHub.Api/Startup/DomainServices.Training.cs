@@ -66,6 +66,9 @@ public static partial class DomainServicesSetup
         services.AddScoped<CourseTranslationJobService>();
         services.AddSingleton<CourseTranslationSignal>();
         services.AddScoped<CourseAuthoringService>();
+        // Kurse von Hand: Linien-Editor, Kopie als eigener Kurs, eigener Fortschritt von Hand.
+        services.AddScoped<CourseLineEditService>();
+        services.AddScoped<CourseManualProgressService>();
         services.AddScoped<CatalogService>();
         services.AddScoped<BookAdminService>();
     }

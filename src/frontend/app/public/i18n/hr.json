@@ -252,7 +252,10 @@
     "room_participant_mismatch": "Ova oznaka sudionika pripada drugom pregledniku — ponovno učitaj stranicu.",
     "room_lines_throttled": "Linije enginea šalju se prečesto.",
     "room_not_owner": "To može samo vlasnik sobe.",
-    "worksheet_conflict": "Netko drugi je u međuvremenu promijenio ovaj list. Ponovno je učitan — provjeri i pokušaj ponovno."
+    "worksheet_conflict": "Netko drugi je u međuvremenu promijenio ovaj list. Ponovno je učitan — provjeri i pokušaj ponovno.",
+    "course_line_invalid": "Linija se ne može ovako spremiti: potez, alternativa ili strelica nije valjana.",
+    "course_line_changed": "Ova je linija u međuvremenu promijenjena drugdje.",
+    "course_not_editable": "Linije ovog tečaja ne mogu se mijenjati. Najprije kopiraj tečaj."
   },
   "common": {
     "datePicker": {
@@ -3040,6 +3043,96 @@
       "download": "Preuzmi kao e-knjigu (EPUB)",
       "generating": "Izrada e-knjige …",
       "failed": "E-knjigu nije bilo moguće izraditi."
+    },
+    "editor": {
+      "titleNew": "Dodaj liniju",
+      "titleEdit": "Uredi liniju",
+      "newShort": "Linija",
+      "back": "Natrag na tečaj",
+      "try": "Isprobaj",
+      "another": "Sljedeća linija u ovom poglavlju",
+      "start": "Početak",
+      "moves": "Potezi linije",
+      "noMoves": "Odigraj poteze na ploči.",
+      "notLegal": "Ovaj dijagram nije pravilna pozicija: mogu se mijenjati samo tekstovi i strelice.",
+      "solveFrom": "rješava se odavde",
+      "solveHere": "Rješavaj od ove pozicije",
+      "infoOnly": "Samo prikaži",
+      "solveHelp": "Potezi prije toga se prikazuju, ostali se traže. Podebljani su potezi koje treba pronaći. „Samo prikaži“ pretvara liniju u objašnjenje bez zadatka.",
+      "needsSolution": "Nakon početka zadatka još nema poteza za rješavanje.",
+      "intro": "Uvod (prije prvog poteza)",
+      "commentAfter": "Komentar nakon {{move}}",
+      "name": "Naslov",
+      "chapter": "Poglavlje",
+      "altOr": "ili {{move}}",
+      "altRemove": "Više ne prihvaćaj {{move}}",
+      "cut": "Obriši poteze odavde",
+      "cutConfirm": "Obrisati sve poteze nakon ove pozicije, s komentarima i strelicama?",
+      "choice": {
+        "title": "{{move}} nije potez ove linije.",
+        "alt": "Također točno",
+        "replace": "Nastavi s njim odavde"
+      },
+      "draw": {
+        "toggle": "Crtaj strelice i polja",
+        "hint": "Povuci = strelica, dodirni = polje",
+        "clear": "Ukloni strelice i polja",
+        "green": "Zelena",
+        "red": "Crvena",
+        "blue": "Plava",
+        "yellow": "Žuta"
+      },
+      "position": {
+        "title": "Početna pozicija",
+        "fen": "Zalijepi FEN",
+        "badFen": "To nije pravilna pozicija.",
+        "confirm": "Nova početna pozicija uklanja sve poteze, komentare i strelice ove linije. Nastaviti?"
+      },
+      "saved": "Linija spremljena.",
+      "saveFailed": "Liniju nije moguće spremiti.",
+      "conflict": "Ova je linija u međuvremenu promijenjena drugdje.",
+      "conflictReload": "Učitaj drugu verziju",
+      "conflictOverwrite": "Zadrži moju",
+      "solvedBefore": "Ova je linija već riješena, a zadatak je sada drugačiji. Označiti je neriješenom?",
+      "keepSolved": "Ostavi riješenom",
+      "discard": "Postoje nespremljene promjene. Svejedno napustiti?",
+      "empty": "Ovaj je tečaj još prazan. Dodaj liniju pomoću „Dodaj liniju“ ili zalijepi pozicije pomoću „Dodaj poglavlje“."
+    },
+    "solved": {
+      "markSolved": "Označi kao riješeno",
+      "markUnsolved": "Označi kao neriješeno",
+      "short": "Riješeno",
+      "shortNot": "Neriješeno",
+      "isSolved": "Riješeno",
+      "confirm": "Označiti {{count}} otvorenih linija poglavlja „{{name}}“ kao riješene?",
+      "confirmOne": "Označiti {{count}} otvorenu liniju poglavlja „{{name}}“ kao riješenu?",
+      "done": "{{count}} linija označeno kao riješeno.",
+      "doneOne": "{{count}} linija označena kao riješena.",
+      "undone": "{{count}} linija označeno kao neriješeno.",
+      "undoneOne": "{{count}} linija označena kao neriješena.",
+      "nothing": "Nema se što promijeniti.",
+      "undoFailed": "To se više ne može poništiti.",
+      "failed": "Napredak nije moguće promijeniti."
+    },
+    "copy": {
+      "menu": "Kopiraj kao vlastiti tečaj",
+      "menuEdit": "Kopiraj i uredi",
+      "title": "Kopiraj tečaj",
+      "hint": "U kopiji možeš mijenjati svaku liniju. Ovaj tečaj ostaje kakav jest.",
+      "withProgress": "Ponesi moj napredak",
+      "defaultName": "{{name}} (kopija)",
+      "done": "Tečaj „{{name}}“ stvoren.",
+      "failed": "Tečaj nije moguće kopirati."
+    },
+    "take": {
+      "action": "U tečaj",
+      "title": "Preuzmi u tečaj",
+      "hint": "Linija se otvara u uređivaču, gdje je provjeriš prije spremanja.",
+      "target": "Tečaj",
+      "newCourse": "Novi tečaj …",
+      "button": "Dalje",
+      "noMoves": "Nema poteza za preuzimanje.",
+      "createFailed": "Tečaj nije moguće stvoriti."
     }
   },
   "calc": {
