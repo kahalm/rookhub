@@ -18,6 +18,12 @@ Ohne Rückfrage machbar, je etwa eine Stunde oder weniger.
 
 Derzeit keine; die nächste freie Nummer ist K43.
 
+- [ ] **K-E2E · Acht veraltete E2E-Tests nachziehen** (rot seit dem Lauf vom 31.12.2026)
+  Die Oberfläche hat sich mit den PRs 69, 82, 92 und 94 gewollt geändert, die Tests suchen noch den alten Stand:
+  `board-flip.spec.ts` (Partieansicht, geteilte Partie breit und am Handy: gemeinsamer Drehknopf statt `swap_vert`),
+  `repertoire.spec.ts` (Zugliste der Linie, Lernen wartet auf „Weiter“, „Zurück“ im Gesamtbaum) und
+  `share-links.spec.ts` (Zugliste der geteilten Linie und des Kapitels).
+
 ## 2. Größere klare Punkte
 
 Klar, aber eigene Runde mit Messung, Tests oder mehreren Repos.

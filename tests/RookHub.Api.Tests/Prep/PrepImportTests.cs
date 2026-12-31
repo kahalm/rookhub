@@ -279,6 +279,11 @@ public class PrepImportTests : IDisposable
     [InlineData("Garcia-Parrado Boo, Carlos", "Garcia Parado, Boo Carlos", true)]
     [InlineData("Van der Berg, G.", "Van den Berg, Gerard", true)]
     [InlineData("Garcia, J.P.", "Garcia Lopez, Juan Pablo", true)]
+    [InlineData("Chehlov, Aleksander", "Chekhov, Valery A", false)]
+    [InlineData("Turvey Cross, Syringa", "Turvey, Steven S", false)]
+    [InlineData("Smyslov, Vassily V", "Smyslov, Vladimir", false)]
+    [InlineData("Hefty Hilardo, Jorge Walter", "Hefty, Jorge W.", true)]
+    [InlineData("Kuznesov, Andrei", "Kuznetsov, Andrei S.", true)]
     public void SimilarName_FirstNameMustFit(string a, string b, bool expected)
     {
         Assert.Equal(expected, PrepPgn.SimilarName(a, b));
@@ -295,6 +300,24 @@ public class PrepImportTests : IDisposable
         static PrepPgn.Side Side(string n, string? id) => new(n, n.ToLowerInvariant(), id, n.Split(',')[0].ToLowerInvariant());
         var a = (PlayedOn: (int?)20050809, Result: (byte)1, White: (PrepPgn.Side?)Side("Unzicker, Wolfgang", "4600001"), Black: (PrepPgn.Side?)Side("Kortschnoj, Viktor", null));
         var b = a with { White = Side(name, fide), Black = Side("Korchnoj, Viktor", null) };
+
+        Assert.Equal(expected, PrepPgn.SameLongGame(60, a, b));
+        Assert.Equal(expected, PrepPgn.SameLongGame(60, b, a));
+    }
+
+    /// <summary>Vor 1970 gab es keine FIDE-IDs: trägt nur eine Fassung eine, muss der Name bis auf Schreibzeichen gleich sein.</summary>
+    [Theory]
+    [InlineData("Petrovs, Vladimirs", "Petrov, Vladimir S.", "4182162", 19350809, false)]
+    [InlineData("Plater, Kazimierz", "Pater, Kazimierz", "1135597", 19510712, false)]
+    [InlineData("Muster-Huber, Karl", "Muster Huber, Karl", "1600001", 19510712, true)]
+    [InlineData("Plater, Kazimierz", "Pater, Kazimierz", null, 19510712, true)]
+    [InlineData("Muster, Karl", "Musster, Karl", "1600001", 19691231, false)]
+    [InlineData("Muster, Karl", "Musster, Karl", "1600001", 19700101, true)]
+    public void SameLongGame_BeforeFideIds_NameMustBeEqual(string name, string other, string? fide, int playedOn, bool expected)
+    {
+        static PrepPgn.Side Side(string n, string? id) => new(n, n.ToLowerInvariant(), id, n.Split(',')[0].ToLowerInvariant());
+        var a = (PlayedOn: (int?)playedOn, Result: (byte)1, White: (PrepPgn.Side?)Side(name, null), Black: (PrepPgn.Side?)Side("Gegner, Franz", null));
+        var b = a with { White = Side(other, fide) };
 
         Assert.Equal(expected, PrepPgn.SameLongGame(60, a, b));
         Assert.Equal(expected, PrepPgn.SameLongGame(60, b, a));

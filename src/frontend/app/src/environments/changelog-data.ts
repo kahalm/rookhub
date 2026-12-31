@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.240.1', date: '2026-12-31', changes: [
+      {
+        en: 'Player preparation: importing games is stricter about who played. An initial only counts when it stands in the same place as the first name, and games from before 1970 no longer move to a similarly named player just because one source gives a FIDE ID.',
+        de: 'Spielervorbereitung: Beim Einlesen wird genauer geprüft, wer gespielt hat. Eine Initiale zählt nur, wenn sie an derselben Stelle wie der Vorname steht, und Partien vor 1970 wandern nicht mehr zu einem ähnlich benannten Spieler, nur weil eine Quelle eine FIDE-ID nennt.',
+      },
+    ],
+  },
+  {
     version: '1.240.0', date: '2026-12-31', changes: [
       {
         en: 'Player preparation: when games are imported, the same game is now recognised even if two sources spell a player differently or only one of them knows the opponent. Missing ratings, event and round are filled in from the other source. Players with similar surnames but different first names stay separate. Contributed by joshovi.',

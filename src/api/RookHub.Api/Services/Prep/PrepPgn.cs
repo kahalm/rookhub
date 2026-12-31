@@ -213,13 +213,24 @@ public static partial class PrepPgn
     public static bool SameLongGame(short plies, (int? PlayedOn, byte Result, Side? White, Side? Black) a,
         (int? PlayedOn, byte Result, Side? White, Side? Black) b) =>
         plies >= LongGamePlies && a.PlayedOn is { } day && day % 100 != 0 && a.PlayedOn == b.PlayedOn && a.Result == b.Result
-        && ((a.White is not null && SameSide(a.White, b.White) && MaybeSameSide(a.White, b.White) && MaybeSameSide(a.Black, b.Black))
-            || (a.Black is not null && SameSide(a.Black, b.Black) && MaybeSameSide(a.Black, b.Black) && MaybeSameSide(a.White, b.White)));
+        && ((a.White is not null && SameSide(a.White, b.White) && MaybeSameSide(a.White, b.White, day) && MaybeSameSide(a.Black, b.Black, day))
+            || (a.Black is not null && SameSide(a.Black, b.Black) && MaybeSameSide(a.Black, b.Black, day) && MaybeSameSide(a.White, b.White, day)));
 
     /// <summary>Kann die abweichende Seite derselbe Spieler sein? Eine unbekannte schon, zwei verschiedene FIDE-IDs nie, sonst
-    /// entscheidet der Name.</summary>
-    private static bool MaybeSameSide(Side? a, Side? b) =>
-        a is null || b is null || (a.FideId is not null && b.FideId is not null ? a.FideId == b.FideId : SimilarName(a.Name, b.Name));
+    /// entscheidet der Name. Vor <see cref="FideIdSince"/> muss er bis auf Schreibzeichen gleich sein, wenn nur eine Fassung eine
+    /// FIDE-ID trägt: damals gab es keine, die Quelle hat sie nachträglich vergeben und dabei oft an einen Jüngeren mit ähnlichem Namen
+    /// („Petrovs, Vladimirs“, 1935, an „Petrov, Vladimir S.“).</summary>
+    private static bool MaybeSameSide(Side? a, Side? b, int playedOn)
+    {
+        if (a is null || b is null) return true;
+        if (a.FideId is not null && b.FideId is not null) return a.FideId == b.FideId;
+        return playedOn / 10000 < FideIdSince && (a.FideId is null) != (b.FideId is null)
+            ? NameParts(a.Name).All.Order().SequenceEqual(NameParts(b.Name).All.Order())
+            : SimilarName(a.Name, b.Name);
+    }
+
+    /// <summary>Ab diesem Jahr gilt eine FIDE-ID auch bei leicht abweichendem Namen.</summary>
+    private const int FideIdSince = 1970;
 
     /// <summary>Derselbe Name, nur anders geschrieben? Der Nachname muss ähnlich sein (<see cref="SimilarSurname"/>) UND der Vorname
     /// passen: „Gashimov, Vugar“ ist nicht „Gasimova, Fakhriyya“. Gleiche Umschrift, ein Tippfehler oder eine Kurzform („Alex“ /
@@ -237,10 +248,12 @@ public static partial class PrepPgn
     }
 
     /// <summary>Jeder Vorname muss in der anderen Fassung vorkommen (dort auch als Teil des Nachnamens): „Juan Ramon“ ist nicht
-    /// „Juan Pablo“, und ein gemeinsames „van der“ verbindet niemanden.</summary>
-    private static bool AllGivenIn(string[] few, string[] many, string[] manyLast) => few.All(s =>
-        many.Any(t => s.Length == 1 || t.Length == 1 ? Sound(s)[0] == Sound(t)[0] : SameGiven(Sound(s), Sound(t)))
-        || (s.Length > 1 && manyLast.Any(t => SameGiven(Sound(s), Sound(t)))));
+    /// „Juan Pablo“, und ein gemeinsames „van der“ verbindet niemanden. Eine Initiale zählt nur an
+    /// derselben Stelle: „Chehlov, Aleksander“ ist nicht „Chekhov, Valery A“.</summary>
+    private static bool AllGivenIn(string[] few, string[] many, string[] manyLast) => few.Select((s, i) =>
+        many.Any(t => s.Length > 1 && t.Length > 1 && SameGiven(Sound(s), Sound(t)))
+        || (i < many.Length && (s.Length == 1 || many[i].Length == 1) && Sound(s)[0] == Sound(many[i])[0])
+        || (s.Length > 1 && manyLast.Any(t => SameGiven(Sound(s), Sound(t))))).All(fits => fits);
 
     /// <summary>Die Vornamen. Ohne Komma steht nicht fest, welcher Teil der Nachname ist: dann der, den die andere Fassung so nennt,
     /// sonst der erste.</summary>
