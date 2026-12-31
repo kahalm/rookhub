@@ -108,6 +108,8 @@ export class SharedGameComponent implements OnInit, DoCheck {
   loading = true;
   notFound = false;
   flipped = false;
+  /** Mit „Brett drehen“ in der Brettzeile gedreht; gilt mit und ohne Live-Engine. */
+  turned = false;
   /** Eigene Partie (`/games/:id`) statt Teilen-Link — entscheidet Datenquelle, Adressen und Kopfzeile. */
   own = false;
   /** Vereinspartie aus LeagueHub (`/club-games/:id`, 0.653.0): Bewertungen aus der Hintergrund-Analyse des Vereins,

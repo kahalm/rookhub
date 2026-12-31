@@ -769,6 +769,7 @@
     "moreLines": "Show more lines ({{shown}} of {{total}})",
     "unnamedLine": "(unnamed line)",
     "train": "Train this line",
+    "walk": "Go through all",
     "view": "View this line",
     "sharedBadge": "shared",
     "sharedHint": "Shared with you by another user",
@@ -778,6 +779,9 @@
       "similar": "Similar positions"
     },
     "tree": {
+      "overview": "Open in merged tree",
+      "overviewWhite": "Open in merged tree as White",
+      "overviewBlack": "Open in merged tree as Black",
       "occurrencesCount": "{{count}} occurrences",
       "occurrencesCountOne": "{{count}} occurrence",
       "noContinuation": "The repertoire ends here — no continuation stored.",

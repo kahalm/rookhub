@@ -70,7 +70,8 @@ export class LineKeyResolver {
 
   constructor(private readonly api: () => { getPgnText(id: number): Observable<string> }) {}
 
-  resolve(repId: number, line: RepertoireLineMatch): Observable<string> {
+  /** Der PGN-Abschnitt der Linie, `null` = nicht (mehr) da. */
+  section(repId: number, line: RepertoireLineMatch): Observable<string | null> {
     const cached = this.cache.get(repId);
     const sections$ = cached
       ? of(cached)
@@ -78,8 +79,11 @@ export class LineKeyResolver {
           map(pgn => splitPgnGames(pgn)),
           tap(sections => this.cache.set(repId, sections)),
         );
-    return sections$.pipe(map(sections => {
-      const raw = findSection(sections, line);
+    return sections$.pipe(map(sections => findSection(sections, line)));
+  }
+
+  resolve(repId: number, line: RepertoireLineMatch): Observable<string> {
+    return this.section(repId, line).pipe(map(raw => {
       const g = raw ? parsePgnText(raw)[0] : undefined;
       return g ? lineKeyFromSans(g.moves.map(m => m.san)) : '';
     }));
