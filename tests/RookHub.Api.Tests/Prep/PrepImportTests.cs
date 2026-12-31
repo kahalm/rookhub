@@ -26,6 +26,9 @@ public class PrepImportTests : IDisposable
     private const string Najdorf = "1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 6. Be3 e5 7. Nb3 Be6 8. f3 Be7";
     private const string ShortDraw = "1. e4 e5 2. Nf3 Nc6 3. Bb5 a6";
 
+    /// <summary>40 Halbzüge.</summary>
+    private static readonly string LongGame = string.Join(" ", Enumerable.Range(1, 20).Select(i => i % 2 == 1 ? $"{i}. Nf3 Nf6" : $"{i}. Ng1 Ng8"));
+
     private static string Game(string white, string black, string moves = Najdorf, string result = "1-0", string date = "2024.05.17",
         string? whiteFide = null, string? blackFide = null, string extra = "", string evt = "Open Schwaz", string site = "Schwaz") =>
         $"[Event \"{evt}\"]\n[Site \"{site}\"]\n[Date \"{date}\"]\n[Round \"3\"]\n[White \"{white}\"]\n[Black \"{black}\"]\n"
@@ -167,6 +170,133 @@ public class PrepImportTests : IDisposable
         var r = await Import(PrepSources.Lumbra, 0, Game("Berger, Anna", "Mair, Josef", moves: ShortDraw, result: "1/2-1/2"));
         Assert.Equal((1, 0), (r.Added, r.Duplicates));
         Assert.Equal(2, await _db.PrepGames.CountAsync());
+    }
+
+    [Theory]
+    [InlineData("Muster-Beispiel, Max", "Muster Beispiel, M", null, null)]    // Bindestrich
+    [InlineData("Aaberg, Anton", "Aberg, Anton", null, "990011")]              // andere Schreibweise
+    public async Task ImportChunk_LongGameSameDay_OtherSpellingOfOneSide_IsADuplicate(string first, string second, string? firstFide, string? secondFide)
+    {
+        var a = Game("Huber, Franz", first, moves: LongGame, whiteFide: "990001", blackFide: firstFide);
+        var b = Game("Huber, Franz", second, moves: LongGame, whiteFide: "990001", blackFide: secondFide);
+
+        var twice = await Import(PrepSources.Mega, 0, a + b);          // im selben Paket
+        Assert.Equal((1, 1), (twice.Added, twice.Duplicates));
+        var later = await Import(PrepSources.Lumbra, 0, b);            // gegen den Bestand
+        Assert.Equal((0, 1), (later.Added, later.Duplicates));
+        Assert.Equal(PrepSources.Mega | PrepSources.Lumbra, (await _db.PrepGames.SingleAsync()).Sources);
+    }
+
+    /// <summary>Zwei verschiedene FIDE-IDs der abweichenden Seite: eine Quelle nennt oft den falschen Spieler. Fiele die zweite
+    /// Fassung weg, fehlte dem richtigen die Partie.</summary>
+    [Theory]
+    [InlineData("Berger, Milan")]
+    [InlineData("Berger, Marek")]        // auch bei gleichem Namen
+    public async Task ImportChunk_LongGame_TwoFideIdsOfOneSide_BothStay(string second)
+    {
+        var a = Game("Huber, Franz", "Berger, Marek", moves: LongGame, whiteFide: "990001", blackFide: "990012");
+        var b = Game("Huber, Franz", second, moves: LongGame, whiteFide: "990001", blackFide: "990013");
+
+        var together = await Import(PrepSources.Lumbra, 0, a + b);     // im selben Paket
+        Assert.Equal((2, 0), (together.Added, together.Duplicates));
+        var later = await Import(PrepSources.Mega, 0, b);              // gegen den Bestand: nur die eigene Fassung
+        Assert.Equal((0, 1), (later.Added, later.Duplicates));
+        var fide = await _db.PrepPlayers.Where(p => p.FideId == "990012" || p.FideId == "990013").ToListAsync();
+        Assert.Equal(new[] { 1, 1 }, fide.Select(p => p.Games));
+        var secondId = fide.Single(p => p.FideId == "990013").Id;
+        Assert.Equal(PrepSources.Mega | PrepSources.Lumbra, (await _db.PrepGames.SingleAsync(g => g.BlackId == secondId)).Sources);
+    }
+
+    [Theory]
+    [InlineData("2024.05.18", "1-0", "Huber, Franz")]        // anderer Tag
+    [InlineData("2024.05.17", "0-1", "Huber, Franz")]        // anderes Ergebnis
+    [InlineData("2024.05.17", "1-0", "Wagner, Paul")]        // keine Seite gleich
+    public async Task ImportChunk_LongGame_OtherDayResultOrPlayers_StaysSeparate(string date, string result, string white)
+    {
+        await Import(PrepSources.Mega, 0, Game("Huber, Franz", "Aaberg, Anton", moves: LongGame));
+        var r = await Import(PrepSources.Lumbra, 0, Game(white, "Aberg, Anton", moves: LongGame, date: date, result: result));
+        Assert.Equal((1, 0), (r.Added, r.Duplicates));
+    }
+
+    [Theory]
+    [InlineData("Muster-Beispiel, Max", "Muster Beispiel, M", true)]
+    [InlineData("Muster-Beispiel, Max", "Beispiel, Max", true)]            // Teil eines Doppelnamens
+    [InlineData("Tschernow, Igor", "Chernov, I", true)]                    // Umschrift
+    [InlineData("Mayer, Karl", "Meyer, Karl", true)]
+    [InlineData("Schmitt, Karl", "Schmidt, Karl", true)]
+    [InlineData("Höcher, Karl", "Hoecher, Karl", true)]
+    [InlineData("Batu Arslan, Temur", "Temur, Batu Arslan", true)]         // vertauscht
+    [InlineData("Lin Dao", "Dao, Lin", true)]                              // ohne Komma
+    [InlineData("Karl Schmidt", "Schmidt, Karl", true)]
+    [InlineData("Morokin, Alexander", "Lasker, Alexander", false)]         // nur der Vorname gleich
+    [InlineData("Alexander Morokin", "Lasker, Alexander", false)]
+    [InlineData("Alexander, Karl", "Lasker, Alexander", false)]
+    [InlineData("Capelano, Jose", "Cabanis, Jose", false)]
+    [InlineData("Blackmoor, Karl", "Bane, Karl", false)]
+    [InlineData("Sax, Karl", "Sab, Karl", false)]                          // zu kurz für einen Tippfehler
+    [InlineData("van der Berg, Karl", "van der Laan, Karl", false)]        // nur Füllwörter gleich
+    public void SimilarSurname_SpellingNotFirstName(string a, string b, bool expected)
+    {
+        Assert.Equal(expected, PrepPgn.SimilarSurname(a, b));
+        Assert.Equal(expected, PrepPgn.SimilarSurname(b, a));
+    }
+
+    /// <summary>Eine Fassung mit FIDE-ID, aber ganz anderem Namen: die ID gehört oft einem Fremden.</summary>
+    [Fact]
+    public async Task ImportChunk_LongGame_OtherSurnameWithOneFideId_BothStay()
+    {
+        var right = Game("Huber, Franz", "Blackmoor, Anton", moves: LongGame);
+        var wrong = Game("Huber, Franz", "Bane, Anton", moves: LongGame, blackFide: "990014");
+        await Import(PrepSources.Mega, 0, right);
+        var r = await Import(PrepSources.Lumbra, 0, wrong);
+        Assert.Equal((1, 0), (r.Added, r.Duplicates));
+        Assert.Equal(new[] { 1, 1 }, await _db.PrepPlayers.Where(p => p.Name.StartsWith("B")).Select(p => p.Games).ToListAsync());
+    }
+
+    /// <summary>„Huber – ?“ ist gespeichert, die Dublette nennt den Gegner: er bekommt die Partie. Im selben Paket genauso.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ImportChunk_LongGame_UnknownOpponent_IsFilledFromTheDuplicate(bool sameChunk)
+    {
+        var unknown = Game("Huber, Franz", "?", moves: LongGame);
+        var known = Game("Huber, Franz", "Berger, Milan", moves: LongGame) + Game("Huber, Franz", "Berger, M", moves: LongGame, blackFide: "990013");
+        if (sameChunk) await Import(PrepSources.Mega, 0, unknown + known);
+        else
+        {
+            await Import(PrepSources.Mega, 0, unknown);
+            Assert.Equal((0, 2), await Import(PrepSources.Lumbra, 0, known) is var r ? (r.Added, r.Duplicates) : default);
+        }
+
+        var berger = await _db.PrepPlayers.SingleAsync(p => p.FideId == "990013");
+        Assert.Equal((1, (short?)2024), (berger.Games, berger.LastYear));
+        Assert.Equal(berger.Id, (await _db.PrepGames.SingleAsync()).BlackId);
+        Assert.Equal(1, (await _db.PrepPlayers.SingleAsync(p => p.FideId == null)).Games);   // Huber, sonst niemand
+    }
+
+    /// <summary>Fehlende Elo, Turnier, Runde und ECO kommen aus der Dublette, Vorhandenes bleibt.</summary>
+    [Fact]
+    public async Task ImportChunk_Duplicate_FillsEmptyFields()
+    {
+        await Import(PrepSources.Mega, 0, $"[Event \"?\"]\n[Date \"2024.05.17\"]\n[Round \"?\"]\n[White \"Huber, Franz\"]\n[Black \"Mair, Josef\"]\n[Result \"1-0\"]\n\n{Najdorf} 1-0\n\n");
+        var empty = await _db.PrepGames.AsNoTracking().SingleAsync();
+        Assert.Equal((null, null, null, null), ((object?)empty.WhiteElo, empty.EventId, empty.Round, empty.Eco));
+
+        await Import(PrepSources.Lumbra, 0, Game("Huber, Franz", "Mair, Josef"));
+        await Import(PrepSources.Lumbra, 1, Game("Huber, Franz", "Mair, Josef", evt: "Anderes"), first: 1);
+
+        var row = await _db.PrepGames.AsNoTracking().SingleAsync();
+        Assert.Equal(((short?)2210, "3", "B90"), (row.WhiteElo, row.Round, row.Eco));
+        Assert.Equal("Open Schwaz", (await _db.PrepEvents.SingleAsync()).Name);
+        Assert.Equal((1, (short?)2210), await _db.PrepPlayers.Where(p => p.Id == row.WhiteId).Select(p => new { p.Games, p.MaxElo }).SingleAsync() is var h ? (h.Games, h.MaxElo) : default);
+    }
+
+    [Fact]
+    public async Task ImportChunk_LongGame_DayUnknown_StaysSeparate()
+    {
+        await Import(PrepSources.Mega, 0, Game("Huber, Franz", "Aaberg, Anton", moves: LongGame, date: "2024.05.??"));
+        var r = await Import(PrepSources.Lumbra, 0, Game("Huber, Franz", "Aberg, Anton", moves: LongGame, date: "2024.05.??"));
+        Assert.Equal((1, 0), (r.Added, r.Duplicates));
     }
 
     [Fact]
