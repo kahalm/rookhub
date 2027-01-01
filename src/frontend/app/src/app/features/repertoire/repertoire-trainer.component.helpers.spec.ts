@@ -59,16 +59,21 @@ describe('RepertoireTrainerComponent (gerendert, Fehlerzähler/Tipp/Überspringe
 
   const key = (k: string) => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k })); fixture.detectChanges(); };
 
-  it('der Link zu Chessable trägt den Akzent; am Handy 16 px Seitenrand bei vollem Brett (d16)', async () => {
+  it('der Link zu Chessable trägt den Akzent; am Handy Kopf und Brett über die volle Breite', async () => {
     const el = await render({}, [due(KEY1)]);
     expect(parseColor(getComputedStyle(el.querySelector('a.chessable-link')!).color)).toEqual(resolveColor('var(--rh-accent)'));
-    Object.assign(fixture.componentInstance, { phone: signal(true) });   // das Testfenster ist breit, die Kopie nicht
+    // das Testfenster ist breit, die Kopie nicht
+    Object.assign(fixture.componentInstance, { phone: signal(true) });
+    Object.defineProperty(fixture.componentInstance['secondBoard'], 'place', { value: null });
     fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
     fixture.detectChanges();
     inFrame(el, 390, root => {
       root.style.display = 'block';
       root.ownerDocument.body.style.margin = '0';
-      expect(root.querySelector('.bar')!.getBoundingClientRect().left).toBe(16);
+      root.ownerDocument.body.className = document.body.className;   // der Handyrahmen des Trainers hängt am body
+      // Übersetzungsschlüssel sind länger als jede Beschriftung.
+      root.querySelectorAll('.mode-toggle .mat-button-toggle-label-content').forEach((e, i) => e.textContent = ['Abfragen', 'Lernen'][i]);
+      expect(root.querySelector('.bar')!.getBoundingClientRect().left).toBe(0);
       expect(root.querySelector('app-puzzle-board')!.getBoundingClientRect().width).toBeGreaterThanOrEqual(350);
       // Das Brettinnere trägt in der Kopie die festen Maße des breiten Fensters.
       root.querySelectorAll('.cg-wrap').forEach(e => e.parentElement!.replaceChildren());
