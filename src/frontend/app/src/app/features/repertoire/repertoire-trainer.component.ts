@@ -31,7 +31,8 @@ import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, ho
 import { OfflineTrainerSettings, getRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
 import { AskScope, DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readAskScope, readLearnOrder, readLegacyFrequencyOrder, readLineTies, saveAskScope } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
-import { LearnSettings, SECOND_BOARD_BESIDE, SECOND_BOARD_WIDTHS, changesLearning, readLearnSettings } from './repertoire-learn-settings';
+import { LearnSettings, changesLearning, readLearnSettings } from './repertoire-learn-settings';
+import { TrainerSecondBoard } from './repertoire-trainer-second-board';
 import { TrainerVariants } from './repertoire-trainer-variants';
 import { VariationBoardComponent } from '../../shared/reading/variation-board.component';
 import type { SecondBoard } from '../../shared/reading/reading-view.component';
@@ -307,12 +308,12 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     parts: ply => this.learning ? this.text.partsAt(splitLineComment, 0, ply) : this.commentParts(ply),
     show: (ply, parts, part) => this.showCommentMove(ply, parts, part), endPeek: () => this.endPeek(),
   });
-  private readonly wideFor = new Map(SECOND_BOARD_WIDTHS.map(w => [w, mediaSignal(`(min-width: ${w}px)`)]));
+  private readonly secondBoard = new TrainerSecondBoard(() => this.s.learnSettings.secondBoard);
   /** Fenster breit genug für die Einstellung; dann ist das große Brett etwas kleiner, bei jeder Linie gleich. */
-  @HostBinding('class.two-boards') get twoBoards(): boolean { return this.learning && !!this.wideFor.get(this.s.learnSettings.secondBoard)?.(); }
+  @HostBinding('class.two-boards') get twoBoards(): boolean { return this.learning && this.secondBoard.on; }
   /** Auch ohne Variante in der Linie: man kann dort selbst ziehen. */
   get second(): SecondBoard {
-    return !this.shownLine || !this.twoBoards ? null : this.wideFor.get(SECOND_BOARD_BESIDE)!() ? 'beside' : 'pair';
+    return this.shownLine && this.twoBoards ? this.secondBoard.place : null;
   }
   /** Die Variante läuft auf dem zweiten Brett: das große bleibt bei der Linie. */
   get apart(): boolean { return !!this.peek.commentMove && !!this.second; }
