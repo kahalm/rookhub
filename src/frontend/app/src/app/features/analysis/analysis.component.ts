@@ -1,5 +1,5 @@
 import { HasPresentation, PresentView, movesText, shapeArrows } from '../../shared/present/present-frame';
-import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, LOCALE_ID, ViewChild } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, LOCALE_ID, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
@@ -625,14 +625,14 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
     this.goToNode(node);
   }
 
-  @ViewChild(StartRoomButtonComponent) private roomButton?: StartRoomButtonComponent;
-  @ViewChild(AnalysisBoardComponent) private board?: AnalysisBoardComponent;
+  private readonly roomButton = viewChild(StartRoomButtonComponent);
+  private readonly board = viewChild(AnalysisBoardComponent);
   presentView(): PresentView | null {
     if (this.editing) return null;
     const node = this.currentNode;
     return {
       fen: this.boardFen, flipped: this.orientation === 'black', title: this.headingText, move: node.parent ? numberedSan(node) : null, lastMove: this.lastMove,
-      arrows: shapeArrows([...parseCalCsl(node.comment ?? ''), ...this.board?.drawn() ?? []]), engineArrows: shapeArrows(this.engineShapes),
+      arrows: shapeArrows([...parseCalCsl(node.comment ?? ''), ...this.board()?.drawn() ?? []]), engineArrows: shapeArrows(this.engineShapes),
       moves: movesText(this.root.fen, pathTo(node).map(n => n.san)), comment: node.comment, evaluation: this.evalKnown && !this.blind ? this.evalText : null,
     };
   }
@@ -644,7 +644,7 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
-    if (!this.editing && !e.repeat && isBoardHotkey(e) && isShortcut(e, 'room')) { e.preventDefault(); this.roomButton?.start(); return; }
+    if (!this.editing && !e.repeat && isBoardHotkey(e) && isShortcut(e, 'room')) { e.preventDefault(); this.roomButton()?.start(); return; }
     const k = isBoardHotkey(e) ? analysisHotkey(e, this.nextChoice, this.currentNode, !this.study) : null;
     if (!k) return;
     e.preventDefault();
