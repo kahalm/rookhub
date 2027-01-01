@@ -50,7 +50,8 @@ import type { CommentPart } from '../../shared/reading/reading.util';
 import { PackedPositions, packPositions } from './repertoire-position-book';
 import type { LineNovelty } from './repertoire-learned-moves';
 import { TrainerNovelty } from './repertoire-trainer-novelty';
-import { BranchMove, LineBranch, LineBranches } from './repertoire-line-branches';
+import { BranchMove, LineBranch } from './repertoire-line-branches';
+import { TrainerBranches } from './repertoire-trainer-branches';
 import { ReadingMovesComponent } from '../../shared/reading/reading-moves.component';
 import { LearnTextCursor, LineReadings } from './repertoire-trainer-text';
 import { LearnChapter, learnChapters, uniqueLines, withoutChapters } from './learn-chapters';
@@ -103,7 +104,6 @@ import { TrainerSteps } from './repertoire-trainer-steps';
 
 /** Hängt am `body`, solange das Lernen am Handy den festen Rahmen hat (Regeln in `styles.scss`). */
 const LEARN_FRAME = 'learn-frame-mode';
-const NO_BRANCHES: LineBranch[] = [];
 const NO_COMMENTS: PlayedComment[] = [];
 
 /** „Kommentare zeigen" (0.893.0) merkt sich ebenfalls das Gerät; Vorgabe aus. */
@@ -185,7 +185,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
       this.sr.promoteLearned(key);
       const line = this.s.currentLine;
       if (line) this.news.add(line);
-      this.branchOf = null;
+      this.branches.refresh();
     },
     learnFrom: line => this.news.learnFrom(line),
     enterAt: line => this.decided?.startOf(line) ?? 0,
@@ -233,22 +233,15 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   readonly peek = new TrainerPeek(() => this.session);
   readonly steps = new TrainerSteps(() => this.session, this.peek, () => this.endPeek(), position => this.goToMove(position - 1));
   readonly phone = mediaSignal(PHONE_QUERY);
-  private branches: LineBranches | null = null;
-  private branchOf: { line: ParsedGame; ply: number; path: LineBranch[] } | null = null;
-
-  /** Beim Lernen: die Stellen bis zum gezeigten Zug, an denen das Repertoire mehrere Züge hat; beim Lesen sonst die erste, die kommt. */
-  get branchPath(): LineBranch[] {
-    const line = this.shownLine;
-    if (this.mode !== 'learn' || !line) return NO_BRANCHES;
-    const ply = this.reading.isOpen ? this.reading.ply - 1 : this.peek.isOpen && !this.peek.inPlace ? this.peek.ply - 1
-      : this.canReview ? this.reviewPly - 1 : this.movesInLine.length - 1;
-    if (this.branchOf?.line !== line || this.branchOf.ply !== ply) {
-      this.branches ??= new LineBranches(uniqueLines(this.learnScope, l => this.colorOf(l)), l => this.colorOf(l), l => !!this.sr.stateOf(lineKeyOf(l))?.inPool,
-        uniqueLines(this.allLines, l => this.colorOf(l)));
-      this.branchOf = { line, ply, path: this.branches.path(line, ply, this.colorOf(line), this.s.currentLine, this.reading.isOpen) };
-    }
-    return this.branchOf.path;
-  }
+  private readonly branches = new TrainerBranches({
+    line: () => this.mode === 'learn' ? this.shownLine : undefined, current: () => this.s.currentLine,
+    ply: () => this.reading.isOpen ? this.reading.ply - 1 : this.peek.isOpen && !this.peek.inPlace ? this.peek.ply - 1
+      : this.canReview ? this.reviewPly - 1 : this.movesInLine.length - 1,
+    reading: () => this.reading.isOpen, scope: () => this.learnScope, all: () => this.allLines,
+    colorOf: l => this.colorOf(l), learned: l => !!this.sr.stateOf(lineKeyOf(l))?.inPool,
+  });
+  /** Beim Lernen: die Verzweigungen bis zum gezeigten Zug. */
+  get branchPath(): LineBranch[] { return this.branches.path; }
 
   /** Die Linie, um die es in Zugliste und Namen gerade geht. */
   private get shownLine(): ParsedGame | undefined { return this.peek.line ?? this.s.currentLine; }
@@ -1099,7 +1092,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     if (result.choices) this.decisions = { ...this.decisions, choices: { ...this.decisions.choices, ...result.choices } };
     updateRepertoireOfflineSettings(this.repertoireId, { decisions: this.decisions });
     this.forksOf = this.notesOf = this.homeOf = null;
-    this.branches = this.branchOf = this.chaptersOf = null;
+    this.branches.reset();
+    this.chaptersOf = null;
     this.decidedScope = undefined;
     this.cdr.markForCheck();
   }
@@ -1239,8 +1233,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   private buildQueue(): void {
     this.s.clearTimers();
     this.news.reset();
-    this.branches = null;
-    this.branchOf = null;
+    this.branches.reset();
     this.chaptersOf = null;
     this.decidedScope = undefined;
     this.forksOf = null;
