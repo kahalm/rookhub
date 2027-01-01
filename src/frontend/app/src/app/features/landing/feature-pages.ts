@@ -25,9 +25,6 @@ export const FEATURE_SLUGS: readonly FeatureSlug[] = [
   'woodpecker', 'worksheets', 'repertoire-training', 'game-analysis', 'endless-puzzles', 'live-boards',
 ];
 
-/** Die Turnierseite ist eine eigene, öffentlich lesbare Seite. */
-export const TOURNAMENT_SITE_URL = 'https://tournament.oberschmid.homes';
-
 export function isFeatureSlug(slug: string | null | undefined): slug is FeatureSlug {
   return !!slug && (FEATURE_SLUGS as readonly string[]).includes(slug);
 }
@@ -878,18 +875,18 @@ function figure(img: FeatureImage, alt: string): string {
     + `<figcaption>${esc(alt)}</figcaption></figure>`;
 }
 
-function ctaButtons(lang: FeatureLang, slug: FeatureSlug, signedIn: boolean): string {
+function ctaButtons(lang: FeatureLang, slug: FeatureSlug, tournamentUrl: string, signedIn: boolean): string {
   const c = FEATURE_COMMON[lang];
   const cta = FEATURE_CTA[slug];
   const btn = (href: string, label: string, primary: boolean): string =>
     `<a class="rh-landing-btn${primary ? ' rh-landing-btn-primary' : ''}" href="${esc(href)}">${esc(label)}</a>`;
   if (signedIn) {
     return slug === 'live-boards'
-      ? btn(TOURNAMENT_SITE_URL, c.tournament, true)
+      ? btn(tournamentUrl, c.tournament, true)
       : btn(FEATURE_APP_PATH[slug], c.open[slug], true);
   }
   if (cta.kind === 'try') return btn(cta.href, c.tryLabel, true) + btn('/register', c.register, false);
-  if (cta.kind === 'tournament') return btn(TOURNAMENT_SITE_URL, c.tournament, true) + btn('/register', c.register, false);
+  if (cta.kind === 'tournament') return btn(tournamentUrl, c.tournament, true) + btn('/register', c.register, false);
   return btn('/register', c.register, true) + btn('/login', c.login, false);
 }
 
@@ -898,8 +895,10 @@ function ctaButtons(lang: FeatureLang, slug: FeatureSlug, signedIn: boolean): st
  * Elemente/Attribute, die Angulars Sanitizer stehen lässt (kein `id`, kein `loading`, keine `data-*`); interne Links
  * sind normale `href`s, die `FeaturePageComponent` an den Router gibt. `signedIn` (nur in der App): Abschluss mit genau
  * einem Knopf zur Funktion, ohne Konto-Aufforderung; vorgerendert wird immer die Gastfassung (Vorgabe `false`).
+ * `tournamentUrl`: `tournamentSiteUrl()` aus core/partner-site.ts (hängt am Umzugsschalter) — vom Aufrufer, weil diese
+ * Datei ohne Importe bleibt.
  */
-export function renderFeatureBody(lang: FeatureLang, slug: FeatureSlug, signedIn = false): string {
+export function renderFeatureBody(lang: FeatureLang, slug: FeatureSlug, tournamentUrl: string, signedIn = false): string {
   const t = FEATURE_PAGES[lang][slug];
   const c = FEATURE_COMMON[lang];
   const other: FeatureLang = lang === 'de' ? 'en' : 'de';
@@ -924,7 +923,7 @@ export function renderFeatureBody(lang: FeatureLang, slug: FeatureSlug, signedIn
     + '<section class="rh-feature-cta">'
     + `<h2>${esc(c.ctaHeading)}</h2>`
     + (signedIn ? '' : `<p>${esc(c.ctaText[FEATURE_CTA[slug].kind])}</p>`)
-    + `<div class="rh-landing-cta">${ctaButtons(lang, slug, signedIn)}</div>`
+    + `<div class="rh-landing-cta">${ctaButtons(lang, slug, tournamentUrl, signedIn)}</div>`
     + '</section>'
     + '</article>'
     + `<nav class="rh-feature-more" aria-label="${esc(c.more)}"><h2>${esc(c.more)}</h2><ul>${more}</ul></nav>`

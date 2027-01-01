@@ -77,7 +77,8 @@ public sealed class VisitorOriginRecorder
         Convert.ToHexStringLower(HMACSHA256.HashData(_key, Encoding.UTF8.GetBytes(visitorId)))[..32];
 
     /// <summary>Oberfläche aus dem Host der Anfrage (das Frontend-nginx jeder Oberfläche reicht ihn durch):
-    /// <c>leaguehub-dev.…</c> → <c>leaguehub</c>; alles Unbekannte zählt als RookHub.</summary>
+    /// <c>leaguehub-dev.…</c> → <c>leaguehub</c>; alles Unbekannte zählt als RookHub.
+    /// Die kurzen Namen <c>league</c>, <c>kid</c> und <c>club</c> gelten nur unter <c>rookhub.org</c>.</summary>
     public static string SurfaceOf(string? host)
     {
         var h = (host ?? string.Empty).Trim().ToLowerInvariant();
@@ -85,7 +86,13 @@ public sealed class VisitorOriginRecorder
         if (h.StartsWith("kidhub", StringComparison.Ordinal)) return "kidhub";
         if (h.StartsWith("clubhub", StringComparison.Ordinal)) return "clubhub";
         if (h.StartsWith("turnier", StringComparison.Ordinal) || h.StartsWith("tournament", StringComparison.Ordinal)) return "turnier";
-        return "rookhub";
+        return h switch
+        {
+            "league.rookhub.org" => "leaguehub",
+            "kid.rookhub.org" => "kidhub",
+            "club.rookhub.org" => "clubhub",
+            _ => "rookhub",
+        };
     }
 
     /// <summary>Eine beantwortete Anfrage zählen (aus der Middleware, nach dem Rest der Pipeline). Wirft nie.</summary>

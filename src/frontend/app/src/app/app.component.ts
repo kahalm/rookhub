@@ -7,7 +7,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { MatIconModule, MatIconRegistry } from '@angular/material/icon';
 import { DomSanitizer } from '@angular/platform-browser';
 import { NavbarComponent } from './shell/navbar.component';
-import { MovedBannerComponent } from './shell/moved-banner.component';
+import { MovedBannerComponent } from './shared/moved-banner/moved-banner.component';
 import { DISCORD_SVG } from './core/community';
 import { ImpersonationBannerComponent } from './shared/impersonation-banner/impersonation-banner.component';
 import { PresentBarComponent } from './shared/present/present-bar.component';

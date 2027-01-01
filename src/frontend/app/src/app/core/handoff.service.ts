@@ -1,11 +1,16 @@
-import { DestroyRef, Injectable, inject } from '@angular/core';
+import { DestroyRef, Injectable, Injector, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, UrlTree } from '@angular/router';
-import { firstValueFrom } from 'rxjs';
+import { TranslateService } from '@ngx-translate/core';
+import { firstValueFrom, take } from 'rxjs';
 import { AuthService, AuthResponse } from './auth.service';
 import { HandoffReady } from './handoff-ready';
-import { LEGACY_SITE_URL, PUBLIC_SITE_URL, accountHomeUrl, clubHubUrl, crossSiteKey, crossSiteUrl, leagueHubUrl, partnerSiteUrl, rememberRookHubHome, rookHubUrlForLeagueHub } from './partner-site';
+import { localStore, readRaw, removeKey, sessionStore, writeRaw } from './local-json-store';
+import { carryPreferences } from './moved-preferences';
+import { ORG_SITE_URLS, accountHomeUrl, clubHubUrl, crossSiteKey, crossSiteUrl, isProdSite, leagueHubUrl, movedSiteUrl, partnerSiteUrl, rememberRookHubHome, rookHubUrlForLeagueHub, surfaceOf, Surface } from './partner-site';
 import { sanitizeReturnUrl } from './return-url.util';
+import { SnackbarService } from './snackbar.service';
 
 /**
  * Wohin die Startadresse „/“ Gaeste schickt (app.routes.ts, UX-025) — Angemeldete landen auf dem Dashboard.
@@ -22,6 +27,9 @@ export const GUEST_START_URL = '/puzzles';
 export function wantsNewTab(ev?: MouseEvent | null): boolean {
   return !!ev && (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1);
 }
+
+/** Ergaenzt die Zieladresse des Umzugs (`searchParams`, `hash`), bevor die Anmeldung angehaengt und gesprungen wird. */
+export type PrepareTarget = (target: URL) => void | Promise<void>;
 
 /**
  * Der Sprung zwischen RookHub und der Turnierseite.
@@ -48,12 +56,14 @@ export function wantsNewTab(ev?: MouseEvent | null): boolean {
  * <c>consumeIncoming</c> tauscht es beim Start gegen eine eigene Anmeldung (siehe
  * <c>SharedSessionService</c> auf der Serverseite).</p>
  *
- * <p><b>Ueber die Domaingrenze</b> (rookhub.org ↔ *.oberschmid.homes, seit 1.189.0) gibt es kein gemeinsames Cookie, das den
+ * <p><b>Ueber die Domaingrenze</b> (*.rookhub.org ↔ *.oberschmid.homes, seit 1.189.0) gibt es kein gemeinsames Cookie, das den
  * Browser ausweist. Dort holt die ZIELSEITE die Anmeldung ab (PKCE): der Sprung nennt nur, woher er kommt
  * ({@link SourceParam}); das Ziel merkt sich einen zufaelligen Pruefwert im sessionStorage und schickt den Browser mit
  * dessen Hash zur Quelle ({@link TargetParam}, {@link ChallengeParam}); die stellt einen daran gebundenen Code aus und
  * schickt zurueck. Einloesen kann ihn nur, wer den Pruefwert hat — ein untergeschobener fremder Code meldet niemanden an.
- * Alle Adressen kommen aus der festen Liste in `partner-site.ts`.</p>
+ * Alle Adressen kommen aus der festen Liste in `partner-site.ts`. Besteht auf der Domain des Ziels schon eine geteilte
+ * Anmeldung, gilt die: gefragt wird nur, wenn dort niemand angemeldet ist. Ist es ein anderes Konto als auf der Quelle
+ * ({@link AccountParam}), sagt es die Seite. Eine Impersonation nimmt diesen Weg auch innerhalb von rookhub.org.</p>
  *
  * <p>Eine so UEBERNOMMENE Anmeldung endet mit der geteilten (siehe {@link verifyAdoptedSession}):
  * wer sich in RookHub abmeldet, loescht das Cookie — und KidHub, Turnierseite und LeagueHub, die
@@ -67,6 +77,7 @@ export class HandoffService {
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
   private readyState = inject(HandoffReady);
+  private injector = inject(Injector);
 
   /** Parametername in der Ziel-URL. */
   static readonly Param = 'h';
@@ -80,6 +91,14 @@ export class HandoffService {
   /** Rueckfrage des Ziels bei der Quelle: Schluessel des Ziels und Hash des Pruefwerts. */
   static readonly TargetParam = 'hto';
   static readonly ChallengeParam = 'hc';
+  /** Sprung ueber die Domaingrenze: Konto-Id der Quelle (kein Nachweis, nur zum Vergleichen — siehe {@link tellOtherAccount}). */
+  static readonly AccountParam = 'hu';
+  /** Auf der alten Adresse auch abmelden (Knopf nach dem Abmelden auf der neuen) — gilt nur von einer unserer Adressen aus. */
+  static readonly SignOutParam = 'hend';
+  /** localStorage: Schluessel der alten Adresse, deren Anmeldung der Umzug hierher mitgenommen hat. */
+  static readonly MovedFromKey = 'rookhub_moved_from';
+  /** sessionStorage: „hier ist ein anderes Konto angemeldet" ist noch zu sagen (ueberlebt das Neuladen der Turnierseite). */
+  static readonly OtherAccountKey = 'rookhub_handoff_other_account';
   /** Antwort der Quelle ohne Code (dort niemand angemeldet). */
   static readonly NoCodeParam = 'hx';
   /** sessionStorage: Pruefwert und urspruengliche Adresse, solange die Rueckfrage laeuft. */
@@ -106,8 +125,15 @@ export class HandoffService {
    *  ein frischer Start der Seite gleicht ohnehin sofort ab.</p> */
   static readonly RecheckGapMs = 5 * 60_000;
 
+  /** Der Tab ist fuer die Anmeldung gerade zur anderen Domain unterwegs — auch wenn {@link consumeIncoming} schon fertig ist
+   *  (langsames Netz). Wer selbst wegspringen will, laesst es dann: er kommt mit der Antwort wieder dran. */
+  leaving = false;
+
   private watching = false;
   private lastCheck = 0;
+  private checking: Promise<'same' | 'changed' | 'unknown'> | null = null;
+  /** Konto, das auf der Quelle des Sprungs angemeldet war. */
+  private sourceAccount: string | null = null;
 
   /** Adresse der Schwesterseite, oder `null` (dann keinen Sprung anbieten). */
   get partnerUrl(): string | null { return partnerSiteUrl(); }
@@ -157,14 +183,29 @@ export class HandoffService {
     if (base) await this.jumpTo(base, path, newTab);
   }
 
+  /** Neue Adresse DIESER Oberflaeche, solange man noch auf ihrer alten ist (Umzugshinweis) — sonst `null`. */
+  get movedUrl(): string | null { return movedSiteUrl(this.origin); }
+
   /**
-   * Von der alten Adresse nach rookhub.org, auf dieselbe Seite (Umzugshinweis). Von anderswo (Vorschau auf Dev) ohne
-   * Anmeldung: ein Code dieser Instanz gehoert nicht in eine Adresse einer anderen.
+   * Von der alten Adresse einer Oberflaeche auf ihre neue, auf dieselbe Seite (Umzugshinweis). Von anderswo (Vorschau
+   * auf Dev) ohne Anmeldung: ein Code dieser Instanz gehoert nicht in eine Adresse einer anderen. Eine Prod-Adresse,
+   * die (noch) nicht umgezogen ist, springt gar nicht.
+   *
+   * `prepare` gibt der neuen Adresse etwas mit, das nur hier liegt (KidHub: Spielstand). Es laeuft nur beim echten Umzug,
+   * nie in der Vorschau; wirft es, wird nicht gesprungen. Sprache und Design gehen immer mit. Der Rueckweg der Anmeldung stellt Parameter und Anker wieder her.
+   * `surface`: diese Oberflaeche, wo der Host sie nicht verraet (Vorschau auf localhost).
    */
-  async jumpToNewAddress(path = location.pathname + location.search + location.hash): Promise<void> {
-    const target = PUBLIC_SITE_URL + path;
-    if (this.origin === LEGACY_SITE_URL) await this.jumpWithCode(target, url => this.go(url));
-    else this.go(PUBLIC_SITE_URL + '/');
+  async jumpToNewAddress(path = location.pathname + location.search + location.hash,
+    { prepare, surface }: { prepare?: PrepareTarget; surface?: Surface } = {}): Promise<void> {
+    const moved = this.movedUrl;
+    if (moved) {
+      const target = new URL(moved + path);
+      carryPreferences(target);
+      await prepare?.(target);
+      await this.jumpWithCode(target.href, url => this.go(url));
+    } else if (!isProdSite(this.origin)) {
+      this.go(ORG_SITE_URLS[surfaceOf(new URL(this.origin).hostname) ?? surface ?? 'rookhub'] + '/');
+    }
   }
 
   private async jumpTo(base: string, path: string, newTab = false): Promise<void> {
@@ -178,11 +219,15 @@ export class HandoffService {
   private async jumpWithCode(target: string, go: (url: string) => void): Promise<void> {
 
     if (!this.auth.isLoggedIn) { go(target); return; }
-    const source = crossSiteKey(this.origin, new URL(target, this.origin).origin);
+    const user = this.auth.currentUser;
+    const source = crossSiteKey(this.origin, new URL(target, this.origin).origin, user?.impersonating);
     if (source) {
       const url = new URL(target);
-      url.searchParams.set(this.auth.currentUser?.impersonating
-        ? HandoffService.SourceImpersonationParam : HandoffService.SourceParam, source);
+      if (user?.impersonating) url.searchParams.set(HandoffService.SourceImpersonationParam, source);
+      else {
+        url.searchParams.set(HandoffService.SourceParam, source);
+        if (user) url.searchParams.set(HandoffService.AccountParam, String(user.userId));
+      }
       go(url.href);
       return;
     }
@@ -208,6 +253,7 @@ export class HandoffService {
 
   /** Eigene Herkunft (Specs). */
   private get origin(): string { return location.origin; }
+  private get referrer(): string { return document.referrer; }
 
   /** Ein leerer neuer Tab (`null`, wenn der Browser ihn verweigert — dann geht der Sprung in diesem Tab). */
   private openTab(): Window | null {
@@ -242,9 +288,13 @@ export class HandoffService {
   private async runConsumeIncoming(): Promise<boolean> {
     this.watchAdoptedSession();
     rememberRookHubHome(document.referrer);
+    const signingOut = this.signOutHere(new URL(location.href));
+    if (signingOut) return signingOut;
     const crossing = this.crossSite(new URL(location.href));
     if (crossing) return crossing;
-    const verifier = this.takePending();
+    this.showOtherAccount();
+    const pending = this.takePending();
+    const verifier = pending?.verifier ?? null;
     const url = new URL(location.href);
     const code = url.searchParams.get(HandoffService.Param);
     const impCode = url.searchParams.get(HandoffService.ImpersonationParam);
@@ -257,14 +307,18 @@ export class HandoffService {
       history.replaceState({}, '', url.pathname + (url.search || '') + url.hash);
     }
 
-    if (impCode && await this.takeOverImpersonation(impCode, verifier)) {
-      this.leaveLoginMask();
-      if (startedAtRoot) this.leaveGuestStart();
-      return true;
+    if (impCode) {
+      if (await this.takeOverImpersonation(impCode, verifier)) {
+        this.leaveLoginMask();
+        if (startedAtRoot) this.leaveGuestStart();
+        return true;
+      }
+      // Nicht still weitermachen: der Admin hielte sich sonst fuer den Nutzer, den er ansehen wollte.
+      this.say('app.handoff.impersonationFailed', {});
     }
 
     if (this.auth.isLoggedIn) {                  // schon angemeldet: Code einfach verfallen lassen
-      void this.verifyAdoptedSession();
+      void this.verifyAdoptedSession().then(() => this.tellOtherAccount());
       return false;
     }
 
@@ -277,6 +331,7 @@ export class HandoffService {
         // HTTP) antwortet der Abgleich immer 204, und das hiesse sonst „abmelden".
         const shared = await this.fetchSharedSession();
         this.auth.adoptSession(shared?.userId === res.userId ? { ...res, adopted: true } : res);
+        if (verifier) this.rememberMove(pending?.source);
         this.leaveLoginMask();
         if (startedAtRoot) this.leaveGuestStart();
         return true;
@@ -299,29 +354,104 @@ export class HandoffService {
     const impSource = url.searchParams.get(P.SourceImpersonationParam);
     const sourceKey = impSource ?? url.searchParams.get(P.SourceParam);
     if (targetKey === null && challenge === null && sourceKey === null) return null;
+    this.sourceAccount = impSource ? null : url.searchParams.get(P.AccountParam);
 
-    for (const p of [P.TargetParam, P.ChallengeParam, P.SourceParam, P.SourceImpersonationParam]) url.searchParams.delete(p);
+    for (const p of [P.TargetParam, P.ChallengeParam, P.SourceParam, P.SourceImpersonationParam, P.AccountParam]) url.searchParams.delete(p);
     history.replaceState({}, '', url.pathname + url.search + url.hash);
 
     const target = crossSiteUrl(targetKey);
-    if (target && challenge && /^[A-Za-z0-9_-]{43}$/.test(challenge) && crossSiteKey(this.origin, target))
+    if (target && challenge && /^[A-Za-z0-9_-]{43}$/.test(challenge) && crossSiteKey(this.origin, target, true))
       return this.answerCrossSite(target, challenge);
     const source = crossSiteUrl(sourceKey);
     // Schon angemeldet: nichts abholen — ausser eine Impersonation, die legt sich nur ueber diesen Tab.
     if (source && (impSource || !this.auth.isLoggedIn) && globalThis.crypto?.subtle) {
-      const own = crossSiteKey(this.origin, source);
-      if (own) return this.askCrossSite(source, own, url.pathname + url.search + url.hash);
+      const own = crossSiteKey(this.origin, source, !!impSource);
+      const path = url.pathname + url.search + url.hash;
+      if (own) return impSource ? this.askCrossSite(sourceKey!, own, path) : this.adoptOrAsk(sourceKey!, own, path);
     }
     return null;
   }
 
+  /** Erst die geteilte Anmeldung der EIGENEN Domain: gibt es eine, gilt sie — der Tausch ersetzte sonst das Cookie ihres
+   *  Kontos, und die uebrigen Oberflaechen dieser Domain wechselten beim naechsten Abgleich das Konto. */
+  private async adoptOrAsk(sourceKey: string, ownKey: string, path: string): Promise<boolean> {
+    if (await this.adoptSharedSession(path.split(/[?#]/)[0] === '/')) {
+      this.tellOtherAccount();
+      return true;
+    }
+    return this.askCrossSite(sourceKey, ownKey, path);
+  }
+
+  /** Mit dem Sprung kam die Konto-Id der Quelle, hier gilt ein anderes Konto: sagen statt still darin weiterarbeiten. */
+  private tellOtherAccount(): void {
+    const user = this.auth.currentUser;
+    const source = this.sourceAccount;
+    this.sourceAccount = null;
+    if (!source || !/^\d+$/.test(source) || !user || user.impersonating || source === String(user.userId)) return;
+    writeRaw(sessionStore(), HandoffService.OtherAccountKey, '1');
+    this.showOtherAccount();
+  }
+
+  /** Erst nach einem Moment: die Turnierseite laedt nach der Uebernahme neu, die Meldung kommt dann beim zweiten Start. */
+  private showOtherAccount(): void {
+    if (readRaw(sessionStore(), HandoffService.OtherAccountKey) === null) return;
+    const timer = setTimeout(() => {
+      removeKey(sessionStore(), HandoffService.OtherAccountKey);
+      const user = this.auth.currentUser;
+      if (user) this.say('app.handoff.otherAccount', { name: user.username });
+    }, 500);
+    this.destroyRef.onDestroy(() => clearTimeout(timer));
+  }
+
+  private say(key: string, params: Record<string, string>, action?: { key: string; run: () => void }): void {
+    try {
+      // `get`, nicht `instant`: beim Start ist die Sprachdatei oft noch unterwegs (siehe `blockedNotice`).
+      this.injector.get(TranslateService).get(key, params).pipe(take(1)).subscribe(text => {
+        const ref = this.injector.get(SnackbarService).warn(text, { duration: 20_000, ...(action ? { action: action.key } : {}) });
+        if (action) ref.onAction().subscribe(action.run);
+      });
+    } catch { /* ohne Uebersetzung/Snackbar (Specs) bleibt es still */ }
+  }
+
+  /** Die Anmeldung kam mit dem Umzug von der alten Adresse DIESER Oberflaeche — dort besteht sie weiter. */
+  private rememberMove(sourceKey: string | undefined): void {
+    const source = crossSiteUrl(sourceKey ?? null);
+    if (source && movedSiteUrl(source, true) === this.origin) writeRaw(localStore(), HandoffService.MovedFromKey, sourceKey!);
+  }
+
+  /** Hier abgemeldet: die alte Adresse hat ihr eigenes Token und Cookie, die das Abmelden hier nicht erreicht. */
+  private offerSignOutThere(): void {
+    const key = readRaw(localStore(), HandoffService.MovedFromKey);
+    removeKey(localStore(), HandoffService.MovedFromKey);
+    const old = crossSiteUrl(key);
+    if (!old || movedSiteUrl(old, true) !== this.origin) return;
+    this.say('app.moved.stillSignedIn', { address: new URL(old).hostname },
+      { key: 'app.moved.signOutThere', run: () => this.go(`${old}/?${HandoffService.SignOutParam}=1`) });
+  }
+
+  /** Die Gegenseite: abmelden — nur wenn der Klick von einer unserer Adressen kam, sonst meldete jeder fremde Link ab. */
+  private signOutHere(url: URL): Promise<boolean> | null {
+    if (!url.searchParams.has(HandoffService.SignOutParam)) return null;
+    url.searchParams.delete(HandoffService.SignOutParam);
+    history.replaceState({}, '', url.pathname + url.search + url.hash);
+    let from = '';
+    try { from = new URL(this.referrer).origin; } catch { /* keine Herkunft */ }
+    if (!crossSiteKey(from, this.origin)) return null;
+    if (this.auth.isLoggedIn) {
+      this.auth.logout();
+      return Promise.resolve(false);
+    }
+    return this.auth.flushSessionEnd().then(() => false);      // nur das geteilte Cookie
+  }
+
   /** Ziel → Quelle: Pruefwert merken und mit dessen Hash nach einem Code fragen. */
-  private async askCrossSite(source: string, ownKey: string, path: string): Promise<boolean> {
+  private async askCrossSite(sourceKey: string, ownKey: string, path: string): Promise<boolean> {
+    const source = crossSiteUrl(sourceKey);
     const b64 = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const verifier = b64(crypto.getRandomValues(new Uint8Array(32)));
     try {
       const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
-      sessionStorage.setItem(HandoffService.PendingKey, JSON.stringify({ verifier, path, at: Date.now() }));
+      sessionStorage.setItem(HandoffService.PendingKey, JSON.stringify({ verifier, path, source: sourceKey, at: Date.now() }));
       this.hop(`${source}/?${HandoffService.TargetParam}=${ownKey}&${HandoffService.ChallengeParam}=${b64(new Uint8Array(hash))}`);
     } catch { return false; }                    // kein Speicher: ohne Anmeldung weiter
     return this.hopping();
@@ -330,7 +460,8 @@ export class HandoffService {
   /** Quelle → Ziel: an den Hash gebundener Code — oder die Auskunft, dass hier niemand angemeldet ist. */
   private async answerCrossSite(target: string, challenge: string): Promise<boolean> {
     let query = `${HandoffService.NoCodeParam}=1`;
-    if (this.auth.isLoggedIn) {
+    // Innerhalb einer Domain reist so nur eine Impersonation; ist sie inzwischen zu Ende, gibt es keinen Code.
+    if (this.auth.isLoggedIn && (this.auth.currentUser?.impersonating || crossSiteKey(this.origin, target))) {
       const param = this.auth.currentUser?.impersonating ? HandoffService.ImpersonationParam : HandoffService.Param;
       try {
         const res = await firstValueFrom(this.http.post<{ code: string }>('/api/auth/handoff', { challenge }));
@@ -341,18 +472,21 @@ export class HandoffService {
     return this.hopping();
   }
 
-  private hopping(): Promise<boolean> { return new Promise(r => setTimeout(() => r(false), HandoffService.HopMs)); }
+  private hopping(): Promise<boolean> {
+    this.leaving = true;
+    return new Promise(r => setTimeout(() => r(false), HandoffService.HopMs));
+  }
 
   /**
    * Zurueck von der Quelle: Pruefwert holen (und wegwerfen) und die Adresse wiederherstellen, auf die der Sprung wollte —
    * samt dem Code, den der Start gleich einloest. `null` = es lief keine Rueckfrage.
    */
-  private takePending(): string | null {
+  private takePending(): { verifier: string; source?: string } | null {
     const url = new URL(location.href);
     const P = HandoffService;
     const answered = [P.Param, P.ImpersonationParam, P.NoCodeParam].filter(p => url.searchParams.has(p));
     if (!answered.length) return null;
-    let pending: { verifier: string; path: string; at: number } | null = null;
+    let pending: { verifier: string; path: string; source?: string; at: number } | null = null;
     try {
       pending = JSON.parse(sessionStorage.getItem(P.PendingKey) ?? 'null');
       sessionStorage.removeItem(P.PendingKey);
@@ -361,7 +495,7 @@ export class HandoffService {
     for (const p of answered) if (p !== P.NoCodeParam) back.searchParams.set(p, url.searchParams.get(p)!);
     back.searchParams.delete(P.NoCodeParam);
     history.replaceState({}, '', back.href);
-    return pending && Date.now() - pending.at < P.PendingMs ? pending.verifier : null;
+    return pending && Date.now() - pending.at < P.PendingMs ? pending : null;
   }
 
   /**
@@ -445,19 +579,34 @@ export class HandoffService {
    * <p>Eine selbst angemeldete Sitzung (ohne `adopted`) fragt gar nicht erst.</p>
    */
   async verifyAdoptedSession(): Promise<boolean> {
+    return await this.checkAdopted() === 'changed';
+  }
+
+  /** Steht fest, wer hier angemeldet ist? Bei einer uebernommenen Anmeldung erst nach dem Abgleich mit dem Cookie (ein
+   *  schon laufender zaehlt mit); `false` = keine Antwort. Fuer alles, was sich im Konto nicht zuruecknehmen laesst. */
+  async sessionConfirmed(): Promise<boolean> {
+    return await this.checkAdopted() !== 'unknown';
+  }
+
+  private checkAdopted(): Promise<'same' | 'changed' | 'unknown'> {
+    return this.checking ??= this.runCheck().finally(() => { this.checking = null; });
+  }
+
+  private async runCheck(): Promise<'same' | 'changed' | 'unknown'> {
     const user = this.auth.currentUser;
-    if (!user?.adopted || (typeof navigator !== 'undefined' && navigator.onLine === false)) return false;
+    if (!user?.adopted) return 'same';
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'unknown';
     this.lastCheck = Date.now();
     const res = await this.fetchSharedSession();
-    if (res === undefined || this.auth.currentUser?.token !== user.token) return false; // inzwischen umgemeldet
+    if (res === undefined || this.auth.currentUser?.token !== user.token) return 'unknown'; // inzwischen umgemeldet
     if (res === null) {
       this.auth.logout();
-      return true;
+      return 'changed';
     }
-    if (res.userId === user.userId) return false;
+    if (res.userId === user.userId) return 'same';
     this.auth.switchToSharedSession(res);
     void this.router.navigateByUrl('/');
-    return true;
+    return 'changed';
   }
 
   /** Die Anmeldung hinter dem geteilten Cookie: `null` bei 204 (keins, oder es taugt nicht mehr),
@@ -477,6 +626,11 @@ export class HandoffService {
   private watchAdoptedSession(): void {
     if (this.watching || typeof document === 'undefined') return;
     this.watching = true;
+    let signedIn = false;
+    this.auth.currentUser$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(user => {
+      if (signedIn && !user) this.offerSignOutThere();
+      signedIn = !!user;
+    });
     const onVisible = () => {
       if (document.visibilityState !== 'visible') return;
       if (Date.now() - this.lastCheck < HandoffService.RecheckGapMs) return;

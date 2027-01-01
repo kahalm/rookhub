@@ -9,6 +9,7 @@ import {
   FEATURE_APP_PATH, FEATURE_COMMON, FEATURE_CTA, FEATURE_IMAGES, FEATURE_PAGES, FEATURE_SLUGS, FeatureLang, FeatureSlug, featureFaqJsonLd, featurePath,
   featureWordCount, isFeatureSlug, renderFeatureBody,
 } from './feature-pages';
+import { tournamentSiteUrl } from '../../core/partner-site';
 import { inFrame } from '../../testing/phone-frame';
 import { LANG_HINT_KEY } from './lang-hint.component';
 import { FeaturePageComponent, featureSlugMatch } from './feature-page.component';
@@ -42,7 +43,7 @@ describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
         TestBed.resetTestingModule();
         const host = mount(lang, slug).nativeElement as HTMLElement;
         const expected = document.createElement('div');
-        expected.innerHTML = renderFeatureBody(lang, slug);
+        expected.innerHTML = renderFeatureBody(lang, slug, tournamentSiteUrl());
         expect(host.querySelector('.rh-landing-host')!.innerHTML).withContext(`${lang}/${slug}`).toBe(expected.innerHTML);
         expect(host.querySelector('h1')!.textContent).toBe(FEATURE_PAGES[lang][slug].heading);
       }
@@ -52,7 +53,7 @@ describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
   it('hält „chess-results.com“ im Fließtext zusammen und schreibt „Lichess“ groß', () => {
     for (const lang of LANGS) {
       const box = document.createElement('div');
-      box.innerHTML = renderFeatureBody(lang, 'live-boards');
+      box.innerHTML = renderFeatureBody(lang, 'live-boards', tournamentSiteUrl());
       const kept = Array.from(box.querySelectorAll('.rh-nowrap')).filter(e => e.textContent === 'chess-results.com').length;
       expect(kept).withContext(lang).toBeGreaterThan(0);
       expect(box.textContent!.split('chess-results.com').length - 1).withContext(lang).toBe(kept);
@@ -93,7 +94,7 @@ describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
         expect(buttons.length).withContext(ctx).toBe(1);
         expect(host.querySelector('.rh-feature-cta p')).withContext(ctx).toBeNull();
         const [href, label] = slug === 'live-boards'
-          ? ['https://tournament.oberschmid.homes', FEATURE_COMMON[lang].tournament]
+          ? [tournamentSiteUrl(), FEATURE_COMMON[lang].tournament]
           : [FEATURE_APP_PATH[slug], FEATURE_COMMON[lang].open[slug]];
         expect(buttons[0].getAttribute('href')).withContext(ctx).toBe(href);
         expect(buttons[0].textContent).withContext(ctx).toBe(label);
@@ -132,7 +133,7 @@ describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
       };
       click(host.querySelector('a[href="/features/woodpecker"]')!);
       expect(nav).toHaveBeenCalledOnceWith('/features/woodpecker');
-      click(host.querySelector('a[href="https://tournament.oberschmid.homes"]')!);
+      click(host.querySelector(`a[href="${tournamentSiteUrl()}"]`)!);
       expect(nav).toHaveBeenCalledTimes(1);
     } finally {
       document.removeEventListener('click', recorder);
@@ -194,9 +195,9 @@ describe('feature-pages (Inhalt)', () => {
 
   it('Abschluss: „ohne Konto ausprobieren“ nur, wo es ohne Konto geht; Turnierseite verlinkt', () => {
     expect(FEATURE_CTA['endless-puzzles']).toEqual({ kind: 'try', href: '/puzzles/endless' });
-    expect(renderFeatureBody('en', 'endless-puzzles')).toContain('href="/puzzles/endless"');
-    expect(renderFeatureBody('de', 'woodpecker')).toContain('href="/register"');
-    expect(renderFeatureBody('de', 'live-boards')).toContain('href="https://tournament.oberschmid.homes"');
+    expect(renderFeatureBody('en', 'endless-puzzles', tournamentSiteUrl())).toContain('href="/puzzles/endless"');
+    expect(renderFeatureBody('de', 'woodpecker', tournamentSiteUrl())).toContain('href="/register"');
+    expect(renderFeatureBody('de', 'live-boards', tournamentSiteUrl())).toContain(`href="${tournamentSiteUrl()}"`);
   });
 
   it('FAQ als FAQPage-JSON-LD mit allen Fragen', () => {
@@ -206,7 +207,7 @@ describe('feature-pages (Inhalt)', () => {
   });
 
   it('Bilder mit Breite/Höhe (kein Springen) und ohne Sanitizer-fremde Attribute', () => {
-    const html = renderFeatureBody('en', 'woodpecker');
+    const html = renderFeatureBody('en', 'woodpecker', tournamentSiteUrl());
     expect(html).toMatch(/<img src="\/landing\/woodpecker-1\.(webp|png)" alt="[^"]+" width="\d+" height="\d+">/);
     expect(html).not.toMatch(/loading=|data-|\sid=/);
   });

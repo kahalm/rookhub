@@ -1116,7 +1116,13 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   allen fünf Oberflächen; bei einer Impersonation aus einem Sprung zwei Knöpfe gleicher Art: „Zurück zu RookHub“ vor
   „Impersonation hier beenden“, 1.074.0).
   Umzugshinweis der alten Adresse (`app-moved-banner`, 1.244.0): `--rh-info`, klebt nicht, ein gefüllter Knopf + ✕ (14 Tage Ruhe),
-  tritt hinter jedes andere Banner der App-Hülle zurück; am Handy der Knopf in der zweiten Zeile.
+  tritt hinter jedes andere Banner der App-Hülle zurück; am Handy der Knopf in der zweiten Zeile. Turnierseite: dasselbe Banner;
+  LeagueHub, KidHub und ClubHub: `app-moved-strip` ohne Material und Symbol, in den Farben und der Knopfform der Oberfläche
+  (`--moved-*`), Tippziele 44 px. Nicht im Druck, nicht auf geteilten Seiten und Live-Brettern der Schwesterseiten, auf KidHub
+  nicht mitten im Spiel. Nach dem Wechsel sagt KidHub mit `kid-move-notice`, ob die Sterne mitgekommen sind: Karte unter der
+  Kopfzeile in den Kinderfarben (Erfolg grün, geht nach 12 s; sonst gelb bis zum ✕, mit „↻ Nochmal“, wo es hilft), `role="status"`.
+  Ist jemand angemeldet, fragt dieselbe Karte vorher „Gehören diese Sterne zu …?“ mit zwei gleich großen Knöpfen Ja/Nein; ✕ zählt als Nein.
+  Anderes Konto nach einem Sprung, misslungene Impersonation und „auf der alten Adresse noch angemeldet“ sind Snackbars (20 s).
   Aktualisierungs- und Angebots-Banner tönen mit `--rh-info`, `--rh-warn` nur für echte Warnungen — hell liegt
   `--rh-warn` (#bf360c) im Ton fast auf `--rh-error` und wirkt als Fehler (d3-rk-update-banner-rot-hell).
   Läuft eine Aktualisierung, ersetzt die Laufanzeige Text UND Knopf: Kreisel statt Symbol, „Update läuft – noch N
@@ -3493,6 +3499,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2027-01-01 | 1.250.0 · KidHub | Vor der Übernahme in ein Konto fragt die Karte nach dem Namen, Ja und Nein gleich groß (5.11) | Auf geteilten Tablets landeten die Sterne sonst im Konto des falschen Kindes, und trennen lässt es sich nicht mehr | Code-Review 01.01. |
+| 2027-01-01 | 1.250.0 · KidHub | Meldung nach dem Umzug, ob der Spielstand ohne Konto mitgekommen ist (`kid-move-notice`, 5.11) | Ein Kind soll nicht raten, wo seine Sterne sind | Nutzerwunsch 01.01. |
+| 2027-01-01 | 1.250.0 · Schwesterseiten | Umzugshinweis auch auf Turnierseite, LeagueHub, KidHub und ClubHub, ohne Material in den Farben der Oberfläche; nicht auf geteilten Seiten, Live-Brettern und im KidHub-Spiel (5.11) | Neue Hauptadressen unter rookhub.org, die alten laufen ohne Weiterleitung weiter | Nutzerwunsch 01.01. |
 | 2027-01-01 | 1.247.0 · Punktepartie | Stellungsfilter: Brett bespielbar, zusätzlich zur Zugliste (8.1) | Wer seine Eröffnung im Kopf hat, zieht sie, statt jeden Zug in der Liste zu suchen | Wunsch User 01.01. |
 | 2026-12-31 | 1.246.0 | RookHub: Tastatur-Symbol in der Leiste nur, solange auf der Seite eine Taste wirkt; die Übersicht nennt sonst, was später geht (5.6) | Das Symbol stand überall und führte beim Puzzle zu „Im Moment wirkt hier keine Taste“ | Nutzerwunsch 31.12. |
 | 2026-12-31 | 1.245.3 · alle Oberflächen, Durchklicken | Platz der Rollleiste immer reserviert (4.4); „Zurück“ an dieselbe Stelle, Geöffnetes ins Bild rollen (4.6); Dialoge: Polster unten, Sperre erst ab der ersten Eingabe, Abgelehntes bleibt im Feld (5.6); Auswahl zeigt den geltenden Wert, abhängige Filter (5.8); Dezimalzeichen, ganze Züge, Einzahl, leere Balken (5.13); Lesebreite 75 Zeichen (8.1) | Springende Kopfzeile, verlorene Listenposition, unnötige Rollleisten in Dialogen, „1 neue Turniere“, „189.9 km“ | /ui-design-clicker 31.12. |

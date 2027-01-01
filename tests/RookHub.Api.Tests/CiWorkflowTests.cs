@@ -200,6 +200,9 @@ public class CiWorkflowTests
         Assert.Contains("scripts/**", block);
         // init-db.sh liegt im Repo-Root, sein Test in scripts/tests/ (Job test-scripts).
         Assert.Contains("'init-db.sh'", block);
+        // Skripte des Skills /ui-design-check: ihr Test (samt Wache pruefkette.sh ↔ Frontend-Jobs) laeuft in test-scripts.
+        Assert.Contains("'.claude/skills/ui-design-check/**'", block);
+        Assert.Matches(@"(?m)^      - run: node --test [.]claude/skills/ui-design-check/skripte[.]test[.]mjs\s*$", TestJob("test-scripts"));
     }
 
     /// <summary>
