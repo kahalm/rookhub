@@ -240,10 +240,10 @@ export function moveNumberOf(fen: string): { number: number; white: boolean } {
   return { number: parseInt(parts[5] ?? '1', 10) || 1, white: whiteToMove(fen) };
 }
 
-/** „12.Nf3" bzw. „12...Nf6". */
+/** „12.Nf3" bzw. „12…Nf6" — nur für die Anzeige, im PGN stehen drei Punkte. */
 export function numberedSan(n: AnalysisNode): string {
   const { number, white } = moveNumberOf(fenBefore(n));
-  return (white ? `${number}.` : `${number}...`) + n.san;
+  return (white ? `${number}.` : `${number}…`) + n.san;
 }
 
 // ── Zugtabelle im Stil von Lichess ───────────────────────────────────────────────────────────
@@ -291,7 +291,7 @@ export function buildMoveTable(root: AnalysisNode): MoveTableItem[] {
 }
 
 /** Eine Variante ab `start` als Zugfolge; die Geschwister eines Zugs der Variante stehen als Untervarianten in
- *  Klammern direkt hinter ihm („2...e6 3.g3 Nc6 (3...Na6 4.f5)"), danach geht es mit Zugnummer weiter. */
+ *  Klammern direkt hinter ihm („2…e6 3.g3 Nc6 (3…Na6 4.f5)"), danach geht es mit Zugnummer weiter. */
 export function variationTokens(start: AnalysisNode): VariationToken[] {
   const tokens: VariationToken[] = [];
   let needNumber = true;
@@ -311,7 +311,7 @@ export function variationTokens(start: AnalysisNode): VariationToken[] {
 
 function moveLabel(n: AnalysisNode, needNumber: boolean): string {
   const { number, white } = moveNumberOf(fenBefore(n));
-  return white ? `${number}.${n.san}` : needNumber ? `${number}...${n.san}` : n.san;
+  return white ? `${number}.${n.san}` : needNumber ? `${number}…${n.san}` : n.san;
 }
 
 // ── PGN mit Varianten ────────────────────────────────────────────────────────────────────────

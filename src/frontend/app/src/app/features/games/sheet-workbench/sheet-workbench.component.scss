@@ -105,6 +105,7 @@
 .scan-board .eval-curve p { margin: 4px 0 0; }
 .board-nav { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .board-nav .btn-sec { min-width: 44px; }
+.steps .btn-sec { display: inline-flex; align-items: center; justify-content: center; min-height: 34px; padding-top: 0; padding-bottom: 0; }
 @media (pointer: coarse), (max-width: 640px) { .board-nav .btn-sec, .board-nav .seg button { min-height: 44px; } }
 
 // ── Prüfen ──
@@ -143,7 +144,7 @@
 }
 .clock-input {
   width: 6.5em; font: 500 16px/1.2 var(--sw-body); color: var(--sw-ink); background: var(--sw-paper);
-  border: 1.5px solid var(--sw-line); border-radius: 6px; padding: 6px 8px;
+  border: 1.5px solid var(--field-line, var(--sw-line)); border-radius: 6px; padding: 6px 8px;
 }
 .clock-input:focus-visible { outline: 2px solid var(--sw-ink); outline-offset: 1px; }
 .clock-input[aria-invalid="true"] { border-color: var(--sw-red); }

@@ -237,7 +237,7 @@ describe('TurnierAdminComponent', () => {
     const chefin = component.users()[1];
 
     component.impersonate(chefin);
-    expect(ask).toHaveBeenCalledWith('turnierAdmin.confirmAdmin', { name: 'chefin' });
+    expect(ask).toHaveBeenCalledWith('turnierAdmin.confirmAdmin', { name: 'chefin' }, { confirm: 'admin.users.impersonate' });
     http.expectNone('/api/admin/users/8/impersonate');
 
     ask.and.returnValue(of(true));

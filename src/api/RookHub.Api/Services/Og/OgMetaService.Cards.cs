@@ -14,8 +14,9 @@ namespace RookHub.Api.Services.Og;
 public partial class OgMetaService
 {
     /// <summary>Stand der Bildgestaltung in der Bild-Adresse (<c>?c=</c>): Bilder sind eine Woche „immutable" gecacht und
-    /// Messenger merken sie nach der Adresse — eine neue Gestaltung braucht eine neue Adresse.</summary>
-    internal const string CardVersion = "2";
+    /// Messenger merken sie nach der Adresse — eine neue Gestaltung (auch ein geänderter Text auf dem Bild) braucht eine neue Adresse.
+    /// 3 = Zugnummern ohne Leerzeichen („1…e5“) und Halbgeviertstriche (1.249.0).</summary>
+    internal const string CardVersion = "3";
 
     /// <summary>Deckel beim Nachspielen für das Bild (eine Partie mit mehr Halbzügen zeigt die Stellung nach diesen).</summary>
     internal const int MaxPlies = 1000;
@@ -27,14 +28,14 @@ public partial class OgMetaService
 
     private static readonly Regex EventTag = new(@"\[Event\s+""(?<v>[^""]*)""\]", RegexOptions.Compiled);
 
-    /// <summary>„12. Nf5" bzw. „12… Nf5" für den Halbzug <paramref name="ply"/> (1-basiert); Zugnummer ab der Startstellung.</summary>
+    /// <summary>„12.Nf5“ bzw. „12…Nf5“ (Anzeige, DESIGN 5.14) für den Halbzug <paramref name="ply"/> (1-basiert); Zugnummer ab der Startstellung.</summary>
     internal static string MoveLabel(IReadOnlyList<GamePlies.Ply> plies, int ply)
     {
         var p = plies[ply - 1];
         var white = FenFields.WhiteToMove(p.Fen);
         var fields = p.Fen.Split(' ');
         var number = fields.Length >= 6 && int.TryParse(fields[5], out var n) ? n : (ply + 1) / 2;
-        return white ? $"{number}. {p.San}" : $"{number}… {p.San}";
+        return white ? $"{number}.{p.San}" : $"{number}…{p.San}";
     }
 
     /// <summary>Ein brauchbarer Ereignis-Name aus dem PGN-Kopf (ohne „?", „-" und die nichtssagenden Lichess-/chess.com-Namen).</summary>

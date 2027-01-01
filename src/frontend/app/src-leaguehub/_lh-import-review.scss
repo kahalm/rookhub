@@ -14,10 +14,14 @@
 .review-table input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--ink); }
 .review-table td.event { min-width: 8rem; max-width: 15rem; overflow-wrap: anywhere; color: var(--muted); }
 /* d13-l-ligapaarung-auswahl-abgeschnitten: Auswahlfeld in LeagueHub-Form (DESIGN 8.4) statt grauem Browser-Feld, die Zelle breit
-   genug für „2026/27 · 1. Klasse · Runde 2 · Brett 3“ samt Pfeil. */
+   genug für „2026/27 · 1. Klasse · Runde 2 · Brett 3“ samt Pfeil, bei genug Platz auch für das Datum dahinter (d16). Die Namen
+   kürzt das Feld mit „…“, der volle Text steht im title. */
 .review-table td.event:has(.pairing-pick) { min-width: 18rem; max-width: 20rem; }
+@container (min-width: 1000px) { .review-table td.event:has(.pairing-pick) { min-width: 24rem; max-width: 24rem; } }
+select.pairing-pick { text-overflow: ellipsis; }
+.pairing-full { overflow-wrap: anywhere; }
 .review-table select.pairing-pick { display: block; width: 100%; max-width: 100%; box-sizing: border-box; margin-top: .25rem;
-  font: 500 13px/1.2 var(--body); color: var(--muted); background: var(--surface); border: 1px solid var(--line);
+  font: 500 13px/1.2 var(--body); color: var(--muted); background: var(--surface); border: 1px solid var(--field-line);
   border-radius: 6px; padding: 6px 8px; }
 .review-table select.pairing-pick:hover { border-color: var(--muted); }
 .review-table select.pairing-pick.set { color: var(--ink); font-weight: 600; }
@@ -51,6 +55,12 @@
   border: 1px dashed var(--ink); border-radius: 999px; padding: 3px 10px; min-height: 28px;
 }
 .btn-chip:hover, .btn-chip:focus-visible { background: var(--ink); color: var(--paper); border-style: solid; }
+/* 36 px sichtbar, 44 px Trefferfläche (1 px Rand + 4 px je Seite); der Zeilenabstand hält die Flächen auseinander. */
+@media (pointer: coarse), (max-width: 640px) {
+  .quick-pick { row-gap: 8px; }
+  .btn-chip { position: relative; min-height: 36px; }
+  .btn-chip::after { content: ""; position: absolute; inset: -5px 0; }
+}
 .anon-inline, .replace-row { display: inline-flex; gap: 6px; align-items: center; font: 400 14px/1.3 var(--body); color: var(--ink); }
 .anon-inline input, .replace-row input { width: 16px; height: 16px; accent-color: var(--ink); }
 .replace-row { margin-top: 2px; }

@@ -90,7 +90,7 @@ export class PromptService {
   /** Werte kommen unbeschnitten zurück — Trimmen und Prüfen bleibt beim Aufrufer. */
   ask(data: PromptData): Observable<Record<string, string> | null> {
     return this.dialog
-      .open<PromptDialogComponent, PromptData, Record<string, string> | null>(PromptDialogComponent, { data, maxWidth: '32rem' })
+      .open<PromptDialogComponent, PromptData, Record<string, string> | null>(PromptDialogComponent, { data, maxWidth: 'min(32rem, 94vw)' })
       .afterClosed()
       .pipe(map(result => result ?? null));
   }

@@ -41,6 +41,17 @@ describe('LandingComponent (öffentliche Startseite)', () => {
     }
   });
 
+  it('hält „chess-results.com“ zusammen und schreibt „Lichess“ groß', () => {
+    for (const lang of LANDING_LANGS) {
+      const box = document.createElement('div');
+      box.innerHTML = renderLandingBody(lang);
+      const kept = Array.from(box.querySelectorAll('.rh-nowrap')).filter(e => e.textContent === 'chess-results.com').length;
+      expect(kept).withContext(lang).toBeGreaterThan(0);
+      expect(box.textContent!.split('chess-results.com').length - 1).withContext(lang).toBe(kept);
+    }
+    expect(JSON.stringify(LANDING)).not.toMatch(/\blichess\b(?!\.org)/);
+  });
+
   it('setzt Titel und Beschreibung der Sprache und gibt den App-Titel beim Verlassen zurück', () => {
     const fixture = mount('en');
     expect(TestBed.inject(Title).getTitle()).toBe(LANDING.en.pageTitle);

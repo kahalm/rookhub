@@ -84,6 +84,14 @@
     }
     .qs-pill mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .qs-hearts { display: inline-flex; gap: 2px; margin-left: auto; }
+    /* Auf Zeit passen vier Angaben nicht in eine schmale Karte (Handy, Seitenspalte): oben Uhr und Herzen, darunter Wertung
+       und Level. Gemessen wird die Karte, nicht das Fenster. */
+    .info-section { container-type: inline-size; }
+    @container (max-width: 520px) {
+      .quick-stats:has(.qs-clock) { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 12px; }
+      .quick-stats:has(.qs-clock) .qs-clock { justify-self: start; }
+      .quick-stats:has(.qs-clock) .qs-hearts { grid-area: 1 / 2; }
+    }
     .theme-filter-bar {
       display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
       margin-top: 6px; font-size: 0.85em;

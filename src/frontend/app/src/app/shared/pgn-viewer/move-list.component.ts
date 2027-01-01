@@ -337,7 +337,9 @@ export class MoveListComponent implements OnChanges {
     if (changes['currentMoveIndex']) {
       this.activeVariationMove = null;
       this.focusIndex = null;   // die Tab-Station folgt wieder dem aktiven Zug
-      this.scrollToActive();
+      // Erster Aufbau: springen. Ein weicher Lauf geht verloren, wenn gleichzeitig das Vollbild aufgeht.
+      const first = changes['currentMoveIndex'].firstChange || (!!changes['moves'] && !changes['moves'].previousValue?.length);
+      this.scrollToActive(first ? 'instant' : 'smooth');
     }
   }
 
@@ -414,13 +416,13 @@ export class MoveListComponent implements OnChanges {
     return Number.isFinite(n) ? n : Math.floor(fallbackIndex / 2) + 1;
   }
 
-  private scrollToActive(): void {
+  private scrollToActive(behavior: ScrollBehavior): void {
     setTimeout(() => {
       const el = this.moveListEl?.nativeElement;
       if (!el) return;
       const active = el.querySelector('.move.active') as HTMLElement | null;
       if (!active) return;
-      scrollIntoContainer(active);
+      scrollIntoContainer(active, behavior);
       // Liegt der Fokus auf einem Zug DIESER Liste, folgt er dem aktiven Zug (F8-018, Nacharbeit) — sonst bliebe der
       // Fokusring beim zuerst angesprungenen Zug stehen, während → die Markierung weiterschiebt, und Enter/Leertaste
       // sprängen dorthin zurück. Fokus anderswo (Eingabefeld, Knopf außerhalb) bleibt unberührt; das Brett bewegt
@@ -442,14 +444,14 @@ export class MoveListComponent implements OnChanges {
  * Seite und damit das Brett nach oben (gemeldet 2026-09-23). Gibt es keinen scrollbaren Vorfahren
  * außer der Seite, passiert NICHTS: das Brett darf sich beim Navigieren nie bewegen.
  */
-export function scrollIntoContainer(el: HTMLElement): void {
+export function scrollIntoContainer(el: HTMLElement, behavior: ScrollBehavior = 'smooth'): void {
   const container = scrollParentOf(el);
   if (!container) return;
   const c = container.getBoundingClientRect();
   const a = el.getBoundingClientRect();
   const bottom = c.bottom - (parseFloat(getComputedStyle(container).scrollPaddingBottom) || 0);   // klebende Fußzeile
   const delta = a.top < c.top ? a.top - c.top : a.bottom > bottom ? a.bottom - bottom : 0;
-  if (delta !== 0) container.scrollTo({ top: container.scrollTop + delta, behavior: 'smooth' });
+  if (delta !== 0) container.scrollTo({ top: container.scrollTop + delta, behavior });
 }
 
 /** Der nächste Vorfahre, der wirklich scrollt (overflow auto/scroll UND Überhang) — nie `html`/`body`. */

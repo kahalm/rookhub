@@ -69,7 +69,7 @@ export const SHARED_GAME_STYLES = `
        so steht das ⋮ direkt neben dem Knopf statt ~120 px abgesetzt. */
     .analyze-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; max-width: 280px; }
     /* Die 220 px braucht nur der Grund — ohne ihn blieb neben dem Knopf ein leerer Streifen (d14-rk-partiekopf-knopfluecke). */
-    .analyze-wrap:has(> .analyze-no-engine) { min-width: 220px; }
+    .analyze-wrap:has(> .analyze-no-engine) { min-width: 220px; align-items: stretch; }   /* Knopf füllt die Hülle, sonst klafft neben ihm eine Lücke */
     @media (max-width: 299.98px) { .analyze-wrap:has(> .analyze-no-engine) { min-width: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .analyze-no-engine { margin: 0; text-align: right; font-size: 12px; width: 0; min-width: 100%; text-wrap: balance;
       color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
@@ -119,15 +119,18 @@ export const SHARED_GAME_STYLES = `
        nicht am Inhalt — vorher wuchs die Karte, sobald die Auswertung erschien, und lange Linien wurden rechts
        abgeschnitten (gemeldet 2026-10-10). */
     @media (min-width: 1280px) {
-      .viewer { --board-size: clamp(360px, min(calc(100vh - 250px - var(--recap-room, 0px)), calc(100vw - var(--moves-width) - var(--side-width) - 140px)), 760px); }
+      .viewer { --board-size: clamp(360px, min(calc(100vh - 250px - var(--recap-room, 0px)), calc(96vw - var(--moves-width) - var(--side-width) - 88px)), 760px); }
       .body {
         display: grid; flex-wrap: nowrap; gap: 20px;
         grid-template-columns: var(--board-size) var(--moves-width) var(--side-width);
       }
       .side-section {
         max-height: calc(var(--board-size) + 56px); overflow-y: auto; overflow-x: hidden;
-        scrollbar-gutter: stable; padding-right: 2px; --rh-scroll-bg: var(--mat-sys-surface-container-low);
+        scrollbar-gutter: stable; --rh-scroll-bg: var(--mat-sys-surface-container-low);
+        /* Der Rollbalken liegt im 24-px-Kartenpolster. Die Kästen behalten die Spaltenbreite, auch wo er keinen Platz belegt. */
+        margin-right: -20px;
       }
+      .side-section > * { box-sizing: border-box; max-width: var(--side-width); }
       /* Training: zwei Spalten, zusammen so breit wie die drei davor — die Karte springt beim Start nicht. Der Trainer
          ist höchstens so hoch wie das Brett und scrollt in sich (lange Erklärung), statt unter den Falz zu wachsen. */
       .body.training { grid-template-columns: var(--board-size) calc(var(--moves-width) + var(--side-width) + 20px); }
@@ -136,7 +139,7 @@ export const SHARED_GAME_STYLES = `
     /* Knöpfe in eigener Zeile (bis 1439.98 px): Der Kopf ist 48 px höher, das Brett gibt sie ab, sonst liegt die Leiste unter der Falz (d15). */
     @media (min-width: 1280px) and (max-width: 1439.98px) {
       .viewer:has(.header-actions > :not(.game-menu, mat-menu)) {
-        --board-size: clamp(360px, min(calc(100vh - 298px - var(--recap-room, 0px)), calc(100vw - var(--moves-width) - var(--side-width) - 140px)), 760px);
+        --board-size: clamp(360px, min(calc(100vh - 298px - var(--recap-room, 0px)), calc(96vw - var(--moves-width) - var(--side-width) - 88px)), 760px);
       }
     }
     /* u1-rk-partie-brett: ab 2400 px vier Spalten — Brett bis 1 080 px (höchstens Fensterhöhe), Zugliste 280 px, die
@@ -152,7 +155,7 @@ export const SHARED_GAME_STYLES = `
       /* Zweite Zeile flexibel (a1-rk-ultrawide-seitenspalten): die Überhöhe der überspannenden Auswertung geht in sie,
          „Ähnliche Meisterpartien" steht direkt unter „In welchen Repertoires?" statt ~90 px tiefer. */
       .side-section {
-        display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: min-content 1fr;
+        display: grid; grid-template-columns: var(--side-width) var(--side-width); grid-template-rows: min-content 1fr;
         align-content: start; align-items: start; gap: 12px 20px;
       }
       .body.training { grid-template-columns: var(--board-size) calc(var(--moves-width) + 2 * var(--side-width) + 40px); }
@@ -162,7 +165,7 @@ export const SHARED_GAME_STYLES = `
       .side-section:has(> .review-slot:empty) > .pr-slot,
       .side-section:has(> .review-slot:empty) > .similar-slot { grid-column: auto; }
       /* Live-Engine an (1.077.0): ihre Leiste steht oben über beiden Spalten, Auswertung | Repertoire/Meisterpartien darunter. */
-      .side-section > .live-slot { grid-column: 1 / -1; }
+      .side-section > .live-slot { grid-column: 1 / -1; max-width: none; }
       /* Rechte Spalte wie ohne Leiste: Zeitkurve (oft leer), Repertoire, Meisterpartien — die letzte Zeile schluckt die Überhöhe. */
       .side-section:has(> .live-slot) { grid-template-rows: min-content min-content min-content 1fr; }
       .side-section:has(> .live-slot) > .review-slot { grid-row: 2 / span 3; }
@@ -171,7 +174,7 @@ export const SHARED_GAME_STYLES = `
     .board-wrap { position: relative; width: var(--board-size); }
     .board-wrap app-chess-board { display: block; width: var(--board-size); }
     .board-tapnav { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-    /* Reihenfolge überall (seit 0.667.0 auch am PC, vorher nur am Handy): Drehen · Anfang ‖ ◀ ▶ ‖ Ende · Live · ⋮ —
+    /* Reihenfolge überall (seit 0.667.0 auch am PC, vorher nur am Handy): Drehen · Anfang ‖ ◀ ▶ ‖ Ende · Live · „+“ · ⋮ —
        die häufigen Knöpfe groß in der Mitte, die Sprünge mit Abstand daneben: dicht nebeneinander traf man statt
        „einen Zug" oft „ganz an den Anfang/das Ende" (gemeldet 2026-09-24 am Handy, 2026-10-05 am PC). */
     /* a1-rk-brettleiste-plus / a1-rk-partie-tablet-brett: seit dem „+" (0.749.0) acht Knöpfe — die Leiste ist nie breiter als
@@ -184,7 +187,8 @@ export const SHARED_GAME_STYLES = `
     .nav .nav-next { order: 3; }
     .nav .nav-end { order: 4; margin-left: clamp(6px, calc(var(--board-size) / 10 - 30px), 20px); opacity: 0.7; }
     .nav .live-toggle { order: 5; }
-    .nav .nav-menu { order: 6; }
+    .nav .nav-mark { order: 6; }
+    .nav .nav-menu { order: 7; }
     .nav .nav-prev, .nav .nav-next {
       flex: 0 1 64px; width: 64px; min-width: 44px; height: 44px; border-radius: 10px; overflow: hidden;
       background: color-mix(in srgb, currentColor 8%, transparent);
@@ -209,11 +213,12 @@ export const SHARED_GAME_STYLES = `
     .engine-line-bar .el-move:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: 1px; }
     .engine-line-bar .el-move.on { font-weight: 700; color: var(--rh-accent); }
     .engine-line-bar .el-back { margin-left: auto; }
-    /* Die Zugliste ist so hoch wie das Brett und scrollt in sich; eine feste Breite, damit die zwei Zugspalten
+    /* Die Zugliste reicht bis zur Unterkante der Brettspalte (Brett + Leiste; contain: size, die Liste selbst gibt keine Höhe
+       vor) und scrollt in sich; eine feste Breite, damit die zwei Zugspalten
        nebeneinander stehen statt — bei einer Spalte, die den Rest der Karte füllt — mit einer Handbreit Luft
        dazwischen. */
     .moves-section {
-      width: var(--moves-width); height: var(--board-size); flex-shrink: 0; box-sizing: border-box;
+      width: var(--moves-width); align-self: stretch; contain: size; min-height: var(--board-size); flex-shrink: 0; box-sizing: border-box;
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 10px; overflow: auto;
       /* Fußzeile mit „In Analyse öffnen": klebt unten, der Schatten und das Nachscrollen zum aktiven Zug enden darüber. */
       --moves-foot: 45px; scroll-padding-bottom: var(--moves-foot); display: flex; flex-direction: column;
@@ -234,12 +239,16 @@ export const SHARED_GAME_STYLES = `
        Scroller, der Schatten auf .moves-section griff so nur am Handy. Als Block ohne feste Höhe bleibt die Liste so hoch
        wie ihr Inhalt — es scrollt .moves-section samt Schattenmuster (Laptop, PC, Breitbild). */
     .moves-section > app-move-list { display: block; flex: 1 0 auto; }
+    /* Die Rollbalken-Reserve aus --board-size geht an die Zugliste, sonst bleibt rechts ein Streifen leer. */
+    @media (min-width: 769px) and (max-width: 1279.98px) {
+      .moves-section { flex: 1 0 var(--moves-width); max-width: calc(var(--moves-width) + 24px); }
+    }
     @media (max-width: 768px) {
       .shared-page { padding: 0; }
       /* d5-rk-mobile-karte-randabstand: das randlose Polster gilt nur der Partieansicht — die Sperr-/Fehlerkarte behält
          16 px Seitenpolster und Abstand zur Kopfleiste (DESIGN 3.2). */
       .shared-page:has(> app-share-unavailable, > .load-card) { max-width: none; padding: 16px; }
-      .viewer { width: auto; padding: 0; border-radius: 0; }
+      .viewer { width: auto; padding: 0 0 calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 0; }
       .header { position: relative; grid-template-columns: auto minmax(0, 1fr); padding: 12px 52px 12px 16px; margin-bottom: 4px; }
       /* Eine Zeile statt einer 48-px-Zeile je Knopf (v1-rk-first-view-lead-long-mobile, DESIGN 4.6 Regel 3): das
          Brett begann sonst erst bei 49 % der Höhe. Selten Gebrauchtes steht am Handy im ⋮ (.wide-only, z. B. „Ohne Engine“). */
@@ -253,13 +262,13 @@ export const SHARED_GAME_STYLES = `
       .header-actions:not(:has(> .analyze-wrap, > button:not(.game-menu):not(.wide-only), > a:not(.wide-only))) { margin-top: -8px; }
       /* Das ⋮ oben rechts neben den Namen statt allein in einer eigenen Zeile. */
       .header .game-menu { position: absolute; top: 8px; right: 8px; }
-      .side-section { padding: 0 12px; }
+      .side-section { padding: 0 16px; }
       /* nowrap: ein mehrzeiliger Spalten-Flex wird so breit wie sein breitester Inhalt (Genauigkeitstabelle) —
          die Seite war am Handy 438 statt 390 px breit (v1-rk-analysis-card-overflow-mobile). */
       .body { flex-direction: column; flex-wrap: nowrap; align-items: stretch; }
       .side-section { order: 1; }   /* am Handy: Auswertung vor der Zugliste, wie bisher */
       /* Trainer am Handy direkt unter dem Brett, volle Breite (flex-basis wäre in der Spalte eine HÖHE). */
-      .train-section { flex: 0 0 auto; max-width: none; }
+      .train-section { flex: 0 0 auto; max-width: none; padding: 0 16px; }
       .moves-section { order: 2; }
       .board-section { width: 100%; max-width: 100%; align-items: center; }
       .board-wrap { width: 100%; }
@@ -273,9 +282,22 @@ export const SHARED_GAME_STYLES = `
       .nav .nav-prev mat-icon, .nav .nav-next mat-icon { font-size: 32px; width: 32px; height: 32px; }
       .moves-section {
         /* Einspaltig läuft die Zugliste mit der Seite, ohne Rollkasten und Schatten (DESIGN 5.3). */
-        width: 100%; height: auto; max-height: none; overflow: visible; background: none;
+        width: 100%; contain: none; min-height: 0; overflow: visible; background: none;
         border-left: none; border-right: none; border-radius: 0; border-bottom: none;
       }
+    }
+    /* Steht nur der Symbolknopf „Zusammenfassung anfordern“ in der Kopfzeile, rückt er links neben das ⋮ statt allein in eine
+       eigene Zeile (DESIGN 4.6 Regel 3). Unter 320 px fehlt dem Titel dafür der Platz. */
+    @media (min-width: 320px) and (max-width: 768px) {
+      .header:has(.summary-request.compact):not(:has(.analyze-wrap, .mistakes, .restore-dismissed)) { padding-right: 96px; }
+      .header-actions:not(:has(> .analyze-wrap, > .mistakes, > .restore-dismissed)) ::ng-deep .summary-request.compact {
+        position: absolute; top: 6px; right: 52px;
+      }
+    }
+    /* Im Training nur Brett und Trainer (DESIGN 8.1): Anfordern und Wartestatus der Zusammenfassung kosten am Handy sonst Höhe über dem Brett. */
+    @media (max-width: 768px) {
+      .viewer:has(.body.training) .header-actions > app-club-summary-link { display: none; }
+      .viewer:has(.body.training) .header { padding-right: 52px; }
     }
     /* a1-rk-brettleiste-plus: am Handy rücken die Nebenknöpfe auf 36 px zusammen (wie im Analysebrett), damit ◀ ▶ je
        ≥ 56 px breit bleiben — mit dem „+" waren es bei 390 px nur ~30 px. */

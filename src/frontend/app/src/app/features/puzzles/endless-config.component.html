@@ -25,7 +25,7 @@
               <span>{{ 'endless.config.unfinishedRunTitle' | translate }} {{ 'endless.config.runLevel' | translate:{ level: game.level + 1 } }}</span>
               <span>{{ 'endless.config.runSolved' | translate:{ solved: game.solved } }}</span>
               <span>{{ 'endless.config.runLives' | translate:{ lives: game.lives } }}</span>
-              <span>{{ 'endless.config.runBest' | translate:{ max: game.maxRatingReached } }}</span>
+              @if (game.solved > 0) { <span>{{ 'endless.config.runBest' | translate:{ max: game.maxRatingReached } }}</span> }
               @if (resumeTimeLeft(game); as left) { <span>{{ 'endless.timed.resumeLeft' | translate:{ time: left } }}</span> }
             </span>
           </div>

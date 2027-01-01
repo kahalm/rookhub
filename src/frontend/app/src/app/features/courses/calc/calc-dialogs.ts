@@ -43,7 +43,7 @@ export function openCalcGradeDialog(
  */
 export function openCalcTimerDialog(dialog: MatDialog, data: CalcTimerDialogData, onSeconds: (seconds: number) => void): void {
   const ref = dialog.open<CalcTimerDialogComponent, CalcTimerDialogData, CalcTimerDialogResult | undefined>(
-    CalcTimerDialogComponent, { data, autoFocus: false });
+    CalcTimerDialogComponent, { data, width: '440px', maxWidth: '94vw', autoFocus: false });
   ref.afterClosed().subscribe(result => {
     // Nur eine echte Zahl zählt: ein Fremdwert (leerer String vom Framework) ist „weggeklickt".
     if (typeof result !== 'number' || !Number.isFinite(result)) return;

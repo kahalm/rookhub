@@ -161,7 +161,7 @@ describe('PlanSavedListComponent', () => {
       const c = create(store).componentInstance;
       const ask = spyOn(TestBed.inject(ConfirmService), 'ask').and.returnValue(of(false));
       c.release(store.items()[0]);
-      expect(ask).toHaveBeenCalledOnceWith('plans.saved.releaseConfirm');
+      expect(ask).toHaveBeenCalledOnceWith('plans.saved.releaseConfirm', undefined, { confirm: 'plans.saved.release' });
       expect(store.release).not.toHaveBeenCalled();
       ask.and.returnValue(of(true));
       c.release(store.items()[0]);

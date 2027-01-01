@@ -116,6 +116,15 @@ describe('MergedTrainComponent (Stellungen üben)', () => {
     expect(urls.filter(u => u.includes('training/') && u !== '/api/repertoires/training/decisions')).toEqual([]);   // Entscheidungen werden nur gelesen
   }));
 
+  it('Fehlerliste: Nummer und Zug ohne Leerzeichen, Schwarz mit „…“ (DESIGN 5.14)', fakeAsync(() => {
+    reviewFens = ['rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'];
+    open('', '/repertoires/check/train');
+    move('d7', 'd5');
+    page.session.finish();
+    settle();
+    expect(el().querySelector('.mistakes li span')!.textContent).toBe('1…e5');
+  }));
+
   it('ohne Ergebnis (neu geladen) geht es zurück zur Prüfung', fakeAsync(() => {
     open('', '/repertoires/check/train');
     expect(el().tagName.toLowerCase()).toBe('test-page');

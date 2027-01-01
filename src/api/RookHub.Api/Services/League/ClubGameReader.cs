@@ -69,12 +69,14 @@ internal sealed class ClubGameReader
     }
 
     /// <summary>Gemerkte Zuordnungen und das Megabase-Verzeichnis für diese Namen und FIDE-IDs — die Zuordnungen zuerst,
-    /// ihre Spieler schlägt das Verzeichnis gleich mit nach.</summary>
-    internal async Task<Lookups> LookupsAsync(LeagueRosterIndex roster, IEnumerable<string?> names, IEnumerable<string?> fides,
-        CancellationToken ct)
+    /// ihre Spieler schlägt das Verzeichnis gleich mit nach. Eine gemerkte Zuordnung des Vereins-Platzhalters gilt auf keinem
+    /// Weg: er steht in jeder Partie für ein anderes Mitglied (<see cref="IsPlaceholder"/>).</summary>
+    internal async Task<Lookups> LookupsAsync(LeagueClub club, IEnumerable<string?> names, IEnumerable<string?> fides, CancellationToken ct)
     {
+        var roster = await RosterAsync(club, ct);
         var nameList = names.ToList();
-        var aliases = await new LeagueNameAliases(_db).LoadAsync(nameList, ct);
+        var placeholder = LeagueNameAliases.KeyOf(club.AnonName);
+        var aliases = await new LeagueNameAliases(_db).LoadAsync(nameList.Where(n => LeagueNameAliases.KeyOf(n) != placeholder), ct);
         var mega = await new LeagueMegaPlayers(_db).LookupAsync(nameList.Concat(aliases.Values.Select(a => (string?)a.Name)),
             fides.Concat(aliases.Values.Select(a => a.Fide)), ct);
         return new Lookups(roster, mega, aliases);
@@ -94,7 +96,7 @@ internal sealed class ClubGameReader
     /// Hochladen, eine Seite „Schwaz" zählt als eigener Verein.</summary>
     public async Task<List<LeagueClubPairingDto>> SuggestPairingsAsync(LeagueClub club, LeagueClubPairingQuery q, CancellationToken ct)
     {
-        var lk = await LookupsAsync(await RosterAsync(club, ct), new[] { q.White, q.Black }, new[] { q.WhiteFide, q.BlackFide }, ct);
+        var lk = await LookupsAsync(club, new[] { q.White, q.Black }, new[] { q.WhiteFide, q.BlackFide }, ct);
         (string Name, string? Fide) One(string? name, string? fide)
         {
             if (!string.IsNullOrWhiteSpace(fide)) return (name ?? "", fide.Trim());
@@ -402,7 +404,7 @@ internal sealed class ClubGameReader
 
     public async Task<LeagueClubMatchDto> MatchAsync(LeagueClub club, string? white, string? black, CancellationToken ct)
     {
-        var lk = await LookupsAsync(await RosterAsync(club, ct), new[] { white, black }, Array.Empty<string?>(), ct);
+        var lk = await LookupsAsync(club, new[] { white, black }, Array.Empty<string?>(), ct);
         var similar = new Dictionary<string, List<LeagueRosterPersonDto>>();
         LeagueClubSideMatchDto One(string? name)
         {

@@ -81,21 +81,6 @@ export function ebookGamePgn(line: EbookGameLine, bookTitle: string): string {
   return `${heads.join('\n')}\n\n${[...moves, result].join(' ')}\n`;
 }
 
-/** Zugnummern ab einer Stellung vor eine SAN-Folge setzen („17… Txh2+ 18. Kxh2“). */
-export function numberedSans(fen: string, sans: readonly string[]): string {
-  if (sans.length === 0) return '';
-  const parts = fen.split(' ');
-  let n = Number(parts[5]) || 1;
-  let white = whiteToMove(fen);
-  const out: string[] = [];
-  sans.forEach((san, i) => {
-    if (white) out.push(`${n}. ${san}`);
-    else { out.push(i === 0 ? `${n}… ${san}` : san); n++; }
-    white = !white;
-  });
-  return out.join(' ');
-}
-
 /** Weiß-Sicht in Centipawns; Matt in n = ±(10000 − n). Ohne Bewertung (Partieende): Matt/Patt aus der Stellung. */
 export function scoreCp(score: { cp?: number; mate?: number } | undefined, fen: string): number {
   if (score?.mate != null) return score.mate > 0 ? 10000 - score.mate : -10000 - score.mate;

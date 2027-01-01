@@ -8,6 +8,13 @@
   h1 { margin: 0; font-size: 1.4rem; flex: 1 1 auto; }
 }
 
+.back-wide { flex: none; }
+.back-narrow { display: none; }
+@media (max-width: 599.98px) {
+  .back-wide { display: none; }
+  .back-narrow { display: inline-block; flex: none; }
+}
+
 /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
 @media (max-width: 299.98px) { .header { flex-wrap: wrap; } }
 
@@ -31,6 +38,7 @@
   &.warn { background: color-mix(in srgb, var(--rh-warn) 30%, transparent); }
   &.bad { background: color-mix(in srgb, var(--rh-error) 30%, transparent); }
 }
+:host-context(html.eink) .chip { border: 1px solid currentColor; }
 
 /* Zwei Spalten ab Tablet: links die Teile (die Partie), rechts der Editor mit Brett.
    Darunter einspaltig — das Brett braucht die ganze Breite.
@@ -134,6 +142,7 @@
   .pos-fen { font-size: 0.75rem; max-width: 100%;
     summary { cursor: pointer; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     code { font-size: 0.75rem; }
+    @media (pointer: coarse) { summary { min-height: 44px; width: fit-content; align-content: center; } }
   }
 }
 

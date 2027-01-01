@@ -3,7 +3,7 @@
 .search-field { width: 100%; max-width: 400px; margin-bottom: 4px; }
 .full-width { width: 100%; }
 .btn-gap { display: inline-block; width: var(--mat-icon-button-state-layer-size, 40px); }   /* so breit wie ein Symbolknopf */
-.admin-badge { display: block; width: 20px; height: 20px; color: #ff9800; font-size: 20px; line-height: 20px; }
+.admin-badge { display: block; width: 20px; height: 20px; color: var(--rh-accent); font-size: 20px; line-height: 20px; }
 .group-chip { font-size: 0.72rem; min-height: 22px; }
 .no-groups { color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
 .table-responsive { overflow-x: auto; }

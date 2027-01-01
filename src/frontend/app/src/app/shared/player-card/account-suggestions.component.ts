@@ -56,7 +56,7 @@ export function betterFitText(s: AccountSuggestion): string | null {
         <li [class.done]="gone().has(s.id)">
           <div class="acc-row">
             @if (s.hidden) {
-              <span class="acc-hidden" [title]="tx('playerCard.accounts.hiddenSuggTitle', 'Konten Minderjähriger zeigt LeagueHub niemandem — entscheide nach den Hinweisen')">{{ tx('playerCard.accounts.hidden', hiddenLabel) }}</span>
+              <span class="acc-hidden" [title]="tx('playerCard.accounts.hiddenSuggTitle', 'Konten Minderjähriger zeigt LeagueHub niemandem – entscheide nach den Hinweisen')">{{ tx('playerCard.accounts.hidden', hiddenLabel) }}</span>
             } @else {
               <a [href]="s.url" target="_blank" rel="noopener">{{ label(s.site) }}: {{ s.user }}</a>
               <button type="button" class="chk-btn" [attr.aria-expanded]="checksOpen().has(s.id)" [attr.aria-label]="tx('playerCard.accounts.checksTitle', 'Was geprüft wurde')"
@@ -87,7 +87,7 @@ export function betterFitText(s: AccountSuggestion): string | null {
               <button type="button" class="btn-pri sa-btn" [disabled]="busy() === s.id" (click)="accept(s, true)"
                       [title]="tx('playerCard.accounts.acceptSureTitle', 'Als gesichert übernehmen')">{{ tx('playerCard.accounts.acceptSure', 'Gesichert') }}</button>
               <button type="button" class="btn-sec sa-btn sa-reject" [disabled]="busy() === s.id" (click)="reject(s)"
-                      [title]="tx('playerCard.accounts.rejectTitle', 'Vorschlag verwerfen — er kommt nicht wieder')">{{ tx('playerCard.accounts.reject', 'Verwerfen') }}</button>
+                      [title]="tx('playerCard.accounts.rejectTitle', 'Vorschlag verwerfen – er kommt nicht wieder')">{{ tx('playerCard.accounts.reject', 'Verwerfen') }}</button>
             </div>
           }
         </li>
@@ -132,7 +132,7 @@ export class AccountSuggestionsComponent {
       // UI-Sweep 2026-10-11 (r2-l-same-account): der Server verwirft die Vorschläge desselben Kontos bei anderen Spielern.
       const names = this.twins(s);
       return s.alsoFor?.length
-        ? `${note} ${this.tx('playerCard.accounts.twinsRejected', `Vorschlag für ${names} verworfen — gehört jemand anderem.`, { names })}`
+        ? `${note} ${this.tx('playerCard.accounts.twinsRejected', `Vorschlag für ${names} verworfen – gehört jemand anderem.`, { names })}`
         : note;
     }, true);
   }
@@ -140,7 +140,7 @@ export class AccountSuggestionsComponent {
   async reject(s: AccountSuggestion): Promise<void> {
     await this.run(s, async () => {
       await this.api.rejectSuggestion(s.id);
-      return this.tx('playerCard.accounts.rejected', 'Verworfen — wird nicht wieder vorgeschlagen.');
+      return this.tx('playerCard.accounts.rejected', 'Verworfen – wird nicht wieder vorgeschlagen.');
     }, false);
   }
 

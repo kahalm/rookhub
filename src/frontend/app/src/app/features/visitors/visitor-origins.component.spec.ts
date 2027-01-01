@@ -114,6 +114,7 @@ describe('VisitorOriginsComponent (/visitors, „RookHub weltweit“)', () => {
     expect(link.textContent).toBe('IP Geolocation by DB-IP');
     expect(link.getAttribute('href')).toBe('https://db-ip.com');
     expect(el.querySelector('.vo-foot')!.textContent).toContain('visitors.privacyNote');
+    expect(el.querySelector('.vo-foot .rh-dots')!.textContent).withContext('ganzer Satz nicht vor einem Trennpunkt').not.toContain('visitors.privacyNote');
     // nichts Zeitbezogenes für normale Konten
     expect(el.textContent).not.toContain('visitors.since');
   });
@@ -367,9 +368,12 @@ describe('VisitorOriginsComponent (/visitors, „RookHub weltweit“)', () => {
     expect(el.querySelector('.vo-foot a')).not.toBeNull();
   });
 
-  it('leer für die Auswahl des Admins: nennt, seit wann gezählt wird', async () => {
+  it('leer für die Auswahl des Admins: nennt genau einmal, seit wann gezählt wird', async () => {
     await open('/visitors?days=7', origins({ admin: true, days: 7, uniqueUsers: 0, countries: 0, unknownUsers: 0, since: '2026-11-15', byCountry: [] }));
     expect(el.querySelector('.vo-empty .empty-state p')!.textContent).toContain('visitors.emptyFiltered');
+    await useRealTranslations('de');
+    harness.detectChanges();
+    expect(el.textContent!.match(/15\.11\.2026|Nov 15, 2026/g)?.length).toBe(1);
     expect(el.querySelector('.vo-filters')).not.toBeNull();
   });
 
@@ -505,6 +509,7 @@ describe('VisitorOriginsComponent (/visitors, „RookHub weltweit“)', () => {
       expect(btn.top).toBeLessThan(h1.bottom);
       expect(btn.right).toBeCloseTo(390 - 16, 0);
       expect(btn.height).toBeGreaterThanOrEqual(44);
+      expect(root.querySelector('.vo-filter-toggle mat-icon')!.getBoundingClientRect().left - btn.left).withContext('Symbol frei vom Rand').toBeGreaterThanOrEqual(9);
       const chips = root.querySelector('.vo-active')!.getBoundingClientRect();
       expect(chips.height).toBeGreaterThan(0);
       expect(chips.top).toBeGreaterThanOrEqual(btn.bottom);
@@ -523,6 +528,21 @@ describe('VisitorOriginsComponent (/visitors, „RookHub weltweit“)', () => {
     expect(lines(800)).toBe(2);
   });
 
+  it('d16-rk-eink2-weltweit-vorlauf: bei 480 × 640 beginnt die Karte über 40 % der Höhe, mit 844 px Höhe bleiben die Abstände', async () => {
+    await open('/visitors', origins({ uniqueUsers: 1, unknownUsers: 0, byCountry: [{ country: 'AT', users: 1, hits: null }] }));
+    await useRealTranslations('de');
+    harness.detectChanges();
+    setEinkActive(true);
+    // Hülle wie in der App: der 48-px-Kopf steht vor <main>, daran hängen die Titelmaße des niedrigen Fensters (styles.scss).
+    const shell = document.createElement('div');
+    shell.innerHTML = '<app-navbar style="display: block; height: 48px"></app-navbar><main></main>';
+    shell.lastElementChild!.appendChild(el.cloneNode(true));
+    const top = (h: number) => inFrame(shell, 480, root => root.querySelector('.vo-map')!.getBoundingClientRect().top - root.getBoundingClientRect().top, h);
+    expect(top(640)).toBeGreaterThan(150);
+    expect(top(640)).toBeLessThanOrEqual(256);
+    expect(top(844) - top(640)).toBeGreaterThanOrEqual(36);
+  });
+
   it('E-Ink: Stufen als Helligkeitstreppe aus den Flächen-Tokens, Grenzen als Linien (DESIGN 3.6)', async () => {
     await open('/visitors');
     const css = Array.from(document.querySelectorAll('style')).map(s => s.textContent ?? '').join('\n');
@@ -534,6 +554,18 @@ describe('VisitorOriginsComponent (/visitors, „RookHub weltweit“)', () => {
     const fill = (id: string) => getComputedStyle(path(id)).fill;
     expect(fill('AT')).not.toBe(fill('JP'));
     expect(fill('AT')).not.toBe(fill('BR'));
+  });
+
+  it('d16-rk-eink2-besucher-tabelle-linien-blass: Linien von Tabelle und Filterleiste schwarz, Skala in #333, nur im Modus', async () => {
+    await open('/visitors', origins({ admin: true }));
+    const head = el.querySelector('.vo-table thead th')!, cell = el.querySelector('.vo-table tbody tr + tr > *')!;
+    const filters = el.querySelector('.vo-filters')!, scale = el.querySelector('.vo-scale')!;
+    const read = () => [getComputedStyle(head).borderBottomColor, getComputedStyle(cell).borderTopColor, getComputedStyle(filters).borderBottomColor];
+    for (const c of read()) expect(c).not.toBe('rgb(0, 0, 0)');
+    setEinkActive(true);
+    expect(read()).toEqual(Array(3).fill('rgb(0, 0, 0)'));
+    expect(getComputedStyle(cell).borderTopWidth).toBe('1px');
+    expect(getComputedStyle(scale).color).toBe('rgb(51, 51, 51)');
   });
 });
 

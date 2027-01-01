@@ -328,7 +328,7 @@ public sealed class ChessableLineHistory(AppDbContext db)
             text.Append("Stufe ").Append(s.Level!.Value.ToString(CultureInfo.InvariantCulture));
             if (s.LevelAsOf is { } asOf) text.Append(" (Stand vom ").Append(asOf.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)).Append(')');
         }
-        if (oid is not null) text.Append(" — ").Append(VariationUrl(oid));
+        if (oid is not null) text.Append(" – ").Append(VariationUrl(oid));
         return text.ToString();
     }
 

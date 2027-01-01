@@ -4,7 +4,7 @@ import { SnackbarService } from '../core/snackbar.service';
 import { apiErrorText } from '../core/api-error';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { of, switchMap, catchError, merge, map, timer, distinctUntilChanged } from 'rxjs';
-import { CommonModule } from '@angular/common';
+import { CommonModule, Location } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { MatToolbarModule } from '@angular/material/toolbar';
 import { MatButtonModule } from '@angular/material/button';
@@ -29,6 +29,7 @@ import { DISCORD_INVITE_URL, DISCORD_SVG, FEEDBACK_URL, KOFI_URL } from '../core
 import { environment } from '../../environments/environment';
 import { LEGAL_SITE } from '../core/legal-site';
 import { canOpenAdmin } from '../features/admin/admin-tabs';
+import { isLandingUrl } from '../features/landing/landing-content';
 import { authLinkQuery, isAuthPage } from '../core/return-url.util';
 import {
   fullscreenSupported, isFullscreen, onFullscreenChange, toggleFullscreen,
@@ -36,6 +37,7 @@ import {
 import { trackNavEdge } from '../shared/navbar/nav-edge';
 import { LanguageMenu, languageMenu } from '../core/language-menu';
 import { PctPipe } from '../shared/format/pct';
+import { ShortcutService } from '../shared/shortcuts/shortcut.service';
 import { ShortcutKeyPipe } from '../shared/shortcuts/shortcut-key.pipe';
 
 /** Body-Klasse: die Seite hat eine eigene Werkzeugleiste, die Kopfleiste dockt oben rechts darauf an (0.785.x). */
@@ -69,8 +71,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         <!-- UI-Entrümpelung Navbar: 3 Icons — Vollbild (oft benutzt), Glocke, Menü.
              Nachrichten + alles andere (auch das Konto) liegen im einen ☰-Menü;
              ungelesene Nachrichten färben das ☰ und tragen ein Badge. -->
-        @if (keyboard) {
-          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
+        @if (keyboard && shortcuts.hasKeys()) {
+          <button mat-icon-button class="shortcuts-icon" [class.idle]="!shortcuts.active()" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
                   [appIconLabel]="('shortcuts.title' | translate) + ' (' + ('help' | shortcutKey) + ')'">
             <mat-icon>keyboard</mat-icon>
           </button>
@@ -261,8 +263,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         @if (can('analysis')) { <a mat-button class="nav-anon" routerLink="/analysis">{{ 'nav.analysis' | translate }}</a> }
         <!-- Auf den Anmelde-/Passwortseiten kein Vollbild (nutzt dort nichts) und unten keine Kopie der Karten-Links
              „Anmelden"/„Konto anlegen" — auf /register standen sonst zwei gleiche Knoepfe (Codereview W5 UX-052). -->
-        @if (keyboard && !onAuthPage) {
-          <button mat-icon-button class="shortcuts-icon" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
+        @if (keyboard && !onAuthPage && shortcuts.hasKeys()) {
+          <button mat-icon-button class="shortcuts-icon" [class.idle]="!shortcuts.active()" (click)="shortcutsClick.emit()" [attr.aria-keyshortcuts]="'help' | shortcutKey: true"
                   [appIconLabel]="('shortcuts.title' | translate) + ' (' + ('help' | shortcutKey) + ')'">
             <mat-icon>keyboard</mat-icon>
           </button>
@@ -276,10 +278,16 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
         <!-- Unter 480px nur „Anmelden" (kompakt, gefuellt) und ☰ in der Leiste; „Konto anlegen" und Vollbild stehen dann
              im ☰-Menue (.anon-narrow) — vier Ziele drängten sich sonst ohne Abstand bis an den Rand. -->
         @if (!onAuthPage) {
-          <a mat-button class="nav-login" routerLink="/login" [queryParams]="authQuery">{{ 'nav.login' | translate }}</a>
+          <a mat-button class="nav-login" [class.nav-login-plain]="onLandingPage" routerLink="/login" [queryParams]="authQuery">{{ 'nav.login' | translate }}</a>
           <!-- color="primary": die Einladung an Gaeste ist die Primaeraktion der Leiste (gefuellt, styles.scss).
                b1-rk-navbar-gast-menue-mitte: steht direkt neben „Anmelden", das ☰ ganz am Rand (wie angemeldet). -->
-          <a mat-flat-button color="primary" class="anon-wide nav-register" routerLink="/register" [queryParams]="authQuery">{{ 'nav.register' | translate }}</a>
+          <!-- d16-rk-startseite-zwei-hauptknoepfe: auf der öffentlichen Startseite steht „Konto anlegen“ gefüllt im
+               Seitenkopf — dort tritt die Leiste zurück (umrandet, „Anmelden“ am Handy ohne Füllung). -->
+          @if (onLandingPage) {
+            <a mat-stroked-button color="primary" class="anon-wide nav-register" routerLink="/register" [queryParams]="authQuery">{{ 'nav.register' | translate }}</a>
+          } @else {
+            <a mat-flat-button color="primary" class="anon-wide nav-register" routerLink="/register" [queryParams]="authQuery">{{ 'nav.register' | translate }}</a>
+          }
         }
         <button mat-icon-button class="anon-menu" [matMenuTriggerFor]="anonMenu" [attr.aria-label]="'nav.menu' | translate">
           <mat-icon>menu</mat-icon>
@@ -398,6 +406,8 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
       0%, 100% { transform: scale(1); }
       50% { transform: scale(1.28); }
     }
+    /* Gerade wirkt keine Taste: das Symbol fehlt, sein Platz bleibt, damit die Leiste nicht springt. */
+    .shortcuts-icon.idle { visibility: hidden; }
     @media (prefers-reduced-motion: reduce) {
       .notif-bell.has-unseen ::ng-deep .mat-badge-content { animation: none; }
     }
@@ -428,15 +438,15 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
     @media (max-width: 480px) {
       .anon-wide { display: none; }
       mat-toolbar { padding: 0 8px 0 14px; }
-      .nav-login {
-        min-height: 44px; padding: 0 14px; margin-right: 8px;
+      .nav-login { min-height: 44px; padding: 0 14px; margin-right: 8px; }
+      .nav-login:not(.nav-login-plain) {
         background: var(--mat-sys-primary);
         --mat-button-text-label-text-color: var(--mat-sys-on-primary);
         --mat-button-text-state-layer-color: var(--mat-sys-on-primary);
       }
       /* Die Toolbar setzt die Schriftfarbe ihrer Knöpfe selbst — ohne diese Regel stand helle Schrift auf dem hellen
          Primär-Hintergrund (geprüft per UI-Sweep 2026-10-10). */
-      .nav-login.mat-mdc-button { color: var(--mat-sys-on-primary); }
+      .nav-login.mat-mdc-button:not(.nav-login-plain) { color: var(--mat-sys-on-primary); }
       .anon-menu { width: 44px; height: 44px; padding: 10px; }
     }
     /* Handy mit großer UI-Größe (DESIGN 3.7): was nicht mehr in die Leiste passt, steht oben im ☰ — unter 320 px „Anmelden“
@@ -527,10 +537,16 @@ export class NavbarComponent implements OnInit {
   get authQuery(): { returnUrl?: string } { return authLinkQuery(this.router.url); }
   /** Auf den Auth-Seiten blendet die Gast-Leiste Vollbild und „Anmelden“/„Konto anlegen“ aus (UX-052). */
   get onAuthPage(): boolean { return isAuthPage(this.router.url); }
+  private readonly location = inject(Location);
+  /** Öffentliche Startseite (`/`, `/de`): die Gast-Leiste tritt hinter den Seitenkopf zurück. Bis zur ersten Navigation
+   *  meldet der Router überall „/“ — so lange zählt die Adresse des Browsers, sonst blitzte die Startseiten-Fassung auf. */
+  get onLandingPage(): boolean { return isLandingUrl(this.router.navigated ? this.router.url : this.location.path()); }
 
   @Output() changelogClick = new EventEmitter<void>();
   @Output() quickstartClick = new EventEmitter<void>();
   @Output() shortcutsClick = new EventEmitter<void>();
+  /** Das Tastatur-Symbol steht nur, solange auf der Seite eine Taste wirkt; der Eintrag im ☰ und `?` gehen überall. */
+  protected readonly shortcuts = inject(ShortcutService);
   /** Nur mit Maus oder Touchpad, also wohl auch einer Tastatur: am Handy wäre „Tastenkürzel“ ein leerer Eintrag. */
   readonly keyboard = window.matchMedia('(any-hover: hover) and (any-pointer: fine)').matches;
 

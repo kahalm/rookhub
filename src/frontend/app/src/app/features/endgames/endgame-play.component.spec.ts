@@ -98,7 +98,7 @@ describe('Endspieltrainer: Seiten', () => {
     const cards = Array.from(h.routeNativeElement!.querySelectorAll('.theme'));
     expect(cards.map(c => c.querySelector('a')!.getAttribute('href'))).toEqual(['/endgames/queen', '/endgames/rook', '/endgames/rooks', '/endgames/bishops', '/endgames/bishop-knight',
       '/endgames/duel/queen-rook', '/endgames/duel/rook-bishop', '/endgames/duel/rook-knight']);
-    expect(text(cards[0].querySelector('app-endgame-progress'))).toContain('Gelöst: 1× · bestes Ergebnis: kürzestes Matt');
+    expect(Array.from(cards[0].querySelectorAll('app-endgame-progress .rh-dots > span')).map(text)).toEqual(['Gelöst: 1×', 'bestes Ergebnis: kürzestes Matt']);
     expect(text(cards[1].querySelector('app-endgame-progress'))).toBe('Noch nicht gelöst');
   });
 
@@ -111,12 +111,12 @@ describe('Endspieltrainer: Seiten', () => {
     jasmine.clock().install();
     try {
       move(f, 'd7', 'c5'); jasmine.clock().tick(1000); f.detectChanges();
-      expect(text(el.querySelector('.escaped'))).toBe('Nach 1. Sc5 ist kein Matt mehr zu erzwingen.');
+      expect(text(el.querySelector('.escaped'))).toBe('Nach 1.Sc5 ist kein Matt mehr zu erzwingen.');
       expect(el.querySelector('.critical')).withContext('„Zug zurücknehmen“ reicht').toBeNull();
       move(f, 'g2', 'g1'); jasmine.clock().tick(1000); f.detectChanges();
     } finally { jasmine.clock().uninstall(); }
     expect(cmp.view()!.end).toBe('material');
-    expect(text(el.querySelector('.escaped'))).toContain('1. Sc5');
+    expect(text(el.querySelector('.escaped'))).toContain('1.Sc5');
     expect(primaries(el)).toEqual(['critical']);
     expect(el.querySelector('.back')).not.toBeNull();
     (el.querySelector('.critical') as HTMLButtonElement).click(); f.detectChanges();
@@ -258,7 +258,7 @@ describe('Endspieltrainer: Seiten', () => {
     setup(cmp, QUEEN, 2); f.detectChanges();
     move(f, 'c6', 'd5');   // König geht weg: aus Matt in 2 wird ein langes
     await new Promise(r => setTimeout(r, BOT_DELAY_MS + 50)); f.detectChanges();
-    expect(text(el.querySelector('.escaped'))).toContain('1. Kd5');
+    expect(text(el.querySelector('.escaped'))).toContain('1.Kd5');
     expect(cmp.view()!.escaped!.to).toBeGreaterThanOrEqual(4);
     cmp.takeBack(); f.detectChanges();
     expect(el.querySelector('.escaped')).toBeNull();
@@ -437,6 +437,25 @@ describe('Endspieltrainer: Seiten', () => {
     expect(solved[0].lines.length).toBeGreaterThan(1);
     expect(new Set(solved[0].lines).size).toBe(1);
     for (const t of m.tiles.filter(x => !x.done)) expect(t.lines.every(l => l === t.title)).toBeTrue();
-    expect(text(el.querySelector('app-endgame-progress:not(.open) > span'))).toMatch(/^[^:]+ · Gelöst: 5×/);
+    const parts = Array.from(el.querySelectorAll('app-endgame-progress:not(.open) > .rh-dots > span')).map(text);
+    expect(parts.length).toBe(3);
+    expect(parts[1]).toBe('Gelöst: 5×');
+    expect(el.querySelector('app-endgame-progress:not(.open)')!.textContent).not.toContain('·');
+  });
+
+  it('d16: die Fortschrittszeile bricht nur zwischen den Angaben um', async () => {
+    const h = await RouterTestingHarness.create();
+    await h.navigateByUrl('/endgames');
+    await h.fixture.whenStable(); h.detectChanges();
+    const row = h.routeNativeElement!.querySelector<HTMLElement>('.duels app-endgame-progress')!;
+    const [label, state] = Array.from(row.querySelectorAll<HTMLElement>('.rh-dots > span'));
+    const lines = (e: HTMLElement) => {
+      const r = document.createRange();
+      r.selectNodeContents(e);
+      return new Set(Array.from(r.getClientRects()).map(b => Math.round(b.top))).size;
+    };
+    row.style.width = Math.ceil(state.getBoundingClientRect().width + 12) + 'px';
+    expect(state.getBoundingClientRect().top).toBeGreaterThan(label.getBoundingClientRect().top);
+    expect(lines(state)).toBe(1);
   });
 });

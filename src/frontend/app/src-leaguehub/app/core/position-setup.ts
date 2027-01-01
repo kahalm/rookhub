@@ -133,7 +133,7 @@ export function materialProblem(board: SetupBoard): string | null {
     const who = white ? 'Weiß' : 'Schwarz';
     const count = (t: string) => board.filter(p => p === (white ? t : t.toLowerCase())).length;
     const pawns = count('P');
-    if (pawns > 8) return `${who} hat ${pawns} Bauern — höchstens 8 gehen.`;
+    if (pawns > 8) return `${who} hat ${pawns} Bauern – höchstens 8 gehen.`;
     let extra = 0;
     let first: string | null = null;
     for (const t of ['Q', 'R', 'B', 'N']) {
@@ -143,7 +143,7 @@ export function materialProblem(board: SetupBoard): string | null {
     if (first && extra > 8 - pawns) {
       const n = count(first), start = START_COUNT[first];
       const [one, many] = PLURAL[first];
-      return `${who} hat ${n} ${n === 1 ? one : many} — in der Grundstellung ${start === 1 ? 'ist es 1' : `sind es ${start}`}`
+      return `${who} hat ${n} ${n === 1 ? one : many} – in der Grundstellung ${start === 1 ? 'ist es 1' : `sind es ${start}`}`
         + `${8 - pawns > 0 ? ` (mehr nur durch Umwandlung, und es ${8 - pawns === 1 ? 'fehlt nur 1 Bauer' : `fehlen nur ${8 - pawns} Bauern`})` : ''}; Figur wegnehmen oder ziehen statt setzen.`;
     }
   }
@@ -226,13 +226,13 @@ export function autoSideText(e: { side: Side | null; white: number; black: numbe
 export function sideWarning(board: SetupBoard, side: Side): string | null {
   const e = expectedSide(board);
   if (e.impossible) {
-    return `Schwarz hat mehr Züge gemacht als Weiß (Weiß ${e.white}, Schwarz ${e.black}) — so kann die Stellung kaum entstanden sein. `
+    return `Schwarz hat mehr Züge gemacht als Weiß (Weiß ${e.white}, Schwarz ${e.black}) – so kann die Stellung kaum entstanden sein. `
       + 'Die Schätzung ist nicht exakt; gesucht wird trotzdem.';
   }
   if (e.side === side) return null;
   return side === 'w'
-    ? 'Weiß am Zug passt nicht zur Figurenstellung — Schwarz hat weniger Züge gemacht.'
-    : 'Schwarz am Zug passt nicht zur Figurenstellung — beide Seiten haben gleich viele Züge gemacht.';
+    ? 'Weiß am Zug passt nicht zur Figurenstellung – Schwarz hat weniger Züge gemacht.'
+    : 'Schwarz am Zug passt nicht zur Figurenstellung – beide Seiten haben gleich viele Züge gemacht.';
 }
 
 /** Ein Vorschlag des Servers. */
@@ -316,8 +316,8 @@ export function pathsErrorText(err: unknown): string {
     const reason = (err.error as { reason?: string } | null)?.reason;
     if (reason === 'noLocalExplorer') return 'Auf diesem Server gibt es keinen lokalen Eröffnungs-Explorer.';
     if (reason === 'invalidFen') return 'Diese Stellung kann der Server nicht lesen.';
-    if (err.status === 429) return 'Zu viele Suchen in kurzer Zeit — bitte eine Minute warten.';
-    if (err.status === 504 || err.status === 0) return 'Die Suche hat zu lange gedauert oder die Verbindung ist weg — bitte noch einmal versuchen.';
+    if (err.status === 429) return 'Zu viele Suchen in kurzer Zeit – bitte eine Minute warten.';
+    if (err.status === 504 || err.status === 0) return 'Die Suche hat zu lange gedauert oder die Verbindung ist weg – bitte noch einmal versuchen.';
   }
   return 'Die Suche hat nicht geklappt.';
 }

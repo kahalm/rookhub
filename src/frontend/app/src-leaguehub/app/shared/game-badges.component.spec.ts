@@ -17,7 +17,7 @@ describe('GameBadgesComponent', () => {
   it('„+" und „!!" als Knöpfe, Zahl erst ab 2, ohne Wert kein Abzeichen', () => {
     let el = render(1, 3);
     expect(Array.from(el.querySelectorAll('button')).map(b => b.textContent?.trim())).toEqual(['+', '!!3']);
-    expect(el.querySelector('.gb-mark')?.getAttribute('title')).toBe('1 interessante Stellung — anspringen');
+    expect(el.querySelector('.gb-mark')?.getAttribute('title')).toBe('1 interessante Stellung – anspringen');
     expect(el.querySelector('.gb-brilliant')?.getAttribute('aria-label')).toBe('3 brillante Züge, anspringen');
     el = render(0, 0);
     expect(el.querySelectorAll('button').length).toBe(0);

@@ -17,7 +17,7 @@
     </div>
     <span class="header-actions">
     <!-- Mit/ohne Engine umschalten (0.895.0, auch mit Linien-Baum seit 0.898.0) — die Adresse zieht mit (`?blind=1`). -->
-    <button mat-stroked-button type="button" class="blind-btn" (click)="toggleNoEngine()" [attr.aria-pressed]="blind">
+    <button mat-stroked-button type="button" class="blind-btn" (click)="toggleNoEngine()">
       <mat-icon>{{ blind ? 'visibility' : 'visibility_off' }}</mat-icon>
       {{ (blind ? 'analysis.withEngine' : 'analysis.withoutEngine') | translate }}
     </button>
@@ -58,7 +58,7 @@
           <app-analysis-board
             [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor"
             [dests]="dests" [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes"
-            [flippable]="true" (flip)="flip()" (moveMade)="onMove($event)" />
+            [flippable]="true" [fenTool]="blind" (flip)="flip()" (moveMade)="onMove($event)" />
           @if (nextChoice; as c) {
             <!-- Zugwahl beim Blättern (0.857.0): ↑/↓ wählen, →/Enter/Leertaste nehmen, ←/Esc schließen. -->
             <div class="next-choice" role="listbox" [attr.aria-label]="'analysis.nextChoice' | translate">
@@ -248,12 +248,13 @@
             <mat-label>{{ 'analysis.pgn' | translate }}</mat-label>
             <textarea matInput rows="3" spellcheck="false" [(ngModel)]="pgnInput"></textarea>
           </mat-form-field>
-          <div class="io-actions pgn-actions">
-            <button mat-stroked-button (click)="loadPgn()"><mat-icon>upload</mat-icon> {{ 'analysis.loadPgn' | translate }}</button>
-            @if (!clubEntry) {
-              <app-analysis-game-actions [root]="root" [version]="treeVersion" [headers]="pgnHeaders" [clubEntry]="clubEntry" [clubId]="clubEntryId" [clockTimes]="gameClocks" />
-            }
-          </div>
+          @if (clubEntry) {
+            <div class="io-actions"><button mat-stroked-button (click)="loadPgn()"><mat-icon>upload</mat-icon> {{ 'analysis.loadPgn' | translate }}</button></div>
+          } @else {
+            <app-analysis-game-actions class="pgn-actions" [root]="root" [version]="treeVersion" [headers]="pgnHeaders" [clubId]="clubEntryId" [clockTimes]="gameClocks">
+              <button gameAction mat-stroked-button (click)="loadPgn()"><mat-icon>upload</mat-icon> {{ 'analysis.loadPgn' | translate }}</button>
+            </app-analysis-game-actions>
+          }
         </mat-card-content>
       </mat-card>
       }

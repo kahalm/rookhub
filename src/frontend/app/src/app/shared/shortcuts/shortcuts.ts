@@ -39,7 +39,18 @@ export const SHORTCUTS = [
 export type ShortcutId = typeof SHORTCUTS[number]['id'];
 
 /** Eine Seite, die sagt, welche Aktionen gerade gehen. Die Übersicht fragt sie beim Öffnen. */
-export interface HasShortcuts { shortcuts(): readonly ShortcutId[] }
+export interface HasShortcuts {
+  shortcuts(): readonly ShortcutId[];
+  /** Solange {@link shortcuts} leer ist: was später geht und wann. `null` = nichts zu sagen. */
+  laterShortcuts?(): LaterShortcuts | null;
+}
+
+/** Wann die Tasten einer Seite zu wirken beginnen; Text unter `shortcuts.later.*`. */
+export type LaterWhen = 'solved' | 'firstMove' | 'editing' | 'line' | 'digital' | 'tree';
+export interface LaterShortcuts { when: LaterWhen; keys: readonly ShortcutId[] }
+
+/** Was die Übersicht über die offene Seite weiß. */
+export interface ShortcutsHere { now: ReadonlySet<ShortcutId>; later: LaterShortcuts | null }
 
 type KeyPress = Pick<KeyboardEvent, 'key'> & Partial<Pick<KeyboardEvent, 'shiftKey' | 'ctrlKey' | 'metaKey' | 'altKey' | 'code'>>;
 

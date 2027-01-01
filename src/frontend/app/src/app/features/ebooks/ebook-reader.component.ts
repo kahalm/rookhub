@@ -28,6 +28,7 @@ import { EpubDiagramImage, EpubLayout, EpubLocation, EpubTocEntry, EpubViewerCom
 import { readRaw, localStore, writeRaw } from '../../core/local-json-store';
 import { EbookBoardComponent } from './ebook-board.component';
 import { nextZoom, parsePageInput } from './reader-progress.util';
+import { formatEval } from '../games/game-review.util';
 import { NAV_DOCKED_CLASS } from '../../shell/navbar.component';
 import { EinkService } from '../../core/eink.service';
 import { whiteToMove } from '../../shared/chess/fen-side';
@@ -99,8 +100,8 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   readonly zones = signal<PdfZone[]>([]);
   /** Das Diagramm auf dem Brett. */
   readonly picked = signal<EbookDiagram | null>(null);
-  /** EPUB: Lesestelle in Prozent und Inhaltsverzeichnis. */
-  readonly epubPercent = signal(0);
+  /** EPUB: Lesestelle in Prozent (`null` = noch nicht vermessen und kein gespeicherter Stand) und Inhaltsverzeichnis. */
+  readonly epubPercent = signal<number | null>(null);
   readonly epubToc = signal<EpubTocEntry[]>([]);
   /** EPUB-Diagramme als Bildanker (0.775.0): Doppelklick aufs Bild im Buch holt die Stellung. */
   readonly epubImages = signal<EpubDiagramImage[]>([]);
@@ -108,6 +109,8 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   /** Sprung an eine ungefähre Stelle im EPUB (`?pct=`, Merksätze 0.919.3) — schlägt die gemerkte Lesestelle. */
   epubJumpPercent: number | null = null;
   private epubSave$ = new Subject<EpubLocation>();
+  /** Lesestelle ohne Prozentwert, die auf das Vermessen wartet — beim Verlassen geht sie trotzdem hinaus. */
+  private unmeasured: EpubLocation | null = null;
   /** Letzte Lesestelle im EPUB (CFI) — beim Wechsel Original ↔ Übersetzung springt der neue Leser dorthin. */
   private lastCfi: string | null = null;
 
@@ -141,7 +144,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   displayTitle(book: Ebook): string { return ebookDisplayTitle(book, this.translate.currentLang()); }
   titleTooltip(book: Ebook): string {
     const shown = this.displayTitle(book);
-    return shown === book.title ? shown : `${shown} — ${book.title}`;
+    return shown === book.title ? shown : `${shown} – ${book.title}`;
   }
   private cdr = inject(ChangeDetectorRef);
   /** E-Ink-Modus: Pfeil hoch/runter blättert eine Bildschirmseite, Tippzonen links/rechts am Buch (DESIGN 3.6). */
@@ -152,11 +155,11 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   private readonly saveNow$ = new Subject<void>();
 
   @HostListener('window:pagehide')
-  onPageLeave(): void { this.saveNow$.next(); }
+  onPageLeave(): void { this.saveNow$.next(); this.flushUnmeasured(); }
 
   @HostListener('document:visibilitychange')
   onPageHidden(): void {
-    if (document.visibilityState === 'hidden') this.saveNow$.next();
+    if (document.visibilityState === 'hidden') this.onPageLeave();
   }
 
   /**
@@ -193,6 +196,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
     // Abschließen, nicht abbrechen: ein noch wartender Lesestand geht dabei hinaus.
     this.progress$.complete();
     this.epubSave$.complete();
+    this.flushUnmeasured();
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -218,6 +222,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
         this.jumpDiagramId = Number(q?.get('diagram')) || null;
         this.initialPage = jumpPage > 0 ? jumpPage : book.progress?.page ?? 1;
         this.epubLocator = book.progress?.locator ?? null;
+        this.epubPercent.set(book.progress?.pageCount === 100 ? book.progress.page : null);
         this.page.set(this.initialPage);
         if (book.pageCount) this.pageCount.set(book.pageCount);
         if (book.diagramState === 'done' && book.diagramCount > 0) this.loadDiagrams(book.id);
@@ -345,13 +350,20 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
 
   onEpubLocated(l: EpubLocation): void {
     this.lastCfi = l.cfi;
-    this.epubPercent.set(Math.round(l.fraction * 100));
+    if (l.fraction !== null) this.epubPercent.set(Math.round(l.fraction * 100));
     this.epubSave$.next(l);
   }
 
-  private saveEpubProgress(l: EpubLocation): void {
+  private flushUnmeasured(): void {
+    if (this.unmeasured) this.saveEpubProgress(this.unmeasured, true);
+  }
+
+  private saveEpubProgress(l: EpubLocation, leaving = false): void {
     if (!this.ebook) return;
-    const page = Math.max(1, Math.min(100, Math.round(l.fraction * 100)));
+    const percent = l.fraction === null ? this.epubPercent() : Math.round(l.fraction * 100);
+    this.unmeasured = percent === null && !leaving ? l : null;
+    if (this.unmeasured) return;
+    const page = Math.max(1, Math.min(100, percent ?? 1));
     this.ebooks.setProgress(this.ebook.id, page, 100, l.cfi).subscribe({
       error: () => this.snackbar.warn(this.translate.instant('ebooks.reader.saveProgressFailed')),
     });
@@ -612,7 +624,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
     }
   }
 
-  /** „+3,2“ / „Matt in 2“ für die Seite am Zug — `null` ohne Bewertung. */
+  /** „+3.20“ (Form wie {@link formatEval}, in jeder Sprache) / „Matt in 2“ für die Seite am Zug — `null` ohne Bewertung. */
   evalText(d: EbookDiagram): string | null {
     const v = d.engineEval;
     if (v == null) return null;
@@ -620,8 +632,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
       const n = 10000 - Math.abs(v);
       return this.translate.instant(v > 0 ? 'ebooks.reader.mateIn' : 'ebooks.reader.matedIn', { n });
     }
-    const lang = this.translate.currentLang() ?? undefined;
-    return (v > 0 ? '+' : '') + (v / 100).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    return formatEval({ cp: v });
   }
 
   /** „Zur Lösungsseite“ aus der Brett-Leiste. */
@@ -745,7 +756,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   askMissedDiagram(ebook: Ebook, at: { page: number; x: number; y: number }): void {
     if (this.diagramsPending(ebook)) return;
     if (!this.loggedIn) return;
-    this.dialog.open(EbookMissedDiagramDialogComponent, { maxWidth: '30rem' }).afterClosed().subscribe((answer: MissedAnswer) => {
+    this.dialog.open(EbookMissedDiagramDialogComponent, { maxWidth: 'min(30rem, 94vw)' }).afterClosed().subscribe((answer: MissedAnswer) => {
       if (!answer) return;
       this.reportMissed(ebook, answer, at.page, at.x, at.y);
     });
@@ -756,7 +767,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   askMissedEpub(ebook: Ebook, spot: EpubMissedSpot): void {
     if (this.diagramsPending(ebook)) return;
     if (!this.loggedIn) return;
-    this.dialog.open(EbookMissedDiagramDialogComponent, { maxWidth: '30rem' }).afterClosed().subscribe((answer: MissedAnswer) => {
+    this.dialog.open(EbookMissedDiagramDialogComponent, { maxWidth: 'min(30rem, 94vw)' }).afterClosed().subscribe((answer: MissedAnswer) => {
       if (!answer) return;
       this.reportMissed(ebook, answer, 0, 0, 0, spot);
       if (answer === 'text' && this.otherReadableFormats.includes('pdf')) this.offerPdfAt(spot.page ?? null);

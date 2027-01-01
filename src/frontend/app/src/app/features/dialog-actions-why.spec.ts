@@ -175,7 +175,15 @@ describe('Dialog-Knopfleiste mit Grund (styles.scss, DESIGN 5.6)', () => {
     expect(all.map(b => b.text)).toEqual(['Um 6 Tage verlängern', 'Zyklus abschließen', 'Später']);
     expect(all.every(b => b.full)).withContext(JSON.stringify(all)).toBeTrue();
     for (const i of [1, 2]) expect(all[i].top - all[i - 1].bottom).toBeGreaterThanOrEqual(8);
-    expect(new Set(stacked(600).map(b => b.top)).size).withContext('ab 480 px in einer Zeile').toBe(1);
+    expect(new Set(stacked(600).map(b => b.top)).size).withContext('über 480 px in einer Zeile').toBe(1);
+  });
+
+  it('genau 480 px (Boox mit UI-Größe 200 %): untereinander wie am Handy; ab 481 px nicht', async () => {
+    await open(WrappingButtonsHostComponent, { width: '560px' });
+    const boox = stacked(480);
+    expect(boox.map(b => b.text)).toEqual(['Um 6 Tage verlängern', 'Zyklus abschließen', 'Später']);
+    expect(boox.every(b => b.full)).withContext(JSON.stringify(boox)).toBeTrue();
+    expect(stacked(481).some(b => b.full)).toBeFalse();
   });
 
   it('390 px: der gefüllte Knopf steht auch oben, wenn er im HTML nicht der letzte ist; der Grund darüber (d15)', async () => {

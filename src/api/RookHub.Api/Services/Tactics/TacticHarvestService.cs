@@ -340,7 +340,7 @@ public sealed class TacticHarvestService(AppDbContext db, AnalysisJobService job
     {
         var (title, chapter) = await TacticLeagueRounds.DescribeAsync(db, c, a, club, ct);
         var san = c.Found ? null : MoveComparisonService.SanOf(c.Fen, c.GameMoveUci);
-        var comment = (c.Found ? "In der Partie gefunden." : $"In der Partie verpasst — gespielt wurde {san ?? c.GameMoveUci}.")
+        var comment = (c.Found ? "In der Partie gefunden." : $"In der Partie verpasst – gespielt wurde {san ?? c.GameMoveUci}.")
             + " " + Outcome(c.EvalText) + (c.Variant == "lc0" ? " Von Lc0 entdeckt." : "");
         var lineId = $"{file}:t{c.Id}";
         db.BookPuzzles.Add(new BookPuzzle
@@ -381,8 +381,8 @@ public sealed class TacticHarvestService(AppDbContext db, AnalysisJobService job
             FileName = file, DisplayName = name, OwnerUserId = owner, Kind = BookKind.Puzzle, Themes = "tactics",
             Tags = "tactics,harvest", ImportVersion = ImportPipeline.CurrentVersion, CreatedAt = now, UpdatedAt = now,
             Description = club
-                ? "Taktiken, die in Partien von Vereinsmitgliedern auf dem Brett standen — gefunden und verpasst, je Ligarunde ein Kapitel."
-                : "Automatisch aus analysierten Partien geerntete Taktiken — gefunden und verpasst.",
+                ? "Taktiken, die in Partien von Vereinsmitgliedern auf dem Brett standen – gefunden und verpasst, je Ligarunde ein Kapitel."
+                : "Automatisch aus analysierten Partien geerntete Taktiken – gefunden und verpasst.",
         };
         book.Source = new BookSource();
         db.Books.Add(book);

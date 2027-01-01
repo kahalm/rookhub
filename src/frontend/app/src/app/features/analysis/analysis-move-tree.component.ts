@@ -10,6 +10,7 @@ import { shortClock } from '../../shared/pgn-viewer/clock.util';
 import { MoveTime, moveTimeTitle, spentText } from '../../shared/pgn-viewer/move-time.util';
 import { GameClockTimes, clockTimesByNode } from './analysis-clock-times';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { numberedMove } from '../../shared/chess/move-number';
 import { AnalysisNode, MoveRow, MoveTableItem, VariationBlock, buildMoveTable, isMainline } from './analysis-tree';
 import { localizeSan, localizeSanText } from '../../shared/chess/keyboard-move.util';
 import { figurineNotation, spokenNotation } from '../../shared/chess/san-notation';
@@ -287,7 +288,7 @@ export class AnalysisMoveTreeComponent implements OnChanges, AfterViewChecked, O
     const out: { label: string; text: string }[] = [];
     for (const [c, white] of [[r.white, true], [r.black, false]] as const) {
       const text = c && c !== 'gap' ? this.shown(c.comment) : '';
-      if (c && c !== 'gap' && text) out.push({ label: `${r.number}.${white ? '' : '..'} ${c.san}`, text });
+      if (c && c !== 'gap' && text) out.push({ label: numberedMove(r.number, white, c.san), text });
     }
     return out;
   }

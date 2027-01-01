@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { parseColor, resolveColor } from '../../testing/contrast';
 import { ResetLinkDialogComponent, ResetLinkDialogData } from './reset-link-dialog.component';
 import { SnackbarService } from '../../core/snackbar.service';
 
@@ -64,6 +65,7 @@ describe('ResetLinkDialogComponent', () => {
   it('Link endet mit „…“, alle Hinweise im selben Ton', async () => {
     const el = (await render()).nativeElement as HTMLElement;
     expect(getComputedStyle(el.querySelector('.link-input')!).textOverflow).toBe('ellipsis');
+    expect(parseColor(getComputedStyle(el.querySelector('.link-input')!).borderTopColor)).toEqual(resolveColor('var(--mat-sys-outline)'));   // d16: in E-Ink schwarz
     const hints = Array.from(el.querySelectorAll('.hint')).map(h => getComputedStyle(h));
     expect(hints.length).toBe(3);
     expect(new Set(hints.map(s => s.color)).size).toBe(1);

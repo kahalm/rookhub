@@ -5,6 +5,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { signal } from '@angular/core';
 import { BoardLookDialogComponent } from './board-look-dialog.component';
 import { BoardLookFieldsComponent } from './board-look-fields.component';
+import { EinkService } from '../../core/eink.service';
 import { PreferencesService } from '../../core/preferences.service';
 import { MoveNotationSelectComponent } from '../chess/move-notation-select.component';
 
@@ -40,6 +41,18 @@ describe('BoardLookDialogComponent („Brett & Figuren“)', () => {
     expect(el.querySelector<HTMLImageElement>('.blf-piece')!.getAttribute('src')).toBe('/piece/merida/wK.svg');
     expect(el.querySelector<HTMLElement>('.blf-sq')!.style.backgroundColor).toBe('rgb(212, 227, 237)');   // blue hell
     expect(el.querySelectorAll('mat-select').length).toBe(3);
+  });
+
+  it('E-Ink-Modus: Hinweis unter „Brett-Design“, sonst keiner', () => {
+    const fixture = render();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelector('.blf-note')).toBeNull();
+    spyOn(TestBed.inject(EinkService), 'enabled').and.returnValue(true);
+    const einkFixture = TestBed.createComponent(BoardLookDialogComponent);
+    einkFixture.detectChanges();
+    const note = (einkFixture.nativeElement as HTMLElement).querySelector('.blf-note')!;
+    expect(note.textContent).toContain('puzzles.theme.einkBoard');
+    expect(note.previousElementSibling!.querySelector('[data-testid="board-look-board"]')).not.toBeNull();
   });
 
   it('Vorschau folgt der Auswahl, gespeichert wird erst mit „Speichern“ — und nur Geändertes', () => {

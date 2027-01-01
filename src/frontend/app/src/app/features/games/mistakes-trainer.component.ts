@@ -20,6 +20,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { sanNotation } from '../../shared/chess/san-notation';
 import { isFirstKey } from '../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../shared/shortcuts/shortcut.service';
 import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 import { contrastText } from '../../shared/contrast-text.util';
 import { formatDecimal } from '../../shared/format/count';
@@ -177,7 +178,7 @@ import { formatDecimal } from '../../shared/format/count';
     }
     .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
     .top-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
-    .title { font-weight: 600; }
+    .title { display: flex; align-items: center; min-height: 40px; font-weight: 600; }   /* so hoch wie das ✕ daneben */
     .sides { display: flex; gap: 2px; }
     .sides button { min-width: 0; padding: 0 8px; font-size: 0.8rem; }
     .sides button:not(.active), .dismiss { --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant); }
@@ -208,6 +209,8 @@ export class MistakesTrainerComponent {
   private readonly translate = inject(TranslateService);
   /** Die drei Tipp-Stufen je Aufgabe — einmal gerechnet (die Vorlage fragt bei jeder Prüfung). */
   private readonly hintCache = new Map<string, string[]>();
+
+  constructor() { offerShortcuts(() => this.session?.phase() === 'wrong' ? ['advance'] : []); }
 
   @Input({ required: true }) session!: MistakesSession;
   /** Training beenden — die Seite zeigt wieder die Partie. */

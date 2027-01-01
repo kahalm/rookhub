@@ -56,6 +56,8 @@ describe('TreePlayerDialogComponent', () => {
     fixture.componentInstance.onInput('mus'); settle(250);
     expect(fixture.nativeElement.querySelector('.err')).toBeNull();
     expect(fixture.nativeElement.textContent).toContain('prep.noHits');
+    expect([...fixture.nativeElement.querySelectorAll('mat-dialog-actions button')].map((b: HTMLElement) => b.textContent!.trim()))
+      .withContext('Abbrechen links, Aktion rechts').toEqual(['common.cancel', 'repertoire.mergedTree.player.useEveryone']);
     fixture.nativeElement.querySelector('.everyone').click();
     expect(close.calls.mostRecent().args[0]).toBe('everyone');
   }));

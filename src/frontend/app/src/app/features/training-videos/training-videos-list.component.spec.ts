@@ -241,6 +241,24 @@ describe('TrainingVideosListComponent', () => {
     expect(el.querySelector('.lesson .part-label')!.textContent).toContain('trainingVideos.part.general');
   });
 
+  it('d16: erst 12 Stunden, der Rest auf Knopfdruck; steht in der Adresse, Teilwechsel klappt wieder ein', async () => {
+    const fixture = await render({ list: () => of([...Array.from({ length: 15 }, (_, i) => item(i + 1, 'private')), item(99, 'general')]) });
+    const el: HTMLElement = fixture.nativeElement;
+    const count = () => el.querySelectorAll('.lesson').length;
+    expect(count()).toBe(12);
+    el.querySelector<HTMLButtonElement>('.tv-all')!.click();
+    await fixture.whenStable();
+    expect(count()).toBe(15);
+    expect(el.querySelector('.tv-all')).toBeNull();
+    expect(TestBed.inject(Router).url).toContain('all=1');
+    fixture.componentInstance.selectPart('general');
+    await fixture.whenStable();
+    fixture.componentInstance.selectPart('private');
+    await fixture.whenStable();
+    expect(count()).toBe(12);
+    expect(TestBed.inject(Router).url).not.toContain('all=');
+  });
+
   // d13-rk-trainerstunden-liste-vorlauf: am Handy begann die erste Stunde erst bei 57 % der Höhe.
   it('Einleitung im ? am Titel; am Handy Symbolknöpfe in Titel- und Suchzeile, der Name bleibt', async () => {
     let el: HTMLElement = (await render({ list: () => of([item(1, 'private')]) })).nativeElement;

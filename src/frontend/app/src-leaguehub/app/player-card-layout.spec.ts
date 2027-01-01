@@ -43,9 +43,16 @@ describe('LeagueHub: Spielerkarte, Umbrüche', () => {
 
   it('der Link „FIDE-Profil“ im Kopf bricht bei keiner Breite am Bindestrich um', async () => {
     const { host, done } = await open();
-    for (let width = 340; width <= 820; width += 8) {
-      const rects = inFrame(host, width, root => root.querySelector('.card-meta a')!.getClientRects().length);
-      expect(rects).withContext(`${width} px`).toBe(1);
+    for (let width = 340; width <= 820; width += 8) for (const squeeze of [false, true]) {
+      // Zeilen des TEXTES: der Link ist ein Flex-Kind (.rh-dots) und selbst immer genau ein Rechteck. Mit `squeeze` ist die
+      // Zeile schmaler als der Link — sonst nähme .rh-dots ihn im Ganzen in die nächste und verdeckte ein fehlendes nowrap.
+      const lines = inFrame(host, width, root => {
+        if (squeeze) root.querySelector<HTMLElement>('.card-meta')!.style.width = '50px';
+        const a = root.querySelector('.card-meta a')!, r = a.ownerDocument.createRange();
+        r.selectNodeContents(a);
+        return new Set(Array.from(r.getClientRects()).map(x => Math.round(x.top))).size;
+      });
+      expect(lines).withContext(`${width} px`).toBe(1);
     }
     done();
   });

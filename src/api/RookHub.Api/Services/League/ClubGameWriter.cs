@@ -374,7 +374,8 @@ internal sealed class ClubGameWriter
     /// Ergebnis soll auch anpassbar sein"). Wer darf: wie beim Löschen. Eine Seite „Schwaz" bleibt anonym (<c>anonymous</c>).
     /// Eine geänderte Seite wird abgeglichen wie beim Import (Ligaspieler, Megabase, gemerkte Zuordnung); die unveränderte
     /// gilt weiter als bekannt. Es gelten dieselben Regeln wie beim Hochladen (<c>noLeaguePlayer</c>, <c>onlyOwnClub</c>).
-    /// War ein Name vorher niemandem zugeordnet (ohne FIDE-ID), wird die Zuordnung gemerkt — die nächste Übersicht erkennt ihn.
+    /// War ein Name vorher niemandem zugeordnet (ohne FIDE-ID), wird die Zuordnung gemerkt — die nächste Übersicht erkennt ihn
+    /// (nicht beim Vereins-Platzhalter, <see cref="IsPlaceholder"/>).
     /// Ist der neue Spieler einer von Schwaz (oder setzt der Nutzer „ersetzen"), wird die Seite zu „Schwaz" — wie beim
     /// Hochladen, und dann fällt auch der Hochladende weg (gemeldet 2026-09-28: korrigiert auf „Oberschmid, Patrik", der
     /// Name blieb stehen). Eine Korrektur kann nur anonymisieren, nie einen Namen zurückholen.
@@ -389,7 +390,7 @@ internal sealed class ClubGameWriter
         if ((req.White != null && Anon(g.White, g.WhiteFide)) || (req.Black != null && Anon(g.Black, g.BlackFide)))
             return (null, "anonymous");
         if (req.Result is { } r0 && !ClubPgnText.Results.Contains(r0)) return (null, "invalidResult");
-        var lk = await _reader.LookupsAsync(await _reader.RosterAsync(club, ct), new[] { g.White, g.Black, req.White?.Name, req.Black?.Name },
+        var lk = await _reader.LookupsAsync(club, new[] { g.White, g.Black, req.White?.Name, req.Black?.Name },
             new[] { g.WhiteFide, g.BlackFide, req.White?.Fide, req.Black?.Fide }, ct);
         Side Current(string name, string? fide, int? elo) => Anon(name, fide)
             ? new Side(name, LeagueRosterIndex.None, elo, true)   // die Elo der „Schwaz“-Seite bleibt (1.053.0)
@@ -408,8 +409,8 @@ internal sealed class ClubGameWriter
         var before = new[] { g.WhiteFide, g.BlackFide };
         var head = SavedGameClubHeaders.Head.Of(g);
         var remember = new List<(string Raw, LeagueNameAliases.Entry Target)>();
-        if (req.White != null && g.WhiteFide == null && w.Identity is { } iw) remember.Add((g.White, iw));
-        if (req.Black != null && g.BlackFide == null && b.Identity is { } ib) remember.Add((g.Black, ib));
+        if (req.White != null && g.WhiteFide == null && !IsPlaceholder(club, g.White, null) && w.Identity is { } iw) remember.Add((g.White, iw));
+        if (req.Black != null && g.BlackFide == null && !IsPlaceholder(club, g.Black, null) && b.Identity is { } ib) remember.Add((g.Black, ib));
         (g.White, g.Black, g.WhiteFide, g.BlackFide, g.WhiteElo, g.BlackElo, g.Result, g.Event, g.Pgn) =
             (built.White, built.Black, built.WhiteFide, built.BlackFide, built.WhiteElo, built.BlackElo, built.Result, built.Event, built.Pgn);
         // Der echte Name hinter „Schwaz": eine geänderte Seite bringt ihn mit; eine unveränderte behält den bisherigen.

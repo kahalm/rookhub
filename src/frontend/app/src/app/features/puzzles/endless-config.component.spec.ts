@@ -241,12 +241,29 @@ describe('EndlessConfigComponent', () => {
   describe('Design-Check d12', () => {
     it('unbeendeter Lauf: Angaben als .rh-dots-Teile statt eines Satzes mit festen „·“', () => {
       const { fixture, el } = create();
-      fixture.componentRef.setInput('activeGameState', { level: 0, solved: 0, lives: 3, maxRatingReached: 700 });
+      fixture.componentRef.setInput('activeGameState', { level: 0, solved: 3, lives: 3, maxRatingReached: 700 });
       fixture.detectChanges();
       const parts = el.querySelector('.resume-info .rh-dots.resume-parts') as HTMLElement;
       expect(parts).not.toBeNull();
       expect(parts.children.length).toBe(4);
       expect(parts.textContent).not.toContain('·');
+      expect(parts.textContent).toContain('endless.config.runBest');
+      // d16: ohne gelöstes Puzzle gibt es kein höchstes Rating
+      fixture.componentRef.setInput('activeGameState', { level: 0, solved: 0, lives: 3, maxRatingReached: 700 });
+      fixture.detectChanges();
+      expect(parts.children.length).toBe(3);
+      expect(parts.textContent).not.toContain('endless.config.runBest');
+    });
+
+    it('d16: das Symbol steht mittig zur ersten Zeile des unbeendeten Laufs', () => {
+      const { fixture, el } = create();
+      fixture.componentRef.setInput('activeGameState', { level: 0, solved: 3, lives: 3, maxRatingReached: 700 });
+      fixture.detectChanges();
+      document.body.appendChild(el);
+      try {
+        const mid = (n: Element) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
+        expect(Math.abs(mid(el.querySelector('.resume-info mat-icon')!) - mid(el.querySelector('.resume-parts > *')!))).toBeLessThanOrEqual(1);
+      } finally { el.remove(); }
     });
 
     it('Zeitwahl und Gutschrift ohne Auswahl-Häkchen (Gruppe passt am Handy in eine Zeile)', () => {

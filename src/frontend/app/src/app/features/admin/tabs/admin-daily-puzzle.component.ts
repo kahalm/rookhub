@@ -79,7 +79,7 @@ export class AdminDailyPuzzleComponent implements OnInit {
   regenerateDailyPuzzle(): void {
     const date = this.compactDate(this.dailyDate);
     if (date.length !== 8) return;
-    this.confirm.ask('admin.daily.regenerateConfirm').subscribe(ok => {
+    this.confirm.ask('admin.daily.regenerateConfirm', undefined, { confirm: this.translate.instant('admin.daily.regenerate') }).subscribe(ok => {
       if (!ok) return;
 
       this.dailyRegenerating = true;

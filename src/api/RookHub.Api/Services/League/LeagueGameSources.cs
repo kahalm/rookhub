@@ -55,7 +55,7 @@ public sealed class LeagueGameSources(AppDbContext db, IMemoryCache? cache = nul
     /// <summary>Anzeige je Quelle; unbekannte Quellen (über <c>POST /api/league/admin/games</c> frei benannt) stehen, wie sie heißen.</summary>
     public static string Label(string source) => source switch
     {
-        "Lumbra" => "Lumbra",
+        "Lumbra" => "Lumbras GigaBase",
         "Mega" => "ChessBase-Megabase",
         "chess-results" => "chess-results",
         LeagueBroadcastImport.Source => "Lichess-Übertragungen",

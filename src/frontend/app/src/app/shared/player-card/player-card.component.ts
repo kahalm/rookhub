@@ -56,12 +56,14 @@ const OPENINGS_VS_D4: Record<string, string> = {
         <div>
           <h2 id="card-name">{{ card()?.name || (loading() ? '…' : '') }}</h2>
           @if (card(); as c) {
-            <p class="card-meta">
-              @if (c.n) { {{ (c.n === 1 ? 'playerCard.gamesOne' : 'playerCard.games') | translate: { n: cnt(c.n) } }} @if (c.years) { ({{ c.years[0] }}–{{ c.years[1] }}) } }
-              @else { {{ 'playerCard.noGames' | translate }} }
-              <span class="muted">{{ srcText(c) }}</span>@if (c.fide) { –
+            <!-- Jede Angabe ein eigenes Kind: den Trennpunkt setzt .rh-dots (DESIGN 5.13). -->
+            <p class="card-meta rh-dots">
+              <span>@if (c.n) { {{ (c.n === 1 ? 'playerCard.gamesOne' : 'playerCard.games') | translate: { n: cnt(c.n) } }} @if (c.years) { ({{ c.years[0] }}–{{ c.years[1] }}) } }
+              @else { {{ 'playerCard.noGames' | translate }} }</span>
+              @if (srcText(c); as src) { <span class="muted">{{ src }}</span> }
+              @if (c.fide) {
               <a [href]="'https://ratings.fide.com/profile/' + c.fide" target="_blank" rel="noopener">{{ 'playerCard.fideProfile' | translate }}</a> }
-              @if (photosUrl(c.name); as u) { –
+              @if (photosUrl(c.name); as u) {
               <a class="card-photos" [href]="u" target="_blank" rel="noopener"
                  [title]="'playerCard.photosTitle' | translate">{{ 'playerCard.photos' | translate }}</a> }
             </p>
@@ -680,10 +682,11 @@ export class PlayerCardComponent {
     return total ? Math.round((100 * n) / total) : 0;
   }
 
+  /** „Quelle 12, Quelle 8“, die Zahl fest an ihrer Quelle; leer ohne Angaben. */
   srcText(c: PlayerCard): string {
-    const parts = Object.entries(c.src || {}).map(([k, v]) => `${this.srcName(k)} ${this.cnt(v)}`);
-    if (c.online) parts.push(`online ${this.cnt(c.online)}`);                       // nur im Eröffnungsbaum gezählt
-    return parts.length ? ` – ${parts.join(', ')}` : '';
+    const parts = Object.entries(c.src || {}).map(([k, v]) => `${this.srcName(k)}\xa0${this.cnt(v)}`);
+    if (c.online) parts.push(`online\xa0${this.cnt(c.online)}`);                       // nur im Eröffnungsbaum gezählt
+    return parts.join(', ');
   }
 
   /** Bekannte Kürzel des Servers beim Namen; alles andere steht, wie es heißt. */

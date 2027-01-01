@@ -357,7 +357,7 @@ public class GameRecapTests : IDisposable
         Assert.False(none.Pending);
         Assert.Single(scheduler.Recaps);
 
-        _db.GameRecaps.Add(new GameRecap { SavedGameId = gameId, Language = "de", Text = "Fertig." });
+        _db.GameRecaps.Add(new GameRecap { SavedGameId = gameId, Language = "de", Text = "Fertig.", Version = GameRecapService.CurrentVersion });
         await _db.SaveChangesAsync();
         var done = Assert.IsType<GameRecapDto>(Assert.IsType<OkObjectResult>((await Controller(userId).Get(gameId, default)).Result).Value);
         Assert.Equal(("Fertig.", false), (done.Text, done.Pending));

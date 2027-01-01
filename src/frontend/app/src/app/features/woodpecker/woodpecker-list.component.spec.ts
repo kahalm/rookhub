@@ -161,6 +161,15 @@ describe('WoodpeckerListComponent', () => {
     expect(el.querySelectorAll('table.cycles tbody tr').length).toBe(1);
   });
 
+  it('Pause-Satz nennt das Datum mit vierstelligem Jahr (DESIGN 5.13)', () => {
+    const fixture = render([plan({ status: 'break', nextCycleAt: '2026-12-05T09:00:00Z', cycles: [cycle({ finishedAt: '2026-12-04T09:00:00Z', attempted: 250 })] })]).fixture;
+    TestBed.inject(TranslateService).setTranslation('en', { woodpecker: { breakUntil: 'Pause {{n}}: {{at}}' } }, true);
+    TestBed.inject(TranslateService).use('en');
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toMatch(/Pause 2: .*\b2026, \d/);
+  });
+
   it('Zyklus-Tabelle: „Gelöst“ in Prozentpunkten (220 von 250 → 88%, nicht 1%)', () => {
     const c1 = cycle({ finishedAt: new Date(Date.now() - 2 * 86_400_000).toISOString(), attempted: 250, solved: 220 });
     const c2 = cycle({ number: 2, targetDays: 14, finishedAt: new Date().toISOString(), attempted: 58, solved: 29 });
@@ -254,6 +263,23 @@ describe('WoodpeckerListComponent', () => {
     expect(cards[0].textContent).toContain('woodpecker.archivedAt');            // zuletzt archiviertes zuerst
     expect(cards[0].querySelector('table.cycles')).not.toBeNull();             // Zyklen-Tabelle bleibt lesbar
     expect(el.querySelector('.archived-plan .actions')).toBeNull();            // keine Hauptaktion
+  });
+
+  it('Archivkarte so breit wie die aktive darüber (gleiches Raster)', () => {
+    const { el } = render([plan(), archivedPlan()]);
+    el.style.cssText = 'display: block; width: 1240px';
+    el.querySelector<HTMLDetailsElement>('details.archive')!.open = true;
+    const [a, b] = ['.plans .plan', '.archived-plan'].map(s => el.querySelector(s)!.getBoundingClientRect());
+    expect(b.width).toBeGreaterThan(300);
+    expect(b.width).toBeCloseTo(a.width, 1);
+  });
+
+  it('Pause: gesperrter Startknopf und „Statistik“ auf gleicher Höhe', () => {
+    const { el } = render([plan({ status: 'break', nextCycleAt: new Date(Date.now() + 86_400_000).toISOString(), cycles: [cycle({ finishedAt: new Date().toISOString(), attempted: 250 })] })]);
+    el.style.cssText = 'display: block; width: 600px';
+    const [start, stats] = ['.locked button', '.actions .stats-btn'].map(s => el.querySelector(s)!.getBoundingClientRect());
+    expect(stats.left).withContext('in einer Zeile').toBeGreaterThan(start.right);
+    expect(stats.top).toBeCloseTo(start.top, 0);
   });
 
   it('ohne archivierte kein Archiv-Abschnitt', () => {
