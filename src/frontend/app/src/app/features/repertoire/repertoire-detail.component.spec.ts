@@ -189,9 +189,8 @@ describe('RepertoireDetailComponent Linie lesen', () => {
     expect(el.querySelectorAll('app-chess-board').length).toBe(1);
     expect(el.querySelector('app-line-view')!.textContent).toContain('Ruhig.');
     expect(el.querySelector('app-line-view h1')!.textContent).toContain('Kapitel 1');
-    expect(el.querySelector('app-reading-view .comment-box')!.textContent).toContain('Ruhig.');
-    expect(el.querySelector('.line-title')!.textContent).toContain('Kapitel 1');
     expect(['.viewer-layout', '.detail-header', '.mode-tabs'].map(s => getComputedStyle(el.querySelector(s)!).display)).toEqual(['none', 'none', 'none']);
+    expect(getComputedStyle(el.querySelector('.detail-container')!).maxWidth).withContext('volle Breite, sonst ragt die Zugliste hinaus').toBe('none');
 
     el.querySelector<HTMLElement>('.all-lines')!.click();
     refresh();
