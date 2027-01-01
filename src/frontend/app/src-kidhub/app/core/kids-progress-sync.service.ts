@@ -6,12 +6,19 @@ import { KidsApiService } from './kids-api.service';
 import { KidsEndlessStore } from './kids-endless.store';
 import { KidsProgressDto, KidsProgressStore } from './kids-progress.store';
 import { KidsStarsStore } from './kids-stars.store';
+import { localStore, readJson, readRaw, removeKey, writeJson, writeRaw } from '@rh/core/local-json-store';
 
 /** So lange nach der letzten Aenderung, bevor der Stand hinaufgeht — ein Durchgang sind viele kleine Schritte. */
 export const SYNC_DEBOUNCE_MS = 800;
 
 /** Ungesicherte Stände abgemeldeter Konten, je Konto-Id — gehen nur unter demselben Konto hinauf. */
 export const UNSYNCED_KEY = 'rh-kids-unsynced-v1';
+
+/** Der Stand ohne Konto ging schon einmal auf die neue Adresse mit und steckt dort womoeglich in einem Konto. */
+const HANDED_KEY = 'rh-kids-handed-v1';
+/** Solcher Stand, beiseitegelegt, solange hier ein Konto angemeldet ist. */
+const HELD_KEY = 'rh-kids-held-v1';
+interface Held { state: KidsProgressDto; /** Konten, die „Nein" gesagt haben. */ no: number[] }
 
 export type KidsSyncState = 'off' | 'saving' | 'saved' | 'offline';
 
@@ -28,7 +35,9 @@ export type KidsSyncState = 'off' | 'saving' | 'saved' | 'offline';
  *   <li>was dabei noch nicht im Konto liegt (kein Netz, Abgleich noch nicht gelaufen), geht mit dem letzten Token der
  *       Sitzung hinauf und wartet ausserdem unter {@link UNSYNCED_KEY} mit der Konto-Id: beim naechsten Anmelden DESSELBEN
  *       Kontos geht es hinauf, ein anderes Konto sieht und uebernimmt es nie. Ebenso der Stand eines anderen Kontos, der
- *       beim Anmelden noch hier liegt.</li>
+ *       beim Anmelden noch hier liegt;</li>
+ *   <li>ging der Stand ohne Konto schon auf die neue Adresse mit ({@link markHanded}), uebernimmt ihn ein Konto hier nur
+ *       nach Rueckfrage ({@link held}) — sonst stuenden dieselben Sterne in zwei Konten.</li>
  * </ul>
  * Scheitert ein Abgleich, bleibt alles lokal; der naechste Anlass holt ihn nach.
  */
@@ -41,6 +50,9 @@ export class KidsProgressSync {
   private readonly stars = inject(KidsStarsStore);
 
   readonly state = signal<KidsSyncState>('off');
+  private readonly asking = signal(false);
+  /** Hier liegt beiseitegelegter Stand, und das angemeldete Konto hat noch nicht geantwortet. */
+  readonly held = this.asking.asReadonly();
 
   private userId: number | null = null;
   private timer: ReturnType<typeof setTimeout> | undefined;
@@ -52,7 +64,7 @@ export class KidsProgressSync {
   constructor() {
     const destroyRef = inject(DestroyRef);
     destroyRef.onDestroy(registerLogoutFlush(token => this.flush(token)));
-    this.auth.currentUser$.pipe(takeUntilDestroyed(destroyRef)).subscribe(user => this.onUser(user?.userId ?? null));
+    this.auth.currentUser$.pipe(takeUntilDestroyed(destroyRef)).subscribe(user => this.onUser(user?.userId ?? null, !!user?.impersonating));
     effect(() => {
       this.store.revision();
       this.endless.runs();
@@ -69,8 +81,11 @@ export class KidsProgressSync {
     });
   }
 
-  private onUser(id: number | null): void {
-    if (id === this.userId) return;
+  private onUser(id: number | null, impersonating = false): void {
+    if (id === this.userId) {
+      if (id === null) this.releaseHeld();       // die Sitzung endete bei geschlossenem Browser
+      return;
+    }
     const previous = this.userId;
     this.userId = id;
     // Wem der Stand hier gehoert: dem Konto, das gerade endet (abgemeldet oder direkter Wechsel A → B, geteilte Anmeldung
@@ -81,9 +96,14 @@ export class KidsProgressSync {
       this.store.clear();
       this.endless.clear();
       this.stars.clear();
+    } else if (owner === null && !impersonating) {
+      this.holdHanded();
     }
+    const held = id === null || impersonating ? null : readJson<Held>(localStore(), HELD_KEY);
+    this.asking.set(!!held && !held.no?.includes(id!));
     this.confirmed = null;
     if (id === null) {
+      this.releaseHeld();
       clearTimeout(this.timer);
       this.state.set('off');
       return;
@@ -92,7 +112,42 @@ export class KidsProgressSync {
     this.push();
   }
 
-  private dto(): KidsProgressDto {
+  /** Der Stand ohne Konto geht gerade auf die neue Adresse. */
+  markHanded(): void { writeRaw(localStore(), HANDED_KEY, '1'); }
+
+  /** Vor der Uebernahme in ein Konto: schon Mitgegangenes beiseitelegen. Nimmt der Speicher es nicht an, bleibt es beim
+   *  gewoehnlichen Uebernehmen — verloren geht nichts. */
+  private holdHanded(): void {
+    if (this.isEmpty || readRaw(localStore(), HANDED_KEY) === null || readRaw(localStore(), HELD_KEY) !== null) return;
+    if (!writeJson(localStore(), HELD_KEY, { state: this.dto(), no: [] } satisfies Held)) return;
+    this.store.clear();
+    this.endless.clear();
+    this.stars.clear();
+  }
+
+  /** Niemand mehr angemeldet: der beiseitegelegte Stand liegt wieder hier, ohne Konto. */
+  private releaseHeld(): void {
+    const held = readJson<Held>(localStore(), HELD_KEY);
+    if (held?.state && this.store.owner() === null && this.takeOver(held.state) === 'ok') removeKey(localStore(), HELD_KEY);
+  }
+
+  /** Antwort auf „Gehoeren diese Sterne zu …?" ({@link held}). Bei Nein bleibt der Stand liegen. */
+  answerHeld(yes: boolean): void {
+    const id = this.userId;
+    const held = readJson<Held>(localStore(), HELD_KEY);
+    this.asking.set(false);
+    if (id === null || !held?.state) return;
+    if (!yes) { writeJson(localStore(), HELD_KEY, { ...held, no: [...held.no ?? [], id] } satisfies Held); return; }
+    if (this.takeOver(held.state) !== 'ok') return;
+    removeKey(localStore(), HELD_KEY);
+    removeKey(localStore(), HANDED_KEY);
+  }
+
+  /** Hier warten ungesicherte Staende abgemeldeter Konten ({@link UNSYNCED_KEY}). */
+  get hasWaiting(): boolean { return Object.values(this.parked()).some(list => list.length > 0); }
+
+  /** Der ganze hiesige Stand. */
+  dto(): KidsProgressDto {
     // Endlos und Sternenjagd seit 1.020.0 mit im Konto (der Server vereinigt, hier wird die Antwort übernommen).
     return { ...this.store.toDto(), endless: this.endless.toDto(), stars: this.stars.toDto() };
   }
@@ -142,6 +197,41 @@ export class KidsProgressSync {
       if (waiting.length) localStorage.setItem(UNSYNCED_KEY, JSON.stringify(Object.fromEntries(waiting)));
       else localStorage.removeItem(UNSYNCED_KEY);
     } catch { /* Speicher voll/gesperrt */ }
+  }
+
+  /** Hier liegt nichts Gespieltes. */
+  get isEmpty(): boolean { return isEmpty(this.dto()); }
+
+  /** Ohne Konto gespielt und nicht leer — nur das darf auf die neue Adresse mit. */
+  get guestState(): KidsProgressDto | null {
+    return this.userId === null && this.store.owner() === null && !this.isEmpty ? this.dto() : null;
+  }
+
+  /**
+   * Ohne Konto Gespieltes von der alten Adresse dazunehmen; es gehoert dann wie hier Gespieltes dem, der angemeldet ist
+   * oder sich anmeldet. `foreign`: der hiesige Stand gehoert einem Konto, das gerade nicht angemeldet ist — nichts
+   * vermischt. `lost`: weder gespeichert noch in einem Konto.
+   */
+  takeOver(d: KidsProgressDto): 'ok' | 'foreign' | 'lost' {
+    const owner = this.store.owner();
+    if (owner !== null && owner !== this.userId) return 'foreign';
+    const kept = [this.store.takeOver(d), this.endless.adopt(d.endless), this.stars.adopt(d.stars)];
+    this.push();
+    return this.userId !== null || kept.every(ok => ok) ? 'ok' : 'lost';
+  }
+
+  /** Ungesichertes jetzt hinaufschicken: `true`, sobald das Konto den ganzen hiesigen Stand hat; `false` ohne Anmeldung,
+   *  ohne Netz oder nach `maxMs`. Wirft nie. */
+  async settle(maxMs: number): Promise<boolean> {
+    const until = Date.now() + maxMs;
+    const settled = () => this.confirmed !== null && this.confirmed === JSON.stringify(this.dto());
+    if (this.userId !== null && !settled()) this.push();
+    while (this.userId !== null && !settled()) {
+      if (Date.now() >= until || (!this.inFlight && this.state() === 'offline')) return false;
+      if (!this.inFlight) this.push();
+      await new Promise(r => setTimeout(r, 50));
+    }
+    return this.userId !== null;
   }
 
   private schedule(): void {

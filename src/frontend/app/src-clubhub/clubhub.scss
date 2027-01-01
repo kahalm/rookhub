@@ -50,6 +50,10 @@ html {
   --rh-tile-pressed: color-mix(in srgb, var(--ink) 9%, transparent);
   --slab: "Zilla Slab", Rockwell, "Roboto Slab", Georgia, serif;
   --body: "Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", sans-serif;
+  /* Umzugshinweis (app-moved-strip) */
+  --moved-bg: color-mix(in srgb, var(--focus) 14%, var(--paper)); --moved-ink: var(--ink);
+  --moved-line: color-mix(in srgb, var(--focus) 35%, transparent); --moved-focus: var(--focus);
+  --moved-go-bg: var(--primary); --moved-go-ink: var(--primary-ink); --moved-go-radius: 8px; --moved-go-font: 700 15px/1.1 var(--body);
 }
 html.dark-theme {
   --paper: #0f1513;

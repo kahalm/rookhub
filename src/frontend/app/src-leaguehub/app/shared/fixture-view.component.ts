@@ -10,7 +10,7 @@ import { GameReplayComponent, ReplayMark } from '@rh/shared/player-card/game-rep
 import { MatMenuModule } from '@angular/material/menu';
 import { RouterLink } from '@angular/router';
 import { HandoffService, wantsNewTab } from '@rh/core/handoff.service';
-import { rookHubUrlForLeagueHub } from '@rh/core/partner-site';
+import { publicOrigin, rookHubUrlForLeagueHub } from '@rh/core/partner-site';
 import { BoardMovesComponent } from './board-moves.component';
 import { GameMarkers, LineupMatch, LineupsApiService, ReplayStart } from '../core/lineups';
 import { MatDialog } from '@angular/material/dialog';
@@ -677,7 +677,7 @@ export class FixtureViewComponent {
     try {
       const r = await this.api.createShare(this.tnr()!, this.round(), this.team());
       if (this.shareKey() !== key) return;
-      const url = `${location.origin}/s/${r.token}`;
+      const url = `${publicOrigin()}/s/${r.token}`;
       this.copied.set(false);
       this.shareOut.set({ kind: 'link', text: '', url, token: r.token, until: r.expires.split('-').reverse().join('.'), ref: this.revokeFailures.ref(r.token, name) });
     } catch (err) {

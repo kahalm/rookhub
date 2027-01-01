@@ -12,7 +12,7 @@ import { IconLabelDirective } from '../../../shared/icon-label/icon-label.direct
 import { LoadErrorComponent } from '../../../shared/load-error/load-error.component';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { formatBytes } from '../../../shared/format/bytes';
-import { leagueHubUrl } from '../../../core/partner-site';
+import { ORG_SISTERS_LIVE, leagueHubUrl } from '../../../core/partner-site';
 
 /** Ein LeagueHub-Stapel-Upload (`GET /api/admin/league-uploads`). */
 export interface LeagueUploadBatch {
@@ -34,10 +34,10 @@ export type LeagueUploadReadMode = 'one' | 'each';
 /** Höchstens so viele Seiten hat eine Einlesung (`ScoresheetScanService.MaxPages`). */
 export const READ_MAX_PAGES = 3;
 
-/** Adresse einer Einlesung in LeagueHub: rookhub.org und rookhub(-dev).… → leaguehub(-dev).…, sonst (lokal) dieselbe Herkunft. */
-export function leagueHubScanUrl(scanId: number, origin: string = window.location.origin): string {
+/** Adresse einer Einlesung im LeagueHub zu diesem RookHub (`leagueHubUrl`), sonst (lokal) dieselbe Herkunft. */
+export function leagueHubScanUrl(scanId: number, origin: string = window.location.origin, live = ORG_SISTERS_LIVE): string {
   const { hostname, protocol } = new URL(origin);
-  return `${leagueHubUrl(hostname, protocol) ?? origin}/verein/formular/${scanId}`;
+  return `${leagueHubUrl(hostname, protocol, live) ?? origin}/verein/formular/${scanId}`;
 }
 
 /**

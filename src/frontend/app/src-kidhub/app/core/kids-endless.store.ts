@@ -1,5 +1,7 @@
 import { Injectable, computed, signal } from '@angular/core';
+import { localStore, writeJson } from '@rh/core/local-json-store';
 import { EndlessRun } from './kids-endless';
+import { onOtherTabWrite } from './kids-other-tab';
 
 interface StoredEndless {
   runs: EndlessRun[];
@@ -23,6 +25,10 @@ export class KidsEndlessStore {
   readonly best = computed(() => this.state().best);
   readonly runs = computed(() => this.state().runs);
 
+  constructor() {
+    onOtherTabWrite(STORAGE_KEY, stored => this.adopt(stored as StoredEndless));
+  }
+
   /** Einen beendeten Lauf ablegen; `true`, wenn er ein neuer Rekord ist. */
   record(run: EndlessRun): boolean {
     const cur = this.state();
@@ -38,17 +44,17 @@ export class KidsEndlessStore {
   /** Für den Abgleich mit dem Konto. */
   toDto(): StoredEndless { return { runs: [...this.state().runs], best: this.state().best }; }
 
-  /** Vereinigten Stand aus dem Konto übernehmen (`null` = Server kennt ihn nicht → nichts ändern). */
-  adopt(d: StoredEndless | null | undefined): void {
-    if (!d || !Array.isArray(d.runs)) return;
+  /** Vereinigten Stand aus dem Konto übernehmen (`null` = Server kennt ihn nicht → nichts ändern). `false` = nicht gespeichert. */
+  adopt(d: StoredEndless | null | undefined): boolean {
+    if (!d || !Array.isArray(d.runs)) return true;
     // Vereinigen statt ersetzen: ein Lauf, der während der Anfrage dazukam, steht noch nicht in der Antwort.
     const byAt = new Map<number, EndlessRun>();
     for (const r of [...d.runs, ...this.state().runs]) if (!byAt.has(r.at)) byAt.set(r.at, r);
     const runs = [...byAt.values()].sort((a, b) => a.at - b.at).slice(-ENDLESS_KEEP_RUNS);
     const next = { runs, best: Math.max(Number(d.best) || 0, this.state().best, ...runs.map(r => r.solved)) };
-    if (JSON.stringify(next) === JSON.stringify(this.state())) return;
+    if (JSON.stringify(next) === JSON.stringify(this.state())) return true;
     this.state.set(next);
-    this.save();
+    return this.save();
   }
 
   /** Abmelden (F7-013): Laeufe und Rekord gehoerten dem Kind, das angemeldet war — das naechste am geteilten Tablet
@@ -69,9 +75,8 @@ export class KidsEndlessStore {
     return { runs: [], best: 0 };
   }
 
-  private save(): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(this.state()));
-    } catch { /* Speicher voll/gesperrt: im Arbeitsspeicher weiter */ }
+  /** `false`: Speicher voll/gesperrt — es geht im Arbeitsspeicher weiter. */
+  private save(): boolean {
+    return writeJson(localStore(), STORAGE_KEY, this.state());
   }
 }

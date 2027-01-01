@@ -98,6 +98,11 @@ public class DeploymentConfigTests
         // Anmeldung bei RCT mit dem RookHub-Konto — optional, leer = aus.
         Assert.Contains("Rct__BaseUrl: ${RCT_BASE_URL:-}", text);
         Assert.Contains("Rct__SharedSecret: ${RCT_SHARED_SECRET:-}", text);
+        // Geteilte Anmeldung und Adressen der Schwesterseiten (Umzug unter rookhub.org, TODO B24).
+        Assert.Contains("Auth__SharedSessionDomain: ${AUTH_SHARED_SESSION_DOMAIN:-}", text);
+        Assert.Contains("App__TurnierBaseUrl: ${TURNIER_BASE_URL:-}", text);
+        Assert.Contains("App__KidHubBaseUrl: ${KIDHUB_BASE_URL:-}", text);
+        Assert.Contains("App__LeagueHubBaseUrl: ${LEAGUEHUB_BASE_URL:-}", text);
         // „Frag die Kommentare" (0.536.0): Embedding-Modell — optional, leer = Suche aus.
         Assert.Contains("Embedding__BaseUrl: ${EMBEDDING_BASE_URL:-}", text);
         Assert.Contains("Embedding__ApiKey: ${EMBEDDING_API_KEY:-}", text);
@@ -568,15 +573,17 @@ public class DeploymentConfigTests
         string Site(string host) => rules.FirstOrDefault(r => r.Re.IsMatch(host)).Value ?? "";
 
         foreach (var host in new[] { "kidhub.oberschmid.homes", "kidhub-dev.oberschmid.homes",
-                     "clubhub.oberschmid.homes", "clubhub-dev.oberschmid.homes" })
+                     "clubhub.oberschmid.homes", "clubhub-dev.oberschmid.homes", "kid.rookhub.org", "club.rookhub.org" })
             Assert.Equal("none", Site(host));
         // LeagueHub hat seit 2026-11-09 eigene Vorschauen (/s/{token}, /partie/{token}) — eigener Schluessel, damit die API die
         // LeagueHub-Shell anreichert und nicht RookHubs (F8-012).
-        foreach (var host in new[] { "leaguehub.oberschmid.homes", "leaguehub-dev.oberschmid.homes" })
+        foreach (var host in new[] { "leaguehub.oberschmid.homes", "leaguehub-dev.oberschmid.homes", "league.rookhub.org" })
             Assert.Equal("leaguehub", Site(host));
-        foreach (var host in new[] { "tournament.oberschmid.homes", "turnier.oberschmid.homes", "turnier-dev.oberschmid.homes" })
+        foreach (var host in new[] { "tournament.oberschmid.homes", "turnier.oberschmid.homes", "turnier-dev.oberschmid.homes", "tournament.rookhub.org" })
             Assert.Equal("turnier", Site(host));
-        foreach (var host in new[] { "rookhub.org", "rookhub.oberschmid.homes", "rookhub-dev.oberschmid.homes", "localhost", "172.18.0.5" })
+        foreach (var host in new[] { "rookhub.org", "rookhub.oberschmid.homes", "rookhub-dev.oberschmid.homes", "localhost", "172.18.0.5",
+                     // league, kid, club nur unter rookhub.org
+                     "league.example.org", "kid.oberschmid.homes", "club.rookhub.org.example", "xkid.rookhub.org" })
             Assert.Equal("", Site(host));
 
         var og = Regex.Match(nginx, @"location ~ \^/\(g\|cg\|t\|puzzles[^)]*\)\(/\|\$\)[^{\n]* \{(?<body>.*?)\n    \}", RegexOptions.Singleline);
@@ -669,6 +676,12 @@ public class DeploymentConfigTests
     [InlineData("1:kidhub.oberschmid.homes", "kidhub.oberschmid.homes")]
     [InlineData("1:leaguehub-dev.oberschmid.homes", "leaguehub-dev.oberschmid.homes")]
     [InlineData("1:clubhub.oberschmid.homes", "clubhub.oberschmid.homes")]
+    [InlineData("1:tournament.rookhub.org", "tournament.rookhub.org")]
+    [InlineData("1:league.rookhub.org", "league.rookhub.org")]
+    [InlineData("1:kid.rookhub.org", "kid.rookhub.org")]
+    [InlineData("1:club.rookhub.org", "club.rookhub.org")]
+    [InlineData("1:boese.rookhub.org", null)]
+    [InlineData("1:kid.oberschmid.homes", null)]
     [InlineData("0:rookhub.org", null)]
     [InlineData("1:boese.example", null)]
     [InlineData("1:rookhub.org.boese.example", null)]
@@ -684,6 +697,18 @@ public class DeploymentConfigTests
         Assert.Equal("https://$host/og-image.png", entry.Groups["to"].Value);
         Assert.Equal(host is not null, Regex.IsMatch(key, entry.Groups["re"].Value));
         if (host is not null) Assert.EndsWith(":" + host, key);
+    }
+
+    /// <summary>Am Host haengt die Domaene des geteilten Cookies (SharedSessionService.CookieDomainFor): jede Weiterleitung an die
+    /// API muss ihn durchreichen, sonst sieht sie nur ihren eigenen Containernamen.</summary>
+    [Fact]
+    public void Nginx_PassesTheHostToTheApi_Everywhere()
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        var blocks = Regex.Matches(nginx, @"\n    location [^\n]+\{\n(?<body>.*?)\n    \}", RegexOptions.Singleline)
+            .Select(m => m.Groups["body"].Value).Where(b => Regex.IsMatch(b, @"set \$\w+ api:8080;")).ToList();
+        Assert.NotEmpty(blocks);
+        Assert.All(blocks, b => Assert.Contains("proxy_set_header Host $host;", b));
     }
 
     [Fact]
@@ -1607,10 +1632,11 @@ public class DeploymentConfigTests
         Assert.NotEmpty(switches);
         bool Off(string host) => switches.Any(r => r.IsMatch(host));
         foreach (var other in new[] { "rookhub.org", "rookhub.oberschmid.homes", "rookhub-dev.oberschmid.homes", "kidhub.oberschmid.homes",
-                     "kidhub-dev.oberschmid.homes", "leaguehub.oberschmid.homes", "leaguehub-dev.oberschmid.homes" })
+                     "kidhub-dev.oberschmid.homes", "leaguehub.oberschmid.homes", "leaguehub-dev.oberschmid.homes",
+                     "league.rookhub.org", "kid.rookhub.org", "club.rookhub.org" })
             Assert.True(Off(other), $"Kacheln auf {other} noch offen");
         foreach (var tournament in new[] { "tournament.oberschmid.homes", "turnier.oberschmid.homes", "turnier-dev.oberschmid.homes",
-                     "localhost", "172.18.0.5" })
+                     "tournament.rookhub.org", "localhost", "172.18.0.5" })
             Assert.False(Off(tournament), $"Kacheln auf {tournament} gesperrt");
     }
 
@@ -1828,5 +1854,6 @@ public class DeploymentConfigTests
         var trusted = m.GetProperty("additionalTrustedOrigins").EnumerateArray().Select(e => e.GetString()).ToList();
         Assert.Contains("rookhub.oberschmid.homes", trusted);
         Assert.Contains("tournament.oberschmid.homes", trusted);
+        Assert.Contains("tournament.rookhub.org", trusted);
     }
 }

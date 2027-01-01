@@ -3,6 +3,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@rh/core/auth.service';
+import { publicOrigin } from '@rh/core/partner-site';
 import { requireAccount } from '../../core/require-account';
 import { wideScreen } from '../../core/wide-screen';
 import { TournamentDetailService } from './tournament-detail.service';
@@ -210,7 +211,7 @@ export class PublicTournamentComponent implements OnInit {
   // --- Share ---
 
   share(): void {
-    const url = window.location.origin + '/t/' + this.id;
+    const url = publicOrigin() + '/t/' + this.id;
     // d8-t-teilen-link-abgeschnitten: Fokus auf die Dialogfläche, nicht ins Linkfeld — sonst sprang es ans Ende („s://…“)
     this.dialog.open(ShareTournamentDialogComponent, {
       data: { url, name: this.tournament?.name ?? '' },

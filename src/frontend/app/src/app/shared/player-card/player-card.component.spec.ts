@@ -666,6 +666,9 @@ describe('ligaFotosUrl', () => {
       .toBe('https://ligafotos.oberschmid.homes/#spieler=Hess%2C%20Max');
     expect(ligaFotosUrl('Müller, Jörg', 'rookhub.oberschmid.homes'))
       .toBe('https://ligafotos.oberschmid.homes/#spieler=M%C3%BCller%2C%20J%C3%B6rg');
+    // Die Foto-Seite zieht nicht mit um.
+    for (const host of ['rookhub.org', 'league.rookhub.org'])
+      expect(ligaFotosUrl('Hess, Max', host)).withContext(host).toBe('https://ligafotos.oberschmid.homes/#spieler=Hess%2C%20Max');
   });
 
   it('kein Link auf Dev, lokal, über IP oder ohne Namen', () => {
