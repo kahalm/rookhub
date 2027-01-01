@@ -10,7 +10,7 @@ import { TakeToCourseService } from '../courses/line-editor/take-to-course.servi
 import { isStandardStart } from './analysis-game-pgn';
 import { AnalysisNode, numberedSan, pathTo } from './analysis-tree';
 
-/** „Bis … ins Repertoire“: die Züge ab der Grundstellung bis zur gezeigten Stellung übernehmen. „In einen Kurs“: die ganze Linie durch
+/** „Bis … ins Repertoire übernehmen“: die Züge ab der Grundstellung bis zur gezeigten Stellung übernehmen. „In einen Kurs“: die ganze Linie durch
  *  die gezeigte Stellung, aus jeder Ausgangsstellung. */
 @Component({
   selector: 'app-analysis-take-button',
@@ -44,7 +44,7 @@ export class AnalysisTakeButtonComponent {
     const path = this.path();
     return path.length && isStandardStart(path[0].parent!) ? path.map(n => n.san) : null;
   });
-  readonly last = computed(() => numberedSan(this.node()).replace('...', '…'));
+  readonly last = computed(() => numberedSan(this.node()));
   private readonly done = signal<TakeMovesResult | null>(null);
   readonly saved = computed(() => {
     const done = this.done(), path = this.moves();

@@ -54,7 +54,7 @@ export class BoardGameTimeComponent {
   minutes(t: BoardGameTime): string { return String(Math.round(t.seconds % 3600 / 60)).padStart(2, '0'); }
 
   open(t: BoardGameTime): void {
-    this.dialog.open<BoardGameTimeDialogComponent, BoardGameTime, BoardGameTime>(BoardGameTimeDialogComponent, { data: t, width: '420px', maxWidth: '95vw' })
+    this.dialog.open<BoardGameTimeDialogComponent, BoardGameTime, BoardGameTime>(BoardGameTimeDialogComponent, { data: t, width: '420px', maxWidth: '94vw' })
       .afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(next => { if (next && next.gameId === this.gameId()) this.time.set(next); });
   }
 }

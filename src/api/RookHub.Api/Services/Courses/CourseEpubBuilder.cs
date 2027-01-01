@@ -117,7 +117,7 @@ public static partial class CourseEpubBuilder
     {
         var t = ctx.T;
         if (lines.Count(l => l.IsExercise) > MaxExercises)
-            throw new Exceptions.DomainValidationException($"The course has more than {MaxExercises} exercises — too large for one e-book.");
+            throw new Exceptions.DomainValidationException($"The course has more than {MaxExercises} exercises – too large for one e-book.");
         foreach (var (chapter, group) in Chapters(lines, t))
         {
             ctx.ChapterCount++;
@@ -363,7 +363,7 @@ public static partial class CourseEpubBuilder
                     }
                     catch { board = null; }
                 }
-                line.Plies.Add(new Ply(san, uci, white ? $"{moveNo}." : $"{moveNo}...", white, before, after));
+                line.Plies.Add(new Ply(san, uci, white ? $"{moveNo}." : $"{moveNo}…", white, before, after));
                 if (!white) moveNo++;
                 white = !white;
             }

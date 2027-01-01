@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { of, throwError } from 'rxjs';
 import { RepertoireService } from '../../core/repertoire.service';
 import { SnackbarService } from '../../core/snackbar.service';
+import { setSanNotation } from '../../shared/chess/san-notation';
 import { EbookTreePanelComponent } from './ebook-tree-panel.component';
 import { EbookOpeningTree, TREE_EXPORT_MAX_NODES } from './ebook-tree.util';
 import { EbookTreeSaveDialogData, EbookTreeSaveDialogResult } from './ebook-tree-save-dialog.component';
@@ -49,6 +50,16 @@ describe('EbookTreePanelComponent', () => {
     expect(kids.map(k => k.querySelector('.etp-child-move')!.textContent!.trim())).toEqual(['3.c3', '3.Nf3']);
     expect(kids[0].querySelector('.etp-lines')!.textContent).toContain('ebooks.tree.lines');
     expect(kids[1].querySelector('.etp-lines')!.textContent).toContain('ebooks.tree.linesOne');
+  });
+
+  it('mit Figurensymbolen: Nummer und Zug im aria-label ohne Leerzeichen (DESIGN 5.14)', () => {
+    setSanNotation('figurine');
+    try {
+      const el: HTMLElement = make(4).nativeElement;
+      const names = (s: string) => Array.from(el.querySelectorAll(s)).map(b => b.getAttribute('aria-label')!);
+      expect(names('.etp-step')).toEqual(['1.e4', 'e5', '2.d4', 'exd4']);
+      expect(names('.etp-child')[0]).toMatch(/^3\.c3 /);
+    } finally { setSanNotation('language'); }
   });
 
   it('Klicks melden den Zielknoten; ◀ führt zum Elternknoten, ▶ zur Hauptfortsetzung', () => {

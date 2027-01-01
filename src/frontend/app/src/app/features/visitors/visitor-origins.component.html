@@ -49,8 +49,8 @@
     <mat-card class="vo-empty">
       <mat-card-content class="empty-state">
         <app-gold-icon name="community" />
-        @if (sinceText(); as since) {
-          <p>{{ 'visitors.emptyFiltered' | translate: { date: since } }}</p>
+        @if (sinceText()) {
+          <p>{{ 'visitors.emptyFiltered' | translate }}</p>
         } @else {
           <p>{{ 'visitors.emptyNew' | translate }}</p>
         }
@@ -187,9 +187,11 @@
     </div>
   }
 
-  <p class="vo-foot rh-dots">
-    <span>{{ 'visitors.privacyNote' | translate }}</span>
-    @if (admin() && sinceText(); as since) { <span>{{ 'visitors.since' | translate: { date: since } }}</span> }
-    <span><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></span>
-  </p>
+  <div class="vo-foot">
+    <p>{{ 'visitors.privacyNote' | translate }}</p>
+    <p class="rh-dots">
+      @if (admin() && sinceText(); as since) { <span>{{ 'visitors.since' | translate: { date: since } }}</span> }
+      <span><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></span>
+    </p>
+  </div>
 </div>

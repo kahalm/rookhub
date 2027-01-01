@@ -390,3 +390,17 @@ describe('TrainingGoalsComponent Darstellung (d15)', () => {
     expect(css).toMatch(/@media \(max-width: ?768px\) and \(max-height: ?720px\) ?\{ ?\.intro ?\{ ?margin-top: ?4px/);
   });
 });
+
+describe('TrainingGoalsComponent E-Ink (d16)', () => {
+  it('Symbole der Karte „Heute“ mindestens 4,5:1 auf Weiß; „erreicht“ behält seine Farbe', () => {
+    setEinkActive(true);
+    const clean = mountWithComponentStyles(TrainingGoalsComponent,
+      '<div><mat-icon class="day-star st-none i"></mat-icon><mat-icon class="day-star st-partial i"></mat-icon><mat-icon class="day-star st-full i"></mat-icon>'
+      + '<div class="cat-row"><mat-icon class="i"></mat-icon><mat-icon class="met i"></mat-icon></div></div>', 'white');
+    try {
+      const icons = Array.from(document.querySelectorAll('.i'));
+      expect(icons.length).toBe(5);
+      for (const e of icons) expect(textContrast(e)).withContext(e.className).toBeGreaterThanOrEqual(4.5);
+    } finally { clean(); setEinkActive(false); }
+  });
+});

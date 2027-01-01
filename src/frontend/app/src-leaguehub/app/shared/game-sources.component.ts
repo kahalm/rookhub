@@ -21,10 +21,10 @@ import { tn } from '../core/league-format';
             <th scope="col">Quelle</th>
             <th scope="col" class="num">Gesamt<span class="src-sub">alle Ligen</span></th>
             @if (sources().league; as l) {
-              <th scope="col" class="num" [class.hide-s]="!!sources().opponent">Liga<span class="src-sub">{{ leagueName() ? leagueName() + ' · ' : '' }}{{ l.players }} Spieler</span></th>
+              <th scope="col" class="num" [class.hide-s]="!!sources().opponent">Liga<span class="src-sub">@if (leagueName()) {<span>{{ leagueName() }}</span>}<span>{{ l.players }}&nbsp;Spieler</span></span></th>
             }
             @if (sources().opponent; as o) {
-              <th scope="col" class="num">Begegnung<span class="src-sub">{{ oppName() ? oppName() + ' · ' : '' }}{{ o.players }} Spieler</span></th>
+              <th scope="col" class="num">Begegnung<span class="src-sub">@if (oppName()) {<span>@for (w of oppWords(); track $index) {<span [class.src-word]="w.length <= 17">{{ w }}</span>{{ $last ? '' : ' ' }}}</span>}<span>{{ o.players }}&nbsp;Spieler</span></span></th>
             }
           </tr>
         </thead>
@@ -62,6 +62,8 @@ export class GameSourcesComponent {
   readonly groups = computed(() => sourceGroups(this.sources()));
   readonly leagueName = computed(() => this.league() ?? '');
   readonly oppName = computed(() => tn(this.opponent()));
+  /** Wörter bis 17 Zeichen passen in die Spalte (16ch) und brechen am Bindestrich nicht um („Pinggau-Friedberg“). */
+  readonly oppWords = computed(() => this.oppName().split(' '));
 
   /** „Für die Spieler von Freibauer Innsbruck ist kein Lichess-Konto eingetragen". */
   noAccount(who: string, site: string): string {

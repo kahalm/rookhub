@@ -290,7 +290,7 @@ const CK = {
                     (first)="reviewFirst.emit()" (prev)="reviewPrev.emit()" (next)="reviewNext.emit()" (last)="reviewLast.emit()" />
                 }
                 <div class="psc-actions">
-                  <button mat-button (click)="retryClicked.emit()"><mat-icon>replay</mat-icon> {{ 'common.retry' | translate }}</button>
+                  <button mat-button (click)="retryClicked.emit()"><mat-icon>replay</mat-icon> {{ 'solver.actions.retry' | translate }}</button>
                   @if (solutionHidden) {
                     <button mat-button class="psc-show-solution" (click)="showSolutionClicked.emit()">
                       <mat-icon>visibility</mat-icon> {{ 'puzzles.result.showSolution' | translate }}
@@ -332,7 +332,7 @@ const CK = {
     /* d8-rk-zeitkarte-polster-unten: endet die Karte mit einer Zeile reiner Textknöpfe, deren unsichtbarer Rand (≈ 8 px)
        vom Polster abziehen — ein gefüllter Knopf zeigt seine Kante, dort bleibt es bei 1rem. */
     .psc-center:has(> .psc-actions:last-child):not(:has(> .psc-actions .mat-mdc-unelevated-button)) { padding-bottom: calc(1rem - 8px); }
-    .psc-text { font-size: 1.1em; font-weight: 500; margin: 0; }
+    .psc-text { font-size: 1.1em; font-weight: 500; margin: 0; text-align: center; }
     .psc-hint { font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0; text-align: center; }
     .psc-timer { display: inline-flex; align-items: center; gap: 6px; font-size: 1.25em; font-weight: bold; font-variant-numeric: tabular-nums; margin: 0; }
     .timer-icon { font-size: 20px; width: 20px; height: 20px; opacity: .7; }

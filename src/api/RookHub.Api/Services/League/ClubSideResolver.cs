@@ -178,6 +178,12 @@ internal static class ClubSideResolver
         Candidates = h.Ambiguous ? h.Candidates.Take(8).Select(PersonDto).ToList() : new(),
     };
 
+    /// <summary>Steht hier der Name, der für ein Mitglied ohne Namen steht (<see cref="LeagueClub.AnonName"/>, z. B. aus dem eigenen
+    /// PGN-Export)? Mit FIDE-ID ist es ein Spieler, der zufällig so heißt.</summary>
+    internal static bool IsPlaceholder(LeagueClub club, string? raw, string? fide) =>
+        string.IsNullOrWhiteSpace(fide) && !string.IsNullOrWhiteSpace(raw)
+        && string.Equals(raw.Trim(), club.AnonName.Trim(), StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Nicht erkannt (weder Liga noch Megabase noch gemerkt): ähnlich geschriebene Ligaspieler zur Schnellauswahl
     /// (0.596.0). Je PGN-Name einmal gerechnet — in einer Datei steht derselbe Name oft dutzendfach.</summary>
     internal static void AddSimilar(LeagueClubSideMatchDto m, string? raw, LeagueRosterIndex roster,

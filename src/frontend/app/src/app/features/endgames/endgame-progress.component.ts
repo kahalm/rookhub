@@ -12,14 +12,22 @@ import { ThemeProgress } from './endgame-progress';
   template: `
     @if (progress().solved) {
       <mat-icon class="done" aria-hidden="true">check_circle</mat-icon>
-      <span>@if (label()) {{{ label() }} · }{{ 'endgames.' + texts() + '.solved' | translate: { count: progress().solved } }}@if (progress().best !== null) {
-        · {{ ('endgames.' + texts() + (progress().best ? '.best' : '.perfect')) | translate: { count: progress().best } }}}</span>
-    } @else {
-      <span>@if (label()) {{{ label() }} · }{{ 'endgames.' + texts() + '.none' | translate }}</span>
     }
+    <span class="rh-dots">
+      @if (label()) { <span>{{ label() }}</span> }
+      @if (progress().solved) {
+        <span>{{ 'endgames.' + texts() + '.solved' | translate: { count: progress().solved } }}</span>
+        @if (progress().best !== null) {
+          <span>{{ ('endgames.' + texts() + (progress().best ? '.best' : '.perfect')) | translate: { count: progress().best } }}</span>
+        }
+      } @else {
+        <span>{{ 'endgames.' + texts() + '.none' | translate }}</span>
+      }
+    </span>
   `,
   styles: [`
     :host { display: flex; align-items: flex-start; gap: 6px; font-size: 0.875rem; line-height: 1.35; color: var(--mat-sys-on-surface-variant); }
+    .rh-dots { min-width: 0; }
     .done { flex: 0 0 auto; width: 18px; height: 18px; font-size: 18px; color: var(--rh-success); }
   `],
 })

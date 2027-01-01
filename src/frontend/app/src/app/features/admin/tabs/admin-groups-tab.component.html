@@ -9,10 +9,12 @@
       <input matInput [(ngModel)]="newGroupDescription" (keyup.enter)="createGroup()">
       <mat-hint>{{ 'common.optional' | translate }}</mat-hint>
     </mat-form-field>
-    <button mat-flat-button color="primary" (click)="createGroup()" [disabled]="!newGroupName().trim()">
-      <mat-icon>add</mat-icon> {{ 'admin.groups.create' | translate }}
-    </button>
-    @if (!newGroupName().trim()) { <span class="why" role="status">{{ 'ebooks.collection.needName' | translate }}</span> }
+    <div class="create-wrap">
+      <button mat-flat-button color="primary" (click)="createGroup()" [disabled]="!newGroupName().trim()">
+        <mat-icon>add</mat-icon> {{ 'admin.groups.create' | translate }}
+      </button>
+      @if (!newGroupName().trim()) { <span class="why" role="status">{{ 'ebooks.collection.needName' | translate }}</span> }
+    </div>
   </div>
 
   @if (groupsLoading()) {

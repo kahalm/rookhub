@@ -1,5 +1,6 @@
 import { of, throwError } from 'rxjs';
 import { NotificationsComponent } from './notifications.component';
+import { inFrame } from '../../testing/phone-frame';
 import { AppNotification } from '../../core/in-app-notification.service';
 
 /** Direkt instanziiert (ohne TestBed/Template) — testet die Komponenten-Logik. */
@@ -349,6 +350,21 @@ describe('NotificationsComponent Filterleiste (d15)', () => {
     const set = el.querySelector('mat-chip-set')!;
     expect(set.getAttribute('aria-label')).toBe('Filter:');
     expect(set.getAttribute('role')).toBe('group');
+  });
+
+  it('am Handy steht der Zeitpunkt unter dem Text an derselben Kante, breit rechts daneben', async () => {
+    const { el } = await render(true);
+    const at = (width: number) => inFrame(el, width, root => {
+      const [text, date] = ['.row-text', '.row-date'].map(s => root.querySelector(s)!.getBoundingClientRect());
+      return { text, date };
+    });
+    for (const width of [280, 390]) {
+      const phone = at(width);
+      expect(phone.date.top).withContext(`${width}`).toBeGreaterThanOrEqual(phone.text.bottom);
+      expect(phone.date.left).withContext(`${width}`).toBeCloseTo(phone.text.left, 0);
+    }
+    const wide = at(820);
+    expect(wide.date.left).toBeGreaterThanOrEqual(wide.text.right);
   });
 
   it('schmal: zu, nach dem Klick die Chips; Ausgeblendetes bleibt zugeklappt als Chip und kommt per Klick zurück', async () => {

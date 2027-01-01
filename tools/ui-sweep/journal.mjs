@@ -10,6 +10,19 @@ export const JOURNAL = 'shots.jsonl';
 // Eine Aufnahme = Seite (Katalog-Id samt Zustand) × Konto × Breite × Design × Sprache.
 export const shotKey = s => [s.id, s.auth, s.viewport, s.theme, s.lang ?? ''].join('|');
 
+// Beim Abbruch kann die letzte Zeile halb geschrieben sein: vor dem Weiterschreiben abschließen, sonst hängt die
+// nächste Zeile an der halben und beide sind verloren.
+export function sealLines(file) {
+  if (!fs.existsSync(file)) return;
+  const size = fs.statSync(file).size;
+  if (!size) return;
+  const fd = fs.openSync(file, 'r');
+  const last = Buffer.alloc(1);
+  fs.readSync(fd, last, 0, 1, size - 1);
+  fs.closeSync(fd);
+  if (last[0] !== 10) fs.appendFileSync(file, '\n');
+}
+
 export function appendShot(runDir, record) {
   fs.appendFileSync(path.join(runDir, JOURNAL), JSON.stringify(record) + '\n');
 }

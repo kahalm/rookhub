@@ -79,7 +79,7 @@ const EinkPinRadius = 9;
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [TranslatePipe, MapLegendComponent],
   template: `
-    <div class="map-wrap" [class.eink]="eink" #wrapEl>
+    <div class="map-wrap" [class.eink]="eink" [class.popup-open]="popupOpen()" #wrapEl>
       <div class="map-host" #mapEl [style.height]="height"></div>
 
       <!-- Nur ein Fingerzeig, keine Meldung: er erscheint bei jedem Scrollen ueber der Karte und
@@ -210,6 +210,8 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
   }
 
   private map?: L.Map;
+  /** Touch-Geraet: 44-px-Ziele, dafuer braucht das Popup rechts mehr Rand (scss). */
+  private coarse = false;
   private markerLayer?: L.LayerGroup;
   private radiusLayer?: L.LayerGroup;
   private resizeObserver?: ResizeObserver;
@@ -225,7 +227,7 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
   ngAfterViewInit(): void {
     // Touch-Geraet? Dann zaehlt ein Tipp ein paar Pixel neben dem Pin noch als Treffer (siehe
     // Klassenkommentar). Defensiv: nicht jede Testumgebung kennt matchMedia.
-    const coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
+    const coarse = this.coarse = window.matchMedia?.('(pointer: coarse)').matches ?? false;
     const start = this.initialView;
     this.map = L.map(this.mapEl.nativeElement, {
       preferCanvas: true,
@@ -327,10 +329,10 @@ export class TournamentMapComponent implements AfterViewInit, OnChanges, OnDestr
     let mixed = false;
     // Das Popup darf nicht breiter sein als die Karte: auf 360 px war es 3 px zu breit, vom
     // Schliessen-X fehlte ein Drittel. 60 = Leaflets Popup-Rand (44) plus autoPan (2x5) plus
-    // Luft. Ohne Groesse (Karte im noch unsichtbaren mat-tab) gelten die Vorgaben; nach einer
+    // Luft, am Touchgeraet 20 mehr fuer das groessere Schliessen-X. Ohne Groesse (Karte im noch unsichtbaren mat-tab) gelten die Vorgaben; nach einer
     // Rotation heilt es sich, weil moveend neue Eintraege bringt und hier neu gebunden wird.
     const mapWidth = this.map?.getSize().x;
-    const avail = mapWidth ? Math.max(120, mapWidth - 60) : 300;
+    const avail = mapWidth ? Math.max(120, mapWidth - (this.coarse ? 80 : 60)) : 300;
 
     for (const group of groupByPoint(this.entries)) {
       const count = group.members.length;

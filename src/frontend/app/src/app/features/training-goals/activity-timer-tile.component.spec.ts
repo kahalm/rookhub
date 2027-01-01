@@ -96,7 +96,7 @@ describe('ActivityTimerTileComponent', () => {
       throwError(() => ({ status: 409, error: { message: 'running', timer: running } })), of({ ...running, label: 'Buch' }));
     const { c, confirm } = make({ startTimer });
     c.start(preset);
-    expect(confirm.ask).toHaveBeenCalledWith('trainingGoals.timer.replaceConfirm');
+    expect(confirm.ask).toHaveBeenCalledWith('trainingGoals.timer.replaceConfirm', undefined, { confirm: 'trainingGoals.timer.replace' });
     expect(startTimer.calls.argsFor(1)).toEqual([{ presetId: 3 }, true]);
     expect(c.running?.label).toBe('Buch');
     c.ngOnDestroy();

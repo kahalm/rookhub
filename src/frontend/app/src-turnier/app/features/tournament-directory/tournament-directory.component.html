@@ -166,9 +166,8 @@
                   <span>{{ 'tournamentDirectory.pins' | translate: { count: pins().length } }}</span>
                   <!-- Die Karte kennt nur verortete Turniere; ohne den Satz lasen sich „40 in der
                        Liste, 0 auf der Karte" wie ein Fehler (Codereview F6-007). -->
-                  <span class="located-only">{{ 'tournamentDirectory.pinsLocatedOnly' | translate }}</span>
+                  <span class="located-only">{{ 'tournamentDirectory.pinsLocatedOnly' | translate }}<span class="rh-nowrap low-help">&nbsp;<app-help-hint [text]="'tournamentDirectory.help' | translate" /></span></span>
                   @if (mapLoading()) { <span>{{ 'common.loading' | translate }}</span> }
-                  <app-help-hint class="low-help" [text]="'tournamentDirectory.help' | translate" />
                 </p>
               }
             }

@@ -39,6 +39,12 @@ describe('UserVideosPageComponent', () => {
     await fixture.whenStable();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.empty-state')?.textContent).toContain('userVideos.emptyHint');
+    el.style.cssText = 'display:block;width:1200px';
+    const hint = el.querySelector<HTMLElement>('.empty-hint')!, box = hint.parentElement!.getBoundingClientRect(), r = hint.getBoundingClientRect();
+    hint.style.width = '75ch';
+    hint.style.maxWidth = 'none';
+    expect(r.width).withContext('höchstens 75 Zeichen je Zeile').toBeLessThan(hint.getBoundingClientRect().width);
+    expect(Math.abs((r.left - box.left) - (box.right - r.right))).withContext('mittig').toBeLessThan(1);
     expect(el.querySelector('app-load-error')).toBeNull();
   });
 

@@ -10,6 +10,7 @@ import { shareRedirectGuard } from './core/share-redirect.guard';
 import { permissionGuard } from './core/permission.guard';
 import { unsavedChangesGuard } from './core/unsaved-changes.guard';
 import { courseLanguageReadyGuard } from './features/courses/course-language-ready.guard';
+import { puzzleIdMatch } from './core/puzzle-id.match';
 
 export const routes: Routes = [
   // Startadresse (UX-025): angemeldet das Dashboard, Gäste ein OFFENER Bereich. Vorher führte „/“ (und das Logo)
@@ -59,7 +60,8 @@ export const routes: Routes = [
   { path: 'puzzles/endless', loadComponent: () => import('./features/puzzles/endless-puzzle.component').then(m => m.EndlessPuzzleComponent) },
   { path: 'puzzles/book/:id', loadComponent: () => import('./features/puzzles/book-puzzle.component').then(m => m.BookPuzzleComponent), canActivate: [courseLanguageReadyGuard] },
   { path: 'puzzles/daily/:date', loadComponent: () => import('./features/puzzles/book-puzzle.component').then(m => m.BookPuzzleComponent) },
-  { path: 'puzzles/:id', loadComponent: () => import('./features/puzzles/puzzle.component').then(m => m.PuzzleComponent) },
+  // Nur Zahlen: „/puzzles/irgendwas“ zeigte sonst wortlos ein Zufallspuzzle statt „Seite nicht gefunden“.
+  { path: 'puzzles/:id', canMatch: [puzzleIdMatch], loadComponent: () => import('./features/puzzles/puzzle.component').then(m => m.PuzzleComponent) },
   { path: 'puzzles', loadComponent: () => import('./features/puzzles/puzzle.component').then(m => m.PuzzleComponent), canActivate: [menuGuard('puzzles')] },
   { path: 'favorites', loadComponent: () => import('./features/favorites/favorites.component').then(m => m.FavoritesComponent), canActivate: [authGuard, menuGuard('favorites')] },
   // Aufgabenblätter: Übersicht (Zwischenablage + benannte Blätter), ein Blatt bearbeiten, drucken.

@@ -6,7 +6,7 @@
  * Fenster hoch (08.12.2026). Über 500 Media-Queries und 300 Fensterlängen einzeln umzuschreiben hieße, es an jeder neuen Stelle
  * wieder zu vergessen. Darum werden sie hier an EINER Stelle umgerechnet, in den geladenen Stylesheets (CSSOM):
  * Media-Query-Grenzen × Faktor, `vw`/`vh` (auch d/s/l, vmin/vmax) ÷ Faktor; dazu `matchMedia` und Fensterlängen, die Dialoge
- * direkt am CDK-Fenster setzen (`maxWidth: '96vw'`). So sieht die Seite dasselbe Fenster wie auf dem Touch-Weg (Meta-Viewport).
+ * direkt am CDK-Fenster setzen (`maxWidth: '94vw'`). So sieht die Seite dasselbe Fenster wie auf dem Touch-Weg (Meta-Viewport).
  *
  * Läuft nur bei zoom ≠ 1: bei 100 % und auf Touch-Geräten (Boox) wird kein Stylesheet angefasst.
  */

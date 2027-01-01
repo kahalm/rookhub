@@ -204,7 +204,7 @@ export class GameActionsService {
     const ref = this.dialog.open<GameRoastDialogComponent, GameRoastData, GameRoastResult>(GameRoastDialogComponent, {
       data: { gameId, shareUrl: shareToken ? this.games.shareUrl(shareToken) : null, shareToken: shareToken ?? null,
         canAnalyze: !!analyze } satisfies GameRoastData,
-      maxWidth: '96vw',
+      maxWidth: '94vw',
     });
     if (analyze) ref.afterClosed().subscribe(r => { if (r === 'analyze') analyze(); });
   }

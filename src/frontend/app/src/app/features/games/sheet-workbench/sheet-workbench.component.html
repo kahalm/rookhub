@@ -39,12 +39,12 @@
     <section class="panel scan-board">
       <app-chess-board [flipTool]="false" [fen]="s().cursorFen()" [lastMove]="s().lastMove()" [arrows]="boardArrows()" [flipped]="flipped()"
                        [playable]="!s().busy()" (userMove)="onBoardMove($event)" />
-      <div class="board-nav">
-        <button type="button" class="btn-sec" appConfirmJump="start" (jump)="s().go(0)" [disabled]="s().cursor() === 0" [attr.aria-label]="'sheetEdit.first' | translate">⏮</button>
-        <button type="button" class="btn-sec" (click)="s().go(s().cursor() - 1)" [disabled]="s().cursor() === 0" [attr.aria-label]="'sheetEdit.back' | translate">◀</button>
-        <button type="button" class="btn-sec" (click)="s().go(s().cursor() + 1)" [disabled]="s().cursor() >= s().legalCount()" [attr.aria-label]="'sheetEdit.forward' | translate">▶</button>
-        <button type="button" class="btn-sec" appConfirmJump="end" (jump)="s().go(s().legalCount())" [disabled]="s().cursor() >= s().legalCount()" [attr.aria-label]="'sheetEdit.last' | translate">⏭</button>
-        <button type="button" class="btn-sec flip" (click)="flipped.set(!flipped())" [attr.aria-label]="'sheetEdit.flip' | translate">⇅</button>
+      <div class="board-nav steps">
+        <button type="button" class="btn-sec" appConfirmJump="start" (jump)="s().go(0)" [disabled]="s().cursor() === 0" [attr.aria-label]="'sheetEdit.first' | translate"><mat-icon>first_page</mat-icon></button>
+        <button type="button" class="btn-sec" (click)="s().go(s().cursor() - 1)" [disabled]="s().cursor() === 0" [attr.aria-label]="'sheetEdit.back' | translate"><mat-icon>chevron_left</mat-icon></button>
+        <button type="button" class="btn-sec" (click)="s().go(s().cursor() + 1)" [disabled]="s().cursor() >= s().legalCount()" [attr.aria-label]="'sheetEdit.forward' | translate"><mat-icon>chevron_right</mat-icon></button>
+        <button type="button" class="btn-sec" appConfirmJump="end" (jump)="s().go(s().legalCount())" [disabled]="s().cursor() >= s().legalCount()" [attr.aria-label]="'sheetEdit.last' | translate"><mat-icon>last_page</mat-icon></button>
+        <button type="button" class="btn-sec flip" (click)="flipped.set(!flipped())" [attr.aria-label]="'sheetEdit.flip' | translate"><mat-icon>cached</mat-icon></button>
       </div>
       <div class="board-nav">
         <div class="seg" role="group" [attr.aria-label]="'sheetEdit.boardMove' | translate">

@@ -12,11 +12,11 @@ export function batchErrorText(reason: string | undefined): string {
     case 'type': return 'nur Bilder oder PDF';
     case 'tooLarge': return 'zu groß';
     case 'tooMany': return 'mehr als 1000 Bilder in einem Stapel gehen nicht';
-    case 'dailyLimit': return 'für heute ist über diesen Link genug hochgeladen — morgen geht es weiter';
+    case 'dailyLimit': return 'für heute ist über diesen Link genug hochgeladen – morgen geht es weiter';
     case 'finished': return 'der Stapel ist schon abgeschlossen';
-    case 'expired': return 'der Stapel ist zu alt für weitere Bilder — bitte neu beginnen';
-    case 'tooManyOpen': return 'geht gerade nicht, zu viele Stapel sind noch offen — bitte später noch einmal';
-    case 'storageFull': return 'geht gerade nicht, der Speicher für Stapel ist voll — bitte einem Admin Bescheid geben';
+    case 'expired': return 'der Stapel ist zu alt für weitere Bilder – bitte neu beginnen';
+    case 'tooManyOpen': return 'geht gerade nicht, zu viele Stapel sind noch offen – bitte später noch einmal';
+    case 'storageFull': return 'geht gerade nicht, der Speicher für Stapel ist voll – bitte einem Admin Bescheid geben';
     default: return 'hat nicht geklappt';
   }
 }
@@ -34,10 +34,10 @@ export function batchErrorText(reason: string | undefined): string {
   template: `
     <details class="batch" [open]="!!files().length || !!done()">
       <summary>Viele Formulare auf einmal hochladen (Stapel)</summary>
-      <p class="small muted">Für einen ganzen Stoß Formulare: Die Bilder werden nur abgelegt, nicht sofort gelesen — ein Admin
+      <p class="small muted">Für einen ganzen Stoß Formulare: Die Bilder werden nur abgelegt, nicht sofort gelesen – ein Admin
         bekommt eine Nachricht und kümmert sich darum. Bilder oder PDF, bis 30 MB je Datei.</p>
       @if (done(); as d) {
-        <p class="batch-done" role="status">Danke — {{ d.files }} {{ d.files === 1 ? 'Bild ist' : 'Bilder sind' }} abgelegt, die Admins sind informiert.</p>
+        <p class="batch-done" role="status">Danke – {{ d.files }} {{ d.files === 1 ? 'Bild ist' : 'Bilder sind' }} abgelegt, die Admins sind informiert.</p>
         @if (failed().length) { <p class="small err">Nicht hochgeladen: {{ failed().join(', ') }}</p> }
         <button type="button" class="btn-sec" (click)="reset()">Noch einen Stapel</button>
       } @else {

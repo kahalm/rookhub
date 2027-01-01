@@ -23,10 +23,22 @@ namespace RookHub.Api.Services.Games;
 /// (<see cref="CurrentAsync"/>) stellt <see cref="PieceLetters"/> die Figurenbuchstaben auf die Sprache des Textes um — die
 /// deutsche Vorschau liest „Sf3", nicht „Nf3". Dieselbe Regel wie bei Erklärungen und Roasts.</para>
 /// <para>Entsteht von selbst nach der Analyse (<see cref="GameReviewTexts"/>) und, für ältere Analysen, beim Öffnen der
-/// eigenen Partie (<c>GET /api/games/{id}/recap</c>). Kein Knopf und kein Tagesdeckel: je Partie und Sprache EIN Aufruf.</para>
+/// eigenen Partie (<c>GET /api/games/{id}/recap</c>). Kein Knopf und kein Tagesdeckel: je Partie, Sprache und Fassung
+/// (<see cref="CurrentVersion"/>) EIN Auftrag.</para>
 /// </summary>
 public sealed class GameRecapService
 {
+    /// <summary>
+    /// Fassung der Aufbereitung (Fakten + Auftrag), in <see cref="GameRecap.Version"/> gemerkt. ERHÖHEN, wenn gespeicherte
+    /// Texte dadurch falsch oder veraltet sind: sie werden dann ersetzt, sobald der Besitzer seine Partie öffnet
+    /// (<c>GET /api/games/{id}/recap</c>) — nie in einem Massenlauf, nie über Teilen-Link oder Link-Vorschau.
+    /// <list type="bullet">
+    /// <item>0 — Bestand ohne Nummer: nannte teils die Engine-Antwort als gespielten Zug.</item>
+    /// <item>1 — gespielte und nicht gespielte Antwort getrennt (<see cref="GameFacts.Reply"/>, Korrektur in 1.248.0).</item>
+    /// </list>
+    /// </summary>
+    public const int CurrentVersion = 1;
+
     /// <summary>Obergrenze des Textes — länger schneiden die Plattformen die Beschreibung der Vorschau ohnehin ab.</summary>
     public const int MaxLength = 600;
 
@@ -61,11 +73,15 @@ public sealed class GameRecapService
     public bool RecentlyFailed(int gameId) => _failures.IsPaused(gameId);
 
     /// <summary>Ergebnis des Schreibens: der Text (wie gezeigt, mit den Figurenbuchstaben der Sprache), oder ein Grund (<c>notConfigured</c>, <c>exists</c>, <c>notFound</c>,
-    /// <c>noAnalysis</c>, <c>failed</c>).</summary>
+    /// <c>noAnalysis</c>, <c>failed</c>, <c>changed</c> = die Partie wurde währenddessen korrigiert, Text verworfen).</summary>
     public sealed record RecapResult(string? Text, string? Reason);
 
     /// <summary>Eine Nacherzählung, wie sie gezeigt wird — mit den Figurenbuchstaben ihrer Sprache.</summary>
-    public sealed record RecapView(string Text, string Language, DateTime CreatedAt);
+    public sealed record RecapView(string Text, string Language, DateTime CreatedAt, int Version)
+    {
+        /// <summary>Mit einer älteren Aufbereitung geschrieben (<see cref="CurrentVersion"/>).</summary>
+        public bool Outdated => Version < CurrentVersion;
+    }
 
     /// <summary>Die Nacherzählung, die gezeigt wird: in der Sprache der Partie (<see cref="SavedGame.ReviewLanguage"/> — in ihr
     /// entsteht sie), sonst die jüngste. Link-Vorschau und Partieseite zeigen so denselben Text.</summary>
@@ -77,7 +93,7 @@ public sealed class GameRecapService
         if (rows.Count == 0) return null;
         var language = string.IsNullOrWhiteSpace(gameLanguage) ? null : GameMoveExplanationService.NormalizeLanguage(gameLanguage);
         var row = rows.FirstOrDefault(r => r.Language == language) ?? rows[0];
-        return new RecapView(Shown(row.Text, row.Language), row.Language, row.CreatedAt);
+        return new RecapView(Shown(row.Text, row.Language), row.Language, row.CreatedAt, row.Version);
     }
 
     /// <summary>Stand für die eigene Partieseite; <c>null</c>, wenn es die Partie nicht gibt oder sie fremd ist.</summary>
@@ -95,18 +111,21 @@ public sealed class GameRecapService
             Text = row?.Text,
             Language = row?.Language,
             CreatedAt = row?.CreatedAt,
+            Outdated = row?.Outdated == true,
         };
     }
 
     /// <summary>Die Nacherzählung schreiben.</summary>
     /// <param name="replace">Nach der Vertiefung: einen vorhandenen Text ersetzen — die genauere Rechnung kann den
-    /// Wendepunkt verschieben. Sonst bleibt er, Grund <c>exists</c>.</param>
+    /// Wendepunkt verschieben. Sonst bleibt ein Text der aktuellen Fassung, Grund <c>exists</c>; ein älterer
+    /// (<see cref="CurrentVersion"/>) wird auch dann ersetzt.</param>
     public async Task<RecapResult> WriteAsync(int userId, int gameId, string? lang, bool replace = false,
         CancellationToken ct = default)
     {
         if (!Available) return new(null, "notConfigured");
         var language = GameMoveExplanationService.NormalizeLanguage(lang);
-        if (!replace && await _db.GameRecaps.AnyAsync(r => r.SavedGameId == gameId && r.Language == language, ct))
+        if (!replace && await _db.GameRecaps.AnyAsync(r => r.SavedGameId == gameId && r.Language == language
+                && r.Version >= CurrentVersion, ct))
             return new(null, "exists");
 
         var detail = await _games.GetAsync(userId, gameId);
@@ -127,6 +146,10 @@ public sealed class GameRecapService
         var text = await GroundedText.WriteAsync(_llm, "recap", SystemPrompt(language), facts,
             "\n\nIMPORTANT: at most 50 words; mention only moves that appear above.", Schema, 800, MaxLength, allowed,
             () => _logger.LogInformation("Nacherzählung für Partie {GameId} verworfen (fremder Zug)", gameId), ct);
+        // Während das Modell schrieb, kann der Besitzer die Partie korrigiert haben (SavedGameCorrection löscht dann die
+        // Nacherzählung): ein Text aus den alten Fakten stünde sonst mit aktueller Fassung wieder da und würde nie ersetzt.
+        // Kein Fehlschlag — das nächste Öffnen schreibt ihn aus den neuen Fakten.
+        if (!await SameFactsAsync(userId, gameId, analysis, positions, flaws, facts, ct)) return new(null, "changed");
         if (text == null)
         {
             _failures.Note(gameId);
@@ -142,10 +165,19 @@ public sealed class GameRecapService
         row.Text = text;
         row.Model = _llm.TranslationModel;
         row.CreatedAt = DateTime.UtcNow;
+        row.Version = CurrentVersion;
         await _db.SaveChangesAsync(ct);
         _failures.Clear(gameId);
         return new(Shown(text, language), null);
     }
+
+    /// <summary>Ergibt die Partie, frisch gelesen, noch dieselben Fakten (Analyse, Namen, Wertung, Ergebnis, Kopfdaten)? Andere
+    /// Züge lösen die Analyse von der Partie. Eine reine Kommentar-Änderung im PGN zählt nicht.</summary>
+    private async Task<bool> SameFactsAsync(int userId, int gameId, GameAnalysis analysis,
+        IReadOnlyList<GameAnalysisPosition> positions, IReadOnlyList<GameMistakes.Flaw> flaws, string facts, CancellationToken ct)
+        => await _games.GetAsync(userId, gameId) is { } now
+            && await _db.SavedGames.AnyAsync(g => g.Id == gameId && g.GameAnalysisId == analysis.Id, ct)
+            && Facts(now, analysis, positions, flaws) == facts;
 
     /// <summary>Der gespeicherte Text, wie er gezeigt wird: Figurenbuchstaben der Sprache, Ergebnis mit Halbgeviertstrich
     /// („1–0“, „½–½“) wie überall in der Oberfläche. Die Rochade (0-0) bleibt.</summary>

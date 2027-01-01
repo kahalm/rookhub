@@ -65,6 +65,8 @@ export interface EbookTreeSaveDialogResult { name: string; color: 'w' | 'b'; sco
     /* Bricht der Umfang um, füllen die Segmente ihre Zeile, der Schatten zieht die Linie dazwischen (wie .wd-density). */
     .ets-scope mat-button-toggle { flex: 1 0 auto; max-width: 100%; }
     .ets-scope mat-button-toggle:not(.mat-button-toggle-checked) { box-shadow: 0 -1px 0 color-mix(in srgb, currentColor 30%, transparent); }
+    /* Material trennt jedes Segment links mit 1 px, auch am Zeilenanfang: dort liegt die Linie so unter dem Gruppenrand. */
+    .ets-scope mat-button-toggle + mat-button-toggle { margin-inline-start: -1px; }
     @media (max-width: 599.98px) { .ets-scope { align-self: stretch; border-radius: 12px; } }
   `],
 })

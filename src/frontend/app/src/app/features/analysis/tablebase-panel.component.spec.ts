@@ -4,6 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideTranslateService } from '@ngx-translate/core';
 import { TablebasePanelComponent, TablebaseVerdict, verdictOf } from './tablebase-panel.component';
 import { TablebaseResult, tablebasePieceCount } from './tablebase.service';
+import { coarseRuleFor } from '../../testing/coarse-pointer-rules';
 
 const KQK = '8/8/8/4k3/8/8/8/KQ6 w - - 0 1';
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -56,6 +57,17 @@ describe('TablebasePanelComponent', () => {
     (el.querySelector('.move') as HTMLButtonElement).click();
     expect(played).toEqual(['Qb5+']);
   }));
+
+  it('Zug-Knöpfe: unter grobem Zeiger mind. 36 px hoch, 44 px Trefferfläche, Nachbarn überlappen nicht', () => {
+    const { el } = make(KQK);
+    const own = el.getAttributeNames().find(n => n.startsWith('_nghost'))!.replace('_nghost', '_ngcontent');
+    const hit = coarseRuleFor('.move[', own, '::after')!;
+    const grow = -parseFloat(hit.style.top || hit.style.inset.split(' ')[0]);
+    const minH = parseFloat(coarseRuleFor('.move[', own)!.style.minHeight);
+    expect(minH).toBeGreaterThanOrEqual(36);
+    expect(minH + 2 * grow).toBeGreaterThanOrEqual(44);
+    expect(parseFloat(coarseRuleFor('.moves[', own)!.style.gap)).toBeGreaterThanOrEqual(2 * grow);
+  });
 
   it('mehr als 7 Steine: nichts zu sehen, keine Anfrage', fakeAsync(() => {
     const { el, http } = make(START);

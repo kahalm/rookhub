@@ -274,15 +274,15 @@ describe('CatalogComponent', () => {
     let host: HTMLElement;
     let dark = false;
 
-    function render() {
+    function render(opts: { items?: object[]; users?: object[]; requests?: object[] } = {}) {
       TestBed.configureTestingModule({
         imports: [CatalogComponent],
         providers: [
           provideNoopAnimations(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' }),
           { provide: CatalogService, useValue: {
-            list: () => of([{ ownerUserId: 5, ownerName: 'coach', itemType: 'course', itemId: 1, name: LONG, status: 'pending' }]),
-            getGrants: () => of({ userIds: [], groupIds: [], users: [] }),
-            getRequests: () => of([{ id: 1, requesterName: 'anna', itemType: 'course', itemId: 2, itemName: LONG }]),
+            list: () => of(opts.items ?? [{ ownerUserId: 5, ownerName: 'coach', itemType: 'course', itemId: 1, name: LONG, status: 'pending' }]),
+            getGrants: () => of({ userIds: opts.users ? [2] : [], groupIds: [], users: opts.users ?? [] }),
+            getRequests: () => of(opts.requests ?? [{ id: 1, requesterName: 'anna', itemType: 'course', itemId: 2, itemName: LONG }]),
           } },
           { provide: AuthService, useValue: { isAdmin: true, has: () => true } },
           { provide: AdminService, useValue: { getGroupOptions: () => of([]) } },
@@ -291,13 +291,14 @@ describe('CatalogComponent', () => {
         ],
       });
       const t = TestBed.inject(TranslateService);
-      t.setTranslation('en', { friends: { searchUsers: 'Nutzer suchen' }, catalog: { pending: 'Angefragt', admin: { approve: 'Genehmigen', decline: 'Ablehnen' } } });
+      t.setTranslation('en', { friends: { searchUsers: 'Nutzer suchen' }, catalog: { pending: 'Angefragt', open: 'Öffnen', request: 'Anfordern', videoMin: '{{m}} min', admin: { approve: 'Genehmigen', decline: 'Ablehnen' } } });
       t.use('en');
       const fixture = TestBed.createComponent(CatalogComponent);
       host = fixture.nativeElement;
       host.style.cssText = 'display:block;width:1200px';
       document.body.appendChild(host);
       fixture.detectChanges();
+      return fixture;
     }
     const mid = (e: Element) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
 
@@ -335,7 +336,7 @@ describe('CatalogComponent', () => {
       });
     });
 
-    it('Status „Angefragt“: Symbol mittig zum Text, Kontrast hell und dunkel ≥ 4,5; Name mit vollem Text im Tooltip', () => {
+    it('Status „Angefragt“: Symbol mittig zum Text, Kontrast hell und dunkel ≥ 4,5', () => {
       render();
       const pending = host.querySelector('.item-row .pending')!;
       expect(Math.abs(mid(pending.querySelector('mat-icon')!) - mid(pending.querySelector('span')!))).toBeLessThanOrEqual(1);
@@ -343,7 +344,97 @@ describe('CatalogComponent', () => {
         setDarkTheme(on);
         expect(textContrast(pending)).withContext(on ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
       }
-      expect(host.querySelector('.item-name')!.getAttribute('title')).toBe(LONG);
+    });
+
+    const ITEMS = [
+      { name: 'Kurs A', status: 'shared', videoCount: 24, videoSeconds: 2700 },
+      { name: LONG, status: 'none', videoCount: 1, videoSeconds: 600 },
+      { name: 'Ohne Video', status: 'pending' },
+      { name: 'Kurs B', status: 'pending', videoCount: 3, videoSeconds: 1200 },
+    ].map((x, i) => ({ ownerUserId: 5, ownerName: 'coach', itemType: 'course', itemId: i + 1, ...x }));
+
+    it('ab Tablet-Breite: Zeilen gleich hoch, Videolänge und Besitzer je in einer Spalte', () => {
+      render({ items: ITEMS.map(x => ({ ...x, name: 'Kurs' })) });
+      for (const width of [820, 1400]) {
+        inFrame(host, width, root => {
+          root.style.width = 'auto';
+          const all = (sel: string) => Array.from(root.querySelectorAll(sel)).map(e => e.getBoundingClientRect());
+          const spread = (v: number[]) => Math.max(...v) - Math.min(...v);
+          expect(all('.item-row').length).toBe(4);
+          expect(spread(all('.item-row').map(r => r.height))).withContext(`Höhe, ${width} px`).toBeLessThanOrEqual(0.5);
+          root.ownerDocument.documentElement.classList.add('eink');
+          expect(spread(all('.item-row').map(r => r.height))).withContext(`Höhe auf E-Ink, ${width} px`).toBeLessThanOrEqual(0.5);
+          root.ownerDocument.documentElement.classList.remove('eink');
+          expect(spread(all('.item-owner').map(r => r.left))).withContext(`Besitzer, ${width} px`).toBeLessThanOrEqual(0.5);
+          expect(spread(all('.item-video').map(r => r.left))).withContext(`Video, ${width} px`).toBeLessThanOrEqual(0.5);
+          expect(spread(all('.item-row > a, .item-row > button, .item-row > .pending').map(r => r.right))).toBeLessThanOrEqual(0.5);
+        });
+      }
+    });
+
+    it('Name steht auf jeder Breite 12 px neben dem Symbol, auch auf E-Ink', () => {
+      render({ items: ITEMS });
+      for (const width of [390, 820, 1400]) for (const eink of [false, true]) inFrame(host, width, root => {
+        root.style.width = 'auto';
+        root.ownerDocument.documentElement.classList.toggle('eink', eink);
+        for (const row of Array.from(root.querySelectorAll('.item-row'))) {
+          const gap = row.querySelector('.item-name')!.getBoundingClientRect().left - row.querySelector('.type-icon')!.getBoundingClientRect().right;
+          expect(gap).withContext(`${width} px, E-Ink ${eink}`).toBeCloseTo(12, 0);
+        }
+      });
+    });
+
+    it('langer Name bricht auf jeder Breite um, statt mit „…“ zu enden', () => {
+      render({ items: ITEMS });
+      for (const width of [360, 820, 1400]) {
+        inFrame(host, width, root => {
+          root.style.width = 'auto';
+          const name = root.querySelectorAll<HTMLElement>('.item-name')[1];
+          expect(name.textContent).toBe(LONG);
+          expect(name.scrollWidth).withContext(`${width} px`).toBeLessThanOrEqual(name.clientWidth);
+          expect(getComputedStyle(name).whiteSpace).not.toBe('nowrap');
+          const row = name.parentElement!;
+          expect(row.scrollWidth).withContext(`Zeile, ${width} px`).toBeLessThanOrEqual(row.clientWidth);
+          expect(row.getBoundingClientRect().bottom).toBeGreaterThanOrEqual(name.getBoundingClientRect().bottom);
+        });
+      }
+    });
+
+    it('Suchtreffer nennen die Dienste wie überall: „Lichess“ groß, „chess.com“ klein', () => {
+      const c = render().componentInstance as unknown as { chessIdentities(u: unknown): string };
+      const line = String(c.chessIdentities({ userId: 1, username: 'a', chessComUsername: 'muster', lichessUsername: 'muster' }));
+      expect(line).toContain('chess.com: muster');
+      expect(line).toContain('Lichess: muster');
+    });
+
+    it('Klarname im Nutzer-Chip: Kontrast hell und dunkel ≥ 4,5', () => {
+      render({ users: [{ userId: 2, username: 'anna', displayName: 'Anna Beispiel' }] });
+      for (const on of [false, true]) {
+        setDarkTheme(on);
+        expect(textContrast(host.querySelector('.chip-sub')!)).withContext(on ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    it('Überschriften der Verwaltung: h2 größer als h3 größer als h4', () => {
+      render();
+      const size = (sel: string) => parseFloat(getComputedStyle(host.querySelector(sel)!).fontSize);
+      expect(size('.admin-card h2 .admin-toggle')).toBe(size('.catalog > mat-card:not(.admin-card) h2'));
+      expect(size('.admin-card h2 .admin-toggle')).toBeGreaterThan(size('.admin-card h3'));
+      expect(size('.admin-card h3')).toBeGreaterThan(size('.admin-card h4'));
+      expect(size('.admin-summary')).toBe(16);
+    });
+
+    it('ein gefüllter Hauptknopf je Ansicht: „Genehmigen“, sonst „Speichern“, sonst „Zu meinen Kursen“', () => {
+      const fixture = render({ items: [] });
+      const filled = () => Array.from(host.querySelectorAll('.mat-mdc-unelevated-button'))
+        .map(b => (b.querySelector('.mdc-button__label') ?? b).textContent!.trim());
+      expect(filled()).toEqual(['Genehmigen']);
+      fixture.componentInstance.requests = [];
+      fixture.detectChanges();
+      expect(filled()).toEqual(['common.save']);
+      fixture.componentInstance.adminOpen = false;
+      fixture.detectChanges();
+      expect(filled()).toEqual(['catalog.toCourses']);
     });
   });
 });

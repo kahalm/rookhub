@@ -355,3 +355,18 @@ describe('BookContextCardComponent (Zerlegung Z18)', () => {
     });
   });
 });
+
+describe('BookContextCardComponent Zeit der Wochenpost (d16)', () => {
+  it('Uhr als Symbol statt Textzeichen', () => {
+    TestBed.configureTestingModule({ imports: [BookContextCardComponent],
+      providers: [provideTranslateService({ fallbackLang: 'en' }), provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(BookContextCardComponent);
+    const inputs = { hasPuzzle: true, state: 'AWAITING_USER_MOVE', titleDisplay: 'Linie 1', inWeekly: true, weeklyTotal: 12, weeklySeconds: 95, weeklyTimeDisplay: '1:35' };
+    for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    const time = (fixture.nativeElement as HTMLElement).querySelector('.ctx-time')!;
+    expect(time.querySelector('mat-icon[aria-hidden="true"]')!.textContent).toBe('timer');
+    expect(time.textContent).toContain('1:35');
+    expect(time.textContent).not.toContain('⏱');
+  });
+});

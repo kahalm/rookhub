@@ -1,3 +1,4 @@
+import { registerFormatLocaleData } from '../../../core/locale-data';
 import { mainline } from '../analysis-tree';
 import { uciPath } from './analysis-room-state';
 import { gameRoomTitle, joinRoomTitle, pgnDateText, pgnHeaders, pgnRoomTitle, seedFromLaunch } from './room-launch';
@@ -12,6 +13,8 @@ const PGN = `[Event "Bundesliga"]
 1. e4 e5 (1... c5 2. Nf3) 2. Nf3 Nc6 *`;
 
 describe('room-launch (1.103.0)', () => {
+  beforeAll(() => registerFormatLocaleData());
+
   it('PGN: ganzer Baum samt Varianten, Stelle per ply (ohne = Ende), eigene Züge dahinter', () => {
     const s = seedFromLaunch({ title: null, pgn: PGN, ply: 1 })!;
     expect(mainline(s.root).length).toBe(4);
@@ -33,6 +36,8 @@ describe('room-launch (1.103.0)', () => {
 
   it('Namensvorschläge: Partie „Weiß – Schwarz, Datum · Turnier, Runde“, Teile, Platzhalter fallen weg', () => {
     expect(pgnDateText('2026.12.05', 'de')).toBe('05.12.2026');
+    expect(pgnDateText('2026.12.05', 'en')).withContext('Monat als Wort (DESIGN 5.13)').toBe('Dec 5, 2026');
+    expect(pgnDateText('2026.12.05', 'fr')).withContext('Teilübersetzung: englisches Format').toBe('Dec 5, 2026');
     expect(pgnDateText('2026.??.??', 'de')).toBe('2026');
     expect(pgnDateText('????.??.??', 'de')).toBeNull();
     expect(pgnRoomTitle(PGN, 'de', round)).toBe('Anna – Ben, 05.12.2026 · Bundesliga, Runde 3');

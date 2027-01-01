@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, Location } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { MatButtonModule } from '@angular/material/button';
@@ -21,6 +21,7 @@ import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-
 import {
   DrillItem, attemptOutcome, clipRange, countResults, drillItemsOfLesson, drillItemsOfQuestions, isTargetMove, startsGroup,
 } from './training-drill.util';
+import { trainingListState } from './training-list-state';
 import { TrainingStatus, TrainingVideosService, trainingPartKey } from './training-videos.service';
 
 /** So lange steht ein falscher Zug auf dem Brett, bevor es zurückspringt (der Text darunter bleibt stehen). */
@@ -46,7 +47,7 @@ const WRONG_MOVE_SHOW_MS = 700;
       @if (!(shareToken && notFound())) {
       <div class="header">
         <div class="title">
-          <a mat-icon-button [routerLink]="backLink()" [appIconLabel]="'common.back' | translate"><mat-icon>arrow_back</mat-icon></a>
+          <a mat-icon-button [routerLink]="backLink()" [state]="listState" [appIconLabel]="'common.back' | translate"><mat-icon>arrow_back</mat-icon></a>
           <h1>{{ (questions ? 'trainingVideos.questionSet' : 'trainingVideos.replay') | translate }}</h1>
         </div>
         @if (!loading() && allItems().length) {
@@ -183,6 +184,7 @@ const WRONG_MOVE_SHOW_MS = 700;
     .msg.bad { color: var(--rh-error); border-color: currentColor; }
     .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .actions button, .actions a { min-height: 44px; }
+    .tv-skip, .tv-next { margin-left: auto; }
     .block h3 { font-size: .9rem; margin: 0 0 2px; color: var(--mat-sys-on-surface-variant); }
     .quote { font-style: italic; margin-top: 4px !important; }
     .raw summary { cursor: pointer; padding: 12px 0; width: fit-content; color: var(--rh-accent); font-weight: 500; }
@@ -203,6 +205,8 @@ export class TrainingDrillComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   private readonly snackbar = inject(SnackbarService);
 
+  /** Nur durchgereicht: der Pfeil der Stunde führt danach in die Liste, aus der man kam. */
+  readonly listState = trainingListState(inject(Location));
   /** Fragen-Satz über alle Stunden statt einer Stunde. */
   readonly questions = this.route.snapshot.data?.['source'] === 'questions';
   private lessonId: number | null = null;

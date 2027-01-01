@@ -34,7 +34,10 @@ public class EbookLibraryImporter
     /// <summary>Ordner, die keine Autoren sind: Eingangskörbe und Sync-Reste.</summary>
     internal static bool IsAuthorFolder(string name) =>
         !name.StartsWith('.') && !name.StartsWith("AAA", StringComparison.Ordinal)
-        && !name.Equals("Unknown", StringComparison.OrdinalIgnoreCase);
+        && !IsAuthorPlaceholder(name);
+
+    /// <summary>„Unknown“ steht in Ordnernamen und Beiblättern für „kein Autor bekannt“.</summary>
+    private static bool IsAuthorPlaceholder(string name) => name.Trim().Equals("Unknown", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>„Nachname, Vorname" → „Vorname Nachname"; alles andere unverändert.</summary>
     internal static string AuthorFromFolder(string folder)
@@ -89,7 +92,8 @@ public class EbookLibraryImporter
             {
                 if (a.ValueKind == JsonValueKind.String) author = a.GetString();
                 else if (a.ValueKind == JsonValueKind.Array)
-                    author = string.Join(", ", a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!.Trim()).Where(x => x.Length > 0));
+                    author = string.Join(", ", a.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.String).Select(x => x.GetString()!.Trim()).Where(x => x.Length > 0 && !IsAuthorPlaceholder(x)));
+                if (author != null && IsAuthorPlaceholder(author)) author = null;
             }
             int? year = root.TryGetProperty("year", out var y) && y.ValueKind == JsonValueKind.Number && y.TryGetInt32(out var yi) ? yi : null;
             var tags = new List<string>();

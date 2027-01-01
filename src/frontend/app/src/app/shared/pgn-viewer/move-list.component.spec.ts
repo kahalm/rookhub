@@ -138,6 +138,27 @@ describe('MoveListComponent: aktiver Zug scrollt nur die Zugliste, nie die Seite
     expect(window.scrollY).toBe(0);
   }));
 
+  it('erster Aufbau springt zum aktiven Zug, späteres Blättern läuft weich (d16-t-live-vollbild-zugliste-am-anfang)', fakeAsync(() => {
+    const behaviors = () => (Element.prototype.scrollTo as unknown as jasmine.Spy).calls.allArgs().map(a => (a[0] as ScrollToOptions).behavior);
+    const chess = new Chess(START_FEN);
+    SANS.forEach(s => chess.move(s));
+    wrapper = document.createElement('div');
+    wrapper.setAttribute('style', 'height: 60px; overflow-y: auto');
+    document.body.appendChild(wrapper);
+    TestBed.configureTestingModule({ imports: [MoveListComponent] });
+    const fixture = TestBed.createComponent(MoveListComponent);
+    wrapper.appendChild(fixture.nativeElement);
+    fixture.componentRef.setInput('moves', chess.history({ verbose: true }));
+    fixture.componentRef.setInput('currentMoveIndex', SANS.length - 1);
+    fixture.detectChanges();
+    tick();
+    expect(behaviors()).toEqual(['instant']);
+    fixture.componentRef.setInput('currentMoveIndex', 0);
+    fixture.detectChanges();
+    tick();
+    expect(behaviors()).toEqual(['instant', 'smooth']);
+  }));
+
   it('ohne scrollbaren Kasten (nur die Seite könnte scrollen) passiert gar nichts', fakeAsync(() => {
     const fixture = render('');
     fixture.componentRef.setInput('currentMoveIndex', SANS.length - 1);
@@ -429,9 +450,9 @@ describe('MoveListComponent Varianten als Baum (1.051.1)', () => {
     const lvl3 = lvl2.querySelector(':scope > .var-nested')!;
     expect(lvl3).toBeTruthy();
     const movesOf = (n: Element) => Array.from(n.querySelectorAll(':scope > .var-move')).map(b => b.textContent!.trim());
-    expect(movesOf(top)).toEqual(['3...c5', '4.d5', '4...Bxb2']);
+    expect(movesOf(top)).toEqual(['3…c5', '4.d5', '4…Bxb2']);
     expect(movesOf(lvl2)).toEqual(['4.e4', 'cxd4', '5.Nxd4']);
-    expect(movesOf(lvl3)).toEqual(['4...Qa5+', '5.Bd2', '5...Qb6']);
+    expect(movesOf(lvl3)).toEqual(['4…Qa5+', '5.Bd2', '5…Qb6']);
     expect(lvl3.querySelector('.var-cmt')!.textContent).toBe('Beispielvariante:');
     expect(el.textContent).not.toContain('%cal');
     // Die Variante zu 3…d6 steht unter der Zeile „3. Sf3 d6“ (Schwarz-Zug) — nicht als Kommentartext.
@@ -443,13 +464,13 @@ describe('MoveListComponent Varianten als Baum (1.051.1)', () => {
     const got: MoveListCommentSegment[] = [];
     fixture.componentInstance.commentMoveClicked.subscribe(s => got.push(s));
     const btns = Array.from(el.querySelectorAll<HTMLButtonElement>('.var-move'));
-    btns.find(b => b.textContent!.trim() === '5...Qb6')!.click();
-    btns.find(b => b.textContent!.trim() === '4...Bxb2')!.click();
+    btns.find(b => b.textContent!.trim() === '5…Qb6')!.click();
+    btns.find(b => b.textContent!.trim() === '4…Bxb2')!.click();
     fixture.detectChanges();
     expect(got[0]).toEqual(jasmine.objectContaining({ move: 'Qb6', from: 'a5', to: 'b6' }));
     expect(got[0].fen!.split(' ')[1]).toBe('w');
     expect(got[1].arrows).toEqual([{ from: 'b2', to: 'a1', brush: 'green' }]);
-    expect(el.querySelector('.var-move.active')!.textContent!.trim()).toBe('4...Bxb2');
+    expect(el.querySelector('.var-move.active')!.textContent!.trim()).toBe('4…Bxb2');
   });
 
   it('Handy-Breite: lange Varianten brechen um, kein waagrechter Überlauf', () => {

@@ -366,7 +366,7 @@ describe('TrainingLinesComponent', () => {
       expect(trainingLines.calls.first().args[1]).toEqual(jasmine.objectContaining({ repertoire: null, color: 'b' }));
       expect(el().querySelector('.tl-color button[aria-pressed="true"]')!.textContent).toContain('Gegner hat Weiß → ich spiele Schwarz');
       expect(el().querySelector('button.tl-create')!.textContent).toContain('(ich mit Schwarz)');
-      expect(el().textContent).toContain('Du mit Schwarz — gezählt: 12 Partien von Huber mit Weiß');
+      expect(el().textContent).toContain('Du mit Schwarz – gezählt: 12 Partien von Huber mit Weiß');
     });
 
     it('Gegner hat Schwarz → Vorgabe ich mit Weiß', async () => {
@@ -395,7 +395,7 @@ describe('TrainingLinesComponent', () => {
       trainingLines.and.resolveTo({ ...DATA, color: 'w', colors: ['w'] });
       await openSection();
       expect(el().querySelector('.tl-other')!.textContent)
-        .toContain('Für Schwarz hast du keine markierten Linien — gezeigt werden deine Linien mit Weiß.');
+        .toContain('Für Schwarz hast du keine markierten Linien – gezeigt werden deine Linien mit Weiß.');
     });
 
     it('selbst umgeschaltet (beide Farben da): kein Hinweis', async () => {
@@ -486,7 +486,7 @@ describe('TrainingLinesComponent', () => {
       expect(deviations).toHaveBeenCalledWith('42', jasmine.objectContaining({ repertoire: 7, color: 'w' }));
       expect(buttons('Abweichungen trainieren (23)').length).toBe(1);
       const items = Array.from(el().querySelectorAll('.tl-dev-list li')).map(li => li.textContent!.trim());
-      expect(items).toEqual(['5…Sc6 statt 5…a6 — 7× gespielt', '1…e6 statt 1…c5 — 1× gespielt']);
+      expect(items).toEqual(['5…Sc6 statt 5…a6 – 7× gespielt', '1…e6 statt 1…c5 – 1× gespielt']);
     });
 
     it('öffnet den Abweichungs-Trainer der Haupt-App mit Gegner, Farbe, Auswahl, Name und Filter', async () => {
@@ -700,7 +700,7 @@ describe('TrainingLinesComponent', () => {
       build();
       trainingLines.and.resolveTo(EST);
       await openSection();
-      expect(el().querySelector('.tl-estimate')?.textContent).toContain('Von Huber nur 3 passende Partien — Lücken mit Lichess-Partien der Stufe 2000–2300 geschätzt.');
+      expect(el().querySelector('.tl-estimate')?.textContent).toContain('Von Huber nur 3 passende Partien – Lücken mit Lichess-Partien der Stufe 2000–2300 geschätzt.');
       expect(el().querySelector('.tl-incomplete')?.textContent).toContain('unvollständig');
       const items = Array.from(el().querySelectorAll('.tl-list li'));
       expect(items[0].querySelector('.tl-tag')?.textContent).toContain('ab 2…d5 geschätzt (Lichess 2000–2300)');
@@ -722,7 +722,7 @@ describe('TrainingLinesComponent', () => {
       el().querySelector<HTMLButtonElement>('button.tl-toggle')!.click();
       flushMicrotasks();
       fixture.detectChanges();
-      expect(el().querySelector('.tl-running')?.textContent).toContain('Schätzung läuft — noch 300 von 300 Stellungen.');
+      expect(el().querySelector('.tl-running')?.textContent).toContain('Schätzung läuft – noch 300 von 300 Stellungen.');
       expect(el().querySelector('button.tl-continue')).toBeNull();     // kein Klicken nötig
       tick(3000); flushMicrotasks(); fixture.detectChanges();
       expect(trainingLines).toHaveBeenCalledTimes(2);
@@ -741,7 +741,7 @@ describe('TrainingLinesComponent', () => {
       el().querySelector<HTMLButtonElement>('button.tl-toggle')!.click();
       flushMicrotasks();
       fixture.detectChanges();
-      expect(el().querySelector('.tl-incomplete')?.textContent).toContain('Schätzung unvollständig — 120 Stellungen offen.');
+      expect(el().querySelector('.tl-incomplete')?.textContent).toContain('Schätzung unvollständig – 120 Stellungen offen.');
       tick(10_000); flushMicrotasks();
       expect(trainingLines).toHaveBeenCalledTimes(1);
       el().querySelector<HTMLButtonElement>('button.tl-continue')!.click();

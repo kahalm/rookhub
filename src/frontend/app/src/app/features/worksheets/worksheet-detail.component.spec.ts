@@ -6,6 +6,9 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { coarseRuleFor } from '../../testing/coarse-pointer-rules';
+import { parseColor, resolveColor } from '../../testing/contrast';
+import { inFrame } from '../../testing/phone-frame';
 import { WorksheetDetailComponent } from './worksheet-detail.component';
 import { Worksheet, WorksheetService } from './worksheet.service';
 
@@ -795,6 +798,7 @@ describe('WorksheetDetailComponent Themen + Teilen als eine Zeile', () => {
     expect(el.querySelector('.wd-themes input')).not.toBeNull();
     expect(el.querySelector('app-qr-code')).not.toBeNull();
     expect(getComputedStyle(el.querySelector('.wd-share-url')!).textOverflow).toBe('ellipsis');   // d15-rk-aufgabenblatt-link-ohne-auslassung
+    expect(parseColor(getComputedStyle(el.querySelector('.wd-share-url')!).borderTopColor)).toEqual(resolveColor('var(--mat-sys-outline)'));   // d16: in E-Ink schwarz
     // QR-Karte: kein Fließtext-Absatz mehr; die Warnung steht genau einmal, unter der Karte.
     const card = el.querySelector('.wd-share') as HTMLElement;
     expect(card.querySelectorAll('.wd-share-lines p').length).toBe(0);
@@ -850,7 +854,19 @@ describe('WorksheetDetailComponent Themen + Teilen als eine Zeile', () => {
         expect(r.right).withContext(t.textContent!.trim()).toBeLessThanOrEqual(box.right + 0.5);
         expect(r.bottom).withContext(t.textContent!.trim()).toBeLessThanOrEqual(box.bottom + 0.5);
       }
+      // d16: am Anfang einer weiteren Zeile liegt die Trennlinie unter dem Gruppenrand.
+      const tops = Array.from(g.querySelectorAll('mat-button-toggle')).map(t => t.getBoundingClientRect());
+      for (const r of tops.filter((r, i) => i > 0 && r.top > tops[i - 1].top + 5)) expect(Math.round(r.left - box.left - g.clientLeft)).toBe(-1);
     }
+  });
+
+  it('d16: „Überschrift“ klebt nicht am Zugrecht (Laptop und Handy), „+ Thema“ ist am Touchgerät 44 px hoch', async () => {
+    const el = (await render(sheet())).nativeElement as HTMLElement;
+    for (const width of [390, 1366]) inFrame(el, width, root => {
+      const turn = root.querySelector('.wd-turn')!.getBoundingClientRect(), field = root.querySelector('.wd-field--heading')!.getBoundingClientRect();
+      expect(field.top - turn.bottom).withContext(width + ' px').toBeGreaterThanOrEqual(16);
+    });
+    expect(coarseRuleFor('.wd-chip--add')?.style.minHeight).toBe('44px');
   });
 
   // d13-rk-ws-meta-trennpunkt-zeilenende: Trennpunkt nur aus .rh-dots, QR-Knopf und ? in einer Hülle.
@@ -958,6 +974,17 @@ describe('WorksheetDetailComponent als Mitbearbeiter (1.144.0)', () => {
     expect(el.querySelector('.wd-share-toggle')).toBeNull();
     expect(el.querySelector('[data-testid="wd-collab"]')).toBeNull();
     expect(el.querySelector('.wd-copy')).withContext('Link kopieren bleibt').not.toBeNull();
+  });
+
+  it('d16: Löschen bzw. Verlassen steht als letzter ⋮-Eintrag in der gemeinsamen Gefahrform', async () => {
+    for (const [isOwner, icon] of [[true, 'delete'], [false, 'logout']] as const) {
+      const el = await render(sheet({ isOwner }));
+      (el.querySelector('.mat-mdc-menu-trigger') as HTMLButtonElement).click();
+      await new Promise(r => setTimeout(r));
+      const last = Array.from(document.querySelectorAll('.mat-mdc-menu-panel .mat-mdc-menu-item')).at(-1)!;
+      expect(last.querySelector('mat-icon')!.textContent).toBe(icon);
+      expect(last.classList).toContain('delete-item');
+    }
   });
 
   it('der Besitzer sieht den Mitbearbeiter-Knopf samt Zahl, keine Besitzer-Zeile', async () => {

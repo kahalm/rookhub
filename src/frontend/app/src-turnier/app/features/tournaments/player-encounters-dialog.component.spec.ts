@@ -57,6 +57,16 @@ describe('PlayerEncountersDialogComponent', () => {
     expect(el.querySelector('.enc-fetch')).toBeNull();
   });
 
+  it('Elo und Verein als eigene Angaben mit Trennpunkt (rh-dots)', () => {
+    const me = player(1, 'Anna', { club: 'SK Muster' });
+    const fixture = create({ tournamentId: '10', chessResultsId: null, player: me, players: [me] });
+    http.expectOne('/api/tournaments/10/pairings').flush([]);
+    fixture.detectChanges();
+    const sub = (fixture.nativeElement as HTMLElement).querySelector('.enc-sub')!;
+    expect(sub.classList).toContain('rh-dots');
+    expect(Array.from(sub.children).map(c => c.textContent)).toEqual(['1801', 'SK Muster']);
+  });
+
   // d15-t-begegnungen-titel-eingerueckt, d15-t-begegnungen-leerzustand-zentriert
   for (const [title, want] of [[null, 'Anna'], ['FM', 'FM\xa0Anna']] as const) {
     it(`Titel ohne führenden Leerraum (${title ?? 'ohne'} FIDE-Titel), Leersatz linksbündig`, () => {

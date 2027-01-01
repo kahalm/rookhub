@@ -13,7 +13,9 @@ Aufruf: select.py <lauf-ordner> [--size 12] [--all] [--verdichtet] [--dry] [--fo
     Befunden bleiben immer drin. Für Läufe, in denen der Pixelvergleich überwiegend Daten statt Design anschlägt
     (10.11.2026: anderes Puzzle, Buchliste, Engine-Linien → 2 882 → 640). Entscheidet der User (Kosten gegen Abdeckung).
   - --dry: nur die Zahlen ausgeben, batches.json nicht schreiben.
-Schreibt <lauf>/review/batches.json: [{ "batch": n, "app": ..., "shots": [{file, abs, app, path, auth, viewport, theme, lang, findings, diff}] }]
+Schreibt <lauf>/review/batches.json: [{ "batch": n, "app": ..., "shots": [{file, abs, more, app, path, auth, viewport, theme, lang, findings, diff}] }]
+  - more: nur bei Läufen mit --ui-scale ≠ 100 (Boox) gefüllt — „Erster Blick“ und die Streifen in voller Auflösung;
+    das Ganzseiten-Bild (abs) ist dort halb so groß und bei etwa jeder fünften Seite unterhalb der ersten Fensterhöhe leer.
 Pakete sind je Oberfläche getrennt (eine Oberfläche = ein Satz Bereichsregeln im Prompt).
 """
 import json, os, re, sys
@@ -28,6 +30,9 @@ take_all = '--all' in sys.argv
 condensed = '--verdichtet' in sys.argv
 dry = '--dry' in sys.argv
 rep = json.load(open(os.path.join(run, 'report.json')))
+# Lauf mit --ui-scale ≠ 100 (Boox): das Ganzseiten-Bild ist dort halb so groß und teils unten leer — gesichtet werden
+# zusätzlich „Erster Blick“ und die Streifen (Feld more).
+SCALED = (rep.get('matrix') or {}).get('uiScale', 100) != 100
 TOOL_KINDS = {'state-step', 'state-missed', 'fold-main-missing'}
 TOL = float(sys.argv[sys.argv.index('--fold-tolerance') + 1]) if '--fold-tolerance' in sys.argv else 2.0
 AXIS = re.compile(r'^(anon|user|admin|empty|trainer|mobile|tablet|laptop|wide|ultrawide|boox|dark|light|eink|s\d+|[a-z]{2})$')
@@ -64,7 +69,8 @@ for s in rep['shots']:
     unseen += never
     if take_all or st in ('new', 'changed') or auto or never:
         picked.append({k: s.get(k) for k in ('file', 'app', 'path', 'auth', 'viewport', 'theme', 'lang', 'findings', 'diff')}
-                      | {'abs': os.path.join(run, s['file']), 'failedRequests': s.get('failedRequests') or [], '_auto': bool(auto)})
+                      | {'abs': os.path.join(run, s['file']), 'failedRequests': s.get('failedRequests') or [], '_auto': bool(auto),
+                         'more': [os.path.join(run, x) for x in [s.get('firstShot')] + (s.get('strips') or []) if x] if SCALED else []})
 before = len(picked)
 if condensed and not take_all:
     keep = [p for p in picked if p['_auto']]

@@ -12,6 +12,8 @@ import { AuthService } from '../../../core/auth.service';
 import { MenuService } from '../../../core/menu.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { PreferencesService } from '../../../core/preferences.service';
+import { mountWithComponentStyles } from '../../../testing/contrast';
+import { inFrame } from '../../../testing/phone-frame';
 import { setSanNotation } from '../../../shared/chess/san-notation';
 
 /**
@@ -674,6 +676,7 @@ describe('ClubGameSummaryComponent — Teilen-Menü', () => {
   it('eigene Partie: Menü mit „Zur Partie“, „Link teilen“, „Anonym teilen“, „Widerrufen“ in dieser Reihenfolge', () => {
     const { fixture, el } = render('own', { id: '5' });
     expect(el.querySelector('button.summary-menu')?.getAttribute('aria-label')).toBe('common.moreActions');
+    expect(el.querySelector('.head > .head-end > button.summary-menu')).not.toBeNull();
     expect(labels(openMenu(fixture, el))).toEqual(['games.summary.toGame', 'games.summary.shareLink', 'games.summary.shareAnon', 'games.revokeShare']);
     // Der Kopfknopf „Zur Partie“ bleibt (am Handy blendet ihn CSS aus, weil der Eintrag im Menü steht).
     expect(el.querySelector('a.to-game.in-menu')).not.toBeNull();
@@ -906,6 +909,65 @@ describe('ClubGameSummaryComponent — Elo im Kopf', () => {
   it('zeigt beide Elo hinter den Namen', () => {
     const el = render({ white: 'Binder, Moriz', black: 'Shengelia, David', whiteElo: 2212, blackElo: 2503 }, { mode: 'club-link' }, { token: 'abc' });
     expect(players(el)).toContain('Binder, Moriz (2212) – Shengelia, David (2503)');
+  });
+
+  it('ein umgebrochenes Ergebnis beginnt an der Kante der Namen, daneben bleibt Abstand (d16)', () => {
+    const el = render({ white: 'Mustermann', black: 'Musterfrau', result: '1-0' });
+    document.body.appendChild(el);
+    try {
+      const box = el.querySelector<HTMLElement>('.players')!;
+      box.style.display = 'block';
+      const [white, black] = Array.from(box.querySelectorAll('.pl'));
+      const result = box.querySelector('.result')!;
+      const at = (e: Element) => e.getBoundingClientRect();
+      box.style.width = '800px';
+      expect(at(result).top).toBeCloseTo(at(black).top, 0);
+      expect(at(result).left - at(black).right).toBeGreaterThanOrEqual(8);
+      box.style.width = `${at(black).right - at(white).left + 12}px`;
+      expect(at(black).top).toBeCloseTo(at(white).top, 0);
+      expect(at(result).top).toBeGreaterThanOrEqual(at(black).bottom - 1);
+      expect(at(result).left).toBeCloseTo(at(white).left, 0);
+    } finally { el.remove(); }
+  });
+
+  it('am Tablet stehen die Knöpfe samt ⋮ unter den einzeiligen Namen, ein einzelner Knopf am Laptop daneben (d16)', () => {
+    const head = (buttons: string) => `<div class="summary-page"><div class="summary-card"><div class="head"><a class="back" style="display:block;width:48px;height:48px"></a>
+      <div class="head-main"><span class="players"><span class="pl"><strong>spielerin1</strong> (1706)</span> – <span class="pl"><strong>langername20</strong> (1689)</span>
+        <span class="result">1–0</span></span><span class="meta">Zusammenfassung</span></div>
+      <div class="head-end"><div class="head-actions">${buttons}</div><button class="summary-menu" style="width:48px;height:48px"></button></div></div></div></div>`;
+    const btn = (w: number) => `<button style="width:${w}px;height:40px"></button>`;
+    const at = (width: number, buttons: string) => {
+      const cleanup = mountWithComponentStyles(ClubGameSummaryComponent, head(buttons));
+      try {
+        return inFrame(document.querySelector('.summary-page')!.parentElement as HTMLElement, width, root => {
+          root.style.fontFamily = 'Arial';
+          const r = (s: string) => root.querySelector(s)!.getBoundingClientRect();
+          return { players: r('.players'), main: r('.head-main'), actions: r('.head-actions'), menu: r('.summary-menu'), white: r('.pl'), result: r('.result') };
+        });
+      } finally { cleanup(); }
+    };
+    const tablet = at(820, btn(125) + btn(260));
+    expect(tablet.result.top).toBeCloseTo(tablet.white.top, 0);
+    expect(tablet.actions.top).toBeGreaterThanOrEqual(tablet.main.bottom);
+    expect(tablet.menu.top).toBeGreaterThanOrEqual(tablet.main.bottom);
+    const laptop = at(1366, btn(125));
+    expect(laptop.actions.top).toBeLessThan(laptop.main.bottom);
+    // Auch dort, wo nur noch das ⋮ nicht mehr in die Zeile passte, bleibt es neben den Knöpfen.
+    const middle = (r: DOMRect) => (r.top + r.bottom) / 2;
+    for (const [width, buttons] of [[610, btn(125)], [620, btn(125)], [850, btn(125) + btn(260)], [880, btn(125) + btn(260)]] as const) {
+      const r = at(width, buttons);
+      expect(Math.abs(middle(r.menu) - middle(r.actions))).withContext(`${width} px`).toBeLessThanOrEqual(1);
+      expect(r.menu.left).withContext(`${width} px`).toBeGreaterThanOrEqual(r.actions.right);
+    }
+    const phone = at(390, btn(125) + btn(200));
+    expect(phone.menu.top).toBeLessThan(phone.main.bottom);
+    expect(phone.actions.top).toBeGreaterThanOrEqual(phone.main.bottom);
+  });
+
+  it('Knöpfe und ⋮ stecken in der gemeinsamen Hülle des Kopfs (d16)', () => {
+    const el = render({ white: 'Mustermann', black: 'Musterfrau' });
+    expect(el.querySelector('.head > .head-end > .head-actions')).not.toBeNull();
+    expect(el.querySelector('.head > .head-actions, .head > .summary-menu')).toBeNull();
   });
 
   it('Name und Elo brechen nur zusammen um, Titel und Datum über rh-dots (d15)', () => {

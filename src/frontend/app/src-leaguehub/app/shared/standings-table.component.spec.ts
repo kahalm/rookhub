@@ -126,6 +126,10 @@ describe('StandingsTableComponent', () => {
     expect(cols[1].querySelector('.fc-fill')?.classList).toContain('mode');
     expect(cols[1].getAttribute('aria-label')).toBe('2. Platz: 40 %');
     expect(el.querySelector('.fc-meta')?.textContent).toContain('Am wahrscheinlichsten 2.');
+    const meta = el.querySelector('.fc-meta')!.textContent!;
+    expect(meta.match(/Ø\xa0\d/g)?.length).toBe(2);
+    expect(meta).not.toMatch(/Ø[ \n]/);
+    expect(meta).toMatch(/\d\xa0MP, .*\d\xa0BP/);
     btn.click();
     fixture.detectChanges();
     expect(el.querySelectorAll('.fc-col').length).toBe(0);
@@ -230,7 +234,7 @@ describe('StandingsTableComponent', () => {
   });
 
   it('Erklärsatz: der Gedankenstrich bricht nie an den Zeilenanfang um', () => {
-    expect(render(OPEN).querySelector('.st-note')!.textContent).toContain('Saisonende\xa0— Bereich');
+    expect(render(OPEN).querySelector('.st-note')!.textContent).toContain('Saisonende\xa0– Bereich');
   });
 
   it('Platzspalte nur so breit wie ihr Inhalt, auch mit aufgeklappter Verteilung', () => {

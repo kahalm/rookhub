@@ -28,7 +28,7 @@ import { injectCardTx } from './card-tx';
             </li>
           }
         </ul>
-        @if (!c.profileLoaded) { <p class="small muted">{{ tx('playerCard.accounts.checks.noProfile', 'Das Profil war gerade nicht abrufbar — später nochmal aufklappen.') }}</p> }
+        @if (!c.profileLoaded) { <p class="small muted">{{ tx('playerCard.accounts.checks.noProfile', 'Das Profil war gerade nicht abrufbar – später nochmal aufklappen.') }}</p> }
       } @else if (error()) {
         <p class="small err">{{ error() }}</p>
       } @else {

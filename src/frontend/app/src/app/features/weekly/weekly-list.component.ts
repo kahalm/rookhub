@@ -45,7 +45,8 @@ interface WeeklyPostRow extends WeeklyPost {
         <!-- Verwaltung zugeklappt (d2-rk-weekly-upload): das Formular verdrängte die Liste unter die Falz. -->
         @if (canManage) {
           <div class="header-actions">
-            <button mat-flat-button color="primary" class="upload-toggle" (click)="showUpload.set(!showUpload())"
+            <!-- Offen trägt „Anlegen“ im Formular die Hauptaktion, dieser Knopf klappt nur noch zu (DESIGN 5.4). -->
+            <button [matButton]="showUpload() ? 'outlined' : 'filled'" class="upload-toggle" (click)="showUpload.set(!showUpload())"
                     [attr.aria-expanded]="showUpload()">
               <mat-icon>{{ showUpload() ? 'expand_less' : 'add' }}</mat-icon> {{ 'weekly.upload.toggle' | translate }}
             </button>
@@ -151,7 +152,7 @@ interface WeeklyPostRow extends WeeklyPost {
                         <span class="wp-failed" [attr.title]="'weekly.progress.failedLabel' | translate">✗ {{ p.playedCount - p.solvedCount }}</span>
                         <span class="wp-pct" [attr.title]="'weekly.progress.doneLabel' | translate">· {{ pct(p) | pct }}</span>
                         @if (p.totalSeconds > 0) {
-                          <span class="wp-time" [attr.title]="'weekly.progress.timeLabel' | translate">· ⏱ {{ fmtTime(p.totalSeconds) }}</span>
+                          <span class="wp-time" [attr.title]="'weekly.progress.timeLabel' | translate">· <mat-icon class="t-icon" aria-hidden="true">timer</mat-icon>&nbsp;{{ fmtTime(p.totalSeconds) }}</span>
                         }
                       </span>
                     }
@@ -209,10 +210,10 @@ interface WeeklyPostRow extends WeeklyPost {
                               <td class="lb-rank">{{ i + 1 }}</td>
                               <td class="lb-player">
                                 <div class="lb-who"><span class="lb-name" [attr.title]="p.discordUsername || p.name">{{ p.discordUsername || p.name }}</span>@if (p.completed) {<mat-icon class="lb-done" [attr.title]="'weekly.leaderboard.completed' | translate">emoji_events</mat-icon>}</div>
-                                <div class="lb-sub">{{ p.solvedCount }}/{{ boardTotal[r.id] }} · {{ accuracyPct(p, boardTotal[r.id]) | pct }} · ⏱ {{ fmtTime(p.totalSeconds) }}</div>
+                                <div class="lb-sub">{{ p.solvedCount }}/{{ boardTotal[r.id] }} · {{ accuracyPct(p, boardTotal[r.id]) | pct }} · <mat-icon class="t-icon" aria-hidden="true">timer</mat-icon>&nbsp;{{ fmtTime(p.totalSeconds) }}</div>
                               </td>
                               <td class="lb-acc">{{ p.solvedCount }}/{{ boardTotal[r.id] }} · {{ accuracyPct(p, boardTotal[r.id]) | pct }}</td>
-                              <td class="lb-time">⏱ {{ fmtTime(p.totalSeconds) }}</td>
+                              <td class="lb-time">{{ fmtTime(p.totalSeconds) }}</td>
                               @if (canManage) {
                                 <td class="lb-info">
                                   <button mat-icon-button (click)="openBreakdown(r.id, p)"
@@ -244,9 +245,10 @@ interface WeeklyPostRow extends WeeklyPost {
     .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; }
     .intro { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 8px 0 16px; }
     .upload-card { margin-bottom: 20px; }
-    .upload-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .upload-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; }
+    .upload-row > button { margin-top: 8px; }   /* 40-px-Knopf mittig zum 56-px-Feld, ohne dessen Hinweiszeile */
     .f-title { flex: 1; min-width: 180px; }
-    .upload-hint { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-size: 0.8rem; margin: 4px 0 0; }
+    .upload-hint { color: var(--mat-sys-on-surface-variant); font-size: 0.8rem; margin: 4px 0 0; }
     .or-chapter { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
     .or-sep { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.85rem; }
     .sched-preview { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.85rem; margin: 0; }
@@ -256,10 +258,10 @@ interface WeeklyPostRow extends WeeklyPost {
     /* Karten-Liste (responsiv statt fester Tabelle) */
     .wp-list { display: flex; flex-direction: column; gap: 8px; }
     .wp-card { padding: 12px 16px; }
-    .wp-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .wp-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     /* Breit: Titel/Termin, Aktionen, dann Stift + ⋮ ganz rechts. Am Handy Stift + ⋮ neben dem Titel, Aktionen darunter. */
     .wp-meta { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; }
-    .wp-manage { display: flex; align-items: center; flex-shrink: 0; }
+    .wp-manage { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
     .wp-title { font-weight: 600; font-size: 1rem; overflow: hidden; text-overflow: ellipsis; }
     .wp-edit { display: flex; flex-direction: column; gap: 8px; }
     .wp-edit-actions { display: flex; justify-content: flex-end; gap: 8px; }
@@ -273,6 +275,7 @@ interface WeeklyPostRow extends WeeklyPost {
     .wp-slash { color: color-mix(in srgb, var(--rh-ink) 40%, transparent); margin: 0 4px; }
     .wp-pct { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin-left: 6px; }
     .wp-time { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin-left: 6px; }
+    .t-icon { width: 1em; height: 1em; font-size: 1em; vertical-align: -0.125em; }
 
     .lb { padding: 12px 0 4px; }
     .lb-scroll { overflow-x: auto; }
@@ -280,8 +283,8 @@ interface WeeklyPostRow extends WeeklyPost {
     .lb-info { width: 2.5em; text-align: center; }
     .lb-info button { width: 32px; height: 32px; line-height: 32px; }
     .lb-table th, .lb-table td { text-align: left; padding: 4px 8px; border-bottom: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
-    .lb-table th { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-weight: 600; font-size: 0.8rem; }
-    .lb-rank { width: 2.5em; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
+    .lb-table th { color: var(--mat-sys-on-surface-variant); font-weight: 600; font-size: 0.8rem; }
+    .lb-rank { width: 2.5em; color: var(--mat-sys-on-surface-variant); }
     /* Namen einzeilig mit „…“ (DESIGN 5.3): die Spalte nimmt den Rest, ohne die Tabelle zu verbreitern — sonst rutschte
        die (i)-Spalte aus dem Bildschirm. Am Handy stehen Genauigkeit und Zeit unter dem Namen. */
     .lb-player { width: 100%; max-width: 0; }
@@ -291,15 +294,16 @@ interface WeeklyPostRow extends WeeklyPost {
     .lb-table .lb-acc, .lb-table .lb-time { white-space: nowrap; text-align: right; }
     td.lb-time { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .lb-done { font-size: 16px; height: 16px; width: 16px; flex: none; color: #f9a825; margin-left: 4px; }
-    .lb-empty { color: color-mix(in srgb, var(--rh-ink) 47%, transparent); font-style: italic; padding: 8px 0; display: inline-block; }
+    .lb-empty { color: var(--mat-sys-on-surface-variant); font-style: italic; padding: 8px 0; display: inline-block; }
 
     @media (max-width: 599.98px) {
       .weekly-container { margin: 16px auto; }
       .upload-row { flex-direction: column; align-items: stretch; }
+      .upload-row > button { margin-top: 0; }
       .f-title { width: 100%; }
       .wp-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 12px 4px; }
       .wp-meta { grid-area: 1 / 1; }
-      .wp-manage { grid-area: 1 / 2; }
+      .wp-manage { grid-area: 1 / 2; gap: 0; }
       .wp-actions { grid-area: 2 / 1 / auto / -1; justify-content: flex-end; }
       .wp-prog { white-space: nowrap; }
       .lb-table .lb-acc, .lb-table .lb-time { display: none; }
@@ -360,7 +364,7 @@ export class WeeklyListComponent implements OnInit {
   openBreakdown(weeklyId: number, p: WeeklyPlayerResult): void {
     this.dialog.open(WeeklyBreakdownDialogComponent, {
       data: { weeklyId, userId: p.userId, playerName: p.discordUsername || p.name },
-      width: '640px', maxWidth: '95vw',
+      width: '640px', maxWidth: '94vw',
     });
   }
 
@@ -372,7 +376,7 @@ export class WeeklyListComponent implements OnInit {
   openFromChapter(): void {
     const ref = this.dialog.open(WeeklyFromChapterDialogComponent, {
       data: { date: this.uploadDate, time: this.uploadTime },
-      width: '480px', maxWidth: '95vw',
+      width: '480px', maxWidth: '94vw',
     });
     ref.afterClosed().subscribe(result => {
       if (result) {

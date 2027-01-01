@@ -93,6 +93,19 @@ describe('ChangePasswordCardComponent Formular (d15)', () => {
     expect([why(), save.disabled]).toEqual([undefined, false]);
   });
 
+  it('d16: Knopfzeile und Grund stehen an der linken Kante der Felder', () => {
+    const { el } = render();
+    document.body.appendChild(el);
+    try {
+      const left = (n: Element) => n.getBoundingClientRect().left;
+      const field = left(el.querySelector('mat-form-field')!);
+      expect(Math.abs(left(el.querySelector('.changepwd-actions button')!) - field)).toBeLessThanOrEqual(1);
+      const why = document.createRange();
+      why.selectNodeContents(el.querySelector('.changepwd-why')!);
+      expect(Math.abs(why.getBoundingClientRect().left - field)).toBeLessThanOrEqual(1);
+    } finally { el.remove(); }
+  });
+
   it('drei Augen, jedes schaltet nur sein Feld', () => {
     const { fixture, el } = render();
     const eyes = el.querySelectorAll<HTMLButtonElement>('app-password-toggle button');

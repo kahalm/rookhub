@@ -40,14 +40,14 @@ describe('pgn-variations: Varianten als Baum', () => {
     const v = parseGameVariations(p.raw, p.game);
     expect(Object.keys(v).map(Number).sort((a, b) => a - b)).toEqual([11, 13]);   // nach 6…f5 und 7…Qa5
     const top = v[11][0];
-    expect(labels(top).slice(0, 4)).toEqual(['6...Qa5', '7.e4', 'Nf6', '(1)']);
+    expect(labels(top).slice(0, 4)).toEqual(['6…Qa5', '7.e4', 'Nf6', '(1)']);
     const lvl2 = block(top, 3)[0];                     // 7…Qxc3+
-    expect(labels(lvl2).slice(0, 7)).toEqual(['7...Qxc3+', '8.Bd2', 'Qg7', '9.Bd3', 'f6', '(1)', '10.Qc1']);
+    expect(labels(lvl2).slice(0, 7)).toEqual(['7…Qxc3+', '8.Bd2', 'Qg7', '9.Bd3', 'f6', '(1)', '10.Qc1']);
     const lvl3 = block(lvl2, 5)[0];                    // 9…Nd7
-    expect(labels(lvl3)).toEqual(['9...Nd7', '10.Rb1', 'Nh6', '(1)', '11.Ng5', 'Nb6']);
+    expect(labels(lvl3)).toEqual(['9…Nd7', '10.Rb1', 'Nh6', '(1)', '11.Ng5', 'Nb6']);
     const lvl4 = block(lvl3, 3)[0];                    // 10…e5
-    expect(labels(lvl4).slice(0, 7)).toEqual(['10...e5', '11.dxe6', 'fxe6', '12.Bc2', 'Ngf6', '13.Bg5', 'Qe7']);
-    expect(labels(block(lvl4, 7)[0])).toEqual(['13...O-O', '14.Qxd6']);   // Ebene 5
+    expect(labels(lvl4).slice(0, 7)).toEqual(['10…e5', '11.dxe6', 'fxe6', '12.Bc2', 'Ngf6', '13.Bg5', 'Qe7']);
+    expect(labels(block(lvl4, 7)[0])).toEqual(['13…O-O', '14.Qxd6']);   // Ebene 5
     // Nach dem Untervarianten-Block geht es mit Nummer weiter; die Hauptvariante endet mit 8.Qc2 Nxe4.
     expect(labels(top).slice(4)).toEqual(['8.Qc2', 'Nxe4']);
     // Jeder Zug ist spielbar (Stellung + Felder) — die Linienansicht springt damit aufs Brett.
@@ -79,7 +79,7 @@ describe('pgn-variations: Varianten als Baum', () => {
     expect(labels(v[10][0])).toEqual(['6.fxg7', 'cxd2+', '7.Bxd2', 'Bxg7']); // unter 6.bxc3
     const d4 = v[12][0];                                                    // 7.d4 statt 7.Nf3
     expect(labels(d4)).toEqual(['7.d4', 'b6', '8.h4', '(1)', '{Tarrasch mit einem Tempo mehr ist interessant für Weiß}',
-      '(1)', '8...Bb7']);
+      '(1)', '8…Bb7']);
     const [be2] = block(d4, 3);
     expect(labels(be2)).toContain('{Beispielvariante:}');
     expect(labels(be2).slice(labels(be2).indexOf('{Beispielvariante:}'))).toEqual(
@@ -92,7 +92,7 @@ describe('pgn-variations: Varianten als Baum', () => {
     const [p] = parsePgnTextWithSource(pgn);
     expect(p.game.moves.map(m => m.san)).toEqual(['e4', 'e5', 'Nf3', 'Nc6']);
     const v = parseGameVariations(p.raw, p.game);
-    expect(labels(v[2][0])).toEqual(['2.f4', '{Königs- gambit}', '2...exf4']);
+    expect(labels(v[2][0])).toEqual(['2.f4', '{Königs- gambit}', '2…exf4']);
   });
 
   it('ein Zug, der nicht geht, beendet die Variante — der Rest bleibt als Text stehen', () => {

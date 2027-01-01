@@ -4,6 +4,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
+import { useRealTranslations } from '../../../testing/real-translations';
 import { ReadingCursor } from '../../../shared/reading/reading-cursor';
 import { ReadingViewComponent } from '../../../shared/reading/reading-view.component';
 import { parsePgnTextWithSource } from '../../../shared/pgn-viewer/pgn-parser';
@@ -121,4 +122,17 @@ describe('Züge übernehmen: Knöpfe', () => {
     f.detectChanges();
     expect(button()).withContext('danach steht da, wo es liegt').toBeNull();
   });
+
+  // d16-rk-ins-repertoire-knopf-ohne-verb
+  for (const [lang, text] of [['en', 'Add moves up to 1.e4 to repertoire'], ['de', 'Bis 1.e4 ins Repertoire übernehmen'],
+    ['hr', 'Preuzmi poteze do 1.e4 u repertoar'], ['hu', 'Átvétel a repertoárba eddig: 1.e4']] as const) {
+    it(`Analyse (${lang}): der Knopf sagt, was geschieht`, async () => {
+      await useRealTranslations(lang);
+      const f = TestBed.createComponent(AnalysisTakeButtonComponent), root = createRoot('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
+      f.componentRef.setInput('node', playUci(root, 'e2e4')!);
+      f.detectChanges();
+      const label = (f.nativeElement as HTMLElement).querySelector('button .mdc-button__label')!.textContent!.trim();
+      expect(label).toBe(text);
+    });
+  }
 });

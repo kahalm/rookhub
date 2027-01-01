@@ -53,10 +53,10 @@ export const REPROCESS_POLL_MS = 3000;
              (z. B. „N brauchen einen neuen Import"), damit über der Liste nur EIN Banner steht (DESIGN 4.6/6). -->
         <!-- UI-Sweep z2 (z2-rk-courses-vorlauf, z2-rk-rep-liste-vorlauf-admin): sichtbar steht nur der Kurzsatz
              („4 Kurse können aktualisiert werden"); der lange Satz samt Admin-Zusatz „aller Nutzer, davon eigene" liegt
-             im ⓘ. Der Knopf ist ein Textknopf rechts oben in der ersten Zeile (kein eigener umbrechender Eintrag). -->
+             hinter dem ?. Der Knopf ist ein Textknopf rechts oben in der ersten Zeile (kein eigener umbrechender Eintrag). -->
         <span class="rb-text">
           <span class="rb-lead">{{ shortKey | translate: { count: actionableCount } }}
-            <app-help-hint icon="info_outline"
+            <app-help-hint
               [text]="textKey | translate: { count: actionableCount, own: status?.ownActionable ?? 0 }" /></span>
           <ng-content />
         </span>
@@ -154,7 +154,7 @@ export class ReprocessBannerComponent implements OnInit, OnDestroy {
     return `reprocess.available${this.status?.allUsers ? 'All' : ''}${one}.${this.section}`;
   }
 
-  /** UI-Sweep z2: sichtbarer Kurzsatz (ohne Admin-Zusatz) — der lange Text steht im ⓘ. */
+  /** UI-Sweep z2: sichtbarer Kurzsatz (ohne Admin-Zusatz) — der lange Text steht hinter dem ?. */
   get shortKey(): string {
     const one = this.actionableCount === 1;
     if (this.section === 'repertoires') return one ? 'reprocess.shortOne.repertoires' : 'reprocess.short.repertoires';

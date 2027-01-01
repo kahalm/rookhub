@@ -17,6 +17,7 @@ import { WoodpeckerPlan, WoodpeckerService } from '../woodpecker/woodpecker.serv
 import { HandoffService } from '../../core/handoff.service';
 import { Router } from '@angular/router';
 import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 import { contrast, effectiveBackground, parseColor, setDarkTheme, textContrast } from '../../testing/contrast';
 import { clickCenter, clickFreeSpot, expectTileNotClickable, expectWholeTileClickable } from '../../testing/tile-hit';
 
@@ -656,6 +657,29 @@ describe('DashboardComponent Zeile eines Chessable-Imports', () => {
   });
 });
 
+describe('DashboardComponent Abschnitt „Offene Chessable-Importe“', () => {
+  it('ein pausierter Import heißt nirgends „aktiv“; die Überschrift ist am Handy kleiner als der Seitentitel', async () => {
+    const { component, fixture } = setup({ perms: ['chessable.admin'], template: true });
+    component.chessableActive = [{ id: 5, bid: '1', courseName: 'Endspiele', username: 'bob', status: 'paused', statusLabel: 'x' }] as never;
+    const sub = component.tiles.find(t => t.id === 'chessableQueue') ?? (component.editing = true, component.tiles.find(t => t.id === 'chessableQueue')!);
+    for (const [lang, active] of [['de', /aktiv/i], ['en', /active/i], ['hr', /aktiv/i], ['hu', /aktív/i]] as const) {
+      const t = await useRealTranslations(lang);
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      const s = sub.subtitle();
+      const heading = (fixture.nativeElement as HTMLElement).querySelector('h2')!;
+      for (const text of [t.instant(s.key, s.params), heading.textContent!]) {
+        expect(text).withContext(lang).toBeTruthy();
+        expect(text).withContext(lang).not.toMatch(active);
+      }
+    }
+    inFrame(fixture.nativeElement, 390, root => {
+      const size = (sel: string) => parseFloat(getComputedStyle(root.querySelector(sel)!).fontSize);
+      expect(size('h2')).toBeLessThan(size('h1'));
+    });
+  });
+});
+
 /** UI-Sweep a1: Einzahl der Zähler-Kacheln, Prozent in der Oberflächensprache, Knopfzeile ohne Mindestbreite. */
 describe('DashboardComponent a1 (Mehrzahl, Prozent, Knopfzeile)', () => {
   beforeEach(() => localStorage.removeItem('rookhub_dashboard_layout_v2'));
@@ -956,9 +980,16 @@ describe('DashboardComponent: ganze Kachel klickbar', () => {
     inFrame(host, 384, root => {
       const cards = Array.from(root.querySelectorAll('.dashboard-grid > mat-card'));
       expect(cards.length).toBeGreaterThan(3);
+      for (const btn of Array.from(root.querySelectorAll('.tc-btn'))) {
+        const r = btn.getBoundingClientRect();
+        expect([r.width, r.height]).toEqual([44, 44]);
+      }
+      expect(root.querySelector('.edit-hint')!.getBoundingClientRect().top - root.querySelector('.header-actions')!.getBoundingClientRect().bottom)
+        .withContext('Erklärsatz unter den Knöpfen').toBeGreaterThanOrEqual(12);
       for (const card of cards) {
         const bar = card.querySelector('.tile-controls')!.getBoundingClientRect();
         expect(bar.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
+        expect(bar.left).toBeGreaterThanOrEqual(card.getBoundingClientRect().left);
         for (const sel of ['mat-card-title', 'mat-card-subtitle']) {
           expect(card.querySelector(sel)!.getBoundingClientRect().top).withContext(card.textContent!).toBeGreaterThanOrEqual(bar.bottom);
         }

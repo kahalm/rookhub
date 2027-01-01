@@ -1,5 +1,5 @@
 import { ClubPreview, PreviewSide, SideMatch } from '../../core/club.models';
-import { ImportReview, included, needsLook, optionalGame, pairingText, quickPicks, reviewStatus } from './import-review';
+import { ImportReview, included, needsLook, optionalGame, pairingText, quickPicks, reviewStatus, unnamed } from './import-review';
 
 const M = (x: Partial<SideMatch> = {}): SideMatch =>
   ({ league: false, ambiguous: false, name: null, fide: null, club: false, candidates: [], ...x });
@@ -104,6 +104,28 @@ describe('ImportReview', () => {
     expect(r.games()[2].excluded).toBeTrue();                                          // selbst angefasst (abgewählt): bleibt
     // schon selbst gesetzte Seiten überschreibt eine spätere Korrektur nicht
     expect(r.choosePerson(2, 'white', { name: 'Kostic, Milan', fide: '42', teams: ['Absam'], club: false })).toBe(0);
+  });
+
+  // d16-l-vereinsplatzhalter-nicht-erkannt
+  it('Platzhalter des Vereins: „ohne Namen“ statt unerkannt, kein Vorschlag, eine Zuordnung gilt nur für diese Partie', () => {
+    const anon = () => S('Testdorf', M({ placeholder: true, similar: [{ name: 'Testdorfer, Max', fide: '5', teams: [], club: false }] }));
+    const rival = () => S('Hengl, Philip', M({ league: true, name: 'Hengl, Philip', fide: '222' }));
+    const p: ClubPreview = { truncated: false, games: [{ ...PREVIEW.games[0], index: 1, white: anon(), black: rival() },
+      { ...PREVIEW.games[0], index: 2, white: anon(), black: rival() }] };
+    const r = new ImportReview(p, true);
+    expect(unnamed(r.games()[0].white)).toBeTrue();
+    expect(needsLook(r.games()[0].white)).toBeFalse();
+    expect(quickPicks(r.games()[0].white)).toEqual([]);
+    expect(included(r.games()[0])).toBeTrue();
+    expect(r.filterCounts().unknown).toBe(0);
+    expect(r.choosePerson(1, 'white', { name: 'Binder, Moriz', fide: '111', teams: [], club: true })).toBe(0);
+    expect(unnamed(r.games()[0].white)).toBeFalse();
+    expect(r.games()[1].white.changed).toBeFalse();
+    const old = JSON.parse(r.snapshot());
+    for (const g of old.games) delete g.white.placeholder;                           // Entwurf von vor dieser Fassung
+    const back = ImportReview.restore(p, JSON.stringify(old), true).games();
+    expect([back[0].white.placeholder, back[1].white.placeholder]).toEqual([true, true]);
+    expect(back[0].white.fide).toBe('111');
   });
 
   it('eine gemerkte Zuordnung vom Server steht als alias an der Seite', () => {
@@ -224,7 +246,7 @@ describe('ImportReview — Ligapaarung (0.678.0)', () => {
   it('leeres Brett der laufenden Runde: Text „noch nicht besetzt", Wahl lässt die Spieler stehen', () => {
     const OPEN = { ...PAIR, id: 50, label: '2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026)', white: 'Schwaz', black: 'Freibauer Innsbruck',
       whiteFide: null, blackFide: null, open: true };
-    expect(pairingText(OPEN)).toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) — Schwaz – Freibauer Innsbruck, noch nicht besetzt');
+    expect(pairingText(OPEN)).toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) · Schwaz – Freibauer Innsbruck, noch nicht besetzt');
     const p: ClubPreview = { ...P(null), games: [{ ...P(null).games[0], pairings: [OPEN] }] };
     const r = new ImportReview(p, true);
     const before = r.games()[0].white;
@@ -234,7 +256,7 @@ describe('ImportReview — Ligapaarung (0.678.0)', () => {
   });
 
   it('Text der Auswahl: Spielplan-Namen, unsichere mit (?)', () => {
-    expect(pairingText(PAIR)).toBe('2026/27 · Landesliga · Runde 2 · Brett 4 (04.10.2026) — Hengl, Philip – Oberschmid, Patrik');
+    expect(pairingText(PAIR)).toBe('2026/27 · Landesliga · Runde 2 · Brett 4 (04.10.2026) · Hengl, Philip – Oberschmid, Patrik');
     expect(pairingText(OTHER)).toContain('(?)');
   });
 });

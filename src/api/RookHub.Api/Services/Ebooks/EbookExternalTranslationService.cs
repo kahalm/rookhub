@@ -253,7 +253,7 @@ public class EbookExternalTranslationService
         if (CommentTranslator.EndsInsideQuote(target) && !CommentTranslator.SourceHasOpenQuote(source))
             return ("open_quote", "The translation ends inside an open quotation.");
         if (source.Length >= CommentTranslator.MinProseCharsForLengthCheck && target.Length < source.Length * CommentTranslator.MinLengthShare)
-            return ("too_short", $"The translation has {target.Length * 100 / source.Length} % of the source length — text is missing.");
+            return ("too_short", $"The translation has {target.Length * 100 / source.Length} % of the source length – text is missing.");
         var plain = Placeholder.Replace(target, " ");
         if (plain.Length >= CommentTranslator.MinProseCharsForLengthCheck && CommentLanguage.MarkersOf(language).Length > 0)
         {
@@ -276,8 +276,8 @@ public class EbookExternalTranslationService
         var path = source == null ? null : _storage.ResolveFile(ebook, source);
         if (path == null || !File.Exists(path))
         {
-            await FailAsync(row, "The source EPUB of the claim is gone — release and claim again.", ct);
-            throw new ConflictException("The source EPUB of the claim is gone — release and claim again.");
+            await FailAsync(row, "The source EPUB of the claim is gone – release and claim again.", ct);
+            throw new ConflictException("The source EPUB of the claim is gone – release and claim again.");
         }
 
         var segments = await _db.EbookTranslationSegments.Where(s => s.EbookTranslationId == id).OrderBy(s => s.Index).ToListAsync(ct);
@@ -287,8 +287,8 @@ public class EbookExternalTranslationService
             var plan = EbookEpubTranslation.Plan(zip);
             if (plan.SourceHash != row.SourceHash)
             {
-                await FailAsync(row, "The source EPUB changed since the claim — release and claim again.", ct);
-                throw new ConflictException("The source EPUB changed since the claim — release and claim again.");
+                await FailAsync(row, "The source EPUB changed since the claim – release and claim again.", ct);
+                throw new ConflictException("The source EPUB changed since the claim – release and claim again.");
             }
 
             // Was beim Einsetzen nicht passt (sollte nach der Prüfung beim PUT nicht vorkommen), zählt wie fehlend.
@@ -304,7 +304,7 @@ public class EbookExternalTranslationService
                 row.SegmentsDone -= misfit.Count;
                 row.UpdatedAt = DateTime.UtcNow;
                 await _db.SaveChangesAsync(ct);
-                throw new ConflictException($"{missing + misfit.Count} texts are still open — translate them or assemble with allowMissing.")
+                throw new ConflictException($"{missing + misfit.Count} texts are still open – translate them or assemble with allowMissing.")
                 {
                     Details = new { missing, misfit = misfit.Select(s => s.Index).OrderBy(i => i).Take(MaxBatch).ToList() },
                 };
@@ -334,7 +334,7 @@ public class EbookExternalTranslationService
         {
             _logger.LogWarning(ex, "E-Book {EbookId} → {Lang}: externes Zusammenbauen gescheitert", ebook.Id, row.Language);
             await FailAsync(row, "Assembling failed: " + ex.Message, CancellationToken.None);
-            throw new ConflictException("Assembling the EPUB failed — see the error of the translation.");
+            throw new ConflictException("Assembling the EPUB failed – see the error of the translation.");
         }
     }
 
@@ -382,7 +382,7 @@ public class EbookExternalTranslationService
         };
         if (row.State == EbookTranslationState.Running && row.SegmentsDone > 0 && open < row.SegmentsTotal)
             dto.Notes.Add($"{row.SegmentsTotal - open} of {row.SegmentsTotal} texts are already translated (earlier run or previous upload).");
-        if (ebook?.Language == null) dto.Notes.Add("The source language of the book is unknown — translate from whatever language a text is in.");
+        if (ebook?.Language == null) dto.Notes.Add("The source language of the book is unknown – translate from whatever language a text is in.");
         if (withPrompt)
         {
             dto.SystemPrompt = CommentTranslator.SystemPrompt(ebook?.Language, row.Language, TranslationSubject.EbookText);
@@ -397,7 +397,7 @@ public class EbookExternalTranslationService
         system prompt, and send PUT …/segments with [{"{"} index, target {"}"}, …] (at most {MaxBatch} per request; sending an index
         again overwrites it). Each target is checked like a Spark answer: every marker <tN>, </tN>, <tN/> exactly once and nested
         as in the source, not empty, no open quotation at the end, at least 70 % of the source length for texts of 150+ characters,
-        and long texts must read as the target language. Rejected items come back with index, reason and message — fix and resend.
+        and long texts must read as the target language. Rejected items come back with index, reason and message – fix and resend.
         A text that needs no translation (names only) may be sent back unchanged. When all texts are done: POST …/assemble
         ({"{"} allowMissing: false, title: "<book title in the target language>" {"}"}); allowMissing: true keeps open texts in the original.
         """;

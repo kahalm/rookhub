@@ -222,6 +222,17 @@ describe('RoundLineupsComponent', () => {
     expect(el.querySelectorAll('button.pl').length).toBe(2);
   });
 
+  it('Begegnung klappt mit dem gemeinsamen Pfeil auf: ▸ in --red', async () => {
+    const el = await render();
+    el.style.setProperty('--red', 'rgb(200, 16, 46)');
+    const m = el.querySelector<HTMLDetailsElement>('details.lu-match')!;
+    const sum = m.querySelector<HTMLElement>('.lu-sum')!;
+    const arrow = () => getComputedStyle(sum, '::before');
+    expect(getComputedStyle(sum).listStyleType).toBe('none');
+    expect(arrow().content).toBe('"▸"');
+    expect(arrow().color).toBe('rgb(200, 16, 46)');
+  });
+
   // 0.724.0: „wenn ich die Partie hab, soll er nicht Züge eingeben lassen, sondern die Partie ausweisen"
   const PGN = '[White "Ackermann, Anna"]\n[Black "Brunner, Bert"]\n\n1. e4 c5 2. Nf3 d6 1-0';
   function withGames(): RoundLineups {
@@ -239,7 +250,7 @@ describe('RoundLineupsComponent', () => {
     const el = await render();
     const boards = el.querySelectorAll('.lu-board');
     const what = boards[0].querySelector('.bg-what')?.textContent ?? '';
-    expect(what).toContain('Partie vorhanden · 81 Halbzüge');
+    expect(what).toContain('Partie vorhanden · 41\xa0Züge');
     expect(what).toContain('1.e4 c5 2.Sf3 d6 3.d4 cxd4 4.Sxd4 Sf6 5.Sc3 a6 …');
     expect(boards[0].querySelector('.bm-edit')).toBeNull();
     expect(boards[0].querySelector('.bm-replaced')?.textContent).toContain('ersetzt durch die Partie');
@@ -247,7 +258,7 @@ describe('RoundLineupsComponent', () => {
     expect(boards[0].querySelector('.bg-edit')?.getAttribute('href')).toBe('/verein?bearbeiten=168');
     expect(boards[0].querySelector('.bg-fix')?.getAttribute('href')).toBe('/verein/partie/168/korrigieren');
     expect(boards[1].querySelector('.bm-edit')?.textContent).toContain('Züge eingeben');   // Brett ohne Partie bleibt
-    expect(boards[2].querySelector('.bg-what')?.textContent).toContain('Partie vorhanden · 4 Halbzüge · 1.d4 d5 2.c4 e6');
+    expect(boards[2].querySelector('.bg-what')?.textContent).toContain('Partie vorhanden · 2\xa0Züge · 1.d4 d5 2.c4 e6');
     expect(boards[2].querySelector('.bg-edit')).toBeNull();
   });
 

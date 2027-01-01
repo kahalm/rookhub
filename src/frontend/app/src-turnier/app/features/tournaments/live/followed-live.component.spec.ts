@@ -207,6 +207,8 @@ describe('FollowedLiveComponent', () => {
     expect(back.getAttribute('href')).toBe('/tournaments/calendar');
     expect(back.getAttribute('aria-label')).toBe('tournamentDirectory.title');
     expect(back.nextElementSibling?.tagName).toBe('H1');
+    const title = getComputedStyle(back.nextElementSibling!);
+    expect([title.fontSize, title.fontWeight]).withContext('wie „Live-Bretter“').toEqual(['22.4px', '500']);
     page.destroy();
   });
 });

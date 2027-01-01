@@ -21,4 +21,8 @@ public class GameRecap
     [MaxLength(80)] public string? Model { get; set; }
 
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+    /// <summary>Fassung der Aufbereitung, mit der der Text entstand (<c>GameRecapService.CurrentVersion</c>); der Bestand von vor
+    /// der Nummer ist 0. Ein älterer Text wird beim nächsten Öffnen der eigenen Partie ersetzt.</summary>
+    public int Version { get; set; }
 }

@@ -9,6 +9,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
 import { MatIconModule } from '@angular/material/icon';
+import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
@@ -45,7 +46,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
   selector: 'app-remembered-lines',
   standalone: true,
   imports: [
-    GoldIconComponent, CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective,
+    GoldIconComponent, CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatMenuModule, MatTooltipModule, IconLabelDirective,
     MatProgressSpinnerModule, MatCheckboxModule, TranslatePipe, ChessBoardComponent, OpenRoomButtonComponent,
   ],
   template: `
@@ -88,7 +89,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
           @for (p of items; track p.id) {
             <mat-card class="item" [class.selected]="selected.has(p.id)">
               <div class="board">
-                <app-chess-board [fen]="p.fen" />
+                <app-chess-board [fen]="p.fen" [fenTool]="false" />
               </div>
               <div class="meta">
                 <div class="title-row"><div class="course">
@@ -131,9 +132,15 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
                 <button mat-icon-button (click)="copyFen(p)" [appIconLabel]="'remembered.copyFen' | translate">
                   <mat-icon>content_copy</mat-icon>
                 </button>
-                <button mat-icon-button color="warn" (click)="remove(p)" [appIconLabel]="'remembered.delete' | translate">
-                  <mat-icon>delete</mat-icon>
+                <button mat-icon-button [matMenuTriggerFor]="itemMenu" [appIconLabel]="'common.moreActions' | translate">
+                  <mat-icon>more_vert</mat-icon>
                 </button>
+                <mat-menu #itemMenu="matMenu">
+                  <button mat-menu-item class="delete-item" (click)="remove(p)">
+                    <mat-icon>delete</mat-icon>
+                    <span>{{ 'common.delete' | translate }}</span>
+                  </button>
+                </mat-menu>
                 </span>
               </div>
             </mat-card>
@@ -154,7 +161,8 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
     .item { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
     .item.selected { outline: 2px solid var(--mat-sys-primary); }
     .title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .pick { flex: none; }
+    /* Die 40-px-Fläche des Häkchens macht die Titelzeile nicht höher als in der Nachbarkarte ohne Häkchen. */
+    .pick { flex: none; margin-block: -11px; }
     .select-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 6px 10px; margin-bottom: 12px;
       border-radius: 8px; background: color-mix(in srgb, currentColor 6%, transparent); position: sticky; top: 0; z-index: 2; }
     .select-bar.active { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); }
@@ -162,7 +170,7 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
     .sel-hint { font-size: .85rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .board { width: 100%; }
     .board app-chess-board { display: block; width: 100%; }
-    .meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-top: 3px; }
     .course { font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
     .course a { display: inline-flex; align-items: center; gap: 3px; color: var(--rh-accent); text-decoration: none; }
     .course a:hover, .course .link:hover { text-decoration: underline; }
@@ -179,11 +187,12 @@ import { titleHintQuery } from '../analysis/analysis-title.util';
     .status.paused { background: color-mix(in srgb, var(--rh-warn) 18%, transparent); color: var(--rh-warn); }
     .status.done { background: color-mix(in srgb, var(--rh-info) 15%, transparent); color: var(--rh-info); }
     .status.failed { background: color-mix(in srgb, var(--rh-error) 15%, transparent); color: var(--rh-error); }
+    :host-context(html.eink) .status { border: 1px solid currentColor; }
     .eval { font-family: monospace; font-weight: 600; color: var(--rh-success); }
     .eval.neg { color: var(--rh-error); }
     .actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; margin-top: auto; }
     .actions a { flex: 1 0 auto; }
-    /* Die Symbole brechen nur gemeinsam um, nie der Papierkorb allein. */
+    /* Die Symbole brechen nur gemeinsam um, nie eines allein. */
     .icon-acts { display: flex; flex: none; align-items: center; gap: 4px; }
   `]
 })
@@ -277,7 +286,7 @@ export class RememberedLinesComponent implements OnInit {
   openJob(p: RememberedPosition): void {
     if (!p.analysis) return;
     const data: AnalysisJobViewData = { jobId: p.analysis.jobId, fen: p.fen, title: p.courseName };
-    this.dialog.open(AnalysisJobViewDialogComponent, { width: '760px', maxWidth: '96vw', data })
+    this.dialog.open(AnalysisJobViewDialogComponent, { width: '760px', maxWidth: '94vw', data })
       .afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(() => this.load(true));   // Karte auf den neuen Stand
   }
 

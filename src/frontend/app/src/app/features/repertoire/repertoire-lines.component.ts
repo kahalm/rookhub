@@ -8,7 +8,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable } from 'rxjs';
-import { RepertoireLine, RepertoireViewerService } from './repertoire-viewer.service';
+import { RepertoireLine, RepertoireViewerService, lineTitle } from './repertoire-viewer.service';
 import { TakeToCourseService } from '../courses/line-editor/take-to-course.service';
 import { draftFromPgn } from '../courses/line-editor/take-to-course.util';
 import { getRepertoireOffline } from './repertoire-offline.util';
@@ -505,18 +505,7 @@ export class RepertoireLinesComponent implements OnInit, OnChanges {
     return 'S' + (st?.level ?? 0);
   }
 
-  /** Titel der Linie im Kapitel: Chessable trägt den Kapitelnamen als Schwarz-Kopf — innerhalb des Kapitels
-   *  wiederholt „Weiß vs Kapitel" ihn nur (und brach am Handy auf 2–3 Zeilen um). */
-  lineTitle(line: RepertoireLine): string {
-    // UI-Sweep 2026-10-11 (r2-rg-rep-question): „?" bzw. leere Kopfzeilen gelten als fehlend — ganz ohne Namen
-    // liefert das '' und die Vorlage schreibt „Linie n" (statt „?" oder „? vs ?").
-    const white = pgnHeaderText(line.white);
-    const black = pgnHeaderText(line.black);
-    if (!white && !black) return '';
-    if (line.chapter && line.black === line.chapter) return white || black;
-    if (!white || !black) return white || black;
-    return `${white} vs ${black}`;
-  }
+  readonly lineTitle = lineTitle;
 
   /** Anzeige-Name eines Kapitels: der PGN-Platzhalter „?" zählt als „ohne Kapitel" (leer). */
   chapterLabel(chapter: string): string { return pgnHeaderText(chapter); }
