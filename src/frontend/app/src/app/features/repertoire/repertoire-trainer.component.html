@@ -58,6 +58,10 @@
           <!-- Nur am Handy (dort steht der Knopf nicht in der Leiste, damit der Kommentar unters Brett passt). -->
           <button mat-menu-item class="order-item" (click)="openOrder()"><mat-icon>sort</mat-icon>{{ 'repertoire.trainOrder.title' | translate }}: {{ lineOrderLabelKey | translate }}</button>
         }
+        @if (canAskPosition) {
+          <button mat-menu-item class="ask-item" role="menuitemcheckbox" [attr.aria-checked]="asksPosition" [matTooltip]="'repertoire.trainOrder.askPositionHint' | translate" matTooltipPosition="before" (click)="toggleAskPosition()">
+            <mat-icon>{{ asksPosition ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>{{ 'repertoire.trainOrder.askPositionOnly' | translate }}</button>
+        }
         @if (learnChaptersLabel; as l) {
           <button mat-menu-item class="chapters-item" [class.chapters-wide]="phase !== 'EMPTY'" (click)="openLearnChapters()"><mat-icon>bookmark</mat-icon>{{ 'repertoireTrainer.learnChapters.title' | translate }}: {{ l.key | translate: l }}</button>
         }
@@ -308,6 +312,14 @@
                   @if (commentParts(peek.ply - 1).length) { <p><app-comment-parts [parts]="commentParts(peek.ply - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(peek.ply - 1, $event)" /></p> } @else { <p class="no-comment">{{ 'repertoireTrainer.noComment' | translate }}</p> }
                 </div>
               }
+            } @else if (phase === 'LINE_DONE') {
+              <!-- Nachbetrachtung: der Kommentar zum gezeigten Zug, unabhängig von „Kommentare zeigen". -->
+              @if (reviewPly > 0) {
+                <div class="ctx-comment review-comment" role="status">
+                  <div class="ctx-head">{{ reviewLabel | san:'text' }}</div>
+                  @if (commentParts(reviewPly - 1).length) { <p><app-comment-parts [parts]="commentParts(reviewPly - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(reviewPly - 1, $event)" /></p> } @else { <p class="no-comment">{{ 'repertoireTrainer.noComment' | translate }}</p> }
+                </div>
+              }
             } @else {
             <!-- „Kommentare zeigen" (0.893.0): Kommentar der zuletzt gespielten Züge während des Spiels, ohne Halt und ohne
                  Formen (die stehen nur am Linienende) — dieselbe Kontextkarte wie im Lern-Modus. -->
@@ -464,7 +476,6 @@
                   </div>
                   @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
                 }
-                @if (mode !== 'learn' && commentParts(reviewPly - 1).length) { <p class="review-comment"><app-comment-parts [parts]="commentParts(reviewPly - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(reviewPly - 1, $event)" /></p> }
                 <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | keyHint: 'previous' : 'next' : 'first' : 'last' : 'advance' }}</p>
               </div>
               <!-- Beim Analysieren (Engine an / weggeblättert) führt ein Tipp aufs Brett NICHT weiter — dann kein „Aufs Brett tippen". -->

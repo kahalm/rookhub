@@ -1,3 +1,4 @@
+import { ChangeDetectorRef } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -35,7 +36,7 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
   let fixture: ComponentFixture<RepertoireTrainerComponent>;
   let setLineOrder: jasmine.Spy;
 
-  async function render(opts: { lineOrder?: string | null; query?: Record<string, string>; offline?: boolean } = {}): Promise<HTMLElement> {
+  async function render(opts: { lineOrder?: string | null; query?: Record<string, string>; offline?: boolean; pgn?: string } = {}): Promise<HTMLElement> {
     localStorage.setItem('rookhub_rep_train_chaptercolor_1', JSON.stringify({ 'Chapter A': 'w' }));
     const query = opts.query ?? {};
     setLineOrder = jasmine.createSpy('setLineOrder').and.returnValue(of(undefined));
@@ -48,7 +49,7 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: () => '1' }, queryParamMap: { get: (k: string) => query[k] ?? null } } } },
         { provide: RepertoireTrainingService, useValue: {
-          getPgn: () => opts.offline ? down() : of(PGN),
+          getPgn: () => opts.offline ? down() : of(opts.pgn ?? PGN),
           getLineStates: () => opts.offline ? down() : of([dueState(KEY_A, 2), dueState(KEY_B, 0)]),
           getRepertoireName: () => of('Weiß: Italienisch'),
           getConfig: () => of({ effective: DEFAULT_SR_LEVELS, user: DEFAULT_SR_LEVELS, repertoire: null, source: 'default', lineOrder: opts.lineOrder ?? null }),
@@ -101,6 +102,44 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
     expect(orderButton(el)!.textContent).toContain('repertoire.trainOrder.option.leastTrained');
     expect(orderButton(el)!.getAttribute('aria-label'))
       .toBe('repertoire.trainOrder.title: repertoire.trainOrder.option.leastTrained');
+  });
+
+  it('⋮: „Nur die fällige Stellung abfragen“ schaltet die Einstellung des Dialogs um und gilt sofort; beim Lernen fehlt es', async () => {
+    localStorage.removeItem('rookhub_rep_train_ask');
+    const el = await render({ lineOrder: 'mostTrained' });
+    const item = async () => {
+      el.querySelector<HTMLButtonElement>('.bar > button.more')!.click();
+      await fixture.whenStable();
+      return document.querySelector<HTMLButtonElement>('.ask-item');
+    };
+    const build = spyOn(fixture.componentInstance as unknown as { buildQueue(): void }, 'buildQueue').and.callThrough();
+    const first = (await item())!;
+    expect(first.getAttribute('aria-checked')).toBe('false');
+    first.click();
+    await fixture.whenStable();
+    expect([localStorage.getItem('rookhub_rep_train_ask'), fixture.componentInstance.asksPosition, build.calls.count()]).toEqual(['position', true, 1]);
+    expect((await item())!.getAttribute('aria-checked')).toBe('true');
+    localStorage.removeItem('rookhub_rep_train_ask');
+    TestBed.resetTestingModule();
+    await render({ query: { mode: 'learn' } });
+    expect(fixture.componentInstance.canAskPosition).toBeFalse();
+  });
+
+  it('„Linie fertig“: der Kommentar zum gezeigten Zug steht im Kasten über der Zugliste und folgt dem Blättern', async () => {
+    const el = await render({ pgn: '[Event "Rep"]\n[White "A"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 {Greift an.} Nc6 *' });
+    const c = fixture.componentInstance;
+    const s = (c as unknown as { session: { phase: string; currentPly: number; reviewPly: number } }).session;
+    const box = () => [...el.querySelectorAll('.side-comments > *')].map(x => x.textContent!.replace(/\s+/g, ' ').trim());
+    const refresh = async () => { fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable(); };
+    s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 3; await refresh();
+    expect(box()).toEqual(['2.Nf3Greift an.']);
+    expect(el.querySelector('.side-task')!.textContent).not.toContain('Greift an.');
+    c.reviewTo(2); await refresh();
+    expect(box()).toEqual(['1…e5repertoireTrainer.noComment']);
+    c.reviewTo(1); await refresh();
+    expect(box()).toEqual(['1.e4Zentrum.']);
+    c.reviewTo(0); await refresh();
+    expect(box()).toEqual([]);
   });
 
   it('Gegner-Sitzung: kein Knopf — dort bestimmt der Gegner die Reihenfolge', async () => {

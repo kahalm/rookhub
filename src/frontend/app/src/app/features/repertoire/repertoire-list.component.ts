@@ -156,36 +156,35 @@ import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-sco
           @let label = useLabel[view.use] | translate;
           <button type="button" class="filter-chip" (click)="setUse('all')" [attr.aria-label]="'games.filterRemove' | translate: { value: label }">{{ label }} <span aria-hidden="true">✕</span></button>
         }
+        <!-- Mit Platz offen in der Zeile, sonst hinter „Filter“ (Breiten im CSS). -->
+        <div class="list-filters" [class.open]="filtersOpen" id="repertoire-filters">
+          <div class="type-filter" role="group" [attr.aria-label]="'repertoire.list.colType' | translate">
+            @for (t of types; track t) {
+              @if (typeCount(t); as n) {
+                <mat-checkbox [checked]="!view.without.includes(t)" (change)="toggleType(t, $event.checked)">{{ typeLabel[t] | translate }} ({{ n | count }})</mat-checkbox>
+              }
+            }
+          </div>
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="use-filter">
+            <mat-label>{{ 'repertoire.list.colUse' | translate }}</mat-label>
+            <mat-select [value]="view.use" (valueChange)="setUse($event)">
+              @for (u of uses; track u) { <mat-option [value]="u">{{ useLabel[u] | translate }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+          <!-- Am Handy gibt es keinen Spaltenkopf zum Anklicken. -->
+          <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sort-filter phone-only">
+            <mat-label>{{ 'repertoire.list.sortBy' | translate }}</mat-label>
+            <mat-select [value]="view.sort" (valueChange)="sortFrom($event)">
+              @for (c of sorts; track c) { <mat-option [value]="c">{{ sortLabel[c] | translate }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        </div>
         @if (hiddenCount) {
           <button mat-button type="button" class="hidden-toggle" [attr.aria-pressed]="showHidden" (click)="showHidden = !showHidden">
             <mat-icon>{{ showHidden ? 'visibility' : 'visibility_off' }}</mat-icon>{{ 'repertoire.list.hiddenCount' | translate: { count: hiddenCount } }}
           </button>
         }
         </div>
-        @if (filtersOpen) {
-          <div class="list-filters" id="repertoire-filters">
-            <div class="type-filter" role="group" [attr.aria-label]="'repertoire.list.colType' | translate">
-              @for (t of types; track t) {
-                @if (typeCount(t); as n) {
-                  <mat-checkbox [checked]="!view.without.includes(t)" (change)="toggleType(t, $event.checked)">{{ typeLabel[t] | translate }} ({{ n | count }})</mat-checkbox>
-                }
-              }
-            </div>
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="use-filter">
-              <mat-label>{{ 'repertoire.list.colUse' | translate }}</mat-label>
-              <mat-select [value]="view.use" (valueChange)="setUse($event)">
-                @for (u of uses; track u) { <mat-option [value]="u">{{ useLabel[u] | translate }}</mat-option> }
-              </mat-select>
-            </mat-form-field>
-            <!-- Am Handy gibt es keinen Spaltenkopf zum Anklicken. -->
-            <mat-form-field appearance="outline" subscriptSizing="dynamic" class="sort-filter phone-only">
-              <mat-label>{{ 'repertoire.list.sortBy' | translate }}</mat-label>
-              <mat-select [value]="view.sort" (valueChange)="sortFrom($event)">
-                @for (c of sorts; track c) { <mat-option [value]="c">{{ sortLabel[c] | translate }}</mat-option> }
-              </mat-select>
-            </mat-form-field>
-          </div>
-        }
       }
 
       <mat-tab-nav-panel #list>
@@ -367,7 +366,17 @@ import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-sco
     .filters-toggle { min-height: 44px; }
     .filter-chip { font: inherit; font-size: 0.8rem; color: inherit; cursor: pointer; min-height: 32px; max-width: 100%;
       padding: 2px 10px; overflow-wrap: anywhere; border: 0; border-radius: 16px; background: color-mix(in srgb, currentColor 10%, transparent); }
-    .list-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 12px; }
+    .list-filters { display: none; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+    .list-filters.open { display: flex; }
+    @media (max-width: 1199.98px) { .list-filters { order: 1; flex: 1 1 100%; } }
+    /* Ab hier passt alles neben die Suche: Knopf und Chips braucht es dann nicht. */
+    @media (min-width: 1200px) {
+      .filters-toggle, .filter-chip { display: none; }
+      .list-filters { display: flex; flex-wrap: nowrap; }
+      .type-filter { flex-wrap: nowrap; }
+      .row-bar .list-search { flex: 1 1 200px; max-width: 340px; }
+      .use-filter { flex: 0 1 200px; }
+    }
     .type-filter { display: flex; flex-wrap: wrap; gap: 0 12px; }
     .use-filter, .sort-filter { flex: 1 1 180px; min-width: 0; max-width: 260px; }
     @media (max-width: 767.98px) {

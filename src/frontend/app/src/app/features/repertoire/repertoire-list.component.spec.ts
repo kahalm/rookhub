@@ -522,6 +522,29 @@ describe('RepertoireListComponent Vorlauf', () => {
     expect(names(el).length).toBe(3);
   });
 
+  it('Filter stehen mit Platz offen in der Zeile der Suche, sonst klappt sie der Knopf darunter auf', async () => {
+    const fixture = await render([rep(1, { lineColor: 'w' }), rep(2, { lineColor: 'b', isPreparation: true }), rep(3, { chessableCourseId: '5' }), rep(4, { isShared: true }), rep(5)]);
+    const el = fixture.nativeElement as HTMLElement, comp = fixture.componentInstance;
+    comp.toggleHidden(comp.repertoires[4]);
+    comp.toggleType('prep', false);
+    for (const lang of ['de', 'hu'] as const) {
+      await useRealTranslations(lang); comp.filtersOpen = false; refresh(fixture);
+      const at = (width: number) => inFrame(el, width, root => {
+        const box = (sel: string) => root.querySelector<HTMLElement>(sel)!.getBoundingClientRect();
+        const shown = (sel: string) => root.querySelector<HTMLElement>(sel)!.offsetParent !== null;
+        const search = box('.list-search'), middle = (r: DOMRect) => r.top + r.height / 2;
+        return { open: shown('.list-filters'), button: shown('.filters-toggle'), chip: shown('.filter-chip'), boxes: root.querySelectorAll('.type-filter mat-checkbox').length,
+          sameRow: ['.type-filter', '.use-filter', '.hidden-toggle'].every(s => Math.abs(middle(box(s)) - middle(search)) < 8),
+          oneLine: box('.type-filter').height < 60, fits: box('.hidden-toggle').right <= box('.row-bar').right + 1 };
+      });
+      for (const width of [1200, 1400]) expect(at(width)).withContext(`${lang} ${width}`).toEqual({ open: true, button: false, chip: false, boxes: 4, sameRow: true, oneLine: true, fits: true });
+      for (const width of [390, 1000]) expect(at(width)).withContext(`${lang} ${width}`).toEqual(jasmine.objectContaining({ open: false, button: true, chip: true }));
+      comp.filtersOpen = true; refresh(fixture);
+      expect(at(1000).open).toBeTrue();
+      expect(at(1000).sameRow).withContext('aufgeklappt darunter').toBeFalse();
+    }
+  });
+
   it('einzelne Zeile ausblenden: gezählt, auf Knopfdruck und in der Suche wieder da', async () => {
     const fixture = await render([rep(1), rep(2)]), comp = fixture.componentInstance, el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.hidden-toggle')).toBeNull();

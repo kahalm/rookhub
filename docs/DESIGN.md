@@ -656,8 +656,8 @@ und Flashcards → Repertoireseite. Gäste (öffentlicher Kurs über Kurz-URL) g
   Schritt (`.row-action`) und das ⋮ mit allem Übrigen. Getönt (`matButton="tonal"`) = hier wartet etwas („14 fällig“, „Fehler“),
   umrandet = geht jederzeit („Üben“, „Analysieren“). Ist nichts anzubieten, bleibt die Stelle leer.
 - Kopf: Titel, höchstens ein umrandeter und ein gefüllter Knopf. Darunter Reiter mit Zahl ohne Klammern (`.row-tabs`), darunter Suche und,
-  wenn es Filter gibt, „Filter“ (`.row-bar`). Die Filterfelder klappen auf jeder Breite erst auf Knopfdruck auf; gesetzte Filter stehen
-  als Chips mit ✕ neben dem Knopf.
+  wenn es Filter gibt, „Filter“ (`.row-bar`). Passen alle Filterfelder neben die Suche, stehen sie dort offen, ohne Knopf und
+  Chips (Repertoires ab 1200 px); sonst klappen sie erst auf Knopfdruck auf und gesetzte Filter stehen als Chips mit ✕ neben dem Knopf.
 - Unter 768 px: kein Spaltenkopf, zwei bzw. drei Textzeilen (Name, darunter die Kennzahlen mit „ · “ in einer Zeile), Knopf und ⋮ rechts;
   der umrandete Kopfknopf wandert ins ⋮ des Kopfs, der gefüllte zeigt nur sein Symbol.
 
@@ -2189,7 +2189,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   GELTENDE Reihenfolge als Text, `aria-label` „Reihenfolge im Training: <Wert>“, Tooltip sagt, was der Knopf tut) — er
   öffnet den Einstellungs-Dialog (5.6); derselbe Dialog steht als „Reihenfolge im Training“ (`sort`) im ⋮ der
   Linienleiste der Detailseite und als erster Eintrag im ⋮ der Repertoire-Karte (auch bei geteilten Repertoires).
-  Darin auch „Abgefragt wird: Ganze Linie / Nur die Stellung“ (Issue #7). Ein Zug aus einem anderen eigenen Repertoire ist kein Fehler: Kasten wie
+  Darin auch „Abgefragt wird: Ganze Linie / Nur die Stellung“ (Issue #7); beim Abfragen zusätzlich als Häkchen „Nur die fällige Stellung abfragen“ im ⋮ des Trainers. Ein Zug aus einem anderen eigenen Repertoire ist kein Fehler: Kasten wie
   beim geduldeten Zug, mit dem Namen des Repertoires, danach wird weiter gefragt.
   Übungszyklen und „Fortschritt zurücksetzen“ (zuletzt, rot) im ⋮; Leerzustand mit genau einer Aktion — dort weder der
   Reihenfolge-Knopf noch „Fortschritt zurücksetzen“ (nur Übungszyklen im ⋮, d4); offline und in der Gegner-Sitzung
@@ -2221,7 +2221,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Nachbetrachtungs-Zeile `.review`: Symbolknöpfe `first_page`/`chevron_left`/`chevron_right`/`last_page`, Rahmenknopf
   „Engine“ (Häkchen + `aria-pressed` wie „Kommentare zeigen“), Textknopf „Im Analysebrett öffnen“ (`open_in_new`); bei
   laufender Engine eine QUERE Bewertungsleiste (10 px, Farben wie die Leiste des Analysebretts) mit Wert + Tiefe und die
-  beste Linie darunter; Züge der Zugliste sind dort Knöpfe, der gezeigte hervorgehoben (`--rh-accent` 25 %); benutzte Tipps als `lightbulb`-Zähler in `--rh-hint` neben ✓/✗. Chessable-Link als kleiner Textlink hinter dem
+  beste Linie darunter; der Kommentar zum gezeigten Zug steht im Kommentarkasten über der Zugliste wie beim Abfragen, nicht unter den Knöpfen;
+  Züge der Zugliste sind dort Knöpfe, der gezeigte hervorgehoben (`--rh-accent` 25 %); benutzte Tipps als `lightbulb`-Zähler in `--rh-hint` neben ✓/✗. Chessable-Link als kleiner Textlink hinter dem
   Linienlabel (neuer Tab). Woodpecker-Löser: seit 0.882.0 der Kurs-Löser (gleiche Oberfläche
   wie im Kurs), Plan-Kopf (Plan-Chip, Zyklus · Satz/Fortschritt · Resttage mit `.rh-dots`, ab Zyklus 2 Balken) in der
   Kontext-Karte; kein „Überspringen“ (der Server gäbe dieselbe Aufgabe wieder). Kalkulieren im E-Book-Brett: ein Satz, Rest hinter ? (d4). Statistik: Elo-Kopf `flex-wrap` mit
@@ -3195,6 +3196,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2027-01-01 | offen | Listen-Seiten (5.3): wenige Filterfelder stehen mit Platz offen neben der Suche, zuerst bei den Repertoires | Ein Klick zum Aufklappen und eine zweite Zeile sind unnötig, wenn alles hinpasst | Wunsch User |
+| 2027-01-01 | offen | RookHub, Repertoire-Trainer: Kommentar der Nachbetrachtung im Kommentarkasten über der Zugliste; „Nur die fällige Stellung abfragen“ als Häkchen im ⋮ (8.1) | Der Kasten blieb leer und der Kommentar stand klein unter den Knöpfen; die Einstellung war im Dialog „Reihenfolge“ nicht zu finden | Wunsch User |
 | 2026-12-31 | offen | RookHub, Linien-Seite eines Repertoires: beschriftete Reiter statt Symbolen, Suche, je Linie Stand und „Üben“/„Lernen“, Seltenes im ⋮; am Handy beginnt die Liste vor dem Brett (5.3, 8.1) | Üben einer Linie lag hinter zwei Tipps, die Liste am Handy unter dem Brett | Issue #71 |
 | 2027-01-01 | offen | RookHub, Repertoire-Übersicht: eine sortierbare Tabelle mit Filtern nach Art und Verwendung statt Abschnitten, einzelne Zeilen ausblendbar (8.1) | Gerade nicht wichtige Vorbereitungen standen zwischen dem, was man übt | Nutzerwunsch 01.01. |
 | 2026-12-31 | offen | RookHub, Repertoire-Übersicht und Partienliste als Zeilen mit dem nächsten Schritt als Knopf (5.3 „Listen-Seiten“, 8.1); „Letzte Woche“ entfällt, Filter auf jeder Breite hinter einem Knopf | Karten verschieden hoch, Kennzahlen nicht vergleichbar, Üben erst nach dem Öffnen | Issue #71 |

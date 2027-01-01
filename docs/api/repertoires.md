@@ -315,7 +315,7 @@ wirft nur seine Stellung zurück, und eine verlängerte Linie behält ihren Lern
 - **Zug aus einem anderen eigenen Repertoire** derselben Farbe ist kein Fehler (`GET …/training/move-elsewhere?fen=&after=`): Hinweis mit dem
   Namen, gefragt wird weiter. Ohne Netz bleibt er einer. Ein Zug aus einer anderen Linie desselben Repertoires bleibt ein Fehler.
 - **„Abgefragt wird“** im Dialog „Reihenfolge im Training“ (`rookhub_rep_train_ask`, Vorgabe „Ganze Linie“): bei „Nur die Stellung“ spielt das
-  Brett den Weg bis zur fälligen Stellung vor und hört danach auf.
+  Brett den Weg bis zur fälligen Stellung vor und hört danach auf. Dasselbe schaltet „Nur die fällige Stellung abfragen“ im ⋮ des Trainers (nur beim Abfragen).
 
 - **Übernahme** aus dem Stand der Linien (`RepertoirePositionTakeover`, `RepertoirePositionTakeoverWorker`): alle 15 min die Repertoires, die seit dem letzten
   Lauf trainiert wurden und seit einer Stunde ruhen. Was scheitert, ruht 30 min, nach jedem weiteren Fehler doppelt so lang, höchstens einen

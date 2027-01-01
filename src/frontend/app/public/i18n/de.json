@@ -1977,6 +1977,7 @@
       "ask": "Abgefragt wird",
       "askLine": "Ganze Linie",
       "askPosition": "Nur die Stellung",
+      "askPositionOnly": "Nur die fällige Stellung abfragen",
       "askPositionHint": "Das Brett spielt den Weg bis zur fälligen Stellung vor.",
       "title": "Reihenfolge im Training",
       "change": "Reihenfolge der Linien ändern",

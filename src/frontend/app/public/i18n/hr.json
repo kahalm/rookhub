@@ -1977,6 +1977,7 @@
       "ask": "Ispituje se",
       "askLine": "Cijela linija",
       "askPosition": "Samo pozicija",
+      "askPositionOnly": "Ispituj samo dospjelu poziciju",
       "askPositionHint": "Ploča sama odigra put do dospjele pozicije.",
       "title": "Redoslijed u treningu",
       "change": "Promijeni redoslijed linija",

@@ -190,7 +190,6 @@
     .eval-text { font-variant-numeric: tabular-nums; font-weight: 600; }
     .eval-depth { font-size: 12px; opacity: .7; }
     .best-line { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
-    .review-comment { margin: 6px 0 0; font-size: 13px; white-space: pre-line; }
 
 /* App-Vollbild (Host-Klasse auf app-root): Seitenkopf weg — das Brett bekommt den Platz. */
 :host-context(.app-fullscreen) .bar { display: none; }

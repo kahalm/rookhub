@@ -29,7 +29,7 @@ import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, hoursUntilReturnIfSolved, relDueLabel } from './repertoire-sr.util';
 import { OfflineTrainerSettings, getRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
-import { AskScope, DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readAskScope, readLearnOrder, readLegacyFrequencyOrder, readLineTies } from './repertoire-line-order';
+import { AskScope, DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readAskScope, readLearnOrder, readLegacyFrequencyOrder, readLineTies, saveAskScope } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
 import { LearnSettings, SECOND_BOARD_BESIDE, SECOND_BOARD_WIDTHS, changesLearning, readLearnSettings } from './repertoire-learn-settings';
 import { TrainerVariants } from './repertoire-trainer-variants';
@@ -73,7 +73,7 @@ import {
   TrainerLineSet, TrainerPositionFilter, UNRANKED, continueQueue, extendQueue, lineKeyOf, opponentLines, orderLines, playableLines, reopenTrainer, storedOpponentLines,
 } from './repertoire-trainer-queue.util';
 import { BoardMove, PlayedComment, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSession } from './repertoire-trainer-session';
-import { LineMoveToken, lineChapterTitle, lineLabel } from './repertoire-trainer-line-view.util';
+import { LineMoveToken, lineChapterTitle, lineLabel, plyPrettyLabel } from './repertoire-trainer-line-view.util';
 import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
 import { RepertoireShareTarget, lineShareTarget } from './share/repertoire-share.util';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
@@ -452,7 +452,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   get currentMovePrettyLabel(): string { return this.s.currentMovePrettyLabel; }
   get holdLabel(): string { return this.s.holdLabel; }
   /** Wechselt mit jedem Zug und nach dem Halt beim Gegnerzug: der Kommentarbereich beginnt dann wieder oben. */
-  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}:${this.peek.isOpen && !this.peek.inPlace ? this.peek.ply : ''}`; }
+  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}:${this.peek.isOpen && !this.peek.inPlace ? this.peek.ply : ''}:${this.canReview ? this.reviewPly : ''}`; }
   get userColorName(): 'white' | 'black' { return this.s.userColorName; }
   /** Die laufende Linie — zugleich die Kennung der Aufgabe fürs Brett (`[taskKey]`). */
   get currentLine() { return this.s.currentLine; }
@@ -540,6 +540,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   /** Halbzüge der fertigen Linie (Schluss der Nachbetrachtung). */
   get reviewMax(): number { return this.s.currentPly; }
   get reviewComment(): string { return this.s.reviewComment; }
+  get reviewLabel(): string { return plyPrettyLabel(this.shownLine, this.reviewPly - 1); }
   /** Offline (und ohne Engine-Dienst) gibt es keine Engine — Durchklicken geht trotzdem. */
   get reviewEngineAvailable(): boolean { return !this.offlineSession && !!this.analysisEngine; }
   get reviewEngineRunning(): boolean { return this.reviewEngine.active; }
@@ -1002,6 +1003,16 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     if (order === 'frequency' && this.orderApplies && !this.freq.available) this.loadFrequencies();
     else this.buildQueue();
     this.cdr.markForCheck();   // OnPush: die Antwort des Dialogs markiert diese Ansicht nicht
+  }
+
+  /** „Nur die Stellung“ gibt es beim Abfragen, auch offline und gegen einen Gegner. */
+  get canAskPosition(): boolean { return this.sessionLoaded && this.mode === 'quiz' && this.phase !== 'EMPTY'; }
+  get asksPosition(): boolean { return this.askScope === 'position'; }
+
+  /** Dieselbe Einstellung wie im Dialog „Reihenfolge im Training“, hier in einem Griff. */
+  toggleAskPosition(): void {
+    saveAskScope(this.asksPosition ? 'line' : 'position');
+    this.useLineOrder(this.lineOrder);
   }
 
   // ===== Kapitel zum Lernen (#88) =====

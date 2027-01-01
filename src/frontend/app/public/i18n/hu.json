@@ -1532,6 +1532,7 @@
       "ask": "Kikérdezés",
       "askLine": "A teljes változat",
       "askPosition": "Csak az állás",
+      "askPositionOnly": "Csak az esedékes állást kérdezze",
       "askPositionHint": "A tábla lejátssza az utat az esedékes állásig.",
       "title": "Sorrend a gyakorlásban",
       "change": "A változatok sorrendjének módosítása",

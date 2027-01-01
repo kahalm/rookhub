@@ -1977,6 +1977,7 @@
       "ask": "Quiz",
       "askLine": "Whole line",
       "askPosition": "Position only",
+      "askPositionOnly": "Quiz only the due position",
       "askPositionHint": "The board plays up to the position that is due.",
       "title": "Training order",
       "change": "Change the order of the lines",
