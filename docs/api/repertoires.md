@@ -346,8 +346,10 @@ Schlüssel des Lernstands. Bestehende Indizes bekommen ihn mit der Fassung 2 der
 Linie mit `ByPosition` ist fällig, sobald eine ihrer Stellungen es ist. Nicht berücksichtigt sind Linien, die eine Entscheidung zwischen mehreren
 eigenen Zügen ruhen lässt; der Trainer fragt dann weniger ab.
 
-Die Übersicht gliedert danach: „Wiederholen“, „Alternativen“ (nicht wiederholen, aber RepCheck oder Vorbereitung), „Mit mir geteilt“,
-„Ablage“ (alles aus, zugeklappt; Suche und Farbfilter klappen sie auf).
+Die Übersicht ist eine Tabelle (`repertoire-table.ts`): Klick auf den Spaltenkopf sortiert, Filter nach Art (Eigenes, Kurs, Prep, Geteilt) und
+Verwendung. Art „Prep“ kommt aus `isPreparation` (gespeicherter Gegner oder Name „Prep: …“, `PrepHistoryService.IsPreparation`). „Ausblenden“ im ⋮
+nimmt ein einzelnes Repertoire aus der Übersicht; Lernstand und Verwendung bleiben, die Suche findet es weiter. Sortierung, Filter und Ausgeblendetes
+liegen je Konto unter `/api/view-state/repertoire.list`.
 
 ## „Zuletzt geübt"
 

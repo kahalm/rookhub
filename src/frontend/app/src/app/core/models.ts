@@ -170,6 +170,8 @@ export interface Repertoire {
   chessableCourseId: string | null;
   /** true = von einem anderen Nutzer mit mir geteilt (ich bin nicht der Besitzer). */
   isShared?: boolean;
+  /** Aus der Gegnervorbereitung entstanden („Prep: …“). */
+  isPreparation?: boolean;
   /** Benutzername des Teilenden (nur wenn isShared) — für das „von X"-Badge. */
   sharedByUsername?: string | null;
   /** Letztes Training des Nutzers in diesem Repertoire (ISO), null = nie — Bereich „Letzte Woche". */

@@ -14,7 +14,7 @@ Spalte ist `text`, nicht `varchar(8192)`: letzteres zaehlt in utf8mb4 mit 32 KB 
 64-KB-Zeilenlimit von MariaDB.
 
 **`ViewKey` ist eine ERLAUBTE Kennung** (`ViewStateService.AllowedKeys`:
-`turnier.directory`, `guess.list`, `analyze.choice`, `repertoire.mergedTree`, `repertoire.gameCheck`) — ohne diese Liste waere der Endpunkt ein Schluessel-Wert-Speicher je Nutzer
+`turnier.directory`, `guess.list`, `analyze.choice`, `repertoire.mergedTree`, `repertoire.gameCheck`, `repertoire.list`) — ohne diese Liste waere der Endpunkt ein Schluessel-Wert-Speicher je Nutzer
 fuer beliebige Inhalte.
 
 Frontend (`core/view-state.service.ts` + `TournamentDirectoryComponent`, Ablauf seit der Zerlegung Z28 in

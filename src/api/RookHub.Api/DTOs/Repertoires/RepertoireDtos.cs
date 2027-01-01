@@ -51,6 +51,9 @@ public class RepertoireDto
     /// (ich bin nicht der Besitzer). Steuert die Sektion „Mit mir geteilt" + das „von X"-Badge.</summary>
     public bool IsShared { get; set; }
 
+    /// <summary>Aus der Gegnervorbereitung entstanden (<c>PrepHistoryService.IsPreparation</c>); bei geteilten immer <c>false</c>.</summary>
+    public bool IsPreparation { get; set; }
+
     /// <summary>Benutzername des Teilenden, wenn <see cref="IsShared"/> — für das „von X"-Badge.</summary>
     public string? SharedByUsername { get; set; }
 

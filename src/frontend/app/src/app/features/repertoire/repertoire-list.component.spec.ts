@@ -1,3 +1,4 @@
+import { Injector, runInInjectionContext, signal } from '@angular/core';
 import { of, throwError } from 'rxjs';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
@@ -7,7 +8,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MatDialog } from '@angular/material/dialog';
-import { RepertoireListComponent, byLastActivity } from './repertoire-list.component';
+import { RepertoireListComponent } from './repertoire-list.component';
+import { DEFAULT_VIEW, RepertoireTableViewService, byLastActivity } from './repertoire-table';
 import { RepertoireService } from '../../core/repertoire.service';
 import { SnackbarService } from '../../core/snackbar.service';
 import { RepertoireTrainingService } from './repertoire-training.service';
@@ -20,13 +22,21 @@ import { inFrame } from '../../testing/phone-frame';
 import { useRealTranslations } from '../../testing/real-translations';
 import { clickCenter, clickFreeSpot, expectWholeTileClickable } from '../../testing/tile-hit';
 
+/** Die Komponente ohne Vorlage und TestBed. */
+function build(...args: ConstructorParameters<typeof RepertoireListComponent>): RepertoireListComponent {
+  const table = { view: signal(DEFAULT_VIEW), load: () => undefined, set: () => undefined };
+  return runInInjectionContext(Injector.create({ providers: [{ provide: RepertoireTableViewService, useValue: table }] }), () => new RepertoireListComponent(...args));
+}
+
+beforeEach(() => localStorage.removeItem('rh.repertoire.listView'));
+
 /**
  * Reiner Test des Such-Filters (filteredRepertoires) — Name + Beschreibung, case-insensitive.
  * Ohne TestBed: der Getter hängt nur an `repertoires` + `search`.
  */
 describe('RepertoireListComponent search filter', () => {
   function make(): RepertoireListComponent {
-    const comp = new RepertoireListComponent({} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const comp = build({} as any, {} as any, {} as any, {} as any, {} as any, {} as any);
     comp.repertoires = [
       { id: 1, name: 'Sicilian Najdorf', description: 'Sharp lines', kind: 0, fileCount: 2, isPublic: false },
       { id: 2, name: 'London System', description: 'Solid setup', kind: 1, fileCount: 1, isPublic: false },
@@ -72,7 +82,7 @@ describe('RepertoireListComponent convertToCourse Fehlermeldungen', () => {
     const repertoireService = { convertToCourse: () => throwError(() => error) } as any;
     const snackbar = { info: (msg: string) => shown.push(msg) } as any;
     const translate = { instant: (key: string) => key } as any;
-    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, snackbar, translate, confirm);
+    const comp = build(repertoireService, {} as any, {} as any, snackbar, translate, confirm);
     comp.repertoires = [{ id: 7, name: 'Nimzo', kind: 1, fileCount: 0, isPublic: false }] as any;
     return { comp, shown };
   }
@@ -121,7 +131,7 @@ describe('RepertoireListComponent convertToCourse Rückfrage', () => {
     } as any;
     const snackbar = { info: (msg: string) => shown.push(msg) } as any;
     const translate = { instant: (key: string) => key } as any;
-    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, snackbar, translate, confirm);
+    const comp = build(repertoireService, {} as any, {} as any, snackbar, translate, confirm);
     comp.repertoires = [{ id: 7, name: 'Nimzo', kind: 1, fileCount: 1, isPublic: false }] as any;
     return { comp, repertoireService, shown, ask };
   }
@@ -175,7 +185,7 @@ describe('RepertoireListComponent offline', () => {
       getLineStates: () => of([{ lineKey: 'k', level: 2, reps: 1, lapses: 0, dueAt: '2026-01-01T00:00:00Z', lastReviewedAt: null, inPool: true, paused: false }]),
       getConfig: () => of({ effective: [{ value: 4, unit: 'h' }], user: [], repertoire: null, source: 'default' }),
     };
-    const comp = new RepertoireListComponent(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
+    const comp = build(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
     await settled(comp);
     expect(hasRepertoireOffline(7)).toBeTrue();
@@ -188,7 +198,7 @@ describe('RepertoireListComponent offline', () => {
   it('toggleOffline merkt Farbe des Repertoires und der Kapitel, sonst fragte der Trainer ohne Netz die falsche Seite ab', async () => {
     const training: any = { getLineStates: () => of([]),
       getConfig: () => of({ effective: [], user: [], repertoire: null, source: 'default', repertoireColor: 'b', chapterColors: { Najdorf: 'w' } }) };
-    const comp = new RepertoireListComponent({ getPgnText: () => of('1. e4 *') } as any, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
+    const comp = build({ getPgnText: () => of('1. e4 *') } as any, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
     await settled(comp);
     expect(localStorage.getItem('rookhub_rep_color_7')).toBe('"b"');
@@ -203,7 +213,7 @@ describe('RepertoireListComponent offline', () => {
       getLineStates: () => of([]),
       getConfig: () => of({ effective: [{ value: 4, unit: 'h' }], user: [], repertoire: null, source: 'default', lineOrder: 'mostTrained' }),
     };
-    const comp = new RepertoireListComponent(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
+    const comp = build(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
     await settled(comp);
     expect(getRepertoireOffline(7)!.lineOrder).toBe('mostTrained');
@@ -213,7 +223,7 @@ describe('RepertoireListComponent offline', () => {
   it('toggleOffline ohne abrufbare Einstellungen: Kopie trotzdem da, Reihenfolge „nichts gewählt“ (der Trainer nimmt die Vorgabe)', async () => {
     const repertoireService: any = { getPgnText: () => of('1. e4 *') };
     const training: any = { getLineStates: () => of([]), getConfig: () => throwError(() => new Error('500')) };
-    const comp = new RepertoireListComponent(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
+    const comp = build(repertoireService, training, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.toggleOffline(rep(7, 'Sizilianisch'));
     await settled(comp);
     expect(hasRepertoireOffline(7)).toBeTrue();
@@ -224,7 +234,7 @@ describe('RepertoireListComponent offline', () => {
   it('falls back to downloaded repertoires when the list request fails (offline)', async () => {
     await saveRepertoireOffline({ meta: rep(3, 'Caro-Kann'), pgn: '1. e4 c6 *', states: [], config: null, savedAt: '2026-07-18T00:00:00Z' });
     const repertoireService: any = { list: () => throwError(() => new Error('offline')) };
-    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
+    const comp = build(repertoireService, {} as any, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.loadRepertoires();
     expect(comp.offlineList).toBeTrue();
     expect(comp.repertoires.map(r => r.id)).toEqual([3]);
@@ -233,7 +243,7 @@ describe('RepertoireListComponent offline', () => {
   it('keeps the plain error hint when nothing is downloaded', () => {
     const info = jasmine.createSpy('info');
     const repertoireService: any = { list: () => throwError(() => new Error('offline')) };
-    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, { info } as any, { instant: (k: string) => k } as any, {} as any);
+    const comp = build(repertoireService, {} as any, {} as any, { info } as any, { instant: (k: string) => k } as any, {} as any);
     comp.loadRepertoires();
     expect(comp.offlineList).toBeFalse();
     expect(comp.repertoires.length).toBe(0);
@@ -243,7 +253,7 @@ describe('RepertoireListComponent offline', () => {
   it('a successful load leaves offline mode again', async () => {
     await saveRepertoireOffline({ meta: rep(3, 'Caro-Kann'), pgn: '*', states: [], config: null, savedAt: '' });
     const svc: any = { list: jasmine.createSpy().and.returnValues(throwError(() => new Error('x')), of([rep(1, 'Live')])) };
-    const comp = new RepertoireListComponent(svc, {} as any, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
+    const comp = build(svc, {} as any, {} as any, { info: () => {} } as any, { instant: (k: string) => k } as any, {} as any);
     comp.loadRepertoires();
     expect(comp.offlineList).toBeTrue();
     comp.loadRepertoires();
@@ -304,7 +314,7 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     fixture.detectChanges();
 
     // Einstellungen vor Export vor Teilen, Löschen zuletzt (DESIGN 5.5)
-    const order = ['repertoire.trainOrder.title', 'repertoire.list.offlineSaveTooltip', 'common.edit', 'repertoire.lock.toggle', 'repertoire.list.convertToCourse',
+    const order = ['repertoire.trainOrder.title', 'repertoire.list.offlineSaveTooltip', 'repertoire.list.hide', 'common.edit', 'repertoire.lock.toggle', 'repertoire.list.convertToCourse',
       'common.downloadLines', 'common.downloadTree', 'repertoire.share.action', 'common.delete'];
     const labels = menuItemLabels();
     expect(labels.length).toBe(order.length);
@@ -332,12 +342,13 @@ describe('RepertoireListComponent Karten-Aktionen (⋮-Menü)', () => {
     fixture.detectChanges();
 
     const labels = menuItemLabels();
-    expect(labels.length).toBe(4);
+    expect(labels.length).toBe(5);
     // auch wer ein fremdes Repertoire trainiert, stellt SEINE Reihenfolge ein (je Nutzer und Repertoire)
     expect(labels[0]).toContain('repertoire.trainOrder.title');
     expect(labels[1]).toContain('repertoire.list.offlineSaveTooltip');
-    expect(labels[2]).toContain('common.downloadLines');
-    expect(labels[3]).toContain('common.downloadTree');
+    expect(labels[2]).toContain('repertoire.list.hide');
+    expect(labels[3]).toContain('common.downloadLines');
+    expect(labels[4]).toContain('common.downloadTree');
   });
 
   it('„Reihenfolge im Training“ öffnet den geteilten Dialog für genau dieses Repertoire (mit Namen)', async () => {
@@ -371,7 +382,7 @@ describe('RepertoireListComponent PGN-Download', () => {
     const repertoireService = {
       getPgnText: () => of('[Event "R"]\n\n1. e4 e6 {[%cal Gd7d5][%alt c5 e5]Französisch} 2. d4 *\n'),
     } as any;
-    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any,
+    const comp = build(repertoireService, {} as any, {} as any,
       { info: () => undefined } as any, { instant: (k: string) => k } as any, {} as any);
 
     comp.downloadPgn({ id: 3, name: 'Französisch Rep' } as any);
@@ -392,7 +403,7 @@ describe('RepertoireListComponent PGN-Download', () => {
     // 1.175.0: vor dem Baum die Frage „ganzes Repertoire oder je Kapitel“ — hier „ganzes Repertoire“
     let answer: unknown = 'course';
     const dialog = { open: () => ({ afterClosed: () => of(answer) }) } as any;
-    const comp = new RepertoireListComponent(repertoireService, {} as any, dialog,
+    const comp = build(repertoireService, {} as any, dialog,
       { info: () => undefined } as any, { instant: (k: string) => k } as any, {} as any);
 
     comp.downloadPgn({ id: 3, name: 'Mein Rep' } as any, 'tree');
@@ -413,7 +424,7 @@ describe('RepertoireListComponent PGN-Download', () => {
 
   it('meldet einen fehlgeschlagenen Download', () => {
     const shown: string[] = [];
-    const comp = new RepertoireListComponent({ getPgnText: () => throwError(() => new Error('x')) } as any,
+    const comp = build({ getPgnText: () => throwError(() => new Error('x')) } as any,
       {} as any, {} as any, { info: (m: string) => shown.push(m) } as any, { instant: (k: string) => k } as any, {} as any);
     comp.downloadPgn({ id: 3, name: 'R' } as any);
     expect(shown).toEqual(['common.downloadFailed']);
@@ -479,34 +490,64 @@ describe('RepertoireListComponent Vorlauf', () => {
     expect(panel.querySelector('a[href="/help#extension"]')).not.toBeNull();
   });
 
-  const heads = (el: HTMLElement) => [...el.querySelectorAll('.overview-section-head')];
+  const names = (el: HTMLElement) => [...el.querySelectorAll('.rep-name')].map(n => n.textContent);
+  const refresh = (f: { componentRef: { changeDetectorRef: { markForCheck(): void } }; detectChanges(): void }) => { f.componentRef.changeDetectorRef.markForCheck(); f.detectChanges(); };
 
-  it('Abschnitte nach Zweck, jeder erklärt sich im ⓘ; die Ablage ist zu', async () => {
-    const fixture = await render([
-      rep(1), rep(2, { useForReview: false, useForExtension: true }), rep(3, { useForReview: false, useForPreparation: true }),
-      rep(4, { useForReview: false }), rep(5, { isShared: true, createdAt: new Date().toISOString() }),
-    ]);
+  it('eine Tabelle ohne Abschnitte; der Spaltenkopf sortiert, dreht um und kehrt zur Vorgabe zurück', async () => {
+    const fixture = await render([rep(1, { name: 'B', dueCount: 2 }), rep(2, { name: 'a', useForReview: false }), rep(3, { name: 'C', dueCount: 9, isShared: true })]);
     const el = fixture.nativeElement as HTMLElement;
-    const names = ['Review', 'Alternatives', 'SharedWithMe', 'Archive'].map(n => 'repertoire.list.section' + n);
-    expect(heads(el).map(h => names.find(n => h.querySelector('h2')!.textContent!.includes(n)))).toEqual(names);
-    expect(heads(el).map(h => h.querySelector('app-help-hint button')!.getAttribute('aria-label'))).toEqual(names.map(n => n + 'Hint'));
-    const cards = (section: string) => [...el.querySelectorAll(`.${section}-section .rep-name`)].map(n => n.textContent);
-    expect(cards('review')).toEqual(['Rep 1']);
-    expect(cards('alternatives').length).toBe(2);
-    expect(cards('alternatives')).toEqual(['Rep 2', 'Rep 3']);
-    const toggle = el.querySelector<HTMLButtonElement>('.archive-toggle')!;
-    expect([toggle.getAttribute('aria-expanded'), cards('archive').length]).toEqual(['false', 0]);
-    toggle.click();
-    fixture.detectChanges();
-    expect(cards('archive')).toEqual(['Rep 4']);
+    expect([el.querySelectorAll('[role=table]').length, el.querySelectorAll('.overview-section-head').length]).toEqual([1, 0]);
+    const head = (i: number) => el.querySelectorAll<HTMLButtonElement>('.sort-btn')[i], state = () => head(0).parentElement!.getAttribute('aria-sort');
+    expect([state(), ...names(el)]).toEqual(['none', 'B', 'a', 'C']);
+    head(0).click(); refresh(fixture);
+    expect([state(), ...names(el)]).toEqual(['ascending', 'a', 'B', 'C']);
+    head(0).click(); refresh(fixture);
+    expect([state(), ...names(el)]).toEqual(['descending', 'C', 'B', 'a']);
+    head(0).click(); refresh(fixture);
+    expect([state(), ...names(el)]).toEqual(['none', 'B', 'a', 'C']);
+    head(4).click(); refresh(fixture);
+    expect(names(el)).withContext('ohne Zahl unten').toEqual(['C', 'B', 'a']);
   });
 
-  it('die Suche findet auch in der Ablage', async () => {
-    const fixture = await render([rep(1), rep(2, { useForReview: false })]);
-    fixture.componentInstance.search = 'rep 2';
-    fixture.componentRef.changeDetectorRef.markForCheck();
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.archive-section .rep-name')?.textContent).toBe('Rep 2');
+  it('Prep abwählen: Zeile weg, Chip holt sie zurück, Zahlen der Reiter folgen', async () => {
+    const fixture = await render([rep(1, { lineColor: 'w' }), rep(2, { lineColor: 'b', isPreparation: true }), rep(3, { lineColor: 'b', chessableCourseId: '5' })]);
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('.filters-toggle')!.click(); refresh(fixture);
+    const boxes = [...el.querySelectorAll<HTMLInputElement>('.type-filter input')];
+    expect(boxes.length).withContext('nur vorhandene Arten').toBe(3);
+    boxes[2].click(); refresh(fixture);
+    expect(names(el)).toEqual(['Rep 1', 'Rep 3']);
+    expect([...el.querySelectorAll('.tab-count')].map(n => n.textContent)).toEqual(['2', '1', '1']);
+    el.querySelector<HTMLButtonElement>('.filter-chip')!.click(); refresh(fixture);
+    expect(names(el).length).toBe(3);
+  });
+
+  it('einzelne Zeile ausblenden: gezählt, auf Knopfdruck und in der Suche wieder da', async () => {
+    const fixture = await render([rep(1), rep(2)]), comp = fixture.componentInstance, el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.hidden-toggle')).toBeNull();
+    comp.toggleHidden(comp.repertoires[1]); refresh(fixture);
+    expect(names(el)).toEqual(['Rep 1']);
+    el.querySelector<HTMLButtonElement>('.hidden-toggle')!.click(); refresh(fixture);
+    expect([names(el).length, el.querySelectorAll('.is-hidden').length]).toEqual([2, 1]);
+    comp.showHidden = false; comp.search = 'rep 2'; refresh(fixture);
+    expect(names(el)).toEqual(['Rep 2']);
+    comp.search = ''; comp.toggleHidden(comp.repertoires[1]); refresh(fixture);
+    expect([names(el).length, el.querySelector('.hidden-toggle')]).toEqual([2, null]);
+  });
+
+  it('Spaltenköpfe stehen über ihren Spalten, nichts ragt aus der Zeile', async () => {
+    const fixture = await render([rep(1, { lineColor: 'both', useForExtension: true, useForPreparation: true, dueCount: 1234, lastTrainedAt: '2026-12-01' })]);
+    const el = fixture.nativeElement as HTMLElement;
+    for (const [lang, width] of [['de', 768], ['de', 900], ['de', 1100], ['de', 1240], ['hu', 768], ['hr', 1100]] as const) {
+      await useRealTranslations(lang); refresh(fixture);
+      inFrame(el, width, root => {
+        const cells = (sel: string) => [...root.querySelectorAll<HTMLElement>(sel + ' > *')].filter(c => c.offsetParent !== null).map(c => c.getBoundingClientRect());
+        const head = cells('.row-head'), row = cells('.rep-card');
+        expect(head.length).withContext(`${width}`).toBe(row.length);
+        expect(row[0].width).withContext(`Name bei ${width}`).toBeGreaterThan(150);
+        head.slice(1, -1).forEach((h, i) => expect(h.right <= row[i + 2].left + 1).withContext(`${width}, Spalte ${i + 1}`).toBeTrue());
+      });
+    }
   });
 
   it('jede Zeile führt ins Training, mit der Zahl fälliger Linien nur, wenn etwas fällig ist', async () => {
@@ -594,7 +635,7 @@ describe('RepertoireListComponent: ganze Zeile klickbar', () => {
     const { card } = await render(() => of([rep(1)]));
     const open = card.querySelector<HTMLElement>('a.rep-open')!;
     expect(open.getAttribute('href')).withContext('echter Link: Mittelklick und „in neuem Tab öffnen“').toBe('/repertoires/1');
-    expect(card.querySelectorAll('.rep-due, .ext-badge, .stale-badge, [aria-haspopup="menu"]').length).toBe(4);
+    expect(card.querySelectorAll('.rep-due, .ext-badge, .stale-badge, [aria-haspopup="menu"]').length).toBe(5);
     expectWholeTileClickable(card, open);
   });
 
@@ -610,7 +651,7 @@ describe('RepertoireListComponent: ganze Zeile klickbar', () => {
     const { fixture, card, went, training } = await render(() => of([rep(1)]));
     clickCenter(card.querySelector('[aria-haspopup="menu"]')!);
     fixture.detectChanges();
-    expect(document.querySelectorAll('.mat-mdc-menu-item').length).withContext('Menü offen').toBe(9);
+    expect(document.querySelectorAll('.mat-mdc-menu-item').length).withContext('Menü offen').toBe(10);
     // Auch der Menüpunkt „Reihenfolge im Training“ (0.996.0) ist ein Nebenelement: er liegt (im Overlay) über der Karte und
     // öffnet seinen Dialog, nicht das Repertoire.
     const openTrainOrder = spyOn(fixture.componentInstance, 'openTrainOrder');
@@ -652,7 +693,7 @@ describe('RepertoireListComponent Stale-while-revalidate', () => {
       cachedList: () => cached,
       list: () => ({ subscribe: (o: { next: (v: any[]) => void }) => { emit = o.next; } }),
     } as any;
-    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const comp = build(repertoireService, {} as any, {} as any, {} as any, {} as any, {} as any);
     comp.ngOnInit();
     expect(comp.loading).toBeFalse();
     expect(comp.repertoires).toEqual(cached);
@@ -663,7 +704,7 @@ describe('RepertoireListComponent Stale-while-revalidate', () => {
 
   it('ohne Zwischenstand (erstes Öffnen) mit Ladekreis', () => {
     const repertoireService = { cachedList: () => null, list: () => ({ subscribe: () => undefined }) } as any;
-    const comp = new RepertoireListComponent(repertoireService, {} as any, {} as any, {} as any, {} as any, {} as any);
+    const comp = build(repertoireService, {} as any, {} as any, {} as any, {} as any, {} as any);
     comp.ngOnInit();
     expect(comp.loading).toBeTrue();
   });
@@ -722,6 +763,7 @@ describe('RepertoireListComponent Sperre eigener Änderungen', () => {
     expect(badge.getAttribute('aria-label')).toBe('repertoire.lock.badge');
     expect(badge.getAttribute('aria-hidden')).toBe('false');
     expect(r.info).not.toHaveBeenCalled();
+    r.http.match('/api/view-state/repertoire.list');
     r.http.match('/api/repertoires/reprocess/status'); // Banner, hier ohne Belang
     r.http.verify();
   });

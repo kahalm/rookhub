@@ -7,6 +7,7 @@ using RookHub.Api.Exceptions;
 using RookHub.Api.Models;
 using RookHub.Api.Services.Chessable;
 using RookHub.Api.Services.Courses;
+using RookHub.Api.Services.Prep;
 using RookHub.Api.Services.Social;
 using RookHub.Api.DTOs.Repertoires;
 
@@ -125,6 +126,10 @@ public class RepertoireService
                 Color = r.Color
             })
             .ToListAsync();
+
+        var opponents = await _db.Repertoires.Where(r => r.UserId == userId && r.OpponentJson != null)
+            .ToDictionaryAsync(r => r.Id, r => r.OpponentJson);
+        foreach (var r in owned) r.IsPreparation = PrepHistoryService.IsPreparation(r.Name, opponents.GetValueOrDefault(r.Id));
 
         // Von anderen mit mir geteilte Repertoires (Sektion „Mit mir geteilt" + „von X"-Badge).
         var shared = await _db.RepertoireShares

@@ -150,6 +150,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_sw_recovery_reload', 'Service-Worker-Wiederanlauf (technisch)'),
   d('rh.ebooks.', 'E-Book-Leser: Breite, Schrift, Layout, Lösestil, Weiter', true),
   d('rh.reading.commentsInText', 'Leseansicht: Kommentare im Text statt neben dem Brett'),
+  u('rh.repertoire.listView', 'Repertoire-Übersicht: Sortierung, Filter und ausgeblendete Repertoires'),
   d('rh.repertoire.linesBoard', 'Linienliste: Brett am Handy zeigen'),
   d('rh.repertoire.treeArrows', 'Baum-Pfeile'),
   d('rh.repertoire.treeSort', 'Gesamtbaum: Reihenfolge der Züge'),

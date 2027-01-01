@@ -2556,10 +2556,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Markieren für Flashcards nur nach „Linien für Flashcards auswählen“, sonst einzeln im ⋮ der Zeile. Ab 768 px Brett und Liste nebeneinander; darunter
   beginnt die Liste sofort, „Brett“ neben der Suche klappt das Brett auf (gemerkt je Gerät).
 - **Repertoire-Übersicht**: Listen-Seite nach 5.3 mit den Reitern Alle | Weiß | Schwarz (nur wenn es verschiedene Farben gibt; „beide“ zählt zu
-  jeder). Abschnitte nach Zweck in fester Reihenfolge: Wiederholen, Alternativen, Mit mir geteilt, Ablage; darin zuletzt Geübtes oder
-  Angelegtes oben. Die Ablage steht unten und ist zu; ihr Kopf ist der Knopf (44 px, Zahl dahinter), beim Suchen und Filtern ist sie offen.
-  Zeile: Name (darunter Art, Freigabe, Beschreibung), Farbe, Symbole (`extension` RepCheck, `person_search` Gegnervorbereitung, `public`,
-  `lock`, `cloud_done` offline), „Zuletzt geübt“, Knopf „14 fällig“ (getönt) oder „Üben“ (umrandet). Offline speichern steht im ⋮.
+  jeder). Eine Tabelle ohne Abschnitte: Klick auf einen Spaltenkopf sortiert, der zweite dreht um, der dritte stellt die Vorgabe her (zuletzt
+  Geübtes oder Angelegtes oben); Zeilen ohne Wert stehen immer unten. „Filter“: Art als Kästchen (Eigenes, Kurs, Prep, Geteilt), Verwendung als
+  Auswahl, am Handy dazu „Sortieren nach“. „Ausblenden“ im ⋮ nimmt eine Zeile heraus; neben den Chips steht dann „3 ausgeblendet“ als Schalter, der
+  sie blass wieder zeigt. Sortierung, Filter und Ausgeblendetes gelten je Konto.
+  Zeile: Name (darunter Kategorie, Freigabe, Beschreibung), Art (ab 900 px), Farbe, Verwendung und Merkmale als Symbole (ab 1100 px; `event_repeat`
+  Wiederholen, `extension` RepCheck, `person_search` Gegnervorbereitung, `public`, `lock`, `cloud_done` offline), „Zuletzt geübt“, Knopf „14 fällig“ (getönt) oder „Üben“ (umrandet). Offline speichern steht im ⋮.
 - **Lochfinder über mehrere Repertoires** (`/repertoires/holes`): links Brett, rechts dasselbe Werkzeug wie im einzelnen Repertoire; darüber eine graue Zeile,
   dass die Auswahl des Gesamtbaums gilt, mit Link „Auswahl ändern“. „Im Gesamtbaum“ steht als Rahmenknopf unter dem Brett, erst mit gewähltem Loch.
   Unter 900 px untereinander, das Brett bis zum ersten gewählten Loch unten. Einstieg: ☰, Symbol `travel_explore` im Gesamtbaum (am Handy im Reiter „Optionen“)
@@ -3194,6 +3196,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
 | 2026-12-31 | offen | RookHub, Linien-Seite eines Repertoires: beschriftete Reiter statt Symbolen, Suche, je Linie Stand und „Üben“/„Lernen“, Seltenes im ⋮; am Handy beginnt die Liste vor dem Brett (5.3, 8.1) | Üben einer Linie lag hinter zwei Tipps, die Liste am Handy unter dem Brett | Issue #71 |
+| 2027-01-01 | offen | RookHub, Repertoire-Übersicht: eine sortierbare Tabelle mit Filtern nach Art und Verwendung statt Abschnitten, einzelne Zeilen ausblendbar (8.1) | Gerade nicht wichtige Vorbereitungen standen zwischen dem, was man übt | Nutzerwunsch 01.01. |
 | 2026-12-31 | offen | RookHub, Repertoire-Übersicht und Partienliste als Zeilen mit dem nächsten Schritt als Knopf (5.3 „Listen-Seiten“, 8.1); „Letzte Woche“ entfällt, Filter auf jeder Breite hinter einem Knopf | Karten verschieden hoch, Kennzahlen nicht vergleichbar, Üben erst nach dem Öffnen | Issue #71 |
 | 2026-12-31 | offen | RookHub, Repertoire-Trainer: „Abgefragt wird: Ganze Linie / Nur die Stellung“ im Dialog „Reihenfolge im Training“; Zug aus einem anderen eigenen Repertoire ist kein Fehler (8.1) | Der Lernstand hängt an der Stellung, nicht mehr an der Linie | Issue #7 |
 | 2026-12-31 | offen | RookHub, Repertoire-Übersicht nach Zweck gegliedert, Farbfilter, Zahl fälliger Linien; Bearbeiten-Dialog mit drei Schaltern „Verwenden für“ (8.1) | RepCheck und Vorbereitung hingen an einem Schalter, Fälliges war nicht zu sehen | Issue #1 |
