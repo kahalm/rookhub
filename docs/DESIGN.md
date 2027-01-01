@@ -3197,6 +3197,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2027-01-01 | Repertoire-Trainer | Kommentarfeld beim Abfragen so hoch wie sein Text, es rollt erst bei voller Spalte (8.1) | Es war immer 72 px hoch, darunter blieb die Spalte leer | Testrückmeldung |
 | 2027-01-01 | Repertoire-Trainer | Zweites Brett beim Abfragen in eigener Spalte über die ganze Höhe, Seite so breit wie beim Lernen (8.1) | Es hing an der Kommentarzeile und war winzig und abgeschnitten | Testrückmeldung |
 | 2027-01-01 | Repertoire-Trainer | Zweites Brett auch beim Abfragen (nach der Linie) und ein Knopf dafür unter dem Brett (8.1) | Es war nur beim Lernen da und nur in den Einstellungen zu finden | Testrückmeldung |
 | 2027-01-01 | offen | Listen-Seiten (5.3): wenige Filterfelder stehen mit Platz offen neben der Suche, zuerst bei den Repertoires | Ein Klick zum Aufklappen und eine zweite Zeile sind unnötig, wenn alles hinpasst | Wunsch User |

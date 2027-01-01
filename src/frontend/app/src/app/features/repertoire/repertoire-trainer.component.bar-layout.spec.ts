@@ -166,6 +166,15 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
     });
   }
 
+  it('ohne zweites Brett: der Kommentar ist so hoch wie sein Text und rollt erst, wenn die Spalte voll ist', async () => {
+    for (const [absaetze, rollt] of [[1, false], [5, false], [40, true]] as const) {
+      const doc = await render(1288, 720, absaetze), feld = doc.getElementById('text')!, [text, zuege, weiter] = ['text', 'zuege', 'weiter'].map(id => rect(doc, id));
+      expect(feld.scrollHeight > feld.clientHeight).withContext(`${absaetze} Absätze`).toBe(rollt);
+      if (rollt) expect(text.height).toBeGreaterThan(200);
+      expect([zuege.top >= text.bottom, zuege.bottom <= weiter.top, weiter.bottom <= 720]).toEqual([true, true, true]);
+    }
+  });
+
   // Das Brett hing an der Kommentarzeile: mit kurzem Kommentar blieben ihm 75 px Höhe. `mindestens` = Kantenlänge (100 px gehen an Leiste und Zeile).
   for (const [w, h, mindestens] of [[1280, 720, 260], [1568, 745, 290], [1920, 950, 390]]) {
     it(`${w} × ${h}: zweites Brett mit kurzem wie langem Kommentar mindestens ${mindestens} px groß, neben Kommentar und Zügen`, async () => {
