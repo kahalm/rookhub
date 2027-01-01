@@ -12,6 +12,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { AuthService } from '../../../core/auth.service';
 import { MarkNotesDialogComponent } from '../../../shared/mark-position/mark-notes-dialog.component';
+import { inFrame } from '../../../testing/phone-frame';
 import { positionKey } from '../../../shared/mark-position/marked-positions.service';
 import { PreferencesService } from '../../../core/preferences.service';
 import { SnackbarService } from '../../../core/snackbar.service';
@@ -86,13 +87,39 @@ describe('SummaryGameBoardComponent', () => {
     expect(box.classList).toContain('rh-scroll-hint-y');
   });
 
-  it('einspaltig (flow): das Brett lässt Platz für die Knopfleiste, höchstens Fensterhöhe − 320 px (d15)', () => {
+  it('einspaltig (flow): das Brett lässt Platz für die Knopfleiste, höchstens Fensterhöhe − 336 px (d15, d16)', () => {
     document.body.appendChild(el());
     fixture.componentRef.setInput('flow', true);
     fixture.detectChanges();
     const w = el().querySelector('.board-box')!.getBoundingClientRect().width;
-    expect(Math.round(w)).toBe(Math.max(240, window.innerHeight - 320));
+    expect(Math.round(w)).toBe(Math.max(240, window.innerHeight - 336));
     el().remove();
+  });
+
+  it('d16: Knopfleiste am Handy auf einer Mittellinie, ◀ ▶ ≥ 44 px, bis 320 px Seitenbreite einzeilig in der Karte', () => {
+    // Angemeldet kommt „Gemeinsam analysieren“ als siebter Knopf dazu.
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({ imports: [SummaryGameBoardComponent], providers: [...MARK_HTTP, provideTranslateService({ fallbackLang: 'en' }),
+      { provide: AuthService, useValue: { currentUser: { userId: 1 }, isLoggedIn: true } }, { provide: PreferencesService, useValue: prefs }] });
+    fixture = TestBed.createComponent(SummaryGameBoardComponent);
+    fixture.componentRef.setInput('pgn', PGN);
+    fixture.detectChanges();
+    for (const width of [390, 320]) {
+      inFrame(el(), width, root => {
+        root.style.cssText = `display:block;width:${width - 32}px`;   // 16 px Seitenrand je Seite
+        const nav = root.querySelector('.nav')!, card = root.querySelector('.side-card')!.getBoundingClientRect();
+        const buttons = Array.from(nav.querySelectorAll('button')).map(b => b.getBoundingClientRect());
+        expect(buttons.length).toBe(7);
+        const mid = buttons.map(r => r.top + r.height / 2);
+        expect(Math.max(...mid) - Math.min(...mid)).withContext(`${width}`).toBeLessThan(1);
+        for (const s of ['.nav-back', '.nav-forward']) {
+          const r = nav.querySelector(s)!.getBoundingClientRect();
+          expect(Math.min(r.width, r.height)).toBeGreaterThanOrEqual(44);
+        }
+        expect(Math.min(...buttons.map(r => r.left))).withContext(`${width}`).toBeGreaterThanOrEqual(card.left);
+        expect(Math.max(...buttons.map(r => r.right))).withContext(`${width}`).toBeLessThanOrEqual(card.right);
+      });
+    }
   });
 
   it('blättert mit den Knöpfen und bleibt an den Enden stehen', () => {

@@ -76,14 +76,14 @@ public class TrainingVideoImporter
         if (string.IsNullOrEmpty(videoFile)) videoFile = null;
         else if (Path.GetFileName(videoFile) != videoFile || videoFile.Contains(".."))
         {
-            warnings.Add($"Videodatei „{videoFile}“ ist kein reiner Dateiname — ignoriert.");
+            warnings.Add($"Videodatei „{videoFile}“ ist kein reiner Dateiname – ignoriert.");
             videoFile = null;
         }
         var videoFound = videoFile != null && !string.IsNullOrWhiteSpace(_options.VideoRoot)
             && File.Exists(Path.Combine(_options.VideoRoot, videoFile));
         if (videoFile != null && !videoFound)
             warnings.Add(string.IsNullOrWhiteSpace(_options.VideoRoot)
-                ? "Kein Video-Ordner eingestellt (TrainingVideos__VideoRoot) — Video nicht geprüft."
+                ? "Kein Video-Ordner eingestellt (TrainingVideos__VideoRoot) – Video nicht geprüft."
                 : $"Video „{videoFile}“ liegt (noch) nicht im Video-Ordner.");
 
         var lesson = new TrainingLesson
@@ -103,10 +103,10 @@ public class TrainingVideoImporter
         foreach (var g in file.Games ?? new())
         {
             var key = Cut(g.Id?.Trim(), 32);
-            if (string.IsNullOrEmpty(key)) { warnings.Add($"Partie {pos + 1} ohne „id“ — übersprungen."); continue; }
-            if (!keys.Add(key)) { warnings.Add($"Partie „{key}“ doppelt — zweite übersprungen."); continue; }
+            if (string.IsNullOrEmpty(key)) { warnings.Add($"Partie {pos + 1} ohne „id“ – übersprungen."); continue; }
+            if (!keys.Add(key)) { warnings.Add($"Partie „{key}“ doppelt – zweite übersprungen."); continue; }
             var kind = g.Kind?.Trim().ToLowerInvariant();
-            if (kind == null || !Kinds.Contains(kind)) { warnings.Add($"Partie „{key}“: Art „{g.Kind}“ unbekannt — als „lesson“."); kind = "lesson"; }
+            if (kind == null || !Kinds.Contains(kind)) { warnings.Add($"Partie „{key}“: Art „{g.Kind}“ unbekannt – als „lesson“."); kind = "lesson"; }
             var conf = g.MatchConfidence?.Trim().ToLowerInvariant();
             lesson.Games.Add(new TrainingLessonGame
             {
@@ -134,7 +134,7 @@ public class TrainingVideoImporter
         {
             var owned = await _db.SavedGames.Where(s => gameIds.Contains(s.Id) && s.UserId == ownerId).Select(s => s.Id).ToListAsync(ct);
             foreach (var missing in gameIds.Except(owned))
-                warnings.Add($"RookHub-Partie {missing} gehört nicht zu diesem Konto oder fehlt — Trainerkommentare erscheinen dort nicht.");
+                warnings.Add($"RookHub-Partie {missing} gehört nicht zu diesem Konto oder fehlt – Trainerkommentare erscheinen dort nicht.");
         }
 
         // Segmente
@@ -143,7 +143,7 @@ public class TrainingVideoImporter
         foreach (var s in file.Segments ?? new())
         {
             var start = TrainingTime.ParseSeconds(s.T);
-            if (start == null) { warnings.Add($"Segment {pos + 1}: Zeit „{s.T}“ unlesbar — übersprungen."); pos++; continue; }
+            if (start == null) { warnings.Add($"Segment {pos + 1}: Zeit „{s.T}“ unlesbar – übersprungen."); pos++; continue; }
             string? fen = null, board = null;
             if (!string.IsNullOrWhiteSpace(s.Fen))
             {
@@ -152,7 +152,7 @@ public class TrainingVideoImporter
                 if (fen == null || board == null)
                 {
                     invalidFens++;
-                    if (invalidFens <= 5) warnings.Add($"Segment {s.T}: FEN ungültig — ohne Stellung eingelesen.");
+                    if (invalidFens <= 5) warnings.Add($"Segment {s.T}: FEN ungültig – ohne Stellung eingelesen.");
                     fen = null; board = null;
                 }
             }

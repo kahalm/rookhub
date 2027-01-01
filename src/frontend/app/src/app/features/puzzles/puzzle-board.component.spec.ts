@@ -1499,7 +1499,7 @@ describe('PuzzleBoardComponent Auflagen liegen auf dem gezeichneten Brett', () =
     });
   }
 
-  it('200 bis unter 300 px: kleine Koordinaten (cg-small), ab 300 px nicht (d15-rk-koordinaten-kleine-bretter)', async () => {
+  it('200 bis unter 300 px: kleine Koordinaten (cg-small), ab 304 px nicht (d15-rk-koordinaten-kleine-bretter)', async () => {
     const fixture = TestBed.createComponent(SizeHost);
     fixture.componentInstance.width.set(264);
     fixture.autoDetectChanges();
@@ -1507,8 +1507,8 @@ describe('PuzzleBoardComponent Auflagen liegen auf dem gezeichneten Brett', () =
     const el = fixture.nativeElement as HTMLElement;
     const small = () => [el.querySelector('.cg-wrap')!.classList.contains('cg-small'), getComputedStyle(el.querySelector('coords')!).fontSize];
     expect(small()).toEqual([true, '9px']);
-    // 303 und 299 px zeichnen beide 296 px breit: die Klasse folgt trotzdem dem Platz.
-    for (const [width, want] of [[303, [false, '12px']], [299, [true, '9px']], [320, [false, '12px']]] as const) {
+    // 300 bis 303 px Platz zeichnen 296 px: es zählt das gezeichnete Brett.
+    for (const [width, want] of [[304, [false, '12px']], [303, [true, '9px']], [300, [true, '9px']], [320, [false, '12px']]] as const) {
       fixture.componentInstance.width.set(width);
       fixture.detectChanges();
       await frames(5);

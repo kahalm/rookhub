@@ -1,4 +1,4 @@
-import { STATUS_LABEL, ageClass, attendanceText, byInitial, dateNeighbours, dayText, parseDay, emptyInput, firstPhone, formatBirth, formatLinkCode, fullName, isoDate, longDate, nameHead, nameTail, parseBirth, shortDate, sortName, telHref, trainingDate, trainsToday, weekdayDate, weekdayName, weekdayText } from './club-format';
+import { STATUS_LABEL, ageClass, attendanceText, byInitial, dateNeighbours, dayText, parseDay, emptyInput, firstPhone, formatBirth, formatLinkCode, fullName, isoDate, nameHead, nameTail, parseBirth, shortDate, sortName, telHref, trainingDate, trainsToday, weekdayDate, weekdayName, weekdayText } from './club-format';
 
 describe('club-format', () => {
   it('Blättern: die Einheit davor und danach — der Tag, für den die Liste aufgeht, zählt als letzter Halt mit', () => {
@@ -87,8 +87,6 @@ describe('club-format', () => {
     expect(isoDate(new Date(2026, 8, 25, 23, 30))).toBe('2026-09-25');
     expect(shortDate('2026-09-25')).toBe('Fr 25.09.');
     expect(weekdayDate('2026-09-25')).toBe('Fr 25.09.2026');
-    expect(longDate('2026-09-25')).toBe('Freitag, 25. September 2026');
-    expect(longDate('2026-01-02')).toBe('Freitag, 2. Jänner 2026');
   });
 
   // UI-Sweep 2026-11-10 (d10-c-anwesenheit-datum-langform)

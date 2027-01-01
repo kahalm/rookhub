@@ -270,7 +270,7 @@ public class ClubService
             var own = await OwnGroupIdsAsync(actor, ct);
             var mine = wanted.Where(own.Contains).ToList();
             if (mine.Count == 0)
-                throw new DomainValidationException("Wähle mindestens eine deiner Gruppen — sonst siehst du das Kind nicht mehr.");
+                throw new DomainValidationException("Wähle mindestens eine deiner Gruppen – sonst siehst du das Kind nicht mehr.");
             target = m.Groups.Select(g => g.GroupId).Where(id => !own.Contains(id)).Concat(mine).ToList();
         }
 
@@ -503,7 +503,7 @@ public class ClubService
     public async Task<ClubLinkCodeDto> CreateLinkCodeAsync(ClubActor actor, int memberId, CancellationToken ct = default)
     {
         var m = await LoadVisibleAsync(actor, memberId, ct);
-        if (m.LinkedUserId != null) throw new ConflictException("Es ist schon ein Konto verknüpft — erst trennen.");
+        if (m.LinkedUserId != null) throw new ConflictException("Es ist schon ein Konto verknüpft – erst trennen.");
         m.LinkCode = NewLinkCode();
         m.LinkCodeExpires = _utcNow().Add(LinkCodeLifetime);
         await _db.SaveChangesAsync(ct);
@@ -810,7 +810,7 @@ public class ClubService
         }
         else if (sameDay != null)
         {
-            throw new ConflictException("An diesem Tag gibt es schon eine Einheit der Gruppe — lade den Tag neu, bevor du speicherst.");
+            throw new ConflictException("An diesem Tag gibt es schon eine Einheit der Gruppe – lade den Tag neu, bevor du speicherst.");
         }
         else
         {

@@ -210,7 +210,7 @@ export class TurnierAdminComponent implements OnInit {
       this.startImpersonation(u);
       return;
     }
-    this.confirm.ask('turnierAdmin.confirmAdmin', { name: u.username })
+    this.confirm.ask('turnierAdmin.confirmAdmin', { name: u.username }, { confirm: this.translate.instant('admin.users.impersonate') })
       .subscribe(ok => { if (ok) this.startImpersonation(u); });
   }
 

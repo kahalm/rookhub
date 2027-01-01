@@ -20,7 +20,13 @@
 
 /* Ansichts-, Misch- und Druckknopf brechen gemeinsam unter den Titel (DESIGN 5.1). */
 .header-actions { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-left: auto; }
-@media (max-width: 599.98px) { .header-actions { flex-basis: 100%; margin-left: 0; } }
+@media (max-width: 599.98px) {
+  .header-actions { flex-basis: 100%; margin-left: 0; }
+  /* Neben der Moduswahl nur das Symbol (DESIGN 5.4), sonst stünde „Drucken“ allein in einer dritten Zeile. */
+  .fc-print-text { display: none; }
+  .fc-print { min-width: 44px; width: 44px; height: 44px; padding: 0; border-radius: 50%; }
+  .fc-print mat-icon { margin: 0; }
+}
 .fc-hint { font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); margin: 0.4rem 0 1rem; }
 /* Der ?-Knopf trägt selbst 55 % Deckkraft: auf on-surface-variant läge er hell unter 3:1. */
 .fc-hint app-help-hint { color: var(--mat-sys-on-surface); }
@@ -38,12 +44,10 @@
   background: white;
   color: black;
   color-scheme: light;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0;
   margin-bottom: 1.25rem;
   border: 1px dashed color-mix(in srgb, currentColor 25%, transparent);
 }
+.fc-row { display: grid; grid-template-columns: 1fr 1fr; }
 .fc-card {
   border: 1px dashed color-mix(in srgb, currentColor 25%, transparent);
   padding: 4mm;
@@ -62,7 +66,14 @@
 /* Auf Papier gibt es keinen Tooltip: dort bricht der Kopf um, statt zu kürzen; das Kapitel rückt bei Platzmangel darunter. */
 .fc-sheet .fc-card-head { flex-wrap: wrap; align-items: baseline; }
 .fc-sheet .fc-heading, .fc-sheet .fc-chapter { min-width: 0; max-width: none; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
-.fc-board { width: 100%; max-width: 82mm; margin: 0 auto; }
+/* Bretter einer Reihe auf einer Linie, direkt unter dem höchsten Kartenkopf: beide Karten teilen sich die Zeilen Kopf, Brett
+   und Rest. Ohne subgrid (Chromium vor 117, Boox) stehen sie stattdessen unten bündig. */
+.fc-board { width: 100%; max-width: 82mm; margin: auto auto 0; }
+@supports (grid-template-rows: subgrid) {
+  .fc-row--front { grid-template-rows: auto auto 1fr; }
+  .fc-card--front { display: grid; grid-row: span 3; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; }
+  .fc-card--front .fc-board { margin: 0 auto; }
+}
 .fc-turnhint { text-align: center; font-size: 0.72rem; opacity: 0.55; margin-top: 1.5mm; }
 
 .fc-notation {
@@ -72,6 +83,14 @@
 .fc-closing { font-size: 0.8rem; line-height: 1.45; margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .fc-closing--empty { opacity: 0.6; font-style: italic; }
 
+/* Vorschau im Kartenraster des Ausdrucks: ab 900 px dessen feste Zeilen, darunter jede Zeile mindestens im
+   Seitenverhältnis der gedruckten Karte (95 × 135 mm) — dort wächst nur die Zeile mit dem langen Text, statt ihn abzuschneiden. */
+@media screen and (min-width: 900px) { .fc-row { height: 135mm; } }
+@media screen and (max-width: 899.98px) {
+  .fc-sheet { container-type: inline-size; }
+  .fc-row { min-height: 74cqw; }   /* 71 + Platz für einen zweizeiligen Kopf am schmalen Handy */
+}
+
 @media print {
   /* Nur die Blätter drucken; App-Chrome (Navbar/Footer blendet die Seite selbst aus). */
   .fc-toolbar, .fc-hint { display: none; }
@@ -80,9 +99,9 @@
     page-break-after: always;
     margin: 0;
     border: none;
-    /* Feste Kartenhöhe: A4 (297mm) − Druckränder ⇒ 2 Zeilen à ~135mm. */
-    grid-template-rows: 135mm 135mm;
   }
+  /* Feste Kartenhöhe: A4 (297mm) − Druckränder ⇒ 2 Zeilen à ~135mm. */
+  .fc-row { height: 135mm; }
   .fc-card { border: 1px dashed #bbb; }
 }
 

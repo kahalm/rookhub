@@ -13,6 +13,7 @@ import { interval } from 'rxjs';
 import { AnalysisJob, AnalysisJobLive, AnalysisJobsService } from '../analysis/analysis-jobs.service';
 import { mapBrokerLine, toDisplayLines } from '../analysis/engine-lines.util';
 import type { EngineAnalyseLine } from '../analysis/external-engine.service';
+import { JobErrorPipe } from '../analysis/job-error.util';
 import { DeepKind, DeepLine, DeepStored, deepAhead, deepProgress, prunedEarly } from './deep-analysis.util';
 
 export interface DeepAnalysisDialogData {
@@ -41,7 +42,7 @@ class DeepSide {
   selector: 'app-deep-analysis-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DecimalPipe, RouterLink, MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslatePipe, SanPipe],
+  imports: [DecimalPipe, RouterLink, MatDialogModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslatePipe, SanPipe, JobErrorPipe],
   template: `
     <h2 mat-dialog-title>{{ 'games.deep.title' | translate }}</h2>
     <mat-dialog-content>
@@ -82,7 +83,7 @@ class DeepSide {
             }
           </ol>
           @if (s.kind === 'lc0' && noLc0()) { <p class="muted">{{ 'games.deep.noLc0' | translate }}</p> }
-          @if (j?.lastError && j?.status !== 'done') { <p class="error">{{ j?.lastError }}</p> }
+          @if (j?.lastError && j?.status !== 'done') { <p class="error">{{ j?.lastError | jobError }}</p> }
         </section>
       }
       @if (sides[0].open || sides[1].open) { <p class="muted small">{{ 'games.deep.keeps' | translate }}</p> }

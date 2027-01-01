@@ -803,6 +803,19 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     });
   });
 
+  it('Handy: „Zurück“ ist nur der Pfeil neben dem Titel, keine eigene Zeile', async () => {
+    const { el, detect } = await render({ canManage: false });
+    await useRealTranslations('de');
+    detect();
+    for (const width of [390, 360]) inFrame(el, width, root => {
+      const back = root.querySelector('.back-btn')!.getBoundingClientRect(), title = root.querySelector('.page-title')!.getBoundingClientRect();
+      expect(back.width).toBeGreaterThanOrEqual(44);
+      expect(back.width).toBeLessThan(60);
+      expect(title.left).withContext(width + ' px').toBeGreaterThanOrEqual(back.right);
+      expect(title.top).toBeLessThan(back.bottom);
+    });
+  });
+
   it('nur technische Schlagwörter → keine Zeile „Schlagwörter"', async () => {
     const { el } = await render({ tags: 'personal' });
     expect(el.querySelector('dd.tag-list')).toBeNull();

@@ -302,7 +302,7 @@ describe('EngineCardComponent', () => {
 
     component.remove();
 
-    expect(ask).toHaveBeenCalledWith('profile.engine.removeTokenConfirm');
+    expect(ask).toHaveBeenCalledWith('profile.engine.removeTokenConfirm', undefined, { confirm: 'common.delete' });
     http.expectNone(r => r.url === '/api/engine/credentials' && r.method === 'DELETE');
     expect(component.hasCredentials).toBeTrue();
   });

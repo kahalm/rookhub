@@ -12,9 +12,9 @@ describe('splitLinks', () => {
   });
 
   it('macht aus der Formular-Nachricht einen Link und behält Zeilenumbrüche im Text', () => {
-    const body = 'Formulare: Stapel 5 ist eingelesen:\n• Uebold, Jonathan – Manz, Dieter 1-0 — https://leaguehub.oberschmid.homes/verein/formular/120\nUnsicherheiten stehen dort.';
+    const body = 'Formulare: Stapel 5 ist eingelesen:\n• Uebold, Jonathan – Manz, Dieter 1-0 – https://leaguehub.oberschmid.homes/verein/formular/120\nUnsicherheiten stehen dort.';
     expect(splitLinks(body)).toEqual([
-      { text: 'Formulare: Stapel 5 ist eingelesen:\n• Uebold, Jonathan – Manz, Dieter 1-0 — ' },
+      { text: 'Formulare: Stapel 5 ist eingelesen:\n• Uebold, Jonathan – Manz, Dieter 1-0 – ' },
       { text: 'https://leaguehub.oberschmid.homes/verein/formular/120', href: 'https://leaguehub.oberschmid.homes/verein/formular/120' },
       { text: '\nUnsicherheiten stehen dort.' },
     ]);

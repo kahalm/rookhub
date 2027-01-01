@@ -4,6 +4,7 @@ import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BOARD_THEMES, PIECE_SETS } from '../../puzzles/board-theme.util';
+import { EinkService } from '../../../core/eink.service';
 import { PreferencesService } from '../../../core/preferences.service';
 
 /**
@@ -27,6 +28,7 @@ import { PreferencesService } from '../../../core/preferences.service';
     <h2 mat-dialog-title>{{ 'calc.settings.title' | translate }}</h2>
     <mat-dialog-content>
       <div class="cs-label">{{ 'puzzles.theme.boardTheme' | translate }}</div>
+      @if (eink.enabled()) { <p class="cs-note" role="note">{{ 'puzzles.theme.einkBoard' | translate }}</p> }
       <div class="cs-chips">
         @for (t of boardThemes; track t.key) {
           <button type="button" class="cs-chip" [class.cs-chip--on]="prefs.boardTheme === t.key"
@@ -64,6 +66,7 @@ import { PreferencesService } from '../../../core/preferences.service';
     .cs-label { font-size: .78rem; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
                 color: var(--mat-sys-on-surface-variant); margin-bottom: 6px; }
     .cs-label--spaced { margin-top: 16px; }
+    .cs-note { margin: 0 0 8px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
     .cs-chips { display: flex; flex-wrap: wrap; gap: 6px; }
     .cs-chip {
       display: flex; align-items: center; gap: 6px;
@@ -77,11 +80,14 @@ import { PreferencesService } from '../../../core/preferences.service';
     .cs-preview span { flex: 1; }
     .cs-img, .cs-piece { width: 22px; height: 22px; border-radius: 4px; background-size: cover; background-position: center; }
     .cs-piece { background-size: contain; background-repeat: no-repeat; }
+    @media (pointer: coarse) { .cs-chips { gap: 8px; } .cs-chip { min-height: 44px; padding-inline: 8px 14px; } }
   `],
 })
 export class CalcSettingsDialogComponent {
   private ref = inject<MatDialogRef<CalcSettingsDialogComponent>>(MatDialogRef);
   prefs = inject(PreferencesService);
+  /** Im E-Ink-Modus übersteuert `_eink.scss` jedes Brett-Design; die Wahl gilt weiter für andere Geräte. */
+  readonly eink = inject(EinkService);
 
   readonly boardThemes = BOARD_THEMES;
   readonly pieceSets = PIECE_SETS;

@@ -446,7 +446,7 @@ public class WorksheetService
         var sheet = await LoadOwnAsync(userId, id);
         if (sheet == null) return null;
         if (sheet.IsClipboard)
-            throw new DomainValidationException("The clipboard cannot be shared — save it as a worksheet first.");
+            throw new DomainValidationException("The clipboard cannot be shared – save it as a worksheet first.");
         var sheetName = sheet.Name;
 
         var candidates = userIds.Distinct().ToList();
@@ -569,7 +569,7 @@ public class WorksheetService
     }
 
     private static ConflictException Conflict() =>
-        new("Someone else changed this worksheet in the meantime. It has been reloaded — please check and try again.")
+        new("Someone else changed this worksheet in the meantime. It has been reloaded – please check and try again.")
         { Code = ApiErrorCodes.WorksheetConflict };
 
     private static string Key(string fen, string orientation) => fen + '|' + orientation;

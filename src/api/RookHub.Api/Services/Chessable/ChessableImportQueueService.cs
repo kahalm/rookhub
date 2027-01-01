@@ -39,8 +39,8 @@ public class ChessableImportQueueService
     /// <summary>Sprechende „Bearer gesperrt"-Meldung für Lese-/Import-Endpoints bei offenem Breaker.</summary>
     public static string BlockedMessage(string? reason) =>
         string.IsNullOrWhiteSpace(reason)
-            ? "Chessable-Bearer gesperrt — bitte zuerst „Testen“ (Validität bestätigen)."
-            : $"Chessable-Bearer gesperrt ({reason}) — bitte zuerst „Testen“ (Validität bestätigen).";
+            ? "Chessable-Bearer gesperrt – bitte zuerst „Testen“ (Validität bestätigen)."
+            : $"Chessable-Bearer gesperrt ({reason}) – bitte zuerst „Testen“ (Validität bestätigen).";
 
     /// <summary>Markiert je Kurs, ob er vom User bereits als Repertoire bzw. Buch importiert wurde
     /// (Quelle: abgeschlossene ChessableImports) — Basis fürs Ausblenden der erledigten Buttons.</summary>

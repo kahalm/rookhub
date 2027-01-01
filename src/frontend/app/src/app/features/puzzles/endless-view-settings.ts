@@ -103,7 +103,7 @@ export class EndlessViewSettings {
         enPassantForced: this.h.prefs.enPassantForced,
       } as PuzzleSettingsDialogData,
       width: '360px',
-      maxWidth: '95vw',
+      maxWidth: '94vw',
     });
     ref.afterClosed().subscribe((result: PuzzleSettingsDialogResult | null) => {
       if (!result) return;

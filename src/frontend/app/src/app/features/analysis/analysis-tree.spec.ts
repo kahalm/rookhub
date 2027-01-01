@@ -104,7 +104,7 @@ describe('analysis-tree', () => {
     const root = createRoot(START);
     const e5 = play(root, 'e4 e5');
     expect(numberedSan(e5.parent!)).toBe('1.e4');
-    expect(numberedSan(e5)).toBe('1...e5');
+    expect(numberedSan(e5)).toBe('1…e5');
   });
 
   it('Start mit Schwarz am Zug (Puzzle-Analyse, FEN laden): Nummern und Paare aus der Start-FEN (F4-005)', () => {
@@ -113,7 +113,7 @@ describe('analysis-tree', () => {
     const nf6 = play(root, 'a6 Ba4 Nf6');
     const rows = buildMoveTable(root).map(it => `${(it as MoveRow).number}: ${cell((it as MoveRow).white)} | ${cell((it as MoveRow).black)}`);
     expect(rows).toEqual(['27: … | a6', '28: Ba4 | Nf6']);
-    expect(numberedSan(nf6.parent!.parent!)).toBe('27...a6');
+    expect(numberedSan(nf6.parent!.parent!)).toBe('27…a6');
     expect(numberedSan(nf6.parent!)).toBe('28.Ba4');
   });
 
@@ -134,7 +134,7 @@ describe('analysis-tree', () => {
     expect(rows).toEqual([
       '1: e4 | c5',
       '2: f4 | f6',
-      'V: 2...e6 3.g3 Nc6 ( 3...Na6 4.f5 Ke7 )',
+      'V: 2…e6 3.g3 Nc6 ( 3…Na6 4.f5 Ke7 )',
     ]);
   });
 

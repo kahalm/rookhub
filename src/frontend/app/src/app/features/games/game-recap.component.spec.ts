@@ -75,6 +75,16 @@ describe('GameRecapComponent', () => {
     expect(p.classList).not.toContain('open');
   });
 
+  it('Roast im Rückblick: Symbol mit Namen statt Emoji', () => {
+    fixture.componentRef.setInput('roast', 'Nett versucht.');
+    fixture.detectChanges();
+    const icon = host.querySelector('mat-icon.roast-icon')!;
+    expect(icon.textContent!.trim()).toBe('local_fire_department');
+    expect(icon.getAttribute('aria-label')).toBe('games.roast.title');
+    expect(icon.getAttribute('aria-hidden')).toBe('false');
+    expect(host.textContent).not.toContain('🔥');
+  });
+
   it('kurzer Text: ganz, ohne „Mehr", Antippen ändert nichts', () => {
     const p = render('b gewinnt nach 1...c5.');
     expect(p.querySelector('.clamp-text')!.textContent).toBe('b gewinnt nach 1...c5.');
@@ -97,5 +107,36 @@ describe('GameRecapComponent', () => {
     expect(host.querySelector('p.recap .clamp-text')!.textContent).toBe('Kurz.');
     expect(host.classList).toContain('has-text');
     http.verify();
+  });
+
+  it('veralteter Text: bleibt stehen, bis der neue ohne Neuladen erscheint', () => {
+    jasmine.clock().install();
+    try {
+      const http = TestBed.inject(HttpTestingController);
+      const shown = () => host.querySelector('p.recap .clamp-text')!.textContent;
+      const answer = (text: string, pending: boolean) => {
+        http.expectOne('/api/games/4/recap').flush({ available: true, hasAnalysis: true, text, pending });
+        fixture.detectChanges();
+      };
+      fixture.componentRef.setInput('own', true);
+      fixture.componentRef.setInput('gameId', 4);
+      fixture.componentRef.setInput('analysisDone', true);
+      fixture.detectChanges();
+      answer('Alt.', true);
+      expect(shown()).toBe('Alt.');
+
+      jasmine.clock().tick(15_000);
+      answer('Alt.', true);
+      expect(shown()).toBe('Alt.');
+
+      jasmine.clock().tick(15_000);
+      answer('Neu.', false);
+      expect(shown()).toBe('Neu.');
+
+      jasmine.clock().tick(60_000);
+      http.expectNone('/api/games/4/recap');
+    } finally {
+      jasmine.clock().uninstall();
+    }
   });
 });

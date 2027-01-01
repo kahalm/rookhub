@@ -39,7 +39,7 @@ Möglichkeit, die ersten paar Züge einzugeben."
   `docs/api/partie-zusammenfassung.md`) }` — OHNE PGN (das holt „Nachspielen": Vereinspartie
   `GET …/club/games/{id}` samt Bewertungen, Spielerkarte `GET …/round/{r}/games?team=<Heim>`). Mit Partie ist `canEditMoves = false`;
   ein alter Handeintrag kommt weiter als `moves` und `canDeleteMoves` (löschen darf, wer ihn auch ändern dürfte). Oberfläche:
-  `shared/board-game.component.ts` („Partie vorhanden · 81 Halbzüge · 1.e4 c5 2.Sf3 …", Nachspielen, Analyse per Einmal-Code, mit
+  `shared/board-game.component.ts` („Partie vorhanden · 41 Züge · 1.e4 c5 2.Sf3 …", Nachspielen, Analyse per Einmal-Code, mit
   `canEdit` Bearbeiten/Korrigieren — alle vier seit 0.727.2 als `.btn-link` auf einer Grundlinie, `.bg-actions` mit
   `align-items: baseline`; vorher waren Bearbeiten/Korrigieren nackte `<a>` in Browser-Linkfarbe ohne Polster und standen höher),
   `board-moves` mit `replaced` (grau „ersetzt durch die Partie", nur Löschen). In `lh-fixture`

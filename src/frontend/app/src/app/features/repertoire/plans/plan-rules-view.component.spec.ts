@@ -217,11 +217,13 @@ describe('PlanRulesViewComponent', () => {
       return el.querySelector<HTMLTextAreaElement>('form.edit textarea')!;
     };
     const submit = () => el.querySelector<HTMLButtonElement>('form.edit button[type=submit]')!.click();
+    const keep = () => count(el, 'button.keep');
+    expect(keep()).toBe(1);
     let area = await open();
-    expect(el.querySelector('button.keep')).withContext('nur noch das „Übernehmen“ im Formular').toBeNull();
+    expect(keep()).withContext('nur noch das „Übernehmen“ im Formular').toBe(0);
     [...el.querySelectorAll<HTMLButtonElement>('form.edit button')].at(-1)!.click();
     fixture.detectChanges();
-    expect(el.querySelector('button.keep')).not.toBeNull();
+    expect(keep()).toBe(1);
     area = await open();
     expect(area.value).toBe(el.querySelector('.sentence')!.textContent!.trim());
     submit();
@@ -233,6 +235,30 @@ describe('PlanRulesViewComponent', () => {
     store.save.calls.mostRecent().args[2]();
     fixture.detectChanges();
     expect(count(el, 'form.edit')).toBe(0);
+  });
+
+  // 390 px: Seite 358 px breit; 1240 px: Laptop.
+  for (const width of [358, 1240]) it(`„Umformulieren“ offen bei ${width} px: es bleibt stehen, „Verwerfen“ rückt nicht darunter, keine Lücke in der Knopfzeile (d16)`, async () => {
+    const fixture = create(0, c => c.rules.push(testRule({ key: 'w|f8|Be7|o:Nf3|-', group: 'w|f8|Be7', feature: 'o:Nf3', negated: true })), fakeSavedStore());
+    await useRealTranslations('de');
+    const el: HTMLElement = fixture.nativeElement;
+    el.style.width = `${width}px`;
+    fixture.detectChanges();
+    const tools = el.querySelector<HTMLElement>('section.kind app-plan-rule .tools')!;
+    const box = (sel: string) => { const r = tools.querySelector(sel)!.getBoundingClientRect(); return { left: r.left, right: r.right, top: r.top, bottom: r.bottom }; };
+    const before = box('button.reword');
+    tools.querySelector<HTMLButtonElement>('button.reword')!.click();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    expect(box('button.reword')).toEqual(before);
+    const dismiss = box('button.dismiss');
+    expect(dismiss.left >= before.right || dismiss.top >= before.bottom).withContext(JSON.stringify({ before, dismiss })).toBeTrue();
+    const shown = [...tools.querySelectorAll<HTMLElement>('button')].filter(b => !b.closest('form') && getComputedStyle(b).visibility === 'visible').map(b => b.getBoundingClientRect());
+    shown.forEach((r, i) => {
+      const prev = shown[i - 1];
+      const start = prev && Math.abs(prev.top - r.top) < 2 ? prev.right + 4 : tools.getBoundingClientRect().left;
+      expect(r.left).withContext(`Knopf ${i + 1} ohne Lücke davor`).toBeCloseTo(start, 0);
+    });
   });
 
   it('angefangenes Umformulieren eines Vorschlags steht nach dem Wechsel der Ansicht wieder da', async () => {

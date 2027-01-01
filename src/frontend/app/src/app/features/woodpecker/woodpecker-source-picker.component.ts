@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, DestroyRef, inject, input, output, signal } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, Injector, input, output, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -12,7 +12,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SnackbarService } from '../../core/snackbar.service';
 import { CourseChapter, CourseListItem, CourseService } from '../courses/course.service';
-import { Ebook, EbookService } from '../ebooks/ebook.service';
+import { Ebook, EbookService, ebookAuthor } from '../ebooks/ebook.service';
 import { WoodpeckerSource } from './woodpecker.service';
 
 /** Auswahl samt Summe; `books` = Kurse mit mindestens einer gewählten Aufgabe. */
@@ -37,7 +37,7 @@ const keyOf = (c: CourseChapter): string => c.name ?? '';
   template: `
     @for (c of courses(); track c.bookId) {
       @let open = expanded().has(c.bookId);
-      <div class="row">
+      <div class="row" [attr.data-book]="c.bookId">
         <mat-checkbox class="course" [checked]="isWhole(c.bookId)" [indeterminate]="isPartial(c.bookId)" [disabled]="disabled()"
           (change)="toggleCourse(c.bookId, $event.checked)">
           <span class="name">{{ c.displayName }}</span>
@@ -82,7 +82,7 @@ const keyOf = (c: CourseChapter): string => c.name ?? '';
       @if (ebooks(); as found) {
         @for (b of found; track b.id) {
           <div class="row ebook">
-            <span class="ebook-name"><span class="name">{{ b.title }}</span><span class="count">{{ b.author }}</span></span>
+            <span class="ebook-name"><span class="name">{{ b.title }}</span><span class="count">{{ ebookAuthor(b.author) }}</span></span>
             <button mat-stroked-button type="button" [disabled]="adding() !== null || disabled()" (click)="addEbook(b)">
               {{ (adding() === b.id ? 'woodpecker.fixed.ebookAdding' : 'common.add') | translate }}
             </button>
@@ -118,6 +118,7 @@ const keyOf = (c: CourseChapter): string => c.name ?? '';
   `],
 })
 export class WoodpeckerSourcePickerComponent {
+  readonly ebookAuthor = ebookAuthor;
   /** Angezeigte Kurse (schon gefiltert). */
   readonly courses = input.required<CourseListItem[]>();
   readonly disabled = input(false);
@@ -132,6 +133,8 @@ export class WoodpeckerSourcePickerComponent {
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   readonly expanded = signal<ReadonlySet<number>>(new Set());
   readonly chapters = signal<Record<number, ChapterState>>({});
@@ -166,6 +169,7 @@ export class WoodpeckerSourcePickerComponent {
     const open = new Set(this.expanded());
     if (!open.delete(bookId)) open.add(bookId);
     this.expanded.set(open);
+    this.revealChapters(bookId);
     if (open.has(bookId) && !Array.isArray(this.chapters()[bookId])) this.loadChapters(bookId);
   }
 
@@ -173,7 +177,23 @@ export class WoodpeckerSourcePickerComponent {
     const put = (s: ChapterState) => this.chapters.update(m => ({ ...m, [bookId]: s }));
     put('loading');
     this.courseService.getChapters(bookId, this.translate.getCurrentLang()).pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({ next: put, error: () => put('failed') });
+      .subscribe({
+        next: list => { put(list); this.revealChapters(bookId); },
+        error: () => { put('failed'); this.revealChapters(bookId); },
+      });
+  }
+
+  /** Endet der aufgeklappte Block unter dem sichtbaren Rollbereich, kommt die Kurszeile nach oben (DESIGN 4.6). */
+  private revealChapters(bookId: number): void {
+    afterNextRender(() => {
+      const row = this.expanded().has(bookId) ? this.host.nativeElement.querySelector(`[data-book="${bookId}"]`) : null;
+      const block = row?.nextElementSibling;
+      if (!row || !block) return;
+      let box = row.parentElement;
+      while (box && !/auto|scroll/.test(getComputedStyle(box).overflowY)) box = box.parentElement;
+      const bottom = Math.min(window.innerHeight, box?.getBoundingClientRect().bottom ?? window.innerHeight);
+      if (block.getBoundingClientRect().bottom > bottom) row.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }, { injector: this.injector });
   }
 
   searchEbooks(term: string): void {

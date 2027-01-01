@@ -59,7 +59,6 @@ export function firstPhone(contacts: Contact[]): Contact | null {
 
 export const WEEKDAYS = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
 const WEEKDAYS_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const MONTHS = ['Jänner', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
 /** 1 = Montag … 7 = Sonntag → Name; leer ohne festen Tag. */
 export function weekdayName(weekday: number | null | undefined): string {
@@ -131,12 +130,6 @@ export function parseDay(text: string): string | null {
 export function weekdayText(iso: string): string {
   const d = parts(iso);
   return d ? WEEKDAYS[isoWeekday(d) - 1] : '';
-}
-
-/** „Freitag, 25. September 2026". */
-export function longDate(iso: string): string {
-  const d = parts(iso);
-  return d ? `${WEEKDAYS[isoWeekday(d) - 1]}, ${d.getDate()}. ${MONTHS[d.getMonth()]} ${d.getFullYear()}` : iso;
 }
 
 /** Der Einmal-Code in zwei Fünfergruppen — so tippt er sich ab. */

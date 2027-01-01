@@ -1573,9 +1573,9 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
     const card = el.querySelector('.gameover-card')!;
     expect(card.querySelector('.stockfish-fish')).toBeNull();   // kein Pokal
     expect(card.querySelector('mat-card-title')!.textContent!.trim()).toBe('endless.gameOver.title');
-    expect(texts(card, '.go-value')).toEqual(['1650', '4', '7', c.formatTime(125)]);
+    expect(texts(card, '.go-value')).toEqual(['1650', '4', '7', 'common.durationMinSec']);
     expect(texts(card, '.go-label')).toEqual(['endless.gameOver.maxRating', 'endless.gameOver.puzzlesSolved',
-      'endless.gameOver.levelReached', 'endless.gameOver.time']);
+      'endless.gameOver.levelReached', 'endless.history.colDuration']);
     expect(card.querySelector('.mistake-ratings')!.textContent).toContain('endless.gameOver.livesLostAt');
     const items = card.querySelectorAll('.review-item');
     expect(items.length).toBe(2);
@@ -1644,7 +1644,7 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
     expect(card.querySelector('mat-card-title')!.textContent!.trim()).toBe('endless.gameOver.wonTitle');
     expect(card.querySelector('mat-card-subtitle')!.textContent!.trim()).toBe('endless.gameOver.wonSubtitle');
     expect(card.querySelector('.stockfish-text')!.textContent!.trim()).toBe('endless.gameOver.wonText');
-    expect(texts(card, '.go-value')).toEqual(['1650', '4', '2', c.formatTime(125)]);
+    expect(texts(card, '.go-value')).toEqual(['1650', '4', '2', 'common.durationMinSec']);
     expect(card.querySelector('.puzzle-review')).toBeNull();
     expect(card.querySelector('.mistake-ratings')).toBeNull();
     const buttons = card.querySelectorAll('.gameover-actions button');

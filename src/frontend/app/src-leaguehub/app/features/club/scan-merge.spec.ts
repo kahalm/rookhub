@@ -19,9 +19,9 @@ describe('ScanMerge', () => {
     expect(m.mergeCandidates()!.map(c => c.ref)).toEqual(['8']);
   });
 
-  it('Beschriftung: Nummer, Namen oder Dateiname, Halbzüge', () => {
+  it('Beschriftung: Nummer, Namen oder Dateiname, Züge', () => {
     const m = new ScanMerge(deps);
-    expect(m.candidateLabel(REF('8', 'done', { white: 'A', black: null }))).toBe('#8 · A – ? · 40 Halbzüge');
+    expect(m.candidateLabel(REF('8', 'done', { white: 'A', black: null }))).toBe('#8 · A – ? · 20\xa0Züge');
     expect(m.candidateLabel(REF('8', 'done', { fileName: 'b.jpg', moveCount: 0 }))).toBe('#8 · b.jpg');
   });
 
@@ -46,7 +46,7 @@ describe('ScanMerge', () => {
     expect(m.mergeError()).toBe('Zu viele Fotos für diese Seite (höchstens vier).');
     (deps.merge as jasmine.Spy).and.rejectWith(new HttpErrorResponse({ status: 409, error: { reason: 'busy' } }));
     await m.merge(REF('8', 'done'));
-    expect(m.mergeError()).toBe('Eine der beiden wird gerade gelesen — bitte kurz warten.');
+    expect(m.mergeError()).toBe('Eine der beiden wird gerade gelesen – bitte kurz warten.');
     (deps.scans as jasmine.Spy).and.rejectWith(new Error('offline'));
     await m.openMerge();
     expect(m.mergeError()).toBe('Die Einlesungen ließen sich gerade nicht laden.');

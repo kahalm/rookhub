@@ -18,7 +18,7 @@
           }
         </ul>
         <div class="pause-row" [class.paused]="d.pause.paused" data-testid="pause-state">
-          <mat-icon aria-hidden="true">{{ d.pause.paused ? 'pause_circle' : 'play_circle' }}</mat-icon>
+          <mat-icon aria-hidden="true" class="li">{{ d.pause.paused ? 'pause_circle' : 'play_circle' }}</mat-icon>
           <span class="pause-text">
             @if (d.pause.paused) {
               {{ 'admin.engines.pausedNow' | translate }}

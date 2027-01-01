@@ -55,7 +55,7 @@ public sealed class ChessBaseImportService(ILogger<ChessBaseImportService> logge
         }
 
         if (!await Gate.WaitAsync(TimeSpan.FromSeconds(30), ct))
-            return (null, "busy", "Gerade werden andere Datenbanken gelesen — bitte gleich noch einmal.");
+            return (null, "busy", "Gerade werden andere Datenbanken gelesen – bitte gleich noch einmal.");
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         budget.CancelAfter(Budget);
         try

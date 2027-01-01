@@ -151,3 +151,17 @@ describe('ThemeCardComponent UI-Größe', () => {
     expect(currentUiScale()).toBe(150);
   });
 });
+
+describe('ThemeCardComponent Design-Wahl (d16)', () => {
+  it('ohne Häkchen wie die UI-Größe, die Wahl zeigt die Fläche; die Gruppe hat einen Namen', () => {
+    TestBed.configureTestingModule({ imports: [ThemeCardComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })] });
+    const fixture = TestBed.createComponent(ThemeCardComponent);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const group = el.querySelector('.theme-toggle')!;
+    expect(group.querySelectorAll('.mat-button-toggle-checked').length).toBe(1);
+    expect(group.querySelector('.mat-button-toggle-checkbox-wrapper, .mat-pseudo-checkbox')).toBeNull();
+    expect(el.querySelector('#' + group.getAttribute('aria-labelledby'))!.textContent).toContain('profile.theme.title');
+  });
+});

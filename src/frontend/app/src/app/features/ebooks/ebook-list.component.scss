@@ -2,7 +2,7 @@
 .eb-page { max-width: var(--page-max-width, 1240px); margin: 0 auto; padding: 1rem; }
 
 .header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 8px; }
-.header h1 { margin: 0; display: flex; align-items: center; gap: 8px; }
+.header h1 { margin: 0; }
 .header-actions { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
 /* Ohne Anmeldung (0.778.0): Banner nach DESIGN 5.11 — getönt, Symbol links, Text flexibel, ein Knopf rechts. */
 .eb-anon {
@@ -23,7 +23,8 @@
    Elo-Spanne liegen auf jeder Breite in der Filter-Komponente hinter „Filter ▾“ (0.877.0), aktive als Chips darunter. */
 .eb-filter-more { display: none; }
 /* 0.877.2: Sortierung und „Meine Uploads“ auf jeder Breite hinter „Filter ▾“ (Nutzerwunsch 29.10.). */
-.eb-filter-more--open { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; }
+/* 8 px zum Zeilenabstand dazu: die schwebende Beschriftung „Sortierung“ ragt über ihren Rahmen. */
+.eb-filter-more--open { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; width: 100%; margin-top: 8px; }
 .eb-active { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 /* Gesamtmenge zur Filterung (0.877.0): leise Zeile über dem Regal. */
 .eb-totals { margin: 0 0 12px; font-size: .85rem; opacity: .75; }
@@ -112,7 +113,7 @@
   .eb-empty { max-width: var(--page-max-width, 1240px); margin-inline: auto; }
 }
 
-.eb-quota { text-align: right; font-size: .8rem; opacity: .6; margin: 12px 0 0; }
+.eb-quota { text-align: right; font-size: .8rem; color: var(--mat-sys-on-surface-variant); margin: 12px 0 0; }
 
 @media (max-width: 599.98px) {
   .eb-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
@@ -167,7 +168,7 @@
   .eb-coll-count { opacity: .7; font-size: .9rem; }
   .eb-spacer { flex: 1; }
 }
-.eb-folder { border: 0; padding: 0; cursor: pointer; background: transparent; position: relative; width: 100%; }
+.eb-folder { border: 0; padding: 0; cursor: pointer; position: relative; width: 100%; }
 .eb-folder-badge { position: absolute; right: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 4px;
   padding: 2px 8px; border-radius: 12px; background: color-mix(in srgb, var(--mat-sys-surface) 88%, transparent);
   font-weight: 600; box-shadow: 0 1px 3px rgba(0, 0, 0, .25);

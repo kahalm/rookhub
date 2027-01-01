@@ -8,6 +8,7 @@ import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.co
 import { PlanCompareViewComponent } from './plan-compare-view.component';
 import { PlanOwnDrafts, newOwnKey } from './plan-own-drafts.store';
 import { PlanOwnRuleComponent } from './plan-own-rule.component';
+import { PlanPinTrayComponent } from './plan-pin-tray.component';
 import { PlanPins } from './plan-pins.store';
 import { PlanSavedStore } from './plan-saved.store';
 import { PlanSetupsViewComponent } from './plan-setups-view.component';
@@ -15,6 +16,7 @@ import { PlanChapter, PlanCompare, SavedPlanRule } from './plans.models';
 import { PlanSpotCardComponent } from './plan-spot-card.component';
 import { defaultComparison, moveGroups, spotOfPlacement } from './plans.util';
 import { testChapter } from './plans.util.spec';
+import { inFrame } from '../../../testing/phone-frame';
 
 const text = (el: Element | null | undefined) => (el?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -224,6 +226,28 @@ describe('Pläne: eigene Regel, Aufbau, Zugvergleich', () => {
     expect(el.querySelectorAll('tbody tr').length).toBe(2);
     expect(text(el.querySelector('td.self'))).toBe('–');
     http.verify();
+  });
+
+  it('Zugvergleich und angepinnte Bretter: was seitlich rollt, zeigt den Weiterscroll-Schatten; am Handy rollt der Kasten, nicht die Seite (d16)', () => {
+    const fixture = compare([]);
+    const spots = [{ line: 0, ply: 1, lines: 1 }];
+    TestBed.inject(HttpTestingController).expectOne(r => r.url === '/api/repertoires/7/plans/compare').flush({
+      columns: [{ san: 'Be7', positions: 2, lines: 3, spots }, { san: 'Bb4+', positions: 1, lines: 1, spots }],
+      rows: [{ feature: 'o:Nc3', counts: [0, 1], strong: true }] });
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.scroll').classList).toContain('rh-scroll-hint-x');
+    inFrame(fixture.nativeElement, 390, root => {
+      root.style.display = 'block';
+      const cols = root.querySelector('.cols.rh-scroll-hint-x')!;
+      expect(cols.scrollWidth).toBeGreaterThan(cols.clientWidth);
+      expect(root.ownerDocument.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    });
+
+    TestBed.inject(PlanPins).toggle({ line: 0, ply: 1, lines: 1 });
+    const tray = TestBed.createComponent(PlanPinTrayComponent);
+    tray.componentRef.setInput('chapter', testChapter());
+    tray.detectChanges();
+    expect(tray.nativeElement.querySelector('.boards').classList).toContain('rh-scroll-hint-x');
   });
 
   it('Zugvergleich: gibt es mehr Stellungen als mitkommen, verspricht der Knopf nicht alle', () => {

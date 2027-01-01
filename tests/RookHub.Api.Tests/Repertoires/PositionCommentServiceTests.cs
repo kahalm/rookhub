@@ -170,8 +170,8 @@ public class PositionCommentServiceTests : IDisposable
         }
 
         Assert.Equal((null, "Nicht das 'übliche'", "2.Nc3"), await OneAsync("e4", "e5"));
-        Assert.Equal(("2.Nc3", ", und das zählt, wenn Schwarz", "2...Nf6!"), await OneAsync("e4", "e5", "Nc3"));
-        Assert.Equal(("2...Nf6!", ". Dann ist alles gut.", null), await OneAsync("e4", "e5", "Nc3", "Nf6"));
+        Assert.Equal(("2.Nc3", ", und das zählt, wenn Schwarz", "2…Nf6!"), await OneAsync("e4", "e5", "Nc3"));
+        Assert.Equal(("2…Nf6!", ". Dann ist alles gut.", null), await OneAsync("e4", "e5", "Nc3", "Nf6"));
     }
 
     [Theory]
@@ -182,10 +182,10 @@ public class PositionCommentServiceTests : IDisposable
     [InlineData("1. e4 {Gut für Weiß±} 1... e5", null, null)]
     [InlineData("1. e4 {Jetzt kommt} (1. d4 d5) 1... e5", null, null)]
     [InlineData("1. e4 {Jetzt kommt} *", null, null)]
-    [InlineData("1. e4 {Jetzt kommt:} {[%cal Ge7e5]} $1 1... e5", null, "1...e5")]
+    [InlineData("1. e4 {Jetzt kommt:} {[%cal Ge7e5]} $1 1... e5", null, "1…e5")]
     [InlineData("1. e4 (1. d4 d5 2. c4) {greift an.} 1... e5", "1.e4", null)]
     [InlineData("1. e4 $5 $16 {greift an.} 1... e5", "1.e4!? ±", null)]
-    [InlineData("1. e4! $1 {greift an} 1... e5 $2", "1.e4!", "1...e5?")]
+    [InlineData("1. e4! $1 {greift an} 1... e5 $2", "1.e4!", "1…e5?")]
     public async Task Get_OnlyAnUnfinishedSentence_GetsItsMoves(string moves, string? before, string? after)
     {
         var user = await CreateUserAsync("a");
@@ -230,7 +230,7 @@ public class PositionCommentServiceTests : IDisposable
             Line("1. e4 e5 2. Nf3 Nc6 {Stark ist} 3. Bc4", name: "C"), Line("1. e4 e5 2. Nf3 Nc6 {Stark ist} 3. Bb5!", name: "D"));
 
         var c = Assert.Single((await AskAsync(user, FenAfter("e4", "e5", "Nf3"))).Comments);
-        Assert.Equal(("2.Nf3", "2...Nc6"), (c.MoveBefore, c.MoveAfter));
+        Assert.Equal(("2.Nf3", "2…Nc6"), (c.MoveBefore, c.MoveAfter));
         Assert.Equal([("3.Bb5", 2), ("3.Bc4", 1)], (await AskAsync(user, FenAfter("e4", "e5", "Nf3", "Nc6"))).Comments
             .Select(x => (x.MoveAfter, x.Places.Sum(p => p.LineCount))));
     }

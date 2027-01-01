@@ -78,9 +78,10 @@ const ACTION_KEYS = SOLVER_ACTION_KEYS;
         </div>
       }
       <div class="ytp-actions">
-        <button mat-button (click)="evalToggled.emit()">
+        <button mat-button class="ytp-eval-toggle" (click)="evalToggled.emit()" [attr.aria-label]="(showEval ? ek.hide : ek.show) | translate">
           <mat-icon>analytics</mat-icon>
-          {{ (showEval ? ek.hide : ek.show) | translate }}
+          <span class="ytp-long">{{ (showEval ? ek.hide : ek.show) | translate }}</span>
+          <span class="ytp-short">{{ (showEval ? ek.hideShort : ek.showShort) | translate }}</span>
         </button>
         @if (showReset) {
           <button mat-button (click)="resetClicked.emit()">
@@ -124,6 +125,24 @@ const ACTION_KEYS = SOLVER_ACTION_KEYS;
     .ytp-eval-val { font-weight: 600; }
     .ytp-eval-arrow { color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .ytp-actions { display: flex; gap: 0.25rem; flex-wrap: wrap; justify-content: center; margin-top: 0.25rem; }
+    /* Kein Knopf allein in einer Zeile: maßgeblich ist die Breite der Karte, nicht des Fensters. Vier Knöpfe stehen in
+       einer Zeile oder 2 + 2, fünf 3 + 2 (ganz schmal 2 + 2 + 1); den Umbruch erzwingt ein leerer Streifen dazwischen. */
+    .ytp-center { container-type: inline-size; }
+    .ytp-short { display: none; }
+    @container (max-width: 639.98px) {
+      .ytp-long { display: none; }
+      .ytp-short { display: inline; }
+    }
+    @container (max-width: 619.98px) {
+      .ytp-actions:has(> :nth-child(4):last-child) { row-gap: 0.25rem; }
+      .ytp-actions:has(> :nth-child(4):last-child)::before { content: ''; flex: 0 0 100%; order: 1; }
+      .ytp-actions:has(> :nth-child(4):last-child) > :nth-child(n + 3) { order: 2; }
+    }
+    @container (min-width: 480px) and (max-width: 839.98px) {
+      .ytp-actions:has(> :nth-child(5):last-child) { row-gap: 0.25rem; }
+      .ytp-actions:has(> :nth-child(5):last-child)::before { content: ''; flex: 0 0 100%; order: 1; }
+      .ytp-actions:has(> :nth-child(5):last-child) > :nth-child(n + 4) { order: 2; }
+    }
   `],
 })
 export class PuzzleYourTurnComponent {

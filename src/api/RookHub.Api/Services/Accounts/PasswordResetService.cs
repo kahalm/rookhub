@@ -260,32 +260,32 @@ public class PasswordResetService
         if (english)
         {
             return (
-                $"{site.NameEn} — Reset your password",
+                $"{site.NameEn} – Reset your password",
                 $"<p>Hello {name},</p>" +
                 $"<p>a password reset was requested for {site.AccountEn}. " +
                 $"Your username for signing in is: <strong>{name}</strong>. " +
                 $"Click the following link to set a new password (valid for {minutes} minutes):</p>" +
                 $"<p><a href=\"{href}\">Reset password now</a></p>" +
                 $"<p style=\"color:#888;font-size:0.9em\">If the link does not work, copy this address into your browser:<br>{href}</p>" +
-                "<p>If this wasn't you, you can ignore this email — your password stays unchanged.</p>" +
-                $"<p>— {site.NameEn}</p>",
+                "<p>If this wasn't you, you can ignore this email – your password stays unchanged.</p>" +
+                $"<p>– {site.NameEn}</p>",
                 $"Hello {username},\n\n" +
                 $"a password reset was requested for {site.AccountEn}.\n" +
                 $"Your username for signing in is: {username}\n" +
                 $"Open the following link to set a new password (valid for {minutes} minutes):\n\n" +
                 $"{link}\n\n" +
-                "If this wasn't you, you can ignore this email — your password stays unchanged.\n\n" +
-                $"— {site.NameEn}");
+                "If this wasn't you, you can ignore this email – your password stays unchanged.\n\n" +
+                $"– {site.NameEn}");
         }
-        var subject = $"{site.NameDe} — Passwort zurücksetzen";
+        var subject = $"{site.NameDe} – Passwort zurücksetzen";
         var text =
             $"Hallo {username},\n\n" +
             $"für {site.AccountDe} wurde ein Zurücksetzen des Passworts angefordert.\n" +
             $"Dein Benutzername für die Anmeldung lautet: {username}\n" +
             $"Öffne den folgenden Link, um ein neues Passwort zu setzen (gültig für {minutes} Minuten):\n\n" +
             $"{link}\n\n" +
-            "Wenn du das nicht warst, kannst du diese E-Mail ignorieren — dein Passwort bleibt unverändert.\n\n" +
-            $"— {site.NameDe}";
+            "Wenn du das nicht warst, kannst du diese E-Mail ignorieren – dein Passwort bleibt unverändert.\n\n" +
+            $"– {site.NameDe}";
         var html =
             $"<p>Hallo {name},</p>" +
             $"<p>für {site.AccountDe} wurde ein Zurücksetzen des Passworts angefordert. " +
@@ -293,8 +293,8 @@ public class PasswordResetService
             $"Klicke auf den folgenden Link, um ein neues Passwort zu setzen (gültig für {minutes} Minuten):</p>" +
             $"<p><a href=\"{href}\">Passwort jetzt zurücksetzen</a></p>" +
             $"<p style=\"color:#888;font-size:0.9em\">Falls der Link nicht funktioniert, kopiere diese Adresse in den Browser:<br>{href}</p>" +
-            "<p>Wenn du das nicht warst, kannst du diese E-Mail ignorieren — dein Passwort bleibt unverändert.</p>" +
-            $"<p>— {site.NameDe}</p>";
+            "<p>Wenn du das nicht warst, kannst du diese E-Mail ignorieren – dein Passwort bleibt unverändert.</p>" +
+            $"<p>– {site.NameDe}</p>";
         return (subject, html, text);
     }
 }

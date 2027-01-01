@@ -50,7 +50,7 @@ const POLL_MS = 3000;
   template: `
     <h2 mat-dialog-title class="enc-title">@if (chessTitle(player().title); as t) {<span class="enc-ptitle">{{ t }}</span>&nbsp;}{{ player().name }}</h2>
     <mat-dialog-content>
-      <p class="enc-sub">
+      <p class="enc-sub rh-dots">
         @if (player().elo) { <span>{{ player().elo }}</span> }
         @if (player().teamName || player().club) { <span>{{ player().teamName || player().club }}</span> }
         @if (!sharedName() && encounters(); as e) {
@@ -143,7 +143,7 @@ const POLL_MS = 3000;
   styles: [`
     .enc-title { overflow-wrap: anywhere; }
     .enc-ptitle { font-weight: 700; }
-    .enc-sub { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; margin: 0 0 0.5rem; color: var(--mat-sys-on-surface-variant); }
+    .enc-sub { row-gap: 0.25rem; margin: 0 0 0.5rem; color: var(--mat-sys-on-surface-variant); }
     .enc-points { font-weight: 500; color: var(--mat-sys-on-surface); }
     .enc-list { list-style: none; margin: 0; padding: 0; }
     .enc-row {

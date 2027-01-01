@@ -32,7 +32,7 @@ export class WoodpeckerFinishService {
       const ok = await firstValueFrom(fresh.mode === 'fixed'
         ? this.confirm.ask(days === 1 ? 'woodpecker.fixed.finishConfirmOne' : 'woodpecker.fixed.finishConfirm',
             { done: num(c.attempted), total: num(fresh.setSize), days }, { confirm: this.translate.instant('woodpecker.fixed.finish') })
-        : this.confirm.ask('woodpecker.finishSetConfirm', { n: fresh.setSize }));
+        : this.confirm.ask('woodpecker.finishSetConfirm', { n: fresh.setSize }, { confirm: this.translate.instant('woodpecker.finishSet') }));
       return ok ? await firstValueFrom(this.service.finishSet(plan.id)) : null;
     } catch (err) {
       this.snackbar.warn(apiErrorText(err, this.translate, 'woodpecker.saveFailed'));

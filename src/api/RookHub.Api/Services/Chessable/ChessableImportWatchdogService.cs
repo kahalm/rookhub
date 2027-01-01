@@ -182,7 +182,7 @@ public class ChessableImportWatchdogService : BackgroundService, IBackgroundJobI
         {
             if (s.ImportId is not int importId) continue;
             await imports.FailBrowserImportAsync(importId,
-                $"Browser-Abruf ohne Abschluss (kein Kapitel seit {sessions.Ttl.TotalMinutes:0} min) — "
+                $"Browser-Abruf ohne Abschluss (kein Kapitel seit {sessions.Ttl.TotalMinutes:0} min) – "
                 + $"{s.ChaptersDone} Kapitel, {s.Imported} Linien übernommen.", ct);
             closed++;
         }
@@ -236,7 +236,7 @@ public class ChessableImportWatchdogService : BackgroundService, IBackgroundJobI
                     "Chessable-Import-Watchdog: Browser-Import {Id} (bid {Bid}) steht seit {Minutes:0} min in Phase {Phase} "
                     + "ohne Sitzung — Datensatz wird geschlossen",
                     import.Id, import.Bid, (now - since).TotalMinutes, import.Phase);
-                const string orphanMessage = "Browser-Abruf ohne Abschluss — die Sitzung ist nicht mehr bekannt (Neustart oder geschlossener Tab).";
+                const string orphanMessage = "Browser-Abruf ohne Abschluss – die Sitzung ist nicht mehr bekannt (Neustart oder geschlossener Tab).";
                 if (imports is not null)
                     await imports.FailBrowserImportAsync(import.Id, orphanMessage, ct);
                 else
@@ -265,7 +265,7 @@ public class ChessableImportWatchdogService : BackgroundService, IBackgroundJobI
                     import.Id, import.Bid, (now - since).TotalMinutes, import.Phase);
                 if (imports is not null)
                     await imports.FailBrowserImportAsync(import.Id,
-                        "Browser-Abruf ohne Abschluss — die Sitzung ist nicht mehr bekannt (Neustart oder geschlossener Tab).", ct);
+                        "Browser-Abruf ohne Abschluss – die Sitzung ist nicht mehr bekannt (Neustart oder geschlossener Tab).", ct);
                 else
                     import.Phase = ChessableImportPhase.Queued;
                 _orphanSince.Remove(import.Id);

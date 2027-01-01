@@ -322,7 +322,7 @@ describe('CourseListComponent sorting', () => {
       it('eigener Kurs: ohne Bestätigung wird nichts umgewandelt und der Kurs bleibt', () => {
         const { comp, courseService, ask } = setup(true, false);
         comp.convertToRepertoire(comp.courses[0]);
-        expect(ask).toHaveBeenCalledWith('courses.convertMoveConfirm', { name: 'Mein Kurs' });
+        expect(ask).toHaveBeenCalledWith('courses.convertMoveConfirm', { name: 'Mein Kurs' }, { confirm: 'common.convert' });
         expect(courseService.convertToRepertoire).not.toHaveBeenCalled();
         expect(comp.courses.map(c => c.bookId)).toEqual([7]);
         expect(comp.converting).toBeNull();

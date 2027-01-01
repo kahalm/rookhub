@@ -220,7 +220,7 @@
       </div>
     } @else if (solveState() === 'solved' || solveState() === 'failed') {
       <div class="eb-solve-actions">
-        <button mat-button type="button" class="eb-again" (click)="reset()">{{ 'common.retry' | translate }}</button>
+        <button mat-button type="button" class="eb-again" (click)="reset()">{{ 'solver.actions.retry' | translate }}</button>
         @if (hasNext()) {
           <button mat-flat-button color="primary" type="button" class="eb-next" (click)="goNext()">
             {{ 'ebooks.reader.nextDiagram' | translate }}@if (autoNextCountdown > 0) { ({{ autoNextCountdown }})}

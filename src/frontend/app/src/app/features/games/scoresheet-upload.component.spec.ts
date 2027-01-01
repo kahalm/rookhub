@@ -83,6 +83,47 @@ describe('ScoresheetUploadComponent', () => {
     expect(el.querySelector('.header > app-help-hint')).toBeNull();
   });
 
+  it('„Foto aufnehmen“ nur mit Finger als Haupteingabe; sonst ist „Bild auswählen“ der Hauptknopf, bis ein Foto da ist (d16)', async () => {
+    const real = window.matchMedia.bind(window);
+    let coarse = false;
+    spyOn(window, 'matchMedia').and.callFake(q => q === '(pointer: coarse)' ? { matches: coarse } as MediaQueryList : real(q));
+    const open = async () => {
+      const { fixture, http } = await setup();
+      fixture.detectChanges();
+      http.expectOne('/api/scoresheets/status').flush(status());
+      http.expectOne(r => r.url.startsWith('/api/scoresheets?')).flush([]);
+      fixture.detectChanges();
+      return { fixture, pick: () => Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.pick button')) };
+    };
+    const mouse = await open();
+    expect(mouse.pick().length).toBe(1);
+    expect(mouse.pick()[0].textContent).toContain('scoresheet.choosePhoto');
+    expect(mouse.pick()[0].classList).toContain('mat-mdc-unelevated-button');
+    mouse.fixture.componentInstance.onFile({ target: { files: [new File([new Uint8Array([1])], 's.jpg', { type: 'image/jpeg' })], value: '' } } as unknown as Event);
+    mouse.fixture.changeDetectorRef.markForCheck();
+    mouse.fixture.detectChanges();
+    expect(mouse.pick()[0].classList).withContext('jetzt ist „Einlesen“ der Hauptknopf').toContain('mat-mdc-outlined-button');
+    TestBed.resetTestingModule();
+    coarse = true;
+    const texts = (await open()).pick().map(b => b.textContent);
+    expect(texts.length).toBe(2);
+    expect(texts[0]).toContain('scoresheet.takePhoto');
+  });
+
+  it('unter der Sprachwahl bleibt keine leere Hinweiszeile (d16-rk-partieformular-leere-hinweiszeile)', async () => {
+    const { fixture, http } = await setup();
+    fixture.detectChanges();
+    http.expectOne('/api/scoresheets/status').flush(status());
+    http.expectOne(r => r.url.startsWith('/api/scoresheets?')).flush([]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    try {
+      const gap = el.querySelector('.side')!.getBoundingClientRect().top - el.querySelector('.lang')!.getBoundingClientRect().bottom;
+      expect(gap).toBeCloseTo(12, 0);
+    } finally { el.remove(); }
+  });
+
   it('uploads the photo with the chosen language, then polls until the game is there', fakeAsync(async () => {
     const { fixture, http } = await setup();
     fixture.detectChanges();
@@ -201,7 +242,7 @@ describe('ScoresheetUploadComponent', () => {
     pick('seite1.jpg');
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('scoresheet.takePage');   // nächster Knopf nimmt Seite 2
+    expect(el.textContent).toContain('scoresheet.choosePage');   // nächster Knopf nimmt Seite 2
     expect(el.textContent).toContain('scoresheet.morePages');
     pick('seite2.jpg');
     pick('falsch.jpg');
@@ -211,7 +252,7 @@ describe('ScoresheetUploadComponent', () => {
     fixture.detectChanges();
     expect(c.pages().map(p => p.file.name)).toEqual(['seite1.jpg', 'seite2.jpg', 'seite3.jpg']);
     expect(el.querySelectorAll('.page').length).toBe(3);
-    expect(el.textContent).not.toContain('scoresheet.takePage'); // voll: keine weiteren Knöpfe
+    expect(el.querySelectorAll('.pick button').length).toBe(0);  // voll: keine weiteren Knöpfe
 
     c.upload();
     const post = http.expectOne({ method: 'POST', url: '/api/scoresheets' });
