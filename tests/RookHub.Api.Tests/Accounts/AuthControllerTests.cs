@@ -40,7 +40,7 @@ public class AuthControllerTests : IDisposable
                 ["Jwt:Audience"] = "TestAudience",
                 // Die geteilte Anmeldung ueber beide Oberflaechen braucht eine Elterndomaene;
                 // ohne sie ist sie aus (siehe SharedSessionServiceTests).
-                ["Auth:SharedSessionDomain"] = ".example.test",
+                ["Auth:SharedSessionDomain"] = ".example.test,.neu.example",
             })
             .Build();
 
@@ -49,6 +49,8 @@ public class AuthControllerTests : IDisposable
             _db, new FakeEmailSender(), config, NullLogger<PasswordResetService>.Instance);
         var handoff = new AuthHandoffService(_db, _authService, NullLogger<AuthHandoffService>.Instance);
         _shared = new SharedSessionService(_db, _authService, config);
+        // Das Cookie bekommt die Elterndomaene, unter der die Anfrage kam.
+        _http.Request.Host = new HostString("rookhub.example.test");
         _controller = new AuthController(_authService, resetService, handoff, _shared, new CapturingTaskQueue())
         {
             // Ohne HttpContext gibt es weder Request.Cookies noch Response.Cookies — und der
@@ -701,6 +703,25 @@ public class AuthControllerTests : IDisposable
             new HandoffExchangeDto { Code = plain, Verifier = Verifier }, CancellationToken.None)).Result);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task HandoffExchange_BoundCode_KeepsTheSharedCookieOfAnotherAccount(bool otherAccount)
+    {
+        var user = await AddUserAsync("u");
+        var sibling = await AddUserAsync("sibling");
+        SignIn(user.Id);
+        var code = await BoundCodeAsync(Verifier);
+        _http.User = new ClaimsPrincipal(new ClaimsIdentity());
+        _http.Response.Headers.Remove("Set-Cookie");
+        _http.Request.Headers.Cookie = $"rh_session={await _shared.IssueAsync(otherAccount ? sibling.Id : user.Id)}";
+
+        var result = await _controller.HandoffExchange(new HandoffExchangeDto { Code = code, Verifier = Verifier }, CancellationToken.None);
+
+        Assert.Equal(user.Id, Assert.IsType<AuthResponseDto>(Assert.IsType<OkObjectResult>(result.Result).Value).UserId);
+        Assert.Equal(otherAccount, SetCookieHeader("rh_session") is null);
+    }
+
     [Fact]
     public async Task HandoffExchange_BoundImpersonationCode_StaysAnImpersonation_WithoutCookie()
     {
@@ -928,6 +949,63 @@ public class AuthControllerTests : IDisposable
         Assert.Contains("domain=.example.test", cookie, StringComparison.OrdinalIgnoreCase);
         // ... und das alte Cookie (Pfad /api/auth, vor N6-001) gleich mit.
         Assert.True(IsDeletion(SetCookieHeader("rh_session", "/api/auth")));
+    }
+
+    // ---- Mehrere Elterndomaenen (Schwesterseiten auch unter rookhub.org) ----
+
+    [Theory]
+    [InlineData("rookhub.example.test", ".example.test")]
+    [InlineData("tournament.neu.example:8443", ".neu.example")]
+    [InlineData("neu.example", ".neu.example")]
+    public async Task SharedCookie_IsWrittenAndDeletedOnTheParentDomainOfTheRequest(string host, string domain)
+    {
+        var user = await AddUserAsync("u");
+        SignIn(user.Id);
+        _http.Request.Host = new HostString(host);
+
+        await _controller.Handoff(CancellationToken.None);
+        AssertAllOn(domain);
+        Assert.False(IsDeletion(SetCookieHeader("rh_session", "/api/auth/rh-session")));
+        Assert.True(IsDeletion(SetCookieHeader("rh_session", "/api/auth")));
+
+        _http.Response.Headers.Remove("Set-Cookie");
+        _controller.EndSharedSession();
+        AssertAllOn(domain);
+        Assert.True(IsDeletion(SetCookieHeader("rh_session", "/api/auth/rh-session")));
+
+        void AssertAllOn(string expected)
+        {
+            var lines = _http.Response.Headers.SetCookie.ToArray();
+            Assert.Equal(2, lines.Length);   // neuer Pfad und alter Pfad
+            Assert.All(lines, l => Assert.Contains($"domain={expected};", l!, StringComparison.OrdinalIgnoreCase));
+        }
+    }
+
+    [Theory]
+    [InlineData("evilneu.example")]
+    [InlineData("172.18.0.5")]
+    [InlineData("localhost")]
+    public async Task UnknownHost_WritesNoCookie_ButTheHandoffStillNeedsOne(string host)
+    {
+        // Login-CSRF (F1-008): an einem nicht passenden oder gefaelschten Host darf die Bindung an das Cookie nicht
+        // wegfallen — sonst genuegte dort wieder der blosse Code.
+        var user = await AddUserAsync("u");
+        SignIn(user.Id);
+        _http.Request.Host = new HostString(host);
+
+        await _controller.Login(new LoginDto { Username = "u", Password = "Password1!" });
+        await _controller.Handoff(CancellationToken.None);
+        _controller.EndSharedSession();
+        Assert.Empty(_http.Response.Headers.SetCookie.ToArray());
+
+        var code = await IssueCodeAsync(user.Id);
+        Assert.IsType<BadRequestObjectResult>(
+            (await _controller.HandoffExchange(new HandoffExchangeDto { Code = code }, CancellationToken.None)).Result);
+
+        var other = await AddUserAsync("other");
+        _http.Request.Headers.Cookie = $"rh_session={await _shared.IssueAsync(other.Id)}";
+        Assert.IsType<BadRequestObjectResult>(
+            (await _controller.HandoffExchange(new HandoffExchangeDto { Code = code }, CancellationToken.None)).Result);
     }
 
     // ---- N6-001: die Alt-Routen /api/auth/session(/end) samt Merk-Cookie und Umzug in /permissions sind seit 0.828.1 weg ----

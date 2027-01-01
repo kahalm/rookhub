@@ -6,6 +6,7 @@ import { AuthService } from '@rh/core/auth.service';
 import { HandoffService } from '@rh/core/handoff.service';
 // Impersonation reist mit dem Sprung mit (1.074.0) — der Streifen gehört deshalb auf jede Oberfläche.
 import { ImpersonationBannerComponent } from '@rh/shared/impersonation-banner/impersonation-banner.component';
+import { MovedStripComponent } from '@rh/shared/moved-banner/moved-strip.component';
 import { LocaleService } from '@rh/core/locale.service';
 import { ThemeService } from '@rh/core/theme.service';
 import { FooterPresenceService } from '@rh/shared/app-footer/footer-presence';
@@ -29,9 +30,10 @@ export function isCardIndexUrl(url: string): boolean {
   selector: 'ch-root',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, ImpersonationBannerComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, ImpersonationBannerComponent, MovedStripComponent],
   template: `
     <app-impersonation-banner />
+    <app-moved-strip />
     <header class="top" [class.no-tabs]="!access()">
       <div class="wrap top-row">
         <a class="brand" routerLink="/">ClubHub</a>

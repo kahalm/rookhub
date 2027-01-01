@@ -735,7 +735,7 @@ export class NavbarComponent implements OnInit {
   openNotification(n: AppNotification): void {
     if (!n.seen) { this.notif.markSeen(n.id).subscribe({ error: () => {} }); }
     this.notifications = this.notifications.filter(x => x.id !== n.id);
-    openNotificationLink(this.router, n.link);
+    openNotificationLink(this.router, n.link, this.handoff);
   }
 
   /** Material-Icon je Benachrichtigungstyp. */

@@ -151,7 +151,8 @@ services:
       Jwt__Audience: ${JWT_AUDIENCE}
       # Geteilte Anmeldung ueber beide Oberflaechen (RookHub + Turnierseite): gemeinsame
       # Elterndomaene des Cookies, z. B. ".oberschmid.homes". LEER = Funktion aus (localhost/IP
-      # haben keine gemeinsame Domaene, ein Cookie dorthin waere ein stiller Fehlschlag).
+      # haben keine gemeinsame Domaene, ein Cookie dorthin waere ein stiller Fehlschlag). Mehrere durch
+      # Komma, z. B. ".oberschmid.homes,.rookhub.org": gesetzt wird die, unter der die Anfrage kam.
       Auth__SharedSessionDomain: ${AUTH_SHARED_SESSION_DOMAIN:-}
       # Dev und Prod teilen sich die Elterndomaene — mit gleichem Namen ueberschreiben sich ihre
       # Cookies gegenseitig. Auf Dev deshalb einen eigenen Namen setzen (z. B. rh_session_dev).
