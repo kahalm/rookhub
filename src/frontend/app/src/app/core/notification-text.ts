@@ -1,6 +1,7 @@
 import { Router } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { AppNotification } from './in-app-notification.service';
+import { isProdSite, surfaceOf } from './partner-site';
 
 /**
  * Rendert den lokalisierten Text einer In-App-Benachrichtigung. Geteilt von Navbar-Glocke und
@@ -123,10 +124,18 @@ export function notificationIcon(n: AppNotification): string {
  * Ziel einer Benachrichtigung öffnen: eine RookHub-Route über den Router, eine ABSOLUTE Adresse (0.904.0: das in LeagueHub
  * wartende Partieformular — eine andere Oberfläche, die der Router nicht kennt) per Seitenwechsel. Absolute Ziele kommen
  * nur vom Server (fester Konfigurationswert `App:LeagueHubBaseUrl`), nie aus Nutzereingaben.
+ *
+ * Nennt sie LeagueHub auf Prod (alte oder neue Adresse), zählt nur der Pfad: der Sprung (`handoff`) wählt die zur eigenen
+ * Adresse passende und nimmt die Anmeldung mit — das Cookie der einen Domain gilt auf der anderen nicht.
  */
 export function openNotificationLink(router: Router, link: string | null | undefined,
+                                     handoff: { leagueHubUrl: string | null; jumpToLeagueHub(path: string): Promise<void> },
                                      assign: (url: string) => void = url => window.location.assign(url)): void {
   if (!link) return;
-  if (/^https?:\/\//i.test(link)) assign(link);
-  else void router.navigateByUrl(link);
+  if (!/^https?:\/\//i.test(link)) { void router.navigateByUrl(link); return; }
+  let url: URL | null = null;
+  try { url = new URL(link); } catch { /* unlesbar: dem Browser überlassen */ }
+  if (url && isProdSite(url.origin) && surfaceOf(url.hostname) === 'leaguehub' && handoff.leagueHubUrl)
+    void handoff.jumpToLeagueHub(url.pathname.slice(1) + url.search);
+  else assign(link);
 }

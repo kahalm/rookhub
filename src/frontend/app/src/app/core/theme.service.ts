@@ -1,12 +1,12 @@
 import { Injectable, OnDestroy } from '@angular/core';
 import {
-  onSharedPreferenceChange, readSharedPreference, writeSharedPreference,
+  onSharedPreferenceChange, readSharedPreference, seedSharedPreference, writeSharedPreference,
 } from './shared-preference';
 import { isEinkActive, onEinkChange } from './eink';
 
 export type AppTheme = 'light' | 'dark' | 'system';
 
-const STORAGE_KEY = 'rookhub_app_theme';
+export const THEME_KEY = 'rookhub_app_theme';
 
 /** Geteilt mit der Turnierseite — Mechanismus in `shared-preference.ts`. */
 const COOKIE_KEY = 'rookhub_theme';
@@ -36,10 +36,8 @@ export class ThemeService implements OnDestroy {
 
     // Das geteilte Cookie hat Vorrang vor dem geraetelokalen Wert: es ist der Modus, den der
     // Nutzer zuletzt auf EINER der beiden Seiten gewaehlt hat.
-    const shared = readCookie();
-    const stored = readLocal();
-    if (shared) this._preference = shared;
-    else if (stored) this._preference = stored;
+    this._preference = chosenTheme() ?? this._preference;
+    seedSharedPreference(COOKIE_KEY, readLocal());
 
     // Wechselt man zwischen zwei offenen Tabs der beiden Seiten hin und her, soll die
     // Umschaltung mitkommen — Cookies melden sich nicht von selbst.
@@ -65,7 +63,7 @@ export class ThemeService implements OnDestroy {
 
   setPreference(pref: AppTheme): void {
     this._preference = pref;
-    try { localStorage.setItem(STORAGE_KEY, pref); } catch {}
+    try { localStorage.setItem(THEME_KEY, pref); } catch {}
     writeSharedPreference(COOKIE_KEY, pref);
     this.apply();
   }
@@ -80,13 +78,16 @@ export class ThemeService implements OnDestroy {
   }
 }
 
-function isTheme(value: string | null | undefined): value is AppTheme {
+/** Die GETROFFENE Wahl: geteilt, sonst am Geraet; `null` = nie gewaehlt. */
+export function chosenTheme(): AppTheme | null { return readCookie() ?? readLocal(); }
+
+export function isTheme(value: string | null | undefined): value is AppTheme {
   return value === 'light' || value === 'dark' || value === 'system';
 }
 
 function readLocal(): AppTheme | null {
   try {
-    const value = localStorage.getItem(STORAGE_KEY);
+    const value = localStorage.getItem(THEME_KEY);
     return isTheme(value) ? value : null;
   } catch { return null; }
 }

@@ -5,7 +5,7 @@
 
 Verwaltung der Kinder/Jugendlichen (Wunsch 2026-09-30: „anlegen, Telefonnummern mit Hinweis hinterlegen — mehrere, Hinweis
 klassisch ‚Mutter Daniela' oder ‚Vater Franz', auch E-Mail; am Freitag abhaken, wer da ist"). Eigene Oberfläche
-`clubhub(-dev).oberschmid.homes` (fünftes Angular-Projekt), dieselbe API/DB/Konten.
+(Hauptadresse `club.rookhub.org`, alt `clubhub.oberschmid.homes`, Dev `clubhub-dev.oberschmid.homes`; Schalter `ORG_SISTERS_LIVE`, fünftes Angular-Projekt), dieselbe API/DB/Konten.
 
 - **Ein Kind ist ein KARTEIBLATT, kein Konto** (`Models/Club.cs`): `ClubMembers` (Name, Geburtsdatum ODER nur Jahrgang,
   Stufe als freier Text, `Archived`, seit 0.640.0 wieder `FideId` + `NationalId` — Notiz und Foto-Einwilligung gab es bis

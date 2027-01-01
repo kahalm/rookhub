@@ -653,10 +653,18 @@
     "offlineQueueFull": "Der Offline-Speicher ist voll – neue Ergebnisse können nicht mehr für die spätere Übertragung gemerkt werden.",
     "reload": "Neu laden",
     "moved": {
-      "title": "RookHub ist umgezogen.",
-      "text": "Die neue Adresse ist rookhub.org.",
-      "textSignedIn": "Die neue Adresse ist rookhub.org. Du bleibst angemeldet; Offline-Inhalte lädst du dort neu herunter.",
-      "go": "Zu rookhub.org"
+      "title": "{{site}} ist umgezogen.",
+      "titleTournament": "Die Turnierseite ist umgezogen.",
+      "text": "Die neue Adresse ist {{address}}.",
+      "textSignedIn": "Die neue Adresse ist {{address}}. Du bleibst angemeldet; Offline-Inhalte lädst du dort neu herunter.",
+      "textStay": "Die neue Adresse ist {{address}}. Du bleibst angemeldet.",
+      "go": "Zu {{address}}",
+      "stillSignedIn": "Auf {{address}} bist du noch angemeldet.",
+      "signOutThere": "Dort auch abmelden"
+    },
+    "handoff": {
+      "otherAccount": "Hier bist du als {{name}} angemeldet, auf der vorigen Seite war es ein anderes Konto.",
+      "impersonationFailed": "Die Ansicht als anderer Nutzer ist nicht mitgekommen. Hier gilt nur deine eigene Anmeldung."
     },
     "apkUpdate": {
       "banner": "Neue App-Version verfügbar – bitte neu installieren.",
@@ -7244,6 +7252,23 @@
     }
   },
   "kids": {
+    "moved": {
+      "title": "KidHub ist umgezogen!",
+      "text": "Hier geht es jetzt weiter: {{address}} – deine Sterne kommen mit!",
+      "go": "Bring mich hin"
+    },
+    "move": {
+      "done": "Deine Sterne sind mitgekommen!",
+      "account": "Deine Sterne gehören zu einem Konto. Melde dich an, dann sind sie wieder da!",
+      "unsynced": "Ein paar Sterne sind noch auf der alten Seite. Sollen wir sie noch einmal holen?",
+      "tooBig": "Du hast so viel gespielt, dass nicht alles auf einmal mitkommt! Melde dich auf der alten Seite an, dann sind deine Sterne auch hier.",
+      "failed": "Deine Sterne sind noch auf der alten Seite. Sollen wir sie noch einmal holen?",
+      "waiting": "Auf der alten Seite warten noch Sterne. Melde dich dort einmal an, dann kommen sie mit!",
+      "whose": "Gehören diese Sterne zu {{name}}?",
+      "again": "Diese Sterne hat schon ein Kind mitgenommen. Sind es deine?",
+      "yes": "Ja",
+      "no": "Nein"
+    },
     "endless": {
       "title": "Endlos",
       "tileHint": "So weit du kommst – mit drei Herzen",

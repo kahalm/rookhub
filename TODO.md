@@ -249,6 +249,28 @@ Prod, Stacks, Konten und Rechtstexte. Claude macht davon nur, was ausdrücklich 
 
 _Nutzen mittel_
 
+- [ ] **B24 · Schwesterseiten unter rookhub.org scharfschalten** (tournament, league, kid, club; Hintergrund: `docs/oberflaechen.md`)
+      Reihenfolge einhalten, ein Tag geht sofort auf Prod:
+      1. Fassung mit `ORG_SISTERS_LIVE = false` ist auf Prod (die API davor versteht nur EINE Cookie-Domäne).
+      2. DNS: `*.rookhub.org` auf dasselbe Ziel wie `rookhub.org`.
+      3. NPM: vier Proxy-Hosts mit Zertifikat auf dieselben Ports wie die alten (`TURNIER_PORT`, `LEAGUEHUB_PORT`,
+         `KIDHUB_PORT`, `CLUBHUB_PORT`), Einstellungen vom alten Host übernehmen. Host-Wachen in
+         `custom/server_proxy.conf` durchsehen (für rookhub.org waren es zwei, B7 im Archiv). Alte Hosts bleiben.
+      4. Prod-`.env`: `AUTH_SHARED_SESSION_DOMAIN=.oberschmid.homes,.rookhub.org`,
+         `TURNIER_BASE_URL=https://tournament.rookhub.org`, `LEAGUEHUB_BASE_URL=https://league.rookhub.org`,
+         `KIDHUB_BASE_URL=https://kid.rookhub.org`. In `compose.yaml` fehlt beim Dienst `api` noch
+         `App__KidHubBaseUrl: ${KIDHUB_BASE_URL:-}` (B10). API neu anlegen. Die drei Adressen wirken sofort in Mails,
+         Vorschauen und Glocke, also erst eintragen, wenn Schritt 3 antwortet.
+      5. Prüfen: jede neue Adresse lädt die richtige Seite; Anmelden setzt das Cookie auf `.rookhub.org`; Rückweg nach
+         rookhub.org samt Anmeldung; Abmelden; Link-Vorschau von `/t/…` und `/s/…`; alte Adressen unverändert.
+         KidHub-Spielstand: in einem Browser, der auf kidhub.oberschmid.homes OHNE Konto gespielt hat,
+         `https://kid.rookhub.org/?kp=1` öffnen — die Sterne müssen ankommen; dasselbe noch einmal angemeldet (dort fragt die
+         Seite erst). Ablauf: `docs/api/kidhub.md`, „Umzug auf `kid.rookhub.org`“.
+         App 1.3.0 erst bauen, wenn `https://tournament.rookhub.org/.well-known/assetlinks.json` mit 200 und dem richtigen
+         Fingerabdruck antwortet (`twa/README.md`).
+      6. `ORG_SISTERS_LIVE` in `core/partner-site.ts` auf `true`, auf Dev prüfen, dann Tag nach Freigabe.
+      Bekannte Grenze: Abmelden wirkt nicht über die Domaingrenze; nach dem Umzug bietet nur die neue Adresse, auf der er
+      ankam, „Dort auch abmelden“ an.
 - [ ] **B3 · Getaggte Satelliten auf Prod ausrollen**
       Getaggt am 27.12.: Crawler v1.209.1, piratechess v1.0.57, schach-bot v2.84.8, log-watcher v0.27.1. Auf Prod laufen
       noch die alten Container. Danach im nächsten Nachtlauf prüfen, ob der niederländische Kalender (Kind 19) frisch ist

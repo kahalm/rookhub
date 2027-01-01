@@ -7,14 +7,17 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AppLang, LocaleService } from '@rh/core/locale.service';
 import { AppUpdateService } from '@rh/core/app-update.service';
 import { AuthService } from '@rh/core/auth.service';
-import { HandoffService } from '@rh/core/handoff.service';
 // Impersonation reist mit dem Sprung mit (1.074.0) — der Streifen gehört deshalb auf jede Oberfläche.
 import { ImpersonationBannerComponent } from '@rh/shared/impersonation-banner/impersonation-banner.component';
+import { MovedStripComponent } from '@rh/shared/moved-banner/moved-strip.component';
 import { FooterPresenceService } from '@rh/shared/app-footer/footer-presence';
 import { catchError, filter, map, of, timeout } from 'rxjs';
 import { environment } from '../../src/environments/environment';
 import { KidsApiService } from './core/kids-api.service';
+import { KID_PLAYING } from './core/kids-move';
+import { KidsMoveService } from './core/kids-move.service';
 import { KidsProgressSync } from './core/kids-progress-sync.service';
+import { KidsMoveNoticeComponent } from './shared/kids-move-notice.component';
 import { KID_AUTH_WIDTH, KID_BACK, KID_PAGE_WIDTH, KID_SHORT, KID_STACKED, kidPageWidth } from './shared/kids-layout';
 import {
   KID_PRIVACY_STYLES, KidDeletionTexts, foldAccountDeletion, foldPrivacy, isAccountDeletionUrl, isLegalUrl, isPrivacyUrl,
@@ -54,9 +57,10 @@ export function isHomeUrl(url: string): boolean {
   selector: 'kid-root',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterOutlet, RouterLink, TranslatePipe, ImpersonationBannerComponent],
+  imports: [RouterOutlet, RouterLink, TranslatePipe, ImpersonationBannerComponent, MovedStripComponent, KidsMoveNoticeComponent],
   template: `
     <app-impersonation-banner />
+    <app-moved-strip [hiddenOn]="movedHiddenOn" [prepareTarget]="move.prepare" />
     <!-- Die Kopfzeile steht in derselben zentrierten Spalte wie der Inhalt der Seite (UI-Sweep 2026-10-10, k-logo). -->
     <header class="top" [style.--kid-page-width]="pageWidth()">
       <a class="logo" routerLink="/" [attr.aria-label]="'kids.home.title' | translate">
@@ -78,6 +82,7 @@ export function isHomeUrl(url: string): boolean {
         </nav>
       }
     </header>
+    <kid-move-notice [playing]="playing()" />
     <main>
       @if (isLegal()) {
         <!-- Datenschutz: der Weg zurueck zum Spiel steht oben, nicht erst nach 3 500 px (UI-Sweep 2026-10-10, k-privacy);
@@ -129,6 +134,9 @@ export function isHomeUrl(url: string): boolean {
       --kid-bad-bg: #ffe0e0;
       --kid-bad-fg: #9b1c1c;
       --kid-info-bg: #fff3c4;
+      --moved-bg: var(--kid-info-bg); --moved-ink: #1f2d3d; --moved-line: var(--kid-yellow); --moved-focus: var(--kid-title);
+      --moved-go-bg: var(--kid-title); --moved-go-ink: #fff; --moved-go-radius: 999px;
+      --moved-go-font: 800 1rem/1.1 Roboto, "Helvetica Neue", sans-serif;
       /* Brettgroesse am PC: so hoch, wie das Fenster erlaubt (Kopfzeile + Titelzeile ≈ 170px), rechts
          Platz fuer die Spalte daneben. Hier statt im Brett, damit die Titelzeile genauso breit wird
          (--kid-row = Brett + Abstand 28px + Spalte 400px). Die Ansichten stehen in shared/kids-layout.ts. */
@@ -224,6 +232,8 @@ export function isHomeUrl(url: string): boolean {
   `],
 })
 export class KidHubAppComponent implements OnInit {
+  /** Umzugshinweis nicht mitten im Spiel: er lenkt ab und schoebe das Brett aus dem Fenster. */
+  readonly movedHiddenOn = KID_PLAYING;
   private readonly locale = inject(LocaleService);
   /** Hinweis auf eine neue Fassung (Service Worker) — derselbe Dienst wie in RookHub. */
   private readonly appUpdate = inject(AppUpdateService);
@@ -231,7 +241,8 @@ export class KidHubAppComponent implements OnInit {
 
   private readonly translate = inject(TranslateService);
   private readonly auth = inject(AuthService);
-  private readonly handoff = inject(HandoffService);
+  /** Umzug auf die neue Adresse: nimmt den Spielstand ohne Konto mit. */
+  protected readonly move = inject(KidsMoveService);
   private readonly router = inject(Router);
   /** Nur injizieren genuegt: der Dienst gleicht den Fortschritt ab, solange jemand angemeldet ist. */
   private readonly progressSync = inject(KidsProgressSync);
@@ -248,6 +259,7 @@ export class KidHubAppComponent implements OnInit {
     { initialValue: this.router.url },
   );
   readonly isHome = computed(() => isHomeUrl(this.url()));
+  readonly playing = computed(() => this.movedHiddenOn.test(this.url().split(/[?#]/)[0]));
   /** Rechtsseite (Datenschutz oder Konto loeschen) — „← Start" oben (k-privacy, d1-k-account-deletion-style). */
   readonly isLegal = computed(() => isLegalUrl(this.url()));
   /** Anmelde-Masken (UI-Sweep 2026-10-11, r2-k-login). */
@@ -329,8 +341,8 @@ export class KidHubAppComponent implements OnInit {
     this.locale.init();
     this.appUpdate.start(this.destroyRef);
     // Schon in RookHub oder auf der Turnierseite angemeldet? Das geteilte Cookie gegen eine eigene
-    // Anmeldung tauschen (204 = keine, der Normalfall bleibt still).
-    void this.handoff.consumeIncoming();
+    // Anmeldung tauschen (204 = keine, der Normalfall bleibt still). Nach dem Umzug holt derselbe Schritt den Spielstand.
+    this.move.start();
   }
 
   /** Abmelden fuehrt zurueck auf die Startseite, nicht auf die Anmeldemaske wie in RookHub. */
