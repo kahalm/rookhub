@@ -260,7 +260,7 @@ public class IpCountryServiceTests : IDisposable
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var handler = new AsyncHandler(async (_, ct) => { await release.Task.WaitAsync(ct); return Ok(); });
         var now = new DateTime(2026, 9, 27, 12, 0, 0, DateTimeKind.Utc);
-        var service = CreateWith(handler, () => now);
+        var service = CreateWith(handler, () => now, new() { ["IpCountry:CallerWaitSeconds"] = "30" });
         using var caller = new CancellationTokenSource(50);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.CountryOfAsync(IPAddress.Parse("2.16.16.9"), caller.Token));
