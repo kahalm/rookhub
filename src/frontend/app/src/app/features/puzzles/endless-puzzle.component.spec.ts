@@ -133,9 +133,9 @@ function makeComponent(params: Record<string, string> = {}, solveMode: any = mak
   const chainService = new EndlessChainService(puzzleService);
   const worksheets: any = { sendAndNotify: jasmine.createSpy('sendAndNotify') };
   const run = makeEndlessRunStore({ storage, puzzleService, auth, chainService });
-  const c: any = new EndlessPuzzleComponent(
+  const c: any = TestBed.runInInjectionContext(() => new EndlessPuzzleComponent(
     puzzleService, stockfish, auth, prefs, router, route, dialog, translate, snackBar, offlineQueue, longSolve, favorites, solveMode, worksheets, run
-  );
+  ));
   c.location = { replaceState: jasmine.createSpy('replaceState') };
   return c;
 }
