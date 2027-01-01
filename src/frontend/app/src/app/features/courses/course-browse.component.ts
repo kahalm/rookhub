@@ -82,7 +82,7 @@ interface ChapterGroup {
           <button mat-icon-button type="button" class="prev-line" (click)="prevLine()" [disabled]="selectedIndex <= 0" [appIconLabel]="'courses.browse.prevLine' | translate"><mat-icon>chevron_left</mat-icon></button>
           <span>{{ 'repertoire.shareLine.lineOf' | translate: { n: selectedIndex + 1, total: lines.length } }}</span>
           <button mat-icon-button type="button" class="next-line" (click)="nextLine()" [disabled]="selectedIndex >= lines.length - 1" [appIconLabel]="'courses.browse.nextLine' | translate"><mat-icon>chevron_right</mat-icon></button>
-          <button mat-icon-button type="button" class="autoplay" (click)="toggleAutoplay()" [appIconLabel]="(autoplay() ? 'courses.browse.pause' : 'courses.browse.play') | translate">
+          <button mat-icon-button type="button" class="autoplay" (click)="toggleAutoplay()" [disabled]="reading.line().moves.length === 0" [appIconLabel]="(autoplay() ? 'courses.browse.pause' : 'courses.browse.play') | translate">
             <mat-icon>{{ autoplay() ? 'pause' : 'play_arrow' }}</mat-icon>
           </button>
           <!-- Genau DIESE Stellung aufs Aufgabenblatt, auch mitten in der Linie. -->

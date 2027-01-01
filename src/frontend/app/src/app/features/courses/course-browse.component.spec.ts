@@ -418,7 +418,7 @@ describe('CourseBrowseComponent Layout', () => {
           getBookPuzzles: () => of([{ id: 7, lineId: 'l', bookFileName: 'b.pgn', round: '1', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: '' }]),
           getChapters: () => of([]), getLineStatus: () => of({ solvedIds: [], failedIds: [] }),
           getFlashcardMarks: () => of({ lineIds: [] }), setFlashcardMark: () => of({ marked: true }) } },
-        { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+        provideHttpClient(), provideHttpClientTesting(), { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
         { provide: SnackbarService, useValue: { info: () => {} } },
         { provide: AuthService, useValue: { isLoggedIn: false } },
         { provide: FavoritesService, useValue: { list: () => of([]) } },
@@ -426,11 +426,11 @@ describe('CourseBrowseComponent Layout', () => {
         { provide: WorksheetService, useValue: {} },
       ],
     });
-    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe, MatMenuModule, SanPipe], schemas: [NO_ERRORS_SCHEMA] } });
+    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe], schemas: [NO_ERRORS_SCHEMA] } });
     const fixture = TestBed.createComponent(CourseBrowseComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    const play = el.querySelector('.controls > button') as HTMLButtonElement;
+    const play = el.querySelector('button.autoplay') as HTMLButtonElement;
     expect(play.querySelector('mat-icon')!.textContent).toContain('play_arrow');
     expect(play.disabled).toBeTrue();
     TestBed.resetTestingModule();
