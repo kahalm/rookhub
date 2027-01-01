@@ -28,6 +28,7 @@ import { requireAccount } from '../../core/require-account';
 import { wideScreen } from '../../core/wide-screen';
 import { TournamentRoundMonitor } from './tournament-round-monitor';
 import { AuthService } from '@rh/core/auth.service';
+import { publicOrigin } from '@rh/core/partner-site';
 import { PLAYER_COLUMNS, TEAM_COLUMNS, PAIRING_COLUMNS, toDisplayPairings } from './tournament-table.util';
 import { TournamentDetailService } from './tournament-detail.service';
 import { displayedTables } from './tournament-favorites.util';
@@ -606,7 +607,7 @@ export class TournamentDetailComponent implements OnInit, OnDestroy {
   // --- Team detail dialog ---
 
   share(): void {
-    const url = window.location.origin + '/t/' + this.id;
+    const url = publicOrigin() + '/t/' + this.id;
     // d8-t-teilen-link-abgeschnitten: Fokus auf die Dialogfläche, nicht ins Linkfeld — sonst sprang es ans Ende („s://…“)
     this.dialog.open(ShareTournamentDialogComponent, {
       data: { url, name: this.tournament?.name ?? '' },
