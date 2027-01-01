@@ -161,7 +161,7 @@ describe('AdminBooksTabComponent', () => {
 
       c.toggleExposure(book, 'isPublic');
 
-      expect(confirmStub.ask).toHaveBeenCalledWith('admin.books.confirmPublic', { name: 'Privatkurs' });
+      expect(confirmStub.ask).toHaveBeenCalledWith('admin.books.confirmPublic', { name: 'Privatkurs' }, { confirm: 'admin.books.expose' });
       expect(book.isPublic).toBeFalse();
       expect(updateBook).not.toHaveBeenCalled();
     });
@@ -171,7 +171,7 @@ describe('AdminBooksTabComponent', () => {
       const { c } = make({ updateBook });
 
       c.toggleExposure({ id: 9, displayName: 'K', forKids: true } as any, 'forKids');
-      expect(confirmStub.ask).toHaveBeenCalledWith('admin.books.confirmKids', { name: 'K' });
+      expect(confirmStub.ask).toHaveBeenCalledWith('admin.books.confirmKids', { name: 'K' }, { confirm: 'admin.books.expose' });
       expect(updateBook).toHaveBeenCalledTimes(1);
 
       confirmStub.ask.calls.reset();
@@ -200,7 +200,7 @@ describe('AdminBooksTabComponent', () => {
 
       c.toggleExposure(book, 'forDaily');
 
-      expect(confirmStub.ask).toHaveBeenCalledWith('admin.books.confirmForeign', { name: 'Lifetime Repertoires', owner: 'bob' });
+      expect(confirmStub.ask).toHaveBeenCalledWith('admin.books.confirmForeign', { name: 'Lifetime Repertoires', owner: 'bob' }, { confirm: 'admin.books.expose' });
       expect(book.forDaily).toBeFalse();
       expect(updateBook).not.toHaveBeenCalled();
     });

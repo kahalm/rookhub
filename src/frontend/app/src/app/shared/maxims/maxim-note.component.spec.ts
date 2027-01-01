@@ -83,7 +83,7 @@ describe('MaximNoteComponent (0.917.0)', () => {
     // Buch ohne Zugriff: Titel ja, Link nein.
     expect(el.textContent).toContain('Nicht freigegeben');
     expect(el.textContent).toContain('White will not want to exchange pieces');
-    expect(el.textContent).toContain('Teil 3 ~37 %');
+    expect(el.textContent).toContain('Teil 3 · ~37\u00a0%');
   });
 
   it('ein Satz, der nicht in der Liste steht (frei erfunden, vor 0.917.0): wird nicht gezeigt', () => {

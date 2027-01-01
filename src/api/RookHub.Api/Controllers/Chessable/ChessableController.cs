@@ -278,7 +278,7 @@ public class ChessableController : BaseApiController, IActionFilter
         {
             var bearer = _encryption.TryDecrypt(cred.EncryptedBearer);
             if (bearer is null)
-                return BadRequest(new { message = "Stored Chessable bearer could not be read — please re-enter it." });
+                return BadRequest(new { message = "Stored Chessable bearer could not be read – please re-enter it." });
             var courses = await _chessable.GetCoursesAsync(bearer, ct);
             cred.CachedCoursesJson = JsonSerializer.Serialize(courses, ChessableImportQueueService.JsonOpts);
             cred.CoursesCachedAt = DateTime.UtcNow;

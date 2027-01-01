@@ -8,6 +8,7 @@ import { BookCommentBlockComponent } from '../features/puzzles/book-comment-bloc
 import { BookBoardHintComponent } from '../features/puzzles/book-board-hint.component';
 import { CourseStatsPanelComponent } from '../features/puzzles/course-stats-panel.component';
 import { SanPipe } from '../shared/chess/san.pipe';
+import { PctPipe } from '../shared/format/pct';
 
 const shallow = (cmp: Type<unknown>, kids: Type<unknown>[] = []) =>
   TestBed.overrideComponent(cmp, { set: { imports: [CommonModule, TranslatePipe, ...kids], schemas: [NO_ERRORS_SCHEMA] } });
@@ -21,7 +22,7 @@ const shallow = (cmp: Type<unknown>, kids: Type<unknown>[] = []) =>
 export function shallowBookPuzzle(): void {
   shallow(BookPuzzleComponent, [BookContextCardComponent, BookCommentBlockComponent, BookBoardHintComponent]);
   shallow(BookContextCardComponent, [CourseStatsPanelComponent]);
-  shallow(CourseStatsPanelComponent);
+  shallow(CourseStatsPanelComponent, [PctPipe]);
   shallow(BookCommentBlockComponent);
   shallow(BookBoardHintComponent, [SanPipe]);
 }

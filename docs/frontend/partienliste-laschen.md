@@ -24,7 +24,9 @@ lichess-Studie mit Turnier-Event und klassischer/leerer Bedenkzeit zählt als Br
   „PGN hochladen“ nur, wenn das ganze Konto leer ist (`hasGames()` schaut auch auf `counts().all`).
 - **Zeichnen**: die Komponente ist Eager (`ChangeDetectionStrategy.Default`); `kind` und `counts` sind Signale, damit
   die Laschen auch nach einer HTTP-Antwort ohne Markierung neu zeichnen (Angular-22-Falle, `src/frontend/CLAUDE.md`).
-- **Specs**: `games-list-kinds.spec.ts` (RouterTestingHarness: `?kind=` → Aufruf, Klick → Adresse + neuer Aufruf,
+- **Weg zurück** (seit 1.244.1): die Liste merkt sich Lasche und „Nur meine“ für die Sitzung (`games-list-view.ts`); der
+  Zurück-Pfeil der Partie, „Fehler mehrerer Partien“ und das Löschen führen mit `gamesListQuery()` in dieselbe Ansicht.
+- **Specs**: `games-list-view.spec.ts`, `games-list-kinds.spec.ts` (RouterTestingHarness: `?kind=` → Aufruf, Klick → Adresse + neuer Aufruf,
   „Alle“ entfernt den Parameter, leere Lasche, Suche innerhalb der Lasche), `games.service.spec.ts`.
 
 ## Nur meine Partien, Zusammenfassung, Turnier (0.954.0)

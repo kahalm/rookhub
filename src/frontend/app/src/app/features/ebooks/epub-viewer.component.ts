@@ -10,7 +10,8 @@ import { epubPageAt } from './ebook.service';
 import { EINK_CLASS, isEinkActive } from '../../core/eink';
 
 /** Lesestelle im EPUB: Anteil (0–1) und CFI (genaue Stelle, wird gespeichert). */
-export interface EpubLocation { fraction: number; cfi: string; }
+/** `fraction` = Anteil im Buch (0–1); `null`, solange das Buch nicht vermessen ist (epub.js meldet bis dahin 0). */
+export interface EpubLocation { fraction: number | null; cfi: string; }
 export interface EpubTocEntry { label: string; href: string; }
 /** Ein erkanntes Diagrammbild (0.775.0): Kapitel (Spine, 1-basiert) und Bildpfad im EPUB. */
 
@@ -222,6 +223,8 @@ export class EpubViewerComponent implements AfterViewInit, OnChanges, OnDestroy 
   private touchStart: { x: number; y: number } | null = null;
   /** Absolute Basis, wenn das Buch als Ordner offen ist (für die Bildzuordnung). */
   private dirBase: string | null = null;
+  /** `locations.generate` ist durch — vorher (auch währenddessen) sind die Anteile von epub.js 0. */
+  private measured = false;
   private locationsTimer: ReturnType<typeof setTimeout> | null = null;
   /** Bereich wird schmaler/breiter (Brett-Spalte gezogen, Fenster, Vollbild): epub.js misst nur beim Aufbau — ohne
    *  Nachmessen läuft der Text über den Rand (0.792.2). Gebündelt per Animationsframe. */
@@ -245,9 +248,9 @@ export class EpubViewerComponent implements AfterViewInit, OnChanges, OnDestroy 
       let target = this.initialLocator || undefined;
       if (pct != null && pct > 0) {
         // Erst vermessen (lädt jedes Kapitel einmal, bei großen Büchern Sekunden), dann die Stelle zum Anteil.
-        await book.locations.generate(1600).catch(() => undefined);   // ohne Vermessung: die gemerkte Stelle
+        await this.measure(book);   // ohne Vermessung: die gemerkte Stelle
         if (this.destroyed) return;
-        if (book.locations.length() > 0) target = book.locations.cfiFromPercentage(Math.min(pct, 100) / 100) || target;
+        if (this.measured) target = book.locations.cfiFromPercentage(Math.min(pct, 100) / 100) || target;
       }
       await rendition.display(target).catch(() => rendition.display());
       this.zone.run(() => this.loading.set(false));
@@ -255,14 +258,35 @@ export class EpubViewerComponent implements AfterViewInit, OnChanges, OnDestroy 
         .catch(() => {});
       // Anteile genau erst nach dem Vermessen (im Hintergrund, Sekunden bei großen Büchern). Es lädt jedes Kapitel einmal
       // (als Ordner: je Kapitel eine Anfrage, ohne Bilder) — darum erst nach der ersten Seite und mit Abstand.
-      this.locationsTimer = setTimeout(() => {
+      // Ein zweiter Durchlauf hängte alle Stellen doppelt an, deshalb nur, wenn nicht schon für den Sprung vermessen.
+      if (!this.measured) this.locationsTimer = setTimeout(() => {
         this.locationsTimer = null;
-        if (!this.destroyed) void book.locations.generate(1600).catch(() => {});
+        if (!this.destroyed) void this.measure(book).then(() => this.reportMeasured(book));
       }, LOCATIONS_DELAY_MS);
     } catch (e) {
       if (this.destroyed) return;
       this.zone.run(() => { this.loading.set(false); this.error.set(true); this.failed.emit(e); });
     }
+  }
+
+  private async measure(book: EpubBook): Promise<void> {
+    try {
+      await book.locations.generate(1600);
+      this.measured = book.locations.length() > 0;
+    } catch { /* ohne Vermessung keine Anteile */ }
+  }
+
+  /** Nach dem Vermessen die aktuelle Stelle einmal mit Anteil nachmelden — sonst käme er erst beim nächsten Blättern. */
+  private reportMeasured(book: EpubBook): void {
+    if (this.destroyed || !this.measured) return;
+    let cfi: string | undefined;
+    try { cfi = this.rendition?.currentLocation()?.start?.cfi; } catch { /* gerade im Umbau: das nächste relocated meldet */ }
+    if (cfi) this.emitLocated(book, cfi);
+  }
+
+  private emitLocated(book: EpubBook, cfi: string): void {
+    const fraction = this.measured ? book.locations.percentageFromCfi(cfi) : null;
+    this.zone.run(() => this.located.emit({ fraction, cfi }));
   }
 
   /**
@@ -328,13 +352,10 @@ export class EpubViewerComponent implements AfterViewInit, OnChanges, OnDestroy 
       doc.addEventListener('touchend', (ev: TouchEvent) => this.zone.run(() => this.onTouchEnd(ev)), { passive: true });
     });
     rendition.on('relocated', (loc: unknown) => {
-      const l = loc as { start?: { cfi?: string; percentage?: number; index?: number } };
+      const l = loc as { start?: { cfi?: string; index?: number } };
       if (typeof l.start?.index === 'number') this.chapter.set(l.start.index + 1);
       const cfi = l.start?.cfi;
-      if (!cfi) return;
-      let fraction = l.start?.percentage ?? 0;
-      if (book.locations.length() > 0) fraction = book.locations.percentageFromCfi(cfi);
-      this.zone.run(() => this.located.emit({ fraction, cfi }));
+      if (cfi) this.emitLocated(book, cfi);
     });
     rendition.on('keyup', (e: unknown) => this.onKey(e as KeyboardEvent));
     return rendition;

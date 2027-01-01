@@ -5,7 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
-import { ANALYSIS_POLL_MS, GamesListComponent, SEARCH_DEBOUNCE_MS, SEARCH_TAKE } from './games-list.component';
+import { ANALYSIS_POLL_MS, GamesListComponent, fullMoves, SEARCH_DEBOUNCE_MS, SEARCH_TAKE } from './games-list.component';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { MatDialog } from '@angular/material/dialog';
 import { inFrame } from '../../testing/phone-frame';
@@ -211,7 +211,11 @@ describe('GamesListComponent', () => {
     expect(el.querySelector('.progress')).toBeNull();
     expect(el.querySelector('button.analyze')).toBeNull();
     // Je Seite eine Zeile, auf Höhe des Spielernamens daneben.
-    expect(Array.from(el.querySelectorAll('.accuracy span')).map(e => e.textContent!.trim())).toEqual(['♔ 87%', '♚ 72%']);
+    // Farbquadrate wie vor den Namen: ♚ sähe in heller Schrift auf dunklem Grund wie Weiß aus.
+    const sides = Array.from(el.querySelectorAll('.accuracy > span'));
+    expect(sides.map(e => e.textContent!.trim())).toEqual(['games.review.white 87%', 'games.review.black 72%']);
+    expect(sides.map(e => e.querySelector('.dot')!.className)).toEqual(['dot white', 'dot black']);
+    expect(el.querySelector('.accuracy')!.textContent).not.toMatch(/[♔♚]/);
     tick(ANALYSIS_POLL_MS);
     http.expectNone(listRequest);
     discardPeriodicTasks();
@@ -231,10 +235,12 @@ describe('GamesListComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelectorAll('button.analyze').length).toBe(2);
     expect(el.querySelectorAll('.progress').length).toBe(0);
-    expect(Array.from(el.querySelectorAll('.accuracy span')).map(e => e.textContent!.trim())).toEqual(['♔ 100%', '♚ —']);
+    expect(Array.from(el.querySelectorAll('.accuracy > span')).map(e => e.textContent!.trim())).toEqual(['games.review.white 100%', 'games.review.black —']);
     // Am Handy (ohne Spaltenkopf) stehen Genauigkeit als Etikett mit Trenner und die Zugzahl mit Einheit da.
     expect(el.querySelector('.accuracy .sep')!.textContent).toBe('·');
     expect(el.querySelectorAll('.moves .moves-num').length).toBe(3);
+    // „Züge“ sind ganze Züge, nicht Halbzüge (Durchklicken 1.245.1: eine Partie mit 4 Zügen zeigte 8).
+    expect([7, 8, 1].map(fullMoves)).toEqual([4, 4, 1]);
     expect(el.querySelectorAll('.moves .moves-label').length).toBe(3);
     tick(ANALYSIS_POLL_MS);
     http.expectNone(listRequest);   // nichts läuft → kein Nachfragen
@@ -595,7 +601,7 @@ describe('GamesListComponent', () => {
       c.roast(c.games[0]);
       expect(open.calls.mostRecent().args[0]).toBe(GameRoastDialogComponent);
       expect(open.calls.mostRecent().args[1]).toEqual({
-        data: { gameId: 4, shareUrl: `${window.location.origin}/g/t`, shareToken: 't', canAnalyze: true }, maxWidth: '96vw' });
+        data: { gameId: 4, shareUrl: `${window.location.origin}/g/t`, shareToken: 't', canAnalyze: true }, maxWidth: '94vw' });
       c.photo(c.games[0], false);
       expect(open.calls.mostRecent().args[0]).toBe(ScoresheetPhotoDialogComponent);
       expect(open.calls.mostRecent().args[1]!.data).toEqual({ gameId: 4, page: 1 });

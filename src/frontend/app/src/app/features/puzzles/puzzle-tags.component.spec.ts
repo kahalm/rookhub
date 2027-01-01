@@ -23,8 +23,8 @@ describe('PuzzleTagsComponent', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  // Codereview UX-007: „Tags anzeigen" war nur ein 0.8em-Textspan — am Handy kein Touch-Ziel.
-  it('„Tags anzeigen" ist bei grobem Zeiger mindestens 44 px hoch', async () => {
+  // Codereview UX-007: „Themen anzeigen" war nur ein 0.8em-Textspan — am Handy kein Touch-Ziel.
+  it('„Themen anzeigen" ist bei grobem Zeiger mindestens 44 px hoch', async () => {
     await TestBed.configureTestingModule({
       imports: [PuzzleTagsComponent],
       providers: [provideTranslateService({ fallbackLang: 'en' })],

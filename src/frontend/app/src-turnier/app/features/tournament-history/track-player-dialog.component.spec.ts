@@ -66,6 +66,12 @@ describe('TrackPlayerDialogComponent', () => {
     expect((el.querySelector('.search-btn') as HTMLButtonElement).disabled).toBeFalse();
   });
 
+  it('Nachname ist Pflichtfeld mit Sternchen, Vorname nicht', () => {
+    const field = (name: string) => (fixture.nativeElement as HTMLElement).querySelector(`input[name="${name}"]`)!.closest('mat-form-field')!;
+    expect(field('lastName').querySelector('.mat-mdc-form-field-required-marker')).not.toBeNull();
+    expect(field('firstName').querySelector('.mat-mdc-form-field-required-marker')).toBeNull();
+  });
+
   it('fragt beide Quellen ab und zeigt die Treffer', () => {
     component.lastName = 'Oberschmid';
     component.firstName = 'Patrik';

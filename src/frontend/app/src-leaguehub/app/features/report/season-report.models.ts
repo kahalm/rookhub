@@ -141,12 +141,12 @@ export function analysisPath(pgn: string, clubGameId: number): string {
   return `analysis?blind=1&game=${encodeURIComponent(`/club-games/${clubGameId}`)}&pgn=${encodeURIComponent(pgn)}`;
 }
 
-/** Eine englische SAN-Linie ab der Stellung `fen` als deutscher Text mit Zugnummern („23. Sf5 Lxf5 24. exf5"). */
+/** Eine englische SAN-Linie ab der Stellung `fen` als deutscher Text mit Zugnummern („23.Sf5 Lxf5 24.exf5“). */
 export function lineText(fen: string, moves: readonly string[], lang = 'de'): string {
   const f = fen.split(' ');
   const white = (f[1] ?? 'w') === 'w';
   const num = Math.max(1, parseInt(f[5] ?? '1', 10) || 1);
-  return localizeSanText(formatSanList([...moves], white, num).replace(/(\d+)\.\.\./g, '$1…'), lang);
+  return localizeSanText(formatSanList([...moves], white, num), lang);
 }
 
 /** Ein Zug mit Zugnummer aus der Stellung davor („23…Txe4"). */

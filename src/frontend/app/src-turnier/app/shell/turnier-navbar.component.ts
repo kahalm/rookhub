@@ -55,20 +55,20 @@ import { PctPipe } from '@rh/shared/format/pct';
       <span class="spacer"></span>
 
       <!-- Nur bis 768px sichtbar: die drei Wege, der RookHub-Sprung, Design und Sprache aus der
-           Zeile — die passte am Handy nicht in den Schirm. Anmelden/Konto bleibt draussen: die
+           Zeile — die passte am Handy nicht in den Schirm. Symbol nur am externen Ziel (DESIGN 5.5). Anmelden/Konto bleibt draussen: die
            eine Aktion je Seite gehoert nicht in ein Menue. -->
       <button mat-icon-button class="narrow" [matMenuTriggerFor]="navMenu" [attr.aria-label]="'nav.menu' | translate">
         <mat-icon>menu</mat-icon>
       </button>
       <mat-menu #navMenu="matMenu">
         @if (!auth.isLoggedIn && !onAuthPage) {
-          <a mat-menu-item class="login-narrow" routerLink="/login" [queryParams]="authQuery"><mat-icon>login</mat-icon> {{ 'nav.login' | translate }}</a>
+          <a mat-menu-item class="login-narrow" routerLink="/login" [queryParams]="authQuery">{{ 'nav.login' | translate }}</a>
         }
-        <a mat-menu-item routerLink="/tournaments/calendar" routerLinkActive="on" ariaCurrentWhenActive="page"><mat-icon>event</mat-icon> {{ 'nav.tournamentCalendar' | translate }}</a>
+        <a mat-menu-item routerLink="/tournaments/calendar" routerLinkActive="on" ariaCurrentWhenActive="page">{{ 'nav.tournamentCalendar' | translate }}</a>
         @if (auth.isLoggedIn) {
           <a mat-menu-item routerLink="/tournaments" routerLinkActive="on" ariaCurrentWhenActive="page"
-             [routerLinkActiveOptions]="{ exact: true }"><mat-icon>bookmarks</mat-icon> {{ 'nav.tournamentBookmarks' | translate }}</a>
-          <a mat-menu-item routerLink="/tournaments/history" routerLinkActive="on" ariaCurrentWhenActive="page"><mat-icon>emoji_events</mat-icon> {{ 'nav.tournamentHistory' | translate }}</a>
+             [routerLinkActiveOptions]="{ exact: true }">{{ 'nav.tournamentBookmarks' | translate }}</a>
+          <a mat-menu-item routerLink="/tournaments/history" routerLinkActive="on" ariaCurrentWhenActive="page">{{ 'nav.tournamentHistory' | translate }}</a>
         }
         @if (partnerUrl) {
           <button mat-menu-item (click)="toRookHub()">
@@ -84,12 +84,12 @@ import { PctPipe } from '@rh/shared/format/pct';
           </div>
         } @else {
           <button mat-menu-item [matMenuTriggerFor]="themeMenu" class="theme-menu-trigger">
-            <mat-icon>{{ themeIcons[theme.preference] }}</mat-icon> {{ 'nav.theme' | translate }}
+            {{ 'nav.theme' | translate }}
           </button>
         }
         <!-- Dasselbe Sprachmenue wie der Globus in der Zeile — kein zweiter Bestand. -->
         <button mat-menu-item [matMenuTriggerFor]="langMenu">
-          <mat-icon>language</mat-icon> {{ 'nav.language' | translate }}
+          {{ 'nav.language' | translate }}
         </button>
       </mat-menu>
 
@@ -187,7 +187,7 @@ import { PctPipe } from '@rh/shared/format/pct';
       color: var(--mat-sys-primary); font-weight: 600; border-radius: 0;
       box-shadow: inset 0 -2px 0 var(--mat-sys-primary);
     }
-    .mat-mdc-menu-item.on, .mat-mdc-menu-item.on .mat-icon { color: var(--mat-sys-primary); font-weight: 600; }
+    .mat-mdc-menu-item.on { color: var(--mat-sys-primary); font-weight: 600; }
     /* Mindestabstand zwischen den Wegen und den Kopfknoepfen (a1-t-navbar-tablet-en). */
     .spacer { flex: 1 1 auto; min-width: 24px; }
     .who { padding: 12px 16px; font-size: .85rem; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
@@ -212,7 +212,9 @@ import { PctPipe } from '@rh/shared/format/pct';
     /* Tablet-Zwischenbreite (a1-t-navbar-tablet-en): „Zu RookHub" nur als Symbol, damit die Zeile Luft behaelt. */
     @media (min-width: 769px) and (max-width: 1023.98px) {
       .to-rh .to-rh-label { display: none; }
-      .to-rh .mat-icon { margin: 0; }
+      /* Maße der Symbolknöpfe daneben (48 px, Symbol 24 px) statt der eines Textknopfs */
+      .tb .to-rh { width: 48px; min-width: 48px; height: 48px; padding: 0 12px; }
+      .tb .to-rh .mat-icon { margin: 0; font-size: 24px; width: 24px; height: 24px; }
     }
     /* UI-Sweep u1 (u1-rk-navbar-raender): Breitbild-Stufe ab 2400 px (DESIGN 4.1) — der Hintergrund bleibt randlos,
        Marke und Symbole rücken auf die Inhaltskante (statt 1 100 px vom Inhalt entfernt am Fensterrand).

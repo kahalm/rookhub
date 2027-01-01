@@ -127,7 +127,7 @@ public sealed class LeagueMegaPlayers
         var started = false;
         return await strategy.ExecuteAsync(async () =>
         {
-            if (started) throw new InvalidOperationException("Megabase-Verzeichnis: Einspielen nicht wiederholbar — Datei neu hochladen.");
+            if (started) throw new InvalidOperationException("Megabase-Verzeichnis: Einspielen nicht wiederholbar – Datei neu hochladen.");
             started = true;
             await using var tx = await _db.Database.BeginTransactionAsync(ct);
             await _db.LeagueMegaPlayers.ExecuteDeleteAsync(ct);

@@ -130,6 +130,7 @@ export function readUninstallParams(q: { get(name: string): string | null }): Un
     .actions { display: flex; justify-content: flex-end; margin-top: 12px; }
     .actions mat-spinner { display: inline-block; margin-right: 8px; vertical-align: middle; }
     .done { text-align: center; padding: 8px 0; }
+    .done app-gold-icon { margin: 0 auto 8px; }
     .privacy-note { display: flex; align-items: flex-start; gap: 8px; margin: 20px 0 0; font-size: .85rem;
       color: var(--mat-sys-on-surface-variant); }
     .privacy-note mat-icon { flex: none; width: 18px; height: 18px; font-size: 18px; }

@@ -1,3 +1,4 @@
+import { contrast, parseColor } from '@rh/testing/contrast';
 import { flexAlign } from '@rh/testing/flex-align';
 
 /**
@@ -52,7 +53,7 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
   // l-fixture-head: die Paarung stand als 13-px-Grauzeile da (eine fremde .match-Regel) — jetzt eine Überschrift.
   it('Begegnung: Paarung als Überschrift, die Abgleich-Zeile der Formular-Prüfung bleibt klein', async () => {
     const doc = await render(1000, `<article class="fixture"><h2 class="match" id="m">Schwaz – Spg Kufstein/Wörgl</h2>
-      <p class="when">Runde 3 · Sa 07.11.2026</p><p class="venue" id="v">📍 Vereinslokal, Hubert-Danzl-Straße 1, Schwaz</p></article>
+      <p class="when">Runde 3 · Sa 07.11.2026</p><p class="venue" id="v"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"></svg>Vereinslokal, Hubert-Danzl-Straße 1, Schwaz</p></article>
       <span class="match" id="note">nicht erkannt</span>`);
     expect(parseFloat(style(doc, 'm').fontSize)).toBeGreaterThanOrEqual(18);
     expect(Number(style(doc, 'm').fontWeight)).toBeGreaterThanOrEqual(600);
@@ -60,17 +61,22 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
     expect(box(doc, 'v').height).toBeLessThan(40);                           // ganze Zeile, nicht abgeschnitten
   });
 
-  // l-names-mobile: Name einzeilig, darunter „2302 · 259 Partien", Prozent rechts.
-  it('am Handy: Kandidatenname einzeilig, Elo und Partien klein darunter', async () => {
+  // l-names-mobile / d16: langer Name bricht um statt mit „…“ zu enden, darunter „2302 · 259 Partien", Prozent rechts.
+  it('am Handy: Kandidatenname vollständig, Elo und Partien klein darunter', async () => {
     const doc = await render(390, `<div class="cands" style="width:300px"><div class="cand first">
       <span class="name" id="n"><button type="button" class="pl" id="plb"><span class="pl-t">Neuschmied-Oberhauser, Siegfried Maximilian</span></button>
-        <span class="g muted" id="g">(259)</span></span>
+        <span class="g muted" id="g">(259)</span><span class="hit" id="hit">gespielt</span></span>
       <span class="elo" id="elo">2302</span><span class="meta" id="meta">2302 · 259 Partien</span>
       <span class="pct" id="pct">40 %</span><span class="bar"><i style="width:40%"></i></span></div></div>`);
     expect(style(doc, 'g').display).toBe('none');
     expect(style(doc, 'elo').display).toBe('none');
     expect(style(doc, 'meta').display).toBe('block');
-    expect(box(doc, 'n').height).toBeLessThan(30);                           // eine Zeile
+    const name = doc.querySelector('.pl-t') as HTMLElement;
+    expect(name.scrollWidth).withContext('Name ganz sichtbar').toBeLessThanOrEqual(name.clientWidth);
+    expect(doc.defaultView!.getComputedStyle(name).textOverflow).toBe('clip');
+    expect(box(doc, 'n').height).toBeGreaterThan(30);                        // umgebrochen …
+    expect(box(doc, 'hit').bottom).toBeLessThan(box(doc, 'n').top + 30);     // … und „gespielt“ in der ersten Zeile
+    expect(box(doc, 'hit').right).toBeLessThanOrEqual(box(doc, 'pct').left);
     expect(box(doc, 'meta').top).toBeGreaterThanOrEqual(box(doc, 'n').bottom - 1);
     expect(box(doc, 'pct').left).toBeGreaterThan(box(doc, 'n').right - 1);
     const pl = box(doc, 'plb');                                             // die Trefferfläche bleibt (UX-069)
@@ -82,11 +88,12 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
     const tabs = ['Prognosen', 'Vereinspartien', 'Partien hinzufügen', 'Konto-Vorschläge', 'Übertragungen', 'Vereine'];
     const doc = await render(390, `<header class="top"><div class="wrap top-row"><a class="brand">LeagueHub</a><nav class="account">
       <span class="who desk" id="who">patrik</span><button class="btn-sec desk" id="out">Abmelden</button>
-      <button class="btn-sec acct-btn mob" id="acct">👤 ▾</button></nav></div>
+      <button class="btn-sec acct-btn mob" id="acct"><svg viewBox="0 0 24 24" width="16" height="16"></svg>▾</button></nav></div>
       <nav class="wrap tabs" id="tabs">${tabs.map((t, i) => `<a id="t${i}">${t}</a>`).join('')}</nav></header>`);
     expect(style(doc, 'who').display).toBe('none');
     expect(style(doc, 'out').display).toBe('none');
     expect(style(doc, 'acct').display).not.toBe('none');
+    expect(box(doc, 'acct').height).toBeGreaterThanOrEqual(44);
     const tops = tabs.map((_, i) => Math.round(box(doc, `t${i}`).top));
     expect(new Set(tops).size).withContext('eine Zeile').toBe(1);
     for (let i = 0; i < tabs.length; i++) expect(box(doc, `t${i}`).height).toBeGreaterThanOrEqual(44);
@@ -163,10 +170,21 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
     expect(style(doc, 'src').display).toBe('block');
   });
 
+  // d16-l-vereine-trennpunkt-zeilenende
+  it('Vereine am Handy: „anonym …“ in der zweiten Zeile, kein Trennpunkt am Zeilenende', async () => {
+    const doc = await render(390, `<table class="rtable clubs-tbl"><tbody><tr><td class="club-name"><div style="width:180px">SK Testdorf
+      <span class="small show-s rh-dots" id="m"><span id="r">Tirol (chess-results)</span><span id="a">anonym „Testdorf“</span></span></div></td></tr></tbody></table>`);
+    expect(style(doc, 'm').display).toBe('flex');
+    expect(box(doc, 'a').top).toBeGreaterThanOrEqual(box(doc, 'r').bottom - 1);
+    expect(box(doc, 'a').left).toBe(box(doc, 'm').left);                     // der Punkt liegt links außerhalb und ist abgeschnitten
+    const wide = await render(1000, `<table class="rtable clubs-tbl"><tr><td><span class="show-s rh-dots" id="m">x</span></td></tr></table>`);
+    expect(style(wide, 'm').display).toBe('none');
+  });
+
   // l-filepicker: das native Feld ist unsichtbar, sichtbar ist der deutsche Knopf.
   it('Dateiauswahl: natives Feld unsichtbar, „Datei wählen“ sichtbar', async () => {
     const doc = await render(1000, `<label class="field">PGN-Datei<input type="file" class="file-native" id="f">
-      <span class="file-pick"><span class="btn-sec file-btn" id="b">📎 Datei wählen</span><span class="file-name">Keine Datei gewählt</span></span></label>`);
+      <span class="file-pick"><span class="btn-sec file-btn" id="b"><svg viewBox="0 0 24 24" width="16" height="16"></svg>Datei wählen</span><span class="file-name">Keine Datei gewählt</span></span></label>`);
     expect(box(doc, 'f').width).toBeLessThanOrEqual(1);
     expect(box(doc, 'b').width).toBeGreaterThan(40);
   });
@@ -232,6 +250,54 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
   it('Begegnung: Farbe des Gegners als rundes Steinchen', async () => {
     const doc = await render(390, `<ol class="boards"><li class="board"><span class="bno">1</span><span class="sq w" id="sq"></span></li></ol>`);
     expect(style(doc, 'sq').borderTopLeftRadius).toBe('50%');
+  });
+
+  it('Farblegende: bei 390 px jeder Eintrag in genau einer Zeile', async () => {
+    const entry = (id: string, c: string, t: string) => `<span id="${id}"><span class="sq mini ${c}"></span><span id="${id}t">${t}</span></span>`;
+    const doc = await render(390, `<main class="wrap"><article class="fixture"><p class="sq-legend rh-dots muted small" id="l">
+      ${entry('a', 'w', 'Eigene Mannschaft hat Weiß')}${entry('b', 's', 'Eigene Mannschaft hat Schwarz')}</p></article></main>`);
+    for (const id of ['a', 'b']) {
+      expect(lines(doc, id + 't')).withContext(id).toBe(1);
+      expect(box(doc, id).height).withContext(id).toBeLessThan(30);
+      expect(box(doc, id).right).toBeLessThanOrEqual(box(doc, 'l').right + 1);
+    }
+  });
+
+  // d16-rk-prep-eroeffnungsbaum-brett-handy-links
+  it('Eröffnungsbaum: bei 390 px steht das Brett mittig über den Zügen', async () => {
+    const doc = await render(390, `<div class="tree-body" id="b"><div class="tree-board" id="t" style="height:100px"></div><div class="tree-moves" id="m">1. e4</div></div>`);
+    const [b, t] = [box(doc, 'b'), box(doc, 't')];
+    expect(t.width).toBe(280);
+    expect(Math.abs((t.left - b.left) - (b.right - t.right))).toBeLessThanOrEqual(1);
+    expect(box(doc, 'm').top).toBeGreaterThanOrEqual(t.bottom);
+  });
+
+  it('Aufklapper Meldeliste und Stapel-Upload: ▸ in --red statt Browser-Dreieck, ganze Zeile ≥ 44 px', async () => {
+    const doc = await render(1000, `<a id="red" style="color: var(--red)">x</a>
+      <details class="roster"><summary id="r">Alle Gemeldeten</summary></details><details class="batch" open><summary id="b">Stapel</summary></details>`);
+    for (const id of ['r', 'b']) {
+      const before = doc.defaultView!.getComputedStyle(doc.getElementById(id)!, '::before');
+      expect(style(doc, id).listStyleType).withContext(id).toBe('none');
+      expect(before.content).withContext(id).toBe('"▸"');
+      expect(before.color).withContext(id).toBe(style(doc, 'red').color);
+      expect(box(doc, id).height).withContext(id).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  // d16-Nachprüfung: mit display: flex an der summary traf ein Tipp auf die Mitte der ZWEIZEILIGEN Zeile (Handy) nicht mehr
+  // die Zeile, die Meldeliste ließ sich am Handy nicht aufklappen. Die Zeile ist deshalb ein Block mit dem ▸ im Polster.
+  it('Aufklapper Meldeliste: auch zweizeilig bei 390 px trifft die Zeilenmitte die Zeile, der ▸ steht im Polster', async () => {
+    const doc = await render(390, `<main class="wrap"><article class="fixture"><details class="roster">
+      <summary id="r">Alle Gemeldeten von Musterstadt-Beispielhausen mit Einsatz-Wahrscheinlichkeit</summary></details></article></main>`);
+    const r = box(doc, 'r');
+    expect(lines(doc, 'r')).toBeGreaterThanOrEqual(2);
+    expect(r.height).toBeGreaterThanOrEqual(44);
+    for (const [x, y] of [[r.left + r.width / 2, r.top + r.height / 2], [r.left + 6, r.top + r.height / 2], [r.right - 6, r.bottom - 6]]) {
+      expect(doc.elementFromPoint(x, y)?.id).withContext(x + '/' + y).toBe('r');
+    }
+    expect(style(doc, 'r').display).toBe('block');
+    (doc.getElementById('r') as HTMLElement).click();
+    expect((doc.querySelector('details.roster') as HTMLDetailsElement).open).toBeTrue();
   });
 
   // z1-l-hinzufuegen-hinweisschrift: der Hinweis im Feld ist Textschrift, nicht fett wie die Beschriftung
@@ -406,7 +472,7 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
     const doc = await render(390, `<main class="wrap"><section class="cta" id="cta"><div class="cta-head"><h2>In der Runde gespielt? Partien hochladen</h2>
       <button class="chk-btn">i</button></div><div class="cta-actions"><a class="btn-pri" id="a1">Formular fotografieren</a><a class="btn-sec" id="a2">PGN</a></div></section>
       <article class="fixture" id="fx"></article>
-      <p class="stand share-stand" id="st"><span class="desk-only">Stand der Daten: 27.09.2026 21:00 · </span>Link gültig bis 14.11.2026</p></main>`);
+      <p class="stand share-stand" id="st"><span class="desk-only">Stand der Daten: 27.09.2026, 21:00 · </span>Link gültig bis 14.11.2026</p></main>`);
     expect(box(doc, 'cta').height).toBeLessThanOrEqual(130);
     expect(box(doc, 'st').top).toBeGreaterThanOrEqual(box(doc, 'fx').bottom + 8);   // d13: hinter der Begegnung, kein negativer Abstand
     expect(box(doc, 'a2').top).toBe(box(doc, 'a1').top);
@@ -462,6 +528,21 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
     expect(box(phone, 'ev').top).toBeGreaterThanOrEqual(box(phone, 'yr').bottom);
     expect(box(phone, 'res').top).toBeLessThan(box(phone, 'ev').top);
     expect(box(phone, 'w').top).toBeGreaterThanOrEqual(box(phone, 'ev').bottom);
+  });
+
+  // d16-l-ligapaarung-auswahl-datum-gekappt: die Breite von d13 war nur bis zur Brettnummer bemessen
+  it('Importübersicht breit: die Ligapaarung zeigt auch das Datum, kürzt die Namen mit …', async () => {
+    const label = '2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026)';
+    const doc = await render(1366, `<div class="review-scroll" style="width:1200px"><table class="rtable review-table"><tbody><tr>
+      <td class="small event" id="ev"><select class="pairing-pick" id="sel"><option>${label} — Binder, Moriz – Hengl, Philip</option></select></td>
+      <td class="side white">Schwaz</td></tr></tbody></table></div>`);
+    const s = style(doc, 'sel');
+    const ctx = doc.createElement('canvas').getContext('2d')!;
+    ctx.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`;
+    const inner = box(doc, 'sel').width - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight) - 2;
+    expect(inner).toBeGreaterThanOrEqual(ctx.measureText(label).width);
+    expect(s.textOverflow).toBe('ellipsis');
+    expect(box(doc, 'sel').right).toBeLessThanOrEqual(box(doc, 'ev').right - 4);
   });
 
   // d13-l-geteilte-partie-brett-klein: auf /partie/{token} wächst das Brett mit der Fensterhöhe; Listen behalten 320 px
@@ -545,6 +626,14 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
     const phone = await render(390, longReplay);
     expect(phone.getElementById('mv')!.scrollHeight).toBe(phone.getElementById('mv')!.clientHeight);
     expect(box(phone, 'm45').bottom).toBeLessThanOrEqual(box(phone, 'mv').bottom + 1);
+  });
+
+  // d16-l-nachspielen-schatten-volle-breite: der Kasten reichte bis an den Seitenrand, sein Schatten lag unter leerer Fläche
+  it('Nachspielen breit: Zugliste höchstens so breit wie ihre Züge', async () => {
+    const doc = await render(1366, longReplay);
+    const em = parseFloat(style(doc, 'mv').fontSize);
+    expect(box(doc, 'mv').width).toBeLessThanOrEqual(20 * em + 0.5);
+    expect(box(doc, 'mv').right).toBeGreaterThanOrEqual(box(doc, 'b0').right);
   });
 
   it('Geteilte Partie: Zugliste endet mit der Brettspalte, auch bei großem Brett', async () => {
@@ -678,7 +767,92 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep 2026-10-10', () => {
     expect(box(doc, 'i').top - box(doc, 'p').top).toBeLessThanOrEqual(18);
   });
 
-  it('Verein ändern: Felder und Gruppensuche enden an derselben Kante', async () => {
+  it('Karten: das erste Element hat keinen eigenen Abstand nach oben, spätere Überschriften behalten ihn (d16)', async () => {
+    for (const [w, cls] of [[1000, 'panel'], [1000, 'panel club-edit'], [390, 'panel club-edit']] as const) {
+      for (const first of ['<p class="small muted draft-note" id="i">Entwurf</p>', '<h3 class="club-h3" id="i">Verein</h3>']) {
+        const doc = await render(w, `<section class="${cls}" id="p">${first}<p id="t" style="margin:0">Text</p><h3 class="club-h3" id="h">Gruppen</h3></section>`);
+        expect(box(doc, 'i').top - box(doc, 'p').top).withContext(`${cls} ${w}`).toBeLessThanOrEqual(18);
+        expect(box(doc, 'h').top - box(doc, 't').bottom).toBeCloseTo(16, 0);
+        frame!.remove();
+      }
+    }
+  });
+
+  it('Feld mit Link-Zeile: Beschriftung 4 px über dem Feld, außerhalb behält die Zeile ihren Abstand (d16)', async () => {
+    const doc = await render(1000, `<div class="field"><span id="l">… oder eine öffentliche Lichess-Studie</span><div class="linkrow" id="r"><input></div></div>
+      <div class="linkrow" id="out"><input></div>`);
+    expect(box(doc, 'r').top - box(doc, 'l').bottom).toBeLessThanOrEqual(5);
+    expect(style(doc, 'r').marginBottom).toBe('0px');
+    expect(style(doc, 'out').marginTop).toBe('8px');
+  });
+
+  it('Stapel-Upload: Kommentarfeld so breit wie die übrigen Felder der Karte (d16)', async () => {
+    const doc = await render(1000, `<div style="width:748px"><details class="batch" open><summary>Mehrere Partien</summary>
+      <label class="field"><select id="s"><option>x</option></select></label><label class="field">Kommentar<textarea id="t"></textarea></label></details></div>`);
+    expect(box(doc, 't').width).toBeCloseTo(box(doc, 's').width, 0);
+    expect(box(doc, 't').width).toBeGreaterThan(700);
+  });
+
+  it('Korrigieren: Fehler- und Sperrkarte in der Breite der übrigen Seiten, die Werkbank breit (d16)', async () => {
+    const page = (inner: string) => `<lh-root><header class="wrap wide" id="top">x</header><main class="wrap wide" id="m"><lh-club-scan-page>${inner}</lh-club-scan-page></main></lh-root>`;
+    const width = async (w: number, inner: string) => { const doc = await render(w, page(inner)); const r = [box(doc, 'top').width, box(doc, 'm').width]; frame!.remove(); return r; };
+    expect(await width(1900, '<section class="gate">Partie nicht gefunden</section>')).toEqual([1240, 1240]);
+    expect(await width(1900, '<lh-access-gate><section class="gate">Gesperrt</section></lh-access-gate>')).toEqual([1240, 1240]);
+    expect(await width(1900, '<app-sheet-workbench></app-sheet-workbench>')).toEqual([1440, 1440]);
+    expect(await width(2560, '<section class="gate">Partie nicht gefunden</section>')).withContext('wie .wrap.mid im Breitbild').toEqual([1880, 1880]);
+  });
+
+  it('Vereinspartien am Handy: leere Abzeichen-Plätze kürzen die Zugfolge der Karte nicht, in der Tabelle halten sie die Flucht (d16)', async () => {
+    const slot = '<span class="gb gb-slot" style="display:inline-block;width:36px"></span>';
+    const badges = (id: string, inner: string) => `<lh-game-badges class="cols" id="${id}" style="gap:4px">${inner}</lh-game-badges>`;
+    const card = (i: number, inner: string) => `<div class="gc-foot"><div class="gc-meta muted small" id="meta${i}">2026 · 1.d4 Sf6 2.Sc3 d5 3.Lf4 Lf5 4.e3 e6 5.Sf3 c5</div>
+      ${badges('b' + i, inner)}<div class="row-acts gc-acts" id="acts${i}"><button class="btn-link">Nachspielen</button></div></div>`;
+    // Ohne Inline-display am Platzhalter: die Regel der Seite muss gewinnen
+    const doc = await render(390, `<style>.gb-slot[class] { display: inline-block; width: 36px; }</style><main class="wrap">
+      ${card(0, slot + slot).replaceAll('display:inline-block;', '')}${card(1, '<button class="gb">+</button>' + slot).replaceAll('display:inline-block;', '')}</main>
+      <table class="club-table"><tr><td class="analysis-cell"><span class="gb gb-slot" id="cell"></span></td></tr></table>`);
+    expect(box(doc, 'acts0').left - box(doc, 'meta0').right).toBeLessThanOrEqual(10);
+    expect(style(doc, 'b0').display).toBe('none');
+    expect(style(doc, 'b1').display).not.toBe('none');
+    expect(box(doc, 'acts1').left - box(doc, 'b1').left).withContext('nur das echte Abzeichen').toBeLessThan(60);
+    expect(box(doc, 'cell').width).toBe(36);
+  });
+
+  it('Reiter: die Linie beginnt und endet mit der Inhaltskante, der aktive Unterstrich liegt auf ihr (d16)', async () => {
+    const doc = await render(1366, `<nav class="wrap mid tabs" id="tabs"><a id="a" class="on">Prognosen</a><a>Vereinspartien</a></nav>
+      <main class="wrap mid"><div id="c">Inhalt</div></main>`);
+    const s = style(doc, 'tabs'), nav = box(doc, 'tabs'), c = box(doc, 'c');
+    expect(s.borderBottomWidth).toBe('0px');
+    expect(s.backgroundPositionX).toBe('16px');
+    expect(s.backgroundSize).toBe('calc(100% - 32px) 1px');
+    expect(nav.left + 16).toBeCloseTo(c.left, 0);
+    expect(nav.right - 16).toBeCloseTo(c.right, 0);
+    expect(box(doc, 'a').bottom).toBeCloseTo(nav.bottom, 0);
+    const el = doc.getElementById('tabs')!;
+    expect(el.scrollHeight).toBeLessThanOrEqual(el.clientHeight);
+  });
+
+  // vorher --line, rund 1,3:1 — man sah kaum, wo ein Feld anfängt
+  for (const dark of [false, true]) {
+    it(`Feldrahmen mindestens 3:1 gegen Karte und Seite (${dark ? 'dunkel' : 'hell'}, d16)`, async () => {
+      const doc = await render(1000, `<div class="account"><label class="club-switch"><select></select></label></div><div class="pick"><select></select></div>
+        <div class="linkrow"><input></div><div class="club-search"><input></div><label class="field"><input></label><label class="field"><select></select></label>
+        <label class="field"><textarea></textarea></label><input class="bc-search"><table class="review-table"><tr><td><select class="pairing-pick"></select></td></tr></table>
+        <lh-root><app-login><div class="mat-mdc-card"><i id="mask" style="color:var(--mat-sys-outline)"></i></div></app-login>
+          <app-privacy><div class="mat-mdc-card"><i id="legal" style="color:var(--mat-sys-outline)"></i></div></app-privacy></lh-root>
+        <i id="line" style="color:var(--line)"></i><i id="paper" style="color:var(--paper)"></i><i id="surface" style="color:var(--surface)"></i>`, dark);
+      const fields = Array.from(doc.querySelectorAll('input, select, textarea')).map(f => doc.defaultView!.getComputedStyle(f).borderTopColor);
+      expect(fields.length).toBe(9);
+      for (const color of [...fields, style(doc, 'mask').color]) {
+        for (const ground of ['paper', 'surface']) {
+          expect(contrast(parseColor(color), parseColor(style(doc, ground).color))).withContext(`${color} auf ${ground}`).toBeGreaterThanOrEqual(3);
+        }
+      }
+      expect(style(doc, 'legal').color).withContext('Trennlinien der Rechtsseiten bleiben zart').toBe(style(doc, 'line').color);
+    });
+  }
+
+  it('Verein bearbeiten: Felder und Gruppensuche enden an derselben Kante', async () => {
     const doc = await render(1200, `<main class="wrap mid"><section class="panel club-edit"><form><label class="field">Name <input id="n"></label></form>
       <label class="field group-search">Gruppe hinzufügen <input type="search" id="g"></label></section></main>`);
     expect(Math.abs(box(doc, 'n').right - box(doc, 'g').right)).toBeLessThanOrEqual(1);

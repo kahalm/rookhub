@@ -496,7 +496,7 @@ public class GamesControllerTests : IDisposable
 
         // Trainingslink (0.745.0): eigene Überschrift und eigenes Bild
         var train = await meta.ResolvePageAsync("/g/tok173?train=black", "https://rookhub.example");
-        Assert.Equal("Improve your chess — replay your mistakes", train!.Title);
+        Assert.Equal("Improve your chess – replay your mistakes", train!.Title);
         Assert.Contains("Erlacher, Herbert", train.Description);
         Assert.StartsWith("https://rookhub.example/api/og/img/train/black-tok173.png", train.ImageUrl);
         Assert.Equal("https://rookhub.example/g/tok173?train=black", train.CanonicalUrl);

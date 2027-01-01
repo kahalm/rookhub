@@ -153,10 +153,13 @@
 /* „Eingefroren" ist eine Eigenschaft des MODUS und ändert sich nie — als Dauertext war das
    Grundrauschen. Als Symbol mit Erklärung sagt es dasselbe und nimmt eine Ecke statt einer Zeile. */
 .calc-frozen {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.2rem;
+  border: 0;
+  font: inherit;
   font-size: 0.72rem;
   font-weight: 700;
   padding: 2px 8px;
@@ -440,6 +443,9 @@
 @media (max-width: 899.98px) {
   .calc-rail { display: none; }
   .calc-settings-bar { display: inline-flex; }
+}
+@media (pointer: coarse) {
+  .calc-frozen::after { content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
 }
 /* Schmal: „Brett eingefroren“ nur als Symbol (Erklärung im Tooltip), damit Uhr und Punkte in eine Zeile passen. */
 @media (max-width: 599.98px) {

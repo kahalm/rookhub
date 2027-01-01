@@ -180,6 +180,7 @@ import { analysisLinkTarget, evalText, isMated, lastMovePair, liveBestMove, live
     .lb-card { height: 100%; box-sizing: border-box;
       border: 1px solid color-mix(in srgb, currentColor 14%, transparent); border-radius: 8px; padding: 8px;
       display: flex; flex-direction: column; gap: 4px; background: var(--mat-sys-surface-container-low);
+      --rh-scroll-bg: var(--mat-sys-surface-container-low);
     }
     /* Kopf eng (Karte ab 240 px, bis zu drei Symbolknöpfe à 40 px): Abstand 4 px, „Brett n“ behält mind. 3,5 em, der Zusatz kürzt mit „…“ */
     .lb-top { display: flex; align-items: center; justify-content: space-between; gap: 4px; font-size: 0.85rem;
@@ -261,7 +262,7 @@ import { analysisLinkTarget, evalText, isMated, lastMovePair, liveBestMove, live
        Hochformat: Brett volle Breite, darunter Zugliste + Engine, die Karte scrollt. Quer/breit: Brett so groß, wie die
        Höhe erlaubt, rechts das Seitenteil mit eigener Scrollfläche. */
     .lb-card.lb-fs { position: fixed; inset: 0; z-index: 1100; border: 0; border-radius: 0; padding: 8px 12px 12px;
-      background: var(--mat-sys-surface); overflow-y: auto; overscroll-behavior: contain; gap: 6px; font-size: 1rem; }
+      background: var(--mat-sys-surface); --rh-scroll-bg: var(--mat-sys-surface); overflow-y: auto; overscroll-behavior: contain; gap: 6px; font-size: 1rem; }
     .lb-card.lb-fs::backdrop { background: var(--mat-sys-surface); }
     .lb-fs .lb-top { font-size: 0.95rem; }
     .lb-fs .lb-player { font-size: 1.05rem; }

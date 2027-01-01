@@ -18,7 +18,7 @@ import { FlashcardBoardComponent } from './flashcard-board.component';
 import { BoardFullscreenButtonComponent } from '../../../shared/fullscreen/board-fullscreen-button.component';
 import { CourseLanguageService } from '../course-language.service';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
-import { ShortcutId, shortcutOf } from '../../../shared/shortcuts/shortcuts';
+import { ShortcutId, shortcutOf, LaterShortcuts } from '../../../shared/shortcuts/shortcuts';
 import { pgnHeaderText } from '../../../shared/pgn-viewer/pgn-header.util';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { KeyHintPipe } from '../../../shared/shortcuts/shortcut-key.pipe';
@@ -268,6 +268,7 @@ export class FlashcardsComponent implements OnInit {
   }
 
   shortcuts(): ShortcutId[] { return this.view !== 'digital' || this.loading || !this.cards.length ? [] : ['previous', 'next', 'advance']; }
+  laterShortcuts(): LaterShortcuts | null { return this.view === 'digital' ? null : { when: 'digital', keys: ['previous', 'next', 'advance'] }; }
 
   /** ←/→ blättern, Leertaste/Enter dreht die Karte um (nur in der digitalen Ansicht). */
   @HostListener('document:keydown', ['$event'])

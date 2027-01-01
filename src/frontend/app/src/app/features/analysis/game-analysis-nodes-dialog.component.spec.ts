@@ -65,7 +65,10 @@ describe('GameAnalysisNodesDialogComponent', () => {
     const { fixture, c, ref } = await make({ engines: [] });
     c.submit();
     expect(ref.close).not.toHaveBeenCalled();
-    expect((fixture.nativeElement as HTMLElement).querySelector('a[href="/profile"]')).not.toBeNull();
+    const last = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-dialog-actions a, mat-dialog-actions button')).at(-1)!;
+    expect(last.getAttribute('href')).toBe('/profile');
+    expect(last.classList).withContext('Hauptknopf').toContain('mat-mdc-unelevated-button');
+    expect(fixture.nativeElement.querySelector('mat-dialog-content a')).toBeNull();
   });
 
   // d7-rk-lc0-dialog-info-icon-abgeschnitten

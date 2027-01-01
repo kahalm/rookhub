@@ -53,7 +53,7 @@ describe('engine-disagreement.util', () => {
 
   it('nummeriert aus der Stellung vor dem Zug', () => {
     expect(moveNumberLabel('r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3', 4)).toBe('3.');
-    expect(moveNumberLabel('8/8/8/8/8/8/8/K6k b - - 0 17', 0)).toBe('17...');
-    expect(moveNumberLabel(undefined, 5)).toBe('3...');
+    expect(moveNumberLabel('8/8/8/8/8/8/8/K6k b - - 0 17', 0)).toBe('17…');
+    expect(moveNumberLabel(undefined, 5)).toBe('3…');
   });
 });

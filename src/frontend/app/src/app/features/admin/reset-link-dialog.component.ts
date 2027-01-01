@@ -49,7 +49,7 @@ export interface ResetLinkDialogData {
     .link-row { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
     .link-input {
       flex: 1 1 16rem; min-width: 0; padding: 0.5rem; border-radius: 4px; font-size: 0.85rem; color: inherit;
-      border: 1px solid color-mix(in srgb, currentColor 20%, transparent);
+      border: 1px solid var(--mat-sys-outline);
       background: var(--mat-sys-surface-container); text-overflow: ellipsis;
     }
     .hint { font-size: 0.875rem; margin: 0.75rem 0 0; color: var(--mat-sys-on-surface-variant); }

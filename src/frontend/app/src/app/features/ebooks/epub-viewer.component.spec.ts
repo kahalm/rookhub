@@ -202,6 +202,30 @@ describe('EpubViewerComponent', () => {
     expect(next).not.toHaveBeenCalled();
   });
 
+  it('Anteil erst nach dem Vermessen (auch währenddessen null), danach wird die Stelle einmal nachgemeldet', async () => {
+    const c = make(null);
+    let relocated!: (loc: unknown) => void, done!: () => void, parsed = 0;
+    const at = { start: { cfi: 'epubcfi(/6/8!/4/2)', percentage: 0, index: 3 } };
+    const rendition = {
+      themes: { default: () => {}, fontSize: () => {} }, hooks: { content: { register: () => {} } },
+      on: (event: string, cb: (loc: unknown) => void) => { if (event === 'relocated') relocated = cb; }, currentLocation: () => at,
+    };
+    const book = { renderTo: () => rendition, locations: { length: () => parsed, percentageFromCfi: () => parsed ? 0.6 : 0,
+      generate: () => new Promise<void>(r => done = r) } };
+    const inner = c as unknown as { createRendition(b: unknown): unknown; measure(b: unknown): Promise<void>; reportMeasured(b: unknown): void };
+    const got: (number | null)[] = [];
+    c.located.subscribe(l => got.push(l.fraction));
+    inner.createRendition(book);
+    relocated(at);
+    const measuring = inner.measure(book).then(() => inner.reportMeasured(book));
+    parsed = 5;
+    relocated(at);
+    expect(got).toEqual([null, null]);
+    done();
+    await measuring;
+    expect(got).toEqual([null, null, 0.6]);
+  });
+
   // GL-FE2-02: epub.js verschluckt Kapitel-Ladefehler beim Blättern (next()/prev() lösen auf) — der Viewer muss die
   // Ablehnung im eigenen Abruf-Wrapper sehen. Echter Ablauf: Ordner-Modus öffnen, danach liefert der Server 401.
   it('Ordner-Modus: abgelaufener Ausweis (401 beim Kapitel-Abruf) nach dem Öffnen → pageFailed, einmal je Viewer', async () => {

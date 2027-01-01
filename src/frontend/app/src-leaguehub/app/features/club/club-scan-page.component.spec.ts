@@ -217,7 +217,7 @@ describe('ClubScanPageComponent', () => {
     expect(el.textContent).toContain('Partie nicht gefunden');
     // d5-l-partie-nicht-gefunden-satzbau: kein bezugloses „Sie" neben dem „du", keine schiefe Klammer.
     const gate = el.querySelector('section.gate p')!.textContent!.trim();
-    expect(gate).toBe('Die Partie ist gelöscht, oder du darfst sie nicht korrigieren — das dürfen nur, wer sie hochgeladen hat, und die Verwalter.');
+    expect(gate).toBe('Die Partie ist gelöscht, oder du darfst sie nicht korrigieren – das dürfen nur, wer sie hochgeladen hat, und die Verwalter.');
   }));
 
   it('übernimmt Kopfdaten und springt auf die unsichere Stelle; die Vorschau zeigt „Testdorf" statt meines Namens', fakeAsync(() => {
@@ -481,7 +481,7 @@ describe('ClubScanPageComponent', () => {
     const c = fixture.componentInstance;
     c.f.pickPerson('black', { name: 'Hengl, Peter', fide: '777', teams: [], club: false, league: false, source: 'mega' });
     expect(c.f.name('black')()).toBe('Hengl, Peter');
-    expect(c.f.matchText('black')).toBe('nicht in Liga — aus der Megabase: Hengl, Peter (FIDE 777)');
+    expect(c.f.matchText('black')).toBe('nicht in Liga – aus der Megabase: Hengl, Peter (FIDE 777)');
     expect(c.f.problem()).toBeNull();
     const router = TestBed.inject(Router);
     spyOn(router, 'navigate').and.resolveTo(true);
@@ -652,7 +652,7 @@ describe('ClubScanPageComponent', () => {
     fixture.detectChanges();
     const choices = Array.from(el.querySelectorAll('.merge-list button')) as HTMLButtonElement[];
     expect(choices.length).toBe(1);                                                  // nicht sich selbst
-    expect(choices[0].textContent).toContain('#9 · Florian – Frank · 70 Halbzüge');
+    expect(choices[0].textContent).toContain('#9 · Florian – Frank · 35\xa0Züge');
     const before = api.scan.calls.count();
     choices[0].click();
     flushMicrotasks();

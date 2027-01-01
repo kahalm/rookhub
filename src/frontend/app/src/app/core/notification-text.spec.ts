@@ -40,6 +40,11 @@ describe('notificationText', () => {
       .toBe('notifications.type.ebook_uploaded_anonymous');
   });
 
+  it('tournament_nearby_new: a single tournament gets its own text', () => {
+    expect(notificationText(t, notif('tournament_nearby_new', { count: '1' }))).toBe('notifications.type.tournament_nearby_new_one');
+    expect(notificationText(t, notif('tournament_nearby_new', { count: '2' }))).toBe('notifications.type.tournament_nearby_new');
+  });
+
   it('adds the chessable duration suffix only when fetchTime is present', () => {
     expect(notificationText(t, notif('chessable_import_completed', { fetchTime: '12' })))
       .toBe('notifications.type.chessable_import_completed · notifications.chessableDuration');

@@ -18,7 +18,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { GapResult, PartKind, PartInput, Reconstruction, ReconstructionPart, ReconstructService } from './reconstruct.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, shortcutOf, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { FlashcardBoardComponent } from '../courses/flashcards/flashcard-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -82,7 +82,7 @@ export class ReconstructDetailComponent implements OnInit {
   readonly editingId = signal<number | null>(null);
   readonly editKind = signal<PartKind>(PartKind.Moves);
   /** Die bearbeitete Zugfolge (Text, Ausgangsstellung, Blätter-Stand) — siehe {@link ReconstructMovesDraft}. */
-  readonly draft = new ReconstructMovesDraft();
+  readonly draft = new ReconstructMovesDraft(() => this.translate.currentLang());
   /** Die bearbeitete Stellung (Stellungs-Teil). */
   editFen = START_FEN;
   editNote = '';
@@ -150,6 +150,7 @@ export class ReconstructDetailComponent implements OnInit {
   }
 
   shortcuts(): ShortcutId[] { return this.editingId() === null ? [] : ['previous', 'next', 'first', 'last']; }
+  laterShortcuts(): LaterShortcuts { return { when: 'editing', keys: ['previous', 'next', 'first', 'last'] }; }
 
   /** Pfeiltasten am PC: blättern, solange der Fokus nicht in einem Textfeld oder offenen Menü/Dialog steht. */
   @HostListener('window:keydown', ['$event'])
@@ -212,7 +213,13 @@ export class ReconstructDetailComponent implements OnInit {
                  errorKey: (reason: string | undefined) => string = () => 'reconstruct.saveFailed'): void {
     this.busy.set(true);
     call.subscribe({
-      next: data => { this.busy.set(false); this.apply(data); after?.(); },
+      next: data => {
+        this.busy.set(false);
+        this.apply(data);
+        // Das Ergebnis der letzten Suche galt für den Stand davor (z. B. „Stellung vor der Lücke unbekannt“ nach der Korrektur).
+        if (!this.gapSearching()) this.hideGap();
+        after?.();
+      },
       error: err => {
         this.busy.set(false);
         this.snackbar.warn(this.translate.instant(errorKey(err?.error?.reason)));
@@ -290,7 +297,7 @@ export class ReconstructDetailComponent implements OnInit {
     // Das Brett steht am ANFANG des Teils, nicht am Ende: man klickt es an, um zu sehen, wo es
     // losgeht, und blättert dann mit den Pfeiltasten durch.
     this.draft.ply.set(0);
-    this.draft.setText(part.moves ?? '');
+    this.draft.load(part.moves ?? '');
     if (part.kind === PartKind.Moves) this.focusBoard();
   }
 
@@ -327,7 +334,7 @@ export class ReconstructDetailComponent implements OnInit {
     const kind = this.editKind();
     const input: PartInput = {
       kind,
-      moves: kind === PartKind.Moves ? this.draft.text : null,
+      moves: kind === PartKind.Moves ? this.draft.english() : null,
       fen: kind === PartKind.Position ? this.editFen : null,
       fromPly: this.editFromPly ?? null,
       continuesPrevious: this.editContinues,
@@ -553,7 +560,7 @@ export class ReconstructDetailComponent implements OnInit {
   stopSharing(): void {
     const data = this.data();
     if (!data?.shareToken || this.busy()) return;
-    this.confirm.ask('reconstruct.share.stopConfirm').subscribe(ok => {
+    this.confirm.ask('reconstruct.share.stopConfirm', undefined, { confirm: this.translate.instant('reconstruct.share.stop') }).subscribe(ok => {
       if (!ok) return;
       this.busy.set(true);
       this.service.unshare(this.id).subscribe({
@@ -602,11 +609,14 @@ export class ReconstructDetailComponent implements OnInit {
 
   /**
    * UI-Sweep 2026-10-11 (r2-rg-recon-fen): „Weiß am Zug · Zug 5" zu einer Stellung — aus der Seite am Zug und
-   * der Zugnummer der FEN; die FEN selbst steht nur noch eingeklappt darunter.
+   * der Zugnummer der FEN; die FEN selbst steht nur noch eingeklappt darunter. Ohne Zugnummer, wenn der Kopf des Teils
+   * sie schon nennt (aus der Zugfolge gerechnet) oder die FEN nur die Vorgabe 1 trägt: „Zug 21“ und „Zug 1“ widersprachen sich.
    */
   positionLine(part: ReconstructionPart): string {
-    const side = this.translate.instant(whiteToMove(part.fen) ? 'reconstruct.sideWhite' : 'reconstruct.sideBlack');
+    const white = whiteToMove(part.fen);
     const move = fenMoveNumber(part.fen);
+    if (part.startPly != null || move <= 1) return this.translate.instant(white ? 'common.whiteToMove' : 'common.blackToMove');
+    const side = this.translate.instant(white ? 'reconstruct.sideWhite' : 'reconstruct.sideBlack');
     return this.translate.instant('reconstruct.posToMove', { side, move });
   }
 

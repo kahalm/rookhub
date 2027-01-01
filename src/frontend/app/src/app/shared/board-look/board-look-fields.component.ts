@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, model } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, model } from '@angular/core';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe } from '@ngx-translate/core';
+import { EinkService } from '../../core/eink.service';
 import { BOARD_THEMES, PIECE_SETS, boardThemeColors, knownPieceSet } from './board-look';
 
 /**
@@ -43,6 +44,7 @@ import { BOARD_THEMES, PIECE_SETS, boardThemeColors, knownPieceSet } from './boa
         }
       </mat-select>
     </div>
+    @if (eink.enabled()) { <p class="blf-note" role="note">{{ 'puzzles.theme.einkBoard' | translate }}</p> }
   `,
   styles: [`
     :host { display: block; }
@@ -71,6 +73,7 @@ import { BOARD_THEMES, PIECE_SETS, boardThemeColors, knownPieceSet } from './boa
       padding: 10px 0; gap: 16px;
       border-bottom: 1px solid rgba(128,128,128,0.12);
     }
+    .blf-note { margin: 8px 0; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
     .blf-label { font-size: 14px; flex: 1; }
     .blf-select { width: min(176px, 57%); flex-shrink: 0; }   /* = .psd-select der Puzzle-Einstellungen, damit die Felder fluchten */
     @media (max-width: 299.98px) { .blf-row { flex-wrap: wrap; gap: 8px; } .blf-label { flex: 1 0 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
@@ -80,6 +83,8 @@ export class BoardLookFieldsComponent {
   readonly boardTheme = model.required<string>();
   readonly pieceSet = model.required<string>();
 
+  /** Im E-Ink-Modus übersteuert `_eink.scss` jedes Brett-Design; die Wahl gilt weiter für andere Geräte. */
+  readonly eink = inject(EinkService);
   readonly pieceSets = PIECE_SETS;
   readonly boardThemes = BOARD_THEMES;
 

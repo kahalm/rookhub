@@ -37,9 +37,9 @@ export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
       <p class="wdl-name">{{ plan.name }}</p>
       <p class="wdl-intro">
         @if (cycle.number === 1) {
-          {{ 'woodpecker.deadline.introSet' | translate: { at: (cycle.deadline | date: 'short'), n: plan.setSize, open: open } }}
+          {{ 'woodpecker.deadline.introSet' | translate: { at: (cycle.deadline | date: 'mediumDate') + ', ' + (cycle.deadline | date: 'shortTime'), n: plan.setSize, open: open } }}
         } @else {
-          {{ 'woodpecker.deadline.intro' | translate: { at: (cycle.deadline | date: 'short'), done: cycle.attempted, total: plan.setSize, open: open } }}
+          {{ 'woodpecker.deadline.intro' | translate: { at: (cycle.deadline | date: 'mediumDate') + ', ' + (cycle.deadline | date: 'shortTime'), done: cycle.attempted, total: plan.setSize, open: open } }}
         }
       </p>
 
@@ -50,7 +50,7 @@ export interface WoodpeckerDeadlineDialogData { plan: WoodpeckerPlan; }
           [disabled]="busy()" />
         <mat-hint>
           @if (daysValid()) {
-            {{ 'woodpecker.deadline.newDeadline' | translate: { at: (newDeadline() | date: 'short') } }}
+            {{ 'woodpecker.deadline.newDeadline' | translate: { at: (newDeadline() | date: 'mediumDate') + ', ' + (newDeadline() | date: 'shortTime') } }}
           } @else {
             {{ 'woodpecker.deadline.daysRange' | translate: { max: maxDays } }}
           }
@@ -171,7 +171,7 @@ export class WoodpeckerDeadlinePrompt {
   open(plan: WoodpeckerPlan): Observable<WoodpeckerPlan | null> {
     this.asked.add(this.key(plan));
     return this.dialog.open<WoodpeckerDeadlineDialogComponent, WoodpeckerDeadlineDialogData, WoodpeckerPlan | undefined>(
-      WoodpeckerDeadlineDialogComponent, { data: { plan }, width: '440px', maxWidth: '94vw', autoFocus: 'dialog' },
+      WoodpeckerDeadlineDialogComponent, { data: { plan }, width: '560px', maxWidth: '94vw', autoFocus: 'dialog' },
     ).afterClosed().pipe(map(p => p ?? null));
   }
 }

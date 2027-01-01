@@ -61,3 +61,24 @@ test('der echte Bestand (changelog-data.ts) ist lesbar und formgerecht', () => {
   assert.ok(entries.length > 100);
   assert.deepEqual(validateChangelog(entries), []);
 });
+
+// d16-rk-en-gedankenstrich-gemischt: DESIGN.md 6 — Gedankenstrich „ – “, nie „—“. Gilt für neue Einträge, alte bleiben, wie sie sind.
+const DASH_RULE_AFTER = '1.248.0';
+const versionNumber = (v) => v.split('.').reduce((n, part) => n * 10000 + Number(part), 0);
+const emDashVersions = (entries) => entries
+  .filter((e) => versionNumber(e.version) > versionNumber(DASH_RULE_AFTER) && e.changes.some((c) => /—/.test(c.en + c.de)))
+  .map((e) => e.version);
+
+test('neue Einträge (ab 1.248.1) nehmen den Halbgeviertstrich „ – “, nie „—“', () => {
+  const entry = (version, en) => ({ version, changes: [{ en, de: 'Neu – gut' }] });
+  assert.deepEqual(emDashVersions([entry('1.249.0', 'New — good'), entry('1.248.1', 'New – good'), entry('1.248.0', 'Old — stays'),
+    entry('0.999.9', 'Old — stays')]), ['1.249.0']);
+  assert.deepEqual(emDashVersions(parseChangelog(readFileSync(SOURCE, 'utf8'))), []);
+});
+
+// d16-rk-changelog-en-dialogue: DESIGN.md 6 (Glossar) — englisch „dialog“, nie „dialogue“.
+test('englische Einträge schreiben „dialog“, nie „dialogue“', () => {
+  const entries = parseChangelog(readFileSync(SOURCE, 'utf8'));
+  const hits = entries.filter(e => e.changes.some(c => /\bdialogues?\b/i.test(c.en))).map(e => e.version);
+  assert.deepEqual(hits, []);
+});

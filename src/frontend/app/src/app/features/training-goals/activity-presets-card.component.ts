@@ -91,7 +91,7 @@ export class ActivityPresetsCardComponent implements OnInit {
 
   savePreset(): void {
     const label = (this.presetEdit.label ?? '').trim();
-    if (!label) return;
+    if (!label || this.savingPreset) return;
     this.savingPreset = true;
     const payload: ActivityPresetInput = { label, kind: this.presetEdit.kind, theme: this.presetEdit.theme ?? null };
     const req = this.editingPresetId

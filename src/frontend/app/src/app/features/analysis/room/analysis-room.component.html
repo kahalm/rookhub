@@ -53,6 +53,7 @@
         <div class="board-wrap">
           <app-analysis-board [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor" [dests]="dests"
                               [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes" (moveMade)="onMove($event)"
+                              [flippable]="true" [fenTool]="true" (flip)="flip()"
                               [userShapes]="userShapes" [drawColor]="color(state.me)" [extraBrushes]="extraBrushes"
                               [drawEnabled]="state.canEdit && !onLocal && !state.privateTry" (userShapesChange)="onUserShapes($event)" />
         </div>
@@ -99,7 +100,7 @@
                 {{ 'analysisRoom.name.join' | translate }}
               </button>
             </form>
-            <p class="lead">{{ 'analysisRoom.name.hint' | translate }}</p>
+            <p class="lead" role="status">{{ (nameInput.trim() ? 'analysisRoom.name.hint' : 'analysisRoom.name.need') | translate }}</p>
           </mat-card-content></mat-card>
         }
 
@@ -157,7 +158,7 @@
           <div class="controls">
             <app-move-nav [atStart]="ply === 0" [atEnd]="ply >= lineLength" (first)="goTo(0)" (previous)="prev()" (next)="next()" (last)="goTo(lineLength)" />
             <span class="spacer"></span>
-            <button mat-icon-button (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
+            <button mat-icon-button class="flip-fs" (click)="flip()" [appIconLabel]="'analysis.flip' | translate"><mat-icon>cached</mat-icon></button>
           </div>
           @if (state.evalPeekAllowed) { <div class="peek-row"><app-eval-peek [fen]="boardFen" /></div> }
           @if (root.children.length === 0) {

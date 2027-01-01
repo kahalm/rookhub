@@ -150,7 +150,8 @@ export class AdminUsersTabComponent implements OnInit {
   toggleAdmin(user: AdminUser): void {
     if (this.adminBusyId() !== null) return;
     const target = !user.isAdmin;
-    this.confirm.ask(target ? 'admin.users.confirmPromote' : 'admin.users.confirmDemote', { username: user.username })
+    this.confirm.ask(target ? 'admin.users.confirmPromote' : 'admin.users.confirmDemote', { username: user.username },
+      { confirm: this.translate.instant(target ? 'admin.users.promote' : 'admin.users.demote') })
       .subscribe(ok => {
         if (!ok || this.adminBusyId() !== null) return;
         this.adminBusyId.set(user.id);

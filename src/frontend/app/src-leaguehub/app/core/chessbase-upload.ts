@@ -45,14 +45,14 @@ export function chessBaseErrorText(err: unknown): string {
   const reason = e?.error?.reason as string | undefined;
   switch (reason) {
     case 'noFile': return 'Keine Datei ausgewählt.';
-    case 'noDatabase': return 'Keine ChessBase-Datenbank dabei — die Datei mit der Endung .cbh oder .2cbh muss mit.';
-    case 'multipleDatabases': return 'Das sind mehrere Datenbanken — bitte eine auf einmal.';
+    case 'noDatabase': return 'Keine ChessBase-Datenbank dabei – die Datei mit der Endung .cbh oder .2cbh muss mit.';
+    case 'multipleDatabases': return 'Das sind mehrere Datenbanken – bitte eine auf einmal.';
     case 'missingFile': return `${e?.error?.message ?? 'Es fehlt eine Datei der Datenbank.'}`;
     case 'tooLarge': return 'Die Datenbank ist zu groß für einen Upload.';
     case 'invalidZip': return 'Das ZIP lässt sich nicht lesen.';
-    case 'invalidFile': return 'Eine Datei ließ sich nicht auspacken — bitte noch einmal auswählen.';
+    case 'invalidFile': return 'Eine Datei ließ sich nicht auspacken – bitte noch einmal auswählen.';
     case 'unreadable': return 'Diese Datenbank lässt sich nicht lesen (unbekannte ChessBase-Version oder beschädigt).';
-    case 'busy': return 'Gerade werden andere Datenbanken gelesen — bitte gleich noch einmal.';
+    case 'busy': return 'Gerade werden andere Datenbanken gelesen – bitte gleich noch einmal.';
   }
   if (e?.status === 404) return 'Dieser Link ist abgelaufen.';
   if (e?.status === 403) return 'Dafür fehlt dir die Berechtigung (Vereinsmitglieder).';
@@ -70,6 +70,6 @@ export function chessBaseNote(r: ChessBaseResult): string {
     s += `, ${n(r.skippedCount, 'übersprungen', 'übersprungen')} (${first}${r.skippedCount > 3 ? '; …' : ''})`;
   }
   s += '.';
-  if (r.truncated) s += ` Die Datenbank hat mehr Partien — gelesen wurden die ersten ${n(r.games, 'Partie', 'Partien')}.`;
+  if (r.truncated) s += ` Die Datenbank hat mehr Partien – gelesen wurden die ersten ${n(r.games, 'Partie', 'Partien')}.`;
   return s;
 }

@@ -42,12 +42,12 @@ public static class SignalKingMove
 
     /// <param name="Ply">Der Halbzug (1-basiert) — immer der letzte.</param>
     /// <param name="San">Der entfernte Zug, z. B. <c>Ke4</c>.</param>
-    /// <param name="MoveNumber">Zugnummer für die Anzeige („45.Ke4“ / „45...Ke4“).</param>
+    /// <param name="MoveNumber">Zugnummer für die Anzeige („45.Ke4“ / „45…Ke4“).</param>
     /// <param name="MateIn">Matt in n für den Verlierer danach; <c>null</c> = patt.</param>
     public sealed record Finding(int Ply, string San, int MoveNumber, bool WhiteMoved, int? MateIn)
     {
-        /// <summary>„45.Ke4“ / „45...Ke4“.</summary>
-        public string Label => $"{MoveNumber}{(WhiteMoved ? "." : "...")}{San}";
+        /// <summary>„45.Ke4“ / „45…Ke4“ (Anzeige).</summary>
+        public string Label => $"{MoveNumber}{(WhiteMoved ? "." : "…")}{San}";
 
         /// <summary>Kurzer Grund für Log und Bericht.</summary>
         public string Reason => MateIn is { } n ? $"danach Matt in {n} für den Verlierer" : "danach patt";

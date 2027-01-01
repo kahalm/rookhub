@@ -1,4 +1,10 @@
-import { Type } from '@angular/core';
+import { Component, Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { MatCardModule } from '@angular/material/card';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { provideNoopAnimations } from '@angular/platform-browser/animations';
+import { parseColor, resolveColor, setDarkTheme, textContrast } from '../../testing/contrast';
 import { EngineCardComponent } from './engine-card.component';
 import { OfflineSettingsCardComponent } from './offline-settings-card.component';
 import { DeleteAccountCardComponent } from './delete-account-card.component';
@@ -9,6 +15,12 @@ import { ChangePasswordCardComponent } from './change-password-card.component';
 import { SharedLinksCardComponent } from './shared-links-card.component';
 import { ThemeCardComponent } from './theme-card.component';
 
+@Component({
+  standalone: true, imports: [MatCardModule, MatFormFieldModule, MatInputModule],
+  template: '<mat-card><mat-card-content><mat-form-field><input matInput><mat-hint>Hinweis</mat-hint></mat-form-field></mat-card-content></mat-card>',
+})
+class HintInCard {}
+
 /**
  * UI-Sweep a1 (a1-rk-profile-hell-blass): Hinweistexte und Zwischentitel auf /profile standen mit festen
  * Hellgrau-Werten (#bdbdbd ≈ 1,8:1, #e0e0e0 ≈ 1,2:1) auf der hellen Karte. Sie leiten sich jetzt aus der
@@ -18,6 +30,28 @@ import { ThemeCardComponent } from './theme-card.component';
 function css(cmp: Type<unknown>): string {
   return (((cmp as unknown as { ɵcmp: { styles?: string[] } }).ɵcmp.styles) ?? []).join('\n').replace(/%NS%/g, '').replace(/\[_ngcontent-%COMP%\]/g, '').replace(/\s+/g, ' ');
 }
+
+// d16-rk-feldhinweis-volle-textfarbe: Material gibt mat-hint keine Farbe, in einer Karte erbte er die volle Textfarbe.
+describe('Feldhinweis in einer Karte (DESIGN 5.6)', () => {
+  for (const dark of [false, true]) {
+    it(`${dark ? 'dunkel' : 'hell'}: gedämpft wie die Erklärzeilen, mindestens 4,5:1`, () => {
+      TestBed.configureTestingModule({ imports: [HintInCard], providers: [provideNoopAnimations()] });
+      const was = setDarkTheme(dark);
+      const fixture = TestBed.createComponent(HintInCard);
+      fixture.detectChanges();
+      document.body.appendChild(fixture.nativeElement);
+      try {
+        const hint = (fixture.nativeElement as HTMLElement).querySelector('mat-hint')!;
+        expect(parseColor(getComputedStyle(hint).color)).toEqual(resolveColor('var(--mat-sys-on-surface-variant)'));
+        expect(textContrast(hint)).toBeGreaterThanOrEqual(4.5);
+      } finally {
+        fixture.nativeElement.remove();
+        fixture.destroy();
+        setDarkTheme(was);
+      }
+    });
+  }
+});
 
 describe('Profil-Karten: Kontrast im hellen Design (a1-rk-profile-hell-blass)', () => {
   const CARDS: [string, Type<unknown>][] = [

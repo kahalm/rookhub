@@ -86,7 +86,9 @@ h3 {
    zwischen 769 px und der Tabellenbreite), scrollt sie in sich statt die SEITE zu verbreitern —
    sonst positionieren sich die CDK-Overlays gegen das verbreiterte Dokument. Am Handy braucht es
    das nicht mehr: dort sind die Zeilen zweizeilig (siehe den Handy-Block unten). */
-.rows-scroll { overflow-x: auto; }
+/* `auto hidden`: mit `overflow-x: auto` allein wird auch overflow-y auto, und das 48-px-Berührziel des letzten
+   Link-Symbols (ragt über seine Zeile) holte beide Rollleisten in die Tabelle. */
+.rows-scroll { overflow: auto hidden; }
 
 .rows { display: flex; flex-direction: column; }
 
@@ -304,6 +306,8 @@ a.row { text-decoration: none; }
 }
 
 .whose-tabs { flex: 1 1 auto; min-width: 0; }
+/* Ohne Flex richtet sich das Symbol (overflow: hidden) mit der Unterkante an der Grundlinie aus und schiebt den Namen tiefer. */
+.whose-tabs .tab-label { display: inline-flex; align-items: center; gap: 0.25em; }
 .whose-tabs .warn-icon { font-size: 1rem; margin-left: 0.2rem; opacity: 0.7; }
 .whose-tabs .tracked-icon { font-size: 1rem; margin-right: 0.2rem; opacity: 0.7; }
 
@@ -327,7 +331,7 @@ a.row { text-decoration: none; }
 }
 
 @media (max-width: 768px) {
-  .track-add { min-height: 44px; }
+  .track-add, .head-actions .mat-mdc-outlined-button { min-height: 44px; }
 }
 
 /* Am Handy (UI-Sweep 2026-10-11, r2-t-history-tabs-mobile): „Spieler verfolgen" in eine eigene Zeile ueber den Reitern.

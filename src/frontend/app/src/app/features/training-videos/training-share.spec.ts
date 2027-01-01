@@ -6,6 +6,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, Subject, of, throwError } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { inFrame } from '../../testing/phone-frame';
 import { TrainingDrillComponent } from './training-drill.component';
 import { TrainingLessonComponent } from './training-lesson.component';
 import { TrainingSharePanelComponent } from './training-share-panel.component';
@@ -167,6 +168,23 @@ describe('Trainerstunden teilen', () => {
       expect(fixture.componentInstance.lesson()!.id).toBe(7);
     });
 
+    it('zweispaltig im niedrigen Fenster: die Stellungsliste reicht bis zur Unterkante von Video und Brett, schmal ohne Kasten', async () => {
+      const l = lesson({ games: [] });
+      l.segments = Array.from({ length: 40 }, (_, i) => ({ ...l.segments[0], id: i + 1, startSec: i * 10 }));
+      const fixture = await render({ getShared: () => of(l) }, { token: 'tok' }, { mode: 'share' });
+      const el: HTMLElement = fixture.nativeElement;
+      el.style.cssText = 'display:block;width:1366px';
+      const media = el.querySelector<HTMLElement>('.media')!, layout = el.querySelector<HTMLElement>('.layout')!;
+      for (let i = 0; i < 20 && layout.style.getPropertyValue('--media-height') !== media.offsetHeight + 'px'; i++) await new Promise(r => setTimeout(r, 25));
+      expect(layout.style.getPropertyValue('--media-height')).toBe(media.offsetHeight + 'px');
+      inFrame(el, 1366, root => {
+        const list = root.querySelector('.seg-list')!, col = root.querySelector('.media')!;
+        expect(list.scrollHeight).toBeGreaterThan(list.clientHeight);
+        expect(Math.abs(list.getBoundingClientRect().bottom - col.getBoundingClientRect().bottom)).toBeLessThan(2);
+      }, 500);
+      inFrame(el, 800, root => { const list = root.querySelector('.seg-list')!; expect(list.scrollHeight).toBe(list.clientHeight); }, 500);
+    });
+
     it('abgelaufener oder widerrufener Link (410) und unbekannter (404) → „Link abgelaufen“, kein Weg zur Liste', async () => {
       for (const status of [410, 404]) {
         TestBed.resetTestingModule();
@@ -204,6 +222,40 @@ describe('Trainerstunden teilen', () => {
       expect(saveProgress).not.toHaveBeenCalled();
       expect(c.status()).toBe('skipped');
       expect(c.backLink()).toEqual(['/tl', 'tok']);
+    });
+
+    it('„Überspringen“ und danach „Weiter“ stehen rechts in der Knopfzeile', async () => {
+      setup({ getShared: () => of(lesson()) }, routeFor({ token: 'tok' }, { mode: 'share' }));
+      const fixture = TestBed.createComponent(TrainingDrillComponent);
+      fixture.autoDetectChanges();
+      await fixture.whenStable();
+      const el: HTMLElement = fixture.nativeElement;
+      const expectRight = (sel: string) => {
+        for (const width of [358, 700]) {
+          inFrame(el, width, root => {
+            const btn = root.querySelector(sel)!;
+            expect(btn.getBoundingClientRect().right).withContext(sel + width).toBeCloseTo(btn.parentElement!.getBoundingClientRect().right, 0);
+          });
+        }
+      };
+      expectRight('.tv-skip');
+      fixture.componentInstance.skip();
+      await fixture.whenStable();
+      expectRight('.tv-next');
+    });
+
+    it('Rohzitat steht zugeklappt unter dem Trainerkommentar — „Weiter“ blieb sonst weit unter dem Rand', async () => {
+      const l = lesson();
+      l.segments[0].quote = 'Also, ja, ich weiß nicht. '.repeat(100);
+      setup({ getShared: () => of(l) }, routeFor({ token: 'tok' }, { mode: 'share' }));
+      const fixture = TestBed.createComponent(TrainingDrillComponent);
+      fixture.autoDetectChanges();
+      await fixture.whenStable();
+      fixture.componentInstance.skip();
+      await fixture.whenStable();
+      const raw = (fixture.nativeElement as HTMLElement).querySelector<HTMLDetailsElement>('details.raw')!;
+      expect(raw.open).toBeFalse();
+      expect(raw.offsetHeight).toBeLessThan(60);
     });
 
     // d12-rk-tl-link-abgelaufen-ohne-leerseite: toter Link → derselbe Zustand wie /tl/:token, ohne Kopf und Zurück-Pfeil.

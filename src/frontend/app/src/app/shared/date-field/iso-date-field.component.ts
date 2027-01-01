@@ -1,14 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DateAdapter, MAT_DATE_FORMATS } from '@angular/material/core';
+import { MAT_DATE_FORMATS } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule, SubscriptSizing } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { LOCALE_DATE_FORMATS, LocaleNativeDateAdapter, formatYmd, parseYmd } from './locale-date-adapter';
+import { LOCALE_DATE_FORMATS, LOCALE_DATE_PROVIDERS, formatYmd, parseYmd } from './locale-date-adapter';
 
 /**
  * Datumsfeld in der App-Sprache (b1-rk-edit-datum-us-format, DESIGN 5.13): Material-Datepicker mit
- * {@link LocaleNativeDateAdapter} statt `<input type="date">` — das native Feld formatiert nach der Browsersprache
+ * Adapter und Kalendertexten der App-Sprache ({@link LOCALE_DATE_PROVIDERS}) statt `<input type="date">` — das native Feld formatiert nach der Browsersprache
  * („10/10/2026" in der deutschen Oberfläche). Nach außen bleibt es beim String "YYYY-MM-DD" ('' = leer/ungültig),
  * `min`/`max` ebenso. Die Beschriftung kommt bereits übersetzt.
  */
@@ -18,7 +18,7 @@ import { LOCALE_DATE_FORMATS, LocaleNativeDateAdapter, formatYmd, parseYmd } fro
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatDatepickerModule],
   providers: [
-    { provide: DateAdapter, useClass: LocaleNativeDateAdapter },
+    ...LOCALE_DATE_PROVIDERS,
     { provide: MAT_DATE_FORMATS, useValue: LOCALE_DATE_FORMATS },
   ],
   template: `

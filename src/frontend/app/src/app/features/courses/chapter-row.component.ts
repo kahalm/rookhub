@@ -78,6 +78,8 @@ export class ChapterRowComponent {
   readonly selectedIds = input<ReadonlySet<number>>(new Set<number>());
 
   readonly expandToggle = output<void>();
+  private static nextId = 0;
+  protected readonly expanderId = `chapter-expander-${ChapterRowComponent.nextId++}`;
   /** Häkchen an einer Linie gesetzt/entfernt. */
   readonly toggleLine = output<{ line: CourseLine; on: boolean }>();
   /** „Alle Linien dieses Kapitels“ gesetzt/entfernt. */

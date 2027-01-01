@@ -6,6 +6,7 @@ import { Subject, of, throwError } from 'rxjs';
 import { RepertoireService } from '../../core/repertoire.service';
 import { atWindowWidth } from '../../testing/window-width';
 import { TrainingNotebookComponent } from './training-notebook.component';
+import { notebookGameKey } from './training-notebook.util';
 import { nbNote } from './training-notebook.util.spec';
 import { TrainingNotebook, TrainingSearchHit, TrainingVideosService } from './training-videos.service';
 
@@ -56,6 +57,15 @@ describe('TrainingNotebookComponent', () => {
     });
   });
 
+  it('Notiztexte in lesbarer Zeilenlänge statt über die ganze Seite', async () => {
+    const data = notebook();
+    data.notes[0].text = 'Das Läuferpaar halbieren. '.repeat(20);
+    const el: HTMLElement = (await render({ notebook: () => of(data) })).nativeElement;
+    const text = el.querySelector<HTMLElement>('.theme-text')!;
+    const page = el.querySelector<HTMLElement>('.theme')!;
+    expect(text.offsetWidth).toBeLessThan(page.offsetWidth * 0.75);
+  });
+
   it('zeigt Themen, Eröffnung mit Repertoire-Zug und Reiter je Kategorie mit Anzahl', async () => {
     const fixture = await render({ notebook: () => of(notebook()) });
     const el: HTMLElement = fixture.nativeElement;
@@ -78,6 +88,21 @@ describe('TrainingNotebookComponent', () => {
     // erster Reiter = Eröffnung; Partie-Link der Lehrpartie führt zur Stunde an der Notizzeit
     const link = el.querySelector('.all .nb-game')!.getAttribute('href')!;
     expect(link).toBe('/training-videos/1?t=600');
+  });
+
+  // Durchklicken 31.12.2026: „eigene Partie“ bot auch Lehrpartien an — die Auswahl ergab immer eine leere Liste.
+  it('Partieauswahl zeigt nur Partien der gewählten Art und verwirft eine, die nicht dazugehört', async () => {
+    const cmp = (await render({ notebook: () => of({ ...notebook(), notes: [
+      nbNote({ id: 1, rookhubGameId: 9, gameKind: 'own' }), nbNote({ id: 2, rookhubGameId: 8, gameKind: 'lesson' })] }) })).componentInstance;
+    const [own, lesson] = [cmp.data()!.notes[0], cmp.data()!.notes[1]].map(n => notebookGameKey(n)!);
+    expect(cmp.games().map(g => g.key).sort()).toEqual([own, lesson].sort());
+    cmp.game.set(lesson);
+    cmp.setKind('own');
+    expect(cmp.games().map(g => g.key)).toEqual([own]);
+    expect(cmp.game()).toBeNull();
+    cmp.game.set(own);
+    cmp.setKind('all');
+    expect(cmp.game()).toBe(own);
   });
 
   it('Suche geleert, während sie noch läuft: ihre Treffer erscheinen nicht mehr', async () => {

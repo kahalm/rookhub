@@ -10,6 +10,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { finalize } from 'rxjs';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { ViewStateService } from '../../../core/view-state.service';
+import { moveNumber, numberedLine } from '../../../shared/chess/move-number';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { IsoDateFieldComponent } from '../../../shared/date-field/iso-date-field.component';
 import { CountPipe } from '../../../shared/format/count';
@@ -124,11 +125,11 @@ export class GameCheckComponent implements OnInit {
   /** Zugnummer vor dem gespielten Zug: „3.“ bzw. „3…“. */
   moveNumber(spot: CheckSpot): string {
     const parts = spot.fen.split(' ');
-    return parts[5] + (parts[1] === 'w' ? '.' : '…');
+    return moveNumber(parts[5], parts[1] === 'w');
   }
 
   /** Der Zugweg mit Nummern, für die SAN-Pipe. */
-  line(spot: CheckSpot): string { return spot.path.map((san, i) => (i % 2 ? san : `${i / 2 + 1}. ${san}`)).join(' '); }
+  line(spot: CheckSpot): string { return numberedLine(null, spot.path); }
 
   /** Gespielter Zug rot, Züge des Repertoires grün. */
   arrows(spot: CheckSpot): BoardArrow[] {

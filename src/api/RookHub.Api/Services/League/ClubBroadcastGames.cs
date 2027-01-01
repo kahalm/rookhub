@@ -83,7 +83,7 @@ internal sealed class ClubBroadcastGames
         mine = mine.Where(g => !known.Contains(g.H("GameURL")!)).ToList();
         if (mine.Count == 0) return new();
 
-        var lk = await _reader.LookupsAsync(await _reader.RosterAsync(club, ct), mine.SelectMany(g => new[] { g.H("White"), g.H("Black") }),
+        var lk = await _reader.LookupsAsync(club, mine.SelectMany(g => new[] { g.H("White"), g.H("Black") }),
             mine.SelectMany(g => new[] { g.H("WhiteFideId"), g.H("BlackFideId") }), ct);
         var built = new List<(LeagueClubGame Game, DateOnly Date, IReadOnlyList<string> Sans)>();
         foreach (var g in mine)

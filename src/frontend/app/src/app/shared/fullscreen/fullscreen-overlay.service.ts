@@ -1,4 +1,4 @@
-import { EnvironmentProviders, Injectable, OnDestroy, makeEnvironmentProviders } from '@angular/core';
+import { EnvironmentProviders, Injectable, OnDestroy, inject, makeEnvironmentProviders, provideEnvironmentInitializer } from '@angular/core';
 import { OVERLAY_DEFAULT_CONFIG, OverlayContainer } from '@angular/cdk/overlay';
 import { fullscreenElement, isElementFullscreen, onFullscreenChange } from './fullscreen.util';
 
@@ -22,7 +22,12 @@ import { fullscreenElement, isElementFullscreen, onFullscreenChange } from './fu
  * Reihenfolgen oben — auch umgehängt ins Brett-Vollbild. Genau dafür ist dieser Dienst gebaut.</p>
  */
 export function provideFullscreenSafeOverlays(): EnvironmentProviders {
-  return makeEnvironmentProviders([{ provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } }]);
+  return makeEnvironmentProviders([
+    { provide: OVERLAY_DEFAULT_CONFIG, useValue: { usePopover: false } },
+    // Der Umhänge-Dienst gehört dazu und startet hier: ohne ihn läge ein Dialog im Vollbild unsichtbar unter dem Brett, und als
+    // Popover wäre er zu sehen, aber nicht anklickbar (Chrome sperrt alles außerhalb des Vollbild-Elements; Turnierseite, 1.243.4).
+    provideEnvironmentInitializer(() => { inject(FullscreenOverlayService); }),
+  ]);
 }
 
 /**
@@ -40,7 +45,8 @@ export function provideFullscreenSafeOverlays(): EnvironmentProviders {
  * wenn das Vollbild-Element zwischenzeitlich zerstört wurde (Navigation aus dem Vollbild heraus):
  * ein abgehängter Container würde sonst alle künftigen Overlays unsichtbar machen.</p>
  *
- * <p>App-weit einmal instanziiert (AppComponent) — die Brett-Komponenten müssen nichts tun.</p>
+ * <p>App-weit einmal instanziiert (`provideFullscreenSafeOverlays` in der `app.config.ts` jeder Oberfläche mit Brett-Vollbild) —
+ * die Brett-Komponenten müssen nichts tun.</p>
  */
 @Injectable({ providedIn: 'root' })
 export class FullscreenOverlayService implements OnDestroy {

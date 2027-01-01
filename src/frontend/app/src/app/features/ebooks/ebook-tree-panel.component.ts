@@ -44,7 +44,7 @@ import {
       @for (m of path; track m.node; let i = $index) {
         <button type="button" role="listitem" class="etp-step" [class.etp-step--on]="m.node === cursor()"
                 [attr.aria-current]="m.node === cursor() ? 'step' : null" (click)="go.emit(m.node)"
-                [attr.aria-label]="figurine() ? (i === 0 || m.label.endsWith('.') ? m.label + ' ' : '') + (m.san | san:'spoken') : null">@if (i === 0 || m.label.endsWith('.')) {<span class="etp-no">{{ m.label }}</span>}{{ m.san | san }}</button>
+                [attr.aria-label]="figurine() ? (i === 0 || m.label.endsWith('.') ? m.label : '') + (m.san | san:'spoken') : null">@if (i === 0 || m.label.endsWith('.')) {<span class="etp-no">{{ m.label }}</span>}{{ m.san | san }}</button>
       }
     </div>
     <div class="etp-next">
@@ -55,7 +55,7 @@ import {
         <div role="list">
           @for (m of children; track m.node) {
             <button type="button" role="listitem" class="etp-child" (click)="go.emit(m.node)"
-                    [attr.aria-label]="figurine() ? m.label + ' ' + (m.san | san:'spoken') + ' ' + ((m.lines === 1 ? 'ebooks.tree.linesOne' : 'ebooks.tree.lines') | translate: { n: m.lines }) : null">
+                    [attr.aria-label]="figurine() ? m.label + (m.san | san:'spoken') + ' ' + ((m.lines === 1 ? 'ebooks.tree.linesOne' : 'ebooks.tree.lines') | translate: { n: m.lines }) : null">
               <span class="etp-child-move"><span class="etp-no">{{ m.label }}</span>{{ m.san | san }}</span>
               <span class="etp-lines">{{ (m.lines === 1 ? 'ebooks.tree.linesOne' : 'ebooks.tree.lines') | translate: { n: m.lines } }}</span>
             </button>

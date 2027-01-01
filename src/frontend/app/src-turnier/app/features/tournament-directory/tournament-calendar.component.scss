@@ -51,7 +51,8 @@
   overflow: hidden;
 }
 
-.cal-cell.out-of-month { opacity: 0.42; }
+/* Nachbarmonat über die Fläche, nicht über Deckkraft: seine Einträge sind bedienbar und bleiben lesbar. */
+.cal-cell.out-of-month { background: transparent; box-shadow: inset 0 0 0 1px var(--mat-sys-outline-variant); }
 
 .cal-cell.today {
   outline: 2px solid var(--mat-sys-primary);
@@ -173,8 +174,10 @@
 // waere das kein Beruehrziel. Hier so gross wie ein Eintrag.
 .agenda-day .cal-more {
   width: 100%;
+  min-height: 44px;
   padding: 8px 10px;
   font-size: 0.85rem;
+  color: var(--rh-accent);
 }
 
 .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }

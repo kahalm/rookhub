@@ -15,7 +15,7 @@
       <mat-label>{{ 'tournamentDirectory.radius.label' | translate }}</mat-label>
       <mat-select [ngModel]="radiusKm() ?? 0" (ngModelChange)="radiusChange.emit($event)">
         <mat-option [value]="0">{{ 'tournamentDirectory.radius.any' | translate }}</mat-option>
-        @for (km of radii; track km) {
+        @for (km of radii(); track km) {
           <mat-option [value]="km">{{ 'tournamentDirectory.radius.km' | translate: { km: km } }}</mat-option>
         }
       </mat-select>

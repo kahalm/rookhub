@@ -80,6 +80,9 @@ describe('ClubAddPageComponent', () => {
       expect(segButtons(root)).toEqual(['Partiedaten', 'Partieformular', 'Analysebrett']);
       root.querySelectorAll<HTMLButtonElement>('.club-kind button')[2].click();
       fixture.detectChanges();
+      // gleiche Schreibweise wie der Knopf am Analysebrett (analysis.gameActions.club)
+      expect(root.textContent).toContain('„In die Vereins-Datenbank“');
+      expect(root.textContent).not.toContain('Vereinsdatenbank');
       const go = Array.from(root.querySelectorAll<HTMLButtonElement>('button.btn-pri')).find(b => b.textContent!.includes('Zum Analysebrett'))!;
       go.click();
       expect(handoff.jumpToRookHub).toHaveBeenCalledOnceWith('analysis?verein=1&club=1');
@@ -294,7 +297,7 @@ describe('ClubAddPageComponent', () => {
     const el = create();
     flushMicrotasks();
     fixture.detectChanges();
-    expect(el.textContent).toContain('10 je 24 Stunden (heute: 0 von 10)');
+    expect(el.textContent).toContain('10 Formulare je 24 Stunden (heute: 0 von 10)');
     api.upload.and.resolveTo({ ref: '7', scan: SCAN('pending') });
     api.scans.and.resolveTo([{ ref: '7', scan: SCAN('done') }]);
     const file = new File(['x'], 'bogen.jpg', { type: 'image/jpeg' });
@@ -328,7 +331,7 @@ describe('ClubAddPageComponent', () => {
     retry.click();
     flushMicrotasks();
     fixture.detectChanges();
-    expect(el.textContent).toContain('10 je 24 Stunden (heute: 0 von 10)');
+    expect(el.textContent).toContain('10 Formulare je 24 Stunden (heute: 0 von 10)');
     expect(el.textContent).not.toContain('ließ sich nicht prüfen');
     expect(el.querySelector('input[type="file"]')).not.toBeNull();
   }));
@@ -777,7 +780,7 @@ describe('ClubAddPageComponent', () => {
     tick(3000);
     flushMicrotasks();
     fixture.detectChanges();
-    expect(el.textContent).toContain('gelesen: 20 Züge');
+    expect(el.textContent).toContain('gelesen: 20\xa0Züge');
     expect(el.querySelector('.scan-clock')).toBeNull();
   }));
 

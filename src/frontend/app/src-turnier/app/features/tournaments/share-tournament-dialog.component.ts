@@ -17,6 +17,7 @@ import { copyText } from '@rh/shared/clipboard.util';
     <!-- d8-t-dialog-titel-fett: Titel/Inhalt/Knöpfe aus dem Baukasten (DESIGN 5.6) -->
     <h2 mat-dialog-title>{{ 'tournaments.share.title' | translate }}</h2>
     <mat-dialog-content>
+      <p class="subtitle" [attr.title]="data.name">{{ data.name }}</p>
       <div class="qr-container">
         <app-qr-code [data]="data.url" [width]="220" />
       </div>
@@ -33,6 +34,8 @@ import { copyText } from '@rh/shared/clipboard.util';
     </mat-dialog-actions>
   `,
   styles: [`
+    .subtitle { margin: 0 0 8px; font-size: .9rem; color: var(--mat-sys-on-surface-variant);
+      overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .qr-container { display: flex; justify-content: center; margin-bottom: 1rem; }
     .link-row { display: flex; align-items: center; gap: 0.5rem; }
     /* d8-t-share-url-feld-hell: Fläche, Schrift und Rahmen nur aus Tokens (ohne hellen Festwert-Rückfall); hinten mit „…“
@@ -52,7 +55,7 @@ export class ShareTournamentDialogComponent implements AfterViewInit {
   private readonly linkInput = viewChild<ElementRef<HTMLInputElement>>('linkInput');
 
   constructor(
-    @Inject(MAT_DIALOG_DATA) public data: { url: string },
+    @Inject(MAT_DIALOG_DATA) public data: { url: string; name: string },
     private snackbar: SnackbarService,
     private translate: TranslateService
   ) {}

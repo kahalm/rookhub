@@ -86,6 +86,45 @@ describe('TrainingLinesComponent', () => {
     localStorage.removeItem(TRAINING_LINES_KEY);
     localStorage.removeItem('rookhub_rep_train_chaptercolor_9');
   });
+  // Durchklicken 31.12.2026: bei offenem Eröffnungsbaum ging der Abschnitt unterhalb des Fensters auf, der Klick wirkte folgenlos.
+  it('Öffnen holt den Abschnitt ins Bild, wenn er sonst unter dem Rand läge', async () => {
+    build();
+    el().style.cssText = 'position: fixed; top: 0; left: 0; width: 600px';   // unabhängig davon, was andere Specs auf der Seite haben
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    await openSection();
+    expect(scroll).withContext('schon sichtbar').not.toHaveBeenCalled();
+    await openSection();   // zu
+    const above = document.createElement('div');
+    above.style.height = '3000px';
+    el().prepend(above);
+    await openSection();
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect((scroll.calls.mostRecent().object as HTMLElement).className).toBe('tl');
+  });
+
+  // Durchklicken 31.12.2026: „Trainieren“ und dann „Zurück“ zeigte die Karte mit zugeklapptem Abschnitt.
+  it('nach dem Training mit „Zurück“ wieder offen, mit derselben Auswahl — einmal und nur bei diesem Gegner', async () => {
+    build();
+    await openSection();
+    const c = fixture.componentInstance;
+    await c.train(c.data()!, c.data()!.lines[0]);
+    const again = (key: string) => {
+      const f = TestBed.createComponent(TrainingLinesComponent);
+      f.componentRef.setInput('key', key);
+      f.detectChanges();
+      return f;
+    };
+    fixture.destroy();
+    trainingLines.calls.reset();
+    const back = again('1606921');
+    expect(back.componentInstance.open()).toBeTrue();
+    expect(trainingLines).toHaveBeenCalledTimes(1);
+    expect(trainingLines.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ repertoire: 7, color: 'w' }));
+    expect(again('1606921').componentInstance.open()).withContext('nur einmal').toBeFalse();
+    await back.componentInstance.train(c.data()!, c.data()!.lines[0]);
+    expect(again('999').componentInstance.open()).withContext('anderer Gegner').toBeFalse();
+  });
+
   it('Zahlen in den Texten mit Tausenderpunkt', () => {
     build();
     expect(fixture.componentInstance.t('playerCard.lines.basisWhite', { n: 3115, who: 'Huber' })).toContain('3.115');
@@ -223,6 +262,13 @@ describe('TrainingLinesComponent', () => {
   describe('Linienzahl wählen (Wunsch 2026-11-25)', () => {
     const take = () => el().querySelector<HTMLSelectElement>('select.tl-take')!;
 
+    it('hält den Platz für den gezeichneten Pfeil frei (die Zahl lag darunter)', async () => {
+      build();
+      el().style.setProperty('--select-arrow-space', '36px');
+      await openSection();
+      expect(getComputedStyle(take()).paddingRight).toBe('36px');
+    });
+
     it('Vorgabe 50, Stufen 10 … 250 und „Alle"; die Abfrage schickt take', async () => {
       build();
       await openSection();
@@ -320,7 +366,7 @@ describe('TrainingLinesComponent', () => {
       expect(trainingLines.calls.first().args[1]).toEqual(jasmine.objectContaining({ repertoire: null, color: 'b' }));
       expect(el().querySelector('.tl-color button[aria-pressed="true"]')!.textContent).toContain('Gegner hat Weiß → ich spiele Schwarz');
       expect(el().querySelector('button.tl-create')!.textContent).toContain('(ich mit Schwarz)');
-      expect(el().textContent).toContain('Du mit Schwarz — gezählt: 12 Partien von Huber mit Weiß');
+      expect(el().textContent).toContain('Du mit Schwarz – gezählt: 12 Partien von Huber mit Weiß');
     });
 
     it('Gegner hat Schwarz → Vorgabe ich mit Weiß', async () => {
@@ -349,7 +395,7 @@ describe('TrainingLinesComponent', () => {
       trainingLines.and.resolveTo({ ...DATA, color: 'w', colors: ['w'] });
       await openSection();
       expect(el().querySelector('.tl-other')!.textContent)
-        .toContain('Für Schwarz hast du keine markierten Linien — gezeigt werden deine Linien mit Weiß.');
+        .toContain('Für Schwarz hast du keine markierten Linien – gezeigt werden deine Linien mit Weiß.');
     });
 
     it('selbst umgeschaltet (beide Farben da): kein Hinweis', async () => {
@@ -440,7 +486,7 @@ describe('TrainingLinesComponent', () => {
       expect(deviations).toHaveBeenCalledWith('42', jasmine.objectContaining({ repertoire: 7, color: 'w' }));
       expect(buttons('Abweichungen trainieren (23)').length).toBe(1);
       const items = Array.from(el().querySelectorAll('.tl-dev-list li')).map(li => li.textContent!.trim());
-      expect(items).toEqual(['5…Sc6 statt 5…a6 — 7× gespielt', '1…e6 statt 1…c5 — 1× gespielt']);
+      expect(items).toEqual(['5…Sc6 statt 5…a6 – 7× gespielt', '1…e6 statt 1…c5 – 1× gespielt']);
     });
 
     it('öffnet den Abweichungs-Trainer der Haupt-App mit Gegner, Farbe, Auswahl, Name und Filter', async () => {
@@ -524,7 +570,7 @@ describe('TrainingLinesComponent', () => {
       expect(message).toContain('neu gereihten Linien (ich mit Weiß) ersetzen');
       expect(labels).toEqual({ confirm: 'Ersetzen', cancel: 'Abbrechen' });
       expect(trainingRepertoire.calls.allArgs().map(a => a[2])).toEqual([false, true]);
-      expect(router.navigate).toHaveBeenCalledWith(['/repertoires', 77], { queryParams: { trainColor: 'w' } });
+      expect(router.navigate).toHaveBeenCalledWith(['/repertoires', '77'], { queryParams: { trainColor: 'w' } });
     });
 
     it('Abbrechen schreibt nichts (kein zweiter Aufruf), keine Fehlermeldung', async () => {
@@ -654,7 +700,7 @@ describe('TrainingLinesComponent', () => {
       build();
       trainingLines.and.resolveTo(EST);
       await openSection();
-      expect(el().querySelector('.tl-estimate')?.textContent).toContain('Von Huber nur 3 passende Partien — Lücken mit Lichess-Partien der Stufe 2000–2300 geschätzt.');
+      expect(el().querySelector('.tl-estimate')?.textContent).toContain('Von Huber nur 3 passende Partien – Lücken mit Lichess-Partien der Stufe 2000–2300 geschätzt.');
       expect(el().querySelector('.tl-incomplete')?.textContent).toContain('unvollständig');
       const items = Array.from(el().querySelectorAll('.tl-list li'));
       expect(items[0].querySelector('.tl-tag')?.textContent).toContain('ab 2…d5 geschätzt (Lichess 2000–2300)');
@@ -676,7 +722,7 @@ describe('TrainingLinesComponent', () => {
       el().querySelector<HTMLButtonElement>('button.tl-toggle')!.click();
       flushMicrotasks();
       fixture.detectChanges();
-      expect(el().querySelector('.tl-running')?.textContent).toContain('Schätzung läuft — noch 300 von 300 Stellungen.');
+      expect(el().querySelector('.tl-running')?.textContent).toContain('Schätzung läuft – noch 300 von 300 Stellungen.');
       expect(el().querySelector('button.tl-continue')).toBeNull();     // kein Klicken nötig
       tick(3000); flushMicrotasks(); fixture.detectChanges();
       expect(trainingLines).toHaveBeenCalledTimes(2);
@@ -695,7 +741,7 @@ describe('TrainingLinesComponent', () => {
       el().querySelector<HTMLButtonElement>('button.tl-toggle')!.click();
       flushMicrotasks();
       fixture.detectChanges();
-      expect(el().querySelector('.tl-incomplete')?.textContent).toContain('Schätzung unvollständig — 120 Stellungen offen.');
+      expect(el().querySelector('.tl-incomplete')?.textContent).toContain('Schätzung unvollständig – 120 Stellungen offen.');
       tick(10_000); flushMicrotasks();
       expect(trainingLines).toHaveBeenCalledTimes(1);
       el().querySelector<HTMLButtonElement>('button.tl-continue')!.click();

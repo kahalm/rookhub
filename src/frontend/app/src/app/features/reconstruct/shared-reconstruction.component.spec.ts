@@ -4,7 +4,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
-import { SharedReconstructionComponent, buildRows } from './shared-reconstruction.component';
+import { SharedReconstructionComponent, buildRows, toTable } from './shared-reconstruction.component';
 import { inFrame } from '../../testing/phone-frame';
 import { PartKind, SharedReconstruction, SharedReconstructionPart } from './reconstruct.service';
 
@@ -75,6 +75,19 @@ describe('buildRows', () => {
     expect(rows.every(r => !r.certain)).toBeTrue();
     expect(rows[0].note).toBe('aus der Erinnerung');
     expect(rows[1].note).toBeNull();                   // die Notiz steht nur an der ersten Zeile
+  });
+});
+
+describe('toTable', () => {
+  it('Bruchstück ab Schwarz beginnt mit leerer weißer Spalte; ohne Zugnummern bleiben Teile getrennt', () => {
+    const table = toTable(buildRows([
+      part({ moves: 'e4', startPly: 0, note: 'sicher' }),
+      part({ moves: 'e5 Nf3', startPly: 1, continuesPrevious: true, startFen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', note: 'geraten' }),
+      part({ moves: 'Rxf7 Kxf7', startFen: null, startPly: null, blackToMove: true }),
+    ]));
+    expect(table.map(t => t.row?.type ?? [t.moveNo, t.white?.san, t.black?.san])).toEqual([
+      [1, 'e4', 'e5'], [2, 'Nf3', undefined], 'gap', [null, undefined, 'Rxf7'], [null, 'Kxf7', undefined]]);
+    expect(table[0].notes).toEqual(['sicher', 'geraten']);
   });
 });
 
@@ -166,10 +179,21 @@ describe('SharedReconstructionComponent', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const moves = Array.from(el.querySelectorAll('.move')).map(m => m.textContent!.replace(/\s+/g, ' ').trim());
-    expect(moves).toEqual(['1. e4', '1… e5', '2. Sf3', '2… Sc6', '3. Lb5']);
+    const lines = Array.from(el.querySelectorAll('.move-row'), r => Array.from(r.children, c => c.textContent!.trim()));
+    expect(lines).withContext('eine Zeile je Vollzug, Nummer einmal').toEqual([['1.', 'e4', 'e5'], ['2.', 'Sf3', 'Sc6'], ['3.', 'Lb5']]);
+    (el.querySelectorAll('.move')[3] as HTMLElement).click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.stepIndex).withContext('Klick auf Schwarz zeigt dessen Stellung').toBe(3);
+    expect(el.querySelector('.move.current')!.textContent!.trim()).toBe('Sc6');
     expect(el.querySelector('.chip.warn')!.textContent!.trim()).toBe('1 Lücke');
     expect(el.querySelector('.gap-row')).not.toBeNull();
+    const intro = el.querySelector('.header p')!;
+    expect(intro.textContent).withContext('nur ein Satz, die Tasten im ⓘ').not.toContain('introKeys');
+    expect(intro.querySelector('.rh-nowrap.keys-hint app-help-hint')).not.toBeNull();
+    document.documentElement.classList.add('eink');
+    document.body.appendChild(el);
+    try { expect(getComputedStyle(el.querySelector('.chip')!).borderTopWidth).toBe('1px'); }
+    finally { el.remove(); document.documentElement.classList.remove('eink'); }
   });
 
   it('sagt es, wenn hinter dem Link nichts (mehr) steht', async () => {

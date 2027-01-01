@@ -453,8 +453,11 @@ public class GameRecapDto
     public string? Text { get; set; }
     public string? Language { get; set; }
     public DateTime? CreatedAt { get; set; }
-    /// <summary>Der Text fehlt noch, entsteht aber gerade (von diesem Aufruf angestoßen) — die Seite fragt später nach.</summary>
+    /// <summary>Der Text fehlt noch oder ist veraltet und entsteht gerade neu (von diesem Aufruf angestoßen) — die Seite fragt
+    /// später nach. Bei einem veralteten steht der alte solange in <see cref="Text"/>.</summary>
     public bool Pending { get; set; }
+    /// <summary>Der Text stammt aus einer älteren Aufbereitung (<c>GameRecapService.CurrentVersion</c>) — nur für den Controller.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public bool Outdated { get; set; }
 }
 
 /// <summary><c>POST /api/games/import</c> — eine oder mehrere Partien als PGN-Text (Datei oder eingefügt).</summary>

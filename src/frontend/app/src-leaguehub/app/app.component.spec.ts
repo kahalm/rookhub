@@ -259,6 +259,10 @@ describe('LeagueHubAppComponent Kopf (UI-Sweep 2026-10-10)', () => {
     const btn = el.querySelector('header button.acct-btn') as HTMLButtonElement;
     expect(btn).not.toBeNull();
     expect(el.querySelector('header .who')?.classList).toContain('desk');
+    // d16-l-konto-knopf-emoji: einfarbiges Symbol statt Emoji, der Name bleibt
+    expect(btn.querySelector('svg[aria-hidden="true"] [stroke="currentColor"]')).not.toBeNull();
+    expect(btn.textContent!.trim()).toBe('▾');
+    expect(btn.getAttribute('aria-label')).toBe('Konto patrik');
     btn.click();
     f.detectChanges();
     const items = Array.from(document.querySelectorAll('.mat-mdc-menu-item')).map(b => b.textContent?.trim());
@@ -317,6 +321,16 @@ describe('LeagueHubAppComponent Kopf (UI-Sweep 2026-10-10)', () => {
     expect(await at('/verein/uebersicht')).toEqual(Array(6).fill('mid'));   // d12-l-nav-umbruch-einzelwort
     expect(await at('/bericht?liga=1')).toEqual(Array(6).fill('mid'));
     expect(await at('/s/abc123/hochladen')).toEqual(Array(6).fill('-'));
+    // d16-l-rechtsseiten-kopf-schmal
+    for (const url of ['/impressum', '/privacy', '/account-deletion?x=1']) expect(await at(url)).withContext(url).toEqual(Array(6).fill('mid'));
+  });
+
+  it('Rechtsseiten ohne Reiter (abgemeldet) bleiben in der schmalen Spalte', async () => {
+    for (const url of ['/impressum', '/privacy', '/account-deletion']) {
+      TestBed.resetTestingModule();
+      const el = (await create(url, null)).nativeElement as HTMLElement;
+      for (const sel of ['.top-row', 'main', 'footer.foot']) expect(el.querySelector(sel)!.classList).withContext(url).not.toContain('mid');
+    }
   });
 
   // z3-l-reiter-springen: alle Reiter-Seiten in derselben Breite, damit Wortmarke und Reiter beim Wechsel nicht springen;

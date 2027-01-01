@@ -3,6 +3,7 @@ import { SimpleChange, SimpleChanges } from '@angular/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { isoWeek, localIsoDate, TournamentCalendarComponent } from './tournament-calendar.component';
+import { setDarkTheme, textContrast } from '@rh/testing/contrast';
 import { DirectoryCalendarDay, DirectoryEntry } from './tournament-directory.model';
 
 function entry(id: string, name: string): DirectoryEntry {
@@ -148,6 +149,30 @@ describe('TournamentCalendarComponent', () => {
     const scrolled = spyOn(target, 'scrollIntoView');
     chips[2].click();
     expect(scrolled).toHaveBeenCalledWith({ block: 'start' });
+  });
+
+  // d16-t-kalender-nachbarmonat-kontrast
+  it('Nachbarmonate: Zelle ohne Deckkraft, Tageszahl hell und dunkel ≥ 4,5:1', () => {
+    component.days = [];
+    apply({ days: [] });
+    const cell = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.cal-cell.out-of-month')!;
+    expect(getComputedStyle(cell).opacity).toBe('1');
+    const before = setDarkTheme(false);
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        expect(textContrast(cell.querySelector('.cal-daynum')!)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
+      }
+    } finally { setDarkTheme(before); }
+  });
+
+  // d16-t-agenda-weitere-tippziel
+  it('Agenda: „+n weitere" ist so hoch wie ein Eintrag (44 px)', () => {
+    component.days = [day('2026-10-10', 'A', 'B', 'C', 'D', 'E', 'F')];
+    apply({ days: component.days });
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLElement>('.cal-agenda')!.style.display = 'block';   // im breiten Testfenster ausgeblendet
+    expect(el.querySelector('.agenda-day .cal-more')!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
   });
 
   it('isoWeek: Jahreswechsel nach ISO 8601', () => {

@@ -52,9 +52,9 @@ describe('EndlessHistoryComponent Elo-Delta', () => {
     expect(c.eloDeltaClass(s)).toBe('');
   });
 
-  it('fällt bei fehlender/ungültiger Config auf - zurück', () => {
-    expect(c.formatEloDelta(session(1500, 'nicht-json'))).toBe('-');
-    expect(c.formatEloDelta(session(1500, JSON.stringify({})))).toBe('-');
+  it('fällt bei fehlender/ungültiger Config auf – zurück', () => {
+    expect(c.formatEloDelta(session(1500, 'nicht-json'))).toBe('–');
+    expect(c.formatEloDelta(session(1500, JSON.stringify({})))).toBe('–');
     expect(c.eloDeltaClass(session(1500, 'nicht-json'))).toBe('');
   });
 });
@@ -71,7 +71,7 @@ describe('EndlessHistoryComponent formatDate uses the active locale', () => {
 
   it('returns - for an invalid timestamp', () => {
     const en = makeHistory({} as any, {} as any, { current: 'en' } as any);
-    expect(en.formatDate(NaN)).toBe('-');
+    expect(en.formatDate(NaN)).toBe('–');
   });
 });
 
@@ -91,7 +91,7 @@ describe('EndlessHistoryComponent toRow precomputes display fields', () => {
     expect(row.mistakesText).toBe('1600, 1700');
     expect(row.eloText).toBe('+340');   // 1840 - 1500
     expect(row.eloClass).toBe('elo-pos');
-    expect(row.dateText).not.toBe('-');
+    expect(row.dateText).not.toBe('–');
     expect(row.dur).toEqual({ key: 'common.durationMinSec', m: 1, s: 30 });
   });
 });
@@ -109,8 +109,8 @@ describe('EndlessHistoryComponent Dauer in der App-Sprache', () => {
 describe('EndlessHistoryComponent Start-Rating ohne Wert (z1-rk-endless-history-config)', () => {
   it('zeigt „-“ statt „?“, wenn das Start-Rating fehlt', () => {
     const c = makeHistory({} as any, {} as any, { current: 'en' } as any);
-    expect(c.formatConfig(JSON.stringify({ fasttrackThreshold1: 3 }))).toBe('-');
-    expect(c.formatConfig('kaputt')).toBe('-');
+    expect(c.formatConfig(JSON.stringify({ fasttrackThreshold1: 3 }))).toBe('–');
+    expect(c.formatConfig('kaputt')).toBe('–');
     expect(c.formatConfig(JSON.stringify({ startElo: 1200 }))).toBe('1200');
   });
 });
@@ -298,6 +298,8 @@ describe('EndlessHistoryComponent Tabellenzeile am Desktop (K14)', () => {
     const link = (row: Element) => row.querySelector('a.run-open') as HTMLAnchorElement;
     expect(rows.length).toBe(2);
     rows.forEach(row => expectWholeTileClickable(row, link(row)));
+    const boxes = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-checkbox input'));
+    expect(boxes.map(b => b.getAttribute('aria-label') ?? '')).withContext('Häkchen ohne Namen').not.toContain('');
     expect(link(rows[0]).getAttribute('href')).toBe('/puzzles/endless?session=41');
 
     clickCenter(rows[0].querySelector('mat-checkbox input')!);

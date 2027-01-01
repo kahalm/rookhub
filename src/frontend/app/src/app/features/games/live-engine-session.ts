@@ -92,7 +92,7 @@ export class LiveEngineSession {
     const u = this.bestUci();
     return u && u.length >= 4 ? [{ from: u.slice(0, 2), to: u.slice(2, 4), brush: 'blue' }] : [];
   });
-  /** Die eigene Nebenvariante mit Zugnummern („23. Qe3 Qd6 24. Bxa8"). */
+  /** Die eigene Nebenvariante mit Zugnummern („23.Qe3 Qd6 24.Bxa8“). */
   readonly variationSan = computed(() => {
     const v = this.variation();
     return v.length ? uciLineToSan(this.baseFen, v.map(m => m.uci), v.length) : '';

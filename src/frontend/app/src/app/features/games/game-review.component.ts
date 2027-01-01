@@ -1,5 +1,6 @@
 import { GAME_REVIEW_STYLES } from './game-review.styles';
 import { BoardBadge, MOVE_CLASS_SYMBOLS, moveBadgeSvg } from './move-badge.util';
+import { MoveClassSymbolComponent } from './move-class-symbol.component';
 import { MoveListMark } from '../../shared/pgn-viewer/move-list.component';
 import { linkedSignal,
   ChangeDetectionStrategy, Component, DestroyRef, LOCALE_ID, computed, effect, inject, input, output, signal,
@@ -85,7 +86,7 @@ const MATE_GAP_PAWNS = 100;
   selector: 'app-game-review',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpokenMovesDirective, IconLabelDirective, RouterLink, EngineLineComponent, EvalGraphComponent, TranslatePipe, SanPipe, MatTooltipModule, MatIconModule, MatButtonModule, MatButtonToggleModule, DecimalPipe, PctPipe],
+  imports: [MoveClassSymbolComponent, SpokenMovesDirective, IconLabelDirective, RouterLink, EngineLineComponent, EvalGraphComponent, TranslatePipe, SanPipe, MatTooltipModule, MatIconModule, MatButtonModule, MatButtonToggleModule, DecimalPipe, PctPipe],
   template: `
     @if (status() !== 'none') {
       <section class="review">
@@ -189,7 +190,7 @@ const MATE_GAP_PAWNS = 100;
         @if (current(); as m) {
           @let tip = hint(m);
           <div [class]="'current ' + m.cls">
-            <span class="badge" [style.background]="color(m.cls)" [style.color]="ink(m.cls)">{{ symbol(m.cls) }} {{ ('games.review.class.' + m.cls) | translate }}</span>
+            <span class="badge" [style.background]="color(m.cls)" [style.color]="ink(m.cls)"><app-move-class-symbol [cls]="m.cls" /> {{ ('games.review.class.' + m.cls) | translate }}</span>
             <span class="evals">{{ fmt(m.evalBefore) }} → {{ fmt(m.evalAfter) }}</span>
             <!-- Als Text, nicht als Tooltip: am Handy gibt es kein Hover, und WARUM ein Zug brillant war, ist
                  die Auskunft, für die man hinsieht. -->
@@ -237,11 +238,11 @@ const MATE_GAP_PAWNS = 100;
             @if (currentDisagreement(); as d) {
               <div class="dis-current">
                 <span>Stockfish</span>
-                <span class="sym" [style.background]="color(d.primary)" [style.color]="ink(d.primary)">{{ symbol(d.primary) }}</span>
+                <span class="sym" [style.background]="color(d.primary)" [style.color]="ink(d.primary)"><app-move-class-symbol [cls]="d.primary" /></span>
                 {{ ('games.review.class.' + d.primary) | translate }}
                 <span class="dis-sep">·</span>
                 <span class="alt-name">{{ altLabel() }}</span>
-                <span class="sym" [style.background]="color(d.alt)" [style.color]="ink(d.alt)">{{ symbol(d.alt) }}</span>
+                <span class="sym" [style.background]="color(d.alt)" [style.color]="ink(d.alt)"><app-move-class-symbol [cls]="d.alt" /></span>
                 {{ ('games.review.class.' + d.alt) | translate }}
               </div>
             }
@@ -249,9 +250,9 @@ const MATE_GAP_PAWNS = 100;
               @for (d of disagreements(); track d.ply) {
                 <button type="button" class="dis-chip" appSpokenMoves [class.on]="d.ply === currentIndex()" (click)="moveClicked.emit(d.ply)">
                   <span class="dis-move">{{ disagreeLabel(d.ply) | san:'text' }}</span>
-                  <span class="sym" [style.background]="color(d.primary)" [style.color]="ink(d.primary)">{{ symbol(d.primary) }}</span>
+                  <span class="sym" role="img" [attr.aria-label]="('games.review.class.' + d.primary) | translate" [style.background]="color(d.primary)" [style.color]="ink(d.primary)"><app-move-class-symbol [cls]="d.primary" /></span>
                   <span class="dis-vs">vs</span>
-                  <span class="sym" [style.background]="color(d.alt)" [style.color]="ink(d.alt)">{{ symbol(d.alt) }}</span>
+                  <span class="sym" role="img" [attr.aria-label]="('games.review.class.' + d.alt) | translate" [style.background]="color(d.alt)" [style.color]="ink(d.alt)"><app-move-class-symbol [cls]="d.alt" /></span>
                 </button>
               }
             </div>
@@ -271,11 +272,11 @@ const MATE_GAP_PAWNS = 100;
                     @if (review().white.counts[c] + review().black.counts[c] > 0) {
                       <button type="button" [class]="'sym jump ' + c" [style.background]="color(c)" [style.color]="ink(c)" (click)="jumpTo(c)"
                               [matTooltip]="('games.review.class.' + c) | translate"
-                              [attr.aria-label]="('games.review.class.' + c) | translate">{{ symbol(c) }}</button>
+                              [attr.aria-label]="('games.review.class.' + c) | translate"><app-move-class-symbol [cls]="c" /></button>
                     } @else {
                       <span [class]="'sym ' + c" [style.background]="color(c)" [style.color]="ink(c)"
                             [matTooltip]="('games.review.class.' + c) | translate"
-                            [attr.aria-label]="('games.review.class.' + c) | translate">{{ symbol(c) }}</span>
+                            [attr.aria-label]="('games.review.class.' + c) | translate"><app-move-class-symbol [cls]="c" /></span>
                     }
                   </th>
                 }
@@ -596,9 +597,9 @@ export class GameReviewComponent {
     if (ply !== null) this.moveClicked.emit(ply);
   }
 
-  /** „17... Qe7" für die Knöpfe der uneinigen Züge. */
+  /** „17…Qe7“ für die Knöpfe der uneinigen Züge. */
   disagreeLabel(ply: number): string {
-    return `${moveNumberLabel(this.fens()[ply], ply)} ${this.moves()[ply]?.san ?? ''}`.trim();
+    return moveNumberLabel(this.fens()[ply], ply) + (this.moves()[ply]?.san ?? '');
   }
   stepDisagree(dir: 1 | -1): void {
     const ply = stepDisagreement(this.disagreements(), this.currentIndex(), dir);
@@ -894,7 +895,6 @@ export class GameReviewComponent {
     writeRaw(localStore(), GameReviewComponent.BadgesKey, this.showBadges() ? '1' : '0');
   }
 
-  symbol(c: MoveClass): string { return SYMBOLS[c]; }
   color(c: MoveClass): string { return MOVE_CLASS_COLORS[c]; }
   ink(c: MoveClass): string { return contrastText(MOVE_CLASS_COLORS[c]); }
 

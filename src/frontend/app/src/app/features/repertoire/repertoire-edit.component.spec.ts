@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
+import { inFrame } from '../../testing/phone-frame';
 import { RepertoireEditComponent } from './repertoire-edit.component';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -290,6 +291,33 @@ describe('RepertoireEditComponent leeres Chessable-Repertoire (K9)', () => {
     TestBed.resetTestingModule();
     const el = render('12345', [{ id: 1, fileName: 'a.pgn', fileSize: 10, uploadedAt: '2026-11-09T10:00:00' }]);
     expect(el.querySelector('.chessable-empty')).toBeNull();
+  });
+});
+
+describe('RepertoireEditComponent Design-Durchsicht d16', () => {
+  it('langer Dateiname steht ganz da, die Zeile wächst mit; der Inhalt beginnt an der Seitenkante', () => {
+    TestBed.configureTestingModule({
+      imports: [RepertoireEditComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(), provideTranslateService()],
+    });
+    const fixture = TestBed.createComponent(RepertoireEditComponent);
+    fixture.componentRef.setInput('files', ['a.pgn', 'Erfundenes_Repertoire_gegen_Sizilianisch_Teil_2_Nebenvarianten.pgn']
+      .map((fileName, id) => ({ id, fileName, fileSize: 10, uploadedAt: '2026-11-09T10:00:00' })));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    inFrame(el, 342, root => {
+      root.style.display = 'block';
+      root.ownerDocument.body.style.margin = '0';
+      const [short, long] = Array.from(root.querySelectorAll<HTMLElement>('mat-list-item'));
+      const title = long.querySelector<HTMLElement>('[matListItemTitle]')!;
+      expect(title.scrollWidth).toBeLessThanOrEqual(title.clientWidth);
+      expect(root.ownerDocument.defaultView!.getComputedStyle(title).whiteSpace).toBe('normal');
+      expect(long.offsetHeight).toBeGreaterThan(short.offsetHeight);
+      const line = long.querySelector('[matListItemLine]')!.getBoundingClientRect();
+      expect(line.top).toBeGreaterThanOrEqual(title.getBoundingClientRect().bottom - 4);
+      expect(line.bottom).toBeLessThanOrEqual(long.getBoundingClientRect().bottom);
+      expect(root.querySelector('.upload-area')!.getBoundingClientRect().left).toBe(0);
+    });
   });
 });
 

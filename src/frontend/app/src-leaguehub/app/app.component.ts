@@ -23,6 +23,8 @@ import { ShareRevokeFailures } from './core/share-revoke-failures';
 // d12-l-nav-umbruch-einzelwort: auch Übersicht und Saisonbericht (Reiter seit 1.04x) — sonst sprang der Kopf beim Wechsel dorthin.
 // d13-l-geteilte-partie-brett-klein: auch die geteilte Partie (/partie/{token}) — Brett und Zugliste nebeneinander brauchen die Breite.
 const MID_PAGES = /^\/(?:verein(?:\/neu|\/uebersicht)?|vereine|konten|uebertragungen|bericht|s\/[^/?#]+|partie\/[^/?#]+)?(?:[?#]|$)/;
+// d16-l-rechtsseiten-kopf-schmal: die Rechtsseiten nur, solange Reiter da sind — abgemeldet bleibt ihre schmale Spalte.
+const LEGAL_PAGES = /^\/(?:impressum|privacy|account-deletion)(?:[?#]|$)/;
 
 /**
  * Hülle von LeagueHub: Wortmarke, rechts Anmelden bzw. Name + Abmelden, unten Version und Datenschutz.
@@ -55,7 +57,8 @@ const MID_PAGES = /^\/(?:verein(?:\/neu|\/uebersicht)?|vereine|konten|uebertragu
             <button type="button" class="btn-sec desk" (click)="logout()">Abmelden</button>
             <!-- UI-Sweep 2026-10-10 (l-nav-mobile): am Handy EIN Konto-Knopf, dahinter Name, Verein wechseln, Abmelden -->
             <button type="button" class="btn-sec acct-btn mob" [matMenuTriggerFor]="acctMenu"
-                    [attr.aria-label]="'Konto ' + u.username" title="Konto">👤 ▾</button>
+                    [attr.aria-label]="'Konto ' + u.username" title="Konto"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>▾</button>
             <mat-menu #acctMenu="matMenu" xPosition="before" class="lh-menu">
               <button mat-menu-item type="button" class="acct-who" disabled>{{ u.username }}</button>
               @if (clubs.clubs().length > 1) {
@@ -77,7 +80,7 @@ const MID_PAGES = /^\/(?:verein(?:\/neu|\/uebersicht)?|vereine|konten|uebertragu
       <!-- UI-Sweep 2026-10-11 (d2-l-kopf-lede-mobile, z3-l-kopf-lede-laptop): nur abgemeldet, in allen Breiten — Angemeldete
            kennen LeagueHub, der Satz kostete auf jeder Seite ~36–60 px über der Hauptsache. -->
       <p class="wrap lede" [class.work]="work()" [class.anon]="!user()" [class.wide]="wide()" [class.mid]="mid()">Wer sitzt euch gegenüber? Aufstellungs-Prognosen für eure Mannschaftskämpfe.</p>
-      @if (user() && (nav().view || nav().contribute || nav().manage)) {
+      @if (tabs()) {
         <nav class="wrap tabs" aria-label="Bereiche" [class.wide]="wide()" [class.mid]="mid()">
           @if (nav().view) {
             <!-- d8-l-start-reiter-ohne-aktiv: nur der Pfad exakt — „exact: true“ verglich auch ?liga=…&runde=…, „Prognosen“ war nie aktiv -->
@@ -138,6 +141,8 @@ export class LeagueHubAppComponent implements OnInit {
     // „Vereine" (0.700.0): der Server verlangt Admin UND league.manage
     return { view: this.auth.has('league.view'), contribute: this.auth.has('league.contribute'), manage, admin: manage && !!this.auth.isAdmin };
   });
+  /** Reiterleiste nur mit mindestens einem Reiter. */
+  readonly tabs = computed(() => !!this.user() && (this.nav().view || this.nav().contribute || this.nav().manage));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly url = toSignal(this.router.events.pipe(filter(e => e instanceof NavigationEnd), map(() => this.router.url)),
     { initialValue: this.router.url });
@@ -146,7 +151,7 @@ export class LeagueHubAppComponent implements OnInit {
   readonly wide = computed(() => /^\/verein\/(formular|partie)\//.test(this.url()));
   /** Vereinspartien (UI-Sweep 2026-10-10, l-club-table): die Tabelle bekommt ~1240 px statt 780 — Namen und Eröffnung
    *  brachen sonst auf zwei, drei Zeilen um. */
-  readonly mid = computed(() => !this.wide() && MID_PAGES.test(this.url()));
+  readonly mid = computed(() => !this.wide() && (MID_PAGES.test(this.url()) || this.tabs() && LEGAL_PAGES.test(this.url())));
   /** Auf der Anmeldemaske selbst gibt es oben keinen „Anmelden“-Knopf (UI-Sweep 2026-10-10, x-login-headbtn). */
   readonly onLogin = computed(() => this.url().split(/[?#]/)[0] === '/login');
   /** „Formular prüfen" (angemeldet und über den Teilen-Link): am Handy fällt dort der Werbesatz weg (UX-036) — er kostete

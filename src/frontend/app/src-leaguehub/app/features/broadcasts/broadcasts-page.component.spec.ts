@@ -37,8 +37,8 @@ describe('BroadcastsPageComponent', () => {
     expect(broadcastDates(B({ endsAt: '2026-08-22' }))).toBe('22.08.2026');
     expect(broadcastDates(B({ startsAt: '2025-12-10', endsAt: '2026-04-19' }))).toBe('10.12.2025–19.04.2026');
     expect(broadcastDates(B({ startsAt: null }))).toBe('');
-    expect(broadcastStatus(B())).toBe('fertig — 88 Partien mit Ligaspielern');
-    expect(broadcastStatus(B({ finished: false, games: 1 }))).toBe('läuft — 1 Partie mit Ligaspielern, alle 6 Stunden nachgeholt');
+    expect(broadcastStatus(B())).toBe('fertig – 88 Partien mit Ligaspielern');
+    expect(broadcastStatus(B({ finished: false, games: 1 }))).toBe('läuft – 1 Partie mit Ligaspielern, alle 6 Stunden nachgeholt');
     expect(broadcastStatus(B({ finished: false, importedAt: null, startsAt: '2099-01-01' }))).toBe('beginnt noch');
     expect(broadcastStatus(B({ finished: false, importedAt: null }))).toBe('wird demnächst eingespielt');
     expect(broadcastStatus(B({ error: 'Übertragung nicht gefunden' }))).toBe('Fehler: Übertragung nicht gefunden');
@@ -50,10 +50,20 @@ describe('BroadcastsPageComponent', () => {
     perms.clear();
     create();
     expect(el().textContent).toContain('Nicht freigeschaltet');
-    // UI-Sweep 2026-10-11 (r2-l-gate-text): Weg zurück zu den Prognosen, kein Rechte-Schlüssel im Text
-    expect(el().querySelector('.gate a[href="/"]')?.textContent).toContain('Zu den Prognosen');
+    // UI-Sweep 2026-10-11 (r2-l-gate-text): kein Rechte-Schlüssel im Text
     expect(el().textContent).not.toContain('league.manage');
     expect(api.broadcasts).not.toHaveBeenCalled();
+  });
+
+  // d16-l-sperrkarte-weg-in-naechste-sperre: „Zu den Prognosen“ nur, wenn das Konto sie sehen darf
+  it('Sperrkarte: Rückweg nur mit league.view, sonst Freischaltung anfragen', () => {
+    for (const view of [false, true]) {
+      TestBed.resetTestingModule();
+      perms = new Set(view ? ['league.view'] : []);
+      create();
+      expect(el().querySelector('lh-access-gate')?.textContent).toContain('Freischaltung anfragen');
+      expect(el().querySelector('.gate a[href="/"]')?.textContent ?? null).toBe(view ? 'Zu den Prognosen' : null);
+    }
   });
 
   it('listet die Übertragungen und fügt eine per Link hinzu', async () => {

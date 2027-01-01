@@ -54,6 +54,14 @@ describe('GameReplayComponent', () => {
     expect(el().textContent).toContain('1–0');
   });
 
+  // d16-l-nachspielen-sprungsymbole-kleiner: ⏮ ◀ ▶ ⏭ kamen je Gerät aus verschiedenen Schriften, unterschiedlich groß
+  it('Blätterleiste mit Material-Symbolen wie überall, Namen für Vorleser bleiben', () => {
+    create(PGN);
+    const b = Array.from(el().querySelectorAll('.replay-nav button'));
+    expect(b.map(x => x.querySelector('mat-icon')?.textContent?.trim())).toEqual(['first_page', 'chevron_left', 'chevron_right', 'last_page']);
+    expect(b.every(x => !!x.getAttribute('aria-label') && x.querySelector('mat-icon')!.getAttribute('aria-hidden') === 'true')).toBeTrue();
+  });
+
   it('Tippzonen auf dem Brett blättern, über den Anfang hinaus geht es nicht', () => {
     const c = create(PGN);
     const tap = (side: string) => el().querySelector<HTMLElement>('.tap-box .board-tap-' + side)!.click();

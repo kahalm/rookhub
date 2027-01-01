@@ -1,3 +1,4 @@
+import { ShortcutService } from '../../shared/shortcuts/shortcut.service';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -52,6 +53,38 @@ describe('MistakesTrainerComponent', () => {
     fixture.detectChanges();
     return { fixture, session, el: fixture.nativeElement as HTMLElement };
   }
+
+  it('das ✕ steht auf Höhe des Titels, auch wenn die Farbwahl darunter umbricht', () => {
+    const { fixture, session, el } = setup();
+    Object.defineProperty(session, 'bothSides', { value: true });
+    fixture.detectChanges();
+    document.body.append(el);
+    const mid = (s: string) => { const r = el.querySelector(s)!.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+    for (const width of [300, 374]) {
+      el.style.cssText = `display: block; width: ${width}px`;
+      expect(mid('.sides')).withContext('umgebrochen').toBeGreaterThan(mid('.title') + 15);
+      expect(Math.abs(mid('.close') - mid('.title'))).withContext(width + ' px').toBeLessThanOrEqual(2);
+    }
+    el.remove();
+  });
+
+  it('„Überspringen“ bleibt rechts, auch wenn die Knöpfe umbrechen', () => {
+    const { fixture, el } = setup(task, () => undefined);
+    el.style.cssText = 'display: block; width: 380px';
+    document.body.append(el);
+    fixture.detectChanges();
+    const row = el.querySelector<HTMLElement>('.actions')!;
+    const skip = el.querySelector<HTMLElement>('.forward')!;
+    expect(skip.getBoundingClientRect().top).toBeGreaterThan(row.getBoundingClientRect().top + 20);   // umgebrochen
+    expect(Math.abs(skip.getBoundingClientRect().right - row.getBoundingClientRect().right)).toBeLessThan(2);
+  });
+
+  it('verlorene Gewinnchance mit dem Dezimalzeichen der Sprache', () => {
+    const { fixture } = setup();
+    expect(fixture.componentInstance.lost(task)).toBe('24.3');
+    TestBed.inject(TranslateService).use('de');
+    expect(fixture.componentInstance.lost(task)).toBe('24,3');
+  });
 
   describe('Kopf und Farben (d15)', () => {
     /** Beide Farben mit Aufgaben, lange Texte, im Dokument gemessen. */
@@ -290,6 +323,7 @@ describe('MistakesTrainerComponent', () => {
       const { fixture, session, el } = setup();
       wrongMove(session); fixture.detectChanges();
       expect(session.phase()).toBe('wrong');
+      expect([...TestBed.inject(ShortcutService).here()!.now]).withContext('Übersicht der Tasten').toEqual(['advance']);
       expect(el.querySelector('button.retry')).not.toBeNull();
       const e = space();
       expect(e.defaultPrevented).toBeTrue();

@@ -129,7 +129,9 @@ interface TurnierProfile {
       gap: 0.4rem;
       font-size: 1rem;
       margin: 0 0 0.75rem;
+      color: var(--rh-accent);   /* wie das h4 der geteilten Darstellungskarte */
     }
+    h2 app-help-hint { color: var(--mat-sys-on-surface); }
 
     .card { padding: 1rem; }
     .card.theme-card { margin-bottom: 1rem; }

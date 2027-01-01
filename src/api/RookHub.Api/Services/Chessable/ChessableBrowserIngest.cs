@@ -58,7 +58,7 @@ internal sealed class ChessableBrowserIngest
             var dropped = sessions.Discard(userId, dto.SessionId);
             if (dropped?.ImportId is int abortedId)
                 await _browserImport.FailBrowserImportAsync(abortedId,
-                    $"Im Browser abgebrochen — {dropped.ChaptersDone} Kapitel, {dropped.Imported} Linien übernommen.", ct);
+                    $"Im Browser abgebrochen – {dropped.ChaptersDone} Kapitel, {dropped.Imported} Linien übernommen.", ct);
             return new(ChessableChunkOutcomeKind.Ack,
                 Ack: new ChessableIngestChunkAck(true, dropped?.ChaptersDone ?? 0, dropped?.LinesSeen ?? 0, dropped?.Imported ?? 0));
         }
@@ -107,7 +107,7 @@ internal sealed class ChessableBrowserIngest
             var dropped = sessions.Discard(userId, dto.SessionId);
             if (dropped?.ImportId is int brokenId)
                 await _browserImport.FailBrowserImportAsync(brokenId,
-                    $"Ungültiger Chunk ({shapeError}) — {dropped.ChaptersDone} Kapitel, {dropped.Imported} Linien übernommen.", ct);
+                    $"Ungültiger Chunk ({shapeError}) – {dropped.ChaptersDone} Kapitel, {dropped.Imported} Linien übernommen.", ct);
             return Bad(shapeError);
         }
         if (ChessableIngestRules.WantsCacheFill(new[] { chapter }) && !await _browserImport.HasVerifiedCourseAsync(userId, dto.Bid, ct))
@@ -115,7 +115,7 @@ internal sealed class ChessableBrowserIngest
             var dropped = sessions.Discard(userId, dto.SessionId);
             if (dropped?.ImportId is int refusedId)
                 await _browserImport.FailBrowserImportAsync(refusedId,
-                    $"Linien aus dem geteilten Cache für einen nicht bestätigten Kurs verlangt — {dropped.ChaptersDone} Kapitel, {dropped.Imported} Linien übernommen.", ct);
+                    $"Linien aus dem geteilten Cache für einen nicht bestätigten Kurs verlangt – {dropped.ChaptersDone} Kapitel, {dropped.Imported} Linien übernommen.", ct);
             return new(ChessableChunkOutcomeKind.CacheFillForbidden);
         }
 

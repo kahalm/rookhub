@@ -109,6 +109,34 @@ describe('AddLinesDialogComponent Verhalten', () => {
     expect(closed).toEqual([true]);
   });
 
+  // Durchklicken 31.12.2026: das Feld war danach leer, die fehlerhafte Zeile ließ sich nicht mehr korrigieren.
+  it('unbrauchbare Zeilen bleiben zum Korrigieren stehen, doppelte nicht; ab der Obergrenze bleibt alles', () => {
+    const { component } = make({}, { added: 1, chapter: null, totalLines: 1, issues: [
+      { lineNumber: 2, text: 'Unsinn', reason: 'invalid_fen' }, { lineNumber: 3, text: FEN, reason: 'duplicate' },
+      { lineNumber: 4, text: 'x', reason: 'too_many' }] });
+    component.text = [FEN, 'Unsinn', FEN, 'x', 'y'].join('\n');
+    component.save();
+    expect(component.text).toBe('Unsinn\nx\ny');
+  });
+
+  it('das Ergebnis kommt ins Bild', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AddLinesDialogComponent],
+      providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: MatDialogRef, useValue: { close: () => undefined } },
+        { provide: CourseService, useValue: { addLines: () => of({ added: 1, chapter: null, issues: [], totalLines: 1 }) } },
+        { provide: MAT_DIALOG_DATA, useValue: { bookId: 1, displayName: 'K', chapterLocked: false } }],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AddLinesDialogComponent);
+    fixture.detectChanges();
+    const scroll = spyOn(Element.prototype, 'scrollIntoView');
+    fixture.componentInstance.text = FEN;
+    fixture.componentInstance.save();
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect((scroll.calls.mostRecent().object as HTMLElement).className).toBe('result');
+  });
+
   it('behält den Text, wenn keine Zeile übernommen wurde, und meldet keine Änderung', () => {
     const { component, closed } = make({}, {
       added: 0, chapter: null, totalLines: 0,

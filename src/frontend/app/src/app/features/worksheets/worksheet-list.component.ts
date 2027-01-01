@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Injector, OnInit, afterNextRender, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -14,6 +14,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
+import { PromptService } from '../../shared/prompt-dialog/prompt-dialog.component';
 import { WorksheetService, WorksheetSummary } from './worksheet.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
@@ -45,22 +46,21 @@ export class WorksheetListComponent implements OnInit {
   error = false;
   busy = false;
 
-  /** Name für „Zwischenablage als Aufgabenblatt speichern" bzw. für ein neues leeres Blatt. */
+  /** Name für „Zwischenablage als Aufgabenblatt speichern". */
   newName = '';
-  /** Leere Zwischenablage: Namensfeld für „Leeres Blatt“ erst nach Tipp (d2-rk-ws-list-clip). */
-  readonly emptyFormOpen = signal(false);
+  /** Name eines leeren Blatts, dessen Anlegen scheiterte — der nächste Dialog zeigt ihn wieder. */
+  private failedName = '';
 
   /** Aktives Themen-Filter; `null` = alle Blätter. */
   themeFilter: string | null = null;
 
-  private readonly nameInput = viewChild<ElementRef<HTMLInputElement>>('nameInput');
-  private readonly injector = inject(Injector);
   private worksheets = inject(WorksheetService);
   private router = inject(Router);
   private snackbar = inject(SnackbarService);
   private translate = inject(TranslateService);
   private cdr = inject(ChangeDetectorRef);
   private confirm = inject(ConfirmService);
+  private prompt = inject(PromptService);
 
   get clipboard(): WorksheetSummary | undefined { return this.sheets.find(s => s.isClipboard); }
 
@@ -126,21 +126,25 @@ export class WorksheetListComponent implements OnInit {
     });
   }
 
-  /** „Leeres Blatt“: Namensfeld aufklappen und gleich hineinspringen (der Knopf verschwindet, der Fokus ginge verloren). */
-  openEmptyForm(): void {
-    this.emptyFormOpen.set(true);
-    afterNextRender(() => this.nameInput()?.nativeElement.focus(), { injector: this.injector });
+  /** „Leeres Blatt“ im Seitenkopf: Name im Dialog, danach anlegen. */
+  newSheet(): void {
+    this.prompt.ask({
+      title: this.translate.instant('worksheets.list.newEmpty'),
+      saveLabel: this.translate.instant('worksheets.list.createEmpty'),
+      fields: [{ key: 'name', label: this.translate.instant('worksheets.list.nameLabel'), value: this.failedName, maxLength: 120, required: true }],
+    }).subscribe(values => { if (values) this.createEmpty(values['name']); });
   }
 
   /** Leeres Blatt anlegen (wenn man von vornherein weiß, wie es heißen soll). */
-  createEmpty(): void {
-    const name = this.newName.trim();
+  createEmpty(rawName: string): void {
+    const name = rawName.trim();
     if (!name || this.busy) return;
     this.busy = true;
     this.worksheets.create(name).subscribe({
-      next: sheet => { this.busy = false; this.newName = ''; this.router.navigate(['/worksheets', sheet.id]); },
+      next: sheet => { this.busy = false; this.failedName = ''; this.router.navigate(['/worksheets', sheet.id]); },
       error: () => {
         this.busy = false;
+        this.failedName = name;
         this.snackbar.warn(this.translate.instant('worksheets.list.saveError'));
         this.cdr.markForCheck();
       },
@@ -150,7 +154,7 @@ export class WorksheetListComponent implements OnInit {
   clearClipboard(): void {
     const clip = this.clipboard;
     if (!clip || clip.itemCount === 0) return;
-    this.confirm.ask(clip.itemCount === 1 ? 'worksheets.list.clearConfirmOne' : 'worksheets.list.clearConfirm', { n: clip.itemCount }).subscribe(ok => {
+    this.confirm.ask(clip.itemCount === 1 ? 'worksheets.list.clearConfirmOne' : 'worksheets.list.clearConfirm', { n: clip.itemCount }, { confirm: this.translate.instant('worksheets.list.clear') }).subscribe(ok => {
       if (!ok) return;
       this.worksheets.clear(clip.id).subscribe({ next: () => this.load(), error: () => this.failed() });
     });
@@ -165,7 +169,7 @@ export class WorksheetListComponent implements OnInit {
 
   /** Mitbearbeiter verlässt ein geteiltes Blatt (beim Besitzer bleibt es). */
   leave(sheet: WorksheetSummary): void {
-    this.confirm.ask('worksheets.collab.leaveConfirm', { name: sheet.name }).subscribe(ok => {
+    this.confirm.ask('worksheets.collab.leaveConfirm', { name: sheet.name }, { confirm: this.translate.instant('worksheets.collab.leave') }).subscribe(ok => {
       if (!ok) return;
       this.worksheets.leave(sheet.id).subscribe({ next: () => this.load(), error: () => this.failed() });
     });

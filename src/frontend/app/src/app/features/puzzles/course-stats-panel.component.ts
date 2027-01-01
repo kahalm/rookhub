@@ -5,6 +5,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { CourseScopeStats } from '../courses/course.service';
 import { CourseProgressSplitComponent } from '../courses/course-progress-split.component';
+import { PctPipe } from '../../shared/format/pct';
 import { courseEta, courseTime } from './book-course-mode';
 
 /**
@@ -14,7 +15,7 @@ import { courseEta, courseTime } from './book-course-mode';
  */
 @Component({
   selector: 'app-course-stats-panel',
-  imports: [MatIconModule, MatProgressBarModule, MatTooltipModule, TranslatePipe, CourseProgressSplitComponent],
+  imports: [MatIconModule, MatProgressBarModule, MatTooltipModule, TranslatePipe, CourseProgressSplitComponent, PctPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './course-stats-panel.component.html',
   styleUrl: './course-stats-panel.component.scss',

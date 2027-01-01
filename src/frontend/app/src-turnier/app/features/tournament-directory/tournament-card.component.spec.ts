@@ -122,6 +122,12 @@ describe('TournamentCardComponent', () => {
     expect(picked.length).toBe(3);
   }
 
+  it('Entfernung mit dem Dezimalzeichen der Sprache (stand als „139.4 km“ in der deutschen Liste)', () => {
+    setup({ distanceKm: 139.4 }, { tournamentDirectory: { distance: '{{km}} km' } });
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.badge')!.textContent!.trim()).toBe('139,4 km');
+  });
+
   it('Kurzansicht (Karten-Popup, Kalenderfenster) als Ganzes klickbar: Fläche → Detailseite, Aktionen bleiben eigene Ziele', () => {
     setup({ geoSource: 'Region', distanceKm: 12 });
     fixture.componentRef.setInput('overview', true);
@@ -462,7 +468,7 @@ describe('TournamentCardComponent', () => {
   it('beschriftet jede Aktion mit einem kurzen Wort (am Handy sichtbar, t-card-labels)', () => {
     setup();
     const labels = [...fixture.nativeElement.querySelectorAll('.tc-actions .tc-act-label')].map((n: Element) => n.textContent?.trim());
-    expect(labels).toEqual(['tournamentDirectory.bookmark', 'tournamentDirectory.card.short.calendar',
+    expect(labels).toEqual(['tournamentDirectory.bookmark', 'common.datePicker.calendarLabel',
       'tournamentDirectory.card.short.hide', 'tournamentDirectory.card.short.report']);
     if (window.innerWidth > 600) {
       expect(getComputedStyle(fixture.nativeElement.querySelector('.tc-act-label')).display).toBe('none');

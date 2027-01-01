@@ -91,6 +91,15 @@ export const GAME_REVIEW_STYLES = `
     .summary .count-jump { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0 3px; margin: 0;
       border-radius: 4px; text-decoration: underline dotted; text-underline-offset: 2px; }
     .summary .count-jump:hover, .summary .count-jump:focus-visible { background: color-mix(in srgb, currentColor 12%, transparent); }
+    /* Finger: 44 px hohe Zeilen, Zähler und Symbol reagieren auf der ganzen Zelle. Für 44 px Breite reicht der Platz bei
+       zehn Klassen nicht (DESIGN 7). */
+    @media (pointer: coarse) {
+      .summary thead th { position: relative; }
+      .summary thead th, .summary tbody tr { height: 44px; }
+      .summary button.jump::after { content: ''; position: absolute; inset: 0; }
+      .summary td.count { padding: 0; }
+      .summary .count-jump { display: block; width: 100%; min-height: 44px; padding: 0; }
+    }
     /* b1-rk-auswertung-hell-kontrast: Nullen leiser als die Zahlen, aber lesbar (55 % statt 35 %, DESIGN 3.1) — der
        Unterschied bleibt über die fehlende Unterstreichung der anklickbaren Zähler. */
     .summary .count.zero { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }

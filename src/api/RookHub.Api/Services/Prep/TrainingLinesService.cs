@@ -601,7 +601,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
     /// <summary>Das Quell-Repertoire heißt selbst wie das Ziel („Prep: … Jahr") und ist die EINZIGE Quelle — Ersetzen würde es
     /// überschreiben → 400 <c>{ reason: "sameRepertoire" }</c>. (Unter mehreren Quellen wird es nur ausgenommen.)</summary>
     public sealed class SameRepertoireException(string name)
-        : DomainValidationException($"Das gewählte Repertoire heißt selbst „{name}“ — es würde sich selbst überschreiben. Bitte ein anderes wählen oder es umbenennen.");
+        : DomainValidationException($"Das gewählte Repertoire heißt selbst „{name}“ – es würde sich selbst überschreiben. Bitte ein anderes wählen oder es umbenennen.");
 
     /// <summary>Es gibt schon ein eigenes Repertoire mit dem Zielnamen und es wurde nicht <c>replace</c> verlangt → 409
     /// <c>{ reason: "exists", id, name }</c>; nichts ist geschrieben (Wunsch 2026-10-08: Rückfrage nur, wenn wirklich eins da ist).</summary>
@@ -643,7 +643,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         var mine = myColor == 'b' ? "Schwarz" : "Weiß";
         var his = myColor == 'b' ? "Weiß" : "Schwarz";
         var who = string.IsNullOrWhiteSpace(opponent) ? "?" : opponent.Trim();
-        var description = $"Trainingslinien gegen {who} — er hat {his}, ich spiele {mine} — aus "
+        var description = $"Trainingslinien gegen {who} – er hat {his}, ich spiele {mine} – aus "
                           + string.Join(", ", sources.Select(n => $"„{n}“")) + ", "
                           + $"{when.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture)}, {games} Partien gezählt, "
                           + $"{picked} von {total} Linien übernommen."
@@ -675,7 +675,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         if (await ComputeAsync(userId, q, games, ct, exclude: name, elo: elo, scope: scope) is not { } c) return null;
         if (c.Sources.Count == 0) throw new DomainValidationException("Kein Repertoire ist für die Vorbereitung freigegeben.");
         if (c.Ranked is { Lines.Count: 0, ExcludedFirstMove: > 0 })
-            throw new DomainValidationException("Keine Linie der markierten Repertoires passt zu seinen Partien — er eröffnet dort immer anders.");
+            throw new DomainValidationException("Keine Linie der markierten Repertoires passt zu seinen Partien – er eröffnet dort immer anders.");
         if (c.Ranked is not { Lines.Count: > 0 } ranked) throw new DomainValidationException("Die markierten Repertoires haben für diese Farbe keine Linien.");
 
         var n = RepertoireTake(q.Take);

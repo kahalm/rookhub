@@ -32,7 +32,9 @@ import {
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { analysisTitle } from './analysis-title.util';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
+import { formatDecimal } from '../../shared/format/count';
 import { formatResult } from '../../shared/format/result';
+import { JobErrorPipe } from './job-error.util';
 
 /**
  * Seite „Partie-Analysen" (`/analysis/games`): eine ganze Partie einwerfen und von der
@@ -49,7 +51,7 @@ import { formatResult } from '../../shared/format/result';
   standalone: true,
   imports: [GoldIconComponent, IconLabelDirective, CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule,
     MatTooltipModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatProgressBarModule,
-    TextFieldModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent],
+    TextFieldModule, TranslatePipe, LoadingSpinnerComponent, LoadErrorComponent, HelpHintComponent, JobErrorPipe],
   template: `
     <div class="ga-container">
       <div class="header">
@@ -126,7 +128,7 @@ import { formatResult } from '../../shared/format/result';
           <p class="muted intro">{{ 'gameAnalysis.intro' | translate }}</p>
           <mat-form-field appearance="outline" class="full">
             <mat-label>{{ 'gameAnalysis.pgnLabel' | translate }}</mat-label>
-            <textarea matInput cdkTextareaAutosize cdkAutosizeMinRows="3" cdkAutosizeMaxRows="12"
+            <textarea matInput spellcheck="false" cdkTextareaAutosize cdkAutosizeMinRows="3" cdkAutosizeMaxRows="12"
                       [(ngModel)]="pgn" [disabled]="creating"
                       [placeholder]="'gameAnalysis.pgnPlaceholder' | translate"></textarea>
           </mat-form-field>
@@ -140,20 +142,22 @@ import { formatResult } from '../../shared/format/result';
               </mat-form-field>
               <span class="muted small hint">{{ 'gameAnalysis.depthHint' | translate }}</span>
             }
-            @if (analyses.length > 0) {
-              <button mat-button class="cancel-btn" [disabled]="creating" (click)="formOpen = false">
-                {{ 'common.cancel' | translate }}
+            <div class="new-actions">
+              @if (analyses.length > 0) {
+                <button mat-button class="cancel-btn" [disabled]="creating" (click)="formOpen = false">
+                  {{ 'common.cancel' | translate }}
+                </button>
+              }
+              @if (isAdmin) {
+                <button mat-stroked-button class="nodes-btn" [disabled]="creating || !pgn.trim()" (click)="openNodesDialog()"
+                        [matTooltip]="'gameAnalysis.nodes.buttonHint' | translate">
+                  <mat-icon>memory</mat-icon> {{ 'gameAnalysis.nodes.button' | translate }}
+                </button>
+              }
+              <button mat-flat-button color="primary" [disabled]="creating || !pgn.trim()" (click)="create()">
+                <mat-icon>play_arrow</mat-icon> {{ 'gameAnalysis.start' | translate }}
               </button>
-            }
-            <button mat-flat-button color="primary" [disabled]="creating || !pgn.trim()" (click)="create()">
-              <mat-icon>play_arrow</mat-icon> {{ 'gameAnalysis.start' | translate }}
-            </button>
-            @if (isAdmin) {
-              <button mat-stroked-button class="nodes-btn" [disabled]="creating || !pgn.trim()" (click)="openNodesDialog()"
-                      [matTooltip]="'gameAnalysis.nodes.buttonHint' | translate">
-                <mat-icon>memory</mat-icon> {{ 'gameAnalysis.nodes.button' | translate }}
-              </button>
-            }
+            </div>
           </div>
           <!-- Gesperrte Knöpfe sagen sichtbar, warum (DESIGN 5.4, v1-rk-analysis-jobs-disabled-no-reason). -->
           @if (!pgn.trim() && !creating) {
@@ -201,7 +205,7 @@ import { formatResult } from '../../shared/format/result';
               <div class="ga-foot rh-dots muted small">
                 <span>{{ 'gameAnalysis.progress' | translate:{ done: a.analyzedPlies, total: a.plyCount } }}</span>
                 @if (formatResult(a.result); as r) { <span>{{ r }}</span> }
-                @if (a.lastError) { <span class="err">{{ a.lastError }}</span> }
+                @if (a.lastError) { <span class="err">{{ a.lastError | jobError }}</span> }
               </div>
             </mat-card-content>
           </mat-card>
@@ -227,7 +231,7 @@ import { formatResult } from '../../shared/format/result';
     .new-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     /* a1-rk-ga-grund-abseits: Knöpfe immer rechts — auch ohne Admin-Tiefenfeld (dort stand „Analyse starten“ links, der
        Grund darunter am anderen Kartenrand). */
-    .new-row > button:first-of-type { margin-left: auto; }
+    .new-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px 12px; margin-left: auto; }
     /* Grund unter gesperrten Knöpfen: leise, rechtsbündig unter ihnen (am Handy linksbündig). */
     .reason { margin: 6px 0 0; text-align: right; }
     .depth { width: 120px; }
@@ -235,7 +239,8 @@ import { formatResult } from '../../shared/format/result';
     .nodes-btn { white-space: nowrap; }
     /* Am Handy beide Knöpfe untereinander in voller Breite — nebeneinander reichte der Platz nicht für den ganzen Text. */
     @media (max-width: 599.98px) {
-      .new-row > button { flex: 1 1 100%; }
+      .new-actions { flex: 1 1 100%; }
+      .new-actions > button { flex: 1 1 100%; }
       .reason { text-align: left; }
     }
     .ga { margin-bottom: 10px; }
@@ -257,6 +262,7 @@ import { formatResult } from '../../shared/format/result';
     .st-running { background: color-mix(in srgb, var(--rh-success) 18%, transparent); color: var(--rh-success); }
     .st-done { background: color-mix(in srgb, var(--rh-info) 15%, transparent); color: var(--rh-info); }
     .st-failed { background: color-mix(in srgb, var(--rh-error) 15%, transparent); color: var(--rh-error); }
+    :host-context(html.eink) .chip { border: 1px solid currentColor; }
     .ga-foot { margin-top: 6px; }
     .err { color: var(--rh-error); }
     .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
@@ -370,9 +376,7 @@ export class GameAnalysesComponent implements OnInit, OnDestroy {
       // Unter einer Stellung je Minute braucht es zwei Nachkommastellen. Mit einer stand dort
       // „0.0 Stellungen/min" NEBEN einer Restdauer von 155 Stunden — die Zahl war richtig
       // (0,03/min), die Anzeige machte daraus einen Widerspruch.
-      perMinute: t.perMinute >= 10 ? t.perMinute.toFixed(0)
-        : t.perMinute >= 1 ? t.perMinute.toFixed(1)
-        : t.perMinute.toFixed(2),
+      perMinute: formatDecimal(t.perMinute, t.perMinute >= 10 ? 0 : t.perMinute >= 1 ? 1 : 2, this.translate.currentLang()),
       eta: t.etaMinutes ? formatEta(t.etaMinutes, this.translate) : null,
     };
   }
@@ -464,7 +468,7 @@ export class GameAnalysesComponent implements OnInit, OnDestroy {
         const engines = r.engines.filter(e => background.has(e.id)).map(e => ({ id: e.id, name: e.name }));
         this.engineNames = { ...this.engineNames, ...Object.fromEntries(engines.map(e => [e.id, e.name])) };
         const data: GameAnalysisNodesDialogData = { engines, depth: this.depth, lines: 3 };
-        this.dialog.open(GameAnalysisNodesDialogComponent, { data, width: '460px', maxWidth: '95vw' })
+        this.dialog.open(GameAnalysisNodesDialogComponent, { data, width: '460px', maxWidth: '94vw' })
           .afterClosed().subscribe((res: GameAnalysisNodesDialogResult | null | undefined) => {
             if (res) this.createWithNodes(pgn, res);
           });
@@ -576,7 +580,7 @@ export class GameAnalysesComponent implements OnInit, OnDestroy {
   remove(a: GameAnalysis): void {
     const key = a.isPublic ? 'gameAnalysis.deleteConfirmPublic' : 'gameAnalysis.deleteConfirm';
     const title = this.title(a);
-    this.confirm.ask(key, { title }).subscribe(ok => {
+    this.confirm.ask(key, { title }, { confirm: this.translate.instant('common.delete') }).subscribe(ok => {
       if (!ok) return;
       this.service.delete(a.id).subscribe({
         next: () => {

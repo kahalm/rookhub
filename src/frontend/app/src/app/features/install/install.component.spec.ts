@@ -4,6 +4,8 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { APK_DOWNLOAD_URL, InstallComponent } from './install.component';
 import { PwaInstallService } from '../../core/pwa-install.service';
+import { setEinkActive } from '../../core/eink';
+import { textContrast } from '../../testing/contrast';
 import { inFrame } from '../../testing/phone-frame';
 import { useRealTranslations } from '../../testing/real-translations';
 
@@ -107,6 +109,16 @@ describe('InstallComponent', () => {
         expect(h.top < last.bottom && h.bottom > last.top).withContext(`Breite ${w}px`).toBeTrue();
       }
     }
+  });
+
+  it('E-Ink: Einleitung und Hinweis mindestens 7:1, sonst 4,5:1', () => {
+    const { el } = setup({ canInstall: false });
+    const texts = [el.querySelector('.subtitle')!, el.querySelector('.pwa-section .unavailable')!];
+    texts.forEach(t => expect(textContrast(t)).withContext(t.className).toBeGreaterThanOrEqual(4.5));
+    setEinkActive(true);
+    try {
+      texts.forEach(t => expect(textContrast(t)).withContext(t.className).toBeGreaterThanOrEqual(7));
+    } finally { setEinkActive(false); }
   });
 
   it('Einleitung: am Handy höchstens drei Zeilen (DESIGN 4.6)', async () => {

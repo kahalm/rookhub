@@ -107,7 +107,7 @@ export class ConfirmService {
       ...(labels?.harmless ? { harmless: true } : {}),
     };
     const restore = this.intoModalDialog();
-    return this.dialog.open(ConfirmDialogComponent, { data, maxWidth: '32rem' })
+    return this.dialog.open(ConfirmDialogComponent, { data, width: '440px', maxWidth: '94vw' })
       .afterClosed()
       .pipe(map(result => result === true), finalize(restore));
   }

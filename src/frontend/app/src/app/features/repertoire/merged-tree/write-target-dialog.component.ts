@@ -53,7 +53,7 @@ export function chooseWriteTarget(
         return current ? api.setWriteTarget(current.id, removeWriteColor(current.writeTarget, color)).pipe(map(() => null)) : EMPTY;
       }
       if (choice === 'new') {
-        const ref = dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '95vw' });
+        const ref = dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '94vw' });
         ref.componentInstance?.onlyColor.set(color);   // `?.`: Test-Doubles
         return ref.afterClosed().pipe(
           filter(Boolean),
@@ -87,13 +87,13 @@ export function chooseWriteTarget(
       <p class="hint">{{ 'repertoire.mergedTree.writeHint' | translate }}</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
-      <button mat-stroked-button type="button" class="new" mat-dialog-close="new">
-        <mat-icon>add</mat-icon>{{ 'repertoire.mergedTree.writeNew' | translate }}
-      </button>
+      <button mat-button mat-dialog-close>{{ 'common.cancel' | translate }}</button>
       @if (data.current !== null) {
         <button mat-button type="button" class="stop" mat-dialog-close="none">{{ 'repertoire.mergedTree.writeStop' | translate }}</button>
       }
-      <button mat-button mat-dialog-close>{{ 'common.cancel' | translate }}</button>
+      <button mat-stroked-button type="button" class="new" mat-dialog-close="new">
+        <mat-icon>add</mat-icon>{{ 'repertoire.mergedTree.writeNew' | translate }}
+      </button>
     </mat-dialog-actions>
   `,
   styles: [`

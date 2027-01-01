@@ -69,14 +69,12 @@ export class BoardPhotoButtonComponent implements OnInit {
   }
 
   async open(photo?: Blob): Promise<void> {
-    const { BoardPhotoDialogComponent } = await import('./board-photo-dialog.component');
+    const { BoardPhotoDialogComponent, PICK_WIDTH } = await import('./board-photo-dialog.component');
     if (this.destroyRef.destroyed) return;
     const phone = window.matchMedia('(max-width: 719px)').matches;
     this.dialog.open<unknown, BoardPhotoDialogData, string>(BoardPhotoDialogComponent, {
       data: { photo }, autoFocus: 'dialog',
-      // Nicht durch einen Klick daneben schließen: die Lesung kostet und wäre weg.
-      disableClose: true,
-      ...(phone ? { width: '100vw', maxWidth: '100vw', height: '100dvh', maxHeight: '100dvh' } : { width: '1080px', maxWidth: '94vw' }),
+      ...(phone ? { width: '100vw', maxWidth: '100vw', height: '100dvh', maxHeight: '100dvh' } : { width: PICK_WIDTH, maxWidth: '94vw' }),
     }).afterClosed().pipe(takeUntilDestroyed(this.destroyRef)).subscribe(fen => { if (fen) this.apply.emit(fen); });
   }
 }

@@ -61,7 +61,8 @@ export interface CommentDialogData {
     .cd-titles { flex: 1; min-width: 0; }
     .cd-title { margin: 0; font-size: 1.25rem; font-weight: 600; }
     .cd-sub { margin: 0.15rem 0 0; font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
-    .cd-body { max-width: 68ch; }
+    /* Schriftgröße hier, damit ch zur Zeile passt; das Fenster (660 px) ist so breit wie die Textspalte. */
+    .cd-body { font-size: 1rem; max-width: 68ch; }
     .cd-body p { margin: 0 0 0.9rem; font-size: 1rem; line-height: 1.6; white-space: pre-wrap; overflow-wrap: break-word; }
     .cd-body p.cmt-heading { font-weight: 700; margin-bottom: 0.3rem; }
     .cd-hint { flex: 1; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }

@@ -86,7 +86,7 @@ describe('WriteTargetDialogComponent', () => {
     expect(rows.map(r => r.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
     expect(rows.every(r => r.getBoundingClientRect().height >= 44)).toBeTrue();
     expect(el.querySelector('.new')).not.toBeNull();
-    expect(el.querySelector('.stop')).not.toBeNull();
+    expect([...el.querySelectorAll('mat-dialog-actions button')].map(b => b.className.match(/\b(stop|new)\b/)?.[0] ?? 'cancel')).toEqual(['cancel', 'stop', 'new']);
     f.nativeElement.remove();
   });
 });

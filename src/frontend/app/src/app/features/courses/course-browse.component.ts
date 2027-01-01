@@ -37,7 +37,7 @@ import { labelOr } from './course-language.util';
 import { CourseLangPickerComponent, MachineNoteComponent } from './course-lang-picker.component';
 import { commentKey, commentShortcuts, showActiveMove } from '../../shared/reading/comment-keys';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, shortcutOf, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { figurineNotation } from '../../shared/chess/san-notation';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { singleColumnSignal } from '../../shared/fullscreen/single-column';
@@ -184,7 +184,7 @@ interface ChapterGroup {
                     }
                     <span class="line-idx">{{ lineNumber(line) }}</span>
                     <!-- UI-Sweep 2026-10-11 (r2-rp-browse-list): zweizeilig statt abgeschnitten, voller Titel im title. -->
-                    <span class="line-label" [attr.title]="lineTitle(line) || line.round || null">{{ lineTitle(line) || line.round || ('courses.browse.line' | translate) }}</span>
+                    <span class="line-label" [attr.title]="lineLabel(line)">{{ lineLabel(line) || ('courses.browse.line' | translate) }}</span>
                     @if (line.isInfoOnly) {
                       <mat-icon class="info-badge" [matTooltip]="'courses.browse.infoLine' | translate">menu_book</mat-icon>
                     }
@@ -232,7 +232,7 @@ interface ChapterGroup {
                 <app-move-nav keys [atStart]="plyIndex === 0" [atEnd]="plyIndex >= totalPlies" (first)="first()" (previous)="prevPly()" (next)="nextPly()" (last)="last()">
                   <span class="ply-count">{{ plyIndex }} / {{ totalPlies }}</span>
                 </app-move-nav>
-                <button mat-icon-button (click)="toggleAutoplay()"
+                <button mat-icon-button (click)="toggleAutoplay()" [disabled]="totalPlies === 0"
                         [appIconLabel]="(autoplay ? 'courses.browse.pause' : 'courses.browse.play') | translate">
                   <mat-icon>{{ autoplay ? 'pause' : 'play_arrow' }}</mat-icon>
                 </button>
@@ -317,8 +317,10 @@ interface ChapterGroup {
     /* UI-Sweep 2026-10-11 (r2-rp-browse-list): Liste breiter (Titel wie „PATTERN 1 (#1) Increasing Pawn Power"
        waren sonst nicht unterscheidbar), die Lücke zum Brett schrumpft dafür. */
     .line-list {
-      flex: 0 0 clamp(300px, 34vw, 460px); max-height: calc(100vh - 160px); overflow-y: auto;
-      border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; padding: 4px;
+      flex: 0 0 clamp(300px, 34vw, 460px); max-height: calc(100vh - 160px);
+      overflow: hidden auto;   /* waagrecht nie: die 48-px-Tippflächen der Symbolknöpfe ragen 4 px über den Rand */
+      border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px;
+      padding: 4px 4px 10px;   /* unten mehr: die Tippflächen der letzten Zeile machten sonst schon bei zwei Linien eine Rollleiste */
     }
     .chapter-head {
       font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .04em;
@@ -361,12 +363,9 @@ interface ChapterGroup {
       width: 30px; height: 30px; line-height: 30px; padding: 0;
       display: inline-flex; align-items: center; justify-content: center;
       --mdc-icon-button-state-layer-size: 30px; --mdc-icon-button-icon-size: 17px;
-      opacity: 0.5;
+      color: var(--mat-sys-on-surface-variant);
     }
-    .line-row:hover .line-action { opacity: 0.8; }
-    .line-action:hover { opacity: 1; }
     .line-action mat-icon { font-size: 17px; width: 17px; height: 17px; }
-    .line-action.faved { opacity: 1; }
     .line-action.faved mat-icon { color: #e53935; }
     /* d5-rk-browse-linienzeile-tippziel-klein (DESIGN: Tippziele ≥ 44 px): am Handy/Touch waren Linienzeilen ~31 px
        hoch, Kästchen 13 px und Herz/Teilen 30 px — jetzt 44-px-Zeile, Kästchen in 44 × 44 Trefferfläche, Knöpfe 44 px. */
@@ -438,7 +437,7 @@ interface ChapterGroup {
        Kapitelköpfe kleben beim Scrollen oben und halten die lange Liste einordenbar (4.6 Nr. 11/12). */
     @media (max-width: 899.98px) {
       .browse-body { flex-direction: column; }
-      .line-list { flex: none; width: 100%; max-height: none; overflow: visible; background: none; }
+      .line-list { flex: none; width: 100%; box-sizing: border-box; max-height: none; overflow: visible; background: none; }
       .chapter-head { position: sticky; top: 0; z-index: 1; background: var(--mat-sys-surface); }
       /* UI-Sweep 2026-10-11 (d2-rk-browse-handy-liste-vor-brett): einspaltig ist das Brett die Hauptsache — es steht
          vor der Linienliste. */
@@ -576,6 +575,13 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
   /** Angezeigter Linien-Titel (Übersetzung, sonst das Original). */
   lineTitle(line: BookPuzzleDto): string | null {
     return labelOr(line.titleLabel, line.title);
+  }
+
+  /** Beschriftung in der Liste: Titel, sonst die Rundenangabe der PGN — außer sie wiederholt nur die Nummer davor („1 1“). */
+  lineLabel(line: BookPuzzleDto): string | null {
+    const title = this.lineTitle(line);
+    if (title) return title;
+    return line.round && line.round !== String(this.lineNumber(line)) ? line.round : null;
   }
 
   /** Sprache gewählt: merken und die Linien in ihr neu laden — Linie und Zug bleiben stehen. */
@@ -812,7 +818,7 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
         canChallenge: this.isLoggedIn && !line.isInfoOnly,
       },
       width: '400px',
-      maxWidth: '95vw',
+      maxWidth: '94vw',
     });
   }
 
@@ -879,7 +885,8 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     this.turnColor = step.turnColor;
     this.isCheck = step.isCheck;
     // Zuletzt kommentierter Halbzug im Bereich [-1 .. zuletzt gespielt] (-1 = Einleitung der Linie).
-    this.comment = latestCommentUpTo(this.selected.moveComments, -1, step.index - 1);
+    // Von Hand eingefügte Stellungen tragen nur den Linien-Kommentar.
+    this.comment = latestCommentUpTo(this.selected.moveComments, -1, step.index - 1) ?? (step.index === 0 ? this.selected.comment ?? null : null);
     this.reviewShapes = this.shapesByPly[step.index - 1] ?? [];
     if (this.autoplay && step.index >= this.totalPlies) this.stopAutoplay();
   }
@@ -939,4 +946,5 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
     return [...commentShortcuts(this.commentBlocks, this.activeMove), ...available([this.selectedIndex < this.lines.length - 1, 'nextLine'], [this.selectedIndex > 0, 'previousLine'],
       [this.plyIndex > 0, 'previous', 'first'], [this.plyIndex < this.totalPlies, 'next', 'last'])];
   }
+  laterShortcuts(): LaterShortcuts | null { return this.selected ? null : { when: 'line', keys: ['previous', 'next', 'first', 'last', 'nextLine', 'previousLine'] }; }
 }

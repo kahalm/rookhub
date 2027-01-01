@@ -45,7 +45,7 @@ public class OwnGamePuzzleAccessTests : IDisposable
         var p = new BookPuzzle
         {
             LineId = $"{file}:own7:01", BookFileName = file, BookId = book.Id, Round = "12", Fen = Fen, Moves = "a7a6 d5c7 e8d7 c7a8", StartPly = 0,
-            Title = "Anna – Bert, Zug 19", Chapter = "Anna – Bert (2026)", Comment = "In der Partie verpasst — gespielt wurde Ke2.",
+            Title = "Anna – Bert, Zug 19", Chapter = "Anna – Bert (2026)", Comment = "In der Partie verpasst – gespielt wurde Ke2.",
             Tags = "verpasst,fork", Source = source, SourceGame = source is null ? null : "own:7:18", BookRating = 1500,
             HintsJson = """{"de":["a","b","c"]}""",
             Why = source is null ? null : PersonalTacticsWhy.Serialize(new() { Ply = 18, White = true, Reason = "missedTactic", Match = "strict" }),

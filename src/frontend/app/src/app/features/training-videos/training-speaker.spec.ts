@@ -40,8 +40,8 @@ describe('TrainingLessonComponent — Nächster Sprecher', () => {
       pgns: {}, analysisPgns: {}, part: 'private', otherParts: [], speakerTurns: TURNS, ...p };
   }
 
-  async function render(l: TrainingLesson) {
-    const route = { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap({}), data: {} },
+  async function render(l: TrainingLesson, query: Record<string, string> = {}) {
+    const route = { snapshot: { paramMap: convertToParamMap({ id: '7' }), queryParamMap: convertToParamMap(query), data: {} },
       paramMap: of(convertToParamMap({ id: '7' })) };
     TestBed.configureTestingModule({
       providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
@@ -79,6 +79,17 @@ describe('TrainingLessonComponent — Nächster Sprecher', () => {
   it('ohne Sprecherwechsel kein Knopf und keine Leiste', async () => {
     const fixture = await render(lesson({ speakerTurns: [] }));
     expect(fixture.nativeElement.querySelector('.tv-speakers')).toBeNull();
+  });
+
+  it('aus der Suche geöffnet: die Liste zeigt die gewählte Stellung', async () => {
+    const segments = Array.from({ length: 40 }, (_, i) => ({ id: i + 1, startSec: i * 60, endSec: i * 60 + 30, gameKey: 'g1',
+      fen: null, move: null, moveKind: null, comment: 'Kommentar', tags: [] })) as unknown as TrainingLesson['segments'];
+    const fixture = await render(lesson({ segments }), { seg: '35' });
+    const box = fixture.nativeElement.querySelector('.seg-list') as HTMLElement;
+    const item = box.querySelector('[data-seg="35"]')!.getBoundingClientRect();
+    expect(box.scrollTop).toBeGreaterThan(0);
+    expect(item.top).toBeGreaterThanOrEqual(box.getBoundingClientRect().top);
+    expect(item.bottom).toBeLessThanOrEqual(box.getBoundingClientRect().bottom + 1);
   });
 
   // d13-rk-stellungsliste-ohne-scrollhinweis: ab 900 px endet die Liste im eigenen Kasten — der Schatten sagt, dass es weitergeht.

@@ -68,7 +68,7 @@ describe('EbookTranslationDialogComponent', () => {
         if (typeof v !== 'string') continue;
         expect(v).withContext(`${lang} ${k}`).not.toMatch(/Spark/);
       }
-      for (const k of ['noModel', 'enqueued']) expect(t[k] as string).withContext(`${lang} ${k}`).toContain('\u00a0—');
+      for (const k of ['noModel', 'enqueued']) expect(t[k] as string).withContext(`${lang} ${k}`).toContain('\u00a0–');
     }
   });
 });

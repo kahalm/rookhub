@@ -2,11 +2,9 @@
       <!-- UI-Sweep 2026-11-10 (d10-rk-woodpecker-nicht-gefunden-mit-brett): gelöschtes/fremdes Training als zentrierter
            Leerzustand statt Grundstellungs-Brett, das eine lösbare Aufgabe vortäuscht (DESIGN 5.10). -->
       @if (inWoodpecker && woodpecker.missing) {
-        <div class="empty-state wp-missing-state" role="status">
-          <app-gold-icon name="search-empty" />
-          <p>{{ 'woodpecker.notFound' | translate }}</p>
+        <app-share-unavailable class="wp-missing-state" role="status" textKey="woodpecker.notFound">
           <button mat-flat-button color="primary" type="button" (click)="woodpecker.backToOverview()">{{ 'woodpecker.toOverview' | translate }}</button>
-        </div>
+        </app-share-unavailable>
       } @else {
       <!-- „Nächstes Puzzle“ einspaltig hinter dem Kommentar (Wunsch 2026-12-13, Boox): nach dem Lösen, im Rest nach
            dem „✔“ und ebenso nach „nicht gelöst“/„Aufgeben“. Dann fehlt er in der Status-Karte — nie zwei. Ein geteiltes
@@ -67,11 +65,10 @@
               <div class="board-hint-fs" data-fs-only>
                 @if (restPhase && isSolving) { <div class="board-hint-fs-line" data-testid="rest-solved-fs">{{ (kindOfSolved ? 'solver.status.correctKindOf' : 'book.rest.solved') | translate }}</div> }
                 <!-- d12: „… noch auf Gewinn“ ist ein Zustand, kein nummerierter Tipp — eigene Zeile, nicht Teil der Leiter. -->
-                @if (canReturnToLine) { <div class="board-hint-fs-line" data-testid="back-to-line-note">{{ returnToLineNote }}</div> }
+                @if (canReturnToLine) { <div class="board-hint-fs-line" data-testid="back-to-line-note">{{ returnToLineNote }}</div> <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
                 @for (h of shownHints; track $index) {
                   <div class="board-hint-fs-line"><span class="hint-no">{{ $index + 1 }}. </span>{{ h }}</div>
                 }
-                @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
               </div>
             }
           </app-puzzle-board>
@@ -133,13 +130,15 @@
                  umschaltet — sonst stand „Zurück zur Lösung“ an beiden Stellen zugleich. Die Zeile „… noch auf Gewinn“ /
                  „Auch gut …“ ist kein Tipp (Zähler bleibt, Meldung 2026-12-01). -->
             <div class="hint-list--board">
-              @if (canReturnToLine) { <p class="hint-list hint-list--note" data-testid="back-to-line-note">{{ returnToLineNote }}</p> }
+              @if (canReturnToLine) {
+                <p class="hint-list hint-list--note" data-testid="back-to-line-note">{{ returnToLineNote }}</p>
+                <ng-container [ngTemplateOutlet]="backToLineTpl" />
+              }
               @if (shownHints.length) {
                 <ol class="hint-list">
                   @for (h of shownHints; track $index) { <li>{{ h }}</li> }
                 </ol>
               }
-              @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
             </div>
           }
         </div>
@@ -272,13 +271,15 @@
                  umschaltet — sonst stand „Zurück zur Lösung“ an beiden Stellen zugleich. Die Zeile „… noch auf Gewinn“ /
                  „Auch gut …“ ist kein Tipp (Zähler bleibt, Meldung 2026-12-01). -->
             <div class="hint-list--side">
-              @if (canReturnToLine) { <p class="hint-list hint-list--note" data-testid="back-to-line-note">{{ returnToLineNote }}</p> }
+              @if (canReturnToLine) {
+                <p class="hint-list hint-list--note" data-testid="back-to-line-note">{{ returnToLineNote }}</p>
+                <ng-container [ngTemplateOutlet]="backToLineTpl" />
+              }
               @if (shownHints.length) {
                 <ol class="hint-list">
                   @for (h of shownHints; track $index) { <li>{{ h }}</li> }
                 </ol>
               }
-              @if (canReturnToLine) { <ng-container [ngTemplateOutlet]="backToLineTpl" /> }
             </div>
           }
 
