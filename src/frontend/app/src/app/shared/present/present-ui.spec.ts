@@ -83,6 +83,18 @@ describe('Präsentation: Leiste, Dialog, Code', () => {
     expect(close).toHaveBeenCalled();
   });
 
+  it('Dialog: nach „Anderer Bildschirm“ steht der Cursor im Codefeld', async () => {
+    setup();
+    const f = TestBed.createComponent(PresentDialogComponent), el = f.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    try {
+      f.componentInstance.withCode.set(false); f.detectChanges();
+      f.componentInstance.otherScreen(); f.detectChanges(); await f.whenStable();
+      expect(el.querySelector('.code')).not.toBeNull();
+      expect(document.activeElement).toBe(el.querySelector('.code'));
+    } finally { f.destroy(); el.remove(); }
+  });
+
   it('Dialog ohne Anmeldung: der andere Bildschirm führt zur Anmeldung', () => {
     setup(false);
     const f = TestBed.createComponent(PresentDialogComponent);
