@@ -2,7 +2,7 @@
 
 > Ausgelagert aus `CLAUDE.md` am 2026-10-11 (Abschnitt „REST API → KidHub — Kinderseite (offen, 0.554.0)“). Neue Doku zu diesem Bereich gehört HIERHER, nicht in die CLAUDE.md.
 
-Eigene Oberfläche (`kidhub(-dev).oberschmid.homes`, drittes Angular-Projekt, siehe „Drei Oberflächen"). Spielen geht
+Eigene Oberfläche (Hauptadresse `kid.rookhub.org`, alt `kidhub.oberschmid.homes`, Dev `kidhub-dev.oberschmid.homes`; Schalter `ORG_SISTERS_LIVE`, drittes Angular-Projekt, siehe „Drei Oberflächen"). Spielen geht
 **ohne Anmeldung** — der Fortschritt liegt dann nur auf dem Gerät; angemeldet gleicht KidHub ihn mit dem Konto ab
 (0.563.0, `PUT /api/kids/progress`). `KidsController` + `KidsPuzzleService` + `KidsProgressService`.
 
@@ -64,6 +64,42 @@ Netz, Abgleich noch nicht gelaufen), geht mit dem letzten Token der Sitzung hina
 `rh-kids-unsynced-v1` (je Konto-Id; Klasse `queue`, bleibt beim Abmelden liegen). Beim nächsten Anmelden **desselben**
 Kontos wird es übernommen und hinaufgeschickt und erst nach der Bestätigung des Servers gelöscht; ein anderes Konto sieht
 und übernimmt es nie. Ebenso ein Stand mit fremdem `owner`, der beim Anmelden noch im Browser liegt.
+
+**Umzug auf `kid.rookhub.org`: der Stand ohne Konto geht mit** (`core/kids-move.service.ts`, Format `core/kids-move.ts`). Ohne
+Konto liegt der Stand nur im localStorage von `kidhub.oberschmid.homes`; die neue Seite HOLT ihn:
+1. Der Knopf im Umzugshinweis führt auf dieselbe Seite der neuen Adresse, mit dem Merker `?kp=1` (`prepare`). Angemeldet
+   geht Ungesichertes vorher hinauf (höchstens 3 s); ist danach alles im Konto oder gar nichts gespielt, entfällt der Merker.
+2. Die neue Seite wartet zuerst die Anmeldeübergabe ab (`hs`/`hto`/`hc`/`h`/`hx`; `HandoffService.leaving` = Tab ist dafür
+   noch unterwegs) und den Abgleich einer übernommenen Anmeldung (`sessionConfirmed`, zusammen höchstens `LOGIN_WAIT_MS`, sonst
+   „Nochmal"). Spielt das Kind inzwischen (`KID_PLAYING`), springt sie nicht, sondern zeigt „Nochmal". Sonst legt sie einen Zufallswert in den sessionStorage (`rh-kids-move-ask`) und geht auf `<alt>/#kp-ask=<Wert>`.
+3. Die alte Seite antwortet nur an die feste neue Adresse: `<neu>/#kp=<Wert>.<Art>[.<Stand>]`. Alles steht im ANKER, nie in der
+   Abfrage — er kommt in keinem Zugriffsprotokoll vor. Art: `s` Stand, `n` leer, `a` gehört einem Konto, `u` im Konto fehlt noch
+   etwas, `w` dort warten nur Stände abgemeldeter Konten (die Meldung schickt zum Anmelden dorthin; Inhalte gehen nie mit), `b` zu groß, `x` Fehler.
+4. Die neue Seite räumt die Adresse vor der ersten Navigation auf, prüft den Zufallswert (einmal gültig, 2 min), prüft den
+   Inhalt wie fremde Eingabe (`unpackState`: falsche Form → nichts, einzelne Werte außerhalb der Bereiche fallen weg) und führt
+   zusammen (`KidsProgressSync.takeOver`) — erst, wenn feststeht, wer angemeldet ist. Der Server kann Stände nur vereinigen, nicht
+   trennen, deshalb: **angemeldet** kommt immer die Frage „Gehören diese Sterne zu {{name}}?"; bei Nein bleibt alles drüben
+   liegen, hat das Konto inzwischen gewechselt, wird neu gefragt.
+
+**Derselbe Stand nie still in zwei Konten.** `rh-kids-moved-v1` (neue Adresse) hält fest, ob das Mitgebrachte noch ohne Konto hier
+liegt (`guest`) oder in ein Konto ging (`account`); dann fragt auch die Seite ohne Anmeldung nach. Die alte Adresse merkt sich
+`rh-kids-handed-v1`: meldet sich DORT danach ein Konto an, legt `KidsProgressSync` den Stand beiseite (`rh-kids-held-v1`), stellt
+dieselbe Frage und gibt ihn bei Nein nach dem Abmelden wieder ohne Konto zurück.
+
+**Zwei offene Tabs:** Die drei Speicher hören auf `storage` (`core/kids-other-tab.ts`) und vereinigen, was ein anderer Tab
+geschrieben hat — sonst überschriebe der ältere beim nächsten Zug den geholten Stand. Ein anderer `owner` und „Als Nutzer
+ansehen" bleiben außen vor.
+
+Regeln: Zusammengeführt wird mit `addProgress`, nicht mit `mergeProgress` allein — hier Gespieltes wird nie kleiner (ein „Von
+vorn" der alten Seite reist nicht mit, ein Durchgang fällt nicht zurück), und jede Wiederholung ergibt dasselbe. Mit geht nur
+der Stand OHNE Konto (`owner` leer und niemand angemeldet), dazu Figur und Zahl des freien Spiels, falls drüben noch keine
+gewählt sind; `rh-kids-unsynced-v1` nie. Ohne Anmeldung übernommen gehört er drüben wie dort Gespieltes dem, der sich anmeldet. Die
+alte Adresse behält alles. Größe: kompakte Zahlenlisten, `deflate-raw` (ohne `CompressionStream` ungepackt); 40 Stufen + 3 000
+Kurs-Linien < 25 000 Zeichen, Deckel 500 000, darüber die Meldung „zu viel". Meldungen (`kid-move-notice`, `kids.move.*`) unter der
+Kopfzeile, nie mitten im Spiel. Abbruch: antwortet die alte Seite 15 s nicht oder kommt man ohne Antwort zurück, bleibt die
+normale Seite mit „Nochmal". Kommt die Seite aus dem Browser-Cache („Zurück"), lädt sie neu — sonst schriebe ihr alter Stand im
+Speicher über den übernommenen. Beide Seiten arbeiten unabhängig von `ORG_SISTERS_LIVE` (Probe vor dem Umlegen:
+`https://kid.rookhub.org/?kp=1` in dem Browser öffnen, der auf der alten Adresse gespielt hat); nur der Knopf hängt am Schalter.
 
 **Kindertitel + „erst, wenn Deutsch"** (0.565.0, Wunsch 2026-09-27: „benenne alle Kurse für die Kinder um, blende sie
 vorerst aus, bis sie deutsch sind"): `Book.KidsTitles` (JSON `{"de":"…","en":"…","hr":"…","hu":"…"}`, `Services/Kids/KidsTitles.cs`)

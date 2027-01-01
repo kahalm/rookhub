@@ -3,6 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { TurnierNavbarComponent } from './shell/turnier-navbar.component';
 import { AppFooterComponent } from '@rh/shared/app-footer/app-footer.component';
 import { ImpersonationBannerComponent } from '@rh/shared/impersonation-banner/impersonation-banner.component';
+import { MovedBannerComponent } from '@rh/shared/moved-banner/moved-banner.component';
 import { LocaleService } from '@rh/core/locale.service';
 import { HandoffService } from '@rh/core/handoff.service';
 import { ThemeService } from '@rh/core/theme.service';
@@ -12,11 +13,12 @@ import { AppUpdateService } from '@rh/core/app-update.service';
   selector: 'trn-root',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.Default,
-  imports: [RouterOutlet, TurnierNavbarComponent, AppFooterComponent, ImpersonationBannerComponent],
+  imports: [RouterOutlet, TurnierNavbarComponent, AppFooterComponent, ImpersonationBannerComponent, MovedBannerComponent],
   template: `
     <!-- Derselbe rote Streifen wie in RookHub: ein Einstieg in ein fremdes Konto ohne sichtbaren
          Hinweis ist die gefaehrliche Variante. -->
     <app-impersonation-banner />
+    <app-moved-banner [hiddenOn]="movedHiddenOn" />
     <trn-navbar />
     <main><router-outlet /></main>
     <!-- Anders als in RookHub bleibt die Fusszeile auch am Handy stehen: hier ist sie der
@@ -43,6 +45,8 @@ import { AppUpdateService } from '@rh/core/app-update.service';
   `],
 })
 export class TurnierAppComponent implements OnInit {
+  /** Kein Umzugshinweis ueber geteilten Turnieren und Live-Brettern (Zuschauer, Beamer). */
+  readonly movedHiddenOn = /^\/(?:t|live|tournaments\/[^/]+\/live)(?:\/|$)/;
   private locale = inject(LocaleService);
   private handoff = inject(HandoffService);
   // Nur injizieren genuegt: der Dienst liest den geteilten Modus und setzt die Klasse am

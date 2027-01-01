@@ -1,10 +1,10 @@
 import { Injectable, inject } from '@angular/core';
 import { TranslateService } from '@ngx-translate/core';
 import {
-  onSharedPreferenceChange, readSharedPreference, writeSharedPreference,
+  onSharedPreferenceChange, readSharedPreference, seedSharedPreference, writeSharedPreference,
 } from './shared-preference';
 
-const LANG_KEY = 'rookhub_lang';
+export const LANG_KEY = 'rookhub_lang';
 
 /**
  * Dieselbe Sprache auf BEIDEN Oberflaechen. RookHub und die Turnierseite sind zwei Origins und
@@ -52,6 +52,20 @@ export function resolveStartupLocale(): string {
     lang = navigator.language.split('-')[0];
   }
   return lang && FORMAT_LOCALES.includes(lang) ? lang : 'en';
+}
+
+export function normalizeLanguage(lang: string | null | undefined): AppLang | null {
+  return lang && (SUPPORTED_LANGS as readonly string[]).includes(lang) ? (lang as AppLang) : null;
+}
+
+/** Am Gerät gemerkte Wahl (ohne das geteilte Cookie). */
+function storedLanguage(): AppLang | null {
+  try { return normalizeLanguage(localStorage.getItem(LANG_KEY)); } catch { return null; }
+}
+
+/** Die GETROFFENE Wahl: geteilt, sonst am Gerät; `null` = nie gewählt (dann gilt die Browsersprache). */
+export function chosenLanguage(): AppLang | null {
+  return normalizeLanguage(readSharedPreference(LANG_COOKIE)) ?? storedLanguage();
 }
 
 export interface LangOption { code: AppLang; label: string; }
@@ -102,17 +116,18 @@ export class LocaleService {
     const lang = this.resolveInitial();
     this.translate.use(lang);
     this.applyHtmlAttrs(lang);
+    seedSharedPreference(LANG_COOKIE, storedLanguage());
 
     // Wechselt man zwischen zwei offenen Tabs der beiden Seiten, soll die Sprachwahl mitkommen —
     // Cookies melden sich nicht von selbst.
     onSharedPreferenceChange(LANG_COOKIE, () => this.current, value => {
-      const next = this.normalize(value);
+      const next = normalizeLanguage(value);
       if (next) this.apply(next);
     });
   }
 
   get current(): AppLang {
-    return this.normalize(this.translate.getCurrentLang()) ?? 'en';
+    return normalizeLanguage(this.translate.getCurrentLang()) ?? 'en';
   }
 
   use(lang: AppLang): void {
@@ -149,16 +164,5 @@ export class LocaleService {
    * geraetelokale Wert → die Browsersprache → Englisch.
    */
   private resolveInitial(): AppLang {
-    const shared = this.normalize(readSharedPreference(LANG_COOKIE));
-    if (shared) return shared;
-    try {
-      const stored = this.normalize(localStorage.getItem(LANG_KEY));
-      if (stored) return stored;
-    } catch {}
-    return this.normalize(this.translate.getBrowserLang()) ?? 'en';
-  }
-
-  private normalize(lang: string | null | undefined): AppLang | null {
-    return lang && (SUPPORTED_LANGS as readonly string[]).includes(lang) ? (lang as AppLang) : null;
-  }
-}
+    return chosenLanguage() ?? normalizeLanguage(this.translate.getBrowserLang()) ?? 'en';
+  }}

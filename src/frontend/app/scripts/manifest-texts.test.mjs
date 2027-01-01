@@ -22,3 +22,14 @@ test('Manifeste: Gedankenstrich „ – “, nie „—“', () => {
   }
   assert.deepEqual(bad, []);
 });
+
+// In Karma ist die Adresse immer localhost: ob ein Teilen-Link den Umzug mitmacht, sieht dort kein Spec.
+test('Schwesterseiten: Links zum Weitergeben über publicOrigin(), nie location.origin', () => {
+  const bad = [];
+  for (const dir of ['src-turnier', 'src-leaguehub', 'src-kidhub', 'src-clubhub']) {
+    const files = readdirSync(join(app, dir), { recursive: true }).filter(f => f.endsWith('.ts') && !f.endsWith('.spec.ts'));
+    assert.ok(files.length > 5, `${dir}: nur ${files.length} Dateien – Pfad kaputt?`);
+    for (const f of files) if (/\blocation\.origin\b/.test(readFileSync(join(app, dir, f), 'utf8'))) bad.push(join(dir, f));
+  }
+  assert.deepEqual(bad, []);
+});
