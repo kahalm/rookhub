@@ -58,6 +58,8 @@
             }
             <span class="hint">{{ 'courses.editor.draw.hint' | translate }}</span>
           </div>
+        } @else if (legal() && d.moves.length) {
+          <p class="hint how">{{ (ply() < d.moves.length ? 'courses.editor.howChange' : 'courses.editor.howExtend') | translate }} {{ 'courses.editor.howDraw' | translate }}</p>
         }
       </section>
 

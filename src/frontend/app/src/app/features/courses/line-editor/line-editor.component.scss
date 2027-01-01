@@ -25,6 +25,7 @@
 .swatch.blue { background: #003088; }
 .swatch.yellow { background: #e68f00; color: #000; }
 .swatch[aria-pressed='true'] { border-color: var(--rh-ink); }
+.how { margin: 4px 0 0; text-align: center; }
 .hint { font-size: 13px; color: var(--mat-sys-on-surface-variant); }
 .choice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--mat-sys-outline-variant); border-radius: 8px; }
 .choice p { flex: 1 1 100%; margin: 0; }

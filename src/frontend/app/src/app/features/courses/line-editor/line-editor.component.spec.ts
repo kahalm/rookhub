@@ -54,6 +54,19 @@ describe('LineEditorComponent', () => {
     return f.componentInstance;
   }
 
+  it('unter dem Brett steht, was ein Zug bewirkt; beim Zeichnen und ohne Züge nicht', () => {
+    const c = open(7), how = () => el().querySelector('.how')?.textContent?.trim();
+    c.go(0); f.detectChanges();
+    expect(how()).toBe('courses.editor.howChange courses.editor.howDraw');
+    c.go(5); f.detectChanges();
+    expect(how()).toBe('courses.editor.howExtend courses.editor.howDraw');
+    c.toggleDraw(); f.detectChanges();
+    expect(how()).toBeUndefined();
+    TestBed.resetTestingModule();
+    open(null);
+    expect(how()).toBeUndefined();
+  });
+
   it('neue Linie: Züge spielen, Start setzen, Lösung ergänzen, speichern', () => {
     const c = open(null);
     const nav = spyOn(TestBed.inject(Router), 'navigate').and.resolveTo(true);

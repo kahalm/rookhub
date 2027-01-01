@@ -153,6 +153,25 @@ describe('CourseDetailComponent', () => {
     expect(cancelled.component.selectedLineIds.size).toBe(2);
   });
 
+  it('bearbeitbarer Kurs mit einem Kapitel öffnet es beim ersten Laden, mit mehreren bleiben alle zu', () => {
+    const open = (over: Partial<CourseDetail>) => {
+      const { component } = make({}, false, { isCalculation: false, canEditLines: true, ...over });
+      component.ngOnInit();
+      return component;
+    };
+    const one = open({});
+    expect(one.expanded['Kapitel 1']).toBeTrue();
+    one.toggleChapter(chapter());
+    (one as unknown as { load(): void }).load();
+    expect(one.expanded['Kapitel 1']).withContext('zugeklappt bleibt zu').toBeFalse();
+    const two = open({ chapters: [chapter(), chapter({ name: 'B' })] });
+    expect(two.expanded['Kapitel 1']).toBeFalsy();
+    Object.assign(two, { openFirst: 'copy' });
+    (two as unknown as { load(): void }).load();
+    expect([two.expanded['Kapitel 1'], two.expanded['B']]).withContext('nach dem Kopieren').toEqual([true, undefined as never]);
+    expect(open({ canEditLines: false }).expanded['Kapitel 1']).toBeFalsy();
+  });
+
   it('Kurs kopieren: Name aus dem Dialog, danach zur Kopie', async () => {
     const { component, calls } = make({}, { name: 'Meins', withProgress: true }, { isCalculation: false });
     component.ngOnInit();

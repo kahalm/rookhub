@@ -217,6 +217,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
       this.expanded = {};
       this.selecting = false;
       this.selectedLineIds = new Set<number>();
+      this.openFirst ||= true;
       this.load();
     }));
   }
@@ -224,11 +225,21 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
   /** Solver-Index des Kapitels aus `?chapter=`, das nach dem ersten Laden aufgeklappt wird (danach null). */
   private pendingChapter: number | null = null;
 
+  /** Erstes Laden dieses Kurses; `copy` = gerade als Kopie angelegt. */
+  private openFirst: boolean | 'copy' = true;
+
   /** Kapitel aus `?chapter=` aufklappen (einmalig) und hinscrollen; unbekannter Index → nichts. */
   private openPendingChapter(detail: CourseDetail): void {
     const idx = this.pendingChapter;
     this.pendingChapter = null;
-    if (idx == null) return;
+    const first = this.openFirst;
+    this.openFirst = false;
+    if (idx == null) {
+      // Zum Bearbeiten führen die Stifte an den Linien; in einem zugeklappten Kapitel sähe man sie nicht.
+      const [only, ...more] = detail.chapters;
+      if (only && detail.canEditLines && (first === 'copy' || (first && !more.length)) && !this.expanded[this.key(only)]) this.toggleChapter(only);
+      return;
+    }
     const ch = detail.chapters.find(c => c.solverIndex === idx);
     if (!ch) return;
     if (!this.expanded[this.key(ch)]) this.toggleChapter(ch);
@@ -561,6 +572,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
           next: copy => {
             this.busy = false;
             this.snackbar.success(this.translate.instant('courses.copy.done', { name: copy.displayName }));
+            this.openFirst = 'copy';
             void this.router.navigate(['/courses', copy.bookId]);
           },
           error: e => { this.busy = false; this.snackbar.warn(apiErrorText(e, this.translate, 'courses.copy.failed')); },
