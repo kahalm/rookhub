@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, computed, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
@@ -12,19 +12,22 @@ import { LoadErrorComponent } from '../../../shared/load-error/load-error.compon
 import { LoadingSpinnerComponent } from '../../../shared/loading-spinner/loading-spinner.component';
 import { CourseApi } from '../course-api';
 import { CourseAuthoringApi } from '../course-authoring-api';
+import { ChapterFieldComponent } from './chapter-field.component';
 
 export const LAST_TARGET_KEY = 'rh.course.lastTarget';
 
 /** Ein Kurs zur Wahl; `editable: false` = importiert oder fremd, die Linie kommt in eine bearbeitbare Kopie. */
-export interface CourseTarget { bookId: number; name: string; lines: number | null; editable: boolean }
+export interface CourseTarget { bookId: number; name: string; lines: number | null; editable: boolean; chapters: string[] }
+
+export interface TakeToCourseResult { bookId: number; chapter: string | null }
 
 const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim().toLocaleLowerCase();
 
-/** Zielkurs für eine übernommene Linie: suchen und anhängen oder mit dem getippten Namen neu anlegen. Schließt mit der Kurs-Id. */
+/** Zielkurs für eine übernommene Linie: suchen und anhängen oder mit dem getippten Namen neu anlegen. Schließt mit Kurs und Kapitel. */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
   selector: 'app-take-to-course-dialog',
-  imports: [MatDialogModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslatePipe, LoadErrorComponent, LoadingSpinnerComponent],
+  imports: [MatDialogModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule, TranslatePipe, LoadErrorComponent, LoadingSpinnerComponent, ChapterFieldComponent],
   template: `
     <h2 mat-dialog-title>{{ 'courses.take.title' | translate }}</h2>
     <mat-dialog-content>
@@ -55,6 +58,7 @@ const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim()
             </button>
           }
         </div>
+        @if (chosen()?.editable) { <app-chapter-field class="chapter" [chapters]="chosen()!.chapters" [(value)]="chapter" /> }
       }
       @if (failed(); as text) { <p class="failed" role="alert">{{ text }}</p> }
     </mat-dialog-content>
@@ -68,6 +72,7 @@ const same = (a: string, b: string) => a.trim().toLocaleLowerCase() === b.trim()
     .hint { margin: 0 0 16px; font-size: 0.88rem; color: var(--mat-sys-on-surface-variant); }
     .failed { margin: 12px 0 0; color: var(--rh-error); }
     mat-form-field { width: 100%; }
+    .chapter { margin-top: 16px; }
     .targets { max-height: min(320px, 40vh); margin-top: 8px; overflow: hidden auto; }
     .target { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 4px 8px; border: 0; border-radius: 8px; background: none;
       color: inherit; font: inherit; text-align: start; cursor: pointer; }
@@ -82,7 +87,7 @@ export class TakeToCourseDialogComponent {
   private readonly api = inject(CourseAuthoringApi);
   private readonly list = inject(CourseApi);
   private readonly translate = inject(TranslateService);
-  private readonly ref = inject<MatDialogRef<TakeToCourseDialogComponent, number>>(MatDialogRef);
+  private readonly ref = inject<MatDialogRef<TakeToCourseDialogComponent, TakeToCourseResult>>(MatDialogRef);
   private readonly alive = inject(DestroyRef);
   private readonly field = viewChild<ElementRef<HTMLInputElement>>('field');
 
@@ -90,6 +95,8 @@ export class TakeToCourseDialogComponent {
   readonly loadError = signal<unknown>(null);
   /** Kurs-Id, `0` = neuer Kurs. */
   readonly target = signal(0);
+  /** Gehört zum gewählten Kurs; bei Kopie und neuem Kurs steht das Kapitelfeld erst im Editor. */
+  readonly chapter = linkedSignal<number, string>({ source: this.target, computation: () => '' });
   /** Suche und zugleich der Name eines neuen Kurses. */
   readonly text = signal('');
   readonly busy = signal(false);
@@ -112,8 +119,8 @@ export class TakeToCourseDialogComponent {
       next: ([editable, all]) => {
         const count = new Map(all.map(c => [c.bookId, c.puzzleCount + (c.infoLineCount ?? 0)])), ids = new Set(editable.map(c => c.bookId));
         const targets: CourseTarget[] = [
-          ...editable.map(c => ({ bookId: c.bookId, name: c.name, lines: count.get(c.bookId) ?? null, editable: true })),
-          ...all.filter(c => !ids.has(c.bookId) && !c.isCalculation).map(c => ({ bookId: c.bookId, name: c.displayName, lines: null, editable: false })),
+          ...editable.map(c => ({ bookId: c.bookId, name: c.name, lines: count.get(c.bookId) ?? null, editable: true, chapters: c.chapters })),
+          ...all.filter(c => !ids.has(c.bookId) && !c.isCalculation).map(c => ({ bookId: c.bookId, name: c.displayName, lines: null, editable: false, chapters: [] })),
         ];
         const last = Number(localStorage.getItem(LAST_TARGET_KEY));
         this.target.set(targets.find(c => c.bookId === last)?.bookId ?? editable[0]?.bookId ?? 0);
@@ -158,6 +165,6 @@ export class TakeToCourseDialogComponent {
 
   private done(bookId: number): void {
     localStorage.setItem(LAST_TARGET_KEY, String(bookId));
-    this.ref.close(bookId);
+    this.ref.close({ bookId, chapter: this.chapter().trim() || null });
   }
 }

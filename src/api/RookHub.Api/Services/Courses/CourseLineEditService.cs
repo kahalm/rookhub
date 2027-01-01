@@ -43,7 +43,14 @@ public class CourseLineEditService(AppDbContext db, ILogger<CourseLineEditServic
         var line = await LoadLineAsync(bookId, lineId, ct);
         if (dto.Version != CourseLineContent.VersionOf(line))
             throw new ConflictException("This line has been changed in the meantime.") { Code = ApiErrorCodes.CourseLineChanged };
-        if (CourseLineContent.Apply(dto, line))
+        var chapterBefore = ChapterOrder.NormalizeChapter(line.Chapter);
+        var taskChanged = CourseLineContent.Apply(dto, line);
+        if (ChapterOrder.NormalizeChapter(line.Chapter) is var chapter && chapter != chapterBefore)
+        {
+            line.Chapter = chapterBefore;
+            await PlaceInChapterAsync(bookId, [lineId], chapter, ct);
+        }
+        if (taskChanged)
         {
             // Tipps und Buchstelle gehören zur alten Aufgabe.
             line.HintsJson = null;
@@ -53,6 +60,41 @@ public class CourseLineEditService(AppDbContext db, ILogger<CourseLineEditServic
         }
         await SaveAsync(book, ct);
         return await ToDtoAsync(userId, line, ct);
+    }
+
+    /// <summary>Linien einem Kapitel zuordnen (<c>null</c>/leer = „ohne Kapitel“); ein unbekannter Name legt es am Ende des Kurses an.
+    /// Liefert die Zahl der verschobenen Linien.</summary>
+    public async Task<int> MoveToChapterAsync(int userId, int bookId, MoveCourseLinesDto dto, bool isAdmin, CancellationToken ct = default)
+    {
+        var book = await LoadEditableAsync(userId, bookId, isAdmin, ct);
+        var moved = await PlaceInChapterAsync(bookId, dto.LineIds.ToHashSet(), ChapterOrder.NormalizeChapter(dto.Chapter), ct);
+        if (moved > 0) await SaveAsync(book, ct);
+        return moved;
+    }
+
+    /// <summary>
+    /// Setzt die Linien ans Ende des Zielkapitels. Kapitel stehen in der Reihenfolge ihrer ersten Linie (<see cref="ChapterOrder"/>); mit dem
+    /// Namen allein spränge ein Kapitel nach vorn, sobald es eine frühere Linie bekommt. Deshalb werden die vorhandenen Rundennummern neu
+    /// verteilt; <see cref="BookPuzzle.LineId"/> bleibt. Linien, die schon im Zielkapitel stehen, behalten ihren Platz.
+    /// </summary>
+    private async Task<int> PlaceInChapterAsync(int bookId, HashSet<int> lineIds, string? chapter, CancellationToken ct)
+    {
+        var all = await db.BookPuzzles.Where(bp => bp.BookId == bookId).InReadingOrder().ToListAsync(ct);
+        if (all.Count(l => lineIds.Contains(l.Id)) != lineIds.Count) throw new NotFoundException("Line not found.");
+        // Dieselbe Schreibweise wie ein vorhandenes Kapitel, sonst stünden „Taktik“ und „taktik“ nebeneinander.
+        var names = all.Where(l => !lineIds.Contains(l.Id)).Select(l => ChapterOrder.NormalizeChapter(l.Chapter)).OfType<string>().ToList();
+        if (chapter is not null && !names.Contains(chapter))
+            chapter = names.FirstOrDefault(n => string.Equals(n, chapter, StringComparison.OrdinalIgnoreCase)) ?? chapter;
+
+        var moving = all.Where(l => lineIds.Contains(l.Id) && ChapterOrder.NormalizeChapter(l.Chapter) != chapter).ToList();
+        if (moving.Count == 0) return 0;
+        var rounds = all.Select(l => l.Round).ToList();
+        var order = all.Except(moving).ToList();
+        var last = order.FindLastIndex(l => ChapterOrder.NormalizeChapter(l.Chapter) == chapter);
+        order.InsertRange(last < 0 ? order.Count : last + 1, moving);
+        foreach (var line in moving) line.Chapter = chapter;
+        for (var i = 0; i < order.Count; i++) order[i].Round = rounds[i];
+        return moving.Count;
     }
 
     /// <summary>Eigene Kurse, in die sich eine Linie schreiben lässt, zuletzt geänderte zuerst.</summary>

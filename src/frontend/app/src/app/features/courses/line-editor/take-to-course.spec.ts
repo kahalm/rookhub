@@ -42,17 +42,17 @@ describe('In einen Kurs übernehmen', () => {
   it('gewählter Kurs → Editor mit dem Entwurf, der genau einmal abgeholt wird', async () => {
     const navigate = jasmine.createSpy().and.resolveTo(true);
     TestBed.configureTestingModule({ providers: [provideTranslateService(), { provide: Router, useValue: { navigate } },
-      { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of(9) }) } }] });
+      { provide: MatDialog, useValue: { open: () => ({ afterClosed: () => of({ bookId: 9, chapter: 'Kapitel 2' }) }) } }] });
     const draft = draftFromPgn('1. e4 *')!;
     await TestBed.inject(TakeToCourseService).open(draft);
-    expect(navigate).toHaveBeenCalledWith(['/courses', 9, 'lines', 'new']);
+    expect(navigate).toHaveBeenCalledWith(['/courses', 9, 'lines', 'new'], { queryParams: { chapter: 'Kapitel 2' } });
     expect(TestBed.inject(LineDraftService).take()).toBe(draft);
     expect(TestBed.inject(LineDraftService).take()).toBeNull();
   });
 
   describe('Zieldialog', () => {
     afterEach(() => localStorage.removeItem(LAST_TARGET_KEY));
-    const editable = (bookId: number, name: string) => ({ bookId, name, chapters: [] });
+    const editable = (bookId: number, name: string, chapters: string[] = []) => ({ bookId, name, chapters });
     const listed = (bookId: number, displayName: string, more = {}) => ({ bookId, displayName, puzzleCount: 2, ...more });
     function open(own: ReturnType<typeof editable>[], all: ReturnType<typeof listed>[] = own.map(c => listed(c.bookId, c.name)),
       createCourse = jasmine.createSpy('create').and.returnValue(of({ bookId: 44 }))) {
@@ -72,7 +72,22 @@ describe('In einen Kurs übernehmen', () => {
       const { c, close, go } = open([editable(1, 'A'), editable(2, 'B')]);
       expect(c.target()).toBe(2);
       go().click();
-      expect(close).toHaveBeenCalledWith(2);
+      expect(close).toHaveBeenCalledWith({ bookId: 2, chapter: null });
+    });
+
+    it('Kapitel gehört zum gewählten Kurs: vorhandenes oder neues, leer = ohne; nicht bei Kopie und neuem Kurs', () => {
+      const { c, el, f, close, go } = open([editable(1, 'A', ['Gabel', 'Spieß']), editable(2, 'B')], [listed(1, 'A'), listed(2, 'B'), listed(7, 'Import')]);
+      const field = () => el.querySelector<HTMLInputElement>('app-chapter-field input'), hint = () => el.querySelector('app-chapter-field mat-hint')!.textContent!.trim();
+      const type = (text: string) => { field()!.value = text; field()!.dispatchEvent(new Event('input')); f.detectChanges(); };
+      expect(hint()).toBe('courses.move.hintNone');
+      type('gabel'); expect(hint()).toBe('courses.move.hintKnown');
+      type('Neu'); expect(hint()).toBe('courses.move.hintNew');
+      c.target.set(7); f.detectChanges();
+      expect(field()).toBeNull();
+      c.target.set(1); f.detectChanges();
+      expect(c.chapter()).toBe('');
+      type(' Spieß '); go().click();
+      expect(close).toHaveBeenCalledWith({ bookId: 1, chapter: 'Spieß' });
     });
 
     it('Tippen filtert die Kurse; ein Klick wählt einen zum Anhängen', () => {
@@ -82,7 +97,7 @@ describe('In einen Kurs übernehmen', () => {
       type('taktik');
       expect(names().length).toBe(2);
       el.querySelector<HTMLElement>('.target')!.click(); f.detectChanges(); go().click();
-      expect(close).toHaveBeenCalledWith(2);
+      expect(close).toHaveBeenCalledWith({ bookId: 2, chapter: null });
       expect(createCourse).not.toHaveBeenCalled();
     });
 
@@ -91,7 +106,7 @@ describe('In einen Kurs übernehmen', () => {
       type('saff');
       expect([c.newName(), c.target()]).toEqual(['', 2]);
       go().click();
-      expect(close).toHaveBeenCalledWith(2);
+      expect(close).toHaveBeenCalledWith({ bookId: 2, chapter: null });
       expect(createCourse).not.toHaveBeenCalled();
     });
 
@@ -103,7 +118,7 @@ describe('In einen Kurs übernehmen', () => {
       expect(go().textContent).toContain('courses.take.buttonCopy');
       go().click();
       expect(copyCourse).toHaveBeenCalledOnceWith(7, 'courses.copy.defaultName', true);
-      expect(close).toHaveBeenCalledOnceWith(55);
+      expect(close).toHaveBeenCalledOnceWith({ bookId: 55, chapter: null });
     });
 
     it('neuer Kurs: mit dem getippten Namen, auch wenn es ähnliche gibt; Pfeiltasten wechseln die Wahl', () => {
@@ -114,7 +129,7 @@ describe('In einen Kurs übernehmen', () => {
       expect(el.querySelector('.new')!.getAttribute('aria-checked')).toBe('true');
       go().click();
       expect(createCourse).toHaveBeenCalledOnceWith('Taktik');
-      expect(close).toHaveBeenCalledOnceWith(44);
+      expect(close).toHaveBeenCalledOnceWith({ bookId: 44, chapter: null });
     });
 
     it('ohne Kurs: Name nötig, dann anlegen; ein Fehler bleibt im Dialog stehen', () => {
@@ -127,7 +142,7 @@ describe('In einen Kurs übernehmen', () => {
       expect(create).toHaveBeenCalledWith('Neu');
       expect(el.querySelector('.failed')).not.toBeNull();
       go().click();
-      expect(close).toHaveBeenCalledOnceWith(44);
+      expect(close).toHaveBeenCalledOnceWith({ bookId: 44, chapter: null });
     });
   });
 });

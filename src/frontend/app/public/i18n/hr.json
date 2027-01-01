@@ -3124,6 +3124,19 @@
       "done": "Tečaj „{{name}}“ stvoren.",
       "failed": "Tečaj nije moguće kopirati."
     },
+    "move": {
+      "action": "Dodijeli poglavlje",
+      "title": "Dodijeli poglavlju (broj linija: {{count}})",
+      "titleOne": "Dodijeli 1 liniju poglavlju",
+      "button": "Dodijeli",
+      "hintNone": "Prazno: bez poglavlja.",
+      "hintKnown": "Ide na kraj ovog poglavlja.",
+      "hintNew": "Novo poglavlje na kraju tečaja.",
+      "done": "U poglavlje „{{name}}“ premješteno linija: {{count}}.",
+      "doneOne": "1 linija sada je u poglavlju „{{name}}“.",
+      "nothing": "Već su ondje.",
+      "failed": "Linije nije bilo moguće dodijeliti."
+    },
     "take": {
       "action": "U tečaj",
       "title": "Preuzmi u tečaj",

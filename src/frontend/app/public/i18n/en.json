@@ -3124,6 +3124,19 @@
       "done": "Course “{{name}}” created.",
       "failed": "The course could not be copied."
     },
+    "move": {
+      "action": "Assign chapter",
+      "title": "Assign {{count}} lines to a chapter",
+      "titleOne": "Assign 1 line to a chapter",
+      "button": "Assign",
+      "hintNone": "Empty: no chapter.",
+      "hintKnown": "Goes to the end of this chapter.",
+      "hintNew": "New chapter at the end of the course.",
+      "done": "{{count}} lines are now in “{{name}}”.",
+      "doneOne": "1 line is now in “{{name}}”.",
+      "nothing": "They are already there.",
+      "failed": "The lines could not be assigned."
+    },
     "take": {
       "action": "Into a course",
       "title": "Take into a course",

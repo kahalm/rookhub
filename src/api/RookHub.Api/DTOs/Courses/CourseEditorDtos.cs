@@ -55,6 +55,15 @@ public class EditableCourseDto
     public List<string> Chapters { get; set; } = new();
 }
 
+/// <summary>Linien einem Kapitel zuordnen; <c>null</c>/leer = „ohne Kapitel“.</summary>
+public class MoveCourseLinesDto
+{
+    [Required, MinLength(1), MaxLength(20000)]
+    public List<int> LineIds { get; set; } = new();
+    [MaxLength(200)]
+    public string? Chapter { get; set; }
+}
+
 public class CopyCourseDto
 {
     [Required, MaxLength(200)]

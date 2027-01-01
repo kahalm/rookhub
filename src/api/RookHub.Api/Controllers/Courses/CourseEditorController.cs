@@ -28,6 +28,11 @@ public class CourseEditorController(CourseLineEditService lines, CourseManualPro
     public async Task<ActionResult<CourseLineEditDto>> UpdateLine(int bookId, int lineId, [FromBody] SaveCourseLineDto dto, CancellationToken ct)
         => Ok(await lines.UpdateAsync(GetUserId(), bookId, lineId, dto, IsAdmin, ct));
 
+    /// <summary>Linien einem vorhandenen oder neuen Kapitel zuordnen.</summary>
+    [HttpPut("{bookId:int}/lines/chapter")]
+    public async Task<IActionResult> MoveLines(int bookId, [FromBody] MoveCourseLinesDto dto, CancellationToken ct)
+        => Ok(new { moved = await lines.MoveToChapterAsync(GetUserId(), bookId, dto, IsAdmin, ct) });
+
     [HttpPost("{bookId:int}/copy")]
     public async Task<ActionResult<CourseListItemDto>> Copy(int bookId, [FromBody] CopyCourseDto dto, CancellationToken ct)
         => Ok(await lines.CopyAsync(GetUserId(), bookId, dto, IsAdmin, ct));

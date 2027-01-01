@@ -2680,6 +2680,19 @@
       "done": "A(z) „{{name}}” tanfolyam elkészült.",
       "failed": "A tanfolyamot nem sikerült lemásolni."
     },
+    "move": {
+      "action": "Fejezethez rendelés",
+      "title": "{{count}} vonal fejezethez rendelése",
+      "titleOne": "1 vonal fejezethez rendelése",
+      "button": "Hozzárendelés",
+      "hintNone": "Üresen: fejezet nélkül.",
+      "hintKnown": "A fejezet végére kerül.",
+      "hintNew": "Új fejezet a kurzus végén.",
+      "done": "{{count}} vonal most itt van: „{{name}}”.",
+      "doneOne": "1 vonal most itt van: „{{name}}”.",
+      "nothing": "Már ott vannak.",
+      "failed": "A vonalakat nem sikerült hozzárendelni."
+    },
     "take": {
       "action": "Tanfolyamba",
       "title": "Átvétel tanfolyamba",

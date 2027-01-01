@@ -44,6 +44,7 @@ import { UserVideosPanelComponent } from '../user-videos/user-videos-panel.compo
 import { CourseSolvedActions } from './course-solved.actions';
 import { CourseAuthoringApi } from './course-authoring-api';
 import type { CopyCourseDialogData, CopyCourseDialogResult } from './copy-course-dialog.component';
+import type { MoveLinesDialogData, MoveLinesDialogResult } from './move-lines-dialog.component';
 import { copyText } from '../../shared/clipboard.util';
 import { TreeScope, askTreeScope } from '../../shared/tree-scope-dialog/tree-scope-dialog.component';
 
@@ -520,6 +521,29 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
       next: () => { this.busy = false; if (this.selecting) this.toggleSelecting(); this.load(); },
       error: () => { this.busy = false; },
     }));
+  }
+
+  /** Die angekreuzten Linien einem vorhandenen oder neuen Kapitel zuordnen. */
+  async moveSelected(): Promise<void> {
+    const d = this.detail, ids = [...this.selectedLineIds];
+    if (!d || !ids.length) return;
+    const { MoveLinesDialogComponent } = await import('./move-lines-dialog.component');
+    const data: MoveLinesDialogData = { count: ids.length, chapters: d.chapters.map(c => c.name).filter((n): n is string => !!n) };
+    this.subs.add(this.dialog.open<unknown, MoveLinesDialogData, MoveLinesDialogResult>(MoveLinesDialogComponent, { data, width: '480px', maxWidth: '95vw' })
+      .afterClosed().subscribe(r => {
+        if (!r) return;
+        this.busy = true;
+        this.subs.add(this.authoring.moveLines(this.bookId, ids, r.chapter).subscribe({
+          next: ({ moved }) => {
+            this.busy = false;
+            this.snackbar.info(this.translate.instant(`courses.move.${moved === 0 ? 'nothing' : moved === 1 ? 'doneOne' : 'done'}`,
+              { count: moved, name: r.chapter ?? this.translate.instant('courses.noChapter') }));
+            if (this.selecting) this.toggleSelecting();
+            this.load();
+          },
+          error: e => { this.busy = false; this.snackbar.warn(apiErrorText(e, this.translate, 'courses.move.failed')); },
+        }));
+      }));
   }
 
   /** Eigene, bearbeitbare Fassung dieses Kurses anlegen und dorthin wechseln. */

@@ -134,6 +134,25 @@ describe('CourseDetailComponent', () => {
     expect(confirm.ask).toHaveBeenCalledTimes(1);
   });
 
+  it('Auswahl einem Kapitel zuordnen: Kapitel aus dem Dialog, leer = ohne, Abbrechen ändert nichts', async () => {
+    const run = async (answer: unknown) => {
+      const moveLines = jasmine.createSpy('move').and.returnValue(of({ moved: 2 }));
+      const { component } = make({}, answer, { isCalculation: false, canEditLines: true }, {}, {}, { moveLines });
+      component.ngOnInit();
+      component.toggleSelecting();
+      component.setLineSelected([line({ id: 11 }), line({ id: 12 })], true);
+      await component.moveSelected();
+      return { component, moveLines };
+    };
+    const named = await run({ chapter: 'Gabel' });
+    expect(named.moveLines).toHaveBeenCalledOnceWith(58, [11, 12], 'Gabel');
+    expect(named.component.selecting).toBeFalse();
+    expect((await run({ chapter: null })).moveLines).toHaveBeenCalledOnceWith(58, [11, 12], null);
+    const cancelled = await run('');
+    expect(cancelled.moveLines).not.toHaveBeenCalled();
+    expect(cancelled.component.selectedLineIds.size).toBe(2);
+  });
+
   it('Kurs kopieren: Name aus dem Dialog, danach zur Kopie', async () => {
     const { component, calls } = make({}, { name: 'Meins', withProgress: true }, { isCalculation: false });
     component.ngOnInit();

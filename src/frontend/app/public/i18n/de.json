@@ -3124,6 +3124,19 @@
       "done": "Kurs „{{name}}“ angelegt.",
       "failed": "Der Kurs konnte nicht kopiert werden."
     },
+    "move": {
+      "action": "Kapitel zuordnen",
+      "title": "{{count}} Linien einem Kapitel zuordnen",
+      "titleOne": "1 Linie einem Kapitel zuordnen",
+      "button": "Zuordnen",
+      "hintNone": "Leer: ohne Kapitel.",
+      "hintKnown": "Kommt ans Ende dieses Kapitels.",
+      "hintNew": "Neues Kapitel am Ende des Kurses.",
+      "done": "{{count}} Linien stehen jetzt in „{{name}}“.",
+      "doneOne": "1 Linie steht jetzt in „{{name}}“.",
+      "nothing": "Dort stehen sie schon.",
+      "failed": "Die Linien konnten nicht zugeordnet werden."
+    },
     "take": {
       "action": "In einen Kurs",
       "title": "In einen Kurs übernehmen",

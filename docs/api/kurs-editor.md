@@ -10,6 +10,7 @@ Hand als gelöst führen. Endpunkte in `Controllers/Courses/CourseEditorControll
 | GET | `/api/courses/{bookId}/lines/{lineId}/edit` | Besitzer/Admin | Eine Linie mit Zügen, Trainingsstart, Kommentaren, Pfeilen, Alternativen und `version` |
 | POST | `/api/courses/{bookId}/lines/authored` | Besitzer/Admin | Neue Linie, hängt hinten an (`Round` fortlaufend) |
 | PUT | `/api/courses/{bookId}/lines/{lineId}` | Besitzer/Admin | Linie ändern. `version` passt nicht mehr → 409 `course_line_changed` |
+| PUT | `/api/courses/{bookId}/lines/chapter` | Besitzer/Admin | Linien einem Kapitel zuordnen `{ lineIds, chapter }` → `{ moved }`; neuer Name = neues Kapitel, leer = ohne |
 | POST | `/api/courses/{bookId}/copy` | Lesezugriff | Eigener Kurs mit denselben Linien `{ name, withProgress }` |
 | PUT | `/api/courses/{bookId}/solved` | Lesezugriff | Eigenen Fortschritt setzen `{ solved, lineIds }` oder `{ solved, chapter }` → `{ changed, undoToken }` |
 | POST | `/api/courses/{bookId}/solved/undo/{undoId}` | derselbe Nutzer | Stand davor wiederherstellen, 15 Minuten lang (im Speicher, nach einem Neustart weg) |
@@ -27,6 +28,9 @@ Hand als gelöst führen. Endpunkte in `Controllers/Courses/CourseEditorControll
 - **Diagramme, die keine legale Stellung sind:** Texte und Pfeile lassen sich ändern, solange Stellung und Züge gleich bleiben.
 - **Geänderte Aufgabe** (Stellung, Züge, Start, Art) verwirft die erzeugten Tipps und die Buchstelle der Linie. Der Fortschritt
   bleibt; wer die Linie gelöst hat und selbst ändert, wird gefragt, ob sie wieder offen sein soll.
+- **Kapitel wechseln** (Zuordnen oder Kapitelfeld im Editor) setzt die Linie ans Ende des Zielkapitels, ein neues Kapitel ans Ende des Kurses.
+  Dafür werden die vorhandenen `Round`-Werte neu verteilt, sonst spränge ein Kapitel nach vorn, sobald es eine frühere Linie bekommt. `LineId`
+  und Fortschritt bleiben.
 - **Kopie:** ohne Quell-PGN und ohne Chessable-Kennung, also bearbeitbar und unabhängig vom Original. Fortschritt kommt wahlweise mit
   (Haken ja, Zeiten und Versuche nein). Kalkulationsbücher → 404, sie gäben die Lösung heraus.
 - **Fortschritt von Hand:** „gelöst“ schreibt einen `CoursePuzzleResult` mit 0 s und keinen Versuch; Trefferquote, Zeiten und
@@ -42,5 +46,6 @@ Hand als gelöst führen. Endpunkte in `Controllers/Courses/CourseEditorControll
 „auch richtig“ oder „ab hier damit weiter“; Zeichnen per Rechtsklick wie an jedem Brett oder im Zeichenmodus mit Finger und Maus
 (`BoardDrawLayerComponent`). „In einen Kurs“ am Analysebrett, im ⋮ der Partie und im ⋮ einer Repertoire-Linie geht über
 `TakeToCourseService`: Der Dialog zeigt alle Kurse, das Feld darüber sucht darin und gibt zugleich einem neuen Kurs seinen Namen. Gibt es den
-Namen schon, wird kein zweiter angeboten. Ist der gewählte Kurs nicht bearbeitbar (importiert, geteilt), entsteht vorher die Kopie. Danach
+Namen schon, wird kein zweiter angeboten. Bei einem bearbeitbaren Kurs steht darunter das Kapitel (`ChapterFieldComponent`).
+Auf der Kursseite ordnet „Linien auswählen“ → „Kapitel zuordnen“ mehrere Linien auf einmal zu (`MoveLinesDialogComponent`). Ist der gewählte Kurs nicht bearbeitbar (importiert, geteilt), entsteht vorher die Kopie. Danach
 öffnet der Editor mit dem Entwurf; gespeichert wird erst dort.

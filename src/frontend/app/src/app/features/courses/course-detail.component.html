@@ -303,6 +303,9 @@
             <span class="spacer"></span>
             <button mat-stroked-button type="button" class="sel-solved" [disabled]="busy || selectedLineIds.size === 0" (click)="markSelected(true)"><mat-icon>check_circle</mat-icon>{{ 'courses.solved.short' | translate }}</button>
             <button mat-stroked-button type="button" class="sel-unsolved" [disabled]="busy || selectedLineIds.size === 0" (click)="markSelected(false)"><mat-icon>radio_button_unchecked</mat-icon>{{ 'courses.solved.shortNot' | translate }}</button>
+            @if (d.canEditLines) {
+              <button mat-stroked-button type="button" class="sel-move" [disabled]="busy || selectedLineIds.size === 0" (click)="moveSelected()"><mat-icon>drive_file_move</mat-icon>{{ 'courses.move.action' | translate }}</button>
+            }
             <app-send-to-worksheet [asButton]="true" [labeled]="true" labelKey="worksheets.send.selection"
                                    [disabled]="selectedLineIds.size === 0"
                                    [newName]="d.displayName"

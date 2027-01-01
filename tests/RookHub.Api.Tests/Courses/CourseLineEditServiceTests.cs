@@ -51,6 +51,70 @@ public class CourseLineEditServiceTests : IDisposable
 
     private Task<BookPuzzle> RowAsync(int id) => _db.BookPuzzles.AsNoTracking().SingleAsync(b => b.Id == id);
 
+    /// <summary>Linien 1–5 in A, A, B, B, ohne Kapitel; liefert ihre Ids in dieser Folge.</summary>
+    private async Task<(int User, Book Book, int[] Ids)> ChaptersAsync()
+    {
+        var user = await UserAsync();
+        var book = await BookAsync(user);
+        var ids = new List<int>();
+        foreach (var chapter in new[] { "A", "A", "B", "B", null })
+        {
+            var line = Line();
+            line.Chapter = chapter;
+            ids.Add((await _svc.CreateAsync(user, book.Id, line, false)).Id);
+        }
+        return (user, book, [.. ids]);
+    }
+
+    /// <summary>Linien in Lesereihenfolge als „Kapitel+Platz in der Ausgangsfolge“.</summary>
+    private async Task<string> OrderAsync(Book book, int[] ids) => string.Join(" ",
+        (await _db.BookPuzzles.AsNoTracking().Where(b => b.BookId == book.Id).InReadingOrder().ToListAsync()).Select(l => $"{l.Chapter ?? "-"}{Array.IndexOf(ids, l.Id) + 1}"));
+
+    private Task<int> MoveAsync(int user, Book book, string? chapter, params int[] ids) =>
+        _svc.MoveToChapterAsync(user, book.Id, new MoveCourseLinesDto { LineIds = [.. ids], Chapter = chapter }, false);
+
+    [Fact]
+    public async Task Move_PutsLinesAtTheEndOfTheChapter_WithoutSwappingChapters()
+    {
+        var (user, book, ids) = await ChaptersAsync();
+        var lineIds = await _db.BookPuzzles.AsNoTracking().OrderBy(b => b.Id).Select(b => b.LineId).ToListAsync();
+        Assert.Equal(1, await MoveAsync(user, book, " b ", ids[0], ids[2]));   // Linie 3 steht schon dort; Schreibweise folgt dem Kapitel
+        Assert.Equal("A2 B3 B4 B1 -5", await OrderAsync(book, ids));
+        Assert.Equal(2, await MoveAsync(user, book, "Neu", ids[2], ids[4]));
+        Assert.Equal("A2 B4 B1 Neu3 Neu5", await OrderAsync(book, ids));
+        Assert.Equal(1, await MoveAsync(user, book, "  ", ids[1]));
+        Assert.Equal("B4 B1 Neu3 Neu5 -2", await OrderAsync(book, ids));
+        Assert.Equal(0, await MoveAsync(user, book, "B", ids[0]));
+        Assert.Equal(["1", "2", "3", "4", "5"], await _db.BookPuzzles.Where(b => b.BookId == book.Id).InReadingOrder().Select(b => b.Round).ToListAsync());
+        Assert.Equal(lineIds, await _db.BookPuzzles.AsNoTracking().OrderBy(b => b.Id).Select(b => b.LineId).ToListAsync());
+    }
+
+    [Fact]
+    public async Task Update_WithAnotherChapter_MovesTheLineToo_AndKeepsANewSpelling()
+    {
+        var (user, book, ids) = await ChaptersAsync();
+        var dto = Line();
+        dto.Chapter = "B";
+        dto.Version = (await _svc.GetAsync(user, book.Id, ids[0], false)).Version;
+        var saved = await _svc.UpdateAsync(user, book.Id, ids[0], dto, false);
+        Assert.Equal("A2 B3 B4 B1 -5", await OrderAsync(book, ids));
+        Assert.Equal(("B", "4"), (saved.Chapter, saved.Round));
+        Assert.Equal(1, await MoveAsync(user, book, "a", ids[1]));
+        Assert.Equal("a", (await RowAsync(ids[1])).Chapter);
+    }
+
+    [Fact]
+    public async Task Move_RejectsForeignLines_ImportedCourses_AndStrangers()
+    {
+        var (user, book, ids) = await ChaptersAsync();
+        await Assert.ThrowsAsync<NotFoundException>(() => MoveAsync(user, book, "B", ids[0], 99999));
+        Assert.Equal("A1 A2 B3 B4 -5", await OrderAsync(book, ids));
+        var stranger = await UserAsync("fremd");
+        await Assert.ThrowsAsync<NotFoundException>(() => MoveAsync(stranger, book, "B", ids[0]));
+        var imported = await BookAsync(user, "1. e4 *");
+        await Assert.ThrowsAsync<DomainValidationException>(() => MoveAsync(user, imported, "B", ids[0]));
+    }
+
     [Fact]
     public async Task Create_StoresEverything_AndAppendsTheRound()
     {

@@ -94,6 +94,11 @@ export class CourseAuthoringApi {
     return this.http.put<CourseLineEdit>(`/api/courses/${bookId}/lines/${lineId}`, { ...line, version });
   }
 
+  /** Linien einem vorhandenen oder neuen Kapitel zuordnen (`null` = „ohne Kapitel“). */
+  moveLines(bookId: number, lineIds: number[], chapter: string | null): Observable<{ moved: number }> {
+    return this.http.put<{ moved: number }>(`/api/courses/${bookId}/lines/chapter`, { lineIds, chapter });
+  }
+
   /** Legt einen eigenen, bearbeitbaren Kurs mit denselben Linien an. */
   copyCourse(bookId: number, name: string, withProgress: boolean): Observable<CourseListItem> {
     return this.http.post<CourseListItem>(`/api/courses/${bookId}/copy`, { name, withProgress });
