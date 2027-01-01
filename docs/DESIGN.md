@@ -2177,7 +2177,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Unter 1100 px entfallen Zeit und Züge, der Knopf zeigt nur sein Symbol (voller Name im aria-label). Am Handy steht unter den Namen
   „Datum · Quelle · Genauigkeit“, ohne Analyse statt ihrer die Zugzahl; die Zusammenfassung ist dort ein Eintrag im ⋮.
   Filter: „Nur meine Partien“ (`?mine=1`, gilt in allen Reitern), „Nur Partien mit offenen Fehlern“, Plattform/Liga, Modus/Jahrgang, Tags.
-  Hat die Partie eine eigene Analyse, steht „Eigene Analyse“ als erster Chip vor Klassifizierern und Tags; das ⋮ bietet dann
+  Hat die Partie eine eigene Analyse, steht „Eigene Analyse“ vorn in der gedämpften Zeile (am Handy hinten in der Metazeile); das ⋮ bietet dann
   zusätzlich „PGN mit Analyse herunterladen“ (`account_tree`) direkt unter „PGN herunterladen“, auch auf der Partieseite.
 - Analyse-Aufträge `/analysis/jobs` (1.108.0): „Versteckte Aufträge einblenden“ (ohne Klammer, am Handy einzeilig) als `mat-checkbox` unter dem
   Einleitungssatz, das ? direkt dahinter (U+00A0); welche Aufträge gemeint sind, steht nur dort (d16). Vorgabe aus, je Gerät gemerkt (`localStorage rookhub_analysis_jobs_show_hidden`).
