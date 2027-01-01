@@ -35,6 +35,12 @@ export const LANDING_SITE_URL = 'https://rookhub.org';
 /** Pfad je Sprache; Englisch ist seit 1.097.0 die Hauptadresse (`x-default`), `/en` leitet mit 301 auf `/`. */
 export const LANDING_PATH: Readonly<Record<LandingLang, string>> = { en: '/', de: '/de' };
 
+/** Steht `url` auf der öffentlichen Startseite (`/`, `/de`)? Query und Fragment zählen nicht; Detailseiten gehören nicht dazu. */
+export function isLandingUrl(url: string): boolean {
+  const path = url.split('#')[0].split('?')[0] || '/';
+  return Object.values(LANDING_PATH).includes(path);
+}
+
 /** Sprache der Hauptadresse (`x-default`). */
 export const LANDING_DEFAULT_LANG: LandingLang = 'en';
 

@@ -154,7 +154,7 @@ public sealed class LeagueSeasonReport(AppDbContext db, LeagueSeasonReportTexts 
                 linkedHere.Add(c.Id);
                 if (!LeagueGameLinks.IsOpen(b) && LeagueBroadcastPairing.Contradicts(b, Blank(c.WhiteFide), Blank(c.BlackFide)))
                     gaps.Add(new Gap("mismatch", b.Round, b.Board, c.Id,
-                        $"Partie {c.Id} ({c.White} – {c.Black}) hängt an Runde {b.Round}, Brett {b.Board} — dort spielten {b.HomePlayer ?? "?"} – {b.AwayPlayer ?? "?"}."));
+                        $"Partie {c.Id} ({c.White} – {c.Black}) hängt an Runde {b.Round}, Brett {b.Board} – dort spielten {b.HomePlayer ?? "?"} – {b.AwayPlayer ?? "?"}."));
                 else hit ??= c;
             }
             var link = "ok";

@@ -33,13 +33,13 @@ public static partial class TrainingSpeakerTurns
             }
             byTime[(int)Math.Round(t)] = sp;
         }
-        if (bad > 0) warnings.Add($"{bad} Sprecherwechsel unlesbar (Zeit oder Sprecher) — übersprungen.");
+        if (bad > 0) warnings.Add($"{bad} Sprecherwechsel unlesbar (Zeit oder Sprecher) – übersprungen.");
         var result = new List<TrainingSpeakerTurnDto>();
         foreach (var (t, sp) in byTime)
             if (result.Count == 0 || result[^1].Sp != sp) result.Add(new TrainingSpeakerTurnDto(t, sp));
         if (result.Count > MaxTurns)
         {
-            warnings.Add($"{result.Count} Sprecherwechsel — nur die ersten {MaxTurns} eingelesen.");
+            warnings.Add($"{result.Count} Sprecherwechsel – nur die ersten {MaxTurns} eingelesen.");
             result = result.Take(MaxTurns).ToList();
         }
         return result;

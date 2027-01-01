@@ -697,9 +697,9 @@ export class GameReviewComponent {
     if (ply !== null) this.moveClicked.emit(ply);
   }
 
-  /** „17... Qe7" für die Knöpfe der uneinigen Züge. */
+  /** „17…Qe7“ für die Knöpfe der uneinigen Züge. */
   disagreeLabel(ply: number): string {
-    return `${moveNumberLabel(this.fens()[ply], ply)} ${this.moves()[ply]?.san ?? ''}`.trim();
+    return moveNumberLabel(this.fens()[ply], ply) + (this.moves()[ply]?.san ?? '');
   }
   stepDisagree(dir: 1 | -1): void {
     const ply = stepDisagreement(this.disagreements(), this.currentIndex(), dir);

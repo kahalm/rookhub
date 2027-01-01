@@ -89,12 +89,12 @@ export function tallyText(present: number, total: number): string {
             </button>
             <input #picker type="date" class="day-native" tabindex="-1" aria-hidden="true" [value]="date()" (change)="changeDate(picker.value, picker)">
           </span>
-          @if (dateError()) { <span class="hint err">So nicht lesbar — bitte als TT.MM.JJJJ, z. B. 09.10.2026.</span> }
+          @if (dateError()) { <span class="hint err">So nicht lesbar – bitte als TT.MM.JJJJ, z. B. 09.10.2026.</span> }
         </label>
         <label class="field"><span class="sr-only">Thema</span>
           <input name="topic" autocomplete="off" maxlength="200" placeholder="Thema, z. B. Gabel" [value]="topic()" (input)="edit(topic, $any($event.target).value)"></label>
       </div>
-      @if (session()) { <p class="muted small existing">Für diesen Tag ist schon eine Einheit erfasst — du änderst sie.</p> }
+      @if (session()) { <p class="muted small existing">Für diesen Tag ist schon eine Einheit erfasst – du änderst sie.</p> }
 
       @if (loadFailed(); as lf) {
         <!-- Codereview F4-013: ohne den Stand des Tages bleibt die Liste gesperrt — eine leer geöffnete überschriebe sonst
@@ -151,7 +151,7 @@ export function tallyText(present: number, total: number): string {
           <!-- Gemeinsam analysieren (1.085.0): der Raum lebt in RookHub; dort öffnet er mit Link + QR-Code für die Gruppe. -->
           <section class="room-section">
             <h2>Gemeinsam analysieren</h2>
-            <p class="muted small">Ein Brett für alle: die Kinder scannen den QR-Code und ziehen mit, du leitest — und kannst die Engine für alle sperren.</p>
+            <p class="muted small">Ein Brett für alle: die Kinder scannen den QR-Code und ziehen mit, du leitest – und kannst die Engine für alle sperren.</p>
             <button type="button" class="btn slim start-room" (click)="startRoom()">Analyseraum starten</button>
           </section>
         }
@@ -412,7 +412,7 @@ export class AttendancePageComponent implements OnInit {
       this.sessionDates.update(d => d.includes(s.date) ? d : [...d, s.date]);
       this.saved.set(`Gespeichert: ${tallyText(s.present, this.listed().length)}.`);
     } catch (err) {
-      this.error.set(apiErrorText(err, 'Speichern hat nicht geklappt — die Liste ist noch nicht gesichert.'));
+      this.error.set(apiErrorText(err, 'Speichern hat nicht geklappt – die Liste ist noch nicht gesichert.'));
       this.conflict.set(isConflict(err));
     } finally {
       this.busy.set(false);

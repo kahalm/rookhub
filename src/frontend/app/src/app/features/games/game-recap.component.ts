@@ -17,6 +17,7 @@ const RECAP_RETRY_MS = 15_000;
  *
  * Der Teilen-Link bringt den Text gleich mit (`text`); die eigene Seite holt ihn, sobald die Analyse fertig ist — er
  * entsteht dann gerade (oder, bei einer älteren Analyse, durch genau diesen Abruf), deshalb fragt sie ein paar Mal nach.
+ * Ebenso, wenn der Server einen veralteten Text ersetzt (`pending` trotz Text).
  */
 @Component({
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -123,7 +124,9 @@ export class GameRecapComponent {
     this.tries++;
     this.games.recap(id).subscribe({
       next: r => {
-        if (r.text) { this.recap.set(r.text); return; }
+        // Text und „pending" zugleich: ein veralteter Text, der gerade neu geschrieben wird — er bleibt stehen,
+        // bis der neue da ist.
+        if (r.text) this.recap.set(r.text);
         if (r.pending && this.tries < RECAP_TRIES) this.timer = setTimeout(() => this.fetch(), RECAP_RETRY_MS);
       },
       error: () => { /* ohne Nacherzählung bleibt die Seite wie bisher */ },

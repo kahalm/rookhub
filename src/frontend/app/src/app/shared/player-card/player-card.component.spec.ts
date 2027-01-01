@@ -101,7 +101,7 @@ describe('PlayerCardComponent', () => {
     expect(Array.from(el().querySelectorAll('.sides > .side')).every(s => s.querySelectorAll('h3').length === 1)).toBeTrue();
     expect(el().textContent).toContain('Sizilianisch');
     // Bei „Beide" fällt „mit Weiß" weg — der Zusatz klebt trotzdem nicht am Wort.
-    expect(headings().some(h => h.replace(/\s+/g, ' ').trim() === 'Letzte Partien — zum Nachspielen anklicken')).toBeTrue();
+    expect(headings().some(h => h.replace(/\s+/g, ' ').trim() === 'Letzte Partien – zum Nachspielen anklicken')).toBeTrue();
     // Zahlenspalten der Eröffnungstabellen schmal neben dem Namen (Klasse stats, leaguehub.scss)
     expect(el().querySelectorAll('table.stats').length).toBeGreaterThan(0);
     expect(el().querySelector('table.recent td.opening')?.textContent).toContain('2.Sf3');

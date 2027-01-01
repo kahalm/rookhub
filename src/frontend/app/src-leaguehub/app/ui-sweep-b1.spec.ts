@@ -114,7 +114,7 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep b1', () => {
 
   // b1-l-info-panel-rechts-leer: der Rahmen endet mit dem Text (68ch) statt bei 760 px
   it('ⓘ-Kasten: so breit wie sein Text, nie breiter als die Spalte', async () => {
-    const text = 'Partien, die Mitglieder von SK Schwaz hochgeladen haben — sie stehen auch auf den Spielerkarten der Gegner. '.repeat(3);
+    const text = 'Partien, die Mitglieder von SK Schwaz hochgeladen haben – sie stehen auch auf den Spielerkarten der Gegner. '.repeat(3);
     const doc = await render(1400, `<main class="wrap mid"><div class="info-panel" id="p"><p class="note" id="n">${text}</p></div></main>`);
     expect(box(doc, 'p').width).toBeLessThanOrEqual(box(doc, 'n').width + 26 + 0.5);   // 2 × 12 Polster + 2 × 1 Rand
     // d16-l-info-kasten-polster-unten: unten so viel Luft wie oben

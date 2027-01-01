@@ -27,7 +27,7 @@ public class AdminClubBroadcastClocksController(LeagueBroadcastImport import) : 
         }
         catch (LeagueOnlineSync.RateLimitedException)
         {
-            return StatusCode(503, new { message = "Lichess drosselt gerade — später noch einmal.", code = "rateLimited" });
+            return StatusCode(503, new { message = "Lichess drosselt gerade – später noch einmal.", code = "rateLimited" });
         }
         catch (Exception e) when (e is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {

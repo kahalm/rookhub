@@ -37,8 +37,8 @@ describe('BroadcastsPageComponent', () => {
     expect(broadcastDates(B({ endsAt: '2026-08-22' }))).toBe('22.08.2026');
     expect(broadcastDates(B({ startsAt: '2025-12-10', endsAt: '2026-04-19' }))).toBe('10.12.2025–19.04.2026');
     expect(broadcastDates(B({ startsAt: null }))).toBe('');
-    expect(broadcastStatus(B())).toBe('fertig — 88 Partien mit Ligaspielern');
-    expect(broadcastStatus(B({ finished: false, games: 1 }))).toBe('läuft — 1 Partie mit Ligaspielern, alle 6 Stunden nachgeholt');
+    expect(broadcastStatus(B())).toBe('fertig – 88 Partien mit Ligaspielern');
+    expect(broadcastStatus(B({ finished: false, games: 1 }))).toBe('läuft – 1 Partie mit Ligaspielern, alle 6 Stunden nachgeholt');
     expect(broadcastStatus(B({ finished: false, importedAt: null, startsAt: '2099-01-01' }))).toBe('beginnt noch');
     expect(broadcastStatus(B({ finished: false, importedAt: null }))).toBe('wird demnächst eingespielt');
     expect(broadcastStatus(B({ error: 'Übertragung nicht gefunden' }))).toBe('Fehler: Übertragung nicht gefunden');

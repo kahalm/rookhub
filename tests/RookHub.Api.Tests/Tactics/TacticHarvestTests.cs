@@ -168,7 +168,7 @@ public class TacticHarvestTests : IDisposable
         Assert.Equal("2026/27 · Landesliga · Runde 1", p.Chapter);
         Assert.Equal("Moser, Axel – Streiter, Gerhard (2026), Zug 21", p.Title);   // Schwazer Spieler aus der Ligapaarung
         Assert.Equal(("g8h8 b2b7 h8g8 a1a8", 0, "6k1/8/8/8/8/8/1R6/R5K1 b - - 0 1"), (p.Moves, p.StartPly, p.Fen));
-        Assert.StartsWith("In der Partie verpasst — gespielt wurde Kg2.", p.Comment);
+        Assert.StartsWith("In der Partie verpasst – gespielt wurde Kg2.", p.Comment);
         Assert.Contains("verpasst", p.Tags);
         Assert.Equal(TacticCandidateStatus.Published, (await _db.TacticCandidates.SingleAsync()).Status);
 

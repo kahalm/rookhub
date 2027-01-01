@@ -221,7 +221,7 @@ export class MarkedPositionsDialogComponent {
       this.pick(this.index());
       this.saved.set(true);
     } catch {
-      this.saveError.set('Speichern ging gerade nicht — bitte noch einmal.');
+      this.saveError.set('Speichern ging gerade nicht – bitte noch einmal.');
     } finally {
       this.busy.set(false);
     }

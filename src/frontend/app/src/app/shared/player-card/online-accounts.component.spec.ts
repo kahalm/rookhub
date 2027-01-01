@@ -112,7 +112,7 @@ describe('OnlineAccountsComponent', () => {
     await c.save();
     fixture.detectChanges();
     expect(api.addAccount).toHaveBeenCalledWith('1606921', { site: 'lichess', user: 'NeuerName', sure: false, comment: 'kenne ihn' }, 'TOKEN');
-    expect(el().textContent).toContain('Danke — das Konto ist eingetragen.');
+    expect(el().textContent).toContain('Danke – das Konto ist eingetragen.');
     expect(changed).toBe(1);
   });
 

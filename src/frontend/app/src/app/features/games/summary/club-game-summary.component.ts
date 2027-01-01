@@ -194,7 +194,7 @@ interface ResolvedDiagram {
                         <div class="book-title">
                           @if (info.accessible) { <a [routerLink]="['/ebooks', info.id]"><strong>{{ info.title }}</strong></a> }
                           @else { <strong>{{ info.title }}</strong> }
-                          @if (info.author) { <span> — {{ info.author }}</span> }
+                          @if (info.author) { <span> – {{ info.author }}</span> }
                           @if (info.year) { <span> ({{ info.year }})</span> }
                         </div>
                         @if (justBlocked().has(b.id)) {

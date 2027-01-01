@@ -41,10 +41,10 @@ export function clubErrorText(reason: string | undefined, status = 400): string 
     case 'invalidAnonName': return `Der Anzeigename anonymisierter Spieler fehlt oder ist zu lang (höchstens ${CLUB_LIMITS.anonName} Zeichen).`;
     case 'invalidRegion': return 'Diese Region kennt LeagueHub nicht.';
     case 'duplicate': return 'Einen Verein mit diesem Namen gibt es schon.';
-    case 'notFound': case 'clubNotFound': return 'Diesen Verein gibt es nicht mehr — die Liste ist neu geladen.';
-    case 'groupNotFound': return 'Diese Gruppe gibt es nicht mehr — die Liste ist neu geladen.';
-    case 'everyone': return 'Die Gruppe „Alle Angemeldeten“ kann keinem Verein gehören — sonst gehörte jedes Konto dazu.';
-    default: return status === 403 ? 'Das dürfen nur Admins.' : 'Das hat nicht geklappt — der Server antwortet gerade nicht.';
+    case 'notFound': case 'clubNotFound': return 'Diesen Verein gibt es nicht mehr – die Liste ist neu geladen.';
+    case 'groupNotFound': return 'Diese Gruppe gibt es nicht mehr – die Liste ist neu geladen.';
+    case 'everyone': return 'Die Gruppe „Alle Angemeldeten“ kann keinem Verein gehören – sonst gehörte jedes Konto dazu.';
+    default: return status === 403 ? 'Das dürfen nur Admins.' : 'Das hat nicht geklappt – der Server antwortet gerade nicht.';
   }
 }
 
@@ -76,7 +76,7 @@ const EMPTY: ClubInput = { name: '', teamPrefix: '', anonName: '', region: 'tiro
           <button type="button" class="btn-sec" (click)="startNew()" [disabled]="editing() === 'new'">Neuer Verein</button>
         </div>
         <!-- UI-Sweep 2026-10-11 (d2-l-vereine-text): der erste Satz bleibt, Gruppen und Rollen hinter (i). -->
-        <p class="muted clubs-help info-line">Jeder Verein hat eigene Partien, Formulare und Teilen-Links — kein Verein sieht die eines anderen.
+        <p class="muted clubs-help info-line">Jeder Verein hat eigene Partien, Formulare und Teilen-Links – kein Verein sieht die eines anderen.
           <button type="button" class="chk-btn" [attr.aria-expanded]="infoOpen()" aria-label="Gruppen und Rollen"
                   title="Gruppen und Rollen" (click)="infoOpen.set(!infoOpen())">i</button></p>
         @if (infoOpen()) {
@@ -167,7 +167,7 @@ const EMPTY: ClubInput = { name: '', teamPrefix: '', anonName: '', region: 'tiro
                     <button type="button" class="btn-link del" [disabled]="busyGroup() === g.id" (click)="removeGroup(c, g)">Entfernen</button>
                   </li>
                 } @empty {
-                  <li class="muted">Noch keine Gruppe — bis eine zugeordnet ist, arbeitet niemand außer den Admins in diesem Verein.</li>
+                  <li class="muted">Noch keine Gruppe – bis eine zugeordnet ist, arbeitet niemand außer den Admins in diesem Verein.</li>
                 }
               </ul>
               <p class="small muted">Wer in einer dieser Gruppen ist, gehört zum Verein. Beim Zuordnen gibt LeagueHub der Gruppe
@@ -183,7 +183,7 @@ const EMPTY: ClubInput = { name: '', teamPrefix: '', anonName: '', region: 'tiro
                   @for (h of hits(); track h.group.id) {
                     <li [class.off]="!!h.owner">
                       <span>{{ h.group.name }} <span class="small muted">· {{ h.group.memberCount }} {{ h.group.memberCount === 1 ? 'Konto' : 'Konten' }}</span>
-                        @if (h.owner) { <span class="small muted owner">gehört schon zu {{ h.owner }} — eine Gruppe gehört zu höchstens einem Verein</span> }
+                        @if (h.owner) { <span class="small muted owner">gehört schon zu {{ h.owner }} – eine Gruppe gehört zu höchstens einem Verein</span> }
                       </span>
                       <button type="button" class="btn-sec" [disabled]="!!h.owner || busyGroup() === h.group.id" (click)="addGroup(c, h.group)">Zuordnen</button>
                     </li>
@@ -323,7 +323,7 @@ export class ClubsPageComponent implements OnInit {
       await this.load();
       // ein neuer Verein bleibt offen — als Nächstes kommt die Gruppe
       if (id === 'new') this.edit(this.clubs().find(c => c.id === club.id) ?? { ...club, groups: [], clubGames: 0, createdAt: null });
-      this.msg.set({ text: id === 'new' ? `Verein „${club.name}“ angelegt — jetzt eine Gruppe zuordnen.` : `„${club.name}“ gespeichert.`, err: false });
+      this.msg.set({ text: id === 'new' ? `Verein „${club.name}“ angelegt – jetzt eine Gruppe zuordnen.` : `„${club.name}“ gespeichert.`, err: false });
       this.refreshContext();
     } catch (err) {
       const e = err instanceof HttpErrorResponse ? err : null;
@@ -365,7 +365,7 @@ export class ClubsPageComponent implements OnInit {
       this.refreshContext();
     } catch (err) {
       const e = err instanceof HttpErrorResponse ? err : null;
-      this.msg.set({ text: e?.status === 404 ? 'Die Gruppe gehörte schon nicht mehr dazu — die Liste ist neu geladen.' : clubErrorText(e?.error?.reason, e?.status), err: true });
+      this.msg.set({ text: e?.status === 404 ? 'Die Gruppe gehörte schon nicht mehr dazu – die Liste ist neu geladen.' : clubErrorText(e?.error?.reason, e?.status), err: true });
       if (e?.status === 404) await this.load();
     } finally {
       this.busyGroup.set(null);

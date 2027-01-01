@@ -30,7 +30,7 @@ describe('computer-lines.util', () => {
 
   it('die Linien der Stellung auf dem Brett: Bewertung in Weiß-Sicht, SAN mit Zugnummern, Rochade umgeschrieben', () => {
     const lines = computerLinesAt(evals, fens, 5);   // nach Halbzug 5 (3…Bc5) → Stellung 6
-    expect(lines.map(l => l.san)).toEqual(['4. O-O Nf6 5. d3', '4. c3 Nf6', '4. d3']);
+    expect(lines.map(l => l.san)).toEqual(['4.O-O Nf6 5.d3', '4.c3 Nf6', '4.d3']);
     expect(lines.map(l => l.evalText)).toEqual(['+0.25', '-0.20', '#-4']);
     expect(lines.map(l => l.whiteBetter)).toEqual([true, false, false]);
     expect(lines.map(l => l.played)).toEqual([false, true, false]);
@@ -38,7 +38,7 @@ describe('computer-lines.util', () => {
 
   it('Schwarz am Zug: Zugnummer mit drei Punkten; ohne Variante nur der Zug', () => {
     const lines = computerLinesAt(evals, fens, 0);   // nach 1.e4 → Stellung 1
-    expect(lines.map(l => l.san)).toEqual(['1… e5 2. Nf3 Nc6', '1… c5']);
+    expect(lines.map(l => l.san)).toEqual(['1…e5 2.Nf3 Nc6', '1…c5']);
     expect(lines[0].played).toBeTrue();
   });
 

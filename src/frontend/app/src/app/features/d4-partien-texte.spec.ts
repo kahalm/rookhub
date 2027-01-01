@@ -316,7 +316,7 @@ describe('Design-Runde d4 · Partien/Texte', () => {
       const t = all['games.listNoEngine'];
       expect(t).withContext(lang).toBeTruthy();
       expect(t).withContext(lang).not.toBe(all['guess.upload.noEngine']);
-      expect(t).withContext(lang).toContain(' —');
+      expect(t).withContext(lang).toContain(' –');
     }
     expect(en['games.listNoEngine']).toContain('Accuracy');
     expect(en['games.listNoEngine']).not.toContain('added games');

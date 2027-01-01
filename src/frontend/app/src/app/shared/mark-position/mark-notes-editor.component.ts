@@ -54,7 +54,7 @@ import { KNOWN_MARK_TAGS, MAX_MARK_COMMENT_LENGTH, MAX_MARK_TAG_LENGTH, addMarkT
       }
       @for (t of custom(); track t) {
         <button type="button" class="mn-chip on own" aria-pressed="true" (click)="toggle(t)"
-                [attr.aria-label]="t + ' — ' + ('common.remove' | translate)">{{ t }} ×</button>
+                [attr.aria-label]="t + ' – ' + ('common.remove' | translate)">{{ t }} ×</button>
       }
       @for (t of suggested(); track t) {
         <button type="button" class="mn-chip other" aria-pressed="false" (click)="toggle(t)"

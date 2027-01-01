@@ -52,7 +52,7 @@ describe('ClubSideFormComponent', () => {
     expect(el.querySelector('.pairing-full')).toBeNull();
     form.pairingId.set(42);
     fixture.detectChanges();
-    expect(el.querySelector('.pairing-full')!.textContent).toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) — Binder, Moriz – Hengl, Philip');
+    expect(el.querySelector('.pairing-full')!.textContent).toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) · Binder, Moriz – Hengl, Philip');
   });
 
   it('Elo steht oben auf Höhe des Namens, Jahr/Ergebnis unten (gemeldet 09.11.2026: Elo zu tief)', () => {

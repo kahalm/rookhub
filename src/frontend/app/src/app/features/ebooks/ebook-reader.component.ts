@@ -144,7 +144,7 @@ export class EbookReaderComponent implements OnInit, DoCheck, OnDestroy {
   displayTitle(book: Ebook): string { return ebookDisplayTitle(book, this.translate.currentLang()); }
   titleTooltip(book: Ebook): string {
     const shown = this.displayTitle(book);
-    return shown === book.title ? shown : `${shown} — ${book.title}`;
+    return shown === book.title ? shown : `${shown} – ${book.title}`;
   }
   private cdr = inject(ChangeDetectorRef);
   /** E-Ink-Modus: Pfeil hoch/runter blättert eine Bildschirmseite, Tippzonen links/rechts am Buch (DESIGN 3.6). */

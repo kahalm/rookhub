@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { numberedLine } from '../../shared/chess/move-number';
 import { normalizeCastlingUci } from './castling-uci.util';
 import type { AnalysisLine } from './analysis-engine.service';
 import type { EngineAnalyseLine } from './external-engine.service';
@@ -35,25 +36,21 @@ export function mapBrokerLine(fen: string, l: EngineAnalyseLine, multiPv: number
   });
 }
 
-/** UCI-Zugfolge ab `fromFen` als nummerierte SAN-Kette („12. Nf3 Nc6 13. Bb5"); bricht bei
+/** UCI-Zugfolge ab `fromFen` als nummerierte SAN-Kette für die Anzeige („12.Nf3 Nc6 13.Bb5“, {@link numberedLine}); bricht bei
  *  illegalem Zug ab, leer bei kaputter FEN — darf als Template-Getter niemals werfen. */
 export function uciLineToSan(fromFen: string, uci: string[], maxPlies: number): string {
   let c: Chess;
   try { c = new Chess(fromFen); } catch { return ''; }
-  const out: string[] = [];
-  let moveNo = Math.floor((c.moveNumber?.() ?? 1));
-  let white = c.turn() === 'w';
+  const sans: string[] = [];
   for (let i = 0; i < uci.length && i < maxPlies; i++) {
     const u = uci[i];
     let mv;
     try { mv = c.move({ from: u.substring(0, 2), to: u.substring(2, 4), promotion: u.length > 4 ? u[4] : undefined }); }
     catch { break; }
     if (!mv) break;
-    if (white) out.push(moveNo + '. ' + mv.san);
-    else { if (out.length === 0) out.push(moveNo + '… ' + mv.san); else out.push(mv.san); moveNo++; }
-    white = !white;
+    sans.push(mv.san);
   }
-  return out.join(' ');
+  return numberedLine(fromFen, sans);
 }
 
 export function toDisplayLines(fen: string, lines: AnalysisLine[], maxPlies = 12): EngineDisplayLine[] {

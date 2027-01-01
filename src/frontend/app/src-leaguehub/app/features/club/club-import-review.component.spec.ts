@@ -93,7 +93,7 @@ describe('ClubImportReviewComponent', () => {
       black: 'Hengl, Philip', blackFide: null, result: '1-0', whiteOwnClub: true, blackOwnClub: false, exact: true };
     const el = create({ truncated: false, games: [{ ...PREVIEW.games[0], pairings: [pair], pairingId: 42 }] });
     const sel = el.querySelector('select.pairing-pick') as HTMLSelectElement;
-    expect(sel.title).toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) — Binder, Moriz – Hengl, Philip');
+    expect(sel.title).toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) · Binder, Moriz – Hengl, Philip');
     sel.value = '';
     sel.dispatchEvent(new Event('change'));
     fixture.detectChanges();
@@ -112,9 +112,9 @@ describe('ClubImportReviewComponent', () => {
     expect(rows[1].querySelector('td.event')?.textContent?.trim()).toBe('');
     expect(rows[1].textContent).toContain('mehrdeutig');
     expect(rows[1].textContent).toContain('nicht erkannt');
-    expect(el.querySelector('.review-head')?.textContent).toContain('3 Partien gelesen — 2 werden importiert');
+    expect(el.querySelector('.review-head')?.textContent).toContain('3 Partien gelesen – 2 werden importiert');
     expect(rows[2].textContent).toContain('nicht in Liga');
-    expect(rows[2].textContent).toContain('nicht in Liga — anhaken zum Hinzufügen');
+    expect(rows[2].textContent).toContain('nicht in Liga – anhaken zum Hinzufügen');
     expect((rows[2].querySelector('input[type=checkbox]') as HTMLInputElement).disabled).toBeFalse();
     expect(el.querySelector('.review-head')?.textContent).toContain('1 ohne Gegner aus der Liga');
     const filters = Array.from(el.querySelectorAll('.seg button')).map(b => b.textContent!.trim().replace(/\xa0/g, ' '));
@@ -155,7 +155,7 @@ describe('ClubImportReviewComponent', () => {
   // d11-l-partien-gelesen-einzahl
   it('eine einzelne Partie steht in der Einzahl', () => {
     const el = create({ truncated: false, games: [PREVIEW.games[0]] });
-    expect(el.querySelector('.review-head')!.textContent!.replace(/\s+/g, ' ')).toContain('1 Partie gelesen — 1 wird importiert');
+    expect(el.querySelector('.review-head')!.textContent!.replace(/\s+/g, ' ')).toContain('1 Partie gelesen – 1 wird importiert');
   });
 
   // d15-l-import-knopf-gesperrt-ohne-grund
@@ -164,7 +164,7 @@ describe('ClubImportReviewComponent', () => {
     const why = (el: HTMLElement) => el.querySelector('.take-why')?.textContent?.replace(/\s+/g, ' ').trim();
     let el = create({ truncated: false, games: [{ ...PREVIEW.games[0], duplicate: true }] });
     expect(btn(el).disabled).toBeTrue();
-    expect(why(el)).toBe('Keine dieser Partien lässt sich importieren — der Grund steht beim Status.');
+    expect(why(el)).toBe('Keine dieser Partien lässt sich importieren – der Grund steht beim Status.');
     TestBed.resetTestingModule();
 
     el = create({ truncated: false, games: [PREVIEW.games[0]] });
@@ -173,7 +173,7 @@ describe('ClubImportReviewComponent', () => {
     (el.querySelector('td.chk input') as HTMLInputElement).click();
     fixture.detectChanges();
     expect(btn(el).disabled).toBeTrue();
-    expect(why(el)).toBe('Keine Partie ausgewählt — hak mindestens eine an.');
+    expect(why(el)).toBe('Keine Partie ausgewählt – hak mindestens eine an.');
   });
 
   it('am Handy (390 px) je Partie untereinander statt links-rechts scrollen', () => {

@@ -121,7 +121,7 @@ export class AccountSuggestionsPageComponent implements OnInit {
     const open = this.items().length - this.decided();
     const head = `${thousands(open)} offen${this.decided() ? `, ${thousands(this.decided())} erledigt` : ''}.`;
     return s >= t ? `${head} Alle ${thousands(t)} Spieler der Saison sind abgesucht.`
-      : `${head} ${thousands(s)} von ${thousands(t)} Spielern der Saison abgesucht — die Suche läuft im Hintergrund weiter.`;
+      : `${head} ${thousands(s)} von ${thousands(t)} Spielern der Saison abgesucht – die Suche läuft im Hintergrund weiter.`;
   });
 
   ngOnInit(): void {

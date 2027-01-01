@@ -19,10 +19,11 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import {
   MoveComparison, MoveComparisonCandidate, MoveComparisonReply, MoveComparisonService, MoveComparisonSummary,
-  MoveComparisonTest, MoveComparisonWhatIf, numberedLine,
+  MoveComparisonTest, MoveComparisonWhatIf,
 } from './move-comparison.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { whiteToMove } from '../../shared/chess/fen-side';
+import { numberedLine } from '../../shared/chess/move-number';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSanText } from '../../shared/chess/keyboard-move.util';
 import { MaximNoteComponent } from '../../shared/maxims/maxim-note.component';

@@ -24,7 +24,7 @@ export interface ClubDraftStoreDeps {
 }
 
 /** Text der Warnung, wenn der Online-Entwurf nicht gespeichert werden konnte. */
-export const DRAFT_SAVE_FAILED = 'Deine letzten Korrekturen liegen noch nicht online — die Übersicht bleibt offen, die nächste Änderung versucht es wieder.';
+export const DRAFT_SAVE_FAILED = 'Deine letzten Korrekturen liegen noch nicht online – die Übersicht bleibt offen, die nächste Änderung versucht es wieder.';
 
 /** Beschriftung der Liste, die eine Partie aus „Meine Partien" ist (⋮ → „In die Vereins-Datenbank") — steht im Entwurf. */
 export const savedGameLabel = (id: number): string => `Partie ${id} aus RookHub`;
@@ -171,7 +171,7 @@ export class ClubDraftStore {
       const preview = await this.client.preview(full.pgn, this.share ? null : full.id);
       this.review.set(ImportReview.restore(preview, full.state, this.replaceClub()));
     } catch {
-      this.importError.set('Die Liste ließ sich nicht öffnen — vielleicht hat sie inzwischen jemand anderes fertiggestellt.');
+      this.importError.set('Die Liste ließ sich nicht öffnen – vielleicht hat sie inzwischen jemand anderes fertiggestellt.');
       // Ohne Übersicht ist keine Liste offen: Entwurf und Text loslassen. Beides liegt unverändert online.
       if (opened) {
         this.review.set(null);
@@ -207,7 +207,7 @@ export class ClubDraftStore {
    */
   async closeCurrent(): Promise<void> {
     const d = this.draft(), rv = this.review();
-    if (!d && rv && !(await this.deps.confirm('Die Liste liegt nicht online — schließt du die Übersicht, gehen deine Korrekturen verloren. Trotzdem schließen?', 'Schließen'))) return;
+    if (!d && rv && !(await this.deps.confirm('Die Liste liegt nicht online – schließt du die Übersicht, gehen deine Korrekturen verloren. Trotzdem schließen?', 'Schließen'))) return;
     // Die letzte Korrektur wartet vielleicht noch auf die Drossel, oder die vorige Speicherung ist gescheitert — ERST
     // speichern, dann leeren. Scheitert es, bleiben Übersicht und Text stehen (F4-003: vorher waren sie weg, die
     // Korrekturen auch).
@@ -238,7 +238,7 @@ export class ClubDraftStore {
     const all = [...new Set([...this.importedBefore, ...indices])];
     // Scheitert das, böte der Entwurf beim Fortsetzen schon importierte Partien noch einmal an — sagen (F4-003).
     void this.client.saveDraft(d.ref, { imported: all }).catch(() =>
-      this.deps.warn?.('Welche Partien schon importiert sind, ließ sich nicht im Entwurf vermerken — beim Fortsetzen erscheinen sie vielleicht noch einmal.'));
+      this.deps.warn?.('Welche Partien schon importiert sind, ließ sich nicht im Entwurf vermerken – beim Fortsetzen erscheinen sie vielleicht noch einmal.'));
   }
 
   private resetDraft(): void {
@@ -257,7 +257,7 @@ export class ClubDraftStore {
       this.pgn.set((await this.deps.savedGame(id)).pgn);
       this.loaded(this.pgn(), 'rookhub', savedGameLabel(id));
     } catch {
-      this.importError.set('Die Partie aus RookHub ließ sich nicht laden — bist du hier mit demselben Konto angemeldet?');
+      this.importError.set('Die Partie aus RookHub ließ sich nicht laden – bist du hier mit demselben Konto angemeldet?');
       return;
     }
     await this.startPreview();

@@ -295,7 +295,7 @@ interface ReviewSnapshot {
 export const PROVISIONAL_LABEL = 'vorläufig (Aufstellung noch nicht auf chess-results)';
 
 export function pairingText(p: ClubPairing): string {
-  if (p.provisional) return `${p.label} — ${p.white} – ${p.black}, ${PROVISIONAL_LABEL}${p.uncertain ? ', Brett geschätzt' : ''}`;
-  if (p.open) return `${p.label} — ${p.white} – ${p.black}, noch nicht besetzt${p.exact ? '' : ' (?)'}`;
-  return `${p.label} — ${p.white} – ${p.black}${p.exact ? '' : ' (?)'}`;
+  if (p.provisional) return `${p.label} · ${p.white} – ${p.black}, ${PROVISIONAL_LABEL}${p.uncertain ? ', Brett geschätzt' : ''}`;
+  if (p.open) return `${p.label} · ${p.white} – ${p.black}, noch nicht besetzt${p.exact ? '' : ' (?)'}`;
+  return `${p.label} · ${p.white} – ${p.black}${p.exact ? '' : ' (?)'}`;
 }

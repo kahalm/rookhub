@@ -111,12 +111,12 @@ describe('Endspieltrainer: Seiten', () => {
     jasmine.clock().install();
     try {
       move(f, 'd7', 'c5'); jasmine.clock().tick(1000); f.detectChanges();
-      expect(text(el.querySelector('.escaped'))).toBe('Nach 1. Sc5 ist kein Matt mehr zu erzwingen.');
+      expect(text(el.querySelector('.escaped'))).toBe('Nach 1.Sc5 ist kein Matt mehr zu erzwingen.');
       expect(el.querySelector('.critical')).withContext('„Zug zurücknehmen“ reicht').toBeNull();
       move(f, 'g2', 'g1'); jasmine.clock().tick(1000); f.detectChanges();
     } finally { jasmine.clock().uninstall(); }
     expect(cmp.view()!.end).toBe('material');
-    expect(text(el.querySelector('.escaped'))).toContain('1. Sc5');
+    expect(text(el.querySelector('.escaped'))).toContain('1.Sc5');
     expect(primaries(el)).toEqual(['critical']);
     expect(el.querySelector('.back')).not.toBeNull();
     (el.querySelector('.critical') as HTMLButtonElement).click(); f.detectChanges();
@@ -258,7 +258,7 @@ describe('Endspieltrainer: Seiten', () => {
     setup(cmp, QUEEN, 2); f.detectChanges();
     move(f, 'c6', 'd5');   // König geht weg: aus Matt in 2 wird ein langes
     await new Promise(r => setTimeout(r, BOT_DELAY_MS + 50)); f.detectChanges();
-    expect(text(el.querySelector('.escaped'))).toContain('1. Kd5');
+    expect(text(el.querySelector('.escaped'))).toContain('1.Kd5');
     expect(cmp.view()!.escaped!.to).toBeGreaterThanOrEqual(4);
     cmp.takeBack(); f.detectChanges();
     expect(el.querySelector('.escaped')).toBeNull();

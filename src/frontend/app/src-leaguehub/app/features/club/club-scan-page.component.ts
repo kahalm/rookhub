@@ -150,7 +150,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
       ? this.api.clubResolve(this.gameId, prefix, writtenFrom)
       : this.api.resolve(this.scanRef, prefix, writtenFrom),
     moved: () => this.revealCursor(),
-    resolveFailed: () => this.saveError.set('Den Rest neu zu lesen hat nicht geklappt — der bisherige Stand bleibt.'),
+    resolveFailed: () => this.saveError.set('Den Rest neu zu lesen hat nicht geklappt – der bisherige Stand bleibt.'),
     bind: o => o.pipe(takeUntilDestroyed(this.destroyRef)),
   });
 

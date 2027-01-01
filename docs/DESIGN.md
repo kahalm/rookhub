@@ -286,8 +286,10 @@ RookHub und der Turnierseite (beide laden `src/styles.scss` und starten über `a
   Doppelrahmen (3 px schwarz · 3 px weiß · 3 px schwarz, d12 — der weiche Verlauf rasterte zu einem grauen Fleck);
   **aktuelle Figur** (Ein-Klick) 3 px schwarz gestrichelt, **vorgemerkter Zug** 4 px schwarz gepunktet statt Blauton (d13), **Auswahlring** des Trainingsmodus schwarz statt grün (d16);
   Zielpunkte schwarz; Pfeile
-  volle Deckkraft; Koordinaten schwarz mit weißem Hof, auf Brettern von 200 bis unter 300 px keine (5.12, d15). Gilt auch fürs SVG-Brett `app-flashcard-board` (Lernkarten,
-  Aufgabenblatt, Rekonstruktion: Felder per Klasse `fb-l`/`fb-d`, 2-px-Rahmen; mit Koordinaten am Brett statt um die Zeichnung, nur am Schirm, d16). **Nachbild-Löscher:** bei einer ganz anderen Stellung (> 4
+  volle Deckkraft; Koordinaten schwarz mit weißem Hof, auf chessground-Brettern unter 340 px gezeichneter Breite keine (außerhalb des Modus bleibt die Grenze
+  bei 300 px, 5.12; Entscheidung des Betreibers 01.01.2027, d16). Die Farben, Felder und der Rahmen gelten auch fürs SVG-Brett `app-flashcard-board` (Lernkarten,
+  Aufgabenblatt, Rekonstruktion: Felder per Klasse `fb-l`/`fb-d`, 2-px-Rahmen; mit Koordinaten am Brett statt um die Zeichnung, nur am Schirm, d16);
+  die 340-px-Grenze gilt dort nicht: Die Koordinaten der Druckvorschau stehen neben dem Brett, nicht auf den Figuren, und bleiben. **Nachbild-Löscher:** bei einer ganz anderen Stellung (> 4
   Felder anders, `isBoardSwitch`) oder beim Drehen legt `flashEinkRefresh()` je 160 ms Schwarz, dann Weiß über das
   Brett — eine Webseite kann am Gerät keine Vollauffrischung anfordern, das Durchfahren beider Extreme ersetzt sie fürs
   Brett. Ein normaler Zug blitzt nicht.
@@ -1158,8 +1160,10 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   (`.cg-mini`, setzt `app-chess-board` selbst; Ausnahme `--rh-mini-coords: flex`, wo der Text daneben Felder nennt); ist so ein Brett gedreht, steht „Weiß/Schwarz am Zug“ darunter
   (d13-rk-minibrett-koordinaten). **Kleine Bretter** (`.cg-small`, ab 200 px Platz und gezeichnet unter 300 px; alle chessground-Bretter samt Stellungs-Editor über `markSmallBoard`): es zählt die
   gezeichnete Breite (`snappedBoardWidth`), nicht der Platz (300 bis 303 px zeichnen 296 px und gelten als klein); der Stellungs-Editor setzt unter 200 px ebenfalls `.cg-mini` (d16). 9 px
-  und dichter in der Ecke (Linien unten 0, rechts 1 px; Ränge links 1 px), damit sie nicht auf den Figuren liegen; im E-Ink-Modus dort keine
-  Koordinaten, außer mit `--rh-mini-coords: flex`. KidHub behält seine Schriftgröße. (d15)
+  und dichter in der Ecke (Linien unten 0, rechts 1 px; Ränge links 1 px), damit sie nicht auf den Figuren liegen.
+  Im E-Ink-Modus entfallen die Koordinaten auf allen chessground-Brettern unter 340 px gezeichneter Breite (`.cg-eink-bare`, setzt ebenfalls
+  `markSmallBoard`, wertet nur `_eink.scss` aus), außer mit `--rh-mini-coords: flex`; bei 100 % UI-Größe zeichnen 340 bis 343 px Platz
+  336 px und bleiben deshalb ohne. Gilt auf allen Oberflächen, auch in KidHub. (d16) KidHub behält seine Schriftgröße. (d15)
 - Brettthemen (`board-theme-*`) und Figurensätze (`piece-set-*`) nur über `styles.scss`.
 - **Auflagen decken das gezeichnete Brett** (1.122.1): Rahmen, Umwandlungs-Auswahl und Schleier liegen auf ≤ 1 px genau auf
   Brett bzw. Feld, Bewertungsleisten daneben haben dessen Ober- und Unterkante — bei jeder Breite und UI-Größe. Auflagen
@@ -1314,7 +1318,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   **Eigene Züge** (1.103.0): Zuschauer und Folgende ziehen frei; dann oben in der Seitenspalte die Hinweisleiste (5.11,
   `--rh-info` getönt, `visibility_off`) „Nur bei dir …“ mit Rahmenknopf „Zurück zum Leiter“/„Zurück zum gemeinsamen Brett“.
   **Privat ausprobieren** (1.104.0): wer fährt, hat in der Modus-Karte unter den Modus-Schaltern einen `mat-slide-toggle`
-  „Privat ausprobieren“ + ? (Kürzel P nur in der Hilfe). An: dieselbe Hinweisleiste „Privat — nur du siehst diese Züge …“
+  „Privat ausprobieren“ + ? (Kürzel P nur in der Hilfe). An: dieselbe Hinweisleiste „Privat – nur du siehst diese Züge …“
   mit zwei Rahmenknöpfen „Diese Linie teilen“ (`publish`; auf einer gemeinsamen Stellung „Von hier weiterführen“) und
   „Zurück zur geteilten Stellung“ (`undo`; mit privaten Zügen Rückfrage „Verwerfen“). Löschen, Hochstufen und Hauptlinie im
   Zugbaum gehen dann nur auf eigenen Zügen; auf gemeinsamen sagt eine Snackbar, dass man erst zurückgehen muss (Menüeinträge
@@ -1740,7 +1744,7 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
 - **Ergänzungsstrich** („Fortschritt und -Statistiken“) nie allein am Zeilenende: vor dem Strich U+00A0, danach
   Wortverbinder U+2060 („und -⁠Statistiken“, 0.763.0, `i18n-parity.spec`). Vor einem Schrägstrich ebenso:
   „Chess.com-⁠/Lichess“ mit U+2060 zwischen Strich und „/“ — WebKit bricht sonst dort, die Zeile beginnt mit „/“ (0.765.0).
-- **Gedankenstrich** („bereit — versuch es …“) nie am Zeilenanfang: davor U+00A0 statt Leerzeichen — mit
+- **Gedankenstrich** („bereit – versuch es …“, Form siehe 6) nie am Zeilenanfang: davor U+00A0 statt Leerzeichen — mit
   `text-wrap: balance` brach der kurze Grund unter „Partie analysieren“ genau davor um (0.807.x, `*NoEngine` in
   `i18n-parity.spec`, d3-rk-partie-grund-strich-zeilenanfang); ebenso kurze Feld- und Listenhinweise, die am Handy umbrechen (d15). Ein Nachsatz mit Strich als `::before` (`"\00a0–\00a0"`)
   steht nicht in einer Flex-Zeile (dort rutscht er als Ganzes mit „–“ vorn um), sondern im Fließtext
@@ -1805,12 +1809,15 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   am Brett gespielte Züge in EINER Schreibweise, nie Figurensymbole); englische Buchstaben gelten weiter, wo die Sprache sie
   nicht selbst belegt. Vor Brett und Server übersetzt `englishMoves` (`shared/chess/keyboard-move.util.ts`). (1.245.1)
   Zug- und PGN-Felder tragen `spellcheck="false"`, sonst unterstreicht der Browser jeden Zug rot. (1.245.3)
-- **Aufträge der Analyse**: der Zug im Titel steht als „15… Se5“ / „17. Sf6+“ (`jobTitleParts`), nie „15s Ne5“; eine Partie ohne
+- **Aufträge der Analyse**: der Zug im Titel steht als „15…Se5“ / „17.Sf6+“ (`jobTitleParts`), nie „15s Ne5“; eine Partie ohne
   Namen heißt „Ohne Titel“ bzw. „ohne Namen“, nie „? – ?“.
-- **Schwarzer Zug mit „…“** (ein Zeichen, nicht drei Punkte): „1…e5“, „1… e5 2. Sf3“; Abstand und Zählung bleiben, wie die Stelle sie hat. Im PGN
-  (Export, Speicherung) bleibt es bei „1... e5“. **Regel ab jetzt**, noch offen: Zugvergleich (`numberedLine`), Varianten in der Zugliste
-  (`pgn-variations.ts`), Puzzle-Lösungen (`puzzle-move.util.ts`), uneinige Züge (`engine-disagreement.util.ts`), Zugbaum und Brett im
-  E-Book. (d16)
+- **Zugnummern ohne Leerzeichen**, in allen fünf Oberflächen: „1.e4 e5 2.Sf3“; beginnt die Folge mit Schwarz oder steht ein
+  schwarzer Zug allein, „1…e5 2.Sf3“ (ein Zeichen „…“, nicht drei Punkte, ebenfalls ohne Leerzeichen). Gebaut wird das nur mit
+  `shared/chess/move-number.ts` (`moveNumber`, `numberedMove`, `numberedFrom`, `numberedLine`), auch in `aria-label` und
+  Platzhaltern; Anzeigetexte vom Server (Link-Vorschau, ähnliche Partien, Kommentare zur Stellung, Auszüge der Kommentarsuche, Kurs-EPUB) halten sich ebenso
+  daran. Listen mit eigener Nummernspalte behalten ihren Abstand aus dem Layout. **PGN bleibt beim PGN-Standard** „1. e4“ /
+  „1... e5“: Export, „PGN kopieren“, Speicherung, Text an API und Engine, Platzhalter mit PGN-Kopf. Wache:
+  `move-number-display.spec.ts` (Dateien, die PGN schreiben, stehen dort mit Grund in der Liste `PGN`). (d16)
 - Gilt für Zuglisten, Explorer, Repertoires, Punktepartie, Engine-Linien, Zugbaum, Analyse-Aufträge, Korrektur
   (0.750.0/0.750.1).
 - Züge in Texten von Trainer und Trainerstunde (Zusammenfassung, Kommentare, Suchtreffer, Notizen, Fragen) laufen über
@@ -1846,6 +1853,14 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Deutsche Anführungszeichen typografisch „…“** (in `de.json` 145 Werte, 5 noch mit geraden), keine »…«
   (`i18n-parity.spec`, 0.763.0). Im deutschen
   Changelog-Text Pflicht: ein gerades `"` beendet den JS-String und bricht den Build.
+- **Gedankenstrich ist überall „ – “** (Halbgeviertstrich mit Leerzeichen davor und danach), in allen 25 Sprachen, allen fünf
+  Oberflächen und den Texten vom Server, nie „—“; auch im Englischen und Chinesischen. Das Leerzeichen davor ist geschützt, wo 5.13 es
+  verlangt. Zwischen einer Ortsangabe und einer Paarung mit „–“ steht „ · “ („Runde 2 · Brett 5 · Weiß – Schwarz“). Nicht betroffen:
+  Zeiträume, Ergebnisse und Paarungen, ein allein stehender Strich als „kein Wert“, PGN und die Marke „sheet: —“, Prompts an
+  Sprachmodelle, Log-Zeilen und die gespeicherten Gründe der Analyse-Aufträge (das Frontend übersetzt sie am Wortlaut). Neue
+  Changelog-Einträge ebenso, alte bleiben unverändert. Wachen: `em-dash.spec.ts`, `EmDashGuardTests` (auch `Assets/*.json`),
+  `scripts/manifest-texts.test.mjs` (App-Manifeste),
+  `scripts/changelog-json.test.mjs`. (Entscheidung des Betreibers 01.01.2027, d16)
 - **Englische Knöpfe und Beschriftungen in Satzschreibung** („Give up“, „Next puzzle“, „Show eval“); Überschriften
   dürfen Title Case behalten (d3-rk-puzzle-button-case-inconsistent). Gilt auch für Menüeinträge, Links und
   Kacheltitel der Startseite („Puzzle history“, „Solve puzzles“, „Training goals“); ein Seitentitel, der zugleich als
@@ -1943,7 +1958,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Höhe frei; quer (ab 560 px Breite) steht sie daneben, unter 600 px Höhe wird das Brett so klein, dass es ganz im Bild steht (1.223.2). Unter 360 px Breite lässt es 440 px frei
   (320 × 640: 200 px, kleiner als dort nie, außer das Fenster ist schmaler; 1.224.1). Die Knöpfe stehen still, während der Bot zieht: Die Lagezeile hält den Platz ihres längeren Texts frei (1.224.1). Umschalter über der Karte nur ab 900 × 600 px;
   im Dokument steht die Karte immer davor. Wartet die Seite von selbst auf eine Datenquelle, bleiben Hinweis und „Erneut versuchen“ bis zur Antwort stehen, und der Fokus bewegt sich nicht. Schwarze
-  Züge immer „1… Ke6“. Umschaltergruppen brechen am Handy um; wirkt eine nicht, ist sie gesperrt und eine Hinweiszeile sagt warum.
+  Züge immer „1…Ke6“ (5.14). Umschaltergruppen brechen am Handy um; wirkt eine nicht, ist sie gesperrt und eine Hinweiszeile sagt warum.
   Anleitung (1.223.0): `mat-stroked-button` „So geht’s“ (`menu_book`) im Kopf neben dem Titel, immer mit Text, nie im ⋮. Unter 360 px steht er
   unter dem Titel. Dialog 760 px, am Handy und bei weniger als 600 px Höhe das ganze Fenster, die Zurück-Taste schließt nur ihn: Ziel, nummerierte Schritte (Diagramm 232 px links
   vom Text, am Handy darunter), Beispielbrett mit Kommentar und Zugliste, typische Fehler. Nur der Text rollt, „Schließen“ bleibt immer zu sehen (unter 600 px Höhe oben neben dem Titel).
@@ -1983,7 +1998,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   der Design-Check vergleicht beide Seiten nebeneinander (Skill `ui-design-check`, Prüfpunkt „Konsistenz
   gleichartiger Seiten“).
 - Material 22 (M3, Azure), dunkel als Vorgabe, `ThemeService` (3.1). Navbar (`shell/navbar.component.ts`, Messung in `shared/navbar/nav-edge.ts`): ≤ 768 px
-  Hamburger; abgemeldet ≤ 480 px nur „Anmelden“ und ☰ (0.740.0). Fußzeile (`shared/app-footer/`) bleibt auf
+  Hamburger; abgemeldet ≤ 480 px nur „Anmelden“ (gefüllt) und ☰ (0.740.0), breiter „Anmelden“ als Textknopf und
+  „Konto anlegen“ gefüllt. Ausnahme öffentliche Startseite (`/`, `/de`): dort tritt die Leiste zurück, siehe „Öffentliche Startseite“ (d16). Fußzeile (`shared/app-footer/`) bleibt auf
   kurzen Seiten unten; Links ≥ 44 px.
 - **Katalog** `/catalog` (1.228.0): eine Zeile je Kurs bzw. Repertoire: Symbol, Name, Videolänge (Symbol `smart_display` +
   „45 min“ / „3 h 20 min“, leise, nur wenn es Videos gibt; Tooltip und Vorleser nennen die Zahl der Videos), Besitzer, Knopf.
@@ -2394,7 +2410,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   der aufs Fällige beschränkten Sitzung: „Alle n fälligen und neuen Linien …“ mit Hauptknopf „Alle Linien üben“; nach
   einem Durchgang über alle wie bisher „Von vorn“ (ein Knopf sagt, was er bringt, 5.4). Unter 900 px steht nur der Name (Zusatz visuell versteckt, für Bildschirmleser da), darüber
   schrumpft der Zusatz zuerst (d4). Lernen: solange der Trainer den Zug vorspielt (Brett gesperrt), ohne Imperativ —
-  „Schwarz am Zug — das ist dein Repertoirezug.“ (d4). Linienliste: neue Linie mit umrandeter 44-px-Pille „⊕ Üben“
+  „Schwarz am Zug – das ist dein Repertoirezug.“ (d4). Linienliste: neue Linie mit umrandeter 44-px-Pille „⊕ Üben“
   (`playlist_add`) statt eines „+“ im Abzeichen-Stil (d4). Abfragen (0.886.0): ein falscher Zug bleibt mit ROTEM Pfeil
   stehen (Brett gesperrt), „Nochmal“ (Rahmenknopf, `undo`) bzw. Tippen/Leertaste/Enter nimmt ihn zurück; darunter in einer
   Zeile, wie oft dort schon falsch (Chessable je Zug, RookHub je Linie) — nur mit Daten. Unter der Anweisung eine
@@ -2547,7 +2563,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   (Pille, ≥ 44 px, Rahmen `currentColor` 14 %, Radius 12). Inhalt nur echte Funktionen, keine Nutzernamen, keine Partien
   von Privatpersonen, keine E-Book-Bibliothek (seit 1.097.0). Vorschaubild `public-app/og-image.png` (1200 × 630,
   Grundstellung nach 3.Lb5, Turm-Symbol, dunkel). Karten mit eigener Detailseite tragen genau einen Textlink
-  „Mehr zu …“ / „More about …“ (eindeutiger Linktext, kein „Mehr“ allein).
+  „Mehr zu …“ / „More about …“ (eindeutiger Linktext, kein „Mehr“ allein). **Die Kopfleiste tritt zurück** (d16): gefüllt ist nur „Konto anlegen“ im
+  Seitenkopf; in der Leiste steht „Konto anlegen“ umrandet (Schrift `primary`) und „Anmelden“ bis 480 px ohne Füllung, Tippziele
+  weiter ≥ 44 px (`onLandingPage` in `shell/navbar.component.ts`). Die Detailseiten behalten die normale Gast-Leiste: ihr Seitenkopf
+  hat keinen Knopf, die Primäraktion steht erst im Abschlusskasten.
 - **Detailseiten der Funktionen** (`/features/<slug>`, `/de/features/<slug>`, 1.097.0, `feature-pages.ts`): eine
   Lesespalte (max. 48rem) statt Raster — oben Textlink zur Startseite, `h1` + ein Satz Einleitung (`rh-landing-lead`),
   Absätze „was es ist“, erstes Bildschirmfoto, `h2` „So funktioniert es“ als nummerierte Liste, weitere Fotos, `h2`
@@ -2960,7 +2979,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   `blue`, wie die Live-Engine im Analysebrett) und das SAN fett (600, on-surface) am Ende der Wertzeile — nur zur Bewertung der
   aktuellen Stellung, nie zum gehaltenen alten Wert. **„Nur ein Zug“** (1.033.0): kleiner Akzent-Chip (0,72 rem, 600, Pille mit
   1-px-Rahmen `--rh-accent`, Fläche 12 % Akzent; E-Ink schwarz auf weiß) in der Spielerzeile der Seite am Zug direkt vor der Uhr,
-  Text „Nur ein Zug“, Tooltip „… — bester +0.3, nächstbester −1.2“ (Weiß-Sicht wie die Wertzeile). Niedriger als die Zeile
+  Text „Nur ein Zug“, Tooltip „… – bester +0.3, nächstbester −1.2“ (Weiß-Sicht wie die Wertzeile). Niedriger als die Zeile
   (`align-self: center`), also kein Sprung; der Name kürzt mit „…“. Nur mit Balken, nur zur Bewertung der aktuellen Stellung,
   verrät den Zug nicht (Pfeil weiter nur mit „Besten Zug zeigen“). **Fertige Partie** (1.043.0, Wunsch 2026-11-28): die
   Karte rückt im Raster ans Ende (in der Übersicht mehrerer Begegnungen innerhalb ihrer Begegnung), das Brett liegt unter
@@ -3107,7 +3126,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   neuerer Fassung ist „Aktualisieren“ grün und „Zur Startseite“ eine Pille (`shared/kids-not-found.ts`).
 - Sprachwahl als Pille mit 🌐 über einem nativen `select`; Anmeldemasken mit „← Start“ über der Karte;
   Datenschutz kindgerecht, kein Impressum.
-- KidHub-Texte (`kids.*`) tragen vor „–“ und „—“ ein geschütztes Leerzeichen, in allen Sprachen. (d14)
+- KidHub-Texte (`kids.*`) tragen vor „–“ ein geschütztes Leerzeichen, in allen Sprachen. (d14)
 
 ### 8.4 LeagueHub (`src-leaguehub/`, `leaguehub.scss`)
 
@@ -3235,10 +3254,10 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - Import-Übersicht (`lh-club-import-review`, d13): bis 1 440 px breit; Auswahl der Ligapaarung `.pairing-pick` wie `.pick select`, Zelle 18–20 rem,
   ab 1000 px Containerbreite 24 rem, damit Liga, Runde, Brett und Datum lesbar sind; die Namen dahinter kürzt das Feld mit „…“
   (voller Text im `title`). In den Bearbeiten-Formularen steht die gewählte Paarung zusätzlich ungekürzt klein unter dem Feld
-  (`.pairing-full`, d16). Am Handy eigene Zeile in voller Breite (44 px). Einzahl ausschreiben („1 Partie gelesen — 1 wird importiert“).
+  (`.pairing-full`, d16). Am Handy eigene Zeile in voller Breite (44 px). Einzahl ausschreiben („1 Partie gelesen – 1 wird importiert“).
   Die vier Filter stehen am Handy (≤ 640 px) 2 × 2 (`.review-head .seg` als Raster), die Anzahl hängt mit U+00A0 an der
-  Beschriftung. Neben dem gesperrten Import-Knopf steht der Grund (`.take-why`): „Keine Partie ausgewählt — hak mindestens
-  eine an.“ bzw. „Keine dieser Partien lässt sich importieren — der Grund steht beim Status.“ (d15)
+  Beschriftung. Neben dem gesperrten Import-Knopf steht der Grund (`.take-why`): „Keine Partie ausgewählt – hak mindestens
+  eine an.“ bzw. „Keine dieser Partien lässt sich importieren – der Grund steht beim Status.“ (d15)
 - Import-Übersicht, Spieler: Steht im PGN der Vereinsname anstelle eines Mitglieds (ohne FIDE-ID), heißt die Seite „ohne Namen“ in
   neutraler Farbe, nicht „nicht erkannt“, und bekommt keine Vorschläge; eine Zuordnung gilt nur für diese Partie und wird nicht
   gemerkt. Schon vorhandene Partien zeigen keine Vorschläge. (d16)
@@ -3934,3 +3953,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2027-01-01 | 1.248.0 · LeagueHub (d16) | `--field-line` für Feldrahmen, einheitliche Kartenabstände, ein Aufklapper-Pfeil ▸, 44-px-Ziele am Touchgerät jeder Breite, Reiterlinie von Inhaltskante zu Inhaltskante, Rechtsseiten in derselben Breite; Kandidatenliste am Handy, Vereinspartien-Karte ohne Platzhalter; Import-Übersicht mit lesbarer Ligapaarung, „ohne Namen“ und Link zur schon vorhandenen Partie; gangbare Wege bei „Link ungültig“; Saisonbericht mit „spielfrei“, einheitlichen Rundenköpfen und Zugnummern; „Neuer Verein“ in der Überschriftenzeile; „+“-Fenster nach Fensterhöhe beim Lesen und Bearbeiten (alle 8.4); Sperr- und Fehlerkarten der Formular-Korrektur in der Breite von `.wrap.mid` (4.1) | Design-Durchsicht d16, 01.01.2027, Volllauf mit 14 424 Aufnahmen sowie E-Ink- und Englisch-Lauf: Namen und Zugfolgen unnötig gekürzt, Aufklapper und Abstände uneinheitlich, Rückwege in die nächste Sperre | /ui-design-check d16 |
 | 2027-01-01 | 1.248.0 · Turnierseite/KidHub/ClubHub (d16) | Turnierseite: Rückpfeil zum Kalender auf der Detailseite, Seitentitel der Live-Seiten 1,4 rem / 500, 44-px-Kopfknöpfe im Turnierverlauf, Nachbarmonate über die Fläche statt Deckkraft, Karten-Popup an der Marke mit 44-px-Zielen, Grund unter dem gesperrten „Laden“, Weiterscroll-Schatten der Zugliste (8.2); KidHub: fehlende Sterne als Umriss ☆, Sternzahl im `aria-label` (8.3); ClubHub: Tage mit Wochentag und Jahr auch im Trainingstagebuch und in Rückfragen, 16 px Polster der Abschnitte im `.sheet` (8.5); Links der ClubHub-Anmeldemasken in Farbe, Größe und Textkante einheitlich (8.6) | Design-Durchsicht d16, 01.01.2027, Volllauf mit 14 424 Aufnahmen sowie E-Ink- und Englisch-Lauf: fehlender Rückweg, zu kleine Trefferflächen, Sterne nur an der Blässe zu unterscheiden | /ui-design-check d16 |
 | 2027-01-01 | 1.248.0 · E-Ink, Nachprüfung in Streifen (d16) | Trennlinien zwischen Listeneinträgen und unter Tabellenköpfen schwarz in unveränderter Breite; weitere eigene Kästen mit 2-px-Rahmen (Regelkästen der Pläne, Sperrhinweis, Rückmeldekasten des Trainers, Fehlertrainer, Endlos-Ergebnis, geteilte Rekonstruktion, Karten-Popup der Turnierseite); Abzeichen der Kursseite, Seiten-Schild des Lochfinders und Status-Abzeichen mit 1-px-Umriss; native Kästchen mit 2-px-Umriss; Pfeile in „Figur anklicken“ schwarz, spätere Züge gestrichelt; Tooltip weiß mit Rahmen; rollende Menüs mit Weiterscroll-Kante; die Kante liegt in Dialogen, Kommentarkästen und Popups deckend vor dem Text; Dialoge höchstens so hoch wie das Fenster, Titel und Knopfzeile bleiben sichtbar, über der Knopfzeile eine 1-px-Linie von Rahmen zu Rahmen (3.6, 5.6) | Die Boox-Aufnahmen zeigten bisher nur den ersten Bildschirm; in Streifen wurden die Seiten darunter erstmals gesichtet | UI-Sweep d16, Nachprüfung (62 Funde `d16-*-eink2-*`, Rückschritte der Nachrunden) |
+| 2027-01-01 | 1.249.0 · Zugnummern (d16) | Zugnummern stehen in der Anzeige aller fünf Oberflächen ohne Leerzeichen („1.e4 e5 2.Sf3“, „1…e5“), gebaut aus einer Stelle (`shared/chess/move-number.ts`) und bewacht von `move-number-display.spec.ts`; PGN bleibt „1. e4“ / „1... e5“ (5.14) | Bisher standen mehrere Schreibweisen nebeneinander, teils auf derselben Seite | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-zugnummern-schreibweise-analysebrett |
+| 2027-01-01 | 1.249.0 · E-Ink, Brett-Koordinaten (d16) | Im E-Ink-Modus entfallen die Brett-Koordinaten unter 340 px gezeichneter Breite (bisher unter 300 px), auf allen Oberflächen; außerhalb des Modus bleibt die Grenze bei 300 px (3.6, 5.12) | Am Boox ist das Brett im Aufgabenblatt bei 200 % UI-Größe rund 306 px breit, die Linienbuchstaben stießen an die Figuren | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-eink-koordinaten-brett-306px |
+| 2027-01-01 | 1.249.0 · RookHub, öffentliche Startseite (d16) | Kopfleiste auf `/` und `/de` zurückgenommen: „Konto anlegen“ umrandet, „Anmelden“ bis 480 px ohne Füllung; Detailseiten und alle übrigen Gastseiten unverändert (8.1) | Zwei gefüllte Knöpfe mit demselben Ziel, in der Leiste und im Seitenkopf | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-startseite-zwei-hauptknoepfe |
+| 2027-01-01 | 1.249.0 · Gedankenstrich (d16) | Gedankenstrich in allen Sprachen, Oberflächen und Servertexten „ – “ statt „ — “ (6, 5.13, 8.3); in LeagueHub „ · “ zwischen Brettangabe und Paarung | Beide Striche standen gemischt, in `en.json` rund 500-mal „ — “ | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-en-gedankenstrich-gemischt |

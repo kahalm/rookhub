@@ -40,7 +40,7 @@ import { ScanHeaderForm, SIDES } from './scan-header-form';
       }
       <label class="field narrow field-end">Jahr<input type="number" inputmode="numeric" min="1900" [max]="maxYear" [value]="form().year() ?? ''"
                                         (input)="form().year.set(num($any($event.target).value)); form().yearRead.set(null); form().schedulePairings()" />
-        @if (form().yearRead(); as r) { <span class="small muted year-hint">gelesen {{ r }} — auf heuer gesetzt, bitte prüfen</span> }
+        @if (form().yearRead(); as r) { <span class="small muted year-hint">gelesen {{ r }} – auf heuer gesetzt, bitte prüfen</span> }
       </label>
       <label class="field narrow field-end">Ergebnis
         <select (change)="form().result.set($any($event.target).value)">
@@ -51,7 +51,7 @@ import { ScanHeaderForm, SIDES } from './scan-header-form';
         <input [value]="form().event()" (input)="form().event.set($any($event.target).value)" maxlength="200" [disabled]="form().anyReplaced()" />
       </label>
       @if (form().pairings().length) {
-        <label class="field wide">Ligapartie <span class="muted small">(Brett einer Ligarunde — Spieler und Jahr kommen dann aus dem Spielplan)</span>
+        <label class="field wide">Ligapartie <span class="muted small">(Brett einer Ligarunde – Spieler und Jahr kommen dann aus dem Spielplan)</span>
           <select class="pairing-pick" (change)="form().choosePairing($any($event.target).value)">
             <option value="" [selected]="form().pairingId() == null">keine Ligapartie</option>
             @for (p of form().pairings(); track p.id) {
@@ -69,7 +69,7 @@ import { ScanHeaderForm, SIDES } from './scan-header-form';
         <button type="button" [attr.aria-pressed]="form().ownerSide() === 'white'" (click)="form().setOwner('white')">Weiß</button>
         <button type="button" [attr.aria-pressed]="form().ownerSide() === 'black'" (click)="form().setOwner('black')">Schwarz</button>
       </div>
-      <span class="muted small">Spieler von {{ clubName() }} und deine Seite werden standardmäßig durch „{{ anon() }}“ ersetzt — dann wird weder
+      <span class="muted small">Spieler von {{ clubName() }} und deine Seite werden standardmäßig durch „{{ anon() }}“ ersetzt – dann wird weder
         gespeichert, wer dahinter steht, noch wer hochgeladen hat.</span>
     </div>
 

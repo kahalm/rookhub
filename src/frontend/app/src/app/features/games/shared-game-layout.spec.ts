@@ -132,7 +132,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   describe('Kopf im echten Fenster (d15)', () => {
     const MENU = '<button class="game-menu" style="width:48px;height:48px">⋮</button>';
     const btn = (cls: string, width: number) => `<button class="${cls}" style="width:${width}px;height:40px">x</button>`;
-    const REASON = '<p class="analyze-no-engine">Gerade steht keine Engine bereit — versuch es später noch einmal.</p>';
+    const REASON = '<p class="analyze-no-engine">Gerade steht keine Engine bereit – versuch es später noch einmal.</p>';
     const PLAYERS = `<span class="pl"><strong>spielerin1</strong><span class="elo"> (Elo 1706)</span></span> –
       <span class="pl"><strong>langername2024</strong><span class="elo"> (Elo 1689)</span></span>`;
 

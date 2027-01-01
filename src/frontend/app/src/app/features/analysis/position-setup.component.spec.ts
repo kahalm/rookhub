@@ -102,7 +102,7 @@ describe('PositionSetupComponent', () => {
     } finally { el.remove(); }
   });
 
-  it('rastet ein: Brett und Figurenleisten an denselben Kanten, mittig; unter 300 px kleine Koordinaten, auf E-Ink keine', async () => {
+  it('rastet ein: Brett und Figurenleisten an denselben Kanten, mittig; unter 300 px kleine Koordinaten, auf E-Ink unter 340 px keine', async () => {
     await TestBed.configureTestingModule({
       imports: [PositionSetupComponent],
       providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })],
@@ -113,7 +113,7 @@ describe('PositionSetupComponent', () => {
     document.body.appendChild(el);
     try {
       fixture.detectChanges();
-      for (const [room, drawn] of [[366, 360], [372, 368], [400, 400], [300, 296], [210, 208]]) {
+      for (const [room, drawn] of [[366, 360], [372, 368], [400, 400], [344, 344], [339, 336], [306, 304], [300, 296], [210, 208]]) {
         el.style.width = `${room}px`;
         await new Promise(r => setTimeout(r, 80));
         const box = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
@@ -126,7 +126,7 @@ describe('PositionSetupComponent', () => {
         }
         expect(el.querySelector('.cg-wrap')!.classList.contains('cg-small')).withContext(`${room} px`).toBe(drawn < 300);
         document.documentElement.classList.add('eink');
-        expect(getComputedStyle(el.querySelector('coords')!).display === 'none').withContext(`${room} px E-Ink`).toBe(drawn < 300);
+        expect(getComputedStyle(el.querySelector('coords')!).display === 'none').withContext(`${room} px E-Ink`).toBe(drawn < 340);
         document.documentElement.classList.remove('eink');
       }
     } finally { document.documentElement.classList.remove('eink'); el.remove(); }

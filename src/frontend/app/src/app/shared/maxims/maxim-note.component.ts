@@ -32,8 +32,8 @@ import { ChessMaxim, ChessMaximsService, localizeMaxim, readerJump, sourcePlace 
           <li>
             @if (s.accessible) {
               <a [routerLink]="['/ebooks', s.ebookId]" [queryParams]="jump(s)" target="_blank" rel="noopener">
-                {{ s.author }} — <em>{{ s.title }}</em></a>
-            } @else { {{ s.author }} — <em>{{ s.title }}</em> }@if (s.year) { ({{ s.year }})}
+                {{ s.author }} – <em>{{ s.title }}</em></a>
+            } @else { {{ s.author }} – <em>{{ s.title }}</em> }@if (s.year) { ({{ s.year }})}
             @if (s.page) { <span class="where">· {{ 'maxims.page' | translate: { page: s.page } }}</span> }
             @else if (where(s); as w) { <span class="where">· {{ w }}</span> }
             @if (s.quote) { <q>{{ s.quote }}</q> }

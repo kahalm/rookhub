@@ -11,6 +11,7 @@ import { isInfoLineGame } from './repertoire-info-line.util';
 import { CourseNote, OwnNotes, annotate, splitNotes, withNotes } from './take/own-notes';
 import { isOwnLine } from '../../shared/own-line-tag';
 import { startNumbering } from './repertoire-move-format.util';
+import { numberedFrom } from '../../shared/chess/move-number';
 
 export interface RepertoireLine {
   gameIndex: number;
@@ -124,23 +125,13 @@ export class RepertoireViewerService {
   private buildLine(game: ParsedGame, index: number, isInfo: boolean): RepertoireLine {
     const moves = game.moves;
     // Nummerierung ab der Startstellung des Abschnitts: eine Linie mit [FEN] (z. B. eine Übung aus einer Modellpartie)
-    // zeigt „11. d3 Nf6 12. …" statt „1. d3 Nf6 2. …".
+    // zeigt „11.d3 Nf6 12.…“ statt „1.d3 Nf6 2.…“.
     const { side, fullMove } = startNumbering(game.fens[0]);
-    const summaryMoves: string[] = [];
-    let num = fullMove;
-    let toMove = side;
-    for (let i = 0; i < Math.min(moves.length, 8); i++) {
-      if (toMove === 'w') summaryMoves.push(`${num}.`);
-      else if (i === 0) summaryMoves.push(`${num}…`);
-      summaryMoves.push(moves[i].san);
-      if (toMove === 'b') num++;
-      toMove = toMove === 'w' ? 'b' : 'w';
-    }
-    if (moves.length > 8) summaryMoves.push('…');
+    const summary = numberedFrom(fullMove, side === 'w', moves.slice(0, 8).map(m => m.san)) + (moves.length > 8 ? ' …' : '');
 
     return {
       gameIndex: index,
-      summary: summaryMoves.join(' '),
+      summary,
       opening: game.headers['Opening'] || game.headers['ECO'] || '',
       white: game.headers['White'] || '?',
       black: game.headers['Black'] || '?',

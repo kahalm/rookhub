@@ -58,7 +58,7 @@ function orNull(value: string | null | undefined): string | null {
       <form class="sheet form" (submit)="$event.preventDefault(); save()">
         <header class="sheet-head"><h1>{{ member() ? 'Blatt ändern' : (form().isTrainer ? 'Trainer anlegen' : 'Kind anlegen') }}</h1></header>
         @if (lastSaved(); as s) {
-          <p class="ok saved-note" role="status"><a [routerLink]="['/kind', s.id]">{{ s.name }}</a> ist gespeichert — hier ist das nächste Blatt.</p>
+          <p class="ok saved-note" role="status"><a [routerLink]="['/kind', s.id]">{{ s.name }}</a> ist gespeichert – hier ist das nächste Blatt.</p>
         }
         <div class="kind-pick" role="radiogroup" aria-label="Kind oder Trainer">
           <label class="check"><input type="radio" name="isTrainer" [checked]="!form().isTrainer" (change)="set('isTrainer', false)"> Kind</label>
@@ -236,7 +236,7 @@ function orNull(value: string | null | undefined): string | null {
               @for (a of m.attendance.recent; track a.sessionId) {
                 <!-- UI-Sweep 2026-10-11 (r2-c-attendance-da): der Stand nur als Zeichen (Klartext im aria-label), Gruppe abgesetzt -->
                 <li><span class="cell" [class]="a.status" role="img" [attr.aria-label]="label(a.status)">{{ mark(a.status) }}</span>
-                  {{ weekdayDate(a.date) }} <span class="muted">· {{ a.group }}{{ a.topic ? ' — ' + a.topic : '' }}</span></li>
+                  {{ weekdayDate(a.date) }} <span class="muted">· {{ a.group }}{{ a.topic ? ' – ' + a.topic : '' }}</span></li>
               }
             </ul>
           } @else { <p class="muted">Noch keine Einheit erfasst.</p> }
@@ -266,7 +266,7 @@ function orNull(value: string | null | undefined): string | null {
               <span class="link-pair"><button type="button" class="btn-link" [disabled]="busy()" (click)="newCode()">Neuen Code erzeugen</button>
               <button type="button" class="btn-link danger" [disabled]="busy()" (click)="unlink()">Code verwerfen</button></span></p>
           } @else {
-            <p>Hat das Kind ein RookHub- oder KidHub-Konto? Mit einem Code verknüpft es sich selbst — danach steht hier, wie viel es trainiert.</p>
+            <p>Hat das Kind ein RookHub- oder KidHub-Konto? Mit einem Code verknüpft es sich selbst – danach steht hier, wie viel es trainiert.</p>
             <button type="button" class="btn slim new-code" [disabled]="busy()" (click)="newCode()">Code erzeugen</button>
           }
         </section>
@@ -523,7 +523,7 @@ export class MemberPageComponent implements OnInit {
     }
     const birth = parseBirth(this.birthText());
     if (!birth) {
-      this.needField('birth', 'Das Geburtsdatum ist so nicht lesbar. Schreib es wie 12.3.2015 — oder nur den Jahrgang, 2015.');
+      this.needField('birth', 'Das Geburtsdatum ist so nicht lesbar. Schreib es wie 12.3.2015 – oder nur den Jahrgang, 2015.');
       return;
     }
     const fideId = orNull(f.fideId);
@@ -585,7 +585,7 @@ export class MemberPageComponent implements OnInit {
 
   async remove(): Promise<void> {
     const m = this.member();
-    if (!m || !(await firstValueFrom(this.confirm.ask(`Das Blatt von ${fullName(m)} löschen — mit Kontakten, Notizen und Anwesenheit? Das lässt sich nicht rückgängig machen.`, undefined, { confirm: 'Löschen' })))) return;
+    if (!m || !(await firstValueFrom(this.confirm.ask(`Das Blatt von ${fullName(m)} löschen – mit Kontakten, Notizen und Anwesenheit? Das lässt sich nicht rückgängig machen.`, undefined, { confirm: 'Löschen' })))) return;
     await this.run(async () => {
       await this.api.deleteMember(m.id);
       void this.router.navigateByUrl('/');

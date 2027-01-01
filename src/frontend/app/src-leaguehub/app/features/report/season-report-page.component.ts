@@ -260,7 +260,7 @@ const KIND_PUBLIC: Record<string, string> = {
         @if (internal() && r.tasks.length) {
           <section class="panel" id="sr-aufgaben">
             <h2>Trainingsaufgaben aus den eigenen Partien</h2>
-            <p class="muted small">Stellung vor dem eigenen Fehler — du bist am Zug, finde den besseren Zug.</p>
+            <p class="muted small">Stellung vor dem eigenen Fehler – du bist am Zug, finde den besseren Zug.</p>
             @for (pt of r.tasks; track pt.playerKey) {
               <details class="sr-tasks">
                 <summary><h3>{{ pt.player }} <span class="muted small">{{ pt.items.length }} Aufgabe{{ pt.items.length === 1 ? '' : 'n' }}</span></h3></summary>
@@ -340,7 +340,7 @@ const KIND_PUBLIC: Record<string, string> = {
         @if (isAdmin) {
           <section class="panel sr-admin">
             <h2>Texte ({{ edition() === 'internal' ? 'intern' : 'öffentlich' }})</h2>
-            <p class="small">@if (doc(); as d) { Stand {{ stamp(d) }}@if (d.model) { · {{ d.model }}@if (d.effort) { ({{ d.effort }})}} } @else { Noch keine Texte — alle Zahlen oben sind berechnet. }</p>
+            <p class="small">@if (doc(); as d) { Stand {{ stamp(d) }}@if (d.model) { · {{ d.model }}@if (d.effort) { ({{ d.effort }})}} } @else { Noch keine Texte – alle Zahlen oben sind berechnet. }</p>
             <label class="btn-sec sr-upload">JSON hochladen<input type="file" accept="application/json,.json" (change)="upload($event)" hidden /></label>
             @if (doc()) { <button type="button" class="btn-link" (click)="removeTexts()">Texte löschen</button> }
             @if (adminMsg(); as msg) { <p class="small" role="status">{{ msg }}</p> }

@@ -43,10 +43,10 @@ import { AuthService } from '@rh/core/auth.service';
         @if (g.source === 'club' && g.clubGameId && (!shareToken() || shared())) {
           @if (rookHub) {
             <button type="button" class="btn-link bg-analysis" (click)="analyse(g.clubGameId, $event)" (auxclick)="analyse(g.clubGameId, $event)"
-                    title="Analyse — RookHubs Partieseite mit Bewertungskurve, Fehlern und Zug-Klassen">Analyse</button>
+                    title="Analyse – RookHubs Partieseite mit Bewertungskurve, Fehlern und Zug-Klassen">Analyse</button>
             @if (g.hasSummary) {
               <button type="button" class="btn-link bg-summary" (click)="summary(g.clubGameId)"
-                      title="Zusammenfassung — die Partie als Text mit Diagrammen (RookHub)">Zusammenfassung</button>
+                      title="Zusammenfassung – die Partie als Text mit Diagrammen (RookHub)">Zusammenfassung</button>
             }
           }
           @if (g.canEdit && !shareToken()) {
@@ -160,7 +160,7 @@ export class BoardGameComponent {
     try {
       if (token) {
         const p = await this.api.sharedPgn(token, this.board());
-        if (p) this.pgn.set(p); else this.error.set('Die Partie ist nicht mehr da — bitte neu laden.');
+        if (p) this.pgn.set(p); else this.error.set('Die Partie ist nicht mehr da – bitte neu laden.');
       } else if (g.source === 'club' && g.clubGameId) {
         const d = await this.api.clubGame(g.clubGameId);
         this.loadMarks(g.clubGameId);
@@ -168,7 +168,7 @@ export class BoardGameComponent {
         this.pgn.set(d.pgn);
       } else {
         const p = await this.api.fixturePgn(this.tnr(), this.round(), this.team(), this.board());
-        if (p) this.pgn.set(p); else this.error.set('Die Partie ist nicht mehr da — bitte neu laden.');
+        if (p) this.pgn.set(p); else this.error.set('Die Partie ist nicht mehr da – bitte neu laden.');
       }
     } catch {
       this.error.set('Die Partie konnte nicht geladen werden.');

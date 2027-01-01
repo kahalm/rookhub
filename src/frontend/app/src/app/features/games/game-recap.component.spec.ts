@@ -108,4 +108,35 @@ describe('GameRecapComponent', () => {
     expect(host.classList).toContain('has-text');
     http.verify();
   });
+
+  it('veralteter Text: bleibt stehen, bis der neue ohne Neuladen erscheint', () => {
+    jasmine.clock().install();
+    try {
+      const http = TestBed.inject(HttpTestingController);
+      const shown = () => host.querySelector('p.recap .clamp-text')!.textContent;
+      const answer = (text: string, pending: boolean) => {
+        http.expectOne('/api/games/4/recap').flush({ available: true, hasAnalysis: true, text, pending });
+        fixture.detectChanges();
+      };
+      fixture.componentRef.setInput('own', true);
+      fixture.componentRef.setInput('gameId', 4);
+      fixture.componentRef.setInput('analysisDone', true);
+      fixture.detectChanges();
+      answer('Alt.', true);
+      expect(shown()).toBe('Alt.');
+
+      jasmine.clock().tick(15_000);
+      answer('Alt.', true);
+      expect(shown()).toBe('Alt.');
+
+      jasmine.clock().tick(15_000);
+      answer('Neu.', false);
+      expect(shown()).toBe('Neu.');
+
+      jasmine.clock().tick(60_000);
+      http.expectNone('/api/games/4/recap');
+    } finally {
+      jasmine.clock().uninstall();
+    }
+  });
 });

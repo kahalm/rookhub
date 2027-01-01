@@ -23,7 +23,7 @@ describe('club-format', () => {
     expect(importSummary({ ...base, mine: { added: 1, present: 0, missing: 0 } })).toBe('1 Partie übernommen. Auch in deinen Partien gespeichert.');
     expect(importSummary({ ...base, mine: { added: 0, present: 1, missing: 0 } })).toContain('Sie war schon in deinen Partien.');
     expect(importSummary({ ...base, mine: { added: 0, present: 0, missing: 1 } }))
-      .toContain('In deine Partien ließ sie sich nicht legen — in der Vereins-Datenbank ist alles gespeichert.');
+      .toContain('In deine Partien ließ sie sich nicht legen – in der Vereins-Datenbank ist alles gespeichert.');
     expect(mineCopyText({ added: 2, present: 1, missing: 0 })).toBe('2 auch in deinen Partien gespeichert, 1 waren schon dort.');
     expect(mineCopyText({ added: 1, present: 0, missing: 2 })).toContain('2 von 3 ließen sich nicht in deine Partien legen');
   });
@@ -50,7 +50,7 @@ describe('club-format', () => {
     const r = scanAvailability(s, new Date('2026-09-28T10:00:00Z'));
     expect(r.ok).toBeFalse();
     expect(r.text).toContain('das nächste ab');
-    expect(r.text).toContain('Ein Formular je 24 Stunden — erreicht');
+    expect(r.text).toContain('Ein Formular je 24 Stunden – erreicht');
     expect(scanAvailability({ ...s, dailyLimit: 10, usedToday: 3 }).text).toContain('10 Formulare je 24 Stunden (heute: 3 von 10)');
     expect(scanAvailability({ ...s, usedToday: 0, blocked: 'anonDailyLimit' }).ok).toBeFalse();
     const failed = scanAvailability({ ...s, usedToday: 0, blocked: 'failedLimit' }, new Date('2026-09-28T10:00:00Z'));

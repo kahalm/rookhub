@@ -42,8 +42,8 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
                   @for (s of m.sources; track $index) {
                     <li>
                       @if (s.accessible) {
-                        <a [routerLink]="['/ebooks', s.ebookId]" [queryParams]="jump(s)">{{ s.author }} — <em>{{ s.title }}</em></a>
-                      } @else { <span>{{ s.author }} — <em>{{ s.title }}</em></span> }
+                        <a [routerLink]="['/ebooks', s.ebookId]" [queryParams]="jump(s)">{{ s.author }} – <em>{{ s.title }}</em></a>
+                      } @else { <span>{{ s.author }} – <em>{{ s.title }}</em></span> }
                       @if (s.year) { <span class="where"> ({{ s.year }})</span> }
                       @if (s.page) { <span class="where"> · {{ 'maxims.page' | translate: { page: s.page } }}</span> }
                       @else if (where(s); as w) { <span class="where"> · {{ w }}</span> }

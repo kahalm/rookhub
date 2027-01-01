@@ -297,8 +297,8 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     cmp.setSide('weak');
     begin(cmp, { fen: '4k3/R7/8/3K4/3B4/8/8/3r4 b - - 0 1', user: 'b' }); await settle();
     move(f, 'e8', 'd8');
-    expect(text(el.querySelector('.status h2 span'))).toBe('1… Kd8 verschenkt das Remis.');
-    expect(text(el.querySelector('.moves .pair'))).toBe('1… Kd8');
+    expect(text(el.querySelector('.status h2 span'))).toBe('1…Kd8 verschenkt das Remis.');
+    expect(text(el.querySelector('.moves .pair'))).toBe('1…Kd8');
   });
 
   it('passt das Matt nicht mehr in die 50-Züge-Regel, behauptet die Meldung keine Tatsache; danach steht der Hinweis bei der Aufgabe', async () => {
@@ -306,7 +306,7 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     cmp.setSide('weak');
     begin(cmp, { fen: '3r4/8/8/8/5KQ1/8/8/4k3 b - - 90 46', user: 'b' }); await settle();
     move(f, 'd8', 'd3');
-    expect(text(el.querySelector('.status h2 span'))).toBe('46… Td3 gibt das theoretische Remis auf.');
+    expect(text(el.querySelector('.status h2 span'))).toBe('46…Td3 gibt das theoretische Remis auf.');
     expect(text(el.querySelector('.status p'))).toContain('länger, als die 50-Züge-Regel noch zulässt');
     (el.querySelector('.on') as HTMLButtonElement).click(); await settle();
     expect(text(el.querySelector('.late'))).toContain('Fällt vorher keine Figur, wird es remis.');

@@ -552,7 +552,7 @@ describe('ClubGamesPageComponent', () => {
     flushMicrotasks();
     fixture.detectChanges();
     expect(el.querySelector('.edit-row .pairing-full')?.textContent)
-      .toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) — Binder, Moriz – Hengl, Philip');
+      .toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) · Binder, Moriz – Hengl, Philip');
   }));
 
   // 0.832.0: vorläufige Zuordnung zur laufenden Runde — Hinweis „vorläufig" + „Bestätigen" (wer bearbeiten darf, also mit leagueGameId).

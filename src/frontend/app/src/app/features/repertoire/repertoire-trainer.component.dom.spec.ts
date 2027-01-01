@@ -217,7 +217,7 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     s.phase = 'FEEDBACK'; s.outcome = 'tolerated';
     lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
     const p = el.querySelector('.feedback.tolerated p') as HTMLElement;
-    p.lastChild!.textContent = ' Nicht im Repertoire — nochmal versuchen oder Lösung zeigen.';
+    p.lastChild!.textContent = ' Nicht im Repertoire – nochmal versuchen oder Lösung zeigen.';
     p.style.width = '260px';
     expect(p.offsetHeight).withContext('zweizeilig').toBeGreaterThan(30);
     expect(p.querySelector('mat-icon')!.getBoundingClientRect().width).toBe(24);

@@ -234,7 +234,7 @@ describe('StandingsTableComponent', () => {
   });
 
   it('Erklärsatz: der Gedankenstrich bricht nie an den Zeilenanfang um', () => {
-    expect(render(OPEN).querySelector('.st-note')!.textContent).toContain('Saisonende\xa0— Bereich');
+    expect(render(OPEN).querySelector('.st-note')!.textContent).toContain('Saisonende\xa0– Bereich');
   });
 
   it('Platzspalte nur so breit wie ihr Inhalt, auch mit aufgeklappter Verteilung', () => {

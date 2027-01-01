@@ -18,6 +18,7 @@ import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { numberedMove } from '../../shared/chess/move-number';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { analysisTitle } from './analysis-title.util';
 import { PctPipe } from '../../shared/format/pct';
@@ -310,7 +311,7 @@ export class GameAnalysisDetailComponent implements OnInit, OnDestroy {
   get label(): string {
     const p = this.positions[this.index];
     if (!p) return this.translate.instant('gameAnalysis.startPosition');
-    return `${p.moveNumber}${p.white ? '.' : '…'} ${localizeSan(p.san, this.translate.currentLang())}`;
+    return numberedMove(p.moveNumber, p.white, localizeSan(p.san, this.translate.currentLang()));
   }
 
   /** Titel ohne PGN-Platzhalter („? – ?" → „Ohne Titel", v1-rk-analysis-pgn-placeholder-title). */

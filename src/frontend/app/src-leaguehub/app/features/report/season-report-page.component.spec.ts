@@ -338,8 +338,8 @@ describe('ReportTaskComponent', () => {
     await fx.whenStable();
     expect(el.querySelector('.rtask-fb.ok')?.textContent).toContain('Richtig!');
     expect(el.textContent).toContain('Besser: 2…Sc6');
-    expect(el.textContent).toContain('Linie: 2… Sc6 3. d4 cxd4');
-    expect(el.textContent).toContain('danach 3. d4');
+    expect(el.textContent).toContain('Linie: 2…Sc6 3.d4 cxd4');
+    expect(el.textContent).toContain('danach 3.d4');
     expect(el.textContent).toContain('Merksatz: Ungedeckte Figuren fallen');
     c.retry();
     await fx.whenStable();
@@ -404,6 +404,6 @@ describe('Saisonbericht-Formate', () => {
     expect([pts(0), pts(0.5), pts(2.5), pts(3), pts(null)]).toEqual(['0', '½', '2½', '3', '–']);
     expect(moveText(TASK.fen, 'Nc6')).toBe('2…Sc6');
     expect(moveText('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', 'Nf3')).toBe('1.Sf3');
-    expect(lineText(TASK.fen, ['Nc6', 'Bb5'])).toBe('2… Sc6 3. Lb5');
+    expect(lineText(TASK.fen, ['Nc6', 'Bb5'])).toBe('2…Sc6 3.Lb5');
   });
 });

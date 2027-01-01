@@ -177,7 +177,7 @@ describe('SheetEngineComponent', () => {
       { multipv: 1, depth: 12, scoreType: 'cp', score: 30, evalText: '+0.30', pvUci: ['g1f3', 'g8f6'] },
     ] });
     f.detectChanges();
-    expect(f.nativeElement.querySelector('.se-san').textContent).toContain('1. Sf3 Sf6');
+    expect(f.nativeElement.querySelector('.se-san').textContent).toContain('1.Sf3 Sf6');
     expect(arrows[arrows.length - 1]).toEqual([{ from: 'g1', to: 'f3', brush: 'blue' }]);
     f.componentRef.setInput('fen', AFTER_E4);
     f.detectChanges();

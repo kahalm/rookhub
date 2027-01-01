@@ -87,7 +87,7 @@ describe('AnalysisJobsComponent', () => {
     http.expectOne('/api/analysis-jobs').flush([job(1, { title: 'Testdorf – Musterstadt · 15s Ne5' }), job(2)]);
     fixture.detectChanges();
     const titles = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button.job-open'), b => b.textContent!.replace(/\s+/g, ' ').trim());
-    expect(titles).toEqual(['Testdorf – Musterstadt · 15… Se5', 'Ohne Titel']);
+    expect(titles).toEqual(['Testdorf – Musterstadt · 15…Se5', 'Ohne Titel']);
   });
 
   it('Grund einer Pause steht in der Oberflächensprache; Abzeichen auf E-Ink mit Rahmen', async () => {
@@ -355,8 +355,8 @@ describe('AnalysisJobsComponent', () => {
     c.toggle(c.jobs[0]);
     fixture.detectChanges();
     expect(c.expandedId).toBe(1);
-    expect(c.linesOf(c.jobs[0]).map(l => l.san)).toEqual(['1. e4 e5', '1. d4']);
-    expect(fixture.nativeElement.textContent).toContain('1. e4 e5');
+    expect(c.linesOf(c.jobs[0]).map(l => l.san)).toEqual(['1.e4 e5', '1.d4']);
+    expect(fixture.nativeElement.textContent).toContain('1.e4 e5');
 
     c.editDepth = 40;
     c.save(c.jobs[0]);

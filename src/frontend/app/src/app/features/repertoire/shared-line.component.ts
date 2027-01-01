@@ -25,6 +25,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { AuthService } from '../../core/auth.service';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { spokenNotation } from '../../shared/chess/san-notation';
+import { numberedMove } from '../../shared/chess/move-number';
 
 /** Öffentliche Nur-Ansehen-Seite einer geteilten Repertoire-Linie (Route <c>/l/:token</c>, kein Login nötig), in der Leseansicht. */
 @Component({
@@ -191,7 +192,7 @@ export class SharedLineComponent implements OnInit {
     this.reading.load(readingOf(this.games[index], this.raw[index]));
   }
 
-  /** Eintrag der Linienauswahl: „3. Sizilianisch, Najdorf — 6. Lg5“ (Titel + letzter Zug, damit gleiche Titel unterscheidbar sind). */
+  /** Eintrag der Linienauswahl: „3. Sizilianisch, Najdorf — 6.Lg5“ (Titel + letzter Zug, damit gleiche Titel unterscheidbar sind). */
   lineLabel(index: number): string {
     const g = this.games[index];
     if (!g) return '';
@@ -204,8 +205,8 @@ export class SharedLineComponent implements OnInit {
       const fullmove = Number(parts[5]) || 0;
       // fens[i] = Stellung VOR Halbzug i → Zugnummer + wer zieht; Schwarz ⇒ „N…Sf6“.
       const san = localizeSan(last.san, this.translate.currentLang(), spokenNotation());   // Eintrag der Auswahl: wird vorgelesen
-      lastText = parts[1] === 'b' ? `${fullmove}…${san}` : `${fullmove}. ${san}`;
+      lastText = numberedMove(fullmove, parts[1] !== 'b', san);
     }
-    return [`${index + 1}.`, title, lastText ? `— ${lastText}` : ''].filter(Boolean).join(' ');
+    return [`${index + 1}.`, title, lastText ? `– ${lastText}` : ''].filter(Boolean).join(' ');
   }
 }

@@ -16,6 +16,7 @@ import { LevelPlayComponent } from './features/levels/level-play.component';
 import { EndlessPlayComponent } from './features/endless/endless-play.component';
 import { KidsPuzzleComponent } from './shared/kids-puzzle.component';
 import { readCoords } from '@rh/testing/board-coords';
+import { setEinkActive } from '@rh/core/eink';
 
 type Rgba = [number, number, number, number];
 
@@ -189,6 +190,26 @@ describe('KidHub: Kontrast der Knoepfe mit Schrift', () => {
       expect(r.own).withContext(msg).toBeGreaterThan(r.other);
       expect(r.own).withContext(msg).toBeGreaterThanOrEqual(r.onDark ? 4 : 4.5);
     }
+  });
+
+  // d16-rk-eink-koordinaten-brett-306px: dieselbe Grenze wie in RookHub, auch mit den eigenen Koordinaten-Stilen.
+  it('Brett-Koordinaten: im E-Ink-Modus erst ab 340 px gezeichneter Breite', async () => {
+    await go('/levels/1');
+    const host = el('app-puzzle-board');
+    const shown = () => Array.from(host.querySelectorAll('.cg-wrap coords')).map(c => getComputedStyle(c).display !== 'none');
+    try {
+      for (const [room, eink] of [[306, false], [339, false], [344, true]] as const) {
+        host.style.cssText = `display:block;width:${room}px`;
+        // Erst wenn das Brett nachgezogen hat (ResizeObserver + Bild), unter Last auch länger.
+        for (let i = 0; i < 40 && Math.abs(parseFloat(el('app-puzzle-board .cg-wrap').style.width) - Math.floor(room / 8) * 8) > 0.1; i++) {
+          await new Promise(r => setTimeout(r, 50));
+        }
+        expect(shown()).withContext(`${room} px`).toEqual([true, true]);
+        setEinkActive(true);
+        expect(shown()).withContext(`${room} px E-Ink`).toEqual([eink, eink]);
+        setEinkActive(false);
+      }
+    } finally { setEinkActive(false); }
   });
 
   // b1-k-koordinate-auf-auswahlfeld: dunkle Koordinate auf dem grünen Auswahlfeld (blau-hell + rgba(20,85,30,.5)

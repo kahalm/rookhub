@@ -94,7 +94,7 @@ export function statusMark(status: Status | null): string {
             <span>Ein Datum antippen, um die Einheit zu ändern.</span>
           </p>
         } @else {
-          <p class="muted small">Noch keine Einheit erfasst — mit „Anwesenheit abhaken“ entsteht die erste.</p>
+          <p class="muted small">Noch keine Einheit erfasst – mit „Anwesenheit abhaken“ entsteht die erste.</p>
         }
       }
 
@@ -174,7 +174,7 @@ export function statusMark(status: Status | null): string {
                   <li>{{ t.username }} <button type="button" class="btn-link danger" [disabled]="busy()" (click)="removeTrainer(t.userId)">entfernen</button></li>
                 }
               </ul>
-            } @else { <p class="muted">Noch kein Konto zugeteilt — die Gruppe sieht nur die Leitung.</p> }
+            } @else { <p class="muted">Noch kein Konto zugeteilt – die Gruppe sieht nur die Leitung.</p> }
             <div class="note-form mt">
               <label class="field"><span>Benutzername des Kontos</span>
                 <input class="trainer-name" autocomplete="off" maxlength="100" [value]="trainerName()"
@@ -291,7 +291,7 @@ export class GroupPageComponent implements OnInit {
 
   async deleteGroup(): Promise<void> {
     const g = this.group();
-    if (!g || !(await firstValueFrom(this.confirm.ask(`Die Gruppe „${g.name}“ löschen — mit allen Einheiten und der Anwesenheit? Die Kinder bleiben in der Kartei.`, undefined, { confirm: 'Löschen' })))) return;
+    if (!g || !(await firstValueFrom(this.confirm.ask(`Die Gruppe „${g.name}“ löschen – mit allen Einheiten und der Anwesenheit? Die Kinder bleiben in der Kartei.`, undefined, { confirm: 'Löschen' })))) return;
     await this.run(async () => {
       await this.api.deleteGroup(g.id);
       void this.router.navigateByUrl('/gruppen');

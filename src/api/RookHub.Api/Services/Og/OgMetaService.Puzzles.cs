@@ -109,7 +109,7 @@ public partial class OgMetaService
         Boards = [new OgDiagram(fen, flip)],
         Kicker = "Chess position",
         ToMoveWhite = FenFields.WhiteToMove(fen),
-        Lines = ["Analyse it on RookHub — no account needed"],
+        Lines = ["Analyse it on RookHub – no account needed"],
     };
 
     private async Task<Models.WeeklyPost?> PublishedWeeklyAsync(string id, CancellationToken ct)
@@ -156,7 +156,7 @@ public partial class OgMetaService
                 if (b is null) return null;
                 var (pos, _) = SolverPosition(b.Fen, b.Moves, b.StartPly);
                 var title = !string.IsNullOrWhiteSpace(b.BookTitle) ? b.BookTitle! : "Chess puzzle";
-                return new OgPage(title, $"{SideToMove(pos)} — find the best move on RookHub", $"{img}?c={CardVersion}", canonical);
+                return new OgPage(title, $"{SideToMove(pos)} – find the best move on RookHub", $"{img}?c={CardVersion}", canonical);
             }
             case "daily":
             {
@@ -166,7 +166,7 @@ public partial class OgMetaService
                 var (pos, _) = SolverPosition(d.Fen, d.Moves, d.StartPly);
                 // „today" bekäme sonst eine Woche lang dasselbe Bild (immutable) — die Adresse trägt das Datum.
                 var dated = $"{baseUrl}/api/og/img/daily/{date:yyyyMMdd}.png?c={CardVersion}";
-                return new OgPage($"Daily puzzle {date:yyyy-MM-dd}", $"{SideToMove(pos)} — solve today's puzzle on RookHub", dated, canonical);
+                return new OgPage($"Daily puzzle {date:yyyy-MM-dd}", $"{SideToMove(pos)} – solve today's puzzle on RookHub", dated, canonical);
             }
             case "weekly":
             {
@@ -178,7 +178,7 @@ public partial class OgMetaService
             case "position":
             {
                 if (ParsePositionId(id) is not { } p) return null;
-                return new OgPage($"Chess position · {SideToMove(p.Fen)}", "Analyse this position on RookHub — no account needed",
+                return new OgPage($"Chess position · {SideToMove(p.Fen)}", "Analyse this position on RookHub – no account needed",
                     $"{img}?c={CardVersion}", canonical);
             }
         }

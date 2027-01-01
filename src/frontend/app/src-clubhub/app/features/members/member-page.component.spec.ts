@@ -461,7 +461,7 @@ describe('MemberPageComponent (Karteiblatt)', () => {
     // UI-Sweep 2026-10-11 (r2-c-attendance-da): „✓ Fr 25.09.2026 · Anfänger — Gabel" — der Stand nur als Zeichen (aria-label)
     const att = Array.from(el().querySelectorAll('.notes li')).find(li => li.querySelector('.cell'))!;
     expect(att.querySelector('.cell')!.getAttribute('aria-label')).toBe('da');
-    expect(att.textContent!.replace(/\s+/g, ' ').trim()).toBe('✓ Fr 25.09.2026 · Anfänger — Gabel');
+    expect(att.textContent!.replace(/\s+/g, ' ').trim()).toBe('✓ Fr 25.09.2026 · Anfänger – Gabel');
     expect(el().textContent).toContain('kann die Gabel');
     expect(api.progress).not.toHaveBeenCalled();                                         // nicht verknüpft → kein Abruf
   });

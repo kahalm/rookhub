@@ -153,6 +153,6 @@ async function loadLang(lang: string): Promise<any> {
 describe('friends.revenge.hint (d5)', () => {
   it('deutsch: „Puzzles, die {{name}} noch nicht lösen konnte …“', async () => {
     expect((await loadLang('de')).friends.revenge.hint)
-      .toBe('Puzzles, die {{name}} noch nicht lösen konnte — knack sie und mach es besser!');
+      .toBe('Puzzles, die {{name}} noch nicht lösen konnte – knack sie und mach es besser!');
   });
 });

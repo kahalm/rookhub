@@ -104,7 +104,7 @@ describe('MissingTournamentDialogComponent', () => {
     });
     TestBed.inject(TranslateService).setTranslation('de', { tournamentDirectory: { missing: {
       link: 'Link auf die offizielle Seite',
-      linkHint: 'Verbandskalender, Vereinsseite, Seite der Turnierreihe — je offizieller, desto besser',
+      linkHint: 'Verbandskalender, Vereinsseite, Seite der Turnierreihe – je offizieller, desto besser',
       message: 'Anmerkung',   // UI-Sweep 2026-11-10 (d10-t-freiwillig-im-label): ohne „(freiwillig)“
       messagePlaceholder: 'Sonst noch etwas, das wir wissen sollten?',
     } } });

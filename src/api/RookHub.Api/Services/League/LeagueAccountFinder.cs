@@ -78,7 +78,7 @@ public sealed partial class LeagueAccountFinder
         var text = $"{label ?? "Online-Wertung"} {r} liegt {(d >= 0 ? $"{d} über" : $"{-d} unter")} der Elo {e}";
         return RatingFits(r, e)
             ? (ScoreRatingFit, $"{text} (optimal: {FitMin}–{FitMax} darüber)")
-            : (ScoreRatingWeak, $"{text} (Treffer, aber schwächer — optimal wären {FitMin}–{FitMax} darüber)");
+            : (ScoreRatingWeak, $"{text} (Treffer, aber schwächer – optimal wären {FitMin}–{FitMax} darüber)");
     }
 
     /// <param name="Local">Spieler einer Liga (Vorgabe): das Land seiner Region ist als Land immer erlaubt, ein Ort der Region zählt.

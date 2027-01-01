@@ -138,7 +138,7 @@ html:root .tomove-dot.black { background: #000; border: 2px solid color-mix(in s
   padding-right: 3px;
 }
 /* Kleine Bretter, 200 bis unter 300 px (Klasse aus markSmallBoard): auf 25–37 px breiten Feldern reicht die Figur bis in die
-   Ecke, 11 px lagen auf ihr (d15-rk-koordinaten-kleine-bretter, DESIGN 5.12). Im E-Ink-Modus ganz ohne (_eink.scss). */
+   Ecke, 11 px lagen auf ihr (d15-rk-koordinaten-kleine-bretter, DESIGN 5.12). Im E-Ink-Modus unter 340 px ganz ohne (_eink.scss). */
 .cg-wrap.cg-small coords { font-size: 9px; }
 .cg-wrap.cg-small coords.ranks { left: 1px !important; }
 .cg-wrap.cg-small coords.files { bottom: 0 !important; }

@@ -250,7 +250,7 @@ export class EbookListComponent implements OnInit, OnDestroy {
   bookTitle(book: Ebook): string { return ebookDisplayTitle(book, this.translate.currentLang()); }
   bookTitleTooltip(book: Ebook): string {
     const shown = this.bookTitle(book);
-    return shown === book.title ? shown : `${shown} — ${book.title}`;
+    return shown === book.title ? shown : `${shown} – ${book.title}`;
   }
 
   /** „Eigene Sprachen“ ⇄ „Alle Sprachen“; eine gewählte Einzelsprache fällt dabei weg. */

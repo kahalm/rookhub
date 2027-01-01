@@ -17,13 +17,13 @@ export function moveCountText(plies: number): string {
  *  Liste; zur vorhandenen Partie führt in der Import-Übersicht ein Link. */
 export function reasonText(reason: string): string {
   switch (reason) {
-    case 'noLeaguePlayer': return 'Kein Spieler erkannt (weder in der Liga noch in der Megabase) — Namen korrigieren.';
-    case 'onlyOwnClub': return 'Nur Spieler des eigenen Vereins — nach dem Ersetzen bleibt kein Gegner übrig.';
+    case 'noLeaguePlayer': return 'Kein Spieler erkannt (weder in der Liga noch in der Megabase) – Namen korrigieren.';
+    case 'onlyOwnClub': return 'Nur Spieler des eigenen Vereins – nach dem Ersetzen bleibt kein Gegner übrig.';
     case 'notFound': return 'Diese Partie steht nicht (mehr) in der Datei.';
     case 'invalidUrl': return 'Das ist keine Adresse einer Lichess-Studie (lichess.org/study/…).';
     case 'lichessNotFound': return 'Diese Studie gibt es nicht oder sie ist nicht öffentlich.';
-    case 'lichessFailed': return 'Lichess hat gerade nicht geantwortet — bitte später noch einmal.';
-    case 'studyLimit': return 'Über diesen Teilen-Link sind heute schon genug Lichess-Studien geladen worden — bitte morgen oder angemeldet.';
+    case 'lichessFailed': return 'Lichess hat gerade nicht geantwortet – bitte später noch einmal.';
+    case 'studyLimit': return 'Über diesen Teilen-Link sind heute schon genug Lichess-Studien geladen worden – bitte morgen oder angemeldet.';
     case 'fromPosition': return 'Beginnt nicht in der Grundstellung.';
     case 'illegal': return 'Ein Zug ist nicht legal.';
     case 'noMoves': return 'Keine Züge.';
@@ -32,7 +32,7 @@ export function reasonText(reason: string): string {
     case 'invalidResult': return 'Unbekanntes Ergebnis.';
     case 'empty': return 'Kein PGN.';
     case 'tooLarge': return 'Zu groß (höchstens 5 Millionen Zeichen je Upload).';
-    case 'shareLimit': return 'Über den Teilen-Link gehen höchstens 50 Partien je Upload und 200 je Tag — den Rest bitte angemeldet oder morgen.';
+    case 'shareLimit': return 'Über den Teilen-Link gehen höchstens 50 Partien je Upload und 200 je Tag – den Rest bitte angemeldet oder morgen.';
     default: return 'Nicht übernommen.';
   }
 }
@@ -45,8 +45,8 @@ export function importSummary(r: ClubImportResult, anon = 'Verein'): string {
   if (r.duplicates) parts.push(`${r.duplicates} schon da`);
   if (r.failed.length) parts.push(`${r.failed.length} nicht übernommen`);
   let s = parts.join(', ') + '.';
-  if (r.remembered) s += ` ${n(r.remembered, 'Namens-Zuordnung', 'Namens-Zuordnungen')} gemerkt — das nächste Mal erkennt LeagueHub sie von selbst.`;
-  if (r.truncated) s += ' Es wurden nur die ersten 500 Partien gelesen — den Rest bitte in einem zweiten Upload.';
+  if (r.remembered) s += ` ${n(r.remembered, 'Namens-Zuordnung', 'Namens-Zuordnungen')} gemerkt – das nächste Mal erkennt LeagueHub sie von selbst.`;
+  if (r.truncated) s += ' Es wurden nur die ersten 500 Partien gelesen – den Rest bitte in einem zweiten Upload.';
   if (r.mine) s += ' ' + mineCopyText(r.mine);
   return s;
 }
@@ -56,14 +56,14 @@ export function mineCopyText(m: MineCopy): string {
   const total = m.added + m.present + m.missing;
   if (m.missing) {
     return (total === 1 ? 'In deine Partien ließ sie sich nicht legen'
-      : `${m.missing} von ${total} ließen sich nicht in deine Partien legen`) + ' — in der Vereins-Datenbank ist alles gespeichert.';
+      : `${m.missing} von ${total} ließen sich nicht in deine Partien legen`) + ' – in der Vereins-Datenbank ist alles gespeichert.';
   }
   if (!m.added) return total === 1 ? 'Sie war schon in deinen Partien.' : 'Sie waren schon in deinen Partien.';
   return total === 1 ? 'Auch in deinen Partien gespeichert.'
     : `${m.added} auch in deinen Partien gespeichert${m.present ? `, ${m.present} waren schon dort` : ''}.`;
 }
 
-const FAILED_LIMIT = 'In den letzten 24 Stunden ließen sich fünf Fotos nicht lesen — bitte später mit einem scharfen Foto des ganzen Formulars versuchen';
+const FAILED_LIMIT = 'In den letzten 24 Stunden ließen sich fünf Fotos nicht lesen – bitte später mit einem scharfen Foto des ganzen Formulars versuchen';
 
 /** Absage beim Hochladen eines Formular-Fotos (Gründe aus ScoresheetScanService.CreateAsync). */
 export function uploadErrorText(err: unknown): string {
@@ -75,7 +75,7 @@ export function uploadErrorText(err: unknown): string {
     case 'tooManyPages': return 'Höchstens drei Fotos je Formular.';
     case 'dailyLimit': return 'Das Tageslimit für Formulare ist erreicht (siehe oben, ab wann es wieder geht).';
     case 'failedLimit': return `${FAILED_LIMIT}.`;
-    case 'anonDailyLimit': return 'Über Links wurden heute schon so viele Formulare eingelesen, wie am Tag gehen — bitte morgen wieder.';
+    case 'anonDailyLimit': return 'Über Links wurden heute schon so viele Formulare eingelesen, wie am Tag gehen – bitte morgen wieder.';
     case 'tooManyOpen': return 'Es werden gerade noch andere Formulare gelesen.';
     case 'userDailyBudget':
     case 'userMonthlyBudget':
@@ -121,13 +121,13 @@ export function scanStateText(s: ScoresheetScan): string {
 /** Kann gerade eingelesen werden — und wenn nicht, warum? */
 export function scanAvailability(s: ScoresheetStatus, now = new Date()): { ok: boolean; text: string } {
   if (!s.available) return { ok: false, text: 'Das Einlesen ist gerade nicht eingerichtet.' };
-  if (s.blocked === 'anonDailyLimit') return { ok: false, text: 'Über Links wurden heute schon alle Formulare des Tages eingelesen — bitte morgen wieder.' };
+  if (s.blocked === 'anonDailyLimit') return { ok: false, text: 'Über Links wurden heute schon alle Formulare des Tages eingelesen – bitte morgen wieder.' };
   if (s.blocked === 'failedLimit') { const when = nextTime(s, now); return { ok: false, text: `${FAILED_LIMIT}${when ? ` (wieder ab ${when})` : ''}.` }; }
   if (s.blocked) return { ok: false, text: 'Das Budget fürs Einlesen ist gerade aufgebraucht.' };
   const per = `${s.dailyLimit === 1 ? 'Ein Formular' : `${s.dailyLimit} Formulare`} je 24 Stunden`;
   if (!s.unlimited && s.usedToday >= s.dailyLimit) {
     const when = nextTime(s, now);
-    return { ok: false, text: `${per} — erreicht${when ? `, das nächste ab ${when}` : ''}.` };
+    return { ok: false, text: `${per} – erreicht${when ? `, das nächste ab ${when}` : ''}.` };
   }
   return { ok: true, text: s.unlimited ? 'Ohne Tageslimit (Admin).' : `${per} (heute: ${s.usedToday} von ${s.dailyLimit}).` };
 }

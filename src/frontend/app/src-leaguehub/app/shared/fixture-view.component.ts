@@ -60,7 +60,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
         @if (pairings().length && (e.status === 'played' || provisional() || hasClubGame())) {
           @if (e.status !== 'played' && provisional()) {
             <!-- 0.739.0, Wunsch 2026-10-10: die laufende Runde aus den zugeordneten Vereinspartien -->
-            <p class="muted small provisional-note">Aufstellung laut {{ shareToken() ? 'den hochgeladenen' : 'euren' }} Partien — vorläufig, bis chess-results die Runde bringt.</p>
+            <p class="muted small provisional-note">Aufstellung laut {{ shareToken() ? 'den hochgeladenen' : 'euren' }} Partien – vorläufig, bis chess-results die Runde bringt.</p>
           } @else if (e.status !== 'played') {
             <p class="muted small provisional-note">Ergebnisse folgen, sobald chess-results sie bringt.</p>
           }
@@ -94,7 +94,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                     }
                     @if (p.clubGameId && rookHub) {
                       <button type="button" class="icon-btn" (click)="openInRookHub(p.clubGameId, $event)" (auxclick)="openInRookHub(p.clubGameId, $event)"
-                              title="Analyse — RookHubs Partieseite mit Bewertungskurve, Fehlern und Zug-Klassen"
+                              title="Analyse – RookHubs Partieseite mit Bewertungskurve, Fehlern und Zug-Klassen"
                               [attr.aria-label]="'Analyse Brett ' + p.board">
                         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2"
                           stroke-linecap="round" stroke-linejoin="round" d="M3 3v18h18M7 15l4-5 3 3 5-7"/></svg>
@@ -180,7 +180,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
           @default {
             @if (f.provisional) {
               <!-- 2026-10-06: spätere Runden mit vorläufiger Prognose statt gesperrt -->
-              <p class="note provisional">Vorläufige Prognose — mit dem Stand von heute gerechnet. Genauer wird sie, sobald
+              <p class="note provisional">Vorläufige Prognose – mit dem Stand von heute gerechnet. Genauer wird sie, sobald
                 Runde {{ f.unlock_after }} gespielt ist; jedes Aktualisieren rechnet sie neu.</p>
             }
             <!-- Wunsch 2026-10-04: der Text am Anfang hinter zwei (i) — Partien der Begegnung und die Prognose samt Treffern. -->
@@ -253,7 +253,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                       <p class="note cal-h"><b>Sind die Prozente ehrlich?</b> Im Schnitt liegen angesagt und eingetroffen {{ cal.gap }} Prozentpunkte
                         auseinander. @if (cal.said) { Dem Spieler, der wirklich kam, gab die Prognose im Schnitt {{ cal.said }}&nbsp;%; Raten über die Meldeliste gäbe {{ cal.guess }}&nbsp;%. }</p>
                       <p class="note">Gemessen über alle Angaben ab 2&nbsp;% aller Bretter, nach Höhe gruppiert, gewichtet nach der angesagten
-                        Wahrscheinlichkeit. Sagt die Prognose 30&nbsp;% und der Spieler kommt in 30&nbsp;% der Fälle, stimmt sie — auch wenn er oft nicht
+                        Wahrscheinlichkeit. Sagt die Prognose 30&nbsp;% und der Spieler kommt in 30&nbsp;% der Fälle, stimmt sie – auch wenn er oft nicht
                         kommt. Das misst nur, ob die Prozente ehrlich sind, nicht wie scharf die Prognose ist: auch gleichmäßiges Raten wäre
                         fast perfekt ehrlich. Wie oft sie trifft, steht oben (Platz 1, Top 2, Top 3).</p>
                       <div class="src-scroll"><table class="src-tbl stats-tbl cal-tbl">

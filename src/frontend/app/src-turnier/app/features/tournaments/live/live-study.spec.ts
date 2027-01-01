@@ -90,7 +90,7 @@ describe('LiveStudy', () => {
     study.update(live(AFTER_NC6, 'b8c6', 4));
     study.update(live(AFTER_BB5, 'f1b5', 5));
     expect(study.moves().length).toBe(5);            // Partie läuft weiter
-    expect(study.session.variationSan()).toBe('2… Nf6');   // eigene Züge bleiben
+    expect(study.session.variationSan()).toBe('2…Nf6');   // eigene Züge bleiben
     expect(study.fen()).toContain('5n2');
     study.prev();                                    // eigenen Zug zurück
     expect(study.fen()).toBe(AFTER_NF3);

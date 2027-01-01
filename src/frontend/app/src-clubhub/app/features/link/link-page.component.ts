@@ -8,7 +8,7 @@ import { LinkStateStore } from '../../core/link-state.store';
 
 /** Rückfrage vor dem Einlösen eines Codes (F4-015). */
 export const LINK_CONSENT_QUESTION = 'Dein Konto mit dem Karteiblatt verknüpfen, zu dem dieser Code gehört? Die Trainer der Kartei sehen '
-  + 'danach Trainingsminuten, gelöste Puzzles und geschaffte Stufen deines Kontos — keine einzelnen Aufgaben oder Partien. '
+  + 'danach Trainingsminuten, gelöste Puzzles und geschaffte Stufen deines Kontos – keine einzelnen Aufgaben oder Partien. '
   + 'Trennen kannst du die Verknüpfung hier jederzeit.';
 
 /**

@@ -3,7 +3,7 @@ import { LiveMove } from './live-engine-session';
 
 /**
  * Klickbare Engine-Linien (1.107.0, Wunsch 2026-12-05: „die Linien unter der Auswertung anklicken und durchklicken"):
- * eine Linie als SAN-Text mit Zugnummern („7… Qc7 8. h3 Bxe2") zerlegt in Text und Züge. Benutzt denselben Leser wie die
+ * eine Linie als SAN-Text mit Zugnummern („7…Qc7 8.h3 Bxe2“) zerlegt in Text und Züge. Benutzt denselben Leser wie die
  * klickbaren Züge der Fehler-Erklärung (`readSequence`, 0.915.0) — eine Linie ist dort nur der einfachste Fall: sie beginnt
  * an ihrer Zugnummer in der Stellung, für die sie gerechnet wurde. Rein und ohne Angular.
  */

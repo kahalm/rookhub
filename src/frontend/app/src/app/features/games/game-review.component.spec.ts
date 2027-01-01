@@ -201,7 +201,7 @@ describe('GameReviewComponent', () => {
       flushEvals(http, withCandidates());
       fixture.detectChanges();
       // currentIndex −1 = Startstellung → Zeile 0
-      expect(Array.from(el.querySelectorAll('.lines .line-san')).map(e => e.textContent!.trim())).toEqual(['1. e4 e5', '1. d4']);
+      expect(Array.from(el.querySelectorAll('.lines .line-san')).map(e => e.textContent!.trim())).toEqual(['1.e4 e5', '1.d4']);
 
       (el.querySelector('button.lines-toggle') as HTMLButtonElement).click();
       fixture.detectChanges();
@@ -212,7 +212,7 @@ describe('GameReviewComponent', () => {
 
       fixture.componentRef.setInput('currentIndex', 0);
       fixture.detectChanges();
-      expect(el.querySelector('.lines .line-san')!.textContent!.trim()).toBe('1… e5 2. Nf3');
+      expect(el.querySelector('.lines .line-san')!.textContent!.trim()).toBe('1…e5 2.Nf3');
       expect(el.querySelectorAll('.lines li.played').length).toBe(1);   // c5 wurde gespielt
     });
 
@@ -223,9 +223,9 @@ describe('GameReviewComponent', () => {
       flushEvals(http, withCandidates());
       fixture.componentRef.setInput('currentIndex', 0);
       fixture.detectChanges();
-      expect(el.querySelector('.lines .line-san')!.textContent!.trim()).toBe('1… e5 2. Sf3');
+      expect(el.querySelector('.lines .line-san')!.textContent!.trim()).toBe('1…e5 2.Sf3');
       // die Linie selbst (für Pfeile, Klicks, Export) bleibt englisch
-      expect(fixture.componentInstance.lines()[0].san).toBe('1… e5 2. Nf3');
+      expect(fixture.componentInstance.lines()[0].san).toBe('1…e5 2.Nf3');
     });
 
     // 1.107.0 (Wunsch 2026-12-05): „die Linien anklicken und durchklicken"
@@ -237,7 +237,7 @@ describe('GameReviewComponent', () => {
       const picks: { fen: string; at: number; line: string[] }[] = [];
       fixture.componentInstance.lineClicked.subscribe(e => picks.push({ fen: e.fen, at: e.at, line: e.line.map(m => m.uci) }));
       const moves = Array.from(el.querySelectorAll('.lines li:first-child .line-san button.mv')) as HTMLButtonElement[];
-      expect(moves.map(b => b.textContent!.trim())).toEqual(['1… e5', '2. Nf3']);
+      expect(moves.map(b => b.textContent!.trim())).toEqual(['1…e5', '2.Nf3']);
       moves[1].click();
       expect(picks).toEqual([{ fen: fens[1], at: 2, line: ['e7e5', 'g1f3'] }]);
 
@@ -245,7 +245,7 @@ describe('GameReviewComponent', () => {
       fixture.detectChanges();
       const on = el.querySelectorAll('.lines .line-san button.mv.on');
       expect(on.length).toBe(1);
-      expect(on[0].textContent!.trim()).toBe('2. Nf3');
+      expect(on[0].textContent!.trim()).toBe('2.Nf3');
       expect(on[0].getAttribute('aria-current')).toBe('step');
     });
 
@@ -290,7 +290,7 @@ describe('GameReviewComponent', () => {
       fixture.componentRef.setInput('liveEngine', true);
       fixture.detectChanges();
 
-      expect(Array.from(el.querySelectorAll('.lines .line-san')).map(e => e.textContent!.trim())).toEqual(['1. e4 e5', '1. d4']);
+      expect(Array.from(el.querySelectorAll('.lines .line-san')).map(e => e.textContent!.trim())).toEqual(['1.e4 e5', '1.d4']);
       expect(el.querySelector('button.lines-toggle')).not.toBeNull();
       expect(el.querySelector('button.arrow-toggle')).toBeNull();     // das Brett trägt den Pfeil der Live-Engine
       expect(arrows[arrows.length - 1]).toEqual([]);
@@ -911,7 +911,7 @@ describe('GameReviewComponent', () => {
       const toggles = Array.from(el.querySelectorAll('.engine-view mat-button-toggle')).map(t => t.textContent!.trim());
       expect(toggles).toEqual(['Stockfish', 'Lc0', 'games.review.engineBoth']);
       expect(fixture.componentInstance.view()).toBe('both');
-      expect(lineSans(el)).toEqual(['1. e4']);
+      expect(lineSans(el)).toEqual(['1.e4']);
       expect(el.querySelector('.lines.alt')).not.toBeNull();   // Lc0-Linien darunter
     });
 
@@ -919,7 +919,7 @@ describe('GameReviewComponent', () => {
       const { el, fixture } = withAlternative();
       fixture.componentInstance.setView('alt');
       fixture.detectChanges();
-      expect(lineSans(el)).toEqual(['1. d4']);
+      expect(lineSans(el)).toEqual(['1.d4']);
       expect(el.querySelector('.lines.alt')).toBeNull();
       expect(localStorage.getItem(GameReviewComponent.ViewKey)).toBe('alt');
     });
@@ -928,8 +928,8 @@ describe('GameReviewComponent', () => {
       const { el, fixture } = withAlternative();
       fixture.componentInstance.setView('both');
       fixture.detectChanges();
-      expect(lineSans(el)).toEqual(['1. e4']);
-      expect(lineSans(el, '.lines.alt .line-san')).toEqual(['1. d4']);
+      expect(lineSans(el)).toEqual(['1.e4']);
+      expect(lineSans(el, '.lines.alt .line-san')).toEqual(['1.d4']);
       expect(Array.from(el.querySelectorAll('.lines-label')).map(e => e.textContent!.trim())).toEqual(['Stockfish', 'Lc0']);
       expect(fixture.componentInstance.overlay()?.length).toBe(3);   // Start + zwei Züge
       expect(el.querySelector('.alt-nodes')).toBeNull();   // keine Knoten gemeldet
@@ -954,11 +954,11 @@ describe('GameReviewComponent', () => {
       fixture.detectChanges();
       expect(cmp.disagreements().map(d => d.ply)).toEqual([0]);
       expect(el.querySelector('.dis-title')?.textContent).toContain('games.review.disagree');
-      expect(el.querySelector('.dis-move')?.textContent?.trim()).toBe('1. e4');
-      spyOn(cmp, 'disagreeLabel').and.returnValue('12. Bxf7+');
+      expect(el.querySelector('.dis-move')?.textContent?.trim()).toBe('1.e4');
+      spyOn(cmp, 'disagreeLabel').and.returnValue('12.Bxf7+');
       TestBed.inject(TranslateService).use('de');
       fixture.detectChanges();
-      expect(el.querySelector('.dis-move')?.textContent?.trim()).toBe('12. Lxf7+');
+      expect(el.querySelector('.dis-move')?.textContent?.trim()).toBe('12.Lxf7+');
       expect(cmp.marks().find(m => m.ply === 0)?.kind).toBe('disagree');
 
       const jumped: number[] = [];
@@ -993,7 +993,7 @@ describe('GameReviewComponent', () => {
         lastRunAt: null, finishedAt: null, resultJson: JSON.stringify({ depth, pvs: [{ moves: ['g1f3'], cp: 40, depth }] }) });
       cmp.deepJobs.set([deep(12)]);   // flacher als die hinterlegten 20
       fixture.detectChanges();
-      expect(lineSans(el)).toEqual(['1. e4']);
+      expect(lineSans(el)).toEqual(['1.e4']);
       expect(el.querySelector('.lines-label.deep')).toBeNull();
 
       cmp.deepJobs.set([deep(25)]);

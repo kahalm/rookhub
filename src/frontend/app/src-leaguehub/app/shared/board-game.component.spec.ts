@@ -141,7 +141,7 @@ describe('BoardGameComponent', () => {
     fixture.componentRef.setInput('markCount', 2);
     fixture.detectChanges();
     expect(el.querySelector('.gb-mark')?.textContent?.trim()).toBe('+2');
-    expect(el.querySelector('.gb-mark')?.getAttribute('title')).toBe('2 interessante Stellungen — anspringen');
+    expect(el.querySelector('.gb-mark')?.getAttribute('title')).toBe('2 interessante Stellungen – anspringen');
     (el.querySelector('.bg-replay') as HTMLButtonElement).click();
     await fixture.whenStable();
     fixture.detectChanges();

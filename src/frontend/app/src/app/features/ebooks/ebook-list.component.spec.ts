@@ -226,7 +226,7 @@ describe('EbookListComponent', () => {
     const c = make([book()]);
     const ru = book({ title: 'Учебник', language: 'ru', translatedTitles: { en: 'Textbook' } });
     expect(c.bookTitle(ru)).toBe('Textbook');
-    expect(c.bookTitleTooltip(ru)).toBe('Textbook — Учебник');
+    expect(c.bookTitleTooltip(ru)).toBe('Textbook – Учебник');
     expect(c.bookTitleTooltip(book({ title: 'Chess', language: 'en' }))).toBe('Chess');
   });
 

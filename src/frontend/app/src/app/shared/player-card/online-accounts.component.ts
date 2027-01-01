@@ -84,7 +84,7 @@ export function accountStatus(a: Account): string | null {
       @if (adding()) { <ng-container *ngTemplateOutlet="form" /> }
       @else { <button type="button" class="btn-sec acc-add" (click)="startAdd()">{{ tx('playerCard.accounts.add', 'Konto hinzufügen') }}</button> }
     }
-    @if (thanks()) { <p class="small acc-thanks" role="status">{{ tx('playerCard.accounts.thanks', 'Danke — das Konto ist eingetragen.') }}</p> }
+    @if (thanks()) { <p class="small acc-thanks" role="status">{{ tx('playerCard.accounts.thanks', 'Danke – das Konto ist eingetragen.') }}</p> }
     <span class="update-msg err" role="status">{{ error() ?? '' }}</span>
     @if (canEdit()) {
       <div class="sugg">
@@ -152,10 +152,10 @@ export class OnlineAccountsComponent {
   readonly minorLabel = MINOR_ACCOUNT;
   readonly minorTitle = MINOR_ACCOUNT_TITLE;
   readonly status = accountStatus;
-  readonly HIDDEN_TITLE = 'Konten Minderjähriger zeigt LeagueHub niemandem — ihre Partien zählen nur im Eröffnungsbaum';
+  readonly HIDDEN_TITLE = 'Konten Minderjähriger zeigt LeagueHub niemandem – ihre Partien zählen nur im Eröffnungsbaum';
 
   readonly NO_SUGGESTIONS = 'Keine offenen Vorschläge. LeagueHub sucht im Hintergrund auf Lichess und chess.com nach Konten, deren Name zum Spieler passt.';
-  readonly SHARE_NOTE = 'Das Konto wird sofort als „gesichert“ eingetragen und als „anonym“ vermerkt — trag bitte nur ein, was du sicher weißt.';
+  readonly SHARE_NOTE = 'Das Konto wird sofort als „gesichert“ eingetragen und als „anonym“ vermerkt – trag bitte nur ein, was du sicher weißt.';
 
   /** Sprache wie die Karte (RookHub: Oberflächensprache, LeagueHub `de`; ohne Sprache deutsch) — alle Texte dieses
    *  Bausteins, auch die Pflege (Codereview F3-011: sie steht je nach Recht auch in RookHubs Spielervorbereitung). */
@@ -219,7 +219,7 @@ export class OnlineAccountsComponent {
       this.scanNote.set(scanNoteText(r));
     } catch (err) {
       const reason = err instanceof HttpErrorResponse ? err.error?.reason : undefined;
-      this.scanNote.set(reason === 'rateLimited' ? 'Lichess oder chess.com bremst gerade — bitte in ein paar Minuten nochmal.'
+      this.scanNote.set(reason === 'rateLimited' ? 'Lichess oder chess.com bremst gerade – bitte in ein paar Minuten nochmal.'
         : 'Lichess oder chess.com ist gerade nicht erreichbar.');
     } finally {
       this.scanning.set(false);

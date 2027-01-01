@@ -72,7 +72,7 @@ describe('GameAnalysisDetailComponent', () => {
     const sans = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.move .san')).map(x => x.textContent!.trim());
     expect(sans).toEqual(['e4', 'e5', 'Sf3']);
     fixture.componentInstance.select(2);
-    expect(fixture.componentInstance.label).toBe('2. Sf3');
+    expect(fixture.componentInstance.label).toBe('2.Sf3');
   });
 
   // v1-rk-plural-1-varianten + v1-rk-analysis-pgn-placeholder-title

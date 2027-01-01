@@ -52,7 +52,7 @@ describe('MistakeLiveEvalComponent', () => {
     state$.next({ fen: NACH_QH5, depth: 9, running: true, nodes: 1, nps: 1, lines: [
       { multipv: 1, depth: 9, scoreType: 'cp', score: 120, evalText: '+1.20', pvUci: ['b8c6', 'f1c4'] }] });
     fixture.detectChanges();
-    expect(el.textContent!.replace(/\s+/g, ' ')).toContain('Weak analysis in the browser: +1.20 (depth 9) · reply 2… Nc6');
+    expect(el.textContent!.replace(/\s+/g, ' ')).toContain('Weak analysis in the browser: +1.20 (depth 9) · reply 2…Nc6');
 
     state$.next({ fen: NACH_QH5, depth: 14, running: false, nodes: 1, nps: 1, lines: [
       { multipv: 1, depth: 14, scoreType: 'cp', score: -35, evalText: '-0.35', pvUci: ['g7g6'] }] });

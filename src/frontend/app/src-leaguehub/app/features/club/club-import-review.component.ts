@@ -25,13 +25,13 @@ interface Editing { index: number; side: SideKey; text: string }
   imports: [PlayerSearchComponent, RouterLink],
   template: `
     <div class="review-head">
-      <p><b>{{ review.counts().total }} {{ review.counts().total === 1 ? 'Partie' : 'Partien' }} gelesen</b> — {{ review.counts().take }} {{ review.counts().take === 1 ? 'wird' : 'werden' }} importiert,
+      <p><b>{{ review.counts().total }} {{ review.counts().total === 1 ? 'Partie' : 'Partien' }} gelesen</b> – {{ review.counts().take }} {{ review.counts().take === 1 ? 'wird' : 'werden' }} importiert,
         {{ review.counts().skip }} nicht@if (review.counts().unknown) {, bei {{ review.counts().unknown }} ist ein Spieler nicht (eindeutig) erkannt}.</p>
       @if (review.counts().optional) {
-        <p class="small muted">{{ review.counts().optional }} ohne Gegner aus der Liga (nur in der Megabase) — nicht vorgewählt, anhaken nimmt sie trotzdem auf.</p>
+        <p class="small muted">{{ review.counts().optional }} ohne Gegner aus der Liga (nur in der Megabase) – nicht vorgewählt, anhaken nimmt sie trotzdem auf.</p>
       }
       @if (note()) { <p class="small ok-text" role="status">{{ note() }}</p> }
-      @if (review.truncated) { <p class="err small">Es wurden nur die ersten 500 Partien gelesen — den Rest bitte in einem zweiten Upload.</p> }
+      @if (review.truncated) { <p class="err small">Es wurden nur die ersten 500 Partien gelesen – den Rest bitte in einem zweiten Upload.</p> }
       <div class="seg" role="group" aria-label="Anzeigen">
         @for (f of filters; track f.key) {
           <button type="button" [attr.aria-pressed]="review.filter() === f.key" (click)="review.filter.set(f.key)">
@@ -85,7 +85,7 @@ interface Editing { index: number; side: SideKey; text: string }
               <td class="num res">{{ resultText(r.game.result) }}</td>
               <td class="small st">@if (isSaved(r)) { <span class="ok-text saved">gespeichert</span> }
                 @else if (isIn(r)) { <span class="ok-text">wird importiert</span> }
-                @else if (status(r).importable) { <span class="muted">{{ optional(r) ? 'nicht in Liga — anhaken zum Hinzufügen' : 'abgewählt' }}</span> }
+                @else if (status(r).importable) { <span class="muted">{{ optional(r) ? 'nicht in Liga – anhaken zum Hinzufügen' : 'abgewählt' }}</span> }
                 @else { <span class="muted">{{ reason(status(r).reason!) }}</span>
                   @if (canOpenExisting && status(r).reason === 'duplicate' && r.game.duplicateId) {
                     <a class="btn-link dup-open" [routerLink]="['/verein']" [queryParams]="{ bearbeiten: r.game.duplicateId }">Partie öffnen</a>
@@ -96,7 +96,7 @@ interface Editing { index: number; side: SideKey; text: string }
                 <tr class="edit-row"><td colspan="8">
                   <div class="side-edit">
                     <p class="small"><b>{{ e.side === 'white' ? 'Weiß' : 'Schwarz' }} in Partie {{ r.game.index }}</b>
-                      — im PGN: „{{ r[e.side].raw || '?' }}“@if (r.game.event) { · {{ r.game.event }} }@if (r.game.opening) { · {{ de(r.game.opening) }} }</p>
+                      – im PGN: „{{ r[e.side].raw || '?' }}“@if (r.game.event) { · {{ r.game.event }} }@if (r.game.opening) { · {{ de(r.game.opening) }} }</p>
                     @if (r[e.side].candidates.length) {
                       <div class="cands-pick"><span class="small muted">Mehrere Ligaspieler heißen so:</span>
                         @for (c of r[e.side].candidates; track c.name + (c.fide ?? '')) {
@@ -115,9 +115,9 @@ interface Editing { index: number; side: SideKey; text: string }
                       </label>
                     </div>
                     @if (r[e.side].placeholder) {
-                      <p class="small muted">Gilt nur für diese Partie — „{{ r[e.side].raw }}“ steht in jeder Partie für ein anderes Mitglied.</p>
+                      <p class="small muted">Gilt nur für diese Partie – „{{ r[e.side].raw }}“ steht in jeder Partie für ein anderes Mitglied.</p>
                     } @else if (remembers) {
-                      <p class="small muted">Gilt auch für alle anderen Partien mit „{{ r[e.side].raw || '?' }}“ — und wird beim Import
+                      <p class="small muted">Gilt auch für alle anderen Partien mit „{{ r[e.side].raw || '?' }}“ – und wird beim Import
                         gemerkt: das nächste Mal ordnet LeagueHub den Namen von selbst so zu.</p>
                     } @else {
                       <p class="small muted">Gilt auch für alle anderen Partien mit „{{ r[e.side].raw || '?' }}“.</p>
@@ -150,8 +150,8 @@ interface Editing { index: number; side: SideKey; text: string }
       <button type="button" class="btn-link" [disabled]="importing()" (click)="cancel.emit()">Schließen</button>
       @if (!importing() && !review.counts().take && review.games().length) {
         <span class="small muted take-why">
-          @if (canTick()) { Keine Partie ausgewählt&nbsp;— hak mindestens eine an. }
-          @else { Keine dieser Partien lässt sich importieren&nbsp;— der Grund steht beim Status. }</span>
+          @if (canTick()) { Keine Partie ausgewählt&nbsp;– hak mindestens eine an. }
+          @else { Keine dieser Partien lässt sich importieren&nbsp;– der Grund steht beim Status. }</span>
       }
       <span class="update-msg" [class.err]="!!error()" role="status">{{ error() ?? '' }}</span>
     </div>
@@ -266,7 +266,7 @@ export class ClubImportReviewComponent {
     if (s.replace) return { text: s.club ? `${this.anon}-Spieler` : s.owner ? 'du' : 'ersetzt', ok: false, warn: false };
     if (s.ambiguous) return { text: 'mehrdeutig', ok: false, warn: true };
     const kept = s.alias && !s.changed ? ' · gemerkt' : '';
-    if (s.league && s.lastNameOnly) return { text: 'nur Nachname — prüfen', ok: false, warn: true };
+    if (s.league && s.lastNameOnly) return { text: 'nur Nachname – prüfen', ok: false, warn: true };
     if (s.league) return { text: (s.club ? `${this.anon}, nicht ersetzt` : 'Ligaspieler') + kept, ok: !s.club, warn: s.club };
     if (s.mega) return { text: 'nicht in Liga' + kept, ok: false, warn: false };
     if (unnamed(s)) return { text: 'ohne Namen', ok: false, warn: false };
@@ -388,7 +388,7 @@ export class ClubImportReviewComponent {
       this.imported.emit(acc);
     } catch {
       this.error.set(this.saved.size
-        ? `${this.saved.size} Partien sind gespeichert, dann ist die Verbindung abgerissen — „Weiter importieren“ macht beim Rest weiter.`
+        ? `${this.saved.size} Partien sind gespeichert, dann ist die Verbindung abgerissen – „Weiter importieren“ macht beim Rest weiter.`
         : 'Importieren hat nicht geklappt.');
     } finally {
       this.importing.set(false);

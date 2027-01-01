@@ -27,7 +27,7 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
     <section class="panel lh-standings" [attr.aria-label]="'Tabelle' + (st.after ? ' nach Runde ' + st.after : '')">
       <h2 class="st-head">Tabelle@if (st.after) {<span class="muted"> nach Runde {{ st.after }}</span>}</h2>
       @if (forecast()) {
-        <p class="info-inline st-note">„Prognose“: geschätzter Endplatz am Saisonende&nbsp;— Bereich und Ø, danach sortiert; antippen für die
+        <p class="info-inline st-note">„Prognose“: geschätzter Endplatz am Saisonende&nbsp;– Bereich und Ø, danach sortiert; antippen für die
           <span class="info-tail">Verteilung<button type="button" class="chk-btn" [attr.aria-expanded]="info()" aria-controls="st-info"
             aria-label="Wie die Endplatz-Prognose zustande kommt" title="Wie die Endplatz-Prognose zustande kommt"
             (click)="info.set(!info())">i</button></span></p>
@@ -36,7 +36,7 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
             <p class="note">Die restliche Saison wird {{ runs() }}-mal durchgespielt. Je offenem Brett kommt ein Spieler aus der
               Aufstellungs-Prognose (fehlt sie: die Meldeliste nach bisherigen Einsätzen), das Ergebnis folgt der Elo-Erwartung mit
               kleinem Weißvorteil@if (st.model?.adv; as adv) { (+{{ round(adv) }})}; wie oft remis, hängt von Niveau und Abstand
-              ab — gelernt aus {{ games() }} Ligapartien. Kampflose Bretter kommen so oft vor wie bisher bei der Mannschaft.
+              ab – gelernt aus {{ games() }} Ligapartien. Kampflose Bretter kommen so oft vor wie bisher bei der Mannschaft.
               Gewertet wird nach Mannschafts-, dann Brettpunkten, ohne Feinwertung; Gleichstand teilt der Zufall.</p>
             <p class="note">Bereich = 80&nbsp;% der Durchläufe. Im Rückblick auf frühere Saisonen lag der Ø-Platz zur Saisonmitte im
               Schnitt {{ backtest.mid }} Plätze neben dem Endplatz (der Tabellenstand allein: {{ backtest.base }}), nach der

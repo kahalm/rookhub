@@ -1,4 +1,5 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
+import { numberedMove } from '../../shared/chess/move-number';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { OverlayContainer } from '@angular/cdk/overlay';
@@ -294,6 +295,12 @@ describe('AnalysisMoveTreeComponent', () => {
     expect(el.querySelector('.cmt-icon')).toBeNull();
     const row = el.querySelector('.row-cmt')!;
     expect(row.textContent).toContain('Anna: Zentrum');
+    expect(row.querySelector('.row-cmt-move')!.textContent).toBe(numberedMove(1, true, root.children[0].san!));
+    const reply = root.children[0].children[0];
+    reply.comment = 'Antwort';
+    fixture.componentRef.setInput('version', 3);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('.row-cmt-move')[1].textContent).toBe('1…' + reply.san);
     expect(row.textContent).not.toContain('%cal');
   });
 });

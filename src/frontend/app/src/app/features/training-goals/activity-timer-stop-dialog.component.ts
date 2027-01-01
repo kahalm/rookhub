@@ -202,7 +202,7 @@ const MANUAL_NOTE_MAX_LENGTH = 200;
  *  was nicht passt — das Eingabefeld begrenzt die Notiz deshalb vorher auf den Rest und zeigt
  *  darunter „{Länge} / {Grenze}" an (Codereview N9-006). */
 export function timerNoteMaxLength(label: string): number {
-  return Math.max(0, MANUAL_NOTE_MAX_LENGTH - label.length - ' — '.length);
+  return Math.max(0, MANUAL_NOTE_MAX_LENGTH - label.length - ' – '.length);
 }
 
 /** JS-Date → String im Format `yyyy-MM-ddTHH:mm` (Lokalzeit) — Wert von app-date-time-fields. */

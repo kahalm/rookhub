@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.249.0', date: '2027-01-01', changes: [
+      {
+        en: 'Move numbers are written the same way everywhere, without a space: “1.e4 e5 2.Nf3”, and “1…e5” for a single move by Black. This now also applies to engine lines, move comparisons, puzzle and course solutions, the repertoire, e-books, the endgame trainer, the comment search and LeagueHub. PGN export and “Copy PGN” keep the PGN standard.',
+        de: 'Zugnummern stehen überall gleich, ohne Leerzeichen: „1.e4 e5 2.Sf3“, ein einzelner schwarzer Zug als „1…e5“. Das gilt jetzt auch für Engine-Linien, Zugvergleiche, Puzzle- und Kurslösungen, das Repertoire, E-Books, den Endspieltrainer, die Kommentarsuche und den LeagueHub. PGN-Export und „PGN kopieren“ bleiben beim PGN-Standard.',
+      },
+      {
+        en: 'The “In brief” retelling of a game: texts written before 1.248.0 could name a move that was never played. Such a text is now rewritten in the background when you open your own game; the old text stays until the new one is there.',
+        de: '„Kurz erzählt“: Texte von vor 1.248.0 konnten einen Zug nennen, der nie gespielt wurde. Ein solcher Text wird jetzt im Hintergrund neu geschrieben, sobald du deine Partie öffnest; bis der neue da ist, bleibt der alte stehen.',
+      },
+      {
+        en: 'One dash in all texts and all languages: the en dash with spaces (“ – ”) instead of a mix of two different dashes, on all five sites, in e-mails, error messages and link previews.',
+        de: 'Ein Gedankenstrich in allen Texten und allen Sprachen: der Halbgeviertstrich mit Leerzeichen („ – “) statt zweier verschiedener Striche, auf allen fünf Oberflächen, in Mails, Fehlermeldungen und Link-Vorschauen.',
+      },
+      {
+        en: 'E-ink mode: boards narrower than 340 px show no coordinates, so the file letters no longer touch the pieces (for example on a worksheet at 200 % UI size).',
+        de: 'E-Ink-Modus: Bretter unter 340 px Breite zeigen keine Koordinaten mehr, die Linienbuchstaben stoßen also nicht mehr an die Figuren (zum Beispiel im Aufgabenblatt bei 200 % UI-Größe).',
+      },
+      {
+        en: 'Public home page: “Create account” in the top bar is outlined there and “Log in” has no fill on phones, so the large button in the page header is the only filled one.',
+        de: 'Öffentliche Startseite: „Konto anlegen“ in der Kopfleiste ist dort umrandet und „Anmelden“ am Handy ohne Füllung, der große Knopf im Seitenkopf ist damit der einzige gefüllte.',
+      },
+    ],
+  },
+  {
     version: '1.248.0', date: '2027-01-01', changes: [
       {
         en: 'Second design review of all five sites (RookHub, tournament site, KidHub, LeagueHub, ClubHub): 534 corrections to spacing, alignment, wording, touch targets, empty and error states, on phones and tablets, in the light theme, on e-ink readers and in English.',

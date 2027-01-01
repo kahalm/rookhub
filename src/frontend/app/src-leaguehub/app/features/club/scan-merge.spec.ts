@@ -46,7 +46,7 @@ describe('ScanMerge', () => {
     expect(m.mergeError()).toBe('Zu viele Fotos für diese Seite (höchstens vier).');
     (deps.merge as jasmine.Spy).and.rejectWith(new HttpErrorResponse({ status: 409, error: { reason: 'busy' } }));
     await m.merge(REF('8', 'done'));
-    expect(m.mergeError()).toBe('Eine der beiden wird gerade gelesen — bitte kurz warten.');
+    expect(m.mergeError()).toBe('Eine der beiden wird gerade gelesen – bitte kurz warten.');
     (deps.scans as jasmine.Spy).and.rejectWith(new Error('offline'));
     await m.openMerge();
     expect(m.mergeError()).toBe('Die Einlesungen ließen sich gerade nicht laden.');

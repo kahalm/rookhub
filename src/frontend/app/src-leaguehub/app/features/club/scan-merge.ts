@@ -46,7 +46,7 @@ export class ScanMerge {
 
   async merge(c: ScanRef): Promise<void> {
     const ok = await this.deps.confirm(`Einlesung #${c.ref} hier dazunehmen? Ihre Fotos werden weitere Fotos dieser `
-      + 'Einlesung, sie selbst wird geschlossen, und die Partie wird mit allen Fotos neu gelesen — Änderungen hier gehen dabei verloren.', 'Dazunehmen');
+      + 'Einlesung, sie selbst wird geschlossen, und die Partie wird mit allen Fotos neu gelesen – Änderungen hier gehen dabei verloren.', 'Dazunehmen');
     if (!ok) return;
     this.merging.set(true);
     this.mergeError.set(null);
@@ -57,7 +57,7 @@ export class ScanMerge {
     } catch (err) {
       const reason = err instanceof HttpErrorResponse ? (err.error as { reason?: string } | null)?.reason : undefined;
       this.mergeError.set(reason === 'tooManyViews' ? 'Zu viele Fotos für diese Seite (höchstens vier).'
-        : reason === 'busy' ? 'Eine der beiden wird gerade gelesen — bitte kurz warten.'
+        : reason === 'busy' ? 'Eine der beiden wird gerade gelesen – bitte kurz warten.'
         : 'Zusammenführen hat nicht geklappt.');
     } finally {
       this.merging.set(false);

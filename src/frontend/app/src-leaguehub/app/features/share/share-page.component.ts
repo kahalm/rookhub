@@ -61,7 +61,7 @@ import { AuthService } from '@rh/core/auth.service';
                   title="Wie das Hochladen funktioniert" (click)="ctaInfo.set(!ctaInfo())">i</button>
         </div>
         @if (ctaInfo()) {
-          <p class="cta-info">Ein Foto vom Partieformular oder eine PGN-Datei genügt — ohne Anmeldung. Jede Partie hilft der Vorbereitung;
+          <p class="cta-info">Ein Foto vom Partieformular oder eine PGN-Datei genügt – ohne Anmeldung. Jede Partie hilft der Vorbereitung;
             Spieler von {{ d.club?.name ?? 'unserem Verein' }} werden nach außen durch „{{ d.club?.anonName ?? 'Verein' }}“ ersetzt, und es wird
             nicht gespeichert, wer hochgeladen hat.</p>
         }
@@ -177,7 +177,7 @@ export class SharePageComponent implements OnInit {
       }
       else this.loadError.set(
         status === 429 ? 'Gerade kamen sehr viele Anfragen aus deinem Netz (etwa dasselbe WLAN). Bitte in einer Minute neu laden.'
-        : status === 0 ? 'Der Server ist gerade nicht erreichbar — prüfe die Verbindung und lade neu.'
+        : status === 0 ? 'Der Server ist gerade nicht erreichbar – prüfe die Verbindung und lade neu.'
         : status !== null ? `Der Server hatte ein Problem (HTTP ${status}). Bitte gleich noch einmal versuchen.`
         : 'Die Begegnung ließ sich gerade nicht laden. Bitte neu laden.');
       return;

@@ -189,7 +189,7 @@ export function toTable(rows: SharedRow[]): SharedTableRow[] {
                 @if (row.type === 'gap') {
                   <div class="gap-row">
                     <mat-icon class="gap-icon">more_horiz</mat-icon>
-                    <span class="muted">{{ 'reconstruct.gap.here' | translate }} — {{
+                    <span class="muted">{{ 'reconstruct.gap.here' | translate }} – {{
                       (table[$index + 1]?.row?.type === 'position' ? 'reconstruct.shared.gapToPosition' : 'reconstruct.shared.gapToMoves') | translate }}</span>
                   </div>
                 } @else {

@@ -165,7 +165,7 @@ internal static class LegacyRepertoirePgnCleanup
                 }
                 else
                 {
-                    actions.Add(new(g.Index + 1, g.Line, "oid entfernt", oid, $"falsche oid, Inhalt einzigartig — bleibt sichtbar ({basis})"));
+                    actions.Add(new(g.Index + 1, g.Line, "oid entfernt", oid, $"falsche oid, Inhalt einzigartig – bleibt sichtbar ({basis})"));
                 }
             }
         }

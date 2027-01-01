@@ -80,7 +80,7 @@ internal sealed class ChessableLiveAppend
             var created = await _repertoires.CreateAsync(userId, new CreateRepertoireDto
             {
                 Name = name,
-                Description = $"Aus Chessable (bid {bid}) — live beim Durchklicken erfasst",
+                Description = $"Aus Chessable (bid {bid}) – live beim Durchklicken erfasst",
                 Kind = RepertoireKind.Opening,
                 IsPublic = false,
                 UseForExtension = false,

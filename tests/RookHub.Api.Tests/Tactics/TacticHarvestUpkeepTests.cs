@@ -29,7 +29,7 @@ public class TacticHarvestUpkeepTests : IDisposable
     {
         _db.BookPuzzles.AddRange(
             Puzzle("tactics-masters.pgn", "a", "In der Partie gefunden. Nach dem ersten Zug: +5.3."),
-            Puzzle("tactics-masters.pgn", "b", "In der Partie verpasst — gespielt wurde Kg2. Nach dem ersten Zug: #3."),
+            Puzzle("tactics-masters.pgn", "b", "In der Partie verpasst – gespielt wurde Kg2. Nach dem ersten Zug: #3."),
             Puzzle("tactics-masters.pgn", "f", "In der Partie gefunden. Die Lösung bringt #3."),
             Puzzle("tactics-masters.pgn", "c", "In der Partie gefunden. Die Lösung bringt -1.2."),
             Puzzle("tactics-masters.pgn", "d", "In der Partie gefunden. Die Lösung bringt +5.3.", source: "import"),
@@ -40,7 +40,7 @@ public class TacticHarvestUpkeepTests : IDisposable
 
         var byLine = await _db.BookPuzzles.ToDictionaryAsync(p => p.LineId, p => p.Comment);
         Assert.Equal("In der Partie gefunden. Die Lösung führt zur Gewinnstellung.", byLine["a"]);
-        Assert.Equal("In der Partie verpasst — gespielt wurde Kg2. Die Lösung setzt in 3 Zügen matt.", byLine["b"]);
+        Assert.Equal("In der Partie verpasst – gespielt wurde Kg2. Die Lösung setzt in 3 Zügen matt.", byLine["b"]);
         Assert.Equal("In der Partie gefunden. Die Lösung bringt einen leichten Vorteil.", byLine["c"]);
         Assert.Equal("In der Partie gefunden. Die Lösung bringt +5.3.", byLine["d"]);
         // „Die Lösung bringt #3." trifft die Abfrage nicht (sie sucht nur „bringt +"/„bringt -") — bleibt stehen

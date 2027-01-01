@@ -85,7 +85,7 @@ describe('SharedLineComponent Kapitel', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     const options = Array.from(document.querySelectorAll<HTMLElement>('mat-option'));
-    expect(options.map(o => o.textContent?.trim())).toEqual(['1. Najdorf — 2…d6', '2. Najdorf — 2…Nc6', '3. Alapin — 2. c3']);
+    expect(options.map(o => o.textContent?.trim())).toEqual(['1. Najdorf – 2…d6', '2. Najdorf – 2…Nc6', '3. Alapin – 2.c3']);
     expect(c.index).toBe(0);
     options[2].click();
     fixture.detectChanges();
