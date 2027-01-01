@@ -78,3 +78,24 @@ test('fehlt der alte Lauf, bleibt alles ohne Vergleich', async () => {
   await compareWith(path.join(runDir, '..', 'gibt-es-nicht'), runDir, shots);
   assert.deepEqual(status(shots), { gleich: undefined, anders: undefined, groesse: undefined, neu: undefined, fehler: undefined });
 });
+
+test('mit strips zählt ein geänderter oder neuer Streifen, auch wenn die Ganzseite gleich ist', async () => {
+  const { oldDir, runDir } = runs();
+  for (const n of ['ruhig', 'streifen', 'erster']) for (const d of [oldDir, runDir]) for (const z of ['', '__first', '__s1']) {
+    const anders = d === runDir && n + z === 'erster__first';
+    if (d === runDir || n + z !== 'streifen__s1') png(d, `shots/${n}${z}.png`, 20, 20, anders ? () => [240, 200, 40] : undefined);
+  }
+  const shots = () => ['ruhig', 'streifen', 'erster'].map(n => ({ id: n, file: `shots/${n}.png`, firstShot: `shots/${n}__first.png`, strips: [`shots/${n}__s1.png`] }));
+  const ohne = shots();
+  await compareWith(oldDir, runDir, ohne);
+  assert.deepEqual(status(ohne), { ruhig: 'same', streifen: 'same', erster: 'same' });
+  const mit = shots();
+  await compareWith(oldDir, runDir, mit, { strips: true });
+  assert.deepEqual(status(mit), { ruhig: 'same', streifen: 'changed', erster: 'changed' });
+  assert.match(mit[1].diff.note, /streifen__s1/);
+  // Neu aufgenommen: auch der alte Vergleich der Streifen gilt nicht mehr.
+  png(runDir, 'shots/erster__first.png', 20, 20);
+  const neu = shots();
+  await compareWith(oldDir, runDir, neu, { strips: true, fresh: new Set(['shots/erster.png']) });
+  assert.equal(status(neu).erster, 'same');
+});
