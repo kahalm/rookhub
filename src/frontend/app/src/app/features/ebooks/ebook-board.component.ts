@@ -37,6 +37,7 @@ import { cardDate, cardLang } from '../../shared/player-card/card-lang';
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 // UI-Sweep 2026-11-10 (d10-rk-sanpipe-dialoge-ebook-zugliste): Zuglisten in den Figurenbuchstaben der Oberflächensprache.
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { numberedLine } from '../../shared/chess/move-number';
 import { sideToMove, whiteToMove } from '../../shared/chess/fen-side';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { EbookBoardCalc } from './ebook-board-calc';
@@ -48,10 +49,11 @@ import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-l
 import { ebookBoardTitle } from './ebook-board-title';
 import { EbookTreePanelComponent } from './ebook-tree-panel.component';
 import { treeAnalysisPgn } from './ebook-tree.util';
-import { EbookGameLine, ebookGamePgn, ebookResultLabel, gameRows, numberedSans, replayGame, sameResult, scoreCp } from './ebook-board.util';
+import { EbookGameLine, ebookGamePgn, ebookResultLabel, gameRows, replayGame, sameResult, scoreCp } from './ebook-board.util';
 import { copyText } from '../../shared/clipboard.util';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
-import { shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { shortcutOf, available } from '../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../shared/shortcuts/shortcut.service';
 import { ConfirmJumpDirective } from '../../shared/move-nav/confirm-jump.directive';
 
 export { ebookResultLabel, type EbookGameLine } from './ebook-board.util';
@@ -373,6 +375,9 @@ export class EbookBoardComponent implements OnChanges {
       if (s && fen) untracked(() => s.sync(++this.engineIndex, fen));
     });
 
+    offerShortcuts(() => available(
+      [(this.mode() === 'tree' && this.treeState() === 'ready') || (this.mode() === 'game' && this.gameState() === 'ready'), 'previous', 'next'],
+      [this.canGoNext(), 'advance']));
     this.calcSync.replaced$.pipe(takeUntilDestroyed()).subscribe(r => this.calc.replace(r.diagramId, r.tree));
     inject(DestroyRef).onDestroy(() => {
       this.clearTimer();
@@ -841,11 +846,16 @@ export class EbookBoardComponent implements OnChanges {
    *  Leser (Blättern); ein fokussierter Knopf oder Link behält seine Taste. */
   @HostListener('document:keydown', ['$event'])
   onNextKey(e: KeyboardEvent): void {
-    if (this.mode() !== 'solve' || (this.solveState() !== 'solved' && this.solveState() !== 'failed') || !this.hasNext()) return;
+    if (!this.canGoNext()) return;
     if (shortcutOf(e) !== 'advance' || !isBoardHotkey(e)) return;
     if ((e.target as HTMLElement | null)?.closest?.('button, a, [role="button"], [role^="menuitem"]')) return;
     e.preventDefault();
     this.goNext();
+  }
+
+  /** Aufgabe fertig und noch eine danach: die Leertaste geht weiter. */
+  private canGoNext(): boolean {
+    return this.mode() === 'solve' && (this.solveState() === 'solved' || this.solveState() === 'failed') && this.hasNext();
   }
 
   private static isMate(fen: string): boolean { try { return new Chess(fen).isCheckmate(); } catch { return false; } }
@@ -983,7 +993,7 @@ export class EbookBoardComponent implements OnChanges {
     const g = this.gameLine();
     if (!g || this.played().length === 0) return '';
     // Die FEN trägt die Zugnummer selbst (auch bei einem Fragment ab Zug N, 1.112.0).
-    return numberedSans(g.fens[this.gamePly()], this.played().map(p => p.san));
+    return numberedLine(g.fens[this.gamePly()], this.played().map(p => p.san));
   }
 
   // ---------------------------------------------------------------- Baum
@@ -1053,7 +1063,7 @@ export class EbookBoardComponent implements OnChanges {
   // ---------------------------------------------------------------- Anzeige
 
   get movesText(): string {
-    return this.diagram ? numberedSans(this.diagram.fen, this.played().map(m => m.san)) : '';
+    return this.diagram ? numberedLine(this.diagram.fen, this.played().map(m => m.san)) : '';
   }
 
   /** Remisstellung laut Stockfish-Prüfung (±80 cp) — dann ist die gezeigte Linie nur eine von mehreren (0.780.3). */
@@ -1072,7 +1082,7 @@ export class EbookBoardComponent implements OnChanges {
         const c = new Chess(d.fen);
         for (const u of this.solutionLine) sans.push(c.move({ from: u.slice(0, 2), to: u.slice(2, 4), promotion: u.length > 4 ? u[4] : undefined }).san);
       } catch { /* Linie passt nicht mehr — was da ist, zeigen */ }
-      return numberedSans(d.fen, sans);
+      return numberedLine(d.fen, sans);
     }
     return this.storedSolutionText;
   }
@@ -1080,7 +1090,7 @@ export class EbookBoardComponent implements OnChanges {
   /** Die gespeicherte Linie zum Lesen (auch ohne „Lösen“, unter „Ansehen“). */
   get storedSolutionText(): string {
     const d = this.diagram;
-    return d ? numberedSans(d.fen, (d.solutionSan ?? '').split(' ').filter(Boolean)) : '';
+    return d ? numberedLine(d.fen, (d.solutionSan ?? '').split(' ').filter(Boolean)) : '';
   }
 
   analysisParams(): Record<string, string> {

@@ -13,11 +13,13 @@ import { Chess } from 'chess.js';
 import { Observable, catchError, map, of, switchMap, take } from 'rxjs';
 import { AuthService } from '../../../core/auth.service';
 import { apiErrorText } from '../../../core/api-error';
+import { IconLabelDirective } from '../../../shared/icon-label/icon-label.directive';
 import { GamesService } from '../../games/games.service';
 import { readAnalysisParams } from '../analysis-route';
 import { AnalysisNode, createRoot, mainline, parsePgnTree, toDto } from '../analysis-tree';
 import { uciPath } from './analysis-room-state';
 import { AnalysisRoomService } from './analysis-room.service';
+import { ROOM_TITLE_MAX } from './room-create-dialog.component';
 import { RoomLauncherService } from './room-launcher.service';
 import { RoomSeed, pgnRoomTitle } from './room-launch';
 
@@ -55,10 +57,13 @@ export function seedFromPgn(pgn: string, ply: number | null): RoomSeed | null {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, RouterLink, MatButtonModule, MatCardModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatProgressSpinnerModule, TranslatePipe],
+    MatProgressSpinnerModule, TranslatePipe, IconLabelDirective],
   template: `
     <div class="start-page">
-      <h1>{{ 'analysisRoom.title' | translate }}</h1>
+      <div class="header">
+        <a mat-icon-button class="back" routerLink="/analysis" [appIconLabel]="'analysisRoom.toBoard' | translate"><mat-icon>arrow_back</mat-icon></a>
+        <h1>{{ 'analysisRoom.title' | translate }}</h1>
+      </div>
       @if (loadFailed(); as e) {
         <mat-card class="error-card"><mat-card-content>
           <p role="alert">{{ e }}</p>
@@ -72,7 +77,8 @@ export function seedFromPgn(pgn: string, ply: number | null): RoomSeed | null {
           <form (ngSubmit)="start()">
             <mat-form-field appearance="outline" class="title-field">
               <mat-label>{{ 'analysisRoom.titleLabel' | translate }}</mat-label>
-              <input matInput name="roomTitle" [(ngModel)]="title" maxlength="120" autocomplete="off">
+              <input matInput name="roomTitle" [(ngModel)]="title" [maxlength]="max" autocomplete="off">
+              <mat-hint align="end">{{ title.length }} / {{ max }}</mat-hint>
             </mat-form-field>
             <p class="hint">{{ 'analysisRoom.create.hint' | translate }}</p>
             @if (error(); as e) { <p class="error" role="alert">{{ e }}</p> }
@@ -91,6 +97,7 @@ export function seedFromPgn(pgn: string, ply: number | null): RoomSeed | null {
   styles: [`
     :host { display: block; }
     .start-page { max-width: 640px; margin: 0 auto; padding: 12px 16px 24px; box-sizing: border-box; }
+    .header { display: flex; align-items: center; gap: 4px; }
     .busy { display: flex; align-items: center; gap: 12px; }
     .actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .title-field { width: 100%; }
@@ -112,6 +119,7 @@ export class RoomStartPageComponent implements OnInit {
   readonly error = signal<string | null>(null);
   readonly busy = signal(false);
   title = '';
+  readonly max = ROOM_TITLE_MAX;
   private pgnTitle: string | null = null;
 
   ngOnInit(): void { this.prepare(); }
@@ -143,7 +151,7 @@ export class RoomStartPageComponent implements OnInit {
     ).subscribe({
       next: seed => {
         if (!seed) { this.loadFailed.set(this.translate.instant('analysis.liveLoadFailed')); return; }
-        const fromQuery = (this.route.snapshot.queryParamMap.get('title') ?? '').trim().slice(0, 120);
+        const fromQuery = (this.route.snapshot.queryParamMap.get('title') ?? '').trim().slice(0, ROOM_TITLE_MAX);
         this.title = fromQuery || this.pgnTitle || this.launcher.fallbackTitle();
         this.seed.set(seed);
       },

@@ -88,7 +88,7 @@ export type NextStep = 'analyze' | 'running' | 'mistakes' | 'replayed' | null;
         <div class="header">
           <!-- d13-rk-gespeicherte-partien-vorlauf: der Erklärsatz steht auf jeder Breite im ⓘ am Titel (DESIGN 4.6) — nur
                bei gefüllter Liste; im Leerzustand bleibt er sichtbar (er nennt den RepCheck-Weg). -->
-          <h1 class="overview-title">{{ 'games.title' | translate }}@if (hasGames()) { <app-help-hint class="hint-i" icon="info_outline" [text]="'games.hint' | translate" />}</h1>
+          <h1 class="overview-title">{{ 'games.title' | translate }}@if (hasGames()) {<span class="rh-nowrap">&nbsp;<app-help-hint class="hint-i" icon="info_outline" [text]="'games.hint' | translate" /></span>}</h1>
           <div class="header-actions">
             <!-- Fehler mehrerer Partien am Stück (0.748.0) — übernimmt die gewählte Liga/Saison. Am Handy im ⋮. -->
             @if (hasGames()) {
@@ -797,7 +797,7 @@ export class GamesListComponent implements OnInit {
 
   /** „PGN hochladen": Datei oder eingefügt; danach die Liste neu. Genau EINE neue Partie → gleich öffnen. */
   uploadPgn(): void {
-    const ref = this.dialog.open(PgnImportDialogComponent, { width: '608px', maxWidth: '96vw' });
+    const ref = this.dialog.open(PgnImportDialogComponent, { width: '608px', maxWidth: '94vw' });
     const dialog = ref.componentInstance;   // nach dem Schließen ist die Referenz leer
     ref.afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))

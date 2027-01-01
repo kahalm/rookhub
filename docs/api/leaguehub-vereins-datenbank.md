@@ -52,6 +52,10 @@ Gegner zeigen sie mit (Quelle „Verein"). Regeln (`Services/League/LeagueClubSe
   bewusst weder auf eine Partie noch auf den, der korrigiert hat. Im selben Import überträgt die Seite eine Korrektur auf jede
   andere noch nicht gesetzte Seite mit demselben PGN-Namen (`ImportReview.propagate`). Ein Formular merkt (noch) nichts — der
   gelesene Name geht nicht mit.
+  **Ausnahme Vereinsname**: steht im PGN der Vereinsname (`AnonName`, z. B. aus dem eigenen Export) ohne FIDE-ID, ist er der
+  Platzhalter für ein Mitglied ohne Namen und in jeder Partie jemand anderes (`ClubSideResolver.IsPlaceholder`; in der Übersicht
+  `match.placeholder`, dort ohne `similar`). Er wird weder beim Import noch beim Korrigieren (`UpdateAsync`) gemerkt und nicht auf
+  andere Partien übertragen; eine früher gemerkte Zuordnung gilt auf keinem Weg (`ClubGameReader.LookupsAsync` lässt sie weg).
 * **Spieler von Schwaz werden durch „Schwaz" ersetzt** (Vorgabe: jeder, der in seiner JÜNGSTEN Saison für Schwaz gemeldet
   ist — `Person.OwnClub`; wer weggegangen ist, ist jetzt ein Gegner —, dazu der Hochladende laut Profil; je Seite
   umschaltbar): ohne FIDE-ID (die Elo bleibt seit 1.053.0, siehe „Fehlende Elo aus der Meldeliste“), die Veranstaltung fällt weg, und es wird **weder gespeichert, wer dahinter steht,
@@ -185,8 +189,9 @@ Gegner zeigen sie mit (Quelle „Verein"). Regeln (`Services/League/LeagueClubSe
   ersetzt am DGT-Brett den echten Königszug); dazu kein Widerspruch im Ergebnis (gleich oder eines `*`) und keine Farbe mit zwei
   verschiedenen FIDE-IDs (auch die interne hinter „Schwaz“). Namen zählen hier nicht. Ein Präfix über mehr als einen Halbzug
   zählt bewusst NICHT (gleiche lange Theorie ≠ gleiche Partie). Gilt auf allen Wegen: Übersicht (`duplicate` + `duplicateId`),
-  PGN-/ChessBase-/Studien-Import und Teilen-Link (`duplicates` + `duplicateOf[{ index, id }]`, LeagueHub meldet „1 schon vorhanden
-  (als Partie 268)“), Formular (400 `duplicate` + `duplicateId`, Text „Schon vorhanden als Partie N.“) und Lichess-Übertragung
+  PGN-/ChessBase-/Studien-Import und Teilen-Link (`duplicates` + `duplicateOf[{ index, id }]`, LeagueHub meldet „1 schon da“
+  ohne Nummer), Formular (400 `duplicate` + `duplicateId`, Text „Diese Partie ist schon in der Vereins-Datenbank.“; `duplicateId`
+  dient in der Import-Übersicht dem Link „Partie öffnen“, angemeldet mit Leserecht) und Lichess-Übertragung
   (`CoveredByAsync`). Eine doppelte Partie wird nicht angelegt — also auch keine Ligapaarung und keine automatische
   Zusammenfassung. **Ersetzen statt melden** nur wie bisher beim Formular: ist es BESSER als eine hochgeladene Fassung mit
   anderem Hash (mehr Halbzüge, oder ein Ergebnis, wo dort `*` steht), wird es angelegt und archiviert die alte

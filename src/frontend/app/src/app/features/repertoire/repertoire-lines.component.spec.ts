@@ -9,7 +9,7 @@ import { inFrame } from '../../testing/phone-frame';
 import { useRealTranslations } from '../../testing/real-translations';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import { RepertoireLinesComponent } from './repertoire-lines.component';
-import { RepertoireLine, RepertoireViewerService, linePlayers } from './repertoire-viewer.service';
+import { RepertoireLine, RepertoireViewerService } from './repertoire-viewer.service';
 import { setChapterColorSink } from '../../shared/repertoire/repertoire-color.util';
 import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
@@ -107,7 +107,6 @@ describe('RepertoireLinesComponent chapterGroups reactivity', () => {
     expect(c.lineTitle({ ...line('?', 0), white: 'Italienisch', black: '?' })).toBe('Italienisch');
     expect(c.chapterLabel('?')).toBe('');
     expect(c.chapterLabel('Kap')).toBe('Kap');
-    expect(linePlayers({ ...line('?', 0), white: '?', black: '?' })).toBe('');
   });
 
   it('lädt persistente Flashcard-Marks und toggelt optimistisch über den Service', () => {

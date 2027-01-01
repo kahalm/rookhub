@@ -24,7 +24,7 @@ import { TreePopularityService } from './tree-popularity.service';
 import { Subscription, timer } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { TrainColor, chapterColorsOf, readChapterColorOverrides, readRepertoireColor, setChapterColorOverride, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
-import { RepertoireLine, RepertoireViewerService, linePlayers } from './repertoire-viewer.service';
+import { RepertoireLine, RepertoireViewerService, lineTitle } from './repertoire-viewer.service';
 import { RepertoireLineActions } from './repertoire-line-actions.service';
 import { MoveTreeService } from './move-tree.service';
 import { exceedsSyncLimits } from '../../shared/pgn-viewer/pgn-parser';
@@ -34,7 +34,7 @@ import { isOfflineMode, setOfflineMode } from '../../core/offline-mode';
 import { getRepertoireOffline, hasRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOfflinePgn } from './repertoire-offline.util';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, shortcutOf, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { RepertoireSupplementsComponent } from './supplements/supplements.component';
@@ -444,7 +444,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   get reading(): boolean { return this.mode === 'lines' && this.viewerService.selectedLineIndex >= 0; }
   readonly splitComment = splitLineComment;
   protected readonly formatResult = formatResult;
-  get lineTitle(): string { return linePlayers(this.viewerService.lines[this.viewerService.selectedLineIndex]); }
+  get lineTitle(): string { return lineTitle(this.viewerService.lines[this.viewerService.selectedLineIndex]); }
 
   get boardFen(): string {
     if (this.mode === 'holes') return this.holeView?.fen ?? START_FEN;
@@ -781,6 +781,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   }
 
   shortcuts(): ShortcutId[] { return available([this.mode === 'tree', 'previous']); }
+  laterShortcuts(): LaterShortcuts | null { return this.mode === 'tree' ? null : { when: 'tree', keys: ['previous'] }; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {

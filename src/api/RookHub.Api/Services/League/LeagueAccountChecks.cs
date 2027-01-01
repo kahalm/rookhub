@@ -142,7 +142,7 @@ public sealed class LeagueAccountChecks
         return new Result(site, user, LeagueOnlineSites.ProfileUrl(site, user), player.Name, player.Elo, DateTime.UtcNow, prof is not null, items);
     }
 
-    private static Item NotLoaded(string key, string label, string? why) => new(key, label, None, $"nicht geprüft — {why ?? "Profil nicht abrufbar"}");
+    private static Item NotLoaded(string key, string label, string? why) => new(key, label, None, $"nicht geprüft – {why ?? "Profil nicht abrufbar"}");
 
     // ── Profil holen ────────────────────────────────────────────────────────────────────────────
 
@@ -181,7 +181,7 @@ public sealed class LeagueAccountChecks
             return new Item(key, label, Ok, $"„{user}“ ist dort auch als sein Konto eingetragen");
         var (twin, error) = await ProfileAsync(other, user, ct);
         if (twin is null)
-            return new Item(key, label, None, error is { } e && e.EndsWith("nicht gefunden") ? $"kein Konto „{user}“" : $"nicht geprüft — {error}");
+            return new Item(key, label, None, error is { } e && e.EndsWith("nicht gefunden") ? $"kein Konto „{user}“" : $"nicht geprüft – {error}");
         if (twin.Closed) return new Item(key, label, None, $"„{twin.User}“ gibt es, ist aber gesperrt");
         var lead = $"gleicher Nutzername wie das {LeagueOnlineSites.Label(site)}-Konto „{user}“";
         return LeagueAccountFinder.Judge(player, twin, derived: true, fideFed, lead) is { } v
@@ -202,7 +202,7 @@ public sealed class LeagueAccountChecks
         if (reports.FirstOrDefault(r => Same(r) && r.FideId == fide) is { } own)
             return new Item(key, label, Ok, $"selbst gemeldet ({From(own)})");
         if (reports.FirstOrDefault(r => Same(r) && r.FideId != fide) is { } other)
-            return new Item(key, label, Fail, $"{other.Source}: gemeldet von {await NameOrAnonymousAsync(other.FideId, ct)} — nicht von ihm");
+            return new Item(key, label, Fail, $"{other.Source}: gemeldet von {await NameOrAnonymousAsync(other.FideId, ct)} – nicht von ihm");
         if (reports.FirstOrDefault(r => r.FideId == fide && r.Site == site) is { } sameSite)
             return new Item(key, label, Warn, $"selbst gemeldet hat er ein anderes {LeagueOnlineSites.Label(site)}-Konto („{sameSite.UserName}“, {sameSite.Source})");
         if (reports.FirstOrDefault(r => r.FideId == fide) is { } otherSite)
@@ -244,7 +244,7 @@ public sealed class LeagueAccountChecks
         if (reports.FirstOrDefault(r => Same(r) && r.FideId == fide) is { } own)
             return new Item(key, label, Ok, $"für ihn gemeldet ({Detail(own)})");
         if (reports.FirstOrDefault(r => Same(r) && r.FideId != fide) is { } other)
-            return new Item(key, label, Fail, $"gemeldet für {await NameOrAnonymousAsync(other.FideId, ct)} — nicht für ihn ({other.Source})");
+            return new Item(key, label, Fail, $"gemeldet für {await NameOrAnonymousAsync(other.FideId, ct)} – nicht für ihn ({other.Source})");
         if (reports.FirstOrDefault(r => r.FideId == fide && r.Site == site) is { } sameSite)
             return new Item(key, label, Warn, $"nennt für ihn ein anderes {LeagueOnlineSites.Label(site)}-Konto („{sameSite.UserName}“, {Detail(sameSite)})");
         if (reports.FirstOrDefault(r => r.FideId == fide) is { } otherSite)
@@ -265,18 +265,18 @@ public sealed class LeagueAccountChecks
         const string key = "tmm2021";
         var label = region.OnlineLeague;
         var league = region.OnlineLeague;
-        if (site != LeagueOnlineSites.Lichess) return new Item(key, label, None, "wurde auf Lichess gespielt — hier nicht zu prüfen");
+        if (site != LeagueOnlineSites.Lichess) return new Item(key, label, None, "wurde auf Lichess gespielt – hier nicht zu prüfen");
         if (scout is null) return new Item(key, label, None, $"nicht unter den Konten der {region.Teams}");
         var playedFor = Split(scout.PlayedFor);
         if (scout.Events is null)
             return playedFor.Count > 0
-                ? new Item(key, label, Info, $"spielte in Team-Battles (für „{playedFor[0]}“) — welche Turniere, trägt die Team-Suche beim nächsten Durchlauf nach")
+                ? new Item(key, label, Info, $"spielte in Team-Battles (für „{playedFor[0]}“) – welche Turniere, trägt die Team-Suche beim nächsten Durchlauf nach")
                 : new Item(key, label, None, $"nur Mitglied eines Lichess-Teams der Region, in keinem Team-Battle gefunden");
         if (!Split(scout.Events).Any(e => region.OnlineLeagueSeries.IsMatch(e))) return new Item(key, label, None, $"nicht in der {league}");
         var own = playedFor.FirstOrDefault(t => SameClub(t, playerTeams, region));
-        if (own is not null) return new Item(key, label, Ok, $"spielte in der {league}, für „{own}“ — seinen Verein");
+        if (own is not null) return new Item(key, label, Ok, $"spielte in der {league}, für „{own}“ – seinen Verein");
         return new Item(key, label, Warn, playedFor.Count > 0
-            ? $"spielte in der {league}, aber für „{playedFor[0]}“ — nicht sein Verein"
+            ? $"spielte in der {league}, aber für „{playedFor[0]}“ – nicht sein Verein"
             : $"spielte in der {league}");
     }
 
@@ -322,14 +322,14 @@ public sealed class LeagueAccountChecks
             // Nichts von seinem Namen („Father Of Two", „Chessfan") ist eher ein Spruch oder Spitzname als ein anderer Mensch (0.622.0);
             // sein Vorname mit einem anderen Nachnamen dagegen ein anderer Mensch. Die Suche schließt beides aus.
             return toks.Any(t => lt.Contains(t) || ft.Contains(t))
-                ? new Item(key, label, Fail, $"{shown} — anderer Nachname")
-                : new Item(key, label, Warn, $"{shown} — nicht sein Name (Spruch, Spitzname oder ein anderer Mensch)");
+                ? new Item(key, label, Fail, $"{shown} – anderer Nachname")
+                : new Item(key, label, Warn, $"{shown} – nicht sein Name (Spruch, Spitzname oder ein anderer Mensch)");
         return LeagueAccountFinder.FirstNameMatch(toks, lt, ft) switch
         {
-            LeagueAccountFinder.NameFit.Full => new Item(key, label, Ok, $"{shown} — Vor- und Nachname passen"),
-            LeagueAccountFinder.NameFit.Initial => new Item(key, label, Weak, $"{shown} — Nachname und Initiale passen"),
-            LeagueAccountFinder.NameFit.LastOnly => new Item(key, label, Weak, $"{shown} — nur der Nachname steht da"),
-            _ => new Item(key, label, Fail, $"{shown} — anderer Vorname"),
+            LeagueAccountFinder.NameFit.Full => new Item(key, label, Ok, $"{shown} – Vor- und Nachname passen"),
+            LeagueAccountFinder.NameFit.Initial => new Item(key, label, Weak, $"{shown} – Nachname und Initiale passen"),
+            LeagueAccountFinder.NameFit.LastOnly => new Item(key, label, Weak, $"{shown} – nur der Nachname steht da"),
+            _ => new Item(key, label, Fail, $"{shown} – anderer Vorname"),
         };
     }
 
@@ -344,7 +344,7 @@ public sealed class LeagueAccountChecks
         var plain = LeagueAccountFinder.Plain(user).ToLowerInvariant();
         var last = LeagueAccountFinder.Tokens(LeagueAccountFinder.SplitName(player.Name).Last).Where(t => t.Length >= 4).ToList();
         if (last.Any(plain.Contains)) return new Item(key, label, Weak, $"„{user}“ enthält den Nachnamen");
-        return new Item(key, label, None, $"„{user}“ — kein Bezug zum Namen erkennbar");
+        return new Item(key, label, None, $"„{user}“ – kein Bezug zum Namen erkennbar");
     }
 
     /// <summary>Land im Profil: das Land seiner Region (Österreich bzw. Deutschland, 0.712.0) oder seine Föderation (Meldeliste bzw. FIDE).
@@ -357,9 +357,9 @@ public sealed class LeagueAccountChecks
         if (LeagueProfileFlags.Country(prof.Flag) is not { } code) return new Item(key, label, None, "kein Land im Profil");
         if (code == region.Country && player.Local) return new Item(key, label, Ok, region.CountryName);
         if (LeagueAccountFinder.AllowedCountries(player.Fed, fideFed, player.Local, player.Region).Contains(code))
-            return new Item(key, label, Ok, $"{CountryNames.GermanName(code)} — seine Föderation ({fideFed ?? player.Fed})");
+            return new Item(key, label, Ok, $"{CountryNames.GermanName(code)} – seine Föderation ({fideFed ?? player.Fed})");
         var fed = fideFed ?? player.Fed;
-        return new Item(key, label, Fail, $"{CountryNames.GermanName(code)} — {(player.Local ? $"weder {region.CountryName} noch seine Föderation" : "nicht seine Föderation")}" + (fed is null ? "" : $" ({fed})"));
+        return new Item(key, label, Fail, $"{CountryNames.GermanName(code)} – {(player.Local ? $"weder {region.CountryName} noch seine Föderation" : "nicht seine Föderation")}" + (fed is null ? "" : $" ({fed})"));
     }
 
     /// <summary>
@@ -381,28 +381,28 @@ public sealed class LeagueAccountChecks
         var key = "rating:" + x.Label;
         var label = x.Label;
         var games = $"{x.Games.ToString("#,0", De)} {(x.Games == 1 ? "Partie" : "Partien")}";
-        if (!x.Reliable) return new Item(key, label, None, $"{x.Value} — nur {games}, zählt nicht");
-        if (elo is not { } e || e <= 0) return new Item(key, label, Info, $"{x.Value} ({games}) — keine Elo zum Vergleich");
+        if (!x.Reliable) return new Item(key, label, None, $"{x.Value} – nur {games}, zählt nicht");
+        if (elo is not { } e || e <= 0) return new Item(key, label, Info, $"{x.Value} ({games}) – keine Elo zum Vergleich");
         var d = x.Value - e;
         var diff = d >= 0 ? $"{d} über der Elo {e}" : $"{-d} unter der Elo {e}";
         var band = $"{LeagueAccountFinder.FitMin}–{LeagueAccountFinder.FitMax} darüber";
         var (status, why) = d switch
         {
-            _ when d < -LeagueAccountFinder.RatingBelow => (Fail, $"mehr als {LeagueAccountFinder.RatingBelow} darunter — schließt ihn aus"),
+            _ when d < -LeagueAccountFinder.RatingBelow => (Fail, $"mehr als {LeagueAccountFinder.RatingBelow} darunter – schließt ihn aus"),
             _ when LeagueAccountFinder.RatingFits(x.Value, e) => (Ok, $"optimal ({band})"),
-            _ => (Weak, $"Treffer, aber schwächer — optimal wären {band}"),
+            _ => (Weak, $"Treffer, aber schwächer – optimal wären {band}"),
         };
-        return new Item(key, label, status, $"{x.Value} ({games}) — {diff}: {why}");
+        return new Item(key, label, status, $"{x.Value} ({games}) – {diff}: {why}");
     }
 
     public static Item FideRatingCheck(LeagueAccountFinder.Profile prof, int? elo)
     {
         const string key = "fide", label = "FIDE-Wertung im Profil";
         if (prof.FideRating is not { } fr) return new Item(key, label, None, "nicht angegeben");
-        if (elo is not { } e || e <= 0) return new Item(key, label, Info, $"{fr} — keine Elo zum Vergleich");
+        if (elo is not { } e || e <= 0) return new Item(key, label, Info, $"{fr} – keine Elo zum Vergleich");
         return Math.Abs(fr - e) <= LeagueAccountFinder.FideTolerance
-            ? new Item(key, label, Ok, $"{fr} — passt zur Elo {e}")
-            : new Item(key, label, Warn, $"{fr} — weicht von der Elo {e} um {Math.Abs(fr - e)} ab");
+            ? new Item(key, label, Ok, $"{fr} – passt zur Elo {e}")
+            : new Item(key, label, Warn, $"{fr} – weicht von der Elo {e} um {Math.Abs(fr - e)} ab");
     }
 
     /// <summary>Ein Ort seiner Region im Profil (Tirol: „Tiroler Ort", Bayern: „Bayerischer Ort", 0.712.0; Schlüssel <c>place</c>,
@@ -414,7 +414,7 @@ public sealed class LeagueAccountChecks
         var label = $"{region.PlaceLabel} im Profil";
         var place = region.PlaceIn($"{prof.Location} {prof.Bio}");
         if (place is not null) return new Item(key, label, Ok, $"„{place}“");
-        return new Item(key, label, None, string.IsNullOrWhiteSpace(prof.Location) ? "kein Ort im Profil" : $"„{prof.Location}“ — kein {region.PlaceLabel}");
+        return new Item(key, label, None, string.IsNullOrWhiteSpace(prof.Location) ? "kein Ort im Profil" : $"„{prof.Location}“ – kein {region.PlaceLabel}");
     }
 
     public static Item ActivityCheck(LeagueAccountFinder.Profile prof, DateTime? now = null)
@@ -423,7 +423,7 @@ public sealed class LeagueAccountChecks
         if (prof.LastActive is not { } seen) return new Item(key, label, None, "unbekannt");
         var text = seen.ToString("MM/yyyy", De);
         return (now ?? DateTime.UtcNow) - seen > TimeSpan.FromDays(365.25 * InactiveYears)
-            ? new Item(key, label, Info, $"{text} — lange nicht mehr online")
+            ? new Item(key, label, Info, $"{text} – lange nicht mehr online")
             : new Item(key, label, Info, text);
     }
 
@@ -451,7 +451,7 @@ public sealed class LeagueAccountChecks
         const string key = "repertoire", label = "Übereinstimmung Repertoire";
         var board = await LeagueTeamScout.BoardRepertoireAsync(_db, fide, ct);
         if (board.Games < MinBoardGames)
-            return new Item(key, label, None, $"nur {board.Games} Brettpartien — zu wenige zum Vergleich");
+            return new Item(key, label, None, $"nur {board.Games} Brettpartien – zu wenige zum Vergleich");
         List<(IReadOnlyList<string> Sans, bool White)> online;
         if (account is not null)
         {
@@ -465,7 +465,7 @@ public sealed class LeagueAccountChecks
         else
         {
             var (games, why) = await RecentGamesAsync(site, user, ct);
-            if (games is null) return new Item(key, label, None, $"{GamesUnavailable} — {why}");
+            if (games is null) return new Item(key, label, None, $"{GamesUnavailable} – {why}");
             online = LeagueFingerprint.Usable(games, g => g.Speed).Take(MaxOnlineGames)
                 .Select(g => ((IReadOnlyList<string>)g.Moves.ToList(), g.White)).ToList();
         }
@@ -475,7 +475,7 @@ public sealed class LeagueAccountChecks
     public static Item RepertoireItem((int Games, int Reached, double Depth) c, int boardGames)
     {
         const string key = "repertoire", label = "Übereinstimmung Repertoire";
-        if (c.Games < MinOnlineGames) return new Item(key, label, None, $"nur {c.Games} Online-Partien — zu wenige zum Vergleich");
+        if (c.Games < MinOnlineGames) return new Item(key, label, None, $"nur {c.Games} Online-Partien – zu wenige zum Vergleich");
         var share = (double)c.Reached / c.Games;
         var text = $"{(share * 100).ToString("0", De)} % seiner letzten {c.Games} Online-Partien folgen mindestens {RepertoireOwnMoves} eigene "
                    + $"Züge weit einer Stellung aus seinen {boardGames} Brettpartien (gemeinsam im Schnitt bis Halbzug {c.Depth.ToString("0.0", De)})";

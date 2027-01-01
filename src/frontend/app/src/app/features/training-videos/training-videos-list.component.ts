@@ -24,6 +24,7 @@ import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.compone
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { whiteToMove } from '../../shared/chess/fen-side';
 import { apiErrorText } from '../../core/api-error';
+import { TrainingListState } from './training-list-state';
 import { TrainingPositionDialogComponent, TrainingPositionDialogData } from './training-position-dialog.component';
 import {
   TRAINING_PARTS, TrainingGame, TrainingLessonListItem, TrainingPart, TrainingSearchHit, TrainingVideosService, trainingGameLabel,
@@ -61,6 +62,9 @@ export function pickPart(requested: string | null, lessons: readonly TrainingLes
 export function sortPositionHits(hits: readonly TrainingSearchHit[]): TrainingSearchHit[] {
   return [...hits].sort((a, b) => Number(b.sameSide === true) - Number(a.sameSide === true));
 }
+
+/** So viele Stunden zuerst; der Rest per „Alle n zeigen“. */
+const LESSONS_FIRST = 12;
 
 interface SearchState {
   kind: 'text' | 'position';
@@ -156,11 +160,11 @@ interface SearchState {
                       <p class="snippet">@if (h.move) {<strong>{{ h.move | san }}</strong>&ngsp;}{{ h.text | san: 'text' }}</p>
                     }
                     <div class="hit-actions">
-                      <a mat-button class="tv-hit-watch rh-tile-target" [routerLink]="['/training-videos', h.lessonId]" [queryParams]="hitParams(h)">
+                      <a mat-button class="tv-hit-watch rh-tile-target" [routerLink]="['/training-videos', h.lessonId]" [queryParams]="hitParams(h)" [state]="listState()">
                         <mat-icon>play_circle</mat-icon>{{ 'trainingVideos.watch' | translate }}
                       </a>
                       @if (h.kind === 'segment' && h.segmentId != null) {
-                        <a mat-button class="tv-hit-drill" [routerLink]="['/training-videos', h.lessonId, 'drill']" [queryParams]="{ seg: h.segmentId }">
+                        <a mat-button class="tv-hit-drill" [routerLink]="['/training-videos', h.lessonId, 'drill']" [queryParams]="{ seg: h.segmentId }" [state]="listState()">
                           <mat-icon>replay</mat-icon>{{ 'trainingVideos.search.drillFromHere' | translate }}
                         </a>
                       }
@@ -197,7 +201,7 @@ interface SearchState {
           <p class="empty-state">{{ (part() === 'general' ? 'trainingVideos.part.generalEmpty' : 'trainingVideos.part.privateEmpty') | translate }}</p>
         }
         <div class="lessons">
-          @for (l of shown(); track l.id) {
+          @for (l of visible(); track l.id) {
             <!-- Ganze Karte klickbar (DESIGN 5.2): die Fläche gehört „Ansehen“; „Mehr“ und „Nachspielen“ bleiben eigene Ziele. -->
             <mat-card appearance="outlined" class="lesson rh-tile">
               <div class="lesson-head">
@@ -224,16 +228,19 @@ interface SearchState {
                 </ul>
               }
               <div class="actions">
-                <a mat-flat-button color="primary" class="tv-watch rh-tile-target" [routerLink]="['/training-videos', l.id]">
+                <a mat-flat-button color="primary" class="tv-watch rh-tile-target" [routerLink]="['/training-videos', l.id]" [state]="listState()">
                   <mat-icon>play_arrow</mat-icon>{{ 'trainingVideos.watch' | translate }}
                 </a>
-                <a mat-stroked-button class="tv-drill" [routerLink]="['/training-videos', l.id, 'drill']">
+                <a mat-stroked-button class="tv-drill" [routerLink]="['/training-videos', l.id, 'drill']" [state]="listState()">
                   <mat-icon>replay</mat-icon>{{ 'trainingVideos.replay' | translate }}
                 </a>
               </div>
             </mat-card>
           }
         </div>
+        @if (shown().length > visible().length) {
+          <button mat-stroked-button type="button" class="tv-all" (click)="showAll()">{{ 'trainingVideos.notebook.moreOpenings' | translate: { count: shown().length } }}</button>
+        }
       }
     </div>
   `,
@@ -263,6 +270,7 @@ interface SearchState {
     .muted { color: var(--mat-sys-on-surface-variant); }
     .empty-state { text-align: center; padding: 2rem 1rem; }
     .lessons { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+    .tv-all { display: block; min-height: 44px; margin: 16px auto 0; }
     .lesson { display: flex; flex-direction: column; gap: 8px; padding: 16px; min-width: 0; }
     .lesson-head h2 { margin: 0; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .part-label { font-weight: 400; font-size: .95rem; color: var(--mat-sys-on-surface-variant); }
@@ -319,6 +327,11 @@ export class TrainingVideosListComponent implements OnInit {
     return c;
   });
   readonly shown = computed(() => this.lessons().filter(l => lessonPart(l) === this.part()));
+  /** Aus der Adresse (`?all=1`): so zeigt Zurück aus einer Stunde wieder die ganze Liste an derselben Stelle. */
+  private readonly all = signal(false);
+  /** Geht mit in die Stunde, damit auch ihr Zurück-Pfeil genau hierher führt. */
+  readonly listState = signal<TrainingListState>({});
+  readonly visible = computed(() => this.all() ? this.shown() : this.shown().slice(0, LESSONS_FIRST));
 
   readonly query = signal('');
   readonly searching = signal(false);
@@ -355,7 +368,9 @@ export class TrainingVideosListComponent implements OnInit {
     ).subscribe(s => { this.searching.set(false); this.search.set(s); });
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(p => {
+      this.listState.set({ trainingList: this.router.url });
       this.requestedPart.set(p.get('part'));
+      this.all.set(p.has('all'));
       const fen = p.get('fen'), q = p.get('q'), before = this.urlFen ?? this.urlQ;
       if (fen === this.urlFen && q === this.urlQ) return;   // nur der Teil hat gewechselt
       this.urlFen = fen;
@@ -412,7 +427,7 @@ export class TrainingVideosListComponent implements OnInit {
     const q = this.query().trim();
     const data: TrainingPositionDialogData = { fen: looksLikeFen(q) ? displayFen(q) : START_FEN };
     this.dialog.open<TrainingPositionDialogComponent, TrainingPositionDialogData, string>(TrainingPositionDialogComponent,
-      { data, width: '560px', maxWidth: '96vw', autoFocus: false })
+      { data, width: '560px', maxWidth: '94vw', autoFocus: false })
       .afterClosed().subscribe(fen => {
         if (!fen) return;
         this.query.set(fen);
@@ -432,7 +447,13 @@ export class TrainingVideosListComponent implements OnInit {
   /** Teil wählen — über die Adresse, damit Zurück aus einer Stunde in derselben Gruppe landet. */
   selectPart(part: TrainingPart): void {
     this.requestedPart.set(part);
-    void this.router.navigate([], { relativeTo: this.route, queryParams: { part }, queryParamsHandling: 'merge', replaceUrl: true });
+    this.all.set(false);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { part, all: null }, queryParamsHandling: 'merge', replaceUrl: true });
+  }
+
+  showAll(): void {
+    this.all.set(true);
+    void this.router.navigate([], { relativeTo: this.route, queryParams: { all: 1 }, queryParamsHandling: 'merge', replaceUrl: true });
   }
 
   partKey(part: string | null | undefined): string { return trainingPartKey(part); }

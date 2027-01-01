@@ -75,7 +75,7 @@ describe('PuzzleStatusCardComponent', () => {
     fixture.componentRef.setInput('showFailedNext', false);
     fixture.detectChanges();
     expect(el.textContent).not.toContain('solver.actions.nextPuzzle');
-    expect(el.textContent).toContain('common.retry');
+    expect(el.textContent).toContain('solver.actions.retry');
   });
 
   it('ERROR (unspielbare Zugfolge): Meldung statt „Watch the opponent\'s move…“, Überspringen nur mit showSkip (TODO 2026-09-13)', async () => {
@@ -167,6 +167,8 @@ describe('PuzzleStatusCardComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('mat-spinner')).toBeNull();
     expect(el.textContent).toContain('solveMode.awaitingChoice');
+    const text = Array.from(el.querySelectorAll('.psc-text')).find(p => p.textContent!.includes('solveMode.awaitingChoice'))!;
+    expect(getComputedStyle(text).textAlign).withContext('mehrzeilig mittig').toBe('center');
     expect(el.textContent).not.toContain('solver.status.loading');
   });
 

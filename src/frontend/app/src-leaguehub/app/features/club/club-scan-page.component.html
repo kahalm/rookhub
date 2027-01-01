@@ -1,14 +1,14 @@
 @if (!allowed) {
   <!-- UX-033: jetzt mit „Angemeldet als" (falsches Konto?) und dem nächsten Schritt. -->
   @if (canRead) {
-    <lh-access-gate [text]="'Du kannst die Vereinspartien lesen. ' + gate.missing + ' fehlt dir noch die Freigabe — frag einen Verwalter.'"
+    <lh-access-gate [text]="'Du kannst die Vereinspartien lesen. ' + gate.missing + ' fehlt dir noch die Freigabe – frag einen Verwalter.'"
                     [purpose]="gate.purpose" [back]="{ link: '/verein', label: 'Zu den Vereinspartien' }" />
   } @else {
     <lh-access-gate [text]="gate.who + ' dürfen Admins und die Vereinsgruppen der teilnehmenden Vereine.'" />
   }
 } @else if (notFound() && gameId != null) {
   <section class="gate"><h2>Partie nicht gefunden</h2>
-    <p>Die Partie ist gelöscht, oder du darfst sie nicht korrigieren — das dürfen nur, wer sie hochgeladen hat, und die Verwalter.</p>
+    <p>Die Partie ist gelöscht, oder du darfst sie nicht korrigieren – das dürfen nur, wer sie hochgeladen hat, und die Verwalter.</p>
     <div class="actions"><a class="btn-sec" routerLink="/verein">← Zu den Vereinspartien</a></div></section>
 } @else if (notFound()) {
   <section class="gate"><h2>Formular nicht gefunden</h2>
@@ -64,7 +64,7 @@
         <div class="info-panel scan-hint">
           @if (gameId != null && !ph.photoUrl()) { <p class="note">Das Formular ist nicht mehr aufbewahrt, korrigiert wird am Brett.</p> }
           <p class="note">Orange markiert sind unsichere Stellen: dort die richtige Lesart wählen oder den
-          Zug am Brett spielen — danach wird der Rest neu gelesen. Ein Zug am Brett ersetzt den gewählten Zug, mit „Davor einfügen“
+          Zug am Brett spielen – danach wird der Rest neu gelesen. Ein Zug am Brett ersetzt den gewählten Zug, mit „Davor einfügen“
           kommt er davor. Pfeiltasten blättern.</p></div>
       }
     }
@@ -81,7 +81,7 @@
       <section sheetSide class="panel save-panel" #savePanel>
         <h3 class="club-h3">Korrektur speichern</h3>
         <p>{{ gameTitle() }}</p>
-        <p class="muted small">Die Züge werden in der Vereins-Datenbank ersetzt — und in jeder Kopie in „Meine Partien“. Die
+        <p class="muted small">Die Züge werden in der Vereins-Datenbank ersetzt – und in jeder Kopie in „Meine Partien“. Die
           Analyse wird danach neu gerechnet. Namen und Ergebnis änderst du in der Liste unter „Bearbeiten“.</p>
         @if (saved()) {
           <p class="ok-text" role="status"><b>Korrektur gespeichert.</b> <a routerLink="/verein">Zu den Vereinspartien</a></p>
@@ -99,7 +99,7 @@
       <lh-club-side-form [form]="f" [client]="client" [anon]="anon" [clubName]="clubName()" />
 
       @if (saved()) {
-        <p class="ok-text" role="status"><b>In die Vereins-Datenbank übernommen.</b>@if (replacedOld()) { Die schon vorhandene Fassung dieser Partie ist archiviert und erscheint nicht mehr. }@if (possibleDuplicates()) { Diese Partie ist vielleicht schon vorhanden: Beide Fassungen bleiben stehen, bis ein Verwalter bei den Vereinspartien entscheidet, welche gilt. } Foto und Lesung bleiben 365 Tage aufbewahrt — so kannst du die Züge später unter „Korrigieren“ noch nachbessern, und wir verbessern damit das Einlesen.
+        <p class="ok-text" role="status"><b>In die Vereins-Datenbank übernommen.</b>@if (replacedOld()) { Die schon vorhandene Fassung dieser Partie ist archiviert und erscheint nicht mehr. }@if (possibleDuplicates()) { Diese Partie ist vielleicht schon vorhanden: Beide Fassungen bleiben stehen, bis ein Verwalter bei den Vereinspartien entscheidet, welche gilt. } Foto und Lesung bleiben 365 Tage aufbewahrt – so kannst du die Züge später unter „Korrigieren“ noch nachbessern, und wir verbessern damit das Einlesen.
           <a [routerLink]="backLink" [queryParams]="{ art: 'formular' }">Zu deinen Formularen</a></p>
       } @else {
         @if (loggedIn && gameId == null) {

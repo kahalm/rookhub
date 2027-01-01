@@ -51,7 +51,7 @@ describe('ScoresheetUploadStore', () => {
     expect(s.photo()).toBe(files[0]);
     expect(s.layout()).toEqual([1, 2, 3, 3, 3, 3]);
     expect(s.extraLabels()).toEqual(['Seite 2', 'Seite 3', 'weiteres Foto von Seite 3', 'weiteres Foto von Seite 3', 'weiteres Foto von Seite 3']);
-    expect(s.multiNote()).toBe('1 Foto nicht übernommen — höchstens 3 Seiten mit je 4 Fotos.');
+    expect(s.multiNote()).toBe('1 Foto nicht übernommen – höchstens 3 Seiten mit je 4 Fotos.');
   });
 
   it('zwei Fotos aus der Galerie: Seite 1 + Seite 2, auf Wunsch dieselbe Seite und zurück', () => {

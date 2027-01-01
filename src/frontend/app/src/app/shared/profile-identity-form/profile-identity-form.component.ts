@@ -9,6 +9,7 @@ import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '@rh/core/auth.service';
 import { ProfileService } from '@rh/core/profile.service';
 import { SnackbarService } from '@rh/core/snackbar.service';
+import { PasswordToggleComponent } from '@rh/shared/password-toggle/password-toggle.component';
 
 /** Die Felder, die BEIDE Oberflaechen fuehren. Der Aufrufer besitzt das Objekt und speichert es. */
 export interface ProfileIdentity {
@@ -80,7 +81,7 @@ export interface PlayerSearchResult {
   changeDetection: ChangeDetectionStrategy.Default,
   imports: [
     FormsModule, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule,
-    MatProgressSpinnerModule, TranslatePipe,
+    MatProgressSpinnerModule, PasswordToggleComponent, TranslatePipe,
   ],
   template: `
     <div class="pif-names">
@@ -179,11 +180,13 @@ export interface PlayerSearchResult {
     @if (needsPassword) {
       <mat-form-field appearance="outline" class="pif-full" subscriptSizing="dynamic">
         <mat-label>{{ 'profile.changePwd.current' | translate }}</mat-label>
-        <input matInput type="password" required
+        <input matInput [type]="pwEye.type()" required
                [ngModel]="currentPassword()" (ngModelChange)="currentPassword.set($event)"
                [ngModelOptions]="{ standalone: true }"
                name="currentPassword" autocomplete="current-password">
+        <app-password-toggle matSuffix #pwEye />
         <mat-hint>{{ 'profile.emailPasswordHint' | translate }}</mat-hint>
+        <mat-error>{{ 'profile.emailPasswordRequired' | translate }}</mat-error>
       </mat-form-field>
     }
 

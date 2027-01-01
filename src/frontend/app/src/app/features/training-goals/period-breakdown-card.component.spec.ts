@@ -1,3 +1,5 @@
+import { registerFormatLocaleData } from '../../core/locale-data';
+import { BreakdownPeriod } from './breakdown.util';
 import { PeriodBreakdownCardComponent } from './period-breakdown-card.component';
 
 function make() {
@@ -74,5 +76,28 @@ describe('PeriodBreakdownCardComponent', () => {
     fixture.componentInstance.ngOnChanges();
     fixture.detectChanges();
     expect(el.querySelector('.pb-nav.pb-all .pb-label')?.textContent).toContain('2000');
+  });
+});
+
+describe('PeriodBreakdownCardComponent Datum wie in der Tabelle darunter (DESIGN 5.13)', () => {
+  const label = (lang: string, period: BreakdownPeriod) => {
+    registerFormatLocaleData();
+    const c = new PeriodBreakdownCardComponent({ currentLang: () => lang, getFallbackLang: () => 'en' } as any);
+    spyOnProperty(c, 'todayDate').and.returnValue('2026-12-14');
+    c.series = [day('2026-12-01'), day('2026-12-14')];
+    c.setPeriod(period);
+    return c.periodLabel;
+  };
+
+  it('deutsch: Gesamt und Woche als TT.MM.JJJJ, Tag mit Wochentag, Monat ausgeschrieben', () => {
+    expect(label('de', 'all')).toBe('01.12.2026 – 14.12.2026');
+    expect(label('de', 'week')).toBe('14.12.2026 – 20.12.2026');
+    expect(label('de', 'day')).toBe('Mo., 14.12.2026');
+    expect(label('de', 'month')).toBe('Dezember 2026');
+  });
+
+  it('englisch und Sprachen ohne Locale-Daten: englisches mediumDate statt Fehler', () => {
+    expect(label('en', 'all')).toBe('Dec 1, 2026 – Dec 14, 2026');
+    expect(label('fr', 'all')).toBe('Dec 1, 2026 – Dec 14, 2026');
   });
 });

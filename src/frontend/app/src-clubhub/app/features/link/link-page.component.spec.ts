@@ -52,7 +52,7 @@ describe('LinkPageComponent (Konto verknüpfen)', () => {
     confirmAsk.and.returnValue(of(false));
     await create({ code: 'ABCDE-FGHJK' });
     await fixture.componentInstance.redeem();
-    expect(confirmAsk).toHaveBeenCalledWith(LINK_CONSENT_QUESTION);
+    expect(confirmAsk).toHaveBeenCalledWith(LINK_CONSENT_QUESTION, undefined, { confirm: 'Verknüpfen', harmless: true });
     expect(LINK_CONSENT_QUESTION).toContain('Trainingsminuten');
     expect(api.redeem).not.toHaveBeenCalled();
     expect(el().querySelector('form')).not.toBeNull();

@@ -20,7 +20,7 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
   imports: [CommonModule, FormsModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatButtonModule, MatCheckboxModule, MatSelectModule, MatSlideToggleModule, TranslatePipe],
   template: `
     <h2 mat-dialog-title>{{ (editMode ? 'repertoire.dialog.editTitle' : 'repertoire.dialog.title') | translate }}</h2>
-    <mat-dialog-content class="scroll-cue">
+    <mat-dialog-content class="rh-scroll-hint">
       <form class="dialog-form">
         <mat-form-field appearance="outline">
           <mat-label>{{ 'repertoire.dialog.name' | translate }}</mat-label>
@@ -93,8 +93,7 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
     </mat-dialog-actions>
   `,
   // Die Unterlage scrollt (Material: max-height 65vh), aber Overlay-Rollbalken (Chrome unter Windows, Handys) zeigen das
-  // nicht — der letzte Hinweis sah abgeschnitten aus. Deshalb ein Schatten am Rand, solange darüber/darunter noch etwas
-  // kommt (background-attachment: local deckt ihn am Ende zu). Die Luft für das schwebende Label des ersten Felds kommt
+  // nicht — der letzte Hinweis sah abgeschnitten aus. Deshalb der Weiterscroll-Schatten (rh-scroll-hint, DESIGN 5.6). Die Luft für das schwebende Label des ersten Felds kommt
   // global aus styles.scss (d7-rk-dialog-erstes-feld-label-abgeschnitten). Hinweistext im Ton von mat-hint: im Dialog ist
   // currentColor schon on-surface-variant, 60 % davon lagen bei ≈ 3,1:1 (d7-rk-dialog-hint-kontrast).
   styles: [`.dialog-form { display: flex; flex-direction: column; gap: 0.5rem; min-width: min(300px, 78vw); }
@@ -105,15 +104,7 @@ import { ChapterColorChoice, TrainColor } from '../../shared/repertoire/repertoi
     .uses-title { margin: 0.25rem 0 0; font-weight: 500; }
     .ext-note { margin: 0 0 0.25rem 33px; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
     .own-lines-toggle { margin-left: 24px; }
-    .lock-hint { margin: 0; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }
-    .scroll-cue {
-      --cue-bg: var(--mat-dialog-container-color, var(--mat-sys-surface, #121316));
-      background:
-        linear-gradient(var(--cue-bg) 30%, transparent) top / 100% 24px no-repeat local,
-        linear-gradient(transparent, var(--cue-bg) 70%) bottom / 100% 24px no-repeat local,
-        radial-gradient(farthest-side at 50% 0, rgba(0, 0, 0, 0.45), transparent) top / 100% 10px no-repeat scroll,
-        radial-gradient(farthest-side at 50% 100%, rgba(0, 0, 0, 0.45), transparent) bottom / 100% 10px no-repeat scroll;
-    }`]
+    .lock-hint { margin: 0; font-size: 0.75rem; line-height: 1.3; color: var(--mat-sys-on-surface-variant); }`]
 })
 export class CreateRepertoireDialogComponent {
   name = '';

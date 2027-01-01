@@ -821,7 +821,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy {
   share(): void {
     this.dialog.open(RoomShareDialogComponent, {
       data: { token: this.token, editKey: this.state.canEdit ? this.key : null, canEdit: this.state.canEdit, title: this.state.title },
-      autoFocus: false, maxWidth: '95vw',
+      autoFocus: false, maxWidth: '94vw',
     });
   }
 

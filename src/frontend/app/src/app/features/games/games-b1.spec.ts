@@ -80,8 +80,8 @@ describe('UI-Sweep b1 — Partie-Seite (SharedGameComponent)', () => {
   });
 
   it('d15-rk-partieseite-zugliste-kasten-handy: einspaltig läuft die Zugliste ohne eigenen Kasten mit der Seite', () => {
-    const moves = block(all, '@media (max-width: 768px)').match(/\.moves-section \{[^}]*max-height[^}]*\}/)![0];
-    expect(moves).toContain('max-height: none; overflow: visible; background: none');
+    const moves = block(all, '@media (max-width: 768px)').match(/\.moves-section \{[^}]*overflow[^}]*\}/)![0];
+    expect(moves).toContain('contain: none; min-height: 0; overflow: visible; background: none');
     expect(moves).not.toMatch(/\d+d?vh/);
   });
 

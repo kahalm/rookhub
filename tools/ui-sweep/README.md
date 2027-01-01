@@ -33,13 +33,18 @@ Grenzen: `api-calls.json` enthält nur die Anfragen ab der Fortsetzung, `seconds
 `report.json` gilt als fertig und lässt sich nicht fortsetzen. Läufe ohne `shots.jsonl` (vor 1.245.2): Skill
 `/ui-design-check`, „Abbruch nach den Aufnahmen“.
 
+**Bildvergleich.** Der Vergleich mit dem alten Lauf (`compare.mjs`) läuft in Kindprozessen zu je 200 Bildern, vier
+nebeneinander: in einem einzigen Prozess wuchs er bei einem Volllauf auf 23 GB (01.01.2027, nach einem Drittel von
+14 424 Bildern). Jedes Ergebnis steht sofort in `runs/<lauf>/diff.jsonl`; bricht der Lauf im Vergleich ab, rechnet
+`--resume` nur den Rest. Bilder, die bei der Fortsetzung neu aufgenommen wurden, werden neu verglichen.
+
 Je Aufnahme entstehen bis zu drei Arten Bilder (alle in `shots/`):
 
 | Bild | Datei | Wofür |
 |------|-------|-------|
 | Ganzseite | `<route>__<konto>__<ansicht>__<design>.png` (≤ 4000 px hoch) | Pixel-Vergleich mit dem vorigen Lauf |
 | Erster Blick | `…__first.png` — genau ein Fenster, oben | Regeln 1–8 (DESIGN.md 4.6); Vorschau in `index.html` |
-| Gescrollt | `…__s1.png`, `…__s2.png` … — fensterhoch, 10 % Überlappung, Originalgröße | Regeln 9–13; nur bei Seiten über 2 Bildschirmen, höchstens 8 Streifen + einer am Seitenende; klebende Leisten bleiben sichtbar (gehören zur Prüfung). `--no-strips` lässt sie weg |
+| Gescrollt | `…__s1.png`, `…__s2.png` … — fensterhoch, 10 % Überlappung, Originalgröße | Regeln 9–13; nur bei Seiten über 2 Bildschirmen, höchstens 8 Streifen + einer am Seitenende; klebende Leisten bleiben sichtbar (gehören zur Prüfung). `--no-strips` lässt sie weg. **Mit `--ui-scale` ≠ 100 schon ab gut einem Bildschirm** (`stripYs`): dort vergrößert die App über den Meta-Viewport, und das Ganzseiten-Bild kommt in halber Auflösung und bei etwa jeder fünften Seite unterhalb der ersten Fensterhöhe leer (01.01.2027: 137 von 706 Boox-Aufnahmen). Gesichtet werden dann „Erster Blick“ und die Streifen (`select.py`, Feld `more`) |
 
 ## Tempo: Vorgaben je Umgebung und `--fast`
 

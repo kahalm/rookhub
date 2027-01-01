@@ -4,13 +4,15 @@
 .empty-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; padding: 16px 0; }
 
 .group-create { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-start; margin-bottom: 16px; }
-.group-create > button { margin-top: 8px; }   /* mittig zum 56-px-Feld, der Hinweis steht darunter */
+/* Knopf mit dem Grund seiner Sperre direkt darunter (DESIGN 5.4); der Knopf mittig zum 56-px-Feld. Feste Breite: ohne
+   Grund darf die Hülle nicht schrumpfen, sonst rückt der Knopf beim ersten Buchstaben. */
+.create-wrap { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; flex: none; width: 200px; margin-top: 8px; }
 .group-name-field { min-width: 220px; }
 .group-desc-field { flex: 1; min-width: 220px; }
-/* Grund des gesperrten Knopfs in eigener Zeile darunter (DESIGN 5.4) */
-.group-create .why { flex: 1 1 100%; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
+.create-wrap .why { font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
 @media (max-width: 599.98px) {
   .group-name-field, .group-desc-field { flex: 1 1 100%; min-width: 0; }
+  .create-wrap { flex: 1 1 100%; width: auto; margin-top: 0; }
 }
 .group-layout { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
 .group-table { flex: 1; min-width: 320px; }

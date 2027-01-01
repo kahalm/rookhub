@@ -5,6 +5,7 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
+import { parseColor, resolveColor } from '../../testing/contrast';
 import { ShareLineDialogComponent } from './share-line-dialog.component';
 
 describe('ShareLineDialogComponent', () => {
@@ -33,6 +34,8 @@ describe('ShareLineDialogComponent', () => {
     });
     const fixture = TestBed.createComponent(ShareLineDialogComponent);
     fixture.detectChanges();
-    expect(getComputedStyle(fixture.nativeElement.querySelector('.link-input')).textOverflow).toBe('ellipsis');
+    const input = fixture.nativeElement.querySelector('.link-input') as HTMLElement;
+    expect(getComputedStyle(input).textOverflow).toBe('ellipsis');
+    expect(parseColor(getComputedStyle(input).borderTopColor)).toEqual(resolveColor('var(--mat-sys-outline)'));   // d16: in E-Ink schwarz
   });
 });

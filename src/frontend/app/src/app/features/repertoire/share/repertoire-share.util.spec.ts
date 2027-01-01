@@ -47,7 +47,7 @@ describe('repertoire-share.util', () => {
   it('Namensvorschlag „Repertoire · Linie · Zug“, an der Ausgangsstellung ohne Zug', () => {
     const { games, raws } = parse(LINE_A);
     const at = (ply: number) => lineShareTarget({ repertoireId: 1, repertoireName: 'Weiß', game: games[0], raw: raws[0], ply, flipped: false })!;
-    expect(shareTitle(at(4))).toBe('Weiß · Line 1: Open Sicilian · 2...d6');
+    expect(shareTitle(at(4))).toBe('Weiß · Line 1: Open Sicilian · 2…d6');
     expect(shareTitle(at(0))).toBe('Weiß · Line 1: Open Sicilian');
   });
 
@@ -68,7 +68,7 @@ describe('repertoire-share.util', () => {
     expect(url.searchParams.get('moves')).toBe('e2e4 c7c5');
     expect(url.searchParams.get('orientation')).toBe('black');
     expect(url.searchParams.get('title')).toBe('Weiß');
-    expect(url.searchParams.get('sub')).toBe('Line 1: Open Sicilian · 1...c5');
+    expect(url.searchParams.get('sub')).toBe('Line 1: Open Sicilian · 1…c5');
   });
 
   it('großer Baum: begrenzt für den Raum, das Kapitel für den Link trägt trotzdem alle Linien und die Zahl der fehlenden steht dabei', () => {

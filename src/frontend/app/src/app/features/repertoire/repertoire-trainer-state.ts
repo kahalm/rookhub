@@ -326,7 +326,7 @@ export abstract class TrainerSessionState {
   get currentLineChapter(): string { return lineChapterTitle(this.currentLine); }
 
   /** Züge der aktuellen Linie fürs Template. Im Abfragen-Modus, solange der User seinen Zug noch SUCHT (auch nach
-   *  einem Fehlzug oder geduldeten Zug),
+   *  einem Fehlzug vor „Lösung zeigen“ oder einem geduldeten Zug),
    *  erscheint der aktuelle Halbzug NICHT — sonst stünde die Lösung in der Zugliste. */
   get movesInLine(): LineMoveToken[] {
     // COMMENT hält noch beim Gegnerzug — der nächste eigene Zug bleibt verdeckt.

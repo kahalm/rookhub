@@ -102,11 +102,16 @@ class SlidePainter {
   private month(i: number): string {
     return new Intl.DateTimeFormat(this.locale, { month: 'short', timeZone: 'UTC' }).format(Date.UTC(2024, i, 1)).replace(/\.$/, '');
   }
+  /** Volle Stunde wie die Uhrzeiten der App: „20:00“, englisch „8:00 PM“ mit geschütztem Leerzeichen. */
+  private clockHour(hour: number): string {
+    return new Intl.DateTimeFormat(this.locale, { hour: 'numeric', minute: '2-digit', timeZone: 'UTC' })
+      .format(Date.UTC(2024, 0, 1, hour)).replace(/\s/g, '\xa0');
+  }
   private hours(seconds: number): string { return this.num(Math.floor(seconds / 3600)); }
   /** „34 h 51 min“, unter einer Stunde „12 min“. */
   private duration(seconds: number): string {
     const h = Math.floor(seconds / 3600), m = Math.floor(seconds % 3600 / 60);
-    return h ? this.t('durationHm', { h: this.num(h), m: String(m).padStart(2, '0') }) : this.t('durationM', { m });
+    return h ? this.t('durationHm', { h: this.num(h), m }) : this.t('durationM', { m });
   }
   private short(seconds: number): string {
     return seconds >= 3600 ? this.t('durationH', { h: this.hours(seconds) }) : this.t('durationM', { m: Math.floor(seconds / 60) });
@@ -136,11 +141,11 @@ class SlidePainter {
     switch (id) {
       case 'title': return this.coverText();
       case 'time': return [this.t('time.sub', { time: this.duration(r.time.totalSeconds) }),
-        ...this.sources().map(s => `${s.label}: ${this.short(s.seconds)}`)].join(' ');
+        ...this.sources().map(s => `${s.label}: ${this.duration(s.seconds)}`)].join(' ');
       case 'days': return `${this.num(r.days.length)} ${this.t('days.unit', { total: daysInYear(r.year) })}`;
       case 'streak': return `${this.num(r.streak!.days)} ${this.t('streak.unit')}. ${this.streakSub()}`;
       case 'solved': return [this.num(r.solved.total), this.accuracySub()].filter(Boolean).join('. ');
-      case 'hours': return `${this.peakHour()}:00 ${this.t('hours.unit')}`;
+      case 'hours': return `${this.clockHour(this.peakHour())} ${this.t('hours.unit')}`;
       case 'ratings': return r.ratings.map(x => `${this.ratingName(x.source)}: ${x.current}, ${this.t('ratings.peak', { value: x.peak })}`).join('. ');
       case 'courses': return r.courses.map(c => `${c.name}: ${this.duration(c.seconds)}`).join('. ');
       case 'games': return `${this.num(g.total)} ${this.gamesUnit()}. ${this.gameParts().map(p => `${p.label}: ${this.num(p.value)}`).join(', ')}`;
@@ -187,7 +192,7 @@ class SlidePainter {
       case 'streak': return this.withNumber(format, box, this.num(r.streak!.days), this.t('streak.unit'), C.orange, this.streakSub(),
         b => this.chevrons(b));
       case 'solved': return this.withNumber(format, box, this.num(r.solved.total), '', C.green, this.accuracySub(), b => this.solvedColumns(b));
-      case 'hours': return this.withNumber(format, box, this.peakHour() + ':00', this.t('hours.unit'), C.orange, this.t('hours.sub'), b => this.hourColumns(b, format));
+      case 'hours': return this.withNumber(format, box, this.clockHour(this.peakHour()), this.t('hours.unit'), C.orange, this.t('hours.sub'), b => this.hourColumns(b, format));
       case 'ratings': return this.ratings(format, box);
       case 'courses': return this.courses(box);
       case 'games': return this.withNumber(format, box, this.num(gamesOf(r).total), this.gamesUnit(), C.orange, '', b => this.gameBoxes(b));
@@ -221,11 +226,16 @@ class SlidePainter {
       return out + this.graphic(draw({ x: box.x + col + 60, y: box.y + 6, w: box.w - col - 60, h: box.h - 12 }));
     }
     const base = format === 'story' ? 270 : 210;
-    const big = this.f.fit(value, box.w * (unit ? 0.68 : 1), { size: base, weight: 700, color }, 100);
-    const numberWidth = this.f.width(big.value, { size: big.size, weight: 700 });
+    const beside = (step: number) => {
+      const big = this.f.fit(value, box.w * (unit ? 0.68 - step * 0.03 : 1), { size: base, weight: 700, color }, 100);
+      const numberWidth = this.f.width(big.value, { size: big.size, weight: 700 }), unitOptions: TextOptions = { size: 60 - step * 2 };
+      return { big, numberWidth, unitOptions, lines: unit ? this.f.wrap(unit, box.w - numberWidth - 22, unitOptions, 2) : [] };
+    };
+    // Passt der Text neben der Zahl nicht ganz, werden beide schrittweise kleiner, statt ihn zu kürzen.
+    let fitted = beside(0);
+    for (let step = 1; step <= 8 && fitted.lines.some(l => l.endsWith('…')); step++) fitted = beside(step);
+    const { big, numberWidth, unitOptions, lines } = fitted;
     const baseline = box.y + base * 0.81;
-    const unitOptions: TextOptions = { size: 60 };
-    const lines = unit ? this.f.wrap(unit, box.w - numberWidth - 22, unitOptions, 2) : [];
     const subOptions: TextOptions = { size: 42, weight: 500 };
     const subLines = sub ? this.f.wrap(sub, box.w, subOptions, 2) : [];
     const bottom = baseline + (lines.length > 1 ? 61 : 0) + 14 + 28;
@@ -294,7 +304,7 @@ class SlidePainter {
     const cells = 48;
     if (many) {
       // Viele Quellen: Name, Balken und Zeit in einer Zeile, sonst würde die Schrift auf den Bildern zu klein.
-      const size = Math.min(40, rh * 0.74), bar = Math.min(rh * 0.42, 26), values = src.map(s => this.short(s.seconds));
+      const size = Math.min(40, rh * 0.74), bar = Math.min(rh * 0.42, 26), values = src.map(s => this.duration(s.seconds));
       const labelWidth = Math.min(b.w * 0.4, Math.max(...src.map(s => this.f.width(s.label, { size })))), valueWidth = Math.max(...values.map(v => this.f.width(v, { size, weight: 700 })));
       const bx = b.x + labelWidth + 24, bw = b.w - labelWidth - valueWidth - 48;
       src.forEach((s, i) => {
@@ -306,7 +316,7 @@ class SlidePainter {
     }
     const size = Math.min(42, rh * 0.56), bar = Math.min(rh * 0.26, 34);
     src.forEach((s, i) => {
-      const y = top + i * rh, value = this.short(s.seconds), valueWidth = this.f.width(value, { size, weight: 700 });
+      const y = top + i * rh, value = this.duration(s.seconds), valueWidth = this.f.width(value, { size, weight: 700 });
       out += this.f.draw(b.x, y + rh * 0.44, s.label, b.w - valueWidth - 30, { size }) + text(b.x + b.w, y + rh * 0.44, value, { size, weight: 700, color: C.orange, anchor: 'end' })
         + rect(b.x, y + rh * 0.52, b.w, bar, C.track);
       for (let q = 0; q < cells; q++) if (q / cells < s.seconds / max) out += rect(b.x + q * b.w / cells, y + rh * 0.52, b.w / cells - 4, bar, C.orange);

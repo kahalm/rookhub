@@ -3,6 +3,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { Chess } from 'chess.js';
 import { SanPipe } from '../../shared/chess/san.pipe';
+import { moveNumber } from '../../shared/chess/move-number';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
@@ -48,7 +49,7 @@ interface Ply { ply: number; no: string; san: string; text?: string; mistake?: b
         @for (m of plies(); track m.ply) {
           <button type="button" class="mv" appSpokenMoves [class.on]="m.ply === ply()" [class.mistake]="m.mistake"
                   [attr.aria-current]="m.ply === ply() ? 'step' : null" (click)="go(m.ply)">
-            @if (m.ply === 1 || m.no.endsWith('. ')) { <span class="no">{{ m.no }}</span> }{{ m.san | san }}@if (m.mistake) {?}</button>
+            @if (m.ply === 1 || m.no.endsWith('.')) { <span class="no">{{ m.no }}</span> }{{ m.san | san }}@if (m.mistake) {?}</button>
         }
       </div>
     </div>
@@ -108,7 +109,7 @@ export class EndgameGuideExampleComponent {
     return moves.map((m, i) => {
       const played = chess.move(m.san);
       const no = played.before.split(' ')[5];
-      return { ply: i + 1, no: no + (played.color === 'w' ? '. ' : '… '), san: m.san, text: m.text, mistake: m.mistake, fen: played.after, lastMove: [played.from, played.to] };
+      return { ply: i + 1, no: moveNumber(no, played.color === 'w'), san: m.san, text: m.text, mistake: m.mistake, fen: played.after, lastMove: [played.from, played.to] };
     });
   });
   readonly current = computed<Ply | null>(() => this.plies()[this.ply() - 1] ?? null);

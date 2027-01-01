@@ -1,3 +1,4 @@
+import { ShortcutService } from '../../shared/shortcuts/shortcut.service';
 import { ComponentFixture, TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -428,7 +429,7 @@ describe('EbookBoardComponent', () => {
     expect(c.playable()).toBeTrue();
     c.onBoardMove({ from: 'h8', to: 'h2', san: 'Rxh2+', fen: AFTER_RXH2 });
     c.onBoardMove({ from: 'h1', to: 'h2', san: 'Kxh2', fen: AFTER_KXH2 });
-    expect(c.movesText).toBe('17… Rxh2+ 18. Kxh2');
+    expect(c.movesText).toBe('17…Rxh2+ 18.Kxh2');
     expect(c.analysisParams()['fen']).toBe(AFTER_KXH2);
     c.undo();
     expect(c.boardFen()).toBe(AFTER_RXH2);
@@ -456,7 +457,7 @@ describe('EbookBoardComponent', () => {
     c.setSolveStyle('easy');
     c.setMode('solve');
     expect(c.solveState()).toBe('running');
-    expect(c.solutionText).toBe('17… Rxh2+ 18. Kxh2 Rh8+');
+    expect(c.solutionText).toBe('17…Rxh2+ 18.Kxh2 Rh8+');
     stockfish.getBestMove.and.rejectWith(new Error('weg'));
     c.onBoardMove({ from: 'f4', to: 'h3', san: 'Nh3', fen: WRONG });
     expect(c.statusKey).toBe('solver.status.stockfishThinking');
@@ -612,7 +613,7 @@ describe('EbookBoardComponent', () => {
     expect(c.mistake()).toBeTrue();
     fixture.detectChanges();
     expect(el.querySelector('.eb-solve--done .eb-solve-text')!.textContent).toContain('solver.status.correctKindOf');
-    expect(el.querySelector('.eb-again')!.textContent).toContain('common.retry');
+    expect(el.querySelector('.eb-again')!.textContent).toContain('solver.actions.retry');
     tick(EbookBoardComponent.AUTO_NEXT_SECONDS * 1000);
   }));
 
@@ -908,7 +909,7 @@ describe('EbookBoardComponent', () => {
     expect(stockfish.getBestMove).toHaveBeenCalled();
     expect(c.engineLine()).toEqual(answers);
     expect(c.solveState()).toBe('running');
-    expect(c.solutionText).toBe('17… Rxh2+ 18. Kxh2 Rh8#');
+    expect(c.solutionText).toBe('17…Rxh2+ 18.Kxh2 Rh8#');
     c.onBoardMove({ from: 'h8', to: 'h2', san: 'Rxh2+', fen: AFTER_RXH2 });
     tick(500);
     expect(c.played().length).toBe(2);
@@ -960,7 +961,7 @@ describe('EbookBoardComponent', () => {
       expect((board.componentInstance as PuzzleBoardComponent).lastMove).toEqual(['d8' as never, 'a8' as never]);
       expect(c.playable()).toBeTrue();
       expect(statusText(fixture)).toBe('ebooks.board.yourMoveWhite');   // der Leser sagt, welche Farbe man spielt
-      expect(c.movesText).toBe('30… Ra8');
+      expect(c.movesText).toBe('30…Ra8');
 
       c.onBoardMove(after('d8a8', 'c6b6').move as never);
       expect(c.played().length).toBe(2);
@@ -970,8 +971,8 @@ describe('EbookBoardComponent', () => {
       c.onBoardMove(after('d8a8', 'c6b6', 'a8a7', 'b6b8').move as never);
       expect(c.solveState()).toBe('solved');
       expect(c.mistake()).toBeFalse();
-      expect(c.movesText).toBe('30… Ra8 31. Rb6 Rxa7 32. Rb8#');        // Zugnummern verrutschen nicht
-      expect(c.solutionText).toBe('30… Ra8 31. Rb6 Rxa7 32. Rb8#');
+      expect(c.movesText).toBe('30…Ra8 31.Rb6 Rxa7 32.Rb8#');        // Zugnummern verrutschen nicht
+      expect(c.solutionText).toBe('30…Ra8 31.Rb6 Rxa7 32.Rb8#');
 
       // „Nochmal“: wieder von vorn, wieder mit dem Gegnerzug.
       c.toggleAutoNext();
@@ -1035,7 +1036,7 @@ describe('EbookBoardComponent', () => {
       flushMicrotasks();
       expect(fens[0]).toBe(after('d8a8').fen);
       expect(c.solutionLine).toEqual(['d8a8', 'c6b6', 'a8a7', 'b6b8']);
-      expect(c.solutionText).toBe('30… Ra8 31. Rb6 Rxa7 32. Rb8#');
+      expect(c.solutionText).toBe('30…Ra8 31.Rb6 Rxa7 32.Rb8#');
       expect(c.userColor).toBe('w');
       tick(EbookBoardComponent.LEAD_DELAY_MS);
       expect(c.played().map(m => m.san)).toEqual(['Ra8']);
@@ -1084,11 +1085,11 @@ describe('EbookBoardComponent', () => {
       // Lösung zeigen bleibt.
       el.querySelector<HTMLButtonElement>('.eb-unsolvable .eb-sol-toggle')!.click();
       fixture.detectChanges();
-      expect(el.querySelector('.eb-solution .eb-solution-line')!.textContent).toBe('17… Rxh2+ 18. Kxh2 Rh8+');
+      expect(el.querySelector('.eb-solution .eb-solution-line')!.textContent).toBe('17…Rxh2+ 18.Kxh2 Rh8+');
       expect(el.querySelector('.eb-solution .eb-solution-text')!.textContent).toContain('17...Rxh2+!');
       TestBed.inject(TranslateService).use('de');
       fixture.detectChanges();
-      expect(el.querySelector('.eb-solution .eb-solution-line')!.textContent).toBe('17… Txh2+ 18. Kxh2 Th8+');
+      expect(el.querySelector('.eb-solution .eb-solution-line')!.textContent).toBe('17…Txh2+ 18.Kxh2 Th8+');
       TestBed.inject(TranslateService).use('en');
       expect(c.analysisParams()['fen']).toBe(D.fen);                                  // Analysebrett bleibt
 
@@ -1475,7 +1476,7 @@ describe('EbookBoardComponent', () => {
     c.gameGo(5);
     c.onBoardMove({ from: 'g8', to: 'f6', san: 'Nf6', fen: 'r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4' });
     expect(c.played().length).toBe(1);
-    expect(c.sideLineText).toBe('3… Nf6');
+    expect(c.sideLineText).toBe('3…Nf6');
     c.reset();
     expect(c.played().length).toBe(0);
     expect(c.boardFen()).toBe(G_DIAGRAM.fen);
@@ -1602,6 +1603,8 @@ describe('EbookBoardComponent', () => {
       const { fixture } = makeTree();
       const c = fixture.componentInstance;
       const key = (k: string) => { const e = new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }); fixture.nativeElement.dispatchEvent(e); return e; };
+      const keys = () => [...TestBed.inject(ShortcutService).here()!.now];
+      expect(keys()).toEqual(['previous', 'next']);
       expect(key('ArrowRight').defaultPrevented).toBeTrue();
       expect(c.treeCursor()).toBe(3);
       key('ArrowRight');
@@ -1610,6 +1613,7 @@ describe('EbookBoardComponent', () => {
       expect(c.treeCursor()).toBe(2);
       c.setMode('view');
       expect(key('ArrowLeft').defaultPrevented).toBeFalse();
+      expect(keys()).toEqual([]);
     });
 
     // Wunsch 2026-12-04: „Wenn ich in einem Buch den Treemodus aktiviere und dann auf Analyse klicke, soll das PGN mitgeschickt werden.“
@@ -1754,7 +1758,7 @@ describe('EbookBoardComponent', () => {
       const { c } = load();
       c.gameGo(1);
       c.onBoardMove({ from: 'g2', to: 'g3', san: 'Kg3', fen: '4r3/1p5p/p4k2/6p1/8/6K1/PP1R3P/8 b - - 2 33' });
-      expect(c.sideLineText).toBe('33. Kg3');
+      expect(c.sideLineText).toBe('33.Kg3');
       expect(c.analysisState()).toBeUndefined();
     });
   });

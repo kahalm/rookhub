@@ -5,6 +5,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
+import { useRealTranslations } from '../../../testing/real-translations';
 import { AnalysisRoomService } from './analysis-room.service';
 import { AnalysisRoomListItem } from './analysis-room.models';
 import { MyRoomsPageComponent } from './my-rooms-page.component';
@@ -50,6 +51,16 @@ describe('MyRoomsPageComponent (1.103.0)', () => {
     c.remove(c.rooms()![1]);
     expect(api.remove).toHaveBeenCalledWith('T2');
     expect(c.rooms()!.length).toBe(1);
+  });
+
+  // d16-rk-raeume-halbzuege-als-zuege: gezählt werden alle Knoten des Baums, also Halbzüge samt Varianten.
+  it('die Zahl der Züge heißt „Halbzüge“, mit Einzahl', async () => {
+    const { fixture } = setup([item({ moves: 2 }), item({ token: 'T2', moves: 1 })]);
+    await useRealTranslations('de');
+    fixture.detectChanges();
+    const rooms = [...(fixture.nativeElement as HTMLElement).querySelectorAll('li.room')].map(r => r.textContent!);
+    expect(rooms[0]).toContain('2 Halbzüge');
+    expect(rooms[1]).toMatch(/1 Halbzug(?!e)/);
   });
 
   it('leere Liste zeigt den Hinweis', () => {

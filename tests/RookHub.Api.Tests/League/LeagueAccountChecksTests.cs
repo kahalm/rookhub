@@ -43,12 +43,12 @@ public class LeagueAccountChecksTests : IDisposable
         Assert.Equal(LeagueAccountChecks.Weak, Status(R(1500)));               // darunter, aber noch in der Grenze der Suche
         Assert.Equal(LeagueAccountChecks.Fail, Status(R(1499)));               // mehr als 400 darunter
         Assert.Equal(LeagueAccountChecks.None, Status(R(1200, 3, reliable: false)));   // zählt nicht
-        Assert.Equal("1200 — nur 3 Partien, zählt nicht", LeagueAccountChecks.RatingCheck(R(1200, 3, reliable: false), 1900).Text);
+        Assert.Equal("1200 – nur 3 Partien, zählt nicht", LeagueAccountChecks.RatingCheck(R(1200, 3, reliable: false), 1900).Text);
         Assert.Equal(LeagueAccountChecks.Info, Status(R(2100), elo: null));
-        Assert.Equal("2100 (50 Partien) — 200 über der Elo 1900: optimal (100–300 darüber)", LeagueAccountChecks.RatingCheck(R(2100), 1900).Text);
-        Assert.Equal("2500 (50 Partien) — 600 über der Elo 1900: Treffer, aber schwächer — optimal wären 100–300 darüber",
+        Assert.Equal("2100 (50 Partien) – 200 über der Elo 1900: optimal (100–300 darüber)", LeagueAccountChecks.RatingCheck(R(2100), 1900).Text);
+        Assert.Equal("2500 (50 Partien) – 600 über der Elo 1900: Treffer, aber schwächer – optimal wären 100–300 darüber",
             LeagueAccountChecks.RatingCheck(R(2500), 1900).Text);
-        Assert.Equal("1400 (1.234 Partien) — 500 unter der Elo 1900: mehr als 400 darunter — schließt ihn aus",
+        Assert.Equal("1400 (1.234 Partien) – 500 unter der Elo 1900: mehr als 400 darunter – schließt ihn aus",
             LeagueAccountChecks.RatingCheck(R(1400, 1234), 1900).Text);
         // Je Kategorie eine Zeile; ohne Wertungen eine Zeile „keine Wertung".
         var rows = LeagueAccountChecks.RatingChecks(Prof(ratings: new[] { R(2100), new LeagueAccountFinder.Rating("Lichess Schnell", 2050, 20, true) }), 1900);
@@ -66,9 +66,9 @@ public class LeagueAccountChecksTests : IDisposable
         Assert.Equal(LeagueAccountChecks.Fail, S("Moritz Muster"));
         Assert.Equal(LeagueAccountChecks.Fail, S("Max Mustermann"));                  // sein Vorname, anderer Nachname
         Assert.Equal(LeagueAccountChecks.Warn, S("Father Of Two"));                    // nichts von seinem Namen: Spruch oder Spitzname
-        Assert.Equal("„Father Of Two“ — nicht sein Name (Spruch, Spitzname oder ein anderer Mensch)", LeagueAccountChecks.NameCheck(Max, Prof("Father Of Two")).Text);
+        Assert.Equal("„Father Of Two“ – nicht sein Name (Spruch, Spitzname oder ein anderer Mensch)", LeagueAccountChecks.NameCheck(Max, Prof("Father Of Two")).Text);
         Assert.Equal(LeagueAccountChecks.None, S(null));
-        Assert.Equal("„Max Muster“ — Vor- und Nachname passen", LeagueAccountChecks.NameCheck(Max, Prof("Max Muster")).Text);
+        Assert.Equal("„Max Muster“ – Vor- und Nachname passen", LeagueAccountChecks.NameCheck(Max, Prof("Max Muster")).Text);
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public class LeagueAccountChecksTests : IDisposable
         Assert.Equal(LeagueAccountChecks.Ok, S("DE", "GER"));                  // Föderation laut FIDE
         Assert.Equal(LeagueAccountChecks.Fail, S("IT"));
         Assert.Equal(LeagueAccountChecks.None, S(null));
-        Assert.Equal("Italien — weder Österreich noch seine Föderation (AUT)", LeagueAccountChecks.CountryCheck(Max, Prof(flag: "IT"), null).Text);
+        Assert.Equal("Italien – weder Österreich noch seine Föderation (AUT)", LeagueAccountChecks.CountryCheck(Max, Prof(flag: "IT"), null).Text);
     }
 
     /// <summary>GA-04 (G1-003): Pseudo-Flaggen sind keine Landesangabe — die Prüfliste zeigt „kein Land im Profil“ statt eines
@@ -114,7 +114,7 @@ public class LeagueAccountChecksTests : IDisposable
         Assert.Equal((LeagueAccountChecks.Ok, "Deutschland"), (LeagueAccountChecks.CountryCheck(weilheimer, Prof(flag: "DE"), null).Status,
             LeagueAccountChecks.CountryCheck(weilheimer, Prof(flag: "DE"), null).Text));
         Assert.Equal(LeagueAccountChecks.Fail, LeagueAccountChecks.CountryCheck(Max, Prof(flag: "DE"), null).Status);       // Schwazer: wie bisher
-        Assert.Equal("Österreich — weder Deutschland noch seine Föderation", LeagueAccountChecks.CountryCheck(weilheimer, Prof(flag: "AT"), null).Text);
+        Assert.Equal("Österreich – weder Deutschland noch seine Föderation", LeagueAccountChecks.CountryCheck(weilheimer, Prof(flag: "AT"), null).Text);
         Assert.Equal(LeagueAccountChecks.Ok, LeagueAccountChecks.CountryCheck(weilheimer, Prof(flag: "AT"), "AUT").Status);  // Föderation laut FIDE
     }
 
@@ -130,7 +130,7 @@ public class LeagueAccountChecksTests : IDisposable
              LeagueAccountChecks.PlaceCheck(Prof(loc: "Weilheim i.OB"), by).Text));
         Assert.Equal(LeagueAccountChecks.Ok, LeagueAccountChecks.PlaceCheck(Prof(loc: "Muenchen"), by).Status);       // Umlaut als ue
         Assert.Equal(LeagueAccountChecks.Ok, LeagueAccountChecks.PlaceCheck(Prof(loc: "Münchner Schachfan"), by).Status);
-        Assert.Equal((LeagueAccountChecks.None, "„Kufstein“ — kein Bayerischer Ort"),
+        Assert.Equal((LeagueAccountChecks.None, "„Kufstein“ – kein Bayerischer Ort"),
             (LeagueAccountChecks.PlaceCheck(Prof(loc: "Kufstein"), by).Status, LeagueAccountChecks.PlaceCheck(Prof(loc: "Kufstein"), by).Text));
     }
 
@@ -144,7 +144,7 @@ public class LeagueAccountChecksTests : IDisposable
             Events = "ZugLiga; Kreis Vergleichskampf OBB" };
         var r = checks.Tmm2021Check("lichess", forClub, mine, by);
         Assert.Equal(("Online-Liga Zugspitze/Oberbayern", LeagueAccountChecks.Ok), (r.Label, r.Status));
-        Assert.Equal("spielte in der Online-Liga Zugspitze/Oberbayern, für „SK Weilheim und Freunde“ — seinen Verein", r.Text);
+        Assert.Equal("spielte in der Online-Liga Zugspitze/Oberbayern, für „SK Weilheim und Freunde“ – seinen Verein", r.Text);
         var forArea = new LeagueScoutAccount { UserName = "y", DisplayName = "y", Teams = "Schachkreis Zugspitze", PlayedFor = "Schachkreis Zugspitze", Events = "ZugLiga" };
         Assert.Equal(LeagueAccountChecks.Warn, checks.Tmm2021Check("lichess", forArea, mine, by).Status);      // Kreis ≠ Verein
         var t = checks.TeamsCheck(forClub, mine, by);
@@ -304,7 +304,7 @@ public class LeagueAccountChecksTests : IDisposable
         Assert.Equal(new[] { "self", "tmm2021", "name", "username", "country", "repertoire", "rating:Lichess Bullet", "rating:Lichess Blitz" },
             r.Items.Take(8).Select(i => i.Key));
         Assert.Equal((LeagueAccountChecks.Ok, "selbst gemeldet (Meldeliste Online-TMM 2021, für „SK Kufstein“)"), (Of(r, "self").Status, Of(r, "self").Text));
-        Assert.Equal((LeagueAccountChecks.Ok, "spielte in der Online-TMM 2021, für „SK Kufstein“ — seinen Verein"),
+        Assert.Equal((LeagueAccountChecks.Ok, "spielte in der Online-TMM 2021, für „SK Kufstein“ – seinen Verein"),
             (Of(r, "tmm2021").Status, Of(r, "tmm2021").Text));
         Assert.Equal(LeagueAccountChecks.Ok, Of(r, "name").Status);
         Assert.Equal(LeagueAccountChecks.Ok, Of(r, "username").Status);
@@ -366,7 +366,7 @@ public class LeagueAccountChecksTests : IDisposable
         _db.LeagueOnlineAccounts.Add(new LeagueOnlineAccount { FideId = "333", Site = "lichess", UserName = "maxmuster", Url = "u", Confidence = "wahrscheinlich" });
         await _db.SaveChangesAsync();
         var r = (await Checks(World()).ForAccountAsync(acc.Id, default))!;
-        Assert.Equal((LeagueAccountChecks.Fail, "Liste: gemeldet von einem anderen Spieler — nicht von ihm"), (Of(r, "self").Status, Of(r, "self").Text));
+        Assert.Equal((LeagueAccountChecks.Fail, "Liste: gemeldet von einem anderen Spieler – nicht von ihm"), (Of(r, "self").Status, Of(r, "self").Text));
         Assert.Equal((LeagueAccountChecks.Fail, "auch eingetragen bei Huber, Franz"), (Of(r, "elsewhere").Status, Of(r, "elsewhere").Text));
     }
 
@@ -418,15 +418,15 @@ public class LeagueAccountChecksTests : IDisposable
         var down = new FakeHttp(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Content = new StringContent("") });
         var d = (await Checks(down).ForSuggestionAsync(sugg.Id, default))!;
         Assert.False(d.ProfileLoaded);
-        Assert.Equal((LeagueAccountChecks.None, "nicht geprüft — Lichess nicht erreichbar"), (Of(d, "name").Status, Of(d, "name").Text));
-        Assert.Equal((LeagueAccountChecks.None, "Partien gerade nicht abrufbar — Lichess antwortet 503"), (Of(d, "repertoire").Status, Of(d, "repertoire").Text));
+        Assert.Equal((LeagueAccountChecks.None, "nicht geprüft – Lichess nicht erreichbar"), (Of(d, "name").Status, Of(d, "name").Text));
+        Assert.Equal((LeagueAccountChecks.None, "Partien gerade nicht abrufbar – Lichess antwortet 503"), (Of(d, "repertoire").Status, Of(d, "repertoire").Text));
         Assert.Equal(LeagueAccountChecks.None, Of(d, "username").Status);                      // braucht kein Profil
 
         // Lichess gibt Partien nur einem Abruf zugleich heraus: 429 sagt, warum — und wird nicht 10 min gemerkt.
         sugg.UserName = "Busy";
         await _db.SaveChangesAsync();
         var busy = (await Checks(World()).ForSuggestionAsync(sugg.Id, default))!;
-        Assert.StartsWith("Partien gerade nicht abrufbar — Lichess bremst gerade", Of(busy, "repertoire").Text);
+        Assert.StartsWith("Partien gerade nicht abrufbar – Lichess bremst gerade", Of(busy, "repertoire").Text);
     }
 
     // ── Selbstmeldungen einspielen ─────────────────────────────────────────────────────────────

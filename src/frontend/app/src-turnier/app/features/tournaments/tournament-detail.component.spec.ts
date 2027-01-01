@@ -14,6 +14,7 @@ import { Subscription, TournamentGroup, TournamentPlayer, TournamentTeam } from 
 import { SnackbarService } from '@rh/core/snackbar.service';
 import { OpenTournamentService } from '../../core/open-tournament.service';
 import { flexAlign } from '@rh/testing/flex-align';
+import { setEinkActive } from '@rh/core/eink';
 
 /** Live-Bretter (1.014.0): die Detailseite fragt nach dem Turnier, ob eine Übertragung verknüpft ist — hier: keine. */
 function flushLive(http: HttpTestingController): void {
@@ -166,6 +167,7 @@ describe('TournamentDetailComponent', () => {
     const open = spyOn((fixture.componentInstance as unknown as { dialog: MatDialog }).dialog, 'open').and.returnValue({} as never);
     fixture.componentInstance.share();
     expect(open.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ autoFocus: 'dialog' }));
+    expect((open.calls.mostRecent().args[1]!.data as { name: string }).name).withContext('nennt das Turnier').toBe(fixture.componentInstance.tournament!.name);
   });
 
   // d9-t-team-dialog-schliessen-gefuellt: sonst bekommt „Schließen“ den Fokus und erscheint als Tonfläche
@@ -310,6 +312,45 @@ describe('TournamentDetailComponent', () => {
     }
   });
 
+  it('d16: Rückpfeil zum Kalender links vom Titel, auf Höhe der ersten Titelzeile', async () => {
+    for (const width of [0, 390]) {
+      const restore = width ? await narrowViewport(width) : () => {};
+      try {
+        const el = (await render({ active: false, activeUntil: null })).nativeElement as HTMLElement;
+        const back = el.querySelector<HTMLElement>('.title-row > a.detail-back:first-child')!;
+        expect(back.getAttribute('href')).toBe('/tournaments/calendar');
+        expect(back.getAttribute('aria-label')).toBe('tournamentDirectory.detail.back');
+        const b = back.getBoundingClientRect(), title = el.querySelector('mat-card-title')!;
+        const t = title.getBoundingClientRect(), line = parseFloat(getComputedStyle(title).lineHeight);
+        expect(t.left).toBeGreaterThanOrEqual(b.right);
+        if (width) expect(Math.abs((b.top + b.bottom) / 2 - (t.top + line / 2))).toBeLessThanOrEqual(2);
+      } finally { restore(); TestBed.resetTestingModule(); }
+    }
+  });
+
+  it('d16: Boox 200 % (480 × 640) — neben Rückpfeil und ⋮ bleibt „1. BUNDESLIGA AUT 2026/2027 Runden 1-5“ einzeilig', async () => {
+    const restore = await narrowViewport(480);
+    const frame = window.frameElement as HTMLElement, prev = frame.style.height;
+    frame.style.height = '640px';
+    try {
+      const fixture = await render({ active: false, activeUntil: null });
+      const el = fixture.nativeElement as HTMLElement;
+      await new Promise(r => requestAnimationFrame(r));
+      expect(window.innerHeight).toBeLessThanOrEqual(720);
+      const title = el.querySelector<HTMLElement>('mat-card-title')!;
+      title.textContent = '1. BUNDESLIGA AUT 2026/2027 Runden 1-5';
+      const t = title.getBoundingClientRect();
+      expect(t.height).withContext('eine Zeile').toBeLessThan(1.5 * parseFloat(getComputedStyle(title).lineHeight));
+      // 352 px ist die Breite des Titels in Roboto 18 px (Aufnahme boox) — unabhängig von der Schrift des Testrechners
+      expect(el.querySelector('.title-row mat-card-header .mat-mdc-card-header-text')!.parentElement!.clientWidth
+        - parseFloat(getComputedStyle(el.querySelector('.title-row mat-card-header')!).paddingLeft)
+        - parseFloat(getComputedStyle(el.querySelector('.title-row mat-card-header')!).paddingRight)).toBeGreaterThanOrEqual(354);
+      const back = el.querySelector('.detail-back')!.getBoundingClientRect(), more = el.querySelector('.more-actions')!.getBoundingClientRect();
+      expect(t.left).toBeGreaterThanOrEqual(back.right);
+      expect(more.left).toBeGreaterThanOrEqual(t.right);
+    } finally { frame.style.height = prev; restore(); }
+  });
+
   /** d2-t-detail-vorlauf: am Laptop stehen Titel und Knopfreihe in EINER Zeile (DESIGN 5.1). */
   it('stellt ab 769 px Titel und Knopfreihe in eine Zeile', async () => {
     const fixture = await render({ active: false, activeUntil: null });
@@ -356,6 +397,22 @@ describe('TournamentDetailComponent', () => {
 
     expect(toggles.map(t => t.textContent?.trim())).toEqual(['Gruppe A', 'Gruppe B', 'Mädchen', 'Schnellschach']);
     expect(toggles[3].classList.contains('mat-button-toggle-checked')).toBeTrue();
+  });
+
+  it('E-Ink: Gruppenleiste am Handy mit harter Kante statt weicher Maske, auch unter der gewählten Gruppe (d16)', async () => {
+    const restore = await narrowViewport(360);
+    try {
+      const strip = ((await render({ active: false, activeUntil: null }, rally)).nativeElement as HTMLElement).querySelector('.group-switch')!;
+      expect(getComputedStyle(strip).maskImage).toContain('linear-gradient');
+      setEinkActive(true);
+      const style = getComputedStyle(strip);
+      expect(style.maskImage).toBe('none');
+      expect(style.backgroundImage).toContain('linear-gradient(rgb(0, 0, 0), rgb(0, 0, 0))');
+      expect(style.backgroundAttachment).toBe('local, local, scroll, scroll');
+      for (const el of Array.from(strip.querySelectorAll('mat-button-toggle-group, mat-button-toggle, button'))) {
+        expect(getComputedStyle(el).backgroundColor).withContext(el.className + ' deckt die Kante zu').toBe('rgba(0, 0, 0, 0)');
+      }
+    } finally { setEinkActive(false); restore(); }
   });
 
   /** Ein Klick oeffnet die andere Gruppe — auf demselben Reiter —, die Leiste bleibt bis dahin bei der eigenen. */

@@ -41,7 +41,7 @@ describe('position-setup', () => {
     const p = (fen: string) => positionProblem(boardFromPlacement(fen)!, 'w');
     // Prod-Befund 08.10.: Sf3 gesetzt, Sg1 nicht entfernt
     expect(p('rnbqkbnr/pp3ppp/4p3/2pp4/4P3/2P2N2/PP1P1PPP/RNBQKBNR'))
-      .toBe('Weiß hat 3 Springer — in der Grundstellung sind es 2; Figur wegnehmen oder ziehen statt setzen.');
+      .toBe('Weiß hat 3 Springer – in der Grundstellung sind es 2; Figur wegnehmen oder ziehen statt setzen.');
     expect(p('rnbqkbnr/pp3ppp/4p3/2pp4/4P3/2P2N2/PP1P1PPP/RNBQKB1R')).toBeNull();
     expect(p('4k3/8/8/8/P7/8/PPPPPPPP/4K3')).toContain('Weiß hat 9 Bauern');
     expect(p('4k3/pppppppp/p7/8/8/8/8/4K3')).toContain('Schwarz hat 9 Bauern');
@@ -100,7 +100,7 @@ describe('position-setup', () => {
       const e = expectedSide(it4);
       expect(e.side).toBe('b');
       expect(autoSideText(e)).toBe('Seite am Zug automatisch: Schwarz (Weiß hat 4 Züge gemacht, Schwarz 3)');
-      expect(sideWarning(it4, 'w')).toBe('Weiß am Zug passt nicht zur Figurenstellung — Schwarz hat weniger Züge gemacht.');
+      expect(sideWarning(it4, 'w')).toBe('Weiß am Zug passt nicht zur Figurenstellung – Schwarz hat weniger Züge gemacht.');
       expect(sideWarning(it4, 'b')).toBeNull();
     });
 

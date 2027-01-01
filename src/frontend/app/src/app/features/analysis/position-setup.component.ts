@@ -16,6 +16,7 @@ import { sideToMove } from '../../shared/chess/fen-side';
 import { wrongSideInCheck } from '../../shared/chess/legal-moves';
 import { injectBoardLook } from '../../shared/board-look/inject-board-look';
 import { knownPieceSet } from '../../shared/board-look/board-look';
+import { markSmallBoard, snappedBoardWidth } from '../../shared/chess/board-overlay.component';
 
 export const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const EMPTY_BOARD = '8/8/8/8/8/8/8/8';
@@ -144,8 +145,10 @@ export function composeFen(boardFen: string, side: 'w' | 'b'): string {
        Werkzeugzeile darunter die volle Breite behält und nicht umbricht. Ohne Angabe 100 %. */
     /* --ps-tools-size: Breite von Werkzeugzeile, Fehlertext und Knöpfen; das Analysebrett setzt sie auf die Brettbreite,
        damit alles an denselben Kanten steht. */
-    .ps-tools, .ps-error, .ps-actions { width: var(--ps-tools-size, 100%); margin-inline: auto; }
-    .ps-spares { display: flex; width: var(--ps-board-size, 100%); margin-inline: auto;
+    /* --ps-rest: was chessground vom Platz nicht bemalt (fitBoard); Leisten und Knöpfe enden damit an den Kanten des
+       gezeichneten Bretts. */
+    .ps-tools, .ps-error, .ps-actions { width: calc(var(--ps-tools-size, 100%) - var(--ps-rest, 0px)); margin-inline: auto; }
+    .ps-spares { display: flex; width: calc(var(--ps-board-size, 100%) - var(--ps-rest, 0px)); margin-inline: auto;
       /* Fester Mittelton wie ein Brettfeld, hell und dunkel gleich: trägt schwarze UND weiße Figuren. */
       background: var(--rh-board-gray-d); border-radius: 6px; }
     .sp {
@@ -156,7 +159,7 @@ export function composeFen(boardFen: string, side: 'w' | 'b'): string {
     .sp:hover { background-color: color-mix(in srgb, var(--rh-board-gray-l) 35%, transparent); }
     .sp.active { background-color: var(--rh-board-gray-l); box-shadow: inset 0 0 0 3px black; }
     .ps-board-wrap { width: var(--ps-board-size, 100%); margin-inline: auto; }
-    .ps-board { width: 100%; aspect-ratio: 1 / 1; }
+    .ps-board { width: calc(100% - var(--ps-rest, 0px)); margin-inline: auto; aspect-ratio: 1 / 1; }
     /* Je 4 px über/unter den 40-px-Symbolknöpfen: ihre Touch-Fläche (48 px) ragte sonst unter die Zeile — im Dialog
        „Stellung korrigieren“ scrollte der Inhalt dadurch um 3–4 px (d7). */
     .ps-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 48px; container-type: inline-size; }
@@ -199,6 +202,8 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
   private ground?: Api;
   /** Brettmaße vor jedem Tipp frisch messen (verschobenes Brett, 2026-12-01) — Abmeldung. */
   private offFreshBounds?: () => void;
+  private resizeObserver?: ResizeObserver;
+  private resizeRaf?: number;
 
   readonly roles = ROLES;
   brush: Brush = null;
@@ -224,6 +229,7 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
 
   ngOnInit(): void {
     this.side = sideToMove(this.initialFen);
+    this.fitBoard();
     this.ground = Chessground(this.boardEl.nativeElement, {
       fen: this.initialFen,
       orientation: this.orientation,
@@ -242,16 +248,37 @@ export class PositionSetupComponent implements OnInit, OnChanges, OnDestroy {
     });
     this.drawMarks();
     this.offFreshBounds = refreshBoundsOnPointerDown(this.boardEl.nativeElement, () => this.ground);
-    requestAnimationFrame(() => this.ground?.redrawAll());
+    requestAnimationFrame(() => this.redraw());
+    // Erst im nächsten Frame: synchron änderte es die beobachtete Größe noch einmal („ResizeObserver loop …“).
+    this.resizeObserver = new ResizeObserver(() => {
+      if (this.resizeRaf !== undefined) cancelAnimationFrame(this.resizeRaf);
+      this.resizeRaf = requestAnimationFrame(() => { this.resizeRaf = undefined; this.redraw(); });
+    });
+    this.resizeObserver.observe(this.boardEl.nativeElement.parentElement!);
+  }
+
+  /** Brett und Leisten auf die Breite stellen, die chessground zeichnet (DESIGN 5.12 „Brett rastet ein“). */
+  private fitBoard(): void {
+    const el = this.boardEl.nativeElement;
+    const room = parseFloat(getComputedStyle(el.parentElement!).width);   // Layoutbreite, ohne die Öffnungsanimation des Dialogs
+    if (!(room > 0)) return;
+    const rest = Math.max(0, room - snappedBoardWidth(room) - 1 / 32);
+    el.closest<HTMLElement>('.ps-editor')!.style.setProperty('--ps-rest', `${rest.toFixed(3)}px`);
+    el.classList.toggle('cg-mini', room < 200);
+    markSmallBoard(el, room);
   }
 
   /** Brett neu vermessen — z. B. wenn ein Dialog fertig aufgegangen ist (0.803.6): während der Öffnungsanimation
    *  (scale ≈ 0,8) misst Chessground das Brett zu klein und legt die Figuren daneben. */
   redraw(): void {
-    this.ground?.redrawAll();
+    if (!this.ground) return;
+    this.fitBoard();
+    this.ground.redrawAll();
   }
 
   ngOnDestroy(): void {
+    if (this.resizeRaf !== undefined) cancelAnimationFrame(this.resizeRaf);
+    this.resizeObserver?.disconnect();
     this.offFreshBounds?.();
     this.ground?.destroy();
   }

@@ -48,7 +48,7 @@ describe('LiveEngineSession', () => {
       { multipv: 2, depth: 18, scoreType: 'cp', score: -10, evalText: '-0.10', pvUci: ['a2a3'] },
     ] });
     expect(session.depth()).toBe(18);
-    expect(session.lines().map(l => l.san)).toEqual(['1. e4 e5', '1. a3']);
+    expect(session.lines().map(l => l.san)).toEqual(['1.e4 e5', '1.a3']);
     expect(session.lines().map(l => l.positive)).toEqual([true, false]);
     expect(session.arrows()).toEqual([{ from: 'e2', to: 'e4', brush: 'blue' }]);
 
@@ -63,7 +63,7 @@ describe('LiveEngineSession', () => {
     session.play({ from: 'e2', to: 'e4', san: 'e4', fen: afterE4 }, start);
     session.play({ from: 'e7', to: 'e5', san: 'e5', fen: afterE4E5 }, start);
     expect(session.fen(start)).toBe(afterE4E5);
-    expect(session.variationSan()).toBe('1. e4 e5');
+    expect(session.variationSan()).toBe('1.e4 e5');
     expect(session.lastMove()).toEqual(['e7', 'e5']);
     expect(engine.analyzed).toEqual([start, afterE4, afterE4E5]);
 
@@ -121,7 +121,7 @@ describe('LiveEngineSession', () => {
 
     session.undo(start);
     session.play({ from: 'c7', to: 'c5', san: 'c5', fen: 'nach c5' }, start);
-    expect(session.variationSan()).toBe('1. e4 c5');
+    expect(session.variationSan()).toBe('1.e4 c5');
     expect(session.canRedo()).toBeFalse();
   });
 
@@ -168,7 +168,7 @@ describe('LiveEngineSession', () => {
     session.sync(-1, start);
     session.play({ from: 'e2', to: 'e4', san: 'e4', fen: afterE4 }, start);
     expect(engine.analyzed).toEqual([]);
-    expect(session.variationSan()).toBe('1. e4');
+    expect(session.variationSan()).toBe('1.e4');
     expect(session.fen(start)).toBe(afterE4);
     session.setPaused(false);
     expect(engine.analyzed).toEqual([afterE4]);
@@ -225,7 +225,7 @@ describe('LiveEngineSession', () => {
       session.undo(start);
       session.play({ from: 'c7', to: 'c5', san: 'c5', fen: 'nach c5' }, start);
       expect(session.source()).toBe('own');
-      expect(session.variationSan()).toBe('1. e4 c5');
+      expect(session.variationSan()).toBe('1.e4 c5');
     });
 
     it('extend hängt eine Linie an die Stellung auf dem Brett; Abzweig vor dem Partiezug bleibt erhalten', () => {

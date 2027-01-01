@@ -117,16 +117,18 @@ interface CorrectionPage { items: EbookDiagramCorrectionRow[]; total: number; op
     .row { display: flex; flex-wrap: wrap; gap: 12px 24px; padding: 12px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
     .boards { display: flex; gap: 12px; max-width: 100%; }
     figure { margin: 0; width: 200px; min-width: 0; flex: 0 1 200px; }
-    figcaption { display: flex; justify-content: space-between; align-items: center; font-size: .85em; color: var(--mat-sys-on-surface-variant); }
-    figcaption .cap { flex: 1; min-width: 0; }
+    figcaption { display: flex; justify-content: space-between; align-items: flex-start; font-size: .85em; color: var(--mat-sys-on-surface-variant); }
+    /* erste Zeile auf Höhe der Symbolmitte, auch neben einer mehrzeiligen Unterschrift */
+    figcaption .cap { flex: 1; min-width: 0; line-height: 20px; padding-top: 10px; }
     figcaption button { flex: none; }
     .book { color: var(--rh-accent); }
     .info { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
     .who { font-weight: 500; }
     .muted, .mark { font-size: .85em; color: var(--mat-sys-on-surface-variant); }
     .acts { display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; }
-    /* Erledigtes gedämpft, die Knöpfe nicht (DESIGN 5.4 „Erledigt markieren“) */
-    .row.done app-chess-board, .row.done figcaption .cap, .row.done .info > :not(a) { opacity: .55; }
+    /* Erledigtes gedämpft, Texte über die Farbe (≥ 4,5:1), die Knöpfe nicht (DESIGN 5.4 „Erledigt markieren“) */
+    .row.done app-chess-board { opacity: .55; }
+    .row.done figcaption, .row.done .info > :not(a) { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
   `],
 })
 export class AdminDiagramCorrectionsComponent {

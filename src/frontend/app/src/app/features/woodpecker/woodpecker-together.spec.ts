@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideRouter } from '@angular/router';
@@ -55,14 +56,20 @@ describe('Woodpecker gemeinsam', () => {
     expect(b.service.startCollection).toHaveBeenCalledOnceWith(4, false);
   });
 
-  it('Vergleich lädt erst beim Aufklappen', () => {
+  it('Vergleich lädt erst beim Aufklappen', async () => {
     const { f, el, service } = setup({ running: [{ id: 1, title: 'Duell', isOwner: true, members: 2 }] });
     expect(service.getChallenge).not.toHaveBeenCalled();
     f.componentInstance.open({ id: 1, title: 'Duell', isOwner: true, members: 2 }, true);
     f.detectChanges();
     const rows = [...el.querySelectorAll('.challenge tbody tr')].map(r => r.textContent!);
     expect(rows[0]).toContain('woodpecker.share.notStarted');
-    expect(rows[1]).toMatch(/50.?% : 100.?%/);
+    expect(rows[1]).toContain('woodpecker.share.pair');
+    await useRealTranslations('de');
+    f.componentInstance.open({ id: 1, title: 'Duell', isOwner: true, members: 2 }, true);
+    f.detectChanges();
+    const parts = [...el.querySelectorAll('.versus.rh-dots > *')].map(s => s.textContent!);
+    expect(parts[0]).toMatch(/^50.?% gegen 100.?%$/);
+    expect(parts[1]).toBe('0:08 gegen 0:20');
   });
 
   it('Vergleich am Handy: der Name bleibt beim Wischen links stehen, der Kasten zeigt, dass es weitergeht', () => {

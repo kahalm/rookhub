@@ -1,3 +1,5 @@
+import { numberedMove } from '../../shared/chess/move-number';
+
 /**
  * Angezeigter Titel einer Partie-Analyse (v1-rk-analysis-pgn-placeholder-title): PGN-Platzhalter für fehlende Namen
  * („?", „??", „-") werden nicht zum Titel „? – ?" zusammengeklebt. Fehlen beide Namen (oder der ganze Titel), steht
@@ -36,7 +38,7 @@ const JOB_MOVE = /^(.* · )(\d+)(w|s|\.\.\.|\.) ?(\S+(?: \/ \S+)?)$/;
 export function jobTitleParts(title: string): { head: string; moves: string } {
   const m = JOB_MOVE.exec(title);
   if (!m) return { head: title, moves: '' };
-  return { head: m[1], moves: `${m[2]}${m[3] === 'w' || m[3] === '.' ? '.' : '…'} ${m[4]}` };
+  return { head: m[1], moves: numberedMove(m[2], m[3] === 'w' || m[3] === '.', m[4]) };
 }
 
 /** Titel eines geladenen PGN für den Verlauf: „Weiß – Schwarz" aus den Kopfdaten (ohne „?"), sonst einer der Namen

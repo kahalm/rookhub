@@ -45,13 +45,18 @@ export function snappedBoardWidth(width: number): number {
 
 /** Ab dieser Breite stehen die Koordinaten in voller Größe (DESIGN 5.12). */
 const SMALL_BOARD_BELOW = 300;
+/** Im E-Ink-Modus gibt es Koordinaten erst ab dieser Breite (DESIGN 3.6; d16-rk-eink-koordinaten-brett-306px). */
+const EINK_COORDS_FROM = 340;
 
 /**
- * Kleines Brett (200 bis unter 300 px): Klasse `cg-small` an der chessground-Hülle, Koordinaten dort 9 px und dicht in der
- * Ecke, im E-Ink-Modus keine (styles.scss, _eink.scss; d15-rk-koordinaten-kleine-bretter).
+ * Stufen kleiner Bretter als Klassen an der chessground-Hülle; es zählt die gezeichnete Breite.
+ * `cg-small` (ab 200 px Platz, unter 300 px): Koordinaten 9 px und dicht in der Ecke (styles.scss, d15-rk-koordinaten-kleine-bretter).
+ * `cg-eink-bare` (unter 340 px): wertet nur `_eink.scss` aus, dort ohne Koordinaten.
  */
 export function markSmallBoard(el: HTMLElement, width: number): void {
-  el.classList.toggle('cg-small', width >= 200 && width < SMALL_BOARD_BELOW);
+  const drawn = snappedBoardWidth(width);
+  el.classList.toggle('cg-small', width >= 200 && drawn < SMALL_BOARD_BELOW);
+  el.classList.toggle('cg-eink-bare', drawn < EINK_COORDS_FROM);
 }
 
 /**

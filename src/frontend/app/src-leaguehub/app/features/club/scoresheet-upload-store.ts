@@ -16,7 +16,8 @@ export interface ScoresheetUploadStoreDeps {
   isManager: boolean;
   openScans: () => Promise<OpenScan[]>;
   /** Rückfrage (ConfirmService) — `true` = ja. */
-  confirm: (text: string) => Promise<boolean>;
+  /** `action` ist die Beschriftung des Bestätigen-Knopfs (nie „OK“, DESIGN 5.6). */
+  confirm: (text: string, action: string) => Promise<boolean>;
   /** Welche Art die Seite gerade zeigt — beim Start auf „Partieformular" kommt erst der Status. */
   kind: () => 'pgn' | 'formular';
 }
@@ -91,7 +92,7 @@ export class ScoresheetUploadStore {
   }
 
   async discardOther(o: OpenScan): Promise<void> {
-    if (!(await this.deps.confirm(`${scanLabel(o.scan)} verwerfen? Foto und Lesung werden gelöscht.`))) return;
+    if (!(await this.deps.confirm(`${scanLabel(o.scan)} verwerfen? Foto und Lesung werden gelöscht.`, 'Verwerfen'))) return;
     try {
       await this.client.discard(String(o.scan.id));
       this.openScans.update(list => list.filter(x => x.scan.id !== o.scan.id));
@@ -181,7 +182,7 @@ export class ScoresheetUploadStore {
       this.extraSame.set([...this.extraSame(), !newPage]);
     }
     this.multiNote.set(skipped
-      ? `${skipped} ${skipped === 1 ? 'Foto' : 'Fotos'} nicht übernommen — höchstens ${this.maxPages} Seiten mit je ${this.maxPhotosPerPage} Fotos.`
+      ? `${skipped} ${skipped === 1 ? 'Foto' : 'Fotos'} nicht übernommen – höchstens ${this.maxPages} Seiten mit je ${this.maxPhotosPerPage} Fotos.`
       : null);
   }
 
@@ -270,7 +271,7 @@ export class ScoresheetUploadStore {
   async discard(sc: ScanRef): Promise<void> {
     // Ein gelesenes Formular kostet Arbeit — erst nachfragen; ein gescheitertes geht ohne Frage
     if (sc.scan.status === 'done'
-      && !(await this.deps.confirm(`${scanLabel(sc.scan)} verwerfen? Foto und Lesung werden gelöscht.`))) return;
+      && !(await this.deps.confirm(`${scanLabel(sc.scan)} verwerfen? Foto und Lesung werden gelöscht.`, 'Verwerfen'))) return;
     try {
       await this.client.discard(sc.ref);
       if (this.share) rememberAnonKey(this.share, sc.ref, false);

@@ -21,7 +21,8 @@ describe('HelpComponent', () => {
     expect(component.sections.length).toBeGreaterThan(0);
     const ids = component.sections.map(s => s.id);
     expect(new Set(ids).size).toBe(ids.length); // keine Duplikate
-    expect(component.sections.every(s => !!s.icon)).toBeTrue();
+    // Material-Symbolnamen, keine Emoji (DESIGN 3.5).
+    component.sections.forEach(s => expect(s.icon).withContext(s.id).toMatch(/^[a-z0-9_]+$/));
     // Kernbereiche müssen abgedeckt sein
     ['welcome', 'tournaments', 'puzzles', 'trainingGoals', 'privacy', 'extension'].forEach(id =>
       expect(ids).toContain(id),
@@ -265,7 +266,11 @@ describe('HelpComponent', () => {
       const head = card.querySelector<HTMLElement>('.sec-head')!;
       expect(Math.round(toggle.getBoundingClientRect().width)).toBe(Math.round(head.getBoundingClientRect().width - 32));
       expect(Math.round(chev.getBoundingClientRect().right)).toBe(Math.round(toggle.getBoundingClientRect().right));
-      // Titel untereinander bündig, auch wenn das Zeichen davor schmaler ist (♟ und ♾ rückten bis zu 12 px nach links).
+      // Je Abschnitt dasselbe Symbol im Kopf und im Verzeichnis.
+      const names = (sel: string) => Array.from(el.querySelectorAll(sel)).map(n => n.textContent!.trim());
+      expect(names('.sec-toggle > mat-icon.sec-icon[aria-hidden=true]')).toEqual(fixture.componentInstance.sections.map(s => s.icon));
+      expect(names('.help-toc a > mat-icon.toc-icon[aria-hidden=true]')).toEqual(fixture.componentInstance.sections.map(s => s.icon));
+      // Titel untereinander bündig.
       const lefts = Array.from(el.querySelectorAll('.sec-name')).map(n => Math.round(n.getBoundingClientRect().left));
       expect(new Set(lefts).size).toBe(1);
       host.remove();

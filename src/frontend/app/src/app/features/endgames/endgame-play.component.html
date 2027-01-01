@@ -28,16 +28,16 @@
                 @if (v.takebacks) { <p>{{ 'endgames.takenBackResult' | translate: { count: v.takebacks } }}</p> }
                 @else if (v.userMoves === start()!.shortest) { <p>{{ 'endgames.perfect' | translate }}</p> }
                 @else if (result()?.newBest) { <p>{{ 'endgames.newBest' | translate }}</p> }
-                @if (v.firstLoss; as l) { <p>{{ 'endgames.firstLoss' | translate: { move: l.no + '. ' + (l.san | san), to: l.to, best: l.best } }}</p> }
+                @if (v.firstLoss; as l) { <p>{{ 'endgames.firstLoss' | translate: { move: l.no + '.' + (l.san | san), to: l.to, best: l.best } }}</p> }
                 @if (result()?.saved === false) { <p class="warn">{{ 'endgames.notSaved' | translate }}</p> }
               } @else {
                 <p>{{ 'endgames.end.' + v.end + '.text' | translate }}</p>
-                @if (v.lostMate; as l) { <p class="escaped">{{ 'endgames.lostMate' | translate: { move: l.no + '. ' + (l.san | san) } }}</p> }
+                @if (v.lostMate; as l) { <p class="escaped">{{ 'endgames.lostMate' | translate: { move: l.no + '.' + (l.san | san) } }}</p> }
               }
             } @else {
               <p class="turn" [attr.data-reserve]="'endgames.yourTurn' | translate"><span>{{ (v.userToMove ? 'endgames.yourTurn' : 'endgames.botTurn') | translate }}</span></p>
-              @if (v.escaped; as l) { <p class="escaped">{{ 'endgames.escaped' | translate: { move: l.no + '. ' + (l.san | san), to: l.to, best: l.best } }}</p> }
-              @if (v.lostMate; as l) { <p class="escaped">{{ 'endgames.lostMate' | translate: { move: l.no + '. ' + (l.san | san) } }}</p> }
+              @if (v.escaped; as l) { <p class="escaped">{{ 'endgames.escaped' | translate: { move: l.no + '.' + (l.san | san), to: l.to, best: l.best } }}</p> }
+              @if (v.lostMate; as l) { <p class="escaped">{{ 'endgames.lostMate' | translate: { move: l.no + '.' + (l.san | san) } }}</p> }
             }
           </div>
           @if (v.end !== 'mate') {
@@ -94,7 +94,7 @@
         @if (v.sans.length) {
           <section class="moves" [attr.aria-label]="'endgames.moves' | translate">
             @for (m of v.sans; track m.no) {
-              <span class="pair">{{ m.no }}.&nbsp;{{ m.white | san }}@if (m.black) {&ngsp;{{ m.black | san }}}</span>
+              <span class="pair">{{ m.no }}.{{ m.white | san }}@if (m.black) {&ngsp;{{ m.black | san }}}</span>
             }
           </section>
         }
