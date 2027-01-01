@@ -53,9 +53,11 @@ describe('EbookTreeSaveDialogComponent', () => {
       const right = (s: Element) => s.getBoundingClientRect().right;
       const group = root.querySelector('.ets-scope')!;
       const seg = Array.from(group.querySelectorAll('mat-button-toggle'));
-      return { group: right(group), segs: seg.map(right), rows: new Set(seg.map(s => s.getBoundingClientRect().top)).size };
+      const second = seg[1].getBoundingClientRect().left - (group.getBoundingClientRect().left + group.clientLeft);
+      return { second, group: right(group), segs: seg.map(right), rows: new Set(seg.map(s => s.getBoundingClientRect().top)).size };
     });
     expect(m.rows).withContext('umgebrochen').toBe(2);
+    expect(Math.round(m.second)).withContext('Trennlinie unter dem Gruppenrand').toBe(-1);
     for (const r of m.segs) expect(Math.abs(m.group - r)).toBeLessThanOrEqual(2);
   });
 });

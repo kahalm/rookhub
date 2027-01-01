@@ -59,8 +59,8 @@ import { KidsErrorComponent } from '../../shared/kids-error.component';
         <section class="complete">
           <div class="confetti" aria-hidden="true">🎉</div>
           <h2>{{ 'kids.levels.completed' | translate }}</h2>
-          <p class="big-stars" [attr.aria-label]="(finished() === 1 ? 'kids.levels.starsOne' : 'kids.levels.stars') | translate: { stars: finished() }">
-            @for (s of [1, 2, 3]; track s) { <span [class.on]="s <= finished()!">★</span> }
+          <p class="big-stars" role="img" [attr.aria-label]="(finished() === 1 ? 'kids.levels.starsOne' : 'kids.levels.stars') | translate: { stars: finished() }">
+            @for (s of [1, 2, 3]; track s) { <span [class.on]="s <= finished()!">{{ s <= finished()! ? '★' : '☆' }}</span> }
           </p>
           <div class="buttons">
             @if (nextLevel(); as n) {
@@ -91,7 +91,7 @@ import { KidsErrorComponent } from '../../shared/kids-error.component';
     .complete { text-align: center; padding: 30px 12px; }
     .confetti { font-size: 4.5rem; animation: pop .8s ease-out; }
     .complete h2 { font-size: 2.2rem; margin: 6px 0; color: var(--kid-title); }
-    .big-stars { font-size: 3.6rem; letter-spacing: 8px; margin: 8px 0 20px; color: #d0d0d0; }
+    .big-stars { font-size: 3.6rem; letter-spacing: 8px; margin: 8px 0 20px; color: #5f6b7a; }
     .big-stars .on { color: #ffb300; text-shadow: 0 3px 0 #c77c00; }
     .buttons { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
     .btn {

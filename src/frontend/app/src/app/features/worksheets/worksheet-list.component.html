@@ -73,7 +73,7 @@
     @if (named.length === 0) {
       <mat-card class="wl-empty empty-state">
         <app-gold-icon name="worksheet" />
-        <p>{{ (themeFilter ? 'worksheets.themes.noMatch' : 'worksheets.list.empty') | translate: { theme: themeFilter } }}</p>
+        <p>{{ (themeFilter ? 'worksheets.themes.noMatch' : clipboard?.itemCount ? 'worksheets.list.empty' : 'worksheets.list.emptyStart') | translate: { theme: themeFilter } }}</p>
       </mat-card>
     } @else {
       <div class="wl-list">

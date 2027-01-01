@@ -37,7 +37,7 @@ Bereich „Partien" (`/games`): zeigt die über die RepCheck-Extension von chess
 | GET | `/api/games/{id}/similar` | Auth | „Ähnliche Meisterpartien" (0.544.0, `SimilarGamesService`): `{ opening?, sharedPlies, sharedLine?, items[{ game (wie die Bestandssuche, inPool/requested/gameAnalysisId), sharedPlies, lastSharedMove?, masterMove?, gameMove? }] }` — kommentierte Partien des Rohbestands mit der LÄNGSTEN gemeinsamen Zugfolge (binär gesucht über `OpeningLine`, dort die besten nach Note, aufgefüllt aus flacheren Stufen bis 5, mindestens 4 gemeinsame Halbzüge); 404 fremde Partie. Bewusst über die Zugfolge, nicht über den Kommentar-Index: eine eigene Partie hat keine Kommentare, und der Index hängt an Zugnummern (siehe `MasterComments`) |
 | GET | `/api/games/shared/{token}/similar` | AllowAnonymous | Dasselbe für den Teilen-Link (Kopfdaten ohne Züge, derselbe Zuschnitt wie die anonyme Bestandssuche; anonym trägt nur `inPool`) |
 | GET | `/api/library-games/{id}/view?lang=` | Auth | „Anschauen" einer Meisterpartie (0.567.0, `LibraryGameService.ViewAsync`) → `{ id, pgn, language, languages }`: PGN aus der HAUPTVARIANTE und den Kommentar-Sätzen in `lang` (`CommentSetService.ForLibraryAsync`: dieselbe Regel wie beim Nachspielen, fehlende Halbzüge aus der Quelle, Quell-Sätze entstehen beim ersten Bedarf), nicht das rohe Quell-PGN (zwei Sprachen hintereinander, ChessBase-Figurenschrift). Nur angemeldet wie das Anfordern; 404 unbekannt/aussortiert/nicht nachspielbar |
-| GET | `/api/games/{id}/recap` | Auth | „Kurz erzählt" (0.541.0): die Nacherzählung der eigenen Partie `{ available, hasAnalysis, text?, language?, createdAt?, pending }`. Fehlt sie bei fertiger Analyse (Analyse von vor 0.541.0, gescheiterter Lauf), stößt schon dieser Abruf sie im Hintergrund an (`pending: true`, die Seite fragt alle 15 s nach, höchstens achtmal); 404 fremde Partie. Der Teilen-Link bekommt denselben Text als `recap` in `GET /api/games/shared/{token}` |
+| GET | `/api/games/{id}/recap` | Auth | „Kurz erzählt" (0.541.0): die Nacherzählung der eigenen Partie `{ available, hasAnalysis, text?, language?, createdAt?, pending }`. Fehlt sie bei fertiger Analyse (Analyse von vor 0.541.0, gescheiterter Lauf), stößt schon dieser Abruf sie im Hintergrund an (`pending: true`, die Seite fragt alle 15 s nach, höchstens achtmal); ein Text einer älteren Fassung kommt zurück und wird dabei ersetzt (`text` UND `pending`); 404 fremde Partie. Der Teilen-Link bekommt denselben Text als `recap` in `GET /api/games/shared/{token}` |
 
 **Nur meine Partien** (0.954.0, Wunsch 2026-11-10: unter den Partien stehen viele Vereinspartien der eigenen Mannschaft,
 die man nur hochgeladen hat; `Services/Games/SavedGameOwnership.cs`). Eine Partie ist EIGENE, wenn eine Regel trifft,
@@ -250,8 +250,18 @@ geschrieben vom Modell auf eigener Hardware (`IsLocal`), im Muster des Roasts. R
   Bestzug und Antwort (`Numbered`), das Ende (Matt auf dem Brett > `[Termination]` außer „Normal" > nur das Ergebnis).
 * **Antwort nur, wenn sie gespielt wurde** (`GameFacts.Reply`, auch im Roast): „answered by …“ nennt nur die Züge der Widerlegung,
   die wirklich aufs Brett kamen; ging die Partie anders weiter, stehen der gespielte Zug und getrennt davon „the strongest
-  reply, NOT played, was …“ da. Vorher erzählte das Modell die Engine-Linie als Partieverlauf. Ältere Texte bleiben, bis sie
-  neu geschrieben werden.
+  reply, NOT played, was …“ da. Vorher erzählte das Modell die Engine-Linie als Partieverlauf. Ältere Texte werden beim
+  Öffnen ersetzt (nächster Punkt).
+* **Fassungsnummer, Ersetzen beim Öffnen** (`GameRecap.Version`, Migration `GameRecapVersion`; Entscheidung des Betreibers
+  01.01.2027): `GameRecapService.CurrentVersion` steht für Fakten + Auftrag, Bestand von vorher = 0. Macht eine Änderung
+  gespeicherte Texte falsch, Nummer erhöhen und die Liste im Doc-Kommentar ergänzen. Ein älterer Text wird NUR ersetzt, wenn
+  der angemeldete Besitzer seine Partie öffnet (`GET /api/games/{id}/recap`), nie in einem Massenlauf, nie durch
+  `GET /api/games/shared/{token}` oder die Link-Vorschau — die lesen nur (`GameRecapVersionTests`). Bis der neue da ist,
+  bleibt der alte stehen; ersetzt wird in der Sprache des gezeigten Textes.
+  **Was die Kosten deckelt:** nur das Modell auf eigener Hardware (`IsLocal`, kein Anthropic-Schlüssel), höchstens
+  `TextLlm:MaxConcurrent` Anfragen zugleich, je Partie und Sprache ein laufender Auftrag (`GameExplanationJobs`), je Auftrag
+  höchstens zwei Modellaufrufe, nach einem Fehlschlag 6 h Pause (`GameRecapFailures`), nach Erfolg keiner mehr bis zur nächsten
+  Fassung. Einen Tagesdeckel je Nutzer gibt es für Nacherzählungen nicht.
 * **Ergebnis mit Halbgeviertstrich** — „1–0“, „½–½“ setzt erst das Lesen (`GameRecapService.Shown`), die Rochade bleibt „0-0“.
 * **Dritte Person mit Namen** — den Text liest, wer den Link bekommt. Genannte Züge müssen in der Partie oder den
   Engine-Linien stehen (`MentionsOnly`, eine Nachfrage, sonst kein Text). Gespeichert in englischer SAN; die

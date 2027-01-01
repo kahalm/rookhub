@@ -119,6 +119,115 @@ public class ClubSideResolverTests : IDisposable
         Assert.Equal((true, "Campbell", "555"), (p.Games[1].Black.Match.Mega, p.Games[1].Black.Match.Name, p.Games[1].Black.Match.Fide));
     }
 
+    // ── Platzhalter des Vereins ─────────────────────────────────────
+
+    [Fact]
+    public async Task Preview_ClubPlaceholder_IsMarked_WithoutSuggestions_EvenWithARememberedAlias()
+    {
+        await SeedAsync();
+        Player("Absam", "Testdorfer, Max", "444");
+        Alias("Testdorf", "333", "Schnabl, Andreas");
+        await _db.SaveChangesAsync();
+        var p = await Club().PreviewAsync(TestClubs.Home, null, string.Join("\n",
+            Pgn("TESTDORF", "Hengl, Philip"), Pgn("Hengl, Philip", "Testdorf", "[BlackFideId \"222\"]", "2023.01.01"), Pgn("Testdorfer", "Nobody", date: "2022.01.01")));
+        var w = p.Games[0].White.Match;
+        Assert.Equal((true, false, false, false), (w.Placeholder, w.League, w.Mega, w.Alias));
+        Assert.Empty(w.Similar);
+        Assert.False(p.Games[1].Black.Match.Placeholder);                           // mit FIDE-ID ist es ein Spieler
+        Assert.False(p.Games[2].White.Match.Placeholder);
+    }
+
+    [Fact]
+    public async Task Import_ChoosingAPlayerForThePlaceholder_IsNotRemembered()
+    {
+        await SeedAsync();
+        var me = await UserAsync("900", "Oberschmid", "Patrik");
+        var r = await Club().ImportPgnAsync(TestClubs.Home, me, Pgn("Testdorf", "Hengl, Philip"), new[]
+        {
+            new LeagueClubImportGameDecision { Index = 1, White = new() { Fide = "333" }, Black = new() { Fide = "222" } },
+        });
+        Assert.Equal((1, 0), (r.Added, r.Remembered));
+        Assert.Empty(_db.LeagueNameAliases);
+    }
+
+    /// <summary>Eine früher (falsch) gemerkte Zuordnung des Platzhalters gilt auf keinem Weg mehr.</summary>
+    private async Task SeedPlaceholderAliasAsync()
+    {
+        await SeedAsync();
+        Alias("Testdorf", "333", "Schnabl, Andreas");
+        await _db.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Import_PlaceholderWithARememberedAlias_StaysThePlaceholder()
+    {
+        await SeedPlaceholderAliasAsync();
+        var r = await Club().ImportPgnAsync(TestClubs.Home, null, Pgn("Testdorf", "Hengl, Philip"), null);
+        Assert.Equal(1, r.Added);
+        var g = await _db.LeagueClubGames.SingleAsync();
+        Assert.Equal(("Testdorf", null, null, null), (g.White, g.WhiteFide, g.WhiteRealName, g.WhiteRealFide));
+    }
+
+    [Fact]
+    public async Task AddGame_PlaceholderWithARememberedAlias_HidesNobodyBehindIt()
+    {
+        await SeedPlaceholderAliasAsync();
+        var (g, reason, _) = await Club().AddGameAsync(TestClubs.Home, null, new LeagueClubGameRequest
+        {
+            Moves = new() { "d4", "d5" }, White = "testdorf", Black = "Hengl, Philip", WhiteReplace = true,
+        });
+        Assert.Null(reason);
+        Assert.Equal(("Testdorf", null), (g!.White, g.WhiteFide));
+        Assert.DoesNotContain("Schnabl", g.WhiteRealName ?? "");
+        Assert.Null(g.WhiteRealFide);
+    }
+
+    [Fact]
+    public async Task Match_PlaceholderWithARememberedAlias_IsNobody()
+    {
+        await SeedPlaceholderAliasAsync();
+        var m = (await Club().MatchAsync(TestClubs.Home, "Testdorf", null, default)).White;
+        Assert.Equal((false, false, false, null), (m.League, m.Mega, m.Alias, m.Fide));
+    }
+
+    [Fact]
+    public async Task SuggestPairings_PlaceholderWithARememberedAlias_IsTheClubSide()
+    {
+        await SeedPlaceholderAliasAsync();
+        _db.LeagueTournaments.Add(new LeagueTournament { Tnr = 7, Season = "2026/27", League = "Landesliga", Stage = "Liga" });
+        _db.LeagueRounds.Add(new LeagueRound { Tnr = 7, Round = 2, Date = new DateOnly(2026, 10, 4) });
+        _db.LeagueGames.Add(new LeagueGame
+        {
+            Tnr = 7, Round = 2, Board = 4, HomeTeam = "Absam", AwayTeam = "Testdorf", HomePlayer = "Hengl, Philip", AwayPlayer = "Oberschmid, Patrik",
+            HomeColor = "w", Result = "1 - 0", HomeFide = "222", AwayFide = "900",
+        });
+        await _db.SaveChangesAsync();
+        var list = await Club().SuggestPairingsAsync(TestClubs.Home,
+            new LeagueClubPairingQuery { White = "Hengl, Philip", Black = "Testdorf", Date = "2026-10-04" }, default);
+        Assert.True(Assert.Single(list).Exact);
+    }
+
+    [Fact]
+    public async Task Update_NamingThePlaceholder_IsNotRemembered_AnyOtherNameIs()
+    {
+        await SeedAsync();
+        var me = await UserAsync("900", "Oberschmid", "Patrik");
+        // Platzhalter übernommen, ohne zu ersetzen: die Partie ist nicht anonymisiert, beide Seiten bleiben korrigierbar.
+        await Club().ImportPgnAsync(TestClubs.Home, me, string.Join("\n",
+            Pgn("Testdorf", "Hengl, Philip"), Pgn("Hengl, Philip", "TESTDORF", date: "2023.01.01").Replace("11. g4 b5", "11. h4 h5"),
+            Pgn("Wer, Da", "Hengl, Philip", date: "2022.01.01").Replace("11. g4 b5", "11. Kb1 b5")), null);
+        var games = await _db.LeagueClubGames.OrderBy(g => g.Id).ToListAsync();
+        Assert.Equal(new[] { ("Testdorf", false), ("TESTDORF", false), ("Wer, Da", false) },
+            games.Select((g, i) => (i == 1 ? g.Black : g.White, g.Anonymized)));
+
+        var pick = new LeagueClubSideDecision { Fide = "333" };
+        Assert.Null((await Club().UpdateAsync(TestClubs.Home, me, true, games[0].Id, new() { White = pick })).Reason);
+        Assert.Null((await Club().UpdateAsync(TestClubs.Home, me, true, games[1].Id, new() { Black = pick })).Reason);
+        Assert.Empty(_db.LeagueNameAliases);
+        Assert.Null((await Club().UpdateAsync(TestClubs.Home, me, true, games[2].Id, new() { White = pick })).Reason);
+        Assert.Equal((LeagueNameAliases.KeyOf("Wer, Da"), "333"), _db.LeagueNameAliases.AsEnumerable().Select(a => (a.NameKey, a.Fide)).Single());
+    }
+
     // ── Wer lädt hoch? ──────────────────────────────────────────────
 
     [Fact]

@@ -119,8 +119,8 @@ import { PlayerCardComponent } from '@rh/shared/player-card/player-card.componen
     .lu-match { scroll-margin-top: 12px; }
     .lu-sum { display: flex; align-items: baseline; gap: 6px; cursor: pointer; list-style: none; }
     .lu-sum::-webkit-details-marker { display: none; }
-    .lu-sum::before { content: '▾'; color: var(--muted); font-size: 14px; flex: none; }
-    .lu-match:not([open]) > .lu-sum::before { content: '▸'; }
+    .lu-sum::before { content: '▸'; color: var(--red); flex: none; transition: transform .15s; }
+    .lu-match[open] > .lu-sum::before { transform: rotate(90deg); }
     .lu-match:not([open]) { padding-bottom: 12px; }
     .lu-match:not([open]) .lu-head { margin-bottom: 0; }
     .lu-sum .lu-head { flex: 1; min-width: 0; }

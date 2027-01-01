@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { importSummary, mineCopyText, isTransientError, loadErrorText, normalizeResult, reasonText, scanAvailability, scanTitle, sheetPgn, sheetPgnFileName, shortDateTime, uploadErrorText, yearOf, presetYear, waitClock } from './club-format';
+import { importSummary, moveCountText, mineCopyText, isTransientError, loadErrorText, normalizeResult, reasonText, scanAvailability, scanTitle, sheetPgn, sheetPgnFileName, shortDateTime, uploadErrorText, yearOf, presetYear, waitClock } from './club-format';
 import { ScoresheetStatus } from './club.models';
 
 describe('club-format', () => {
@@ -23,7 +23,7 @@ describe('club-format', () => {
     expect(importSummary({ ...base, mine: { added: 1, present: 0, missing: 0 } })).toBe('1 Partie übernommen. Auch in deinen Partien gespeichert.');
     expect(importSummary({ ...base, mine: { added: 0, present: 1, missing: 0 } })).toContain('Sie war schon in deinen Partien.');
     expect(importSummary({ ...base, mine: { added: 0, present: 0, missing: 1 } }))
-      .toContain('In deine Partien ließ sie sich nicht legen — in der Vereins-Datenbank ist alles gespeichert.');
+      .toContain('In deine Partien ließ sie sich nicht legen – in der Vereins-Datenbank ist alles gespeichert.');
     expect(mineCopyText({ added: 2, present: 1, missing: 0 })).toBe('2 auch in deinen Partien gespeichert, 1 waren schon dort.');
     expect(mineCopyText({ added: 1, present: 0, missing: 2 })).toContain('2 von 3 ließen sich nicht in deine Partien legen');
   });
@@ -33,15 +33,16 @@ describe('club-format', () => {
       expect(reasonText(r)).not.toBe('Nicht übernommen.');
     }
     expect(reasonText('onlyOwnClub')).toContain('eigenen Vereins');
-    // 1.033.1: die schon vorhandene Partie mit Nummer
-    expect(reasonText('duplicate', 268)).toBe('Schon vorhanden als Partie 268.');
-    expect(reasonText('duplicate', null)).toBe('Diese Partie ist schon in der Vereins-Datenbank.');
+    // ohne interne Partienummer: sie steht in keiner Liste (d16-l-dublette-interne-partienummer)
+    expect(reasonText('duplicate')).toBe('Diese Partie ist schon in der Vereins-Datenbank.');
     expect(importSummary({ added: 0, duplicates: 1, anonymized: 0, truncated: false, ids: [], failed: [], duplicateOf: [{ index: 1, id: 268 }] }))
-      .toBe('0 Partien übernommen, 1 schon vorhanden (als Partie 268).');
-    expect(importSummary({ added: 0, duplicates: 2, anonymized: 0, truncated: false, ids: [], failed: [],
-      duplicateOf: [{ index: 1, id: 268 }, { index: 2, id: 270 }] })).toContain('2 schon vorhanden (als Partien 268, 270)');   // kein fester Vereinsname mehr (0.698.0)
+      .toBe('0 Partien übernommen, 1 schon da.');
     expect(importSummary({ added: 2, duplicates: 0, anonymized: 2, truncated: false, ids: [], failed: [], remembered: 1 }))
       .toContain('1 Namens-Zuordnung gemerkt');
+  });
+
+  it('Partielänge in ganzen Zügen, Einzahl ausgeschrieben', () => {
+    expect([1, 2, 3, 61].map(moveCountText)).toEqual(['1\xa0Zug', '1\xa0Zug', '2\xa0Züge', '31\xa0Züge']);
   });
 
   it('Einlesen gesperrt: nennt, ab wann es wieder geht', () => {
@@ -49,8 +50,8 @@ describe('club-format', () => {
     const r = scanAvailability(s, new Date('2026-09-28T10:00:00Z'));
     expect(r.ok).toBeFalse();
     expect(r.text).toContain('das nächste ab');
-    expect(r.text).toContain('Eines je 24 Stunden');
-    expect(scanAvailability({ ...s, dailyLimit: 10, usedToday: 3 }).text).toContain('10 je 24 Stunden (heute: 3 von 10)');
+    expect(r.text).toContain('Ein Formular je 24 Stunden – erreicht');
+    expect(scanAvailability({ ...s, dailyLimit: 10, usedToday: 3 }).text).toContain('10 Formulare je 24 Stunden (heute: 3 von 10)');
     expect(scanAvailability({ ...s, usedToday: 0, blocked: 'anonDailyLimit' }).ok).toBeFalse();
     const failed = scanAvailability({ ...s, usedToday: 0, blocked: 'failedLimit' }, new Date('2026-09-28T10:00:00Z'));
     expect(failed.ok).toBeFalse();

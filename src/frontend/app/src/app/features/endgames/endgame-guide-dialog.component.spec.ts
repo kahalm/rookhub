@@ -75,7 +75,7 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     expect(all('.mistakes .text').map(text)).toEqual(guide['queen'].mistakes.map(m => m.text));
     const first = dialog().querySelector('app-endgame-guide-diagram [role=img]')!;
     expect(first.getAttribute('aria-label')).toBe('Weiß: Ke1, Dc6. Schwarz: Ke5. Schwarz am Zug.');
-    expect(text(dialog().querySelector('.mv'))).toBe('1. Dc6');
+    expect(text(dialog().querySelector('.mv'))).toBe('1.Dc6');
     expect(push).withContext('Zurück-Taste schließt nur den Dialog').toHaveBeenCalledTimes(1);
   });
 
@@ -98,7 +98,7 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     await show();
     dialog().querySelector('app-endgame-guide-example')!.scrollIntoView();
     key('ArrowRight'); key('ArrowRight'); await settle();
-    expect(text(dialog().querySelector('.comment strong'))).toBe('1… Kf5');
+    expect(text(dialog().querySelector('.comment strong'))).toBe('1…Kf5');
     key('Home'); await settle();
     expect(text(dialog().querySelector('.mv.on'))).withContext('Pos1 ohne Fokus im Beispiel rollt den Text').toBe('Kf5');
     key('ArrowRight', el.querySelector('app-puzzle-board')!); await settle();
@@ -117,9 +117,9 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     const press = async (cls: string) => { const b = dialog().querySelector<HTMLButtonElement>(`.nav .${cls}`)!; b.focus(); b.click(); await settle(); return b; };
     expect(text(dialog().querySelector('.comment'))).toBe('Weiß am Zug');
     expect((await press('nav-next')).getAttribute('aria-label')).toBe('Nächster Zug');
-    expect(text(dialog().querySelector('.comment'))).toBe('1. Dc6' + guide['queen'].example.moves[0].text);
+    expect(text(dialog().querySelector('.comment'))).toBe('1.Dc6' + guide['queen'].example.moves[0].text);
     (all('.mv').at(-1) as HTMLButtonElement).click(); await settle();
-    expect(text(dialog().querySelector('.comment strong'))).toBe('8. Dg5#');
+    expect(text(dialog().querySelector('.comment strong'))).toBe('8.Dg5#');
     const next = await press('nav-next');
     expect(next.getAttribute('aria-disabled')).toBe('true');
     expect(document.activeElement).toBe(next);
@@ -128,10 +128,10 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     await press('nav-start');
     expect(dialog().querySelector('.mv.on')).toBeNull();
     key('End', next); await settle();
-    expect(text(dialog().querySelector('.mv.on'))).toBe('8. Dg5#');
+    expect(text(dialog().querySelector('.mv.on'))).toBe('8.Dg5#');
     const tap = async (side: string) => { dialog().querySelector<HTMLElement>('.tap-box .board-tap-' + side)!.click(); await settle(); };
     await tap('next');
-    expect(text(dialog().querySelector('.mv.on'))).toBe('8. Dg5#');
+    expect(text(dialog().querySelector('.mv.on'))).toBe('8.Dg5#');
     await tap('prev');
     expect(text(dialog().querySelector('.mv.on'))).toBe('Kh5');
   });
@@ -169,9 +169,9 @@ describe('Endspieltrainer: „So geht’s“ in der Übung', () => {
     const { settle } = await duel('rook-knight', 'strong', 'anyway');
     expect(text(dialog().querySelector('.goal'))).toContain(guide['rook-knight-strong-anyway'].goal);
     const move = dialog().querySelector<HTMLButtonElement>('.mv.mistake')!;
-    expect(text(move)).toMatch(/^1… Ta6\?$/);
+    expect(text(move)).toMatch(/^1…Ta6\?$/);
     move.click(); await settle();
-    expect(text(dialog().querySelector('.comment .move'))).toBe('error_outline1… Ta6?Fehler');
+    expect(text(dialog().querySelector('.comment .move'))).toBe('error_outline1…Ta6?Fehler');
   });
 
   it('Ladefehler mit Wiederholen; andere Sprachen bekommen den englischen Inhalt', async () => {

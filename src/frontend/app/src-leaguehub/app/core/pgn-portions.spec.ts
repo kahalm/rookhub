@@ -41,7 +41,7 @@ describe('pgn-portions', () => {
     expect(partLabel('Verein.pgn', 0, 1)).toBe('Verein.pgn');
     expect(portionNote(1, 0)).toBeNull();
     expect(portionNote(3, null)).toContain('werden gerade als offene Listen abgelegt');
-    expect(portionNote(3, 2)).toBe('Die Liste ist in 3 Pakete zu höchstens 500 Partien aufgeteilt — das hier ist das erste, '
+    expect(portionNote(3, 2)).toBe('Die Liste ist in 3 Pakete zu höchstens 500 Partien aufgeteilt – das hier ist das erste, '
       + 'die übrigen stehen danach unter „Deine offenen Listen“.');
     expect(portionNote(4, 2)).toContain('1 weiteres konnte nicht abgelegt werden');
   });

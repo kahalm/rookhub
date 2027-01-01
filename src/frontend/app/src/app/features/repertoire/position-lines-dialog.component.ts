@@ -14,7 +14,8 @@ import { PHONE_QUERY, mediaSignal } from '../../shared/layout/wide-media';
 import { ReadingCursor } from '../../shared/reading/reading-cursor';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingLine, readingOf } from '../../shared/reading/reading.util';
-import { shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { shortcutOf, available } from '../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../shared/shortcuts/shortcut.service';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { splitLineComment } from './reading-comment.util';
 import type { LineKeyResolver } from './repertoire-line-link';
@@ -83,7 +84,7 @@ const TIMEOUT_MS = 20_000;
     .origin { font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .body {
       flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 16px;
-      width: min(96vw, calc(var(--board-size) + 508px));
+      width: min(94vw, calc(var(--board-size) + 508px));
       --board-size: clamp(300px, min(calc(90vh - 200px), calc(100vw - 480px)), 720px);
       --reading-board: var(--board-size);
     }
@@ -119,6 +120,8 @@ export class PositionLinesDialogComponent implements OnInit, OnDestroy {
   private readonly rep = signal<RepertoirePositionMatch | null>(null);
   readonly origin = computed(() => [this.rep()?.repertoireName, this.line()?.chapter].filter(Boolean).join(' · '));
   private loading: Subscription | null = null;
+
+  constructor() { offerShortcuts(() => available([this.index() < this.total - 1, 'nextLine'], [this.index() > 0, 'previousLine'])); }
 
   ngOnInit(): void { this.open(0); }
   ngOnDestroy(): void { this.loading?.unsubscribe(); }

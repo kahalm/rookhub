@@ -96,6 +96,22 @@ describe('ProfileIdentityFormComponent', () => {
     expect(fixture.nativeElement.querySelector('input[name="currentPassword"]')).toBeNull();
   });
 
+  it('d16: Auge zum Einblenden am Passwortfeld; leer und berührt steht der Grund am Feld', async () => {
+    profile.email = 'neu@b.local';
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const input = fixture.nativeElement.querySelector('input[name="currentPassword"]') as HTMLInputElement;
+    const field = input.closest('mat-form-field')!;
+    expect(field.querySelector('mat-error')).toBeNull();
+    (field.querySelector('app-password-toggle button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(input.type).toBe('text');
+
+    input.dispatchEvent(new Event('blur'));
+    fixture.detectChanges();
+    expect(field.querySelector('mat-error')!.textContent).toContain('profile.emailPasswordRequired');
+  });
+
   it('fragt auch beim Entfernen der E-Mail nach dem Passwort', () => {
     profile.email = '';
     fixture.detectChanges();

@@ -82,7 +82,7 @@ public sealed class ExternalCourseUploadStore
                     mine.Remove(stale);
                 }
                 if (mine.Count >= MaxOpenPerUser)
-                    throw new DomainValidationException("Too many unfinished course uploads — wait a moment and try again.")
+                    throw new DomainValidationException("Too many unfinished course uploads – wait a moment and try again.")
                         { Code = ApiErrorCodes.CourseUploadBusy };
                 up = new Upload { Parts = new string[parts] };
                 _open[key] = up;
@@ -100,7 +100,7 @@ public sealed class ExternalCourseUploadStore
                     { Code = ApiErrorCodes.CourseTooLarge };
             }
             if (_buffered + delta > MaxBufferedChars)
-                throw new DomainValidationException("The server is busy with other course uploads — try again in a few minutes.")
+                throw new DomainValidationException("The server is busy with other course uploads – try again in a few minutes.")
                     { Code = ApiErrorCodes.CourseUploadBusy };
             up.Parts[part] = text;
             up.Chars += delta;

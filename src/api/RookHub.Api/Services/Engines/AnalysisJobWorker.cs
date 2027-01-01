@@ -24,6 +24,9 @@ namespace RookHub.Api.Services.Engines;
 /// </summary>
 public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgroundJobInfo
 {
+    /// <summary>Wortlaut übersetzt die Oberfläche (<c>job-error.util.ts</c>, Wache <c>JobErrorTextTests</c>).</summary>
+    internal const string UnexpectedError = "Unerwarteter Fehler im Lauf";
+
     private sealed record Running(int JobId, string EngineId, CancellationTokenSource Cts, bool Background = false)
     {
         /// <summary>Der laufende Auftrag — das Beenden wartet darauf (<see cref="AwaitRunsAsync"/>).</summary>
@@ -542,7 +545,7 @@ public class AnalysisJobWorker : BackgroundService, IAnalysisJobControl, IBackgr
             var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
             var job = await db.AnalysisJobs.FirstOrDefaultAsync(j => j.Id == jobId, CancellationToken.None);
             if (job is { Status: AnalysisJobStatus.Running } && job.EngineId == engineId)   // nicht, wenn er umgehängt woanders rechnet
-                await AnalysisJobTransitions.PauseAsync(db, job, "Unerwarteter Fehler im Lauf", TimeSpan.FromMinutes(1));
+                await AnalysisJobTransitions.PauseAsync(db, job, UnexpectedError, TimeSpan.FromMinutes(1));
         }
         catch (Exception cleanupEx)
         {

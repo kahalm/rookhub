@@ -85,7 +85,7 @@
           }
           <!-- Persönliche Taktiken (1.001.0): warum die Linie zu dieser Partie gehört — leise Zeile unter Titel/Partie-Link. -->
           <app-line-why [why]="why()" />
-          <!-- Abzeichen + „Tags anzeigen" in der Textspalte, fluchtend mit Titel/Kapitel neben dem Pfeil
+          <!-- Abzeichen + „Themen anzeigen" in der Textspalte, fluchtend mit Titel/Kapitel neben dem Pfeil
                (b1-rk-loeser-tags-link-versatz) — nicht am Kartenrand unter dem Pfeil. -->
           @if (difficulty() || bookRating() || tags()) {
             <div class="ctx-badges">
@@ -149,7 +149,7 @@
                             [attr.aria-label]="'book.weekly.progress' | translate:{played: weeklyPlayed(), total: weeklyTotal(), solved: weeklySolved()}"></mat-progress-bar>
           <p class="ctx-stats">
             {{ 'book.weekly.progress' | translate:{played: weeklyPlayed(), total: weeklyTotal(), solved: weeklySolved()} }}
-            @if (weeklySeconds() > 0) {<span> · ⏱ {{ weeklyTimeDisplay() }}</span>}
+            @if (weeklySeconds() > 0) {<span class="ctx-time"> · <mat-icon aria-hidden="true">timer</mat-icon>&nbsp;{{ weeklyTimeDisplay() }}</span>}
             @if (weeklyTrainingCount() + weeklyEasyCount() > 0) {
               <span> · {{ 'weekly.mode.split' | translate:{training: weeklyTrainingCount(), easy: weeklyEasyCount()} }}</span>
             }

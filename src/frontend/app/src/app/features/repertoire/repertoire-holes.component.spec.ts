@@ -179,8 +179,8 @@ describe('RepertoireHolesComponent', () => {
 
     expect(views[views.length - 1]!.lastMove).toEqual(['b1', 'c3']);   // davor: null beim Start
     expect(c.selectedKey()).toBe(c.keyOf(HOLE));
-    expect(c.label(HOLE)).toBe('2. Nc3');
-    expect(c.path(HOLE)).toBe('1. e4 c5');
+    expect(c.label(HOLE)).toBe('2.Nc3');
+    expect(c.path(HOLE)).toBe('1.e4 c5');
   });
 
   it('a failed request ends the run and says so', () => {
@@ -260,7 +260,7 @@ describe('RepertoireHolesComponent', () => {
 
     const items = fixture.nativeElement.querySelectorAll('.hole');
     expect(items.length).toBe(1);
-    expect(items[0].textContent).toContain('2. Nc3');
+    expect(items[0].textContent).toContain('2.Nc3');
     expect(items[0].textContent).toContain('B23 Sicilian Defense: Closed');
     // Die Auswahl steht nicht mehr als Umschalter im Panel, sondern im ⚙-Dialog.
     expect(fixture.nativeElement.querySelectorAll('mat-button-toggle-group').length).toBe(0);

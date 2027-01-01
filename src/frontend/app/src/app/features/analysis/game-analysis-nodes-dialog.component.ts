@@ -52,7 +52,6 @@ export const MAX_NODES = 50_000_000;
     <mat-dialog-content>
       @if (data.engines.length === 0) {
         <p class="warn"><mat-icon>info</mat-icon> {{ 'gameAnalysis.nodes.noEngine' | translate }}</p>
-        <a mat-stroked-button routerLink="/profile" (click)="ref.close(null)">{{ 'gameAnalysis.nodes.toProfile' | translate }}</a>
       } @else {
         <p class="hint">{{ 'gameAnalysis.nodes.hint' | translate }}</p>
         <mat-form-field appearance="outline" class="full" subscriptSizing="dynamic">
@@ -94,6 +93,8 @@ export const MAX_NODES = 50_000_000;
         <button mat-flat-button color="primary" [disabled]="!valid" (click)="submit()">
           {{ 'gameAnalysis.nodes.submit' | translate }}
         </button>
+      } @else {
+        <a mat-flat-button color="primary" routerLink="/profile" (click)="ref.close(null)">{{ 'gameAnalysis.nodes.toProfile' | translate }}</a>
       }
     </mat-dialog-actions>
   `,

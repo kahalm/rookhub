@@ -264,7 +264,7 @@ describe('Varianten: Hauptlinie ohne Varianten, Varianten als Baum (1.051.1)', (
     expect(v[4][2]).toEqual([jasmine.objectContaining({ label: '3.d3' }), { kind: 'comment', text: 'ist hier in der Zugfolge' }]);
     // Variante, die mit einem Kommentar beginnt; nach einem Kommentar trägt der schwarze Zug wieder seine Nummer
     expect(v[6][0].map(i => i.kind === 'move' ? i.label : (i as { text: string }).text))
-      .toEqual(['Dieses Gambit nach 2.Sf3.', '4.c3', 'ist besser:', '4...Nc6', '5.d4', 'würde überleiten.']);
+      .toEqual(['Dieses Gambit nach 2.Sf3.', '4.c3', 'ist besser:', '4…Nc6', '5.d4', 'würde überleiten.']);
   });
 
   it('aufeinanderfolgende Kommentare verwerfen das Spiel nicht', () => {

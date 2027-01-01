@@ -171,8 +171,13 @@ const HIDDEN_STORAGE_KEY = 'rookhub_notifications_hidden_categories';
     .row.unseen .row-icon { color: var(--mat-sys-primary); }
     .row-icon { color: color-mix(in srgb, var(--rh-ink) 45%, transparent); flex: 0 0 auto; }
     .row-text { flex: 1; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
-    @media (max-width: 299.98px) { .row { flex-wrap: wrap; } .row-text { flex: 1 1 calc(100% - 40px); } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .row-date { flex: 0 0 auto; font-size: 0.78rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); white-space: nowrap; }
+    /* Am Handy steht der Zeitpunkt als Meta-Zeile unter dem Text, an dessen Kante (Symbol 24 + Abstand 12). */
+    @media (max-width: 599.98px) {
+      .row { flex-wrap: wrap; row-gap: 2px; }
+      .row-text { flex: 1 1 calc(100% - 40px); }
+      .row-date { margin-inline-start: 36px; }
+    }
     .more { display: flex; justify-content: center; margin: 16px 0 4px; }
     .count { text-align: center; font-size: 0.8rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
   `]

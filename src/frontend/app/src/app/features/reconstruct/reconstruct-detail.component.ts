@@ -18,7 +18,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { GapResult, PartKind, PartInput, Reconstruction, ReconstructionPart, ReconstructService } from './reconstruct.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, shortcutOf, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { FlashcardBoardComponent } from '../courses/flashcards/flashcard-board.component';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
@@ -150,6 +150,7 @@ export class ReconstructDetailComponent implements OnInit {
   }
 
   shortcuts(): ShortcutId[] { return this.editingId() === null ? [] : ['previous', 'next', 'first', 'last']; }
+  laterShortcuts(): LaterShortcuts { return { when: 'editing', keys: ['previous', 'next', 'first', 'last'] }; }
 
   /** Pfeiltasten am PC: blättern, solange der Fokus nicht in einem Textfeld oder offenen Menü/Dialog steht. */
   @HostListener('window:keydown', ['$event'])
@@ -559,7 +560,7 @@ export class ReconstructDetailComponent implements OnInit {
   stopSharing(): void {
     const data = this.data();
     if (!data?.shareToken || this.busy()) return;
-    this.confirm.ask('reconstruct.share.stopConfirm').subscribe(ok => {
+    this.confirm.ask('reconstruct.share.stopConfirm', undefined, { confirm: this.translate.instant('reconstruct.share.stop') }).subscribe(ok => {
       if (!ok) return;
       this.busy.set(true);
       this.service.unshare(this.id).subscribe({

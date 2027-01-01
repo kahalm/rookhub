@@ -31,14 +31,16 @@ export const SOLVER_ACTION_KEYS: Readonly<Record<PuzzleSolverMode, typeof SHARED
   book: SHARED_ACTION_KEYS,
 };
 
-/** Bewertungs-Knopf und -Zeile im „Your turn"-Panel — ebenfalls ein Satz Keys für alle Modi. */
+/** Bewertungs-Knopf und -Zeile im „Your turn"-Panel. */
 const SHARED_EVAL_KEYS = {
-  show: 'solver.eval.show', hide: 'solver.eval.hide', start: 'solver.eval.start', now: 'solver.eval.now',
+  show: 'solver.eval.show', hide: 'solver.eval.hide', showShort: 'solver.eval.showShort', hideShort: 'solver.eval.hideShort',
+  start: 'solver.eval.start', now: 'solver.eval.now',
 } as const;
 
-export const SOLVER_EVAL_KEYS: Readonly<Record<PuzzleSolverMode, typeof SHARED_EVAL_KEYS>> = {
+export const SOLVER_EVAL_KEYS: Readonly<Record<PuzzleSolverMode, Record<keyof typeof SHARED_EVAL_KEYS, string>>> = {
   standard: SHARED_EVAL_KEYS,
-  endless: SHARED_EVAL_KEYS,
+  // Endlos trägt auf jeder Kartenbreite den Kurztext: dessen Hilfe nennt den Knopf beim Namen.
+  endless: { ...SHARED_EVAL_KEYS, show: 'solver.eval.showShort', hide: 'solver.eval.hideShort' },
   book: SHARED_EVAL_KEYS,
 };
 

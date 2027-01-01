@@ -152,7 +152,7 @@ import {
     .summary { margin: 4px 0 16px; color: var(--mat-sys-on-surface-variant); }
     .empty-state { text-align: center; padding: 2rem 1rem; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .empty-state p { margin: 0 0 .5rem; }
-    .empty-hint { font-size: .9em; }
+    .empty-state .empty-hint { font-size: .9em; max-width: 60ch; margin-inline: auto; text-wrap: balance; }
     .missing { display: flex; align-items: center; gap: 8px; margin: 4px 0 1rem; color: var(--rh-error, var(--mat-sys-error)); }
     .missing mat-icon { flex: none; }
     .player-card { margin-bottom: 1.5rem; scroll-margin-top: 72px; }

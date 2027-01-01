@@ -32,7 +32,7 @@ describe('ShareTournamentDialogComponent', () => {
       providers: [
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
         { provide: MatDialogRef, useValue: { close: () => {} } },
-        { provide: MAT_DIALOG_DATA, useValue: { url: 'https://turnier-dev.oberschmid.homes/t/65' + '/x'.repeat(40) } },
+        { provide: MAT_DIALOG_DATA, useValue: { url: 'https://turnier-dev.oberschmid.homes/t/65' + '/x'.repeat(40), name: 'Open Sample Town' } },
       ],
     }).compileComponents();
     const fixture = TestBed.createComponent(ShareTournamentDialogComponent);
@@ -40,6 +40,7 @@ describe('ShareTournamentDialogComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h2[mat-dialog-title]')).not.toBeNull();
     expect(el.querySelector('.dialog-title, .dialog-actions')).toBeNull();
+    expect(el.querySelector('mat-dialog-content > :first-child')!.textContent).withContext('nennt das Turnier').toBe('Open Sample Town');
     expect(el.querySelector('mat-dialog-content .link-input')).not.toBeNull();
     expect(el.querySelector('mat-dialog-actions')).not.toBeNull();
     const input = el.querySelector('.link-input') as HTMLInputElement;

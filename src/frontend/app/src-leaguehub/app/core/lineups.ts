@@ -356,13 +356,13 @@ export function points(p: number | null | undefined): string {
 
 /** Die Fehlermeldung des Servers (400/403/404) bzw. der eigenen Prüfung als Satz. */
 export function movesErrorText(e: ParsedMoves['error'] | { reason?: string; move?: string; ply?: number } | null, status = 400): string {
-  if (status === 403) return 'Diese Züge darfst du nicht ändern — nur an Begegnungen deines Vereins, und Einträge anderer nur als Verwalter.';
-  if (status === 404) return 'Diese Paarung gibt es nicht mehr — bitte die Seite neu laden.';
+  if (status === 403) return 'Diese Züge darfst du nicht ändern – nur an Begegnungen deines Vereins, und Einträge anderer nur als Verwalter.';
+  if (status === 404) return 'Diese Paarung gibt es nicht mehr – bitte die Seite neu laden.';
   if (!e) return 'Speichern hat nicht geklappt.';
   const kind = 'kind' in e ? e.kind : e.reason;
-  if (kind === 'tooLong') return `Höchstens ${MAX_PLIES} Halbzüge (${MAX_PLIES / 2} Züge) — es geht um die ersten Züge.`;
+  if (kind === 'tooLong') return `Höchstens ${MAX_PLIES} Halbzüge (${MAX_PLIES / 2} Züge) – es geht um die ersten Züge.`;
   if (kind === 'noGame') return 'An diesem Brett wurde nicht gespielt.';
   if (kind === 'illegal' && 'ply' in e && e.ply)
-    return `Zug ${Math.ceil(e.ply / 2)}${e.ply % 2 ? '.' : '…'} ${e.move ?? ''} ist in dieser Stellung nicht möglich.`;
+    return `Zug ${Math.ceil(e.ply / 2)}${e.ply % 2 ? '.' : '…'}${e.move ?? ''} ist in dieser Stellung nicht möglich.`;
   return 'Speichern hat nicht geklappt.';
 }

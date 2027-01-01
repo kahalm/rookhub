@@ -2,6 +2,11 @@
   padding: 1rem 0;
 }
 
+.intro {
+  color: var(--mat-sys-on-surface-variant);
+  margin: 0 0 1rem;
+}
+
 .hint {
   color: var(--mat-sys-on-surface-variant, #666);
   font-size: 0.9rem;
@@ -111,7 +116,7 @@
 .role-name-field {
   width: 100%;
   max-width: 360px;
-  margin-top: 0.5rem;
+  margin-top: 20px;
 }
 
 .edit-buttons {

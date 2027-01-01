@@ -213,6 +213,21 @@ public class LeagueSeasonReportTests : IDisposable
         // Eröffnung: Schwarz, 1.e4 c5 2.Nf3 d6, verloren
         var o = Assert.Single(r.Openings, x => !x.OwnWhite && x.Items.Any(i => i.ClubGameId == 990301));
         Assert.Equal(0, o.Points);
+        Assert.Equal("1.e4 c5 2.Nf3 d6", o.Line);   // nummeriert wie die Linien im Ausblick
+    }
+
+    [Fact]
+    public async Task Build_Freilos_KeineZeileSpielfrei_TabelleVollstaendig()
+    {
+        await SeedAsync();
+        _db.LeagueMatches.AddRange(
+            new LeagueMatch { Tnr = Tnr, Round = 1, MatchNo = 3, Home = "SK Bergheim", Away = "spielfrei" },
+            new LeagueMatch { Tnr = Tnr, Round = 2, MatchNo = 3, Home = "spielfrei", Away = "SK Bergheim" });
+        await _db.SaveChangesAsync();
+        var r = (await Service().BuildAsync(Schwaz, Tnr, null, null))!;
+        Assert.DoesNotContain(r.Standings, s => s.Team == "spielfrei");
+        Assert.True(r.StandingsComplete);
+        Assert.Equal(0, r.Standings.Single(s => s.Team == "SK Bergheim").Played);   // bisher nur spielfrei, steht trotzdem da
     }
 
     /// <summary>Explorer als Tabelle: nur die gelisteten Schlüssel kommen an; merkt sich das Zeitbudget.</summary>

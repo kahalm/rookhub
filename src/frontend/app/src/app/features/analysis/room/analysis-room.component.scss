@@ -58,6 +58,9 @@
 
 .controls { display: flex; align-items: center; flex-wrap: wrap; }
 .controls .spacer { flex: 1; }
+/* Gedreht wird in der Brettzeile; im Vollbild fehlt sie, dann steht der Knopf in der Zugleiste (wie am Analysebrett). */
+.controls .flip-fs { display: none; }
+:host-context(.app-fullscreen) .controls .flip-fs { display: inline-block; }
 .peek-row { margin: 4px 0 8px; }
 .movetree { display: block; }
 .muted { color: var(--mat-sys-on-surface-variant); }

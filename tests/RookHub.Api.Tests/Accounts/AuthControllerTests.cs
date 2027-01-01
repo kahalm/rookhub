@@ -331,7 +331,7 @@ public class AuthControllerTests : IDisposable
         Assert.IsType<OkObjectResult>(result);
         await queue.RunAllAsync(resetService);
         var mail = Assert.Single(mails.Sent);
-        Assert.Equal("KidHub — Reset your password", mail.Subject);
+        Assert.Equal("KidHub – Reset your password", mail.Subject);
         Assert.Contains("https://kidhub.example/reset-password?token=", mail.Text);
     }
 

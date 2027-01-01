@@ -7,7 +7,7 @@
     <!-- c1-eb-reader-404-misleading: gelöscht/nicht freigegeben ist kein Netzfehler — Klartext und Weg zurück. -->
     <div class="rd-pad">
       <div class="empty-state rd-missing">
-        <app-gold-icon name="book" />
+        <mat-icon aria-hidden="true">link_off</mat-icon>
         <p>{{ 'ebooks.reader.notFound' | translate }}</p>
         <a mat-flat-button color="primary" routerLink="/ebooks"><mat-icon>arrow_back</mat-icon>{{ 'ebooks.reader.back' | translate }}</a>
       </div>
@@ -24,9 +24,10 @@
       </a>
       <div class="rd-title" [matTooltip]="titleTooltip(ebook)">
         <span class="rd-title-text">{{ displayTitle(ebook) }}</span>
-        @if (ebook.author) {
+        @let names = authorNames(ebook.author);
+        @if (names.length) {
           <span class="rd-author">
-            @for (n of authorNames(ebook.author); track n; let last = $last) {
+            @for (n of names; track n; let last = $last) {
               <a class="rd-author-link" [routerLink]="['/ebooks']" [queryParams]="{ author: n }"
                  [matTooltip]="'ebooks.filter.byAuthor' | translate: { name: n }">{{ n }}</a>@if (!last) {<span>, </span>}
             }
@@ -36,7 +37,8 @@
       @if (readable && isEpub) {
         <div class="rd-pages">
           <button mat-icon-button (click)="epubPrev()" [appIconLabel]="'common.paginator.previousPage' | translate"><mat-icon>chevron_left</mat-icon></button>
-          <span class="rd-page-count">{{ epubPercent() | pct }}</span>
+          @let percent = epubPercent();
+          @if (percent !== null) { <span class="rd-page-count">{{ percent | pct }}</span> }
           <button mat-icon-button (click)="epubNext()" [appIconLabel]="'common.paginator.nextPage' | translate"><mat-icon>chevron_right</mat-icon></button>
           @if (epubToc().length > 0) {
             <button mat-icon-button class="rd-toc" [matMenuTriggerFor]="tocMenu" [appIconLabel]="'ebooks.reader.toc' | translate"><mat-icon>toc</mat-icon></button>
@@ -205,7 +207,7 @@
                                [correctable]="loggedIn" (correct)="correctPosition(d)" />
             } @else {
               <div class="empty-state rd-panel-empty">
-                <app-gold-icon name="target" [size]="40" />
+                <app-gold-icon name="target" />
                 <p>{{ 'ebooks.reader.pickHint' | translate }}</p>
               </div>
             }

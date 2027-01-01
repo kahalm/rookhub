@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, Input, OnChanges, SimpleChanges, afterRenderEffect, computed, effect, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Chess } from 'chess.js';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { MatIconModule } from '@angular/material/icon';
 import { BoardTapComponent } from '../move-nav/board-tap.component';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BoardArrow, ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
@@ -11,6 +12,7 @@ import { scrollIntoContainer } from '@rh/shared/pgn-viewer/move-list.component';
 import { cardDate, cardLang, cardSan } from './card-lang';
 import { SpokenMovesDirective } from '../chess/spoken-moves.directive';
 import { ShortcutId, shortcutOf } from '../shortcuts/shortcuts';
+import { offerShortcuts } from '../shortcuts/shortcut.service';
 import { ConfirmJumpDirective } from '../move-nav/confirm-jump.directive';
 
 /**
@@ -32,7 +34,7 @@ import { ConfirmJumpDirective } from '../move-nav/confirm-jump.directive';
   selector: 'lh-game-replay',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpokenMovesDirective, BoardTapComponent, ChessBoardComponent, GameReviewComponent, TranslatePipe, ConfirmJumpDirective],
+  imports: [SpokenMovesDirective, BoardTapComponent, ChessBoardComponent, GameReviewComponent, TranslatePipe, ConfirmJumpDirective, MatIconModule],
   template: `
     <div class="replay" #box tabindex="0" (keydown)="key($event)" [attr.aria-label]="'playerCard.replayGame' | translate">
       @if (showHead()) {
@@ -53,11 +55,11 @@ import { ConfirmJumpDirective } from '../move-nav/confirm-jump.directive';
                   <button type="button" class="btn-link" (click)="side.set(null)">{{ 'playerCard.backToGame' | translate }}</button></p>
               }
               <div class="replay-nav" role="group" [attr.aria-label]="'playerCard.movesGroup' | translate">
-                <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.toStart' | translate" [disabled]="index() < 0" appConfirmJump="start" (jump)="index.set(-1)">⏮</button>
-                <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.stepBack' | translate" [disabled]="index() < 0" (click)="step(-1)">◀</button>
-                <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.stepForward' | translate" [disabled]="index() >= g.moves.length - 1" (click)="step(1)">▶</button>
+                <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.toStart' | translate" [disabled]="index() < 0" appConfirmJump="start" (jump)="index.set(-1)"><mat-icon>first_page</mat-icon></button>
+                <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.stepBack' | translate" [disabled]="index() < 0" (click)="step(-1)"><mat-icon>chevron_left</mat-icon></button>
+                <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.stepForward' | translate" [disabled]="index() >= g.moves.length - 1" (click)="step(1)"><mat-icon>chevron_right</mat-icon></button>
                 <button type="button" class="btn-sec" [attr.aria-label]="'playerCard.toEnd' | translate" [disabled]="index() >= g.moves.length - 1"
-                        appConfirmJump="end" (jump)="index.set(g.moves.length - 1)">⏭</button>
+                        appConfirmJump="end" (jump)="index.set(g.moves.length - 1)"><mat-icon>last_page</mat-icon></button>
               </div>
             </div>
             <div class="replay-moves rh-scroll-hint-y" #moveBox>
@@ -204,6 +206,7 @@ export class GameReplayComponent implements OnChanges {
   });
 
   constructor() {
+    offerShortcuts(() => this.game()?.moves.length ? ['previous', 'next', 'first', 'last'] : []);
     effect(() => {
       const start = this.startAt(), g = this.game(), marks = this.marks();
       if (!start || !g || start === this.startDone) return;

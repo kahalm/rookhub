@@ -1,9 +1,15 @@
+import { OverlayContainer } from '@angular/cdk/overlay';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
-import { provideTranslateService } from '@ngx-translate/core';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
 import { ReplayMark } from '@rh/shared/player-card/game-replay.component';
+import { KNOWN_MARK_TAGS } from '@rh/shared/mark-position/mark-tags';
+import { setEinkActive } from '@rh/core/eink';
+import { expectEdgeInFront, expectEinkDialog } from '@rh/testing/eink-dialog';
+import { inFrame } from '@rh/testing/phone-frame';
 import { LineupsApiService } from '../core/lineups';
 import { MarkedPositionsDialogComponent, openMarkedPositions } from './marked-positions-dialog.component';
 import { of } from 'rxjs';
@@ -17,7 +23,7 @@ describe('MarkedPositionsDialogComponent', () => {
     variationFromPly: 1, variationUci: 'c7c5 g1f3', count: 1, tags: ['opening'], comments: [], myTags: [], myComment: null, mine: false };
 
   async function setup(api: Partial<LineupsApiService>, games = [{ clubGameId: 9, subtitle: 'A – B' }]) {
-    const ref = { close: jasmine.createSpy('close') };
+    const ref = { close: jasmine.createSpy('close'), updateSize: jasmine.createSpy('updateSize') };
     TestBed.configureTestingModule({
       imports: [MarkedPositionsDialogComponent],
       providers: [provideTranslateService({ fallbackLang: 'en' }), { provide: LineupsApiService, useValue: api },
@@ -107,6 +113,25 @@ describe('MarkedPositionsDialogComponent', () => {
     expect(el.querySelector('.mp-save')!.getAttribute('aria-describedby')).toBeNull();
   });
 
+  for (const edit of [false, true]) it(`E-Ink, 480 × 640: Titel und Knöpfe sichtbar, Linie durchgehend, Kante vor dem Inhalt (Bearbeiten ${edit}, d16)`, async () => {
+    TestBed.configureTestingModule({ providers: [provideTranslateService({ fallbackLang: 'en' }),
+      { provide: LineupsApiService, useValue: { clubGameMarks: () => Promise.resolve([{ ...MAIN, comments: Array(12).fill('von b') }]) } }] });
+    const ref = TestBed.inject(MatDialog).open(MarkedPositionsDialogComponent, { width: '480px', maxWidth: '94vw', data: { games: [{ clubGameId: 9, subtitle: 'A – B' }] } });
+    const draw = async () => { TestBed.inject(ApplicationRef).tick(); await new Promise(r => setTimeout(r)); ref.componentRef!.changeDetectorRef.detectChanges(); };
+    await draw();
+    await draw();
+    if (edit) { document.querySelector<HTMLButtonElement>('.mn-pencil')!.click(); await draw(); }
+    setEinkActive(true);
+    try {
+      inFrame(TestBed.inject(OverlayContainer).getContainerElement(), 480, root => {
+        expect(!!root.querySelector('.mp-edit')).toBe(edit);
+        root.querySelector('.mp-board')!.replaceChildren();   // chessground hat feste Pixelmaße des großen Fensters
+        expectEinkDialog(root, 640);
+        expectEdgeInFront(root.querySelector('.mat-mdc-dialog-content')!);
+      }, 640);
+    } finally { setEinkActive(false); ref.close(); await new Promise(r => setTimeout(r)); }
+  });
+
   it('Speichern schickt die eigenen Notizen und bleibt auf der Stellung; „In der Partie zeigen" schließt mit ihr', async () => {
     const saved = { ...VAR, myTags: ['trap'], myComment: 'neu', mine: true, count: 2 };
     const put = jasmine.createSpy('put').and.returnValue(Promise.resolve([MAIN, saved]));
@@ -179,6 +204,94 @@ describe('MarkedPositionsDialogComponent', () => {
     expect(width(768)).toBeLessThanOrEqual(290);
     expect(width(768)).toBeGreaterThanOrEqual(240);
     expect(width(1080)).toBe(360);
+  });
+
+  // d16-l-plus-fenster-bemerkung-unter-der-kante (der Test davor misst nur die Brettbreite beim Lesen): das echte Fenster mit
+  // Titel und Knopfleiste, deutsche Schlagworte, beim Bearbeiten — in iframes der geprüften Fenstergrößen.
+  // Beide Fälle: mit Bemerkungen anderer (auch langen) rutschte das eigene Feld bei 1366 × 768 wieder unter die Kante.
+  for (const comments of [[], ['ui-sweep'], ['ui-sweep', 'Hier war Sd5 stark. '.repeat(20)]])
+  it(`Bearbeiten: Bemerkungsfeld ab Tablet ohne Scrollen im Fenster, Titelzeile ohne Leerraum (${comments.length} Bemerkungen anderer)`, async () => {
+    TestBed.configureTestingModule({ providers: [provideTranslateService({ fallbackLang: 'de' }),
+      { provide: LineupsApiService, useValue: { clubGameMarks: () => Promise.resolve([{ ...MAIN, tags: [], comments, myTags: [] }]) } }] });
+    const tag: Record<(typeof KNOWN_MARK_TAGS)[number], string> = { tactic: 'Taktik', combination: 'Kombination', sacrifice: 'Opfer', attack: 'Angriff',
+      defence: 'Verteidigung', strategy: 'Strategie', positional: 'Positionell', calculation: 'Rechnen', endgame: 'Endspiel', opening: 'Eröffnung',
+      trap: 'Falle', critical: 'Kritischer Moment', instructive: 'Lehrreich', beautiful: 'Schön' };
+    TestBed.inject(TranslateService).setTranslation('de', { common: { add: 'Hinzufügen' }, markPosition: { tag, tags: 'Klassifizierung',
+      comment: 'Bemerkung', ownTag: 'Eigenes Schlagwort', othersComments: 'Bemerkungen anderer', history: 'Frühere Fassungen' } });
+    const dialog = TestBed.inject(MatDialog);
+    void openMarkedPositions(dialog, [{ clubGameId: 9, subtitle: 'Brett 3: Ackermann, Anna – Brunner, Bert' }]);
+    const settle = async () => { await new Promise(r => setTimeout(r)); TestBed.inject(ApplicationRef).tick(); };
+    const measure = async (html: string, width: number, height: number, finger = false) => {
+      const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style')).map(n =>
+        n instanceof HTMLLinkElement ? `<link rel="stylesheet" href="${n.href}">` : `<style>${n.textContent}</style>`).join('');
+      const frame = document.createElement('iframe');
+      frame.style.cssText = `width:${width}px;height:${height}px;border:0`;
+      document.body.appendChild(frame);
+      try {
+        const loaded = new Promise(r => frame.addEventListener('load', r, { once: true }));
+        const doc = frame.contentDocument!;
+        doc.open();
+        doc.write(`<!doctype html><html><head>${styles}<style>.mat-mdc-dialog-surface { transform: none !important; transition: none !important; }</style></head><body>${html}</body></html>`);   // ohne Öffnen-Animation (scale 0,8)
+        doc.close();
+        await loaded;
+        // Headless-Chrome meldet immer eine Maus: am Touchgerät gelten die Regeln unter (pointer: coarse) (höhere Chips und Felder)
+        if (finger) for (const rule of Array.from(doc.styleSheets).flatMap(s => Array.from(s.cssRules)) as CSSMediaRule[]) {
+          if (rule.media?.mediaText.includes('(pointer: coarse)')) rule.media.mediaText = rule.media.mediaText.replaceAll('(pointer: coarse)', '(min-width: 0px)');
+        }
+        const box = (sel: string) => doc.querySelector(sel)!.getBoundingClientRect();
+        // im Kopiefenster läuft kein ResizeObserver: das Brett wie ChessBoardComponent auf die Breite seines Platzes setzen
+        for (const x of Array.from(doc.querySelectorAll<HTMLElement>('.cg-square, .cg-square cg-container')))
+          x.style.width = x.style.height = `${box('.mp-board').width}px`;
+        return { note: box('#mn-comment').bottom, content: box('mat-dialog-content').bottom, chip: box('.mn-chip').height, chipLeft: box('.mn-chip').left, chipTop: box('.mn-chip').top,
+          boardRight: box('.mp-board').right, boardBottom: box('.mp-board').bottom, title: box('.mp-title').height,
+          board: box('.mp-board').width, top: box('.mat-mdc-dialog-surface').top, bottom: box('.mat-mdc-dialog-surface').bottom };
+      } finally { frame.remove(); }
+    };
+    try {
+      await settle();
+      await settle();
+      (document.querySelector('.lh-dialog .mn-pencil') as HTMLButtonElement).click();
+      await settle();
+      const html = document.querySelector('.cdk-overlay-container')!.outerHTML;
+      const own = document.querySelector('.lh-dialog #mn-comment')!;
+      const quotes = Array.from(document.querySelectorAll('.lh-dialog blockquote'));
+      expect(quotes.map(q => q.textContent)).toEqual(comments);
+      for (const q of quotes) expect(own.compareDocumentPosition(q) & Node.DOCUMENT_POSITION_FOLLOWING).withContext('hinter dem eigenen Feld').toBeTruthy();
+      for (const [w, h] of [[1366, 768], [1280, 900], [820, 1180], [1920, 1080]]) {
+        const m = await measure(html, w, h);
+        const at = `${w} × ${h}: ${JSON.stringify(m)}`;
+        expect(m.note).withContext(at).toBeLessThanOrEqual(m.content);
+        expect(m.top).withContext(at).toBeGreaterThanOrEqual(0);
+        expect(m.bottom).withContext(at).toBeLessThanOrEqual(h);
+        expect(m.title).withContext(at).toBeLessThanOrEqual(52);
+        expect(m.board).withContext(at).toBe(h >= 1000 ? 360 : h === 900 ? 280 : 200);
+      }
+      expect((await measure(html, 390, 844)).board).toBeLessThan(240);
+      // Touch-Tablet quer und hoch
+      for (const [w, h] of [[1024, 768], [820, 1180]]) {
+        const m = await measure(html, w, h, true);
+        const at = `Finger ${w} × ${h}: ${JSON.stringify(m)}`;
+        expect(m.chip).withContext(at).toBeGreaterThanOrEqual(36);
+        expect(m.note).withContext(at).toBeLessThanOrEqual(m.content);
+        expect(m.bottom).withContext(at).toBeLessThanOrEqual(h);
+        expect(m.board).withContext(at).toBeGreaterThanOrEqual(200);
+      }
+      // Handy quer: Klassifizierung neben statt unter dem Brett, Knopfleiste im Fenster
+      for (const [w, h] of [[844, 390], [740, 360]]) {
+        const m = await measure(html, w, h, true);
+        const at = `Handy quer ${w} × ${h}: ${JSON.stringify(m)}`;
+        expect(m.top).withContext(at).toBeGreaterThanOrEqual(0);
+        expect(m.bottom).withContext(at).toBeLessThanOrEqual(h);
+        expect(m.chipLeft).withContext(at).toBeGreaterThanOrEqual(m.boardRight);
+        expect(m.chipTop).withContext(at).toBeLessThan(m.content - 100);
+        expect(m.boardBottom).withContext(at).toBeLessThanOrEqual(m.content);
+        expect(m.board).withContext(at).toBeGreaterThanOrEqual(160);
+      }
+    } finally {
+      dialog.closeAll();
+      await settle();
+      await settle();
+    }
   });
 
   it('Ladefehler → Meldung statt leerer Liste', async () => {

@@ -84,6 +84,10 @@ describe('FriendStatsComponent Kartenköpfe', () => {
     });
     const fixture = TestBed.createComponent(FriendStatsComponent);
     fixture.detectChanges();
+    // d16: Zurück als Symbolknopf vor dem Titel, auch ohne Daten.
+    const back = (fixture.nativeElement as HTMLElement).querySelector('.header > a.back[href="/friends"]')!;
+    expect(back.getAttribute('aria-label')).toBe('friends.stats.back');
+    expect(back.nextElementSibling!.tagName).toBe('H1');
     const c = fixture.componentInstance;
     c.friend = { userId: 7, username: 'bob', displayName: null, stats: {} as PuzzleStatsDto, themes: [] } as never;
     fixture.detectChanges();

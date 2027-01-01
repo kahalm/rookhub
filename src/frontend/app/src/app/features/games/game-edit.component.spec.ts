@@ -227,7 +227,7 @@ describe('GameEditComponent', () => {
     c.onBoardMove({ from: 'f1', to: 'c4', san: 'Bc4', fen: '' });
     let answer: boolean | undefined;
     (c.canLeave() as any).subscribe((ok: boolean) => answer = ok);
-    expect(ask).toHaveBeenCalledOnceWith('games.edit.discardChanges');
+    expect(ask).toHaveBeenCalledOnceWith('games.edit.discardChanges', undefined, { confirm: 'games.edit.discard' });
     expect(answer).toBeFalse();                            // „Abbrechen" = bleiben
     expect(unload().defaultPrevented).toBeTrue();          // Neu laden/Tab schließen: der Browser fragt
 

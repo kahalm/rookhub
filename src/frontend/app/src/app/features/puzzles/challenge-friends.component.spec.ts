@@ -154,6 +154,12 @@ describe('ChallengeFriendsComponent', () => {
     } finally { done(); }
   });
 
+  // d16-rk-eink2-teilen-zeile-umbruch: bei 480 px Fensterbreite ist die Leiste innen rund 440 px breit, mit Beschriftung brauchte sie 470 px.
+  it('zeigt am Tablet mit UI-Größe 200 % (Leiste 440 px) nur das Symbol', () => {
+    const { label, done } = inBar(440);
+    try { expect(getComputedStyle(label).display).toBe('none'); } finally { done(); }
+  });
+
   it('zeigt in einer breiten Leiste die Beschriftung', () => {
     const { label, done } = inBar(640);
     try {

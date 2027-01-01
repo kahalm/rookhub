@@ -48,7 +48,7 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
           @if (course.needsReimport) {
             <!-- Showstopper am KURS statt als anonyme Zahl im Banner (gemeldet 2026-09-20) — dieselbe Markierung wie an
                  der Repertoire-Karte (DESIGN 8, „Gleichartige Übersichten“, 30.11.2026). -->
-            <app-stale-badge section="courses" [pgn]="!course.isChessableImport" />
+            <app-stale-badge section="courses" [pgn]="!course.isChessableImport" [foreign]="!canManageThemes" />
           }
           </div>
           <!-- UI-Sweep 2026-10-11 (r2-rp-course-dupes): gleichnamige Kurse bekommen ihre Herkunft als Untertitel. -->
@@ -178,12 +178,12 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
                      Kalkulationsbüchern samt Lösung) — der Server sperrt beides dort (404). -->
                 @if (!course.isCalculation) {
                   <button mat-menu-item class="download-lines"
-                          [disabled]="course.puzzleCount === 0 || downloadingPgn" (click)="pgnDownload.emit('lines')">
+                          [disabled]="(course.puzzleCount === 0 && !hasInfoLines) || downloadingPgn" (click)="pgnDownload.emit('lines')">
                     <mat-icon>download</mat-icon>
                     <span>{{ 'common.downloadLines' | translate }}</span>
                   </button>
                   <button mat-menu-item class="download-tree"
-                          [disabled]="course.puzzleCount === 0 || downloadingPgn" (click)="pgnDownload.emit('tree')">
+                          [disabled]="(course.puzzleCount === 0 && !hasInfoLines) || downloadingPgn" (click)="pgnDownload.emit('tree')">
                     <mat-icon>account_tree</mat-icon>
                     <span>{{ 'common.downloadTree' | translate }}</span>
                   </button>
@@ -387,6 +387,13 @@ import { StaleBadgeComponent } from '../../shared/reprocess-banner/stale-badge.c
       transition: opacity .15s;
       &:hover { opacity: 1; }
     }
+    /* Der Platz für 44 px kommt zum größten Teil aus den Abständen; Karten ohne Kapitel-Zeile bekommen dieselbe Fußhöhe. */
+    @media (pointer: coarse) {
+      .chapters-toggle { min-height: 44px; padding-right: 12px; }
+      .chapters-block { margin-top: 0; }
+      .card-footer { padding-bottom: 4px; }
+    }
+    @media (min-width: 600px) and (pointer: coarse) { .card-footer { min-height: 89px; } }
     .toggle-icon { font-size: 16px; width: 16px; height: 16px; }
     .chapter-list { list-style: none; margin: 4px 0 0; padding: 0; }
     .chapter-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; }

@@ -248,7 +248,8 @@ export class SheetEditSession {
     return {
       uncertain: p.uncertain && !p.confirmed && !p.illegal,
       confirmed: p.confirmed && this.isScoresheet(),
-      user: p.match === 'user' && this.isScoresheet(),
+      // Ohne Formular (Vereinspartie, deren Blatt nicht mehr aufbewahrt ist) stammt jeder Zug „von Hand“ — nichts zu kennzeichnen.
+      user: p.match === 'user' && this.isScoresheet() && this.sheetEntries().length > 0,
       illegal: p.illegal,
       cursor: this.cursor() === i,
     };
