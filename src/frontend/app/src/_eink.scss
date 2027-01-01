@@ -669,13 +669,10 @@ html.eink :is(app-plan-rule, app-plan-own-rule .box, app-repertoire-edit .lock-n
 }
 html.eink :is(app-plan-rule, app-plan-own-rule .box) { border-left-width: 4px !important; }
 // Trennlinien zwischen Listeneinträgen und unter Tabellenköpfen: Breite bleibt, Farbe schwarz.
-html.eink :is(app-repertoire-lines .course-bar, app-repertoire-lines .chapter-block, app-repertoire-lines .line-item,
-  app-repertoire-holes .settings, app-repertoire-holes .hole, app-plan-compare-view th, app-plan-compare-view td,
-  app-games-list .row, app-endless-result .review-item, app-weekly-list .lb-table th, app-weekly-list .lb-table td) {
+html.eink :is(.row-item, app-repertoire-holes .settings, app-repertoire-holes .hole, app-plan-compare-view th, app-plan-compare-view td,
+  app-endless-result .review-item, app-weekly-list .lb-table th, app-weekly-list .lb-table td) {
   border-color: var(--mat-sys-outline) !important;
 }
-// Die letzte Linie läge sonst am Rahmen des Kastens und machte ihn unten dicker.
-html.eink .side-panel--fit app-repertoire-lines .chapter-block:last-child { border-bottom-color: transparent !important; }
 html.eink :is(app-repertoire-lines .chapter-head, app-repertoire-lines .chapter-count, app-endless-result .review-failed,
   app-repertoire-holes .hole:hover) { background: var(--mat-sys-surface) !important; }
 // Etiketten: Umriss nach innen statt Tönung, die Maße bleiben.
@@ -819,7 +816,7 @@ html.eink app-tournament-card .badge.warn { outline-width: var(--eink-line); out
 html.eink :is(.app-footer, .app-footer .footer-sep, app-friends .section-title, app-friends .search-note,
   app-games-list .hint, app-games-list .head-row, app-games-list .tc, app-games-list .elo, app-games-list .event, app-games-list .muted,
   app-games-list .no-analysis, app-games-list .mistakes, app-games-list .moves, app-games-list .date, app-games-list .foot,
-  app-games-list .summary-wait, app-games-list .score span:not(.win), app-games-list .chip, app-games-list .accuracy .sep, app-games-list .src,
+  app-games-list .summary-wait, app-games-list .score:not(.win), app-games-list .chip, app-games-list .accuracy .sep, app-games-list .src,
   app-leaderboards .lb-count small, app-leaderboards .lb-gap, app-leaderboards .lb-rank:not(.lb-medal),
   app-training-goals .intro, app-training-goals .muted, app-training-goals .week-line, app-training-goals .weekly-tag, app-training-goals .cat-val,
   app-training-goals .bd-title, app-training-goals .bd-val, app-training-goals .source-hint, app-training-goals .legend-item,
@@ -836,7 +833,6 @@ html.eink :is(.app-footer, .app-footer .footer-sep, app-friends .section-title, 
   color: var(--mat-sys-on-surface-variant) !important;
   opacity: 1 !important;
 }
-html.eink app-games-list .dot { border-color: var(--mat-sys-outline) !important; }
 
 // ── d16 Streifen-Nachrunde, Bereich training ─────────────────────────────────────────────────────────────────────
 // Kästen und Linien: Statusleiste im Endlos-Lauf weiß mit Rahmen, Uhr darin, Trennlinie über „Feineinstellungen“, Kapitelzeilen.

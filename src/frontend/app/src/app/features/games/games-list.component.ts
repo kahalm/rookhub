@@ -737,7 +737,7 @@ export class GamesListComponent implements OnInit {
   /** Genauigkeit beider Seiten: „81 · 76 %“. */
   accuracy(g: SavedGame): string {
     const w = g.analysis?.accuracyWhite, b = g.analysis?.accuracyBlack;
-    return b == null ? `${this.pct(w)} · —` : `${w == null ? '—' : Math.round(w)} · ${this.pct(b)}`;
+    return b == null ? `${this.pct(w)} · –` : `${w == null ? '–' : Math.round(w)} · ${this.pct(b)}`;
   }
 
   progressPercent(g: SavedGame): number {
@@ -753,7 +753,7 @@ export class GamesListComponent implements OnInit {
 
   /** „87%“ (en) / „87 %“ (de) oder „—“, wenn die Seite keinen bewertbaren Zug hatte. */
   pct(value: number | null | undefined): string {
-    return value == null ? '—' : formatPct(Math.round(value), this.translate.currentLang() || null);
+    return value == null ? '–' : formatPct(Math.round(value), this.translate.currentLang() || null);
   }
 
   /** Die Partie rechnen lassen — siehe {@link AnalyzeGameService}. Das PGN braucht es dafür nicht mehr,
