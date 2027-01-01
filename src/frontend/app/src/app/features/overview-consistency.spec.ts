@@ -110,7 +110,8 @@ describe('Gleichartige Übersichten: ein Kopf, ein Raster, ein Kartentitel (d12)
       expect(css).toMatch(/\.(courses|repertoire)-container \{ padding-top: 8px; \}/);
       expect(css).not.toMatch(/\bh[12] \{/);
       const t = template(src);
-      expect(t).toContain('class="overview-section-head"');
+      // Die Repertoires sind eine Tabelle ohne Abschnitte (DESIGN 8.1).
+      expect(t.includes('class="overview-section-head"')).toBe(name !== 'Repertoires');
       expect(t).not.toContain('section-hint');
     });
   }
