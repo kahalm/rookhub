@@ -11,6 +11,7 @@ import { NAV_DOCKED_CLASS, NAV_WIDTH_VAR, NavbarComponent } from './navbar.compo
 import { ShortcutService } from '../shared/shortcuts/shortcut.service';
 import { ShortcutId } from '../shared/shortcuts/shortcuts';
 import { AuthService } from '../core/auth.service';
+import { BRAND } from '../core/brand';
 import { CourseService } from '../features/courses/course.service';
 import { CatalogService } from '../features/catalog/catalog.service';
 import { UserVideosService } from '../features/user-videos/user-videos.service';
@@ -387,6 +388,12 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
 
   // Logo und Gast-Navigation sind ANKER (UX-059): ein span mit routerLink bekommt zwar tabindex 0, reagiert aber
   // nur auf click — Enter tat nichts, Screenreader lasen bloßen Text, Mittelklick öffnete keinen neuen Tab.
+  it('zeigt den eigenen Namen des Servers in der Kopfzeile', () => {
+    TestBed.overrideProvider(BRAND, { useValue: { name: 'Mein Turm', color: null, custom: true } });
+    const el = render({ loggedIn: true }).nativeElement as HTMLElement;
+    expect(el.querySelector('.logo')!.textContent).toBe('Mein Turm');
+  });
+
   it('das Logo ist ein Link mit href', () => {
     const fixture = render({ loggedIn: true, keys: ['dashboard'] });
     const logo = (fixture.nativeElement as HTMLElement).querySelector('mat-toolbar .logo') as HTMLElement;

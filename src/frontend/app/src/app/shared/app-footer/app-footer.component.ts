@@ -9,6 +9,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { environment } from '../../../environments/environment';
 import { ChangelogEntry } from '../../../environments/changelog';
+import { BRAND, POWERED_BY, ROOKHUB_SOURCE_URL } from '../../core/brand';
 import { DISCORD_INVITE_URL, DISCORD_SVG, FEEDBACK_URL, KOFI_URL } from '../../core/community';
 import { partnerSiteUrl } from '../../core/partner-site';
 import { LEGAL_SITE } from '../../core/legal-site';
@@ -40,6 +41,10 @@ import { FooterPresenceService } from './footer-presence';
               (keydown.space)="$event.preventDefault(); toggleChangelog()">v{{ version }}@if (!production) { <span class="dev-badge">dev</span>}</span>
       } @else {
         <span class="version-text">v{{ version }}@if (!production) { <span class="dev-badge">dev</span>}</span>
+      }
+      @if (brand.custom) {
+        <span class="footer-sep">·</span>
+        <a class="feedback-link powered" [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{ poweredBy }}</a>
       }
       @if (helpRoute) {
         <span class="footer-sep">·</span>
@@ -202,6 +207,9 @@ export class AppFooterComponent implements OnInit, OnDestroy {
   private readonly translate = inject(TranslateService);
   private readonly router = inject(Router);
 
+  readonly brand = inject(BRAND);
+  readonly poweredBy = POWERED_BY;
+  readonly sourceUrl = ROOKHUB_SOURCE_URL;
   readonly version = environment.version;
   readonly production = environment.production;
   readonly discordUrl = DISCORD_INVITE_URL;

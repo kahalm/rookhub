@@ -394,6 +394,9 @@ jobs:
       # jedes Image abfangen, bevor es gepusht wird.
       - run: npx ng build app --configuration=production
         working-directory: src/frontend/app
+      - name: Eigener Name je Server (branding.sh, node --test)
+        working-directory: src/frontend/app
+        run: node --test scripts/branding.test.mjs
       # Öffentliche Startseite + Detailseiten vorrendern wie im Dockerfile (1.095.0/1.097.0) — und pruefen, dass der Text OHNE JavaScript im HTML
       # steht und robots.txt/sitemap.xml entstehen. Bricht ab, wenn ein Anker der gebauten index.html fehlt.
       - name: Startseite vorrendern (node --test + Ausgabe pruefen)

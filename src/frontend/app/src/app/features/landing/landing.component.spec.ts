@@ -3,7 +3,7 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, Router, provideRouter } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { APP_TITLE, LandingComponent, landingLangOf } from './landing.component';
+import { LandingComponent, landingLangOf, pageTitle } from './landing.component';
 import {
   LANDING, LANDING_DEFAULT_LANG, LANDING_LANGS, LANDING_PATH, LandingLang, renderLandingBody, renderLandingStatic,
 } from './landing-content';
@@ -26,7 +26,12 @@ describe('LandingComponent (öffentliche Startseite)', () => {
     return fixture;
   }
 
-  afterEach(() => TestBed.inject(Title).setTitle(APP_TITLE));
+  it('Server mit eigenem Namen: der Name statt des öffentlichen Seitentitels im Tab', () => {
+    expect(pageTitle({ name: 'Mein Turm', color: null, custom: true }, 'RookHub – Puzzles')).toBe('Mein Turm');
+    expect(pageTitle({ name: 'RookHub', color: '#0f766e', custom: true }, 'RookHub – Puzzles')).toBe('RookHub – Puzzles');
+  });
+
+  afterEach(() => TestBed.inject(Title).setTitle('RookHub'));
 
   it('zeigt das vorgerenderte Markup unverändert (der Sanitizer entfernt nichts)', () => {
     for (const lang of LANDING_LANGS) {
@@ -57,7 +62,7 @@ describe('LandingComponent (öffentliche Startseite)', () => {
     expect(TestBed.inject(Title).getTitle()).toBe(LANDING.en.pageTitle);
     expect(TestBed.inject(Meta).getTag('name="description"')!.content).toBe(LANDING.en.description);
     fixture.destroy();
-    expect(TestBed.inject(Title).getTitle()).toBe(APP_TITLE);
+    expect(TestBed.inject(Title).getTitle()).toBe('RookHub');
   });
 
   it('gibt interne Links an den Router, lässt externe Links und Mittelklick/Strg beim Browser', () => {

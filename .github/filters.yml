@@ -71,6 +71,7 @@ frontend: &frontend
   - 'src/frontend/app/maia-model/**'
   - 'src/frontend/Dockerfile'
   - 'src/frontend/nginx.conf'
+  - 'src/frontend/branding.sh'
 
 # Was NUR die Turnierseite hat — plus alles Geteilte von oben.
 turnier:

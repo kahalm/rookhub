@@ -4,10 +4,11 @@ import { Meta, Title } from '@angular/platform-browser';
 import { ActivatedRoute, CanMatchFn, Router, UrlSegment } from '@angular/router';
 import { map } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { BRAND } from '../../core/brand';
 import { tournamentSiteUrl } from '../../core/partner-site';
 import { FEATURE_PAGES, FeatureSlug, featurePath, isFeatureSlug, renderFeatureBody } from './feature-pages';
 import { LangHintComponent } from './lang-hint.component';
-import { APP_TITLE, followInternalLink, landingLangOf } from './landing.component';
+import { followInternalLink, landingLangOf, pageTitle } from './landing.component';
 
 /**
  * Nur bekannte Slugs treffen die Detailseite (`features/:slug`, `de/features/:slug`); alles andere fällt weiter auf die
@@ -32,6 +33,7 @@ export const featureSlugMatch: CanMatchFn = (_route, segments: UrlSegment[]) =>
 export class FeaturePageComponent implements OnDestroy {
   private readonly router = inject(Router);
   private readonly title = inject(Title);
+  private readonly brand = inject(BRAND);
   private readonly meta = inject(Meta);
   private readonly route = inject(ActivatedRoute);
 
@@ -48,13 +50,13 @@ export class FeaturePageComponent implements OnDestroy {
   constructor() {
     effect(() => {
       const t = FEATURE_PAGES[this.lang][this.slug()];
-      this.title.setTitle(t.pageTitle);
+      this.title.setTitle(pageTitle(this.brand, t.pageTitle));
       this.meta.updateTag({ name: 'description', content: t.description });
     });
   }
 
   ngOnDestroy(): void {
-    this.title.setTitle(APP_TITLE);
+    this.title.setTitle(this.brand.name);
   }
 
   follow(event: MouseEvent): void {

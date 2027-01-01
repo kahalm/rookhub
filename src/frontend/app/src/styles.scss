@@ -739,6 +739,17 @@ body .mat-mdc-menu-panel.mat-mdc-menu-panel { max-height: calc(100dvh - 16px); }
 @include meta.load-css('narrow');
 
 /* E-Ink-Modus (docs/DESIGN.md 3.6): am ENDE, damit die Regeln nach Brettthemen und Koordinaten stehen. */
+/* Eigene Farbe des Servers (core/brand.ts, docs/ops-eigener-name.md). Nicht im E-Ink-Modus und nicht dort, wo die Leiste ohne
+   Hintergrund auf der Seite liegt (E-Book-Leser, Kalkulation): die helle Schrift stünde dort auf der Seite. */
+html.rh-branded:not(.eink) body:not(.nav-docked):not(.calc-mode) app-navbar mat-toolbar {
+  --mat-toolbar-container-background-color: var(--rh-brand);
+  --mat-toolbar-container-text-color: var(--rh-on-brand);
+  --mat-icon-button-icon-color: var(--rh-on-brand);
+  --mat-button-text-label-text-color: var(--rh-on-brand);
+  background: var(--rh-brand);
+  color: var(--rh-on-brand);
+}
+
 @include meta.load-css('eink');
 
 /* Kommentar, den der Nutzer selbst geschrieben hat, zwischen denen des Kurses (DESIGN 8.1). */

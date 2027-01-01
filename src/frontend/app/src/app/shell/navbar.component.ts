@@ -15,6 +15,7 @@ import { IconLabelDirective } from '../shared/icon-label/icon-label.directive';
 import { MatBadgeModule } from '@angular/material/badge';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { AuthService } from '../core/auth.service';
+import { BRAND, POWERED_BY, ROOKHUB_SOURCE_URL } from '../core/brand';
 import { CourseService } from '../features/courses/course.service';
 import { CatalogService } from '../features/catalog/catalog.service';
 import { UserVideosService } from '../features/user-videos/user-videos.service';
@@ -65,7 +66,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
     <mat-toolbar color="primary">
       <!-- Links, keine span/button mit routerLink (UX-059): nur ein Anker ist per Enter bedienbar, fuer Screenreader
            ein Link und laesst sich per Mittelklick in einem neuen Tab oeffnen. mat-button auf <a> sieht gleich aus. -->
-      <a class="logo" routerLink="/">RookHub</a>
+      <a class="logo" routerLink="/">{{ brand.name }}</a>
       <span class="spacer"></span>
       @if (auth.isLoggedIn) {
         <!-- UI-Entrümpelung Navbar: 3 Icons — Vollbild (oft benutzt), Glocke, Menü.
@@ -253,6 +254,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
                das Untermenü zeigt der Pfeil ▸. Seit d9 gilt das auch im Gast-Menü. -->
           <button mat-menu-item class="lang-item" [matMenuTriggerFor]="langMenu">{{ 'nav.language' | translate }}</button>
           <button mat-menu-item class="changelog-item" (click)="changelogClick.emit()">{{ 'nav.changelog' | translate }} <span class="menu-version">v{{ version }}</span></button>
+          @if (brand.custom) { <a mat-menu-item class="powered-item" [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{ poweredBy }}</a> }
           <button mat-menu-item (click)="auth.logout()">{{ 'nav.logout' | translate }}</button>
         </mat-menu>
       } @else {
@@ -310,6 +312,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
           @if (keyboard) { <button mat-menu-item class="shortcuts-item" (click)="shortcutsClick.emit()">{{ 'shortcuts.title' | translate }}</button> }
           <button mat-menu-item (click)="quickstartClick.emit()">{{ 'nav.info' | translate }}</button>
           <button mat-menu-item class="changelog-item" (click)="changelogClick.emit()">{{ 'nav.changelog' | translate }} <span class="menu-version">v{{ version }}</span></button>
+          @if (brand.custom) { <a mat-menu-item class="powered-item" [href]="sourceUrl" target="_blank" rel="noopener noreferrer">{{ poweredBy }}</a> }
           <!-- Rueckmeldung und Version: am Handy ist die Fusszeile aus, das Menue ist der einzige Weg (UX-053). -->
           <a mat-menu-item class="feedback-item" [href]="feedbackUrl" target="_blank" rel="noopener noreferrer">{{ 'app.feedback' | translate }}</a>
           <a mat-menu-item [href]="discordUrl" target="_blank" rel="noopener noreferrer">
@@ -372,7 +375,7 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
     </mat-toolbar>
   `,
   styles: [`
-    .logo { cursor: pointer; font-weight: bold; font-size: 1.3em; color: inherit; text-decoration: none; }
+    .logo { cursor: pointer; font-weight: bold; font-size: 1.3em; color: inherit; text-decoration: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
     .spacer { flex: 1 1 auto; }
     .menu-version { margin-left: 4px; font-size: 0.85em; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .theme-eink-note {
@@ -507,6 +510,10 @@ export function trackNavWidth(host: HTMLElement, destroyRef: DestroyRef): void {
   `]
 })
 export class NavbarComponent implements OnInit {
+  /** Name dieses Servers; „powered by“ nur mit eigener Marke (am Handy gibt es keine Fußzeile). */
+  readonly brand = inject(BRAND);
+  readonly poweredBy = POWERED_BY;
+  readonly sourceUrl = ROOKHUB_SOURCE_URL;
   /** Turniere sind eine eigene Seite — Sprung mit Anmelde-Uebergabe statt Router-Link. */
   private handoff = inject(HandoffService);
   get turnierUrl(): string | null { return this.handoff.partnerUrl; }

@@ -1,5 +1,6 @@
 import { ApplicationConfig, inject, provideAppInitializer, isDevMode, provideZoneChangeDetection, LOCALE_ID } from '@angular/core';
 import { PermissionRefresher } from './core/permission-refresher.service';
+import { provideBrand } from './core/brand';
 import { provideProfileOnStart } from './core/profile-on-start';
 import { provideRouter } from '@angular/router';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
@@ -31,6 +32,8 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     // Rechte live vom Server (eigene Rollen + Gruppenrollen), vor dem ersten Seitenaufbau und danach laufend (0.589.0).
     provideAppInitializer(() => inject(PermissionRefresher).start()),
+    // Eigene Farbe des Servers (docs/ops-eigener-name.md).
+    provideBrand(),
     // Einstellungen des Kontos (Zugschreibweise) auch beim Neuladen übernehmen, nicht erst beim Anmelden.
     provideProfileOnStart(),
     // Aktive Locale (en/de/hr) für Angular-Pipes; aus gespeicherter Sprache beim Start.

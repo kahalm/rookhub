@@ -498,6 +498,26 @@ public class DeploymentConfigTests
         Assert.DoesNotMatch(@"(?m)^COPY --chown", apiRuntime);
     }
 
+    /// <summary>
+    /// Eigener Name je Server (docs/ops-eigener-name.md): nginx liest die Adressen der geänderten Dateien aus dem Ordner, den
+    /// branding.sh beschreibt. Ohne `volatile` bliebe $rookhub_root beim Wert der ersten Adresse, und /dashboard bekäme nach dem
+    /// Sprung auf /index.html die mitgelieferte Seite. Das Muster mit * darf leer ausgehen, ein fester Name hielte den Start auf.
+    /// </summary>
+    [Fact]
+    public void Branding_IsWiredFromScriptToNginx()
+    {
+        var nginx = ReadRepoFile("src/frontend/nginx.conf");
+        var map = Regex.Match(nginx, @"map \$uri \$rookhub_root \{(?<body>[^}]*)\}").Groups["body"].Value;
+        Assert.Contains("volatile;", map);
+        Assert.Contains("default /usr/share/nginx/html;", map);
+        Assert.Contains("include /var/cache/nginx/branding/root*.map;", map);
+        Assert.Contains("\n    root $rookhub_root;\n", nginx);
+        Assert.Contains("OUT=\"${RH_BRANDING_OUT:-/var/cache/nginx/branding}\"", ReadRepoFile("src/frontend/branding.sh"));
+        var docker = ReadRepoFile("src/frontend/Dockerfile");
+        Assert.Contains("COPY --chmod=755 branding.sh /docker-entrypoint.d/40-branding.sh", docker);
+        Assert.Contains("if [ \"$APP_PROJECT\" != \"app\" ]; then rm /docker-entrypoint.d/40-branding.sh; fi", docker);
+    }
+
     /// <summary>Auch der E2E-Stack reicht einen Verschluesselungsschluessel durch. Ohne ihn werfen
     /// Analyse-Pumpe und Auftrags-Worker bei jedem Durchlauf „Encryption:Key not configured" — die
     /// API bleibt gesund, aber das Log, in dem man einen echten E2E-Fehler suchen muss, ist voll davon.</summary>
