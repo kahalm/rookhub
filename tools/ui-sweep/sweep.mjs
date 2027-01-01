@@ -11,8 +11,6 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { chromium, webkit, firefox } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
-import { PNG } from 'pngjs';
-import pixelmatch from 'pixelmatch';
 import { APPS, AREAS, ROUTES, areaOf, routeId, isExpectedFailure, isExpectedConsole } from './routes.mjs';
 import { login, resolveParams, resolveClubParams, ensureTrainer } from './seed.mjs';
 import { pageChecks, pictureReady, networkChanged, foldTop, foldScroll, foldFindings, waitShellReady, tileChecks, FOLD, FOLD_KINDS } from './checks.mjs';
@@ -21,7 +19,8 @@ import { boardChecks, BOARD_TOLERANCE_PX } from './board-checks.mjs';
 import { withStates, runSteps, writeDecision, stubBody, mockFor, mockBody } from './states.mjs';
 import { themeSetup, storageFor } from './themes.mjs';
 import { STABLE, stableBrowser, ruleFor, applyRule, holdStopwatches, StaleFixture } from './stable.mjs';
-import { JOURNAL, appendShot, loadJournal, resumeState } from './journal.mjs';
+import { JOURNAL, appendShot, loadJournal, resumeState, sealLines } from './journal.mjs';
+import { compareWith } from './compare.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(HERE, '../..');
@@ -431,6 +430,7 @@ async function main() {
   if (opts.resume && fs.existsSync(path.join(runDir, 'report.json'))) throw new Error(`--resume: ${opts.resume} ist schon fertig (report.json vorhanden)`);
   fs.mkdirSync(path.join(runDir, 'shots'), { recursive: true });
   // Fortsetzen: fertige Aufnahmen aus dem Protokoll übernehmen, nur den Rest aufnehmen (journal.mjs).
+  if (opts.resume) sealLines(path.join(runDir, JOURNAL));
   const resumed = opts.resume ? resumeState(jobs, loadJournal(runDir)) : { kept: [], todo: jobs };
 
   const appBases = opts.local ? startLocalServers([...new Set(jobs.map(j => j.route.app))]) : null;
@@ -469,6 +469,7 @@ async function main() {
   // Firefox kann keine Handy-Emulation (isMobile wirft) — dort nur Breite und Touch.
   const canMobile = opts.browser !== 'firefox';
   const shots = [...resumed.kept];
+  const freshFiles = new Set();   // in DIESEM Aufruf aufgenommen: ein alter Vergleich dieser Bilder gilt nicht mehr
   let done = shots.length;
   const started = Date.now();
 
@@ -802,6 +803,7 @@ async function main() {
     for (const record of records) {
       shots.push(record);
       appendShot(runDir, record);
+      if (record.file) freshFiles.add(record.file);
       done++;
       const marks = record.error ? 'FEHLER' : record.findings.length ? `${record.findings.length} Funde` : '';
       process.stdout.write(`\r[${done}/${jobs.length}] ${job.id} ${job.auth}/${record.viewport}/${job.theme}/${job.lang} ${marks}`.padEnd(110));
@@ -852,7 +854,10 @@ async function main() {
 
   // ------------------------------------------------------------------------------------- Vergleich
   const compareName = opts.compare === 'none' ? null : opts.compare ?? previousRun(opts.resume ?? runName);
-  if (compareName) compareWith(path.join(RUNS, compareName), runDir, shots);
+  if (compareName) {
+    await compareWith(path.join(RUNS, compareName), runDir, shots, { fresh: freshFiles, log: (n, of) => process.stdout.write(`\rVergleich mit ${compareName}: ${n}/${of}`.padEnd(110)) });
+    process.stdout.write('\n');
+  }
 
   shots.sort((a, b) => jobs.findIndex(j => j.id === a.id) - jobs.findIndex(j => j.id === b.id)
     || a.auth.localeCompare(b.auth) || a.viewport.localeCompare(b.viewport) || a.theme.localeCompare(b.theme) || (a.lang ?? '').localeCompare(b.lang ?? ''));
@@ -895,29 +900,6 @@ function previousRun(current) {
     && (current.includes('_fast') || !d.includes('_fast'))
     && fs.existsSync(path.join(RUNS, d, 'report.json'))).sort();
   return runs.at(-1) ?? null;
-}
-
-function compareWith(oldDir, runDir, shots) {
-  if (!fs.existsSync(oldDir)) { console.log(`Vergleich: ${oldDir} gibt es nicht.`); return; }
-  fs.mkdirSync(path.join(runDir, 'diff'), { recursive: true });
-  for (const s of shots) {
-    if (!s.file) continue;
-    const old = path.join(oldDir, s.file);
-    if (!fs.existsSync(old)) { s.diff = { status: 'new' }; continue; }
-    const a = PNG.sync.read(fs.readFileSync(old));
-    const b = PNG.sync.read(fs.readFileSync(path.join(runDir, s.file)));
-    if (a.width !== b.width || a.height !== b.height) {
-      s.diff = { status: 'changed', note: `Größe ${a.width}×${a.height} → ${b.width}×${b.height}`, old: path.relative(runDir, old) };
-      continue;
-    }
-    const out = new PNG({ width: a.width, height: a.height });
-    const n = pixelmatch(a.data, b.data, out.data, a.width, a.height, { threshold: 0.1 });
-    const ratio = n / (a.width * a.height);
-    if (ratio < 0.0005) { s.diff = { status: 'same', ratio }; continue; }
-    const diffFile = s.file.replace('shots/', 'diff/');
-    fs.writeFileSync(path.join(runDir, diffFile), PNG.sync.write(out));
-    s.diff = { status: 'changed', ratio, file: diffFile, old: path.relative(runDir, old) };
-  }
 }
 
 // Im lokalen Modus halten die Auslieferungs-Server den Prozess offen — nach dem Bericht ausdrücklich beenden.

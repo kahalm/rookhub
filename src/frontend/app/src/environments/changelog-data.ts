@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.246.1', date: '2027-01-01', changes: [
+      {
+        en: 'Internal: the UI sweep (tools/ui-sweep) compares its pictures with the previous run in small parallel batches and can continue an interrupted comparison. In one process the comparison of a full run had grown to 23 GB of memory.',
+        de: 'Intern: Der UI-Sweep (tools/ui-sweep) vergleicht seine Bilder in kleinen Teilstücken nebeneinander mit dem vorigen Lauf und setzt einen abgebrochenen Vergleich fort. In einem Prozess war der Vergleich eines Volllaufs auf 23 GB Speicher gewachsen.',
+      },
+    ],
+  },
+  {
     version: '1.246.0', date: '2027-01-01', changes: [
       {
         en: 'Keyboard shortcuts: the keyboard icon in the top bar only appears while a key actually does something on the page, for puzzles only after solving. The menu entry and the ? key still work everywhere.',

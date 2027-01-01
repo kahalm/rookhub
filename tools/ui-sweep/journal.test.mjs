@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { JOURNAL, appendShot, loadJournal, resumeState, shotKey } from './journal.mjs';
+import { JOURNAL, appendShot, loadJournal, resumeState, sealLines, shotKey } from './journal.mjs';
 
 function tmpRun() {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ui-sweep-journal-'));
@@ -44,6 +44,19 @@ test('halbe letzte Zeile, Fehler und fehlendes Bild gelten als nicht fertig', ()
   for (const r of [ok, failed, noPicture]) appendShot(dir, r);
   fs.appendFileSync(path.join(dir, JOURNAL), '{"id":"rookhub__games","auth":"us');
   assert.deepEqual(loadJournal(dir), [ok]);
+});
+
+test('nach einer halben letzten Zeile geht die nächste Aufnahme nicht verloren', () => {
+  const dir = tmpRun();
+  const a = rec('rookhub__start', 'mobile'); const b = rec('rookhub__start', 'wide');
+  touch(dir, a); touch(dir, b);
+  appendShot(dir, a);
+  fs.appendFileSync(path.join(dir, JOURNAL), '{"id":"rookhub__games","auth":"us');
+  sealLines(path.join(dir, JOURNAL));
+  sealLines(path.join(dir, JOURNAL));
+  appendShot(dir, b);
+  assert.deepEqual(loadJournal(dir), [a, b]);
+  assert.equal(fs.readFileSync(path.join(dir, JOURNAL), 'utf8').split('\n').length, 4);
 });
 
 test('steht eine Aufnahme zweimal im Protokoll, gilt die letzte Zeile', () => {

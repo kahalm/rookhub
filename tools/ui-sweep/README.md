@@ -33,6 +33,11 @@ Grenzen: `api-calls.json` enthält nur die Anfragen ab der Fortsetzung, `seconds
 `report.json` gilt als fertig und lässt sich nicht fortsetzen. Läufe ohne `shots.jsonl` (vor 1.245.2): Skill
 `/ui-design-check`, „Abbruch nach den Aufnahmen“.
 
+**Bildvergleich.** Der Vergleich mit dem alten Lauf (`compare.mjs`) läuft in Kindprozessen zu je 200 Bildern, vier
+nebeneinander: in einem einzigen Prozess wuchs er bei einem Volllauf auf 23 GB (01.01.2027, nach einem Drittel von
+14 424 Bildern). Jedes Ergebnis steht sofort in `runs/<lauf>/diff.jsonl`; bricht der Lauf im Vergleich ab, rechnet
+`--resume` nur den Rest. Bilder, die bei der Fortsetzung neu aufgenommen wurden, werden neu verglichen.
+
 Je Aufnahme entstehen bis zu drei Arten Bilder (alle in `shots/`):
 
 | Bild | Datei | Wofür |
