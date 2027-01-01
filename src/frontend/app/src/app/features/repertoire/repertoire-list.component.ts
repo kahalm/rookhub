@@ -359,7 +359,7 @@ export function byLastActivity(list: readonly Repertoire[]): Repertoire[] {
       .header-actions .mdc-button { min-width: 48px; }
     }
     @media (max-width: 420px) { .two-actions .new-short { display: none; } }   /* neben ⋮ nur „+“ (DESIGN 5.4) */
-    .rep-row { grid-template-columns: minmax(0, 1fr) 100px 152px 116px 136px 48px; }
+    .rep-row { grid-template-columns: minmax(0, 1fr) 144px 152px 116px 136px 48px; }
     @media (max-width: 767.98px) {
       .rep-row { grid-template-columns: minmax(0, 1fr) auto 48px; }
       .merged-tree-link { display: none; }

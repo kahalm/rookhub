@@ -528,6 +528,17 @@ describe('RepertoireListComponent Vorlauf', () => {
     comp.repertoires = [rep(1, { lineColor: 'w' })];
     expect([comp.hasBothColors, comp.filteredRepertoires.length]).withContext('verschwundener Filter filtert nicht').toEqual([false, 1]);
   });
+
+  it('die längste Farbangabe ragt nicht unter die Symbole', async () => {
+    const el = (await render([rep(1, { lineColor: 'both', useForExtension: true }), rep(2, { lineColor: 'w' })])).nativeElement as HTMLElement;
+    inFrame(el, 1240, root => {
+      const color = root.querySelector<HTMLElement>('.row-color.both')!;
+      for (const text of ['Weiß und Schwarz', 'Világos és sötét', 'White and Black', 'Bijeli i crni']) {
+        color.textContent = text;
+        expect(color.getBoundingClientRect().right).withContext(text).toBeLessThanOrEqual(color.parentElement!.getBoundingClientRect().right);
+      }
+    });
+  });
 });
 
 describe('RepertoireListComponent: Reihenfolge der Zeilen', () => {
