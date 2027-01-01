@@ -185,6 +185,8 @@ describe('AdminLeagueUploadsComponent', () => {
   it('LeagueHub-Adresse der Einlesung aus der RookHub-Adresse', () => {
     expect(leagueHubScanUrl(5, 'https://rookhub.oberschmid.homes')).toBe('https://leaguehub.oberschmid.homes/verein/formular/5');
     expect(leagueHubScanUrl(5, 'http://rookhub-dev.oberschmid.homes')).toBe('http://leaguehub-dev.oberschmid.homes/verein/formular/5');
+    expect(leagueHubScanUrl(5, 'https://rookhub.org', false)).toBe('https://leaguehub.oberschmid.homes/verein/formular/5');
+    expect(leagueHubScanUrl(5, 'https://rookhub.org', true)).toBe('https://league.rookhub.org/verein/formular/5');
   });
 
   const doneBatch: LeagueUploadBatch = { ...batch, club: 'Testverein', doneAt: '2026-11-08T19:00:00Z', readQueuedAt: '2026-11-08T12:00:00Z', readScanIds: [101, 102] };
