@@ -15,6 +15,8 @@ export function inFrame<T>(el: HTMLElement, width: number, measure: (root: HTMLE
       try { return Array.from(s.cssRules).map(r => r.cssText); } catch { return []; }   // fremde Herkunft
     }).join('\n').replaceAll('(pointer: coarse)', finger ? '(min-width: 0px)' : '(pointer: coarse)');
     if (finger) style.textContent += '\n* { scrollbar-width: none !important; }';
+    // Material öffnet Dialoge mit scale(0.8): je nach Takt stünde die Kopie noch am Anfang der Animation
+    style.textContent += '\n.mat-mdc-dialog-surface { transform: none !important; transition: none !important; }';
     doc.head.appendChild(style);
     doc.documentElement.style.setProperty('scrollbar-gutter', 'auto');
     doc.body.style.overflow = 'hidden';   // kein Platz für einen Rollbalken, wie am Handy

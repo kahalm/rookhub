@@ -1,6 +1,7 @@
 import {
-  LEGACY_SITE_URL, PUBLIC_SITE_URL, accountHomeUrl, clubHubUrl, crossSiteKey, crossSiteUrl, leagueHubUrl, partnerSiteUrl, publicOrigin,
-  rememberRookHubHome, rookHubUrlForLeagueHub, sharedCookieDomain, siteKindOf,
+  LEGACY_SITE_URL, ORG_SITE_URLS, PUBLIC_SITE_URL, accountHomeUrl, clubHubUrl, crossSiteKey, crossSiteUrl, familyHost, isProdSite, leagueHubUrl,
+  movedSiteUrl, partnerSiteUrl, publicOrigin, rememberRookHubHome, rookHubUrlForLeagueHub, sharedCookieDomain, siteKindOf, surfaceOf,
+  tournamentSiteUrl,
 } from './partner-site';
 import { LANDING_SITE_URL } from '../features/landing/landing-content';
 
@@ -19,26 +20,29 @@ describe('partner-site', () => {
       expect(PUBLIC_SITE_URL).toBe('https://rookhub.org');
     });
 
-    it('beide Adressen kennen dieselben Schwesterseiten — rookhub.org rät nicht tournament.org', () => {
+    it('Schalter aus: beide Adressen kennen dieselben alten Schwesterseiten — rookhub.org rät nicht tournament.org', () => {
       for (const host of ['rookhub.org', 'www.rookhub.org', 'rookhub.oberschmid.homes']) {
         expect(siteKindOf(host)).withContext(host).toBe('rookhub');
-        expect(partnerSiteUrl(host, 'https:')).withContext(host).toBe('https://tournament.oberschmid.homes');
-        expect(leagueHubUrl(host, 'https:')).withContext(host).toBe('https://leaguehub.oberschmid.homes');
-        expect(clubHubUrl(host, 'https:')).withContext(host).toBe('https://clubhub.oberschmid.homes');
+        expect(partnerSiteUrl(host, 'https:', false)).withContext(host).toBe('https://tournament.oberschmid.homes');
+        expect(leagueHubUrl(host, 'https:', false)).withContext(host).toBe('https://leaguehub.oberschmid.homes');
+        expect(clubHubUrl(host, 'https:', false)).withContext(host).toBe('https://clubhub.oberschmid.homes');
         expect(accountHomeUrl(host, 'https:')).withContext(host).toBeNull();
       }
     });
 
-    it('auf rookhub.org gibt es keine geteilte Cookie-Domain (nie „.org“)', () => {
-      expect(sharedCookieDomain('rookhub.org')).toBeNull();
+    it('rookhub.org und seine Schwesterseiten teilen .rookhub.org (nie „.org“)', () => {
+      for (const host of ['rookhub.org', 'tournament.rookhub.org', 'league.rookhub.org', 'kid.rookhub.org', 'club.rookhub.org'])
+        expect(sharedCookieDomain(host)).withContext(host).toBe('.rookhub.org');
+      for (const host of ['www.rookhub.org', 'rct.rookhub.org', 'club.example.com', 'league.rookhub.org.evil.example'])
+        expect(sharedCookieDomain(host)).withContext(host).toBeNull();
       expect(sharedCookieDomain('rookhub.oberschmid.homes')).toBe('.oberschmid.homes');
     });
 
     it('Teilen-Links tragen auf der alten Adresse die neue; Dev und lokale Adressen bleiben', () => {
       expect(publicOrigin('https://rookhub.oberschmid.homes')).toBe('https://rookhub.org');
       expect(publicOrigin('https://www.rookhub.org')).toBe('https://rookhub.org');
-      for (const own of ['https://rookhub.org', 'https://rookhub-dev.oberschmid.homes', 'http://localhost:4200', 'https://leaguehub.oberschmid.homes'])
-        expect(publicOrigin(own)).toBe(own);
+      for (const own of ['https://rookhub.org', 'https://rookhub-dev.oberschmid.homes', 'http://localhost:4200', 'https://league.rookhub.org'])
+        for (const live of [false, true]) expect(publicOrigin(own, live)).toBe(own);
     });
 
     it('wer von der alten Adresse kam (installierte App), kommt dorthin zurück', () => {
@@ -58,6 +62,105 @@ describe('partner-site', () => {
       expect(crossSiteKey('https://rookhub.org', 'https://evil.example')).toBeNull();
       expect(crossSiteUrl('org')).toBe('https://rookhub.org');
       for (const bad of ['https://evil.example', 'constructor', '__proto__', '', null]) expect(crossSiteUrl(bad)).toBeNull();
+    });
+  });
+
+  describe('Schwesterseiten unter rookhub.org (Schalter ORG_SISTERS_LIVE)', () => {
+    const NEW = ['tournament', 'league', 'kid', 'club'].map(l => l + '.rookhub.org');
+    const PAIRS = [
+      ['https://tournament.oberschmid.homes', 'https://tournament.rookhub.org'],
+      ['https://turnier.oberschmid.homes', 'https://tournament.rookhub.org'],
+      ['https://leaguehub.oberschmid.homes', 'https://league.rookhub.org'],
+      ['https://kidhub.oberschmid.homes', 'https://kid.rookhub.org'],
+      ['https://clubhub.oberschmid.homes', 'https://club.rookhub.org'],
+    ];
+
+    it('erkennt die neuen Hosts immer, die kurzen Namen nur unter rookhub.org', () => {
+      expect(NEW.map(h => surfaceOf(h))).toEqual(['turnier', 'leaguehub', 'kidhub', 'clubhub']);
+      expect(NEW.map(h => siteKindOf(h))).toEqual(['turnier', null, null, null]);
+      for (const host of ['club.example.com', 'kid.example.com', 'league.oberschmid.homes', 'league.rookhub.org.evil.example',
+        'rct.rookhub.org', 'turnier.rookhub.org', 'leaguehub.rookhub.org', 'rookhub-dev.rookhub.org']) {
+        expect(surfaceOf(host)).withContext(host).toBeNull();
+        expect(familyHost(host)).withContext(host).toBe(host);
+        for (const live of [false, true]) {
+          expect(partnerSiteUrl(host, 'https:', live)).withContext(host).toBeNull();
+          expect(leagueHubUrl(host, 'https:', live)).withContext(host).toBeNull();
+          expect(clubHubUrl(host, 'https:', live)).withContext(host).toBeNull();
+        }
+        expect(accountHomeUrl(host, 'https:')).withContext(host).toBeNull();
+      }
+    });
+
+    it('von jeder neuen Adresse führt der Rückweg nach rookhub.org, auch mit altem Merker und in beiden Stellungen', () => {
+      rememberRookHubHome(LEGACY_SITE_URL + '/');
+      for (const host of NEW) expect(accountHomeUrl(host, 'https:')).withContext(host).toBe('https://rookhub.org');
+      expect(rookHubUrlForLeagueHub('league.rookhub.org', 'https:')).toBe('https://rookhub.org');
+      for (const live of [false, true])
+        expect(partnerSiteUrl('tournament.rookhub.org', 'https:', live)).toBe('https://rookhub.org');
+      expect(leagueHubUrl('league.rookhub.org', 'https:', true)).toBeNull();
+    });
+
+    it('Schalter an: rookhub.org springt auf die neuen, die alte Adresse (installierte App) weiter auf die alten', () => {
+      expect(partnerSiteUrl('rookhub.org', 'https:', true)).toBe('https://tournament.rookhub.org');
+      expect(leagueHubUrl('rookhub.org', 'https:', true)).toBe('https://league.rookhub.org');
+      expect(clubHubUrl('rookhub.org', 'https:', true)).toBe('https://club.rookhub.org');
+      expect(partnerSiteUrl('rookhub.oberschmid.homes', 'https:', true)).toBe('https://tournament.oberschmid.homes');
+      expect(leagueHubUrl('rookhub.oberschmid.homes', 'https:', true)).toBe('https://leaguehub.oberschmid.homes');
+      expect(clubHubUrl('rookhub.oberschmid.homes', 'https:', true)).toBe('https://clubhub.oberschmid.homes');
+    });
+
+    it('Schalter an: Dev und der Rückweg der alten Schwesterseiten bleiben', () => {
+      expect(partnerSiteUrl('rookhub-dev.oberschmid.homes', 'https:', true)).toBe('https://turnier-dev.oberschmid.homes');
+      expect(leagueHubUrl('rookhub-dev.oberschmid.homes', 'https:', true)).toBe('https://leaguehub-dev.oberschmid.homes');
+      expect(clubHubUrl('rookhub-dev.oberschmid.homes', 'https:', true)).toBe('https://clubhub-dev.oberschmid.homes');
+      expect(partnerSiteUrl('tournament.oberschmid.homes', 'https:', true)).toBe('https://rookhub.org');
+      rememberRookHubHome(LEGACY_SITE_URL + '/');
+      expect(partnerSiteUrl('tournament.oberschmid.homes', 'https:', true)).toBe(LEGACY_SITE_URL);
+    });
+
+    it('Umzug und Teilen-Links: alte Schwesteradressen erst mit dem Schalter, RookHub immer', () => {
+      for (const [old, moved] of PAIRS) {
+        expect(movedSiteUrl(old, false)).withContext(old).toBeNull();
+        expect(publicOrigin(old, false)).withContext(old).toBe(old);
+        expect(movedSiteUrl(old, true)).withContext(old).toBe(moved);
+        expect(publicOrigin(old, true)).withContext(old).toBe(moved);
+        expect(Object.values(ORG_SITE_URLS)).toContain(moved);
+      }
+      for (const live of [false, true]) {
+        expect(movedSiteUrl(LEGACY_SITE_URL, live)).toBe(PUBLIC_SITE_URL);
+        for (const own of ['https://rookhub.org', 'https://league.rookhub.org', 'https://leaguehub-dev.oberschmid.homes', 'http://localhost:4200'])
+          expect(movedSiteUrl(own, live)).withContext(own).toBeNull();
+      }
+    });
+
+    it('öffentliche Seiten verlinken die Turnierseite nach dem Schalter, auf der alten Adresse die alte', () => {
+      expect(tournamentSiteUrl('rookhub.org', false)).toBe('https://tournament.oberschmid.homes');
+      expect(tournamentSiteUrl('rookhub.org', true)).toBe('https://tournament.rookhub.org');
+      expect(tournamentSiteUrl('rookhub-dev.oberschmid.homes', true)).toBe('https://tournament.rookhub.org');
+      expect(tournamentSiteUrl('rookhub.oberschmid.homes', true)).toBe('https://tournament.oberschmid.homes');
+    });
+
+    it('Domainwechsel nach registrierbarer Domain: innerhalb *.rookhub.org keiner, sonst in beide Richtungen', () => {
+      const org = Object.values(ORG_SITE_URLS), old = [LEGACY_SITE_URL, ...PAIRS.map(x => x[0])];
+      for (const a of org) {
+        for (const b of org) expect(crossSiteKey(a, b)).withContext(a + ' → ' + b).toBeNull();
+        for (const b of old) {
+          expect(crossSiteUrl(crossSiteKey(a, b))).withContext(a + ' → ' + b).toBe(a);
+          expect(crossSiteUrl(crossSiteKey(b, a))).withContext(b + ' → ' + a).toBe(b);
+        }
+        expect(isProdSite(a)).toBeTrue();
+      }
+      // Impersonation: auch innerhalb von rookhub.org mit Pruefwert, nie auf sich selbst, innerhalb der alten Domain nicht.
+      for (const a of org) for (const b of org)
+        expect(crossSiteUrl(crossSiteKey(a, b, true))).withContext('imp ' + a + ' → ' + b).toBe(a === b ? null : a);
+      expect(crossSiteKey(LEGACY_SITE_URL, PAIRS[0][0], true)).toBeNull();
+      for (const a of old) for (const b of old) expect(crossSiteKey(a, b)).withContext(a + ' → ' + b).toBeNull();
+      for (const key of ['tournament-org', 'league-org', 'kid-org', 'club-org']) expect(crossSiteUrl(key)).toMatch(/^https:\/\/[a-z]+\.rookhub\.org$/);
+      for (const bad of ['https://league.rookhub.org.evil.example', 'https://rct.rookhub.org', 'http://league.rookhub.org']) {
+        expect(crossSiteKey(LEGACY_SITE_URL, bad)).withContext(bad).toBeNull();
+        expect(crossSiteKey(bad, LEGACY_SITE_URL)).withContext(bad).toBeNull();
+        expect(isProdSite(bad)).withContext(bad).toBeFalse();
+      }
     });
   });
 

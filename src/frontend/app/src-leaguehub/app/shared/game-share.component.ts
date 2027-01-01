@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { LeagueApiService } from '../core/league-api.service';
+import { publicOrigin } from '@rh/core/partner-site';
 import { copyText } from '@rh/shared/clipboard.util';
 
 interface GameShareOut { url?: string; until?: string; copied?: boolean; text?: string; error?: boolean }
@@ -38,7 +39,7 @@ export class GameShareComponent {
     this.out.set({ text: 'Link wird erstellt …' });
     try {
       const r = await this.api.createGameShare(tnr, round, team, board);
-      const o: GameShareOut = { url: `${location.origin}/partie/${r.token}`, until: r.expires.split('-').reverse().join('.') };
+      const o: GameShareOut = { url: `${publicOrigin()}/partie/${r.token}`, until: r.expires.split('-').reverse().join('.') };
       this.out.set(o);
     } catch {
       this.out.set({ text: 'Link nicht erstellt.', error: true });
