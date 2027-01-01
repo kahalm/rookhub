@@ -142,6 +142,30 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
     expect(box()).toEqual([]);
   });
 
+  it('zweites Brett beim Abfragen: erst nach der Linie, Varianten laufen dort, Knopf schaltet die Einstellung', async () => {
+    localStorage.removeItem('rookhub_rep_train_learn');
+    const el = await render({ pgn: '[Event "Rep"]\n[White "A"]\n[Black "Chapter A"]\n\n1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 Nc6 *' });
+    const c = fixture.componentInstance;
+    const s = (c as unknown as { session: { phase: string; currentPly: number; reviewPly: number; learnSettings: { secondBoard: number } } }).session;
+    const place = spyOnProperty((c as unknown as { secondBoard: { place: string | null } }).secondBoard, 'place').and.callFake(() => s.learnSettings.secondBoard ? 'beside' : null);
+    const refresh = async () => { fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable(); };
+    const board = () => el.querySelector('.comments-row app-variation-board'), toggle = () => el.querySelector<HTMLButtonElement>('.second-toggle');
+    await refresh();
+    expect([board(), toggle()]).withContext('beim Lösen').toEqual([null, null]);
+    s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 1; await refresh();
+    expect(board()).not.toBeNull();
+    expect(toggle()!.getAttribute('aria-pressed')).toBe('true');
+    const main = c.boardFen;
+    expect(c.variants.down()).toBeTrue();
+    expect([c.boardFen, c.variants.view.position?.fen === main]).toEqual([main, false]);
+    c.endPeek();
+    spyOnProperty((c as unknown as { secondBoard: { on: boolean } }).secondBoard, 'on').and.returnValue(true);
+    toggle()!.click(); await refresh();
+    expect([board(), toggle()!.getAttribute('aria-pressed'), JSON.parse(localStorage.getItem('rookhub_rep_train_learn')!).secondBoard]).toEqual([null, 'false', 0]);
+    expect(place).toHaveBeenCalled();
+    localStorage.removeItem('rookhub_rep_train_learn');
+  });
+
   it('Gegner-Sitzung: kein Knopf — dort bestimmt der Gegner die Reihenfolge', async () => {
     const el = await render({ lineOrder: 'mostTrained', query: { opponent: 'prep:42', color: 'w' } });
     const http = TestBed.inject(HttpTestingController);

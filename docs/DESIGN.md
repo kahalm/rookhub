@@ -2159,7 +2159,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Zweites Brett für Varianten** (Lernen im Repertoire-Trainer, #88; `app-variation-board`): Das große Brett bleibt bei der Linie, Varianten aus dem Kommentar
   laufen auf einem kleineren rechts im Textfeld (gestrichelter Rahmen in `--rh-warn`, „Variante 2 von 2“). Vorher steht dort blass, wo die erste beginnt; hat die Linie
   keine, die Stellung der Linie: Man kann dort jederzeit selbst ziehen, die Linie links bleibt stehen (Hinweissatz darunter). Unter 1100 px stehen beide Bretter nebeneinander, solange man in einer Variante ist; dort zieht man zuerst auf dem großen Brett. Einstellung in „Lernen einstellen“:
-  aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto hängt und jedes Gerät sie für sich auslegt.
+  aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto hängt und jedes Gerät sie für sich auslegt. Der Knopf `splitscreen`
+  unter dem Brett schaltet dieselbe Einstellung. Beim Abfragen gibt es Knopf und Brett erst nach der Linie und beim Zurückblättern, neben dem Kommentar.
 - **Eigene Züge** (`app-own-moves`, #88): Züge, die man aus der Engine-Linie antippt, laufen wie eine Variante auf dem zweiten Brett und stehen darunter als Folge
   antippbarer Züge („Eigene Züge“), der gezeigte in Primär. ← geht Zug für Zug zurück und erst vor dem ersten in die Linie. Ohne zweites Brett stehen sie unter der Engine.
 - **Kommentare schreiben** (#88): Symbolknopf `add_comment` (Taste N) in der Leiste unter dem Brett für den Zug der Linie und unter dem zweiten Brett für den dort
@@ -3196,6 +3197,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2027-01-01 | Repertoire-Trainer | Zweites Brett auch beim Abfragen (nach der Linie) und ein Knopf dafür unter dem Brett (8.1) | Es war nur beim Lernen da und nur in den Einstellungen zu finden | Testrückmeldung |
 | 2027-01-01 | offen | Listen-Seiten (5.3): wenige Filterfelder stehen mit Platz offen neben der Suche, zuerst bei den Repertoires | Ein Klick zum Aufklappen und eine zweite Zeile sind unnötig, wenn alles hinpasst | Wunsch User |
 | 2027-01-01 | offen | RookHub, Repertoire-Trainer: Kommentar der Nachbetrachtung im Kommentarkasten über der Zugliste; „Nur die fällige Stellung abfragen“ als Häkchen im ⋮ (8.1) | Der Kasten blieb leer und der Kommentar stand klein unter den Knöpfen; die Einstellung war im Dialog „Reihenfolge“ nicht zu finden | Wunsch User |
 | 2026-12-31 | offen | RookHub, Linien-Seite eines Repertoires: beschriftete Reiter statt Symbolen, Suche, je Linie Stand und „Üben“/„Lernen“, Seltenes im ⋮; am Handy beginnt die Liste vor dem Brett (5.3, 8.1) | Üben einer Linie lag hinter zwei Tipps, die Liste am Handy unter dem Brett | Issue #71 |

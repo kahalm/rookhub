@@ -31,7 +31,7 @@ import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, ho
 import { OfflineTrainerSettings, getRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
 import { AskScope, DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readAskScope, readLearnOrder, readLegacyFrequencyOrder, readLineTies, saveAskScope } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
-import { LearnSettings, changesLearning, readLearnSettings } from './repertoire-learn-settings';
+import { LearnSettings, changesLearning, readLearnSettings, saveLearnSettings } from './repertoire-learn-settings';
 import { TrainerSecondBoard } from './repertoire-trainer-second-board';
 import { TrainerVariants } from './repertoire-trainer-variants';
 import { VariationBoardComponent } from '../../shared/reading/variation-board.component';
@@ -313,7 +313,15 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   @HostBinding('class.two-boards') get twoBoards(): boolean { return this.learning && this.secondBoard.on; }
   /** Auch ohne Variante in der Linie: man kann dort selbst ziehen. */
   get second(): SecondBoard {
-    return this.shownLine && this.twoBoards ? this.secondBoard.place : null;
+    return this.canSecond ? this.secondBoard.place : null;
+  }
+  /** Beim Abfragen erst nach der Linie oder beim Zurückblättern, sonst stünde neben der Aufgabe ein Brett zum Ausprobieren. */
+  get canSecond(): boolean { return !!this.shownLine && (this.learning || this.canReview || this.peek.isOpen); }
+  toggleSecondBoard(): void {
+    this.s.learnSettings = { ...this.s.learnSettings, secondBoard: this.secondBoard.toggled };
+    saveLearnSettings(this.s.learnSettings);
+    this.syncReviewEngine();
+    this.cdr.markForCheck();
   }
   /** Die Variante läuft auf dem zweiten Brett: das große bleibt bei der Linie. */
   get apart(): boolean { return !!this.peek.commentMove && !!this.second; }

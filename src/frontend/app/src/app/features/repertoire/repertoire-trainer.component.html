@@ -275,6 +275,9 @@
               <button mat-icon-button type="button" class="write" [disabled]="!taker.canNote(true)" (click)="taker.note(true)" [attr.aria-keyshortcuts]="'note' | shortcutKey: true"
                       [appIconLabel]="'repertoireTrainer.withKey' | translate: { label: ('reading.comment' | translate), key: ('note' | shortcutKey) }"><mat-icon>add_comment</mat-icon></button>
             }
+            @if (canSecond) {
+              <button mat-icon-button type="button" class="second-toggle" [attr.aria-pressed]="!!second" (click)="toggleSecondBoard()" [appIconLabel]="'repertoireTrainer.learnSettings.second' | translate"><mat-icon>splitscreen</mat-icon></button>
+            }
             @if (canReview && reviewEngineAvailable) { <app-engine-toggle shortcut="engine" [on]="reviewEngineOn" (toggled)="toggleReviewEngine()" /> }
           </div>
           <div class="steps">
@@ -303,6 +306,7 @@
           <ng-container [ngTemplateOutlet]="notes" />
           <!-- Nur dieser Bereich rollt; der Kommentar zum Zug, um den es gerade geht, steht oben.
                Neuer Zug = neuer Bereich, der wieder oben beginnt. -->
+          <div class="comments-row" [class.two]="second === 'beside'">
           @for (key of [commentKey]; track key) {
           <div class="side-comments panel">
             @if (peek.isOpen && !peek.inPlace) {
@@ -332,6 +336,8 @@
             }
           </div>
           }
+          @if (second === 'beside') { <app-variation-board [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
+          </div>
           <div class="move-panel panel" (click)="$event.stopPropagation()">
             <div class="line-moves" [attr.aria-label]="'repertoireTrainer.movesInLine' | translate">
               @for (m of shownMoves; track m.ply) {

@@ -128,7 +128,7 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
   let frame: HTMLIFrameElement | undefined;
   afterEach(() => { frame?.remove(); frame = undefined; });
 
-  async function render(width: number, height: number, absaetze: number): Promise<Document> {
+  async function render(width: number, height: number, absaetze: number, brett = false): Promise<Document> {
     frame?.remove();
     frame = document.createElement('iframe');
     frame.style.cssText = `width:${width}px;height:${height}px;border:0`;
@@ -143,8 +143,8 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
         app-puzzle-board { display: block; aspect-ratio: 1; } ${css}
       </style></head><body><div _nghost-rt><div class="trainer"><div style="height:100px"></div><div class="play">
         <div class="board-col"><app-puzzle-board id="brett"></app-puzzle-board><div class="board-nav" style="height:44px"></div></div>
-        <div class="side"><div class="side-info"><div class="counts">Linie 1</div><div class="side-comments" id="text">
-          <div class="ctx-comment">${'<p>Ein langer Absatz zum Zug, der über mehrere Zeilen geht und Platz braucht.</p>'.repeat(absaetze)}</div></div></div>
+        <div class="side"><div class="side-info"><div class="counts">Linie 1</div><div class="comments-row ${brett ? 'two' : ''}"><div class="side-comments" id="text">
+          <div class="ctx-comment">${'<p>Ein langer Absatz zum Zug, der über mehrere Zeilen geht und Platz braucht.</p>'.repeat(absaetze)}</div></div>${brett ? '<app-variation-board id="zweites"></app-variation-board>' : ''}</div></div>
         <div class="side-task"><div class="comment-hold"><button id="weiter" style="height:40px">Weiter</button></div></div></div>
       </div></div></div></body></html>`);
     doc.close();
@@ -165,6 +165,15 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
       if (width >= 900) expect(doc.querySelector('.side')!.getBoundingClientRect().bottom).toBeLessThanOrEqual(doc.querySelector('.board-nav')!.getBoundingClientRect().bottom + 1);
     });
   }
+
+  it('zweites Brett steht neben dem rollenden Kommentar, gleich hoch, mindestens 200 px breit', async () => {
+    const doc = await render(1280, 720, 40, true), text = rect(doc, 'text'), brett = rect(doc, 'zweites');
+    expect(brett.left).toBeGreaterThanOrEqual(text.right);
+    expect(brett.width).toBeGreaterThanOrEqual(200);
+    expect(Math.abs(brett.height - text.height)).toBeLessThanOrEqual(1);
+    expect(brett.right).toBeLessThanOrEqual(1280);
+    expect(rect(doc, 'weiter').bottom).toBeLessThanOrEqual(720);
+  });
 });
 
 /**

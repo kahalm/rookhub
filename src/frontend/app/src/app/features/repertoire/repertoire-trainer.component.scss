@@ -64,8 +64,8 @@
     .board-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 8px; }
     .switches, .steps { display: flex; }
     .steps { gap: 4px; }
-    .reading-switch, .comments-toggle { flex: none; }
-    .reading-switch[aria-pressed='true'], .comments-toggle[aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    .reading-switch, .comments-toggle, .second-toggle { flex: none; }
+    .reading-switch[aria-pressed='true'], .comments-toggle[aria-pressed='true'], .second-toggle[aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     /* Platz für drei Schalter wie in der Leseansicht: die Pfeile stehen in beiden gleich. */
     .switches { min-width: 120px; }
     @media (max-width: 359.98px) {
@@ -90,7 +90,8 @@
       .side { contain: size; contain-intrinsic-height: 420px; display: flex; flex-direction: column; overflow: hidden auto; }
       .side-info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
       .side-info > * { flex: none; }
-      .side-info > .side-comments { flex: 1 1 0; min-height: 72px; overflow-y: auto; }
+      .comments-row { flex: 1 1 0; min-height: 72px; display: flex; flex-direction: column; }
+      .comments-row > .side-comments { flex: 1 1 0; min-height: 0; overflow-y: auto; }
       .line-moves { max-height: 84px; }
       .side-task { flex: none; max-height: 66%; overflow: hidden auto; padding: 8px 4px 4px 0; }
     }
@@ -117,7 +118,7 @@
     @media (max-width: 599.98px) {
       .side-info > * { order: 1; }
       .side-info > mat-progress-bar { order: -2; }
-      .side-info > .move-panel, .side-info > .side-comments { order: -1; }
+      .side-info > .move-panel, .side-info > .comments-row { order: -1; }
       .trainer-actions .skip-btn, .trainer-actions .pause-btn { --mat-icon-button-state-layer-size: 44px; }
       .line-moves { max-height: 88px; }
       .comment-hold button, .peek-end, .learn-continue { max-width: none; }
