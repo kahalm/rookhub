@@ -1,3 +1,4 @@
+import { CountPipe } from '../../shared/format/count';
 import { Component, ChangeDetectionStrategy, ChangeDetectorRef, OnInit, OnDestroy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -33,7 +34,7 @@ import { LibraryGame, LibraryQuery, LibrarySemanticHit, LibraryService } from '.
   standalone: true,
   imports: [CommonModule, FormsModule, MatDialogModule, MatButtonModule, MatIconModule,
     MatFormFieldModule, MatInputModule, MatSelectModule, MatTooltipModule, TranslatePipe,
-    LoadingSpinnerComponent],
+    LoadingSpinnerComponent, CountPipe],
   template: `
     <h2 mat-dialog-title>{{ 'guess.library.title' | translate }}</h2>
 
@@ -132,7 +133,7 @@ import { LibraryGame, LibraryQuery, LibrarySemanticHit, LibraryService } from '.
       } @else if (items.length === 0) {
         <p class="muted empty-state">{{ (total === 0 && !hasFilter ? 'guess.library.empty' : 'guess.library.none') | translate }}</p>
       } @else {
-        <p class="muted small count">{{ 'guess.library.found' | translate:{ total } }}</p>
+        <p class="muted small count">{{ (total === 1 ? 'guess.gamesCountOne' : 'guess.library.found') | translate:{ total: (total | count) } }}</p>
         @for (g of items; track g.id) {
           <div class="row">
             <div class="who">
@@ -174,11 +175,10 @@ import { LibraryGame, LibraryQuery, LibrarySemanticHit, LibraryService } from '.
     </mat-dialog-actions>
   `,
   styles: [`
-    .lib { min-width: min(720px, 80vw); }
     .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .q { flex: 1 1 260px; }
     .q mat-icon[matPrefix] { margin-right: 8px; opacity: .6; }
-    .small-field { flex: 0 1 170px; }
+    .small-field { flex: 0 1 160px; }
     .count, .ignored { margin: 0 0 6px; }
     .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; flex-wrap: wrap; }
     .row + .row { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }

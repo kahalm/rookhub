@@ -893,6 +893,9 @@ function addFullMoves(fen: string, n: number): string {
   return f.join(' ');
 }
 
+/** Leerzeichen vor Komma, Punkt oder Klammer zu direkt hinter einem Zug („1...h5 , but“, so in Kursen von Chessable); Auslassungspunkte bleiben. */
+const SPACE_BEFORE_MARK = /^\s+(?=[,)]|\.(?!\.))/;
+
 function buildSegments(text: string, startFen: string, ucis: string[], opts: CommentSegmentOptions): CommentSegment[] {
   // Pro Token in Original-Reihenfolge den aufgelösten Schritt (oder null) bestimmen.
   const perToken: (VariationStep | null)[] = [];
@@ -905,16 +908,17 @@ function buildSegments(text: string, startFen: string, ucis: string[], opts: Com
   for (const b of branches(text, range)) perToken.push(...resolveWithSoftSplits(startFen, ucis, b, state));
 
   const segments: CommentSegment[] = [];
+  const pushText = (s: string) => segments.push({ text: segments.at(-1)?.move ? s.replace(SPACE_BEFORE_MARK, '') : s });
   let last = 0;
   // Dieselbe Tokenfolge wie in branches() — sonst verrutscht die Zuordnung Token ↔ Schritt.
   scanTokens(text, range).toks.forEach((t, tokenIdx) => {
-    if (t.start > last) segments.push({ text: text.slice(last, t.start) });
+    if (t.start > last) pushText(text.slice(last, t.start));
     const raw = text.slice(t.start, t.end);
     const step = tokenIdx < perToken.length ? perToken[tokenIdx] : null;
     if (step) segments.push({ move: raw.trim(), fen: step.fen, from: step.from, to: step.to, ...(step.threat ? { threat: true } : {}) });
     else segments.push({ text: raw });   // nicht spielbar → als Text belassen
     last = t.end;
   });
-  if (last < text.length) segments.push({ text: text.slice(last) });
+  if (last < text.length) pushText(text.slice(last));
   return segments;
 }

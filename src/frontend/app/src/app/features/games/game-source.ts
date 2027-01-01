@@ -11,7 +11,7 @@ export function gameSourceLabel(source: string | null | undefined, translate: Tr
     case 'pgn': return translate.instant('games.source.pgn');
     case 'master': return translate.instant('games.masterGame.title');
     case 'lichess': return 'Lichess';
-    case 'chess.com': case 'chesscom': return 'Chess.com';
+    case 'chess.com': case 'chesscom': return 'chess.com';
     default: return source ?? '';
   }
 }

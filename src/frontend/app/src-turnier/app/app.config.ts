@@ -10,6 +10,7 @@ import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 
 import { routes } from './app.routes';
 import { provideChunkReload } from '@rh/core/chunk-reload';
+import { provideScrollMemory } from '@rh/core/scroll-memory';
 import { provideRhHttpClient } from '@rh/core/http-chain';
 import { provideTouchSubmenuGuard } from '@rh/core/touch-submenu-guard';
 import { resolveStartupLocale } from '@rh/core/locale.service';
@@ -17,6 +18,7 @@ import { registerFormatLocaleData } from '@rh/core/locale-data';
 import { LEGAL_SITE, LegalSite, defaultLegalSite } from '@rh/core/legal-site';
 import { AUTH_INTRO } from '@rh/features/auth/auth-intro';
 import { provideEinkMaterial } from '@rh/core/eink.service';
+import { provideFullscreenSafeOverlays } from '@rh/shared/fullscreen/fullscreen-overlay.service';
 
 registerFormatLocaleData();
 
@@ -39,12 +41,15 @@ export const turnierConfig: ApplicationConfig = {
     provideProfileOnStart(),
     { provide: LOCALE_ID, useFactory: resolveStartupLocale },
     provideRouter(routes),
+    provideScrollMemory(),
     // Alter Tab nach einem Deploy: fehlendes Lazy-Bündel → einmal neu laden statt kaputter Seite (siehe chunk-reload.ts).
     provideChunkReload(),
     // Gleiche Route, andere Id (Gruppen-Umschaltung): Seite neu aufbauen — siehe die Klasse.
     { provide: RouteReuseStrategy, useClass: ReloadOnParamChangeStrategy },
     provideRhHttpClient(),
     provideAnimationsAsync(),
+    // Dialoge, Menüs und Hinweise im Brett-Vollbild sichtbar UND anklickbar (wie in RookHub).
+    provideFullscreenSafeOverlays(),
     // Untermenüs am Handy erst beim Tipp öffnen, nicht schon beim simulierten Hover (sonst trifft der Tipp das Untermenü).
     provideTouchSubmenuGuard(),
     // E-Ink-Modus (docs/DESIGN.md 3.6): Ripples und Material-Animationen aus, solange er an ist.

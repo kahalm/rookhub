@@ -19,7 +19,8 @@ describe('gameSourceLabel (b1-rk-partie-quelle-pgn)', () => {
 
   it('zeigt Plattformen mit ihrem Markennamen, Unbekanntes unverändert', () => {
     expect(gameSourceLabel('lichess', translate)).toBe('Lichess');
-    expect(gameSourceLabel('chess.com', translate)).toBe('Chess.com');
+    expect(gameSourceLabel('chess.com', translate)).toBe('chess.com');   // klein wie im Chip der Partienliste
+    expect(gameSourceLabel('chesscom', translate)).toBe('chess.com');
     expect(gameSourceLabel('Tiroler Landesliga', translate)).toBe('Tiroler Landesliga');
     expect(gameSourceLabel(undefined, translate)).toBe('');
   });

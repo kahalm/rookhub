@@ -56,14 +56,14 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
         <!-- UI-Sweep z1 (z1-rk-catalog-leer): Leerzustand mit Erklärung, wer freigibt, und einem Weg weiter. -->
         <div class="catalog-empty">
           <p class="catalog-empty-text">{{ 'catalog.empty' | translate }} {{ 'catalog.emptyHint' | translate }}</p>
-          <a mat-flat-button color="primary" routerLink="/courses">{{ 'catalog.toCourses' | translate }}</a>
+          <a [matButton]="isAdmin && adminOpen ? 'outlined' : 'filled'" routerLink="/courses">{{ 'catalog.toCourses' | translate }}</a>
         </div>
       } @else {
         <div class="item-list">
           @for (i of items; track i.itemType + i.itemId) {
             <div class="item-row">
               <mat-icon class="type-icon">{{ i.itemType === 'course' ? 'menu_book' : 'account_tree' }}</mat-icon>
-              <span class="item-name" [attr.title]="i.name">{{ i.name }}</span>
+              <span class="item-name">{{ i.name }}</span>
               <!-- Wie viel Video der Kurs mitbringt (die Videos, die der Besitzer dazu gesichert hat). -->
               @if (videoDuration(i.videoSeconds); as v) {
                 <span class="item-video" [attr.title]="(i.videoCount === 1 ? 'catalog.videosOne' : 'catalog.videos') | translate:{ count: i.videoCount }">
@@ -105,20 +105,20 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
          Freigabe-Verwaltung liegt zugeklappt darunter (Kopfzeile mit Zählern), aufgeklappt nur bei offenen Anforderungen. -->
     @if (isAdmin) {
       <mat-card class="admin-card">
-        <button type="button" class="admin-toggle" (click)="adminOpen = !adminOpen" [attr.aria-expanded]="adminOpen">
+        <h2 class="admin-head"><button type="button" class="admin-toggle" (click)="adminOpen = !adminOpen" [attr.aria-expanded]="adminOpen">
           <span class="admin-toggle-text">
-            <strong>{{ 'catalog.admin.manageTitle' | translate }}</strong>
+            {{ 'catalog.admin.manageTitle' | translate }}
             <span class="admin-summary">· {{ (grantUsers.length === 1 ? 'catalog.admin.summaryUsersOne' : 'catalog.admin.summaryUsers') | translate:{ count: grantUsers.length } }}
               · {{ 'catalog.admin.summaryOpen' | translate:{ count: requests.length } }}</span>
           </span>
           <mat-icon>{{ adminOpen ? 'expand_less' : 'expand_more' }}</mat-icon>
-        </button>
+        </button></h2>
         @if (adminOpen) {
-        <h2>{{ 'catalog.admin.grantsTitle' | translate }}</h2>
+        <h3>{{ 'catalog.admin.grantsTitle' | translate }}</h3>
         <p class="hint">{{ 'catalog.admin.grantsHint' | translate }}</p>
 
         <!-- User wie bei „Freunde" suchen (Name, Anzeigename, chess.com, lichess, FIDE, CR) statt einer langen Auswahlliste. -->
-        <h3>{{ 'catalog.admin.grantedUsers' | translate }}</h3>
+        <h4>{{ 'catalog.admin.grantedUsers' | translate }}</h4>
         @if (grantUsers.length === 0) {
           <p class="muted-line">{{ 'catalog.admin.noGrantedUsers' | translate }}</p>
         } @else {
@@ -172,12 +172,12 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
               @for (g of groups; track g.id) { <mat-option [value]="g.id">{{ g.isEveryone ? ('ebooks.visibility.everyone' | translate) : g.name }}</mat-option> }
             </mat-select>
           </mat-form-field>
-          <button mat-flat-button color="primary" (click)="saveGrants()" [disabled]="savingGrants || !grantsLoaded">
+          <button [matButton]="requests.length > 0 ? 'outlined' : 'filled'" (click)="saveGrants()" [disabled]="savingGrants || !grantsLoaded">
             <mat-icon>save</mat-icon> {{ 'common.save' | translate }}
           </button>
         </div>
 
-        <h2>{{ 'catalog.admin.requestsTitle' | translate }}</h2>
+        <h3>{{ 'catalog.admin.requestsTitle' | translate }}</h3>
         @if (requests.length === 0) {
           <p class="muted-line">{{ 'catalog.admin.noRequests' | translate }}</p>
         } @else {
@@ -216,9 +216,10 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
     .empty { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-style: italic; }
     .catalog-empty { padding: 0 0 4px; }
     .catalog-empty-text { margin: 0 0 12px; max-width: 75ch; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
-    h3 { margin: 12px 0 6px; font-size: 1rem; }
+    h3 { margin: 16px 0 8px; font-size: 1.1rem; }
+    h4 { margin: 12px 0 6px; font-size: 1rem; }
     .granted-users { display: block; margin-bottom: 8px; }
-    .chip-sub { opacity: .65; margin-left: 4px; }
+    .chip-sub { color: var(--mat-sys-on-surface-variant); font-weight: 400; margin-left: 4px; }
     .user-search { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
     .user-search .search-field { flex: 1; min-width: 220px; margin-bottom: -1.25em; }
     .search-results { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; }
@@ -232,18 +233,19 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
     .grant-selects mat-form-field { min-width: 220px; }
     .admin-card { margin-top: 16px; }
     .catalog > mat-card.admin-card { padding: 0 16px; }
-    .admin-card > :last-child:not(.admin-toggle) { margin-bottom: 16px; }
+    .admin-card > :last-child:not(.admin-head) { margin-bottom: 16px; }
+    .admin-head { margin: 0; }
     .admin-toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
       padding: 12px 0; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .admin-toggle:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; border-radius: 4px; }
-    .admin-summary { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-left: 4px; }
+    .admin-summary { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin-left: 4px; font-size: 1rem; font-weight: 400; }
     .muted-line { margin: 4px 0 8px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 0.9rem; }
     .req-list, .item-list { display: flex; flex-direction: column; gap: 6px; }
     .req-row, .item-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px;
       border: 1px solid color-mix(in srgb, currentColor 12%, transparent); border-radius: 8px; }
     .req-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
     .req-actions { display: flex; flex-wrap: wrap; gap: 8px; flex: none; }
-    .item-name { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .item-name { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
     .item-owner { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.85rem; }
     .type-icon { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .item-video { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 0.85rem;
@@ -254,12 +256,25 @@ export function videoDuration(seconds: number | null | undefined): VideoDuration
     .pending mat-icon { font-size: 16px; width: 16px; height: 16px; }
     :host-context(html.eink) .pending { border: 1px solid currentColor; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    /* Gleich hohe Zeilen (das Abzeichen ist niedriger als der Knopf) und gemeinsame Spalten über alle Zeilen; ohne subgrid
+       (Chromium vor 117, Boox) bleibt je Zeile ein eigener Flex-Kasten. */
+    @media (min-width: 600px) {
+      .item-row { min-height: 58px; box-sizing: border-box; }
+      :host-context(html.eink) .item-row { min-height: 60px; }   /* dickerer Rahmen */
+      @supports (grid-template-columns: subgrid) {
+        .item-list { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto auto; gap: 6px 12px; }   /* auto: Rahmen und Polster der Zeile zählen zur Symbolspalte */
+        .item-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; }
+        .item-video { grid-column: 3; }
+        .item-owner { grid-column: 4; }
+        .item-row > a, .item-row > button, .item-row > .pending { grid-column: 5; justify-self: end; }
+      }
+    }
     /* Am Handy steht der Name in einer eigenen Zeile (umbrechend); darunter links Videolänge und Besitzer untereinander,
        rechts der Knopf — neben vier Angaben bliebe sonst kein Platz für den Namen, und der Knopf spränge je nach Länge
        der Angaben in eine dritte Zeile. */
     @media (max-width: 599px) {
       .item-row { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; column-gap: 12px; row-gap: 2px; }
-      .item-name { grid-column: 2 / 4; white-space: normal; overflow-wrap: anywhere; }
+      .item-name { grid-column: 2 / 4; }
       .item-video { grid-column: 2; grid-row: 2; }
       .item-owner { grid-column: 2; grid-row: 3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .item-name + .item-owner { grid-row: 2 / 4; }
@@ -363,7 +378,7 @@ export class CatalogComponent implements OnInit {
   chessIdentities(u: UserSearchResult): string {
     const parts: string[] = [];
     if (u.chessComUsername) parts.push(`chess.com: ${u.chessComUsername}`);
-    if (u.lichessUsername) parts.push(`lichess: ${u.lichessUsername}`);
+    if (u.lichessUsername) parts.push(`Lichess: ${u.lichessUsername}`);
     if (u.fideId) parts.push(`FIDE: ${u.fideId}`);
     if (u.chessResultsId) parts.push(`CR: ${u.chessResultsId}`);
     return parts.join(' | ');

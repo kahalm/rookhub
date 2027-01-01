@@ -23,7 +23,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
   standalone: true,
   imports: [CommonModule, MatButtonModule, MatMenuModule, MatIconModule, MatCheckboxModule, TranslatePipe, IconLabelDirective],
   template: `
-    <!-- b1-rk-puzzle-teilen-eigene-zeile: in einer schmalen Aktionsleiste (Container „pab“ < 420 px) nur das Symbol;
+    <!-- b1-rk-puzzle-teilen-eigene-zeile: in einer schmalen Aktionsleiste (Container „pab“ < 500 px) nur das Symbol;
          der Name bleibt als aria-label + Tooltip. -->
     <button mat-stroked-button class="challenge-btn" [matMenuTriggerFor]="friendMenu" (menuOpened)="onMenuOpened()"
             [appIconLabel]="'puzzles.actions.challengeFriend' | translate">
@@ -58,7 +58,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
     </mat-menu>
   `,
   styles: [`
-    @container pab (max-width: 419.98px) {
+    @container pab (max-width: 499.98px) {
       .challenge-btn { min-width: 0; padding: 0 12px; }
       .challenge-btn mat-icon { margin: 0; }
       .challenge-label { display: none; }

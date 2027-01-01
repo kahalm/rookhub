@@ -8,7 +8,9 @@ import { GuessBoardComponent } from './guess-board.component';
 import { GuessHistoryMove, GuessSession } from './guess.service';
 import { guessHistoryRows, skipReason } from './guess-history.util';
 import { AuthService } from '../../core/auth.service';
+import { setEinkActive } from '../../core/eink';
 import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
+import { inFrame } from '../../testing/phone-frame';
 
 function session(over: Partial<GuessSession> = {}): GuessSession {
   return {
@@ -247,6 +249,70 @@ describe('GuessBoardComponent', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('app-chess-board')).toBeNull();
     expect(el.querySelector('.done')).not.toBeNull();
+  });
+
+  it('Zurück-Pfeil vorn im Kopf, vor dem Titel; am Handy bleiben Pfeil, Titel und Zahnrad in einer Zeile', () => {
+    const fixture = load({ title: 'Langername, Vorname – Nochlängername, Vorname' });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const back = el.querySelector('.header > a.back')!;
+    expect(el.querySelector('.header')!.firstElementChild).toBe(back);
+    expect(back.getAttribute('href')).toBe('/guess');
+    expect(back.getAttribute('aria-label')).toBe('guess.back');
+    expect(back.textContent).toContain('arrow_back');
+    expect(el.querySelectorAll('.header a').length).toBe(1);
+    inFrame(el, 390, root => {
+      const [b, t, m, h] = ['.back', '.head-main', '.head-actions', '.header'].map(s => root.querySelector(s)!.getBoundingClientRect());
+      expect(b.right).toBeLessThanOrEqual(t.left);
+      expect(t.right).toBeLessThanOrEqual(m.left);
+      expect(m.top).toBeLessThan(b.bottom);
+      expect(m.right).toBeLessThanOrEqual(h.right + 0.5);
+    });
+  });
+
+  it('1366 × 768: die Seitenspalte reicht bis zur Kante des Kopfs, 1920 × 1080: ohne das Brett zu verkleinern; 480 × 640: das Brett steht mittig', () => {
+    const fixture = load();
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    inFrame(el, 1366, root => {
+      const [side, head, board] = ['.side-col', '.header', '.board-col'].map(s => root.querySelector(s)!.getBoundingClientRect());
+      expect(side.top).toBe(board.top);
+      expect(Math.abs(side.right - head.right)).toBeLessThanOrEqual(1);
+    }, 768);
+    inFrame(el, 1920, root => {
+      const [side, head, board] = ['.side-col', '.header', '.board-col'].map(s => root.querySelector(s)!.getBoundingClientRect());
+      expect(board.width).toBeGreaterThanOrEqual(640);
+      expect(side.width).toBeCloseTo(560, 0);
+      expect(Math.abs(side.right - head.right)).toBeLessThanOrEqual(1);
+    }, 1080);
+    inFrame(el, 480, root => {
+      const [board, body] = ['.board-col', '.body'].map(s => root.querySelector(s)!.getBoundingClientRect());
+      expect(board.width).toBeLessThan(body.width - 20);
+      expect(Math.abs((board.left + board.right) - (body.left + body.right))).toBeLessThanOrEqual(2);
+    }, 640);
+  });
+
+  it('Rückblick: das Info-Symbol macht seine Zeile nicht höher und steht auf ihrer Mitte', () => {
+    const fixture = load({ status: 'done', position: null, movesPlayed: 2 });
+    const row = { white: true, gameSan: 'Re1', playedSan: 'd3', points: 1, grade: 'similar' };
+    http.expectOne(r => r.url === '/api/guess-sessions/3/review').flush([
+      { ...row, ply: 8, moveNumber: 5, bestSan: 'Bc4' }, { ...row, ply: 10, moveNumber: 6, bestSan: null }]);
+    fixture.detectChanges();
+    const rows = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.rev-row'));
+    const hint = rows[0].querySelector('app-help-hint')!.getBoundingClientRect();
+    expect(rows[1].querySelector('app-help-hint')).toBeNull();
+    const [a, b] = rows.map(r => r.getBoundingClientRect());
+    expect(Math.abs(a.height - b.height)).toBeLessThanOrEqual(1);
+    expect(Math.abs((hint.top + hint.bottom) - (a.top + a.bottom)) / 2).toBeLessThanOrEqual(1);
+  });
+
+  it('E-Ink: Unterzeile und Zugnummern mindestens 7:1', () => {
+    const clean = mountWithComponentStyles(GuessBoardComponent,
+      '<p class="muted small probe">Du spielst Weiß</p><div class="rev-row"><span class="no probe">5.</span></div>');
+    setEinkActive(true);
+    try {
+      document.querySelectorAll('.probe').forEach(e => expect(textContrast(e)).withContext(e.className).toBeGreaterThanOrEqual(7));
+    } finally { setEinkActive(false); clean(); }
   });
 
   it('Rückblick: Spaltenköpfe Zug, Partie, Du, Punkte über denselben Spalten wie die Zeilen', () => {

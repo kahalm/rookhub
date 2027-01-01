@@ -46,7 +46,7 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
           <mat-icon matPrefix aria-hidden="true">search</mat-icon>
           <input matInput type="search" [value]="query()" (input)="query.set($any($event.target).value)" autocomplete="off" />
         </mat-form-field>
-        <ul class="ab-list ab-scroll" role="list">
+        <ul class="ab-list ab-scroll rh-scroll-hint-y" role="list">
           @for (r of shownRows(); track r.key) {
             <li>
               <button type="button" class="ab-row" [class.on]="added().includes(r.key)" [attr.aria-pressed]="added().includes(r.key)"
@@ -54,7 +54,7 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
                 <mat-icon class="ab-check" aria-hidden="true">{{ added().includes(r.key) ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>
                 <span class="ab-text">
                   <span class="ab-players">{{ r.white }} – {{ r.black }}</span>
-                  <span class="ab-meta">{{ 'tournaments.live.boardN' | translate:{ board: r.board } }}@if (r.match) { · {{ r.match }} }</span>
+                  <span class="ab-meta rh-dots"><span>{{ 'tournaments.live.boardN' | translate:{ board: r.board } }}</span>@if (r.match) { <span>{{ r.match }}</span> }</span>
                 </span>
               </button>
             </li>
@@ -77,11 +77,12 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
           @if (loading()) { <mat-progress-spinner class="ab-spin" diameter="18" mode="indeterminate" aria-hidden="true" /> }
           {{ 'tournaments.live.addLoad' | translate }}</button>
       </form>
+      @if (!link().trim() && !loading()) { <span class="why" role="status">{{ 'tournaments.live.linkFirst' | translate }}</span> }
       <div #result class="ab-result">
       @if (picked(); as pg) { <p class="ab-picked" role="status">{{ 'tournaments.live.addPicked' | translate:{ game: pg } }}</p> }
       @if (linkError(); as e) { <p class="ab-error" role="alert">{{ e }}</p> }
       @if (round(); as rv) {
-        <p class="ab-round">{{ rv.tourName }} · {{ rv.roundName }}</p>
+        <p class="ab-round rh-dots"><span>{{ rv.tourName }}</span><span>{{ rv.roundName }}</span></p>
         <ul class="ab-list" role="list">
           @for (g of rv.games; track g.id) {
             <li>
@@ -116,10 +117,11 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
     /* „Aus dieser Runde“ (bis 30 Zeilen) scrollt für sich, sonst läge das Link-Feld weit unten — niedrig genug, dass es im Bild bleibt,
        mit demselben Weiterscroll-Schatten wie der Dialog. Die Liste der geladenen Runde scrollt mit dem Dialog. */
     .ab-scroll { max-height: min(40vh, 15rem); overflow-y: auto;
-      background:
-        linear-gradient(to bottom, transparent, var(--mat-dialog-container-color, var(--mat-sys-surface)) 70%) center bottom / 100% 32px no-repeat local,
-        radial-gradient(farthest-side at 50% 100%, color-mix(in srgb, currentColor 30%, transparent), transparent)
-          center bottom / 100% 14px no-repeat scroll; }
+      --rh-scroll-bg: var(--mat-dialog-container-color, var(--mat-sys-surface)); }
+    /* Ab 44rem Fensterhöhe gibt die Liste so viel ab, dass alles darunter (Link-Feld, Beispiel, Grund unter „Laden“: 17,75rem) in die
+       65vh des Dialoginhalts passt — sonst rollte am Laptop (768 px) der ganze Inhalt um ein paar Pixel und schnitt die letzte Zeile an.
+       Darunter (kleines Fenster, große UI-Schrift) bleibt es beim Rollen des Inhalts. */
+    @media (min-height: 44rem) { .ab-scroll { max-height: min(40vh, 15rem, calc(65vh - 17.75rem)); } }
     .ab-row { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 4px 8px; border: 0; border-radius: 8px;
       background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
     .ab-row:hover:not([disabled]) { background: color-mix(in srgb, currentColor 6%, transparent); }
@@ -134,6 +136,7 @@ export interface AddBoardDialogResult { added: string[]; ext: string[]; }
     .ab-link .ab-field { flex: 1 1 0; width: auto; min-width: 0; }
     .ab-link button { flex: none; margin-top: 8px; }
     @media (max-width: 299.98px) { .ab-link { flex-wrap: wrap; } .ab-link .ab-field { flex-basis: 100%; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
+    .why { display: block; margin-top: 4px; text-align: right; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
     .ab-round { margin: 12px 0 0; font-weight: 500; overflow-wrap: anywhere; }
     .ab-error { margin: 4px 0 0; color: var(--rh-error); font-size: 0.875rem; }
     .ab-result { scroll-margin-bottom: 8px; }

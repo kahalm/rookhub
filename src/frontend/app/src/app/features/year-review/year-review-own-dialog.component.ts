@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
-import { DateAdapter, MAT_DATE_FORMATS } from '@angular/material/core';
+import { MAT_DATE_FORMATS } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -10,7 +10,7 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { pctLocale } from '../../shared/format/pct';
-import { LOCALE_DATE_FORMATS, LocaleNativeDateAdapter, formatYmd, parseYmd } from '../../shared/date-field/locale-date-adapter';
+import { LOCALE_DATE_FORMATS, LOCALE_DATE_PROVIDERS, formatYmd, parseYmd } from '../../shared/date-field/locale-date-adapter';
 import { opponentLabel } from './slides/slides';
 import { OwnYearReview, YearReviewSettings, YearReviewWinOption } from './year-review.models';
 import { YearReviewService } from './year-review.service';
@@ -24,7 +24,7 @@ const TITLES = ['GM', 'IM', 'FM', 'CM', 'NM', 'WGM', 'WIM', 'WFM', 'WCM'] as con
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, FormsModule, MatButtonModule, MatDatepickerModule, MatDialogModule, MatFormFieldModule, MatInputModule, MatSelectModule, TranslatePipe],
   providers: [
-    { provide: DateAdapter, useClass: LocaleNativeDateAdapter },
+    ...LOCALE_DATE_PROVIDERS,
     { provide: MAT_DATE_FORMATS, useValue: LOCALE_DATE_FORMATS },
   ],
   template: `

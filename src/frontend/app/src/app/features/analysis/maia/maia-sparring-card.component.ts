@@ -53,11 +53,12 @@ type CardPhase = 'rest' | 'confirm' | 'loading' | 'error';
   template: `
     <mat-card class="maia-card">
       <mat-card-content>
-        <div class="maia-head">
-          <mat-icon class="maia-icon">smart_toy</mat-icon>
-          <span class="maia-title">{{ 'analysis.maia.title' | translate }}</span>
-          <app-help-hint [text]="'analysis.maia.hint' | translate" />
-          <span class="maia-spacer"></span>
+        <div class="maia-head" [class.closable]="closable && !active">
+          <div class="maia-titlebar">
+            <mat-icon class="maia-icon">smart_toy</mat-icon>
+            <span class="maia-title">{{ 'analysis.maia.title' | translate }}</span>
+            <app-help-hint [text]="'analysis.maia.hint' | translate" />
+          </div>
           <mat-form-field appearance="outline" class="elo-field" subscriptSizing="dynamic">
             <mat-label>{{ 'analysis.maia.strength' | translate }}</mat-label>
             <mat-select [value]="elo" (selectionChange)="eloChange.emit($event.value)">
@@ -170,12 +171,18 @@ type CardPhase = 'rest' | 'confirm' | 'loading' | 'error';
   styles: [`
     :host { display: block; }
     .maia-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .maia-icon { color: var(--rh-accent); }
-    .maia-title { font-weight: 600; }
-    .maia-spacer { flex: 1 1 auto; }
+    .maia-titlebar { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; }
+    .maia-icon { color: var(--rh-accent); flex: none; }
+    .maia-title { font-weight: 600; min-width: 0; }
+    /* Das ✕ bleibt in der Titelzeile; in einer schmalen Karte rutscht dafür das Stärkefeld darunter. Maß ist die Karte,
+       nicht das Fenster (Tablet: breites Fenster, schmale Spalte). */
+    .maia-card mat-card-content { container-type: inline-size; }
+    .closable .maia-titlebar { flex-basis: 0; }
+    .maia-close { flex: none; }
     /* e1-rk-maia-strength-cut: bei 104 px wurde das schwebende Label „Strength" zu „Streng" gekürzt — Breite nach Inhalt,
        mindestens so viel, dass auch hr/hu passen. */
     .elo-field { width: auto; min-width: 128px; }
+    @container (max-width: 439.98px) { .closable .elo-field { order: 1; flex: 1 1 100%; } }
     .maia-line { margin: 8px 0 0; font-size: .9rem; overflow-wrap: anywhere; }
     .maia-error { color: var(--rh-error); }
     .maia-thinking { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: .85rem;

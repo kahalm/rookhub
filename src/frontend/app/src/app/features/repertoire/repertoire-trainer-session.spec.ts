@@ -322,6 +322,18 @@ describe('TrainerSession — 0.886.0: Fehlzug bleibt stehen, Tipp, Überspringen
     expect(s.phase).toBe('PLAYING');
   });
 
+  it('nach einem Fehlzug verrät die Zugliste nichts, erst „Lösung zeigen“ deckt auf (d16)', () => {
+    const { s, lines } = setup({ lines: 1 });
+    s.start(lines);
+    s.onMove({ orig: 'a2' as any, dest: 'a3' as any });
+    expect(s.movesInLine).toEqual([]);
+    s.retryWrong();
+    expect(s.movesInLine).toEqual([]);
+    s.onMove({ orig: 'a2' as any, dest: 'a3' as any });
+    s.showSolution();
+    expect(JSON.stringify(s.movesInLine)).toContain('e4');
+  });
+
   it('„Lösung zeigen" direkt aus dem stehenden Fehlzug', () => {
     const { s, lines } = setup({ lines: 1 });
     s.start(lines);

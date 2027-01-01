@@ -156,7 +156,7 @@ export class EndlessSessionRecorder {
   /** Abgeschlossener Lauf aus der History: Protokoll aus dem Server-Detail; nie (neu) aufzeichnen. */
   showDetail(detail: EndlessSessionDetailDto): void {
     this.mistakes = (detail.mistakeAtRatings || '')
-      .split(',').map(Number).filter(n => !isNaN(n));
+      .split(',').map(Number).filter(n => n > 0);   // '' → 0: ein Lauf ohne Fehler zeigte „Leben verloren bei: 0“
     this.puzzles = (detail.puzzles ?? []).map((p, i) => ({
       puzzleNumber: i + 1,
       puzzleId: p.puzzleId,

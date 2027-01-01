@@ -250,7 +250,7 @@ export class EbookListComponent implements OnInit, OnDestroy {
   bookTitle(book: Ebook): string { return ebookDisplayTitle(book, this.translate.currentLang()); }
   bookTitleTooltip(book: Ebook): string {
     const shown = this.bookTitle(book);
-    return shown === book.title ? shown : `${shown} — ${book.title}`;
+    return shown === book.title ? shown : `${shown} – ${book.title}`;
   }
 
   /** „Eigene Sprachen“ ⇄ „Alle Sprachen“; eine gewählte Einzelsprache fällt dabei weg. */
@@ -426,7 +426,7 @@ export class EbookListComponent implements OnInit, OnDestroy {
     }
     this.withGroups(groups => {
       const data: EbookEditDialogData = { ebook: null, groups, maxFileBytes: this.list?.maxFileBytes ?? 0, anonymous: this.anonymous };
-      this.dialog.open(EbookEditDialogComponent, { data, width: '560px', maxWidth: '94vw', disableClose: true })
+      this.dialog.open(EbookEditDialogComponent, { data, width: '560px', maxWidth: '94vw' })
         .afterClosed().subscribe((saved: Ebook | null | undefined) => {
           if (!saved) return;
           // Verarbeitung dauert (Titelbild, DJVU→PDF, Diagramme, Lösungen, Stockfish) — sagen, dass eine Meldung kommt.
@@ -545,7 +545,8 @@ export class EbookListComponent implements OnInit, OnDestroy {
   assignCollectionSelected(): void {
     const ebookIds = [...this.selected()];
     if (ebookIds.length === 0) return;
-    const data: EbookCollectionDialogData = { ebookIds };
+    const books = ebookIds.map(id => this.items.find(b => b.id === id));
+    const data: EbookCollectionDialogData = { ebookIds, hasCollection: books.some(b => !b || !!b.collection) };
     this.dialog.open(EbookCollectionDialogComponent, { data, width: '440px', maxWidth: '94vw' })
       .afterClosed().subscribe(c => {
         if (c === undefined) return;
@@ -588,7 +589,7 @@ export class EbookListComponent implements OnInit, OnDestroy {
   dissolveCollection(): void {
     const c = this.list?.collection;
     if (!c) return;
-    this.confirm.ask('ebooks.collection.dissolveConfirm', { name: c.name }).subscribe(ok => {
+    this.confirm.ask('ebooks.collection.dissolveConfirm', { name: c.name }, { confirm: this.translate.instant('ebooks.collection.dissolve') }).subscribe(ok => {
       if (!ok) return;
       this.ebooks.deleteCollection(c.id).subscribe({
         next: () => { this.snackbar.quick(this.translate.instant('ebooks.collection.dissolved')); this.closeCollection(); },

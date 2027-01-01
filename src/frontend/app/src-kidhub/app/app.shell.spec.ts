@@ -69,7 +69,8 @@ describe('KidHub-Huelle (UI-Sweep 2026-10-10)', () => {
     const f = await at('/levels');
     const top = (f.nativeElement as HTMLElement).querySelector<HTMLElement>('header.top')!;
     // z2-k-karten-breit: die Karte wächst mit dem Fenster (mindestens 980 px, ≈ 75 vw, höchstens 1480 px).
-    const vw = window.innerWidth;
+    // `vw` zählt ohne den freigehaltenen Platz der Rollleiste (scrollbar-gutter, styles.scss).
+    const vw = document.documentElement.clientWidth;
     expect(parseFloat(getComputedStyle(top).maxWidth)).toBeCloseTo(Math.min(Math.max(980, 0.75 * vw), 1480), 0);
     expect(top.style.getPropertyValue('--kid-page-width')).toBe(KID_MAP_WIDTH);
 
@@ -85,6 +86,14 @@ describe('KidHub-Huelle (UI-Sweep 2026-10-10)', () => {
     await TestBed.inject(Router).navigateByUrl('/levels/2');
     f.detectChanges();
     expect(top.style.getPropertyValue('--kid-page-width')).toContain('--kid-row');
+  });
+
+  it('der Platz der Rollleiste trägt die Farbe der Hülle (Durchklicken 31.12.2026: heller Streifen rechts)', async () => {
+    const f = await at('/');
+    const bg = getComputedStyle(f.nativeElement as HTMLElement).getPropertyValue('--kid-bg').trim();
+    expect(bg).toMatch(/^#/);
+    const page = await (await fetch('/base/src-kidhub/index.html')).text();
+    expect(page).toContain(`<body style="background-color: ${bg}">`);
   });
 
   it('k-lang-select: Pille mit Globus und eigenem Pfeil, das native select bleibt bedienbar', async () => {

@@ -75,7 +75,7 @@ describe('TournamentDirectoryComponent Liste + Karte nebeneinander ab 2400 px', 
   it('breit: zwei Reiter, Liste und Karte im ersten nebeneinander; die Karte lädt ihren Ausschnitt mit', async () => {
     await setup(true);
     expect(component.split()).toBeTrue();
-    expect(tabLabels()).toEqual(['tournamentDirectory.tabs.listAndMap', 'tournamentDirectory.tabs.calendar']);
+    expect(tabLabels()).toEqual(['tournamentDirectory.tabs.listAndMap', 'common.datePicker.calendarLabel']);
     const split = el().querySelector('.split-view')!;
     expect(split.querySelector('.split-list .empty-state')).not.toBeNull();
     expect(split.querySelector('.split-map app-tournament-map')).not.toBeNull();
@@ -107,7 +107,7 @@ describe('TournamentDirectoryComponent Liste + Karte nebeneinander ab 2400 px', 
   it('schmal: drei Reiter wie bisher, keine geteilte Ansicht', async () => {
     await setup(false);
     expect(component.split()).toBeFalse();
-    expect(tabLabels()).toEqual(['tournamentDirectory.tabs.list', 'tournamentDirectory.tabs.map', 'tournamentDirectory.tabs.calendar']);
+    expect(tabLabels()).toEqual(['tournamentDirectory.tabs.list', 'tournamentDirectory.tabs.map', 'common.datePicker.calendarLabel']);
     expect(el().querySelector('.split-view')).toBeNull();
     expect(el().querySelector('app-tournament-map')).toBeNull();
     component.onTabChange(1);

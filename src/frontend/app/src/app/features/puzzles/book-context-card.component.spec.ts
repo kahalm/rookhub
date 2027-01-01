@@ -278,6 +278,15 @@ describe('BookContextCardComponent (Zerlegung Z18)', () => {
     expect(el.querySelector('.wp-stats-open')).toBeNull();
   });
 
+  it('Abschluss über zwei Zeilen: das Symbol wird nicht schmaler gedrückt', () => {
+    const { el, fixture } = make({ hasPuzzle: false, state: 'COURSE_DONE', inWoodpecker: true, woodpeckerDoneText: 'Zyklus 1 ist geschafft. '.repeat(8) });
+    el.style.cssText = 'display:block;width:320px';
+    document.body.appendChild(el);
+    try {
+      expect(el.querySelector('.wp-done mat-icon')!.getBoundingClientRect().width).toBe(20);
+    } finally { el.remove(); fixture.destroy(); }
+  });
+
   it('Woodpecker ohne Aufgabe: Abschluss bzw. „gibt es nicht (mehr)“ (c1-wp-loeser-404-verbindung), je mit „Zur Übersicht“', () => {
     const done = make({ hasPuzzle: false, state: 'COURSE_DONE', inWoodpecker: true, woodpeckerDoneText: 'Zyklus 2 geschafft' });
     expect(done.el.querySelector('.wp-done')?.textContent).toContain('Zyklus 2 geschafft');
@@ -344,5 +353,20 @@ describe('BookContextCardComponent (Zerlegung Z18)', () => {
       const { text, tools } = layout(900);
       expect(Math.abs(tools.top - text.top)).toBeLessThan(2);
     });
+  });
+});
+
+describe('BookContextCardComponent Zeit der Wochenpost (d16)', () => {
+  it('Uhr als Symbol statt Textzeichen', () => {
+    TestBed.configureTestingModule({ imports: [BookContextCardComponent],
+      providers: [provideTranslateService({ fallbackLang: 'en' }), provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(BookContextCardComponent);
+    const inputs = { hasPuzzle: true, state: 'AWAITING_USER_MOVE', titleDisplay: 'Linie 1', inWeekly: true, weeklyTotal: 12, weeklySeconds: 95, weeklyTimeDisplay: '1:35' };
+    for (const [k, v] of Object.entries(inputs)) fixture.componentRef.setInput(k, v);
+    fixture.detectChanges();
+    const time = (fixture.nativeElement as HTMLElement).querySelector('.ctx-time')!;
+    expect(time.querySelector('mat-icon[aria-hidden="true"]')!.textContent).toBe('timer');
+    expect(time.textContent).toContain('1:35');
+    expect(time.textContent).not.toContain('⏱');
   });
 });

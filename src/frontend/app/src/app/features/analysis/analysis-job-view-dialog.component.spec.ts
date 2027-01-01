@@ -77,7 +77,7 @@ describe('AnalysisJobViewDialogComponent', () => {
       resultJson: '{"time":5,"depth":18,"nodes":100,"pvs":[{"depth":18,"cp":25,"moves":["e2e4","c7c5","g1f3"]}]}' }));
     fixture.detectChanges();
     const line = (fixture.nativeElement as HTMLElement).querySelector('.line-san')!.textContent!.trim();
-    expect(line).toBe('1. e4 c5 2. Sf3');
+    expect(line).toBe('1.e4 c5 2.Sf3');
     tick(12_000);
     discardPeriodicTasks();
   }));

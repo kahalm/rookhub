@@ -84,10 +84,10 @@ export function partLabel(label: string | null, index: number, count: number): s
 /** Was mit den Paketen geschah: `parked` der `parts − 1` weiteren liegen als offene Listen; `null` = wird gerade abgelegt. */
 export function portionNote(parts: number, parked: number | null): string | null {
   if (parts < 2) return null;
-  const head = `Die Liste ist in ${parts} Pakete zu höchstens ${IMPORT_PORTION} Partien aufgeteilt — das hier ist das erste`;
+  const head = `Die Liste ist in ${parts} Pakete zu höchstens ${IMPORT_PORTION} Partien aufgeteilt – das hier ist das erste`;
   if (parked === null) return `${head}; die übrigen werden gerade als offene Listen abgelegt …`;
   if (parked >= parts - 1) return `${head}, die übrigen stehen danach unter „Deine offenen Listen“.`;
   const missing = parts - 1 - parked;
   return `${head}; ${missing === 1 ? '1 weiteres konnte' : `${missing} weitere konnten`} nicht abgelegt werden (zu viele offene `
-    + 'Listen) — lade die Datei später noch einmal hoch, schon importierte Partien erkennt LeagueHub als doppelt.';
+    + 'Listen) – lade die Datei später noch einmal hoch, schon importierte Partien erkennt LeagueHub als doppelt.';
 }

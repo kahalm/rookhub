@@ -25,11 +25,11 @@ export type MarkNotesDialogResult = 'saved' | 'removed' | undefined;
   imports: [MatDialogModule, MatButtonModule, TranslatePipe, MarkNotesEditorComponent],
   template: `
     <h2 mat-dialog-title>{{ 'markPosition.title' | translate }}</h2>
-    <mat-dialog-content>
+    <mat-dialog-content class="rh-scroll-hint">
       <app-mark-notes-editor [(tags)]="tags" [(comment)]="comment" [(editing)]="editing" [fen]="fen" />
       @if (error()) { <p class="err" role="alert">{{ 'markPosition.saveFailed' | translate }}</p> }
     </mat-dialog-content>
-    <mat-dialog-actions>
+    <mat-dialog-actions [class.editing]="editing()">
       <button mat-button type="button" class="remove" [disabled]="busy()" (click)="remove()">{{ 'markPosition.remove' | translate }}</button>
       <span class="spacer"></span>
       @if (editing()) {
@@ -43,14 +43,13 @@ export type MarkNotesDialogResult = 'saved' | 'removed' | undefined;
   styles: [`
     .spacer { flex: 1; }
     .remove { color: var(--mat-sys-error); }
-    /* d7-rk-markieren-dialog-speichern-eigene-zeile: „Speichern“ rutschte allein in eine zweite Zeile (5.2/5.4). Ab 400 px
-       eine Zeile; schmaler steht „Markierung entfernen“ allein oben, Abbrechen und Speichern bleiben zusammen. */
-    mat-dialog-actions { flex-wrap: nowrap; gap: 4px; }
+    /* Eine Zeile (d7-rk-markieren-dialog-speichern-eigene-zeile); bis 480 px stapelt styles.scss die drei Knöpfe der
+       Bearbeitung umgekehrt (DESIGN 5.6): Speichern oben, „Markierung entfernen“ dazwischen, Abbrechen unten. */
+    mat-dialog-actions { flex-wrap: nowrap; gap: 8px 4px; }
     .remove { padding-inline: 8px; }
-    @media (max-width: 400px) {
-      mat-dialog-actions { flex-wrap: wrap; justify-content: flex-end; }
-      .remove { order: -1; flex-basis: 100%; justify-content: flex-start; }
-      .spacer { display: none; }
+    @media (max-width: 480px) {
+      mat-dialog-actions:not(.editing) { flex-wrap: wrap; }
+      .editing .remove { order: 1; }
     }
     .err { color: var(--mat-sys-error); margin: 8px 0 0; }
   `],

@@ -1,4 +1,4 @@
-import { Component, Inject, ChangeDetectionStrategy, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Inject, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { MatDialogModule, MatDialogRef, MAT_DIALOG_DATA } from '@angular/material/dialog';
@@ -58,7 +58,7 @@ export interface AddLinesDialogData {
       <p class="hint format">{{ 'courses.detail.formatHint' | translate }}</p>
 
       @if (result) {
-        <div class="result">
+        <div class="result" #resultBox>
           <p class="added">
             <mat-icon>check_circle</mat-icon>
             {{ (result.added === 1 ? 'courses.detail.addedCountOne' : 'courses.detail.addedCount') | translate:{ count: result.added } }}
@@ -103,7 +103,6 @@ export interface AddLinesDialogData {
     .issues .reason { margin-right: 6px; }
     .issues code { word-break: break-all; opacity: .7; }
     .error { color: var(--rh-error); font-size: .85rem; }
-    mat-dialog-content { min-width: min(560px, 80vw); }
   `],
 })
 export class AddLinesDialogComponent {
@@ -137,6 +136,7 @@ export class AddLinesDialogComponent {
     if (!text || this.saving) return;
     this.saving = true;
     this.error = '';
+    this.result = null;
     const chapter = this.data.chapterLocked ? (this.data.chapter ?? null) : (this.chapter.trim() || null);
     this.courses.addLines(this.data.bookId, chapter, text).subscribe({
       next: res => {
@@ -144,7 +144,7 @@ export class AddLinesDialogComponent {
         this.result = res;
         if (res.added > 0) {
           this.changed = true;
-          this.text = '';                       // übernommene Zeilen nicht versehentlich doppelt schicken
+          this.text = leftoverLines(text, res); // übernommene Zeilen nicht versehentlich doppelt schicken
         }
       },
       error: err => {
@@ -154,5 +154,15 @@ export class AddLinesDialogComponent {
     });
   }
 
+  /** Das Ergebnis steht unter dem hohen Textfeld — ohne Rollen sah „Einfügen“ folgenlos aus. */
+  @ViewChild('resultBox') set resultBox(box: ElementRef<HTMLElement> | undefined) { box?.nativeElement.scrollIntoView({ block: 'nearest' }); }
+
   close(): void { this.ref.close(this.changed); }
+}
+
+/** Was nach dem Einfügen im Feld bleibt: unbrauchbare Zeilen zum Korrigieren und alles ab der Zeilen-Obergrenze. */
+function leftoverLines(text: string, res: AddCourseLinesResult): string {
+  const lines = text.split(/\r\n|\r|\n/);
+  return res.issues.flatMap(i => i.reason === 'too_many' ? lines.slice(i.lineNumber - 1)
+    : i.reason === 'duplicate' ? [] : [lines[i.lineNumber - 1] ?? i.text]).join('\n');
 }

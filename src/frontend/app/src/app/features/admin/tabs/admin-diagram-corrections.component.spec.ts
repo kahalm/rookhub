@@ -7,6 +7,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of } from 'rxjs';
 import { renderAfterHttpInterceptor } from '../../../core/render-after-http.interceptor';
+import { setDarkTheme, textContrast } from '../../../testing/contrast';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { AdminDiagramCorrectionsComponent, EbookDiagramCorrectionRow } from './admin-diagram-corrections.component';
@@ -71,7 +72,7 @@ describe('AdminDiagramCorrectionsComponent', () => {
     expect(el.textContent).not.toContain('8/8/8/8');   // FEN nie roh
   });
 
-  it('d15: a reviewed row fades boards and texts, never the copy buttons or the book link', async () => {
+  it('a reviewed row fades boards by opacity and texts by a readable colour, never the copy buttons or the book link', async () => {
     await answer([row(1, { reviewedAt: '2026-12-14T10:00:00Z', reviewedBy: 'admin' })]);
     const line = el.querySelector('.row.done')!;
     for (const target of [...line.querySelectorAll('figcaption button'), line.querySelector('a.book')!]) {
@@ -79,9 +80,31 @@ describe('AdminDiagramCorrectionsComponent', () => {
         expect(getComputedStyle(n).opacity).withContext(`${n.tagName}.${n.className}`).toBe('1');
       }
     }
-    for (const sel of ['app-chess-board', 'figcaption .cap', '.info .mark']) {
-      expect(getComputedStyle(line.querySelector(sel)!).opacity).withContext(sel).toBe('0.55');
+    expect(getComputedStyle(line.querySelector('app-chess-board')!).opacity).toBe('0.55');
+    for (const dark of [false, true]) {
+      const was = setDarkTheme(dark);
+      try {
+        for (const sel of ['figcaption .cap', '.info .mark']) {
+          const text = line.querySelector(sel)!;
+          expect(getComputedStyle(text).opacity).withContext(sel).toBe('1');
+          expect(textContrast(text)).withContext(`${sel} dark=${dark}`).toBeGreaterThanOrEqual(4.5);
+        }
+      } finally { setDarkTheme(was); }
     }
+  });
+
+  it('„Before“ and „After“ share one height next to a longer caption, first line level with the copy icon', async () => {
+    el.style.cssText = 'display: block; width: 360px';
+    await answer([row(1)]);
+    const top = (sel: string) => [...el.querySelectorAll(sel)].map(n => n.getBoundingClientRect().top);
+    const caps = [...el.querySelectorAll('.cap')].map(n => n.getBoundingClientRect().height);
+    expect(caps[0]).withContext('longer caption wraps').toBeGreaterThan(caps[1]);
+    for (const sel of ['.cap strong', 'figcaption button']) {
+      const [before, after] = top(sel);
+      expect(Math.abs(before - after)).withContext(sel).toBeLessThanOrEqual(0.5);
+    }
+    const middle = (n: Element) => { const r = n.getBoundingClientRect(); return r.top + r.height / 2; };
+    expect(Math.abs(middle(el.querySelector('.cap strong')!) - middle(el.querySelector('figcaption button')!))).toBeLessThanOrEqual(2);
   });
 
   it('„Reviewed“ saves and reloads the list', async () => {

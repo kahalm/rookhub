@@ -1,5 +1,8 @@
-import { Injectable } from '@angular/core';
-import { MAT_NATIVE_DATE_FORMATS, MatDateFormats, NativeDateAdapter } from '@angular/material/core';
+import { Injectable, Provider, inject } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DateAdapter, MAT_NATIVE_DATE_FORMATS, MatDateFormats, NativeDateAdapter } from '@angular/material/core';
+import { MatDatepickerIntl } from '@angular/material/datepicker';
+import { TranslateService } from '@ngx-translate/core';
 
 /** Reihenfolge von Tag/Monat/Jahr in der Locale (de: day, month, year; en: month, day, year; hu: year, month, day). */
 export function dateFieldOrder(locale: string): string[] {
@@ -33,6 +36,31 @@ export class LocaleNativeDateAdapter extends NativeDateAdapter {
     return super.parse(value, parseFormat);
   }
 }
+
+/** Beschriftungen des Kalenders, die Material nur englisch mitbringt („Open calendar“ in der deutschen Oberfläche). */
+const PICKER_LABELS = ['calendarLabel', 'openCalendarLabel', 'closeCalendarLabel', 'prevMonthLabel', 'nextMonthLabel', 'prevYearLabel',
+  'nextYearLabel', 'prevMultiYearLabel', 'nextMultiYearLabel', 'switchToMonthViewLabel', 'switchToMultiYearViewLabel'] as const;
+
+/** Tooltip- und Vorlesetexte des Datumsfelds in der App-Sprache (`common.datePicker.*`), auch nach einem Sprachwechsel. */
+@Injectable()
+export class LocaleDatepickerIntl extends MatDatepickerIntl {
+  constructor() {
+    super();
+    inject(TranslateService, { optional: true })?.stream(PICKER_LABELS.map(k => 'common.datePicker.' + k)).pipe(takeUntilDestroyed())
+      .subscribe((texts: Record<string, string>) => {
+        for (const k of PICKER_LABELS) this[k] = texts['common.datePicker.' + k];
+        this.changes.next();
+      });
+  }
+
+  override formatYearRangeLabel(start: string, end: string): string { return `${start} – ${end}`; }
+}
+
+/** Adapter und Beschriftungen für jedes Material-Datumsfeld; die Formate gibt die Komponente dazu. */
+export const LOCALE_DATE_PROVIDERS: Provider[] = [
+  { provide: DateAdapter, useClass: LocaleNativeDateAdapter },
+  { provide: MatDatepickerIntl, useClass: LocaleDatepickerIntl },
+];
 
 /** Datum zweistellig in der Reihenfolge der Sprache: de „16.07.2026", en „07/16/2026", hu „2026. 07. 16.". */
 export const LOCALE_DATE_FORMATS: MatDateFormats = {

@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MatDialogRef } from '@angular/material/dialog';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { LibraryDialogComponent } from './library-dialog.component';
 import { LibraryGame } from './library.service';
 
@@ -52,6 +52,14 @@ describe('LibraryDialogComponent', () => {
     fixture.detectChanges();
     return fixture;
   }
+
+  it('Trefferzahl mit Tausendertrenner (Durchklicken 31.12.2026: „130544 Partien“)', () => {
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { guess: { library: { found: '{{total}} games' } } });
+    translate.use('en');
+    const el = open([game()], 130544).nativeElement as HTMLElement;
+    expect(el.querySelector('.count')!.textContent!.trim()).toBe('130,544 games');
+  });
 
   it('Frag die Kommentare: Reiter nur mit Modell UND eingebettetem Bestand', () => {
     const el = open().nativeElement as HTMLElement;

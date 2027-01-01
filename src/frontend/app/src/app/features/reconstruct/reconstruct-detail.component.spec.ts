@@ -8,8 +8,8 @@ import { of } from 'rxjs';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { SnackbarService } from '../../core/snackbar.service';
 import { ReconstructDetailComponent } from './reconstruct-detail.component';
-import { GapProposalsComponent } from './gap-proposals.component';
 import { PartKind, Reconstruction, ReconstructionPart } from './reconstruct.service';
+import { inFrame } from '../../testing/phone-frame';
 import { clickCenter, clickFreeSpot, expectWholeTileClickable } from '../../testing/tile-hit';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -77,6 +77,27 @@ describe('ReconstructDetailComponent', () => {
   });
 
   afterEach(() => { delete (navigator as unknown as Record<string, unknown>)['clipboard']; });
+
+  it('d16: Zurück als Rahmenknopf, am Handy als Symbolknopf; „FEN anzeigen“ mit voller Tippfläche', () => {
+    const fixture = TestBed.createComponent(ReconstructDetailComponent);
+    fixture.detectChanges();
+    http.expectOne('/api/reconstructions/5').flush(data([part({ kind: PartKind.Position, moves: null, fen: MIDDLE, endFen: MIDDLE })]));
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    document.body.appendChild(el);
+    try {
+      const shown = (root: HTMLElement) => Array.from(root.querySelectorAll<HTMLElement>('.header a[href="/reconstruct"]')).filter(a => a.offsetWidth > 0);
+      inFrame(el, 1000, root => {
+        expect(shown(root).map(a => a.className.includes('mat-mdc-outlined-button'))).toEqual([true]);
+      });
+      inFrame(el, 390, root => {
+        const back = shown(root);
+        expect(back.map(a => a.getAttribute('aria-label'))).toEqual(['reconstruct.backToList']);
+        expect(back[0].querySelector<HTMLElement>('.mat-mdc-button-touch-target')!.offsetHeight).toBeGreaterThanOrEqual(44);
+        expect(root.querySelector<HTMLElement>('.pos-fen summary')!.offsetHeight).toBeGreaterThanOrEqual(44);
+      }, 844, true);
+    } finally { el.remove(); }
+  });
 
   it('unspielbarer Zug: Hinweis und Zugfolge in denselben Figurenbuchstaben, das Teil bleibt englisch', () => {
     const tr = TestBed.inject(TranslateService);
@@ -226,7 +247,10 @@ describe('ReconstructDetailComponent', () => {
     const c = fixture.componentInstance;
     const p = c.data()!.parts[0];
     expect(c.positionOrientation(p)).toBe('black');
-    expect(c.positionLine(p)).toBe('reconstruct.posToMove');      // ohne geladene Texte der Schlüssel
+    // ohne geladene Texte der Schlüssel; die Zugnummer steht hier schon im Kopf des Teils (startPly)
+    expect(c.positionLine(p)).toBe('common.blackToMove');
+    expect(c.positionLine({ ...p, startPly: null })).toBe('reconstruct.posToMove');
+    expect(c.positionLine({ ...p, startPly: null, fen: MIDDLE.replace(/3$/, '1') })).withContext('1 ist nur die Vorgabe der FEN').toBe('common.blackToMove');
     c.copyFen(p);
     expect(clipboard.writeText).toHaveBeenCalledWith(MIDDLE);
     await new Promise(r => setTimeout(r));                                    // Hinweis erst nach dem Kopieren, noch im Test
@@ -492,6 +516,11 @@ describe('ReconstructDetailComponent', () => {
 
     // „gibt es nicht" und „nicht gefunden" sind verschiedene Auskünfte und haben eigene Texte.
     expect(c.gapMessageKey()).toBe('reconstruct.gap.unreachable');
+
+    // Nach einer Änderung an den Teilen gilt die Auskunft nicht mehr.
+    c.toggleCertain(position);
+    http.expectOne({ url: '/api/reconstructions/5/parts/2', method: 'PUT' }).flush(data([part({ id: 1 }), position]));
+    expect(c.gapMessageKey()).toBeNull();
   });
 
   it('springt am Ende einer Linie zum nächsten Teil und am Anfang zum vorigen', () => {
@@ -763,14 +792,7 @@ describe('ReconstructDetailComponent Layout (d3)', () => {
   const css = ((ReconstructDetailComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
     .replace(/\[_ngcontent-[^\]]*\]/g, '').replace(/--%NS%/g, '--').replace(/\s+/g, ' ');
 
-  // d3-rk-recon-halbzuege-tippziel-klein: am Handy waren die Segmente 32 × 26 px (DESIGN 2 Grundsatz 5: ≥ 44 px).
-  // Seit der Zerlegung (Z25) stehen die Stile der Lückenzeile in GapProposalsComponent.
-  it('macht die Halbzüge-Segmente am Handy 44 px hoch', () => {
-    const gapCss = ((GapProposalsComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
-      .replace(/\[_ngcontent-[^\]]*\]/g, '').replace(/--%NS%/g, '--').replace(/\s+/g, ' ');
-    expect(gapCss).toMatch(/@media \(max-width: 599\.98px\) \{ \.depth-toggle \{ --mat-button-toggle-height: 44px;/);
-  });
-
+  // Halbzüge-Segmente am Handy 44 px: gemessen in gap-proposals.component.spec.ts.
   it('blendet die Vorschau einspaltig aus', () => {
     const at = css.indexOf('@media (max-width: 899.98px)');
     expect(at).toBeGreaterThan(-1);

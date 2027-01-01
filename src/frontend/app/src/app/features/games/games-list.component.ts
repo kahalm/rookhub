@@ -19,6 +19,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Observable, Subject, Subscription, of, timer } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged, filter, map, switchMap, tap } from 'rxjs/operators';
+import { rememberGamesListView } from './games-list-view';
 import { GAME_KINDS, GameKind, GameKindCounts, GamesService, PgnImportResult, SavedGame, SavedGameSummaryState } from './games.service';
 import { PgnImportDialogComponent } from './pgn-import-dialog.component';
 import { formatTimeControl, TimeControlLabel } from './time-control.util';
@@ -46,6 +47,9 @@ export const SEARCH_TAKE = 500;
 export function parseGameKind(value: string | null | undefined): GameKind {
   return (GAME_KINDS as readonly string[]).includes(value ?? '') ? value as GameKind : 'all';
 }
+
+/** `moveCount` zählt Halbzüge; „Züge“ sind überall ganze Züge (4 Halbzüge = 2 Züge, 5 = 3). */
+export function fullMoves(plies: number): number { return Math.ceil(plies / 2); }
 
 /** `?mine=` der Adresse → „Nur meine Partien“; nur `1` (und `true`) schaltet ein, Vorgabe aus. */
 export function parseMine(value: string | null | undefined): boolean {
@@ -81,7 +85,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
         <div class="header">
           <!-- d13-rk-gespeicherte-partien-vorlauf: der Erklärsatz steht auf jeder Breite im ⓘ am Titel (DESIGN 4.6) — nur
                bei gefüllter Liste; im Leerzustand bleibt er sichtbar (er nennt den RepCheck-Weg). -->
-          <h1 class="overview-title">{{ 'games.title' | translate }}@if (hasGames()) { <app-help-hint class="hint-i" icon="info_outline" [text]="'games.hint' | translate" />}</h1>
+          <h1 class="overview-title">{{ 'games.title' | translate }}@if (hasGames()) {<span class="rh-nowrap">&nbsp;<app-help-hint class="hint-i" icon="info_outline" [text]="'games.hint' | translate" /></span>}</h1>
           <div class="header-actions">
             <!-- Fehler mehrerer Partien am Stück (0.748.0) — übernimmt die gewählte Liga/Saison. -->
             @if (hasGames()) {
@@ -286,9 +290,9 @@ export type AnalysisState = 'none' | 'running' | 'done';
                 @switch (analysisState(g)) {
                   @case ('done') {
                     <span class="accuracy" [matTooltip]="'games.accuracyHint' | translate">
-                      <span>♔ {{ pct(g.analysis?.accuracyWhite) }}</span>
+                      <span><i class="dot white"></i><span class="cdk-visually-hidden">{{ 'games.review.white' | translate }}</span> {{ pct(g.analysis?.accuracyWhite) }}</span>
                       <i class="sep" aria-hidden="true">·</i>
-                      <span>♚ {{ pct(g.analysis?.accuracyBlack) }}</span>
+                      <span><i class="dot black"></i><span class="cdk-visually-hidden">{{ 'games.review.black' | translate }}</span> {{ pct(g.analysis?.accuracyBlack) }}</span>
                     </span>
                   }
                   @case ('running') {
@@ -309,7 +313,8 @@ export type AnalysisState = 'none' | 'running' | 'done';
                 }
               </div>
               <!-- Am Handy fehlt die Spaltenüberschrift — dort steht die Zahl mit „Züge" dahinter. -->
-              <div class="moves mid"><span class="moves-num">{{ g.moveCount }}</span><span class="moves-label">{{ (g.moveCount === 1 ? 'games.movesCountOne' : 'games.movesCount') | translate:{ count: g.moveCount } }}</span></div>
+              @let moves = fullMoves(g.moveCount);
+              <div class="moves mid"><span class="moves-num">{{ moves }}</span><span class="moves-label">{{ (moves === 1 ? 'games.movesCountOne' : 'games.movesCount') | translate:{ count: moves } }}</span></div>
               <div class="date">{{ (g.playedAt || g.createdAt) | date:'mediumDate' }}</div>
               <div class="actions">
                 <!-- Zusammenfassung (0.954.0): fertig = Link dorthin, angefordert/beim Schreiben = Sanduhr (kein Knopf). Eigene
@@ -537,7 +542,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
       font-size: 0.85rem; font-variant-numeric: tabular-nums;
       color: color-mix(in srgb, var(--rh-ink) 80%, transparent);
     }
-    .accuracy span { line-height: 1.45; }
+    .accuracy > span { display: flex; align-items: center; justify-content: space-between; gap: 5px; position: relative; line-height: 1.45; }
     .accuracy .sep, .moves-label { display: none; }
     /* So breit wie ein Icon-Knopf, damit die Zeile beim Wechsel Knopf → Prozent nicht springt. */
     .progress {
@@ -572,10 +577,10 @@ export type AnalysisState = 'none' | 'running' | 'done';
       .score { flex: 0 0 24px; }
       /* Ohne Spaltenkopf las sich der „–“ als Teil des Ergebnisses; den Grund nennt die Zeile „keine Engine frei“. */
       .acc-cell:has(> .no-analysis), .summary-none { display: none; }
-      /* Ohne Spaltenüberschrift als Etikett „♔ 85 % · ♚ 79 %" — eine nackte Zahl las sich nicht als Genauigkeit. */
+      /* Ohne Spaltenüberschrift als Etikett „□ 85 % · ■ 79 %" — eine nackte Zahl las sich nicht als Genauigkeit. */
       .accuracy { flex-direction: row; gap: 5px; text-align: left; font-size: 0.75rem; padding: 2px 8px; border-radius: 10px;
         background: color-mix(in srgb, var(--rh-accent) 16%, transparent); }
-      .accuracy span { line-height: 1.3; }
+      .accuracy > span { line-height: 1.3; }
       .accuracy .sep { display: inline; font-style: normal; opacity: 0.6; }
       .moves-num { display: none; }
       .moves-label { display: inline; white-space: nowrap; }
@@ -594,6 +599,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
   `]
 })
 export class GamesListComponent implements OnInit {
+  readonly fullMoves = fullMoves;
   games: SavedGame[] = [];
   loading = true;
   /** Filter „nur mit offenen Fehlern" — bewusst NICHT gemerkt: er beantwortet eine Frage von jetzt. */
@@ -788,6 +794,7 @@ export class GamesListComponent implements OnInit {
       first = false;
       this.kind.set(kind);
       this.mine.set(mine);
+      rememberGamesListView(kind, mine);
       this.reloadList();
       if (mineChanged) this.refreshCounts();
     });
@@ -867,9 +874,12 @@ export class GamesListComponent implements OnInit {
 
   /** „PGN hochladen": Datei oder eingefügt; danach die Liste neu. Genau EINE neue Partie → gleich öffnen. */
   uploadPgn(): void {
-    this.dialog.open(PgnImportDialogComponent, { maxWidth: '96vw' }).afterClosed()
+    const ref = this.dialog.open(PgnImportDialogComponent, { width: '608px', maxWidth: '94vw' });
+    const dialog = ref.componentInstance;   // nach dem Schließen ist die Referenz leer
+    ref.afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((r: PgnImportResult | undefined) => {
+      .subscribe((closed: PgnImportResult | undefined) => {
+        const r = closed ?? dialog?.outcome();   // Escape / Klick daneben liefert nichts, übernommen ist es trotzdem
         if (!r) return;
         this.snackbar.info(this.translate.instant('games.pgnUpload.summary',
           { imported: r.imported, duplicates: r.duplicates, failed: r.failed.length }));

@@ -114,7 +114,7 @@ public class ChessableAdminController : BaseApiController
         {
             var bearer = _encryption.TryDecrypt(cred.EncryptedBearer);
             if (bearer is null)
-                return BadRequest(new { message = "Stored Chessable bearer could not be read — please re-enter it." });
+                return BadRequest(new { message = "Stored Chessable bearer could not be read – please re-enter it." });
             var courses = await _chessable.GetCoursesAsync(bearer, ct);
             cred.CachedCoursesJson = JsonSerializer.Serialize(courses, ChessableImportQueueService.JsonOpts);
             cred.CoursesCachedAt = DateTime.UtcNow;
@@ -144,7 +144,7 @@ public class ChessableAdminController : BaseApiController
         if (cred.BlockedAt is not null)
             return BadRequest(new { message = ChessableImportQueueService.BlockedMessage(cred.BlockedReason), blocked = true });
         var bearer = _encryption.TryDecrypt(cred.EncryptedBearer);
-        if (bearer is null) return BadRequest(new { message = "Stored Chessable bearer could not be read — please re-enter it." });
+        if (bearer is null) return BadRequest(new { message = "Stored Chessable bearer could not be read – please re-enter it." });
         try
         {
             var info = await _chessable.GetCourseInfoAsync(bearer, bid, ct);
@@ -170,7 +170,7 @@ public class ChessableAdminController : BaseApiController
         var cred = await _db.ChessableCredentials.FirstOrDefaultAsync(c => c.UserId == userId, ct);
         if (cred is null) return BadRequest(new { message = "User has no Chessable bearer saved" });
         var bearer = _encryption.TryDecrypt(cred.EncryptedBearer);
-        if (bearer is null) return BadRequest(new { message = "Stored Chessable bearer could not be read — please re-enter it." });
+        if (bearer is null) return BadRequest(new { message = "Stored Chessable bearer could not be read – please re-enter it." });
         try
         {
             var result = await _chessable.TestAsync(bearer, ct);

@@ -13,7 +13,8 @@
     </mat-card-content></mat-card>
   } @else {
     <div class="header">
-      <div>
+      <a mat-icon-button class="back" routerLink="/guess" [appIconLabel]="'guess.back' | translate"><mat-icon>arrow_back</mat-icon></a>
+      <div class="head-main">
         <h1>{{ session.title || ('guess.untitled' | translate) }}</h1>
         <p class="muted small">
           {{ (session.guessWhite ? 'guess.playingWhite' : 'guess.playingBlack') | translate }}
@@ -28,7 +29,6 @@
       </div>
       <div class="head-actions">
         <app-guess-settings-menu [accept]="accept" (changed)="saveAccept()" />
-        <a mat-stroked-button routerLink="/guess"><mat-icon>arrow_back</mat-icon> {{ 'guess.back' | translate }}</a>
       </div>
     </div>
 

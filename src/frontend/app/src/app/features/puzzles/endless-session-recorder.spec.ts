@@ -137,6 +137,7 @@ describe('EndlessSessionRecorder', () => {
     expect(r.unfinished).toEqual({ puzzleNumber: 2, puzzleId: 990504, lichessId: 'x', rating: 950, solved: false, startedAt: 0, endedAt: 0 });
     r.showDetail({ mistakeAtRatings: '', puzzles: [] } as any);
     expect(r.unfinished).toBeNull();
+    expect(r.mistakes).withContext('ohne Fehler keine „0“').toEqual([]);
   });
 
   it('resumeFrom übernimmt Fehler und Puzzles des Spielstands', () => {

@@ -1,9 +1,11 @@
+import { formatDate } from '@angular/common';
 import { Injectable, Injector, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
 import { RoomCreateDialogComponent } from './room-create-dialog.component';
 import { RoomLaunch } from './room-launch';
+import { pctLocale } from '../../../shared/format/pct';
 
 /** `inject(Injector)`, außerhalb eines Injektionskontexts `null` (Komponenten, die Specs per `new` bauen). */
 export function roomInjectorOrNull(): Injector | null {
@@ -24,7 +26,7 @@ export class RoomLauncherService {
     const translate = this.injector.get(TranslateService);
     const lang = translate.currentLang() || 'de';
     let date: string;
-    try { date = new Date().toLocaleDateString(lang, { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+    try { date = formatDate(new Date(), 'mediumDate', pctLocale(lang)); }
     catch { date = new Date().toISOString().slice(0, 10); }
     return translate.instant('analysisRoom.defaultTitle', { date });
   }
@@ -32,7 +34,7 @@ export class RoomLauncherService {
   open(launch: RoomLaunch): void {
     const data: RoomLaunch = { ...launch, title: launch.title?.trim() || this.fallbackTitle() };
     const router = this.injector.get(Router), from = router.url;
-    this.injector.get(MatDialog).open(RoomCreateDialogComponent, { data, autoFocus: 'dialog', maxWidth: '95vw' })
+    this.injector.get(MatDialog).open(RoomCreateDialogComponent, { data, autoFocus: 'dialog', maxWidth: '94vw' })
       .afterClosed().subscribe((r: { token: string } | null | undefined) => {
         if (r?.token) void router.navigate(['/analysis/room', r.token], { state: { share: true, from } });
       });

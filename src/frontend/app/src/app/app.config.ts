@@ -10,6 +10,7 @@ import { provideTranslateHttpLoader } from '@ngx-translate/http-loader';
 import { routes } from './app.routes';
 import { LOADED_PAST_SW } from './core/sw-bypass';
 import { provideChunkReload } from './core/chunk-reload';
+import { provideScrollMemory } from './core/scroll-memory';
 import { provideRhHttpClient } from './core/http-chain';
 import { provideTouchSubmenuGuard } from './core/touch-submenu-guard';
 import { visitorInterceptor } from './core/visitor.interceptor';
@@ -35,6 +36,8 @@ export const appConfig: ApplicationConfig = {
     // Aktive Locale (en/de/hr) für Angular-Pipes; aus gespeicherter Sprache beim Start.
     { provide: LOCALE_ID, useFactory: resolveStartupLocale },
     provideRouter(routes),
+    // „Zurück“ landet wieder beim Eintrag, auch wenn die Liste erst noch lädt (siehe scroll-memory.ts).
+    provideScrollMemory(),
     // Alter Tab nach einem Deploy: fehlendes Lazy-Bündel → einmal neu laden statt kaputter Seite (siehe chunk-reload.ts).
     provideChunkReload(),
     // Gemeinsame Kette (connectivity zuerst — sieht Erfolge/finale Fehler NACH den Retries); nur hier mit visitorInterceptor.

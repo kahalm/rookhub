@@ -13,8 +13,11 @@ import { Subscription, forkJoin, from, of } from 'rxjs';
 import { catchError, map, mergeMap, toArray } from 'rxjs/operators';
 import { PreferencesService } from '../../core/preferences.service';
 import { SnackbarService } from '../../core/snackbar.service';
+import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
+import { cardLang } from '../../shared/player-card/card-lang';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
+import { gamesListQuery } from './games-list-view';
 import { GamesService, SavedGame } from './games.service';
 import { distinctClassifiers, filterByClassifiers, hasUnclassified, NO_CLASSIFIER } from './classifier.util';
 import { Mistake } from './mistakes.util';
@@ -38,11 +41,11 @@ const LOAD_CONCURRENCY = 4;
   changeDetection: ChangeDetectionStrategy.Default,
   imports: [FormsModule, RouterLink, MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatIconModule,
     MatProgressSpinnerModule,
-    TranslatePipe, ChessBoardComponent, MistakesTrainerComponent, LoadErrorComponent],
+    TranslatePipe, ChessBoardComponent, MistakesTrainerComponent, LoadErrorComponent, GoldIconComponent],
   template: `
     <div class="page" [class.training]="!!training()">
       <div class="header">
-        <a mat-button routerLink="/games"><mat-icon>arrow_back</mat-icon> {{ 'games.title' | translate }}</a>
+        <a mat-button routerLink="/games" [queryParams]="listQuery"><mat-icon>arrow_back</mat-icon> {{ 'games.title' | translate }}</a>
         <h1>{{ 'games.mistakes.collection.title' | translate }}</h1>
       </div>
 
@@ -51,6 +54,12 @@ const LOAD_CONCURRENCY = 4;
         <app-load-error [error]="err" (retry)="load()" />
       } @else if (!games()) {
         <div class="center"><mat-spinner diameter="40"></mat-spinner></div>
+      } @else if (!training() && games()!.length === 0) {
+        <div class="empty-state no-games">
+          <app-gold-icon name="rook" />
+          <p>{{ 'games.empty' | translate }}</p>
+          <a mat-flat-button color="primary" routerLink="/games">{{ 'games.toMyGames' | translate }}</a>
+        </div>
       } @else if (!training()) {
         <!-- Falz-Runde 16.10. (Handy 56 % bis „Starten“): Erklärsatz UNTER den Startknopf, die Auswahlzahl neben ihn,
              am Handy beide Auswahlfelder nebeneinander. -->
@@ -148,6 +157,8 @@ export class MistakesCollectionComponent implements OnInit {
   private readonly translate = inject(TranslateService);
   readonly preferences = inject(PreferencesService);
 
+  /** Zurück in die Lasche der Partienliste, aus der man kam. */
+  readonly listQuery = gamesListQuery();
   readonly none = NO_CLASSIFIER;
   /** Die eigenen Partien (Liste ohne PGN); `null` = lädt noch. */
   readonly games = signal<SavedGame[] | null>(null);
@@ -208,6 +219,7 @@ export class MistakesCollectionComponent implements OnInit {
     const games = [...this.analysed()].sort(byPlayedAt);
     if (!games.length) return;
     const includeSolved = this.includeSolved;
+    const lang = cardLang(this.translate);
     this.empty.set(false);
     this.loadProgress.set({ done: 0, total: games.length });
     this.loadSub?.unsubscribe();
@@ -217,7 +229,7 @@ export class MistakesCollectionComponent implements OnInit {
         evals: this.service.evals(this.service.evalsUrl(g.id)).pipe(catchError(() => of(null))),
       }).pipe(map(({ detail, evals }) => {
         this.loadProgress.update(p => p ? { ...p, done: p.done + 1 } : p);
-        return { g, r: detail ? gameMistakes(g, detail.pgn, detail.ownerSide, evals, includeSolved) : { list: [], total: 0 } };
+        return { g, r: detail ? gameMistakes(g, detail.pgn, detail.ownerSide, evals, includeSolved, lang) : { list: [], total: 0 } };
       })), LOAD_CONCURRENCY),
       toArray(),
       takeUntilDestroyed(this.destroyRef),

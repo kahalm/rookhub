@@ -162,7 +162,7 @@ export class AdminBackgroundJobsComponent implements OnInit {
     if (paused) {
       const count = (this.state()?.services ?? []).filter(x => x.pausable).length;
       this.saving.set(true);
-      const ok = await firstValueFrom(this.confirm.ask('admin.jobs.confirmPause', { count }), { defaultValue: false });
+      const ok = await firstValueFrom(this.confirm.ask('admin.jobs.confirmPause', { count }, { confirm: this.translate.instant('admin.jobs.pause') }), { defaultValue: false });
       if (!ok) { ev.source.checked = false; this.saving.set(false); return; }
     }
     this.saving.set(true);

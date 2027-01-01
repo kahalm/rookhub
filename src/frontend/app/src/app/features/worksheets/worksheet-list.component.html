@@ -1,8 +1,13 @@
 <div class="wl-page">
-  <div class="wl-head">
-    <h1 class="overview-title">{{ 'worksheets.title' | translate }}</h1>
-    <!-- Ein Satz, der Rest hinter dem ⓘ (d2-rk-ws-list-clip). -->
-    <p class="wl-hint">{{ 'worksheets.list.hint' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint icon="info_outline" [text]="'worksheets.list.hintMore' | translate" /></span></p>
+  <div class="header">
+    <!-- Erklärsatz nur im ⓘ am Titel, wie bei allen Übersichten (DESIGN 5.1). -->
+    <h1 class="overview-title">{{ 'worksheets.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint icon="info_outline" [text]="('worksheets.list.hint' | translate) + '\n\n' + ('worksheets.list.hintMore' | translate)" /></span></h1>
+    <div class="header-actions">
+      <button mat-flat-button color="primary" type="button" class="wl-new" (click)="newSheet()" [disabled]="busy"
+              [attr.aria-label]="'worksheets.list.newEmpty' | translate" [title]="'worksheets.list.newEmpty' | translate">
+        <mat-icon>add</mat-icon><span class="wl-new-text">{{ 'worksheets.list.newEmpty' | translate }}</span>
+      </button>
+    </div>
   </div>
 
   @if (loading) {
@@ -30,34 +35,21 @@
                       [appIconLabel]="'worksheets.list.clear' | translate">
                 <mat-icon>delete_sweep</mat-icon>
               </button>
-            } @else if (!emptyFormOpen()) {
-              <!-- Leere Zwischenablage = eine Zeile (d2-rk-ws-list-clip); das Namensfeld klappt erst auf Tipp auf. -->
-              <button mat-stroked-button class="wl-new-empty" (click)="openEmptyForm()">
-                <mat-icon>add</mat-icon>{{ 'worksheets.list.newEmpty' | translate }}
-              </button>
             }
           </div>
 
-          @if (clip.itemCount > 0 || emptyFormOpen()) {
+          <!-- Nur mit Stellungen: die leere Zwischenablage ist eine Zeile (d2-rk-ws-list-clip). -->
+          @if (clip.itemCount > 0) {
           <div class="wl-save">
             <mat-form-field appearance="outline" subscriptSizing="dynamic">
               <mat-label>{{ 'worksheets.list.nameLabel' | translate }}</mat-label>
-              <input #nameInput matInput [(ngModel)]="newName" maxlength="120"
-                     (keyup.enter)="clip.itemCount > 0 ? saveClipboard() : createEmpty()" />
+              <input matInput [(ngModel)]="newName" maxlength="120"
+                     (keyup.enter)="saveClipboard()" />
             </mat-form-field>
-            @if (clip.itemCount > 0) {
-              <button mat-flat-button color="primary" (click)="saveClipboard()"
-                      [disabled]="busy || !newName.trim()">
-                <mat-icon>save</mat-icon>{{ 'worksheets.list.saveClipboard' | translate }}
-              </button>
-              <button mat-stroked-button (click)="createEmpty()" [disabled]="busy || !newName.trim()">
-                <mat-icon>add</mat-icon>{{ 'worksheets.list.createEmpty' | translate }}
-              </button>
-            } @else {
-              <button mat-flat-button color="primary" (click)="createEmpty()" [disabled]="busy || !newName.trim()">
-                <mat-icon>add</mat-icon>{{ 'worksheets.list.createEmpty' | translate }}
-              </button>
-            }
+            <!-- Umrandet: der eine gefüllte Hauptknopf der Seite ist „Leeres Blatt“ im Kopf (DESIGN 5.4). -->
+            <button mat-stroked-button (click)="saveClipboard()" [disabled]="busy || !newName.trim()">
+              <mat-icon>save</mat-icon>{{ 'worksheets.list.saveClipboard' | translate }}
+            </button>
           </div>
           }
         </mat-card-content>
@@ -81,7 +73,7 @@
     @if (named.length === 0) {
       <mat-card class="wl-empty empty-state">
         <app-gold-icon name="worksheet" />
-        <p>{{ (themeFilter ? 'worksheets.themes.noMatch' : 'worksheets.list.empty') | translate: { theme: themeFilter } }}</p>
+        <p>{{ (themeFilter ? 'worksheets.themes.noMatch' : clipboard?.itemCount ? 'worksheets.list.empty' : 'worksheets.list.emptyStart') | translate: { theme: themeFilter } }}</p>
       </mat-card>
     } @else {
       <div class="wl-list">

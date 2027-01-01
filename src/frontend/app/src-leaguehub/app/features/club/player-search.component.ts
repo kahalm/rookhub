@@ -31,7 +31,7 @@ import { RosterPerson } from '../../core/club.models';
           }
         </ul>
       } @else if (open() && searched() && !loading()) {
-        <p class="small muted">Keine Treffer{{ all() ? '' : ' in der Liga — Häkchen setzen, um die Megabase zu durchsuchen' }}.</p>
+        <p class="small muted">Keine Treffer{{ all() ? '' : ' in der Liga – Häkchen setzen, um die Megabase zu durchsuchen' }}.</p>
       }
     </div>
   `,

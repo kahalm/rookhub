@@ -2,14 +2,21 @@ import { computed, signal } from '@angular/core';
 import { START_FEN } from '../analysis/position-setup.component';
 import { moveTokens, replayMoves, tokensUpTo, withSideToMove } from './reconstruct-moves.util';
 import { whiteToMove } from '../../shared/chess/fen-side';
+import { englishMoves, localizeSan, localizeSanText } from '../../shared/chess/keyboard-move.util';
+import { spokenNotation } from '../../shared/chess/san-notation';
 
 /**
  * Die Zugfolge im Editor eines Rekonstruktions-Teils: eingetippter Text, die Stellung davor, der Blätter-Stand
  * und die daraus nachgespielte Brett-Stellung samt erstem unmöglichen Zug. Das Brett spielt die Züge lokal
  * (chess.js) mit — geprüft wird beim Speichern vom Server.
+ *
+ * Im Textfeld stehen die Figurenbuchstaben der Oberflächensprache („Sf3", wie Platzhalter und Teileliste); Brett und
+ * Server rechnen mit den englischen ({@link english}).
  */
 export class ReconstructMovesDraft {
-  /** Eingabefeld der Zugfolge (SAN, Zugnummern erlaubt). */
+  constructor(private readonly lang: () => string | null = () => null) {}
+
+  /** Eingabefeld der Zugfolge (SAN in der Sprache der Oberfläche, Zugnummern erlaubt). */
   text = '';
   /** Die Stellung, ab der die gerade bearbeitete Zugfolge läuft (Grundstellung, wenn unbekannt). */
   readonly startFen = signal<string>(START_FEN);
@@ -67,18 +74,18 @@ export class ReconstructMovesDraft {
    */
   truncateHere(): void {
     const ply = this.plyShown();
-    this.setText(this.tokens().slice(0, ply).join(' '));
+    this.setText(this.typedTokens().slice(0, ply).join(' '));
     this.ply.set(null);
   }
 
-  /** Einen Zug hinten an die Zugfolge anhängen. */
+  /** Einen Zug (englisches SAN vom Brett) hinten an die Zugfolge anhängen. */
   append(san: string): void {
-    this.setText(`${this.text.trim()} ${san}`.trim());
+    this.setText(`${this.text.trim()} ${localizeSan(san, this.lang(), spokenNotation())}`.trim());
   }
 
   /** Letzten Zug der Eingabe zurücknehmen. */
   undoMove(): void {
-    const tokens = this.tokens();
+    const tokens = this.typedTokens();
     tokens.pop();
     this.setText(tokens.join(' '));
   }
@@ -87,9 +94,20 @@ export class ReconstructMovesDraft {
   setText(text: string): void {
     this.text = text;
     this.movesSignal.set(text);
-    const replayed = replayMoves(this.startFen(), this.tokens());
-    this.badMove.set(replayed.bad);
+    const tokens = this.tokens();
+    const { bad } = replayMoves(this.startFen(), tokens);
+    this.badMove.set(bad === null ? null : this.typedTokens()[tokens.indexOf(bad)] ?? bad);
   }
 
-  tokens(): string[] { return moveTokens(this.movesSignal()); }
+  /** Eine gespeicherte (englische) Zugfolge in das Textfeld laden. */
+  load(moves: string): void { this.setText(localizeSanText(moves, this.lang(), spokenNotation())); }
+
+  /** Der Zugtext mit englischen Figurenbuchstaben, wie ihn der Server speichert. */
+  english(): string { return englishMoves(this.movesSignal(), this.lang()); }
+
+  /** Die Züge in englischer Schreibweise. */
+  tokens(): string[] { return moveTokens(this.english()); }
+
+  /** Dieselben Züge, wie sie im Textfeld stehen. */
+  private typedTokens(): string[] { return moveTokens(this.movesSignal()); }
 }

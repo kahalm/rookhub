@@ -114,7 +114,6 @@ export function bestFormat(width: number, height: number, current?: SlideFormat)
     .edge mat-icon { flex: none; width: 40px; height: 40px; font-size: 40px; }
     .edge.prev { left: 0; }
     .edge.next { right: 0; }
-    .step:disabled, .edge:disabled { opacity: 0.35; cursor: default; }
     @media (max-width: 799.98px) {
       :host(.stage) { grid-template: 'track track track' minmax(0, 1fr) 'back dots on' auto / 48px minmax(0, 1fr) 48px; }
       :host(.stage) .segments { justify-content: center; }
@@ -127,6 +126,10 @@ export function bestFormat(width: number, height: number, current?: SlideFormat)
       .step mat-icon { display: block; flex: none; width: 32px; height: 32px; font-size: 32px; }
       .end { grid-area: track; align-self: end; justify-self: center; padding: 0 0 var(--yr-end-bottom); z-index: 1; }
     }
+    /* Gesperrt gedämpft statt durchscheinend (DESIGN 7), auf der schwarzen Bühne mindestens 4,5:1. Steht hinter der Handy-Regel,
+       sonst nähme .step.on dort die volle Farbe. */
+    .step:disabled, .edge:disabled { background: transparent; color: color-mix(in srgb, var(--yr-accent) 72%, black); border-style: dashed;
+      border-color: currentColor; cursor: default; }
     @media (prefers-reduced-motion: no-preference) {
       .slide.play ::ng-deep .yr-graphic { animation: yr-build 0.9s ease-out backwards; }
     }

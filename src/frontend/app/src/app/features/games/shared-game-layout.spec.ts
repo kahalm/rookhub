@@ -101,7 +101,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   describe('Kopf im echten Fenster (d15)', () => {
     const MENU = '<button class="game-menu" style="width:48px;height:48px">⋮</button>';
     const btn = (cls: string, width: number) => `<button class="${cls}" style="width:${width}px;height:40px">x</button>`;
-    const REASON = '<p class="analyze-no-engine">Gerade steht keine Engine bereit — versuch es später noch einmal.</p>';
+    const REASON = '<p class="analyze-no-engine">Gerade steht keine Engine bereit – versuch es später noch einmal.</p>';
     const PLAYERS = `<span class="pl"><strong>spielerin1</strong><span class="elo"> (Elo 1706)</span></span> –
       <span class="pl"><strong>langername2024</strong><span class="elo"> (Elo 1689)</span></span>`;
 
@@ -125,6 +125,16 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
       expect(m.r.height).toBeLessThanOrEqual(2 * 12 * 1.6);
       expect(m.r.width).toBeLessThanOrEqual(280);
     });
+
+    for (const width of [1366, 1920]) {
+      it(`${width} px: mit Sperrgrund steht „Partie analysieren“ 8 px neben beiden Nachbarn`, () => {
+        const m = measure(width, btn('room', 220) + `<div class="analyze-wrap"><button class="analyze" style="min-width:181px;height:40px">x</button>${REASON}</div>` + btn('sum', 230),
+          q => ({ l: q('.room'), b: q('.analyze'), r: q('.sum'), reason: q('.analyze-no-engine') }));
+        expect(m.b.left - m.l.right).toBeCloseTo(8, 0);
+        expect(m.r.left - m.b.right).toBeCloseTo(8, 0);
+        expect(m.reason.height).toBeLessThanOrEqual(2 * 12 * 1.6);
+      });
+    }
 
     it('820 px: der wartende Status steht auf der Mitte der Knöpfe', () => {
       const m = measure(820, btn('blind', 148) + '<span class="wait" style="display:inline-block;height:18px">Zusammenfassung …</span>',

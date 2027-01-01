@@ -131,15 +131,15 @@ describe('Figurenbuchstaben der Oberflächensprache', () => {
           frequency: 0.15, opening: 'Ruy Lopez', eco: 'C60' }] } as never);
       fixture.changeDetectorRef.markForCheck();
       fixture.detectChanges();
-      expect(text(el, '.hole .move')).toBe('3. Lb5');
-      expect(text(el, '.hole-path')).toBe('1. e4 e5 2. Sf3 Sc6');
+      expect(text(el, '.hole .move')).toBe('3.Lb5');
+      expect(text(el, '.hole-path')).toBe('1.e4 e5 2.Sf3 Sc6');
     });
 
     it('geteilte Linie: letzter Zug in der Linienauswahl; ein Zug im Titel bleibt stehen', () => {
       const { c } = make(SharedLineComponent, 'de');
       c.loadPgn('[Event "Najdorf 6.Bg5"]\n\n1. e4 e5 2. Nf3 *\n\n[Event "B"]\n\n1. e4 Nf6 *\n');
-      expect(c.lineLabel(0)).toBe('1. Najdorf 6.Bg5 — 2. Sf3');
-      expect(c.lineLabel(1)).toBe('2. B — 1…Sf6');
+      expect(c.lineLabel(0)).toBe('1. Najdorf 6.Bg5 – 2.Sf3');
+      expect(c.lineLabel(1)).toBe('2. B – 1…Sf6');
     });
   });
 
@@ -174,7 +174,7 @@ describe('Figurenbuchstaben der Oberflächensprache', () => {
         id: 5, white: 'A', black: 'B', whiteElo: null, blackElo: null, result: '1-0', year: 1990, event: 'Turnier', ply: 2,
         nextSan: 'Nf3', path: null }] });
       fixture.detectChanges();
-      expect(text(el, '.pg-meta')).toBe('1–0 · 1990 · Turnier · 2. Sf3');
+      expect(text(el, '.pg-meta')).toBe('1–0 · 1990 · Turnier · 2.Sf3');
     }));
 
     it('„In welchen Partien?“: „Rd1“ im Turniernamen ist eine Runde und bleibt stehen', fakeAsync(() => {
@@ -186,7 +186,7 @@ describe('Figurenbuchstaben der Oberflächensprache', () => {
         { ...game, nextSan: 'Bb5' }, { ...game, id: 6, nextSan: null },
         { ...game, id: 7, result: null, year: null, event: null, nextSan: 'Rg1' }] });
       fixture.detectChanges();
-      expect(texts(el, '.pg-meta')).toEqual(['1–0 · 1990 · Open Rd1 · 2. Fb5', '1–0 · 1990 · Open Rd1', '2. Bg1']);
+      expect(texts(el, '.pg-meta')).toEqual(['1–0 · 1990 · Open Rd1 · 2.Fb5', '1–0 · 1990 · Open Rd1', '2.Bg1']);
     }));
   });
 
@@ -235,7 +235,7 @@ describe('Figurenbuchstaben der Oberflächensprache', () => {
       state.next({ fen: NACH_E5, depth: 9, running: true, nodes: 1, nps: 1, lines: [
         { multipv: 1, depth: 9, scoreType: 'cp', score: 20, evalText: '+0.20', pvUci: ['g1f3'] }] });
       fixture.detectChanges();
-      expect(text(el, '.reply')).toBe('· Antwort 2. Sf3');
+      expect(text(el, '.reply')).toBe('· Antwort 2.Sf3');
     });
 
     it('Ähnliche Meisterpartien: gemeinsame Züge und Abzweigung', () => {

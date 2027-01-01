@@ -803,6 +803,19 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     });
   });
 
+  it('Handy: „Zurück“ ist nur der Pfeil neben dem Titel, keine eigene Zeile', async () => {
+    const { el, detect } = await render({ canManage: false });
+    await useRealTranslations('de');
+    detect();
+    for (const width of [390, 360]) inFrame(el, width, root => {
+      const back = root.querySelector('.back-btn')!.getBoundingClientRect(), title = root.querySelector('.page-title')!.getBoundingClientRect();
+      expect(back.width).toBeGreaterThanOrEqual(44);
+      expect(back.width).toBeLessThan(60);
+      expect(title.left).withContext(width + ' px').toBeGreaterThanOrEqual(back.right);
+      expect(title.top).toBeLessThan(back.bottom);
+    });
+  });
+
   it('nur technische Schlagwörter → keine Zeile „Schlagwörter"', async () => {
     const { el } = await render({ tags: 'personal' });
     expect(el.querySelector('dd.tag-list')).toBeNull();
@@ -834,6 +847,13 @@ describe('CourseDetailComponent Kopf (gerendert)', () => {
     expect(el.querySelector('.head-card .actions .browse-btn')!.hasAttribute('mat-flat-button')).toBeTrue();
   });
 
+  // Durchklicken 31.12.2026: auf der Kursseite stand „Linien auf der Kursseite hinzufügen“.
+  it('eigener leerer Kurs: der Kopf verweist nicht auf die Seite, auf der man schon ist', async () => {
+    const empty = { puzzleCount: 0, solvedCount: 0, progressPercent: 0, totalLines: 0, infoLineCount: 0, chapters: [] };
+    expect((await render({ ...empty, canManage: true })).el.querySelector('.head-card .empty-note')).toBeNull();
+    TestBed.resetTestingModule();
+    expect((await render({ ...empty, canManage: false })).el.querySelector('.head-card .empty-note')!.textContent).toContain('courses.emptyCourse.noLines');
+  });
 
   it('Kurs mit Aufgaben: Fortschritt und „Sequenziell" als Hauptknopf bleiben', async () => {
     const { el } = await render({ chapters: [chapter({ quizCount: 3 }), chapter({ name: 'Info', quizCount: 0 })] });

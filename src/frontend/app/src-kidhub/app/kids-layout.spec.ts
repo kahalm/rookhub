@@ -62,7 +62,7 @@ function layoutAt(page: Page, w: number, h: number): Layout {
   try {
     const doc = frame.contentDocument!;
     doc.open();
-    doc.write(`<!doctype html><html><head><style>${page.css}</style><style>html { scrollbar-width: none; }</style></head>`
+    doc.write(`<!doctype html><html style="scrollbar-gutter:auto"><head><style>${page.css}</style><style>html { scrollbar-width: none; }</style></head>`
       + `<body>${page.html}</body></html>`);
     doc.close();
     const rect = (el: Element): Box => {
@@ -369,7 +369,7 @@ describe('KidHub: Aufgabenseite je Fenstergroesse', () => {
         try {
           const doc = frame.contentDocument!;
           doc.open();
-          doc.write(`<!doctype html><html><head><style>${page.css}</style></head><body style="margin:0">${page.html}</body></html>`);
+          doc.write(`<!doctype html><html style="scrollbar-gutter:auto"><head><style>${page.css}</style></head><body style="margin:0">${page.html}</body></html>`);
           doc.close();
           return { page: doc.querySelector(sel)!.getBoundingClientRect().width, top: doc.querySelector('header.top')!.getBoundingClientRect().width };
         } finally {

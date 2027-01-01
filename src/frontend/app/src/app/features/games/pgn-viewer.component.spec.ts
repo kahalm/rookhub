@@ -10,6 +10,7 @@ import { GameReviewComponent } from './game-review.component';
 import { READING_FRAME, ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { PHONE_QUERY } from '../../shared/layout/wide-media';
 import { PgnViewerComponent } from './pgn-viewer.component';
+import { inFrame } from '../../testing/phone-frame';
 
 /** Die Auswertung fragt zweimal: schnell ohne Buchzüge (`?book=0`), danach einmal voll (0.664.0) — beide bekommen dieselbe Antwort. */
 function flushEvals(http: HttpTestingController, url: string, body: object): void {
@@ -95,6 +96,40 @@ describe('PgnViewerComponent', () => {
     fixture.componentInstance.selectGame(1);
     fixture.detectChanges();
     expect(el.querySelector('.game-info .date')).toBeNull();
+  });
+
+  it('d16: Kopf englisch mit Monatswort, Turnier und Datum als Punkt-Gruppe; ohne beide keine Gruppe', async () => {
+    const fixture = await setup({ pgn: '[Event "x"]\n[White "a"]\n[Black "b"]\n[Date "2024.01.28"]\n\n1. e4 *\n\n[White "c"]\n[Black "d"]\n\n1. d4 *' });
+    TestBed.inject(TranslateService).use('en');
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const meta = el.querySelector('.game-info .meta')!;
+    expect(meta.classList).toContain('rh-dots');
+    expect(Array.from(meta.children, c => c.textContent)).toEqual(['x', 'Jan 28, 2024']);
+    fixture.componentInstance.selectGame(1);
+    fixture.detectChanges();
+    expect(el.querySelector('.game-info .meta')).toBeNull();
+  });
+
+  it('d16: Tablet hochkant einspaltig — der ganze Inhalt rollt mit Weiterscroll-Schatten, das Brett nutzt die Breite', async () => {
+    const fixture = await setup({ pgn: '[White "a"]\n[Black "b"]\n\n1. e4 e5 *' });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    document.body.appendChild(el);
+    try {
+      const m = inFrame(el, 820, root => {
+        const body = root.querySelector<HTMLElement>('.viewer-body')!;
+        const cs = body.ownerDocument.defaultView!.getComputedStyle(body);
+        const board = cs.getPropertyValue('--board-size');
+        const probe = body.ownerDocument.createElement('div');
+        probe.style.width = 'var(--board-size)';
+        body.appendChild(probe);
+        return { attach: cs.backgroundAttachment, overflow: cs.overflowY, board: probe.getBoundingClientRect().width, raw: board };
+      }, 1180);
+      expect(m.overflow).toBe('auto');
+      expect(m.attach).toBe('local, scroll');
+      expect(m.board).withContext(m.raw).toBeGreaterThan(560);
+    } finally { el.remove(); }
   });
 
   it('d15: neben dem Brett rollt die Zugliste im Kasten mit Weiterscroll-Schatten, der aktive Zug kommt ins Bild', async () => {

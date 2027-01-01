@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -51,7 +52,7 @@ function storedLevel(): number {
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule,
+    NgTemplateOutlet, RouterLink, MatButtonModule, MatButtonToggleModule, MatFormFieldModule, MatIconModule, MatProgressBarModule, MatSelectModule,
     MatCheckboxModule, MatSliderModule, PlanRulesViewComponent, PlanSetupsViewComponent, PlanCompareViewComponent, PlanPinTrayComponent,
     TranslatePipe, HelpHintComponent, IconLabelDirective, LoadErrorComponent, LoadingSpinnerComponent, SanPipe, CountPipe,
     PlanPieceViewComponent, PlanOrphansComponent,
@@ -92,6 +93,12 @@ export class RepertoirePlansComponent {
   readonly levelMax = PLAN_LEVEL_MAX;
   /** Wort zur Reglerstellung (Zeile unter dem Regler und Vorleser). */
   readonly levelText = (value: number): string => this.translate.instant('plans.level.value.' + (value - PLAN_LEVEL_MIN));
+
+  /** Der Regler steht nur in den Ansichten, in denen er wirkt. */
+  readonly hasLevel = computed(() => this.view() === 'pieces' || this.view() === 'rules');
+  readonly hasTools = computed(() => this.hasLevel() || this.chapter()?.hasVariations === true);
+  /** Aufklappknopf im niedrigen Fenster; sonst steht die Leiste immer da. */
+  readonly toolsOpen = signal(false);
 
   /** Der gemeinsame Anfang aller Linien als Zugfolge („alle nach 1.d4 Sf6 …“). */
   readonly common = computed(() => {

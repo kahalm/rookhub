@@ -16,7 +16,7 @@ NICHTS: das Brett darf sich beim Navigieren nie bewegen, das ist die Regel. Spec
 **Partienliste (`features/games/games-list.component.ts`, 0.515.0)**: je Partie kommt `analysis` (Stand der verknüpften
 Analyse) mit der Liste. `analysisState` → `none` (Knopf; auch `failed` — der Knopf lädt zum Neuversuch), `running`
 (statt des Knopfs `.progress` mit „NN %", derselbe Platz wie ein Icon-Knopf, damit die Zeile nicht springt), `done` (kein
-Knopf; `.accuracy` „♔ 87 % · ♚ 72 %" in der Meta-Zeile, `—` für eine Seite ohne bewertbaren Zug). Nachgefragt wird
+Knopf; `.accuracy` „□ 87 % · ■ 72 %" mit denselben Farbquadraten wie an den Spielernamen, keine Königszeichen, `—` für eine Seite ohne bewertbaren Zug). Nachgefragt wird
 alle `ANALYSIS_POLL_MS` (10 s) NUR, solange irgendeine Partie läuft (`schedulePoll` nach jedem Laden und nach dem
 Einwurf) — sonst ruht die Liste. Die Genauigkeit rechnet der SERVER (`GameAccuracy`), die Liste rechnet nichts.
 `GameAnalysisService.list(true)` (Seite „Partie-Analysen") nimmt die Partie-Analysen mit; die Punktepartie-Seite ruft
@@ -57,7 +57,7 @@ Live-Engine, laufen ⏮ ◀ ▶ ⏭ (und ← →, Tipp aufs Brett) durch SIE (`n
 Knöpfe, Tasten und Tipp): ⏮ an ihren Anfang (`LiveEngineSession.toStart`, die Züge bleiben), ⏭ an ihr Ende, am Variantenende
 ist ▶ gesperrt statt in die Partie zu springen. Die Live-Leiste zeigt dort nur „Zurück zur Partie" (`[steps]="false"`); im
 Fehler-Training behält sie „Zug zurück/vor" (dort gibt es keine Knöpfe unter dem Brett). Anordnung jetzt auch am PC wie am
-Handy: Drehen · ⏮ ‖ ◀ ▶ ‖ ⏭ · Live · ⋮, ◀ ▶ groß, ⏮/⏭ mit 20 px Abstand — dicht daneben verklickte man sich.
+Handy: ⏮ ‖ ◀ ▶ ‖ ⏭ · Live · „+" · ⋮ (Drehen steht seit 1.239.0 in der Brettzeile), ◀ ▶ groß, ⏮/⏭ mit 20 px Abstand — dicht daneben verklickte man sich.
 
 **Rückblick-Tabelle: Klasse anklicken = hinspringen** (0.688.0, Wunsch 2026-10-06): das Symbol im Tabellenkopf (!!, ?, ✓ …)
 springt zum nächsten Zug dieser Klasse NACH dem aktuellen (beide Farben), die Zahl darunter nur zu Zügen dieser Farbe; danach

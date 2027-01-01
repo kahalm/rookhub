@@ -14,6 +14,7 @@ import { EndgameGuideDiagramComponent } from './endgame-guide-diagram.component'
 import { EndgameGuideExampleComponent } from './endgame-guide-example.component';
 import { EndgameGuideService, guideLang } from './endgame-guide.service';
 import { shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../shared/shortcuts/shortcut.service';
 
 export interface EndgameGuideData {
   /** Einheit des Inhalts (`themeGuide`, `duelGuide`). */
@@ -123,7 +124,10 @@ export class EndgameGuideDialogComponent {
   /** Aus der Sicht des Lernenden. */
   protected readonly flipped = computed(() => this.unit()?.example.side === 'b');
 
-  constructor() { this.load(); }
+  constructor() {
+    offerShortcuts(() => this.examples().length ? ['previous', 'next'] : []);
+    this.load();
+  }
 
   load(): void {
     this.failed.set(false);

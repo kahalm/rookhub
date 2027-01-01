@@ -53,7 +53,7 @@ public sealed class TrainingLessonShares(AppDbContext db)
         var now = DateTime.UtcNow;
         var active = await db.TrainingLessonShares.CountAsync(s => s.LessonId == lessonId && s.RevokedAt == null && s.ExpiresAt > now, ct);
         if (active >= MaxActivePerLesson)
-            throw new DomainValidationException($"Höchstens {MaxActivePerLesson} aktive Links je Eintrag — bitte zuerst einen widerrufen.");
+            throw new DomainValidationException($"Höchstens {MaxActivePerLesson} aktive Links je Eintrag – bitte zuerst einen widerrufen.");
         var share = new TrainingLessonShare
         {
             LessonId = lessonId,

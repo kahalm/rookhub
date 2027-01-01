@@ -12,6 +12,14 @@ import { TranslatePipe } from '@ngx-translate/core';
 import { forkJoin, of } from 'rxjs';
 import { RepertoireTrainingService, SrLevel } from './repertoire-training.service';
 
+/** Übersetzungsschlüssel je Einheit: Einzahl, Mehrzahl. */
+const UNIT_KEYS: Record<SrLevel['unit'], readonly [string, string]> = {
+  h: ['srConfig.unit.hOne', 'srConfig.unit.h'],
+  d: ['common.day', 'common.days'],
+  w: ['srConfig.unit.wOne', 'srConfig.unit.w'],
+  mo: ['srConfig.unit.moOne', 'srConfig.unit.mo'],
+};
+
 /**
  * Bearbeitet die 9 SR-Intervalle: entweder die globalen Nutzer-Defaults oder — bei aktivem Schalter
  * — einen pro-Repertoire-Override. Richtig → nächste Stufe, falsch → Stufe 1; das Intervall der
@@ -27,7 +35,7 @@ import { RepertoireTrainingService, SrLevel } from './repertoire-training.servic
   ],
   template: `
     <h2 mat-dialog-title>{{ 'srConfig.title' | translate }}</h2>
-    <mat-dialog-content>
+    <mat-dialog-content class="rh-scroll-hint">
       @if (loading) {
         <div class="load"><mat-spinner diameter="32"></mat-spinner></div>
       } @else {
@@ -45,10 +53,9 @@ import { RepertoireTrainingService, SrLevel } from './repertoire-training.servic
               </mat-form-field>
               <mat-form-field appearance="outline" class="unit" subscriptSizing="dynamic">
                 <mat-select [(ngModel)]="lvl.unit">
-                  <mat-option value="h">{{ 'srConfig.unit.h' | translate }}</mat-option>
-                  <mat-option value="d">{{ 'common.days' | translate }}</mat-option>
-                  <mat-option value="w">{{ 'srConfig.unit.w' | translate }}</mat-option>
-                  <mat-option value="mo">{{ 'srConfig.unit.mo' | translate }}</mat-option>
+                  <!-- Geschlossen passt die Einheit zur Zahl daneben („1 Woche“), die Liste bleibt in der Mehrzahl (DESIGN 5.13). -->
+                  <mat-select-trigger>{{ unitKey(lvl) | translate }}</mat-select-trigger>
+                  @for (u of units; track u) { <mat-option [value]="u">{{ unitKeys[u][1] | translate }}</mat-option> }
                 </mat-select>
               </mat-form-field>
             </div>
@@ -79,6 +86,8 @@ import { RepertoireTrainingService, SrLevel } from './repertoire-training.servic
   `],
 })
 export class SrConfigDialogComponent implements OnInit {
+  readonly units: readonly SrLevel['unit'][] = ['h', 'd', 'w', 'mo'];
+  readonly unitKeys = UNIT_KEYS;
   loading = true;
   saving = false;
   override = false;
@@ -106,6 +115,8 @@ export class SrConfigDialogComponent implements OnInit {
       error: () => { this.loading = false; },
     });
   }
+
+  unitKey(l: SrLevel): string { return UNIT_KEYS[l.unit][Number(l.value) === 1 ? 0 : 1]; }
 
   onToggle(): void {
     // Beim Umschalten die passende Ausgangsbasis in die editierbaren Felder laden.

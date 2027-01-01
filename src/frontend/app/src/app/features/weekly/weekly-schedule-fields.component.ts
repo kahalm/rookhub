@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, model } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { DateAdapter, MAT_DATE_FORMATS, MatDateFormats } from '@angular/material/core';
+import { MAT_DATE_FORMATS, MatDateFormats } from '@angular/material/core';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatTimepickerModule } from '@angular/material/timepicker';
 import { TranslatePipe } from '@ngx-translate/core';
-import { LOCALE_DATE_FORMATS, LocaleNativeDateAdapter, dateFieldOrder, parseYmd } from '../../shared/date-field/locale-date-adapter';
+import { LOCALE_DATE_FORMATS, LOCALE_DATE_PROVIDERS, LocaleNativeDateAdapter, dateFieldOrder, parseYmd } from '../../shared/date-field/locale-date-adapter';
 
 // Adapter + Reihenfolge seit b1-rk-edit-datum-us-format geteilt (shared/date-field); hier weiter exportiert.
 export { dateFieldOrder, LocaleNativeDateAdapter };
@@ -40,7 +40,7 @@ const valid = (d: Date | null): d is Date => !!d && !isNaN(d.getTime());
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FormsModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatTimepickerModule, TranslatePipe],
   providers: [
-    { provide: DateAdapter, useClass: LocaleNativeDateAdapter },
+    ...LOCALE_DATE_PROVIDERS,
     { provide: MAT_DATE_FORMATS, useValue: WEEKLY_DATE_FORMATS },
   ],
   template: `

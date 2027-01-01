@@ -159,7 +159,7 @@ describe('ClubHub-Gruppen', () => {
     it('Trainingstagebuch: je Einheit Thema und „was wurde gemacht", die neueste zuerst', async () => {
       const fixture = await open(GROUP());
       const entries = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.diary > .notes > li'));
-      expect(entries.map(li => li.querySelector('a')!.textContent)).toEqual(['Freitag, 25. September 2026', 'Freitag, 18. September 2026']);
+      expect(entries.map(li => li.querySelector('a')!.textContent)).toEqual(['Fr 25.09.2026', 'Fr 18.09.2026']);
       expect(entries[0].textContent).toContain('1 von 2 da');
       expect(entries[0].textContent).toContain('Kein Thema eingetragen.');
       expect(entries[0].querySelector('ch-session-photos .photos li')).not.toBeNull();     // Vorschaubild dabei

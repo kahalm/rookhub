@@ -88,6 +88,7 @@ import { moveName } from '../../shared/board-view/move-name';
 import { BoardArrow, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { TABLEBASE_MAX_PIECES, tablebasePieceCount } from './tablebase.service';
 import { parseCalCsl } from '../../shared/pgn-viewer/pgn-shapes';
+import { wrongSideInCheck } from '../../shared/chess/legal-moves';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
@@ -312,7 +313,7 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   }
 
   ngOnInit(): void {
-    const p = readAnalysisParams(this.route.snapshot.queryParamMap, fen => this.isValidFen(fen));
+    const p = this.readParams(this.route.snapshot.queryParamMap);
     this.clubEntry = p.clubEntry;
     this.clubEntryId = p.clubId;
     this.applyRouteParams(p);
@@ -337,7 +338,7 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
     const key = analysisLoadKey(map);
     if (key === this.loadKey) return;
     this.loadKey = key;
-    const p = readAnalysisParams(map, fen => this.isValidFen(fen));
+    const p = this.readParams(map);
     this.historySaver.flush();
     this.historySaver.newSession();
     this.endStudy();
@@ -352,6 +353,16 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
     const state = this.router.currentNavigation?.()?.extras?.state ?? window.history.state;
     this.loadInitialPosition(p, titleHintFromState(state) ?? titleHintFromQuery(map));
     this.cdr.markForCheck();
+  }
+
+  /** Adresse lesen. Eine unlesbare `?fen=` wird gemeldet: Sonst steht statt der geteilten Stellung wortlos die Grundstellung da.
+   *  `get` statt `instant`: Beim Kaltstart über den Link ist die Sprachdatei noch unterwegs. */
+  private readParams(map: ParamMap): AnalysisRouteParams {
+    const p = readAnalysisParams(map, fen => this.isValidFen(fen));
+    if (map.get('fen')?.trim() && !p.fen) {
+      this.translate.get('analysis.invalidFen').subscribe((text: string) => this.snackbar.show(text, { action: 'common.ok', duration: 5000 }));
+    }
+    return p;
   }
 
   /** Vorgaben der Adresse übernehmen. Von der Auftragsseite: Engine + Suchparameter des Auftrags, damit hier
@@ -1053,7 +1064,15 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   }
 
   // ---- Stellung aufbauen (Brett-Editor) ----
-  startEditing(): void { this.spar.abortMaia(); this.editing = true; }
+  startEditing(): void {
+    this.spar.abortMaia();
+    this.editing = true;
+    // Der Knopf steht unten bei FEN und PGN, der Editor oben: ohne Sprung sah man links nur eine leere Fläche.
+    setTimeout(() => {
+      const editor = document.querySelector('app-position-setup');
+      if (editor && editor.getBoundingClientRect().top < 0) editor.scrollIntoView({ block: 'start' });
+    });
+  }
   onSetupApply(fen: string): void {
     this.editing = false;
     this.historySaver.newSession();
@@ -1064,7 +1083,8 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   loadFen(): void {
     const fen = this.fenInput.trim();
     if (!fen) return;
-    if (!this.isValidFen(fen)) { this.snackbar.show(this.translate.instant('analysis.invalidFen'), { action: 'common.ok', duration: 2500 }); return; }
+    const problem = !this.isValidFen(fen) ? 'analysis.invalidFen' : wrongSideInCheck(fen) ? 'analysis.setup.wrongSideInCheck' : null;
+    if (problem) { this.snackbar.show(this.translate.instant(problem), { action: 'common.ok', duration: 5000 }); return; }
     this.historySaver.newSession();
     this.fenInput = '';
     this.resetToStart(fen);
@@ -1151,7 +1171,7 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   // ---- Analyse-Verlauf ----
 
   openHistory(): void {
-    this.dialog.open(AnalysisHistoryDialogComponent, { width: '560px', maxWidth: '96vw' }).afterClosed()
+    this.dialog.open(AnalysisHistoryDialogComponent, { width: '560px', maxWidth: '94vw' }).afterClosed()
       .subscribe((e: AnalysisHistoryEntry | undefined) => { if (e) this.openHistoryEntry(e); });
   }
 

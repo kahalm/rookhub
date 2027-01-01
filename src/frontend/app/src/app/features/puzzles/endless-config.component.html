@@ -25,7 +25,7 @@
               <span>{{ 'endless.config.unfinishedRunTitle' | translate }} {{ 'endless.config.runLevel' | translate:{ level: game.level + 1 } }}</span>
               <span>{{ 'endless.config.runSolved' | translate:{ solved: game.solved } }}</span>
               <span>{{ 'endless.config.runLives' | translate:{ lives: game.lives } }}</span>
-              <span>{{ 'endless.config.runBest' | translate:{ max: game.maxRatingReached } }}</span>
+              @if (game.solved > 0) { <span>{{ 'endless.config.runBest' | translate:{ max: game.maxRatingReached } }}</span> }
               @if (resumeTimeLeft(game); as left) { <span>{{ 'endless.timed.resumeLeft' | translate:{ time: left } }}</span> }
             </span>
           </div>
@@ -139,7 +139,7 @@
              reservierten Einzeiler heraus und überlappte den „Alle löschen"-Knopf. -->
         <mat-form-field appearance="outline" class="themes-field" subscriptSizing="dynamic">
           <mat-label>{{ 'endless.config.themes' | translate }}</mat-label>
-          <mat-chip-grid #themeChips [disabled]="!!config().worstTags" aria-label="Themen">
+          <mat-chip-grid #themeChips [disabled]="!!config().worstTags" [attr.aria-label]="'endless.config.themes' | translate">
             @for (theme of selectedThemes; track theme) {
               <mat-chip-row (removed)="removeTheme(theme)" [removable]="!config().worstTags">
                 {{ theme | puzzleTheme }}
@@ -156,7 +156,7 @@
                    [matAutocomplete]="themeAuto"
                    [matChipInputSeparatorKeyCodes]="themeSeparatorKeys"
                    [disabled]="!!config().worstTags"
-                   [placeholder]="'endless.config.themesPlaceholder' | translate"
+                   [placeholder]="selectedThemes.length ? '' : ('endless.config.themesPlaceholder' | translate)"
                    (matChipInputTokenEnd)="onThemeInputTokenEnd($event)">
           </mat-chip-grid>
           <mat-autocomplete #themeAuto="matAutocomplete" (optionSelected)="onThemeSelected($event); themeInputEl.value = ''">

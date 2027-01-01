@@ -64,7 +64,7 @@
               </div>
             }
             <app-analysis-board [fen]="boardFen" [orientation]="orientation" [turnColor]="turnColor" [dests]="dests"
-                                [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes" (moveMade)="onMove($event)" [flippable]="true" (flip)="flip()"
+                                [lastMove]="lastMove" [check]="isCheck" [shapes]="shapes" (moveMade)="onMove($event)" [flippable]="true" [fenTool]="true" (flip)="flip()"
                                 [userShapes]="userShapes" [drawColor]="color(state.me)" [extraBrushes]="extraBrushes"
                                 [drawEnabled]="state.canEdit && !onLocal && !state.privateTry" (userShapesChange)="onUserShapes($event)" />
           </div>
@@ -127,7 +127,7 @@
                 {{ 'analysisRoom.name.join' | translate }}
               </button>
             </form>
-            <p class="lead">{{ 'analysisRoom.name.hint' | translate }}</p>
+            <p class="lead" role="status">{{ (nameInput.trim() ? 'analysisRoom.name.hint' : 'analysisRoom.name.need') | translate }}</p>
           </section>
         }
         @if (engineActive || engineFailed) {

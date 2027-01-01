@@ -68,6 +68,8 @@ describe('LichessLiveComponent (Lichess-Übertragung live, 1.068.0)', () => {
     http.expectOne('/api/live-boards/lichess/b0ACq4LF').flush(PAGE);
     tick();
     expect(el().querySelector('h1')?.textContent).toContain('FIDE World Chess Championship 2026');
+    const title = getComputedStyle(el().querySelector('h1')!);
+    expect([title.fontSize, title.fontWeight]).withContext('wie „Live-Bretter“').toEqual(['22.4px', '500']);
     expect(el().querySelector('.ll-wait')?.textContent).toContain('Gukesh D – Sindarov, Javokhir');
     expect(el().querySelector<HTMLAnchorElement>('.ll-sources a')!.href).toBe('https://lichess.org/broadcast/-/-/b0ACq4LF');
     const es = FakeEventSource.last();

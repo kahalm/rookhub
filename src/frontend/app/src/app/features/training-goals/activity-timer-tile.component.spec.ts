@@ -76,6 +76,14 @@ describe('ActivityTimerTileComponent', () => {
     discardPeriodicTasks();
   }));
 
+  it('die Rückfrage zum Verwerfen nennt die Handlung statt „OK“ (Durchklicken 31.12.2026)', () => {
+    const { c, confirm } = make({}, false);
+    c.running = running;
+    c.discard();
+    expect(confirm.ask).toHaveBeenCalledOnceWith('trainingGoals.timer.discardConfirm', undefined, { confirm: 'trainingGoals.timer.discard' });
+    expect(c.running).toBe(running);
+  });
+
   it('starts without replace when nothing is known to run', () => {
     const { c, goalsStub, confirm } = make({});
     c.start(preset);
@@ -88,7 +96,7 @@ describe('ActivityTimerTileComponent', () => {
       throwError(() => ({ status: 409, error: { message: 'running', timer: running } })), of({ ...running, label: 'Buch' }));
     const { c, confirm } = make({ startTimer });
     c.start(preset);
-    expect(confirm.ask).toHaveBeenCalledWith('trainingGoals.timer.replaceConfirm');
+    expect(confirm.ask).toHaveBeenCalledWith('trainingGoals.timer.replaceConfirm', undefined, { confirm: 'trainingGoals.timer.replace' });
     expect(startTimer.calls.argsFor(1)).toEqual([{ presetId: 3 }, true]);
     expect(c.running?.label).toBe('Buch');
     c.ngOnDestroy();
@@ -102,5 +110,24 @@ describe('ActivityTimerTileComponent', () => {
     expect(startTimer).toHaveBeenCalledTimes(1);
     expect(c.running?.label).toBe('Coaching');
     c.ngOnDestroy();
+  });
+
+  it('Vorlagen-Knopf: links vor dem Symbol so viel Luft wie rechts hinter dem Text', () => {
+    const goals = { getTimer: () => of(null), listPresets: () => of([preset]) };
+    TestBed.configureTestingModule({
+      imports: [ActivityTimerTileComponent],
+      providers: [provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: TrainingGoalService, useValue: goals }, { provide: ConfirmService, useValue: {} }],
+    });
+    const fixture = TestBed.createComponent(ActivityTimerTileComponent);
+    const c = fixture.componentInstance;
+    c.loading = false;
+    c.presets = [preset];
+    fixture.changeDetectorRef.detectChanges();
+    const icon = (fixture.nativeElement as HTMLElement).querySelector('.preset-chip mat-icon')!;
+    document.body.appendChild(fixture.nativeElement);
+    expect(getComputedStyle(icon).marginLeft).toBe('0px');
+    fixture.nativeElement.remove();
+    fixture.destroy();
   });
 });

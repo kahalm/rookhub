@@ -4,12 +4,19 @@
     /* Am Handy der Umschalter Abfragen/Lernen in eigener Zeile unter dem Titel (je 50 %), die Icon-Knöpfe danach —
        neben „Zurück" drückte er den Titel auf zwei Zeilen und klebte am rechten Rand. */
     @media (max-width: 599.98px) {
+      .trainer { max-width: none; padding-inline: 16px; }
       .bar { row-gap: 8px; }
       .bar .mode-toggle { order: 1; flex: 1 1 100%; }
       .bar .mode-toggle mat-button-toggle { flex: 1 1 50%; }
       /* Reihenfolge im ⋮, das ⋮ in der Titelzeile — so bleibt unter dem Brett Platz für Kommentar und Aufgabe.
          Nie ein Knopf allein in einer eigenen Zeile (DESIGN 5.2/5.5); der Titel (flex 1, min-width 0) kürzt sich. */
       .bar > .order-btn { display: none; }
+    }
+    /* Bis 768 px steht nur der Pfeil da: der Name des Repertoires braucht den Platz. */
+    @media (max-width: 768px) {
+      .back { flex: none; min-width: 44px; padding: 0 10px; }
+      .back mat-icon { margin: 0; }
+      .back span { display: none; }
     }
     @media (min-width: 600px) { .order-item { display: none; } }
     /* Beide Knöpfe nebeneinander kürzten den Repertoirenamen bis 1120 px auf wenige Buchstaben. */
@@ -61,16 +68,19 @@
     :host { --trainer-board: 100%; --trainer-side: 720px; }
     .play { display: flex; flex-direction: column; gap: 16px; }
     .board-col { width: min(100%, var(--trainer-board)); margin: 0 auto; }
-    .board-nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 8px; }
-    .switches, .steps { display: flex; }
-    .steps { gap: 4px; }
+    .board-nav { display: grid; grid-template-columns: minmax(max-content, 1fr) auto 1fr; align-items: center; margin-top: 8px; }
+    .switches, .steps { display: flex; gap: 4px; }
     .reading-switch, .comments-toggle { flex: none; }
     .reading-switch[aria-pressed='true'], .comments-toggle[aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-    /* Platz für drei Schalter wie in der Leseansicht: die Pfeile stehen in beiden gleich. */
-    .switches { min-width: 120px; }
-    @media (max-width: 359.98px) {
+    /* Platz für drei Schalter wie in der Leseansicht: die Pfeile stehen in beiden gleich. Vier zählen über max-content in der
+     * Spalte, sonst lägen die Pfeile am Handy auf dem letzten. */
+    .switches { min-width: 128px; }
+    @media (max-width: 375.98px) {
       :host { --nav-finger: 44px; }
-      .steps { gap: 0; }
+      .steps, .switches { gap: 0; }
+      .switches { min-width: 120px; }
+    }
+    @media (max-width: 359.98px) {
       .board-nav { display: flex; flex-wrap: wrap; justify-content: center; }
     }
     app-reading-view { --reading-board: var(--trainer-board); --reading-gap: 8px; }
@@ -103,6 +113,8 @@
     .side-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
     .panel { border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; }
     .move-panel { padding: 4px 8px; }
+    /* Ohne Kommentar hält die Spalte nur den Platz frei, einspaltig entfällt er. */
+    @media (max-width: 899.98px) { .side-comments:not(.panel) { display: none; } }
     .no-comment { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     /* Eine Zeile: links die Aufgabe bzw. „Weiter“, rechts die Nebenaktionen. */
     .side-task { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
@@ -121,6 +133,11 @@
       .trainer-actions .skip-btn, .trainer-actions .pause-btn { --mat-icon-button-state-layer-size: 44px; }
       .line-moves { max-height: 88px; }
       .comment-hold button, .peek-end, .learn-continue { max-width: none; }
+    }
+    /* Niedriges Fenster: das Brett gibt Höhe ab, damit Züge und Aufgabe darunter sichtbar bleiben. */
+    @media (max-width: 599.98px) and (max-height: 720px) {
+      :host { --trainer-board: max(280px, calc(100vh - 380px)); }
+      .bar { row-gap: 4px; margin-bottom: 4px; }
     }
     /* a1-rk-trainer-ultrawide-brett: Breitbild-Stufe (DESIGN 4.1) — Seite im breiten Token, Brett bis zur
      * Fensterhöhe (≤ 1 100 px), Seitenspalte daneben ≤ 640 px, beides mittig. */
@@ -170,7 +187,7 @@
     .trainer-actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0; }
     .counts .hints { display: inline-flex; align-items: center; gap: 2px; color: var(--rh-hint); }
     .counts .hints mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .chessable-link { margin-left: 6px; font-size: 12px; }
+    .chessable-link { margin-left: 6px; font-size: 12px; color: var(--rh-accent); }
     .paused-note { display: flex; align-items: center; gap: 4px; margin: 0 0 6px; font-size: 13px; color: var(--rh-warn); }
     .paused-note mat-icon { font-size: 18px; width: 18px; height: 18px; }
     /* 0.892.0: Partien des Gegners zur Stellung (Gegner-Modus) */

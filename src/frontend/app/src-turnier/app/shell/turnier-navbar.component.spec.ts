@@ -122,8 +122,11 @@ describe('TurnierNavbarComponent', () => {
     // Uebersetzungen sind im Test nicht geladen — die Pipe liefert die Schluessel.
     expect(texts.some(t => t.includes('turnier.toRookHub'))).withContext('RookHub-Sprung').toBeTrue();
     expect(texts.some(t => t.includes('nav.language'))).withContext('Sprache als Untermenue').toBeTrue();
-    // Design als Untermenü: benannt nach der Sache, nicht nach dem Zustand; das Symbol zeigt die geltende Vorgabe.
-    expect(texts.some(t => /(brightness_auto|light_mode|dark_mode)\s*nav\.theme/.test(t))).withContext('Design').toBeTrue();
+    // Design als Untermenü: benannt nach der Sache, nicht nach dem Zustand.
+    expect(texts.some(t => t.trim() === 'nav.theme')).withContext('Design').toBeTrue();
+    // DESIGN 5.5: ein Symbol traegt nur das externe Ziel.
+    expect(items.filter(i => i.querySelector('mat-icon')).map(i => i.querySelector('mat-icon')!.textContent!.trim())).toEqual(['open_in_new']);
+    expect(items.find(i => i.querySelector('mat-icon'))!.textContent).toContain('turnier.toRookHub');
     // Anmelden gehoert NICHT ins Menue — es bleibt als Knopf in der Zeile.
     expect(hrefs).not.toContain('/login');
 
@@ -150,7 +153,6 @@ describe('TurnierNavbarComponent', () => {
     fixture.detectChanges();
     const bookmarks = overlayItems().find(i => i.getAttribute('href') === '/tournaments')!;
     expect(bookmarks.textContent).toContain('nav.tournamentBookmarks');
-    expect(bookmarks.querySelector('mat-icon')?.textContent?.trim()).toBe('bookmarks');
     trigger.click();
     fixture.detectChanges();
   });
@@ -366,6 +368,16 @@ describe('TurnierNavbarComponent Tablet-Zwischenbreite (a1-t-navbar-tablet-en)',
     expect(css.slice(at)).toMatch(/\.to-rh[^{]*\.to-rh-label[^{]*\{ ?display: none/);
     // Ausserhalb der Stufe wird die Beschriftung nie versteckt.
     expect(css.slice(0, at)).not.toContain('to-rh-label');
+  });
+  it('zeichnet das Symbol in der Stufe so gross wie die Symbolknoepfe daneben (24 px in 48 px)', () => {
+    const cleanup = mountWithComponentStyles(TurnierNavbarComponent,
+      '<div class="tb"><button class="to-rh mat-mdc-button"><span class="mat-icon">x</span></button></div>');
+    try {
+      const icon = document.querySelector('.to-rh .mat-icon')!;
+      const size = (w: number) => atWindowWidth(w, () => [getComputedStyle(icon).fontSize, getComputedStyle(icon.parentElement!).width]);
+      expect(size(900)).toEqual(['24px', '48px']);
+      expect(size(1200)[0]).not.toBe('24px');
+    } finally { cleanup(); }
   });
   it('haelt mindestens 24 px zwischen den Wegen und den Kopfknoepfen', () => {
     expect(css).toMatch(/\.spacer[^{]*\{ ?flex: 1 1 auto; min-width: 24px/);

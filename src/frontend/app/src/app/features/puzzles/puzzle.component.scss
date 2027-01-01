@@ -77,7 +77,7 @@
     .solved-actions { display: flex; gap: 0.5rem; flex-wrap: wrap; justify-content: center; }
     .theme-filter-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 0.85em; }
     .theme-filter-bar mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
-    .theme-chip { padding: 2px 8px; border-radius: 10px; text-transform: capitalize; background: color-mix(in srgb, currentColor 10%, transparent); transition: background 0.2s, color 0.2s; }
+    .theme-chip { padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, currentColor 10%, transparent); transition: background 0.2s, color 0.2s; }
     .theme-chip.matched { background: #2e7d32; color: #fff; font-weight: 600; }
     .status-card { position: relative; }
     .settings-gear { position: absolute; top: 4px; right: 4px; z-index: 2; }

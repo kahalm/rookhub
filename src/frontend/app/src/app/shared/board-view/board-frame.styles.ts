@@ -59,7 +59,7 @@ export const BOARD_FRAME_STYLES = `
     }
     @media (max-width: 768px) {
       .shared-page { padding: 0; }
-      .viewer { width: auto; padding: 0; border-radius: 0; }
+      .viewer { width: auto; padding: 0 0 calc(16px + env(safe-area-inset-bottom, 0px)); border-radius: 0; }
       .header { position: relative; grid-template-columns: auto minmax(0, 1fr); padding: 12px 52px 12px 16px; margin-bottom: 4px; }
       /* Eine Zeile statt einer 48-px-Zeile je Knopf (v1-rk-first-view-lead-long-mobile, DESIGN 4.6 Regel 3): das
          Brett begann sonst erst bei 49 % der Höhe. Selten Gebrauchtes steht am Handy im ⋮ (.wide-only, z. B. „Ohne Engine“). */

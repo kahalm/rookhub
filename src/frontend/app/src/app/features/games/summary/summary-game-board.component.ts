@@ -20,7 +20,8 @@ import { MarkOrigin } from '../../../shared/mark-position/marked-positions.servi
 import { SummaryEvalFrameComponent } from './summary-eval-frame.component';
 import { SummaryEvalIndex, evalAt } from './summary-evals.util';
 import { SpokenMovesDirective } from '../../../shared/chess/spoken-moves.directive';
-import { shortcutOf } from '../../../shared/shortcuts/shortcuts';
+import { shortcutOf, available } from '../../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../../shared/shortcuts/shortcut.service';
 import { ConfirmJumpDirective } from '../../../shared/move-nav/confirm-jump.directive';
 
 /** Sprung, mit dem ein Brett startet (Blatt am Handy): Halbzug der Partie oder Zugfolge ab Partieanfang wie `showLine`. */
@@ -120,16 +121,22 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
     :host { display: block; min-width: 0; margin-top: 16px; }
     .side-card { padding: 12px; }
     .board-box { width: min(100%, 480px, max(240px, calc(100vh - 160px))); margin: 0 auto; }
-    .nav { display: flex; justify-content: center; gap: 4px; margin: 4px 0; max-width: 100%; }
+    .nav { display: flex; justify-content: center; align-items: center; gap: 4px; margin: 4px 0; max-width: 100%; }
     @media (max-width: 319.98px) { .nav { flex-wrap: wrap; } }   /* Handy mit UI-Größe ab 125 % */
+    .nav-back, .nav-forward { --mat-icon-button-state-layer-size: 44px; }
     .nav-engine.on { color: var(--rh-accent); }
     /* Mit dem „+“ sind es sechs Knöpfe: am Handy rücken die Nebenknöpfe auf 36 px zusammen (wie Partieseite und
-       Analysebrett, DESIGN 5.12), ◀ ▶ bleiben 48 px — die Leiste passt so bis 320 px Seitenbreite unter das Brett. */
+       Analysebrett, DESIGN 5.12), ◀ ▶ bleiben 44 px. */
     @media (max-width: 480px) {
       .nav ::ng-deep .mat-mdc-icon-button:not(.nav-back):not(.nav-forward) {
         width: 36px; height: 36px; padding: 6px; --mat-icon-button-state-layer-size: 36px;
       }
       .nav ::ng-deep .mat-mdc-icon-button:not(.nav-back):not(.nav-forward) .mat-mdc-button-touch-target { width: 36px; height: 36px; }
+    }
+    /* Bis 320 px Seitenbreite eine Zeile: ohne Abstände, und die Leiste darf ins Polster der Karte. */
+    @media (min-width: 320px) and (max-width: 359.98px) {
+      .nav { gap: 0; }
+      :host(:not(.in-sheet)) .nav { margin-inline: -8px; max-width: none; }
     }
     .engine { margin: 2px 0 6px; font-size: 0.875rem; min-width: 0; }
     .engine-head { display: flex; gap: 8px; color: var(--mat-sys-on-surface-variant); font-size: 0.8rem; }
@@ -152,7 +159,7 @@ export const SUMMARY_ENGINE_SESSION = new InjectionToken<() => LiveEngineSession
       :host(:not(.in-sheet)) .side-card { max-height: calc(100vh - 24px); box-sizing: border-box; }
       :host(:not(.in-sheet)) .board-box { width: min(100%, max(240px, calc(100vh - 250px))); flex: 0 0 auto; }
       /* Einspaltig steht die Kopfkarte darüber: Brett kleiner, damit die Knopfleiste im Bild bleibt (DESIGN 5.12). */
-      :host(.flow:not(.in-sheet)) .board-box { width: min(100%, max(240px, calc(100vh - 320px))); }
+      :host(.flow:not(.in-sheet)) .board-box { width: min(100%, max(240px, calc(100vh - 336px))); }
       :host(:not(.in-sheet)) .nav { flex: 0 0 auto; }
       :host(:not(.in-sheet)) .moves { flex: 0 1 auto; min-height: 72px; max-height: none; }
     }
@@ -263,6 +270,7 @@ export class SummaryGameBoardComponent implements OnInit {
     // Die Stellung auf dem Brett rechnen — ohne eigene Nebenvariante der Sitzung heißt `sync` genau „rechne diese FEN“.
     effect(() => { const s = this.engine(); const fen = this.currentFen(); if (s && fen) s.sync(0, fen); });
     inject(DestroyRef).onDestroy(() => this.engine()?.destroy());
+    offerShortcuts(() => available([true, 'previous', 'next'], [!!this.variation() && !this.inSheet(), 'out']));
   }
 
   ngOnInit(): void {

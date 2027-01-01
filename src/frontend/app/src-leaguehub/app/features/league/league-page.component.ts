@@ -59,7 +59,7 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
           <section class="gate no-own">
             <h2>Noch keine Liga mit einer Mannschaft von {{ clubName() }}</h2>
             @if (canManage) {
-              <p>In der laufenden Saison hat {{ clubName() }} in keiner der {{ ix.total }} Ligen der Region eine Mannschaft — oder
+              <p>In der laufenden Saison hat {{ clubName() }} in keiner der {{ ix.total }} Ligen der Region eine Mannschaft – oder
                 deren Daten sind noch nicht eingespielt.</p>
               <div class="actions">
                 <button type="button" class="btn-sec" (click)="toggleAll(true)">Alle Ligen zeigen</button>
@@ -96,7 +96,7 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
               @for (r of league()?.rounds ?? []; track r.round) { <option [value]="r.round" [selected]="r.round === round()">{{ label(r) }}</option> }
             </select>
           </label>
-          <label>Verein
+          <label>Mannschaft
             <select (change)="pickTeam($any($event.target).value)">
               @for (t of league()?.teams ?? []; track t) { <option [value]="t" [selected]="t === team()">{{ tn(t) }}</option> }
             </select>
@@ -175,7 +175,7 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
         <p>Die Prozente kommen aus einem Modell, das an rund 50.000 Einsätzen früherer Saisonen gelernt hat, wer aufgestellt wird:
           zuletzt gespielt, Einsätze in der Vorsaison, Meldeplatz, Termine anderer Vereinsteams am selben Tag. Die Bretter folgen der Meldeliste.</p>
         @if (ix.club?.region === 'oberoesterreich') {
-          <p>Für Oberösterreich rechnet LeagueHub mit dem an den Tiroler Ligen gelernten Modell — für ein eigenes gibt es noch zu wenige Saisonen.</p>
+          <p>Für Oberösterreich rechnet LeagueHub mit dem an den Tiroler Ligen gelernten Modell – für ein eigenes gibt es noch zu wenige Saisonen.</p>
         }
       </div>
     }
@@ -472,7 +472,7 @@ export class LeaguePageComponent implements OnInit {
 
   private errorText(err: unknown): string {
     if (err instanceof HttpErrorResponse && err.status === 403 && err.error?.reason === 'noClub')
-      return 'Dein Konto gehört noch zu keinem Verein — ein Admin muss deine Gruppe einem Verein zuordnen.';
+      return 'Dein Konto gehört noch zu keinem Verein – ein Admin muss deine Gruppe einem Verein zuordnen.';
     if (err instanceof HttpErrorResponse && err.status === 403)
       return 'LeagueHub ist für dein Konto nicht freigeschaltet (Admins und die Vereinsgruppen der teilnehmenden Vereine).';
     return loadErrorText(err);

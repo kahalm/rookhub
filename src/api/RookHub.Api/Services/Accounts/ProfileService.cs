@@ -257,7 +257,7 @@ public class ProfileService
 
     private static (string subject, string html, string text) BuildEmailChangedNotice(string username, bool removed)
     {
-        const string subject = "RookHub — E-Mail-Adresse geändert";
+        const string subject = "RookHub – E-Mail-Adresse geändert";
         var what = removed
             ? "die E-Mail-Adresse deines RookHub-Kontos wurde soeben entfernt."
             : "die E-Mail-Adresse deines RookHub-Kontos wurde soeben geändert. Links zum Zurücksetzen des Passworts gehen ab jetzt an die neue Adresse.";
@@ -268,12 +268,12 @@ public class ProfileService
             $"{what}\n" +
             "Diese Nachricht geht an die bisherige Adresse, damit du davon erfährst.\n\n" +
             $"{notYou}\n\n" +
-            "— RookHub";
+            "– RookHub";
         var html =
             $"<p>Hallo {System.Net.WebUtility.HtmlEncode(username)},</p>" +
             $"<p>{what} Diese Nachricht geht an die bisherige Adresse, damit du davon erfährst.</p>" +
             $"<p><strong>{notYou}</strong></p>" +
-            "<p>— RookHub</p>";
+            "<p>– RookHub</p>";
         return (subject, html, text);
     }
 

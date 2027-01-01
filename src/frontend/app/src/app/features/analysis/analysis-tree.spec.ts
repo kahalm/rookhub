@@ -104,7 +104,7 @@ describe('analysis-tree', () => {
     const root = createRoot(START);
     const e5 = play(root, 'e4 e5');
     expect(numberedSan(e5.parent!)).toBe('1.e4');
-    expect(numberedSan(e5)).toBe('1...e5');
+    expect(numberedSan(e5)).toBe('1…e5');
   });
 
   it('Start mit Schwarz am Zug (Puzzle-Analyse, FEN laden): Nummern und Paare aus der Start-FEN (F4-005)', () => {
@@ -113,7 +113,7 @@ describe('analysis-tree', () => {
     const nf6 = play(root, 'a6 Ba4 Nf6');
     const rows = buildMoveTable(root).map(it => `${(it as MoveRow).number}: ${cell((it as MoveRow).white)} | ${cell((it as MoveRow).black)}`);
     expect(rows).toEqual(['27: … | a6', '28: Ba4 | Nf6']);
-    expect(numberedSan(nf6.parent!.parent!)).toBe('27...a6');
+    expect(numberedSan(nf6.parent!.parent!)).toBe('27…a6');
     expect(numberedSan(nf6.parent!)).toBe('28.Ba4');
   });
 
@@ -134,7 +134,7 @@ describe('analysis-tree', () => {
     expect(rows).toEqual([
       '1: e4 | c5',
       '2: f4 | f6',
-      'V: 2...e6 3.g3 Nc6 ( 3...Na6 4.f5 Ke7 )',
+      'V: 2…e6 3.g3 Nc6 ( 3…Na6 4.f5 Ke7 )',
     ]);
   });
 
@@ -187,6 +187,14 @@ describe('analysis-tree', () => {
     expect(parsePgnTree(`1. e4 {${'x'.repeat(5000)}} *`)!.root.children[0].comment!.length).toBe(4000);
     // Eine umbrochene Zeile, die nur aus einer Angabe besteht, ist keine Kopfzeile.
     expect(parsePgnTree('1. e4 {Plan\n[%cal Ge2e4]\nfertig} *')!.root.children[0].comment).toBe('Plan [%cal Ge2e4] fertig');
+  });
+
+  it('PGN in einer einzigen Zeile: Namen, Ergebnis und Ausgangsstellung bleiben erhalten', () => {
+    const t = parsePgnTree('[White "Eva"] [Black "Max"] [Result "1-0"] [FEN "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1"] 1. e4 {gut [%csl Ge4]} Kd7 1-0')!;
+    expect(t.headers['White']).toBe('Eva');
+    expect(t.headers['Result']).toBe('1-0');
+    expect(t.root.fen).toContain('4k3/8/8/8/8/8/4P3/4K3 w');
+    expect(mainline(t.root).map(n => n.san)).toEqual(['e4', 'Kd7']);
   });
 
   it('PGN: nur die erste Partie, Wörter ohne Zug überlesen, Rochade mit Nullen, FEN-Kopfzeile', () => {

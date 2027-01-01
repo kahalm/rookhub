@@ -72,6 +72,14 @@ describe('tournament-directory.model', () => {
     expect(displayName({ name: cut + 'X', chessResultsId: '1' })).toBe(cut + 'X');
   });
 
+  it('displayName trennt, was chess-results hinter der Jahreszahl zusammenklebt', () => {
+    const name = (n: string) => displayName({ name: n, chessResultsId: null });
+    expect(name('8. LENZERHEIDE AMATEUR 2027Swiss Alpine Open')).toBe('8. LENZERHEIDE AMATEUR 2027 Swiss Alpine Open');
+    expect(name('19. Salzkammergut Schachopen 2027(A-Turnier)')).toBe('19. Salzkammergut Schachopen 2027 (A-Turnier)');
+    expect(name('TMM Landesliga 2026/2027')).toBe('TMM Landesliga 2026/2027');
+    expect(name('Schachfestival 2027 Graz')).toBe('Schachfestival 2027 Graz');
+  });
+
   it('rangeFor laeuft am Monatsende nicht in einen vierten Monat ueber', () => {
     expect(rangeFor('quarter', new Date(2026, 10, 29))).toEqual({ from: '2026-11-29', to: '2027-02-28' });
     expect(rangeFor('quarter', new Date(2027, 10, 30))).toEqual({ from: '2027-11-30', to: '2028-02-29' });

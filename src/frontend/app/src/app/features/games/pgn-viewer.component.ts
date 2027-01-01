@@ -70,11 +70,12 @@ export interface PgnViewerData {
               @if (formatResult(game.headers['Result']); as r) {
                 <span class="result">{{ r }}</span>
               }
-              @if (game.headers['Event']) {
-                <span class="event">{{ game.headers['Event'] }}</span>
-              }
-              @if (dateText(game.headers['Date']); as date) {
-                <span class="date">{{ date }}</span>
+              @let date = dateText(game.headers['Date']);
+              @if (game.headers['Event'] || date) {
+                <span class="meta rh-dots">
+                  @if (game.headers['Event']) { <span class="event">{{ game.headers['Event'] }}</span> }
+                  @if (date) { <span class="date">{{ date }}</span> }
+                </span>
               }
             </div>
           }
@@ -94,7 +95,7 @@ export interface PgnViewerData {
         </button>
       </div>
 
-      <div class="viewer-body" [class.with-review]="reviewStatus() !== 'none'">
+      <div class="viewer-body rh-scroll-hint-y" [class.with-review]="reviewStatus() !== 'none'">
         <app-reading-view appReadingEngine [cursor]="reading" [split]="splitComment" [flipped]="flipped" [extras]="extras"
                           [badge]="reading.lineId() === 0 && !reading.preview() ? moveBadge() : null" />
       </div>
@@ -136,19 +137,25 @@ export interface PgnViewerData {
       font-size: 14px;
     }
     .result { color: var(--rh-accent); font-weight: 500; }
-    .event, .date { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+    .meta { min-width: 0; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
 
     /* Das Brett wächst mit dem Fenster: so hoch, dass Kopfzeile, Zugleiste und Repertoire-Knopf im 90-vh-Dialog Platz haben, so breit,
        dass Kommentar und Notation daneben passen. Der Dialog hat keine feste Breite, er umschließt den Inhalt. */
     .viewer-body {
       flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 16px;
-      width: min(96vw, calc(var(--board-size) + 508px));
+      width: min(94vw, calc(var(--board-size) + 508px));
       --board-size: clamp(300px, min(calc(90vh - 240px), calc(100vw - 480px)), 720px);
       --reading-board: var(--board-size);
       --rh-scroll-bg: var(--mat-dialog-container-color, var(--mat-sys-surface));   /* Weiterscroll-Schatten der Leseansicht */
     }
     /* Die Kurve unter dem Brett braucht rund 240 px; um so viel wird das Brett kleiner, wo es sonst nicht passt. */
     .viewer-body.with-review { --board-size: clamp(300px, min(calc(100vh - 560px), calc(100vw - 480px)), 720px); }
+    /* Einspaltig (Tablet hochkant) braucht neben dem Brett nichts Platz: es nimmt die Fensterbreite, soweit Leiste und erste Züge
+       darunter sichtbar bleiben. */
+    @media (max-width: 899.98px) {
+      .viewer-body { width: 94vw; --board-size: clamp(300px, min(calc(90vh - 460px), calc(94vw - 32px)), 720px); }
+      .viewer-body.with-review { --board-size: clamp(300px, min(calc(90vh - 700px), calc(94vw - 32px)), 720px); }
+    }
     /* Bis 768 px füllt der Dialog das Fenster randlos (DESIGN 5.6). */
     @media (max-width: 768px) {
       .viewer-container { height: 100vh; height: 100dvh; max-height: 100dvh; }
