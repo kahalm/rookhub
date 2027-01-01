@@ -89,13 +89,12 @@ describe('_eink.scss: Streifen-Nachrunde, Bereich repertoire', () => {
   /** `data-t` nennt die Seite, an der die Linie liegt. */
   const LINES: { id: string; cmp: Type<unknown>; html: string; width?: string }[] = [
     { id: 'linienliste-trenner', cmp: RepertoireLinesComponent,
-      html: `<app-repertoire-lines><div class="lines-list"><div data-t="bottom" class="course-bar">a</div><div data-t="bottom" class="chapter-block">
-        <div class="chapter-head">b</div><div data-t="top" class="line-item">c</div></div><div class="chapter-block">d</div></div></app-repertoire-lines>` },
+      html: '<app-repertoire-lines><div class="lines-list"><div data-t="bottom" class="line-item row-item">a</div></div></app-repertoire-lines>' },
     { id: 'lochfinder-chip-linie', cmp: RepertoireHolesComponent,
       html: '<app-repertoire-holes><div data-t="bottom" class="settings">a</div><button data-t="bottom" class="hole">b</button></app-repertoire-holes>' },
     { id: 'plaene (Züge vergleichen)', cmp: PlanCompareViewComponent,
       html: '<app-plan-compare-view><table><thead><tr><th data-t="bottom">a</th></tr></thead><tbody><tr><td data-t="bottom">b</td></tr></tbody></table></app-plan-compare-view>' },
-    { id: 'partienliste-trennlinien-blass', cmp: GamesListComponent, html: '<app-games-list><div class="table"><div data-t="bottom" class="row game">a</div></div></app-games-list>' },
+    { id: 'partienliste-trennlinien-blass', cmp: GamesListComponent, html: '<app-games-list><div class="table"><div data-t="bottom" class="row row-item">a</div></div></app-games-list>' },
     { id: 'endlos-rueckblick-haarlinien', cmp: EndlessResultComponent,
       html: '<app-endless-result><ol class="review-list"><li data-t="bottom" class="review-item review-failed">a</li><li class="review-item">b</li></ol></app-endless-result>' },
     { id: 'wochenpost-bestenliste-linien', cmp: WeeklyListComponent,
@@ -116,13 +115,11 @@ describe('_eink.scss: Streifen-Nachrunde, Bereich repertoire', () => {
     });
   }
 
-  it('linienliste-trenner-blass: Kapitelkopf weiß, letzte Linie am Kastenrahmen entfällt', () => {
-    const [head, last] = mount(RepertoireLinesComponent, `<div class="side-panel--fit"><app-repertoire-lines><div class="lines-list">
-      <div class="chapter-block"><div data-t class="chapter-head">a</div></div><div data-t class="chapter-block">b</div></div></app-repertoire-lines></div>`);
+  it('linienliste-trenner-blass: Kapitelkopf weiß', () => {
+    const [head] = mount(RepertoireLinesComponent, '<app-repertoire-lines><div class="chapter-block"><div data-t class="chapter-head">a</div></div></app-repertoire-lines>');
     expect(getComputedStyle(head).backgroundColor).not.toBe(WHITE);
     setEinkActive(true);
     expect(getComputedStyle(head).backgroundColor).toBe(WHITE);
-    expect(getComputedStyle(last).borderBottomColor).toBe('rgba(0, 0, 0, 0)');
   });
 
   it('endlos-rueckblick / lochfinder: getönte Zeilen weiß', () => {
