@@ -483,13 +483,13 @@
               <!-- Zeitverbrauch (1.015.0): Restzeit je Seite aus den [%clk] der Partie (auch notierte Zeiten eines
                    Formulars), erst ab genug Uhrenständen; Klick springt zum Zug. -->
               <app-clock-chart class="clock-slot" [clocks]="g.clocks" [plies]="g.moves.length" [firstColor]="g.moves[0]?.color === 'b' ? 'b' : 'w'"
-                               [currentIndex]="service.currentMoveIndex" (moveClicked)="service.goToMove($event)" />
+                               [currentIndex]="service.currentMoveIndex" (moveClicked)="goToMove($event)" />
             </ng-template>
             @if (!own && !training()) { <ng-container [ngTemplateOutlet]="clockTpl" /> }
             <ng-template #trainerNotes>
               <!-- Trainerstunden: Kommentare des Trainers zur Stellung — eigene Karte, getrennt von der Engine-Erklärung. -->
               <app-trainer-comments class="tc-slot" [gameId]="gameId!" [fenIndex]="service.currentMoveIndex + 1" [fens]="g.fens"
-                                    [sans]="gameSans(g.moves)" (goTo)="service.goToMove($event)" />
+                                    [sans]="gameSans(g.moves)" (goTo)="goToMove($event)" />
             </ng-template>
           }
           @if (!training()) {
