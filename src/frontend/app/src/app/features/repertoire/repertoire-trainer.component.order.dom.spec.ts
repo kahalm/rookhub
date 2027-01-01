@@ -149,7 +149,7 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
     const s = (c as unknown as { session: { phase: string; currentPly: number; reviewPly: number; learnSettings: { secondBoard: number } } }).session;
     const place = spyOnProperty((c as unknown as { secondBoard: { place: string | null } }).secondBoard, 'place').and.callFake(() => s.learnSettings.secondBoard ? 'beside' : null);
     const refresh = async () => { fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable(); };
-    const board = () => el.querySelector('.info-row.two app-variation-board'), toggle = () => el.querySelector<HTMLButtonElement>('.second-toggle');
+    const board = () => el.querySelector('.side.two app-variation-board'), toggle = () => el.querySelector<HTMLButtonElement>('.second-toggle');
     await refresh();
     expect([board(), toggle()]).withContext('beim Lösen').toEqual([null, null]);
     s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 1; await refresh();
@@ -200,7 +200,7 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
     expect(el.querySelector('app-variation-board')).toBeNull();
     const task = c.boardFen;
     move!.click(); await refresh();
-    expect(el.querySelector('.info-row.two app-variation-board')).not.toBeNull();
+    expect(el.querySelector('.side.two app-variation-board')).not.toBeNull();
     expect([c.boardFen, c.variants.view.position?.fen === task]).toEqual([task, false]);
     expect(el.querySelector('.played-comment')).withContext('Kommentar bleibt lesbar').not.toBeNull();
     c.endPeek(); await refresh();

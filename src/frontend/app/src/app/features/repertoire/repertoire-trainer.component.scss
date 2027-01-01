@@ -89,7 +89,7 @@
       .play { display: grid; grid-template-columns: var(--trainer-board) minmax(0, 1fr); }
       .side { contain: size; contain-intrinsic-height: 420px; display: flex; flex-direction: column; overflow: hidden auto; }
       .side-info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-      .side-info > *, .info-left > * { flex: none; }
+      .side-info > *, .info-head > *, .info-left > * { flex: none; }
       /* So hoch wie der Kommentar; er rollt erst, wenn die Spalte voll ist. */
       .info-left > .comments-row { flex: 0 1 auto; min-height: 72px; display: flex; flex-direction: column; }
       .comments-row > .side-comments { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
@@ -117,8 +117,8 @@
     .side-task > .trainer-actions { flex: 0 1 auto; margin: 0 0 0 auto; gap: 4px; align-items: center; }
     /* Handy: Kommentar, Züge und Alternativen direkt unter dem Brett, danach der Zähler. */
     @media (max-width: 599.98px) {
-      .side-info > * { order: 1; }
-      .side-info > mat-progress-bar { order: -2; }
+      .side-info > *, .info-head > * { order: 1; }
+      .info-head > mat-progress-bar { order: -2; }
       .side-info .move-panel, .side-info .comments-row { order: -1; }
       .trainer-actions .skip-btn, .trainer-actions .pause-btn { --mat-icon-button-state-layer-size: 44px; }
       .line-moves { max-height: 88px; }

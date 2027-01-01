@@ -286,7 +286,7 @@
         </div>
       </div>
 
-      <div class="side">
+      <div class="side" [class.two]="!learning && second === 'beside'">
         <!-- Zwei Gruppen nur fürs Vollbild hochkant (dort nebeneinander); sonst normal untereinander. -->
         @if (learning) {
         <div class="learn-text">
@@ -302,11 +302,12 @@
         </div>
         } @else {
         <div class="side-info">
-          <ng-container [ngTemplateOutlet]="lineHead" />
-          <ng-container [ngTemplateOutlet]="notes" />
+          <div class="info-head">
+            <ng-container [ngTemplateOutlet]="lineHead" />
+            <ng-container [ngTemplateOutlet]="notes" />
+          </div>
           <!-- Nur dieser Bereich rollt; der Kommentar zum Zug, um den es gerade geht, steht oben.
                Neuer Zug = neuer Bereich, der wieder oben beginnt. -->
-          <div class="info-row" [class.two]="second === 'beside'">
           <div class="info-left">
           <div class="comments-row">
           @for (key of [commentKey]; track key) {
@@ -350,7 +351,6 @@
           </div>
           </div>
           @if (second === 'beside') { <app-variation-board [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
-          </div>
         </div>
         }
         <div class="side-task">

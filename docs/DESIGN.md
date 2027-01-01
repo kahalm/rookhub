@@ -3197,6 +3197,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2027-01-01 | Repertoire-Trainer | Das zweite Brett reicht beim Abfragen bis unten, die Aufgabe steht links daneben (8.1) | Es war am Linienende kleiner und sprang nach einem Zug auf | Testrückmeldung |
 | 2027-01-01 | Repertoire-Trainer | Nach der Linie rechnet die Engine, was man ansieht, auch Züge auf dem zweiten Brett (8.1) | Dort schaltete der Knopf um, ohne dass etwas geschah | Testrückmeldung |
 | 2027-01-01 | Repertoire-Trainer | Kommentarfeld beim Abfragen so hoch wie sein Text, es rollt erst bei voller Spalte (8.1) | Es war immer 72 px hoch, darunter blieb die Spalte leer | Testrückmeldung |
 | 2027-01-01 | Repertoire-Trainer | Zweites Brett beim Abfragen in eigener Spalte über die ganze Höhe, Seite so breit wie beim Lernen (8.1) | Es hing an der Kommentarzeile und war winzig und abgeschnitten | Testrückmeldung |
