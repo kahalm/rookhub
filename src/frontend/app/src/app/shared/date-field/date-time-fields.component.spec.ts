@@ -61,13 +61,16 @@ describe('DateTimeFieldsComponent', () => {
     expect(host.value()).toBe('');
   });
 
-  it('d9: Hinweis nur auf Wunsch unter dem Datum; das Datum bekommt den Platz, die Uhrzeit bleibt schmal', () => {
+  it('d9: Hinweis nur auf Wunsch und dem Datumsfeld zugeordnet; das Datum bekommt den Platz, die Uhrzeit bleibt schmal', () => {
     const { fixture, host: h, el } = make('');
-    expect(el.querySelector('mat-hint')).toBeNull();
+    const described = () => el.querySelector('.dtf-date input')!.getAttribute('aria-describedby');
+    expect(el.querySelector('.dtf-hint')).toBeNull();
+    expect(described()).toBeNull();
     h.hint.set('Optional');
     fixture.detectChanges();
-    expect(el.querySelector('.dtf-date mat-hint')!.textContent!.trim()).toBe('Optional');
-    expect(el.querySelector('.dtf-time mat-hint')).toBeNull();
+    const hint = el.querySelector('.dtf-hint')!;
+    expect(hint.textContent!.trim()).toBe('Optional');
+    expect(described()).toBe(hint.id);
     const host = el.querySelector('app-date-time-fields') as HTMLElement;
     host.style.width = '400px';
     document.body.appendChild(el);
@@ -89,7 +92,26 @@ describe('DateTimeFieldsComponent', () => {
     const time = el.querySelector('.dtf-time')!.getBoundingClientRect();
     el.remove();
     expect(time.height).toBeCloseTo(plain, 0);
-    expect(date.height).toBeGreaterThan(time.height);   // der Hinweis macht nur das Datum höher
+    expect(date.height).toBeCloseTo(time.height, 0);
     expect(time.top).toBeCloseTo(date.top, 0);           // beide fluchten oben
+  });
+
+  it('d16: am Handy (310 px) gleich breit untereinander, der Hinweis unter beiden; bei 600 px eine Zeile', () => {
+    const { fixture, host: h, el } = make('');
+    h.hint.set('Optional');
+    fixture.detectChanges();
+    document.body.appendChild(el);
+    const measure = (width: number) => {
+      (el.querySelector('app-date-time-fields') as HTMLElement).style.width = width + 'px';
+      return ['.dtf-date', '.dtf-time', '.dtf-hint'].map(s => el.querySelector(s)!.getBoundingClientRect());
+    };
+    const [date, time, hint] = measure(310), [wideDate, wideTime, wideHint] = measure(600);
+    el.remove();
+    expect([date.width, time.width]).toEqual([310, 310]);
+    expect(time.top).toBe(date.bottom + 8);
+    expect(hint.top).toBeGreaterThanOrEqual(time.bottom);
+    expect(wideTime.top).toBe(wideDate.top);
+    expect(wideHint.top).toBeGreaterThanOrEqual(wideDate.bottom);
+    expect(wideHint.left).toBe(wideDate.left);
   });
 });

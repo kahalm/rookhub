@@ -74,7 +74,7 @@ import { publicOrigin } from '../../core/partner-site';
               <li>
                 <span class="dot" [class.on]="e.online === true"
                       [attr.title]="(e.online ? 'profile.engine.online' : 'profile.engine.offline') | translate"></span>
-                <strong>{{ e.name }}</strong> — {{ 'profile.engine.specs' | translate: { threads: e.maxThreads, hash: e.maxHash } }}
+                <strong>{{ e.name }}</strong> – {{ 'profile.engine.specs' | translate: { threads: e.maxThreads, hash: e.maxHash } }}
                 <span class="state">{{ (e.online ? 'profile.engine.online' : 'profile.engine.offline') | translate }}</span>
                 @if (!e.online) {
                   <span class="seen">
@@ -155,7 +155,7 @@ import { publicOrigin } from '../../core/partner-site';
           <ul class="engine-list lichess-list">
             @for (e of lichessEngines; track e.id) {
               <li>
-                <strong>{{ e.name }}</strong> — {{ 'profile.engine.specs' | translate: { threads: e.maxThreads, hash: e.maxHash } }}
+                <strong>{{ e.name }}</strong> – {{ 'profile.engine.specs' | translate: { threads: e.maxThreads, hash: e.maxHash } }}
                 <mat-checkbox class="bg-check" [checked]="isBackground(e)" (change)="toggleBackground(e, $event.checked)">
                   {{ 'profile.engine.backgroundShort' | translate }}
                 </mat-checkbox>

@@ -54,6 +54,10 @@
 
 /* Offenes Popup: der Kasten macht Platz. Ein kleinerer z-index laege unter den Kacheln. Im E-Ink-Modus steht er unter der Karte. */
 .map-wrap:not(.eink) .map-chrome.behind { visibility: hidden; }
+/* Am Handy reicht das Popup bis unter die Zoomknöpfe; gezoomt wird dort ohnehin mit zwei Fingern. */
+@media (max-width: 599.98px) {
+  .map-wrap.popup-open ::ng-deep .leaflet-control-zoom { visibility: hidden; }
+}
 
 /* E-Ink (DESIGN 8.2): die Legende ist dort anfangs offen — ueber der Karte verdeckte sie am Boox die Haelfte. Deshalb UNTER der
    Karte, die am kleinen Schirm dafuer etwas niedriger wird: beides bleibt im ersten Bildschirm. */
@@ -64,6 +68,8 @@
 
 /* Leaflet haengt den Popup-Inhalt in einen EIGENEN Container ausserhalb dieses Templates —
    die View-Encapsulation erreicht ihn nicht. Deshalb ::ng-deep, auf den Host beschraenkt. */
+/* Leaflet setzt Helvetica/Arial auf seinen Behälter, Popup und Hinweise erben das. */
+:host ::ng-deep .leaflet-container { font-family: inherit; }
 /* Leaflets Popup ist fest weiß; im Dunkeln standen Namen (hellblau) und Daten (weiß) unlesbar darauf (d14). */
 :host ::ng-deep .leaflet-popup-content-wrapper,
 :host ::ng-deep .leaflet-popup-tip {
@@ -94,17 +100,6 @@
 :host ::ng-deep .tm-popup-line { margin: 0; font-size: 0.82rem; }
 
 :host ::ng-deep .tm-popup-badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
-
-:host ::ng-deep .tm-badge {
-  font-size: 0.72rem;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: color-mix(in srgb, currentColor 12%, transparent);
-}
-
-:host ::ng-deep .tm-badge-warn {
-  background: color-mix(in srgb, var(--mat-sys-error) 22%, transparent);
-}
 
 :host ::ng-deep .tm-popup-hint {
   margin: 2px 0 0;
@@ -165,7 +160,7 @@
 
 :host ::ng-deep .tm-group-when { font-size: 0.75rem; opacity: 0.75; }
 
-/* Popupbreites 36-px-Ziel: mit 16 px Hoehe und nur Textbreite landete der Tipp auf dem
+/* Popupbreites 36-px-Ziel (am Touchgerät 44 px): mit 16 px Hoehe und nur Textbreite landete der Tipp auf dem
    Handy oft auf dem Turniernamen darunter — Sprung zur Detailseite, Kartenausschnitt weg.
    text-align, weil ein display:block-Knopf seinen Text zentriert, sobald er breiter ist. */
 :host ::ng-deep .tm-group-back {
@@ -181,4 +176,19 @@
   font-size: 0.78rem;
   color: var(--mat-sys-primary);
   cursor: pointer;
+}
+
+/* Finger: 44-px-Ziele. Das × bleibt oben rechts stehen, seine Fläche wächst nach links unten; der Inhalt lässt ihr rechts Platz
+   (die Popup-Breite rechnet das in applyEntries ein). */
+@media (pointer: coarse) {
+  :host ::ng-deep .leaflet-container a.leaflet-popup-close-button {
+    box-sizing: border-box;
+    width: 44px;
+    height: 44px;
+    padding-right: 8px;
+    text-align: right;
+  }
+  :host ::ng-deep .leaflet-container .leaflet-popup-content { margin-right: 44px; }
+  :host ::ng-deep .leaflet-container .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+  :host ::ng-deep .tm-group-back { min-height: 44px; }
 }

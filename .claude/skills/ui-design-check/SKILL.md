@@ -166,7 +166,9 @@ Auftrag (sinngemäß, je Paket die Oberfläche einsetzen):
 
 > Nur lesen, nichts ändern. Lies `$REPO/docs/DESIGN.md` (allgemein + Abschnitt
 > „<Oberfläche>"). Sieh dir jede Aufnahme aus Paket <n> in `<lauf>/review/batches.json` mit dem Read-Werkzeug an
-> (`abs`). Melde nur echte Abweichungen von DESIGN.md oder klare UI-Fehler. KEINE Funde für: klebende Leisten, die in
+> (`abs`; stehen unter `more` weitere Bilder, auch diese: bei Läufen mit `--ui-scale` — Boox — zeigen erst sie die
+> Seite in voller Auflösung und unterhalb der ersten Fensterhöhe, das Ganzseiten-Bild ist dort teils unten leer).
+> Melde nur echte Abweichungen von DESIGN.md oder klare UI-Fehler. KEINE Funde für: klebende Leisten, die in
 > Ganzseiten-Aufnahmen mitten im Bild stehen; Emoji als leere Kästchen (fehlende Schrift im Server-Chromium); laufende
 > Uhren/Zeitstempel; Testdaten-Inhalte („ui-sweep"-Namen). **Prüfe außerdem bei jedem Knopf, Menüpunkt und Titel, ob
 > die Beschriftung zu dem passt, was die Seite erkennbar tut** (Beispiel 14.10.: „Partien importieren“ legte in

@@ -75,10 +75,10 @@ describe('puzzle-move.util', () => {
 
   describe('formatSanList', () => {
     it('nummeriert ab Weiß korrekt', () => {
-      expect(formatSanList(['e4', 'e5', 'Nf3'], true, 1)).toBe('1. e4 e5 2. Nf3');
+      expect(formatSanList(['e4', 'e5', 'Nf3'], true, 1)).toBe('1.e4 e5 2.Nf3');
     });
     it('beginnt mit „n..." wenn Schwarz am Zug ist', () => {
-      expect(formatSanList(['e5', 'Nf3'], false, 1)).toBe('1... e5 2. Nf3');
+      expect(formatSanList(['e5', 'Nf3'], false, 1)).toBe('1…e5 2.Nf3');
     });
     it('gibt leeren String für keine Züge zurück', () => {
       expect(formatSanList([], true, 5)).toBe('');
@@ -88,7 +88,7 @@ describe('puzzle-move.util', () => {
   describe('formatSanListHtml', () => {
     it('hebt Gegnerzüge (ungerade Indizes) mit <strong> hervor', () => {
       // Index 0 = User (e4), Index 1 = Gegner (e5, fett)
-      expect(formatSanListHtml(['e4', 'e5'], true, 1)).toBe('1. e4 <strong>e5</strong>');
+      expect(formatSanListHtml(['e4', 'e5'], true, 1)).toBe('1.e4 <strong>e5</strong>');
     });
   });
 

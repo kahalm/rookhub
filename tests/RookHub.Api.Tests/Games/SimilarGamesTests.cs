@@ -79,9 +79,9 @@ public class SimilarGamesTests : IDisposable
         Assert.Equal("1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3", dto.SharedLine);
         Assert.Equal(["Marshall", "Archangelsk", "Berlin"], dto.Items.Select(i => i.Game.White));
         var marshall = dto.Items[0];
-        Assert.Equal((13, "7.Bb3", "7...O-O", "7...d6"), (marshall.SharedPlies, marshall.LastSharedMove, marshall.MasterMove, marshall.GameMove));
-        Assert.Equal((9, "5...b5", "5...Be7"), (dto.Items[1].SharedPlies, dto.Items[1].MasterMove, dto.Items[1].GameMove));
-        Assert.Equal((5, "3...Nf6", "3...a6"), (dto.Items[2].SharedPlies, dto.Items[2].MasterMove, dto.Items[2].GameMove));
+        Assert.Equal((13, "7.Bb3", "7…O-O", "7…d6"), (marshall.SharedPlies, marshall.LastSharedMove, marshall.MasterMove, marshall.GameMove));
+        Assert.Equal((9, "5…b5", "5…Be7"), (dto.Items[1].SharedPlies, dto.Items[1].MasterMove, dto.Items[1].GameMove));
+        Assert.Equal((5, "3…Nf6", "3…a6"), (dto.Items[2].SharedPlies, dto.Items[2].MasterMove, dto.Items[2].GameMove));
     }
 
     [Fact]

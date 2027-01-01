@@ -524,11 +524,12 @@ describe('MergedTreeComponent', () => {
     expect(el().querySelector('app-position-repertoires')).not.toBeNull();
   }));
 
-  describe('Entwurfszeile mit echten Texten', () => {
-    let en: Awaited<ReturnType<typeof loadTranslations>>;
+  describe('mit echten Texten', () => {
+    let en: Awaited<ReturnType<typeof loadTranslations>>, de: typeof en;
     let fonts: HTMLLinkElement;
     beforeAll(async () => {
       en = await loadTranslations('en');
+      de = await loadTranslations('de');
       // Mit der echten Schrift: die Ersatzschrift ist schmaler, die Zeile passte dann immer.
       fonts = document.createElement('link');
       fonts.rel = 'stylesheet';
@@ -539,6 +540,28 @@ describe('MergedTreeComponent', () => {
       await Promise.all([document.fonts.load('14px Roboto'), document.fonts.load('500 14px Roboto')]);
     });
     afterAll(() => fonts.remove());
+
+    it('Handy 390 × 844, keine Linie in der Grundstellung: der zweizeilige Satz und der Knopf stehen mit Engine ganz über den Reitern (d16)', fakeAsync(() => {
+      localStorage.setItem('rh.repertoire.treeEngine', '1');
+      try {
+        setup(); narrow.set(true); mergedTree.and.returnValue(of(res([]))); open();
+        applyTranslations('de', de); settle();
+        engineState.next({ fen: page.fen(), depth: 21, nodes: 1, lines: [1, 2, 3].map(multipv => ({ multipv, scoreType: 'cp', score: 30, pvUci: ['e2e4', 'e7e5', 'g1f3'] })) });
+        settle();
+        // Seite unter der 56 px hohen Kopfleiste; das Brett ist hier ein Platzhalter und bekommt sein Maß von Hand.
+        const host = el().querySelector<HTMLElement>('app-merged-tree')!;
+        host.style.cssText = 'width: 390px; height: 788px';
+        el().querySelector<HTMLElement>('.board-section')!.style.cssText = 'width: 366px; height: 366px';
+        const rect = (s: string) => el().querySelector(s)!.getBoundingClientRect();
+        expect(el().querySelector('app-board-engine-panel')).not.toBeNull();
+        const text = el().querySelector<HTMLElement>('.empty-state p')!;
+        expect(text.textContent).toContain('beginnt keine Linie für Weiß');
+        expect(text.offsetHeight).withContext('zweizeilig').toBeGreaterThan(parseFloat(getComputedStyle(text).fontSize) * 2);
+        const tabs = rect('app-tree-bottom-bar');
+        expect(tabs.bottom).toBeCloseTo(host.getBoundingClientRect().bottom, 0);
+        expect(rect('.empty-state button').bottom).toBeLessThanOrEqual(tabs.top);
+      } finally { localStorage.removeItem('rh.repertoire.treeEngine'); }
+    }));
 
     it('Englisch ohne Schreibziel: am PC mit 1920 px (Spalte 584 px) und am Laptop alles in einer Zeile (d15)', fakeAsync(() => {
       setup(); open('?moves=e4');
@@ -555,6 +578,26 @@ describe('MergedTreeComponent', () => {
         expect(bar()!.scrollWidth).withContext(`${width} px`).toBeLessThanOrEqual(bar()!.clientWidth);
       }
     }));
+
+    for (const target of [false, true]) {
+      it(`Deutsch ${target ? 'mit' : 'ohne'} Schreibziel: der Hauptknopf steht nie allein in einer Zeile, bei 584 px ist es nur eine (d16)`, fakeAsync(() => {
+        setup(); if (target) withTarget(); open('?moves=e4');
+        page.onBoardMove(board('a7', 'a6', 'a6')); settle();
+        applyTranslations('de', de); settle();
+        expect(bar()!.querySelector('.draft-save')!.textContent).toContain(target ? 'Speichern' : 'Ziel wählen');
+        const side = el().querySelector<HTMLElement>('.side')!;
+        const middle = (s: string) => { const r = bar()!.querySelector(s)!.getBoundingClientRect(); return r.top + r.height / 2; };
+        for (const width of [344, 584]) {
+          side.style.cssText = `flex: none; width: ${width}px`;
+          const where = `${width} px`;
+          expect(Math.abs(middle('.draft-discard') - middle('.draft-save'))).withContext(where).toBeLessThanOrEqual(1);
+          expect(Math.abs(middle('.draft-text') - middle('.draft-note'))).withContext(where).toBeLessThanOrEqual(1);
+          if (width === 584) expect(Math.abs(middle('.draft-text') - middle('.draft-save'))).withContext(where).toBeLessThanOrEqual(1);
+          else expect(middle('.draft-save')).withContext(where).toBeGreaterThan(middle('.draft-note') + 20);
+          expect(bar()!.scrollWidth).withContext(where).toBeLessThanOrEqual(bar()!.clientWidth);
+        }
+      }));
+    }
   });
 
   it('mehrere neue Züge sind ein Entwurf; „Verwerfen“ geht zur letzten bekannten Stellung', fakeAsync(() => {
@@ -902,8 +945,10 @@ describe('MergedTreeComponent', () => {
 
   it('Ziehhinweis nur, wenn ein Repertoire gewählt ist', fakeAsync(() => {
     setup(); open();
-    const hint = () => el().querySelector('.board-hint')!.textContent!.trim();
+    const hint = () => el().querySelector('.drag-hint')!.textContent!.trim();
     expect(hint()).toBe('repertoire.tree.dragHint');
+    const middle = (sel: string) => { const r = el().querySelector(sel)!.getBoundingClientRect(); return r.top + r.height / 2; };
+    expect(Math.abs(middle('.drag-hint') - middle('.arrows-toggle'))).withContext('auf einer Höhe mit dem Schalter').toBeLessThanOrEqual(1);
     mergedTree.and.callFake((fen: string) => of({ ...answer(fen), repertoires: [] }));
     page.reload(); settle();
     expect(hint()).toBe('');
@@ -1767,6 +1812,15 @@ describe('MergedTreeComponent', () => {
       expect(el().querySelector('.header .sort, .header .choose')).toBeNull();
       expect(el().querySelector('.header .color')).not.toBeNull();
       expect([...el().querySelectorAll('app-tree-move-row .move')].map(b => b.textContent!.trim())).toEqual(['repertoire.tree.start', 'e4']);
+    }));
+
+    it('Leerzustand ohne Statistikzeile; mit Zügen steht sie da (d16)', fakeAsync(() => {
+      setup(); openNarrow();
+      expect(el().querySelector('.pop-source')).not.toBeNull();
+      mergedTree.and.returnValue(of(res([])));
+      page.reload(); settle();
+      expect(page.view()).toBe('noLines');
+      expect(el().querySelector('.pop-source')).toBeNull();
     }));
 
     it('ein Reiter ersetzt die Zugliste; Zug, „Zurück“ und Zugzeile führen zu „Züge“', fakeAsync(() => {

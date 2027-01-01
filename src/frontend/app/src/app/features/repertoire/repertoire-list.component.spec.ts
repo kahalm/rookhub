@@ -575,7 +575,7 @@ describe('Repertoire-Liste: Bereich „Letzte Woche"', () => {
  */
 describe('RepertoireListComponent: ganze Karte klickbar', () => {
   const rep = (id: number, extra: object = {}): any =>
-    ({ id, name: `Prep: Schett, Franz 2026 (${id})`, description: 'Trainingslinien gegen Schett, Franz — er hat Schwarz, ich spiele Weiß',
+    ({ id, name: `Prep: Schett, Franz 2026 (${id})`, description: 'Trainingslinien gegen Schett, Franz – er hat Schwarz, ich spiele Weiß',
        kind: 'Opening', fileCount: 1, isPublic: false, useForExtension: true, needsReimport: true, isShared: false, ...extra });
 
   async function render(list: () => any) {

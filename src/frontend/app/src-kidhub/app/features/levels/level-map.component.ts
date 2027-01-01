@@ -47,7 +47,8 @@ export const SCROLL_FROM_LEVEL = 5;
             @if (l.unlocked) {
               <a class="level" [class.done]="l.stars > 0" [class.current]="l.level === current()"
                  [routerLink]="['/levels', l.level]"
-                 [attr.aria-label]="('kids.levels.level' | translate: { level: l.level }) + ' – ' + (l.nameKey | translate)">
+                 [attr.aria-label]="('kids.levels.level' | translate: { level: l.level }) + ' – ' + (l.nameKey | translate)
+                   + (l.stars > 0 ? ' – ' + ((l.stars === 1 ? 'kids.levels.starsOne' : 'kids.levels.stars') | translate: { stars: l.stars }) : '')">
                 <span class="num">{{ l.level }}</span>
                 <span class="icon" aria-hidden="true">{{ l.icon }}</span>
                 <span class="name">{{ l.nameKey | translate }}</span>
@@ -60,7 +61,7 @@ export const SCROLL_FROM_LEVEL = 5;
                   </span>
                 } @else {
                   <span class="row" aria-hidden="true">
-                    @for (s of [1, 2, 3]; track s) { <span [class.on]="s <= l.stars">★</span> }
+                    @for (s of [1, 2, 3]; track s) { <span [class.on]="s <= l.stars">{{ s <= l.stars ? '★' : '☆' }}</span> }
                   </span>
                 }
               </a>
@@ -117,7 +118,7 @@ export const SCROLL_FROM_LEVEL = 5;
     .num { position: absolute; top: 8px; left: 12px; font-weight: 800; font-size: 1.05rem; }
     .icon { font-size: 2.6rem; line-height: 1.2; }
     .name { font-weight: 700; font-size: .98rem; text-align: center; }
-    .row { font-size: 1.35rem; letter-spacing: 2px; color: #c9c9c9; }
+    .row { font-size: 1.35rem; letter-spacing: 2px; color: #5f6b7a; }
     .row .on { color: #ffb300; }
     .run { display: flex; flex-direction: column; align-items: stretch; width: 100%; padding: 4px 8px 0; box-sizing: border-box; }
     .bar { height: 8px; border-radius: 4px; background: var(--kid-shadow); overflow: hidden; }

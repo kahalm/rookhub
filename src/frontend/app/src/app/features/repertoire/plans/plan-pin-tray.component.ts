@@ -26,7 +26,7 @@ import { diffSquares, fenAt, lastMoveAt, sequence } from './plans.util';
           @if (boards().length > 1) { <span class="hint">{{ 'plans.pins.diffHint' | translate }}</span> }
           <button mat-button type="button" (click)="pins.clear()">{{ 'plans.pins.clear' | translate }}</button>
         </div>
-        <div class="boards" [style.--n]="boards().length">
+        <div class="boards rh-scroll-hint-x" [style.--n]="boards().length">
           @for (b of boards(); track b.line) {
             <div class="pin">
               <div class="pin-head">
@@ -60,7 +60,7 @@ import { diffSquares, fenAt, lastMoveAt, sequence } from './plans.util';
     h2 { margin: 0; font-size: 1.125rem; }
     .hint { flex: 1 1 auto; font-size: 13px; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .head button { margin-left: auto; }
-    .boards { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 360px)); gap: 12px; margin-top: 8px; }
+    .boards { --rh-scroll-bg: var(--mat-sys-surface-container); display: grid; grid-template-columns: repeat(var(--n), minmax(0, 360px)); gap: 12px; margin-top: 8px; }
     .pin { min-width: 0; }
     .pin-head { display: flex; align-items: center; gap: 4px; min-height: 40px; }
     .name { flex: 1 1 auto; min-width: 0; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

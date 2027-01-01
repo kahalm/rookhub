@@ -258,6 +258,7 @@ public class LeagueClubTenancyTests : IDisposable
         var tirol = await league.IndexAsync(TestClubs.Home, default);
         var bayern = await league.IndexAsync(TestClubs.Other, default);
         Assert.Equal(new[] { 1 }, tirol["leagues"]!.AsArray().Select(l => l!["tnr"]!.GetValue<int>()));
+        Assert.Matches(@"^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}$", tirol["generated"]!.GetValue<string>());
         Assert.Equal(new[] { 900_000_001 }, bayern["leagues"]!.AsArray().Select(l => l!["tnr"]!.GetValue<int>()));
         Assert.Equal(("SK Weiler", "SK Weiler", "Weiler"), (bayern["club"]!["name"]!.GetValue<string>(),
             bayern["club"]!["teamPrefix"]!.GetValue<string>(), bayern["club"]!["anonName"]!.GetValue<string>()));

@@ -44,7 +44,7 @@ Je Aufnahme entstehen bis zu drei Arten Bilder (alle in `shots/`):
 |------|-------|-------|
 | Ganzseite | `<route>__<konto>__<ansicht>__<design>.png` (≤ 4000 px hoch) | Pixel-Vergleich mit dem vorigen Lauf |
 | Erster Blick | `…__first.png` — genau ein Fenster, oben | Regeln 1–8 (DESIGN.md 4.6); Vorschau in `index.html` |
-| Gescrollt | `…__s1.png`, `…__s2.png` … — fensterhoch, 10 % Überlappung, Originalgröße | Regeln 9–13; nur bei Seiten über 2 Bildschirmen, höchstens 8 Streifen + einer am Seitenende; klebende Leisten bleiben sichtbar (gehören zur Prüfung). `--no-strips` lässt sie weg |
+| Gescrollt | `…__s1.png`, `…__s2.png` … — fensterhoch, 10 % Überlappung, Originalgröße | Regeln 9–13; nur bei Seiten über 2 Bildschirmen, höchstens 8 Streifen + einer am Seitenende; klebende Leisten bleiben sichtbar (gehören zur Prüfung). `--no-strips` lässt sie weg. **Mit `--ui-scale` ≠ 100 schon ab gut einem Bildschirm** (`stripYs`): dort vergrößert die App über den Meta-Viewport, und das Ganzseiten-Bild kommt in halber Auflösung und bei etwa jeder fünften Seite unterhalb der ersten Fensterhöhe leer (01.01.2027: 137 von 706 Boox-Aufnahmen). Gesichtet werden dann „Erster Blick“ und die Streifen (`select.py`, Feld `more`) |
 
 ## Tempo: Vorgaben je Umgebung und `--fast`
 

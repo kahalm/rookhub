@@ -279,7 +279,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     .header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
     .header-actions { display: flex; gap: 0.5rem; }
     .header-actions button mat-icon { margin-right: 0.25rem; }
-    .edit-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0.25rem 0 0.5rem; }
+    .edit-hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0.75rem 0 0.5rem; }
     .dashboard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 1rem; margin: 1rem 0; }
     /* b1-rk-dash-raster-angepinnte-kurse: ab 2400 px feste 5 Spuren — die volle Zeile der Kurs-Kachel hielt sonst alle
        auto-fit-Spuren offen (6 schmale Spalten statt 5, Zeilen endeten halb). Steht HINTER der Grundregel (gleiche
@@ -335,6 +335,9 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
       --mdc-icon-button-icon-size: 18px;
       width: 32px; height: 32px; padding: 0;
     }
+    @media (pointer: coarse), (max-width: 599.98px) {
+      .tile-controls .tc-btn { --mdc-icon-button-state-layer-size: 44px; width: 44px; height: 44px; }
+    }
     .tile-controls .tc-btn mat-icon { font-size: 18px; width: 18px; height: 18px; line-height: 18px; }
     .tile-controls .tc-btn[disabled] { opacity: 0.35; }
     .tile-controls .tc-drag mat-icon { opacity: 0.7; }
@@ -376,6 +379,7 @@ const DEFAULT_HIDDEN = DEFAULT_ORDER.filter(id => !DEFAULT_VISIBLE.includes(id))
     @media (max-width: 768px) {
       .dashboard { padding: 0.75rem; }
       h1 { font-size: 1.4rem; }
+      h2 { font-size: 1.125rem; }
     }
   `]
 })

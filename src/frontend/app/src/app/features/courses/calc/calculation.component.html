@@ -77,9 +77,10 @@
 
     <!-- „Eingefroren" ist eine Eigenschaft des MODUS und ändert sich nie — als Dauertext war das
          Grundrauschen, als Symbol mit Erklärung sagt es dasselbe. -->
-    <span class="calc-frozen" [matTooltip]="'calc.frozenHint' | translate">
+    <button type="button" class="calc-frozen" #frozenTip="matTooltip" [matTooltip]="'calc.frozenHint' | translate"
+            [attr.aria-label]="'calc.frozen' | translate" (click)="frozenTip.toggle()">
       <mat-icon>ac_unit</mat-icon><span class="calc-frozen-text">{{ 'calc.frozen' | translate }}</span>
-    </span>
+    </button>
     <button mat-icon-button [appIconLabel]="'calc.flip' | translate" (click)="flipBoard()">
       <mat-icon>cached</mat-icon>
     </button>

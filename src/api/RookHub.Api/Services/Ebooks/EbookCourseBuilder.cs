@@ -67,7 +67,7 @@ public class EbookCourseBuilder
         var diagrams = await _db.EbookDiagrams.Where(d => d.EbookId == ebookId).Readable()
             .OrderBy(d => d.Page).ThenBy(d => d.Y).ThenBy(d => d.X).ToListAsync(ct);
         var pgn = BuildPgn(book.Title, diagrams, await ChaptersAsync(ebookId, diagrams, ct));
-        if (pgn.Puzzles == 0) throw new DomainValidationException("No diagram has a solution yet — wait until Stockfish has checked the book.");
+        if (pgn.Puzzles == 0) throw new DomainValidationException("No diagram has a solution yet – wait until Stockfish has checked the book.");
         var hash = Hash(pgn.Text);
 
         if (existing != null) return await SyncAsync(existing.Id, pgn.Text, hash, ct);
@@ -284,7 +284,7 @@ public class EbookCourseBuilder
             if (!EbookSolutionChecker.IsLegal(d.Fen)) continue;
             var moves = MoveText(d.Fen, d.SolutionSan);
             var title = string.IsNullOrWhiteSpace(d.Label) ? $"S. {d.Page}" : $"Diagramm {d.Label}";
-            var comment = string.Join(" — ", new[] { d.Caption, d.SolutionText }.Where(s => !string.IsNullOrWhiteSpace(s)));
+            var comment = string.Join(" – ", new[] { d.Caption, d.SolutionText }.Where(s => !string.IsNullOrWhiteSpace(s)));
             if (moves == null && comment.Length == 0) comment = title;
             n++;
             sb.Append("[Event \"").Append(Escape(bookTitle)).Append("\"]\n");

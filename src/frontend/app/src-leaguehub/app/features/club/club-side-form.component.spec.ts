@@ -43,6 +43,18 @@ describe('ClubSideFormComponent', () => {
     expect(el.querySelector('.preview')).not.toBeNull();
   });
 
+  // d16-l-bearbeiten-ligapartie-auswahl-gekappt
+  it('gewählte Ligapartie steht ungekürzt unter dem Auswahlfeld', () => {
+    const el = fixture.nativeElement as HTMLElement;
+    form.pairings.set([{ id: 42, label: '2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026)', white: 'Binder, Moriz', whiteFide: null,
+      black: 'Hengl, Philip', blackFide: null, result: '1-0', whiteOwnClub: true, blackOwnClub: false, exact: true }]);
+    fixture.detectChanges();
+    expect(el.querySelector('.pairing-full')).toBeNull();
+    form.pairingId.set(42);
+    fixture.detectChanges();
+    expect(el.querySelector('.pairing-full')!.textContent).toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) · Binder, Moriz – Hengl, Philip');
+  });
+
   it('Elo steht oben auf Höhe des Namens, Jahr/Ergebnis unten (gemeldet 09.11.2026: Elo zu tief)', () => {
     const el = fixture.nativeElement as HTMLElement;
     const elo = Array.from(el.querySelectorAll('input[maxlength="4"]')).map(i => i.closest('label')!);

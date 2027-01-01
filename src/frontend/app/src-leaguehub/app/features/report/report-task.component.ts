@@ -109,7 +109,7 @@ export class ReportTaskComponent {
     const uci = `${m.from}${m.to}${m.promotion ?? ''}`;
     const t = this.task();
     if (t.accepted.some(a => sameMove(uci, a))) { this.state.set('solved'); this.feedback.set(null); return; }
-    this.feedback.set(sameMove(uci, t.playedUci) ? 'Das war der Partiezug — es gibt Besseres.' : 'Nicht der gesuchte Zug.');
+    this.feedback.set(sameMove(uci, t.playedUci) ? 'Das war der Partiezug – es gibt Besseres.' : 'Nicht der gesuchte Zug.');
     this.boardKey.update(k => k + 1);
   }
 

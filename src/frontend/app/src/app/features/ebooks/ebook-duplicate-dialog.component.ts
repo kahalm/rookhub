@@ -3,7 +3,7 @@ import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/materia
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
-import { EbookDuplicate } from './ebook.service';
+import { EbookDuplicate, ebookAuthor } from './ebook.service';
 
 export interface EbookDuplicateDialogData {
   /** `certain`: Upload abgelehnt, das Buch gibt es schon (409). `probable`: hochgeladen, aber wahrscheinlich doppelt. */
@@ -38,7 +38,7 @@ export type EbookDuplicateDialogResult = { action: 'open'; id: number } | { acti
             <div class="info">
               <div class="title">{{ b.title }}</div>
               <div class="meta">
-                @if (b.author) { <span>{{ b.author }}</span> }
+                @if (author(b.author); as a) { <span>{{ a }}</span> }
                 @if (b.year) { <span>{{ b.year }}</span> }
                 @if (b.formats.length) { <span>{{ formats(b) }}</span> }
               </div>
@@ -78,6 +78,8 @@ export type EbookDuplicateDialogResult = { action: 'open'; id: number } | { acti
 export class EbookDuplicateDialogComponent {
   readonly data = inject<EbookDuplicateDialogData>(MAT_DIALOG_DATA);
   private ref = inject(MatDialogRef<EbookDuplicateDialogComponent, EbookDuplicateDialogResult>);
+
+  readonly author = ebookAuthor;
 
   get certain(): boolean { return this.data.mode === 'certain'; }
 

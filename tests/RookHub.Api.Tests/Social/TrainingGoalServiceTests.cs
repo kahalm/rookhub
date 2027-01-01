@@ -1135,7 +1135,7 @@ public class TrainingGoalServiceTests : IDisposable
 
         Assert.NotNull(saved);
         Assert.Equal(TrainingGoalService.ManualNoteMaxLength, saved!.Note!.Length);
-        Assert.StartsWith(label + " — n", saved.Note);
+        Assert.StartsWith(label + " – n", saved.Note);
         Assert.Empty(_db.ActivityTimers.Where(t => t.UserId == u.Id));
     }
 
@@ -1143,7 +1143,7 @@ public class TrainingGoalServiceTests : IDisposable
     public void ComposeTimerNote_ShortStaysWhole_LongCutsBeforeSurrogatePair()
     {
         Assert.Equal("Coaching", TrainingGoalService.ComposeTimerNote("Coaching", "   "));
-        Assert.Equal("Coaching — Endspiele", TrainingGoalService.ComposeTimerNote("Coaching", "  Endspiele "));
+        Assert.Equal("Coaching – Endspiele", TrainingGoalService.ComposeTimerNote("Coaching", "  Endspiele "));
 
         // Zeichen 200 wäre die erste Hälfte eines Emoji → kein halbes Surrogat im Text.
         var note = TrainingGoalService.ComposeTimerNote(new string('a', 100), new string('b', 96) + "😀😀");

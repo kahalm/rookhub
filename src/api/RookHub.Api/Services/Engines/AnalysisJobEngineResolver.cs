@@ -11,6 +11,10 @@ namespace RookHub.Api.Services.Engines;
 /// </summary>
 internal static class AnalysisJobEngineResolver
 {
+    // Wortlaut übersetzt die Oberfläche (job-error.util.ts, Wache JobErrorTextTests).
+    internal const string NoTokenError = "Kein Lichess-Token hinterlegt";
+    internal const string EngineGoneError = "Engine nicht (mehr) registriert";
+
     /// <summary>Token und Engine-Registrierung kommen vom ENGINE-BESITZER: bei einer eingeworfenen
     /// Punktepartie ohne eigene Engine ist das nicht der Auftraggeber, sondern das Haus-Konto.
     /// Eine Engine „RookHub direkt" (rhe_) braucht keinen Token, eine Lichess-Engine (eei_) schon.</summary>
@@ -57,12 +61,12 @@ internal static class AnalysisJobEngineResolver
         }
         if (lookup.Failure == EngineLookupFailure.NoToken)
         {
-            await AnalysisJobClaim.SettleWaitingAsync(db, job, engineId, AnalysisJobStatus.Failed, "Kein Lichess-Token hinterlegt");
+            await AnalysisJobClaim.SettleWaitingAsync(db, job, engineId, AnalysisJobStatus.Failed, NoTokenError);
             return null;
         }
         if (lookup.Engine is not { } engine)
         {
-            await AnalysisJobClaim.SettleWaitingAsync(db, job, engineId, AnalysisJobStatus.Failed, "Engine nicht (mehr) registriert");
+            await AnalysisJobClaim.SettleWaitingAsync(db, job, engineId, AnalysisJobStatus.Failed, EngineGoneError);
             return null;
         }
         return engine;

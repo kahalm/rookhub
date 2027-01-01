@@ -54,6 +54,20 @@ describe('MistakesTrainerComponent', () => {
     return { fixture, session, el: fixture.nativeElement as HTMLElement };
   }
 
+  it('das ✕ steht auf Höhe des Titels, auch wenn die Farbwahl darunter umbricht', () => {
+    const { fixture, session, el } = setup();
+    Object.defineProperty(session, 'bothSides', { value: true });
+    fixture.detectChanges();
+    document.body.append(el);
+    const mid = (s: string) => { const r = el.querySelector(s)!.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+    for (const width of [300, 374]) {
+      el.style.cssText = `display: block; width: ${width}px`;
+      expect(mid('.sides')).withContext('umgebrochen').toBeGreaterThan(mid('.title') + 15);
+      expect(Math.abs(mid('.close') - mid('.title'))).withContext(width + ' px').toBeLessThanOrEqual(2);
+    }
+    el.remove();
+  });
+
   it('„Überspringen“ bleibt rechts, auch wenn die Knöpfe umbrechen', () => {
     const { fixture, el } = setup(task, () => undefined);
     el.style.cssText = 'display: block; width: 380px';

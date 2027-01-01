@@ -50,7 +50,7 @@ internal sealed class ClubSessionMerge
         var what = _conflicts.Concat(MemberConflicts.Count > 0 ? [$"Anwesenheit von {string.Join(", ", names)}"] : Array.Empty<string>()).ToList();
         if (what.Count > 0)
             throw new ConflictException("Jemand anders hat diese Einheit inzwischen geändert, und zwar an derselben Stelle: "
-                + $"{string.Join("; ", what)}. Gespeichert wurde nichts — lade den neuen Stand und trage deine Änderung dort ein.");
+                + $"{string.Join("; ", what)}. Gespeichert wurde nichts – lade den neuen Stand und trage deine Änderung dort ein.");
     }
 
     private T Merge<T>(T loaded, T mine, T stored, string what)

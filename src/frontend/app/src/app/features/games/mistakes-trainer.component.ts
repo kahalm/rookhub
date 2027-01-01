@@ -178,7 +178,7 @@ import { formatDecimal } from '../../shared/format/count';
     }
     .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
     .top-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
-    .title { font-weight: 600; }
+    .title { display: flex; align-items: center; min-height: 40px; font-weight: 600; }   /* so hoch wie das ✕ daneben */
     .sides { display: flex; gap: 2px; }
     .sides button { min-width: 0; padding: 0 8px; font-size: 0.8rem; }
     .sides button:not(.active), .dismiss { --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant); }

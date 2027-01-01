@@ -1,5 +1,6 @@
 import { provideHttpClient } from '@angular/common/http';
-import { resolveColor, parseColor } from '../../testing/contrast';
+import { contrast, resolveColor, parseColor } from '../../testing/contrast';
+import { atWindowWidth } from '../../testing/window-width';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -240,6 +241,15 @@ describe('Jahresrückblick: Seiten', () => {
     await f.whenStable();
     expect(getComputedStyle(join).visibility).toBe('visible');
     expect(next.disabled).toBeTrue();
+    // d16-rk-rueckblick-buehne-weiter-gesperrt-kontrast: gedämpft, aber lesbar — am Handy wie am Laptop.
+    for (const width of [390, 1366]) atWindowWidth(width, () => {
+      const cs = getComputedStyle(next), color = parseColor(cs.color);
+      expect(cs.opacity).toBe('1');
+      expect(parseColor(cs.backgroundColor)[3]).toBe(0);
+      expect(contrast(color, [0, 0, 0, 1])).withContext(width + ' px').toBeGreaterThanOrEqual(4.5);
+      expect(color).withContext(width + ' px').not.toEqual(resolveColor(deck.accent));
+    });
+    expect(getComputedStyle(next).borderTopStyle).toBe('dashed');
   });
 
   it('öffentliche Seite ohne Daten: Leerzustand im normalen Rahmen', async () => {

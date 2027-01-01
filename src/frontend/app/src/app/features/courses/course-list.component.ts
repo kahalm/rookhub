@@ -270,7 +270,7 @@ export class CourseListComponent implements OnInit {
   openThemesDialog(course: CourseListItem): void {
     const ref = this.dialog.open<CourseThemesDialogComponent, CourseThemesDialogData, string[] | undefined>(
       CourseThemesDialogComponent, {
-        width: '360px', maxWidth: '95vw', autoFocus: 'dialog',   // sonst wirkt das erste Häkchen vorausgewählt (DESIGN 5.6)
+        width: '360px', maxWidth: '94vw', autoFocus: 'dialog',   // sonst wirkt das erste Häkchen vorausgewählt (DESIGN 5.6)
         data: { bookId: course.bookId, displayName: course.displayName, themes: course.themes ?? [] },
       });
     ref.afterClosed().subscribe(themes => {
@@ -520,7 +520,7 @@ export class CourseListComponent implements OnInit {
   openShareDialog(course: CourseListItem): void {
     this.dialog.open<ShareCourseDialogComponent, ShareCourseDialogData>(
       ShareCourseDialogComponent, {
-        width: '440px', maxWidth: '95vw',
+        width: '440px', maxWidth: '94vw',
         data: { bookId: course.bookId, courseName: course.displayName }
       });
   }
@@ -532,7 +532,7 @@ export class CourseListComponent implements OnInit {
       .map(c => ({ bookId: c.bookId, displayName: c.displayName }));
     const ref = this.dialog.open<LinkCourseDialogComponent, LinkCourseDialogData, boolean>(
       LinkCourseDialogComponent, {
-        width: '440px', maxWidth: '95vw',
+        width: '440px', maxWidth: '94vw',
         data: {
           bookId: course.bookId, displayName: course.displayName,
           currentLinkedBookId: course.linkedBookId ?? null,
@@ -553,7 +553,7 @@ export class CourseListComponent implements OnInit {
   private openDialog(mode: 'course' | 'games'): void {
     if (this.creating) return;
     const ref = this.dialog.open<CreateCourseDialogComponent, CreateCourseDialogData, CreateCourseDialogResult>(
-      CreateCourseDialogComponent, { width: '440px', maxWidth: '95vw', data: { mode } });
+      CreateCourseDialogComponent, { width: '440px', maxWidth: '94vw', data: { mode } });
     ref.afterClosed().subscribe(result => {
       if (!result) return;
       this.createCourse(result.name, result.file);

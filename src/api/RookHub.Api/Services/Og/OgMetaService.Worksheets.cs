@@ -15,7 +15,7 @@ public partial class OgMetaService
         var n = w.Items.Count;
         var lines = new List<string> { n == 1 ? "1 position" : $"{n} positions" };
         if (n > WorksheetBoards) lines[0] += $" · first {WorksheetBoards} shown";
-        lines.Add("Solve online — no account needed");
+        lines.Add("Solve online – no account needed");
         return new OgCard
         {
             Boards = w.Items.Take(WorksheetBoards).Select(i => new OgDiagram(i.Fen, i.Orientation == "black")).ToList(),
@@ -33,7 +33,7 @@ public partial class OgMetaService
         if (await SharedWorksheetAsync(id) is not { } w) return null;
         var n = w.Items.Count;
         return new OgPage(string.IsNullOrWhiteSpace(w.Name) ? "Worksheet" : w.Name,
-            $"{(n == 1 ? "1 chess position" : $"{n} chess positions")} to solve on RookHub — no account needed", $"{img}?c={CardVersion}", canonical);
+            $"{(n == 1 ? "1 chess position" : $"{n} chess positions")} to solve on RookHub – no account needed", $"{img}?c={CardVersion}", canonical);
     }
 
     private async Task<OgBoard?> ResolveWorksheetBoardAsync(string id)

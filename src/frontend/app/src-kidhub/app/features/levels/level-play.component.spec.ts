@@ -55,6 +55,17 @@ describe('LevelPlayComponent', () => {
     expect(TestBed.inject(KidsProgressStore).isUnlocked(2)).toBeTrue();
   });
 
+  /** d16-k-sterne-nur-ueber-farbe: fehlende Sterne als Umriss, nicht nur blasser. */
+  it('Abschluss mit 1 Stern zeigt ★☆☆ und nennt die Zahl', () => {
+    const f = TestBed.createComponent(LevelPlayComponent);
+    f.componentInstance.finished.set(1);
+    f.detectChanges();
+    const stars = (f.nativeElement as HTMLElement).querySelector<HTMLElement>('.big-stars')!;
+    expect(stars.textContent!.replace(/\s/g, '')).toBe('★☆☆');
+    expect(stars.getAttribute('role')).toBe('img');
+    expect(stars.getAttribute('aria-label')).toBe('kids.levels.starsOne');
+  });
+
   /** Codereview 2026-09-29, UX-061: jeder Tipp zaehlt als Fehler fuer die Sterne — das stand nirgends. Der Knopf zeigt
    *  „−⭐" genau bei dem Tipp, der die Sterne des Durchgangs senkt (2. und 5. Fehler, `starsFor`). */
   it('der Tipp-Knopf zeigt −⭐, wenn gerade dieser Tipp die Sterne senkt', () => {

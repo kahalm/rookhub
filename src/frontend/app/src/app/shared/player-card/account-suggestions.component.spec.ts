@@ -26,7 +26,7 @@ describe('AccountSuggestionsComponent', () => {
 
   it('(i) je Vorschlag lädt die Prüfung des Vorschlags; ein verborgener hat keins', async () => {
     api.accountChecks.and.resolveTo({ site: 'chess.com', user: 'Max_Muster', url: 'u', player: 'Muster, Max', elo: null, checkedAt: 'x',
-      profileLoaded: false, items: [{ key: 'name', label: 'Name im Profil', status: 'none', text: 'nicht geprüft — chess.com nicht erreichbar' }] });
+      profileLoaded: false, items: [{ key: 'name', label: 'Name im Profil', status: 'none', text: 'nicht geprüft – chess.com nicht erreichbar' }] });
     fixture.componentRef.setInput('items', [S(1), S(2, { hidden: true, site: null, user: null, url: null })]);
     fixture.detectChanges();
     const infos = el().querySelectorAll<HTMLButtonElement>('.chk-btn');
@@ -36,7 +36,7 @@ describe('AccountSuggestionsComponent', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(api.accountChecks).toHaveBeenCalledWith('suggestion', 1);
-    expect(el().textContent).toContain('nicht geprüft — chess.com nicht erreichbar');
+    expect(el().textContent).toContain('nicht geprüft – chess.com nicht erreichbar');
     expect(el().textContent).toContain('Das Profil war gerade nicht abrufbar');
   });
 
@@ -88,7 +88,7 @@ describe('AccountSuggestionsComponent', () => {
     fixture.detectChanges();
     const btns = Array.from(el().querySelectorAll<HTMLButtonElement>('.sugg-actions button'));
     expect(btns.map(b => b.textContent?.trim())).toEqual(['Unsicher', 'Gesichert', 'Verwerfen']);
-    expect(btns.map(b => b.title)).toEqual(['Als unsicher übernehmen', 'Als gesichert übernehmen', 'Vorschlag verwerfen — er kommt nicht wieder']);
+    expect(btns.map(b => b.title)).toEqual(['Als unsicher übernehmen', 'Als gesichert übernehmen', 'Vorschlag verwerfen – er kommt nicht wieder']);
     expect(btns[1].classList).toContain('btn-pri');
     expect(btns[2].classList).toContain('sa-reject');
     expect(btns.every(b => b.classList.contains('sa-btn'))).toBeTrue();

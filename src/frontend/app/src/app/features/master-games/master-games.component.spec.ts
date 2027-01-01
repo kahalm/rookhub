@@ -150,6 +150,7 @@ describe('MasterGamesComponent (1.038.0)', () => {
     for (const right of rows.values()) expect(Math.abs(right - grid.right)).toBeLessThan(1.5);
     expect(el.querySelector('.years mat-form-field')!.getBoundingClientRect().width).toBeGreaterThanOrEqual(150);
     const css = ((MasterGamesComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join(' ').replace(/\s+/g, ' ');
+    expect(getComputedStyle(el.querySelector('.years')!).columnGap).withContext('Lücke wie im Raster').toBe(getComputedStyle(el.querySelector('.filters')!).columnGap);
     expect(css).withContext('Tablet: 6 Spalten').toMatch(/@media \(min-width: 600px\) \{[^@]*repeat\(6, ?minmax\(0, ?1fr\)\)/);
   });
 

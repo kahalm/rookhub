@@ -168,6 +168,7 @@ describe('FavoritesComponent: ganze Karte klickbar', () => {
     fixture.detectChanges();
     const cards = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('mat-card.fav'));
     expect(cards.length).toBe(2);
+    expect((fixture.nativeElement as HTMLElement).querySelector('.header h1 mat-icon')).withContext('Titel ohne Symbol').toBeNull();
     const replay = cards[1].querySelector<HTMLElement>('button.fav-replay')!;
     // Durchklicken 31.12.2026: Text links, Knöpfe rechts daneben (mat-card stellte beides mittig untereinander).
     const box = (s: string): DOMRect => cards[1].querySelector(s)!.getBoundingClientRect();

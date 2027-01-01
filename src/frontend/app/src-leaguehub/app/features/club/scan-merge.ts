@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { moveCountText } from '../../core/club-format';
 import { ScanRef } from '../../core/club.models';
 
 /** Was das Zusammenführen braucht — so lässt es sich ohne TestBed prüfen. */
@@ -39,13 +40,13 @@ export class ScanMerge {
 
   candidateLabel(c: ScanRef): string {
     const names = c.scan.white || c.scan.black ? `${c.scan.white ?? '?'} – ${c.scan.black ?? '?'}` : (c.scan.fileName ?? 'Formular');
-    const moves = c.scan.moveCount ? ` · ${c.scan.moveCount} Halbzüge` : '';
+    const moves = c.scan.moveCount ? ` · ${moveCountText(c.scan.moveCount)}` : '';
     return `#${c.ref} · ${names}${moves}`;
   }
 
   async merge(c: ScanRef): Promise<void> {
     const ok = await this.deps.confirm(`Einlesung #${c.ref} hier dazunehmen? Ihre Fotos werden weitere Fotos dieser `
-      + 'Einlesung, sie selbst wird geschlossen, und die Partie wird mit allen Fotos neu gelesen — Änderungen hier gehen dabei verloren.', 'Dazunehmen');
+      + 'Einlesung, sie selbst wird geschlossen, und die Partie wird mit allen Fotos neu gelesen – Änderungen hier gehen dabei verloren.', 'Dazunehmen');
     if (!ok) return;
     this.merging.set(true);
     this.mergeError.set(null);
@@ -56,7 +57,7 @@ export class ScanMerge {
     } catch (err) {
       const reason = err instanceof HttpErrorResponse ? (err.error as { reason?: string } | null)?.reason : undefined;
       this.mergeError.set(reason === 'tooManyViews' ? 'Zu viele Fotos für diese Seite (höchstens vier).'
-        : reason === 'busy' ? 'Eine der beiden wird gerade gelesen — bitte kurz warten.'
+        : reason === 'busy' ? 'Eine der beiden wird gerade gelesen – bitte kurz warten.'
         : 'Zusammenführen hat nicht geklappt.');
     } finally {
       this.merging.set(false);

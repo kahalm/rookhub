@@ -2,8 +2,9 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { signal } from '@angular/core';
 import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslationObject, provideTranslateService } from '@ngx-translate/core';
 import type { LiveEngineSession } from '../games/live-engine-session';
+import { applyTranslations, loadTranslations } from '../../testing/real-translations';
 import { StockfishService } from '../puzzles/stockfish.service';
 import { PositionDifficultyComponent } from './position-difficulty.component';
 import { rateMainLine, rateMove } from './position-difficulty.engine';
@@ -15,6 +16,8 @@ const KEY = 'positionDifficulty.';
 
 describe('PositionDifficultyComponent', () => {
   let evaluate: jasmine.Spy, getTopMoves: jasmine.Spy;
+  let de: TranslationObject;
+  beforeAll(async () => { de = await loadTranslations('de'); });
   function setup(lc0 = false) {
     evaluate = jasmine.createSpy('evaluate').and.resolveTo({ cp: -40, depth: 14 });
     getTopMoves = jasmine.createSpy('getTopMoves');
@@ -165,6 +168,32 @@ describe('PositionDifficultyComponent', () => {
       expect(el.querySelector<HTMLButtonElement>('.compare')!.disabled).toBeTrue();
       show(W);
       expect(text(1)).toContain(KEY + 'hard');
+    }));
+
+    it('„Beide Seiten vergleichen“ steht mit Text da, am Handy nur als Symbol mit Namen', fakeAsync(() => {
+      const { f, el } = ready();
+      const button = () => el.querySelector<HTMLButtonElement>('.compare')!;
+      expect(button().textContent).toContain(KEY + 'sides.button');
+      f.componentRef.setInput('compact', true);
+      f.detectChanges();
+      expect(button().textContent!.trim()).toBe('compare_arrows');
+      expect(button().getAttribute('aria-label')).toBe(KEY + 'sides.button');
+    }));
+
+    it('schmale Spalte am Tablet: der Knopf steht unter der Zeile bündig mit ihr, in der breiten daneben', fakeAsync(() => {
+      const { f, el } = ready();
+      applyTranslations('de', de);
+      const at = (width: number) => {
+        el.style.width = `${width}px`;
+        f.detectChanges();
+        const text = el.querySelector('.text')!.getBoundingClientRect(), button = el.querySelector('.compare')!.getBoundingClientRect();
+        return { below: button.top >= text.bottom, icon: el.querySelector('.compare mat-icon')!.getBoundingClientRect().left - text.left, left: button.left - el.querySelector('app-help-hint')!.getBoundingClientRect().right };
+      };
+      const narrow = at(328), wide = at(740);
+      expect(narrow.below).toBeTrue();
+      expect(Math.abs(narrow.icon)).withContext('Symbol an der Kante des Textes').toBeLessThanOrEqual(1);
+      expect(wide.below).toBeFalse();
+      expect(wide.left).withContext('überdeckt das ⓘ nicht').toBeGreaterThanOrEqual(0);
     }));
 
     it('weitergeklickt: der Vergleich endet, ohne etwas zu zeigen', fakeAsync(() => {

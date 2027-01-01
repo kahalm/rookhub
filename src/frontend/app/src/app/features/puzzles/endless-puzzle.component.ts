@@ -367,7 +367,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   /** Hilfe zu Endless als Dialog: Rolle, Fokusfang, Esc und die Rückgabe des Fokus an den Hilfe-Knopf
    *  bringt MatDialog mit; der Titel (mat-dialog-title) benennt den Dialog. */
   openHelp(): void {
-    this.dialog.open(EndlessHelpDialogComponent, { data: this.phaseHelp, width: '600px', maxWidth: '95vw' });
+    this.dialog.open(EndlessHelpDialogComponent, { data: this.phaseHelp, width: '600px', maxWidth: '94vw' });
   }
 
   openSettingsDialog(): void { this.view.openDialog(); }
@@ -464,7 +464,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
         url, previousUrl, puzzleId: this.puzzle.id, previousPuzzleId: this.previousPuzzleId ?? undefined,
         source: 'standard', canChallenge: this.isLoggedIn,
       },
-      width: '400px', maxWidth: '95vw',
+      width: '400px', maxWidth: '94vw',
     });
   }
 

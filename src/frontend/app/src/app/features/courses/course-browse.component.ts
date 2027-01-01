@@ -363,12 +363,9 @@ interface ChapterGroup {
       width: 30px; height: 30px; line-height: 30px; padding: 0;
       display: inline-flex; align-items: center; justify-content: center;
       --mdc-icon-button-state-layer-size: 30px; --mdc-icon-button-icon-size: 17px;
-      opacity: 0.5;
+      color: var(--mat-sys-on-surface-variant);
     }
-    .line-row:hover .line-action { opacity: 0.8; }
-    .line-action:hover { opacity: 1; }
     .line-action mat-icon { font-size: 17px; width: 17px; height: 17px; }
-    .line-action.faved { opacity: 1; }
     .line-action.faved mat-icon { color: #e53935; }
     /* d5-rk-browse-linienzeile-tippziel-klein (DESIGN: Tippziele ≥ 44 px): am Handy/Touch waren Linienzeilen ~31 px
        hoch, Kästchen 13 px und Herz/Teilen 30 px — jetzt 44-px-Zeile, Kästchen in 44 × 44 Trefferfläche, Knöpfe 44 px. */
@@ -440,7 +437,7 @@ interface ChapterGroup {
        Kapitelköpfe kleben beim Scrollen oben und halten die lange Liste einordenbar (4.6 Nr. 11/12). */
     @media (max-width: 899.98px) {
       .browse-body { flex-direction: column; }
-      .line-list { flex: none; width: 100%; max-height: none; overflow: visible; background: none; }
+      .line-list { flex: none; width: 100%; box-sizing: border-box; max-height: none; overflow: visible; background: none; }
       .chapter-head { position: sticky; top: 0; z-index: 1; background: var(--mat-sys-surface); }
       /* UI-Sweep 2026-10-11 (d2-rk-browse-handy-liste-vor-brett): einspaltig ist das Brett die Hauptsache — es steht
          vor der Linienliste. */
@@ -821,7 +818,7 @@ export class CourseBrowseComponent implements OnInit, OnDestroy {
         canChallenge: this.isLoggedIn && !line.isInfoOnly,
       },
       width: '400px',
-      maxWidth: '95vw',
+      maxWidth: '94vw',
     });
   }
 

@@ -3,7 +3,7 @@ import { GameSources } from './league.models';
 
 const S: GameSources = {
   board: [
-    { key: 'Lumbra', label: 'Lumbra', games: 34838 },
+    { key: 'Lumbra', label: 'Lumbras GigaBase', games: 34838 },
     { key: 'Mega', label: 'ChessBase-Megabase', games: 18839 },
     { key: 'chess-results', label: 'chess-results', games: 4603 },
     { key: 'Verein', label: 'Vereins-Datenbank', games: 54 },
@@ -27,7 +27,7 @@ describe('game-sources', () => {
     const [brett, online] = sourceGroups(S);
     expect([brett.title, brett.games, brett.league, brett.opp]).toEqual(['Brett', '58.334', '', '']);
     expect(brett.rows.map(r => [r.label, r.games, r.share, r.top])).toEqual([
-      ['Lumbra', '34.838', 59.7, true], ['ChessBase-Megabase', '18.839', 32.3, false],
+      ['Lumbras GigaBase', '34.838', 59.7, true], ['ChessBase-Megabase', '18.839', 32.3, false],
       ['chess-results', '4.603', 7.9, false], ['Vereins-Datenbank', '54', 0.1, false],
     ]);
     expect([online.title, online.games]).toEqual(['Online', '697.084']);

@@ -182,7 +182,7 @@ export class ScoresheetUploadStore {
       this.extraSame.set([...this.extraSame(), !newPage]);
     }
     this.multiNote.set(skipped
-      ? `${skipped} ${skipped === 1 ? 'Foto' : 'Fotos'} nicht übernommen — höchstens ${this.maxPages} Seiten mit je ${this.maxPhotosPerPage} Fotos.`
+      ? `${skipped} ${skipped === 1 ? 'Foto' : 'Fotos'} nicht übernommen – höchstens ${this.maxPages} Seiten mit je ${this.maxPhotosPerPage} Fotos.`
       : null);
   }
 

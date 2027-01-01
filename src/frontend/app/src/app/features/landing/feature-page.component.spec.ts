@@ -9,6 +9,8 @@ import {
   FEATURE_APP_PATH, FEATURE_COMMON, FEATURE_CTA, FEATURE_IMAGES, FEATURE_PAGES, FEATURE_SLUGS, FeatureLang, FeatureSlug, featureFaqJsonLd, featurePath,
   featureWordCount, isFeatureSlug, renderFeatureBody,
 } from './feature-pages';
+import { inFrame } from '../../testing/phone-frame';
+import { LANG_HINT_KEY } from './lang-hint.component';
 import { FeaturePageComponent, featureSlugMatch } from './feature-page.component';
 import { APP_TITLE } from './landing.component';
 
@@ -44,6 +46,30 @@ describe('FeaturePageComponent (öffentliche Detailseiten, 1.097.0)', () => {
         expect(host.querySelector('.rh-landing-host')!.innerHTML).withContext(`${lang}/${slug}`).toBe(expected.innerHTML);
         expect(host.querySelector('h1')!.textContent).toBe(FEATURE_PAGES[lang][slug].heading);
       }
+    }
+  });
+
+  it('hält „chess-results.com“ im Fließtext zusammen und schreibt „Lichess“ groß', () => {
+    for (const lang of LANGS) {
+      const box = document.createElement('div');
+      box.innerHTML = renderFeatureBody(lang, 'live-boards');
+      const kept = Array.from(box.querySelectorAll('.rh-nowrap')).filter(e => e.textContent === 'chess-results.com').length;
+      expect(kept).withContext(lang).toBeGreaterThan(0);
+      expect(box.textContent!.split('chess-results.com').length - 1).withContext(lang).toBe(kept);
+    }
+    expect(JSON.stringify(FEATURE_PAGES)).not.toMatch(/\blichess\b(?!\.org)/);
+  });
+
+  it('der Sprachhinweis fluchtet mit der Lesespalte', () => {
+    localStorage.removeItem(LANG_HINT_KEY);
+    spyOnProperty(navigator, 'languages', 'get').and.returnValue(['de-AT']);
+    const host = mount('en', 'woodpecker').nativeElement as HTMLElement;
+    for (const width of [390, 1366]) {
+      inFrame(host, width, root => {
+        const [bar, text] = ['.rh-lang-hint', '.rh-feature article'].map(s => root.querySelector(s)!.getBoundingClientRect());
+        expect(bar.left).withContext(`${width}`).toBeCloseTo(text.left, 0);
+        expect(bar.right).withContext(`${width}`).toBeCloseTo(text.right, 0);
+      });
     }
   });
 

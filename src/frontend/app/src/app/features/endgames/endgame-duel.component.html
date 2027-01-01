@@ -32,7 +32,7 @@
               @if (result()?.saved === false) { <p class="warn">{{ 'endgames.notSaved' | translate }}</p> }
               @if (v.onlyMoves.all) { <p class="only">{{ 'endgames.onlyMoves' | translate: v.onlyMoves }}</p> }
               @for (c of v.chances; track c.ply) {
-                <p class="chance">{{ 'endgames.chance' | translate: { move: c.no + '… ' + (c.san | san) } }}</p>
+                <p class="chance">{{ 'endgames.chance' | translate: { move: c.no + '…' + (c.san | san) } }}</p>
               }
               @for (m of v.mistakes; track m.ply) {
                 <p class="turning">{{ lostKey(m) | translate: { move: m.no + dots() + (m.san | san) } }}
@@ -128,7 +128,7 @@
         @if (v.sans.length) {
           <section class="moves" [attr.aria-label]="'endgames.moves' | translate">
             @for (m of v.sans; track m.no) {
-              <span class="pair">{{ m.no }}@if (m.white) {.&nbsp;{{ m.white | san }}} @else {…}@if (m.black) {&ngsp;{{ m.black | san }}}</span>
+              <span class="pair">{{ m.no }}@if (m.white) {.{{ m.white | san }}} @else {…}@if (m.black) {{{ m.white ? ' ' : '' }}{{ m.black | san }}}</span>
             }
           </section>
         }

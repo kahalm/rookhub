@@ -150,7 +150,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
       ? this.api.clubResolve(this.gameId, prefix, writtenFrom)
       : this.api.resolve(this.scanRef, prefix, writtenFrom),
     moved: () => this.revealCursor(),
-    resolveFailed: () => this.saveError.set('Den Rest neu zu lesen hat nicht geklappt — der bisherige Stand bleibt.'),
+    resolveFailed: () => this.saveError.set('Den Rest neu zu lesen hat nicht geklappt – der bisherige Stand bleibt.'),
     bind: o => o.pipe(takeUntilDestroyed(this.destroyRef)),
   });
 
@@ -334,7 +334,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
     } catch (err) {
       const e = err instanceof HttpErrorResponse ? err : null;
       this.saveError.set(e?.error?.reason === 'illegal' ? `Ein Zug ist nicht legal: ${e.error.message}`
-        : e?.error?.reason ? reasonText(e.error.reason, e.error.duplicateId) : 'Übernehmen hat nicht geklappt.');
+        : e?.error?.reason ? reasonText(e.error.reason) : 'Übernehmen hat nicht geklappt.');
     } finally {
       this.saving.set(false);
     }

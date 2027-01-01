@@ -3,7 +3,7 @@ import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-l
 import { joinRoomTitle, pgnDateText } from '../analysis/room/room-launch';
 import {
   ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, effect, inject, signal, viewChild, Injector, afterNextRender } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, Location } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
@@ -21,6 +21,7 @@ import { whiteToMove } from '../../shared/chess/fen-side';
 import { activeSegmentAt, isValidFen } from './training-drill.util';
 import { nextTurn, previousTurn, sortedTurns, speakerBands, speakerName, turnIndexAt } from './training-speaker.util';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
+import { TrainingListState, trainingListState } from './training-list-state';
 import { TrainingSharePanelComponent } from './training-share-panel.component';
 import { LatestRequest } from '../../shared/latest-request.util';
 import {
@@ -67,7 +68,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
         <div class="header">
           <div class="title">
             @if (!shareToken) {
-              <a mat-icon-button routerLink="/training-videos" [queryParams]="{ part: l.part ?? 'private' }"
+              <a mat-icon-button class="tv-back" [routerLink]="backToList()"
                  [appIconLabel]="'common.back' | translate"><mat-icon>arrow_back</mat-icon></a>
             }
             <h1 class="rh-dots"><span>{{ 'trainingVideos.lesson.title' | translate: { date: (l.date | date: 'mediumDate') } }}</span><span class="part-label">{{ partKey(l.part) | translate }}</span></h1>
@@ -79,7 +80,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
               </button>
             }
             <a mat-flat-button color="primary" class="tv-drill" [routerLink]="drillLink(l)"
-               [queryParams]="current() ? { seg: current()!.id } : {}">
+               [queryParams]="current() ? { seg: current()!.id } : {}" [state]="listState()">
               <mat-icon>replay</mat-icon>{{ 'trainingVideos.replay' | translate }}
             </a>
           </div>
@@ -99,7 +100,7 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
         }
 
         <div class="layout">
-          <div class="media">
+          <div class="media" #media>
             @if (l.hasVideo) {
               @if (videoSrc(); as src) {
                 <video #video class="video" controls preload="metadata" playsinline [src]="src" (error)="videoFailed.set(true)"></video>
@@ -285,7 +286,10 @@ const KNOWN_TAGS = new Set(['question', 'key', 'mistake', 'plan', 'opening', 'en
     .game-actions > * { min-height: 44px; }
     @media (min-width: 900px) {
       .layout { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); align-items: start; }
-      .seg-list { max-height: calc(100vh - 180px); overflow-y: auto; padding-right: 4px;
+      /* So hoch wie Video + Brett daneben (--media-height, gemessen), am hohen Fenster bis zu dessen Unterkante. */
+      .segments { display: flex; flex-direction: column; max-height: max(calc(100vh - 146px), var(--media-height, 0px)); }
+      .segments h2 { flex: none; }
+      .seg-list { min-height: 0; overflow-y: auto; padding-right: 4px;
         /* Weiterscroll-Schatten ohne Skript wie .side-panel--fit im Repertoire (DESIGN 5.3): nur sichtbar, solange unten noch
            etwas kommt (d13-rk-stellungsliste-ohne-scrollhinweis). Die Einträge haben keine eigene Fläche. */
         background:
@@ -307,6 +311,14 @@ export class TrainingLessonComponent implements OnInit {
   private get roomLauncher(): RoomLauncherService { return this.roomInjector!.get(RoomLauncherService); }
 
   readonly lesson = signal<TrainingLesson | null>(null);
+  private readonly location = inject(Location);
+  /** Die Liste, aus der die Stunde geöffnet wurde (Teil, „alle“, Suche); sonst führt der Pfeil zum Teil der Stunde. */
+  readonly listState = signal<TrainingListState>({});
+  readonly backToList = computed(() => {
+    const url = this.listState().trainingList;
+    return url ? this.router.parseUrl(url)
+      : this.router.createUrlTree(['/training-videos'], { queryParams: { part: this.lesson()?.part ?? 'private' } });
+  });
   readonly loading = signal(true);
   readonly loadFailed = signal(false);
   readonly notFound = signal(false);
@@ -347,6 +359,7 @@ export class TrainingLessonComponent implements OnInit {
   private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
   private readonly injector = inject(Injector);
   private readonly segList = viewChild<ElementRef<HTMLElement>>('segList');
+  private readonly media = viewChild<ElementRef<HTMLElement>>('media');
   /** Sprung, der wartet, bis das Video seine Länge kennt (vorher ignorieren Browser `currentTime`). */
   private pendingSeek: { t: number; play: boolean } | null = null;
   private lastActiveId: number | null = null;
@@ -364,6 +377,13 @@ export class TrainingLessonComponent implements OnInit {
       el.addEventListener('loadedmetadata', onMeta);
       if (el.readyState >= 1) this.applyPendingSeek(el);
       onCleanup(() => { el.removeEventListener('timeupdate', onTime); el.removeEventListener('loadedmetadata', onMeta); });
+    });
+    effect(onCleanup => {
+      const el = this.media()?.nativeElement;
+      if (!el || typeof ResizeObserver === 'undefined') return;
+      const observer = new ResizeObserver(() => el.parentElement?.style.setProperty('--media-height', `${el.offsetHeight}px`));
+      observer.observe(el);
+      onCleanup(() => observer.disconnect());
     });
     inject(DestroyRef).onDestroy(() => {
       this.lessonRequest.cancel();
@@ -387,6 +407,7 @@ export class TrainingLessonComponent implements OnInit {
     this.lessonRequest.cancel();
     this.videoRequest.cancel();
     if (this.shareToken !== null) { this.loadShared(this.shareToken); return; }
+    this.listState.set(trainingListState(this.location));
     const id = Number(this.route.snapshot.paramMap.get('id'));
     if (this.lesson() && this.lesson()!.id !== id) {
       this.video()?.nativeElement.pause();

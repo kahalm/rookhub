@@ -75,9 +75,9 @@ export class ScanHeaderForm {
     if (!w || !b) return null;
     const known = (m: SideMatch) => m.league || !!m.mega;
     if (!known(w) && !known(b))
-      return 'Kein Spieler erkannt (weder in der Liga noch in der Megabase) — so wird die Partie nicht angenommen. Namen prüfen (Vorschläge beim Tippen).';
+      return 'Kein Spieler erkannt (weder in der Liga noch in der Megabase) – so wird die Partie nicht angenommen. Namen prüfen (Vorschläge beim Tippen).';
     if (!(known(w) && !this.replace('white')()) && !(known(b) && !this.replace('black')()))
-      return 'Nach dem Ersetzen bleibt kein bekannter Gegner übrig — so wird die Partie nicht angenommen.';
+      return 'Nach dem Ersetzen bleibt kein bekannter Gegner übrig – so wird die Partie nicht angenommen.';
     return null;
   });
 
@@ -205,13 +205,13 @@ export class ScanHeaderForm {
   matchText(k: Side): string {
     const m = this.match(k)();
     const anon = this.opts.anon();
-    if (this.replace(k)()) return m?.club ? `Spieler von ${this.opts.clubName()} — wird „${anon}“` : `wird „${anon}“`;
+    if (this.replace(k)()) return m?.club ? `Spieler von ${this.opts.clubName()} – wird „${anon}“` : `wird „${anon}“`;
     if (!m) return '';
-    if (m.ambiguous) return 'Ligaspieler (mehrere dieses Namens — bitte aus den Vorschlägen wählen)';
-    if (m.league && m.lastNameOnly) return `nur über den Nachnamen: ${m.name} — bitte prüfen`;
+    if (m.ambiguous) return 'Ligaspieler (mehrere dieses Namens – bitte aus den Vorschlägen wählen)';
+    if (m.league && m.lastNameOnly) return `nur über den Nachnamen: ${m.name} – bitte prüfen`;
     const kept = m.alias ? ' (gemerkt)' : '';
-    if (m.league) return `Ligaspieler: ${m.name}${m.fide ? '' : ' (ohne FIDE-ID)'}${m.club ? ` — ${anon}, nicht ersetzt` : ''}${kept}`;
-    if (m.mega) return `nicht in Liga — aus der Megabase: ${m.name}${m.fide ? ` (FIDE ${m.fide})` : ''}${kept}`;
+    if (m.league) return `Ligaspieler: ${m.name}${m.fide ? '' : ' (ohne FIDE-ID)'}${m.club ? ` – ${anon}, nicht ersetzt` : ''}${kept}`;
+    if (m.mega) return `nicht in Liga – aus der Megabase: ${m.name}${m.fide ? ` (FIDE ${m.fide})` : ''}${kept}`;
     return 'nicht erkannt';
   }
 }

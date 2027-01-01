@@ -418,7 +418,7 @@ public partial class OgMetaService
     /// Bild wie das Ende der Partie aus. Weniger als zwei Punkte: keine Kurve.
     /// </summary>
     /// <summary>Überschrift der Trainingslink-Karte (Wunsch 2026-10-10).</summary>
-    internal const string TrainTitle = "Improve your chess — replay your mistakes";
+    internal const string TrainTitle = "Improve your chess – replay your mistakes";
     internal const string TrainHeadline = "Improve your chess";
     internal const string TrainSubline = "Replay your mistakes";
 

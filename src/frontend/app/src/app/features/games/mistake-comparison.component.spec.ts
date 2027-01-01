@@ -42,8 +42,8 @@ describe('MistakeComparisonComponent', () => {
   it('rows: game move and best move with eval and numbered engine line', () => {
     const rows = comparisonRows(entry(), 'en')!;
     expect(rows.map(r => r.kind)).toEqual(['played', 'best']);
-    expect(rows[0]).toEqual(jasmine.objectContaining({ san: '2.Qh5', evalText: '-0.10', isBest: false, line: '2...Nc6 3.Bc4 g6' }));
-    expect(rows[1]).toEqual(jasmine.objectContaining({ san: '2.Nf3', evalText: '+0.30', isBest: true, line: '2...Nc6 3.Bb5 a6' }));
+    expect(rows[0]).toEqual(jasmine.objectContaining({ san: '2.Qh5', evalText: '-0.10', isBest: false, line: '2…Nc6 3.Bc4 g6' }));
+    expect(rows[1]).toEqual(jasmine.objectContaining({ san: '2.Nf3', evalText: '+0.30', isBest: true, line: '2…Nc6 3.Bb5 a6' }));
     expect(comparisonExplanation(entry().comparison)).toContain('Sc6');
     expect(comparisonPending(entry('waiting').comparison)).toBeTrue();
     expect(comparisonPending(entry('explaining').comparison)).toBeTrue();

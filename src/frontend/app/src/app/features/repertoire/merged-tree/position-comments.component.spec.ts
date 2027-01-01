@@ -138,6 +138,38 @@ describe('PositionCommentsComponent', () => {
     expect(fixture.componentInstance.opening()).not.toBeNull();
   });
 
+  it('schmal bricht die einzige Fundstelle um statt zu kürzen, breit bleibt sie eine Zeile (d16)', () => {
+    create(true);
+    answer(result([comment('Eins', { places: [place({ kind: 'variation', lineName: 'Eine lange erfundene Linie mit vielen Zügen und Namen',
+      repertoireName: 'Ein erfundenes Repertoire', chapter: 'Ein ebenso langer Kapitelname zum Umbrechen' })] })]));
+    const q = (sel: string) => el().querySelector<HTMLElement>('.origin.only ' + sel)!;
+    el().style.width = '366px';
+    for (const sel of ['.line', '.common']) expect(q(sel).scrollWidth).withContext(sel).toBeLessThanOrEqual(q(sel).clientWidth);
+    expect(q('.common').getBoundingClientRect().top).toBeGreaterThanOrEqual(q('.line').getBoundingClientRect().bottom - 1);
+    el().style.width = '600px';
+    expect(q('.common').getBoundingClientRect().top).toBeLessThan(q('.line').getBoundingClientRect().bottom);
+  });
+
+  it('der Ladekreis der einzigen Fundstelle ändert ihre Höhe nicht und verdeckt keinen Text (d16)', () => {
+    create(true);
+    answer(result(['Kurz', 'Eine lange erfundene Linie mit vielen Zügen und noch mehr Namen'].map(lineName =>
+      comment(lineName, { places: [place({ lineName, repertoireName: 'Ein erfundenes Repertoire', chapter: 'Ein ebenso langer Kapitelname zum Umbrechen' })] }))));
+    api.getPgnText.and.returnValue(new Subject<string>());
+    for (const width of [300, 366, 600]) for (const button of [...el().querySelectorAll<HTMLButtonElement>('.origin.only')]) {
+      const where = `${width} px: ${button.textContent}`;
+      el().style.width = `${width}px`;
+      fixture.componentInstance.opening.set(null);
+      fixture.detectChanges();
+      const before = button.offsetHeight;
+      button.click();
+      fixture.detectChanges();
+      const spinner = button.querySelector('mat-spinner')!.getBoundingClientRect();
+      expect(button.offsetHeight).withContext(where).toBe(before);
+      if (width < 480) for (const sel of ['.line', '.common'])
+        expect(button.querySelector(sel)!.getBoundingClientRect().right).withContext(where).toBeLessThanOrEqual(spinner.left);
+    }
+  });
+
   it('mehrere Fundstellen sind eingeklappt, ein Klick öffnet sie bei allen Kommentaren und merkt es sich', () => {
     localStorage.removeItem(PLACES_KEY);
     create(true);

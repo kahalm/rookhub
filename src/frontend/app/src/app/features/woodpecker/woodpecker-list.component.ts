@@ -151,7 +151,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
                     }
                   }
                   @case ('break') {
-                    <p>{{ 'woodpecker.breakUntil' | translate: { n: c.number + 1, at: (p.nextCycleAt | date: 'short') } }}</p>
+                    <p>{{ 'woodpecker.breakUntil' | translate: { n: c.number + 1, at: (p.nextCycleAt | date: 'mediumDate') + ', ' + (p.nextCycleAt | date: 'shortTime') } }}</p>
                   }
                   @case ('ready') {
                     <p>{{ (nextDays(p) === 1 ? 'woodpecker.readyOne' : 'woodpecker.ready') | translate: { n: c.number + 1, days: nextDays(p), size: p.setSize } }}</p>
@@ -288,7 +288,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
     .intro { margin: 8px 0 16px; }
     .intro-tail { white-space: nowrap; }
     .empty-state { text-align: center; padding: 2rem 1rem; }
-    .plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 16px; }
+    .plans, .archive-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 16px; }
     .plan { display: flex; flex-direction: column; padding: 16px; gap: 8px; }
     .plan-head { display: flex; align-items: flex-start; gap: 8px; }
     .plan-title { flex: 1 1 auto; min-width: 0; }
@@ -301,6 +301,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
     .meta .rh-dots { min-width: 0; }
     .chip { flex: none; font-size: .72rem; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); }
     .chip.done { color: var(--rh-success); }
+    :host-context(html.eink) .chip { border: 1px solid currentColor; }   /* die Tönung allein verschwindet auf E-Ink */
     .state p { margin: 4px 0; }
     .deadline { font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
     .time-bar { margin-bottom: 4px; }
@@ -314,7 +315,7 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
     .swap-mark mat-icon { font-size: 16px; width: 16px; height: 16px; }
     .swap-next { display: block; margin: 4px 0; }
     .cycles .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
     .stats-row { display: flex; flex-wrap: wrap; gap: 8px; }
     .recap-line { margin: 4px 0; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
     .locked { display: flex; flex-direction: column; gap: 4px; max-width: 280px; }
@@ -323,7 +324,6 @@ import { daysLeft, isArchivedWoodpeckerPlan, isOpenEndedCycle, isOverdue, nextCy
     .archive { margin-top: 24px; }
     .archive-summary { cursor: pointer; font-size: 1.05rem; font-weight: 500; padding: 10px 0; min-height: 44px;
       box-sizing: border-box; }
-    .archive-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr)); gap: 12px; }
     .archived-plan { padding: 12px 16px; }
     .archived-plan h3 { margin: 0; font-size: 1rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
       line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }

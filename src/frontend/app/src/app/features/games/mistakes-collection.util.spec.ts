@@ -1,6 +1,7 @@
 import { GameEvalPly, GameEvals } from './game-review.util';
 import { SavedGame } from './games.service';
 import { NO_CLASSIFIER } from './classifier.util';
+import { registerFormatLocaleData } from '../../core/locale-data';
 import { byPlayedAt, classifierFromParam, classifierToParam, gameLabel, gameMistakes } from './mistakes-collection.util';
 
 describe('mistakes-collection.util', () => {
@@ -20,7 +21,7 @@ describe('mistakes-collection.util', () => {
   }
 
   it('nimmt nur die Seite des Besitzers, markiert die Partie und zählt alle Aufgaben', () => {
-    const r = gameMistakes(game(), PGN, 'black', evals, false);
+    const r = gameMistakes(game(), PGN, 'black', evals, false, 'de');
     expect(r.list.map(m => m.ply)).toEqual([3]);
     expect(r.total).toBe(1);
     expect(r.list[0].gameId).toBe(7);
@@ -29,18 +30,18 @@ describe('mistakes-collection.util', () => {
 
   it('lässt ausgeblendete immer weg, gefundene nur ohne „auch gefundene"', () => {
     const solved = game({ mistakes: { total: 1, solved: 1, open: 0, solvedPlies: [2], lastTrainedAt: '' } });
-    expect(gameMistakes(solved, PGN, 'white', evals, false).list).toEqual([]);
-    expect(gameMistakes(solved, PGN, 'white', evals, true).list.map(m => m.ply)).toEqual([2]);
+    expect(gameMistakes(solved, PGN, 'white', evals, false, 'de').list).toEqual([]);
+    expect(gameMistakes(solved, PGN, 'white', evals, true, 'de').list.map(m => m.ply)).toEqual([2]);
 
     const hidden = game({ mistakes: { total: 1, solved: 0, open: 0, solvedPlies: [], dismissedPlies: [2], lastTrainedAt: '' } });
-    const r = gameMistakes(hidden, PGN, 'white', evals, true);
+    const r = gameMistakes(hidden, PGN, 'white', evals, true, 'de');
     expect(r.list).toEqual([]);
     expect(r.total).toBe(1);
   });
 
   it('ohne Bewertungen oder PGN keine Aufgaben', () => {
-    expect(gameMistakes(game(), PGN, 'white', null, false)).toEqual({ list: [], total: 0 });
-    expect(gameMistakes(game(), '', 'white', evals, false)).toEqual({ list: [], total: 0 });
+    expect(gameMistakes(game(), PGN, 'white', null, false, 'de')).toEqual({ list: [], total: 0 });
+    expect(gameMistakes(game(), '', 'white', evals, false, 'de')).toEqual({ list: [], total: 0 });
   });
 
   it('Klassifizierer „ohne" geht als „-" in die Adresse und zurück', () => {
@@ -57,6 +58,12 @@ describe('mistakes-collection.util', () => {
     const b = game({ id: 2, playedAt: null, createdAt: '2026-09-01T00:00:00Z' });
     const c = game({ id: 3, playedAt: '2026-09-20T00:00:00Z' });
     expect([a, b, c].sort(byPlayedAt).map(g => g.id)).toEqual([2, 3, 1]);
-    expect(gameLabel({ white: null, black: 'X', playedAt: null })).toBe('? – X');
+    expect(gameLabel({ white: null, black: 'X', playedAt: null }, 'en')).toBe('? – X');
+  });
+
+  it('Kopfzeile mit dem Datum in der App-Sprache', () => {
+    registerFormatLocaleData();
+    expect(gameLabel(game(), 'de')).toBe('Huber – Maier · 28.09.2026');
+    expect(gameLabel(game(), 'en')).toBe('Huber – Maier · Sep 28, 2026');
   });
 });

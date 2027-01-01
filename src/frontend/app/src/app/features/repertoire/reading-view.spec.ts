@@ -14,12 +14,27 @@ import { splitLineComment } from './reading-comment.util';
 import { PHONE_QUERY } from '../../shared/layout/wide-media';
 import { parsePgnTextWithSource } from '../../shared/pgn-viewer/pgn-parser';
 import { ReadingCursor } from '../../shared/reading/reading-cursor';
+import { inFrame } from '../../testing/phone-frame';
 import { READING_FRAME, READING_IN_TEXT_KEY, ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { readingOf } from '../../shared/reading/reading.util';
 
 const PGN = `[Event "x"]
 
 1. e4 e5 2. Nf3 Nc6 3. Bc4 {Der Läufer zielt auf f7.} (3. Bb5 {Spanisch, greift den Springer an, der e5 deckt.} a6 4. Ba4 (4. Bxc6 dxc6) 4... Nf6) 3... Bc5 {Statt 3... Nf6.} *`;
+
+describe('splitLineComment', () => {
+  const joined = (text: string) => splitLineComment(text, parsePgnTextWithSource(PGN)[0].game.fens[0], ['e2e4'], 1).map(p => p.text ?? p.move).join('');
+
+  it('ein Umbruch um einen Zug mitten im Satz verschwindet (d16)', () => {
+    expect(joined('Weiß hofft, dass er\n2.d4\nspielen kann')).toBe('Weiß hofft, dass er 2.d4 spielen kann');
+    expect(joined('Nach dem Zug 2.d4\nsteht er besser')).toBe('Nach dem Zug 2.d4 steht er besser');
+  });
+
+  it('Absätze, Überschriften und Zugfolgen behalten ihre Zeilen', () => {
+    for (const text of ['Satz.\n\nNeuer Absatz', 'Ein Satz.\n2.d4\nist gut', 'Hauptvariante\n2.d4 ist gut', 'dass er\n\n2.d4\nspielt', 'Die Züge\n1.e4\ne5\n2.Nf3'])
+      expect(joined(text)).withContext(text).toBe(text);
+  });
+});
 
 // Liegt hier und nicht in shared/: geprüft wird mit dem Kommentar-Zerleger der Repertoires.
 describe('ReadingViewComponent', () => {
@@ -282,5 +297,24 @@ describe('Leseansicht mit Engine', () => {
     expect(engine.stop).toHaveBeenCalled();
     toggle();
     expect([view.tab(), localStorage.getItem(KEY)]).toEqual(['moves', '1']);
+  });
+
+  it('Handy: 8 px zwischen Engine-Kasten und Zugliste (d16)', () => {
+    const { el, toggle } = make(true);
+    toggle();
+    const box = (sel: string) => el.querySelector(sel)!.getBoundingClientRect();
+    expect(box('.moves-box').top - box('.engine-box app-live-engine-panel').bottom).toBeGreaterThanOrEqual(8);
+  });
+
+  it('die Schalter unter dem Brett haben Abstand, unter 376 px wie die Blätterknöpfe keinen; die Zeile läuft nicht über (d16)', () => {
+    const { el } = make();
+    expect(el.querySelectorAll('.switches button').length).toBe(2);
+    for (const [width, gap] of [[820, 4], [376, 4], [375, 0], [320, 0]]) {
+      inFrame(el, width, root => {
+        const nav = root.querySelector('.nav')!, switches = root.querySelector('.switches')!;
+        expect(parseFloat(root.ownerDocument.defaultView!.getComputedStyle(switches).columnGap)).withContext(`${width} px`).toBe(gap);
+        expect(nav.scrollWidth).withContext(`${width} px`).toBeLessThanOrEqual(nav.clientWidth);
+      }, 844, true);
+    }
   });
 });

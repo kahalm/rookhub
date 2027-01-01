@@ -62,7 +62,7 @@ type Side = 'white' | 'black';
           <button type="button" class="chk-btn" [attr.aria-expanded]="infoOpen()" aria-label="Mehr zu den Vereinspartien"
                   title="Mehr zu den Vereinspartien" (click)="infoOpen.set(!infoOpen())">i</button></p>
         @if (infoOpen()) {
-          <div class="info-panel"><p class="note">Partien, die Mitglieder von {{ clubName() }} hochgeladen haben — sie stehen auch auf den
+          <div class="info-panel"><p class="note">Partien, die Mitglieder von {{ clubName() }} hochgeladen haben – sie stehen auch auf den
             Spielerkarten der Gegner. Vom Datum bleibt nur das Jahr.</p></div>
         }
       </section>
@@ -94,7 +94,7 @@ type Side = 'white' | 'black';
         <section class="empty">
           <h2>{{ query() ? 'Nichts gefunden' : 'Noch keine Vereinspartien' }}</h2>
           @if (!query() && canContribute) {
-            <p>Lade eine PGN-Datei hoch oder lies ein Partieformular ein — jede Partie mit einem Ligaspieler hilft der Vorbereitung.</p>
+            <p>Lade eine PGN-Datei hoch oder lies ein Partieformular ein – jede Partie mit einem Ligaspieler hilft der Vorbereitung.</p>
           }
         </section>
       } @else if (items().length) {
@@ -141,7 +141,7 @@ type Side = 'white' | 'black';
                   <!-- UI-Sweep 2026-10-11 (r2-l-dup-game): zwei Fassungen derselben Partie (gleiches Jahr, gleiche Spieler, gleicher
                        Anfang) — nur Verwalter sehen den Hinweis; an der jüngsten Fassung „ältere archivieren“. -->
                   <tr class="dup-row"><td colspan="9">
-                    <span class="dup-hint small" role="note">Möglicherweise doppelt — {{ dupText(g) }}</span>
+                    <span class="dup-hint small" role="note">Möglicherweise doppelt – {{ dupText(g) }}</span>
                     @if (isNewestVersion(g)) {
                       <button type="button" class="btn-sec dup-archive" [disabled]="archiving() === g.id" (click)="archiveOlder(g)">
                         {{ archiving() === g.id ? 'Archiviere …' : 'ältere archivieren' }}</button>
@@ -151,7 +151,7 @@ type Side = 'white' | 'black';
                 @if (g.leaguePairingProvisional && g.leagueGameId) {
                   <!-- 0.832.0: vorläufige Zuordnung zur laufenden Runde — wird nach dem Aktualisieren bestätigt, oder hier von Hand. -->
                   <tr class="prov-row"><td colspan="9">
-                    <span class="prov-hint small" role="note">Ligapartie vorläufig — {{ g.leagueGameLabel ?? 'laufende Runde' }}
+                    <span class="prov-hint small" role="note">Ligapartie vorläufig – {{ g.leagueGameLabel ?? 'laufende Runde' }}
                       (Aufstellung noch nicht auf chess-results)</span>
                     <button type="button" class="btn-sec prov-confirm" [disabled]="confirming() === g.id" (click)="confirmPairing(g)">
                       {{ confirming() === g.id ? 'Bestätige …' : 'Bestätigen' }}</button>
@@ -166,7 +166,7 @@ type Side = 'white' | 'black';
                       @if (v.game; as d) {
                         <lh-game-replay [pgn]="d.pgn" [evalsUrl]="d.analysis ? api.evalsUrl(d.id) : null" [marks]="replayMarks()"
                                         [startAt]="replayStart()" />
-                        @if (!d.analysis) { <p class="small muted">Noch nicht analysiert — die Analyse läuft abends und am Wochenende.</p> }
+                        @if (!d.analysis) { <p class="small muted">Noch nicht analysiert – die Analyse läuft abends und am Wochenende.</p> }
                       } @else if (v.error) { <p class="err small">{{ v.error }}</p> }
                       @else { <p class="small muted">Lade …</p> }
                     </td></tr>
@@ -195,13 +195,14 @@ type Side = 'white' | 'black';
                             </select>
                           </label>
                           @if (e.pairings?.length) {
-                            <label class="field wide">Ligapartie <span class="muted small">(Brett einer Ligarunde — das Jahr kommt dann aus dem Spielplan)</span>
+                            <label class="field wide">Ligapartie <span class="muted small">(Brett einer Ligarunde – das Jahr kommt dann aus dem Spielplan)</span>
                               <select class="pairing-pick" (change)="setPairing($any($event.target).value)">
                                 <option value="" [selected]="e.pairingId == null">keine Ligapartie</option>
                                 @for (p of e.pairings; track p.id) {
                                   <option [value]="p.id" [selected]="e.pairingId === p.id">{{ pairingText(p) }}</option>
                                 }
                               </select>
+                              @if (chosenPairing(e); as p) { <span class="small muted pairing-full" aria-hidden="true">{{ pairingText(p) }}</span> }
                             </label>
                           }
                         </div>
@@ -231,10 +232,10 @@ type Side = 'white' | 'black';
       <!-- a1-l-vereinspartien-tablet-eroeffnung: am Tablet kürzt die Tabelle Namen mit „…" — der volle Name im title. -->
       @if (fideOf(g, k); as f) { <button type="button" class="pl" [attr.title]="nameOf(g, k)" (click)="openCard(f, k === 'white' ? 'w' : 's')">{{ nameOf(g, k) }}</button> }
       @else if (isAnon(g, k)) { <span class="anon">{{ nameOf(g, k) }}</span> }
-      @else if (inRoster(g, k)) { <span class="pl-nofide" title="Ligaspieler ohne FIDE-ID — dazu gibt es keine Spielerkarte">{{ nameOf(g, k) }}
+      @else if (inRoster(g, k)) { <span class="pl-nofide" title="Ligaspieler ohne FIDE-ID – dazu gibt es keine Spielerkarte">{{ nameOf(g, k) }}
                 <span class="small muted">(ohne FIDE-ID)</span></span> }
       @else if (g.canDelete) { <button type="button" class="pl unknown" (click)="edit(g)"
-                [attr.title]="'Kein Spieler zugeordnet (keine FIDE-ID, also keine Spielerkarte) — zum Zuordnen klicken'">{{ nameOf(g, k) }}
+                [attr.title]="'Kein Spieler zugeordnet (keine FIDE-ID, also keine Spielerkarte) – zum Zuordnen klicken'">{{ nameOf(g, k) }}
                 <span class="small muted" aria-hidden="true">✎</span></button> }
       @else { <span [attr.title]="nameOf(g, k)">{{ nameOf(g, k) }}</span> }
       @if (k === 'white' ? g.whiteElo : g.blackElo) { <span class="small"> {{ k === 'white' ? g.whiteElo : g.blackElo }}</span> }
@@ -320,6 +321,9 @@ export class ClubGamesPageComponent implements OnInit {
   /** Die Partie aus `?bearbeiten=`, die man nicht ändern darf — der Hinweis steht direkt unter ihr. */
   readonly denied = signal<number | null>(null);
   readonly pairingText = pairingText;
+  chosenPairing(e: { pairingId: number | null; pairings: ClubPairing[] | null }): ClubPairing | undefined {
+    return e.pairings?.find(p => p.id === e.pairingId);
+  }
   readonly saving = signal(false);
   readonly editError = signal<string | null>(null);
   /** Die Partie, die gerade nachgespielt wird (aufgeklappt unter ihrer Zeile). */

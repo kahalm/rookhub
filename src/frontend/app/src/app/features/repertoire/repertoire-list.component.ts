@@ -546,7 +546,7 @@ export class RepertoireListComponent implements OnInit {
   }
 
   openCreateDialog(): void {
-    const dialogRef = this.dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '95vw' });
+    const dialogRef = this.dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '94vw' });
     dialogRef.afterClosed().subscribe(result => {
       if (result) {
         this.repertoireService.create(result).subscribe({
@@ -566,13 +566,13 @@ export class RepertoireListComponent implements OnInit {
   openShareDialog(rep: Repertoire): void {
     this.dialog.open<ShareRepertoireDialogComponent, ShareRepertoireDialogData>(
       ShareRepertoireDialogComponent, {
-        width: '440px', maxWidth: '95vw',
+        width: '440px', maxWidth: '94vw',
         data: { repertoireId: rep.id, repertoireName: rep.name, ownLinesPrivate: rep.ownLinesPrivate }
       }).componentInstance.ownLinesChanged = on => { rep.ownLinesPrivate = on; };
   }
 
   openEditDialog(rep: Repertoire): void {
-    const dialogRef = this.dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '95vw', data: rep });
+    const dialogRef = this.dialog.open(CreateRepertoireDialogComponent, { width: '400px', maxWidth: '94vw', data: rep });
     // Nur für den Hinweis zur Farbe; ohne Antwort fehlt er.
     // `?.`: Test-Doubles ohne die Methode.
     this.repertoireService.detectedColors?.(rep.id).pipe(takeUntil(dialogRef.afterClosed()), catchError(() => EMPTY))

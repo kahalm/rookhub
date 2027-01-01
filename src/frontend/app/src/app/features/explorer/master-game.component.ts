@@ -78,7 +78,13 @@ export function masterGameHeaders(pgn: string): Record<string, string> {
           <h1 class="players"><strong>{{ head().white || '?' }}</strong>@if (head().whiteElo) { <span class="elo">({{ head().whiteElo }})</span> }
             – <strong>{{ head().black || '?' }}</strong>@if (head().blackElo) { <span class="elo">({{ head().blackElo }})</span> }
             @if (head().result) { <span class="result">{{ head().result }}</span> }</h1>
-          <p class="meta">{{ (source === 'lichess' ? 'games.masterGame.lichessTitle' : 'games.masterGame.title') | translate }}@if (head().meta) { · {{ head().meta }} }</p>
+          <div class="meta-line">
+            <p class="meta">{{ (source === 'lichess' ? 'games.masterGame.lichessTitle' : 'games.masterGame.title') | translate }}@if (head().meta) { · {{ head().meta }} }</p>
+            @if (source === 'lichess') {
+              <a class="external small" [href]="'https://lichess.org/' + g.id" target="_blank" rel="noopener">
+                {{ 'games.masterGame.onLichess' | translate }}<mat-icon class="ext">open_in_new</mat-icon></a>
+            }
+          </div>
           <div class="guess">
             @switch (guessState()) {
               @case ('play') {
@@ -109,10 +115,6 @@ export function masterGameHeaders(pgn: string): Record<string, string> {
                 </a>
               }
             }
-            @if (source === 'lichess') {
-              <a class="external small" [href]="'https://lichess.org/' + g.id" target="_blank" rel="noopener">
-                {{ 'games.masterGame.onLichess' | translate }}<mat-icon class="ext">open_in_new</mat-icon></a>
-            }
           </div>
         </mat-card>
         <div class="board"><app-summary-game-board [pgn]="g.pgn" [jump]="jump" [flow]="true" /></div>
@@ -127,7 +129,10 @@ export function masterGameHeaders(pgn: string): Record<string, string> {
     .players { font-size: 1.1rem; font-weight: 400; margin: 0; overflow-wrap: anywhere; }
     .elo { color: var(--mat-sys-on-surface-variant); margin-left: 4px; }
     .result { margin-left: 8px; white-space: nowrap; }
-    .meta { color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; margin: 4px 0 0; overflow-wrap: anywhere; }
+    /* Der Link steht neben den Angaben, nicht bei „Zug raten“: dort machte er angemeldet eine dritte Zeile, und die
+       Zugleiste unter dem Brett rutschte am Laptop aus dem Bild. */
+    .meta-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 12px; margin-top: 4px; }
+    .meta { flex: 1 1 0; min-width: min(100%, 240px); color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; margin: 0; overflow-wrap: anywhere; }
     .actions { display: flex; justify-content: center; margin-top: 8px; }
     .guess { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; }
     .muted { color: var(--mat-sys-on-surface-variant); }

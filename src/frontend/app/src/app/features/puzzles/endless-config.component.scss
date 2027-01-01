@@ -93,7 +93,9 @@
 }
 /* d5-rk-lauf-icon-gequetscht-mobile: bricht der Text am Handy um, schrumpfte das Symbol mit (halb so breit wie
    hoch) — es behält seine Breite und steht an der ersten Zeile. */
-.resume-info mat-icon { color: var(--rh-accent); flex-shrink: 0; margin-top: 1px; }
+.resume-info mat-icon { color: var(--rh-accent); flex-shrink: 0; }
+/* Zeilenhöhe = Symbolhöhe: das Symbol steht mittig zur ersten Zeile, ein- wie mehrzeilig. */
+.resume-parts { line-height: 24px; }
 .resume-actions { display: flex; flex-direction: column; gap: 0.5rem; }
 
 .lives-display { display: flex; gap: 0.25rem; justify-content: center; margin-top: 0.75rem; }

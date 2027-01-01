@@ -115,7 +115,7 @@ interface CategoryDef {
     .lb-row.lb-me { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); font-weight: 600; }
     .lb-gap { text-align: center; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); letter-spacing: 0.2em; padding: 0.1rem 0; user-select: none; }
     .lb-rank { flex: 0 0 2rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .lb-rank.lb-medal { font-size: 1.2em; }
+    .lb-rank.lb-medal { font-size: 1.2em; color: var(--rh-ink); }   /* deckend: die Deckkraft der Schriftfarbe gilt auch für Emojis */
     .lb-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lb-count { flex: 0 0 auto; font-weight: 600; font-variant-numeric: tabular-nums; }
     .lb-count small { font-weight: 400; opacity: 0.6; }

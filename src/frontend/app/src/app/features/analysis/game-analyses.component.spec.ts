@@ -1,3 +1,4 @@
+import { AuthService } from '../../core/auth.service';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -233,11 +234,11 @@ describe('GameAnalysesComponent', () => {
     expect(fixture.componentInstance.pgn).toBe('1. e4 e5');
   });
 
-  // v1-rk-plural-1-varianten + v1-rk-analysis-pgn-placeholder-title: „1 Variante" statt „1 Varianten", kein „? – ?".
+  // v1-rk-plural-1-varianten + v1-rk-analysis-pgn-placeholder-title: „1 Linie" statt „1 Linien", kein „? – ?".
   it('zeigt bei einer Linie die Einzahl und statt „? – ?" „Ohne Titel"', () => {
     const t = TestBed.inject(TranslateService);
     t.setTranslation('de', { gameAnalysis: {
-      depthLines: 'Tiefe {{depth}} · {{lines}} Varianten', depthLinesOne: 'Tiefe {{depth}} · 1 Variante',
+      depthLines: 'Tiefe {{depth}} · {{lines}} Linien', depthLinesOne: 'Tiefe {{depth}} · 1 Linie',
       untitled: 'Ohne Titel', noName: 'ohne Name',
     } });
     t.use('de');
@@ -252,9 +253,9 @@ describe('GameAnalysesComponent', () => {
     const titles = Array.from(el.querySelectorAll('.ga-title')).map(x => x.textContent!.trim());
     expect(titles).toEqual(['Ohne Titel', 'kahalm – ohne Name']);
     const heads = Array.from(el.querySelectorAll('.ga-head')).map(x => x.textContent!);
-    expect(heads[0]).toContain('Tiefe 20 · 1 Variante');
-    expect(heads[0]).not.toContain('Varianten');
-    expect(heads[1]).toContain('Tiefe 20 · 3 Varianten');
+    expect(heads[0]).toContain('Tiefe 20 · 1 Linie');
+    expect(heads[0]).not.toContain('Linien');
+    expect(heads[1]).toContain('Tiefe 20 · 3 Linien');
   });
 
   // v1-rk-analysis-jobs-percent-wrap (Nachrunde): am Handy bleibt der Papierkorb rechts in der ersten Zeile,
@@ -639,6 +640,26 @@ describe('GameAnalysesComponent', () => {
     } finally {
       host.remove();
     }
+  });
+
+  it('Admin: Nebenknopf vor dem Hauptknopf, beide in einer Zeile rechts', () => {
+    spyOnProperty(TestBed.inject(AuthService), 'isAdmin').and.returnValue(true);
+    const fixture = TestBed.createComponent(GameAnalysesComponent);
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.display = 'block';
+    host.style.width = '788px';
+    document.body.appendChild(host);
+    try {
+      fixture.detectChanges();
+      http.expectOne('/api/game-analyses?includeSavedGames=true').flush([analysis({ status: 'done' })]);
+      fixture.componentInstance.formOpen = true;
+      fixture.detectChanges();
+      const buttons = Array.from(host.querySelectorAll<HTMLElement>('.new-actions button'));
+      expect(buttons.map(b => b.className.match(/cancel-btn|nodes-btn/)?.[0] ?? 'start')).toEqual(['cancel-btn', 'nodes-btn', 'start']);
+      expect(new Set(buttons.map(b => Math.round(b.getBoundingClientRect().top))).size).toBe(1);
+      const row = host.querySelector('.new-row')!.getBoundingClientRect();
+      expect(row.right - buttons[2].getBoundingClientRect().right).toBeLessThan(2);
+    } finally { host.remove(); }
   });
 
   // a1-rk-ga-meta-umbruch: am Handy eigene linksbündige Zeile, erst ab 600 px rechts.

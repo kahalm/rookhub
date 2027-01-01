@@ -25,10 +25,6 @@ interface FlipException {
 
 const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
   // ── eigener Drehknopf der Seite ──
-  'src/app/features/analysis/game-analysis-detail.component.ts': [
-    { match: 'currentFen', why: 'Knopf in der Zugleiste', ownButton: '(click)="flipped = !flipped"' }],
-  'src/app/features/analysis/room/analysis-room.component.html': [
-    { match: 'boardFen', why: 'Knopf in der Zugleiste', ownButton: '(click)="flip()"' }],
   'src/app/features/courses/calc/calculation.component.html': [
     { match: 'startFen', why: 'Knopf in der Kopfzeile', ownButton: '(click)="flipBoard()"' }],
   'src/app/features/ebooks/ebook-board.component.html': [
@@ -36,7 +32,7 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
     { match: 'eb-solve-board', why: 'Eintrag im ⋮-Menü des Bretts', ownButton: '(click)="flipped.set(!flipped())"' },
     { match: '[playable]="playable()"', why: 'Eintrag im ⋮-Menü des Bretts', ownButton: '(click)="flipped.set(!flipped())"' }],
   'src/app/features/games/sheet-workbench/sheet-workbench.component.html': [
-    { match: 'cursorFen', why: 'Knopf ⇅ unter dem Brett', ownButton: '(click)="flipped.set(!flipped())"' }],
+    { match: 'cursorFen', why: 'Knopf unter dem Brett', ownButton: '(click)="flipped.set(!flipped())"' }],
   'src/app/features/games/summary/summary-inline-board.component.ts': [
     { match: 'fen()', why: 'Knopf in der Leiste unter dem kleinen Brett', ownButton: '(click)="turned.set(!turned())"' }],
   'src/app/features/repertoire/merged-tree/merged-tree.component.html': [
@@ -85,10 +81,11 @@ const EXCEPTIONS: Readonly<Record<string, readonly FlipException[]>> = {
 
 /** Dateien mit seiteneigenem Drehknopf in RookHub; die Live-Bretter der Turnierseite behalten swap_vert (DESIGN 8.2). */
 const OWN_FLIP_ICON = [
-  'src/app/features/analysis/game-analysis-detail.component.ts',
   'src/app/features/courses/calc/calculation.component.html',
   'src/app/features/ebooks/ebook-board.component.html',
+  'src/app/features/games/sheet-workbench/sheet-workbench.component.html',
   'src/app/features/training-videos/training-lesson.component.ts',
+  'src/app/features/worksheets/worksheet-detail.component.html',
 ];
 
 interface BoardTag { kind: 'chess' | 'puzzle' | 'analysis'; tag: string }

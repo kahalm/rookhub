@@ -11,6 +11,7 @@ import { MasterGameComponent, masterGameHeaders } from './master-game.component'
 import { plyOfFen } from './explorer-game.util';
 import { parseColor, resolveColor } from '../../testing/contrast';
 import { useRealTranslations } from '../../testing/real-translations';
+import { inFrame } from '../../testing/phone-frame';
 
 const PGN = `[Event "7. Sinquefield Cup 2019"]
 [Site "Saint Louis USA"]
@@ -163,6 +164,34 @@ describe('MasterGameComponent', () => {
       const tab = t.instant('guess.ownGames');
       expect(el.querySelector('.head-card')!.parentElement!.textContent).withContext(lang).toContain(tab);
       for (const key of ['guess.library.queued', 'guess.library.intro']) expect(t.instant(key)).withContext(lang + ' ' + key).toContain(tab);
+    }
+  });
+
+  it('d16: der Lichess-Link steht bei den Angaben; angemeldet ist der Kopf so hoch wie bei einer Meisterpartie, die Zugleiste im Bild', async () => {
+    const measure = async (source: 'lichess' | 'masters') => {
+      TestBed.resetTestingModule();
+      const { fixture, http, el } = render('NqQzxGhB', {}, { loggedIn: true, source });
+      await useRealTranslations('de');
+      http.expectOne(`/api/explorer-games/${source}/NqQzxGhB`).flush({ id: 'NqQzxGhB', pgn: PGN, guess: none });
+      fixture.detectChanges();
+      if (source === 'lichess') {
+        expect(el.querySelector('.guess a.external')).toBeNull();
+        expect(el.querySelector('.meta-line > a.external')).not.toBeNull();
+      }
+      // 768 px Fenster minus 64 px App-Kopf.
+      // Feste Pixelmaße des Karma-Fensters weg: im Rahmen folgt das Brett wieder seinem Kasten (aspect-ratio).
+      el.querySelectorAll('cg-container').forEach(e => e.remove());
+      el.querySelectorAll<HTMLElement>('.cg-square').forEach(e => { e.style.width = e.style.height = ''; });
+      const wide = inFrame(el, 1366, root => ({ head: root.querySelector('.head-card')!.getBoundingClientRect().height,
+        nav: root.querySelector('.nav')!.getBoundingClientRect().bottom - root.getBoundingClientRect().top }), 768);
+      const phone = inFrame(el, 320, root => root.scrollWidth - root.clientWidth);
+      return { ...wide, phone };
+    };
+    const lichess = await measure('lichess'), master = await measure('masters');
+    expect(lichess.head).toBeLessThanOrEqual(master.head + 1);
+    for (const m of [lichess, master]) {
+      expect(m.nav).withContext(`Kopf ${m.head}`).toBeLessThanOrEqual(768 - 64);
+      expect(m.phone).toBeLessThanOrEqual(0);
     }
   });
 
