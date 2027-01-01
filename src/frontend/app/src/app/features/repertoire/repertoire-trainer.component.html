@@ -210,7 +210,7 @@
         }
         <button mat-stroked-button (click)="backToCard()">{{ 'repertoireTrainer.opponentBack' | translate }}</button>
       } @else if (mode === 'learn') {
-        <p>{{ 'repertoireTrainer.learnDone' | translate }}</p>
+        <p class="learn-done">{{ (queue.length === 1 ? 'repertoireTrainer.learnDoneOne' : 'repertoireTrainer.learnDone') | translate }}</p>
         <button mat-flat-button color="primary" (click)="setMode('quiz')">
           <mat-icon>fitness_center</mat-icon> {{ 'repertoireTrainer.switchToQuiz' | translate }}
         </button>
