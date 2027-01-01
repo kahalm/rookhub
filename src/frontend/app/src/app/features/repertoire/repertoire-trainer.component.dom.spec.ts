@@ -196,6 +196,20 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect(weiter.compareDocumentPosition(el.querySelector('.line-done')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
+  it('Abschluss: nach einer einzelnen Linie heißt es nicht „Alle Linien gelernt“', async () => {
+    const line = (moves: string) => `[Event "Rep"]\n[White "x"]\n[Black "Chapter A"]\n\n${moves} *`;
+    const done = async (pgn: string) => {
+      const el = await render(pgn), trainer = lastFixture!.componentInstance as unknown as { s: { phase: string } };
+      trainer.s.phase = 'DONE';
+      lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
+      const text = el.querySelector('.learn-done')!.textContent!.trim();
+      TestBed.resetTestingModule();
+      return text;
+    };
+    expect(await done(line('1. e4 e5 2. Nf3'))).toBe('repertoireTrainer.learnDoneOne');
+    expect(await done(line('1. e4 e5 2. Nf3') + '\n\n' + line('1. d4 d5 2. c4'))).toBe('repertoireTrainer.learnDone');
+  });
+
   it('Weitertippen: am Touchgerät ein Satz ohne Tasten (d15-rk-trainer-tastaturhinweis-handy)', async () => {
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 e5 2. Nf3 *');
     const visible = (finger: boolean) => inFrame(el, 390, root => Array.from(root.querySelectorAll('.tap-hint'))

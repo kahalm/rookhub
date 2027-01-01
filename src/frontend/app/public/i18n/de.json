@@ -205,6 +205,7 @@
       "statusWhole": "Zum Schluss: alles am Stück"
     },
     "learnDone": "Alle Linien gelernt – sie sind jetzt im Übungspool.",
+    "learnDoneOne": "Linie gelernt – sie ist jetzt im Übungspool.",
     "nothingToLearn": "Hier gibt es nichts Neues zu lernen – jede Linie ist bereits im Pool.",
     "switchToQuiz": "Abfragen starten",
     "pressToContinue": "Aufs Brett tippen, Leertaste oder Enter zum Fortfahren",

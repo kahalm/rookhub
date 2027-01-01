@@ -4611,6 +4611,7 @@
       "statusWhole": "Végül: az egész egyben"
     },
     "learnDone": "Minden változatot megtanultál – bekerültek a gyakorlókészletbe.",
+    "learnDoneOne": "Megtanultad a változatot – bekerült a gyakorlókészletbe.",
     "nothingToLearn": "Itt nincs új tanulnivaló – minden változat már a készletedben van.",
     "switchToQuiz": "Kérdezés indítása",
     "pressToContinue": "Koppints a táblára, vagy nyomj szóközt/entert a folytatáshoz",

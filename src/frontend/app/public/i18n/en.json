@@ -205,6 +205,7 @@
       "statusWhole": "To finish: all in one go"
     },
     "learnDone": "All lines learned – they're now in your practice pool.",
+    "learnDoneOne": "Line learned – it's now in your practice pool.",
     "nothingToLearn": "Nothing new to learn here – every line is already in your pool.",
     "switchToQuiz": "Start reviewing",
     "pressToContinue": "Tap the board, press Space or Enter to continue",
