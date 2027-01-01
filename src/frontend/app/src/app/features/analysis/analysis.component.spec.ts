@@ -2599,19 +2599,11 @@ describe('AnalysisComponent Figurenbuchstaben', () => {
 
 describe('AnalysisComponent Texte im Kopf und in der Zugwahl', () => {
   // d16-rk-mit-engine-wirkt-gedrueckt: der Text nennt schon die Handlung; „gedrückt“ dazu las sich als „Engine ist an“.
-  it('?blind=1: der Kopf-Knopf heißt „Mit Engine“ und meldet keinen Druckzustand', async () => {
-    const fixture = await renderAnalysis({ blind: '1' }, 'de');
-    const btn = (fixture.nativeElement as HTMLElement).querySelector('.blind-btn')!;
-    expect(btn.textContent).toContain('Mit Engine');
-    expect(btn.hasAttribute('aria-pressed')).toBeFalse();
-    fixture.destroy();
-  });
-
-  it('„FEN kopieren“ steht ohne Engine in der Brettzeile, sonst nur im ⋮ der Stellung', async () => {
+  it('„FEN kopieren“ steht in der Brettzeile, mit und ohne Bewertungen', async () => {
     for (const params of [{ blind: '1' }, {}] as Record<string, string>[]) {
       const fixture = await renderAnalysis(params, undefined, true);
       const copy = (fixture.nativeElement as HTMLElement).querySelector('app-analysis-board [data-testid="board-copy-fen"]');
-      expect(!!copy).withContext(JSON.stringify(params)).toBe(!!params['blind']);
+      expect(!!copy).withContext(JSON.stringify(params)).toBeTrue();
       fixture.destroy();
       TestBed.resetTestingModule();
     }

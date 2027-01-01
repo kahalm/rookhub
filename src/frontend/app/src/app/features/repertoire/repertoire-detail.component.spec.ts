@@ -175,8 +175,8 @@ describe('RepertoireDetailComponent Linie lesen', () => {
     comp.viewerService.loadPgn('[Event "Rep"]\n[White "2.Nf3"]\n[Black "Kapitel A"]\n\n1. e4 e6 *\n');
     comp.onLineSelected(0);
     refresh();
-    expect(el.querySelector('.line-title')!.textContent).toContain('2.');
-    expect(el.querySelector('.line-title')!.textContent).not.toContain('Kapitel A');
+    expect(el.querySelector('app-line-view h1')!.textContent).toContain('2.');
+    expect(el.querySelector('app-line-view h1')!.textContent).not.toContain('Kapitel A');
   });
 
   it('eine gewählte Linie öffnet die Leseansicht statt Brett und Liste, die Liste behält ihren Zustand', async () => {
