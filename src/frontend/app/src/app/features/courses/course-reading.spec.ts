@@ -15,6 +15,10 @@ describe('courseReading', () => {
     expect([l.intro, l.introArrows, l.moves[1].arrows]).toEqual(['Einleitung', [{ from: 'e5', to: 'e5', brush: 'red' }], [{ from: 'f3', to: 'e5', brush: 'green' }]]);
   });
 
+  it('von Hand eingefügte Stellung ohne Züge: der Kommentar der Linie steht vorn', () => {
+    expect(courseReading(line({ moves: '', comment: 'Matt in 1' }))[0].intro).toBe('Matt in 1');
+  });
+
   it('Diagramm ohne König: nach Koordinaten nachgespielt, Züge bleiben roh', () => {
     const [l] = courseReading(line({ fen: '8/5pp1/6P1/8/8/8/8/7R w - - 0 1', moves: 'h1h8 g6f7', moveComments: { '-1': 'Pattern: 1.Rh8+ wins.' } }));
     expect(l.moves.map(m => m.san)).toEqual(['h1h8', 'g6f7']);
