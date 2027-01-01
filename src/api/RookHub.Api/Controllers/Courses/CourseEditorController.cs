@@ -37,10 +37,10 @@ public class CourseEditorController(CourseLineEditService lines, CourseManualPro
     public async Task<ActionResult<CourseSolvedChangeDto>> SetSolved(int bookId, [FromBody] SetCourseSolvedDto dto, CancellationToken ct)
         => Ok(await progress.SetAsync(GetUserId(), bookId, dto, IsAdmin, ct));
 
-    [HttpPost("{bookId:int}/solved/undo/{token}")]
-    public async Task<IActionResult> UndoSolved(int bookId, string token, CancellationToken ct)
+    [HttpPost("{bookId:int}/solved/undo/{undoId}")]
+    public async Task<IActionResult> UndoSolved(int bookId, string undoId, CancellationToken ct)
     {
-        await progress.UndoAsync(GetUserId(), bookId, token, ct);
+        await progress.UndoAsync(GetUserId(), bookId, undoId, ct);
         return NoContent();
     }
 }

@@ -12,7 +12,7 @@ Hand als gelöst führen. Endpunkte in `Controllers/Courses/CourseEditorControll
 | PUT | `/api/courses/{bookId}/lines/{lineId}` | Besitzer/Admin | Linie ändern. `version` passt nicht mehr → 409 `course_line_changed` |
 | POST | `/api/courses/{bookId}/copy` | Lesezugriff | Eigener Kurs mit denselben Linien `{ name, withProgress }` |
 | PUT | `/api/courses/{bookId}/solved` | Lesezugriff | Eigenen Fortschritt setzen `{ solved, lineIds }` oder `{ solved, chapter }` → `{ changed, undoToken }` |
-| POST | `/api/courses/{bookId}/solved/undo/{token}` | derselbe Nutzer | Stand davor wiederherstellen, 15 Minuten lang (im Speicher, nach einem Neustart weg) |
+| POST | `/api/courses/{bookId}/solved/undo/{undoId}` | derselbe Nutzer | Stand davor wiederherstellen, 15 Minuten lang (im Speicher, nach einem Neustart weg) |
 
 ## Regeln
 
