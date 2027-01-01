@@ -11,6 +11,14 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.250.1', date: '2027-01-01', changes: [
+      {
+        en: 'Internal: a dialog layout test no longer measures in the middle of the opening animation. It occasionally stopped the rollout.',
+        de: 'Intern: Ein Test für die Maße von Dialogen misst nicht mehr mitten in der Öffnungsanimation. Er hielt gelegentlich das Ausrollen auf.',
+      },
+    ],
+  },
+  {
     version: '1.250.0', date: '2027-01-01', changes: [
       {
         en: 'Groundwork for new addresses: the tournament site, LeagueHub, KidHub and ClubHub will move to rookhub.org. Nothing changes yet, the current addresses stay and keep working after the move.',
