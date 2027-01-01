@@ -21,12 +21,18 @@ beide Package-Ids mit demselben SHA-256-Fingerprint, sodass die Datei sowohl von
 Prod- als auch Dev-Host serviert beide Apps freigibt.
 
 **Turnierseite in der App ohne Adressleiste** (seit App 1.1.0 / Versionscode 2): die TWA vertraut
-nur Ursprüngen, die sie kennt — ein Sprung auf die Turnierseite (`tournament.oberschmid.homes`,
-Dev `turnier-dev.oberschmid.homes`) lief vorher als Custom Tab mit URL-Leiste. Deshalb stehen die
-Turnier-Hosts in `additionalTrustedOrigins`. Die zweite Hälfte liefert die Turnierseite selbst:
+nur Ursprüngen, die sie kennt — ein Sprung auf die Turnierseite (`tournament.rookhub.org`, alt
+`tournament.oberschmid.homes`, Dev `turnier-dev.oberschmid.homes`) lief vorher als Custom Tab mit URL-Leiste. Deshalb
+stehen die Turnier-Hosts in `additionalTrustedOrigins`, ab 1.3.0 auch der neue (die Webseite springt erst dorthin, wenn
+`ORG_SISTERS_LIVE` in `core/partner-site.ts` an ist). LeagueHub, KidHub und ClubHub stehen nicht drin: dort bleibt die Leiste. Die zweite Hälfte liefert die Turnierseite selbst:
 ihr Build kopiert `public/` mit (angular.json, Projekt `turnier`), also dieselbe
 `/.well-known/assetlinks.json`. **Wer `public/` aus den Turnier-Assets nimmt, bekommt die Leiste
 zurück.** Wirkt erst mit einer neu gebauten APK — die Webseite allein ändert daran nichts.
+
+**App 1.3.0 erst bauen**, wenn `https://tournament.rookhub.org/.well-known/assetlinks.json` mit 200 antwortet und den
+Fingerabdruck der App nennt (`TODO.md` B24, Schritt 5): Android prüft die Ursprünge bei der Installation, ein noch nicht
+erreichbarer Host bliebe unbestätigt. Muss die App vorher hinaus, bis dahin den Eintrag in `additionalTrustedOrigins` samt der
+Prüfung in `DeploymentConfigTests` weglassen.
 
 ## Voraussetzungen (einmalig)
 1. **Upload-Keystore erstellen** (geheim halten, NICHT committen):

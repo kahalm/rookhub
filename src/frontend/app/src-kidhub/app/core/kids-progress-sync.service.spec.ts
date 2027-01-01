@@ -13,7 +13,7 @@ import { flushBeforeLogout } from '@rh/core/logout-flush';
 describe('KidsProgressSync', () => {
   const KEY = 'rh-kids-progress-v1';
   const clearStorage = () => {
-    for (const k of [KEY, 'rh-kids-endless-v1', 'rh-kids-stars-v1', UNSYNCED_KEY]) localStorage.removeItem(k);
+    for (const k of [KEY, 'rh-kids-endless-v1', 'rh-kids-stars-v1', UNSYNCED_KEY, 'rh-kids-held-v1', 'rh-kids-handed-v1']) localStorage.removeItem(k);
   };
   const lena: AuthResponse = { token: 'e30.e30.x', username: 'lena', userId: 7, isAdmin: false };
   const tom: AuthResponse = { token: 'e30.e30.y', username: 'tom', userId: 8, isAdmin: false };
@@ -62,6 +62,51 @@ describe('KidsProgressSync', () => {
     expect(store.level(2).stars).toBe(2);                 // vom anderen Geraet
     expect(store.owner()).toBe(7);
     expect(sync.state()).toBe('saved');
+  }));
+
+  it('schon auf die neue Adresse mitgegangen: das Konto bekommt ihn erst nach Ja, Nein und Abmelden geben ihn zurueck', fakeAsync(() => {
+    const store = TestBed.inject(KidsProgressStore);
+    store.completeRun(1);
+    const sync = start();
+    sync.markHanded();
+
+    user.next(lena);
+    const [req] = progressCalls();
+    expect(req.request.body.levels).toEqual([]);
+    req.flush(empty);
+    expect(sync.held()).toBeTrue();
+    sync.answerHeld(false);
+    expect(sync.held()).toBeFalse();
+    expect(store.totalStars()).toBe(0);
+
+    user.next(null);                                      // wieder ohne Konto: die Sterne sind noch da
+    expect(store.level(1).stars).toBe(3);
+    expect(store.owner()).toBeNull();
+
+    user.next(tom);
+    progressCalls().forEach(r => r.flush(empty));
+    expect(sync.held()).toBeTrue();
+    sync.answerHeld(true);
+    expect(store.level(1).stars).toBe(3);
+    expect(store.owner()).toBe(8);
+    expect(localStorage.getItem('rh-kids-held-v1')).toBeNull();
+    tick(SYNC_DEBOUNCE_MS * 2);
+    progressCalls().forEach(r => r.flush(empty));
+  }));
+
+  it('nimmt der Speicher das Beiseitegelegte nicht an, bleibt es beim Uebernehmen — nichts geht verloren', fakeAsync(() => {
+    const store = TestBed.inject(KidsProgressStore);
+    store.completeRun(1);
+    const sync = start();
+    sync.markHanded();
+    const real = Storage.prototype.setItem;
+    spyOn(Storage.prototype, 'setItem').and.callFake(function (this: Storage, k: string, v: string) {
+      if (k === 'rh-kids-held-v1') throw new DOMException('voll', 'QuotaExceededError');
+      real.call(this, k, v);
+    });
+    user.next(lena);
+    expect(progressCalls()[0].request.body.levels.length).toBe(1);
+    expect(sync.held()).toBeFalse();
   }));
 
   it('Endlos-Läufe und Sternenjagd gehen ins Konto und kommen nach dem Abmelden zurück (1.020.0)', fakeAsync(() => {
@@ -184,6 +229,56 @@ describe('KidsProgressSync', () => {
     progressCalls()[0].flush('weg', { status: 503, statusText: 'Service Unavailable' });
     expect(sync.state()).toBe('offline');
     expect(store.level(1).stars).toBe(3);
+  }));
+
+  // Umzug auf die neue Adresse (KidsMoveService).
+  it('settle: wahr erst, wenn das Konto den ganzen Stand hat; ohne Anmeldung, ohne Netz und nach der Zeit falsch', fakeAsync(() => {
+    const sync = start();
+    const store = TestBed.inject(KidsProgressStore);
+    let got: boolean | undefined;
+    const settle = () => { got = undefined; void sync.settle(3000).then(v => got = v); tick(); };
+
+    settle();
+    expect(got).withContext('nicht angemeldet').toBeFalse();
+
+    user.next(lena);
+    store.completeRun(1);
+    settle();
+    expect(got).toBeUndefined();
+    progressCalls()[0].flush(empty);                      // noch ohne die Stufe … die zweite Anfrage nimmt sie mit
+    tick(50);
+    progressCalls().forEach(r => r.flush(r.request.body));
+    tick(50);
+    expect(got).toBeTrue();
+    settle();
+    expect(got).withContext('nichts offen').toBeTrue();
+    expect(progressCalls().length).toBe(0);
+
+    store.completeRun(2);
+    settle();
+    progressCalls()[0].flush('weg', { status: 503, statusText: 'weg' });
+    tick(50);
+    expect(got).withContext('kein Netz').toBeFalse();
+
+    settle();
+    tick(3100);
+    expect(got).withContext('keine Antwort').toBeFalse();
+    progressCalls().forEach(r => r.flush(r.request.body));
+    tick(SYNC_DEBOUNCE_MS * 2);
+    progressCalls().forEach(r => r.flush(r.request.body));
+  }));
+
+  it('guestState: nur ohne Konto Gespieltes', fakeAsync(() => {
+    const sync = start();
+    expect(sync.isEmpty).toBeTrue();
+    expect(sync.guestState).toBeNull();
+    TestBed.inject(KidsStarsStore).complete(1);
+    expect(sync.guestState?.stars?.done).toEqual([1]);
+    user.next(lena);
+    expect(sync.guestState).toBeNull();
+    progressCalls().forEach(r => r.flush(r.request.body));
+    tick(SYNC_DEBOUNCE_MS);
+    progressCalls().forEach(r => r.flush(r.request.body));
   }));
 
   // Ungesicherter Stand beim Abmelden: er wartet am Geraet auf SEIN Konto.

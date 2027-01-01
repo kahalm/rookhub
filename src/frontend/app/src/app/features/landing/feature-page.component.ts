@@ -5,6 +5,7 @@ import { ActivatedRoute, CanMatchFn, Router, UrlSegment } from '@angular/router'
 import { map } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { BRAND } from '../../core/brand';
+import { tournamentSiteUrl } from '../../core/partner-site';
 import { FEATURE_PAGES, FeatureSlug, featurePath, isFeatureSlug, renderFeatureBody } from './feature-pages';
 import { LangHintComponent } from './lang-hint.component';
 import { followInternalLink, landingLangOf, pageTitle } from './landing.component';
@@ -43,7 +44,7 @@ export class FeaturePageComponent implements OnDestroy {
     this.route.paramMap.pipe(map(p => p.get('slug') as FeatureSlug)),
     { initialValue: this.route.snapshot.paramMap.get('slug') as FeatureSlug },
   );
-  readonly html = computed(() => renderFeatureBody(this.lang, this.slug(), !!this.user()));
+  readonly html = computed(() => renderFeatureBody(this.lang, this.slug(), tournamentSiteUrl(), !!this.user()));
   readonly otherHref = computed(() => featurePath(this.lang === 'de' ? 'en' : 'de', this.slug()));
 
   constructor() {
