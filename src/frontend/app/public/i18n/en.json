@@ -3132,6 +3132,12 @@
       "newCourse": "New course …",
       "button": "Continue",
       "noMoves": "There are no moves to take over.",
+      "search": "Search for a course or enter a new name",
+      "viaCopy": "Imported or shared: the line goes into an editable copy.",
+      "lines": "{{count}} lines",
+      "linesOne": "1 line",
+      "newNamed": "New course “{{name}}”",
+      "buttonCopy": "Copy and continue",
       "createFailed": "The course could not be created."
     }
   },

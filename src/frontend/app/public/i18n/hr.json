@@ -3132,6 +3132,12 @@
       "newCourse": "Novi tečaj …",
       "button": "Dalje",
       "noMoves": "Nema poteza za preuzimanje.",
+      "search": "Potraži tečaj ili upiši novi naziv",
+      "viaCopy": "Uvezeno ili podijeljeno: linija ide u kopiju koju možeš uređivati.",
+      "lines": "Broj linija: {{count}}",
+      "linesOne": "1 linija",
+      "newNamed": "Novi tečaj „{{name}}“",
+      "buttonCopy": "Kopiraj i nastavi",
       "createFailed": "Tečaj nije moguće stvoriti."
     }
   },

@@ -3132,6 +3132,12 @@
       "newCourse": "Neuer Kurs …",
       "button": "Weiter",
       "noMoves": "Es gibt keine Züge zum Übernehmen.",
+      "search": "Kurs suchen oder neuen Namen eingeben",
+      "viaCopy": "Importiert oder geteilt: Die Linie kommt in eine bearbeitbare Kopie.",
+      "lines": "{{count}} Linien",
+      "linesOne": "1 Linie",
+      "newNamed": "Neuer Kurs „{{name}}“",
+      "buttonCopy": "Kopieren und weiter",
       "createFailed": "Der Kurs konnte nicht angelegt werden."
     }
   },

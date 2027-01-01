@@ -5,6 +5,7 @@ import { Router } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { of, throwError } from 'rxjs';
 import { createRoot, playSan } from '../../analysis/analysis-tree';
+import { CourseApi } from '../course-api';
 import { CourseAuthoringApi } from '../course-authoring-api';
 import { START_FEN } from './line-draft';
 import { LineDraftService } from './line-draft.service';
@@ -51,34 +52,81 @@ describe('In einen Kurs übernehmen', () => {
 
   describe('Zieldialog', () => {
     afterEach(() => localStorage.removeItem(LAST_TARGET_KEY));
-    function open(list: { bookId: number; name: string; chapters: string[] }[], createCourse = jasmine.createSpy().and.returnValue(of({ bookId: 44 }))) {
-      const close = jasmine.createSpy();
+    const editable = (bookId: number, name: string) => ({ bookId, name, chapters: [] });
+    const listed = (bookId: number, displayName: string, more = {}) => ({ bookId, displayName, puzzleCount: 2, ...more });
+    function open(own: ReturnType<typeof editable>[], all: ReturnType<typeof listed>[] = own.map(c => listed(c.bookId, c.name)),
+      createCourse = jasmine.createSpy('create').and.returnValue(of({ bookId: 44 }))) {
+      const close = jasmine.createSpy('close'), copyCourse = jasmine.createSpy('copy').and.returnValue(of({ bookId: 55 }));
       TestBed.configureTestingModule({ imports: [TakeToCourseDialogComponent], providers: [provideTranslateService(), provideNoopAnimations(),
-        { provide: MatDialogRef, useValue: { close } }, { provide: CourseAuthoringApi, useValue: { getEditable: () => of(list), createCourse } }] });
-      const f = TestBed.createComponent(TakeToCourseDialogComponent);
+        { provide: MatDialogRef, useValue: { close } }, { provide: CourseApi, useValue: { getCourses: () => of(all) } },
+        { provide: CourseAuthoringApi, useValue: { getEditable: () => of(own), createCourse, copyCourse } }] });
+      const f = TestBed.createComponent(TakeToCourseDialogComponent), el = f.nativeElement as HTMLElement;
       f.detectChanges();
-      return { f, c: f.componentInstance, el: f.nativeElement as HTMLElement, close, createCourse };
+      const type = (text: string) => { const i = el.querySelector('input')!; i.value = text; i.dispatchEvent(new Event('input')); f.detectChanges(); };
+      const names = () => [...el.querySelectorAll('.target:not(.new) .name')].map(n => n.textContent);
+      return { f, c: f.componentInstance, el, close, createCourse, copyCourse, type, names, go: () => el.querySelector<HTMLButtonElement>('.go')! };
     }
 
     it('merkt sich den letzten Kurs', () => {
       localStorage.setItem(LAST_TARGET_KEY, '2');
-      const { c, close } = open([{ bookId: 1, name: 'A', chapters: [] }, { bookId: 2, name: 'B', chapters: [] }]);
+      const { c, close, go } = open([editable(1, 'A'), editable(2, 'B')]);
       expect(c.target()).toBe(2);
-      c.submit();
+      go().click();
       expect(close).toHaveBeenCalledWith(2);
     });
 
-    it('ohne eigenen Kurs: Name nötig, dann anlegen; ein Fehler bleibt im Dialog stehen', () => {
+    it('Tippen filtert die Kurse; ein Klick wählt einen zum Anhängen', () => {
+      const { type, names, el, close, createCourse, go, f } = open([editable(1, 'Endspiele'), editable(2, 'Taktik für Einsteiger'), editable(3, 'Taktik für Könner')]);
+      type('taktik kön');
+      expect(names()).toEqual(['Taktik für Könner']);
+      type('taktik');
+      expect(names().length).toBe(2);
+      el.querySelector<HTMLElement>('.target')!.click(); f.detectChanges(); go().click();
+      expect(close).toHaveBeenCalledWith(2);
+      expect(createCourse).not.toHaveBeenCalled();
+    });
+
+    it('ein getippter vorhandener Name meint diesen Kurs und legt keinen zweiten an', () => {
+      const { type, close, createCourse, c, go } = open([editable(1, 'Taktik'), editable(2, 'Saff')]);
+      type('saff');
+      expect([c.newName(), c.target()]).toEqual(['', 2]);
+      go().click();
+      expect(close).toHaveBeenCalledWith(2);
+      expect(createCourse).not.toHaveBeenCalled();
+    });
+
+    it('importierte Kurse stehen mit in der Liste und werden erst kopiert, Kalkulationsbücher fehlen', () => {
+      const { type, names, el, close, copyCourse, go } = open([editable(1, 'Eigener')], [listed(1, 'Eigener'), listed(7, 'Saff'), listed(8, 'Rechnen', { isCalculation: true })]);
+      expect(names()).toEqual(['Eigener', 'Saff']);
+      type('saff');
+      expect(el.querySelector('.target small')!.textContent).toContain('courses.take.viaCopy');
+      expect(go().textContent).toContain('courses.take.buttonCopy');
+      go().click();
+      expect(copyCourse).toHaveBeenCalledOnceWith(7, 'courses.copy.defaultName', true);
+      expect(close).toHaveBeenCalledOnceWith(55);
+    });
+
+    it('neuer Kurs: mit dem getippten Namen, auch wenn es ähnliche gibt; Pfeiltasten wechseln die Wahl', () => {
+      const { type, el, close, createCourse, c, f, go } = open([editable(1, 'Taktik A')]);
+      type('Taktik');
+      expect(c.target()).toBe(1);
+      el.querySelector('input')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown' })); f.detectChanges();
+      expect(el.querySelector('.new')!.getAttribute('aria-checked')).toBe('true');
+      go().click();
+      expect(createCourse).toHaveBeenCalledOnceWith('Taktik');
+      expect(close).toHaveBeenCalledOnceWith(44);
+    });
+
+    it('ohne Kurs: Name nötig, dann anlegen; ein Fehler bleibt im Dialog stehen', () => {
       const create = jasmine.createSpy().and.returnValues(throwError(() => ({ status: 500 })), of({ bookId: 44 }));
-      const { f, c, el, close } = open([], create);
+      const { f, el, close, type, go } = open([], [], create);
       expect(el.querySelector('.target')).toBeNull();
-      expect((el.querySelector('.go') as HTMLButtonElement).disabled).toBeTrue();
-      c.name.set(' Neu ');
-      c.submit();
-      f.detectChanges();
+      expect(go().disabled).toBeTrue();
+      type(' Neu ');
+      go().click(); f.detectChanges();
       expect(create).toHaveBeenCalledWith('Neu');
       expect(el.querySelector('.failed')).not.toBeNull();
-      c.submit();
+      go().click();
       expect(close).toHaveBeenCalledOnceWith(44);
     });
   });

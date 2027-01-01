@@ -2688,6 +2688,12 @@
       "newCourse": "Új tanfolyam …",
       "button": "Tovább",
       "noMoves": "Nincsenek átvehető lépések.",
+      "search": "Keress tanfolyamot, vagy írj be új nevet",
+      "viaCopy": "Importált vagy megosztott: a változat egy szerkeszthető másolatba kerül.",
+      "lines": "{{count}} vonal",
+      "linesOne": "1 vonal",
+      "newNamed": "Új tanfolyam: „{{name}}”",
+      "buttonCopy": "Másolás és tovább",
       "createFailed": "A tanfolyamot nem sikerült létrehozni."
     }
   },

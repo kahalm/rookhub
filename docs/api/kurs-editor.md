@@ -41,4 +41,6 @@ Hand als gelöst führen. Endpunkte in `Controllers/Courses/CourseEditorControll
 `/courses/:bookId/lines/new` (`?chapter=`) und `/courses/:bookId/lines/:lineId/edit`. Ein abweichender Zug mitten in der Linie fragt
 „auch richtig“ oder „ab hier damit weiter“; Zeichnen per Rechtsklick wie an jedem Brett oder im Zeichenmodus mit Finger und Maus
 (`BoardDrawLayerComponent`). „In einen Kurs“ am Analysebrett, im ⋮ der Partie und im ⋮ einer Repertoire-Linie geht über
-`TakeToCourseService`: Zielkurs wählen oder anlegen, dann öffnet der Editor mit dem Entwurf; gespeichert wird erst dort.
+`TakeToCourseService`: Der Dialog zeigt alle Kurse, das Feld darüber sucht darin und gibt zugleich einem neuen Kurs seinen Namen. Gibt es den
+Namen schon, wird kein zweiter angeboten. Ist der gewählte Kurs nicht bearbeitbar (importiert, geteilt), entsteht vorher die Kopie. Danach
+öffnet der Editor mit dem Entwurf; gespeichert wird erst dort.
