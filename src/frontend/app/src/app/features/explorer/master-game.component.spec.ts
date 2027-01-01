@@ -168,7 +168,7 @@ describe('MasterGameComponent', () => {
     }
   });
 
-  it('d16: der Lichess-Link steht bei den Angaben; angemeldet ist der Kopf so hoch wie bei einer Meisterpartie, die Zugleiste im Bild', async () => {
+  it('d16: der Lichess-Link steht im ⋮; angemeldet ist der Kopf so hoch wie bei einer Meisterpartie, die Zugleiste im Bild', async () => {
     const measure = async (source: 'lichess' | 'masters') => {
       TestBed.resetTestingModule();
       const { fixture, http, el } = render('NqQzxGhB', {}, { loggedIn: true, source });
@@ -176,14 +176,15 @@ describe('MasterGameComponent', () => {
       http.expectOne(`/api/explorer-games/${source}/NqQzxGhB`).flush({ id: 'NqQzxGhB', pgn: PGN, guess: none });
       fixture.detectChanges();
       if (source === 'lichess') {
-        expect(el.querySelector('.guess a.external')).toBeNull();
-        expect(el.querySelector('.meta-line > a.external')).not.toBeNull();
+        el.querySelector<HTMLElement>('.game-menu')!.click();
+        fixture.detectChanges();
+        expect(document.querySelector('.original-item')?.getAttribute('href')).toBe('https://lichess.org/NqQzxGhB');
       }
       // 768 px Fenster minus 64 px App-Kopf.
       // Feste Pixelmaße des Karma-Fensters weg: im Rahmen folgt das Brett wieder seinem Kasten (aspect-ratio).
       el.querySelectorAll('cg-container').forEach(e => e.remove());
       el.querySelectorAll<HTMLElement>('.cg-square').forEach(e => { e.style.width = e.style.height = ''; });
-      const wide = inFrame(el, 1366, root => ({ head: root.querySelector('.head-card')!.getBoundingClientRect().height,
+      const wide = inFrame(el, 1366, root => ({ head: root.querySelector('.header')!.getBoundingClientRect().height,
         nav: root.querySelector('.nav')!.getBoundingClientRect().bottom - root.getBoundingClientRect().top }), 768);
       const phone = inFrame(el, 320, root => root.scrollWidth - root.clientWidth);
       return { ...wide, phone };
