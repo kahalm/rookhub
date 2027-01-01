@@ -396,6 +396,9 @@ export function buildGoalTracker(days: { date: string; status: GoalStatus; hasMa
     .cat-row { display: flex; align-items: center; gap: 8px; font-size: .9rem; margin-bottom: 4px; }
     .cat-row mat-icon { color: color-mix(in srgb, var(--rh-ink) 25%, transparent); }
     .cat-row mat-icon.met { color: var(--rh-success); }
+    /* E-Ink (DESIGN 3.6): kein helles Grau/Gelb; der Stand steckt in der Form des Symbols. */
+    :host-context(html.eink) .day-star,
+    :host-context(html.eink) .cat-row mat-icon:not(.met) { color: var(--mat-sys-on-surface-variant); }
     .cat-name { flex: 1; }
     .cat-weekly { border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent); padding-top: 10px; }
     .weekly-tag { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: .75rem; font-style: italic; }

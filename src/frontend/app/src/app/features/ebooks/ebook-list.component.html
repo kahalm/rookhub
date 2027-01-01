@@ -1,8 +1,7 @@
 <div class="eb-page">
   <div class="header">
     <!-- Erklärsatz auf jeder Breite nur im ⓘ am Titel, wie bei allen Übersichten (DESIGN 5.1). -->
-    <h1 class="overview-title">{{ 'ebooks.title' | translate }}
-      <app-help-hint class="eb-title-hint" icon="info_outline" [text]="('ebooks.intro' | translate) + '\n\n' + ('ebooks.introMore' | translate)" /></h1>
+    <h1 class="overview-title">{{ 'ebooks.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint class="eb-title-hint" icon="info_outline" [text]="('ebooks.intro' | translate) + '\n\n' + ('ebooks.introMore' | translate)" /></span></h1>
     <div class="header-actions">
       @if (!anonymous && (list?.canManageAll || manageable.length > 0)) {
         <button mat-stroked-button type="button" (click)="toggleSelecting()" [attr.aria-pressed]="selecting()">
@@ -178,7 +177,7 @@
 
     @if (items.length === 0) {
       <div class="empty-state eb-empty">
-        <app-gold-icon name="book" />
+        <app-gold-icon [name]="filtered ? 'search-empty' : 'book'" />
         <p>{{ (filtered ? 'ebooks.emptyFiltered' : 'ebooks.empty') | translate }}</p>
         @if (filtered) {
           <!-- c1-eb-filter-empty-no-reset: der Leerzustand bietet immer einen Weg weiter (DESIGN 5.10). -->
@@ -232,16 +231,17 @@
             <mat-card-content class="eb-body">
               <a class="eb-title rh-tile-target" [routerLink]="['/ebooks', book.id]" [title]="bookTitleTooltip(book)">{{ bookTitle(book) }}</a>
               <div class="eb-meta">
-                @if (book.author) {
+                @let names = authorNames(book.author);
+                @if (names.length) {
                   <span class="eb-author">
-                    @for (n of authorNames(book.author); track n; let last = $last) {
+                    @for (n of names; track n; let last = $last) {
                       <!-- span statt button: Browser setzen Knöpfe als unteilbaren Block, „…“ kann sie nicht mitten im Namen kürzen. -->
                       <span role="button" tabindex="0" class="eb-author-link rh-tile-above" [matTooltip]="'ebooks.filter.byAuthor' | translate: { name: n }"
                             (click)="setAuthor(n)" (keydown.enter)="setAuthor(n)" (keydown.space)="$event.preventDefault(); setAuthor(n)">{{ n }}</span>@if (!last) {<span>, </span>}
                     }
                   </span>
                 }
-                @if (book.year) { <span class="eb-sep">·</span><span class="eb-year">{{ book.year }}</span> }
+                @if (book.year) { @if (names.length) {<span class="eb-sep">·</span>}<span class="eb-year">{{ book.year }}</span> }
               </div>
               <div class="eb-badges">
                 @for (f of formats(book); track f.label) {

@@ -197,6 +197,15 @@ describe('RepertoireDetailComponent Linie lesen', () => {
     return { comp, refresh, el: fixture.nativeElement as HTMLElement };
   }
 
+  it('d16: der Titel der Leseansicht nennt den Kapitelnamen nicht ein zweites Mal', async () => {
+    const { comp, refresh, el } = await make();
+    comp.viewerService.loadPgn('[Event "Rep"]\n[White "2.Nf3"]\n[Black "Kapitel A"]\n\n1. e4 e6 *\n');
+    comp.onLineSelected(0);
+    refresh();
+    expect(el.querySelector('.line-title')!.textContent).toContain('2.');
+    expect(el.querySelector('.line-title')!.textContent).not.toContain('Kapitel A');
+  });
+
   it('eine gewählte Linie öffnet die Leseansicht statt Brett und Liste, die Liste behält ihren Zustand', async () => {
     const { comp, refresh, el } = await make();
     const list = el.querySelector('app-repertoire-lines');

@@ -27,6 +27,8 @@ export interface ReviewSide {
   alias: boolean;
   /** Nicht erkannt: ähnlich geschriebene Ligaspieler zum Anklicken, ohne die Seite zu öffnen (0.596.0). */
   similar: RosterPerson[];
+  /** Im PGN steht der Vereinsname statt eines Mitglieds — bleibt auch gesetzt, wenn der Nutzer dafür einen Spieler wählt. */
+  placeholder?: boolean;
 }
 
 export interface ReviewGame {
@@ -63,21 +65,24 @@ export const optionalGame = (r: ReviewGame): boolean =>
 
 export const included = (r: ReviewGame): boolean => reviewStatus(r).importable && !r.excluded;
 
+/** Mitglied ohne Namen: der Platzhalter des Vereins, den niemand umgesetzt hat. */
+export const unnamed = (s: ReviewSide): boolean => !!s.placeholder && !s.changed && !known(s);
+
 /** Braucht ein Blick: nicht erkannt oder mehrdeutig (ersetzte Seiten zählen nicht; „nicht in Liga" ist erkannt). */
-export const needsLook = (s: ReviewSide): boolean => !s.replace && (!known(s) || s.ambiguous || s.lastNameOnly);
+export const needsLook = (s: ReviewSide): boolean => !s.replace && !unnamed(s) && (!known(s) || s.ambiguous || s.lastNameOnly);
 
 function sideOf(p: PreviewSide, replaceClub: boolean): ReviewSide {
   return {
     raw: p.raw, name: p.match.name ?? p.raw, fide: p.match.ambiguous ? null : p.match.fide, league: p.match.league,
     ambiguous: p.match.ambiguous, club: p.match.club, candidates: p.match.candidates ?? [], owner: p.owner,
     replace: replaceClub && p.replace, changed: false, lastNameOnly: !!p.match.lastNameOnly, mega: !!p.match.mega,
-    alias: !!p.match.alias, similar: p.match.similar ?? [],
+    alias: !!p.match.alias, similar: p.match.similar ?? [], placeholder: !!p.match.placeholder,
   };
 }
 
 /** Die Schnellauswahl einer Seite: nur solange sie unerkannt und unangefasst ist (und nicht durch „Schwaz" ersetzt). */
 export const quickPicks = (s: ReviewSide): RosterPerson[] =>
-  !s.changed && !s.replace && !known(s) && !s.ambiguous ? s.similar ?? [] : [];
+  !s.changed && !s.replace && !unnamed(s) && !known(s) && !s.ambiguous ? s.similar ?? [] : [];
 
 /**
  * Die Übersicht vor dem PGN-Import (Wunsch 2026-09-28: „nach Import Übersicht wer gegen wen, unerkannte/falsche Spieler
@@ -176,12 +181,12 @@ export class ImportReview {
     return (raw ?? '').trim().replace(/\s+/g, ' ').toLowerCase();
   }
 
-  /** Dieselbe Korrektur an jeder anderen Seite mit demselben PGN-Namen, die der Nutzer noch nicht selbst gesetzt hat.
-   * Ob die Partie übernommen wird, folgt dann der Vorgabe (außer der Nutzer hat das Häkchen selbst angefasst). */
+  /** Dieselbe Korrektur an jeder anderen Seite mit demselben PGN-Namen, die der Nutzer noch nicht selbst gesetzt hat —
+   * außer beim Platzhalter des Vereins: er steht in jeder Partie für ein anderes Mitglied. Ob die Partie übernommen wird, folgt dann der Vorgabe (außer der Nutzer hat das Häkchen selbst angefasst). */
   private propagate(index: number, side: SideKey, make: (s: ReviewSide) => ReviewSide): number {
     const src = this.games().find(r => r.game.index === index)?.[side];
     const key = ImportReview.rawKey(src?.raw ?? null);
-    if (!key) return 0;
+    if (!key || src?.placeholder) return 0;
     let n = 0;
     this.games.update(list => list.map(r => {
       let next = r;
@@ -271,7 +276,7 @@ export class ImportReview {
  * wird (Schwaz ja/nein, ich ja/nein) — dann war es die Wahl des Nutzers; sonst gilt die frische Vorgabe. */
 function restoreSide(fresh: ReviewSide, saved: ReviewSide): ReviewSide {
   // Ein Stand von vor 0.596.0 kennt die Schnellauswahl nicht — dann gilt die der frischen Übersicht.
-  if (saved.changed) return { ...saved, similar: saved.similar ?? fresh.similar };
+  if (saved.changed) return { ...saved, similar: saved.similar ?? fresh.similar, placeholder: fresh.placeholder };
   const same = saved.club === fresh.club && saved.owner === fresh.owner;
   return { ...fresh, replace: same ? saved.replace : fresh.replace };
 }

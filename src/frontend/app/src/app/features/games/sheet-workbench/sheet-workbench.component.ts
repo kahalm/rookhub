@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgClass } from '@angular/common';
+import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { EvalGraphComponent } from '../../../shared/pgn-viewer/eval-graph.component';
@@ -53,7 +54,7 @@ export interface CheckCrop {
   selector: 'app-sheet-workbench',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpokenMovesDirective, ConfirmJumpDirective, NgClass, TranslatePipe, ShortcutKeyPipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent],
+  imports: [SpokenMovesDirective, ConfirmJumpDirective, NgClass, TranslatePipe, ShortcutKeyPipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent, MatIconModule],
   templateUrl: './sheet-workbench.component.html',
   styleUrl: './sheet-workbench.component.scss',
 })
@@ -62,7 +63,7 @@ export class SheetWorkbenchComponent {
   readonly s = input.required<SheetEditSession>({ alias: 'session' });
   /** Die Fotos des Formulars (Seiten, weitere Fotos je Seite). */
   readonly ph = input.required<ScanPhotos>({ alias: 'photos' });
-  /** Brett gedreht (Schwarz unten) — die Seite setzt die Vorgabe, „⇅" dreht. */
+  /** Brett gedreht (Schwarz unten) — die Seite setzt die Vorgabe, der Knopf unter dem Brett dreht. */
   readonly flipped = model(false);
   /** Analyse der GESPEICHERTEN Partie und deren Züge — daraus die Bewertungskurve (`null` = keine). */
   readonly evals = input<GameEvals | null>(null);

@@ -95,7 +95,12 @@ describe('BoardGameComponent', () => {
     const el = render({ ...GAME, canEdit: false }, null);
     const acts = Array.from(el.querySelectorAll('.bg-actions > *'));
     expect(acts.map(a => a.textContent?.trim())).toEqual(['Nachspielen']);
-    expect(el.querySelector('.bg-what')?.textContent).toContain('Partie vorhanden · 61 Halbzüge · 1.d4 Sf6 2.c4 e6 …');
+    expect(el.querySelector('.bg-what')?.textContent).toContain('Partie vorhanden · 31\xa0Züge · 1.d4 Sf6 2.c4 e6 …');
+  });
+
+  it('Partielänge in ganzen Zügen, Einzahl ausgeschrieben', () => {
+    const el = render({ ...GAME, plies: 2 }, null);
+    expect(el.querySelector('.bg-what')?.textContent).toContain('· 1\xa0Zug ·');
   });
 
   // 0.838.0: über einen Teilen-Link gibt es ohne Anmeldung weder Analyse noch Bearbeiten; das PGN kennt der Link nur für

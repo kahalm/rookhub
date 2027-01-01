@@ -97,7 +97,10 @@
     "unit": {
       "h": "小时",
       "w": "周",
-      "mo": "月"
+      "mo": "月",
+      "hOne": "小时",
+      "wOne": "周",
+      "moOne": "月"
     }
   },
   "apiErrors": {
@@ -308,7 +311,7 @@
       "grantsTitle": "谁可以看到我的目录？",
       "grantsHint": "选中的用户和群组成员可以看到你的课程和开局库列表，并可以申请单个项目。",
       "grantedUsers": "有访问权限的用户",
-      "searchHint": "名称、chess.com、lichess、FIDE …",
+      "searchHint": "名称、chess.com、Lichess、FIDE …",
       "noGrantedUsers": "还没有单独的用户。",
       "noResults": "没有匹配项。",
       "add": "授予访问权限",
@@ -536,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "Chessable 队列",
-      "count": "{{count}} 个进行中的导入",
-      "countOne": "{{count}} 个进行中的导入",
       "view": "查看全部",
-      "heading": "进行中的 Chessable 导入",
       "cancel": "取消导入",
       "cancelConfirm": "要取消“{{name}}”（{{user}}）的导入吗？",
       "cancelFailed": "无法取消导入。"
@@ -562,7 +562,7 @@
     "pinnedCourses": {
       "title": "置顶课程",
       "subtitle": "已置顶 {{count}} 个",
-      "empty": "置顶一个课程（课程页面上的 📌），即可直接在这里开始。",
+      "empty": "置顶一个课程（在课程页面上），即可直接在这里开始。",
       "viewAll": "全部课程"
     },
     "leaderboards": {
@@ -739,7 +739,7 @@
     "lichessUsername": "Lichess 用户名",
     "saving": "保存中…",
     "saved": "资料已保存",
-    "loadFailed": "无法加载你的个人资料。下面的设备设置无需联网即可使用。",
+    "loadFailed": "无法加载你的个人资料。设备设置无需联网即可使用。",
     "saveFailed": "保存资料失败",
     "searchFailed": "搜索失败",
     "chessResultsApplied": "已应用 ChessResults 数据",
@@ -1205,8 +1205,8 @@
       "tab": "挑战",
       "inbox": "收件箱",
       "sent": "已发送",
-      "fromLine": "来自 {{name}} · 评分 {{rating}}",
-      "toLine": "发给 {{name}} · 评分 {{rating}}",
+      "fromLine": "来自 {{name}} · 评分 {{rating}}",
+      "toLine": "发给 {{name}} · 评分 {{rating}}",
       "solve": "解题",
       "emptyInbox": "没有待处理的挑战。",
       "emptySent": "还没有发送过挑战。",
@@ -1216,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "对你的战术题的复仇",
-      "solved": "{{name}} 解出了你做错的题（评分 {{rating}}）😈",
-      "failed": "{{name}} 也做错了你的题（评分 {{rating}}）😅",
+      "solved": "{{name}} 解出了你做错的题（评分 {{rating}}）😈",
+      "failed": "{{name}} 也做错了你的题（评分 {{rating}}）😅",
       "empty": "还没有人对你的战术题复仇。"
     },
     "errors": {
@@ -1256,6 +1256,7 @@
     },
     "list": {
       "title": "我的开局库",
+      "link": "我的开局库",
       "new": "新建开局库",
       "fileCount": "{{count}} 个文件",
       "fileCountOne": "{{count}} 个文件",
@@ -1269,7 +1270,7 @@
       "createFailed": "创建开局库失败",
       "deleteConfirm": "删除此开局库？",
       "deleteFailed": "删除开局库失败",
-      "convertToCourse": "转为课程",
+      "convertToCourse": "转换为课程",
       "convertedToCourse": "开局库已移至课程：{{name}}",
       "convertMoveConfirm": "要将开局库“{{name}}”转为课程吗？开局库会被移动而非复制：之后它将连同所有用户的训练进度和分享一起被删除。",
       "convertToCourseNoPuzzles": "此开局库没有题目变化线（Chessable 风格的 FEN + 训练标记），因此不能转为课程。",
@@ -1281,7 +1282,7 @@
       "infoLabel": "关于 RepCheck 和这些分区",
       "extHintLink": "在帮助中了解更多",
       "sectionExtension": "用于 RepCheck 和备战",
-      "sectionExtensionHint": "RepCheck 扩展在 chess.com / lichess 上用来比对的开局库，也是对手备战中作为针对对手的训练变化线提供的开局库。",
+      "sectionExtensionHint": "RepCheck 扩展在 chess.com / Lichess 上用来比对的开局库，也是对手备战中作为针对对手的训练变化线提供的开局库。",
       "sectionOther": "其他开局库",
       "sectionOtherHint": "既不用于 RepCheck，也不用于对手备战。在编辑对话框中打开“用于扩展和备战”即可把开局库移到上方。",
       "extensionBadge": "被 RepCheck 扩展和对手备战使用",
@@ -1446,7 +1447,7 @@
       "asBlack": "执黑章节",
       "database": "数据库",
       "masters": "大师",
-      "help": "漏洞查找器会遍历你的开局库，在每个轮到对手走棋且你已准备好应着的局面中，向 Lichess 开局浏览器查询那里通常怎么走。\n\n漏洞是指对手的某步棋被走的频率至少达到阈值，且导致的局面在你的开局库中任何地方都没有出现 – 即使通过其他着法顺序也没有。\n\n漏洞按你在实战对局中遇到它们的频率排序。变化线的结尾不算漏洞。\n\nLichess.org 每分钟只允许大约 15 次查询，因此对大型开局库的首次运行需要一些时间；RookHub 会记住已查询过的局面，停止的搜索会从中断处继续。本地数据库没有这种限制。",
+      "help": "漏洞查找器会遍历你的开局库，在每个轮到对手走棋且你已准备好应着的局面中，向 Lichess 开局浏览器查询那里通常怎么走。\n\n漏洞是指对手的某步棋被走的频率至少达到阈值，且导致的局面在你的开局库中任何地方都没有出现 – 即使通过其他着法顺序也没有。\n\n漏洞按你在实战对局中遇到它们的频率排序。变化线的结尾不算漏洞。\n\nLichess.org 每分钟只允许大约 15 次查询，因此对大型开局库的首次运行需要一些时间；RookHub 会记住已查询过的局面，停止的搜索会从中断处继续。RookHub 服务器没有这种限制。",
       "ratings": "评分",
       "speeds": "速度",
       "speed": {
@@ -1477,12 +1478,12 @@
       "games": "{{count}} 局",
       "gamesOne": "{{count}} 局",
       "intro": "选择对手的评分和速度，然后开始搜索。",
-      "introLocal": "选择对手的评分和速度 – 本地数据库会立即响应。",
+      "introLocal": "选择对手的评分和速度 – RookHub 服务器会立即响应。",
       "introMasters": "在大师对局中开始搜索。",
       "source": "来源",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub 服务器",
-      "localHint": "RookHub 服务器上的本地开局浏览器：无需令牌，无需等待。Lichess 对局只包含评分 1600 以上且不含超快棋的对局，大师对局来自 Lumbra 数据库（评分 2200 以上的线下对局）。Lichess 数据仍在逐月增长 – 占比有参考意义，对局数比 lichess.org 上少。",
+      "localHint": "RookHub 服务器上的开局浏览器：无需令牌，无需等待。Lichess 对局只包含评分 1600 以上且不含超快棋的对局，大师对局来自 Lumbra 数据库（评分 2200 以上的线下对局）。Lichess 数据仍在逐月增长 – 占比有参考意义，对局数比 lichess.org 上少。",
       "settings": {
         "title": "开局库设置",
         "eloFrom": "等级分从",
@@ -1521,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "刷新",
       "monitor": "监控",
       "monitoringUntil": "监控至 {{time}}",
@@ -2505,7 +2506,7 @@
       "firstThreshold": "第 1 阈值",
       "secondThreshold": "第 2 阈值",
       "auto": "自动：{{value}}",
-      "curveHint": "挑战赛的评分曲线（开始后固定）：",
+      "curveHint": "本局的评分曲线（开始后固定）：",
       "curvePuzzle": "第 {{n}} 题",
       "settings": "设置",
       "highscore": "最高分：{{rating}} 评分",
@@ -2529,8 +2530,8 @@
       "gaveUp": "已放弃",
       "continue": "继续",
       "levelRange": "第 {{level}} 级（{{min}}–{{max}}）",
-      "showTags": "显示标签",
-      "hideTags": "隐藏标签",
+      "showTags": "显示主题",
+      "hideTags": "隐藏主题",
       "statSolved": "已解",
       "statTime": "用时",
       "lives": "{{lives}}/{{max}} 条命",
@@ -2539,13 +2540,12 @@
     "gameOver": {
       "title": "本局结束",
       "wonTitle": "你赢了！",
-      "wonSubtitle": "你通关了整个挑战赛。",
-      "wonText": "挑战已完成——开始新一局迎接下一个挑战。",
+      "wonSubtitle": "你通关了整局。",
+      "wonText": "本局已完成——开始新一局迎接下一个挑战。",
       "maxRating": "最高评分",
       "puzzlesSolved": "已解题数",
       "livesLeft": "剩余命数",
       "levelReached": "到达级别",
-      "time": "用时",
       "livesLostAt": "失命评分：{{ratings}}",
       "puzzleReview": "题目回顾",
       "newHighscore": "新纪录！",
@@ -2681,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "每个仓库最近 5 次运行 · 通过 webhook 实时更新，每 20 秒刷新",
+      "subtitle": "每个仓库最近 5 次运行",
+      "subtitleLive": "通过 webhook 实时更新，每 20 秒刷新",
       "subtitleHelp": "仓库名称旁的眼睛图标会在一分钟内（若有运行中的任务则直到其结束）每 10 秒检查该仓库。再次点击即可停止。",
       "updated": "已更新",
       "runningBuild": "运行中的前端",
@@ -2952,7 +2953,7 @@
     },
     "messages": {
       "title": "私信",
-      "intro": "给用户写信；对方可以在这里回复。对话以会话串形式继续。",
+      "intro": "给用户写信；对方可以在这里回复。",
       "searchUser": "查找用户…",
       "noThreads": "还没有对话。",
       "selectThread": "选择一个对话或开始新对话。",
@@ -3265,7 +3266,7 @@
     }
   },
   "favorites": {
-    "title": "喜欢的战术题",
+    "title": "收藏",
     "hint": "解题或放弃后用爱心标记的战术题会出现在这里——随时重做或分析。",
     "empty": "还没有喜欢的战术题。",
     "rating": "评分",
@@ -3432,11 +3433,11 @@
       "all": "全部",
       "online": "线上",
       "otb": "棋盘对局",
-      "emptyOnline": "还没有线上对局——RepCheck 扩展会从 chess.com 和 lichess 保存它们。",
+      "emptyOnline": "还没有线上对局——RepCheck 扩展会从 chess.com 和 Lichess 保存它们。",
       "emptyOtb": "还没有棋盘对局——上传 PGN 或读取记录纸。"
     },
     "title": "已保存的对局",
-    "hint": "你用 RepCheck 浏览器扩展从 chess.com 或 lichess 保存的对局会显示在这里。",
+    "hint": "你用 RepCheck 浏览器扩展从 chess.com 或 Lichess 保存的对局会显示在这里。",
     "empty": "还没有保存的对局。",
     "replay": "回放",
     "openInAnalysis": "在分析中打开",
@@ -3477,9 +3478,7 @@
       "view": "查看注释",
       "viewFailed": "无法加载对局。",
       "computing": "正在分析… {{percent}}%",
-      "computingHint": "引擎分析完所有局面后即可回放。",
-      "retry": "重新请求",
-      "queued": "正在分析对局——完成后即可回放。"
+      "retry": "重新请求"
     },
     "recap": {
       "hint": "简要——由 AI 根据引擎分析撰写；链接预览显示相同内容。"
@@ -3828,7 +3827,6 @@
   "analysis": {
     "title": "分析",
     "nextChoice": "下一步",
-    "nextChoiceMain": "对局",
     "engine": "引擎",
     "depth": "深度",
     "lines": "变化线",
@@ -4411,7 +4409,7 @@
       "games": {
         "t": "对局与记谱单",
         "p": [
-          "你的对局位于 ☰ → 分析与收藏 → 对局——通过 chess.com 或 lichess 上的 RepCheck 扩展保存、通过“上传 PGN”添加，或从记谱单照片读取。“分析对局”会在后台计算——之后棋盘下方会出现带准确度和着法分类的评估曲线。你也可以通过链接分享对局或下载其 PGN。",
+          "你的对局位于 ☰ → 分析与收藏 → 对局——通过 chess.com 或 Lichess 上的 RepCheck 扩展保存、通过“上传 PGN”添加，或从记谱单照片读取。“分析对局”会在后台计算——之后棋盘下方会出现带准确度和着法分类的评估曲线。你也可以通过链接分享对局或下载其 PGN。",
           "“读取记谱单”：拍下你的记谱单；AI 模型（Anthropic 的 Claude，美国）读取着法，RookHub 在棋盘上检查每一步并将对局保存到你的对局中。不确定的着法可通过“检查并修正”修正。每天的扫描次数有限。"
         ]
       },
@@ -4600,7 +4598,6 @@
     "unknownCourse": "未知课程",
     "analyze": "分析",
     "copyFen": "复制 FEN",
-    "delete": "删除",
     "copied": "FEN 已复制",
     "copyFailed": "复制失败",
     "deleteConfirm": "删除这个已记住的局面？",
@@ -4762,9 +4759,6 @@
     },
     "notFound": "此分析已不存在。",
     "back": "返回列表",
-    "prev": "上一步",
-    "next": "下一步",
-    "flip": "翻转棋盘",
     "startPosition": "初始局面",
     "status": {
       "pending": "等待中",
@@ -4958,8 +4952,7 @@
       "noMoves": "此处没有记录后续着法。",
       "nonePlayable": "还没有已计算的对局到达此局面。",
       "moveFailed": "该着法在此局面中不可行。",
-      "games": "对局（{{count}}）",
-      "anonHint": "无需账户即可浏览。申请计算对局需要登录，因为这会占用别人的引擎时间。"
+      "games": "对局（{{count}}）"
     }
   },
   "endgames": {
@@ -5245,7 +5238,6 @@
       "current": "当前存储",
       "league": "联赛",
       "message": "哪里有错？",
-      "learnTitle": "两个对其他比赛也有帮助的问题",
       "namePattern": "你所在地区这类比赛叫什么？",
       "sourceLink": "更容易查看此信息的页面",
       "thanks": "谢谢——报告已收到，我们可以回复你。",
@@ -6821,11 +6813,14 @@
       "share": "分享题目",
       "reviewLast": "分析上一题",
       "mouseslip": "误操作",
+      "retry": "重试",
       "giveUp": "放弃"
     },
     "eval": {
       "show": "显示评估",
+      "showShort": "显示评估",
       "hide": "隐藏评估",
+      "hideShort": "隐藏评估",
       "start": "初始",
       "now": "当前"
     },
@@ -6937,7 +6932,7 @@
     "unknown": "未知国家",
     "vpn": "VPN",
     "emptyNew": "暂无数据。统计刚刚开始，首批国家很快就会出现。",
-    "emptyFiltered": "该筛选条件下暂无数据。统计自 {{date}} 起进行。",
+    "emptyFiltered": "该筛选条件下暂无数据。",
     "emptyContinent": "还没有来自这个大洲的访客。",
     "since": "自 {{date}} 起统计",
     "privacyNote": "国家由 IP 地址推断；地址本身不会被保存。",

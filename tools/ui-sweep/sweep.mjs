@@ -13,7 +13,7 @@ import { chromium, webkit, firefox } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { APPS, AREAS, ROUTES, areaOf, routeId, isExpectedFailure, isExpectedConsole } from './routes.mjs';
 import { login, resolveParams, resolveClubParams, ensureTrainer } from './seed.mjs';
-import { pageChecks, pictureReady, networkChanged, foldTop, foldScroll, foldFindings, waitShellReady, tileChecks, FOLD, FOLD_KINDS } from './checks.mjs';
+import { pageChecks, pictureReady, networkChanged, foldTop, foldScroll, foldFindings, waitShellReady, tileChecks, stripYs, FOLD, FOLD_KINDS } from './checks.mjs';
 import { writeIndex, foldSummary } from './report.mjs';
 import { boardChecks, BOARD_TOLERANCE_PX } from './board-checks.mjs';
 import { withStates, runSteps, writeDecision, stubBody, mockFor, mockBody } from './states.mjs';
@@ -742,15 +742,11 @@ async function main() {
         if (tiles.tiles) { record.tiles = tiles.checked; record.findings.push(...tiles.findings); }
         // Nach dem Scrollen: klebende Leisten, Verdeckung unten.
         Object.assign(fold, await page.evaluate(foldScroll, { waitMs: FOLD.scrollWaitMs }));
-        // „Gescrollt": fensterhohe Streifen mit 10 % Überlappung, nur bei Seiten über 2 Bildschirmen. Klebende Leisten
-        // bleiben sichtbar — sie gehören zur Prüfung (Regel 9).
+        // „Gescrollt": fensterhohe Streifen mit 10 % Überlappung, nur bei Seiten über 2 Bildschirmen (mit --ui-scale
+        // schon ab gut einem, siehe stripYs). Klebende Leisten bleiben sichtbar — sie gehören zur Prüfung (Regel 9).
         record.strips = [];
-        if (!opts.noStrips && fold.screens > FOLD.stripsMinScreens) {
-          const step = Math.round(fold.vh * (1 - FOLD.stripOverlap));
-          const maxY = Math.max(0, fold.scrollHeight - fold.vh);
-          const ys = [];
-          for (let y = step; y < maxY && ys.length < FOLD.maxStrips; y += step) ys.push(y);
-          if (!ys.length || ys.at(-1) < maxY) ys.push(maxY);   // immer auch das Seitenende
+        const ys = opts.noStrips ? [] : stripYs(fold, { scaled: opts.uiScale !== 100 });
+        if (ys.length) {
           for (const [k, y] of ys.entries()) {
             await page.evaluate(yy => window.scrollTo(0, yy), y);
             await page.waitForTimeout(FOLD.scrollWaitMs);

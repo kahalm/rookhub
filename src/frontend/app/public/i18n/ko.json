@@ -97,7 +97,10 @@
     "unit": {
       "h": "시간",
       "w": "주",
-      "mo": "개월"
+      "mo": "개월",
+      "hOne": "시간",
+      "wOne": "주",
+      "moOne": "개월"
     }
   },
   "apiErrors": {
@@ -308,7 +311,7 @@
       "grantsTitle": "누가 내 카탈로그를 볼 수 있나요?",
       "grantsHint": "선택한 사용자와 그룹 구성원은 내 코스와 레퍼토리 목록을 보고 개별 항목을 요청할 수 있습니다.",
       "grantedUsers": "접근 권한이 있는 사용자",
-      "searchHint": "이름, chess.com, lichess, FIDE …",
+      "searchHint": "이름, chess.com, Lichess, FIDE …",
       "noGrantedUsers": "아직 개별 사용자가 없습니다.",
       "noResults": "일치하는 항목이 없습니다.",
       "add": "접근 권한 부여",
@@ -536,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "Chessable 대기열",
-      "count": "진행 중인 가져오기 {{count}}개",
-      "countOne": "진행 중인 가져오기 {{count}}개",
       "view": "모두 보기",
-      "heading": "진행 중인 Chessable 가져오기",
       "cancel": "가져오기 취소",
       "cancelConfirm": "\"{{name}}\" ({{user}}) 가져오기를 취소할까요?",
       "cancelFailed": "가져오기를 취소할 수 없습니다."
@@ -562,7 +562,7 @@
     "pinnedCourses": {
       "title": "고정된 코스",
       "subtitle": "{{count}}개 고정됨",
-      "empty": "코스를 고정하면(코스 페이지의 📌) 여기서 바로 시작할 수 있습니다.",
+      "empty": "코스를 고정하면(코스 페이지에서) 여기서 바로 시작할 수 있습니다.",
       "viewAll": "모든 코스"
     },
     "leaderboards": {
@@ -739,7 +739,7 @@
     "lichessUsername": "Lichess 사용자명",
     "saving": "저장 중...",
     "saved": "프로필 저장됨",
-    "loadFailed": "프로필을 불러올 수 없습니다. 아래 기기 설정은 연결 없이도 작동합니다.",
+    "loadFailed": "프로필을 불러올 수 없습니다. 기기 설정은 연결 없이도 작동합니다.",
     "saveFailed": "프로필 저장 실패",
     "searchFailed": "검색 실패",
     "chessResultsApplied": "ChessResults 데이터 적용됨",
@@ -1205,8 +1205,8 @@
       "tab": "챌린지",
       "inbox": "받은 편지함",
       "sent": "보낸 챌린지",
-      "fromLine": "{{name}}님에게서 · 레이팅 {{rating}}",
-      "toLine": "{{name}}님에게 · 레이팅 {{rating}}",
+      "fromLine": "{{name}}님에게서 · 레이팅 {{rating}}",
+      "toLine": "{{name}}님에게 · 레이팅 {{rating}}",
       "solve": "풀기",
       "emptyInbox": "대기 중인 챌린지가 없습니다.",
       "emptySent": "아직 보낸 챌린지가 없습니다.",
@@ -1216,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "내 퍼즐에 대한 복수",
-      "solved": "{{name}}님이 내가 실패한 퍼즐을 풀었습니다(레이팅 {{rating}}) 😈",
-      "failed": "{{name}}님도 내 퍼즐에 실패했습니다(레이팅 {{rating}}) 😅",
+      "solved": "{{name}}님이 내가 실패한 퍼즐을 풀었습니다(레이팅 {{rating}}) 😈",
+      "failed": "{{name}}님도 내 퍼즐에 실패했습니다(레이팅 {{rating}}) 😅",
       "empty": "아직 내 퍼즐에 대한 복수 시도가 없습니다."
     },
     "errors": {
@@ -1256,6 +1256,7 @@
     },
     "list": {
       "title": "내 레퍼토리",
+      "link": "내 레퍼토리",
       "new": "새 레퍼토리",
       "fileCount": "{{count}}개 파일",
       "fileCountOne": "{{count}}개 파일",
@@ -1269,7 +1270,7 @@
       "createFailed": "레퍼토리 생성 실패",
       "deleteConfirm": "이 레퍼토리를 삭제할까요?",
       "deleteFailed": "레퍼토리 삭제 실패",
-      "convertToCourse": "코스로",
+      "convertToCourse": "코스로 변환",
       "convertedToCourse": "레퍼토리를 코스로 옮겼습니다: {{name}}",
       "convertMoveConfirm": "레퍼토리 \"{{name}}\"을(를) 코스로 변환할까요? 레퍼토리는 복사가 아니라 이동됩니다: 이후 모든 사용자의 훈련 진행 상황 및 공유와 함께 삭제됩니다.",
       "convertToCourseNoPuzzles": "이 레퍼토리에는 퍼즐 라인(Chessable 형식 FEN + 훈련 표시)이 없어 코스로 만들 수 없습니다.",
@@ -1281,7 +1282,7 @@
       "infoLabel": "RepCheck 및 이 섹션 정보",
       "extHintLink": "도움말에서 자세히 알아보기",
       "sectionExtension": "RepCheck 및 준비용",
-      "sectionExtensionHint": "RepCheck 확장 프로그램이 chess.com / lichess에서 비교하는 레퍼토리이자, 상대 준비가 상대를 위한 훈련 라인으로 제공하는 레퍼토리입니다.",
+      "sectionExtensionHint": "RepCheck 확장 프로그램이 chess.com / Lichess에서 비교하는 레퍼토리이자, 상대 준비가 상대를 위한 훈련 라인으로 제공하는 레퍼토리입니다.",
       "sectionOther": "기타 레퍼토리",
       "sectionOtherHint": "RepCheck와 상대 준비 모두에서 사용되지 않습니다. 편집 대화 상자에서 \"확장 프로그램 및 준비에 사용\"을 켜면 레퍼토리가 위로 이동합니다.",
       "extensionBadge": "RepCheck 확장 프로그램 및 상대 준비에서 사용",
@@ -1446,7 +1447,7 @@
       "asBlack": "흑 챕터",
       "database": "데이터베이스",
       "masters": "마스터",
-      "help": "구멍 찾기는 레퍼토리를 따라가며, 상대가 둘 차례이고 내가 응수를 준비해 둔 모든 포지션에서 그곳에서 무엇이 두어지는지 Lichess 탐색기에 묻습니다.\n\n구멍이란 임계값 이상 자주 두어지며, 레퍼토리 어디에도 나오지 않는 포지션 – 다른 수순을 거쳐도 나오지 않는 포지션 – 으로 이어지는 상대의 수입니다.\n\n구멍은 실전 게임에서 도달하는 빈도순으로 정렬됩니다. 라인의 끝은 구멍이 아닙니다.\n\nLichess.org는 분당 약 15회 조회만 허용하므로 큰 레퍼토리의 첫 실행은 시간이 걸립니다. RookHub는 이미 조회한 포지션을 기억하며, 멈춘 검색은 중단된 곳에서 이어집니다. 로컬 데이터베이스에는 이런 제한이 없습니다.",
+      "help": "구멍 찾기는 레퍼토리를 따라가며, 상대가 둘 차례이고 내가 응수를 준비해 둔 모든 포지션에서 그곳에서 무엇이 두어지는지 Lichess 탐색기에 묻습니다.\n\n구멍이란 임계값 이상 자주 두어지며, 레퍼토리 어디에도 나오지 않는 포지션 – 다른 수순을 거쳐도 나오지 않는 포지션 – 으로 이어지는 상대의 수입니다.\n\n구멍은 실전 게임에서 도달하는 빈도순으로 정렬됩니다. 라인의 끝은 구멍이 아닙니다.\n\nLichess.org는 분당 약 15회 조회만 허용하므로 큰 레퍼토리의 첫 실행은 시간이 걸립니다. RookHub는 이미 조회한 포지션을 기억하며, 멈춘 검색은 중단된 곳에서 이어집니다. RookHub 서버에는 이런 제한이 없습니다.",
       "ratings": "레이팅",
       "speeds": "속도",
       "speed": {
@@ -1477,12 +1478,12 @@
       "games": "게임 {{count}}판",
       "gamesOne": "게임 {{count}}판",
       "intro": "상대의 레이팅과 속도를 선택하고 검색을 시작하세요.",
-      "introLocal": "상대의 레이팅과 속도를 선택하세요 – 로컬 데이터베이스가 바로 응답합니다.",
+      "introLocal": "상대의 레이팅과 속도를 선택하세요 – RookHub 서버가 바로 응답합니다.",
       "introMasters": "마스터 게임에서 검색을 시작하세요.",
       "source": "출처",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub 서버",
-      "localHint": "RookHub 서버의 로컬 탐색기: 토큰 없음, 대기 없음. Lichess 게임은 레이팅 1600 이상, 불릿 제외, 마스터는 Lumbra 데이터베이스(2200 이상의 OTB 대국). Lichess 데이터는 매달 늘어나는 중입니다 – 비율은 의미가 있지만 게임 수는 lichess.org보다 적습니다.",
+      "localHint": "RookHub 서버의 탐색기: 토큰 없음, 대기 없음. Lichess 게임은 레이팅 1600 이상, 불릿 제외, 마스터는 Lumbra 데이터베이스(2200 이상의 OTB 대국). Lichess 데이터는 매달 늘어나는 중입니다 – 비율은 의미가 있지만 게임 수는 lichess.org보다 적습니다.",
       "settings": {
         "title": "탐색기 설정",
         "eloFrom": "레이팅 최소",
@@ -1521,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "새로고침",
       "monitor": "모니터",
       "monitoringUntil": "{{time}}까지 모니터링",
@@ -2505,7 +2506,7 @@
       "firstThreshold": "1차 임계값",
       "secondThreshold": "2차 임계값",
       "auto": "자동: {{value}}",
-      "curveHint": "챌린지의 레이팅 곡선(시작 시 고정):",
+      "curveHint": "이번 기록의 레이팅 곡선(시작 시 고정):",
       "curvePuzzle": "퍼즐 {{n}}",
       "settings": "설정",
       "highscore": "최고 기록: 레이팅 {{rating}}",
@@ -2529,8 +2530,8 @@
       "gaveUp": "포기함",
       "continue": "계속",
       "levelRange": "레벨 {{level}} ({{min}}–{{max}})",
-      "showTags": "태그 보기",
-      "hideTags": "태그 숨기기",
+      "showTags": "테마 보기",
+      "hideTags": "테마 숨기기",
       "statSolved": "풀음",
       "statTime": "시간",
       "lives": "목숨 {{lives}}/{{max}}",
@@ -2539,13 +2540,12 @@
     "gameOver": {
       "title": "기록 종료",
       "wonTitle": "승리!",
-      "wonSubtitle": "전체 가로막기를 클리어했습니다.",
-      "wonText": "챌린지를 완주했습니다 — 다음 도전을 위해 새 기록을 시작하세요.",
+      "wonSubtitle": "이번 기록을 끝까지 클리어했습니다.",
+      "wonText": "이번 기록을 완주했습니다 — 다음 도전을 위해 새 기록을 시작하세요.",
       "maxRating": "최고 레이팅",
       "puzzlesSolved": "풀은 퍼즐",
       "livesLeft": "남은 목숨",
       "levelReached": "달성 레벨",
-      "time": "시간",
       "livesLostAt": "목숨 잃은 레이팅: {{ratings}}",
       "puzzleReview": "퍼즐 복습",
       "newHighscore": "새 최고 기록!",
@@ -2681,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "저장소별 최근 5회 실행 · webhook으로 실시간, 20초마다 새로 고침",
+      "subtitle": "저장소별 최근 5회 실행",
+      "subtitleLive": "webhook으로 실시간, 20초마다 새로 고침",
       "subtitleHelp": "저장소 이름 옆의 눈 아이콘은 해당 저장소를 1분 동안, 또는 진행 중인 실행이 끝날 때까지 10초마다 확인합니다. 다시 클릭하면 멈춥니다.",
       "updated": "업데이트됨",
       "runningBuild": "실행 중인 프런트엔드",
@@ -2952,7 +2953,7 @@
     },
     "messages": {
       "title": "다이렉트 메시지",
-      "intro": "사용자에게 메시지를 보냅니다. 상대는 여기서 답장할 수 있습니다. 대화는 스레드로 이어집니다.",
+      "intro": "사용자에게 메시지를 보냅니다. 상대는 여기서 답장할 수 있습니다.",
       "searchUser": "사용자 찾기…",
       "noThreads": "아직 대화가 없습니다.",
       "selectThread": "대화를 선택하거나 새로 시작하세요.",
@@ -3265,7 +3266,7 @@
     }
   },
   "favorites": {
-    "title": "좋아하는 퍼즐",
+    "title": "즐겨찾기",
     "hint": "풀거나 포기한 뒤 하트를 표시한 퍼즐이 여기에 모입니다. 언제든 다시 풀거나 분석하세요.",
     "empty": "아직 좋아하는 퍼즐이 없습니다.",
     "rating": "레이팅",
@@ -3432,11 +3433,11 @@
       "all": "전체",
       "online": "온라인",
       "otb": "대면",
-      "emptyOnline": "아직 온라인 게임이 없습니다 – RepCheck 확장 프로그램이 chess.com과 lichess에서 저장합니다.",
+      "emptyOnline": "아직 온라인 게임이 없습니다 – RepCheck 확장 프로그램이 chess.com과 Lichess에서 저장합니다.",
       "emptyOtb": "아직 대면 게임이 없습니다 – PGN을 올리거나 기보지를 읽어 들이세요."
     },
     "title": "저장된 게임",
-    "hint": "RepCheck 브라우저 확장으로 chess.com이나 lichess에서 저장한 게임이 여기에 표시됩니다.",
+    "hint": "RepCheck 브라우저 확장으로 chess.com이나 Lichess에서 저장한 게임이 여기에 표시됩니다.",
     "empty": "아직 저장된 게임이 없습니다.",
     "replay": "다시 보기",
     "openInAnalysis": "분석에서 열기",
@@ -3477,9 +3478,7 @@
       "view": "주석과 함께 보기",
       "viewFailed": "게임을 불러올 수 없습니다.",
       "computing": "분석 중… {{percent}}%",
-      "computingHint": "엔진이 모든 포지션을 분석하면 다시 볼 수 있습니다.",
-      "retry": "다시 요청",
-      "queued": "게임을 분석하는 중입니다. 끝나면 다시 볼 수 있습니다."
+      "retry": "다시 요청"
     },
     "recap": {
       "hint": "요약. 엔진 분석을 바탕으로 AI가 작성했으며, 링크 미리 보기에도 같은 내용이 표시됩니다."
@@ -3828,7 +3827,6 @@
   "analysis": {
     "title": "분석",
     "nextChoice": "다음 수",
-    "nextChoiceMain": "게임",
     "engine": "엔진",
     "depth": "깊이",
     "lines": "라인",
@@ -4411,7 +4409,7 @@
       "games": {
         "t": "게임 및 기보 용지",
         "p": [
-          "내 게임은 ☰ → 분석 및 컬렉션 → 게임에 있습니다. chess.com이나 lichess에서 RepCheck 확장 프로그램으로 저장했거나, “PGN 업로드”로 추가했거나, 기보 용지 사진에서 읽은 게임입니다. “게임 분석”은 백그라운드에서 계산하며, 끝나면 보드 아래에 정확도와 수 분류가 포함된 평가 곡선이 나타납니다. 링크로 게임을 공유하거나 PGN을 다운로드할 수도 있습니다.",
+          "내 게임은 ☰ → 분석 및 컬렉션 → 게임에 있습니다. chess.com이나 Lichess에서 RepCheck 확장 프로그램으로 저장했거나, “PGN 업로드”로 추가했거나, 기보 용지 사진에서 읽은 게임입니다. “게임 분석”은 백그라운드에서 계산하며, 끝나면 보드 아래에 정확도와 수 분류가 포함된 평가 곡선이 나타납니다. 링크로 게임을 공유하거나 PGN을 다운로드할 수도 있습니다.",
           "“기보 용지 읽기”: 기보 용지를 사진으로 찍으면 AI 모델(Anthropic의 Claude, 미국)이 수를 읽고, RookHub가 보드에서 모든 수를 확인해 내 게임에 저장합니다. 불확실한 수는 “검토 및 수정”으로 고칩니다. 하루 스캔 횟수는 제한되어 있습니다."
         ]
       },
@@ -4600,7 +4598,6 @@
     "unknownCourse": "알 수 없는 코스",
     "analyze": "분석",
     "copyFen": "FEN 복사",
-    "delete": "삭제",
     "copied": "FEN 복사됨",
     "copyFailed": "복사 실패",
     "deleteConfirm": "이 기억한 포지션을 삭제할까요?",
@@ -4762,9 +4759,6 @@
     },
     "notFound": "이 분석은 더 이상 존재하지 않습니다.",
     "back": "목록으로 돌아가기",
-    "prev": "이전 수",
-    "next": "다음 수",
-    "flip": "보드 뒤집기",
     "startPosition": "시작 포지션",
     "status": {
       "pending": "대기 중",
@@ -4958,8 +4952,7 @@
       "noMoves": "여기에는 기록된 후속 수가 없습니다.",
       "nonePlayable": "아직 이 포지션에 도달하는 계산된 게임이 없습니다.",
       "moveFailed": "이 포지션에서는 그 수를 둘 수 없습니다.",
-      "games": "게임({{count}})",
-      "anonHint": "계정 없이 둘러볼 수 있습니다. 게임 계산을 요청하려면 다른 사람의 엔진 시간을 사용하므로 로그인이 필요합니다."
+      "games": "게임({{count}})"
     }
   },
   "endgames": {
@@ -5245,7 +5238,6 @@
       "current": "현재 저장된 내용",
       "league": "리그",
       "message": "무엇이 잘못되었나요?",
-      "learnTitle": "이 대회 외에도 도움이 되는 두 가지 질문",
       "namePattern": "여러분의 지역에서는 이런 대회를 어떻게 부르나요?",
       "sourceLink": "이 내용을 더 쉽게 볼 수 있는 페이지",
       "thanks": "감사합니다. 신고가 접수되었으며 답변을 드릴 수 있습니다.",
@@ -6658,7 +6650,7 @@
     "timeBar": "{{total}}일 중 {{used}}일 지남",
     "title": "Woodpecker",
     "new": "새 훈련",
-    "intro": "같은 퍼즐을 반복해서, 매번 절반의 시간으로 - Smith와 Tikkanen의 방법을 따릅니다.",
+    "intro": "같은 퍼즐을 반복해서, 매번 절반의 시간으로 - Smith와 Tikkanen의 방법을 따릅니다.",
     "rules": "사이클 1: 4주 - 가능한 한 많은 퍼즐을 풀면, 그것이 당신의 세트가 됩니다.\n\n그다음 최소 하루 휴식합니다. 이후 각 사이클: 같은 세트를 무작위 순서로, 절반의 시간에(14, 7, 4, 2, 1, 1일).\n\n각 사이클에서 퍼즐마다 첫 시도만 인정됩니다. 한 사이클이 하루 이하가 되거나 사이클 7 이후에 끝납니다.",
     "empty": "아직 Woodpecker 훈련이 없습니다. 코스를 하나 이상 골라 시작하세요.",
     "status": {
@@ -6821,11 +6813,14 @@
       "share": "퍼즐 공유",
       "reviewLast": "마지막 퍼즐 분석",
       "mouseslip": "실수 취소",
+      "retry": "재시도",
       "giveUp": "포기"
     },
     "eval": {
       "show": "평가 보기",
+      "showShort": "평가 보기",
       "hide": "평가 숨기기",
+      "hideShort": "평가 숨기기",
       "start": "시작",
       "now": "현재"
     },
@@ -6937,7 +6932,7 @@
     "unknown": "알 수 없는 국가",
     "vpn": "VPN",
     "emptyNew": "아직 데이터가 없습니다. 집계가 막 시작되어 곧 첫 국가들이 표시됩니다.",
-    "emptyFiltered": "이 선택에 대한 데이터가 아직 없습니다. 집계는 {{date}}부터 진행 중입니다.",
+    "emptyFiltered": "이 선택에 대한 데이터가 아직 없습니다.",
     "emptyContinent": "이 대륙에서는 아직 아무도 방문하지 않았습니다.",
     "since": "{{date}}부터 집계",
     "privacyNote": "국가는 IP 주소에서 판별하며, 주소 자체는 저장하지 않습니다.",

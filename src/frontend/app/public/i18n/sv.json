@@ -97,7 +97,10 @@
     "unit": {
       "h": "timmar",
       "w": "veckor",
-      "mo": "månader"
+      "mo": "månader",
+      "hOne": "timme",
+      "wOne": "vecka",
+      "moOne": "månad"
     }
   },
   "apiErrors": {
@@ -308,7 +311,7 @@
       "grantsTitle": "Vem kan se min katalog?",
       "grantsHint": "Valda användare och gruppmedlemmar ser listan över dina kurser & repertoarer och kan begära enskilda objekt.",
       "grantedUsers": "Användare med åtkomst",
-      "searchHint": "Namn, chess.com, lichess, FIDE …",
+      "searchHint": "Namn, chess.com, Lichess, FIDE …",
       "noGrantedUsers": "Inga enskilda användare än.",
       "noResults": "Inga träffar.",
       "add": "Ge åtkomst",
@@ -536,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "Chessable-kö",
-      "count": "{{count}} aktiva importer",
-      "countOne": "{{count}} aktiv import",
       "view": "Visa alla",
-      "heading": "Aktiva Chessable-importer",
       "cancel": "Avbryt import",
       "cancelConfirm": "Avbryta importen av ”{{name}}” ({{user}})?",
       "cancelFailed": "Kunde inte avbryta importen."
@@ -562,7 +562,7 @@
     "pinnedCourses": {
       "title": "Fästa kurser",
       "subtitle": "{{count}} fästa",
-      "empty": "Fäst en kurs (📌 på kurssidan) för att starta den direkt här.",
+      "empty": "Fäst en kurs (på kurssidan) för att starta den direkt här.",
       "viewAll": "Alla kurser"
     },
     "leaderboards": {
@@ -739,7 +739,7 @@
     "lichessUsername": "Lichess-användarnamn",
     "saving": "Sparar...",
     "saved": "Profilen sparad",
-    "loadFailed": "Din profil kunde inte läsas in. Enhetsinställningarna nedan fungerar utan anslutning.",
+    "loadFailed": "Din profil kunde inte läsas in. Enhetsinställningarna fungerar utan anslutning.",
     "saveFailed": "Det gick inte att spara profilen",
     "searchFailed": "Sökningen misslyckades",
     "chessResultsApplied": "ChessResults-data tillämpades",
@@ -1205,8 +1205,8 @@
       "tab": "Utmaningar",
       "inbox": "Inkorg",
       "sent": "Skickade",
-      "fromLine": "Från {{name}} · rating {{rating}}",
-      "toLine": "Till {{name}} · rating {{rating}}",
+      "fromLine": "Från {{name}} · rating {{rating}}",
+      "toLine": "Till {{name}} · rating {{rating}}",
       "solve": "Lös",
       "emptyInbox": "Inga öppna utmaningar.",
       "emptySent": "Inga utmaningar skickade än.",
@@ -1216,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "Revansch på dina uppgifter",
-      "solved": "{{name}} löste uppgiften du missade (rating {{rating}}) 😈",
-      "failed": "{{name}} missade också din uppgift (rating {{rating}}) 😅",
+      "solved": "{{name}} löste uppgiften du missade (rating {{rating}}) 😈",
+      "failed": "{{name}} missade också din uppgift (rating {{rating}}) 😅",
       "empty": "Inga revanschförsök på dina uppgifter än."
     },
     "errors": {
@@ -1256,6 +1256,7 @@
     },
     "list": {
       "title": "Mina repertoarer",
+      "link": "Mina repertoarer",
       "new": "Ny repertoar",
       "fileCount": "{{count}} filer",
       "fileCountOne": "{{count}} fil",
@@ -1269,7 +1270,7 @@
       "createFailed": "Det gick inte att skapa repertoar",
       "deleteConfirm": "Ta bort den här repertoaren?",
       "deleteFailed": "Det gick inte att ta bort repertoaren",
-      "convertToCourse": "Till kurs",
+      "convertToCourse": "Konvertera till kurs",
       "convertedToCourse": "Repertoaren flyttad till en kurs: {{name}}",
       "convertMoveConfirm": "Konvertera repertoaren ”{{name}}” till en kurs? Repertoaren flyttas, kopieras inte: den raderas efteråt, tillsammans med träningsframsteg och delningar för ALLA användare.",
       "convertToCourseNoPuzzles": "Den här repertoaren har inga uppgiftslinjer (FEN i Chessable-stil + träningsmarkeringar), så den kan inte bli en kurs.",
@@ -1281,7 +1282,7 @@
       "infoLabel": "Om RepCheck och de här avsnitten",
       "extHintLink": "Läs mer i hjälpen",
       "sectionExtension": "För RepCheck och förberedelse",
-      "sectionExtensionHint": "Repertoarer som RepCheck-utökningen jämför mot på chess.com / lichess och som spelarförberedelsen erbjuder som träningslinjer mot en motståndare.",
+      "sectionExtensionHint": "Repertoarer som RepCheck-utökningen jämför mot på chess.com / Lichess och som spelarförberedelsen erbjuder som träningslinjer mot en motståndare.",
       "sectionOther": "Övriga repertoarer",
       "sectionOtherHint": "Används varken av RepCheck eller av spelarförberedelsen. Slå på ”Använd för utökning och förberedelse” i redigeringsdialogen för att flytta upp en repertoar.",
       "extensionBadge": "Används av RepCheck-utökningen och av spelarförberedelsen",
@@ -1446,7 +1447,7 @@
       "asBlack": "Kapitel som svart",
       "database": "Databas",
       "masters": "Mästare",
-      "help": "Hålsökaren går igenom din repertoar och frågar, i varje ställning där motståndaren är vid draget och du har förberett ett svar, Lichess-utforskaren vad som spelas där.\n\nEtt hål är ett motståndardrag som spelas minst lika ofta som tröskeln och leder till en ställning som inte finns någonstans i din repertoar – inte ens via en annan dragordning.\n\nHålen sorteras efter hur ofta du når dem i riktiga partier. Slutet på en linje är inget hål.\n\nLichess.org tillåter bara cirka 15 uppslag per minut, så första genomgången av en stor repertoar tar en stund; RookHub kommer ihåg ställningar som redan slagits upp, och en stoppad sökning fortsätter där den slutade. Den lokala databasen har ingen sådan gräns.",
+      "help": "Hålsökaren går igenom din repertoar och frågar, i varje ställning där motståndaren är vid draget och du har förberett ett svar, Lichess-utforskaren vad som spelas där.\n\nEtt hål är ett motståndardrag som spelas minst lika ofta som tröskeln och leder till en ställning som inte finns någonstans i din repertoar – inte ens via en annan dragordning.\n\nHålen sorteras efter hur ofta du når dem i riktiga partier. Slutet på en linje är inget hål.\n\nLichess.org tillåter bara cirka 15 uppslag per minut, så första genomgången av en stor repertoar tar en stund; RookHub kommer ihåg ställningar som redan slagits upp, och en stoppad sökning fortsätter där den slutade. RookHub-servern har ingen sådan gräns.",
       "ratings": "Rating",
       "speeds": "Betänketid",
       "speed": {
@@ -1477,12 +1478,12 @@
       "games": "{{count}} partier",
       "gamesOne": "{{count}} parti",
       "intro": "Välj rating och betänketid för dina motståndare och starta sökningen.",
-      "introLocal": "Välj rating och betänketid för dina motståndare – den lokala databasen svarar direkt.",
+      "introLocal": "Välj rating och betänketid för dina motståndare – RookHub-servern svarar direkt.",
       "introMasters": "Starta sökningen i mästarpartierna.",
       "source": "Källa",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub-server",
-      "localHint": "Lokal utforskare på RookHub-servern: ingen token, ingen väntan. Lichess-partier bara från rating 1600 och utan bullet, mästare från Lumbra-databasen (brädpartier från 2200). Lichess-datan växer fortfarande månad för månad – andelarna är meningsfulla, partiantalen mindre än på lichess.org.",
+      "localHint": "Utforskare på RookHub-servern: ingen token, ingen väntan. Lichess-partier bara från rating 1600 och utan bullet, mästare från Lumbra-databasen (brädpartier från 2200). Lichess-datan växer fortfarande månad för månad – andelarna är meningsfulla, partiantalen mindre än på lichess.org.",
       "settings": {
         "title": "Explorer-inställningar",
         "eloFrom": "Rating från",
@@ -1521,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "Uppdatera",
       "monitor": "Övervaka",
       "monitoringUntil": "Övervakar till {{time}}",
@@ -2505,7 +2506,7 @@
       "firstThreshold": "1:a tröskel",
       "secondThreshold": "2:a tröskel",
       "auto": "Auto: {{value}}",
-      "curveHint": "Betygskurva för gauntlet (fast när du börjar):",
+      "curveHint": "Betygskurva för omgången (fast när du börjar):",
       "curvePuzzle": "Uppgift {{n}}",
       "settings": "Inställningar",
       "highscore": "Rekord: {{rating}} betyg",
@@ -2529,8 +2530,8 @@
       "gaveUp": "Gav upp",
       "continue": "Fortsätt",
       "levelRange": "Nivå {{level}} ({{min}}–{{max}})",
-      "showTags": "Visa taggar",
-      "hideTags": "Dölj taggar",
+      "showTags": "Visa teman",
+      "hideTags": "Dölj teman",
       "statSolved": "Lösta",
       "statTime": "Tid",
       "lives": "{{lives}} av {{max}} liv",
@@ -2539,13 +2540,12 @@
     "gameOver": {
       "title": "Omgången slut",
       "wonTitle": "Du vinner!",
-      "wonSubtitle": "Du klarade hela gauntlet.",
-      "wonText": "Kedjan är besegrad — starta en ny omgång för nästa utmaning.",
+      "wonSubtitle": "Du klarade hela omgången.",
+      "wonText": "Omgången är avklarad — starta en ny för nästa utmaning.",
       "maxRating": "Maxbetyg",
       "puzzlesSolved": "Lösta uppgifter",
       "livesLeft": "Kvarvarande liv",
       "levelReached": "Uppnådd nivå",
-      "time": "Tid",
       "livesLostAt": "Liv förlorade vid: {{ratings}}",
       "puzzleReview": "Uppgiftsgranskning",
       "newHighscore": "Nytt rekord!",
@@ -2681,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Senaste 5 körningarna per repo · live via webhook, uppdatering var 20:e s",
+      "subtitle": "Senaste 5 körningarna per repo",
+      "subtitleLive": "live via webhook, uppdatering var 20:e s",
       "subtitleHelp": "Ögat bredvid ett reponamn kontrollerar repot var 10:e s i en minut, eller tills den pågående körningen är klar. Klicka igen för att stoppa.",
       "updated": "uppdaterad",
       "runningBuild": "körande frontend",
@@ -2952,7 +2953,7 @@
     },
     "messages": {
       "title": "Direktmeddelanden",
-      "intro": "Skriv till en användare; hen kan svara här. Konversationen fortsätter som en tråd.",
+      "intro": "Skriv till en användare; hen kan svara här.",
       "searchUser": "Hitta användare…",
       "noThreads": "Inga konversationer än.",
       "selectThread": "Välj en konversation eller starta en ny.",
@@ -3265,7 +3266,7 @@
     }
   },
   "favorites": {
-    "title": "Gillade uppgifter",
+    "title": "Favoriter",
     "hint": "Uppgifter du markerat med hjärtat efter att ha löst dem eller gett upp hamnar här — spela om eller analysera dem när du vill.",
     "empty": "Inga gillade uppgifter än.",
     "rating": "Rating",
@@ -3432,11 +3433,11 @@
       "all": "Alla",
       "online": "Online",
       "otb": "Vid brädet",
-      "emptyOnline": "Inga onlinepartier än – tillägget RepCheck sparar dem från chess.com och lichess.",
+      "emptyOnline": "Inga onlinepartier än – tillägget RepCheck sparar dem från chess.com och Lichess.",
       "emptyOtb": "Inga partier vid brädet än – ladda upp en PGN eller läs in ett protokoll."
     },
     "title": "Sparade partier",
-    "hint": "Partier du sparar från chess.com eller lichess med webbläsarutökningen RepCheck visas här.",
+    "hint": "Partier du sparar från chess.com eller Lichess med webbläsarutökningen RepCheck visas här.",
     "empty": "Inga sparade partier än.",
     "replay": "Spela upp",
     "openInAnalysis": "Öppna i analys",
@@ -3477,9 +3478,7 @@
       "view": "Visa med kommentarer",
       "viewFailed": "Partiet kunde inte läsas in.",
       "computing": "Analyseras … {{percent}}%",
-      "computingHint": "Du kan spela upp det när motorn har analyserat varje ställning.",
-      "retry": "Begär igen",
-      "queued": "Partiet analyseras — du kan spela upp det när det är klart."
+      "retry": "Begär igen"
     },
     "recap": {
       "hint": "I korthet — skrivet av AI:n utifrån motoranalysen; länkförhandsvisningen visar samma rader."
@@ -3737,7 +3736,7 @@
       "saved": "Partiet sparat.",
       "saveFailed": "Sparandet misslyckades.",
       "ownerSide": "Min sida",
-      "sideNone": "inte angivet",
+      "sideNone": "Inte angivet",
       "classifierHint": "Online: plattform + läge fylls i automatiskt · ligapartier: t.ex. ”Landesliga” + ”2026/27”",
       "clubLinked": "Det här partiet är en kopia från klubbdatabasen. Om du rättar drag och har laddat upp det (eller är ansvarig) gäller rättelsen även där och för alla kopior — annars blir din kopia en egen version."
     },
@@ -3828,7 +3827,6 @@
   "analysis": {
     "title": "Analys",
     "nextChoice": "Nästa drag",
-    "nextChoiceMain": "parti",
     "engine": "Motor",
     "depth": "Djup",
     "lines": "Linjer",
@@ -4080,7 +4078,7 @@
       "saved": "Aktivitet sparad",
       "deleted": "Aktivitet borttagen",
       "deleteConfirm": "Ta bort den här posten ({{kind}} den {{date}})? Den kan inte återställas.",
-      "marker": "manuellt loggad",
+      "marker": "Manuellt loggad",
       "kinds": {
         "OtbGame": "Brädparti (snabb-/långparti)",
         "OfflinePuzzle": "Offline uppgiftsträning",
@@ -4411,7 +4409,7 @@
       "games": {
         "t": "Partier & protokoll",
         "p": [
-          "Dina partier finns under ☰ → Analys & samling → Partier – sparade med RepCheck-utökningen på chess.com eller lichess, tillagda via ”Ladda upp PGN” eller lästa från ett protokollfoto. ”Analysera parti” beräknar det i bakgrunden – därefter visas värderingskurvan med precision och dragklasser under brädet. Du kan även dela ett parti via länk eller ladda ner dess PGN.",
+          "Dina partier finns under ☰ → Analys & samling → Partier – sparade med RepCheck-utökningen på chess.com eller Lichess, tillagda via ”Ladda upp PGN” eller lästa från ett protokollfoto. ”Analysera parti” beräknar det i bakgrunden – därefter visas värderingskurvan med precision och dragklasser under brädet. Du kan även dela ett parti via länk eller ladda ner dess PGN.",
           "”Läs ett protokoll”: fotografera ditt protokoll; en AI-modell (Claude från Anthropic, USA) läser dragen, RookHub kontrollerar varje drag på brädet och sparar partiet bland dina partier. Osäkra drag rättar du via ”Granska och rätta”. Antalet skanningar per dag är begränsat."
         ]
       },
@@ -4600,7 +4598,6 @@
     "unknownCourse": "Okänd kurs",
     "analyze": "Analysera",
     "copyFen": "Kopiera FEN",
-    "delete": "Ta bort",
     "copied": "FEN kopierad",
     "copyFailed": "Kopieringen misslyckades",
     "deleteConfirm": "Ta bort den här ihågkomna ställningen?",
@@ -4762,9 +4759,6 @@
     },
     "notFound": "Den här analysen finns inte längre.",
     "back": "Tillbaka till listan",
-    "prev": "Föregående drag",
-    "next": "Nästa drag",
-    "flip": "Vänd brädet",
     "startPosition": "Utgångsställning",
     "status": {
       "pending": "väntar",
@@ -4958,8 +4952,7 @@
       "noMoves": "Ingen fortsättning registrerad här.",
       "nonePlayable": "Inget beräknat parti når den här ställningen än.",
       "moveFailed": "Det draget fungerar inte i den här ställningen.",
-      "games": "Partier ({{count}})",
-      "anonHint": "Du kan bläddra utan konto. Att begära att ett parti beräknas kräver inloggning, eftersom det använder någons motortid."
+      "games": "Partier ({{count}})"
     }
   },
   "endgames": {
@@ -5163,9 +5156,9 @@
         "adult": "Vuxna"
       },
       "legend": {
-        "mixed": "blandat",
-        "bookmarked": "bokmärkt",
-        "approximate": "bara ungefärlig plats"
+        "mixed": "Blandat",
+        "bookmarked": "Bokmärkt",
+        "approximate": "Bara ungefärlig plats"
       },
       "legendTitle": "Teckenförklaring",
       "gestureHint": {
@@ -5245,7 +5238,6 @@
       "current": "Nu sparat",
       "league": "Liga",
       "message": "Vad är fel?",
-      "learnTitle": "Två frågor som hjälper bortom den här enda turneringen",
       "namePattern": "Vad heter turneringar som den här i din region?",
       "sourceLink": "En sida där det är lättare att se",
       "thanks": "Tack — rapporten har kommit fram och vi kan svara på den.",
@@ -5598,7 +5590,7 @@
     "atMove": "Drag {{move}}",
     "continues": "Fortsätter föregående del",
     "continuesLabel": "Fortsätter direkt efter föregående del",
-    "continuesHint": "Utan detta finns en lucka före den här delen — det vanliga fallet för ett fragment från någon annanstans i partiet.",
+    "continuesHint": "Utan detta finns en lucka före den här delen — det vanliga fallet för ett fragment från någon annanstans i partiet.",
     "badMove": "{{move}} är inte möjligt här",
     "moveUp": "Flytta upp",
     "moveDown": "Flytta ned",
@@ -5607,7 +5599,7 @@
     "editorHint": "Välj en del att redigera, eller lägg till en ny.",
     "movesLabel": "Drag",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
-    "movesHint": "Skriv dem eller spela dem på brädet — dragnummer går bra.",
+    "movesHint": "Skriv dem eller spela dem på brädet — dragnummer går bra.",
     "undoMove": "Ångra senaste draget",
     "partNote": "Anteckning om den här delen",
     "share": {
@@ -5968,7 +5960,7 @@
     "thMove": "Drag",
     "thGames": "Partier",
     "thScore": "Poäng",
-    "thLast": "senast",
+    "thLast": "Senast",
     "noContinuation": "Inget parti fortsatte härifrån.",
     "ended": "{{n}} partier slutar här (kortare eller utan fler drag).",
     "endedOne": "{{n}} parti slutar här (kortare eller utan fler drag).",
@@ -6260,7 +6252,7 @@
         "game": "spela igenom partiet som diagrammet kommer från",
         "tree": "Klicka igenom bokens öppningslinjer"
       },
-      "calcHint": "Spela varianter – de antecknas som linjer.",
+      "calcHint": "Spela varianter – de antecknas som linjer.",
       "calcSaveFailed": "Varianterna kunde inte sparas på den här enheten.",
       "calcNotSynced": "Ännu inte synkroniserat med kontot. Varianterna finns på den här enheten.",
       "calcEarlier": "Ställningen i det här diagrammet har rättats. Dina varianter till den tidigare ställningen finns kvar:",
@@ -6456,7 +6448,7 @@
       "notPlayable": "Den här ställningen är inte laglig (t.ex. en studie utan kung) — den kan bara visas.",
       "toc": "Innehåll",
       "resize": "Dra för att ändra storlek (dubbelklick: standardbredd)",
-      "yourMove": "Ditt drag — hitta bokens lösning.",
+      "yourMove": "Ditt drag — hitta bokens lösning.",
       "showSolution": "Visa lösning",
       "hideSolution": "Dölj lösning",
       "showPosition": "Visa aktuell ställning",
@@ -6658,7 +6650,7 @@
     "timeBar": "{{used}} av {{total}} dagar gångna",
     "title": "Woodpecker",
     "new": "Ny träning",
-    "intro": "Samma uppgifter om och om igen, varje gång på halva tiden – enligt metoden av Smith och Tikkanen.",
+    "intro": "Samma uppgifter om och om igen, varje gång på halva tiden – enligt metoden av Smith och Tikkanen.",
     "rules": "Cykel 1: fyra veckor – lös så många uppgifter du kan, de blir ditt set.\n\nSedan minst en vilodag. Varje följande cykel: samma set i slumpmässig ordning, på halva tiden (14, 7, 4, 2, 1, 1 dagar).\n\nBara första försöket per uppgift räknas i varje cykel. Klart när en cykel tar en dag eller mindre, eller efter cykel 7.",
     "empty": "Ingen Woodpecker-träning än. Välj en eller flera kurser för att börja.",
     "status": {
@@ -6821,11 +6813,14 @@
       "share": "Dela uppgift",
       "reviewLast": "Analysera senaste uppgiften",
       "mouseslip": "Råkade flytta",
+      "retry": "Försök igen",
       "giveUp": "Ge upp"
     },
     "eval": {
       "show": "Visa eval",
+      "showShort": "Visa eval",
       "hide": "Dölj eval",
+      "hideShort": "Dölj eval",
       "start": "Start",
       "now": "Nu"
     },
@@ -6937,7 +6932,7 @@
     "unknown": "Okänt land",
     "vpn": "VPN",
     "emptyNew": "Inga data ännu. Räkningen har precis börjat, de första länderna visas snart.",
-    "emptyFiltered": "Inga data för det här urvalet ännu. Räkningen har pågått sedan {{date}}.",
+    "emptyFiltered": "Inga data för det här urvalet ännu.",
     "emptyContinent": "Ingen från den här världsdelen har varit här ännu.",
     "since": "Räknat sedan {{date}}",
     "privacyNote": "Landet härleds från IP-adressen; själva adressen sparas inte.",

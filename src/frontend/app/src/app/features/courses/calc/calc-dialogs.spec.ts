@@ -19,4 +19,10 @@ describe('Kalkulations-Dialoge', () => {
     openCalcTimerDialog(dialogReturning(''), { seconds: 0, chapter: 'K' }, onSeconds);
     expect(onSeconds.calls.allArgs()).toEqual([[61], [0]]);
   });
+
+  it('Kapitelzeit: schmal wie jedes kurze Formular', () => {
+    const dialog = dialogReturning(undefined);
+    openCalcTimerDialog(dialog, { seconds: 0, chapter: 'K' }, () => undefined);
+    expect(dialog.open.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ width: '440px', maxWidth: '94vw' }));
+  });
 });

@@ -109,9 +109,9 @@ interface GameRow {
         }
         <ul class="pg-list">
           @for (r of rows(); track r.key) {
-            <li>
+            <li [class.rh-tile]="r.link">
               @if (r.link) {
-                <a class="pg-players" [routerLink]="r.link" [queryParams]="r.queryParams">{{ r.players }}</a>
+                <a class="pg-players rh-tile-target" [routerLink]="r.link" [queryParams]="r.queryParams">{{ r.players }}</a>
               } @else {
                 <span class="pg-players">{{ r.players }}</span>
               }
@@ -156,6 +156,12 @@ interface GameRow {
     .pg-ext { color: var(--rh-accent); }
     .pg-ext mat-icon { font-size: 14px; width: 14px; height: 14px; vertical-align: middle; }
     .pg-more, .pg-guess { margin-top: 4px; }
+    /* Das Lichess-Symbol steht dann neben beiden Textzeilen, sonst machte sein 44-px-Ziel die Zeile doppelt so hoch. */
+    @media (pointer: coarse) {
+      .pg-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0; align-content: center; min-height: 44px; box-sizing: border-box; }
+      .pg-players, .pg-meta { grid-column: 1; }
+      .pg-ext { grid-column: 2; grid-row: 1 / 3; align-self: center; display: grid; place-items: center; min-width: 44px; min-height: 44px; }
+    }
   `],
 })
 export class PositionGamesComponent {

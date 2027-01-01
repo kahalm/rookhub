@@ -127,7 +127,7 @@ import { KNOWN_MARK_TAGS, MAX_MARK_COMMENT_LENGTH, MAX_MARK_TAG_LENGTH, addMarkT
     .mn-chip:focus-visible, .mn-add:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
     .mn-own { display: flex; gap: 6px; margin-top: 8px; }
     .mn-input, .mn-text { font: inherit; color: inherit; background: transparent; box-sizing: border-box; width: 100%;
-      border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 6px; padding: 6px 8px; }
+      border: 1px solid var(--field-line, color-mix(in srgb, currentColor 35%, transparent)); border-radius: 6px; padding: 6px 8px; }
     .mn-input { flex: 1; min-width: 0; }
     .mn-text { resize: vertical; min-height: 64px; }
     .mn-add { font: inherit; font-size: 0.85rem; padding: 0 12px; border-radius: 6px; cursor: pointer; color: inherit;

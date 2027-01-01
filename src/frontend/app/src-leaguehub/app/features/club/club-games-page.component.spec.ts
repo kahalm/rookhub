@@ -541,6 +541,20 @@ describe('ClubGamesPageComponent', () => {
     flush();
   }));
 
+  // d16-l-bearbeiten-ligapartie-auswahl-gekappt
+  it('Bearbeiten: gewählte Ligapartie steht ungekürzt unter dem Auswahlfeld', fakeAsync(() => {
+    (api as any).gamePairings = jasmine.createSpy('gamePairings').and.resolveTo([{ id: 42, label: '2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026)', white: 'Binder, Moriz', whiteFide: null,
+      black: 'Hengl, Philip', blackFide: null, result: '1-0', whiteOwnClub: true, blackOwnClub: false, exact: true }]);
+    api.list.and.resolveTo({ total: 1, page: 1, pageSize: 50, items: [G(2, { canDelete: true, leagueGameId: 42 })] });
+    const el = create({}, { bearbeiten: '2' });
+    flushMicrotasks();
+    fixture.detectChanges();
+    flushMicrotasks();
+    fixture.detectChanges();
+    expect(el.querySelector('.edit-row .pairing-full')?.textContent)
+      .toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) — Binder, Moriz – Hengl, Philip');
+  }));
+
   // 0.832.0: vorläufige Zuordnung zur laufenden Runde — Hinweis „vorläufig" + „Bestätigen" (wer bearbeiten darf, also mit leagueGameId).
   it('vorläufige Ligapartie: Hinweis mit Bezeichnung, „Bestätigen" ruft den Server und blendet den Hinweis aus', fakeAsync(() => {
     (api as any).confirmPairing = jasmine.createSpy('confirmPairing').and.resolveTo({ changed: true });

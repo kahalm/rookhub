@@ -29,7 +29,7 @@ const RECAP_RETRY_MS = 15_000;
     @if (roast(); as r) {
       <p class="recap roast" id="game-recap" [class.open]="open()" (click)="toggle()"
          [appClampMore]="r.text" [clampLines]="3" [clampExpanded]="open()">
-        <span class="roast-icon" [matTooltip]="'games.roast.title' | translate" [attr.aria-label]="'games.roast.title' | translate">🔥</span>
+        <mat-icon class="roast-icon" role="img" aria-hidden="false" [matTooltip]="'games.roast.title' | translate" [attr.aria-label]="'games.roast.title' | translate">local_fire_department</mat-icon>
         <span class="recap-text"><span class="clamp-text"></span><button type="button" class="clamp-more"
               aria-controls="game-recap" [attr.aria-expanded]="open()"
               (click)="toggle($event)">{{ (open() ? 'common.showLess' : 'common.showMore') | translate }}</button></span>
@@ -57,7 +57,6 @@ const RECAP_RETRY_MS = 15_000;
       font-size: 0.92rem; line-height: 1.5; color: color-mix(in srgb, var(--rh-ink) 85%, transparent);
     }
     .recap.roast { background: color-mix(in srgb, #e64a19 9%, transparent); white-space: pre-wrap; }
-    .roast-icon { flex: 0 0 auto; font-size: 18px; line-height: 1.3; }
     .recap mat-icon { flex: 0 0 auto; font-size: 20px; width: 20px; height: 20px; margin-top: 1px; color: var(--rh-accent); }
     /* Fließtext höchstens ~75 Zeichen je Zeile (4.6 Regel 4, a1-rk-recap-zeilenlaenge): am breiten Schirm stand der Satz
        sonst in einer einzigen ~190-Zeichen-Zeile; der Kasten bleibt kartenbreit. */

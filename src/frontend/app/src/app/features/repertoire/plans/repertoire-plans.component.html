@@ -48,14 +48,15 @@
           <span>{{ (c.color === 'w' ? 'plans.sideWhite' : 'plans.sideBlack') | translate }}</span>
           @if (variationCount() > 0) { <span>{{ 'plans.variationCount' | translate: { count: variationCount() | count } }}</span> }
           @if (common()) {
-            <span class="after" [attr.title]="'plans.allAfter' | translate: { moves: common() | san: 'text' }">{{ 'plans.allAfter' | translate: { moves: common() | san: 'text' } }}</span>
+            <!-- Gekürzt wird innen: am Kind selbst fiele der Trennpunkt davor weg. -->
+            <span><span class="after" [attr.title]="'plans.allAfter' | translate: { moves: common() | san: 'text' }">{{ 'plans.allAfter' | translate: { moves: common() | san: 'text' } }}</span></span>
           }
           @if (c.skippedLines > 0) {
             <span>{{ (c.skippedLines === 1 ? 'plans.skippedOne' : 'plans.skipped') | translate: { count: c.skippedLines | count } }}</span>
           }
           @if (c.truncated) { <span>{{ 'plans.truncated' | translate: { count: c.lines.length | count } }}</span> }
         </p>
-        <!-- Nur im niedrigen Fenster: die Leiste hinter einem Knopf (DESIGN 4.6, d15-rk-plaene-vorlauf-niedriges-fenster). -->
+        <!-- Am Handy und im niedrigen Fenster: die Leiste hinter einem Knopf (DESIGN 4.6). -->
         @if (hasTools()) {
           <button mat-button type="button" class="fold" [attr.aria-expanded]="toolsOpen()" [attr.aria-controls]="toolsOpen() ? 'plans-tools' : null"
                   (click)="toolsOpen.set(!toolsOpen())">

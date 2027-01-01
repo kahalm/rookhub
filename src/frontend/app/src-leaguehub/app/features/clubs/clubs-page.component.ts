@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { RouterLink } from '@angular/router';
 import { AuthService } from '@rh/core/auth.service';
 import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
 import { LeagueApiService } from '../../core/league-api.service';
+import { AccessGateComponent } from '../../shared/access-gate.component';
 import { ClubContextService } from '../../core/club-context.service';
 import { AdminClub, ClubInput, RhGroup } from '../../core/league.models';
 
@@ -64,19 +64,17 @@ const EMPTY: ClubInput = { name: '', teamPrefix: '', anonName: '', region: 'tiro
 @Component({
   selector: 'lh-clubs-page',
   standalone: true,
-  imports: [RouterLink],
+  imports: [AccessGateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!allowed) {
-      <section class="gate">
-        <h2>Nicht freigeschaltet</h2>
-        <!-- UI-Sweep 2026-10-11 (r2-l-gate-text): Klartext statt Rechte-Schlüssel und ein Weg zurück zu den Prognosen -->
-        <p>Die Vereinsverwaltung sehen nur Admins.</p>
-        <p><a class="btn-sec" routerLink="/">← Zu den Prognosen</a></p>
-      </section>
+      <lh-access-gate text="Die Vereinsverwaltung sehen nur Admins." purpose="die Vereinsverwaltung" [back]="back" />
     } @else {
       <section class="clubs-page">
-        <h2>Vereine</h2>
+        <div class="bc-head">
+          <h2>Vereine</h2>
+          <button type="button" class="btn-sec" (click)="startNew()" [disabled]="editing() === 'new'">Neuer Verein</button>
+        </div>
         <!-- UI-Sweep 2026-10-11 (d2-l-vereine-text): der erste Satz bleibt, Gruppen und Rollen hinter (i). -->
         <p class="muted clubs-help info-line">Jeder Verein hat eigene Partien, Formulare und Teilen-Links — kein Verein sieht die eines anderen.
           <button type="button" class="chk-btn" [attr.aria-expanded]="infoOpen()" aria-label="Gruppen und Rollen"
@@ -90,10 +88,6 @@ const EMPTY: ClubInput = { name: '', teamPrefix: '', anonName: '', region: 'tiro
         @if (msg(); as m) { <p class="update-msg" [class.err]="m.err" role="status">{{ m.text }}</p> }
         @if (loadError()) { <p class="err" role="alert">{{ loadError() }}</p> }
         @if (loading() && !clubs().length) { <p class="muted">Lade …</p> }
-
-        <div class="clubs-bar">
-          <button type="button" class="btn-sec" (click)="startNew()" [disabled]="editing() === 'new'">Neuer Verein</button>
-        </div>
 
         @if (clubs().length) {
           <table class="rtable clubs-tbl">
@@ -113,7 +107,7 @@ const EMPTY: ClubInput = { name: '', teamPrefix: '', anonName: '', region: 'tiro
               @for (c of clubs(); track c.id) {
                 <tr [class.sel]="editing() === c.id">
                   <td class="club-name">{{ c.name }}
-                    <span class="small show-s">{{ regionText(c.region) }} · anonym „{{ c.anonName }}“</span>
+                    <span class="small show-s rh-dots"><span>{{ regionText(c.region) }}</span><span>anonym „{{ c.anonName }}“</span></span>
                   </td>
                   <td class="hide-s nowrap">{{ c.anonName }}</td>
                   <td class="hide-s nowrap">{{ c.teamPrefix }}</td>
@@ -132,7 +126,7 @@ const EMPTY: ClubInput = { name: '', teamPrefix: '', anonName: '', region: 'tiro
 
         @if (editing() !== null) {
           <section class="panel club-edit">
-            <h3 class="club-h3">{{ editing() === 'new' ? 'Neuer Verein' : 'Verein ändern: ' + (selected()?.name ?? '') }}</h3>
+            <h3 class="club-h3">{{ editing() === 'new' ? 'Neuer Verein' : 'Verein bearbeiten: ' + (selected()?.name ?? '') }}</h3>
             <form (submit)="$event.preventDefault(); save()">
               <label class="field">Name
                 <input name="name" autocomplete="off" [maxLength]="limits.name" [value]="form().name"
@@ -213,6 +207,8 @@ export class ClubsPageComponent implements OnInit {
 
   /** Der Server verlangt Admin UND `league.manage`. */
   readonly allowed = !!this.auth.isAdmin && this.auth.has('league.manage');
+  /** Rückweg nur, wenn das Konto die Prognosen sehen darf — sonst führte er in die nächste Sperrkarte. */
+  readonly back = this.auth.has('league.view') ? { link: '/', label: 'Zu den Prognosen' } : null;
   readonly limits = CLUB_LIMITS;
   readonly regions = CLUB_REGIONS;
   readonly regionText = clubRegionText;

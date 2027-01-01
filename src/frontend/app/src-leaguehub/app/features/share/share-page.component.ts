@@ -32,11 +32,13 @@ import { AuthService } from '@rh/core/auth.service';
       <section class="gate">
         <h2>Link ungültig</h2>
         <p>Dieser Link ist abgelaufen oder wurde widerrufen.</p>
-        <!-- 0.846.4: ein Angemeldeter darf die Prognosen ohnehin sehen — wohin der Link zeigte, weiß der Server nach einem
+        <!-- 0.846.4: wer angemeldet ist und das Recht hat, darf die Prognosen ohnehin sehen — wohin der Link zeigte, weiß der Server nach einem
              Widerruf nicht mehr (abgelaufene Links leiten direkt weiter, siehe load()). -->
         <!-- UI-Sweep 2026-11-30 (d12-l-link-ungueltig-gast-ohne-weg): auch Gäste bekommen einen Weg weiter. -->
-        @if (loggedIn) {
+        @if (canView) {
           <div class="actions"><a class="btn-sec" routerLink="/">Zu den Prognosen</a></div>
+        } @else if (loggedIn) {
+          <div class="actions"><a class="btn-sec" routerLink="/">← Zur Startseite</a></div>
         } @else {
           <div class="actions"><a class="btn-sec" routerLink="/login">Anmelden, um Prognosen zu sehen</a></div>
         }
@@ -105,7 +107,7 @@ import { AuthService } from '@rh/core/auth.service';
        Spg …“) — am Handy 527 px auf 390 px, die ganze Seite scrollte waagerecht (UI-Sweep 2026-11-09). */
     .share-round { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; max-width: 420px; margin: 0 0 10px;
       font: 600 14px/1.2 var(--cond); color: var(--muted); }
-    .share-round select { font: 500 16px/1.2 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--line);
+    .share-round select { font: 500 16px/1.2 var(--body); color: var(--ink); background: var(--surface); border: 1px solid var(--field-line);
       border-radius: 6px; padding: 10px; min-height: 44px; min-width: 0; max-width: 100%; }
     /* d13-l-teilen-link-vorlauf-zu-hoch: jeder Eintrag beginnt mit „Runde n“, das Feld hat sein aria-label — am Handy entfällt das Wort darüber. */
     @media (max-width: 640px) { .share-round-lbl { display: none; } }
@@ -124,6 +126,8 @@ export class SharePageComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   /** Angemeldet (0.846.4): ein abgelaufener Link führt zur Prognose der Begegnung, ein widerrufener bietet „Zu den Prognosen". */
   readonly loggedIn = this.auth.isLoggedIn;
+  /** Ohne dieses Recht endet „Zu den Prognosen“ auf der Sperrkarte. */
+  readonly canView = this.loggedIn && this.auth.has('league.view');
   /** Das Token aus der Adresse — ohne Runde. */
   readonly baseToken = this.route.snapshot.paramMap.get('token') ?? '';
   /** Gewählte Runde (0.899.0, `?runde=N`); `null` = die Runde des Links. */

@@ -97,7 +97,10 @@
     "unit": {
       "h": "jam",
       "w": "minggu",
-      "mo": "bulan"
+      "mo": "bulan",
+      "hOne": "jam",
+      "wOne": "minggu",
+      "moOne": "bulan"
     }
   },
   "apiErrors": {
@@ -308,7 +311,7 @@
       "grantsTitle": "Siapa yang bisa melihat katalog saya?",
       "grantsHint": "Pengguna terpilih dan anggota grup melihat daftar kursus & repertoir Anda dan dapat meminta item tertentu.",
       "grantedUsers": "Pengguna dengan akses",
-      "searchHint": "Nama, chess.com, lichess, FIDE …",
+      "searchHint": "Nama, chess.com, Lichess, FIDE …",
       "noGrantedUsers": "Belum ada pengguna individu.",
       "noResults": "Tidak ada yang cocok.",
       "add": "Beri akses",
@@ -536,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "Antrean Chessable",
-      "count": "{{count}} impor aktif",
-      "countOne": "{{count}} impor aktif",
       "view": "Lihat semua",
-      "heading": "Impor Chessable aktif",
       "cancel": "Batalkan impor",
       "cancelConfirm": "Batalkan impor “{{name}}” ({{user}})?",
       "cancelFailed": "Impor tidak dapat dibatalkan."
@@ -562,7 +562,7 @@
     "pinnedCourses": {
       "title": "Kursus yang disematkan",
       "subtitle": "{{count}} disematkan",
-      "empty": "Sematkan kursus (📌 di halaman kursus) untuk memulainya langsung di sini.",
+      "empty": "Sematkan kursus (di halaman kursus) untuk memulainya langsung di sini.",
       "viewAll": "Semua kursus"
     },
     "leaderboards": {
@@ -739,7 +739,7 @@
     "lichessUsername": "Nama pengguna Lichess",
     "saving": "Menyimpan...",
     "saved": "Profil tersimpan",
-    "loadFailed": "Profil Anda tidak dapat dimuat. Pengaturan perangkat di bawah berfungsi tanpa koneksi.",
+    "loadFailed": "Profil Anda tidak dapat dimuat. Pengaturan perangkat berfungsi tanpa koneksi.",
     "saveFailed": "Gagal menyimpan profil",
     "searchFailed": "Pencarian gagal",
     "chessResultsApplied": "Data ChessResults diterapkan",
@@ -1205,8 +1205,8 @@
       "tab": "Tantangan",
       "inbox": "Kotak masuk",
       "sent": "Terkirim",
-      "fromLine": "Dari {{name}} · rating {{rating}}",
-      "toLine": "Untuk {{name}} · rating {{rating}}",
+      "fromLine": "Dari {{name}} · rating {{rating}}",
+      "toLine": "Untuk {{name}} · rating {{rating}}",
       "solve": "Selesaikan",
       "emptyInbox": "Tidak ada tantangan terbuka.",
       "emptySent": "Belum ada tantangan yang dikirim.",
@@ -1216,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "Balas dendam atas puzzle Anda",
-      "solved": "{{name}} memecahkan puzzle yang Anda gagal (rating {{rating}}) 😈",
-      "failed": "{{name}} juga gagal di puzzle Anda (rating {{rating}}) 😅",
+      "solved": "{{name}} memecahkan puzzle yang Anda gagal (rating {{rating}}) 😈",
+      "failed": "{{name}} juga gagal di puzzle Anda (rating {{rating}}) 😅",
       "empty": "Belum ada upaya balas dendam pada puzzle Anda."
     },
     "errors": {
@@ -1256,6 +1256,7 @@
     },
     "list": {
       "title": "Repertoir Saya",
+      "link": "Repertoir Saya",
       "new": "Repertoir Baru",
       "fileCount": "{{count}} berkas",
       "fileCountOne": "{{count}} berkas",
@@ -1269,7 +1270,7 @@
       "createFailed": "Gagal membuat repertoir",
       "deleteConfirm": "Hapus repertoir ini?",
       "deleteFailed": "Gagal menghapus repertoir",
-      "convertToCourse": "Jadikan kursus",
+      "convertToCourse": "Ubah menjadi kursus",
       "convertedToCourse": "Repertoir dipindahkan ke kursus: {{name}}",
       "convertMoveConfirm": "Ubah repertoir “{{name}}” menjadi kursus? Repertoir dipindahkan, bukan disalin: setelahnya repertoir dihapus, bersama progres latihan dan pembagian SEMUA pengguna.",
       "convertToCourseNoPuzzles": "Repertoir ini tidak punya lini puzzle (FEN gaya Chessable + penanda latihan), jadi tidak bisa menjadi kursus.",
@@ -1281,7 +1282,7 @@
       "infoLabel": "Tentang RepCheck dan bagian-bagian ini",
       "extHintLink": "Pelajari lebih lanjut di bantuan",
       "sectionExtension": "Untuk RepCheck dan persiapan",
-      "sectionExtensionHint": "Repertoir yang dipakai ekstensi RepCheck untuk memeriksa di chess.com / lichess dan yang ditawarkan persiapan pemain sebagai lini latihan melawan lawan.",
+      "sectionExtensionHint": "Repertoir yang dipakai ekstensi RepCheck untuk memeriksa di chess.com / Lichess dan yang ditawarkan persiapan pemain sebagai lini latihan melawan lawan.",
       "sectionOther": "Repertoir lainnya",
       "sectionOtherHint": "Tidak dipakai oleh RepCheck maupun persiapan pemain. Aktifkan “Gunakan untuk ekstensi dan persiapan” di dialog edit untuk memindahkan repertoir ke atas.",
       "extensionBadge": "Dipakai oleh ekstensi RepCheck dan persiapan pemain",
@@ -1446,7 +1447,7 @@
       "asBlack": "Bab sebagai Hitam",
       "database": "Basis data",
       "masters": "Master",
-      "help": "Pencari lubang menelusuri repertoir Anda dan, di setiap posisi saat lawan melangkah dan Anda sudah menyiapkan balasan, menanyakan ke Lichess explorer apa yang dimainkan di sana.\n\nLubang adalah langkah lawan yang dimainkan setidaknya sesering ambang batas dan mengarah ke posisi yang tidak muncul di mana pun dalam repertoir Anda – bahkan lewat urutan langkah lain.\n\nLubang diurutkan menurut seberapa sering Anda mencapainya di partai nyata. Akhir sebuah lini bukanlah lubang.\n\nLichess.org hanya mengizinkan sekitar 15 pencarian per menit, jadi putaran pertama pada repertoir besar butuh waktu; RookHub mengingat posisi yang sudah dicari, dan pencarian yang dihentikan berlanjut dari titik terakhir. Basis data lokal tidak punya batas seperti itu.",
+      "help": "Pencari lubang menelusuri repertoir Anda dan, di setiap posisi saat lawan melangkah dan Anda sudah menyiapkan balasan, menanyakan ke Lichess explorer apa yang dimainkan di sana.\n\nLubang adalah langkah lawan yang dimainkan setidaknya sesering ambang batas dan mengarah ke posisi yang tidak muncul di mana pun dalam repertoir Anda – bahkan lewat urutan langkah lain.\n\nLubang diurutkan menurut seberapa sering Anda mencapainya di partai nyata. Akhir sebuah lini bukanlah lubang.\n\nLichess.org hanya mengizinkan sekitar 15 pencarian per menit, jadi putaran pertama pada repertoir besar butuh waktu; RookHub mengingat posisi yang sudah dicari, dan pencarian yang dihentikan berlanjut dari titik terakhir. Server RookHub tidak punya batas seperti itu.",
       "ratings": "Rating",
       "speeds": "Kecepatan",
       "speed": {
@@ -1477,12 +1478,12 @@
       "games": "{{count}} partai",
       "gamesOne": "{{count}} partai",
       "intro": "Pilih rating dan kecepatan lawan Anda lalu mulai pencarian.",
-      "introLocal": "Pilih rating dan kecepatan lawan Anda – basis data lokal langsung menjawab.",
+      "introLocal": "Pilih rating dan kecepatan lawan Anda – server RookHub langsung menjawab.",
       "introMasters": "Mulai pencarian di partai master.",
       "source": "Sumber",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Server RookHub",
-      "localHint": "Explorer lokal di server RookHub: tanpa token, tanpa menunggu. Partai Lichess hanya dari rating 1600 dan tanpa bullet, master dari basis data Lumbra (partai di papan dari 2200). Data Lichess masih bertambah setiap bulan – porsinya bermakna, jumlah partainya lebih kecil daripada di lichess.org.",
+      "localHint": "Explorer di server RookHub: tanpa token, tanpa menunggu. Partai Lichess hanya dari rating 1600 dan tanpa bullet, master dari basis data Lumbra (partai di papan dari 2200). Data Lichess masih bertambah setiap bulan – porsinya bermakna, jumlah partainya lebih kecil daripada di lichess.org.",
       "settings": {
         "title": "Pengaturan explorer",
         "eloFrom": "Rating dari",
@@ -1521,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "Perbarui",
       "monitor": "Pantau",
       "monitoringUntil": "Memantau hingga {{time}}",
@@ -2505,7 +2506,7 @@
       "firstThreshold": "Ambang Batas ke-1",
       "secondThreshold": "Ambang Batas ke-2",
       "auto": "Otomatis: {{value}}",
-      "curveHint": "Kurva rating dari gauntlet (tetap saat Anda mulai):",
+      "curveHint": "Kurva rating dari sesi (tetap saat Anda mulai):",
       "curvePuzzle": "Puzzle {{n}}",
       "settings": "Pengaturan",
       "highscore": "Skor tertinggi: Rating {{rating}}",
@@ -2529,8 +2530,8 @@
       "gaveUp": "Menyerah",
       "continue": "Lanjutkan",
       "levelRange": "Level {{level}} ({{min}}–{{max}})",
-      "showTags": "Tampilkan tag",
-      "hideTags": "Sembunyikan tag",
+      "showTags": "Tampilkan tema",
+      "hideTags": "Sembunyikan tema",
       "statSolved": "Diselesaikan",
       "statTime": "Waktu",
       "lives": "{{lives}} dari {{max}} nyawa",
@@ -2539,13 +2540,12 @@
     "gameOver": {
       "title": "Sesi Selesai",
       "wonTitle": "Anda menang!",
-      "wonSubtitle": "Anda menyelesaikan seluruh gauntlet.",
-      "wonText": "Rantai berhasil dikalahkan – mulai sesi baru untuk tantangan berikutnya.",
+      "wonSubtitle": "Anda menyelesaikan seluruh sesi.",
+      "wonText": "Sesi berhasil diselesaikan – mulai sesi baru untuk tantangan berikutnya.",
       "maxRating": "Rating Tertinggi",
       "puzzlesSolved": "Puzzle Diselesaikan",
       "livesLeft": "Nyawa Tersisa",
       "levelReached": "Level Tercapai",
-      "time": "Waktu",
       "livesLostAt": "Nyawa hilang di: {{ratings}}",
       "puzzleReview": "Tinjauan Puzzle",
       "newHighscore": "Skor Tertinggi Baru!",
@@ -2681,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "5 run terakhir per repo · langsung via webhook, disegarkan setiap 20 dtk",
+      "subtitle": "5 run terakhir per repo",
+      "subtitleLive": "langsung via webhook, disegarkan setiap 20 dtk",
       "subtitleHelp": "Ikon mata di samping nama repo memeriksanya setiap 10 dtk selama satu menit, atau sampai run yang sedang berjalan selesai. Klik lagi untuk berhenti.",
       "updated": "diperbarui",
       "runningBuild": "frontend berjalan",
@@ -2952,7 +2953,7 @@
     },
     "messages": {
       "title": "Pesan langsung",
-      "intro": "Tulis ke pengguna; mereka dapat membalas di sini. Percakapan berlanjut sebagai utas.",
+      "intro": "Tulis ke pengguna; mereka dapat membalas di sini.",
       "searchUser": "Cari pengguna…",
       "noThreads": "Belum ada percakapan.",
       "selectThread": "Pilih percakapan atau mulai yang baru.",
@@ -3432,11 +3433,11 @@
       "all": "Semua",
       "online": "Daring",
       "otb": "Di papan",
-      "emptyOnline": "Belum ada partai daring – ekstensi RepCheck menyimpannya dari chess.com dan lichess.",
+      "emptyOnline": "Belum ada partai daring – ekstensi RepCheck menyimpannya dari chess.com dan Lichess.",
       "emptyOtb": "Belum ada partai di papan – unggah PGN atau baca formulir partai."
     },
     "title": "Partai tersimpan",
-    "hint": "Partai yang Anda simpan dari chess.com atau lichess dengan ekstensi browser RepCheck muncul di sini.",
+    "hint": "Partai yang Anda simpan dari chess.com atau Lichess dengan ekstensi browser RepCheck muncul di sini.",
     "empty": "Belum ada partai tersimpan.",
     "replay": "Putar ulang",
     "openInAnalysis": "Buka di analisis",
@@ -3477,9 +3478,7 @@
       "view": "Lihat dengan anotasi",
       "viewFailed": "Partai tidak dapat dimuat.",
       "computing": "Sedang dianalisis … {{percent}}%",
-      "computingHint": "Anda dapat memutarnya ulang setelah mesin menganalisis setiap posisi.",
-      "retry": "Minta lagi",
-      "queued": "Partai sedang dianalisis — Anda dapat memutarnya ulang setelah selesai."
+      "retry": "Minta lagi"
     },
     "recap": {
       "hint": "Singkatnya — ditulis oleh AI dari analisis mesin; pratinjau tautan menampilkan baris yang sama."
@@ -3737,7 +3736,7 @@
       "saved": "Partai disimpan.",
       "saveFailed": "Gagal menyimpan.",
       "ownerSide": "Sisi saya",
-      "sideNone": "belum diatur",
+      "sideNone": "Belum diatur",
       "classifierHint": "Online: platform + mode diisi otomatis · partai liga: mis. “Landesliga” + “2026/27”",
       "clubLinked": "Partai ini adalah salinan dari basis data klub. Jika Anda mengoreksi langkah dan Anda yang mengunggahnya (atau Anda pengelola), koreksi juga berlaku di sana dan untuk semua salinan — jika tidak, salinan Anda menjadi versi tersendiri."
     },
@@ -3828,7 +3827,6 @@
   "analysis": {
     "title": "Analisis",
     "nextChoice": "Langkah berikutnya",
-    "nextChoiceMain": "partai",
     "engine": "Mesin",
     "depth": "Kedalaman",
     "lines": "Jalur",
@@ -4080,7 +4078,7 @@
       "saved": "Aktivitas disimpan",
       "deleted": "Aktivitas dihapus",
       "deleteConfirm": "Hapus entri ini ({{kind}} pada {{date}})? Tidak dapat dipulihkan.",
-      "marker": "dicatat manual",
+      "marker": "Dicatat manual",
       "kinds": {
         "OtbGame": "Partai OTB (rapid/klasik)",
         "OfflinePuzzle": "Latihan puzzle offline",
@@ -4411,7 +4409,7 @@
       "games": {
         "t": "Partai & lembar skor",
         "p": [
-          "Partai Anda ada di ☰ → Analisis & koleksi → Partai – disimpan dengan ekstensi RepCheck di chess.com atau lichess, ditambahkan lewat “Unggah PGN”, atau dibaca dari foto lembar skor. “Analisis partai” menghitungnya di latar belakang – setelahnya kurva evaluasi dengan akurasi dan kelas langkah muncul di bawah papan. Anda juga dapat membagikan partai lewat tautan atau mengunduh PGN-nya.",
+          "Partai Anda ada di ☰ → Analisis & koleksi → Partai – disimpan dengan ekstensi RepCheck di chess.com atau Lichess, ditambahkan lewat “Unggah PGN”, atau dibaca dari foto lembar skor. “Analisis partai” menghitungnya di latar belakang – setelahnya kurva evaluasi dengan akurasi dan kelas langkah muncul di bawah papan. Anda juga dapat membagikan partai lewat tautan atau mengunduh PGN-nya.",
           "“Baca lembar skor”: foto lembar skor Anda; model AI (Claude dari Anthropic, AS) membaca langkah, RookHub memeriksa setiap langkah di papan dan menyimpan partai di partai Anda. Langkah yang tidak pasti Anda perbaiki lewat “Tinjau dan koreksi”. Jumlah pindaian per hari dibatasi."
         ]
       },
@@ -4600,7 +4598,6 @@
     "unknownCourse": "Kursus tidak dikenal",
     "analyze": "Analisis",
     "copyFen": "Salin FEN",
-    "delete": "Hapus",
     "copied": "FEN disalin",
     "copyFailed": "Gagal menyalin",
     "deleteConfirm": "Hapus posisi yang diingat ini?",
@@ -4762,9 +4759,6 @@
     },
     "notFound": "Analisis ini sudah tidak ada.",
     "back": "Kembali ke daftar",
-    "prev": "Langkah sebelumnya",
-    "next": "Langkah berikutnya",
-    "flip": "Balik papan",
     "startPosition": "Posisi awal",
     "status": {
       "pending": "menunggu",
@@ -4958,8 +4952,7 @@
       "noMoves": "Tidak ada lanjutan yang tercatat di sini.",
       "nonePlayable": "Belum ada partai terhitung yang mencapai posisi ini.",
       "moveFailed": "Langkah itu tidak berlaku di posisi ini.",
-      "games": "Partai ({{count}})",
-      "anonHint": "Anda bisa menelusuri tanpa akun. Meminta partai untuk dihitung memerlukan login, karena memakai waktu mesin milik seseorang."
+      "games": "Partai ({{count}})"
     }
   },
   "endgames": {
@@ -5163,9 +5156,9 @@
         "adult": "Dewasa"
       },
       "legend": {
-        "mixed": "campuran",
-        "bookmarked": "ditandai",
-        "approximate": "hanya perkiraan lokasi"
+        "mixed": "Campuran",
+        "bookmarked": "Ditandai",
+        "approximate": "Hanya perkiraan lokasi"
       },
       "legendTitle": "Legenda",
       "gestureHint": {
@@ -5245,7 +5238,6 @@
       "current": "Tersimpan saat ini",
       "league": "Liga",
       "message": "Apa yang salah?",
-      "learnTitle": "Dua pertanyaan yang membantu lebih dari satu turnamen ini",
       "namePattern": "Apa sebutan turnamen seperti ini di wilayah Anda?",
       "sourceLink": "Halaman tempat hal ini lebih mudah dilihat",
       "thanks": "Terima kasih — laporan sudah diterima dan kami dapat membalasnya.",
@@ -5598,7 +5590,7 @@
     "atMove": "Langkah {{move}}",
     "continues": "Melanjutkan bagian sebelumnya",
     "continuesLabel": "Melanjutkan langsung bagian sebelumnya",
-    "continuesHint": "Tanpa ini ada celah sebelum bagian ini — hal biasa untuk potongan dari bagian lain partai.",
+    "continuesHint": "Tanpa ini ada celah sebelum bagian ini — hal biasa untuk potongan dari bagian lain partai.",
     "badMove": "{{move}} tidak mungkin di sini",
     "moveUp": "Pindah ke atas",
     "moveDown": "Pindah ke bawah",
@@ -5607,7 +5599,7 @@
     "editorHint": "Pilih bagian untuk diedit, atau tambahkan yang baru.",
     "movesLabel": "Langkah",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
-    "movesHint": "Ketik atau mainkan di papan — nomor langkah tidak masalah.",
+    "movesHint": "Ketik atau mainkan di papan — nomor langkah tidak masalah.",
     "undoMove": "Urungkan langkah terakhir",
     "partNote": "Catatan untuk bagian ini",
     "share": {
@@ -5968,7 +5960,7 @@
     "thMove": "Langkah",
     "thGames": "Partai",
     "thScore": "Skor",
-    "thLast": "terakhir",
+    "thLast": "Terakhir",
     "noContinuation": "Tidak ada partai yang berlanjut dari sini.",
     "ended": "{{n}} partai berakhir di sini (lebih pendek atau tanpa langkah lanjutan).",
     "endedOne": "{{n}} partai berakhir di sini (lebih pendek atau tanpa langkah lanjutan).",
@@ -6260,7 +6252,7 @@
         "game": "telusuri partai asal diagram ini",
         "tree": "Telusuri lini pembukaan dari buku"
       },
-      "calcHint": "Mainkan variasi – dicatat sebagai lini.",
+      "calcHint": "Mainkan variasi – dicatat sebagai lini.",
       "calcSaveFailed": "Variasi tidak dapat disimpan di perangkat ini.",
       "calcNotSynced": "Belum disinkronkan dengan akun. Variasi ada di perangkat ini.",
       "calcEarlier": "Posisi diagram ini telah dikoreksi. Variasi Anda untuk posisi sebelumnya tetap disimpan:",
@@ -6456,7 +6448,7 @@
       "notPlayable": "Posisi ini tidak legal (mis. studi tanpa raja) — hanya bisa dilihat.",
       "toc": "Daftar isi",
       "resize": "Seret untuk mengubah ukuran (klik ganda: lebar bawaan)",
-      "yourMove": "Giliran Anda — temukan solusi buku.",
+      "yourMove": "Giliran Anda — temukan solusi buku.",
       "showSolution": "Tampilkan solusi",
       "hideSolution": "Sembunyikan solusi",
       "showPosition": "Tampilkan posisi saat ini",
@@ -6658,7 +6650,7 @@
     "timeBar": "{{used}} dari {{total}} hari berlalu",
     "title": "Woodpecker",
     "new": "Latihan baru",
-    "intro": "Puzzle yang sama berulang kali, setiap kali dalam separuh waktu – menurut metode Smith dan Tikkanen.",
+    "intro": "Puzzle yang sama berulang kali, setiap kali dalam separuh waktu – menurut metode Smith dan Tikkanen.",
     "rules": "Siklus 1: empat minggu – pecahkan sebanyak mungkin puzzle, puzzle itu menjadi set Anda.\n\nLalu setidaknya satu hari libur. Setiap siklus berikutnya: set yang sama dalam urutan acak, dalam separuh waktu (14, 7, 4, 2, 1, 1 hari).\n\nHanya percobaan pertama per puzzle yang dihitung dalam setiap siklus. Selesai jika satu siklus memakan satu hari atau kurang, atau setelah siklus 7.",
     "empty": "Belum ada latihan Woodpecker. Pilih satu atau beberapa kursus untuk memulai.",
     "status": {
@@ -6821,11 +6813,14 @@
       "share": "Bagikan Puzzle",
       "reviewLast": "Analisis puzzle terakhir",
       "mouseslip": "Salah klik",
+      "retry": "Coba lagi",
       "giveUp": "Menyerah"
     },
     "eval": {
       "show": "Tampilkan Eval",
+      "showShort": "Tampilkan Eval",
       "hide": "Sembunyikan Eval",
+      "hideShort": "Sembunyikan Eval",
       "start": "Mulai",
       "now": "Sekarang"
     },
@@ -6937,7 +6932,7 @@
     "unknown": "Negara tidak diketahui",
     "vpn": "VPN",
     "emptyNew": "Belum ada data. Penghitungan baru saja dimulai, negara pertama akan segera muncul.",
-    "emptyFiltered": "Belum ada data untuk pilihan ini. Penghitungan berjalan sejak {{date}}.",
+    "emptyFiltered": "Belum ada data untuk pilihan ini.",
     "emptyContinent": "Belum ada yang datang dari benua ini.",
     "since": "Dihitung sejak {{date}}",
     "privacyNote": "Negara ditentukan dari alamat IP; alamat itu sendiri tidak disimpan.",

@@ -96,7 +96,7 @@ interface Pick { liga?: number; verein?: string; sicht?: 'eigene' }
               @for (r of league()?.rounds ?? []; track r.round) { <option [value]="r.round" [selected]="r.round === round()">{{ label(r) }}</option> }
             </select>
           </label>
-          <label>Verein
+          <label>Mannschaft
             <select (change)="pickTeam($any($event.target).value)">
               @for (t of league()?.teams ?? []; track t) { <option [value]="t" [selected]="t === team()">{{ tn(t) }}</option> }
             </select>

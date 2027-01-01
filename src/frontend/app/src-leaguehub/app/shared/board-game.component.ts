@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import { GameReplayComponent, ReplayMark } from '@rh/shared/player-card/game-replay.component';
 import { HandoffService, wantsNewTab } from '@rh/core/handoff.service';
 import { rookHubUrlForLeagueHub } from '@rh/core/partner-site';
+import { moveCountText } from '../core/club-format';
 import { LineupGame, LineupsApiService, ReplayStart, formatMoves } from '../core/lineups';
 import { MatDialog } from '@angular/material/dialog';
 import { openMarkedPositions } from './marked-positions-dialog.component';
@@ -12,7 +13,7 @@ import { AuthService } from '@rh/core/auth.service';
 
 /**
  * Die vorhandene Partie an einem Brett der Aufstellungen (0.724.0, Wunsch 2026-10-08: „wenn ich das hab, dann sollt er nicht
- * Züge eingeben lassen, sondern die Partie ausweisen"): „Partie vorhanden · 81 Halbzüge · 1.e4 c5 2.Sf3 …" mit „Nachspielen"
+ * Züge eingeben lassen, sondern die Partie ausweisen"): „Partie vorhanden · 41 Züge · 1.e4 c5 2.Sf3 …" mit „Nachspielen"
  * (klappt `lh-game-replay` auf; das PGN kommt erst dann — Vereinspartie über `club/games/{id}` samt Bewertungen, Spielerkarte
  * über `…/round/{r}/games?team=` wie in `lh-fixture`), an einer Vereinspartie „Analyse" (RookHub per Einmal-Code) und mit
  * `canEdit` „Bearbeiten"/„Korrigieren" wie in `lh-fixture`. Seit 0.967.0 „Zusammenfassung" hinter „Analyse", nur mit `hasSummary`
@@ -32,7 +33,7 @@ import { AuthService } from '@rh/core/auth.service';
   template: `
     @let g = game();
     <span class="bg">
-      <span class="bg-what">Partie vorhanden@if (!brief()) { · {{ g.plies }} Halbzüge@if (g.firstMoves.length) { · <span class="bg-moves">{{ shown() }}</span>}}</span>
+      <span class="bg-what">Partie vorhanden@if (!brief()) { · {{ moveCount(g.plies) }}@if (g.firstMoves.length) { · <span class="bg-moves">{{ shown() }}</span>}}</span>
       <lh-game-badges [marks]="markCount()" [brilliant]="brilliantPlies().length" (pick)="openAt($event)" />
       <span class="bg-actions">
         @if (!shareToken() || shared()) {
@@ -118,6 +119,7 @@ export class BoardGameComponent {
   /** Angemeldet mit Liga-Leserecht und nicht über einen Teilen-Link (Wunsch 2026-11-09). */
   get canShare(): boolean { return !this.shareToken() && this.auth.has('league.view'); }
 
+  readonly moveCount = moveCountText;
   readonly shown = computed(() => {
     const g = this.game();
     return formatMoves(g.firstMoves) + (g.plies > g.firstMoves.length ? ' …' : '');

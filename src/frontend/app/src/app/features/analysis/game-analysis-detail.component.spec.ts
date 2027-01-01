@@ -5,6 +5,10 @@ import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { ActivatedRoute, convertToParamMap } from '@angular/router';
+import { By } from '@angular/platform-browser';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { useRealTranslations } from '../../testing/real-translations';
+import { inFrame } from '../../testing/phone-frame';
 import { GameAnalysisDetailComponent, toMoveRows } from './game-analysis-detail.component';
 
 const POSITIONS = [
@@ -75,7 +79,7 @@ describe('GameAnalysisDetailComponent', () => {
   it('Titel ohne PGN-Platzhalter und Einzahl bei einer Linie', () => {
     const t = TestBed.inject(TranslateService);
     t.setTranslation('de', { gameAnalysis: {
-      depthLines: 'Tiefe {{depth}} · {{lines}} Varianten', depthLinesOne: 'Tiefe {{depth}} · 1 Variante',
+      depthLines: 'Tiefe {{depth}} · {{lines}} Linien', depthLinesOne: 'Tiefe {{depth}} · 1 Linie',
       untitled: 'Ohne Titel', noName: 'ohne Name',
     } });
     t.use('de');
@@ -90,7 +94,7 @@ describe('GameAnalysisDetailComponent', () => {
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('h1')!.textContent!.trim()).toBe('Ohne Titel');
-    expect(el.querySelector('.header p')!.textContent).toContain('Tiefe 20 · 1 Variante');
+    expect(el.querySelector('.header p')!.textContent).toContain('Tiefe 20 · 1 Linie');
   });
 
   it('laeuft nicht ueber die Partiegrenzen hinaus', () => {
@@ -160,6 +164,56 @@ describe('GameAnalysisDetailComponent', () => {
     }
     press(document.body);
     expect(c.index).toBe(0);
+  });
+
+  it('gemeinsame Zugleiste und Tippzonen: Anfang, zurück, vor, Ende; auch per Taste (d16-rk-partieanalyse-eigene-zugleiste)', () => {
+    const fixture = load();
+    fixture.detectChanges();
+    const c = fixture.componentInstance;
+    const nav: MoveNavComponent = fixture.debugElement.query(By.directive(MoveNavComponent)).componentInstance;
+    expect([nav.atStart(), nav.atEnd()]).toEqual([true, false]);
+    expect(c.shortcuts()).toEqual(['next', 'last']);
+    nav.last.emit();
+    expect(c.index).toBe(2);
+    expect(c.shortcuts()).toEqual(['first', 'previous']);
+    nav.previous.emit();
+    expect(c.index).toBe(1);
+    nav.first.emit();
+    expect(c.index).toBe(-1);
+    c.onKey(new KeyboardEvent('keydown', { key: 'End' }));
+    expect(c.index).toBe(2);
+    c.onKey(new KeyboardEvent('keydown', { key: 'Home' }));
+    expect(c.index).toBe(-1);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.board-wrap .board-tap-next')!.click();
+    expect(c.index).toBe(0);
+  });
+
+  it('Zugleiste passt bei 320 px in eine Zeile, auch mit Fingerknöpfen und dem längsten Text', async () => {
+    const fixture = load();
+    await useRealTranslations('de');
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.pos-label').textContent).toBe('Ausgangsstellung');
+    inFrame(fixture.nativeElement, 320, root => {
+      const nav = root.querySelector('.nav')!, tops = [...nav.querySelectorAll('button')].map(b => b.getBoundingClientRect().top);
+      expect(tops.length).toBe(4);
+      expect(new Set(tops).size).toBe(1);
+      // Kästen der Knöpfe, nicht scrollWidth: die unsichtbare 48-px-Tippfläche ragt je 2 px über einen 44-px-Knopf.
+      const box = nav.getBoundingClientRect(), rects = [...nav.querySelectorAll('button')].map(b => b.getBoundingClientRect());
+      expect(rects[0].left).toBeGreaterThanOrEqual(box.left);
+      expect(rects[3].right).toBeLessThanOrEqual(box.right);
+      const label = nav.querySelector('.pos-label')!;
+      expect(label.scrollWidth).toBeLessThanOrEqual(label.clientWidth);
+    }, 844, true);
+  });
+
+  it('Kopf: Zurück-Pfeil vor dem Titel, feste Route (d16-rk-analyse-zurueck-rechts-im-kopf)', () => {
+    const fixture = load();
+    fixture.detectChanges();
+    const first = (fixture.nativeElement as HTMLElement).querySelector('.header')!.firstElementChild!;
+    expect(first.getAttribute('href')).toBe('/analysis/games');
+    expect(first.getAttribute('aria-label')).toBe('gameAnalysis.back');
+    expect(first.nextElementSibling!.querySelector('h1')).not.toBeNull();
   });
 
   // ── Konvergenz (Knotenanalyse) ──

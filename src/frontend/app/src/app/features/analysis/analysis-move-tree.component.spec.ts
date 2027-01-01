@@ -78,7 +78,7 @@ describe('AnalysisMoveTreeComponent', () => {
     const texts = (parent: Element, sel: string) => [...parent.querySelectorAll(sel)].map(e => e.textContent!.trim()).join(' ');
     const rows = [...el.querySelectorAll('.row')].map(r => texts(r, '.no, .san, .ev, .gap'));
     expect(rows).toEqual(['1 e4 +0.20 c5', '2 f4 f6']);
-    expect(texts(el.querySelector('.vars')!, '.var-line > span')).toBe('2...e6 3.g3 Nc6 ( 3...Na6 4.f5 Ke7 )');
+    expect(texts(el.querySelector('.vars')!, '.var-line > span')).toBe('2…e6 3.g3 Nc6 ( 3…Na6 4.f5 Ke7 )');
     expect(el.querySelector('.vmove.active')!.textContent).toContain('Ke7');
   });
 
@@ -112,7 +112,7 @@ describe('AnalysisMoveTreeComponent', () => {
     fixture.componentRef.setInput('version', 2);
     fixture.detectChanges();
     const texts = (parent: Element, sel: string) => [...parent.querySelectorAll(sel)].map(e => e.textContent!.trim()).join(' ');
-    expect(texts(el.querySelector('.vars')!, '.var-line > span')).toBe('2...e6 3.g3 Sc6 ( 3...Sa6 4.f5 Ke7 )');
+    expect(texts(el.querySelector('.vars')!, '.var-line > span')).toBe('2…e6 3.g3 Sc6 ( 3…Sa6 4.f5 Ke7 )');
     expect(ke7.parent!.parent!.san).toBe('Na6');
   });
 

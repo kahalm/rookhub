@@ -61,12 +61,13 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
     <div class="ci">
       <div class="ci-head">
         <h3>{{ 'admin.ci.title' | translate }}</h3>
-        <span class="ci-sub">
-          {{ 'admin.ci.subtitle' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.ci.subtitleHelp' | translate" /></span>
-          @if (lastUpdated) { · {{ 'admin.ci.updated' | translate }} {{ lastUpdated | date:'mediumTime' }} }
-          @if (buildSha) { · {{ 'admin.ci.runningBuild' | translate }} {{ buildSha.slice(0, 7) }} }
-          @if (apiSha) { · {{ 'admin.ci.runningApi' | translate }} {{ apiSha.slice(0, 7) }} }
-        </span>
+        <div class="ci-sub rh-dots">
+          <span>{{ 'admin.ci.subtitle' | translate }}</span>
+          <span>{{ 'admin.ci.subtitleLive' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint [text]="'admin.ci.subtitleHelp' | translate" /></span></span>
+          @if (lastUpdated) { <span>{{ 'admin.ci.updated' | translate }} {{ lastUpdated | date:'mediumTime' }}</span> }
+          @if (buildSha) { <span>{{ 'admin.ci.runningBuild' | translate }} {{ buildSha.slice(0, 7) }}</span> }
+          @if (apiSha) { <span>{{ 'admin.ci.runningApi' | translate }} {{ apiSha.slice(0, 7) }}</span> }
+        </div>
         @for (b of running; track b.repo) {
           <span class="ci-eta" [matTooltip]="'admin.ci.etaTooltip' | translate">
             <mat-icon>timer</mat-icon>
@@ -146,7 +147,8 @@ export interface CiOverview { configured: boolean; repos: CiRepo[]; fetchedAt: s
     .ci { padding: 16px 0; }
     .ci-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .ci-head h3 { margin: 0; font-size: 1.05rem; }
-    .ci-sub { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.82rem; }
+    .ci-sub { align-items: baseline; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: 0.82rem; }
+    .ci-sub app-help-hint { margin-block: -4px; }   /* sonst höhere Zeile, der Trennpunkt säße zu hoch */
     /* Prominente ETA für laufende Builds (Countdown aus dem Mittel der letzten Läufe). */
     .ci-eta { display: inline-flex; align-items: center; gap: 5px; padding: 2px 10px; border-radius: 14px;
       background: #1565c0; color: #fff; font-size: 0.82rem; font-weight: 600; }

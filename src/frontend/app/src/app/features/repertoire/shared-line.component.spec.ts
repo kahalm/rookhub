@@ -184,6 +184,11 @@ describe('SharedLineComponent ungültiger Link', () => {
     expect(el.querySelector('app-load-error')).toBeNull();
   });
 
+  it('angemeldet: der Knopf zu den Repertoires nutzt den Link-Text, nicht den Seitentitel (d16)', async () => {
+    spyOnProperty(SharedLineComponent.prototype, 'loggedIn').and.returnValue(true);
+    expect((await render(404)).querySelector('a.to-repertoires')!.textContent!.trim()).toBe('repertoire.list.link');
+  });
+
   it('500 zeigt den Ladefehler mit Wiederholen statt „gibt es nicht“', async () => {
     const el = await render(500);
     expect(el.querySelector('app-load-error')).not.toBeNull();

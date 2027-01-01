@@ -3,7 +3,7 @@ import { solverCdr } from './solver-board-base';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
-import { GoldIconComponent } from '../../shared/gold-icon/gold-icon.component';
+import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { MatIconModule } from '@angular/material/icon';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subscription } from 'rxjs';
@@ -88,7 +88,7 @@ import { publicOrigin } from '../../core/partner-site';
   selector: 'app-book-puzzle',
   standalone: true,
   imports: [
-    GoldIconComponent, CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatDialogModule,
+    ShareUnavailableComponent, CommonModule, MatCardModule, MatButtonModule, MatIconModule, MatDialogModule,
     PuzzleBoardComponent, BoardFsActionsComponent,
     TranslatePipe, PuzzleStatusCardComponent, ReviewNavComponent, ChallengeFriendsComponent, PuzzleActionBarComponent,
     BookContextCardComponent, BookCommentBlockComponent, BookBoardHintComponent, LoadErrorComponent,
@@ -277,7 +277,7 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
       data: bookShareData(publicOrigin(), this.puzzle.id, this.lastSolved.id, this.weekly.id,
         this.inWeekly, this.isLoggedIn, { current: this.puzzle.needsShareLink, previous: this.lastSolved.needsShareLink }),
       width: '400px',
-      maxWidth: '95vw',
+      maxWidth: '94vw',
     });
   }
 

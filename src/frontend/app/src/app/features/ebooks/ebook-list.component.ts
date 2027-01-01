@@ -545,7 +545,8 @@ export class EbookListComponent implements OnInit, OnDestroy {
   assignCollectionSelected(): void {
     const ebookIds = [...this.selected()];
     if (ebookIds.length === 0) return;
-    const data: EbookCollectionDialogData = { ebookIds };
+    const books = ebookIds.map(id => this.items.find(b => b.id === id));
+    const data: EbookCollectionDialogData = { ebookIds, hasCollection: books.some(b => !b || !!b.collection) };
     this.dialog.open(EbookCollectionDialogComponent, { data, width: '440px', maxWidth: '94vw' })
       .afterClosed().subscribe(c => {
         if (c === undefined) return;

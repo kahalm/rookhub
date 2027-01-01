@@ -9,6 +9,7 @@ import { SwUpdate } from '@angular/service-worker';
 import { of, Subject } from 'rxjs';
 import { KidHubAppComponent } from './app.component';
 import { KidsApiService, KidsLevelDetail } from './core/kids-api.service';
+import { KidsProgressStore } from './core/kids-progress.store';
 import { KidsHomeComponent } from './features/home/kids-home.component';
 import { LevelMapComponent } from './features/levels/level-map.component';
 import { LevelPlayComponent } from './features/levels/level-play.component';
@@ -212,6 +213,20 @@ describe('KidHub: Kontrast der Knoepfe mit Schrift', () => {
         expect(contrast(haloColor, selected)).withContext(`${c.textContent}: Hof hebt sich vom Auswahlfeld ab`).toBeGreaterThan(2);
       }
     }
+  });
+
+  it('Stufenkarte und Abschluss: der Umriss fehlender Sterne ist sichtbar (3:1, d16-k-sterne-nur-ueber-farbe)', async () => {
+    const progress = TestBed.inject(KidsProgressStore);
+    progress.recordSolved(1, 9);   // viele Fehler: ein Stern, zwei Umrisse
+    progress.completeRun(1);
+    await go('/levels');
+    const missing = parseColor(getComputedStyle(el('.level.done .row span:not(.on)')).color);
+    expect(contrast(missing, parseColor(getComputedStyle(el('.level.done')).backgroundColor))).withContext('Stufenkarte').toBeGreaterThanOrEqual(3);
+    await go('/levels/1');
+    f.debugElement.query(By.directive(LevelPlayComponent)).componentInstance.finished.set(1);
+    f.detectChanges();
+    const big = parseColor(getComputedStyle(el('.big-stars span:not(.on)')).color);
+    expect(contrast(big, parseColor(getComputedStyle(f.nativeElement as HTMLElement).backgroundColor))).withContext('Abschluss').toBeGreaterThanOrEqual(3);
   });
 
   it('Stufenkarte: der Rahmen der aktuellen Stufe hebt sich ab (3:1, WCAG 1.4.11)', async () => {

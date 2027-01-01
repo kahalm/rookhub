@@ -112,9 +112,17 @@ describe('PlayerCardComponent', () => {
       white: { n: 2000, first: [['e4', 1282, 57]], lines: [['1.e4 c5', 1001, 50]] } });
     await fixture.componentInstance.open('1606921', null, null, null);
     fixture.detectChanges();
-    const meta = el().querySelector('.card-meta')!.textContent!.replace(/\s+/g, ' ');
+    const parts = Array.from(el().querySelector('.card-meta')!.children);
+    const meta = parts[0].textContent!.replace(/\s+/g, ' ');
     expect(meta).toContain('3.115 Partien (2019–2026)');
-    expect(meta).toContain('– ChessBase-Megabase 1.110, Lumbras GigaBase 900, in beiden 80, Lumbra und chess-results 25, Verein 1.000, online 8.530');
+    // jede Zahl mit geschütztem Leerzeichen an ihrer Quelle (d16-rk-prep-quellen-zahl-umbruch)
+    expect(parts[1].textContent!.trim()).toBe('ChessBase-Megabase~1.110, Lumbras GigaBase~900, in beiden~80, Lumbra und chess-results~25, Verein~1.000, online~8.530'.replaceAll('~', '\xa0'));
+    // jede Angabe ein eigenes Kind, der Trennpunkt kommt aus .rh-dots
+    expect(parts.length).toBe(3);
+    expect(parts[2].tagName).toBe('A');
+    expect(el().querySelector('.card-meta')!.classList).toContain('rh-dots');
+    expect(el().querySelector('.card-meta')!.textContent).not.toMatch(/\s[–·]\s/);
+    expect(getComputedStyle(parts[2], '::before').content).toBe('"·"');
     expect(buttonText('3.115')?.textContent).toContain('PGN');
     expect(headings().some(h => h.includes('(2.000 Partien)'))).toBeTrue();
     const stats = Array.from(el().querySelectorAll('table.stats')).map(t => t.textContent!);
@@ -123,7 +131,7 @@ describe('PlayerCardComponent', () => {
     await useRealTranslations('en');
     fixture.detectChanges();
     expect(el().querySelector('.card-meta')!.textContent).toContain('3,115 games');
-    expect(el().querySelector('.card-meta')!.textContent).toContain('ChessBase Megabase 1,110');
+    expect(el().querySelector('.card-meta')!.textContent).toContain('ChessBase Megabase\xa01,110');
   });
 
   it('letzte Partien: unbekanntes Turnier („?“ oder leer) steht nicht da, ein bekanntes schon', async () => {

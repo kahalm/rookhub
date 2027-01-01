@@ -36,9 +36,13 @@ export interface RepertoireLine {
   headerColor?: TrainColor | null;
 }
 
-/** „Weiß vs Schwarz" der Kopfzeilen ohne Platzhalter (UI-Sweep 2026-10-11, r2-rg-rep-question). */
-export function linePlayers(line: RepertoireLine): string {
-  return [pgnHeaderText(line.white), pgnHeaderText(line.black)].filter(s => s).join(' vs ');
+/** Titel einer Linie, '' ohne verwertbare Kopfzeilen („?“). Chessable trägt den Kapitelnamen als Schwarz-Kopf — der
+ *  gehört nicht zum Titel. */
+export function lineTitle(line: RepertoireLine): string {
+  const white = pgnHeaderText(line.white);
+  const black = pgnHeaderText(line.black);
+  if (!white || !black || (line.chapter && line.black === line.chapter)) return white || black;
+  return `${white} vs ${black}`;
 }
 
 @Injectable()
@@ -132,7 +136,7 @@ export class RepertoireViewerService {
       if (toMove === 'b') num++;
       toMove = toMove === 'w' ? 'b' : 'w';
     }
-    if (moves.length > 8) summaryMoves.push('...');
+    if (moves.length > 8) summaryMoves.push('…');
 
     return {
       gameIndex: index,

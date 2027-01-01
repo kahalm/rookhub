@@ -177,7 +177,7 @@ import { SetupBoardComponent, pieceName, pieceSrc } from './setup-board.componen
     .me-body { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; }
     .me-board { width: 100%; max-width: 340px; }
     .me-label { display: block; font: 600 14px/1.2 var(--cond); color: var(--muted); margin-bottom: 4px; }
-    .me-text { width: 100%; box-sizing: border-box; font: 16px/1.4 var(--body); padding: 8px; border: 1.5px solid var(--line); border-radius: 6px;
+    .me-text { width: 100%; box-sizing: border-box; font: 16px/1.4 var(--body); padding: 8px; border: 1.5px solid var(--field-line); border-radius: 6px;
       background: var(--paper); color: var(--ink); resize: vertical; }
     .me-hint { font-size: 13px; margin: 4px 0 8px; }
     .me-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }

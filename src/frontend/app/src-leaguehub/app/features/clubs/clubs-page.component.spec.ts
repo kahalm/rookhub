@@ -99,11 +99,21 @@ describe('ClubsPageComponent (Vereine verwalten, 0.700.0)', () => {
     await create();
     expect(el().textContent).toContain('Nicht freigeschaltet');
     expect(el().textContent).toContain('Die Vereinsverwaltung sehen nur Admins.');
-    // UI-Sweep 2026-10-11 (r2-l-gate-text): Weg zurück zu den Prognosen, kein Rechte-Schlüssel im Text
-    expect(el().querySelector('.gate a[href="/"]')?.textContent).toContain('Zu den Prognosen');
+    // UI-Sweep 2026-10-11 (r2-l-gate-text): kein Rechte-Schlüssel im Text
     expect(el().textContent).not.toContain('league.manage');
     expect(api.adminClubs).not.toHaveBeenCalled();
     expect(el().querySelector('.clubs-tbl')).toBeNull();
+  });
+
+  // d16-l-sperrkarte-weg-in-naechste-sperre: „Zu den Prognosen“ nur, wenn das Konto sie sehen darf
+  it('Sperrkarte: Rückweg nur mit league.view, sonst Freischaltung anfragen', async () => {
+    for (const view of [false, true]) {
+      TestBed.resetTestingModule();
+      perms = new Set(view ? ['league.view'] : []);
+      await create();
+      expect(el().querySelector('lh-access-gate')?.textContent).toContain('Freischaltung anfragen');
+      expect(el().querySelector('.gate a[href="/"]')?.textContent ?? null).toBe(view ? 'Zu den Prognosen' : null);
+    }
   });
 
   it('listet die Vereine mit Region, Gruppen, Partien und Datum', async () => {
@@ -162,6 +172,13 @@ describe('ClubsPageComponent (Vereine verwalten, 0.700.0)', () => {
     await settle();
     expect(el().querySelector('.club-edit .err')!.textContent).toContain('Anzeigename anonymisierter Spieler');
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it('„Bearbeiten“ öffnet „Verein bearbeiten: …“', async () => {
+    await create();
+    button('Bearbeiten', el().querySelectorAll('.clubs-tbl tbody tr')[0]).click();
+    fixture.detectChanges();
+    expect(el().querySelector('.club-edit h3')!.textContent).toBe('Verein bearbeiten: SK Testdorf');
   });
 
   it('Region ändern fragt nach; „nein" schickt nichts, sonst PUT mit allen Feldern', async () => {
@@ -261,6 +278,11 @@ describe('ClubsPageComponent (Vereine verwalten, 0.700.0)', () => {
       await loaded;
       expect(doc.querySelector('.clubs-tbl th.hide-s') && getComputedStyle(doc.querySelector('.clubs-tbl th.hide-s')!).display).toBe('none');
       expect(doc.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+      // d16-l-vereine-vorlauf-handy: „Neuer Verein“ neben der Überschrift statt in einer eigenen Zeile
+      const h2 = doc.querySelector('.bc-head h2')!.getBoundingClientRect(), add = doc.querySelector('.bc-head .btn-sec')!.getBoundingClientRect();
+      expect(add.left).toBeGreaterThanOrEqual(h2.right);
+      expect(add.top).toBeLessThan(h2.bottom);
+      expect(h2.top).toBeLessThan(add.bottom);
     } finally {
       frame.remove();
     }

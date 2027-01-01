@@ -97,7 +97,10 @@
     "unit": {
       "h": "uur",
       "w": "weken",
-      "mo": "maanden"
+      "mo": "maanden",
+      "hOne": "uur",
+      "wOne": "week",
+      "moOne": "maand"
     }
   },
   "apiErrors": {
@@ -308,7 +311,7 @@
       "grantsTitle": "Wie kan mijn catalogus zien?",
       "grantsHint": "Geselecteerde gebruikers en groepsleden zien de lijst van je cursussen & repertoires en kunnen afzonderlijke items aanvragen.",
       "grantedUsers": "Gebruikers met toegang",
-      "searchHint": "Naam, chess.com, lichess, FIDE …",
+      "searchHint": "Naam, chess.com, Lichess, FIDE …",
       "noGrantedUsers": "Nog geen afzonderlijke gebruikers.",
       "noResults": "Geen resultaten.",
       "add": "Toegang verlenen",
@@ -536,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "Chessable-wachtrij",
-      "count": "{{count}} actieve imports",
-      "countOne": "{{count}} actieve import",
       "view": "Alles bekijken",
-      "heading": "Actieve Chessable-imports",
       "cancel": "Import annuleren",
       "cancelConfirm": "De import van \"{{name}}\" ({{user}}) annuleren?",
       "cancelFailed": "Kon de import niet annuleren."
@@ -562,7 +562,7 @@
     "pinnedCourses": {
       "title": "Vastgezette cursussen",
       "subtitle": "{{count}} vastgezet",
-      "empty": "Zet een cursus vast (📌 op de cursuspagina) om hem hier direct te starten.",
+      "empty": "Zet een cursus vast (op de cursuspagina) om hem hier direct te starten.",
       "viewAll": "Alle cursussen"
     },
     "leaderboards": {
@@ -739,7 +739,7 @@
     "lichessUsername": "Lichess gebruikersnaam",
     "saving": "Opslaan...",
     "saved": "Profiel opgeslagen",
-    "loadFailed": "Je profiel kon niet worden geladen. De apparaatinstellingen hieronder werken zonder verbinding.",
+    "loadFailed": "Je profiel kon niet worden geladen. De apparaatinstellingen werken zonder verbinding.",
     "saveFailed": "Profiel opslaan mislukt",
     "searchFailed": "Zoeken mislukt",
     "chessResultsApplied": "ChessResults-gegevens toegepast",
@@ -1205,8 +1205,8 @@
       "tab": "Uitdagingen",
       "inbox": "Inbox",
       "sent": "Verstuurd",
-      "fromLine": "Van {{name}} · rating {{rating}}",
-      "toLine": "Aan {{name}} · rating {{rating}}",
+      "fromLine": "Van {{name}} · rating {{rating}}",
+      "toLine": "Aan {{name}} · rating {{rating}}",
       "solve": "Oplossen",
       "emptyInbox": "Geen openstaande uitdagingen.",
       "emptySent": "Nog geen uitdagingen verstuurd.",
@@ -1216,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "Wraak op je puzzels",
-      "solved": "{{name}} heeft de puzzel opgelost die jij miste (rating {{rating}}) 😈",
-      "failed": "{{name}} heeft je puzzel ook gemist (rating {{rating}}) 😅",
+      "solved": "{{name}} heeft de puzzel opgelost die jij miste (rating {{rating}}) 😈",
+      "failed": "{{name}} heeft je puzzel ook gemist (rating {{rating}}) 😅",
       "empty": "Nog geen wraakpogingen op je puzzels."
     },
     "errors": {
@@ -1256,6 +1256,7 @@
     },
     "list": {
       "title": "Mijn repertoires",
+      "link": "Mijn repertoires",
       "new": "Nieuw repertoire",
       "fileCount": "{{count}} bestanden",
       "fileCountOne": "{{count}} bestand",
@@ -1269,7 +1270,7 @@
       "createFailed": "Repertoire aanmaken mislukt",
       "deleteConfirm": "Dit repertoire verwijderen?",
       "deleteFailed": "Repertoire verwijderen mislukt",
-      "convertToCourse": "Naar cursus",
+      "convertToCourse": "Omzetten naar cursus",
       "convertedToCourse": "Repertoire verplaatst naar een cursus: {{name}}",
       "convertMoveConfirm": "Het repertoire \"{{name}}\" omzetten naar een cursus? Het repertoire wordt verplaatst, niet gekopieerd: het wordt daarna verwijderd, samen met de trainingsvoortgang en delingen van ALLE gebruikers.",
       "convertToCourseNoPuzzles": "Dit repertoire heeft geen puzzellijnen (FEN in Chessable-stijl + trainingsmarkeringen), dus het kan geen cursus worden.",
@@ -1281,7 +1282,7 @@
       "infoLabel": "Over RepCheck en deze secties",
       "extHintLink": "Meer in de help",
       "sectionExtension": "Voor RepCheck en voorbereiding",
-      "sectionExtensionHint": "Repertoires waartegen de RepCheck-extensie controleert op chess.com / lichess en die de spelersvoorbereiding aanbiedt als trainingslijnen tegen een tegenstander.",
+      "sectionExtensionHint": "Repertoires waartegen de RepCheck-extensie controleert op chess.com / Lichess en die de spelersvoorbereiding aanbiedt als trainingslijnen tegen een tegenstander.",
       "sectionOther": "Overige repertoires",
       "sectionOtherHint": "Niet gebruikt door RepCheck en niet door de spelersvoorbereiding. Zet \"Gebruiken voor extensie en voorbereiding\" aan in het bewerkvenster om een repertoire naar boven te verplaatsen.",
       "extensionBadge": "Gebruikt door de RepCheck-extensie en de spelersvoorbereiding",
@@ -1446,7 +1447,7 @@
       "asBlack": "Hoofdstukken als zwart",
       "database": "Database",
       "masters": "Meesters",
-      "help": "De gatenzoeker loopt door je repertoire en vraagt in elke stelling waarin je tegenstander aan zet is en jij een antwoord hebt voorbereid, aan de Lichess-explorer wat daar wordt gespeeld.\n\nEen gat is een zet van de tegenstander die minstens zo vaak wordt gespeeld als de drempel en leidt tot een stelling die nergens in je repertoire voorkomt – ook niet via een andere zetvolgorde.\n\nGaten worden gesorteerd op hoe vaak je ze in echte partijen bereikt. Het einde van een lijn is geen gat.\n\nLichess.org staat maar ongeveer 15 opvragingen per minuut toe, dus de eerste doorloop van een groot repertoire duurt even; RookHub onthoudt stellingen die al zijn opgevraagd, en een gestopte zoekopdracht gaat verder waar hij gebleven was. De lokale database heeft zo'n limiet niet.",
+      "help": "De gatenzoeker loopt door je repertoire en vraagt in elke stelling waarin je tegenstander aan zet is en jij een antwoord hebt voorbereid, aan de Lichess-explorer wat daar wordt gespeeld.\n\nEen gat is een zet van de tegenstander die minstens zo vaak wordt gespeeld als de drempel en leidt tot een stelling die nergens in je repertoire voorkomt – ook niet via een andere zetvolgorde.\n\nGaten worden gesorteerd op hoe vaak je ze in echte partijen bereikt. Het einde van een lijn is geen gat.\n\nLichess.org staat maar ongeveer 15 opvragingen per minuut toe, dus de eerste doorloop van een groot repertoire duurt even; RookHub onthoudt stellingen die al zijn opgevraagd, en een gestopte zoekopdracht gaat verder waar hij gebleven was. De RookHub-server heeft zo'n limiet niet.",
       "ratings": "Rating",
       "speeds": "Tempo",
       "speed": {
@@ -1477,12 +1478,12 @@
       "games": "{{count}} partijen",
       "gamesOne": "{{count}} partij",
       "intro": "Kies de rating en het tempo van je tegenstanders en start de zoekopdracht.",
-      "introLocal": "Kies de rating en het tempo van je tegenstanders – de lokale database antwoordt direct.",
+      "introLocal": "Kies de rating en het tempo van je tegenstanders – de RookHub-server antwoordt direct.",
       "introMasters": "Start de zoekopdracht in de meesterpartijen.",
       "source": "Bron",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub-server",
-      "localHint": "Lokale explorer op de RookHub-server: geen token, geen wachttijd. Lichess-partijen alleen vanaf rating 1600 en zonder bullet, meesters uit de Lumbra-database (partijen aan het bord vanaf 2200). De Lichess-gegevens groeien nog maand na maand – de aandelen zijn zinvol, de aantallen partijen kleiner dan op lichess.org.",
+      "localHint": "Explorer op de RookHub-server: geen token, geen wachttijd. Lichess-partijen alleen vanaf rating 1600 en zonder bullet, meesters uit de Lumbra-database (partijen aan het bord vanaf 2200). De Lichess-gegevens groeien nog maand na maand – de aandelen zijn zinvol, de aantallen partijen kleiner dan op lichess.org.",
       "settings": {
         "title": "Explorer-instellingen",
         "eloFrom": "Rating van",
@@ -1521,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "Vernieuwen",
       "monitor": "Monitoren",
       "monitoringUntil": "Monitoren tot {{time}}",
@@ -2505,7 +2506,7 @@
       "firstThreshold": "1e drempelwaarde",
       "secondThreshold": "2e drempelwaarde",
       "auto": "Auto: {{value}}",
-      "curveHint": "Ratingcurve van de gauntlet (vastgesteld bij de start):",
+      "curveHint": "Ratingcurve van de sessie (vastgesteld bij de start):",
       "curvePuzzle": "Puzzel {{n}}",
       "settings": "Instellingen",
       "highscore": "Highscore: {{rating}} rating",
@@ -2529,8 +2530,8 @@
       "gaveUp": "Opgegeven",
       "continue": "Doorgaan",
       "levelRange": "Niveau {{level}} ({{min}}–{{max}})",
-      "showTags": "Labels tonen",
-      "hideTags": "Labels verbergen",
+      "showTags": "Thema's tonen",
+      "hideTags": "Thema's verbergen",
       "statSolved": "Opgelost",
       "statTime": "Tijd",
       "lives": "{{lives}} van {{max}} levens",
@@ -2539,13 +2540,12 @@
     "gameOver": {
       "title": "Sessie voorbij",
       "wonTitle": "Je hebt gewonnen!",
-      "wonSubtitle": "Je hebt de volledige gauntlet doorstaan.",
-      "wonText": "De keten is verslagen — start een nieuwe sessie voor de volgende uitdaging.",
+      "wonSubtitle": "Je hebt de volledige sessie doorstaan.",
+      "wonText": "De sessie is voltooid — start een nieuwe voor de volgende uitdaging.",
       "maxRating": "Maximale rating",
       "puzzlesSolved": "Opgeloste puzzels",
       "livesLeft": "Resterende levens",
       "levelReached": "Bereikt niveau",
-      "time": "Tijd",
       "livesLostAt": "Levens verloren bij: {{ratings}}",
       "puzzleReview": "Puzzelreview",
       "newHighscore": "Nieuwe highscore!",
@@ -2681,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Laatste 5 runs per repo · live via webhook, vernieuwen elke 20 s",
+      "subtitle": "Laatste 5 runs per repo",
+      "subtitleLive": "live via webhook, vernieuwen elke 20 s",
       "subtitleHelp": "Het oog naast de naam van een repo controleert die repo een minuut lang elke 10 s, of tot de lopende run klaar is. Klik nogmaals om te stoppen.",
       "updated": "bijgewerkt",
       "runningBuild": "draaiende frontend",
@@ -2952,7 +2953,7 @@
     },
     "messages": {
       "title": "Directe berichten",
-      "intro": "Schrijf een gebruiker; die kan hier antwoorden. Het gesprek gaat verder als thread.",
+      "intro": "Schrijf een gebruiker; die kan hier antwoorden.",
       "searchUser": "Gebruiker zoeken…",
       "noThreads": "Nog geen gesprekken.",
       "selectThread": "Kies een gesprek of begin een nieuw.",
@@ -3265,7 +3266,7 @@
     }
   },
   "favorites": {
-    "title": "Geliefde puzzels",
+    "title": "Favorieten",
     "hint": "Puzzels die je na het oplossen of opgeven met het hartje hebt gemarkeerd, komen hier — speel ze opnieuw of analyseer ze wanneer je wilt.",
     "empty": "Nog geen geliefde puzzels.",
     "rating": "Rating",
@@ -3432,11 +3433,11 @@
       "all": "Alle",
       "online": "Online",
       "otb": "Aan het bord",
-      "emptyOnline": "Nog geen onlinepartijen – de RepCheck-extensie bewaart ze van chess.com en lichess.",
+      "emptyOnline": "Nog geen onlinepartijen – de RepCheck-extensie bewaart ze van chess.com en Lichess.",
       "emptyOtb": "Nog geen partijen aan het bord – upload een PGN of lees een notatieformulier in."
     },
     "title": "Opgeslagen partijen",
-    "hint": "Partijen die je met de browserextensie RepCheck van chess.com of lichess opslaat, verschijnen hier.",
+    "hint": "Partijen die je met de browserextensie RepCheck van chess.com of Lichess opslaat, verschijnen hier.",
     "empty": "Nog geen opgeslagen partijen.",
     "replay": "Naspelen",
     "openInAnalysis": "Openen in analyse",
@@ -3477,9 +3478,7 @@
       "view": "Bekijken met commentaar",
       "viewFailed": "De partij kon niet worden geladen.",
       "computing": "Wordt geanalyseerd … {{percent}}%",
-      "computingHint": "Je kunt hem naspelen zodra de engine elke stelling heeft geanalyseerd.",
-      "retry": "Opnieuw aanvragen",
-      "queued": "De partij wordt geanalyseerd — je kunt hem naspelen zodra dat klaar is."
+      "retry": "Opnieuw aanvragen"
     },
     "recap": {
       "hint": "In het kort — door de AI geschreven op basis van de engine-analyse; de linkvoorvertoning toont dezelfde regels."
@@ -3737,7 +3736,7 @@
       "saved": "Partij opgeslagen.",
       "saveFailed": "Opslaan mislukt.",
       "ownerSide": "Mijn kant",
-      "sideNone": "niet ingesteld",
+      "sideNone": "Niet ingesteld",
       "classifierHint": "Online: platform + modus worden automatisch ingevuld · competitiepartijen: bijv. \"Landesliga\" + \"2026/27\"",
       "clubLinked": "Deze partij is een kopie uit de clubdatabase. Als je zetten corrigeert en hem hebt geüpload (of beheerder bent), geldt de correctie ook daar en voor alle kopieën — anders wordt jouw kopie een eigen versie."
     },
@@ -3828,7 +3827,6 @@
   "analysis": {
     "title": "Analyse",
     "nextChoice": "Volgende zet",
-    "nextChoiceMain": "partij",
     "engine": "Motor",
     "depth": "Diepte",
     "lines": "Lijnen",
@@ -4080,7 +4078,7 @@
       "saved": "Activiteit opgeslagen",
       "deleted": "Activiteit verwijderd",
       "deleteConfirm": "Dit item verwijderen ({{kind}} op {{date}})? Het kan niet worden hersteld.",
-      "marker": "handmatig geregistreerd",
+      "marker": "Handmatig geregistreerd",
       "kinds": {
         "OtbGame": "Partij aan het bord (rapid/klassiek)",
         "OfflinePuzzle": "Offline puzzeltraining",
@@ -4411,7 +4409,7 @@
       "games": {
         "t": "Partijen & notatieformulieren",
         "p": [
-          "Je partijen staan onder ☰ → Analyse & verzameling → Partijen – opgeslagen met de RepCheck-extensie op chess.com of lichess, toegevoegd via \"PGN uploaden\" of gelezen van een foto van een notatieformulier. \"Partij analyseren\" berekent hem op de achtergrond – daarna verschijnt de evaluatiecurve met nauwkeurigheid en zetklassen onder het bord. Je kunt een partij ook via een link delen of de PGN downloaden.",
+          "Je partijen staan onder ☰ → Analyse & verzameling → Partijen – opgeslagen met de RepCheck-extensie op chess.com of Lichess, toegevoegd via \"PGN uploaden\" of gelezen van een foto van een notatieformulier. \"Partij analyseren\" berekent hem op de achtergrond – daarna verschijnt de evaluatiecurve met nauwkeurigheid en zetklassen onder het bord. Je kunt een partij ook via een link delen of de PGN downloaden.",
           "\"Notatieformulier lezen\": maak een foto van je notatieformulier; een AI-model (Claude van Anthropic, VS) leest de zetten, RookHub controleert elke zet op het bord en slaat de partij op bij je partijen. Onzekere zetten corrigeer je via \"Controleren en corrigeren\". Het aantal scans per dag is beperkt."
         ]
       },
@@ -4600,7 +4598,6 @@
     "unknownCourse": "Onbekende cursus",
     "analyze": "Analyseren",
     "copyFen": "FEN kopiëren",
-    "delete": "Verwijderen",
     "copied": "FEN gekopieerd",
     "copyFailed": "Kopiëren mislukt",
     "deleteConfirm": "Deze onthouden stelling verwijderen?",
@@ -4762,9 +4759,6 @@
     },
     "notFound": "Deze analyse bestaat niet meer.",
     "back": "Terug naar de lijst",
-    "prev": "Vorige zet",
-    "next": "Volgende zet",
-    "flip": "Bord draaien",
     "startPosition": "Beginstelling",
     "status": {
       "pending": "wachtend",
@@ -4958,8 +4952,7 @@
       "noMoves": "Hier is geen vervolg vastgelegd.",
       "nonePlayable": "Nog geen berekende partij bereikt deze stelling.",
       "moveFailed": "Die zet werkt niet in deze stelling.",
-      "games": "Partijen ({{count}})",
-      "anonHint": "Je kunt zonder account bladeren. Een partij laten berekenen vereist inloggen, omdat dat de enginetijd van iemand gebruikt."
+      "games": "Partijen ({{count}})"
     }
   },
   "endgames": {
@@ -5163,9 +5156,9 @@
         "adult": "Volwassenen"
       },
       "legend": {
-        "mixed": "gemengd",
-        "bookmarked": "gemarkeerd",
-        "approximate": "alleen geschatte locatie"
+        "mixed": "Gemengd",
+        "bookmarked": "Gemarkeerd",
+        "approximate": "Alleen geschatte locatie"
       },
       "legendTitle": "Legenda",
       "gestureHint": {
@@ -5245,7 +5238,6 @@
       "current": "Momenteel opgeslagen",
       "league": "Competitie",
       "message": "Wat klopt er niet?",
-      "learnTitle": "Twee vragen die verder helpen dan dit ene toernooi",
       "namePattern": "Hoe heten toernooien zoals dit in jouw regio?",
       "sourceLink": "Een pagina waar dit makkelijker te zien is",
       "thanks": "Bedankt — de melding is aangekomen en we kunnen erop reageren.",
@@ -5598,7 +5590,7 @@
     "atMove": "Zet {{move}}",
     "continues": "Sluit aan op het vorige deel",
     "continuesLabel": "Sluit direct aan op het vorige deel",
-    "continuesHint": "Zonder dit zit er een gat voor dit deel — het gebruikelijke geval voor een fragment van elders in de partij.",
+    "continuesHint": "Zonder dit zit er een gat voor dit deel — het gebruikelijke geval voor een fragment van elders in de partij.",
     "badMove": "{{move}} is hier niet mogelijk",
     "moveUp": "Omhoog",
     "moveDown": "Omlaag",
@@ -5607,7 +5599,7 @@
     "editorHint": "Kies een deel om te bewerken, of voeg een nieuw toe.",
     "movesLabel": "Zetten",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
-    "movesHint": "Typ ze of speel ze op het bord — zetnummers zijn prima.",
+    "movesHint": "Typ ze of speel ze op het bord — zetnummers zijn prima.",
     "undoMove": "Laatste zet ongedaan maken",
     "partNote": "Notitie bij dit deel",
     "share": {
@@ -5968,7 +5960,7 @@
     "thMove": "Zet",
     "thGames": "Partijen",
     "thScore": "Score",
-    "thLast": "laatst",
+    "thLast": "Laatst",
     "noContinuation": "Geen partij ging vanaf hier verder.",
     "ended": "{{n}} partijen eindigen hier (korter of zonder verdere zetten).",
     "endedOne": "{{n}} partij eindigt hier (korter of zonder verdere zetten).",
@@ -6260,7 +6252,7 @@
         "game": "de partij naspelen waar dit diagram uit komt",
         "tree": "Door de openingslijnen van het boek klikken"
       },
-      "calcHint": "Speel varianten – ze worden als lijnen genoteerd.",
+      "calcHint": "Speel varianten – ze worden als lijnen genoteerd.",
       "calcSaveFailed": "Varianten konden niet op dit apparaat worden opgeslagen.",
       "calcNotSynced": "Nog niet gesynchroniseerd met het account. De varianten staan op dit apparaat.",
       "calcEarlier": "De stelling van dit diagram is gecorrigeerd. Je varianten bij de eerdere stelling blijven bewaard:",
@@ -6456,7 +6448,7 @@
       "notPlayable": "Deze stelling is niet legaal (bijv. een studie zonder koning) — ze kan alleen worden bekeken.",
       "toc": "Inhoud",
       "resize": "Sleep om de grootte te wijzigen (dubbelklik: standaardbreedte)",
-      "yourMove": "Jij bent aan zet — vind de oplossing uit het boek.",
+      "yourMove": "Jij bent aan zet — vind de oplossing uit het boek.",
       "showSolution": "Oplossing tonen",
       "hideSolution": "Oplossing verbergen",
       "showPosition": "Huidige stelling tonen",
@@ -6658,7 +6650,7 @@
     "timeBar": "{{used}} van {{total}} dagen voorbij",
     "title": "Woodpecker",
     "new": "Nieuwe training",
-    "intro": "Steeds dezelfde puzzels, elke keer in de helft van de tijd – volgens de methode van Smith en Tikkanen.",
+    "intro": "Steeds dezelfde puzzels, elke keer in de helft van de tijd – volgens de methode van Smith en Tikkanen.",
     "rules": "Cyclus 1: vier weken – los zoveel mogelijk puzzels op, die worden je set.\n\nDaarna minstens één rustdag. Elke volgende cyclus: dezelfde set in willekeurige volgorde, in de helft van de tijd (14, 7, 4, 2, 1, 1 dagen).\n\nAlleen de eerste poging per puzzel telt in elke cyclus. Klaar als een cyclus één dag of minder duurt, of na cyclus 7.",
     "empty": "Nog geen Woodpecker-training. Kies een of meer cursussen om te beginnen.",
     "status": {
@@ -6821,11 +6813,14 @@
       "share": "Puzzel delen",
       "reviewLast": "Laatste puzzel analyseren",
       "mouseslip": "Muisfout",
+      "retry": "Opnieuw proberen",
       "giveUp": "Opgeven"
     },
     "eval": {
       "show": "Evaluatie tonen",
+      "showShort": "Evaluatie tonen",
       "hide": "Evaluatie verbergen",
+      "hideShort": "Evaluatie verbergen",
       "start": "Start",
       "now": "Nu"
     },
@@ -6937,7 +6932,7 @@
     "unknown": "Onbekend land",
     "vpn": "VPN",
     "emptyNew": "Nog geen gegevens. Het tellen is net begonnen, de eerste landen verschijnen binnenkort.",
-    "emptyFiltered": "Nog geen gegevens voor deze selectie. Er wordt geteld sinds {{date}}.",
+    "emptyFiltered": "Nog geen gegevens voor deze selectie.",
     "emptyContinent": "Uit dit werelddeel is nog niemand geweest.",
     "since": "Geteld sinds {{date}}",
     "privacyNote": "Het land wordt afgeleid uit het IP-adres; het adres zelf wordt niet opgeslagen.",

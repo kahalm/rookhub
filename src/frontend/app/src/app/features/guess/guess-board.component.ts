@@ -20,6 +20,7 @@ import { ShortcutId, shortcutOf, LaterShortcuts } from '../../shared/shortcuts/s
 import { GuessPlayback } from './guess-playback';
 import { GuessHistoryPanelComponent, GuessNote } from './guess-history-panel.component';
 import { GuessSettingsMenuComponent } from './guess-settings-menu.component';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 
@@ -55,7 +56,7 @@ const NO_LANGUAGES: string[] = [];
   standalone: true,
   imports: [CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
     MatProgressBarModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, HelpHintComponent, SanPipe,
-    GuessHistoryPanelComponent, GuessSettingsMenuComponent, LoadErrorComponent],
+    GuessHistoryPanelComponent, GuessSettingsMenuComponent, LoadErrorComponent, IconLabelDirective],
   templateUrl: './guess-board.component.html',
   styleUrl: './guess-board.component.scss',
 })

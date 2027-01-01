@@ -61,3 +61,10 @@ test('der echte Bestand (changelog-data.ts) ist lesbar und formgerecht', () => {
   assert.ok(entries.length > 100);
   assert.deepEqual(validateChangelog(entries), []);
 });
+
+// d16-rk-changelog-en-dialogue: DESIGN.md 6 (Glossar) — englisch „dialog“, nie „dialogue“.
+test('englische Einträge schreiben „dialog“, nie „dialogue“', () => {
+  const entries = parseChangelog(readFileSync(SOURCE, 'utf8'));
+  const hits = entries.filter(e => e.changes.some(c => /\bdialogues?\b/i.test(c.en))).map(e => e.version);
+  assert.deepEqual(hits, []);
+});

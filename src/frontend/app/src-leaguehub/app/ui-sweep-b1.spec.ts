@@ -117,6 +117,8 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep b1', () => {
     const text = 'Partien, die Mitglieder von SK Schwaz hochgeladen haben — sie stehen auch auf den Spielerkarten der Gegner. '.repeat(3);
     const doc = await render(1400, `<main class="wrap mid"><div class="info-panel" id="p"><p class="note" id="n">${text}</p></div></main>`);
     expect(box(doc, 'p').width).toBeLessThanOrEqual(box(doc, 'n').width + 26 + 0.5);   // 2 × 12 Polster + 2 × 1 Rand
+    // d16-l-info-kasten-polster-unten: unten so viel Luft wie oben
+    expect(box(doc, 'p').bottom - box(doc, 'n').bottom).toBeCloseTo(box(doc, 'n').top - box(doc, 'p').top, 0);
     const phone = await render(390, `<main class="wrap"><div class="info-panel" id="p"><p class="note">${text}</p></div></main>`);
     expect(box(phone, 'p').width).toBeLessThanOrEqual(390 - 32);
   });
@@ -148,8 +150,8 @@ describe('LeagueHub: Gestaltung nach dem UI-Sweep b1', () => {
   it('„Partien im Bestand“ am Handy: Begegnung ganz im Bild, die Liga-Spalte weicht; breit stehen beide', async () => {
     const body = `<main class="wrap"><article class="fixture"><div class="info-panel"><div class="src-scroll rh-scroll-hint-x" id="s"><table class="src-tbl">
       <caption>Partien im Bestand</caption><thead><tr><th>Quelle</th><th class="num">Gesamt<span class="src-sub">alle Ligen</span></th>
-      <th class="num hide-s" id="l">Liga<span class="src-sub">Landesliga · 177 Spieler</span></th>
-      <th class="num" id="b">Begegnung<span class="src-sub">Freibauer Innsbruck · 18 Spieler</span></th></tr></thead><tbody>
+      <th class="num hide-s" id="l">Liga<span class="src-sub"><span>Landesliga</span><span>177&nbsp;Spieler</span></span></th>
+      <th class="num" id="b">Begegnung<span class="src-sub"><span>Freibauer Innsbruck</span><span>18&nbsp;Spieler</span></span></th></tr></thead><tbody>
       <tr><td><div class="src-share">Lichess-Übertragungen</div></td><td class="num">1.234.567</td><td class="num hide-s">12.345</td><td class="num">1.620</td></tr>
       </tbody></table></div></div></article></main>`;
     for (const w of [360, 390]) {

@@ -294,7 +294,7 @@ export class PuzzleComponent extends BasePuzzleSolver<PuzzleEndState> implements
         canChallenge: this.isLoggedIn,
       },
       width: '400px',
-      maxWidth: '95vw',
+      maxWidth: '94vw',
     });
   }
 

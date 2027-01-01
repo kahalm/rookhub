@@ -50,7 +50,7 @@ export function uciLineToSan(fromFen: string, uci: string[], maxPlies: number): 
     catch { break; }
     if (!mv) break;
     if (white) out.push(moveNo + '. ' + mv.san);
-    else { if (out.length === 0) out.push(moveNo + '... ' + mv.san); else out.push(mv.san); moveNo++; }
+    else { if (out.length === 0) out.push(moveNo + '… ' + mv.san); else out.push(mv.san); moveNo++; }
     white = !white;
   }
   return out.join(' ');

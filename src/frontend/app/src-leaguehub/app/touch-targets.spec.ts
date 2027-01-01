@@ -1,3 +1,5 @@
+import { coarsePointerRules } from '@rh/testing/coarse-pointer-rules';
+
 /**
  * Bedienziele von LeagueHub am Handy (UX-069): mindestens 44 px hoch (Projektregel). Gemessen wurde vorher u. a.
  * „Anmelden" 83×33, die Fußzeile ≈ 21 px, „Nachspielen/Bearbeiten/Löschen" 31 px, die Züge der Formular-Korrektur 29 px
@@ -23,7 +25,8 @@ describe('LeagueHub: Bedienziele am Handy (UX-069)', () => {
       n instanceof HTMLLinkElement ? `<link rel="stylesheet" href="${n.href}">` : `<style>${n.textContent}</style>`).join('\n');
   }
 
-  async function render(width: number, body = SAMPLES): Promise<Document> {
+  /** `finger`: Regeln unter `(pointer: coarse)` gelten, Headless-Chrome meldet sonst immer eine Maus. */
+  async function render(width: number, body = SAMPLES, finger = false): Promise<Document> {
     frame = document.createElement('iframe');
     frame.style.width = `${width}px`;
     frame.style.height = '900px';
@@ -34,6 +37,9 @@ describe('LeagueHub: Bedienziele am Handy (UX-069)', () => {
     doc.write(`<!doctype html><html><head>${pageStyles()}</head><body>${body}</body></html>`);
     doc.close();
     await loaded;                                     // erst messen, wenn die Styles im iframe geladen sind
+    if (finger) for (const rule of Array.from(doc.styleSheets).flatMap(s => Array.from(s.cssRules)) as CSSMediaRule[]) {
+      if (rule.media?.mediaText.includes('(pointer: coarse)')) rule.media.mediaText = rule.media.mediaText.replaceAll('(pointer: coarse)', '(min-width: 0px)');
+    }
     return doc;
   }
 
@@ -42,6 +48,7 @@ describe('LeagueHub: Bedienziele am Handy (UX-069)', () => {
       <header class="top"><div class="wrap top-row"><nav class="account"><a class="btn-sec" id="login" href="#">Anmelden</a></nav></div></header>
       <p><a class="back-link" id="back" href="#">← Deine Formulare</a></p>
       <button type="button" class="btn-sec" id="sec">PGN herunterladen</button>
+      <div class="bc-tools"><input type="search" class="bc-search" id="bcsearch"></div>
       <a class="btn-pri" id="pri" href="#">Partien hinzufügen</a>
       <div class="row-acts"><button type="button" class="btn-link" id="link">Bearbeiten</button>
         <a class="btn-link" id="alink" href="#">Analyse</a></div>
@@ -90,7 +97,7 @@ describe('LeagueHub: Bedienziele am Handy (UX-069)', () => {
 
   it('bei 390 px sind Knöpfe, Links, Umschalter, Züge, Fußzeile und Rücklink mindestens 44 px hoch', async () => {
     const doc = await render(390);
-    for (const id of ['login', 'back', 'sec', 'pri', 'link', 'alink', 'seg', 'side', 'side2', 'ply', 'sa', 'imp', 'priv']) {
+    for (const id of ['login', 'back', 'sec', 'pri', 'link', 'alink', 'seg', 'side', 'side2', 'ply', 'sa', 'imp', 'priv', 'bcsearch']) {
       expect(height(doc, id)).withContext(id).toBeGreaterThanOrEqual(44);
     }
   });
@@ -148,6 +155,56 @@ describe('LeagueHub: Bedienziele am Handy (UX-069)', () => {
     expect(t.top).toBeLessThan(doc.getElementById('head')!.getBoundingClientRect().bottom);
     expect(doc.elementFromPoint(t.left + 4, t.top + t.height / 2)?.closest('.card-head')).withContext('Tipp auf den Kopf').not.toBeNull();
     dlg.close();
+  });
+
+  // d16-l-meintest-du-tippziel
+  it('bei 390 px: „Meintest du“-Vorschläge mit 44 px Trefferfläche, Nachbarzeilen überlappen nicht', async () => {
+    const doc = await render(390, `<div class="quick-pick" style="width:160px;margin:30px"><button type="button" class="btn-chip" id="q1">Hengl, Philip</button>
+      <button type="button" class="btn-chip" id="q2">Hengl, Philipp Maria</button></div>`);
+    expect(doc.getElementById('q2')!.getBoundingClientRect().top).toBeGreaterThan(doc.getElementById('q1')!.getBoundingClientRect().bottom);
+    for (const id of ['q1', 'q2']) {
+      expect(height(doc, id)).withContext(id).toBeGreaterThanOrEqual(36);
+      expect(at(doc, id, 'top', -3)).withContext(`3 px über ${id}`).toBe(id);
+      expect(at(doc, id, 'bottom', 3)).withContext(`3 px unter ${id}`).toBe(id);
+    }
+  });
+
+  // d16-l-nachspielen-tippziele-tablet
+  it('bei 390 px: Blätterknöpfe 44 px, Züge des Nachspielbretts so breit wie ihre Spalte', async () => {
+    const doc = await render(390, `<div class="replay-nav"><button type="button" class="btn-sec" id="nx">›</button></div>
+      <div class="replay-moves"><ol><li id="li"><span class="muted">1.</span> <button type="button" class="mv" id="m1">e4</button> <button type="button" class="mv" id="m2">e5</button></li></ol></div>`);
+    expect(height(doc, 'nx')).toBeGreaterThanOrEqual(44);
+    for (const id of ['m1', 'm2']) {
+      expect(height(doc, id)).withContext(id).toBeGreaterThanOrEqual(28);
+      expect(doc.getElementById(id)!.getBoundingClientRect().width).withContext(id).toBeGreaterThan(60);
+    }
+  });
+
+  // d16-l-textknoepfe-tablet-tippziel: die 44 px hingen nur an der Fensterbreite — am Tablet blieb alles bei 30–34 px
+  it('am Touchgerät jeder Breite gelten dieselben 44 px', () => {
+    const rule = (sel: string) => coarsePointerRules().find(r => r.selectorText.split(',').some(x => x.trim() === sel));
+    expect([rule('.btn-sec')?.style.paddingTop, rule('.btn-link')?.style.paddingTop]).toEqual(['14px', '11px']);   // Höhe über Polster
+    for (const sel of ['.foot a', '.seg button', '.more-btn', '.tabs a', '.replay-nav button']) {
+      expect(coarsePointerRules().some(r => r.selectorText.split(',').some(x => x.trim() === sel) && r.style.minHeight === '44px')).withContext(sel).toBeTrue();
+    }
+    const icon = coarsePointerRules().find(r => r.selectorText === '.icon-btn')!;
+    expect([icon.style.width, icon.style.height]).toEqual(['44px', '44px']);
+  });
+
+  // d16-l-touch-tablet-tippziele-zu-klein: neben dem 44 px hohen „Abmelden“ blieb die Vereinsauswahl bei 33 px
+  it('am Touch-Tablet: Vereinsauswahl so hoch wie „Abmelden“, Auswahl- und Suchfelder 44 px; am PC kompakt', async () => {
+    const body = `<header class="top"><div class="wrap top-row"><nav class="account"><label class="club-switch desk"><select id="club"><option>A</option></select></label>
+      <button type="button" class="btn-sec desk" id="logout">Abmelden</button></nav></div></header>
+      <div class="pick"><label>Liga<select id="pick"><option>A</option></select></label></div><div class="club-search"><input type="search" id="search"></div>`;
+    const touch = await render(1000, body, true);
+    for (const id of ['club', 'logout', 'pick', 'search']) expect(height(touch, id)).withContext(id).toBeGreaterThanOrEqual(44);
+    expect(Math.abs(height(touch, 'club') - height(touch, 'logout'))).toBeLessThanOrEqual(3);
+    frame.remove();
+    const mouse = await render(1000, body);
+    expect(height(mouse, 'club')).toBeLessThan(36);
+    frame.remove();
+    const phone = await render(390, body);
+    for (const id of ['pick', 'search']) expect(height(phone, id)).withContext(id).toBeGreaterThanOrEqual(44);
   });
 
   it('am PC bleibt alles, wie es war (Knöpfe ≈ 34 px, Fußzeile ohne Polster)', async () => {

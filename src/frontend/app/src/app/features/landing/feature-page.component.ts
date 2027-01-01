@@ -26,6 +26,7 @@ export const featureSlugMatch: CanMatchFn = (_route, segments: UrlSegment[]) =>
   imports: [LangHintComponent],
   template: `<app-lang-hint [lang]="lang" [href]="otherHref()" />
     <div class="rh-landing-host" [innerHTML]="html()" (click)="follow($event)"></div>`,
+  styles: [`:host { --rh-lang-hint-width: 48rem; }`],   // Lesespalte von .rh-feature (landing.scss)
 })
 export class FeaturePageComponent implements OnDestroy {
   private readonly router = inject(Router);

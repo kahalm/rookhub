@@ -613,7 +613,7 @@ describe('EbookBoardComponent', () => {
     expect(c.mistake()).toBeTrue();
     fixture.detectChanges();
     expect(el.querySelector('.eb-solve--done .eb-solve-text')!.textContent).toContain('solver.status.correctKindOf');
-    expect(el.querySelector('.eb-again')!.textContent).toContain('common.retry');
+    expect(el.querySelector('.eb-again')!.textContent).toContain('solver.actions.retry');
     tick(EbookBoardComponent.AUTO_NEXT_SECONDS * 1000);
   }));
 

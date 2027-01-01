@@ -332,7 +332,7 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
           + 'paused.',
         'The hole finder walks through your repertoire and asks an opening explorer what opponents play in each '
           + 'position. Frequent moves you have no answer to are listed as holes.',
-        'Install RepCheck in Chrome or Firefox and connect it to RookHub with one click. On chess.com and lichess it '
+        'Install RepCheck in Chrome or Firefox and connect it to RookHub with one click. On chess.com and Lichess it '
           + 'marks where your game left the repertoire and can save the game to RookHub for analysis.',
       ],
       who: [
@@ -376,7 +376,7 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
         'Afterwards you can replay your own mistakes as exercises, so the analysis turns into training.',
       ],
       steps: [
-        'Add a game: upload a PGN, save it from chess.com or lichess with the RepCheck extension, or take a photo of '
+        'Add a game: upload a PGN, save it from chess.com or Lichess with the RepCheck extension, or take a photo of '
           + 'your scoresheet and let RookHub read it. Every move is checked on the board; you correct uncertain moves '
           + 'yourself.',
         'Click “Analyse game”. The analysis runs in the background on the server, so you can close the page. The '
@@ -664,7 +664,7 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
         'Der Lochfinder geht dein Repertoire durch und fragt einen Eröffnungs-Explorer, was Gegner in jeder Stellung '
           + 'spielen. Häufige Züge, auf die du keine Antwort hast, stehen als Lücken in einer Liste.',
         'Installiere RepCheck in Chrome oder Firefox und verbinde es mit einem Klick mit RookHub. Auf chess.com und '
-          + 'lichess markiert es, wo deine Partie das Repertoire verlassen hat, und speichert die Partie auf Wunsch zur '
+          + 'Lichess markiert es, wo deine Partie das Repertoire verlassen hat, und speichert die Partie auf Wunsch zur '
           + 'Analyse in RookHub.',
       ],
       who: [
@@ -709,7 +709,7 @@ export const FEATURE_PAGES: Readonly<Record<FeatureLang, Readonly<Record<Feature
       ],
       steps: [
         'Füge eine Partie hinzu: Lade ein PGN hoch, speichere sie mit der Erweiterung RepCheck von chess.com oder '
-          + 'lichess, oder fotografiere dein Partieformular und lass RookHub es lesen. Jeder Zug wird am Brett geprüft; '
+          + 'Lichess, oder fotografiere dein Partieformular und lass RookHub es lesen. Jeder Zug wird am Brett geprüft; '
           + 'unsichere Züge korrigierst du selbst.',
         'Klicke auf „Partie analysieren“. Die Analyse läuft im Hintergrund auf dem Server, du kannst die Seite '
           + 'schließen. Die Bewertungskurve füllt sich, sobald die Stellungen fertig sind.',
@@ -867,6 +867,11 @@ function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/** Wie `bodyText` in landing-content.ts (ohne Import wie `esc`: das Vorrendern lädt diese Datei direkt in Node). */
+function bodyText(s: string): string {
+  return esc(s).replace(/chess-results\.com/g, '<span class="rh-nowrap">$&</span>');
+}
+
 function figure(img: FeatureImage, alt: string): string {
   return '<figure class="rh-feature-shot">'
     + `<img src="${esc(img.src)}" alt="${esc(alt)}" width="${img.width}" height="${img.height}">`
@@ -906,16 +911,16 @@ export function renderFeatureBody(lang: FeatureLang, slug: FeatureSlug, signedIn
     + `<p class="rh-feature-home"><a href="${home}">${esc(c.home)}</a></p>`
     + '<article>'
     + `<h1>${esc(t.heading)}</h1>`
-    + `<p class="rh-landing-lead">${esc(t.lead)}</p>`
-    + t.intro.map(p => `<p>${esc(p)}</p>`).join('')
+    + `<p class="rh-landing-lead">${bodyText(t.lead)}</p>`
+    + t.intro.map(p => `<p>${bodyText(p)}</p>`).join('')
     + (imgs[0] ? figure(imgs[0], t.images[0] ?? '') : '')
     + `<h2>${esc(c.how)}</h2>`
-    + `<ol class="rh-feature-steps">${t.steps.map(s => `<li>${esc(s)}</li>`).join('')}</ol>`
+    + `<ol class="rh-feature-steps">${t.steps.map(s => `<li>${bodyText(s)}</li>`).join('')}</ol>`
     + imgs.slice(1).map((img, i) => figure(img, t.images[i + 1] ?? '')).join('')
     + `<h2>${esc(c.who)}</h2>`
-    + t.who.map(p => `<p>${esc(p)}</p>`).join('')
+    + t.who.map(p => `<p>${bodyText(p)}</p>`).join('')
     + `<h2>${esc(c.faq)}</h2>`
-    + `<div class="rh-feature-faq">${t.faq.map(f => `<h3>${esc(f.q)}</h3><p>${esc(f.a)}</p>`).join('')}</div>`
+    + `<div class="rh-feature-faq">${t.faq.map(f => `<h3>${esc(f.q)}</h3><p>${bodyText(f.a)}</p>`).join('')}</div>`
     + '<section class="rh-feature-cta">'
     + `<h2>${esc(c.ctaHeading)}</h2>`
     + (signedIn ? '' : `<p>${esc(c.ctaText[FEATURE_CTA[slug].kind])}</p>`)

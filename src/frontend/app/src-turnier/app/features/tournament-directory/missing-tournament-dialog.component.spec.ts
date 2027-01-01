@@ -138,9 +138,13 @@ describe('MissingTournamentDialogComponent', () => {
     const de = await load('de');
     const en = await load('en');
     expect(de.cta).toBe('Dein Turnier fehlt? Quelle vorschlagen');
-    expect(en.cta).toBe('Is your tournament missing? Suggest a source');
+    expect(en.cta).toBe('Tournament missing? Suggest a source');   // einzeilig bei 390 px
     expect(en.blurb).toBe('Not every organiser publishes in the places this directory checks. You can suggest a link to an official page.');
     expect(en.title).toBe('Suggest a missing tournament source');
+    // d16: Knopf und Dialogtitel mit demselben Verb
+    expect(de.title).toBe('Fehlende Turnierquelle vorschlagen');
+    expect((await load('hr')).title).toMatch(/^Predloži /);
+    expect((await load('hu')).title).toMatch(/javaslata$/);
     for (const m of [de, en]) {
       expect(m.cta).not.toMatch(/eintragen|add it/i);
       expect(m.message.length).toBeLessThanOrEqual(25);   // passt am Handy ungekürzt ins Label

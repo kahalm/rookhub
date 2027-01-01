@@ -38,7 +38,7 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
               kleinem Weißvorteil@if (st.model?.adv; as adv) { (+{{ round(adv) }})}; wie oft remis, hängt von Niveau und Abstand
               ab — gelernt aus {{ games() }} Ligapartien. Kampflose Bretter kommen so oft vor wie bisher bei der Mannschaft.
               Gewertet wird nach Mannschafts-, dann Brettpunkten, ohne Feinwertung; Gleichstand teilt der Zufall.</p>
-            <p class="note">Bereich = 80 % der Durchläufe. Im Rückblick auf frühere Saisonen lag der Ø-Platz zur Saisonmitte im
+            <p class="note">Bereich = 80&nbsp;% der Durchläufe. Im Rückblick auf frühere Saisonen lag der Ø-Platz zur Saisonmitte im
               Schnitt {{ backtest.mid }} Plätze neben dem Endplatz (der Tabellenstand allein: {{ backtest.base }}), nach der
               vorletzten Runde {{ backtest.late }}.</p>
           </div>
@@ -90,8 +90,8 @@ export const BACKTEST = { mid: '1,1', late: '0,5', base: '1,5' } as const;
                       @if (shown() !== null) { <b>{{ placeText(fc, shown()!) }}</b> }
                       @else { <span class="muted">Säule antippen: Wahrscheinlichkeit für diesen Platz</span> }
                     </p>
-                    <p class="muted fc-meta">Am wahrscheinlichsten {{ fc.mode }}. ({{ pct(fc.dist[fc.mode - 1]) }}) · Ø {{ dec1(fc.exp) }} ·
-                      am Ende Ø {{ dec1(fc.mp) }} MP, {{ dec1(fc.bp) }} BP</p>
+                    <p class="muted fc-meta">Am wahrscheinlichsten {{ fc.mode }}. ({{ pct(fc.dist[fc.mode - 1]) }}) · Ø&nbsp;{{ dec1(fc.exp) }} ·
+                      am Ende Ø&nbsp;{{ dec1(fc.mp) }}&nbsp;MP, {{ dec1(fc.bp) }}&nbsp;BP</p>
                   </td>
                 </tr>
               }

@@ -130,9 +130,11 @@ const KIND_PUBLIC: Record<string, string> = {
           @for (m of r.matches; track m.round) {
             @if (m.round <= r.played) {
               <article class="sr-match">
-                <h3>Runde {{ m.round }}@if (m.date) {<span class="muted"> · {{ date(m.date) }}</span>}
+                <h3><span>Runde {{ m.round }}@if (m.date) {<span class="muted"> · {{ date(m.date) }}</span>}</span>
+                  @if (isBye(m)) { <span class="sr-vs">spielfrei</span> } @else {
                   <span class="sr-vs">{{ m.home ? 'gegen' : 'bei' }} {{ tn(m.opponent) }}</span>
-                  <span class="sr-score">{{ p(m.ownPoints) }} : {{ p(m.oppPoints) }}@if (m.provisional) { <span class="muted small">vorläufig</span>}</span></h3>
+                  <span class="sr-score">{{ p(m.ownPoints) }} : {{ p(m.oppPoints) }}@if (m.provisional) { <span class="muted small">vorläufig</span>}</span> }</h3>
+                @if (!isBye(m)) {
                 <ol class="sr-boards">
                   @for (b of m.boards; track b.number) {
                     <li class="sr-board">
@@ -156,6 +158,7 @@ const KIND_PUBLIC: Record<string, string> = {
                     </li>
                   }
                 </ol>
+                }
               </article>
             }
           }
@@ -272,18 +275,16 @@ const KIND_PUBLIC: Record<string, string> = {
         }
 
         <!-- Ausblick -->
-        <!-- d12-l-bericht-zu-lang-en: jede Runde zuklappbar, nur die nächste offen; Eröffnungen nur beim wahrscheinlichsten
+        <!-- d12-l-bericht-zu-lang-en: jede Runde mit Prognose zuklappbar, nur die nächste offen; ohne Inhalt eine einfache Zeile; Eröffnungen nur beim wahrscheinlichsten
              Kandidaten offen, beim zweiten hinter einem Aufklapper. -->
         @if (r.outlook.length) {
           <section class="panel" id="sr-ausblick">
             <h2>Ausblick</h2>
             @if (doc()?.outlook; as t) { <lh-report-text [markdown]="t" /> }
-            @for (f of r.outlook; track f.round; let first = $first) {
-              <details class="sr-outlook" [open]="first">
-                <summary><h3>Runde {{ f.round }}@if (f.date) {<span class="muted"> · {{ date(f.date) }}</span>}
-                  <span class="sr-vs">{{ f.home ? 'gegen' : 'bei' }} {{ tn(f.opponent) }}</span>
-                  @if (f.oppRank) { <span class="muted small">Platz {{ f.oppRank }}, {{ f.oppMatchPoints }} MP</span> }</h3></summary>
-                @if (internal() && f.boards.length) {
+            @for (f of r.outlook; track f.round) {
+              @if (hasForecast(f)) {
+              <details class="sr-outlook" [open]="f.round === openRound()">
+                <summary><ng-container *ngTemplateOutlet="roundHead; context: { $implicit: f }" /></summary>
                   <ol class="sr-fboards">
                     @for (b of f.boards; track b.board) {
                       <li>
@@ -306,11 +307,20 @@ const KIND_PUBLIC: Record<string, string> = {
                       </li>
                     }
                   </ol>
-                }
               </details>
+              } @else {
+                <div class="sr-outlook"><ng-container *ngTemplateOutlet="roundHead; context: { $implicit: f }" /></div>
+              }
             }
           </section>
         }
+        <ng-template #roundHead let-f>
+          <h3><span>Runde {{ f.round }}@if (f.date) {<span class="muted"> · {{ date(f.date) }}</span>}</span>
+            @if (isBye(f)) { <span class="sr-vs">spielfrei</span> } @else {
+              <span class="sr-vs">{{ f.home ? 'gegen' : 'bei' }} {{ tn(f.opponent) }}</span>
+              @if (f.oppRank) { <span class="muted small">Platz {{ f.oppRank }}, {{ f.oppMatchPoints }} MP</span> }
+            }</h3>
+        </ng-template>
         <ng-template #candLines let-c>
           @for (l of c.lines; track l.moves) { <div class="small">{{ de(l.moves) }} <span class="muted">({{ l.games }}×, {{ l.score }} %)</span></div> }
           @for (l of c.vsE4; track l.moves) { <div class="small">{{ de(l.moves) }} <span class="muted">({{ l.games }}×, {{ l.score }} %)</span></div> }
@@ -559,6 +569,11 @@ export class SeasonReportPageComponent implements OnInit {
   candMeta(c: { elo?: number | null; probability: number }): string {
     return c.elo ? `${c.elo}\u00a0·\u00a0${pct(c.probability)}` : pct(c.probability);
   }
+  /** Freilos: chess-results nennt den Gegner „spielfrei“ oder lässt ihn leer (wie `LeagueStandingsView.IsBye`). */
+  isBye(m: { opponent: string | null }): boolean { return !m.opponent?.trim() || m.opponent === 'spielfrei'; }
+  /** Nur mit Prognose gibt es etwas aufzuklappen — öffentlich nie. */
+  hasForecast(f: SeasonReport['outlook'][number]): boolean { return this.internal() && f.boards.length > 0 && !this.isBye(f); }
+  readonly openRound = computed(() => this.report()?.outlook.find(f => this.hasForecast(f))?.round ?? null);
   lineCount(c: { lines?: unknown[] | null; vsE4?: unknown[] | null; vsD4?: unknown[] | null }): number {
     return (c.lines?.length ?? 0) + (c.vsE4?.length ?? 0) + (c.vsD4?.length ?? 0);
   }

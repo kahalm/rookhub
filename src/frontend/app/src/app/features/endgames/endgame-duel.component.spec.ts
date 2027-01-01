@@ -504,7 +504,7 @@ describe('Endspieltrainer: Figuren auf beiden Seiten, Seite', () => {
     expect(TestBed.inject(Router).url).toBe('/endgames');
     const el = h.routeNativeElement!;
     expect(Array.from(el.querySelectorAll('.duels h3')).map(text)).toEqual(['Dame gegen Turm', 'Turm und Läufer gegen Turm', 'Turm und Springer gegen Turm']);
-    expect(Array.from(el.querySelectorAll('.duels app-endgame-progress')).map(text).slice(0, 2)).toEqual(['Dame · Noch nicht gelöst', 'Turm · Noch nicht gespielt']);
+    expect(Array.from(el.querySelectorAll('.duels app-endgame-progress')).map(p => Array.from(p.querySelectorAll('.rh-dots > span')).map(text)).slice(0, 2)).toEqual([['Dame', 'Noch nicht gelöst'], ['Turm', 'Noch nicht gespielt']]);
   });
 
   describe('mit Konto', () => {

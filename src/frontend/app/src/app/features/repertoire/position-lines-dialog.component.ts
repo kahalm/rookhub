@@ -84,7 +84,7 @@ const TIMEOUT_MS = 20_000;
     .origin { font-size: 0.85rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
     .body {
       flex: 1; min-height: 0; overflow-y: auto; box-sizing: border-box; padding: 16px;
-      width: min(96vw, calc(var(--board-size) + 508px));
+      width: min(94vw, calc(var(--board-size) + 508px));
       --board-size: clamp(300px, min(calc(90vh - 200px), calc(100vw - 480px)), 720px);
       --reading-board: var(--board-size);
     }

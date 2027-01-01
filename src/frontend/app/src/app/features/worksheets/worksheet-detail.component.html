@@ -44,12 +44,12 @@
           <mat-icon>delete_sweep</mat-icon><span>{{ 'worksheets.list.clear' | translate }}</span>
         </button>
         @if (!sheet.isClipboard && isOwner) {
-          <button mat-menu-item class="wd-danger" (click)="deleteSheet()">
+          <button mat-menu-item class="delete-item" (click)="deleteSheet()">
             <mat-icon>delete</mat-icon><span>{{ 'common.delete' | translate }}</span>
           </button>
         }
         @if (!isOwner) {
-          <button mat-menu-item class="wd-danger" data-testid="wd-leave" (click)="leaveSheet()">
+          <button mat-menu-item class="delete-item" data-testid="wd-leave" (click)="leaveSheet()">
             <mat-icon>logout</mat-icon><span>{{ 'worksheets.collab.leave' | translate }}</span>
           </button>
         }
@@ -342,7 +342,7 @@
               </button>
               <button mat-icon-button (click)="flip(item)"
                       [appIconLabel]="'worksheets.detail.flip' | translate">
-                <mat-icon>swap_vert</mat-icon>
+                <mat-icon>cached</mat-icon>
               </button>
               @if (item.bookId) {
                 <button mat-icon-button (click)="openSource(item)"

@@ -19,9 +19,9 @@ describe('ScanMerge', () => {
     expect(m.mergeCandidates()!.map(c => c.ref)).toEqual(['8']);
   });
 
-  it('Beschriftung: Nummer, Namen oder Dateiname, Halbzüge', () => {
+  it('Beschriftung: Nummer, Namen oder Dateiname, Züge', () => {
     const m = new ScanMerge(deps);
-    expect(m.candidateLabel(REF('8', 'done', { white: 'A', black: null }))).toBe('#8 · A – ? · 40 Halbzüge');
+    expect(m.candidateLabel(REF('8', 'done', { white: 'A', black: null }))).toBe('#8 · A – ? · 20\xa0Züge');
     expect(m.candidateLabel(REF('8', 'done', { fileName: 'b.jpg', moveCount: 0 }))).toBe('#8 · b.jpg');
   });
 

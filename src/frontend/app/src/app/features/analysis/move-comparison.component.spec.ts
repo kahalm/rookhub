@@ -61,6 +61,7 @@ describe('MoveComparisonComponent', () => {
     http.expectOne('/api/move-comparisons').flush([]);
     fixture.detectChanges();
 
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.caption')).fontFamily).withContext('Worte in Textschrift (d16)').not.toContain('Mono');
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('moveCompare.page.best');
     expect(text).toContain('Nach Sc3 nimmt dein Gegner mit dxe4 den Bauern.');

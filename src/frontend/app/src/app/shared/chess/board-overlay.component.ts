@@ -47,11 +47,11 @@ export function snappedBoardWidth(width: number): number {
 const SMALL_BOARD_BELOW = 300;
 
 /**
- * Kleines Brett (200 bis unter 300 px): Klasse `cg-small` an der chessground-Hülle, Koordinaten dort 9 px und dicht in der
+ * Kleines Brett (ab 200 px Platz, gezeichnet unter 300 px): Klasse `cg-small` an der chessground-Hülle, Koordinaten dort 9 px und dicht in der
  * Ecke, im E-Ink-Modus keine (styles.scss, _eink.scss; d15-rk-koordinaten-kleine-bretter).
  */
 export function markSmallBoard(el: HTMLElement, width: number): void {
-  el.classList.toggle('cg-small', width >= 200 && width < SMALL_BOARD_BELOW);
+  el.classList.toggle('cg-small', width >= 200 && snappedBoardWidth(width) < SMALL_BOARD_BELOW);
 }
 
 /**

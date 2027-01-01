@@ -6,7 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { hasClubAccess } from '../../core/club-access';
 import { ClubApiService, apiErrorText } from '../../core/club-api.service';
 import { Group, GroupInput, MemberRow, Status } from '../../core/club.models';
-import { WEEKDAYS, longDate, nameHead, nameTail, shortDate } from '../../core/club-format';
+import { WEEKDAYS, nameHead, nameTail, shortDate, weekdayDate } from '../../core/club-format';
 import { scheduleText } from './groups-page.component';
 import { SessionPhotosComponent } from '../../shared/session-photos.component';
 import { ClubGateComponent } from '../../shared/club-gate.component';
@@ -104,7 +104,7 @@ export function statusMark(status: Status | null): string {
           <ul class="notes">
             @for (s of diary(); track s.id) {
               <li>
-                <p><a [routerLink]="['/gruppen', g.id, 'anwesenheit']" [queryParams]="{ datum: s.date }">{{ long(s.date) }}</a>
+                <p><a [routerLink]="['/gruppen', g.id, 'anwesenheit']" [queryParams]="{ datum: s.date }">{{ dated(s.date) }}</a>
                   <span class="muted small">{{ s.present }} von {{ s.present + s.absent }} da</span></p>
                 @if (s.topic) { <p class="topic">{{ s.topic }}</p> }
                 @if (s.notes) { <p class="pre muted">{{ s.notes }}</p> }
@@ -231,7 +231,7 @@ export class GroupPageComponent implements OnInit {
   readonly mark = statusMark;
   readonly head = nameHead;
   readonly tail = nameTail;
-  readonly long = longDate;
+  readonly dated = weekdayDate;
   /** Das Trainingstagebuch: die Einheiten der Tabelle, neueste zuerst. */
   readonly diary = computed(() => [...(this.group()?.sessions ?? [])].reverse());
 

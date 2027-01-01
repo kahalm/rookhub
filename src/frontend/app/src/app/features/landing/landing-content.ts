@@ -98,7 +98,7 @@ export const LANDING: Readonly<Record<LandingLang, LandingTexts>> = {
       { title: 'Repertoires',
         text: 'Lade deine Eröffnungen als PGN hoch, trainiere die Linien, finde mit dem Lochfinder häufige Züge, auf '
           + 'die du noch keine Antwort hast, und lass dir von der Browser-Erweiterung RepCheck auf chess.com und '
-          + 'lichess zeigen, wo deine Partie das Repertoire verlässt.',
+          + 'Lichess zeigen, wo deine Partie das Repertoire verlässt.',
         link: { href: '/de/features/repertoire-training', label: 'Mehr zum Repertoire-Training' } },
       { title: 'Partieanalyse',
         text: 'Bring deine Partien als PGN, über RepCheck oder als Foto des Partieformulars nach RookHub, lass sie im '
@@ -158,7 +158,7 @@ export const LANDING: Readonly<Record<LandingLang, LandingTexts>> = {
         link: { href: '/features/woodpecker', label: 'More about Woodpecker training' } },
       { title: 'Repertoires',
         text: 'Upload your openings as PGN, train the lines, use the hole finder to spot frequent moves you have no '
-          + 'answer to yet, and let the RepCheck browser extension show you on chess.com and lichess where your game '
+          + 'answer to yet, and let the RepCheck browser extension show you on chess.com and Lichess where your game '
           + 'leaves your repertoire.',
         link: { href: '/features/repertoire-training', label: 'More about repertoire training' } },
       { title: 'Game analysis',
@@ -201,6 +201,11 @@ function esc(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
+/** Fließtext: wie `esc`, dazu hält `.rh-nowrap` (styles.scss) „chess-results.com“ zusammen — ohne fremdes Zeichen in der Adresse. */
+function bodyText(s: string): string {
+  return esc(s).replace(/chess-results\.com/g, '<span class="rh-nowrap">$&</span>');
+}
+
 export function otherLang(lang: LandingLang): LandingLang {
   return lang === 'de' ? 'en' : 'de';
 }
@@ -220,13 +225,13 @@ export function renderLandingBody(lang: LandingLang): string {
     const link = f.link
       ? `<a class="rh-landing-card-link" href="${esc(f.link.href)}">${esc(f.link.label)}</a>`
       : '';
-    return `<li class="rh-landing-card"><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p>${link}</li>`;
+    return `<li class="rh-landing-card"><h3>${esc(f.title)}</h3><p>${bodyText(f.text)}</p>${link}</li>`;
   }).join('');
   return `<div class="rh-landing" lang="${lang}">`
     + '<section class="rh-landing-hero">'
     + '<img class="rh-landing-logo" src="/icons/app-icon.svg" alt="" width="88" height="88">'
     + `<h1>${esc(t.heading)}</h1>`
-    + `<p class="rh-landing-lead">${esc(t.lead)}</p>`
+    + `<p class="rh-landing-lead">${bodyText(t.lead)}</p>`
     + '<div class="rh-landing-cta">'
     + `<a class="rh-landing-btn rh-landing-btn-primary" href="/register">${esc(t.register)}</a>`
     + `<a class="rh-landing-btn" href="/login">${esc(t.login)}</a>`

@@ -584,7 +584,7 @@ describe('ChessBoardComponent Brett-Einstellung', () => {
   });
 
   // d15-rk-koordinaten-kleine-bretter: auf 33 px breiten Feldern lagen die 11-px-Koordinaten auf den Figuren.
-  it('200 bis unter 300 px: Koordinaten 9 px dicht in der Ecke, im E-Ink-Modus keine; ab 300 px wie bisher', async () => {
+  it('200 bis unter 300 px: Koordinaten 9 px dicht in der Ecke, im E-Ink-Modus keine; ab 304 px wie bisher', async () => {
     const fixture = await render({ fullscreenMode: 'none' });
     const host = fixture.nativeElement as HTMLElement;
     const read = (px: number) => {
@@ -601,11 +601,13 @@ describe('ChessBoardComponent Brett-Einstellung', () => {
     };
     const small = { size: '9px', rankSize: '9px', left: 1, bottom: 0, pad: '1px', shown: [true, true] };
     const large = { size: '12px', rankSize: '12px', left: 3, bottom: 2, pad: '3px', shown: [true, true] };
-    for (const px of [200, 264, 299]) expect(read(px)).withContext(`${px} px`).toEqual(small);
-    for (const px of [300, 320]) expect(read(px)).withContext(`${px} px`).toEqual(large);
+    // 300 bis 303 px Platz zeichnen 296 px: es zählt das gezeichnete Brett (d16-rk-eink-brett-296-mit-koordinaten).
+    for (const px of [200, 264, 299, 300, 303]) expect(read(px)).withContext(`${px} px`).toEqual(small);
+    for (const px of [304, 320]) expect(read(px)).withContext(`${px} px`).toEqual(large);
     document.documentElement.classList.add('eink');
     try {
       expect(read(264).shown).withContext('E-Ink, 264 px').toEqual([false, false]);
+      expect(read(300).shown).withContext('E-Ink, 300 px').toEqual([false, false]);
       expect(read(320).shown).withContext('E-Ink, 320 px').toEqual([true, true]);
       host.style.setProperty('--rh-mini-coords', 'flex');
       expect(read(264).shown).withContext('der Text nennt Felder').toEqual([true, true]);

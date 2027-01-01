@@ -771,7 +771,7 @@ export class WorksheetDetailComponent implements OnInit {
     const sheetId = this.sheet.id;
     this.dialog.open<WorksheetCollaboratorsDialogComponent, WorksheetCollaboratorsDialogData>(
       WorksheetCollaboratorsDialogComponent, {
-        width: '440px', maxWidth: '95vw',
+        width: '440px', maxWidth: '94vw',
         data: { worksheetId: sheetId, worksheetName: this.sheet.name },
       }).afterClosed().subscribe(() => {
       // Zähler am Knopf auffrischen (der Dialog kann hinzugefügt UND entfernt haben).

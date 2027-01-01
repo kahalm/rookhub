@@ -53,6 +53,12 @@ describe('RepertoireViewerService', () => {
       expect(service.lines[1].opening).toBe('C00');
     });
 
+    it('kürzt die Zugfolge nach acht Halbzügen mit „…“, nicht mit drei Punkten', () => {
+      service.loadPgn('[Event "x"]\n\n1. e4 e5 2. Nf3 Nc6 3. Bb5 a6 4. Ba4 Nf6 5. O-O Be7 *\n');
+      expect(service.lines[0].summary).toMatch(/ …$/);
+      expect(service.lines[0].summary).not.toContain('...');
+    });
+
     it('should build summary from first moves', () => {
       service.loadPgn(SAMPLE_PGN);
       expect(service.lines[0].summary).toContain('1. e4 c5');

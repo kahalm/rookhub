@@ -216,6 +216,36 @@ describe('SeasonReportPageComponent', () => {
     expect(parseFloat(getComputedStyle(el.querySelector('.sr-sub .sr-dot')!).marginLeft)).toBeGreaterThan(2);
   });
 
+  // d16-l-bericht-rundenkopf-trenner-ungleich
+  it('Rundenkopf: Runde und Datum in einem Stück, im Ausblick ebenso', async () => {
+    const el = await create();
+    expect(el.querySelector('.sr-match h3')!.firstElementChild!.textContent).toBe('Runde 1 · 25.11.2026');
+    expect(el.querySelector('.sr-outlook h3')!.firstElementChild!.textContent).toBe('Runde 6 · 10.03.2027');
+  });
+
+  // d16-l-bericht-oeffentlich-ausblick-leere-aufklapper, d16-l-bericht-spielfrei-als-mannschaft
+  it('Ausblick: Aufklapper nur mit Prognose, offen die erste davon; öffentlich einfache Zeilen; spielfrei ohne Gegner und Platz', async () => {
+    const base = report().outlook[0];
+    const r = report({ outlook: [{ ...base, round: 4, boards: [] }, { ...base, round: 5, opponent: 'spielfrei', oppRank: 10, oppMatchPoints: 0, boards: [] }, base,
+      { ...base, round: 7 }] });
+    r.matches = [r.matches[0], { ...r.matches[0], round: 2, opponent: 'spielfrei', ownPoints: null, oppPoints: null, boards: [] }];
+    const el = await create(r);
+    const text = (x: Element) => x.textContent!.replace(/\s+/g, ' ').trim();
+    const rows = () => Array.from(el.querySelectorAll('.sr-outlook'));
+    expect(rows().map(x => x.tagName)).toEqual(['DIV', 'DIV', 'DETAILS', 'DETAILS']);
+    expect(rows().slice(2).map(x => (x as HTMLDetailsElement).open)).toEqual([true, false]);
+    expect(text(rows()[1])).toMatch(/^Runde 5 · 10\.03\.2027 ?spielfrei$/);
+    const bye = el.querySelectorAll('.sr-match')[1];
+    expect(text(bye)).toMatch(/^Runde 2 · 25\.11\.2026 ?spielfrei$/);
+    expect(bye.querySelector('ol')).toBeNull();
+
+    (Array.from(el.querySelectorAll('.sr-edition button')).find(b => b.textContent?.includes('Öffentlich')) as HTMLButtonElement).click();
+    await fixture.whenStable();
+    expect(el.querySelector('details.sr-outlook')).toBeNull();
+    expect(rows().length).toBe(4);
+    expect(text(rows()[2])).toContain('gegen Seewinkel');
+  });
+
   it('jede Partie: Analyse ohne Engine mit PGN, Zusammenfassung nur wenn fertig — sonst ausgegraut', async () => {
     const el = await create();
     const boards = el.querySelectorAll('.sr-board');

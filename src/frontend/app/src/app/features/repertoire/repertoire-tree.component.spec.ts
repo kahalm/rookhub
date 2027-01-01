@@ -7,6 +7,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { RepertoireTreeComponent } from './repertoire-tree.component';
 import { MoveTreeService } from './move-tree.service';
 import { setSanNotation } from '../../shared/chess/san-notation';
+import { useRealTranslations } from '../../testing/real-translations';
 import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 
 describe('RepertoireTreeComponent', () => {
@@ -267,6 +268,21 @@ describe('RepertoireTreeComponent Herkunft (Gesamtbaum)', () => {
     expect(el.querySelector('.origin-list')).withContext('andere Stellung, gleicher Zug').toBeNull();
   });
 
+  it('schmale Spalte: „eigene“ schrumpft auf das Symbol, die Partienzahl bleibt in der Zeile der Linien (d16)', async () => {
+    const { fixture, el } = await render([{ san: 'e4', count: 8, own: true, sources: [src(1, 5), src(2, 3)] }], { twoLines: true, popularity: {
+      status: 'ok', source: 'lichess', database: 'lichess', total: 557_200_000, white: 0, draws: 0, black: 0,
+      moves: [{ uci: 'e2e4', san: 'e4', games: 557_200_000, white: 0, draws: 0, black: 0 }] } });
+    await useRealTranslations('de');
+    fixture.detectChanges();
+    const top = (sel: string) => { const r = el.querySelector(sel)!.getBoundingClientRect(); return r.top + r.height / 2; };
+    el.style.width = '344px';
+    expect(Math.abs(top('.child-count') - top('.child-games'))).toBeLessThanOrEqual(4);
+    expect(el.querySelector('.own-text')!.getBoundingClientRect().width).toBeLessThanOrEqual(1);
+    expect(el.querySelector('.mark.own')!.textContent).withContext('für Vorleser').toContain('eigene');
+    el.style.width = '400px';
+    expect(el.querySelector('.own-text')!.getBoundingClientRect().width).toBeGreaterThan(20);
+  });
+
   it('verschiedene Urteile: kein Zeichen am Zug, der Knopf nennt, wer was schreibt', async () => {
     const mark = { sign: null, evaluation: null, split: [{ text: '!', repertoires: 'A, C' }, { text: '?!', repertoires: 'B' }] };
     const { fixture, el } = await render([{ san: 'Qc2+', count: 3, sources: [src(1, 2)] }], { marks: new Map([['Qc2', mark]]) });
@@ -322,6 +338,19 @@ describe('RepertoireTreeComponent Design-Durchsicht d15', () => {
       try {
         expect(textContrast(document.querySelector('.d15 .child-count')!)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
       } finally { cleanup(); setDarkTheme(was); }
+    }
+  });
+
+  it('das Zahnrad der Statistikzeile ist nicht doppelt gedämpft (≥ 3:1), auch auf E-Ink (d16)', () => {
+    const html = document.documentElement;
+    for (const look of ['hell', 'dunkel', 'E-Ink']) {
+      const was = setDarkTheme(look === 'dunkel');
+      html.classList.toggle('eink', look === 'E-Ink');
+      const cleanup = mountWithComponentStyles(RepertoireTreeComponent,
+        '<div class="pop-source with-button"><button class="mat-mdc-icon-button pop-settings d16">x</button></div>', 'var(--mat-sys-surface)');
+      try {
+        expect(textContrast(document.querySelector('.pop-settings.d16')!)).withContext(look).toBeGreaterThanOrEqual(3);
+      } finally { cleanup(); html.classList.remove('eink'); setDarkTheme(was); }
     }
   });
 

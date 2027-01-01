@@ -97,7 +97,10 @@
     "unit": {
       "h": "hodiny",
       "w": "týdny",
-      "mo": "měsíce"
+      "mo": "měsíce",
+      "hOne": "hodina",
+      "wOne": "týden",
+      "moOne": "měsíc"
     }
   },
   "apiErrors": {
@@ -308,7 +311,7 @@
       "grantsTitle": "Kdo vidí můj katalog?",
       "grantsHint": "Vybraní uživatelé a členové skupin vidí seznam vašich kurzů a repertoárů a mohou žádat o jednotlivé položky.",
       "grantedUsers": "Uživatelé s přístupem",
-      "searchHint": "Jméno, chess.com, lichess, FIDE …",
+      "searchHint": "Jméno, chess.com, Lichess, FIDE …",
       "noGrantedUsers": "Zatím žádní jednotliví uživatelé.",
       "noResults": "Žádné výsledky.",
       "add": "Udělit přístup",
@@ -536,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "Fronta Chessable",
-      "count": "Aktivní importy: {{count}}",
-      "countOne": "{{count}} aktivní import",
       "view": "Zobrazit vše",
-      "heading": "Aktivní importy z Chessable",
       "cancel": "Zrušit import",
       "cancelConfirm": "Zrušit import „{{name}}“ ({{user}})?",
       "cancelFailed": "Import se nepodařilo zrušit."
@@ -562,7 +562,7 @@
     "pinnedCourses": {
       "title": "Připnuté kurzy",
       "subtitle": "Připnuto: {{count}}",
-      "empty": "Připněte kurz (📌 na stránce kurzů) a spouštějte ho přímo zde.",
+      "empty": "Připněte kurz (na stránce kurzů) a spouštějte ho přímo zde.",
       "viewAll": "Všechny kurzy"
     },
     "leaderboards": {
@@ -739,7 +739,7 @@
     "lichessUsername": "Uživatelské jméno na Lichess",
     "saving": "Ukládám...",
     "saved": "Profil uložen",
-    "loadFailed": "Váš profil se nepodařilo načíst. Níže uvedená nastavení zařízení fungují i bez připojení.",
+    "loadFailed": "Váš profil se nepodařilo načíst. Nastavení zařízení fungují i bez připojení.",
     "saveFailed": "Uložení profilu se nezdařilo",
     "searchFailed": "Hledání se nezdařilo",
     "chessResultsApplied": "Data z ChessResults byla použita",
@@ -1205,8 +1205,8 @@
       "tab": "Výzvy",
       "inbox": "Doručené",
       "sent": "Odeslané",
-      "fromLine": "Od {{name}} · rating {{rating}}",
-      "toLine": "Pro {{name}} · rating {{rating}}",
+      "fromLine": "Od {{name}} · rating {{rating}}",
+      "toLine": "Pro {{name}} · rating {{rating}}",
       "solve": "Řešit",
       "emptyInbox": "Žádné otevřené výzvy.",
       "emptySent": "Zatím žádné odeslané výzvy.",
@@ -1216,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "Odvety na vaše úlohy",
-      "solved": "{{name}} vyřešil(a) úlohu, kterou jste nezvládli (rating {{rating}}) 😈",
-      "failed": "{{name}} vaši úlohu také nezvládl(a) (rating {{rating}}) 😅",
+      "solved": "{{name}} vyřešil(a) úlohu, kterou jste nezvládli (rating {{rating}}) 😈",
+      "failed": "{{name}} vaši úlohu také nezvládl(a) (rating {{rating}}) 😅",
       "empty": "Zatím žádné pokusy o odvetu na vaše úlohy."
     },
     "errors": {
@@ -1256,6 +1256,7 @@
     },
     "list": {
       "title": "Moje repertoáry",
+      "link": "Moje repertoáry",
       "new": "Nový repertoár",
       "fileCount": "{{count}} souborů",
       "fileCountOne": "{{count}} soubor",
@@ -1269,7 +1270,7 @@
       "createFailed": "Vytvoření repertoáru se nezdařilo",
       "deleteConfirm": "Smazat tento repertoár?",
       "deleteFailed": "Smazání repertoáru se nezdařilo",
-      "convertToCourse": "Na kurz",
+      "convertToCourse": "Převést na kurz",
       "convertedToCourse": "Repertoár přesunut do kurzu: {{name}}",
       "convertMoveConfirm": "Převést repertoár „{{name}}“ na kurz? Repertoár se přesune, nezkopíruje: poté bude smazán i s tréninkovým pokrokem a sdílením VŠECH uživatelů.",
       "convertToCourseNoPuzzles": "Tento repertoár nemá varianty-úlohy (FEN ve stylu Chessable + tréninkové značky), proto z něj nemůže být kurz.",
@@ -1281,7 +1282,7 @@
       "infoLabel": "O RepCheck a těchto oddílech",
       "extHintLink": "Více v nápovědě",
       "sectionExtension": "Pro RepCheck a přípravu",
-      "sectionExtensionHint": "Repertoáry, se kterými rozšíření RepCheck porovnává na chess.com / lichess a které příprava na soupeře nabízí jako tréninkové varianty.",
+      "sectionExtensionHint": "Repertoáry, se kterými rozšíření RepCheck porovnává na chess.com / Lichess a které příprava na soupeře nabízí jako tréninkové varianty.",
       "sectionOther": "Ostatní repertoáry",
       "sectionOtherHint": "Nepoužívá je RepCheck ani příprava na soupeře. Zapněte „Použít pro rozšíření a přípravu“ v dialogu úprav a repertoár se přesune výš.",
       "extensionBadge": "Používá rozšíření RepCheck a příprava na soupeře",
@@ -1446,7 +1447,7 @@
       "asBlack": "Kapitoly za černé",
       "database": "Databáze",
       "masters": "Mistři",
-      "help": "Vyhledávač děr prochází váš repertoár a v každé pozici, kde je na tahu soupeř a vy máte připravenou odpověď, se ptá průzkumníku Lichess, co se tam hraje.\n\nDíra je tah soupeře, který se hraje alespoň tak často jako práh a vede do pozice, která se ve vašem repertoáru nikde nevyskytuje – ani přes jiné pořadí tahů.\n\nDíry jsou seřazeny podle toho, jak často se k nim ve skutečných partiích dostanete. Konec varianty není díra.\n\nLichess.org povoluje jen asi 15 dotazů za minutu, takže první průchod velkým repertoárem chvíli trvá; RookHub si pamatuje již zjištěné pozice a zastavené hledání pokračuje tam, kde skončilo. Místní databáze takový limit nemá.",
+      "help": "Vyhledávač děr prochází váš repertoár a v každé pozici, kde je na tahu soupeř a vy máte připravenou odpověď, se ptá průzkumníku Lichess, co se tam hraje.\n\nDíra je tah soupeře, který se hraje alespoň tak často jako práh a vede do pozice, která se ve vašem repertoáru nikde nevyskytuje – ani přes jiné pořadí tahů.\n\nDíry jsou seřazeny podle toho, jak často se k nim ve skutečných partiích dostanete. Konec varianty není díra.\n\nLichess.org povoluje jen asi 15 dotazů za minutu, takže první průchod velkým repertoárem chvíli trvá; RookHub si pamatuje již zjištěné pozice a zastavené hledání pokračuje tam, kde skončilo. Server RookHub takový limit nemá.",
       "ratings": "Rating",
       "speeds": "Tempo",
       "speed": {
@@ -1477,12 +1478,12 @@
       "games": "Partie: {{count}}",
       "gamesOne": "Partie: {{count}}",
       "intro": "Zvolte rating a tempo svých soupeřů a spusťte hledání.",
-      "introLocal": "Zvolte rating a tempo svých soupeřů – místní databáze odpoví hned.",
+      "introLocal": "Zvolte rating a tempo svých soupeřů – server RookHub odpoví hned.",
       "introMasters": "Spusťte hledání v mistrovských partiích.",
       "source": "Zdroj",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Server RookHub",
-      "localHint": "Místní průzkumník na serveru RookHub: bez tokenu, bez čekání. Partie z Lichess jen od ratingu 1600 a bez bulletu, mistři z databáze Lumbra (partie u šachovnice od 2200). Data z Lichess stále rostou měsíc po měsíci – podíly jsou vypovídající, počty partií menší než na lichess.org.",
+      "localHint": "Průzkumník na serveru RookHub: bez tokenu, bez čekání. Partie z Lichess jen od ratingu 1600 a bez bulletu, mistři z databáze Lumbra (partie u šachovnice od 2200). Data z Lichess stále rostou měsíc po měsíci – podíly jsou vypovídající, počty partií menší než na lichess.org.",
       "settings": {
         "title": "Nastavení průzkumníku",
         "eloFrom": "Rating od",
@@ -1521,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "Obnovit",
       "monitor": "Sledovat",
       "monitoringUntil": "Monitorováno do {{time}}",
@@ -2492,7 +2493,7 @@
     },
     "config": {
       "title": "Nekonečný mód úloh",
-      "livesHint": "3 životy – tři chyby a série končí",
+      "livesHint": "3 životy – tři chyby a běh končí",
       "subtitle": "Postupná obtížnost – jak daleko dojdete?",
       "startRating": "Počáteční hodnocení",
       "stockfishDepth": "Hloubka propočtu počítače",
@@ -2505,7 +2506,7 @@
       "firstThreshold": "1. práh",
       "secondThreshold": "2. práh",
       "auto": "Auto: {{value}}",
-      "curveHint": "Křivka hodnocení gauntletu (pevná při spuštění):",
+      "curveHint": "Křivka hodnocení běhu (pevná při spuštění):",
       "curvePuzzle": "Úloha {{n}}",
       "settings": "Nastavení",
       "highscore": "Highscore: {{rating}} hodnocení",
@@ -2529,8 +2530,8 @@
       "gaveUp": "Vzdáno",
       "continue": "Pokračovat",
       "levelRange": "Úroveň {{level}} ({{min}}–{{max}})",
-      "showTags": "Zobrazit štítky",
-      "hideTags": "Skrýt štítky",
+      "showTags": "Zobrazit témata",
+      "hideTags": "Skrýt témata",
       "statSolved": "Vyřešeno",
       "statTime": "Čas",
       "lives": "Životy: {{lives}} z {{max}}",
@@ -2539,13 +2540,12 @@
     "gameOver": {
       "title": "Konec běhu",
       "wonTitle": "Vyhráli jste!",
-      "wonSubtitle": "Prošli jste celým gauntletem.",
-      "wonText": "Série je poražena – začněte nový běh pro další výzvu.",
+      "wonSubtitle": "Prošli jste celým během.",
+      "wonText": "Běh je zvládnutý – začněte nový pro další výzvu.",
       "maxRating": "Max. hodnocení",
       "puzzlesSolved": "Vyřešených úloh",
       "livesLeft": "Zbývající životy",
       "levelReached": "Dosažená úroveň",
-      "time": "Čas",
       "livesLostAt": "Životy ztraceny při: {{ratings}}",
       "puzzleReview": "Přehled úloh",
       "newHighscore": "Nový highscore!",
@@ -2681,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Posledních 5 běhů na repo · živě přes webhook, obnova každých 20 s",
+      "subtitle": "Posledních 5 běhů na repo",
+      "subtitleLive": "živě přes webhook, obnova každých 20 s",
       "subtitleHelp": "Oko vedle názvu repa ho minutu kontroluje každých 10 s, u probíhajícího běhu až do jeho konce. Dalším kliknutím to ukončíte.",
       "updated": "aktualizováno",
       "runningBuild": "běžící frontend",
@@ -2952,7 +2953,7 @@
     },
     "messages": {
       "title": "Přímé zprávy",
-      "intro": "Napište uživateli; může odpovědět zde. Konverzace pokračuje jako vlákno.",
+      "intro": "Napište uživateli; může odpovědět zde.",
       "searchUser": "Najít uživatele…",
       "noThreads": "Zatím žádné konverzace.",
       "selectThread": "Vyberte konverzaci nebo začněte novou.",
@@ -3432,11 +3433,11 @@
       "all": "Vše",
       "online": "Online",
       "otb": "U šachovnice",
-      "emptyOnline": "Zatím žádné online partie – rozšíření RepCheck je ukládá z chess.com a lichess.",
+      "emptyOnline": "Zatím žádné online partie – rozšíření RepCheck je ukládá z chess.com a Lichess.",
       "emptyOtb": "Zatím žádné partie u šachovnice – nahrajte PGN nebo načtěte zápis partie."
     },
     "title": "Uložené partie",
-    "hint": "Zde se objeví partie, které uložíte z chess.com nebo lichess rozšířením prohlížeče RepCheck.",
+    "hint": "Zde se objeví partie, které uložíte z chess.com nebo Lichess rozšířením prohlížeče RepCheck.",
     "empty": "Zatím žádné uložené partie.",
     "replay": "Přehrát",
     "openInAnalysis": "Otevřít v analýze",
@@ -3477,9 +3478,7 @@
       "view": "Zobrazit s komentáři",
       "viewFailed": "Partii se nepodařilo načíst.",
       "computing": "Analyzuje se … {{percent}} %",
-      "computingHint": "Přehrát ji můžete, až engine analyzuje každou pozici.",
-      "retry": "Vyžádat znovu",
-      "queued": "Partie se analyzuje — přehrát ji můžete, až bude hotová."
+      "retry": "Vyžádat znovu"
     },
     "recap": {
       "hint": "Stručně — napsala AI z analýzy enginu; náhled odkazu ukazuje stejné řádky."
@@ -3737,7 +3736,7 @@
       "saved": "Partie uložena.",
       "saveFailed": "Uložení se nezdařilo.",
       "ownerSide": "Moje strana",
-      "sideNone": "nenastaveno",
+      "sideNone": "Nenastaveno",
       "classifierHint": "Online: platforma + režim se doplní automaticky · soutěžní partie: např. „Landesliga“ + „2026/27“",
       "clubLinked": "Tato partie je kopie z oddílové databáze. Pokud opravujete tahy a nahráli jste ji vy (nebo jste správce), oprava platí i tam a pro všechny kopie — jinak se vaše kopie stane samostatnou verzí."
     },
@@ -3828,7 +3827,6 @@
   "analysis": {
     "title": "Analýza",
     "nextChoice": "Další tah",
-    "nextChoiceMain": "partie",
     "engine": "Engine",
     "depth": "Hloubka",
     "lines": "Linie",
@@ -4080,7 +4078,7 @@
       "saved": "Aktivita uložena",
       "deleted": "Aktivita smazána",
       "deleteConfirm": "Smazat tento záznam ({{kind}}, {{date}})? Nelze jej obnovit.",
-      "marker": "zapsáno ručně",
+      "marker": "Zapsáno ručně",
       "kinds": {
         "OtbGame": "Partie u šachovnice (rapid/klasická)",
         "OfflinePuzzle": "Offline trénink úloh",
@@ -4411,7 +4409,7 @@
       "games": {
         "t": "Partie a zápisy",
         "p": [
-          "Vaše partie jsou v ☰ → Analýza a sbírka → Partie – uložené rozšířením RepCheck na chess.com nebo lichess, přidané přes „Nahrát PGN“ nebo přečtené z fotky zápisu. „Analyzovat partii“ ji spočítá na pozadí – pak se pod šachovnicí objeví křivka hodnocení s přesností a třídami tahů. Partii můžete také sdílet odkazem nebo stáhnout její PGN.",
+          "Vaše partie jsou v ☰ → Analýza a sbírka → Partie – uložené rozšířením RepCheck na chess.com nebo Lichess, přidané přes „Nahrát PGN“ nebo přečtené z fotky zápisu. „Analyzovat partii“ ji spočítá na pozadí – pak se pod šachovnicí objeví křivka hodnocení s přesností a třídami tahů. Partii můžete také sdílet odkazem nebo stáhnout její PGN.",
           "„Přečíst zápis partie“: vyfoťte svůj zápis; model AI (Claude od Anthropic, USA) přečte tahy, RookHub zkontroluje každý tah na šachovnici a uloží partii mezi vaše partie. Nejisté tahy opravíte přes „Zkontrolovat a opravit“. Počet skenů za den je omezen."
         ]
       },
@@ -4600,7 +4598,6 @@
     "unknownCourse": "Neznámý kurz",
     "analyze": "Analyzovat",
     "copyFen": "Kopírovat FEN",
-    "delete": "Smazat",
     "copied": "FEN zkopírován",
     "copyFailed": "Kopírování se nezdařilo",
     "deleteConfirm": "Smazat tuto zapamatovanou pozici?",
@@ -4762,9 +4759,6 @@
     },
     "notFound": "Tato analýza už neexistuje.",
     "back": "Zpět na seznam",
-    "prev": "Předchozí tah",
-    "next": "Další tah",
-    "flip": "Otočit šachovnici",
     "startPosition": "Výchozí pozice",
     "status": {
       "pending": "čeká",
@@ -4958,8 +4952,7 @@
       "noMoves": "Není zde zaznamenáno žádné pokračování.",
       "nonePlayable": "Této pozice zatím nedosahuje žádná spočítaná partie.",
       "moveFailed": "Tento tah v této pozici nefunguje.",
-      "games": "Partie ({{count}})",
-      "anonHint": "Procházet můžete i bez účtu. Vyžádání výpočtu partie vyžaduje přihlášení, protože spotřebovává něčí čas enginu."
+      "games": "Partie ({{count}})"
     }
   },
   "endgames": {
@@ -5163,9 +5156,9 @@
         "adult": "Dospělí"
       },
       "legend": {
-        "mixed": "smíšené",
-        "bookmarked": "uložené",
-        "approximate": "jen přibližné místo"
+        "mixed": "Smíšené",
+        "bookmarked": "Uložené",
+        "approximate": "Jen přibližné místo"
       },
       "legendTitle": "Legenda",
       "gestureHint": {
@@ -5245,7 +5238,6 @@
       "current": "Nyní uloženo",
       "league": "Soutěž",
       "message": "Co je špatně?",
-      "learnTitle": "Dvě otázky, které pomohou i mimo tento jeden turnaj",
       "namePattern": "Jak se takové turnaje jmenují ve vašem regionu?",
       "sourceLink": "Stránka, kde je to lépe vidět",
       "thanks": "Děkujeme — hlášení dorazilo a můžeme na něj odpovědět.",
@@ -5598,7 +5590,7 @@
     "atMove": "Tah {{move}}",
     "continues": "Navazuje na předchozí část",
     "continuesLabel": "Přímo navazuje na předchozí část",
-    "continuesHint": "Bez toho je před touto částí mezera — obvyklý případ pro fragment odjinud z partie.",
+    "continuesHint": "Bez toho je před touto částí mezera — obvyklý případ pro fragment odjinud z partie.",
     "badMove": "{{move}} zde není možný",
     "moveUp": "Posunout nahoru",
     "moveDown": "Posunout dolů",
@@ -5607,7 +5599,7 @@
     "editorHint": "Vyberte část k úpravě nebo přidejte novou.",
     "movesLabel": "Tahy",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
-    "movesHint": "Napište je nebo zahrajte na šachovnici — čísla tahů nevadí.",
+    "movesHint": "Napište je nebo zahrajte na šachovnici — čísla tahů nevadí.",
     "undoMove": "Vrátit poslední tah",
     "partNote": "Poznámka k této části",
     "share": {
@@ -5968,7 +5960,7 @@
     "thMove": "Tah",
     "thGames": "Partie",
     "thScore": "Skóre",
-    "thLast": "naposledy",
+    "thLast": "Naposledy",
     "noContinuation": "Odsud nepokračovala žádná partie.",
     "ended": "Partie, které zde končí (kratší nebo bez dalších tahů): {{n}}.",
     "endedOne": "{{n}} partie zde končí (kratší nebo bez dalších tahů).",
@@ -6260,7 +6252,7 @@
         "game": "projděte partii, ze které tento diagram pochází",
         "tree": "Proklikejte varianty zahájení z knihy"
       },
-      "calcHint": "Hrajte varianty – zaznamenávají se jako linie.",
+      "calcHint": "Hrajte varianty – zaznamenávají se jako linie.",
       "calcSaveFailed": "Varianty se v tomto zařízení nepodařilo uložit.",
       "calcNotSynced": "Zatím nesynchronizováno s účtem. Varianty jsou uložené v tomto zařízení.",
       "calcEarlier": "Pozice tohoto diagramu byla opravena. Vaše varianty k dřívější pozici zůstávají zachovány:",
@@ -6456,7 +6448,7 @@
       "notPlayable": "Tato pozice není legální (např. studie bez krále) — lze ji jen prohlížet.",
       "toc": "Obsah",
       "resize": "Tažením změníte velikost (dvojklik: výchozí šířka)",
-      "yourMove": "Váš tah — najděte řešení z knihy.",
+      "yourMove": "Váš tah — najděte řešení z knihy.",
       "showSolution": "Zobrazit řešení",
       "hideSolution": "Skrýt řešení",
       "showPosition": "Zobrazit aktuální pozici",
@@ -6658,7 +6650,7 @@
     "timeBar": "Uplynulo {{used}} z {{total}} d",
     "title": "Woodpecker",
     "new": "Nový trénink",
-    "intro": "Stejné úlohy znovu a znovu, pokaždé za polovinu času – podle metody Smitha a Tikkanena.",
+    "intro": "Stejné úlohy znovu a znovu, pokaždé za polovinu času – podle metody Smitha a Tikkanena.",
     "rules": "Cyklus 1: čtyři týdny – vyřešte co nejvíc úloh, stanou se vaší sadou.\n\nPak alespoň jeden den pauza. Každý další cyklus: stejná sada v náhodném pořadí, za polovinu času (14, 7, 4, 2, 1, 1 dní).\n\nV každém cyklu se počítá jen první pokus u úlohy. Hotovo, když cyklus trvá jeden den nebo méně, nebo po cyklu 7.",
     "empty": "Zatím žádný trénink Woodpecker. Vyberte jeden nebo více kurzů a začněte.",
     "status": {
@@ -6821,11 +6813,14 @@
       "share": "Sdílet úlohu",
       "reviewLast": "Analyzovat poslední úlohu",
       "mouseslip": "Překlep myší",
+      "retry": "Zkusit znovu",
       "giveUp": "Vzdát se"
     },
     "eval": {
       "show": "Zobrazit hodnocení",
+      "showShort": "Zobrazit hodnocení",
       "hide": "Skrýt hodnocení",
+      "hideShort": "Skrýt hodnocení",
       "start": "Začátek",
       "now": "Nyní"
     },
@@ -6937,7 +6932,7 @@
     "unknown": "Neznámá země",
     "vpn": "VPN",
     "emptyNew": "Zatím žádná data. Počítání právě začalo, první země se brzy objeví.",
-    "emptyFiltered": "Pro tento výběr zatím nejsou žádná data. Počítá se od {{date}}.",
+    "emptyFiltered": "Pro tento výběr zatím nejsou žádná data.",
     "emptyContinent": "Z tohoto kontinentu zatím nikdo nepřišel.",
     "since": "Počítáno od {{date}}",
     "privacyNote": "Země se určuje z IP adresy; samotná adresa se neukládá.",

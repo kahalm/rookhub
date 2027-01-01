@@ -207,7 +207,7 @@ export class ActivityTimerTileComponent implements OnInit, OnDestroy {
       theme: this.running.theme ?? null,
     };
     const ref = this.dialog.open<ActivityTimerStopDialogComponent, StopDialogData, StopDialogResult>(
-      ActivityTimerStopDialogComponent, { data, width: '460px', maxWidth: '95vw' });
+      ActivityTimerStopDialogComponent, { data, width: '460px', maxWidth: '94vw' });
     ref.afterClosed().subscribe(result => {
       if (!result) return;
       this.doStop(result);

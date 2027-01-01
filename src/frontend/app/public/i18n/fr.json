@@ -97,7 +97,10 @@
     "unit": {
       "h": "heures",
       "w": "semaines",
-      "mo": "mois"
+      "mo": "mois",
+      "hOne": "heure",
+      "wOne": "semaine",
+      "moOne": "mois"
     }
   },
   "apiErrors": {
@@ -308,7 +311,7 @@
       "grantsTitle": "Qui peut voir mon catalogue ?",
       "grantsHint": "Les utilisateurs et membres de groupes sélectionnés voient la liste de vos cours et répertoires et peuvent demander des éléments individuels.",
       "grantedUsers": "Utilisateurs ayant accès",
-      "searchHint": "Nom, chess.com, lichess, FIDE …",
+      "searchHint": "Nom, chess.com, Lichess, FIDE …",
       "noGrantedUsers": "Aucun utilisateur individuel pour l'instant.",
       "noResults": "Aucun résultat.",
       "add": "Accorder l'accès",
@@ -536,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "File Chessable",
-      "count": "{{count}} imports actifs",
-      "countOne": "{{count}} import actif",
       "view": "Tout voir",
-      "heading": "Imports Chessable actifs",
       "cancel": "Annuler l'import",
       "cancelConfirm": "Annuler l'import de « {{name}} » ({{user}}) ?",
       "cancelFailed": "Impossible d'annuler l'import."
@@ -562,7 +562,7 @@
     "pinnedCourses": {
       "title": "Cours épinglés",
       "subtitle": "{{count}} épinglés",
-      "empty": "Épinglez un cours (📌 sur la page des cours) pour le lancer directement ici.",
+      "empty": "Épinglez un cours (sur la page des cours) pour le lancer directement ici.",
       "viewAll": "Tous les cours"
     },
     "leaderboards": {
@@ -577,8 +577,8 @@
     },
     "favorites": {
       "title": "Favoris",
-      "count": "{{count}} puzzles aimés",
-      "countOne": "{{count}} puzzle aimé",
+      "count": "{{count}} puzzles favoris",
+      "countOne": "{{count}} puzzle favori",
       "open": "Ouvrir les favoris"
     },
     "weekly": {
@@ -739,7 +739,7 @@
     "lichessUsername": "Nom d'utilisateur Lichess",
     "saving": "Enregistrement...",
     "saved": "Profil enregistré",
-    "loadFailed": "Votre profil n'a pas pu être chargé. Les paramètres de l'appareil ci-dessous fonctionnent sans connexion.",
+    "loadFailed": "Votre profil n'a pas pu être chargé. Les paramètres de l'appareil fonctionnent sans connexion.",
     "saveFailed": "Échec de l'enregistrement du profil",
     "searchFailed": "Échec de la recherche",
     "chessResultsApplied": "Données ChessResults appliquées",
@@ -1205,8 +1205,8 @@
       "tab": "Défis",
       "inbox": "Reçus",
       "sent": "Envoyés",
-      "fromLine": "De {{name}} · classement {{rating}}",
-      "toLine": "À {{name}} · classement {{rating}}",
+      "fromLine": "De {{name}} · classement {{rating}}",
+      "toLine": "À {{name}} · classement {{rating}}",
       "solve": "Résoudre",
       "emptyInbox": "Aucun défi en attente.",
       "emptySent": "Aucun défi envoyé pour l'instant.",
@@ -1216,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "Revanches sur vos puzzles",
-      "solved": "{{name}} a résolu le puzzle que vous avez raté (classement {{rating}}) 😈",
-      "failed": "{{name}} a aussi raté votre puzzle (classement {{rating}}) 😅",
+      "solved": "{{name}} a résolu le puzzle que vous avez raté (classement {{rating}}) 😈",
+      "failed": "{{name}} a aussi raté votre puzzle (classement {{rating}}) 😅",
       "empty": "Aucune tentative de revanche sur vos puzzles pour l'instant."
     },
     "errors": {
@@ -1256,6 +1256,7 @@
     },
     "list": {
       "title": "Mes répertoires",
+      "link": "Mes répertoires",
       "new": "Nouveau répertoire",
       "fileCount": "{{count}} fichiers",
       "fileCountOne": "{{count}} fichier",
@@ -1269,7 +1270,7 @@
       "createFailed": "Impossible de créer le répertoire",
       "deleteConfirm": "Supprimer ce répertoire ?",
       "deleteFailed": "Impossible de supprimer le répertoire",
-      "convertToCourse": "Vers un cours",
+      "convertToCourse": "Convertir en cours",
       "convertedToCourse": "Répertoire déplacé vers un cours : {{name}}",
       "convertMoveConfirm": "Convertir le répertoire « {{name}} » en cours ? Le répertoire est déplacé, pas copié : il est ensuite supprimé, avec la progression d'entraînement et les partages de TOUS les utilisateurs.",
       "convertToCourseNoPuzzles": "Ce répertoire n'a pas de lignes de puzzle (FEN style Chessable + marqueurs d'entraînement), il ne peut donc pas devenir un cours.",
@@ -1281,7 +1282,7 @@
       "infoLabel": "À propos de RepCheck et de ces sections",
       "extHintLink": "En savoir plus dans l'aide",
       "sectionExtension": "Pour RepCheck et la préparation",
-      "sectionExtensionHint": "Répertoires avec lesquels l'extension RepCheck compare sur chess.com / lichess et que la préparation de joueur propose comme lignes d'entraînement contre un adversaire.",
+      "sectionExtensionHint": "Répertoires avec lesquels l'extension RepCheck compare sur chess.com / Lichess et que la préparation de joueur propose comme lignes d'entraînement contre un adversaire.",
       "sectionOther": "Autres répertoires",
       "sectionOtherHint": "Utilisés ni par RepCheck ni par la préparation de joueur. Activez « Utiliser pour l'extension et la préparation » dans la boîte de dialogue de modification pour remonter un répertoire.",
       "extensionBadge": "Utilisé par l'extension RepCheck et par la préparation de joueur",
@@ -1446,7 +1447,7 @@
       "asBlack": "Chapitres avec les Noirs",
       "database": "Base de données",
       "masters": "Maîtres",
-      "help": "Le chercheur de trous parcourt votre répertoire et, dans chaque position où votre adversaire a le trait et où vous avez préparé une réponse, demande à l'explorateur Lichess ce qui y est joué.\n\nUn trou est un coup adverse joué au moins aussi souvent que le seuil et menant à une position qui n'apparaît nulle part dans votre répertoire – pas même via un autre ordre de coups.\n\nLes trous sont triés selon la fréquence à laquelle vous les atteignez dans de vraies parties. La fin d'une ligne n'est pas un trou.\n\nLichess.org n'autorise qu'environ 15 requêtes par minute, le premier passage sur un grand répertoire prend donc un moment ; RookHub mémorise les positions déjà consultées, et une recherche interrompue reprend là où elle s'est arrêtée. La base de données locale n'a pas cette limite.",
+      "help": "Le chercheur de trous parcourt votre répertoire et, dans chaque position où votre adversaire a le trait et où vous avez préparé une réponse, demande à l'explorateur Lichess ce qui y est joué.\n\nUn trou est un coup adverse joué au moins aussi souvent que le seuil et menant à une position qui n'apparaît nulle part dans votre répertoire – pas même via un autre ordre de coups.\n\nLes trous sont triés selon la fréquence à laquelle vous les atteignez dans de vraies parties. La fin d'une ligne n'est pas un trou.\n\nLichess.org n'autorise qu'environ 15 requêtes par minute, le premier passage sur un grand répertoire prend donc un moment ; RookHub mémorise les positions déjà consultées, et une recherche interrompue reprend là où elle s'est arrêtée. Le serveur RookHub n'a pas cette limite.",
       "ratings": "Classement",
       "speeds": "Cadence",
       "speed": {
@@ -1477,12 +1478,12 @@
       "games": "{{count}} parties",
       "gamesOne": "{{count}} partie",
       "intro": "Choisissez le classement et la cadence de vos adversaires et lancez la recherche.",
-      "introLocal": "Choisissez le classement et la cadence de vos adversaires – la base de données locale répond immédiatement.",
+      "introLocal": "Choisissez le classement et la cadence de vos adversaires – le serveur RookHub répond immédiatement.",
       "introMasters": "Lancez la recherche dans les parties de maîtres.",
       "source": "Source",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Serveur RookHub",
-      "localHint": "Explorateur local sur le serveur RookHub : pas de jeton, pas d'attente. Parties Lichess uniquement à partir de 1600 de classement et sans bullet, maîtres issus de la base Lumbra (parties sur l'échiquier à partir de 2200). Les données Lichess continuent de croître mois après mois – les parts sont significatives, les nombres de parties plus petits que sur lichess.org.",
+      "localHint": "Explorateur sur le serveur RookHub : pas de jeton, pas d'attente. Parties Lichess uniquement à partir de 1600 de classement et sans bullet, maîtres issus de la base Lumbra (parties sur l'échiquier à partir de 2200). Les données Lichess continuent de croître mois après mois – les parts sont significatives, les nombres de parties plus petits que sur lichess.org.",
       "settings": {
         "title": "Paramètres de l’explorateur",
         "eloFrom": "Classement de",
@@ -1521,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "Actualiser",
       "monitor": "Surveiller",
       "monitoringUntil": "Surveillance jusqu'à {{time}}",
@@ -2505,7 +2506,7 @@
       "firstThreshold": "1er seuil",
       "secondThreshold": "2e seuil",
       "auto": "Auto : {{value}}",
-      "curveHint": "Courbe de classement du gauntlet (fixée au démarrage) :",
+      "curveHint": "Courbe de classement de la partie (fixée au démarrage) :",
       "curvePuzzle": "Puzzle {{n}}",
       "settings": "Paramètres",
       "highscore": "Meilleur score : {{rating}} de classement",
@@ -2529,8 +2530,8 @@
       "gaveUp": "Abandonné",
       "continue": "Continuer",
       "levelRange": "Niveau {{level}} ({{min}}–{{max}})",
-      "showTags": "Afficher les tags",
-      "hideTags": "Masquer les tags",
+      "showTags": "Afficher les thèmes",
+      "hideTags": "Masquer les thèmes",
       "statSolved": "Résolus",
       "statTime": "Temps",
       "lives": "{{lives}} vies sur {{max}}",
@@ -2539,13 +2540,12 @@
     "gameOver": {
       "title": "Partie terminée",
       "wonTitle": "Vous avez gagné !",
-      "wonSubtitle": "Vous avez terminé l'intégralité du gauntlet.",
-      "wonText": "La chaîne est battue — démarrez une nouvelle partie pour le prochain défi.",
+      "wonSubtitle": "Vous avez terminé toute la partie.",
+      "wonText": "La partie est gagnée — démarrez-en une nouvelle pour le prochain défi.",
       "maxRating": "Classement maximum",
       "puzzlesSolved": "Puzzles résolus",
       "livesLeft": "Vies restantes",
       "levelReached": "Niveau atteint",
-      "time": "Temps",
       "livesLostAt": "Vies perdues à : {{ratings}}",
       "puzzleReview": "Révision des puzzles",
       "newHighscore": "Nouveau record !",
@@ -2681,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "5 dernières exécutions par dépôt · en direct via webhook, actualisation toutes les 20 s",
+      "subtitle": "5 dernières exécutions par dépôt",
+      "subtitleLive": "en direct via webhook, actualisation toutes les 20 s",
       "subtitleHelp": "L'œil à côté du nom d'un dépôt le vérifie toutes les 10 s pendant une minute, ou jusqu'à la fin de l'exécution en cours. Cliquez à nouveau pour arrêter.",
       "updated": "mis à jour",
       "runningBuild": "frontend en service",
@@ -2952,7 +2953,7 @@
     },
     "messages": {
       "title": "Messages directs",
-      "intro": "Écrivez à un utilisateur ; il peut répondre ici. La conversation se poursuit sous forme de fil.",
+      "intro": "Écrivez à un utilisateur ; il peut répondre ici.",
       "searchUser": "Trouver un utilisateur…",
       "noThreads": "Aucune conversation pour l'instant.",
       "selectThread": "Sélectionnez une conversation ou commencez-en une nouvelle.",
@@ -3265,9 +3266,9 @@
     }
   },
   "favorites": {
-    "title": "Puzzles aimés",
+    "title": "Favoris",
     "hint": "Les puzzles que vous avez marqués d'un cœur après les avoir résolus ou abandonnés arrivent ici — rejouez-les ou analysez-les à tout moment.",
-    "empty": "Aucun puzzle aimé pour l'instant.",
+    "empty": "Aucun favori pour l'instant.",
     "rating": "Classement",
     "replay": "Résoudre à nouveau",
     "analyze": "Analyser",
@@ -3432,11 +3433,11 @@
       "all": "Toutes",
       "online": "En ligne",
       "otb": "Sur l’échiquier",
-      "emptyOnline": "Pas encore de parties en ligne – l’extension RepCheck les enregistre depuis chess.com et lichess.",
+      "emptyOnline": "Pas encore de parties en ligne – l’extension RepCheck les enregistre depuis chess.com et Lichess.",
       "emptyOtb": "Pas encore de parties sur l’échiquier – importez un PGN ou lisez une feuille de partie."
     },
     "title": "Parties enregistrées",
-    "hint": "Les parties que vous enregistrez depuis chess.com ou lichess avec l'extension de navigateur RepCheck apparaissent ici.",
+    "hint": "Les parties que vous enregistrez depuis chess.com ou Lichess avec l'extension de navigateur RepCheck apparaissent ici.",
     "empty": "Aucune partie enregistrée pour l'instant.",
     "replay": "Rejouer",
     "openInAnalysis": "Ouvrir dans l'analyse",
@@ -3477,9 +3478,7 @@
       "view": "Voir avec les commentaires",
       "viewFailed": "La partie n'a pas pu être chargée.",
       "computing": "En cours d'analyse … {{percent}} %",
-      "computingHint": "Vous pourrez la rejouer une fois que le moteur aura analysé chaque position.",
-      "retry": "Redemander",
-      "queued": "La partie est en cours d'analyse — vous pourrez la rejouer une fois terminée."
+      "retry": "Redemander"
     },
     "recap": {
       "hint": "En bref — rédigé par l'IA à partir de l'analyse du moteur ; l'aperçu du lien affiche les mêmes lignes."
@@ -3737,7 +3736,7 @@
       "saved": "Partie enregistrée.",
       "saveFailed": "L'enregistrement a échoué.",
       "ownerSide": "Mon camp",
-      "sideNone": "non défini",
+      "sideNone": "Non défini",
       "classifierHint": "En ligne : plateforme + mode sont remplis automatiquement · parties de ligue : p. ex. « Landesliga » + « 2026/27 »",
       "clubLinked": "Cette partie est une copie de la base de données du club. Si vous corrigez des coups et l'avez téléversée (ou êtes gestionnaire), la correction s'applique aussi là-bas et à toutes les copies — sinon votre copie devient une version à part."
     },
@@ -3828,7 +3827,6 @@
   "analysis": {
     "title": "Analyse",
     "nextChoice": "Coup suivant",
-    "nextChoiceMain": "partie",
     "engine": "Moteur",
     "depth": "Profondeur",
     "lines": "Lignes",
@@ -4080,7 +4078,7 @@
       "saved": "Activité enregistrée",
       "deleted": "Activité supprimée",
       "deleteConfirm": "Supprimer cette entrée ({{kind}} le {{date}}) ? Elle ne pourra pas être restaurée.",
-      "marker": "saisie manuellement",
+      "marker": "Saisie manuellement",
       "kinds": {
         "OtbGame": "Partie sur l'échiquier (rapide/classique)",
         "OfflinePuzzle": "Entraînement de puzzles hors ligne",
@@ -4411,7 +4409,7 @@
       "games": {
         "t": "Parties et feuilles de partie",
         "p": [
-          "Vos parties se trouvent sous ☰ → Analyse et collection → Parties – enregistrées avec l'extension RepCheck sur chess.com ou lichess, ajoutées via « Téléverser un PGN » ou lues depuis une photo de feuille de partie. « Analyser la partie » la calcule en arrière-plan – ensuite, la courbe d'évaluation avec précision et classes de coups apparaît sous l'échiquier. Vous pouvez aussi partager une partie par lien ou télécharger son PGN.",
+          "Vos parties se trouvent sous ☰ → Analyse et collection → Parties – enregistrées avec l'extension RepCheck sur chess.com ou Lichess, ajoutées via « Téléverser un PGN » ou lues depuis une photo de feuille de partie. « Analyser la partie » la calcule en arrière-plan – ensuite, la courbe d'évaluation avec précision et classes de coups apparaît sous l'échiquier. Vous pouvez aussi partager une partie par lien ou télécharger son PGN.",
           "« Lire une feuille de partie » : prenez une photo de votre feuille ; un modèle d'IA (Claude d'Anthropic, États-Unis) lit les coups, RookHub vérifie chaque coup sur l'échiquier et enregistre la partie dans vos parties. Vous corrigez les coups incertains via « Vérifier et corriger ». Le nombre de scans par jour est limité."
         ]
       },
@@ -4600,7 +4598,6 @@
     "unknownCourse": "Cours inconnu",
     "analyze": "Analyser",
     "copyFen": "Copier la FEN",
-    "delete": "Supprimer",
     "copied": "FEN copiée",
     "copyFailed": "La copie a échoué",
     "deleteConfirm": "Supprimer cette position mémorisée ?",
@@ -4762,9 +4759,6 @@
     },
     "notFound": "Cette analyse n'existe plus.",
     "back": "Retour à la liste",
-    "prev": "Coup précédent",
-    "next": "Coup suivant",
-    "flip": "Retourner l'échiquier",
     "startPosition": "Position initiale",
     "status": {
       "pending": "en attente",
@@ -4958,8 +4952,7 @@
       "noMoves": "Aucune suite enregistrée ici.",
       "nonePlayable": "Aucune partie calculée n'atteint encore cette position.",
       "moveFailed": "Ce coup ne fonctionne pas dans cette position.",
-      "games": "Parties ({{count}})",
-      "anonHint": "Vous pouvez naviguer sans compte. Demander le calcul d'une partie nécessite une connexion, car cela utilise le temps moteur de quelqu'un."
+      "games": "Parties ({{count}})"
     }
   },
   "endgames": {
@@ -5163,9 +5156,9 @@
         "adult": "Adultes"
       },
       "legend": {
-        "mixed": "mixte",
-        "bookmarked": "marqué",
-        "approximate": "emplacement approximatif uniquement"
+        "mixed": "Mixte",
+        "bookmarked": "Marqué",
+        "approximate": "Emplacement approximatif uniquement"
       },
       "legendTitle": "Légende",
       "gestureHint": {
@@ -5245,7 +5238,6 @@
       "current": "Actuellement enregistré",
       "league": "Ligue",
       "message": "Qu'est-ce qui ne va pas ?",
-      "learnTitle": "Deux questions qui aident au-delà de ce seul tournoi",
       "namePattern": "Comment s'appellent les tournois de ce type dans votre région ?",
       "sourceLink": "Une page où c'est plus facile à voir",
       "thanks": "Merci — le signalement est arrivé et nous pouvons y répondre.",
@@ -5598,7 +5590,7 @@
     "atMove": "Coup {{move}}",
     "continues": "Suite de la partie précédente",
     "continuesLabel": "Suit directement la partie précédente",
-    "continuesHint": "Sans cela, il y a une lacune avant cette partie — le cas habituel pour un fragment venant d'ailleurs dans la partie.",
+    "continuesHint": "Sans cela, il y a une lacune avant cette partie — le cas habituel pour un fragment venant d'ailleurs dans la partie.",
     "badMove": "{{move}} n'est pas possible ici",
     "moveUp": "Monter",
     "moveDown": "Descendre",
@@ -5607,7 +5599,7 @@
     "editorHint": "Choisissez une partie à modifier, ou ajoutez-en une nouvelle.",
     "movesLabel": "Coups",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
-    "movesHint": "Tapez-les ou jouez-les sur l'échiquier — les numéros de coups sont acceptés.",
+    "movesHint": "Tapez-les ou jouez-les sur l'échiquier — les numéros de coups sont acceptés.",
     "undoMove": "Annuler le dernier coup",
     "partNote": "Note sur cette partie",
     "share": {
@@ -5968,7 +5960,7 @@
     "thMove": "Coup",
     "thGames": "Parties",
     "thScore": "Score",
-    "thLast": "dernière",
+    "thLast": "Dernière",
     "noContinuation": "Aucune partie n'a continué à partir d'ici.",
     "ended": "{{n}} parties se terminent ici (plus courtes ou sans autres coups).",
     "endedOne": "{{n}} partie se termine ici (plus courte ou sans autres coups).",
@@ -6260,7 +6252,7 @@
         "game": "rejouer la partie dont provient ce diagramme",
         "tree": "Parcourir les lignes d'ouverture du livre"
       },
-      "calcHint": "Jouez des variantes – elles sont notées comme lignes.",
+      "calcHint": "Jouez des variantes – elles sont notées comme lignes.",
       "calcSaveFailed": "Les variantes n'ont pas pu être enregistrées sur cet appareil.",
       "calcNotSynced": "Pas encore synchronisé avec le compte. Les variantes sont sur cet appareil.",
       "calcEarlier": "La position de ce diagramme a été corrigée. Vos variantes pour la position précédente sont conservées :",
@@ -6456,7 +6448,7 @@
       "notPlayable": "Cette position n'est pas légale (p. ex. une étude sans roi) — elle ne peut qu'être consultée.",
       "toc": "Sommaire",
       "resize": "Faire glisser pour redimensionner (double-clic : largeur par défaut)",
-      "yourMove": "À vous — trouvez la solution du livre.",
+      "yourMove": "À vous — trouvez la solution du livre.",
       "showSolution": "Afficher la solution",
       "hideSolution": "Masquer la solution",
       "showPosition": "Afficher la position actuelle",
@@ -6658,7 +6650,7 @@
     "timeBar": "{{used}} jours écoulés sur {{total}}",
     "title": "Woodpecker",
     "new": "Nouvel entraînement",
-    "intro": "Les mêmes puzzles encore et encore, à chaque fois en deux fois moins de temps – selon la méthode de Smith et Tikkanen.",
+    "intro": "Les mêmes puzzles encore et encore, à chaque fois en deux fois moins de temps – selon la méthode de Smith et Tikkanen.",
     "rules": "Cycle 1 : quatre semaines – résolvez autant de puzzles que possible, ils deviennent votre série.\n\nEnsuite au moins un jour de repos. Chaque cycle suivant : la même série dans un ordre aléatoire, en deux fois moins de temps (14, 7, 4, 2, 1, 1 jours).\n\nSeule la première tentative par puzzle compte dans chaque cycle. Terminé quand un cycle prend un jour ou moins, ou après le cycle 7.",
     "empty": "Pas encore d'entraînement Woodpecker. Choisissez un ou plusieurs cours pour commencer.",
     "status": {
@@ -6821,11 +6813,14 @@
       "share": "Partager le puzzle",
       "reviewLast": "Analyser le dernier puzzle",
       "mouseslip": "Glissement souris",
+      "retry": "Réessayer",
       "giveUp": "Abandonner"
     },
     "eval": {
       "show": "Afficher l'évaluation",
+      "showShort": "Afficher l'évaluation",
       "hide": "Masquer l'évaluation",
+      "hideShort": "Masquer l'évaluation",
       "start": "Départ",
       "now": "Maintenant"
     },
@@ -6937,7 +6932,7 @@
     "unknown": "Pays inconnu",
     "vpn": "VPN",
     "emptyNew": "Pas encore de données. Le comptage vient de commencer, les premiers pays apparaîtront bientôt.",
-    "emptyFiltered": "Pas encore de données pour cette sélection. Le comptage est en cours depuis le {{date}}.",
+    "emptyFiltered": "Pas encore de données pour cette sélection.",
     "emptyContinent": "Personne n’est encore venu de ce continent.",
     "since": "Compté depuis le {{date}}",
     "privacyNote": "Le pays est déduit de l’adresse IP ; l’adresse elle-même n’est pas enregistrée.",

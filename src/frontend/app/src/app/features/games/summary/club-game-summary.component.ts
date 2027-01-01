@@ -98,10 +98,12 @@ interface ResolvedDiagram {
             }
             <div class="head-main">
               <!-- Elo beider Spieler gleich oben (1.051.0, Wunsch 2026-11-29): „Binder, Moriz (2212) – Shengelia, David (2503)“. -->
-              <span class="players"><span class="pl"><strong>{{ anonToken !== null ? ('games.review.white' | translate) : (g.white || '?') }}</strong>@if (eloOf(g, 'white'); as e) {<span class="elo"> ({{ e }})</span>}</span> – <span class="pl"><strong>{{ anonToken !== null ? ('games.review.black' | translate) : (g.black || '?') }}</strong>@if (eloOf(g, 'black'); as e) {<span class="elo"> ({{ e }})</span>}</span>
-                @if (resultText(); as r) { <span class="result">{{ r }}</span> }</span>
+              <span class="players"><span class="pl"><strong>{{ anonToken !== null ? ('games.review.white' | translate) : (g.white || '?') }}</strong>@if (eloOf(g, 'white'); as e) {<span class="elo"> ({{ e }})</span>}</span> – <span class="pl"><strong>{{ anonToken !== null ? ('games.review.black' | translate) : (g.black || '?') }}</strong>@if (eloOf(g, 'black'); as e) {<span class="elo"> ({{ e }})</span>}</span><!--
+             -->@if (resultText(); as r) {<span class="gap">&ngsp;</span><span class="result">{{ r }}</span> }</span>
               <span class="meta rh-dots"><span>{{ 'games.summary.title' | translate }}</span>@if (summary()?.doneAt) {<span>{{ summary()!.doneAt | date:'mediumDate' }}</span>}</span>
             </div>
+            <!-- Hülle: ab 600 px brechen Knöpfe und ⋮ nur gemeinsam um (DESIGN 5.5). -->
+            <div class="head-end">
             <div class="head-actions" [class.menu-only]="canShareClub() && !isAdmin">
               @if (anonToken === null) {
                 <a mat-stroked-button [routerLink]="gameLink()" class="to-game" [class.in-menu]="canShare() || canShareClub()">
@@ -134,6 +136,7 @@ interface ResolvedDiagram {
                 }
               </mat-menu>
             }
+            </div>
           </div>
           @if (summary()?.stale) {
             <p class="note stale"><mat-icon>info</mat-icon> {{ 'games.summary.stale' | translate }}</p>
@@ -331,15 +334,18 @@ interface ResolvedDiagram {
     .back { margin-left: -8px; }
     @media (max-width: 599.98px) { .summary-card, .load-card { padding: 12px; } }
     .head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
-    .head-main { display: flex; flex-direction: column; flex: 1 1 240px; min-width: 0; }
+    .head-main { display: flex; flex-direction: column; flex: 1 1 320px; min-width: 0; }
     .players { font-size: 1.1rem; }
     /* Name und Elo bleiben beieinander, umgebrochen wird vor dem Spieler (wie shared-game.styles.ts). */
     .players .pl { display: inline-block; max-width: 100%; }
     .players .elo { white-space: nowrap; }
     /* d12-rk-ergebnis-bricht-am-bindestrich: „0-1“ bricht nie am Bindestrich um. */
-    .result { margin-left: 8px; white-space: nowrap; }
+    .result { white-space: nowrap; }
+    /* Abstand zum Ergebnis als Leerzeichen: bricht das Ergebnis um, verschwindet er und es beginnt an der Textkante. */
+    .gap { word-spacing: 8px; }
     .meta, .note { color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; }
-    .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .head-end { display: flex; align-items: center; gap: 12px; max-width: 100%; }
+    .head-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
     .note { display: flex; align-items: center; gap: 6px; }
     .note.stale { color: var(--rh-warning); }
     .summary-text { line-height: 1.6; overflow-wrap: anywhere; }
@@ -375,10 +381,11 @@ interface ResolvedDiagram {
     .mv.mv-b { font-weight: 700; }
     .mv.mv-i { font-style: italic; }
     .to-ply { margin-left: auto; color: var(--rh-accent); text-decoration: underline; }
-    /* Das ⋮ steht nie allein in einer Zeile (DESIGN 5.5): ab 600 px am Ende der Kopfzeile hinter den Knöpfen; darunter oben
+    /* Das ⋮ steht nie allein in einer Zeile (DESIGN 5.5): ab 600 px hinter den Knöpfen, mit ihnen in einer Hülle; darunter oben
        rechts neben den Namen, die Knöpfe bekommen die Zeile darunter (bei 320 px rutschte es sonst unter „Neu schreiben“). */
     .summary-menu { flex: 0 0 auto; margin-right: -8px; }
     @media (max-width: 599.98px) {
+      .head-end { display: contents; }
       .head-main { flex: 1 1 0; }
       .head-actions { order: 1; flex: 1 1 100%; }
     }

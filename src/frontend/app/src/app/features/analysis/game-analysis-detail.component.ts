@@ -14,6 +14,8 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { GameAnalysis, GameAnalysisPosition, GameAnalysisService, GameConvergence } from './game-analysis.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
 import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
@@ -34,7 +36,7 @@ import { formatResult } from '../../shared/format/result';
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-game-analysis-detail',
   standalone: true,
-  imports: [SpokenMovesDirective, IconLabelDirective, CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, SanPipe, PctPipe],
+  imports: [MoveNavComponent, BoardTapComponent, SpokenMovesDirective, IconLabelDirective, CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatProgressBarModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, SanPipe, PctPipe],
   template: `
     <div class="gad-container">
       @if (loading) {
@@ -46,7 +48,8 @@ import { formatResult } from '../../shared/format/result';
         </mat-card-content></mat-card>
       } @else {
         <div class="header">
-          <div>
+          <a mat-icon-button routerLink="/analysis/games" [appIconLabel]="'gameAnalysis.back' | translate"><mat-icon>arrow_back</mat-icon></a>
+          <div class="head-title">
             <h1>{{ title() }}</h1>
             <p class="muted small">
               @if (analysis.targetNodes) {
@@ -57,7 +60,6 @@ import { formatResult } from '../../shared/format/result';
               @if (formatResult(analysis.result); as r) { <span>· {{ r }}</span> }
             </p>
           </div>
-          <a mat-stroked-button routerLink="/analysis/games"><mat-icon>arrow_back</mat-icon> {{ 'gameAnalysis.back' | translate }}</a>
         </div>
 
         @if (analysis.status !== 'done') {
@@ -69,21 +71,14 @@ import { formatResult } from '../../shared/format/result';
 
         <div class="body">
           <div class="board-col">
-            <app-chess-board [flipTool]="false" [fen]="currentFen" [lastMove]="lastMove" [flipped]="flipped" />
+            <div class="board-wrap">
+              <app-chess-board [fen]="currentFen" [lastMove]="lastMove" />
+              <app-board-tap (previous)="go(-1)" (next)="go(1)" />
+            </div>
             <div class="nav">
-              <button mat-icon-button (click)="go(-1)" [disabled]="index < 0"
-                      [appIconLabel]="'gameAnalysis.prev' | translate">
-                <mat-icon>chevron_left</mat-icon>
-              </button>
-              <span class="pos-label">{{ label }}</span>
-              <button mat-icon-button (click)="go(1)" [disabled]="index >= positions.length - 1"
-                      [appIconLabel]="'gameAnalysis.next' | translate">
-                <mat-icon>chevron_right</mat-icon>
-              </button>
-              <button mat-icon-button (click)="flipped = !flipped"
-                      [appIconLabel]="'gameAnalysis.flip' | translate">
-                <mat-icon>cached</mat-icon>
-              </button>
+              <app-move-nav keys [atStart]="index < 0" [atEnd]="index >= positions.length - 1" (first)="select(-1)" (previous)="go(-1)" (next)="go(1)" (last)="select(positions.length - 1)">
+                <span class="pos-label">{{ label }}</span>
+              </app-move-nav>
             </div>
           </div>
 
@@ -167,15 +162,18 @@ import { formatResult } from '../../shared/format/result';
   `,
   styles: [`
     .gad-container { max-width: min(var(--page-max-width), 96vw); margin: 16px auto; padding: 0 12px; }
-    .header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    h1 { margin: 0; font-size: 1.4rem; }
+    .header { display: flex; align-items: flex-start; gap: 4px; margin-left: -12px; }
+    .head-title { min-width: 0; padding-top: 6px; }
+    h1 { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; }
     .progress { display: flex; align-items: center; gap: 10px; margin: 10px 0; flex-wrap: wrap; }
     .progress mat-progress-bar { flex: 1 1 240px; }
     .body { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; }
     .board-col { flex: 1 1 320px; min-width: 0; max-width: 520px; }
+    .board-wrap { position: relative; }
     .nav { display: flex; align-items: center; gap: 4px; justify-content: center; margin-top: 6px; }
-    @media (max-width: 319.98px) { .nav { flex-wrap: wrap; } }
     .pos-label { min-width: 90px; text-align: center; font-variant-numeric: tabular-nums; }
+    @media (max-width: 359.98px) { .nav { gap: 0; --nav-finger: 44px; } .pos-label { flex: 1 1 0; min-width: 0; font-size: .9rem; } }
+    @media (max-width: 319.98px) { .nav { flex-wrap: wrap; } }
     .moves-col { flex: 1 1 260px; max-width: 420px; }
     /* Eine Zeile je Vollzug: Nr. | Weiß + Bewertung | Schwarz + Bewertung (wie der Zugbaum im Analysebrett). Neben dem
        Brett scrollt die Liste in sich und blendet unten aus, solange noch etwas kommt (DESIGN 5.3). */
@@ -244,7 +242,6 @@ export class GameAnalysisDetailComponent implements OnInit, OnDestroy {
   convergence: GameConvergence | null = null;
   positions: GameAnalysisPosition[] = [];
   loading = true;
-  flipped = false;
   /** Angezeigter Halbzug; -1 = Ausgangsstellung vor dem ersten Zug. */
   index = -1;
 
@@ -333,7 +330,7 @@ export class GameAnalysisDetailComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void { this.poll?.unsubscribe(); this.movesObserver?.disconnect(); }
 
-  shortcuts(): ShortcutId[] { return available([this.index > -1, 'previous'], [this.index < this.positions.length - 1, 'next']); }
+  shortcuts(): ShortcutId[] { return available([this.index > -1, 'first', 'previous'], [this.index < this.positions.length - 1, 'next', 'last']); }
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {
@@ -341,6 +338,8 @@ export class GameAnalysisDetailComponent implements OnInit, OnDestroy {
     const id = shortcutOf(e);
     if (id === 'previous') { this.go(-1); e.preventDefault(); }
     if (id === 'next') { this.go(1); e.preventDefault(); }
+    if (id === 'first') { this.select(-1); e.preventDefault(); }
+    if (id === 'last') { this.select(this.positions.length - 1); e.preventDefault(); }
   }
 
   select(ply: number): void { this.index = ply; }

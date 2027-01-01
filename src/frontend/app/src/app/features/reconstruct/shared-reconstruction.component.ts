@@ -22,6 +22,7 @@ import { AuthService } from '../../core/auth.service';
 import { formatResult } from '../../shared/format/result';
 import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 
 /**
  * Eine Zeile der geteilten Partie: ein Zug, eine erinnerte Stellung oder eine LÜCKE.
@@ -91,6 +92,29 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
   return rows;
 }
 
+/** Eine Tabellenzeile: ein voller Zug (Weiß und/oder Schwarz) oder eine Lücke/Stellung über die ganze Breite. */
+export interface SharedTableRow {
+  row?: SharedRow;
+  moveNo?: number | null;
+  white?: SharedRow;
+  black?: SharedRow;
+  notes: string[];
+}
+
+/** Halbzüge zu Vollzügen zusammenfassen; fehlt die Zugnummer, gehören nur Züge desselben Teils zusammen. */
+export function toTable(rows: SharedRow[]): SharedTableRow[] {
+  const table: SharedTableRow[] = [];
+  for (const row of rows) {
+    const notes = row.first && row.note ? [row.note] : [];
+    if (row.type !== 'move') { table.push({ row, notes }); continue; }
+    const last = table.at(-1);
+    const joins = !!row.black && !!last?.white && !last.black && last.moveNo === row.moveNo && (row.moveNo !== null || !row.first);
+    if (joins) { last!.black = row; last!.notes.push(...notes); }
+    else table.push({ moveNo: row.moveNo, [row.black ? 'black' : 'white']: row, notes });
+  }
+  return table;
+}
+
 /**
  * Die öffentliche Ansicht einer geteilten Rekonstruktion (Route <c>/r/:token</c>, ohne Anmeldung).
  *
@@ -105,7 +129,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
   selector: 'app-shared-reconstruction',
   standalone: true,
   imports: [CommonModule, MatButtonModule, MatCardModule, MatIconModule, MatProgressSpinnerModule,
-    TranslatePipe, ChessBoardComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent, MoveNavComponent, BoardTapComponent],
+    TranslatePipe, ChessBoardComponent, RouterLink, ShareUnavailableComponent, LoadErrorComponent, MoveNavComponent, BoardTapComponent, HelpHintComponent],
   template: `
     <div class="shared-page">
       @if (loading) {
@@ -137,8 +161,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
                 <span class="chip warn">{{ (game.gaps === 1 ? 'reconstruct.gapsOne' : 'reconstruct.gaps') | translate:{ count: game.gaps } }}</span>
               }
             </div>
-            <p class="muted small">{{ 'reconstruct.shared.intro' | translate }}
-              <span class="keys-hint">{{ 'reconstruct.shared.introKeys' | translate }}</span></p>
+            <p class="muted small">{{ 'reconstruct.shared.intro' | translate }}<span class="rh-nowrap keys-hint">&nbsp;<app-help-hint [text]="'reconstruct.shared.introKeys' | translate" /></span></p>
           </div>
 
           <div class="body">
@@ -161,14 +184,15 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
               @if (rows.length === 0) {
                 <p class="muted empty-line">{{ 'reconstruct.shared.nothing' | translate }}</p>
               }
-              @for (row of rows; track $index) {
+              @for (entry of table; track $index) {
+                @if (entry.row; as row) {
                 @if (row.type === 'gap') {
                   <div class="gap-row">
                     <mat-icon class="gap-icon">more_horiz</mat-icon>
                     <span class="muted">{{ 'reconstruct.gap.here' | translate }} — {{
-                      (rows[$index + 1]?.type === 'position' ? 'reconstruct.shared.gapToPosition' : 'reconstruct.shared.gapToMoves') | translate }}</span>
+                      (table[$index + 1]?.row?.type === 'position' ? 'reconstruct.shared.gapToPosition' : 'reconstruct.shared.gapToMoves') | translate }}</span>
                   </div>
-                } @else if (row.type === 'position') {
+                } @else {
                   <div class="pos-row" [class.current]="isCurrent(row)" (click)="show(row)">
                     <mat-icon>grid_on</mat-icon>
                     <span>{{ 'reconstruct.shared.position' | translate }}</span>
@@ -176,17 +200,21 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
                       <span class="chip warn">{{ 'reconstruct.unsure' | translate }}</span>
                     }
                   </div>
-                  @if (row.note) { <div class="muted note">{{ row.note }}</div> }
-                } @else {
-                  <span class="move" [class.current]="isCurrent(row)" [class.unsure]="!row.certain"
-                        (click)="show(row)">
-                    @if (row.moveNo !== null && row.moveNo !== undefined) {
-                      <span class="no">{{ row.moveNo }}{{ row.black ? '…' : '.' }}</span>
-                    }
-                    {{ sanShown(row.san) }}
-                  </span>&ngsp;<!-- Umbruchstelle: Ohne das Leerzeichen liefe die ganze Partie in einer Zeile aus der Liste. -->
-                  @if (row.first && row.note) { <div class="muted note">{{ row.note }}</div> }
                 }
+                } @else {
+                  <div class="move-row">
+                    <span class="no">@if (entry.moveNo) {{{ entry.moveNo }}.}</span>
+                    @for (half of [entry.white, entry.black]; track $index) {
+                      @if (half) {
+                        <span class="cell"><span class="move" [class.current]="isCurrent(half)" [class.unsure]="!half.certain"
+                              (click)="show(half)">{{ sanShown(half.san) }}</span></span>
+                      } @else if ($first) {
+                        <span class="cell muted">…</span>
+                      }
+                    }
+                  </div>
+                }
+                @for (note of entry.notes; track $index) { <div class="muted note">{{ note }}</div> }
               }
             </div>
             </div>
@@ -217,6 +245,7 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
     .chip { font-size: 0.75rem; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, currentColor 10%, transparent); }
     .chip.ok { background: color-mix(in srgb, var(--rh-success) 18%, transparent); }
     .chip.warn { background: color-mix(in srgb, var(--rh-warn) 22%, transparent); }
+    :host-context(html.eink) .chip { border: 1px solid currentColor; }
     .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .small { font-size: 0.85rem; }
     .body { display: flex; gap: 16px; align-items: stretch; }
@@ -238,7 +267,8 @@ export function buildRows(parts: SharedReconstructionPart[]): SharedRow[] {
     .move:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
     .move.current { background: color-mix(in srgb, var(--rh-accent) 28%, transparent); font-weight: 600; }
     .move.unsure { font-style: italic; opacity: 0.85; }
-    .move .no { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); margin-right: 2px; }
+    .move-row { display: grid; grid-template-columns: 2.6em minmax(0, 1fr) minmax(0, 1fr); max-width: 420px; }
+    .move-row .no { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-variant-numeric: tabular-nums; }
     .gap-row, .pos-row { display: flex; align-items: center; gap: 6px; margin: 6px 0; line-height: 1.4; }
     .gap-row { padding: 6px 8px; border: 1px dashed color-mix(in srgb, currentColor 35%, transparent); border-radius: 8px; }
     .pos-row { cursor: pointer; padding: 2px 4px; border-radius: 4px; }
@@ -283,6 +313,7 @@ export class SharedReconstructionComponent implements OnInit {
   /** Netz/5xx: „Erneut versuchen“ statt „gibt es nicht“. */
   loadFailed = false;
   rows: SharedRow[] = [];
+  table: SharedTableRow[] = [];
   /** Die anspringbaren Zeilen (alles außer den Lücken) — sie tragen eine Stellung. */
   steps: SharedRow[] = [];
   stepIndex = 0;
@@ -309,6 +340,7 @@ export class SharedReconstructionComponent implements OnInit {
       next: game => {
         this.game = game;
         this.rows = buildRows(game.parts);
+        this.table = toTable(this.rows);
         this.steps = this.rows.filter(r => r.type !== 'gap' && !!r.fen);
         this.stepIndex = 0;
         this.loading = false;

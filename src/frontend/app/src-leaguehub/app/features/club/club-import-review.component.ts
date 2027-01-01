@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
+import { AuthService } from '@rh/core/auth.service';
 import { ClubClient } from '../../core/club-api.service';
 import { ClubImportResult, ImportGameDecision, MineCopy, RosterPerson } from '../../core/club.models';
 import { AUTO_MINE_MAX_GAMES, autoMineApplies, readAutoMine, withPlayers, writeAutoMine } from '../../core/auto-my-games';
 import { reasonText } from '../../core/club-format';
 import { ClubContextService } from '../../core/club-context.service';
 import { boardResult, de } from '../../core/league-format';
-import { ImportReview, ReviewFilter, ReviewGame, ReviewSide, SideKey, included, needsLook, optionalGame, pairingText, quickPicks, reviewStatus } from './import-review';
+import { ImportReview, ReviewFilter, ReviewGame, ReviewSide, SideKey, included, needsLook, optionalGame, pairingText, quickPicks, reviewStatus, unnamed } from './import-review';
 import { PlayerSearchComponent } from './player-search.component';
 
 interface Editing { index: number; side: SideKey; text: string }
@@ -20,7 +22,7 @@ interface Editing { index: number; side: SideKey; text: string }
   selector: 'lh-club-import-review',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PlayerSearchComponent],
+  imports: [PlayerSearchComponent, RouterLink],
   template: `
     <div class="review-head">
       <p><b>{{ review.counts().total }} {{ review.counts().total === 1 ? 'Partie' : 'Partien' }} gelesen</b> — {{ review.counts().take }} {{ review.counts().take === 1 ? 'wird' : 'werden' }} importiert,
@@ -51,7 +53,7 @@ interface Editing { index: number; side: SideKey; text: string }
               <td class="num yr">{{ r.game.year ?? '–' }}</td>
               <td class="small event" [attr.title]="r.game.event">{{ r.game.event ?? '' }}
                 @if (!r.game.error && r.game.pairings?.length) {
-                  <select class="pairing-pick" [attr.aria-label]="'Ligapaarung von Partie ' + r.game.index" [disabled]="isSaved(r)"
+                  <select class="pairing-pick" [attr.aria-label]="'Ligapaarung von Partie ' + r.game.index" [disabled]="isSaved(r)" [attr.title]="pairingTitle(r)"
                           [class.set]="r.pairingId != null" (change)="pairing(r, $any($event.target).value)">
                     <option value="" [selected]="r.pairingId == null">keine Ligapartie</option>
                     @for (p of r.game.pairings; track p.id) {
@@ -69,7 +71,7 @@ interface Editing { index: number; side: SideKey; text: string }
                   @if (r[k].changed || (r[k].raw && r[k].name !== r[k].raw && !r[k].replace)) {
                     <span class="small muted raw">im PGN: {{ r[k].raw || '?' }}</span>
                   }
-                  @if (!r.game.error && !isSaved(r) && quickPicks(r[k]).length) {
+                  @if (!r.game.error && !r.game.duplicate && !isSaved(r) && quickPicks(r[k]).length) {
                     <span class="quick-pick small"><span class="muted">Meintest du</span>
                       @for (c of quickPicks(r[k]); track c.name + (c.fide ?? '')) {
                         <button type="button" class="btn-chip" (click)="quick(r, k, c)"
@@ -84,7 +86,10 @@ interface Editing { index: number; side: SideKey; text: string }
               <td class="small st">@if (isSaved(r)) { <span class="ok-text saved">gespeichert</span> }
                 @else if (isIn(r)) { <span class="ok-text">wird importiert</span> }
                 @else if (status(r).importable) { <span class="muted">{{ optional(r) ? 'nicht in Liga — anhaken zum Hinzufügen' : 'abgewählt' }}</span> }
-                @else { <span class="muted">{{ reason(status(r).reason!, r.game.duplicateId) }}</span> }</td>
+                @else { <span class="muted">{{ reason(status(r).reason!) }}</span>
+                  @if (canOpenExisting && status(r).reason === 'duplicate' && r.game.duplicateId) {
+                    <a class="btn-link dup-open" [routerLink]="['/verein']" [queryParams]="{ bearbeiten: r.game.duplicateId }">Partie öffnen</a>
+                  } }</td>
             </tr>
             @if (editing(); as e) {
               @if (e.index === r.game.index) {
@@ -109,7 +114,9 @@ interface Editing { index: number; side: SideKey; text: string }
                         durch „{{ anon }}“ ersetzen
                       </label>
                     </div>
-                    @if (remembers) {
+                    @if (r[e.side].placeholder) {
+                      <p class="small muted">Gilt nur für diese Partie — „{{ r[e.side].raw }}“ steht in jeder Partie für ein anderes Mitglied.</p>
+                    } @else if (remembers) {
                       <p class="small muted">Gilt auch für alle anderen Partien mit „{{ r[e.side].raw || '?' }}“ — und wird beim Import
                         gemerkt: das nächste Mal ordnet LeagueHub den Namen von selbst so zu.</p>
                     } @else {
@@ -178,6 +185,9 @@ export class ClubImportReviewComponent {
   private readonly clubCtx = inject(ClubContextService);
   /** Der Name anonymisierter Spieler — der des Vereins (bzw. des Teilen-Links), 0.698.0. */
   get anon(): string { return this.clubCtx.anonName(); }
+  private readonly auth = inject(AuthService);
+  /** Link auf die schon vorhandene Partie: nur mit Leserecht, nie über einen Teilen-Link. */
+  get canOpenExisting(): boolean { return this.remembers && this.auth.has('league.view'); }
   readonly de = de;
   readonly reason = reasonText;
   readonly status = reviewStatus;
@@ -259,6 +269,7 @@ export class ClubImportReviewComponent {
     if (s.league && s.lastNameOnly) return { text: 'nur Nachname — prüfen', ok: false, warn: true };
     if (s.league) return { text: (s.club ? `${this.anon}, nicht ersetzt` : 'Ligaspieler') + kept, ok: !s.club, warn: s.club };
     if (s.mega) return { text: 'nicht in Liga' + kept, ok: false, warn: false };
+    if (unnamed(s)) return { text: 'ohne Namen', ok: false, warn: false };
     return { text: needsLook(s) ? 'nicht erkannt' : '', ok: false, warn: true };
   }
 
@@ -280,6 +291,12 @@ export class ClubImportReviewComponent {
 
   readonly quickPicks = quickPicks;
   readonly pairingText = pairingText;
+
+  /** Das geschlossene Feld kürzt — der volle Text der gewählten Paarung steht im Tooltip. */
+  pairingTitle(r: ReviewGame): string | null {
+    const p = r.game.pairings?.find(x => x.id === r.pairingId);
+    return p ? pairingText(p) : null;
+  }
 
   /** Ligapaarung gewählt (0.678.0) — setzt die noch nicht angefassten Spieler aus der Paarung. */
   pairing(r: ReviewGame, value: string): void {

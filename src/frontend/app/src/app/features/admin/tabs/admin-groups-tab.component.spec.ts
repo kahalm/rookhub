@@ -355,9 +355,17 @@ describe('AdminGroupsTabComponent – Darstellung', () => {
     expect(el.querySelector('.member-panel')).toBeNull();
     // d13: gesperrtes „Anlegen“ nennt den Grund; mit Namen ist er weg
     expect(el.querySelector('.group-create .why')!.textContent).toContain('ebooks.collection.needName');
+    // d16-rk-admin-gruppen-sperrgrund-abseits: der Grund steht direkt unter seinem Knopf, nicht am anderen Zeilenende
+    el.style.cssText = 'display: block; width: 1200px';
+    const button = el.querySelector('.group-create button')!.getBoundingClientRect();
+    const why = el.querySelector('.group-create .why')!.getBoundingClientRect();
+    expect(why.top).toBeGreaterThanOrEqual(button.bottom);
+    expect(Math.abs(why.left - button.left)).toBeLessThanOrEqual(8);
+    expect(button.left).withContext('Knopf bleibt rechts der Felder').toBeGreaterThan(el.querySelector('.group-desc-field')!.getBoundingClientRect().right);
     fixture.componentInstance.newGroupName.set('Jugend');
     fixture.detectChanges();
     expect(el.querySelector('.group-create .why')).toBeNull();
+    expect(el.querySelector('.group-create button')!.getBoundingClientRect().left).withContext('Knopf springt beim Tippen nicht').toBe(button.left);
 
     fixture.componentInstance.selectGroup(fixture.componentInstance.groups()[0]);
     fixture.detectChanges();

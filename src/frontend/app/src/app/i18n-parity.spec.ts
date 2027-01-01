@@ -186,6 +186,15 @@ describe('i18n Sprachdateien', () => {
     }
   });
 
+  it('E-Book-Brett: vor dem Gedankenstrich der Statuszeile ein geschütztes Leerzeichen, in jeder Sprache', async () => {
+    for (const lang of SUPPORTED_LANGS) {
+      const all = await load(lang);
+      for (const key of ['ebooks.board.yourMoveWhite', 'ebooks.board.yourMoveBlack', 'ebooks.reader.yourMove', 'ebooks.board.notSolvable', 'ebooks.board.calcHint']) {
+        expect(all[key] ?? '').withContext(`${lang} ${key}`).not.toMatch(/ [—–]/);
+      }
+    }
+  });
+
   /** DESIGN 5.13: „(z.“ am Zeilenende, „B. 12345)“ in der nächsten; „0 =“ getrennt von „nie.“ */
   it('de: „z. B.“ und in allen Sprachen „0 = nie“ mit geschütztem Leerzeichen', async () => {
     const nbsp = String.fromCharCode(160);
@@ -320,6 +329,14 @@ describe('i18n Sprachdateien', () => {
     for (const k of ['games.mistakes.collection.title', 'games.mistakes.collection.button', 'games.mistakes.collection.hint'])
       expect(de[k]).not.toContain('Saison');
     expect(en['games.mistakes.collection.title']).not.toMatch(/league\/season/i);
+  });
+
+  // Auch gebeugt („Lichessu“, „Lichessen“) — nur die Adresse lichess.org bleibt klein.
+  it('„Lichess“ groß geschrieben, nur die Adresse lichess.org klein (alle Sprachen)', async () => {
+    for (const lang of SUPPORTED_LANGS) {
+      const bad = Object.entries(await load(lang)).filter(([, v]) => /(?<![\w./-])lichess(?!\.org)/.test(v)).map(([k]) => k);
+      expect(bad).withContext(lang).toEqual([]);
+    }
   });
 
   /**

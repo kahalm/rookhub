@@ -8,7 +8,9 @@ import { TournamentPlayer, TournamentTeam } from '@rh/core/models';
 import { PLAYER_COLUMNS, TEAM_COLUMNS } from './tournament-table.util';
 import { TournamentTablesComponent } from './tournament-tables.component';
 import { setDarkTheme, textContrast } from '@rh/testing/contrast';
+import { setEinkActive } from '@rh/core/eink';
 import { inFrame } from '@rh/testing/phone-frame';
+import { useRealTranslations } from '@rh/testing/real-translations';
 import { flexAlign } from '@rh/testing/flex-align';
 
 describe('TournamentTablesComponent', () => {
@@ -938,4 +940,25 @@ describe('TournamentTablesComponent', () => {
       }
     });
   }
+
+  it('E-Ink, 480 × 640: die Beschriftung des gefüllten Suchfelds berührt die Linie unter den Reitern nicht (d16)', async () => {
+    await useRealTranslations('de');
+    liga();
+    fixture.detectChanges();
+    await type('zzzzqx');
+    field()!.dispatchEvent(new Event('focus'));
+    await new Promise(r => setTimeout(r, 50));
+    fixture.detectChanges();
+    const gap = (root: HTMLElement) => root.querySelector('.player-search .mdc-floating-label')!.getBoundingClientRect().top
+      - root.querySelector('.mat-mdc-tab-label-container')!.getBoundingClientRect().bottom;
+    const before = inFrame(fixture.nativeElement, 480, root => root.querySelector('.player-tools')!.getBoundingClientRect().height, 640);
+    setEinkActive(true);
+    try {
+      inFrame(fixture.nativeElement, 480, root => {
+        expect(root.querySelector('.player-search .mdc-floating-label--float-above')).not.toBeNull();
+        expect(gap(root)).toBeGreaterThanOrEqual(3);
+        expect(root.querySelector('.player-tools')!.getBoundingClientRect().height - before).withContext('nur im Modus, 8 px').toBeCloseTo(8, 0);
+      }, 640);
+    } finally { setEinkActive(false); }
+  });
 });

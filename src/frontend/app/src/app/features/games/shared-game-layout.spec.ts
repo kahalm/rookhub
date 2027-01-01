@@ -157,10 +157,38 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
       expect(m.r.width).toBeLessThanOrEqual(280);
     });
 
+    for (const width of [1366, 1920]) {
+      it(`${width} px: mit Sperrgrund steht „Partie analysieren“ 8 px neben beiden Nachbarn`, () => {
+        const m = measure(width, btn('room', 220) + `<div class="analyze-wrap"><button class="analyze" style="min-width:181px;height:40px">x</button>${REASON}</div>` + btn('sum', 230),
+          q => ({ l: q('.room'), b: q('.analyze'), r: q('.sum'), reason: q('.analyze-no-engine') }));
+        expect(m.b.left - m.l.right).toBeCloseTo(8, 0);
+        expect(m.r.left - m.b.right).toBeCloseTo(8, 0);
+        expect(m.reason.height).toBeLessThanOrEqual(2 * 12 * 1.6);
+      });
+    }
+
     it('820 px: der wartende Status steht auf der Mitte der Knöpfe', () => {
       const m = measure(820, btn('blind', 148) + '<span class="wait" style="display:inline-block;height:18px">Zusammenfassung …</span>',
         q => ({ b: q('.blind'), w: q('.wait') }));
       expect(Math.abs((m.b.top + m.b.bottom) / 2 - (m.w.top + m.w.bottom) / 2)).toBeLessThanOrEqual(1);
+    });
+
+    it('390 px: steht nur „Zusammenfassung anfordern“ im Kopf, rückt das Symbol neben das ⋮; mit weiterem Knopf bleibt es darunter', () => {
+      const SUM = '<app-club-summary-link style="display:contents"><button class="summary-request compact" style="width:44px;height:44px;padding:0;border:0">✦</button></app-club-summary-link>';
+      const at = (actions: string, width = 390) => measure(width, actions, (q, root) => {
+        // Der Knopf gehört einer Kind-Komponente und trägt deren Kennung, nicht die der Partieseite.
+        const sum = root.querySelector('.summary-request')!;
+        sum.getAttributeNames().filter(n => n.startsWith('_ngcontent')).forEach(n => sum.removeAttribute(n));
+        return { sum: q('.summary-request'), menu: q('.game-menu'), title: q('.players'), main: q('.header-main'), header: q('.header') };
+      });
+      const mid = (r: DOMRect) => (r.top + r.bottom) / 2;
+      const alone = at(btn('blind wide-only', 148) + SUM);
+      expect(Math.abs(mid(alone.sum) - mid(alone.menu))).toBeLessThanOrEqual(5);
+      expect(alone.main.right).toBeLessThanOrEqual(alone.sum.left);
+      expect(alone.header.bottom - alone.main.bottom).withContext('keine 44-px-Zeile unter dem Titel').toBeLessThanOrEqual(20);
+      const withMore = at(SUM + btn('mistakes', 200));
+      expect(withMore.sum.top).toBeGreaterThanOrEqual(withMore.main.bottom);
+      expect(at(SUM, 300).sum.top).withContext('unter 320 px').toBeGreaterThanOrEqual(at(SUM, 300).main.bottom - 8);
     });
 
     it('1366 px, vier Knöpfe: Titel einzeilig, ⋮ auf seiner Höhe, alle Knöpfe in einer Zeile', () => {
@@ -199,6 +227,97 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
         expect(m.b.top).toBeGreaterThanOrEqual(m.menu.bottom);
       });
     }
+  });
+
+  describe('Brett, Zugliste und Kästen im echten Fenster (d16)', () => {
+    /** Seite mit Brettspalte (Werkzeugzeile 24 px + Brett + Leiste 44 px), langer Zugliste und drei Kästen. */
+    function page<T>(width: number, read: (q: (s: string) => DOMRect, root: HTMLElement) => T, o: { training?: boolean; finger?: boolean } = {}): T {
+      const main = o.training ? '<div class="train-section"><app-mistakes-trainer style="display:block;height:200px"></app-mistakes-trainer></div>'
+        : '<div class="moves-section"><app-move-list><div class="last" style="height:1800px"></div></app-move-list></div>';
+      const cleanup = mountWithComponentStyles(SharedGameComponent, `<div class="shared-page"><div class="viewer"><div class="header"><a class="back" style="display:block;width:48px;height:48px"></a><div class="header-main"><span class="players">A – B</span></div>
+        <div class="header-actions"><app-club-summary-link><button class="summary-request compact" style="width:44px;height:44px"></button></app-club-summary-link>
+          ${o.training ? '' : '<button class="mistakes" style="height:40px">Fehler</button>'}<button class="game-menu" style="width:48px;height:48px"></button></div></div>
+        <div class="recap" style="height:60px"></div>
+        <div class="body${o.training ? ' training' : ''}">
+          <div class="board-section"><div class="board-wrap"><div style="height:calc(var(--board-size) + 24px)"></div></div><div class="nav" style="height:44px"></div></div>${main}
+          <div class="side-section"><div class="review-slot" style="height:900px">a</div><div class="pr-slot" style="height:60px">b</div><div class="similar-slot" style="height:60px">c</div></div>
+        </div></div></div>`);
+      try {
+        const host = document.querySelector('.shared-page')!.parentElement as HTMLElement;
+        return inFrame(host, width, root => {
+          root.ownerDocument.body.style.margin = '0';
+          return read(s => root.querySelector(s)!.getBoundingClientRect(), root);
+        }, 900, o.finger);
+      } finally { cleanup(); }
+    }
+
+    for (const width of [820, 1366, 1920, 2560]) {
+      it(`${width} px: die Zugliste reicht bis zur Unterkante der Brettspalte und rollt in sich`, () => {
+        const m = page(width, (q, root) => ({ moves: q('.moves-section'), board: q('.board-section'),
+          rolls: root.querySelector('.moves-section')!.scrollHeight > root.querySelector('.moves-section')!.clientHeight }));
+        expect(m.moves.top).toBeCloseTo(m.board.top, 0);
+        expect(Math.abs(m.moves.bottom - m.board.bottom)).toBeLessThanOrEqual(1);
+        expect(m.rolls).toBeTrue();
+      });
+    }
+
+    it('820 px: die Zugliste endet an der Kante der Kästen darunter', () => {
+      const m = page(820, q => ({ moves: q('.moves-section'), box: q('.similar-slot') }));
+      expect(Math.abs(m.moves.right - m.box.right)).toBeLessThanOrEqual(2);
+    });
+
+    for (const [width, last] of [[1366, '.review-slot'], [1920, '.review-slot'], [2560, '.similar-slot']] as const) {
+      for (const finger of [false, true]) {
+        it(`${width} px, ${finger ? 'überlagerter' : 'klassischer'} Rollbalken: die Kästen enden an der Inhaltskante`, () => {
+          const m = page(width, (q, root) => ({ box: q(last), recap: q('.recap'), viewer: q('.viewer'), side: q('.side-section'),
+            over: root.querySelector('.side-section')!.scrollWidth - root.querySelector('.side-section')!.clientWidth }), { finger });
+          expect(Math.abs(m.box.right - m.recap.right)).toBeLessThanOrEqual(2);
+          expect(m.side.right).toBeLessThanOrEqual(m.viewer.right);
+          expect(m.over).toBeLessThanOrEqual(0);
+        });
+      }
+    }
+
+    it('390 px: Kästen fluchten mit dem Hauptknopf, unter dem letzten Zug bleiben 16 px, kein eigener Rollkasten', () => {
+      const m = page(390, (q, root) => ({ box: q('.review-slot'), btn: q('.mistakes'), sum: q('.summary-request'), last: q('.last'), moves: q('.moves-section'), viewer: q('.viewer'),
+        overflow: getComputedStyle(root.querySelector('.moves-section')!).overflowY, width: root.ownerDocument.documentElement.scrollWidth }));
+      expect(m.box.left).toBeCloseTo(m.sum.left, 0);
+      expect(m.box.right).toBeCloseTo(m.btn.right, 0);
+      expect(m.viewer.bottom - m.last.bottom).toBeGreaterThanOrEqual(16);
+      expect(m.moves.height).toBeGreaterThanOrEqual(1800);
+      expect(m.overflow).toBe('visible');
+      expect(m.width).toBe(390);
+    });
+
+    it('390 px im Training: Trainer mit Abstand zum Kartenrand, „Zusammenfassung anfordern“ erst nach dem Beenden wieder da', () => {
+      const m = page(390, q => ({ trainer: q('app-mistakes-trainer'), viewer: q('.viewer'), sum: q('.summary-request'), header: q('.header'), main: q('.header-main') }), { training: true });
+      expect(m.trainer.left - m.viewer.left).toBeGreaterThanOrEqual(12);
+      expect(m.viewer.right - m.trainer.right).toBeGreaterThanOrEqual(12);
+      expect(m.viewer.bottom - m.trainer.bottom).toBeGreaterThanOrEqual(12);
+      expect(m.sum.width).toBe(0);
+      expect(m.header.right - m.main.right).withContext('kein Platz für den ausgeblendeten Knopf').toBeCloseTo(52, 0);
+      expect(page(390, q => q('.summary-request').width)).toBe(44);
+      expect(page(1366, q => q('.summary-request').width, { training: true })).withContext('breit bleibt er').toBe(44);
+    });
+
+    it('Zugleiste: Anfang, zurück, vor, Ende, Engine, „+“, ⋮ — am Handy nicht breiter als das Brett', () => {
+      const names = ['start', 'prev', 'next', 'end'].map(n => `<button class="mat-mdc-icon-button nav-${n}" style="height:40px"></button>`).join('')
+        + '<button class="mat-mdc-icon-button live-toggle" style="width:40px;height:40px"></button><app-mark-position-button class="nav-mark"><button style="width:36px;height:40px"></button></app-mark-position-button>'
+        + '<app-position-menu class="nav-menu"><button style="width:36px;height:40px"></button></app-position-menu>';
+      const cleanup = mountWithComponentStyles(SharedGameComponent, `<div class="viewer"><div class="board-section"><div class="nav">${names}</div></div></div>`);
+      try {
+        const host = document.querySelector('.viewer')!.parentElement as HTMLElement;
+        for (const width of [390, 1366]) {
+          const m = inFrame(host, width, root => {
+            const nav = root.querySelector('.nav')!;
+            return { order: Array.from(nav.children).sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left)
+              .map(e => e.className.replace('mat-mdc-icon-button ', '')), over: nav.scrollWidth - nav.clientWidth };
+          });
+          expect(m.order).toEqual(['nav-start', 'nav-prev', 'nav-next', 'nav-end', 'live-toggle', 'nav-mark', 'nav-menu']);
+          expect(m.over).toBeLessThanOrEqual(0);
+        }
+      } finally { cleanup(); }
+    });
   });
 
   it('d15-rk-partieseite-seitenspalte-ohne-scrollhinweis: Schatten in Kartenfarbe ab 1280 px, darunter keiner', () => {
@@ -282,7 +401,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
     expect(wide).toContain('.body.training { grid-template-columns: var(--board-size) calc(var(--moves-width) + 2 * var(--side-width) + 40px); }');
     expect(wide.indexOf('.body.training {')).toBeGreaterThan(wide.indexOf('.body {'));
     const mobile = blockOf(css, '@media (max-width: 768px)');
-    expect(mobile).toMatch(/\.train-section \{ ?flex: 0 0 auto; max-width: none; ?\}/);
+    expect(mobile).toMatch(/\.train-section \{ ?flex: 0 0 auto; max-width: none; padding: 0 16px; ?\}/);
   });
 
   it('a1-rk-recap-zeilenlaenge: „Kurz erzählt" bricht nach ~75 Zeichen um', () => {

@@ -258,7 +258,7 @@ export class ApiTokensComponent implements OnInit {
   openCreateDialog(): void {
     // Statt 3-fach verschachtelter subscribes: ein flacher Strom
     // Create-Dialog → POST → Show-Dialog → Liste neu laden.
-    this.dialog.open(CreateTokenDialogComponent, { width: '420px', maxWidth: '95vw' })
+    this.dialog.open(CreateTokenDialogComponent, { width: '420px', maxWidth: '94vw' })
       .afterClosed().pipe(
         filter(result => !!result),
         switchMap(result => this.http.post<ApiTokenCreated>('/api/profile/tokens', result).pipe(
@@ -269,7 +269,7 @@ export class ApiTokensComponent implements OnInit {
         )),
         switchMap(t => {
           ShowTokenDialogComponent.pendingToken = t.rawToken;
-          return this.dialog.open(ShowTokenDialogComponent, { width: '520px', maxWidth: '95vw', disableClose: true })
+          return this.dialog.open(ShowTokenDialogComponent, { width: '520px', maxWidth: '94vw', disableClose: true })
             .afterClosed();
         }),
       ).subscribe(() => this.load());

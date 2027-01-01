@@ -652,7 +652,7 @@ describe('ClubScanPageComponent', () => {
     fixture.detectChanges();
     const choices = Array.from(el.querySelectorAll('.merge-list button')) as HTMLButtonElement[];
     expect(choices.length).toBe(1);                                                  // nicht sich selbst
-    expect(choices[0].textContent).toContain('#9 · Florian – Frank · 70 Halbzüge');
+    expect(choices[0].textContent).toContain('#9 · Florian – Frank · 35\xa0Züge');
     const before = api.scan.calls.count();
     choices[0].click();
     flushMicrotasks();

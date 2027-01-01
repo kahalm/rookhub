@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { ClubClient } from '../../core/club-api.service';
 import { boardResult } from '../../core/league-format';
 import { PlayerSearchComponent } from './player-search.component';
@@ -58,6 +58,7 @@ import { ScanHeaderForm, SIDES } from './scan-header-form';
               <option [value]="p.id" [selected]="form().pairingId() === p.id">{{ form().pairingText(p) }}</option>
             }
           </select>
+          @if (chosenPairing(); as p) { <span class="small muted pairing-full" aria-hidden="true">{{ form().pairingText(p) }}</span> }
         </label>
       }
     </div>
@@ -83,6 +84,7 @@ export class ClubSideFormComponent {
   readonly anon = input.required<string>();
   readonly clubName = input.required<string>();
 
+  readonly chosenPairing = computed(() => this.form().pairings().find(p => p.id === this.form().pairingId()));
   readonly results = ['1-0', '0-1', '1/2-1/2', '*'];
   readonly boardResult = boardResult;
   readonly sides = SIDES;

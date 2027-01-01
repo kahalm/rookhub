@@ -12,6 +12,8 @@ import { RepertoireService } from '../../../core/repertoire.service';
 import { AuthService } from '../../../core/auth.service';
 import { inFrame } from '../../../testing/phone-frame';
 import { useRealTranslations } from '../../../testing/real-translations';
+import { expectWholeTileClickable } from '../../../testing/tile-hit';
+import { setDarkTheme, textContrast } from '../../../testing/contrast';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 const AFTER_E4_C5 = 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2';
@@ -100,6 +102,31 @@ describe('Stellungssuche am Analysebrett (Reiter)', () => {
     expect(el.querySelectorAll('.plt-close').length).toBe(2);
     expect(el.querySelector('app-position-books')).not.toBeNull();
     expect(el.querySelector('app-position-repertoires')).toBeNull();
+  });
+});
+
+describe('Stellungssuche: Knopfreihe', () => {
+  it('Symbolabstand wie an jedem Rahmenknopf (8 px); offene Reiter heben ihren Knopf hervor, auf E-Ink mit Innenrahmen', () => {
+    setup();
+    const f = TestBed.createComponent(PositionLookupTabsComponent);
+    f.componentRef.setInput('fen', AFTER_E4_C5);
+    f.componentInstance.open('reps'); f.componentInstance.open('books');
+    f.detectChanges();
+    const buttons = Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.plt-btn'));
+    expect(buttons.map(b => getComputedStyle(b.querySelector('mat-icon')!).marginRight)).toEqual(['8px', '8px', '8px']);
+    const CLEAR = 'rgba(0, 0, 0, 0)';
+    expect(buttons.map(b => getComputedStyle(b).backgroundColor !== CLEAR)).toEqual([true, false, true]);
+    const was = setDarkTheme(false);
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        expect(textContrast(buttons[0])).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(4.5);
+      }
+    } finally { setDarkTheme(was); }
+    document.documentElement.classList.add('eink');
+    try {
+      expect(buttons.map(b => getComputedStyle(b).boxShadow.includes('inset'))).toEqual([true, false, true]);
+    } finally { document.documentElement.classList.remove('eink'); }
   });
 });
 
@@ -209,6 +236,38 @@ describe('PositionGamesComponent', () => {
     f.detectChanges();
     expect(f.nativeElement.querySelectorAll('.pg-list li').length).toBe(40);
     expect(f.nativeElement.querySelector('.pg-guess')).not.toBeNull();   // ungerechnete → Punktepartie
+  }));
+
+  it('ganze Trefferzeile klickbar, am Touch-Gerät mindestens 44 px; das Lichess-Symbol bleibt ein eigenes Ziel', fakeAsync(() => {
+    setup();
+    const f = TestBed.createComponent(PositionGamesComponent);
+    f.componentRef.setInput('fen', AFTER_E4_C5);
+    f.detectChanges();
+    tick(GAMES_DEBOUNCE_MS + 10);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    const check = (finger: boolean) => inFrame(el, 390, root => {
+      const r = root.querySelector('.pg-list li')!;
+      expect(r.scrollWidth).toBeLessThanOrEqual(r.clientWidth);
+      return [r.getBoundingClientRect().height, root.querySelector('.pg-ext')?.getBoundingClientRect().height ?? 0];
+    }, 844, finger);
+    const rows = el.querySelectorAll('.pg-list li');
+    expectWholeTileClickable(rows[0], rows[0].querySelector('a.pg-players')!);
+    expect(rows[1].classList).withContext('Partie ohne Ziel').not.toContain('rh-tile');
+    expect(check(true)[0]).toBeGreaterThanOrEqual(44);
+    inFrame(el, 390, root => {
+      const row = root.querySelector('.pg-list li')!, name = row.querySelector('.pg-players')!;
+      expect(name.getBoundingClientRect().width).withContext('ohne Symbol gehört dem Namen die ganze Zeile').toBeCloseTo(row.getBoundingClientRect().width, 0);
+    }, 844, true);
+
+    f.componentInstance.setSource('lichess');
+    tick(GAMES_DEBOUNCE_MS + 10);
+    f.detectChanges();
+    const row = el.querySelector('.pg-list li')!;
+    expectWholeTileClickable(row, row.querySelector('a.pg-players')!);
+    const [height, ext] = check(true);
+    expect(ext).toBeGreaterThanOrEqual(44);
+    expect(height).withContext('Symbol neben beiden Textzeilen').toBeLessThanOrEqual(56);
   }));
 
   it('Lichess über den vorhandenen Explorer, mit Stufen/Tempo und Link in RookHub', fakeAsync(() => {

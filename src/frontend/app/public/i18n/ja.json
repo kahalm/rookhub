@@ -97,7 +97,10 @@
     "unit": {
       "h": "時間",
       "w": "週",
-      "mo": "か月"
+      "mo": "か月",
+      "hOne": "時間",
+      "wOne": "週",
+      "moOne": "か月"
     }
   },
   "apiErrors": {
@@ -308,7 +311,7 @@
       "grantsTitle": "誰がカタログを見られますか？",
       "grantsHint": "選択したユーザーとグループのメンバーは、あなたのコースとレパートリーの一覧を見て、個別にリクエストできます。",
       "grantedUsers": "アクセスできるユーザー",
-      "searchHint": "名前、chess.com、lichess、FIDE …",
+      "searchHint": "名前、chess.com、Lichess、FIDE …",
       "noGrantedUsers": "個別ユーザーはまだいません。",
       "noResults": "一致するものはありません。",
       "add": "アクセスを許可",
@@ -536,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "Chessableキュー",
-      "count": "進行中のインポート{{count}}件",
-      "countOne": "進行中のインポート{{count}}件",
       "view": "すべて表示",
-      "heading": "進行中のChessableインポート",
       "cancel": "インポートを中止",
       "cancelConfirm": "「{{name}}」（{{user}}）のインポートを中止しますか？",
       "cancelFailed": "インポートを中止できませんでした。"
@@ -562,7 +562,7 @@
     "pinnedCourses": {
       "title": "ピン留めしたコース",
       "subtitle": "ピン留め{{count}}個",
-      "empty": "コースをピン留めすると（コースページの📌）、ここからすぐに始められます。",
+      "empty": "コースをピン留めすると（コースページで）、ここからすぐに始められます。",
       "viewAll": "すべてのコース"
     },
     "leaderboards": {
@@ -739,7 +739,7 @@
     "lichessUsername": "Lichess ユーザー名",
     "saving": "保存中...",
     "saved": "プロフィールを保存しました",
-    "loadFailed": "プロフィールを読み込めませんでした。下の端末設定は接続なしでも使えます。",
+    "loadFailed": "プロフィールを読み込めませんでした。端末設定は接続なしでも使えます。",
     "saveFailed": "プロフィールの保存に失敗しました",
     "searchFailed": "検索に失敗しました",
     "chessResultsApplied": "ChessResults のデータを適用しました",
@@ -1205,8 +1205,8 @@
       "tab": "チャレンジ",
       "inbox": "受信",
       "sent": "送信済み",
-      "fromLine": "{{name}}さんから · レーティング {{rating}}",
-      "toLine": "{{name}}さんへ · レーティング {{rating}}",
+      "fromLine": "{{name}}さんから · レーティング {{rating}}",
+      "toLine": "{{name}}さんへ · レーティング {{rating}}",
       "solve": "解く",
       "emptyInbox": "未処理のチャレンジはありません。",
       "emptySent": "まだチャレンジを送っていません。",
@@ -1216,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "あなたのパズルへのリベンジ",
-      "solved": "{{name}}さんがあなたの失敗したパズルを解きました（レーティング {{rating}}）😈",
-      "failed": "{{name}}さんもあなたのパズルに失敗しました（レーティング {{rating}}）😅",
+      "solved": "{{name}}さんがあなたの失敗したパズルを解きました（レーティング {{rating}}）😈",
+      "failed": "{{name}}さんもあなたのパズルに失敗しました（レーティング {{rating}}）😅",
       "empty": "あなたのパズルへのリベンジはまだありません。"
     },
     "errors": {
@@ -1256,6 +1256,7 @@
     },
     "list": {
       "title": "マイレパートリー",
+      "link": "マイレパートリー",
       "new": "新規レパートリー",
       "fileCount": "{{count}} ファイル",
       "fileCountOne": "{{count}} ファイル",
@@ -1269,7 +1270,7 @@
       "createFailed": "レパートリーの作成に失敗しました",
       "deleteConfirm": "このレパートリーを削除しますか？",
       "deleteFailed": "レパートリーの削除に失敗しました",
-      "convertToCourse": "コースへ",
+      "convertToCourse": "コースに変換",
       "convertedToCourse": "レパートリーをコースに移動しました: {{name}}",
       "convertMoveConfirm": "レパートリー「{{name}}」をコースに変換しますか？レパートリーはコピーではなく移動されます: その後、すべてのユーザーのトレーニング進捗と共有とともに削除されます。",
       "convertToCourseNoPuzzles": "このレパートリーにはパズルのライン（Chessable形式のFEN + トレーニングマーカー）がないため、コースにできません。",
@@ -1281,7 +1282,7 @@
       "infoLabel": "RepCheckとこれらのセクションについて",
       "extHintLink": "ヘルプで詳しく見る",
       "sectionExtension": "RepCheckと準備用",
-      "sectionExtensionHint": "RepCheck拡張機能がchess.com / lichessで照合し、対戦相手の準備が相手向けのトレーニングラインとして提供するレパートリー。",
+      "sectionExtensionHint": "RepCheck拡張機能がchess.com / Lichessで照合し、対戦相手の準備が相手向けのトレーニングラインとして提供するレパートリー。",
       "sectionOther": "その他のレパートリー",
       "sectionOtherHint": "RepCheckでも対戦相手の準備でも使われません。編集ダイアログで「拡張機能と準備に使う」をオンにすると、レパートリーが上に移動します。",
       "extensionBadge": "RepCheck拡張機能と対戦相手の準備で使用",
@@ -1446,7 +1447,7 @@
       "asBlack": "黒番の章",
       "database": "データベース",
       "masters": "マスター",
-      "help": "穴探しはレパートリーをたどり、相手の手番であなたが応手を用意しているすべての局面で、そこで何が指されているかをLichessエクスプローラーに問い合わせます。\n\n穴とは、しきい値以上の頻度で指され、レパートリーのどこにも出てこない局面 – 別の手順経由でも出てこない局面 – につながる相手の手です。\n\n穴は実戦で到達する頻度順に並びます。ラインの終わりは穴ではありません。\n\nLichess.orgは1分あたり約15回しか問い合わせできないため、大きなレパートリーの初回は時間がかかります。RookHubは調べた局面を記憶し、止めた検索は中断したところから再開します。ローカルデータベースにはこの制限はありません。",
+      "help": "穴探しはレパートリーをたどり、相手の手番であなたが応手を用意しているすべての局面で、そこで何が指されているかをLichessエクスプローラーに問い合わせます。\n\n穴とは、しきい値以上の頻度で指され、レパートリーのどこにも出てこない局面 – 別の手順経由でも出てこない局面 – につながる相手の手です。\n\n穴は実戦で到達する頻度順に並びます。ラインの終わりは穴ではありません。\n\nLichess.orgは1分あたり約15回しか問い合わせできないため、大きなレパートリーの初回は時間がかかります。RookHubは調べた局面を記憶し、止めた検索は中断したところから再開します。RookHubサーバーにはこの制限はありません。",
       "ratings": "レーティング",
       "speeds": "持ち時間",
       "speed": {
@@ -1477,12 +1478,12 @@
       "games": "{{count}}局",
       "gamesOne": "{{count}}局",
       "intro": "相手のレーティングと持ち時間を選んで検索を開始してください。",
-      "introLocal": "相手のレーティングと持ち時間を選んでください – ローカルデータベースがすぐに答えます。",
+      "introLocal": "相手のレーティングと持ち時間を選んでください – RookHubサーバーがすぐに答えます。",
       "introMasters": "マスターの対局で検索を開始します。",
       "source": "情報源",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHubサーバー",
-      "localHint": "RookHubサーバー上のローカルエクスプローラー: トークン不要、待ち時間なし。Lichessの対局はレーティング1600以上かつBulletを除いたもの、マスターはLumbraデータベース（2200以上のOTB対局）から。Lichessのデータは月ごとに増えています – 割合は意味がありますが、対局数はlichess.orgより少なくなります。",
+      "localHint": "RookHubサーバー上のエクスプローラー: トークン不要、待ち時間なし。Lichessの対局はレーティング1600以上かつBulletを除いたもの、マスターはLumbraデータベース（2200以上のOTB対局）から。Lichessのデータは月ごとに増えています – 割合は意味がありますが、対局数はlichess.orgより少なくなります。",
       "settings": {
         "title": "エクスプローラー設定",
         "eloFrom": "レーティング下限",
@@ -1521,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "更新",
       "monitor": "モニター",
       "monitoringUntil": "{{time}} までモニター中",
@@ -2505,7 +2506,7 @@
       "firstThreshold": "第1閾値",
       "secondThreshold": "第2閾値",
       "auto": "自動: {{value}}",
-      "curveHint": "ガントレットのレーティング曲線（開始時に固定されます）:",
+      "curveHint": "ランのレーティング曲線（開始時に固定されます）:",
       "curvePuzzle": "パズル {{n}}",
       "settings": "設定",
       "highscore": "ハイスコア: {{rating}} レーティング",
@@ -2529,8 +2530,8 @@
       "gaveUp": "あきらめました",
       "continue": "続ける",
       "levelRange": "レベル {{level}} ({{min}}〜{{max}})",
-      "showTags": "タグを表示",
-      "hideTags": "タグを非表示",
+      "showTags": "テーマを表示",
+      "hideTags": "テーマを非表示",
       "statSolved": "正解数",
       "statTime": "時間",
       "lives": "ライフ {{lives}}/{{max}}",
@@ -2539,13 +2540,12 @@
     "gameOver": {
       "title": "ラン終了",
       "wonTitle": "勝利！",
-      "wonSubtitle": "ガントレットを制覇しました。",
-      "wonText": "チェーンを打ち破りました — 次の挑戦のために新しいランを始めましょう。",
+      "wonSubtitle": "ランを制覇しました。",
+      "wonText": "ランをクリアしました — 次の挑戦のために新しいランを始めましょう。",
       "maxRating": "最高レーティング",
       "puzzlesSolved": "正解パズル数",
       "livesLeft": "残りライフ",
       "levelReached": "到達レベル",
-      "time": "時間",
       "livesLostAt": "ライフを失ったレーティング: {{ratings}}",
       "puzzleReview": "パズルの復習",
       "newHighscore": "新記録！",
@@ -2681,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "リポジトリごとに直近5件の実行 · webhook でリアルタイム、20秒ごとに更新",
+      "subtitle": "リポジトリごとに直近5件の実行",
+      "subtitleLive": "webhook でリアルタイム、20秒ごとに更新",
       "subtitleHelp": "リポジトリ名の横の目のアイコンで、そのリポジトリを1分間（実行中の場合は終了まで）10秒ごとに確認します。もう一度クリックすると停止します。",
       "updated": "更新",
       "runningBuild": "稼働中のフロントエンド",
@@ -2952,7 +2953,7 @@
     },
     "messages": {
       "title": "ダイレクトメッセージ",
-      "intro": "ユーザーにメッセージを送ります。相手はここで返信できます。会話はスレッドとして続きます。",
+      "intro": "ユーザーにメッセージを送ります。相手はここで返信できます。",
       "searchUser": "ユーザーを検索…",
       "noThreads": "まだ会話がありません。",
       "selectThread": "会話を選ぶか、新しく始めてください。",
@@ -3432,11 +3433,11 @@
       "all": "すべて",
       "online": "オンライン",
       "otb": "盤上",
-      "emptyOnline": "オンライン対局はまだありません – RepCheck 拡張機能が chess.com と lichess から保存します。",
+      "emptyOnline": "オンライン対局はまだありません – RepCheck 拡張機能が chess.com と Lichess から保存します。",
       "emptyOtb": "盤上の対局はまだありません – PGN をアップロードするか棋譜用紙を読み込んでください。"
     },
     "title": "保存した対局",
-    "hint": "RepCheck ブラウザ拡張機能で chess.com や lichess から保存した対局がここに表示されます。",
+    "hint": "RepCheck ブラウザ拡張機能で chess.com や Lichess から保存した対局がここに表示されます。",
     "empty": "保存した対局はまだありません。",
     "replay": "再生",
     "openInAnalysis": "解析で開く",
@@ -3477,9 +3478,7 @@
       "view": "解説付きで表示",
       "viewFailed": "対局を読み込めませんでした。",
       "computing": "解析中… {{percent}}%",
-      "computingHint": "エンジンがすべての局面を解析すると再生できます。",
-      "retry": "再リクエスト",
-      "queued": "対局を解析中です。完了すると再生できます。"
+      "retry": "再リクエスト"
     },
     "recap": {
       "hint": "要約。エンジン解析をもとに AI が作成。リンクプレビューにも同じ内容が表示されます。"
@@ -3828,7 +3827,6 @@
   "analysis": {
     "title": "解析",
     "nextChoice": "次の手",
-    "nextChoiceMain": "対局",
     "engine": "エンジン",
     "depth": "深さ",
     "lines": "候補手",
@@ -4411,7 +4409,7 @@
       "games": {
         "t": "対局とスコアシート",
         "p": [
-          "自分の対局は ☰ → 解析とコレクション → 対局 にあります。chess.com や lichess で RepCheck 拡張機能を使って保存したもの、「PGN をアップロード」で追加したもの、スコアシートの写真から読み取ったものです。「対局を解析」はバックグラウンドで計算し、終わると盤の下に精度と手の分類付きの評価カーブが表示されます。リンクで対局を共有したり、PGN をダウンロードしたりもできます。",
+          "自分の対局は ☰ → 解析とコレクション → 対局 にあります。chess.com や Lichess で RepCheck 拡張機能を使って保存したもの、「PGN をアップロード」で追加したもの、スコアシートの写真から読み取ったものです。「対局を解析」はバックグラウンドで計算し、終わると盤の下に精度と手の分類付きの評価カーブが表示されます。リンクで対局を共有したり、PGN をダウンロードしたりもできます。",
           "「スコアシートを読み取る」: スコアシートを撮影すると、AI モデル（Anthropic の Claude、米国）が手を読み取り、RookHub が盤上で各手を確認して対局に保存します。不確かな手は「確認して修正」で直せます。1 日のスキャン回数には上限があります。"
         ]
       },
@@ -4600,7 +4598,6 @@
     "unknownCourse": "不明なコース",
     "analyze": "解析",
     "copyFen": "FEN をコピー",
-    "delete": "削除",
     "copied": "FEN をコピーしました",
     "copyFailed": "コピーに失敗しました",
     "deleteConfirm": "この記憶した局面を削除しますか？",
@@ -4762,9 +4759,6 @@
     },
     "notFound": "この解析はもう存在しません。",
     "back": "一覧に戻る",
-    "prev": "前の手",
-    "next": "次の手",
-    "flip": "盤を反転",
     "startPosition": "初期局面",
     "status": {
       "pending": "待機中",
@@ -4958,8 +4952,7 @@
       "noMoves": "ここには続きの手が記録されていません。",
       "nonePlayable": "この局面に到達する計算済みの対局はまだありません。",
       "moveFailed": "その手はこの局面では指せません。",
-      "games": "対局（{{count}}）",
-      "anonHint": "アカウントなしで閲覧できます。対局の計算をリクエストするには、他の人のエンジン時間を使うためログインが必要です。"
+      "games": "対局（{{count}}）"
     }
   },
   "endgames": {
@@ -5245,7 +5238,6 @@
       "current": "現在の登録内容",
       "league": "リーグ",
       "message": "何が間違っていますか？",
-      "learnTitle": "このトーナメント以外にも役立つ 2 つの質問",
       "namePattern": "あなたの地域ではこのような大会は何と呼ばれていますか？",
       "sourceLink": "これがわかりやすいページ",
       "thanks": "ありがとうございます。報告を受け取りました。返信することができます。",
@@ -6821,11 +6813,14 @@
       "share": "パズルを共有",
       "reviewLast": "最後のパズルを解析",
       "mouseslip": "マウスミス",
+      "retry": "再試行",
       "giveUp": "あきらめる"
     },
     "eval": {
       "show": "評価を表示",
+      "showShort": "評価を表示",
       "hide": "評価を非表示",
+      "hideShort": "評価を非表示",
       "start": "開始",
       "now": "現在"
     },
@@ -6937,7 +6932,7 @@
     "unknown": "不明な国",
     "vpn": "VPN",
     "emptyNew": "まだデータがありません。集計は始まったばかりで、まもなく最初の国が表示されます。",
-    "emptyFiltered": "この条件のデータはまだありません。集計は{{date}}から行っています。",
+    "emptyFiltered": "この条件のデータはまだありません。",
     "emptyContinent": "この大陸からの訪問はまだありません。",
     "since": "{{date}}から集計",
     "privacyNote": "国はIPアドレスから判定します。アドレス自体は保存しません。",

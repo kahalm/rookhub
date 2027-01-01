@@ -33,6 +33,15 @@ describe('TournamentDirectoryDetailComponent', () => {
   let component: TournamentDirectoryDetailComponent;
   let http: HttpTestingController;
 
+  // d16-t-en-entrants-statt-players
+  it('englische Texte sagen „players“, nie „entrants“', async () => {
+    const load = async (lang: string) =>
+      (await (await fetch(`/i18n/${lang}.json`).then(r => r.ok ? r : fetch(`/base/i18n/${lang}.json`))).json()).tournamentDirectory;
+    const en = await load('en');
+    expect(JSON.stringify(en)).not.toMatch(/entrants?\b/i);
+    expect(en.detail.notImportedHintGuest).withContext('zitiert den Knopf').toContain(`“${en.detail.results}”`);
+  });
+
   async function setup(id = '1457129') {
     await TestBed.configureTestingModule({
       imports: [TournamentDirectoryDetailComponent],

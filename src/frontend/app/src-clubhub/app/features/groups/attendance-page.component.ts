@@ -10,7 +10,7 @@ import { SessionPhotosComponent } from '../../shared/session-photos.component';
 import { hasClubAccess } from '../../core/club-access';
 import { ClubApiService, apiErrorText } from '../../core/club-api.service';
 import { Group, SessionBase, SessionDetail, SessionInput, Status } from '../../core/club.models';
-import { dateNeighbours, dayText, longDate, nameHead, nameTail, parseDay, shortDate, trainingDate, weekdayText } from '../../core/club-format';
+import { dateNeighbours, dayText, nameHead, nameTail, parseDay, shortDate, trainingDate, weekdayDate, weekdayText } from '../../core/club-format';
 import { ClubGateComponent } from '../../shared/club-gate.component';
 
 /** Hat inzwischen jemand anders gespeichert (409)? */
@@ -438,7 +438,7 @@ export class AttendancePageComponent implements OnInit {
 
   async remove(s: SessionDetail): Promise<void> {
     const g = this.group();
-    if (!g || !(await firstValueFrom(this.confirm.ask(`Die Einheit vom ${longDate(s.date)} samt Anwesenheit löschen?`, undefined, { confirm: 'Löschen' })))) return;
+    if (!g || !(await firstValueFrom(this.confirm.ask(`Die Einheit vom ${weekdayDate(s.date)} samt Anwesenheit löschen?`, undefined, { confirm: 'Löschen' })))) return;
     this.busy.set(true);
     this.error.set(null);
     try {

@@ -52,7 +52,8 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
           @if (e.score) { <span class="score">{{ e.score }}</span> }
         </h2>
         <p class="when">Runde {{ round() }}@if (e.date) { · {{ e.date }}}</p>
-        @if (e.venue) { <p class="venue"><span aria-hidden="true">📍 </span>{{ e.venue }}</p> }
+        @if (e.venue) { <p class="venue"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linejoin="round" d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11zM12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z"/></svg>{{ e.venue }}</p> }
         <!-- 0.673.0, Wunsch 2026-10-05: bei gespielten Runden die Paarungen gleich unter dem Ergebnis, mit Partie, wo es eine gibt. -->
         <!-- 1.020.4 (gemeldet 25.11.: BL-Runde 1 „keine Partien"): chess-results hat die Bretter schon besetzt, aber noch kein
              Ergebnis — dann ist die Begegnung weder gespielt noch vorläufig. Liegt an einem Brett eine Vereinspartie, trotzdem zeigen. -->
@@ -250,9 +251,9 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                     </table></div>
                     @if (calibration(); as cal) {
                       <p class="note cal-h"><b>Sind die Prozente ehrlich?</b> Im Schnitt liegen angesagt und eingetroffen {{ cal.gap }} Prozentpunkte
-                        auseinander. @if (cal.said) { Dem Spieler, der wirklich kam, gab die Prognose im Schnitt {{ cal.said }} %; Raten über die Meldeliste gäbe {{ cal.guess }} %. }</p>
-                      <p class="note">Gemessen über alle Angaben ab 2 % aller Bretter, nach Höhe gruppiert, gewichtet nach der angesagten
-                        Wahrscheinlichkeit. Sagt die Prognose 30 % und der Spieler kommt in 30 % der Fälle, stimmt sie — auch wenn er oft nicht
+                        auseinander. @if (cal.said) { Dem Spieler, der wirklich kam, gab die Prognose im Schnitt {{ cal.said }}&nbsp;%; Raten über die Meldeliste gäbe {{ cal.guess }}&nbsp;%. }</p>
+                      <p class="note">Gemessen über alle Angaben ab 2&nbsp;% aller Bretter, nach Höhe gruppiert, gewichtet nach der angesagten
+                        Wahrscheinlichkeit. Sagt die Prognose 30&nbsp;% und der Spieler kommt in 30&nbsp;% der Fälle, stimmt sie — auch wenn er oft nicht
                         kommt. Das misst nur, ob die Prozente ehrlich sind, nicht wie scharf die Prognose ist: auch gleichmäßiges Raten wäre
                         fast perfekt ehrlich. Wie oft sie trifft, steht oben (Platz 1, Top 2, Top 3).</p>
                       <div class="src-scroll"><table class="src-tbl stats-tbl cal-tbl">
@@ -306,8 +307,8 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
             <!-- z1-l-farbquadrat: die Farbe des Gegners als Steinchen (○/●) statt als Kästchen, einmal erklärt über den Brettern
                  (der Tooltip fehlt am Handy) -->
             @if (f.boards?.length) {
-              <p class="sq-legend muted small"><span class="sq mini w" aria-hidden="true"></span>{{ sideName() }} hat Weiß ·
-                <span class="sq mini s" aria-hidden="true"></span>{{ sideName() }} hat Schwarz</p>
+              <p class="sq-legend rh-dots muted small"><span><span class="sq mini w" aria-hidden="true"></span>{{ sideName() }} hat Weiß</span>
+                <span><span class="sq mini s" aria-hidden="true"></span>{{ sideName() }} hat Schwarz</span></p>
             }
             <ol class="boards">
               @for (b of f.boards; track b.board) {
@@ -330,7 +331,7 @@ interface ShareOut { kind: 'text' | 'link' | 'info' | 'error'; text: string; cop
                         </span>
                         <span class="elo">{{ c.elo ?? '–' }}</span>
                         <!-- am Handy statt Elo-Spalte und „(n)": eine kleine Zeile unter dem Namen (UI-Sweep 2026-10-10, l-names-mobile) -->
-                        <span class="meta">{{ candMeta(c) }}</span>
+                        @if (candMeta(c); as meta) { <span class="meta">{{ meta }}</span> }
                         <span class="pct">{{ pct(c.p) }}</span>
                         <span class="bar" aria-hidden="true"><i [style.width.%]="c.p * 100"></i></span>
                       </div>
@@ -422,10 +423,11 @@ export class FixtureViewComponent {
   /** b1-l-partienzahl-format: „(3.115)“ hinter dem Namen wie „3.115 Partien“ am Handy. */
   readonly thousands = thousands;
 
-  /** „2302 · 259 Partien" — Elo und Partien im Bestand, am Handy unter dem Namen (UI-Sweep 2026-10-10, l-names-mobile). */
+  /** „2302 · 259 Partien" — Elo und Partien im Bestand, am Handy unter dem Namen (UI-Sweep 2026-10-10, l-names-mobile).
+   *  Nur was es gibt; ohne beides leer. */
   candMeta(c: Candidate): string {
     const games = c.g ? `${thousands(c.g)} ${c.g === 1 ? 'Partie' : 'Partien'}` : null;
-    return [c.elo ?? '–', games].filter(x => x !== null).join(' · ');
+    return [c.elo, games].filter(x => x != null).join(' · ');
   }
   readonly home = computed(() => (this.fixture()?.home ? this.team() : this.fixture()?.opp ?? ''));
   readonly away = computed(() => (this.fixture()?.home ? this.fixture()?.opp ?? '' : this.team()));

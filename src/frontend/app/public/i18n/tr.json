@@ -97,7 +97,10 @@
     "unit": {
       "h": "saat",
       "w": "hafta",
-      "mo": "ay"
+      "mo": "ay",
+      "hOne": "saat",
+      "wOne": "hafta",
+      "moOne": "ay"
     }
   },
   "apiErrors": {
@@ -308,7 +311,7 @@
       "grantsTitle": "Kataloğumu kimler görebilir?",
       "grantsHint": "Seçilen kullanıcılar ve grup üyeleri kurslarınızın ve repertuarlarınızın listesini görür ve tek tek öğeleri talep edebilir.",
       "grantedUsers": "Erişimi olan kullanıcılar",
-      "searchHint": "Ad, chess.com, lichess, FIDE …",
+      "searchHint": "Ad, chess.com, Lichess, FIDE …",
       "noGrantedUsers": "Henüz tek tek eklenmiş kullanıcı yok.",
       "noResults": "Eşleşme yok.",
       "add": "Erişim ver",
@@ -536,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "Chessable kuyruğu",
-      "count": "Etkin içe aktarma: {{count}}",
-      "countOne": "{{count}} etkin içe aktarma",
       "view": "Tümünü gör",
-      "heading": "Etkin Chessable içe aktarmaları",
       "cancel": "İçe aktarmayı iptal et",
       "cancelConfirm": "“{{name}}” ({{user}}) içe aktarması iptal edilsin mi?",
       "cancelFailed": "İçe aktarma iptal edilemedi."
@@ -562,7 +562,7 @@
     "pinnedCourses": {
       "title": "Sabitlenmiş kurslar",
       "subtitle": "{{count}} sabitlenmiş",
-      "empty": "Doğrudan buradan başlatmak için bir kursu sabitleyin (kurslar sayfasında 📌).",
+      "empty": "Doğrudan buradan başlatmak için bir kursu sabitleyin (kurslar sayfasında).",
       "viewAll": "Tüm kurslar"
     },
     "leaderboards": {
@@ -739,7 +739,7 @@
     "lichessUsername": "Lichess kullanıcı adı",
     "saving": "Kaydediliyor...",
     "saved": "Profil kaydedildi",
-    "loadFailed": "Profiliniz yüklenemedi. Aşağıdaki cihaz ayarları bağlantı olmadan da çalışır.",
+    "loadFailed": "Profiliniz yüklenemedi. Cihaz ayarları bağlantı olmadan da çalışır.",
     "saveFailed": "Profil kaydedilemedi",
     "searchFailed": "Arama başarısız",
     "chessResultsApplied": "ChessResults verileri uygulandı",
@@ -1205,8 +1205,8 @@
       "tab": "Meydan okumalar",
       "inbox": "Gelen kutusu",
       "sent": "Gönderilen",
-      "fromLine": "Gönderen: {{name}} · puan {{rating}}",
-      "toLine": "Alıcı: {{name}} · puan {{rating}}",
+      "fromLine": "Gönderen: {{name}} · puan {{rating}}",
+      "toLine": "Alıcı: {{name}} · puan {{rating}}",
       "solve": "Çöz",
       "emptyInbox": "Açık meydan okuma yok.",
       "emptySent": "Henüz gönderilmiş meydan okuma yok.",
@@ -1216,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "Problemlerinizde rövanş",
-      "solved": "{{name}}, sizin başaramadığınız problemi çözdü (puan {{rating}}) 😈",
-      "failed": "{{name}} da sizin problemi çözemedi (puan {{rating}}) 😅",
+      "solved": "{{name}}, sizin başaramadığınız problemi çözdü (puan {{rating}}) 😈",
+      "failed": "{{name}} da sizin problemi çözemedi (puan {{rating}}) 😅",
       "empty": "Problemlerinizde henüz rövanş denemesi yok."
     },
     "errors": {
@@ -1256,6 +1256,7 @@
     },
     "list": {
       "title": "Repertuarlarım",
+      "link": "Repertuarlarım",
       "new": "Yeni Repertuar",
       "fileCount": "{{count}} dosya",
       "fileCountOne": "{{count}} dosya",
@@ -1269,7 +1270,7 @@
       "createFailed": "Repertuar oluşturulamadı",
       "deleteConfirm": "Bu repertuar silinsin mi?",
       "deleteFailed": "Repertuar silinemedi",
-      "convertToCourse": "Kursa",
+      "convertToCourse": "Kursa dönüştür",
       "convertedToCourse": "Repertuar kursa taşındı: {{name}}",
       "convertMoveConfirm": "\"{{name}}\" repertuarı kursa dönüştürülsün mü? Repertuar kopyalanmaz, taşınır: ardından TÜM kullanıcıların antrenman ilerlemesi ve paylaşımlarıyla birlikte silinir.",
       "convertToCourseNoPuzzles": "Bu repertuarda problem varyantı (Chessable tarzı FEN + antrenman işaretleri) yok, bu yüzden kursa dönüştürülemez.",
@@ -1281,7 +1282,7 @@
       "infoLabel": "RepCheck ve bu bölümler hakkında",
       "extHintLink": "Yardımda daha fazlasını öğrenin",
       "sectionExtension": "RepCheck ve hazırlık için",
-      "sectionExtensionHint": "RepCheck uzantısının chess.com / lichess üzerinde karşılaştırma yaptığı ve oyuncu hazırlığının bir rakibe karşı antrenman varyantı olarak sunduğu repertuarlar.",
+      "sectionExtensionHint": "RepCheck uzantısının chess.com / Lichess üzerinde karşılaştırma yaptığı ve oyuncu hazırlığının bir rakibe karşı antrenman varyantı olarak sunduğu repertuarlar.",
       "sectionOther": "Diğer repertuarlar",
       "sectionOtherHint": "Ne RepCheck ne de oyuncu hazırlığı tarafından kullanılır. Bir repertuarı yukarı taşımak için düzenleme penceresinde \"Uzantı ve hazırlık için kullan\" seçeneğini açın.",
       "extensionBadge": "RepCheck uzantısı ve oyuncu hazırlığı tarafından kullanılıyor",
@@ -1446,7 +1447,7 @@
       "asBlack": "Siyah olarak bölümler",
       "database": "Veritabanı",
       "masters": "Ustalar",
-      "help": "Delik bulucu repertuarınızı baştan sona dolaşır ve hamle sırası rakibinizde olan ve sizin bir yanıt hazırladığınız her pozisyonda Lichess explorer'a orada ne oynandığını sorar.\n\nDelik, en az eşik değeri kadar sık oynanan ve repertuarınızın hiçbir yerinde – başka bir hamle sırasıyla bile – geçmeyen bir pozisyona yol açan bir rakip hamlesidir.\n\nDelikler, gerçek oyunlarda onlara ne sıklıkla ulaştığınıza göre sıralanır. Bir varyantın sonu delik değildir.\n\nLichess.org dakikada yalnızca yaklaşık 15 sorguya izin verir, bu yüzden büyük bir repertuardaki ilk çalıştırma biraz sürer; RookHub daha önce sorguladığı pozisyonları hatırlar ve durdurulan bir arama kaldığı yerden devam eder. Yerel veritabanında böyle bir sınır yoktur.",
+      "help": "Delik bulucu repertuarınızı baştan sona dolaşır ve hamle sırası rakibinizde olan ve sizin bir yanıt hazırladığınız her pozisyonda Lichess explorer'a orada ne oynandığını sorar.\n\nDelik, en az eşik değeri kadar sık oynanan ve repertuarınızın hiçbir yerinde – başka bir hamle sırasıyla bile – geçmeyen bir pozisyona yol açan bir rakip hamlesidir.\n\nDelikler, gerçek oyunlarda onlara ne sıklıkla ulaştığınıza göre sıralanır. Bir varyantın sonu delik değildir.\n\nLichess.org dakikada yalnızca yaklaşık 15 sorguya izin verir, bu yüzden büyük bir repertuardaki ilk çalıştırma biraz sürer; RookHub daha önce sorguladığı pozisyonları hatırlar ve durdurulan bir arama kaldığı yerden devam eder. RookHub sunucusunda böyle bir sınır yoktur.",
       "ratings": "Derece",
       "speeds": "Hız",
       "speed": {
@@ -1477,12 +1478,12 @@
       "games": "{{count}} oyun",
       "gamesOne": "{{count}} oyun",
       "intro": "Rakiplerinizin derecesini ve hızını seçin ve aramayı başlatın.",
-      "introLocal": "Rakiplerinizin derecesini ve hızını seçin – yerel veritabanı hemen yanıt verir.",
+      "introLocal": "Rakiplerinizin derecesini ve hızını seçin – RookHub sunucusu hemen yanıt verir.",
       "introMasters": "Aramayı usta oyunlarında başlatın.",
       "source": "Kaynak",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "RookHub sunucusu",
-      "localHint": "RookHub sunucusunda yerel explorer: token yok, bekleme yok. Lichess oyunları yalnızca 1600 dereceden itibaren ve bullet olmadan, ustalar Lumbra veritabanından (2200'den itibaren tahta başı oyunlar). Lichess verileri ay ay büyümeye devam ediyor – paylar anlamlıdır, oyun sayıları lichess.org'dakinden küçüktür.",
+      "localHint": "RookHub sunucusunda explorer: token yok, bekleme yok. Lichess oyunları yalnızca 1600 dereceden itibaren ve bullet olmadan, ustalar Lumbra veritabanından (2200'den itibaren tahta başı oyunlar). Lichess verileri ay ay büyümeye devam ediyor – paylar anlamlıdır, oyun sayıları lichess.org'dakinden küçüktür.",
       "settings": {
         "title": "Explorer ayarları",
         "eloFrom": "Puan başlangıç",
@@ -1521,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "Yenile",
       "monitor": "İzle",
       "monitoringUntil": "{{time}} saatine kadar izleniyor",
@@ -2505,7 +2506,7 @@
       "firstThreshold": "1. Eşik",
       "secondThreshold": "2. Eşik",
       "auto": "Otomatik: {{value}}",
-      "curveHint": "Gauntlet'ın derece eğrisi (başladığınızda sabitlenir):",
+      "curveHint": "Turun derece eğrisi (başladığınızda sabitlenir):",
       "curvePuzzle": "Problem {{n}}",
       "settings": "Ayarlar",
       "highscore": "En Yüksek Skor: {{rating}} Derece",
@@ -2529,8 +2530,8 @@
       "gaveUp": "Vazgeçildi",
       "continue": "Devam Et",
       "levelRange": "Seviye {{level}} ({{min}}–{{max}})",
-      "showTags": "Etiketleri göster",
-      "hideTags": "Etiketleri gizle",
+      "showTags": "Temaları göster",
+      "hideTags": "Temaları gizle",
       "statSolved": "Çözüldü",
       "statTime": "Süre",
       "lives": "{{max}} candan {{lives}}",
@@ -2539,13 +2540,12 @@
     "gameOver": {
       "title": "Tur Bitti",
       "wonTitle": "Kazandınız!",
-      "wonSubtitle": "Tüm gauntlet'ı tamamladınız.",
-      "wonText": "Zincir yenildi — yeni zorluk için yeni tur başlatın.",
+      "wonSubtitle": "Tüm turu tamamladınız.",
+      "wonText": "Tur tamamlandı — bir sonraki zorluk için yeni bir tur başlatın.",
       "maxRating": "Maksimum Derece",
       "puzzlesSolved": "Çözülen Problemler",
       "livesLeft": "Kalan Canlar",
       "levelReached": "Ulaşılan Seviye",
-      "time": "Süre",
       "livesLostAt": "Can kaybedilen dereceler: {{ratings}}",
       "puzzleReview": "Problem İncelemesi",
       "newHighscore": "Yeni Rekor!",
@@ -2681,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Depo başına son 5 çalışma · webhook ile canlı, 20 sn'de bir yenilenir",
+      "subtitle": "Depo başına son 5 çalışma",
+      "subtitleLive": "webhook ile canlı, 20 sn'de bir yenilenir",
       "subtitleHelp": "Depo adının yanındaki göz, depoyu bir dakika boyunca veya süren çalışma bitene kadar 10 sn’de bir denetler. Durdurmak için yeniden tıklayın.",
       "updated": "güncellendi",
       "runningBuild": "çalışan ön yüz",
@@ -2952,7 +2953,7 @@
     },
     "messages": {
       "title": "Doğrudan mesajlar",
-      "intro": "Bir kullanıcıya yazın; kullanıcı burada yanıtlayabilir. Konuşma bir dizi olarak devam eder.",
+      "intro": "Bir kullanıcıya yazın; kullanıcı burada yanıtlayabilir.",
       "searchUser": "Kullanıcı bul…",
       "noThreads": "Henüz konuşma yok.",
       "selectThread": "Bir konuşma seçin veya yeni bir tane başlatın.",
@@ -3265,7 +3266,7 @@
     }
   },
   "favorites": {
-    "title": "Sevilen problemler",
+    "title": "Favoriler",
     "hint": "Çözdükten veya pes ettikten sonra kalple işaretlediğiniz problemler burada toplanır — istediğiniz zaman tekrar oynayın veya analiz edin.",
     "empty": "Henüz sevilen problem yok.",
     "rating": "Derece",
@@ -3432,11 +3433,11 @@
       "all": "Tümü",
       "online": "Çevrimiçi",
       "otb": "Tahta başında",
-      "emptyOnline": "Henüz çevrimiçi oyun yok – RepCheck eklentisi bunları chess.com ve lichess’ten kaydeder.",
+      "emptyOnline": "Henüz çevrimiçi oyun yok – RepCheck eklentisi bunları chess.com ve Lichess’ten kaydeder.",
       "emptyOtb": "Henüz tahta başında oyun yok – bir PGN yükleyin veya bir oyun formu okutun."
     },
     "title": "Kayıtlı oyunlar",
-    "hint": "RepCheck tarayıcı eklentisiyle chess.com veya lichess'ten kaydettiğiniz oyunlar burada görünür.",
+    "hint": "RepCheck tarayıcı eklentisiyle chess.com veya Lichess'ten kaydettiğiniz oyunlar burada görünür.",
     "empty": "Henüz kayıtlı oyun yok.",
     "replay": "Tekrar oynat",
     "openInAnalysis": "Analizde aç",
@@ -3477,9 +3478,7 @@
       "view": "Açıklamalarla görüntüle",
       "viewFailed": "Oyun yüklenemedi.",
       "computing": "Analiz ediliyor … %{{percent}}",
-      "computingHint": "Motor tüm pozisyonları analiz ettiğinde tekrar oynayabilirsiniz.",
-      "retry": "Yeniden talep et",
-      "queued": "Oyun analiz ediliyor — bittiğinde tekrar oynayabilirsiniz."
+      "retry": "Yeniden talep et"
     },
     "recap": {
       "hint": "Kısaca — yapay zekâ tarafından motor analizinden yazıldı; bağlantı önizlemesi aynı satırları gösterir."
@@ -3737,7 +3736,7 @@
       "saved": "Oyun kaydedildi.",
       "saveFailed": "Kaydetme başarısız oldu.",
       "ownerSide": "Benim tarafım",
-      "sideNone": "ayarlanmadı",
+      "sideNone": "Ayarlanmadı",
       "classifierHint": "Çevrimiçi: platform + mod otomatik doldurulur · lig oyunları: ör. “Landesliga” + “2026/27”",
       "clubLinked": "Bu oyun kulüp veritabanından bir kopyadır. Hamleleri düzeltirseniz ve oyunu siz yüklediyseniz (veya yöneticiyseniz) düzeltme orada ve tüm kopyalarda da geçerli olur — aksi halde kopyanız kendi başına bir sürüm olur."
     },
@@ -3828,7 +3827,6 @@
   "analysis": {
     "title": "Analiz",
     "nextChoice": "Sonraki hamle",
-    "nextChoiceMain": "oyun",
     "engine": "Motor",
     "depth": "Derinlik",
     "lines": "Varyantlar",
@@ -4080,7 +4078,7 @@
       "saved": "Etkinlik kaydedildi",
       "deleted": "Etkinlik silindi",
       "deleteConfirm": "Bu kayıt silinsin mi ({{kind}}, {{date}})? Geri getirilemez.",
-      "marker": "elle kaydedildi",
+      "marker": "Elle kaydedildi",
       "kinds": {
         "OtbGame": "OTB oyun (rapid/klasik)",
         "OfflinePuzzle": "Çevrimdışı problem antrenmanı",
@@ -4411,7 +4409,7 @@
       "games": {
         "t": "Oyunlar ve skor kâğıtları",
         "p": [
-          "Oyunlarınız ☰ → Analiz ve koleksiyon → Oyunlar altındadır – chess.com veya lichess'te RepCheck eklentisiyle kaydedilmiş, “PGN yükle” ile eklenmiş veya bir skor kâğıdı fotoğrafından okunmuş. “Oyunu analiz et” oyunu arka planda hesaplar – ardından tahtanın altında isabet ve hamle sınıflarıyla değerlendirme eğrisi görünür. Bir oyunu bağlantıyla paylaşabilir veya PGN'ini indirebilirsiniz.",
+          "Oyunlarınız ☰ → Analiz ve koleksiyon → Oyunlar altındadır – chess.com veya Lichess'te RepCheck eklentisiyle kaydedilmiş, “PGN yükle” ile eklenmiş veya bir skor kâğıdı fotoğrafından okunmuş. “Oyunu analiz et” oyunu arka planda hesaplar – ardından tahtanın altında isabet ve hamle sınıflarıyla değerlendirme eğrisi görünür. Bir oyunu bağlantıyla paylaşabilir veya PGN'ini indirebilirsiniz.",
           "“Skor kâğıdı oku”: skor kâğıdınızın fotoğrafını çekin; bir yapay zekâ modeli (Anthropic'in Claude'u, ABD) hamleleri okur, RookHub her hamleyi tahtada kontrol eder ve oyunu oyunlarınıza kaydeder. Belirsiz hamleleri “Gözden geçir ve düzelt” ile düzeltirsiniz. Günlük tarama sayısı sınırlıdır."
         ]
       },
@@ -4600,7 +4598,6 @@
     "unknownCourse": "Bilinmeyen kurs",
     "analyze": "Analiz et",
     "copyFen": "FEN kopyala",
-    "delete": "Sil",
     "copied": "FEN kopyalandı",
     "copyFailed": "Kopyalama başarısız oldu",
     "deleteConfirm": "Bu hatırlanan pozisyon silinsin mi?",
@@ -4762,9 +4759,6 @@
     },
     "notFound": "Bu analiz artık mevcut değil.",
     "back": "Listeye dön",
-    "prev": "Önceki hamle",
-    "next": "Sonraki hamle",
-    "flip": "Tahtayı çevir",
     "startPosition": "Başlangıç pozisyonu",
     "status": {
       "pending": "bekliyor",
@@ -4958,8 +4952,7 @@
       "noMoves": "Burada kayıtlı devam yok.",
       "nonePlayable": "Henüz bu pozisyona ulaşan hesaplanmış oyun yok.",
       "moveFailed": "Bu hamle bu pozisyonda çalışmıyor.",
-      "games": "Oyunlar ({{count}})",
-      "anonHint": "Hesap olmadan göz atabilirsiniz. Bir oyunun hesaplanmasını talep etmek için giriş gerekir, çünkü bu birinin motor süresini kullanır."
+      "games": "Oyunlar ({{count}})"
     }
   },
   "endgames": {
@@ -5163,9 +5156,9 @@
         "adult": "Yetişkinler"
       },
       "legend": {
-        "mixed": "karışık",
-        "bookmarked": "yer iminde",
-        "approximate": "yalnızca yaklaşık konum"
+        "mixed": "Karışık",
+        "bookmarked": "Yer iminde",
+        "approximate": "Yalnızca yaklaşık konum"
       },
       "legendTitle": "Açıklama",
       "gestureHint": {
@@ -5245,7 +5238,6 @@
       "current": "Şu anda kayıtlı",
       "league": "Lig",
       "message": "Ne yanlış?",
-      "learnTitle": "Bu tek turnuvanın ötesinde yardımcı olan iki soru",
       "namePattern": "Bölgenizde bu tür turnuvalar nasıl adlandırılır?",
       "sourceLink": "Bunun daha kolay görüldüğü bir sayfa",
       "thanks": "Teşekkürler — bildirim ulaştı ve yanıtlayabiliriz.",
@@ -5598,7 +5590,7 @@
     "atMove": "Hamle {{move}}",
     "continues": "Önceki parçanın devamı",
     "continuesLabel": "Önceki parçayı doğrudan sürdürür",
-    "continuesHint": "Bu olmadan bu parçadan önce bir boşluk vardır — oyunun başka bir yerinden bir parça için olağan durum.",
+    "continuesHint": "Bu olmadan bu parçadan önce bir boşluk vardır — oyunun başka bir yerinden bir parça için olağan durum.",
     "badMove": "{{move}} burada mümkün değil",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
@@ -5607,7 +5599,7 @@
     "editorHint": "Düzenlemek için bir parça seçin veya yeni bir tane ekleyin.",
     "movesLabel": "Hamleler",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
-    "movesHint": "Yazın veya tahtada oynayın — hamle numaraları sorun değil.",
+    "movesHint": "Yazın veya tahtada oynayın — hamle numaraları sorun değil.",
     "undoMove": "Son hamleyi geri al",
     "partNote": "Bu parçayla ilgili not",
     "share": {
@@ -5968,7 +5960,7 @@
     "thMove": "Hamle",
     "thGames": "Oyunlar",
     "thScore": "Skor",
-    "thLast": "son",
+    "thLast": "Son",
     "noContinuation": "Buradan devam eden oyun yok.",
     "ended": "{{n}} oyun burada bitiyor (daha kısa veya başka hamle yok).",
     "endedOne": "{{n}} oyun burada bitiyor (daha kısa veya başka hamle yok).",
@@ -6260,7 +6252,7 @@
         "game": "bu diyagramın geldiği oyunu baştan sona oynayın",
         "tree": "Kitabın açılış varyantlarında gezinin"
       },
-      "calcHint": "Varyantları oynayın – varyant olarak not edilirler.",
+      "calcHint": "Varyantları oynayın – varyant olarak not edilirler.",
       "calcSaveFailed": "Varyantlar bu cihaza kaydedilemedi.",
       "calcNotSynced": "Henüz hesapla eşitlenmedi. Varyantlar bu cihazda.",
       "calcEarlier": "Bu diyagramın konumu düzeltildi. Önceki konuma ait varyantlarınız saklanıyor:",
@@ -6456,7 +6448,7 @@
       "notPlayable": "Bu pozisyon kurallara uygun değil (örn. şahsız bir etüt) — yalnızca görüntülenebilir.",
       "toc": "İçindekiler",
       "resize": "Boyutlandırmak için sürükleyin (çift tıklama: varsayılan genişlik)",
-      "yourMove": "Sıra sizde — kitap çözümünü bulun.",
+      "yourMove": "Sıra sizde — kitap çözümünü bulun.",
       "showSolution": "Çözümü göster",
       "hideSolution": "Çözümü gizle",
       "showPosition": "Mevcut pozisyonu göster",
@@ -6658,7 +6650,7 @@
     "timeBar": "{{total}} günün {{used}} günü geçti",
     "title": "Woodpecker",
     "new": "Yeni antrenman",
-    "intro": "Aynı problemler tekrar tekrar, her seferinde yarı sürede – Smith ve Tikkanen'in yöntemine göre.",
+    "intro": "Aynı problemler tekrar tekrar, her seferinde yarı sürede – Smith ve Tikkanen'in yöntemine göre.",
     "rules": "1. döngü: dört hafta – çözebildiğiniz kadar problem çözün, bunlar setiniz olur.\n\nArdından en az bir gün ara. Sonraki her döngü: aynı set rastgele sırayla, yarı sürede (14, 7, 4, 2, 1, 1 gün).\n\nHer döngüde problem başına yalnızca ilk deneme sayılır. Bir döngü bir gün veya daha kısa sürdüğünde ya da 7. döngüden sonra biter.",
     "empty": "Henüz Woodpecker antrenmanı yok. Başlamak için bir veya daha fazla kurs seçin.",
     "status": {
@@ -6821,11 +6813,14 @@
       "share": "Problemi Paylaş",
       "reviewLast": "Son problemi analiz et",
       "mouseslip": "Fare kayması",
+      "retry": "Tekrar dene",
       "giveUp": "Vazgeç"
     },
     "eval": {
       "show": "Değerlendirmeyi Göster",
+      "showShort": "Değerlendirmeyi Göster",
       "hide": "Değerlendirmeyi Gizle",
+      "hideShort": "Değerlendirmeyi Gizle",
       "start": "Başlangıç",
       "now": "Şimdi"
     },
@@ -6937,7 +6932,7 @@
     "unknown": "Bilinmeyen ülke",
     "vpn": "VPN",
     "emptyNew": "Henüz veri yok. Sayım yeni başladı, ilk ülkeler yakında görünecek.",
-    "emptyFiltered": "Bu seçim için henüz veri yok. Sayım {{date}} tarihinden beri sürüyor.",
+    "emptyFiltered": "Bu seçim için henüz veri yok.",
     "emptyContinent": "Bu kıtadan henüz kimse gelmedi.",
     "since": "{{date}} tarihinden beri sayılıyor",
     "privacyNote": "Ülke IP adresinden belirlenir; adresin kendisi saklanmaz.",

@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { AuthService } from '@rh/core/auth.service';
 import { LeagueApiService } from '../../core/league-api.service';
+import { AccessGateComponent } from '../../shared/access-gate.component';
 import { AccountSuggestion } from '../../core/league.models';
+import { thousands } from '../../core/game-sources';
 import { AccountSuggestionsComponent } from '@rh/shared/player-card/account-suggestions.component';
 import { PlayerCardComponent } from '@rh/shared/player-card/player-card.component';
 
@@ -33,15 +34,10 @@ export function filterGroups<T extends { name: string; team: string | null }>(gr
   selector: 'lh-account-suggestions-page',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, AccountSuggestionsComponent, PlayerCardComponent],
+  imports: [AccessGateComponent, AccountSuggestionsComponent, PlayerCardComponent],
   template: `
     @if (!allowed) {
-      <section class="gate">
-        <h2>Nicht freigeschaltet</h2>
-        <!-- UI-Sweep 2026-10-11 (r2-l-gate-text): Klartext statt Rechte-Schlüssel und ein Weg zurück zu den Prognosen -->
-        <p>Die Konto-Vorschläge sehen nur Liga-Verwalter.</p>
-        <p><a class="btn-sec" routerLink="/">← Zu den Prognosen</a></p>
-      </section>
+      <lh-access-gate text="Die Konto-Vorschläge sehen nur Liga-Verwalter." purpose="die Konto-Vorschläge" [back]="back" />
     } @else {
       <section class="sugg-page">
         <!-- UI-Sweep 2026-10-11 (d2-l-konten-vorlauf): Zähler neben der Überschrift, ein Satz + (i) statt drei Absätzen. -->
@@ -55,7 +51,6 @@ export function filterGroups<T extends { name: string; team: string | null }>(gr
         </div>
         @if (infoOpen()) {
           <div class="info-panel sugg-info">
-            <p class="note">Gehört das Konto dem Spieler? Übernehmen oder verwerfen — Verworfenes kommt nicht wieder.</p>
             <p class="note">LeagueHub sucht auf Lichess und chess.com nach Konten, deren Name zum Spieler passt. Ob ein Konto
               wirklich ihm gehört, entscheidest du: übernehmen (unsicher oder gesichert) oder verwerfen; Verworfenes kommt nicht wieder.</p>
             <!-- UI-Sweep 2026-10-11 (r2-l-minor-intro): seit 0.610.0 werden auch Minderjährige gesucht (nur für Admins sichtbar) -->
@@ -101,6 +96,8 @@ export class AccountSuggestionsPageComponent implements OnInit {
   private readonly card = viewChild(PlayerCardComponent);
 
   readonly allowed = this.auth.has('league.manage');
+  /** Rückweg nur, wenn das Konto die Prognosen sehen darf — sonst führte er in die nächste Sperrkarte. */
+  readonly back = this.auth.has('league.view') ? { link: '/', label: 'Zu den Prognosen' } : null;
   readonly items = signal<AccountSuggestion[]>([]);
   readonly scanned = signal<number | null>(null);
   readonly total = signal<number | null>(null);
@@ -122,9 +119,9 @@ export class AccountSuggestionsPageComponent implements OnInit {
     const s = this.scanned(), t = this.total();
     if (s === null || !t) return null;
     const open = this.items().length - this.decided();
-    const head = `${open} offen${this.decided() ? `, ${this.decided()} erledigt` : ''}.`;
-    return s >= t ? `${head} Alle ${t} Spieler der Saison sind abgesucht.`
-      : `${head} ${s} von ${t} Spielern der Saison abgesucht — die Suche läuft im Hintergrund weiter.`;
+    const head = `${thousands(open)} offen${this.decided() ? `, ${thousands(this.decided())} erledigt` : ''}.`;
+    return s >= t ? `${head} Alle ${thousands(t)} Spieler der Saison sind abgesucht.`
+      : `${head} ${thousands(s)} von ${thousands(t)} Spielern der Saison abgesucht — die Suche läuft im Hintergrund weiter.`;
   });
 
   ngOnInit(): void {

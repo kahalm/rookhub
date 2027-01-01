@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { MatButtonModule } from '@angular/material/button';
 import { provideHttpClient } from '@angular/common/http';
@@ -7,6 +7,9 @@ import { provideRouter } from '@angular/router';
 import { provideTranslateService } from '@ngx-translate/core';
 import { LEGAL_SITE } from '@rh/core/legal-site';
 import { PrivacyComponent } from '@rh/features/legal/privacy.component';
+import { ForgotPasswordComponent } from '@rh/features/auth/forgot-password.component';
+import { LoginComponent } from '@rh/features/auth/login.component';
+import { RegisterComponent } from '@rh/features/auth/register.component';
 import { clubhubConfig } from './app.config';
 import { contrast, parseColor, resolveColor, setDarkTheme } from '@rh/testing/contrast';
 import { flexAlign } from '@rh/testing/flex-align';
@@ -115,6 +118,43 @@ describe('clubhub.scss', () => {
     expect(box.paddingTop).toBe('8px');
   });
 
+  // d16-c-anmeldekarten-links-einheitlich: Kartenaktionen standen in Textfarbe und 4 px rechts neben Hauptknopf und Textlinks.
+  const AUTH_PAGES: [string, Type<unknown>, number][] = [
+    ['app-login', LoginComponent, 2], ['app-register', RegisterComponent, 2], ['app-forgot-password', ForgotPasswordComponent, 2],
+  ];
+  for (const dark of [false, true]) {
+    for (const [tag, type, count] of AUTH_PAGES) {
+      it(`${tag} (${dark ? 'dunkel' : 'hell'}): alle Links in der Primärfarbe, der erste je Zeile an der Kante des Hauptknopfs`, () => {
+        const before = setDarkTheme(dark);
+        try {
+          TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+            provideTranslateService({ fallbackLang: 'de' })] });
+          mount(`<ch-root><main class="wrap"><${tag}></${tag}></main></ch-root>`);
+          const f = TestBed.createComponent(type);
+          f.detectChanges();
+          host.querySelector(tag)!.appendChild(f.nativeElement);
+          const edge = host.querySelector('button[type="submit"]')!.getBoundingClientRect().left;
+          const links = Array.from(host.querySelectorAll<HTMLElement>('.mat-mdc-card a'));
+          expect(links.length).toBe(count);
+          const box = (a: HTMLElement) => {
+            const range = document.createRange();
+            range.selectNodeContents(a.querySelector('.mdc-button__label') ?? a);
+            return range.getBoundingClientRect();
+          };
+          for (const a of links) {
+            const label = a.textContent!.trim();
+            expect(parseColor(getComputedStyle(a).color)).withContext(label).toEqual(resolveColor('var(--primary)'));
+            const firstInRow = a === a.parentElement!.querySelector('a');
+            if (firstInRow && !a.closest('.no-email')) {
+              expect(Math.abs(box(a).left - edge)).withContext(label).toBeLessThanOrEqual(1);
+            }
+          }
+          if (tag === 'app-register') expect(getComputedStyle(links[0]).fontSize).toBe(getComputedStyle(links[1]).fontSize);
+        } finally { setDarkTheme(before); }
+      });
+    }
+  }
+
   // UI-Sweep 2026-10-11 (d2-c-legal-line): Karte 660 px statt 760 (vorher 90–95 Zeichen). Runde z2
   // (z2-rk-legal-zeilenlaenge): 660 px ergaben bei 17 px noch ~80 Zeichen — jetzt Textspalte 33em + Polster, ≤ ~75.
   it('Rechtsseiten: Karte = 33em-Textspalte + 32 px Polster, höchstens ~75 Zeichen je Zeile', () => {
@@ -183,6 +223,18 @@ describe('clubhub.scss', () => {
     } finally {
       restore();
     }
+  });
+
+  // d16-c-fusslinks-tablet-tippziel: am Touch-Tablet (960 px) griff die Handy-Abfrage nicht. Karma hat keinen groben
+  // Zeiger — geprüft wird, an welcher Abfrage die 44-px-Regel hängt.
+  it('Fußzeile: die 44-px-Tippziele gelten auch für groben Zeiger, nicht nur am Handy', () => {
+    const media = Array.from(document.styleSheets)
+      .flatMap(sh => { try { return Array.from(sh.cssRules); } catch { return []; } })
+      .filter((r): r is CSSMediaRule => r instanceof CSSMediaRule)
+      .filter(m => Array.from(m.cssRules).some(r => r instanceof CSSStyleRule && r.selectorText.includes('.foot-links a')
+        && r.style.minHeight === '44px'));
+    expect(media.length).toBe(1);
+    expect(media[0].conditionText.split(',').map(q => q.trim())).toEqual(['(pointer: coarse)', '(max-width: 640px)']);
   });
 
   // UI-Sweep d3 (d3-c-gruppe-textlinks-tippziel-klein): .btn-link war ≈ 30 px hoch — die Trefferfläche (::after) misst ≥ 44 px,
@@ -291,6 +343,13 @@ describe('clubhub.scss', () => {
   it('Karteiblatt: endet ein Abschnitt mit einem Satz, bleiben unten 16 px', () => {
     mount(`<article class="sheet"><section><h2>Kontakte</h2><p class="muted">Noch kein Kontakt eingetragen.</p></section></article>`);
     expect(rect('.sheet section').bottom - rect('.sheet p').bottom).toBeCloseTo(16, 0);
+  });
+
+  // d16-c-verknuepfung-abstand-unter-kopflinie: 33 px (Polster + Absatzrand) statt 16 px wie im Formularzustand.
+  it('Karteiblatt: beginnt ein Abschnitt mit einem Satz, stehen 16 px unter der Kopflinie', () => {
+    mount(`<article class="sheet"><header class="sheet-head"><h1>Verknüpfung</h1></header>
+      <section><p class="linked">Dein Konto ist verknüpft.</p><button class="btn">Verknüpfung lösen</button></section></article>`);
+    expect(rect('.sheet p').top - rect('.sheet-head').bottom).toBeCloseTo(16, 0);
   });
 
   // d15-c-verknuepfen-hinweis-am-kartenrand
@@ -533,6 +592,18 @@ describe('clubhub.scss', () => {
     const fold = el.querySelector<HTMLElement>('details.legal-fold')!;
     fold.style.borderTopColor = '';
     expect(getComputedStyle(fold).borderTopColor).toBe(probe('--line'));
+  });
+
+  // d16-c-datenschutz-letzte-trennlinie: die Komponente setzt die untere Linie über :last-of-type (Spezifität 0,3,1).
+  it('Datenschutz-Aufklapper: Linie unter dem letzten Abschnitt so zart wie die übrigen', () => {
+    const el = mount(`<style>[data-c] details.legal-fold { border-top: 1px solid red; }
+      [data-c] details.legal-fold:last-of-type { border-bottom: 1px solid red; }</style>
+      <app-privacy data-c><div class="mat-mdc-card"><details class="legal-fold"><summary>A</summary></details>
+      <details class="legal-fold"><summary>B</summary></details></div></app-privacy>`);
+    const last = getComputedStyle(el.querySelectorAll('details.legal-fold')[1]);
+    expect(last.borderBottomWidth).toBe('1px');
+    expect(parseColor(last.borderBottomColor)).toEqual(resolveColor('var(--line)'));
+    expect(parseColor(last.borderTopColor)).toEqual(resolveColor('var(--line)'));
   });
 
   // UI-Sweep 2026-10-11 (d1-x-account-delete-warn-ignored)

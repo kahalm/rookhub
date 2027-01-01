@@ -395,9 +395,13 @@ describe('FixtureViewComponent', () => {
     expect(kids.map(k => k.className)).toEqual(['match', 'when', 'venue']);
     expect(art.querySelector('.when')?.textContent?.trim()).toBe('Runde 1 · Sa 03.10.2026');
     expect(art.querySelector('.venue')?.textContent).toContain('Kursaal, 6323 Bad Häring');
+    expect(art.querySelector('.venue svg')?.getAttribute('aria-hidden')).toBe('true');
+    expect(art.querySelector('.venue')?.textContent?.trim()).toBe('Kursaal, 6323 Bad Häring');   // kein Emoji davor
     expect(art.querySelector('.when')?.textContent).not.toContain('Kursaal');
     const metas = Array.from(el.querySelectorAll('.board')[0].querySelectorAll('.cand .meta')).map(m => m.textContent?.trim());
-    expect(metas).toEqual(['2112 · 12 Partien', '2238', '–']);
+    expect(metas).toEqual(['2112 · 12 Partien', '2238']);           // ohne Elo und Partien keine Zeile nur mit „–“
+    expect(Array.from(el.querySelectorAll('.board')[0].querySelectorAll('.cand .elo')).map(m => m.textContent?.trim())).toEqual(['2112', '2238', '–']);
+    expect(fixture.componentInstance.candMeta({ n: 'X', elo: null, rb: 1, p: 0.4, fide: null, g: 12 })).toBe('12 Partien');
     expect(fixture.componentInstance.candMeta({ n: 'X', elo: 2302, rb: 1, p: 0.4, fide: null, g: 1259 })).toBe('2302 · 1.259 Partien');
     render({ ...OPEN, venue: null as unknown as string });
     expect(el.querySelector('.venue')).toBeNull();
@@ -418,6 +422,12 @@ describe('FixtureViewComponent', () => {
     // z1-l-farbquadrat: die Farbe wird einmal über den Brettern erklärt (am Handy gibt es keinen Tooltip)
     expect(el.querySelector('.sq-legend')?.textContent).toContain('Gegner hat Weiß');
     expect(el.querySelector('.sq-legend')?.textContent).toContain('Gegner hat Schwarz');
+    // d16-l-farblegende-umbruch-im-eintrag: je Eintrag ein eigenes Kind, den Trennpunkt setzt .rh-dots
+    const legend = el.querySelector('.sq-legend')!;
+    expect(legend.classList).toContain('rh-dots');
+    expect(Array.from(legend.children).map(k => [k.tagName, k.querySelectorAll('.sq.mini').length, k.textContent!.trim()]))
+      .toEqual([['SPAN', 1, 'Gegner hat Weiß'], ['SPAN', 1, 'Gegner hat Schwarz']]);
+    expect(legend.textContent).not.toContain('·');
     // ohne FIDE-ID kein Knopf zur Spielerkarte
     expect(boards[0].querySelectorAll('button.pl').length).toBe(2);
     // der Erklärtext steht hinter dem (i) „Prognose" (0.650.0)
@@ -461,7 +471,7 @@ describe('FixtureViewComponent', () => {
 
   it('zwei (i) am Anfang: Partien der Begegnung und Prognose mit Treffern je Runde, Liga, gesamt (0.650.0)', async () => {
     fixture.componentRef.setInput('sources', {
-      board: [{ key: 'Lumbra', label: 'Lumbra', games: 900 }], boardTotal: 900, online: [], onlineTotal: 300, countedAt: '',
+      board: [{ key: 'Lumbra', label: 'Lumbras GigaBase', games: 900 }], boardTotal: 900, online: [], onlineTotal: 300, countedAt: '',
       opponent: { players: 8, board: { Lumbra: 120 }, boardTotal: 120, online: { lichess: { games: 1500, accounts: 2 } }, onlineTotal: 1500, onlineAccounts: 2 },
     });
     let el = render(OPEN);
@@ -488,7 +498,8 @@ describe('FixtureViewComponent', () => {
     expect(cal).toEqual(['0–10 % 100 5 % 6 %', '50–60 % 20 55 % 50 %', '80–90 % 10 85 % 90 %']);
     // nach angesagter Wahrscheinlichkeit gewichtet: (1·5000 + 5·11000 + 5·8500) / 24500 = 4,2 Prozentpunkte
     expect(el.querySelector('.cal-h')?.textContent).toContain('Im Schnitt liegen angesagt und eingetroffen 4,2 Prozentpunkte');
-    expect(el.querySelector('.cal-h')?.textContent).toContain('gab die Prognose im Schnitt 21 %; Raten über die Meldeliste gäbe 6 %');
+    expect(el.querySelector('.cal-h')?.textContent).toContain('gab die Prognose im Schnitt 21\xa0%; Raten über die Meldeliste gäbe 6\xa0%');
+    for (const n of Array.from(el.querySelectorAll('.info-panel .note'))) expect(n.textContent).not.toMatch(/\d\s*[ \n]%/);
     expect(el.querySelector('.stats-tbl tr.mine')?.textContent).toContain('Landesliga');   // eigene Liga hervorgehoben
     expect(api.forecastStats).toHaveBeenCalledOnceWith(null);
     // gespielt: diese Begegnung mit ihren Treffern

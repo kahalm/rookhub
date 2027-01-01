@@ -10,6 +10,7 @@ import { AuthService } from '../../../core/auth.service';
 import { MenuService } from '../../../core/menu.service';
 import { SnackbarService } from '../../../core/snackbar.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../../testing/contrast';
 import { ResetLinkDialogComponent } from '../reset-link-dialog.component';
 import { LockUserDialogComponent } from '../lock-user-dialog.component';
 import { AdminUsersTabComponent } from './admin-users-tab.component';
@@ -390,5 +391,19 @@ describe('AdminUsersTabComponent – Admin-Schild (d15)', () => {
     const mid = (e: Element) => { const r = e.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
     expect(badge.getBoundingClientRect().height).toBe(20);
     expect(Math.abs(mid(badge) - mid(badge.closest('td')!))).toBeLessThanOrEqual(1);
+    expect(badge.getAttribute('role')).toBe('img');
+    expect(badge.getAttribute('aria-hidden')).toBe('false');
+    expect(badge.getAttribute('aria-label')).toBe('admin.users.columns.admin');
+  });
+
+  it('hebt sich hell und dunkel mindestens 3:1 ab (d16)', () => {
+    const cleanup = mountWithComponentStyles(AdminUsersTabComponent, '<i class="admin-badge">x</i>', 'var(--mat-sys-surface)');
+    const was = setDarkTheme(false);
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        expect(textContrast(document.querySelector('.admin-badge')!)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(3);
+      }
+    } finally { setDarkTheme(was); cleanup(); }
   });
 });

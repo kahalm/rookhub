@@ -11,13 +11,41 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.248.0', date: '2027-01-01', changes: [
+      {
+        en: 'Second design review of all five sites (RookHub, tournament site, KidHub, LeagueHub, ClubHub): 534 corrections to spacing, alignment, wording, touch targets, empty and error states, on phones and tablets, in the light theme, on e-ink readers and in English.',
+        de: 'Zweite Design-Durchsicht aller fünf Oberflächen (RookHub, Turnierseite, KidHub, LeagueHub, ClubHub): 534 Korrekturen an Abständen, Ausrichtung, Beschriftungen, Tippzielen, Leer- und Fehlerzuständen, am Handy und Tablet, im hellen Design, auf E-Ink-Lesern und auf Englisch.',
+      },
+      {
+        en: 'Fixed along the way: in the repertoire trainer the move list gave away the solution after a wrong move; EPUB books briefly showed 0 % when opened and could overwrite the saved reading position; “also good” counted a mate one move short; the list of analysis rooms counted half-moves wrongly; on the tournament map the window of a pin pointed next to its place when many tournaments shared it; a live board opened in full screen sometimes showed the move list from the start; the LeagueHub import suggested wrong players when a game only named the club.',
+        de: 'Dabei behoben: Im Repertoire-Trainer verriet die Zugliste nach einem falschen Zug die Lösung; EPUB-Bücher zeigten beim Öffnen kurz 0 % und konnten den gespeicherten Lesestand überschreiben; „auch gut“ zählte ein Matt um einen Zug zu kurz; die Liste der Analyseräume zählte Halbzüge falsch; auf der Turnierkarte zeigte das Fenster eines Pins neben seinen Ort, wenn dort viele Turniere lagen; ein Live-Brett im Vollbild zeigte die Zugliste manchmal vom Anfang; der LeagueHub-Import schlug falsche Spieler vor, wenn in einer Partie nur der Vereinsname stand.',
+      },
+      {
+        en: 'More uniform: moves by Black read “1…e5” on the analysis board, in analysis rooms and in engine lines; after a loading error the button is called “Try again” everywhere; game analysis has the same move bar as the other boards; sub-pages carry the back arrow next to the title; help, duels and game reviews show plain symbols instead of emoji; puzzle “tags” are called “themes”; “Take photo” is only offered on phones and tablets; a failed analysis job states its reason in your language.',
+        de: 'Einheitlicher: Züge von Schwarz stehen am Analysebrett, im Analyseraum und in den Engine-Linien als „1…e5“; nach einem Ladefehler heißt der Knopf überall „Erneut versuchen“; die Partie-Analyse hat dieselbe Zugleiste wie die anderen Bretter; Unterseiten tragen den Zurück-Pfeil neben dem Titel; Hilfe, Duelle und Auswertungen zeigen schlichte Symbole statt Emojis; „Tags“ der Puzzles heißen „Themen“; „Foto aufnehmen“ gibt es nur am Handy und Tablet; ein gescheiterter Analyseauftrag nennt den Grund in deiner Sprache.',
+      },
+      {
+        en: 'E-ink mode: boxes, filters, chips and move buttons have strong black frames instead of faint grey lines; form fields with an error show a thick frame and a warning sign; a clear black edge shows that a list continues; locked switches and buttons have dashed borders; promoting a pawn no longer greys out the board; secondary text is dark and dividing lines are black on every page; a dialog always fits the screen, with its title and buttons in view.',
+        de: 'E-Ink-Modus: Kästen, Filter, Chips und Zugknöpfe haben kräftige schwarze Rahmen statt blasser grauer Linien; fehlerhafte Formularfelder zeigen einen dicken Rahmen und ein Warnzeichen; eine klare schwarze Kante zeigt, dass eine Liste weitergeht; gesperrte Schalter und Knöpfe sind gestrichelt umrandet; beim Umwandeln eines Bauern legt sich kein grauer Schleier mehr über das Brett; Nebentexte sind auf jeder Seite dunkel und Trennlinien schwarz; ein Dialog passt immer ins Fenster, Titel und Knöpfe bleiben sichtbar.',
+      },
+      {
+        en: 'LeagueHub: input fields have clearly visible borders; buttons, tabs and links on tablets are as large as on phones; a game that already exists at import offers “Open game” instead of an internal number; game lengths count full moves; the season report no longer lists “bye” as a team and numbers the opening moves. Tournament site: a back arrow leads from a tournament to the calendar, the map controls are easy to hit with a finger, and days of neighbouring months are readable. KidHub: missing stars appear as outlines. ClubHub: the training diary shows short dates such as “Fri 25.09.2026”.',
+        de: 'LeagueHub: Eingabefelder haben deutlich sichtbare Rahmen; Knöpfe, Reiter und Links sind am Tablet so groß wie am Handy; ist eine Partie beim Import schon vorhanden, führt „Partie öffnen“ zu ihr statt einer internen Nummer; Partielängen zählen ganze Züge; der Saisonbericht führt „spielfrei“ nicht mehr als Mannschaft und nummeriert die Eröffnungszüge. Turnierseite: Ein Pfeil führt vom Turnier zurück zum Kalender, die Bedienelemente der Karte sind mit dem Finger gut zu treffen, Tage der Nachbarmonate sind lesbar. KidHub: Fehlende Sterne stehen als Umriss da. ClubHub: Das Trainingstagebuch zeigt das Datum kurz, zum Beispiel „Fr 25.09.2026“.',
+      },
+      {
+        en: 'Internal: with a changed UI size the UI sweep (tools/ui-sweep) now also photographs a page in scrolled strips as soon as it is taller than one screen, because the full-page picture of about every fifth such page was blank below the first screen. Its step for the tournament map zooms out when the pins of an account lie at the edge of the map.',
+        de: 'Intern: Bei geänderter UI-Größe nimmt der UI-Sweep (tools/ui-sweep) eine Seite jetzt schon in gescrollten Streifen auf, sobald sie höher als ein Bildschirm ist, weil das Ganzseitenbild bei etwa jeder fünften solchen Seite unterhalb des ersten Bildschirms leer war. Sein Prüfschritt für die Turnierkarte zoomt heraus, wenn die Pins eines Kontos am Kartenrand liegen.',
+      },
+    ],
+  },
+  {
     version: '1.247.0', date: '2027-01-01', changes: [
       {
         en: 'Guess the move, “Filter by position”: you can now play the moves directly on the board, including moves that are not in the list. If nobody played that exact order of moves, the filter looks for the position itself.',
         de: 'Punktepartie, „Nach Stellung filtern“: Du kannst die Züge jetzt direkt auf dem Brett ziehen, auch solche, die nicht in der Liste stehen. Hat niemand genau diese Zugfolge gespielt, sucht der Filter nach der Stellung selbst.',
       },
       {
-        en: 'Training timer: in the stop dialogue the gap between topic and note now matches the other fields.',
+        en: 'Training timer: in the stop dialog the gap between topic and note now matches the other fields.',
         de: 'Trainings-Timer: Im Dialog zum Stoppen ist der Abstand zwischen Thema und Notiz jetzt so groß wie bei den anderen Feldern.',
       },
     ],
@@ -49,7 +77,7 @@ export const CHANGELOG: ChangelogEntry[] = [
         de: 'Rückfragen: Der Bestätigen-Knopf nennt jetzt überall die Handlung, zum Beispiel „Umwandeln“, „Entfernen“ oder „Verwerfen“ statt „OK“, auch auf der Turnierseite, im LeagueHub und im ClubHub.',
       },
       {
-        en: 'Training timer: the fields in the stop dialogue are evenly spaced.',
+        en: 'Training timer: the fields in the “Stop & save” dialog are evenly spaced.',
         de: 'Trainings-Timer: Die Felder im Stopp-Dialog haben gleichmäßige Abstände.',
       },
       {

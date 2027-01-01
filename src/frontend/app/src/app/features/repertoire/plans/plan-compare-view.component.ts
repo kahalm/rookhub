@@ -52,7 +52,7 @@ const ROWS_PREVIEW = 8;
       <p class="empty-state">{{ 'plans.compare.tooFew' | translate }}</p>
     } @else if (data(); as d) {
       @if (rows().length) {
-        <div class="scroll" tabindex="0" role="region" [attr.aria-label]="'plans.compare.differences' | translate">
+        <div class="scroll rh-scroll-hint-x" tabindex="0" role="region" [attr.aria-label]="'plans.compare.differences' | translate">
           <table>
             <thead><tr>
               <th scope="col">{{ 'plans.compare.differences' | translate }}</th>
@@ -78,7 +78,7 @@ const ROWS_PREVIEW = 8;
         </button>
       }
 
-      <div class="cols" [style.--n]="d.columns.length">
+      <div class="cols rh-scroll-hint-x" [style.--n]="d.columns.length">
         @for (c of d.columns; track c.san) {
           <section>
             <h2>{{ dots() }}{{ c.san | san }}</h2>
@@ -104,7 +104,7 @@ const ROWS_PREVIEW = 8;
     :host { display: block; }
     .choose { width: 100%; max-width: 520px; margin-bottom: 12px; }
     /* Mit den 8 px der Zeile darüber 16: die Feldbeschriftung ragt über den Rahmen. */
-    @media (max-width: 768px) and (max-height: 720px) { .choose { margin-top: 8px; } }
+    @media (max-width: 599.98px), (max-width: 768px) and (max-height: 720px) { .choose { margin-top: 8px; } }
     .chosen { margin-right: 10px; font-weight: 500; }
     .opt-n, .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
     .hint { margin: 2px 0 8px; font-size: 13px; }

@@ -1,5 +1,6 @@
 import { signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
+import { moveCountText } from '../../core/club-format';
 import { ScanRef } from '../../core/club.models';
 
 /** Was das Zusammenführen braucht — so lässt es sich ohne TestBed prüfen. */
@@ -39,7 +40,7 @@ export class ScanMerge {
 
   candidateLabel(c: ScanRef): string {
     const names = c.scan.white || c.scan.black ? `${c.scan.white ?? '?'} – ${c.scan.black ?? '?'}` : (c.scan.fileName ?? 'Formular');
-    const moves = c.scan.moveCount ? ` · ${c.scan.moveCount} Halbzüge` : '';
+    const moves = c.scan.moveCount ? ` · ${moveCountText(c.scan.moveCount)}` : '';
     return `#${c.ref} · ${names}${moves}`;
   }
 

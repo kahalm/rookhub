@@ -202,6 +202,7 @@ type Side = 'white' | 'black';
                                   <option [value]="p.id" [selected]="e.pairingId === p.id">{{ pairingText(p) }}</option>
                                 }
                               </select>
+                              @if (chosenPairing(e); as p) { <span class="small muted pairing-full" aria-hidden="true">{{ pairingText(p) }}</span> }
                             </label>
                           }
                         </div>
@@ -320,6 +321,9 @@ export class ClubGamesPageComponent implements OnInit {
   /** Die Partie aus `?bearbeiten=`, die man nicht ändern darf — der Hinweis steht direkt unter ihr. */
   readonly denied = signal<number | null>(null);
   readonly pairingText = pairingText;
+  chosenPairing(e: { pairingId: number | null; pairings: ClubPairing[] | null }): ClubPairing | undefined {
+    return e.pairings?.find(p => p.id === e.pairingId);
+  }
   readonly saving = signal(false);
   readonly editError = signal<string | null>(null);
   /** Die Partie, die gerade nachgespielt wird (aufgeklappt unter ihrer Zeile). */

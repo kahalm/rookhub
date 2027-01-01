@@ -6,6 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { firstValueFrom } from 'rxjs';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { MaximsComponent } from './maxims.component';
+import { effectiveBackground, resolveColor, setDarkTheme } from '../../testing/contrast';
 import { ChessMaxim } from '../../shared/maxims/chess-maxims.service';
 
 const LIST: ChessMaxim[] = [
@@ -61,6 +62,42 @@ describe('MaximsComponent (0.917.0)', () => {
     expect(el.textContent).toContain('EN springer-am-rand');
     expect(el.textContent).not.toContain('Springer am Rand bringt');
     expect(el.textContent).toContain('Loose pieces drop off');
+  });
+
+  it('Titel frei auf der Seite, die Einleitung im Symbol am Titel', () => {
+    TestBed.configureTestingModule({
+      imports: [MaximsComponent],
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' })],
+    });
+    const f = TestBed.createComponent(MaximsComponent);
+    f.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/maxims').flush(LIST);
+    f.detectChanges();
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('mat-card')).toBeNull();
+    expect(el.querySelector('.header > h1 app-help-hint button')!.getAttribute('aria-label')).toContain('maxims.intro');
+    expect(el.querySelector('.intro')).toBeNull();
+  });
+
+  it('dunkel: die Tafeln heben sich vom Seitengrund ab, zwischen zwei Tafeln steht eine Linie', () => {
+    const was = setDarkTheme(true);
+    try {
+      TestBed.configureTestingModule({
+        imports: [MaximsComponent],
+        providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+          provideTranslateService({ fallbackLang: 'en' })],
+      });
+      const f = TestBed.createComponent(MaximsComponent);
+      f.detectChanges();
+      TestBed.inject(HttpTestingController).expectOne('/api/maxims').flush([LIST[0], { ...LIST[1], category: LIST[0].category }]);
+      f.detectChanges();
+      const panels = (f.nativeElement as HTMLElement).querySelectorAll('mat-accordion > mat-expansion-panel');
+      expect(panels.length).toBe(2);
+      expect(effectiveBackground(panels[0])).not.toEqual(resolveColor('var(--mat-sys-surface)'));
+      expect(getComputedStyle(panels[0]).borderTopWidth).toBe('0px');
+      expect(getComputedStyle(panels[1]).borderTopWidth).toBe('1px');
+    } finally { setDarkTheme(was); }
   });
 
   // UI-Sweep 2026-11-10 (d10-rk-merksaetze-zeile-feste-hoehe)

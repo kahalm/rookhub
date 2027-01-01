@@ -50,10 +50,20 @@ describe('BroadcastsPageComponent', () => {
     perms.clear();
     create();
     expect(el().textContent).toContain('Nicht freigeschaltet');
-    // UI-Sweep 2026-10-11 (r2-l-gate-text): Weg zurück zu den Prognosen, kein Rechte-Schlüssel im Text
-    expect(el().querySelector('.gate a[href="/"]')?.textContent).toContain('Zu den Prognosen');
+    // UI-Sweep 2026-10-11 (r2-l-gate-text): kein Rechte-Schlüssel im Text
     expect(el().textContent).not.toContain('league.manage');
     expect(api.broadcasts).not.toHaveBeenCalled();
+  });
+
+  // d16-l-sperrkarte-weg-in-naechste-sperre: „Zu den Prognosen“ nur, wenn das Konto sie sehen darf
+  it('Sperrkarte: Rückweg nur mit league.view, sonst Freischaltung anfragen', () => {
+    for (const view of [false, true]) {
+      TestBed.resetTestingModule();
+      perms = new Set(view ? ['league.view'] : []);
+      create();
+      expect(el().querySelector('lh-access-gate')?.textContent).toContain('Freischaltung anfragen');
+      expect(el().querySelector('.gate a[href="/"]')?.textContent ?? null).toBe(view ? 'Zu den Prognosen' : null);
+    }
   });
 
   it('listet die Übertragungen und fügt eine per Link hinzu', async () => {

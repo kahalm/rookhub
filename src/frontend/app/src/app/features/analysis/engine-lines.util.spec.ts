@@ -22,7 +22,7 @@ describe('engine-lines.util', () => {
   it('uciLineToSan numbers moves from the position and stops at the first illegal move', () => {
     expect(uciLineToSan(START, ['e2e4', 'e7e5', 'g1f3'], 12)).toBe('1. e4 e5 2. Nf3');
     const blackToMove = 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1';
-    expect(uciLineToSan(blackToMove, ['e7e5', 'g1f3'], 12)).toBe('1... e5 2. Nf3');
+    expect(uciLineToSan(blackToMove, ['e7e5', 'g1f3'], 12)).toBe('1… e5 2. Nf3');
     expect(uciLineToSan(START, ['e2e4', 'e2e4'], 12)).toBe('1. e4');   // zweiter Zug illegal → Abbruch
     expect(uciLineToSan('kaputt', ['e2e4'], 12)).toBe('');
   });

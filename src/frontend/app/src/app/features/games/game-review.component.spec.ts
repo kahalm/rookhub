@@ -10,6 +10,8 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { GameReviewComponent } from './game-review.component';
 import { GameEvals, GameEvalsStatus } from './game-review.util';
 import { textContrast } from '../../testing/contrast';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 
 describe('GameReviewComponent', () => {
   const url = '/api/games/4/evals';
@@ -105,6 +107,39 @@ describe('GameReviewComponent', () => {
     expect(css).toMatch(/@media \(pointer: coarse\) \{ ?\.toggle[^{]*\{[^}]*width: 44px; ?height: 44px/);
   });
 
+  it('Zug-Klassen sind gezeichnet statt Emoji, in der Schriftfarbe des Schilds (d16)', () => {
+    const { fixture, http, el } = setup();
+    fixture.componentRef.setInput('currentIndex', 0);
+    flushEvals(http, evals('done'));
+    fixture.detectChanges();
+    expect(el.querySelector('.summary')!.textContent).not.toMatch(/👍|📖/u);
+    for (const c of ['excellent', 'book', 'best', 'good', 'miss']) {
+      const sym = el.querySelector(`thead .sym.${c}`)!;
+      const path = sym.querySelector('svg path')!;
+      expect(path).withContext(c).not.toBeNull();
+      const style = getComputedStyle(path);
+      expect([style.fill, style.stroke]).withContext(c).toContain(getComputedStyle(sym).color);
+      expect(sym.getAttribute('aria-label')).toBe('games.review.class.' + c);
+    }
+    expect(el.querySelector('thead .sym.blunder')!.textContent!.trim()).toBe('??');
+    const badge = el.querySelector('.current .badge')!;
+    expect(badge.querySelector('svg path')).not.toBeNull();
+    expect(badge.textContent).not.toMatch(/★|👍|📖/u);
+  });
+
+  it('bei 326 px Kasteninhalt (Handy 390 px) passt die Genauigkeitstabelle ohne Rollbalken', () => {
+    const { fixture, http, el } = setup();
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { games: { review: { accuracy: 'Genauigkeit', white: 'Weiß', black: 'Schwarz' } } });
+    flushEvals(http, evals('done'));
+    fixture.detectChanges();
+    document.body.append(el);
+    el.style.cssText = 'display: block; width: 326px';
+    const wrap = el.querySelector('.table-wrap')!;
+    expect(wrap.scrollWidth).toBeLessThanOrEqual(wrap.clientWidth);
+    el.remove();
+  });
+
   it('ein Aussetzer beim Nachfragen bricht das Nachfragen nicht ab', fakeAsync(() => {
     const { http } = setup();
     flushEvals(http, evals('running', false));
@@ -177,7 +212,7 @@ describe('GameReviewComponent', () => {
 
       fixture.componentRef.setInput('currentIndex', 0);
       fixture.detectChanges();
-      expect(el.querySelector('.lines .line-san')!.textContent!.trim()).toBe('1... e5 2. Nf3');
+      expect(el.querySelector('.lines .line-san')!.textContent!.trim()).toBe('1… e5 2. Nf3');
       expect(el.querySelectorAll('.lines li.played').length).toBe(1);   // c5 wurde gespielt
     });
 
@@ -188,9 +223,9 @@ describe('GameReviewComponent', () => {
       flushEvals(http, withCandidates());
       fixture.componentRef.setInput('currentIndex', 0);
       fixture.detectChanges();
-      expect(el.querySelector('.lines .line-san')!.textContent!.trim()).toBe('1... e5 2. Sf3');
+      expect(el.querySelector('.lines .line-san')!.textContent!.trim()).toBe('1… e5 2. Sf3');
       // die Linie selbst (für Pfeile, Klicks, Export) bleibt englisch
-      expect(fixture.componentInstance.lines()[0].san).toBe('1... e5 2. Nf3');
+      expect(fixture.componentInstance.lines()[0].san).toBe('1… e5 2. Nf3');
     });
 
     // 1.107.0 (Wunsch 2026-12-05): „die Linien anklicken und durchklicken"
@@ -202,7 +237,7 @@ describe('GameReviewComponent', () => {
       const picks: { fen: string; at: number; line: string[] }[] = [];
       fixture.componentInstance.lineClicked.subscribe(e => picks.push({ fen: e.fen, at: e.at, line: e.line.map(m => m.uci) }));
       const moves = Array.from(el.querySelectorAll('.lines li:first-child .line-san button.mv')) as HTMLButtonElement[];
-      expect(moves.map(b => b.textContent!.trim())).toEqual(['1... e5', '2. Nf3']);
+      expect(moves.map(b => b.textContent!.trim())).toEqual(['1… e5', '2. Nf3']);
       moves[1].click();
       expect(picks).toEqual([{ fen: fens[1], at: 2, line: ['e7e5', 'g1f3'] }]);
 
@@ -505,6 +540,30 @@ describe('GameReviewComponent', () => {
     const wrap = el.querySelector('.table-wrap') as HTMLElement;
     expect(wrap.scrollWidth).toBeLessThanOrEqual(wrap.clientWidth);
     el.remove();
+  });
+
+  it('d16: am Touchgerät treffen Zähler und Symbole die ganze Zelle, mindestens 44 px hoch, ohne Überlappung', async () => {
+    const { fixture, http, el } = setup();
+    await useRealTranslations('de');
+    flushEvals(http, evals('done'));
+    fixture.detectChanges();
+    inFrame(el, 330, root => {
+      root.style.display = 'block';
+      const wrap = root.querySelector('.table-wrap')!;
+      expect(wrap.scrollWidth).toBeLessThanOrEqual(wrap.clientWidth);
+      const doc = root.ownerDocument;
+      const jumps = Array.from(root.querySelectorAll<HTMLElement>('.summary .count-jump, .summary button.jump'));
+      expect(jumps.length).toBeGreaterThan(2);
+      for (const button of jumps) {
+        const cell = button.closest('th, td')!;
+        cell.scrollIntoView({ block: 'center' });
+        const r = cell.getBoundingClientRect();
+        expect(r.height).withContext(button.className).toBeGreaterThanOrEqual(44);
+        for (const [x, y] of [[r.left + 2, r.top + 2], [r.right - 2, r.bottom - 2]]) {
+          expect(button.contains(doc.elementFromPoint(x, y))).withContext(`${button.className} ${x}/${y}`).toBeTrue();
+        }
+      }
+    }, 844, true);
   });
 
   it('Klick aufs Klassen-Symbol bzw. auf die Zahl springt zum nächsten Zug dieser Klasse (0.688.0)', () => {

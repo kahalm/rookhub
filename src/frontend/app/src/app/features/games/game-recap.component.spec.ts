@@ -75,6 +75,16 @@ describe('GameRecapComponent', () => {
     expect(p.classList).not.toContain('open');
   });
 
+  it('Roast im Rückblick: Symbol mit Namen statt Emoji', () => {
+    fixture.componentRef.setInput('roast', 'Nett versucht.');
+    fixture.detectChanges();
+    const icon = host.querySelector('mat-icon.roast-icon')!;
+    expect(icon.textContent!.trim()).toBe('local_fire_department');
+    expect(icon.getAttribute('aria-label')).toBe('games.roast.title');
+    expect(icon.getAttribute('aria-hidden')).toBe('false');
+    expect(host.textContent).not.toContain('🔥');
+  });
+
   it('kurzer Text: ganz, ohne „Mehr", Antippen ändert nichts', () => {
     const p = render('b gewinnt nach 1...c5.');
     expect(p.querySelector('.clamp-text')!.textContent).toBe('b gewinnt nach 1...c5.');

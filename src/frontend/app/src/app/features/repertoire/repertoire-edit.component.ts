@@ -95,7 +95,7 @@ import { formatBytes } from '../../shared/format/bytes';
     </div>
   `,
   styles: [`
-    .edit-container { padding: 8px; overflow-y: auto; height: 100%; }
+    .edit-container { padding: 8px 0; }
     /* a1-rk-dropzone-rahmen-hell: Rand aus der Textfarbe statt fest #ccc (hell vorher ≈ 1,5:1, jetzt 50 % ≈ 3,3:1 hell
        und ≈ 4:1 dunkel); Symbol 60 % (55-%-Regel). Beim Darüberziehen Rand in Primär. */
     .upload-area {
@@ -113,6 +113,10 @@ import { formatBytes } from '../../shared/format/bytes';
     /* Material setzt Symbol und Endbereich zweizeiliger Einträge oben an (für kurzen Text gedacht) — hier mittig zur Zeile. */
     .files .file-actions { display: flex; align-self: center; margin-top: 0; }
     .files mat-icon[matListItemIcon] { align-self: center; margin-top: 0; }
+    /* Ein langer Dateiname bricht um, die Zeile wächst mit (Material: eine Zeile mit „…“, feste Höhe). */
+    .files .mat-mdc-list-item.mdc-list-item { height: auto; min-height: 64px; padding-top: 8px; padding-bottom: 8px; }
+    .files .mdc-list-item__primary-text { margin: 0; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.4; }
+    .files .mdc-list-item__primary-text::before, .files .mdc-list-item__primary-text::after { display: none; }
     /* Materials Zeile hat einen 20 px hohen Stützkasten davor: als Block rutschte die Angabe darunter und war abgeschnitten. */
     .files .rh-dots { display: inline-flex; max-width: 100%; }
     .split-option { margin: 0 0 1rem; }

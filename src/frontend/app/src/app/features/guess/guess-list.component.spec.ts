@@ -8,6 +8,8 @@ import { of } from 'rxjs';
 import { GuessListComponent } from './guess-list.component';
 import { GuessSession } from './guess.service';
 import { clickCenter, clickFreeSpot, expectWholeTileClickable, recordNavigation } from '../../testing/tile-hit';
+import { MatDialog } from '@angular/material/dialog';
+import { mountWithComponentStyles, setDarkTheme } from '../../testing/contrast';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { GameAnalysis } from '../analysis/game-analysis.service';
 import { AuthService } from '../../core/auth.service';
@@ -45,7 +47,8 @@ describe('GuessListComponent', () => {
   }
 
   afterEach(() => {
-    http.verify();
+    // Specs ohne setup() (nur Stile) haben keinen Controller: als erster der Datei wäre `http` sonst undefined.
+    (http as HttpTestingController | undefined)?.verify();
     TestBed.resetTestingModule();
   });
 
@@ -273,6 +276,86 @@ describe('GuessListComponent', () => {
     expect(el.querySelectorAll('p.small').length).withContext('keine eigene Hinweiszeile mehr').toBe(0);
   });
 
+  it('ohne eigene Analysen: Satz und genau ein Link im zentrierten Leerzustand', () => {
+    const fixture = setup();
+    flushInitial();
+    fixture.componentInstance.tab = 1;
+    fixture.detectChanges();
+    const empty = (fixture.nativeElement as HTMLElement).querySelector('.mat-mdc-tab-body-active .empty-state')!;
+    expect(empty.querySelector('p')!.textContent).toContain('guess.noGames');
+    expect(Array.from(empty.querySelectorAll('a')).map(a => a.getAttribute('href'))).toEqual(['/analysis/games']);
+    expect(getComputedStyle(empty).textAlign).toBe('center');
+  });
+
+  it('Suchfeld und Liste beginnen angemeldet an der Kante der Reiter, abgemeldet an der des Titels', () => {
+    const left = (el: HTMLElement, sel: string) => el.querySelector(sel)!.getBoundingClientRect().left;
+    let fixture = setup();
+    flushInitial();
+    fixture.detectChanges();
+    let el = fixture.nativeElement as HTMLElement;
+    expect(left(el, '.sec-head .search')).toBeCloseTo(left(el, 'mat-tab-group'), 0);
+    TestBed.resetTestingModule();
+    fixture = setup(false);
+    http.expectOne('/api/game-analyses/public').flush([]);
+    http.expectOne(r => r.url === '/api/guess-sessions/anonymous').flush([]);
+    fixture.detectChanges();
+    el = fixture.nativeElement as HTMLElement;
+    expect(left(el, '.sec-head .search')).toBeCloseTo(left(el, 'h1'), 0);
+  });
+
+  it('der Fokusrahmen von „Spielen“ und Sortieren wird am Rand des Reiters nicht abgeschnitten', () => {
+    const fixture = setup();
+    http.expectOne('/api/view-state/guess.list').flush({ annotatedOnly: false });
+    http.expectOne('/api/game-analyses/public').flush([analysis({ status: 'done', isPublic: true })]);
+    http.expectOne('/api/game-analyses').flush([]);
+    http.expectOne('/api/game-analyses/guess/status').flush({ engineAvailable: true, ownEngine: false, openGames: 0, maxGames: 5 });
+    http.expectOne('/api/guess-sessions').flush([]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const group = el.querySelector('mat-tab-group')!;
+    for (const sel of ['.g-play', '.sort-btn']) {
+      const button = el.querySelector(sel)!;
+      const right = button.getBoundingClientRect().right;
+      expect(right).withContext(sel).toBeCloseTo(group.getBoundingClientRect().right, 0);
+      let clips = 0;
+      for (let p = button.parentElement!; p !== group; p = p.parentElement!) {
+        if (getComputedStyle(p).overflowX === 'visible') continue;
+        clips++;
+        // 3 px Rahmen + 2 px Abstand (_eink.scss)
+        expect(p.getBoundingClientRect().right - right).withContext(`${sel} in ${p.className}`).toBeGreaterThanOrEqual(5);
+      }
+      expect(clips).withContext(sel).toBeGreaterThan(0);
+    }
+    expect(el.scrollWidth).toBeLessThanOrEqual(el.clientWidth);
+  });
+
+  it('Stellungsfilter und „Partie anfordern“ öffnen höchstens 760 px breit (DESIGN 5.6)', async () => {
+    const fixture = setup(false);
+    http.expectOne('/api/game-analyses/public').flush([]);
+    http.expectOne(r => r.url === '/api/guess-sessions/anonymous').flush([]);
+    const dialog = (fixture.componentInstance as unknown as { dialog: MatDialog }).dialog;
+    const open = spyOn(dialog, 'open').and.returnValue({ afterClosed: () => of(undefined) } as never);
+    spyOn(fixture.componentInstance as unknown as { loadOwnGames(): void }, 'loadOwnGames');
+    fixture.componentInstance.openPositionFilter();
+    fixture.componentInstance.openLibrary();
+    await Promise.all([import('./position-filter-dialog.component'), import('./library-dialog.component')]);
+    await new Promise(r => setTimeout(r));
+    expect(open.calls.allArgs().map(a => [a[1]!.width, a[1]!.maxWidth])).toEqual([['760px', '94vw'], ['760px', '94vw']]);
+  });
+
+  it('Farbpunkt: Weiß ist hell und Schwarz dunkel, in jedem Design', () => {
+    const was = setDarkTheme(false);
+    const clean = mountWithComponentStyles(GuessListComponent, '<span class="side w">Weiß</span><span class="side side-black b">Schwarz</span>');
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        const dot = (sel: string) => getComputedStyle(document.querySelector(sel)!, '::before').backgroundColor;
+        expect(dot('.side.w')).withContext(`${dark}`).toBe('rgb(255, 255, 255)');
+        expect(dot('.side.b')).withContext(`${dark}`).toBe('rgb(51, 51, 51)');
+      }
+    } finally { clean(); setDarkTheme(was); }
+  });
+
   /** z1-rk-guess-vorlauf: Suche, Filter und Sortieren (⇅ mit Menü) in EINER Zeile über der Liste; mit Konto in den Reitern. */
   it('legt Suche und Sortieren in die Filterzeile der Liste; ⇅ öffnet das Sortiermenü', async () => {
     const fixture = setup();
@@ -449,7 +532,7 @@ describe('GuessListComponent Zeilenraster', () => {
   it('Kopf 12 px unter der Leiste, Suchzeile mit 4 px Abstand', () => {
     expect(css).toContain('.gl-container{max-width:min(var(--page-max-width),96vw);margin:12pxauto16px;');
     expect(css).toMatch(/\.sec-head\{[^}]*margin-bottom:4px/);
-    expect(css).toMatch(/\.mat-mdc-tab-body-content\{padding-top:4px/);
+    expect(css).toMatch(/\.mat-mdc-tab-body-content\{[^}]*padding:4px6px0/);
   });
 
   /** Sprung vom Analysebrett (1.136.0): `/guess?fen=…&scope=all` öffnet den Stellungsfilter an dieser Stellung. */

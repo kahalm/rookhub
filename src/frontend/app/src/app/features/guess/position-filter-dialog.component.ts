@@ -69,7 +69,8 @@ export interface PositionFilterDialogData {
         <mat-button-toggle [value]="false">{{ 'guess.tree.all' | translate }}</mat-button-toggle>
       </mat-button-toggle-group>
 
-      @if (!loggedIn) {
+      <!-- „Nur gerechnete“ ist ohne Konto sofort spielbar: der Hinweis gilt erst dem ganzen Bestand. -->
+      @if (!loggedIn && !onlyPlayable) {
         <p class="muted small hint">{{ 'guess.tree.anonHint' | translate }}</p>
       }
 
@@ -199,7 +200,8 @@ export interface PositionFilterDialogData {
        Aufbau, und eine Spalte, die waehrend des Dialog-Aufbaus noch wandert, liess es mit 256 px
        in einem 320-px-Kasten stehen — der Vollbild-Knopf sass dann 64 px neben dem Brett und
        darunter klaffte dieselbe Luecke. */
-    .board { flex: 0 0 300px; }
+    /* 296 px = was chessground hier zeichnet; unter 300 px gelten die kleinen Koordinaten (cg-small, DESIGN 5.12). */
+    .board { flex: 0 0 296px; }
     .nav { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
     .line { font-size: .8rem; color: var(--mat-sys-on-surface-variant); overflow-wrap: anywhere; }
     .moves { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
@@ -210,6 +212,7 @@ export interface PositionFilterDialogData {
       --rh-scroll-bg: var(--mat-dialog-container-color, var(--mat-sys-surface)); }
     .mv { display: flex; align-items: center; gap: 8px; border: none; background: none; cursor: pointer;
           font: inherit; color: inherit; padding: 4px 6px; border-radius: 4px; text-align: left; }
+    @media (pointer: coarse) { .mv { min-height: 44px; flex-shrink: 0; } }
     .mv:hover:not(:disabled) { background: color-mix(in srgb, currentColor 10%, transparent); }
     .mv:disabled { cursor: default; }
     .san { font-weight: 600; min-width: 56px; }
@@ -217,6 +220,8 @@ export interface PositionFilterDialogData {
     .bar { flex: 1 1 auto; height: 8px; border-radius: 4px;
            background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden; }
     .bar i { display: block; height: 100%; background: currentColor; opacity: .55; }
+    :host-context(html.eink) .bar { background: #fff; outline: 1px solid #000; outline-offset: -1px; }
+    :host-context(html.eink) .bar i { background: #333; opacity: 1; }
     /* Nachladen ohne Umbau: der alte Stand bleibt stehen, wird nur blasser und unklickbar. */
     .fade { transition: opacity .15s ease; }
     .fade.busy { opacity: .45; pointer-events: none; }

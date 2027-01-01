@@ -32,6 +32,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
 import { JobLivenessHint, livenessHint } from './job-liveness.util';
+import { JobErrorPipe } from './job-error.util';
 
 /** Gerät-lokal gemerkt: „Versteckte Aufträge einblenden“ (1.108.0). */
 export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
@@ -50,17 +51,19 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
   selector: 'app-analysis-jobs',
   standalone: true,
   imports: [IconLabelDirective, CommonModule, FormsModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
-    MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule, MatCheckboxModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, SanPipe, SpokenMovesDirective, HelpHintComponent],
+    MatFormFieldModule, MatSelectModule, MatProgressSpinnerModule, MatCheckboxModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, SanPipe, SpokenMovesDirective, HelpHintComponent, JobErrorPipe],
   template: `
     <div class="jobs-container">
       <div class="header">
-        <h1>{{ 'analysisJobs.title' | translate }}
-          <app-help-hint [text]="'analysisJobs.introMore' | translate" /></h1>
+        <div class="head-title">
+          <a mat-icon-button routerLink="/analysis" [appIconLabel]="'analysisJobs.toAnalysis' | translate"><mat-icon>arrow_back</mat-icon></a>
+          <h1>{{ 'analysisJobs.title' | translate }}
+            <app-help-hint [text]="'analysisJobs.introMore' | translate" /></h1>
+        </div>
         <span class="head-actions">
           <a mat-stroked-button routerLink="/analysis/games">
             <mat-icon>sports_esports</mat-icon> {{ 'analysisJobs.toGames' | translate }}
           </a>
-          <a mat-stroked-button routerLink="/analysis"><mat-icon>arrow_back</mat-icon> {{ 'analysisJobs.toAnalysis' | translate }}</a>
         </span>
       </div>
       <p class="muted intro">{{ 'analysisJobs.intro' | translate }}</p>
@@ -130,10 +133,10 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                     </span>
                   </div>
                 }
-                @if (job.lastError) { <div class="job-error"><mat-icon>error_outline</mat-icon> {{ job.lastError }}</div> }
+                @if (job.lastError) { <div class="job-error"><mat-icon>error_outline</mat-icon> {{ job.lastError | jobError }}</div> }
               </div>
               <button mat-icon-button (click)="openInBoard(job)"
-                      [appIconLabel]="'analysisJobs.openInBoard' | translate"><mat-icon>open_in_new</mat-icon></button>
+                      [appIconLabel]="'analysisJobs.openInBoard' | translate"><mat-icon>biotech</mat-icon></button>
               @if (!job.hidden) {
                 <button mat-icon-button (click)="remove(job)"
                         [appIconLabel]="'common.delete' | translate"><mat-icon>delete</mat-icon></button>
@@ -157,7 +160,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                       </div>
                     }
                   }
-                  <div class="edit">
+                  <div class="edit" [class.fields]="canTune(job)">
                     @if (canTune(job)) {
                       <mat-form-field appearance="outline" class="num" subscriptSizing="dynamic">
                         <mat-label>{{ 'analysisJobs.dialog.depth' | translate }}</mat-label>
@@ -181,9 +184,13 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                           </mat-select>
                         </mat-form-field>
                       }
-                      <button mat-stroked-button [disabled]="saving || !dirty(job)" (click)="save(job)">
-                        <mat-icon>save</mat-icon> {{ 'analysisJobs.apply' | translate }}
-                      </button>
+                      <span class="apply-wrap">
+                        <button mat-stroked-button [disabled]="saving || !dirty(job)" (click)="save(job)">
+                          <mat-icon>save</mat-icon> {{ 'analysisJobs.apply' | translate }}
+                        </button>
+                        <!-- Gesperrter Knopf sagt sichtbar, warum (DESIGN 5.4). -->
+                        @if (!saving && !dirty(job)) { <p class="muted small reason">{{ 'analysisJobs.changeFirst' | translate }}</p> }
+                      </span>
                     } @else {
                       <p class="muted small house-hint"><mat-icon>lock</mat-icon> {{ 'analysisJobs.houseEngineHint' | translate }}</p>
                     }
@@ -194,8 +201,6 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
                       </button>
                     }
                   </div>
-                  <!-- Gesperrter Knopf sagt sichtbar, warum (DESIGN 5.4). -->
-                  @if (canTune(job) && !saving && !dirty(job)) { <p class="muted small reason">{{ 'analysisJobs.changeFirst' | translate }}</p> }
                   @if (job.hidden) { <p class="muted small hidden-hint">{{ 'analysisJobs.hiddenNoDelete' | translate }}</p> }
                   @if (nodesOf(job); as n) { <p class="muted small">{{ 'analysisJobs.nodes' | translate:{ nodes: n } }}</p> }
                   @if (editLines > job.multiPv) { <p class="muted small">{{ 'analysisJobs.moreLinesHint' | translate }}</p> }
@@ -212,7 +217,8 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .head-actions { display: flex; gap: 8px; flex-wrap: wrap; }
     .jobs-container { padding: 1rem; max-width: min(var(--page-max-width, 1240px), 96vw); margin: 0 auto; }
     .header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
-    .header h1 { margin: 0; }
+    .head-title { display: flex; align-items: center; gap: 4px; min-width: 0; margin-left: -12px; }
+    .header h1 { margin: 0; min-width: 0; }
     /* a1-rk-jobs-kopf-handy: 12 px Luft zu den Kopfknöpfen (am Handy klebte der Satz an der Knopfzeile). */
     .intro { margin: 12px 0 1rem; }
     .muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
@@ -223,13 +229,15 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .job-ref { font-size: .8rem; color: color-mix(in srgb, var(--rh-ink) 65%, transparent); margin-top: 2px; }
     .job-ref a { color: var(--mat-sys-primary); }
     .no-delete { flex: 0 0 auto; width: 40px; }
-    .hidden-hint, .reason { margin: 8px 0 0; }
+    .hidden-hint { margin: 8px 0 0; }
+    .reason { margin: 4px 0 0; }
     /* a1-rk-leer-hinweis-blass: der Leerzustand blasst schon auf 60 % ab — die Hinweiszeile nicht ein zweites Mal
        (sonst 36 %, hell ~2,5:1); sie unterscheidet sich über die Größe (DESIGN 5.10). */
     .empty-state .muted { color: inherit; font-size: .9em; }
     .small { font-size: .8rem; }
     .job { margin-bottom: 10px; }
-    .job-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; --rh-tile-focus-offset: -2px; }
+    .job-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; --rh-tile-focus-offset: -2px; border-radius: inherit; }
+    .job.expanded .job-head { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
     /* Der Titel ist der echte Knopf; seine Fläche ist der ganze Kopf (rh-tile, DESIGN 5.2). */
     .job-open { font: inherit; color: inherit; text-align: left; padding: 0; border: 0; background: none; cursor: pointer; min-width: 0; }
     .chevron { flex: 0 0 auto; }
@@ -248,6 +256,7 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .status.failed { background: color-mix(in srgb, var(--rh-error) 15%, transparent); color: var(--rh-error); }
     .now { margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: .72rem;
       background: color-mix(in srgb, var(--rh-success) 16%, transparent); color: var(--rh-success); }
+    :host-context(html.eink) .status { border: 1px solid currentColor; }
     /* Bewertung aus den Zustands-Tokens (UX-015), wie am Analysebrett. */
     .eval, .line-eval { font-family: 'Roboto Mono', monospace; font-weight: 600; color: var(--rh-success); }
     .eval.neg, .line-eval.neg { color: var(--rh-error); }
@@ -260,6 +269,10 @@ export const SHOW_HIDDEN_JOBS_KEY = 'rookhub_analysis_jobs_show_hidden';
     .line-eval { flex: 0 0 auto; min-width: 52px; }
     .line-san { font-family: 'Roboto Mono', monospace; }
     .edit { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    /* Knöpfe mittig zu den 56 px hohen Feldern; der Grund unter „Übernehmen“ verschiebt die Zeile nicht. */
+    .edit.fields { align-items: flex-start; }
+    .edit.fields button { margin-top: 8px; }
+    .apply-wrap { display: inline-flex; flex-direction: column; align-items: flex-start; max-width: 280px; }
     .num { width: 150px; }
     .engine { width: 220px; }
     .house-hint { display: flex; align-items: center; gap: 4px; margin: 0; flex: 1 1 240px; }

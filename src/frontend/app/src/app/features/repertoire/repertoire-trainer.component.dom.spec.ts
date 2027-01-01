@@ -46,6 +46,39 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     return fixture.nativeElement as HTMLElement;
   }
 
+  it('d16: „Zurück“ ist ein Rahmenknopf mit Namen, bis 768 px nur der Pfeil', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 e5 2. Nf3 *');
+    const back = el.querySelector('.bar a.back')!;
+    expect(back.classList).toContain('mat-mdc-outlined-button');
+    expect(back.getAttribute('aria-label')).toBe('common.back');
+    document.body.appendChild(el);
+    try {
+      for (const [width, text] of [[390, false], [700, false], [1000, true]] as const) inFrame(el, width, root => {
+        const a = root.querySelector<HTMLElement>('.bar a.back')!;
+        expect(a.querySelector<HTMLElement>('.mdc-button__label span')!.offsetWidth > 0).withContext(width + ' px').toBe(text);
+        expect(a.offsetWidth).toBeGreaterThanOrEqual(40);
+      });
+    } finally { el.remove(); }
+  });
+
+  it('d16: Schalter und Blätterpfeile unter dem Brett stehen beim Lernen und in der Leseansicht gleich', async () => {
+    const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 *');
+    const measure = (width: number) => inFrame(el, width, root => {
+      const row = root.querySelector<HTMLElement>('.board-nav, .nav')!, switches = row.querySelector<HTMLElement>('.switches')!;
+      const first = switches.querySelector('button')!, buttons = () => [...switches.querySelectorAll<HTMLElement>('button, a')];
+      while (buttons().length < 4) switches.append(first.cloneNode(true));   // Gesamtbaum und Engine dazu
+      const at = buttons().map(b => b.getBoundingClientRect().left);
+      return [...at, ...[...row.querySelectorAll('app-move-nav button')].map(b => b.getBoundingClientRect().left)];
+    }, 1100, true);   // hoch genug, damit das Brett der Leseansicht die Breite füllt
+    const widths = [390, 376, 370];
+    const learn = widths.map(measure);
+    learn.forEach((at, i) => expect(at[4] - at[3]).withContext(`${widths[i]} px: Pfeile nicht auf dem letzten Schalter`).toBeGreaterThanOrEqual(40));
+    el.querySelector<HTMLButtonElement>('.reading-switch')!.click(); lastFixture!.detectChanges(); lastFixture!.detectChanges();
+    expect(el.querySelector('app-reading-view')).not.toBeNull();
+    widths.forEach((w, i) => measure(w).forEach((left, k) =>
+      expect(Math.abs(left - learn[i][k])).withContext(`${w} px, Knopf ${k + 1}: ${left} statt ${learn[i][k]}`).toBeLessThanOrEqual(1)));
+  });
+
   it('zeigt den Kommentar zum vorgezeigten Zug nur einmal, im Text unter dem Zug', async () => {
     const el = await render('[Event "Rep"]\n[White "1.e4"]\n[Black "Chapter A"]\n\n1. e4 {Weiß besetzt das Zentrum.} e5 2. Nf3 *');
     expect([...el.querySelectorAll('.text-box .comment')].map(c => c.textContent!.trim())).toEqual(['Weiß besetzt das Zentrum.']);

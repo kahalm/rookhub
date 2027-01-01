@@ -45,7 +45,7 @@ import { spokenNotation } from '../../shared/chess/san-notation';
         <!-- d12: EIN Zustand für alle ungültigen Teilen-Links (DESIGN 5.10/5.11) — mit Weg zurück statt Sackgasse. -->
         <app-share-unavailable textKey="repertoire.shareLine.notFound">
           @if (loggedIn) {
-            <a mat-stroked-button routerLink="/repertoires" class="to-repertoires">{{ 'repertoire.list.title' | translate }}</a>
+            <a mat-stroked-button routerLink="/repertoires" class="to-repertoires">{{ 'repertoire.list.link' | translate }}</a>
           }
         </app-share-unavailable>
       } @else if (line) {

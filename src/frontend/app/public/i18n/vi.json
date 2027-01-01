@@ -97,7 +97,10 @@
     "unit": {
       "h": "giờ",
       "w": "tuần",
-      "mo": "tháng"
+      "mo": "tháng",
+      "hOne": "giờ",
+      "wOne": "tuần",
+      "moOne": "tháng"
     }
   },
   "apiErrors": {
@@ -308,7 +311,7 @@
       "grantsTitle": "Ai có thể xem danh mục của tôi?",
       "grantsHint": "Người dùng được chọn và thành viên nhóm thấy danh sách khóa học & repertoire của bạn và có thể yêu cầu từng mục.",
       "grantedUsers": "Người dùng có quyền truy cập",
-      "searchHint": "Tên, chess.com, lichess, FIDE …",
+      "searchHint": "Tên, chess.com, Lichess, FIDE …",
       "noGrantedUsers": "Chưa có người dùng riêng lẻ nào.",
       "noResults": "Không có kết quả.",
       "add": "Cấp quyền truy cập",
@@ -536,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "Hàng đợi Chessable",
-      "count": "{{count}} lượt nhập đang chạy",
-      "countOne": "{{count}} lượt nhập đang chạy",
       "view": "Xem tất cả",
-      "heading": "Lượt nhập Chessable đang chạy",
       "cancel": "Hủy nhập",
       "cancelConfirm": "Hủy nhập “{{name}}” ({{user}})?",
       "cancelFailed": "Không thể hủy nhập."
@@ -562,7 +562,7 @@
     "pinnedCourses": {
       "title": "Khóa học đã ghim",
       "subtitle": "Đã ghim {{count}}",
-      "empty": "Ghim một khóa học (📌 trên trang khóa học) để bắt đầu ngay tại đây.",
+      "empty": "Ghim một khóa học (trên trang khóa học) để bắt đầu ngay tại đây.",
       "viewAll": "Tất cả khóa học"
     },
     "leaderboards": {
@@ -739,7 +739,7 @@
     "lichessUsername": "Tên người dùng Lichess",
     "saving": "Đang lưu...",
     "saved": "Đã lưu hồ sơ",
-    "loadFailed": "Không tải được hồ sơ của bạn. Cài đặt thiết bị bên dưới vẫn hoạt động khi không có kết nối.",
+    "loadFailed": "Không tải được hồ sơ của bạn. Cài đặt thiết bị vẫn hoạt động khi không có kết nối.",
     "saveFailed": "Lưu hồ sơ thất bại",
     "searchFailed": "Tìm kiếm thất bại",
     "chessResultsApplied": "Đã áp dụng dữ liệu ChessResults",
@@ -1205,8 +1205,8 @@
       "tab": "Thử thách",
       "inbox": "Hộp thư đến",
       "sent": "Đã gửi",
-      "fromLine": "Từ {{name}} · xếp hạng {{rating}}",
-      "toLine": "Gửi {{name}} · xếp hạng {{rating}}",
+      "fromLine": "Từ {{name}} · xếp hạng {{rating}}",
+      "toLine": "Gửi {{name}} · xếp hạng {{rating}}",
       "solve": "Giải",
       "emptyInbox": "Không có thử thách nào đang mở.",
       "emptySent": "Chưa gửi thử thách nào.",
@@ -1216,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "Phục thù trên bài tập của bạn",
-      "solved": "{{name}} đã giải được bài bạn giải sai (xếp hạng {{rating}}) 😈",
-      "failed": "{{name}} cũng giải sai bài của bạn (xếp hạng {{rating}}) 😅",
+      "solved": "{{name}} đã giải được bài bạn giải sai (xếp hạng {{rating}}) 😈",
+      "failed": "{{name}} cũng giải sai bài của bạn (xếp hạng {{rating}}) 😅",
       "empty": "Chưa có lượt phục thù nào trên bài tập của bạn."
     },
     "errors": {
@@ -1256,6 +1256,7 @@
     },
     "list": {
       "title": "Kho repertoire của tôi",
+      "link": "Kho repertoire của tôi",
       "new": "Repertoire mới",
       "fileCount": "{{count}} tệp",
       "fileCountOne": "{{count}} tệp",
@@ -1269,7 +1270,7 @@
       "createFailed": "Không thể tạo repertoire",
       "deleteConfirm": "Xóa repertoire này?",
       "deleteFailed": "Không thể xóa repertoire",
-      "convertToCourse": "Thành khóa học",
+      "convertToCourse": "Chuyển thành khóa học",
       "convertedToCourse": "Đã chuyển repertoire thành khóa học: {{name}}",
       "convertMoveConfirm": "Chuyển repertoire “{{name}}” thành khóa học? Repertoire được chuyển, không sao chép: sau đó nó bị xóa, cùng với tiến độ luyện tập và chia sẻ của TẤT CẢ người dùng.",
       "convertToCourseNoPuzzles": "Repertoire này không có biến bài tập (FEN kiểu Chessable + dấu luyện tập), nên không thể thành khóa học.",
@@ -1281,7 +1282,7 @@
       "infoLabel": "Về RepCheck và các mục này",
       "extHintLink": "Tìm hiểu thêm trong trợ giúp",
       "sectionExtension": "Cho RepCheck và chuẩn bị",
-      "sectionExtensionHint": "Các repertoire mà tiện ích RepCheck dùng để kiểm tra trên chess.com / lichess và phần chuẩn bị kỳ thủ đưa ra làm biến luyện tập khi gặp đối thủ.",
+      "sectionExtensionHint": "Các repertoire mà tiện ích RepCheck dùng để kiểm tra trên chess.com / Lichess và phần chuẩn bị kỳ thủ đưa ra làm biến luyện tập khi gặp đối thủ.",
       "sectionOther": "Repertoire khác",
       "sectionOtherHint": "Không được RepCheck hay phần chuẩn bị kỳ thủ dùng. Bật “Dùng cho tiện ích và chuẩn bị” trong hộp chỉnh sửa để đưa repertoire lên trên.",
       "extensionBadge": "Được tiện ích RepCheck và phần chuẩn bị kỳ thủ sử dụng",
@@ -1446,7 +1447,7 @@
       "asBlack": "Các chương cầm Đen",
       "database": "Cơ sở dữ liệu",
       "masters": "Danh thủ",
-      "help": "Công cụ tìm lỗ hổng đi qua repertoire của bạn và, ở mỗi thế cờ đối thủ đến lượt đi mà bạn đã chuẩn bị nước đáp, hỏi Lichess explorer xem ở đó người ta chơi gì.\n\nLỗ hổng là một nước của đối thủ được chơi ít nhất thường xuyên bằng ngưỡng và dẫn tới thế cờ không xuất hiện ở đâu trong repertoire của bạn – kể cả qua thứ tự nước khác.\n\nLỗ hổng được sắp theo mức độ bạn gặp chúng trong các ván thực tế. Điểm cuối của một biến không phải lỗ hổng.\n\nLichess.org chỉ cho phép khoảng 15 lượt tra cứu mỗi phút, nên lần chạy đầu trên repertoire lớn sẽ mất một lúc; RookHub ghi nhớ các thế cờ đã tra, và lượt tìm bị dừng sẽ tiếp tục từ chỗ dừng. Cơ sở dữ liệu cục bộ không có giới hạn đó.",
+      "help": "Công cụ tìm lỗ hổng đi qua repertoire của bạn và, ở mỗi thế cờ đối thủ đến lượt đi mà bạn đã chuẩn bị nước đáp, hỏi Lichess explorer xem ở đó người ta chơi gì.\n\nLỗ hổng là một nước của đối thủ được chơi ít nhất thường xuyên bằng ngưỡng và dẫn tới thế cờ không xuất hiện ở đâu trong repertoire của bạn – kể cả qua thứ tự nước khác.\n\nLỗ hổng được sắp theo mức độ bạn gặp chúng trong các ván thực tế. Điểm cuối của một biến không phải lỗ hổng.\n\nLichess.org chỉ cho phép khoảng 15 lượt tra cứu mỗi phút, nên lần chạy đầu trên repertoire lớn sẽ mất một lúc; RookHub ghi nhớ các thế cờ đã tra, và lượt tìm bị dừng sẽ tiếp tục từ chỗ dừng. Máy chủ RookHub không có giới hạn đó.",
       "ratings": "Xếp hạng",
       "speeds": "Tốc độ",
       "speed": {
@@ -1477,12 +1478,12 @@
       "games": "{{count}} ván",
       "gamesOne": "{{count}} ván",
       "intro": "Chọn xếp hạng và tốc độ của đối thủ rồi bắt đầu tìm.",
-      "introLocal": "Chọn xếp hạng và tốc độ của đối thủ – cơ sở dữ liệu cục bộ trả lời ngay.",
+      "introLocal": "Chọn xếp hạng và tốc độ của đối thủ – máy chủ RookHub trả lời ngay.",
       "introMasters": "Bắt đầu tìm trong các ván của danh thủ.",
       "source": "Nguồn",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Máy chủ RookHub",
-      "localHint": "Explorer cục bộ trên máy chủ RookHub: không cần token, không phải chờ. Ván Lichess chỉ từ xếp hạng 1600 và không có bullet, ván danh thủ từ cơ sở dữ liệu Lumbra (ván trên bàn từ 2200). Dữ liệu Lichess vẫn đang tăng theo từng tháng – tỉ lệ có ý nghĩa, số ván ít hơn trên lichess.org.",
+      "localHint": "Explorer trên máy chủ RookHub: không cần token, không phải chờ. Ván Lichess chỉ từ xếp hạng 1600 và không có bullet, ván danh thủ từ cơ sở dữ liệu Lumbra (ván trên bàn từ 2200). Dữ liệu Lichess vẫn đang tăng theo từng tháng – tỉ lệ có ý nghĩa, số ván ít hơn trên lichess.org.",
       "settings": {
         "title": "Cài đặt explorer",
         "eloFrom": "Elo từ",
@@ -1521,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "Làm mới",
       "monitor": "Theo dõi",
       "monitoringUntil": "Đang theo dõi đến {{time}}",
@@ -2505,7 +2506,7 @@
       "firstThreshold": "Ngưỡng thứ 1",
       "secondThreshold": "Ngưỡng thứ 2",
       "auto": "Tự động: {{value}}",
-      "curveHint": "Đường cong xếp hạng của thử thách (cố định khi bắt đầu):",
+      "curveHint": "Đường cong xếp hạng của lần chơi (cố định khi bắt đầu):",
       "curvePuzzle": "Bài {{n}}",
       "settings": "Cài đặt",
       "highscore": "Điểm cao nhất: Xếp hạng {{rating}}",
@@ -2529,8 +2530,8 @@
       "gaveUp": "Đã bỏ cuộc",
       "continue": "Tiếp tục",
       "levelRange": "Cấp {{level}} ({{min}}–{{max}})",
-      "showTags": "Hiển thị thẻ",
-      "hideTags": "Ẩn thẻ",
+      "showTags": "Hiển thị chủ đề",
+      "hideTags": "Ẩn chủ đề",
       "statSolved": "Đã giải",
       "statTime": "Thời gian",
       "lives": "{{lives}}/{{max}} mạng",
@@ -2539,13 +2540,12 @@
     "gameOver": {
       "title": "Lần chơi kết thúc",
       "wonTitle": "Bạn thắng!",
-      "wonSubtitle": "Bạn đã vượt qua toàn bộ thử thách.",
-      "wonText": "Chuỗi đã bị đánh bại – hãy bắt đầu lần chơi mới cho thử thách tiếp theo.",
+      "wonSubtitle": "Bạn đã vượt qua toàn bộ lần chơi.",
+      "wonText": "Lần chơi đã hoàn thành – hãy bắt đầu lần chơi mới cho thử thách tiếp theo.",
       "maxRating": "Xếp hạng tối đa",
       "puzzlesSolved": "Bài tập đã giải",
       "livesLeft": "Mạng còn lại",
       "levelReached": "Cấp đạt được",
-      "time": "Thời gian",
       "livesLostAt": "Mất mạng tại: {{ratings}}",
       "puzzleReview": "Xem lại bài tập",
       "newHighscore": "Kỷ lục mới!",
@@ -2681,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "5 lượt chạy gần nhất mỗi repo · trực tiếp qua webhook, làm mới mỗi 20 giây",
+      "subtitle": "5 lượt chạy gần nhất mỗi repo",
+      "subtitleLive": "trực tiếp qua webhook, làm mới mỗi 20 giây",
       "subtitleHelp": "Biểu tượng con mắt cạnh tên repo kiểm tra repo đó mỗi 10 giây trong một phút, hoặc đến khi lượt chạy hiện tại kết thúc. Bấm lại để dừng.",
       "updated": "đã cập nhật",
       "runningBuild": "frontend đang chạy",
@@ -2952,7 +2953,7 @@
     },
     "messages": {
       "title": "Tin nhắn riêng",
-      "intro": "Viết cho một người dùng; họ có thể trả lời ở đây. Cuộc trò chuyện tiếp tục theo dạng luồng.",
+      "intro": "Viết cho một người dùng; họ có thể trả lời ở đây.",
       "searchUser": "Tìm người dùng…",
       "noThreads": "Chưa có cuộc trò chuyện nào.",
       "selectThread": "Chọn một cuộc trò chuyện hoặc bắt đầu cuộc mới.",
@@ -3432,11 +3433,11 @@
       "all": "Tất cả",
       "online": "Trực tuyến",
       "otb": "Trên bàn cờ",
-      "emptyOnline": "Chưa có ván trực tuyến – tiện ích RepCheck lưu chúng từ chess.com và lichess.",
+      "emptyOnline": "Chưa có ván trực tuyến – tiện ích RepCheck lưu chúng từ chess.com và Lichess.",
       "emptyOtb": "Chưa có ván trên bàn cờ – tải lên PGN hoặc đọc biên bản ván cờ."
     },
     "title": "Ván đã lưu",
-    "hint": "Các ván bạn lưu từ chess.com hoặc lichess bằng tiện ích trình duyệt RepCheck sẽ hiện ở đây.",
+    "hint": "Các ván bạn lưu từ chess.com hoặc Lichess bằng tiện ích trình duyệt RepCheck sẽ hiện ở đây.",
     "empty": "Chưa có ván nào được lưu.",
     "replay": "Xem lại",
     "openInAnalysis": "Mở trong phân tích",
@@ -3477,9 +3478,7 @@
       "view": "Xem kèm chú giải",
       "viewFailed": "Không tải được ván cờ.",
       "computing": "Đang phân tích … {{percent}}%",
-      "computingHint": "Bạn có thể xem lại khi công cụ đã phân tích hết mọi thế cờ.",
-      "retry": "Yêu cầu lại",
-      "queued": "Ván đang được phân tích — bạn có thể xem lại khi xong."
+      "retry": "Yêu cầu lại"
     },
     "recap": {
       "hint": "Tóm tắt — do AI viết từ phân tích của công cụ; bản xem trước liên kết hiện cùng các dòng này."
@@ -3737,7 +3736,7 @@
       "saved": "Đã lưu ván.",
       "saveFailed": "Lưu thất bại.",
       "ownerSide": "Bên của tôi",
-      "sideNone": "chưa đặt",
+      "sideNone": "Chưa đặt",
       "classifierHint": "Trực tuyến: nền tảng + chế độ được điền tự động · ván giải: vd. “Landesliga” + “2026/27”",
       "clubLinked": "Ván này là bản sao từ cơ sở dữ liệu câu lạc bộ. Nếu bạn sửa nước đi và chính bạn đã tải lên (hoặc là người quản lý), bản sửa cũng áp dụng ở đó và cho mọi bản sao — nếu không, bản của bạn thành một phiên bản riêng."
     },
@@ -3828,7 +3827,6 @@
   "analysis": {
     "title": "Phân tích",
     "nextChoice": "Nước tiếp theo",
-    "nextChoiceMain": "ván",
     "engine": "Công cụ",
     "depth": "Độ sâu",
     "lines": "Đường biến",
@@ -4080,7 +4078,7 @@
       "saved": "Đã lưu hoạt động",
       "deleted": "Đã xóa hoạt động",
       "deleteConfirm": "Xóa mục này ({{kind}} ngày {{date}})? Không thể khôi phục.",
-      "marker": "ghi thủ công",
+      "marker": "Ghi thủ công",
       "kinds": {
         "OtbGame": "Ván OTB (rapid/cờ chậm)",
         "OfflinePuzzle": "Luyện bài tập ngoại tuyến",
@@ -4411,7 +4409,7 @@
       "games": {
         "t": "Ván cờ & biên bản",
         "p": [
-          "Ván cờ của bạn ở ☰ → Phân tích & bộ sưu tập → Ván cờ – lưu bằng tiện ích RepCheck trên chess.com hoặc lichess, thêm qua “Tải PGN lên” hoặc đọc từ ảnh biên bản. “Phân tích ván cờ” tính ở chế độ nền – sau đó đường đánh giá kèm độ chính xác và phân loại nước đi hiện dưới bàn cờ. Bạn cũng có thể chia sẻ ván qua liên kết hoặc tải PGN.",
+          "Ván cờ của bạn ở ☰ → Phân tích & bộ sưu tập → Ván cờ – lưu bằng tiện ích RepCheck trên chess.com hoặc Lichess, thêm qua “Tải PGN lên” hoặc đọc từ ảnh biên bản. “Phân tích ván cờ” tính ở chế độ nền – sau đó đường đánh giá kèm độ chính xác và phân loại nước đi hiện dưới bàn cờ. Bạn cũng có thể chia sẻ ván qua liên kết hoặc tải PGN.",
           "“Đọc biên bản ván cờ”: chụp ảnh biên bản; một mô hình AI (Claude của Anthropic, Hoa Kỳ) đọc nước đi, RookHub kiểm tra từng nước trên bàn cờ và lưu ván vào ván của bạn. Bạn sửa các nước chưa chắc qua “Xem lại và sửa”. Số lần quét mỗi ngày có giới hạn."
         ]
       },
@@ -4600,7 +4598,6 @@
     "unknownCourse": "Khóa học không xác định",
     "analyze": "Phân tích",
     "copyFen": "Sao chép FEN",
-    "delete": "Xóa",
     "copied": "Đã sao chép FEN",
     "copyFailed": "Sao chép thất bại",
     "deleteConfirm": "Xóa thế cờ đã ghi nhớ này?",
@@ -4762,9 +4759,6 @@
     },
     "notFound": "Phân tích này không còn tồn tại.",
     "back": "Quay lại danh sách",
-    "prev": "Nước trước",
-    "next": "Nước tiếp theo",
-    "flip": "Lật bàn cờ",
     "startPosition": "Thế ban đầu",
     "status": {
       "pending": "đang chờ",
@@ -4958,8 +4952,7 @@
       "noMoves": "Không có nước tiếp theo nào được ghi ở đây.",
       "nonePlayable": "Chưa có ván đã tính nào đạt tới thế cờ này.",
       "moveFailed": "Nước đó không đi được trong thế cờ này.",
-      "games": "Ván cờ ({{count}})",
-      "anonHint": "Bạn có thể duyệt xem không cần tài khoản. Yêu cầu tính một ván thì cần đăng nhập, vì việc đó dùng thời gian công cụ của người khác."
+      "games": "Ván cờ ({{count}})"
     }
   },
   "endgames": {
@@ -5163,9 +5156,9 @@
         "adult": "Người lớn"
       },
       "legend": {
-        "mixed": "hỗn hợp",
-        "bookmarked": "đã đánh dấu",
-        "approximate": "chỉ vị trí gần đúng"
+        "mixed": "Hỗn hợp",
+        "bookmarked": "Đã đánh dấu",
+        "approximate": "Chỉ vị trí gần đúng"
       },
       "legendTitle": "Chú giải",
       "gestureHint": {
@@ -5245,7 +5238,6 @@
       "current": "Đang lưu",
       "league": "Giải liga",
       "message": "Có gì sai?",
-      "learnTitle": "Hai câu hỏi giúp ích vượt ra ngoài giải này",
       "namePattern": "Ở vùng bạn, các giải như thế này được gọi là gì?",
       "sourceLink": "Một trang dễ thấy điều này hơn",
       "thanks": "Cảm ơn — báo cáo đã đến và chúng tôi có thể trả lời.",
@@ -5598,7 +5590,7 @@
     "atMove": "Nước {{move}}",
     "continues": "Nối tiếp phần trước",
     "continuesLabel": "Nối tiếp trực tiếp phần trước",
-    "continuesHint": "Nếu không chọn, sẽ có khoảng trống trước phần này — trường hợp thường gặp với một đoạn từ chỗ khác trong ván.",
+    "continuesHint": "Nếu không chọn, sẽ có khoảng trống trước phần này — trường hợp thường gặp với một đoạn từ chỗ khác trong ván.",
     "badMove": "{{move}} không thể đi ở đây",
     "moveUp": "Lên trên",
     "moveDown": "Xuống dưới",
@@ -5607,7 +5599,7 @@
     "editorHint": "Chọn một phần để sửa, hoặc thêm phần mới.",
     "movesLabel": "Nước đi",
     "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
-    "movesHint": "Gõ vào hoặc đi trên bàn cờ — có số nước cũng được.",
+    "movesHint": "Gõ vào hoặc đi trên bàn cờ — có số nước cũng được.",
     "undoMove": "Hoàn tác nước vừa đi",
     "partNote": "Ghi chú cho phần này",
     "share": {
@@ -5968,7 +5960,7 @@
     "thMove": "Nước",
     "thGames": "Ván",
     "thScore": "Điểm",
-    "thLast": "gần nhất",
+    "thLast": "Gần nhất",
     "noContinuation": "Không có ván nào tiếp tục từ đây.",
     "ended": "{{n}} ván kết thúc ở đây (ngắn hơn hoặc không có nước tiếp theo).",
     "endedOne": "{{n}} ván kết thúc ở đây (ngắn hơn hoặc không có nước tiếp theo).",
@@ -6260,7 +6252,7 @@
         "game": "xem lại ván cờ mà sơ đồ này lấy từ đó",
         "tree": "Bấm xem các biến khai cuộc của sách"
       },
-      "calcHint": "Đi các biến – chúng được ghi thành biến.",
+      "calcHint": "Đi các biến – chúng được ghi thành biến.",
       "calcSaveFailed": "Không thể lưu các biến trên thiết bị này.",
       "calcNotSynced": "Chưa đồng bộ với tài khoản. Các biến nằm trên thiết bị này.",
       "calcEarlier": "Thế cờ của hình này đã được sửa. Các biến của bạn cho thế cờ trước vẫn được giữ lại:",
@@ -6456,7 +6448,7 @@
       "notPlayable": "Thế cờ này không hợp lệ (vd. nghiên cứu không có vua) — chỉ có thể xem.",
       "toc": "Mục lục",
       "resize": "Kéo để đổi kích thước (nhấp đúp: chiều rộng mặc định)",
-      "yourMove": "Lượt bạn — hãy tìm lời giải của sách.",
+      "yourMove": "Lượt bạn — hãy tìm lời giải của sách.",
       "showSolution": "Xem lời giải",
       "hideSolution": "Ẩn lời giải",
       "showPosition": "Hiện thế cờ hiện tại",
@@ -6658,7 +6650,7 @@
     "timeBar": "Đã qua {{used}}/{{total}} ngày",
     "title": "Woodpecker",
     "new": "Bài luyện mới",
-    "intro": "Cùng các bài tập lặp đi lặp lại, mỗi lần với một nửa thời gian – theo phương pháp của Smith và Tikkanen.",
+    "intro": "Cùng các bài tập lặp đi lặp lại, mỗi lần với một nửa thời gian – theo phương pháp của Smith và Tikkanen.",
     "rules": "Chu kỳ 1: bốn tuần – giải càng nhiều bài càng tốt, chúng thành bộ bài của bạn.\n\nSau đó nghỉ ít nhất một ngày. Mỗi chu kỳ tiếp theo: cùng bộ bài theo thứ tự ngẫu nhiên, trong một nửa thời gian (14, 7, 4, 2, 1, 1 ngày).\n\nMỗi chu kỳ chỉ tính lần thử đầu tiên của mỗi bài. Hoàn thành khi một chu kỳ mất một ngày hoặc ít hơn, hoặc sau chu kỳ 7.",
     "empty": "Chưa có bài luyện Woodpecker nào. Chọn một hoặc nhiều khóa học để bắt đầu.",
     "status": {
@@ -6821,11 +6813,14 @@
       "share": "Chia sẻ bài tập",
       "reviewLast": "Phân tích bài tập trước",
       "mouseslip": "Trượt chuột",
+      "retry": "Thử lại",
       "giveUp": "Bỏ cuộc"
     },
     "eval": {
       "show": "Hiển thị đánh giá",
+      "showShort": "Hiển thị đánh giá",
       "hide": "Ẩn đánh giá",
+      "hideShort": "Ẩn đánh giá",
       "start": "Ban đầu",
       "now": "Hiện tại"
     },
@@ -6937,7 +6932,7 @@
     "unknown": "Quốc gia không xác định",
     "vpn": "VPN",
     "emptyNew": "Chưa có dữ liệu. Việc đếm vừa mới bắt đầu, các quốc gia đầu tiên sẽ sớm xuất hiện.",
-    "emptyFiltered": "Chưa có dữ liệu cho lựa chọn này. Việc đếm chạy từ {{date}}.",
+    "emptyFiltered": "Chưa có dữ liệu cho lựa chọn này.",
     "emptyContinent": "Chưa có ai đến từ châu lục này.",
     "since": "Đếm từ {{date}}",
     "privacyNote": "Quốc gia được suy ra từ địa chỉ IP; bản thân địa chỉ không được lưu.",

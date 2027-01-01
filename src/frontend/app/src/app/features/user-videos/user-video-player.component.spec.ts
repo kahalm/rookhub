@@ -57,6 +57,9 @@ describe('UserVideoPlayerComponent', () => {
     expect(track.getAttribute('srclang')).toBe('en');
     const markers = [...el.querySelectorAll('button.uv-marker')].map(b => b.textContent?.replace(/\s+/g, ' ').trim());
     expect(markers).toEqual(['0:00Start', '1:15Idee']);
+    const row = el.querySelector('button.uv-marker')!.getBoundingClientRect(), title = el.querySelector('.uv-marker-title')!.getBoundingClientRect();
+    expect(row.height).toBeGreaterThanOrEqual(44);
+    expect(Math.abs((title.top - row.top) - (row.bottom - title.bottom))).withContext('Text mittig in der Zeile').toBeLessThanOrEqual(1);
     const toggle = el.querySelector<HTMLButtonElement>('.uv-transcript-toggle')!;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(el.querySelector('.uv-transcript')).toBeNull();

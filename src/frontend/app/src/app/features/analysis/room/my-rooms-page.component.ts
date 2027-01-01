@@ -167,7 +167,7 @@ export class MyRoomsPageComponent implements OnInit {
     // Den Bearbeitungsschlüssel kennt nur der Browser, der den Raum angelegt bzw. per Link betreten hat.
     this.dialog.open(RoomShareDialogComponent, {
       data: { token: r.token, editKey: this.roomsApi.storedKey(r.token), canEdit: r.isOwner, title: r.title },
-      autoFocus: false, maxWidth: '95vw',
+      autoFocus: false, maxWidth: '94vw',
     });
   }
 

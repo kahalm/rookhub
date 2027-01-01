@@ -138,6 +138,27 @@ describe('MoveListComponent: aktiver Zug scrollt nur die Zugliste, nie die Seite
     expect(window.scrollY).toBe(0);
   }));
 
+  it('erster Aufbau springt zum aktiven Zug, späteres Blättern läuft weich (d16-t-live-vollbild-zugliste-am-anfang)', fakeAsync(() => {
+    const behaviors = () => (Element.prototype.scrollTo as unknown as jasmine.Spy).calls.allArgs().map(a => (a[0] as ScrollToOptions).behavior);
+    const chess = new Chess(START_FEN);
+    SANS.forEach(s => chess.move(s));
+    wrapper = document.createElement('div');
+    wrapper.setAttribute('style', 'height: 60px; overflow-y: auto');
+    document.body.appendChild(wrapper);
+    TestBed.configureTestingModule({ imports: [MoveListComponent] });
+    const fixture = TestBed.createComponent(MoveListComponent);
+    wrapper.appendChild(fixture.nativeElement);
+    fixture.componentRef.setInput('moves', chess.history({ verbose: true }));
+    fixture.componentRef.setInput('currentMoveIndex', SANS.length - 1);
+    fixture.detectChanges();
+    tick();
+    expect(behaviors()).toEqual(['instant']);
+    fixture.componentRef.setInput('currentMoveIndex', 0);
+    fixture.detectChanges();
+    tick();
+    expect(behaviors()).toEqual(['instant', 'smooth']);
+  }));
+
   it('ohne scrollbaren Kasten (nur die Seite könnte scrollen) passiert gar nichts', fakeAsync(() => {
     const fixture = render('');
     fixture.componentRef.setInput('currentMoveIndex', SANS.length - 1);

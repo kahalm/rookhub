@@ -60,6 +60,27 @@ describe('AnalysisJobsComponent', () => {
     expect(c.expandedId).withContext('Löschen klappt nicht zu').toBe(1);
   });
 
+  it('Kopf: Zurück-Pfeil vor dem Titel führt zum Analysebrett; Auftragskopf folgt der Rundung der Karte (d16)', async () => {
+    const { fixture, c, http } = await make();
+    http.expectOne('/api/analysis-jobs').flush([job(1)]);
+    http.expectOne('/api/engine/external').flush({ hasCredentials: false, tokenInvalid: false, engines: [] });
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const back = el.querySelector('h1')!.previousElementSibling!;
+    expect(back.getAttribute('href')).toBe('/analysis');
+    expect(back.getAttribute('aria-label')).toBe('analysisJobs.toAnalysis');
+    expect(el.querySelectorAll('.head-actions a').length).toBe(1);
+    const open = el.querySelector('.job-head [aria-label="analysisJobs.openInBoard"] mat-icon')!;
+    expect(open.textContent).withContext('bleibt im selben Tab').toBe('biotech');
+    const head = getComputedStyle(el.querySelector('.job-head')!), radius = getComputedStyle(el.querySelector('.job')!).borderTopLeftRadius;
+    expect(radius).not.toBe('0px');
+    expect([head.borderTopLeftRadius, head.borderBottomLeftRadius]).toEqual([radius, radius]);
+    c.toggle(c.jobs[0]);
+    fixture.componentRef.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect([head.borderTopLeftRadius, head.borderBottomLeftRadius]).toEqual([radius, '0px']);
+  });
+
   it('Zug im Titel steht in der Schreibweise der Sprache, nicht englisch', async () => {
     const { fixture, http } = await make();
     await useRealTranslations('de');
@@ -67,6 +88,18 @@ describe('AnalysisJobsComponent', () => {
     fixture.detectChanges();
     const titles = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button.job-open'), b => b.textContent!.replace(/\s+/g, ' ').trim());
     expect(titles).toEqual(['Testdorf – Musterstadt · 15… Se5', 'Ohne Titel']);
+  });
+
+  it('Grund einer Pause steht in der Oberflächensprache; Abzeichen auf E-Ink mit Rahmen', async () => {
+    const { fixture, http } = await make();
+    await useRealTranslations('en');
+    http.expectOne('/api/analysis-jobs').flush([job(1, { lastError: 'Engine nicht (mehr) registriert' })]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.querySelector('.job-error')!.textContent).toContain('The engine is not registered (any more)');
+    document.documentElement.classList.add('eink');
+    try { expect(getComputedStyle(el.querySelector('.status')!).borderTopWidth).toBe('1px'); }
+    finally { document.documentElement.classList.remove('eink'); }
   });
 
   it('Antworten in umgekehrter Reihenfolge: es gilt die zuletzt gestellte Frage', async () => {
@@ -161,6 +194,14 @@ describe('AnalysisJobsComponent', () => {
         const apply = Array.from(el.querySelectorAll<HTMLButtonElement>('.edit button')).find(x => x.textContent!.includes(tr.instant('analysisJobs.apply')))!;
         expect(el.querySelector('.reason')!.textContent).toBe(tr.instant('analysisJobs.changeFirst'));
         expect(apply.disabled).toBeTrue();
+        // d16-rk-auftrag-uebernehmen-grund-abseits: der Grund gehört zum Knopf, nicht unter die ganze Zeile
+        const r = (x: Element) => x.getBoundingClientRect(), why = el.querySelector('.reason')!;
+        expect(why.parentElement).toBe(apply.parentElement);
+        expect(r(why).left).toBeCloseTo(r(apply).left, 0);
+        expect(r(why).top - r(apply).bottom).toBeGreaterThanOrEqual(0);
+        expect(r(why).top - r(apply).bottom).toBeLessThanOrEqual(8);
+        const field = r(el.querySelector('.num')!);
+        if (r(apply).top < field.bottom) expect((r(apply).top + r(apply).bottom) / 2).withContext('Knopf mittig zum Feld').toBeCloseTo((field.top + field.bottom) / 2, 0);
         const head = el.querySelector('.job-head')!.getBoundingClientRect().bottom;
         for (const sel of ['.board', '.detail']) {
           expect(el.querySelector(sel)!.getBoundingClientRect().top - head).withContext(sel).toBeGreaterThanOrEqual(11);
@@ -408,6 +449,25 @@ describe('AnalysisJobsComponent', () => {
     c.setShowHidden(false);
     http.expectOne('/api/analysis-jobs').flush([]);
     expect(localStorage.getItem(SHOW_HIDDEN_JOBS_KEY)).toBe('0');
+  });
+
+  // d16-rk-auftraege-hilfe-symbol-abgesetzt: die lange Beschriftung brach um und schob das ? an den rechten Rand.
+  it('390 px: „Versteckte Aufträge einblenden“ einzeilig, das ? direkt dahinter', async () => {
+    const { fixture, http } = await make();
+    http.expectOne('/api/analysis-jobs').flush([]);
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      await useRealTranslations(lang);
+      fixture.detectChanges();
+      inFrame(fixture.nativeElement as HTMLElement, 390, root => {
+        const label = root.querySelector('.show-hidden mat-checkbox .mdc-label')!;
+        const range = label.ownerDocument.createRange();
+        range.selectNodeContents(label);
+        const text = range.getBoundingClientRect();
+        expect(text.height).withContext(`${lang}: eine Zeile`).toBeLessThan(30);
+        const gap = root.querySelector('.show-hidden app-help-hint')!.getBoundingClientRect().left - text.right;
+        expect(gap).withContext(lang).toBeLessThanOrEqual(12);
+      });
+    }
   });
 
   it('eingeblendete Aufträge tragen Art und Bezug, Engine-Wechsel bleibt, Löschen gibt es nicht', async () => {

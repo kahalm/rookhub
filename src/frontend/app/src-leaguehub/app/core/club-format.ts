@@ -7,10 +7,15 @@ import { ClubImportResult, MineCopy, ScoresheetScan, ScoresheetStatus } from './
 // Den Namen anonymisierter Spieler (früher fest ANON_NAME = 'Schwaz') liefert seit 0.698.0 der Verein:
 // ClubContextService.anonName() — LeagueHub kennt mehrere Vereine.
 
-/** Warum eine Partie nicht übernommen wurde (Gründe aus LeagueClubService). `duplicateId` (1.033.1): die schon vorhandene
- *  Vereinspartie bei `duplicate`. */
-export function reasonText(reason: string, duplicateId?: number | null): string {
-  if (reason === 'duplicate' && duplicateId) return `Schon vorhanden als Partie ${duplicateId}.`;
+/** Partielänge in ganzen Zügen aus Halbzügen: 61 → „31 Züge“, 2 → „1 Zug“ (DESIGN 5.13). */
+export function moveCountText(plies: number): string {
+  const n = Math.ceil(plies / 2);
+  return `${n}\xa0${n === 1 ? 'Zug' : 'Züge'}`;
+}
+
+/** Warum eine Partie nicht übernommen wurde (Gründe aus LeagueClubService) — ohne interne Partienummer, die steht in keiner
+ *  Liste; zur vorhandenen Partie führt in der Import-Übersicht ein Link. */
+export function reasonText(reason: string): string {
   switch (reason) {
     case 'noLeaguePlayer': return 'Kein Spieler erkannt (weder in der Liga noch in der Megabase) — Namen korrigieren.';
     case 'onlyOwnClub': return 'Nur Spieler des eigenen Vereins — nach dem Ersetzen bleibt kein Gegner übrig.';
@@ -37,12 +42,7 @@ export function importSummary(r: ClubImportResult, anon = 'Verein'): string {
   const parts: string[] = [];
   const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
   parts.push(n(r.added, 'Partie übernommen', 'Partien übernommen') + (r.anonymized ? ` (${r.anonymized} mit „${anon}“)` : ''));
-  if (r.duplicates) {
-    // „schon vorhanden als Partie 268“ (1.033.1) — die Nummern der vorhandenen Partien, soweit der Server sie kennt
-    const ids = [...new Set((r.duplicateOf ?? []).map(d => d.id).filter((id): id is number => id != null))];
-    parts.push(ids.length === 0 ? `${r.duplicates} schon da`
-      : `${r.duplicates} schon vorhanden (als ${ids.length === 1 ? 'Partie' : 'Partien'} ${ids.join(', ')})`);
-  }
+  if (r.duplicates) parts.push(`${r.duplicates} schon da`);
   if (r.failed.length) parts.push(`${r.failed.length} nicht übernommen`);
   let s = parts.join(', ') + '.';
   if (r.remembered) s += ` ${n(r.remembered, 'Namens-Zuordnung', 'Namens-Zuordnungen')} gemerkt — das nächste Mal erkennt LeagueHub sie von selbst.`;
@@ -113,7 +113,7 @@ export function scanStateText(s: ScoresheetScan): string {
   switch (s.status) {
     case 'pending': return 'wartet aufs Einlesen';
     case 'running': return 'wird gelesen …';
-    case 'done': return `gelesen: ${Math.ceil(s.moveCount / 2)} Züge${s.uncertainCount ? `, ${s.uncertainCount} unsicher` : ''}`;
+    case 'done': return `gelesen: ${moveCountText(s.moveCount)}${s.uncertainCount ? `, ${s.uncertainCount} unsicher` : ''}`;
     default: return `gescheitert${s.error === 'unreadable' ? ' (unleserlich)' : s.error === 'noMoves' ? ' (keine Züge)' : ''}`;
   }
 }
@@ -124,7 +124,7 @@ export function scanAvailability(s: ScoresheetStatus, now = new Date()): { ok: b
   if (s.blocked === 'anonDailyLimit') return { ok: false, text: 'Über Links wurden heute schon alle Formulare des Tages eingelesen — bitte morgen wieder.' };
   if (s.blocked === 'failedLimit') { const when = nextTime(s, now); return { ok: false, text: `${FAILED_LIMIT}${when ? ` (wieder ab ${when})` : ''}.` }; }
   if (s.blocked) return { ok: false, text: 'Das Budget fürs Einlesen ist gerade aufgebraucht.' };
-  const per = `${s.dailyLimit === 1 ? 'Eines' : s.dailyLimit} je 24 Stunden`;
+  const per = `${s.dailyLimit === 1 ? 'Ein Formular' : `${s.dailyLimit} Formulare`} je 24 Stunden`;
   if (!s.unlimited && s.usedToday >= s.dailyLimit) {
     const when = nextTime(s, now);
     return { ok: false, text: `${per} — erreicht${when ? `, das nächste ab ${when}` : ''}.` };
