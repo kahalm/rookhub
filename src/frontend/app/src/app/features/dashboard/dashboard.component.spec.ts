@@ -660,10 +660,11 @@ describe('DashboardComponent Zeile eines Chessable-Imports', () => {
 describe('DashboardComponent Abschnitt „Offene Chessable-Importe“', () => {
   it('ein pausierter Import heißt nirgends „aktiv“; die Überschrift ist am Handy kleiner als der Seitentitel', async () => {
     const { component, fixture } = setup({ perms: ['chessable.admin'], template: true });
-    component.chessableActive = [{ id: 5, bid: '1', courseName: 'Endspiele', username: 'bob', status: 'paused', statusLabel: 'x' }] as never;
     const sub = component.tiles.find(t => t.id === 'chessableQueue') ?? (component.editing = true, component.tiles.find(t => t.id === 'chessableQueue')!);
     for (const [lang, active] of [['de', /aktiv/i], ['en', /active/i], ['hr', /aktiv/i], ['hu', /aktív/i]] as const) {
       const t = await useRealTranslations(lang);
+      // erst nach dem Warten: der laufende Abruf der Warteschlange leert die Liste sonst mitunter wieder
+      component.chessableActive = [{ id: 5, bid: '1', courseName: 'Endspiele', username: 'bob', status: 'paused', statusLabel: 'x' }] as never;
       fixture.changeDetectorRef.markForCheck();
       fixture.detectChanges();
       const s = sub.subtitle();
