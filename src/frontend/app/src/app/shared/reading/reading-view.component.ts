@@ -251,9 +251,10 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     :host(.phone) .trail { border: 0; border-radius: 0; }
     :host(.phone) .box { flex: 1 1 0; height: auto; min-height: 0; max-height: none; padding: 10px 14px; border: 0; border-radius: 0;
       border-top: 1px solid var(--mat-sys-outline-variant); }
-    :host(.phone) .engine-box { padding: 8px 12px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+    :host(.phone) .engine-box { padding: 8px 12px; border-top: 1px solid var(--mat-sys-outline-variant); }
     :host(.phone) .above.full { flex: 1 1 0; max-height: none; }
     :host(.flow.phone) .side { width: auto; margin: 0 8px 8px; }
+    :host(.flow.phone) .engine-box { padding-bottom: 0; }
     :host(.phone) .extras { margin: 0; }
     :host(.phone) .extras.off { display: none; }
     :host(.phone) app-bottom-tabs { flex: none; padding-bottom: env(safe-area-inset-bottom);
