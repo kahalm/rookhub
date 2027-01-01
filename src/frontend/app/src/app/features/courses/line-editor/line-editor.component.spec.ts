@@ -169,7 +169,7 @@ describe('LineEditorComponent', () => {
     expect(c.draft()!.chapter).toBe('Kapitel 1');
     expect(c.ply()).toBe(1);
     c.canLeave();
-    expect(ask).toHaveBeenCalledWith('courses.editor.discard');
+    expect(ask).toHaveBeenCalledWith('courses.editor.discard', undefined, { confirm: jasmine.any(String) as unknown as string });
   });
 
   it('Kurs ohne Linien-Editor (importiert): sagt warum und lässt nicht speichern', () => {

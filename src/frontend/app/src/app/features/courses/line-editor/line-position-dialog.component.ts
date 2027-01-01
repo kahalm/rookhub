@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, ViewChild, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal, viewChild } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -28,7 +28,7 @@ export interface LinePositionDialogData { fen: string; flipped: boolean; }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <button mat-button mat-dialog-close>{{ 'common.cancel' | translate }}</button>
-      <button mat-flat-button color="primary" class="pos-apply" (click)="setup?.applyPosition()">
+      <button mat-flat-button color="primary" class="pos-apply" (click)="setup()?.applyPosition()">
         <mat-icon>check</mat-icon> {{ 'analysis.setup.apply' | translate }}
       </button>
     </mat-dialog-actions>
@@ -47,9 +47,9 @@ export class LinePositionDialogComponent {
   readonly ref = inject<MatDialogRef<LinePositionDialogComponent, string>>(MatDialogRef);
   readonly fen = signal(this.data.fen);
   readonly bad = signal(false);
-  @ViewChild(PositionSetupComponent) setup?: PositionSetupComponent;
+  readonly setup = viewChild(PositionSetupComponent);
 
-  constructor() { this.ref.afterOpened().subscribe(() => this.setup?.redraw()); }
+  constructor() { this.ref.afterOpened().subscribe(() => this.setup()?.redraw()); }
 
   /** Eine lesbare FEN steht sofort auf dem Brett; die Zähler am Ende dürfen fehlen. */
   onFen(text: string): void {

@@ -312,7 +312,7 @@ export class LineEditorComponent implements LeaveConfirm {
 
   // ===== Verlassen, Tasten ==================================================
 
-  canLeave(): boolean | Observable<boolean> { return !this.dirty() || this.confirm.ask('courses.editor.discard'); }
+  canLeave(): boolean | Observable<boolean> { return !this.dirty() || this.confirm.ask('courses.editor.discard', undefined, { confirm: this.translate.instant('games.edit.discard') }); }
 
   protected onUnload(e: BeforeUnloadEvent): void {
     if (this.dirty()) e.preventDefault();
