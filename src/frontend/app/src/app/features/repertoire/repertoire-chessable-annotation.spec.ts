@@ -11,7 +11,7 @@ describe('Chessable-Beschriftung im Repertoire-PGN', () => {
     + '1. e4 e5 {Hauptlinie} 2. Nf3 (2. Bc4 Nf6) 2... Nc6 3. Bb5 $1 a6 *\n';
   const annotated = '[Event "x"]\n[White "Spanisch"]\n[Black "Kapitel"]\n[ChessableOid "987"]\n'
     + '[ChessableLastTrained "2026.11.05"]\n[ChessableLevel "7"]\n[ChessableUrl "https://www.chessable.com/variation/987/"]\n\n'
-    + '{Chessable: zuletzt trainiert 05.11.2026, Stufe 7 — https://www.chessable.com/variation/987/} 1. e4 e5 {Hauptlinie} '
+    + '{Chessable: zuletzt trainiert 05.11.2026, Stufe 7 – https://www.chessable.com/variation/987/} 1. e4 e5 {Hauptlinie} '
     + '{Chessable: hier 3× falsch (zuletzt 2.Nc3)} 2. Nf3 (2. Bc4 Nf6) 2... Nc6 {Chessable: hier 1× falsch} 3. Bb5 $1 a6 *\n';
 
   it('dieselben Züge und derselbe Linien-Schlüssel; die Kopfzeilen sind lesbar', () => {

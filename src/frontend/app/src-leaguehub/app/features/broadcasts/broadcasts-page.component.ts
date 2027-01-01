@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
-import { RouterLink } from '@angular/router';
 import { AuthService } from '@rh/core/auth.service';
 import { LeagueApiService } from '../../core/league-api.service';
+import { AccessGateComponent } from '../../shared/access-gate.component';
 import { Broadcast } from '../../core/league.models';
 
 /** „22.08.–29.08.2026", über den Jahreswechsel „10.12.2025–19.04.2026", bzw. ein Tag. */
@@ -19,9 +19,9 @@ export function broadcastDates(b: Broadcast): string {
 export function broadcastStatus(b: Broadcast, now = new Date()): string {
   if (b.error) return `Fehler: ${b.error}`;
   const games = `${b.games} ${b.games === 1 ? 'Partie' : 'Partien'} mit Ligaspielern`;
-  if (b.finished) return `fertig — ${games}`;
+  if (b.finished) return `fertig – ${games}`;
   if (!b.importedAt) return b.startsAt && new Date(b.startsAt) > now ? 'beginnt noch' : 'wird demnächst eingespielt';
-  return `läuft — ${games}, alle 6 Stunden nachgeholt`;
+  return `läuft – ${games}, alle 6 Stunden nachgeholt`;
 }
 
 /** Filter der Liste: „nur mit Ligaspielern" (mindestens eine Partie) und Suche in Name und Ort, ohne Groß/klein. */
@@ -36,7 +36,7 @@ export function broadcastErrorText(reason: string | undefined): string {
   switch (reason) {
     case 'invalidUrl': return 'Das ist kein Link auf eine Lichess-Übertragung (lichess.org/broadcast/…).';
     case 'notFound': return 'Diese Übertragung gibt es auf Lichess nicht (mehr).';
-    case 'rateLimited': return 'Lichess bremst gerade — bitte in ein paar Minuten nochmal.';
+    case 'rateLimited': return 'Lichess bremst gerade – bitte in ein paar Minuten nochmal.';
     default: return 'Lichess ist gerade nicht erreichbar.';
   }
 }
@@ -49,16 +49,11 @@ export function broadcastErrorText(reason: string | undefined): string {
 @Component({
   selector: 'lh-broadcasts-page',
   standalone: true,
-  imports: [RouterLink],
+  imports: [AccessGateComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (!allowed) {
-      <section class="gate">
-        <h2>Nicht freigeschaltet</h2>
-        <!-- UI-Sweep 2026-10-11 (r2-l-gate-text): Klartext statt Rechte-Schlüssel und ein Weg zurück zu den Prognosen -->
-        <p>Die Übertragungen verwalten nur Liga-Verwalter.</p>
-        <p><a class="btn-sec" routerLink="/">← Zu den Prognosen</a></p>
-      </section>
+      <lh-access-gate text="Die Übertragungen verwalten nur Liga-Verwalter." purpose="die Verwaltung der Übertragungen" [back]="back" />
     } @else {
       <section class="bc-page">
         <!-- UI-Sweep 2026-10-11 (d2-l-uebertragungen-vorlauf): Hinzufügen ist die seltene Nebenaktion und klappt erst auf
@@ -70,7 +65,7 @@ export function broadcastErrorText(reason: string | undefined): string {
         </div>
         @if (infoOpen()) {
           <div class="info-panel"><p class="note">Übertragungen mit Ligaspielern landen in den Spielerkarten.
-            Turniere am Brett, die auf Lichess live übertragen werden, landen in den Spielerkarten —
+            Turniere am Brett, die auf Lichess live übertragen werden, landen in den Spielerkarten –
             zugeordnet über die FIDE-ID in jeder Partie. Österreichische Übertragungen findet LeagueHub selbst; ein Turnier im Ausland
             mit Tiroler Spielern fügst du per Link hinzu.</p></div>
         }
@@ -122,7 +117,7 @@ export function broadcastErrorText(reason: string | undefined): string {
             } @empty {
               @if (!loading() && !error()) {
                 <tr><td class="muted" colspan="4">{{ items().length ? 'Keine Übertragung passt zur Auswahl.'
-                  : 'Noch keine Übertragung vorgemerkt — die Suche läuft im Hintergrund.' }}</td></tr>
+                  : 'Noch keine Übertragung vorgemerkt – die Suche läuft im Hintergrund.' }}</td></tr>
               }
             }
           </tbody>
@@ -136,6 +131,8 @@ export class BroadcastsPageComponent implements OnInit {
   private readonly auth = inject(AuthService);
 
   readonly allowed = this.auth.has('league.manage');
+  /** Rückweg nur, wenn das Konto die Prognosen sehen darf — sonst führte er in die nächste Sperrkarte. */
+  readonly back = this.auth.has('league.view') ? { link: '/', label: 'Zu den Prognosen' } : null;
   readonly items = signal<Broadcast[]>([]);
   readonly loading = signal(false);
   readonly error = signal<string | null>(null);

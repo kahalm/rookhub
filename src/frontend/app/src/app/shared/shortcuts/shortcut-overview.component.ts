@@ -8,7 +8,7 @@ import { IconLabelDirective } from '../icon-label/icon-label.directive';
 import { ConfirmService } from '../confirm-dialog/confirm-dialog.component';
 import { keyCaps, keyText, shortcutText } from './key-label';
 import { saveChosenKeys } from './shortcut-storage';
-import { ChosenKeys, KeyChange, SHORTCUTS, SHORTCUT_GROUPS, ShortcutId, changeKey, chosenKeys, defaultKey, keysOf, pressedKey } from './shortcuts';
+import { ChosenKeys, KeyChange, SHORTCUTS, SHORTCUT_GROUPS, ShortcutId, ShortcutsHere, changeKey, chosenKeys, defaultKey, keysOf, pressedKey } from './shortcuts';
 
 /** Übersicht der Tasten (#89). Unter „Alle Tasten“ lässt sich je Aktion die erste Taste ändern. */
 @Component({
@@ -23,6 +23,13 @@ import { ChosenKeys, KeyChange, SHORTCUTS, SHORTCUT_GROUPS, ShortcutId, changeKe
         @if (here().length) {
           <dl>
             @for (r of here(); track r.id) {
+              <div class="row"><dt>{{ 'shortcuts.action.' + r.id | translate }}</dt><dd><ng-container [ngTemplateOutlet]="caps" [ngTemplateOutletContext]="{ $implicit: r.keys }" /></dd></div>
+            }
+          </dl>
+        } @else if (later) {
+          <p class="none later">{{ 'shortcuts.later.' + later.when | translate }}</p>
+          <dl>
+            @for (r of soon(); track r.id) {
               <div class="row"><dt>{{ 'shortcuts.action.' + r.id | translate }}</dt><dd><ng-container [ngTemplateOutlet]="caps" [ngTemplateOutletContext]="{ $implicit: r.keys }" /></dd></div>
             }
           </dl>
@@ -116,15 +123,18 @@ import { ChosenKeys, KeyChange, SHORTCUTS, SHORTCUT_GROUPS, ShortcutId, changeKe
   `],
 })
 export class ShortcutOverviewComponent {
-  private readonly active = inject<ReadonlySet<ShortcutId> | null>(MAT_DIALOG_DATA);
+  private readonly active = inject<ShortcutsHere | null>(MAT_DIALOG_DATA);
   private readonly translate = inject(TranslateService);
   private readonly confirm = inject(ConfirmService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
 
   readonly known = !!this.active;
+  /** Gerade geht nichts, später schon („Nach dem Lösen:“). */
+  readonly later = this.active?.later ?? null;
   private readonly rows = computed(() => SHORTCUTS.map(s => ({ id: s.id, group: s.group, keys: keysOf(s.id).map(keyCaps), changed: !!chosenKeys()[s.id] })));
-  readonly here = computed(() => this.rows().filter(r => this.active?.has(r.id)));
+  readonly here = computed(() => this.rows().filter(r => this.active?.now.has(r.id)));
+  readonly soon = computed(() => this.rows().filter(r => this.later?.keys.includes(r.id)));
   readonly groups = computed(() => SHORTCUT_GROUPS.map(id => ({ id, rows: this.rows().filter(r => r.group === id) })));
   readonly anyChanged = computed(() => this.rows().some(r => r.changed));
 

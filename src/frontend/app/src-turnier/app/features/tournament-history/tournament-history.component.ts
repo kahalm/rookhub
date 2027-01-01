@@ -335,7 +335,7 @@ export class TournamentHistoryComponent implements OnInit {
       meKey,
       loaded: this.loaded(),
     };
-    this.dialog.open(EloCalculatorDialogComponent, { data, width: '760px', maxWidth: '96vw', autoFocus: 'dialog' });
+    this.dialog.open(EloCalculatorDialogComponent, { data, width: '760px', maxWidth: '94vw', autoFocus: 'dialog' });
   }
 
   // ----- Verfolgte Spieler ------------------------------------------------
@@ -349,7 +349,7 @@ export class TournamentHistoryComponent implements OnInit {
    * ihre oeffentlich auf chess-results stehenden Turniere sehen kann, ist keine Loesung.</p>
    */
   addTracked(): void {
-    this.dialog.open(TrackPlayerDialogComponent, { width: '560px', maxWidth: '96vw' })
+    this.dialog.open(TrackPlayerDialogComponent, { width: '560px', maxWidth: '94vw' })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((player?: TrackedPlayer) => {

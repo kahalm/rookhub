@@ -37,14 +37,14 @@ export interface RevengeList {
   imports: [CommonModule, RouterModule, MatCardModule, MatListModule, MatButtonModule, MatIconModule, IconLabelDirective, TranslatePipe, LoadingSpinnerComponent, PuzzleThemePipe],
   template: `
     <div class="rev-container">
-      <a mat-button routerLink="/friends" class="back-link">
-        <mat-icon>arrow_back</mat-icon> {{ 'friends.revenge.back' | translate }}
-      </a>
+      <div class="header">
+        <a mat-icon-button routerLink="/friends" class="back" [appIconLabel]="'friends.revenge.back' | translate"><mat-icon>arrow_back</mat-icon></a>
+        @if (data) { <h1>{{ 'friends.revenge.title' | translate:{ name: data.displayName || data.username } }}</h1> }
+      </div>
 
       @if (loading) {
         <app-loading-spinner />
       } @else if (data) {
-        <h1>{{ 'friends.revenge.title' | translate:{ name: data.displayName || data.username } }}</h1>
         <!-- d5-rk-revanche-leerzustand-text: der Auftrag „knack sie“ nur, wenn es offene Puzzles gibt — sonst erklärt
              der Leerzustand allein (DESIGN 5.10). -->
         @if (open.length > 0) {
@@ -98,13 +98,14 @@ export interface RevengeList {
   `,
   styles: [`
     .rev-container { padding: 2rem; max-width: 800px; margin: 0 auto; }
-    .back-link { margin-bottom: 0.5rem; }
-    h1 { font-size: 1.5rem; margin: 0.25rem 0 0.25rem; }
+    .header { display: flex; align-items: center; gap: 4px; margin: 0 0 4px -12px; }
+    .back { flex: none; }
+    h1 { font-size: 1.5rem; margin: 0; min-width: 0; overflow-wrap: anywhere; }
     .hint { margin: 0 0 1rem; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     mat-card { padding: 0.5rem 1rem; }
     /* d7-rk-revenge-leer-titelabstand: ohne Hinweiszeile (Leerzustand) klebte die Karte 4 px unter dem Titel —
        derselbe Abstand wie mit Hinweis (≈ 16 px). */
-    h1 + mat-card { margin-top: 0.75rem; }
+    .header + mat-card { margin-top: 0.75rem; }
     /* Themen umbrechen statt am Handy mit „…“ abzuschneiden — die Zeile wächst mit. */
     .rev-item.mat-mdc-list-item { height: auto; padding-top: 8px; padding-bottom: 8px; }
     .themes { font-size: 0.8rem; white-space: normal; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }

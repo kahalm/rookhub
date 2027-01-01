@@ -12,8 +12,8 @@
 .st-offline { color: var(--rh-warn); }
 .state-pill.st-idle, .state-pill.st-unknown { color: inherit; }
 
-.pause-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 0; }
-.pause-row > mat-icon { color: var(--rh-success); }
+.pause-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin: 8px 0; }
+.pause-row > mat-icon { color: var(--rh-success); margin-top: 0; }
 .pause-row.paused > mat-icon { color: var(--rh-warn); }
 .pause-text { flex: 1 1 220px; min-width: 0; }
 .meta { margin: 4px 0; color: var(--mat-sys-on-surface-variant); font-size: .9em; }
@@ -80,5 +80,6 @@ code { font-size: .85em; word-break: break-all; }
 .machine-head:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: 2px; }
 .m-name { font-weight: 500; font-size: 1.05rem; }
 .m-stats { font-size: .9em; list-style: none; margin: 0; padding: 0; row-gap: 2px; align-items: baseline; }
+.m-stats app-help-hint { margin-block: -4px; }   /* sonst höhere Zeile, der Trennpunkt säße zu hoch */
 .m-schedule { margin: 0; font-size: .9em; }
 .eng-table td.wrap { white-space: normal; min-width: 160px; }

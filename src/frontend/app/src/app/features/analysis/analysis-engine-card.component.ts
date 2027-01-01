@@ -118,7 +118,7 @@ export interface EngineChoice { id: string; name: string; tag: string | null }
         @if (showThinking) {
           <p class="thinking">
             <mat-icon>hourglass_top</mat-icon>
-            <span>{{ 'analysis.thinkingSince' | translate:{ time: thinkingTime, depth: depth + 1 } }}@if (slowConfigHint) { — {{ 'analysis.slowMultiPvHint' | translate }}}</span>
+            <span>{{ 'analysis.thinkingSince' | translate:{ time: thinkingTime, depth: depth + 1 } }}@if (slowConfigHint) { – {{ 'analysis.slowMultiPvHint' | translate }}}</span>
           </p>
         }
         @if (terminal) {

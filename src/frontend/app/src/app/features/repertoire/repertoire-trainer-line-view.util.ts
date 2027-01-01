@@ -70,7 +70,7 @@ export function commentParagraphs(comment: string): string[] {
   return comment.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean);
 }
 
-/** Menschenlesbares Label des Halbzugs `ply`, z. B. „3. exd5" (Weiß) oder „2… d6" (Schwarz). */
+/** Menschenlesbares Label des Halbzugs `ply`, z. B. „3.exd5“ (Weiß) oder „2…d6“ (Schwarz). */
 export function plyPrettyLabel(line: ParsedGame | undefined, ply: number): string {
   if (!line || ply < 0 || ply >= line.moves.length) return '';
   return prettyMoveLabel(line.fens[0], line.moves[ply].san, ply);

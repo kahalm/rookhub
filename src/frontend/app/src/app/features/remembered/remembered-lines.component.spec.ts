@@ -48,6 +48,10 @@ describe('RememberedLinesComponent Analyse-Info', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('analysisJobs.status.paused');
     expect(text).toContain('-0.45');
+    document.documentElement.classList.add('eink');
+    document.body.appendChild(fixture.nativeElement);
+    try { expect(getComputedStyle(fixture.nativeElement.querySelector('.status')).borderTopWidth).toBe('1px'); }
+    finally { fixture.nativeElement.remove(); document.documentElement.classList.remove('eink'); }
     expect(fixture.nativeElement.querySelectorAll('button.analysis').length).toBe(1);
     // Nur die Karte OHNE Auftrag bekommt den Uhr-Knopf
     const clocks = Array.from(fixture.nativeElement.querySelectorAll('mat-icon')).filter((m: any) => m.textContent.trim() === 'schedule');
@@ -205,6 +209,28 @@ describe('RememberedLinesComponent Karte (d15)', () => {
       const link = el.querySelector('.actions a') as HTMLElement;
       expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth + 1);
     }
+  });
+
+  it('d16: Löschen nur im ⋮-Menü (letzter Eintrag), die FEN kopiert genau ein Knopf', () => {
+    const { fixture, el } = render();
+    const icons = () => Array.from(el.querySelectorAll('.item button mat-icon')).map(i => i.textContent!.trim());
+    expect(icons()).not.toContain('delete');
+    expect(icons().filter(i => i === 'content_copy').length).toBe(1);
+    const remove = spyOn(fixture.componentInstance, 'remove');
+    Array.from(el.querySelectorAll<HTMLButtonElement>('.icon-acts button')).at(-1)!.click();
+    fixture.detectChanges();
+    const items = Array.from(document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]'));
+    expect(items.at(-1)!.classList).toContain('delete-item');
+    items.at(-1)!.click();
+    expect(remove).toHaveBeenCalledOnceWith(fixture.componentInstance.items[0]);
+  });
+
+  it('d16: die Titelzeile ist mit Häkchen so hoch wie ohne', () => {
+    const { el } = render();
+    const row = el.querySelector('.title-row') as HTMLElement;
+    const height = row.getBoundingClientRect().height;
+    (row.querySelector('.pick') as HTMLElement).style.display = 'none';
+    expect(row.getBoundingClientRect().height).toBeCloseTo(height, 0);
   });
 
   it('das Auswahl-Häkchen liegt neben dem Titel, nicht auf dem Brett', () => {

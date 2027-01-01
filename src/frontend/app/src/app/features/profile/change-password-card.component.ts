@@ -67,9 +67,9 @@ import { PASSWORD_MIN_LENGTH } from '../auth/register.component';
     mat-form-field { width: 100%; }
     .changepwd-section h4 { margin: 0 0 0.5rem; color: var(--rh-accent); }
     .changepwd-form { display: flex; flex-direction: column; gap: 0.25rem; max-width: 360px; }
-    .changepwd-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .changepwd-actions { display: flex; gap: 8px; justify-content: flex-start; }
     .new-pwd { margin-bottom: 1rem; }
-    .changepwd-why { margin: 0; text-align: end; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
+    .changepwd-why { margin: 0; text-align: start; font-size: .85rem; color: var(--mat-sys-on-surface-variant); }
   `]
 })
 export class ChangePasswordCardComponent {

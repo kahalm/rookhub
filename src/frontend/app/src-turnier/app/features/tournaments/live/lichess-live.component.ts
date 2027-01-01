@@ -139,7 +139,7 @@ interface LichessBoard { key: string; id: string; white: string; black: string; 
     .ll { max-width: 1880px; margin: 0 auto; padding: 8px 16px 24px; box-sizing: border-box; }
     .ll-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
     .ll-back { flex: none; }
-    .ll-title { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+    .ll-title { margin: 0; font-size: 1.4rem; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
     .ll-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 4px; }
     .ll-round { width: min(100%, 16rem); }
     .ll-round-name { font-weight: 500; }

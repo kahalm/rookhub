@@ -86,7 +86,7 @@
                 <app-chess-board [fen]="spot.fen" [flipped]="spot.color === 'b'" [arrows]="arrows(spot)" fullscreenMode="none" />
               </div>
               <div class="info">
-                <p class="played"><strong>{{ moveNumber(spot) }} {{ spot.san | san }}</strong>
+                <p class="played"><strong>{{ moveNumber(spot) }}{{ spot.san | san }}</strong>
                   <span class="chip">{{ (spot.count === 1 ? 'repertoire.gameCheck.gamesOne' : 'repertoire.gameCheck.games') | translate: { count: spot.count | count } }}</span></p>
                 @if (spot.expected.length) {
                   <p class="expected">{{ 'repertoire.gameCheck.inYourRepertoire' | translate }}

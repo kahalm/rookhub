@@ -34,7 +34,9 @@ describe('solver-actions.util', () => {
         reset: 'common.reset', mouseslip: 'solver.actions.mouseslip', giveUp: 'solver.actions.giveUp',
       });
       expect(SOLVER_EVAL_KEYS[mode]).withContext(mode).toEqual({
-        show: 'solver.eval.show', hide: 'solver.eval.hide', start: 'solver.eval.start', now: 'solver.eval.now',
+        show: mode === 'endless' ? 'solver.eval.showShort' : 'solver.eval.show',
+        hide: mode === 'endless' ? 'solver.eval.hideShort' : 'solver.eval.hide', showShort: 'solver.eval.showShort', hideShort: 'solver.eval.hideShort',
+        start: 'solver.eval.start', now: 'solver.eval.now',
       });
     }
   });

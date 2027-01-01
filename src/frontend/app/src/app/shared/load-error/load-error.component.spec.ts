@@ -1,8 +1,9 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { TestBed, fakeAsync, flushMicrotasks } from '@angular/core/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { SERVER_RESTART_MAX_WAIT_MS, SERVER_RESTART_POLL_MS, ServerRestartService } from '../../core/server-restart.service';
 import { TestServerRestartService, advance, proxyError } from '../../testing/server-restart';
+import { useRealTranslations } from '../../testing/real-translations';
 import { LoadErrorComponent } from './load-error.component';
 
 describe('LoadErrorComponent', () => {
@@ -26,6 +27,14 @@ describe('LoadErrorComponent', () => {
     fixture.componentInstance.retry.subscribe(() => retried++);
     (el.querySelector('button') as HTMLButtonElement).click();
     expect(retried).toBe(1);
+  });
+
+  it('der Knopf heißt „Erneut versuchen“; „Nochmal“ gehört dem Übungsknopf (DESIGN 5.10)', async () => {
+    const fixture = render();
+    await useRealTranslations('de');
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('button')!.textContent).toContain('Erneut versuchen');
+    expect(TestBed.inject(TranslateService).instant('solver.actions.retry')).toBe('Nochmal');
   });
 
   it('nimmt einen eigenen Meldungsschluessel', () => {

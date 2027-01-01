@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { useRealTranslations } from '../../testing/real-translations';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
@@ -138,5 +139,49 @@ describe('PuzzleYourTurnComponent „Uhr auf 0 setzen“', () => {
     const button = el.querySelector('app-clock-reset-button button')!.getBoundingClientRect();
     expect(button.right).toBeLessThanOrEqual(el.getBoundingClientRect().right + 0.5);
     expect(button.left).toBeGreaterThanOrEqual(el.querySelector('.ytp-timer')!.getBoundingClientRect().right - 0.5);
+  });
+});
+
+/** d16-rk-loeser-aufgeben-allein-in-zeile: maßgeblich ist die Breite der Karte. */
+describe('PuzzleYourTurnComponent Knopfzeile (d16)', () => {
+  async function rows(lang: string, width: number, inputs: Record<string, unknown>) {
+    TestBed.configureTestingModule({ imports: [PuzzleYourTurnComponent], providers: [provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })] });
+    await useRealTranslations(lang);
+    await document.fonts.load('500 14px Roboto');
+    const f = TestBed.createComponent(PuzzleYourTurnComponent);
+    for (const [k, v] of Object.entries({ state: 'PLAYING', hasMadeFirstMove: true, showMouseslip: true, ...inputs })) f.componentRef.setInput(k, v);
+    const el: HTMLElement = f.nativeElement;
+    el.style.cssText = `display: block; width: ${width}px`;
+    document.body.appendChild(el);
+    f.detectChanges();
+    const buttons = Array.from(el.querySelectorAll<HTMLElement>('.ytp-actions button')).map(b => b.getBoundingClientRect());
+    const perRow = new Map<number, number>();
+    buttons.forEach(b => perRow.set(Math.round(b.top), (perRow.get(Math.round(b.top)) ?? 0) + 1));
+    const fits = buttons.every(b => b.left >= el.getBoundingClientRect().left - 0.5 && b.right <= el.getBoundingClientRect().right + 0.5);
+    const name = el.querySelector('.ytp-eval-toggle')!.getAttribute('aria-label');
+    f.destroy();
+    TestBed.resetTestingModule();
+    return { counts: [...perRow.values()], fits, name };
+  }
+
+  it('vier Knöpfe: eine Zeile oder 2 + 2, nie einer allein; nichts ragt hinaus', async () => {
+    for (const lang of ['de', 'en', 'hr', 'hu']) for (const showEval of [false, true]) for (const width of [326, 364, 480, 596, 619, 621, 639, 641, 680, 720, 900]) {
+      const r = await rows(lang, width, { showEval });
+      const where = `${lang}, ${width} px, Bewertung ${showEval}: ${r.counts}`;
+      expect([[4], [2, 2]]).withContext(where).toContain(r.counts);
+      expect(r.fits).withContext(where).toBeTrue();
+    }
+  });
+
+  it('der Name des Bewertungsknopfs bleibt auch mit kurzem Text der lange', async () => {
+    expect((await rows('de', 326, {})).name).toBe('Stellungsbewertung anzeigen');
+  });
+
+  it('mit „Überspringen“ fünf Knöpfe: höchstens am Handy einer allein', async () => {
+    for (const lang of ['de', 'en', 'hr', 'hu']) for (const showEval of [false, true]) for (const width of [480, 596, 640, 760, 839, 841, 900]) {
+      const r = await rows(lang, width, { showSkip: true, showEval });
+      expect([[5], [3, 2]]).withContext(`${lang}, ${width} px, Bewertung ${showEval}: ${r.counts}`).toContain(r.counts);
+    }
+    expect((await rows('de', 364, { showSkip: true })).fits).toBeTrue();
   });
 });

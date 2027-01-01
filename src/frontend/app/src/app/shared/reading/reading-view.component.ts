@@ -156,7 +156,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     app-chess-board { display: block; width: 100%; }
     .nav { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; margin-top: 8px; }
     .steps { display: flex; gap: 4px; }
-    .switches { display: flex; }
+    .switches { display: flex; gap: 4px; }
     .extras { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
     .beside.on { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
     /* So hoch wie die Brettspalte, egal wie lang der Inhalt ist; beide Kästen scrollen innen. */
@@ -190,7 +190,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     }
     .moves-box { flex: 1 1 0; min-height: 0; padding: 8px 12px; }
     .boards, .moves-row { display: contents; }
-    @media (max-width: 375.98px) { :host { --nav-finger: 44px; } .steps { gap: 0; } }
+    @media (max-width: 375.98px) { :host { --nav-finger: 44px; } .steps, .switches { gap: 0; } }
     @media (max-width: 359.98px) { :host { --nav-finger: 40px; } .switches { --mat-icon-button-state-layer-size: 36px; } }
     .boards.pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
     :host .boards.pair .board-wrap { width: 100%; }
@@ -234,7 +234,7 @@ const MORE: BottomTab<ReadingTab> = { id: 'more', icon: 'more_horiz', label: 'pg
     :host(.phone) .trail { border: 0; border-radius: 0; }
     :host(.phone) .box { flex: 1 1 0; height: auto; min-height: 0; max-height: none; padding: 10px 14px; border: 0; border-radius: 0;
       border-top: 1px solid var(--mat-sys-outline-variant); }
-    :host(.phone) .engine-box { padding: 8px 12px 0; border-top: 1px solid var(--mat-sys-outline-variant); }
+    :host(.phone) .engine-box { padding: 8px 12px; border-top: 1px solid var(--mat-sys-outline-variant); }
     :host(.flow.phone) .side { width: auto; margin: 0 8px 8px; }
     :host(.phone) .extras { margin: 0; }
     :host(.phone) .extras.off { display: none; }

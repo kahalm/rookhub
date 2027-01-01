@@ -1,7 +1,7 @@
 {
   "name": "KidHub",
   "short_name": "KidHub",
-  "description": "Schach-Puzzles für Kinder — ganz einfach anfangen, Stufe für Stufe. Die Kinderseite von RookHub.",
+  "description": "Schach-Puzzles für Kinder – ganz einfach anfangen, Stufe für Stufe. Die Kinderseite von RookHub.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#eaf6ff",

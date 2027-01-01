@@ -7,6 +7,7 @@ import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { ActivatedRoute } from '@angular/router';
 import { of } from 'rxjs';
 import { FlashcardsComponent } from './flashcards.component';
+import { GOLD_ICONS } from '../../../shared/gold-icon/gold-icons';
 import { FlashcardBoardComponent } from './flashcard-board.component';
 import { BoardFullscreenButtonComponent } from '../../../shared/fullscreen/board-fullscreen-button.component';
 import { CourseService } from '../course.service';
@@ -15,7 +16,7 @@ import { PreferencesService } from '../../../core/preferences.service';
 import { BookPuzzleDto } from '../../puzzles/puzzle.service';
 import { contrast, effectiveBackground, over, parseColor, setDarkTheme, textContrast } from '../../../testing/contrast';
 import { inFrame } from '../../../testing/phone-frame';
-import { loadTranslations } from '../../../testing/real-translations';
+import { loadTranslations, useRealTranslations } from '../../../testing/real-translations';
 import { lineKeyFromSans } from '../../repertoire/repertoire-line-key.util';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -136,6 +137,9 @@ describe('FlashcardsComponent', () => {
     const links = empty!.querySelectorAll('a');
     expect(links.length).toBe(1);
     expect(links[0].getAttribute('href')).toBe('/courses/58/browse');
+    expect(links[0].textContent).toContain('courses.flashcards.browseLines');
+    expect(empty!.querySelector('p')!.textContent).toBe('courses.flashcards.markedEmpty');
+    expect(empty!.querySelector('app-gold-icon path')!.getAttribute('d')).withContext('Lesezeichen wie am Abzeichen').toBe(GOLD_ICONS.bookmark.d);
     expect(el.querySelector('.fc-hint')).toBeNull();
     expect(el.querySelectorAll('.fc-toolbar button').length).toBe(0);
   });
@@ -362,6 +366,14 @@ describe('FlashcardsComponent Repertoire-Quelle', () => {
     expect(c.cards[0].closing).toBe('Franzose.');
   });
 
+  it('leerer markierter Stapel: Texte der Linienliste statt „Durchsehen“', () => {
+    const empty = (makeRep({ marked: '1' }).nativeElement as HTMLElement).querySelector('.empty-state')!;
+    expect(empty.querySelector('p')!.textContent).toBe('courses.flashcards.markedEmptyRepertoire');
+    const link = empty.querySelector('a')!;
+    expect(link.textContent).toContain('courses.flashcards.toLineList');
+    expect(link.getAttribute('href')).toBe('/repertoires/7');
+  });
+
   it('filtert per lines=<lineKey>', () => {
     const key = lineKeyFromSans(['d4', 'd5']);
     const fixture = makeRep({ lines: key });
@@ -566,8 +578,8 @@ describe('FlashcardsComponent Druckansicht und Kopf', () => {
   let host: HTMLElement;
   let dark = false;
 
-  function render(view: 'digital' | 'print') {
-    const fixture = make([puzzle(1, { title: LONG, chapter: LONG }), puzzle(2)], {});
+  function render(view: 'digital' | 'print', title = LONG) {
+    const fixture = make([puzzle(1, { title, chapter: title }), puzzle(2)], {});
     fixture.componentInstance.view = view;
     fixture.changeDetectorRef.markForCheck();
     fixture.detectChanges();
@@ -633,6 +645,80 @@ describe('FlashcardsComponent Druckansicht und Kopf', () => {
       });
       host.remove();
     }
+  });
+
+  it('aria-pressed folgt der Ansicht und dem Mischen', () => {
+    const fixture = render('digital');
+    const state = () => Array.from(host.querySelectorAll('.header-actions button')).map(b => b.getAttribute('aria-pressed'));
+    expect(state()).toEqual(['true', 'false', 'false']);
+    host.querySelectorAll<HTMLButtonElement>('.header-actions button')[2].click();
+    fixture.detectChanges();
+    expect(state()).toEqual(['true', 'false', 'true']);
+    host.querySelectorAll<HTMLButtonElement>('.header-actions button')[1].click();
+    fixture.detectChanges();
+    expect(state()).toEqual(['false', 'true', null]);
+  });
+
+  it('am Handy stehen alle Knöpfe der Druckvorschau in einer Zeile, „Drucken“ als Symbol mit Namen', async () => {
+    const fixture = render('print');
+    for (const lang of ['de', 'en', 'hr', 'hu']) {
+      const t = await useRealTranslations(lang);
+      fixture.detectChanges();
+      inFrame(host, 390, root => {
+        const buttons = Array.from(root.querySelectorAll<HTMLElement>('.header-actions button'));
+        expect(buttons.length).toBe(3);
+        const mids = buttons.map(b => { const r = b.getBoundingClientRect(); return Math.round((r.top + r.bottom) / 2); });
+        expect(Math.max(...mids) - Math.min(...mids)).withContext(lang + ' ' + mids).toBeLessThanOrEqual(1);
+        const print = buttons[2], r = print.getBoundingClientRect(), icon = print.querySelector('mat-icon')!.getBoundingClientRect();
+        expect([r.width, r.height]).toEqual([44, 44]);
+        expect((icon.left + icon.right) / 2).toBeCloseTo((r.left + r.right) / 2, 0);
+        expect(print.getAttribute('aria-label')).toBe(t.instant('courses.flashcards.print'));
+      });
+    }
+  });
+
+  // Am Handy darf ein sehr langer Kartenkopf sein Blatt strecken (kein Text geht verloren); ab Tablet passt auch er.
+  for (const [title, widths] of [[LONG, [820, 1200]], ['Kapitel mit langem Titel', [360, 390, 820, 1200]]] as const)
+  it(`Druckvorschau: Bretter einer Reihe auf einer Linie, beide Zeilen und beide Blätter gleich hoch (${title.length} Zeichen)`, () => {
+    render('print', title);
+    for (const width of widths) inFrame(host, width, root => {
+      const tops = Array.from(root.querySelectorAll('.fc-card--front .fc-board')).map(b => b.getBoundingClientRect().top);
+      expect(tops.length).toBe(2);
+      expect(tops[0]).withContext(width + ' Bretter').toBeCloseTo(tops[1], 0);
+      const sheets = Array.from(root.querySelectorAll<HTMLElement>('.fc-sheet'));
+      expect(sheets.length).toBe(2);
+      expect(sheets[0].offsetHeight).withContext(width + ' Blätter').toBe(sheets[1].offsetHeight);
+      for (const s of sheets) {
+        const cards = Array.from(s.querySelectorAll<HTMLElement>('.fc-card'));
+        expect(new Set(cards.map(c => Math.round(c.getBoundingClientRect().height))).size).withContext(width + ' Zeilen').toBe(1);
+        for (const c of cards) expect(c.scrollHeight).withContext(width + ' ungekürzt').toBeLessThanOrEqual(c.clientHeight);
+      }
+    });
+  });
+
+  it('Druckvorschau: Brett direkt unter dem höchsten Kartenkopf der Reihe; eine lange Rückseite streckt am Handy nur ihre eigene Reihe', () => {
+    const fixture = make([puzzle(1, { title: LONG, chapter: LONG }), puzzle(2), puzzle(3), puzzle(4)], {});
+    fixture.componentInstance.view = 'print';
+    fixture.componentInstance.cards[3].closing = 'Ein langer Schlusskommentar. '.repeat(40);
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    host = fixture.nativeElement;
+    host.style.display = 'block';
+    document.body.appendChild(host);
+    for (const width of [390, 820, 1920]) inFrame(host, width, root => {
+      const fronts = Array.from(root.querySelectorAll('.fc-card--front'));
+      for (const pair of [fronts.slice(0, 2), fronts.slice(2)]) {
+        const heads = pair.map(c => c.querySelector('.fc-card-head')!.getBoundingClientRect().bottom);
+        const boards = pair.map(c => c.querySelector('.fc-board')!.getBoundingClientRect().top);
+        expect(boards[0]).withContext(width + ' Bretter').toBeCloseTo(boards[1], 0);
+        expect(boards[0] - Math.max(...heads)).withContext(width + ' Lücke unter dem Kopf').toBeLessThan(12);
+      }
+      const backs = Array.from(root.querySelectorAll('.fc-card--back')).map(c => c.getBoundingClientRect().height);
+      const sheet = root.querySelector('.fc-sheet')!.getBoundingClientRect().width;
+      expect(backs[0]).withContext(width + ' kurze Rückseite').toBeLessThanOrEqual(width < 900 ? sheet * 0.75 : 511);
+      expect(backs[0]).withContext(width + ' Kartenraster').toBeGreaterThanOrEqual(width < 900 ? sheet * 0.7 : 509);
+      for (const c of Array.from(root.querySelectorAll('.fc-card--back'))) expect(c.scrollHeight).withContext(width + ' ungekürzt').toBeLessThanOrEqual(c.clientHeight);
+    });
   });
 
   it('Duplex-Hinweis: Zusatz hinter dem ?-Symbol', () => {

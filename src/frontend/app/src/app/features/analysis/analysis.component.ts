@@ -1028,7 +1028,7 @@ export class AnalysisComponent implements OnInit, OnDestroy {
   // ---- Analyse-Verlauf ----
 
   openHistory(): void {
-    this.dialog.open(AnalysisHistoryDialogComponent, { width: '560px', maxWidth: '96vw' }).afterClosed()
+    this.dialog.open(AnalysisHistoryDialogComponent, { width: '560px', maxWidth: '94vw' }).afterClosed()
       .subscribe((e: AnalysisHistoryEntry | undefined) => { if (e) this.openHistoryEntry(e); });
   }
 

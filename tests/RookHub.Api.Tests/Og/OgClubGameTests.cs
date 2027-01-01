@@ -113,6 +113,12 @@ public class OgClubGameTests : IDisposable
     public void TrainBoard_WithoutName_FallsBackToEnglishColor(string side, string note)
         => Assert.Equal(note, OgMetaService.TrainBoard("1. e4 e5 *", null, " ", null, side).Train!.Note);
 
+    [Theory]
+    [InlineData("white", 1, "1 mistake by Testdorf in Testdorf – Musterheim: find the better moves now.")]
+    [InlineData("black", 3, "3 mistakes by Musterheim in Testdorf – Musterheim: find the better moves now.")]
+    public void TrainDescription_WithMistakes_NamesCountAndSide(string side, int mistakes, string expected)
+        => Assert.Equal(expected, OgMetaService.TrainDescription("Testdorf", "Musterheim", side, mistakes));
+
     [Fact]
     public async Task InvalidOrRevokedLink_NoPageNoImage()
     {

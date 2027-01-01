@@ -1063,14 +1063,17 @@ describe('TournamentDirectoryComponent', () => {
         frame!.style.height = '640px';
         await new Promise<void>(r => requestAnimationFrame(() => r()));
         expect(shown().length).toBe(1);
-        expect(shown()[0].classList).toContain('low-help');
-        expect(getComputedStyle(shown()[0], '::before').content).toBe('none');
+        const low = shown()[0].closest('.low-help')!;
+        expect(low).not.toBeNull();
+        expect(getComputedStyle(low, '::before').content).toBe('none');
+        // d16-t-karte-hilfezeichen-allein: hängt am letzten Wort, sonst brach es allein in eine neue Zeile um
+        if (tab === 1) expect(shown()[0].closest('.located-only > .rh-nowrap')).withContext('im Satz').not.toBeNull();
         expect(el.querySelector('.filter-bar > .filter-toggle')!.getBoundingClientRect().height).toBe(44);
         const toolbar = el.querySelector('.cal-toolbar');
         if (toolbar) expect(toolbar.scrollWidth).toBeLessThanOrEqual(toolbar.clientWidth);
         frame!.style.height = '900px';
         await new Promise<void>(r => requestAnimationFrame(() => r()));
-        expect(shown().map(h => h.classList.contains('low-help'))).toEqual([false]);
+        expect(shown().map(h => !!h.closest('.low-help'))).toEqual([false]);
       } finally {
         [frame!.style.width, frame!.style.height] = prev;
       }
@@ -1078,6 +1081,42 @@ describe('TournamentDirectoryComponent', () => {
   }
 
   // d15-t-kalender-textlink-tippziel
+  it('Wertechips unter der Suchleiste: mit dem Finger 44 px hoch (d16)', async () => {
+    await setup();
+    const rule = coarseRuleFor('.value-chip', '::after');
+    expect(rule?.style.position).toBe('absolute');
+    expect(rule?.style.inset).toBe('-7px 0px');
+  });
+
+  // d16-t-leerzustand-link-links, d16-t-leerzustand-aktion-linksbuendig
+  it('Leerzustand: die Aktion steht mittig unter dem Satz', async () => {
+    await setup();
+    flushProfiles([]);
+    flushList([]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const mid = (sel: string) => { const r = el.querySelector(sel)!.getBoundingClientRect(); return r.left + r.width / 2; };
+    expect(Math.abs(mid('.profile-note') - mid('.empty-state'))).toBeLessThanOrEqual(1);
+    const gap = el.querySelector('.profile-note')!.getBoundingClientRect().top - el.querySelector('.empty-state')!.getBoundingClientRect().bottom;
+    expect(gap).withContext('rückt ins untere Polster (32 px) des Satzes').toBeLessThan(0);
+    http.verify();
+  });
+
+  // d16-t-quelle-knopf-zweizeilig-gequetscht
+  it('„Quelle vorschlagen“: zweizeilig wächst der Knopf mit dem Text', async () => {
+    await setup();
+    flushProfiles([]);
+    flushList([]);
+    fixture.detectChanges();
+    const button = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('.missing-row button')!;
+    button.style.width = '200px';
+    const label = button.querySelector<HTMLElement>('.mdc-button__label')!;
+    label.textContent = 'Ein langer Knopftext, der in dieser Breite sicher in mehrere Zeilen umbricht';
+    expect(label.getBoundingClientRect().height).withContext('bricht um').toBeGreaterThan(36);
+    expect(button.getBoundingClientRect().height).toBeGreaterThanOrEqual(label.getBoundingClientRect().height + 12);
+    http.verify();
+  });
+
   it('Textlinks in der Trefferzeile: mit dem Finger mindestens 44 px hoch', async () => {
     await setup();
     const rule = coarseRuleFor('.link-btn', '::after');

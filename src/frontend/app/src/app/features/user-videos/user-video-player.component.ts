@@ -119,8 +119,8 @@ export const PROGRESS_SAVE_INTERVAL_MS = 10_000;
     .uv-side-title { margin: 0 0 4px; font-size: 1rem; }
     .uv-marker-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
     .uv-marker {
-      display: flex; gap: 10px; align-items: baseline; width: 100%; min-height: 44px; padding: 8px; text-align: start;
-      border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer;
+      display: flex; gap: 10px; align-items: baseline; width: 100%; min-height: 44px; padding: 12px 8px; text-align: start;
+      border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; line-height: 20px; cursor: pointer;
     }
     .uv-marker:hover { background: var(--rh-tile-hover, color-mix(in srgb, currentcolor 6%, transparent)); }
     .uv-marker:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }

@@ -10,7 +10,7 @@ export function gameSourceLabel(source: string | null | undefined, translate: Tr
     case 'scoresheet': return translate.instant('games.source.scoresheet');
     case 'pgn': return translate.instant('games.source.pgn');
     case 'lichess': return 'Lichess';
-    case 'chess.com': case 'chesscom': return 'Chess.com';
+    case 'chess.com': case 'chesscom': return 'chess.com';
     default: return source ?? '';
   }
 }

@@ -197,7 +197,7 @@ public sealed class LeagueService
         {
             ["season"] = season,
             ["club"] = ClubJson(club),
-            ["generated"] = generated is null ? null : ToLocal(generated.Value).ToString("dd.MM.yyyy HH:mm"),
+            ["generated"] = generated is null ? null : ToLocal(generated.Value).ToString("dd.MM.yyyy, HH:mm"),
             ["filtered"] = !all,
             ["total"] = total,
             ["leagues"] = new JsonArray(shown.Select(t => (JsonNode)new JsonObject
@@ -620,7 +620,7 @@ public sealed class LeagueService
             ["club"] = club is null ? null : new JsonObject { ["id"] = club.Id, ["name"] = club.Name, ["anonName"] = club.AnonName },
             ["league"] = f.Value.League["name"]?.DeepClone(), ["season"] = f.Value.League["season"]?.DeepClone(),
             ["round"] = s.Round, ["team"] = s.Team, ["fixture"] = fx,
-            ["generated"] = ToLocal(gen).ToString("dd.MM.yyyy HH:mm"), ["expires"] = s.Expires.ToString("yyyy-MM-dd"),
+            ["generated"] = ToLocal(gen).ToString("dd.MM.yyyy, HH:mm"), ["expires"] = s.Expires.ToString("yyyy-MM-dd"),
         };
     }
 

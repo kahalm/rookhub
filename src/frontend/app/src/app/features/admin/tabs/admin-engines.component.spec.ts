@@ -342,6 +342,25 @@ describe('AdminEnginesComponent', () => {
     expect(getComputedStyle(q('machine-stats')!).alignItems).toBe('baseline');
   });
 
+  it('d16: das Hilfe-Symbol macht seine Kennzahl nicht höher, sonst sitzt deren Trennpunkt zu hoch', async () => {
+    await loaded();
+    const list = q('machine-stats') as HTMLElement;
+    list.style.cssText = 'flex-wrap: nowrap; white-space: nowrap; font-family: Roboto, sans-serif';
+    const boxes = [...list.querySelectorAll('li')].map(li => li.getBoundingClientRect());
+    expect(list.querySelector('li app-help-hint')).not.toBeNull();
+    for (const b of boxes) {
+      expect(Math.abs(b.height - boxes[0].height)).toBeLessThanOrEqual(0.5);
+      expect(Math.abs(b.top - boxes[0].top)).toBeLessThanOrEqual(0.5);
+    }
+  });
+
+  it('d16: Text der Pausenzeile fluchtet mit dem der Sperrzeit darunter', async () => {
+    await loaded();
+    const pause = q('pause-state')!.querySelector('.pause-text')!.getBoundingClientRect();
+    const quiet = q('quiet-hours')!.querySelector(':scope > span')!.getBoundingClientRect();
+    expect(Math.abs(pause.left - quiet.left)).toBeLessThanOrEqual(0.5);
+  });
+
   it('Token-Tabelle: kürzlich benutzt ohne Engines = „noch nicht zugeordnet“, lange unbenutzt = „keine“', async () => {
     const d = structuredClone(overview);
     const base = d.tokens[0];

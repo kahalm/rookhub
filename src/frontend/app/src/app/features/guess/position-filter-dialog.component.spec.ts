@@ -5,8 +5,13 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
+import { setEinkActive } from '../../core/eink';
+import { inFrame } from '../../testing/phone-frame';
 import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 import { atWindowWidth } from '../../testing/window-width';
+import { By } from '@angular/platform-browser';
+import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
+import { applyUserMove } from '../../shared/pgn-viewer/board-moves.util';
 import { PositionFilterDialogComponent } from './position-filter-dialog.component';
 
 /**
@@ -206,6 +211,61 @@ describe('PositionFilterDialogComponent', () => {
     expect(text).not.toContain('guess.library.request\u0000');   // der Knopf selbst fehlt
   });
 
+  it('Gast: der Hinweis aufs Rechnenlassen steht erst bei „Alle Partien“', () => {
+    const fixture = TestBed.createComponent(PositionFilterDialogComponent);
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/guess-tree').flush({ line: '', onlyPlayable: true, total: 0, moves: [] });
+    http.expectOne(r => r.url === '/api/game-analyses/public').flush([]);
+    fixture.detectChanges();
+    const hints = () => (fixture.nativeElement as HTMLElement).querySelectorAll('.hint').length;
+    expect(hints()).toBe(0);
+    fixture.componentInstance.onlyPlayable = false;
+    fixture.componentInstance.scopeChanged();
+    http.expectOne(r => r.url === '/api/guess-tree').flush({ line: '', onlyPlayable: false, total: 0, moves: [] });
+    http.expectOne(r => r.url === '/api/library-games').flush({ items: [], total: 0, page: 1, pageSize: 25 });
+    fixture.detectChanges();
+    expect(hints()).toBe(1);
+  });
+
+  it('breiter Dialog: das Brett bekommt die kleinen Koordinaten (cg-small)', async () => {
+    const fixture = TestBed.createComponent(PositionFilterDialogComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.cssText = 'display: block; width: 760px';
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/guess-tree').flush({ line: '', onlyPlayable: true, total: 0, moves: [] });
+    http.expectOne(r => r.url === '/api/game-analyses/public').flush([]);
+    fixture.detectChanges();
+    await new Promise(r => setTimeout(r, 100));
+    expect(el.querySelector('.board .cg-small')).not.toBeNull();
+    expect(el.querySelector('.board')!.getBoundingClientRect().width).toBe(296);
+  });
+
+  it('Zugzeilen: am Finger mindestens 44 px hoch', () => {
+    const clean = mountWithComponentStyles(PositionFilterDialogComponent,
+      '<div class="mlist" style="max-height: 60px"><button class="mv">e4</button><button class="mv">d4</button></div>');
+    try {
+      const list = document.querySelector('.mlist')!.parentElement as HTMLElement;
+      const height = (finger: boolean) => inFrame(list, 390, root => root.querySelector('.mv')!.getBoundingClientRect().height, 844, finger);
+      expect(height(true)).toBeGreaterThanOrEqual(44);
+      expect(height(false)).toBeLessThan(44);
+    } finally { clean(); }
+  });
+
+  it('E-Ink: Anteilsbalken #333 auf weißer, umrandeter Bahn', () => {
+    const fixture = TestBed.createComponent(PositionFilterDialogComponent);
+    fixture.detectChanges();
+    http.expectOne(r => r.url === '/api/guess-tree').flush({ line: '', onlyPlayable: true, total: 3, moves: [{ san: 'e4', games: 2 }] });
+    http.expectOne(r => r.url === '/api/game-analyses/public').flush([]);
+    fixture.detectChanges();
+    setEinkActive(true);
+    try {
+      const bar = (fixture.nativeElement as HTMLElement).querySelector('.bar')!;
+      const track = getComputedStyle(bar), fill = getComputedStyle(bar.querySelector('i')!);
+      expect([track.backgroundColor, track.outlineStyle, track.outlineColor]).toEqual(['rgb(255, 255, 255)', 'solid', 'rgb(0, 0, 0)']);
+      expect([fill.backgroundColor, fill.opacity]).toEqual(['rgb(51, 51, 51)', '1']);
+    } finally { setEinkActive(false); }
+  });
+
   /** Ein leeres `line` wird serverseitig zu null — der Dialog muss die Stellungssicht deshalb
    *  ausdrücklich mitschicken, sonst zählt die Liste mehr Partien als der Baum darüber. */
   it('sagt dem Server, dass es um eine Stellung geht', () => {
@@ -217,6 +277,109 @@ describe('PositionFilterDialogComponent', () => {
     const liste = http.expectOne(r => r.url === '/api/library-games');
     expect(liste.request.params.get('byPosition')).toBe('true');
     liste.flush({ items: [], total: 2, page: 1, pageSize: 25 });
+  });
+
+  // ── Züge auf dem Brett (Wunsch 01.01.2027) ─────────────────────────────
+
+  function openBoard() {
+    const fixture = TestBed.createComponent(PositionFilterDialogComponent);
+    fixture.detectChanges();
+    return { fixture, c: fixture.componentInstance };
+  }
+  const answer = (line: string, total: number, sans: string[] = []) => {
+    http.expectOne(r => r.url === '/api/guess-tree')
+      .flush({ line, onlyPlayable: true, total, moves: sans.map(san => ({ san, games: 1 })) });
+  };
+  const games = () => http.expectOne(r => r.url === '/api/game-analyses/public');
+  /** Zieht auf dem Brett des Dialogs, wie es `app-chess-board` meldet. */
+  function drag(fixture: ReturnType<typeof openBoard>['fixture'], from: string, to: string) {
+    fixture.detectChanges();
+    const el = fixture.debugElement.query(By.directive(ChessBoardComponent));
+    const board = el.componentInstance as ChessBoardComponent;
+    expect(board.playable).withContext('Brett bespielbar').toBeTrue();
+    const applied = applyUserMove(board.fen, from, to)!;
+    board.userMove.emit({ from, to, san: applied.san, fen: applied.fen });
+    fixture.detectChanges();
+  }
+
+  it('ein Zug auf dem Brett geht im Baum weiter, das Brett zeigt die neue Stellung', () => {
+    const { fixture, c } = openBoard();
+    answer('', 3, ['e4', 'd4']); games().flush([]);
+
+    drag(fixture, 'e2', 'e4');
+
+    const baum = http.expectOne(r => r.url === '/api/guess-tree');
+    expect(baum.request.params.get('line')).toBe('e4');
+    baum.flush({ line: 'e4', onlyPlayable: true, total: 2, moves: [] });
+    games().flush([]);
+    expect(c.lineText).toBe('e4');
+    expect(c.lastMove).toEqual(['e2', 'e4']);
+    expect(c.busyAny()).toBeFalse();
+  });
+
+  it('nimmt für einen Zug die Schreibweise des Baums und lässt das Schachzeichen weg', () => {
+    const { fixture, c } = openBoard();
+    answer('', 3, ['e4']); games().flush([]);
+    // Der Baum schreibt den Springerzug ausführlicher als chess.js: gleiche Stellung, also seine Schreibweise.
+    c.moves = [{ san: 'Ngf3', games: 1 }];
+    drag(fixture, 'g1', 'f3');
+    answer('Ngf3', 1); games().flush([]);
+    expect(c.lineText).toBe('Ngf3');
+
+    c.reset();
+    answer('', 3); games().flush([]);
+    for (const [from, to, line] of [['e2', 'e4', 'e4'], ['d7', 'd5', 'e4 d5'], ['f1', 'b5', 'e4 d5 Bb5']]) {
+      drag(fixture, from, to);
+      answer(line, 1); games().flush([]);
+    }
+    expect(c.lineText).withContext('Bb5+ ohne Schachzeichen').toBe('e4 d5 Bb5');
+    expect(c.busyAny()).toBeFalse();
+  });
+
+  it('hat niemand die Zugfolge so gespielt, fragt er nach der Stellung, und zurück wieder nach der Zugfolge', () => {
+    const { fixture, c } = openBoard();
+    answer('', 3, ['e4']); games().flush([]);
+    drag(fixture, 'a2', 'a3');
+    const ersteListe = games();
+    answer('a3', 0);
+
+    expect(ersteListe.cancelled).withContext('Liste zur Zugfolge abbestellt').toBeTrue();
+    const baum = http.expectOne(r => r.url === '/api/guess-tree');
+    expect(baum.request.params.get('fen')).toBe(c.fen);
+    baum.flush({ line: '', onlyPlayable: true, total: 4, moves: [] });
+    const liste = games();
+    expect(liste.request.params.get('fen')).toBe(c.fen);
+    liste.flush([]);
+    expect(c.total).toBe(4);
+    expect(c.fenMode).withContext('die Zugzeile bleibt').toBeFalse();
+
+    // Weiter auf diesem Weg gleich per Stellung, auch wenn es keine gibt (keine Schleife).
+    drag(fixture, 'e7', 'e5');
+    const weiter = http.expectOne(r => r.url === '/api/guess-tree');
+    expect(weiter.request.params.get('fen')).toBe(c.fen);
+    weiter.flush({ line: '', onlyPlayable: true, total: 0, moves: [] });
+    games().flush([]);
+    expect(c.busyAny()).toBeFalse();
+
+    c.back(); answer('', 4); games().flush([]);
+    c.back();
+    const grund = http.expectOne(r => r.url === '/api/guess-tree');
+    expect(grund.request.params.has('fen')).toBeFalse();
+    grund.flush({ line: '', onlyPlayable: true, total: 3, moves: [] });
+    games().flush([]);
+  });
+
+  it('hinter dem Ende des Zugfolgen-Baums (30 Halbzüge) fragt er nach der Stellung', () => {
+    const { c } = openBoard();
+    answer('', 3); games().flush([]);
+    const runde = ['Nf3', 'Nf6', 'Ng1', 'Ng8'];
+    for (let i = 0; i < 30; i++) {
+      c.play({ san: runde[i % 4], games: 1 });
+      const r = http.expectOne(x => x.url === '/api/guess-tree');
+      expect(r.request.params.has('fen')).withContext(`Halbzug ${i + 1}`).toBe(i === 29);
+      r.flush({ line: c.lineText, onlyPlayable: true, total: 1, moves: [] });
+      games().flush([]);
+    }
   });
 
   // ── FEN (1.136.0) ──────────────────────────────────────────────────────

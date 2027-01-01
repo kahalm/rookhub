@@ -315,7 +315,7 @@ export class DeviationTrainerComponent implements OnInit, OnDestroy {
   }
 
   shortcuts(): ShortcutId[] {
-    return available([this.s.phase === 'END', 'previous', 'next', 'first', 'last'], [true, 'advance']);
+    return available([this.s.phase === 'END', 'previous', 'next', 'first', 'last'], [this.s.phase === 'GOOD' || this.s.phase === 'END', 'advance']);
   }
 
   /** Leertaste/Enter = weiter (guter Zug, Linienende); am Linienende ←/→/Pos1/Ende = durchklicken. */

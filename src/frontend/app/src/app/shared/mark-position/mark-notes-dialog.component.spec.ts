@@ -1,3 +1,4 @@
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -6,10 +7,12 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService } from '@ngx-translate/core';
 import { provideTranslateService } from '@ngx-translate/core';
 import { AuthService } from '../../core/auth.service';
+import { setEinkActive } from '../../core/eink';
 import { MarkNotesDialogComponent } from './mark-notes-dialog.component';
 import { MarkedPositionsService } from './marked-positions.service';
 import { addMarkTag, knownMarkTag } from './mark-tags';
 import { coarseRuleFor } from '../../testing/coarse-pointer-rules';
+import { inFrame } from '../../testing/phone-frame';
 
 /** Schlagworte + Kommentar am „+"-Knopf (0.862.0, Wunsch 2026-10-27). */
 describe('MarkNotesDialogComponent', () => {
@@ -123,7 +126,7 @@ describe('MarkNotesDialogComponent', () => {
   });
 
   // d7-rk-markieren-dialog-speichern-eigene-zeile: echte Dialoggröße (440 px) — Entfernen, Abbrechen, Speichern in EINER Zeile.
-  it('Aktionszeile bricht bei 440 px nicht um (deutsche Texte)', async () => {
+  async function openGerman(editing: boolean) {
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(),
         provideTranslateService({ fallbackLang: 'de' }),
@@ -135,13 +138,66 @@ describe('MarkNotesDialogComponent', () => {
     t.use('de');
     const ref = TestBed.inject(MatDialog).open(MarkNotesDialogComponent,
       { data: { fen: FEN, origin: { context: 'analysis' } }, width: '440px', maxWidth: '94vw' });
-    ref.componentInstance.editing.set(true);
-    for (let i = 0; i < 3; i++) { TestBed.tick(); await new Promise(r => setTimeout(r, 20)); }
+    for (const state of [!editing, editing]) {
+      ref.componentInstance.editing.set(state);
+      for (let i = 0; i < 3; i++) { TestBed.tick(); await new Promise(r => setTimeout(r, 20)); }
+    }
+    return ref;
+  }
+
+  it('Aktionszeile bricht bei 440 px nicht um (deutsche Texte)', async () => {
+    const ref = await openGerman(true);
     const actions = document.querySelector('.cdk-overlay-container mat-dialog-actions') as HTMLElement;
     const top = (sel: string) => (actions.querySelector(sel) as HTMLElement).getBoundingClientRect().top;
     const save = top('.save');
     expect(top('.remove')).toBe(save);
     expect(top('button[mat-dialog-close]')).toBe(save);
+    ref.close();
+  });
+
+  it('d16: am Handy Speichern, Markierung entfernen, Abbrechen untereinander, gleich breit und mittig', async () => {
+    const ref = await openGerman(true);
+    for (const width of [320, 390, 480]) inFrame(TestBed.inject(OverlayContainer).getContainerElement(), width, root => {
+      const buttons = ['.save', '.remove', 'button[mat-dialog-close]'].map(s => root.querySelector<HTMLElement>('mat-dialog-actions ' + s)!);
+      const [save, remove, cancel] = buttons.map(b => b.getBoundingClientRect());
+      expect(save.bottom).withContext(width + ' px').toBeLessThanOrEqual(remove.top);
+      expect(remove.bottom).withContext(width + ' px').toBeLessThanOrEqual(cancel.top);
+      expect([remove.width, cancel.width]).withContext(width + ' px').toEqual([save.width, save.width]);
+      for (const b of buttons) {
+        const box = b.getBoundingClientRect(), label = b.querySelector('.mdc-button__label')!.getBoundingClientRect();
+        expect(Math.abs(label.left + label.right - box.left - box.right) / 2).withContext(b.textContent!).toBeLessThan(1.5);
+      }
+    });
+    ref.close();
+  });
+
+  // d16-rk-eink-markierdialog-chips-felder-haarlinie, Nachprüfung: gestapelte Knöpfe machten den Dialog höher als das Fenster.
+  for (const eink of [true, false]) it(`passt bei 480 × 640 ins Fenster, der Inhalt rollt, alle Knöpfe ganz sichtbar (E-Ink ${eink})`, async () => {
+    setEinkActive(eink);
+    const ref = await openGerman(true);
+    try {
+      for (const height of [640, 480]) inFrame(TestBed.inject(OverlayContainer).getContainerElement(), 480, root => {
+        const surface = root.querySelector<HTMLElement>('.mat-mdc-dialog-surface')!;
+        const content = root.querySelector<HTMLElement>('mat-dialog-content')!;
+        const s = surface.getBoundingClientRect();
+        expect(s.top).withContext(height + ' px').toBeGreaterThanOrEqual(15);
+        expect(s.bottom).withContext(height + ' px').toBeLessThanOrEqual(height - 15);
+        expect(surface.scrollHeight).withContext('nur der Inhalt rollt').toBeLessThanOrEqual(surface.clientHeight);
+        if (height === 480) expect(content.scrollHeight).toBeGreaterThan(content.clientHeight);
+        for (const b of Array.from(root.querySelectorAll('mat-dialog-actions button'))) {
+          expect(b.getBoundingClientRect().bottom).withContext(b.textContent!).toBeLessThanOrEqual(s.bottom - 8);
+        }
+      }, height);
+    } finally { ref.close(); setEinkActive(false); }
+  });
+
+  it('d16: im Lesezustand steht „Markierung entfernen“ am Handy links von „Schließen“', async () => {
+    const ref = await openGerman(false);
+    inFrame(TestBed.inject(OverlayContainer).getContainerElement(), 390, root => {
+      const [remove, close] = ['.remove', '.close'].map(s => root.querySelector('mat-dialog-actions ' + s)!.getBoundingClientRect());
+      expect(remove.top).toBe(close.top);
+      expect(remove.right).toBeLessThanOrEqual(close.left);
+    });
     ref.close();
   });
   // UI-Sweep 2026-11-10 (d10-rk-markieren-chips-tippziel-klein): die Schlagwort-Umschalter waren ~26 px hoch. Headless-Chrome
@@ -160,6 +216,18 @@ describe('MarkNotesDialogComponent', () => {
     const gap = parseFloat(coarseRuleFor('.mn-chips[role="group"]')!.style.gap);
     expect(gap).toBeGreaterThanOrEqual(2 * grow);   // Nachbarzeilen überlappen nicht
     expect(coarseRuleFor('span.mn-chip')).toBeUndefined();
+  });
+
+  // d16-l-feldrahmen-kontrast
+  it('Schlagwort- und Bemerkungsfeld: Rahmen in --field-line, wo eine Oberfläche sie setzt', () => {
+    const { el } = setup();
+    for (const sel of ['.mn-input', '.mn-text']) {
+      const field = getComputedStyle(el.querySelector(sel)!);
+      el.style.removeProperty('--field-line');
+      expect(field.borderTopStyle).withContext(sel).toBe('solid');
+      el.style.setProperty('--field-line', 'rgb(1, 2, 3)');
+      expect(field.borderTopColor).withContext(sel).toBe('rgb(1, 2, 3)');
+    }
   });
 
   it('Stift, Schlagwort-Feld, „Hinzufügen“ und Verlauf: unter grobem Zeiger 44 px', () => {

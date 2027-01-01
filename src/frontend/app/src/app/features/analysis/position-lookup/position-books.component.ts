@@ -9,6 +9,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PositionBook, PositionBookGame, PositionBooksResult, PositionSearchService, isStartPosition } from './position-search.service';
 import { GAMES_DEBOUNCE_MS } from './position-games.component';
 import { analysisTitle } from '../analysis-title.util';
+import { ebookAuthor } from '../../ebooks/ebook.service';
 
 /**
  * „In welchen Büchern?" am Analysebrett (1.139.0): Bücher der E-Book-Bibliothek, in denen die Stellung als erkanntes
@@ -47,7 +48,8 @@ import { analysisTitle } from '../analysis-title.util';
               <li>
                 <a class="pb-title" [routerLink]="['/ebooks', b.ebookId]" [queryParams]="firstSpot(b)">{{ b.title }}</a>
                 <span class="pb-badge" [attr.aria-label]="(b.hits + b.gameHits === 1 ? 'positionBooks.hitsOne' : 'positionBooks.hits') | translate:{ count: b.hits + b.gameHits }">{{ b.hits + b.gameHits }}</span>
-                @if (b.author || b.year) { <span class="pb-author">{{ b.author }}@if (b.author && b.year) {, }{{ b.year }}</span> }
+                @let author = ebookAuthor(b.author);
+                @if (author || b.year) { <span class="pb-author">{{ author }}@if (author && b.year) {, }{{ b.year }}</span> }
                 <span class="pb-kinds">
                   @if (b.hits > 0) { {{ (b.hits === 1 ? 'positionBooks.diagramsOne' : 'positionBooks.diagrams') | translate:{ count: b.hits } }} }
                   @if (b.hits > 0 && b.gameHits > 0) { · }
@@ -103,6 +105,7 @@ import { analysisTitle } from '../analysis-title.util';
 })
 export class PositionBooksComponent {
   readonly fen = input('');
+  readonly ebookAuthor = ebookAuthor;
   private readonly api = inject(PositionSearchService);
   private readonly translate = inject(TranslateService);
 

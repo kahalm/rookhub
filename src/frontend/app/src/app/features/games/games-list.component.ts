@@ -85,7 +85,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
         <div class="header">
           <!-- d13-rk-gespeicherte-partien-vorlauf: der Erklärsatz steht auf jeder Breite im ⓘ am Titel (DESIGN 4.6) — nur
                bei gefüllter Liste; im Leerzustand bleibt er sichtbar (er nennt den RepCheck-Weg). -->
-          <h1 class="overview-title">{{ 'games.title' | translate }}@if (hasGames()) { <app-help-hint class="hint-i" icon="info_outline" [text]="'games.hint' | translate" />}</h1>
+          <h1 class="overview-title">{{ 'games.title' | translate }}@if (hasGames()) {<span class="rh-nowrap">&nbsp;<app-help-hint class="hint-i" icon="info_outline" [text]="'games.hint' | translate" /></span>}</h1>
           <div class="header-actions">
             <!-- Fehler mehrerer Partien am Stück (0.748.0) — übernimmt die gewählte Liga/Saison. -->
             @if (hasGames()) {
@@ -289,9 +289,9 @@ export type AnalysisState = 'none' | 'running' | 'done';
                 @switch (analysisState(g)) {
                   @case ('done') {
                     <span class="accuracy" [matTooltip]="'games.accuracyHint' | translate">
-                      <span>♔ {{ pct(g.analysis?.accuracyWhite) }}</span>
+                      <span><i class="dot white"></i><span class="cdk-visually-hidden">{{ 'games.review.white' | translate }}</span> {{ pct(g.analysis?.accuracyWhite) }}</span>
                       <i class="sep" aria-hidden="true">·</i>
-                      <span>♚ {{ pct(g.analysis?.accuracyBlack) }}</span>
+                      <span><i class="dot black"></i><span class="cdk-visually-hidden">{{ 'games.review.black' | translate }}</span> {{ pct(g.analysis?.accuracyBlack) }}</span>
                     </span>
                   }
                   @case ('running') {
@@ -536,7 +536,7 @@ export type AnalysisState = 'none' | 'running' | 'done';
       font-size: 0.85rem; font-variant-numeric: tabular-nums;
       color: color-mix(in srgb, var(--rh-ink) 80%, transparent);
     }
-    .accuracy span { line-height: 1.45; }
+    .accuracy > span { display: flex; align-items: center; justify-content: space-between; gap: 5px; position: relative; line-height: 1.45; }
     .accuracy .sep, .moves-label { display: none; }
     /* So breit wie ein Icon-Knopf, damit die Zeile beim Wechsel Knopf → Prozent nicht springt. */
     .progress {
@@ -571,10 +571,10 @@ export type AnalysisState = 'none' | 'running' | 'done';
       .score { flex: 0 0 24px; }
       /* Ohne Spaltenkopf las sich der „–“ als Teil des Ergebnisses; den Grund nennt die Zeile „keine Engine frei“. */
       .acc-cell:has(> .no-analysis), .summary-none { display: none; }
-      /* Ohne Spaltenüberschrift als Etikett „♔ 85 % · ♚ 79 %" — eine nackte Zahl las sich nicht als Genauigkeit. */
+      /* Ohne Spaltenüberschrift als Etikett „□ 85 % · ■ 79 %" — eine nackte Zahl las sich nicht als Genauigkeit. */
       .accuracy { flex-direction: row; gap: 5px; text-align: left; font-size: 0.75rem; padding: 2px 8px; border-radius: 10px;
         background: color-mix(in srgb, var(--rh-accent) 16%, transparent); }
-      .accuracy span { line-height: 1.3; }
+      .accuracy > span { line-height: 1.3; }
       .accuracy .sep { display: inline; font-style: normal; opacity: 0.6; }
       .moves-num { display: none; }
       .moves-label { display: inline; white-space: nowrap; }
@@ -868,7 +868,7 @@ export class GamesListComponent implements OnInit {
 
   /** „PGN hochladen": Datei oder eingefügt; danach die Liste neu. Genau EINE neue Partie → gleich öffnen. */
   uploadPgn(): void {
-    const ref = this.dialog.open(PgnImportDialogComponent, { width: '608px', maxWidth: '96vw' });
+    const ref = this.dialog.open(PgnImportDialogComponent, { width: '608px', maxWidth: '94vw' });
     const dialog = ref.componentInstance;   // nach dem Schließen ist die Referenz leer
     ref.afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))

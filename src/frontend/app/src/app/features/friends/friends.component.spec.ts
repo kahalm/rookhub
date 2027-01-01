@@ -348,7 +348,7 @@ describe('FriendsComponent removeFriend', () => {
   it('Abbrechen: keine DELETE-Anfrage', () => {
     const { component, httpMock, confirm } = setup(false);
     component.removeFriend(friend);
-    expect(confirm.ask).toHaveBeenCalledWith('friends.removeConfirm', { name: 'anna' });
+    expect(confirm.ask).toHaveBeenCalledWith('friends.removeConfirm', { name: 'anna' }, { confirm: 'common.remove' });
     httpMock.expectNone(r => r.method === 'DELETE');
     httpMock.verify();
   });
@@ -583,7 +583,7 @@ describe('FriendsComponent d15 (Suchtreffer, Duelle)', () => {
     const hit = { username: 'mustername', displayName: 'Muster', chessComUsername: 'mustername_chesscom', lichessUsername: 'mustername_lichess', fideId: '1600000' };
     const fixture = render('friends', { hits: [{ ...hit, userId: 1 }, { ...hit, userId: 2 }] });
     expect(fixture.componentInstance.getChessIdentities(hit as never))
-      .toEqual(['chess.com: mustername_chesscom', 'lichess: mustername_lichess', 'FIDE: 1600000']);
+      .toEqual(['chess.com: mustername_chesscom', 'Lichess: mustername_lichess', 'FIDE: 1600000']);
     const [a, b] = Array.from(host.querySelectorAll('mat-list-item'));
     const line = a.querySelector('.chess-identities') as HTMLElement;
     expect(line.textContent).not.toContain('|');
@@ -636,6 +636,27 @@ describe('FriendsComponent d15 (Suchtreffer, Duelle)', () => {
       for (const e of [title, line]) expect(e.textContent).not.toMatch(/^\s/);
     }
     expect(text(items[0].querySelector('.mdc-list-item__primary-text')!).height).withContext('zweizeilig').toBeGreaterThan(30);
+    // d16: Stand als Symbol (kein Emoji), das an der linken Kante des Titels beginnt.
+    const states = Array.from(host.querySelectorAll('.status .st'));
+    expect(states.map(s => s.querySelector('mat-icon[aria-hidden="true"]')!.textContent!.trim())).toEqual(['check_circle', 'cancel', 'hourglass_empty']);
+    expect(host.textContent).not.toMatch(/[⏳✓✗]/);
+    for (const s of states) {
+      const title = s.closest('mat-list-item')!.querySelector('.mdc-list-item__primary-text')!;
+      expect(Math.abs(s.querySelector('mat-icon')!.getBoundingClientRect().left - text(title).left)).toBeLessThan(1.5);
+    }
+  });
+
+  it('d16: gesendete Anfragen mit Symbol statt Sanduhr-Emoji', () => {
+    const fixture = render('requests', {});
+    fixture.componentInstance.sentRequests = [{ friendshipId: 12, addresseeId: 2, addresseeUsername: 'u2', createdAt: '2026-10-01T00:00:00Z' }] as never;
+    fixture.detectChanges();
+    expect(host.querySelector('.st mat-icon')!.textContent!.trim()).toBe('hourglass_empty');
+    expect(host.textContent).not.toContain('⏳');
+  });
+
+  it('d16: Abstand zwischen Suchergebnissen und Reitern ≥ 16 px', () => {
+    render('friends', { hits: [{ userId: 1, username: 'mustername', displayName: null }] });
+    expect(top(host.querySelector('.friends-tabs')!) - bottom(host.querySelector('.results-card')!)).toBeGreaterThanOrEqual(16);
   });
 
   it('Revanche-Meldung: Auge statt „extern öffnen“, Ziel in der App, beschriftet', () => {

@@ -123,7 +123,7 @@ public sealed class PrepImportService
     {
         if (done.FirstGame != firstGame)
             throw new ChunkMismatchException(
-                $"Paket {done.Chunk} von {done.Source} begann mit Partie {done.FirstGame}, jetzt mit {firstGame} — andere Paketgröße?");
+                $"Paket {done.Chunk} von {done.Source} begann mit Partie {done.FirstGame}, jetzt mit {firstGame} – andere Paketgröße?");
         return ToResult(done, already: true);
     }
 

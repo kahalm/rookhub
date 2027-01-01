@@ -99,27 +99,36 @@ public sealed class GameReviewTexts
         }
     }
 
-    /// <summary>Nur die Nacherzählung — für eine Analyse von VOR 0.541.0, beim Öffnen der eigenen Partie angestoßen
-    /// (<c>GET /api/games/{id}/recap</c>). Schreibt nichts, was schon da ist, und versucht es nach einem Fehlschlag erst
-    /// nach der Pause wieder (<see cref="GameRecapFailures"/>, A6-012).</summary>
+    /// <summary>Nur die Nacherzählung — für eine Analyse von VOR 0.541.0 oder einen Text einer älteren Fassung
+    /// (<see cref="GameRecapService.CurrentVersion"/>), beim Öffnen der eigenen Partie angestoßen
+    /// (<c>GET /api/games/{id}/recap</c>). Schreibt nichts, was in der aktuellen Fassung schon da ist, und versucht es nach
+    /// einem Fehlschlag erst nach der Pause wieder (<see cref="GameRecapFailures"/>, A6-012). Ein veralteter Text wird in
+    /// SEINER Sprache ersetzt — sonst bliebe der gezeigte stehen.</summary>
     public async Task WriteRecapAsync(int savedGameId, CancellationToken ct)
     {
         if (!_recaps.Available || _recaps.RecentlyFailed(savedGameId)) return;
         var game = await _db.SavedGames.AsNoTracking().Where(g => g.Id == savedGameId)
             .Select(g => new { g.Id, g.UserId, g.GameAnalysisId, g.ReviewLanguage }).FirstOrDefaultAsync(ct);
         if (game?.GameAnalysisId is null) return;
-        await RecapAsync(game.UserId, game.Id, await LanguageAsync(game.UserId, game.ReviewLanguage, ct), replace: false, ct);
+        var shown = await GameRecapService.CurrentAsync(_db, game.Id, game.ReviewLanguage, ct);
+        if (shown is { Outdated: false }) return;
+        var language = shown?.Language ?? await LanguageAsync(game.UserId, game.ReviewLanguage, ct);
+        await RecapAsync(game.UserId, game.Id, language, replace: false, ct, onOpening: true);
     }
 
     /// <summary>Eine Nacherzählung — nicht zweimal gleichzeitig für dieselbe Partie und Sprache (Nachtrag beim Öffnen und
     /// Lauf nach der Analyse können sich treffen). Der Schlüssel in <see cref="GameExplanationJobs"/> trägt die Partie-Id
     /// und das Präfix <c>recap:</c> — mit den Einträgen der Erklärungen (Analyse-Id + Sprache) kann er nie zusammenfallen.</summary>
-    private async Task RecapAsync(int userId, int gameId, string lang, bool replace, CancellationToken ct)
+    private async Task RecapAsync(int userId, int gameId, string lang, bool replace, CancellationToken ct,
+        bool onOpening = false)
     {
         var key = "recap:" + lang;
         if (!_jobs.TryStart(gameId, key)) return;
         try
         {
+            // Zweiter Abruf, während der erste schrieb und scheiterte: die Pause gilt auch, wenn sie erst nach der Prüfung
+            // oben begann. Dass der Text inzwischen da ist, prüft WriteAsync („exists“).
+            if (onOpening && _recaps.RecentlyFailed(gameId)) return;
             var result = await _recaps.WriteAsync(userId, gameId, lang, replace, ct);
             if (result.Reason is not (null or "exists"))
                 _logger.LogInformation("Nacherzählung zu Partie {GameId} nicht geschrieben: {Reason}", gameId, result.Reason);

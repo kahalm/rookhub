@@ -25,7 +25,7 @@ internal static partial class PositionCommentReader
     /// <param name="IsVariation">Aus einer Klammer-Variante statt aus der Hauptlinie.</param>
     /// <param name="Ply">Halbzüge der Hauptlinie bis zum Kommentar; bei einer Variante bis zu dem Zug, unter dem sie steht.</param>
     /// <param name="MoveBefore">Zug, an den der Satz anschließt, mit Nummer und Zeichen („4.g3! ±“).</param>
-    /// <param name="MoveAfter">Zug, in den der Satz hineinläuft („4...d5“).</param>
+    /// <param name="MoveAfter">Zug, in den der Satz hineinläuft („4…d5“).</param>
     public readonly record struct Comment(string Text, bool IsVariation, int Ply, string? MoveBefore = null, string? MoveAfter = null);
 
     /// <summary>Ein Zug mit seinen Zeichen; mindestens eines ist gesetzt.</summary>
@@ -173,7 +173,7 @@ internal static partial class PositionCommentReader
                     if (from is { } hash) marks!.Add(new Mark(hash, PgnParser.ToUci(board.ExecutedMoves[^1]), signs.Sign, signs.Evaluation));
                     now.Played++;
                     now.Last = san;
-                    now.LastShown = $"{ply / 2 + 1}{(ply % 2 == 0 ? "." : "...")}{value}{Added(value, signs)}";
+                    now.LastShown = $"{ply / 2 + 1}{(ply % 2 == 0 ? "." : "…")}{value}{Added(value, signs)}";
                     ply++;
                     if (open >= 0) found![open] = found[open] with { MoveAfter = now.LastShown };
                     open = -1;

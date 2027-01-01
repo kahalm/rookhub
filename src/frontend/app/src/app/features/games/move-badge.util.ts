@@ -26,18 +26,31 @@ const SCALE = R / 18;
  *  Chessground per innerHTML ein, außerhalb jeder Komponenten-Kapselung). */
 export const BADGE_POP_CLASS = 'rh-badge-pop';
 
+export interface MoveClassGlyph {
+  d: string;
+  /** Linienstärke; ohne Angabe ist die Form gefüllt. */
+  stroke?: number;
+}
+
 /**
  * Glyphen, die als TEXT nicht taugen: Daumen und Buch sind Emoji (farbig, je System anders), Stern, Haken und Kreuz
  * sind je nach Schrift mal Emoji, mal zu dünn. Deshalb gezeichnet, in einem 24er-Raster um (12, 12).
  */
-const GLYPHS: Partial<Record<MoveClass, string>> = {
-  best: `<path d="${starPath()}" fill="#fff"/>`,
-  excellent: '<path d="M3.5 10.5h3.5v9h-3.5z M8.5 10.5 12 4c1.6 0 2.4 1.1 2.1 2.6L13.5 9.5H19c1.3 0 2.1 1.1 1.8 2.3l-1.3 6.2'
-    + 'c-.2 1-1 1.5-2 1.5H8.5z" fill="#fff"/>',
-  good: '<path d="M5.5 12.5l4.2 4.2L18.5 7.5" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
-  miss: '<path d="M7 7l10 10M17 7 7 17" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>',
-  book: '<path d="M3 6.5c3-1.4 6-1.4 8.4 0v12.2c-2.4-1.4-5.4-1.4-8.4 0z M12.6 6.5c2.4-1.4 5.4-1.4 8.4 0v12.2c-3-1.4-6-1.4-8.4 0z" fill="#fff"/>',
+export const MOVE_CLASS_GLYPHS: Readonly<Partial<Record<MoveClass, MoveClassGlyph>>> = {
+  best: { d: starPath() },
+  excellent: { d: 'M3.5 10.5h3.5v9h-3.5z M8.5 10.5 12 4c1.6 0 2.4 1.1 2.1 2.6L13.5 9.5H19c1.3 0 2.1 1.1 1.8 2.3l-1.3 6.2'
+    + 'c-.2 1-1 1.5-2 1.5H8.5z' },
+  good: { d: 'M5.5 12.5l4.2 4.2L18.5 7.5', stroke: 3.2 },
+  miss: { d: 'M7 7l10 10M17 7 7 17', stroke: 3.2 },
+  book: { d: 'M3 6.5c3-1.4 6-1.4 8.4 0v12.2c-2.4-1.4-5.4-1.4-8.4 0z M12.6 6.5c2.4-1.4 5.4-1.4 8.4 0v12.2c-3-1.4-6-1.4-8.4 0z' },
 };
+
+/** Glyphe als weißer Pfad für das Brett; die Auswertung zeichnet sie in der Schriftfarbe (`MoveClassSymbolComponent`). */
+function whiteGlyph(g: MoveClassGlyph): string {
+  return g.stroke
+    ? `<path d="${g.d}" fill="none" stroke="#fff" stroke-width="${g.stroke}" stroke-linecap="round" stroke-linejoin="round"/>`
+    : `<path d="${g.d}" fill="#fff"/>`;
+}
 
 /** Zahl für ein SVG-Attribut, ohne Gleitkomma-Schwanz. */
 function fmt(n: number): string {
@@ -62,10 +75,10 @@ function starPath(): string {
  */
 export function moveBadgeSvg(cls: MoveClass): string {
   const color = MOVE_CLASS_COLORS[cls];
-  const glyph = GLYPHS[cls];
+  const glyph = MOVE_CLASS_GLYPHS[cls];
   const g = 11.4 * SCALE;
   const inner = glyph
-    ? `<g transform="translate(${fmt(CX - g)} ${fmt(CY - g)}) scale(${fmt(0.95 * SCALE)})">${glyph}</g>`
+    ? `<g transform="translate(${fmt(CX - g)} ${fmt(CY - g)}) scale(${fmt(0.95 * SCALE)})">${whiteGlyph(glyph)}</g>`
     : `<text x="${CX}" y="${CY}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-weight="700"`
       + ` font-family="Roboto, Arial, sans-serif" font-size="${fmt((MOVE_CLASS_SYMBOLS[cls].length > 1 ? 19 : 24) * SCALE)}">`
       + `${MOVE_CLASS_SYMBOLS[cls]}</text>`;

@@ -88,7 +88,7 @@ public static class ApiErrorResponses
     }
 
     internal const string CourseTooLargeMessage =
-        "The course is too large to send in one request. Update RepCheck to 1.84.0 or newer — it sends large courses in parts.";
+        "The course is too large to send in one request. Update RepCheck to 1.84.0 or newer – it sends large courses in parts.";
 
     /// <summary>Rumpf zu Kestrels 413/400 im Filter: wie bisher <c>{ message }</c>, beim Kurs-Import mit klarer Meldung + Code.</summary>
     public static object BadRequestBody(int status, PathString path) =>

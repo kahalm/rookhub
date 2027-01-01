@@ -98,6 +98,9 @@ describe('app.routes', () => {
 
   it('lässt die übrigen zweiteiligen Routen unangetastet', async () => {
     expect(await matchedPath('/puzzles/12')).toBe('puzzles/:id');
+    expect(await matchedPath('/puzzles/12?practice=1')).toBe('puzzles/:id');
+    expect(await matchedPath('/puzzles/themes')).toBe(':slug/:chapter');   // unbekannt: kein Zufallspuzzle (31.12.2026)
+    expect(await matchedPath('/puzzles/endless')).toBe('puzzles/endless');
     expect(await matchedPath('/weekly/5')).toBe('weekly/:weeklyId');
     expect(await matchedPath('/g/abc')).toBe('g/:token');
     expect(await matchedPath('/g/abc/summary')).toBe('g/:token/summary');   // Wunsch 2026-11-09: fertiger Text am Teilen-Link

@@ -29,7 +29,7 @@ describe('ScanHeaderForm', () => {
     expect(f.replace('white')()).toBeTrue();                 // Spieler des Vereins
     expect(f.replace('black')()).toBeTrue();                 // meine Seite
     expect(f.matchText('black')).toBe('wird „Testdorf“');
-    expect(f.problem()).toBe('Nach dem Ersetzen bleibt kein bekannter Gegner übrig — so wird die Partie nicht angenommen.');
+    expect(f.problem()).toBe('Nach dem Ersetzen bleibt kein bekannter Gegner übrig – so wird die Partie nicht angenommen.');
     tick(400);
     flushMicrotasks();
     expect(f.pairingId()).toBe(5);                           // eindeutiger Treffer vorgewählt

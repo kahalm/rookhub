@@ -19,7 +19,7 @@ describe('EndlessResultComponent', () => {
   it('Sieg: Pokal, Leben statt Stufe, Nochmal/Zurück als Outputs', () => {
     const { el, cmp } = render({ kind: 'won', maxRating: 2100, solved: 30, lives: 1, level: 30, sessionSeconds: 65 });
     expect(el.querySelector('.stockfish-fish')!.textContent).toContain('🏆');
-    expect(values(el)).toEqual(['2100', '30', '1', '1:05']);
+    expect(values(el)).toEqual(['2100', '30', '1', 'common.durationMinSec']);
     let again = 0, back = 0, shared = 0;
     cmp.playAgain.subscribe(() => again++);
     cmp.backToPuzzles.subscribe(() => back++);
@@ -28,6 +28,15 @@ describe('EndlessResultComponent', () => {
     b1.click(); b2.click(); b3.click();
     expect(b2.textContent).toContain('endless.share.button');
     expect([again, shared, back]).toEqual([1, 1, 1]);
+  });
+
+  it('Dauer in Worten wie im Verlauf: 21 Minuten sind „21 min 0 s“, nicht „21:00“', () => {
+    for (const kind of ['won', 'gameover']) {
+      const { el, cmp } = render({ kind, sessionSeconds: 1260 });
+      expect(cmp.duration()).toEqual(jasmine.objectContaining({ key: 'common.durationMinSec', m: 21, s: 0 }));
+      expect(Array.from(el.querySelectorAll('.go-label')).at(-1)!.textContent).toContain('endless.history.colDuration');
+      TestBed.resetTestingModule();
+    }
   });
 
   it('der Kopf der Karte steht mittig wie ihr Inhalt', () => {
@@ -43,7 +52,7 @@ describe('EndlessResultComponent', () => {
       kind: 'gameover', maxRating: 1650, solved: 4, level: 6, sessionSeconds: 45, mistakes: [1500, 1600],
       puzzles: [{ puzzleNumber: 1, puzzleId: 9, rating: 1500, solved: false }],
     });
-    expect(values(el)).toEqual(['1650', '4', '7', '45\u00a0s']);
+    expect(values(el)).toEqual(['1650', '4', '7', 'common.durationSec']);
     expect(el.querySelector('.mistake-ratings')).not.toBeNull();
     const replayed: number[] = [], analyzed: number[] = [];
     cmp.replayPuzzle.subscribe(id => replayed.push(id));

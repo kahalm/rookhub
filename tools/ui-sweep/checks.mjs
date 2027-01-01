@@ -18,10 +18,28 @@ export const FOLD = {
   screensHint: 6,                                         // (11) ab 6 Bildschirmen: Gliederung nötig (Hinweis)
   screensFinding: 12,                                     // (11) ab 12 Bildschirmen: Befund
   stripsMinScreens: 2,                                    // Streifen erst bei Seiten über 2 Bildschirmen
+  stripsMinScreensScaled: 1.02,                           // bei --ui-scale ≠ 100 schon knapp über einem: das Ganzseiten-Bild ist dort unzuverlässig (stripYs)
   stripOverlap: 0.10,                                     // Streifen überlappen sich um 10 %
   maxStrips: 8,                                           // danach nur noch ein Streifen am Seitenende
   scrollWaitMs: 200,                                      // nach dem Scrollen: Leisten (Scroll-Ereignisse) nachziehen lassen
 };
+
+/**
+ * Scrollstellen der „Gescrollt“-Streifen: fensterhoch, 10 % Überlappung, immer auch das Seitenende.
+ * `scaled` = Lauf mit --ui-scale ≠ 100: die App vergrößert dort über den Meta-Viewport (Seitenmaßstab 2 bei 200 %),
+ * und das Ganzseiten-Bild kommt in halber Auflösung und bei etwa jeder fünften Seite unterhalb der ersten Fensterhöhe
+ * leer (01.01.2027: 137 von 706 Boox-Aufnahmen). Darum gibt es dort Streifen schon ab gut einer Fensterhöhe — sie
+ * sind die Bilder, die gesichtet werden (select.py, Feld `more`).
+ */
+export function stripYs({ vh, scrollHeight, screens }, { scaled = false } = {}) {
+  if (!(screens > (scaled ? FOLD.stripsMinScreensScaled : FOLD.stripsMinScreens))) return [];
+  const step = Math.round(vh * (1 - FOLD.stripOverlap));
+  const maxY = Math.max(0, scrollHeight - vh);
+  const ys = [];
+  for (let y = step; y < maxY && ys.length < FOLD.maxStrips; y += step) ys.push(y);
+  if (!ys.length || ys.at(-1) < maxY) ys.push(maxY);   // immer auch das Seitenende
+  return ys;
+}
 
 /**
  * Warten vor dem Foto (Fehlbefund 29.10.2026: unter Last fotografierte der Sweep 4 von 2 232 Seiten, bevor die App

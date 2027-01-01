@@ -53,7 +53,14 @@ describe('ReconstructListComponent', () => {
     clickCenter(card.querySelector('.chips .chip')!);
     clickCenter(card.querySelector('.actions a')!);
     expect(went()).toEqual(['/reconstruct/1', '/reconstruct/1', '/reconstruct/1']);
+    // d16: Löschen nur im ⋮-Menü, als letzter Eintrag
+    expect(card.textContent).not.toContain('delete');
     clickCenter(card.querySelector('.actions button')!);
+    fixture.detectChanges();
+    const items = Array.from(document.querySelectorAll<HTMLElement>('.mat-mdc-menu-panel [mat-menu-item]'));
+    expect(items.at(-1)!.classList).toContain('delete-item');
+    expect(remove).not.toHaveBeenCalled();
+    items.at(-1)!.click();
     expect(remove).toHaveBeenCalledTimes(1);
     expect(went().length).toBe(3);
   });

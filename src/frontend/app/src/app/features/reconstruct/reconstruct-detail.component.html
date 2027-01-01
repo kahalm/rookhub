@@ -9,10 +9,11 @@
     </div>
   } @else if (!data()) {
     <p class="muted">{{ 'reconstruct.notFound' | translate }}</p>
-    <a mat-button routerLink="/reconstruct"><mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}</a>
+    <a mat-stroked-button routerLink="/reconstruct"><mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}</a>
   } @else {
     <div class="header">
-      <a mat-button routerLink="/reconstruct"><mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}</a>
+      <a mat-stroked-button class="back-wide" routerLink="/reconstruct"><mat-icon>arrow_back</mat-icon> {{ 'common.back' | translate }}</a>
+      <a mat-icon-button class="back-narrow" routerLink="/reconstruct" [appIconLabel]="'reconstruct.backToList' | translate"><mat-icon>arrow_back</mat-icon></a>
       <h1>{{ data()!.title }}</h1>
       <button mat-icon-button (click)="showHead = !showHead"
               [appIconLabel]="'reconstruct.editHead' | translate">

@@ -109,7 +109,8 @@ describe('GameCheckComponent (Partien prüfen)', () => {
     check(result([spot(), spot({ kind: 'opponent', uci: 'b7b6', san: 'b6' }), spot({ kind: 'end', uci: 'a2a3', san: 'a3', expected: [] })]));
     expect([...el().querySelectorAll('section.spots')].map(s => s.className)).toEqual(['spots kind-own', 'spots kind-opponent', 'spots kind-end']);
     const own = q('.kind-own')!;
-    expect(own.querySelector('.played')!.textContent).toContain('2.');
+    expect(own.querySelector('.played strong')!.textContent).toBe('2.Nf3');
+    expect(fixture.componentInstance.line(spot())).toBe('1.c4 e5');
     expect(own.querySelector('.expected')!.textContent).toContain('Englisch');
     expect(own.querySelector('.games a')!.getAttribute('href')).toBe('/games/9?ply=3');
     expect(own.querySelector('.to-tree')!.getAttribute('href')).toBe('/repertoires/tree?moves=c4,e5&color=w');

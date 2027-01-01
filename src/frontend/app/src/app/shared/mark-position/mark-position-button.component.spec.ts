@@ -102,6 +102,28 @@ describe('MarkPositionButtonComponent', () => {
     http.verify();
   });
 
+  // d16-rk-markieren-plus-groesser-als-nachbarn / -knopf-blass-und-gross: Maß und Deckkraft wie die Symbole daneben.
+  it('Kreis 20 px, deckend, mittig im 36- und im 48-px-Knopf; markiert grün gefüllt', () => {
+    const { fixture, http, el } = setup();
+    http.expectOne('/api/positions/marked').flush([]);
+    document.body.appendChild(el);
+    const btn = el.querySelector('button.mark') as HTMLElement, plus = el.querySelector('.plus') as HTMLElement;
+    for (const [size, padding] of [[36, 6], [48, 12]]) {
+      Object.assign(btn.style, { width: size + 'px', height: size + 'px', padding: padding + 'px' });
+      const b = btn.getBoundingClientRect(), p = plus.getBoundingClientRect();
+      expect([p.width, p.height]).toEqual([20, 20]);
+      expect(Math.abs(p.left + p.right - b.left - b.right) / 2).withContext(size + ' px').toBeLessThanOrEqual(1);
+      expect(Math.abs(p.top + p.bottom - b.top - b.bottom) / 2).withContext(size + ' px').toBeLessThanOrEqual(1);
+    }
+    expect(getComputedStyle(plus).opacity).toBe('1');
+    const empty = getComputedStyle(plus).backgroundColor;
+    TestBed.inject(MarkedPositionsService).keys.set(new Set([KEY]));
+    fixture.detectChanges();
+    expect(getComputedStyle(plus).opacity).toBe('1');
+    expect(getComputedStyle(plus).backgroundColor).not.toBe(empty);
+    el.remove();
+  });
+
   it('die Beschriftung nennt die Stellung „besonders interessant"', () => {
     const { http, el } = setup();
     http.expectOne('/api/positions/marked').flush([]);

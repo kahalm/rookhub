@@ -23,7 +23,7 @@ describe('SharedGameComponent Breitbild-Stufe (u1-rk-partie-brett)', () => {
     expect(wide).toContain('min(2560px, 96vw)');
     expect(wide).toMatch(/--board-size: ?clamp\(360px, min\((calc\()?100vh - 250px/);
     expect(wide).toMatch(/1080px\); ?\}/);
-    expect(wide).toMatch(/\.side-section \{ ?display: grid; grid-template-columns: minmax\(0, ?1fr\) minmax\(0, ?1fr\)/);
+    expect(wide).toMatch(/\.side-section \{ ?display: grid; grid-template-columns: var\(--side-width\) var\(--side-width\)/);
     expect(wide).toMatch(/\.review-slot \{ ?grid-column: 1; grid-row: 1 \/ span 2/);
     // Live-Engine an (1.077.0): Leiste über beiden Spalten, Auswertung rutscht eine Zeile tiefer.
     expect(wide).toMatch(/\.live-slot \{ ?grid-column: 1 \/ -1/);

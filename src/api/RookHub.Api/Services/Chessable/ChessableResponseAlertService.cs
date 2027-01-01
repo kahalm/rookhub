@@ -228,7 +228,7 @@ public class ChessableResponseAlertService
             "",
             dto.CourseId == ExternalNoCourse
                 ? $"Bereich: Kursverzeichnis oder Zugang, kein einzelner Kurs {ExternalMarker(dto.Source, dto.CourseId)}"
-                : $"Kurs: {course} {ExternalMarker(dto.Source, dto.CourseId)} — {ExternalCourseUrl(dto.Source, dto.CourseId)}",
+                : $"Kurs: {course} {ExternalMarker(dto.Source, dto.CourseId)} – {ExternalCourseUrl(dto.Source, dto.CourseId)}",
             $"Abruf: {dto.Endpoint}" + (dto.VariationId != null ? $" Variante {dto.VariationId}" : "")
                 + $", HTTP {dto.Status?.ToString() ?? "?"}" + (string.IsNullOrWhiteSpace(dto.Reason) ? "" : $", Grund {dto.Reason}"),
         };
@@ -279,7 +279,7 @@ public class ChessableResponseAlertService
             "„Kurs holen“ in RepCheck ist mit einem Fehler abgebrochen (keine unerwartete Chessable-Antwort, sondern ein Fehler "
                 + "in der Erweiterung oder beim Senden an RookHub).",
             "",
-            $"Kurs: {course} (bid {dto.Bid}) — https://www.chessable.com/course/{dto.Bid}/",
+            $"Kurs: {course} (bid {dto.Bid}) – https://www.chessable.com/course/{dto.Bid}/",
             $"Ziel: {dto.Target ?? "?"}, Phase: {dto.Phase ?? "?"}, Linien: {dto.LinesFetched?.ToString() ?? "?"} geholt / "
                 + $"{dto.LinesSent?.ToString() ?? "?"} gesendet",
             $"Fehler: „{dto.Message.Trim()}“",
@@ -302,7 +302,7 @@ public class ChessableResponseAlertService
                 : "RepCheck hat beim „Kurs holen“ eine Antwort bekommen, die nicht die erwartete Form hat, und den Abruf "
                   + "gestoppt. Bitte prüfen, ob dahinter eine Anti-Crawling-Maßnahme steckt; der Nutzer wartet auf das Okay.",
             "",
-            $"Kurs: {course} (bid {dto.Bid}) — https://www.chessable.com/course/{dto.Bid}/",
+            $"Kurs: {course} (bid {dto.Bid}) – https://www.chessable.com/course/{dto.Bid}/",
             $"Abruf: {dto.Endpoint}{where}, HTTP {dto.Status?.ToString() ?? "?"}"
                 + (string.IsNullOrWhiteSpace(dto.Reason) ? "" : $", Grund {dto.Reason}"),
         };

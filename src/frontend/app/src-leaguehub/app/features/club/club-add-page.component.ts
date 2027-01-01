@@ -72,7 +72,7 @@ export class ClubAddPageComponent implements OnInit {
     isManager: this.isManager,
     allDrafts: () => this.clubApi.allDrafts(),
     savedGame: id => this.clubApi.savedGame(id),
-    confirm: text => firstValueFrom(this.confirm.ask(text)),
+    confirm: (text, action) => firstValueFrom(this.confirm.ask(text, undefined, { confirm: action })),
     // Erst bei Bedarf holen: die Snackbar hängt an MatSnackBar + Übersetzung (F4-003).
     warn: text => { try { this.injector.get(SnackbarService).warn(text); } catch { /* ohne Snackbar (Specs) still */ } },
   });
@@ -82,7 +82,7 @@ export class ClubAddPageComponent implements OnInit {
     share: this.share,
     isManager: this.isManager,
     openScans: () => this.clubApi.openScans(),
-    confirm: text => firstValueFrom(this.confirm.ask(text)),
+    confirm: (text, action) => firstValueFrom(this.confirm.ask(text, undefined, { confirm: action })),
     kind: () => this.kind() === 'formular' ? 'formular' : 'pgn',
   });
 

@@ -70,7 +70,7 @@ function storedNewestFirst(): boolean {
           <!-- Codereview F4-014: ohne Treffer standen nur leere Liga-Köpfe da — das wirkte wie ein Ladefehler. -->
           <p class="muted ov-none" role="status">{{ markersLoading()
             ? 'Marker werden noch geladen …'
-            : 'Keine Partie mit + oder !! — Marker entstehen, sobald Partien analysiert sind.' }}</p>
+            : 'Keine Partie mit + oder !! – Marker entstehen, sobald Partien analysiert sind.' }}</p>
         }
         @for (l of (onlyMarked() && !markedTotal() ? [] : d.leagues); track l.tnr) {
           <details class="ov-league" [attr.aria-label]="l.name" [open]="!collapsed().has(l.tnr)" (toggle)="onToggle(l.tnr, $event)">

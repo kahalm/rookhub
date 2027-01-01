@@ -1,12 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { MatCardModule } from '@angular/material/card';
 import { MatExpansionModule } from '@angular/material/expansion';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { map } from 'rxjs';
 import { ChessMaxim, ChessMaximsService, localizeMaxim, readerJump, sourcePlace } from '../../shared/maxims/chess-maxims.service';
+import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 
 /**
@@ -19,13 +19,12 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
   selector: 'app-maxims',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, MatCardModule, MatExpansionModule, MatProgressSpinnerModule, TranslatePipe, LoadErrorComponent],
+  imports: [RouterLink, MatExpansionModule, MatProgressSpinnerModule, TranslatePipe, HelpHintComponent, LoadErrorComponent],
   template: `
     <div class="maxims-page">
-      <mat-card class="head-card">
-        <h1>{{ 'maxims.title' | translate }}</h1>
-        <p class="intro">{{ 'maxims.intro' | translate }}</p>
-      </mat-card>
+      <div class="header">
+        <h1 class="overview-title">{{ 'maxims.title' | translate }}<span class="rh-nowrap">&nbsp;<app-help-hint icon="info_outline" [text]="'maxims.intro' | translate" /></span></h1>
+      </div>
       @if (state() === 'error') {
         <app-load-error (retry)="maxims.retry()" />
       } @else if (list(); as all) {
@@ -43,8 +42,8 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
                   @for (s of m.sources; track $index) {
                     <li>
                       @if (s.accessible) {
-                        <a [routerLink]="['/ebooks', s.ebookId]" [queryParams]="jump(s)">{{ s.author }} — <em>{{ s.title }}</em></a>
-                      } @else { <span>{{ s.author }} — <em>{{ s.title }}</em></span> }
+                        <a [routerLink]="['/ebooks', s.ebookId]" [queryParams]="jump(s)">{{ s.author }} – <em>{{ s.title }}</em></a>
+                      } @else { <span>{{ s.author }} – <em>{{ s.title }}</em></span> }
                       @if (s.year) { <span class="where"> ({{ s.year }})</span> }
                       @if (s.page) { <span class="where"> · {{ 'maxims.page' | translate: { page: s.page } }}</span> }
                       @else if (where(s); as w) { <span class="where"> · {{ w }}</span> }
@@ -64,14 +63,15 @@ import { LoadErrorComponent } from '../../shared/load-error/load-error.component
   `,
   styles: [`
     .maxims-page { max-width: 860px; margin: 0 auto; padding: 16px; box-sizing: border-box; }
-    .head-card { padding: 16px; margin-bottom: 8px; }
-    h1 { margin: 0 0 4px; font-size: 1.5rem; }
-    .intro { margin: 0; color: var(--mat-sys-on-surface-variant); }
+    .header h1 { margin: 0; }
     .count { margin: 8px 0 0; font-size: 0.85rem; color: var(--mat-sys-on-surface-variant); }
     h2 { font-size: 1.05rem; margin: 20px 0 8px; }
     /* UI-Sweep 2026-11-10 (d10-rk-merksaetze-zeile-feste-hoehe): mehrzeilige Sätze lassen die Kopfzeile wachsen statt in
        Materials fester 48-px-Höhe angeschnitten zu werden. */
-    :host { --mat-expansion-header-collapsed-state-height: auto; --mat-expansion-header-expanded-state-height: auto; }
+    :host { --mat-expansion-header-collapsed-state-height: auto; --mat-expansion-header-expanded-state-height: auto;
+      /* Fläche wie die Karten: Materials Vorgabe ist der Seitengrund, im dunklen Design blieb vom Kasten nichts übrig. */
+      --mat-expansion-container-background-color: var(--mat-sys-surface-container-low); }
+    mat-expansion-panel + mat-expansion-panel { border-top: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     mat-expansion-panel-header { min-height: 48px; padding-top: 10px; padding-bottom: 10px; }
     .text { font-weight: 500; white-space: normal; line-height: 1.35; padding: 0; }
     .label { margin: 8px 0 2px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;

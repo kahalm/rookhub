@@ -16,6 +16,7 @@ import { EngineDisplayLine, formatElapsed, formatKiloNodes, formatKiloNps, mapBr
 import type { EngineAnalyseLine } from './external-engine.service';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { livenessHint } from './job-liveness.util';
+import { JobErrorPipe } from './job-error.util';
 import { jobTitleParts } from './analysis-title.util';
 
 export interface AnalysisJobViewData {
@@ -40,7 +41,7 @@ const JOB_REFRESH_TICKS = 5;
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [NgClass, RouterLink, MatDialogModule, MatButtonModule, MatIconModule, MatProgressSpinnerModule,
-    TranslatePipe, ChessBoardComponent, SanPipe],
+    TranslatePipe, ChessBoardComponent, SanPipe, JobErrorPipe],
   template: `
     <h2 mat-dialog-title>@if (job()?.title || data.title; as title) { @let t = titleParts(title); {{ t.head }}{{ t.moves | san:'text' }} } @else { {{ 'remembered.analysisOrigin' | translate }} }</h2>
     <mat-dialog-content>
@@ -73,7 +74,7 @@ const JOB_REFRESH_TICKS = 5;
               }
               @if (statusHint(); as h) { <p class="muted small">{{ h | translate }}</p> }
               @if (j.lastError && j.status !== 'done') {
-                <p class="error"><mat-icon>error_outline</mat-icon> {{ j.lastError }}</p>
+                <p class="error"><mat-icon>error_outline</mat-icon> {{ j.lastError | jobError }}</p>
               }
               @if (lines().length === 0) {
                 <p class="muted">{{ 'analysisJobs.noResult' | translate }}</p>
@@ -120,6 +121,7 @@ const JOB_REFRESH_TICKS = 5;
     .status.paused { background: color-mix(in srgb, var(--rh-warn) 18%, transparent); color: var(--rh-warn); }
     .status.done { background: color-mix(in srgb, var(--rh-info) 15%, transparent); color: var(--rh-info); }
     .status.failed { background: color-mix(in srgb, var(--rh-error) 15%, transparent); color: var(--rh-error); }
+    :host-context(html.eink) .status { border: 1px solid currentColor; }
     .now { padding: 0 6px; border-radius: 999px; font-size: .72rem; font-weight: 400;
       background: color-mix(in srgb, var(--rh-success) 16%, transparent); color: var(--rh-success); }
     .lines { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; }

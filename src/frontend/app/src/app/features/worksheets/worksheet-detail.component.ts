@@ -622,7 +622,7 @@ export class WorksheetDetailComponent implements OnInit {
     // Bestätigt wird, was JETZT dasteht. Kommt bis zum Leeren etwas dazu, bleibt das Blatt stehen und es ist neu zu fragen.
     const seen = new Map(this.sheet.items.map(i => [i.id, [textsOf(i), ...(this.sentTexts.get(i.id) ?? []),
       ...(this.confirmed.has(i.id) ? [this.confirmed.get(i.id)!] : [])]]));
-    this.confirm.ask(this.sheet.items.length === 1 ? 'worksheets.list.clearConfirmOne' : 'worksheets.list.clearConfirm', { n: this.sheet.items.length }).subscribe(ok => {
+    this.confirm.ask(this.sheet.items.length === 1 ? 'worksheets.list.clearConfirmOne' : 'worksheets.list.clearConfirm', { n: this.sheet.items.length }, { confirm: this.translate.instant('worksheets.list.clear') }).subscribe(ok => {
       if (!ok || !this.sheet) return;
       this.write({
         refuse: sheet => (hasUnseen(sheet.items, this.confirmed, seen) ? this.translate.instant('apiErrors.' + WORKSHEET_CONFLICT) : null),
@@ -740,7 +740,7 @@ export class WorksheetDetailComponent implements OnInit {
       return;
     }
 
-    this.confirm.ask('worksheets.share.stopConfirm').subscribe(ok => {
+    this.confirm.ask('worksheets.share.stopConfirm', undefined, { confirm: this.translate.instant('reconstruct.share.stop') }).subscribe(ok => {
       if (!ok) { revert(); this.cdr.markForCheck(); return; }
       if (!this.sheet) return;
       this.busy = true;
@@ -771,7 +771,7 @@ export class WorksheetDetailComponent implements OnInit {
     const sheetId = this.sheet.id;
     this.dialog.open<WorksheetCollaboratorsDialogComponent, WorksheetCollaboratorsDialogData>(
       WorksheetCollaboratorsDialogComponent, {
-        width: '440px', maxWidth: '95vw',
+        width: '440px', maxWidth: '94vw',
         data: { worksheetId: sheetId, worksheetName: this.sheet.name },
       }).afterClosed().subscribe(() => {
       // Zähler am Knopf auffrischen (der Dialog kann hinzugefügt UND entfernt haben).
@@ -785,7 +785,7 @@ export class WorksheetDetailComponent implements OnInit {
   /** Mitbearbeiter verlässt das Blatt — es verschwindet aus seiner Liste, beim Besitzer bleibt es. */
   leaveSheet(): void {
     if (!this.sheet || this.isOwner) return;
-    this.confirm.ask('worksheets.collab.leaveConfirm', { name: this.sheet.name }).subscribe(ok => {
+    this.confirm.ask('worksheets.collab.leaveConfirm', { name: this.sheet.name }, { confirm: this.translate.instant('worksheets.collab.leave') }).subscribe(ok => {
       if (!ok || !this.sheet) return;
       this.worksheets.leave(this.sheet.id).subscribe({
         next: () => this.router.navigate(['/worksheets']),
