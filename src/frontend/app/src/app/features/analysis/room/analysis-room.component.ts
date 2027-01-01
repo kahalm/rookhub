@@ -704,7 +704,7 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
   changeRules(): void {
     const s = this.state;
     const data: RoomRulesDialogData = { settings: this.roomSettings, people: s.leadCandidates, leader: s.leader, maySetPassOn: s.isOwner || !s.owned };
-    this.dialog.open(RoomRulesDialogComponent, { data, autoFocus: 'dialog', width: '480px', maxWidth: '95vw' })
+    this.dialog.open(RoomRulesDialogComponent, { data, autoFocus: 'dialog', width: '480px', maxWidth: '94vw' })
       .afterClosed().subscribe((r?: RoomRulesResult) => {
         if (!r) return;
         this.applyRules(r.settings);

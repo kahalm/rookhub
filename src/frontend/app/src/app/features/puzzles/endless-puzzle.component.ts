@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, HostListener, ChangeDetectionStrategy, inject, Injector, ViewChild } from '@angular/core';
+import { Component, OnDestroy, OnInit, HostListener, ChangeDetectionStrategy, inject, Injector, viewChild } from '@angular/core';
 import { joinRoomTitle } from '../analysis/room/room-launch';
 import { RoomLauncherService, roomInjectorOrNull } from '../analysis/room/room-launcher.service';
 import { solverCdr } from './solver-board-base';
@@ -843,8 +843,8 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     this.reviewGoToCore(this.puzzle.fen, this.puzzle.moves.split(' ').filter(m => m), index);
   }
 
-  @ViewChild(PuzzleBoardComponent) private puzzleBoard?: PuzzleBoardComponent;
-  protected override drawnShapes() { return this.puzzleBoard?.drawn() ?? []; }
+  private readonly puzzleBoard = viewChild(PuzzleBoardComponent);
+  protected override drawnShapes() { return this.puzzleBoard()?.drawn() ?? []; }
   override presentView() { return this.screen === 'play' ? super.presentView() : null; }
 
   shortcuts(): ShortcutId[] { return this.state === 'SOLVED' || this.state === 'FAILED' ? this.reviewShortcuts() : []; }

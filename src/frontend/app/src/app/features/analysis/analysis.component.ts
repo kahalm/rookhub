@@ -1,5 +1,5 @@
 import { HasPresentation, PresentView, movesText, shapeArrows } from '../../shared/present/present-frame';
-import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, ElementRef, Injector, LOCALE_ID, ViewChild, inject, viewChild } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, ElementRef, Injector, LOCALE_ID, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
@@ -727,13 +727,13 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   }
 
   readonly boardEl = viewChild<ElementRef<HTMLElement>>('firstBoardEl');
-  @ViewChild(AnalysisBoardComponent) private board?: AnalysisBoardComponent;
+  private readonly board = viewChild(AnalysisBoardComponent);
   presentView(): PresentView | null {
     if (this.editing) return null;
     const node = this.currentNode;
     return {
       fen: this.boardFen, flipped: this.orientation === 'black', title: this.headingText, move: node.parent ? numberedSan(node) : null, lastMove: this.lastMove,
-      arrows: shapeArrows([...parseCalCsl(node.comment ?? ''), ...this.board?.drawn() ?? []]), engineArrows: shapeArrows(this.engineShapes),
+      arrows: shapeArrows([...parseCalCsl(node.comment ?? ''), ...this.board()?.drawn() ?? []]), engineArrows: shapeArrows(this.engineShapes),
       moves: movesText(this.root.fen, pathTo(node).map(n => n.san)), comment: node.comment, evaluation: this.evalKnown && !this.blind ? this.evalText : null,
     };
   }
