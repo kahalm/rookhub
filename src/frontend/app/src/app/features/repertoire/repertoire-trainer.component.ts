@@ -310,7 +310,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   });
   private readonly secondBoard = new TrainerSecondBoard(() => this.s.learnSettings.secondBoard);
   /** Fenster breit genug für die Einstellung; dann ist das große Brett etwas kleiner, bei jeder Linie gleich. */
-  @HostBinding('class.two-boards') get twoBoards(): boolean { return this.learning && this.secondBoard.on; }
+  @HostBinding('class.two-boards') get twoBoards(): boolean { return this.secondBoard.on; }
   /** Auch ohne Variante in der Linie: man kann dort selbst ziehen. */
   get second(): SecondBoard {
     return this.canSecond ? this.secondBoard.place : null;

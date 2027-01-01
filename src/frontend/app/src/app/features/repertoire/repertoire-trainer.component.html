@@ -306,7 +306,9 @@
           <ng-container [ngTemplateOutlet]="notes" />
           <!-- Nur dieser Bereich rollt; der Kommentar zum Zug, um den es gerade geht, steht oben.
                Neuer Zug = neuer Bereich, der wieder oben beginnt. -->
-          <div class="comments-row" [class.two]="second === 'beside'">
+          <div class="info-row" [class.two]="second === 'beside'">
+          <div class="info-left">
+          <div class="comments-row">
           @for (key of [commentKey]; track key) {
           <div class="side-comments panel">
             @if (peek.isOpen && !peek.inPlace) {
@@ -336,7 +338,6 @@
             }
           </div>
           }
-          @if (second === 'beside') { <app-variation-board [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
           </div>
           <div class="move-panel panel" (click)="$event.stopPropagation()">
             <div class="line-moves" [attr.aria-label]="'repertoireTrainer.movesInLine' | translate">
@@ -346,6 +347,9 @@
                         [attr.aria-current]="m.ply === activePly ? 'true' : null" (click)="goToMove(m.ply)">{{ m.san | san }}</button>
               }
             </div>
+          </div>
+          </div>
+          @if (second === 'beside') { <app-variation-board [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
           </div>
         </div>
         }
