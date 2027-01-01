@@ -355,13 +355,23 @@ public class AnalysisRoomServiceTests : IDisposable
         var (token, key) = await CreateAsync();
         var join = await Service().JoinAsync(token, B, "Ben", null, default);
         await Op(token, "addMove", key, [], "e2e4");
-        using var body = new MemoryStream();
-        using var cts = new CancellationTokenSource(TimeSpan.FromMilliseconds(400));
+        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        using var body = new StopAfterPing(cts);
         await AnalysisRoomsController.PumpAsync(body, join.Subscriber!, cts.Token, TimeSpan.FromMilliseconds(100));
         var text = Encoding.UTF8.GetString(body.ToArray());
         Assert.StartsWith("retry: 3000", text);
         Assert.True(text.IndexOf("event: snapshot", StringComparison.Ordinal) < text.IndexOf("event: op", StringComparison.Ordinal));
         Assert.Contains(": ping", text);
         AnalysisRoomService.Leave(join, B);
+    }
+
+    /// <summary>Bricht nach dem ersten Herzschlag ab: eine feste Laufzeit reicht auf einer ausgelasteten Maschine nicht immer.</summary>
+    private sealed class StopAfterPing(CancellationTokenSource cts) : MemoryStream
+    {
+        public override async ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            await base.WriteAsync(buffer, cancellationToken);
+            if (Encoding.UTF8.GetString(buffer.Span).StartsWith(": ping", StringComparison.Ordinal)) await cts.CancelAsync();
+        }
     }
 }
