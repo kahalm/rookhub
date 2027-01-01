@@ -6,6 +6,8 @@ import { AppNotification } from '../../core/in-app-notification.service';
 /** Direkt instanziiert (ohne TestBed/Template) — testet die Komponenten-Logik. */
 const translate: any = { instant: (k: string) => k };
 
+const handoff = { leagueHubUrl: 'https://leaguehub.oberschmid.homes', jumpToLeagueHub: jasmine.createSpy('jumpToLeagueHub').and.resolveTo() };
+
 function notif(id: number, seen = false, link: string | null = null, type = 'friend_request_received'): AppNotification {
   return { id, type, data: null, link, createdAt: '2026-06-17T00:00:00Z', seen };
 }
@@ -25,7 +27,7 @@ describe('NotificationsComponent', () => {
       of({ items: [notif(1), notif(2)], total: 3 }),
       of({ items: [notif(3)], total: 3 }),
     );
-    const c = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any);
+    const c = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any, handoff as any);
 
     c.loadMore();
     expect(c.items.map(n => n.id)).toEqual([1, 2]);
@@ -40,7 +42,7 @@ describe('NotificationsComponent', () => {
   it('open marks an unseen notification as seen and navigates when it has a link', () => {
     const svc = makeService();
     const router: any = { navigateByUrl: jasmine.createSpy('nav') };
-    const c = new NotificationsComponent(svc, translate, router, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any);
+    const c = new NotificationsComponent(svc, translate, router, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any, handoff as any);
 
     const n = notif(7, false, '/friends');
     c.open(n);
@@ -50,10 +52,19 @@ describe('NotificationsComponent', () => {
     expect(router.navigateByUrl).toHaveBeenCalledOnceWith('/friends');
   });
 
+  it('open nimmt bei einer LeagueHub-Adresse die Anmeldung mit (Sprung statt Seitenwechsel)', () => {
+    const router: any = { navigateByUrl: jasmine.createSpy('nav') };
+    const c = new NotificationsComponent(makeService(), translate, router, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any, handoff as any);
+    handoff.jumpToLeagueHub.calls.reset();
+    c.open(notif(9, true, 'https://leaguehub.oberschmid.homes/verein/formular/7'));
+    expect(handoff.jumpToLeagueHub).toHaveBeenCalledOnceWith('verein/formular/7');
+    expect(router.navigateByUrl).not.toHaveBeenCalled();
+  });
+
   it('open neither re-marks an already-seen notification nor navigates without a link', () => {
     const svc = makeService();
     const router: any = { navigateByUrl: jasmine.createSpy('nav') };
-    const c = new NotificationsComponent(svc, translate, router, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any);
+    const c = new NotificationsComponent(svc, translate, router, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any, handoff as any);
 
     c.open(notif(8, true, null));
 
@@ -63,7 +74,7 @@ describe('NotificationsComponent', () => {
 
   it('loadMore clears the loading flag on error', () => {
     const svc = makeService({ history: jasmine.createSpy('history').and.returnValue(throwError(() => new Error('x'))) });
-    const c = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any);
+    const c = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any, handoff as any);
 
     c.loadMore();
 
@@ -75,7 +86,7 @@ describe('NotificationsComponent', () => {
   it('a failing first page sets the error state, the retry clears it', () => {
     const svc = makeService({ history: jasmine.createSpy('history').and.returnValues(
       throwError(() => ({ status: 500 })), of({ items: [notif(1)], total: 1 })) });
-    const c = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any);
+    const c = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any, handoff as any);
 
     c.loadMore();
     expect(c.loadError).toBeTrue();
@@ -89,7 +100,7 @@ describe('NotificationsComponent', () => {
     const snackbar = { warn: jasmine.createSpy('warn') };
     const svc = makeService({ history: jasmine.createSpy('history').and.returnValues(
       of({ items: [notif(1)], total: 2 }), throwError(() => ({ status: 500 }))) });
-    const c = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, snackbar as any);
+    const c = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, snackbar as any, handoff as any);
 
     c.loadMore();
     c.loadMore();
@@ -105,7 +116,7 @@ describe('NotificationsComponent', () => {
     function withItems(items: AppNotification[]): NotificationsComponent {
       const svc = makeService();
       svc.history.and.returnValue(of({ items, total: items.length }));
-      const c = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any);
+      const c = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any, handoff as any);
       c.loadMore();
       return c;
     }
@@ -157,7 +168,7 @@ describe('NotificationsComponent', () => {
       // Frischer Component-Instanz-Aufbau → liest Storage im Constructor
       const svc = makeService();
       svc.history.and.returnValue(of({ items: [], total: 0 }));
-      const c2 = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any);
+      const c2 = new NotificationsComponent(svc, translate, { navigateByUrl: jasmine.createSpy() } as any, { supported: false, permissionDenied: false } as any, { isAdmin: false, has: () => false } as any, {} as any, handoff as any);
       expect(c2.isHidden('friends')).toBeTrue();
     });
   });
@@ -165,7 +176,7 @@ describe('NotificationsComponent', () => {
   // Codereview F5-005: der Push-Bereich „admin" (neue Registrierungen) folgt dem Recht users.manage, nicht dem Admin-Flag.
   it('offers the admin push area to users.manage holders, not by the admin flag', () => {
     const make = (auth: any) => new NotificationsComponent(makeService(), translate, { navigateByUrl: jasmine.createSpy() } as any,
-      { supported: false, permissionDenied: false } as any, auth, {} as any);
+      { supported: false, permissionDenied: false } as any, auth, {} as any, handoff as any);
     expect(make({ isAdmin: false, has: (p: string) => p === 'users.manage' }).pushCategories).toContain('admin');
     expect(make({ isAdmin: false, has: () => false }).pushCategories).not.toContain('admin');
   });
@@ -174,7 +185,7 @@ describe('NotificationsComponent', () => {
   describe('Push-Schalter', () => {
     function withPush(push: any, snackbar: any = { warn: jasmine.createSpy('warn') }) {
       const c = new NotificationsComponent(makeService(), translate, { navigateByUrl: jasmine.createSpy() } as any,
-        { supported: true, permissionDenied: false, ...push } as any, { isAdmin: false, has: () => false } as any, snackbar as any);
+        { supported: true, permissionDenied: false, ...push } as any, { isAdmin: false, has: () => false } as any, snackbar as any, handoff as any);
       c.pushPublicKey = 'vapid';
       return { c, snackbar };
     }

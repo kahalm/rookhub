@@ -11,6 +11,30 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.250.1', date: '2027-01-01', changes: [
+      {
+        en: 'Internal: a dialog layout test no longer measures in the middle of the opening animation. It occasionally stopped the rollout.',
+        de: 'Intern: Ein Test für die Maße von Dialogen misst nicht mehr mitten in der Öffnungsanimation. Er hielt gelegentlich das Ausrollen auf.',
+      },
+    ],
+  },
+  {
+    version: '1.250.0', date: '2027-01-01', changes: [
+      {
+        en: 'Groundwork for new addresses: the tournament site, LeagueHub, KidHub and ClubHub will move to rookhub.org. Nothing changes yet, the current addresses stay and keep working after the move.',
+        de: 'Vorbereitung auf neue Adressen: Turnierseite, LeagueHub, KidHub und ClubHub ziehen zu rookhub.org um. Noch ändert sich nichts, die bisherigen Adressen bleiben und funktionieren auch nach dem Umzug weiter.',
+      },
+      {
+        en: 'KidHub: stars earned without an account will come along to the new address. Two open tabs no longer overwrite each other’s progress.',
+        de: 'KidHub: Ohne Konto gesammelte Sterne kommen beim Umzug auf die neue Adresse mit. Zwei offene Tabs überschreiben sich den Fortschritt nicht mehr gegenseitig.',
+      },
+      {
+        en: 'The bell opens a score sheet waiting in LeagueHub with you already logged in, also from rookhub.org.',
+        de: 'Die Glocke öffnet ein in LeagueHub wartendes Partieformular gleich angemeldet, auch von rookhub.org aus.',
+      },
+    ],
+  },
+  {
     version: '1.249.0', date: '2027-01-01', changes: [
       {
         en: 'Move numbers are written the same way everywhere, without a space: “1.e4 e5 2.Nf3”, and “1…e5” for a single move by Black. This now also applies to engine lines, move comparisons, puzzle and course solutions, the repertoire, e-books, the endgame trainer, the comment search and LeagueHub. PGN export and “Copy PGN” keep the PGN standard.',
