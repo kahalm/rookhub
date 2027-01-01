@@ -303,7 +303,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
   /** Eigene Analyse: jeder Zug, jede Notiz wird im Linien-Baum der Partie gespeichert — nur an der eigenen Partie offen. */
   readonly study: GameStudyController = new GameStudyController({
     index: () => this.service.currentMoveIndex,
-    goTo: i => this.goToMove(i),
+    goTo: i => this.service.goToMove(i),
     gameComments: () => this.service.currentGame?.comments ?? {},
     saveFailed: err => this.studySaveFailed(err),
   }, this.engine, inject(LineStudyService));
@@ -330,7 +330,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
 
   reviewProgress(): { done: number; total: number } | null { return (this.analysisRunning() && this.review()?.progress()) || null; }
 
-  goToMove(index: number): void { if (index < 0) this.service.goToStart(); else this.service.goToMove(index); }
+  goToMove(index: number): void { this.engine.leaveLineAt(index); this.service.goToMove(index); }
 
   /** Tab verborgen oder geschlossen: der gedrosselte Stand geht sofort hinaus. */
   @HostListener('document:visibilitychange')
