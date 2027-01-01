@@ -359,6 +359,13 @@ describe('AdminGithubActionsComponent Kopf und Zeilen (d15)', () => {
         const sub = el.querySelector<HTMLElement>('.ci-sub')!;
         expect(sub.querySelector('app-help-hint')).not.toBeNull();
         expect(sub.textContent).toContain(ci.subtitle);
+        expect(sub.textContent).toContain(ci.subtitleLive);
+        // d16-rk-admin-ci-trennpunkt-zeilenanfang: Trennpunkte nur über .rh-dots, jede Angabe bricht als Ganzes um
+        expect(sub.classList).toContain('rh-dots');
+        expect(sub.children.length).toBe(5);
+        expect(sub.textContent).not.toContain('·');
+        expect(sub.children[4].textContent).toBe(`${ci.runningApi} abc`);
+        expect(sub.scrollWidth).toBeLessThanOrEqual(sub.clientWidth);
         expect(sub.textContent).not.toContain(ci.subtitleHelp);
         const range = document.createRange();
         range.selectNodeContents(sub);

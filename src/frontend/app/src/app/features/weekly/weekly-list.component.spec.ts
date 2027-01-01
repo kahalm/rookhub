@@ -10,6 +10,7 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import { WeeklyService } from './weekly.service';
 import { WeeklyListComponent } from './weekly-list.component';
+import { mountWithComponentStyles, setDarkTheme, textContrast } from '../../testing/contrast';
 import { clickCenter, clickFreeSpot, expectTileNotClickable, expectWholeTileClickable, recordNavigation } from '../../testing/tile-hit';
 
 describe('WeeklyListComponent file validation', () => {
@@ -195,10 +196,17 @@ describe('WeeklyListComponent Upload zugeklappt', () => {
     expect(el.querySelector('.wp-list')).not.toBeNull();
     const toggle = el.querySelector('.header .header-actions button.upload-toggle') as HTMLButtonElement;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    expect(toggle.classList).toContain('mat-mdc-unelevated-button');
     toggle.click();
     fixture.detectChanges();
     expect(el.querySelector('.upload-card')).not.toBeNull();
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(toggle.classList).withContext('Hauptknopf ist jetzt „Anlegen“').toContain('mat-mdc-outlined-button');
+
+    el.style.cssText = 'display: block; width: 788px';
+    const mid = (s: string) => { const r = el.querySelector(s)!.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+    expect(Math.abs(mid('.upload-row > button') - mid('.upload-row .f-date .mat-mdc-text-field-wrapper'))).toBeLessThanOrEqual(1);
+
 
     c.uploadFile = new File(['1. e4 *'], 'post.pgn');
     c.uploadDate = '2026-07-16';
@@ -356,6 +364,26 @@ describe('WeeklyListComponent: ganze Karte klickbar', () => {
     }
   });
 
+  it('Bestenliste, Stift und ⋮ stehen im gleichen Abstand von 8 px', async () => {
+    const { fixture, card } = await render();
+    (fixture.nativeElement as HTMLElement).style.cssText = 'display: block; width: 1000px';
+    const [board, edit, more] = Array.from(card.querySelectorAll('.wp-actions button, .wp-manage button')).map(b => b.getBoundingClientRect());
+    expect(edit.left - board.right).toBeCloseTo(8, 0);
+    expect(more.left - edit.right).toBeCloseTo(8, 0);
+  });
+
+  it('Bestenliste und Hinweise mindestens 4,5:1, hell und dunkel', () => {
+    const was = setDarkTheme(false);
+    const clean = mountWithComponentStyles(WeeklyListComponent, '<table class="lb-table"><tr><th class="p">x</th><td class="lb-rank p">1</td></tr></table>'
+      + '<p class="upload-hint p">x</p><span class="lb-empty p">x</span>', 'var(--mat-sys-surface-container-low)');
+    try {
+      for (const dark of [false, true]) {
+        setDarkTheme(dark);
+        for (const e of Array.from(document.querySelectorAll('.p'))) expect(textContrast(e)).withContext(e.className + dark).toBeGreaterThanOrEqual(4.5);
+      }
+    } finally { clean(); setDarkTheme(was); }
+  });
+
   it('d14: Bestenliste — Namen einzeilig mit „…“, nichts ragt hinaus, am Handy Nebenwerte unter dem Namen', async () => {
     const p = { userId: 2, solvedCount: 10, playedCount: 12, totalSeconds: 412, completed: true };
     const { fixture, card } = await render([{ ...p, name: 'Schachfreund' }, { ...p, name: 'x'.repeat(40) }]);
@@ -371,7 +399,10 @@ describe('WeeklyListComponent: ganze Karte klickbar', () => {
     expect(long.getBoundingClientRect().height).toBe(short.getBoundingClientRect().height);
     const box = card.querySelector<HTMLElement>('.lb-scroll')!;
     expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth);
-    expect(card.querySelector('.lb-sub')!.textContent).toMatch(/10\/12 · .*⏱ 6:52/);
+    expect(card.querySelector('.lb-sub')!.textContent).toMatch(/10\/12 · .*timer\s6:52/);
+    expect(card.querySelector('.lb-sub mat-icon')!.getAttribute('aria-hidden')).toBe('true');
+    expect(card.querySelector('td.lb-time')!.textContent!.trim()).toBe('6:52');   // die Spalte heißt schon „Zeit“
+    expect(card.textContent).not.toContain('⏱');
     const css = ((WeeklyListComponent as any).ɵcmp.styles as string[]).join('').replace(/\[_ngcontent-%COMP%\]/g, '').replace(/\s/g, '');
     const phone = css.slice(css.lastIndexOf('@media(max-width:599.98px)'));
     expect(phone).toContain('.lb-table.lb-acc,.lb-table.lb-time{display:none');

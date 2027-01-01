@@ -75,6 +75,7 @@ function makeComponent(params: Record<string, string | null>, opts: {
   const cdr: any = { markForCheck: jasmine.createSpy('markForCheck'), detectChanges: () => {} };
   const translate: any = {
     instant: (k: string, p?: any) => p ? `${k}:${JSON.stringify(p)}` : k,
+    get: (k: string) => of(k),
     currentLang: () => 'de',   // ngx-translate 18: Signal — engineChoices memoisiert darauf
   };
   // Analyse-Verlauf (0.603.0): save antwortet mit einer Kennung, die Specs zählen die Aufrufe.
@@ -276,6 +277,26 @@ describe('AnalysisComponent query-param preload', () => {
     expect(c.line.map((n: any) => n.san)).toEqual(['Kd2', 'Kd7', 'e4']);
     expect(c.dests.size).toBeGreaterThan(0);
     c.ngOnDestroy();
+  });
+
+  it('„Stellung aufbauen“ holt den Editor ins Bild, wenn man unten bei FEN und PGN steht', () => {
+    jasmine.clock().install();
+    const editor = document.body.appendChild(document.createElement('app-position-setup'));
+    const scroll = spyOn(editor, 'scrollIntoView');
+    const top = spyOn(editor, 'getBoundingClientRect').and.returnValue({ top: -600 } as DOMRect);
+    try {
+      const c = makeComponent({});
+      c.ngOnInit();
+      c.startEditing();
+      jasmine.clock().tick(1);
+      expect(c.editing).toBeTrue();
+      expect(scroll).toHaveBeenCalledTimes(1);
+      top.and.returnValue({ top: 150 } as DOMRect);   // schon sichtbar: nichts bewegen
+      c.startEditing();
+      jasmine.clock().tick(1);
+      expect(scroll).toHaveBeenCalledTimes(1);
+      c.ngOnDestroy();
+    } finally { editor.remove(); jasmine.clock().uninstall(); }
   });
 
   it('von Hand geladen leert sich das PGN-Feld wie bisher', () => {
@@ -1552,14 +1573,14 @@ describe('AnalysisComponent Verlauf + Sterne (0.603.0)', () => {
     c.goTo(1); c.toggleStar();
     c.goTo(2); c.toggleStar();
     c.goTo(3); c.toggleStar(); c.toggleStar();                 // zweimal = wieder weg
-    expect(labels(c)).toEqual(['1.e4', '1...e5']);
+    expect(labels(c)).toEqual(['1.e4', '1…e5']);
     expect(c.starLabel(c.root)).toBe('analysis.star.start');
 
     c.goTo(1);
     c.onMove({ orig: 'c7', dest: 'c5' });                      // ab 1.e4 ein anderer Zug → Variante, die Hauptlinie bleibt
     expect(c.line.map((n: any) => n.san)).toEqual(['e4', 'c5']);
     expect(c.root.children[0].children.map((n: any) => n.san)).toEqual(['e5', 'c5']);
-    expect(labels(c)).toEqual(['1.e4', '1...e5']);
+    expect(labels(c)).toEqual(['1.e4', '1…e5']);
     c.goToNode(c.starredList[1]);                              // Sprung zurück in die Hauptlinie
     expect(c.line.map((n: any) => n.san)).toEqual(['e4', 'e5', 'Nf3']);
     expect(c.ply).toBe(2);
@@ -2316,7 +2337,7 @@ describe('AnalysisComponent Maia: schlechte Züge melden + Bewertungsleiste anla
     d.__maia.calls[0].resolve('d2d4');
     emit(d, 6, 3, { type: 'mate', running: false });   // Weiß setzt in 3 matt — die Suche endet flach
     await flush();
-    expect(d.spar.sparringWarning).toEqual(jasmine.objectContaining({ san: '1...f6', beforeText: '+0.30', afterText: '#3' }));
+    expect(d.spar.sparringWarning).toEqual(jasmine.objectContaining({ san: '1…f6', beforeText: '+0.30', afterText: '#3' }));
     expect(d.spar.sparringWarning.drop).toBeGreaterThan(900);
     expect(d.currentNode.san).toBe('d4');
     d.ngOnDestroy();
@@ -2577,6 +2598,41 @@ describe('AnalysisComponent Figurenbuchstaben', () => {
   });
 });
 
+describe('AnalysisComponent Texte im Kopf und in der Zugwahl', () => {
+  // d16-rk-mit-engine-wirkt-gedrueckt: der Text nennt schon die Handlung; „gedrückt“ dazu las sich als „Engine ist an“.
+  it('?blind=1: der Kopf-Knopf heißt „Mit Engine“ und meldet keinen Druckzustand', async () => {
+    const fixture = await renderAnalysis({ blind: '1' }, 'de');
+    const btn = (fixture.nativeElement as HTMLElement).querySelector('.blind-btn')!;
+    expect(btn.textContent).toContain('Mit Engine');
+    expect(btn.hasAttribute('aria-pressed')).toBeFalse();
+    fixture.destroy();
+  });
+
+  it('„FEN kopieren“ steht ohne Engine in der Brettzeile, sonst nur im ⋮ der Stellung', async () => {
+    for (const params of [{ blind: '1' }, {}] as Record<string, string>[]) {
+      const fixture = await renderAnalysis(params, undefined, true);
+      const copy = (fixture.nativeElement as HTMLElement).querySelector('app-analysis-board [data-testid="board-copy-fen"]');
+      expect(!!copy).withContext(JSON.stringify(params)).toBe(!!params['blind']);
+      fixture.destroy();
+      TestBed.resetTestingModule();
+    }
+  });
+
+  // d16-rk-zugwahl-partie-ohne-partie: auch ohne geladene Partie stand „Partie“ am ersten Eintrag.
+  it('Zugwahl: nur der erste Eintrag trägt „Hauptlinie“', async () => {
+    const fixture = await renderAnalysis({ pgn: '1. e4 e5 (1... c5) *' }, 'de');
+    const c: any = fixture.componentInstance;
+    const e4 = c.root.children[0];
+    c.goToNode(e4);
+    c.nextChoice = { options: e4.children, index: 0 };
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    const marks = [...(fixture.nativeElement as HTMLElement).querySelectorAll('.next-choice-opt')].map(o => o.querySelector('.next-choice-main')?.textContent ?? null);
+    expect(marks).toEqual(['Hauptlinie', null]);
+    fixture.destroy();
+  });
+});
+
 // Wunsch 2026-11-28: „wenn der Titel der Partie bekannt ist, oben statt nur ‚Analyse'".
 describe('AnalysisComponent Partie-Titel im Kopf', () => {
   const PGN = '[Event "Tata Steel"]\n[Round "3"]\n[Date "2024.01.20"]\n[White "Gukesh D"]\n[Black "Carlsen, Magnus"]\n'
@@ -2645,12 +2701,13 @@ describe('AnalysisComponent Partie-Titel im Kopf', () => {
     fixture.destroy();
   });
 
-  // d13-rk-analyse-pgn-knoepfe-ohne-abstand: „PGN laden“ stand lose über den Partie-Aktionen und klebte an ihnen (0 px).
-  it('Vorlage: „PGN laden“ und die Partie-Aktionen teilen sich eine Zeile bzw. haben beim Umbruch 8 px Abstand', async () => {
+  // d13-rk-analyse-pgn-knoepfe-ohne-abstand, d16-rk-analyse-pgn-laden-allein: „PGN laden“ steht in derselben Umbruchzeile.
+  it('Vorlage: „PGN laden“ ist der erste der Partie-Aktionen, mit 8 px Abstand', async () => {
     const fixture = await renderAnalysis({});
-    const row = fixture.nativeElement.querySelector('.io-card .pgn-actions') as HTMLElement;
-    const load = row.querySelector(':scope > button')!.getBoundingClientRect();
-    const next = row.querySelector(':scope > app-analysis-game-actions button')!.getBoundingClientRect();
+    const row = fixture.nativeElement.querySelector('.io-card .pgn-actions .actions') as HTMLElement;
+    const buttons = row.querySelectorAll(':scope > button');
+    expect(buttons[0].textContent).toContain('analysis.loadPgn');
+    const load = buttons[0].getBoundingClientRect(), next = buttons[1].getBoundingClientRect();
     expect(Math.max(next.left - load.right, next.top - load.bottom)).toBeGreaterThanOrEqual(7.5);
     fixture.destroy();
   });
@@ -2758,7 +2815,20 @@ describe('AnalysisComponent Zurück-Knopf + Meldungen (übersetzt)', () => {
     expect(back).not.toBeNull();
     expect(back.textContent).toContain('common.back');
     expect(back.textContent).not.toContain('backToPuzzle');
+    expect(back.closest('.header')?.firstElementChild).withContext('vorn im Kopf, nicht als Balken über der Engine').toBe(back);
     fixture.destroy();
+  });
+
+  it('eine unlesbare Stellung im Link wird gemeldet statt wortlos durch die Grundstellung ersetzt (Durchklicken 31.12.2026)', () => {
+    const c = makeComponent({ fen: '8/8/8/8/8/8/8/8 w - - 0 1' });
+    c.ngOnInit();
+    expect(c.snackbar.show).toHaveBeenCalledOnceWith('analysis.invalidFen', { action: 'common.ok', duration: 5000 });
+    expect(c.currentFen).toBe(START);
+    c.ngOnDestroy();
+    const ok = makeComponent({ fen: START });
+    ok.ngOnInit();
+    expect(ok.snackbar.show).not.toHaveBeenCalled();
+    ok.ngOnDestroy();
   });
 
   it('falsche FEN und falsches PGN melden sich über i18n-Keys, die Aktion ist „common.ok"', () => {
@@ -2768,7 +2838,11 @@ describe('AnalysisComponent Zurück-Knopf + Meldungen (übersetzt)', () => {
     c.snackbar = { show };
     c.fenInput = 'kein fen';
     c.loadFen();
-    expect(show).toHaveBeenCalledWith('analysis.invalidFen', { action: 'common.ok', duration: 2500 });
+    expect(show).toHaveBeenCalledWith('analysis.invalidFen', { action: 'common.ok', duration: 5000 });
+    c.fenInput = '4k3/8/8/8/8/8/8/K3R3 w - - 0 1';   // Schwarz steht im Schach, Weiß am Zug: die Engine hinge ewig
+    c.loadFen();
+    expect(show).toHaveBeenCalledWith('analysis.setup.wrongSideInCheck', { action: 'common.ok', duration: 5000 });
+    expect(c.fenInput).not.toBe('');
     c.pgnInput = 'kein PGN';
     c.loadPgn();
     expect(show).toHaveBeenCalledWith('analysis.invalidPgn', { action: 'common.ok', duration: 2500 });
@@ -3268,6 +3342,19 @@ describe('AnalysisComponent Bewertungsleiste ohne Bewertung (d15-rk-bewertungsle
     c.engineOn = false;
     c.onEngineToggle();
     expect(bar().empty).toBeTrue();
+  });
+
+  it('„Bewertung zeigen“ steht nur, wo keine Engine die Bewertung zeigt (d15-rk-bewertung-zeigen-neben-engine)', async () => {
+    const c = await render();
+    const peek = () => { bar(); return fixture.nativeElement.querySelector('app-eval-peek') !== null; };
+    expect(peek()).withContext('Engine aus').toBeTrue();
+    c.engineOn = true;
+    c.onEngineToggle();
+    expect(peek()).withContext('Engine an').toBeFalse();
+    c.setNoEngine(true);
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('app-eval-peek')).withContext('„Ohne Engine“').not.toBeNull();
   });
 
   it('Engine aus, aber Matt auf dem Brett: das Ergebnis füllt die Leiste', async () => {

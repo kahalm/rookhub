@@ -56,11 +56,24 @@ describe('FriendsComponent search race', () => {
     expect(component.searchResults[0].username).toBe('abc');
   });
 
-  it('ignores queries shorter than 2 chars (no request)', () => {
-    component.searchQuery = 'a';
+  it('ignores queries shorter than 2 chars (no request) and says why', () => {
+    component.searchResults = [{ userId: 1, username: 'old' } as any];
+    component.searchQuery = 'a ';
     component.search();
     httpMock.expectNone(r => r.url.includes('/friends/search'));
     expect(component.searchResults).toEqual([]);
+    expect(component.searchNote).toBe('short');
+  });
+
+  it('reports a search without hits and clears the note with the next hit', () => {
+    component.searchQuery = 'zzz';
+    component.search();
+    httpMock.expectOne(r => r.url.endsWith('q=zzz')).flush([]);
+    expect(component.searchNote).toBe('none');
+    component.searchQuery = 'abc';
+    component.search();
+    httpMock.expectOne(r => r.url.endsWith('q=abc')).flush([{ userId: 1, username: 'abc' } as any]);
+    expect(component.searchNote).toBeNull();
   });
 
   it('keeps openRevengeCount from the friends payload (drives the red revenge icon)', () => {
@@ -335,7 +348,7 @@ describe('FriendsComponent removeFriend', () => {
   it('Abbrechen: keine DELETE-Anfrage', () => {
     const { component, httpMock, confirm } = setup(false);
     component.removeFriend(friend);
-    expect(confirm.ask).toHaveBeenCalledWith('friends.removeConfirm', { name: 'anna' });
+    expect(confirm.ask).toHaveBeenCalledWith('friends.removeConfirm', { name: 'anna' }, { confirm: 'common.remove' });
     httpMock.expectNone(r => r.method === 'DELETE');
     httpMock.verify();
   });
@@ -570,7 +583,7 @@ describe('FriendsComponent d15 (Suchtreffer, Duelle)', () => {
     const hit = { username: 'mustername', displayName: 'Muster', chessComUsername: 'mustername_chesscom', lichessUsername: 'mustername_lichess', fideId: '1600000' };
     const fixture = render('friends', { hits: [{ ...hit, userId: 1 }, { ...hit, userId: 2 }] });
     expect(fixture.componentInstance.getChessIdentities(hit as never))
-      .toEqual(['chess.com: mustername_chesscom', 'lichess: mustername_lichess', 'FIDE: 1600000']);
+      .toEqual(['chess.com: mustername_chesscom', 'Lichess: mustername_lichess', 'FIDE: 1600000']);
     const [a, b] = Array.from(host.querySelectorAll('mat-list-item'));
     const line = a.querySelector('.chess-identities') as HTMLElement;
     expect(line.textContent).not.toContain('|');
@@ -580,6 +593,22 @@ describe('FriendsComponent d15 (Suchtreffer, Duelle)', () => {
     ids.forEach(i => expect(bottom(i)).toBeLessThanOrEqual(bottom(a)));
     expect(top(ids[0]) - top(line)).withContext('keine leere Zeile davor').toBeLessThan(4);
     expect(top(b)).toBeGreaterThanOrEqual(bottom(a) - 1);
+  });
+
+  it('Suchtreffer: Anfrage-Knopf nur bei Fremden, sonst der Stand (befreundet, wartet, annehmen)', () => {
+    const hits = [1, 2, 3, 4].map(userId => ({ userId, username: 'u' + userId, displayName: null }));
+    const fixture = render('friends', { hits });
+    const c = fixture.componentInstance;
+    c.friends = [{ friendshipId: 11, userId: 1, username: 'u1' }] as never;
+    c.sentRequests = [{ friendshipId: 12, addresseeId: 2, addresseeUsername: 'u2' }] as never;
+    c.requests = [{ friendshipId: 13, requesterId: 3, requesterUsername: 'u3' }] as never;
+    const accept = spyOn(c, 'acceptRequest');
+    fixture.detectChanges();
+    const rows = Array.from(host.querySelectorAll('mat-card mat-list-item'));
+    expect(rows.map(r => r.querySelector('button mat-icon')?.textContent?.trim() ?? r.querySelector('.relation')?.textContent?.trim()))
+      .toEqual(['friends.alreadyFriends', 'friends.requests.awaiting', 'check', 'person_add']);
+    (rows[2].querySelector('button') as HTMLButtonElement).click();
+    expect(accept).toHaveBeenCalledOnceWith(13);
   });
 
   it('Suchtreffer ohne Konten: keine Kontozeile', () => {
@@ -607,6 +636,27 @@ describe('FriendsComponent d15 (Suchtreffer, Duelle)', () => {
       for (const e of [title, line]) expect(e.textContent).not.toMatch(/^\s/);
     }
     expect(text(items[0].querySelector('.mdc-list-item__primary-text')!).height).withContext('zweizeilig').toBeGreaterThan(30);
+    // d16: Stand als Symbol (kein Emoji), das an der linken Kante des Titels beginnt.
+    const states = Array.from(host.querySelectorAll('.status .st'));
+    expect(states.map(s => s.querySelector('mat-icon[aria-hidden="true"]')!.textContent!.trim())).toEqual(['check_circle', 'cancel', 'hourglass_empty']);
+    expect(host.textContent).not.toMatch(/[⏳✓✗]/);
+    for (const s of states) {
+      const title = s.closest('mat-list-item')!.querySelector('.mdc-list-item__primary-text')!;
+      expect(Math.abs(s.querySelector('mat-icon')!.getBoundingClientRect().left - text(title).left)).toBeLessThan(1.5);
+    }
+  });
+
+  it('d16: gesendete Anfragen mit Symbol statt Sanduhr-Emoji', () => {
+    const fixture = render('requests', {});
+    fixture.componentInstance.sentRequests = [{ friendshipId: 12, addresseeId: 2, addresseeUsername: 'u2', createdAt: '2026-10-01T00:00:00Z' }] as never;
+    fixture.detectChanges();
+    expect(host.querySelector('.st mat-icon')!.textContent!.trim()).toBe('hourglass_empty');
+    expect(host.textContent).not.toContain('⏳');
+  });
+
+  it('d16: Abstand zwischen Suchergebnissen und Reitern ≥ 16 px', () => {
+    render('friends', { hits: [{ userId: 1, username: 'mustername', displayName: null }] });
+    expect(top(host.querySelector('.friends-tabs')!) - bottom(host.querySelector('.results-card')!)).toBeGreaterThanOrEqual(16);
   });
 
   it('Revanche-Meldung: Auge statt „extern öffnen“, Ziel in der App, beschriftet', () => {

@@ -4,6 +4,8 @@
 <mat-card class="calc-review">
   <mat-card-content>
     <div class="calc-review-row">
+      <div class="calc-review-main">
+      <div class="calc-review-info">
       <span class="calc-review-chip" [class.calc-review-chip--set]="chosenSan()"
             [matTooltip]="'calc.review.choiceHint' | translate">
         <mat-icon>{{ chosenSan() ? 'star' : 'star_border' }}</mat-icon>
@@ -19,7 +21,7 @@
         </span>
         @if (timing()) { <app-clock-reset-button labelKey="calc.timer.discard" (resetClicked)="discardTime.emit()" /> }
       </span>
-      <span class="calc-spacer"></span>
+      </div>
       <!-- Unbewertet heißt der Knopf „Ergebnis", bewertet zeigt er die gewählte Stufe. -->
       <button type="button" mat-stroked-button class="calc-result-btn"
               [class.calc-result-btn--set]="graded()"
@@ -31,6 +33,7 @@
           <span class="calc-review-score">{{ score() }}</span>
         }
       </button>
+      </div>
       <!-- Nach dem Bewerten: die eigene Linie im Analyse-Modus mit der Engine prüfen. -->
       @if (graded()) {
         <button type="button" mat-stroked-button class="calc-analyze-btn"

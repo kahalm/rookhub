@@ -90,6 +90,8 @@ describe('AdminRepcheckFunnelComponent (Admin „RepCheck-Trichter")', () => {
     expect(pct[FUNNEL_STAGES.indexOf('courseImport')]).toBe('25%');
     const bar = el(f).querySelector('[data-stage="analyze"] .bar') as HTMLElement;
     expect(bar.style.width).toBe('50%');
+    // Durchklicken 31.12.2026: auch 0 hatte einen kleinen Balken.
+    for (const li of [...stages]) expect((li.querySelector('.bar') as HTMLElement).offsetWidth > 0).withContext(li.getAttribute('data-stage')!).toBe(li.querySelector('.stage-count')!.textContent!.trim() !== '0');
   });
 
   it('Filter gehen als Query-Parameter an den Server', async () => {

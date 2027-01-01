@@ -6,7 +6,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { BehaviorSubject, of } from 'rxjs';
 import { MoveComparisonComponent, arrowOf, play } from './move-comparison.component';
-import { numberedLine } from './move-comparison.service';
+import { numberedLine } from '../../shared/chess/move-number';
 import { setSanNotation } from '../../shared/chess/san-notation';
 
 /** 1.e4 d5 — Weiß am Zug: exd5 (bester) gegen Nc3. */
@@ -52,7 +52,7 @@ describe('MoveComparisonComponent', () => {
     expect(play(SCANDI, ['e4d5', 'dxe4'])).toBeNull();
     expect(arrowOf(SCANDI, 'Nc3', 'green')).toEqual({ from: 'b1', to: 'c3', brush: 'green' });
     expect(numberedLine(SCANDI, ['exd5', 'Qxd5', 'Nc3'])).toBe('2.exd5 Qxd5 3.Nc3');
-    expect(numberedLine(play(SCANDI, ['b1c3'])!.fen, ['dxe4', 'Nxe4'])).toBe('2...dxe4 3.Nxe4');
+    expect(numberedLine(play(SCANDI, ['b1c3'])!.fen, ['dxe4', 'Nxe4'])).toBe('2…dxe4 3.Nxe4');
   });
 
   it('shows the ranking, the explanation and why the reply fails against the best move', fakeAsync(() => {
@@ -61,6 +61,7 @@ describe('MoveComparisonComponent', () => {
     http.expectOne('/api/move-comparisons').flush([]);
     fixture.detectChanges();
 
+    expect(getComputedStyle(fixture.nativeElement.querySelector('.caption')).fontFamily).withContext('Worte in Textschrift (d16)').not.toContain('Mono');
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('moveCompare.page.best');
     expect(text).toContain('Nach Sc3 nimmt dein Gegner mit dxe4 den Bauern.');
@@ -103,7 +104,7 @@ describe('MoveComparisonComponent', () => {
     expect(c.moveLabel('Nc3')).toBe('2.Sc3');
     const sans = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.cand-row .san')).map(x => x.textContent!.trim());
     expect(sans).toEqual(['2.exd5', '2.Sc3']);
-    expect(fixture.nativeElement.textContent).toContain('2...Sf6');
+    expect(fixture.nativeElement.textContent).toContain('2…Sf6');
     expect(fixture.nativeElement.textContent).not.toContain('Nf6');
     expect(c.boardArrows()).toContain({ from: 'b1', to: 'c3', brush: 'paleBlue', lineWidth: 10, label: '2' });
     tick(10_000);
@@ -123,7 +124,7 @@ describe('MoveComparisonComponent', () => {
     expect(row.textContent).toContain('2.♘c3');
     expect(row.getAttribute('aria-label')).toBe('2 2.Sc3 +0.20');
     const cells = Array.from(el.querySelectorAll('button.cell')).map(b => b.getAttribute('aria-label'));
-    expect(cells).toContain('2...Sf6 +0.35');
+    expect(cells).toContain('2…Sf6 +0.35');
     expect(cells).toContain('+0.70 moveCompare.page.yourReply 3.c4 c6');
     tick(10_000);
     discardPeriodicTasks();
@@ -158,8 +159,8 @@ describe('MoveComparisonComponent', () => {
     expect(toggle.getAttribute('aria-expanded')).toBe('true');
     const rows = Array.from(el.querySelectorAll('.wi-row'));
     expect(rows.map(r => r.textContent!.replace(/\s+/g, ' ').trim()))
-      .toEqual(['2...dxe4 3.d3 exd3 4.Lxd3 -0.40', '2...Sf6 3.c4 c6 +0.70']);
-    expect(Array.from(el.querySelectorAll('.wi .mv.key')).map(b => b.textContent!.trim())).toEqual(['3.d3', '2...Sf6']);
+      .toEqual(['2…dxe4 3.d3 exd3 4.Lxd3 -0.40', '2…Sf6 3.c4 c6 +0.70']);
+    expect(Array.from(el.querySelectorAll('.wi .mv.key')).map(b => b.textContent!.trim())).toEqual(['3.d3', '2…Sf6']);
 
     const click = (row: number, i: number) => { (rows[row].querySelectorAll('.mv')[i] as HTMLButtonElement).click(); fixture.detectChanges(); };
     click(0, 1);   // 3.d3: danach schlägt der Gegner — roter Pfeil

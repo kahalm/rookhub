@@ -358,10 +358,10 @@ public class PasswordResetServiceTests : IDisposable
 
         await _service.RequestResetAsync("known@test.com");
 
-        Assert.Equal("RookHub — Passwort zurücksetzen", _email.LastSubject);
+        Assert.Equal("RookHub – Passwort zurücksetzen", _email.LastSubject);
         Assert.Contains("https://rookhub.example/reset-password?token=", _email.LastText);
         Assert.Contains("für dein RookHub-Konto wurde", _email.LastText);
-        Assert.EndsWith("— RookHub", _email.LastText);
+        Assert.EndsWith("– RookHub", _email.LastText);
         Assert.Null(_email.LastFromName);
     }
 
@@ -374,7 +374,7 @@ public class PasswordResetServiceTests : IDisposable
 
         await _service.RequestResetAsync("known@test.com", site: "kidhub", lang: "hu");
 
-        Assert.Equal("KidHub — Reset your password", _email.LastSubject);
+        Assert.Equal("KidHub – Reset your password", _email.LastSubject);
         Assert.Equal("KidHub", _email.LastFromName);
         Assert.Contains("https://kidhub.example/reset-password?token=", _email.LastText);
         Assert.DoesNotContain("rookhub.example", _email.LastText);
@@ -389,7 +389,7 @@ public class PasswordResetServiceTests : IDisposable
 
         await _service.RequestResetAsync("known@test.com", site: "KidHub", lang: "de-AT");
 
-        Assert.Equal("KidHub — Passwort zurücksetzen", _email.LastSubject);
+        Assert.Equal("KidHub – Passwort zurücksetzen", _email.LastSubject);
         Assert.Equal("KidHub", _email.LastFromName);
         Assert.Contains("dein KidHub-Konto (dasselbe Konto wie bei RookHub)", _email.LastText);
     }
@@ -402,7 +402,7 @@ public class PasswordResetServiceTests : IDisposable
         await _service.RequestResetAsync("known@test.com", site: "turnier", lang: "en");
 
         Assert.Contains("https://turnier.example/reset-password?token=", _email.LastText);
-        Assert.Equal("RookHub Tournaments — Reset your password", _email.LastSubject);
+        Assert.Equal("RookHub Tournaments – Reset your password", _email.LastSubject);
         Assert.Equal("RookHub Tournaments", _email.LastFromName);
     }
 
@@ -415,7 +415,7 @@ public class PasswordResetServiceTests : IDisposable
         await _service.RequestResetAsync("known@test.com", site: "leaguehub");
 
         Assert.Contains("https://rookhub.example/reset-password?token=", _email.LastText);
-        Assert.Equal("LeagueHub — Passwort zurücksetzen", _email.LastSubject);
+        Assert.Equal("LeagueHub – Passwort zurücksetzen", _email.LastSubject);
     }
 
     [Theory]
@@ -432,7 +432,7 @@ public class PasswordResetServiceTests : IDisposable
         Assert.Contains("https://rookhub.example/reset-password?token=", _email.LastText);
         Assert.DoesNotContain("evil.example", _email.LastText);
         Assert.DoesNotContain("evil.example", _email.LastHtml);
-        Assert.Equal("RookHub — Passwort zurücksetzen", _email.LastSubject);
+        Assert.Equal("RookHub – Passwort zurücksetzen", _email.LastSubject);
         Assert.Null(_email.LastFromName);
     }
 

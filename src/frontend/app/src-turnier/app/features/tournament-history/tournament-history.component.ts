@@ -25,6 +25,7 @@ import { RookHubLinkComponent } from '../../shell/rookhub-link.component';
 import { HISTORY_SPEEDS, HistoryFriend, HistorySpeed, PlayerBroadcast, PlayerBroadcasts, PlayerHistory, PlayerHistoryEntry, SpeedSummary, TrackedPlayer } from './tournament-history.model';
 import { BroadcastMerge, broadcastLivePath, broadcastScore, mergeBroadcasts } from './history-broadcasts';
 import { TournamentHistoryService } from './tournament-history.service';
+import { formatChange } from './elo-calc';
 import { TrackPlayerDialogComponent } from './track-player-dialog.component';
 import { chessResultsCardUrl, fideProfileUrl, oesbEloPreviewUrl } from './history-links';
 import { EloCalcDialogData, EloCalculatorDialogComponent } from './elo-calculator-dialog.component';
@@ -334,7 +335,7 @@ export class TournamentHistoryComponent implements OnInit {
       meKey,
       loaded: this.loaded(),
     };
-    this.dialog.open(EloCalculatorDialogComponent, { data, width: '760px', maxWidth: '96vw', autoFocus: 'dialog' });
+    this.dialog.open(EloCalculatorDialogComponent, { data, width: '760px', maxWidth: '94vw', autoFocus: 'dialog' });
   }
 
   // ----- Verfolgte Spieler ------------------------------------------------
@@ -348,7 +349,7 @@ export class TournamentHistoryComponent implements OnInit {
    * ihre oeffentlich auf chess-results stehenden Turniere sehen kann, ist keine Loesung.</p>
    */
   addTracked(): void {
-    this.dialog.open(TrackPlayerDialogComponent, { width: '560px', maxWidth: '96vw' })
+    this.dialog.open(TrackPlayerDialogComponent, { width: '560px', maxWidth: '94vw' })
       .afterClosed()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((player?: TrackedPlayer) => {
@@ -509,8 +510,15 @@ export class TournamentHistoryComponent implements OnInit {
   }
 
   broadcastScore(b: PlayerBroadcast): string | null {
-    return broadcastScore(b);
+    return broadcastScore(b, this.lang());
   }
+
+  /** Punkte und Elo-Änderung mit dem Dezimalzeichen der Sprache („4,5“, „−28,4“, „±0,0“). */
+  pointsText(points: number | null): string {
+    return points === null ? '' : points.toLocaleString(this.lang());
+  }
+  changeText(change: number): string { return formatChange(change, this.lang()); }
+  private lang(): string { return this.translate.currentLang() || 'en'; }
 
   /** Übertragung desselben Turniers zu einer chess-results-Zeile (Live-Link daneben). */
   linkedBroadcast(entry: PlayerHistoryEntry): PlayerBroadcast | null {

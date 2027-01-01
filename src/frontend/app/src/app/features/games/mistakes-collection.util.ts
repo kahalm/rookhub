@@ -4,6 +4,7 @@ import { SavedGame } from './games.service';
 import { Mistake, collectMistakes, mistakesOf, sideWithMoreMistakes } from './mistakes.util';
 import { uciOf } from './move-tactics.util';
 import { NO_CLASSIFIER } from './classifier.util';
+import { cardDate } from '../../shared/player-card/card-lang';
 
 /**
  * „Fehler aus Liga/Saison nachspielen" (0.748.0) — die Aufgaben MEHRERER eigener Partien in einer Sitzung. Rein: kein
@@ -30,16 +31,16 @@ export interface GameMistakes {
   total: number;
 }
 
-/** Kopfzeile einer Partie in der Sammlung: „Weiß – Schwarz · 12.10.2026". */
-export function gameLabel(g: Pick<SavedGame, 'white' | 'black' | 'playedAt'>): string {
+/** Kopfzeile einer Partie in der Sammlung: „Weiß – Schwarz · 12.10.2026", das Datum in der App-Sprache. */
+export function gameLabel(g: Pick<SavedGame, 'white' | 'black' | 'playedAt'>, lang: string): string {
   const names = `${g.white || '?'} – ${g.black || '?'}`;
   const m = (g.playedAt ?? '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${names} · ${m[3]}.${m[2]}.${m[1]}` : names;
+  return m ? `${names} · ${cardDate(`${m[1]}.${m[2]}.${m[3]}`, lang)}` : names;
 }
 
 export function gameMistakes(
   game: SavedGame, pgn: string, ownerSide: 'white' | 'black' | null | undefined, evals: GameEvals | null,
-  includeSolved: boolean,
+  includeSolved: boolean, lang: string,
 ): GameMistakes {
   if (!evals || !pgn) return { list: [], total: 0 };
   const parsed = parsePgnText(pgn)[0];
@@ -51,7 +52,7 @@ export function gameMistakes(
     ...(game.mistakes?.dismissedPlies ?? []),
     ...(includeSolved ? [] : game.mistakes?.solvedPlies ?? []),
   ]);
-  const label = gameLabel(game);
+  const label = gameLabel(game, lang);
   const list = all.filter(m => !skip.has(m.ply)).map(m => ({ ...m, gameId: game.id, gameLabel: label }));
   return { list, total: all.length };
 }

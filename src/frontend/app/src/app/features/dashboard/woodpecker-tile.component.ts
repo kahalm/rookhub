@@ -74,7 +74,7 @@ import { woodpeckerCycleStats, woodpeckerDailyGoal, woodpeckerSchedule } from '.
             }
           }
           @case ('break') {
-            <p class="wp-line">{{ 'woodpecker.breakUntil' | translate: { n: c.number + 1, at: (p.nextCycleAt | date: 'short') } }}</p>
+            <p class="wp-line">{{ 'woodpecker.breakUntil' | translate: { n: c.number + 1, at: (p.nextCycleAt | date: 'mediumDate') + ', ' + (p.nextCycleAt | date: 'shortTime') } }}</p>
           }
           @case ('ready') {
             <p class="wp-line">{{ (nextDays() === 1 ? 'woodpecker.readyOne' : 'woodpecker.ready') | translate: { n: c.number + 1, days: nextDays(), size: p.setSize } }}</p>

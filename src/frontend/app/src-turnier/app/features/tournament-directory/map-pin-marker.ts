@@ -132,6 +132,14 @@ export class MapPinMarker extends L.CircleMarker {
       self._point.add(L.point(r + w, w + ((this.options as MapPinMarkerOptions).vague ? r * 0.4 : 0))));
   }
 
+  /**
+   * Das Popup haengt am ORT der Marke. Leaflet nimmt beim Klick ab Radius 11 den Klickpunkt — der liegt im Pin-Kopf,
+   * und der Popup-Versatz fuer die Pin-Hoehe kaeme noch einmal dazu.
+   */
+  override openPopup(): this {
+    return super.openPopup(this.getLatLng());
+  }
+
   /** Wie hoch der Pin ueber seinem Ort steht — fuer die Ausrichtung von Popup und Hinweis. */
   static heightAbove(radius: number): number {
     return Math.round(radius * (HEAD_DISTANCE + 1));

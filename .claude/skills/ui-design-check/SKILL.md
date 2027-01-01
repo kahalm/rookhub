@@ -83,7 +83,17 @@ Im Hintergrund starten (`run_in_background`), **NIE mit `timeout` o. ä.** — d
 entsteht erst ganz am Ende; ein Abbruch kostet alle Einzelheiten (16.10.2026: 3,5 h Lauf, Bericht weg). Ergebnis aus der
 letzten Zeile („Fertig in …s: N Aufnahmen …"). Unauflösbare Routen (fehlende Testdaten) im Bericht nennen, nicht als Fund.
 
-**Abbruch NACH den Aufnahmen** (shots/ vollständig — Zahl der Bilder stimmt mit `--list` überein —, `diff/` angefangen,
+**Abbruch WÄHREND der Aufnahmen** (kein `report.json`, aber `shots.jsonl` im Laufordner; 31.12.2026: Claude Code hat den
+Volllauf nach 5 598 von 14 424 Aufnahmen beendet, weil andere Sitzungen den Speicher brauchten): NICHT neu beginnen,
+sondern mit denselben Optionen und `--resume <lauf-ordnername>` fortsetzen (statt `--name`) — fertige Aufnahmen samt Befunden
+kommen aus dem Protokoll, nur der Rest wird aufgenommen (`tools/ui-sweep/README.md`, „Abgebrochener Lauf“). Vorher
+`free -h` prüfen wie beim Start. Liegt zwischen Abbruch und Fortsetzung ein Deploy auf Dev, neu beginnen: sonst zeigt
+der Lauf zwei Stände. Dasselbe gilt, wenn der Lauf erst im Bildvergleich abbricht: dessen Ergebnisse stehen in
+`diff.jsonl`, `--resume` rechnet nur den Rest. Der Vergleich läuft seit 1.246.1 in Kindprozessen zu je 200 Bildern, vier
+nebeneinander (`tools/ui-sweep/compare.mjs`); in einem Prozess wuchs er am 01.01.2027 nach einem Drittel von 14 424
+Bildern auf 23 GB.
+
+**Abbruch NACH den Aufnahmen bei einem Lauf OHNE `shots.jsonl`** (älter als 1.245.2; shots/ vollständig — Zahl der Bilder stimmt mit `--list` überein —, `diff/` angefangen,
 kein `report.json`; 10.11.2026: Claude Code hat den Sweep bei Speicherknappheit des Rechners in der Vergleichsphase
 beendet, die Vergleichsphase selbst hält alle Bilder eines 7 000er-Laufs im Speicher): NICHT neu laufen lassen, sondern
 `node $SKILL/rebuild-report.mjs <lauf> <alt-lauf> [<alt-lauf> …]` — baut den Pixelvergleich
@@ -156,7 +166,9 @@ Auftrag (sinngemäß, je Paket die Oberfläche einsetzen):
 
 > Nur lesen, nichts ändern. Lies `$REPO/docs/DESIGN.md` (allgemein + Abschnitt
 > „<Oberfläche>"). Sieh dir jede Aufnahme aus Paket <n> in `<lauf>/review/batches.json` mit dem Read-Werkzeug an
-> (`abs`). Melde nur echte Abweichungen von DESIGN.md oder klare UI-Fehler. KEINE Funde für: klebende Leisten, die in
+> (`abs`; stehen unter `more` weitere Bilder, auch diese: bei Läufen mit `--ui-scale` — Boox — zeigen erst sie die
+> Seite in voller Auflösung und unterhalb der ersten Fensterhöhe, das Ganzseiten-Bild ist dort teils unten leer).
+> Melde nur echte Abweichungen von DESIGN.md oder klare UI-Fehler. KEINE Funde für: klebende Leisten, die in
 > Ganzseiten-Aufnahmen mitten im Bild stehen; Emoji als leere Kästchen (fehlende Schrift im Server-Chromium); laufende
 > Uhren/Zeitstempel; Testdaten-Inhalte („ui-sweep"-Namen). **Prüfe außerdem bei jedem Knopf, Menüpunkt und Titel, ob
 > die Beschriftung zu dem passt, was die Seite erkennbar tut** (Beispiel 14.10.: „Partien importieren“ legte in

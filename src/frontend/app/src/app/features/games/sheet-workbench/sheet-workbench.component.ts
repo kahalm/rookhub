@@ -1,12 +1,14 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, HostListener, computed, effect, inject, input, model, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgClass } from '@angular/common';
+import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { BoardArrow, ChessBoardComponent, UserBoardMove } from '../../../shared/pgn-viewer/chess-board.component';
 import { EvalGraphComponent } from '../../../shared/pgn-viewer/eval-graph.component';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { isBoardHotkey } from '../../../shared/keyboard.util';
-import { ShortcutId, isShortcut, shortcutOf } from '../../../shared/shortcuts/shortcuts';
+import { isShortcut, shortcutOf } from '../../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../../shared/shortcuts/shortcut.service';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { GameEvals } from '../game-review.util';
 import { SheetEditSession } from '../sheet-edit-session';
@@ -52,7 +54,7 @@ export interface CheckCrop {
   selector: 'app-sheet-workbench',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [SpokenMovesDirective, ConfirmJumpDirective, NgClass, TranslatePipe, ShortcutKeyPipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent],
+  imports: [SpokenMovesDirective, ConfirmJumpDirective, NgClass, TranslatePipe, ShortcutKeyPipe, SanPipe, ChessBoardComponent, EvalGraphComponent, SheetEngineComponent, MatIconModule],
   templateUrl: './sheet-workbench.component.html',
   styleUrl: './sheet-workbench.component.scss',
 })
@@ -61,7 +63,7 @@ export class SheetWorkbenchComponent {
   readonly s = input.required<SheetEditSession>({ alias: 'session' });
   /** Die Fotos des Formulars (Seiten, weitere Fotos je Seite). */
   readonly ph = input.required<ScanPhotos>({ alias: 'photos' });
-  /** Brett gedreht (Schwarz unten) — die Seite setzt die Vorgabe, „⇅" dreht. */
+  /** Brett gedreht (Schwarz unten) — die Seite setzt die Vorgabe, der Knopf unter dem Brett dreht. */
   readonly flipped = model(false);
   /** Analyse der GESPEICHERTEN Partie und deren Züge — daraus die Bewertungskurve (`null` = keine). */
   readonly evals = input<GameEvals | null>(null);
@@ -133,6 +135,7 @@ export class SheetWorkbenchComponent {
   });
 
   constructor() {
+    offerShortcuts(() => ['previous', 'next', 'photo']);
     effect(() => { this.s().cursor(); untracked(() => this.clockError.set(false)); });
     // Der gewählte Zug steht auf einer anderen Seite des Formulars: dorthin blättern (von Hand blättern bleibt, bis er wechselt).
     effect(() => {
@@ -209,8 +212,6 @@ export class SheetWorkbenchComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(ok => { if (ok) s.endHere(); });
   }
-
-  shortcuts(): ShortcutId[] { return ['previous', 'next', 'photo']; }
 
   @HostListener('document:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {

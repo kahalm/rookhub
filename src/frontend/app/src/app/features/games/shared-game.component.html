@@ -8,7 +8,7 @@
       <mat-card class="load-card"><app-load-error [messageKey]="'games.loadError'" (retry)="reload()" /></mat-card>
     } @else {
       <app-share-unavailable [icon]="errorKind === 'locked' ? 'lock' : 'link_off'" [textKey]="notFoundKey" [showHome]="!own">
-        @if (own) { <a mat-stroked-button routerLink="/games" class="to-games">{{ 'games.toMyGames' | translate }}</a> }
+        @if (own) { <a mat-stroked-button routerLink="/games" [queryParams]="listQuery" class="to-games">{{ 'games.toMyGames' | translate }}</a> }
       </app-share-unavailable>
     }
   } @else if (game) {
@@ -16,7 +16,7 @@
               [style.--hand]="view.size() === null ? null : view.size() + 'px'">
       <div class="header">
         @if (own) {
-          <a mat-icon-button routerLink="/games" class="back" [appIconLabel]="'common.back' | translate">
+          <a mat-icon-button routerLink="/games" [queryParams]="listQuery" class="back" [appIconLabel]="'common.back' | translate">
             <mat-icon>arrow_back</mat-icon>
           </a>
         }
@@ -187,7 +187,7 @@
                 </button>
                 @if (clubImport) {
                   <button mat-menu-item (click)="toClub()">
-                    <mat-icon>groups</mat-icon><span>{{ 'games.clubImport' | translate }}</span>
+                    <mat-icon>storage</mat-icon><span>{{ 'games.clubImport' | translate }}</span>
                   </button>
                 }
               }

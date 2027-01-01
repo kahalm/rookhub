@@ -89,6 +89,15 @@ describe('DeviationTrainerComponent (Abweichungen trainieren, 0.892.0)', () => {
     tick(5000);
   }));
 
+  it('d16: „Weiter“ steht nur als Taste da, wenn es etwas weiterzuschalten gibt', () => {
+    const c = setup({ deviations: 'league:1606921', color: 'w', name: 'Maras' });
+    http.expectOne(r => r.url === '/api/league/player/1606921/deviations').flush(ANSWER);
+    const has = (phase: string) => { c.session.phase = phase as never; return JSON.stringify((c as any).shortcuts()).includes('advance'); };
+    expect(['EMPTY', 'LOADING', 'PATH', 'ASK'].filter(has)).toEqual([]);
+    expect(['GOOD', 'END'].filter(has)).toEqual(['GOOD', 'END']);
+    c.ngOnDestroy();
+  });
+
   it('nach dem Ende seiner Partien: Maia-Angebot mit der Stufe des Gegners (2143 → 2200) ab der Schlussstellung', fakeAsync(() => {
     const c = setup({ deviations: 'prep:42', color: 'w', name: 'Maras', all: 'true' });
     const req = http.expectOne(r => r.url === '/api/prep/player/42/deviations');

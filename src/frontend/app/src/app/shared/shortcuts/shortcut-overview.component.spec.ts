@@ -3,7 +3,7 @@ import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { provideTranslateService } from '@ngx-translate/core';
 import { useRealTranslations } from '../../testing/real-translations';
 import { loadChosenKeys } from './shortcut-storage';
-import { SHORTCUTS, ShortcutId, applyChosenKeys, shortcutOf } from './shortcuts';
+import { LaterShortcuts, SHORTCUTS, ShortcutId, applyChosenKeys, shortcutOf } from './shortcuts';
 import { ShortcutOverviewComponent } from './shortcut-overview.component';
 
 describe('Übersicht der Tasten', () => {
@@ -12,8 +12,8 @@ describe('Übersicht der Tasten', () => {
   beforeEach(() => { localStorage.removeItem(STORE); applyChosenKeys({}); });
   afterEach(() => { localStorage.removeItem(STORE); applyChosenKeys({}); });
 
-  function render(active: ReadonlySet<ShortcutId> | null): HTMLElement {
-    TestBed.configureTestingModule({ imports: [ShortcutOverviewComponent], providers: [provideTranslateService(), { provide: MAT_DIALOG_DATA, useValue: active }] });
+  function render(active: ReadonlySet<ShortcutId> | null, later: LaterShortcuts | null = null): HTMLElement {
+    TestBed.configureTestingModule({ imports: [ShortcutOverviewComponent], providers: [provideTranslateService(), { provide: MAT_DIALOG_DATA, useValue: active && { now: active, later } }] });
     f = TestBed.createComponent(ShortcutOverviewComponent);
     f.detectChanges();
     return f.nativeElement;
@@ -39,6 +39,13 @@ describe('Übersicht der Tasten', () => {
     expect(render(new Set()).querySelector('.none')!.textContent).toBe('shortcuts.none');
     TestBed.resetTestingModule();
     expect(render(null).querySelector('.none')!.textContent).toBe('shortcuts.unknown');
+  });
+
+  it('nennt vor dem Lösen die Tasten für danach', () => {
+    const here = render(new Set(), { when: 'solved', keys: ['previous', 'next'] }).querySelector('.here')!;
+    expect(here.querySelector('.later')!.textContent).toBe('shortcuts.later.solved');
+    expect(rows(here)).toEqual(['shortcuts.action.previous ←', 'shortcuts.action.next →']);
+    expect(here.textContent).not.toContain('shortcuts.none');
   });
 
   const set = (id: ShortcutId, key: string, more: KeyboardEventInit = {}) => {

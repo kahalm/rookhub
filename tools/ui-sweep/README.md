@@ -18,11 +18,25 @@ UI_SWEEP_PORT=18400 ./sweep.sh --local …        # zweiter --local-Lauf paralle
 ./sweep.sh --no-strips                        # ohne „Gescrollt"-Streifen (schneller; Falz-Messung + Erster Blick bleiben)
 ./sweep.sh --live-data                        # ohne feste Testdaten (echte Uhr, echter Zufall) — siehe „Feste Testdaten“
 ./sweep.sh --list                             # Katalog + aufgelöste Adressen, kein Browser
+./sweep.sh <dieselben Optionen> --resume <lauf>   # abgebrochenen Lauf fortsetzen — siehe „Abgebrochener Lauf“
 ./sweep.sh --help
 ```
 
 Ergebnis in `runs/<Zeitpunkt>[_name]/`: **`index.html`** (Übersicht, Filter „nur Auffällige" / „nur Veränderte" /
 „nur Falz-Befunde"), `report.json`, `fold-summary.json`, `shots/*.png`, `diff/*.png`. `runs/` ist nicht im Repo.
+
+**Abgebrochener Lauf.** Der Bericht entsteht erst am Ende. Damit ein Abbruch (Speichermangel, Absturz des Rechners)
+nicht alles kostet, schreibt der Sweep jede fertige Aufnahme samt ihren Befunden sofort als Zeile nach
+`runs/<lauf>/shots.jsonl` (`journal.mjs`). `--resume <lauf>` mit denselben übrigen Optionen übernimmt diese Aufnahmen und
+macht nur den Rest; Aufnahmen mit Fehler und solche ohne Bild werden neu versucht, der Bericht trägt `resumed: true`.
+Grenzen: `api-calls.json` enthält nur die Anfragen ab der Fortsetzung, `seconds` nur deren Dauer; ein Lauf mit
+`report.json` gilt als fertig und lässt sich nicht fortsetzen. Läufe ohne `shots.jsonl` (vor 1.245.2): Skill
+`/ui-design-check`, „Abbruch nach den Aufnahmen“.
+
+**Bildvergleich.** Der Vergleich mit dem alten Lauf (`compare.mjs`) läuft in Kindprozessen zu je 200 Bildern, vier
+nebeneinander: in einem einzigen Prozess wuchs er bei einem Volllauf auf 23 GB (01.01.2027, nach einem Drittel von
+14 424 Bildern). Jedes Ergebnis steht sofort in `runs/<lauf>/diff.jsonl`; bricht der Lauf im Vergleich ab, rechnet
+`--resume` nur den Rest. Bilder, die bei der Fortsetzung neu aufgenommen wurden, werden neu verglichen.
 
 Je Aufnahme entstehen bis zu drei Arten Bilder (alle in `shots/`):
 
@@ -30,7 +44,7 @@ Je Aufnahme entstehen bis zu drei Arten Bilder (alle in `shots/`):
 |------|-------|-------|
 | Ganzseite | `<route>__<konto>__<ansicht>__<design>.png` (≤ 4000 px hoch) | Pixel-Vergleich mit dem vorigen Lauf |
 | Erster Blick | `…__first.png` — genau ein Fenster, oben | Regeln 1–8 (DESIGN.md 4.6); Vorschau in `index.html` |
-| Gescrollt | `…__s1.png`, `…__s2.png` … — fensterhoch, 10 % Überlappung, Originalgröße | Regeln 9–13; nur bei Seiten über 2 Bildschirmen, höchstens 8 Streifen + einer am Seitenende; klebende Leisten bleiben sichtbar (gehören zur Prüfung). `--no-strips` lässt sie weg |
+| Gescrollt | `…__s1.png`, `…__s2.png` … — fensterhoch, 10 % Überlappung, Originalgröße | Regeln 9–13; nur bei Seiten über 2 Bildschirmen, höchstens 8 Streifen + einer am Seitenende; klebende Leisten bleiben sichtbar (gehören zur Prüfung). `--no-strips` lässt sie weg. **Mit `--ui-scale` ≠ 100 schon ab gut einem Bildschirm** (`stripYs`): dort vergrößert die App über den Meta-Viewport, und das Ganzseiten-Bild kommt in halber Auflösung und bei etwa jeder fünften Seite unterhalb der ersten Fensterhöhe leer (01.01.2027: 137 von 706 Boox-Aufnahmen). Gesichtet werden dann „Erster Blick“ und die Streifen (`select.py`, Feld `more`) |
 
 ## Tempo: Vorgaben je Umgebung und `--fast`
 

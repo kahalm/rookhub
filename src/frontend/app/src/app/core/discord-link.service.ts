@@ -92,10 +92,11 @@ export class DiscordLinkService {
       switchMap((current): Observable<DiscordLinkOutcome> => {
         if (current?.discordId === identity.id) return this.refreshSameLink(token, identity.name, current);
         const discord = identity.name ?? identity.id;
+        const confirm = this.translate.instant('profile.discord.link');
         const ask$ = current?.discordId
           ? this.confirmDialog.ask('profile.discord.confirmLinkReplace',
-              { discord, current: current.discordUsername ?? current.discordId })
-          : this.confirmDialog.ask('profile.discord.confirmLink', { discord });
+              { discord, current: current.discordUsername ?? current.discordId }, { confirm })
+          : this.confirmDialog.ask('profile.discord.confirmLink', { discord }, { confirm });
         return ask$.pipe(switchMap(ok => ok ? this.linkWithFeedback(token) : of<DiscordLinkOutcome>('declined')));
       }),
     );

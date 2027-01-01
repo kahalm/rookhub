@@ -97,7 +97,10 @@
     "unit": {
       "h": "horas",
       "w": "semanas",
-      "mo": "meses"
+      "mo": "meses",
+      "hOne": "hora",
+      "wOne": "semana",
+      "moOne": "mes"
     }
   },
   "apiErrors": {
@@ -143,10 +146,15 @@
     "live_broadcast_not_found": "No se ha encontrado esta retransmisión.",
     "live_tournament_not_found": "Este torneo aún no se ha descargado.",
     "live_ext_game_not_found": "Esta partida no pertenece a la ronda.",
-    "live_lichess_busy": "Lichess está saturado — inténtalo de nuevo en un minuto.",
+    "live_lichess_busy": "Lichess está saturado – inténtalo de nuevo en un minuto.",
     "live_chesscom_unavailable": "chess.com no está disponible ahora mismo; inténtalo de nuevo en un minuto."
   },
   "common": {
+    "datePicker": {
+      "calendarLabel": "Calendario",
+      "prevMonthLabel": "Mes anterior",
+      "nextMonthLabel": "Mes siguiente"
+    },
     "reset": "Restablecer",
     "optional": "Opcional",
     "pickFriendFirst": "Elige primero al menos un amigo.",
@@ -237,6 +245,7 @@
       "catalog_request_approved": "Se aprobó tu solicitud de “{{itemName}}”",
       "catalog_request_declined": "Se rechazó tu solicitud de “{{itemName}}”",
       "tournament_nearby_new": "{{count}} torneos nuevos a menos de {{radiusKm}} km de “{{profileName}}”, p. ej. {{firstName}}",
+      "tournament_nearby_new_one": "Torneo nuevo a menos de {{radiusKm}} km de “{{profileName}}”: {{firstName}}",
       "tournament_changed": "“{{tournamentName}}” ha cambiado: {{oldDate}} → {{newDate}}, {{oldLocation}} → {{newLocation}}",
       "tournament_cancelled": "“{{tournamentName}}” ({{date}}) ha desaparecido de chess-results; probablemente se ha cancelado",
       "game_analysis_finished": "Análisis terminado: {{white}} – {{black}} está analizada por completo",
@@ -302,7 +311,7 @@
       "grantsTitle": "¿Quién puede ver mi catálogo?",
       "grantsHint": "Los usuarios seleccionados y los miembros de los grupos ven la lista de tus cursos y repertorios y pueden solicitar elementos sueltos.",
       "grantedUsers": "Usuarios con acceso",
-      "searchHint": "Nombre, chess.com, lichess, FIDE…",
+      "searchHint": "Nombre, chess.com, Lichess, FIDE…",
       "noGrantedUsers": "Aún no hay usuarios individuales.",
       "noResults": "Sin coincidencias.",
       "add": "Conceder acceso",
@@ -530,10 +539,7 @@
     },
     "chessableQueue": {
       "title": "Cola de Chessable",
-      "count": "{{count}} importaciones activas",
-      "countOne": "{{count}} importación activa",
       "view": "Ver todo",
-      "heading": "Importaciones de Chessable activas",
       "cancel": "Cancelar importación",
       "cancelConfirm": "¿Cancelar la importación de “{{name}}” ({{user}})?",
       "cancelFailed": "No se pudo cancelar la importación."
@@ -556,7 +562,7 @@
     "pinnedCourses": {
       "title": "Cursos fijados",
       "subtitle": "{{count}} fijados",
-      "empty": "Fija un curso (📌 en la página de cursos) para empezarlo directamente aquí.",
+      "empty": "Fija un curso (en la página de cursos) para empezarlo directamente aquí.",
       "viewAll": "Todos los cursos"
     },
     "leaderboards": {
@@ -622,8 +628,8 @@
     "error": "La búsqueda falló. Inténtalo de nuevo.",
     "rateLimited": "Demasiadas búsquedas en poco tiempo. Espera un momento e inténtalo de nuevo.",
     "timeout": "La búsqueda tardó demasiado y se detuvo. Inténtalo de nuevo en un momento.",
-    "pending": "{{count}} repertorios aún se están indexando y todavía no se han buscado — la lista se actualiza sola.",
-    "pendingOne": "{{count}} repertorio aún se está indexando y todavía no se ha buscado — la lista se actualiza sola.",
+    "pending": "{{count}} repertorios aún se están indexando y todavía no se han buscado – la lista se actualiza sola.",
+    "pendingOne": "{{count}} repertorio aún se está indexando y todavía no se ha buscado – la lista se actualiza sola.",
     "truncated": "La búsqueda alcanzó su límite de tiempo: no se buscaron todas las líneas, así que este resultado está incompleto.",
     "none": "Esta posición no está en ninguno de tus repertorios.",
     "repsCount": "{{count}} repertorios",
@@ -733,7 +739,7 @@
     "lichessUsername": "Usuario de Lichess",
     "saving": "Guardando...",
     "saved": "Perfil guardado",
-    "loadFailed": "No se pudo cargar tu perfil. Los ajustes del dispositivo de abajo funcionan sin conexión.",
+    "loadFailed": "No se pudo cargar tu perfil. Los ajustes del dispositivo funcionan sin conexión.",
     "saveFailed": "Error al guardar el perfil",
     "searchFailed": "Error en la búsqueda",
     "chessResultsApplied": "Datos de ChessResults aplicados",
@@ -786,7 +792,7 @@
       },
       "show": {
         "title": "Token creado",
-        "warning": "Este token se muestra SOLO ahora, una vez. Cópialo en tu extensión — no podrá recuperarse después.",
+        "warning": "Este token se muestra SOLO ahora, una vez. Cópialo en tu extensión – no podrá recuperarse después.",
         "copied": "Copiado al portapapeles"
       },
       "scope": {
@@ -862,8 +868,8 @@
       "booksOne": "{{count}} libro",
       "clear": "Limpiar caché",
       "cleared": "Caché sin conexión limpiada",
-      "pending": "{{count}} soluciones pendientes de sincronizar — se subirán automáticamente cuando vuelvas a conectarte.",
-      "pendingOne": "{{count}} solución pendiente de sincronizar — se subirá automáticamente cuando vuelvas a conectarte.",
+      "pending": "{{count}} soluciones pendientes de sincronizar – se subirán automáticamente cuando vuelvas a conectarte.",
+      "pendingOne": "{{count}} solución pendiente de sincronizar – se subirá automáticamente cuando vuelvas a conectarte.",
       "repertoires": "{{count}} repertorios",
       "repertoiresOne": "{{count}} repertorio"
     },
@@ -988,7 +994,7 @@
       "leagueSourcesGames": "partidas de Lumbra’s GigaBase, la ChessBase Mega Database y la base de partidas de chess-results.com",
       "leagueSourcesClub": "partidas del club subidas por miembros o enviadas sin iniciar sesión mediante un enlace compartido (también como foto de planilla, véase “Servicios de IA”); los jugadores del club que las sube aparecen en ellas por defecto solo con el nombre del club; su nombre real se guarda internamente para los análisis propios de ese club y nunca se muestra ni se transmite (si al subir se desmarca la sustitución para un bando, el nombre real se guarda de forma visible)",
       "leagueSourcesOnline": "partidas públicas de cuentas online en Lichess y chess.com. Para descargarlas, nuestro servidor envía los nombres de usuario de esas cuentas a la plataforma correspondiente; chess.com lo gestiona un proveedor estadounidense (transferencia a un tercer país). A diferencia del objetivo semanal de “partidas”, aquí se guardan las propias partidas.",
-      "leagueData": "Categorías: nombre, FIDE ID, club, puntuación y participaciones según las alineaciones; partidas y perfiles de aperturas calculados a partir de ellas; una probabilidad calculada de ser alineado en una ronda (un modelo entrenado con temporadas anteriores); cuentas online en Lichess y chess.com que asignamos a un jugador —a partir de información pública del perfil (como el nombre real y el país) o introducidas por responsables del club, marcadas como “confirmadas” o solo supuestas— junto con un comentario sobre la asignación y las partidas públicas de esas cuentas.",
+      "leagueData": "Categorías: nombre, FIDE ID, club, puntuación y participaciones según las alineaciones; partidas y perfiles de aperturas calculados a partir de ellas; una probabilidad calculada de ser alineado en una ronda (un modelo entrenado con temporadas anteriores); cuentas online en Lichess y chess.com que asignamos a un jugador – a partir de información pública del perfil (como el nombre real y el país) o introducidas por responsables del club, marcadas como “confirmadas” o solo supuestas – junto con un comentario sobre la asignación y las partidas públicas de esas cuentas.",
       "leagueBasis": "Finalidad y base jurídica: preparación de encuentros por equipos; interés legítimo del club y de sus miembros (art. 6(1)(f) RGPD). Los datos proceden principalmente de fuentes de acceso público.",
       "leagueRecipients": "Destinatarios: cuentas con sesión iniciada y acceso a LeagueHub (el grupo del club y los administradores). Mediante un enlace compartido, cualquiera que tenga el enlace ve sin iniciar sesión el encuentro compartido: la alineación con pronósticos, las fichas de jugador, los árboles de aperturas y las partidas de los jugadores que aparecen; las cuentas online solo si se consideran “confirmadas”. Un enlace compartido es válido hasta siete días después de la ronda (para una ronda ya jugada, siete días desde que se compartió; sin fecha de ronda conocida, 30 días) y puede revocarse antes.",
       "leagueRetention": "Conservación: los datos de liga, partidas y perfiles se conservan mientras se opere LeagueHub, porque los pronósticos se basan en temporadas anteriores. Las personas que suben mediante un enlace compartido no se registran por su nombre; para los límites de subida solo guardamos un valor de control (hash) de la dirección IP. Para las fotos de planillas sirve al límite diario y por eso se mantiene después de aceptar o descartar la lectura; tras dos días se borra la próxima vez que alguien sube una planilla sin cuenta. Para las listas de partidas enviadas se mantiene hasta que la lista se importa o se descarta; un borrador que queda abierto se elimina tras 30 días sin cambios, la próxima vez que se abren los borradores. Las fotos de planillas se eliminan cuando la lectura se acepta o se descarta (detalles en “Servicios de IA”).",
@@ -1041,7 +1047,7 @@
       "storage": "No usamos cookies de seguimiento. El almacenamiento del navegador (localStorage) guarda, p. ej., tu token de sesión, configuración y, si está habilitado, ejercicios sin conexión. Estos datos permanecen en tu dispositivo.",
       "storageLogout": "Al cerrar sesión, eliminamos del dispositivo lo que pertenece a tu cuenta, como el contenido en caché y el progreso local. Se mantienen las preferencias del dispositivo como idioma, tablero, tema, tamaño de la interfaz y modo de tinta electrónica. Las soluciones aún no enviadas también se mantienen y solo se envían en el siguiente inicio de sesión de la misma cuenta.",
       "retentionTitle": "Conservación y eliminación",
-      "retention": "Los datos de cuenta se conservan hasta que elimines tu cuenta. Puedes eliminarla en cualquier momento — la identidad y los datos personales se borran; las estadísticas anonimizadas se conservan. Más información:",
+      "retention": "Los datos de cuenta se conservan hasta que elimines tu cuenta. Puedes eliminarla en cualquier momento – la identidad y los datos personales se borran; las estadísticas anonimizadas se conservan. Más información:",
       "retentionLink": "Cómo eliminar tu cuenta",
       "periodsIntro": "Los plazos en detalle:",
       "periodsColData": "Datos",
@@ -1156,6 +1162,9 @@
     "title": "Amigos",
     "searchUsers": "Buscar usuarios",
     "searchResults": "Resultados de búsqueda",
+    "searchNone": "No se encontró a nadie.",
+    "searchShort": "Escribe al menos 2 caracteres.",
+    "alreadyFriends": "Ya sois amigos",
     "tabs": {
       "friends": "Amigos",
       "requests": "Solicitudes"
@@ -1196,8 +1205,8 @@
       "tab": "Retos",
       "inbox": "Recibidos",
       "sent": "Enviados",
-      "fromLine": "De {{name}} · rating {{rating}}",
-      "toLine": "Para {{name}} · rating {{rating}}",
+      "fromLine": "De {{name}} · rating {{rating}}",
+      "toLine": "Para {{name}} · rating {{rating}}",
       "solve": "Resolver",
       "emptyInbox": "No hay retos pendientes.",
       "emptySent": "Aún no has enviado retos.",
@@ -1207,8 +1216,8 @@
     },
     "revengeNotifications": {
       "title": "Revanchas sobre tus ejercicios",
-      "solved": "{{name}} resolvió el ejercicio que tú fallaste (rating {{rating}}) 😈",
-      "failed": "{{name}} también falló tu ejercicio (rating {{rating}}) 😅",
+      "solved": "{{name}} resolvió el ejercicio que tú fallaste (rating {{rating}}) 😈",
+      "failed": "{{name}} también falló tu ejercicio (rating {{rating}}) 😅",
       "empty": "Aún no hay intentos de revancha sobre tus ejercicios."
     },
     "errors": {
@@ -1247,6 +1256,7 @@
     },
     "list": {
       "title": "Mis repertorios",
+      "link": "Mis repertorios",
       "new": "Nuevo repertorio",
       "fileCount": "{{count}} archivos",
       "fileCountOne": "{{count}} archivo",
@@ -1260,7 +1270,7 @@
       "createFailed": "Error al crear el repertorio",
       "deleteConfirm": "¿Eliminar este repertorio?",
       "deleteFailed": "Error al eliminar el repertorio",
-      "convertToCourse": "A curso",
+      "convertToCourse": "Convertir en curso",
       "convertedToCourse": "Repertorio trasladado a un curso: {{name}}",
       "convertMoveConfirm": "¿Convertir el repertorio “{{name}}” en un curso? El repertorio se traslada, no se copia: se elimina después, junto con el progreso de entrenamiento y los recursos compartidos de TODOS los usuarios.",
       "convertToCourseNoPuzzles": "Este repertorio no tiene líneas de ejercicios (FEN al estilo de Chessable + marcadores de entrenamiento), así que no puede convertirse en curso.",
@@ -1272,7 +1282,7 @@
       "infoLabel": "Sobre RepCheck y estas secciones",
       "extHintLink": "Más información en la ayuda",
       "sectionExtension": "Para RepCheck y la preparación",
-      "sectionExtensionHint": "Repertorios con los que la extensión RepCheck compara en chess.com / lichess y que la preparación de rivales ofrece como líneas de entrenamiento contra un rival.",
+      "sectionExtensionHint": "Repertorios con los que la extensión RepCheck compara en chess.com / Lichess y que la preparación de rivales ofrece como líneas de entrenamiento contra un rival.",
       "sectionOther": "Otros repertorios",
       "sectionOtherHint": "No los usa ni RepCheck ni la preparación de rivales. Activa “Usar para ampliación y preparación” en el diálogo de edición para subir un repertorio.",
       "extensionBadge": "Lo usan la extensión RepCheck y la preparación de rivales",
@@ -1362,7 +1372,7 @@
       "start": "Inicio",
       "lineCount": "{{count}} línea",
       "lineCountPlural": "{{count}} líneas",
-      "empty": "Fin de la línea — no hay más jugadas.",
+      "empty": "Fin de la línea – no hay más jugadas.",
       "popFrom": "Popularidad: {{source}} · {{db}} · {{count}} partidas",
       "popNone": "No hay partidas para esta posición.",
       "popTip": "Con qué frecuencia se juega esta jugada en esta posición",
@@ -1437,7 +1447,7 @@
       "asBlack": "Capítulos con negras",
       "database": "Base de datos",
       "masters": "Maestros",
-      "help": "El buscador de huecos recorre tu repertorio y, en cada posición en la que le toca jugar a tu rival y tienes preparada una respuesta, pregunta al explorador de Lichess qué se juega allí.\n\nUn hueco es una jugada del rival que se juega al menos tan a menudo como el umbral y lleva a una posición que no aparece en ninguna parte de tu repertorio, ni siquiera por otro orden de jugadas.\n\nLos huecos se ordenan según la frecuencia con que los alcanzas en partidas reales. El final de una línea no es un hueco.\n\nLichess.org solo permite unas 15 consultas por minuto, así que la primera pasada sobre un repertorio grande tarda un rato; RookHub recuerda las posiciones ya consultadas y una búsqueda detenida continúa donde se quedó. La base de datos local no tiene ese límite.",
+      "help": "El buscador de huecos recorre tu repertorio y, en cada posición en la que le toca jugar a tu rival y tienes preparada una respuesta, pregunta al explorador de Lichess qué se juega allí.\n\nUn hueco es una jugada del rival que se juega al menos tan a menudo como el umbral y lleva a una posición que no aparece en ninguna parte de tu repertorio, ni siquiera por otro orden de jugadas.\n\nLos huecos se ordenan según la frecuencia con que los alcanzas en partidas reales. El final de una línea no es un hueco.\n\nLichess.org solo permite unas 15 consultas por minuto, así que la primera pasada sobre un repertorio grande tarda un rato; RookHub recuerda las posiciones ya consultadas y una búsqueda detenida continúa donde se quedó. El servidor de RookHub no tiene ese límite.",
       "ratings": "Puntuación",
       "speeds": "Ritmo",
       "speed": {
@@ -1468,12 +1478,12 @@
       "games": "{{count}} partidas",
       "gamesOne": "{{count}} partida",
       "intro": "Elige la puntuación y el ritmo de tus rivales e inicia la búsqueda.",
-      "introLocal": "Elige la puntuación y el ritmo de tus rivales: la base de datos local responde al instante.",
+      "introLocal": "Elige la puntuación y el ritmo de tus rivales: el servidor de RookHub responde al instante.",
       "introMasters": "Inicia la búsqueda en las partidas de maestros.",
       "source": "Fuente",
       "sourceOnline": "Lichess.org",
       "sourceLocal": "Servidor de RookHub",
-      "localHint": "Explorador local en el servidor de RookHub: sin token, sin esperas. Partidas de Lichess solo desde 1600 de puntuación y sin bala; maestros de la base Lumbra (partidas presenciales desde 2200). Los datos de Lichess siguen creciendo mes a mes: las proporciones son significativas, aunque el número de partidas es menor que en lichess.org.",
+      "localHint": "Explorador en el servidor de RookHub: sin token, sin esperas. Partidas de Lichess solo desde 1600 de puntuación y sin bala; maestros de la base Lumbra (partidas presenciales desde 2200). Los datos de Lichess siguen creciendo mes a mes: las proporciones son significativas, aunque el número de partidas es menor que en lichess.org.",
       "settings": {
         "title": "Ajustes del explorador",
         "eloFrom": "Elo desde",
@@ -1512,7 +1522,7 @@
   },
   "tournaments": {
     "actions": {
-      "chessResults": "Chess-Results",
+      "chessResults": "chess-results",
       "refresh": "Actualizar",
       "monitor": "Monitorizar",
       "monitoringUntil": "Monitoreando hasta {{time}}",
@@ -1654,7 +1664,7 @@
         "live": "En directo",
         "reconnecting": "Reconectando…",
         "finished": "Ronda terminada",
-        "offline": "Conexión perdida — reintentando"
+        "offline": "Conexión perdida – reintentando"
       },
       "evalSource": {
         "broadcast": "De la retransmisión",
@@ -1684,20 +1694,20 @@
       "extPendingOne": "Esperando {{count}} partida …",
       "eloAvgTip": "Media de {{count}} tableros",
       "extError": {
-        "limit": "Ahora mismo se están viendo demasiadas retransmisiones — inténtalo más tarde.",
+        "limit": "Ahora mismo se están viendo demasiadas retransmisiones – inténtalo más tarde.",
         "notFound": "Lichess no conoce (ya) esta retransmisión."
       },
       "openAnalysis": "Abrir en el tablero de análisis (pestaña nueva)",
       "moveN": "Jugada {{move}}",
       "moveTipEnd": "Última jugada de la partida",
-      "sharedOwner": "Vista compartida — los tableros son los mismos para todos los que tienen el enlace y todos ven tus cambios. El motor y la mejor jugada los elige cada uno.",
-      "sharedViewer": "Vista compartida — ves los tableros que elige su creador. El motor y la mejor jugada los eliges tú; si cambias los tableros, se convierte en tu propia vista.",
+      "sharedOwner": "Vista compartida – los tableros son los mismos para todos los que tienen el enlace y todos ven tus cambios. El motor y la mejor jugada los elige cada uno.",
+      "sharedViewer": "Vista compartida – ves los tableros que elige su creador. El motor y la mejor jugada los eliges tú; si cambias los tableros, se convierte en tu propia vista.",
       "viewNotFound": "Esta vista compartida ya no existe.",
       "viewSaveFailed": "No se pudo guardar la vista compartida.",
       "bestMove": "Mostrar la mejor jugada",
       "bestMoveLabel": "Mejor jugada {{move}}",
       "onlyMove": "Única jugada",
-      "onlyMoveTip": "Solo una jugada aguanta — mejor {{best}}, siguiente {{second}}",
+      "onlyMoveTip": "Solo una jugada aguanta – mejor {{best}}, siguiente {{second}}",
       "turnBoard": "Girar el tablero",
       "sources": "Retransmisiones",
       "followed": {
@@ -1715,7 +1725,7 @@
     "status": {
       "loadFailed": "Error al cargar el ejercicio",
       "offlineNoCache": "Estás sin conexión y no hay ejercicios en caché. Abre esta página una vez con conexión para guardar ejercicios para jugar sin internet.",
-      "offlinePoolExhausted": "No quedan ejercicios sin conexión — has jugado todos los almacenados. Los nuevos ejercicios se cargarán en cuanto vuelvas a conectarte.",
+      "offlinePoolExhausted": "No quedan ejercicios sin conexión – has jugado todos los almacenados. Los nuevos ejercicios se cargarán en cuanto vuelvas a conectarte.",
       "replayLast": "Repetir último ejercicio",
       "yourTurn": "¡Tu turno!"
     },
@@ -1822,7 +1832,7 @@
     "hints": {
       "t1Check": "Jugada forzante: empieza por los jaques (lista: jaques, capturas, amenazas).",
       "t1Capture": "Una captura es la clave: sigue la lista: jaques, capturas, amenazas.",
-      "t1Quiet": "Ni jaque ni captura: encuentra la jugada tranquila que crea una amenaza decisiva (la “A” de jaques–capturas–amenazas).",
+      "t1Quiet": "Ni jaque ni captura: la clave es una jugada tranquila. Pregúntate qué amenaza, qué impide o qué prepara.",
       "t2Piece": "Mueve tu {{piece}}.",
       "t3Move": "Juega {{move}}.",
       "flagTitle": "Marcar estas pistas como malas",
@@ -1867,7 +1877,7 @@
   },
   "courses": {
     "title": "Cursos",
-    "intro": "Trabaja un libro importado ejercicio por ejercicio — de forma secuencial o aleatoria. Tu progreso se guarda.",
+    "intro": "Trabaja un libro importado ejercicio por ejercicio – de forma secuencial o aleatoria. Tu progreso se guarda.",
     "emptyHint": "Aún no hay libros importados. Importa libros en el área de administración en \"Libros\".",
     "create": {
       "title": "Crear un curso nuevo",
@@ -1934,7 +1944,7 @@
       "empty": "Este curso aún no tiene líneas.",
       "emptyManage": "Este curso aún está vacío: usa “Añadir capítulo” para pegar tus posiciones.",
       "file": "Archivo de origen",
-      "formatHint": "Un FEN por línea. Se ignora un número inicial (“1:”, “2.”). Puede seguir un comentario tras “|” o entre llaves: “… | Juegan las blancas — ¿funciona el ataque?”. Las posiciones que ya están en el libro se omiten.",
+      "formatHint": "Un FEN por línea. Se ignora un número inicial (“1:”, “2.”). Puede seguir un comentario tras “|” o entre llaves: “… | Juegan las blancas – ¿funciona el ataque?”. Las posiciones que ya están en el libro se omiten.",
       "hasSolution": "Línea con solución guardada",
       "insert": "Insertar",
       "kind": {
@@ -2462,41 +2472,41 @@
       "movesHeading": "Jugadas y Stockfish",
       "movesP1": "Cada ejercicio tiene una <strong>solución prevista</strong> (una secuencia de jugadas). Mientras juegues las jugadas correctas, seguirás esa línea.",
       "movesP2": "Si juegas una <strong>jugada incorrecta</strong>, <strong>Stockfish</strong> (un motor de ajedrez) toma el control del otro bando. Entonces juegas libremente contra Stockfish. Su fuerza se ajusta con la «Profundidad de búsqueda del ordenador».",
-      "movesItem1": "<strong>Dar jaque mate a Stockfish</strong> cuenta como solución alternativa — ¡sin perder vida!",
-      "movesItem2": "<strong>Stockfish te da jaque mate</strong> — pierdes una vida",
+      "movesItem1": "<strong>Dar jaque mate a Stockfish</strong> cuenta como solución alternativa – ¡sin perder vida!",
+      "movesItem2": "<strong>Stockfish te da jaque mate</strong> – pierdes una vida",
       "movesItem3": "La partida contra Stockfish continúa indefinidamente hasta el jaque mate o Rendirse",
       "buttonsHeading": "Botones durante la partida",
-      "buttonsShowEval": "<strong>Mostrar evaluación</strong> — Muestra la evaluación de Stockfish (Inicio vs. Ahora)",
-      "buttonsReset": "<strong>Reiniciar</strong> — Reinicia el ejercicio, pero cuesta una vida",
-      "buttonsMouseslip": "<strong>Error de ratón</strong> — Deshace la última jugada incorrecta (una vez por ejercicio, gratis)",
-      "buttonsGiveUp": "<strong>Rendirse</strong> — Conceder, cuesta una vida",
+      "buttonsShowEval": "<strong>Mostrar evaluación</strong> – Muestra la evaluación de Stockfish (Inicio vs. Ahora)",
+      "buttonsReset": "<strong>Reiniciar</strong> – Reinicia el ejercicio, pero cuesta una vida",
+      "buttonsMouseslip": "<strong>Error de ratón</strong> – Deshace la última jugada incorrecta (una vez por ejercicio, gratis)",
+      "buttonsGiveUp": "<strong>Rendirse</strong> – Conceder, cuesta una vida",
       "settingsHeading": "Configuración",
-      "settingsStartRating": "<strong>Puntuación inicial</strong> — La puntuación de ejercicio con la que comienzas",
-      "settingsStockfishDepth": "<strong>Profundidad de búsqueda del ordenador</strong> — Fuerza del motor (1 = muy débil, 24 = máxima fuerza)",
-      "settingsThemes": "<strong>Temas</strong> — Opcional: solo ciertos temas tácticos (p. ej. \"horquilla clavada\")",
+      "settingsStartRating": "<strong>Puntuación inicial</strong> – La puntuación de ejercicio con la que comienzas",
+      "settingsStockfishDepth": "<strong>Profundidad de búsqueda del ordenador</strong> – Fuerza del motor (1 = muy débil, 24 = máxima fuerza)",
+      "settingsThemes": "<strong>Temas</strong> – Opcional: solo ciertos temas tácticos (p. ej. \"horquilla clavada\")",
       "fasttrackHeading": "Aumento de dificultad",
       "fasttrackP1": "El aumento se adapta a tu rendimiento pasado: analiza tus sesiones recientes y calcula la puntuación a la que normalmente pierdes vidas.",
-      "fasttrackPhase1": "<strong>Fase 1 (Ejercicios 1–{{p1End}})</strong> — Aumento rápido hasta tu 1.º umbral",
-      "fasttrackPhase2": "<strong>Fase 2 (Ejercicios {{p2Start}}–{{p2End}})</strong> — Aumento del 1.º al 2.º umbral",
-      "fasttrackPhase3": "<strong>Fase 3 (desde el ejercicio {{p3Start}})</strong> — Paso constante de {{flatStep}}",
+      "fasttrackPhase1": "<strong>Fase 1 (Ejercicios 1–{{p1End}})</strong> – Aumento rápido hasta tu 1.º umbral",
+      "fasttrackPhase2": "<strong>Fase 2 (Ejercicios {{p2Start}}–{{p2End}})</strong> – Aumento del 1.º al 2.º umbral",
+      "fasttrackPhase3": "<strong>Fase 3 (desde el ejercicio {{p3Start}})</strong> – Paso constante de {{flatStep}}",
       "fasttrackP2": "Los valores de umbral (1.º/2.º umbral) se calculan automáticamente pero pueden ajustarse manualmente. Haz clic en \"Auto: …\" para restablecer el valor."
     },
     "config": {
       "title": "Modo Sin fin",
       "livesHint": "3 vidas: tres errores y la partida termina",
-      "subtitle": "Dificultad progresiva — ¿hasta dónde puedes llegar?",
+      "subtitle": "Dificultad progresiva – ¿hasta dónde puedes llegar?",
       "startRating": "Puntuación inicial",
       "stockfishDepth": "Profundidad de búsqueda del ordenador",
       "stockfishDepthHint": "1 (débil) – 24 (fuerte)",
       "themes": "Temas",
       "themesPlaceholder": "p. ej. horquilla clavada",
-      "themesHint": "Opcional — al puzzle le basta con uno de los temas.",
+      "themesHint": "Opcional – al puzzle le basta con uno de los temas.",
       "clearThemes": "Borrar todo",
       "thresholdExplain": "Puntuaciones donde normalmente pierdes vidas. Ajusta para saltar los ejercicios más fáciles más rápido o más lento.",
       "firstThreshold": "1.º umbral",
       "secondThreshold": "2.º umbral",
       "auto": "Auto: {{value}}",
-      "curveHint": "Curva de puntuación del desafío (fija al iniciar):",
+      "curveHint": "Curva de puntuación de la partida (fija al iniciar):",
       "curvePuzzle": "Ejercicio {{n}}",
       "settings": "Configuración",
       "highscore": "Puntuación máxima: {{rating}}",
@@ -2520,8 +2530,8 @@
       "gaveUp": "Te rendiste",
       "continue": "Continuar",
       "levelRange": "Nivel {{level}} ({{min}}–{{max}})",
-      "showTags": "Mostrar etiquetas",
-      "hideTags": "Ocultar etiquetas",
+      "showTags": "Mostrar temas",
+      "hideTags": "Ocultar temas",
       "statSolved": "Resueltos",
       "statTime": "Tiempo",
       "lives": "{{lives}} de {{max}} vidas",
@@ -2530,13 +2540,12 @@
     "gameOver": {
       "title": "Fin de la partida",
       "wonTitle": "¡Ganaste!",
-      "wonSubtitle": "Completaste el desafío entero.",
-      "wonText": "La cadena está superada — empieza una nueva partida para el siguiente reto.",
+      "wonSubtitle": "Completaste la partida entera.",
+      "wonText": "La partida está superada – empieza una nueva para el siguiente reto.",
       "maxRating": "Puntuación máxima",
       "puzzlesSolved": "Ejercicios resueltos",
       "livesLeft": "Vidas restantes",
       "levelReached": "Nivel alcanzado",
-      "time": "Tiempo",
       "livesLostAt": "Vidas perdidas en: {{ratings}}",
       "puzzleReview": "Revisión de ejercicios",
       "newHighscore": "¡Nueva puntuación máxima!",
@@ -2580,7 +2589,7 @@
     "offlineUnavailable": "Este libro no está disponible sin conexión.",
     "status": {
       "yourMoveVsStockfish": "Tu jugada contra Stockfish...",
-      "gaveUpSolution": "Te rendiste — aquí está la solución",
+      "gaveUpSolution": "Te rendiste – aquí está la solución",
       "fullGame": "Partida completa",
       "loadError": "Error al cargar. Comprueba tu conexión."
     },
@@ -2672,7 +2681,8 @@
     },
     "ci": {
       "title": "GitHub Actions",
-      "subtitle": "Últimas 5 ejecuciones por repositorio · en vivo vía webhook, actualización cada 20 s",
+      "subtitle": "Últimas 5 ejecuciones por repositorio",
+      "subtitleLive": "en vivo vía webhook, actualización cada 20 s",
       "subtitleHelp": "El ojo junto al nombre de un repositorio lo comprueba cada 10 s durante un minuto, o hasta que termine la ejecución en curso. Pulsa de nuevo para parar.",
       "updated": "actualizado",
       "runningBuild": "frontend en ejecución",
@@ -2943,7 +2953,7 @@
     },
     "messages": {
       "title": "Mensajes directos",
-      "intro": "Escribe a un usuario; puede responder aquí. La conversación continúa como un hilo.",
+      "intro": "Escribe a un usuario; puede responder aquí.",
       "searchUser": "Buscar usuario…",
       "noThreads": "Aún no hay conversaciones.",
       "selectThread": "Selecciona una conversación o empieza una nueva.",
@@ -3026,7 +3036,7 @@
         "league_manage": "LeagueHub: actualizar datos, compartir enlaces, importar",
         "league_contribute": "LeagueHub: añadir partidas del club (PGN, planilla)",
         "club_manage": "ClubHub: fichero completo de niños y jóvenes (todos los niños, grupos, entrenadores, eliminar)",
-        "club_trainer": "ClubHub: entrenador — niños de los propios grupos (contactos, asistencia, progreso)",
+        "club_trainer": "ClubHub: entrenador – niños de los propios grupos (contactos, asistencia, progreso)",
         "prep_view": "Preparación de rivales: buscar cualquier jugador en la base de partidas (Megabase, Lumbra)",
         "prep_manage": "Preparación de rivales: importar la base de partidas",
         "ebooks_manage": "Biblioteca de libros electrónicos: importar la biblioteca del servidor, gestionar todos los libros",
@@ -3107,7 +3117,7 @@
       "runningNow": "Las tareas en segundo plano se ejecutan",
       "pauseLink": "Cambiar en «Tareas en segundo plano»",
       "updated": "Estado: {{when}}",
-      "stale": "Error al actualizar — último estado",
+      "stale": "Error al actualizar – último estado",
       "queueTitle": "Cola",
       "queued": "En espera",
       "paused": "En pausa",
@@ -3168,7 +3178,7 @@
       "elapsed": "Tiempo {{time}}",
       "runningSince": "ejecución desde {{when}}",
       "liveStreams": "Análisis en vivo: {{count}}",
-      "idlePolling": "Inactivo — el proveedor espera trabajo",
+      "idlePolling": "Inactivo – el proveedor espera trabajo",
       "idle": "Nada que hacer",
       "waiting": "{{queued}} en espera, {{paused}} en pausa",
       "doneHour": "1 h: {{count}} hechas",
@@ -3220,13 +3230,13 @@
         "busyDay": "ocupación 24 h: {{percent}} %",
         "speedNormal": "Ø velocidad normal: {{value}}",
         "speedReduced": "Ø velocidad reducida: {{value}}",
-        "statsHelp": "Terminados en 24 h = trabajos completados en las últimas 24 horas. Ocupación = tiempo de cálculo de las últimas 24 h ÷ (motores registrados × 24 h) — 2 % significa que los motores apenas calcularon. Ø velocidad = kN/s medios de los últimos 7 días, separados en tiempo normal y tiempo reducido (horario por debajo del 100 % o, sin horario, las horas tranquilas de RookHub); «–» = nada calculado en esa parte.",
+        "statsHelp": "Terminados en 24 h = trabajos completados en las últimas 24 horas. Ocupación = tiempo de cálculo de las últimas 24 h ÷ (motores registrados × 24 h) – 2 % significa que los motores apenas calcularon. Ø velocidad = kN/s medios de los últimos 7 días, separados en tiempo normal y tiempo reducido (horario por debajo del 100 % o, sin horario, las horas tranquilas de RookHub); «–» = nada calculado en esa parte.",
         "tokenPending": "token aún no asignado"
       },
       "speedSplit": "Ø normal {{normal}} · reducido {{reduced}}",
       "machinesHelp": "Motores agrupados por máquina: mismo propietario y misma raíz de nombre («RookHub Gross Hintergrund 3» pertenece a «RookHub Gross»). Un token aún no asignado no divide una máquina; solo dos tokens de motor distintos bajo el mismo nombre forman dos máquinas (el nombre muestra entonces el token). El ? junto a la velocidad explica las cifras de la cabecera. La velocidad es nodos ÷ tiempo de búsqueda informado por el motor; cada tramo de 10 minutos se clasifica como normal o reducido según la regla de HOY.",
       "tokensTitle": "Tokens de motor",
-      "tokensHelp": "Todos los tokens API con ámbito «engine» de todas las cuentas — nunca el token en sí, solo su prefijo como en el perfil. El último acceso tiene una precisión de 5 minutos. Un motor está vinculado al token con el que su proveedor se registra y recoge trabajo; RookHub registra el vínculo al recoger trabajo (en aproximadamente un minuto, sin reinicio). «aún no asignado» = el token se usó en los últimos 30 minutos, pero el vínculo sigue pendiente; «ninguno vinculado» = sin uso desde hace más tiempo.",
+      "tokensHelp": "Todos los tokens API con ámbito «engine» de todas las cuentas – nunca el token en sí, solo su prefijo como en el perfil. El último acceso tiene una precisión de 5 minutos. Un motor está vinculado al token con el que su proveedor se registra y recoge trabajo; RookHub registra el vínculo al recoger trabajo (en aproximadamente un minuto, sin reinicio). «aún no asignado» = el token se usó en los últimos 30 minutos, pero el vínculo sigue pendiente; «ninguno vinculado» = sin uso desde hace más tiempo.",
       "tokensEmpty": "No hay tokens de motor.",
       "t": {
         "name": "Nombre",
@@ -3239,7 +3249,7 @@
         "expired": "caducado",
         "engineCount": "{{count}} motores ({{online}} en línea)",
         "noEngines": "ninguno asociado",
-        "pendingLink": "aún no asignado — aparece en cuanto el proveedor vuelva a recoger trabajo (en aproximadamente un minuto)"
+        "pendingLink": "aún no asignado – aparece en cuanto el proveedor vuelva a recoger trabajo (en aproximadamente un minuto)"
       },
       "idleBecause": "Inactivo: {{reason}}",
       "idleReason": {
@@ -3251,8 +3261,8 @@
         "nothingWaiting": "nada en espera",
         "waitingElsewhere": "hay trabajos esperando en otros motores (se redistribuyen enseguida)"
       },
-      "scheduleOpen": "Horario: puesto {{slot}} de {{total}}, ahora {{percent}} % — en marcha",
-      "scheduleClosed": "Horario: puesto {{slot}} de {{total}}, ahora {{percent}} % — apagado"
+      "scheduleOpen": "Horario: puesto {{slot}} de {{total}}, ahora {{percent}} % – en marcha",
+      "scheduleClosed": "Horario: puesto {{slot}} de {{total}}, ahora {{percent}} % – apagado"
     }
   },
   "favorites": {
@@ -3423,11 +3433,11 @@
       "all": "Todas",
       "online": "En línea",
       "otb": "Sobre el tablero",
-      "emptyOnline": "Aún no hay partidas en línea: la extensión RepCheck las guarda desde chess.com y lichess.",
+      "emptyOnline": "Aún no hay partidas en línea: la extensión RepCheck las guarda desde chess.com y Lichess.",
       "emptyOtb": "Aún no hay partidas sobre el tablero: sube un PGN o lee una planilla."
     },
     "title": "Partidas guardadas",
-    "hint": "Aquí aparecen las partidas que guardas desde chess.com o lichess con la extensión de navegador RepCheck.",
+    "hint": "Aquí aparecen las partidas que guardas desde chess.com o Lichess con la extensión de navegador RepCheck.",
     "empty": "Aún no hay partidas guardadas.",
     "replay": "Reproducir",
     "openInAnalysis": "Abrir en análisis",
@@ -3439,8 +3449,8 @@
     "shareCopied": "Enlace para compartir copiado al portapapeles",
     "shareTrainingCopied": "Enlace copiado: abre directamente el entrenamiento de errores, también sin cuenta",
     "shareTraining": {
-      "white": "Compartir entrenamiento de errores — Blancas ({{count}})",
-      "black": "Compartir entrenamiento de errores — Negras ({{count}})"
+      "white": "Compartir entrenamiento de errores – Blancas ({{count}})",
+      "black": "Compartir entrenamiento de errores – Negras ({{count}})"
     },
     "openOriginal": "Abrir partida original",
     "analyze": "Analizar partida",
@@ -3468,9 +3478,7 @@
       "view": "Ver con comentarios",
       "viewFailed": "No se pudo cargar la partida.",
       "computing": "Analizándose … {{percent}} %",
-      "computingHint": "Podrás reproducirla cuando el motor haya analizado todas las posiciones.",
-      "retry": "Solicitar de nuevo",
-      "queued": "La partida se está analizando; podrás reproducirla cuando termine."
+      "retry": "Solicitar de nuevo"
     },
     "recap": {
       "hint": "En resumen: escrito por la IA a partir del análisis del motor; la vista previa del enlace muestra las mismas líneas."
@@ -3728,7 +3736,7 @@
       "saved": "Partida guardada.",
       "saveFailed": "No se pudo guardar.",
       "ownerSide": "Mi bando",
-      "sideNone": "sin definir",
+      "sideNone": "Sin definir",
       "classifierHint": "Online: la plataforma y la modalidad se rellenan automáticamente · partidas de liga: p. ej. “Landesliga” + “2026/27”",
       "clubLinked": "Esta partida es una copia de la base de datos del club. Si corriges jugadas y la subiste tú (o eres gestor), la corrección se aplica también allí y a todas las copias; de lo contrario, tu copia se convierte en una versión propia."
     },
@@ -3819,14 +3827,13 @@
   "analysis": {
     "title": "Análisis",
     "nextChoice": "Siguiente jugada",
-    "nextChoiceMain": "partida",
     "engine": "Motor",
     "depth": "Profundidad",
     "lines": "Líneas",
     "calculating": "Calculando…",
     "engineOff": "Motor apagado",
     "flip": "Girar tablero",
-    "noMoves": "Sin jugadas aún — juega en el tablero.",
+    "noMoves": "Sin jugadas aún – juega en el tablero.",
     "fen": "FEN",
     "loadFen": "Cargar FEN",
     "copyFen": "Copiar FEN",
@@ -3873,9 +3880,9 @@
     "compareToggle": "Comparar dos motores",
     "compareWith": "Comparar con",
     "speedShort": "Velocidad: {{speed}} posiciones por segundo",
-    "mateWhiteWins": "Jaque mate — ganan las blancas",
-    "mateBlackWins": "Jaque mate — ganan las negras",
-    "stalemate": "Ahogado — tablas",
+    "mateWhiteWins": "Jaque mate – ganan las blancas",
+    "mateBlackWins": "Jaque mate – ganan las negras",
+    "stalemate": "Ahogado – tablas",
     "remoteFallback": "Motor externo no disponible: se usa el motor del navegador.",
     "searchTime": "Tiempo de búsqueda en esta posición",
     "remoteCutResuming": "Se perdió la conexión con el motor en la profundidad {{depth}}/{{target}}; reanudando…",
@@ -3957,7 +3964,7 @@
       "unknown": "incierto",
       "checkmate": "Jaque mate",
       "stalemate": "Ahogado",
-      "insufficient": "Tablas — material insuficiente",
+      "insufficient": "Tablas – material insuficiente",
       "white": "las blancas",
       "black": "las negras",
       "mateIn": "mate en {{n}}",
@@ -4071,7 +4078,7 @@
       "saved": "Actividad guardada",
       "deleted": "Actividad eliminada",
       "deleteConfirm": "¿Eliminar esta entrada ({{kind}} el {{date}})? No se puede recuperar.",
-      "marker": "registrado a mano",
+      "marker": "Registrado a mano",
       "kinds": {
         "OtbGame": "Partida sobre el tablero (rápida/clásica)",
         "OfflinePuzzle": "Ejercicios offline",
@@ -4140,7 +4147,7 @@
     "fromGroup": "Plantilla de tu grupo \"{{group}}\". Puedes ajustarla para ti mismo.",
     "personal": "Tu objetivo personal.",
     "resetOverride": "Restablecer a la plantilla del grupo",
-    "noGoalHint": "Aún no hay objetivos establecidos — define tus metas diarias a continuación.",
+    "noGoalHint": "Aún no hay objetivos establecidos – define tus metas diarias a continuación.",
     "playHint": "Tus partidas rápidas y clásicas se cuentan automáticamente desde tu cuenta vinculada de Lichess/chess.com.",
     "saved": "Objetivos guardados.",
     "resetDone": "Restablecido a la plantilla del grupo.",
@@ -4402,7 +4409,7 @@
       "games": {
         "t": "Partidas y planillas",
         "p": [
-          "Tus partidas están en ☰ → Análisis y colección → Partidas: guardadas con la extensión RepCheck en chess.com o lichess, añadidas con “Subir PGN” o leídas de una foto de la planilla. “Analizar partida” la calcula en segundo plano; después aparece bajo el tablero la curva de evaluación con precisión y clases de jugadas. También puedes compartir una partida mediante enlace o descargar su PGN.",
+          "Tus partidas están en ☰ → Análisis y colección → Partidas: guardadas con la extensión RepCheck en chess.com o Lichess, añadidas con “Subir PGN” o leídas de una foto de la planilla. “Analizar partida” la calcula en segundo plano; después aparece bajo el tablero la curva de evaluación con precisión y clases de jugadas. También puedes compartir una partida mediante enlace o descargar su PGN.",
           "“Leer una planilla”: haz una foto de tu planilla; un modelo de IA (Claude de Anthropic, EE. UU.) lee las jugadas, RookHub comprueba cada jugada en el tablero y guarda la partida entre tus partidas. Las jugadas dudosas las corriges con “Revisar y corregir”. El número de escaneos por día es limitado."
         ]
       },
@@ -4466,7 +4473,7 @@
         "p": [
           "Si tu cuenta tiene activadas las clases, «Clases con el entrenador» en el menú ☰ (Entrenamiento) muestra los vídeos de tus clases: fecha, duración, un breve resumen y las partidas comentadas. «Ver» abre el vídeo junto al tablero y la lista de posiciones sigue al vídeo.",
           "Puedes buscar por palabra o FEN, o montar una posición; en el tablero de análisis el menú ⋮ ofrece «¿Se vio en clase?». «Repasar» te pide las jugadas de la clase en el tablero y luego reproduce solo la explicación correspondiente; el «Banco de preguntas» reúne las preguntas de todas las clases.",
-          "El «Cuaderno» reúne por temas lo que dijo el entrenador en todas las clases — con «Lo repite a menudo», consejos de apertura comparados con tu repertorio y un fragmento para escuchar."
+          "El «Cuaderno» reúne por temas lo que dijo el entrenador en todas las clases – con «Lo repite a menudo», consejos de apertura comparados con tu repertorio y un fragmento para escuchar."
         ]
       }
     }
@@ -4591,7 +4598,6 @@
     "unknownCourse": "Curso desconocido",
     "analyze": "Analizar",
     "copyFen": "Copiar FEN",
-    "delete": "Eliminar",
     "copied": "FEN copiado",
     "copyFailed": "Error al copiar",
     "deleteConfirm": "¿Eliminar esta posición recordada?",
@@ -4610,7 +4616,7 @@
   "solveMode": {
     "title": "¿Cómo quieres jugar aquí?",
     "titleFor": "¿Cómo quieres jugar “{{scope}}”?",
-    "intro": "Tu elección se recuerda en este dispositivo.",
+    "intro": "Tu elección se recuerda.",
     "training": "Modo entrenamiento",
     "trainingDesc": "Las piezas se quedan donde están: tocas la casilla de origen y la de destino y sigues haciendo las jugadas mentalmente.",
     "easy": "Modo fácil",
@@ -4753,9 +4759,6 @@
     },
     "notFound": "Este análisis ya no existe.",
     "back": "Volver a la lista",
-    "prev": "Jugada anterior",
-    "next": "Jugada siguiente",
-    "flip": "Girar tablero",
     "startPosition": "Posición inicial",
     "status": {
       "pending": "en espera",
@@ -4949,8 +4952,7 @@
       "noMoves": "Aquí no hay continuación registrada.",
       "nonePlayable": "Aún ninguna partida calculada llega a esta posición.",
       "moveFailed": "Esa jugada no es posible en esta posición.",
-      "games": "Partidas ({{count}})",
-      "anonHint": "Puedes explorar sin cuenta. Para pedir que se calcule una partida hay que iniciar sesión, porque usa el tiempo de motor de alguien."
+      "games": "Partidas ({{count}})"
     }
   },
   "endgames": {
@@ -5053,8 +5055,7 @@
     "tabs": {
       "list": "Lista",
       "listAndMap": "Lista y mapa",
-      "map": "Mapa",
-      "calendar": "Calendario"
+      "map": "Mapa"
     },
     "speed": {
       "Standard": "Clásico",
@@ -5090,8 +5091,6 @@
       "loadFailed": "No se pudo cargar el torneo ahora mismo. Comprueba tu conexión e inténtalo de nuevo."
     },
     "calendar": {
-      "previousMonth": "Mes anterior",
-      "nextMonth": "Mes siguiente",
       "today": "Hoy",
       "more": "+{{count}} más",
       "week": "Sem. {{week}}",
@@ -5157,9 +5156,9 @@
         "adult": "Adultos"
       },
       "legend": {
-        "mixed": "mixto",
-        "bookmarked": "marcado",
-        "approximate": "solo ubicación aproximada"
+        "mixed": "Mixto",
+        "bookmarked": "Marcado",
+        "approximate": "Solo ubicación aproximada"
       },
       "legendTitle": "Leyenda",
       "gestureHint": {
@@ -5239,7 +5238,6 @@
       "current": "Guardado actualmente",
       "league": "Liga",
       "message": "¿Qué está mal?",
-      "learnTitle": "Dos preguntas que ayudan más allá de este torneo",
       "namePattern": "¿Cómo se llaman en tu región los torneos como este?",
       "sourceLink": "Una página donde esto se vea más fácilmente",
       "thanks": "Gracias: el aviso ha llegado y podemos responder a él.",
@@ -5259,7 +5257,6 @@
       "implausible": "Fechas inverosímiles",
       "short": {
         "bookmarked": "Guardado",
-        "calendar": "Calendario",
         "hide": "Ocultar",
         "show": "Mostrar",
         "report": "Notificar"
@@ -5601,7 +5598,7 @@
     "plyCountOne": "{{count}} media jugada",
     "editorHint": "Elige una parte para editarla o añade una nueva.",
     "movesLabel": "Jugadas",
-    "movesPlaceholder": "1. e4 e5 2. Nf3 Nc6",
+    "movesPlaceholder": "1.e4 e5 2.Nf3 Nc6",
     "movesHint": "Escríbelas o juégalas en el tablero; los números de jugada no molestan.",
     "undoMove": "Deshacer última jugada",
     "partNote": "Nota sobre esta parte",
@@ -5664,7 +5661,7 @@
       "unreachable": "Ningún camino lleva de la posición anterior a esta: las piezas no pueden aparecer de la nada.",
       "tooFar": "Las dos posiciones están separadas por más de {{count}} medias jugadas, así que la búsqueda no puede cubrirlo.",
       "samePosition": "Ambas posiciones son iguales: no hay hueco.",
-      "noAnchor": "Se desconoce la posición antes del hueco. Cierra primero el hueco anterior.",
+      "noAnchor": "Se desconoce la posición antes del hueco. Corrige primero la parte anterior: contiene una jugada imposible o tiene otro hueco delante.",
       "noGap": "Esta parte ya continúa la anterior.",
       "noPrevious": "Esta es la primera parte: no hay nada antes.",
       "targetNotAPosition": "La búsqueda necesita una POSICIÓN como objetivo; una secuencia de jugadas tras un hueco no tiene una posición inicial conocida propia.",
@@ -5841,7 +5838,7 @@
     "photos": "📷 Fotos",
     "photosTitle": "Todas las fotos de este jugador en la web de fotos de la liga (solo administradores)",
     "loading": "Cargando partidas …",
-    "loadingShort": "— cargando …",
+    "loadingShort": "– cargando …",
     "backToCard": "← Volver a la ficha",
     "analyze": "Análisis",
     "analyzeTitle": "Guarda la partida en tus partidas, hace que se analice y la abre en RookHub con el gráfico de evaluación",
@@ -5891,7 +5888,7 @@
       "close": "Cerrar líneas de entrenamiento",
       "against": "Líneas de entrenamiento contra {{who}}",
       "title": "Líneas de entrenamiento",
-      "sub": "— tus líneas, las más probables primero",
+      "sub": "– tus líneas, las más probables primero",
       "noRepertoire": "No hay ningún repertorio habilitado para la preparación. En RookHub, en “Repertorios” → Editar, marca “Usar para ampliación y preparación”.",
       "repertoire": "Repertorio",
       "basisWhite": "Tú con blancas; contadas: {{n}} partidas de {{who}} con negras.",
@@ -5923,7 +5920,7 @@
     "recent": "Últimas partidas",
     "recentWhite": "Últimas partidas con blancas",
     "recentBlack": "Últimas partidas con negras",
-    "recentHint": "— haz clic para reproducir",
+    "recentHint": "– haz clic para reproducir",
     "noGamesWhite": "No hay partidas con blancas.",
     "noGamesBlack": "No hay partidas con negras.",
     "replayAria": "Reproducir la partida contra {{name}}",
@@ -5963,7 +5960,7 @@
     "thMove": "Jugada",
     "thGames": "Partidas",
     "thScore": "Puntuación",
-    "thLast": "última",
+    "thLast": "Última",
     "noContinuation": "Ninguna partida continuó desde aquí.",
     "ended": "{{n}} partidas terminan aquí (más cortas o sin más jugadas).",
     "endedOne": "{{n}} partida termina aquí (más corta o sin más jugadas).",
@@ -6433,7 +6430,6 @@
       "lastDiagram": "Último diagrama",
       "diagramNo": "Diagrama {{n}}",
       "diagramAt": "Diagrama en la página {{page}}",
-      "diagramCount": "{{n}} diagramas",
       "pickHint": "Haz doble clic en un diagrama del libro para colocarlo aquí.",
       "sideUnknown": "Turno desconocido",
       "analyse": "Analizar",
@@ -6442,23 +6438,23 @@
       "fenCopied": "FEN copiado.",
       "copyFailed": "No se pudo copiar.",
       "report": "Diagrama erróneo",
-      "reportedUndo": "Marcado como erróneo — deshacer",
-      "reported": "Gracias — el diagrama está marcado como erróneo.",
+      "reportedUndo": "Marcado como erróneo – deshacer",
+      "reported": "Gracias – el diagrama está marcado como erróneo.",
       "reportWithdrawn": "Aviso retirado.",
       "reportFailed": "No se pudo enviar el aviso.",
       "playHint": "Juega jugadas en el tablero.",
       "undo": "Deshacer jugada",
       "resetPosition": "Volver a la posición del libro",
-      "notPlayable": "Esta posición no es legal (p. ej. un estudio sin rey) — solo se puede ver.",
+      "notPlayable": "Esta posición no es legal (p. ej. un estudio sin rey) – solo se puede ver.",
       "toc": "Índice",
       "resize": "Arrastra para cambiar el tamaño (doble clic: ancho predeterminado)",
-      "yourMove": "Te toca — encuentra la solución del libro.",
+      "yourMove": "Te toca – encuentra la solución del libro.",
       "showSolution": "Mostrar solución",
       "hideSolution": "Ocultar solución",
       "showPosition": "Mostrar posición actual",
       "hidePosition": "Mostrar posición del libro",
       "toSolutionPage": "A la solución (página {{page}})",
-      "solutionEngine": "Solución de Stockfish — el libro no tiene ninguna.",
+      "solutionEngine": "Solución de Stockfish – el libro no tiene ninguna.",
       "solutionDoubtful": "Solución dudosa: Stockfish valora la primera jugada del libro claramente peor.",
       "solutionReplaced": "Solución del libro, con la línea correcta elegida mediante Stockfish.",
       "solutionConfirmed": "Solución del libro, confirmada por Stockfish.",
@@ -6763,7 +6759,7 @@
     "restConfirm": "¿Terminar la partida aquí? El resto de la planilla no pertenece a la partida y ya no se ofrecerá (entradas: {{count}}). Puedes deshacerlo hasta guardar.",
     "restConfirmBtn": "Descartar el resto",
     "restDiscarded": "Resto de la planilla descartado (entradas: {{count}}).",
-    "sheetEndedHint": "La partida termina aquí — una jugada en el tablero se añade sin entrada de la planilla.",
+    "sheetEndedHint": "La partida termina aquí – una jugada en el tablero se añade sin entrada de la planilla.",
     "options": "Lecturas posibles",
     "reach": "encaja con las {{count}} entradas siguientes",
     "insertHint": "Una jugada en el tablero se inserta ANTES de esta.",
@@ -6804,11 +6800,11 @@
       "correct": "¡Correcto!",
       "correctKindOf": "Correcto (más o menos)",
       "checkmate": "¡Jaque mate!",
-      "altSolution": "Solución alternativa — el ejercicio tenía una secuencia de jugadas prevista diferente.",
+      "altSolution": "Solución alternativa – el ejercicio tenía una secuencia de jugadas prevista diferente.",
       "incorrect": "Incorrecto",
       "findBestMove": "¡Tu turno! Encuentra la mejor jugada.",
       "stockfishThinking": "Stockfish está calculando…",
-      "gaveUpPlayOut": "Te rendiste — juega tú mismo la solución."
+      "gaveUpPlayOut": "Te rendiste – juega tú mismo la solución."
     },
     "actions": {
       "nextPuzzle": "Siguiente ejercicio",
@@ -6817,11 +6813,14 @@
       "share": "Compartir ejercicio",
       "reviewLast": "Analizar último ejercicio",
       "mouseslip": "Error de ratón",
+      "retry": "Reintentar",
       "giveUp": "Rendirse"
     },
     "eval": {
       "show": "Mostrar evaluación",
+      "showShort": "Mostrar evaluación",
       "hide": "Ocultar evaluación",
+      "hideShort": "Ocultar evaluación",
       "start": "Inicio",
       "now": "Ahora"
     },
@@ -6933,7 +6932,7 @@
     "unknown": "País desconocido",
     "vpn": "VPN",
     "emptyNew": "Aún no hay datos. El recuento acaba de empezar; los primeros países aparecerán pronto.",
-    "emptyFiltered": "Aún no hay datos para esta selección. El recuento funciona desde el {{date}}.",
+    "emptyFiltered": "Aún no hay datos para esta selección.",
     "emptyContinent": "Todavía no ha venido nadie de este continente.",
     "since": "Recuento desde el {{date}}",
     "privacyNote": "El país se deduce de la dirección IP; la dirección en sí no se guarda.",
@@ -7024,7 +7023,7 @@
       "hintText": "Pista: mueve la pieza de {{square}}.",
       "reveal": "Ver solución",
       "skip": "Saltar",
-      "wrong": "{{move}} no es la jugada de la clase ({{n}}/{{max}}) — inténtalo de nuevo.",
+      "wrong": "{{move}} no es la jugada de la clase ({{n}}/{{max}}) – inténtalo de nuevo.",
       "wrongFinal": "Tres intentos fallidos: la jugada era {{move}}.",
       "solved": "Correcto: {{move}}",
       "solvedAfter": "Correcto: {{move}} · intentos fallidos: {{count}}",
@@ -7035,7 +7034,7 @@
       "answerLine": "Línea",
       "listen": "Escuchar la explicación",
       "stop": "Detener",
-      "audioOnly": "solo audio",
+      "audioOnly": "Solo audio",
       "clipFailed": "No se pudo reproducir el fragmento.",
       "saveFailed": "Resultado no guardado.",
       "done": "¡Hecho!",
@@ -7057,7 +7056,7 @@
     "notebook": {
       "open": "Cuaderno",
       "title": "Cuaderno del entrenador",
-      "intro": "Todo lo que dijo tu entrenador en las clases — por temas, con un fragmento para escuchar.",
+      "intro": "Todo lo que dijo tu entrenador en las clases – por temas, con un fragmento para escuchar.",
       "empty": "Aún no hay notas de las clases.",
       "none": "No hay notas para esta selección.",
       "themes": "Lo repite a menudo",
@@ -7077,7 +7076,7 @@
       "kindAll": "Todos los tipos",
       "gameLabel": "Partida",
       "gameAll": "Todas las partidas",
-      "listen": "escuchar",
+      "listen": "Escuchar",
       "quote": "Cita original",
       "cat": {
         "schwaeche": "Debilidades",

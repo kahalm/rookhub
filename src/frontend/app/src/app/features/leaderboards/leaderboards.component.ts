@@ -33,7 +33,7 @@ interface CategoryDef {
     <div class="lb-page">
       <h1 class="lb-title"><mat-icon>leaderboard</mat-icon> {{ 'leaderboards.title' | translate }}</h1>
 
-      <mat-button-toggle-group class="lb-period" [value]="period" (change)="onPeriod($event.value)" aria-label="Period">
+      <mat-button-toggle-group class="lb-period" [value]="period" (change)="onPeriod($event.value)" [attr.aria-label]="'leaderboards.title' | translate">
         <mat-button-toggle value="weekly">{{ 'leaderboards.period.weekly' | translate }}</mat-button-toggle>
         <mat-button-toggle value="monthly">{{ 'leaderboards.period.monthly' | translate }}</mat-button-toggle>
         <mat-button-toggle value="alltime">{{ 'leaderboards.period.alltime' | translate }}</mat-button-toggle>
@@ -115,7 +115,7 @@ interface CategoryDef {
     .lb-row.lb-me { background: color-mix(in srgb, var(--mat-sys-primary) 14%, transparent); font-weight: 600; }
     .lb-gap { text-align: center; color: color-mix(in srgb, var(--rh-ink) 45%, transparent); letter-spacing: 0.2em; padding: 0.1rem 0; user-select: none; }
     .lb-rank { flex: 0 0 2rem; text-align: center; font-variant-numeric: tabular-nums; font-weight: 600; color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
-    .lb-rank.lb-medal { font-size: 1.2em; }
+    .lb-rank.lb-medal { font-size: 1.2em; color: var(--rh-ink); }   /* deckend: die Deckkraft der Schriftfarbe gilt auch für Emojis */
     .lb-name { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .lb-count { flex: 0 0 auto; font-weight: 600; font-variant-numeric: tabular-nums; }
     .lb-count small { font-weight: 400; opacity: 0.6; }

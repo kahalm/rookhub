@@ -26,6 +26,9 @@ export interface BoardPhotoDialogData {
 export const SMALL_SQUARE = 20;
 export const MIN_SQUARE = 15;
 
+/** Zwei Knöpfe und zwei Sätze brauchen nicht die Breite des Prüfschritts. */
+export const PICK_WIDTH = '560px';
+
 type Step = 'pick' | 'corners' | 'reading' | 'result';
 
 const LIMITS = ['monthlyBudget', 'dailyLimit', 'notAvailable'];
@@ -53,12 +56,18 @@ const KNOWN_ERRORS = [...LIMITS, 'unsupportedImage', 'invalidCorners', 'tooLarge
           <div class="bp-pick">
             <input #camera type="file" accept="image/*" capture="environment" hidden (change)="onFile($event)" />
             <input #picker type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onFile($event)" />
-            <button mat-flat-button color="primary" type="button" class="bp-camera" (click)="camera.click()" [disabled]="opening() || !!blocked()">
-              <mat-icon>photo_camera</mat-icon> {{ 'scoresheet.takePhoto' | translate }}
-            </button>
-            <button mat-stroked-button type="button" class="bp-choose" (click)="picker.click()" [disabled]="opening() || !!blocked()">
-              <mat-icon>image</mat-icon> {{ 'scoresheet.choosePhoto' | translate }}
-            </button>
+            @if (hasCamera) {
+              <button mat-flat-button color="primary" type="button" class="bp-camera" (click)="camera.click()" [disabled]="opening() || !!blocked()">
+                <mat-icon>photo_camera</mat-icon> {{ 'scoresheet.takePhoto' | translate }}
+              </button>
+              <button mat-stroked-button type="button" class="bp-choose" (click)="picker.click()" [disabled]="opening() || !!blocked()">
+                <mat-icon>image</mat-icon> {{ 'scoresheet.choosePhoto' | translate }}
+              </button>
+            } @else {
+              <button mat-flat-button color="primary" type="button" class="bp-choose" (click)="picker.click()" [disabled]="opening() || !!blocked()">
+                <mat-icon>image</mat-icon> {{ 'scoresheet.choosePhoto' | translate }}
+              </button>
+            }
             @if (opening()) { <mat-spinner diameter="28" /> }
           </div>
           <p class="hint">{{ 'analysis.boardPhoto.privacy' | translate }}</p>
@@ -198,6 +207,8 @@ export class BoardPhotoDialogComponent {
   readonly setup = viewChild(PositionSetupComponent);
   readonly cornersView = viewChild(BoardPhotoCornersComponent);
 
+  /** Am Desktop öffneten beide Knöpfe denselben Dateidialog: „Foto aufnehmen“ nur, wo der Finger die Haupteingabe ist. */
+  readonly hasCamera = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   readonly step = signal<Step>('pick');
   readonly opening = signal(false);
   readonly error = signal<string | null>(null);
@@ -241,6 +252,12 @@ export class BoardPhotoDialogComponent {
   constructor() {
     this.refreshStatus();
     if (this.data?.photo) void this.openFile(this.data.photo);
+    effect(() => {
+      const pick = this.step() === 'pick';
+      // Sobald ein Bild da ist, nicht durch einen Klick daneben schließen: die Lesung kostet und wäre weg.
+      this.ref.disableClose = !pick;
+      if (!window.matchMedia('(max-width: 719px)').matches) this.ref.updateSize(pick ? PICK_WIDTH : '1080px');
+    });
     // Wer selbst tippt, hat Vorrang: Suche aus, ihr Ergebnis käme nur dazwischen. „Von vorn“ verwirft auch den Vorschlag.
     effect(() => {
       const n = this.points().length, s = this.search();

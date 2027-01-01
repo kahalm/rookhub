@@ -39,7 +39,7 @@
         <th mat-header-cell *matHeaderCellDef>{{ 'admin.users.columns.admin' | translate }}</th>
         <td mat-cell *matCellDef="let u">
           @if (u.isAdmin) {
-            <mat-icon class="admin-badge">shield</mat-icon>
+            <mat-icon class="admin-badge" role="img" aria-hidden="false" [attr.aria-label]="'admin.users.columns.admin' | translate">shield</mat-icon>
           }
         </td>
       </ng-container>

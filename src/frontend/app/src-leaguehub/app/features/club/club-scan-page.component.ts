@@ -100,7 +100,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
     scanRef: () => this.scanRef,
     scans: () => this.api.scans(),
     merge: (into, from) => this.api.merge(into, from),
-    confirm: text => firstValueFrom(this.confirm.ask(text)),
+    confirm: (text, action) => firstValueFrom(this.confirm.ask(text, undefined, { confirm: action })),
     reload: () => this.reload(),
   });
   /** Hinweis zu den orangen Stellen hinter (i) (d2-l-korrigieren-layout). */
@@ -150,7 +150,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
       ? this.api.clubResolve(this.gameId, prefix, writtenFrom)
       : this.api.resolve(this.scanRef, prefix, writtenFrom),
     moved: () => this.revealCursor(),
-    resolveFailed: () => this.saveError.set('Den Rest neu zu lesen hat nicht geklappt — der bisherige Stand bleibt.'),
+    resolveFailed: () => this.saveError.set('Den Rest neu zu lesen hat nicht geklappt – der bisherige Stand bleibt.'),
     bind: o => o.pipe(takeUntilDestroyed(this.destroyRef)),
   });
 
@@ -288,7 +288,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
   async save(): Promise<void> {
     const legal = this.s.plies().filter(p => !p.illegal);
     if (this.s.illegalCount() > 0
-      && !(await firstValueFrom(this.confirm.ask(`${this.s.illegalCount()} Züge am Ende sind nicht legal und fallen weg. Trotzdem übernehmen?`)))) return;
+      && !(await firstValueFrom(this.confirm.ask(`${this.s.illegalCount()} Züge am Ende sind nicht legal und fallen weg. Trotzdem übernehmen?`, undefined, { confirm: 'Übernehmen' })))) return;
     this.saving.set(true);
     this.saveError.set(null);
     if (this.gameId != null) {
@@ -334,7 +334,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
     } catch (err) {
       const e = err instanceof HttpErrorResponse ? err : null;
       this.saveError.set(e?.error?.reason === 'illegal' ? `Ein Zug ist nicht legal: ${e.error.message}`
-        : e?.error?.reason ? reasonText(e.error.reason, e.error.duplicateId) : 'Übernehmen hat nicht geklappt.');
+        : e?.error?.reason ? reasonText(e.error.reason) : 'Übernehmen hat nicht geklappt.');
     } finally {
       this.saving.set(false);
     }
@@ -358,7 +358,7 @@ export class ClubScanPageComponent implements OnInit, OnDestroy {
   }
 
   async discard(): Promise<void> {
-    if (!(await firstValueFrom(this.confirm.ask('Formular verwerfen? Foto und Lesung werden gelöscht.')))) return;
+    if (!(await firstValueFrom(this.confirm.ask('Formular verwerfen? Foto und Lesung werden gelöscht.', undefined, { confirm: 'Verwerfen' })))) return;
     try {
       await this.api.discard(this.scanRef);
       if (this.share) rememberAnonKey(this.share, this.scanRef, false);

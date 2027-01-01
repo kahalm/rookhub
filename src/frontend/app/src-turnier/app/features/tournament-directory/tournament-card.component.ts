@@ -20,6 +20,7 @@ import { TournamentDirectoryService } from './tournament-directory.service';
 import { DirectoryEntry, DirectoryIgnoredChange, isPlaceholderLocation, SameNameMark } from './tournament-directory.model';
 import { Subject } from 'rxjs';
 import { DirectoryNamePipe } from './directory-name.pipe';
+import { CountPipe } from '@rh/shared/format/count';
 import { TILE_TOOLTIP_DELAY_MS } from '@rh/shared/icon-label/icon-label.directive';
 
 /**
@@ -47,6 +48,7 @@ import { TILE_TOOLTIP_DELAY_MS } from '@rh/shared/icon-label/icon-label.directiv
   // Kalender-Fenster) — auf deren Importe darf sie sich nicht verlassen.
   imports: [
     DirectoryNamePipe,
+    CountPipe,
     CommonModule, MatButtonModule, MatDialogModule, MatIconModule, MatTooltipModule,
     TranslatePipe,
   ],
@@ -97,7 +99,7 @@ import { TILE_TOOLTIP_DELAY_MS } from '@rh/shared/icon-label/icon-label.directiv
 
       <div class="tc-meta">
         @if (entry.distanceKm !== null) {
-          <span class="badge">{{ 'tournamentDirectory.distance' | translate: { km: entry.distanceKm } }}</span>
+          <span class="badge">{{ 'tournamentDirectory.distance' | translate: { km: entry.distanceKm | count } }}</span>
         }
         <!-- „Unbekannt" ohne Bezug sagte nicht, dass die Bedenkzeit gemeint ist — dann lieber kein Chip (t-chip-unknown). -->
         @if (entry.speed !== 'Unknown') {
@@ -162,7 +164,7 @@ import { TILE_TOOLTIP_DELAY_MS } from '@rh/shared/icon-label/icon-label.directiv
                   [matTooltip]="'tournamentDirectory.detail.toCalendar' | translate"
                   [attr.aria-label]="'tournamentDirectory.card.actionAria' | translate: { action: ('tournamentDirectory.detail.toCalendar' | translate), name: entry.name }">
             <mat-icon>event_available</mat-icon>
-            <span class="tc-act-label" aria-hidden="true">{{ 'tournamentDirectory.card.short.calendar' | translate }}</span>
+            <span class="tc-act-label" aria-hidden="true">{{ 'common.datePicker.calendarLabel' | translate }}</span>
           </button>
         } @else {
           <span class="tc-act tc-slot" aria-hidden="true"></span>

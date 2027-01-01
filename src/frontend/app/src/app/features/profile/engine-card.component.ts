@@ -74,7 +74,7 @@ import { publicOrigin } from '../../core/partner-site';
               <li>
                 <span class="dot" [class.on]="e.online === true"
                       [attr.title]="(e.online ? 'profile.engine.online' : 'profile.engine.offline') | translate"></span>
-                <strong>{{ e.name }}</strong> — {{ 'profile.engine.specs' | translate: { threads: e.maxThreads, hash: e.maxHash } }}
+                <strong>{{ e.name }}</strong> – {{ 'profile.engine.specs' | translate: { threads: e.maxThreads, hash: e.maxHash } }}
                 <span class="state">{{ (e.online ? 'profile.engine.online' : 'profile.engine.offline') | translate }}</span>
                 @if (!e.online) {
                   <span class="seen">
@@ -152,10 +152,10 @@ import { publicOrigin } from '../../core/partner-site';
           <p class="engine-warn"><mat-icon>cloud_off</mat-icon> {{ 'profile.engine.lichessUnreachable' | translate }}</p>
         }
         @if (hasCredentials && lichessEngines.length > 0) {
-          <ul class="engine-list">
+          <ul class="engine-list lichess-list">
             @for (e of lichessEngines; track e.id) {
               <li>
-                <strong>{{ e.name }}</strong> — {{ 'profile.engine.specs' | translate: { threads: e.maxThreads, hash: e.maxHash } }}
+                <strong>{{ e.name }}</strong> – {{ 'profile.engine.specs' | translate: { threads: e.maxThreads, hash: e.maxHash } }}
                 <mat-checkbox class="bg-check" [checked]="isBackground(e)" (change)="toggleBackground(e, $event.checked)">
                   {{ 'profile.engine.backgroundShort' | translate }}
                 </mat-checkbox>
@@ -201,8 +201,9 @@ import { publicOrigin } from '../../core/partner-site';
     .engine-list-title { color: color-mix(in srgb, var(--rh-ink) 80%, transparent); font-size: 0.9rem; margin: 4px 0 2px; }
     .engine-list { margin: 0; padding-left: 20px; color: color-mix(in srgb, var(--rh-ink) 80%, transparent); font-size: 0.9rem; }
     .engine-section h5 { margin: 0.75rem 0 0.25rem; color: inherit; font-size: 0.95rem; font-weight: 500; }
-    .direct-list { list-style: none; padding-left: 0; }
-    .direct-list li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    /* Beide Listen gleich: „Hintergrund“ steht rechts in einer Spalte, nicht hinter dem verschieden langen Text. */
+    .direct-list, .lichess-list { list-style: none; padding-left: 0; }
+    .direct-list li, .lichess-list li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--mat-sys-outline); flex: 0 0 10px; }
     .dot.on { background: var(--rh-success); }
     .state { color: color-mix(in srgb, var(--rh-ink) 70%, transparent); font-size: 0.8rem; }
@@ -332,7 +333,7 @@ export class EngineCardComponent implements OnInit, OnDestroy {
   /** Lichess-Token entfernen — erst nach Rückfrage (F5-016): der Server kennt nur die maskierte Form,
    *  zurück geht es nur mit einem neuen Token von Lichess. */
   remove(): void {
-    this.confirm.ask('profile.engine.removeTokenConfirm').subscribe(ok => {
+    this.confirm.ask('profile.engine.removeTokenConfirm', undefined, { confirm: this.translate.instant('common.delete') }).subscribe(ok => {
       if (!ok) return;
       this.externalEngines.deleteToken().subscribe({
         next: () => {

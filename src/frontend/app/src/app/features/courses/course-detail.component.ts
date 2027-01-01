@@ -131,7 +131,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
       const slot = nextWeeklySlot(latest);
       this.dialog.open(WeeklyFromChapterDialogComponent, {
         data: { date: slot.date, time: slot.time, bookId: this.bookId, chapterIndex: chapter.solverIndex! },
-        width: '480px', maxWidth: '95vw',
+        width: '480px', maxWidth: '94vw',
       }).afterClosed().subscribe(post => {
         if (post) this.snackbar.info(this.translate.instant('weekly.created'), { action: 'common.ok', duration: 3000 });
       });
@@ -396,7 +396,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     if (!this.detail) return;
     const ref = this.dialog.open(AddLinesDialogComponent, {
       data: { bookId: this.bookId, displayName: this.detail.displayName, ...part } as AddLinesDialogData,
-      autoFocus: 'first-tabbable',
+      width: '600px', maxWidth: '94vw', autoFocus: 'first-tabbable',
     });
     this.subs.add(ref.afterClosed().subscribe(changed => {
       if (changed) {

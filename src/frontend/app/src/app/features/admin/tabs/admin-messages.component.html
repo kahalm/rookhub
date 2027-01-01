@@ -106,10 +106,11 @@
         <div class="msg-reply">
           <mat-form-field appearance="outline" class="msg-reply-field">
             <mat-label>{{ 'admin.messages.writeLabel' | translate }}</mat-label>
-            <textarea matInput [(ngModel)]="adminDraft" rows="3" maxlength="4000"
+            <textarea matInput [(ngModel)]="adminDraft" (ngModelChange)="emptyHint = false" rows="3" maxlength="4000"
                       (keydown.control.enter)="sendAdminMessage()" [disabled]="adminSending"></textarea>
+            @if (emptyHint) { <mat-hint class="empty-draft" role="status">{{ 'messages.emptyDraft' | translate }}</mat-hint> }
           </mat-form-field>
-          <button mat-flat-button color="primary" (click)="sendAdminMessage()" [disabled]="adminSending || !adminDraft.trim()">
+          <button mat-flat-button color="primary" (click)="sendAdminMessage()" [disabled]="adminSending">
             <mat-icon>send</mat-icon> {{ 'common.send' | translate }}
           </button>
         </div>

@@ -36,7 +36,7 @@ export class AdminPuzzleTagsComponent {
 
   backfillPuzzleTags(): void {
     if (this.puzzleTagsBackfilling) return;
-    this.confirm.ask('admin.puzzles.backfillConfirm').subscribe(ok => {
+    this.confirm.ask('admin.puzzles.backfillConfirm', undefined, { confirm: this.translate.instant('admin.puzzles.backfillBtn'), harmless: true }).subscribe(ok => {
       if (!ok || this.puzzleTagsBackfilling) return;
       this.puzzleTagsBackfilling = true;
       this.cdr.markForCheck();

@@ -54,10 +54,30 @@ describe('SimilarGamesComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('.row strong')!.textContent).toContain('Marshall – Capablanca');
     expect(fixture.componentInstance.branch(data(12).items[0])).toBe('games.similar.branch');
-    expect(el.querySelector('button.play')).not.toBeNull();
+    expect(el.querySelector('button.play')!.textContent).toContain('games.similar.guess');
 
     open(fixture);   // wieder auf- und zuklappen lädt nicht erneut
     http.expectNone(url);
+  });
+
+  it('rollt den geladenen Inhalt in der Seitenspalte ins Bild', () => {
+    const { fixture, http, el } = setup();
+    const pane = document.createElement('div');
+    pane.style.cssText = 'height:200px;overflow-y:auto';
+    const above = document.createElement('div');
+    above.style.height = '180px';
+    pane.append(above, el);
+    document.body.appendChild(pane);
+    try {
+      open(fixture);
+      const many = data(12);
+      http.expectOne(url).flush({ ...many, items: [1, 2, 3, 4, 5, 6].map(id => ({ ...many.items[0], game: game(id, 12) })) });
+      fixture.detectChanges();
+      TestBed.tick();
+      const top = el.querySelector('details')!.getBoundingClientRect().top - pane.getBoundingClientRect().top;
+      expect(pane.scrollTop).toBeGreaterThan(100);
+      expect(Math.abs(top)).withContext('zu hoch für die Spalte: Anfang oben').toBeLessThan(2);
+    } finally { pane.remove(); }
   });
 
   it('play starts a guess session on the analysis and goes there', () => {

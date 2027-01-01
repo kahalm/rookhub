@@ -103,7 +103,7 @@ function writeScanEngineChoice(c: ScanEngineChoice): void {
     .se-toggle input { width: 18px; height: 18px; margin: 0; accent-color: var(--se-ink); }
     /* UI-Sweep 2026-10-11 (d2-l-korrigieren-engine-select): wie die Auswahlfelder von LeagueHub (.pick select) statt des hellen
        Browser-Felds im dunklen Brettblock. */
-    .se-pick { font: 500 15px/1.2 var(--body, inherit); color: var(--se-ink); background: var(--se-surface); border: 1px solid var(--se-line);
+    .se-pick { font: 500 15px/1.2 var(--body, inherit); color: var(--se-ink); background: var(--se-surface); border: 1px solid var(--field-line, var(--se-line));
       border-radius: 6px; padding: 8px 10px; min-height: 44px; max-width: 100%; }
     .se-pick:hover { border-color: var(--se-muted); }
     .se-field { flex: 1 1 17rem; min-width: 0; max-width: 24rem; }

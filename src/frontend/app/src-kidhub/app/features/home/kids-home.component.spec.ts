@@ -253,9 +253,9 @@ describe('KidsHomeComponent', () => {
     const host = f.nativeElement as HTMLElement;
     expect(host.querySelector('.tile.puzzles .meta .done')!.textContent).toMatch(/\d+ von 40 Stufen geschafft/);
     expect(host.querySelector('.tile.puzzles .meta .nw')!.textContent!.trim()).toMatch(/^⭐ \d+$/);
-    // e1-k-start-levels-done-stars-glued: Leerzeichen zwischen den Teilen bleibt, Trenner als ::before von .nw.
+    // e1-k-start-levels-done-stars-glued: Leerzeichen zwischen den Teilen bleibt; keine Zeile beginnt mit einem Trennpunkt.
     expect(host.querySelector('.tile.puzzles .meta')!.textContent!.replace(/\s+/g, ' ')).toMatch(/Stufen geschafft ⭐ \d+/);
-    expect(getComputedStyle(host.querySelector('.tile.puzzles .meta .nw')!, '::before').content).toBe('"· "');
+    expect(getComputedStyle(host.querySelector('.tile.puzzles .meta .nw')!, '::before').content).toBe('none');
     const css = Array.from(document.styleSheets).map(sheet => {
       try { return Array.from(sheet.cssRules).map(r => r.cssText).join('\n'); } catch { return ''; }
     }).join('\n');

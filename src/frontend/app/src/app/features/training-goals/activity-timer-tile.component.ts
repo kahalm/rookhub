@@ -99,7 +99,7 @@ export function activityKindIcon(kind: ManualActivityKind): string {
     .hint { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); font-size: 0.88rem; margin: 0 0 0.5rem; }
     .presets { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
     .preset-chip { min-width: 0; padding: 0 12px; }
-    .preset-chip mat-icon { font-size: 18px; width: 18px; height: 18px; margin-right: 4px; vertical-align: middle; }
+    .preset-chip mat-icon { font-size: 18px; width: 18px; height: 18px; margin-left: 0; margin-right: 4px; vertical-align: middle; }
     .run-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
     .running { display: flex; flex-direction: column; gap: 0.6rem; }
     .run-head { display: flex; align-items: center; gap: 0.4rem; }
@@ -160,7 +160,7 @@ export class ActivityTimerTileComponent implements OnInit, OnDestroy {
     if (this.busy) return;
     // Ersetzen (replace) nur nach ausdrücklicher Rückfrage — der Server verwirft einen laufenden Timer sonst nicht.
     const replace = !!this.running;
-    (replace ? this.confirm.ask('trainingGoals.timer.replaceConfirm') : of(true)).subscribe(ok => {
+    (replace ? this.confirm.ask('trainingGoals.timer.replaceConfirm', undefined, { confirm: this.translate.instant('trainingGoals.timer.replace') }) : of(true)).subscribe(ok => {
       if (!ok || this.busy) return;
       this.sendStart(preset, replace);
     });
@@ -181,7 +181,7 @@ export class ActivityTimerTileComponent implements OnInit, OnDestroy {
         if (runningElsewhere) {
           // Läuft schon (anderes Gerät, verpasster Poll): laufenden Timer zeigen und erst nach Rückfrage ersetzen.
           this.showTimer(runningElsewhere);
-          this.confirm.ask('trainingGoals.timer.replaceConfirm').subscribe(ok => {
+          this.confirm.ask('trainingGoals.timer.replaceConfirm', undefined, { confirm: this.translate.instant('trainingGoals.timer.replace') }).subscribe(ok => {
             if (ok && !this.busy) this.sendStart(preset, true);
           });
           return;
@@ -207,7 +207,7 @@ export class ActivityTimerTileComponent implements OnInit, OnDestroy {
       theme: this.running.theme ?? null,
     };
     const ref = this.dialog.open<ActivityTimerStopDialogComponent, StopDialogData, StopDialogResult>(
-      ActivityTimerStopDialogComponent, { data, width: '460px', maxWidth: '95vw' });
+      ActivityTimerStopDialogComponent, { data, width: '460px', maxWidth: '94vw' });
     ref.afterClosed().subscribe(result => {
       if (!result) return;
       this.doStop(result);
@@ -241,7 +241,7 @@ export class ActivityTimerTileComponent implements OnInit, OnDestroy {
 
   discard(): void {
     if (!this.running || this.busy) return;
-    this.confirm.ask('trainingGoals.timer.discardConfirm').subscribe(ok => {
+    this.confirm.ask('trainingGoals.timer.discardConfirm', undefined, { confirm: this.translate.instant('trainingGoals.timer.discard') }).subscribe(ok => {
       if (!ok || !this.running || this.busy) return;
       this.busy = true;
       this.goals.discardTimer().subscribe({

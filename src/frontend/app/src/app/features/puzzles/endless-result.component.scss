@@ -9,6 +9,8 @@
 
 .gameover-screen { display: flex; justify-content: center; padding-top: 2rem; }
 .gameover-card { max-width: 500px; width: 100%; text-align: center; }
+/* Der Kopf ist so breit wie sein Text und stünde sonst links, der kürzere Titel darin eingerückt. */
+.gameover-card mat-card-header { justify-content: center; }
 .gameover-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 1.5rem; margin: 1.5rem 0; }
 .gameover-stat { display: flex; flex-direction: column; align-items: center; gap: 0.25rem; }
 .gameover-stat mat-icon { color: color-mix(in srgb, var(--rh-ink) 50%, transparent); }

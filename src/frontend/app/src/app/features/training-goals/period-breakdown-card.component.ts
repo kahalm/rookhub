@@ -1,5 +1,5 @@
 import { Component, Input, OnChanges, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { CommonModule, formatDate } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
@@ -10,6 +10,7 @@ import {
   parseYmd, periodBounds, shiftAnchor, sumBreakdown, breakdownRows,
 } from './breakdown.util';
 import { formatDuration } from './duration.util';
+import { pctLocale } from '../../shared/format/pct';
 
 /**
  * Karte-Fragment „umschaltbare Perioden-Aufschlüsselung" (Tag/Woche/Monat/Jahr/Gesamt + Durchschalten).
@@ -113,15 +114,11 @@ export class PeriodBreakdownCardComponent implements OnChanges {
   private formatPeriodLabel(start: string, end: string): string {
     const lang = this.translate.currentLang() || this.translate.getFallbackLang() || 'en';
     const fmt = (s: string, opts: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat(lang, opts).format(parseYmd(s));
+    const date = (s: string, format = 'mediumDate') => formatDate(parseYmd(s), format, pctLocale(lang));   // wie die Tabelle darunter
     // d12: „Gesamt“ nennt den tatsächlichen Zeitraum (erster Tag mit Daten – heute), nicht noch einmal das Wort des Umschalters.
-    if (this.period === 'all') {
-      const opts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' };
-      return start === end ? fmt(start, opts) : `${fmt(start, opts)} – ${fmt(end, opts)}`;
-    }
-    if (this.period === 'day') return fmt(start, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' });
-    if (this.period === 'week') {
-      return `${fmt(start, { day: 'numeric', month: 'short' })} – ${fmt(end, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-    }
+    if (this.period === 'all') return start === end ? date(start) : `${date(start)} – ${date(end)}`;
+    if (this.period === 'day') return `${date(start, 'EEE')}, ${date(start)}`;
+    if (this.period === 'week') return `${date(start)} – ${date(end)}`;
     if (this.period === 'month') return fmt(start, { year: 'numeric', month: 'long' });
     return fmt(start, { year: 'numeric' }); // year
   }

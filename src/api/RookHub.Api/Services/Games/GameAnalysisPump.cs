@@ -17,6 +17,9 @@ namespace RookHub.Api.Services.Games;
 /// </summary>
 internal sealed class GameAnalysisPump
 {
+    /// <summary>Wortlaut übersetzt die Oberfläche (<c>job-error.util.ts</c>, Wache <c>JobErrorTextTests</c>).</summary>
+    internal const string NoEngineError = "Keine Hintergrund-Engine konfiguriert";
+
     private readonly AppDbContext _db;
     private readonly AnalysisJobService _jobs;
     private readonly ILogger _logger;
@@ -355,7 +358,7 @@ internal sealed class GameAnalysisPump
             catch (NoBackgroundEngineException)
             {
                 analysis.Status = GameAnalysisStatus.Failed;
-                analysis.LastError = "Keine Hintergrund-Engine konfiguriert";
+                analysis.LastError = NoEngineError;
                 return true;
             }
             catch (InvalidOperationException)

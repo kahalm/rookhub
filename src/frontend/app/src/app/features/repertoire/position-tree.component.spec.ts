@@ -2,6 +2,7 @@ import { PositionTreeComponent } from './position-tree.component';
 import { TestBed } from '@angular/core/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
+import { setSanNotation } from '../../shared/chess/san-notation';
 import { PositionTreeNode } from '../../core/repertoire.service';
 
 describe('PositionTreeComponent', () => {
@@ -59,6 +60,19 @@ describe('PositionTreeComponent', () => {
     expect(c.movePrefix(0)).toBe('2…');          // 2… c5
     expect(c.movePrefix(1)).toBe('3.');
     expect(c.movePrefix(2)).toBe('');
+  });
+
+  it('mit Figurensymbolen: Nummer und Zug im aria-label ohne Leerzeichen (DESIGN 5.14)', () => {
+    TestBed.configureTestingModule({ imports: [PositionTreeComponent], providers: [provideNoopAnimations(), provideTranslateService()] });
+    setSanNotation('figurine');
+    try {
+      const f = TestBed.createComponent(PositionTreeComponent);
+      f.componentRef.setInput('nodes', [node('c5')]);
+      f.componentRef.setInput('startMoveNumber', 2);
+      f.componentRef.setInput('blackToMove', true);
+      f.detectChanges();
+      expect((f.nativeElement as HTMLElement).querySelector('.pt-move')!.getAttribute('aria-label')).toBe('2…c5');
+    } finally { setSanNotation('language'); }
   });
 
   it('a move click plays the path when a board listens, otherwise it toggles', () => {

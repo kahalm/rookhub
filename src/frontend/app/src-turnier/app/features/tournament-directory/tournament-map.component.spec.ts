@@ -4,7 +4,11 @@ import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
+import { coarseRuleFor } from '@rh/testing/coarse-pointer-rules';
 import { setDarkTheme, textContrast } from '@rh/testing/contrast';
+import { setEinkActive } from '@rh/core/eink';
+import { expectEdgeInFront } from '@rh/testing/eink-dialog';
+import { inFrame } from '@rh/testing/phone-frame';
 import { MapView, TournamentMapComponent } from './tournament-map.component';
 import { DirectoryEntry } from './tournament-directory.model';
 
@@ -191,14 +195,15 @@ describe('TournamentMapComponent', () => {
    * Die Punkte liegen auf einer Leinwand (`preferCanvas`), es gibt sie also NICHT als eigene
    * DOM-Knoten — der Klick muss an die richtige Pixelstelle. Deshalb setzen die Tests den
    * Mittelpunkt auf dieselben Koordinaten wie das Turnier: dann liegt der Punkt genau mittig.
+   * `above` klickt so viele Pixel darueber, also in den Kopf des Pins.
    */
-  function clickCentre(): void {
+  function clickCentre(above = 0): void {
     const host: HTMLElement = fixture.nativeElement;
     const canvas = host.querySelector<HTMLCanvasElement>('canvas.leaflet-zoom-animated');
     expect(canvas).withContext('keine Zeichenfläche für die Punkte').not.toBeNull();
 
     const box = canvas!.getBoundingClientRect();
-    const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2, bubbles: true };
+    const at = { clientX: box.left + box.width / 2, clientY: box.top + box.height / 2 - above, bubbles: true };
     // Leaflet erkennt einen Klick erst nach mousedown/mouseup auf derselben Stelle.
     canvas!.dispatchEvent(new MouseEvent('mousedown', at));
     canvas!.dispatchEvent(new MouseEvent('mouseup', at));
@@ -522,15 +527,72 @@ describe('TournamentMapComponent', () => {
   it('offenes Popup: „Einfärben nach“ tritt zurück und kommt danach wieder; mit E-Ink (unter der Karte) bleibt es', () => {
     centredOn(entry('1', 47.2178, 11.6411, 'Region'), entry('2', 47.2178, 11.6411, 'Region'));
     const chrome = () => { fixture.detectChanges(); return getComputedStyle(fixture.nativeElement.querySelector('.map-chrome')).visibility; };
+    const open = (): boolean => { fixture.detectChanges(); return fixture.nativeElement.querySelector('.map-wrap').classList.contains('popup-open'); };
     expect(chrome()).toBe('visible');
+    expect(open()).toBeFalse();
     openGroupAtCentre();
     expect(chrome()).toBe('hidden');
+    expect(open()).withContext('am Handy weichen damit auch die Zoomknöpfe (d16)').toBeTrue();
     fixture.nativeElement.querySelector('.map-wrap').classList.add('eink');
     expect(chrome()).toBe('visible');
     fixture.nativeElement.querySelector('.map-wrap').classList.remove('eink');
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     (component as any).map.closePopup();
     expect(chrome()).toBe('visible');
+    expect(open()).toBeFalse();
+  });
+
+  // d16-t-karten-zoomknoepfe-ueber-popup
+  it('am Handy (390 px) verschwinden die Zoomknöpfe, solange ein Popup offen ist', async () => {
+    const frame = window.frameElement as HTMLElement | null;
+    if (!frame) pending('Karma läuft nicht im iframe');
+    centredOn(entry('1', 47.8, 13.04));
+    const zoom = () => { fixture.detectChanges(); return getComputedStyle(fixture.nativeElement.querySelector('.leaflet-control-zoom')).visibility; };
+    openPopupAtCentre();
+    expect(zoom()).withContext('breites Fenster').toBe('visible');
+    const prev = frame!.style.width;
+    try {
+      frame!.style.width = '390px';
+      await new Promise<void>(r => requestAnimationFrame(() => r()));
+      expect(zoom()).toBe('hidden');
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (component as any).map.closePopup();
+      expect(zoom()).toBe('visible');
+    } finally { frame!.style.width = prev; }
+  });
+
+  // d16-t-karten-popup-spitze-neben-pin: ab zwei Stellen (Kopfradius 13) nahm Leaflet den Klickpunkt statt des Ortes
+  it('Popup sitzt am Ort der Marke, auch beim Klick in den Kopf eines großen Bündels', () => {
+    centredOn(...Array.from({ length: 15 }, (_, i) => entry(String(i + 1), 47.2178, 11.6411, 'Region')));
+    clickCentre(18);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const at = (component as any).popupContent.openPopup?.getLatLng();
+    expect(at).withContext('kein Popup geöffnet').toBeTruthy();
+    expect(at.lat).toBeCloseTo(47.2178, 6);
+    expect(at.lng).toBeCloseTo(11.6411, 6);
+  });
+
+  // d16-t-karten-popup-fremde-schrift
+  it('Popup in der Schrift der Seite, nicht in Leaflets Helvetica', () => {
+    fixture.nativeElement.style.fontFamily = 'Roboto, sans-serif';
+    centredOn(entry('1', 47.8, 13.04));
+    const content = openPopupAtCentre().closest('.leaflet-popup-content')!;
+    expect(getComputedStyle(content).fontFamily).toBe(getComputedStyle(fixture.nativeElement).fontFamily);
+  });
+
+  // d16-t-karten-bedienelemente-tippziele
+  it('Finger: Schließkreuz, Zoomknöpfe und „Zurück“ 44 px; der Popup-Inhalt liegt nicht unter dem Kreuz', () => {
+    fakePointer(true);
+    mapWidth(344);
+    centredOn(entry('1', 47.8, 13.04));
+    for (const sel of ['.leaflet-popup-close-button', '.leaflet-bar a']) {
+      const rule = coarseRuleFor(sel);
+      expect([rule?.style.width, rule?.style.height]).withContext(sel).toEqual(['44px', '44px']);
+    }
+    expect(coarseRuleFor('.tm-group-back')?.style.minHeight).toBe('44px');
+    expect(coarseRuleFor('.leaflet-popup-content')?.style.marginRight).toBe('44px');
+    // linker Rand 20 + Inhalt + rechter Rand 44 passt samt autoPan-Abstand in die Karte
+    expect(20 + popupOptions(component)[0].maxWidth! + 44).toBeLessThanOrEqual(344 - 10);
   });
 
   it('lange Liste im Popup: Weiterscroll-Schatten am unteren Rand (d14)', () => {
@@ -538,6 +600,72 @@ describe('TournamentMapComponent', () => {
     const style = getComputedStyle(openGroupAtCentre().querySelector('.tm-group-list')!);
     expect(style.backgroundImage).toContain('radial-gradient');
     expect(style.backgroundAttachment).toBe('local, scroll');
+  });
+
+  it('E-Ink: harte Kante deckend vor der angeschnittenen Zeile, am Listenende verdeckt (d16)', () => {
+    centredOn(...Array.from({ length: 30 }, (_, i) => entry(String(i + 1), 47.2178, 11.6411, 'Region')));
+    const list = openGroupAtCentre().querySelector<HTMLElement>('.tm-group-list')!;
+    const first = () => list.querySelector('.tm-group-row')!.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    const before = [first(), list.offsetHeight];
+    setEinkActive(true);
+    try {
+      expect([first(), list.offsetHeight]).toEqual(before);
+      inFrame(fixture.nativeElement, 480, root => {
+        const box = root.querySelector<HTMLElement>('.tm-group-list')!;
+        root.replaceChildren(root.querySelector('.leaflet-popup-content-wrapper')!);   // ohne Kartenausschnitt, der es abschneidet
+        root.style.cssText = 'display: block; width: 300px';
+        expect(box.ownerDocument.defaultView!.getComputedStyle(box, '::before').backgroundColor).toBe('rgb(255, 255, 255)');
+        expectEdgeInFront(box);
+      }, 640);
+    } finally { setEinkActive(false); }
+  });
+
+  it('d16-t-eink2-karten-popup-rahmen / -schatten: weiß, 2 px schwarz als Innenschatten, gleich hoch; die Spitze schließt an', () => {
+    centredOn(entry('1', 47.2178, 11.6411));
+    const wrap = openPopupAtCentre().closest<HTMLElement>('.leaflet-popup-content-wrapper')!;
+    const tip = fixture.nativeElement.querySelector('.leaflet-popup-tip') as HTMLElement;
+    const height = wrap.offsetHeight;
+    expect(getComputedStyle(wrap).boxShadow).toContain('14px');
+    setEinkActive(true);
+    try {
+      for (const e of [wrap, tip]) {
+        expect(getComputedStyle(e).backgroundColor).withContext(e.className).toBe('rgb(255, 255, 255)');
+        expect(getComputedStyle(e).boxShadow).withContext(e.className).toBe('rgb(0, 0, 0) 0px 0px 0px 2px inset');
+      }
+      expect(wrap.offsetHeight).toBe(height);
+      // Ansatz der Spitze liegt auf der unteren Linie: ihre weiße Fläche überdeckt die 2 px dort.
+      expect(wrap.getBoundingClientRect().bottom - tip.parentElement!.getBoundingClientRect().top).toBeCloseTo(2, 1);
+    } finally { setEinkActive(false); }
+  });
+
+  it('d16-t-eink2-karte-zoomknoepfe-rahmen: Zoomknöpfe und Trennlinie 2 px schwarz, an der Zoomgrenze gestrichelt', () => {
+    centredOn(entry('1', 47.8, 13.04));
+    const bar = fixture.nativeElement.querySelector('.leaflet-bar') as HTMLElement;
+    const [plus, minus] = Array.from(bar.querySelectorAll('a'));
+    expect(getComputedStyle(plus).borderBottomWidth).toBe('1px');
+    setEinkActive(true);
+    try {
+      const b = getComputedStyle(bar), p = getComputedStyle(plus);
+      expect([b.borderTopWidth, b.borderTopStyle, b.borderTopColor, b.boxShadow]).toEqual(['2px', 'solid', 'rgb(0, 0, 0)', 'none']);
+      expect([p.borderBottomWidth, p.borderBottomColor]).toEqual(['2px', 'rgb(0, 0, 0)']);
+      minus.classList.add('leaflet-disabled');
+      const m = getComputedStyle(minus);
+      expect([m.color, m.backgroundColor, m.outlineStyle, m.outlineWidth]).toEqual(['rgb(51, 51, 51)', 'rgb(255, 255, 255)', 'dashed', '2px']);
+      expect(p.outlineStyle).toBe('none');
+    } finally { setEinkActive(false); }
+  });
+
+  it('d16-t-eink2-karten-popup-rahmen: Kurzhinweis am Pin mit 2-px-Rahmen statt Schatten', () => {
+    centredOn(entry('1', 47.8, 13.04));
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (component as any).markerLayer.getLayers()[0].openTooltip();
+    const tip = fixture.nativeElement.querySelector('.leaflet-tooltip') as HTMLElement;
+    setEinkActive(true);
+    try {
+      const cs = getComputedStyle(tip);
+      expect([cs.borderTopWidth, cs.borderTopColor, cs.boxShadow]).toEqual(['2px', 'rgb(0, 0, 0)', 'none']);
+      expect(getComputedStyle(tip, '::before').borderTopColor).toBe('rgb(0, 0, 0)');
+    } finally { setEinkActive(false); }
   });
 
   // d15-t-karten-popup-hoeher-als-karte: auf der 269 px hohen Karte (Boox 200 %) ragte das Popup oben und unten hinaus

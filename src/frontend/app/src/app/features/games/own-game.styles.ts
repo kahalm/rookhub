@@ -45,7 +45,8 @@ export const OWN_GAME_STYLES = `
       .own .grip { position: absolute; top: 0; bottom: 0; left: calc(var(--boards) + 4px); }
       /* Rechts immer so hoch wie links: viele Varianten brauchen Platz. Liste und Reiter-Inhalt zählen für die Höhe nicht. */
       .own .moves-section { grid-area: list; align-self: stretch; height: auto; min-height: 220px; contain: size; }
-      .own .side-section { display: flex; grid-area: tabs; max-height: none; overflow: visible; padding: 0; }
+      .own .side-section { display: flex; grid-area: tabs; max-height: none; overflow: visible; padding: 0; margin-right: 0; }
+      .own .side-section > * { max-width: none; }
       .own .body > .side-section.open { grid-row: 2 / -1; align-self: stretch; min-height: 264px; contain: size; }
       .own .side-section.open > .study-tabs { flex: 1; min-height: 0; }
     }

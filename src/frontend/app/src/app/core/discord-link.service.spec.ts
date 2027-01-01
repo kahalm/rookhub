@@ -86,7 +86,7 @@ describe('DiscordLinkService', () => {
       svc.confirmAndLink(TOKEN).subscribe(o => outcome = o);
       expect(ask).not.toHaveBeenCalled();           // erst die bestehende Verknüpfung lesen
       profile();
-      expect(ask).toHaveBeenCalledWith('profile.discord.confirmLink', { discord: 'fremder_jürgen' });
+      expect(ask).toHaveBeenCalledWith('profile.discord.confirmLink', { discord: 'fremder_jürgen' }, { confirm: 'profile.discord.link' });
       http.expectNone('/api/profile/discord/link');
       expect(outcome).toBe('declined');
     });
@@ -114,7 +114,7 @@ describe('DiscordLinkService', () => {
     it('ohne Namen im Token zeigt die Rückfrage die Discord-ID', () => {
       svc.confirmAndLink(botToken({ id: '4711', exp: 9999999999 })).subscribe();
       profile();
-      expect(ask).toHaveBeenCalledWith('profile.discord.confirmLink', { discord: '4711' });
+      expect(ask).toHaveBeenCalledWith('profile.discord.confirmLink', { discord: '4711' }, { confirm: 'profile.discord.link' });
       http.expectOne('/api/profile/discord/link').flush({});
     });
 
@@ -158,7 +158,7 @@ describe('DiscordLinkService', () => {
       svc.confirmAndLink(TOKEN).subscribe(o => outcome = o);
       profile('1234', 'mein_discord');
       expect(ask).toHaveBeenCalledOnceWith('profile.discord.confirmLinkReplace',
-        { discord: 'fremder_jürgen', current: 'mein_discord' });
+        { discord: 'fremder_jürgen', current: 'mein_discord' }, { confirm: 'profile.discord.link' });
       http.expectNone('/api/profile/discord/link');
       expect(outcome).toBe('declined');
     });
@@ -167,7 +167,7 @@ describe('DiscordLinkService', () => {
       svc.confirmAndLink(TOKEN).subscribe();
       profile('1234', null);
       expect(ask).toHaveBeenCalledOnceWith('profile.discord.confirmLinkReplace',
-        { discord: 'fremder_jürgen', current: '1234' });
+        { discord: 'fremder_jürgen', current: '1234' }, { confirm: 'profile.discord.link' });
       http.expectOne('/api/profile/discord/link').flush({});
     });
 
@@ -177,7 +177,7 @@ describe('DiscordLinkService', () => {
       svc.confirmAndLink(TOKEN).subscribe(o => outcome = o);
       http.expectOne(r => r.method === 'GET' && r.url === '/api/profile')
         .flush({ message: 'boom' }, { status: 503, statusText: 'Unavailable' });
-      expect(ask).toHaveBeenCalledOnceWith('profile.discord.confirmLink', { discord: 'fremder_jürgen' });
+      expect(ask).toHaveBeenCalledOnceWith('profile.discord.confirmLink', { discord: 'fremder_jürgen' }, { confirm: 'profile.discord.link' });
       http.expectNone('/api/profile/discord/link');
       expect(outcome).toBe('declined');
     });
@@ -199,7 +199,7 @@ describe('DiscordLinkService', () => {
     svc.stash(TOKEN);
     svc.consumeStashed();
     profile();
-    expect(ask).toHaveBeenCalledWith('profile.discord.confirmLink', { discord: 'fremder_jürgen' });
+    expect(ask).toHaveBeenCalledWith('profile.discord.confirmLink', { discord: 'fremder_jürgen' }, { confirm: 'profile.discord.link' });
     const req = http.expectOne('/api/profile/discord/link');
     expect(req.request.body).toEqual({ token: TOKEN });
     req.flush({});

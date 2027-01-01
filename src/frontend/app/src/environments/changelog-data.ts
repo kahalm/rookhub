@@ -11,6 +11,318 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.249.0', date: '2027-01-01', changes: [
+      {
+        en: 'Move numbers are written the same way everywhere, without a space: “1.e4 e5 2.Nf3”, and “1…e5” for a single move by Black. This now also applies to engine lines, move comparisons, puzzle and course solutions, the repertoire, e-books, the endgame trainer, the comment search and LeagueHub. PGN export and “Copy PGN” keep the PGN standard.',
+        de: 'Zugnummern stehen überall gleich, ohne Leerzeichen: „1.e4 e5 2.Sf3“, ein einzelner schwarzer Zug als „1…e5“. Das gilt jetzt auch für Engine-Linien, Zugvergleiche, Puzzle- und Kurslösungen, das Repertoire, E-Books, den Endspieltrainer, die Kommentarsuche und den LeagueHub. PGN-Export und „PGN kopieren“ bleiben beim PGN-Standard.',
+      },
+      {
+        en: 'The “In brief” retelling of a game: texts written before 1.248.0 could name a move that was never played. Such a text is now rewritten in the background when you open your own game; the old text stays until the new one is there.',
+        de: '„Kurz erzählt“: Texte von vor 1.248.0 konnten einen Zug nennen, der nie gespielt wurde. Ein solcher Text wird jetzt im Hintergrund neu geschrieben, sobald du deine Partie öffnest; bis der neue da ist, bleibt der alte stehen.',
+      },
+      {
+        en: 'One dash in all texts and all languages: the en dash with spaces (“ – ”) instead of a mix of two different dashes, on all five sites, in e-mails, error messages and link previews.',
+        de: 'Ein Gedankenstrich in allen Texten und allen Sprachen: der Halbgeviertstrich mit Leerzeichen („ – “) statt zweier verschiedener Striche, auf allen fünf Oberflächen, in Mails, Fehlermeldungen und Link-Vorschauen.',
+      },
+      {
+        en: 'E-ink mode: boards narrower than 340 px show no coordinates, so the file letters no longer touch the pieces (for example on a worksheet at 200 % UI size).',
+        de: 'E-Ink-Modus: Bretter unter 340 px Breite zeigen keine Koordinaten mehr, die Linienbuchstaben stoßen also nicht mehr an die Figuren (zum Beispiel im Aufgabenblatt bei 200 % UI-Größe).',
+      },
+      {
+        en: 'Public home page: “Create account” in the top bar is outlined there and “Log in” has no fill on phones, so the large button in the page header is the only filled one.',
+        de: 'Öffentliche Startseite: „Konto anlegen“ in der Kopfleiste ist dort umrandet und „Anmelden“ am Handy ohne Füllung, der große Knopf im Seitenkopf ist damit der einzige gefüllte.',
+      },
+    ],
+  },
+  {
+    version: '1.248.0', date: '2027-01-01', changes: [
+      {
+        en: 'Second design review of all five sites (RookHub, tournament site, KidHub, LeagueHub, ClubHub): 534 corrections to spacing, alignment, wording, touch targets, empty and error states, on phones and tablets, in the light theme, on e-ink readers and in English.',
+        de: 'Zweite Design-Durchsicht aller fünf Oberflächen (RookHub, Turnierseite, KidHub, LeagueHub, ClubHub): 534 Korrekturen an Abständen, Ausrichtung, Beschriftungen, Tippzielen, Leer- und Fehlerzuständen, am Handy und Tablet, im hellen Design, auf E-Ink-Lesern und auf Englisch.',
+      },
+      {
+        en: 'Fixed along the way: in the repertoire trainer the move list gave away the solution after a wrong move; EPUB books briefly showed 0 % when opened and could overwrite the saved reading position; “also good” counted a mate one move short; the list of analysis rooms counted half-moves wrongly; on the tournament map the window of a pin pointed next to its place when many tournaments shared it; a live board opened in full screen sometimes showed the move list from the start; the LeagueHub import suggested wrong players when a game only named the club.',
+        de: 'Dabei behoben: Im Repertoire-Trainer verriet die Zugliste nach einem falschen Zug die Lösung; EPUB-Bücher zeigten beim Öffnen kurz 0 % und konnten den gespeicherten Lesestand überschreiben; „auch gut“ zählte ein Matt um einen Zug zu kurz; die Liste der Analyseräume zählte Halbzüge falsch; auf der Turnierkarte zeigte das Fenster eines Pins neben seinen Ort, wenn dort viele Turniere lagen; ein Live-Brett im Vollbild zeigte die Zugliste manchmal vom Anfang; der LeagueHub-Import schlug falsche Spieler vor, wenn in einer Partie nur der Vereinsname stand.',
+      },
+      {
+        en: 'More uniform: moves by Black read “1…e5” on the analysis board, in analysis rooms and in engine lines; after a loading error the button is called “Try again” everywhere; game analysis has the same move bar as the other boards; sub-pages carry the back arrow next to the title; help, duels and game reviews show plain symbols instead of emoji; puzzle “tags” are called “themes”; “Take photo” is only offered on phones and tablets; a failed analysis job states its reason in your language.',
+        de: 'Einheitlicher: Züge von Schwarz stehen am Analysebrett, im Analyseraum und in den Engine-Linien als „1…e5“; nach einem Ladefehler heißt der Knopf überall „Erneut versuchen“; die Partie-Analyse hat dieselbe Zugleiste wie die anderen Bretter; Unterseiten tragen den Zurück-Pfeil neben dem Titel; Hilfe, Duelle und Auswertungen zeigen schlichte Symbole statt Emojis; „Tags“ der Puzzles heißen „Themen“; „Foto aufnehmen“ gibt es nur am Handy und Tablet; ein gescheiterter Analyseauftrag nennt den Grund in deiner Sprache.',
+      },
+      {
+        en: 'E-ink mode: boxes, filters, chips and move buttons have strong black frames instead of faint grey lines; form fields with an error show a thick frame and a warning sign; a clear black edge shows that a list continues; locked switches and buttons have dashed borders; promoting a pawn no longer greys out the board; secondary text is dark and dividing lines are black on every page; a dialog always fits the screen, with its title and buttons in view.',
+        de: 'E-Ink-Modus: Kästen, Filter, Chips und Zugknöpfe haben kräftige schwarze Rahmen statt blasser grauer Linien; fehlerhafte Formularfelder zeigen einen dicken Rahmen und ein Warnzeichen; eine klare schwarze Kante zeigt, dass eine Liste weitergeht; gesperrte Schalter und Knöpfe sind gestrichelt umrandet; beim Umwandeln eines Bauern legt sich kein grauer Schleier mehr über das Brett; Nebentexte sind auf jeder Seite dunkel und Trennlinien schwarz; ein Dialog passt immer ins Fenster, Titel und Knöpfe bleiben sichtbar.',
+      },
+      {
+        en: 'LeagueHub: input fields have clearly visible borders; buttons, tabs and links on tablets are as large as on phones; a game that already exists at import offers “Open game” instead of an internal number; game lengths count full moves; the season report no longer lists “bye” as a team and numbers the opening moves. Tournament site: a back arrow leads from a tournament to the calendar, the map controls are easy to hit with a finger, and days of neighbouring months are readable. KidHub: missing stars appear as outlines. ClubHub: the training diary shows short dates such as “Fri 25.09.2026”.',
+        de: 'LeagueHub: Eingabefelder haben deutlich sichtbare Rahmen; Knöpfe, Reiter und Links sind am Tablet so groß wie am Handy; ist eine Partie beim Import schon vorhanden, führt „Partie öffnen“ zu ihr statt einer internen Nummer; Partielängen zählen ganze Züge; der Saisonbericht führt „spielfrei“ nicht mehr als Mannschaft und nummeriert die Eröffnungszüge. Turnierseite: Ein Pfeil führt vom Turnier zurück zum Kalender, die Bedienelemente der Karte sind mit dem Finger gut zu treffen, Tage der Nachbarmonate sind lesbar. KidHub: Fehlende Sterne stehen als Umriss da. ClubHub: Das Trainingstagebuch zeigt das Datum kurz, zum Beispiel „Fr 25.09.2026“.',
+      },
+      {
+        en: 'Internal: with a changed UI size the UI sweep (tools/ui-sweep) now also photographs a page in scrolled strips as soon as it is taller than one screen, because the full-page picture of about every fifth such page was blank below the first screen. Its step for the tournament map zooms out when the pins of an account lie at the edge of the map.',
+        de: 'Intern: Bei geänderter UI-Größe nimmt der UI-Sweep (tools/ui-sweep) eine Seite jetzt schon in gescrollten Streifen auf, sobald sie höher als ein Bildschirm ist, weil das Ganzseitenbild bei etwa jeder fünften solchen Seite unterhalb des ersten Bildschirms leer war. Sein Prüfschritt für die Turnierkarte zoomt heraus, wenn die Pins eines Kontos am Kartenrand liegen.',
+      },
+    ],
+  },
+  {
+    version: '1.247.0', date: '2027-01-01', changes: [
+      {
+        en: 'Guess the move, “Filter by position”: you can now play the moves directly on the board, including moves that are not in the list. If nobody played that exact order of moves, the filter looks for the position itself.',
+        de: 'Punktepartie, „Nach Stellung filtern“: Du kannst die Züge jetzt direkt auf dem Brett ziehen, auch solche, die nicht in der Liste stehen. Hat niemand genau diese Zugfolge gespielt, sucht der Filter nach der Stellung selbst.',
+      },
+      {
+        en: 'Training timer: in the stop dialog the gap between topic and note now matches the other fields.',
+        de: 'Trainings-Timer: Im Dialog zum Stoppen ist der Abstand zwischen Thema und Notiz jetzt so groß wie bei den anderen Feldern.',
+      },
+    ],
+  },
+  {
+    version: '1.246.1', date: '2027-01-01', changes: [
+      {
+        en: 'Internal: the UI sweep (tools/ui-sweep) compares its pictures with the previous run in small parallel batches and can continue an interrupted comparison. In one process the comparison of a full run had grown to 23 GB of memory.',
+        de: 'Intern: Der UI-Sweep (tools/ui-sweep) vergleicht seine Bilder in kleinen Teilstücken nebeneinander mit dem vorigen Lauf und setzt einen abgebrochenen Vergleich fort. In einem Prozess war der Vergleich eines Volllaufs auf 23 GB Speicher gewachsen.',
+      },
+    ],
+  },
+  {
+    version: '1.246.0', date: '2027-01-01', changes: [
+      {
+        en: 'Keyboard shortcuts: the keyboard icon in the top bar only appears while a key actually does something on the page, for puzzles only after solving. The menu entry and the ? key still work everywhere.',
+        de: 'Tastenkürzel: Das Tastatur-Symbol in der Leiste erscheint nur noch, solange auf der Seite wirklich eine Taste wirkt, bei Puzzles also erst nach dem Lösen. Der Menüeintrag und die Taste ? gehen weiter überall.',
+      },
+      {
+        en: 'Keyboard shortcuts: if no key works yet, the overview now says which ones will work later, for example after solving. It also lists keys that were missing so far, such as the space bar after a quiz answer in course puzzles, and the keys of the board in the e-book reader and of the score sheet editor.',
+        de: 'Tastenkürzel: Wirkt noch keine Taste, nennt die Übersicht jetzt, welche später gehen, zum Beispiel nach dem Lösen. Außerdem stehen bisher fehlende Tasten darin, etwa die Leertaste nach einer Quizantwort in Kursen und die Tasten am Brett im E-Book-Leser und beim Bearbeiten eines Partieformulars.',
+      },
+    ],
+  },
+  {
+    version: '1.245.8', date: '2026-12-31', changes: [
+      {
+        en: 'Confirmations: the confirm button now names the action everywhere, for example “Convert”, “Remove” or “Discard” instead of “OK”, also on the tournament site, LeagueHub and ClubHub.',
+        de: 'Rückfragen: Der Bestätigen-Knopf nennt jetzt überall die Handlung, zum Beispiel „Umwandeln“, „Entfernen“ oder „Verwerfen“ statt „OK“, auch auf der Turnierseite, im LeagueHub und im ClubHub.',
+      },
+      {
+        en: 'Training timer: the fields in the “Stop & save” dialog are evenly spaced.',
+        de: 'Trainings-Timer: Die Felder im Stopp-Dialog haben gleichmäßige Abstände.',
+      },
+      {
+        en: 'Puzzles: an address without a puzzle number, such as /puzzles/abc, now shows “Page not found” instead of a random puzzle.',
+        de: 'Puzzles: Eine Adresse ohne Puzzle-Nummer, etwa /puzzles/abc, zeigt jetzt „Seite nicht gefunden“ statt eines zufälligen Puzzles.',
+      },
+    ],
+  },
+  {
+    version: '1.245.7', date: '2026-12-31', changes: [
+      {
+        en: 'Courses: a study book without exercises can now be downloaded as lines or as a tree from the course list too, not only from the course page.',
+        de: 'Kurse: Ein Studienbuch ohne Aufgaben lässt sich jetzt auch in der Kursliste als Linien oder als Baum herunterladen, nicht nur auf der Kursseite.',
+      },
+    ],
+  },
+  {
+    version: '1.245.6', date: '2026-12-31', changes: [
+      {
+        en: 'Confirmation questions: the button now names what it does (“Discard”, “Remove”, “Stop sharing”) instead of just “OK”, for example in the training timer, for friends, favourites, worksheets, shared links and imports.',
+        de: 'Rückfragen: Der Knopf nennt jetzt, was er tut („Verwerfen“, „Entfernen“, „Teilen beenden“), statt nur „OK“, zum Beispiel beim Trainings-Timer, bei Freunden, Favoriten, Aufgabenblättern, geteilten Links und Importen.',
+      },
+      {
+        en: 'Training timer: the unit “min” no longer sticks to the edge of the duration field.',
+        de: 'Trainings-Timer: Die Einheit „Min“ klebt nicht mehr am Rand des Felds „Dauer“.',
+      },
+    ],
+  },
+  {
+    version: '1.245.5', date: '2026-12-31', changes: [
+      {
+        en: 'Analysis board: “Back” is now at the front of the header instead of a wide bar above the engine. A link with an unreadable position says so instead of silently showing the starting position.',
+        de: 'Analysebrett: „Zurück“ steht jetzt vorn im Kopf statt als breiter Balken über der Engine. Ein Link mit einer unlesbaren Stellung sagt das, statt wortlos die Grundstellung zu zeigen.',
+      },
+      {
+        en: 'Analysis jobs: the target depth field is no longer empty for jobs with an unusual depth, and the list of engines shows their full names.',
+        de: 'Analyse-Aufträge: Das Feld „Zieltiefe“ ist bei Aufträgen mit unüblicher Tiefe nicht mehr leer, und die Liste der Engines zeigt die vollen Namen.',
+      },
+      {
+        en: 'Profile: the “Background” boxes of your Lichess engines are lined up in one column.',
+        de: 'Profil: Die Kästchen „Hintergrund“ deiner Lichess-Engines stehen untereinander in einer Spalte.',
+      },
+      {
+        en: 'Reconstruct a game: a position no longer shows two different move numbers.',
+        de: 'Partie rekonstruieren: Eine Stellung zeigt nicht mehr zwei verschiedene Zugnummern.',
+      },
+      {
+        en: 'Courses: lines without a title no longer read “1 1” in the list. Training goals: the other fields keep their height when the amount is out of range.',
+        de: 'Kurse: Linien ohne Titel heißen in der Liste nicht mehr „1 1“. Trainingsziele: Die übrigen Felder behalten ihre Höhe, wenn die Menge nicht passt.',
+      },
+    ],
+  },
+  {
+    version: '1.245.4', date: '2026-12-31', changes: [
+      {
+        en: 'Training goals: an offline activity with 0, no or too many minutes is no longer saved as a different value; the field states the allowed range. The list of activity types shows the full names, and Enter saves.',
+        de: 'Trainingsziele: Eine Offline-Aktivität mit 0, ohne oder mit zu vielen Minuten wird nicht mehr still mit einem anderen Wert gespeichert, das Feld nennt den erlaubten Bereich. Die Liste der Arten zeigt die vollen Namen, und Enter speichert.',
+      },
+      {
+        en: 'Training timer: the “Stop & save” dialog no longer cuts off its fields on the right, and the topic field is labelled correctly.',
+        de: 'Trainings-Timer: Im Fenster „Timer stoppen & speichern“ sind die Felder rechts nicht mehr abgeschnitten, und das Feld für das Thema ist richtig beschriftet.',
+      },
+      {
+        en: 'Guess the move: the “Filter by position” window keeps its width, its FEN field is ready for typing at once, and numbers of games are written with separators (“130,544”) and in the singular where needed. The PGN upload window no longer changes its width either.',
+        de: 'Punktepartie: Das Fenster „Nach Stellung filtern“ behält seine Breite, in das FEN-Feld lässt sich sofort tippen, und Partienzahlen stehen mit Tausenderpunkt („130.544“) und bei einer Partie in der Einzahl. Auch das Fenster zum Hochladen von PGN ändert seine Breite nicht mehr.',
+      },
+      {
+        en: 'Courses: clicking the name of a chapter opens it, not only the arrow. Autoplay is switched off for positions without moves.',
+        de: 'Kurse: Ein Klick auf den Kapitelnamen klappt das Kapitel auf, nicht nur der Pfeil. „Automatisch abspielen“ ist bei Stellungen ohne Züge ausgeschaltet.',
+      },
+      {
+        en: 'KidHub: no more pale strip on the right edge of short pages.',
+        de: 'KidHub: Auf kurzen Seiten steht rechts kein heller Streifen mehr.',
+      },
+    ],
+  },
+  {
+    version: '1.245.3', date: '2026-12-31', changes: [
+      {
+        en: 'Going back to a list (browser or arrow in the app) returns you to the place you left, even if the list loads slowly.',
+        de: 'Beim Zurückgehen zu einer Liste (Browser oder Pfeil in der App) stehst du wieder an der Stelle, die du verlassen hast, auch wenn die Liste langsam lädt.',
+      },
+      {
+        en: 'The page no longer jumps sideways when a dialog opens or a page is short. Several dialogs no longer show a scroll bar without need.',
+        de: 'Die Seite springt nicht mehr zur Seite, wenn sich ein Dialog öffnet oder eine Seite kurz ist. Mehrere Dialoge zeigen keine unnötige Rollleiste mehr.',
+      },
+      {
+        en: 'Upload PGN: a game pasted as a single line is read correctly. After a correction you can try again in the same dialog.',
+        de: 'PGN hochladen: Eine Partie, die in einer einzigen Zeile eingefügt wird, wird richtig gelesen. Nach einer Korrektur kannst du es im selben Dialog noch einmal versuchen.',
+      },
+      {
+        en: 'Analysis board: impossible positions are rejected with a reason, and the position editor scrolls into view when you open it.',
+        de: 'Analysebrett: Unmögliche Stellungen werden mit Begründung abgelehnt, und der Stellungseditor rückt beim Öffnen ins Bild.',
+      },
+      {
+        en: 'Courses: when you paste positions, the result comes into view, lines that could not be read stay in the field for correction, and an empty board is no longer accepted. The comment on a pasted position now appears when you browse the lines.',
+        de: 'Kurse: Beim Einfügen von Stellungen rückt das Ergebnis ins Bild, nicht lesbare Zeilen bleiben zum Korrigieren im Feld, und ein leeres Brett wird nicht mehr angenommen. Der Kommentar einer eingefügten Stellung steht jetzt auch beim Durchsehen der Linien.',
+      },
+      {
+        en: 'Games: the “Moves” column counts full moves. Calendars and decimal numbers follow the language of the app.',
+        de: 'Partien: Die Spalte „Züge“ zählt ganze Züge. Kalender und Dezimalzahlen folgen der Sprache der App.',
+      },
+      {
+        en: 'Lessons: long texts are easier to read, the raw quote is folded away, and in the notebook the game filter only offers games of the chosen type.',
+        de: 'Trainerstunden: Lange Texte sind besser lesbar, das Rohzitat ist zugeklappt, und im Notizbuch bietet der Partiefilter nur Partien der gewählten Art an.',
+      },
+      {
+        en: 'Tournament site: the radius of a saved search is shown correctly, “My tournaments” shows rating changes with decimals, and dates come from the tournament calendar where available.',
+        de: 'Turnierseite: Der Umkreis einer gespeicherten Suche wird richtig angezeigt, „Meine Turniere“ zeigt Wertungsänderungen mit Nachkommastellen, und Termine kommen, wo vorhanden, aus dem Turnierkalender.',
+      },
+      {
+        en: 'Reconstruct a game: if a gap cannot be closed, the message now also names an impossible move before it as a cause. “Position from image” closes with Escape as long as no image has been chosen. In the e-book reader, a page number beyond the end goes to the last page.',
+        de: 'Partie rekonstruieren: Lässt sich eine Lücke nicht schließen, nennt der Hinweis nun auch einen unmöglichen Zug davor als Ursache. „Stellung aus Bild“ schließt mit Escape, solange kein Bild gewählt ist. Im E-Book-Leser führt eine zu große Seitenzahl zur letzten Seite.',
+      },
+      {
+        en: 'E-books: the upload dialog closes with Escape as long as nothing has been entered. A notification about a single new tournament reads correctly.',
+        de: 'E-Books: Der Dialog zum Hochladen schließt mit Escape, solange nichts eingegeben ist. Die Benachrichtigung über ein einzelnes neues Turnier ist richtig formuliert.',
+      },
+      {
+        en: 'Course comments no longer show a space between a move and the comma after it. In the list of maxims, chapter and position in the book are separated.',
+        de: 'In Kurs-Kommentaren steht kein Leerzeichen mehr zwischen einem Zug und dem Komma danach. Bei den Merksätzen sind Kapitel und Stelle im Buch getrennt.',
+      },
+      {
+        en: 'Friends: a search without results says so, and people you are already friends with, or have already asked, no longer show an “add” button.',
+        de: 'Freunde: Eine Suche ohne Treffer sagt das jetzt, und bei Personen, mit denen du schon befreundet bist oder denen du schon eine Anfrage geschickt hast, steht kein Knopf zum Hinzufügen mehr.',
+      },
+    ],
+  },
+  {
+    version: '1.245.2', date: '2026-12-31', changes: [
+      {
+        en: 'Internal: the UI sweep (tools/ui-sweep) writes every finished shot to a run log and can continue an interrupted run with “--resume” instead of starting over.',
+        de: 'Intern: Der UI-Sweep (tools/ui-sweep) schreibt jede fertige Aufnahme in ein Laufprotokoll und setzt einen abgebrochenen Lauf mit „--resume“ fort, statt neu zu beginnen.',
+      },
+    ],
+  },
+  {
+    version: '1.245.1', date: '2026-12-31', changes: [
+      {
+        en: 'Reconstruct a game: the move field accepts moves in your language (for example “Sf3” in German), as its own example suggests. Moves played on the board appear in the same notation.',
+        de: 'Partie rekonstruieren: Das Zugfeld nimmt Züge mit deutschen Buchstaben an („Sf3“), so wie es sein eigenes Beispiel zeigt. Am Brett gespielte Züge stehen dort in derselben Schreibweise.',
+      },
+      {
+        en: 'Endless mode: the clock starts only after you have chosen how to play. In a time race, time used to run out behind the dialog.',
+        de: 'Endlos-Modus: Die Uhr startet erst, wenn die Spielweise gewählt ist. Im Zeitrennen lief sie bisher schon hinter dem Fenster.',
+      },
+      {
+        en: 'Lessons: a text search now stays in the address, so going back from a lesson shows the results again. An empty search field ends the search.',
+        de: 'Trainerstunden: Die Textsuche steht jetzt in der Adresse, beim Zurückgehen aus einer Stunde sind die Treffer wieder da. Ein leeres Suchfeld beendet die Suche.',
+      },
+      {
+        en: 'Courses: opening the chapters of a course no longer stretches the card next to it, and the line list no longer scrolls sideways.',
+        de: 'Kurse: Beim Aufklappen der Kapitel wächst die Karte daneben nicht mehr mit, und die Linienliste rollt nicht mehr seitwärts.',
+      },
+      {
+        en: 'Puzzles: the hint for quiet moves is worded more neutrally, puzzle themes are translated everywhere, and the heart menu says what it does with the last puzzle.',
+        de: 'Puzzles: Der Tipp zu ruhigen Zügen ist neutraler formuliert, Puzzle-Themen sind überall übersetzt, und das Herz-Menü sagt, was mit dem letzten Puzzle geschieht.',
+      },
+      {
+        en: 'Opponent preparation: with the opening tree open, “Training lines” scrolls to the lines instead of opening them below the screen.',
+        de: 'Gegnervorbereitung: Bei offenem Eröffnungsbaum springt „Trainingslinien“ zu den Linien, statt sie unterhalb des Bildschirms zu öffnen.',
+      },
+      {
+        en: 'Tidied up: rating changes read “+12”, “−8” or “±0” everywhere, favourites are aligned to the left, and a run without mistakes no longer lists lives lost at “0”.',
+        de: 'Aufgeräumt: Wertungsänderungen heißen überall „+12“, „−8“ oder „±0“, Favoriten stehen linksbündig, und ein Lauf ohne Fehler nennt keine verlorenen Leben bei „0“ mehr.',
+      },
+    ],
+  },
+  {
+    version: '1.245.0', date: '2026-12-31', changes: [
+      {
+        en: 'Worksheets: “Empty sheet” is now the main button at the top of the page and asks for the name in a dialog.',
+        de: 'Aufgabenblätter: „Leeres Blatt“ ist jetzt der Hauptknopf oben auf der Seite und fragt den Namen in einem Fenster ab.',
+      },
+      {
+        en: 'Worksheets and e-books: the explanation under the title moved behind the info symbol next to the title.',
+        de: 'Aufgabenblätter und E-Books: Der Erklärsatz unter dem Titel steht jetzt hinter dem Info-Symbol am Titel.',
+      },
+      {
+        en: 'Comparing statistics with a friend: on wide screens accuracy and attempts per theme have their own columns; on phones a line explains the number in brackets.',
+        de: 'Statistik-Vergleich mit Freunden: Auf breiten Bildschirmen haben Genauigkeit und Versuche je Thema eigene Spalten; am Handy erklärt eine Zeile die Zahl in Klammern.',
+      },
+      {
+        en: '“RookHub worldwide”: on phones the continents sit in one row you can swipe, so the map starts higher up.',
+        de: '„RookHub weltweit“: Am Handy stehen die Erdteile in einer Zeile zum Wischen, die Karte beginnt dadurch weiter oben.',
+      },
+      {
+        en: 'Analysis board and analysis rooms: “Show evaluation” only appears while the engine is off or you analyse without an engine.',
+        de: 'Analysebrett und Analyseräume: „Bewertung zeigen“ erscheint nur noch, wenn die Engine aus ist oder ohne Engine analysiert wird.',
+      },
+      {
+        en: 'Small boards (200 to 300 px wide) show smaller coordinates that no longer cover the pieces; in the e-ink display they are left out at that size.',
+        de: 'Kleine Bretter (200 bis 300 px breit) zeigen kleinere Koordinaten, die keine Figuren mehr verdecken; in der E-Ink-Darstellung entfallen sie bei dieser Größe.',
+      },
+      {
+        en: 'Dialogs with three or more buttons stack them at full width on phones, the main action on top. The Woodpecker dialog for an expired cycle is wider on tablets and desktops.',
+        de: 'Fenster mit drei oder mehr Knöpfen zeigen sie am Handy untereinander in voller Breite, die Hauptaktion oben. Das Woodpecker-Fenster „Zeit ist um“ ist auf Tablet und Rechner breiter.',
+      },
+      {
+        en: 'Plans in a repertoire: in low windows, for example on an e-ink tablet, the slider and “Count side lines” fold behind a button, so the board starts higher up.',
+        de: 'Pläne im Repertoire: In niedrigen Fenstern, etwa am E-Ink-Tablet, stecken der Regler und „Nebenvarianten mitzählen“ hinter einem Knopf, das Brett beginnt dadurch weiter oben.',
+      },
+    ],
+  },
+  {
+    version: '1.244.1', date: '2026-12-31', changes: [
+      {
+        en: 'Fixed on the tournament site: with a live board in full screen, the question before jumping to the start or the end was visible but could not be clicked.',
+        de: 'Behoben auf der Turnierseite: Bei einem Live-Brett im Vollbild war die Rückfrage vor dem Sprung an den Anfang oder ans Ende zu sehen, ließ sich aber nicht anklicken.',
+      },
+      {
+        en: 'Saved games: the back arrow of a game leads to the tab you came from (All, Online, Over the board), including “Only my games”.',
+        de: 'Gespeicherte Partien: Der Zurück-Pfeil einer Partie führt wieder in die Lasche, aus der man kam (Alle, Online, Am Brett), auch mit „Nur meine Partien“.',
+      },
+      {
+        en: 'Analysis jobs show the move in your notation, and book games without player names no longer appear as “? – ?”.',
+        de: 'Analyse-Aufträge zeigen den Zug in deiner Schreibweise, und Partien aus Büchern ohne Spielernamen heißen nicht mehr „? – ?“.',
+      },
+    ],
+  },
+  {
     version: '1.244.0', date: '2026-12-31', changes: [
       {
         en: 'On the old address rookhub.oberschmid.homes a notice now points to rookhub.org. The button takes you to the same page there and keeps you logged in. The old address keeps working.',

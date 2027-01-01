@@ -892,7 +892,7 @@
   "id": "laeufer-bauern-andere-farbe",
   "text": "Hast du einen Läufer, stell die Bauern auf die andere Farbe; hat ihn der Gegner, auf seine.",
   "category": "Figuren",
-  "when": "Ein Spieler legt seine Bauern auf die Farbe seines einzigen Läufers fest (schlechter Läufer), oder er stellt sie (besonders vom König gestützte Freibauern) auf die Farbe, die der gegnerische Läufer nicht beherrscht — besonders beim Übergang ins Endspiel.",
+  "when": "Ein Spieler legt seine Bauern auf die Farbe seines einzigen Läufers fest (schlechter Läufer), oder er stellt sie (besonders vom König gestützte Freibauern) auf die Farbe, die der gegnerische Läufer nicht beherrscht – besonders beim Übergang ins Endspiel.",
   "textEn": "If you have a bishop, put your pawns on the opposite colour; if your opponent has one, on its colour.",
   "categoryEn": "Pieces",
   "whenEn": "A player fixes their pawns on the colour of their only bishop (bad bishop), or places them (especially passed pawns supported by the king) on the colour the enemy bishop does not control, particularly when heading into the endgame.",

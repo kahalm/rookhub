@@ -5,7 +5,7 @@ import {
 import { injectBoardLook } from '../board-look/inject-board-look';
 import { Chessground } from 'chessground';
 import { refreshBoundsOnPointerDown } from '../chess/chessground-bounds';
-import { BoardOverlayComponent, boardDimsTarget, snappedBoardWidth } from '../chess/board-overlay.component';
+import { BoardOverlayComponent, boardDimsTarget, markSmallBoard, snappedBoardWidth } from '../chess/board-overlay.component';
 import { Api } from 'chessground/api';
 import { Config } from 'chessground/config';
 import { Key } from 'chessground/types';
@@ -356,6 +356,7 @@ export class ChessBoardComponent implements AfterViewInit, OnChanges, OnDestroy 
    *  unter bzw. über den Figuren (d13-rk-minibrett-koordinaten); wo der Text Felder nennt, holt `--rh-mini-coords: flex` sie zurück. Im Brett-Vollbild wird neu gemessen, dort sind sie da. */
   private markMini(el: HTMLElement, width: number): void {
     el.classList.toggle('cg-mini', width < 200);
+    markSmallBoard(el, width);
     el.closest?.('.cb-fs-host')?.classList.toggle('cb-mini', width < 200);
   }
 

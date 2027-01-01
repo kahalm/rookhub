@@ -1,12 +1,17 @@
-import { Component } from '@angular/core';
+import { OverlayContainer } from '@angular/cdk/overlay';
+import { Component, inject } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { TestBed } from '@angular/core/testing';
-import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatButtonModule } from '@angular/material/button';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { CreateTokenDialogComponent } from '../features/profile/api-tokens.component';
 import { CalcEditionDialogComponent } from '../features/courses/calc-edition-dialog.component';
+import { expectEdgeInFront, expectEinkDialog } from '../testing/eink-dialog';
+import { inFrame } from '../testing/phone-frame';
 import { setEinkActive } from './eink';
 
 /** Reiner Text-Dialog (wie die Rückfrage): Titel + Inhalt ohne Formfeld. */
@@ -16,6 +21,36 @@ import { setEinkActive } from './eink';
   template: `<h2 mat-dialog-title>Titel</h2><mat-dialog-content><p class="txt">Nur Text.</p></mat-dialog-content>`,
 })
 class TextOnlyDialog {}
+
+/** Langer Inhalt und drei Knöpfe, einmal direkt im Dialog, einmal in einem Formular (Texteingabe, Raum anlegen). */
+@Component({
+  standalone: true,
+  imports: [MatDialogModule, MatButtonModule, NgTemplateOutlet],
+  template: `<h2 mat-dialog-title>Titel</h2>
+    @if (inForm) { <form><mat-dialog-content><div style="height: 900px">x</div></mat-dialog-content><mat-dialog-actions><ng-container [ngTemplateOutlet]="b" /></mat-dialog-actions></form> }
+    @else { <mat-dialog-content><div style="height: 900px">x</div></mat-dialog-content>
+      <mat-dialog-actions><button mat-button>A</button><button mat-stroked-button>B</button><button mat-flat-button>C</button></mat-dialog-actions> }
+    <ng-template #b><button mat-button>A</button><button mat-stroked-button>B</button><button mat-flat-button>C</button></ng-template>`,
+})
+class LongDialog { inForm = inject<boolean>(MAT_DIALOG_DATA); }
+
+@Component({
+  standalone: true,
+  imports: [MatDialogModule, MatButtonModule],
+  template: `<h2 mat-dialog-title>Titel</h2><mat-dialog-content class="rh-scroll-hint"><p>Kurz.</p></mat-dialog-content>
+    <mat-dialog-actions><button mat-button>A</button></mat-dialog-actions>`,
+})
+class ShortDialog {}
+
+/** Derselbe Dialog mit eigenem `display: block` am Wirt (Woodpecker, Konto sperren, Zurücksetzen-Link). */
+@Component({
+  standalone: true,
+  imports: [MatDialogModule, MatButtonModule],
+  template: `<h2 mat-dialog-title>Titel</h2><mat-dialog-content class="rh-scroll-hint"><div style="height: 900px">x</div></mat-dialog-content>
+    <mat-dialog-actions><button mat-button>A</button><button mat-stroked-button>B</button><button mat-flat-button>C</button></mat-dialog-actions>`,
+  styles: [':host { display: block; }'],
+})
+class BlockHostDialog {}
 
 /** Kopfzeile mit ✕ (Titel in einer Hülle wie die Endlos-Hilfe), einmal mit Formfeld. */
 @Component({
@@ -74,6 +109,50 @@ describe('styles.scss — Dialoge (d7)', () => {
     expect(l.top).withContext(`label ${l.top} / content ${c.top}`).toBeGreaterThanOrEqual(c.top - 0.5);
     expect(parseFloat(getComputedStyle(content).paddingTop)).toBe(8);
   }
+
+  it('d16: auch mit `:host { display: block }` rollt nur der Inhalt, der Titel bleibt stehen', async () => {
+    dialog.open(BlockHostDialog, { width: '560px', maxWidth: '94vw' });
+    await settle();
+    setEinkActive(true);
+    try {
+      for (const height of [640, 400]) inFrame(TestBed.inject(OverlayContainer).getContainerElement(), 480, root => {
+        expectEinkDialog(root, height);
+        expectEdgeInFront(root.querySelector('.mat-mdc-dialog-content')!);
+      }, height);
+    } finally { setEinkActive(false); }
+  });
+
+  it('d16: im E-Ink-Modus ist der Dialog gleich hoch, der Abstand vom Inhalt zu den Knöpfen derselbe', async () => {
+    dialog.open(ShortDialog, { width: '440px' });
+    await settle();
+    const gap = () => {
+      const s = lastSurface();
+      return s.querySelector('button')!.getBoundingClientRect().top - s.querySelector('p')!.getBoundingClientRect().bottom;
+    };
+    const before = gap();
+    setEinkActive(true);
+    try { expect(gap()).toBeCloseTo(before, 1); } finally { setEinkActive(false); }
+  });
+
+  for (const inForm of [false, true]) it(`kein Dialog höher als das Fenster, Knöpfe ganz sichtbar, nur der Inhalt rollt (Formular ${inForm})`, async () => {
+    dialog.open(LongDialog, { width: '560px', maxWidth: '94vw', data: inForm });
+    await settle();
+    for (const [width, height] of [[480, 640], [390, 500], [800, 360]]) {
+      inFrame(TestBed.inject(OverlayContainer).getContainerElement(), width, root => {
+        const where = `${width} × ${height}`;
+        const surface = root.querySelector<HTMLElement>('.mat-mdc-dialog-surface')!;
+        const s = surface.getBoundingClientRect();
+        expect(s.top).withContext(where).toBeGreaterThanOrEqual(15);
+        expect(s.bottom).withContext(where).toBeLessThanOrEqual(height - 15);
+        expect(surface.scrollHeight).withContext(where).toBeLessThanOrEqual(surface.clientHeight);
+        const content = root.querySelector<HTMLElement>('.mat-mdc-dialog-content')!;
+        expect(content.clientHeight).withContext(where).toBeGreaterThan(100);
+        const buttons = Array.from(root.querySelectorAll('.mat-mdc-dialog-actions button'));
+        expect(buttons.length).toBe(3);
+        for (const b of buttons) expect(b.getBoundingClientRect().bottom).withContext(where).toBeLessThanOrEqual(s.bottom - 8);
+      }, height);
+    }
+  });
 
   it('d7-rk-token-dialog-label-abgeschnitten: „Name*“ im Token-Dialog liegt ganz im Inhalt', async () => {
     const ref = dialog.open(CreateTokenDialogComponent, { width: '440px' });

@@ -61,10 +61,10 @@ export function openTreePlayerDialog(dialog: MatDialog, current: CurrentPlayer |
       <p class="hint">{{ (current?.role === 'model' ? 'repertoire.mergedTree.player.hintModel' : 'repertoire.mergedTree.player.hint') | translate }}</p>
     </mat-dialog-content>
     <mat-dialog-actions align="end">
+      <button mat-button mat-dialog-close>{{ 'common.cancel' | translate }}</button>
       @if (current) {
         <button mat-stroked-button type="button" class="everyone" mat-dialog-close="everyone">{{ 'repertoire.mergedTree.player.useEveryone' | translate }}</button>
       }
-      <button mat-button mat-dialog-close>{{ 'common.cancel' | translate }}</button>
     </mat-dialog-actions>
   `,
   styles: [`

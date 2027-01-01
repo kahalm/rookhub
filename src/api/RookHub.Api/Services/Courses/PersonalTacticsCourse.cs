@@ -225,8 +225,8 @@ public sealed class PersonalTacticsCourse(AppDbContext db, GameExercises exercis
             FileName = file, OwnerUserId = userId,
             DisplayName = german ? "Persönliche Taktiken" : "Personal tactics",
             Description = german
-                ? "Empfohlene Übungen aus deinen Partien — je Partie ein Kapitel."
-                : "Recommended exercises from your games — one chapter per game.",
+                ? "Empfohlene Übungen aus deinen Partien – je Partie ein Kapitel."
+                : "Recommended exercises from your games – one chapter per game.",
             Kind = BookKind.Puzzle, Themes = "tactics", Tags = "personal,tactics",
             ImportVersion = ImportPipeline.CurrentVersion, CreatedAt = now, UpdatedAt = now,
             Source = new BookSource(),   // Pflicht-Navigation (Tabellensplitting): kein Quell-PGN

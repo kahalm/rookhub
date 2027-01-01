@@ -155,7 +155,7 @@ describe('SharedGameComponent (Design-Runde d3)', () => {
     fixture.componentInstance.remove();
     expect(ask).toHaveBeenCalledWith('games.deleteConfirm');
     http.expectOne(r => r.method === 'DELETE' && r.url === '/api/games/4').flush(null);
-    expect(nav).toHaveBeenCalledWith(['/games']);
+    expect(nav).toHaveBeenCalledWith(['/games'], { queryParams: {} });
   });
 
   // d4-rk-engine-hinweis-jargon: ohne Engine nannte der Tooltip „eingeworfene Partien“ (Punktepartie-Text).

@@ -393,7 +393,7 @@ public class LeagueController : BaseApiController
     private Stream AdminBody(long limit) => RequestBodies.Unpacked(Request, limit);   // gemeinsam mit PrepController (R2-006)
 
     private ObjectResult UnpackedTooLarge(long limit) =>
-        StatusCode(StatusCodes.Status413PayloadTooLarge, new { message = $"entpackt größer als {limit / (1024 * 1024)} MB — bitte aufteilen" });
+        StatusCode(StatusCodes.Status413PayloadTooLarge, new { message = $"entpackt größer als {limit / (1024 * 1024)} MB – bitte aufteilen" });
 
     /// <summary>
     /// Eine fremde Partiesammlung einspielen (PGN, gern gzip mit <c>Content-Encoding: gzip</c>), z. B. die aus der

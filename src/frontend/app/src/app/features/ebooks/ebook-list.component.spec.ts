@@ -6,6 +6,9 @@ import { MatDialog } from '@angular/material/dialog';
 import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { Subject, firstValueFrom, of } from 'rxjs';
+import { inFrame } from '../../testing/phone-frame';
+import { parseColor, resolveColor } from '../../testing/contrast';
+import { GOLD_ICONS } from '../../shared/gold-icon/gold-icons';
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
@@ -67,6 +70,28 @@ describe('EbookListComponent', () => {
     expect(calls.at(-1)).toEqual(jasmine.objectContaining({ collection: 9, page: 1 }));
     c.closeCollection();
     expect(calls.at(-1)).toEqual(jasmine.objectContaining({ collection: null, page: 1 }));
+  });
+
+  it('„Zu Sammlung …“ meldet dem Dialog, ob ein gewähltes Buch schon in einer Sammlung steht (unbekannte Bücher: ja)', () => {
+    const c = make([book({ id: 1 }), book({ id: 2, collection: { id: 9, name: 'Zeitschrift', bookCount: 6 } })]);
+    const open = spyOn(TestBed.inject(MatDialog), 'open').and.callThrough();
+    for (const [ids, hasCollection] of [[[1], false], [[1, 2], true], [[1, 99], true]] as [number[], boolean][]) {
+      c.selected.set(new Set(ids));
+      c.assignCollectionSelected();
+      expect(open.calls.mostRecent().args[1]!.data).toEqual({ ebookIds: ids, hasCollection });
+    }
+  });
+
+  it('Beschriftungen „Sortierung“ und „Elo von“ haben Luft nach oben', () => {
+    const fixture = render([book()]);
+    const el = fixture.nativeElement as HTMLElement;
+    el.querySelector<HTMLButtonElement>('.eb-filter-toggle')!.click();
+    fixture.detectChanges();
+    for (const width of [390, 820]) inFrame(el, width, root => {
+      const r = (s: string) => root.querySelector(s)!.getBoundingClientRect();
+      expect(r('.eb-sort').top - r('.eb-search').bottom).withContext(width + ' Sortierung').toBeGreaterThanOrEqual(16);
+      expect(r('.eb-elo-field').top - r('#ebf-elo').bottom).withContext(width + ' Elo').toBeGreaterThanOrEqual(12);
+    });
   });
 
   it('Übersetzung (0.876.0): Buch vorziehen reiht es fürs Englische ein und meldet es', () => {
@@ -201,7 +226,7 @@ describe('EbookListComponent', () => {
     const c = make([book()]);
     const ru = book({ title: 'Учебник', language: 'ru', translatedTitles: { en: 'Textbook' } });
     expect(c.bookTitle(ru)).toBe('Textbook');
-    expect(c.bookTitleTooltip(ru)).toBe('Textbook — Учебник');
+    expect(c.bookTitleTooltip(ru)).toBe('Textbook – Учебник');
     expect(c.bookTitleTooltip(book({ title: 'Chess', language: 'en' }))).toBe('Chess');
   });
 
@@ -338,9 +363,30 @@ describe('EbookListComponent', () => {
     expect(style('button.eb-folder-title')).toEqual(style('a.eb-title'));
   });
 
-  it('d14: ohne Einleitungssatz (Gast) klebt der Kopf nicht am nächsten Block', () => {
-    const el = render([book()], {}, undefined, false).nativeElement as HTMLElement;
-    expect(getComputedStyle(el.querySelector('.header')!).marginBottom).toBe('8px');
+  it('d16: leere Bibliothek ohne Filter zeigt das Buch', () => {
+    const el = render([]).nativeElement as HTMLElement;
+    expect(el.querySelector('.eb-empty app-gold-icon path')!.getAttribute('d')).toBe(GOLD_ICONS.book.d);
+  });
+
+  it('d16: das Titelbild der Sammlung liegt auf derselben getönten Fläche wie das eines Buchs', () => {
+    const el = render([book({ id: 7, collectionStub: true, collection: { id: 3, name: 'Sammlung', bookCount: 14 } }), book({ id: 8 })]).nativeElement as HTMLElement;
+    const ground = (s: string) => getComputedStyle(el.querySelector(s)!).backgroundColor;
+    expect(ground('button.eb-cover.eb-folder')).toBe(ground('a.eb-cover'));
+    expect(ground('a.eb-cover')).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
+  it('d16: die Speicherzeile ist Sekundärtext ohne Abblenden (E-Ink #333)', () => {
+    const el = render([book()], { quotaLimitBytes: 300 * 1024 * 1024 }).nativeElement as HTMLElement;
+    const quota = getComputedStyle(el.querySelector('.eb-quota')!);
+    expect(quota.opacity).toBe('1');
+    expect(parseColor(quota.color)).toEqual(resolveColor('var(--mat-sys-on-surface-variant)'));
+  });
+
+  it('d14/d15: der Kopf klebt nicht am nächsten Block (Gast und angemeldet)', () => {
+    for (const loggedIn of [false, true]) {
+      const el = render([book()], {}, undefined, loggedIn).nativeElement as HTMLElement;
+      expect(getComputedStyle(el.querySelector('.header')!).marginBottom).toBe('8px');
+    }
   });
 
   it('0.877.0: Schlagwörter, Sprache und Elo nur hinter „Filter ▾“ (jede Breite), Zahl der aktiven Filter, Chips zugeklappt', () => {
@@ -415,10 +461,7 @@ describe('EbookListComponent', () => {
     // Der Lesen-Knopf trägt seinen Namen immer im aria-label (am Handy steht nur das Symbol).
     expect(el.querySelector('.eb-act')!.getAttribute('aria-label')).toBe('ebooks.read');
     const css = compactCss(EbookListComponent);
-    const base = css.slice(0, css.indexOf('@media(max-width:599.98px)'));
-    expect(base).toMatch(/\.eb-title-hint(\[[^\]]*\])?\{display:none/);
     const narrow = css.slice(css.indexOf('@media(max-width:599.98px)'));
-    expect(narrow).toMatch(/\.intro(\[[^\]]*\])?\{display:none/);
     expect(narrow).toMatch(/\.eb-grid(\[[^\]]*\])?\{grid-template-columns:minmax\(0,1fr\)/);
     expect(narrow).toMatch(/\.eb-card(\[[^\]]*\])?\{display:grid;grid-template-columns:64pxminmax\(0,1fr\)auto;grid-template-areas:"coverbodyactions"/);
     expect(narrow).toMatch(/\.eb-act(\[[^\]]*\])?\.eb-act-label(\[[^\]]*\])?\{display:none/);
@@ -430,6 +473,7 @@ describe('EbookListComponent', () => {
     const fixture = render([], {}, { search: '', tag: 'Taktik', sort: 'newest', mine: true, minElo: 1200, maxElo: 1600, page: 2 });
     const el: HTMLElement = fixture.nativeElement;
     expect(el.textContent).toContain('ebooks.emptyFiltered');
+    expect(el.querySelector('.eb-empty app-gold-icon path')!.getAttribute('d')).toBe(GOLD_ICONS['search-empty'].d);
     const reset = el.querySelector<HTMLButtonElement>('.eb-reset')!;
     expect(reset).not.toBeNull();
     reset.click();
@@ -573,24 +617,38 @@ describe('EbookListComponent', () => {
     expect(ebookAuthorNames('')).toEqual([]);
   });
 
-  // ── Design-Runde d3 ─────────────────────────────────────────────────────────────────────────
-  it('d3-rk-ebooks-anon-vorlauf-zu-lang: ohne Anmeldung kein Einleitungssatz über dem Regal (Banner + ⓘ am Titel), angemeldet unverändert', () => {
-    const anon = render([book()], {}, null, false);
-    let el: HTMLElement = anon.nativeElement;
-    expect(el.querySelector('.intro')).toBeNull();
-    expect(el.querySelector('.eb-anon')).not.toBeNull();
-    const hint = el.querySelector<HTMLElement>('h1 app-help-hint.eb-title-hint')!;
-    expect(el.querySelector('.eb-page')!.classList).toContain('eb-page--anon');
-    expect(getComputedStyle(hint).display).not.toBe('none');   // im Flex-Titel wird inline-flex zu flex
-    anon.destroy();
+  // d16-rk-ebook-autor-unknown: Platzhalter aus den Beiblättern der Bibliothek.
+  it('„Unknown“ gilt als leerer Autor: nur das Jahr, ohne Trennpunkt und ohne Autor-Filter', () => {
+    expect(ebookAuthorNames('unknown')).toEqual([]);
+    expect(ebookAuthorNames('Lev Alburt, Unknown')).toEqual(['Lev Alburt']);
+    for (const author of ['Unknown', ' UNKNOWN ', '']) {
+      const fixture = render([book({ author, year: 2007 })]);
+      const meta = (fixture.nativeElement as HTMLElement).querySelector('.eb-meta')!;
+      expect(meta.textContent!.trim()).withContext(author).toBe('2007');
+      expect(meta.querySelector('.eb-author-link')).toBeNull();
+      fixture.destroy();
+      TestBed.resetTestingModule();
+    }
+    const meta = (render([book({ year: 2007 })]).nativeElement as HTMLElement).querySelector('.eb-meta')!;
+    expect(meta.textContent!.trim()).toBe('Autor·2007');
+  });
 
-    const user = render([book()], {}, null, true);
-    el = user.nativeElement;
-    expect(el.querySelector('.intro')).not.toBeNull();
-    expect(el.querySelector('.eb-anon')).toBeNull();
-    expect(el.querySelector('.eb-page')!.classList).not.toContain('eb-page--anon');
-    if (window.innerWidth >= 600) expect(getComputedStyle(el.querySelector('h1 .eb-title-hint')!).display).toBe('none');
-    user.destroy();
+  // ── Design-Runde d3 ─────────────────────────────────────────────────────────────────────────
+  it('d15: Einleitungssatz auf jeder Breite nur im ⓘ am Titel, mit und ohne Anmeldung; das Banner nur für Gäste', () => {
+    for (const loggedIn of [false, true]) {
+      const fixture = render([book()], {}, null, loggedIn);
+      const el: HTMLElement = fixture.nativeElement;
+      expect(el.textContent).not.toContain('ebooks.intro');
+      expect(!!el.querySelector('.eb-anon')).toBe(!loggedIn);
+      for (const width of [390, 1366]) {
+        inFrame(el, width, root => {
+          const hint = root.querySelector('h1 app-help-hint.eb-title-hint button')!;
+          expect(hint.getAttribute('aria-label')).toBe('ebooks.intro\n\nebooks.introMore');
+          expect(hint.getBoundingClientRect().width).withContext(`${loggedIn} ${width}`).toBeGreaterThan(0);
+        });
+      }
+      fixture.destroy();
+    }
   });
 
   it('d3-rk-ebooks-suchfeld-platzhalter-abgeschnitten: Suchfeld mit Basis 360 px — am Tablet bricht der Rest um, statt die Suche zu drücken', () => {

@@ -4,6 +4,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { AnalysisEngineService, AnalysisState } from '../analysis/analysis-engine.service';
 import { LiveEngineSession } from './live-engine-session';
+import { GAMES_LIST_VIEW_KEY, rememberGamesListView } from './games-list-view';
 import { ANALYSIS_PROVIDER_KEY } from '../analysis/analysis-settings';
 import { TestBed } from '@angular/core/testing';
 import { OverlayContainer } from '@angular/cdk/overlay';
@@ -615,19 +616,24 @@ describe('SharedGameComponent', () => {
 
     if (window.innerWidth > 768) {
       // Brett hängt am Fenster: schmal clamp(360, min(100vh − 260, 100vw − 440), 760); ab 1280 px ein festes Raster
-      // Brett | Zugliste (280) | Auswertung (clamp(420, 30vw, 520)), Brett = min(100vh − 250, 100vw − 280 − Auswertung − 140)
+      // Brett | Zugliste (280) | Auswertung (clamp(420, 30vw, 520)), Brett = min(100vh − 250, 96vw − 280 − Auswertung − 88)
       // (0.735.0). „Kurz erzählt" über dem Brett zieht 80 px Höhe ab.
       const wide = window.innerWidth >= 1280;
+      // 100vw gemessen statt `innerWidth`: mit fest freigehaltener Rollleiste (styles.scss) zählt Chrome sie nicht mit.
+      const ruler = document.body.appendChild(document.createElement('div'));
+      ruler.style.width = '100vw';
+      const vw = ruler.getBoundingClientRect().width;
+      ruler.remove();
       const recap = el.querySelector('.recap') ? 80 : 0;
       // d15: von 1280 bis unter 1440 px stehen die Kopf-Knöpfe in einer eigenen Zeile, das Brett gibt dafür 48 px Höhe ab
       // (298 statt 250). Sichtbar wird das nur, wenn die Höhe das Brett begrenzt: im Chrome der CI ist das Fenster
       // innen niedriger als in der lokalen Headless-Shell, dort war dieser Spec deshalb rot (1.243.0).
       const ownRow = wide && window.innerWidth < 1440 && !!el.querySelector('.header-actions > :not(.game-menu, mat-menu)');
       const headRoom = ownRow ? 298 : 250;
-      const sideWidth = Math.min(520, Math.max(420, window.innerWidth * 0.3));
+      const sideWidth = Math.min(520, Math.max(420, vw * 0.3));
       const expected = Math.min(760, Math.max(360, wide
-        ? Math.min(window.innerHeight - headRoom - recap, window.innerWidth - 280 - sideWidth - 140)
-        : Math.min(window.innerHeight - 260 - recap, window.innerWidth - 440)));
+        ? Math.min(window.innerHeight - headRoom - recap, vw * 0.96 - 280 - sideWidth - 88)
+        : Math.min(window.innerHeight - 260 - recap, vw - 440)));
       expect(Math.abs(board.getBoundingClientRect().width - expected)).toBeLessThan(2);
       expect(Math.round(moves.getBoundingClientRect().width)).toBe(280);
       // Zugliste NEBEN dem Brett (gleiche Oberkante), nicht darunter.
@@ -874,6 +880,7 @@ describe('SharedGameComponent', () => {
   // ----- Eigene Partie als Seite (/games/:id, seit 0.513.0 — vorher ein Dialog) -----
 
   it('own mode: loads the game by id, uses the own analyze/evals urls, offers back and share', async () => {
+    rememberGamesListView('online', false);
     const { fixture, http } = await setup(true, true);
     fixture.detectChanges();
     http.expectOne('/api/games/4').flush({
@@ -887,7 +894,8 @@ describe('SharedGameComponent', () => {
 
     const el: HTMLElement = fixture.nativeElement;
     expect(fixture.componentInstance.flipped).toBeTrue();
-    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/games');
+    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/games?kind=online');   // Lasche, aus der man kam
+    sessionStorage.removeItem(GAMES_LIST_VIEW_KEY);
     expect(el.querySelector('.header .analyze')).not.toBeNull();
 
     (el.querySelector('button.analyze') as HTMLButtonElement).click();   // ohne Rückfrage
@@ -1277,6 +1285,10 @@ describe('SharedGameComponent', () => {
     http.expectOne('/api/games/4').flush('nope', { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
     expect(fixture.componentInstance.notFound).toBeTrue();
+    expect(fixture.componentInstance.shortcuts()).withContext('ohne Partie keine Tastenkürzel (d16)').toEqual([]);
+    const key = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
+    fixture.componentInstance.onKeyDown(key);
+    expect(key.defaultPrevented).toBeFalse();
     expect(fixture.componentInstance.errorKind).toBe('missing');
     expect(fixture.componentInstance.notFoundKey).toBe('games.notFound');
     expect(fixture.nativeElement.querySelector('app-share-unavailable .gate-actions a.to-games')?.getAttribute('href')).toBe('/games');
@@ -1343,7 +1355,8 @@ describe('SharedGameComponent', () => {
   // UI-Sweep v1 (v1-rk-first-view-lead-long-mobile): „Originalpartie öffnen" und „Teilen-Link kopieren" stehen am Handy
   // im ⋮ statt als eigene Knöpfe; seit UI-Sweep 2026-11-10 (d10-rk-partiekopf-fuenf-sekundaerknoepfe) auf allen Breiten.
   it('offers the original and the share link only in the ⋮ menu, on every width', async () => {
-    const { fixture, http } = await setup(true, true);
+    const handoff = { leagueHubUrl: 'https://leaguehub.example' };
+    const { fixture, http } = await setup(true, true, [{ provide: HandoffService, useValue: handoff }], ['league.contribute']);
     fixture.detectChanges();
     http.expectOne('/api/games/4').flush({
       id: 4, source: 'lichess', white: 'a', black: 'b', result: '0-1', shareToken: 'tok4', moveCount: 2,
@@ -1363,6 +1376,11 @@ describe('SharedGameComponent', () => {
     // Eigener Container dieses Tests — ein liegengebliebener aus einem früheren Test ließ den Test kippen.
     const overlay = TestBed.inject(OverlayContainer).getContainerElement();
     const original = overlay.querySelector('a.original-item') as HTMLAnchorElement;
+    // d16: zwei Einträge trugen dasselbe Gruppensymbol — es steht nur noch am gemeinsamen Analysieren.
+    const icons = Array.from(overlay.querySelectorAll('[mat-menu-item]'), i => ({ icon: i.querySelector('mat-icon')?.textContent, text: i.textContent }));
+    expect(icons.filter(i => i.icon === 'groups').length).toBe(1);
+    expect(icons.find(i => i.text!.includes('games.clubImport'))!.icon).toBe('storage');
+    expect(fixture.componentInstance.shortcuts()).toContain('next');
     expect(original.classList).not.toContain('narrow-only');
     expect(original.getAttribute('href')).toBe('https://lichess.org/abc');
     const share = spyOn(fixture.componentInstance, 'share');

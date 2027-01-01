@@ -15,6 +15,8 @@ export function notificationText(translate: TranslateService, n: AppNotification
     key += data['solved'] === 'true' ? '_solved' : '_failed';
   // E-Book-Upload ohne Anmeldung: der Server schickt einen leeren Namen.
   if (n.type === 'ebook_uploaded' && !data['username']) key += '_anonymous';
+  // Ein einzelnes Turnier: „1 neue Turniere …“ liest sich falsch; der Server schickt die Zahl als Text.
+  if (n.type === 'tournament_nearby_new' && String(data['count']) === '1') key += '_one';
   let text = translate.instant(key, data);
   if (n.type === 'chessable_import_completed' && data['fetchTime']) {
     text += ' · ' + translate.instant('notifications.chessableDuration', data);

@@ -126,6 +126,14 @@ main.wrap { flex: 1 0 auto; width: 100%; padding-top: 22px; padding-bottom: 28px
 ch-root > .foot { flex: none; width: 100%; }
 .foot { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 14px; padding-bottom: 28px; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); }
 .foot-links { display: flex; flex-wrap: wrap; gap: inherit; }
+/* d3-c-footer-links-tippziel-klein, d16-c-fusslinks-tablet-tippziel: am Handy und an jedem Touchgerät sind die Fußlinks
+   44-px-Tippziele statt ≈ 17 px hoher Textzeilen. Die Version steht auf derselben Höhe; dafür weniger Polster oben/unten,
+   damit die Fußzeile kaum höher wird. Die 6 px Seitenpolster der Links ersetzen einen Teil der Lücke. */
+@media (pointer: coarse), (max-width: 640px) {
+  .foot { gap: 0 6px; padding-top: 4px; padding-bottom: 16px; align-items: center; }
+  .foot > span:first-child, .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .foot-links a { padding: 0 6px; }
+}
 
 /* ---- Knöpfe und Felder ------------------------------------------------------------------- */
 .btn {
@@ -313,6 +321,8 @@ a.chip:hover { border-color: var(--ink); }
 .sheet section > h2 { margin-bottom: 10px; }
 /* Endet der Abschnitt mit einem Satz, kam dessen Absatzrand zum Polster dazu. */
 .sheet section > p:last-child { margin-bottom: 0; }
+/* Ebenso am Anfang (d16-c-verknuepfung-abstand-unter-kopflinie): beginnt er mit einem Satz, 16 px statt 33 px Luft. */
+.sheet section > p:first-child { margin-top: 0; }
 .contacts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .contacts li { display: grid; grid-template-columns: minmax(7rem, 12rem) minmax(0, 1fr); gap: 2px 14px; align-items: center; }
 .contacts .whose { color: var(--muted); overflow-wrap: anywhere; }
@@ -556,7 +566,7 @@ label.upload { position: relative; }
   --mat-button-filled-container-height: 44px;
   --mat-button-filled-label-text-size: 16px;
   --mat-button-filled-label-text-weight: 700;
-  --mat-button-text-label-text-color: var(--ink);
+  --mat-button-text-label-text-color: var(--primary);
   --mat-form-field-outlined-container-shape: 8px;
   border: 1px solid var(--line);
   color: var(--ink);
@@ -568,6 +578,13 @@ ch-root .wrap :is(app-login, app-register, app-forgot-password, app-reset-passwo
 :is(app-login, app-register, app-forgot-password, app-reset-password) .mat-mdc-card .mat-mdc-card-actions a {
   text-decoration: underline; text-underline-offset: 3px;
 }
+/* d16-c-anmeldekarten-links-einheitlich: alle Links der Karte in einer Farbe und Größe, Textanfang an der Kante des
+   Hauptknopfs (16 px = 8 px Polster der Kartenaktionen + 8 px statt Materials 12 px). Gefüllte Knöpfe bleiben außen vor. */
+:is(app-login, app-register, app-forgot-password, app-reset-password) .mat-mdc-card .mat-mdc-card-actions a.mat-mdc-button {
+  padding-inline-start: 8px;
+}
+app-register .mat-mdc-card .mat-mdc-card-content .privacy-note { font-size: 0.875rem; }
+app-register .mat-mdc-card .mat-mdc-card-content .privacy-note a { padding-inline: 0; }
 /* Hinweis-Kasten der Maske: grüne statt hellblaue Kante (Spezifität über der der Komponente). */
 :is(app-login, app-register, app-forgot-password, app-reset-password) .mat-mdc-card .auth-required {
   background: color-mix(in srgb, var(--primary) 12%, transparent); border-left-color: var(--primary);
@@ -634,7 +651,8 @@ ch-root :is(app-privacy, app-impressum, app-account-deletion) .mat-mdc-card { fo
 /* d6-c-privacy-mobile-zu-lang: Datenschutz am Handy klappt wie im LeagueHub ab dem dritten Abschnitt zu (privacy.component,
    details.legal-fold). Der Kopf bleibt die Slab-Überschrift in --rule (Regel darüber), die Trennlinien in --line statt
    Materials Umrissfarbe. */
-app-privacy .mat-mdc-card details.legal-fold { border-color: var(--line); }
+app-privacy .mat-mdc-card details.legal-fold,
+app-privacy .mat-mdc-card details.legal-fold:last-of-type { border-color: var(--line); }
 
 @media (prefers-reduced-motion: reduce) {
   .tick[aria-pressed="true"] .box svg { transition: none; }
@@ -660,13 +678,7 @@ app-privacy .mat-mdc-card details.legal-fold { border-color: var(--line); }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
   .groups > .group { grid-template-columns: 1fr; }
   /* z3-c-fuss-umbruch: Version und drei Links passen bei 390 px in eine Zeile (vorher „Datenschutz" verwaist in Zeile 2). */
-  .foot { gap: 4px 12px; font-size: 13px; }
-  /* d3-c-footer-links-tippziel-klein: die Fußlinks waren ≈ 17 px hohe Textlinks — jetzt 44-px-Tippziele wie im LeagueHub
-     (leaguehub.scss, .foot a). Die Version steht auf derselben Höhe; dafür weniger Polster oben/unten, damit die Fußzeile
-     kaum höher wird. Die 6 px Seitenpolster der Links ersetzen einen Teil der Lücke (12 → 6 px). */
-  .foot { gap: 0 6px; padding-top: 4px; padding-bottom: 16px; align-items: center; }
-  .foot > span:first-child, .foot-links a { display: inline-flex; align-items: center; min-height: 44px; }
-  .foot-links a { padding: 0 6px; }
+  .foot { font-size: 13px; }
   /* Tag und Thema nebeneinander (z1-c-attendance-lead: untereinander begann die Abhakliste erst bei 53 % der Höhe);
      9,75 rem fasst TT.MM.JJJJ samt Kalender-Knopf. */
   .roll-head { grid-template-columns: 9.75rem minmax(0, 1fr); gap: 8px; margin: 10px 0 8px; }

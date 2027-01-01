@@ -49,7 +49,7 @@ import { EndlessLastSolved, endlessAnalysisQuery } from './endless-last-solved';
 import { configOverridesFromQuery } from './endless-profile';
 import { endlessShareUrl, isEndlessShareLink, shareEndlessLink } from './endless-share-link';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { puzzleAnalysisTitle } from './puzzle-analysis-title';
 import { publicOrigin } from '../../core/partner-site';
 import { SanPipe } from '../../shared/chess/san.pipe';
@@ -367,7 +367,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   /** Hilfe zu Endless als Dialog: Rolle, Fokusfang, Esc und die Rückgabe des Fokus an den Hilfe-Knopf
    *  bringt MatDialog mit; der Titel (mat-dialog-title) benennt den Dialog. */
   openHelp(): void {
-    this.dialog.open(EndlessHelpDialogComponent, { data: this.phaseHelp, width: '600px', maxWidth: '95vw' });
+    this.dialog.open(EndlessHelpDialogComponent, { data: this.phaseHelp, width: '600px', maxWidth: '94vw' });
   }
 
   openSettingsDialog(): void { this.view.openDialog(); }
@@ -464,7 +464,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
         url, previousUrl, puzzleId: this.puzzle.id, previousPuzzleId: this.previousPuzzleId ?? undefined,
         source: 'standard', canChallenge: this.isLoggedIn,
       },
-      width: '400px', maxWidth: '95vw',
+      width: '400px', maxWidth: '94vw',
     });
   }
 
@@ -485,18 +485,21 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
     // Verlassen, darf kein unsichtbarer Lauf mehr beginnen (und kein Dialog über der nächsten Seite aufgehen).
     if (this.destroyed) return;
     ++this.run.runGeneration;   // laufenden Hintergrund-Prefetch für diesen Run entwerten
-    this.view.askSolveMode();   // Spielweise gilt für den ganzen LAUF, nicht je Puzzle
-    this.run.profile.clampConfig();
-    this.saveConfig();
-    this.previousPuzzleId = null;
-    this.run.start();
+    // Spielweise gilt für den ganzen LAUF, nicht je Puzzle; der Lauf (und seine Uhr) beginnt erst nach der Wahl.
+    this.view.askSolveMode(() => {
+      this.run.profile.clampConfig();
+      this.saveConfig();
+      this.previousPuzzleId = null;
+      this.run.start();
+      this.requestRender();
+    });
   }
 
   resumeGame(): void {
     if (!this.run.activeGameState()) return;
     ++this.run.runGeneration;   // laufenden Hintergrund-Prefetch entwerten
-    this.view.askSolveMode();   // fortgesetzter Lauf ist derselbe Bereich → nach der ersten Wahl stumm
-    this.run.resume();
+    // Fortgesetzter Lauf ist derselbe Bereich → nach der ersten Wahl stumm.
+    this.view.askSolveMode(() => { this.run.resume(); this.requestRender(); });
   }
 
   archiveAndStartNew(): void {
@@ -841,6 +844,7 @@ export class EndlessPuzzleComponent extends BasePuzzleSolver<EndlessEndState> im
   }
 
   shortcuts(): ShortcutId[] { return this.state === 'SOLVED' || this.state === 'FAILED' ? this.reviewShortcuts() : []; }
+  laterShortcuts(): LaterShortcuts { return { when: 'solved', keys: ['previous', 'next'] }; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(e: KeyboardEvent): void {

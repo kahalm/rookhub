@@ -39,7 +39,7 @@ import {
 import { TournamentDirectoryService } from './tournament-directory.service';
 import { MapView, TournamentMapComponent } from './tournament-map.component';
 import {
-  DIRECTORY_RADII,
+  radiusOptions,
   DIRECTORY_RANGE_PRESETS, DirectoryEntry, DirectoryFilter,
   DirectoryRangePreset, EMPTY_FILTER, GeoPlaceSuggestion, SearchProfile, TournamentAgeGroup,
   DirectoryIgnoredChange, TournamentGender, TournamentKind, TournamentSpeed, directoryPageSize, rangeFor, groupSameName, sameNameSiblings } from './tournament-directory.model';
@@ -97,7 +97,7 @@ export class TournamentDirectoryComponent implements OnInit {
 
   readonly speeds: TournamentSpeed[] = ['Standard', 'Rapid', 'Blitz'];
   readonly rangePresets = DIRECTORY_RANGE_PRESETS;
-  readonly radii = DIRECTORY_RADII;
+  readonly radiusOptions = radiusOptions;
   readonly pageSize = directoryPageSize();
 
   /** Vorgabe: die naechsten drei Monate (siehe rangeFor). */

@@ -69,7 +69,7 @@ export class AnalyzeGameService {
     return this.loadMode().pipe(switchMap(mode => {
       if (mode !== 'ask') return of(mode);
       return this.dialog.open<AnalyzeChoiceDialogComponent, unknown, AnalyzeChoice>(AnalyzeChoiceDialogComponent,
-        { width: '440px', maxWidth: '96vw' }).afterClosed().pipe(
+        { width: '440px', maxWidth: '94vw' }).afterClosed().pipe(
         tap(c => { if (c?.remember) this.setMode(c.mode); }),
         map(c => c?.mode ?? null),
       );

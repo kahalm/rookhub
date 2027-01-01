@@ -1,10 +1,11 @@
 import { TestBed, fakeAsync, tick, ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
-import { provideTranslateService } from '@ngx-translate/core';
+import { TranslateService, provideTranslateService } from '@ngx-translate/core';
 import { Subject, of } from 'rxjs';
 import { OpeningExplorerComponent } from './opening-explorer.component';
 import { coarseRuleFor } from '../../testing/coarse-pointer-rules';
+import { inFrame } from '../../testing/phone-frame';
 import { ExplorerGames, ExplorerPosition, ExplorerSources, RepertoireExplorerService } from '../repertoire/repertoire-explorer.service';
 
 const START = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
@@ -291,6 +292,27 @@ describe('OpeningExplorerComponent', () => {
     expect(parseFloat(row.style.gap)).toBeGreaterThanOrEqual(2 * grow);
     expect(parseFloat(row.style.marginTop)).toBeGreaterThanOrEqual(2 * grow);
   });
+
+  it('Zugzeilen und Info-Knöpfe: unter grobem Zeiger 44 px, ohne Überlauf bei 360 px', fakeAsync(() => {
+    setup();
+    const translate = TestBed.inject(TranslateService);
+    translate.setTranslation('en', { analysis: { explorer: { move: 'Zug', share: 'Anteil', games: 'Partien', results: 'Ergebnisse' } } });
+    translate.use('en');
+    setFen(START); tick(300); fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    for (const finger of [true, false]) {
+      inFrame(el, 360, root => {
+        root.style.cssText = 'display:block;width:296px';
+        const row = root.querySelector('tbody tr')!.getBoundingClientRect(), info = root.querySelector('.info-btn')!.getBoundingClientRect();
+        if (finger) {
+          for (const px of [row.height, info.height, info.width]) expect(px).toBeGreaterThanOrEqual(44);
+        } else expect(row.height).withContext('Maus bleibt dicht').toBeLessThan(40);
+        const table = root.querySelector('table.moves')!.getBoundingClientRect();
+        expect(table.width).toBeLessThanOrEqual(296);
+        expect(info.right).toBeLessThanOrEqual(table.right + 0.5);
+      }, 844, finger);
+    }
+  }));
 
   // UI-Sweep 2026-10-11 (r2-rg-explorer-cols): Anteil und Partien als eigene Spalten, Partien kurz.
   it('shows share and games in separate columns and shortens large counts', fakeAsync(() => {

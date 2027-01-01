@@ -104,13 +104,14 @@ JWT-Schlüssel lässt alle Besucher als neue erscheinen), `Retention:VisitorDays
 - Karte aus dem statischen Asset `/assets/geo/world-countries.json` (≈ 200 KB, gzip ≈ 55 KB; ISO-Land, Kontinent,
   SVG-Pfad; Ausschnitt je Kontinent) — erzeugt von `tools/visitor-map/build_map.py` aus world-atlas `countries-50m`
   (Natural Earth, gemeinfrei). Kein Karten-Paket zur Laufzeit.
-- **Kontinent-Ansicht** (`?continent=eu|na|sa|af|as|oc`, Chips über der Karte oder Klick auf ein Land): Ausschnitt,
+- **Kontinent-Ansicht** (`?continent=eu|na|sa|af|as|oc`, Chips über der Karte, am Handy eine wischbare Zeile, oder Klick auf ein Land): Ausschnitt,
   Kennzahlen und Rangliste des Kontinents, Farbskala gegen sein eigenes Maximum; rein aus den gelieferten Länderzahlen
   gerechnet, kein eigener Abruf, für alle Konten. **„Eindeutige Benutzer“ eines Kontinents ist die Summe seiner
   Länder** — wer aus zwei Ländern desselben Kontinents kam, zählt dort zweimal (bewusste Entscheidung; nur die
   Welt-Zahl ist serverseitig eindeutig). Zuordnung fest im Erzeugerskript: Russland → Europa, Türkei/Kasachstan/
   Kaukasus → Asien, Zypern → Europa, Mittelamerika/Karibik → Nordamerika.
-- Admin-Filter in der URL: `?days=30&surface=leaguehub`; unter 600 px zugeklappt hinter „Filter ▾“ (Zahl + Chips der gesetzten Werte).
+- Admin-Filter in der URL: `?days=30&surface=leaguehub`; unter 600 px zugeklappt hinter „Filter ▾“ in der Titelzeile
+  (Zahl; die gesetzten Werte als Chips unter dem Satz).
 - Ländernamen über `Intl.DisplayNames` in der Oberflächensprache, Zahlen über `Intl.NumberFormat`.
 
 Tests: `tests/RookHub.Api.Tests/Accounts/VisitorOriginTests.cs`, `…/Accounts/VisitorNetworkClassifierTests.cs`,

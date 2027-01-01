@@ -126,6 +126,21 @@ describe('worksheet-print ausgeschaltete Aufgaben', () => {
   });
 });
 
+/** d16-rk-ws-drucken-zwei-symbole: derselbe Knopf, dasselbe Symbol wie in Liste und Blattseite. */
+it('worksheet-print: „Drucken / als PDF speichern“ trägt das PDF-Symbol', () => {
+  TestBed.configureTestingModule({
+    imports: [WorksheetPrintComponent],
+    providers: [
+      provideRouter([]), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+      { provide: WorksheetService, useValue: { get: () => throwError(() => ({ status: 404 })), shareUrl: (t: string) => t } },
+      { provide: SnackbarService, useValue: { warn: () => {}, info: () => {} } },
+    ],
+  });
+  const fixture = TestBed.createComponent(WorksheetPrintComponent);
+  fixture.detectChanges();
+  expect((fixture.nativeElement as HTMLElement).querySelector('.ws-toolbar button mat-icon')!.textContent).toBe('picture_as_pdf');
+});
+
 /** „Alle Stellungen: Weiß am Zug“ (1.143.0): Schwarz-am-Zug-Stellungen farbgespiegelt aufs Papier. */
 describe('worksheet-print Alle Stellungen: Weiß am Zug', () => {
   it('spiegelt Schwarz-am-Zug-Stellungen samt Sicht, Weiß-am-Zug-Stellungen bleiben', () => {
