@@ -3769,12 +3769,8 @@
     },
     "clubImport": "Tambahkan ke basis data klub (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analisis partai",
       "engine": "Dengan mesin",
-      "engineDesc": "Grafik evaluasi, kelas langkah, dan kesalahan Anda – seperti sebelumnya.",
-      "blind": "Tanpa mesin",
-      "blindDesc": "Telusuri partai dan lini Anda sendiri tanpa evaluasi. Lini disimpan untuk Anda dan dianalisis di latar belakang (tidak masuk akurasi partai); nyalakan dan matikan mesin kapan saja.",
-      "remember": "Ingat pilihan saya (ubah di profil)"
+      "blind": "Tanpa mesin"
     },
     "summary": {
       "title": "Ringkasan partai",
@@ -4018,8 +4014,6 @@
       "progressShort": "{{done}}/{{total}} dianalisis",
       "bestShort": "{{best}}/{{rated}} terbaik"
     },
-    "withoutEngine": "Tanpa mesin",
-    "withEngine": "Dengan mesin",
     "liveLoadFailed": "Partai langsung tidak dapat dimuat.",
     "nodesProgress": "{{nodes}}/{{goal}} node",
     "nodes": "Node"

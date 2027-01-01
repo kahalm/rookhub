@@ -3769,12 +3769,8 @@
     },
     "clubImport": "Aggiungi al database del club (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analizza partita",
       "engine": "Con motore",
-      "engineDesc": "Grafico di valutazione, classi di mossa e i tuoi errori – come prima.",
-      "blind": "Senza motore",
-      "blindDesc": "Scorri la partita e le tue linee senza valutazione. Vengono salvate per te e analizzate in background (non nella precisione della partita); attiva e disattiva il motore quando vuoi.",
-      "remember": "Ricorda la mia scelta (modificabile nel profilo)"
+      "blind": "Senza motore"
     },
     "summary": {
       "title": "Riepilogo della partita",
@@ -4018,8 +4014,6 @@
       "progressShort": "{{done}}/{{total}} analizzate",
       "bestShort": "{{best}}/{{rated}} migliori"
     },
-    "withoutEngine": "Senza motore",
-    "withEngine": "Con motore",
     "liveLoadFailed": "Impossibile caricare la partita in diretta.",
     "nodesProgress": "{{nodes}}/{{goal}} nodi",
     "nodes": "Nodi"

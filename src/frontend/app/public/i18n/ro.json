@@ -3769,12 +3769,8 @@
     },
     "clubImport": "Adaugă în baza de date a clubului (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analizează partida",
       "engine": "Cu motor",
-      "engineDesc": "Graficul de evaluare, clasele de mutări și greșelile tale – ca până acum.",
-      "blind": "Fără motor",
-      "blindDesc": "Parcurge partida și propriile variante fără evaluare. Sunt salvate pentru tine și analizate în fundal (nu intră în precizia partidei); pornești și oprești motorul oricând.",
-      "remember": "Reține alegerea mea (o schimbi în profil)"
+      "blind": "Fără motor"
     },
     "summary": {
       "title": "Rezumatul partidei",
@@ -4018,8 +4014,6 @@
       "progressShort": "{{done}}/{{total}} analizate",
       "bestShort": "{{best}}/{{rated}} cele mai bune"
     },
-    "withoutEngine": "Fără motor",
-    "withEngine": "Cu motor",
     "liveLoadFailed": "Partida live nu a putut fi încărcată.",
     "nodesProgress": "{{nodes}}/{{goal}} noduri",
     "nodes": "Noduri"

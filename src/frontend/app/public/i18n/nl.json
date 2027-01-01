@@ -3769,12 +3769,8 @@
     },
     "clubImport": "Toevoegen aan de clubdatabase (LeagueHub)",
     "analyzeChoice": {
-      "title": "Partij analyseren",
       "engine": "Met engine",
-      "engineDesc": "Evaluatiegrafiek, zetklassen en je fouten – zoals voorheen.",
-      "blind": "Zonder engine",
-      "blindDesc": "Klik door de partij en je eigen lijnen zonder evaluatie. Ze worden voor je opgeslagen en op de achtergrond geanalyseerd (niet in de nauwkeurigheid van de partij); zet de engine wanneer je wilt aan en uit.",
-      "remember": "Mijn keuze onthouden (te wijzigen in je profiel)"
+      "blind": "Zonder engine"
     },
     "summary": {
       "title": "Partijsamenvatting",
@@ -4018,8 +4014,6 @@
       "progressShort": "{{done}}/{{total}} geanalyseerd",
       "bestShort": "{{best}}/{{rated}} beste"
     },
-    "withoutEngine": "Zonder engine",
-    "withEngine": "Met engine",
     "liveLoadFailed": "De livepartij kon niet worden geladen.",
     "nodesProgress": "{{nodes}}/{{goal}} knopen",
     "nodes": "Knopen"

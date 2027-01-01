@@ -3769,12 +3769,8 @@
     },
     "clubImport": "Ajouter à la base de données du club (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analyser la partie",
       "engine": "Avec moteur",
-      "engineDesc": "Courbe d'évaluation, classes de coups et vos erreurs – comme avant.",
-      "blind": "Sans moteur",
-      "blindDesc": "Parcourez la partie et vos propres lignes sans évaluation. Elles sont enregistrées pour vous et analysées en arrière-plan (pas dans la précision de la partie) ; activez et désactivez le moteur à tout moment.",
-      "remember": "Mémoriser mon choix (modifiable dans votre profil)"
+      "blind": "Sans moteur"
     },
     "summary": {
       "title": "Résumé de la partie",
@@ -4018,8 +4014,6 @@
       "progressShort": "{{done}}/{{total}} analysées",
       "bestShort": "{{best}}/{{rated}} meilleurs"
     },
-    "withoutEngine": "Sans moteur",
-    "withEngine": "Avec moteur",
     "liveLoadFailed": "Impossible de charger la partie en direct.",
     "nodesProgress": "{{nodes}}/{{goal}} nœuds",
     "nodes": "Nœuds"

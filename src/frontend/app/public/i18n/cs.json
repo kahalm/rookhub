@@ -3769,12 +3769,8 @@
     },
     "clubImport": "Přidat do oddílové databáze (LeagueHub)",
     "analyzeChoice": {
-      "title": "Analyzovat partii",
       "engine": "S enginem",
-      "engineDesc": "Graf hodnocení, třídy tahů a vaše chyby – jako dosud.",
-      "blind": "Bez enginu",
-      "blindDesc": "Proklikejte partii a vlastní varianty bez hodnocení. Ukládají se pro vás a analyzují na pozadí (nezapočítávají se do přesnosti partie); engine kdykoli zapnete a vypnete.",
-      "remember": "Zapamatovat mou volbu (změníte ji v profilu)"
+      "blind": "Bez enginu"
     },
     "summary": {
       "title": "Shrnutí partie",
@@ -4018,8 +4014,6 @@
       "progressShort": "{{done}}/{{total}} analyzováno",
       "bestShort": "{{best}}/{{rated}} nejlepší"
     },
-    "withoutEngine": "Bez enginu",
-    "withEngine": "S enginem",
     "liveLoadFailed": "Živou partii se nepodařilo načíst.",
     "nodesProgress": "{{nodes}}/{{goal}} uzlů",
     "nodes": "Uzly"

@@ -77,7 +77,7 @@
     "changed": "Changed",
     "reset": "Reset to default",
     "notSaved": "The server cannot be reached. The change only applies on this device.",
-    "deviceOnly": "Without signing in, the change only applies on this device.",
+    "deviceOnly": "Unless you log in, the change only applies on this device.",
     "pin": "Pin the position",
     "game": "Game: {{move}}",
     "main": "Main line: {{move}}",

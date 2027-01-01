@@ -3769,12 +3769,8 @@
     },
     "clubImport": "클럽 데이터베이스에 추가(LeagueHub)",
     "analyzeChoice": {
-      "title": "게임 분석",
       "engine": "엔진 사용",
-      "engineDesc": "평가 그래프, 수 분류, 내 실수. 이전과 같습니다.",
-      "blind": "엔진 없이",
-      "blindDesc": "평가 없이 게임과 자신의 라인을 클릭해 살펴봅니다. 라인은 저장되어 백그라운드에서 분석됩니다(게임 정확도에는 포함되지 않음). 엔진은 언제든 켜고 끌 수 있습니다.",
-      "remember": "내 선택 기억(프로필에서 변경)"
+      "blind": "엔진 없이"
     },
     "summary": {
       "title": "게임 요약",
@@ -4018,8 +4014,6 @@
       "progressShort": "{{done}}/{{total}} 분석됨",
       "bestShort": "{{best}}/{{rated}} 최선"
     },
-    "withoutEngine": "엔진 없이",
-    "withEngine": "엔진 사용",
     "liveLoadFailed": "라이브 대국을 불러올 수 없습니다.",
     "nodesProgress": "{{nodes}}/{{goal}} 노드",
     "nodes": "노드"

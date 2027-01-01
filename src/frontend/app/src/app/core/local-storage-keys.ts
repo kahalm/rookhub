@@ -102,6 +102,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_move_notation', 'Zugschreibweise'),
   d('rookhub_shortcuts', 'selbst gewählte Tasten'),
   d('rookhub_board_view', 'Ansicht anpassen: Vorgaben der Brettseiten'),
+  d('rookhub_room_tab', 'Analyseraum: offener Reiter'),
   d('rookhub_present_show', 'Präsentation: was das Publikum sieht'),
   { key: 'rookhub_present', cls: 'session', why: 'laufende Präsentation dieses Reiters' },
   d('rookhub_ui_scale', 'Größe der Oberfläche'),

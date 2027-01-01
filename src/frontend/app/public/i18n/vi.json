@@ -3769,12 +3769,8 @@
     },
     "clubImport": "Thêm vào cơ sở dữ liệu câu lạc bộ (LeagueHub)",
     "analyzeChoice": {
-      "title": "Phân tích ván cờ",
       "engine": "Có công cụ",
-      "engineDesc": "Biểu đồ đánh giá, phân loại nước đi và lỗi của bạn – như trước.",
-      "blind": "Không có công cụ",
-      "blindDesc": "Bấm xem ván và các biến của riêng bạn mà không có đánh giá. Chúng được lưu cho bạn và phân tích ở chế độ nền (không tính vào độ chính xác của ván); bật tắt công cụ bất cứ lúc nào.",
-      "remember": "Ghi nhớ lựa chọn (đổi trong hồ sơ)"
+      "blind": "Không có công cụ"
     },
     "summary": {
       "title": "Tóm tắt ván cờ",
@@ -4018,8 +4014,6 @@
       "progressShort": "Đã phân tích {{done}}/{{total}}",
       "bestShort": "{{best}}/{{rated}} tốt nhất"
     },
-    "withoutEngine": "Không có công cụ",
-    "withEngine": "Có công cụ",
     "liveLoadFailed": "Không tải được ván đang diễn ra.",
     "nodesProgress": "{{nodes}}/{{goal}} nút",
     "nodes": "Nút"
