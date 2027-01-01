@@ -253,10 +253,18 @@
     },
     "offlineQueueFull": "Az offline tároló megtelt – az új eredményeket már nem lehet elmenteni a későbbi feltöltéshez.",
     "moved": {
-      "title": "A RookHub elköltözött.",
-      "text": "Az új cím: rookhub.org.",
-      "textSignedIn": "Az új cím: rookhub.org. Bejelentkezve maradsz; az offline tartalmakat ott töltsd le újra.",
-      "go": "Tovább a rookhub.org oldalra"
+      "title": "A {{site}} elköltözött.",
+      "titleTournament": "A versenyoldal elköltözött.",
+      "text": "Az új cím: {{address}}.",
+      "textSignedIn": "Az új cím: {{address}}. Bejelentkezve maradsz; az offline tartalmakat ott töltsd le újra.",
+      "textStay": "Az új cím: {{address}}. Bejelentkezve maradsz.",
+      "go": "Tovább: {{address}}",
+      "stillSignedIn": "A(z) {{address}} oldalon még be vagy jelentkezve.",
+      "signOutThere": "Kijelentkezés ott is"
+    },
+    "handoff": {
+      "otherAccount": "Itt {{name}} néven vagy bejelentkezve, az előző oldalon más fiók volt.",
+      "impersonationFailed": "A másik felhasználó nézete nem jött át. Itt csak a saját bejelentkezésed érvényes."
     },
     "apkUpdate": {
       "banner": "Új appverzió érhető el – telepítsd újra.",
@@ -6681,6 +6689,23 @@
     }
   },
   "kids": {
+    "moved": {
+      "title": "A KidHub elköltözött!",
+      "text": "Mostantól itt találsz minket: {{address}} – a csillagaid is jönnek!",
+      "go": "Vigyél oda"
+    },
+    "move": {
+      "done": "A csillagaid is megérkeztek!",
+      "account": "A csillagaid egy fiókhoz tartoznak. Jelentkezz be, és újra itt lesznek!",
+      "unsynced": "Néhány csillag még a régi oldalon van. Megpróbáljuk újra elhozni?",
+      "tooBig": "Olyan sokat játszottál, hogy nem fér el minden egyszerre! Jelentkezz be a régi oldalon, és a csillagaid itt is meglesznek.",
+      "failed": "A csillagaid még a régi oldalon vannak. Megpróbáljuk újra elhozni?",
+      "waiting": "A régi oldalon még várnak csillagok. Jelentkezz be ott egyszer, és ők is jönnek!",
+      "whose": "Ezek a csillagok {{name}} csillagai?",
+      "again": "Ezeket a csillagokat már magával vitte egy gyerek. A tieid?",
+      "yes": "Igen",
+      "no": "Nem"
+    },
     "endless": {
       "title": "Végtelen",
       "tileHint": "Ameddig bírod – három szívvel",

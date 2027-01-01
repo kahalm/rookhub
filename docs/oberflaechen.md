@@ -3,6 +3,24 @@
 > Ausgelagert aus `CLAUDE.md` am 2026-10-11 (Abschnitt „Zwei Oberflächen: RookHub + Turnierseite“). Neue Doku zu diesem Bereich gehört HIERHER, nicht in die CLAUDE.md.
 
 
+**Adressen (Prod).** Hauptadresse → alte Adresse; die alten laufen OHNE Weiterleitung weiter (installierte Apps,
+Offline-Daten, Spielstand im localStorage). Dev bleibt unter `*-dev.oberschmid.homes`.
+
+| Oberfläche | Hauptadresse | Alte Adresse |
+|---|---|---|
+| RookHub | `rookhub.org` | `rookhub.oberschmid.homes` |
+| Turnierseite | `tournament.rookhub.org` | `tournament.oberschmid.homes`, `turnier.oberschmid.homes` |
+| LeagueHub | `league.rookhub.org` | `leaguehub.oberschmid.homes` |
+| KidHub | `kid.rookhub.org` | `kidhub.oberschmid.homes` |
+| ClubHub | `club.rookhub.org` | `clubhub.oberschmid.homes` |
+
+**Schalter `ORG_SISTERS_LIVE`** (`core/partner-site.ts`): solange er `false` ist, führt von den bestehenden Adressen kein
+Link, Sprung oder Umzugshinweis auf die neuen Schwesteradressen. Erkannt werden die neuen Hosts immer (Seitenart,
+Cookie-Domäne, Rückweg, nginx, Besucherzählung), damit man sie vor dem Umlegen testen kann. Reihenfolge zum
+Scharfschalten: `TODO.md` B24. Der Schalter wirkt nur im Frontend; Adressen in Mails, Vorschauen und Glocke kommen aus
+der `.env` (`TURNIER_BASE_URL`, `LEAGUEHUB_BASE_URL`, `KIDHUB_BASE_URL`) und gelten, sobald sie dort stehen.
+Die kurzen Namen `league`, `kid`, `club` zählen überall NUR unter `rookhub.org`.
+
 Turniere laufen seit v0.409.0 als **eigene Seite** unter `turnier.oberschmid.homes`
 (Dev: `turnier-dev.oberschmid.homes`) — eigene PWA, eigenes App-Symbol, eigenes Image
 `ghcr.io/kahalm/rookhub-turnier:{dev,latest}`. Geteilt wird alles darunter: **eine** API,
@@ -26,7 +44,10 @@ Turniere laufen seit v0.409.0 als **eigene Seite** unter `turnier.oberschmid.hom
      Normalfall „ich rufe die andere Seite direkt auf". Beim Anmelden legt die API ein Cookie auf
      der gemeinsamen Elterndomäne ab (`Auth:SharedSessionDomain`, z. B. `.oberschmid.homes`;
      Name `Auth:SharedSessionCookie`, auf Dev ein ANDERER als in Prod — sonst überschreiben sich
-     die beiden Umgebungen gegenseitig auf derselben Domäne). Beide Oberflächen tauschen es beim
+     die beiden Umgebungen gegenseitig auf derselben Domäne). Mehrere Elterndomänen durch Komma
+     (`.oberschmid.homes,.rookhub.org`): gesetzt und gelöscht wird die, unter der die Anfrage kam
+     (`CookieDomainFor`, ganzer Suffix an der Punktgrenze); passt keine, gibt es kein Cookie. Ob der Code-Tausch das
+     Cookie VERLANGT, hängt nur an der Konfiguration, nie am Host (F1-008). Beide Oberflächen tauschen es beim
      Start über `POST /api/auth/rh-session` gegen ihre eigene Anmeldung; `logout()` beendet es über
      `POST /api/auth/rh-session/end`. Das Cookie trägt ein Token mit EIGENEM Adressaten
      (`rookhub-shared-session`) — der JWT-Handler der API weist es ab, es öffnet also nur diesen
@@ -39,17 +60,33 @@ Turniere laufen seit v0.409.0 als **eigene Seite** unter `turnier.oberschmid.hom
   Frontend `LANDING_SITE_URL`/`PUBLIC_SITE_URL`, Server `App:BaseUrl`), `www` leitet dorthin. Die alte Adresse
   `rookhub.oberschmid.homes` bleibt OHNE Weiterleitung voll benutzbar: ältere RepCheck-, Android- (vor 1.3.0) und Engine-Installationen rufen dort
   die API auf, und localStorage/IndexedDB/Push-Abo/PWA hängen an ihr. Teilen-Links tragen auch dort die neue Adresse
-  (`publicOrigin()`, nie `location.origin` direkt). Die Schwesterseiten bleiben unter `*.oberschmid.homes` und springen nach
+  (`publicOrigin()`, nie `location.origin` direkt). Die Schwesterseiten unter `*.oberschmid.homes` springen nach
   rookhub.org — außer der Tab kam von der alten Adresse (`rememberRookHubHome`, installierte App).
-  **Umzugshinweis** (1.244.0, `shell/moved-banner.component.ts`): nur auf der alten Adresse, nicht in der installierten App; der
+  **Umzugshinweis** (1.244.0, `shared/moved-banner/`; auf den Schwesterseiten seit dem Umzug auf `*.rookhub.org`, erst mit
+  `ORG_SISTERS_LIVE`): Regeln in `moved-notice.ts`, Darstellung `app-moved-banner` (RookHub, Turnierseite) bzw. `app-moved-strip`
+  (LeagueHub, KidHub, ClubHub, Farben über `--moved-*`). Nicht auf geteilten Seiten und Live-Brettern der Schwesterseiten und nicht
+  mitten im KidHub-Spiel (`hiddenOn`). Nur auf der alten Adresse, nicht in der installierten App; der
   Knopf schickt Vorgemerktes ab und führt samt Anmeldung auf dieselbe Seite von rookhub.org (`HandoffService.jumpToNewAddress`,
-  Weg darunter). Weggeklickt bleibt er 14 Tage aus. Vorschau auf Dev/lokal: `?moved=1` (führt ohne Anmeldung nach rookhub.org).
-- **Sprung über die Domaingrenze** (rookhub.org ↔ `*.oberschmid.homes`, 1.189.0): kein gemeinsames Cookie, deshalb PKCE. Der
+  Weg darunter). Weggeklickt bleibt er 14 Tage aus. Vorschau auf Dev/lokal: `?moved=1` (führt ohne Anmeldung auf die neue Startseite der Oberfläche).
+  `[prepareTarget]` ergänzt die Zieladresse vor dem Sprung (`searchParams`, `hash`) — KidHub hängt damit den Merker an, mit dem die neue Seite den
+  Spielstand ohne Konto von der alten holt (`docs/api/kidhub.md`, „Umzug auf `kid.rookhub.org`“).
+- **Sprung über die Domaingrenze** (`rookhub.org`, `*.rookhub.org` ↔ `*.oberschmid.homes`, 1.189.0): kein gemeinsames Cookie,
+  deshalb PKCE. Innerhalb von `rookhub.org` gilt der gewöhnliche Sprung mit Cookie, er braucht `.rookhub.org` in
+  `AUTH_SHARED_SESSION_DOMAIN` (sonst 400). Der
   Sprung hängt nur `?hs=<Quelle>` an (Impersonation `hsi`); das Ziel legt einen Prüfwert in den sessionStorage und schickt den
   Browser auf `<Quelle>/?hto=<Ziel>&hc=<S256>`; die Quelle holt `POST /api/auth/handoff { challenge }` und schickt mit `?h=<code>`
   (ohne Anmeldung `?hx=1`) zurück; eingelöst wird mit `{ code, verifier }` ohne Cookie. Adressen nur aus `CROSS_SITES`
-  (`core/partner-site.ts`). **Grenze:** Sprache/Design und das Abmelden wandern nicht über diese Grenze, und beim direkten
-  Aufruf der anderen Seite gibt es keine geteilte Anmeldung (nur beim Sprung).
+  (`core/partner-site.ts`). Eine **Impersonation** nimmt diesen Weg auch INNERHALB von `rookhub.org` (der gewöhnliche Code
+  verlangte das Cookie des Admins); ist sie an der Quelle schon zu Ende, kommt `?hx=1`, nie ein Code für die eigene Anmeldung.
+  **Welches Konto gilt:** Zuerst zählt die geteilte Anmeldung der eigenen Domain, erst ohne sie fragt das Ziel die Quelle. Der
+  Tausch mit Prüfwert lässt ein gültiges `rh_session` eines ANDEREN Kontos stehen. `hu=<Konto-Id der Quelle>` reist mit (kein
+  Nachweis, nur zum Vergleichen); ist hier ein anderes Konto angemeldet, sagt es eine Meldung (`app.handoff.otherAccount`).
+  **Abmelden nach dem Umzug:** Kam die Anmeldung von der alten Adresse derselben Oberfläche (`rookhub_moved_from`), nennt die
+  neue nach dem Abmelden die alte, mit „Dort auch abmelden“ → `<alt>/?hend=1` (wirkt nur, wenn der Klick von einer unserer
+  Adressen kam, `document.referrer`). **Grenze:** Sonst wandert das Abmelden nicht über die Domaingrenze, der Hinweis kommt
+  nur auf der Adresse, auf der der Umzug ankam, und beim direkten Aufruf der anderen Seite gibt es keine geteilte Anmeldung.
+  **Sprache und Design** gehen nur beim Umzug mit (`core/moved-preferences.ts`: `mlang`/`mtheme`, nur eine getroffene Wahl,
+  gelesen in allen fünf `main.ts` vor dem Start; eine eigene Wahl auf der neuen Adresse bleibt).
 - **Link-Vorschau**: `/t/{id}` lebt jetzt auf der Turnierseite. Der nginx sagt der API über
   `X-Og-Site` (aus `$host` abgeleitet), welche SPA-Shell sie anreichern soll und welche Domain in
   `og:url` gehört (`App:TurnierBaseUrl`) — sonst bekäme der Besucher die RookHub-Shell serviert
@@ -282,8 +319,9 @@ Kinderseite" unter REST API.
   Server beim ersten Bedarf selbst (4,5 MB, ~717 000 Bereiche, 2,2 s Einlesen, ~19 MB Speicher), cacht sie 35 Tage im
   Temp-Ordner und fragt nach einem Fehlschlag erst nach einer Stunde wieder — keine Besucher-IP geht an einen fremden
   Dienst. Bewusst NICHT beim Start: die Integrationstests starten die API. LAN-Adressen haben kein Land.
-- **Sprache** (0.558.3): Startsprache wie überall (Cookie `rookhub_lang` auf `.oberschmid.homes` → localStorage →
-  Browser → en). KidHub steht in `partner-site.ts` als `KIDHUB_LABELS`: KEINE Partnerseite (kein Sprung), darf
+- **Sprache** (0.558.3): Startsprache wie überall (Cookie `rookhub_lang` auf der Elterndomäne der Seite, `.oberschmid.homes` bzw.
+  `.rookhub.org`, `sharedCookieDomain` → localStorage → Browser → en). Fehlt das Cookie, trägt der Start eine am Gerät gemerkte
+  Wahl nach (`seedSharedPreference`, ebenso das Design), nie die Browsersprache. KidHub steht in `partner-site.ts` als `KIDHUB_LABELS`: KEINE Partnerseite (kein Sprung), darf
   aber das geteilte Cookie SCHREIBEN — vorher las es das Cookie nur, und eine in KidHub getroffene Wahl verlor beim
   nächsten Laden gegen RookHubs. Die Auswahl im Fuß bindet `[selected]` je Option an `translate.currentLang()`
   (mit `[value]` am `<select>` zeigte sie immer „Deutsch“, den ersten Eintrag, während die Seite Englisch sprach).

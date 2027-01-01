@@ -5,7 +5,7 @@ import { sharedCookieDomain } from './partner-site';
  *
  * <p>RookHub und die Turnierseite sind zwei Origins und teilen den `localStorage` nicht — wer auf
  * der einen Seite Deutsch waehlt, sass auf der anderen weiter in Englisch. Ein Cookie auf der
- * gemeinsamen Elterndomaene (`.oberschmid.homes`) sehen beide.</p>
+ * gemeinsamen Elterndomaene (`.rookhub.org` bzw. `.oberschmid.homes`) sehen beide.</p>
  *
  * <p>Bewusst LESBAR (kein HttpOnly) und ohne Geheimnis-Charakter: es sind Anzeige-Einstellungen,
  * kein Nachweis. Der Wert wird zusaetzlich geraetelokal gespeichert — ohne gemeinsame
@@ -16,6 +16,9 @@ import { sharedCookieDomain } from './partner-site';
  * eigene Cookie-Lesefunktion; eine zweite Einstellung haette sie kopiert.</p>
  */
 const MaxAgeSeconds = 60 * 60 * 24 * 365;
+
+/** Elterndomaene des Cookies — als Objekt, damit Specs eine einsetzen koennen (localhost hat keine). */
+export const sharedPreferenceScope = { domain: (): string | null => sharedCookieDomain() };
 
 /** Der geteilte Wert, oder `null` — auch bei gesperrten Cookies. */
 export function readSharedPreference(cookieName: string): string | null {
@@ -32,13 +35,21 @@ export function readSharedPreference(cookieName: string): string | null {
  * auf einen geratenen Bereich zu setzen) — der Aufrufer speichert ohnehin auch lokal.
  */
 export function writeSharedPreference(cookieName: string, value: string): void {
-  const domain = sharedCookieDomain();
+  const domain = sharedPreferenceScope.domain();
   if (!domain) return;
   try {
     const secure = location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${cookieName}=${encodeURIComponent(value)}; domain=${domain}; path=/; `
       + `max-age=${MaxAgeSeconds}; SameSite=Lax${secure}`;
   } catch { /* Cookies gesperrt — der geraetelokale Wert traegt weiter */ }
+}
+
+/**
+ * Beim Start: am Geraet steht eine Wahl, das Cookie fehlt → nachtragen. Geschrieben wurde es bisher nur bei einer NEUEN
+ * Auswahl; wer seine vor der gemeinsamen Elterndomaene (`.rookhub.org`) getroffen hat, saehe sie auf der Schwesterseite nicht.
+ */
+export function seedSharedPreference(cookieName: string, stored: string | null): void {
+  if (stored && readSharedPreference(cookieName) === null) writeSharedPreference(cookieName, stored);
 }
 
 /**
