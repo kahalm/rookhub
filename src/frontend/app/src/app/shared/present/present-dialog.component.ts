@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, inject, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -51,6 +51,8 @@ export class PresentDialogComponent {
   private readonly router = inject(Router);
   private readonly snackbar = inject(SnackbarService);
   private readonly translate = inject(TranslateService);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   readonly loggedIn = inject(AuthService).isLoggedIn;
   /** Ein zweites Fenster gibt es nur mit Maus; am Handy bleibt der andere Bildschirm. */
   readonly windows = matchMedia('(any-hover: hover) and (any-pointer: fine)').matches && 'BroadcastChannel' in window;
@@ -60,7 +62,12 @@ export class PresentDialogComponent {
   openWindow(): void { if (this.present.openWindow()) this.ref.close(); else this.blocked.set(true); }
 
   otherScreen(): void {
-    if (this.loggedIn) { this.withCode.set(true); return; }
+    if (this.loggedIn) {
+      this.withCode.set(true);
+      // Der gedrückte Knopf ist weg, der Fokus fiele sonst aus dem Dialog: der Code lässt sich gleich tippen.
+      afterNextRender(() => this.host.querySelector<HTMLInputElement>('.code')?.focus(), { injector: this.injector });
+      return;
+    }
     this.ref.close();
     void this.router.navigate(['/login'], { queryParams: { returnUrl: this.router.url, authRequired: '1' } });
   }
