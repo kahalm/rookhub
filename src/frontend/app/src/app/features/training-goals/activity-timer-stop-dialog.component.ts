@@ -73,7 +73,7 @@ export interface StopDialogResult {
         </div>
         <p class="hint-small">{{ 'trainingGoals.timer.startEndHint' | translate }}</p>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'trainingGoals.theme.label' | translate }}</mat-label>
           <mat-select canSelectNullableOptions [(ngModel)]="theme">
             <mat-option [value]="null">{{ 'trainingGoals.theme.unset' | translate }}</mat-option>

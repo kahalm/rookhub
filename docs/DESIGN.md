@@ -1245,7 +1245,8 @@ Fehler einer **Nutzeraktion** werden immer gemeldet; still nur bei Hintergrund-A
   Brett klappt über dem Brett eine Zeile auf — Outline-Feld „FEN“ (Monospace) + `mat-stroked-button` „Übernehmen“;
   ungültig = Satz in `--rh-error` unter dem Feld (`role="alert"`), kein Snackbar. Mit FEN zeigt die Zugzeile „Stellung aus
   FEN“, ein zweiter Symbolknopf `restart_alt` führt zur Grundstellung zurück. Nur das FEN-Feld steht in Monospace, die Zugzeile in der
-  Dialogschrift; unter 600 px steht sie in voller Breite unter den Knöpfen statt daneben (d15).
+  Dialogschrift; unter 600 px steht sie in voller Breite unter den Knöpfen statt daneben (d15). Das Brett ist bespielbar: ein
+  Zug per Ziehen oder Antippen wirkt wie ein Klick in der Zugliste, auch wenn er dort nicht steht (1.247.0).
 - Analysebrett: Kopfzeile links „← Zurück“ (Rahmenknopf, nur mit `?from=`; unter 600 px nur das Symbol, 1.245.5), rechts `.header-actions` — „Ohne Engine“/„Mit Engine“ (`mat-stroked-button`, Symbol
   `visibility_off`/`visibility`, `aria-pressed`) vor „Verlauf“; auf dem freien Brett, nicht mit Linien-Baum (dort die
   Karte „Ohne Engine“). Die Adresse führt `?blind=1` mit (0.895.0). Seit 0.898.0 auch mit Linien-Baum (Partie): derselbe Knopf schaltet
@@ -3166,6 +3167,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2027-01-01 | 1.247.0 · Punktepartie | Stellungsfilter: Brett bespielbar, zusätzlich zur Zugliste (8.1) | Wer seine Eröffnung im Kopf hat, zieht sie, statt jeden Zug in der Liste zu suchen | Wunsch User 01.01. |
 | 2026-12-31 | 1.246.0 | RookHub: Tastatur-Symbol in der Leiste nur, solange auf der Seite eine Taste wirkt; die Übersicht nennt sonst, was später geht (5.6) | Das Symbol stand überall und führte beim Puzzle zu „Im Moment wirkt hier keine Taste“ | Nutzerwunsch 31.12. |
 | 2026-12-31 | 1.245.3 · alle Oberflächen, Durchklicken | Platz der Rollleiste immer reserviert (4.4); „Zurück“ an dieselbe Stelle, Geöffnetes ins Bild rollen (4.6); Dialoge: Polster unten, Sperre erst ab der ersten Eingabe, Abgelehntes bleibt im Feld (5.6); Auswahl zeigt den geltenden Wert, abhängige Filter (5.8); Dezimalzeichen, ganze Züge, Einzahl, leere Balken (5.13); Lesebreite 75 Zeichen (8.1) | Springende Kopfzeile, verlorene Listenposition, unnötige Rollleisten in Dialogen, „1 neue Turniere“, „189.9 km“ | /ui-design-clicker 31.12. |
 | 2026-12-31 | 1.245.4 · Trainingsziele, Timer, Kurse, KidHub | Schmales Auswahlfeld mit langen Einträgen: Liste nach Inhalt breit (5.6); Zahlenfeld mit Grenzen speichert nie still einen anderen Wert (5.6); ein Feld, das ein Knopf aufklappt, bekommt den Cursor (5.6); der Name neben einem Aufklapp-Pfeil klappt mit auf (5.2) |

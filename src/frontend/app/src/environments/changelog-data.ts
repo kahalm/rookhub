@@ -11,6 +11,18 @@ import { ChangelogEntry } from './changelog';
 
 export const CHANGELOG: ChangelogEntry[] = [
   {
+    version: '1.247.0', date: '2027-01-01', changes: [
+      {
+        en: 'Guess the move, “Filter by position”: you can now play the moves directly on the board, including moves that are not in the list. If nobody played that exact order of moves, the filter looks for the position itself.',
+        de: 'Punktepartie, „Nach Stellung filtern“: Du kannst die Züge jetzt direkt auf dem Brett ziehen, auch solche, die nicht in der Liste stehen. Hat niemand genau diese Zugfolge gespielt, sucht der Filter nach der Stellung selbst.',
+      },
+      {
+        en: 'Training timer: in the stop dialogue the gap between topic and note now matches the other fields.',
+        de: 'Trainings-Timer: Im Dialog zum Stoppen ist der Abstand zwischen Thema und Notiz jetzt so groß wie bei den anderen Feldern.',
+      },
+    ],
+  },
+  {
     version: '1.246.1', date: '2027-01-01', changes: [
       {
         en: 'Internal: the UI sweep (tools/ui-sweep) compares its pictures with the previous run in small parallel batches and can continue an interrupted comparison. In one process the comparison of a full run had grown to 23 GB of memory.',

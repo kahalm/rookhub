@@ -12,7 +12,8 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { RouterLink } from '@angular/router';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { Chess, DEFAULT_POSITION } from 'chess.js';
-import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
+import { Subscription } from 'rxjs';
+import { ChessBoardComponent, UserBoardMove } from '../../shared/pgn-viewer/chess-board.component';
 import { SnackbarService } from '../../core/snackbar.service';
 import { AuthService } from '../../core/auth.service';
 import { GameAnalysis } from '../analysis/game-analysis.service';
@@ -34,7 +35,7 @@ export interface PositionFilterDialogData {
 
 /**
  * „Nach Stellung filtern": das Brett in der Grundstellung, daneben der Eröffnungsbaum. Man klickt
- * sich eine Variante entlang und sieht die Partien, die dort hindurchgehen.
+ * sich eine Variante entlang oder zieht die Züge auf dem Brett und sieht die Partien, die dort hindurchgehen.
  *
  * <p>Die Namenssuche daneben beantwortet „ich weiß, wie die Partie heißt". Diese hier beantwortet
  * die andere Frage, die man vor dem Üben stellt: „was gibt es zu meiner Eröffnung?" — und das ist
@@ -90,7 +91,7 @@ export interface PositionFilterDialogData {
 
       <div class="top">
         <div class="board">
-          <app-chess-board [fen]="fen" [lastMove]="lastMove" />
+          <app-chess-board [fen]="fen" [lastMove]="lastMove" [playable]="true" (userMove)="onBoardMove($event)" />
           <div class="nav">
             <button mat-icon-button (click)="back()" [disabled]="!plies.length"
                     [attr.title]="'guess.prevMove' | translate"><mat-icon>undo</mat-icon></button>
@@ -109,7 +110,7 @@ export interface PositionFilterDialogData {
         <div class="moves">
           <div class="fade" [class.busy]="loadingTree">
             <p class="muted small">{{ (total === 1 ? 'guess.tree.totalOne' : 'guess.tree.total') | translate:{ total: (total | count) } }}</p>
-            @if (fenMode && !onlyPlayable) {
+            @if (asksByFen && !onlyPlayable) {
               <!-- Der Stellungsindex des Rohbestands reicht 30 Halbzüge tief; „Nur gerechnete“ sucht die ganze Partie. -->
               <p class="muted small">{{ 'guess.tree.fenDepthHint' | translate }}</p>
               @if (indexPending > 0) {
@@ -263,6 +264,8 @@ export class PositionFilterDialogComponent implements OnInit {
   /** So viele Partien je Seite unter dem Baum. Der Rest ist ueber das Blaettern erreichbar —
    * frueher holte die Liste 50 Zeilen ohne jede Anzeige, wie viele es insgesamt sind. */
   private static readonly PageSize = 25;
+  /** So viele Halbzüge tief reicht der Zugfolgen-Baum des Servers (`GuessOpeningTree.MaxDepth`). */
+  private static readonly LineDepth = 30;
 
   /** Ausgangsstellung, wenn der Dialog mit einer FEN läuft (1.136.0) — dann fragt er nach STELLUNG (Stellungsindex,
    * Zugumstellungen eingeschlossen) statt nach Zugfolge; `null` = Grundstellung und Zugfolgen-Baum wie bisher. */
@@ -295,6 +298,15 @@ export class PositionFilterDialogComponent implements OnInit {
   readonly loggedIn = this.auth.isLoggedIn;
 
   get lineText(): string { return this.plies.join(' '); }
+  /** Zugfolge, die keine Partie so gespielt hat: ab hier fragt der Dialog nach der STELLUNG (Zugumstellungen). */
+  private unplayedLine: string | null = null;
+
+  /** Fragt der Dialog nach der Stellung statt nach der Zugfolge? Mit eigener Ausgangsstellung, hinter dem Ende des
+   *  Zugfolgen-Baums und auf einem Weg, den so niemand gespielt hat. */
+  get asksByFen(): boolean {
+    return this.fenMode || this.plies.length >= PositionFilterDialogComponent.LineDepth
+      || (this.unplayedLine !== null && (this.lineText + ' ').startsWith(this.unplayedLine + ' '));
+  }
   /** Läuft der Dialog mit eigener Ausgangsstellung? */
   get fenMode(): boolean { return this.startFen !== null; }
   /** Der Balken oben laeuft, solange irgendetwas nachlaedt — die Listen bleiben derweil stehen. */
@@ -344,6 +356,7 @@ export class PositionFilterDialogComponent implements OnInit {
 
   /** Ausgangsstellung setzen; die Grundstellung selbst ist kein FEN-Modus (dort zählt der Zugfolgen-Baum alles). */
   private useStart(fen: string): void {
+    this.unplayedLine = null;
     this.startFen = normalizeFen(fen) === normalizeFen(DEFAULT_POSITION) ? null : fen;
     this.reset();
   }
@@ -364,6 +377,21 @@ export class PositionFilterDialogComponent implements OnInit {
     this.after(zug.from, zug.to);
   }
 
+  /** Ein Zug auf dem Brett. Steht er im Baum, gilt dessen Schreibweise (sonst fände die Zugfolge nichts); ohne
+   *  Schach- und Mattzeichen, wie der Server die Zeile führt. */
+  onBoardMove(move: UserBoardMove): void {
+    const listed = this.loadingTree ? undefined : this.moves.find(m => this.fenAfter(m.san) === move.fen);
+    this.play({ san: listed?.san ?? move.san.replace(/[+#]+$/, ''), games: listed?.games ?? 0 });
+  }
+
+  private fenAfter(san: string): string | null {
+    try {
+      const probe = new Chess(this.board.fen());
+      probe.move(san);
+      return probe.fen();
+    } catch { return null; }
+  }
+
   back(): void {
     if (!this.plies.length) return;
     this.board.undo();
@@ -379,7 +407,7 @@ export class PositionFilterDialogComponent implements OnInit {
   }
 
   /** Quelle gewechselt — die Seite faengt wieder vorn an, sonst stuende „Seite 4 von 1". */
-  scopeChanged(): void { this.page = 1; this.load(); }
+  scopeChanged(): void { this.page = 1; this.unplayedLine = null; this.load(); }
 
   turn(schritt: number): void {
     const ziel = this.page + schritt;
@@ -395,21 +423,29 @@ export class PositionFilterDialogComponent implements OnInit {
     this.load();
   }
 
-  /** Die FEN, nach der gefragt wird — nur im FEN-Modus; sonst gilt die Zugfolge. */
-  private queryFen(): string | null { return this.fenMode ? this.board.fen() : null; }
+  /** Die FEN, nach der gefragt wird — sonst gilt die Zugfolge. */
+  private queryFen(): string | null { return this.asksByFen ? this.board.fen() : null; }
+
+  /** Laufende Abfragen — eine neue Stellung bestellt sie ab, damit keine ältere Antwort dazwischenkommt. */
+  private treeRequest?: Subscription;
+  private gamesRequest?: Subscription;
 
   load(): void {
     const line = this.lineText;
     const at = this.board.fen();
+    const fen = this.queryFen();
+    this.treeRequest?.unsubscribe();
     this.loadingTree = true;
     this.cdr.markForCheck();
 
-    this.tree.branch(line, this.onlyPlayable, this.queryFen()).subscribe({
+    this.treeRequest = this.tree.branch(line, this.onlyPlayable, fen).subscribe({
       next: t => {
         // Nur uebernehmen, was zur JETZT angesehenen Stellung gehoert: wer schnell klickt, hat
         // zwei Abfragen unterwegs, und die aeltere darf die neuere nicht ueberschreiben.
         if (at !== this.board.fen() || t.onlyPlayable !== this.onlyPlayable) return;
-        if (!this.fenMode && t.line !== this.lineText) return;   // Zugfolgen-Baum: der Server nennt seine Zeile
+        if (!fen && t.line !== this.lineText) return;   // Zugfolgen-Baum: der Server nennt seine Zeile
+        // So hat es niemand gespielt: Die Stellung kann über eine andere Zugfolge trotzdem vorkommen.
+        if (!fen && line && !t.total) { this.unplayedLine = line; this.load(); return; }
         this.moves = t.moves;
         this.total = t.total;
         this.indexPending = t.indexPending ?? 0;
@@ -427,11 +463,12 @@ export class PositionFilterDialogComponent implements OnInit {
     const at = this.board.fen();
     const fen = this.queryFen();
     const scope = this.onlyPlayable;
+    this.gamesRequest?.unsubscribe();
     this.loadingGames = true;
     this.cdr.markForCheck();
 
     if (scope) {
-      this.tree.playable(line, fen).subscribe({
+      this.gamesRequest = this.tree.playable(line, fen).subscribe({
         next: g => {
           if (at !== this.board.fen() || scope !== this.onlyPlayable) return;
           this.playable = g; this.loadingGames = false; this.cdr.markForCheck();
@@ -441,7 +478,7 @@ export class PositionFilterDialogComponent implements OnInit {
       return;
     }
 
-    this.tree.library(line, this.page, PositionFilterDialogComponent.PageSize, fen).subscribe({
+    this.gamesRequest = this.tree.library(line, this.page, PositionFilterDialogComponent.PageSize, fen).subscribe({
       next: p => {
         if (at !== this.board.fen() || scope !== this.onlyPlayable) return;
         this.library = p.items; this.libraryTotal = p.total;

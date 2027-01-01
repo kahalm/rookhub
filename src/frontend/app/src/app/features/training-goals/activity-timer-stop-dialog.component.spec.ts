@@ -61,6 +61,8 @@ describe('ActivityTimerStopDialogComponent', () => {
     expect(box.right - unit.right).withContext('„Min“ klebt nicht am Feldrand').toBeGreaterThanOrEqual(12);
     const gap = (a: string, b: string) => host.querySelector(b)!.getBoundingClientRect().top - host.querySelector(a)!.getBoundingClientRect().bottom;
     expect(Math.abs(gap('.f-start', '.f-duration') - gap('.f-duration', '.f-end'))).withContext('gleicher Abstand über und unter „Dauer“').toBeLessThan(2);
+    const theme = '.hint-small + mat-form-field';
+    expect(Math.abs(gap('.hint-small', theme) - gap(theme, theme + ' ~ mat-form-field'))).withContext('„Thema“ → „Notiz“ wie darüber').toBeLessThan(2);
     host.remove();
 
     // Die Grenze steht sichtbar unter dem Feld, statt dass die Eingabe still abbricht.
