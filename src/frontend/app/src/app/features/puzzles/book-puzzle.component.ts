@@ -1,5 +1,5 @@
 import { PresentView } from '../../shared/present/present-frame';
-import { AfterViewInit, Component, ElementRef, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, signal, Injector, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, inject, signal, Injector, viewChild } from '@angular/core';
 import { solverCdr } from './solver-board-base';
 import { CommonModule } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
@@ -1025,8 +1025,8 @@ export class BookPuzzleComponent extends BasePuzzleSolver<BookEndState> implemen
     this.setupPuzzle(this.puzzle, true);
   }
 
-  @ViewChild(PuzzleBoardComponent) private puzzleBoard?: PuzzleBoardComponent;
-  protected override drawnShapes() { return this.puzzleBoard?.drawn() ?? []; }
+  private readonly puzzleBoard = viewChild(PuzzleBoardComponent);
+  protected override drawnShapes() { return this.puzzleBoard()?.drawn() ?? []; }
   override presentView(): PresentView | null {
     const view = super.presentView(), line = this.variationPreview;
     if (!view) return null;

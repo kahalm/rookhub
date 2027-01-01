@@ -124,7 +124,7 @@ html.eink app-tournament-calendar .cal-cell.today { outline: 3px solid var(--mat
 html.eink :is(.rh-landing-card, .rh-feature-cta, .rh-feature-shot img) { border: var(--eink-line) solid var(--mat-sys-outline); }
 // Kästen mit eigener Haarlinie im Komponentenstil — !important, weil die gekapselten Regeln spezifischer sind.
 html.eink :is(app-line-study-card .line-study, app-catalog .item-row, app-catalog .req-row, app-catalog .search-row,
-  .side-section > .review-slot, .side-section > .pr-slot, .side-section > .similar-slot, app-course-browse .line-list) {
+  app-course-browse .line-list) {
   border: var(--eink-line) solid var(--mat-sys-outline) !important;
 }
 // Kästen, die sich sonst über eine Tönung oder einen Schatten abheben: weiß mit Rahmen.
@@ -138,8 +138,8 @@ html.eink :is(app-game-recap .recap, .reprocess-banner, app-course-detail .selec
 html.eink app-book-comment-block .ctx-comment-text { --rh-scroll-bg: var(--mat-sys-surface) !important; }
 html.eink .hidden-chip::after { inset: -8px -2px; }   // Trefferfläche 44 px, gemessen ab der Innenkante des Rahmens
 html.eink app-master-games .result { border: 1px solid var(--mat-sys-outline); background: var(--mat-sys-surface); }
-// Zugliste der Partieseite: nur Farbe und Stärke — einspaltig hat sie bloß die obere Linie.
-html.eink app-shared-game .moves-section { border-color: var(--mat-sys-outline) !important; border-width: var(--eink-line) !important; }
+// Brettansicht: Engine-Leiste, Reiter und Zugliste hängen zusammen, deshalb nur Farbe und Stärke der vorhandenen Linien.
+html.eink :is(.body > :is(.moves-top, .moves-section), app-board-tabs, app-board-tabs .tabs) { border-color: var(--mat-sys-outline) !important; border-width: var(--eink-line) !important; }
 // Kopfleiste der Kalkulation: Innenschatten statt Rahmen, die Bretthöhe rechnet mit genau 40 px Leistenhöhe.
 html.eink .calc-bar { background: var(--mat-sys-surface); box-shadow: inset 0 0 0 var(--eink-line) var(--mat-sys-outline); }
 // Lernkarte (d15-rk-eink-lernkarte-rahmen): Rahmen in Schriftfarbe, weil das Karten-Vollbild auch im Modus dunkel bleibt.
@@ -390,7 +390,7 @@ html.eink :is(app-help .help-toc.more, app-game-analysis-detail .moves.more, .gr
 }
 // Gruppen-Umschalter der Turnierseite: eine gefüllte Wahl läge über der Kante, sie ist am Innenrahmen zu erkennen.
 html.eink .group-switch .mat-button-toggle-checked { background: transparent; }
-html.eink :is(.rh-scroll-hint, .rh-scroll-hint-y, app-help .help-toc.more, app-game-analysis-detail .moves.more, app-shared-game .moves-section, .side-panel--fit, app-training-lesson .seg-list,
+html.eink :is(.rh-scroll-hint, .rh-scroll-hint-y, app-help .help-toc.more, app-game-analysis-detail .moves.more, .body > .moves-section > :is(app-move-list, .moves-scroll), .side-panel--fit, app-training-lesson .seg-list,
   .ctx-comment-long .ctx-comment-text, .ab-scroll, .tm-group-list) {
   background-image:
     linear-gradient(var(--rh-scroll-bg, var(--mat-sys-surface)), var(--rh-scroll-bg, var(--mat-sys-surface))),
