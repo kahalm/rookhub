@@ -90,7 +90,7 @@ import { TrainerReviewEngine, readReviewEngineOn, saveReviewEngineOn } from './r
 import { ChessableMisses, MissInfo, chessableOid, chessableUrl, missAt } from './repertoire-trainer-misses.util';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
-import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
+import { lineAnalysisLink } from './trainer-links';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
@@ -577,7 +577,6 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.reviewEngine.sync(want ? this.s.viewFen : null);
   }
 
-  /** Die gespielte Linie im Analysebrett (neuer Tab): Ausgangsstellung + Züge als UCI, Brett aus Sicht der Trainingsfarbe. */
   private treeOf: { line: ParsedGame; fen: string; link: string | null } | null = null;
   /** Die gezeigte Stellung im Baum, nur dieses Repertoire. Wie die Leseansicht nicht mitten im Abfragen: der Baum zeigt die Lösung. */
   get treeLink(): string | null {
@@ -592,17 +591,10 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     return this.treeOf.link;
   }
 
+  /** Die gespielte Linie im Analysebrett (neuer Tab). */
   get analysisLink(): string | null {
     const line = this.s.currentLine;
-    if (!line) return null;
-    const moves = line.moves.slice(0, this.s.currentPly).map(m => m.from + m.to + (m.promotion ?? ''));
-    const q = new URLSearchParams({ fen: line.fens[0], moves: moves.join(' '), orientation: this.userColorName, rep: `${this.repertoireId}` });
-    // Kopf des Analysebretts (2026-11-29): oben das Repertoire, darunter Kapitel · Linie
-    const chapter = lineChapterTitle(line), name = lineLabel(line);
-    const title = this.repertoireName?.trim() ? titleHintQuery(this.repertoireName, joinTitleParts(chapter, name))
-      : titleHintQuery(name || chapter, name ? chapter : null);
-    for (const [k, v] of Object.entries(title)) q.set(k, v);
-    return '/analysis?' + q.toString();
+    return line ? lineAnalysisLink(line, this.s.currentPly, this.userColorName, { id: this.repertoireId, name: this.repertoireName }) : null;
   }
 
   /** „Teilen“ (Wunsch 05.12.2026): die Linie samt Varianten, Stelle = Zug der Nachbetrachtung. Angeboten im Kasten
