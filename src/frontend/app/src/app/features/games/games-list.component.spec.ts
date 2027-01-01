@@ -231,7 +231,7 @@ describe('GamesListComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelectorAll('button.analyze').length).toBe(2);
     expect(el.querySelectorAll('.progress').length).toBe(0);
-    expect(el.querySelector('.accuracy')!.textContent).toBe('100% · —');
+    expect(el.querySelector('.accuracy')!.textContent).toBe('100% · –');
     // „Züge“ sind ganze Züge, nicht Halbzüge (Durchklicken 1.245.1: eine Partie mit 4 Zügen zeigte 8).
     expect([7, 8, 1].map(fullMoves)).toEqual([4, 4, 1]);
     tick(ANALYSIS_POLL_MS);
