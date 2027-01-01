@@ -95,12 +95,14 @@ public class LichessEvaluationFileTests : IDisposable
     {
         Write([Line(E4, "\"cp\":1", 20)]);
         var file = Reader();
+        // Der Lesefaden steht, bis der Test ihn loslässt: mit der Frist 0 allein war er manchmal schon fertig, dann kam der Wert doch.
+        var storage = new ManualResetEventSlim();
         file.Timeout = TimeSpan.Zero;
-        Assert.Empty(await Find(file, E4));
+        Assert.Empty(await file.FindAsync(new HangingKeys(storage, RepertoirePositionIndexer.HashFen(E4)), default));
+        storage.Set();
         file.Timeout = TimeSpan.FromSeconds(30);
         Assert.Empty(await Find(file, E4));   // Pause
         _clock.Now += TimeSpan.FromMinutes(2);
-        for (var i = 0; i < 100 && (await Find(file, E4)).Count == 0; i++) await Task.Delay(20);
         Assert.Single(await Find(file, E4));
     }
 
@@ -193,6 +195,18 @@ public class LichessEvaluationFileTests : IDisposable
     [InlineData("--alles-nach", "x.bin", "--quelle", "fertig.tsv")]
     [InlineData("--alles-nach", "x.bin", "--max-mb", "5")]
     public void Options_WholeDownloadOnly(params string[] args) => Assert.Throws<ArgumentException>(() => Options.Parse(args));
+
+    /// <summary>Ein Schlüssel, den der Lesefaden erst bekommt, wenn die Ablage wieder antwortet (spätestens nach einer Minute).</summary>
+    private sealed class HangingKeys(ManualResetEventSlim storage, long key) : IReadOnlyCollection<long>
+    {
+        public int Count => 1;
+        public IEnumerator<long> GetEnumerator()
+        {
+            storage.Wait(TimeSpan.FromMinutes(1));
+            yield return key;
+        }
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+    }
 
     private sealed class Clock : TimeProvider
     {
