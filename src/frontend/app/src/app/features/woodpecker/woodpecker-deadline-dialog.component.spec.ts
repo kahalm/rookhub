@@ -6,6 +6,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { of, throwError } from 'rxjs';
 import { OfflineQueueService } from '../../core/offline-queue.service';
 import { SnackbarService } from '../../core/snackbar.service';
+import { inFrame } from '../../testing/phone-frame';
+import { useRealTranslations } from '../../testing/real-translations';
 import { WoodpeckerDeadlineDialogComponent, WoodpeckerDeadlinePrompt } from './woodpecker-deadline-dialog.component';
 import { WoodpeckerCycle, WoodpeckerPlan, WoodpeckerService } from './woodpecker.service';
 
@@ -57,6 +59,17 @@ describe('WoodpeckerDeadlineDialogComponent (1.007.0: Frist um – verlängern o
     el.style.cssText = 'display:block;width:320px';
     const field = el.querySelector('.wdl-days')!, box = el.querySelector('.wdl-intro')!;
     expect(field.getBoundingClientRect().width).toBeCloseTo(box.getBoundingClientRect().width, 0);
+  });
+
+  it('Einleitung und neue Frist nennen das Datum mit vierstelligem Jahr (DESIGN 5.13)', async () => {
+    const c1 = { ...cycle2(), number: 1, targetDays: 28, attempted: 250 };
+    for (const plan of [duePlan(), duePlan({ currentCycle: 1, setSize: 250, cycles: [c1] })]) {
+      const { el, fixture } = render(plan);
+      await useRealTranslations('en');
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      for (const sel of ['.wdl-intro', 'mat-hint']) expect(el.querySelector(sel)!.textContent).withContext(sel).toMatch(/\b20\d\d, \d/);
+    }
   });
 
   it('belegt die Tage mit dem Vorschlag des Servers und rechnet die offenen Aufgaben (Satz − bearbeitet)', () => {
@@ -156,6 +169,35 @@ describe('WoodpeckerDeadlineDialogComponent (1.007.0: Frist um – verlängern o
   });
 });
 
+describe('Woodpecker „Zeit ist um“ als echtes Fenster (d15-rk-woodpecker-dialoge-hauptknopf-zeile-zwei)', () => {
+  afterEach(async () => {
+    TestBed.inject(MatDialog).closeAll();
+    await Promise.resolve();
+  });
+
+  it('drei Knöpfe: ab Tablet in einer Zeile, bei 390 px untereinander mit „Verlängern“ oben', async () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
+        { provide: WoodpeckerService, useValue: {} }, { provide: SnackbarService, useValue: {} }, { provide: OfflineQueueService, useValue: {} },
+      ],
+    });
+    await useRealTranslations('de');
+    TestBed.inject(WoodpeckerDeadlinePrompt).open(duePlan()).subscribe();
+    await document.fonts.load('500 14px Roboto');
+    for (let i = 0; i < 3; i++) { TestBed.tick(); await new Promise(r => setTimeout(r, 30)); }
+    const buttons = (width: number) => inFrame(document.querySelector<HTMLElement>('.cdk-overlay-container .cdk-overlay-pane')!, width, root =>
+      Array.from(root.querySelectorAll<HTMLElement>('mat-dialog-actions button'))
+        .map(b => ({ name: ['wdl-later', 'wdl-finish', 'wdl-extend'].find(c => b.classList.contains(c)), top: Math.round(b.getBoundingClientRect().top) }))
+        .sort((a, b) => a.top - b.top));
+    for (const width of [768, 1366]) expect(new Set(buttons(width).map(b => b.top)).size).withContext(`${width} px`).toBe(1);
+    const phone = buttons(390);
+    expect(phone.map(b => b.name)).toEqual(['wdl-extend', 'wdl-finish', 'wdl-later']);
+    expect(new Set(phone.map(b => b.top)).size).toBe(3);
+  });
+});
+
 describe('WoodpeckerDeadlinePrompt', () => {
   let open: jasmine.Spy;
   let prompt: WoodpeckerDeadlinePrompt;
@@ -188,6 +230,8 @@ describe('WoodpeckerDeadlinePrompt', () => {
     prompt.askIfDue(duePlan()).subscribe(p => result = p);
     expect(open).toHaveBeenCalledTimes(1);
     expect(open.calls.mostRecent().args[1].data.plan.id).toBe(1);
+    // 560 px: die drei Knöpfe passen in eine Zeile (d15-rk-woodpecker-dialoge-hauptknopf-zeile-zwei)
+    expect(open.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ width: '560px', maxWidth: '94vw' }));
     expect(result).toBeNull();
     prompt.askIfDue(duePlan()).subscribe();
     expect(open).toHaveBeenCalledTimes(1);

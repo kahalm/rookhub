@@ -1,7 +1,22 @@
 import {
-  pgnTitle, analysisTitle, analysisHeading, analysisHeadingMeta, analysisHeadingText, analysisHeadingView, joinTitleParts, titleHint,
+  jobTitleParts, pgnTitle, analysisTitle, analysisHeading, analysisHeadingMeta, analysisHeadingText, analysisHeadingView, joinTitleParts, titleHint,
   titleHintFromQuery, titleHintFromState, titleHintQuery, titleHintState, TITLE_HINT_MAX, SUBTITLE_HINT_MAX,
 } from './analysis-title.util';
+
+/** Auftragstitel: die Züge sind englisch gespeichert und gehen getrennt durch die Zugschreibweise. */
+describe('jobTitleParts', () => {
+  it('trennt den Zug ab und schreibt die Zugnummer wie überall', () => {
+    expect(jobTitleParts('Rotlewi - Rubinstein, Lodz 1907 · 15s Ne5')).toEqual({ head: 'Rotlewi - Rubinstein, Lodz 1907 · ', moves: '15…Ne5' });
+    expect(jobTitleParts('A – B · 17w Nf6+')).toEqual({ head: 'A – B · ', moves: '17.Nf6+' });
+    expect(jobTitleParts('A – B · 17...Nf8 / e5')).toEqual({ head: 'A – B · ', moves: '17…Nf8 / e5' });
+  });
+
+  it('lässt andere Titel, wie sie sind', () => {
+    for (const t of ['Linien: Testdorf – Musterstadt', 'Meine Stellung mit Nf3', 'Buch · Kapitel 3 · Seite 12']) {
+      expect(jobTitleParts(t)).toEqual({ head: t, moves: '' });
+    }
+  });
+});
 
 /** v1-rk-analysis-pgn-placeholder-title: „? – ?" aus PGN-Platzhaltern ist kein Titel. */
 describe('analysisTitle', () => {

@@ -179,7 +179,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
                 </span>
               }
               @if (child.own) {
-                <span class="mark own" [matTooltip]="'repertoire.tree.ownTip' | translate"><mat-icon>edit_note</mat-icon>{{ 'repertoire.tree.own' | translate }}</span>
+                <span class="mark own" [matTooltip]="'repertoire.tree.ownTip' | translate"><mat-icon>edit_note</mat-icon><span class="own-text">{{ 'repertoire.tree.own' | translate }}</span></span>
               }
               @if (sources.length === 1) {
                 <span class="origin-name">{{ child.transposition ? ('repertoire.tree.continuesIn' | translate: { name: sources[0].name }) : sources[0].name }}</span>
@@ -265,7 +265,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
     .crumb-sep { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 40%, transparent); }
     .tree-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin: 4px; }
     .back-btn { align-self: flex-start; }
-    .children-list { flex: 1; overflow-y: auto; }
+    .children-list { flex: 1; overflow-y: auto; container-type: inline-size; }
     .child-item {
       display: flex;
       justify-content: space-between;
@@ -324,7 +324,7 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
     .pop-open:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
     .pop-open:focus-visible { outline: 2px solid var(--mat-sys-primary); outline-offset: -2px; }
     .pop-open mat-icon { flex: none; }
-    .pop-settings { flex: none; color: color-mix(in srgb, var(--rh-ink) 70%, transparent); }
+    .pop-settings { flex: none; color: var(--mat-sys-on-surface-variant); }   /* die Zeile ist schon gedämpft, --rh-ink mischte doppelt */
     .pop-source.note { color: var(--mat-sys-error, #b00020); }
     .child-count { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); font-size: 13px; }
     .child-origin .child-count { color: inherit; }   /* die Zeile ist schon gedämpft — doppelt gemischt blieben ~39 % (DESIGN 3.1) */
@@ -350,6 +350,11 @@ const EVAL_SOURCE: Record<PositionEvaluation['source'], string> = {
     .mark { display: inline-flex; align-items: center; gap: 3px; padding: 1px 7px 1px 5px; border-radius: 999px; font-size: 0.72rem;
       white-space: nowrap; background: color-mix(in srgb, currentColor 10%, transparent); }
     .mark mat-icon { font-size: 14px; width: 14px; height: 14px; }
+    /* Schmale Spalte (Tablet): nur das Symbol, sonst rutscht die Partienzahl in eine dritte Zeile. Vorleser lesen das Wort weiter. */
+    @container (max-width: 359.98px) {
+      .mark.own { position: relative; padding: 1px 5px; }
+      .own-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    }
     .origin-toggle { position: relative; display: inline-flex; align-items: center; gap: 2px; padding: 2px 4px; margin-left: -4px;
       border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
     .origin-toggle:hover { background: color-mix(in srgb, currentColor 8%, transparent); }

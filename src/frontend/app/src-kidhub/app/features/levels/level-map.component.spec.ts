@@ -1,7 +1,7 @@
 import { TestBed, fakeAsync, tick } from '@angular/core/testing';
 import { Event, NavigationEnd, provideRouter, Router, Scroll } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { provideTranslateService } from '@ngx-translate/core';
+import { provideTranslateService, TranslateService } from '@ngx-translate/core';
 import { of, Subject, throwError } from 'rxjs';
 import { KidsLevel } from '../../core/kids-api.service';
 import { LevelMapComponent, NUDGE_MS, SCROLL_FROM_LEVEL } from './level-map.component';
@@ -64,6 +64,22 @@ describe('LevelMapComponent', () => {
     expect(tiles[2].querySelector('.run')).toBeNull();
   });
 
+  /** d16-k-sterne-nur-ueber-farbe: erreichte und fehlende Sterne unterschieden sich nur durch Gelb gegen Hellgrau. */
+  it('geschaffte Stufe: fehlende Sterne als Umriss, die Sternzahl steht im aria-label', () => {
+    TestBed.inject(TranslateService).setTranslation('en', { kids: { levels: { level: 'Level {{level}}', stars: '{{stars}} stars', starsOne: '1 star' } } });
+    TestBed.inject(TranslateService).use('en');
+    localStorage.setItem(KEY, JSON.stringify({ levels: { '1': { stars: 2, runIndex: 0, runMistakes: 0 },
+      '2': { stars: 1, runIndex: 0, runMistakes: 0 } }, courses: {} }));
+    api.levels.and.returnValue(of([1, 2, 3].map(level => ({ level, theme: 'mate1' as const, puzzleCount: 10 }))));
+    const f = TestBed.createComponent(LevelMapComponent);
+    f.detectChanges();
+    const tiles = Array.from((f.nativeElement as HTMLElement).querySelectorAll<HTMLElement>('.grid li .level'));
+    expect(tiles.map(t => t.querySelector('.row')!.textContent!.replace(/\s/g, ''))).toEqual(['★★☆', '★☆☆', '☆☆☆']);
+    expect(tiles[0].getAttribute('aria-label')).toMatch(/^Level 1 – .+ – 2 stars$/);
+    expect(tiles[1].getAttribute('aria-label')).toMatch(/^Level 2 – .+ – 1 star$/);
+    expect(tiles[2].getAttribute('aria-label')).not.toContain('star');
+  });
+
   /** Codereview 2026-09-29, F7-012: gesperrte Stufen waren ein span ohne Handler — ein Tipp bewirkte nichts, der
    *  Hinweis „Schaff zuerst die Stufe davor!" erschien nur beim Direktaufruf der Adresse. */
   it('Tipp auf eine gesperrte Stufe: sie wackelt und der Hinweis erscheint, kurz darauf ist er wieder weg', fakeAsync(() => {
@@ -117,7 +133,7 @@ describe('LevelMapComponent', () => {
     try {
       const doc = frame.contentDocument!;
       doc.open();
-      doc.write(`<!doctype html><html><head><style>${css}</style></head><body style="margin:0;${bodyStyle}">${host.outerHTML}</body></html>`);
+      doc.write(`<!doctype html><html style="scrollbar-gutter:auto"><head><style>${css}</style></head><body style="margin:0;${bodyStyle}">${host.outerHTML}</body></html>`);
       doc.close();
       const tiles = Array.from(doc.querySelectorAll('.grid li')).map(t => t.getBoundingClientRect());
       const top = Math.round(tiles[0].top);

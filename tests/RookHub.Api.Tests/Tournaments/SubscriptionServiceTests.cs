@@ -61,6 +61,27 @@ public class SubscriptionServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetAll_UndatedSubscription_TakesTheDateFromTheDirectory()
+    {
+        var userId = await CreateUserAsync();
+        _db.TournamentSubscriptions.AddRange(
+            new TournamentSubscription { UserId = userId, CrawlerTournamentId = "100", TournamentName = "Im Kalender" },
+            new TournamentSubscription { UserId = userId, CrawlerTournamentId = "200", TournamentName = "Unbekannt" },
+            new TournamentSubscription { UserId = userId, CrawlerTournamentId = "300", TournamentName = "Datiert", EventDate = new DateOnly(2027, 1, 5) });
+        _db.TournamentDirectoryEntries.AddRange(
+            new TournamentDirectoryEntry { PublicId = "a", Name = "A", ChessResultsId = "100", StartDate = new DateOnly(2027, 4, 10), EndDate = new DateOnly(2027, 4, 17) },
+            new TournamentDirectoryEntry { PublicId = "c", Name = "C", ChessResultsId = "300", EndDate = new DateOnly(2027, 9, 9) });
+        await _db.SaveChangesAsync();
+
+        var result = await CreateController(userId).GetAll();
+
+        var subs = Assert.IsType<List<TournamentSubscriptionDto>>(Assert.IsType<OkObjectResult>(result.Result).Value);
+        Assert.Equal(new DateOnly(2027, 4, 17), subs.Single(s => s.CrawlerTournamentId == "100").EventDate);
+        Assert.Null(subs.Single(s => s.CrawlerTournamentId == "200").EventDate);
+        Assert.Equal(new DateOnly(2027, 1, 5), subs.Single(s => s.CrawlerTournamentId == "300").EventDate);
+    }
+
+    [Fact]
     public async Task GetAll_ReturnsUserSubscriptions()
     {
         var userId = await CreateUserAsync();

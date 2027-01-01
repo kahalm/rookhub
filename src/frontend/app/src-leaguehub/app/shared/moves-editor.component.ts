@@ -91,7 +91,7 @@ import { SetupBoardComponent, pieceName, pieceSrc } from './setup-board.componen
             <label class="me-label" for="me-fen">FEN (z. B. aus Lichess oder chess.com einfügen)</label>
             <input id="me-fen" class="me-text me-fen" type="text" spellcheck="false" autocapitalize="off" autocomplete="off"
                    [value]="fenText()" (input)="onFenInput($any($event.target).value)" />
-            @if (fenError()) { <p class="err" role="alert">Diese FEN lässt sich nicht lesen — das Brett zeigt die letzte lesbare Stellung.</p> }
+            @if (fenError()) { <p class="err" role="alert">Diese FEN lässt sich nicht lesen – das Brett zeigt die letzte lesbare Stellung.</p> }
             <div class="me-row" role="radiogroup" aria-label="Seite am Zug">
               <button type="button" class="me-mode" role="radio" [class.on]="side() === 'w'" [attr.aria-checked]="side() === 'w'"
                       (click)="setSide('w')">Weiß am Zug</button>
@@ -111,7 +111,7 @@ import { SetupBoardComponent, pieceName, pieceSrc } from './setup-board.componen
               <button type="button" class="btn-sec me-suggest" (click)="suggest()"
                       [disabled]="searching() || !!setupProblem() || fenError()">Zugfolgen vorschlagen</button>
             } @else {
-              <p class="muted">Vorschläge gibt es nur mit dem lokalen Eröffnungs-Explorer — auf diesem Server ist keiner eingerichtet.</p>
+              <p class="muted">Vorschläge gibt es nur mit dem lokalen Eröffnungs-Explorer – auf diesem Server ist keiner eingerichtet.</p>
             }
             @if (searching()) {
               <p class="me-searching muted" role="status"><span class="me-spin" aria-hidden="true"></span>{{ progressText() }}</p>
@@ -127,13 +127,13 @@ import { SetupBoardComponent, pieceName, pieceSrc } from './setup-board.componen
                   </div>
                 }
                 @if (r.failed) {
-                  <p class="err">Der lokale Eröffnungs-Explorer hat nicht geantwortet — bitte später noch einmal versuchen.</p>
+                  <p class="err">Der lokale Eröffnungs-Explorer hat nicht geantwortet – bitte später noch einmal versuchen.</p>
                 } @else if (!r.paths.length && r.games === 0) {
-                  <p class="muted me-none">Der Explorer kennt diese Stellung nicht (0 Partien) — Figuren und Seite am Zug prüfen.</p>
+                  <p class="muted me-none">Der Explorer kennt diese Stellung nicht (0 Partien) – Figuren und Seite am Zug prüfen.</p>
                 } @else if (!r.paths.length) {
                   @if (!searching()) {
                     @if (r.truncated) {
-                      <p class="muted me-none">Stellung bekannt ({{ games(r.games) }}), aber in {{ roundsText() }} keine Zugfolge gefunden — tiefe
+                      <p class="muted me-none">Stellung bekannt ({{ games(r.games) }}), aber in {{ roundsText() }} keine Zugfolge gefunden – tiefe
                         Stellung; „Weiter suchen“ setzt fort.</p>
                     } @else {
                       <p class="muted me-none">Stellung bekannt ({{ games(r.games) }}), aber keine Zugfolge innerhalb von {{ searchPlies }} Halbzügen gefunden.</p>
@@ -153,7 +153,7 @@ import { SetupBoardComponent, pieceName, pieceSrc } from './setup-board.componen
                   </ol>
                 }
                 @if (r.truncated && !r.failed && r.paths.length && !searching()) {
-                  <p class="me-hint muted me-truncated">Suche nach {{ roundsText() }} am Budget abgebrochen — vielleicht gibt es mehr.</p>
+                  <p class="me-hint muted me-truncated">Suche nach {{ roundsText() }} am Budget abgebrochen – vielleicht gibt es mehr.</p>
                 }
                 @if (canContinue() && !searching()) {
                   <button type="button" class="btn-sec me-continue" (click)="continueSearch()">Weiter suchen</button>
@@ -177,7 +177,7 @@ import { SetupBoardComponent, pieceName, pieceSrc } from './setup-board.componen
     .me-body { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; }
     .me-board { width: 100%; max-width: 340px; }
     .me-label { display: block; font: 600 14px/1.2 var(--cond); color: var(--muted); margin-bottom: 4px; }
-    .me-text { width: 100%; box-sizing: border-box; font: 16px/1.4 var(--body); padding: 8px; border: 1.5px solid var(--line); border-radius: 6px;
+    .me-text { width: 100%; box-sizing: border-box; font: 16px/1.4 var(--body); padding: 8px; border: 1.5px solid var(--field-line); border-radius: 6px;
       background: var(--paper); color: var(--ink); resize: vertical; }
     .me-hint { font-size: 13px; margin: 4px 0 8px; }
     .me-actions { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
@@ -324,7 +324,7 @@ export class MovesEditorComponent implements OnInit, OnDestroy {
     if (this.dirty()) {
       this.asking = true;
       try {
-        if (!(await firstValueFrom(this.confirm.ask('Die eingegebenen Züge sind nicht gespeichert. Trotzdem schließen?'), { defaultValue: false }))) return;
+        if (!(await firstValueFrom(this.confirm.ask('Die eingegebenen Züge sind nicht gespeichert. Trotzdem schließen?', undefined, { confirm: 'Schließen' }), { defaultValue: false }))) return;
       } finally {
         this.asking = false;
       }
@@ -530,7 +530,7 @@ export class MovesEditorComponent implements OnInit, OnDestroy {
           if (err instanceof HttpErrorResponse && (err.error as { reason?: string } | null)?.reason === 'noLocalExplorer') this.localExplorer.set(false);
           const prev = this.result();
           if (err instanceof HttpErrorResponse && err.status === 429 && prev) {
-            this.searchError.set('Zu viele Suchen in kurzer Zeit — die Runden enden hier; „Weiter suchen“ geht in einer Minute wieder.');
+            this.searchError.set('Zu viele Suchen in kurzer Zeit – die Runden enden hier; „Weiter suchen“ geht in einer Minute wieder.');
             this.canContinue.set(prev.truncated && !prev.failed);
           } else {
             this.searchError.set(pathsErrorText(err));
@@ -586,7 +586,7 @@ export class MovesEditorComponent implements OnInit, OnDestroy {
       const status = err instanceof HttpErrorResponse ? err.status : 0;
       this.serverError.set(status
         ? movesErrorText(err instanceof HttpErrorResponse ? err.error : null, status)
-        : 'Keine Verbindung — bitte noch einmal versuchen.');
+        : 'Keine Verbindung – bitte noch einmal versuchen.');
     } finally {
       this.busy.set(false);
     }

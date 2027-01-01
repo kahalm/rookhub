@@ -66,10 +66,10 @@
           @if (side.loading()) {
             <p class="muted source"><mat-spinner diameter="14" class="inline-spinner" /> {{ 'common.loading' | translate }}</p>
           } @else if (side.label()) {
-            <p class="muted source">
+            <p class="muted source rh-dots">
               <strong>{{ side.label() }}</strong>
               @if (side.source(); as src) {
-                · {{ 'turnier.history.elo.fromCard' | translate: { name: src.name } }}
+                <span>{{ 'turnier.history.elo.fromCard' | translate: { name: src.name } }}</span>
               }
             </p>
           }

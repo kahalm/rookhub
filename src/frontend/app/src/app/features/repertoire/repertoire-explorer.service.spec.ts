@@ -37,9 +37,9 @@ describe('repertoire-explorer helpers', () => {
   });
 
   it('formatPath numbers moves from the start position or a FEN', () => {
-    expect(formatPath(null, ['e4', 'c5', 'Nf3'])).toBe('1. e4 c5 2. Nf3');
-    expect(formatPath('rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2', ['c4', 'e6'])).toBe('2. c4 e6');
-    expect(formatPath('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', ['c5', 'Nf3'])).toBe('1… c5 2. Nf3');
+    expect(formatPath(null, ['e4', 'c5', 'Nf3'])).toBe('1.e4 c5 2.Nf3');
+    expect(formatPath('rnbqkb1r/pppppppp/5n2/8/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 1 2', ['c4', 'e6'])).toBe('2.c4 e6');
+    expect(formatPath('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', ['c5', 'Nf3'])).toBe('1…c5 2.Nf3');
     expect(formatPath(null, [])).toBe('');
   });
 
@@ -47,8 +47,8 @@ describe('repertoire-explorer helpers', () => {
     const hole = {
       fen: 'rnbqkbnr/pp1ppppp/8/2p5/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2', san: 'Nc3',
     } as RepertoireHole;
-    expect(holeMoveLabel(hole)).toBe('2. Nc3');
-    expect(holeMoveLabel({ ...hole, fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', san: 'e5' })).toBe('1… e5');
+    expect(holeMoveLabel(hole)).toBe('2.Nc3');
+    expect(holeMoveLabel({ ...hole, fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1', san: 'e5' })).toBe('1…e5');
 
     const view = positionAfterHole(hole)!;
     expect(view.lastMove).toEqual(['b1', 'c3']);

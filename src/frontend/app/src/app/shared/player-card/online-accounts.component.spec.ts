@@ -112,7 +112,7 @@ describe('OnlineAccountsComponent', () => {
     await c.save();
     fixture.detectChanges();
     expect(api.addAccount).toHaveBeenCalledWith('1606921', { site: 'lichess', user: 'NeuerName', sure: false, comment: 'kenne ihn' }, 'TOKEN');
-    expect(el().textContent).toContain('Danke — das Konto ist eingetragen.');
+    expect(el().textContent).toContain('Danke – das Konto ist eingetragen.');
     expect(changed).toBe(1);
   });
 
@@ -239,7 +239,7 @@ describe('OnlineAccountsComponent', () => {
     api.deleteAccount.and.resolveTo();
     button('Entfernen')!.click();
     await fixture.whenStable();
-    expect(confirmAsk).toHaveBeenCalledWith('Das verborgene Online-Konto entfernen? Die geholten Partien gehen mit.');
+    expect(confirmAsk).toHaveBeenCalledWith('Das verborgene Online-Konto entfernen? Die geholten Partien gehen mit.', undefined, { confirm: 'Entfernen' });
     expect(api.deleteAccount).toHaveBeenCalledWith(9);
   });
 });

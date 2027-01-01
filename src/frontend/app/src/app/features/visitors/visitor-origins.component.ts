@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterRenderEffect, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
@@ -194,7 +194,15 @@ export class VisitorOriginsComponent {
     return safe(() => new Intl.DateTimeFormat(this.lang(), { dateStyle: 'medium' }).format(date)) ?? since;
   });
 
+  private readonly viewScroll = viewChild<ElementRef<HTMLElement>>('viewScroll');
+
   constructor() {
+    // Am Handy liegen die Erdteile in einer wischbaren Zeile: den gewählten Chip in die Mitte holen, ohne die Seite zu bewegen.
+    afterRenderEffect(() => {
+      const box = this.viewScroll()?.nativeElement;
+      const chip = box?.querySelectorAll<HTMLElement>('mat-chip-option')[VISITOR_VIEWS.indexOf(this.view())];
+      if (box && chip) box.scrollLeft = chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2;
+    });
     // Neu laden, wenn der Admin Zeitraum oder Oberfläche wechselt (die Kontinent-Wahl lädt nichts).
     effect(() => {
       const days = this.days();

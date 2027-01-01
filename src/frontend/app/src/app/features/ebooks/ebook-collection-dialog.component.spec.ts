@@ -9,12 +9,12 @@ import { EbookService } from './ebook.service';
 
 /** d8-rk-sammlung-speichern-ohne-grund / d8-rk-sammlung-dialog-speichern-ohne-grund (DESIGN 2 Nr. 8, 5.6). */
 describe('EbookCollectionDialogComponent', () => {
-  function make(collections = [{ id: 3, name: 'Kongress', bookCount: 2 }]) {
+  function make(collections = [{ id: 3, name: 'Kongress', bookCount: 2 }], hasCollection = false) {
     TestBed.configureTestingModule({
       imports: [EbookCollectionDialogComponent],
       providers: [
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
-        { provide: MAT_DIALOG_DATA, useValue: { ebookIds: [1, 2] } },
+        { provide: MAT_DIALOG_DATA, useValue: { ebookIds: [1, 2], hasCollection } },
         { provide: MatDialogRef, useValue: { close: () => {} } },
         { provide: EbookService, useValue: { collections: () => of(collections), assignCollection: () => of(null) } },
         { provide: SnackbarService, useValue: { warn: () => {} } },
@@ -49,7 +49,7 @@ describe('EbookCollectionDialogComponent', () => {
       imports: [EbookCollectionDialogComponent],
       providers: [
         provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' }),
-        { provide: MAT_DIALOG_DATA, useValue: { ebookIds: [1] } },
+        { provide: MAT_DIALOG_DATA, useValue: { ebookIds: [1], hasCollection: false } },
         { provide: MatDialogRef, useValue: { close: () => {} } },
         { provide: EbookService, useValue: {
           collections: () => (fail ? throwError(() => ({ status: 500 })) : of([{ id: 3, name: 'Kongress', bookCount: 2 }])),
@@ -66,6 +66,12 @@ describe('EbookCollectionDialogComponent', () => {
     fixture.detectChanges();
     expect(el.querySelector('.collections-error')).toBeNull();
     expect(fixture.componentInstance.collections().length).toBe(1);
+  });
+
+  it('„Zusätzlich“ nur, wenn ein gewähltes Buch schon in einer Sammlung steht', () => {
+    expect(make().el.querySelector('mat-checkbox')).toBeNull();
+    TestBed.resetTestingModule();
+    expect(make(undefined, true).el.querySelector('mat-checkbox')!.textContent).toContain('ebooks.collection.additional');
   });
 
   it('bestehende Sammlung ohne Auswahl nennt „Erst eine Sammlung wählen.“', () => {

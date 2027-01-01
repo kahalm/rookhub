@@ -34,7 +34,7 @@ import { figurineNotation } from '../../shared/chess/san-notation';
         </button>
 
         <button class="pt-move" type="button" (click)="onMoveClick(node, ply, path)"
-                [attr.aria-label]="figurine() ? movePrefix(ply) + ' ' + (node.san | san:'spoken') : null"
+                [attr.aria-label]="figurine() ? movePrefix(ply) + (node.san | san:'spoken') : null"
                 [matTooltip]="(canPlay ? 'positionInReps.tree.playHint' : 'positionInReps.tree.expandHint') | translate">
           <span class="pt-no">{{ movePrefix(ply) }}</span>{{ node.san | san }}
         </button>

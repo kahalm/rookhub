@@ -17,7 +17,7 @@
    bekommt — und laesst sie so stehen; der Zurueck-Pinch landet dann auf der Karte. Nur fuer
    Touch: am Desktop bleibt die Legende so kompakt wie bisher. */
 @media (pointer: coarse) {
-  .colour-by select { font-size: 16px; min-height: 32px; }
+  .colour-by select { font-size: 16px; min-height: 44px; }
 }
 
 .legend-toggle {
@@ -33,7 +33,7 @@
   cursor: pointer;
 }
 
-/* Auf dem Handy ein 36-px-Ziel: mit 16 px Hoehe traf man den Knopf selten beim ersten Tipp,
+/* Im schmalen Fenster ein 36-px-Ziel (am Touchgerät 44 px, siehe unten): mit 16 px Hoehe traf man den Knopf selten beim ersten Tipp,
    Fehltipps landeten im Select darueber. Der negative Rand unten verrechnet das neue
    Button-Padding mit dem Chrome-Padding, sonst stuende zugeklappt ein Streifen Leerraum. */
 @media (max-width: 768px) {
@@ -68,3 +68,8 @@
 :host(.eink) .colour-by { flex-direction: row; align-items: center; gap: 8px; }
 :host(.eink) .legend-toggle { margin: 0; min-height: 36px; padding: 6px 0; }
 :host(.eink) .legend { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 0 14px; margin: 0; }
+
+/* Am Ende, damit es die 36 px von oben (schmal, E-Ink) schlägt. */
+@media (pointer: coarse) {
+  .legend-toggle, :host(.eink) .legend-toggle { min-height: 44px; }
+}

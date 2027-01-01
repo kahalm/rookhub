@@ -1,13 +1,8 @@
 <div class="vo-page">
   <div class="header">
-    <h1>{{ 'visitors.title' | translate }}</h1>
-  </div>
-  <p class="intro">{{ 'visitors.intro' | translate }}</p>
-
-  @if (admin()) {
-    <!-- Nur Admins: Oberfläche und Zeitraum. Der Server verwirft diese Parameter für jedes andere Konto. -->
-    <!-- Am Handy zugeklappt (DESIGN 4.6 Nr. 7), wie in der E-Book-Bibliothek: „Filter ▾“ mit Zahl, aktive Werte als Chips daneben. -->
-    <div class="vo-filterbar">
+    <h1 class="overview-title">{{ 'visitors.title' | translate }}</h1>
+    @if (admin()) {
+      <!-- Nur Handy (DESIGN 4.6 Nr. 7): „Filter ▾“ mit Zahl rechts in der Titelzeile; ab 600 px stehen die Filter offen. -->
       <button mat-stroked-button type="button" class="vo-filter-toggle" aria-controls="vo-filters"
               [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())">
         <mat-icon>tune</mat-icon>
@@ -15,13 +10,19 @@
         @if (activeFilterCount() > 0) { <span class="vo-filter-count">{{ activeFilterCount() }}</span> }
         <mat-icon iconPositionEnd>{{ filtersOpen() ? 'expand_less' : 'expand_more' }}</mat-icon>
       </button>
-      @if (!filtersOpen() && activeFilterCount() > 0) {
-        <mat-chip-set class="vo-active">
-          @if (surface(); as s) { <mat-chip>{{ 'visitors.surface.' + s | translate }}</mat-chip> }
-          @if (days(); as d) { <mat-chip>{{ 'visitors.filter.days' | translate: { count: d } }}</mat-chip> }
-        </mat-chip-set>
-      }
-    </div>
+    }
+  </div>
+  <p class="intro">{{ 'visitors.intro' | translate }}</p>
+
+  @if (admin()) {
+    <!-- Nur Admins: Oberfläche und Zeitraum. Der Server verwirft diese Parameter für jedes andere Konto. -->
+    <!-- Am Handy zugeklappt: gesetzte Werte als Chips unter dem Satz. -->
+    @if (!filtersOpen() && activeFilterCount() > 0) {
+      <mat-chip-set class="vo-active">
+        @if (surface(); as s) { <mat-chip>{{ 'visitors.surface.' + s | translate }}</mat-chip> }
+        @if (days(); as d) { <mat-chip>{{ 'visitors.filter.days' | translate: { count: d } }}</mat-chip> }
+      </mat-chip-set>
+    }
     <div class="vo-filters" id="vo-filters" [class.vo-filters--open]="filtersOpen()">
       <mat-chip-listbox class="vo-chips" required [value]="surface() ?? ''" (change)="setSurface($event.value)"
                         [attr.aria-label]="'visitors.filter.surfaceLabel' | translate">
@@ -48,8 +49,8 @@
     <mat-card class="vo-empty">
       <mat-card-content class="empty-state">
         <app-gold-icon name="community" />
-        @if (sinceText(); as since) {
-          <p>{{ 'visitors.emptyFiltered' | translate: { date: since } }}</p>
+        @if (sinceText()) {
+          <p>{{ 'visitors.emptyFiltered' | translate }}</p>
         } @else {
           <p>{{ 'visitors.emptyNew' | translate }}</p>
         }
@@ -57,36 +58,42 @@
     </mat-card>
   } @else {
     <!-- Kontinent-Wahl: reine Ansicht (Ausschnitt + Zahlen des Kontinents), für alle Konten. -->
-    <div class="vo-viewbar">
-      @if (view() !== 'world') {
-        <button mat-stroked-button type="button" class="vo-back" (click)="goView('world')">
-          <mat-icon>arrow_back</mat-icon> {{ 'visitors.backToWorld' | translate }}
-        </button>
-      }
-      <mat-chip-listbox class="vo-chips vo-views" required [value]="view()" (change)="goView($event.value)"
-                        [attr.aria-label]="'visitors.viewLabel' | translate">
-        @for (v of views; track v) {
-          <mat-chip-option [value]="v">{{ 'visitors.continent.' + v | translate }}</mat-chip-option>
+    <!-- d15: ab 860 px Seitenbreite teilen sich Erdteil-Wahl und Kennzahlen eine Zeile (.vo-lead). -->
+    <div class="vo-lead">
+      <div class="vo-viewbar">
+        @if (view() !== 'world') {
+          <button mat-stroked-button type="button" class="vo-back" (click)="goView('world')">
+            <mat-icon>arrow_back</mat-icon> {{ 'visitors.backToWorld' | translate }}
+          </button>
         }
-      </mat-chip-listbox>
-    </div>
-
-    <dl class="vo-kpis">
-      <div class="vo-kpi vo-kpi-users">
-        <dd>{{ format(users()) }}</dd>
-        <dt>{{ (users() === 1 ? 'visitors.kpi.usersOne' : 'visitors.kpi.users') | translate }}</dt>
-      </div>
-      <div class="vo-kpi vo-kpi-countries">
-        <dd>{{ format(countryCount()) }}</dd>
-        <dt>{{ (countryCount() === 1 ? 'visitors.kpi.countriesOne' : 'visitors.kpi.countries') | translate }}</dt>
-      </div>
-      @if (admin() && view() === 'world' && data()?.hits !== null) {
-        <div class="vo-kpi vo-kpi-hits">
-          <dd>{{ format(data()?.hits) }}</dd>
-          <dt>{{ (data()?.hits === 1 ? 'visitors.kpi.hitsOne' : 'visitors.kpi.hits') | translate }}</dt>
+        <!-- Am Handy eine seitlich wischbare Zeile im eigenen Rollkasten. -->
+        <div class="vo-viewscroll rh-scroll-hint-x" #viewScroll>
+          <mat-chip-listbox class="vo-chips vo-views" required [value]="view()" (change)="goView($event.value)"
+                            [attr.aria-label]="'visitors.viewLabel' | translate">
+            @for (v of views; track v) {
+              <mat-chip-option [value]="v">{{ 'visitors.continent.' + v | translate }}</mat-chip-option>
+            }
+          </mat-chip-listbox>
         </div>
-      }
-    </dl>
+      </div>
+
+      <dl class="vo-kpis">
+        <div class="vo-kpi vo-kpi-users">
+          <dd>{{ format(users()) }}</dd>
+          <dt>{{ (users() === 1 ? 'visitors.kpi.usersOne' : 'visitors.kpi.users') | translate }}</dt>
+        </div>
+        <div class="vo-kpi vo-kpi-countries">
+          <dd>{{ format(countryCount()) }}</dd>
+          <dt>{{ (countryCount() === 1 ? 'visitors.kpi.countriesOne' : 'visitors.kpi.countries') | translate }}</dt>
+        </div>
+        @if (admin() && view() === 'world' && data()?.hits !== null) {
+          <div class="vo-kpi vo-kpi-hits">
+            <dd>{{ format(data()?.hits) }}</dd>
+            <dt>{{ (data()?.hits === 1 ? 'visitors.kpi.hitsOne' : 'visitors.kpi.hits') | translate }}</dt>
+          </div>
+        }
+      </dl>
+    </div>
 
     <div class="vo-split">
       <section class="vo-map-col">
@@ -180,9 +187,11 @@
     </div>
   }
 
-  <p class="vo-foot rh-dots">
-    <span>{{ 'visitors.privacyNote' | translate }}</span>
-    @if (admin() && sinceText(); as since) { <span>{{ 'visitors.since' | translate: { date: since } }}</span> }
-    <span><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></span>
-  </p>
+  <div class="vo-foot">
+    <p>{{ 'visitors.privacyNote' | translate }}</p>
+    <p class="rh-dots">
+      @if (admin() && sinceText(); as since) { <span>{{ 'visitors.since' | translate: { date: since } }}</span> }
+      <span><a href="https://db-ip.com" target="_blank" rel="noopener noreferrer">IP Geolocation by DB-IP</a></span>
+    </p>
+  </div>
 </div>

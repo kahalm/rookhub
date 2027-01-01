@@ -473,7 +473,7 @@ public sealed partial class ZugspitzeOnlineReports
                     x.User, x.Fide, string.Join(",", accs.Select(a => a.FideId)));
                 if (dryRun || sugg.Count > 0) continue;
                 await ScanAsync(lichess, x.Fide, ct);
-                var evidence = $"Gemeldet von {Reporter} ({source}): {x.PageName}, {x.Team} — {string.Join("; ", x.Tournaments)}";
+                var evidence = $"Gemeldet von {Reporter} ({source}): {x.PageName}, {x.Team} – {string.Join("; ", x.Tournaments)}";
                 _db.LeagueAccountSuggestions.Add(new LeagueAccountSuggestion
                 {
                     FideId = x.Fide, Site = LeagueOnlineSites.Lichess, UserName = x.User, Url = LeagueOnlineSites.ProfileUrl(LeagueOnlineSites.Lichess, x.User),

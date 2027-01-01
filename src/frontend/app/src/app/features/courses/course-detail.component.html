@@ -1,6 +1,6 @@
 <div class="detail-page">
   <div class="topbar">
-    <!-- Niedrige Fenster (Boox 200 %): nur „←“ vor dem Titel, Ziel im aria-label (DESIGN 4.6 „Niedrige Fenster“). -->
+    <!-- Handy und niedrige Fenster (Boox 200 %): nur „←“ vor dem Titel, Ziel im aria-label (DESIGN 4.6 „Niedrige Fenster“). -->
     <a mat-stroked-button class="back-btn" [routerLink]="['/courses']" [attr.aria-label]="'common.back' | translate">
       <mat-icon>arrow_back</mat-icon><span class="back-label">{{ 'common.back' | translate }}</span>
     </a>
@@ -61,8 +61,10 @@
         <!-- Ohne Aufgaben (Studienbuch: nur kommentierte Partien) sagt „0/0" nichts — stattdessen, was der Kurs ist,
              wie auf der Kurskarte (b1-rk-studienbuch-fortschritt-0-0, DESIGN 2 Nr. 6). -->
         @if (isEmptyQuiz) {
-          <p class="empty-note">{{ (d.infoLineCount > 0 ? 'courses.emptyCourse.gamesOnly'
-            : d.canManage ? 'courses.emptyCourse.noLinesOwner' : 'courses.emptyCourse.noLines') | translate }}</p>
+          <!-- Eigener leerer Kurs: der Leerzustand der Kapitelkarte sagt schon, was zu tun ist; „auf der Kursseite“ sind wir. -->
+          @if (d.infoLineCount > 0 || !d.canManage) {
+            <p class="empty-note">{{ (d.infoLineCount > 0 ? 'courses.emptyCourse.gamesOnly' : 'courses.emptyCourse.noLines') | translate }}</p>
+          }
         } @else {
           <div class="progress-row">
             <mat-progress-bar mode="determinate" [value]="d.progressPercent"></mat-progress-bar>

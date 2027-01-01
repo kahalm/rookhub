@@ -20,8 +20,10 @@ import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 import { sanNotation } from '../../shared/chess/san-notation';
 import { isFirstKey } from '../../shared/shortcuts/shortcuts';
+import { offerShortcuts } from '../../shared/shortcuts/shortcut.service';
 import { ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
 import { contrastText } from '../../shared/contrast-text.util';
+import { formatDecimal } from '../../shared/format/count';
 
 /**
  * „Eigene Fehler nachspielen" — die Leiste am Brett der Partie-Seite (seit 0.969.0 am breiten Bildschirm RECHTS
@@ -65,8 +67,7 @@ import { contrastText } from '../../shared/contrast-text.util';
       <p class="summary">{{ 'games.mistakes.summary' | translate: { solved: session.solved(), total: session.list().length } }}</p>
       <div class="actions">
         <button mat-stroked-button (click)="session.restart()"><mat-icon>replay</mat-icon> {{ 'games.mistakes.again' | translate }}</button>
-        <span class="spacer"></span>
-        <button mat-flat-button color="primary" (click)="closed.emit()">{{ 'common.close' | translate }}</button>
+        <button mat-flat-button color="primary" class="forward" (click)="closed.emit()">{{ 'common.close' | translate }}</button>
       </div>
     } @else if (session.current(); as m) {
       <div class="head">
@@ -161,11 +162,9 @@ import { contrastText } from '../../shared/contrast-text.util';
         }
         @if (session.phase() === 'ask' || session.phase() === 'wrong' || session.phase() === 'checking') {
           <button mat-button (click)="session.showSolution()">{{ 'games.mistakes.show' | translate }}</button>
-          <span class="spacer"></span>
-          <button mat-button (click)="session.next()">{{ 'games.mistakes.skip' | translate }}</button>
+          <button mat-button class="forward" (click)="session.next()">{{ 'games.mistakes.skip' | translate }}</button>
         } @else {
-          <span class="spacer"></span>
-          <button mat-flat-button color="primary" (click)="session.next()">
+          <button mat-flat-button color="primary" class="forward" (click)="session.next()">
             {{ (session.last() ? 'games.mistakes.finish' : 'common.next') | translate }}
           </button>
         }
@@ -179,7 +178,7 @@ import { contrastText } from '../../shared/contrast-text.util';
     }
     .top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 10px; }
     .top-main { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; min-width: 0; }
-    .title { font-weight: 600; }
+    .title { display: flex; align-items: center; min-height: 40px; font-weight: 600; }   /* so hoch wie das ✕ daneben */
     .sides { display: flex; gap: 2px; }
     .sides button { min-width: 0; padding: 0 8px; font-size: 0.8rem; }
     .sides button:not(.active), .dismiss { --mat-button-text-label-text-color: var(--mat-sys-on-surface-variant); }
@@ -198,7 +197,8 @@ import { contrastText } from '../../shared/contrast-text.util';
     .eval-view { display: block; }
     .empty-state, .summary { margin: 8px 0; }
     .actions { display: flex; align-items: center; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-    .spacer { flex: 1 1 auto; }
+    /* Weiter/Überspringen immer rechts — ein Abstandhalter ließ den umbrochenen Knopf nach links springen. */
+    .forward { margin-left: auto; }
     .analyze.on { color: #42a5f5; border-color: #42a5f5; }
     .hint-list { margin: 6px 0 0; padding-left: 20px; font-size: 0.85rem; }
     .hint-list li { margin: 2px 0; }
@@ -209,6 +209,8 @@ export class MistakesTrainerComponent {
   private readonly translate = inject(TranslateService);
   /** Die drei Tipp-Stufen je Aufgabe — einmal gerechnet (die Vorlage fragt bei jeder Prüfung). */
   private readonly hintCache = new Map<string, string[]>();
+
+  constructor() { offerShortcuts(() => this.session?.phase() === 'wrong' ? ['advance'] : []); }
 
   @Input({ required: true }) session!: MistakesSession;
   /** Training beenden — die Seite zeigt wieder die Partie. */
@@ -304,7 +306,7 @@ export class MistakesTrainerComponent {
     }
     return h;
   }
-  lost(m: Mistake): string { return m.lostPercent.toFixed(1); }
+  lost(m: Mistake): string { return formatDecimal(m.lostPercent, 1, this.translate.currentLang()); }
 
   /** Die übrigen gleichwertigen Züge, außer dem gefundenen und dem schon genannten Bestzug. */
   others(m: Mistake): string {

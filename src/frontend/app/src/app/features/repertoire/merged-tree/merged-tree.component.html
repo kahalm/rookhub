@@ -77,7 +77,7 @@
           <button mat-icon-button type="button" class="arrows-toggle" [attr.aria-pressed]="display.arrowsOn()" [appIconLabel]="'repertoire.tree.arrows' | translate" (click)="display.toggleArrows()">
             <mat-icon>north_east</mat-icon>
           </button>
-          <span class="board-hint">@if (selectedIds().size > 0) { {{ 'repertoire.tree.dragHint' | translate }} }</span>
+          <span class="drag-hint">@if (selectedIds().size > 0) { {{ 'repertoire.tree.dragHint' | translate }} }</span>
           @if (trainModes().length > 0) {
             <button mat-flat-button color="primary" type="button" class="train-here" [matMenuTriggerFor]="trainMenu">
               <mat-icon>fitness_center</mat-icon>
@@ -166,14 +166,16 @@
                                  (toggleYears)="toggleAllYears()" (roleChange)="setRole($event)" (clear)="setPlayer(null)" />
             @if (playerLimitText(); as text) { <p class="player-limited" role="status"><mat-icon>warning</mat-icon>{{ text }}</p> }
           }
+          <!-- Handy, noch kein Zug: ohne Statistikzeile passen Satz und Knopf über die Reiter. -->
+          @let bare = mobile() && !player() && (view() === 'noLines' || view() === 'noneSelected' || view() === 'noRepertoires');
           <app-repertoire-tree
             [children]="gamesShown() ? [] : shownMoves()"
             [breadcrumbs]="crumbs()"
             [navigation]="false"
-            [sourceLine]="mobile()"
+            [sourceLine]="mobile() && !bare"
             [popularity]="gamesShown() ? null : shownPopularity()"
             [popularityLoading]="gamesShown() ? playerGames.loading() || playerGames.loadingMore() : loading() || popularity.loading()"
-            [popularityNote]="gamesShown() ? null : popularity.note()"
+            [popularityNote]="gamesShown() || bare ? null : popularity.note()"
             [resultBars]="display.resultsOn()"
             [twoLines]="true"
             [trends]="trends()"
@@ -182,7 +184,7 @@
             [popularityText]="playerText()"
             [popularityOpens]="canOpenGames()"
             (popularityOpen)="playerGames.openList()"
-            [statsButton]="mobile() && !player()"
+            [statsButton]="mobile() && !player() && !bare"
             [statsFilter]="statsFilter()"
             (statsSettings)="chooseStatistics()"
             [playAlsoBusy]="saveBusy() || loading()"

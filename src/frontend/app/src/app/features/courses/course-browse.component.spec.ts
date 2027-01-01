@@ -156,6 +156,15 @@ describe('CourseBrowseComponent', () => {
     expect(build([line({ id: 1, fen: 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 23', moves: 'e7e5' })]).orientation).toBe('black');
   });
 
+  it('der Kommentar einer von Hand eingefügten Stellung ist zu lesen', () => {
+    expect(build([line({ id: 1, moves: '', comment: 'Matt in 1' })]).reading.line().intro).toBe('Matt in 1');
+  });
+
+  it('die Rundenangabe wiederholt nicht die Nummer der Linie', () => {
+    const comp = build([line({ id: 1, round: '1' }), line({ id: 2, round: '7.3' })]);
+    expect(comp.lines.map(l => comp.lineLabel(l))).toEqual([null, '7.3']);
+  });
+
   it('Muster-Diagramm ohne König: ansehen ja, darauf ziehen und speichern nein', () => {
     const comp = build([line({ id: 1, fen: '8/5pp1/6P1/8/8/8/8/7R w - - 0 1', moves: 'h1h8 g6f7' }), line({ id: 2 })]);
     expect([comp.playable, comp.store()!.state()]).toEqual([false, null]);
@@ -276,6 +285,13 @@ describe('CourseBrowseComponent', () => {
       expect(comp.courseLang.languages({ bookId: 5 })).toEqual(['en', 'de']);
     });
 
+    it('ohne Titel: die Rundenangabe nur, wenn sie nicht die Nummer davor wiederholt (Durchklicken 31.12.2026)', () => {
+      const { comp } = withLang(() => [
+        line({ id: 1, title: undefined, round: '1' }), line({ id: 2, title: undefined, round: '12.3' }), line({ id: 3, title: 'Haupt', round: '3' }),
+      ]);
+      expect(comp.lines.map(l => comp.lineLabel(l))).toEqual([null, '12.3', 'Haupt']);
+    });
+
     it('Kapitel-Filter über den Schlüssel, Überschrift mit dem Label', () => {
       const { comp } = withLang(() => [
         line({ id: 1, chapter: 'Openings' }), line({ id: 2, chapter: 'Endgames' }),
@@ -388,6 +404,35 @@ describe('CourseBrowseComponent Layout', () => {
     expect(hit.querySelector('input.line-pick')).not.toBeNull();
     hit.click();
     expect(setMark).toHaveBeenCalledTimes(1);
+    TestBed.resetTestingModule();
+  });
+
+  it('Stellung ohne Züge: „Automatisch abspielen“ ist aus (Durchklicken 31.12.2026)', () => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideTranslateService({ fallbackLang: 'en' }),
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: { get: (k: string) => k === 'bookId' ? '5' : null } } } },
+        { provide: Router, useValue: {} },
+        { provide: CourseService, useValue: {
+          getBookPuzzles: () => of([{ id: 7, lineId: 'l', bookFileName: 'b.pgn', round: '1', fen: 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1', moves: '' }]),
+          getChapters: () => of([]), getLineStatus: () => of({ solvedIds: [], failedIds: [] }),
+          getFlashcardMarks: () => of({ lineIds: [] }), setFlashcardMark: () => of({ marked: true }) } },
+        { provide: PreferencesService, useValue: { boardTheme: 'brown', pieceSet: 'cburnett' } },
+        { provide: SnackbarService, useValue: { info: () => {} } },
+        { provide: AuthService, useValue: { isLoggedIn: false } },
+        { provide: FavoritesService, useValue: { list: () => of([]) } },
+        { provide: MatDialog, useValue: { open: () => {} } },
+        { provide: WorksheetService, useValue: {} },
+      ],
+    });
+    TestBed.overrideComponent(CourseBrowseComponent, { set: { imports: [CommonModule, TranslatePipe, MatMenuModule, SanPipe], schemas: [NO_ERRORS_SCHEMA] } });
+    const fixture = TestBed.createComponent(CourseBrowseComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const play = el.querySelector('.controls > button') as HTMLButtonElement;
+    expect(play.querySelector('mat-icon')!.textContent).toContain('play_arrow');
+    expect(play.disabled).toBeTrue();
     TestBed.resetTestingModule();
   });
 

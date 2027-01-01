@@ -43,6 +43,17 @@ describe('DirectoryFilterPanelComponent', () => {
     expect(host.querySelector('.date-field')).withContext('Datumsfelder ohne eigenen Zeitraum').toBeNull();
   });
 
+  it('zeigt auch den freien Umkreis eines Suchprofils (205 km), statt leer zu bleiben', async () => {
+    fixture.componentRef.setInput('radiusKm', 205);
+    await render();
+    const select = host.querySelector('.radius-field mat-select')!;
+    expect(select.classList).not.toContain('mat-mdc-select-empty');
+    expect(select.querySelector('.mat-mdc-select-value-text')).not.toBeNull();
+    expect(fixture.componentInstance.radii()).toEqual([10, 25, 50, 100, 200, 205, 500]);
+    fixture.componentRef.setInput('radiusKm', 100);
+    expect(fixture.componentInstance.radii()).toEqual([10, 25, 50, 100, 200, 500]);
+  });
+
   it('zeigt Datumsfelder nur beim eigenen Zeitraum und schreibt sie direkt in den Filter', async () => {
     fixture.componentRef.setInput('rangePreset', 'custom');
     await render();

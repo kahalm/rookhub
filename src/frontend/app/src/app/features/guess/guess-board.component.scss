@@ -1,6 +1,8 @@
 .gb-container { max-width: min(var(--page-max-width), 96vw); margin: 16px auto; padding: 0 12px; }
-.header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-h1 { margin: 0; font-size: 1.4rem; }
+.header { display: flex; align-items: flex-start; gap: 8px; }
+.header .back { flex: none; margin-left: -12px; }   /* Pfeil bündig mit der Inhaltskante */
+.head-main { flex: 1 1 0; min-width: 0; align-self: center; }
+h1 { margin: 0; font-size: 1.4rem; overflow-wrap: anywhere; }
 h2 { margin: 0 0 4px; font-size: 1.1rem; }
 h3 { margin: 0 0 8px; font-size: 1rem; }
 .body { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-top: 12px; }
@@ -17,6 +19,13 @@ h3 { margin: 0 0 8px; font-size: 1rem; }
   .body { flex-direction: column; align-items: center; flex-wrap: nowrap; }
   .board-col { flex: none; width: min(100%, max(320px, calc(100vh - 300px))); max-width: none; }
   .side-col { flex: none; width: 100%; max-width: none; }
+}
+/* Niedrige, schmale Fenster (Boox 480 × 640): die Fensterhöhe begrenzt das Brett, es steht dann mittig. */
+@media (max-width: 599.98px) { .board-col { margin-inline: auto; } }
+/* Neben dem Brett füllt die Seitenspalte den Rest bis zur Inhaltskante, wenn die Fensterhöhe das Brett schmal hält; sonst
+   bleibt es bei 560 px, damit sie dem Brett keinen Platz nimmt. 16 px = Abstand, min(…) = Deckel der Brett-Spalte. */
+@media (min-width: 900px) and (max-width: 2399.98px) {
+  .board-col + .side-col { max-width: max(560px, calc(100% - 16px - min(100vh - 250px, 820px))); }
 }
 /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
 @media (max-width: 299.98px) { .board-col, .side-col { flex-basis: 100%; min-width: 0; max-width: 100%; } }
@@ -43,11 +52,13 @@ h3 { margin: 0 0 8px; font-size: 1rem; }
            padding: 2px 4px; border-radius: 3px; }
 .rev-head { position: sticky; top: 0; z-index: 1; font-size: .8rem; color: var(--mat-sys-on-surface-variant);
             background: var(--mat-card-elevated-container-color, var(--mat-sys-surface-container-low)); }
-.rev-row .no { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); font-size: .8rem; }
+.rev-row .no { color: var(--mat-sys-on-surface-variant); font-size: .8rem; }
+/* Das Symbol (22 px) hat eine eigene Grundlinie und streckte sonst seine Zeile. */
+.rev-row app-help-hint { align-self: center; margin-block: -2px; }
 .rev-row .game { font-weight: 600; }
 .rev-row .yours { color: color-mix(in srgb, var(--rh-ink) 75%, transparent); }
 .rev-row .pts, .rev-head .pts { text-align: right; font-variant-numeric: tabular-nums; }
-.muted { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
+.muted { color: var(--mat-sys-on-surface-variant); }
 .small { font-size: .8rem; }
 .head-actions { display: flex; align-items: center; gap: 6px; }
 /* a1-rk-guess-brett-ultrawide: Breitbild-Stufe (DESIGN 4.1) — Seite breiter, Brett bis zur Fensterhöhe statt 820 px;

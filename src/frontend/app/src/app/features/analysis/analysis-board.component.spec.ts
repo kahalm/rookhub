@@ -48,6 +48,48 @@ describe('AnalysisBoardComponent', () => {
     expect(fixture.nativeElement.querySelector('.ab-wrap .board-fs-btn')).toBeNull();
   });
 
+  it('200 bis unter 300 px: kleine Koordinaten (cg-small), ab 304 px nicht (d15-rk-koordinaten-kleine-bretter)', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AnalysisBoardComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AnalysisBoardComponent);
+    const el = fixture.nativeElement as HTMLElement;
+    el.style.display = 'block';
+    el.style.width = '264px';
+    fixture.detectChanges();
+    const small = async () => {
+      await new Promise(r => setTimeout(r, 80));
+      return [el.querySelector('.cg-wrap')!.classList.contains('cg-small'), getComputedStyle(el.querySelector('coords')!).fontSize];
+    };
+    expect(await small()).toEqual([true, '9px']);
+    el.style.width = '300px';   // gezeichnet 296 px
+    expect(await small()).toEqual([true, '9px']);
+    el.style.width = '304px';
+    expect(await small()).toEqual([false, '12px']);
+  });
+
+  it('„FEN kopieren“ steht nur mit fenTool in der Brettzeile', async () => {
+    await TestBed.configureTestingModule({
+      imports: [AnalysisBoardComponent],
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideNoopAnimations(),
+        provideTranslateService({ fallbackLang: 'en' }),
+      ],
+    }).compileComponents();
+    const fixture = TestBed.createComponent(AnalysisBoardComponent);
+    fixture.componentRef.setInput('fen', '4k3/8/8/8/8/8/8/4K3 w - - 0 1');
+    fixture.detectChanges();
+    const copy = () => (fixture.nativeElement as HTMLElement).querySelector('[data-testid="board-copy-fen"]');
+    expect(copy()).toBeNull();
+    fixture.componentRef.setInput('fenTool', true);
+    fixture.detectChanges();
+    expect(copy()).not.toBeNull();
+  });
+
   it('Umwandlungs-Auswahl offen: keine Pfeile auf dem Brett, nach dem Abbruch wieder da', async () => {
     await TestBed.configureTestingModule({
       imports: [AnalysisBoardComponent],

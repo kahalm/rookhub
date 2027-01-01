@@ -9,7 +9,7 @@
       <span class="ws-count">{{ (taskCount === 1 ? 'worksheets.countOne' : 'worksheets.count') | translate: { n: taskCount } }}</span>
     }
     <button mat-flat-button color="primary" (click)="print()" [disabled]="taskCount === 0">
-      <mat-icon>print</mat-icon>
+      <mat-icon>picture_as_pdf</mat-icon>
       {{ 'worksheets.print' | translate }}
     </button>
   </div>

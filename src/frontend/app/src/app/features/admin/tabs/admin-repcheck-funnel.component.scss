@@ -22,7 +22,8 @@
 .stage { display: contents; }
 .stage-label { min-width: 0; overflow-wrap: anywhere; }
 .bar-track { height: 14px; border-radius: 7px; background: color-mix(in srgb, currentColor 10%, transparent); overflow: hidden; }
-.bar { display: block; height: 100%; border-radius: 7px; background: var(--mat-sys-primary); min-width: 2px; }
+.bar { display: block; height: 100%; border-radius: 7px; background: var(--mat-sys-primary); min-width: 2px; }   /* auch ein sehr kleiner Anteil bleibt sichtbar */
+.bar.none { min-width: 0; }
 .bar.out { background: var(--rh-warn); }
 .stage-count, .stage-pct { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stage-pct { color: var(--mat-sys-on-surface-variant); }

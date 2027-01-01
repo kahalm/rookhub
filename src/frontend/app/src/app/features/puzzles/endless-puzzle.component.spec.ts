@@ -1573,9 +1573,9 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
     const card = el.querySelector('.gameover-card')!;
     expect(card.querySelector('.stockfish-fish')).toBeNull();   // kein Pokal
     expect(card.querySelector('mat-card-title')!.textContent!.trim()).toBe('endless.gameOver.title');
-    expect(texts(card, '.go-value')).toEqual(['1650', '4', '7', c.formatTime(125)]);
+    expect(texts(card, '.go-value')).toEqual(['1650', '4', '7', 'common.durationMinSec']);
     expect(texts(card, '.go-label')).toEqual(['endless.gameOver.maxRating', 'endless.gameOver.puzzlesSolved',
-      'endless.gameOver.levelReached', 'endless.gameOver.time']);
+      'endless.gameOver.levelReached', 'endless.history.colDuration']);
     expect(card.querySelector('.mistake-ratings')!.textContent).toContain('endless.gameOver.livesLostAt');
     const items = card.querySelectorAll('.review-item');
     expect(items.length).toBe(2);
@@ -1644,7 +1644,7 @@ describe('EndlessPuzzleComponent Bildschirme (Charakterisierung Z19)', () => {
     expect(card.querySelector('mat-card-title')!.textContent!.trim()).toBe('endless.gameOver.wonTitle');
     expect(card.querySelector('mat-card-subtitle')!.textContent!.trim()).toBe('endless.gameOver.wonSubtitle');
     expect(card.querySelector('.stockfish-text')!.textContent!.trim()).toBe('endless.gameOver.wonText');
-    expect(texts(card, '.go-value')).toEqual(['1650', '4', '2', c.formatTime(125)]);
+    expect(texts(card, '.go-value')).toEqual(['1650', '4', '2', 'common.durationMinSec']);
     expect(card.querySelector('.puzzle-review')).toBeNull();
     expect(card.querySelector('.mistake-ratings')).toBeNull();
     const buttons = card.querySelectorAll('.gameover-actions button');
@@ -2268,10 +2268,27 @@ it('EndlessPuzzleComponent: verlassen, während die Spielweise noch auf das Prof
   const ask = new Subject<any>();
   const c = makeComponent({}, { ...makeSolveMode(), ensure: () => ask });
   c.view.askSuppressed = false;
-  c.view.askSolveMode();
+  const begin = jasmine.createSpy('begin');
+  c.view.askSolveMode(begin);
   expect(ask.observed).toBeTrue();
   c.ngOnDestroy();
   expect(ask.observed).withContext('abgemeldet').toBeFalse();
+  expect(begin).not.toHaveBeenCalled();
+});
+
+// Durchklicken 31.12.2026: Lauf und Uhr liefen schon, während der Dialog nach der Spielweise fragte (Zeitrennen: verlorene Zeit).
+it('EndlessPuzzleComponent: der Lauf beginnt erst nach der Wahl der Spielweise', () => {
+  const ask = new Subject<any>();
+  const c = makeComponent({}, { ...makeSolveMode(), ensure: () => ask });
+  const start = spyOn(c.run, 'start');
+  c.startGame();
+  c.startGame();   // Doppelklick, während noch auf das Profil gewartet wird
+  expect(start).not.toHaveBeenCalled();
+  expect(c.state).toBe('CONFIG');
+  ask.next('easy');
+  expect(c.visualizationMode).toBe(0);
+  expect(start).toHaveBeenCalledTimes(1);
+  c.ngOnDestroy();
 });
 
 /** K13: Der Start hängt an einer Antwort (Rating-Spanne bei ?start=1, Archivieren des offenen Laufs); kommt sie erst nach

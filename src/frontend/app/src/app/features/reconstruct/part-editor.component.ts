@@ -52,7 +52,7 @@ export type PlyStep = number | 'start' | 'end';
     <p class="muted small arrow-hint">{{ 'reconstruct.arrowHint' | keyHint: 'previous' : 'next' }}</p>
     <mat-form-field appearance="outline" class="wide moves-field" subscriptSizing="dynamic">
       <mat-label>{{ 'reconstruct.movesLabel' | translate }}</mat-label>
-      <textarea matInput rows="3" [ngModel]="moves()" (ngModelChange)="movesInput.emit($event)"
+      <textarea matInput rows="3" spellcheck="false" autocapitalize="off" [ngModel]="moves()" (ngModelChange)="movesInput.emit($event)"
                 [placeholder]="'reconstruct.movesPlaceholder' | translate"></textarea>
       <mat-hint>{{ 'reconstruct.movesHint' | translate }}</mat-hint>
     </mat-form-field>

@@ -75,6 +75,11 @@ const LOSING: ReadonlySet<TablebaseCategory> = new Set(['loss']);
     .move { display: inline-flex; align-items: baseline; gap: 6px; border: 0; border-radius: 6px; padding: 3px 8px; cursor: pointer;
       font: inherit; font-size: .82rem; }
     .move:hover, .move:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+    @media (pointer: coarse) {
+      .moves { gap: 8px; margin-top: 8px; }
+      .move { min-height: 36px; padding: 8px 12px; position: relative; }
+      .move::after { content: ''; position: absolute; inset: -4px 0; }
+    }
     .san { font-family: 'Courier New', monospace; font-weight: 700; }
     .d { opacity: .7; font-size: .75rem; }
   `],

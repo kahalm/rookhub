@@ -262,6 +262,10 @@ function readOpen(): boolean {
     .info-btn { width: 28px; height: 28px; padding: 2px; --mdc-icon-button-state-layer-size: 28px; }
     .info-btn mat-icon { font-size: 18px; width: 18px; height: 18px; color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .info-btn.on mat-icon { color: var(--mat-sys-primary); }
+    @media (pointer: coarse) {
+      tbody tr:not(.games-row) td { height: 44px; }
+      .info-btn { width: 44px; height: 44px; --mdc-icon-button-state-layer-size: 44px; }
+    }
     tr.games-row { cursor: default; }
     tr.games-row:hover { background: none; }
     ul.games { list-style: none; margin: 0; padding: 2px 0 4px; display: flex; flex-direction: column; gap: 3px; font-size: 12px; }

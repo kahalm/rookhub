@@ -17,6 +17,7 @@ html {
   --ink: #17202b;
   --muted: #5a6878;
   --line: #d9dfe7;
+  --field-line: #7d8998;   /* Rahmen von Eingabefeldern, ≥ 3:1 (d16-l-feldrahmen-kontrast) */
   --red: #c8102e;          /* Tiroler Rot – nur für den wahrscheinlichsten Spieler */
   /* Schrift auf gefülltem Rot (UI-Sweep 2026-10-11, d1-l-mask-red-contrast): hell Weiß (5,9:1 auf #c8102e),
      dunkel die Tinte des Grunds — Weiß auf #ff4d63 hatte nur 3,2:1, #0f141b hat 5,7:1. */
@@ -43,6 +44,7 @@ html.dark-theme {
   --ink: #e6ebf1;
   --muted: #97a5b5;
   --line: #28323e;
+  --field-line: #647488;
   --red: #ff4d63;
   --on-red: #0f141b;
   --bar: #5d6b7b;
@@ -99,7 +101,7 @@ body {
    Radius — und so hoch wie der Abmelden-Knopf daneben, statt des grauen Standard-Selects. */
 .account .club-switch select {
   font: 500 15px/1.2 var(--body); color: var(--ink); background: var(--surface);
-  border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; min-height: 33px; max-width: 12em;
+  border: 1px solid var(--field-line); border-radius: 6px; padding: 6px 8px; min-height: 33px; max-width: 12em;
 }
 .account .club-switch select:hover { border-color: var(--muted); }
 .lede { margin: 6px auto 0; color: var(--muted); }
@@ -125,7 +127,7 @@ main.wrap.mid > lh-club-add-page:has(lh-club-import-review) { max-width: 1440px;
   font: 500 16px/1.2 var(--body);
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--line);
+  border: 1px solid var(--field-line);
   border-radius: 6px;
   padding: 10px 10px;
   min-width: 0;
@@ -197,6 +199,7 @@ main.wrap.mid > lh-club-add-page:has(lh-club-import-review) { max-width: 1440px;
    Spiellokal vollständig in einer eigenen Zeile. */
 .when { margin: 2px 0 0; color: var(--muted); font: 500 15px/1.35 var(--body); }
 .venue { margin: 2px 0 6px; color: var(--muted); font: 400 14px/1.35 var(--body); overflow-wrap: anywhere; }
+.venue svg { margin-right: 4px; vertical-align: -3px; }
 .match { margin: 0 0 2px; font: 700 22px/1.15 var(--cond); }
 .match .vs { color: var(--muted); font-weight: 500; padding: 0 .25em; }
 .match .me { color: var(--muted); font-weight: 500; }
@@ -257,6 +260,7 @@ main.wrap.mid > lh-club-add-page:has(lh-club-import-review) { max-width: 1440px;
 /* z1-l-farbquadrat: rundes Steinchen statt Quadrat — das Quadrat sah aus wie ein Kontrollkästchen. */
 .sq { width: 14px; height: 14px; margin-top: 7px; border-radius: 50%; border: 1.5px solid var(--sq-border); }
 .sq-legend { margin: 6px 0 0; }
+.sq-legend > span { white-space: nowrap; }
 .sq-legend .sq.mini { margin-left: 2px; }
 .sq.w { background: var(--sq-white); }
 .sq.s { background: var(--sq-black); }
@@ -305,12 +309,19 @@ main.wrap.mid > lh-club-add-page:has(lh-club-import-review) { max-width: 1440px;
 .linkrow { display: flex; gap: 8px; margin: 8px 0; }
 .linkrow input {
   flex: 1; min-width: 0; font: 400 15px/1.2 var(--body); color: var(--ink); background: var(--paper);
-  border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px;
+  border: 1px solid var(--field-line); border-radius: 6px; padding: 8px 10px;
 }
 
 /* Meldeliste */
-details.roster { margin: 10px 0 12px; border-top: 1px solid var(--line); padding-top: 12px; }
-details.roster summary { cursor: pointer; font: 600 17px/1.3 var(--cond); }
+details.roster { margin: 10px 0 12px; border-top: 1px solid var(--line); }
+details.roster summary { font: 600 17px/1.3 var(--cond); }
+/* Aufklapper wie die Ligen der Übersicht (DESIGN 8.4): ganze Zeile tippbar, ▸ in Tiroler Rot statt des Browser-Dreiecks.
+   Die Zeile bleibt ein BLOCK mit dem ▸ im linken Polster: als Flex-Zeile (erste d16-Fassung) ließ sie sich am Handy, wo der
+   Text zweizeilig umbricht, nicht mehr antippen (Prüfschritt „kader“ des UI-Sweeps, Nachprüfung d16). */
+details.roster > summary, .batch > summary { list-style: none; cursor: pointer; display: block; position: relative; box-sizing: border-box; min-height: 44px; padding: 11px 0 11px 20px; }
+details.roster > summary::-webkit-details-marker, .batch > summary::-webkit-details-marker { display: none; }
+details.roster > summary::before, .batch > summary::before { content: '▸'; color: var(--red); position: absolute; left: 0; transition: transform .15s; }
+details.roster[open] > summary::before, .batch[open] > summary::before { transform: rotate(90deg); }
 .roster-scroll { overflow-x: auto; }
 .rtable { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 15px; }
 .rtable th { text-align: left; font: 600 14px/1.2 var(--cond); color: var(--muted); padding: 6px 6px; border-bottom: 1px solid var(--line); }
@@ -401,6 +412,8 @@ lh-root :is(app-login, app-register, app-forgot-password, app-reset-password, ap
   color: var(--ink);
   font-family: var(--body);
 }
+/* Nur die Masken mit Feldern: auf den Rechtsseiten zeichnet --mat-sys-outline Trennlinien. */
+lh-root :is(app-login, app-register, app-forgot-password, app-reset-password) .mat-mdc-card { --mat-sys-outline: var(--field-line); }
 lh-root :is(app-login, app-register, app-forgot-password, app-reset-password) .mat-mdc-card .mat-mdc-card-actions a {
   text-decoration: underline; text-underline-offset: 3px;
 }
@@ -448,6 +461,7 @@ lh-game-sources { display: block; }
 /* b1-l-info-panel-rechts-leer: der Rahmen endet mit dem breitesten Inhalt (Text 68ch bzw. Tabelle) statt bei 760 px. */
 .info-panel { margin: 0 0 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; width: fit-content; max-width: min(760px, 100%); }
 .info-panel .note { margin: 0 0 8px; }
+.info-panel > :last-child { margin-bottom: 0; }
 .stats-tbl .src-sub { margin-left: 0; max-width: none; }
 .stats-tbl tr.mine td { font-weight: 600; }
 .stats-tbl .total th { text-align: left; }
@@ -461,6 +475,8 @@ lh-game-sources { display: block; }
 .src-tbl .none { color: var(--muted); }
 .src-sub { display: block; font: 500 11px/1.2 var(--body); text-transform: none; letter-spacing: 0; color: var(--muted); margin-top: 2px;
   white-space: normal; max-width: 16ch; margin-left: auto; }
+.src-sub > span { display: block; }   /* Name und Spielerzahl je eine Zeile, kein Trennpunkt am Zeilenrand (d16) */
+@media (min-width: 375px) { .src-word { white-space: nowrap; } }   /* „Pinggau-Friedberg“ nicht am Bindestrich trennen */
 .src-group th, .src-group td { padding-top: 10px; font: 700 13px/1.2 var(--cond); letter-spacing: .04em; text-transform: uppercase;
   text-align: left; border-bottom: 1.5px solid var(--ink); }
 .src-group td.num { font: 700 14px/1.2 var(--body); letter-spacing: 0; text-align: right; }
@@ -495,15 +511,14 @@ lh-game-sources { display: block; }
   .board { grid-template-columns: 1.8rem 1rem 1fr; gap: 0 9px; }
   .rtable .hide-s { display: none; }
 }
-/* Kandidaten am Handy (UI-Sweep 2026-10-10, l-names-mobile): Name einzeilig mit „…", darunter klein „2302 · 259 Partien",
-   Prozent rechts — vorher brach „(89)" allein in eine Zeile um und lange Namen wurden zerteilt. */
+/* Kandidaten am Handy (UI-Sweep 2026-10-10, l-names-mobile): darunter klein „2302 · 259 Partien", Prozent rechts. Ein langer
+   Name bricht an Wortgrenzen um statt mit „…" zu enden — am Touch fehlt der Tooltip; „gespielt" bleibt in der ersten Zeile. */
 @media (max-width: 479.98px) {
   .cand { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "name pct" "meta pct" "bar bar"; gap: 1px 10px; }
-  /* „…" am inneren Text, nicht am Namen selbst: overflow: hidden am Knopf oder an .name schnitte die unsichtbare
-     Trefferfläche (::after, UX-069) ab. */
+  /* Kein overflow: hidden am Knopf oder an .name: es schnitte die unsichtbare Trefferfläche (::after, UX-069) ab. */
   .cand .name { display: flex; align-items: baseline; min-width: 0; overflow-wrap: normal; }
   .cand .name button.pl { min-width: 0; max-width: 100%; }
-  .cand .name .pl-t { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cand .name .pl-t { display: block; overflow-wrap: break-word; }
   .cand .name .hit { flex: 0 0 auto; }
   .cand .name .g, .cand .elo { display: none; }
   .cand .meta { display: block; grid-area: meta; color: var(--muted); font: 400 12px/1.3 var(--body); }
@@ -572,7 +587,9 @@ button.pl:hover { text-decoration-color: var(--ink); }
 /* ── Bereiche (Prognosen / Vereinspartien / Partien hinzufügen) ─────────────────────── */
 /* d12-l-nav-umbruch-einzelwort: Reiter brechen in keiner Breite um (acht Admin-Reiter ≈ 815 px, in 748 px stand „Vereine“
    allein in Zeile 2) — eine Zeile, waagrecht scrollbar mit Maske rechts, wie bisher nur am Handy. */
-.tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0 18px; margin-top: 14px; border-bottom: 1px solid var(--line);
+.tabs { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 0 18px; margin-top: 14px;
+  /* Linie als Hintergrund: ein Rahmen liefe über den 16-px-Innenabstand der .wrap hinaus, über die Inhaltskante. */
+  background: linear-gradient(var(--line), var(--line)) 16px 100% / calc(100% - 32px) 1px no-repeat;
   padding-right: 28px; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
@@ -580,12 +597,17 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .tabs a {
   flex: 0 0 auto; white-space: nowrap;
   color: var(--muted); text-decoration: none; font: 600 16px/1 var(--cond);
-  padding: 8px 0 10px; border-bottom: 3px solid transparent; margin-bottom: -1px;
+  padding: 8px 0 10px; border-bottom: 3px solid transparent;
 }
 .tabs a:hover { color: var(--ink); }
 .tabs a.on { color: var(--ink); border-bottom-color: var(--ink); }
 .wrap.wide { max-width: 1440px; }
 .wrap.mid { max-width: 1240px; }
+/* Sperr- und Fehlerkarte der Formular-Korrektur: Kopf, Inhalt und Fuß so breit wie auf den übrigen Seiten (.wrap.mid) — der
+   Kopf springt sonst für eine 760-px-Karte. Ab 2400 px sind beide Spalten ohnehin gleich breit. */
+@media (max-width: 2399.98px) {
+  lh-root:has(main lh-club-scan-page > :is(.gate, lh-access-gate)) .wrap.wide { max-width: 1240px; }
+}
 /* Breitbild (UI-Sweep 2026-10-13, u1-l-prognose-bretter): ab 2400 px die „mittleren" Seiten (Prognosen, Vereinspartien,
    Konten …) samt Kopf und Fuß auf die zweite Seitenbreite, die Bretter vierspaltig — eine Begegnung mit 8 Brettern in
    zwei Reihen statt vier. Darunter bleibt alles wie bisher. Steht bewusst HINTER .wrap.mid und der 1280-px-Regel. */
@@ -614,7 +636,7 @@ button.pl:hover { text-decoration-color: var(--ink); }
 @media (max-width: 640px) {
   .top-row { flex-wrap: nowrap; }
   .account .desk { display: none; }
-  .account .mob { display: inline-flex; align-items: center; }
+  .account .mob { display: inline-flex; align-items: center; gap: 4px; }
   .tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
 }
 
@@ -639,7 +661,7 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .club-intro p { margin: 0 0 14px; max-width: 70ch; }
 .club-h3 { margin: 16px 0 8px; font: 600 18px/1.2 var(--cond); }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 16px 18px; margin-bottom: 14px; min-width: 0; }
-.panel > .scan-intro { margin-top: 0; }
+.panel > :first-child { margin-top: 0; }   /* oben trägt allein das Kartenpolster */
 .panel .actions { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; margin-top: 12px; }
 /* „Zug löschen" abgesetzt von „Stimmt so" (UX-070): rot, ganz rechts in der Zeile. */
 .actions .btn-link.del { color: var(--red); margin-left: auto; }
@@ -650,13 +672,14 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .club-search input { flex: 1 1 220px; min-width: 0; }
 .club-search input, .field input, .field select, .field textarea {
   font: 400 16px/1.3 var(--body); color: var(--ink); background: var(--paper);
-  border: 1px solid var(--line); border-radius: 6px; padding: 9px 10px; min-width: 0; width: 100%;
+  border: 1px solid var(--field-line); border-radius: 6px; padding: 9px 10px; min-width: 0; width: 100%;
 }
 .field textarea { font: 400 14px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; resize: vertical; }
 .field input:disabled { opacity: .5; }
 .field { display: grid; gap: 4px; margin: 0 0 12px; font: 600 14px/1.2 var(--cond); color: var(--muted); min-width: 0; }
 /* z1-l-hinzufuegen-hinweisschrift: Hinweise im Feld in leiser Textschrift — Beschriftungen bleiben fett. */
 .field .small { font: 400 14px/1.4 var(--body); margin-top: 2px; }
+.field > .linkrow { margin: 0; }
 .field-row { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 4px 0 12px; }
 .field-row > .field { flex: 1 1 220px; margin: 0; }
 
@@ -723,6 +746,9 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .club-table .analysis-cell { white-space: nowrap; }
 .club-table .analysis-cell lh-game-badges { margin-right: 6px; }
 .gc-foot lh-game-badges { flex: 0 0 auto; }
+/* Die unsichtbaren Platzhalter halten nur in der Tabelle die Flucht, in der Karte kürzten sie die Zugfolge (wie .pairings). */
+.gc-foot lh-game-badges .gb-slot { display: none; }
+.gc-foot lh-game-badges:not(:has(button)) { display: none; }
 .gc-meta { margin: 2px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gc-acts { justify-content: flex-end; }
 /* z2-l-verein-karten-aktionen: Meta-Zeile und Aktionen in einer Zeile (vorher eigene Aktionszeile, ~40 px je Karte). */
@@ -818,7 +844,7 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .crumbs { display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; margin: 8px 0; font-size: 15px; }
 .crumbs .btn-link:disabled { color: var(--ink); text-decoration: none; font-weight: 600; cursor: default; }
 .tree-body { display: grid; grid-template-columns: minmax(0, 240px) minmax(0, 1fr); gap: 14px; align-items: start; }
-@media (max-width: 599.98px) { .tree-body { grid-template-columns: minmax(0, 1fr); } .tree-board { max-width: 280px; } }
+@media (max-width: 599.98px) { .tree-body { grid-template-columns: minmax(0, 1fr); } .tree-board { width: 100%; max-width: 280px; margin-inline: auto; } }
 .tree-moves table th { text-align: left; font: 600 13px/1.2 var(--cond); color: var(--muted); padding: 4px 6px; border-bottom: 1px solid var(--line); }
 .tree-moves table th.num { text-align: right; }
 .tbar { display: block; height: 4px; background: var(--track); border-radius: 2px; margin-top: 3px; overflow: hidden; }
@@ -872,7 +898,7 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .bc-page h2 { margin: 18px 0 6px; }
 /* z1-l-uebertragungen-vorlauf: Überschrift + (i) in einer Zeile */
 .bc-head { display: flex; align-items: center; gap: 10px; margin: 18px 0 6px; }
-.bc-page .bc-head h2 { margin: 0; }
+:is(.bc-page, .clubs-page) .bc-head h2 { margin: 0; }
 .bc-add { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; margin: 12px 0; }
 .bc-add .field { flex: 1 1 320px; margin: 0; }
 .bc-add .pick-reason { flex: 1 1 100%; }
@@ -880,7 +906,7 @@ button.pl:hover { text-decoration-color: var(--ink); }
 .bc-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 14px 0 4px; }
 .bc-only { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; cursor: pointer; }
 .bc-search { flex: 1 1 200px; max-width: 320px; font: 400 15px/1.3 var(--body); color: var(--ink); background: var(--paper);
-  border: 1px solid var(--line); border-radius: 6px; padding: 7px 10px; min-width: 0; }
+  border: 1px solid var(--field-line); border-radius: 6px; padding: 7px 10px; min-width: 0; }
 .bc-list { margin-top: 6px; }
 .bc-list td.nowrap { white-space: nowrap; }
 .bc-state { display: block; color: var(--muted); }
@@ -895,15 +921,23 @@ button.pl:hover { text-decoration-color: var(--ink); }
    .btn-link, .seg und .ply kommen weiter oben NACH dem ersten Handy-Block und würden eine frühere Regel überschreiben.
    Höher wird es über Polster (Links haben keine senkrecht zentrierten Inhalte), Knöpfe mit min-height. Spezielle kleinere
    Knöpfe (Filter der Spielerkarte) behalten ihre eigenen, spezifischeren Regeln; die Vorschlags-Aktionen sind seit
-   z1-l-konten-knoepfe ebenfalls 44 px hoch (Hunderte dicht untereinander). */
-@media (max-width: 640px) {
+   z1-l-konten-knoepfe ebenfalls 44 px hoch (Hunderte dicht untereinander). Dasselbe gilt am Touchgerät jeder Breite (d16). */
+@media (pointer: coarse), (max-width: 640px) {
   .btn-sec, .btn-pri { padding-top: 14px; padding-bottom: 14px; }      /* 15 px Schrift + 28 + Rand (1,5 px, je nach Gerät gerundet) ≥ 44 */
   .btn-link { padding-top: 11px; padding-bottom: 11px; }               /* 22,5 px Zeile + 22 = 44,5 */
-  .seg button, .ply { min-height: 44px; }
+  .seg button, .ply, .bc-search, .pick select, .club-search input { min-height: 44px; }
   .sugg-actions { gap: 8px; }
   .sugg-actions .sa-btn { min-height: 44px; }
   .foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }
   .back-link { display: inline-block; padding: 12px 0; }
+}
+@media (pointer: coarse) {
+  .tabs a { display: inline-flex; align-items: center; min-height: 44px; padding: 0; }
+  .account .club-switch select { min-height: 44px; }   /* so hoch wie „Abmelden“ daneben */
+  .icon-btn { width: 44px; height: 44px; }
+  .more-btn { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; }
+}
+@media (max-width: 640px) {
   /* Spielernamen öffnen die Karte, stehen aber im Fließtext der Bretter: die Trefferfläche wächst unsichtbar nach oben und
      unten, ohne die Zeilen zu verschieben — aber nur bis zur Mitte des Abstands zum nächsten Ziel. Wo sich zwei Flächen
      überlappen, gewinnt das spätere Element: mit ±11 px öffnete ein Tipp 3 px unter einem Kandidaten (14 px bis zum
@@ -924,9 +958,9 @@ button.pl:hover { text-decoration-color: var(--ink); }
 
 /* Stapel-Upload (0.651.0) */
 lh-batch-upload { display: block; margin-top: 18px; }
-.batch { border-top: 1px solid var(--line); padding-top: 12px; }
-.batch summary { cursor: pointer; font-weight: 600; }
-.batch textarea { width: 100%; max-width: 560px; font: inherit; }
+.batch { border-top: 1px solid var(--line); }
+.batch summary { font-weight: 600; }
+.batch textarea { width: 100%; font: inherit; }
 .batch-done { color: var(--ok); font-weight: 600; }
 
 /* Rückfrage „Partien zuordnen" nach dem Anmelden (0.656.0) */
@@ -946,7 +980,7 @@ lh-claim-prompt { display: block; }
 :is(.clubs-help, .info-inline) .chk-btn { display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; position: relative; top: -1px; margin-left: 6px; }
 /* d3-l-info-icon-allein-handy: das ⓘ nimmt sein letztes Wort mit in die nächste Zeile, statt allein darin zu hängen. */
 .info-inline .info-tail { white-space: nowrap; }
-.clubs-bar { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 12px 0 4px; }
+.clubs-page .bc-head .btn-sec { margin-left: auto; }
 .clubs-tbl { table-layout: auto; }
 .clubs-tbl tbody td { vertical-align: baseline; }   /* „Bearbeiten“ (.btn-link mit Polster) auf der Linie des Zeilentexts */
 .clubs-tbl .club-name { font-weight: 600; overflow-wrap: anywhere; }
@@ -968,15 +1002,16 @@ lh-claim-prompt { display: block; }
 .group-hits .owner { display: block; }
 @media (max-width: 640px) {
   .clubs-tbl .show-s { display: block; }
+  .clubs-tbl .show-s.rh-dots { display: flex; }
   .club-edit { padding: 14px 12px; }
 }
 
 /* Dateiauswahl auf Deutsch (UI-Sweep 2026-10-10, l-filepicker, FilePickDirective): das native Feld bleibt bedienbar,
-   aber unsichtbar; daneben „📎 Datei wählen" und der Dateiname. */
+   aber unsichtbar; daneben „Datei wählen" mit Büroklammer und der Dateiname. */
 .file-native { position: absolute !important; width: 1px !important; height: 1px !important; padding: 0 !important; border: 0 !important;
   opacity: 0; overflow: hidden; clip: rect(0 0 0 0); }
 .file-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.file-pick .file-btn { cursor: pointer; }
+.file-pick .file-btn { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
 .file-pick .file-name { color: var(--muted); font: 400 14px/1.3 var(--body); overflow-wrap: anywhere; min-width: 0; }
 .file-native:focus-visible + .file-pick .file-btn { outline: 3px solid var(--focus); outline-offset: 2px; }
 .file-native:disabled + .file-pick .file-btn { opacity: .5; cursor: not-allowed; }

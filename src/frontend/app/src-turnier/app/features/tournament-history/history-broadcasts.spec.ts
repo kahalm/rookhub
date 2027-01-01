@@ -79,6 +79,7 @@ describe('Lichess-Übertragungen im Turnierverlauf (1.068.0)', () => {
     expect(broadcastLivePath(bc({ roundId: '../x' }))).toBeNull();
     expect(broadcastScore(bc())).toBe('3/5');
     expect(broadcastScore(bc({ gamesPlayed: null, points: 2.5 }))).toBe('2.5');
+    expect(broadcastScore(bc({ gamesPlayed: 5, points: 2.5 }), 'de')).toBe('2,5/5');
     expect(broadcastScore(bc({ points: null }))).toBeNull();
     expect(nameTokens('Schach Open Graz 2026')).toEqual(['graz', '2026']);
     expect(nameTokens('Österreichische Meisterschaft')).toEqual(['osterreichische', 'meisterschaft']);

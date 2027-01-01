@@ -1,3 +1,4 @@
+import { eloDeltaText } from '../../shared/elo-delta.util';
 import { Component, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -200,7 +201,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
       <h1>{{ 'stats.title' | translate }}</h1>
       <app-year-review-entry [year]="reviewYear" />
 
-      <mat-button-toggle-group class="mode-toggle" [(ngModel)]="mode" (change)="onModeChange()" aria-label="Modus">
+      <mat-button-toggle-group class="mode-toggle" [(ngModel)]="mode" (change)="onModeChange()" [attr.aria-label]="'stats.title' | translate">
         <mat-button-toggle value="standard">{{ 'stats.modeStandard' | translate }}</mat-button-toggle>
         <mat-button-toggle value="course">{{ 'stats.modeCourse' | translate }}</mat-button-toggle>
       </mat-button-toggle-group>
@@ -216,7 +217,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
           }
           <mat-card class="stat"><div class="val">{{ current?.solved ?? 0 }}</div><div class="lbl">{{ 'stats.totalSolved' | translate }}</div></mat-card>
           <mat-card class="stat"><div class="val">{{ current?.totalAttempts ?? 0 }}</div><div class="lbl">{{ 'stats.attempts' | translate }}</div></mat-card>
-          <mat-card class="stat"><div class="val">{{ (current?.accuracy ?? 0) | pct:1 }}</div><div class="lbl">{{ 'stats.accuracy' | translate }}</div></mat-card>
+          <mat-card class="stat"><div class="val">{{ current?.totalAttempts ? (current?.accuracy ?? 0 | pct:1) : '–' }}</div><div class="lbl">{{ 'stats.accuracy' | translate }}</div></mat-card>
           <mat-card class="stat"><div class="val">{{ current?.currentStreak ?? 0 }}</div><div class="lbl">{{ 'stats.currentStreak' | translate }}</div></mat-card>
           <mat-card class="stat"><div class="val">{{ current?.bestStreak ?? 0 }}</div><div class="lbl">{{ 'stats.bestStreak' | translate }}</div></mat-card>
         </div>
@@ -354,7 +355,7 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
               <div class="bands">
                 @for (b of ratingBands; track b.from) {
                   <div class="band" [matTooltip]="b.solved + '/' + b.attempts + ' · ' + (acc(b.solved, b.attempts) | pct)">
-                    <div class="band-bar"><div class="band-fill" [style.height.%]="barPct(b.solved)"></div></div>
+                    <div class="band-bar">@if (b.solved > 0) { <div class="band-fill" [style.height.%]="barPct(b.solved)"></div> }</div>
                     <span class="band-lbl">{{ b.from }}</span>
                     <span class="band-cnt">{{ b.solved }}</span>
                     <span class="band-acc">{{ acc(b.solved, b.attempts) | pct }}</span>
@@ -508,6 +509,9 @@ export function buildOverlay(points: EloHistoryPoint[], w = 600, h = 180, pad = 
     .full-width { width: 100%; }
     .recent-scroll { overflow-x: auto; }
     .recent-table { min-width: 480px; --mat-table-background-color: transparent; }
+    /* Zahlen rechtsbündig mit gleich breiten Ziffern wie im Endlos-Verlauf (DESIGN 5.3). */
+    .recent-table :is(.mat-column-rating, .mat-column-elo, .mat-column-time) { text-align: right; font-variant-numeric: tabular-nums; }
+    .recent-table .mat-column-result { padding-left: 24px; }
     .recent-list { display: none; }
     .recent-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 4px;
       min-height: 44px; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); color: inherit; text-decoration: none; }
@@ -783,7 +787,7 @@ export class StatsComponent implements OnInit {
 
   /** Elo-Änderung mit Vorzeichen; Verlust mit echtem Minuszeichen „−“. */
   eloDelta(n: number): string {
-    return (n < 0 ? '−' : '+') + Math.abs(n);
+    return eloDeltaText(n);
   }
 
   acc(solved: number, attempts: number): number {

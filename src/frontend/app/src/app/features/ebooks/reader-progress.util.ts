@@ -84,9 +84,9 @@ export function scrollTopForAnchor(anchor: { index: number; frac: number }, tops
   return Math.max(0, Math.round(tops[i] + anchor.frac * (heights[i] ?? 0)));
 }
 
-/** Seiteneingabe des Nutzers: Zahl in 1…count, sonst `null`. */
+/** Seiteneingabe des Nutzers: ab 1, größer als `count` = letzte Seite; Unlesbares `null`. */
 export function parsePageInput(raw: string, count: number): number | null {
   const n = Number.parseInt(raw.trim(), 10);
-  if (!Number.isFinite(n) || n < 1 || n > Math.max(1, count)) return null;
-  return n;
+  if (!Number.isFinite(n) || n < 1) return null;
+  return Math.min(n, Math.max(1, count));
 }

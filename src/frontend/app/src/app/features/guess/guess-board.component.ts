@@ -16,10 +16,11 @@ import { HelpHintComponent } from '../../shared/help-hint/help-hint.component';
 import { SnackbarService } from '../../core/snackbar.service';
 import { GuessAccept, GuessHistoryMove, GuessResult, GuessReviewMove, GuessService, GuessSession } from './guess.service';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, shortcutOf, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { GuessPlayback } from './guess-playback';
 import { GuessHistoryPanelComponent, GuessNote } from './guess-history-panel.component';
 import { GuessSettingsMenuComponent } from './guess-settings-menu.component';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSan } from '../../shared/chess/keyboard-move.util';
 
@@ -55,7 +56,7 @@ const NO_LANGUAGES: string[] = [];
   standalone: true,
   imports: [CommonModule, RouterLink, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule,
     MatProgressBarModule, TranslatePipe, ChessBoardComponent, LoadingSpinnerComponent, HelpHintComponent, SanPipe,
-    GuessHistoryPanelComponent, GuessSettingsMenuComponent, LoadErrorComponent],
+    GuessHistoryPanelComponent, GuessSettingsMenuComponent, LoadErrorComponent, IconLabelDirective],
   templateUrl: './guess-board.component.html',
   styleUrl: './guess-board.component.scss',
 })
@@ -314,6 +315,7 @@ export class GuessBoardComponent implements OnInit, OnDestroy {
    * das Brett umgeblaettert.</p>
    */
   shortcuts(): ShortcutId[] { return this.session?.history.length ? ['previous', 'next', 'first', 'last'] : []; }
+  laterShortcuts(): LaterShortcuts { return { when: 'firstMove', keys: ['previous', 'next', 'first', 'last'] }; }
 
   @HostListener('window:keydown', ['$event'])
   onKey(e: KeyboardEvent): void {

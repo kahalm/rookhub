@@ -420,7 +420,8 @@ Später ohne Umbau: Chat (eigenes Ereignis) — der User will ihn vorerst nicht 
   (`app-analysis-game-actions`), „Als Analyse speichern“ (Konto, legt einen Eintrag im Analyse-Verlauf an).
 - Zustand rein in `AnalysisRoomState` (Version, Lücken, Folgen-Regel, offene eigene Operationen), Strom in
   `AnalysisRoomService` (EventSource über `core/event-source.ts`, in Specs `testing/fake-event-source.ts`).
-- **„Bewertung zeigen“** (`app-eval-peek`, auch auf `/analysis`, außer im Maia-Sparring): nur Zahl/Matt-in-n + Balken der
+- **„Bewertung zeigen“** (`app-eval-peek`; auch auf `/analysis`, dort nur bei ausgeschalteter Engine oder „Ohne Engine“ und nicht im
+  Maia-Sparring): nur Zahl/Matt-in-n + Balken der
   aktuellen Stellung, eigene Engine-Instanz mit fester Tiefe 14 (spätestens nach 6 s), gilt nur für diese Stellung, wird
   nie geteilt.
 

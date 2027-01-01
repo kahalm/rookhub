@@ -248,7 +248,7 @@ public class OgShareLinkTests : IDisposable
         var meta = Meta(explorer);
         var page = await meta.ResolvePageAsync("/explorer/game/masters/AbCd1234", Base);
         Assert.Equal("Carlsen, Magnus (Elo 2835) – Giri, Anish (Elo 2783)", page!.Title);
-        Assert.Equal("1/2-1/2 · Tata Steel · 2019 · master game — replay it on RookHub", page.Description);
+        Assert.Equal("1/2-1/2 · Tata Steel · 2019 · master game – replay it on RookHub", page.Description);
         var board = await meta.ResolveBoardAsync("master", "AbCd1234");
         Assert.Equal("Master game", board!.Card!.Kicker);
         Assert.Null(board.MaxAge);                                                // veröffentlichte Partie: fest
@@ -285,7 +285,7 @@ public class OgShareLinkTests : IDisposable
 
         var chapter = await Meta().ResolvePageAsync("/mate1/kw%2046", Base, course: true);
         Assert.Equal("KW 46 · Mate in one", chapter!.Title);
-        Assert.Equal("1 position · free chess course on RookHub — no account needed", chapter.Description);
+        Assert.Equal("1 position · free chess course on RookHub – no account needed", chapter.Description);
         var id = OgMetaService.ParseCoursePath("/mate1/kw%2046")!.Value.Id;
         var board = await Meta().ResolveBoardAsync("course", id);
         Assert.Equal(("Course chapter", "KW 46"), (board!.Card!.Kicker, board.Card.Title));

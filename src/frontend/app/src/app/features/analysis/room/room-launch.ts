@@ -1,4 +1,6 @@
+import { formatDate } from '@angular/common';
 import { Chess } from 'chess.js';
+import { pctLocale } from '../../../shared/format/pct';
 import { AnalysisNode, createRoot, mainline, parsePgnTree, playSan, playUci } from '../analysis-tree';
 import { nodeAtUciPath } from './analysis-room-state';
 
@@ -91,7 +93,7 @@ export function pgnDateText(date: string | null | undefined, lang: string): stri
   if (m) {
     const d = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3]));
     if (!isNaN(d.getTime())) {
-      try { return d.toLocaleDateString(lang || 'de', { timeZone: 'UTC', day: '2-digit', month: '2-digit', year: 'numeric' }); }
+      try { return formatDate(d, 'mediumDate', pctLocale(lang || 'de'), 'UTC'); }
       catch { return `${m[3]}.${m[2]}.${m[1]}`; }
     }
   }

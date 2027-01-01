@@ -15,6 +15,7 @@ const arrowsOf = (shapes: readonly DrawShape[] | undefined): ReadingArrow[] => (
  */
 export function courseReading(line: BookPuzzleDto): ReadingLine[] {
   const ucis = (line.moves || '').split(' ').filter(Boolean), chess = tryLoadFen(line.fen), shapes = parseMoveShapes(line.moveShapes);
+  // Von Hand eingefügte Stellungen tragen nur den Kommentar der Linie.
   const comment = (ply: number) => line.moveComments?.[ply] ?? '';
   const startFen = chess ? chess.fen() : line.fen, moves: DraftMove[] = [];
   let before = startFen;
@@ -26,7 +27,7 @@ export function courseReading(line: BookPuzzleDto): ReadingLine[] {
     moves.push({ ...readingMove(san, before, fen, uci.slice(0, 2), uci.slice(2, 4), arrowsOf(shapes[i])), uci, comment: comment(i) });
     before = fen;
   }
-  return [{ parent: null, at: 0, startFen, intro: comment(-1), introArrows: arrowsOf(shapes[-1]), moves, loose: [] }];
+  return [{ parent: null, at: 0, startFen, intro: comment(-1) || line.comment || '', introArrows: arrowsOf(shapes[-1]), moves, loose: [] }];
 }
 
 /** Kurskommentare: je Absatz antippbare Züge, angeklebte Zwischenüberschriften fett. Vor dem ersten Zug zählt die andere Seite als Drohung. */

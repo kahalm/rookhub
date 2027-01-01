@@ -4,6 +4,7 @@ import { BehaviorSubject, of } from 'rxjs';
 import { ChessBoardComponent } from '../../shared/pgn-viewer/chess-board.component';
 import { AnalysisEngineService, AnalysisState } from '../analysis/analysis-engine.service';
 import { LiveEngineSession } from './live-engine-session';
+import { GAMES_LIST_VIEW_KEY, rememberGamesListView } from './games-list-view';
 import { ANALYSIS_PROVIDER_KEY } from '../analysis/analysis-settings';
 import { TestBed } from '@angular/core/testing';
 import { OverlayContainer } from '@angular/cdk/overlay';
@@ -869,6 +870,7 @@ describe('SharedGameComponent', () => {
   // ----- Eigene Partie als Seite (/games/:id, seit 0.513.0 — vorher ein Dialog) -----
 
   it('own mode: loads the game by id, uses the own analyze/evals urls, offers back and share', async () => {
+    rememberGamesListView('online', false);
     const { fixture, http } = await setup(true, true);
     fixture.detectChanges();
     http.expectOne('/api/games/4').flush({
@@ -882,7 +884,8 @@ describe('SharedGameComponent', () => {
 
     const el: HTMLElement = fixture.nativeElement;
     expect(fixture.componentInstance.flipped).toBeTrue();
-    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/games');
+    expect(el.querySelector('a.back')?.getAttribute('href')).toBe('/games?kind=online');   // Lasche, aus der man kam
+    sessionStorage.removeItem(GAMES_LIST_VIEW_KEY);
     expect(el.querySelector('.header .analyze')).not.toBeNull();
 
     (el.querySelector('button.analyze') as HTMLButtonElement).click();   // ohne Rückfrage
@@ -1299,6 +1302,10 @@ describe('SharedGameComponent', () => {
     http.expectOne('/api/games/4').flush('nope', { status: 404, statusText: 'Not Found' });
     fixture.detectChanges();
     expect(fixture.componentInstance.notFound).toBeTrue();
+    expect(fixture.componentInstance.shortcuts()).withContext('ohne Partie keine Tastenkürzel (d16)').toEqual([]);
+    const key = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true });
+    fixture.componentInstance.onKeyDown(key);
+    expect(key.defaultPrevented).toBeFalse();
     expect(fixture.componentInstance.errorKind).toBe('missing');
     expect(fixture.componentInstance.notFoundKey).toBe('games.notFound');
     expect(fixture.nativeElement.querySelector('app-share-unavailable .gate-actions a.to-games')?.getAttribute('href')).toBe('/games');
@@ -1365,7 +1372,8 @@ describe('SharedGameComponent', () => {
   // UI-Sweep v1 (v1-rk-first-view-lead-long-mobile): „Originalpartie öffnen" und „Teilen-Link kopieren" stehen am Handy
   // im ⋮ statt als eigene Knöpfe; seit UI-Sweep 2026-11-10 (d10-rk-partiekopf-fuenf-sekundaerknoepfe) auf allen Breiten.
   it('offers the original and the share link only in the ⋮ menu, on every width', async () => {
-    const { fixture, http } = await setup(true, true);
+    const handoff = { leagueHubUrl: 'https://leaguehub.example' };
+    const { fixture, http } = await setup(true, true, [{ provide: HandoffService, useValue: handoff }], ['league.contribute']);
     fixture.detectChanges();
     http.expectOne('/api/games/4').flush({
       id: 4, source: 'lichess', white: 'a', black: 'b', result: '0-1', shareToken: 'tok4', moveCount: 2,
@@ -1385,6 +1393,11 @@ describe('SharedGameComponent', () => {
     // Eigener Container dieses Tests — ein liegengebliebener aus einem früheren Test ließ den Test kippen.
     const overlay = TestBed.inject(OverlayContainer).getContainerElement();
     const original = overlay.querySelector('a.original-item') as HTMLAnchorElement;
+    // d16: zwei Einträge trugen dasselbe Gruppensymbol — es steht nur noch am gemeinsamen Analysieren.
+    const icons = Array.from(overlay.querySelectorAll('[mat-menu-item]'), i => ({ icon: i.querySelector('mat-icon')?.textContent, text: i.textContent }));
+    expect(icons.filter(i => i.icon === 'groups').length).toBe(1);
+    expect(icons.find(i => i.text!.includes('games.clubImport'))!.icon).toBe('storage');
+    expect(fixture.componentInstance.shortcuts()).toContain('next');
     expect(original.classList).not.toContain('narrow-only');
     expect(original.getAttribute('href')).toBe('https://lichess.org/abc');
     const share = spyOn(fixture.componentInstance, 'share');

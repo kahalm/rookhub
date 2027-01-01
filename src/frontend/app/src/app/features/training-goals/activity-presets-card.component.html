@@ -10,7 +10,7 @@
     <div class="preset-form">
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="preset-label-field">
         <mat-label>{{ 'trainingGoals.presets.labelLabel' | translate }}</mat-label>
-        <input matInput maxlength="100" [(ngModel)]="presetEdit.label"
+        <input matInput maxlength="100" [(ngModel)]="presetEdit.label" (keydown.enter)="savePreset()"
                [placeholder]="'trainingGoals.presets.labelPlaceholder' | translate">
       </mat-form-field>
       <mat-form-field appearance="outline" subscriptSizing="dynamic" class="preset-kind-field">

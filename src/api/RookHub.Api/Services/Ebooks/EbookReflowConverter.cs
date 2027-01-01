@@ -27,7 +27,7 @@ public static class EbookReflowConverter
     {
         var chars = doc.Pages.Sum(p => p.Glyphs.Sum(g => g.Text.Length));
         if (doc.Pages.Count == 0 || chars < MinCharsPerPage * doc.Pages.Count)
-            throw new ReflowNotPossibleException($"The PDF has too little text ({chars} characters on {doc.Pages.Count} pages) — probably a scan.");
+            throw new ReflowNotPossibleException($"The PDF has too little text ({chars} characters on {doc.Pages.Count} pages) – probably a scan.");
         ct.ThrowIfCancellationRequested();
         var blocks = EbookReflowLayout.Blocks(doc.Pages, diagrams, doc.Outline.Select(o => o.Title).Append(title), ct);
         ct.ThrowIfCancellationRequested();

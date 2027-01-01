@@ -33,12 +33,13 @@ export function playerEvalText(s: string, orientation: Color): string | null {
   return p > 0 ? `+${v}` : p < 0 ? `-${v}` : '0.0';
 }
 
-/** Bewertung (Weiß-Sicht) für einen SATZ: „#4“ wird „Matt in 4“, Zahlen bleiben. Null bei einem Matt GEGEN den Spieler
+/** Bewertung (Weiß-Sicht) der Stellung NACH einem Löserzug für einen SATZ: gezählt wird ab der Stellung davor, der Zug
+ *  selbst zählt mit — „#4“ wird „Matt in 5“, „#0“ (der Zug setzt matt) „Matt in 1“. Zahlen bleiben. Null bei einem Matt GEGEN den Spieler
  *  („Matt in 2“ läse sich dort wie sein eigenes). */
 export function evalInWords(s: string, orientation: Color, t: (key: string, params?: object) => string): string | null {
   if (!s.startsWith('#')) return s;
   const n = parseInt(s.slice(1), 10) * (orientation === 'white' ? 1 : -1);
-  return n > 0 ? t('puzzles.offPath.mateIn', { n }) : null;
+  return n >= 0 ? t('puzzles.offPath.mateIn', { n: n + 1 }) : null;
 }
 
 /**

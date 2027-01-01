@@ -1,6 +1,8 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { HttpInterceptorFn, HttpResponse, provideHttpClient, withInterceptors } from '@angular/common/http';
 import { of } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
+import { atWindowWidth } from '@rh/testing/window-width';
 import { BreakpointObserver } from '@angular/cdk/layout';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Router, provideRouter } from '@angular/router';
@@ -388,6 +390,29 @@ describe('TournamentHistoryComponent', () => {
 
     const zelle = fixture.nativeElement.querySelector('.rows .row .row-num');
     expect(zelle.textContent.replace(/\s/g, '')).toBe('2/5');
+  });
+
+  it('schreibt Punkte und Elo-Änderung mit dem Dezimalzeichen der Sprache und echtem Minus', async () => {
+    const req = await setup();
+    TestBed.inject(TranslateService).use('de');
+    req.flush([history({ entries: [
+      played({ chessResultsId: '1', points: 1.5, gamesPlayed: 3, ratingChange: -28.4 }),
+      played({ chessResultsId: '2', points: 2, gamesPlayed: 3, ratingChange: 0 }),
+      played({ chessResultsId: '3', points: 3, gamesPlayed: 3, ratingChange: 12 }),
+    ] })]);
+    fixture.detectChanges();
+    const texts = (sel: string) => [...fixture.nativeElement.querySelectorAll(sel)].map((e: Element) => e.textContent!.trim());
+    expect(texts('.row-num.pts')).toEqual(['1,5/3', '2/3', '3/3']);
+    expect(texts('.row-num.change')).toEqual(['−28,4', '±0,0', '+12,0']);
+  });
+
+  it('zeigt in den Tabellen keine senkrechte Rollleiste', async () => {
+    const req = await setup();
+    req.flush([history({ entries: [played()] })]);
+    fixture.detectChanges();
+    const scroll = getComputedStyle(fixture.nativeElement.querySelector('.rows-scroll'));
+    expect(scroll.overflowX).toBe('auto');
+    expect(scroll.overflowY).toBe('hidden');
   });
 
   it('laesst den Nenner weg, solange die Partienzahl fehlt', async () => {
@@ -969,6 +994,47 @@ describe('TournamentHistoryComponent', () => {
       expect(host.querySelector('.head-actions .elo-calc-open')).not.toBeNull();
       expect(host.querySelector('.whose .track-add')).toBeNull();
     } finally { handset = false; }
+  });
+
+  it('Handybreite: alle Kopfknöpfe gleich hoch, mindestens 44 px (d16-t-verlauf-kopfknoepfe-hoehe)', async () => {
+    handset = true;
+    try {
+      const req = await setup();
+      req.flush([history()]);
+      fixture.detectChanges();
+      const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.head-actions .mat-mdc-outlined-button'));
+      expect(buttons.length).toBeGreaterThanOrEqual(2);
+      const heights = atWindowWidth(390, () => buttons.map(b => b.getBoundingClientRect().height));
+      expect(heights[0]).toBeGreaterThanOrEqual(44);
+      expect(new Set(heights).size).withContext(heights.join(' | ')).toBe(1);
+    } finally { handset = false; }
+  });
+
+  it('Reiter mit Symbol: Name und Zeichen auf einer Linie, Name so hoch wie im Reiter ohne Symbol', async () => {
+    const req = await setup([{ userId: 9, displayName: 'Ohne Name', exact: false, hasName: false, entries: 0 }]);
+    req.flush([history()]);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    const labels = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('.whose-tabs .tab-label'));
+    expect(labels.length).toBe(2);
+    const textMid = (label: Element) => {
+      const range = document.createRange();
+      range.selectNode(Array.from(label.childNodes).find(n => n.nodeType === Node.TEXT_NODE && n.textContent!.trim())!);
+      const r = range.getBoundingClientRect();
+      return (r.top + r.bottom) / 2;
+    };
+    const icon = labels[1].querySelector('.warn-icon')!.getBoundingClientRect();
+    expect(Math.abs((icon.top + icon.bottom) / 2 - textMid(labels[1]))).toBeLessThanOrEqual(1);
+    expect(Math.abs(textMid(labels[0]) - textMid(labels[1]))).toBeLessThanOrEqual(1);
+  });
+
+  it('Dialoge höchstens 94 % der Fensterbreite (DESIGN 5.6)', async () => {
+    (await setup()).flush([history()]);
+    const open = spyOn((component as unknown as { dialog: MatDialog }).dialog, 'open')
+      .and.returnValue({ afterClosed: () => of(undefined) } as never);
+    component.openEloCalculator();
+    component.addTracked();
+    expect(open.calls.allArgs().map(a => a[1]!.maxWidth)).toEqual(['94vw', '94vw']);
   });
 
   /** UX-042: am Handy ist der Text des Knopfs ausgeblendet und das Symbol aria-hidden — er hatte keinen zugaenglichen Namen. */

@@ -70,7 +70,8 @@ export function broadcastLivePath(b: PlayerBroadcast): string | null {
 }
 
 /** Punkte aus Partien („3/5“), ohne Partienzahl nur die Punkte; `null` ohne Punkte. */
-export function broadcastScore(b: PlayerBroadcast): string | null {
+export function broadcastScore(b: PlayerBroadcast, lang = 'en'): string | null {
   if (b.points === null) return null;
-  return b.gamesPlayed !== null ? `${b.points}/${b.gamesPlayed}` : `${b.points}`;
+  const points = b.points.toLocaleString(lang);
+  return b.gamesPlayed !== null ? `${points}/${b.gamesPlayed}` : points;
 }

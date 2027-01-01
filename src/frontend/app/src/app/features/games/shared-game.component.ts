@@ -49,6 +49,7 @@ import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive
 import { SHARED_GAME_STYLES } from './shared-game.styles';
 import { BOARD_FRAME_STYLES } from '../../shared/board-view/board-frame.styles';
 import { gameSourceLabel } from './game-source';
+import { gamesListQuery } from './games-list-view';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { ShareUnavailableComponent } from '../../shared/share-unavailable/share-unavailable.component';
 import { MenuService } from '../../core/menu.service';
@@ -140,6 +141,8 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
   turned = false;
   /** Eigene Partie (`/games/:id`) statt Teilen-Link — entscheidet Datenquelle, Adressen und Kopfzeile. */
   own = false;
+  /** Wege zurück zur Partienliste: in die Lasche, aus der man kam. */
+  readonly listQuery = gamesListQuery();
   /** Vereinspartie aus LeagueHub (`/club-games/:id`, 0.653.0): Bewertungen aus der Hintergrund-Analyse des Vereins,
    *  kein „Partie analysieren" (die rechnet von selbst), keine Erklärungen (die gibt es dort nicht). */
   club = false;
@@ -216,7 +219,7 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
     if (!this.tabs.movesShown()) return;
     const list = (this.host.nativeElement as HTMLElement).querySelector('.moves-section app-move-list');
     const active = list?.querySelector<HTMLElement>('.var-move.active') ?? list?.querySelector<HTMLElement>('.move.active');
-    if (active) scrollIntoContainer(active, true);
+    if (active) scrollIntoContainer(active, 'smooth', true);
   });
   private readonly studyNotes = viewChild(GameStudyNotesComponent);
   /** „Eigene Fehler nachspielen": Fehlerliste, Seite, Sitzung, Selbststart, Meldungen (Zerlegung Z26). */
@@ -783,7 +786,7 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
   remove(): void {
     const id = this.gameId;
     if (!this.own || !id) return;
-    this.actions.deleteGame(id).subscribe(() => void this.router.navigate(['/games']));
+    this.actions.deleteGame(id).subscribe(() => void this.router.navigate(['/games'], { queryParams: this.listQuery }));
   }
 
   /** Das PGN als Datei „Weiß_Schwarz_Datum.pgn". */
@@ -908,7 +911,11 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
     return false;
   }
 
+  /** Ohne Partie (Link ungültig, Ladefehler) gibt es nichts zu blättern. */
+  private get hasGame(): boolean { return !!this.game && !!this.service.currentGame; }
+
   shortcuts(): ShortcutId[] {
+    if (!this.hasGame) return [];
     const t = this.training(), phase = t?.phase(), stepping = !t || !!this.trainingAnalysis(), inVariation = !t && !!this.inVariation();
     const game = !t && !!this.service.currentGame, study = game && this.study.active(), node = study ? this.study.node() : null;
     return available([stepping, 'previous', 'next'], [game, 'first', 'last'], [inVariation, 'out'],
@@ -953,7 +960,7 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
   onKeyDown(event: KeyboardEvent): void {
     // Nicht im Titel-Feld des Auftragsdialogs (der Cursor blieb stehen, die Partie dahinter blaetterte) und
     // nicht in einem offenen Menue/Dialog.
-    if (!isBoardHotkey(event)) return;
+    if (!this.hasGame || !isBoardHotkey(event)) return;
     // Im Training zeigt das Brett die Aufgabe — die Pfeile blätterten sonst unsichtbar in der Partie darunter. In
     // der Analyse einer Aufgabe laufen sie durch die eigene Variante.
     const t = this.training();

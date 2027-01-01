@@ -14,7 +14,7 @@ namespace RookHub.Api.Services;
 /// zurückgemeldet (statt den ganzen Einfüge-Vorgang scheitern zu lassen).
 ///
 /// <para><b>Bewusst KEINE Legalitätsprüfung</b>: nur die Struktur der FEN wird geprüft (8 Reihen à 8
-/// Felder, Seite am Zug). Stellungen ohne König o. Ä. sind in Buch-/Kurs-Diagrammen zulässig
+/// Felder, mindestens eine Figur, Seite am Zug). Stellungen ohne König o. Ä. sind in Buch-/Kurs-Diagrammen zulässig
 /// (Chessable-Muster) — der Kalkulations-Modus fängt das ab.</para>
 /// </summary>
 public static class FenListParser
@@ -115,7 +115,7 @@ public static class FenListParser
         if (string.IsNullOrWhiteSpace(input)) return null;
         var parts = input.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length < 2) return null;                         // Brett + Seite am Zug sind Pflicht
-        if (!IsValidBoard(parts[0])) return null;
+        if (!IsValidBoard(parts[0]) || !parts[0].Any(char.IsLetter)) return null;   // leeres Brett = keine Stellung
         var side = parts[1].ToLowerInvariant();
         if (side != "w" && side != "b") return null;
 

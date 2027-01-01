@@ -1360,7 +1360,28 @@ export async function runSteps(page, steps, settle) {
 
 /** Etwas Gezeichnetes auf einer Zeichenfläche antippen (Karten-Pins): deckende Bildpunkte von der Mitte nach außen, bis `until` da ist. */
 async function canvasTap(page, sel, until) {
-  const spots = await page.locator(sel).first().evaluate(c => {
+  // Steht die Karte eines Kontos anders (anderer Startort), liegen die Pins nur am Kartenrand unter Legende und
+  // Quellenangabe — dann einmal, höchstens zweimal herauszoomen und neu suchen (d16: Trainer-Konto am Handy, 0 Stellen).
+  let spots = [];
+  for (let round = 0; round < 3; round++) {
+    if (round) {
+      const out = page.locator('.leaflet-control-zoom-out').first();
+      if (!await out.count()) break;
+      await out.click({ timeout: 3000 }).catch(() => {});
+      await page.waitForTimeout(900);
+    }
+    spots = await canvasSpots(page, sel, { side: 60, edge: 80 });
+    for (const p of spots) {
+      await page.mouse.click(p.x, p.y);
+      if (await page.locator(until).first().waitFor({ state: 'visible', timeout: 1200 }).then(() => true, () => false)) return;
+    }
+  }
+  throw new Error(`auf der Zeichenfläche nichts getroffen (${spots.length} Stellen)`);
+}
+
+/** Deckend gezeichnete Stellen einer Zeichenfläche (Karten-Pins), von der Mitte nach außen, höchstens 8; Bedienelemente der Karte ausgenommen. */
+function canvasSpots(page, sel, margin) {
+  return page.locator(sel).first().evaluate((c, { side, edge }) => {
     c.scrollIntoView({ block: 'center', behavior: 'instant' });
     const box = c.getBoundingClientRect(); const host = c.closest('.leaflet-container')?.getBoundingClientRect() ?? box;
     const data = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
@@ -1369,19 +1390,14 @@ async function canvasTap(page, sel, until) {
       if (data[(y * c.width + x) * 4 + 3] < 250) continue;
       const px = box.left + x * k, py = box.top + y * k;
       // Rand der Karte frei lassen: dort liegen Zoomknöpfe, Legende und Quellenangabe.
-      if (px < host.left + 60 || px > host.right - 60 || py < host.top + 80 || py > host.bottom - 80 || py < 70 || py > innerHeight - 10) continue;
+      if (px < host.left + side || px > host.right - side || py < host.top + edge || py > host.bottom - edge || py < 70 || py > innerHeight - 10) continue;
       if (document.elementFromPoint(px, py)?.closest('.leaflet-control')) continue;
       out.push({ x: px, y: py, d: Math.hypot(px - host.left - host.width / 2, py - host.top - host.height / 2) });
     }
     const near = [];
     for (const p of out.sort((a, b) => a.d - b.d)) if (near.every(q => Math.hypot(p.x - q.x, p.y - q.y) > 14)) { near.push(p); if (near.length === 8) break; }
     return near;
-  });
-  for (const p of spots) {
-    await page.mouse.click(p.x, p.y);
-    if (await page.locator(until).first().waitFor({ state: 'visible', timeout: 1200 }).then(() => true, () => false)) return;
-  }
-  throw new Error(`auf der Zeichenfläche nichts getroffen (${spots.length} Stellen)`);
+  }, margin);
 }
 
 /** Zug auf einem chessground-Brett: Feld anklicken, Zielfeld anklicken („f3" allein = nur antippen). Schwarz unten = `.orientation-black`. */

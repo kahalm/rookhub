@@ -48,7 +48,7 @@ describe('UserVideoDownloadService', () => {
     try {
       confirm.ask.and.returnValue(of(true));
       dl.downloadAll([uvItem({ id: 1, sizeBytes: 1000 }), uvItem({ id: 2 }), uvItem({ id: 3 })]);
-      expect(confirm.ask).toHaveBeenCalledWith('userVideos.download.allConfirm', jasmine.objectContaining({ count: 3 }));
+      expect(confirm.ask).toHaveBeenCalledWith('userVideos.download.allConfirm', jasmine.objectContaining({ count: 3 }), { confirm: 'userVideos.download.all', harmless: true });
       token();
       expect(urls).toEqual(['/api/user-videos/1/video?t=a%2Fb&download=1']);
       jasmine.clock().tick(dl.gapMs);

@@ -101,10 +101,10 @@ export function oesbChange(own: number, opponent: number, k: number, result: Gam
   return ratingChange(own, opponent, k, result, OESB_DIFF_CAP);
 }
 
-/** Anzeige mit einer Nachkommastelle und Vorzeichen („+14,6", „−5,4", „0,0"). */
+/** Anzeige mit einer Nachkommastelle und Vorzeichen („+14,6", „−5,4", „±0,0"). */
 export function formatChange(value: number, locale: string): string {
   const rounded = Math.round(value * 10) / 10;
   const text = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
     .format(Math.abs(rounded));
-  return rounded > 0 ? `+${text}` : rounded < 0 ? `−${text}` : text;
+  return rounded > 0 ? `+${text}` : rounded < 0 ? `−${text}` : `±${text}`;
 }

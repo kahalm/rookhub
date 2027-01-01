@@ -42,6 +42,12 @@ describe('EbookDuplicateDialogComponent', () => {
     expect(closed).toEqual([{ action: 'open', id: 41 }, { action: 'force' }]);
   });
 
+  it('der Platzhalter „Unknown“ steht nicht als Autor da', () => {
+    const { el } = make({ mode: 'certain', books: [{ ...EXISTING, author: 'Unknown' }] });
+    expect(el.textContent).not.toContain('Unknown');
+    expect(el.textContent).toContain('2018');
+  });
+
   it('gleiche Datei: kein „Trotzdem neu“', () => {
     const { el } = make({ mode: 'certain', books: [{ ...EXISTING, reason: 'file' }], allowForce: false });
     expect(el.textContent).not.toContain('ebooks.duplicate.uploadAnyway');

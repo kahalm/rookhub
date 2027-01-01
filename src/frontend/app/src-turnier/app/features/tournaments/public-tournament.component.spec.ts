@@ -102,6 +102,7 @@ describe('PublicTournamentComponent', () => {
     const open = spyOn((fixture.componentInstance as unknown as { dialog: MatDialog }).dialog, 'open').and.returnValue({} as never);
     fixture.componentInstance.share();
     expect(open.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ autoFocus: 'dialog' }));
+    expect((open.calls.mostRecent().args[1]!.data as { name: string }).name).withContext('nennt das Turnier').toBe(fixture.componentInstance.tournament!.name);
   });
 
   // d9-t-team-dialog-schliessen-gefuellt

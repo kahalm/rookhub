@@ -1,5 +1,5 @@
 import { Chess } from 'chess.js';
-import { MAX_POSITIONS, clearLegalMoveCache, legalMove, legalMoveByCoords, legalMoves, legalSans } from './legal-moves';
+import { MAX_POSITIONS, clearLegalMoveCache, legalMove, legalMoveByCoords, legalMoves, legalSans, wrongSideInCheck } from './legal-moves';
 
 /** Ohne die Überladungen von chess.js — der Spion soll nur zählen. */
 const PROTO = Chess.prototype as unknown as { moves: (...a: unknown[]) => unknown };
@@ -49,5 +49,14 @@ describe('legal-moves (gemerkte legale Züge je Stellung, 0.978.1)', () => {
     expect(moves.calls.count()).toBe(MAX_POSITIONS + 1);
     expect(legalSans('8/8/8/8/8/8/8/K6k w - - 0 1')).toEqual(['Ka2', 'Kb2', 'Kb1']);   // war verdrängt → neu erzeugt
     expect(moves.calls.count()).toBe(MAX_POSITIONS + 2);
+  });
+});
+
+describe('wrongSideInCheck', () => {
+  it('erkennt die unmögliche Stellung und lässt ein normales Schach gelten', () => {
+    expect(wrongSideInCheck('4k3/8/8/8/8/8/8/K3R3 w - - 0 1')).toBeTrue();
+    expect(wrongSideInCheck('4k3/8/8/8/8/8/8/K3R3 b - - 0 1')).toBeFalse();
+    expect(wrongSideInCheck('rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq e3 0 1')).toBeFalse();
+    expect(wrongSideInCheck('kein FEN')).toBeFalse();
   });
 });

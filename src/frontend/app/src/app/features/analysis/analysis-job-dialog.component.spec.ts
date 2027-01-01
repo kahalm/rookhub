@@ -68,6 +68,10 @@ describe('AnalysisJobDialogComponent', () => {
   it('without a background engine it only explains and never posts', async () => {
     const { c, fixture, http } = await make(false);
     expect(fixture.nativeElement.textContent).toContain('analysisJobs.dialog.noEngine');
+    const last = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-dialog-actions a, mat-dialog-actions button')).at(-1)!;
+    expect(last.getAttribute('href')).toBe('/profile');
+    expect(last.classList).withContext('Hauptknopf').toContain('mat-mdc-unelevated-button');
+    expect(fixture.nativeElement.querySelector('mat-dialog-content a')).toBeNull();
     c.submit();
     http.expectNone('/api/analysis-jobs');
   });

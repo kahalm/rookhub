@@ -54,6 +54,30 @@ public class SavedGamePgnGoldenTests : IDisposable
         3. Bc4 Bc5 4. c3 {Giuoco} Nf6 0-1
         """;
 
+    /// <summary>Aus Chat/E-Mail kopiert steht das ganze PGN in einer Zeile: die Partie verschwand ohne Meldung (31.12.2026).</summary>
+    [Fact]
+    public async Task Import_HeadersAndMovesOnOneLine_ReadsBothGames()
+    {
+        var r = await _service.ImportPgnAsync(1,
+            "[White \"Eva\"] [Black \"Max\"] [Result \"1-0\"] 1. e4 {[%clk 1:00]} e5 2. Nf3 1-0 [White \"Max\"] [Black \"Eva\"] 1. d4 d5 *");
+
+        Assert.Empty(r.Failed);
+        Assert.Equal(2, r.Imported);
+        var games = await _db.SavedGames.OrderBy(g => g.Id).ToListAsync();
+        Assert.Equal(new[] { "Eva", "Max" }, games.Select(g => g.White));
+        Assert.Equal(new int?[] { 3, 2 }, games.Select(g => g.MoveCount));
+        Assert.Equal("1-0", games[0].Result);
+    }
+
+    [Fact]
+    public async Task Import_HeadersWithoutAnyGame_IsReported()
+    {
+        var r = await _service.ImportPgnAsync(1, "[White \"Eva\"]\n[Black \"Max\"]\n");
+
+        Assert.Equal(0, r.Imported);
+        Assert.Equal("noMoves", Assert.Single(r.Failed).Reason);
+    }
+
     [Fact]
     public async Task CreateGenerated_FullHeaderAndComments_Golden()
     {

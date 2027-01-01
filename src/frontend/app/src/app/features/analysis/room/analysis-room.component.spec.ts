@@ -83,6 +83,32 @@ describe('AnalysisRoomComponent', () => {
       clientOpId: null, lastMoveBy: 'Anna', ...over };
   }
 
+  it('„FEN kopieren“ steht in der Brettzeile', async () => {
+    await setup({ loggedIn: true });
+    load(dto());
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-analysis-board [data-testid="board-copy-fen"]')).not.toBeNull();
+  });
+
+  // d16-rk-raum-betreten-gesperrt-ohne-grund (DESIGN 5.4)
+  it('Gast ohne Namen: unter dem gesperrten „Raum betreten“ steht der Grund, mit Namen wieder der Hinweis', async () => {
+    await setup();
+    http.expectOne(`/api/analysis-rooms/${TOKEN}`).flush(dto());
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const card = (fixture.nativeElement as HTMLElement).querySelector('.name-card')!;
+    const join = card.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    expect(join.disabled).toBeTrue();
+    expect(card.querySelector('.lead')!.textContent).toBe('analysisRoom.name.need');
+    const input = card.querySelector('input')!;
+    input.value = 'Ben';
+    input.dispatchEvent(new Event('input'));
+    fixture.detectChanges();
+    expect(join.disabled).toBeFalse();
+    expect(card.querySelector('.lead')!.textContent).toBe('analysisRoom.name.hint');
+  });
+
   it('Gast ohne Namen: erst Name, dann Strom mit Name; der Zug eines anderen erscheint im Baum', async () => {
     await setup({ frag: `key=${KEY}` });
     const get = http.expectOne(`/api/analysis-rooms/${TOKEN}`);
@@ -102,6 +128,31 @@ describe('AnalysisRoomComponent', () => {
     expect(c.root.children.map(n => n.uci)).toEqual(['e2e4']);
     expect(c.current).toBe(c.root);                         // frei: das eigene Brett bleibt
     expect(fixture.nativeElement.querySelector('app-analysis-move-tree')).not.toBeNull();
+  });
+
+  // d16-rk-raum-brett-drehen-in-zugleiste
+  it('Brett drehen: Knopf in der Brettzeile, der in der Zugleiste nur im Vollbild', async () => {
+    await setup({ guestName: 'Ben' });
+    load(dto());
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const before = c.orientation;
+    const icon = Array.from(el.querySelectorAll('app-analysis-board button mat-icon')).find(i => i.textContent!.trim() === 'cached')!;
+    (icon.closest('button') as HTMLButtonElement).click();
+    expect(c.orientation).not.toBe(before);
+    const fs = el.querySelector('.controls .flip-fs')!;
+    expect(getComputedStyle(fs).display).toBe('none');
+    document.documentElement.classList.add('app-fullscreen');
+    try { expect(getComputedStyle(fs).display).not.toBe('none'); } finally { document.documentElement.classList.remove('app-fullscreen'); }
+  });
+
+  it('ein schwarzer Zug steht in der Anzeige mit „…“ (d16)', async () => {
+    await setup({ guestName: 'Ben' });
+    load(dto({ tree: { n: [{ p: -1, u: 'e2e4' }, { p: 0, u: 'e7e5' }] }, pos: ['e2e4', 'e7e5'] }));
+    c.goTo(2);
+    fixture.detectChanges();
+    expect(c.currentLabel).toBe('1…e5');
+    expect(fixture.nativeElement.textContent).toContain('1…e5');
   });
 
   it('Folgen: das Brett springt auf die Stellung des Leiters', async () => {

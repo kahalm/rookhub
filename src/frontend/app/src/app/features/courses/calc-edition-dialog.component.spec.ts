@@ -90,8 +90,8 @@ describe('CalcEditionDialogComponent', () => {
   it('d9: „optional“ steht als Hinweis unter der Tester-Vorschau, nicht im Label; die Freigabe hat keinen', async () => {
     const { el } = await open({ chapter: 'KW 8' });
     const [publish, tester] = Array.from(el.querySelectorAll('app-date-time-fields'));
-    expect(publish.querySelector('mat-hint')).toBeNull();
-    expect(tester.querySelector('mat-hint')!.textContent!.trim()).toBe('common.optional');
+    expect(publish.querySelector('.dtf-hint')).toBeNull();
+    expect(tester.querySelector('.dtf-hint')!.textContent!.trim()).toBe('common.optional');
     expect(tester.querySelector('mat-label')!.textContent!.trim()).toBe('calc.series.testerPreviewAt');
   });
 

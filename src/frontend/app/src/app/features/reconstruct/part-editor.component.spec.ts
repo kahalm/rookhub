@@ -57,6 +57,7 @@ describe('PartEditorComponent', () => {
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelector('.bad-hint')?.textContent).toContain('reconstruct.badMove');
     const area = el.querySelector('textarea')!;
+    expect(area.spellcheck).withContext('Züge sind keine Wörter').toBeFalse();
     area.value = 'e4 e5';
     area.dispatchEvent(new Event('input'));
     expect(typed).toEqual(['e4 e5']);

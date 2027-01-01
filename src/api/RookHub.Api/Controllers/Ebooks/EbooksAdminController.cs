@@ -195,7 +195,7 @@ public class EbooksAdminController : BaseApiController
         }
         else ids = await EbookEpubRelinker.AffectedIds(_db).ToListAsync(ct);
         var started = queue.TryStart(ids, dryRun, id)
-            ?? throw new ConflictException("An EPUB relink run is already in progress — see GET /api/admin/ebooks/relink-epub.");
+            ?? throw new ConflictException("An EPUB relink run is already in progress – see GET /api/admin/ebooks/relink-epub.");
         return Accepted(started);
     }
 

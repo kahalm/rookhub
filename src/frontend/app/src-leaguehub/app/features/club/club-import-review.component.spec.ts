@@ -4,6 +4,8 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ClubClient } from '../../core/club-api.service';
 import { ClubImportResult, ClubPreview, SideMatch } from '../../core/club.models';
 import { ClubImportReviewComponent } from './club-import-review.component';
+import { provideRouter } from '@angular/router';
+import { AuthService } from '@rh/core/auth.service';
 import { ImportReview } from './import-review';
 import { AUTO_MINE_KEY } from '../../core/auto-my-games';
 
@@ -22,6 +24,9 @@ const PREVIEW: ClubPreview = { truncated: false, games: [
     black: { raw: 'Bodrov, Timofey', elo: null, match: M({ mega: true, name: 'Bodrov, Timofey', fide: '14131781' }), owner: false, replace: false } },
 ] };
 
+/** Rechte des angemeldeten Kontos. */
+let perms: string[] = [];
+
 describe('ClubImportReviewComponent', () => {
   let fixture: ComponentFixture<ClubImportReviewComponent>;
   let client: jasmine.SpyObj<ClubClient>;
@@ -29,7 +34,8 @@ describe('ClubImportReviewComponent', () => {
   function create(preview: ClubPreview = PREVIEW): HTMLElement {
     client = jasmine.createSpyObj<ClubClient>('ClubClient', ['importPgn', 'players', 'match']);
     client.players.and.resolveTo([]);
-    TestBed.configureTestingModule({ imports: [ClubImportReviewComponent], providers: [provideTestClub()] });
+    TestBed.configureTestingModule({ imports: [ClubImportReviewComponent], providers: [provideTestClub(), provideRouter([]),
+      { provide: AuthService, useValue: { has: (p: string) => perms.includes(p) } }] });
     fixture = TestBed.createComponent(ClubImportReviewComponent);
     fixture.componentRef.setInput('review', new ImportReview(preview, true));
     fixture.componentRef.setInput('client', client);
@@ -60,6 +66,40 @@ describe('ClubImportReviewComponent', () => {
     expect(el.textContent).toContain('1 weitere Seite mit „Hengl, Phillip“ ebenso zugeordnet.');
   });
 
+  // d16-l-vereinsplatzhalter-nicht-erkannt
+  it('Platzhalter des Vereins: „ohne Namen“, ohne „Meintest du“; der Hinweis beim Korrigieren sagt „nur für diese Partie“', () => {
+    const anon = { raw: 'Testdorf', elo: null, match: M({ placeholder: true }), owner: false, replace: false };
+    const el = create({ truncated: false, games: [{ ...PREVIEW.games[0], white: anon }] });
+    const side = el.querySelector('tbody td.side.white')!;
+    expect(side.textContent).toContain('ohne Namen');
+    expect(side.textContent).not.toContain('nicht erkannt');
+    expect(el.querySelector('.quick-pick')).toBeNull();
+    (side.querySelector('button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelector('.side-edit')!.textContent).toContain('Gilt nur für diese Partie');
+    expect(el.querySelector('.side-edit')!.textContent).not.toContain('gemerkt');
+  });
+
+  it('schon vorhandene Partie: keine Schnellauswahl', () => {
+    const typo = { raw: 'Hengl, Phillip', elo: null, owner: false, replace: false,
+      match: M({ similar: [{ name: 'Hengl, Philip', fide: '222', teams: [], club: false }] }) };
+    const el = create({ truncated: false, games: [{ ...PREVIEW.games[0], black: typo, duplicate: true }] });
+    expect(el.querySelector('.quick-pick')).toBeNull();
+  });
+
+  // d16-l-ligapaarung-auswahl-datum-gekappt: das geschlossene Feld kürzt, der Tooltip nennt alles
+  it('Ligapaarung: das Auswahlfeld trägt den vollen Text der gewählten Paarung als title', () => {
+    const pair = { id: 42, label: '2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026)', white: 'Binder, Moriz', whiteFide: null,
+      black: 'Hengl, Philip', blackFide: null, result: '1-0', whiteOwnClub: true, blackOwnClub: false, exact: true };
+    const el = create({ truncated: false, games: [{ ...PREVIEW.games[0], pairings: [pair], pairingId: 42 }] });
+    const sel = el.querySelector('select.pairing-pick') as HTMLSelectElement;
+    expect(sel.title).toBe('2026/27 · 1. Klasse · Runde 2 · Brett 5 (10.10.2026) · Binder, Moriz – Hengl, Philip');
+    sel.value = '';
+    sel.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(sel.hasAttribute('title')).toBeFalse();
+  });
+
   it('zeigt wer gegen wen, Testdorf ersetzt, was importiert wird', () => {
     const el = create();
     const rows = el.querySelectorAll('tbody tr');
@@ -72,9 +112,9 @@ describe('ClubImportReviewComponent', () => {
     expect(rows[1].querySelector('td.event')?.textContent?.trim()).toBe('');
     expect(rows[1].textContent).toContain('mehrdeutig');
     expect(rows[1].textContent).toContain('nicht erkannt');
-    expect(el.querySelector('.review-head')?.textContent).toContain('3 Partien gelesen — 2 werden importiert');
+    expect(el.querySelector('.review-head')?.textContent).toContain('3 Partien gelesen – 2 werden importiert');
     expect(rows[2].textContent).toContain('nicht in Liga');
-    expect(rows[2].textContent).toContain('nicht in Liga — anhaken zum Hinzufügen');
+    expect(rows[2].textContent).toContain('nicht in Liga – anhaken zum Hinzufügen');
     expect((rows[2].querySelector('input[type=checkbox]') as HTMLInputElement).disabled).toBeFalse();
     expect(el.querySelector('.review-head')?.textContent).toContain('1 ohne Gegner aus der Liga');
     const filters = Array.from(el.querySelectorAll('.seg button')).map(b => b.textContent!.trim().replace(/\xa0/g, ' '));
@@ -84,10 +124,38 @@ describe('ClubImportReviewComponent', () => {
     expect(el.querySelectorAll('tbody tr').length).toBe(1);
   });
 
+  describe('schon vorhandene Partie', () => {
+    const DUP: ClubPreview = { truncated: false, games: [{ ...PREVIEW.games[0], duplicate: true, duplicateId: 174 }, PREVIEW.games[1]] };
+    afterEach(() => { perms = []; });
+
+    it('mit Leserecht: Satz ohne Nummer und Link „Partie öffnen“ dorthin', () => {
+      perms = ['league.view'];
+      const el = create(DUP);
+      const st = el.querySelector('tbody tr td.st')!;
+      expect(st.textContent).toContain('Diese Partie ist schon in der Vereins-Datenbank.');
+      expect(st.textContent).not.toContain('174');
+      expect(Array.from(el.querySelectorAll('a.dup-open')).map(a => [a.textContent!.trim(), a.getAttribute('href')]))
+        .toEqual([['Partie öffnen', '/verein?bearbeiten=174']]);
+    });
+
+    for (const [name, rights, remembers] of [['ohne Leserecht', [], true], ['über den Teilen-Link', ['league.view'], false]] as [string, string[], boolean][]) {
+      it(`${name} kein Link`, () => {
+        create({ truncated: false, games: [] });
+        perms = rights;
+        fixture.componentRef.setInput('remembers', remembers);
+        fixture.componentRef.setInput('review', new ImportReview(DUP, true));
+        fixture.detectChanges();
+        const el = fixture.nativeElement as HTMLElement;
+        expect(el.textContent).toContain('schon in der Vereins-Datenbank');
+        expect(el.querySelector('a.dup-open')).toBeNull();
+      });
+    }
+  });
+
   // d11-l-partien-gelesen-einzahl
   it('eine einzelne Partie steht in der Einzahl', () => {
     const el = create({ truncated: false, games: [PREVIEW.games[0]] });
-    expect(el.querySelector('.review-head')!.textContent!.replace(/\s+/g, ' ')).toContain('1 Partie gelesen — 1 wird importiert');
+    expect(el.querySelector('.review-head')!.textContent!.replace(/\s+/g, ' ')).toContain('1 Partie gelesen – 1 wird importiert');
   });
 
   // d15-l-import-knopf-gesperrt-ohne-grund
@@ -96,7 +164,7 @@ describe('ClubImportReviewComponent', () => {
     const why = (el: HTMLElement) => el.querySelector('.take-why')?.textContent?.replace(/\s+/g, ' ').trim();
     let el = create({ truncated: false, games: [{ ...PREVIEW.games[0], duplicate: true }] });
     expect(btn(el).disabled).toBeTrue();
-    expect(why(el)).toBe('Keine dieser Partien lässt sich importieren — der Grund steht beim Status.');
+    expect(why(el)).toBe('Keine dieser Partien lässt sich importieren – der Grund steht beim Status.');
     TestBed.resetTestingModule();
 
     el = create({ truncated: false, games: [PREVIEW.games[0]] });
@@ -105,7 +173,7 @@ describe('ClubImportReviewComponent', () => {
     (el.querySelector('td.chk input') as HTMLInputElement).click();
     fixture.detectChanges();
     expect(btn(el).disabled).toBeTrue();
-    expect(why(el)).toBe('Keine Partie ausgewählt — hak mindestens eine an.');
+    expect(why(el)).toBe('Keine Partie ausgewählt – hak mindestens eine an.');
   });
 
   it('am Handy (390 px) je Partie untereinander statt links-rechts scrollen', () => {
@@ -167,7 +235,8 @@ describe('ClubImportReviewComponent', () => {
     const games = Array.from({ length: 12 }, (_, i) => ({ ...g, index: i + 1, pgn: `P${i + 1}` }));
     client = jasmine.createSpyObj<ClubClient>('ClubClient', ['importPgn', 'players', 'match']);
     client.players.and.resolveTo([]);
-    TestBed.configureTestingModule({ imports: [ClubImportReviewComponent], providers: [provideTestClub()] });
+    TestBed.configureTestingModule({ imports: [ClubImportReviewComponent], providers: [provideTestClub(), provideRouter([]),
+      { provide: AuthService, useValue: { has: (p: string) => perms.includes(p) } }] });
     fixture = TestBed.createComponent(ClubImportReviewComponent);
     fixture.componentRef.setInput('review', new ImportReview({ truncated: false, games }, true));
     fixture.componentRef.setInput('client', client);
@@ -245,7 +314,8 @@ describe('ClubImportReviewComponent', () => {
         const k = pgn.split('[White ').length - 1;
         return { imported: k, duplicates: 0, ids: Array.from({ length: k }, (_, i) => 100 + i) };
       });
-      TestBed.configureTestingModule({ imports: [ClubImportReviewComponent], providers: [provideTestClub()] });
+      TestBed.configureTestingModule({ imports: [ClubImportReviewComponent], providers: [provideTestClub(), provideRouter([]),
+      { provide: AuthService, useValue: { has: (p: string) => perms.includes(p) } }] });
       fixture = TestBed.createComponent(ClubImportReviewComponent);
       fixture.componentRef.setInput('review', new ImportReview({ truncated: false, games }, true));
       fixture.componentRef.setInput('client', client);

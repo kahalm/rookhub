@@ -219,4 +219,13 @@ public class FenListParserTests
         Assert.Null(FenListParser.NormalizeFen(null));
         Assert.Null(FenListParser.NormalizeFen("   "));
     }
+
+    [Fact]
+    public void Parse_EmptyBoard_IsReportedAsInvalid()
+    {
+        var result = FenListParser.Parse("8/8/8/8/8/8/8/8 w - - 0 1");
+
+        Assert.Empty(result.Positions);
+        Assert.Equal("invalid_fen", Assert.Single(result.Errors).Reason);
+    }
 }

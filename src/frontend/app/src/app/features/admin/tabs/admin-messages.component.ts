@@ -52,6 +52,8 @@ export class AdminMessagesComponent implements OnInit {
   /** Angefangene Antworten der anderen Threads, je Empfänger. */
   private readonly drafts = new Map<number, string>();
   adminSending = false;
+  /** „Senden“ ohne Text gedrückt: der Grund steht unter dem Feld (DESIGN 5.4). */
+  emptyHint = false;
   msgUserSearch = '';
   msgUserResults: AdminUser[] = [];
   msgSearching = false;
@@ -152,13 +154,16 @@ export class AdminMessagesComponent implements OnInit {
     if (this.selectedThreadUserId != null) this.drafts.set(this.selectedThreadUserId, this.adminDraft);
     this.selectedThreadUserId = userId;
     this.threadMessages = [];
+    this.emptyHint = false;
     this.adminDraft = this.drafts.get(userId) ?? '';
   }
 
   /** Nachricht des Admins absenden (startet den Thread, falls neu). */
   sendAdminMessage(): void {
+    if (this.adminSending || this.selectedThreadUserId == null) return;
     const body = this.adminDraft.trim();
-    if (!body || this.adminSending || this.selectedThreadUserId == null) return;
+    this.emptyHint = !body;
+    if (!body) return;
     const userId = this.selectedThreadUserId;
     this.adminSending = true;
     this.messageService.sendToUser(userId, body).subscribe({
@@ -205,6 +210,7 @@ export class AdminMessagesComponent implements OnInit {
     if (this.selectedThreadUserId != null) this.drafts.delete(this.selectedThreadUserId);
     this.selectedThreadUserId = null;
     this.threadMessages = [];
+    this.emptyHint = false;
     this.adminDraft = '';
   }
 

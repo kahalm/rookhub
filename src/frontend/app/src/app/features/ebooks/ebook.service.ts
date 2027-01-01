@@ -247,9 +247,15 @@ export interface EbookList {
 
 export type EbookSort = 'title' | 'newest' | 'recent';
 
+/** Autorenfeld für die Anzeige: der Platzhalter „Unknown“ aus Beiblättern der Bibliothek zählt wie ein leeres Feld. */
+export function ebookAuthor(author: string | null | undefined): string {
+  const a = (author ?? '').trim();
+  return a.toLowerCase() === 'unknown' ? '' : a;
+}
+
 /** Einzelne Namen aus dem Autorenfeld („Lev Alburt, Sam Palatnik“ → zwei Namen) — für die Autor-Links (0.796.0). */
 export function ebookAuthorNames(author: string | null | undefined): string[] {
-  return (author ?? '').split(/\s*(?:,|;|&|\band\b|\bund\b)\s*/).map(n => n.trim()).filter(n => n.length > 1);
+  return ebookAuthor(author).split(/\s*(?:,|;|&|\band\b|\bund\b)\s*/).filter(n => n.length > 1 && ebookAuthor(n));
 }
 
 export interface EbookQuery {

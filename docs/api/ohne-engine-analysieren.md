@@ -19,7 +19,8 @@ Partie-Analyse läuft im Hintergrund und bleibt dabei verdeckt; EIN Baum je Part
    „Ohne Engine analysieren“ (Engine-Gruppe) — auch für schon analysierte Partien und Vereinspartien.
 2. **Analysebrett ohne Engine** (`LineStudySession`, `line-study-session.ts`): Engine aus (nur für diese Seite, nicht als
    Einstellung), ausgeblendet sind Bewertungsleiste, Engine-Karte samt Tablebase, Maia, Explorer, ⋮ der Stellung (tiefe
-   Analyse/Aufträge), FEN/PGN-Karte und „Zurücksetzen“. Gespeichert wird in den Linien-Baum statt in den Analyse-Verlauf
+   Analyse/Aufträge), FEN/PGN-Karte und „Zurücksetzen“. Auf Zuruf nennt „Bewertung zeigen“ (`app-eval-peek`) die Zahl der aktuellen
+   Stellung; den Knopf gibt es auf `/analysis` nur hier und bei ausgeschalteter Engine. Gespeichert wird in den Linien-Baum statt in den Analyse-Verlauf
    (`scheduleSave`). Kennung der Partie: `lineStudyKey(startFen, Partiezüge)` (FNV-Hash, Zugzähler egal) — dieselbe Partie aus
    jeder Quelle landet im selben Baum; beim Wiederöffnen wird der gespeicherte Baum aufs Brett gelegt.
 3. **Hintergrund** (`LineStudyWorker`, alle 20 s `LineStudyService.StepAsync`): jede Stellung des Baums ist eine

@@ -1,3 +1,4 @@
+import { ShortcutService } from '../../../shared/shortcuts/shortcut.service';
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Subject, of } from 'rxjs';
@@ -99,6 +100,19 @@ describe('SheetWorkbenchComponent', () => {
     for (const h of heights(1000)) expect(h).toBeLessThan(44);
   });
 
+  // d16-l-korrigieren-drehknopf-symbol
+  it('Leiste unter dem Brett: Material-Symbole, Drehen mit „cached“', () => {
+    const { f, h, el } = setup();
+    const b = Array.from(el.querySelectorAll<HTMLButtonElement>('.board-nav.steps button'));
+    expect(b.map(x => x.querySelector('mat-icon')?.textContent?.trim())).toEqual(['first_page', 'chevron_left', 'chevron_right', 'last_page', 'cached']);
+    expect(b.every(x => !!x.getAttribute('aria-label'))).toBeTrue();
+    const before = el.querySelector('.scan-board .cg-wrap')!.className;
+    b[4].click();
+    f.detectChanges();
+    expect(el.querySelector('.scan-board .cg-wrap')!.className).not.toBe(before);
+    expect(h).toBeTruthy();
+  });
+
   // b1-l-korrigieren-zugliste-kasten (aus LeagueHub übernommen): einspaltig läuft die Zugliste mit der Seite, zweispaltig Kasten.
   it('Zugliste einspaltig ohne eigenen Rollbereich, sonst als Kasten; Brett höchstens 62vh', () => {
     const css = ((SheetWorkbenchComponent as unknown as { ɵcmp: { styles: string[] } }).ɵcmp.styles).join('\n')
@@ -186,6 +200,7 @@ describe('SheetWorkbenchComponent', () => {
     f.detectChanges();
     expect(h.ph.shownView()).toBe(1);
 
+    expect([...TestBed.inject(ShortcutService).here()!.now]).withContext('Übersicht der Tasten').toEqual(['previous', 'next', 'photo']);
     // F (nicht im Eingabefeld) wechselt zurück
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', bubbles: true }));
     f.detectChanges();
@@ -331,6 +346,16 @@ describe('SheetWorkbenchComponent', () => {
       const { el } = narrow(900);
       expect(row(el)).toBe('flex');
       expect(getComputedStyle(toggle(el)!).display).toBe('none');
+    });
+
+    // d16-l-feldrahmen-kontrast
+    it('Uhrzeit-Feld: Rahmen in --field-line (LeagueHub), ohne sie in --line', () => {
+      const { el } = narrow(900);
+      const input = getComputedStyle(el.querySelector('.clock-input')!);
+      el.style.setProperty('--line', 'rgb(200, 200, 200)');
+      expect(input.borderTopColor).toBe('rgb(200, 200, 200)');
+      el.style.setProperty('--field-line', 'rgb(1, 2, 3)');
+      expect(input.borderTopColor).toBe('rgb(1, 2, 3)');
     });
 
     it('mit einer Uhrzeit oder mit Foto keine Klappe', () => {

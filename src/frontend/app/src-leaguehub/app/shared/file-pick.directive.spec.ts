@@ -35,10 +35,14 @@ describe('FilePickDirective', () => {
     expect(one.classList).toContain('file-native');
     const pick = one.nextElementSibling as HTMLElement;
     expect(pick.classList).toContain('file-pick');
-    expect(pick.querySelector('.file-btn')?.textContent).toBe('📎 Datei wählen');
+    expect(pick.querySelector('.file-btn')?.textContent).toBe('Datei wählen');
+    const clip = pick.querySelector('.file-btn')!.firstElementChild!;
+    expect(clip).toBeInstanceOf(SVGSVGElement);
+    expect(clip.getAttribute('aria-hidden')).toBe('true');
+    expect(clip.getBoundingClientRect().width).toBe(16);
     expect(pick.querySelector('.file-btn')?.getAttribute('aria-hidden')).toBe('true');
     expect(pick.querySelector('.file-name')?.textContent).toBe('Keine Datei gewählt');
-    expect((el.querySelector('#many')!.nextElementSibling as HTMLElement).querySelector('.file-btn')?.textContent).toBe('📎 Dateien wählen');
+    expect((el.querySelector('#many')!.nextElementSibling as HTMLElement).querySelector('.file-btn')?.textContent).toBe('Dateien wählen');
 
     const dt = new DataTransfer();
     dt.items.add(new File(['1. e4 *'], 'runde3.pgn'));
@@ -52,7 +56,7 @@ describe('FilePickDirective', () => {
     const free = el.querySelector('#free') as HTMLInputElement;
     const click = spyOn(free, 'click');
     const btn = (free.nextElementSibling as HTMLElement).querySelector('.file-btn') as HTMLElement;
-    expect(btn.textContent).toBe('📎 Foto wählen');
+    expect(btn.textContent).toBe('Foto wählen');
     btn.click();
     expect(click).toHaveBeenCalled();
   });

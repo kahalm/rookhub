@@ -94,6 +94,11 @@ describe('tournament-table.util', () => {
       expect(localScore(3.5, 'de')).toBe('3,5');
     });
 
+    it('Einzelergebnis mit Halbgeviertstrich', () => {
+      expect(['1-0', '0-1', '½-½'].map(r => localScore(r, 'de'))).toEqual(['1–0', '0–1', '½–½']);
+      expect(localScore('*', 'de')).toBe('*');
+    });
+
     it('laesst en und ganze Ergebnisse unveraendert', () => {
       expect(localScore('1.5 : 6.5', 'en')).toBe('1.5 : 6.5');
       expect(localScore('4 : 4', 'de')).toBe('4 : 4');

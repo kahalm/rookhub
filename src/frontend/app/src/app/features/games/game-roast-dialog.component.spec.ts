@@ -28,6 +28,7 @@ describe('GameRoastDialogComponent', () => {
       .flush({ available: true, hasAnalysis: true, items: [{ style: 'friendly', language: 'en', text: 'Nice try.', createdAt: '' }] });
     fixture.detectChanges();
 
+    expect(el.querySelector('[mat-dialog-title]')!.textContent!.trim()).toBe('games.roast.title');
     const styles = el.querySelectorAll('button.style');
     expect(styles.length).toBe(3);
     expect(el.querySelector('.text')!.textContent).toContain('Nice try.');

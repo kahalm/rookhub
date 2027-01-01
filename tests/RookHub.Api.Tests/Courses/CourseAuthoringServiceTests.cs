@@ -286,13 +286,13 @@ public class CourseAuthoringServiceTests : IDisposable
         var result = await _svc.AddLinesAsync(user.Id, book.Id, new AddCourseLinesDto
         {
             Chapter = "Rechnen",
-            Text = $"1: {Fen1} | Weiß am Zug — reicht der Angriff?\n2: {Fen2} {{Wie bewertest du?}}",
+            Text = $"1: {Fen1} | Weiß am Zug – reicht der Angriff?\n2: {Fen2} {{Wie bewertest du?}}",
         }, isAdmin: false);
 
         Assert.Equal(2, result.Added);
         var comments = await _db.BookPuzzles.Where(bp => bp.BookId == book.Id)
             .OrderBy(bp => bp.Round).Select(bp => bp.Comment).ToListAsync();
-        Assert.Equal(new[] { "Weiß am Zug — reicht der Angriff?", "Wie bewertest du?" }, comments);
+        Assert.Equal(new[] { "Weiß am Zug – reicht der Angriff?", "Wie bewertest du?" }, comments);
     }
 
     [Fact]

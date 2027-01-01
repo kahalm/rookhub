@@ -31,7 +31,7 @@ export const SHARED_GAME_STYLES = `
        so steht das ⋮ direkt neben dem Knopf statt ~120 px abgesetzt. */
     .analyze-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; max-width: 280px; }
     /* Die 220 px braucht nur der Grund — ohne ihn blieb neben dem Knopf ein leerer Streifen (d14-rk-partiekopf-knopfluecke). */
-    .analyze-wrap:has(> .analyze-no-engine) { min-width: 220px; }
+    .analyze-wrap:has(> .analyze-no-engine) { min-width: 220px; align-items: stretch; }   /* Knopf füllt die Hülle, sonst klafft neben ihm eine Lücke */
     @media (max-width: 299.98px) { .analyze-wrap:has(> .analyze-no-engine) { min-width: 0; } }   /* Handy mit UI-Größe ab 150 % (DESIGN 3.7) */
     .analyze-no-engine { margin: 0; text-align: right; font-size: 12px; width: 0; min-width: 100%; text-wrap: balance;
       color: color-mix(in srgb, var(--rh-ink) 60%, transparent); }
@@ -76,7 +76,20 @@ export const SHARED_GAME_STYLES = `
       .analyze-wrap { align-items: stretch; max-width: none; }
       .analyze-no-engine { text-align: left; }
       /* Trainer am Handy direkt unter dem Brett, volle Breite (flex-basis wäre in der Spalte eine HÖHE). */
-      .train-section { flex: 0 0 auto; max-width: none; }
+      .train-section { flex: 0 0 auto; max-width: none; padding: 0 16px; }
+    }
+    /* Steht nur der Symbolknopf „Zusammenfassung anfordern“ in der Kopfzeile, rückt er links neben das ⋮ statt allein in eine
+       eigene Zeile (DESIGN 4.6 Regel 3). Unter 320 px fehlt dem Titel dafür der Platz. */
+    @media (min-width: 320px) and (max-width: 768px) {
+      .header:has(.summary-request.compact):not(:has(.analyze-wrap, .mistakes, .restore-dismissed)) { padding-right: 96px; }
+      .header-actions:not(:has(> .analyze-wrap, > .mistakes, > .restore-dismissed)) ::ng-deep .summary-request.compact {
+        position: absolute; top: 6px; right: 52px;
+      }
+    }
+    /* Im Training nur Brett und Trainer (DESIGN 8.1): Anfordern und Wartestatus der Zusammenfassung kosten am Handy sonst Höhe über dem Brett. */
+    @media (max-width: 768px) {
+      .viewer:has(.body.training) .header-actions > app-club-summary-link { display: none; }
+      .viewer:has(.body.training) .header { padding-right: 52px; }
     }
     @media (min-width: 769px) {
       .viewer:has(.analyze-no-engine) { --used: 330px; }

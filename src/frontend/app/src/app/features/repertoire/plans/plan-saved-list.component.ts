@@ -4,7 +4,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { TranslatePipe } from '@ngx-translate/core';
+import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { CountPipe } from '../../../shared/format/count';
 import { PLAN_NOTE_MAX, PLAN_TEXT_MAX, PlanChapter, SavedPlanRule } from './plans.models';
@@ -114,6 +114,7 @@ export class PlanSavedListComponent {
   protected readonly store = inject(PlanSavedStore);
   protected readonly drafts = inject(PlanOwnDrafts);
   private readonly confirm = inject(ConfirmService);
+  private readonly translate = inject(TranslateService);
 
   readonly textMax = PLAN_TEXT_MAX;
   readonly noteMax = PLAN_NOTE_MAX;
@@ -127,7 +128,7 @@ export class PlanSavedListComponent {
   /** Lösen löscht auch eigenen Wortlaut und Notiz, dann mit Rückfrage. */
   release(s: SavedPlanRule): void {
     if (!s.text && !s.note) { this.store.release(s); return; }
-    this.confirm.ask('plans.saved.releaseConfirm').subscribe(ok => { if (ok) this.store.release(s); });
+    this.confirm.ask('plans.saved.releaseConfirm', undefined, { confirm: this.translate.instant('plans.saved.release') }).subscribe(ok => { if (ok) this.store.release(s); });
   }
 
   /** Leerer Wortlaut heißt: wieder der vorgeschlagene Satz. */

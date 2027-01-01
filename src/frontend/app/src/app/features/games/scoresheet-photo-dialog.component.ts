@@ -106,6 +106,6 @@ export class ScoresheetPhotoDialogComponent implements OnInit, OnDestroy {
 
   /** Öffnet den Dialog — geteilt von Partienliste, Partieseite und Korrekturseite (dort mit der gezeigten Seite). */
   static open(dialog: MatDialog, gameId: number, page = 1): void {
-    dialog.open(ScoresheetPhotoDialogComponent, { data: { gameId, page }, width: '960px', maxWidth: '96vw' });
+    dialog.open(ScoresheetPhotoDialogComponent, { data: { gameId, page }, width: '960px', maxWidth: '94vw' });
   }
 }

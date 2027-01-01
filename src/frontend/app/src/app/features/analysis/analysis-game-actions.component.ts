@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
+import { NgTemplateOutlet } from '@angular/common';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatIconModule } from '@angular/material/icon';
@@ -35,34 +36,42 @@ interface LeagueMe { clubs: ClubChoice[]; current: number | null; }
   selector: 'app-analysis-game-actions',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatIconModule, MatMenuModule, TranslatePipe, IconLabelDirective],
+  imports: [NgTemplateOutlet, MatButtonModule, MatIconModule, MatMenuModule, TranslatePipe, IconLabelDirective],
   template: `
     @if (clubEntry()) {
       <p class="entry" role="status">{{ (canClub ? 'analysis.gameActions.entryHint' : 'analysis.gameActions.entryNoRight') | translate }}</p>
     }
     <div class="actions">
       @if (canClub && clubEntry()) {
-        <button mat-flat-button color="primary" type="button" [disabled]="!clubReady()" (click)="run('club')"><mat-icon>groups</mat-icon> {{ 'analysis.gameActions.club' | translate }}</button>
+        <button mat-flat-button color="primary" type="button" [disabled]="!clubReady()" (click)="run('club')"><mat-icon>storage</mat-icon> {{ 'analysis.gameActions.club' | translate }}</button>
       }
       <ng-content select="[gameAction]" />
       <button mat-stroked-button type="button" [disabled]="!hasMoves()" (click)="run('download')"><mat-icon>download</mat-icon> {{ 'common.downloadPgn' | translate }}</button>
-      @if (auth.isLoggedIn) {
-        <button mat-stroked-button type="button" [disabled]="!hasMoves()" (click)="run('save')"><mat-icon>save</mat-icon> {{ 'analysis.gameActions.save' | translate }}</button>
-      }
       @if (canClub && !clubEntry() && clubInMenu()) {
+        <span class="with-more">
+        <ng-container [ngTemplateOutlet]="saveButton" />
         <button mat-icon-button type="button" class="more-btn" [matMenuTriggerFor]="moreMenu" [appIconLabel]="'common.moreActions' | translate"><mat-icon>more_vert</mat-icon></button>
         <mat-menu #moreMenu="matMenu">
           <button mat-menu-item type="button" class="club-item" [disabled]="!clubReady()" (click)="run('club')">
-            <mat-icon>groups</mat-icon>
+            <mat-icon>storage</mat-icon>
             <span class="item-text">{{ 'analysis.gameActions.club' | translate }}
               @if (hasMoves() && !standardStart()) { <span class="why">{{ 'analysis.gameActions.clubNeedsStart' | translate }}</span> }
             </span>
           </button>
         </mat-menu>
-      } @else if (canClub && !clubEntry()) {
-        <button mat-stroked-button type="button" [disabled]="!clubReady()" (click)="run('club')"><mat-icon>groups</mat-icon> {{ 'analysis.gameActions.club' | translate }}</button>
+        </span>
+      } @else {
+        <ng-container [ngTemplateOutlet]="saveButton" />
+      }
+      @if (canClub && !clubEntry() && !clubInMenu()) {
+        <button mat-stroked-button type="button" [disabled]="!clubReady()" (click)="run('club')"><mat-icon>storage</mat-icon> {{ 'analysis.gameActions.club' | translate }}</button>
       }
     </div>
+    <ng-template #saveButton>
+      @if (auth.isLoggedIn) {
+        <button mat-stroked-button type="button" [disabled]="!hasMoves()" (click)="run('save')"><mat-icon>save</mat-icon> {{ 'analysis.gameActions.save' | translate }}</button>
+      }
+    </ng-template>
     @if (!hasMoves()) {
       <p class="hint">{{ 'analysis.gameActions.needMoves' | translate }}</p>
     } @else if (canClub && !standardStart() && !clubInMenu()) {
@@ -71,6 +80,9 @@ interface LeagueMe { clubs: ClubChoice[]; current: number | null; }
   `,
   styles: [`
     .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    /* Das ⋮ bleibt in der Zeile des letzten Knopfs (DESIGN 5.5). */
+    .with-more { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; }
+    .with-more .more-btn { flex: none; }
     .hint { color: var(--mat-sys-on-surface-variant); font-size: 13px; margin: 0 0 8px; }
     .item-text { display: flex; flex-direction: column; line-height: 1.3; padding: 6px 0; }
     .why { font-size: .8rem; color: var(--mat-sys-on-surface-variant); }

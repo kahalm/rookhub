@@ -56,7 +56,8 @@ import { WoodpeckerChallengeDetail, WoodpeckerChallenges, WoodpeckerCollection, 
                       <td class="num">{{ 'woodpecker.recap.of' | translate: { done: cy.attempted, total: cy.total } }}@if (cy.finished) { ✓ }</td>
                       <td class="num">{{ cy.attempted ? (100 * cy.solved / cy.attempted | pct) : '–' }}</td>
                       <td class="num">{{ clock(cy.timeSeconds) }}</td>
-                      <td>@if (cy.versusMe; as v) { {{ (v.count === 1 ? 'woodpecker.share.commonOne' : 'woodpecker.share.common') | translate: { n: v.count } }}<br />{{ 100 * v.solved / v.count | pct }} : {{ 100 * v.thenSolved / v.count | pct }} · {{ clock(v.timeSeconds) }} : {{ clock(v.thenTimeSeconds) }} } @else { – }</td>
+                      <td>@if (cy.versusMe; as v) { {{ (v.count === 1 ? 'woodpecker.share.commonOne' : 'woodpecker.share.common') | translate: { n: v.count } }}
+                        <div class="rh-dots versus"><span>{{ 'woodpecker.share.pair' | translate: { a: (100 * v.solved / v.count | pct), b: (100 * v.thenSolved / v.count | pct) } }}</span><span>{{ 'woodpecker.share.pair' | translate: { a: clock(v.timeSeconds), b: clock(v.thenTimeSeconds) } }}</span></div> } @else { – }</td>
                     </tr>
                   } @empty {
                     <tr [class.me]="m.isMe"><td [attr.title]="m.username">{{ m.username }}</td><td colspan="5" class="quiet">{{ 'woodpecker.share.notStarted' | translate }}</td></tr>

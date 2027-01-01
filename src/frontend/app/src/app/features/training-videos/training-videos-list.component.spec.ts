@@ -118,6 +118,28 @@ describe('TrainingVideosListComponent', () => {
       expect(c.query()).toBe('Läufer');
     });
 
+    it('Textsuche steht in der Adresse: Zurück aus einer Stunde zeigt sie wieder; leeres Feld beendet sie', async () => {
+      const searchText = jasmine.createSpy('searchText').and.returnValue(of({ hits: [hit({ move: 'Nf3', text: 'Der Plan' })], truncated: false }));
+      const fixture = await render({ list: () => of([]), searchText });
+      const c = fixture.componentInstance;
+      c.query.set('Läufer');
+      c.submit();
+      await fixture.whenStable();
+      expect(TestBed.inject(Router).parseUrl(url()).queryParams['q']).toBe('Läufer');
+      expect(searchText).toHaveBeenCalledTimes(1);
+      expect((fixture.nativeElement as HTMLElement).querySelector('.snippet')!.textContent).toContain('Nf3 Der Plan');
+      c.query.set('');
+      c.submit();
+      await fixture.whenStable();
+      expect(c.search()).toBeNull();
+      expect(c.hint()).toBeNull();
+      expect(url()).not.toContain('q=');
+      await TestBed.inject(Router).navigateByUrl('/?q=Turm');
+      await fixture.whenStable();
+      expect(searchText).toHaveBeenCalledWith('Turm');
+      expect(c.query()).toBe('Turm');
+    });
+
     it('Suche geleert, während sie noch läuft: ihre Treffer erscheinen nicht mehr, der Teil bleibt', async () => {
       const hits$ = new Subject<{ hits: TrainingSearchHit[]; truncated: boolean }>();
       const fixture = await render({ list: () => of([]), searchPosition: () => hits$ });
@@ -217,6 +239,24 @@ describe('TrainingVideosListComponent', () => {
     await fixture.whenStable();
     expect(el.querySelectorAll('.lesson').length).toBe(2);
     expect(el.querySelector('.lesson .part-label')!.textContent).toContain('trainingVideos.part.general');
+  });
+
+  it('d16: erst 12 Stunden, der Rest auf Knopfdruck; steht in der Adresse, Teilwechsel klappt wieder ein', async () => {
+    const fixture = await render({ list: () => of([...Array.from({ length: 15 }, (_, i) => item(i + 1, 'private')), item(99, 'general')]) });
+    const el: HTMLElement = fixture.nativeElement;
+    const count = () => el.querySelectorAll('.lesson').length;
+    expect(count()).toBe(12);
+    el.querySelector<HTMLButtonElement>('.tv-all')!.click();
+    await fixture.whenStable();
+    expect(count()).toBe(15);
+    expect(el.querySelector('.tv-all')).toBeNull();
+    expect(TestBed.inject(Router).url).toContain('all=1');
+    fixture.componentInstance.selectPart('general');
+    await fixture.whenStable();
+    fixture.componentInstance.selectPart('private');
+    await fixture.whenStable();
+    expect(count()).toBe(12);
+    expect(TestBed.inject(Router).url).not.toContain('all=');
   });
 
   // d13-rk-trainerstunden-liste-vorlauf: am Handy begann die erste Stunde erst bei 57 % der Höhe.
