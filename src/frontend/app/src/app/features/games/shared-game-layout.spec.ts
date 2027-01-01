@@ -86,7 +86,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
   it('a1-rk-partie-tablet-brett: Brettleiste nie breiter als das Brett', () => {
     expect(base).toMatch(/\.board-section \{[^}]*min-width: 0/);
     expect(base).toMatch(/\.nav \{[^}]*max-width: 100%; box-sizing: border-box/);
-    expect(base).toMatch(/\.nav \.nav-prev, \.nav \.nav-next \{ ?flex: 0 1 64px; width: 64px; min-width: 44px/);
+    expect(base).toMatch(/\.nav \.nav-prev, \.nav \.nav-next \{ ?flex: 0 1 64px;[^}]* width: 64px; min-width: 44px/);
     expect(base).toContain('margin-right: clamp(6px, calc(var(--board-size) / 10 - 30px), 20px)');
   });
 
@@ -249,7 +249,7 @@ describe('SharedGameComponent Layout (UI-Sweep a1)', () => {
     expect(css).toMatch(/\.train-section \{ ?grid-column: 2; grid-row: 1 \/ -1/);
     expect(blockOf(css, '@media (min-width: 1280px)')).toMatch(/\.train-section \{ ?max-height: var\(--board-size\); overflow-y: auto/);
     const mobile = phoneRules(css);
-    expect(mobile).toMatch(/\.train-section \{ ?flex: 0 0 auto; max-width: none; ?\}/);
+    expect(mobile).toMatch(/\.train-section \{ ?flex: 0 0 auto; max-width: none; padding: 0 16px; ?\}/);
   });
 
   it('a1-rk-recap-zeilenlaenge: „Kurz erzählt" bricht nach ~75 Zeichen um', () => {
