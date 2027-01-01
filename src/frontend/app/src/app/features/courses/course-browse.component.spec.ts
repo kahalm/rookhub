@@ -24,6 +24,7 @@ import { BoardTapComponent } from '../../shared/move-nav/board-tap.component';
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { inFrame } from '../../testing/phone-frame';
+import { setDarkTheme, textContrast } from '../../testing/contrast';
 
 /**
  * Durchsehen-Ansicht: Gruppierung nach Kapitel, Kapitel-Filter, Zug-Durchsicht (goTo) inkl.
@@ -661,6 +662,28 @@ describe('CourseBrowseComponent Layout', () => {
     }
 
     afterEach(() => TestBed.resetTestingModule());
+
+    it('d16: einspaltig ragt die Linienliste nicht über die Seite', () => {
+      for (const width of [390, 820]) {
+        const m = inFrame(render(), width, root => ({
+          list: root.querySelector('.line-list')!.getBoundingClientRect().right,
+          body: root.querySelector('.browse-body')!.getBoundingClientRect().right,
+        }));
+        expect(m.list).withContext(width + ' px').toBeLessThanOrEqual(m.body + 0.5);
+      }
+    });
+
+    it('d16: Teilen-Symbol deutlich sichtbar (≥ 3:1, hell und dunkel)', () => {
+      const el = render();
+      document.body.appendChild(el);
+      try {
+        for (const dark of [false, true]) {
+          const was = setDarkTheme(dark);
+          try { expect(textContrast(el.querySelector('.line-action')!)).withContext(dark ? 'dunkel' : 'hell').toBeGreaterThanOrEqual(3); }
+          finally { setDarkTheme(was); }
+        }
+      } finally { el.remove(); }
+    });
 
     // d15-rk-browse-zugfolge-brettkante / -linienliste-ohne-weiterscroll-schatten
     for (const [width, height] of [[820, 1180], [1366, 768], [1920, 1080]]) {

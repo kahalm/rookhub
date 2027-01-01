@@ -6,6 +6,7 @@ import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
 import { forkJoin } from 'rxjs';
 import { SnackbarService } from '../../core/snackbar.service';
@@ -86,18 +87,17 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
   changeDetection: ChangeDetectionStrategy.Default,
   selector: 'app-friend-stats',
   standalone: true,
-  imports: [CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, TranslatePipe, LoadingSpinnerComponent, PuzzleThemePipe, PctPipe],
+  imports: [CommonModule, RouterModule, MatCardModule, MatButtonModule, MatIconModule, MatTooltipModule, IconLabelDirective, TranslatePipe, LoadingSpinnerComponent, PuzzleThemePipe, PctPipe],
   template: `
     <div class="fs-container">
-      <a mat-button routerLink="/friends" class="back-link">
-        <mat-icon>arrow_back</mat-icon> {{ 'friends.stats.back' | translate }}
-      </a>
+      <div class="header">
+        <a mat-icon-button routerLink="/friends" class="back" [appIconLabel]="'friends.stats.back' | translate"><mat-icon>arrow_back</mat-icon></a>
+        <h1>{{ 'friends.stats.title' | translate }}</h1>
+      </div>
 
       @if (loading) {
         <app-loading-spinner />
       } @else if (friend) {
-        <h1>{{ 'friends.stats.title' | translate }}</h1>
-
         <!-- UI-Sweep z1 (z1-rk-friendstats-titel): beide Karten mit demselben schlichten Kopf, bündig mit den Zellen
              (statt mat-card-header mit eigenem Polster in nur einer Karte). -->
         <!-- a1-rk-freundesvergleich-breit: ab 2400 px stehen beide Karten nebeneinander (.fs-cards). -->
@@ -201,8 +201,9 @@ export function buildThemeRows(mine: ThemeStat[], theirs: ThemeStat[], limit = 1
       .fs-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
       .fs-cards > mat-card { margin-bottom: 0; }
     }
-    .back-link { margin-bottom: 0.5rem; }
-    h1 { font-size: 1.5rem; margin: 0.25rem 0 1rem; }
+    .header { display: flex; align-items: center; gap: 4px; margin: 0 0 12px -12px; }
+    .back { flex: none; }
+    h1 { font-size: 1.5rem; margin: 0; min-width: 0; }
     mat-card { margin-bottom: 1rem; padding: 1rem; }
     .card-title { margin: 0 0 8px; padding: 0 0.5rem; font-size: 1rem; font-weight: 600; }
     .compare-table { width: 100%; border-collapse: collapse; table-layout: fixed; }

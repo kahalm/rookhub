@@ -167,7 +167,7 @@ export class PositionMenuComponent {
     const stored = this.deep();
     if (!stored) return;
     const { DeepAnalysisDialogComponent } = await import('../games/deep-analysis-dialog.component');
-    this.dialog.open(DeepAnalysisDialogComponent, { width: '600px', maxWidth: '96vw', data: { fen: this.fen(), stored } });
+    this.dialog.open(DeepAnalysisDialogComponent, { width: '600px', maxWidth: '94vw', autoFocus: 'dialog', data: { fen: this.fen(), stored } });
   }
 
   copyFen(): void {
@@ -192,7 +192,7 @@ export class PositionMenuComponent {
    *  kann auch die Haus-Engine — deshalb angemeldet immer im Menü; ob eine bereitsteht, sagt der Dialog. */
   compareMoves(): void {
     const data: MoveCompareDialogData = { fen: this.fen(), candidates: this.candidates() };
-    this.dialog.open(MoveCompareDialogComponent, { width: '560px', maxWidth: '96vw', data });
+    this.dialog.open(MoveCompareDialogComponent, { width: '560px', maxWidth: '94vw', data });
   }
 
   private copyLink(url: string): void {

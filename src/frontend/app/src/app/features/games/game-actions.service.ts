@@ -163,7 +163,7 @@ export class GameActionsService {
 
   private confirmRevoke<T>(call: Observable<T>): Observable<T> {
     return new Observable<T>(sub => {
-      const ask = this.confirm.ask('games.revokeShareConfirm').subscribe(ok => {
+      const ask = this.confirm.ask('games.revokeShareConfirm', undefined, { confirm: this.translate.instant('games.revokeShare') }).subscribe(ok => {
         if (!ok) { sub.complete(); return; }
         call.subscribe({
           next: r => {
@@ -204,7 +204,7 @@ export class GameActionsService {
     const ref = this.dialog.open<GameRoastDialogComponent, GameRoastData, GameRoastResult>(GameRoastDialogComponent, {
       data: { gameId, shareUrl: shareToken ? this.games.shareUrl(shareToken) : null, shareToken: shareToken ?? null,
         canAnalyze: !!analyze } satisfies GameRoastData,
-      maxWidth: '96vw',
+      maxWidth: '94vw',
     });
     if (analyze) ref.afterClosed().subscribe(r => { if (r === 'analyze') analyze(); });
   }

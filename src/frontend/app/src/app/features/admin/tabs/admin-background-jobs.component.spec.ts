@@ -96,7 +96,7 @@ describe('AdminBackgroundJobsComponent', () => {
     const input = el().querySelector('[data-testid="pause-toggle"] button, [data-testid="pause-toggle"] input') as HTMLElement;
     input.click();
     await render();
-    expect(ask).toHaveBeenCalledOnceWith('admin.jobs.confirmPause', { count: 1 });
+    expect(ask).toHaveBeenCalledOnceWith('admin.jobs.confirmPause', { count: 1 }, { confirm: 'admin.jobs.pause' });
     http.expectNone(BACKGROUND_JOBS_URL);
     expect(fixture.componentInstance.saving()).toBeFalse();
     const toggleEl = el().querySelector('[data-testid="pause-toggle"] button') as HTMLElement | null;

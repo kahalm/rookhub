@@ -213,9 +213,9 @@ export class PublicTournamentComponent implements OnInit {
     const url = window.location.origin + '/t/' + this.id;
     // d8-t-teilen-link-abgeschnitten: Fokus auf die Dialogfläche, nicht ins Linkfeld — sonst sprang es ans Ende („s://…“)
     this.dialog.open(ShareTournamentDialogComponent, {
-      data: { url },
+      data: { url, name: this.tournament?.name ?? '' },
       width: '400px',
-      maxWidth: '95vw',
+      maxWidth: '94vw',
       autoFocus: 'dialog'
     });
   }
@@ -383,7 +383,7 @@ export class PublicTournamentComponent implements OnInit {
         this.dialog.open(TeamPlayersDialogComponent, {
           data: { teamName: result.name, players: result.players || [], onPlayer: (pl: TournamentPlayer) => this.showPlayer(pl) },
           width: '500px',
-          maxWidth: '95vw',
+          maxWidth: '94vw',
           autoFocus: 'dialog'   // d9-t-team-dialog-schliessen-gefuellt: sonst trägt „Schließen“ beim Öffnen die Fokus-Tonfläche
         });
       },

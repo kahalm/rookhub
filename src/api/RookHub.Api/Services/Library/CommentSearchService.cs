@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 using RookHub.Api.Data;
@@ -112,11 +113,17 @@ public sealed class CommentSearchService
             "FROM `CommentEmbeddings` ORDER BY VEC_DISTANCE_COSINE(`Vector`, @q) LIMIT @k", q, limit).ToListAsync(ct);
     }
 
+    /// <summary>Zugmarke am Anfang eines Eintrags, wie <see cref="CommentChunks"/> sie schreibt („12. Nf5:“, „12... Nf5:“).</summary>
+    private static readonly Regex MoveMark = new(@"^(\d+)(\.\.\.|\.) (?=[^\s:]+: )", RegexOptions.Multiline | RegexOptions.Compiled);
+
+    /// <summary>Auszug für die Anzeige: Zugnummern ohne Leerzeichen („12.Nf5:“, „12…Nf5:“, DESIGN 5.14). Das gespeicherte
+    /// Stück bleibt, wie es eingebettet wurde — ein anderer Text bräuchte neue Vektoren.</summary>
     private static string Snippet(string text)
     {
         // Die Kopfzeile steht in der Trefferzeile ohnehin — der Auszug zeigt die Kommentare.
         var nl = text.IndexOf('\n');
         var body = nl >= 0 ? text[(nl + 1)..] : text;
+        body = MoveMark.Replace(body, m => m.Groups[1].Value + (m.Groups[2].Length == 1 ? "." : "…"));
         return body.Length <= 420 ? body : body[..420] + "…";
     }
 

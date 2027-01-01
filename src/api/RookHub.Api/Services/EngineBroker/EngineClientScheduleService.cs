@@ -63,7 +63,7 @@ public class EngineClientScheduleService
 
         var scope = string.IsNullOrWhiteSpace(report.Scope) ? EngineScheduleRules.ScopeBackground : report.Scope.Trim().ToLowerInvariant();
         if (!EngineScheduleRules.IsValidScope(scope))
-            return new($"Scope „{report.Scope}\" gibt es nicht — „background\" oder „all\".", 0, 0);
+            return new($"Scope „{report.Scope}\" gibt es nicht – „background\" oder „all\".", 0, 0);
 
         var zone = string.IsNullOrWhiteSpace(report.TimeZone) ? QuietHours.DefaultTimeZone : report.TimeZone.Trim();
         if (zone.Length > 64 || EngineScheduleRules.ResolveZone(zone) is null)

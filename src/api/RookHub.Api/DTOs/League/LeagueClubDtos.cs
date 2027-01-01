@@ -338,6 +338,8 @@ public class LeagueClubSideMatchDto
     public bool Alias { get; set; }
     /// <summary>Nicht erkannt: ähnlich geschriebene Ligaspieler zur Schnellauswahl (Tippfehler, Umlaute; höchstens drei, 0.596.0).</summary>
     public List<LeagueRosterPersonDto> Similar { get; set; } = new();
+    /// <summary>Im PGN steht der Vereinsname, der für ein Mitglied ohne Namen steht (nur in der Übersicht gesetzt) — dann ohne <see cref="Similar"/>.</summary>
+    public bool Placeholder { get; set; }
 }
 
 public class LeagueClubMatchDto

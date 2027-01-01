@@ -11,7 +11,7 @@ import { LeaguePageComponent } from './league-page.component';
 import { SOURCES_RETRIES, SOURCES_RETRY_MS } from '../../core/game-sources';
 import { TEST_CLUB, provideTestClub } from '../../core/club-context.testing';
 
-const INDEX: LeagueIndex = { season: '2026/27', generated: '27.09.2026 21:00', leagues: [{ tnr: 10, name: 'Landesliga' }, { tnr: 20, name: '1. Klasse Ost' }],
+const INDEX: LeagueIndex = { season: '2026/27', generated: '27.09.2026, 21:00', leagues: [{ tnr: 10, name: 'Landesliga' }, { tnr: 20, name: '1. Klasse Ost' }],
   club: { id: 1, name: 'SK Testdorf', anonName: 'Testdorf', teamPrefix: 'Testdorf', region: 'tirol' } };
 
 function league(tnr: number, teams: string[]): League {
@@ -52,7 +52,7 @@ describe('LeaguePageComponent', () => {
     api.forecastStats.and.resolveTo({ season: null, total: { fixtures: 0, top1: 0, top2: 0, top3: 0, of: 0 }, rounds: [], leagues: [] });
     api.index.and.resolveTo(INDEX);
     api.sources.and.callFake(async (_token: string | null = null, fides: string[] = [], tnr: number | null = null) => ({
-      board: [{ key: 'Lumbra', label: 'Lumbra', games: 34838 }, { key: 'Mega', label: 'ChessBase-Megabase', games: 18839 }], boardTotal: 53677,
+      board: [{ key: 'Lumbra', label: 'Lumbras GigaBase', games: 34838 }, { key: 'Mega', label: 'ChessBase-Megabase', games: 18839 }], boardTotal: 53677,
       online: [{ key: 'lichess', label: 'Lichess', games: 667881 }, { key: 'chess.com', label: 'chess.com', games: 29528 }], onlineTotal: 697409,
       countedAt: '2026-10-01T13:00:00Z',
       league: tnr ? { players: 177, board: { Lumbra: 29982, Mega: 12311 }, boardTotal: 42293,
@@ -112,6 +112,13 @@ describe('LeaguePageComponent', () => {
     expect(fixture.componentInstance.team()).toBe('SK Weiler 1');
     expect(el.textContent).toContain('Ligamanager des Bayerischen Schachbunds');
     expect(el.textContent).toContain('Schachkreis');
+  });
+
+  // d16-l-mannschaft-feld-heisst-verein: zur Wahl stehen Mannschaften („Testdorf 2“), nicht Vereine
+  it('Auswahlfelder heißen Liga, Runde, Mannschaft', async () => {
+    const el = create();
+    await settle();
+    expect(Array.from(el.querySelectorAll('form.pick label')).map(l => l.firstChild!.textContent!.trim())).toEqual(['Liga', 'Runde', 'Mannschaft']);
   });
 
   it('Fußnote: Tausenderpunkt wie überall sonst (d14)', async () => {
@@ -253,7 +260,7 @@ describe('LeaguePageComponent', () => {
     expect(router.navigate).toHaveBeenCalledWith([], jasmine.objectContaining({
       queryParams: { liga: 10, runde: 2, verein: 'Testdorf' }, replaceUrl: true }));
     expect(JSON.parse(localStorage.getItem('leaguehub')!)).toEqual({ liga: 10, verein: 'Testdorf' });
-    expect(el.textContent).toContain('Stand der Daten: 27.09.2026 21:00');
+    expect(el.textContent).toContain('Stand der Daten: 27.09.2026, 21:00');
     // Partien je Quelle (0.626.0) als Tabelle mit Liga und Begegnung (0.628.0): die Liga + die Meldeliste des Gegners, ohne leere FIDE-IDs.
     expect(api.sources).toHaveBeenCalledWith(null, ['Testdorf-1'], 10);
     // seit 0.650.0 hinter dem (i) „Partien"
@@ -261,12 +268,12 @@ describe('LeaguePageComponent', () => {
     fixture.detectChanges();
     const rows = Array.from(el.querySelectorAll('.src-tbl tbody tr')).map(r => Array.from(r.children).map(c => c.textContent!.trim()));
     expect(rows).toEqual([
-      ['Brett', '53.677', '42.293', '187'], ['Lumbra', '34.838', '29.982', '187'], ['ChessBase-Megabase', '18.839', '12.311', '0'],
+      ['Brett', '53.677', '42.293', '187'], ['Lumbras GigaBase', '34.838', '29.982', '187'], ['ChessBase-Megabase', '18.839', '12.311', '0'],
       ['Online', '697.409', '345.890', '–'], ['Lichess', '667.881', '345.890', '–'], ['chess.com', '29.528', '–', '–'],
     ]);
     const head = el.querySelector('.src-tbl thead')!.textContent!;
-    expect(head).toContain('Landesliga · 177 Spieler');
-    expect(head).toContain('Gegner von Testdorf · 1 Spieler');
+    expect(head).toContain('Landesliga177\xa0Spieler');
+    expect(head).toContain('Gegner von Testdorf1\xa0Spieler');
     // Anderer Verein → andere Meldeliste → neu geholt.
     c.pickTeam('Wörgl');
     await settle();
@@ -362,7 +369,7 @@ describe('LeaguePageComponent', () => {
     api.sources.and.callFake(async (_t: string | null = null, fides: string[] = []) => pending-- > 0
       ? { board: [], boardTotal: 0, online: [], onlineTotal: 0, countedAt: null, pending: true,
           opponent: { players: fides.length, board: { Lumbra: 187 }, boardTotal: 187, online: {}, onlineTotal: 0, onlineAccounts: 0 } }
-      : { board: [{ key: 'Lumbra', label: 'Lumbra', games: 900 }], boardTotal: 900, online: [], onlineTotal: 0, countedAt: 'x' });
+      : { board: [{ key: 'Lumbra', label: 'Lumbras GigaBase', games: 900 }], boardTotal: 900, online: [], onlineTotal: 0, countedAt: 'x' });
     create();
     step();
     expect(api.sources).toHaveBeenCalledTimes(1);

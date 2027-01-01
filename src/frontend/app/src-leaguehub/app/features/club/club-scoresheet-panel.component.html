@@ -2,7 +2,7 @@
   @if (store().status(); as s) {
     <!-- Anbieter und Übermittlung nennen: das Foto (Namen, Unterschriften) geht an Anthropic in den USA (A6-008).
          UI-Sweep 2026-11-30 (d12-l-formular-intro-zu-lang): EIN Satz in Hinweisgröße, Dauer und Prüfung hinter dem ⓘ. -->
-    <p class="small muted info-inline scan-intro">{{ store().availability()!.text }} Claude (Anthropic, USA) liest das Foto —
+    <p class="small muted info-inline scan-intro">{{ store().availability()!.text }} Claude (Anthropic, USA) liest das Foto –
       <span class="info-tail"><a routerLink="/privacy">Datenschutz</a>.
       <button type="button" class="chk-btn" [attr.aria-expanded]="introInfo()" aria-label="Wie das Einlesen abläuft"
               title="Wie das Einlesen abläuft" (click)="introInfo.set(!introInfo())">i</button></span></p>
@@ -19,7 +19,7 @@
       @if (store().photosOfLastPage() < store().maxPhotosPerPage) {
         <!-- 2026-11-10 (Formular 113): hieß „Mehrere Fotos derselben Seite" und machte jedes Foto zu Seite 1 — zwei Blätter aus
              der Galerie wurden so EINE Seite. Jetzt wird jedes Foto erst die nächste Seite, je Foto umstellbar. -->
-        <label class="field multi-pick small">Mehrere Fotos auf einmal (Galerie) — jedes wird die nächste Seite, darunter je Foto umstellbar
+        <label class="field multi-pick small">Mehrere Fotos auf einmal (Galerie) – jedes wird die nächste Seite, darunter je Foto umstellbar
           <input #multiInput class="multi-photo" type="file" lhFilePick accept="image/*" multiple (change)="store().pickMany($event)" />
         </label>
       }
@@ -118,7 +118,7 @@
 
   @if (store().isManager && store().othersOpen().length) {
     <h3 class="club-h3">Offene Formulare anderer <span class="muted small">(nur Verwalter)</span></h3>
-    <p class="small muted">Hochgeladen, aber noch nicht geprüft — auch über Teilen-Links. Du kannst sie prüfen und
+    <p class="small muted">Hochgeladen, aber noch nicht geprüft – auch über Teilen-Links. Du kannst sie prüfen und
       übernehmen oder verwerfen, damit nichts liegen bleibt.</p>
     <ul class="scan-list">
       @for (o of store().othersOpen(); track o.scan.id) {

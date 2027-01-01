@@ -283,11 +283,14 @@ public static class LeagueSeasonReportAnalysis
                 names.GetValueOrDefault(l.G.ClubGameId).Name)).OrderBy(i => i.Round).ToList();
             var common = CommonPrefix(grp.Select(l => l.Sans).ToList(), 12);
             result.Add(new Opening($"{(grp.Key.OwnWhite ? "w" : "b")}:{grp.Key.Key}", grp.Key.OwnWhite, nm.Eco, nm.Name,
-                string.Join(' ', common.Count > 0 ? common : first.Sans.Take(6)), items.Count, items.Sum(i => i.Score ?? 0),
+                Numbered(common.Count > 0 ? common : first.Sans.Take(6)), items.Count, items.Sum(i => i.Score ?? 0),
                 grp.Count(l => l.Mate is < 0 || l.Mate is null && l.Cp is <= WorseCp), items));
         }
         return result.OrderBy(o => o.OwnWhite ? 0 : 1).ThenByDescending(o => o.Games).ThenBy(o => o.Key, StringComparer.Ordinal).ToList();
     }
+
+    /// <summary>„1.d4 Nf6 2.c4" — dieselbe Form wie die Linien im Ausblick (<see cref="LeagueProfileBuilder"/>).</summary>
+    private static string Numbered(IEnumerable<string> sans) => string.Join(' ', sans.Select((s, i) => i % 2 == 0 ? $"{i / 2 + 1}.{s}" : s));
 
     private static List<string> CommonPrefix(List<List<string>> lines, int max)
     {

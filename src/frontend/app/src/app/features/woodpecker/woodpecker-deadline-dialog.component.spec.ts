@@ -61,6 +61,17 @@ describe('WoodpeckerDeadlineDialogComponent (1.007.0: Frist um – verlängern o
     expect(field.getBoundingClientRect().width).toBeCloseTo(box.getBoundingClientRect().width, 0);
   });
 
+  it('Einleitung und neue Frist nennen das Datum mit vierstelligem Jahr (DESIGN 5.13)', async () => {
+    const c1 = { ...cycle2(), number: 1, targetDays: 28, attempted: 250 };
+    for (const plan of [duePlan(), duePlan({ currentCycle: 1, setSize: 250, cycles: [c1] })]) {
+      const { el, fixture } = render(plan);
+      await useRealTranslations('en');
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      for (const sel of ['.wdl-intro', 'mat-hint']) expect(el.querySelector(sel)!.textContent).withContext(sel).toMatch(/\b20\d\d, \d/);
+    }
+  });
+
   it('belegt die Tage mit dem Vorschlag des Servers und rechnet die offenen Aufgaben (Satz − bearbeitet)', () => {
     const { c, el } = render(duePlan());
     expect(c.days()).toBe(8);

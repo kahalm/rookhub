@@ -2286,9 +2286,11 @@ describe('BookPuzzleComponent Woodpecker-Training gibt es nicht (mehr) (d10)', (
     const { el, c } = renderBookPuzzle(c => {
       c.inWoodpecker = true; c.woodpecker.missing = true; c.puzzle = null; c.state = 'COURSE_DONE';
     }, '/woodpecker/3/solve');
-    const empty = el.querySelector('.empty-state.wp-missing-state');
+    const empty = el.querySelector('app-share-unavailable.wp-missing-state');
     expect(empty?.getAttribute('role')).toBe('status');
-    expect(empty?.textContent).toContain('woodpecker.notFound');
+    expect(empty?.getAttribute('textKey')).toBe('woodpecker.notFound');   // flach gerendert: den Satz setzt der Baustein
+    expect(empty?.textContent).toContain('woodpecker.toOverview');
+    expect(el.querySelector('app-gold-icon')).toBeNull();
     expect(el.querySelector('app-puzzle-board')).toBeNull();
     expect(el.querySelector('.puzzle-layout')).toBeNull();
     const back = spyOn(c.woodpecker, 'backToOverview');
@@ -2796,6 +2798,12 @@ describe('BookPuzzleComponent „Zurück zur Lösung“ im Template', () => {
     const list = el.querySelector('.hint-list--board [data-testid="back-to-line-note"]') as HTMLElement;
     expect(list.classList).toContain('hint-list--note');
     expect(list.closest('ol')).toBeNull();   // keine Stufe der Tipp-Leiter
+    // d16: Rückfrage und Knopf gehören zusammen, die Tipps folgen darunter
+    for (const note of el.querySelectorAll('[data-testid="back-to-line-note"]')) {
+      expect(note.nextElementSibling?.getAttribute('data-testid')).toBe('back-to-line');
+      const hints = note.parentElement!.querySelector('ol.hint-list');
+      if (hints) expect(note.compareDocumentPosition(hints) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
     expect(c.totalHints).toBe(3);            // Leiter des erwarteten Zugs bleibt (Meldung 2026-12-01)
     const btn = el.querySelector('[data-testid="back-to-line"]') as HTMLButtonElement | null;
     expect(btn).not.toBeNull();

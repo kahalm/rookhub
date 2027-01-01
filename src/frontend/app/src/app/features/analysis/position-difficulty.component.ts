@@ -53,6 +53,10 @@ const URL = '/api/position-character';
           <span class="text loss" role="status">{{ 'positionDifficulty.sides.running' | translate: { done: progress(), total: plies } }}</span>
         } @else if (sides() === null) {
           <span class="text loss" role="status">{{ 'positionDifficulty.sides.none' | translate }}</span>
+        } @else if (!compact()) {
+          <button mat-button type="button" class="compare" [disabled]="!result()" (click)="compare()">
+            <mat-icon>compare_arrows</mat-icon>{{ 'positionDifficulty.sides.button' | translate }}
+          </button>
         } @else {
           <button mat-icon-button type="button" class="compare" [disabled]="!result()" (click)="compare()"
                   [appIconLabel]="'positionDifficulty.sides.button' | translate"><mat-icon>compare_arrows</mat-icon></button>
@@ -68,6 +72,9 @@ const URL = '/api/position-character';
     .text { min-width: 0; }
     .side { white-space: nowrap; }
     .loss { color: var(--mat-sys-on-surface-variant); }
+    /* Schmale Spalte (Tablet): der Textknopf passt nicht mehr hinter die Zeile und steht darunter, sein Symbol an ihrer Kante. */
+    :host { container-type: inline-size; }
+    @container (max-width: 359.98px) { .compare[mat-button] { margin-left: -12px; } }
   `],
 })
 export class PositionDifficultyComponent implements OnDestroy {
@@ -75,7 +82,7 @@ export class PositionDifficultyComponent implements OnDestroy {
   private readonly engine = inject(StockfishService);
   readonly session = input.required<LiveEngineSession>();
   readonly fen = input.required<string>();
-  /** Am Handy nur die Stufe, der Mittelwert passt nicht mehr in die Zeile. */
+  /** Am Handy nur die Stufe ohne Mittelwert, „Beide Seiten vergleichen“ nur als Symbol: mehr passt nicht in die Zeile. */
   readonly compact = input(false);
   readonly plies = SIDES_PLIES;
 

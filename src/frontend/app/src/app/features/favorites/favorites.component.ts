@@ -31,7 +31,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
   template: `
     <div class="fav-page">
       <div class="header">
-        <h1><mat-icon class="title-heart">favorite</mat-icon> {{ 'favorites.title' | translate }}</h1>
+        <h1>{{ 'favorites.title' | translate }}</h1>
         <!-- UI-Sweep 2026-10-11 (r2-rp-favorites-empty): der Untertitel wiederholte den Leertext fast wörtlich —
              bei leerer Liste steht die Erklärung nur noch im Leerzustand. -->
         @if (loading || loadError || favorites.length > 0) {
@@ -97,8 +97,7 @@ import { puzzleAnalysisTitle } from '../puzzles/puzzle-analysis-title';
     .fav-page { max-width: 900px; margin: 0 auto; padding: 16px; }
     /* UI-Sweep z1 (z1-rk-favorites-abstand): der Abstand hängt am Kopf, nicht am (bei leerer Liste fehlenden) Untertitel. */
     .header { margin-bottom: 16px; }
-    .header h1 { margin: 0 0 4px; display: flex; align-items: center; gap: 8px; }
-    .title-heart { color: #e91e63; }
+    .header h1 { margin: 0 0 4px; }
     .hint { color: color-mix(in srgb, var(--rh-ink) 60%, transparent); margin: 0; font-size: 0.9rem; }
     .center { display: flex; justify-content: center; padding: 40px; }
     .empty-state { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 32px; text-align: center; }
@@ -200,7 +199,7 @@ export class FavoritesComponent implements OnInit {
   /** Aus den Favoriten nehmen — erst nach Rückfrage (F5-016): ohne Rückgängig müsste man das Puzzle
    *  erst wiederfinden, um es erneut zu markieren. */
   remove(f: FavoritePuzzle): void {
-    this.confirm.ask('favorites.removeConfirm').subscribe(ok => {
+    this.confirm.ask('favorites.removeConfirm', undefined, { confirm: this.translate.instant('common.remove') }).subscribe(ok => {
       if (!ok) return;
       const source = f.source === 'Book' ? 'book' : 'standard';
       this.service.remove(source, f.puzzleId).subscribe({

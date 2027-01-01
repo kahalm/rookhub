@@ -154,7 +154,7 @@ public sealed class LeagueSeasonReport(AppDbContext db, LeagueSeasonReportTexts 
                 linkedHere.Add(c.Id);
                 if (!LeagueGameLinks.IsOpen(b) && LeagueBroadcastPairing.Contradicts(b, Blank(c.WhiteFide), Blank(c.BlackFide)))
                     gaps.Add(new Gap("mismatch", b.Round, b.Board, c.Id,
-                        $"Partie {c.Id} ({c.White} – {c.Black}) hängt an Runde {b.Round}, Brett {b.Board} — dort spielten {b.HomePlayer ?? "?"} – {b.AwayPlayer ?? "?"}."));
+                        $"Partie {c.Id} ({c.White} – {c.Black}) hängt an Runde {b.Round}, Brett {b.Board} – dort spielten {b.HomePlayer ?? "?"} – {b.AwayPlayer ?? "?"}."));
                 else hit ??= c;
             }
             var link = "ok";
@@ -315,15 +315,16 @@ public sealed class LeagueSeasonReport(AppDbContext db, LeagueSeasonReportTexts 
     // ── Tabelle ───────────────────────────────────────────────────────────────────────────────
 
     /// <summary>Tabelle nach Runde <paramref name="upTo"/>: Mannschaftspunkte (Sieg 2, Remis 1), dann Brettpunkte, dann Name.
-    /// <c>complete</c> = jede Begegnung bis dahin hatte ein Ergebnis.</summary>
+    /// <c>complete</c> = jede Begegnung bis dahin hatte ein Ergebnis; ein Freilos
+    /// zählt nicht als Begegnung, die spielfreie Mannschaft steht trotzdem in der Tabelle.</summary>
     internal static (List<Standing> Table, bool Complete) Standings(List<LeagueMatch> matches, List<LeagueGame> boards, List<Match> own,
         string team, int upTo)
     {
         var rows = new Dictionary<string, (int P, int W, int D, int L, double Bp, bool Prov)>(StringComparer.Ordinal);
-        foreach (var name in matches.SelectMany(m => new[] { m.Home, m.Away }).Where(n => !string.IsNullOrWhiteSpace(n)).Distinct())
+        foreach (var name in matches.SelectMany(m => new[] { m.Home, m.Away }).Where(n => !LeagueStandingsView.IsBye(n)).Distinct())
             rows[name] = (0, 0, 0, 0, 0, false);
         var complete = true;
-        foreach (var m in matches.Where(m => m.Round <= upTo))
+        foreach (var m in matches.Where(m => m.Round <= upTo && !LeagueStandingsView.IsBye(m.Home) && !LeagueStandingsView.IsBye(m.Away)))
         {
             double? h = m.HomePts, a = m.AwayPts;
             var prov = false;

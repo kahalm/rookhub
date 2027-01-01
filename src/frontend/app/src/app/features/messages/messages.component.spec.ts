@@ -197,7 +197,7 @@ describe('MessagesComponent Template (b1-rk-messages-senden-gesperrt)', () => {
 
 describe('MessagesComponent Template (Links im Nachrichtentext)', () => {
   it('eine Webadresse in der Nachricht ist ein Link in neuem Tab, der übrige Text bleibt Text', async () => {
-    const body = 'Stapel 5 ist eingelesen:\n• Uebold – Manz 1-0 — https://leaguehub.oberschmid.homes/verein/formular/120\n<b>kein HTML</b>';
+    const body = 'Stapel 5 ist eingelesen:\n• Uebold – Manz 1-0 – https://leaguehub.oberschmid.homes/verein/formular/120\n<b>kein HTML</b>';
     const svc = makeService({ getThread: jasmine.createSpy('getThread').and.returnValue(of([msg(1, true, true, body)])) });
     await TestBed.configureTestingModule({
       imports: [MessagesComponent],

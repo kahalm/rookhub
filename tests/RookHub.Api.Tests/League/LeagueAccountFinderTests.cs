@@ -155,7 +155,7 @@ public class LeagueAccountFinderTests : IDisposable
         Assert.Equal(1 + 3 + 1 + 2, fits.Score);                                      // optimal
         Assert.Contains("Lichess Blitz 2100 liegt 200 über der Elo 1900 (optimal: 100–300 darüber)", fits.Evidence);
         Assert.Equal(1 + 3 + 1 + 1, LeagueAccountFinder.Judge(Max, Prof("MaxMuster", "Max Muster", "AT", rating: 1950), derived: true)!.Score);
-        Assert.Equal((1, "Lichess Blitz 1500 liegt 400 unter der Elo 1900 (Treffer, aber schwächer — optimal wären 100–300 darüber)"),
+        Assert.Equal((1, "Lichess Blitz 1500 liegt 400 unter der Elo 1900 (Treffer, aber schwächer – optimal wären 100–300 darüber)"),
             LeagueAccountFinder.RatingEvidence("Lichess Blitz", 1500, 1900));
         Assert.Equal(2, LeagueAccountFinder.RatingEvidence(null, 2000, 1900)!.Value.Score);
         Assert.Equal(2, LeagueAccountFinder.RatingEvidence(null, 2200, 1900)!.Value.Score);

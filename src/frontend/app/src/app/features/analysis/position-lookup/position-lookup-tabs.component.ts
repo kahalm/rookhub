@@ -56,8 +56,10 @@ const ICONS: Record<LookupKind, string> = { reps: 'menu_book', games: 'format_li
   `,
   styles: [`
     :host { display: block; }
-    .plt-open { display: flex; flex-wrap: wrap; gap: 6px; }
-    .plt-btn mat-icon { margin-right: 4px; }
+    .plt-open { display: flex; flex-wrap: wrap; gap: 8px; }
+    .plt-btn-on { background: color-mix(in srgb, var(--mat-sys-primary) 12%, transparent); }
+    /* E-Ink: doppelt dicker Rahmen statt Tönung. */
+    :host-context(html.eink) .plt-btn-on { background: var(--mat-sys-surface); box-shadow: inset 0 0 0 2px var(--mat-sys-outline); }
     .plt-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 10px; border-bottom: 1px solid color-mix(in srgb, currentColor 15%, transparent); }
     .plt-tab { display: inline-flex; align-items: center; border-radius: 8px 8px 0 0; border: 1px solid transparent; border-bottom: none; }
     .plt-tab-on { border-color: color-mix(in srgb, currentColor 15%, transparent); background: color-mix(in srgb, currentColor 5%, transparent); }

@@ -115,7 +115,7 @@ test('Neue Linie lernen: kommt in die Wiederholung, die erste Abfrage setzt den 
     await playLine(board(page), QGD.moves, 'white');
   }
   await page.locator('.line-done').getByRole('button', { name: 'Next line' }).click();
-  await expect(page.getByText("All lines learned — they're now in your practice pool.")).toBeVisible();
+  await expect(page.getByText("All lines learned – they're now in your practice pool.")).toBeVisible();
 
   await expect.poll(async () => (await lineStates(api, id)).map(s => [s.inPool, s.level, s.reps])).toEqual([[true, 0, 0]]);
   expect(hoursUntil((await lineStates(api, id))[0].dueAt)).toBeLessThanOrEqual(0.02);   // sofort fällig
@@ -172,7 +172,7 @@ test('Fällige Linie falsch: zurück auf Stufe 1 mit kurzem Termin', async ({ pa
   await page.locator('.course-bar').getByRole('link', { name: 'Review' }).click();
   await playMove(board(page), '', 'e4', 'white');
   const feedback = page.locator('.feedback.wrong');
-  await expect(feedback).toContainText('Not in the repertoire — try again or reveal the solution.');
+  await expect(feedback).toContainText('Not in the repertoire – try again or reveal the solution.');
   // Der gespielte Zug bleibt stehen, bis der Nutzer ihn zurücknimmt oder die Lösung zeigt.
   await expect(feedback.getByRole('button', { name: 'Try again' })).toBeVisible();
   await expectPosition(board(page), 'e4');
@@ -218,7 +218,7 @@ test('Farbe Schwarz: Kapitel umstellen, das Brett steht schwarz unten und fragt 
   await lineRow(page, 'Advance').locator('.sr-add').click();
   await expect(lineRow(page, 'Advance').locator('.sr-badge.due')).toBeVisible();
   await page.locator('.course-bar').getByRole('link', { name: 'Review' }).click();
-  await expect(page.locator('.prompt')).toHaveText('Black to move — play your repertoire move.');
+  await expect(page.locator('.prompt')).toHaveText('Black to move – play your repertoire move.');
   await expectOrientation(board(page), 'black');
   await expectPosition(board(page), 'e4');   // Weiß zieht von selbst
   await playLine(board(page), french.moves, 'black');
@@ -301,7 +301,7 @@ test('Ab hier trainieren, Stellungen üben: falscher Zug, Lösung, Zusammenfassu
   const summary = page.locator('section.summary');
   await expect(summary.locator('.questions')).toHaveText('Questions: 3');
   await expect(summary.locator('.mistake-count')).toHaveText('Mistakes: 2');
-  await expect(summary.locator('.mistakes li > span')).toHaveText(['3. Nc3', '3. Nf3']);
+  await expect(summary.locator('.mistakes li > span')).toHaveText(['3.Nc3', '3.Nf3']);
 
   await summary.getByRole('button', { name: 'Practise these again' }).click();
   await playMove(board(page), 'd4 d5 c4 e6', 'Nc3', 'white');

@@ -12,6 +12,8 @@ import { LineStateDto, RepertoireTrainingService } from './repertoire-training.s
 import { RepertoireExplorerService, DEFAULT_EXPLORER_SETTINGS } from './repertoire-explorer.service';
 import { StockfishService } from '../puzzles/stockfish.service';
 import { lineKeyFromSans } from './repertoire-line-key.util';
+import { resolveColor, parseColor } from '../../testing/contrast';
+import { inFrame } from '../../testing/phone-frame';
 import { ChessableMisses } from './repertoire-trainer-misses.util';
 
 /** Repertoire-Trainer, gerendert im Abfragen-Modus (0.886.0): Fehlerzähler, „Nochmal", Chessable-Link, Tipp und Überspringen
@@ -56,6 +58,21 @@ describe('RepertoireTrainerComponent (gerendert, Fehlerzähler/Tipp/Überspringe
   }
 
   const key = (k: string) => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k })); fixture.detectChanges(); };
+
+  it('der Link zu Chessable trägt den Akzent; am Handy 16 px Seitenrand bei vollem Brett (d16)', async () => {
+    const el = await render({}, [due(KEY1)]);
+    expect(parseColor(getComputedStyle(el.querySelector('a.chessable-link')!).color)).toEqual(resolveColor('var(--rh-accent)'));
+    inFrame(el, 390, root => {
+      root.style.display = 'block';
+      root.ownerDocument.body.style.margin = '0';
+      expect(root.querySelector('.bar')!.getBoundingClientRect().left).toBe(16);
+      expect(root.querySelector('app-puzzle-board')!.getBoundingClientRect().width).toBeGreaterThanOrEqual(350);
+      // Das Brettinnere trägt in der Kopie die festen Maße des breiten Fensters.
+      root.querySelectorAll('.cg-wrap').forEach(e => e.parentElement!.replaceChildren());
+      const wide = Array.from(root.querySelectorAll('*')).filter(e => e.getBoundingClientRect().right > 390.5).map(e => `${e.tagName}.${e.className}`);
+      expect(wide).toEqual([]);
+    });
+  });
 
   it('falscher Zug: bleibt stehen, „Nochmal", und sagt wie oft schon falsch (Chessable am Zug, RookHub die Linie)', async () => {
     const el = await render({ '777': [{ mid: 0, mode: 'w', count: 2, last: 'd4' }, { mid: 0, mode: null, count: 1, last: 'c4' }] },

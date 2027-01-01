@@ -760,7 +760,11 @@ export class SharedGameComponent implements OnInit, DoCheck {
     return false;
   }
 
+  /** Ohne Partie (Link ungültig, Ladefehler) gibt es nichts zu blättern. */
+  private get hasGame(): boolean { return !!this.game && !!this.service.currentGame; }
+
   shortcuts(): ShortcutId[] {
+    if (!this.hasGame) return [];
     const t = this.training(), phase = t?.phase(), stepping = !t || !!this.trainingAnalysis(), inVariation = !t && !!this.inVariation();
     return available([stepping, 'previous', 'next'], [inVariation, 'out'], [phase === 'right' || phase === 'shown' || phase === 'wrong', 'advance']);
   }
@@ -769,7 +773,7 @@ export class SharedGameComponent implements OnInit, DoCheck {
   onKeyDown(event: KeyboardEvent): void {
     // Nicht im Titel-Feld des Auftragsdialogs (der Cursor blieb stehen, die Partie dahinter blaetterte) und
     // nicht in einem offenen Menue/Dialog.
-    if (!isBoardHotkey(event)) return;
+    if (!this.hasGame || !isBoardHotkey(event)) return;
     // Im Training zeigt das Brett die Aufgabe — die Pfeile blätterten sonst unsichtbar in der Partie darunter. In
     // der Analyse einer Aufgabe laufen sie durch die eigene Variante.
     const t = this.training();

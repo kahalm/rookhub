@@ -129,7 +129,7 @@ public class CourseEpubExportTests : IDisposable
         Assert.Contains("Ra8#", sol1);
         Assert.Contains("Grundreihe &lt;schwach&gt;", sol1);           // maskiert
         var board2 = Encoding.UTF8.GetString(files["OEBPS/b00002.xhtml"]);
-        Assert.Contains("Letzter Zug: 1...Rb8", board2);              // vorgespielter Zug (StartPly 0)
+        Assert.Contains("Letzter Zug: 1…Rb8", board2);              // vorgespielter Zug (StartPly 0)
         Assert.Contains("keine Lösung vorhanden", Encoding.UTF8.GetString(files["OEBPS/l00003.xhtml"]));
         var opf = Encoding.UTF8.GetString(files["OEBPS/content.opf"]);
         Assert.True(opf.IndexOf("idref=\"x1\"") < opf.IndexOf("idref=\"nav\""));   // Inhaltsverzeichnis hinten

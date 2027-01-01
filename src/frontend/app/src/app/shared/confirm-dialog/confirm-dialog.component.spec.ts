@@ -37,6 +37,13 @@ describe('ConfirmService', () => {
     expect(data.cancelLabel).toBeUndefined();
   });
 
+  // d16-rk-rueckfrage-nur-280-breit / -handy-randlos (DESIGN 5.6)
+  it('öffnet 440 px breit, am Handy mit Seitenrand', () => {
+    const { service, open } = setup();
+    service.ask('Dieses Foto löschen?').subscribe();
+    expect(open.calls.mostRecent().args[1]).toEqual(jasmine.objectContaining({ width: '440px', maxWidth: '94vw' }));
+  });
+
   // b1-rk-games-loeschen-ok: der rote Knopf sagt bei Lösch-Rückfragen „Löschen“, nicht „OK“ (DESIGN 5.6).
   it('Lösch-Rückfrage (….delete…Confirm): Bestätigen heißt „Löschen“; eigene Beschriftung geht vor', () => {
     const { service, open } = setup();

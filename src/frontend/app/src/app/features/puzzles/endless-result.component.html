@@ -29,8 +29,8 @@
           </div>
           <div class="gameover-stat">
             <mat-icon>timer</mat-icon>
-            <span class="go-value">{{ formatTime(sessionSeconds()) }}</span>
-            <span class="go-label">{{ 'endless.gameOver.time' | translate }}</span>
+            <span class="go-value">{{ duration().key | translate: duration() }}</span>
+            <span class="go-label">{{ 'endless.history.colDuration' | translate }}</span>
           </div>
         </div>
         @if (isNewHighscore()) {
@@ -85,8 +85,8 @@
           </div>
           <div class="gameover-stat">
             <mat-icon>timer</mat-icon>
-            <span class="go-value">{{ formatTime(sessionSeconds()) }}</span>
-            <span class="go-label">{{ 'endless.gameOver.time' | translate }}</span>
+            <span class="go-value">{{ duration().key | translate: duration() }}</span>
+            <span class="go-label">{{ 'endless.history.colDuration' | translate }}</span>
           </div>
         </div>
         @if (mistakes().length > 0) {

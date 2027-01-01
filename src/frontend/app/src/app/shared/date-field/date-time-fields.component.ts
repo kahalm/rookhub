@@ -17,6 +17,8 @@ export const DATE_TIME_FORMATS: MatDateFormats = {
   },
 };
 
+let nextHintId = 0;
+
 const p2 = (n: number) => n.toString().padStart(2, '0');
 const valid = (d: Date | null): d is Date => !!d && !isNaN(d.getTime());
 
@@ -46,10 +48,9 @@ export function splitLocalDateTime(s: string | null | undefined): [string, strin
     <mat-form-field appearance="outline" class="dtf-date" subscriptSizing="dynamic">
       <mat-label>{{ dateLabel() }}</mat-label>
       <input matInput [matDatepicker]="dp" [ngModel]="dateValue" (ngModelChange)="onDate($event)" [required]="required()"
-             [max]="maxDate" />
+             [max]="maxDate" [aria-describedby]="hint() ? hintId : ''" />
       <mat-datepicker-toggle matIconSuffix [for]="dp" />
       <mat-datepicker #dp />
-      @if (hint()) { <mat-hint>{{ hint() }}</mat-hint> }
     </mat-form-field>
     <mat-form-field appearance="outline" class="dtf-time" subscriptSizing="dynamic">
       <mat-label>{{ timeLabel() }}</mat-label>
@@ -57,15 +58,18 @@ export function splitLocalDateTime(s: string | null | undefined): [string, strin
       <mat-timepicker-toggle matIconSuffix [for]="tp" />
       <mat-timepicker #tp interval="15m" />
     </mat-form-field>
+    @if (hint()) { <span class="dtf-hint" [id]="hintId">{{ hint() }}</span> }
   `,
   styles: [`
-    /* UI-Sweep 2026-11-10 (d10-rk-datumzeit-uhrzeit-gestreckt): oben ausrichten, sonst streckt der Hinweis unter dem Datum
-       das Uhrzeit-Feld auf seine Höhe. */
-    :host { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px; min-width: 0; }
+    :host { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; min-width: 0; }
     /* d9-rk-datepicker-label-eng: das Datum bekommt den Platz, die Uhrzeit (5 Zeichen) bleibt schmal — die Beschriftung
        stieß sonst ans Kalender-Symbol. Zusätze wie „optional“ stehen als Hinweis darunter, nicht im Label. */
-    .dtf-date { flex: 2 1 200px; min-width: 0; }
-    .dtf-time { flex: 0 1 120px; min-width: 110px; }
+    .dtf-date { flex: 9999 1 200px; min-width: 0; }
+    /* Neben dem Datum wächst die Uhrzeit praktisch nicht, allein in der zweiten Zeile (Handy) füllt sie die Breite. */
+    .dtf-time { flex: 1 1 120px; min-width: 110px; }
+    /* Gehört zum ganzen Paar: eigene Zeile unter beiden Feldern, Maße wie ein mat-hint. */
+    .dtf-hint { flex: 1 0 100%; margin-top: -4px; padding: 0 16px; box-sizing: border-box; font-size: 12px; line-height: 16px;
+      color: var(--mat-sys-on-surface-variant); }
   `],
 })
 export class DateTimeFieldsComponent {
@@ -74,10 +78,12 @@ export class DateTimeFieldsComponent {
   readonly dateLabel = input('');
   readonly timeLabel = input('');
   readonly required = input(false);
-  /** Hinweis unter dem Datum (bereits übersetzt), z. B. „Optional“ — statt den Zusatz ins Label zu schreiben. */
+  /** Hinweis unter dem Paar (bereits übersetzt), z. B. „Optional“ — statt den Zusatz ins Label zu schreiben. */
   readonly hint = input('');
   /** Spätestes Datum (Lokalzeit "YYYY-MM-DDTHH:mm" oder "YYYY-MM-DD"), nur fürs Datum. */
   readonly max = input<string | null>(null);
+
+  protected readonly hintId = `dtf-hint-${nextHintId++}`;
 
   private date = '';
   private time = '';

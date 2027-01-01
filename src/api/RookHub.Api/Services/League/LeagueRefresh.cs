@@ -51,7 +51,7 @@ public sealed class LeagueRefresh
     public async Task<string> RunAsync(CancellationToken ct)
     {
         var season = await _league.CurrentSeasonAsync(ct);
-        if (season is null) return "Kein Bestand — zuerst importieren.";
+        if (season is null) return "Kein Bestand – zuerst importieren.";
         var client = _http.CreateClient(CrawlerClient);
         var leagues = await _db.LeagueTournaments.Where(t => t.Season == season)
             .Select(t => new { t.Tnr, t.Source, t.SourceRef }).ToListAsync(ct);
@@ -74,7 +74,7 @@ public sealed class LeagueRefresh
                     // einer ANDEREN Nummer und die Liga stünde doppelt da (Altbestand ohne Versatz, siehe LegacyTnrsAsync).
                     if (LigamanagerSource.LigamanagerIdOf(tnr) != lref.Id)
                         throw new InvalidOperationException($"Liga {tnr}: Nummer passt nicht zur Quelle „{sourceRef}“ "
-                            + $"(erwartet {LigamanagerSource.TnrOf(lref.Id)}) — neu einspielen und die alte Zeile löschen");
+                            + $"(erwartet {LigamanagerSource.TnrOf(lref.Id)}) – neu einspielen und die alte Zeile löschen");
                     await _ligamanager.ImportAsync(lref, dryRun: false, ct, rebuildViews: false);
                     continue;
                 }
@@ -108,7 +108,7 @@ public sealed class LeagueRefresh
             }
         }
         if (tnrs.Count > 0 && failedLeagues.Count == tnrs.Count)
-            throw new InvalidOperationException($"Keine Liga zu holen ({string.Join(", ", failedLeagues)}) — ist der Crawler erreichbar?");
+            throw new InvalidOperationException($"Keine Liga zu holen ({string.Join(", ", failedLeagues)}) – ist der Crawler erreichbar?");
         await _league.RebuildViewsAsync(ct);
         var stale = await StalePlayersAsync(season, ct);
         int fetched = 0, failedPlayers = 0;
@@ -150,7 +150,7 @@ public sealed class LeagueRefresh
         // Vier leere Seiten sind keine Liga, sondern eine Fehl- oder Drosselseite von chess-results (200, aber ohne
         // Tabellen) — ersetzt würde damit der ganze Bestand der Liga durch nichts.
         if (p.Matches.Count == 0 && p.Games.Count == 0 && p.Roster.Count == 0)
-            throw new InvalidOperationException($"Crawler lieferte für Liga {tnr} leere Seiten — der Bestand bleibt.");
+            throw new InvalidOperationException($"Crawler lieferte für Liga {tnr} leere Seiten – der Bestand bleibt.");
         // Dasselbe gilt je Seite: der Crawler holt die vier nacheinander, eine Drosselseite mitten im Lauf kommt als
         // leere Liste an — ersetzt würde z. B. die ganze Meldeliste durch nichts (keine Prognosen, Teilen-Links 404).
         // Leer bleiben darf eine Seite nur, wenn der Bestand der Liga dafür ebenfalls leer ist (Saisonbeginn).
@@ -161,7 +161,7 @@ public sealed class LeagueRefresh
         if (p.Stats.Count == 0 && await db.LeaguePlayers.AnyAsync(x => x.Tnr == tnr && (x.Points != null || x.Games != null || x.EloPerf != null), ct))
             lost.Add("art=20");
         if (lost.Count > 0)
-            throw new InvalidOperationException($"Crawler lieferte für Liga {tnr} leere Seite(n) {string.Join(", ", lost)} bei vorhandenem Bestand — der Bestand bleibt.");
+            throw new InvalidOperationException($"Crawler lieferte für Liga {tnr} leere Seite(n) {string.Join(", ", lost)} bei vorhandenem Bestand – der Bestand bleibt.");
         db.LeagueRounds.RemoveRange(await db.LeagueRounds.Where(x => x.Tnr == tnr).ToListAsync(ct));
         db.LeagueMatches.RemoveRange(await db.LeagueMatches.Where(x => x.Tnr == tnr).ToListAsync(ct));
         // Brettpaarungen NICHT löschen + neu anlegen (0.716.1): je (Tnr, Runde, Begegnung, Brett) behält die Zeile ihre Id —

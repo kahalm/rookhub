@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { networkChanged, pageChecks, waitShellReady } from './checks.mjs';
+import { networkChanged, pageChecks, waitShellReady, stripYs, FOLD } from './checks.mjs';
 
 function chrome() {
   if (process.env.CHROME_BIN) return process.env.CHROME_BIN;
@@ -98,4 +98,17 @@ test('pageChecks im Browser: Schlüssel in Attributen, überstehende Kante im Te
     // Symbolknopf bündig am linken Rand: seine unsichtbare Tippfläche (48 px um 40 px) ragt 4 px hinaus, das ist kein Befund.
     assert.deepEqual(of(await run('<button class="b" style="left:0;width:40px"><span class="mat-mdc-button-touch-target" style="position:absolute;left:-4px;width:48px;height:48px"></span></button>'), 'offscreen'), [], 'Tippfläche');
   } finally { await browser.close(); }
+});
+
+test('stripYs: Streifen erst über 2 Bildschirmen, bei --ui-scale schon knapp über einem; immer bis zum Seitenende', () => {
+  const fold = (scrollHeight, vh = 640) => ({ vh, scrollHeight, screens: Math.round(scrollHeight / vh * 100) / 100 });
+  assert.deepEqual(stripYs(fold(901)), [], '1,4 Bildschirme: ohne Skalierung keine Streifen');
+  assert.deepEqual(stripYs(fold(901), { scaled: true }), [261], 'mit Skalierung: ein Streifen am Seitenende');
+  assert.deepEqual(stripYs(fold(640), { scaled: true }), [], 'genau ein Bildschirm braucht keinen');
+  assert.deepEqual(stripYs(fold(650), { scaled: true }), [], 'Rundungsrest unter 2 % zählt nicht');
+  assert.deepEqual(stripYs(fold(1621), { scaled: true }), [576, 981], '90 % Schritt, letzter Streifen = Seitenende');
+  assert.deepEqual(stripYs(fold(1621)), [576, 981], 'über 2 Bildschirmen unverändert');
+  const many = stripYs(fold(64000), { scaled: true });
+  assert.equal(many.length, FOLD.maxStrips + 1, 'Obergrenze plus Seitenende');
+  assert.equal(many.at(-1), 64000 - 640);
 });

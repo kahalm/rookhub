@@ -5,6 +5,7 @@ import { provideTranslateService } from '@ngx-translate/core';
 import { ExplorerSettingsDialogComponent, ExplorerSettingsDialogData } from './explorer-settings-dialog.component';
 import { ExplorerSettings, ExplorerSources } from './repertoire-explorer.service';
 import { RATING_OPEN } from './explorer-rating-range';
+import { inFrame } from '../../testing/phone-frame';
 
 const WITH_LOCAL: ExplorerSources = {
   online: true, local: true, localRatings: [1600, 1800, 2000, 2200, 2500], localSpeeds: ['blitz', 'rapid', 'classical', 'correspondence'],
@@ -106,6 +107,19 @@ describe('ExplorerSettingsDialogComponent', () => {
     fixture.componentInstance.setSource('online');
     fixture.detectChanges();
     expect(row.querySelector('app-help-hint')).toBeNull();
+  });
+
+  it('d16: am Handy stehen beide Umschalter unter ihrer Beschriftung, an derselben Kante', () => {
+    const el: HTMLElement = make({ settings: LICHESS, sources: WITH_LOCAL }).nativeElement;
+    inFrame(el, 390, root => {
+      root.style.display = 'block';
+      const rows = Array.from(root.querySelectorAll('.row:has(mat-button-toggle-group)'));
+      expect(rows.length).toBe(2);
+      const box = (r: Element, sel: string) => r.querySelector(sel)!.getBoundingClientRect();
+      for (const r of rows) expect(box(r, 'mat-button-toggle-group').top).toBeGreaterThanOrEqual(box(r, '.row-label').bottom);
+      const [a, b] = rows.map(r => box(r, 'mat-button-toggle-group').left);
+      expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
+    });
   });
 
   it('ohne lokalen Explorer keine Quellenwahl', () => {

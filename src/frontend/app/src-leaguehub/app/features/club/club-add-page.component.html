@@ -1,7 +1,7 @@
 @if (!allowed) {
   <!-- UX-033: wer schon lesen darf, gehört zur Lesegruppe — ihm fehlt nur das Beitragsrecht. -->
   @if (canRead) {
-    <lh-access-gate text="Du kannst die Vereinspartien lesen. Zum Hinzufügen fehlt dir noch die Freigabe — frag einen Verwalter."
+    <lh-access-gate text="Du kannst die Vereinspartien lesen. Zum Hinzufügen fehlt dir noch die Freigabe – frag einen Verwalter."
                     purpose="das Hinzufügen von Vereinspartien" [back]="{ link: '/verein', label: 'Zu den Vereinspartien' }" />
   } @else {
     <lh-access-gate text="Partien hinzufügen dürfen Admins und die Vereinsgruppen der teilnehmenden Vereine." />
@@ -20,8 +20,8 @@
       <button type="button" class="chk-btn" [attr.aria-expanded]="introInfo()" aria-label="Was angenommen wird"
               title="Was angenommen wird" (click)="introInfo.set(!introInfo())">i</button></span></p>
     @if (introInfo()) {
-      <div class="info-panel intro-info"><p class="note">Angenommen wird jede Partie mit einem bekannten Gegner — geprüft an den
-        Meldelisten aller Saisonen, sonst am Spielerverzeichnis der Megabase. Vom Datum bleibt nur das Jahr.@if (share) { Ohne Anmeldung —
+      <div class="info-panel intro-info"><p class="note">Angenommen wird jede Partie mit einem bekannten Gegner – geprüft an den
+        Meldelisten aller Saisonen, sonst am Spielerverzeichnis der Megabase. Vom Datum bleibt nur das Jahr.@if (share) { Ohne Anmeldung –
         gespeichert wird nicht, wer hochgeladen hat.}</p></div>
     }
   </section>
@@ -42,7 +42,7 @@
         @if (store.dbNote(); as note) { <p class="small db-note" role="status">{{ note }}</p> }
         @if (store.portionNote(); as note) { <p class="small portion-note" role="status">{{ note }}</p> }
         @if (store.draft(); as d) {
-          <p class="small muted draft-note">Die Liste liegt online als Entwurf — brichst du ab, machst du später unter „Deine offenen Listen“ weiter@if (!share) {, und ein Verwalter kann den Import fertigstellen}.
+          <p class="small muted draft-note">Die Liste liegt online als Entwurf – brichst du ab, machst du später unter „Deine offenen Listen“ weiter@if (!share) {, und ein Verwalter kann den Import fertigstellen}.
             @if (store.resumedFrom(); as who) { <b>Du stellst die Liste von {{ who }} fertig.</b> }</p>
         }
         <lh-club-import-review [review]="rv" [client]="client" [pgn]="store.pgn()" [remembers]="!share" [draftId]="share ? null : (store.draft()?.id ?? null)"
@@ -72,16 +72,16 @@
         @if (anonInfo()) {
           <div class="info-panel anon-info"><p class="note">Ersetzt wird jeder, der in seiner jüngsten Saison für {{ clubName() }} gemeldet
             ist@if (!share) {, und du selbst}. Dann zeigt LeagueHub nach außen nirgends, wer dahinter steht (der echte Name bleibt nur
-            intern für Auswertungen des Vereins), und es wird nicht gespeichert, wer hochgeladen hat — so kann niemand gezielt gegen uns
+            intern für Auswertungen des Vereins), und es wird nicht gespeichert, wer hochgeladen hat – so kann niemand gezielt gegen uns
             vorbereiten. Nur im Kurs „Taktiken aus Vereinspartien“ (sieht nur der Verein) steht der eigene Spieler mit Namen, wenn die
-            Partie einer Ligarunde zugeordnet ist — der Name kommt dann aus der öffentlichen Paarung.@if (!share) { In der Übersicht lässt
+            Partie einer Ligarunde zugeordnet ist – der Name kommt dann aus der öffentlichen Paarung.@if (!share) { In der Übersicht lässt
             sich das je Partie ändern.}</p></div>
         }
         <lh-pgn-source-panel [store]="store" />
       }
       @if (!store.review() && store.drafts().length) {
         <h3 class="club-h3">Deine offenen Listen</h3>
-        <p class="small muted">Eingelesen, aber noch nicht (ganz) importiert — mit deinen Korrekturen gespeichert.</p>
+        <p class="small muted">Eingelesen, aber noch nicht (ganz) importiert – mit deinen Korrekturen gespeichert.</p>
         <ul class="scan-list">
           @for (d of store.drafts(); track d.ref) {
             <li>
@@ -95,7 +95,7 @@
       }
       @if (!store.review() && isManager && store.othersDrafts().length) {
         <h3 class="club-h3">Offene Listen anderer <span class="muted small">(nur Verwalter)</span></h3>
-        <p class="small muted">Eingereicht, aber nicht fertig importiert — auch über Teilen-Links. Du kannst den Import
+        <p class="small muted">Eingereicht, aber nicht fertig importiert – auch über Teilen-Links. Du kannst den Import
           fertigstellen (mit den Korrekturen und Vorgaben des Einreichers) oder die Liste verwerfen.</p>
         <ul class="scan-list">
           @for (d of store.othersDrafts(); track d.ref) {
@@ -129,7 +129,7 @@
   } @else if (kind() === 'brett') {
     <section class="panel">
       <h3 class="club-h3">Am Analysebrett eingeben</h3>
-      <p class="small muted">Du spielst die Partie auf dem Analysebrett von RookHub ein. Dort geht es mit „In die Vereinsdatenbank“
+      <p class="small muted">Du spielst die Partie auf dem Analysebrett von RookHub ein. Dort geht es mit „In die Vereins-Datenbank“
         hierher zurück, in dieselbe Übersicht wie bei einer PGN-Datei.</p>
       <div class="actions"><button type="button" class="btn-pri" (click)="openBoard()">Zum Analysebrett</button></div>
     </section>

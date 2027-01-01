@@ -57,8 +57,20 @@ describe('MistakesCollectionComponent (UI-Sweep 2026-10-11)', () => {
     expect(el.querySelector('.disabled-reason')?.textContent).toContain('Noch keine dieser Partien ist fertig analysiert.');
   });
 
-  it('nennt „keine Partien", wenn die Auswahl leer ist', async () => {
+  it('ohne gespeicherte Partien: Leerzustand mit Weg zur Partienliste statt Filter und gesperrtem „Starten"', async () => {
     const { el } = await setup([]);
+    const empty = el.querySelector('.empty-state')!;
+    expect(empty.textContent).toContain('games.empty');
+    expect(empty.querySelector('a')!.getAttribute('href')).toBe('/games');
+    expect(el.querySelector('.filters, .start, .disabled-reason, .count')).toBeNull();
+  });
+
+  it('nennt „keine Partien", wenn die Auswahl leer ist', async () => {
+    const { el, fixture, component } = await setup([game(1, 'Landesliga', '2026/27', true)]);
+    component.filter1 = 'Bundesliga';
+    fixture.detectChanges();
+    expect(el.querySelector('.empty-state')).toBeNull();
+    expect(el.querySelector('.filters')).not.toBeNull();
     expect(el.querySelector('.disabled-reason')?.textContent).toContain('Für diese Auswahl gibt es keine Partien.');
   });
 
@@ -190,7 +202,7 @@ describe('MistakesCollectionComponent: Ladefehler (F2-006)', () => {
     fixture.detectChanges();
     expect(list).toHaveBeenCalledTimes(2);
     expect(el.querySelector('app-load-error')).toBeNull();
-    expect(el.querySelector('.filters')).toBeTruthy();
+    expect(el.querySelector('.empty-state')).toBeTruthy();
   });
 });
 

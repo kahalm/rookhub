@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, Injector, afterNextRender, inject, input, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -64,7 +64,7 @@ import { localizeSanText } from '../../shared/chess/keyboard-move.util';
                 @switch (state(s)) {
                   @case ('play') {
                     <button mat-stroked-button class="play" [disabled]="busy() === s.game.id" (click)="play(s)">
-                      <mat-icon>play_arrow</mat-icon> {{ 'guess.play' | translate }}
+                      <mat-icon>play_arrow</mat-icon> {{ 'games.similar.guess' | translate }}
                     </button>
                   }
                   @case ('computing') {
@@ -74,7 +74,8 @@ import { localizeSanText } from '../../shared/chess/keyboard-move.util';
                     </span>
                   }
                   @case ('request') {
-                    <button mat-stroked-button class="request" [disabled]="busy() === s.game.id" (click)="request(s)">
+                    <button mat-stroked-button class="request" [disabled]="busy() === s.game.id" (click)="request(s)"
+                            [matTooltip]="'games.similar.requestHint' | translate">
                       <mat-icon>hourglass_top</mat-icon>
                       {{ (analysisFailed(s) ? 'games.similar.retry' : 'guess.library.request') | translate }}
                     </button>
@@ -129,6 +130,8 @@ export class SimilarGamesComponent {
   private auth = inject(AuthService);
   private analyses = inject(GameAnalysisService);
   private dialog = inject(MatDialog);
+  private host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private injector = inject(Injector);
 
   /** So oft wird der Stand angeforderter Partien nachgefragt, solange eine rechnet. */
   static readonly PollMs = 10_000;
@@ -150,6 +153,19 @@ export class SimilarGamesComponent {
   onToggle(event: Event): void {
     const open = (event.target as HTMLDetailsElement | null)?.open;
     if (open && !this.data() && !this.loading()) this.load();
+    if (open) this.reveal();
+  }
+
+  /** Aufgeklappt wird ganz unten in der Seitenspalte: der Inhalt stünde sonst unter deren Rand (DESIGN 4.6). */
+  private reveal(): void {
+    afterNextRender(() => {
+      const details = this.host.nativeElement.querySelector('details');
+      if (!details?.open) return;
+      let box: HTMLElement | null = details.parentElement;
+      while (box && !(box.scrollHeight > box.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(box).overflowY))) box = box.parentElement;
+      const room = Math.min(box?.clientHeight ?? window.innerHeight, window.innerHeight);
+      details.scrollIntoView({ block: details.offsetHeight > room ? 'start' : 'nearest' });
+    }, { injector: this.injector });
   }
 
   private load(): void {
@@ -158,7 +174,7 @@ export class SimilarGamesComponent {
     this.loading.set(true);
     this.failed.set(false);
     this.games.similar(url).subscribe({
-      next: d => { this.data.set(d); this.loading.set(false); this.refreshProgress(); },
+      next: d => { this.data.set(d); this.loading.set(false); this.reveal(); this.refreshProgress(); },
       error: () => { this.failed.set(true); this.loading.set(false); },
     });
   }
@@ -229,7 +245,7 @@ export class SimilarGamesComponent {
       next: async v => {
         try {
           const { PgnViewerComponent } = await import('./pgn-viewer.component');
-          this.dialog.open(PgnViewerComponent, { data: { pgn: v.pgn }, maxWidth: '96vw', panelClass: 'pgn-viewer-dialog' });
+          this.dialog.open(PgnViewerComponent, { data: { pgn: v.pgn }, maxWidth: '94vw', panelClass: 'pgn-viewer-dialog' });
         } finally {
           this.busy.set(null);
         }

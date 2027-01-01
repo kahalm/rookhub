@@ -53,7 +53,7 @@ export function scheduleText(g: Pick<GroupRow, 'weekday' | 'schedule'>): string 
       @if (loading() && !groups().length) { <p class="muted">Lade …</p> }
       @if (!loading() && !error() && !groups().length && !adding()) {
         <div class="empty">
-          @if (manager) { <p>Noch keine Gruppe. Leg die erste an — mit Trainingstag, dann wartet an dem Tag die Anwesenheitsliste.</p> }
+          @if (manager) { <p>Noch keine Gruppe. Leg die erste an – mit Trainingstag, dann wartet an dem Tag die Anwesenheitsliste.</p> }
           @else { <p>Du bist noch keiner Gruppe als Trainer zugeteilt. Das macht die Leitung.</p> }
         </div>
       }

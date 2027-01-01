@@ -129,6 +129,7 @@ export function openExplorerSettingsDialog(dialog: MatDialog, data: ExplorerSett
   styles: [`
     .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     .row-label { font-size: 13px; min-width: 72px; white-space: nowrap; color: var(--mat-sys-on-surface-variant); }
+    @media (max-width: 599.98px) { .row > .row-label { flex: 0 0 100%; } }
     .elo { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
     .elo mat-form-field { flex: 1 1 0; min-width: 0; }
     .dash { color: var(--mat-sys-on-surface-variant); }

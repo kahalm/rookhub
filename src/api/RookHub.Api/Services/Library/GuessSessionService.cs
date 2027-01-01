@@ -172,7 +172,7 @@ public class GuessSessionService
         // hier zu werten hiesse, sie ohne Punkte zu verbrennen und nie wieder zu zeigen — der Nutzer
         // arbeitete sich mit 0 durch die halbe Partie. Also stehenbleiben und darauf hinweisen.
         if (position.CandidatesJson is null)
-            throw new DomainValidationException("Diese Stellung wird noch gerechnet — gleich nochmal versuchen.");
+            throw new DomainValidationException("Diese Stellung wird noch gerechnet – gleich nochmal versuchen.");
 
         var playedUci = string.IsNullOrWhiteSpace(req.Uci) ? null : req.Uci.Trim().ToLowerInvariant();
         GuessGrade? grade = null;

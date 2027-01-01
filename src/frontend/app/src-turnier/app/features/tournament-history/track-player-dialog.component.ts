@@ -51,7 +51,7 @@ import { TournamentHistoryService } from './tournament-history.service';
         </mat-form-field>
         <mat-form-field appearance="outline" subscriptSizing="dynamic">
           <mat-label>{{ 'profile.lastName' | translate }}</mat-label>
-          <input matInput name="lastName" autocomplete="off" [(ngModel)]="lastName">
+          <input matInput name="lastName" required autocomplete="off" [(ngModel)]="lastName">
         </mat-form-field>
         <button mat-stroked-button type="submit" class="search-btn"
                 [disabled]="!searchable() || searching()">

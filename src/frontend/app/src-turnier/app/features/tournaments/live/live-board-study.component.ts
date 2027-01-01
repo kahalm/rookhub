@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { TranslatePipe } from '@ngx-translate/core';
 import { LiveEnginePanelComponent } from '@rh/features/games/live-engine-panel.component';
 import { SanPipe } from '@rh/shared/chess/san.pipe';
-import { MoveListComponent } from '@rh/shared/pgn-viewer/move-list.component';
+import { MoveListComponent, scrollIntoContainer, scrollParentOf } from '@rh/shared/pgn-viewer/move-list.component';
 import { LiveBoardPinComponent } from './live-board-pin.component';
 import { PinnedBoard } from './live-board-engines.service';
 import { LivePin, LivePinTarget } from './live-pins';
@@ -71,9 +71,9 @@ import { ConfirmJumpDirective } from '@rh/shared/move-nav/confirm-jump.directive
     } @else if (s.ownMoves()) {
       <p class="ls-hint">{{ 'tournaments.live.fs.ownHint' | translate }}</p>
     }
-    <div class="ls-moves">
+    <div class="ls-moves" #moves>
       @if (s.moves().length) {
-        <app-move-list [moves]="s.moves()" [currentMoveIndex]="s.index()" [clocks]="s.clocks()" (moveClicked)="s.goTo($event)" />
+        <app-move-list [moves]="s.moves()" [currentMoveIndex]="s.index()" [clocks]="s.clocks()" [scrollHint]="true" (moveClicked)="s.goTo($event)" />
       } @else if (pgnState() === 'error') {
         <p class="ls-hint">{{ 'tournaments.live.fs.movesFailed' | translate }}
           <button mat-button type="button" class="ls-retry" (click)="retry.emit()">{{ 'common.retry' | translate }}</button></p>
@@ -135,6 +135,38 @@ export class LiveBoardStudyComponent {
   readonly finished = input(false);
   readonly pinnable = computed(() => !!this.pin() || (this.choose() && !this.finished()));
   readonly lineChoices = [1, 2, 3, 4, 5];
+  private readonly movesBox = viewChild.required<ElementRef<HTMLElement>>('moves');
+
+  constructor() {
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => this.keepActiveMove(destroyRef));
+  }
+
+  /**
+   * Hält den gezeigten Zug im Bild, wenn sich die Höhe des Listenkastens ändert (Fenster, Drehen, Engine-Linien). Passt
+   * die Liste zwischendurch ganz hinein, setzt der Browser die Rollstellung auf 0 und holt sie nicht zurück; wird der
+   * Kasten niedriger, läge der letzte Zug darunter. Wer selbst weggescrollt hat, bleibt, wo er ist.
+   */
+  private keepActiveMove(destroyRef: DestroyRef): void {
+    if (typeof ResizeObserver === 'undefined') return;
+    const box = this.movesBox().nativeElement;
+    const active = () => box.querySelector<HTMLElement>('.move.active');
+    let held = true;
+    const onScroll = () => {
+      const a = active()?.getBoundingClientRect();
+      if (!a) return;
+      const b = box.getBoundingClientRect();
+      held = a.bottom > b.top + 1 && a.top < b.bottom - 1;
+    };
+    const ro = new ResizeObserver(() => {
+      const a = active();
+      // Nur der Kasten rollt, nie die Karte darum (das Brett bliebe sonst nicht stehen)
+      if (held && a && box.contains(scrollParentOf(a))) scrollIntoContainer(a, 'instant');
+    });
+    box.addEventListener('scroll', onScroll, { capture: true, passive: true });   // scroll steigt nicht auf
+    ro.observe(box);
+    destroyRef.onDestroy(() => { ro.disconnect(); box.removeEventListener('scroll', onScroll, { capture: true }); });
+  }
 
   setEngine(on: boolean): void {
     this.study().setEngine(on);

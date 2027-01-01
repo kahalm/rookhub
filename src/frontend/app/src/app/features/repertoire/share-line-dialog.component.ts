@@ -46,7 +46,7 @@ import { SanPipe } from '../../shared/chess/san.pipe';
     .qr-container { display: flex; justify-content: center; margin-bottom: 1rem; }
     .link-row { display: flex; align-items: center; gap: 0.5rem; }
     .link-input {
-      flex: 1; min-width: 0; padding: 0.5rem; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); border-radius: 4px;
+      flex: 1; min-width: 0; padding: 0.5rem; border: 1px solid var(--mat-sys-outline); border-radius: 4px;
       font-size: 0.85rem; background: var(--mat-sys-surface-container); color: inherit; text-overflow: ellipsis;
     }
     .hint { font-size: 0.8rem; color: var(--mat-sys-on-surface-variant); margin: 0.75rem 0 0; }

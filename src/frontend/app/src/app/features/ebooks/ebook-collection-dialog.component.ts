@@ -15,7 +15,11 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { EbookCollection, EbookService } from './ebook.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 
-export interface EbookCollectionDialogData { ebookIds: number[]; }
+export interface EbookCollectionDialogData {
+  ebookIds: number[];
+  /** Mindestens ein gewähltes Buch steht schon in einer Sammlung — erst dann bewirkt „Zusätzlich“ etwas. */
+  hasCollection: boolean;
+}
 
 /** „Zu Sammlung …“ (0.787.0): ausgewählte Bücher einer bestehenden oder neuen Sammlung zuordnen — verschieben oder
  *  (0.861.0) zusätzlich. */
@@ -51,7 +55,9 @@ export interface EbookCollectionDialogData { ebookIds: number[]; }
           </mat-select>
         </mat-form-field>
       }
-      <mat-checkbox [(ngModel)]="additional">{{ 'ebooks.collection.additional' | translate }}</mat-checkbox>
+      @if (data.hasCollection) {
+        <mat-checkbox [(ngModel)]="additional">{{ 'ebooks.collection.additional' | translate }}</mat-checkbox>
+      }
     </mat-dialog-content>
     <mat-dialog-actions align="end">
       <!-- d8-rk-sammlung-speichern-ohne-grund: gesperrtes „Speichern“ sagt, was fehlt (DESIGN 5.6). -->

@@ -581,8 +581,8 @@ public class OpponentTrainingLinesTests
         var file = db.Ctx.RepertoireFiles.AsNoTracking().Single(f => f.RepertoireId == created.Id).PgnContent;
         Assert.Contains("[ChessableLastTrained \"2026.11.01\"]", file);
         Assert.Contains("[ChessableLevel \"4\"]", file);
-        Assert.Contains("{Chessable: zuletzt trainiert 01.11.2026, Stufe 4 — https://www.chessable.com/variation/11/}", file);
-        Assert.Contains("{Chessable: noch nicht trainiert — https://www.chessable.com/variation/10/}", file);
+        Assert.Contains("{Chessable: zuletzt trainiert 01.11.2026, Stufe 4 – https://www.chessable.com/variation/11/}", file);
+        Assert.Contains("{Chessable: noch nicht trainiert – https://www.chessable.com/variation/10/}", file);
         Assert.Contains("[ChessableUrl \"https://www.chessable.com/variation/10/\"]", file);
         // dieselben Linien-Schlüssel wie die Liste
         var keys = r["lines"]!.AsArray().Select(l => l!["key"]!.GetValue<string>()).ToList();
@@ -744,7 +744,7 @@ public class OpponentTrainingLinesTests
             .CreateRepertoireAsync(1, "Hess, Max", Q(null, "w"), games, default))!;
         Assert.Equal(1, created.Lines);
         var description = db.Ctx.Repertoires.AsNoTracking().Single(r => r.Id == created.Id).Description!;
-        Assert.StartsWith("Trainingslinien gegen Hess, Max — er hat Schwarz, ich spiele Weiß — aus „A“, ", description);
+        Assert.StartsWith("Trainingslinien gegen Hess, Max – er hat Schwarz, ich spiele Weiß – aus „A“, ", description);
         Assert.DoesNotContain("„B“", description);
         // die 1…e5-Linie aus B widerspricht seinem ersten Zug (immer 1…c5): nicht gereiht, aber in der Beschreibung genannt
         Assert.Contains("2 Partien gezählt, 1 von 1 Linien übernommen. 1 Linie ausgelassen, weil er dort in seinen Partien nie so spielt.", description);
@@ -754,7 +754,7 @@ public class OpponentTrainingLinesTests
     public void Description_BlackForMe_MeansHeHasWhite()
     {
         var d = TrainingLinesService.Description(" Hess, Max ", 'b', ["Gustafsson 1.e4", "Sizilianisch"], new DateTime(2026, 10, 10), 12, 5, 9);
-        Assert.Equal("Trainingslinien gegen Hess, Max — er hat Weiß, ich spiele Schwarz — aus „Gustafsson 1.e4“, „Sizilianisch“, "
+        Assert.Equal("Trainingslinien gegen Hess, Max – er hat Weiß, ich spiele Schwarz – aus „Gustafsson 1.e4“, „Sizilianisch“, "
                      + "10.10.2026, 12 Partien gezählt, 5 von 9 Linien übernommen.", d);
         Assert.EndsWith("5 von 9 Linien übernommen. 3 Linien ausgelassen, weil er dort in seinen Partien nie so spielt.",
             TrainingLinesService.Description("X", 'b', ["A"], DateTime.UtcNow, 12, 5, 9, excludedFirstMove: 3));

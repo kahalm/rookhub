@@ -56,7 +56,7 @@ describe('LiveBoardEnginesService (feste Engine je Brett)', () => {
     expect(active().length).toBe(1);
     expect(runs[0].work.initialFen).toBe(FEN1);
     runs[0].out.next(line(4, 90));
-    expect(b.lines()[0].san).toBe('1... e5');
+    expect(b.lines()[0].san).toBe('1…e5');
     expect(b.eval()).toBeNull();                 // zu flach für den Balken
     tick(400);
     runs[0].out.next(line(20, 35));
@@ -237,7 +237,7 @@ describe('LiveBoardEnginesService (feste Engine je Brett)', () => {
     expect(shared[0]).toEqual(jasmine.objectContaining({ token: 'TOK', fen: FEN1, multiPv: 3 }));
     shared[0].out.next({ time: 1, depth: 9, nodes: 40_000, pvs: [{ cp: 25, moves: ['e7e5'] }] });
     tick(400);
-    expect(b.lines()[0].san).toBe('1... e5');
+    expect(b.lines()[0].san).toBe('1…e5');
     expect(b.eval()).toEqual({ cp: 25, mate: null });   // Lc0 (nach Knoten): auch flach an den Balken
     expect(b.byNodes()).toBeTrue();                      // Karte zeigt Knoten statt Tiefe (1.133.1)
     expect(b.nodes()).toBe(40_000);

@@ -381,6 +381,7 @@ public class LeagueEngineTests
         Assert.Equal(s1!.Token, s2!.Token);
         var pub = await svc.PublicShareAsync(s1.Token, default);
         Assert.NotNull(pub);
+        Assert.Matches(@"^\d{2}\.\d{2}\.\d{4}, \d{2}:\d{2}$", pub!["generated"]!.GetValue<string>());
         var roster = pub!["fixture"]!["roster"]!.AsArray();
         Assert.Single(roster.Single(r => r!["fide"]!.GetValue<string>() == "B1")!["acc"]!.AsArray());
         Assert.Empty(roster.Single(r => r!["fide"]!.GetValue<string>() == "B2")!["acc"]!.AsArray());

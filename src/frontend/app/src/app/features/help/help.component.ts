@@ -96,7 +96,7 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
                 <!-- Echter Link (href = /help#id): per Tab erreichbar, als Link angesagt, kopierbar (UX-012). -->
                 <a [routerLink]="[]" [fragment]="s.id" (click)="onTocClick($event, s.id)"
                    [class.current]="activeId() === s.id" [attr.aria-current]="activeId() === s.id ? 'true' : null">
-                  <span class="toc-icon">{{ s.icon }}</span>
+                  <mat-icon class="toc-icon" aria-hidden="true">{{ s.icon }}</mat-icon>
                   <span>{{ 'help.s.' + s.id + '.t' | translate }}</span>
                 </a>
               </li>
@@ -119,7 +119,7 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
               <h2 class="sec-title">
                 <button type="button" class="sec-toggle" [attr.aria-expanded]="open" [attr.aria-controls]="s.id + '-more'"
                         (click)="toggle(s.id)">
-                  <span class="sec-icon">{{ s.icon }}</span>
+                  <mat-icon class="sec-icon" aria-hidden="true">{{ s.icon }}</mat-icon>
                   <span class="sec-name">{{ 'help.s.' + s.id + '.t' | translate }}</span>
                   <mat-icon class="chev" aria-hidden="true">expand_more</mat-icon>
                 </button>
@@ -168,7 +168,7 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
                   box-sizing: border-box; border-radius: 6px; cursor: pointer; color: inherit;
                   text-decoration: none; }
     .help-toc a:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-    .toc-icon { width: 1.4em; text-align: center; }
+    .toc-icon { flex: none; font-size: 20px; width: 20px; height: 20px; }
 
     .help-section { margin-bottom: 0.75rem; scroll-margin-top: 80px; }
     /* Kopf = Aufklapper ueber die ganze Breite (≥ 44 px); 12 px Luft bis zum ersten Absatz (d2-rk-help-head-gap). */
@@ -177,7 +177,7 @@ export const MENU_HELP: Readonly<Record<string, string>> = {
                  line-height: var(--mat-card-title-text-line-height, 1.75rem); font-weight: var(--mat-card-title-text-weight, 400); }
     .sec-toggle { display: flex; align-items: center; gap: 0.5rem; width: 100%; min-height: 44px; padding: 0;
                   border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-    .sec-icon { flex: none; width: 1.4em; text-align: center; }   /* Titel bündig: die Zeichen sind verschieden breit */
+    .sec-icon { flex: none; }
     .sec-name { flex: 1; min-width: 0; }
     .sec-toggle .chev { color: color-mix(in srgb, var(--rh-ink) 55%, transparent); }
     .help-section:not(.open) mat-card-content { padding-bottom: 4px; }
@@ -302,44 +302,44 @@ export class HelpComponent implements AfterViewInit, OnDestroy {
 
   /** Reihenfolge = die Gruppen des ☰-Menüs (Training, Analyse & Sammlung, Community, Konto). */
   readonly sections: HelpSection[] = [
-    { id: 'welcome', icon: '\u{1F44B}' },
-    { id: 'account', icon: '\u{1F511}' },
+    { id: 'welcome', icon: 'tips_and_updates' },
+    { id: 'account', icon: 'login' },
     // Training
-    { id: 'puzzles', icon: '\u{265F}' },
-    { id: 'endless', icon: '\u{267E}' },
-    { id: 'daily', icon: '\u{1F4C5}' },
-    { id: 'courses', icon: '\u{1F4DA}' },
-    { id: 'woodpecker', icon: '\u{1F426}' },
-    { id: 'trainingVideos', icon: '\u{1F3AC}' },
-    { id: 'weekly', icon: '\u{1F4F0}' },
-    { id: 'trainingGoals', icon: '\u{1F3AF}' },
-    { id: 'repertoires', icon: '\u{1F5C2}' },
-    { id: 'guess', icon: '\u{1F914}' },
-    { id: 'endgames', icon: '\u{1F451}' },
-    { id: 'worksheets', icon: '\u{1F5A8}' },
+    { id: 'puzzles', icon: 'extension' },
+    { id: 'endless', icon: 'all_inclusive' },
+    { id: 'daily', icon: 'today' },
+    { id: 'courses', icon: 'school' },
+    { id: 'woodpecker', icon: 'event_repeat' },
+    { id: 'trainingVideos', icon: 'smart_display' },
+    { id: 'weekly', icon: 'article' },
+    { id: 'trainingGoals', icon: 'checklist' },
+    { id: 'repertoires', icon: 'account_tree' },
+    { id: 'guess', icon: 'track_changes' },
+    { id: 'endgames', icon: 'flag' },
+    { id: 'worksheets', icon: 'print' },
     // Analyse & Sammlung
-    { id: 'analysis', icon: '\u{1F52C}' },
-    { id: 'games', icon: '\u{1F4DD}' },
-    { id: 'masterGames', icon: '\u{1F50E}' },
-    { id: 'reconstruct', icon: '\u{1F9E0}' },
-    { id: 'ebooks', icon: '\u{1F4D5}' },
-    { id: 'maxims', icon: '\u{1F4DC}' },
+    { id: 'analysis', icon: 'biotech' },
+    { id: 'games', icon: 'grid_on' },
+    { id: 'masterGames', icon: 'travel_explore' },
+    { id: 'reconstruct', icon: 'psychology' },
+    { id: 'ebooks', icon: 'auto_stories' },
+    { id: 'maxims', icon: 'lightbulb' },
     // Community
-    { id: 'friends', icon: '\u{1F91D}' },
-    { id: 'tournaments', icon: '\u{1F3C6}' },
-    { id: 'leaderboards', icon: '\u{1F947}' },
-    { id: 'visitors', icon: '\u{1F30D}' },
-    { id: 'discord', icon: '\u{1F4AC}' },
+    { id: 'friends', icon: 'group' },
+    { id: 'tournaments', icon: 'emoji_events' },
+    { id: 'leaderboards', icon: 'leaderboard' },
+    { id: 'visitors', icon: 'public' },
+    { id: 'discord', icon: 'forum' },
     // Konto
-    { id: 'profile', icon: '\u{1F464}' },
-    { id: 'stats', icon: '\u{1F4C8}' },
-    { id: 'chessable', icon: '\u{1F4D6}' },
-    { id: 'offline', icon: '\u{1F4F2}' },
-    { id: 'settings', icon: '\u{1F3A8}' },
-    { id: 'tokens', icon: '\u{1F50C}' },
-    { id: 'extension', icon: '\u{1F9E9}' },
-    { id: 'privacy', icon: '\u{1F512}' },
-    { id: 'feedback', icon: '\u{1F41E}' },
+    { id: 'profile', icon: 'person' },
+    { id: 'stats', icon: 'bar_chart' },
+    { id: 'chessable', icon: 'menu_book' },
+    { id: 'offline', icon: 'cloud_off' },
+    { id: 'settings', icon: 'palette' },
+    { id: 'tokens', icon: 'key' },
+    { id: 'extension', icon: 'install_desktop' },
+    { id: 'privacy', icon: 'lock' },
+    { id: 'feedback', icon: 'rate_review' },
   ];
 
   /**

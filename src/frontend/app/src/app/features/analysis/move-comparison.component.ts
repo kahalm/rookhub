@@ -19,10 +19,11 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog.component';
 import {
   MoveComparison, MoveComparisonCandidate, MoveComparisonReply, MoveComparisonService, MoveComparisonSummary,
-  MoveComparisonTest, MoveComparisonWhatIf, numberedLine,
+  MoveComparisonTest, MoveComparisonWhatIf,
 } from './move-comparison.service';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import { whiteToMove } from '../../shared/chess/fen-side';
+import { numberedLine } from '../../shared/chess/move-number';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { localizeSanText } from '../../shared/chess/keyboard-move.util';
 import { MaximNoteComponent } from '../../shared/maxims/maxim-note.component';
@@ -261,8 +262,7 @@ const POLL_MS = 3_000;
     .small { font-size: .8rem; }
     .body { display: grid; grid-template-columns: minmax(260px, 380px) 1fr; gap: 16px; align-items: start; margin-top: 10px; }
     .board-col app-chess-board { display: block; width: 100%; }
-    .caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: .9rem;
-      font-family: 'Roboto Mono', monospace; }
+    .caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: .9rem; }
     .detail-col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
     .cand-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px;
       background: transparent; color: inherit; font: inherit; cursor: pointer; text-align: left; }

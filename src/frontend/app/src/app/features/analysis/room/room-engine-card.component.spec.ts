@@ -16,7 +16,7 @@ describe('RoomEngineCardComponent (Engine im Raum, Phase 3)', () => {
     expect(sharedEvalText({ cp: 31, pv: [] })).toBe('+0.31');
     expect(sharedEvalText({ mate: -2, pv: [] })).toBe('#-2');
     const s = { by: 'x', name: 'Anna', path: [], depth: 7, lines: [{ cp: -40, pv: ['e2e4', 'e7e5'] }] };
-    expect(sharedDisplayLines(START, s)).toEqual([{ evalText: '-0.40', positive: false, san: '1. e4 e5' }]);
+    expect(sharedDisplayLines(START, s)).toEqual([{ evalText: '-0.40', positive: false, san: '1.e4 e5' }]);
     expect(sharedToAnalysisLines(s)[0]).toEqual(jasmine.objectContaining({ depth: 7, score: -40, pvUci: ['e2e4', 'e7e5'] }));
   });
 

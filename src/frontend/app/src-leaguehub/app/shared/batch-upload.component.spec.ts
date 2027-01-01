@@ -32,7 +32,7 @@ describe('BatchUploadComponent', () => {
     expect(client.batchFile).toHaveBeenCalledTimes(3);
     expect(client.batchFinish).toHaveBeenCalledWith('K');
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.textContent).toContain('Danke — 2 Bilder sind abgelegt, die Admins sind informiert.');
+    expect(el.textContent).toContain('Danke – 2 Bilder sind abgelegt, die Admins sind informiert.');
     expect(el.textContent).toContain('Nicht hochgeladen: b.txt (nur Bilder oder PDF)');
   });
 

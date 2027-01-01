@@ -45,7 +45,7 @@ export function hatchPathFor(squares: { x: number; y: number; light: boolean }[]
   selector: 'app-flashcard-board',
   standalone: true,
   template: `
-    <svg [attr.viewBox]="viewBox" xmlns="http://www.w3.org/2000/svg">
+    <svg [attr.viewBox]="viewBox" [class.fb-coords]="coordinates" xmlns="http://www.w3.org/2000/svg">
       @for (sq of squares; track sq.x + '-' + sq.y) {
         <!-- Klassen fb-l/fb-d: der E-Ink-Modus färbt die Felder weiß/grau um (_eink.scss, d3-rk-eink-flashcards-brett-
              farbig); das fill-Attribut bleibt die Druck-/Normalfarbe (CSS schlägt Präsentationsattribute). -->
@@ -59,6 +59,9 @@ export function hatchPathFor(squares: { x: number; y: number; light: boolean }[]
       }
       @if (mono) {
         <rect class="fb-frame" x="0" y="0" width="8" height="8" fill="none" stroke="#000" stroke-width="0.045" />
+      } @else if (coordinates) {
+        <!-- Unsichtbare Brettkante: der E-Ink-Modus zeichnet den Rahmen hier statt um die Koordinaten (_eink.scss). -->
+        <rect class="fb-edge" x="0" y="0" width="8" height="8" fill="none" />
       }
       @for (p of pieces; track p.x + '-' + p.y) {
         <image [attr.href]="p.href" [attr.x]="p.x" [attr.y]="p.y" width="1" height="1" />
