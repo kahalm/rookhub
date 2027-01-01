@@ -12,7 +12,7 @@ import { PresentService } from './present.service';
 
 const SHOW: readonly { key: keyof PresentShow; icon: string }[] = [
   { key: 'title', icon: 'title' }, { key: 'arrows', icon: 'north_east' }, { key: 'moves', icon: 'format_list_numbered' },
-  { key: 'comment', icon: 'chat' }, { key: 'engine', icon: 'leaderboard' },
+  { key: 'comment', icon: 'chat' }, { key: 'engine', icon: 'leaderboard' }, { key: 'lines', icon: 'memory' },
 ];
 
 /** Leiste über der Seite, solange präsentiert wird: was das Publikum sieht, Einfrieren, Auflösen, Werten, Beenden. */
@@ -48,7 +48,7 @@ const SHOW: readonly { key: keyof PresentShow; icon: string }[] = [
         <button mat-icon-button type="button" class="freeze" [class.on]="present.frozen()" [attr.aria-pressed]="present.frozen()" [attr.aria-keyshortcuts]="'freeze' | shortcutKey: true"
                 (click)="present.toggleFrozen()" [appIconLabel]="(present.frozen() ? 'present.unfreeze' : 'present.freeze') | translate">
           <mat-icon>{{ present.frozen() ? 'play_arrow' : 'ac_unit' }}</mat-icon></button>
-        <button mat-stroked-button type="button" class="stop" (click)="present.stop()">{{ 'present.stop' | translate }}</button>
+        <button mat-stroked-button type="button" class="stop" (click)="present.stop()">{{ 'present.end' | translate }}</button>
       </div>
     </section>
   `,
@@ -67,7 +67,7 @@ const SHOW: readonly { key: keyof PresentShow; icon: string }[] = [
       .bar { flex-wrap: wrap; margin: 8px 8px 0; gap: 4px 12px; }
       .mini, .show small { display: none; }
       .text { flex-basis: 100%; }
-      .actions { width: 100%; justify-content: flex-end; }
+      .actions { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
     }
   `],
 })

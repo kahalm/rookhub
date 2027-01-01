@@ -20,6 +20,13 @@ public sealed class PresentationArrow
     [MaxLength(16)] public string? Color { get; set; }
 }
 
+/// <summary>Eine Linie der Engine: Bewertung und Zugfolge.</summary>
+public sealed class PresentationLine
+{
+    [Required, MaxLength(20)] public string Eval { get; set; } = "";
+    [Required(AllowEmptyStrings = true), MaxLength(300)] public string San { get; set; } = "";
+}
+
 /// <summary>Was das Publikum gerade sieht. Reiner Text und Felder, der Bildschirm rendert nichts davon als HTML.</summary>
 public sealed class PresentationFrame
 {
@@ -33,4 +40,7 @@ public sealed class PresentationFrame
     [MaxLength(8000)] public string? Notation { get; set; }
     [MaxLength(4000)] public string? Comment { get; set; }
     [MaxLength(20)] public string? Eval { get; set; }
+    [MaxLength(5)] public List<PresentationLine>? Lines { get; set; }
+    /// <summary>Tiefe zu <see cref="Lines"/>.</summary>
+    public int? Depth { get; set; }
 }

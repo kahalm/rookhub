@@ -23,7 +23,8 @@
       "arrows": "Nyilak és jelölések",
       "moves": "Lépések",
       "comment": "Megjegyzés",
-      "engine": "Motor és értékelés"
+      "engine": "Értékelés és motornyilak",
+      "lines": "Motorváltozatok"
     },
     "status": {
       "window": "A bemutató fut, és követ téged",
@@ -38,7 +39,6 @@
     "release": "Megoldás mutatása",
     "freeze": "Kimerevítés",
     "unfreeze": "Mutasd most",
-    "stop": "Befejezés",
     "score": "Feladatok értékelése",
     "scoringOn": "A feladatok a szokásos módon számítanak.",
     "scoringOff": "A feladatok most nem számítanak.",

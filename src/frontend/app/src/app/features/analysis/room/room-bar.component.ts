@@ -28,7 +28,7 @@ import { RoomSettings } from './room-rules';
         @if (canManage()) {
           <button mat-icon-button type="button" class="rules-btn" (click)="rules.emit()" [appIconLabel]="'analysisRoom.rules.change' | translate"><mat-icon>rule</mat-icon></button>
         }
-        @if (canEnd()) { <button mat-stroked-button type="button" class="end-btn" (click)="end.emit()">{{ 'analysisRoom.end.button' | translate }}</button> }
+        @if (canEnd()) { <button mat-stroked-button type="button" class="end-btn" (click)="end.emit()">{{ 'analysisRoom.end.title' | translate }}</button> }
       </div>
     </section>
   `,

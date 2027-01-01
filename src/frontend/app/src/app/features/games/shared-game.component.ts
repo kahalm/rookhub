@@ -388,16 +388,18 @@ export class SharedGameComponent implements OnInit, DoCheck, HasPresentation {
     if (t) {
       const m = t.current();
       return { fen: a ? a.session.fen(a.base) : t.boardFen(), lastMove: a ? a.session.lastMove() ?? a.lastMove : t.lastMove(), flipped, arrows: drawn,
-        engineArrows: a?.session.arrows().map(x => ({ ...x, color: x.brush })), task: m && { key: `${this.gameId}:${m.ply}`, fen: m.fenBefore } };
+        engineArrows: a?.session.arrows().map(x => ({ ...x, color: x.brush })), evaluation: a?.session.lines()[0]?.evalText, lines: a?.session.lines(), depth: a?.session.depth(),
+        task: m && { key: `${this.gameId}:${m.ply}`, fen: m.fenBefore } };
     }
     const l = this.live(), line = l?.variation() ?? [], shown = this.shownPosition(), at = this.service.currentMoveIndex;
+    const engine = l && this.liveOn() ? { lines: l.lines(), depth: l.depth() } : this.evalsShown() && !line.length ? this.review()?.storedHere().sf : null;
     return {
       fen: shown.fen, lastMove: shown.lastMove, flipped, title: `${g.white || '?'} – ${g.black || '?'}`, move: line.length || at >= 0 ? shown.name : null,
       arrows: [...this.noteArrows().map(x => ({ from: x.from, to: x.to, color: x.brush })), ...drawn],
       engineArrows: (l ? l.arrows() : this.evalsShown() ? this.bestArrows() : []).map(x => ({ from: x.from, to: x.to, color: x.brush })),
       moves: movesText(pgn.fens[0], [...pgn.moves.slice(0, at + 1), ...line].map(m => m.san)),
       comment: this.shownComment(),
-      evaluation: this.liveOn() ? l?.lines()[0]?.evalText : this.evalsShown() && !line.length ? this.review()?.storedHere().sf?.lines[0]?.evalText : null,
+      evaluation: engine?.lines[0]?.evalText, lines: engine?.lines, depth: engine?.depth,
     };
   }
 

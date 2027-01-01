@@ -23,7 +23,8 @@
       "arrows": "Arrows and highlights",
       "moves": "Moves",
       "comment": "Comment",
-      "engine": "Engine and evaluation"
+      "engine": "Evaluation and engine arrows",
+      "lines": "Engine lines"
     },
     "status": {
       "window": "Presentation is running and follows you",
@@ -38,7 +39,6 @@
     "release": "Show solution",
     "freeze": "Freeze",
     "unfreeze": "Show now",
-    "stop": "End",
     "score": "Count exercises",
     "scoringOn": "Exercises count as usual.",
     "scoringOff": "Exercises do not count right now.",

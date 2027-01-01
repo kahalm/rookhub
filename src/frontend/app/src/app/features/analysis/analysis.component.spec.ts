@@ -898,6 +898,9 @@ describe('AnalysisComponent change-detection marks', () => {
 
     expect(c.__cdr.markForCheck).toHaveBeenCalled();
     expect(c.displayLines.length).toBe(1);
+    expect(c.presentView()).withContext('Präsentation').toEqual(jasmine.objectContaining({ lines: c.displayLines, depth: 12, evaluation: '+0.30' }));
+    c.noEngine = true;
+    expect(c.presentView()!.lines).withContext('Bewertungen ausgeblendet').toEqual([]);
     c.ngOnDestroy();
   });
 

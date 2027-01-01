@@ -924,9 +924,12 @@ describe('SharedGameComponent', () => {
     expect(page.bestArrows().length + Object.keys(page.moveMarks()).length).toBe(0);
     expect(page.moveBadge()).toBeNull();
     expect(el.querySelector('app-game-recap')).toBeNull();
+    expect(page.presentView()?.lines).withContext('ohne Bewertungen auch fürs Publikum keine').toBeUndefined();
     toggle().click();
     fixture.detectChanges();
     expect(toggle().getAttribute('aria-pressed')).toBe('true');
+    expect(page.presentView()?.lines).toBeDefined();
+    expect(page.presentView()?.evaluation).toBe(page.presentView()?.lines?.[0]?.evalText);
     expect(el.querySelector('app-game-recap')).not.toBeNull();
     expect(nav).not.toHaveBeenCalled();
     TestBed.resetTestingModule();

@@ -23,7 +23,8 @@
       "arrows": "Pfeile und Markierungen",
       "moves": "Züge",
       "comment": "Kommentar",
-      "engine": "Engine und Bewertung"
+      "engine": "Bewertung und Engine-Pfeile",
+      "lines": "Engine-Linien"
     },
     "status": {
       "window": "Präsentation läuft und folgt dir",
@@ -38,7 +39,6 @@
     "release": "Lösung zeigen",
     "freeze": "Einfrieren",
     "unfreeze": "Jetzt zeigen",
-    "stop": "Beenden",
     "score": "Aufgaben werten",
     "scoringOn": "Aufgaben zählen wie sonst.",
     "scoringOff": "Aufgaben zählen gerade nicht.",

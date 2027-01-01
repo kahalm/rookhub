@@ -26,15 +26,18 @@ interface Screen { id: string; code: string; codeExpiresAt: string }
   imports: [MatButtonModule, MatIconModule, TranslatePipe, SanPipe, IconLabelDirective, ChessBoardComponent, QrCodeComponent],
   template: `
     @if (frame(); as f) {
-      <div class="stage" [class.side]="f.notation || f.comment || f.eval">
+      <div class="stage" [class.side]="f.notation || f.comment || f.eval || f.lines">
         @if (f.title || f.caption) {
           <h1>{{ f.title }}@if (f.title && f.caption) { · }<b>{{ f.caption ?? '' | san:'text' }}</b></h1>
         }
         <div class="row">
           <app-chess-board fullscreenMode="none" [fen]="f.fen" [flipped]="f.flipped" [lastMove]="last()" [arrows]="arrows()" />
-          @if (f.notation || f.comment || f.eval) {
+          @if (f.notation || f.comment || f.eval || f.lines) {
             <div class="notes">
-              @if (f.eval) { <p class="eval">{{ f.eval }}</p> }
+              @if (f.lines; as lines) {
+                @if (f.depth) { <p class="depth">{{ 'games.live.depth' | translate: { depth: f.depth } }}</p> }
+                <ol class="lines">@for (l of lines; track $index) { <li><b [class.black]="black(l.eval)">{{ l.eval }}</b> {{ l.san | san:'text' }}</li> }</ol>
+              } @else if (f.eval) { <p class="eval">{{ f.eval }}</p> }
               @if (f.comment) { <p class="comment">{{ f.comment }}</p> }
               @if (f.notation) { <p class="moves">{{ f.notation | san:'text' }}</p> }
             </div>
@@ -72,6 +75,12 @@ interface Screen { id: string; code: string; codeExpiresAt: string }
     .notes { width: 28vw; max-height: 86vh; overflow: hidden; font-size: 3vh; line-height: 1.4; overflow-wrap: anywhere; }
     .notes p { margin: 0 0 2vh; }
     .eval { font-weight: 700; font-size: 4vh; }
+    .depth { font-size: 2.2vh; color: #b9b9c4; }
+    .lines { list-style: none; margin: 0 0 2vh; padding: 0; }
+    .lines li { margin-bottom: 1.2vh; }
+    /* Wie im Engine-Feld der Seiten: Weiß besser hell, Schwarz besser dunkel. */
+    .lines b { display: inline-block; min-width: 3.4em; margin-right: 0.3em; border-radius: 4px; text-align: center; font-variant-numeric: tabular-nums; background: #fff; color: #262421; }
+    .lines b.black { background: #403e3b; color: #fff; }
     .comment { white-space: pre-line; }
     .wait { padding: 24px; text-align: center; font-size: max(16px, 2.6vh); }
     .wait p { margin: 0 0 2vh; }
@@ -128,6 +137,8 @@ export class PresentScreenComponent {
     void this.stayAwake();
     if (this.local) this.listen(this.local); else this.create();
   }
+
+  black(text: string): boolean { return /^#?-/.test(text); }
 
   connectUrl(code: string): string { return `${publicOrigin()}/present/connect#code=${code}`; }
 

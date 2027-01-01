@@ -35,6 +35,11 @@ describe('PresentScreenComponent (eigener Bildschirm)', () => {
     expect(el.querySelector('h1')!.textContent).toContain('Muster');
     expect(el.querySelector('app-chess-board')).not.toBeNull();
     expect(el.querySelector('.notes')).toBeNull();
+    stream.emit('frame', { fen: START, flipped: false, eval: '+0.30', depth: 21, lines: [{ eval: '+0.30', san: '1. e4 e5' }, { eval: '-0.10', san: '1. d4 d5' }] }); f.detectChanges();
+    expect([...el.querySelectorAll('.lines li')].map(x => x.textContent!.trim())).toEqual(['+0.30 1. e4 e5', '-0.10 1. d4 d5']);
+    expect([...el.querySelectorAll('.lines b')].map(x => x.classList.contains('black'))).toEqual([false, true]);
+    expect(el.querySelector('.depth')).not.toBeNull();
+    expect(el.querySelector('.eval')).withContext('steht schon an der ersten Linie').toBeNull();
     stream.emit('end', {});
     code('654321'); f.detectChanges();
     expect(el.querySelector('.code')!.textContent).toContain('654 321');

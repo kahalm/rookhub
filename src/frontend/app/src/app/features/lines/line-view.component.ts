@@ -212,7 +212,7 @@ export class LineViewComponent implements HasPresentation, OnInit {
       fen: p.fen, lastMove: p.lastMove, flipped: board.viewColor === 'black', title: this.title(), move: move || null,
       arrows: [...p.arrows.map(a => ({ from: a.from, to: a.to, color: a.brush })), ...shapeArrows(board.drawn())],
       engineArrows: engine?.arrows().map(a => ({ from: a.from, to: a.to, color: a.brush })),
-      moves: movesText(lines[0].startFen, this.path()), comment, evaluation: engine?.lines()[0]?.evalText,
+      moves: movesText(lines[0].startFen, this.path()), comment, evaluation: engine?.lines()[0]?.evalText, lines: engine?.lines(), depth: engine?.depth(),
     };
   }
 

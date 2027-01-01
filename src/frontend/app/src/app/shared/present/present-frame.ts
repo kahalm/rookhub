@@ -1,6 +1,9 @@
 import type { DrawShape } from 'chessground/draw';
 import { formatSanList } from '../chess/puzzle-move.util';
 
+/** Eine Engine-Linie: Bewertung und Zugfolge. */
+export interface PresentLine { eval: string; san: string }
+
 export interface PresentArrow { from: string; to: string; color?: string }
 
 /** Eine Aufgabe, deren Lösung das Publikum erst nach „Auflösen“ sieht. */
@@ -28,6 +31,9 @@ export interface PresentView {
   moves?: string;
   comment?: string | null;
   evaluation?: string | null;
+  /** Linien der Engine zur gezeigten Stellung, die beste zuerst. */
+  lines?: readonly { evalText: string; san: string }[];
+  depth?: number;
   task?: PresentTask | null;
 }
 
@@ -35,8 +41,8 @@ export interface PresentView {
 export interface HasPresentation { presentView(): PresentView | null }
 
 /** Schalter „Publikum sieht“. */
-export interface PresentShow { title: boolean; arrows: boolean; moves: boolean; comment: boolean; engine: boolean }
-export const PRESENT_SHOW_DEFAULT: PresentShow = { title: true, arrows: true, moves: false, comment: false, engine: false };
+export interface PresentShow { title: boolean; arrows: boolean; moves: boolean; comment: boolean; engine: boolean; lines: boolean }
+export const PRESENT_SHOW_DEFAULT: PresentShow = { title: true, arrows: true, moves: false, comment: false, engine: false, lines: false };
 
 /** Das Bild fürs Publikum, Feld für Feld wie `PresentationFrame` der API. */
 export interface PresentFrame {
@@ -49,6 +55,8 @@ export interface PresentFrame {
   notation?: string;
   comment?: string;
   eval?: string;
+  lines?: PresentLine[];
+  depth?: number;
 }
 
 const cut = (text: string | null | undefined, max: number) => text?.trim().slice(0, max).trim() || undefined;
@@ -62,6 +70,7 @@ export function buildFrame(view: PresentView, show: PresentShow, released: strin
     return prune({ fen: task.fen, flipped, lastMove: uci(task.lastMove), caption: show.title ? toMove(task.fen.split(' ')[1] !== 'b') : undefined });
   }
   const arrows = [...show.arrows ? view.arrows ?? [] : [], ...show.engine ? view.engineArrows ?? [] : []].filter(a => square(a.from) && square(a.to));
+  const lines = show.lines ? (view.lines ?? []).slice(0, 5).map(l => ({ eval: l.evalText.slice(0, 20), san: l.san.slice(0, 300) })) : [];
   return prune({
     fen: view.fen, flipped, lastMove: uci(view.lastMove),
     title: show.title ? cut(view.title, 200) : undefined,
@@ -71,6 +80,8 @@ export function buildFrame(view: PresentView, show: PresentShow, released: strin
     // Marker wie [%cal …] und [%clk …] sind für Programme, nicht fürs Publikum.
     comment: show.comment ? cut(view.comment?.replace(/\[%[^\]]*\]/g, ''), 4000) : undefined,
     eval: show.engine ? cut(view.evaluation, 20) : undefined,
+    lines: lines.length ? lines : undefined,
+    depth: lines.length && view.depth ? view.depth : undefined,
   });
 }
 

@@ -405,6 +405,7 @@ describe('AnalysisRoomComponent', () => {
       c.state.leader = c.state.me;
       c.onEngineToggle(true);
       engine.analysis$.next({ fen: c.current.fen, depth: 20, lines: [line(20)] });
+      expect(c.presentView()).withContext('die eigene Engine fürs Publikum').toEqual(jasmine.objectContaining({ depth: 20, lines: c.displayLines, evaluation: c.displayLines[0].evalText }));
       c.setSharing(true);
       FakeEventSource.last().emit('op', op(1, { kind: 'comment', path: ['e2e4'], pos: ['e2e4'], leader: c.state.me,
         comment: { id: 'c1', path: ['e2e4'], text: 'gut', by: 'x', name: 'Ben', at: '2026-12-01T10:00:00Z' } }), 1);

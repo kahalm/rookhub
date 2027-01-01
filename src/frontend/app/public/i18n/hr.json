@@ -23,7 +23,8 @@
       "arrows": "Strelice i oznake",
       "moves": "Potezi",
       "comment": "Komentar",
-      "engine": "Engine i ocjena"
+      "engine": "Ocjena i strelice enginea",
+      "lines": "Varijante enginea"
     },
     "status": {
       "window": "Prezentacija traje i prati te",
@@ -38,7 +39,6 @@
     "release": "Pokaži rješenje",
     "freeze": "Zamrzni",
     "unfreeze": "Pokaži sada",
-    "stop": "Završi",
     "score": "Računaj zadatke",
     "scoringOn": "Zadaci se računaju kao inače.",
     "scoringOff": "Zadaci se trenutačno ne računaju.",

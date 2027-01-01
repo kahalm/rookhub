@@ -47,9 +47,12 @@ describe('Präsentation: Leiste, Dialog, Code', () => {
     setup();
     const f = TestBed.createComponent(PresentBarComponent), el = f.nativeElement as HTMLElement;
     f.detectChanges();
-    expect([...el.querySelectorAll('.show button')].map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'false', 'false', 'false']);
+    expect([...el.querySelectorAll('.show button')].map(b => b.getAttribute('aria-pressed'))).toEqual(['true', 'true', 'false', 'false', 'false', 'false']);
     el.querySelectorAll<HTMLElement>('.show button')[2].click();
     expect(present.setShow).toHaveBeenCalledWith({ moves: true });
+    el.querySelectorAll<HTMLElement>('.show button')[5].click();
+    expect(present.setShow).toHaveBeenCalledWith({ lines: true });
+    expect(el.querySelector('.stop')!.textContent).withContext('nicht mit „Raum beenden“ zu verwechseln').toContain('present.end');
     present.frozen.set(true); f.detectChanges();
     expect(el.querySelector('.freeze')!.getAttribute('aria-pressed')).toBe('true');
     expect(el.querySelector('[role=status]')!.textContent).toContain('present.status.frozen');

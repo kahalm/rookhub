@@ -20,7 +20,8 @@ QR-Adresse (`/present/connect#code=…`), die Kennung des Stroms wird in den Pro
 
 - **`PresentService`** (`shared/present/`): fragt die Seite im `router-outlet` alle 150 ms nach `presentView()` (`HasPresentation`) und schickt nur Änderungen. Eine Seite ohne Brett lässt das letzte Bild
   stehen. Die Kopplung liegt im `sessionStorage` und übersteht ein Neuladen; die Schalter „Publikum sieht“ im `localStorage`.
-- **`buildFrame`** entscheidet, was das Publikum bekommt: Brett immer, Titel, letzter Zug und Pfeile als Vorgabe, Züge, Kommentar und Engine nur zugeschaltet. Züge gehen nur bis zur gezeigten Stellung.
+- **`buildFrame`** entscheidet, was das Publikum bekommt: Brett immer, Titel, letzter Zug und Pfeile als Vorgabe, Züge, Kommentar, Bewertung (mit Engine-Pfeilen) und
+  Engine-Linien (bis zu fünf, mit Tiefe) nur zugeschaltet. Mit Linien entfällt die einzelne Bewertung: sie steht an der ersten. Züge gehen nur bis zur gezeigten Stellung.
 - **Zweites Fenster** (`WindowLink`): `BroadcastChannel`, kein Server, kein Konto. Schließt es jemand, endet die Präsentation.
 - **Anderer Bildschirm** (`ScreenLink`): immer nur ein Bild unterwegs, es zählt das neueste.
 - **`/present`**: Seite fürs Publikum. Mit Kennung im Anker das zweite Fenster, sonst zeigt sie Code und QR-Code. **`/present/connect`**: Ziel des QR-Codes; verbunden wird erst auf Knopfdruck, damit ein

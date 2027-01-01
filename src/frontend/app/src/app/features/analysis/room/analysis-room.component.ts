@@ -1044,9 +1044,11 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
     // Farben der Teilnehmer (`p0` …) kennt nur der Raum: fürs Publikum die nächste gewöhnliche.
     const plain = (brush?: string) => brush?.startsWith('p') ? { B: 'blue', R: 'red', G: 'green', Y: 'yellow' }[ROOM_PGN_COLORS[Number(brush.slice(1))]] : brush;
     const engine = (s: DrawShape) => !!s.brush?.startsWith('eng-');
+    const own = this.engineActive, shared = own ? null : this.sharedHere, lines = own ? this.displayLines : this.sharedLinesView;
     return treePresentView(this.root, this.current, {
       fen: this.boardFen, flipped: this.orientation === 'black', title: this.state.title, move: this.currentLabel, lastMove: this.lastMove,
-      comment: this.currentComments.map(c => c.text).join('\n'), evaluation: this.evalKnown && this.engineActive ? this.evalText : null,
+      comment: this.currentComments.map(c => c.text).join('\n'), evaluation: own ? this.evalKnown ? this.evalText : null : lines[0]?.evalText,
+      lines, depth: own ? this.depth : shared?.depth,
     }, [...this.shapes.filter(s => !engine(s)), ...this.userShapes].map(s => ({ ...s, brush: plain(s.brush) })),
     this.shapes.filter(engine).map(s => ({ ...s, brush: s.brush!.slice(4) })));
   }

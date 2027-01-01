@@ -724,6 +724,7 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
     return treePresentView(this.root, node, {
       fen: this.boardFen, flipped: this.orientation === 'black', title: this.headingText, move: node.parent ? numberedSan(node) : null, lastMove: this.lastMove,
       comment: node.comment, evaluation: this.evalKnown && !this.blind ? this.evalText : null,
+      lines: this.blind ? [] : this.displayLines, depth: this.depth,
     }, [...parseCalCsl(node.comment ?? ''), ...this.board?.drawn() ?? []], this.engineShapes);
   }
 

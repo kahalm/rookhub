@@ -121,6 +121,25 @@ public class PresentationHubTests
         Assert.EndsWith("event: end\ndata: {}\n\n", text);
     }
 
+    [Fact]
+    public void Frame_EngineLines_ReachTheScreen_AtMostFive()
+    {
+        var screen = _hub.Create()!;
+        var key = _hub.Pair(screen.Code, 7)!;
+        using var sub = _hub.Subscribe(screen.Id)!;
+        var frame = Frame("x");
+        frame.Depth = 21;
+        frame.Lines = [new() { Eval = "+0.30", San = "1. e4 e5" }];
+        bool Valid() => Validator.TryValidateObject(frame, new ValidationContext(frame), null, true);
+        Assert.True(Valid());
+        _hub.Show(key, 7, frame);
+        var evt = Next(sub)!;
+        Assert.Contains("\"san\":\"1. e4 e5\"", evt);
+        Assert.Contains("\"depth\":21", evt);
+        frame.Lines = Enumerable.Range(0, 6).Select(_ => new PresentationLine { Eval = "0.00", San = "1. e4" }).ToList();
+        Assert.False(Valid());
+    }
+
     [Theory]
     [InlineData("e2e4", "e2", true)]
     [InlineData("e2e9", "e2", false)]
