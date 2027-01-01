@@ -38,7 +38,11 @@ export class StaleBadgeComponent {
   /** Kurs aus einer PGN-Datei: RepCheck hilft dort nicht, die Datei muss neu hochgeladen werden. */
   readonly pgn = input(false);
 
+  /** Kurs, den man nicht verwaltet: neu holen oder hochladen ergäbe nur einen zweiten Kurs ohne den bisherigen Fortschritt. */
+  readonly foreign = input(false);
+
   get key(): string {
+    if (this.section === 'courses' && this.foreign()) return 'reprocess.itemNeedsReimport.coursesForeign';
     return this.section === 'courses' && this.pgn()
       ? 'reprocess.itemNeedsReimport.coursesPgn' : `reprocess.itemNeedsReimport.${this.section}`;
   }

@@ -1,5 +1,5 @@
 import { atWindowWidth } from '../testing/window-width';
-import { Component, signal } from '@angular/core';
+import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
@@ -8,6 +8,8 @@ import { BehaviorSubject, of, throwError } from 'rxjs';
 import { Router, RouterLink, provideRouter } from '@angular/router';
 import { TranslateService } from '@ngx-translate/core';
 import { NAV_DOCKED_CLASS, NAV_WIDTH_VAR, NavbarComponent } from './navbar.component';
+import { ShortcutService } from '../shared/shortcuts/shortcut.service';
+import { ShortcutId } from '../shared/shortcuts/shortcuts';
 import { AuthService } from '../core/auth.service';
 import { BRAND } from '../core/brand';
 import { CourseService } from '../features/courses/course.service';
@@ -236,12 +238,30 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
     return mouse;
   }
 
+  /** Das Tastatur-Symbol gibt es nur auf Seiten mit eigenen Tasten. */
+  function onPageWithKeys(fixture: ReturnType<typeof render>): void {
+    TestBed.inject(ShortcutService).page = { shortcuts: () => ['next'] };
+    TestBed.inject(ApplicationRef).tick();
+    fixture.detectChanges();
+  }
+
   for (const loggedIn of [true, false]) {
     it(`Tastenkürzel, ${loggedIn ? 'angemeldet' : 'Gast'}: Symbol in der Leiste öffnet die Übersicht, bis 768 px und ohne Maus fehlt es`, () => {
       const mouse = fakeMouse();
       const fixture = render({ loggedIn }), open = jasmine.createSpy('open');
       fixture.componentInstance.shortcutsClick.subscribe(open);
-      const icon = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-toolbar .shortcuts-icon')!;
+      const find = () => (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>('mat-toolbar .shortcuts-icon')!;
+      const service = TestBed.inject(ShortcutService), app = TestBed.inject(ApplicationRef);
+      const draw = () => { app.tick(); fixture.detectChanges(); };
+      expect(find()).withContext('Seite ohne Tasten').toBeNull();
+      let keys: ShortcutId[] = [];
+      service.page = { shortcuts: () => keys };
+      draw();
+      expect(getComputedStyle(find()).visibility).withContext('gerade wirkt nichts: nur der Platz').toBe('hidden');
+      keys = ['next'];
+      draw();
+      const icon = find();
+      expect(getComputedStyle(icon).visibility).toBe('visible');
       expect(icon.getAttribute('aria-label')).toBe('shortcuts.title (?)');
       icon.click();
       expect(open).toHaveBeenCalledTimes(1);
@@ -310,6 +330,7 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
   it('eingeloggt zeigt die Leiste genau 4 Icon-Buttons (Tastenkürzel, Vollbild, Glocke, Menü)', () => {
     fakeMouse();
     const fixture = render({ loggedIn: true, keys: ['dashboard', 'puzzles', 'analysis'] });
+    onPageWithKeys(fixture);
     const icons = (fixture.nativeElement as HTMLElement)
       .querySelectorAll('mat-toolbar button[mat-icon-button], mat-toolbar a[mat-icon-button]');
     // Headless-Chrome unterstützt Element-Vollbild → Vollbild-Icon zählt mit.
@@ -349,6 +370,7 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
   it('ausgeloggt: nur Puzzles/Analyse + ☰ + Login/Registrieren in der Leiste', () => {
     fakeMouse();
     const fixture = render({ loggedIn: false, keys: ['puzzles', 'analysis', 'help'] });
+    onPageWithKeys(fixture);
     const el: HTMLElement = fixture.nativeElement;
     const iconBtns = el.querySelectorAll('mat-toolbar button[mat-icon-button], mat-toolbar a[mat-icon-button]');
     expect(iconBtns.length).toBe(3);      // Tastenkürzel + Vollbild + ☰ — keine Icon-Reihe mehr
@@ -381,11 +403,11 @@ describe('NavbarComponent entrümpelte Toolbar (UI-Welle Navbar)', () => {
 
   it('ausgeloggt: Puzzles, Analyse, Anmelden und Registrieren sind Links mit href, keine Knöpfe', () => {
     const fixture = render({ loggedIn: false, keys: ['puzzles', 'analysis'] });
-    const hrefs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-toolbar a[mat-button], mat-toolbar a[mat-flat-button]'))
+    const hrefs = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('mat-toolbar a[mat-button], mat-toolbar a[mat-flat-button], mat-toolbar a[mat-stroked-button]'))
       .map(a => a.getAttribute('href'));
     // Anmelden/Registrieren tragen den Rücksprung als Query (UX-020, eigener Test unten) — hier zählt nur, dass es Links sind.
     expect(hrefs.map(h => h?.split('?')[0])).toEqual(['/puzzles', '/analysis', '/login', '/register']);
-    expect((fixture.nativeElement as HTMLElement).querySelectorAll('mat-toolbar button[mat-button], mat-toolbar button[mat-flat-button]').length).toBe(0);
+    expect((fixture.nativeElement as HTMLElement).querySelectorAll('mat-toolbar button[mat-button], mat-toolbar button[mat-flat-button], mat-toolbar button[mat-stroked-button]').length).toBe(0);
   });
 
   const openMenu = (fixture: ReturnType<typeof render>) => {

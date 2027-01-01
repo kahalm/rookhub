@@ -97,8 +97,51 @@ html.eink app-plan-orphans .orphan,
 html.eink app-plan-spot-card,
 html.eink app-plan-pin-tray .tray,
 html.eink app-plan-setups-view article,
-html.eink app-plan-piece-view .note { border: var(--eink-line) solid #000; }
+html.eink app-sheet-workbench .panel,
+html.eink app-repertoire-detail .side-panel,
+html.eink app-merged-tree :is(.draft-bar, .path-row, .move-box, .tree-panel, .lines-panel),
+html.eink app-plan-piece-view .note { border: var(--eink-line) solid #000; }   // ohne !important: .move-actions .draft-bar und .mobile .tree-panel bleiben rahmenlos
+html.eink app-repertoire-detail .side-panel { box-sizing: border-box; }
+html.eink app-merged-tree .move-box { background: var(--mat-sys-surface); }
+html.eink app-merged-tree .move-text { --rh-scroll-bg: var(--mat-sys-surface); }
+html.eink app-repertoire-lines .chapter-color { border: var(--eink-line) solid var(--mat-sys-outline); }
+// Brettkarte der Formular-Werkbank: schmal rahmenlos wie in sheet-workbench.component.scss, das Brett trägt seinen eigenen Rahmen.
+@container (max-width: 720px) { html.eink app-sheet-workbench .scan-board { border: 0; } }
 html.eink app-plan-piece-view .note { border-left-width: 4px; }
+// Live-Bretter (Turnierseite) samt Zugliste, Engine-Kasten der Partieansichten; die Karte im Vollbild bleibt randlos.
+html.eink :is(.lb-card:not(.lb-fs), .ls-moves, app-live-engine-panel .live) { border: var(--eink-line) solid var(--mat-sys-outline); }
+html.eink app-live-engine-panel .engine-icon { color: var(--mat-sys-on-surface); }
+// Turnierkalender: Ladefehler und Warnhinweise sind sonst nur blassrosa; im Monatsraster trennt die Linie die Tage des Monats
+// (sonst weiß auf weiß) von denen der Nachbarmonate, heute mit dickerem Rahmen.
+html.eink app-tournament-directory :is(.load-failed, .hint.warn) {
+  border: var(--eink-line) solid var(--mat-sys-outline);
+  background: var(--mat-sys-surface);
+}
+html.eink app-tournament-calendar .cal-cell { box-shadow: inset 0 0 0 1px var(--mat-sys-outline); }
+html.eink app-tournament-calendar .cal-cell.out-of-month { box-shadow: none; }
+html.eink app-tournament-calendar .cal-cell.today { outline: 3px solid var(--mat-sys-outline); outline-offset: -3px; }
+// Öffentliche Startseite: nachgebaute Karten (vorgerendert, kein mat-card).
+html.eink :is(.rh-landing-card, .rh-feature-cta, .rh-feature-shot img) { border: var(--eink-line) solid var(--mat-sys-outline); }
+// Kästen mit eigener Haarlinie im Komponentenstil — !important, weil die gekapselten Regeln spezifischer sind.
+html.eink :is(app-line-study-card .line-study, app-catalog .item-row, app-catalog .req-row, app-catalog .search-row,
+  .side-section > .review-slot, .side-section > .pr-slot, .side-section > .similar-slot, app-course-browse .line-list) {
+  border: var(--eink-line) solid var(--mat-sys-outline) !important;
+}
+// Kästen, die sich sonst über eine Tönung oder einen Schatten abheben: weiß mit Rahmen.
+html.eink :is(app-game-recap .recap, .reprocess-banner, app-course-detail .select-bar, app-dashboard .tile-controls,
+  app-remembered-lines .select-bar, app-help .help-toc summary, app-book-comment-block .ctx-comment,
+  app-endless-config .resume-banner, app-endless-config .timed-block, .filter-chip:not(.mat-mdc-chip), .hidden-chip) {
+  border: var(--eink-line) solid var(--mat-sys-outline) !important;
+  background: var(--mat-sys-surface) !important;
+  box-shadow: none !important;
+}
+html.eink app-book-comment-block .ctx-comment-text { --rh-scroll-bg: var(--mat-sys-surface) !important; }
+html.eink .hidden-chip::after { inset: -8px -2px; }   // Trefferfläche 44 px, gemessen ab der Innenkante des Rahmens
+html.eink app-master-games .result { border: 1px solid var(--mat-sys-outline); background: var(--mat-sys-surface); }
+// Zugliste der Partieseite: nur Farbe und Stärke — einspaltig hat sie bloß die obere Linie.
+html.eink app-shared-game .moves-section { border-color: var(--mat-sys-outline) !important; border-width: var(--eink-line) !important; }
+// Kopfleiste der Kalkulation: Innenschatten statt Rahmen, die Bretthöhe rechnet mit genau 40 px Leistenhöhe.
+html.eink .calc-bar { background: var(--mat-sys-surface); box-shadow: inset 0 0 0 var(--eink-line) var(--mat-sys-outline); }
 // Lernkarte (d15-rk-eink-lernkarte-rahmen): Rahmen in Schriftfarbe, weil das Karten-Vollbild auch im Modus dunkel bleibt.
 html.eink .fc-flip-face {
   border: var(--eink-line) solid currentColor !important;
@@ -142,7 +185,15 @@ html.eink :is(.sm-choice, .cg-option, .cs-chip, app-tree-scope-dialog .option, a
 }
 // Wahl-Pillen und eigene Knöpfe am Analysebrett (d15-rk-eink-zug-pillen-haarlinie, d15-rk-eink-markierdialog-gesperrt-blass);
 // gesperrt wie jeder Rahmenknopf.
-html.eink :is(app-move-compare-dialog .mv, app-position-games .pg-chip, .mn-add) { border: var(--eink-line) solid #000 !important; }
+html.eink :is(app-move-compare-dialog .mv, app-position-games .pg-chip, .mn-add, .mn-chip, .mn-input, .mn-text,
+  app-opening-explorer .chip, .calc-sym, .calc-comment-row input, app-room-notes-card .glyph, app-room-notes-card .write input,
+  .eb-chip, .wd-chip--add, app-endless-config .theme-preset-chip, app-tablebase-panel .move) {
+  border: var(--eink-line) solid var(--mat-sys-outline) !important;   // durchgezogen auch statt gestrichelt (.mn-chip.other, .eb-tags-more): gestrichelt heißt „gesperrt“
+}
+html.eink app-endless-config .theme-preset-chip:not(.active):hover { background: var(--mat-sys-surface); }
+html.eink :is(app-endless-config .theme-preset-chip, app-tablebase-panel .move, button.mn-chip, app-opening-explorer .chip,
+  app-move-compare-dialog .mv)::after { inset: -6px -2px; }   // Trefferfläche 44 px ab der Innenkante
+html.eink app-tablebase-panel .move { background: var(--mat-sys-surface); }
 html.eink :is(app-move-compare-dialog .mv, .mn-add):disabled {
   opacity: 1;
   color: #333;
@@ -152,6 +203,8 @@ html.eink :focus-visible {
   outline: 3px solid #000 !important;
   outline-offset: 2px;
 }
+// Menüeinträge füllen das rollende Menü in voller Breite, das alles außerhalb abschneidet: Rahmen nach innen.
+html.eink .mat-mdc-menu-item:focus-visible { outline-offset: -3px; }
 // d5-rk-eink-fokus-doppelrahmen / d5-rk-eink-login-feld-schwarzer-block: im Material-Formularfeld traf die Regel darüber
 // auch das Eingabeelement — innen ein 3-px-Balken, außen der blaue Feldrahmen, die schwebende Beschriftung angeschnitten.
 // Dort ist der Feldrahmen selbst der EINE Fokusrahmen: 3 px schwarz, Beschriftung schwarz. Knöpfe im Feld (Passwort
@@ -165,6 +218,14 @@ html.eink {
   --mat-form-field-outlined-focus-outline-color: #000;
   --mat-form-field-outlined-focus-label-text-color: #000;
 }
+// Fehlerhaftes Feld: in Graustufen ist das Dunkelrot fast schwarz — dicker Rahmen (im Fokus noch eine Stufe mehr) und ein
+// Warnzeichen vor dem Text (\FE0E: als Schriftzeichen, nicht als Emoji; der leere Alternativtext hält es aus der Ansage).
+html.eink .mat-mdc-form-field.mat-form-field-invalid {
+  --mat-form-field-outlined-outline-width: 3px;
+  --mat-form-field-outlined-focus-outline-width: 5px;
+}
+html.eink .mat-mdc-form-field-error { font-weight: 700; }
+html.eink .mat-mdc-form-field-error::before { content: '\26A0\FE0E\00A0' / ''; }
 // Ganze Kachel klickbar (_tile.scss, DESIGN 5.2): der EINE Fokusrahmen sitzt an der Kachel (3 px schwarz), das Hauptziel
 // darin zeigt keinen zweiten; beim Überfahren/Drücken keine Tönung (helle Grautöne tragen auf E-Ink nichts, 3.6).
 @supports selector(:has(*)) {
@@ -182,12 +243,24 @@ html.eink [aria-selected='true'] {
 // d5-rk-edit-umschalter-schwarz-gefuellt: die Segmente der Formular-Werkbank („Ersetzen | Davor einfügen“, Seiten, Fotos)
 // füllen „gewählt“ schwarz — im Modus wie jeder Umschalter weiß mit dem Innenrahmen darüber.
 html.eink app-sheet-workbench .seg button[aria-pressed='true'],
-html.eink app-opening-explorer .chip[aria-pressed='true'] {
-  background: #fff !important;
-  color: #000 !important;
+html.eink app-opening-explorer .chip[aria-pressed='true'],
+html.eink button.mn-chip[aria-pressed='true'] {
+  background: var(--mat-sys-surface) !important;
+  color: var(--mat-sys-on-surface) !important;
 }
 // Platz zwischen dem 3-px-Innenrahmen und der Schrift (d15-rk-eink-explorer-chips-innenrahmen).
-html.eink app-opening-explorer .chip { padding: 6px 12px; }
+html.eink app-opening-explorer .chip,
+html.eink button.mn-chip { padding: 6px 12px; }
+// Ergebnis-Reiter am Analysebrett: aria-selected trägt der innere Knopf, die sichtbare Reiterfläche mit dem × ist sein
+// Elternelement — der Innenrahmen gehört an die Fläche.
+html.eink .plt-tab-label[aria-selected='true'] { box-shadow: none; font-weight: 700 !important; }
+html.eink .plt-tab-on { background: var(--mat-sys-surface); border-color: transparent; box-shadow: inset 0 0 0 3px var(--mat-sys-outline); }
+// Linienliste beim Durchsehen: aria-current="true" steht am inneren Knopf, gerahmt wird die Zeile.
+html.eink app-course-browse .line-row.active { background: var(--mat-sys-surface); box-shadow: inset 0 0 0 3px var(--mat-sys-outline); }
+html.eink app-course-browse .line-row.active .line-item { font-weight: 700 !important; }
+html.eink app-course-browse .chapter-toggle { border-top-color: var(--mat-sys-outline); }
+html.eink app-course-browse :is(.line-action, .line-idx, .info-badge) { opacity: 1 !important; }
+html.eink app-course-browse :is(.chapter-head, .line-idx, .info-badge) { color: var(--mat-sys-on-surface-variant); }
 // d4-rk-segment-innenrahmen-abgeschnitten: die Gruppe ist eine Pille mit overflow hidden, die einzelnen Segmente sind
 // eckig — der Innenrahmen des gewählten End-Segments wurde in der Rundung abgeschnitten. Die End-Segmente übernehmen die
 // Rundung der Gruppe, der Innenrahmen folgt ihr.
@@ -235,17 +308,187 @@ html.eink .mat-mdc-icon-button:is(:disabled, [aria-disabled="true"]) {
   outline: var(--eink-line) dashed #333;
   outline-offset: -4px;
 }
+// Gesperrte Menüeinträge ebenso: Material dämpft sie auf 38 % Deckkraft.
+html.eink .mat-mdc-menu-item:is([disabled], [aria-disabled="true"]) {
+  opacity: 1;
+  outline: var(--eink-line) dashed var(--mat-sys-on-surface-variant);
+  outline-offset: -4px;
+}
+html.eink .mat-mdc-menu-item:is([disabled], [aria-disabled="true"]) :is(.mat-mdc-menu-item-text, mat-icon, .mat-mdc-menu-submenu-icon) {
+  color: var(--mat-sys-on-surface-variant);
+}
 // Partieseite: „Zum Anfang“/„Zum Ende“ sind sonst per Deckkraft gedämpft; im Modus so stark wie die Knöpfe daneben (d15).
 html.eink .nav :is(.nav-start, .nav-end) { opacity: 1 !important; }
+// „Zug zurück“/„Zug vor“ daneben sind sonst nur graue Flächen: weiß, bedienbar mit durchgezogenem Umriss (Maße gleich),
+// gesperrt mit dem gestrichelten von oben.
+html.eink app-shared-game .nav :is(.nav-prev, .nav-next) { background: var(--mat-sys-surface) !important; }
+html.eink app-shared-game .nav :is(.nav-prev, .nav-next):not(:disabled):not([aria-disabled="true"]):not(:focus-visible) {
+  outline: var(--eink-line) solid var(--mat-sys-outline);
+  outline-offset: -2px;
+}
+// Formular-Werkbank: derselbe Umriss nach innen, der Rahmen bleibt als Platz stehen.
+html.eink app-sheet-workbench .btn-sec:disabled {
+  color: var(--mat-sys-on-surface-variant);
+  border-color: transparent;
+  outline: var(--eink-line) dashed var(--mat-sys-on-surface-variant);
+  outline-offset: -2px;
+}
+// Ablage für PGN-Dateien: gestrichelt heißt „gesperrt“, frei ist sie durchgezogen.
+html.eink app-repertoire-edit .upload-area { border: var(--eink-line) solid var(--mat-sys-outline) !important; }
+html.eink app-repertoire-edit .upload-area.dragover { box-shadow: inset 0 0 0 3px var(--mat-sys-outline); }
+html.eink app-repertoire-edit .upload-area.disabled {
+  border: var(--eink-line) dashed var(--mat-sys-on-surface-variant) !important;
+  opacity: 1;
+}
+html.eink app-repertoire-edit .upload-area.disabled,
+html.eink app-repertoire-edit .upload-area.disabled mat-icon { color: var(--mat-sys-on-surface-variant); }
+// Gesperrter Schalter: weiße Bahn mit gestricheltem Umriss, Griff deckend — seine Lage zeigt an/aus.
+html.eink .mat-mdc-slide-toggle {
+  --mat-slide-toggle-disabled-track-opacity: 1;
+  --mat-slide-toggle-disabled-unselected-track-color: var(--mat-sys-surface);
+  --mat-slide-toggle-disabled-selected-track-color: var(--mat-sys-surface);
+  --mat-slide-toggle-disabled-unselected-track-outline-color: var(--mat-sys-on-surface-variant);
+  --mat-slide-toggle-disabled-unselected-handle-color: var(--mat-sys-on-surface-variant);
+  --mat-slide-toggle-disabled-selected-handle-color: var(--mat-sys-on-surface-variant);
+  --mat-slide-toggle-disabled-unselected-handle-opacity: 1;
+  --mat-slide-toggle-disabled-unselected-icon-opacity: 1;
+  --mat-slide-toggle-disabled-selected-icon-opacity: 1;
+  --mat-slide-toggle-disabled-unselected-icon-color: var(--mat-sys-surface);
+  --mat-slide-toggle-disabled-selected-icon-color: var(--mat-sys-surface);
+  --mat-slide-toggle-disabled-label-text-color: var(--mat-sys-on-surface-variant);
+}
+html.eink .mdc-switch--disabled .mdc-switch__track::before,
+html.eink .mdc-switch--disabled .mdc-switch__track::after { border-style: dashed; }
 // Pfeile der Jahresrückblick-Bühne (eigene Knöpfe auf Schwarz): Umriss in ihrer Schriftfarbe.
 html.eink app-slide-deck :is(.step, .edge):disabled {
-  opacity: 1;
+  color: var(--yr-accent);
+  border-color: transparent;
   outline: var(--eink-line) dashed currentColor;
   outline-offset: -4px;
 }
+// Folienleiste des Jahresrückblicks: gesehen schwarz gefüllt, offen weiß mit Umriss. Die schwarze Bühne hat eigene Punkte.
+html.eink app-slide-deck:not(.stage) .segment::before {
+  inset: 8px 0;
+  background: var(--mat-sys-surface);
+  outline: 1px solid var(--mat-sys-outline);
+  outline-offset: -1px;
+}
+html.eink app-slide-deck:not(.stage) .segment.seen::before { background: var(--mat-sys-outline); }
 html.eink .mdc-tab-indicator__content--underline { border-top-width: 4px !important; border-color: #000 !important; }
 html.eink mat-divider,
 html.eink .mat-divider { border-top-width: var(--eink-line) !important; border-top-color: #000 !important; }
+
+// ── Weiterscroll-Hinweis: harte schwarze Kante statt Verlauf ──────────────────────────────────────────────────────
+// Wie in styles.scss skriptlos: die Deckfläche (local) wandert mit dem Inhalt und verdeckt die Kante (scroll) am Ende; sie
+// steht 1 px über, sonst bliebe durch Rundung eine Pixelzeile stehen. !important: auch die Nachbauten in den Komponenten.
+html.eink .rh-scroll-hint { --rh-scroll-bg: var(--mat-dialog-container-color, var(--mat-sys-surface)); }
+html.eink .tm-group-list { --rh-scroll-bg: var(--mat-sys-surface); }   // Popup-Fläche der Turnierkarte
+// Kästen, deren Rand sonst per Maske weich ausblendet: ohne Maske, dafür dieselbe Kante.
+html.eink :is(app-help .help-toc.more, app-game-analysis-detail .moves.more, .group-switch) {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+// Gruppen-Umschalter der Turnierseite: eine gefüllte Wahl läge über der Kante, sie ist am Innenrahmen zu erkennen.
+html.eink .group-switch .mat-button-toggle-checked { background: transparent; }
+html.eink :is(.rh-scroll-hint, .rh-scroll-hint-y, app-help .help-toc.more, app-game-analysis-detail .moves.more, app-shared-game .moves-section, .side-panel--fit, app-training-lesson .seg-list,
+  .ctx-comment-long .ctx-comment-text, .ab-scroll, .tm-group-list) {
+  background-image:
+    linear-gradient(var(--rh-scroll-bg, var(--mat-sys-surface)), var(--rh-scroll-bg, var(--mat-sys-surface))),
+    linear-gradient(var(--mat-sys-outline), var(--mat-sys-outline)) !important;
+  background-position: center bottom -1px, center bottom !important;
+  background-size: calc(100% + 2px) 6px, 100% 4px !important;
+  background-repeat: no-repeat !important;
+  background-attachment: local, scroll !important;
+}
+// Die Kante oben ist Hintergrund, die angeschnittene Textzeile lief darüber und sah durchgestrichen aus. In Kästen mit
+// Fließtext liegt sie darum samt 2 px Weiß auch VOR dem Text: ::before klebt am unteren Rand und endet unter dem Inhalt, dort
+// (in den mindestens 6 px Polster) verdeckt sie ::after. Chrome rechnet `top` innerhalb des Polsters, `--rh-scroll-pad` nennt
+// darum das untere Polster, wo es nicht 6 px ist. `--rh-scroll-gap` = Abstand der Kinder, wo der Kasten ein Flex ist;
+// `--rh-scroll-inset` = seitliches Polster, über das Kante und Abdeckung hinausreichen; `--rh-scroll-edge` = Dicke der Kante.
+// Was der Inhalt unten mehr Polster hat als sonst (4 px), fehlt oben an der Knopfzeile: der Dialog bleibt gleich hoch.
+html.eink {
+  --mat-dialog-with-actions-content-padding: 20px 24px 6px;
+  --mat-dialog-actions-padding: 14px 24px 16px;
+}
+html.eink :is(.mat-mdc-dialog-content.rh-scroll-hint, .changelog-content.rh-scroll-hint, .comment-box.rh-scroll-hint-y,
+  .ctx-comment-long .ctx-comment-text, .tm-group-list, .ab-scroll) {
+  &::before,
+  &::after {
+    content: '';
+    display: block;
+    flex: none;
+    height: 6px;
+    box-sizing: border-box;
+    background: var(--rh-scroll-bg, var(--mat-sys-surface));
+    pointer-events: none;
+  }
+  &::before {
+    position: sticky;
+    top: calc(100% + var(--rh-scroll-pad, 6px) - 6px);
+    z-index: 3;
+    margin: 0 calc(0px - var(--rh-scroll-inset, 0px)) calc(-6px - var(--rh-scroll-gap, 0px));
+    border-bottom: var(--rh-scroll-edge, 4px) solid var(--mat-sys-outline);
+  }
+  &::after {
+    position: relative;
+    z-index: 4;
+    margin: calc(0px - var(--rh-scroll-gap, 0px)) calc(0px - var(--rh-scroll-inset, 0px)) -6px;
+    box-shadow: 0 1px 0 var(--rh-scroll-bg, var(--mat-sys-surface));   // gegen eine stehende Pixelzeile bei gebrochener Höhe
+  }
+}
+// Dialoginhalt und rollende Listen: die Kante kommt allein von ::before. Als Hintergrund blieb am Ende durch Rundung eine
+// Haarlinie unter der Abdeckung stehen, in Dialogen nur noch links und rechts als Stummel.
+html.eink :is(.tm-group-list, .ab-scroll) { background-image: none !important; }
+@media (min-width: 320px) {
+  html.eink .mat-mdc-dialog-content.rh-scroll-hint { --rh-scroll-inset: 24px; }
+  html.eink .mat-mdc-dialog-content.rh-scroll-hint:not(.mp-edit) { background-image: none !important; }
+  html.eink app-endgame-guide-dialog .mat-mdc-dialog-content.rh-scroll-hint { --rh-scroll-inset: 16px; }
+}
+// Trennlinie über der Knopfzeile, von Rahmen zu Rahmen: 1 px am oberen Rand der Knopfzeile selbst (Material hält den Rand
+// durchsichtig frei). Solange noch etwas kommt, ergibt sie mit 3 px Kante darüber die 4 px. Die Endspiel-Anleitung hat ihre
+// Knöpfe im niedrigen Fenster oben.
+html.eink .mat-mdc-dialog-panel:not(.endgame-guide-panel) .mat-mdc-dialog-content.rh-scroll-hint + .mat-mdc-dialog-actions {
+  border-top-color: var(--mat-sys-outline);
+}
+html.eink .mat-mdc-dialog-panel:not(.endgame-guide-panel) .mat-mdc-dialog-content.rh-scroll-hint:has(+ .mat-mdc-dialog-actions) { --rh-scroll-edge: 3px; }
+// Rollende Listen im Karten-Popup und in „Bretter hinzufügen“: Platz für die Abdeckung unter der letzten Zeile, gleich hoch.
+html.eink :is(.tm-group-list, .ab-scroll) { box-sizing: border-box; padding-bottom: 6px; isolation: isolate; }
+html.eink .ab-scroll { --rh-scroll-inset: 0px; --rh-scroll-pad: 6px; --rh-scroll-edge: 4px; }   // nicht die Werte des Dialogs darum erben
+html.eink .tm-group-list { --rh-scroll-gap: 2px; }
+// Unter 320 px rollt der Dialog als Ganzes (_narrow.scss), der Inhalt hat dort keinen eigenen unteren Rand.
+@media (max-width: 319.98px) {
+  html.eink .mat-mdc-dialog-content.rh-scroll-hint::before,
+  html.eink .mat-mdc-dialog-content.rh-scroll-hint::after { display: none; }
+}
+// „+“-Fenster von LeagueHub beim Bearbeiten quer: der Inhalt ist ein Raster, dort bleibt die Kante im Hintergrund.
+@media (min-width: 641px) and (max-height: 560px) {
+  html.eink .mat-mdc-dialog-content.rh-scroll-hint.mp-edit::before,
+  html.eink .mat-mdc-dialog-content.rh-scroll-hint.mp-edit::after { display: none; }
+}
+html.eink .mat-mdc-dialog-container:not(.mat-mdc-dialog-container-with-actions) .rh-scroll-hint { --rh-scroll-pad: 20px; }
+html.eink .changelog-content.rh-scroll-hint { --rh-scroll-pad: 24px; }
+html.eink .comment-box.rh-scroll-hint-y { --rh-scroll-pad: 12px; }
+html.eink app-reading-view.phone .comment-box.rh-scroll-hint-y { --rh-scroll-pad: 10px; }
+html.eink app-ebook-edit-dialog .rh-scroll-hint { --rh-scroll-gap: 4px; }
+html.eink app-woodpecker-stats-dialog .rh-scroll-hint { --rh-scroll-gap: 10px; }
+html.eink :is(app-track-player-dialog, app-missing-tournament-dialog, app-elo-calculator-dialog) .rh-scroll-hint { --rh-scroll-gap: 0.75rem; }
+html.eink app-search-profile-dialog .rh-scroll-hint { --rh-scroll-gap: 1rem; }
+html.eink app-report-entry-dialog .rh-scroll-hint { --rh-scroll-gap: 1.25rem; }
+html.eink .ctx-comment-long .ctx-comment-text { --rh-scroll-gap: 0.4rem; padding-bottom: 6px; }
+// Einspaltig genau fünf ganze Zeilen (0,92em × 1,4), damit die Kante anfangs zwischen zwei Zeilen liegt.
+html.eink .ctx-comment-long:not(.ctx-comment-fit) .ctx-comment-text { box-sizing: content-box; max-height: calc(5 * 1.288em) !important; }
+html.eink .ctx-comment-fit.ctx-comment-long .ctx-comment-text { box-sizing: border-box; }
+html.eink :is(.rh-scroll-hint-x, .group-switch) {
+  background-image:
+    linear-gradient(var(--rh-scroll-bg, var(--mat-sys-surface)), var(--rh-scroll-bg, var(--mat-sys-surface))),
+    linear-gradient(var(--rh-scroll-bg, var(--mat-sys-surface)), var(--rh-scroll-bg, var(--mat-sys-surface))),
+    linear-gradient(var(--mat-sys-outline), var(--mat-sys-outline)),
+    linear-gradient(var(--mat-sys-outline), var(--mat-sys-outline)) !important;
+  background-position: left -1px center, right -1px center, left center, right center !important;
+  background-size: 6px calc(100% + 2px), 6px calc(100% + 2px), 4px 100%, 4px 100% !important;
+  background-repeat: no-repeat !important;
+  background-attachment: local, local, scroll, scroll !important;
+}
 
 // ── Ruhige Ladeanzeigen ──────────────────────────────────────────────────────────────────────────────────────────
 // Unbestimmter Kreis: stehender gepunkteter Ring statt Drehung (bestimmte Kreise zeigen ihren Wert wie gehabt).
@@ -296,7 +539,7 @@ html.eink .cg-wrap cg-container { box-shadow: 0 0 0 calc(2px * var(--rh-ui-zoom,
 // CSS schlägt das fill-Attribut (d3-rk-eink-flashcards-brett-farbig). Rahmen wie cg-container.
 html.eink app-flashcard-board .fb-l { fill: #fff; }
 html.eink app-flashcard-board .fb-d { fill: #a3a3a3; }
-html.eink app-flashcard-board svg { outline: 2px solid #000; }
+html.eink app-flashcard-board svg:not(.fb-coords) { outline: 2px solid #000; }   // mit Koordinaten: Rahmen am Brett, siehe Dateiende
 // Brett-Vorschau in „Brett & Figuren“ und den Puzzle-Einstellungen: dieselben Felder, die das Brett im Modus zeigt.
 html.eink .blf-sq.blf-l { background-color: #fff !important; }
 html.eink .blf-sq.blf-d { background-color: #a3a3a3 !important; }
@@ -329,15 +572,21 @@ html.eink .cg-wrap .cg-shapes,
 html.eink .cg-wrap .cg-shapes g,
 html.eink .cg-wrap .cg-shapes line,
 html.eink .cg-wrap .cg-shapes circle { opacity: 1 !important; }
+// Kreise der Pläne schwarz: das Orange hat auf den dunklen Feldern dieselbe Helligkeit wie das Feld.
+html.eink :is(app-plan-setups-view, app-plan-pin-tray, app-plan-piece-view) .cg-wrap .cg-shapes circle { stroke: var(--mat-sys-outline); }
+// Umwandlungs-Auswahl: kein Schleier (er macht weiße Felder so grau wie die dunklen), dafür ein Rahmen nach innen.
+html.eink .promotion-backdrop { background: transparent; }
+html.eink .promotion-choices { background: var(--mat-sys-surface); outline: var(--eink-line) solid var(--mat-sys-outline); outline-offset: -2px; }
+html.eink .promotion-piece:hover { background: var(--mat-sys-surface); }
 // d5-rk-analyse-pfeile-nur-farbe: Pfeil-Nummern (chessground-Beschriftung, weißer Rand) schwarz statt farbig getönt —
 // die weiße Ziffer bleibt auf jedem Pfeil lesbar. Die Marken der Linienliste schwarz umrandet mit schwarzer Ziffer.
 html.eink .cg-wrap .cg-custom-svgs circle[stroke="white"] { fill: #000 !important; fill-opacity: 1 !important; }
 html.eink .line-mark { background: #fff !important; color: #000 !important; box-shadow: 0 0 0 2px #000 !important; }
 // Gezogene Figur ohne halbe Deckkraft am Startfeld (Geisterbild).
 html.eink .cg-wrap piece.ghost { opacity: 0 !important; }
-// Kleine Bretter (200 bis unter 300 px) ohne Koordinaten: ohne Grautöne sind 9 px neben der Figur nicht zu lesen
-// (d15-rk-koordinaten-kleine-bretter); wo der Text Felder nennt, bleiben sie wie auf Mini-Brettern.
-html.eink .cg-wrap.cg-small coords { display: var(--rh-mini-coords, none); }
+// Bretter unter 340 px (Klasse aus markSmallBoard) ohne Koordinaten: ohne Grautöne sind sie neben der Figur nicht zu lesen
+// (d16-rk-eink-koordinaten-brett-306px); wo der Text Felder nennt, bleiben sie wie auf Mini-Brettern.
+html.eink .cg-wrap.cg-eink-bare coords { display: var(--rh-mini-coords, none); }
 // Koordinaten: schwarz mit weißem Hof auf beiden Feldfarben (≈ 8:1 auf dem Grau).
 html.eink .cg-wrap coords coord {
   color: #000 !important;
@@ -362,12 +611,29 @@ html.eink .pv-zone--active { animation: none !important; border-color: transpare
 // Komponentenregeln (puzzle/book-puzzle/endless-puzzle).
 html.eink .board-hint,
 html.eink .board-hint-tomove { color: var(--mat-sys-on-surface-variant); }
+// Ebenso Leerzustände und Nebentexte, die aus --rh-ink gemischt oder per Deckkraft gedämpft sind: Kurskarten, Kursseite,
+// Katalog, Filterzahlen der E-Books, Freunde und Revanche.
+html.eink :is(.empty-state, .overview-card-meta, .eb-chip-count,
+  app-course-card .progress-label, app-course-card .chapters-toggle, app-course-card .chapter-label, app-course-card .chapter-info-count,
+  app-course-detail .progress-note, app-course-detail .meta dt, app-chapter-row .chapter-counts,
+  app-catalog .item-owner, app-catalog .item-video,
+  app-friend-revenge .hint, app-friend-revenge .themes, app-friend-revenge .fail,
+  app-friends .chess-identities, app-friends .themes, app-friends .when, app-friends .status:not(.solved):not(.failed)) {
+  color: var(--mat-sys-on-surface-variant);
+  opacity: 1 !important;
+}
+
+// Hilfe-Symbol (?): sonst 55 % der Textfarbe, im gedämpften Hinweissatz also nur rund 30 %.
+html.eink app-help-hint .hh-btn { opacity: 1; color: var(--mat-sys-on-surface-variant); }
 
 // ── Tipp-Knopf unter dem Puzzle-Brett ────────────────────────────────────────────────────────────────────────────
 // d5-rk-eink-tipp-farbe: Fläche, Rand und Glühbirne sind in den drei Lösern (puzzle/book-puzzle/endless-puzzle) fest
 // bernsteinfarben — im Modus weiß mit schwarzem Rahmen, die Glühbirne in `--rh-hint` (die Bedeutung trägt das Symbol).
 html.eink .board-hint-tip,
-html.eink .board-hint-tip:active {
+html.eink .board-hint-tip:active,
+html.eink .board-hint-show,
+html.eink .board-hint-show:active,
+html.eink .board-hint-flag {
   background: #fff !important;
   border: var(--eink-line) solid #000 !important;
   color: #000 !important;
@@ -379,8 +645,296 @@ html.eink .board-hint-tip mat-icon { color: var(--rh-hint) !important; }
 // Brett bekommt einen Rahmen statt der Akzentfläche; Varianten bleiben kursiv, aber in lesbarem Sekundärtext.
 html.eink .summary-text .gt-mv.gt-good,
 html.eink .summary-text .gt-mv.gt-bad { color: var(--mat-sys-on-surface) !important; }
+// Zug-Pillen der Pläne: Umriss statt blasser Fläche.
+html.eink app-plan-setups-view .distinct,
+html.eink :is(app-plan-spot-card, app-plan-pin-tray) .hit {
+  background: var(--mat-sys-surface);
+  outline: var(--eink-line) solid var(--mat-sys-outline);
+  outline-offset: -1px;
+}
 html.eink .summary-text .gt-mv.gt-on {
   background: var(--mat-sys-surface) !important;
   color: var(--mat-sys-on-surface) !important;
   outline: var(--eink-line) solid var(--mat-sys-on-surface) !important;
 }
+
+// ── d16 Streifen-Nachrunde, Bereich repertoire ───────────────────────────────────────────────────────────────────
+// Kästen, die sonst nur getönt sind oder eine Haarlinie haben. Der Lernkasten in der Aufgabenzeile des Trainers ist absichtlich rahmenlos.
+html.eink app-repertoire-trainer .feedback:not(.side-task > .learn),
+html.eink :is(app-plan-rule, app-plan-own-rule .box, app-repertoire-edit .lock-note, app-shared-reconstruction .moves-section, app-shared-reconstruction .gap-row,
+  app-mistakes-trainer, app-endless-result .review-list) {
+  border: var(--eink-line) solid var(--mat-sys-outline) !important;   // durchgezogen auch statt gestrichelt (.gap-row)
+  background: var(--mat-sys-surface) !important;
+}
+html.eink :is(app-plan-rule, app-plan-own-rule .box) { border-left-width: 4px !important; }
+// Trennlinien zwischen Listeneinträgen und unter Tabellenköpfen: Breite bleibt, Farbe schwarz.
+html.eink :is(app-repertoire-lines .course-bar, app-repertoire-lines .chapter-block, app-repertoire-lines .line-item,
+  app-repertoire-holes .settings, app-repertoire-holes .hole, app-plan-compare-view th, app-plan-compare-view td,
+  app-games-list .row, app-endless-result .review-item, app-weekly-list .lb-table th, app-weekly-list .lb-table td) {
+  border-color: var(--mat-sys-outline) !important;
+}
+// Die letzte Linie läge sonst am Rahmen des Kastens und machte ihn unten dicker.
+html.eink .side-panel--fit app-repertoire-lines .chapter-block:last-child { border-bottom-color: transparent !important; }
+html.eink :is(app-repertoire-lines .chapter-head, app-repertoire-lines .chapter-count, app-endless-result .review-failed,
+  app-repertoire-holes .hole:hover) { background: var(--mat-sys-surface) !important; }
+// Etiketten: Umriss nach innen statt Tönung, die Maße bleiben.
+html.eink :is(app-repertoire-holes .side-chip, app-repertoire-lines .sr-badge) {
+  background: var(--mat-sys-surface) !important;
+  outline: 1px solid var(--mat-sys-outline);
+  outline-offset: -1px;
+}
+// Gewählt: gewählter Treffer des Lochfinders, aktueller Zug und aktuelle Stellung der geteilten Rekonstruktion.
+html.eink :is(app-repertoire-holes .hole.sel, app-shared-reconstruction .move.current, app-shared-reconstruction .pos-row.current) {
+  background: var(--mat-sys-surface) !important;
+  box-shadow: inset 0 0 0 3px var(--mat-sys-outline);
+  font-weight: 700 !important;
+}
+html.eink app-shared-reconstruction .move { padding-block: 4px; }   // Luft zum Innenrahmen, an jedem Zug: nichts springt beim Blättern
+html.eink app-shared-reconstruction .pos-row { padding: 5px 7px; }
+// Native Kästchen malt der Browser mit feinem grauem Rand: Umriss darüber, Maße und Häkchen bleiben. Material legt sein
+// unsichtbares Kästchen über ein eigenes.
+html.eink input[type='checkbox']:not(.mdc-checkbox__native-control):not(:focus-visible) {
+  outline: var(--eink-line) solid var(--mat-sys-outline);
+  outline-offset: -1px;
+  border-radius: 3px;
+}
+html.eink app-plan-piece-view .later li {
+  background: var(--mat-sys-surface) !important;
+  outline: var(--eink-line) solid var(--mat-sys-outline);
+  outline-offset: -1px;
+}
+// Pfeile der Pläne: beide Arten schwarz, die späteren Züge (Pinsel „yellow“) gestrichelt.
+html.eink app-plan-piece-view .cg-shapes line { stroke: var(--mat-sys-outline); }
+html.eink app-plan-piece-view .cg-shapes marker path { fill: var(--mat-sys-outline); }
+html.eink app-plan-piece-view .cg-shapes line[marker-end*='arrowhead-y'] { stroke-dasharray: 0.16 0.12; stroke-linecap: butt; }
+// Nebentexte in #333 und deckend. `.opt-n` steht auch in der Auswahlliste, also außerhalb der Seite.
+html.eink :is(app-repertoire-detail .filter-hint, app-repertoire-detail .filter-count, app-repertoire-detail .tree-board-hint,
+  app-repertoire-lines .chapter-count, app-repertoire-lines .line-opening, app-repertoire-lines .line-summary, .mat-mdc-menu-panel .menu-label,
+  app-repertoire-holes .summary, app-repertoire-holes .note:not(.warn), app-repertoire-holes .intro, app-repertoire-holes .freq,
+  app-repertoire-holes .hole-path, app-repertoire-holes .hole-meta,
+  .opt-n, app-repertoire-plans .sub, app-repertoire-plans .facts, app-repertoire-plans .level-end,
+  app-plan-rules-view .n, app-plan-rules-view .desc, app-plan-rules-view .none, app-plan-saved-list .n, app-plan-saved-list .none,
+  app-plan-rule .stat, app-plan-rule .suggested, app-plan-rule-reasons .n, app-plan-rule-spots .some, app-plan-own-rule .hint,
+  app-plan-piece-view .hint, app-plan-piece-view .meta, app-plan-piece-view .note > span,
+  app-plan-setups-view .desc, app-plan-setups-view .n, app-plan-setups-view .label,
+  app-plan-spot-card .lead, app-plan-spot-card .foot, app-plan-pin-tray .hint,
+  app-plan-compare-view .hint, app-plan-compare-view thead th:first-child, app-plan-compare-view .lo, app-plan-compare-view .self,
+  app-mistakes-trainer .evals, app-mistakes-trainer .cost, app-mistakes-trainer .game,
+  app-shared-reconstruction .meta, app-shared-reconstruction .muted, app-shared-reconstruction .no, app-shared-reconstruction .gap-icon,
+  app-endless-result .gameover-stat mat-icon, app-endless-result .go-label, app-endless-result .review-title, app-endless-result .review-number,
+  app-weekly-list .intro, app-weekly-list .wp-desc, app-weekly-list .wp-sched, app-weekly-list .wp-slash, app-weekly-list .wp-pct,
+  app-weekly-list .wp-time, app-weekly-list td.lb-time) {
+  color: var(--mat-sys-on-surface-variant) !important;
+  opacity: 1 !important;
+}
+html.eink app-shared-reconstruction .move.unsure { opacity: 1; }   // unsicher steht kursiv
+// Gelb und Orange sind auf Weiß kaum zu sehen; das Symbol trägt die Bedeutung.
+html.eink :is(app-weekly-list .lb-done, app-endless-result .new-highscore) { color: var(--mat-sys-on-surface); }
+
+// ── d16 Streifen-Nachrunde, Bereich uebrige ──────────────────────────────────────────────────────────────────────
+// Grundlinie jeder Material-Reiterleiste wie mat-divider: 2 px schwarz statt 1 px #ececec. Tooltips hell wie Menüs und Snackbars.
+html.eink {
+  --mat-tab-divider-height: var(--eink-line);
+  --mat-tab-divider-color: var(--mat-sys-outline);
+  --mat-tooltip-container-color: var(--mat-sys-surface);
+  --mat-tooltip-supporting-text-color: var(--mat-sys-on-surface);
+}
+html.eink .mat-mdc-tooltip-surface {
+  border: var(--eink-line) solid var(--mat-sys-outline);
+  padding: 2px 6px;   // 2 px weniger als sonst: gleich groß wie ohne Rahmen
+}
+// Rollendes Menü: die harte Weiterscroll-Kante samt 2 px Weiß vor dem angeschnittenen Eintrag, Aufbau wie bei den Dialogen
+// oben. Das Menü selbst hat kein Polster, am Ende deckt ::after die Kante in den 8 px unter dem letzten Eintrag zu.
+html.eink .mat-mdc-menu-panel {
+  &::before,
+  &::after {
+    content: '';
+    display: block;
+    height: 6px;
+    box-sizing: border-box;
+    background: var(--mat-sys-surface);
+    pointer-events: none;
+  }
+  &::before {
+    position: sticky;
+    top: calc(100% - 6px);
+    z-index: 3;
+    margin-bottom: -6px;
+    border-bottom: 4px solid var(--mat-sys-outline);
+  }
+  &::after {
+    position: relative;
+    z-index: 4;
+    margin-top: -6px;
+  }
+}
+// Spielersuche direkt unter den Reitern: die schwebende Beschriftung ragt 8 px über das Feld und lief in die schwarze Linie.
+html.eink .player-tools { padding-top: 0.75rem; }
+// Kästen: Raumkarten (sonst Haarlinie), Konto-Hinweise der Anmeldemasken (sonst Tönung mit Balken links).
+html.eink :is(app-my-rooms-page .room, app-register .site-note, app-register .kids-parents, app-login .auth-required) {
+  border: var(--eink-line) solid var(--mat-sys-outline);
+  background: var(--mat-sys-surface);
+}
+// Neue Revanche-Meldung und angesprungene Anfrage: Innenschatten, die Listenzeile wächst nicht.
+html.eink app-friends :is(.unseen, .req-highlight) {
+  background: var(--mat-sys-surface);
+  box-shadow: inset 0 0 0 var(--eink-line) var(--mat-sys-outline);
+}
+// Orange Pfeile und Kreise: in Graustufen so hell wie das dunkle Feld. Den Rang des dritten Engine-Pfeils trägt seine Ziffer.
+html.eink :is(.cg-wrap .cg-shapes, app-flashcard-board) :is(line, circle)[stroke="#e68f00"] { stroke: var(--mat-sys-outline); }
+html.eink .cg-wrap .cg-shapes marker path[fill="#e68f00"],
+html.eink app-flashcard-board polygon[fill="#e68f00"] { fill: var(--mat-sys-outline); }
+html.eink app-flashcard-board :is(line, circle, polygon) { opacity: 1; }
+// Trennlinien der Trainingsziele: Breite bleibt, Farbe schwarz.
+html.eink app-training-goals :is(.cat-weekly, .period-breakdown, .hc, table.history thead th, table.history tbody tr,
+  .manual-list li, .preset-list li, .course-list li) {
+  border-color: var(--mat-sys-outline) !important;
+}
+// Turnierkarte (Leaflet): Zoomknöpfe schwarz umrandet, an der Zoomgrenze gestrichelt wie jeder gesperrte Knopf.
+html.eink .leaflet-container .leaflet-bar { border: var(--eink-line) solid var(--mat-sys-outline); box-shadow: none; }
+html.eink .leaflet-container .leaflet-bar a:not(:last-child) { border-bottom: var(--eink-line) solid var(--mat-sys-outline); }
+html.eink .leaflet-container .leaflet-bar a.leaflet-disabled {
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface-variant);
+  outline: var(--eink-line) dashed var(--mat-sys-on-surface-variant);
+  outline-offset: -4px;
+}
+// Popup: Rahmen als Innenschatten, damit es in der niedrigen Karte nicht höher wird. Die Spitze überdeckt die untere Linie.
+html.eink .leaflet-container :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) {
+  background: var(--mat-sys-surface);
+  box-shadow: inset 0 0 0 var(--eink-line) var(--mat-sys-outline);
+}
+html.eink .leaflet-container .leaflet-popup-tip-container { margin-top: -2px; }
+html.eink .leaflet-container .leaflet-tooltip { border: var(--eink-line) solid var(--mat-sys-outline); color: var(--mat-sys-on-surface); box-shadow: none; }
+html.eink .leaflet-container .leaflet-tooltip-top::before { border-top-color: var(--mat-sys-outline); }
+// Abzeichen der Turnierkarte: Umriss nach innen statt Tönung, die Maße bleiben. 1 px, Warnungen 2 px.
+html.eink app-tournament-card .badge {
+  background: var(--mat-sys-surface) !important;
+  outline: 1px solid var(--mat-sys-outline);
+  outline-offset: -1px;
+}
+html.eink app-tournament-card .badge.warn { outline-width: var(--eink-line); outline-offset: calc(-1 * var(--eink-line)); }
+// Nebentexte in #333 und deckend.
+html.eink :is(.app-footer, .app-footer .footer-sep, app-friends .section-title, app-friends .search-note,
+  app-games-list .hint, app-games-list .head-row, app-games-list .tc, app-games-list .elo, app-games-list .event, app-games-list .muted,
+  app-games-list .no-analysis, app-games-list .mistakes, app-games-list .moves, app-games-list .date, app-games-list .foot,
+  app-games-list .summary-wait, app-games-list .score span:not(.win), app-games-list .chip, app-games-list .accuracy .sep, app-games-list .src,
+  app-leaderboards .lb-count small, app-leaderboards .lb-gap, app-leaderboards .lb-rank:not(.lb-medal),
+  app-training-goals .intro, app-training-goals .muted, app-training-goals .week-line, app-training-goals .weekly-tag, app-training-goals .cat-val,
+  app-training-goals .bd-title, app-training-goals .bd-val, app-training-goals .source-hint, app-training-goals .legend-item,
+  app-training-goals .unit, app-training-goals .hc-parts, app-training-goals .pb-all .pb-label,
+  app-training-goals .m-date, app-training-goals .m-note, app-training-goals .m-theme, app-training-goals .p-icon, app-training-goals .p-kind, app-training-goals .p-theme,
+  app-training-goals .c-id, app-training-goals .c-lines, app-training-goals .c-auto,
+  app-tournament-directory .muted, app-tournament-list .muted, app-turnier-profile .muted,
+  app-tournament-calendar .muted, app-tournament-calendar .cal-weekday, app-tournament-calendar .cal-daynum, app-tournament-calendar .cal-week .cal-more,
+  app-tournament-calendar .agenda-label, app-tournament-calendar .agenda-place,
+  app-tournament-history .muted, app-tournament-history .pending, app-tournament-history .summary, app-tournament-history h3, app-tournament-history .inexact,
+  app-tournament-history .row-date, app-tournament-history .row-meta, app-tournament-history .bc-source,
+  app-tournament-card .tc-line, app-tournament-card .approx,
+  app-tournament-map .tm-group-place, app-tournament-map .tm-group-vague, app-tournament-map .tm-group-when) {
+  color: var(--mat-sys-on-surface-variant) !important;
+  opacity: 1 !important;
+}
+html.eink app-games-list .dot { border-color: var(--mat-sys-outline) !important; }
+
+// ── d16 Streifen-Nachrunde, Bereich training ─────────────────────────────────────────────────────────────────────
+// Kästen und Linien: Statusleiste im Endlos-Lauf weiß mit Rahmen, Uhr darin, Trennlinie über „Feineinstellungen“, Kapitelzeilen.
+html.eink app-endless-puzzle .quick-stats {
+  border: var(--eink-line) solid var(--mat-sys-outline);
+  background: var(--mat-sys-surface);
+}
+html.eink app-endless-puzzle .qs-clock:not(.low) { border-color: var(--mat-sys-outline); }
+html.eink app-endless-config .adv-row { border-top: var(--eink-line) solid var(--mat-sys-outline); }
+html.eink app-course-detail .chapter { border-top-color: var(--mat-sys-outline); }
+// Abzeichen nur der Kursseite: weiß mit 1-px-Umriss in Schriftfarbe, nach innen — die Maße bleiben.
+html.eink app-course-detail :is(.badge, .count-badge) {
+  background: var(--mat-sys-surface);
+  outline: 1px solid currentColor;
+  outline-offset: -1px;
+}
+// „Brett eingefroren“ (Kopfleiste der Kalkulation) und Züge im Kommentar: Umriss nach innen statt Tönung, Höhe und Umbruch bleiben.
+// !important: die gekapselten Regeln (auch beim Überfahren) sind spezifischer; der Fokusrahmen hat Vorrang.
+html.eink :is(.calc-frozen, .cmt-move:not(.active)) { background: var(--mat-sys-surface) !important; }
+html.eink :is(.calc-frozen, .cmt-move:not(.active)):not(:focus-visible) {
+  outline: var(--eink-line) solid var(--mat-sys-outline);
+  outline-offset: -2px;
+}
+html.eink .calc-frozen { color: var(--mat-sys-on-surface); }
+// Ohne senkrechten Rand ist eine Zeile mit Zug so hoch wie jede andere: im gekürzten Kommentar bleiben es fünf ganze Zeilen.
+html.eink .cmt-move { border-color: transparent !important; border-block-width: 0 !important; }
+// Schnellstart: keine Tönung beim Überfahren, der Fokus zeigt den allgemeinen 3-px-Rahmen.
+html.eink .qs-item:is(:hover, :focus-visible) { background: transparent; border-color: transparent; }
+// Auswahlring des Trainingsmodus; etwas breiter, damit er den grünen chessground-Kreis darunter (1/16 Feld) ganz deckt.
+html.eink .viz-select-overlay { border-color: var(--mat-sys-outline); border-width: max(0.9vmin, 4px); box-shadow: none; }
+// Lesestand am Titelbild: die Balken der Material-Leiste lägen über einem Umriss nach innen, darum ein Rahmen VOR ihnen.
+html.eink .eb-cover .eb-progress {
+  --mat-progress-bar-track-height: 6px;
+  --mat-progress-bar-active-indicator-height: 6px;
+  height: 6px;
+  outline: none;
+  outline-offset: -1px;
+}
+html.eink .eb-cover .eb-progress::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border: 1px solid var(--mat-sys-outline);
+  pointer-events: none;
+}
+// Regler „Rechentiefe des Computers“: eigene Bahn, der Browser zeichnet den leeren Teil hellgrau. Lage des Griffs und Zahl zeigen den Wert.
+html.eink .depth-control input[type='range'] { height: 20px; appearance: none; background: transparent; }
+html.eink .depth-control input[type='range']::-webkit-slider-runnable-track {
+  box-sizing: border-box;
+  height: 8px;
+  border: var(--eink-line) solid var(--mat-sys-outline);
+  border-radius: 4px;
+  background: var(--mat-sys-surface);
+}
+html.eink .depth-control input[type='range']::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;   // ab der Innenkante der Bahn (4 px hoch)
+  border: 0;
+  border-radius: 50%;
+  background: var(--mat-sys-outline);
+}
+html.eink .depth-control input[type='range']::-moz-range-track {
+  box-sizing: border-box;
+  height: 8px;
+  border: var(--eink-line) solid var(--mat-sys-outline);
+  border-radius: 4px;
+  background: var(--mat-sys-surface);
+}
+html.eink .depth-control input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--mat-sys-outline);
+}
+// SVG-Brett mit Koordinaten (Druckvorschau): der Rahmen sitzt am Brett, nicht um die Bezeichner. Nur am Schirm, der Druck behält
+// die Linie des gewählten Designs; 1 px Platz seitlich, weil .ws-task abschneidet.
+@media screen {
+  html.eink app-flashcard-board svg.fb-coords { overflow: visible; }
+  html.eink app-flashcard-board .fb-coords :is(.fb-frame, .fb-edge) {
+    stroke: var(--mat-sys-outline);
+    stroke-width: 2px;
+    vector-effect: non-scaling-stroke;
+  }
+  html.eink app-flashcard-board.ws-board { box-sizing: border-box; padding-inline: 1px; }
+}
+// Nebentexte und ihre Symbole (Kalkulation, Endlos, Löser, Buchkommentar, Durchsehen): deckend in #333.
+html.eink :is(.calc-review-chip:not(.calc-review-chip--set), .cmt-variation-bar, .ctx-offline-lang, .ctx-comment > mat-icon,
+  app-course-browse .move-no, app-course-browse .dot, app-course-browse .sub,
+  app-endless-config .worst-tags-hint, app-endless-config .phase-detail, app-endless-config .adv-toggle,
+  app-endless-config .theme-presets-label, app-endless-config .session-count, app-endless-config .resume-info,
+  app-endless-config .config-lives-label, app-endless-config .shared-settings-note,
+  app-endless-puzzle .stat-label, app-endless-puzzle .depth-control, app-endless-puzzle .qs-pill:not(.qs-clock) mat-icon,
+  app-puzzle .stat-label, app-puzzle-status-card .psc-hint, app-puzzle-status-card .timer-icon, app-puzzle-your-turn .timer-icon,
+  app-book-context-card .meta-chapter) {
+  color: var(--mat-sys-on-surface-variant) !important;
+  opacity: 1 !important;
+}
+html.eink :is(.calc-review-chip--set, .calc-result-btn--set) { color: var(--mat-sys-on-surface) !important; }   // sonst Bernstein

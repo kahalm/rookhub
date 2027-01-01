@@ -35,7 +35,7 @@ describe('CourseCardComponent', () => {
  */
 describe('CourseCardComponent Showstopper-Markierung', () => {
   let lastFixture: { detectChanges(): void } | null = null;
-  async function render(needsReimport: boolean, more: object = {}): Promise<HTMLElement> {
+  async function render(needsReimport: boolean, more: object = {}, canManageThemes = true): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [CourseCardComponent],
       providers: [
@@ -51,6 +51,7 @@ describe('CourseCardComponent Showstopper-Markierung', () => {
       bookId: 1, displayName: 'Kurs', puzzleCount: 10, solvedCount: 0, progressPercent: 0,
       needsReimport, ...more,
     } as never;
+    fixture.componentInstance.canManageThemes = canManageThemes;
     fixture.detectChanges();
     lastFixture = fixture;
     return fixture.nativeElement as HTMLElement;
@@ -70,6 +71,11 @@ describe('CourseCardComponent Showstopper-Markierung', () => {
     expect(label(await render(true, { isChessableImport: true }))).toBe('reprocess.itemNeedsReimport.courses');
     TestBed.resetTestingModule();
     expect(label(await render(true))).toBe('reprocess.itemNeedsReimport.coursesPgn');
+  });
+
+  it('fremder Kurs (weder Besitzer noch Admin): eigener Text ohne Rat zum Neu-Holen', async () => {
+    const el = await render(true, { isChessableImport: true }, false);
+    expect(el.querySelector('app-stale-badge button')!.getAttribute('aria-label')).toBe('reprocess.itemNeedsReimport.coursesForeign');
   });
 
   it('das Abzeichen steht vorn in der Unterzeile, ohne Trennpunkt danach und mit Abstand zum Balken', async () => {
@@ -509,6 +515,22 @@ describe('CourseCardComponent Design-Check d14', () => {
     expect(size('.origin-line')).toEqual(size('.card-meta'));
     expect(size('.empty-note')).toEqual(size('.card-meta'));
     el.remove();
+  });
+
+  it('am Touchgerät ist „Kapitel“ 44 px hoch, und der Fuß bleibt ohne Kapitel-Zeile gleich hoch', async () => {
+    const foot = async (over: Record<string, unknown>) => {
+      TestBed.resetTestingModule();
+      const el = await render(over);
+      el.style.cssText = 'display:block;width:350px';
+      return inFrame(el, 1024, root => ({
+        toggle: root.querySelector('.chapters-toggle')?.getBoundingClientRect().height,
+        foot: root.querySelector('.card-footer')!.getBoundingClientRect().height,
+      }), 844, true);
+    };
+    const withChapters = await foot({}), without = await foot({ isCalculation: true });
+    expect(withChapters.toggle).toBeGreaterThanOrEqual(44);
+    expect(without.toggle).toBeUndefined();
+    expect(withChapters.foot).toBeCloseTo(without.foot, 0);
   });
 
   for (const [win, card] of [[360, 328], [390, 358], [648, 300], [760, 356], [1120, 350]]) {

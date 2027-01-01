@@ -5,7 +5,7 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatTooltipModule } from '@angular/material/tooltip';
 import { TranslatePipe } from '@ngx-translate/core';
 import { PuzzleThemePipe, puzzleThemeList } from './puzzle-theme.pipe';
-import { formatPuzzleTime } from './puzzle-format.util';
+import { durationText } from '../../shared/format/duration';
 import { timedLabel } from './endless-prefetch.util';
 
 /** Ein Puzzle der Lauf-Liste, so wie der Ergebnis-Bildschirm es zeigt. */
@@ -107,12 +107,11 @@ export class EndlessResultComponent {
   /** Verfehlte Puzzles des Laufs (siehe {@link endlessMistakeIds}). */
   readonly mistakeIds = computed(() => endlessMistakeIds(this.puzzles()));
 
+  /** Dauer wie im Verlauf (DESIGN 5.13). */
+  readonly duration = computed(() => durationText(this.sessionSeconds()));
+
   /** Höchstens zwei Themen je Zeile — die Liste bleibt einzeilig lesbar. */
   themeList(themes: string | undefined): string[] {
     return puzzleThemeList(themes, 2);
-  }
-
-  formatTime(seconds: number): string {
-    return formatPuzzleTime(seconds);
   }
 }

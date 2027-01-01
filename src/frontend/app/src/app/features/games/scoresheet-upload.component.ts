@@ -75,11 +75,14 @@ export const MAX_PAGES = 3;
               <!-- Ein Formular über mehrere Blätter (0.600.0): nach der ersten Seite nehmen dieselben Knöpfe die nächste
                    dazu, bis MAX_PAGES. -->
               @if (pages().length < maxPages) {
-                <button mat-stroked-button type="button" (click)="camera.click()" [disabled]="uploading()">
-                  <mat-icon>photo_camera</mat-icon>
-                  {{ pages().length ? ('scoresheet.takePage' | translate: { n: pages().length + 1 }) : ('scoresheet.takePhoto' | translate) }}
-                </button>
-                <button mat-stroked-button type="button" (click)="picker.click()" [disabled]="uploading()">
+                @if (hasCamera) {
+                  <button mat-stroked-button type="button" (click)="camera.click()" [disabled]="uploading()">
+                    <mat-icon>photo_camera</mat-icon>
+                    {{ pages().length ? ('scoresheet.takePage' | translate: { n: pages().length + 1 }) : ('scoresheet.takePhoto' | translate) }}
+                  </button>
+                }
+                <!-- Ohne Kamera der Hauptknopf, bis ein Foto da ist; dann ist es „Einlesen“. -->
+                <button [matButton]="hasCamera || pages().length ? 'outlined' : 'filled'" type="button" (click)="picker.click()" [disabled]="uploading()">
                   <mat-icon>image</mat-icon>
                   {{ pages().length ? ('scoresheet.choosePage' | translate: { n: pages().length + 1 }) : ('scoresheet.choosePhoto' | translate) }}
                 </button>
@@ -104,7 +107,7 @@ export const MAX_PAGES = 3;
               @if (pages().length < maxPages) { <p class="more">{{ 'scoresheet.morePages' | translate: { max: maxPages } }}</p> }
             }
 
-            <mat-form-field appearance="outline" class="lang">
+            <mat-form-field appearance="outline" class="lang" subscriptSizing="dynamic">
               <mat-label>{{ 'scoresheet.language' | translate }}</mat-label>
               <mat-select [(ngModel)]="language" (ngModelChange)="rememberLanguage($event)" name="language">
                 <mat-option value="auto">{{ 'scoresheet.languageAuto' | translate }}</mat-option>
@@ -267,6 +270,8 @@ export const MAX_PAGES = 3;
   `],
 })
 export class ScoresheetUploadComponent implements OnInit, OnDestroy {
+  /** Am Desktop öffneten beide Knöpfe denselben Dateidialog: „Foto aufnehmen“ nur, wo der Finger die Haupteingabe ist. */
+  readonly hasCamera = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
   private service = inject(ScoresheetService);
   private translate = inject(TranslateService);
   private destroyRef = inject(DestroyRef);

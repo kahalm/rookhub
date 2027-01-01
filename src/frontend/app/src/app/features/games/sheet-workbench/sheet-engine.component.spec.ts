@@ -82,6 +82,11 @@ describe('SheetEngineComponent', () => {
     expect(cs.borderTopLeftRadius).toBe('6px');
     expect(cs.borderTopWidth).toBe('1px');
     expect(parseFloat(cs.minHeight)).toBe(44);
+    // d16-l-feldrahmen-kontrast: in LeagueHub die Farbe der Feldrahmen (≥ 3:1), nicht die der Trennlinien
+    f.nativeElement.style.setProperty('--line', 'rgb(200, 200, 200)');
+    expect(cs.borderTopColor).toBe('rgb(200, 200, 200)');
+    f.nativeElement.style.setProperty('--field-line', 'rgb(1, 2, 3)');
+    expect(cs.borderTopColor).toBe('rgb(1, 2, 3)');
   });
 
   // z3-l-engine-haekchen: Häkchen 18 px in --ink wie .anon-toggle, nicht das 13-px-Browserfeld
@@ -172,7 +177,7 @@ describe('SheetEngineComponent', () => {
       { multipv: 1, depth: 12, scoreType: 'cp', score: 30, evalText: '+0.30', pvUci: ['g1f3', 'g8f6'] },
     ] });
     f.detectChanges();
-    expect(f.nativeElement.querySelector('.se-san').textContent).toContain('1. Sf3 Sf6');
+    expect(f.nativeElement.querySelector('.se-san').textContent).toContain('1.Sf3 Sf6');
     expect(arrows[arrows.length - 1]).toEqual([{ from: 'g1', to: 'f3', brush: 'blue' }]);
     f.componentRef.setInput('fen', AFTER_E4);
     f.detectChanges();

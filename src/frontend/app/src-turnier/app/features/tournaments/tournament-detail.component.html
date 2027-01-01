@@ -4,6 +4,8 @@
       <div class="detail-container">
         <mat-card>
           <div class="title-row">
+            <a mat-icon-button class="detail-back" routerLink="/tournaments/calendar"
+               [appIconLabel]="'tournamentDirectory.detail.back' | translate"><mat-icon>arrow_back</mat-icon></a>
             <mat-card-header>
               <mat-card-title>{{ tournament.name }}</mat-card-title>
               <mat-card-subtitle>{{ subtitle }}</mat-card-subtitle>

@@ -90,6 +90,7 @@ describe('PromptService', () => {
 
     expect(answer).toEqual({ name: 'Neu' });
     expect(open.calls.mostRecent().args[0]).toBe(PromptDialogComponent);
+    expect(open.calls.mostRecent().args[1]!.maxWidth).withContext('am Handy mit Seitenrand').toBe('min(32rem, 94vw)');
     expect((open.calls.mostRecent().args[1]!.data as PromptData).fields[0].key).toBe('name');
   });
 

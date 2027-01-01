@@ -1,8 +1,6 @@
 /* Festlegung · Rechenzeit · Ergebnis (aus calculation.component.scss, Zerlegung Z20). */
 :host { display: contents; }
 
-.calc-spacer { flex: 1; }
-
 /* Der Knopf „Ergebnis": eine Aktion statt fünf Schaltern (UI-Dichte-Regel). */
 .calc-result-btn {
   display: inline-flex;
@@ -29,6 +27,12 @@
   gap: 0.4rem;
   flex-wrap: wrap;
 }
+
+/* Festlegung und Uhr brechen in sich um, „Ergebnis“ bleibt rechts daneben — auch wenn mit der laufenden Uhr der Knopf zum
+   Zurücksetzen dazukommt. Die Knöpfe nach dem Bewerten stehen bei Platzmangel darunter. */
+.calc-review-main { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; }
+.calc-review-info { display: flex; flex: 1 1 0; flex-wrap: wrap; align-items: center; gap: 0.2rem 0.4rem; min-width: min-content; }
+.calc-result-btn { flex: none; max-width: 100%; }
 
 .calc-review-chip {
   display: inline-flex;

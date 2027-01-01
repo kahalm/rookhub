@@ -12,10 +12,17 @@ import { TestBed } from '@angular/core/testing';
  * Der Browser-Speicher wird dagegen nicht geprüft, sondern vor jedem Spec geleert: rund 30 Schlüssel blieben liegen
  * (gemessen 27.12.2026), die meisten schreibt die Komponente nebenbei. Ein gemerktes „Engine aus“ aus dem Analyseraum
  * ließ so je nach Reihenfolge fünf Specs der Bewertungsleiste scheitern. Das globale beforeEach läuft vor denen der Specs.
+ *
+ * Ebenso die Sprache an <html>: `LocaleService.use` setzt `lang`, und `formatPct` liest sie, wenn der TranslateService
+ * des Specs keine Sprache hat. Ein liegengebliebenes `de` machte so aus „40%“ je nach Reihenfolge „40 %“ (01.01.2027).
  */
+const HTML_LANG = document.documentElement.getAttribute('lang');
+
 beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
+  if (HTML_LANG === null) document.documentElement.removeAttribute('lang');
+  else document.documentElement.setAttribute('lang', HTML_LANG);
 });
 
 afterEach(async () => {
@@ -40,6 +47,17 @@ describe('Leck-Wache: Browser-Speicher', () => {
       expect([localStorage.length, sessionStorage.length]).toEqual([0, 0]);
       localStorage.setItem('leak-guard-spec', '1');
       sessionStorage.setItem('leak-guard-spec', '1');
+    });
+  }
+});
+
+describe('Leck-Wache: Sprache an <html>', () => {
+  // Wie oben: einer der beiden läuft nach dem anderen und fände dessen „hr“.
+  for (const n of [1, 2]) {
+    it(`beginnt mit der Ausgangssprache, auch wenn der Spec davor eine andere liegen lässt (${n})`, () => {
+      expect(document.documentElement.getAttribute('lang')).toBe(HTML_LANG);
+      expect(document.documentElement.lang === 'hr').toBeFalse();
+      document.documentElement.lang = 'hr';
     });
   }
 });

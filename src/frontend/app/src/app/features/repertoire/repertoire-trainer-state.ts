@@ -312,11 +312,12 @@ export abstract class TrainerSessionState {
 
   get currentLineChapter(): string { return lineChapterTitle(this.currentLine); }
 
-  /** Züge der aktuellen Linie fürs Template. Im Abfragen-Modus, solange der User seinen Zug noch SUCHT (PLAYING),
-   *  erscheint der aktuelle Halbzug NICHT — sonst stünde die Lösung in der Zugliste. */
+  /** Züge der aktuellen Linie fürs Template. Im Abfragen-Modus, solange der User seinen Zug noch SUCHT (PLAYING,
+   *  auch nach einem Fehlzug vor „Lösung zeigen“), erscheint der aktuelle Halbzug NICHT — sonst stünde die Lösung in der Zugliste. */
   get movesInLine(): LineMoveToken[] {
     // COMMENT hält noch beim Gegnerzug — der nächste eigene Zug bleibt verdeckt.
-    const revealCurrent = this.phase !== 'COMMENT' && !this.recalling && (this.mode === 'learn' || this.phase !== 'PLAYING');
+    const searching = this.phase === 'PLAYING' || (this.phase === 'FEEDBACK' && this.outcome === 'wrong' && !this.wrongRevealed);
+    const revealCurrent = this.phase !== 'COMMENT' && !this.recalling && (this.mode === 'learn' || !searching);
     return lineMoveTokens(this.currentLine, this.currentPly, revealCurrent);
   }
 

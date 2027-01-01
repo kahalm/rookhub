@@ -56,8 +56,8 @@ describe('ReprocessBannerComponent', () => {
   });
 
   // UI-Sweep z2 (z2-rk-courses-vorlauf, z2-rk-rep-liste-vorlauf-admin): sichtbar nur der Kurzsatz, der lange Text
-  // (samt „aller Nutzer, davon eigene") im ⓘ; der Knopf ist ein Textknopf in derselben Zeile.
-  it('zeigt den Kurzsatz, legt den langen Text ins ⓘ und nutzt einen Textknopf', () => {
+  // (samt „aller Nutzer, davon eigene") hinter dem ?; der Knopf ist ein Textknopf in derselben Zeile.
+  it('zeigt den Kurzsatz, legt den langen Text hinter das ? und nutzt einen Textknopf', () => {
     const fixture = TestBed.createComponent(ReprocessBannerComponent);
     fixture.componentInstance.section = 'repertoires';
     fixture.detectChanges();
@@ -69,7 +69,7 @@ describe('ReprocessBannerComponent', () => {
     const c = fixture.componentInstance;
     expect(c.shortKey).toBe('reprocess.short.repertoires');
     expect(el.querySelector('.rb-lead')!.textContent).toContain('reprocess.short.repertoires');
-    expect(el.querySelector('.rb-lead app-help-hint')).not.toBeNull();
+    expect(el.querySelector('.rb-lead app-help-hint mat-icon')!.textContent!.trim()).toBe('help_outline');
     const btn = el.querySelector('.reprocess-banner button.rb-btn') as HTMLElement;
     expect(btn.classList).toContain('mat-mdc-button');
     expect(btn.classList).not.toContain('mat-mdc-outlined-button');

@@ -138,7 +138,7 @@ html:root .tomove-dot.black { background: #000; border: 2px solid color-mix(in s
   padding-right: 3px;
 }
 /* Kleine Bretter, 200 bis unter 300 px (Klasse aus markSmallBoard): auf 25–37 px breiten Feldern reicht die Figur bis in die
-   Ecke, 11 px lagen auf ihr (d15-rk-koordinaten-kleine-bretter, DESIGN 5.12). Im E-Ink-Modus ganz ohne (_eink.scss). */
+   Ecke, 11 px lagen auf ihr (d15-rk-koordinaten-kleine-bretter, DESIGN 5.12). Im E-Ink-Modus unter 340 px ganz ohne (_eink.scss). */
 .cg-wrap.cg-small coords { font-size: 9px; }
 .cg-wrap.cg-small coords.ranks { left: 1px !important; }
 .cg-wrap.cg-small coords.files { bottom: 0 !important; }
@@ -311,6 +311,8 @@ html .mat-mdc-dialog-container :has(> .mat-mdc-dialog-title) + .mat-mdc-dialog-c
      über dessen Rahmen und fraß den Abstand (Token-Dialog „Bereich“ → „Ablauf“: ≈ 4 px). 12 px mehr unter dem Feld, nur
      wenn ein Hinweis da ist (Felder ohne Hinweis behalten ihre Reihe); Fehlertexte nicht, sonst springt das Formular. */
 html .mat-mdc-dialog-content .mat-mdc-form-field:has(.mat-mdc-form-field-hint) { margin-bottom: 12px; }
+/* Material gibt `mat-hint` keine eigene Farbe: außerhalb von Dialogen erbte er die volle Textfarbe (DESIGN 5.6). */
+html .mat-mdc-form-field-hint { color: var(--mat-sys-on-surface-variant); }
 /* - d9-rk-wochenpost-karte-titel-eng: dasselbe für Karten — Material setzt `mat-card-header` unten und `mat-card-content`
      oben auf 0; ein Outline-Feld in der ersten Inhaltszeile klebte mit seiner Beschriftung an der Kartenüberschrift. */
 html .mat-mdc-card-header + .mat-mdc-card-content:has(> :first-child .mat-form-field-appearance-outline,
@@ -364,6 +366,19 @@ html.dark-theme .mat-mdc-dialog-surface { border: 1px solid var(--mat-sys-outlin
   background-attachment: local, scroll;
 }
 
+/* - Kein Dialog ist höher als das Fenster (DESIGN 5.6): Titel + 65 vh Inhalt + drei gestapelte Knöpfe ergaben bei 480 × 640 mehr
+     als 640 px, der unterste Knopf lag halb draußen. Die Grenze erbt bis zur Dialogfläche, dort schrumpft nur der Inhalt und rollt.
+     Ein `maxHeight` beim Öffnen gewinnt; der PGN-Viewer teilt sich die Fensterhöhe selbst ein. Steht der Inhalt in einem
+     Formular, schrumpft das mit. */
+html .mat-mdc-dialog-panel:not(.pgn-viewer-dialog) { max-height: calc(100dvh - 32px); }
+html .mat-mdc-dialog-surface form:has(> .mat-mdc-dialog-content) { display: flex; flex-direction: column; min-height: 0; }
+/* Ebenso das Wirtselement des Dialogs: Material gibt ihm `display: contents`, ein eigenes `:host { display: block }` hob das auf —
+   dann rollte die ganze Fläche, und der Fokus auf das erste Feld schob den Titel hinaus (Woodpecker anlegen, 480 × 640). Die
+   Endspiel-Anleitung teilt sich selbst ein. */
+html .mat-mdc-dialog-panel:not(.endgame-guide-panel) .mat-mdc-dialog-surface > .mat-mdc-dialog-component-host:has(> .mat-mdc-dialog-content, > form > .mat-mdc-dialog-content) {
+  display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0;
+}
+
 /* - Gesperrter Dialogknopf mit Grund (DESIGN 5.6, d8-rk-dialog-aktionen-umbruch / -zweite-zeile / d8-rk-ausgabe-dialog-
      grund-umbruch): der Grund `.why` steht links in der Knopfleiste. Vorher je Dialog kopiert mit `max-width: 280px`, aber
      ohne Schrumpfen — der Text behielt seine volle Breite, und in 400–480-px-Dialogen rutschte der Hauptknopf allein in
@@ -383,7 +398,7 @@ html .mat-mdc-dialog-actions > .mat-mdc-button-base ~ .why { order: -1; flex-bas
 html .mat-mdc-dialog-actions > .why:has(~ .mat-mdc-button-base ~ .mat-mdc-button-base ~ .mat-mdc-button-base) {
   flex-basis: 100%; max-width: none; margin-right: 0;
 }
-@media (max-width: 479.98px) {
+@media (max-width: 480px) {   /* einschließlich: das Boox rechnet bei UI-Größe 200 % genau 480 px */
   html .mat-mdc-dialog-actions > .why { flex-basis: 100%; max-width: none; margin-right: 0; }
   /* Drei oder mehr Knöpfe passen nicht nebeneinander: untereinander in voller Breite, der Hauptknopf oben, dann der
      Nebenweg, „Abbrechen“ (im HTML zuerst) unten (d15-rk-woodpecker-dialoge-hauptknopf-zeile-zwei, DESIGN 5.6). Der Fokus

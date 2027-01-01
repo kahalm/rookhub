@@ -6,9 +6,9 @@ import {
 /** Auftragstitel: die Züge sind englisch gespeichert und gehen getrennt durch die Zugschreibweise. */
 describe('jobTitleParts', () => {
   it('trennt den Zug ab und schreibt die Zugnummer wie überall', () => {
-    expect(jobTitleParts('Rotlewi - Rubinstein, Lodz 1907 · 15s Ne5')).toEqual({ head: 'Rotlewi - Rubinstein, Lodz 1907 · ', moves: '15… Ne5' });
-    expect(jobTitleParts('A – B · 17w Nf6+')).toEqual({ head: 'A – B · ', moves: '17. Nf6+' });
-    expect(jobTitleParts('A – B · 17...Nf8 / e5')).toEqual({ head: 'A – B · ', moves: '17… Nf8 / e5' });
+    expect(jobTitleParts('Rotlewi - Rubinstein, Lodz 1907 · 15s Ne5')).toEqual({ head: 'Rotlewi - Rubinstein, Lodz 1907 · ', moves: '15…Ne5' });
+    expect(jobTitleParts('A – B · 17w Nf6+')).toEqual({ head: 'A – B · ', moves: '17.Nf6+' });
+    expect(jobTitleParts('A – B · 17...Nf8 / e5')).toEqual({ head: 'A – B · ', moves: '17…Nf8 / e5' });
   });
 
   it('lässt andere Titel, wie sie sind', () => {

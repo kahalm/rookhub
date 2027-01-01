@@ -282,6 +282,7 @@ describe('AttendancePageComponent (am Freitag abhaken, wer da ist)', () => {
     expect(el().querySelector('.delete-session')?.className).toContain('btn danger');
     const ask = confirmAsk.and.returnValue(of(false));
     await fixture.componentInstance.remove(SESSION());
+    expect(ask.calls.mostRecent().args[0]).toBe('Die Einheit vom Fr 25.09.2026 samt Anwesenheit löschen?');
     expect(api.deleteSession).not.toHaveBeenCalled();
     ask.and.returnValue(of(true));
     await fixture.componentInstance.remove(SESSION());

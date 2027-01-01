@@ -101,6 +101,13 @@ Platzhalter steht hinten, also trifft es den Index.
 die Stellung nicht hergibt — eine Partie mit abweichender Ausgangsstellung kann so einen liefern —
 verschiebt die Linie deshalb nicht, sondern sagt es.
 
+**Züge direkt auf dem Brett** (1.247.0): das Brett ist bespielbar (Ziehen oder Antippen), auch mit Zügen, die nicht im Baum
+stehen. Steht der Zug im Baum (gleiche Stellung danach), gilt dessen Schreibweise, sonst die von chess.js ohne „+“/„#“: der
+Server führt die Zeile ohne diese Zeichen, und eine Antwort mit abweichender Zeile verwirft der Dialog. In zwei Fällen fragt
+er statt nach der Zugfolge nach der STELLUNG (`fen=`, `asksByFen`): wenn die Zugfolge 0 Partien hat (eine Zugumstellung kann
+trotzdem welche haben; alles dahinter fragt gleich per FEN, „Zurück“ davor wieder per Zugfolge), und ab 30 Halbzügen, wo
+`OpeningLine` endet. Eine neue Stellung bestellt laufende Abfragen ab.
+
 ## Nach STELLUNG statt nach Zugfolge (1.136.0) — FEN-Knopf und Sprung vom Analysebrett
 
 Der Baum oben kennt nur Zugfolgen (`OpeningLine`, Praefix-Suche). Eine Stellung, die ueber eine andere Zugfolge

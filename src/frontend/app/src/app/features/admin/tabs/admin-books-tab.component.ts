@@ -211,7 +211,7 @@ export class AdminBooksTabComponent implements OnInit {
     const key = foreign ? 'admin.books.confirmForeign'
       : field === 'isPublic' ? 'admin.books.confirmPublic' : 'admin.books.confirmKids';
     const params = foreign ? { name: book.displayName, owner: book.ownerName || `#${book.ownerUserId}` } : { name: book.displayName };
-    this.confirm.ask(key, params).subscribe(ok => {
+    this.confirm.ask(key, params, { confirm: this.translate.instant('admin.books.expose') }).subscribe(ok => {
       if (ok) this.saveBook(book);
       else { book[field] = false; this.cdr.markForCheck(); }
     });

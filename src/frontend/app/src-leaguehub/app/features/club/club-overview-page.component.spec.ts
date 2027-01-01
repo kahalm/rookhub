@@ -136,7 +136,7 @@ describe('ClubOverviewPageComponent', () => {
     const boards = el.querySelectorAll('.lu-board');
     expect(boards[0].querySelector('.gb-brilliant')).toBeNull();
     expect(boards[1].querySelector('.gb-brilliant')?.textContent?.trim()).toBe('!!');
-    expect(boards[1].querySelector('.gb-brilliant')?.getAttribute('title')).toBe('1 brillanter Zug — anspringen');
+    expect(boards[1].querySelector('.gb-brilliant')?.getAttribute('title')).toBe('1 brillanter Zug – anspringen');
     expect(brilliantMoves(GREEK_PGN, { ...GREEK_EVALS, plies: [{ ...GREEK_EVALS.plies[0], secondCp: 800 }] })).toBe(0);   // ohnehin gewonnen
     expect(brilliantMoves('kein PGN', GREEK_EVALS)).toBe(0);
   });

@@ -52,7 +52,7 @@
                Der Reiter laesst sich oeffnen, der Grund steht dann im Inhalt. -->
           <mat-tab>
             <ng-template mat-tab-label>
-              <span [matTooltip]="tab.enabled
+              <span class="tab-label" [matTooltip]="tab.enabled
                       ? (tab.exact ? '' : ('turnier.history.inexact' | translate))
                       : ('turnier.history.friendWithoutName' | translate)">
                 @if (tab.kind === 'tracked') { <mat-icon inline class="tracked-icon">visibility</mat-icon> }

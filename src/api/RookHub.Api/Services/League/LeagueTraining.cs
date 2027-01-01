@@ -127,7 +127,7 @@ public static class LeagueTraining
         {
             var piv = c;
             for (var r = c + 1; r < n; r++) if (Math.Abs(a[r, c]) > Math.Abs(a[piv, c])) piv = r;
-            if (Math.Abs(a[piv, c]) < 1e-300) throw new InvalidOperationException("Matrix singulär — ein Merkmal ist überall gleich?");
+            if (Math.Abs(a[piv, c]) < 1e-300) throw new InvalidOperationException("Matrix singulär – ein Merkmal ist überall gleich?");
             if (piv != c)
             {
                 for (var k = 0; k < n; k++) (a[c, k], a[piv, k]) = (a[piv, k], a[c, k]);

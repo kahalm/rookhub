@@ -21,8 +21,9 @@ import { AuthService } from '../../core/auth.service';
   imports: [CommonModule, MatButtonToggleModule, MatIconModule, MatSlideToggleModule, TranslatePipe],
   template: `
     <div class="theme-section">
-      <h4>{{ 'profile.theme.title' | translate }}</h4>
-      <mat-button-toggle-group [value]="theme.preference" (change)="theme.setPreference($event.value)" class="theme-toggle">
+      <h4 id="theme-label">{{ 'profile.theme.title' | translate }}</h4>
+      <mat-button-toggle-group [value]="theme.preference" (change)="theme.setPreference($event.value)" class="theme-toggle"
+                               aria-labelledby="theme-label" hideSingleSelectionIndicator>
         <mat-button-toggle value="system">
           <mat-icon>brightness_auto</mat-icon>
           {{ 'profile.theme.system' | translate }}

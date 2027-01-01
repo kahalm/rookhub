@@ -107,6 +107,25 @@ public class CommentSearchTests : IDisposable
         Assert.True(embedder.Queries.Last());        // die Frage wurde als Frage eingebettet
     }
 
+    /// <summary>Angezeigt werden Zugnummern ohne Leerzeichen (DESIGN 5.14); das gespeicherte Stück bleibt der eingebettete
+    /// Text, und der Kommentar selbst wird nicht umgeschrieben.</summary>
+    [Fact]
+    public async Task Search_Snippet_WritesMoveNumbersWithoutSpace_StoredTextUnchanged()
+    {
+        _db.LibraryGames.Add(new LibraryGame { White = "Carla", Black = "Dora", CommentedPlies = 2, Score = 40,
+            Pgn = "1. e4 e5 2. Qh5 {The back rank is weak, see 3. Bc4 later.} Nc6 {Still the back rank.} *" });
+        await _db.SaveChangesAsync();
+        var service = Service(new AxisEmbedder());
+        await service.EmbedPendingAsync(100, 8, CancellationToken.None);
+
+        var page = await service.SearchAsync(0, "back rank", 10);
+
+        Assert.Equal("2.Qh5: The back rank is weak, see 3. Bc4 later.\n2…Nc6: Still the back rank.",
+            Assert.Single(Assert.Single(page.Items).Matches).Text);
+        Assert.EndsWith("\n2. Qh5: The back rank is weak, see 3. Bc4 later.\n2... Nc6: Still the back rank.",
+            _db.CommentEmbeddings.Single().Text);
+    }
+
     /// <summary>Das Werkzeug holt die Auswahl EINMAL (teuer auf Prod) und arbeitet sie dann in Portionen ab — eine
     /// Partie, die inzwischen eingebettet wurde (zweiter Lauf daneben, Wiederholung), darf keine doppelten Stücke
     /// bekommen.</summary>

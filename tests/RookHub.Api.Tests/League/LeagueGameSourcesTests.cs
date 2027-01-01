@@ -296,7 +296,7 @@ public class LeagueGameSourcesTests : IDisposable
         var r = await new LeagueGameSources(_db, cache).GetAsync(TestClubs.HomeId, default);
         Assert.Equal(7, r["boardTotal"]!.GetValue<int>());
         var board = r["board"]!.AsArray().Select(x => ((string)x!["label"]!, x["games"]!.GetValue<int>())).ToList();
-        Assert.Equal(new[] { ("ChessBase-Megabase", 2), ("chess-results", 2), ("Lichess-Übertragungen", 1), ("Lumbra", 1), ("Vereins-Datenbank", 1) }, board);
+        Assert.Equal(new[] { ("ChessBase-Megabase", 2), ("chess-results", 2), ("Lichess-Übertragungen", 1), ("Lumbras GigaBase", 1), ("Vereins-Datenbank", 1) }, board);
         Assert.Equal(4, r["onlineTotal"]!.GetValue<int>());
         var online = r["online"]!.AsArray().Select(x => ((string)x!["key"]!, (string)x["label"]!, x["games"]!.GetValue<int>())).ToList();
         Assert.Equal(new[] { ("lichess", "Lichess", 3), ("chess.com", "chess.com", 1) }, online);

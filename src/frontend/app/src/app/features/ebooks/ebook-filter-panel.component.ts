@@ -115,7 +115,7 @@ export function ebookLanguageLabel(code: string | null | undefined, translate: P
     .eb-chip--on { background: color-mix(in srgb, var(--mat-sys-primary) 18%, transparent); border-color: var(--mat-sys-primary); }
     .eb-chip-count { opacity: .6; font-size: .75rem; }
     .eb-tags-more { border-style: dashed; }
-    .eb-elo { display: inline-flex; align-items: center; gap: 4px; }
+    .eb-elo { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; }
     .eb-elo-field { width: 104px; }
     .eb-elo-dash { opacity: .6; }
     @media (max-width: 599.98px) {

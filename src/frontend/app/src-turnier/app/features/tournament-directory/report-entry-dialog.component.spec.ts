@@ -1,9 +1,14 @@
+import { OverlayContainer } from '@angular/cdk/overlay';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService, TranslateService } from '@ngx-translate/core';
+import { setEinkActive } from '@rh/core/eink';
+import { expectEdgeInFront, expectEinkDialog } from '@rh/testing/eink-dialog';
+import { inFrame } from '@rh/testing/phone-frame';
+import { useRealTranslations } from '@rh/testing/real-translations';
 import { ReportEntryDialogComponent } from './report-entry-dialog.component';
 import { DirectoryEntry } from './tournament-directory.model';
 
@@ -84,6 +89,25 @@ describe('ReportEntryDialogComponent', () => {
     finally { document.documentElement.classList.remove('eink'); }
   });
 
+  it('E-Ink, 480 × 640: Einleitung so nah am Titel wie sonst, Linie über den Knöpfen durchgehend, Kante vor dem Inhalt (d16)', async () => {
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideNoopAnimations(), provideTranslateService({ fallbackLang: 'en' })] });
+    await useRealTranslations('de');
+    const ref = TestBed.inject(MatDialog).open(ReportEntryDialogComponent, { width: '560px', maxWidth: '94vw', data: { entry: entry() } });
+    ref.componentRef!.changeDetectorRef.detectChanges();
+    await new Promise(r => setTimeout(r));   // Material setzt die Klasse „mit Knöpfen“ erst danach
+    const overlay = TestBed.inject(OverlayContainer).getContainerElement();
+    const lead = (root: HTMLElement) => root.querySelector('.lead')!.getBoundingClientRect().top - root.querySelector('.mat-mdc-dialog-title')!.getBoundingClientRect().bottom;
+    try {
+      const before = inFrame(overlay, 480, lead, 640);
+      setEinkActive(true);
+      inFrame(overlay, 480, root => {
+        expect(lead(root)).toBeCloseTo(before, 1);
+        expectEinkDialog(root, 640);
+        expectEdgeInFront(root.querySelector('.mat-mdc-dialog-content')!);
+      }, 640);
+    } finally { setEinkActive(false); ref.close(); await new Promise(r => setTimeout(r)); }
+  });
+
   /** Ein Knopfdruck ohne ein Wort ist eine gueltige Meldung („hier stimmt was nicht"). */
   it('sendet auch ohne jede Eingabe', () => {
     const component = setup();
@@ -154,7 +178,7 @@ describe('ReportEntryDialogComponent', () => {
   });
 
   // UI-Sweep 2026-11-10 (d10-t-melden-dialog-einleitung-absatz + d10-t-gerade-anfuehrungszeichen-melden)
-  it('Einleitung und Lern-Hinweis je ein Satz, die Erklärungen hinter ? am Titel und an „Zwei Fragen …“ (d10)', async () => {
+  it('Einleitung und Lern-Hinweis je ein Satz, die Erklärungen hinter ? am Titel und an „Zwei Angaben …“ (d10)', async () => {
     setup();
     const fixture = TestBed.createComponent(ReportEntryDialogComponent);
     fixture.detectChanges();
@@ -175,6 +199,8 @@ describe('ReportEntryDialogComponent', () => {
       for (const key of ['lead', 'leadMore', 'namePattern', 'namePatternMore']) {
         expect(r[key]).withContext(`${lang}.${key}`).not.toContain('"');
       }
+      // d16-t-melden-zwei-fragen-nur-eine: darunter stehen eine Frage und ein Linkfeld
+      expect(r.learnTitle).withContext(lang).not.toMatch(/Frage|question|pitanj|kérdés/i);
       // d13-t-melden-dialog-feldbeschriftung-abgeschnitten: Feldnamen kurz genug für das Handy
       for (const key of ['message', 'namePatternLabel', 'sourceLinkLabel']) {
         expect((r[key] as string).length).withContext(`${lang}.${key}`).toBeLessThanOrEqual(24);

@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatChipsModule } from '@angular/material/chips';
 import { TranslatePipe } from '@ngx-translate/core';
 import { BoardArrow, ChessBoardComponent } from '../../../shared/pgn-viewer/chess-board.component';
+import { EinkService } from '../../../core/eink.service';
 import { SanPipe } from '../../../shared/chess/san.pipe';
 import { CountPipe } from '../../../shared/format/count';
 import { PLAN_COMPARE_MAX, PlanChapter, PlanRule, START_PLACEMENT } from './plans.models';
@@ -31,7 +32,7 @@ export const TARGET_PREVIEW = 4;
     <div class="two">
       <div class="left">
         <div class="start-board">
-          <app-chess-board [fen]="startFen" [flipped]="chapter().color === 'b'" [arrows]="arrows()" fullscreenMode="flip"
+          <app-chess-board [fen]="startFen" [flipped]="chapter().color === 'b'" [arrows]="arrows()"
                            (squareSelect)="pick($event)" />
         </div>
         <mat-chip-listbox class="pieces" [attr.aria-label]="'plans.pieces.choose' | translate" (change)="pick($event.value)">
@@ -39,7 +40,7 @@ export const TARGET_PREVIEW = 4;
             <mat-chip-option [value]="o.origin" [selected]="o.origin === origin()">{{ pieceName(o) | translate: pieceParams(o) }}</mat-chip-option>
           }
         </mat-chip-listbox>
-        <p class="hint">{{ 'plans.pieces.hint' | translate }}</p>
+        <p class="hint">{{ (eink() ? 'plans.pieces.hintEink' : 'plans.pieces.hint') | translate }}</p>
       </div>
 
       <div class="info" aria-live="polite">
@@ -164,6 +165,8 @@ export class PlanPieceViewComponent {
   readonly note = targetNote;
 
   protected readonly saved = inject(PlanSavedStore, { optional: true });
+  /** Im E-Ink-Modus sind die Pfeile schwarz, spätere Züge gestrichelt (_eink.scss): der Satz nennt dann Stricharten statt Farben. */
+  protected readonly eink = inject(EinkService).enabled;
   private readonly chosen = signal<string | null>(null);
   private readonly open = signal<ReadonlySet<string>>(new Set());
   private readonly reasons = inject(PlanReasonsStore);

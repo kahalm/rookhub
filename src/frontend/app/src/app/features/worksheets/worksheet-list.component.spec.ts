@@ -119,6 +119,13 @@ describe('WorksheetListComponent Zwischenablage kompakt', () => {
     expect(clip.querySelector('button.mat-mdc-outlined-button, button.mat-mdc-unelevated-button')).toBeNull();
   });
 
+  it('d16: Leertext nennt den nächsten Schritt — ohne Gesammeltes nicht das Sichern der Zwischenablage', async () => {
+    const text = async (itemCount: number) =>
+      ((await render([summary({ id: 9, isClipboard: true, name: '', itemCount })])).nativeElement as HTMLElement).querySelector('.wl-empty p')!.textContent;
+    expect(await text(0)).toBe('worksheets.list.emptyStart');
+    expect(await text(2)).toBe('worksheets.list.empty');
+  });
+
   it('mit Stellungen: Namensfeld und nur „Als Aufgabenblatt speichern“', async () => {
     const fixture = await render([summary({ id: 9, isClipboard: true, name: '', itemCount: 2 })]);
     const save = (fixture.nativeElement as HTMLElement).querySelector('.wl-save')!;

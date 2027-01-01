@@ -69,21 +69,21 @@ public sealed partial class ChessResultsLeagueImport
         if (r.Tnr <= 0 || r.Tnr >= LigamanagerSource.TnrOffset) throw new InvalidException($"Turniernummer {r.Tnr} ist keine chess-results-Nummer");
         var m = SeasonRe().Match(r.Season?.Trim() ?? "");
         if (!m.Success || (int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) + 1) % 100 != int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture))
-            throw new InvalidException($"Saison „{r.Season}“ — erwartet „2026/27“");
+            throw new InvalidException($"Saison „{r.Season}“ – erwartet „2026/27“");
         var league = LeagueNames.Clean(r.League);
         var region = string.IsNullOrWhiteSpace(r.Region) ? LeagueRegions.ChessResultsRegionOf(league, r.Name) : r.Region.Trim().ToLowerInvariant();
         if (!LeagueRegions.IsAustria(region))
-            throw new InvalidException($"Region „{r.Region}“ — chess-results-Ligen gehören zu „{LeagueRegions.Tirol}“ oder „{LeagueRegions.Oberoesterreich}“");
+            throw new InvalidException($"Region „{r.Region}“ – chess-results-Ligen gehören zu „{LeagueRegions.Tirol}“ oder „{LeagueRegions.Oberoesterreich}“");
         var (minLevel, maxLevel) = LeagueLevels.ChessResultsRange(region);
         if (r.Level < minLevel || r.Level > maxLevel)
             throw new InvalidException(region == LeagueRegions.Oberoesterreich
-                ? $"Stufe {r.Level} — Oberösterreich kennt 1 (1. Bundesliga) … 7 (2. Klasse)"
-                : $"Stufe {r.Level} — Tirol/Österreich kennt 1 (1. Bundesliga) … 6 (Gebietsklasse)");
+                ? $"Stufe {r.Level} – Oberösterreich kennt 1 (1. Bundesliga) … 7 (2. Klasse)"
+                : $"Stufe {r.Level} – Tirol/Österreich kennt 1 (1. Bundesliga) … 6 (Gebietsklasse)");
         if (league.Length is 0 or > 100) throw new InvalidException("Liga fehlt");
         var grp = LeagueNames.Clean(r.Grp);
         if (grp.Length > 50) throw new InvalidException("Gruppe zu lang");
         var stage = string.IsNullOrWhiteSpace(r.Stage) ? "Liga" : r.Stage.Trim();
-        if (stage is not ("Liga" or "Playoff")) throw new InvalidException($"Phase „{r.Stage}“ — „Liga“ oder „Playoff“");
+        if (stage is not ("Liga" or "Playoff")) throw new InvalidException($"Phase „{r.Stage}“ – „Liga“ oder „Playoff“");
         var season = m.Value;
         var name = LeagueNames.Clean(r.Name);
         if (name.Length == 0) name = $"{league}{(grp.Length > 0 ? " " + grp : "")} {season}";

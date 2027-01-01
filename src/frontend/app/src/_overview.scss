@@ -29,6 +29,9 @@
   // .overview-title: Übersichten mit eigenem Kopf (Aufgabenblätter, E-Books, Partien, Trainerstunden).
   h1.overview-title, .overview-head h1 { font-size: 1.6rem; line-height: 1.2; }
 }
+// ⓘ am Titel mit eigenem Kopf: das geschützte Leerzeichen (0,25 em) hält es beim letzten Wort; sichtbar bleiben wie in
+// .overview-head .title-row 4 px, auf die Mitte der Zeile gehoben.
+h1.overview-title .rh-nowrap app-help-hint { margin-left: calc(4px - 0.2475em); position: relative; top: -0.09em; }
 // Niedrige Fenster (Boox 200 % = 480 × 640, DESIGN 4.6): weniger Vorlauf.
 @media (max-width: 768px) and (max-height: 720px) {
   .overview-head { margin-bottom: 8px; }

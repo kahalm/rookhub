@@ -237,7 +237,7 @@ type LoadState = { kind: 'loading' } | { kind: 'error'; error: unknown } | { kin
     .years mat-form-field { min-width: 0; }
     /* d12: das Jahrespaar bekommt zwei Rasterspalten, sobald das Raster zweispaltig ist („Year from“ nicht mehr „Year fr…“). */
     @media (min-width: 430px) {
-      .filters .years { grid-column: span 2; }
+      .filters .years { grid-column: span 2; gap: 12px; }
     }
     /* d13-rk-meisterpartien-filterraster-tablet: festes Raster, jede Zeile schließt bündig — Spieler | Turnier,
        Jahre | Ergebnis, Eröffnung | ECO; ab 1200 px die ersten vier in einer Zeile. Reihenfolge = Tab-Reihenfolge. */
@@ -453,7 +453,7 @@ export class MasterGamesComponent implements OnInit {
       next: async v => {
         try {
           const { PgnViewerComponent } = await import('../games/pgn-viewer.component');
-          this.dialog.open(PgnViewerComponent, { data: { pgn: v.pgn }, maxWidth: '96vw', panelClass: 'pgn-viewer-dialog' });
+          this.dialog.open(PgnViewerComponent, { data: { pgn: v.pgn }, maxWidth: '94vw', panelClass: 'pgn-viewer-dialog' });
         } finally {
           this.busy.set(null);
         }

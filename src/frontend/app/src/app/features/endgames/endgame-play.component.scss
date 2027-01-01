@@ -29,6 +29,7 @@
 // Fünf Startstellungen passen mit weniger Polster in eine Zeile; bricht es doch um (lange Sprache, schmal), füllen die Segmente ihre Zeile (wie .wd-density).
 .kinds ::ng-deep .mat-button-toggle-label-content { padding: 0 8px; }
 .stages mat-button-toggle { flex: 1 0 auto; max-width: 100%; }
+.stages mat-button-toggle + mat-button-toggle { margin-inline-start: -1px; }
 .stages mat-button-toggle:not(.mat-button-toggle-checked) { box-shadow: 0 -1px 0 color-mix(in srgb, currentColor 30%, transparent); }
 .moves { display: flex; flex-wrap: wrap; gap: 4px 12px; line-height: 1.5; font-variant-numeric: tabular-nums; }
 .pair { white-space: nowrap; }

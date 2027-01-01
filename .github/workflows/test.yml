@@ -368,6 +368,10 @@ jobs:
         run: |
           node --test scripts/changelog-json.test.mjs
           node scripts/changelog-json.mjs
+      # Sichtbare Texte der App-Manifeste (public*/): Karma liefert diese Ordner nicht als Quelltext aus.
+      - name: Manifest-Texte (node --test)
+        working-directory: src/frontend/app
+        run: node --test scripts/manifest-texts.test.mjs
       # karma.conf sucht ohne CHROME_BIN eine Puppeteer-Cache-Shell, die es auf dem
       # Runner nicht gibt. Leerer Wert ist unschaedlich (karma faellt auf sein eigenes
       # Chrome-Lookup zurueck).

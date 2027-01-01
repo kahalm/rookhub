@@ -3,7 +3,7 @@ import { provideNoopAnimations } from '@angular/platform-browser/animations';
 import { provideTranslateService } from '@ngx-translate/core';
 import { provideRouter } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
-import { mountWithComponentStyles } from '../../testing/contrast';
+import { mountWithComponentStyles, parseColor } from '../../testing/contrast';
 import { LeaderboardsComponent } from './leaderboards.component';
 import { LeaderboardService, Leaderboards } from './leaderboard.service';
 
@@ -24,6 +24,15 @@ describe('LeaderboardsComponent', () => {
       const cs = getComputedStyle(document.querySelector('.lb-row.probe')!);
       expect(cs.borderBottomLeftRadius).toBe('0px');
       expect(cs.borderBottomWidth).toBe('1px');
+    } finally { clean(); }
+  });
+
+  it('Medaillen stehen deckend, Rangzahlen ab Platz 4 gedämpft', () => {
+    const clean = mountWithComponentStyles(LeaderboardsComponent, '<span class="lb-rank lb-medal m">🥇</span><span class="lb-rank r">4</span>');
+    try {
+      const alpha = (sel: string) => parseColor(getComputedStyle(document.querySelector(sel)!).color)[3];
+      expect(alpha('.lb-rank.m')).toBe(1);
+      expect(alpha('.lb-rank.r')).toBeLessThan(1);
     } finally { clean(); }
   });
 

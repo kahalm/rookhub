@@ -328,7 +328,7 @@ public class EbookService
         if (quota > 0 && await UsedBytesAsync(caller, ct) + Math.Max(declaredLength, 0) > quota)
             throw new DomainValidationException("Your upload quota is used up.") { Code = ApiErrorCodes.EbookQuotaExceeded };
         if (caller.IsAnonymous && await AnonymousTotalBytesAsync(ct) + Math.Max(declaredLength, 0) > _options.AnonymousTotalBytes)
-            throw new DomainValidationException("Uploads without an account are full right now — please sign in.") { Code = ApiErrorCodes.EbookQuotaExceeded };
+            throw new DomainValidationException("Uploads without an account are full right now – please sign in.") { Code = ApiErrorCodes.EbookQuotaExceeded };
 
         // Anonym zusätzlich je Anschluss (R3-002): neue Besucher-Kennungen vervielfachen das Kontingent nicht.
         var ipReserved = caller.IsAnonymous && _anonymousGuard != null && clientIpBucket != null;

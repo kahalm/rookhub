@@ -1,6 +1,7 @@
 import { Chess } from 'chess.js';
 import type { DrawShape } from 'chessground/draw';
 import { parseCalCsl } from './pgn-shapes';
+import { numberedMove } from '../chess/move-number';
 
 /**
  * Varianten (RAV) einer Partie als BAUM für die Zugliste (1.051.1). Vorher faltete der Parser jede Variante samt ihren
@@ -130,8 +131,8 @@ function cleanComment(text: string): string {
 function labelFor(fenBefore: string, san: string, needNumber: boolean): string {
   const parts = fenBefore.split(' ');
   const n = parseInt(parts[5] ?? '1', 10) || 1;
-  if (parts[1] !== 'b') return `${n}.${san}`;
-  return needNumber ? `${n}...${san}` : san;
+  const white = parts[1] !== 'b';
+  return white || needNumber ? numberedMove(n, white, san) : san;
 }
 
 /** Stellung nach einem Null-Zug („--“): Zugrecht wechselt, kein En passant, nach Schwarz zählt die Nummer weiter. */

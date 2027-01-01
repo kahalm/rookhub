@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
+import { TranslatePipe } from '@ngx-translate/core';
 import { firstValueFrom } from 'rxjs';
 import { ChessBoardComponent } from '@rh/shared/pgn-viewer/chess-board.component';
 import { MarkNotesEditorComponent } from '@rh/shared/mark-position/mark-notes-editor.component';
@@ -25,6 +26,9 @@ export type MarkedPositionsDialogResult = { clubGameId: number; mark: ReplayMark
 
 interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
 
+const READ_WIDTH = '440px';
+const EDIT_WIDTH = '560px';
+
 /**
  * Die interessanten Stellungen einer Vereinspartie als Fenster (0.862.0, Wunsch 2026-10-27: „wenn man auf das + klickt, nur das
  * Diagramm sehen — wer am Zug + Klassifizierung + Bemerkung, hier änderbar/erweiterbar; oben mit ‹ › durch die Stellungen;
@@ -37,7 +41,7 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
   selector: 'lh-marked-positions-dialog',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatDialogModule, ChessBoardComponent, MarkNotesEditorComponent],
+  imports: [MatDialogModule, ChessBoardComponent, MarkNotesEditorComponent, TranslatePipe],
   template: `
     <div class="mp-head">
       <!-- d8-l-plus-dialog-fremde-flaeche: Blätterpfeile nur bei mehreren Stellungen; sonst hält ein leerer Platz den Titel mittig -->
@@ -50,7 +54,7 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
       } @else { <span class="mp-nav-slot" aria-hidden="true"></span> }
     </div>
     <!-- d13-l-plus-fenster-kein-weiterscroll-hinweis: Weiterscroll-Schatten (DESIGN 5.6), der Bearbeiten-Teil ist höher als 65vh -->
-    <mat-dialog-content class="rh-scroll-hint">
+    <mat-dialog-content class="rh-scroll-hint" [class.mp-edit]="editing() && !!mark()">
       @if (current()?.game?.subtitle; as sub) { <div class="mp-sub">{{ sub }}</div> }
       @if (loading()) {
         <p class="mp-msg">Lädt …</p>
@@ -64,8 +68,16 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
         </div>
         <div class="mp-board"><app-chess-board [fen]="m.fen" [flipped]="!!current()!.game.flipped" [taskKey]="index()" /></div>
         @for (m2 of [m]; track current()!.game.clubGameId + ':' + m2.positionKey) {
-          <app-mark-notes-editor [(tags)]="tags" [(comment)]="comment" [otherTags]="m2.tags ?? []" [others]="m2.comments ?? []" [fen]="m2.fen"
+          <app-mark-notes-editor [(tags)]="tags" [(comment)]="comment" [otherTags]="m2.tags ?? []" [others]="editing() ? [] : m2.comments ?? []" [fen]="m2.fen"
                                  [(editing)]="editing" />
+          <!-- d16-l-plus-fenster-bemerkung-beim-bearbeiten-ausser-sicht: beim Bearbeiten stehen die Bemerkungen anderer HINTER dem
+               eigenen Feld — davor schoben sie es je nach Anzahl und Länge unter die Kante -->
+          @if (editing() && m2.comments?.length) {
+            <div class="mp-others">
+              <div class="mp-others-head">{{ 'markPosition.othersComments' | translate }}</div>
+              @for (c of m2.comments; track $index) { <blockquote>{{ c }}</blockquote> }
+            </div>
+          }
         }
         @if (saveError()) { <p class="mp-msg err" role="alert">{{ saveError() }}</p> }
         @if (saved()) { <p class="mp-msg ok" role="status">Gespeichert.</p> }
@@ -88,7 +100,9 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
   `,
   styles: [`
     .mp-head { display: flex; align-items: center; gap: 4px; padding: 0 12px; }
-    .mp-title { flex: 1; text-align: center; margin: 0; padding: 16px 0 8px; font-size: 1.1rem; }
+    .mp-title { flex: 1; text-align: center; margin: 0; padding: 16px 0 8px; font-size: 1.1rem;
+      --mat-dialog-subhead-line-height: 1.5rem; }
+    .mp-title::before { display: none; }   /* Materials 40-px-Grundlinienstütze käme zum Polster dazu */
     .mp-nav { width: 36px; height: 36px; border-radius: 50%; border: 0; background: transparent; color: inherit; cursor: pointer;
       font-size: 1.6rem; line-height: 1; }
     .mp-nav:disabled { opacity: 0.3; cursor: default; }
@@ -105,6 +119,20 @@ interface Item { game: MarkedPositionsGame; mark: ReplayMark; }
     .mp-count { margin-left: auto; opacity: 0.75; }
     /* nach Fensterhöhe, damit Klassifizierung und Bemerkung im Inhalt (65vh) sichtbar sind */
     .mp-board { width: min(360px, 100%, max(240px, calc(65vh - 220px))); aspect-ratio: 1; margin: 0 auto; }
+    /* Beim Bearbeiten stehen Chips, eigenes Schlagwort und Bemerkung unter dem Brett (≈ 370 px): Brett kleiner, ab Tablet dazu der
+       Inhalt bis Fensterhöhe statt Materials 65vh (170 px = Titel, Knopfleiste, Rand). Bei 768 px Höhe passt es gerade mit 200 px. */
+    .mp-edit .mp-board { width: min(360px, 100%, max(200px, calc(100vh - 620px))); }
+    @media (min-width: 641px) { .mp-edit { max-height: calc(100vh - 170px); } }
+    /* Handy quer: für beides untereinander bleibt zu wenig Höhe — Brett links (bleibt beim Scrollen stehen), Felder rechts. */
+    @media (min-width: 641px) and (max-height: 560px) {
+      .mp-edit { display: grid; grid-template-columns: min(180px, calc(100vh - 200px)) minmax(0, 1fr); column-gap: 16px; align-items: start; align-content: start; }
+      .mp-edit > * { grid-column: 2; }
+      .mp-edit .mp-board { grid-column: 1; grid-row: 1 / span 6; width: 100%; position: sticky; top: 0; }
+    }
+    /* wie „Bemerkungen anderer“ im Notizen-Editor */
+    .mp-others-head { font-size: 0.8rem; font-weight: 600; opacity: 0.8; margin: 10px 0 4px; }
+    .mp-others blockquote { margin: 0 0 6px; padding: 4px 10px; border-left: 3px solid color-mix(in srgb, currentColor 30%, transparent);
+      white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.88rem; }
     .mp-msg { margin: 8px 0; }
     .mp-msg.err { color: var(--red); }
     .spacer { flex: 1; }
@@ -147,6 +175,8 @@ export class MarkedPositionsDialogComponent {
   });
 
   constructor() {
+    // Beim Bearbeiten breiter: eine Chipzeile weniger, sonst stand die Bemerkung am Touch-Tablet quer unter der Kante
+    effect(() => { this.ref.updateSize(this.editing() ? EDIT_WIDTH : READ_WIDTH); });
     void this.load();
   }
 
@@ -191,7 +221,7 @@ export class MarkedPositionsDialogComponent {
       this.pick(this.index());
       this.saved.set(true);
     } catch {
-      this.saveError.set('Speichern ging gerade nicht — bitte noch einmal.');
+      this.saveError.set('Speichern ging gerade nicht – bitte noch einmal.');
     } finally {
       this.busy.set(false);
     }
@@ -209,7 +239,8 @@ export class MarkedPositionsDialogComponent {
 export async function openMarkedPositions(dialog: MatDialog, games: MarkedPositionsGame[]):
     Promise<{ clubGameId: number; start: ReplayStart } | null> {
   const ref = dialog.open<MarkedPositionsDialogComponent, MarkedPositionsDialogData, MarkedPositionsDialogResult>(
-    MarkedPositionsDialogComponent, { data: { games }, width: '440px', maxWidth: '94vw', autoFocus: 'dialog',
+    MarkedPositionsDialogComponent, { data: { games }, width: READ_WIDTH, maxWidth: '94vw', autoFocus: 'dialog',
+      maxHeight: 'calc(100vh - 12px)',   // statt der globalen Grenze 100dvh − 32px: die fehlenden Pixel gingen vom Bemerkungsfeld ab
       panelClass: 'lh-dialog' });   // d8: LeagueHub-Fläche (leaguehub.scss) statt Material-Grau
   const r = await firstValueFrom(ref.afterClosed());
   if (!r) return null;

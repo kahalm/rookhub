@@ -13,7 +13,8 @@ Sprache (das Embedding-Modell ist mehrsprachig), je Partie der passendste Auszug
 
 * **Stücke statt Partien** (`CommentChunks`, Tabelle `CommentEmbeddings`): Kopfzeile (Spieler, Turnier, Jahr, Kommentator)
   plus aufeinanderfolgende kommentierte Halbzüge („17. Bxh7+: …", Figurenschrift aufgelöst) bis ~900 Zeichen. Der Text
-  des Stücks ist zugleich der Auszug der Trefferliste (ohne Kopfzeile).
+  des Stücks ist zugleich der Auszug der Trefferliste (ohne Kopfzeile; die Zugnummern schreibt erst `CommentSearchService.Snippet`
+  in die Anzeigeform „17.Bxh7+:“ / „17…Kxh7:“ um, der gespeicherte Text bleibt wegen der Vektoren).
 * **Vektor in MariaDB** (≥ 11.7, Prod/Dev 11.8): Spalte `VECTOR(512)` (EF-seitig `byte[]`, float32 little endian — so nimmt
   MariaDB den Parameter an), Kosinus-Index per SQL in der Migration. Gesucht wird mit rohem SQL
   `ORDER BY VEC_DISTANCE_COSINE(`Vector`, @q) LIMIT 200` — genau diese Form benutzt den Index; InMemory rechnet in C#

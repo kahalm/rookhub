@@ -23,7 +23,7 @@ import { TreePopularityService } from './tree-popularity.service';
 import { Subscription, map, switchMap, timer } from 'rxjs';
 import { ParsedGame } from '../../shared/pgn-viewer/pgn-parser';
 import { TrainColor, chapterColorsOf, readChapterColorOverrides, readRepertoireColor, setChapterColorOverride, storeRepertoireColor } from '../../shared/repertoire/repertoire-color.util';
-import { RepertoireLine, RepertoireViewerService, linePlayers } from './repertoire-viewer.service';
+import { RepertoireLine, RepertoireViewerService, lineTitle } from './repertoire-viewer.service';
 import { parsedGameToPgn } from './repertoire-line-pgn.util';
 import { ShareLineDialogComponent } from './share-line-dialog.component';
 import { CreateSubsetDialogComponent, CreateSubsetDialogData, CreateSubsetDialogResult } from './create-subset-dialog.component';
@@ -38,7 +38,7 @@ import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { downloadBlob } from '../../shared/download.util';
 import { pgnFileName, repertoireDownloadPgn } from '../../shared/pgn-export.util';
 import { isBoardHotkey } from '../../shared/keyboard.util';
-import { ShortcutId, available, shortcutOf } from '../../shared/shortcuts/shortcuts';
+import { ShortcutId, available, shortcutOf, LaterShortcuts } from '../../shared/shortcuts/shortcuts';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { RepertoireSupplementsComponent } from './supplements/supplements.component';
@@ -537,7 +537,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   get reading(): boolean { return this.mode === 'lines' && this.viewerService.selectedLineIndex >= 0; }
   readonly splitComment = splitLineComment;
   protected readonly formatResult = formatResult;
-  get lineTitle(): string { return linePlayers(this.viewerService.lines[this.viewerService.selectedLineIndex]); }
+  get lineTitle(): string { return lineTitle(this.viewerService.lines[this.viewerService.selectedLineIndex]); }
 
   get boardFen(): string {
     if (this.mode === 'holes') return this.holeView?.fen ?? START_FEN;
@@ -839,7 +839,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
     const lines = this.viewerService.lines;
     const ref = this.dialog.open<CreateSubsetDialogComponent, CreateSubsetDialogData, CreateSubsetDialogResult>(
       CreateSubsetDialogComponent,
-      { data: { repertoireName: source.name, lines, markedKeys }, width: '640px', maxWidth: '96vw', autoFocus: false });
+      { data: { repertoireName: source.name, lines, markedKeys }, width: '640px', maxWidth: '94vw', autoFocus: false });
     ref.afterClosed().subscribe(result => {
       if (!result) return;
       const { pgn, count } = subsetPgn(this.viewerService.rawGames, result.gameIndices);
@@ -947,6 +947,7 @@ export class RepertoireDetailComponent implements OnInit, OnDestroy {
   }
 
   shortcuts(): ShortcutId[] { return available([this.mode === 'tree', 'previous']); }
+  laterShortcuts(): LaterShortcuts | null { return this.mode === 'tree' ? null : { when: 'tree', keys: ['previous'] }; }
 
   @HostListener('window:keydown', ['$event'])
   onKeyDown(event: KeyboardEvent): void {

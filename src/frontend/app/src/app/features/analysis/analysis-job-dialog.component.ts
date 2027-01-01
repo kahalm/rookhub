@@ -44,7 +44,6 @@ export const JOB_LINE_OPTIONS = [1, 2, 3, 4, 5];
     <mat-dialog-content>
       @if (!data.hasBackgroundEngine) {
         <p class="warn"><mat-icon>info_outline</mat-icon> {{ 'analysisJobs.dialog.noEngine' | translate }}</p>
-        <a mat-stroked-button routerLink="/profile" (click)="ref.close(null)">{{ 'analysisJobs.dialog.toProfile' | translate }}</a>
       } @else {
         <p class="hint">{{ 'analysisJobs.dialog.hint' | translate }}</p>
         <div class="row">
@@ -77,6 +76,8 @@ export const JOB_LINE_OPTIONS = [1, 2, 3, 4, 5];
         <button mat-flat-button color="primary" [disabled]="busy" (click)="submit()">
           {{ 'analysisJobs.dialog.submit' | translate }}
         </button>
+      } @else {
+        <a mat-flat-button color="primary" routerLink="/profile" (click)="ref.close(null)">{{ 'analysisJobs.dialog.toProfile' | translate }}</a>
       }
     </mat-dialog-actions>
   `,
