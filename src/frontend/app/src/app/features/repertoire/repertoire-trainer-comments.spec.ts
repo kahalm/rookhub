@@ -68,6 +68,9 @@ describe('RepertoireTrainerComponent (gerendert, Kommentare zeigen)', () => {
   it('an: Kommentar des gespielten Zugs ohne [%…] in der Zugliste, ohne Halt und ohne Formen', async () => {
     const el = await render('1');
     expect(toggle(el).getAttribute('aria-pressed')).toBe('true');
+    el.style.setProperty('--mat-sys-secondary-container', 'rgb(1, 2, 3)');
+    document.body.appendChild(el);
+    expect(getComputedStyle(toggle(el)).backgroundColor).withContext('eingeschaltet = gefüllt').toBe('rgb(1, 2, 3)');
     play();
     expect(list(el)).toContain('1.e4');
     expect(list(el)).toContain('Zentrum.');
