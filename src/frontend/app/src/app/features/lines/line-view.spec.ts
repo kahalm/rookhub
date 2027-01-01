@@ -157,6 +157,6 @@ describe('LineViewComponent', () => {
     c.goTo(0, 2);
     f.detectChanges();
     const p = view.presentView()!;
-    expect([p.title, p.move, p.moves, p.comment]).toEqual(['Italienisch', '2.Nf3', '1. e4 e5 2. Nf3', 'Greift e5 an. Auch 2. Nc3 geht.']);
+    expect([p.title, p.move, p.moves, p.comment]).toEqual(['Italienisch', '2.Nf3', '1.e4 e5 2.Nf3', 'Greift e5 an. Auch 2. Nc3 geht.']);
   });
 });
