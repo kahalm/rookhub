@@ -106,8 +106,8 @@ describe('_eink.scss an den Stilen der Seiten', () => {
       html: '<app-course-detail><div data-t class="select-bar">a</div></app-course-detail>' },
     { id: 'd16-rk-eink-browse-liste-blass', cmp: CourseBrowseComponent,
       html: '<app-course-browse><div data-t class="line-list">a</div></app-course-browse>' },
-    { id: 'd16-rk-eink-partieseite-kaesten-haarlinie / -partie-aufklappkaesten-haarlinie', cmp: SharedGameComponent,
-      html: '<app-shared-game><div class="side-section"><div data-t class="review-slot">a</div><div data-t class="pr-slot">b</div><div data-t class="similar-slot">c</div></div><div data-t class="moves-section">d</div></app-shared-game>' },
+    { id: 'd16-rk-eink-partieseite-kaesten-haarlinie (Reiter)', cmp: null,
+      html: '<app-board-tabs data-t style="display:block;border:1px solid red">a</app-board-tabs>' },
     { id: 'd16-rk-eink-partieseite-kaesten-haarlinie (Kurzbericht)', cmp: GameRecapComponent, white: true,
       html: '<app-game-recap><p data-t class="recap">a</p><p data-t class="recap roast">b</p></app-game-recap>' },
     { id: 'd16-rk-eink-dashboard-steuerleiste-schatten', cmp: DashboardComponent, white: true,
@@ -158,8 +158,18 @@ describe('_eink.scss an den Stilen der Seiten', () => {
     });
   }
 
-  it('leere Blöcke der Partieseite bleiben auch im Modus ausgeblendet', () => {
-    const [slot] = mount(SharedGameComponent, '<div class="side-section"><div data-t class="review-slot"></div></div>');
+  it('Brettansicht: Engine-Leiste und Zugliste mit kräftigen Linien, an der Naht zu den Reitern ohne zweite Linie', () => {
+    const [top, list] = mount(SharedGameComponent, '<div class="viewer"><div class="body"><div data-t class="moves-top">a</div><div data-t class="moves-section">b</div></div></div>');
+    const width = (e: HTMLElement, side: string) => getComputedStyle(e).getPropertyValue(`border-${side}-width`);
+    expect(width(top, 'top')).not.toBe('2px');
+    setEinkActive(true);
+    expect([width(top, 'top'), width(top, 'left'), width(top, 'bottom')]).toEqual(['2px', '2px', '0px']);
+    expect([width(list, 'top'), width(list, 'left'), width(list, 'bottom')]).toEqual(['0px', '2px', '2px']);
+    for (const e of [top, list]) expect(getComputedStyle(e).borderLeftColor).withContext(name(e)).toBe(BLACK);
+  });
+
+  it('ausgeblendete Auswertung der Partieseite bleibt auch im Modus ausgeblendet', () => {
+    const [slot] = mount(SharedGameComponent, '<div data-t class="review-slot off"></div>');
     setEinkActive(true);
     expect(getComputedStyle(slot).display).toBe('none');
   });
