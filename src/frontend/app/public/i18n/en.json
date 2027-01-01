@@ -546,10 +546,18 @@
     "offlineQueueFull": "Offline storage is full – new results can no longer be saved for later upload.",
     "reload": "Reload",
     "moved": {
-      "title": "RookHub has moved.",
-      "text": "The new address is rookhub.org.",
-      "textSignedIn": "The new address is rookhub.org. You stay logged in; download your offline content again there.",
-      "go": "Go to rookhub.org"
+      "title": "{{site}} has moved.",
+      "titleTournament": "The tournament site has moved.",
+      "text": "The new address is {{address}}.",
+      "textSignedIn": "The new address is {{address}}. You stay logged in; download your offline content again there.",
+      "textStay": "The new address is {{address}}. You stay logged in.",
+      "go": "Go to {{address}}",
+      "stillSignedIn": "You are still logged in on {{address}}.",
+      "signOutThere": "Log out there too"
+    },
+    "handoff": {
+      "otherAccount": "You are logged in as {{name}} here; on the previous page it was a different account.",
+      "impersonationFailed": "Viewing as another user did not carry over. Only your own login applies here."
     },
     "apkUpdate": {
       "banner": "New app version available – please reinstall.",
@@ -7067,6 +7075,23 @@
     }
   },
   "kids": {
+    "moved": {
+      "title": "KidHub has moved!",
+      "text": "Find us here now: {{address}} – your stars come along!",
+      "go": "Take me there"
+    },
+    "move": {
+      "done": "Your stars came along!",
+      "account": "Your stars belong to an account. Log in and they will be back!",
+      "unsynced": "A few stars are still on the old page. Shall we fetch them again?",
+      "tooBig": "You have played so much that it does not all fit in one go! Log in on the old page and your stars will be here too.",
+      "failed": "Your stars are still on the old page. Shall we fetch them again?",
+      "waiting": "Some stars are still waiting on the old page. Log in there once and they will come along!",
+      "whose": "Do these stars belong to {{name}}?",
+      "again": "Another child has already taken these stars along. Are they yours?",
+      "yes": "Yes",
+      "no": "No"
+    },
     "endless": {
       "title": "Endless",
       "tileHint": "As far as you can go – with three hearts",

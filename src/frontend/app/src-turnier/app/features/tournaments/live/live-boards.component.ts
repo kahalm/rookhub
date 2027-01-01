@@ -16,7 +16,7 @@ import { AuthService } from '@rh/core/auth.service';
 import { EinkService } from '@rh/core/eink.service';
 import { apiErrorText } from '@rh/core/api-error';
 import { SnackbarService } from '@rh/core/snackbar.service';
-import { partnerSiteUrl } from '@rh/core/partner-site';
+import { partnerSiteUrl, publicOrigin } from '@rh/core/partner-site';
 import { IconLabelDirective } from '@rh/shared/icon-label/icon-label.directive';
 import { LoadingSpinnerComponent } from '@rh/shared/loading-spinner/loading-spinner.component';
 import { LoadErrorComponent } from '@rh/shared/load-error/load-error.component';
@@ -1041,7 +1041,7 @@ export class LiveBoardsComponent implements OnInit {
   /** Link dieser Ansicht: Runde immer ausdrücklich (sonst zeigte er morgen die nächste), Mannschaft/Spieler; Balken nicht (jeder selbst). */
   shareUrl(): string {
     const tree = this.router.createUrlTree(['/tournaments', this.id, 'live'], { queryParams: this.longParams(this.currentView()) });
-    return window.location.origin + this.router.serializeUrl(tree);
+    return publicOrigin() + this.router.serializeUrl(tree);
   }
 
   /** Teile der langen Adresse (bleibt gültig; Rückfall, wenn das Anlegen der geteilten Ansicht scheitert). */
@@ -1050,7 +1050,7 @@ export class LiveBoardsComponent implements OnInit {
   }
 
   /** Kurzer, lebender Link einer geteilten Ansicht. */
-  viewUrl(token: string): string { return `${window.location.origin}/live/${token}`; }
+  viewUrl(token: string): string { return `${publicOrigin()}/live/${token}`; }
 
   /**
    * „Link teilen“ (1.029.0, Wunsch 2026-11-26 „einfach einen Hash“): beim ersten Mal wird die Ansicht als geteilte Ansicht

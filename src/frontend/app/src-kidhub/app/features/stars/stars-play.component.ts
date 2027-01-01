@@ -13,7 +13,7 @@ import {
   MAX_STARS, Rng, STARS_PER_STAGE, maxStars, reachableStars, solveStars, STAR_STAGES, STAR_SVG, StarPiece, StarPuzzle, StarStage, generateStarPuzzle, reachable,
   squareIndex, squareName, starFen,
 } from '../../core/kids-stars';
-import { KidsStarsStore } from '../../core/kids-stars.store';
+import { KidsStarsStore, STARS_FREE_KEY } from '../../core/kids-stars.store';
 import { isAdvanceKey } from '../../core/kids-keys';
 import { WRONG_HOLD_MS } from '../../shared/kids-puzzle.component';
 import { KID_BACK, KID_COUNTER, KID_COORDS, KID_LOCKED_CARD, KID_SHORT, KID_SIDE_WIDE, KID_STACKED } from '../../shared/kids-layout';
@@ -32,13 +32,10 @@ export function solidPieceGlyph(piece: StarPiece): string {
 /** Deckel der Pruefung „geht es von hier noch auf?" bei Aufgaben mit mehreren Wegen. */
 const OPEN_CHECK_NODES = 60_000;
 
-/** Sternzahlen im freien Modus (Knoepfe; mehr ueber das Zahlenfeld). */
-const FREE_KEY = 'rh-kids-stars-free';
-
 /** Die zuletzt gewaehlte Figur und Sternzahl des freien Modus — Unsinn faellt auf Turm mit 3 Sternen. */
 export function readFreeChoice(): { piece: StarPiece; count: number } {
   try {
-    const v = JSON.parse(localStorage.getItem(FREE_KEY) ?? 'null') as { piece?: unknown; count?: unknown } | null;
+    const v = JSON.parse(localStorage.getItem(STARS_FREE_KEY) ?? 'null') as { piece?: unknown; count?: unknown } | null;
     const n = v?.count as number;
     if (v && ['R', 'B', 'N', 'Q'].includes(v.piece as string) && Number.isInteger(n) && n >= 2 && n <= MAX_STARS) {
       return { piece: v.piece as StarPiece, count: v.count as number };
@@ -497,7 +494,7 @@ export class StarsPlayComponent {
     this.freeCount.set(count);
     this.stage.set({ stage: 0, piece, counts: [count] });
     this.round.set(0);
-    try { localStorage.setItem(FREE_KEY, JSON.stringify({ piece, count })); } catch { /* egal */ }
+    try { localStorage.setItem(STARS_FREE_KEY, JSON.stringify({ piece, count })); } catch { /* egal */ }
     this.newPuzzle();
   }
 

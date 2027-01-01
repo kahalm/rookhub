@@ -14,7 +14,7 @@ passende info-vorschaubilder, glaub da fehlt noch einiges."
 |---|---|---|
 | OG-Weiche | `src/frontend/nginx.conf` (`location ~ ^/(g\|cg\|t\|puzzles\|tournaments/calendar\|l\|r\|w\|weekly\|s\|partie\|tl\|ga\|year\|explorer/game/masters)(/\|$)\|^/analysis$`) | teilbare Pfade → `/api/og/render`, Header `X-Original-URI` + `X-Og-Site`; Fehler/429 → normale `index.html` |
 | Kurs-Weiche | `nginx.conf`: `map $rookhub_og_bot` (Vorschau-Abrufer per User-Agent) + `map $rookhub_og_course` + `location = /__og_course` (intern) | Kurs-Kurz-URLs `/{slug}[/{kapitel}]` haben keinen Präfix: NUR Vorschau-Abrufer auf RookHub gehen an den Renderer, mit `X-Og-Route: course` (seit 2026-11-22) |
-| Site-Schlüssel | `map $host $rookhub_og_site` | `""` RookHub · `turnier` Turnierseite · `leaguehub` LeagueHub (seit 2026-11-09) · `none` KidHub/ClubHub (eigene Shell, keine Vorschau, F8-012) |
+| Site-Schlüssel | `map $host $rookhub_og_site` (auch tournament/league/kid/club unter rookhub.org) | `""` RookHub · `turnier` Turnierseite · `leaguehub` LeagueHub (seit 2026-11-09) · `none` KidHub/ClubHub (eigene Shell, keine Vorschau, F8-012) |
 | Shell | `Services/Og/OgIndexHtmlProvider.cs` | holt je Site die index.html des RICHTIGEN Containers (60 s Cache); LeagueHub: `Frontend:LeagueHubInternalUrl` → `http://leaguehub:8080` → `rookhub-leaguehub` → `rookhub-leaguehub-dev` |
 | Pfad → (kind, id) | `OgMetaService.ParsePath(path, site)` | LeagueHub kennt nur `/s/…`, `/partie/…`; RookHub/Turnier nur die übrigen |
 | Meta | `OgMetaService*.cs` (je Typgruppe eine Teildatei) | Titel, Beschreibung, Bild-Adresse, `og:site_name` |

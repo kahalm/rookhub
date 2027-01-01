@@ -116,6 +116,7 @@ describe('sharedCookieDomain', () => {
   it('nennt die gemeinsame Elterndomaene beider Seiten', () => {
     expect(sharedCookieDomain('rookhub-dev.oberschmid.homes')).toBe('.oberschmid.homes');
     expect(sharedCookieDomain('turnier.oberschmid.homes')).toBe('.oberschmid.homes');
+    expect(sharedCookieDomain('kid.rookhub.org')).toBe('.rookhub.org');
   });
 
   it('gibt nichts zurueck, wo es keinen gemeinsamen Elternteil gibt', () => {

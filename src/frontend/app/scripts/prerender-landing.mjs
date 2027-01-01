@@ -26,6 +26,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const APP_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
 export const CONTENT = join(APP_DIR, 'src', 'app', 'features', 'landing', 'landing-content.ts');
 export const FEATURES = join(APP_DIR, 'src', 'app', 'features', 'landing', 'feature-pages.ts');
+/** Adressen der Schwesterseiten samt Umzugsschalter (ohne Importe, `location` nur in Vorgabewerten). */
+export const PARTNER_SITE = join(APP_DIR, 'src', 'app', 'core', 'partner-site.ts');
 export const DEFAULT_DIST = join(APP_DIR, 'dist', 'app', 'browser');
 /**
  * Stand der öffentlichen Texte (SEO 1.184.0): `date` wird zu `<lastmod>` in der Sitemap. `hash` ist der Fingerabdruck der
@@ -43,11 +45,12 @@ export function featureFile(lang, slug) {
   return lang === 'de' ? `feature-de-${slug}.html` : `feature-${slug}.html`;
 }
 
-/** Beide Inhaltsdateien zusammen (Startseite + Detailseiten). */
+/** Beide Inhaltsdateien zusammen (Startseite + Detailseiten), dazu die Adresse der Turnierseite. */
 export async function loadContent() {
   const landing = await import(pathToFileURL(CONTENT).href);
   const features = await import(pathToFileURL(FEATURES).href);
-  return { ...landing, ...features };
+  const { tournamentSiteUrl } = await import(pathToFileURL(PARTNER_SITE).href);
+  return { ...landing, ...features, tournamentUrl: tournamentSiteUrl(new URL(landing.LANDING_SITE_URL).hostname) };
 }
 
 function esc(s) {
@@ -176,7 +179,7 @@ export function featurePage(c, lang, slug) {
     lang, title: t.pageTitle, description: t.description, url: url(lang), imageAlt: c.LANDING[lang].imageAlt,
     alternates: Object.fromEntries(c.LANDING_LANGS.map(l => [l, url(l)])),
     jsonLd: [c.featureFaqJsonLd(lang, slug), featureBreadcrumbJsonLd(c, lang, slug)],
-    body: c.renderStaticFrame(lang, c.renderFeatureBody(lang, slug)),
+    body: c.renderStaticFrame(lang, c.renderFeatureBody(lang, slug, c.tournamentUrl)),
   };
 }
 
