@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '@rh/core/auth.service';
+import { publicOrigin } from '@rh/core/partner-site';
 import { ConfirmService } from '@rh/shared/confirm-dialog/confirm-dialog.component';
 import { firstValueFrom } from 'rxjs';
 import { hasClubAccess } from '../../core/club-access';
@@ -641,7 +642,7 @@ export class MemberPageComponent implements OnInit {
   }
 
   linkUrl(code: string): string {
-    return `${location.origin}/verknuepfen?code=${formatLinkCode(code)}`;
+    return `${publicOrigin()}/verknuepfen?code=${formatLinkCode(code)}`;
   }
 
   mark(status: string): string {

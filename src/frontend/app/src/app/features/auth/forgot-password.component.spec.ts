@@ -136,11 +136,14 @@ describe('resetMailSite (UX-031)', () => {
   it('die Turnierseite wird am Host erkannt (Prod und Dev)', () => {
     expect(resetMailSite(rookhub, 'tournament.oberschmid.homes')).toBe('turnier');
     expect(resetMailSite(rookhub, 'turnier-dev.oberschmid.homes')).toBe('turnier');
+    expect(resetMailSite(rookhub, 'tournament.rookhub.org')).toBe('turnier');
   });
 
   it('RookHub, ClubHub, localhost: null — die API nimmt dann RookHub', () => {
     expect(resetMailSite(rookhub, 'rookhub.oberschmid.homes')).toBeNull();
     expect(resetMailSite(rookhub, 'clubhub.oberschmid.homes')).toBeNull();
+    expect(resetMailSite(rookhub, 'rookhub.org')).toBeNull();
+    expect(resetMailSite(rookhub, 'club.rookhub.org')).toBeNull();
     expect(resetMailSite(rookhub, 'localhost')).toBeNull();
     expect(resetMailSite({ ...rookhub, kind: 'rookhub' }, 'localhost')).toBeNull();
   });

@@ -29,7 +29,11 @@ namespace RookHub.Api.Services.Accounts;
 ///
 /// <para><b>Aus, solange keine Elterndomaene konfiguriert ist</b> (<c>Auth:SharedSessionDomain</c>):
 /// auf <c>localhost</c> oder einer IP gibt es keine gemeinsame Domaene, ein Cookie dorthin waere ein
-/// stiller Fehlschlag. Dann wird keins geschrieben und der Tausch antwortet mit 401.</para>
+/// stiller Fehlschlag. Dann wird keins geschrieben und der Tausch antwortet mit 204.</para>
+///
+/// <para><b>Mehrere Elterndomaenen</b> (durch Komma getrennt, z. B. <c>.oberschmid.homes,.rookhub.org</c>): das Cookie
+/// bekommt die Domaene, unter der die Anfrage kam (<see cref="CookieDomainFor"/>) — eine fremde verwirft der Browser.
+/// Zwischen zwei Elterndomaenen gibt es kein gemeinsames Cookie, dort traegt der Sprung die Anmeldung.</para>
 /// </summary>
 public class SharedSessionService
 {
@@ -69,14 +73,23 @@ public class SharedSessionService
         _config = config;
     }
 
-    /// <summary>Elterndomaene des Cookies, oder <c>null</c> — dann ist die Funktion abgeschaltet.</summary>
-    public string? CookieDomain
+    /// <summary>
+    /// Elterndomaene fuer das Cookie dieser Anfrage: die erste eingetragene, unter der <paramref name="host"/> liegt
+    /// (ganzer Suffix an der Punktgrenze — <c>evilrookhub.org</c> liegt nicht unter <c>.rookhub.org</c> — oder die Domaene
+    /// selbst). <c>null</c> = keine passt, dann wird kein Cookie geschrieben oder geloescht.
+    /// </summary>
+    public string? CookieDomainFor(string? host)
     {
-        get
+        if (string.IsNullOrEmpty(host)) return null;
+        foreach (var domain in (_config["Auth:SharedSessionDomain"] ?? string.Empty)
+                     .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
-            var value = _config["Auth:SharedSessionDomain"];
-            return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+            var bare = domain.TrimStart('.');
+            if (bare.Length == 0) continue;
+            if (host.Equals(bare, StringComparison.OrdinalIgnoreCase)
+                || host.EndsWith("." + bare, StringComparison.OrdinalIgnoreCase)) return domain;
         }
+        return null;
     }
 
     /// <summary>
@@ -93,7 +106,11 @@ public class SharedSessionService
         }
     }
 
-    public bool IsEnabled => CookieDomain != null;
+    /// <summary>
+    /// Ist ueberhaupt eine Elterndomaene eingerichtet? Bewusst OHNE Blick auf den Host der Anfrage: daran haengt, ob der
+    /// Code-Tausch das Cookie verlangt (F1-008) — ein nicht passender oder gefaelschter Host darf das nicht abschalten.
+    /// </summary>
+    public bool IsEnabled => !string.IsNullOrWhiteSpace(_config["Auth:SharedSessionDomain"]);
 
     /// <summary>
     /// Baut den Cookie-Wert fuer einen Nutzer. <c>null</c>, wenn die Funktion aus ist oder das Konto

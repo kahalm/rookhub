@@ -3,6 +3,10 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter, Router } from '@angular/router';
+import { OverlayContainer } from '@angular/cdk/overlay';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { provideTranslateService } from '@ngx-translate/core';
+import { useRealTranslations } from '../testing/real-translations';
 import { AuthService } from './auth.service';
 import { authGuard } from './auth.guard';
 import { GUEST_START_URL, HandoffService } from './handoff.service';
@@ -574,7 +578,7 @@ describe('HandoffService', () => {
 
       await svc.jumpToLeagueHub('verein?club=3');
 
-      expect(go).toHaveBeenCalledOnceWith('https://leaguehub.oberschmid.homes/verein?club=3&hs=org');
+      expect(go).toHaveBeenCalledOnceWith('https://leaguehub.oberschmid.homes/verein?club=3&hs=org&hu=7');
       http.expectNone('/api/auth/handoff');
       drainPreferences();
     });
@@ -585,7 +589,7 @@ describe('HandoffService', () => {
       const go = spyOn(svc as unknown as { go: (url: string) => void }, 'go');
 
       await svc.jumpToNewAddress('/courses/7?chapter=2#x');
-      expect(go).toHaveBeenCalledOnceWith('https://rookhub.org/courses/7?chapter=2&hs=rookhub#x');
+      expect(go).toHaveBeenCalledOnceWith('https://rookhub.org/courses/7?chapter=2&hs=rookhub&hu=7#x');
 
       go.calls.reset();
       spy.and.returnValue('https://rookhub-dev.oberschmid.homes');   // Vorschau: nie ein Dev-Code nach Prod
@@ -593,6 +597,90 @@ describe('HandoffService', () => {
       expect(go).toHaveBeenCalledOnceWith('https://rookhub.org/');
       http.expectNone('/api/auth/handoff');
       drainPreferences();
+    });
+
+    it('Umzugshinweis der Schwesterseiten: auf die eigene neue Adresse — vor dem Umlegen gar nicht', async () => {
+      auth.adoptSession(session);
+      const spy = at('https://leaguehub.oberschmid.homes');
+      const go = spyOn(svc as unknown as { go: (url: string) => void }, 'go');
+      const moved = spyOnProperty(svc, 'movedUrl', 'get');
+
+      moved.and.returnValue(null);
+      await svc.jumpToNewAddress('/verein');
+      expect(go).not.toHaveBeenCalled();
+
+      moved.and.returnValue('https://league.rookhub.org');
+      await svc.jumpToNewAddress('/verein?club=3');
+      expect(go).toHaveBeenCalledOnceWith('https://league.rookhub.org/verein?club=3&hs=leaguehub&hu=7');
+
+      go.calls.reset();
+      moved.and.returnValue(null);
+      spy.and.returnValue('https://kidhub-dev.oberschmid.homes');    // Vorschau auf Dev: ohne Anmeldung
+      await svc.jumpToNewAddress('/levels');
+      expect(go).toHaveBeenCalledOnceWith('https://kid.rookhub.org/');
+      http.expectNone('/api/auth/handoff');
+      drainPreferences();
+    });
+
+    it('Umzug mit Mitgift: prepare ergänzt die Zieladresse, die Anmeldung kommt dazu; ein Fehler hält den Sprung auf', async () => {
+      auth.adoptSession(session);
+      at('https://kidhub.oberschmid.homes');
+      const go = spyOn(svc as unknown as { go: (url: string) => void }, 'go');
+      spyOnProperty(svc, 'movedUrl', 'get').and.returnValue('https://kid.rookhub.org');
+
+      await svc.jumpToNewAddress('/levels', { prepare: async t => { t.searchParams.set('a', '1'); t.hash = 'p=x'; } });
+      expect(go).toHaveBeenCalledOnceWith('https://kid.rookhub.org/levels?a=1&hs=kidhub&hu=7#p=x');
+
+      go.calls.reset();
+      await expectAsync(svc.jumpToNewAddress('/levels', { prepare: () => { throw new Error('x'); } })).toBeRejected();
+      expect(go).not.toHaveBeenCalled();
+      drainPreferences();
+    });
+
+    it('Vorschau auf localhost: Startseite der genannten Oberfläche, ohne prepare', async () => {
+      at('http://localhost:4200');
+      const go = spyOn(svc as unknown as { go: (url: string) => void }, 'go');
+      const prepare = jasmine.createSpy('prepare');
+      await svc.jumpToNewAddress('/levels', { surface: 'kidhub', prepare });
+      expect(go).toHaveBeenCalledOnceWith('https://kid.rookhub.org/');
+      expect(prepare).not.toHaveBeenCalled();
+    });
+
+    it('innerhalb *.rookhub.org: gewöhnlicher Einmal-Code, keine Rückfrage', async () => {
+      auth.adoptSession(session);
+      at('https://rookhub.org');
+      const go = spyOn(svc as unknown as { go: (url: string) => void }, 'go');
+      spyOnProperty(svc, 'leagueHubUrl', 'get').and.returnValue('https://league.rookhub.org');
+
+      const done = svc.jumpToLeagueHub('verein');
+      const req = http.expectOne({ method: 'POST', url: '/api/auth/handoff' });
+      expect(req.request.body).toEqual({});
+      req.flush({ code: 'C3' });
+      await done;
+      expect(go).toHaveBeenCalledOnceWith('https://league.rookhub.org/verein?h=C3');
+      drainPreferences();
+    });
+
+    it('neue Schwesterseite fragt die alte Adresse mit Prüfwert; gleiche Domain oder fremder Schlüssel nie', async () => {
+      at('https://league.rookhub.org');
+      for (const key of ['org', 'club-org', 'https://evil.example']) {
+        history.replaceState({}, '', '/?hs=' + encodeURIComponent(key));
+        const done = svc.consumeIncoming();
+        http.expectOne('/api/auth/rh-session').flush(null, noContent);
+        expect(await done).withContext(key).toBeFalse();
+      }
+      expect(hop).not.toHaveBeenCalled();
+
+      history.replaceState({}, '', '/verein?hs=leaguehub');
+      expect(svc.leaving).toBeFalse();
+      void svc.consumeIncoming();
+      http.expectOne('/api/auth/rh-session').flush(null, noContent);
+      await hopped();
+      expect(svc.leaving).withContext('unterwegs zur anderen Domain').toBeTrue();
+      const url = new URL(hop.calls.mostRecent().args[0]);
+      expect(url.origin).toBe('https://leaguehub.oberschmid.homes');
+      expect(url.searchParams.get('hto')).toBe('league-org');
+      expect(url.searchParams.get('hc')).toMatch(/^[A-Za-z0-9_-]{43}$/);
     });
 
     it('ClubHub: derselbe Weg über die Domaingrenze', async () => {
@@ -603,7 +691,7 @@ describe('HandoffService', () => {
 
       await svc.jumpToClubHub();
 
-      expect(go).toHaveBeenCalledOnceWith('https://clubhub.oberschmid.homes/?hs=org');
+      expect(go).toHaveBeenCalledOnceWith('https://clubhub.oberschmid.homes/?hs=org&hu=7');
       http.expectNone('/api/auth/handoff');
       drainPreferences();
     });
@@ -614,6 +702,7 @@ describe('HandoffService', () => {
 
       void svc.consumeIncoming();
       expect(location.search).toBe('?club=3');            // synchron weg, vor der ersten Navigation
+      http.expectOne('/api/auth/rh-session').flush(null, noContent);      // hier ist niemand angemeldet
       await hopped();
 
       const url = new URL(hop.calls.mostRecent().args[0]);
@@ -676,6 +765,213 @@ describe('HandoffService', () => {
       expect(await done).toBeTrue();
       expect(auth.currentUser?.userId).toBe(7);
       expect(sessionStorage.getItem('rookhub_handoff_pending')).toBeNull();
+      drainPreferences();
+    });
+
+    describe('welches Konto gilt', () => {
+      let say: jasmine.Spy;
+      const told = async () => { await new Promise(r => setTimeout(r, 550)); return say.calls.allArgs(); };
+      beforeEach(() => { say = spyOn(svc as unknown as { say: (key: string, params: object) => void }, 'say'); });
+
+      it('die geteilte Anmeldung der eigenen Domain geht vor — die Quelle wird nicht gefragt, ein anderes Konto gesagt', async () => {
+        at('https://league.rookhub.org');
+        history.replaceState({}, '', '/verein?hs=leaguehub&hu=8');
+        const done = svc.consumeIncoming();
+        expect(location.pathname + location.search).toBe('/verein');
+        http.expectOne('/api/auth/rh-session').flush(session);
+        expect(await done).toBeTrue();
+        expect(auth.currentUser?.userId).toBe(7);
+        expect(hop).not.toHaveBeenCalled();
+        expect(await told()).toEqual([['app.handoff.otherAccount', { name: 'u' }]]);
+        drainPreferences();
+      });
+
+      it('dasselbe Konto oder keine lesbare Id: keine Meldung', async () => {
+        auth.adoptSession(session);
+        at('https://league.rookhub.org');
+        for (const id of ['7', 'x', '']) {
+          history.replaceState({}, '', '/verein?hs=leaguehub&hu=' + id);
+          expect(await svc.consumeIncoming()).toBeFalse();
+          expect(location.search).toBe('');
+        }
+        expect(await told()).toEqual([]);
+        drainPreferences();
+      });
+
+      it('schon mit einem anderen Konto angemeldet: gesagt, auch wenn die Seite dazwischen neu lädt', async () => {
+        auth.adoptSession(session);
+        at('https://league.rookhub.org');
+        history.replaceState({}, '', '/verein?hs=leaguehub&hu=8');
+        await svc.consumeIncoming();
+        await settle();
+        expect(sessionStorage.getItem(HandoffService.OtherAccountKey)).toBe('1');
+        expect((await told()).length).toBe(1);
+        expect(sessionStorage.getItem(HandoffService.OtherAccountKey)).toBeNull();
+
+        say.calls.reset();
+        sessionStorage.setItem(HandoffService.OtherAccountKey, '1');      // so findet es der nächste Start vor
+        await svc.consumeIncoming();
+        expect((await told()).length).toBe(1);
+        drainPreferences();
+      });
+    });
+
+    describe('Impersonation innerhalb von rookhub.org', () => {
+      const imp = { token: jwt(), username: 'x', userId: 9, isAdmin: false, impersonating: true, impersonatorUsername: 'chef' };
+
+      it('geht mit Prüfwert statt mit dem Code, der das Cookie des Admins braucht', async () => {
+        auth.adoptTabImpersonation(imp);
+        const origin = at('https://rookhub.org');
+        const go = spyOn(svc as unknown as { go: (url: string) => void }, 'go');
+        spyOnProperty(svc, 'leagueHubUrl', 'get').and.returnValue('https://league.rookhub.org');
+        await svc.jumpToLeagueHub('verein');
+        expect(go).toHaveBeenCalledOnceWith('https://league.rookhub.org/verein?hsi=org');
+        http.expectNone('/api/auth/handoff');
+
+        history.replaceState({}, '', `/?hto=league-org&hc=${challenge}`);
+        void svc.consumeIncoming();
+        http.expectOne('/api/auth/handoff').flush({ code: 'I1' });
+        await hopped();
+        expect(hop).toHaveBeenCalledOnceWith('https://league.rookhub.org/?hi=I1');
+
+        hop.calls.reset();
+        auth.stopImpersonation();
+        origin.and.returnValue('https://league.rookhub.org');
+        history.replaceState({}, '', '/verein?hsi=org');
+        void svc.consumeIncoming();
+        await hopped();
+        http.expectNone('/api/auth/rh-session');
+        const url = new URL(hop.calls.mostRecent().args[0]);
+        expect(url.origin + ' ' + url.searchParams.get('hto')).toBe('https://rookhub.org league-org');
+
+        history.replaceState({}, '', '/?hi=I1');
+        const done = svc.consumeIncoming();
+        expect(location.pathname).toBe('/verein');
+        http.expectOne(HandoffService.ExchangeUrl).flush(imp);
+        expect(await done).toBeTrue();
+        expect(auth.isImpersonating).toBeTrue();
+        drainPreferences();
+      });
+
+      it('an der Quelle inzwischen beendet: kein Code für die eigene Anmeldung', async () => {
+        auth.adoptSession(session);
+        at('https://rookhub.org');
+        history.replaceState({}, '', `/?hto=league-org&hc=${challenge}`);
+        void svc.consumeIncoming();
+        await hopped();
+        expect(hop).toHaveBeenCalledOnceWith('https://league.rookhub.org/?hx=1');
+        http.expectNone('/api/auth/handoff');
+        drainPreferences();
+      });
+
+      it('kommt sie nicht mit, sagt es die Seite', async () => {
+        const say = spyOn(svc as unknown as { say: (key: string) => void }, 'say');
+        auth.adoptSession(session);
+        history.replaceState({}, '', '/?hi=ALT');
+        const done = svc.consumeIncoming();
+        http.expectOne(HandoffService.ExchangeUrl).flush('alt', { status: 400, statusText: 'alt' });
+        expect(await done).toBeFalse();
+        expect(say.calls.mostRecent().args[0]).toBe('app.handoff.impersonationFailed');
+        drainPreferences();
+      });
+    });
+
+    it('die Meldungen stehen wirklich da — mit Namen, Adresse und Knopf, auch wenn die Sprachdatei später kommt', async () => {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([]), provideTranslateService({ fallbackLang: 'en' })] });
+      await useRealTranslations('de');
+      const service = TestBed.inject(HandoffService) as unknown as { say(key: string, params: object, action?: object): void };
+      const box = TestBed.inject(OverlayContainer).getContainerElement();
+      const run = jasmine.createSpy('run');
+      service.say('app.handoff.otherAccount', { name: 'lena' });
+      await settle();
+      expect(box.textContent).toContain('als lena angemeldet');
+      TestBed.inject(MatSnackBar).dismiss();
+      await new Promise(r => setTimeout(r, 300));
+      service.say('app.moved.stillSignedIn', { address: 'leaguehub.oberschmid.homes' }, { key: 'app.moved.signOutThere', run });
+      await settle();
+      expect(box.textContent).toContain('Auf leaguehub.oberschmid.homes bist du noch angemeldet.');
+      const button = [...box.querySelectorAll('button')].at(-1)!;
+      expect(button.textContent).toContain('Dort auch abmelden');
+      button.click();
+      await new Promise(r => setTimeout(r, 300));
+      expect(run).toHaveBeenCalledTimes(1);
+    });
+
+    describe('Abmelden nach dem Umzug', () => {
+      const moveIn = async (source: string) => {
+        sessionStorage.setItem('rookhub_handoff_pending', JSON.stringify({ verifier: 'v'.repeat(43), path: '/', source, at: Date.now() }));
+        history.replaceState({}, '', '/?h=C');
+        const done = svc.consumeIncoming();
+        http.expectOne(HandoffService.ExchangeUrl).flush(session);
+        await settle();
+        http.expectOne('/api/auth/rh-session').flush(null, noContent);
+        expect(await done).toBeTrue();
+        drainPreferences();
+      };
+
+      it('die alte Adresse ist weiter angemeldet: Hinweis mit Knopf, nur einmal', async () => {
+        at('https://league.rookhub.org');
+        const say = spyOn(svc as unknown as { say: jasmine.Func }, 'say');
+        const go = spyOn(svc as unknown as { go: (url: string) => void }, 'go');
+        await moveIn('leaguehub');
+        expect(localStorage.getItem(HandoffService.MovedFromKey)).toBe('leaguehub');
+
+        auth.logout();
+        expect(say.calls.count()).toBe(1);
+        const [key, params, action] = say.calls.mostRecent().args as [string, object, { key: string; run: () => void }];
+        expect([key, params, action.key]).toEqual(['app.moved.stillSignedIn', { address: 'leaguehub.oberschmid.homes' }, 'app.moved.signOutThere']);
+        action.run();
+        expect(go).toHaveBeenCalledOnceWith('https://leaguehub.oberschmid.homes/?hend=1');
+        expect(localStorage.getItem(HandoffService.MovedFromKey)).toBeNull();
+
+        auth.adoptSession(session);
+        auth.logout();
+        expect(say.calls.count()).toBe(1);
+        drainPreferences();
+      });
+
+      it('ein Sprung von einer ANDEREN Oberfläche ist kein Umzug', async () => {
+        at('https://league.rookhub.org');
+        await moveIn('rookhub');
+        expect(localStorage.getItem(HandoffService.MovedFromKey)).toBeNull();
+      });
+
+      it('die alte Adresse meldet ab — nur von einer unserer Adressen aus', async () => {
+        auth.adoptSession(session);
+        at('https://leaguehub.oberschmid.homes');
+        const from = spyOnProperty(svc as unknown as { referrer: string }, 'referrer', 'get');
+        for (const r of ['', 'https://evil.example/', 'https://league.rookhub.org.evil.example/']) {
+          from.and.returnValue(r);
+          history.replaceState({}, '', '/?hend=1');
+          await svc.consumeIncoming();
+          expect(location.search).toBe('');
+          expect(auth.isLoggedIn).withContext(r).toBeTrue();
+        }
+        from.and.returnValue('https://league.rookhub.org/');
+        history.replaceState({}, '', '/?hend=1');
+        expect(await svc.consumeIncoming()).toBeFalse();
+        expect(auth.isLoggedIn).toBeFalse();
+        http.expectNone('/api/auth/rh-session');              // und nicht gleich wieder übernehmen
+        drainPreferences();
+      });
+    });
+
+    it('sessionConfirmed: eigene Anmeldung sofort, übernommene erst nach dem Abgleich, ohne Antwort nein', async () => {
+      expect(await svc.sessionConfirmed()).toBeTrue();
+      auth.adoptSession(session);
+      expect(await svc.sessionConfirmed()).toBeTrue();
+      auth.adoptSession({ ...session, adopted: true });
+
+      let asked = svc.sessionConfirmed();
+      const second = svc.sessionConfirmed();
+      http.expectOne('/api/auth/rh-session').flush('weg', { status: 503, statusText: 'weg' });
+      expect([await asked, await second]).toEqual([false, false]);
+
+      asked = svc.sessionConfirmed();
+      http.expectOne('/api/auth/rh-session').flush(null, noContent);
+      expect(await asked).toBeTrue();
+      expect(auth.isLoggedIn).toBeFalse();
       drainPreferences();
     });
 
