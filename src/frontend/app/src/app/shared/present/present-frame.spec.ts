@@ -43,6 +43,6 @@ it('shapeArrows: ein Kreis bleibt ein Kreis', () =>
   expect(shapeArrows([{ orig: 'e4', brush: 'red' }, { orig: 'a1', dest: 'a8', brush: 'blue' }])).toEqual([{ from: 'e4', to: 'e4', color: 'red' }, { from: 'a1', to: 'a8', color: 'blue' }]));
 
 it('movesText beginnt bei Zugnummer und Farbe der Ausgangsstellung', () => {
-  expect(movesText(START, ['e4', 'e5', 'Nf3'])).toBe('1. e4 e5 2. Nf3');
-  expect(movesText('4k3/8/8/8/8/8/8/4K3 b - - 0 12', ['Kd7', 'Kd2'])).toBe('12... Kd7 13. Kd2');
+  expect(movesText(START, ['e4', 'e5', 'Nf3'])).toBe('1.e4 e5 2.Nf3');
+  expect(movesText('4k3/8/8/8/8/8/8/4K3 b - - 0 12', ['Kd7', 'Kd2'])).toBe('12…Kd7 13.Kd2');
 });
