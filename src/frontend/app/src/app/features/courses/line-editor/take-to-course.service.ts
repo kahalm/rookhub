@@ -19,7 +19,7 @@ export class TakeToCourseService {
   async open(draft: CourseLineContent | null): Promise<void> {
     if (!draft) { this.snackbar.info(this.translate.instant('courses.take.noMoves')); return; }
     const { TakeToCourseDialogComponent } = await import('./take-to-course-dialog.component');
-    this.dialog.open<unknown, void, TakeToCourseResult>(TakeToCourseDialogComponent, { width: '480px', maxWidth: '95vw' }).afterClosed().subscribe(to => {
+    this.dialog.open<unknown, void, TakeToCourseResult>(TakeToCourseDialogComponent, { width: '480px', maxWidth: '94vw' }).afterClosed().subscribe(to => {
       if (!to) return;
       this.drafts.put(draft);
       void this.router.navigate(['/courses', to.bookId, 'lines', 'new'], { queryParams: to.chapter ? { chapter: to.chapter } : {} });

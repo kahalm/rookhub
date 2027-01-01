@@ -229,7 +229,7 @@ export class LineEditorComponent implements LeaveConfirm {
     const { LinePositionDialogComponent } = await import('./line-position-dialog.component');
     const d = this.draft()!;
     const data: LinePositionDialogData = { fen: d.fen, flipped: this.orientation() === 'black' };
-    this.dialog.open<unknown, LinePositionDialogData, string>(LinePositionDialogComponent, { data, width: '520px', maxWidth: '95vw' }).afterClosed().pipe(
+    this.dialog.open<unknown, LinePositionDialogData, string>(LinePositionDialogComponent, { data, width: '520px', maxWidth: '94vw' }).afterClosed().pipe(
       switchMap(fen => !fen || fen === d.fen ? of(null)
         : (d.moves.length ? this.confirm.ask('courses.editor.position.confirm', {}, { confirm: this.translate.instant('analysis.setup.apply') }) : of(true))
           .pipe(switchMap(ok => of(ok ? fen : null)))),

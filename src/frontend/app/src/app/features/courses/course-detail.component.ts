@@ -540,7 +540,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     if (!d || !ids.length) return;
     const { MoveLinesDialogComponent } = await import('./move-lines-dialog.component');
     const data: MoveLinesDialogData = { count: ids.length, chapters: d.chapters.map(c => c.name).filter((n): n is string => !!n) };
-    this.subs.add(this.dialog.open<unknown, MoveLinesDialogData, MoveLinesDialogResult>(MoveLinesDialogComponent, { data, width: '480px', maxWidth: '95vw' })
+    this.subs.add(this.dialog.open<unknown, MoveLinesDialogData, MoveLinesDialogResult>(MoveLinesDialogComponent, { data, width: '480px', maxWidth: '94vw' })
       .afterClosed().subscribe(r => {
         if (!r) return;
         this.busy = true;
@@ -563,7 +563,7 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     if (!d) return;
     const { CopyCourseDialogComponent } = await import('./copy-course-dialog.component');
     const data: CopyCourseDialogData = { name: this.translate.instant('courses.copy.defaultName', { name: d.displayName }).slice(0, 200), hasProgress: d.solvedCount > 0 };
-    this.subs.add(this.dialog.open<unknown, CopyCourseDialogData, CopyCourseDialogResult>(CopyCourseDialogComponent, { data, width: '480px', maxWidth: '95vw' })
+    this.subs.add(this.dialog.open<unknown, CopyCourseDialogData, CopyCourseDialogResult>(CopyCourseDialogComponent, { data, width: '480px', maxWidth: '94vw' })
       .afterClosed().subscribe(r => {
         if (!r) return;
         this.busy = true;
