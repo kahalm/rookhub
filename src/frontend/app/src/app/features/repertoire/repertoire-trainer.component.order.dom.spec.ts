@@ -166,6 +166,25 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
     localStorage.removeItem('rookhub_rep_train_learn');
   });
 
+  it('mitten im Abfragen: ein Zug im Kommentar eines gespielten Zugs läuft auf dem zweiten Brett, die Aufgabe bleibt stehen', async () => {
+    const el = await render({ pgn: '[Event "Rep"]\n[White "A"]\n[Black "Chapter A"]\n\n1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 Nc6 *' });
+    const c = fixture.componentInstance;
+    const s = (c as unknown as { session: { phase: string; currentPly: number; fen: string; currentLine: { fens: string[] } } }).session;
+    spyOnProperty((c as unknown as { secondBoard: { place: string | null } }).secondBoard, 'place').and.returnValue('beside');
+    const refresh = async () => { fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable(); };
+    c.showComments = true; s.phase = 'PLAYING'; s.currentPly = 2; s.fen = s.currentLine.fens[2]; await refresh();
+    const move = el.querySelector<HTMLElement>('.played-comment app-comment-parts button');
+    expect(move).withContext('Zug im Kommentar').not.toBeNull();
+    expect(el.querySelector('app-variation-board')).toBeNull();
+    const task = c.boardFen;
+    move!.click(); await refresh();
+    expect(el.querySelector('.comments-row app-variation-board')).not.toBeNull();
+    expect([c.boardFen, c.variants.view.position?.fen === task]).toEqual([task, false]);
+    expect(el.querySelector('.played-comment')).withContext('Kommentar bleibt lesbar').not.toBeNull();
+    c.endPeek(); await refresh();
+    expect([el.querySelector('app-variation-board'), c.boardFen, s.phase]).toEqual([null, task, 'PLAYING']);
+  });
+
   it('Gegner-Sitzung: kein Knopf — dort bestimmt der Gegner die Reihenfolge', async () => {
     const el = await render({ lineOrder: 'mostTrained', query: { opponent: 'prep:42', color: 'w' } });
     const http = TestBed.inject(HttpTestingController);
