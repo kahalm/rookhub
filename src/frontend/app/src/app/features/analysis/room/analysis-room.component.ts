@@ -1,4 +1,5 @@
-import { HasPresentation, PresentView, movesText, shapeArrows } from '../../../shared/present/present-frame';
+import { HasPresentation, PresentView } from '../../../shared/present/present-frame';
+import { treePresentView } from '../analysis-present';
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, HostListener, OnDestroy, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -36,7 +37,7 @@ import { AnalysisMoveTreeComponent, MoveTreeAction, MoveTreeMarker } from '../an
 import { NodeShapes, PgnShape, treeWithShapes } from '../analysis-game-pgn';
 import { engineArrows, evalBar, legalDests, TerminalState, terminalStateOf } from '../analysis-readout';
 import { AnalysisSettings, DEPTH_OPTIONS } from '../analysis-settings';
-import { AnalysisNode, numberedSan, toDto, pathTo } from '../analysis-tree';
+import { AnalysisNode, numberedSan, toDto } from '../analysis-tree';
 import { PromptService } from '../../../shared/prompt-dialog/prompt-dialog.component';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog.component';
 import { boardMove } from '../analysis-line-model';
@@ -1043,13 +1044,11 @@ export class AnalysisRoomComponent implements OnInit, OnDestroy, HasPresentation
     // Farben der Teilnehmer (`p0` …) kennt nur der Raum: fürs Publikum die nächste gewöhnliche.
     const plain = (brush?: string) => brush?.startsWith('p') ? { B: 'blue', R: 'red', G: 'green', Y: 'yellow' }[ROOM_PGN_COLORS[Number(brush.slice(1))]] : brush;
     const engine = (s: DrawShape) => !!s.brush?.startsWith('eng-');
-    return {
+    return treePresentView(this.root, this.current, {
       fen: this.boardFen, flipped: this.orientation === 'black', title: this.state.title, move: this.currentLabel, lastMove: this.lastMove,
-      arrows: shapeArrows([...this.shapes.filter(s => !engine(s)), ...this.userShapes].map(s => ({ ...s, brush: plain(s.brush) }))),
-      engineArrows: shapeArrows(this.shapes.filter(engine).map(s => ({ ...s, brush: s.brush!.slice(4) }))),
-      moves: movesText(this.root.fen, pathTo(this.current).map(n => n.san)), comment: this.currentComments.map(c => c.text).join('\n'),
-      evaluation: this.evalKnown && this.engineActive ? this.evalText : null,
-    };
+      comment: this.currentComments.map(c => c.text).join('\n'), evaluation: this.evalKnown && this.engineActive ? this.evalText : null,
+    }, [...this.shapes.filter(s => !engine(s)), ...this.userShapes].map(s => ({ ...s, brush: plain(s.brush) })),
+    this.shapes.filter(engine).map(s => ({ ...s, brush: s.brush!.slice(4) })));
   }
 
   shortcuts(): ShortcutId[] { return available([this.loaded, 'previous', 'next', 'tabMoves', 'tabReview'], [this.loaded && this.state.ownEngineAllowed, 'engine'], [this.loaded && (this.state.mayTryPrivate || this.state.privateTry), 'privateTry']); }

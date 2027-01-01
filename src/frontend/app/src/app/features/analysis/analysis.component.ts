@@ -1,4 +1,5 @@
-import { HasPresentation, PresentView, movesText, shapeArrows } from '../../shared/present/present-frame';
+import { HasPresentation, PresentView } from '../../shared/present/present-frame';
+import { treePresentView } from './analysis-present';
 import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, ElementRef, Injector, LOCALE_ID, ViewChild, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -41,7 +42,7 @@ import { AnalysisHistorySaver } from './analysis-history-saver';
 import { AnalysisCompare } from './analysis-compare';
 import {
   AnalysisNode, addMove, createRoot, fromDto, isWithin, mainline, mainlineAt, makeMainline, numberedSan, parsePgnTree, playSan, playUci, promote,
-  removeNode, MAX_COMMENT_LENGTH, branchPoint, pathTo } from './analysis-tree';
+  removeNode, MAX_COMMENT_LENGTH, branchPoint } from './analysis-tree';
 import { AnalysisLineModel, boardMove, playLine } from './analysis-line-model';
 import {
   AnalysisHeading, AnalysisHeadingView, AnalysisTitleHint, analysisHeading, analysisHeadingView, joinTitleParts, pgnTitle, titleHintFromQuery,
@@ -720,11 +721,10 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   presentView(): PresentView | null {
     if (this.editing) return null;
     const node = this.currentNode;
-    return {
+    return treePresentView(this.root, node, {
       fen: this.boardFen, flipped: this.orientation === 'black', title: this.headingText, move: node.parent ? numberedSan(node) : null, lastMove: this.lastMove,
-      arrows: shapeArrows([...parseCalCsl(node.comment ?? ''), ...this.board?.drawn() ?? []]), engineArrows: shapeArrows(this.engineShapes),
-      moves: movesText(this.root.fen, pathTo(node).map(n => n.san)), comment: node.comment, evaluation: this.evalKnown && !this.blind ? this.evalText : null,
-    };
+      comment: node.comment, evaluation: this.evalKnown && !this.blind ? this.evalText : null,
+    }, [...parseCalCsl(node.comment ?? ''), ...this.board?.drawn() ?? []], this.engineShapes);
   }
 
   shortcuts(): ShortcutId[] {
