@@ -16,14 +16,14 @@
 .draw.on { background: color-mix(in srgb, var(--rh-accent) 22%, transparent); border-radius: 50%; }
 .palette { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; margin-top: 4px; }
 .swatch {
-  width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--mat-sys-outline-variant); color: #fff; cursor: pointer; padding: 0;
+  width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--mat-sys-outline-variant); color: var(--rh-on-draw); cursor: pointer; padding: 0;
   display: grid; place-items: center;
 }
 /* Dieselben Farben wie die Pfeile auf dem Brett. */
-.swatch.green { background: #15781b; }
-.swatch.red { background: #882020; }
-.swatch.blue { background: #003088; }
-.swatch.yellow { background: #e68f00; color: #000; }
+.swatch.green { background: var(--rh-draw-green); }
+.swatch.red { background: var(--rh-draw-red); }
+.swatch.blue { background: var(--rh-draw-blue); }
+.swatch.yellow { background: var(--rh-draw-yellow); color: var(--rh-on-draw-yellow); }
 .swatch[aria-pressed='true'] { border-color: var(--rh-ink); }
 .how { margin: 4px 0 0; text-align: center; }
 .hint { font-size: 13px; color: var(--mat-sys-on-surface-variant); }

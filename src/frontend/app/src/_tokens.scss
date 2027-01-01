@@ -87,4 +87,7 @@ html {
   --rh-board-gray-l: #f0f0f0; --rh-board-gray-d: #8a8a8a;
   --rh-board-wood-l: #e6d1a0; --rh-board-wood-d: #8b5e3c;
   --rh-board-bwgray-d: #d4d4d4;
+  // Zeichenfarben auf dem Brett (Linien-Editor): dieselben wie die Pfeile des Bretts, samt Schrift darauf.
+  --rh-draw-green: #15781b; --rh-draw-red: #882020; --rh-draw-blue: #003088; --rh-draw-yellow: #e68f00;
+  --rh-on-draw: #fff; --rh-on-draw-yellow: #000;
 }

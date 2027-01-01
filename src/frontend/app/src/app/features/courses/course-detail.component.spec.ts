@@ -1,3 +1,4 @@
+import { Injector, runInInjectionContext } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -8,6 +9,8 @@ import { Observable, Subject, of, throwError } from 'rxjs';
 import { CourseDetailComponent } from './course-detail.component';
 import { CourseDetail, CourseLine, CourseManageChapter, CourseService } from './course.service';
 import { CourseLanguageService } from './course-language.service';
+import { CourseAuthoringApi } from './course-authoring-api';
+import { CourseSolvedActions } from './course-solved.actions';
 import { inFrame } from '../../testing/phone-frame';
 import { useRealTranslations } from '../../testing/real-translations';
 import { saveBookOffline } from '../puzzles/book-offline.util';
@@ -86,24 +89,27 @@ function make(api: Record<string, unknown> = {}, dialogResult: unknown = false,
   const calcEditions = {
     visible: () => of([]), manage: () => of([]), upsert: () => of({}), remove: () => of(undefined), ...series.calcEditions,
   };
-  const component = new CourseDetailComponent(
-    { snapshot: { paramMap: { get: () => '58' }, queryParamMap: { get: (k: string) => query[k] ?? null } } } as never,
-    { navigate: () => Promise.resolve(true) } as never,
-    courses as never,
-    calc as never,
-    calcEditions as never,
-    dialog as never,
-    { warn: (m: string) => warnings.push(m), quick: () => undefined,
-      info: (m: string) => calls.push(`info:${m}`), success: (m: string) => calls.push(`success:${m}`) } as never,
-    { instant: (k: string) => k } as never,
-    { sendAndNotify: (target: number | null, items: unknown[]) => calls.push(`worksheet:${target}:${items.length}`) } as never,
-    courseLang(),
-    confirm as never,
-    { has: (perm: string) => perm === 'weeklyposts.manage' } as never,
-    { getAll: () => { calls.push('weeklyList'); return of([{ scheduledAt: '2026-10-09T17:00:00Z' }]); } } as never,
-    { mark: (id: number, solved: boolean, target: unknown) => { calls.push(`mark:${id}:${solved}:${JSON.stringify(target)}`); return of(undefined); } } as never,
-    { copyCourse: (id: number, name: string, p: boolean) => { calls.push(`copy:${id}:${name}:${p}`); return of({ bookId: 99, displayName: name }); }, ...extra } as never,
-  );
+  // Die zwei Dienste holt die Komponente per inject(), deshalb ein Injektor mit ihren Attrappen.
+  const injector = Injector.create({ providers: [
+    { provide: CourseSolvedActions, useValue: { mark: (id: number, solved: boolean, target: unknown) => { calls.push(`mark:${id}:${solved}:${JSON.stringify(target)}`); return of(undefined); } } },
+    { provide: CourseAuthoringApi, useValue: { copyCourse: (id: number, name: string, p: boolean) => { calls.push(`copy:${id}:${name}:${p}`); return of({ bookId: 99, displayName: name }); }, ...extra } },
+  ] });
+  const component = runInInjectionContext(injector, () => new CourseDetailComponent(
+      { snapshot: { paramMap: { get: () => '58' }, queryParamMap: { get: (k: string) => query[k] ?? null } } } as never,
+      { navigate: () => Promise.resolve(true) } as never,
+      courses as never,
+      calc as never,
+      calcEditions as never,
+      dialog as never,
+      { warn: (m: string) => warnings.push(m), quick: () => undefined,
+        info: (m: string) => calls.push(`info:${m}`), success: (m: string) => calls.push(`success:${m}`) } as never,
+      { instant: (k: string) => k } as never,
+      { sendAndNotify: (target: number | null, items: unknown[]) => calls.push(`worksheet:${target}:${items.length}`) } as never,
+      courseLang(),
+      confirm as never,
+      { has: (perm: string) => perm === 'weeklyposts.manage' } as never,
+      { getAll: () => { calls.push('weeklyList'); return of([{ scheduledAt: '2026-10-09T17:00:00Z' }]); } } as never,
+  ));
   return { component, calls, warnings, confirm };
 }
 

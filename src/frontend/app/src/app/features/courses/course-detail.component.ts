@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, OnDestroy, OnInit, ChangeDetectionStrategy, inject } from '@angular/core';
 import { apiErrorText } from '../../core/api-error';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -90,6 +90,8 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
   busy = false;
 
   private subs = new Subscription();
+  private readonly solvedActions = inject(CourseSolvedActions);
+  private readonly authoring = inject(CourseAuthoringApi);
 
   /** Kalk-Serie (Ausgaben, Verteiler) und Kapitelpunkte — eigener Zustandshalter, siehe {@link CalcSeriesController}. */
   readonly series: CalcSeriesController;
@@ -111,8 +113,6 @@ export class CourseDetailComponent implements OnInit, OnDestroy {
     private confirm: ConfirmService,
     private auth: AuthService,
     private weekly: WeeklyService,
-    private solvedActions: CourseSolvedActions,
-    private authoring: CourseAuthoringApi,
   ) {
     const page = this;
     this.series = new CalcSeriesController({
