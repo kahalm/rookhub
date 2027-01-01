@@ -192,8 +192,8 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     s.phase = 'LINE_DONE'; s.currentPly = 3;
     lastFixture!.componentRef.injector.get(ChangeDetectorRef).markForCheck(); lastFixture!.detectChanges();
     expect(el.querySelector('.prompt')).toBeNull();
-    const weiter = el.querySelector('.line-done > button')!;
-    expect(weiter.compareDocumentPosition(el.querySelector('.review')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const weiter = el.querySelector('.comment-hold button')!;
+    expect(weiter.compareDocumentPosition(el.querySelector('.line-done')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('Weitertippen: am Touchgerät ein Satz ohne Tasten (d15-rk-trainer-tastaturhinweis-handy)', async () => {
@@ -207,7 +207,7 @@ describe('RepertoireTrainerComponent (gerendert, Lernmodus)', () => {
     expect(visible(true)).toEqual(['repertoireTrainer.tapToContinueTouch']);
 
     s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 3; refresh();
-    expect(visible(false)).toEqual(['repertoireTrainer.reviewKeys', 'repertoireTrainer.pressToContinue']);
+    expect(visible(false)).withContext('am Handy ohne Tasten').toEqual([]);
     expect(visible(true)).toEqual(['repertoireTrainer.pressToContinueTouch']);
   });
 
@@ -411,11 +411,11 @@ describe('RepertoireTrainerComponent Brettgröße (a1)', () => {
   }
 
   // a1-rk-trainer-brett-hoehe, b1-rk-trainer-brett-1920
-  it('neben der Spalte: Brett bis Fensterhöhe − 250 px und 820 px, Leseansicht genauso breit, beides mittig', () => {
-    const w = block('@media(min-width:900px){');
-    expect(w).toMatch(/--trainer-board:max\(300px,min\(820px,(calc\()?100vh-250px\)?,calc\(100vw-var\(--beside,420px\)\)\)\)/);
-    expect(css).toMatch(/app-reading-view(\[[^\]]*\])?\{--reading-board:var\(--trainer-board\)/);
-    expect(css).toMatch(/\.play(\[[^\]]*\])?,app-reading-view(\[[^\]]*\])?:not\(\.columns\)(\[[^\]]*\])?\{max-width:calc\(var\(--trainer-board\)\+16px\+var\(--trainer-side\)\);margin:0auto/);
+  it('ein und zwei Bretter: die Leseansicht nimmt genau dieselben Maße', () => {
+    const w = block('@media(min-width:900px){[_nghost');
+    expect(w).toContain('--boards:calc(2*var(--trainer-board)+16px)');
+    expect(css).toMatch(/app-reading-view(\[[^\]]*\])?\{--reading-board:var\(--trainer-board\);--reading-boards:var\(--boards\)/);
+    expect(css).toMatch(/\.play(\[[^\]]*\])?,app-reading-view(\[[^\]]*\])?\{min-height:calc\(100vh-196px\)/);
   });
 
   it('einspaltig: am Handy volle Inhaltsbreite, am Tablet bis Fensterhöhe − 540 px (Kommentar und Knopf über der Falz)', () => {
@@ -424,9 +424,8 @@ describe('RepertoireTrainerComponent Brettgröße (a1)', () => {
   });
 
   // a1-rk-trainer-ultrawide-brett
-  it('ab 2400 px Brett bis Fensterhöhe (≤ 1 100 px), Seitenspalte ≤ 640 px', () => {
-    expect(css).toMatch(/--trainer-board:max\(400px,min\(1100px,(calc\()?100vh-250px\)?\)\);--trainer-side:640px/);
-    expect(css.slice(0, css.indexOf('@media(min-width:2400px)'))).not.toContain('1100px');
+  it('ab 2400 px dürfen beide Bretter größer werden', () => {
+    expect(css).toMatch(/@media\(min-width:2400px\)\{[^{]*\{--page:min\(96vw,2560px\);--board-max:1080px;--two-max:1080px/);
   });
 });
 

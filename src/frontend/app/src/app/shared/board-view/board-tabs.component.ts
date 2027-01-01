@@ -18,9 +18,10 @@ import { BOARD_TABS, BoardTab, BoardTabsState } from './board-tabs-state';
   template: `
     <div class="tabs" role="tablist" [attr.aria-label]="'games.study.tab.label' | translate" (keydown)="onKeydown($event)">
       @for (id of state().ids; track id) {
-        <button type="button" role="tab" [id]="'board-tab-' + id" [attr.aria-controls]="'board-panel-' + id" [attr.aria-selected]="state().active() === id"
+        @let shut = state().locked().includes(id);
+        <button type="button" role="tab" [disabled]="shut" [attr.title]="shut ? (lockedHint() | translate) : null" [id]="'board-tab-' + id" [attr.aria-controls]="'board-panel-' + id" [attr.aria-selected]="state().active() === id"
                 [attr.tabindex]="state().active() === id ? 0 : -1" [attr.data-tab]="id" [attr.aria-keyshortcuts]="info[id].key | shortcutKey: true" (click)="state().select(id)">
-          <mat-icon aria-hidden="true">{{ info[id].icon }}</mat-icon><span class="name">{{ info[id].label | translate }}</span>
+          <mat-icon aria-hidden="true">{{ shut ? 'lock' : info[id].icon }}</mat-icon><span class="name">{{ info[id].label | translate }}</span>
           @if (id === 'review' && progress(); as p) { <span class="count">{{ p.done }}/{{ p.total }}</span> }
         </button>
       }
@@ -46,7 +47,8 @@ import { BOARD_TABS, BoardTab, BoardTabsState } from './board-tabs-state';
     .tabs { display: flex; flex: none; container-type: inline-size; border-bottom: 1px solid color-mix(in srgb, currentColor 12%, transparent); }
     .tabs button { display: flex; align-items: center; justify-content: center; gap: 6px; flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 4px 6px;
       border: 0; border-bottom: 2px solid transparent; background: none; color: inherit; font: inherit; font-size: 0.875rem; cursor: pointer; }
-    .tabs button:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
+    .tabs button:disabled { opacity: 0.5; cursor: default; }
+    .tabs button:enabled:hover { background: color-mix(in srgb, currentColor 6%, transparent); }
     .tabs button:focus-visible { outline: 2px solid var(--rh-accent); outline-offset: -2px; }
     .tabs button[aria-selected=true] { font-weight: 600; color: var(--rh-accent); border-bottom-color: var(--rh-accent); background: color-mix(in srgb, var(--rh-accent) 8%, transparent); }
     .tabs mat-icon { flex: none; font-size: 20px; width: 20px; height: 20px; }
@@ -68,11 +70,13 @@ export class BoardTabsComponent {
   readonly state = input.required<BoardTabsState>();
   /** Laufende Partie-Analyse: der Fortschritt steht am Reiter, auch wenn ein anderer gewählt ist. */
   readonly progress = input<{ done: number; total: number } | null>(null);
+  /** Warum ein gesperrter Reiter zu ist. */
+  readonly lockedHint = input('');
   readonly info = BOARD_TABS;
 
   /** ←/→, Pos1/Ende zwischen den Reitern; die Taste blättert dann nicht zusätzlich in der Partie. */
   onKeydown(e: KeyboardEvent): void {
-    const ids: readonly BoardTab[] = this.state().ids, at = ids.indexOf(this.state().active()), n = ids.length;
+    const ids: readonly BoardTab[] = this.state().ids.filter(t => !this.state().locked().includes(t)), at = ids.indexOf(this.state().active()), n = ids.length;
     const to = { ArrowRight: (at + 1) % n, ArrowLeft: (at + n - 1) % n, Home: 0, End: n - 1 }[e.key];
     if (to === undefined || e.ctrlKey || e.metaKey || e.altKey) return;
     e.preventDefault();

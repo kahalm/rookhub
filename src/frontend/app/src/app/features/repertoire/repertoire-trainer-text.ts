@@ -27,14 +27,23 @@ export function upTo(lines: readonly ReadingLine[], end: number, variations = tr
 }
 
 /** Was der Text beim Spielen zeigt. */
-export interface LearnTextState { line: ParsedGame; moves: number; index: number; part: CommentPart | null }
+export interface LearnTextState {
+  line: ParsedGame; moves: number; index: number; part: CommentPart | null;
+  /** `moves` = nur die an den Zügen, nicht was vor dem ersten steht. */
+  comments?: 'all' | 'moves' | 'none';
+}
+
+function withComments(lines: readonly ReadingLine[], which: LearnTextState['comments']): readonly ReadingLine[] {
+  if (which !== 'moves' && which !== 'none') return lines;
+  return lines.map(l => ({ ...l, intro: '', introArrows: [], moves: which === 'moves' ? l.moves : l.moves.map(m => ({ ...m, comment: '' })) }));
+}
 
 /**
  * Der Text neben dem Brett, solange man selbst spielt (#88): derselbe wie in der Leseansicht, aber nur so weit, wie man ist. Die
  * Stellung gehört der Sitzung, deshalb blättert ein Klick hier nicht, sondern meldet sich.
  */
 export class LearnTextCursor extends ReadingCursor {
-  private shown: { line: ParsedGame; moves: number } | null = null;
+  private shown: LearnTextState | null = null;
 
   constructor(private readonly readings: LineReadings, private readonly pickMove: (ply: number) => void,
               private readonly pickPart: (ply: number, parts: readonly CommentPart[], part: CommentPart) => void) { super(); }
@@ -43,9 +52,9 @@ export class LearnTextCursor extends ReadingCursor {
   reset(): void { this.shown = null; }
 
   sync(s: LearnTextState): void {
-    if (this.shown?.line !== s.line || this.shown.moves !== s.moves) {
-      this.shown = { line: s.line, moves: s.moves };
-      this.lines.set(upTo(this.readings.of(s.line), s.moves, false));
+    if (this.shown?.line !== s.line || this.shown.moves !== s.moves || this.shown.comments !== s.comments) {
+      this.shown = s;
+      this.lines.set(withComments(upTo(this.readings.of(s.line), s.moves, false), s.comments));
     }
     this.lineId.set(0);
     this.index.set(s.index);

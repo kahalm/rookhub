@@ -590,7 +590,7 @@
     "insteadOf": "{{move}} helyett",
     "instead": "{{move}} helyett",
     "variation": "Változat: {{move}}",
-    "second": {"own": "Saját lépések", "back": "vissza a vonalhoz", "next": "Következő változat", "of": "{{n}}. változat, összesen {{of}}", "one": "Változat megtekintése", "many": "{{n}} változat megtekintése", "take": "Átvétel eddig: {{move}}", "taken": "Mentve ide: „{{name}}”", "try": "Lépj itt, ha ki akarsz próbálni valamit. A változat a helyén marad."},
+    "second": {"own": "Saját lépések", "back": "vissza a vonalhoz", "next": "Következő változat", "of": "{{n}}. változat, összesen {{of}}", "one": "Változat megtekintése", "many": "{{n}} változat megtekintése", "take": "Átvétel eddig: {{move}}", "taken": "Mentve ide: „{{name}}”", "tryHere": "Itt kipróbálhatod", "here": "Itt futnak a megjegyzés változatai"},
     "backToMain": "vissza a fővonalhoz",
     "backToVariation": "vissza a változathoz: {{move}}",
     "backToMove": "vissza a vonal lépéséhez",
@@ -4507,6 +4507,8 @@
     "markAllFailed": "Az értesítéseket nem sikerült olvasottnak jelölni."
   },
   "repertoireTrainer": {
+    "lookupLocked": "Csak a változat után, különben elárulja a megoldást",
+    "movesAppear": "A lépések itt jelennek meg, amint léptél.",
     "resetProgress": "Előrehaladás törlése",
     "train": "Gyakorlás",
     "title": "Repertoár-gyakorló",

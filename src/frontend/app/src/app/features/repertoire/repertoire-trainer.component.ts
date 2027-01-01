@@ -40,12 +40,11 @@ import { TrainerReading } from './repertoire-trainer-reading';
 import { ReadingViewComponent } from '../../shared/reading/reading-view.component';
 import { ReadingEngineDirective } from '../games/reading-engine.directive';
 import { TakeHome, injectMoveTaker } from './take/move-taker';
-import { OwnNotes, annotate, notesAlong, splitNotes, withNotes } from './take/own-notes';
+import { OwnNotes, annotate, splitNotes, withNotes } from './take/own-notes';
 import type { TakeMovesResult } from './take/take-moves-dialog.component';
 import { withTaken } from './take/taken-line';
 import { isOwnLine } from '../../shared/own-line-tag';
-import { LineComments, splitLineComment } from './reading-comment.util';
-import { CommentPartsComponent } from '../../shared/reading/comment-parts.component';
+import { splitLineComment } from './reading-comment.util';
 import type { CommentPart } from '../../shared/reading/reading.util';
 import { PackedPositions, packPositions } from './repertoire-position-book';
 import type { LineNovelty } from './repertoire-learned-moves';
@@ -56,9 +55,9 @@ import { ReadingMovesComponent } from '../../shared/reading/reading-moves.compon
 import { LearnTextCursor, LineReadings } from './repertoire-trainer-text';
 import { LearnChapter, learnChapters, uniqueLines, withoutChapters } from './learn-chapters';
 import { openLearnChaptersDialog } from './learn-chapters-dialog.component';
-import { linesInChapter } from './repertoire-trainer.util';
+import { destsAt, linesInChapter, sanAt } from './repertoire-trainer.util';
 import { movesParam } from './merged-tree/merged-tree.util';
-import { mainPath, movesTo, pathInLine, pathInReading } from './shown-path';
+import { mainPath, movesTo, pathInLine, pathInReading, pathWritten } from './shown-path';
 import { ForkNote, forkNotes } from './decisions/fork-notes';
 import { DecisionScope, Fork, NO_DECISIONS, RepertoireDecisions, forkKey, repertoireForks } from './decisions/repertoire-decisions';
 import { LineBranchesComponent } from './line-branches.component';
@@ -74,7 +73,7 @@ import { TrainerFrequencyLoader } from './repertoire-trainer-frequency-loader';
 import {
   TrainerLineSet, TrainerPositionFilter, UNRANKED, continueQueue, extendQueue, lineKeyOf, opponentLines, orderLines, playableLines, reopenTrainer, storedOpponentLines,
 } from './repertoire-trainer-queue.util';
-import { BoardMove, PlayedComment, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSession } from './repertoire-trainer-session';
+import { BoardMove, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSession } from './repertoire-trainer-session';
 import { LineMoveToken, lineChapterTitle, lineLabel, plyPrettyLabel } from './repertoire-trainer-line-view.util';
 import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
 import { RepertoireShareTarget, lineShareTarget } from './share/repertoire-share.util';
@@ -84,27 +83,32 @@ import { handleTrainerKey, trainerShortcuts } from './repertoire-trainer-keys';
 import { TRAINER_PASS_THROUGH, TRAINING_LINES_ALL, TrainingLines, trainingLinesUrl } from '../../shared/player-card/training-lines';
 import { IconLabelDirective } from '../../shared/icon-label/icon-label.directive';
 import type { DrawShape } from 'chessground/draw';
-import { AnalysisEngineService } from '../analysis/analysis-engine.service';
+import { AuthService } from '../../core/auth.service';
+import { BoardGripComponent } from '../../shared/board-view/board-grip.component';
+import { BoardTabsComponent } from '../../shared/board-view/board-tabs.component';
+import { NoteLineComponent } from '../../shared/reading/note-line.component';
+import { OpeningExplorerComponent } from '../analysis/opening-explorer.component';
+import { PositionLookupTabsComponent } from '../analysis/position-lookup/position-lookup-tabs.component';
+import { BoardEnginePanelComponent } from '../games/board-engine-panel.component';
+import { BoardEngineService } from '../games/board-engine.service';
 import { OpponentPositions } from '../../shared/player-card/opponent-positions';
 import { OpponentNoteView, opponentNoteView } from './opponent-note.util';
 import { cardLang } from '../../shared/player-card/card-lang';
-import { TrainerReviewEngine, readReviewEngineOn, saveReviewEngineOn } from './repertoire-trainer-review-engine';
+import { TrainerEngine, TrainerEngineSource } from './repertoire-trainer-engine';
+import { TrainerFrame } from './repertoire-trainer-frame';
 import { ChessableMisses, MissInfo, chessableOid, chessableUrl, missAt } from './repertoire-trainer-misses.util';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
 import { lineAnalysisLink } from './trainer-links';
 import { SanPipe } from '../../shared/chess/san.pipe';
-import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
 import { KeyHintPipe, ShortcutKeyPipe } from '../../shared/shortcuts/shortcut-key.pipe';
-import { EngineToggleComponent } from '../../shared/engine-toggle/engine-toggle.component';
 import { PHONE_QUERY, mediaSignal } from '../../shared/layout/wide-media';
 import { TrainerSteps } from './repertoire-trainer-steps';
 
 
 /** Hängt am `body`, solange das Lernen am Handy den festen Rahmen hat (Regeln in `styles.scss`). */
 const LEARN_FRAME = 'learn-frame-mode';
-const NO_COMMENTS: PlayedComment[] = [];
 
 /** „Kommentare zeigen" (0.893.0) merkt sich ebenfalls das Gerät; Vorgabe aus. */
 export const SHOW_COMMENTS_KEY = 'rookhub_rep_train_show_comments';
@@ -137,12 +141,13 @@ const MAX_LINE_KEYS = 20_000;
   selector: 'app-repertoire-trainer',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [GoldIconComponent, SpokenMovesDirective, IconLabelDirective,
+  imports: [GoldIconComponent, IconLabelDirective,
     CommonModule, RouterLink, MatCardModule, MatButtonModule, MatButtonToggleModule,
     MatIconModule, MatProgressBarModule, MatTooltipModule, MatDialogModule, MatMenuModule, TranslatePipe, ShortcutKeyPipe, KeyHintPipe, SanPipe, PuzzleBoardComponent,
-    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, VariationBoardComponent, ReadingEngineDirective, LineBranchesComponent, ReadingMovesComponent, CommentPartsComponent, EngineToggleComponent],
+    LoadErrorComponent, RepertoireShareButtonComponent, MoveNavComponent, ReadingViewComponent, VariationBoardComponent, ReadingEngineDirective, LineBranchesComponent, ReadingMovesComponent, BoardEnginePanelComponent, BoardGripComponent, BoardTabsComponent, NoteLineComponent, OpeningExplorerComponent, PositionLookupTabsComponent],
   templateUrl: './repertoire-trainer.component.html',
   styleUrls: ['./repertoire-trainer.component.scss', './repertoire-trainer-learn.scss'],
+  providers: [BoardEngineService],
 })
 export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   repertoireId = 0;
@@ -247,22 +252,26 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   private get shownLine(): ParsedGame | undefined { return this.peek.line ?? this.s.currentLine; }
   get shownChapter(): string { return lineChapterTitle(this.shownLine); }
 
-  /** Eine Linie wird gelernt: Text neben dem Brett statt einzelner Felder. */
-  get learning(): boolean { return this.mode === 'learn' && !!this.s.currentLine && !['LOADING', 'EMPTY', 'DONE'].includes(this.phase); }
+  /** Eine Linie läuft: Brett und Seitenspalte stehen da. */
+  get inLine(): boolean { return !!this.s.currentLine && !['LOADING', 'EMPTY', 'DONE'].includes(this.phase); }
+  get learning(): boolean { return this.mode === 'learn' && this.inLine; }
   /** Der Text beim Spielen; beim Lesen hat {@link reading} seinen eigenen. */
   readonly text = new LearnTextCursor(this.readings, ply => this.goToMove(ply), (ply, parts, part) => this.showCommentMove(ply, parts, part));
 
-  /** Am Handy füllt das Lernen genau das Fenster, wie die Leseansicht. */
+  /** Am Handy füllt der Trainer genau das Fenster, wie die Leseansicht. */
   private framed = false;
 
   ngDoCheck(): void {
+    this.frame.lock(!this.lookupFree);
     this.syncReviewEngine();   // Blättern in einer Variante meldet sich nicht eigens
-    const line = this.shownLine, learning = this.learning, framed = learning && this.phone();
+    const line = this.shownLine, inLine = this.inLine, framed = inLine && this.phone();
     if (framed !== this.framed) document.body.classList.toggle(LEARN_FRAME, this.framed = framed);
-    if (!learning || !line || this.reading.isOpen) return;
+    if (!inLine || !line || this.reading.isOpen) return;
     const moves = this.shownMoves.length;
     const at = this.peek.isOpen ? this.peek.ply : this.canReview ? this.reviewPly : moves;
-    this.text.sync({ line, moves, index: at - 1, part: this.peek.commentMove });
+    // Beim Abfragen ohne „Kommentare zeigen“ nur die Züge; was vor dem ersten steht, erst nach der Linie.
+    const comments = this.learning || this.canReview ? 'all' : this.showComments ? 'moves' : 'none';
+    this.text.sync({ line, moves, index: at - 1, part: this.peek.commentMove, comments });
   }
 
   get shownOwn(): boolean { return isOwnLine(this.shownLine); }
@@ -270,6 +279,18 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   get shownMoves(): LineMoveToken[] { return this.peek.isOpen ? this.peek.moves : this.movesInLine; }
   get shownNovelty(): LineNovelty | null { return this.peek.isOpen ? this.peek.novelty : this.novelty; }
   /** Halbzug, dessen Stellung angesehen wird oder an dessen Kommentar das Lernen hält; -1 = keiner davon. */
+  /** Alles, was die Lösung verriete, geht erst nach der Linie oder beim Lesen. */
+  get lookupFree(): boolean { return !this.offlineSession && this.inLine && (this.canReview || this.reading.isOpen); }
+  get lookupFen(): string { return this.reading.isOpen ? this.reading.cursor.position().fen : this.fen; }
+  get loggedIn(): boolean { return !!this.auth?.isLoggedIn; }
+  /** Züge aus Engine-Linie oder Nachschlagen ab der gezeigten Stellung. */
+  explore(sans: readonly string[]): void {
+    if (this.reading.isOpen) this.reading.cursor.explore(sans);
+    else for (const san of sans) this.variants.play(san, this.fen);
+    this.syncReviewEngine();
+    this.cdr.markForCheck();
+  }
+
   get activePly(): number { return this.peek.isOpen ? this.peek.ply - 1 : this.canReview ? this.reviewPly - 1 : this.phase === 'COMMENT' ? this.s.currentPly - 1 : -1; }
 
   /** Zug in der Zugliste angeklickt. */
@@ -278,14 +299,6 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     else if (this.canReview) this.reviewTo(ply + 1);
     else this.peek.show(this.s.currentLine!, ply + 1, this.novelty);
   }
-
-  private readonly newComments = () => new LineComments((line, ply) => notesAlong(line, this.ownNotes).get(ply));
-  private comments = this.newComments();
-  /** Kommentar zum Halbzug der gezeigten Linie, in Text und Züge zerlegt. */
-  commentParts(ply: number): readonly CommentPart[] { return this.comments.parts(this.shownLine, ply); }
-
-  /** Zug in einem Kommentar angeklickt. */
-  pickCommentMove(ply: number, part: CommentPart): void { this.showCommentMove(ply, this.commentParts(ply), part); }
 
   private showCommentMove(ply: number, parts: readonly CommentPart[], part: CommentPart): void {
     this.peek.showCommentMove(this.shownLine!, ply, parts, part, this.shownNovelty);
@@ -298,19 +311,20 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   readonly variants = new TrainerVariants(this.peek, {
     line: () => this.shownLine,
-    ply: () => this.activePly >= 0 || this.peek.isOpen || this.canReview ? this.activePly : this.learning ? this.movesInLine.length - 1 : -1,
-    parts: ply => this.learning ? this.text.partsAt(splitLineComment, 0, ply) : this.commentParts(ply),
+    ply: () => this.activePly >= 0 || this.peek.isOpen || this.canReview ? this.activePly : this.movesInLine.length - 1,
+    parts: ply => this.text.partsAt(splitLineComment, 0, ply),
     show: (ply, parts, part) => this.showCommentMove(ply, parts, part), endPeek: () => this.endPeek(),
   });
   private readonly secondBoard = new TrainerSecondBoard(() => this.s.learnSettings.secondBoard);
-  /** Fenster breit genug für die Einstellung; dann ist das große Brett etwas kleiner, bei jeder Linie gleich. */
-  @HostBinding('class.two-boards') get twoBoards(): boolean { return this.secondBoard.on; }
-  /** Auch ohne Variante in der Linie: man kann dort selbst ziehen. */
-  get second(): SecondBoard {
-    return this.canSecond ? this.secondBoard.place : null;
-  }
-  /** Beim Abfragen erst nach der Linie oder beim Zurückblättern, sonst stünde neben der Aufgabe ein Brett zum Ausprobieren. */
-  get canSecond(): boolean { return !!this.shownLine && (this.learning || this.canReview || this.peek.isOpen); }
+  readonly frame = new TrainerFrame(() => this.twoBoards);
+  /** Zwei gleich große Bretter nebeneinander; hängt nur an Einstellung und Fenster, damit die Größe während der Linie gleich bleibt. */
+  @HostBinding('class.two-boards') get twoBoards(): boolean { return this.secondBoard.place === 'beside'; }
+  @HostBinding('class.hand') get sizedByHand(): boolean { return this.frame.hand !== null; }
+  @HostBinding('style.--hand') get handSize(): string | null { return this.sizedByHand ? `${this.frame.hand}px` : null; }
+  get second(): SecondBoard { return this.shownLine ? this.secondBoard.place : null; }
+  /** Dort selbst ziehen: beim Abfragen erst nach der Linie oder beim Zurückblättern, vorher zeigt es nur die Aufgabe. */
+  get canSecond(): boolean { return this.learning || this.canReview || this.peek.isOpen; }
+  get canSplit(): boolean { return this.inLine; }
   toggleSecondBoard(): void {
     this.s.learnSettings = { ...this.s.learnSettings, secondBoard: this.secondBoard.toggled };
     saveLearnSettings(this.s.learnSettings);
@@ -320,6 +334,21 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   /** Die Variante läuft auf dem zweiten Brett: das große bleibt bei der Linie. */
   get apart(): boolean { return !!this.peek.commentMove && !!this.second; }
   get boardFen(): string { return this.apart ? this.peek.lineFen ?? this.s.viewFen : this.fen; }
+  /** Nach der Linie mit nur einem Brett: dort ausprobieren, sobald ein Tipp aufs Brett nicht mehr „Nächste Linie“ heißt. */
+  get tryOnBoard(): boolean { return this.canReview && !this.second && (this.peek.isOpen || this.analysingLineEnd); }
+  private triedOf: { fen: string; dests: Map<Key, Key[]> } | null = null;
+  get boardDests(): Map<Key, Key[]> {
+    if (!this.tryOnBoard) return this.dests;
+    if (this.triedOf?.fen !== this.boardFen) this.triedOf = { fen: this.boardFen, dests: destsAt(this.boardFen) };
+    return this.triedOf.dests;
+  }
+  get boardTurnShown(): 'white' | 'black' { return this.tryOnBoard ? (this.boardFen.split(' ')[1] === 'b' ? 'black' : 'white') : this.boardTurn; }
+  /** Name des Zugs auf dem ersten Brett. */
+  get boardMove(): string { const ply = this.variants.ply; return this.shownLine && ply >= 0 ? plyPrettyLabel(this.shownLine, ply) : ''; }
+  /** Der Kommentar gilt dem eigenen Zug in der Variante, sonst dem der Linie. */
+  get noteLine(): boolean { return !this.variants.view.own; }
+  get noteMove(): string { return this.noteLine ? this.boardMove : this.peek.commentMove?.move ?? ''; }
+
   get boardLastMove(): [Key, Key] | undefined {
     if (!this.apart) return this.lastMove;
     if (this.peek.inPlace) return this.s.viewLastMove;
@@ -454,8 +483,6 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   get currentComment(): string { return this.s.currentComment; }
   get currentMovePrettyLabel(): string { return this.s.currentMovePrettyLabel; }
   get holdLabel(): string { return this.s.holdLabel; }
-  /** Wechselt mit jedem Zug und nach dem Halt beim Gegnerzug: der Kommentarbereich beginnt dann wieder oben. */
-  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}:${this.peek.isOpen && !this.peek.inPlace ? this.peek.ply : ''}:${this.canReview ? this.reviewPly : ''}`; }
   get userColorName(): 'white' | 'black' { return this.s.userColorName; }
   /** Die laufende Linie — zugleich die Kennung der Aufgabe fürs Brett (`[taskKey]`). */
   get currentLine() { return this.s.currentLine; }
@@ -481,9 +508,6 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   get boardShapes(): DrawShape[] { return this.peek.isOpen ? [] : this.s.boardShapes; }
   /** Der Schalter „Kommentare zeigen" steht, solange eine Linie läuft (nicht im Lade-/Leer-/Fertig-Zustand). */
   get canToggleComments(): boolean { return !['LOADING', 'EMPTY', 'DONE'].includes(this.s.phase); }
-  /** Kommentare der zuletzt gespielten Züge — nur mit „Kommentare zeigen". */
-  get playedComments(): PlayedComment[] { return this.showComments ? this.s.playedComments : NO_COMMENTS; }
-
   /** „Kommentare zeigen" an/aus (Taste K); gemerkt je Gerät. Hält das Spiel nicht an. */
   toggleShowComments(): void {
     this.showComments = !this.showComments;
@@ -524,9 +548,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     @Optional() private http: HttpClient | null = null,
   ) {}
 
-  /** Engine der Nachbetrachtung (dieselbe wie im Analysebrett). Optional: Specs bauen die Komponente ohne Injektor und setzen sie
-   *  selbst. */
-  private analysisEngine: AnalysisEngineService | null = injectOptional(AnalysisEngineService);
+  private auth = injectOptional(AuthService);
+  private boardEngine: TrainerEngineSource | null = injectOptional(BoardEngineService);
 
   /** „Linien wiederholen" (`?position=`): geht einem gespeicherten Gegner und `?line=` vor. `null` = ohne Filter. */
   positionFilter: TrainerPositionFilter | null = null;
@@ -534,9 +557,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   // ===== Nachbetrachtung (0.890.0): fertige Linie durchklicken, Engine zuschalten =====
 
-  /** Schalter „Engine" der Nachbetrachtung (gemerkt je Gerät, Vorgabe aus). */
-  reviewEngineOn = readReviewEngineOn();
-  private readonly reviewEngine = new TrainerReviewEngine(() => this.analysisEngine, () => this.cdr.markForCheck());
+  readonly engine = new TrainerEngine(() => this.boardEngine);
 
   get canReview(): boolean { return this.s.canReview; }
   get reviewPly(): number { return this.s.reviewPly; }
@@ -545,12 +566,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   get reviewComment(): string { return this.s.reviewComment; }
   get reviewLabel(): string { return plyPrettyLabel(this.shownLine, this.reviewPly - 1); }
   /** Offline (und ohne Engine-Dienst) gibt es keine Engine — Durchklicken geht trotzdem. */
-  get reviewEngineAvailable(): boolean { return !this.offlineSession && !!this.analysisEngine; }
-  get reviewEngineRunning(): boolean { return this.reviewEngine.active; }
-  get reviewEvalText(): string { return this.reviewEngine.evalText; }
-  get reviewWhiteHeight(): number { return this.reviewEngine.whiteHeight; }
-  get reviewBestLine(): string { return this.reviewEngine.bestLine; }
-  get reviewDepth(): number { return this.reviewEngine.depth; }
+  get reviewEngineAvailable(): boolean { return !this.offlineSession && this.engine.available; }
+  get reviewEngineOn(): boolean { return this.engine.on; }
 
   reviewTo(ply: number): void { this.s.reviewTo(ply); }
   reviewStep(delta: number): void { this.s.reviewStep(delta); }
@@ -569,8 +586,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   toggleReviewEngine(): void {
     if (!this.reviewEngineAvailable) return;
-    this.reviewEngineOn = !this.reviewEngineOn;
-    saveReviewEngineOn(this.reviewEngineOn);
+    this.engine.toggle();
     this.syncReviewEngine();
     this.cdr.markForCheck();
   }
@@ -578,17 +594,17 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   /** Engine nur nach der Linie mit eingeschaltetem Schalter. Sie rechnet, was man gerade ansieht, auch Züge auf dem zweiten Brett. */
   private syncReviewEngine(): void {
     const want = this.s.canReview && !this.reading.isOpen && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
-    this.reviewEngine.sync(want ? this.fen : null);
+    this.engine.sync(want ? this.fen : null);
   }
 
   private treeOf: { line: ParsedGame; fen: string; link: string | null } | null = null;
-  /** Die gezeigte Stellung im Baum, nur dieses Repertoire. Wie die Leseansicht nicht mitten im Abfragen: der Baum zeigt die Lösung. */
+  /** Die gezeigte Stellung im Baum, nur dieses Repertoire; bei Zügen aus dem Kommentar und eigenen die, von der sie abgehen (der Baum kennt sie nicht). Wie die Leseansicht nicht mitten im Abfragen: der Baum zeigt die Lösung. */
   get treeLink(): string | null {
     const line = this.shownLine, reading = this.reading.isOpen;
     if (!line || this.offlineSession || !(reading || this.reading.available)) return null;
-    const fen = reading ? this.reading.cursor.position().fen : this.fen;
+    const fen = reading ? this.reading.cursor.position().fen : this.peek.commentMove ? line.fens[this.variants.ply + 1] : this.fen;
     if (this.treeOf?.line !== line || this.treeOf.fen !== fen) {
-      const sans = reading ? pathInReading(this.reading.cursor) : pathInLine(line, fen, this.s.currentPly, this.peek.commentMove, this.peek.commentParts);
+      const sans = reading ? pathWritten(this.reading.cursor) : pathInLine(line, fen, this.s.currentPly, null, []);
       const query = sans && new URLSearchParams({ moves: movesParam(sans), color: this.colorOf(line), only: `${this.repertoireId}` });
       this.treeOf = { line, fen, link: query && `/repertoires/tree?${query}` };
     }
@@ -613,6 +629,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   ngOnInit(): void {
     this.s.learnSettings = readLearnSettings();
+    this.frame.load();
     this.repertoireId = Number(this.route.snapshot.paramMap.get('id')) || 0;
     this.chapterFilter = this.route.snapshot.queryParamMap.get('chapter');
     this.s.mode = this.route.snapshot.queryParamMap.get('mode') === 'learn' ? 'learn' : 'quiz';
@@ -819,7 +836,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.destroyed = true;
     this.loadSub?.unsubscribe();
     this.s.clearTimers(); this.freq.dispose(); this.opponentSub?.unsubscribe(); this.positionFilter?.dispose();
-    this.reviewEngine.dispose();
+    this.engine.sync(null);
   }
 
   /** Die Trainingslinien gegen den Gegner holen (alle, nicht nur die ersten 50). <paramref name="wait"/>: bis dahin „Lädt";
@@ -1077,7 +1094,6 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     noted: (moves, notes) => {
       this.ownNotes = withNotes(this.ownNotes, moves, notes);
       this.readings.clear();
-      this.comments = this.newComments();
       this.reading.refresh();
       this.text.reset();
       this.cdr.markForCheck();
@@ -1396,7 +1412,11 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   // ===== Bedienung (an die Session) =====
-  onMove(ev: BoardMove): void { this.s.onMove(ev); }
+  onMove(ev: BoardMove): void {
+    if (!this.tryOnBoard) { this.s.onMove(ev); return; }
+    const fen = this.boardFen, san = sanAt(fen, ev);
+    if (san) this.playVariation({ san, fen });
+  }
   continueLine(): void { this.s.continueLine(); }
   continueFromComment(): void { this.s.continueFromComment(); }
   showSolution(): void { this.s.showSolution(); }
@@ -1461,6 +1481,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   /** Klick/Tippen aufs Brett = „Weiter" (Linie fertig, Kommentar, Vorzeigen mit Kommentar, Feedback überspringen). */
   onPlayClick(): void {
+    if (this.tryOnBoard) return;
     if (this.peek.isOpen) { this.endPeek(); return; }
     // Linie fertig: Klick ins Brett geht nur dann zur nächsten Linie, wenn nicht analysiert wird (Wunsch 2026-11-07) —
     // also weder die Engine zugeschaltet noch in der Zugliste von der Schlussstellung weggeblättert. Sonst bleibt der

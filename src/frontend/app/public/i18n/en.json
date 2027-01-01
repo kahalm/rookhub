@@ -101,6 +101,8 @@
     }
   },
   "repertoireTrainer": {
+    "lookupLocked": "Only after the line, otherwise it gives away the solution",
+    "movesAppear": "The moves appear here as soon as you have played.",
     "resetProgress": "Reset progress",
     "train": "Train",
     "title": "Repertoire trainer",
@@ -1038,7 +1040,7 @@
     "insteadOf": "Instead of {{move}}",
     "instead": "instead of {{move}}",
     "variation": "Variation: {{move}}",
-    "second": {"own": "Your moves", "back": "back to the line", "next": "Next variation", "of": "Variation {{n}} of {{of}}", "one": "View variation", "many": "View {{n}} variations", "take": "Take over up to {{move}}", "taken": "Saved in “{{name}}”", "try": "Move a piece here to try something. The line stays where it is."},
+    "second": {"own": "Your moves", "back": "back to the line", "next": "Next variation", "of": "Variation {{n}} of {{of}}", "one": "View variation", "many": "View {{n}} variations", "take": "Take over up to {{move}}", "taken": "Saved in “{{name}}”", "tryHere": "Try it out here", "here": "Variations from the comment run here"},
     "backToMain": "back to the main line",
     "backToVariation": "back to the variation {{move}}",
     "backToMove": "back to the move of the line",

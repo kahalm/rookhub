@@ -101,6 +101,8 @@
     }
   },
   "repertoireTrainer": {
+    "lookupLocked": "Erst nach der Linie, sonst verrät es die Lösung",
+    "movesAppear": "Hier erscheinen die Züge, sobald du gespielt hast.",
     "resetProgress": "Fortschritt zurücksetzen",
     "train": "Trainieren",
     "title": "Repertoire-Trainer",
@@ -1038,7 +1040,7 @@
     "insteadOf": "Statt {{move}}",
     "instead": "statt {{move}}",
     "variation": "Variante: {{move}}",
-    "second": {"own": "Eigene Züge", "back": "zurück zur Linie", "next": "Nächste Variante", "of": "Variante {{n}} von {{of}}", "one": "Variante ansehen", "many": "{{n}} Varianten ansehen", "take": "Bis {{move}} übernehmen", "taken": "In „{{name}}“ gespeichert", "try": "Zieh hier, um etwas auszuprobieren. Die Linie bleibt stehen."},
+    "second": {"own": "Eigene Züge", "back": "zurück zur Linie", "next": "Nächste Variante", "of": "Variante {{n}} von {{of}}", "one": "Variante ansehen", "many": "{{n}} Varianten ansehen", "take": "Bis {{move}} übernehmen", "taken": "In „{{name}}“ gespeichert", "tryHere": "Hier ausprobieren", "here": "Hier laufen Varianten aus dem Kommentar"},
     "backToMain": "zurück zur Hauptlinie",
     "backToVariation": "zurück zur Variante {{move}}",
     "backToMove": "zurück zum Zug der Linie",

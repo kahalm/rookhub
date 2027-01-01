@@ -2360,25 +2360,27 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Stellung · N“ mit ✕ (Symbolknopf) und rechts, nur wenn Linien fällig sind, der Schalter „nur fällige“ (Rahmenknopf mit
   `aria-pressed` wie „Kommentare zeigen“). Ende und Leerzustand: ein Primärknopf „Weiter mit „<Repertoire>““, nach dem
   letzten „Zurück zum Gesamtbaum“; am Ende zusätzlich „Erneut trainieren“ als Rahmenknopf.
-- **Repertoire-Trainer, fester Bildschirm** (#88): Brett, Aufgabe und Knöpfe bleiben an ihrem Platz, nur Kommentare rollen
-  (`.side-comments`, oben der Kommentar zum Zug, um den es gerade geht; mit jedem Zug beginnt der Bereich wieder oben). Ab
-  900 px ist die Seitenspalte so hoch wie das Brett und `.side-task` steht an ihrem unteren Ende; darunter klebt `.side-task`
-  am unteren Fensterrand. Am Handy (< 600 px) steht der Kommentar direkt unter dem Brett vor Zähler und Zügen,
-  „Überspringen“, „Pausieren“ und „Kommentare zeigen“ sind Symbolknöpfe (44 px, Beschriftung für Bildschirmleser) in einer
-  Zeile mit „Weiter“, und die Reihenfolge steht beschriftet im ⋮, das in die Titelzeile rückt. Beim Halt nach einem
-  Gegnerzug sind Zug und Kommentar des nächsten eigenen Zugs verdeckt; dort und bei „Linie fertig“ steht keine
-  Zugaufforderung, und „Nächste Linie“ kommt vor der Nachbetrachtung.
-  „Zurück“ ist ein Rahmenknopf, bis 768 px nur der Pfeil mit dem Namen im `aria-label`. Kästen ohne Inhalt (Züge, Kommentar) zeigen keinen
-  Rahmen. Bis 599 px Breite und 720 px Höhe ist das Brett `max(280px, 100vh − 380px)` hoch. Nach einem Fehlzug nennt die Zugliste den
-  gesuchten Zug erst nach „Lösung zeigen“. (d16)
+- **Repertoire-Trainer, Aufbau wie die Brettansicht** (Lernen, Lesen und Abfragen gleich): ab 900 px eine Karte so breit wie ihr Inhalt. Links ein
+  oder zwei gleich große Bretter mit Namenszeile, darunter ◀ ▶ groß in der Mitte, dahinter die Schalter, darunter die Kommentarzeile
+  (`app-note-line`). Rechts von oben nach unten: Aufgabe (`.side-task`), Engine, Variante, Reiter „Züge“ / „Nachschlagen“, Text. Nur der Text
+  (`.text-box`) und der Inhalt von „Nachschlagen“ rollen. Die Brettgröße ändern NUR der Schalter für das zweite Brett und der Griff
+  (`app-board-grip`, Bereich `repertoires`), nie Inhalt, Zug oder Modus. Name und Zähler (Kapitel, Linie x von y, ✓, ✗, Tipps, Serie) stehen im Kopf,
+  im App-Vollbild über der Aufgabe.
+- **Repertoire-Trainer, nichts verrät die Lösung**: Solange man löst, sind „Nachschlagen“ (`lock`, Tooltip mit dem Grund) und die Engine gesperrt, aber
+  am PC sichtbar; am Handy erscheinen sie erst nach der Linie. Die Zugliste zeigt nur Gespieltes, beim Abfragen Kommentare nur mit „Kommentare
+  zeigen“, was vor dem ersten Zug steht erst nach der Linie. Beim Halt nach einem Gegnerzug sind Zug und Kommentar des nächsten eigenen Zugs
+  verdeckt; dort, nach einem Fehlzug und bei „Linie fertig“ steht keine Zugaufforderung. Der Hauptknopf steht immer zuerst, rechts daneben die
+  Nebenaktionen als Symbole.
+- **Repertoire-Trainer am Handy** (< 600 px): genau das Fenster (`learn-frame-mode`), Brett, Leiste, Aufgabe, Reiter und Text untereinander, nur der Text rollt.
+  Der Kapitelname steht über dem ersten Zug statt im Kopf, die Reihenfolge im ⋮. Solange die Engine läuft, fehlt die Zeile mit den Alternativen.
+- **Repertoire-Trainer, Kopf**: „Zurück“ ist ein Rahmenknopf, bis 768 px nur der Pfeil mit dem Namen im `aria-label`. Nach einem Fehlzug nennt die
+  Zugliste den gesuchten Zug erst nach „Lösung zeigen“. (d16)
 - **Repertoire-Trainer, Lernen einstellen** (#88): Dialog mit Plus/Minus-Zeilen (Züge je Portion, So oft selbst spielen) und Schaltern, mit
   Beispielen zur Aufteilung. Geöffnet mit `tune` rechts in der Kopfzeile des Lernens oder im ⋮.
-- **Repertoire-Trainer, Lernen ist ein Lesetext neben dem Brett** (#88): Links Brett und Leiste, rechts EIN Feld: Kopfzeile, Text, Balken der
-  Portionen, Fuß mit EINEM Hauptknopf und rechts Nebenaktionen als Symbole. Beim Lesen („Diese 3 Züge spielen“) und beim Spielen steht alles an
+- **Repertoire-Trainer, Züge und Kommentare sind EIN Lesetext** (#88): Beim Lesen („Jetzt selbst spielen“), Spielen und Abfragen steht alles an
   derselben Stelle, der Text wächst beim Spielen mit. Züge laufen in der Zeile, ein Kommentar steht als Absatz unter seinem Zug
   (`app-reading-moves` mit `flow`), Bekanntes ist blass, der gezeigte Zug in Primär hinterlegt. Der angetippte Zug im Kommentar ist ebenso
-  markiert, eine Leiste darüber entfällt, weil sie den Text verschöbe. Linienname und „Linie x von y“ stehen klein über dem ersten Zug, der
-  Kapitelname neben dem Namen des Repertoires. Am Handy füllt das Lernen genau das Fenster (`learn-frame-mode`), nur der Text rollt.
+  markiert, eine Leiste darüber entfällt, weil sie den Text verschöbe. Der Linienname steht klein über dem ersten Zug.
 - **Repertoire-Trainer, Verzweigungen in der Kopfzeile** (#88): `app-line-branches` zeigt die echten Züge, nicht Kapitelnamen: erst den Weg
   („2…Sc6 ›“, blass; am PC die letzten drei, am Handy einer), dann die Züge der letzten Verzweigung in der Reihenfolge des
   Repertoires, in der sie auch gelernt werden. Der Kreis davor füllt sich mit dem gelernten
@@ -2402,11 +2404,12 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   nebeneinander, darunter der Text des gewählten. Nichts ruht ohne Klick. Beim Lernen führt ein gestrichelter Link im Text direkt hinter dem Zug hierher („Alternative: 13.Dd3“, ohne Wahl „Auch im Lernen: …“), dazu `alt_route` in der Kopfzeile.
   Einstieg vor dem Training: „Entscheidungen“ im ⋮ im Kopf der Repertoire-Seite. In der Fußzeile steht immer
   „Nächste Entscheidung“, nach der Wahl gefüllt; aus dem Lernen zusätzlich „Weiter lernen“ (am Handy nur der Pfeil im Kopf).
-- **Zweites Brett für Varianten** (Lernen im Repertoire-Trainer, #88; `app-variation-board`): Das große Brett bleibt bei der Linie, Varianten aus dem Kommentar
-  laufen auf einem kleineren rechts im Textfeld (gestrichelter Rahmen in `--rh-warn`, „Variante 2 von 2“). Vorher steht dort blass, wo die erste beginnt; hat die Linie
-  keine, die Stellung der Linie: Man kann dort jederzeit selbst ziehen, die Linie links bleibt stehen (Hinweissatz darunter). Unter 1100 px stehen beide Bretter nebeneinander, solange man in einer Variante ist; dort zieht man zuerst auf dem großen Brett. Einstellung in „Lernen einstellen“:
-  aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto hängt und jedes Gerät sie für sich auslegt. Der Knopf `splitscreen`
-  unter dem Brett schaltet dieselbe Einstellung. Beim Abfragen gibt es Knopf und Brett erst nach der Linie und beim Zurückblättern, in eigener Spalte neben Kommentar und Zügen (gut die Hälfte der Seitenspalte, höchstens 480 px).
+- **Zweites Brett für Varianten** (Repertoire-Trainer, #88; `app-variation-board`): gleich groß neben dem ersten und immer da, auch beim Lösen. Das erste
+  bleibt bei der Linie, Varianten aus dem Kommentar laufen rechts, geblättert wird mit der einen Leiste. Über den Brettern steht, was sie zeigen („Hauptvariante: 2.Sf3“,
+  „Variante: 1…c5“, „Hier ausprobieren“). Ziehen kann man dort beim Lernen jederzeit, beim Abfragen erst nach der Linie oder beim Zurückblättern; vorher zeigt es
+  die Aufgabe („Hier laufen Varianten aus dem Kommentar“). „Variante 2 von 2“, eigene Züge und Übernehmen stehen in der Spalte über den Reitern. Unter 1100 px stehen beide
+  Bretter nur nebeneinander, solange man in einer Variante ist. Einstellung in „Lernen einstellen“: aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto
+  hängt und jedes Gerät sie für sich auslegt; der Knopf `splitscreen` unter dem Brett (Taste Z, ab 600 px) schaltet dieselbe.
 - **Eigene Züge** (`app-own-moves`, #88): Züge, die man aus der Engine-Linie antippt, laufen wie eine Variante auf dem zweiten Brett und stehen darunter als Folge
   antippbarer Züge („Eigene Züge“), der gezeigte in Primär. ← geht Zug für Zug zurück und erst vor dem ersten in die Linie. Ohne zweites Brett stehen sie unter der Engine.
 - **Kommentare schreiben** (#88): Symbolknopf `add_comment` (Taste N) in der Leiste unter dem Brett für den Zug der Linie und unter dem zweiten Brett für den dort
@@ -2427,7 +2430,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   bis er etwa in der Mitte steht (höher als das Feld: er beginnt oben). Nie bei jedem Schritt scrollen, nie einen Kommentar unten abschneiden.
 - **Tasten in Varianten** (überall, wo ein Lesetext steht: Trainer, Leseansicht, Vergleich unter „Entscheidungen“, geteilte Linien; `reading-keys.ts`; ebenso Kursansicht und Puzzle-Kommentare, `comment-keys.ts`): Umschalt+↓/↑ wechselt die Linie (Kursansicht, geteilte Linien; nicht nur Bild↓/Bild↑, die fehlen auf vielen Tastaturen), Umschalt+←/→ geht wie Pos1/Ende an Anfang und Ende; ↓ in die erste und zur nächsten Variante, ↑ zur vorigen und hinaus, ←/→ bleiben in der Variante, Esc zurück.
 - **Repertoire-Trainer, Stellung im Baum** (#88): `account_tree` in der Leiste unter dem Brett (Taste B) öffnet die gezeigte Stellung in einem neuen Tab im
-  Gesamtbaum, nur mit diesem Repertoire; das Lernen bleibt stehen. Beim Abfragen erst bei fertiger Linie.
+  Gesamtbaum, nur mit diesem Repertoire; das Lernen bleibt stehen. Beim Abfragen erst bei fertiger Linie. Bei Zügen aus einem Kommentar und eigenen ist es die
+  Stellung, von der sie abgehen: Der Baum kennt nur Züge und Varianten des Repertoires und bliebe sonst leer.
 - **Tastenkürzel im Repertoire-Trainer**: Jeder Knopf mit Taste nennt sie im Tooltip („Mausrutscher (Taste M)“) und in `aria-keyshortcuts`;
   beim Lernen ist → dasselbe wie „Weiter“ (Gegenstück zu ← „Zug zurück“), gezogen wird trotzdem selbst.
   `app-move-nav` mit `keys`, wenn die Seite auch mit den Pfeiltasten blättert.
@@ -2464,12 +2468,9 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Label `.opponent-note` (Randlinie links `--rh-info`, `person_search`; ab dem ersten Zug ohne Partien des Gegners `--rh-warn`,
   fett, `call_split`, bleibt bis Linienende) — derselbe Baustein im Abweichungs-Trainer (`/repertoires/deviations`: Aufbau wie der
   Trainer, Schwelle als kleines `mat-select` in der Kopfzeile, in Bauern mit einer Nachkommastelle („0,3 Bauern“), nie in „cp“ (d15), Frage `.ask` in `--rh-info`, gut/nicht optimal in
-  `--rh-success`/`--rh-error`, am Ende ein Primärknopf „Gegen Maia weiterspielen (Elo)“ als Link in neuem Tab); im „Linie fertig“-Kasten (0.890.0) eine
-  Nachbetrachtungs-Zeile `.review`: Symbolknöpfe `first_page`/`chevron_left`/`chevron_right`/`last_page`, Rahmenknopf
-  „Engine“ (Häkchen + `aria-pressed` wie „Kommentare zeigen“), Textknopf „Im Analysebrett öffnen“ (`open_in_new`); bei
-  laufender Engine eine QUERE Bewertungsleiste (10 px, Farben wie die Leiste des Analysebretts) mit Wert + Tiefe und die
-  beste Linie darunter; der Kommentar zum gezeigten Zug steht im Kommentarkasten über der Zugliste wie beim Abfragen, nicht unter den Knöpfen;
-  Züge der Zugliste sind dort Knöpfe, der gezeigte hervorgehoben (`--rh-accent` 25 %); benutzte Tipps als `lightbulb`-Zähler in `--rh-hint` neben ✓/✗. Chessable-Link als kleiner Textlink hinter dem
+  `--rh-success`/`--rh-error`, am Ende ein Primärknopf „Gegen Maia weiterspielen (Elo)“ als Link in neuem Tab); bei „Linie fertig“ stehen neben „Nächste Linie“
+  „Im Analysebrett öffnen“ (`open_in_new`) und „Teilen“ als Symbole, geblättert wird mit der Leiste unter dem Brett, die Engine ist die der Brettansicht;
+  benutzte Tipps als `lightbulb`-Zähler in `--rh-hint` neben ✓/✗. Chessable-Link als kleiner Textlink hinter dem
   Linienlabel (neuer Tab). Woodpecker-Löser: seit 0.882.0 der Kurs-Löser (gleiche Oberfläche
   wie im Kurs), Plan-Kopf (Plan-Chip, Zyklus · Satz/Fortschritt · Resttage mit `.rh-dots`, ab Zyklus 2 Balken) in der
   Kontext-Karte; kein „Überspringen“ (der Server gäbe dieselbe Aufgabe wieder). Kalkulieren im E-Book-Brett: ein Satz, Rest hinter ? (d4). Statistik: Elo-Kopf `flex-wrap` mit
@@ -4056,3 +4057,11 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 | 2027-01-01 | 1.249.0 · E-Ink, Brett-Koordinaten (d16) | Im E-Ink-Modus entfallen die Brett-Koordinaten unter 340 px gezeichneter Breite (bisher unter 300 px), auf allen Oberflächen; außerhalb des Modus bleibt die Grenze bei 300 px (3.6, 5.12) | Am Boox ist das Brett im Aufgabenblatt bei 200 % UI-Größe rund 306 px breit, die Linienbuchstaben stießen an die Figuren | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-eink-koordinaten-brett-306px |
 | 2027-01-01 | 1.249.0 · RookHub, öffentliche Startseite (d16) | Kopfleiste auf `/` und `/de` zurückgenommen: „Konto anlegen“ umrandet, „Anmelden“ bis 480 px ohne Füllung; Detailseiten und alle übrigen Gastseiten unverändert (8.1) | Zwei gefüllte Knöpfe mit demselben Ziel, in der Leiste und im Seitenkopf | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-startseite-zwei-hauptknoepfe |
 | 2027-01-01 | 1.249.0 · Gedankenstrich (d16) | Gedankenstrich in allen Sprachen, Oberflächen und Servertexten „ – “ statt „ — “ (6, 5.13, 8.3); in LeagueHub „ · “ zwischen Brettangabe und Paarung | Beide Striche standen gemischt, in `en.json` rund 500-mal „ — “ | Entscheidung des Betreibers 01.01.2027, Fund d16-rk-en-gedankenstrich-gemischt |
+| 2027-01-01 | Kurs-Editor | Unter dem Brett des Linien-Editors steht, was ein Zug bewirkt und wie man zeichnet; ein einzelnes Kapitel und das erste einer neuen Kopie sind offen | Die Stifte lagen im zugeklappten Kapitel, zweite Lösung und Pfeile fand man nicht | Testrückmeldung |
+| 2027-01-01 | Kurs-Editor | Importierter Kurs: „Kopieren und bearbeiten“ als Knopf über der Kapitelliste, wo bei eigenen „Neue Linie“ steht; bleibt auch im ⋮ | Im ⋮ allein wurde es nicht gefunden | Testrückmeldung |
+| 2027-01-01 | Kurs-Editor | „Kapitel zuordnen“ in der Auswahlleiste der Kursseite und Kapitelfeld in „In einen Kurs“; der Hinweis unter dem Feld sagt, ob das Kapitel vorhanden oder neu ist | Stellungen ließen sich nur einzeln im Editor einem Kapitel zuordnen | Wunsch User |
+| 2027-01-01 | Kurs-Editor | „In einen Kurs“: Liste aller Kurse mit einem Feld, das sucht und zugleich den neuen Kurs benennt; importierte werden erst kopiert | Ein getippter vorhandener Name legte einen zweiten, gleichnamigen Kurs an | Wunsch User |
+| 2027-01-01 | Kurs-Editor | Linien-Editor, Zeichenmodus am Brett, „gelöst“ von Hand mit „Rückgängig“ (8.1) | Eigene Kurse ließen sich nur als Stellungsliste oder PGN füllen | Nutzerwunsch |
+| 2027-01-01 | Eigener Name je Server | Kopfzeile trägt mit `APP_COLOR` die Farbe des Servers, Schrift darauf schwarz oder weiß nach Kontrast; nicht im E-Ink-Modus und nicht bei angedockter Leiste. „powered by RookHub“ in Fußzeile und Menü, sobald etwas eigen ist (`docs/ops-eigener-name.md`) | Eigener Server und offizielles RookHub waren nicht zu unterscheiden | Nutzerwunsch |
+| 2027-01-01 | Repertoire-Trainer | Lernen, Lesen und Abfragen im Aufbau der Brettansicht: zwei gleich große Bretter, Reiter „Züge“ / „Nachschlagen“, dieselbe Engine, Griff, Kommentarzeile; beim Lösen gesperrt, was die Lösung verriete (8.1) | Der Trainer sah anders aus als die Analyse, und das Brett änderte beim Ziehen seine Größe | Klickdummy, Wunsch User |
+| 2027-01-01 | Repertoire-Trainer | „Stellung im Baum“ führt bei Kommentar- und eigenen Zügen zur Stellung, von der sie abgehen (8.1) | Der Gesamtbaum blieb leer („kommt in deiner Auswahl nicht vor“) | Rückmeldung User |

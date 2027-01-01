@@ -4,6 +4,7 @@ import { RepertoireTrainerComponent } from './repertoire-trainer.component';
 import { lineKeyFromSans } from './repertoire-line-key.util';
 import { LineStateDto, SrConfigDto, SrLevel } from './repertoire-training.service';
 import { DEFAULT_SR_LEVELS } from './repertoire-sr.util';
+import { splitLineComment } from './reading-comment.util';
 import { REPERTOIRE_OFFLINE_PREFIX } from '../../core/offline.service';
 import { DEFAULT_EXPLORER_SETTINGS, ExplorerAnalysisResult } from './repertoire-explorer.service';
 import { TrainOrderDialogComponent } from './train-order-dialog.component';
@@ -669,7 +670,7 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       expect([c.apart, c.boardFen]).toEqual([false, c.fen]);
     });
 
-    it('Stellung im Baum: was auf dem Brett steht, auch in Varianten und Kommentarzügen; beim Abfragen erst am Ende', () => {
+    it('Stellung im Baum: was auf dem Brett steht, auch in Varianten, bei Kommentarzügen die davor; beim Abfragen erst am Ende', () => {
       const pgn = line('Haupt', '1. e4 {Nach 1...c5 2.Nf3 d6 wird es sizilianisch.} e5 2. Nf3 (2. f4 exf4 3. Bc4) 2... Nc6 3. Bb5');
       const link = (x: RepertoireTrainerComponent) => { const q = x.treeLink && new URL(x.treeLink, 'http://x').searchParams; return q && [q.get('moves'), q.get('color'), q.get('only')].join(' '); };
       const { c } = start(null, { pgn });
@@ -680,9 +681,9 @@ describe('RepertoireTrainerComponent — Reihenfolge der Linien (0.996.0)', () =
       cursor.goTo(1, 2);
       expect(link(c)).toBe('e4,e5,f4,exf4,Bc4 w 1');
       cursor.goTo(0, 0);
-      const parts = c.commentParts(0), d6 = parts.find(p => p.move === 'd6')!;
+      const parts = cursor.partsAt(splitLineComment, 0, 0), d6 = parts.find(p => p.move === 'd6')!;
       cursor.show(d6, { parts, index: 0 });
-      expect(link(c)).toBe('e4,c5,Nf3,d6 w 1');
+      expect(link(c)).toBe('e4 w 1');
       c.reading.close();
       expect(link(c)).toBe('e4 w 1');
       const quiz = make({ pgn, states: [{ ...due('A', 1), lineKey: lineKeyFromSans(['e4', 'e5', 'Nf3', 'Nc6', 'Bb5']) }], config: config('repertoire') }).c;

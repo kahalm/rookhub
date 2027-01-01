@@ -16,8 +16,10 @@ export type BoardTab = keyof typeof BOARD_TABS;
 /** Welcher Reiter offen ist: anfangs „Züge“, danach der zuletzt gewählte (je Seite am Gerät gemerkt). */
 export class BoardTabsState {
   private readonly chosen = signal<BoardTab>('moves');
-  readonly active = this.chosen.asReadonly();
-  readonly movesShown = computed(() => this.chosen() === 'moves');
+  /** Gerade nicht wählbar (der Trainer: solange man noch löst). Die gemerkte Wahl bleibt und gilt danach wieder. */
+  readonly locked = signal<readonly BoardTab[]>([]);
+  readonly active = computed<BoardTab>(() => this.locked().includes(this.chosen()) ? 'moves' : this.chosen());
+  readonly movesShown = computed(() => this.active() === 'moves');
 
   constructor(readonly ids: readonly BoardTab[], private readonly storeKey: string) { this.open(readRaw(localStore(), storeKey)); }
 
@@ -28,13 +30,14 @@ export class BoardTabsState {
   }
 
   select(tab: BoardTab): void {
+    if (this.locked().includes(tab)) return;
     this.chosen.set(tab);
     writeRaw(localStore(), this.storeKey, tab);
   }
 
   /** Der Reiter zu seiner Taste; `false` = die Taste gehört zu keinem. */
   selectByKey(key: ShortcutId): boolean {
-    const tab = this.ids.find(t => BOARD_TABS[t].key === key);
+    const tab = this.ids.find(t => BOARD_TABS[t].key === key && !this.locked().includes(t));
     if (tab) this.select(tab);
     return !!tab;
   }

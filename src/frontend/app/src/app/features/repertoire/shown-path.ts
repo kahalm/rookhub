@@ -27,6 +27,12 @@ export const mainPath = (cursor: ReadingCursor): string[] | null => movesTo(curs
 export function pathInReading(cursor: ReadingCursor): string[] | null {
   return position(cursor.lines()[0].startFen) === START ? pathShown(cursor) : null;
 }
+/** Bis zum Zug im Text, auch wenn gerade einer aus dem Kommentar oder ein eigener auf dem Brett steht: nur diese kennt der Gesamtbaum. */
+export function pathWritten(cursor: ReadingCursor): string[] | null {
+  const lines = cursor.lines();
+  const to = (id: number, end: number): string[] => [...(lines[id].parent === null ? [] : to(lines[id].parent!, lines[id].at)), ...lines[id].moves.slice(0, end).map(m => m.san)];
+  return position(lines[0].startFen) === START ? to(cursor.lineId(), cursor.index() + 1) : null;
+}
 /** Züge ab der Ausgangsstellung der Linie, welche das auch ist. */
 export function pathShown(cursor: ReadingCursor): string[] {
   const lines = cursor.lines(), walk: Walk = { sans: [], fens: [] };

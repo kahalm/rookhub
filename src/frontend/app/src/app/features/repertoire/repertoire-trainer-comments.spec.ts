@@ -50,6 +50,7 @@ describe('RepertoireTrainerComponent (gerendert, Kommentare zeigen)', () => {
   }
 
   const key = (k: string) => { window.dispatchEvent(new KeyboardEvent('keydown', { key: k })); fixture.detectChanges(); };
+  const list = (el: HTMLElement) => el.querySelector('.text-box')!.textContent!;
   const toggle = (el: HTMLElement) => el.querySelector('button.comments-toggle') as HTMLButtonElement;
   const play = () => { fixture.componentInstance.onMove({ orig: 'e2' as any, dest: 'e4' as any }); fixture.detectChanges(); };
 
@@ -60,21 +61,17 @@ describe('RepertoireTrainerComponent (gerendert, Kommentare zeigen)', () => {
     expect(toggle(el).getAttribute('aria-pressed')).toBe('false');
     expect(el.querySelector('.side .panel')).withContext('noch nichts gezogen: kein leerer Rahmen').toBeNull();
     play();
-    expect(el.querySelector('.move-panel.panel')).not.toBeNull();
-    expect(el.querySelector('.side-comments')!.classList).not.toContain('panel');
-    expect(el.querySelector('.played-comment')).toBeNull();
+    expect(list(el)).not.toContain('Zentrum.');
     expect(fixture.componentInstance.boardShapes).toEqual([]);
   });
 
-  it('an: Kommentar des gespielten Zugs ohne [%…] in der Kontextkarte, ohne Halt und ohne Formen', async () => {
+  it('an: Kommentar des gespielten Zugs ohne [%…] in der Zugliste, ohne Halt und ohne Formen', async () => {
     const el = await render('1');
     expect(toggle(el).getAttribute('aria-pressed')).toBe('true');
     play();
-    const box = el.querySelector('.played-comment.ctx-comment')!;
-    expect(box).not.toBeNull();
-    expect(box.textContent).toContain('1.e4');
-    expect(box.textContent).toContain('Zentrum.');
-    expect(box.textContent).not.toContain('[%');
+    expect(list(el)).toContain('1.e4');
+    expect(list(el)).toContain('Zentrum.');
+    expect(list(el)).not.toContain('[%');
     expect(fixture.componentInstance.phase).toBe('FEEDBACK');        // läuft normal weiter (kein COMMENT-Halt)
     expect(fixture.componentInstance.boardShapes).toEqual([]);     // der Pfeil e4d5 kommt erst am Linienende
   });
@@ -85,13 +82,13 @@ describe('RepertoireTrainerComponent (gerendert, Kommentare zeigen)', () => {
     key('k');
     expect(fixture.componentInstance.showComments).toBeTrue();
     expect(localStorage.getItem(SHOW_COMMENTS_KEY)).toBe('1');
-    expect(el.querySelector('.played-comment')).not.toBeNull();
+    expect(list(el)).toContain('Zentrum.');
     expect(toggle(el).getAttribute('aria-pressed')).toBe('true');
     toggle(el).click();
     fixture.detectChanges();
     expect(fixture.componentInstance.showComments).toBeFalse();
     expect(localStorage.getItem(SHOW_COMMENTS_KEY)).toBe('0');
-    expect(el.querySelector('.played-comment')).toBeNull();
+    expect(list(el)).not.toContain('Zentrum.');
   });
 
   it('gesperrter Speicher: Schalter geht trotzdem (nur für diese Sitzung)', async () => {

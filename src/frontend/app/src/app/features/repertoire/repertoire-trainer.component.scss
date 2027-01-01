@@ -1,6 +1,7 @@
     .trainer { max-width: min(var(--page-max-width), 96vw); margin: 0 auto; padding: 8px; }
     .bar { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
-    .bar .title { font-weight: 600; flex: 1; display: flex; align-items: center; gap: 8px; }
+    .bar .title { font-weight: 600; flex: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+    .title-row { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
     /* Am Handy der Umschalter Abfragen/Lernen in eigener Zeile unter dem Titel (je 50 %), die Icon-Knöpfe danach —
        neben „Zurück" drückte er den Titel auf zwei Zeilen und klebte am rechten Rand. */
     @media (max-width: 599.98px) {
@@ -62,19 +63,23 @@
        die Material-Größe (vorher griff die Regel auch dort und machte sie übergroß). */
     .msg > mat-icon { font-size: 40px; height: 40px; width: 40px; }
     .msg-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-    /* Lernbildschirm und Leseansicht haben dasselbe Gerüst: Brett mit Leiste in `--trainer-board`, daneben die Spalte. Das Brett
-     * wächst bis zur Fensterhöhe (a1-rk-trainer-brett-hoehe: die Seite passt samt Fußzeile), der Rest geht an die Spalte
-     * (höchstens 720 px, ab 2400 px 640 px), beides zusammen mittig (b1-rk-trainer-brett-1920). */
-    :host { --trainer-board: 100%; --trainer-side: 720px; }
-    .play { display: flex; flex-direction: column; gap: 16px; }
-    .board-col { width: min(100%, var(--trainer-board)); margin: 0 auto; }
+    /* Derselbe Aufbau wie die Brettansicht (Analyse, Linie): links ein oder zwei gleich große Bretter, Leiste und Kommentarzeile, rechts
+     * Aufgabe, Engine, Reiter und Züge. Lernen, Lesen und Abfragen nutzen dieselben Maße; die Brettgröße ändert nur der Schalter oder der Griff. */
+    :host { --trainer-board: 100%; --boards: var(--trainer-board); }
+    .play { display: flex; flex-direction: column; gap: 12px; }
+    .board-col { width: min(100%, var(--boards)); min-width: 0; margin: 0 auto; }
+    .board-wrap { position: relative; min-width: 0; }
+    .board-name { position: absolute; z-index: 1; top: 0; left: 72px; right: 72px; height: 24px; font-size: 0.8125rem; line-height: 24px; text-align: center; pointer-events: none;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--mat-sys-on-surface-variant); }
+    .boards.pair, .boards.beside { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 8px; }
+    .boards.beside { gap: 16px; }
     .board-nav { display: grid; grid-template-columns: minmax(max-content, 1fr) auto 1fr; align-items: center; margin-top: 8px; }
     .switches, .steps { display: flex; gap: 4px; }
-    .reading-switch, .comments-toggle, .second-toggle { flex: none; }
-    .reading-switch[aria-pressed='true'], .comments-toggle[aria-pressed='true'], .second-toggle[aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
-    /* Platz für drei Schalter wie in der Leseansicht: die Pfeile stehen in beiden gleich. Vier zählen über max-content in der
-     * Spalte, sonst lägen die Pfeile am Handy auf dem letzten. */
-    .switches { min-width: 128px; }
+    .switches button, .switches a { flex: none; }
+    .switches [aria-pressed='true'] { background: var(--mat-sys-secondary-container); color: var(--mat-sys-on-secondary-container); }
+    .second-toggle mat-icon { transform: rotate(90deg); }   /* nebeneinander, nicht übereinander */
+    .grip, .measure, .fs-counts { display: none; }
+    app-note-line { margin-top: 8px; }
     @media (max-width: 375.98px) {
       :host { --nav-finger: 44px; }
       .steps, .switches { gap: 0; }
@@ -83,97 +88,75 @@
     @media (max-width: 359.98px) {
       .board-nav { display: flex; flex-wrap: wrap; justify-content: center; }
     }
-    app-reading-view { --reading-board: var(--trainer-board); --reading-gap: 8px; }
+    app-reading-view { --reading-board: var(--trainer-board); --reading-boards: var(--boards); --reading-gap: 8px; }
+    @media not (min-width: 900px) { app-note-line { display: none; } }
     @media (max-width: 899.98px) {
       /* d4-rk-trainer-titel-handy-gekuerzt: unter 900 px nur der Name — „Repertoire-Trainer“ visuell versteckt. */
       .title-kind { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
         clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
     }
-    /* Tablet hochkant: Kommentar und Knopf stehen noch über der Falz; am Handy volle Inhaltsbreite. */
+    /* Tablet hochkant: Aufgabe und Züge stehen noch über der Falz; am Handy volle Inhaltsbreite. */
     @media (min-width: 600px) and (max-width: 899.98px) { :host { --trainer-board: max(300px, calc(100vh - 540px)); } }
-    /* Fester Lernbildschirm: neben dem Brett ist die Seitenspalte genau so hoch wie Brett und Leiste (`contain: size` — ihr Inhalt
-     * bestimmt die Höhe nicht mit). Aufgabe und Knöpfe stehen unten fest, nur die Kommentare rollen. */
     @media (min-width: 900px) {
-      :host { --trainer-board: max(300px, min(820px, calc(100vh - 250px), calc(100vw - var(--beside, 420px)))); }
-      .play, app-reading-view:not(.columns) { max-width: calc(var(--trainer-board) + 16px + var(--trainer-side)); margin: 0 auto; }
-      .play { display: grid; grid-template-columns: var(--trainer-board) minmax(0, 1fr); }
-      .side { contain: size; contain-intrinsic-height: 420px; display: flex; flex-direction: column; overflow: hidden auto; }
-      .side-info { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
-      .side-info > *, .info-head > *, .info-left > * { flex: none; }
-      /* So hoch wie der Kommentar; er rollt erst, wenn die Spalte voll ist. */
-      .info-left > .comments-row { flex: 0 1 auto; min-height: 72px; display: flex; flex-direction: column; }
-      .comments-row > .side-comments { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
-      .line-moves { max-height: 84px; }
-      .side-task { flex: none; max-height: 66%; overflow: hidden auto; padding: 8px 4px 4px 0; }
+      /* --used = alles über und unter dem Brett bis zum Ende der Kommentarzeile. */
+      :host { --page: min(96vw, 1760px); --used: 312px; --board-max: 760px; --two-max: 700px; --side-min: clamp(320px, 30vw, 520px);
+        --trainer-board: clamp(300px, min(calc(100vh - var(--used)), calc(var(--page) - var(--side-min) - 60px)), var(--board-max));
+        --trainer-side: clamp(300px, calc(var(--page) - 60px - var(--boards)), 760px); }
+      :host(.two-boards) { --boards: calc(2 * var(--trainer-board) + 16px); --side-min: clamp(320px, 26vw, 520px);
+        --trainer-board: clamp(280px, min(calc(100vh - var(--used)), calc((var(--page) - var(--side-min) - 76px) / 2)), var(--two-max)); }
+      :host(.hand) { --trainer-board: clamp(280px, var(--hand), min(calc(100vh - 150px), calc(var(--page) - 380px))); }
+      :host(.hand.two-boards) { --trainer-board: clamp(240px, var(--hand), min(calc(100vh - 150px), calc((var(--page) - 396px) / 2))); }
+      .trainer.in-line { box-sizing: border-box; width: calc(var(--boards) + var(--trainer-side) + 60px); max-width: 100%; margin-top: 8px; padding: 14px 20px 18px; border-radius: 14px;
+        background: var(--mat-sys-surface-container-low); }
+      .play, .reading { position: relative; }
+      .play { display: grid; grid-template-columns: var(--boards) minmax(0, 1fr); gap: 20px; }
+      /* Bis ans Fensterende: viele Züge und Kommentare brauchen Platz. */
+      .play, app-reading-view { min-height: calc(100vh - 196px); }
+      .board-col { width: auto; margin: 0; }
+      .board-nav { display: flex; justify-content: center; gap: 12px; }
+      .steps { order: -1; }
+      .write { display: none; }
+      .grip { display: block; position: absolute; top: 0; bottom: 0; left: calc(var(--boards) + 4px); }
+      .measure { display: block; position: absolute; width: var(--trainer-board); height: 0; }
+      /* So hoch wie links (`contain: size` — ihr Inhalt bestimmt die Höhe nicht mit); nur Züge und Nachschlagen rollen. */
+      .side { contain: size; contain-intrinsic-height: 420px; }
     }
-    /* Einspaltig rollt die Seite; Aufgabe und Knöpfe bleiben am unteren Fensterrand stehen. */
-    @media (max-width: 899.98px) {
-      .side-task { position: sticky; bottom: 0; z-index: 2; max-height: 50vh; overflow: hidden auto; padding: 8px 4px 8px 0;
-        background: var(--mat-sys-surface); border-top: 1px solid var(--mat-sys-outline-variant); }
-    }
-    /* Umrandete Felder untereinander, wie in der Leseansicht. */
-    .side-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-    .panel { border: 1px solid var(--mat-sys-outline-variant); border-radius: 4px; }
-    .move-panel { padding: 4px 8px; }
-    /* Ohne Kommentar hält die Spalte nur den Platz frei, einspaltig entfällt er. */
-    @media (max-width: 899.98px) { .side-comments:not(.panel) { display: none; } }
-    .no-comment { color: color-mix(in srgb, var(--rh-ink) 65%, transparent); }
-    /* Eine Zeile: links die Aufgabe bzw. „Weiter“, rechts die Nebenaktionen. */
-    .side-task { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+    @media (min-width: 2400px) { :host { --page: min(96vw, 2560px); --board-max: 1080px; --two-max: 1080px; } }
+    .side { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+    /* Die Aufgabe steht immer an derselben Stelle: oben neben dem Brett, am Handy direkt darunter. */
+    .side-task { flex: none; box-sizing: border-box; max-height: 62%; overflow: hidden auto; display: flex; flex-wrap: wrap; align-items: center; align-content: safe center; gap: 4px 8px; min-height: 76px; padding: 8px 12px;
+      border-radius: 8px; border-left: 4px solid var(--mat-sys-primary); background: var(--mat-sys-surface-container-high); }
     .side-task > * { flex: 1 1 100%; }
-    .side-task > .prompt { flex: 1 1 200px; margin: 0; }
+    .reading .side-task { max-height: none; }
+    .side-task > .prompt { flex: 1 1 160px; margin: 0; }
     .side-task > .feedback.learn { flex: 1 1 200px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 0; background: none; font-weight: 600; }
     .side-task > .feedback.learn p { order: 1; margin: 0; }
     .side-task > .comment-hold, .side-task > .peek-actions { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; gap: 8px; }
     .comment-hold button, .peek-end, .learn-continue { flex: 1 1 auto; max-width: 240px; }
     .side-task > .trainer-actions { flex: 0 1 auto; margin: 0 0 0 auto; gap: 4px; align-items: center; }
-    /* Handy: Kommentar, Züge und Alternativen direkt unter dem Brett, danach der Zähler. */
+    .side .engine-box { flex: none; }
+    .side > app-variation-board { flex: none; }
     @media (max-width: 599.98px) {
-      .side-info > *, .info-head > * { order: 1; }
-      .info-head > mat-progress-bar { order: -2; }
-      .side-info .move-panel, .side-info .comments-row { order: -1; }
       .trainer-actions .skip-btn, .trainer-actions .pause-btn { --mat-icon-button-state-layer-size: 44px; }
-      .line-moves { max-height: 88px; }
       .comment-hold button, .peek-end, .learn-continue { max-width: none; }
     }
-    /* Niedriges Fenster: das Brett gibt Höhe ab, damit Züge und Aufgabe darunter sichtbar bleiben. */
-    @media (max-width: 599.98px) and (max-height: 720px) {
-      :host { --trainer-board: max(280px, calc(100vh - 380px)); }
-      .bar { row-gap: 4px; margin-bottom: 4px; }
-    }
-    /* a1-rk-trainer-ultrawide-brett: Breitbild-Stufe (DESIGN 4.1) — Seite im breiten Token, Brett bis zur
-     * Fensterhöhe (≤ 1 100 px), Seitenspalte daneben ≤ 640 px, beides mittig. */
-    @media (min-width: 2400px) {
-      .trainer { max-width: min(var(--page-max-width-wide, 1880px), 96vw); }
-      :host { --trainer-board: max(400px, min(1100px, calc(100vh - 250px))); --trainer-side: 640px; }
-    }
-    .counts { display: flex; align-items: center; gap: 4px 14px; min-height: 40px; margin: 0; flex-wrap: wrap; }
+    .counts { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; max-width: 100%; margin: 0; font-size: 0.8125rem; font-weight: 400; }
+    .counts > span { padding: 1px 8px; border-radius: 999px; background: color-mix(in srgb, currentColor 8%, transparent); white-space: nowrap; }
     .counts .ok { color: var(--rh-success); } .counts .bad { color: var(--rh-error); }
-    .counts .streak { display: inline-flex; align-items: center; gap: 2px; padding: 2px 8px; border-radius: 999px;
-      background: color-mix(in srgb, var(--rh-warn) 22%, transparent); color: var(--rh-warn); font-weight: 600; font-size: .85rem; }
+    .counts .streak { display: inline-flex; align-items: center; gap: 2px; background: color-mix(in srgb, var(--rh-warn) 22%, transparent); color: var(--rh-warn); font-weight: 600; }
     .counts .streak mat-icon { font-size: 16px; width: 16px; height: 16px; }
-    .line-label { font-size: 13px; opacity: .85; margin: -4px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    /* Züge der aktuellen Linie: Schrift und Marken wie in der Notation der Leseansicht. */
-    .line-moves { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 2px; max-height: 200px; overflow-y: auto; font-weight: 500; font-variant-numeric: tabular-nums; }
-    .line-moves .mv-num { margin-left: 4px; font-weight: 400; color: var(--mat-sys-on-surface-variant); }
-    .line-moves .mv { min-height: 28px; padding: 0 5px; border-radius: 4px; }
-    .line-moves .mv:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
-    .line-moves .mv.past { opacity: .6; }
-    .line-moves .mv.current, .line-moves .mv.active { opacity: 1; background: var(--mat-sys-primary); color: var(--mat-sys-on-primary); }
-    /* Kommentar wie in der Leseansicht: der Zug halbfett darüber, sonst nur Text. */
-    .ctx-comment { padding: 12px 16px; }
-    .ctx-comment + .ctx-comment { border-top: 1px solid var(--mat-sys-outline-variant); }
-    .ctx-head { margin-bottom: 4px; font-weight: 600; font-variant-numeric: tabular-nums; }
-    .ctx-comment p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+    .no-moves { margin: 4px 0; color: var(--mat-sys-on-surface-variant); font-size: 0.875rem; }
     .prompt { font-weight: 600; }
     .feedback { padding: 10px; border-radius: 8px; }
-    .feedback p { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; }
+    .feedback p { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
     .feedback p mat-icon { flex: none; }
     .feedback.correct { background: rgba(46,125,50,.12); }
     .feedback.tolerated { background: rgba(255,160,0,.15); }
     .feedback.wrong { background: rgba(198,40,40,.12); }
     .feedback.learn { background: rgba(21,101,192,.12); }
-    .line-done { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .line-done { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+    .line-done > p { margin: 0; }
+    .line-done > .tap-hint, .line-done > .review { flex: 1 1 100%; }
     .tap-hint { font-size: 12px; opacity: .7; margin: 0; }
     /* Tastaturhinweis nur mit Maus/Trackpad (DESIGN 5.11); wo der Satz auch das Tippen erklärt, steht am Touchgerät die Fassung ohne Tasten. */
     p.tap-hint.touch-hint { display: none; }
@@ -199,47 +182,32 @@
     .opponent-note mat-icon { flex: none; font-size: 18px; width: 18px; height: 18px; }
     .opponent-note .on-moves { font-weight: 400; opacity: .85; }
     /* 0.890.0: Nachbetrachtung im „Linie fertig“-Kasten */
-    .mv-btn { border: 0; background: none; padding: 0 2px; font: inherit; color: inherit; cursor: pointer; border-radius: 3px; }
-    .review { margin: 8px 0; min-width: 0; }
+    .review { margin: 0; min-width: 0; }
     .review-nav { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 4px; }
-    .review-eval { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
-    .eval-strip { position: relative; flex: 1; max-width: 220px; height: 10px; background: rgb(58 58 58); border-radius: 3px; overflow: hidden;
-      border: 1px solid var(--mat-sys-outline); }
-    .eval-strip .eval-white { position: absolute; top: 0; bottom: 0; left: 0; background: rgb(245 245 245); transition: width .3s; }
-    .eval-text { font-variant-numeric: tabular-nums; font-weight: 600; }
-    .eval-depth { font-size: 12px; opacity: .7; }
-    .best-line { margin: 4px 0 0; font-size: 13px; overflow-wrap: anywhere; }
 
 /* App-Vollbild (Host-Klasse auf app-root): Seitenkopf weg — das Brett bekommt den Platz. */
 :host-context(.app-fullscreen) .bar { display: none; }
 
-/* App-Vollbild: Brett auf das größtmögliche Quadrat (die .bar oben ist dort schon ausgeblendet,
-   alles andere — Fortschritt/Züge/Kommentar/Feedback — liegt ohnehin rechts in .side, die bei
-   Bedarf selbst scrollt). Nur ab 900px; darunter bleibt das umbrechende Layout. */
+/* App-Vollbild: das Brett bekommt den Platz; der Zähler steht dann über der Aufgabe. */
+:host-context(.app-fullscreen) .fs-counts { display: block; }
 @media (min-width: 900px) {
-  :host-context(.app-fullscreen) {
-    /* 52 px für die Leiste darunter. */
-    --trainer-board: min(calc(100vh - 1rem - 52px), calc(100vw - var(--beside, 360px)));
-    .trainer { max-width: none; padding: 0.5rem; }
-    .play, app-reading-view:not(.columns) { max-width: none; }
-    .side { max-height: calc(100vh - 1rem); overflow-y: auto; max-width: none; }
+  :host-context(.app-fullscreen) { --page: 100vw; --used: 92px; --board-max: 9999px; --two-max: 9999px;
+    .trainer.in-line { width: auto; max-width: none; margin: 0; padding: 0.5rem 20px; border-radius: 0; }
+    .play, app-reading-view { min-height: calc(100vh - 1rem); }
+    app-note-line { display: none; }
   }
 }
+/* Oben rechts liegen dort die beiden Vollbild-Knöpfe. */
+@media (min-width: 900px) and (orientation: landscape) { :host-context(.app-fullscreen) .fs-counts { padding-right: 76px; min-height: 40px; } }
 /* App-Vollbild hochkant: einspaltig mit großem Brett, die Seite rollt als Ganzes (wie `puzzles/_fs-portrait.scss`). */
 @media (min-width: 900px) and (orientation: portrait) {
-  :host-context(.app-fullscreen) {
-    .trainer { padding-top: 42px; }
-    --trainer-board: min(100%, calc(100vh - 42px - 14rem - 52px));
-    app-reading-view { --reading-board: clamp(300px, calc(100vh - 250px), 640px); }
-    .play { flex-direction: column; display: flex; align-items: center; gap: 0.75rem; }
-    /* Links Verlauf und Kommentar, rechts Aufgabe und Knöpfe — untereinander läge die Aufgabe unter der Falz. */
-    .side { contain: none; flex: none; width: 100%; max-height: none; overflow: visible;
-      display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 1rem; }
-    .side-task { max-height: none; padding-top: 0; border-top: 0; }
+  :host-context(.app-fullscreen) { --trainer-board: min(100%, calc(100vh - 42px - 14rem - 52px)); --boards: var(--trainer-board);
+    .trainer.in-line { padding-top: 42px; }
+    app-reading-view, .play { flex-direction: column; display: flex; align-items: stretch; min-height: 0; }
+    .board-col { width: min(100%, var(--boards)); margin: 0 auto; }
+    .side { contain: none; flex: none; width: 100%; max-height: none; overflow: visible; }
+    .side-task { max-height: none; }
+    .text-box { flex: none; height: max(240px, calc(100vh - 100vw - 300px)); }
+    .grip { display: none; }
   }
 }
-
-/* „(neu)“ hinter dem Zähler: Linie noch nie trainiert (RookHub + Chessable). */
-.line-new { font-weight: 600; color: var(--rh-info, currentColor); }
-/* Linie aus den Ergänzungen. */
-.own-line { padding: 1px 8px; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 999px; font-size: 0.75rem; }

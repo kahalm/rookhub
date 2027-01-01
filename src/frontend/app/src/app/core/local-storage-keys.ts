@@ -105,6 +105,7 @@ export const STORAGE_KEYS: readonly StorageKeyEntry[] = [
   d('rookhub_room_tab', 'Analyseraum: offener Reiter'),
   d('rookhub_course_tab', 'Kurslinie: offener Reiter'),
   d('rookhub_line_tab', 'Repertoire-Linie: offener Reiter'),
+  d('rookhub_trainer_tab', 'Repertoire-Training: offener Reiter'),
   d('rookhub_present_show', 'Präsentation: was das Publikum sieht'),
   { key: 'rookhub_present', cls: 'session', why: 'laufende Präsentation dieses Reiters' },
   d('rookhub_ui_scale', 'Größe der Oberfläche'),

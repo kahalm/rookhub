@@ -101,6 +101,8 @@
     }
   },
   "repertoireTrainer": {
+    "lookupLocked": "Tek nakon linije, inače odaje rješenje",
+    "movesAppear": "Potezi se pojavljuju ovdje čim odigraš.",
     "resetProgress": "Poništi napredak",
     "train": "Treniraj",
     "title": "Trener repertoara",
@@ -1038,7 +1040,7 @@
     "insteadOf": "Umjesto {{move}}",
     "instead": "umjesto {{move}}",
     "variation": "Varijanta: {{move}}",
-    "second": {"own": "Tvoji potezi", "back": "natrag na liniju", "next": "Sljedeća varijanta", "of": "Varijanta {{n}} od {{of}}", "one": "Pogledaj varijantu", "many": "Pogledaj varijante ({{n}})", "take": "Preuzmi do {{move}}", "taken": "Spremljeno u „{{name}}“", "try": "Povuci potez ovdje da nešto isprobaš. Linija ostaje gdje jest."},
+    "second": {"own": "Tvoji potezi", "back": "natrag na liniju", "next": "Sljedeća varijanta", "of": "Varijanta {{n}} od {{of}}", "one": "Pogledaj varijantu", "many": "Pogledaj varijante ({{n}})", "take": "Preuzmi do {{move}}", "taken": "Spremljeno u „{{name}}“", "tryHere": "Isprobaj ovdje", "here": "Ovdje teku varijante iz komentara"},
     "backToMain": "natrag na glavnu liniju",
     "backToVariation": "natrag na varijantu {{move}}",
     "backToMove": "natrag na potez linije",

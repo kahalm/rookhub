@@ -91,7 +91,7 @@ describe('RepertoireTrainerComponent (gerendert, Fehlerzähler/Tipp/Überspringe
     expect(el.querySelector('button.retry-wrong')).toBeNull();
   });
 
-  it('Oberfläche Deutsch: erwarteter Zug, zuletzt gespielter Zug und Engine-Linie mit deutschen Figurenbuchstaben', async () => {
+  it('Oberfläche Deutsch: erwarteter Zug, zuletzt gespielter Zug mit deutschen Figurenbuchstaben', async () => {
     const el = await render({ '777': [{ mid: 0, mode: 'w', count: 2, last: 'Nc3' }] }, [due(KEY1, 2), due(KEY2)]);
     const tr = TestBed.inject(TranslateService);
     tr.setTranslation('de', { repertoireTrainer: { wrong: 'Falsch, richtig: {{move}}', missChessableLast: 'zuletzt {{move}}' } });
@@ -104,13 +104,6 @@ describe('RepertoireTrainerComponent (gerendert, Fehlerzähler/Tipp/Überspringe
     expect(el.querySelector('.miss-info')!.textContent).toContain('zuletzt 1.Sc3');
     expect(el.textContent).toContain('Falsch, richtig: Sf3');
     expect(c.currentMiss!.last).toBe('1.Nc3');
-    // Nachbetrachtung am Linienende: beste Fortsetzung der Engine
-    (c as unknown as { session: { phase: string } }).session.phase = 'LINE_DONE';
-    spyOnProperty(c, 'reviewEngineRunning').and.returnValue(true);
-    spyOnProperty(c, 'reviewBestLine').and.returnValue('2... Nc6 3. Bb5');
-    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
-    fixture.detectChanges();
-    expect(el.querySelector('.best-line')!.textContent).toBe('2... Sc6 3. Lb5');
   });
 
   it('ohne Daten keine Fehlerzeile', async () => {

@@ -45,6 +45,12 @@ import { ConfirmJumpDirective } from './confirm-jump.directive';
     button { flex: none; --mat-icon-button-state-layer-size: 44px; }
     /* --nav-finger: Leisten mit weiteren Schaltern machen die Knöpfe auf sehr schmalen Fenstern kleiner. */
     @media (pointer: coarse) { button { --mat-icon-button-state-layer-size: var(--nav-finger, 48px); } }
+    /* Klasse "big": ◀ ▶ groß in der Mitte, die Sprünge blass daneben, wie in der Brettansicht. */
+    @media (min-width: 900px) {
+      :host(.big) :is(.nav-prev, .nav-next) { display: inline-flex; align-items: center; justify-content: center; width: 64px; height: 44px; padding: 0; border-radius: 10px;
+        background: color-mix(in srgb, currentColor 8%, transparent); }
+      :host(.big) :is(.nav-start, .nav-end) { opacity: 0.7; }
+    }
   `],
 })
 export class MoveNavComponent {

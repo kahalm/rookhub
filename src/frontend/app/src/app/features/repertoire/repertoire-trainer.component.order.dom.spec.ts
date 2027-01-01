@@ -125,35 +125,37 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
     expect(fixture.componentInstance.canAskPosition).toBeFalse();
   });
 
-  it('„Linie fertig“: der Kommentar zum gezeigten Zug steht im Kasten über der Zugliste und folgt dem Blättern', async () => {
+  it('„Linie fertig“: die Zugliste zeigt alle Kommentare, markiert ist der gezeigte Zug; beim Lösen verrät sie nichts', async () => {
     const el = await render({ pgn: '[Event "Rep"]\n[White "A"]\n[Black "Chapter A"]\n\n1. e4 {Zentrum.} e5 2. Nf3 {Greift an.} Nc6 *' });
     const c = fixture.componentInstance;
     const s = (c as unknown as { session: { phase: string; currentPly: number; reviewPly: number } }).session;
-    const box = () => [...el.querySelectorAll('.side-comments > *')].map(x => x.textContent!.replace(/\s+/g, ' ').trim());
+    const list = () => el.querySelector('.text-box')!.textContent!, active = () => el.querySelector('.text-box .m.active')?.textContent?.trim();
     const refresh = async () => { fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable(); };
+    await refresh();
+    expect([list().includes('Zentrum'), list().includes('movesAppear')]).toEqual([false, true]);
     s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 3; await refresh();
-    expect(box()).toEqual(['2.Nf3Greift an.']);
+    expect([list().includes('Zentrum.'), list().includes('Greift an.'), active()]).toEqual([true, true, '2.Nf3']);
     expect(el.querySelector('.side-task')!.textContent).not.toContain('Greift an.');
     c.reviewTo(2); await refresh();
-    expect(box()).toEqual(['1…e5repertoireTrainer.noComment']);
+    expect(active()).toBe('1…e5');
     c.reviewTo(1); await refresh();
-    expect(box()).toEqual(['1.e4Zentrum.']);
+    expect(active()).toBe('1.e4');
     c.reviewTo(0); await refresh();
-    expect(box()).toEqual([]);
+    expect(active()).toBeUndefined();
   });
 
-  it('zweites Brett beim Abfragen: erst nach der Linie, Varianten laufen dort, Knopf schaltet die Einstellung', async () => {
+  it('zweites Brett beim Abfragen: steht von Anfang an gleich groß daneben, ziehen erst nach der Linie, Knopf schaltet die Einstellung', async () => {
     localStorage.removeItem('rookhub_rep_train_learn');
     const el = await render({ pgn: '[Event "Rep"]\n[White "A"]\n[Black "Chapter A"]\n\n1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 Nc6 *' });
     const c = fixture.componentInstance;
     const s = (c as unknown as { session: { phase: string; currentPly: number; reviewPly: number; learnSettings: { secondBoard: number } } }).session;
     const place = spyOnProperty((c as unknown as { secondBoard: { place: string | null } }).secondBoard, 'place').and.callFake(() => s.learnSettings.secondBoard ? 'beside' : null);
     const refresh = async () => { fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable(); };
-    const board = () => el.querySelector('.side.two app-variation-board'), toggle = () => el.querySelector<HTMLButtonElement>('.second-toggle');
+    const board = () => el.querySelector('.boards.beside app-variation-board'), toggle = () => el.querySelector<HTMLButtonElement>('.second-toggle');
     await refresh();
-    expect([board(), toggle()]).withContext('beim Lösen').toEqual([null, null]);
+    expect([!!board(), !!toggle(), c.canSecond, board()!.textContent!.includes('reading.second.here')]).withContext('beim Lösen nur ansehen').toEqual([true, true, false, true]);
     s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 1; await refresh();
-    expect(board()).not.toBeNull();
+    expect([!!board(), c.canSecond]).toEqual([true, true]);
     expect(toggle()!.getAttribute('aria-pressed')).toBe('true');
     const main = c.boardFen;
     expect(c.variants.down()).toBeTrue();
@@ -166,26 +168,43 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
     localStorage.removeItem('rookhub_rep_train_learn');
   });
 
-  it('Engine nach der Linie: der Knopf wirkt auch, wenn auf dem zweiten Brett ein Zug steht, und rechnet dessen Stellung', async () => {
-    localStorage.removeItem('rookhub_rep_train_review_engine');
+  it('Engine nach der Linie: dieselbe Leiste wie in der Analyse; sie rechnet auch den Zug auf dem zweiten Brett', async () => {
     const el = await render({ pgn: '[Event "Rep"]\n[White "A"]\n[Black "Chapter A"]\n\n1. e4 {Nach 1...c5 2.Nf3 wird es sizilianisch.} e5 2. Nf3 Nc6 *' });
     const c = fixture.componentInstance, s = (c as unknown as { session: { phase: string; currentPly: number; reviewPly: number } }).session;
-    const sync = spyOn((c as unknown as { reviewEngine: { sync(fen: string | null): void } }).reviewEngine, 'sync');
+    const source = (c as unknown as { boardEngine: { on(): boolean; toggle(): void; show(fen: string, on: boolean): void; release(): void } }).boardEngine;
+    const show = spyOn(source, 'show'), release = spyOn(source, 'release');
     spyOnProperty(c, 'reviewEngineAvailable').and.returnValue(true);
-    spyOnProperty(c, 'reviewEngineRunning').and.callFake(() => !!sync.calls.mostRecent()?.args[0]);
     const refresh = async () => { fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable(); };
+    if (source.on()) source.toggle();
+    await refresh();
+    const button = () => el.querySelector<HTMLButtonElement>('.live-toggle')!;
+    expect(button().disabled).withContext('beim Lösen gesperrt').toBeTrue();
     s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 1; await refresh();
     expect(c.variants.down()).toBeTrue(); await refresh();
-    expect([sync.calls.mostRecent().args[0], el.querySelector('.review-eval')]).withContext('ausgeschaltet').toEqual([null, null]);
-    c.toggleReviewEngine(); await refresh();
-    expect(sync.calls.mostRecent().args[0]).toBe(c.variants.view.position!.fen);
-    expect(el.querySelector('.side-task .review-eval')).not.toBeNull();
+    expect(show).withContext('ausgeschaltet').not.toHaveBeenCalled();
+    button().click(); await refresh();
+    expect(show.calls.mostRecent().args[0]).toBe(c.variants.view.position!.fen);
+    expect(el.querySelector('app-board-engine-panel')).not.toBeNull();
     c.variants.step('next'); await refresh();
-    expect(sync.calls.mostRecent().args[0]).withContext('folgt beim Blättern').toBe(c.variants.view.position!.fen);
+    expect(show.calls.mostRecent().args[0]).withContext('folgt beim Blättern').toBe(c.variants.view.position!.fen);
     c.endPeek(); await refresh();
-    expect(sync.calls.mostRecent().args[0]).withContext('zurück in der Linie').toBe(c.fen);
-    c.toggleReviewEngine();
-    localStorage.removeItem('rookhub_rep_train_review_engine');
+    expect(show.calls.mostRecent().args[0]).withContext('zurück in der Linie').toBe(c.fen);
+    c.toggleReviewEngine(); await refresh();
+    expect(release).toHaveBeenCalled();
+    expect(el.querySelector('app-board-engine-panel')).toBeNull();
+  });
+
+  it('„Nachschlagen“ ist beim Lösen gesperrt und danach frei', async () => {
+    localStorage.setItem('rookhub_trainer_tab', 'lookup');
+    const el = await render({ pgn: '[Event "Rep"]\n[White "A"]\n[Black "Chapter A"]\n\n1. e4 e5 2. Nf3 Nc6 *' });
+    const c = fixture.componentInstance, s = (c as unknown as { session: { phase: string; currentPly: number; reviewPly: number } }).session;
+    const tab = () => el.querySelector<HTMLButtonElement>('[data-tab=lookup]')!;
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable();
+    expect([tab().disabled, tab().title, !!el.querySelector('.text-box')]).toEqual([true, 'repertoireTrainer.lookupLocked', true]);
+    s.phase = 'LINE_DONE'; s.currentPly = 3; s.reviewPly = 3;
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable();
+    expect([tab().disabled, !!el.querySelector('.text-box'), !!el.querySelector('app-position-lookup-tabs')]).toEqual([false, false, true]);
+    localStorage.removeItem('rookhub_trainer_tab');
   });
 
   it('mitten im Abfragen: ein Zug im Kommentar eines gespielten Zugs läuft auf dem zweiten Brett, die Aufgabe bleibt stehen', async () => {
@@ -195,16 +214,15 @@ describe('RepertoireTrainerComponent — Knopf „Reihenfolge“ (gerendert)', (
     spyOnProperty((c as unknown as { secondBoard: { place: string | null } }).secondBoard, 'place').and.returnValue('beside');
     const refresh = async () => { fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck(); await fixture.whenStable(); };
     c.showComments = true; s.phase = 'PLAYING'; s.currentPly = 2; s.fen = s.currentLine.fens[2]; await refresh();
-    const move = el.querySelector<HTMLElement>('.played-comment app-comment-parts button');
+    const move = el.querySelector<HTMLElement>('.text-box .cmt-move');
     expect(move).withContext('Zug im Kommentar').not.toBeNull();
-    expect(el.querySelector('app-variation-board')).toBeNull();
     const task = c.boardFen;
     move!.click(); await refresh();
-    expect(el.querySelector('.side.two app-variation-board')).not.toBeNull();
+    expect(el.querySelector('.boards.beside app-variation-board')).not.toBeNull();
     expect([c.boardFen, c.variants.view.position?.fen === task]).toEqual([task, false]);
-    expect(el.querySelector('.played-comment')).withContext('Kommentar bleibt lesbar').not.toBeNull();
+    expect(el.querySelector('.text-box')!.textContent).withContext('Kommentar bleibt lesbar').toContain('sizilianisch');
     c.endPeek(); await refresh();
-    expect([el.querySelector('app-variation-board'), c.boardFen, s.phase]).toEqual([null, task, 'PLAYING']);
+    expect([c.canSecond, c.boardFen, s.phase]).toEqual([false, task, 'PLAYING']);
   });
 
   it('Gegner-Sitzung: kein Knopf — dort bestimmt der Gegner die Reihenfolge', async () => {

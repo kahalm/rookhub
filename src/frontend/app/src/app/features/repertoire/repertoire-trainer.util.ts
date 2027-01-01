@@ -40,3 +40,8 @@ export function userMoveCount(line: ParsedGame, color: TrainColor): number {
 export function destsAt(fen: string): Map<Key, Key[]> {
   try { return calcDests(new Chess(fen)); } catch { return new Map(); }
 }
+
+/** SAN des Zugs in dieser Stellung; `null` = geht dort nicht. */
+export function sanAt(fen: string, move: { orig: Key; dest: Key; promotion?: string }): string | null {
+  try { return new Chess(fen).move({ from: move.orig, to: move.dest, promotion: move.promotion ?? 'q' }).san; } catch { return null; }
+}

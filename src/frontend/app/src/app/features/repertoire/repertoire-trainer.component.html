@@ -1,13 +1,13 @@
-<div class="trainer" [class.learning]="learning">
-  <div class="bar" [class.reading-hide]="reading.isOpen && !learning">
+<div class="trainer" [class.in-line]="inLine">
+  <div class="bar">
     <a mat-stroked-button class="back" [routerLink]="['/repertoires', repertoireId]" [attr.aria-label]="'common.back' | translate"><mat-icon>arrow_back</mat-icon> <span>{{ 'common.back' | translate }}</span></a>
     <!-- d3-rk-trainer-leer-zwei-aktionen: Name des Repertoires als Titel (Weiß/Schwarz/Endspiel sahen gleich aus),
          „Repertoire-Trainer“ leise dahinter; ohne Namen der bisherige Titel. -->
     <span class="title">
+      <span class="title-row">
       @if (repertoireName) {
         <span class="rep-name" [title]="repertoireName">{{ repertoireName }}</span>
-        @if (learning && !chapterFilter && shownChapter) { <span class="title-chapter" [title]="shownChapter">{{ shownChapter }}</span> }
-        @else { <span class="title-kind">{{ 'repertoireTrainer.title' | translate }}</span> }
+        @if (!inLine) { <span class="title-kind">{{ 'repertoireTrainer.title' | translate }}</span> }
       } @else {
         {{ 'repertoireTrainer.title' | translate }}
       }
@@ -19,6 +19,8 @@
           <mat-icon>cloud_off</mat-icon>{{ 'repertoireTrainer.offlineBadge' | translate }}
         </span>
       }
+      </span>
+      @if (inLine) { <ng-container [ngTemplateOutlet]="counts" /> }
     </span>
     <mat-button-toggle-group class="mode-toggle" [value]="mode" (change)="setMode($event.value)" hideSingleSelectionIndicator="true" [attr.aria-label]="'repertoireTrainer.title' | translate">
       <mat-button-toggle value="quiz">{{ 'repertoireTrainer.modeQuiz' | translate }}</mat-button-toggle>
@@ -79,6 +81,7 @@
     }
   </div>
 
+  @if (inLine && mode !== 'learn') { <mat-progress-bar mode="determinate" [value]="progressPct"></mat-progress-bar> }
   @if (positionFilter && sessionLoaded && phase !== 'LOADING') {
     <!-- „Linien wiederholen": Filterzeile mit ✕ und — nur mit fälligen Linien — „nur fällige". -->
     <div class="position-bar">
@@ -225,12 +228,13 @@
 
     <ng-container *ngSwitchDefault>
     @if (reading.isOpen) {
-    <!-- Leseansicht (#88): nach einer gelernten Linie von selbst, beim Lernen jederzeit auf Zuruf. -->
+    <!-- Leseansicht (#88): nach einer gelernten Linie von selbst, beim Lernen jederzeit auf Zuruf. Derselbe Rahmen wie beim Spielen. -->
     <section class="reading">
       <app-reading-view appReadingEngine [taker]="taker" [second]="second" [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="reading.cursor" [flipped]="userColorName === 'black'" [split]="splitComment" [known]="novelty?.known ?? null"
-                        [head]="mode === 'learn' ? learnHead : lineHead" [lead]="mode === 'learn' ? learnLead : null" [foot]="readingFoot" [switches]="readingSwitch" />
-      <ng-template #readingFoot>
-        <ng-container [ngTemplateOutlet]="portions" />
+                        [head]="readingTask" [above]="above" [hideMoves]="frame.lookup" [lead]="lead" [switches]="switches" />
+      <ng-container [ngTemplateOutlet]="grip" />
+      <ng-template #readingTask>
+        <div class="fs-counts"><ng-container [ngTemplateOutlet]="counts" /></div>
         <div class="side-task">
           <div class="comment-hold">
             <button mat-flat-button color="primary" class="reading-next" (click)="leaveReading()" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true"
@@ -238,127 +242,61 @@
           </div>
           <div class="trainer-actions">
             @if (reading.portion) { <ng-container [ngTemplateOutlet]="skipButtons" /> }
-            @if (analysisLink; as link) {
-              <a mat-icon-button class="to-analysis" [href]="link" target="_blank" rel="noopener" [attr.aria-keyshortcuts]="'analysis' | shortcutKey: true" [attr.aria-label]="'repertoireTrainer.openInAnalysis' | translate"
-                 [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.openInAnalysis' | translate), key: ('analysis' | shortcutKey) }"><mat-icon>open_in_new</mat-icon></a>
-            }
-            <app-repertoire-share-button kind="icon" [target]="shareTarget" [offline]="offlineSession" />
+            <ng-container [ngTemplateOutlet]="lineButtons" />
           </div>
+          <ng-container [ngTemplateOutlet]="portions" />
         </div>
       </ng-template>
     </section>
     } @else {
+    @let view = variants.view;
+    @let pair = apart && second === 'pair';
+    @let beside = second === 'beside';
     <div class="play" (click)="onPlayClick()">
       <div class="board-col">
-      @let pair = apart && second === 'pair';
-      <div class="boards" [class.pair]="pair">
-      <app-puzzle-board [allowFullscreen]="!pair"
-        [taskKey]="currentLine" [fen]="boardFen" [orientation]="userColorName"
-        [turnColor]="boardTurn"
-        [dests]="dests" [lastMove]="boardLastMove" [viewOnly]="!isPlayable && !premovable"
-        [premovable]="premovable" [reviewShapes]="boardShapes"
-        (moveMade)="onMove($event)">
-      </app-puzzle-board>
-      @if (pair) { <app-variation-board compact [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
+      <div class="boards" [class.pair]="pair" [class.beside]="beside">
+      <div class="board-wrap">
+        <span class="board-name">{{ (beside ? ('boardView.main' | translate: { move: boardMove || '–' }) : !apart && peek.commentMove ? ('boardView.line' | translate: { move: view.move }) : boardMove) | san:'text' }}</span>
+        <app-puzzle-board [allowFullscreen]="!pair"
+          [taskKey]="currentLine" [fen]="boardFen" [orientation]="userColorName"
+          [turnColor]="boardTurnShown"
+          [dests]="boardDests" [lastMove]="boardLastMove" [viewOnly]="!isPlayable && !premovable && !tryOnBoard"
+          [premovable]="premovable" [reviewShapes]="apart ? boardShapes : engine.shapes(boardShapes)"
+          (moveMade)="onMove($event)">
+        </app-puzzle-board>
+      </div>
+      @if (pair) { <app-variation-board [view]="variants.view" [taker]="taker" [arrows]="engine.arrows" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
+      @if (beside) { <app-variation-board part="board" [view]="variants.view" [locked]="!canSecond" [rest]="canSecond ? null : boardFen" [arrows]="apart ? engine.arrows : []" [flipped]="userColorName === 'black'" (play)="playVariation($event)" /> }
       </div>
         <!-- Dieselbe Leiste wie in der Leseansicht. -->
         <div class="board-nav" (click)="$event.stopPropagation()">
           <div class="switches">
-            <ng-container [ngTemplateOutlet]="readingSwitch" />
-            @if (canToggleComments && mode !== 'learn') {
+            <ng-container [ngTemplateOutlet]="switches" />
+            @if (canToggleComments && mode !== 'learn' && !(phone() && canReview)) {
               <button mat-icon-button class="comments-toggle" [attr.aria-keyshortcuts]="'comments' | shortcutKey: true" [attr.aria-pressed]="showComments" (click)="toggleShowComments()"
                       [matTooltip]="'repertoireTrainer.showCommentsTip' | translate: { key: ('comments' | shortcutKey) }" [attr.aria-label]="'repertoireTrainer.showComments' | translate">
                 <mat-icon>chat_bubble_outline</mat-icon>
               </button>
             }
-            @if (learning) {
-              <button mat-icon-button type="button" class="write" [disabled]="!taker.canNote(true)" (click)="taker.note(true)" [attr.aria-keyshortcuts]="'note' | shortcutKey: true"
-                      [appIconLabel]="'repertoireTrainer.withKey' | translate: { label: ('reading.comment' | translate), key: ('note' | shortcutKey) }"><mat-icon>add_comment</mat-icon></button>
+            <button mat-icon-button type="button" class="write" [disabled]="!taker.canNote(noteLine)" (click)="taker.note(noteLine)" [attr.aria-keyshortcuts]="'note' | shortcutKey: true"
+                    [appIconLabel]="'repertoireTrainer.withKey' | translate: { label: ('reading.comment' | translate), key: ('note' | shortcutKey) }"><mat-icon>add_comment</mat-icon></button>
+            @if (reviewEngineAvailable && (canReview || !phone())) {
+              <button mat-icon-button type="button" class="live-toggle" [disabled]="!canReview" [attr.aria-pressed]="canReview && reviewEngineOn" (click)="toggleReviewEngine()"
+                      [attr.aria-keyshortcuts]="'engine' | shortcutKey: true" [appIconLabel]="'games.live.engineMenu' | translate"><mat-icon>memory</mat-icon></button>
             }
-            @if (canSecond) {
-              <button mat-icon-button type="button" class="second-toggle" [attr.aria-pressed]="!!second" (click)="toggleSecondBoard()" [appIconLabel]="'repertoireTrainer.learnSettings.second' | translate"><mat-icon>splitscreen</mat-icon></button>
-            }
-            @if (canReview && reviewEngineAvailable) { <app-engine-toggle shortcut="engine" [on]="reviewEngineOn" (toggled)="toggleReviewEngine()" /> }
           </div>
           <div class="steps">
-            <app-move-nav keys [keepFocus]="true" [atStart]="!steps.canBack" [atEnd]="!steps.canForward" (first)="steps.first()" (previous)="steps.back()" (next)="steps.forward()" (last)="steps.last()" />
+            <app-move-nav class="big" keys [keepFocus]="true" [atStart]="!steps.canBack" [atEnd]="!steps.canForward" (first)="steps.first()" (previous)="steps.back()" (next)="steps.forward()" (last)="steps.last()" />
           </div>
         </div>
+        @if (!phone()) { <app-note-line [taker]="taker" [line]="noteLine" [can]="taker.canNote(noteLine)" [move]="noteMove" /> }
       </div>
+      <ng-container [ngTemplateOutlet]="grip" />
 
-      <div class="side" [class.two]="!learning && second === 'beside'">
-        <!-- Zwei Gruppen nur fürs Vollbild hochkant (dort nebeneinander); sonst normal untereinander. -->
-        @if (learning) {
-        <div class="learn-text">
-          <ng-container [ngTemplateOutlet]="learnHead" />
-          <div class="text-row" [class.two]="second === 'beside'">
-          <div class="text-box" (click)="$event.stopPropagation()">
-            <ng-container [ngTemplateOutlet]="learnLead" />
-            <app-reading-moves [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="text" [known]="shownNovelty?.known ?? null" [split]="splitComment" />
-          </div>
-          @if (second === 'beside') { <app-variation-board [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
-          </div>
-          <ng-container [ngTemplateOutlet]="portions" />
-        </div>
-        } @else {
-        <div class="side-info">
-          <div class="info-head">
-            <ng-container [ngTemplateOutlet]="lineHead" />
-            <ng-container [ngTemplateOutlet]="notes" />
-          </div>
-          <!-- Nur dieser Bereich rollt; der Kommentar zum Zug, um den es gerade geht, steht oben.
-               Neuer Zug = neuer Bereich, der wieder oben beginnt. -->
-          @let commented = peek.isOpen && !peek.inPlace ? peek.ply > 0 : playedComments.length > 0;
-          <div class="info-left">
-          <div class="comments-row">
-          @for (key of [commentKey]; track key) {
-          <div class="side-comments" [class.panel]="commented">
-            @if (peek.isOpen && !peek.inPlace) {
-              @if (peek.ply > 0) {
-                <div class="ctx-comment peek-comment" role="status">
-                  <div class="ctx-head">{{ peek.label | san:'text' }}</div>
-                  @if (commentParts(peek.ply - 1).length) { <p><app-comment-parts [parts]="commentParts(peek.ply - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(peek.ply - 1, $event)" /></p> } @else { <p class="no-comment">{{ 'repertoireTrainer.noComment' | translate }}</p> }
-                </div>
-              }
-            } @else if (phase === 'LINE_DONE') {
-              <!-- Nachbetrachtung: der Kommentar zum gezeigten Zug, unabhängig von „Kommentare zeigen". -->
-              @if (reviewPly > 0) {
-                <div class="ctx-comment review-comment" role="status">
-                  <div class="ctx-head">{{ reviewLabel | san:'text' }}</div>
-                  @if (commentParts(reviewPly - 1).length) { <p><app-comment-parts [parts]="commentParts(reviewPly - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(reviewPly - 1, $event)" /></p> } @else { <p class="no-comment">{{ 'repertoireTrainer.noComment' | translate }}</p> }
-                </div>
-              }
-            } @else {
-            <!-- „Kommentare zeigen" (0.893.0): Kommentar der zuletzt gespielten Züge während des Spiels, ohne Halt und ohne
-                 Formen (die stehen nur am Linienende) — dieselbe Kontextkarte wie im Lern-Modus. -->
-            @for (c of playedComments; track c.ply) {
-              <div class="ctx-comment played-comment" role="status" [attr.aria-label]="'repertoireTrainer.moveComment' | translate">
-                <div class="ctx-head">{{ c.label | san:'spokenText' }}</div>
-                <p><app-comment-parts [parts]="commentParts(c.ply)" [active]="peek.commentMove" (pick)="pickCommentMove(c.ply, $event)" /></p>
-              </div>
-            }
-            }
-          </div>
-          }
-          </div>
-          @if (shownMoves.length > 0) {
-          <div class="move-panel panel" (click)="$event.stopPropagation()">
-            <div class="line-moves" [attr.aria-label]="'repertoireTrainer.movesInLine' | translate">
-              @for (m of shownMoves; track m.ply) {
-                @if (m.num !== null) { <span class="mv-num">{{ m.num }}.</span> }
-                <button type="button" class="mv mv-btn" appSpokenMoves [ngClass]="m.state" [class.active]="m.ply === activePly"
-                        [attr.aria-current]="m.ply === activePly ? 'true' : null" (click)="goToMove(m.ply)">{{ m.san | san }}</button>
-              }
-            </div>
-          </div>
-          }
-          </div>
-          @if (second === 'beside') { <app-variation-board [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
-        </div>
-        }
+      <div class="side">
+        <div class="fs-counts"><ng-container [ngTemplateOutlet]="counts" /></div>
         <div class="side-task">
           @if (peek.isOpen) {
-            <ng-container [ngTemplateOutlet]="engineView" />
             <div class="peek-actions">
               <button mat-flat-button color="primary" class="peek-end" (click)="endPeek(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate), key: ('advance' | shortcutKey) }" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true">
                 {{ (mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate }}
@@ -369,7 +307,7 @@
             </div>
           } @else {
           <!-- COMMENT und LINE_DONE: nichts zu ziehen, die Aufgabe heißt „Weiter“ bzw. „Nächste Linie“. LEARN_SHOW: der Trainer spielt vor. -->
-          @if (phase === 'PLAYING' || phase === 'FEEDBACK') {
+          @if (phase === 'PLAYING' || (phase === 'FEEDBACK' && outcome !== 'wrong')) {
             <p class="prompt">{{ (fromMemory ? 'repertoireTrainer.learnRecall' : mode === 'learn' ? 'repertoireTrainer.learnPlay'
               : color === 'w' ? 'repertoireTrainer.whiteToMove' : 'repertoireTrainer.blackToMove') | translate }}</p>
           }
@@ -380,6 +318,15 @@
               @if (learnWaits) {
                 <button mat-flat-button color="primary" class="learn-continue" (click)="onPlayClick(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.continue' | translate), key: ('advance' | shortcutKey) + ' / ' + ('next' | shortcutKey) }" [attr.aria-keyshortcuts]="('advance' | shortcutKey: true) + ' ' + ('next' | shortcutKey: true)">{{ 'repertoireTrainer.continue' | translate }}</button>
               }
+            </div>
+          }
+
+          @if (phase === 'LINE_DONE') {
+            <div class="comment-hold">
+              <button mat-flat-button color="primary" (click)="continueLine(); $event.stopPropagation()"
+                      [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate), key: ('advance' | shortcutKey) }" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true">
+                {{ (pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate }}
+              </button>
             </div>
           }
 
@@ -447,8 +394,8 @@
             </ng-container>
           </div>
           }
-          @if (canHint || canSkip) {
-            <div class="trainer-actions">
+          @if (canHint || canSkip || phase === 'LINE_DONE') {
+            <div class="trainer-actions" (click)="$event.stopPropagation()">
               @if (session.canShowMove && !peek.isOpen) {
                 <button mat-stroked-button class="show-move" [attr.aria-keyshortcuts]="'solution' | shortcutKey: true" (click)="session.showMove(); $event.stopPropagation()"
                         [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.showMove' | translate), key: ('solution' | shortcutKey) }">{{ 'repertoireTrainer.showMove' | translate }}</button>
@@ -460,6 +407,7 @@
                 </button>
               }
               <ng-container [ngTemplateOutlet]="skipButtons" />
+              @if (phase === 'LINE_DONE' && !peek.isOpen) { <ng-container [ngTemplateOutlet]="lineButtons" /> }
             </div>
           }
           @if (phase === 'LINE_DONE' && !peek.isOpen) {
@@ -470,19 +418,8 @@
                 <p class="repeat-due"><mat-icon>schedule</mat-icon>
                   {{ 'repertoireTrainer.repeatIn' | translate: { when: nextRepeatLabel } }}</p>
               }
-              <button mat-flat-button color="primary" (click)="continueLine(); $event.stopPropagation()"
-                      [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate), key: ('advance' | shortcutKey) }" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true">
-                {{ (pendingRepeat ? 'repertoireTrainer.repeatLine' : 'repertoireTrainer.nextLine') | translate }}
-              </button>
               <!-- Nachbetrachtung (0.890.0): durch die Linie klicken, Engine zuschalten — wie im Analysebrett -->
               <div class="review" (click)="$event.stopPropagation()">
-                <div class="review-nav">
-                  @if (analysisLink; as link) {
-                    <a mat-button class="to-analysis" [href]="link" target="_blank" rel="noopener" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.openInAnalysis' | translate), key: ('analysis' | shortcutKey) }" [attr.aria-keyshortcuts]="'analysis' | shortcutKey: true"><mat-icon>open_in_new</mat-icon>{{ 'repertoireTrainer.openInAnalysis' | translate }}</a>
-                  }
-                  <app-repertoire-share-button kind="text" [target]="shareTarget" [offline]="offlineSession" />
-                </div>
-                <ng-container [ngTemplateOutlet]="engineView" />
                 <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | keyHint: 'previous' : 'next' : 'first' : 'last' : 'advance' }}</p>
               </div>
               <!-- Beim Analysieren (Engine an / weggeblättert) führt ein Tipp aufs Brett NICHT weiter — dann kein „Aufs Brett tippen". -->
@@ -492,6 +429,20 @@
               }
             </div>
           }
+          <ng-container [ngTemplateOutlet]="portions" />
+          @if (!learning) { <ng-container [ngTemplateOutlet]="notes" /> }
+        </div>
+        @if (engine.running) { <app-board-engine-panel class="engine-box" [fen]="fen" [compact]="phone()" (movesPicked)="explore($event)" (click)="$event.stopPropagation()" /> }
+        @if (beside || (view.own && !pair)) { <app-variation-board part="info" [view]="variants.view" [locked]="!canSecond" [taker]="taker" (step)="variants.step($event)" (pick)="variants.pick($event)" /> }
+        <div class="learn-text">
+          <ng-container [ngTemplateOutlet]="above" />
+          @if (!frame.lookup) {
+          <div class="text-box" (click)="$event.stopPropagation()">
+            <ng-container [ngTemplateOutlet]="lead" />
+            <app-reading-moves [notes]="forkNotes" [note]="forkNote" [flow]="true" [cursor]="text" [known]="shownNovelty?.known ?? null" [split]="splitComment" />
+            @if (!shownMoves.length) { <p class="no-moves">{{ 'repertoireTrainer.movesAppear' | translate }}</p> }
+          </div>
+          }
         </div>
       </div>
     </div>
@@ -499,29 +450,20 @@
     </ng-container>
   </ng-container>
 
-  <ng-template #engineView>
-    @if (reviewEngineRunning) {
-      <div class="review-eval">
-        <div class="eval-strip" [attr.aria-label]="reviewEvalText"><div class="eval-white" [style.width.%]="reviewWhiteHeight"></div></div>
-        <span class="eval-text">{{ reviewEvalText || '…' }}</span>
-        @if (reviewDepth) { <span class="eval-depth">{{ 'analysis.depth' | translate }} {{ reviewDepth }}</span> }
-      </div>
-      @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
-    }
-  </ng-template>
-
   <!-- Lernbildschirm und Leseansicht teilen sich Kopf, Alternativen und Schalter: Gleiches steht in beiden gleich da. -->
-  <ng-template #lineHead>
-    <mat-progress-bar mode="determinate" [value]="progressPct"></mat-progress-bar>
+  <ng-template #counts>
     <div class="counts">
+      @if (!chapterFilter && shownChapter) { <span class="title-chapter" [title]="shownChapter">{{ shownChapter }}</span> }
       <span>{{ 'repertoireTrainer.lineProgress' | translate: { done: qIndex + 1, total: queue.length } }}</span>
       @if (currentLineFrequency !== null) {
         <span class="freq" [matTooltip]="'repertoireTrainer.freqLineTip' | translate">
           <mat-icon>trending_up</mat-icon>{{ formatFrequency(currentLineFrequency!) }}
         </span>
       }
+      @if (mode !== 'learn') {
       <span class="ok">✓ {{ correct }}</span>
       <span class="bad">✗ {{ wrong }}</span>
+      }
       @if (hints > 0) {
         <span class="hints" [matTooltip]="(hints === 1 ? 'repertoireTrainer.hintsCountOne' : 'repertoireTrainer.hintsCount') | translate: { n: hints }">
           <mat-icon>lightbulb</mat-icon>{{ hints }}
@@ -536,21 +478,29 @@
         <span class="line-new" [matTooltip]="'repertoireTrainer.lineNewTip' | translate">{{ 'repertoireTrainer.lineNew' | translate }}</span>
       }
     </div>
-    @if (shownLabel || currentChessableUrl) {
-      <p class="line-label" [matTooltip]="peek.other ? '' : currentLineChapter">{{ shownLabel | san:'text' }}
-        @if (shownOwn) { <span class="own-line" [matTooltip]="'repertoire.tree.ownTip' | translate">{{ 'repertoire.tree.own' | translate }}</span> }
-        @if (currentChessableUrl && !peek.other) {
-          <a class="chessable-link" [href]="currentChessableUrl" target="_blank" rel="noopener"
-             [attr.aria-label]="'repertoireTrainer.openOnChessable' | translate" (click)="$event.stopPropagation()">Chessable</a>
-        }
-      </p>
-    }
   </ng-template>
   <!-- Lernen: eine Zeile mit den Zügen, in denen sich die Linie von anderen unterscheidet. -->
   <!-- Hinter dem eigenen Zug im Text, wo es andere gibt (#88). -->
   <ng-template #forkNote let-n>
     <a class="fork-note" [routerLink]="['/repertoires', repertoireId, 'decisions']" [queryParams]="{ at: n.key, from: 'learn' }" (click)="$event.stopPropagation()"
        [matTooltip]="'repertoire.decisions.compare' | translate"><mat-icon aria-hidden="true">alt_route</mat-icon>{{ (n.also ? 'repertoire.decisions.alsoLearning' : 'repertoire.decisions.alternative') | translate: { moves: (n.moves | san:'text') } }}</a>
+  </ng-template>
+  <ng-template #above>
+    @if (!phone() || lookupFree) {
+      <app-board-tabs class="tabs-box" [class.open]="frame.lookup" [state]="frame.tabs" lockedHint="repertoireTrainer.lookupLocked" (click)="$event.stopPropagation()">
+        <ng-container ngProjectAs="[tab=lookup]">
+          @if (frame.lookup) {
+            @if (loggedIn) { <app-opening-explorer [fen]="lookupFen" [wide]="true" (playMove)="explore([$event])" /> }
+            <app-position-lookup-tabs [fen]="lookupFen" (playMoves)="explore($event)" />
+          }
+        </ng-container>
+      </app-board-tabs>
+    }
+    @if (mode === 'learn' && !frame.lookup) { <ng-container [ngTemplateOutlet]="learnHead" /> }
+  </ng-template>
+  <ng-template #grip>
+    <div class="measure" #measure></div>
+    <app-board-grip class="grip" [board]="measure" [boards]="second === 'beside' ? 2 : 1" (sizing)="frame.sizing($event)" (sized)="frame.sized($event)" (click)="$event.stopPropagation()" />
   </ng-template>
   <ng-template #learnHead>
     <div class="learn-head">
@@ -565,20 +515,19 @@
     </div>
   </ng-template>
   <!-- Über dem ersten Zug, scrollt mit dem Text. -->
-  <ng-template #learnLead>
+  <ng-template #lead>
     <p class="lead">
-      @if (shownLabel && branchPath.length) { <span>{{ shownLabel | san:'text' }}</span> }
+      @if (!chapterFilter && shownChapter) { <span class="lead-chapter">{{ shownChapter }}</span> }
+      @if (shownLabel && (mode !== 'learn' || branchPath.length)) { <span class="line-label">{{ shownLabel | san:'text' }}</span> }
       @if (shownOwn) { <span class="own-line" [matTooltip]="'repertoire.tree.ownTip' | translate">{{ 'repertoire.tree.own' | translate }}</span> }
       @if (!peek.other) {
-        <span>{{ 'repertoireTrainer.lineProgress' | translate: { done: qIndex + 1, total: queue.length } }}</span>
-        @if (currentLineFrequency !== null) { <span [matTooltip]="'repertoireTrainer.freqLineTip' | translate">{{ formatFrequency(currentLineFrequency!) }}</span> }
         @if (currentChessableUrl) {
           <a class="chessable-link" [href]="currentChessableUrl" target="_blank" rel="noopener" [attr.aria-label]="'repertoireTrainer.openOnChessable' | translate">Chessable</a>
         }
       }
     </p>
-    @if (startsLater) { <p class="lead starts-later">{{ 'repertoire.decisions.startsLater' | translate }}</p> }
-    <ng-container [ngTemplateOutlet]="notes" />
+    @if (startsLater && learning) { <p class="lead starts-later">{{ 'repertoire.decisions.startsLater' | translate }}</p> }
+    @if (learning) { <ng-container [ngTemplateOutlet]="notes" /> }
   </ng-template>
   <!-- Wie weit man in der Linie ist; der Text dazu gilt auch für Zug für Zug. -->
   <ng-template #portions>
@@ -589,6 +538,14 @@
       }
       <p class="stand">{{ 'repertoireTrainer.learnSettings.' + st.key | translate: st.params }}</p>
     }
+  </ng-template>
+  <!-- Zur fertigen Linie: im Analysebrett öffnen, teilen. -->
+  <ng-template #lineButtons>
+            @if (analysisLink; as link) {
+              <a mat-icon-button class="to-analysis" [href]="link" target="_blank" rel="noopener" [attr.aria-keyshortcuts]="'analysis' | shortcutKey: true" [attr.aria-label]="'repertoireTrainer.openInAnalysis' | translate"
+                 [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.openInAnalysis' | translate), key: ('analysis' | shortcutKey) }"><mat-icon>open_in_new</mat-icon></a>
+            }
+            <app-repertoire-share-button kind="icon" [target]="shareTarget" [offline]="offlineSession" />
   </ng-template>
   <ng-template #skipButtons>
               @if (canSkip) {
@@ -614,7 +571,7 @@
             <p class="paused-note" role="status"><mat-icon>pause_circle</mat-icon>{{ 'repertoireTrainer.pausedNote' | translate }}</p>
           }
   </ng-template>
-  <ng-template #readingSwitch>
+  <ng-template #switches>
     @if (reading.available) {
       <button mat-icon-button class="reading-switch" [attr.aria-keyshortcuts]="'reading' | shortcutKey: true" [attr.aria-pressed]="reading.isOpen" (click)="toggleReading()"
               [matTooltip]="'repertoireTrainer.readingTip' | translate: { key: ('reading' | shortcutKey) }" [attr.aria-label]="'repertoireTrainer.reading' | translate">
@@ -624,6 +581,10 @@
     @if (treeLink; as link) {
       <a mat-icon-button class="to-tree" [href]="link" target="_blank" rel="noopener" [attr.aria-keyshortcuts]="'tree' | shortcutKey: true" [attr.aria-label]="'repertoireTrainer.showInTree' | translate"
          [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.showInTree' | translate), key: ('tree' | shortcutKey) }"><mat-icon>account_tree</mat-icon></a>
+    }
+    @if (!phone()) {
+    <button mat-icon-button type="button" class="second-toggle" [attr.aria-pressed]="!!second" (click)="toggleSecondBoard()" [attr.aria-keyshortcuts]="'split' | shortcutKey: true"
+            [appIconLabel]="'repertoireTrainer.withKey' | translate: { label: ('repertoireTrainer.learnSettings.second' | translate), key: ('split' | shortcutKey) }"><mat-icon>splitscreen</mat-icon></button>
     }
   </ng-template>
 

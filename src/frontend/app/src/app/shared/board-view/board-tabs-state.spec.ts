@@ -20,4 +20,14 @@ describe('BoardTabsState', () => {
     expect([game.selectByKey('tabReview'), game.active()]).toEqual([true, 'review']);
     expect([game.selectByKey('tabLookup'), game.active()]).toEqual([false, 'review']);
   });
+
+  it('gesperrt: „Züge“ statt der gemerkten Wahl, nicht wählbar; danach gilt sie wieder', () => {
+    localStorage.setItem('rookhub_game_tab', 'lookup');
+    const t = new BoardTabsState(['moves', 'lookup'], 'rookhub_game_tab');
+    t.locked.set(['lookup']);
+    expect([t.active(), t.selectByKey('tabLookup'), t.movesShown()]).toEqual(['moves', false, true]);
+    t.select('lookup');
+    t.locked.set([]);
+    expect(t.active()).toBe('lookup');
+  });
 });
