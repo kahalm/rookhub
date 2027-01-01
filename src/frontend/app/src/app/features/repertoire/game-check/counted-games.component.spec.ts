@@ -83,7 +83,7 @@ describe('CountedGamesComponent', () => {
   it('eine Partie: Fehler mit gespieltem und gelerntem Zug, Vorgerücktes als Zahl, Link in die Partie', () => {
     open(settings(), [game()]);
     const row = el.querySelector('.row')!;
-    expect(row.querySelector('.mistake')!.textContent).toMatch(/3\.\s+h3\s+repertoire\.countedGames\.insteadOf\s+[BL]c4/);
+    expect(row.querySelector('.mistake')!.textContent).toMatch(/3\.h3\s+repertoire\.countedGames\.insteadOf\s+[BL]c4/);
     expect(row.querySelector('.advanced')!.textContent).toContain('advancedOne');
     expect(row.querySelector('.who a')!.getAttribute('href')).toBe('/games/70');
     expect(row.querySelector('.wrong')).not.toBeNull();

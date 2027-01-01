@@ -1,3 +1,4 @@
+import { moveNumber } from '../../../shared/chess/move-number';
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -139,7 +140,7 @@ export class CountedGamesComponent implements OnInit {
 
   mistakes(game: CountedGame): CountedMove[] { return game.moves.filter(m => !m.right); }
   advanced(game: CountedGame): number { return game.moves.filter(m => m.right).length; }
-  number(move: CountedMove): string { return Math.ceil(move.ply / 2) + (move.ply % 2 ? '.' : '…'); }
+  number(move: CountedMove): string { return moveNumber(Math.ceil(move.ply / 2), move.ply % 2 === 1); }
   players(game: CountedGame): string { return `${game.white?.trim() || '?'} – ${game.black?.trim() || '?'}`; }
   result(game: CountedGame): string { return formatResult(game.result); }
 }

@@ -81,7 +81,7 @@
                 @if (!game.counted) { <span class="muted off">{{ 'repertoire.countedGames.notCounted' | translate }}</span> }
               </p>
               @for (move of mistakes(game); track move.ply + (move.expected ?? '')) {
-                <p class="mistake">{{ number(move) }} {{ move.san | san }} {{ 'repertoire.countedGames.insteadOf' | translate }} <strong>{{ move.expected ?? '' | san }}</strong>
+                <p class="mistake">{{ number(move) }}{{ move.san | san }} {{ 'repertoire.countedGames.insteadOf' | translate }} <strong>{{ move.expected ?? '' | san }}</strong>
                   <span class="muted">{{ 'repertoire.countedGames.level' | translate: { from: move.levelBefore, to: move.levelAfter } }}</span></p>
               }
               @if (advanced(game); as n) {
