@@ -104,7 +104,7 @@ describe('GameStudyController', () => {
     expect(study.node()).toBeNull();
     drag('Nc3');
     expect(index).toBe(0);
-    expect(text(study.view()!.variations[1])).toEqual(['1...c5 2.Nc3']);
+    expect(text(study.view()!.variations[1])).toEqual(['1…c5 2.Nc3']);
     tick(1000);
   }));
 
@@ -168,11 +168,11 @@ describe('GameStudyController', () => {
     study.open(PGN, false);
     drag('d4'); at(2); at(1);
     drag('Bc4'); drag('Nf6'); undo(); drag('Bc5');
-    expect(text(study.view()!.variations[2])).toEqual(['2.d4', '2.Bc4 Nf6 (2...Bc5)']);
+    expect(text(study.view()!.variations[2])).toEqual(['2.d4', '2.Bc4 Nf6 (2…Bc5)']);
     study.promote();
-    expect(text(study.view()!.variations[2])).toEqual(['2.d4', '2.Bc4 Bc5 (2...Nf6)']);
+    expect(text(study.view()!.variations[2])).toEqual(['2.d4', '2.Bc4 Bc5 (2…Nf6)']);
     study.promote();
-    expect(text(study.view()!.variations[2])).toEqual(['2.Bc4 Bc5 (2...Nf6)', '2.d4']);
+    expect(text(study.view()!.variations[2])).toEqual(['2.Bc4 Bc5 (2…Nf6)', '2.d4']);
     expect(study.canPromote()).toBeFalse();
     expect(study.shown()!.san).toBe('Bc5');
     tick(1000);
