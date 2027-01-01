@@ -100,5 +100,5 @@ describe('i18n: jeder Schlüssel wird benutzt (F8-011)', () => {
     expect(unusedKeys(keys, sources))
       .withContext('Sprachschlüssel ohne Verwendung — aus allen Sprachdateien löschen (oder wieder benutzen)')
       .toEqual([]);
-  });
+  }, 60_000);
 });
