@@ -154,9 +154,27 @@ describe('Glocke „Analyse fertig“ + „Formular wartet auf Freigabe“ (0.90
     const urls: string[] = [];
     const router = { navigateByUrl: (u: string) => { urls.push('router:' + u); return Promise.resolve(true); } } as unknown as Router;
     const assign = (u: string) => urls.push('page:' + u);
-    openNotificationLink(router, '/games/5', assign);
-    openNotificationLink(router, 'https://leaguehub.example/verein/formular/7', assign);
-    openNotificationLink(router, null, assign);
+    const none = { leagueHubUrl: null, jumpToLeagueHub: () => Promise.resolve() };
+    openNotificationLink(router, '/games/5', none, assign);
+    openNotificationLink(router, 'https://leaguehub.example/verein/formular/7', none, assign);
+    openNotificationLink(router, null, none, assign);
     expect(urls).toEqual(['router:/games/5', 'page:https://leaguehub.example/verein/formular/7']);
+  });
+
+  it('LeagueHub auf Prod, alte wie neue Adresse: nur der Pfad zählt, der Sprung wählt die Adresse und nimmt die Anmeldung mit', () => {
+    const jumps: string[] = [], pages: string[] = [];
+    const router = {} as Router;
+    const assign = (u: string) => pages.push(u);
+    const handoff = { leagueHubUrl: 'https://leaguehub.oberschmid.homes' as string | null, jumpToLeagueHub: (p: string) => { jumps.push(p); return Promise.resolve(); } };
+    for (const host of ['leaguehub.oberschmid.homes', 'league.rookhub.org'])
+      openNotificationLink(router, `https://${host}/verein/formular/7?a=1`, handoff, assign);
+    expect(jumps).toEqual(['verein/formular/7?a=1', 'verein/formular/7?a=1']);
+    expect(pages).toEqual([]);
+
+    const plain = ['https://leaguehub-dev.oberschmid.homes/verein', 'https://league.rookhub.org.evil.example/x', 'http://league.rookhub.org/x', 'https://kid.rookhub.org/'];
+    for (const u of plain) openNotificationLink(router, u, handoff, assign);
+    openNotificationLink(router, 'https://league.rookhub.org/x', { ...handoff, leagueHubUrl: null }, assign);
+    expect(pages).toEqual([...plain, 'https://league.rookhub.org/x']);
+    expect(jumps.length).toBe(2);
   });
 });
