@@ -109,6 +109,7 @@
     "whiteToMove": "White to move – play your repertoire move.",
     "blackToMove": "Black to move – play your repertoire move.",
     "toleratedPlayable": "Also playable – now play the main move.",
+    "elsewhere": "That move is in your repertoire “{{name}}” – a different one is wanted here.",
     "wrong": "Not in the repertoire. The move is {{move}}.",
     "wrongNoHint": "Not in the repertoire – try again or reveal the solution.",
     "mouseslip": "Mouseslip",
@@ -1740,13 +1741,17 @@
       "reset": "Clear filter"
     },
     "list": {
+      "due": "{{count}} due",
+      "repCheckBadge": "Used by RepCheck",
+      "preparationBadge": "Used for opponent preparation",
+      "colorFilter": "Colour",
+      "colorAll": "All",
       "title": "My Repertoires",
       "link": "My repertoires",
       "new": "New repertoire",
       "fileCount": "{{count}} files",
       "fileCountOne": "{{count}} file",
       "public": "Public",
-      "private": "Private",
       "searchPlaceholder": "Search repertoires…",
       "noMatch": "No repertoires match “{{query}}”.",
       "open": "Open",
@@ -1765,13 +1770,8 @@
       "updateFailed": "Repertoire could not be updated",
       "extHint": "Tip: with the RepCheck browser extension (for Chrome and Firefox) you can see deviations from your repertoire right on Chess.com and lichess.org – but only in analysis mode (the analysis board).",
       "newShort": "New",
-      "infoLabel": "About RepCheck and these sections",
+      "infoLabel": "About RepCheck",
       "extHintLink": "Learn more in the help",
-      "sectionExtension": "For RepCheck and preparation",
-      "sectionExtensionHint": "Repertoires that the RepCheck extension checks against on Chess.com / Lichess and that player preparation offers as training lines against an opponent.",
-      "sectionOther": "Other repertoires",
-      "sectionOtherHint": "Used neither by RepCheck nor by player preparation. Toggle “Use for RepCheck and preparation” in the edit dialog to move a repertoire up.",
-      "extensionBadge": "Used by the RepCheck extension and by player preparation",
       "sectionSharedWithMe": "Shared with me",
       "sectionSharedWithMeHint": "Repertoires other members have shared with you.",
       "offlineSaveTooltip": "Save repertoire offline (view and train without internet)",
@@ -1779,8 +1779,29 @@
       "offlineSaved": "“{{name}}” saved offline",
       "offlineRemoved": "“{{name}}” removed from offline",
       "offlineFailed": "Could not save repertoire offline",
-      "sectionRecent": "Last week",
-      "sectionRecentHint": "Trained or created in the last 7 days."
+      "colName": "Name",
+      "colTrained": "Last trained",
+      "neverTrained": "never",
+      "colorBoth": "White and Black",
+      "offlineBadge": "Saved offline",
+      "colType": "Type",
+      "colUse": "Used for",
+      "colDue": "Due",
+      "sortBy": "Sort by",
+      "sortRecent": "Recently used",
+      "type": {
+        "own": "Own",
+        "course": "Course",
+        "prep": "Prep",
+        "shared": "Shared"
+      },
+      "useNone": "Not used",
+      "without": "Without {{type}}",
+      "hide": "Hide",
+      "unhide": "Show again",
+      "hiddenCount": "{{count}} hidden",
+      "reviewBadge": "Marked for review",
+      "noFiltered": "No repertoire matches the filters."
     },
     "detail": {
       "parsing": "Reading the repertoire … {{done}} of {{total}} lines",
@@ -1791,6 +1812,13 @@
       "backToList": "Back to repertoires"
     },
     "dialog": {
+      "uses": "Use for",
+      "useForReview": "Review",
+      "useForReviewHint": "The overview shows how many lines are due. If you turn it off, your learning progress is kept.",
+      "useForRepCheck": "RepCheck",
+      "useForRepCheckHint": "The RepCheck browser extension shows where you deviate from this repertoire.",
+      "useForPreparation": "Opponent preparation",
+      "useForPreparationHint": "Player preparation offers the lines as training against an opponent.",
       "title": "New Repertoire",
       "name": "Name",
       "description": "Description",
@@ -1798,7 +1826,6 @@
       "kind": "Category",
       "create": "Create",
       "editTitle": "Edit Repertoire",
-      "useForExtension": "Use for RepCheck and preparation",
       "color": "Colour",
       "colorAuto": "Automatic (detected per chapter)",
       "colorOtherBlack": "Chapters detected as Black: {{count}}. They will count as White.",
@@ -1807,7 +1834,6 @@
       "colorOtherWhiteOne": "One chapter is detected as White. It will count as Black.",
       "colorLostTargetBlack": "“{{name}}” is now set to White and therefore no longer your write target for Black.",
       "colorLostTargetWhite": "“{{name}}” is now set to Black and therefore no longer your write target for White.",
-      "useForExtensionHint": "When enabled, the RepCheck extension uses this repertoire for deviation detection, and player preparation offers its lines as training lines against an opponent.",
       "chessableCourseId": "Chessable course ID",
       "chessableCourseIdHint": "Numeric course ID from the Chessable URL (e.g. 12345). Links this repertoire to a Chessable course.",
       "needName": "Enter a name first."
@@ -1840,7 +1866,6 @@
       },
       "sr": {
         "reviewAll": "Review due lines",
-        "reviewShort": "Review",
         "learnShort": "Learn",
         "flashcardsShort": "Flashcards",
         "learnAll": "Learn new lines",
@@ -1851,12 +1876,8 @@
         "review": "Review",
         "addToPool": "Add to practice pool",
         "makeDue": "Make due now",
-        "makeAllDue": "Make all due now",
-        "addAll": "Add all to pool",
         "pause": "Pause",
         "resume": "Resume",
-        "pauseAll": "Pause all",
-        "resumeAll": "Resume all",
         "resetChapter": "Reset progress",
         "resetChapterConfirm": "Reset progress in the chapter “{{chapter}}”? The training data of {{count}} lines will be deleted; they count as new again.",
         "resetChapterConfirmOne": "Reset progress in the chapter “{{chapter}}”? The training data of this line will be deleted; it counts as new again.",
@@ -1866,8 +1887,23 @@
           "scheduled": "In pool – scheduled",
           "paused": "Paused"
         },
-        "addShort": "Practice"
-      }
+        "addShort": "Practice",
+        "scopeAll": "All lines ({{count}})",
+        "scopeFound": "Lines found ({{count}})",
+        "state": {
+          "new": "new",
+          "due": "due",
+          "scheduled": "learned",
+          "paused": "paused"
+        }
+      },
+      "searchPlaceholder": "Search lines…",
+      "noMatch": "No matching lines.",
+      "pickStart": "Select lines for flashcards",
+      "pickDone": "Finish selecting",
+      "pickCount": "{{count}} selected",
+      "marked": "Selected for flashcards",
+      "unmark": "Remove from flashcards"
     },
     "tree": {
       "start": "Start",
@@ -2047,6 +2083,11 @@
       "failed": "Could not create the repertoire."
     },
     "trainOrder": {
+      "ask": "Quiz",
+      "askLine": "Whole line",
+      "askPosition": "Position only",
+      "askPositionOnly": "Quiz only the due position",
+      "askPositionHint": "The board plays up to the position that is due.",
       "title": "Training order",
       "change": "Change the order of the lines",
       "scope": "The order applies to this repertoire, the choices below it to all – for you, on all your devices.",
@@ -2084,6 +2125,13 @@
       "unreadable": "Nothing to share here yet.",
       "missingInRoom": "Lines that no longer fit in the room: {{n}}",
       "linkTooLarge": "Too large for a view-only link. This link opens the analysis board with the position."
+    },
+    "mergedHoles": {
+      "back": "Back to the merged tree",
+      "against": "All repertoires you have selected in the merged tree are searched.",
+      "help": "Searches several repertoires at once. A hole is only a move that none of the selected repertoires answers, not even through a different move order.\n\nClick a hole to see it on the board. “In the merged tree” opens the position before it, where you can play the move and answer it.",
+      "noLines": "The selected repertoires have no lines for this colour.",
+      "all": "Search all repertoires together"
     },
     "gameCheck": {
       "title": "Check games",
@@ -4686,7 +4734,6 @@
     "title": "Saved games",
     "hint": "Games you save from Chess.com or Lichess with the RepCheck browser extension show up here.",
     "empty": "No saved games yet.",
-    "replay": "Replay",
     "openInAnalysis": "Open in analysis",
     "share": "Copy share link",
     "revokeShare": "Revoke share link",
@@ -4840,7 +4887,7 @@
       "master": "Written with a master's comment on this position: {{game}}",
       "masterBy": "annotated by {{name}}",
       "explaining": "Writing explanations …",
-      "bookHint": "In your repertoire (marked for RepCheck and preparation)",
+      "bookHint": "In your repertoire (marked for RepCheck)",
       "masterBookHint": "Opening theory (established in master games)",
       "lines": "Computer lines",
       "arrow": "Best-move arrow",
@@ -4896,7 +4943,6 @@
       "dismissHint": "Never ask this mistake again – e.g. if you learn nothing from it. It can be shown again on the game page.",
       "restore": "{{count}} hidden – show again",
       "collection": {
-        "short": "Replay mistakes",
         "button": "Replay mistakes from several games",
         "title": "Replay mistakes from several games",
         "hint": "Choose a platform/league and/or mode/season: all open mistakes of your analysed games in that selection come one after the other on one board.",
@@ -4967,10 +5013,11 @@
     },
     "col": {
       "players": "Players",
-      "result": "Result",
       "accuracy": "Accuracy",
       "moves": "Moves",
-      "date": "Date"
+      "date": "Date",
+      "source": "Source",
+      "time": "Time"
     },
     "tags": {
       "label": "Tags",
@@ -5037,7 +5084,6 @@
     "pgnCopied": "PGN copied",
     "pgnCopyFailed": "Could not copy the PGN",
     "pgnUpload": {
-      "short": "Upload",
       "button": "Upload PGN",
       "title": "Upload PGN",
       "hint": "Pick a file or paste the PGN – several games at once work too. Variations, symbols and comments become your analysis of the game.",
@@ -5166,6 +5212,11 @@
       "auto": "Calculate automatically",
       "exclude": "Don't count",
       "saveError": "The training time couldn't be saved. Please try again."
+    },
+    "newestFirst": "Newest first",
+    "action": {
+      "analyze": "Analyse",
+      "mistakes": "Mistakes"
     }
   },
   "analysis": {
@@ -7736,7 +7787,7 @@
       "against": "Training lines against {{who}}",
       "title": "Training lines",
       "sub": "– your lines, most likely first",
-      "noRepertoire": "No repertoire is enabled for preparation. In RookHub under “Repertoires” → Edit, tick “Use for RepCheck and preparation”.",
+      "noRepertoire": "No repertoire is enabled for preparation. In RookHub under “Repertoires” → Edit, tick “Opponent preparation”.",
       "repertoire": "Repertoire",
       "count": "Lines",
       "countAll": "All",
@@ -9088,7 +9139,7 @@
     "skip": "Skip line",
     "locked": "Player preparation is not enabled for your account.",
     "notFound": "This preparation does not exist (any more).",
-    "noRepertoire": "No matching repertoire: in a repertoire’s settings, turn on “Use for RepCheck and preparation”."
+    "noRepertoire": "No matching repertoire: edit a repertoire and tick “Opponent preparation”."
   },
   "maxims": {
     "label": "Rule of thumb:",

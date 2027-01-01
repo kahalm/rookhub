@@ -35,6 +35,9 @@ public class RepertoireIndexLine
     /// <summary>Linie aus der eigenen Datei (<see cref="RepertoireFile.IsOwnLines"/>). Ältere Zeilen stehen zu Recht auf
     /// <c>false</c>: eine eigene Datei entsteht erst seit der Spalte, und ihr Schreiben setzt <c>UpdatedAt</c>.</summary>
     public bool IsOwn { get; set; }
+    /// <summary>Schlüssel der Linie im Lernstand (<see cref="RepertoireCardState.CardKey"/>), <c>null</c> = Info-Linie oder noch nicht
+    /// nachgetragen; gültig mit der Fassung der Zeichen (<see cref="RepertoireIndexState.MarksVersion"/>).</summary>
+    public string? LineKey { get; set; }
 }
 
 /// <summary>Ein Zeichen an einem Zug: „in Linie <see cref="GameIndex"/> steht am Zug <see cref="Uci"/> aus Stellung <see cref="KeyHash"/>

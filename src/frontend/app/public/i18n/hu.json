@@ -1286,13 +1286,17 @@
       "dialogHintOwnLines": "Egyes fájlok nem tölthetők fel és nem törölhetők. A saját lépések külön, a kiegészítésekbe kerülnek, az eredeti nem változik."
     },
     "list": {
+      "due": "{{count}} esedékes",
+      "repCheckBadge": "A RepCheck használja",
+      "preparationBadge": "Az ellenfélre való felkészüléshez használt",
+      "colorFilter": "Szín",
+      "colorAll": "Mind",
       "title": "Repertoárjaim",
       "link": "Repertoárjaim",
       "new": "Új repertoár",
       "fileCount": "{{count}} fájl",
       "fileCountOne": "{{count}} fájl",
       "public": "Nyilvános",
-      "private": "Privát",
       "open": "Megnyitás",
       "empty": "Még nincsenek repertoárjaid. Hozz létre egyet a kezdéshez!",
       "loadFailed": "Nem sikerült betölteni a repertoárokat",
@@ -1311,13 +1315,8 @@
       "convertToCourseFailed": "A repertoárt nem sikerült tanfolyammá alakítani",
       "extHint": "Tipp: a RepCheck böngészőbővítménnyel (Chrome-hoz és Firefoxhoz) közvetlenül a chess.com és a lichess.org oldalán látod a repertoártól való eltéréseket – de csak elemző módban (az elemzőtáblán).",
       "newShort": "Új",
-      "infoLabel": "A RepCheckről és a szakaszokról",
+      "infoLabel": "A RepCheckről",
       "extHintLink": "Tudj meg többet a súgóban",
-      "sectionExtension": "RepCheckhez és felkészüléshez",
-      "sectionExtensionHint": "Repertoárok, amelyeket a RepCheck bővítmény a chess.com / Lichess oldalon összevet, és amelyek vonalait a játékos-felkészülés edzésvonalként kínálja egy ellenfél ellen.",
-      "sectionOther": "További repertoárok",
-      "sectionOtherHint": "Sem a RepCheck, sem a játékos-felkészülés nem használja. A szerkesztő ablakban a „Használat a RepCheckhez és a felkészüléshez” kapcsolóval tolhatsz egy repertoárt felülre.",
-      "extensionBadge": "A RepCheck bővítmény és a játékos-felkészülés használja",
       "sectionSharedWithMe": "Velem megosztva",
       "sectionSharedWithMeHint": "Repertoárok, amelyeket más tagok megosztottak veled.",
       "offlineSaveTooltip": "Repertoár mentése offline (megtekintés és edzés internet nélkül)",
@@ -1325,8 +1324,29 @@
       "offlineSaved": "A „{{name}}” offline mentve",
       "offlineRemoved": "A „{{name}}” eltávolítva az offline tárból",
       "offlineFailed": "A repertoárt nem sikerült offline menteni",
-      "sectionRecent": "Múlt hét",
-      "sectionRecentHint": "Az elmúlt 7 napban gyakorolt vagy létrehozott."
+      "colName": "Név",
+      "colTrained": "Utoljára gyakorolva",
+      "neverTrained": "még soha",
+      "colorBoth": "Világos és sötét",
+      "offlineBadge": "Offline mentve",
+      "colType": "Típus",
+      "colUse": "Felhasználás",
+      "colDue": "Esedékes",
+      "sortBy": "Rendezés",
+      "sortRecent": "Legutóbb használt",
+      "type": {
+        "own": "Saját",
+        "course": "Tanfolyam",
+        "prep": "Felkészülés",
+        "shared": "Megosztott"
+      },
+      "useNone": "Nincs használatban",
+      "without": "{{type}} nélkül",
+      "hide": "Elrejtés",
+      "unhide": "Megjelenítés újra",
+      "hiddenCount": "{{count}} elrejtve",
+      "reviewBadge": "Ismétlésre kijelölve",
+      "noFiltered": "Egyetlen repertoár sem felel meg a szűrőknek."
     },
     "detail": {
       "parsing": "Repertoár beolvasása … {{done}} / {{total}} sor",
@@ -1337,6 +1357,13 @@
       "backToList": "Vissza a repertoárokhoz"
     },
     "dialog": {
+      "uses": "Felhasználás",
+      "useForReview": "Ismétlés",
+      "useForReviewHint": "Az áttekintés mutatja, hány változat esedékes. Ha kikapcsolod, a tanulási állapotod megmarad.",
+      "useForRepCheck": "RepCheck",
+      "useForRepCheckHint": "A RepCheck böngészőbővítmény megmutatja, hol térsz el ettől a repertoártól.",
+      "useForPreparation": "Felkészülés az ellenfélre",
+      "useForPreparationHint": "A játékos-felkészülés edzésként kínálja a változatokat egy ellenfél ellen.",
       "title": "Új repertoár",
       "name": "Név",
       "description": "Leírás",
@@ -1344,7 +1371,6 @@
       "kind": "Kategória",
       "create": "Létrehozás",
       "editTitle": "Repertoár szerkesztése",
-      "useForExtension": "Használat a RepCheckhez és a felkészüléshez",
       "color": "Szín",
       "colorAuto": "Automatikus (fejezetenként felismerve)",
       "colorOtherBlack": "Sötétként felismert fejezetek: {{count}}. Ezután világosként számítanak.",
@@ -1353,7 +1379,6 @@
       "colorOtherWhiteOne": "Egy fejezet világosként van felismerve. Ezután sötétként számít.",
       "colorLostTargetBlack": "A(z) „{{name}}” színe mostantól világos, ezért sötéttel már nem az írási célod.",
       "colorLostTargetWhite": "A(z) „{{name}}” színe mostantól sötét, ezért világossal már nem az írási célod.",
-      "useForExtensionHint": "Ha be van kapcsolva, a RepCheck bővítmény ezt a repertoárt használja az eltérések felismerésére, a játékos-felkészülés pedig a vonalait edzésvonalként kínálja egy ellenfél ellen.",
       "chessableCourseId": "Chessable-tanfolyam azonosítója",
       "chessableCourseIdHint": "A tanfolyam számazonosítója a Chessable-URL-ből (pl. 12345). Ez köti össze a repertoárt egy Chessable-tanfolyammal.",
       "needName": "Előbb adj meg egy nevet."
@@ -1386,7 +1411,6 @@
       },
       "sr": {
         "reviewAll": "Esedékes változatok ismétlése",
-        "reviewShort": "Ismétlés",
         "learnShort": "Tanulás",
         "flashcardsShort": "Kártyák",
         "learnAll": "Új változatok tanulása",
@@ -1397,12 +1421,8 @@
         "review": "Ismétlés",
         "addToPool": "Gyakorlókészletbe",
         "makeDue": "Legyen most esedékes",
-        "makeAllDue": "Mind legyen most esedékes",
-        "addAll": "Mind a készletbe",
         "pause": "Szünet",
         "resume": "Folytatás",
-        "pauseAll": "Mind szüneteltetése",
-        "resumeAll": "Mind folytatása",
         "resetChapter": "Előrehaladás törlése",
         "resetChapterConfirm": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? {{count}} változat gyakorlási adatai elvesznek, és ezek újra újnak számítanak.",
         "resetChapterConfirmOne": "Törlöd a(z) „{{chapter}}” fejezet előrehaladását? A változat gyakorlási adatai elvesznek, és újra újnak számít.",
@@ -1412,8 +1432,23 @@
           "scheduled": "A készletben – ütemezve",
           "paused": "Szüneteltetve"
         },
-        "addShort": "Gyakorlás"
-      }
+        "addShort": "Gyakorlás",
+        "scopeAll": "Összes változat ({{count}})",
+        "scopeFound": "Talált változatok ({{count}})",
+        "state": {
+          "new": "új",
+          "due": "esedékes",
+          "scheduled": "megtanulva",
+          "paused": "szünetel"
+        }
+      },
+      "searchPlaceholder": "Változatok keresése…",
+      "noMatch": "Nincs megfelelő változat.",
+      "pickStart": "Változatok kijelölése tanulókártyának",
+      "pickDone": "Kijelölés befejezése",
+      "pickCount": "{{count}} kijelölve",
+      "marked": "Tanulókártyának kijelölve",
+      "unmark": "Eltávolítás a tanulókártyák közül"
     },
     "tree": {
       "start": "Kezdet",
@@ -1600,6 +1635,11 @@
       "failed": "A repertoárt nem sikerült létrehozni."
     },
     "trainOrder": {
+      "ask": "Kikérdezés",
+      "askLine": "A teljes változat",
+      "askPosition": "Csak az állás",
+      "askPositionOnly": "Csak az esedékes állást kérdezze",
+      "askPositionHint": "A tábla lejátssza az utat az esedékes állásig.",
       "title": "Sorrend a gyakorlásban",
       "change": "A változatok sorrendjének módosítása",
       "scope": "A sorrend erre a repertoárra érvényes, az alatta lévő választás mindegyikre – neked, minden eszközödön.",
@@ -1637,6 +1677,13 @@
       "unreadable": "Itt még nincs mit megosztani.",
       "missingInRoom": "Vonalak, amelyek már nem férnek a szobába: {{n}}",
       "linkTooLarge": "Túl nagy a csak megtekinthető linkhez. Ez a link az elemzőtáblát nyitja meg az állással."
+    },
+    "mergedHoles": {
+      "back": "Vissza a közös fához",
+      "against": "A keresés a közös fában kiválasztott összes repertoárra kiterjed.",
+      "help": "Egyszerre több repertoárban keres. Lyuk csak az a lépés, amelyre egyik kiválasztott repertoár sem ad választ, más lépéssorrenddel sem.\n\nEgy lyukra kattintva megjelenik a táblán. „A közös fában” az előtte lévő állást nyitja meg, ott meglépheted és megválaszolhatod a lépést.",
+      "noLines": "A kiválasztott repertoárokban nincs ilyen színű változat.",
+      "all": "Keresés az összes repertoárban együtt"
     },
     "gameCheck": {
       "title": "Játszmák ellenőrzése",
@@ -4468,6 +4515,7 @@
     "whiteToMove": "Világos lép – játszd a repertoárlépésedet.",
     "blackToMove": "Sötét lép – játszd a repertoárlépésedet.",
     "toleratedPlayable": "Ez is játszható – most a fő lépést lépd.",
+    "elsewhere": "Ez a lépés a(z) „{{name}}” repertoárodban szerepel – itt egy másikat keresünk.",
     "wrong": "Nincs a repertoárban. A lépés: {{move}}.",
     "wrongNoHint": "Nincs a repertoárban – próbáld újra, vagy kérd a megoldást.",
     "mouseslip": "Elcsúszott egér",
@@ -5203,7 +5251,6 @@
     "title": "Mentett játszmák",
     "hint": "Azok a játszmák, amelyeket a chess.com-on vagy a Lichessen a RepCheck böngészőbővítménnyel mentesz, itt jelennek meg.",
     "empty": "Még nincsenek mentett játszmák.",
-    "replay": "Újrajátszás",
     "openInAnalysis": "Megnyitás az elemzésben",
     "share": "Megosztási link másolása",
     "revokeShare": "Megosztási link visszavonása",
@@ -5357,7 +5404,7 @@
       "master": "Egy mester erről az állásról írt kommentárjával: {{game}}",
       "masterBy": "kommentálta: {{name}}",
       "explaining": "A magyarázatok készülnek …",
-      "bookHint": "A repertoárodban (a RepCheckhez és a felkészüléshez megjelölve)",
+      "bookHint": "A repertoárodban (a RepCheckhez megjelölve)",
       "masterBookHint": "Megnyitáselmélet (mesterjátszmákban játszották)",
       "lines": "Gépi vonalak",
       "arrow": "Nyíl a legjobb lépéshez",
@@ -5413,7 +5460,6 @@
       "dismissHint": "Ezt a hibát soha többé ne kérdezze – pl. ha semmit sem tanulsz belőle. A parti oldalán újra megjeleníthető.",
       "restore": "{{count}} elrejtve – mutasd újra",
       "collection": {
-        "short": "Hibák újrajátszása",
         "button": "Hibák újrajátszása több partiból",
         "title": "Hibák újrajátszása több partiból",
         "hint": "Válassz platformot/bajnokságot és/vagy módot/szezont: a kiválasztás elemzett partijainak összes nyitott hibája egymás után jön egy táblán.",
@@ -5484,10 +5530,11 @@
     },
     "col": {
       "players": "Játékosok",
-      "result": "Eredmény",
       "accuracy": "Pontosság",
       "moves": "Lépések",
-      "date": "Dátum"
+      "date": "Dátum",
+      "source": "Forrás",
+      "time": "Idő"
     },
     "tags": {
       "label": "Címkék",
@@ -5554,7 +5601,6 @@
     "pgnCopied": "PGN másolva",
     "pgnCopyFailed": "A PGN-t nem sikerült másolni",
     "pgnUpload": {
-      "short": "Feltöltés",
       "button": "PGN feltöltése",
       "title": "PGN feltöltése",
       "hint": "Válassz fájlt, vagy illeszd be a PGN-t – egyszerre több játszma is mehet. A változatok, jelek és megjegyzések a játszma saját elemzésébe kerülnek.",
@@ -5683,6 +5729,11 @@
       "auto": "Automatikus számítás",
       "exclude": "Ne számítson",
       "saveError": "Az edzésidőt nem sikerült menteni. Próbáld újra."
+    },
+    "newestFirst": "Legújabb elöl",
+    "action": {
+      "analyze": "Elemzés",
+      "mistakes": "Hibák"
     }
   },
   "analysisJobs": {
@@ -7736,7 +7787,7 @@
       "against": "{{who}} elleni edzésvonalak",
       "title": "Edzésvonalak",
       "sub": "– a te vonalaid, a legvalószínűbb elöl",
-      "noRepertoire": "Egyetlen repertoár sincs engedélyezve a felkészüléshez. A RookHubban a „Repertoárok” → Szerkesztés alatt jelöld be a „Használat a RepCheckhez és a felkészüléshez” lehetőséget.",
+      "noRepertoire": "Egyetlen repertoár sincs engedélyezve a felkészüléshez. A RookHubban a „Repertoárok” → Szerkesztés alatt jelöld be a „Felkészülés az ellenfélre” lehetőséget.",
       "repertoire": "Repertoár",
       "count": "Vonalak",
       "countAll": "Mind",
@@ -9088,7 +9139,7 @@
     "skip": "Változat kihagyása",
     "locked": "A játékosfelkészülés nincs engedélyezve a fiókodban.",
     "notFound": "Ez a felkészülés nem létezik (már).",
-    "noRepertoire": "Nincs megfelelő repertoár: egy repertoár beállításaiban kapcsold be a „Használat a RepCheckhez és a felkészüléshez” lehetőséget."
+    "noRepertoire": "Nincs megfelelő repertoár: egy repertoár szerkesztésekor jelöld be a „Felkészülés az ellenfélre” lehetőséget."
   },
   "maxims": {
     "label": "Szabály:",

@@ -12,7 +12,7 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { MatDialog, MatDialogModule } from '@angular/material/dialog';
 import { MatMenuModule } from '@angular/material/menu';
 import { TranslatePipe, TranslateService } from '@ngx-translate/core';
-import { Observable, Subscription, catchError, forkJoin, map, of } from 'rxjs';
+import { EMPTY, Observable, Subscription, catchError, forkJoin, map, of } from 'rxjs';
 import { Key } from 'chessground/types';
 
 import { PuzzleBoardComponent } from '../puzzles/puzzle-board.component';
@@ -29,9 +29,10 @@ import { parsePgnTextParallel } from '../../shared/pgn-viewer/pgn-parse-pool';
 import { isInfoLineGame } from './repertoire-info-line.util';
 import { isStateDue, isStateDueOrUntrained, isStateLearnable, earliestDueIso, hoursUntilReturnIfSolved, relDueLabel } from './repertoire-sr.util';
 import { OfflineTrainerSettings, getRepertoireOffline, readRepertoireOfflinePgn, refreshRepertoireOffline, updateRepertoireOfflineSettings } from './repertoire-offline.util';
-import { DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readLearnOrder, readLegacyFrequencyOrder, readLineTies } from './repertoire-line-order';
+import { AskScope, DEFAULT_LINE_ORDER, LineOrder, effectiveLineOrder, lineOrderLabelKey, readAskScope, readLearnOrder, readLegacyFrequencyOrder, readLineTies, saveAskScope } from './repertoire-line-order';
 import { LearnSettingsDialogComponent } from './learn-settings-dialog.component';
-import { LearnSettings, SECOND_BOARD_BESIDE, SECOND_BOARD_WIDTHS, changesLearning, readLearnSettings } from './repertoire-learn-settings';
+import { LearnSettings, changesLearning, readLearnSettings, saveLearnSettings } from './repertoire-learn-settings';
+import { TrainerSecondBoard } from './repertoire-trainer-second-board';
 import { TrainerVariants } from './repertoire-trainer-variants';
 import { VariationBoardComponent } from '../../shared/reading/variation-board.component';
 import type { SecondBoard } from '../../shared/reading/reading-view.component';
@@ -46,7 +47,9 @@ import { isOwnLine } from '../../shared/own-line-tag';
 import { LineComments, splitLineComment } from './reading-comment.util';
 import { CommentPartsComponent } from '../../shared/reading/comment-parts.component';
 import type { CommentPart } from '../../shared/reading/reading.util';
-import { LearnedMoves, LineNovelty } from './repertoire-learned-moves';
+import { PackedPositions, packPositions } from './repertoire-position-book';
+import type { LineNovelty } from './repertoire-learned-moves';
+import { TrainerNovelty } from './repertoire-trainer-novelty';
 import { BranchMove, LineBranch, LineBranches } from './repertoire-line-branches';
 import { ReadingMovesComponent } from '../../shared/reading/reading-moves.component';
 import { LearnTextCursor, LineReadings } from './repertoire-trainer-text';
@@ -71,7 +74,7 @@ import {
   TrainerLineSet, TrainerPositionFilter, UNRANKED, continueQueue, extendQueue, lineKeyOf, opponentLines, orderLines, playableLines, reopenTrainer, storedOpponentLines,
 } from './repertoire-trainer-queue.util';
 import { BoardMove, PlayedComment, TrainerMode, TrainerOutcome, TrainerPhase, TrainerSession } from './repertoire-trainer-session';
-import { LineMoveToken, lineChapterTitle, lineLabel } from './repertoire-trainer-line-view.util';
+import { LineMoveToken, lineChapterTitle, lineLabel, plyPrettyLabel } from './repertoire-trainer-line-view.util';
 import { RepertoireShareButtonComponent } from './share/repertoire-share-button.component';
 import { RepertoireShareTarget, lineShareTarget } from './share/repertoire-share.util';
 import { localStore, readRaw, writeRaw } from '../../core/local-json-store';
@@ -88,7 +91,7 @@ import { TrainerReviewEngine, readReviewEngineOn, saveReviewEngineOn } from './r
 import { ChessableMisses, MissInfo, chessableOid, chessableUrl, missAt } from './repertoire-trainer-misses.util';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { loadErrorKind } from '../../shared/load-error/load-error-cause';
-import { joinTitleParts, titleHintQuery } from '../analysis/analysis-title.util';
+import { lineAnalysisLink } from './trainer-links';
 import { SanPipe } from '../../shared/chess/san.pipe';
 import { SpokenMovesDirective } from '../../shared/chess/spoken-moves.directive';
 import { MoveNavComponent } from '../../shared/move-nav/move-nav.component';
@@ -127,6 +130,9 @@ function saveShowComments(on: boolean): void {
  * zuerst" {@link TrainerFrequencyLoader},
  * der Stockfish-Vergleich nach einem Fehlzug {@link EvalCompare}. Die Felder fürs Template reicht sie durch.</p>
  */
+/** So viele Linien-Schlüssel nimmt der Server je Anfrage (`LineKeyListAttribute.MaxKeys`). */
+const MAX_LINE_KEYS = 20_000;
+
 @Component({
   selector: 'app-repertoire-trainer',
   standalone: true,
@@ -178,35 +184,48 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     lineLearned: key => {
       this.sr.promoteLearned(key);
       const line = this.s.currentLine;
-      void this.novelty;   // vor dem Eintragen festhalten
-      if (line) this.learnedMoves?.add(line, this.colorOf(line));
+      if (line) this.news.add(line);
       this.branchOf = null;
     },
-    learnFrom: line => this.learnFrom(line),
+    learnFrom: line => this.news.learnFrom(line),
     enterAt: line => this.decided?.startOf(line) ?? 0,
-    lineReviewed: req => this.sr.review(req, dueAt => this.session.showNextRepeat(dueAt)),
-    wrongMove: (startFen, fenAfterPlayer, san, color) => this.evalCmp.start(startFen, fenAfterPlayer, san, color),
+    lineReviewed: (req, line, answers) => this.sr.review(req, dueAt => this.session.showNextRepeat(dueAt), line, answers),
+    askOnly: line => {
+      if (this.askScope !== 'position') return null;
+      const due = this.sr.duePlies(line);
+      return due.size ? due : null;   // ausdrücklich geübt, obwohl nichts fällig ist → ganz
+    },
+    settled: line => this.dueAtStart.has(line) && !this.isDue(line, Date.now()),
+    wrongMove: (startFen, fenAfterPlayer, san, color) => {
+      this.evalCmp.start(startFen, fenAfterPlayer, san, color);
+      this.lookElsewhere(startFen, fenAfterPlayer);
+    },
     retryAfterWrong: () => this.evalCmp.reset(),
   });
   private get s(): TrainerSession { return this.session; }
-  /** Züge der gelernten Linien dieses Repertoires; `null` = noch nicht gesammelt (erst beim Lernen nötig). */
-  private learnedMoves: LearnedMoves | null = null;
-  private noveltyOf: { line: ParsedGame; novelty: LineNovelty | null } | null = null;
+  /** Beim Aufbau fällige Linien der Sitzung: sie entfallen, sobald alles Fällige darin in einer anderen vorkam. */
+  private dueAtStart: ReadonlySet<ParsedGame> = new Set();
+  private askScope: AskScope = 'line';
 
-  private learned(): LearnedMoves {
-    if (!this.learnedMoves) {
-      this.learnedMoves = new LearnedMoves();
-      for (const l of this.allLines) if (this.sr.stateOf(lineKeyOf(l))?.inPool) this.learnedMoves.add(l, this.colorOf(l));
-    }
-    return this.learnedMoves;
+  /** Ein Zug aus einem anderen eigenen Repertoire ist kein Fehler. Ohne Antwort bleibt er einer, „Mausrutscher“ geht weiter. */
+  private lookElsewhere(fen: string, after: string): void {
+    if (this.offlineSession || !this.sr.byPosition) return;
+    this.training.getMoveElsewhere(this.repertoireId, fen, after).pipe(catchError(() => EMPTY)).subscribe(found => {
+      if (!found?.name || this.destroyed) return;
+      this.evalCmp.reset();
+      this.s.excuse(fen, found.name);
+    });
   }
 
-  /** Lernen: was an der Linie neu ist. Einmal je Linie bestimmt, damit sie sich nicht mit sich selbst vergleicht, sobald sie gelernt ist. */
+  private readonly news = new TrainerNovelty({
+    lines: () => this.allLines, colorOf: l => this.colorOf(l), inPool: l => !!this.sr.stateOf(lineKeyOf(l))?.inPool,
+    knowsMove: (l, ply) => this.sr.knowsMove(l, ply),
+  });
+
+  /** Lernen: was an der Linie neu ist. */
   get novelty(): LineNovelty | null {
     const line = this.s.currentLine;
-    if (this.mode !== 'learn' || !line) return null;
-    if (this.noveltyOf?.line !== line) this.noveltyOf = { line, novelty: this.learned().novelty(line, this.colorOf(line)) };
-    return this.noveltyOf.novelty;
+    return this.mode === 'learn' && line ? this.news.ofCurrent(line) : null;
   }
 
   // ===== Alternativen und kurzes Ansehen (#88) =====
@@ -244,6 +263,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   private framed = false;
 
   ngDoCheck(): void {
+    this.syncReviewEngine();   // Blättern in einer Variante meldet sich nicht eigens
     const line = this.shownLine, learning = this.learning, framed = learning && this.phone();
     if (framed !== this.framed) document.body.classList.toggle(LEARN_FRAME, this.framed = framed);
     if (!learning || !line || this.reading.isOpen) return;
@@ -289,12 +309,20 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     parts: ply => this.learning ? this.text.partsAt(splitLineComment, 0, ply) : this.commentParts(ply),
     show: (ply, parts, part) => this.showCommentMove(ply, parts, part), endPeek: () => this.endPeek(),
   });
-  private readonly wideFor = new Map(SECOND_BOARD_WIDTHS.map(w => [w, mediaSignal(`(min-width: ${w}px)`)]));
+  private readonly secondBoard = new TrainerSecondBoard(() => this.s.learnSettings.secondBoard);
   /** Fenster breit genug für die Einstellung; dann ist das große Brett etwas kleiner, bei jeder Linie gleich. */
-  @HostBinding('class.two-boards') get twoBoards(): boolean { return this.learning && !!this.wideFor.get(this.s.learnSettings.secondBoard)?.(); }
+  @HostBinding('class.two-boards') get twoBoards(): boolean { return this.secondBoard.on; }
   /** Auch ohne Variante in der Linie: man kann dort selbst ziehen. */
   get second(): SecondBoard {
-    return !this.shownLine || !this.twoBoards ? null : this.wideFor.get(SECOND_BOARD_BESIDE)!() ? 'beside' : 'pair';
+    return this.canSecond ? this.secondBoard.place : null;
+  }
+  /** Beim Abfragen erst nach der Linie oder beim Zurückblättern, sonst stünde neben der Aufgabe ein Brett zum Ausprobieren. */
+  get canSecond(): boolean { return !!this.shownLine && (this.learning || this.canReview || this.peek.isOpen); }
+  toggleSecondBoard(): void {
+    this.s.learnSettings = { ...this.s.learnSettings, secondBoard: this.secondBoard.toggled };
+    saveLearnSettings(this.s.learnSettings);
+    this.syncReviewEngine();
+    this.cdr.markForCheck();
   }
   /** Die Variante läuft auf dem zweiten Brett: das große bleibt bei der Linie. */
   get apart(): boolean { return !!this.peek.commentMove && !!this.second; }
@@ -315,7 +343,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     }
     if (reading) this.reading.suspend();
     if (m.line === this.s.currentLine && this.peek.isOpen) this.endPeek();
-    else this.peek.show(m.line, m.ply + 1, this.learned().novelty(m.line, this.colorOf(m.line)), reading);
+    else this.peek.show(m.line, m.ply + 1, this.news.of(m.line), reading);
     this.syncReviewEngine();
   }
 
@@ -334,10 +362,6 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     if (line) this.s.jumpTo(line);
   }
 
-  private learnFrom(line: ParsedGame): number {
-    if (this.sr.stateOf(lineKeyOf(line))?.inPool) return 0;   // ausdrücklich noch einmal gelernt → ganz
-    return this.learned().startPly(line, this.colorOf(line));
-  }
   get learnStatus(): TrainerSession['learnStatus'] { return this.s.learnStatus; }
   get fromMemory(): boolean { return this.s.fromMemory; }
 
@@ -438,7 +462,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   get currentMovePrettyLabel(): string { return this.s.currentMovePrettyLabel; }
   get holdLabel(): string { return this.s.holdLabel; }
   /** Wechselt mit jedem Zug und nach dem Halt beim Gegnerzug: der Kommentarbereich beginnt dann wieder oben. */
-  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}:${this.peek.isOpen && !this.peek.inPlace ? this.peek.ply : ''}`; }
+  get commentKey(): string { return `${this.qIndex}:${this.s.currentPly}:${this.phase === 'COMMENT'}:${this.peek.isOpen && !this.peek.inPlace ? this.peek.ply : ''}:${this.canReview ? this.reviewPly : ''}`; }
   get userColorName(): 'white' | 'black' { return this.s.userColorName; }
   /** Die laufende Linie — zugleich die Kennung der Aufgabe fürs Brett (`[taskKey]`). */
   get currentLine() { return this.s.currentLine; }
@@ -526,6 +550,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   /** Halbzüge der fertigen Linie (Schluss der Nachbetrachtung). */
   get reviewMax(): number { return this.s.currentPly; }
   get reviewComment(): string { return this.s.reviewComment; }
+  get reviewLabel(): string { return plyPrettyLabel(this.shownLine, this.reviewPly - 1); }
   /** Offline (und ohne Engine-Dienst) gibt es keine Engine — Durchklicken geht trotzdem. */
   get reviewEngineAvailable(): boolean { return !this.offlineSession && !!this.analysisEngine; }
   get reviewEngineRunning(): boolean { return this.reviewEngine.active; }
@@ -557,13 +582,12 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  /** Engine nur im „Linie fertig"-Kasten mit eingeschaltetem Schalter; sonst aus (bei jedem Zustandswechsel abgeglichen). */
+  /** Engine nur nach der Linie mit eingeschaltetem Schalter. Sie rechnet, was man gerade ansieht, auch Züge auf dem zweiten Brett. */
   private syncReviewEngine(): void {
-    const want = this.s.canReview && !this.reading.isOpen && !this.peek.isOpen && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
-    this.reviewEngine.sync(want ? this.s.viewFen : null);
+    const want = this.s.canReview && !this.reading.isOpen && this.reviewEngineOn && this.reviewEngineAvailable && !this.destroyed;
+    this.reviewEngine.sync(want ? this.fen : null);
   }
 
-  /** Die gespielte Linie im Analysebrett (neuer Tab): Ausgangsstellung + Züge als UCI, Brett aus Sicht der Trainingsfarbe. */
   private treeOf: { line: ParsedGame; fen: string; link: string | null } | null = null;
   /** Die gezeigte Stellung im Baum, nur dieses Repertoire. Wie die Leseansicht nicht mitten im Abfragen: der Baum zeigt die Lösung. */
   get treeLink(): string | null {
@@ -578,17 +602,10 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     return this.treeOf.link;
   }
 
+  /** Die gespielte Linie im Analysebrett (neuer Tab). */
   get analysisLink(): string | null {
     const line = this.s.currentLine;
-    if (!line) return null;
-    const moves = line.moves.slice(0, this.s.currentPly).map(m => m.from + m.to + (m.promotion ?? ''));
-    const q = new URLSearchParams({ fen: line.fens[0], moves: moves.join(' '), orientation: this.userColorName, rep: `${this.repertoireId}` });
-    // Kopf des Analysebretts (2026-11-29): oben das Repertoire, darunter Kapitel · Linie
-    const chapter = lineChapterTitle(line), name = lineLabel(line);
-    const title = this.repertoireName?.trim() ? titleHintQuery(this.repertoireName, joinTitleParts(chapter, name))
-      : titleHintQuery(name || chapter, name ? chapter : null);
-    for (const [k, v] of Object.entries(title)) q.set(k, v);
-    return '/analysis?' + q.toString();
+    return line ? lineAnalysisLink(line, this.s.currentPly, this.userColorName, { id: this.repertoireId, name: this.repertoireName }) : null;
   }
 
   /** „Teilen“ (Wunsch 05.12.2026): die Linie samt Varianten, Stelle = Zug der Nachbetrachtung. Angeboten im Kasten
@@ -646,17 +663,18 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.loadSub = forkJoin({
       pgn: this.training.getPgn(this.repertoireId),
       states: this.training.getLineStates(this.repertoireId),
+      positions: this.loadPositions(),
       meta: this.loadMeta(),
       config: this.loadConfig(),
     }).subscribe({
-      next: ({ pgn, states, meta, config }) => {
+      next: ({ pgn, states, positions, meta, config }) => {
         this.shared = meta?.isOwner === false;
         if (meta?.name && !this.repertoireName) this.repertoireName = meta.name;
         this.useStoredOpponent(meta?.opponent ?? null);
         // Eine vorhandene Offline-Kopie beim Online-Öffnen aktuell halten (No-op ohne Kopie) — samt den Einstellungen,
         // damit offline dieselbe Reihenfolge und dieselben Intervalle gelten.
-        void refreshRepertoireOffline(this.repertoireId, pgn, states, this.useConfig(config));
-        void this.initSession(pgn, states);
+        void refreshRepertoireOffline(this.repertoireId, pgn, states, { ...this.useConfig(config), positions });
+        void this.initSession(pgn, states, positions).then(() => this.reportCounted());
         this.loadChessableMisses(pgn);
       },
       error: err => {
@@ -669,6 +687,17 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
         });
       },
     });
+  }
+
+  /** Stand je Stellung; ohne ihn (Ausfall, Test-Doubles ohne die Methode) zählt der Stand der Linien. */
+  private loadPositions(): Observable<PackedPositions | null> {
+    return (this.training.getPositionStates?.(this.repertoireId) ?? of(null)).pipe(map(p => p && packPositions(p)), catchError(() => of(null)));
+  }
+
+  /** Dem Server sagen, welche Linien vollständig nach Stellungen zählen: sonst nennt die Übersicht andere fällige als der Trainer. */
+  private reportCounted(): void {
+    const keys = this.destroyed ? [] : this.sr.uncounted().slice(0, MAX_LINE_KEYS);
+    if (keys.length) this.training.countByPosition(this.repertoireId, keys).pipe(catchError(() => EMPTY)).subscribe();
   }
 
   /** Sitzung aus der heruntergeladenen Kopie beginnen; `none`, wenn es keine (lesbare) gibt. */
@@ -687,7 +716,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.lineOrder = effectiveLineOrder(cached.lineOrder, readLegacyFrequencyOrder());
     this.skippedChapters = new Set(cached.skippedChapters);
     this.decisions = cached.decisions ?? NO_DECISIONS;
-    void this.initSession(pgn, cached.states);
+    void this.initSession(pgn, cached.states, cached.positions ?? null);
   }
 
   /** Name + gespeicherter Gegner (`GET /api/repertoires/{id}`). Ein Ausfall ändert nichts (Titel bleibt „Repertoire-Trainer“, kein
@@ -751,7 +780,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   /** Session aus PGN + SR-Zuständen aufbauen (frisch vom Server oder aus der Offline-Kopie). */
-  private async initSession(pgn: string, states: LineStateDto[]): Promise<void> {
+  private async initSession(pgn: string, states: LineStateDto[], positions: PackedPositions | null = null): Promise<void> {
     // Info-Linien (Erklärungen, siehe isInfoLineGame) werden nicht abgefragt — weder im Quiz noch im
     // Lern-Modus, und „Alle in den Pool" nimmt sie nicht auf. Ansehen kann man sie in der Linienliste.
     // Das GANZE Repertoire, in Portionen (0.712.0) — vorher fragte der Trainer nur die ersten 2 MB/500 Partien ab.
@@ -770,6 +799,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     // Farben mischt.
     this.chapterColors = chapterColorsOf(this.repertoireId, this.allLines);
     this.sr.setStates(states);
+    this.sr.setPositions(positions);
     this.sessionLoaded = true;
     if (this.opponent && !this.offlineSession) {
       // Gegen einen Gegner (2026-10-08): ?line= ist der EINSTIEG — die Linie sofort zeigen, die Reihung im Hintergrund nachholen.
@@ -970,8 +1000,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
 
   /** Reihenfolge wechseln — baut die Sitzung neu auf (wie ein Moduswechsel); „Häufigste zuerst" holt erst die Häufigkeiten. */
   private useLineOrder(order: LineOrder): void {
-    const ties = readLineTies(), learn = readLearnOrder();
-    if (this.destroyed || (order === this.lineOrder && ties === this.lineTies && learn === this.learnOrder)) return;
+    const ties = readLineTies(), learn = readLearnOrder(), ask = readAskScope();
+    if (this.destroyed || (order === this.lineOrder && ties === this.lineTies && learn === this.learnOrder && ask === this.askScope)) return;
     this.lineOrder = order;
     this.lineTies = ties;
     this.learnOrder = learn;
@@ -983,6 +1013,16 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     if (order === 'frequency' && this.orderApplies && !this.freq.available) this.loadFrequencies();
     else this.buildQueue();
     this.cdr.markForCheck();   // OnPush: die Antwort des Dialogs markiert diese Ansicht nicht
+  }
+
+  /** „Nur die Stellung“ gibt es beim Abfragen, auch offline und gegen einen Gegner. */
+  get canAskPosition(): boolean { return this.sessionLoaded && this.mode === 'quiz' && this.phase !== 'EMPTY'; }
+  get asksPosition(): boolean { return this.askScope === 'position'; }
+
+  /** Dieselbe Einstellung wie im Dialog „Reihenfolge im Training“, hier in einem Griff. */
+  toggleAskPosition(): void {
+    saveAskScope(this.asksPosition ? 'line' : 'position');
+    this.useLineOrder(this.lineOrder);
   }
 
   // ===== Kapitel zum Lernen (#88) =====
@@ -1198,8 +1238,7 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
    * nie trainierte, beim Lernen alle — in der gewählten Reihenfolge ({@link storedOpponentQueue}).</p> */
   private buildQueue(): void {
     this.s.clearTimers();
-    this.learnedMoves = null;
-    this.noveltyOf = null;
+    this.news.reset();
     this.branches = null;
     this.branchOf = null;
     this.chaptersOf = null;
@@ -1208,6 +1247,9 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     this.notesOf = this.homeOf = null;
     this.peek.reset();
     this.reading.reset();
+    const decided = this.decided;
+    this.sr.setLines(this.allLines, l => this.colorOf(l), l => decided?.startOf(l) ?? 0);
+    this.askScope = readAskScope();
     const now = Date.now();
     // Dieselbe Linie in zwei Kapiteln (Kurzfassung und ausführlich) hat EINEN Lernstand und kommt je Sitzung einmal.
     const unique = (lines: ParsedGame[]) => uniqueLines(lines, l => this.colorOf(l));
@@ -1215,8 +1257,10 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
     const againstOpponent = !!this.opponent && !this.offlineSession;
     const stored = this.storedOpponentSession;
     // Eine ausdrücklich gewählte (`?line=`) PAUSIERTE Linie wird trotzdem gezeigt — mit Hinweis „pausiert" (0.889.0).
-    const explicitPaused = !!this.singleLineKey && usable.length === 1 && this.isPausedKey(this.singleLineKey);
-    const queue = explicitPaused ? usable
+    // Ebenso beim Abfragen eine gelernte, die noch nicht fällig ist („Üben“ in der Linienliste): richtig ändert dann nichts am Plan.
+    const only = usable.length === 1 ? this.singleLineKey : null;
+    const explicit = !!only && (this.isPausedKey(only) || (this.mode === 'quiz' && !!this.sr.stateOf(only)?.inPool));
+    const queue = explicit ? usable
       : this.positionFilter ? this.positionFilter.queue(this.lineSet, {
         isPaused: k => this.isPausedKey(k), isDue: l => this.isDue(l, now), order: ls => this.ordered(unique(ls)) })
       : stored ? this.storedOpponentQueue(now)
@@ -1226,6 +1270,8 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
         ? this.ordered(usable.filter(l => this.isLearnable(l)))
         : this.ordered(usable.filter(l => this.isDue(l, now)));
     this.opponentTotal = againstOpponent ? queue.length : 0;
+    const dueOnly = this.mode === 'quiz' && this.sr.byPosition && (this.positionFilter ? this.positionFilter.dueOnly : stored ? !this.practiceAll : !againstOpponent);
+    this.dueAtStart = new Set(dueOnly ? queue.filter(l => this.isDue(l, now)) : []);
     this.practiceAllCount = 0;
     if (queue.length === 0) {
       if (stored) {
@@ -1271,9 +1317,10 @@ export class RepertoireTrainerComponent implements OnInit, DoCheck, OnDestroy {
   }
 
   private reloadStatesAndRebuild(): void {
-    this.training.getLineStates(this.repertoireId).subscribe({
-      next: states => {
+    forkJoin({ states: this.training.getLineStates(this.repertoireId), positions: this.loadPositions() }).subscribe({
+      next: ({ states, positions }) => {
         this.sr.setStates(states);
+        this.sr.setPositions(positions);
         this.poolBusy = false;
         this.buildQueue();
       },

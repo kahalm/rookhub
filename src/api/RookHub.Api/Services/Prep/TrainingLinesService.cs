@@ -17,7 +17,7 @@ namespace RookHub.Api.Services.Prep;
 /// <summary>
 /// Trainingslinien gegen einen Gegner (Wunsch 2026-10-07): EIN Dienst hinter den beiden dünnen Endpunkten
 /// <c>GET /api/prep/player/{id}/training-lines</c> (Spielervorbereitung) und <c>GET /api/league/player/{fide}/training-lines</c>
-/// (LeagueHub, nur angemeldet). Er lädt das Repertoire des Nutzers (nur eigene mit <c>UseForExtension</c> — in der Oberfläche
+/// (LeagueHub, nur angemeldet). Er lädt das Repertoire des Nutzers (nur eigene mit <c>UseForPreparation</c> — in der Oberfläche
 /// „Für Extension und Vorbereitung verwenden"), bestimmt die Farbe je Kapitel wie der Trainer, baut den Stellungsgraphen
 /// (<see cref="RepertoireReach.Build"/>) und reiht die Linien mit <see cref="OpponentTrainingLines.Rank"/> gegen die Partien,
 /// die der Aufrufer liefert. Die Liste seiner Repertoires geht mit, damit die Karte mit EINEM Aufruf auskommt.
@@ -78,11 +78,11 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
 
     public sealed record RepertoireRef(int Id, string Name);
 
-    /// <summary>Die Repertoires des Nutzers, die die Vorbereitung nutzt: EIGENE (keine geteilten) mit <c>UseForExtension</c>
-    /// („Für Extension und Vorbereitung verwenden"), nach Name — das ist auch die Reihenfolge, in der bei gleicher Linie in
+    /// <summary>Die Repertoires des Nutzers, die die Vorbereitung nutzt: EIGENE (keine geteilten) mit <c>UseForPreparation</c>
+    /// („Für die Vorbereitung verwenden“), nach Name — das ist auch die Reihenfolge, in der bei gleicher Linie in
     /// mehreren Repertoires das erste gewinnt.</summary>
     public Task<List<RepertoireRef>> RepertoiresAsync(int userId, CancellationToken ct) =>
-        db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && r.UseForExtension)
+        db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && r.UseForPreparation)
             .OrderBy(r => r.Name).ThenBy(r => r.Id).Select(r => new RepertoireRef(r.Id, r.Name)).ToListAsync(ct);
 
     /// <summary>Eigene Farb-Festlegungen je Kapitel: <see cref="Flat"/> = <c>{ "Kapitel": "w" }</c> (gilt für ein EINZELN gewähltes
@@ -161,7 +161,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
     {
         if (scope is null || cache is null) return await ComputeCoreAsync(userId, q, games, ct, exclude, elo, null);
         // Schlüssel mit Stand (UpdatedAt, dazu die Farbe: sie ändert UpdatedAt nicht) jedes markierten Repertoires: ändert sich eines oder die Markierung, rechnet es neu
-        var stamps = await db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && (r.UseForExtension || r.Id == q.Repertoire))
+        var stamps = await db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && (r.UseForPreparation || r.Id == q.Repertoire))
             .OrderBy(r => r.Id).Select(r => new { r.Id, r.UpdatedAt, r.Color }).ToListAsync(ct);
         var overrides = JsonSerializer.Serialize(new
         {
@@ -534,7 +534,7 @@ public sealed class TrainingLinesService(AppDbContext db, RepertoireService repe
         string? key = null;
         if (scope is not null && cache is not null)
         {
-            var stamps = await db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && (r.UseForExtension || r.Id == q.Repertoire))
+            var stamps = await db.Repertoires.AsNoTracking().Where(r => r.UserId == userId && (r.UseForPreparation || r.Id == q.Repertoire))
                 .OrderBy(r => r.Id).Select(r => new { r.Id, r.UpdatedAt, r.Color }).ToListAsync(ct);
             var overrides = string.Join(";", q.ChapterColors.Flat.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + "=" + x.Value))
                 + "|" + string.Join(";", q.ChapterColors.PerRepertoire.OrderBy(x => x.Key).Select(x => x.Key + ":" + string.Join(",",

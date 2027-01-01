@@ -741,6 +741,18 @@ Aktionen und Querverweise, nie der Rückweg (d16). Gäste (öffentlicher Kurs ü
 - Bestenliste am Handy: Der Name steht einzeilig mit „…“, Nebenwerte (Genauigkeit, Zeit) stehen als Unterzeile unter
   dem Namen statt in eigenen Spalten. (d14)
 
+**Listen-Seiten** (Repertoires, Linien eines Repertoires, Partien; Issue #71): eine Seite, auf der man eigene Dinge wiederfindet und gleich etwas damit tut.
+- Zeilen statt Karten (`_row-list.scss`: `.row-item`), alle gleich hoch, Kennzahlen in festen Spalten mit Spaltenkopf. Keine
+  Brettbilder. Die Spalten setzt die Seite.
+- Die ganze Zeile öffnet (`rh-tile`), deshalb gibt es kein „Öffnen“ und kein ▶. Rechts stehen EIN Knopf mit dem nächsten sinnvollen
+  Schritt (`.row-action`) und das ⋮ mit allem Übrigen. Getönt (`matButton="tonal"`) = hier wartet etwas („14 fällig“, „Fehler“),
+  umrandet = geht jederzeit („Üben“, „Analysieren“). Ist nichts anzubieten, bleibt die Stelle leer.
+- Kopf: Titel, höchstens ein umrandeter und ein gefüllter Knopf. Darunter Reiter mit Zahl ohne Klammern (`.row-tabs`), darunter Suche und,
+  wenn es Filter gibt, „Filter“ (`.row-bar`). Passen alle Filterfelder neben die Suche, stehen sie dort offen, ohne Knopf und
+  Chips (Repertoires ab 1200 px); sonst klappen sie erst auf Knopfdruck auf und gesetzte Filter stehen als Chips mit ✕ neben dem Knopf.
+- Unter 768 px: kein Spaltenkopf, zwei bzw. drei Textzeilen (Name, darunter die Kennzahlen mit „ · “ in einer Zeile), Knopf und ⋮ rechts;
+  der umrandete Kopfknopf wandert ins ⋮ des Kopfs, der gefüllte zeigt nur sein Symbol.
+
 ### 5.4 Aktionen und Knöpfe
 
 | Rolle | RookHub/Turnierseite | Bestand (src) |
@@ -759,8 +771,8 @@ Aktionen und Querverweise, nie der Rückweg (d16). Gäste (öffentlicher Kurs ü
   KidHub `--kid-bad-fg`). Link-Regeln in Karten treffen Knöpfe nicht: `a:not(.mat-mdc-button-base)`.
 - Knopf = Symbol + kurze Beschriftung; ganz schmal (≤ 380 px) darf die Beschriftung wegfallen (r2-rg-rep-toolbar).
   Steht ein Hauptknopf neben einer Moduswahl im Seitenkopf, wird er unter 600 px zum Symbolknopf (Name im `aria-label`
-  + `title`), damit beide in **einer** Zeile bleiben und der Kopf in allen Modi gleich hoch ist (Repertoire, 0.759.2).
-  Kommen so viele Symbolknöpfe dazu, dass sie am Handy nicht in die Zeile passen (dort mit Offline-Kopie), bricht sie um
+  + `title`), damit beide in **einer** Zeile bleiben und der Kopf in allen Modi gleich hoch ist (0.759.2).
+  Kommen so viele Symbolknöpfe dazu, dass sie am Handy nicht in die Zeile passen, bricht sie um
   (`flex-wrap: wrap`), statt die Seite zu verbreitern (d15).
   Neben einem Textknopf brechen die Symbolknöpfe einer Karte nur gemeinsam um, nie eines allein (Gemerkte Stellungen, d15).
   Eine Moduswahl aus Symbolen zeigt kein Häkchen am gewählten Eintrag (`hideSingleSelectionIndicator`), sonst springt ihre Breite (d15).
@@ -2153,20 +2165,18 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Satz (5.10). E-Ink: dieselben Stufen als Helligkeitstreppe Weiß → 22 → 36 → 58 → 80 % → Schwarz aus den
   Flächen-Tokens, Ländergrenzen als Linien, Auswahl gestrichelt umrandet, Balken dunkel auf umrandeter Bahn.
 - Partienliste, Weg zurück (1.244.1): Der Zurück-Pfeil einer Partie führt in die Lasche, aus der man kam, samt „Nur meine Partien“.
-- Partienliste `/games` (0.949.0): Laschen „Alle | Online | Am Brett“ als `mat-tab-nav-bar` mit `mat-tab-link` (die
-  Lasche ist ein Filter derselben Liste, kein eigener Inhalt — deshalb Links mit `?kind=`, nicht `mat-tab-group`), Zahl
-  des ganzen Kontos in Klammern hinter dem Namen, zwischen Seitenkopf und Suchfeld; nur sichtbar, wenn das Konto
-  Partien hat. Leere Lasche: ein Satz mit dem Weg dorthin (`.kind-empty`), nicht die Leerkarte des Kontos (5.10).
-  Vorlauf (d13): Erklärsatz bei gefüllter Liste auf jeder Breite im ⓘ am Titel (leer: sichtbar); Suche, „Nur meine Partien“
-  und Filter in EINER umbrechenden Leiste — ab 900 px in einer Zeile, am Handy Suche + „Filter ▾“, darunter Häkchen und Chips der
-  gesetzten Filter, „Nur Partien mit offenen Fehlern“ dort mit im Filterfeld (gesetzt als Chip). Der Hinweis „keine Engine
-  frei“ steht am Handy unter der Liste. Kopfknöpfe unter 900 px mit Kurztext, in niedrigen Fenstern nur als Symbol; das Hochladen
-  einer PGN ist der eine gefüllte Hauptknopf und steht ganz rechts (d15). In der schmalen Liste stehen Symbol, Namen und Ergebnis in Zeile 1,
-  alles Weitere beginnt darunter an der Namenskante; ein Platzhalter-Strich ohne Spaltenkopf entfällt (d15).
-  Seit 0.954.0: „Nur meine Partien“ als `mat-checkbox` (gilt in allen Laschen, `?mine=1`; am Handy nie im Filterfeld); je Zeile
-  Zusammenfassungs-Symbol vor ▶ (fertig `article` als Icon-Link, angefordert/beim Schreiben `hourglass_top` ohne Knopf,
-  sonst leerer 40-px-Platz — die Knöpfe springen nicht; in der schmalen Liste ohne Platz, d15), Turnier als gedämpfte dritte Zeile unter den Namen, einzeilig mit
-  „…“ und vollem Namen im Tooltip.
+- Partienliste `/games`: Listen-Seite nach 5.3. Reiter „Alle | Online | Am Brett“ (`?kind=`, Zahl des ganzen Kontos), nur wenn das Konto Partien
+  hat. Leerer Reiter: ein Satz mit dem Weg dorthin (`.kind-empty`), nicht die Leerkarte des Kontos (5.10). Erklärsatz bei gefüllter Liste im
+  ⓘ am Titel (leer: sichtbar).
+  Zeile: beide Spieler untereinander, das Ergebnis je Seite davor, der eigene Name fett; Quelle = Turnier, sonst Plattform und Modus, darunter
+  gedämpft Liga/Jahrgang (soweit das Turnier sie nicht nennt) und eigene Tags; Zeit, Genauigkeit „81 · 76 %“, Züge, Datum, Zusammenfassung
+  (`article` als Link, `hourglass_top` ohne Knopf).
+  Knopf der Zeile: „Analysieren“ (umrandet) → Prozent → „Fehler“ (umrandet, solange nie nachgespielt; getönt bei offenen Fehlern; startet
+  das Nachspielen der eigenen Seite) → „✓ Fehler nachgespielt“. Ohne freie Engine und ohne bekannte eigene Seite kein Knopf; der Hinweis
+  „keine Engine frei“ steht einmal über der Liste, am Handy darunter.
+  Unter 1100 px entfallen Zeit und Züge, der Knopf zeigt nur sein Symbol (voller Name im aria-label). Am Handy steht unter den Namen
+  „Datum · Quelle · Genauigkeit“, ohne Analyse statt ihrer die Zugzahl; die Zusammenfassung ist dort ein Eintrag im ⋮.
+  Filter: „Nur meine Partien“ (`?mine=1`, gilt in allen Reitern), „Nur Partien mit offenen Fehlern“, Plattform/Liga, Modus/Jahrgang, Tags.
   Hat die Partie eine eigene Analyse, steht „Eigene Analyse“ als erster Chip vor Klassifizierern und Tags; das ⋮ bietet dann
   zusätzlich „PGN mit Analyse herunterladen“ (`account_tree`) direkt unter „PGN herunterladen“, auch auf der Partieseite.
 - Analyse-Aufträge `/analysis/jobs` (1.108.0): „Versteckte Aufträge einblenden“ (ohne Klammer, am Handy einzeilig) als `mat-checkbox` unter dem
@@ -2329,7 +2339,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 - **Teilen in den Repertoire-Ansichten** (1.105.0, Wunsch 05.12.): ein Baustein `app-repertoire-share-button`
   (`features/repertoire/share/`) nach 5.4 „Aktion mit Arten“ — Knopf `share` „Teilen“ öffnet ein `mat-menu` mit
   „Gemeinsam analysieren“ (`groups`), „Link kopieren“ (`link`, leise zweite Zeile „Nur ansehen, ohne Konto“) und „PGN
-  kopieren“ (`content_copy`). Platz: Detailseite im Kopf links neben der Moduswahl, sichtbar mit gewählter Linie und im
+  kopieren“ (`content_copy`). Platz: Detailseite im Kopf links neben „Lernen“, sichtbar mit gewählter Linie und im
   Baum (Rahmenknopf, unter 600 px nur das Symbol wie „Abfragen“); Trainer als Textknopf in der Nachbetrachtung „Linie
   fertig“ hinter „Im Analysebrett öffnen“ (nicht während der Abfrage). Offline: Raum gesperrt mit Grund als zweite Zeile,
   Link wird Analysebrett-Link. Ein Link, den erst der Server liefert, geht am Handy ins Teilen-Blatt, am PC in den
@@ -2390,12 +2400,13 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   gruppiert in offen, entschieden, erledigt. „Durchgehen“ ist der Hauptknopf, daneben „Empfehlungen übernehmen (n)“. Der Vergleich füllt das Fenster: je Zug eine Karte mit
   Brett, Kommentar, Zahlen und Linien, unten fest „Das spiele ich“; der empfohlene Zug hat vor der Wahl den gefüllten Knopf. Am Handy stehen alle Bretter als Reiter
   nebeneinander, darunter der Text des gewählten. Nichts ruht ohne Klick. Beim Lernen führt ein gestrichelter Link im Text direkt hinter dem Zug hierher („Alternative: 13.Dd3“, ohne Wahl „Auch im Lernen: …“), dazu `alt_route` in der Kopfzeile.
-  Einstieg vor dem Training: Rahmenknopf „Entscheidungen“ im Kopf der Repertoire-Seite (Ansicht Linien, am Handy nur das Symbol). In der Fußzeile steht immer
+  Einstieg vor dem Training: „Entscheidungen“ im ⋮ im Kopf der Repertoire-Seite. In der Fußzeile steht immer
   „Nächste Entscheidung“, nach der Wahl gefüllt; aus dem Lernen zusätzlich „Weiter lernen“ (am Handy nur der Pfeil im Kopf).
 - **Zweites Brett für Varianten** (Lernen im Repertoire-Trainer, #88; `app-variation-board`): Das große Brett bleibt bei der Linie, Varianten aus dem Kommentar
   laufen auf einem kleineren rechts im Textfeld (gestrichelter Rahmen in `--rh-warn`, „Variante 2 von 2“). Vorher steht dort blass, wo die erste beginnt; hat die Linie
   keine, die Stellung der Linie: Man kann dort jederzeit selbst ziehen, die Linie links bleibt stehen (Hinweissatz darunter). Unter 1100 px stehen beide Bretter nebeneinander, solange man in einer Variante ist; dort zieht man zuerst auf dem großen Brett. Einstellung in „Lernen einstellen“:
-  aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto hängt und jedes Gerät sie für sich auslegt.
+  aus oder ab einer Fensterbreite (Vorgabe 1100 px), weil sie am Konto hängt und jedes Gerät sie für sich auslegt. Der Knopf `splitscreen`
+  unter dem Brett schaltet dieselbe Einstellung. Beim Abfragen gibt es Knopf und Brett erst nach der Linie und beim Zurückblättern, in eigener Spalte neben Kommentar und Zügen (gut die Hälfte der Seitenspalte, höchstens 480 px).
 - **Eigene Züge** (`app-own-moves`, #88): Züge, die man aus der Engine-Linie antippt, laufen wie eine Variante auf dem zweiten Brett und stehen darunter als Folge
   antippbarer Züge („Eigene Züge“), der gezeigte in Primär. ← geht Zug für Zug zurück und erst vor dem ersten in die Linie. Ohne zweites Brett stehen sie unter der Engine.
 - **Kommentare schreiben** (#88): Symbolknopf `add_comment` (Taste N) in der Leiste unter dem Brett für den Zug der Linie und unter dem zweiten Brett für den dort
@@ -2425,6 +2436,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   GELTENDE Reihenfolge als Text, `aria-label` „Reihenfolge im Training: <Wert>“, Tooltip sagt, was der Knopf tut) — er
   öffnet den Einstellungs-Dialog (5.6); derselbe Dialog steht als „Reihenfolge im Training“ (`sort`) im ⋮ der
   Linienleiste der Detailseite und als erster Eintrag im ⋮ der Repertoire-Karte (auch bei geteilten Repertoires).
+  Darin auch „Abgefragt wird: Ganze Linie / Nur die Stellung“ (Issue #7); beim Abfragen zusätzlich als Häkchen „Nur die fällige Stellung abfragen“ im ⋮ des Trainers. Ein Zug aus einem anderen eigenen Repertoire ist kein Fehler: Kasten wie
+  beim geduldeten Zug, mit dem Namen des Repertoires, danach wird weiter gefragt.
   Übungszyklen und „Fortschritt zurücksetzen“ (zuletzt, rot) im ⋮; Leerzustand mit genau einer Aktion — dort weder der
   Reihenfolge-Knopf noch „Fortschritt zurücksetzen“ (nur Übungszyklen im ⋮, d4); offline und in der Gegner-Sitzung
   (dort bestimmt der Gegner die Reihenfolge) ebenfalls kein Reihenfolge-Knopf — in der Gegner-Sitzung rückt das ⋮ am
@@ -2441,8 +2454,7 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   der aufs Fällige beschränkten Sitzung: „Alle n fälligen und neuen Linien …“ mit Hauptknopf „Alle Linien üben“; nach
   einem Durchgang über alle wie bisher „Von vorn“ (ein Knopf sagt, was er bringt, 5.4). Unter 900 px steht nur der Name (Zusatz visuell versteckt, für Bildschirmleser da), darüber
   schrumpft der Zusatz zuerst (d4). Lernen: solange der Trainer den Zug vorspielt (Brett gesperrt), ohne Imperativ —
-  „Schwarz am Zug – das ist dein Repertoirezug.“ (d4). Linienliste: neue Linie mit umrandeter 44-px-Pille „⊕ Üben“
-  (`playlist_add`) statt eines „+“ im Abzeichen-Stil (d4). Abfragen (0.886.0): ein falscher Zug bleibt mit ROTEM Pfeil
+  „Schwarz am Zug – das ist dein Repertoirezug.“ (d4). Abfragen (0.886.0): ein falscher Zug bleibt mit ROTEM Pfeil
   stehen (Brett gesperrt), „Nochmal“ (Rahmenknopf, `undo`) bzw. Tippen/Leertaste/Enter nimmt ihn zurück; darunter in einer
   Zeile, wie oft dort schon falsch (Chessable je Zug, RookHub je Linie) — nur mit Daten. Unter der Anweisung eine
   Aktionszeile `.trainer-actions` aus Rahmenknöpfen: „Tipp“ (`lightbulb`, beschriftet mit der nächsten Stufe: Tipp → Pfeil
@@ -2456,7 +2468,8 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Nachbetrachtungs-Zeile `.review`: Symbolknöpfe `first_page`/`chevron_left`/`chevron_right`/`last_page`, Rahmenknopf
   „Engine“ (Häkchen + `aria-pressed` wie „Kommentare zeigen“), Textknopf „Im Analysebrett öffnen“ (`open_in_new`); bei
   laufender Engine eine QUERE Bewertungsleiste (10 px, Farben wie die Leiste des Analysebretts) mit Wert + Tiefe und die
-  beste Linie darunter; Züge der Zugliste sind dort Knöpfe, der gezeigte hervorgehoben (`--rh-accent` 25 %); benutzte Tipps als `lightbulb`-Zähler in `--rh-hint` neben ✓/✗. Chessable-Link als kleiner Textlink hinter dem
+  beste Linie darunter; der Kommentar zum gezeigten Zug steht im Kommentarkasten über der Zugliste wie beim Abfragen, nicht unter den Knöpfen;
+  Züge der Zugliste sind dort Knöpfe, der gezeigte hervorgehoben (`--rh-accent` 25 %); benutzte Tipps als `lightbulb`-Zähler in `--rh-hint` neben ✓/✗. Chessable-Link als kleiner Textlink hinter dem
   Linienlabel (neuer Tab). Woodpecker-Löser: seit 0.882.0 der Kurs-Löser (gleiche Oberfläche
   wie im Kurs), Plan-Kopf (Plan-Chip, Zyklus · Satz/Fortschritt · Resttage mit `.rh-dots`, ab Zyklus 2 Balken) in der
   Kontext-Karte; kein „Überspringen“ (der Server gäbe dieselbe Aufgabe wieder). Kalkulieren im E-Book-Brett: ein Satz, Rest hinter ? (d4). Statistik: Elo-Kopf `flex-wrap` mit
@@ -2803,6 +2816,27 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
   Leiste unten (≥ 44 px, nur Text) auf drei festen Plätzen, ein fehlender bleibt leer; die Zusammenfassung scrollt im Inhaltsbereich.
   Auf beiden Seiten stehen Meldungen (5.7) über der Leiste; ihre Höhe wird gemessen, und die Leiste bleibt antippbar. Kopf und Entwurfsleiste brechen bei großer Schrift
   oder 320 px um. Ab 600 px gilt die breite Ansicht.
+- **Linien-Seite eines Repertoires** (`/repertoires/:id`): Listen-Seite nach 5.3. Kopf: Zurück, Name, „Lernen“ umrandet, „Abfragen“ gefüllt (im
+  Lochfinder umrandet, dort ist „Löcher suchen“ die Hauptaktion), alles Übrige im ⋮: Flashcards, Entscheidungen, Pläne, Reihenfolge, Teilauswahl,
+  Sammelaktionen. Über den Sammelaktionen steht, für wie viele Linien sie gelten: „Alle Linien (n)“, mit Suche oder Stellung „Gefundene Linien (n)“.
+  Reiter „Linien n | Baum | Lochfinder | Bearbeiten“ mit Beschriftung statt Symbolen. Suche über Kapitel, Namen, Eröffnung und Züge, zusammen mit der
+  Stellung auf dem Brett. Kapitel = getönter Balken (Pfeil, Name, „n Linien“, ⋮); die Farbe steht nur da, wenn sich die Kapitel darin unterscheiden.
+  Zeile: Name (Eröffnung leise dahinter), Züge, Stand als Symbol und Wort (`schedule` fällig `--rh-warn`, `check_circle` gelernt `--rh-success`,
+  `add_circle_outline` neu, `pause_circle` pausiert, `info` Info) mit der Stufe dahinter, Knopf „Üben“ (getönt, wenn fällig) bzw. „Lernen“ (neu, getönt).
+  Die Zeile richtet sich nach der Breite der LISTE (Container-Abfrage, unter 520 px): Stand als dritte Zeile, Knopf nur mit Symbol. Kästchen zum
+  Markieren für Flashcards nur nach „Linien für Flashcards auswählen“, sonst einzeln im ⋮ der Zeile. Ab 768 px Brett und Liste nebeneinander; darunter
+  beginnt die Liste sofort, „Brett“ neben der Suche klappt das Brett auf (gemerkt je Gerät).
+- **Repertoire-Übersicht**: Listen-Seite nach 5.3 mit den Reitern Alle | Weiß | Schwarz (nur wenn es verschiedene Farben gibt; „beide“ zählt zu
+  jeder). Eine Tabelle ohne Abschnitte: Klick auf einen Spaltenkopf sortiert, der zweite dreht um, der dritte stellt die Vorgabe her (zuletzt
+  Geübtes oder Angelegtes oben); Zeilen ohne Wert stehen immer unten. „Filter“: Art als Kästchen (Eigenes, Kurs, Prep, Geteilt), Verwendung als
+  Auswahl, am Handy dazu „Sortieren nach“. „Ausblenden“ im ⋮ nimmt eine Zeile heraus; neben den Chips steht dann „3 ausgeblendet“ als Schalter, der
+  sie blass wieder zeigt. Sortierung, Filter und Ausgeblendetes gelten je Konto.
+  Zeile: Name (darunter Kategorie, Freigabe, Beschreibung), Art (ab 900 px), Farbe, Verwendung und Merkmale als Symbole (ab 1100 px; `event_repeat`
+  Wiederholen, `extension` RepCheck, `person_search` Gegnervorbereitung, `public`, `lock`, `cloud_done` offline), „Zuletzt geübt“, Knopf „14 fällig“ (getönt) oder „Üben“ (umrandet). Offline speichern steht im ⋮.
+- **Lochfinder über mehrere Repertoires** (`/repertoires/holes`): links Brett, rechts dasselbe Werkzeug wie im einzelnen Repertoire; darüber eine graue Zeile,
+  dass die Auswahl des Gesamtbaums gilt, mit Link „Auswahl ändern“. „Im Gesamtbaum“ steht als Rahmenknopf unter dem Brett, erst mit gewähltem Loch.
+  Unter 900 px untereinander, das Brett bis zum ersten gewählten Loch unten. Einstieg: ☰, Symbol `travel_explore` im Gesamtbaum (am Handy im Reiter „Optionen“)
+  und ein Link vor der Suche im einzelnen Repertoire.
   Solange kein Zug da ist (keine Linien, nichts gewählt, keine Repertoires), entfallen Statistikzeile und Zahnrad, damit Satz und Knopf über den
   Reitern sichtbar sind. (d16)
 - **Partien prüfen** (`/repertoires/check`): Kopf mit Zurück-Pfeil, darunter Datum, Bedenkzeiten als Chips (Mehrfachauswahl) und der
@@ -3501,6 +3535,19 @@ Neue Komponenten `ChangeDetectionStrategy.OnPush`.
 
 | Datum | Version | Entscheidung | Grund | Quelle |
 |---|---|---|---|---|
+| 2027-01-01 | Repertoire-Trainer | Das zweite Brett reicht beim Abfragen bis unten, die Aufgabe steht links daneben (8.1) | Es war am Linienende kleiner und sprang nach einem Zug auf | Testrückmeldung |
+| 2027-01-01 | Repertoire-Trainer | Nach der Linie rechnet die Engine, was man ansieht, auch Züge auf dem zweiten Brett (8.1) | Dort schaltete der Knopf um, ohne dass etwas geschah | Testrückmeldung |
+| 2027-01-01 | Repertoire-Trainer | Kommentarfeld beim Abfragen so hoch wie sein Text, es rollt erst bei voller Spalte (8.1) | Es war immer 72 px hoch, darunter blieb die Spalte leer | Testrückmeldung |
+| 2027-01-01 | Repertoire-Trainer | Zweites Brett beim Abfragen in eigener Spalte über die ganze Höhe, Seite so breit wie beim Lernen (8.1) | Es hing an der Kommentarzeile und war winzig und abgeschnitten | Testrückmeldung |
+| 2027-01-01 | Repertoire-Trainer | Zweites Brett auch beim Abfragen (nach der Linie) und ein Knopf dafür unter dem Brett (8.1) | Es war nur beim Lernen da und nur in den Einstellungen zu finden | Testrückmeldung |
+| 2027-01-01 | offen | Listen-Seiten (5.3): wenige Filterfelder stehen mit Platz offen neben der Suche, zuerst bei den Repertoires | Ein Klick zum Aufklappen und eine zweite Zeile sind unnötig, wenn alles hinpasst | Wunsch User |
+| 2027-01-01 | offen | RookHub, Repertoire-Trainer: Kommentar der Nachbetrachtung im Kommentarkasten über der Zugliste; „Nur die fällige Stellung abfragen“ als Häkchen im ⋮ (8.1) | Der Kasten blieb leer und der Kommentar stand klein unter den Knöpfen; die Einstellung war im Dialog „Reihenfolge“ nicht zu finden | Wunsch User |
+| 2026-12-31 | offen | RookHub, Linien-Seite eines Repertoires: beschriftete Reiter statt Symbolen, Suche, je Linie Stand und „Üben“/„Lernen“, Seltenes im ⋮; am Handy beginnt die Liste vor dem Brett (5.3, 8.1) | Üben einer Linie lag hinter zwei Tipps, die Liste am Handy unter dem Brett | Issue #71 |
+| 2027-01-01 | offen | RookHub, Repertoire-Übersicht: eine sortierbare Tabelle mit Filtern nach Art und Verwendung statt Abschnitten, einzelne Zeilen ausblendbar (8.1) | Gerade nicht wichtige Vorbereitungen standen zwischen dem, was man übt | Nutzerwunsch 01.01. |
+| 2026-12-31 | offen | RookHub, Repertoire-Übersicht und Partienliste als Zeilen mit dem nächsten Schritt als Knopf (5.3 „Listen-Seiten“, 8.1); „Letzte Woche“ entfällt, Filter auf jeder Breite hinter einem Knopf | Karten verschieden hoch, Kennzahlen nicht vergleichbar, Üben erst nach dem Öffnen | Issue #71 |
+| 2026-12-31 | offen | RookHub, Repertoire-Trainer: „Abgefragt wird: Ganze Linie / Nur die Stellung“ im Dialog „Reihenfolge im Training“; Zug aus einem anderen eigenen Repertoire ist kein Fehler (8.1) | Der Lernstand hängt an der Stellung, nicht mehr an der Linie | Issue #7 |
+| 2026-12-31 | offen | RookHub, Repertoire-Übersicht nach Zweck gegliedert, Farbfilter, Zahl fälliger Linien; Bearbeiten-Dialog mit drei Schaltern „Verwenden für“ (8.1) | RepCheck und Vorbereitung hingen an einem Schalter, Fälliges war nicht zu sehen | Issue #1 |
+| 2026-12-31 | offen | RookHub, neue Seite „Lochfinder“ über mehrere Repertoires `/repertoires/holes` (8.1) | Das einzelne Repertoire meldete Löcher, die ein anderes beantwortet | Issue #6 |
 | 2027-01-01 | 1.247.0 · Punktepartie | Stellungsfilter: Brett bespielbar, zusätzlich zur Zugliste (8.1) | Wer seine Eröffnung im Kopf hat, zieht sie, statt jeden Zug in der Liste zu suchen | Wunsch User 01.01. |
 | 2026-12-31 | 1.246.0 | RookHub: Tastatur-Symbol in der Leiste nur, solange auf der Seite eine Taste wirkt; die Übersicht nennt sonst, was später geht (5.6) | Das Symbol stand überall und führte beim Puzzle zu „Im Moment wirkt hier keine Taste“ | Nutzerwunsch 31.12. |
 | 2026-12-31 | 1.245.3 · alle Oberflächen, Durchklicken | Platz der Rollleiste immer reserviert (4.4); „Zurück“ an dieselbe Stelle, Geöffnetes ins Bild rollen (4.6); Dialoge: Polster unten, Sperre erst ab der ersten Eingabe, Abgelehntes bleibt im Feld (5.6); Auswahl zeigt den geltenden Wert, abhängige Filter (5.8); Dezimalzeichen, ganze Züge, Einzahl, leere Balken (5.13); Lesebreite 75 Zeichen (8.1) | Springende Kopfzeile, verlorene Listenposition, unnötige Rollleisten in Dialogen, „1 neue Turniere“, „189.9 km“ | /ui-design-clicker 31.12. |

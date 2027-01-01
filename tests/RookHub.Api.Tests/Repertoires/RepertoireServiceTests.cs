@@ -3,6 +3,7 @@ using Microsoft.Extensions.Caching.Memory;
 using RookHub.Api.Data;
 using RookHub.Api.DTOs;
 using RookHub.Api.Exceptions;
+using RookHub.Api.Models;
 using RookHub.Api.Services;
 using RookHub.Api.Services.Courses;
 using RookHub.Api.Services.Repertoires;
@@ -250,6 +251,21 @@ public class RepertoireServiceTests : IDisposable
 
         var all = await _repertoireService.GetAllAsync(userId);
         Assert.Empty(all);
+    }
+
+    [Fact]
+    public async Task GetAll_IsPreparation_ByStoredOpponentOrName()
+    {
+        var userId = await CreateUserAsync();
+        _db.Repertoires.AddRange(
+            new Repertoire { UserId = userId, Name = "Umbenannt", OpponentJson = "{\"opponent\":\"prep:5\",\"name\":\"Muster\"}" },
+            new Repertoire { UserId = userId, Name = "Prep: Muster, Max 2026" },
+            new Repertoire { UserId = userId, Name = "Sizilianisch" });
+        await _db.SaveChangesAsync();
+
+        var all = await _repertoireService.GetAllAsync(userId);
+
+        Assert.Equal(["Prep: Muster, Max 2026", "Umbenannt"], all.Where(r => r.IsPreparation).Select(r => r.Name).Order());
     }
 
     [Fact]

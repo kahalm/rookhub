@@ -525,7 +525,7 @@ export const STATES = [
     steps: [{ click: '.rep-card .rep-actions button.mat-mdc-menu-trigger' }, { click: menuItem('group_add') }],
     expect: dlg('app-share-repertoire-dialog') },
   { of: 'rookhub__repertoires-repertoireId', name: 'teilauswahl', auth: LOGGED_IN,
-    steps: [{ click: 'app-repertoire-lines .course-bar button.mat-mdc-menu-trigger' }, { click: menuItem('library_add') }],
+    steps: [{ click: '.detail-header button.head-more' }, { click: menuItem('library_add') }],
     expect: dlg('app-create-subset-dialog') },
   { of: 'rookhub__repertoires-repertoireId-train', name: 'intervalle', auth: LOGGED_IN,
     steps: [{ click: 'button.more.mat-mdc-menu-trigger' }, { click: menuItem('tune') }], expect: dlg('app-sr-config-dialog') },

@@ -10,8 +10,8 @@ import { SnackbarService } from '../../core/snackbar.service';
 import { LoadErrorComponent } from '../../shared/load-error/load-error.component';
 import { RepertoireTrainingService } from './repertoire-training.service';
 import {
-  DEFAULT_LINE_ORDER, LearnOrder, LineOrder, LineTies, availableLineOrders, effectiveLineOrder, hasOpenTies, lineOrderHintKey, lineOrderLabelKey,
-  parseLineOrder, readLearnOrder, readLegacyFrequencyOrder, readLineTies, saveLearnOrder, saveLineTies,
+  AskScope, DEFAULT_LINE_ORDER, LearnOrder, LineOrder, LineTies, availableLineOrders, effectiveLineOrder, hasOpenTies, lineOrderHintKey, lineOrderLabelKey,
+  parseLineOrder, readLearnOrder, readLegacyFrequencyOrder, readLineTies, readAskScope, saveAskScope, saveLearnOrder, saveLineTies,
 } from './repertoire-line-order';
 import { updateRepertoireOfflineSettings } from './repertoire-offline.util';
 
@@ -78,6 +78,14 @@ export function openTrainOrderDialog(dialog: MatDialog, data: TrainOrderDialogDa
             </mat-button-toggle-group>
           </div>
         }
+        <div class="ties ask-scope">
+          <span id="askLabel">{{ 'repertoire.trainOrder.ask' | translate }}</span>
+          <mat-button-toggle-group [value]="ask()" (change)="ask.set($event.value)" hideSingleSelectionIndicator="true" aria-labelledby="askLabel">
+            <mat-button-toggle value="line">{{ 'repertoire.trainOrder.askLine' | translate }}</mat-button-toggle>
+            <mat-button-toggle value="position">{{ 'repertoire.trainOrder.askPosition' | translate }}</mat-button-toggle>
+          </mat-button-toggle-group>
+          @if (ask() === 'position') { <p class="hint ask-hint">{{ 'repertoire.trainOrder.askPositionHint' | translate }}</p> }
+        </div>
         <div class="ties learn-order">
           <span id="learnOrderLabel">{{ 'repertoire.trainOrder.learn' | translate }}</span>
           <mat-button-toggle-group [value]="learn()" (change)="learn.set($event.value)" hideSingleSelectionIndicator="true" aria-labelledby="learnOrderLabel">
@@ -108,6 +116,7 @@ export function openTrainOrderDialog(dialog: MatDialog, data: TrainOrderDialogDa
     /* Im Dialog ist currentColor schon on-surface-variant (DESIGN 5.6) — der Hinweis nimmt den Ton direkt. */
     .hint { display: block; color: var(--mat-sys-on-surface-variant); font-size: .85rem; line-height: 1.3; white-space: normal; }
     .scope { margin: 12px 0 0; }
+    .ask-hint { flex-basis: 100%; margin: 0; }
     .ties { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; margin-top: 12px; }
   `],
 })
@@ -126,6 +135,7 @@ export class TrainOrderDialogComponent implements OnInit {
   readonly selected = signal<LineOrder>(DEFAULT_LINE_ORDER);
 
   readonly ties = signal<LineTies>(readLineTies());
+  readonly ask = signal<AskScope>(readAskScope());
   readonly learn = signal<LearnOrder>(readLearnOrder());
   readonly openTies = computed(() => hasOpenTies(this.selected(), this.orders().includes('opponent')));
 
@@ -159,12 +169,13 @@ export class TrainOrderDialogComponent implements OnInit {
 
   save(): void {
     if (this.saving()) return;
-    const order = this.selected(), ties = this.ties(), learn = this.learn();
+    const order = this.selected(), ties = this.ties(), learn = this.learn(), ask = this.ask();
     this.saving.set(true);
     this.training.setLineOrder(this.data.repertoireId, order).subscribe({
       next: () => {
         if (ties !== readLineTies()) saveLineTies(ties);
         if (learn !== readLearnOrder()) saveLearnOrder(learn);
+        if (ask !== readAskScope()) saveAskScope(ask);
         updateRepertoireOfflineSettings(this.data.repertoireId, { lineOrder: order });   // No-op ohne Offline-Kopie
         this.snackbar.success(this.translate.instant('repertoire.trainOrder.saved'));
         this.ref.close(order);

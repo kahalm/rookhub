@@ -45,6 +45,8 @@ export interface SavedGame {
   event?: string | null;
   /** Es gibt eine eigene Analyse dazu: Varianten, Symbole oder Kommentare. Nur für den Besitzer. */
   hasAnalysisTree?: boolean;
+  /** Seite des Kontoinhabers (dieselbe Regel wie „Nur meine Partien“); `null` = nicht zuordenbar. Nur in der Liste. */
+  mySide?: 'white' | 'black' | null;
   /** Zusammenfassung zur Partie (0.954.0): eigene oder die der verbundenen Vereinspartie; `null` = keine. */
   summary?: SavedGameSummaryState | null;
 }

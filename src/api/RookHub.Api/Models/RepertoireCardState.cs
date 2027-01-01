@@ -46,6 +46,9 @@ public class RepertoireCardState
     /// <summary>Anzahl Fehlversuche insgesamt (Statistik).</summary>
     public int Lapses { get; set; }
 
+    /// <summary>Fällig ist die Linie nach ihren Stellungen (<see cref="RepertoirePositionState"/>); sonst gilt noch <see cref="DueAt"/>.</summary>
+    public bool ByPosition { get; set; }
+
     // Vestigial (aus der SM-2-Ära): bleiben in der DB, werden vom Level-Scheduler nicht genutzt.
     public double IntervalDays { get; set; }
     public double Ease { get; set; } = 2.5;

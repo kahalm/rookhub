@@ -109,6 +109,7 @@
     "whiteToMove": "Weiß am Zug – spiel deinen Repertoirezug.",
     "blackToMove": "Schwarz am Zug – spiel deinen Repertoirezug.",
     "toleratedPlayable": "Auch spielbar – jetzt den Hauptzug.",
+    "elsewhere": "Der Zug steht in deinem Repertoire „{{name}}“ – hier ist ein anderer gesucht.",
     "wrong": "Nicht im Repertoire. Der Zug ist {{move}}.",
     "wrongNoHint": "Nicht im Repertoire – nochmal versuchen oder Lösung zeigen.",
     "mouseslip": "Mausrutscher",
@@ -1740,13 +1741,17 @@
       "reset": "Filter zurücksetzen"
     },
     "list": {
+      "due": "{{count}} fällig",
+      "repCheckBadge": "Wird von RepCheck genutzt",
+      "preparationBadge": "Wird für die Gegnervorbereitung genutzt",
+      "colorFilter": "Farbe",
+      "colorAll": "Alle",
       "title": "Meine Repertoires",
       "link": "Meine Repertoires",
       "new": "Neues Repertoire",
       "fileCount": "{{count}} Dateien",
       "fileCountOne": "{{count}} Datei",
       "public": "Öffentlich",
-      "private": "Privat",
       "searchPlaceholder": "Repertoires durchsuchen…",
       "noMatch": "Keine Repertoires passen zu „{{query}}“.",
       "open": "Öffnen",
@@ -1765,13 +1770,8 @@
       "updateFailed": "Repertoire konnte nicht aktualisiert werden",
       "extHint": "Tipp: Mit der Browser-Erweiterung RepCheck (für Chrome und Firefox) siehst du Abweichungen von deinem Repertoire direkt auf chess.com und lichess.org – allerdings nur im Analysemodus (Analysebrett).",
       "newShort": "Neu",
-      "infoLabel": "Hinweise zu RepCheck und den Abschnitten",
+      "infoLabel": "Hinweise zu RepCheck",
       "extHintLink": "Mehr dazu in der Hilfe",
-      "sectionExtension": "Für RepCheck und Vorbereitung",
-      "sectionExtensionHint": "Repertoires, die die RepCheck-Erweiterung auf chess.com / Lichess abgleicht und die die Spielervorbereitung als Trainingslinien gegen einen Gegner anbietet.",
-      "sectionOther": "Weitere Repertoires",
-      "sectionOtherHint": "Weder von RepCheck noch von der Spielervorbereitung genutzt. Über „Für RepCheck und Vorbereitung verwenden“ im Bearbeiten-Dialog kannst du ein Repertoire nach oben schieben.",
-      "extensionBadge": "Wird von der RepCheck-Erweiterung und der Spielervorbereitung genutzt",
       "sectionSharedWithMe": "Mit mir geteilt",
       "sectionSharedWithMeHint": "Repertoires, die andere Mitglieder mit dir geteilt haben.",
       "offlineSaveTooltip": "Repertoire offline speichern (ohne Internet ansehen und trainieren)",
@@ -1779,8 +1779,29 @@
       "offlineSaved": "„{{name}}“ offline gespeichert",
       "offlineRemoved": "„{{name}}“ aus dem Offline-Cache entfernt",
       "offlineFailed": "Repertoire konnte nicht offline gespeichert werden",
-      "sectionRecent": "Letzte Woche",
-      "sectionRecentHint": "In den letzten 7 Tagen trainiert oder angelegt."
+      "colName": "Name",
+      "colTrained": "Zuletzt geübt",
+      "neverTrained": "noch nie",
+      "colorBoth": "Weiß und Schwarz",
+      "offlineBadge": "Offline gespeichert",
+      "colType": "Art",
+      "colUse": "Verwendung",
+      "colDue": "Fällig",
+      "sortBy": "Sortieren nach",
+      "sortRecent": "Zuletzt benutzt",
+      "type": {
+        "own": "Eigenes",
+        "course": "Kurs",
+        "prep": "Prep",
+        "shared": "Geteilt"
+      },
+      "useNone": "Ohne Verwendung",
+      "without": "Ohne {{type}}",
+      "hide": "Ausblenden",
+      "unhide": "Wieder einblenden",
+      "hiddenCount": "{{count}} ausgeblendet",
+      "reviewBadge": "Zum Wiederholen vorgemerkt",
+      "noFiltered": "Kein Repertoire passt zu den Filtern."
     },
     "detail": {
       "parsing": "Repertoire wird gelesen … {{done}} von {{total}} Linien",
@@ -1791,6 +1812,13 @@
       "backToList": "Zurück zu den Repertoires"
     },
     "dialog": {
+      "uses": "Verwenden für",
+      "useForReview": "Wiederholen",
+      "useForReviewHint": "Die Übersicht zeigt, wie viele Linien fällig sind. Schaltest du es aus, bleibt dein Lernstand erhalten.",
+      "useForRepCheck": "RepCheck",
+      "useForRepCheckHint": "Die Browser-Erweiterung RepCheck zeigt, wo du von diesem Repertoire abweichst.",
+      "useForPreparation": "Gegnervorbereitung",
+      "useForPreparationHint": "Die Spielervorbereitung bietet die Linien als Training gegen einen Gegner an.",
       "title": "Neues Repertoire",
       "name": "Name",
       "description": "Beschreibung",
@@ -1798,7 +1826,6 @@
       "kind": "Kategorie",
       "create": "Erstellen",
       "editTitle": "Repertoire bearbeiten",
-      "useForExtension": "Für RepCheck und Vorbereitung verwenden",
       "color": "Farbe",
       "colorAuto": "Automatisch (je Kapitel erkannt)",
       "colorOtherBlack": "Als Schwarz erkannte Kapitel: {{count}}. Sie gelten dann als Weiß.",
@@ -1807,7 +1834,6 @@
       "colorOtherWhiteOne": "Ein Kapitel ist als Weiß erkannt. Es gilt dann als Schwarz.",
       "colorLostTargetBlack": "„{{name}}“ ist jetzt auf Weiß festgelegt und deshalb nicht mehr dein Schreibziel für Schwarz.",
       "colorLostTargetWhite": "„{{name}}“ ist jetzt auf Schwarz festgelegt und deshalb nicht mehr dein Schreibziel für Weiß.",
-      "useForExtensionHint": "Wenn aktiviert, nutzt die RepCheck-Erweiterung dieses Repertoire zur Abweichungserkennung, und die Spielervorbereitung bietet seine Linien als Trainingslinien gegen einen Gegner an.",
       "chessableCourseId": "Chessable-Kurs-ID",
       "chessableCourseIdHint": "Numerische Kurs-ID aus der Chessable-URL (z. B. 12345). Verknüpft dieses Repertoire mit einem Chessable-Kurs.",
       "needName": "Erst einen Namen eingeben."
@@ -1840,7 +1866,6 @@
       },
       "sr": {
         "reviewAll": "Fällige Linien abfragen",
-        "reviewShort": "Abfragen",
         "learnShort": "Lernen",
         "flashcardsShort": "Flashcards",
         "learnAll": "Neue Linien lernen",
@@ -1851,12 +1876,8 @@
         "review": "Abfragen",
         "addToPool": "In den Übungspool",
         "makeDue": "Jetzt fällig machen",
-        "makeAllDue": "Alle fällig machen",
-        "addAll": "Alle in den Pool",
         "pause": "Pausieren",
         "resume": "Fortsetzen",
-        "pauseAll": "Alle pausieren",
-        "resumeAll": "Alle fortsetzen",
         "resetChapter": "Fortschritt zurücksetzen",
         "resetChapterConfirm": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten von {{count}} Linien werden gelöscht, sie gelten danach wieder als neu.",
         "resetChapterConfirmOne": "Fortschritt im Kapitel „{{chapter}}“ zurücksetzen? Die Trainingsdaten der Linie werden gelöscht, sie gilt danach wieder als neu.",
@@ -1866,8 +1887,23 @@
           "scheduled": "Im Pool – geplant",
           "paused": "Pausiert"
         },
-        "addShort": "Üben"
-      }
+        "addShort": "Üben",
+        "scopeAll": "Alle Linien ({{count}})",
+        "scopeFound": "Gefundene Linien ({{count}})",
+        "state": {
+          "new": "neu",
+          "due": "fällig",
+          "scheduled": "gelernt",
+          "paused": "pausiert"
+        }
+      },
+      "searchPlaceholder": "Linien durchsuchen…",
+      "noMatch": "Keine Linie passt dazu.",
+      "pickStart": "Linien für Flashcards auswählen",
+      "pickDone": "Auswahl beenden",
+      "pickCount": "{{count}} ausgewählt",
+      "marked": "Für Flashcards ausgewählt",
+      "unmark": "Auswahl für Flashcards aufheben"
     },
     "tree": {
       "start": "Start",
@@ -2047,6 +2083,11 @@
       "failed": "Das Repertoire konnte nicht angelegt werden."
     },
     "trainOrder": {
+      "ask": "Abgefragt wird",
+      "askLine": "Ganze Linie",
+      "askPosition": "Nur die Stellung",
+      "askPositionOnly": "Nur die fällige Stellung abfragen",
+      "askPositionHint": "Das Brett spielt den Weg bis zur fälligen Stellung vor.",
       "title": "Reihenfolge im Training",
       "change": "Reihenfolge der Linien ändern",
       "scope": "Die Reihenfolge gilt für dieses Repertoire, die Wahl darunter für alle – für dich, auf allen deinen Geräten.",
@@ -2084,6 +2125,13 @@
       "unreadable": "Hier gibt es noch nichts zu teilen.",
       "missingInRoom": "Linien, die nicht mehr in den Raum passen: {{n}}",
       "linkTooLarge": "Zu groß für einen Nur-Ansehen-Link. Dieser Link öffnet das Analysebrett mit der Stellung."
+    },
+    "mergedHoles": {
+      "back": "Zurück zum Gesamtbaum",
+      "against": "Durchsucht werden alle Repertoires, die du im Gesamtbaum gewählt hast.",
+      "help": "Sucht über mehrere Repertoires zugleich. Ein Loch ist nur, was in keinem der gewählten Repertoires beantwortet wird, auch nicht über eine andere Zugfolge.\n\nEin Klick auf ein Loch zeigt es auf dem Brett. „Im Gesamtbaum“ öffnet die Stellung davor, dort kannst du den Zug spielen und beantworten.",
+      "noLines": "In den gewählten Repertoires gibt es keine Linien dieser Farbe.",
+      "all": "In allen Repertoires zusammen suchen"
     },
     "gameCheck": {
       "title": "Partien prüfen",
@@ -4686,7 +4734,6 @@
     "title": "Gespeicherte Partien",
     "hint": "Partien, die du auf chess.com oder Lichess mit der RepCheck-Browser-Erweiterung speicherst, erscheinen hier.",
     "empty": "Noch keine gespeicherten Partien.",
-    "replay": "Nachspielen",
     "openInAnalysis": "In Analyse öffnen",
     "share": "Teilen-Link kopieren",
     "revokeShare": "Teilen-Link widerrufen",
@@ -4840,7 +4887,7 @@
       "master": "Mit einem Meisterkommentar zu dieser Stellung: {{game}}",
       "masterBy": "kommentiert von {{name}}",
       "explaining": "Erklärungen werden geschrieben …",
-      "bookHint": "In deinem Repertoire (für RepCheck und Vorbereitung markiert)",
+      "bookHint": "In deinem Repertoire (für RepCheck markiert)",
       "masterBookHint": "Eröffnungstheorie (in Meisterpartien etabliert)",
       "lines": "Computer-Linien",
       "arrow": "Pfeil für den besten Zug",
@@ -4896,7 +4943,6 @@
       "dismissHint": "Diesen Fehler nie wieder abfragen – etwa, wenn du nichts daraus lernst. Auf der Partieseite lässt er sich wieder einblenden.",
       "restore": "{{count}} ausgeblendet – wieder zeigen",
       "collection": {
-        "short": "Fehler nachspielen",
         "button": "Fehler mehrerer Partien nachspielen",
         "title": "Fehler mehrerer Partien nachspielen",
         "hint": "Wähle Plattform/Liga und/oder Modus/Jahrgang: alle offenen Fehler deiner analysierten Partien dieser Auswahl kommen nacheinander auf einem Brett.",
@@ -4967,10 +5013,11 @@
     },
     "col": {
       "players": "Spieler",
-      "result": "Ergebnis",
       "accuracy": "Genauigkeit",
       "moves": "Züge",
-      "date": "Datum"
+      "date": "Datum",
+      "source": "Quelle",
+      "time": "Zeit"
     },
     "tags": {
       "label": "Tags",
@@ -5037,7 +5084,6 @@
     "pgnCopied": "PGN kopiert",
     "pgnCopyFailed": "PGN konnte nicht kopiert werden",
     "pgnUpload": {
-      "short": "Hochladen",
       "button": "PGN hochladen",
       "title": "PGN hochladen",
       "hint": "Eine Datei wählen oder das PGN einfügen – auch mehrere Partien auf einmal. Varianten, Symbole und Kommentare werden deine Analyse zur Partie.",
@@ -5166,6 +5212,11 @@
       "auto": "Automatisch berechnen",
       "exclude": "Nicht mitzählen",
       "saveError": "Die Trainingszeit ließ sich nicht speichern. Bitte versuch es noch einmal."
+    },
+    "newestFirst": "Neueste zuerst",
+    "action": {
+      "analyze": "Analysieren",
+      "mistakes": "Fehler"
     }
   },
   "analysis": {
@@ -7736,7 +7787,7 @@
       "against": "Trainingslinien gegen {{who}}",
       "title": "Trainingslinien",
       "sub": "– deine Linien, wahrscheinlichste zuerst",
-      "noRepertoire": "Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Für RepCheck und Vorbereitung verwenden“ anhaken.",
+      "noRepertoire": "Kein Repertoire ist für die Vorbereitung freigegeben. In RookHub unter „Repertoires“ → Bearbeiten „Gegnervorbereitung“ anhaken.",
       "repertoire": "Repertoire",
       "count": "Linien",
       "countAll": "Alle",
@@ -9088,7 +9139,7 @@
     "skip": "Linie überspringen",
     "locked": "Die Spielervorbereitung ist für dein Konto nicht freigeschaltet.",
     "notFound": "Diese Vorbereitung gibt es nicht (mehr).",
-    "noRepertoire": "Kein passendes Repertoire: Markiere in den Einstellungen eines Repertoires „Für RepCheck und Vorbereitung verwenden“."
+    "noRepertoire": "Kein passendes Repertoire: Hake beim Bearbeiten eines Repertoires „Gegnervorbereitung“ an."
   },
   "maxims": {
     "label": "Merksatz:",

@@ -58,6 +58,10 @@
           <!-- Nur am Handy (dort steht der Knopf nicht in der Leiste, damit der Kommentar unters Brett passt). -->
           <button mat-menu-item class="order-item" (click)="openOrder()"><mat-icon>sort</mat-icon>{{ 'repertoire.trainOrder.title' | translate }}: {{ lineOrderLabelKey | translate }}</button>
         }
+        @if (canAskPosition) {
+          <button mat-menu-item class="ask-item" role="menuitemcheckbox" [attr.aria-checked]="asksPosition" [matTooltip]="'repertoire.trainOrder.askPositionHint' | translate" matTooltipPosition="before" (click)="toggleAskPosition()">
+            <mat-icon>{{ asksPosition ? 'check_box' : 'check_box_outline_blank' }}</mat-icon>{{ 'repertoire.trainOrder.askPositionOnly' | translate }}</button>
+        }
         @if (learnChaptersLabel; as l) {
           <button mat-menu-item class="chapters-item" [class.chapters-wide]="phase !== 'EMPTY'" (click)="openLearnChapters()"><mat-icon>bookmark</mat-icon>{{ 'repertoireTrainer.learnChapters.title' | translate }}: {{ l.key | translate: l }}</button>
         }
@@ -271,6 +275,9 @@
               <button mat-icon-button type="button" class="write" [disabled]="!taker.canNote(true)" (click)="taker.note(true)" [attr.aria-keyshortcuts]="'note' | shortcutKey: true"
                       [appIconLabel]="'repertoireTrainer.withKey' | translate: { label: ('reading.comment' | translate), key: ('note' | shortcutKey) }"><mat-icon>add_comment</mat-icon></button>
             }
+            @if (canSecond) {
+              <button mat-icon-button type="button" class="second-toggle" [attr.aria-pressed]="!!second" (click)="toggleSecondBoard()" [appIconLabel]="'repertoireTrainer.learnSettings.second' | translate"><mat-icon>splitscreen</mat-icon></button>
+            }
             @if (canReview && reviewEngineAvailable) { <app-engine-toggle shortcut="engine" [on]="reviewEngineOn" (toggled)="toggleReviewEngine()" /> }
           </div>
           <div class="steps">
@@ -279,7 +286,7 @@
         </div>
       </div>
 
-      <div class="side">
+      <div class="side" [class.two]="!learning && second === 'beside'">
         <!-- Zwei Gruppen nur fürs Vollbild hochkant (dort nebeneinander); sonst normal untereinander. -->
         @if (learning) {
         <div class="learn-text">
@@ -295,11 +302,15 @@
         </div>
         } @else {
         <div class="side-info">
-          <ng-container [ngTemplateOutlet]="lineHead" />
-          <ng-container [ngTemplateOutlet]="notes" />
+          <div class="info-head">
+            <ng-container [ngTemplateOutlet]="lineHead" />
+            <ng-container [ngTemplateOutlet]="notes" />
+          </div>
           <!-- Nur dieser Bereich rollt; der Kommentar zum Zug, um den es gerade geht, steht oben.
                Neuer Zug = neuer Bereich, der wieder oben beginnt. -->
           @let commented = peek.isOpen && !peek.inPlace ? peek.ply > 0 : playedComments.length > 0;
+          <div class="info-left">
+          <div class="comments-row">
           @for (key of [commentKey]; track key) {
           <div class="side-comments" [class.panel]="commented">
             @if (peek.isOpen && !peek.inPlace) {
@@ -307,6 +318,14 @@
                 <div class="ctx-comment peek-comment" role="status">
                   <div class="ctx-head">{{ peek.label | san:'text' }}</div>
                   @if (commentParts(peek.ply - 1).length) { <p><app-comment-parts [parts]="commentParts(peek.ply - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(peek.ply - 1, $event)" /></p> } @else { <p class="no-comment">{{ 'repertoireTrainer.noComment' | translate }}</p> }
+                </div>
+              }
+            } @else if (phase === 'LINE_DONE') {
+              <!-- Nachbetrachtung: der Kommentar zum gezeigten Zug, unabhängig von „Kommentare zeigen". -->
+              @if (reviewPly > 0) {
+                <div class="ctx-comment review-comment" role="status">
+                  <div class="ctx-head">{{ reviewLabel | san:'text' }}</div>
+                  @if (commentParts(reviewPly - 1).length) { <p><app-comment-parts [parts]="commentParts(reviewPly - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(reviewPly - 1, $event)" /></p> } @else { <p class="no-comment">{{ 'repertoireTrainer.noComment' | translate }}</p> }
                 </div>
               }
             } @else {
@@ -321,6 +340,7 @@
             }
           </div>
           }
+          </div>
           @if (shownMoves.length > 0) {
           <div class="move-panel panel" (click)="$event.stopPropagation()">
             <div class="line-moves" [attr.aria-label]="'repertoireTrainer.movesInLine' | translate">
@@ -332,10 +352,13 @@
             </div>
           </div>
           }
+          </div>
+          @if (second === 'beside') { <app-variation-board [view]="variants.view" [taker]="taker" [flipped]="userColorName === 'black'" (step)="variants.step($event)" (play)="playVariation($event)" (pick)="variants.pick($event)" /> }
         </div>
         }
         <div class="side-task">
           @if (peek.isOpen) {
+            <ng-container [ngTemplateOutlet]="engineView" />
             <div class="peek-actions">
               <button mat-flat-button color="primary" class="peek-end" (click)="endPeek(); $event.stopPropagation()" [matTooltip]="'repertoireTrainer.withKey' | translate: { label: ((mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate), key: ('advance' | shortcutKey) }" [attr.aria-keyshortcuts]="'advance' | shortcutKey: true">
                 {{ (mode === 'learn' ? 'repertoireTrainer.resumeLearning' : 'repertoireTrainer.continue') | translate }}
@@ -369,7 +392,7 @@
           <!-- Richtiger Zug: kein Kasten (Wunsch 2026-11-07: „spar dir das" — er blitzte nur kurz gelb-grün auf); der Zähler ✓
                zählt mit, geduldete und falsche Züge bekommen ihren Kasten weiter. -->
           <div *ngIf="phase === 'FEEDBACK' && outcome !== 'correct'" class="feedback" [ngClass]="outcome">
-            <p *ngIf="outcome === 'tolerated'"><mat-icon>info</mat-icon> {{ 'repertoireTrainer.toleratedPlayable' | translate }}</p>
+            <p *ngIf="outcome === 'tolerated'"><mat-icon>info</mat-icon> {{ (session.elsewhere ? 'repertoireTrainer.elsewhere' : 'repertoireTrainer.toleratedPlayable') | translate: { name: session.elsewhere } }}</p>
             <ng-container *ngIf="outcome === 'wrong'">
               <p *ngIf="!wrongRevealed"><mat-icon>cancel</mat-icon> {{ 'repertoireTrainer.wrongNoHint' | translate }}</p>
               @if (currentMiss; as m) {
@@ -459,15 +482,7 @@
                   }
                   <app-repertoire-share-button kind="text" [target]="shareTarget" [offline]="offlineSession" />
                 </div>
-                @if (reviewEngineRunning) {
-                  <div class="review-eval">
-                    <div class="eval-strip" [attr.aria-label]="reviewEvalText"><div class="eval-white" [style.width.%]="reviewWhiteHeight"></div></div>
-                    <span class="eval-text">{{ reviewEvalText || '…' }}</span>
-                    @if (reviewDepth) { <span class="eval-depth">{{ 'analysis.depth' | translate }} {{ reviewDepth }}</span> }
-                  </div>
-                  @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
-                }
-                @if (mode !== 'learn' && commentParts(reviewPly - 1).length) { <p class="review-comment"><app-comment-parts [parts]="commentParts(reviewPly - 1)" [active]="peek.commentMove" (pick)="pickCommentMove(reviewPly - 1, $event)" /></p> }
+                <ng-container [ngTemplateOutlet]="engineView" />
                 <p class="tap-hint keys-hint">{{ 'repertoireTrainer.reviewKeys' | keyHint: 'previous' : 'next' : 'first' : 'last' : 'advance' }}</p>
               </div>
               <!-- Beim Analysieren (Engine an / weggeblättert) führt ein Tipp aufs Brett NICHT weiter — dann kein „Aufs Brett tippen". -->
@@ -483,6 +498,17 @@
     }
     </ng-container>
   </ng-container>
+
+  <ng-template #engineView>
+    @if (reviewEngineRunning) {
+      <div class="review-eval">
+        <div class="eval-strip" [attr.aria-label]="reviewEvalText"><div class="eval-white" [style.width.%]="reviewWhiteHeight"></div></div>
+        <span class="eval-text">{{ reviewEvalText || '…' }}</span>
+        @if (reviewDepth) { <span class="eval-depth">{{ 'analysis.depth' | translate }} {{ reviewDepth }}</span> }
+      </div>
+      @if (reviewBestLine) { <p class="best-line">{{ reviewBestLine | san:'text' }}</p> }
+    }
+  </ng-template>
 
   <!-- Lernbildschirm und Leseansicht teilen sich Kopf, Alternativen und Schalter: Gleiches steht in beiden gleich da. -->
   <ng-template #lineHead>

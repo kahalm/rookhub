@@ -71,6 +71,7 @@ internal sealed class RepertoirePositionStateConfiguration : IEntityTypeConfigur
         e.HasKey(s => new { s.UserId, s.KeyHash, s.Move });
         e.Property(s => s.Move).HasMaxLength(5);
         e.Property(s => s.FromCardKey).HasMaxLength(120);
+        e.Property(s => s.Fen).HasMaxLength(90);
         e.HasOne(s => s.User).WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         // Zurücksetzen eines Repertoires.
         e.HasIndex(s => new { s.UserId, s.FromRepertoireId });
@@ -328,6 +329,8 @@ internal sealed class RepertoireIndexLineConfiguration : IEntityTypeConfiguratio
         e.Property(l => l.Chapter).HasMaxLength(300);
         e.Property(l => l.LineName).HasMaxLength(300);
         e.Property(l => l.Color).HasMaxLength(1);
+        e.Property(l => l.LineKey).HasMaxLength(120);
+        e.HasIndex(l => new { l.RepertoireId, l.LineKey });   // Zahl fälliger Linien: je Lernstand „gibt es die Linie noch?“
     }
 }
 

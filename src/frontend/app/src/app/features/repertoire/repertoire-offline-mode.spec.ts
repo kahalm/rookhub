@@ -70,7 +70,7 @@ describe('Repertoires offline', () => {
       expect(c.viewerService.reading.lines().length).withContext('Hauptlinie und Variante').toBe(2);
       expect(el.querySelector('.offline-banner')!.textContent).toContain('repertoire.offline.copyFrom');
       expect(el.querySelector('.offline-banner button')!.textContent).toContain('repertoire.offline.leave');
-      expect([has('app-user-videos-panel'), has('app-repertoire-share-button'), has('app-repertoire-supplements'), has('.decisions-btn'), has('.plans-btn')]).toEqual([false, false, false, false, false]);
+      expect([has('app-user-videos-panel'), has('app-repertoire-share-button'), has('app-repertoire-supplements'), has('.mode-holes')]).toEqual([false, false, false, false]);
       c.setMode('tree');
       fixture.detectChanges();
       expect(c.treeService.children.map(m => m.san)).toEqual(['e4']);
@@ -84,7 +84,7 @@ describe('Repertoires offline', () => {
         const { fixture, c, el } = openDetail(5, mode);
         fixture.detectChanges();
         expect(c.mode).toBe('lines');
-        expect(el.querySelectorAll('mat-button-toggle').length).toBe(2);
+        expect(el.querySelectorAll('.mode-tabs button').length).toBe(2);
       }
     });
 
@@ -98,9 +98,8 @@ describe('Repertoires offline', () => {
       const { fixture, el, has } = openDetail(5);
       fixture.detectChanges();
       expect(el.querySelector('.sr-badge')!.textContent).toContain('S2');
-      expect([has('.sr-add'), has('.line-pick-hit'), has('a[href*="flashcards"]')]).toEqual([false, false, false]);
-      expect(getComputedStyle(el.querySelector('.line-main')!).paddingLeft).withContext('Abstand auch ohne Kästchen').toBe('12px');
-      expect(el.querySelector('.bar-btn--quiz')!.getAttribute('href')).toBe('/repertoires/5/train');
+      expect([has('.line-pick-hit'), has('a[href*="flashcards"]')]).toEqual([false, false]);
+      expect(el.querySelector('.train-btn')!.getAttribute('href')).toBe('/repertoires/5/train');
       expect(asked()).toEqual([]);
     });
 
@@ -167,7 +166,9 @@ describe('Repertoires offline', () => {
       const copy = getRepertoireOffline(5)!;
       expect([await firstValueFrom(readRepertoireOfflinePgn(5)), copy.meta.name, copy.states.length]).toEqual([FRESH, 'Umbenannt', 1]);
       asked();
-      el.querySelector<HTMLButtonElement>('.go-offline')!.click();
+      el.querySelector<HTMLButtonElement>('.head-more')!.click();
+      fixture.detectChanges();
+      document.querySelector<HTMLButtonElement>('.go-offline')!.click();
       while (!c.offline) await new Promise(r => setTimeout(r));
       expect(isOfflineMode()).toBeTrue();
       expect(asked()).toEqual([]);
@@ -229,7 +230,7 @@ describe('Repertoires offline', () => {
       expect([c.offlineList, isOfflineMode()]).toEqual([true, true]);
       expect(c.repertoires.map(r => r.id)).toEqual([5]);
       expect(el.querySelector('.offline-banner')!.textContent).toContain('repertoire.offline.listMode');
-      expect(Array.from(el.querySelectorAll('mat-card-actions a')).map(a => a.getAttribute('href')))
+      expect(Array.from(el.querySelectorAll('.rep-card a')).map(a => a.getAttribute('href')))
         .toEqual(['/repertoires/5', '/repertoires/5/train']);
     });
 

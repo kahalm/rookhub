@@ -26,6 +26,22 @@ export interface LineStateDto {
   lastReviewedAt: string | null;
   inPool: boolean;
   paused: boolean;
+  /** Niedrigste Stufe und früheste Fälligkeit ihrer Stellungen; fehlt = es gilt der Stand der Linie. */
+  positionLevel?: number | null;
+  positionDueAt?: string | null;
+}
+
+/** Lernstand einer Stellung samt eigenem Zug (UCI), über alle Repertoires. */
+export interface PositionStateDto { fen: string; move: string; level: number; dueAt: string }
+
+/** Ein eigener Zug der geübten Linie; `level`/`dueAt` = bisheriger Stand, falls der Server noch keinen hat. */
+export interface PositionReview {
+  fen: string;
+  after: string;
+  move: string;
+  result: 'correct' | 'hinted' | 'wrong' | 'keep';
+  level: number;
+  dueAt?: string;
 }
 
 /** Effektive SR-Konfiguration eines Repertoires + beide bearbeitbaren Ebenen. */
@@ -55,6 +71,8 @@ export interface LineReviewRequest {
   correct: boolean;
   /** Fehlerfrei, aber mit Tipp: die Karte rückt nicht vor (0.886.0). */
   hinted?: boolean;
+  /** Alle eigenen Züge der Linie mit ihrem Urteil. */
+  positions?: PositionReview[];
 }
 
 /** Gegner eines „Prep: …"-Trainings-Repertoires (Server `RepertoireOpponentDto`): `opponent` wie `?opponent=` des Trainers,
@@ -142,6 +160,21 @@ export class RepertoireTrainingService {
 
   getLineStates(repertoireId: number): Observable<LineStateDto[]> {
     return this.http.get<LineStateDto[]>(`/api/repertoires/${repertoireId}/training/lines`);
+  }
+
+  /** Lernstand je Stellung und eigenem Zug, soweit dieses Repertoire sie enthält. */
+  getPositionStates(repertoireId: number): Observable<PositionStateDto[]> {
+    return this.http.get<PositionStateDto[]>(`/api/repertoires/${repertoireId}/training/positions`);
+  }
+
+  /** Diese Linien in der Übersicht nach ihren Stellungen zählen: jede hat einen Stand. */
+  countByPosition(repertoireId: number, lineKeys: string[]): Observable<unknown> {
+    return this.http.post(`/api/repertoires/${repertoireId}/training/by-position`, { lineKeys });
+  }
+
+  /** Anderes eigenes Repertoire, das diesen Zug vorsieht (`fen` davor, `after` danach). */
+  getMoveElsewhere(repertoireId: number, fen: string, after: string): Observable<{ name: string | null }> {
+    return this.http.get<{ name: string | null }>(`/api/repertoires/${repertoireId}/training/move-elsewhere`, { params: { fen, after } });
   }
 
   /** Chessable-Fehler je Linie (oid → Zeile/Farbe/Anzahl/zuletzt) aus den Extension-Mitschnitten — EIN Aufruf je Repertoire (0.886.0). */

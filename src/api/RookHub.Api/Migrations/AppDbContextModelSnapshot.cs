@@ -8506,6 +8506,12 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("UseForExtension")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<bool>("UseForPreparation")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<bool>("UseForReview")
+                        .HasColumnType("tinyint(1)");
+
                     b.Property<int>("UserId")
                         .HasColumnType("int");
 
@@ -8526,6 +8532,9 @@ namespace RookHub.Api.Migrations
                         .HasColumnType("int");
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("ByPosition")
+                        .HasColumnType("tinyint(1)");
 
                     b.Property<string>("CardKey")
                         .IsRequired()
@@ -8720,12 +8729,18 @@ namespace RookHub.Api.Migrations
                     b.Property<bool>("IsOwn")
                         .HasColumnType("tinyint(1)");
 
+                    b.Property<string>("LineKey")
+                        .HasMaxLength(120)
+                        .HasColumnType("varchar(120)");
+
                     b.Property<string>("LineName")
                         .IsRequired()
                         .HasMaxLength(300)
                         .HasColumnType("varchar(300)");
 
                     b.HasKey("RepertoireId", "GameIndex");
+
+                    b.HasIndex("RepertoireId", "LineKey");
 
                     b.ToTable("RepertoireIndexLines");
                 });
@@ -8885,8 +8900,16 @@ namespace RookHub.Api.Migrations
                         .HasMaxLength(5)
                         .HasColumnType("varchar(5)");
 
+                    b.Property<long>("AfterHash")
+                        .HasColumnType("bigint");
+
                     b.Property<DateTime>("DueAt")
                         .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Fen")
+                        .IsRequired()
+                        .HasMaxLength(90)
+                        .HasColumnType("varchar(90)");
 
                     b.Property<string>("FromCardKey")
                         .IsRequired()

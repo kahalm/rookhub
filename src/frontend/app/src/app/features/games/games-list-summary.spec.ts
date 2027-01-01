@@ -64,7 +64,12 @@ describe('GamesListComponent — Zusammenfassung, Turnier, Nur meine', () => {
     expect(rows.map(r => !!r.querySelector('.own-analysis'))).toEqual([true, false]);
   });
 
-  it('drei Zustände: fertig = Link mit Beschriftung, angefordert/läuft = Sanduhr ohne Knopf, keine = leerer Platz', async () => {
+  function openFilters(harness: { detectChanges(): void }, el: HTMLElement): void {
+    el.querySelector<HTMLButtonElement>('.filters-toggle')!.click();
+    harness.detectChanges();
+  }
+
+  it('drei Zustände: fertig = Link mit Beschriftung, angefordert/läuft = Sanduhr ohne Knopf, keine = nichts', async () => {
     const { harness, http, el } = await open('/games?kind=otb');
     http.expectOne(isList).flush([
       game(1, { summary: { status: 'done', link: '/club-games/38/summary' } }),
@@ -89,18 +94,17 @@ describe('GamesListComponent — Zusammenfassung, Turnier, Nur meine', () => {
     expect(rows[2].querySelector('.summary-wait')!.getAttribute('aria-label')).toBe('Summary is being written …');
 
     expect(rows[3].querySelector('.summary-done, .summary-wait')).toBeNull();
-    expect(rows[3].querySelector('.summary-none')).not.toBeNull();
   });
 
-  it('Turnier steht unter den Namen, nur wenn der Server eins liefert', async () => {
+  it('Turnier steht in der Spalte „Quelle“, ohne Turnier die Plattform', async () => {
     const { harness, http, el } = await open('/games?kind=otb');
     http.expectOne(isList).flush([game(1, { event: 'TMM Landesliga 2025/2026 · R5' }), game(2)]);
     answerRest(http);
     harness.detectChanges();
     await harness.fixture.whenStable();
     const rows = Array.from(el.querySelectorAll<HTMLElement>('.row.game'));
-    expect(rows[0].querySelector('.players .event')?.textContent?.trim()).toBe('TMM Landesliga 2025/2026 · R5');
-    expect(rows[1].querySelector('.event')).toBeNull();
+    expect(rows[0].querySelector('.place .event')?.textContent?.trim()).toBe('TMM Landesliga 2025/2026 · R5');
+    expect(rows[1].querySelector('.event')!.textContent).not.toContain('TMM');
   });
 
   it('„Nur meine“: Häkchen schreibt ?mine=1 (Lasche bleibt), lädt Liste und Zahlen mit mine=true; aus entfernt es wieder', async () => {
@@ -114,6 +118,7 @@ describe('GamesListComponent — Zusammenfassung, Turnier, Nur meine', () => {
     await harness.fixture.whenStable();
     const router = TestBed.inject(Router);
 
+    openFilters(harness, el);
     const box = el.querySelector<HTMLInputElement>('.only-mine input[type=checkbox]')!;
     expect(box.checked).toBeFalse();
     box.click();
@@ -142,6 +147,7 @@ describe('GamesListComponent — Zusammenfassung, Turnier, Nur meine', () => {
     const comp = harness.routeDebugElement!.componentInstance as GamesListComponent;
     comp.counts.set({ all: 1, online: 1, otb: 0 });
     harness.detectChanges();
+    openFilters(harness, el);
     await harness.fixture.whenStable();
     expect(el.querySelector<HTMLInputElement>('.only-mine input[type=checkbox]')!.checked).toBeTrue();
 
@@ -152,7 +158,7 @@ describe('GamesListComponent — Zusammenfassung, Turnier, Nur meine', () => {
     http.expectNone(isCounts);   // die Zahlen hängen nicht an der Lasche
   });
 
-  it('„Nur meine“ ohne Treffer in „Alle“: Satz statt Leerkarte, Häkchen bleibt zum Abwählen', async () => {
+  it('„Nur meine“ ohne Treffer in „Alle“: Satz statt Leerkarte, der Chip bleibt zum Abwählen', async () => {
     const { harness, http, el } = await open('/games?mine=1');
     http.expectOne(isList).flush([]);
     answerRest(http, { all: 0, online: 0, otb: 0 });
@@ -160,6 +166,8 @@ describe('GamesListComponent — Zusammenfassung, Turnier, Nur meine', () => {
     await harness.fixture.whenStable();
     expect(el.querySelector('.kind-empty')?.textContent?.trim()).toBe('None of yours');
     expect(el.querySelector('.empty-state')).toBeNull();
-    expect(el.querySelector('.only-mine input[type=checkbox]')).not.toBeNull();
+    el.querySelector<HTMLButtonElement>('.filter-chip')!.click();
+    await harness.fixture.whenStable();
+    expect(TestBed.inject(Router).url).toBe('/games');
   });
 });

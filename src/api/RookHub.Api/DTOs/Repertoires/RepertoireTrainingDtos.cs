@@ -15,7 +15,37 @@ public record LineStateDto(
     DateTime DueAt,
     DateTime? LastReviewedAt,
     bool InPool,
-    bool Paused);
+    bool Paused)
+{
+    /// <summary>Niedrigste Stufe und früheste Fälligkeit der Stellungen dieser Linie; <c>null</c> = es gilt der Stand der Linie.</summary>
+    public int? PositionLevel { get; init; }
+    public DateTime? PositionDueAt { get; init; }
+}
+
+/// <summary>Lernstand einer Stellung samt eigenem Zug (UCI), über alle Repertoires des Nutzers.</summary>
+public record PositionStateDto(string Fen, string Move, int Level, DateTime DueAt);
+
+/// <summary>Ein eigener Zug der geübten Linie. Der Trainer schickt alle, auch die nicht abgefragten (<c>keep</c>).</summary>
+public class PositionReviewDto
+{
+    /// <summary>Stellung vor und nach dem Zug; gezählt werden Brett, Zugrecht und Rochade.</summary>
+    [Required, MaxLength(90)]
+    public string Fen { get; set; } = string.Empty;
+    [Required, MaxLength(90)]
+    public string After { get; set; } = string.Empty;
+    [Required, RegularExpression("^[a-h][1-8][a-h][1-8][qrbn]?$")]
+    public string Move { get; set; } = string.Empty;
+    /// <summary><c>correct</c>, <c>hinted</c>, <c>wrong</c> oder <c>keep</c>. Die ersten beiden nur für fällige Stellungen.</summary>
+    [Required, RegularExpression("^(correct|hinted|wrong|keep)$")]
+    public string Result { get; set; } = "keep";
+    /// <summary>Stand, von dem aus gewertet wird, wenn die Stellung noch keinen eigenen hat (aus ihren Linien); 0 = keiner.</summary>
+    [Range(0, 9)]
+    public int Level { get; set; }
+    public DateTime? DueAt { get; set; }
+}
+
+/// <summary>Anderes eigenes Repertoire, das einen Zug in dieser Stellung vorsieht; <c>Name = null</c> = keines.</summary>
+public record MoveElsewhereDto(string? Name);
 
 /// <summary>
 /// Deckel für die Linien-Schlüssel-Listen des Repertoire-Trainers (promote/pause/make-due/reset-lines): höchstens
@@ -95,6 +125,10 @@ public class LineReviewRequest
     /// <summary>Fehlerfrei, aber mit Tipp (Trainer-Knopf 💡, 0.886.0): die Karte rückt NICHT vor (Stufe bleibt, mindestens 1),
     /// wird nach dem Intervall ihrer Stufe wieder fällig; weder Wiederholung noch Fehlversuch. Ohne Wirkung bei <c>Correct = false</c>.</summary>
     public bool Hinted { get; set; }
+
+    /// <summary>Die eigenen Züge der Linie mit ihrem Urteil; ohne sie wird nur die Linie gewertet (ältere Oberfläche).</summary>
+    [MaxLength(300)]
+    public List<PositionReviewDto>? Positions { get; set; }
 }
 
 /// <summary>Effektive SR-Konfiguration für ein Repertoire: die tatsächlich wirksamen Intervalle

@@ -119,6 +119,11 @@ internal sealed class SavedGameListing
                 r.BlackElo ?? (elos.TryGetValue(r.Id, out var be) ? be.Black : null),
                 r.LeagueClubGameId, r.PgnHead)).ToList());
 
+        var me = await SavedGameOwnership.MeAsync(_db, userId);
+        var shown = rows.Select(r => r.Id).ToList();
+        var sides = (await SavedGameOwnership.RowsQuery(_db, _db.SavedGames.AsNoTracking().Where(g => shown.Contains(g.Id))).ToListAsync())
+            .ToDictionary(r => r.Id, r => SavedGameOwnership.SideOf(r.Row, me));
+
         var healed = new Dictionary<int, int>();
         foreach (var r in rows)
             if (r.MoveCount == null && r.PgnIfUncounted != null)
@@ -150,6 +155,7 @@ internal sealed class SavedGameListing
             PlayedAt = r.PlayedAt,
             SourceUrl = SafeSourceUrl(r.SourceUrl),
             ShareToken = r.ShareToken,
+            MySide = sides.GetValueOrDefault(r.Id),
             MoveCount = r.MoveCount ?? (healed.TryGetValue(r.Id, out var c) ? c : 0),
             CreatedAt = r.CreatedAt,
             WhiteElo = r.WhiteElo ?? (elos.TryGetValue(r.Id, out var e) ? e.White : null),
