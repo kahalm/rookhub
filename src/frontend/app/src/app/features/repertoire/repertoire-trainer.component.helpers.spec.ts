@@ -1,4 +1,4 @@
-import { ChangeDetectorRef } from '@angular/core';
+import { ChangeDetectorRef, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { provideHttpClientTesting } from '@angular/common/http/testing';
@@ -62,6 +62,9 @@ describe('RepertoireTrainerComponent (gerendert, Fehlerzähler/Tipp/Überspringe
   it('der Link zu Chessable trägt den Akzent; am Handy 16 px Seitenrand bei vollem Brett (d16)', async () => {
     const el = await render({}, [due(KEY1)]);
     expect(parseColor(getComputedStyle(el.querySelector('a.chessable-link')!).color)).toEqual(resolveColor('var(--rh-accent)'));
+    Object.assign(fixture.componentInstance, { phone: signal(true) });   // das Testfenster ist breit, die Kopie nicht
+    fixture.componentRef.injector.get(ChangeDetectorRef).markForCheck();
+    fixture.detectChanges();
     inFrame(el, 390, root => {
       root.style.display = 'block';
       root.ownerDocument.body.style.margin = '0';

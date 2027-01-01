@@ -59,7 +59,7 @@ describe('RepertoireTrainerComponent (gerendert, Kommentare zeigen)', () => {
     expect(fixture.componentInstance.phase).toBe('PLAYING');
     expect(toggle(el)).not.toBeNull();
     expect(toggle(el).getAttribute('aria-pressed')).toBe('false');
-    expect(el.querySelector('.side .panel')).withContext('noch nichts gezogen: kein leerer Rahmen').toBeNull();
+    expect(el.querySelector('.side .panel:not([hidden])')).withContext('noch nichts gezogen: kein leerer Rahmen').toBeNull();
     play();
     expect(list(el)).not.toContain('Zentrum.');
     expect(fixture.componentInstance.boardShapes).toEqual([]);
