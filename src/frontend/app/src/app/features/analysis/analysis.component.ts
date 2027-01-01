@@ -1,6 +1,6 @@
 import { HasPresentation, PresentView } from '../../shared/present/present-frame';
 import { treePresentView } from './analysis-present';
-import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, ElementRef, Injector, LOCALE_ID, ViewChild, inject, viewChild } from '@angular/core';
+import { Component, HostListener, OnDestroy, OnInit, ChangeDetectionStrategy, ChangeDetectorRef, Inject, ElementRef, Injector, LOCALE_ID, inject, viewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
@@ -728,7 +728,7 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
   }
 
   readonly boardEl = viewChild<ElementRef<HTMLElement>>('firstBoardEl');
-  @ViewChild(AnalysisBoardComponent) private board?: AnalysisBoardComponent;
+  private readonly board = viewChild(AnalysisBoardComponent);
   presentView(): PresentView | null {
     if (this.editing) return null;
     const node = this.currentNode;
@@ -736,7 +736,7 @@ export class AnalysisComponent implements OnInit, OnDestroy, HasPresentation {
       fen: this.boardFen, flipped: this.orientation === 'black', title: this.headingText, move: node.parent ? numberedSan(node) : null, lastMove: this.lastMove,
       comment: node.comment, evaluation: this.evalKnown && !this.blind ? this.evalText : null,
       lines: this.blind ? [] : this.displayLines, depth: this.depth,
-    }, [...parseCalCsl(node.comment ?? ''), ...this.board?.drawn() ?? []], this.engineShapes);
+    }, [...parseCalCsl(node.comment ?? ''), ...this.board()?.drawn() ?? []], this.engineShapes);
   }
 
   shortcuts(): ShortcutId[] {
