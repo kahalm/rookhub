@@ -105,8 +105,6 @@ const WIDE_PAGES: [string, Type<unknown>, string][] = [
   ['Punktepartie-Brett', GuessBoardComponent, 'gb-container'],
   ['Endspiel-Übung', EndgamePlayComponent, 'play-page'],
   ['Spielervorbereitung', PrepPlayerComponent, 'prep'],
-  // a1-rk-trainer-ultrawide-brett: Repertoire-Trainer ist eine Brettseite.
-  ['Repertoire-Trainer', RepertoireTrainerComponent, 'trainer'],
   ['Gesamtbaum', MergedTreeComponent, 'merged-tree'],
   // a1-rk-endless-verlauf-ultrawide (Tabellenseite) / a1-rk-ws-detail-bretter-klein (Aufgabenblatt bearbeiten).
   ['Endlos-Verlauf', EndlessHistoryComponent, 'history-container'],
