@@ -92,7 +92,7 @@
       .side-info > *, .info-left > * { flex: none; }
       /* So hoch wie der Kommentar; er rollt erst, wenn die Spalte voll ist. */
       .info-left > .comments-row { flex: 0 1 auto; min-height: 72px; display: flex; flex-direction: column; }
-      .comments-row > .side-comments { flex: 0 1 auto; min-height: 0; overflow-y: auto; }
+      .comments-row > .side-comments { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-gutter: stable; }
       .line-moves { max-height: 84px; }
       .side-task { flex: none; max-height: 66%; overflow: hidden auto; padding: 8px 4px 4px 0; }
     }

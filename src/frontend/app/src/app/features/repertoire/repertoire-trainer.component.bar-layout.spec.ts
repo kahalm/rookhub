@@ -175,6 +175,14 @@ describe('RepertoireTrainerComponent Seitenspalte mit langem Kommentar', () => {
     }
   });
 
+  it('neben dem zweiten Brett: kurze Kommentare jeder Länge stehen ganz da (die Rollleiste nahm sich sonst Breite und damit eine Zeile)', async () => {
+    for (const absaetze of [1, 2, 3]) {
+      const feld = (await render(1568, 745, absaetze, true)).getElementById('text')!;
+      expect(getComputedStyle(feld).scrollbarGutter).toBe('stable');
+      expect(feld.scrollHeight).withContext(`${absaetze} Absätze`).toBeLessThanOrEqual(feld.clientHeight);
+    }
+  });
+
   // Das Brett hing an der Kommentarzeile: mit kurzem Kommentar blieben ihm 75 px Höhe. `mindestens` = Kantenlänge (100 px gehen an Leiste und Zeile).
   for (const [w, h, mindestens] of [[1280, 720, 260], [1568, 745, 290], [1920, 950, 390]]) {
     it(`${w} × ${h}: zweites Brett mit kurzem wie langem Kommentar mindestens ${mindestens} px groß, neben Kommentar und Zügen`, async () => {
