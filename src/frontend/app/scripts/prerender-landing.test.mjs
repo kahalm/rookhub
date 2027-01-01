@@ -3,9 +3,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  buildFeatureHtml, buildLandingHtml, contentHash, featureFile, jsonLdScript, loadContent, readLastmod, robotsDevTxt,
+  PARTNER_SITE, buildFeatureHtml, buildLandingHtml, contentHash, featureFile, jsonLdScript, loadContent, readLastmod, robotsDevTxt,
   robotsTxt, sitemapXml,
 } from './prerender-landing.mjs';
 
@@ -55,6 +55,16 @@ test('deutsche Startseite unter /de', () => {
   assert.match(html, /href="\/de\/features\/worksheets"/);
   assert.match(html, /hreflang="en" lang="en">English version/);
   assert.doesNotMatch(html, /E-Book/i);
+});
+
+test('Detailseite Live-Bretter verlinkt die Turnierseite nach dem Umzugsschalter', async () => {
+  const site = await import(pathToFileURL(PARTNER_SITE).href);
+  assert.equal(c.tournamentUrl, site.tournamentSiteUrl('rookhub.org', site.ORG_SISTERS_LIVE));
+  for (const live of [false, true]) {
+    const tournamentUrl = site.tournamentSiteUrl('rookhub.org', live);
+    assert.equal(tournamentUrl, live ? 'https://tournament.rookhub.org' : 'https://tournament.oberschmid.homes');
+    assert.ok(buildFeatureHtml(INDEX, { ...c, tournamentUrl }, 'de', 'live-boards').includes(`href="${tournamentUrl}"`));
+  }
 });
 
 test('Detailseiten: Text, canonical, hreflang-Paar, FAQPage als JSON-LD (nicht ausführbar), Dateinamen', () => {

@@ -185,8 +185,17 @@ public class AuthController : BaseApiController
         }
         if (holders != null && !holders.ContainsKey(res.UserId))
             return BadRequest(new { message = "Handoff code is not valid." });
-        await WriteSharedSessionAsync(res, ct);
+        // Mit Pruefwert prueft oben niemand das Cookie: gehoert ein gueltiges einem ANDEREN Konto, bleibt es stehen —
+        // sonst wechselten die uebrigen Oberflaechen dieser Domain beim naechsten Abgleich das Konto.
+        if (verifier is null || !await HasSharedSessionOfAnotherAsync(res.UserId, ct)) await WriteSharedSessionAsync(res, ct);
         return Ok(res);
+    }
+
+    private async Task<bool> HasSharedSessionOfAnotherAsync(int userId, CancellationToken ct)
+    {
+        foreach (var cookie in SharedSessionCookieValues())
+            if (await _sharedSession.ValidateAsync(cookie, ct) is { } shared && shared.User.Id != userId) return true;
+        return false;
     }
 
     // ===== Geteilte Anmeldung ueber beide Oberflaechen (siehe SharedSessionService) =====
@@ -264,7 +273,11 @@ public class AuthController : BaseApiController
         return NoContent();
     }
 
-    /// <summary>Legt das Cookie neu an. Tut nichts, solange keine Elterndomaene eingerichtet ist.</summary>
+    /// <summary>Elterndomaene des Cookies fuer DIESE Anfrage oder <c>null</c> (dann kein Cookie). Der Host ist der des Browsers:
+    /// NPM und der nginx der Oberflaeche reichen ihn als <c>Host</c> durch, <c>X-Forwarded-Host</c> wertet die API nicht aus.</summary>
+    private string? SharedSessionDomain => _sharedSession.CookieDomainFor(Request.Host.Host);
+
+    /// <summary>Legt das Cookie neu an. Tut nichts, wenn zum Host der Anfrage keine Elterndomaene eingerichtet ist.</summary>
     private Task WriteSharedSessionAsync(AuthResponseDto res, CancellationToken ct = default) =>
         WriteSharedSessionAsync(res.UserId, res.AuthTime, ct);
 
@@ -272,22 +285,23 @@ public class AuthController : BaseApiController
     /// zu dessen Obergrenze; <c>null</c> = jetzt.</summary>
     private async Task WriteSharedSessionAsync(int userId, DateTime? authTime, CancellationToken ct = default)
     {
+        if (SharedSessionDomain is not { } domain) return;
         var at = authTime ?? DateTime.UtcNow;
         var value = await _sharedSession.IssueAsync(userId, at, ct);
         if (value is null) return;
         var expires = new DateTimeOffset(_sharedSession.ExpiresAt(at), TimeSpan.Zero);
-        Response.Cookies.Append(_sharedSession.CookieName, value, SharedSessionCookieOptions(expires));
-        DeleteLegacySharedSessionCookie();
+        Response.Cookies.Append(_sharedSession.CookieName, value, SharedSessionCookieOptions(domain, expires));
+        DeleteLegacySharedSessionCookie(domain);
     }
 
     private void DeleteSharedSessionCookie()
     {
-        if (_sharedSession.CookieDomain is null) return;
+        if (SharedSessionDomain is not { } domain) return;
         // Loeschen heisst: dasselbe Cookie mit abgelaufenem Datum. Domaene und Pfad MUESSEN dabei
         // uebereinstimmen, sonst legt der Browser ein zweites an und das alte bleibt liegen.
         Response.Cookies.Append(_sharedSession.CookieName, "",
-            SharedSessionCookieOptions(DateTimeOffset.UnixEpoch));
-        DeleteLegacySharedSessionCookie();
+            SharedSessionCookieOptions(domain, DateTimeOffset.UnixEpoch));
+        DeleteLegacySharedSessionCookie(domain);
     }
 
     /// <summary>Uebergang (N6-001): das Cookie mit dem alten Pfad <c>/api/auth</c> ging an jeden Host der
@@ -295,16 +309,14 @@ public class AuthController : BaseApiController
     /// zu 30 Tage liegen zu lassen. Die Alt-Routen, ihr Merk-Cookie und der Umzug in <c>permissions</c> sind seit
     /// 0.828.1 weg; dieses Aufraeumen bleibt, bis auch das letzte vor 0.624.0 ausgegebene Cookie (30 Tage) abgelaufen
     /// ist — danach samt <see cref="SharedSessionService.LegacyCookiePath"/> entfernen.</summary>
-    private void DeleteLegacySharedSessionCookie()
-    {
-        if (_sharedSession.CookieDomain is null) return;
+    private void DeleteLegacySharedSessionCookie(string domain) =>
         Response.Cookies.Append(_sharedSession.CookieName, "",
-            SharedSessionCookieOptions(DateTimeOffset.UnixEpoch, SharedSessionService.LegacyCookiePath));
-    }
+            SharedSessionCookieOptions(domain, DateTimeOffset.UnixEpoch, SharedSessionService.LegacyCookiePath));
 
-    private CookieOptions SharedSessionCookieOptions(DateTimeOffset expires, string path = SharedSessionService.CookiePath) => new()
+    private CookieOptions SharedSessionCookieOptions(string domain, DateTimeOffset expires,
+        string path = SharedSessionService.CookiePath) => new()
     {
-        Domain = _sharedSession.CookieDomain,
+        Domain = domain,
         Path = path,
         HttpOnly = true,
         Secure = true,

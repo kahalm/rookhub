@@ -198,6 +198,13 @@ public class VisitorOriginTests : IDisposable
     [InlineData("clubhub.oberschmid.homes", "clubhub")]
     [InlineData("turnier.oberschmid.homes", "turnier")]
     [InlineData("tournament.example.org", "turnier")]
+    [InlineData("tournament.rookhub.org", "turnier")]
+    [InlineData("League.rookhub.org", "leaguehub")]
+    [InlineData("kid.rookhub.org", "kidhub")]
+    [InlineData("club.rookhub.org", "clubhub")]
+    [InlineData("league.example.org", "rookhub")]          // kurze Namen nur unter rookhub.org
+    [InlineData("kid.oberschmid.homes", "rookhub")]
+    [InlineData("club.rookhub.org.example", "rookhub")]
     [InlineData("localhost", "rookhub")]
     [InlineData(null, "rookhub")]
     public void SurfaceOf_ReadsTheHost(string? host, string expected) =>
