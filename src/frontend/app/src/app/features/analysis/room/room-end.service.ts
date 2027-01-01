@@ -26,7 +26,7 @@ export class RoomEndService {
     const line = state.sourceLine;
     const data: RoomEndDialogData = { additions: roomAdditions(state), study: !!line };
     return this.dialog.open<RoomEndDialogComponent, RoomEndDialogData, readonly RoomAddition[]>(RoomEndDialogComponent,
-      { data, autoFocus: 'dialog', width: '520px', maxWidth: '95vw' }).afterClosed().pipe(
+      { data, autoFocus: 'dialog', width: '520px', maxWidth: '94vw' }).afterClosed().pipe(
       switchMap(picked => {
         if (!picked?.length) return of(!!picked);
         const title = state.title || this.translate.instant('analysisRoom.savedTitle');
