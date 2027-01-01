@@ -107,7 +107,7 @@ describe('Züge übernehmen: Knöpfe', () => {
 
   it('Analyse: nur ab der Grundstellung, Farbe fragt das Fenster', () => {
     const f = TestBed.createComponent(AnalysisTakeButtonComponent), root = createRoot('rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1');
-    const node = playUci(playUci(root, 'e2e4')!, 'e7e5')!, button = () => (f.nativeElement as HTMLElement).querySelector('button');
+    const node = playUci(playUci(root, 'e2e4')!, 'e7e5')!, button = () => (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button:not(.to-course)');
     f.componentRef.setInput('node', root);
     f.componentRef.setInput('side', 'black');
     f.componentRef.setInput('home', 3);
